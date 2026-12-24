@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { answers, logs, passes, players, prompts, rides, sessions } from '../db/schema';
+import { answers, events, logs, passes, players, prompts, rides, sessions } from '../db/schema';
 import { worth } from '../src/game/tales.js';
 import { db } from './db';
 import { alone } from './hours';
@@ -100,7 +100,7 @@ export async function judged(player: string, ride: string, v: Verdict) {
 }
 export async function forget(player: string) {
   const d = await db();
-  await d.delete(logs).where(inArray(logs.visit, d.select({ visit: sql<string>`${sessions.visit}` }).from(sessions).where(and(eq(sessions.playerId, player), isNotNull(sessions.visit)))));
+  for (const t of [logs, events]) await d.delete(t).where(inArray(t.visit, d.select({ visit: sql<string>`${sessions.visit}` }).from(sessions).where(and(eq(sessions.playerId, player), isNotNull(sessions.visit)))));
   const nobody = randomUUID();
   await alone((t) => t.update(passes).set({ playerId: nobody }).where(eq(passes.playerId, player))); // the books only say that somebody paid. All that they had stays together: the code from the menu still brings it back
   await d.delete(players).where(eq(players.id, player));

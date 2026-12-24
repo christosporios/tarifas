@@ -9,7 +9,7 @@ const EVERY = 95; // milliseconds: how often the city hears where the cab is
 const ALIVE = 10_000; // and that somebody is at the wheel
 const PATIENCE = 4000; // before we admit that nobody answers
 const AWAY = 170_000; // without touching anything: a little sooner than the city's own three minutes
-const OLD = 60_000; // after this long we ask again whether the city is open, and what pass they have
+const OLD = 60_000; // after this long we ask again what pass they have
 const STORE = 'tarifas-city'; // has read what the black screen says
 
 const read = () => {
@@ -100,8 +100,8 @@ export class Licence {
     return wrong;
   }
   get sale() {
-    const { passes, fine, apart } = this.g.fares.talk.can;
-    return passes ? { passes, fine, apart, busy: this.paying, wrong: this.wrong } : null;
+    const { passes, fine, plain } = this.g.fares.talk.can;
+    return passes ? { passes, fine, plain, busy: this.paying, wrong: this.wrong } : null;
   }
   late() {
     clearTimeout(this.lateT);

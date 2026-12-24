@@ -27,7 +27,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, LEAN, LEVEL, LEVELS, lower, restart } from './level.js';
+import { APPLE, FEW, LEAN, LEVEL, LEVELS, lower, restart } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { Clock } from './game/clock.js';
@@ -100,7 +100,7 @@ for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_
 renderer.toneMapping = THREE.AgXToneMapping;
 {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
-  record.note('picture', { level: LEVEL, card: String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90) });
+  record.note('picture', { level: LEVEL, ...(FEW && { few: true }), card: String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90) });
 }
 // A shader that the card refuses leaves a hole where its things should be, or all of the picture black
 renderer.debug.onShaderError = (gl, program, ...shaders) => {
@@ -151,7 +151,7 @@ next('map');
 await got(Promise.all([city.init(), nav.load()]));
 next('city');
 shaders();
-nav.shut.set(clock.moment);
+nav.tell(clock.moment);
 if (NEW) ambient.init(renderer, city.grid, sky);
 const vehicles = new Vehicles(mats);
 await inSteps(vehicles.build());
@@ -213,7 +213,6 @@ hud.onAir = async (since, m) => {
   const { Ear } = await import('./game/wireless.js').catch((e) => (console.warn('[city]', e.message), {}));
   ear = Ear && m.isConnected && !m.classList.contains('off') ? new Ear(m, record, () => (ear = null)) : null;
 };
-hud.onOpen = () => fares.talk.look();
 hud.onKeys = async (keys) => {
   const wrong = await fares.talk.keys(keys);
   if (!wrong) hud.talks(fares.talk.can);
@@ -478,6 +477,8 @@ const REAR = new THREE.Vector3(0.3, 1.31, 0);
 let then = performance.now(), dialAt = 0, sunAt = 0, sunlit = 1;
 const winter = [10, 11, 0, 1, 2].includes(new Date(clock.moment).getMonth()); // for what they wear
 let warm = false; // nothing is drawn before the shaders are ready
+const worlds = () => [[view.current, scene, camera], [view.cab, cabin.scene, cabin.camera]];
+let bringRest; // brings what the first picture did without
 const mirror = {
   beforeRear: () => cabin.hideRear.forEach((o) => (o.visible = false)),
   afterRear: () => cabin.hideRear.forEach((o) => (o.visible = true)),
@@ -509,13 +510,13 @@ function frame(now) {
 function tick(dt, now) {
   U.time.value = now / 1000;
   if (clock.tick(dt, now)) weather.snap();
-  nav.shut.set(clock.moment);
+  nav.tell(clock.moment);
   input.hand = false;
   if (playing && !door.open) readInput(dt);
   else if (playing) (input.gas = input.steer = 0), (input.hand = true); // reads something on the black screen
   else input.gas = input.brake = input.steer = 0;
 
-  car.update(dt, input, weather.wet, [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid]);
+  car.update(dt, input, weather.wet, [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid]);
   if (playing) for (const h of car.hits) sound.crash(h.force), record.hit(h, car.v), h.by && licence.ran(h);
   if (car.kerb) sound.kerb(car.kerb), (car.kerb = 0);
   city.update(car.x, car.z, dt, playing ? 1 : 3);
@@ -534,6 +535,7 @@ function tick(dt, now) {
       next('drive');
       if (!door.open) hud.ready(), record.note('ready', took);
       licence.ready();
+      void bringRest?.(worlds()).then(() => record.note('whole', { ms: Math.round(performance.now() - now) })), (bringRest = null);
       void nav.loadStops();
       if (Q !== LEVELS.least) people.passenger.load().catch((e) => record.fault('loading', e.message));
     }
@@ -633,7 +635,7 @@ shaders();
 while (![...city.chunks.values()].some((c) => c.detail === 'on')) await new Promise((go) => setTimeout(go, 30));
 if (lean) await Promise.race([lean, new Promise((go) => setTimeout(go, 3000))]); // best before anything is made of it. A slow one gets them while it drives
 next('compile');
-await warmUp(renderer, [[view.current, scene, camera], [view.cab, cabin.scene, cabin.camera]], (whole) => ((view.frame = 2), view.render(0.016, mirror, whole)), () => record.fault('picture', 'shaders take over a minute'), next, photos);
+bringRest = await warmUp(renderer, worlds(), (whole) => ((view.frame = 2), view.render(0.016, mirror, whole)), () => record.fault('picture', 'shaders take over a minute'), next, photos, FEW);
 next('light');
 if (NEW) await ambient.catchUp(camera.position.x, camera.position.z, () => done(renderer.getContext()));
 if (steps.deaf >= 3) record.fault('picture', 'the card never says that it is done');

@@ -29,7 +29,7 @@ const from = new Headers({ 'x-forwarded-for': '1.2.3.4' });
 /** So many answers, as if they had been heard, in the pot of this code. */
 const say = async (code: string, m: number) => {
   const [p] = await (await db()).select().from(passes).where(eq(passes.code, code)), free = p.kind !== 'paid';
-  await (await db()).execute(sql`insert into usage (day, key, n) values (${free ? sql`((now() at time zone 'Europe/Athens') - 19 * interval '1 hour')::date + 1` : sql`${p.createdAt.toISOString().slice(0, 10)}::date`}, ${`${free ? 'friend' : 'paid'}:${p.id}:turn`}, ${m}) on conflict (day, key) do update set n = excluded.n`);
+  await (await db()).execute(sql`insert into usage (day, key, n) values (${free ? sql`(now() at time zone 'Europe/Athens')::date` : sql`${p.createdAt.toISOString().slice(0, 10)}::date`}, ${`${free ? 'friend' : 'paid'}:${p.id}:turn`}, ${m}) on conflict (day, key) do update set n = excluded.n`);
 };
 
 test('a day that was bought on top of a year is a day in another browser, and the year stays where it is', async () => {

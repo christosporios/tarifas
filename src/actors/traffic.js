@@ -27,6 +27,7 @@ export class Traffic extends Flow {
     this.pools = vehicles.pool(scene, most + 2 + others);
     this.shade = vehicles.shade(scene, most + 2 + others);
     this.hazards = new Hazards(scene);
+    this.posts = []; // police cars at an alcohol test, half on the pavement: src/street/check.js puts them there
     this.me = {};
     this.shared = false;
     this.byId = new Map(); // the city's, by its number
@@ -177,7 +178,7 @@ export class Traffic extends Flow {
     for (const p of all) p.n = 0;
     let shades = 0;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
-    for (const list of [this.choose(eye), this.others]) for (const c of list) {
+    for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
       const full = this.pools[c.kind], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;
       this.city.normal(c.x, c.z, _u);
@@ -195,7 +196,8 @@ export class Traffic extends Flow {
         _f.normalize();
       }
       _r.crossVectors(_f, _u);
-      _m.makeBasis(_f, _u, _r).setPosition(c.x, y, c.z);
+      _m.makeBasis(_f, _u, _r).setPosition(c.x, y + (c.post ? 0.07 : 0), c.z);
+      if (c.post) _m.multiply(_t.makeRotationX(c.post)); // two wheels on the kerb
       if (full.place) {
         full.place(c, _m); // drawn by somebody else
         continue;
@@ -215,6 +217,7 @@ export class Traffic extends Flow {
       p.mesh.setMatrixAt(i, _m);
       p.mesh.before(i, c);
       if (on && c.blink === BOTH) this.hazards.add(c, _m);
+      if (c.post) this.hazards.flash(_m, this.time);
       this.shade.setMatrixAt(shades++, c.len > 5 ? _t.copy(_m).multiply(_s.makeScale((c.len + 0.5) / 5.1, 1, (c.hw * 2 + 0.7) / 2.5)) : _m);
       // the third: how far the wheels have turned, and sixteen turns more for the finer cab. Last number: 1 for a taxi, which is always another player's, plus 2 or 4 while the left or right indicator is lit, or both. For another player: 8 while one can drive through it, 16 while it is taken, and 32 times its licence
       const own = c.look === POLICE ? 1 + 32 * FORCE : (c.taxi ? 1 : 0) + (c.licence ? (c.ghost ? 8 : 0) + (c.busy ? 16 : 0) + 32 * c.licence : 0);

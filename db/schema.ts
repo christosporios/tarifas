@@ -130,7 +130,17 @@ export const logs = pgTable('logs', {
   items: jsonb().$type<Note[]>().notNull(),
 }, (t) => [index('logs_visit').on(t.visit), index('logs_created').on(t.createdAt)]);
 
-/** Keys for friends, who may talk also when everybody's conversations are used up. See lib/friends.ts. */
+/** Small things that happened on the road, out of the notes above: what it was, and what the driver made of it. See lib/events.ts. */
+export const events = pgTable('events', {
+  visit: uuid().notNull(),
+  t: real().notNull(), // seconds since the page was opened
+  what: text().notNull(),
+  how: text().notNull(),
+  secs: integer(), // that it took, if that matters
+  at: now('at'),
+}, (t) => [primaryKey({ columns: [t.visit, t.what, t.how, t.t] }), index('events_at').on(t.at)]);
+
+/** Keys for friends, who may talk without a pass. See lib/friends.ts. */
 export const friends = pgTable('friends', {
   id: text().primaryKey(),
   name: text().notNull(), // whom it was given to

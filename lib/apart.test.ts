@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 
-Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', DAILY_ANSWERS: '3' });
-const { db, rows } = await import('./db'), { closed, gate, limited, ranDry, shut } = await import('./guard'), { wanted } = await import('./news'), { settle } = await import('./settings'), { sql } = await import('drizzle-orm');
+Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
+const { db, rows } = await import('./db'), { FRIENDLY, closed, limited, ranDry } = await import('./guard'), { wanted } = await import('./news'), { sql } = await import('drizzle-orm');
 
 before(async () => {
   const { migrate } = await import('drizzle-orm/pglite/migrator');
@@ -24,24 +24,18 @@ test('nobody without a pass is answered, and nothing of it is counted', async ()
   await rows(sql`update sessions set seen_at = now() - interval '1 hour' returning id`);
   assert.equal(await wanted(), true, 'passengers bring them up to those who cannot answer, too');
 });
-test('the game is open to everybody, also when the day was used up or closed before', async () => {
-  await shut(true);
-  assert.equal(await gate(), 'open');
-  assert.equal(await closed(null, null), 'off', 'the city closes for «all» only');
-  await shut(false);
-});
-test("a pass, a friend's link and keys of their own go on as before", async () => {
+test("a pass, a friend's link and keys of their own are answered", async () => {
   for (const who of [{ paid: pass() }, { paid: pass('p2', true) }, { friend: 'f1' }, { own: true }]) for (const k of KINDS) assert.equal(await limited(k, A, from, who), null, `${k} ${Object.keys(who)}`);
   assert.deepEqual([await closed(A, null, pass()), await closed(A, 'f1')], [null, null]);
 });
-test('it can be switched on for everybody, and off again', async () => {
-  await settle({ talk: true });
-  assert.deepEqual([await closed(A, null), await limited('turn', A, from, {})], [null, null]);
-  await settle({ talk: false });
-  assert.deepEqual([await closed(A, null), await limited('turn', A, from, {})], ['off', 'off']);
+test("a friend's link has so many answers a day, and new ones from midnight in Athens", async () => {
+  const uses = (day: string, n: number) => rows(sql`insert into usage (day, key, n) values ((now() at time zone 'Europe/Athens')::date - ${day}::int, 'friend:f2:turn', ${n}) on conflict (day, key) do update set n = excluded.n returning n`);
+  await uses('1', FRIENDLY); // yesterday they said it all
+  assert.deepEqual([await closed(A, 'f2'), await limited('turn', A, from, { friend: 'f2' })], [null, null]);
+  await uses('0', FRIENDLY);
+  assert.deepEqual([await closed(A, 'f2'), await limited('turn', A, from, { friend: 'f2' })], ['you', 'you']);
 });
 test('while our account is empty nobody is offered what we cannot give', async () => {
   await ranDry('claude');
   assert.equal(await closed(A, null), 'dry');
-  assert.equal(await gate(), 'open');
 });

@@ -92,16 +92,15 @@ export class Door {
   calling(late) {
     this.show('calling', { head: late ? 'Η πόλη δεν απαντάει.' : 'Μπαίνουμε στην πόλη…', says: [late && 'Ξαναδοκιμάζουμε μόνοι μας, μην κλείσετε τη σελίδα.'], back: late ? 'Πίσω στο μενού' : '' });
   }
-  /** sale: { passes, fine, apart, busy, wrong }, if one can pay to get in at once. passes: the plain one, by how long it lasts. fine: the dearer pass, if it is there. apart: the passengers only talk to those who do. held: they have a pass already, and all its licences are taken. */
-  waiting({ place, of, shut, soon, eta }, licences, extra, sale, held) {
+  /** sale: { passes, fine, plain, busy, wrong }, if one can pay to get in at once. passes: the plain one, by how long it lasts. fine: the dearer pass, if it is there. plain: the passengers do not talk to them yet. held: they have a pass already, and all its licences are taken. */
+  waiting({ place, of, soon, eta }, licences, extra, sale, held) {
     if (soon) return this.show('calling', { head: 'Η πόλη μόλις ξανάνοιξε.', says: ['Όσοι οδηγούσαν παίρνουν πρώτοι πίσω τα ταξί τους. Μπαίνετε σε λίγα δευτερόλεπτα.'], back: 'Πίσω στο μενού' });
     const behind = of - place;
     this.code.hidden = held;
     this.show('waiting', {
       sign: place, head: place === 1 ? 'Είστε ο επόμενος στην ουρά.' : `Είστε στη θέση ${place} της ουράς.`,
-      says: shut ? ['Το δωρεάν παιχνίδι είναι κλειστό τώρα. Μόλις ανοίξει, η ουρά συνεχίζει από εκεί που έμεινε.', sale && `<b>Με πάσο παίζετε από τώρα.</b> <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`]
-        : held ? ['Η πόλη δεν χωράει άλλο ταξί αυτή τη στιγμή. Μπαίνετε μόλις βγει ένα.']
-        : [licences === 1 ? 'Η πόλη έχει μία δωρεάν άδεια ταξί, και την έχει άλλος.' : `Η πόλη έχει ${licences} δωρεάν άδειες ταξί, και τις έχουν όλες άλλοι.`, eta && `<b>Μάλλον ${span(eta)}</b> θα έχετε ταξί.`, `Όταν έρθει η σειρά σας θα ακούσετε κόρνα. Μπορείτε ως τότε να ανοίξετε άλλη καρτέλα${behind > 0 ? `: πίσω σας ${behind === 1 ? 'περιμένει ένας ακόμη' : `περιμένουν ${behind}`}` : ''}.`, extra?.says, sale && `Αλλιώς <b>μπαίνετε τώρα με πάσο, από ${euros(sale.passes[0].cents)}</b>, και παίζετε χωρίς ουρά${sale.apart ? '. Τότε μιλάτε με τους πελάτες: όσο πιο τρελή η ιστορία, τόσο μεγαλύτερο το τιπ' : ' και χωρίς διακοπή'}. Όσο πληρώνετε, κρατάμε τη θέση σας εδώ. <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`],
+      says: held ? ['Η πόλη δεν χωράει άλλο ταξί αυτή τη στιγμή. Μπαίνετε μόλις βγει ένα.']
+        : [licences === 1 ? 'Η πόλη έχει μία δωρεάν άδεια ταξί, και την έχει άλλος.' : `Η πόλη έχει ${licences} δωρεάν άδειες ταξί, και τις έχουν όλες άλλοι.`, eta && `<b>Μάλλον ${span(eta)}</b> θα έχετε ταξί.`, `Όταν έρθει η σειρά σας θα ακούσετε κόρνα. Μπορείτε ως τότε να ανοίξετε άλλη καρτέλα${behind > 0 ? `: πίσω σας ${behind === 1 ? 'περιμένει ένας ακόμη' : `περιμένουν ${behind}`}` : ''}.`, extra?.says, sale && `Αλλιώς <b>μπαίνετε τώρα με πάσο, από ${euros(sale.passes[0].cents)}</b>, και παίζετε χωρίς ουρά${sale.plain ? '. Τότε μιλάτε με τους πελάτες: όσο πιο τρελή η ιστορία, τόσο μεγαλύτερο το τιπ' : ''}. Όσο πληρώνετε, κρατάμε τη θέση σας εδώ. <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`],
       also: extra?.button, back: 'Βγαίνω από την ουρά',
     });
     this.buy(sale);

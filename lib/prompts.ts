@@ -2,6 +2,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import { prompts } from '../db/schema';
 import { CROSS_LINES, SMOKE_LINES } from '../src/cab/lines.js';
 import { HER, HIS } from '../src/game/cast.js';
+import { QUEUE, SAY, VOICES } from '../src/game/check.js';
 import { DOORS, PLACES, asks, asksEn } from '../src/game/doors.js';
 import { HALT, PUTOUT } from '../src/game/out.js';
 import { ABROAD, REACT } from '../src/game/tales.js';
@@ -14,12 +15,13 @@ import { type Line, record, recordings } from './spoken';
 type Saying = [el: string, en: string, her?: string];
 const greek = (el: string, by?: string[]) => ({ el, en: '', tourist: false, old: false, by }), english = (en: string) => ({ el: '', en, tourist: true, old: false });
 /** What passengers say in the game itself that came after its recordings were made: where they want to go, what they say when they are put out, the pieces that directions are made of,
-    what they think of the driver's cigarette and the sign of the cross, and the newer of the quick reactions. Those without a pass hear nothing else: a live voice would cost money. */
+    what they think of the driver's cigarette, the sign of the cross and a queue for an alcohol test, and the newer of the quick reactions. Those without a pass hear nothing else: a live voice would cost money. */
 export const LATER: Line[] = [
   ...[...(DOORS as string[][]), ...(PLACES as unknown as string[][])].flatMap(([to, en]) => [...asks(to).slice(0, 2).map((el) => greek(el)), english(asksEn(en))]),
   ...ABROAD.map(([, en]) => english(en)),
-  ...([...PUTOUT, HALT, ...PIECES, ...REACT.plain, ...REACT.laugh.slice(1), REACT.shame[2], ...[...SMOKE_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
+  ...([...PUTOUT, HALT, ...PIECES, ...QUEUE, ...REACT.plain, ...REACT.laugh.slice(1), REACT.shame[2], ...[...SMOKE_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),
+  ...Object.values(SAY).flat().map((el) => greek(el, VOICES)), // the police, at an alcohol test
 ];
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on. */

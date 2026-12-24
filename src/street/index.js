@@ -19,6 +19,7 @@ import { Kalanta } from './kalanta.js';
 import { Fireworks } from './fireworks.js';
 import { fir } from './fir.js';
 import { evzone, Evzones } from './evzones.js';
+import { checkModels, Police } from './check.js';
 import { guardModels, Guards } from './guards.js';
 export { STREET_LINES } from './lines.js';
 
@@ -40,7 +41,7 @@ export class Street {
     this.today();
     const print = printSheet();
     yield;
-    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(yield* guardModels()) }, Math.round(1100 * this.k), g.vehicles.blobMat, g.city);
+    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(yield* guardModels()), ...(yield* checkModels()) }, Math.round(1100 * this.k), g.vehicles.blobMat, g.city);
     yield;
     this.puffs = new Puffs(g.scene, g.sky, 150);
     this.folk = new Folk(g.scene, g.people, this.k);
@@ -60,6 +61,7 @@ export class Street {
     this.closed = new Closed(this, quality);
     yield* this.closed.build();
     this.guards = new Guards(this);
+    this.police = new Police(this);
     yield;
     this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
     yield;
@@ -102,6 +104,7 @@ export class Street {
     this.omens.trails.update(dt);
     this.closed.update(playing);
     this.guards.update();
+    this.police.update(playing ? dt : 0, playing);
     this.evzones.update();
     this.pigeons.update(dt, car, !!sound.h, this.t, 150);
     this.dusk.update(dt, car, sky, clock.hour, city.H.bind(city), this.month);

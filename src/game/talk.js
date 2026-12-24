@@ -35,7 +35,7 @@ async function* rows(res) {
 }
 
 /** What the server says about conversations for this player, or null. */
-export const status = () => fetch('talk/status').then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).catch(() => null);
+export const status = () => fetch('talk/status').then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).then((v) => v && { ...v, plain: v.paid !== undefined && !v.think }).catch(() => null);
 
 // ---------------------------------------------------------------- hearing
 const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
@@ -57,10 +57,9 @@ const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
 
 const ENOUGH = {
   you: 'Για σήμερα τα είπατε όλα.',
-  all: 'Οι σημερινές κουβέντες τελείωσαν.',
   dry: 'Τα credits μας τελείωσαν.',
   own: 'Τα κλειδιά σας δεν έχουν άλλα credits.',
-  off: 'Οι πελάτες δεν απαντούν πια σε όσους παίζουν δωρεάν. Η βάρδιά σας συνεχίζεται.',
+  off: 'Οι ώρες σας με κουβέντα τελείωσαν.',
 };
 const NO_MIC = {
   NotFoundError: 'Δεν βρέθηκε μικρόφωνο. Συνδέστε ένα και πατήστε ξανά.',
@@ -264,7 +263,7 @@ export class Talk {
     this.told = '';
     await (this.ready = this.look());
   }
-  /** Whether conversations are open, and with whose keys. keep: without an answer everything stays as it is. */
+  /** Whether the passengers answer this driver, and with whose keys. keep: without an answer everything stays as it is. */
   look(keep) {
     this.looked = performance.now();
     return status().then((v) => {
@@ -285,9 +284,9 @@ export class Talk {
   get on() {
     return !!this.can.think && !this.quiet;
   }
-  /** Conversations are only for those with a pass, and they have none: passengers say what was recorded, and nobody expects an answer. */
+  /** They have no pass, or nothing left of it: passengers say what was recorded, and nobody expects an answer. */
   get plain() {
-    return !!this.can.apart && !this.can.think;
+    return !!this.can.plain;
   }
   /** Somebody is telling something, or an answer is on its way. */
   get busy() {
@@ -300,7 +299,7 @@ export class Talk {
   /** Asks for the microphone, before the shift starts: the game is played by talking. Says what is wrong, if anything is. */
   async allow() {
     await this.ready;
-    if (!this.can.think || !this.can.hear) return ''; // conversations are closed, and nobody would listen
+    if (!this.can.think || !this.can.hear) return ''; // nobody would listen
     try {
       await this.mic.allow(this.g.sound.ctx);
     } catch (e) {
@@ -346,24 +345,14 @@ export class Talk {
     this.next.catch((e) => this.enough(e));
   }
 
-  /** Everybody has a share of the conversations each day. When it is used up, this passenger is the last one until there are more. */
+  /** Passengers have stopped answering, and ENOUGH says why. The driver drives on without. */
   enough(e) {
     if (e.message !== 'enough' || !this.on) return;
     this.g.record.note('enough', e.who);
     this.leave();
-    if (e.who === 'off') { // an admin has just decided so, and they drive on
-      this.can = { ...this.can, hear: false, speak: false, quick: false, think: false, apart: true };
-      this.g.hud.plain(true);
-      return this.g.hud.toast(ENOUGH.off, 9);
-    }
-    this.can = {};
-    this.over = true;
-    this.g.hud.toast(`${ENOUGH[e.who] || ENOUGH.all} Πάτε τον πελάτη και η βάρδιά σας θα σας περιμένει.`, 9);
-  }
-  /** Back to the menu, which says when there are more. The shift is kept. */
-  close() {
-    this.f.save();
-    location.reload();
+    this.can = { ...this.can, hear: false, speak: false, quick: false, think: false, plain: true };
+    this.g.hud.plain(true);
+    this.g.hud.toast(`${ENOUGH[e.who] || ENOUGH.off} Η βάρδιά σας συνεχίζεται.`, 9);
   }
 
   // ---- a ride

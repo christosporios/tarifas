@@ -126,7 +126,7 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .old strong { white-space: nowrap; margin-left: 12px; font-size: 19px; font-weight: 900; color: var(--red); }
 .old span { margin-left: 10px; white-space: nowrap; }
 .menu:is(:has(.old), :has(.pass:not([hidden]))) .lead { display: none; } /* they know the game */
-.again .wipe, .menu:not(.again) .old > :not(.wipe), .shut :is(.old, .begin, .dumb, .need, .held) { display: none; }
+.again .wipe, .menu:not(.again) .old > :not(.wipe) { display: none; }
 
 /* what one can buy: two tickets. Each grows into the page about it (sheet.js, sale.js). --tear: from the bottom to where the price is torn off */
 .offer > p { margin: 16px 0 10px; font-size: 15px; line-height: 1.35; font-weight: 700; }
@@ -180,19 +180,6 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .more button { padding: 8px 0; border: 0; background: none; color: inherit; font-size: 14.5px; line-height: 1.4; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
 .foot { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 12.5px; line-height: 1.6; font-weight: 500; }
 .foot a { color: inherit; white-space: nowrap; }
-
-/* closed: the drums of an old taximeter run backwards, until there are conversations again */
-.shutter { display: none; }
-.shut .shutter { display: block; }
-.shutter h2 { margin: 0; font-size: 35px; line-height: 1; font-weight: 900; letter-spacing: -.03em; text-wrap: balance; }
-.shutter p { margin-top: 11px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
-.clock { --h: 84px; display: flex; gap: 14px; margin: 20px 0 0; }
-.clock div { flex: 1; }
-.clock span { display: flex; gap: 3px; }
-.clock b { position: relative; flex: 1; height: var(--h); overflow: hidden; background: #1f1d18; }
-.clock b::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(14,13,10,.8), rgba(14,13,10,.45) 14%, transparent 26% 74%, rgba(14,13,10,.45) 86%, rgba(14,13,10,.8)); }
-.clock b > i { position: absolute; inset: calc(var(--h) * -.54) 0 auto; white-space: pre; text-align: center; font: 900 calc(var(--h) * .7)/calc(var(--h) * .68) var(--text); font-variant-numeric: tabular-nums; color: #fbf1d9; }
-.clock em { display: block; margin-top: 7px; font: 700 13px/1.2 var(--text); }
 
 /* a page that has grown out of a button until it covers the menu: the same shape, only wider. --in: from its side to the text */
 .veil { position: fixed; inset: 0; pointer-events: auto; background: rgba(13,12,9,.28); animation: dim .5s; }
@@ -505,9 +492,6 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
   .more { gap: 0 16px; margin-top: 4px; }
   .more button { padding: 5px 0; font-size: 13px; }
   .foot { font-size: 11.5px; }
-  .shutter h2 { font-size: 25px; }
-  .shutter p { margin-top: 7px; font-size: 13px; line-height: 1.35; }
-  .clock { --h: 58px; margin-top: 12px; }
   .sheet { --edge: 74vw; --in: max(26px, env(safe-area-inset-left)); }
   .sheet .back { margin-top: 6px; padding-block: 7px; }
   .sheet h2 { font-size: 30px; }
@@ -544,10 +528,10 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
   .about { position: relative; }
   .about::before { content: ''; position: absolute; inset: 11vw -20px -300vh; z-index: -1; background: var(--cab); clip-path: polygon(0 13vw, 100% 0, 100% 100%, 0 100%); }
   .menu { --title: min((100vw - 40px) / 3.7, 13.5vh); }
-  .menu:is(.shut, :has(.pass:not([hidden]))) { --title: min((100vw - 40px) / 3.7, 9.6vh); }
+  .menu:has(.pass:not([hidden])) { --title: min((100vw - 40px) / 3.7, 9.6vh); }
   .lead, .set { width: 100%; }
   .lead { margin-top: 11px; font-size: 16px; line-height: 1.34; }
-  .pal, .pass, .old, .shutter { margin-top: 14px; }
+  .pal, .pass, .old { margin-top: 14px; }
   .begin { margin-top: 33px; }
   .road { --cab-w: 66px; }
   .start { padding: 16px 18px 18px; font-size: 25px; }
@@ -565,8 +549,6 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
   .more { gap: 0 18px; margin-top: 8px; }
   .more button { font-size: 14px; }
   .foot { gap: 0 13px; font-size: 12px; }
-  .shutter h2 { font-size: min(9vw, 40px); }
-  .clock { --h: 18vw; gap: 11px; margin-top: 14px; }
   .sheet { --in: 20px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
   .sheet > :not(.back, img) { width: 100%; }
   .sheet .page { --out: 20px; }
@@ -575,8 +557,7 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 }
 @media (max-width: 720px) and (min-height: 521px) and (max-height: 620px) {
   .menu:nth-child(n) { --title: min((100vw - 40px) / 3.7, 11.5vh); }
-  .menu:is(.shut, :has(.pass:not([hidden]))) { --title: min((100vw - 40px) / 3.7, 9vh); }
-  .shut .lead { display: none; }
+  .menu:has(.pass:not([hidden])) { --title: min((100vw - 40px) / 3.7, 9vh); }
   .lead { margin-top: 8px; font-size: 15px; }
   .start { padding-block: 12px 14px; }
   .offer > p { margin-block: 10px 8px; font-size: 13.5px; }
@@ -596,14 +577,12 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
   .foot { font-size: 11.5px; }
 }
 @media (max-height: 940px) and (min-height: 521px) and (min-width: 721px) {
-  .menu:is(.shut, :has(.pass:not([hidden]))) { --title: min(14vw, 16vh); }
+  .menu:has(.pass:not([hidden])) { --title: min(14vw, 16vh); }
 }
 @media (max-height: 800px) and (min-height: 521px) and (min-width: 721px) {
   .menu { padding-block: 22px 16px; }
   .panel { gap: 12px; }
   .lead { margin-top: 12px; font-size: 16px; }
-  .shutter h2 { font-size: 30px; }
-  .clock { --h: 70px; margin-top: 14px; }
 }
 @media (max-height: 700px) and (min-height: 521px) and (min-width: 721px) {
   .menu, .sheet { --title: min(14vw, 17vh); }

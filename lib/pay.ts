@@ -1,4 +1,4 @@
-// A small sum, and somebody is in the city at once and for some hours, whether it is open to everybody or not, and the passengers listen and answer, whether they do so for everybody or not. The money is Stripe's business: here is only who has paid and until when.
+// A small sum, and somebody is in the city at once and for some hours, and the passengers listen and answer. The money is Stripe's business: here is only who has paid and until when.
 // There is a second pass, dearer and finer (src/game/fine.js): the same for longer, and a better cab for as long as its own hours last. What each costs: lib/passes.ts.
 import { and, desc, eq, getTableColumns, gt, isNull, or, sql } from 'drizzle-orm';
 import Stripe from 'stripe';

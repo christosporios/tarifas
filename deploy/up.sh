@@ -122,7 +122,7 @@ deploy() {
   fi
   # The city has a version of its own: whatever it is made of, and what it is told
   city=$({ git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/breathe.js src/files.js src/game/{clock,doors,errands,fine,flow,nav,onair,shut,tram,wire}.js tools/geo.mjs public/map/{graph,places,stops}.json; cat "$SRV/env"; } | sha256sum | cut -c1-12)
+    src/breathe.js src/files.js src/game/{check,clock,doors,errands,fine,flow,nav,onair,shut,tram,wire}.js tools/geo.mjs public/map/{graph,places,stops}.json; cat "$SRV/env"; } | sha256sum | cut -c1-12)
   docker image inspect "tarifas-city:$city" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$city"
 
   # The database first, while the old version is still online: see «Zero downtime» in docs/multiplayer.md. If this fails nothing has changed.

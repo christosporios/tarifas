@@ -11,7 +11,7 @@ import { broadcast } from './city';
 import { KINDS, SPANS, give, shown, type Kind } from './codes';
 import { db } from './db';
 import { generate } from './generate';
-import { OPENS, count, gate, shut } from './guard';
+import { count } from './guard';
 import { key } from './keys';
 import { EVERY as FRESH, latest, refresh, state, wanted } from './news';
 import { keep, type Change } from './radio';
@@ -115,17 +115,11 @@ export async function license(n: number): Promise<Told> {
   await settle({ licences: n });
   return { ok: n === 1 ? 'Η πόλη έχει τώρα 1 άδεια.' : `Η πόλη έχει τώρα ${n} άδειες.` };
 }
-/** talk: whether everybody talks to the passengers, or only those with a pass. fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. */
-export async function change({ radio, ...rest }: { talk?: boolean; fine?: boolean; radio?: boolean }) {
+/** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. */
+export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean }) {
   const set: Partial<Settings> = rest;
   if (radio !== undefined && radio !== !!(await settled()).radio) set.radio = radio ? Date.now() : 0; // the time says since when: another one, and everybody is asked again
   if (Object.keys(set).length) await settle(set);
-}
-/** Closes the game to everybody until it opens again by itself, or opens it at once. While only those with a pass have conversations there is nothing to close. */
-export async function doors(open: boolean): Promise<Told> {
-  if (!(await settled()).talk) return { error: 'Κουβέντα έχουν τώρα μόνο όσοι έχουν κωδικό, και το παιχνίδι δεν κλείνει για κανέναν.' };
-  await shut(!open);
-  return open && (await gate()) === 'used' ? { error: `Οι δωρεάν κουβέντες της ημέρας τελείωσαν. Ανοίγει μόνο του στις ${OPENS}:00.` } : { ok: open ? 'Το παιχνίδι είναι ανοιχτό.' : `Το παιχνίδι έκλεισε ως τις ${OPENS}:00.` };
 }
 /** Takes one driver off the air for a day, or lets them speak again. */
 export async function silence(who: string, quiet: boolean) {

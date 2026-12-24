@@ -8,8 +8,9 @@ export const LEVELS = {
   // mirror: size of the picture in the one inside
   // sharp: a machine that has time to spare climbs up to this many pixels, which is every one of a 4K screen (picture/pace.js)
   // most: pixels of the street, and screen: of the whole page, no more than this. A tablet has three times a phone's, and no more memory for them
+  // walls: houses faced with brick, mosaic and the like, which are six photographs more (world/photo.js)
   // contact: steps of the finest shadows. round: polished things mirror the houses round them. beams: steps of sunlight through the air
-  high: { squares: 2, fine: 0.8, blur: 1, contact: 8, round: 1, beams: 12, pixelRatio: 1.5, pixels: 3.3e6, sharp: 8.3e6, msaa: 4, shadow: 2048, radius: 900, detail: 330, traffic: 90, cars: 170, people: 60 },
+  high: { squares: 2, walls: 1, fine: 0.8, blur: 1, contact: 8, round: 1, beams: 12, pixelRatio: 1.5, pixels: 3.3e6, sharp: 8.3e6, msaa: 4, shadow: 2048, radius: 900, detail: 330, traffic: 90, cars: 170, people: 60 },
   medium: { squares: 3, fine: 0.82, blur: 1, contact: 6, round: 1, beams: 8, pixelRatio: 1.0, msaa: 4, shadow: 2048, radius: 700, detail: 250, traffic: 70, cars: 130, people: 44 },
   low: { squares: 5, mirror: [512, 155], pixelRatio: 0.8, msaa: 2, shadow: 1024, radius: 520, detail: 180, traffic: 46, cars: 84, people: 26, near: 32, close: 46, skyline: 1500, tile: 512 },
   phone: { squares: 5, mirror: [448, 135], pixelRatio: 1.25, most: 0.95e6, screen: 2.2e6, msaa: 2, shadow: 1024, radius: 440, detail: 150, traffic: 34, cars: 48, people: 18, near: 24, close: 36, skyline: 900, slow: 34, tile: 512, sheet: 1024 },
@@ -53,6 +54,8 @@ export const LIGHT = LEVEL === 'light' || LEVEL === 'least';
 export const SMALL = LEVEL === 'phone' || LIGHT;
 /** iPhones and iPads: a page gets little memory there, and loses its graphics when it wants too much at once. */
 export const APPLE = SMALL && /iP(hone|ad|od)|Mac/.test(globalThis.navigator?.platform);
+// An iPhone needs half a minute for all its shaders on a first visit. Half of them wait only for those of the first picture, to see how they take it (24 Dec 2026)
+export const FEW = APPLE && Math.random() < 0.5;
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */
 export const LEAN = SMALL || LEVEL === 'low';
 

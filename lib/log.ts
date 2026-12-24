@@ -3,6 +3,7 @@ import { and, asc, eq, gt, gte, inArray, notExists, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { answers, logs, players, prompts, rides, sessions, usage, type Note } from '../db/schema';
 import { db } from './db';
+import { note } from './events';
 import { count, crowded, today } from './guard';
 
 export const Log = z.object({ visit: z.uuid(), items: z.array(z.tuple([z.number(), z.string().max(20), z.unknown()])).min(1).max(600) });
@@ -14,7 +15,9 @@ export async function keep({ visit, items }: z.infer<typeof Log>, headers: Heade
   try {
     const text = JSON.stringify(items).replace(/\\u(0000|d[89a-f][0-9a-f]{2})/gi, ''); // letters that Postgres does not take
     if (text.length > LONGEST || (await crowded(headers, 'log', text.length))) return;
-    await (await db()).insert(logs).values({ visit, items: JSON.parse(text) as Note[] });
+    const notes = JSON.parse(text) as Note[];
+    await (await db()).insert(logs).values({ visit, items: notes });
+    await note(visit, notes);
     const seen = items.map((i) => Insta.safeParse(i).data?.[2]).filter((i) => !!i);
     await count(Object.fromEntries(seen.map(({ at, opened }) => [`insta:${at}${opened ? ':opened' : ''}`, 1]))); // each once, however often it is in there
   } catch (e) {
@@ -36,20 +39,22 @@ export const GUIDE = {
   notes: {
     form: '[seconds since the page was opened, what, more]',
     open: 'build, browser, system, app (opened inside another app), size of the window, site they came from. via: by a link of ours, and where we had put it; sent: by a receipt from a friend',
-    picture: 'level of detail and graphics card', ready: 'loaded, there is a street to drive on. ms for each part of it: pictures and materials, cabin, map, city, street, then on the graphics card compile, textures, first, handover, light, and pieces. mbps: what the line gave at first', press: 'pressed start in the menu. early: before it had loaded', queue: 'no free licence, waits', offer: 'reads the black page with the licence. new: for the first time, and has to press once more', start: 'pressed start', mic: 'ok, or why the browser refused it; without: drives without talking; silent: it gave no sound, and the card about it was shown; other: chose another one',
+    picture: 'level of detail and graphics card. few: the start waits only for the shaders of the first picture, as half of the iPhones do', whole: 'what the first picture did without is there as well, so many ms later', ready: 'loaded, there is a street to drive on. ms for each part of it: pictures and materials, cabin, map, city, street, then on the graphics card compile, textures, first, handover, light, and pieces. mbps: what the line gave at first', press: 'pressed start in the menu. early: before it had loaded', queue: 'no free licence, waits', offer: 'reads the black page with the licence. new: for the first time, and has to press once more', start: 'pressed start', mic: 'ok, or why the browser refused it; without: drives without talking; silent: it gave no sound, and the card about it was shown; other: chose another one',
     trail: 'every 5 seconds: [seconds, x, z, km/h]', turned: 'the phone was turned. up: it is upright now', speed: 'half a minute: ms for a picture, how many took over 50 ms, and how finely it was drawn: 1 is what the level says', used: 'keys and buttons, counted. wheel: a thumb came down on the wheel, wheel end: on an end of it, which turns at once', hit: 'ran into something',
     board: 'passenger got in. alone: seconds without one before that', arrow: 'asked for the arrow, free on the first ride. given: it came by itself, after a wrong turn on the first ride', way: 'asked the way by voice', missed: 'missed a turn the passenger had given', astray: 'passenger complained of the way. early: on the first ride, after 200 m instead of 700, with the turn to take and no stars lost',
     nobody: 'stood still without a passenger, somebody waving at so many metres', 'drove off': 'left while somebody was coming over', step: 'a step of the first shift was done, or shown for the first time',
     again: 'went on with the last shift; ride: with the same passenger',
     asks: 'passenger brought up a question', silence: 'and got no answer', says: 'the same without conversations: nobody can answer', said: 'let go of the talk key. held: seconds, letters: understood, 0 is nothing; heard: ms until the words were clear; loudest: 0.02 means the microphone gave no sound',
-    answer: 'ms until a recorded reaction, the first word, the live voice, the end. short: the recorded reaction was all of it. cut: the driver spoke over it. unheard: why its voice was not: mute (switched off with K), cut (by something else), or what the browser had done to the sound', enough: 'conversations used up for the day, for you or all',
+    answer: 'ms until a recorded reaction, the first word, the live voice, the end. short: the recorded reaction was all of it. cut: the driver spoke over it. unheard: why its voice was not: mute (switched off with K), cut (by something else), or what the browser had done to the sound', enough: 'passengers stopped answering. you: this player has used up what they had, off: the pass is over, dry: our account is empty, own: that of their own keys is',
     out: 'the driver told the passenger to get out. near: close enough to the destination to be paid', 'put out': 'and they did, far from it, without paying: the ride as it ended',
     paid: 'the ride as it ended. stuck: seconds at lights and in queues, left: metres to go, unmarked: no verdict came', tip: 'a hint was shown', blocked: 'stepped on the gas against something and stayed there. told: we said how to back out', late: 'a recording took so many ms to arrive; unheard: the talk had moved on by then', unspoken: 'a line of so many letters was only shown, there is no recording of it', radio: 'station', send: 'opened a receipt to send it; sent: how it went on: share (the phone\'s own list), story, link, facebook, x', fault: 'something broke. where stuck: nothing had loaded for 45 seconds, and at what it stood', lost: 'the graphics card took everything back, mostly on phones: what the start was waiting for, ready: seconds since the game could be played or false, and how many pictures and shapes the card held',
     advert: 'one on the car radio. whole: from its first word on; share: how much of it nobody talked over',
     air: 'spoke on the wireless. secs: of sound. It leaves in pieces of 100 ms; page: the longest pause between two in ms when they left, city: and when they reached the city. Far more than page: it was the line. lost: seconds that the microphone swallowed. No city: the line was cut', rough: 'heard a colleague on the wireless with holes in between. licence: whom; silent: seconds of holes; late: ms that a piece came too late', // «air heard» under `used`: with or without holes
     insta: 'our Instagram. at: where it stood, as under `counts`; opened: they opened it',
     streets: 'somebody paid, and on so many streets the driver has been, on all shifts together',
-    kalanta: 'children sang at the window. yes: let them; coin: euros it cost, left: drove off in the middle',
+    kalanta: 'children asked at the window whether to sing. yes: let them; coin: euros it cost, late: gave no answer, left: drove off in the middle, or without yes while they asked',
+    check: 'an alcohol test. secs: how long they waited for it, again: they had just been at another one and were waved through, left: drove off in the middle, ran: did not stop at all',
+    closed: 'came by a street that a market or a march had closed. in: and drove into it', omen: 'saw something odd in the street that proves a story. theme: of the story, level: 0 to 2, how plain it was; alone: nobody had told one', fireworks: 'drove while those of the new year went up',
     away: 'the page was hidden, and in the middle of what. stage: it was still loading, and this part of it', back: 'and looked at again', gone: 'closed. alone: seconds without a passenger',
   },
 };

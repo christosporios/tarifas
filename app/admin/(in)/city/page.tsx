@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/admin';
 import { state, type Driver } from '@/lib/city';
-import { OPENS, gate } from '@/lib/guard';
 import { sales, testing } from '@/lib/pay';
 import { MOST, settled } from '@/lib/settings';
 import { guesses } from '@/lib/stats';
 import { CENTS, HOURS, MORE, NAME } from '@/src/game/fine.js';
 import { lasts } from '@/src/game/lasts.js';
-import { doors, expel, finer, silence, talkers, wireless } from '../../actions';
+import { expel, finer, silence, wireless } from '../../actions';
 import { Sure } from '../stories/sure';
 import { Fresh, Licences } from './forms';
 
@@ -39,7 +38,7 @@ function Item({ d, radio }: { d: Driver; radio: boolean }) {
 
 export default async function Page() {
   await requireAdmin();
-  const [{ fine, licences, radio, talk }, city, eta, sold, open] = await Promise.all([settled(), state(), guesses(), sales(), gate()]), usual = city?.drivers.filter((d) => !d.paid).length || 0, extra = (city?.drivers.length || 0) - usual;
+  const [{ fine, licences, radio }, city, eta, sold] = await Promise.all([settled(), state(), guesses(), sales()]), usual = city?.drivers.filter((d) => !d.paid).length || 0, extra = (city?.drivers.length || 0) - usual;
   return (
     <>
       <div className="head">
@@ -48,18 +47,6 @@ export default async function Page() {
       </div>
       <div className="forms">
         <Licences now={licences} most={MOST} />
-        <form className="form" action={talkers}>
-          <h2>Κουβέντα με τους πελάτες <span className="soft">{talk ? 'για όλους' : 'μόνο με κωδικό'}</span></h2>
-          <p className="soft" style={{ maxWidth: '60ch' }}>{talk ? 'Όλοι μιλούν με τους πελάτες, και κάθε απάντηση κοστίζει. Αν την κλείσετε, παίζουν όλοι δωρεάν όποια ώρα θέλουν, με πελάτες που λένε μόνο τα ηχογραφημένα τους.' : 'Όλοι παίζουν δωρεάν όποια ώρα θέλουν, με πελάτες που λένε μόνο τα ηχογραφημένα τους και δεν κοστίζουν τίποτα. Κουβέντα έχουν όσοι πλήρωσαν, έχουν κωδικό ή έβαλαν δικά τους κλειδιά.'}</p>
-          <input type="hidden" name="to" value={talk ? 'pass' : 'all'} />
-          <button className="go">{talk ? 'Μόνο με κωδικό' : 'Ανοίξτε τη για όλους'}</button>
-        </form>
-        {talk && <form className="form" action={doors}>
-          <h2>Το παιχνίδι <span className="soft">{open === 'open' ? 'ανοιχτό' : `κλειστό ως τις ${OPENS}:00`}</span></h2>
-          <p className="soft" style={{ maxWidth: '60ch' }}>{open === 'used' ? 'Οι δωρεάν κουβέντες της ημέρας τελείωσαν.' : open === 'shut' ? 'Το κλείσατε εσείς.' : `Αν το κλείσετε, οι παίκτες βλέπουν την αντίστροφη μέτρηση, και όποιος παίζει σταματάει στην επόμενη κουβέντα.`} Ανοίγει μόνο του στις {OPENS}:00. Όσοι έχουν κωδικό, και όσοι πληρώσουν, παίζουν και όσο είναι κλειστό.</p>
-          <input type="hidden" name="to" value={open === 'open' ? 'shut' : 'open'} />
-          {open !== 'used' && <button className="go">{open === 'open' ? `Κλείστε το ως τις ${OPENS}:00` : 'Ανοίξτε το τώρα'}</button>}
-        </form>}
         <form className="form" action={finer}>
           <h2>{NAME} <span className="soft">{fine ? `πουλιέται, ${euro(CENTS)}` : 'δεν πουλιέται'}</span></h2>
           <p className="soft" style={{ maxWidth: '60ch' }}>Το ακριβό πάσο: ό,τι έχει το απλό, για {lasts(HOURS)}. {MORE} {fine ? 'Αν το αποσύρετε, χάνεται αμέσως από το μενού, την ουρά και τους όρους. Όσοι το έχουν το κρατούν.' : 'Τώρα δεν φαίνεται πουθενά. Όσοι το έχουν το κρατούν, και οι κωδικοί που δίνετε εσείς δουλεύουν.'}</p>

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { watchRings } from './rings.js';
+import { oneSun, RINGS } from './sun.js';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
 import { LampLight, LAMP_GLSL } from './lamplight.js';
 import { noises, facadeTextures, surfaceTextures, propTextures, leafTexture, noiseTexture, SURF_SCALE } from './textures.js';
 import { NEW } from '../look.js';
 import { layer } from './grounds.js';
-import { loadPhotos, photographed, streetSheet, leafPhotos, GROUND_SIZE, WALL_SIZE } from './photo.js';
+import { loadPhotos, photographed, streetSheet, leafPhotos, FACED, GROUND_SIZE, WALL_SIZE } from './photo.js';
 import { LEVEL, LEVELS, SMALL } from '../level.js';
 import { ambient, AMBIENT_GLSL } from './ambient.js';
 import { roads, ROAD_GLSL } from './roads.js';
@@ -85,6 +86,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
     lightDirection: new THREE.Vector3(-1, -1, 0).normalize(), lightMargin: 260, lightFar: 1200, shadowBias: -0.0002,
   });
   csm.fade = true;
+  THREE.ShaderChunk.lights_fragment_begin = oneSun(THREE.ShaderChunk.lights_fragment_begin); // where CSM has put its own
   watchRings(csm);
   for (const l of csm.lights) l.shadow.normalBias = 0.06;
 
@@ -114,7 +116,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + (NEW ? '#define PHOTO\n' + AMBIENT_GLSL : '') + LAMP_GLSL + LAST + (contact && !moves ? CONTACT_GLSL : '') + (round ? ROUND_GLSL : ''))
         // the grain in soft shadows changes from picture to picture, and is gone once they are put together
-        .replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('interleavedGradientNoise( gl_FragCoord.xy )', 'interleavedGradientNoise( gl_FragCoord.xy + uTurn )'))
+        .replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('interleavedGradientNoise( gl_FragCoord.xy )', 'interleavedGradientNoise( gl_FragCoord.xy + uTurn )') + RINGS)
         .replace('#include <opaque_fragment>', `
           if (uLampOn > .01) outgoingLight += diffuseColor.rgb * fLampK * lampLight(cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz, normalize((vec4(normal, 0.) * viewMatrix).xyz));
           #include <opaque_fragment>`);
@@ -163,6 +165,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
       if (LEVELS[LEVEL].fine && NEW) finer(shader);
     };
     material.customProgramCacheKey = () => name;
+    material.userData.moves = !!moves;
     return material;
   }
 
@@ -205,7 +208,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
         ${GLSL_HASH}
         vec3 fNormal; float fRough; vec3 fGlow; float fPane = 0., fCave = 1., fLit = 1., fId = 0.;
         #ifdef PHOTO
-          uniform sampler2DArray tWall, tWallMat; uniform float uWall[15];
+          uniform sampler2DArray tWall, tWallMat; uniform float uWall[${WALL_SIZE.length}];
           /** One photographed surface: colour, and a mat with normal xy as -1..1. */
           vec3 shot(int l, vec2 p, vec2 gx, vec2 gy, out vec4 mm) {
             float k = uWall[l]; vec3 q = vec3(p * k, float(l));
@@ -410,6 +413,19 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
                 int face = style == 1 || style == 4 ? (pick < .6 ? 3 : 2) : style == 3 || style == 5 ? 6 : pick < .44 ? 0 : pick < .66 ? 1 : pick < .86 ? 2 : 3;
                 if (flag == 0 && style != 1 && style != 4 && h21(vec2(seed, 23.)) < .45) face = 6;
                 bool clad = style == 7 || vB.y < 1. && flag == 1 && style != 1 && style != 4 && vInfo.w > 1. && h21(vec2(seed, 22.)) < .66;
+                ${FACED ? `
+                // faced from the street up: offices in stone, blocks of the seventies in brick or mosaic, ministries in bare concrete. The numbers go on from WALL in photo.js
+                float z = h21(vec2(seed, 25.)); int faced = -1;
+                if (flag == 1) {
+                  if (style == 2) faced = z < .26 ? 7 : z < .36 ? 17 : z < .44 ? 15 : z < .54 ? 18 : -1;
+                  else if (style == 5) faced = z < .35 ? 18 : z < .45 ? 16 : -1;
+                  else if (style == 3) faced = z < .2 ? 16 : z < .35 ? 17 : -1;
+                  else if (style == 0) faced = clad ? (z < .16 ? 19 : z < .3 ? 15 : -1) : z < .05 ? 16 : z < .1 ? 17 : z < .14 ? 15 : z < .18 ? 7 : -1;
+                }
+                if (face < 2 && pick < .2) face = 20;
+                if (faced >= 0) {
+                  col = mix(col, shot(faced, q, qx, qy, wm) * (faced == 18 ? .62 : .8 + .35 * h21(vec2(seed, 26.))) * mix(vec3(1.), vTint.rgb / max(dot(vTint.rgb, vec3(.33)), .1), .25), plaster); own = plaster;
+                } else` : ''}
                 if (clad) {
                   // entrance floors in sawn stone, each slab turned its own way
                   float c = h21(vec2(seed, 24.)); int l = style == 7 ? 7 : c < .36 ? 9 : c < .6 ? 8 : c < .8 ? 10 : 7;
@@ -890,7 +906,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
           vAd = some >= 0 ? some : own < 0. ? (n + (c.r >> 4) * ((turns + 1) / 2)) % turns : int(own); vTint = vec3(1.);
         }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;\n#ifdef PHOTO\nuniform sampler2DArray tWall; uniform float uWall[15];\n#endif\nuniform sampler2DArray tProp, tAds; uniform sampler2D tNoise; uniform float uNight; flat varying int vLayer, vAd; varying vec3 vTint; varying vec2 vB; varying vec3 vWP;')
+      .replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;\n#ifdef PHOTO\nuniform sampler2DArray tWall; uniform float uWall[' + WALL_SIZE.length + '];\n#endif\nuniform sampler2DArray tProp, tAds; uniform sampler2D tNoise; uniform float uNight; flat varying int vLayer, vAd; varying vec3 vTint; varying vec2 vB; varying vec3 vWP;')
       .replace('#include <map_fragment>', `
         vec4 t = vLayer == 12 ? texture(tAds, vec3(vB, float(vAd))) : texture(tProp, vec3(vB, float(vLayer)));
         if (vLayer == 15 || vLayer == ${layer(-1, !SMALL)}) t.a = min(1., t.a * 1.7); // aerials and railings are thin, and from the street they would be lost
@@ -925,7 +941,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
 
   // ------------------------------------------------------------ trees
   const leaves = [0, 1, 2].map((sort) =>
-    lit('leaf' + sort, new THREE.MeshStandardMaterial({ map: sprays?.[sort] ?? leafTexture(sort), alphaTest: sprays?.[sort] ? 0.33 : 0.4, side: THREE.DoubleSide, roughness: sort ? 0.82 : 0.5, vertexColors: true }), (s) => {
+    lit('leaf', new THREE.MeshStandardMaterial({ map: sprays?.[sort] ?? leafTexture(sort), alphaTest: sprays?.[sort] ? 0.33 : 0.4, side: THREE.DoubleSide, roughness: sort ? 0.82 : 0.5, vertexColors: true }), (s) => {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vWP; varying float vTint;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>

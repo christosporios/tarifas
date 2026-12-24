@@ -15,7 +15,7 @@ const UP = V(0, 1, 0);
 
 // ---------------------------------------------------------------- printed matter
 const SIZE = 1024;
-const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150] };
+const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192] };
 const box = (name) => SPOTS[name].map((v) => v / SIZE);
 
 export function printSheet() {
@@ -114,6 +114,13 @@ export function printSheet() {
     const [w] = area('knob', '#d8b21c');
     text('ΡΕΥΜΑ', w / 2, 44, 40, '#1a1a1a', w - 16);
     text('ΜΗΝ ΤΟ', w / 2, 92, 32, '#8e1a14', w - 16), text('ΠΕΙΡΑΖΕΤΕ', w / 2, 126, 32, '#8e1a14', w - 16);
+  }
+  {
+    const [w] = area('police', '#f4f4f0'), m = w / 2;
+    g.strokeStyle = '#c4121a', g.lineWidth = 20;
+    g.beginPath(), g.arc(m, m, m - 10, 0, 7), g.stroke();
+    g.fillStyle = '#16181c', g.fillRect(24, m - 5, w - 48, 10);
+    text('ΑΣΤΥΝΟΜΙΑ', m, m - 20, 32, '#16181c', w - 46), text('ΕΛΕΓΧΟΣ', m, m + 44, 34, '#16181c', w - 58);
   }
   const t = spent(new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace;

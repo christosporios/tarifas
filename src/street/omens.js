@@ -526,6 +526,7 @@ export class Omens {
     const S = SIGHTS[a.theme], L = Array.isArray(S) ? S : S[U.night.value > 0.5 ? 'night' : 'day'], [el, en] = L[a.line], { sights } = this.st;
     sights.push({ el, en, theme: a.theme, at: { x: a.at[0], z: a.at[2], time: performance.now() } });
     if (sights.length > 8) sights.shift();
+    this.g.record.note('omen', { theme: a.theme, level: a.level, ...(!this.told[a.theme] && { alone: true }) });
   }
 
   // ---------------------------------------------------------------- a car that goes your way

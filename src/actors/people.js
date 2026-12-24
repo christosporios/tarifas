@@ -19,7 +19,7 @@ const SKIN = [0xd0a07e, 0xbf8a66, 0xa87251, 0xdcae90, 0x7d5139, 0xc79473];
 /** Somebody. r: where chance comes from; what everybody should see alike brings its own (src/street/paper.js). */
 export function look(r = Math.random) {
   const f = r() < 0.5, skirt = f && r() < 0.28;
-  // build: who is below 0.94 is a woman, and within each the higher the heavier; long hair; 1 a skirt, 2 a long coat; what they carry (0 nothing, 1 rucksack, 2 bag), plain/striped/checked
+  // build: who is below 0.94 is a woman, and within each the higher the heavier; long hair; 1 a skirt, 2 a long coat; what they carry (0 nothing, 1 rucksack, 2 bag), 4 more for a striped jumper, 8 for the jacket of the police
   const who = {
     top: new THREE.Color(pick(TOPS, r)), legs: new THREE.Color(pick(LEGS, r)), hair: new THREE.Color(pick(HAIR, r)), skin: new THREE.Color(pick(SKIN, r)),
     size: (f ? 0.9 : 0.96) + r() * 0.1,
@@ -81,7 +81,8 @@ const shader = (s) => {
       vec3 col = vCol, b = vBody; float part = vPart.x, z = abs(b.z);
       if (part > .5 && part < 1.5) {
         float front = step(.02, b.x);
-        if (vPart.y > 3.5) col *= mix(1., .5, step(.5, fract(b.y * 13.))); // a striped jumper
+        if (vPart.y > 7.5) col = mix(col, vec3(.86, .88, .87), max(step(abs(abs(b.y - 1.1) - .09), .024), step(1.1, b.y) * step(abs(z - .095), .022))); // the police: bright bands round it and over the shoulders
+        else if (vPart.y > 3.5) col *= mix(1., .5, step(.5, fract(b.y * 13.))); // a striped jumper
         else if (vPart.y > 1.5) { float open = .012 + max(b.y - 1.16, 0.) * .2; col = mix(col, vIn, front * step(z, open)), col *= 1. - .45 * front * smoothstep(.012, .004, abs(z - open)); } // an open jacket
         else col *= 1. - .55 * front * step(z, .005); // a zip
         col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14); // pockets

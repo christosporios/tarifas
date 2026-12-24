@@ -1,7 +1,7 @@
 // The numbers on the first page of /admin. Days are Athens days.
 import { sql } from 'drizzle-orm';
 import { rows } from './db';
-import { EVERYBODY, round, today } from './guard';
+import { today } from './guard';
 
 const day = (col: string) => sql.raw(`(${col} at time zone 'Europe/Athens')::date`);
 /** Dollars per million tokens. claude is Opus 5.6, haiku is Haiku 5.5; write and read are what goes into the cache and what comes out of it. */
@@ -48,7 +48,7 @@ export async function stats(days: number) {
     rows<{ country: string | null; players: number }>(sql`
       select country, count(distinct p.id)::int as players from players p join sessions s on s.player_id = p.id where ${recent('s.started_at')} group by country order by 2 desc limit 6`),
     questions(days),
-    rows<{ key: string; n: number }>(sql`select 'said' as key, count(*)::int as n from answers where ${day('created_at')} = ${today} union all select key, n from usage where (day = ${today} and key like 'used:%') or (day = ${round} and (key like 'all:%' or key like 'friend:%:turn'))`),
+    rows<{ key: string; n: number }>(sql`select 'said' as key, count(*)::int as n from answers where ${day('created_at')} = ${today} union all select key, n from usage where day = ${today} and (key like 'used:%' or key like 'all:%' or key like 'friend:%:turn')`),
     rows<{ bin: number; n: number; median: number; long: number }>(sql`
       with p as (select sum(seconds) / 60.0 as m from sessions where ${recent('started_at')} group by player_id)
       select width_bucket(m, array[1, 2, 5, 10, 20, 40]::numeric[])::int as bin, count(*)::int as n,
@@ -59,8 +59,8 @@ export async function stats(days: number) {
   const u = Object.fromEntries(used.map((r) => [r.key, r.n]));
   const claude = Object.entries(PRICE).reduce((sum, [what, price]) => sum + ((u['used:' + what] || 0) * price) / 1e6, 0), voice = ((u['used:voice-letters'] || 0) * VOICE) / 1e6;
   return {
-    now, before, daily, steps: steps[0], hours, machines, countries, asked, limit: EVERYBODY(), time: { bins: time, median: played[0]?.median || 0, long: played[0]?.long || 0 },
-    today: { answers: u['all:turn'] || 0, own: u['all:own-turn'] || 0, friends: used.reduce((sum, r) => sum + (r.key.startsWith('friend:') ? r.n : 0), 0), claude, voice, each: u.said ? (claude + voice) / u.said : null, letters: u['used:voice-letters'] || 0 },
+    now, before, daily, steps: steps[0], hours, machines, countries, asked, time: { bins: time, median: played[0]?.median || 0, long: played[0]?.long || 0 },
+    today: { answers: u.said || 0, own: u['all:own-turn'] || 0, friends: used.reduce((sum, r) => sum + (r.key.startsWith('friend:') ? r.n : 0), 0), claude, voice, each: u.said ? (claude + voice) / u.said : null, letters: u['used:voice-letters'] || 0 },
   };
 }
 

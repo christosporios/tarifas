@@ -90,7 +90,7 @@ export class Hud {
   }
   /** What the server says about talking and about passes (menu.js). */
   talks(can) {
-    this.plain(!!can.apart && !can.think);
+    this.plain(!!can.plain);
     this.mn?.talks(can);
   }
   /** Where the passenger wants to go, on a sticky note, with the button for the lost. */

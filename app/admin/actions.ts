@@ -8,7 +8,7 @@ import { light, takeDown } from '@/lib/ads';
 import { putOut } from '@/lib/city';
 import { allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
-import { allowFriend, breaks as setBreaks, change as changeCity, doors as setDoors, dropFriend, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
+import { allowFriend, breaks as setBreaks, change as changeCity, dropFriend, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
 import { voiced } from '@/lib/prompts';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { LIMIT as HEAVY } from '@/src/game/onair.js';
@@ -123,16 +123,6 @@ export async function license(_: Told, f: FormData): Promise<Told> {
 export async function expel(f: FormData) {
   await requireAdmin();
   await putOut(text(f, 'id')).catch((e) => console.warn('[admin] out:', (e as Error).message)); // gone already, or the city is down: the page shows which
-  revalidatePath('/admin/city');
-}
-export async function doors(f: FormData) {
-  await requireAdmin();
-  await setDoors(text(f, 'to') !== 'shut');
-  revalidatePath('/admin/city');
-}
-export async function talkers(f: FormData) {
-  await requireAdmin();
-  await changeCity({ talk: text(f, 'to') === 'all' });
   revalidatePath('/admin/city');
 }
 export async function finer(f: FormData) {

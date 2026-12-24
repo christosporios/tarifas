@@ -43,14 +43,38 @@ export async function ahead(renderer, target, scene, camera, all = []) {
   }
 }
 
+const wears = (o) => [o.material].flat();
+/** Whether it is within a camera's view. How large it is gets worked out for that, and is forgotten again: it may still grow. */
+function within(sight, o) {
+  if (!o.frustumCulled || o.isSprite) return true;
+  const { boundingSphere } = o, seen = sight.intersectsObject(o);
+  if (boundingSphere === null) o.boundingSphere = null;
+  return seen;
+}
+/** The materials that the first picture can do without, because they move about or are not in sight: with those that move first. */
+export function spare(worlds) {
+  const must = new Set(), others = new Set(), sight = new THREE.Frustum(), to = new THREE.Matrix4();
+  for (const [, scene, camera] of worlds) {
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    sight.setFromProjectionMatrix(to.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+    scene.traverseVisible((o) => DRAWN(o) && o.count !== 0 && o.layers.test(camera.layers) && within(sight, o) && wears(o).forEach((m) => m.userData.moves || must.add(m)));
+    scene.traverse((o) => DRAWN(o) && wears(o).forEach((m) => m.visible && others.add(m)));
+  }
+  return [...others].filter((m) => !must.has(m)).sort((a, b) => !!b.userData.moves - !!a.userData.moves);
+}
+
 /** worlds: [target, scene, camera] each; draw(whole) makes a picture, mirrors and shadows included: with all that is worked out on the finished one, or without.
-    late(): the card has not said that the shaders are done. next(what): that is what comes now. photos: when the last pictures have arrived. */
-export async function warmUp(renderer, worlds, draw, late, next = () => {}, photos) {
+    late(): the card has not said that the shaders are done. next(what): that is what comes now. photos: when the last pictures have arrived.
+    few: only what the first picture needs. The rest stays hidden, and the function that comes back brings it, a little at a time. */
+export async function warmUp(renderer, worlds, draw, late, next = () => {}, photos, few) {
+  const hidden = new Set(few ? spare(worlds) : []), here = (o) => DRAWN(o) && !wears(o).every((m) => hidden.has(m));
+  for (const m of hidden) m.visible = false;
   const end = breath(LONG).then(() => true); // it may never say so. Then we draw all the same: at worst the page stands still until they are
   const lots = [[worlds[0][0], quads.filter((q) => !q.userData.screen), worlds[0][2]], [null, quads.filter((q) => q.userData.screen), worlds[0][2]]];
   for (const [target, scene, camera] of worlds) {
     const all = [];
-    scene.traverse((o) => DRAWN(o) && all.push(o));
+    scene.traverse((o) => here(o) && all.push(o));
     lots.push([target, all, camera, scene]);
   }
   const every = lots.reduce((n, [, all]) => n + all.length, 0);
@@ -80,7 +104,7 @@ export async function warmUp(renderer, worlds, draw, late, next = () => {}, phot
   // pictures by themselves: they would come with the first thing that wears them, several at once
   for (const [, scene] of worlds) {
     const all = new Set();
-    scene.traverse((o) => DRAWN(o) && [o.material].flat().forEach((m) => all.add(m)));
+    scene.traverse((o) => here(o) && wears(o).forEach((m) => all.add(m)));
     for (const m of all) {
       for (const t of pictures(renderer, m)) await breathe(), await give(renderer, t);
       steps.share += 0.075 / all.size;
@@ -91,7 +115,7 @@ export async function warmUp(renderer, worlds, draw, late, next = () => {}, phot
   // Materials that share a shader and all that the card builds into it need it only once between them: the cabin has sixty, and twenty shaders
   const by = new Map();
   for (const [, scene] of worlds) scene.traverse((o) => {
-    if (!DRAWN(o)) return;
+    if (!here(o)) return;
     const m = o.material, id = renderer.properties.get(m).currentProgram?.id, k = id === undefined ? m : [id, m.side, m.shadowSide, m.transparent, m.blending, m.depthTest, m.depthWrite, m.colorWrite, m.alphaToCoverage, m.polygonOffset, m.wireframe, o.type, o.castShadow, o.customDepthMaterial?.uuid].join();
     if (!by.has(k)) by.set(k, o);
   });
@@ -115,7 +139,33 @@ export async function warmUp(renderer, worlds, draw, late, next = () => {}, phot
     for (const [o, mask, visible, culled] of kept) (o.layers.mask = mask), (o.visible = visible), (o.frustumCulled = culled);
   }
   next('handover');
-  await handOver(renderer, worlds);
+  await handOver(renderer, worlds, here);
+  return few ? (worlds) => bring(renderer, worlds, hidden) : undefined;
+}
+
+/** What was hidden comes into the picture, three at a time, each as soon as its shaders are made and its pictures are there. */
+async function bring(renderer, worlds, hidden) {
+  const worn = new Map(), queue = hidden.values();
+  // one of a kind is enough: a shader depends on the shape only by what its corners know
+  for (const [target, scene, camera] of worlds) scene.traverse((o) => DRAWN(o) && wears(o).forEach((m) => {
+    if (!hidden.has(m)) return;
+    if (!worn.has(m)) worn.set(m, { target, scene, camera, kinds: new Map() });
+    worn.get(m).kinds.set([o.type, !!o.isInstancedMesh, !!o.instanceColor, ...Object.keys(o.geometry.attributes)].join(), o);
+  }));
+  await Promise.all([1, 2, 3].map(async () => {
+    for (const m of queue) {
+      const { target, scene, camera, kinds } = worn.get(m) || {}, some = [...(kinds?.values() || [])], was = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(target ?? null);
+        const made = some.length && renderer.compileAsync({ traverse: (f) => some.forEach(f), traverseVisible() {} }, camera, scene);
+        renderer.setRenderTarget(was);
+        await Promise.race([made, breath(LONG / 3)]);
+        for (const t of pictures(renderer, m)) await breathe(), await give(renderer, t);
+      } catch {} // then its first picture does it
+      m.visible = true;
+      await breath(100); // its first picture takes the card a moment
+    }
+  }));
 }
 
 const sent = new WeakSet();
@@ -132,7 +182,7 @@ async function give(renderer, t) {
 }
 
 /** Shapes and pictures the card does not have yet, drawn where nobody sees them. */
-async function handOver(renderer, worlds) {
+async function handOver(renderer, worlds, here) {
   const given = new WeakSet(), lot = new THREE.Scene(), dot = new THREE.WebGLRenderTarget(4, 4);
   lot.matrixWorldAutoUpdate = false;
   lot.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false });
@@ -151,7 +201,7 @@ async function handOver(renderer, worlds) {
     // the city goes on arriving meanwhile
     for (let again = 0, more = true; more && again < 8; again++) {
       const all = [];
-      scene.traverseVisible((o) => (o.isMesh || o.isPoints || o.isLine) && !given.has(o) && o.layers.test(camera.layers) && all.push(o));
+      scene.traverseVisible((o) => (o.isMesh || o.isPoints || o.isLine) && here(o) && !given.has(o) && o.layers.test(camera.layers) && all.push(o));
       more = all.length > 0;
       let bytes = 0;
       for (const o of all) {

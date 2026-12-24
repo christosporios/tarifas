@@ -262,7 +262,7 @@ function lift(B, G, cell, F, H) {
 /** Puts every entrance of the city in place. What comes back is brought up to date by the city, as it does with its trees. */
 export async function addMetro(scene, city, mats, nav) {
   const { stations, open, tracks = [] } = await load('map/rail.json', 'json'), S = sheet(stations), H = city.H;
-  const mat = buildMaterial(mats, 'metro', S.map), glass = mats.lit('pane', new THREE.MeshStandardMaterial({ color: 0xa9c9c2, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+  const mat = buildMaterial(mats, S.map), glass = mats.lit('pane', new THREE.MeshStandardMaterial({ color: 0xa9c9c2, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
   const works = new Works(scene, mat, glass), reach = SMALL ? { works: 110, signs: 260, open: 170 } : { works: 230, signs: 520, open: 380 };
   const block = (F, u0, u1, v0, v1) => {
     const q = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((p) => F.world(...p)), top = H(...q[0]) + 1.2;
@@ -295,6 +295,6 @@ export async function addMetro(scene, city, mats, nav) {
     works.add(s.x, s.z, (B, G) => drawOpen(B, G, S.cell, o, H, s.x, s.z), reach.open, SMALL ? CLOSE : CLOSE | MIDDLE, mid.filter((_, i) => i % 4 === 0));
   }
   layRailway(works, nav, H, tracks);
-  works.trains = new Trains(scene, buildMaterial(mats, 'train', S.map, true), S.cell, open, H);
+  works.trains = new Trains(scene, buildMaterial(mats, S.map, true), S.cell, open, H);
   return works;
 }

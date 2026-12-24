@@ -342,7 +342,6 @@ export class Fares {
     else if (this.hail.length < (this.state === 'free' ? 7 : 3)) this.addHailer(this.t < 2 ? 45 : 150, this.t < 2 ? 95 : 430, this.t < 2 || Math.random() < 0.4);
 
     if (this.state === 'free') {
-      if (this.talk.over) return this.talk.close();
       let near = null, bd = 130;
       for (const p of this.hail) {
         const d = Math.hypot(p.x - car.x, p.z - car.z);
@@ -630,9 +629,10 @@ export class Fares {
     this.say(...this.ride.dest.ask, undefined, true);
   }
 
-  /** Waiting at a red light or behind others is nobody's fault. */
+  /** Waiting at a red light, behind others or for the police is nobody's fault. */
   stuck() {
-    const { car, nav, traffic } = this.g, c = Math.cos(car.h), s = Math.sin(car.h);
+    const { car, nav, traffic, street } = this.g, c = Math.cos(car.h), s = Math.sin(car.h);
+    if (street?.police?.holds) return true;
     if ([...traffic.cars, ...traffic.cabs].some((o) => { const x = o.x - car.x, z = o.z - car.z, u = x * c + z * s; return u > 2 && u < 10 + (o.len || 4.4) / 2 && Math.abs(z * c - x * s) < 2.4; })) return true;
     const h = this.ways.here(car.x, car.z, car.h);
     if (!h) return false;

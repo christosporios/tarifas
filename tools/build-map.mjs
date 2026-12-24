@@ -9,6 +9,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 import pngjs from 'pngjs';
+import { gentle } from './gentle.mjs';
 import * as G from './geo.mjs';
 import { landmarks as modelled, MODELLED } from './landmarks.mjs';
 import { famous as recognisable } from './famous.mjs';
@@ -597,6 +598,8 @@ for (const e of els.values()) {
 }
 pois.push(...kiosks);
 log('parks', parks.length, 'trees', trees.length, 'pois', pois.length);
+
+log('streets that were too steep:', gentle(heights, edges.map((e) => [e.pts, e.hw])), 'points of the ground moved');
 
 // ---------------------------------------------------------------- write shared files
 const quick = process.argv.includes('--famous'); // only landmarks.json, while working on a recipe

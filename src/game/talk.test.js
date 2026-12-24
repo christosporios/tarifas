@@ -5,19 +5,26 @@ import { test } from 'node:test';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { Talk } = await import('./talk.js'), { HEAVY, OPENERS, OPENERS_EN, PEOPLE, REACT } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { Talk, status: ask } = await import('./talk.js'), { HEAVY, OPENERS, OPENERS_EN, PEOPLE, REACT } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
 /** A Talk without a page. said: what passengers have said. */
 function set({ think = false, news = [], recorded = (text, who) => shipped[who].has(key(text)) } = {}) {
   const said = [], notes = [], t = Object.create(Talk.prototype);
-  Object.assign(t, { can: { think, apart: true }, openers: { greek: OPENERS, tourist: OPENERS_EN, news }, opened: [], learnt: performance.now() });
+  Object.assign(t, { can: { think, plain: !think }, openers: { greek: OPENERS, tourist: OPENERS_EN, news }, opened: [], learnt: performance.now() });
   t.f = { scene: () => ({ hour: 12, rain: 0, speed: 8, stopped: 0, old: false, near: () => 1e9 }), tell: (l) => said.push(...l) };
   t.g = { sound: { recorded }, record: { note: (...n) => notes.push(n) } };
   return { t, said, notes };
 }
 const rider = (voice, tourist = false) => ({ p: { voice }, tourist });
+
+test('without a pass passengers do not answer, which is not the same as a server that cannot say', async () => {
+  const says = async (v, status = 200) => ((globalThis.fetch = async () => Response.json(v, { status })), (await ask())?.plain);
+  const until = Date.now() + 1e6, no = { think: false }, yes = { think: true };
+  assert.deepEqual([await says({ ...no, paid: null }), await says({ ...no, paid: { until } }), await says({ ...yes, paid: { until } }), await says({ ...yes, paid: null, friend: true })], [true, true, false, false]);
+  assert.deepEqual([await says(no), await says(no, 503)], [false, undefined]); // without a database, and without an answer
+});
 
 test('they bring something up that is recorded in their own voice, every time something else', () => {
   const { t, said, notes } = set();

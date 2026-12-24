@@ -89,6 +89,7 @@ export class Fireworks {
     const count = playing && now > -10.95 && now < 7 ? (now < 0 ? Math.ceil(-now - 0.001) : 0) : null;
     if (count !== this.count && (count === null || count < 11)) hud.turn((this.count = count));
     if (now < -12 || now > LAST) return void (this.mesh.visible &&= this.st.frame < 4);
+    if (playing && now > 0 && !this.noted) (this.noted = true), this.g.record.note('fireworks');
     this.hear(now);
     const up = aloft(now), { from, to, hue, hue2 } = this.uni, set = (v, a, w) => v.set(a[0], a[1], a[2], w);
     for (const v of from.value) v.w = -99;

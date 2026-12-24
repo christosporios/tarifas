@@ -3,6 +3,7 @@ import { Hash, rnd } from '../../tools/geo.mjs';
 import { load } from '../files.js';
 import { amend } from './doors.js';
 import { atOnce, inSteps } from '../breathe.js';
+import { Checks } from './check.js';
 import { ROUND, Shut } from './shut.js';
 import { alone, closed, lay } from './tram.js';
 
@@ -12,6 +13,11 @@ const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
 
 export class Nav {
   shut = new Shut(this); // closed streets: none, until somebody says what time it is
+  checks = new Checks(this); // and where the police stop everybody for an alcohol test
+  /** What time it is in the city, in milliseconds. */
+  tell(ms) {
+    this.shut.set(ms), this.checks.set(ms);
+  }
   async load() {
     const [g, p] = await Promise.all(['graph', 'places'].map((f) => load(`map/${f}.json`, 'json')));
     return inSteps(this.reading(g, p));

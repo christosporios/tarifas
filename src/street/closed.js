@@ -66,6 +66,7 @@ export class Closed {
     this.solid = []; // what the cab bumps into: [{ x, z, h, len, hw }], those around it
     this.shows = [new Market(this), new March(this)];
     this.frame = 0;
+    this.met = new Set(); // what has been noted
   }
   /** Whoever drives near here: our own cab, the others, and the cars that have not got out in time. */
   movers(x, z) {
@@ -169,12 +170,22 @@ export class Closed {
     }
     const on = this.shows.filter((show) => show.o), [market] = this.shows, park = market.away.length > 0 && this.frame % 20 === 0;
     if (on.length || park) this.near = this.movers(car.x, car.z);
-    for (const show of on) show.update(dt, ms);
+    for (const show of on) show.update(dt, ms), playing && this.frame % 15 === 0 && this.note(show.o, ms);
     if (park) market.park(ms);
     this.crowd.end();
     if (on.length && this.frame % 15 === 0) this.things.cull(car.x, car.z, 1);
     if (this.frame > 4) this.things.mesh.visible = on.length > 0;
     if (!on.length) this.things.blob.visible = false;
+  }
+  /** Who comes by a closed street, and who drives into it: each is noted once. */
+  note(o, ms) {
+    const { car, record } = this.g, hit = ms > o.set && ms < o.open && this.nav.nearest(car.x, car.z, 24, (e) => o.edges.has(e));
+    if (!hit) return;
+    const [, , dx, dz] = this.nav.at(hit.e, hit.s), along = hit.d < hit.e.hw && Math.abs(dx * Math.cos(car.h) + dz * Math.sin(car.h)) > 0.8; // and not only across it
+    for (const way of along ? ['near', 'in'] : ['near']) {
+      const key = way + o.id;
+      if (!this.met.has(key)) this.met.add(key), record.note('closed', { kind: o.kind, ...(way === 'in' && { in: true }) });
+    }
   }
   /** See Street.warm. */
   warm(on) {

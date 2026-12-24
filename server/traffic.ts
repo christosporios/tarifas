@@ -61,7 +61,7 @@ export class Streets {
       if (pressed) flow.honk(p);
     }
     const all = [...this.pages.values()];
-    this.nav.shut.set(now);
+    this.nav.tell(now);
     flow.time = now / 1000;
     flow.cabs = all.filter((p) => p.here);
     flow.people = { walkers: all.flatMap((p) => (now - p.walked < CROSSING ? p.walkers : [])) };
@@ -96,7 +96,7 @@ export class Streets {
   load(was: ReturnType<Streets['save']>) {
     const { flow } = this;
     this.empty();
-    this.nav.shut.set(was.last), flow.detour(); // which streets are closed, before anybody plans a way
+    this.nav.tell(was.last), flow.detour(); // which streets are closed, before anybody plans a way
     this.pages = new Map(was.pages.map((p) => [p.id, { ...p, told: null, streets: null, trail: new Trail(flow), round: new Round(flow, p.round.wait) }]));
     const find = unload(flow, was.cars, this.pages), some = flow.cars.length >= was.cars.length / 2;
     for (const p of was.pages) {

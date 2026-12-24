@@ -1,7 +1,7 @@
 // The city server: one WebSocket for each player at /city. Next to it, not in it, runs the web: `npm run city`, port 5181.
 import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { PLAYER, closed, seal, signed } from '../lib/guard';
+import { PLAYER, seal, signed } from '../lib/guard';
 import { look as machine, meter, note } from '../lib/box';
 import { FRESH, type OnAir, WEB, stamp } from '../lib/city';
 import { key, secret } from '../lib/keys';
@@ -133,9 +133,7 @@ function ours(req: IncomingMessage) {
   return URL.canParse(from) && URL.canParse(host) && new URL(from).hostname === new URL(host).hostname;
 }
 
-/** The web knows who is a friend or has keys of their own, and gives them a pass that says until when. */
-const passes = (pass: unknown, id: string) => typeof pass === 'string' && +(signed(pass, `pass ${id} `) || 0) > Date.now();
-/** And who has paid (lib/pay.ts), with which payment, and until when their cab is a finer one. */
+/** The web knows who has paid (lib/pay.ts), with which payment, and until when their cab is a finer one. */
 function bought(paid: unknown, id: string): Bought | null {
   const [until, which, fine, at] = ((typeof paid === 'string' && signed(paid, `paid ${id} `)) || '').split(' ');
   return +until > Date.now() && which ? { until: +until, which, ...(+fine > Date.now() && { fine: +fine }), at: +at || 0 } : null;
@@ -214,7 +212,7 @@ function connected(ws: WebSocket, id: string) {
       m = JSON.parse(String(data));
     } catch {}
     if (Array.isArray(m)) return void (here.get(id) === l && city.at(id, m)); // where the cab is: the only thing that comes often
-    const { t, ticket, pass, paid, on, licence, car, n, back, at, way, force } = (m || {}) as Record<'ticket' | 'pass' | 'paid' | 'on' | 'licence' | 'car' | 'n' | 'back' | 'at' | 'way' | 'force', unknown> & { t?: string };
+    const { t, ticket, paid, on, licence, car, n, back, at, way, force } = (m || {}) as Record<'ticket' | 'paid' | 'on' | 'licence' | 'car' | 'n' | 'back' | 'at' | 'way' | 'force', unknown> & { t?: string };
     if (t === 'join' && !l.joined) {
       const other = here.get(id);
       l.joined = true;
@@ -222,7 +220,7 @@ function connected(ws: WebSocket, id: string) {
       traffic.forget(id);
       adverts.dial(id, false); // the other page's: this one says so itself
       if (other) post(other, JSON.stringify({ t: 'out', why: 'elsewhere' } satisfies ToPlayer)), other.ws.close(1000);
-      return city.join(id, typeof ticket === 'string' ? ticket : undefined, passes(pass, id), bought(paid, id));
+      return city.join(id, typeof ticket === 'string' ? ticket : undefined, bought(paid, id));
     }
     if (t === 'listen' && !l.joined) {
       l.joined = true;
@@ -284,8 +282,8 @@ if (CITY_LICENCES || CITY_RADIO) city.change({ ...city.settings, licences: +CITY
 if (key('DATABASE_URL')) {
   let last = Promise.resolve();
   const look = () => (last = last.then(async () => {
-    const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(), shut = (await closed(null, null)) === 'all';
-    if (!closing) city.books(back, of), city.change(now, shut); // who has handed over changes nothing any more
+    const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled();
+    if (!closing) city.books(back, of), city.change(now); // who has handed over changes nothing any more
     await plan(now.breaks);
   }).catch((e) => console.warn('[city] settings:', (e as Error).message)));
   const { default: postgres } = await import('postgres');
@@ -300,7 +298,7 @@ if (key('DATABASE_URL')) {
     void count({ free: driving - paid, paid, waiting }).catch((e) => console.warn('[city] count:', e.message));
     void machine().then(({ memory, swap, disk }) => note({ cpu: busy(), memory, swap, disk })).catch((e) => console.warn('[city] machine:', e.message));
   }, 60_000);
-  setInterval(look, 3000); // the day's conversations run out, and come back at 19:00, without anybody telling us. The menus open by the same clock: whoever presses the button must not hear that it is closed
+  setInterval(look, 3000); // word of a change can get lost
   postgres(key('DATABASE_URL'), { max: 1 }).listen('city', look, look).catch((e) => console.warn('[city] listen:', (e as Error).message));
 }
 

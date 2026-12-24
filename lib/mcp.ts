@@ -16,12 +16,12 @@ import { SPANS, allow as allowPass, drop as dropPass, everyCode, link, shown } f
 import { CLAUDE, HOME, holder, stranger, type Who } from './connect';
 import { RANGES, history, type Range } from './crowd';
 import { db } from './db';
+import { DID, KINDS, met } from './events';
 import { HEAVY, Refused, file, fit, loudness } from './files';
 import { everyone, link as linkOf } from './friends';
-import { OPENS, gate } from './guard';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
-import { GONE, allowFriend, breaks, change, doors, dropFriend, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
+import { GONE, allowFriend, breaks, change, dropFriend, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
 import { DEAR, PLAIN } from './passes';
 import { sales, sells, testing } from './pay';
 import { voiced } from './prompts';
@@ -67,10 +67,10 @@ export const TOOLS: Record<string, Tool> = {
   // ---- reading
   get_stats: tool({
     title: 'Statistics', reads: true,
-    about: 'The numbers of the first page of the panel: players, new players, hours, rides, stories and answers in the last 7, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices and countries; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what today has cost; and how many were driving and waiting over the last 1, 7 or 30 days. To see who is driving right now use get_city.',
+    about: 'The numbers of the first page of the panel: players, new players, hours, rides, stories and answers in the last 7, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices and countries; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what today has cost; how many met the small things that happen on the road, such as children with carols and alcohol tests, and what they made of them; and how many were driving and waiting over the last 1, 7 or 30 days. To see who is driving right now use get_city.',
     takes: z.strictObject({ days: z.union([z.literal(7), z.literal(30), z.literal(90)]).default(30), crowd_days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the list of how many were in the city goes') }),
     async run({ days, crowd_days }) {
-      const [s, now, crowd, hours] = await Promise.all([stats(days), live(), history(crowd_days as Range), hourly()]), top = s.asked.slice(0, 15);
+      const [s, now, crowd, hours, small] = await Promise.all([stats(days), live(), history(crowd_days as Range), hourly(), met(days)]), top = s.asked.slice(0, 15);
       const names = new Map(top.length ? (await (await db()).select({ id: prompts.id, el: prompts.el }).from(prompts).where(inArray(prompts.id, top.map((q) => q.id)))).map((p) => [p.id, p.el]) : []);
       const all = (t: typeof s.now) => ({ players: t.players, new_players: t.fresh, shifts: t.shifts, hours: n1(t.hours), median_minutes_of_a_shift: n1(t.median), paid_rides: t.paid, answers: t.answers, average_story_of_3: n1(t.score, 2), came_back_another_day: n1(t.back, 2) });
       return {
@@ -84,7 +84,11 @@ export const TOOLS: Record<string, Tool> = {
         },
         countries: s.countries.map((c) => [c.country || 'unknown', c.players]),
         questions: top.map((q) => ({ id: q.id, question: names.get(q.id) || '(deleted)', ...did(q) })),
-        today: { answers: s.today.answers, answers_limit: s.limit, answers_of_friends: s.today.friends, answers_with_own_keys: s.today.own, claude_dollars: n1(s.today.claude, 2), voice_dollars: n1(s.today.voice, 2), dollars_per_answer: n1(s.today.each, 4) },
+        today: { answers: s.today.answers, answers_of_friends: s.today.friends, answers_with_own_keys: s.today.own, claude_dollars: n1(s.today.claude, 2), voice_dollars: n1(s.today.voice, 2), dollars_per_answer: n1(s.today.each, 4) },
+        on_the_road: { means: DID, list: small.map(({ what, players, times, wait, since, how, days: by }) => ({
+          what: KINDS[what][1], players, times, first_in_these_days: when(since), ...(wait !== null && { median_seconds_waited: Math.round(wait) }),
+          what_they_did: { columns: ['what', 'players', 'times'], rows: how.map((h) => [h.how, h.players, h.times]) }, by_day: { columns: ['day', 'players', 'times'], rows: by.map((d) => [d.day, d.players, d.times]) },
+        })) },
         in_the_city: { minutes_per_row: RANGES[crowd_days as Range], columns: ['from', 'most driving', 'most waiting'], rows: crowd.list.map((m) => [when(m.from), m.online, m.waiting]), queue_counted_since: when(crowd.since) },
       };
     },
@@ -94,9 +98,9 @@ export const TOOLS: Record<string, Tool> = {
     about: 'Who is driving right now and where, how many wait in the queue, the settings of the city, how often the waiting time that was promised came true, the last payments, and how full the server is (more in get_server). Gives the short name of each driver that silence_driver and expel_driver want.',
     takes: z.strictObject({}),
     async run() {
-      const [s, city, eta, sold, open, b, { cpu, calm }] = await Promise.all([settled(), state(), guesses(), sales(), gate(), look(), lately()]), wrong = worries(b, cpu);
+      const [s, city, eta, sold, b, { cpu, calm }] = await Promise.all([settled(), state(), guesses(), sales(), look(), lately()]), wrong = worries(b, cpu);
       return {
-        settings: { free_licences: s.licences, free_licences_at_most: MOST, conversations: s.talk ? 'everyone' : 'with_code', game: open === 'open' ? 'open' : open === 'shut' ? `closed by the admin until ${OPENS}:00` : `today's free conversations are used up, more at ${OPENS}:00`, finer_pass_for_sale: s.fine, prices: [...PLAIN, DEAR].map((p) => ({ pass: p.fine ? FINER : 'plain', euros: euro(p.cents), hours: p.hours })), driver_radio: !!s.radio, minutes_between_radio_breaks: s.breaks },
+        settings: { free_licences: s.licences, free_licences_at_most: MOST, finer_pass_for_sale: s.fine, prices: [...PLAIN, DEAR].map((p) => ({ pass: p.fine ? FINER : 'plain', euros: euro(p.cents), hours: p.hours })), driver_radio: !!s.radio, minutes_between_radio_breaks: s.breaks },
         ...(city ? {
           waiting: city.waiting, driving: city.drivers.length,
           drivers: city.drivers.map((d) => ({ driver: d.id.slice(0, 8), taxi: d.licence, since: when(d.since), at_metres_east_and_south_of_syntagma: d.at, ...brief({ with_code: d.paid, lost_connection: d.away, not_at_the_wheel: d.idle, radio_on: d.radio, silenced: d.quiet }) })),
@@ -305,12 +309,10 @@ export const TOOLS: Record<string, Tool> = {
     },
   }),
   change_settings: tool({
-    title: 'Settings of the city', does: ['license', 'talkers', 'doors', 'finer', 'wireless', 'breaks'], ends: true, again: true,
+    title: 'Settings of the city', does: ['license', 'finer', 'wireless', 'breaks'], ends: true, again: true,
     about: `Changes one or more settings, at once and for everybody; what is left out stays as it is. get_city shows how they are now.`,
     takes: z.strictObject({
       free_licences: z.number().int().min(1).max(MOST).optional().describe('How many play for nothing at the same time. Whoever is driving already goes on'),
-      conversations: z.enum(['everyone', 'with_code']).optional().describe('Who talks to the passengers. For everyone every answer costs money'),
-      game: z.enum(['open', 'closed']).optional().describe(`Only while conversations are for everyone. closed: nobody without a code can start until ${OPENS}:00, when it opens by itself`),
       finer_pass_for_sale: z.boolean().optional().describe(`Whether players can buy ${FINER}. Those who have it keep it`),
       driver_radio: z.boolean().optional().describe('Whether drivers can talk to each other. Off cuts it for all at once'),
       minutes_between_radio_breaks: z.number().int().min(EVERY[0]).max(EVERY[1]).optional().describe('Minutes of music between two breaks with adverts'),
@@ -319,11 +321,10 @@ export const TOOLS: Record<string, Tool> = {
       const done: string[] = [], wrong: string[] = [], say = (t: Told) => void (t?.error ? wrong.push(t.error) : done.push(t?.ok || ''));
       if (!Object.keys(i).length) return { error: 'Δεν ζητήθηκε καμία αλλαγή.' };
       if (i.free_licences !== undefined) say(await license(i.free_licences));
-      if (i.conversations || i.finer_pass_for_sale !== undefined || i.driver_radio !== undefined) await change({ ...(i.conversations && { talk: i.conversations === 'everyone' }), ...(i.finer_pass_for_sale !== undefined && { fine: i.finer_pass_for_sale }), ...(i.driver_radio !== undefined && { radio: i.driver_radio }) });
-      if (i.game) say(await doors(i.game === 'open'));
+      if (i.finer_pass_for_sale !== undefined || i.driver_radio !== undefined) await change({ ...(i.finer_pass_for_sale !== undefined && { fine: i.finer_pass_for_sale }), ...(i.driver_radio !== undefined && { radio: i.driver_radio }) });
       if (i.minutes_between_radio_breaks !== undefined) say(await breaks(i.minutes_between_radio_breaks));
       const s = await settled();
-      return { ...(wrong.length ? { error: wrong.join(' ') } : { ok: done.filter((d, n) => d && done.indexOf(d) === n).join(' ') || 'Αποθηκεύτηκε.' }), now: { free_licences: s.licences, conversations: s.talk ? 'everyone' : 'with_code', game: await gate(), finer_pass_for_sale: s.fine, driver_radio: !!s.radio, minutes_between_radio_breaks: s.breaks } };
+      return { ...(wrong.length ? { error: wrong.join(' ') } : { ok: done.filter((d, n) => d && done.indexOf(d) === n).join(' ') || 'Αποθηκεύτηκε.' }), now: { free_licences: s.licences, finer_pass_for_sale: s.fine, driver_radio: !!s.radio, minutes_between_radio_breaks: s.breaks } };
     },
   }),
   silence_driver: tool({

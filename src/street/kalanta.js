@@ -24,7 +24,7 @@ export class Kalanta {
     const { car, fares, hud, map, weather, clock, cabin, nav } = this.g, { first } = fares.g, R = fares.ride, T = fares.talk, at = (p) => Math.hypot(p.x - car.x, p.z - car.z);
     return {
       carol: carol(clock.now), hour: clock.hour, rain: weather.rain, still: this.still, since: Math.abs(clock.now - this.last) / 1000, shift: this.shift, done: fares.done, learning: !!first?.on,
-      busy: hud.busy || map.open || T.busy || !!fares.asking || !!fares.queue.length || fares.hush > -0.5 || !!R?.waiting || fares.turning || !!cabin.smoker?.on || !!cabin.crosser?.on || !!(nav.shut.on.length && nav.shut.has(nav.nearest(car.x, car.z, 20)?.e)), // nor against the drum of a march
+      busy: hud.busy || map.open || T.busy || !!fares.asking || !!fares.queue.length || fares.hush > -0.5 || !!R?.waiting || fares.turning || !!cabin.smoker?.on || !!cabin.crosser?.on || !!this.st.police?.holds || !!(nav.shut.on.length && nav.shut.has(nav.nearest(car.x, car.z, 20)?.e)), // nor against the drum of a march
       state: fares.state, ride: R?.t ?? 0, left: R ? Math.min(at(R.dest), Math.hypot(R.dest.px - car.x, R.dest.pz - car.z)) : 1e9, hailer: Math.min(1e9, ...fares.hail.map(at)),
     };
   }
@@ -108,14 +108,14 @@ export class Kalanta {
     this.t += dt;
     if (S === 'come' || S === 'ask' || S === 'sing') {
       const drove = v > 0.9, stop = drove || !playing || fares.state === 'boarding' || fares.state === 'paying' || fares.state === 'leaving';
-      if (stop) return this.hush(), S !== 'come' && drove && this.say('left'), S === 'sing' && this.note({ yes: true, left: true }), this.leave();
+      if (stop) return this.hush(), S !== 'come' && drove && this.say('left'), S === 'sing' ? this.note({ yes: true, left: true }) : S === 'ask' && drove && this.note({ yes: false, left: true }), this.leave();
       if (S !== 'come') fares.hush = Math.max(fares.hush, 0.6); // the passenger listens as well
     }
     if (S === 'come' && (this.kids.every((k) => !k.way.length) || this.t > 16)) {
       if (this.t > 16 || this.g.fares.talk.busy) return this.leave();
       this.say('ask'), this.go('ask');
       hud.choices([['Πείτε τα!'], ['Όχι τώρα']]);
-    } else if (S === 'ask' && this.t > PATIENCE) this.answer(1);
+    } else if (S === 'ask' && this.t > PATIENCE) this.answer(1, true);
     else if (S === 'sing') {
       // by the same time as the sound, which does not wait for a slow machine
       const { words, quaver } = this.song, t = (performance.now() - this.began) / 1000, line = words.findLastIndex(([at]) => at * quaver <= t);
@@ -123,11 +123,11 @@ export class Kalanta {
       if (t > lasts(this.song) + 0.7) this.paid();
     } else if (S === 'bye' && this.t > 2.6 && (this.t > 10 || v > 0.9 || this.calm(this.kids[0].home))) this.leave();
   }
-  /** The driver's answer; true if it was for them. */
-  answer(i) {
+  /** The driver's answer; true if it was for them. late: there was none. */
+  answer(i, late) {
     if (this.step !== 'ask') return false;
     this.g.hud.choices(null);
-    if (i) return this.say('no'), this.note({ yes: false }), this.go('bye'), true;
+    if (i) return this.say('no'), this.note({ yes: false, ...(late && { late }) }), this.go('bye'), true;
     this.song = SONGS[carol(this.g.clock.now)] || SONGS.birth;
     (this.line = -1), (this.began = performance.now());
     this.sing();

@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 
-Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', DAILY_ANSWERS: '3' });
+Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
 const { db } = await import('./db'), { allow, drop, everyCode, give, make, read, shown } = await import('./codes');
 const { claim, grant, sales } = await import('./pay'), { held } = await import('./hours'), { PAYING, closed, limited } = await import('./guard');
 
 before(async () => {
   const { migrate } = await import('drizzle-orm/pglite/migrator');
   await migrate((await db()) as never, { migrationsFolder: 'db/migrations' });
-  await (await import('./settings')).settle({ talk: true }); // everybody has conversations. Without them: apart.test.ts
 });
 const [A, B, C, D] = ['a', 'b', 'c', 'd'].map((x) => `00000000-0000-4000-8000-00000000000${x}`), HOUR = 3600_000;
 const left = async (who: string) => Math.round((((await held(who))?.until || Date.now()) - Date.now()) / HOUR);
@@ -60,10 +59,9 @@ test('whoever pays gets a code as well, and only Stripe ends it', async () => {
   assert.equal(await claim(pass.code!, D), 'ok');
   assert.deepEqual([await held(A), await left(D)], [null, 24]);
 });
-test("with a free code one talks on when everybody's conversations are used up, with a share for each day", async () => {
+test('with a free code one is answered, up to so many times a day', async () => {
   const from = (n: number) => new Headers({ 'x-forwarded-for': `1.2.3.${n}` }), pass = (await held(B))!;
-  for (let i = 0; i < 3; i++) await limited('turn', A, from(1), {});
-  assert.deepEqual([await closed(A, null), await closed(B, null, pass)], ['all', null]);
+  assert.deepEqual([await closed(A, null), await closed(B, null, pass)], ['off', null]);
   for (let i = 0; i < 5; i++) assert.equal(await limited('turn', B, from(2), { paid: pass }), null);
   assert.equal((await everyCode()).find((c) => c.id === pass.id)!.said, 5);
   let n = 5; // one after the other, two players use up what the code is good for in a day

@@ -1,11 +1,10 @@
-// The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, with a pass, or while it is closed.
+// The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
 import { restarted } from '../level.js';
 import { CREST, bare, el, esc, euro, keyList } from './bits.js';
 import { dots } from './cabs.js';
 import { codeForm } from './code.js';
-import { DRUMS, show } from './drums.js';
 import { euros, till } from './pay.js';
 import { Sheets } from './sheet.js';
 import { TOUCH } from './touch.js';
@@ -64,7 +63,6 @@ export class Menu {
         <div class="set">
         <p class="pal" role="status"></p>
         <section class="pass" hidden></section>
-        <section class="shutter"><div role="status"><h2></h2><p></p></div><div class="clock" role="timer">${DRUMS}</div></section>
         ${was ? old(was) : ''}
         ${DEAF ? `<a class="chrome with-talk" href="${esc(chrome())}">Άνοιγμα στον Chrome</a>` : ''}
         <div class="begin"><div class="road">${hud.follows ? TOW : ''}${CAB}</div><button class="start"></button>${was ? '<button class="other" disabled></button>' : ''}</div>
@@ -115,7 +113,6 @@ export class Menu {
     this.label();
     await this.hud.heard;
     const why = await this.hud.onAllow?.();
-    if (!this.going) return; // it has closed meanwhile
     this.may = !why;
     if (why) {
       this.going = false;
@@ -161,24 +158,21 @@ export class Menu {
   get shown() {
     return this.sheets.e && innerWidth > 720 && this.sheets.kind;
   }
-  /** Whether anybody can talk now, why not and for how long, and with whose keys. passes: what it costs to be in at once, by how long that lasts. fine: the dearer pass, if they can have it. paid: { until, code, link, free, and of the dearer one fine (until when) and name }. told: what went wrong with a payment or a code.
-      apart: only those with a pass, a friend's link or keys of their own talk. The others drive for nothing, and the menu offers them the rest. */
+  /** Whether they talk to the passengers, and with whose keys. passes: what it costs to be in at once, by how long that lasts. fine: the dearer pass, if they can have it. paid: { until, code, link, free, and of the dearer one fine (until when) and name }. told: what went wrong with a payment or a code.
+      plain: they have none of that and drive for nothing, and the menu offers them the rest. */
   talks(can) {
-    const { think, full, own, friend, stale, opens, wait, paid, told, air, apart } = (this.can = can), m = this.e, plain = !!apart && !think;
+    const { think, own, friend, stale, paid, told, air, plain } = (this.can = can), m = this.e;
     m.classList.add('told');
-    m.classList.toggle('mute', !think && !full && !plain);
-    m.classList.toggle('shut', !!full);
+    m.classList.toggle('mute', !think && !plain);
     m.classList.toggle('mine', !!own);
     this.hud.onAir?.(air, m);
     this.pass(paid, think);
-    this.offer(can, plain);
-    this.at('.pal').textContent = paid ? '' : told || (friend && think ? (apart ? 'Έχετε κλειδί φίλου: οι πελάτες σάς απαντούν.' : 'Έχετε κλειδί φίλου: παίζετε και όταν είναι κλειστά.') : stale ? 'Το κλειδί του συνδέσμου δεν ισχύει πια.' : sentWord());
+    this.offer(can);
+    this.at('.pal').textContent = paid ? '' : told || (friend && think ? 'Έχετε κλειδί φίλου: οι πελάτες σάς απαντούν.' : stale ? 'Το κλειδί του συνδέσμου δεν ισχύει πια.' : sentWord());
     this.at('[data-page=code]').hidden = !!paid || DEAF;
     if (DEAF) this.at('.chrome').href = chrome();
     this.at('[data-page=own]').textContent = own ? 'Τα κλειδιά σας' : 'Δικά σας κλειδιά';
     if (!this.need.classList.contains('no')) this.need.textContent = [restarted && 'Τα γραφικά ζορίστηκαν και ξαναφόρτωσαν πιο ελαφριά.', think && beforehand(!!paid || friend || own)].filter(Boolean).join(' ');
-    clearInterval(this.waitT);
-    if (full) (this.going = this.may = false), this.shut(full, opens, wait);
     this.label();
   }
   /** What they have paid for, or were given: until when, and the code that brings it to another device. */
@@ -199,9 +193,9 @@ export class Menu {
     };
   }
   /** What one can buy from here, as tickets. Each grows into the page about it, which is fetched only now: whoever has nothing to buy never hears of it. */
-  offer({ passes, fine, full, paid }, plain) {
+  offer({ passes, fine, paid, plain }) {
     const list = DEAF ? [] : [
-      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : full ? 'Παίξτε τώρα' : 'Χωρίς ουρά', says: plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν.', price: passes[0].cents, from: passes.length > 1, hours: passes.length > 1 ? '' : lasts(passes[0].hours) }, // with several lengths the page behind it says which
+      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν.', price: passes[0].cents, from: passes.length > 1, hours: passes.length > 1 ? '' : lasts(passes[0].hours) }, // with several lengths the page behind it says which
       fine && { kind: 'fine', name: fine.name.replace(/^Ταρίφας /, ''), says: `${paid ? 'Από τώρα και' : passes ? 'Τα ίδια,' : 'Κουβέντα,'} ${fine.brief}.`, price: fine.cents, hours: `${paid ? '+' : ''}${lasts(fine.hours)}` },
     ].filter(Boolean), e = this.at('.offer'), into = e.lastChild;
     e.hidden = !list.length;
@@ -214,52 +208,8 @@ export class Menu {
       b.classList.add('opens');
       const { sale } = (await (this.shop ??= import('./sale.js').catch(() => (this.shop = null)))) || {};
       b.classList.remove('opens');
-      sale?.(b.classList.contains('fine') ? 'fine' : 'talk', b, this.sheets, { ...this.can, plain }, (id) => this.hud.onUse?.(id));
+      sale?.(b.classList.contains('fine') ? 'fine' : 'talk', b, this.sheets, this.can, (id) => this.hud.onUse?.(id));
     };
-  }
-  /** Closed: why, until when, and a clock that counts down to it. wait: in seconds, by the server's clock, or null if nobody knows. */
-  shut(full, opens, wait) {
-    const m = this.e, { hud } = this, [head, why] = m.querySelectorAll('.shutter h2, .shutter p'), clock = this.at('.clock'), known = wait != null;
-    clock.hidden = !known;
-    if (!known) {
-      head.textContent = full === 'dry' ? 'Κλείσαμε για λίγο' : 'Κλειστά προς το παρόν';
-      why.textContent = full === 'dry' ? 'Τα credits μας για τις κουβέντες τελείωσαν. Δοκιμάστε ξανά αργότερα.' : 'Οι κουβέντες με τους πελάτες είναι κλειστές.';
-      return;
-    }
-    const end = Date.now() + wait * 1000, hour = `στις ${opens > 12 ? opens - 12 : opens}`, part = opens > 12 ? 'το απόγευμα' : 'το πρωί';
-    const day = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Athens' });
-    const time = (timeZone) => new Date(end).toLocaleTimeString('el', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }), here = time();
-    why.textContent = {
-      you: `Για σήμερα τα είπατε όλα. ${hour[0].toUpperCase() + hour.slice(1)} έχετε νέες κουβέντες.`,
-    }[full] || `Κάθε μέρα ${hour} ανοίγουν δωρεάν κουβέντες, κοινές για όλους τους ταρίφες, μέχρι να τελειώσουν.`;
-    if (here !== time('Europe/Athens')) why.textContent += ` Στη δική σας ώρα: ${here}.`;
-    const tick = () => {
-      const left = Math.max(0, Math.round((end - Date.now()) / 1000));
-      const says = left ? `Ανοίγει ξανά ${day(Date.now()) === day(end) ? 'σήμερα' : 'αύριο'} ${hour} ${part}` : 'Ανοίγουμε…';
-      if (head.textContent !== says) head.textContent = says;
-      show(clock, left);
-      clock.setAttribute('aria-label', `Ανοίγει σε ${Math.floor(left / 3600)} ώρες και ${Math.floor((left / 60) % 60)} λεπτά`);
-      if (left) return;
-      clearInterval(this.waitT);
-      setTimeout(open, Math.random() * 3000); // not everybody in the same instant
-    };
-    const drives = (can) => can?.think || can?.apart || can?.paid; // with conversations or, when they are for those with a pass, without
-    const open = async () => {
-      if (!m.isConnected || !m.classList.contains('shut')) return; // with keys of their own they did not wait
-      const can = await hud.onOpen?.();
-      if (drives(can) || can?.full) hud.talks(can);
-      else setTimeout(open, 15_000); // no answer: the page stays as it is and asks again
-    };
-    this.waitT = setInterval(tick, 1000);
-    clearInterval(this.earlyT);
-    this.earlyT = setInterval(async () => { // it may open before its time
-      if (!m.isConnected || !m.classList.contains('shut')) return clearInterval(this.earlyT);
-      if (document.hidden || Date.now() > end - 90_000) return;
-      const can = await hud.onOpen?.();
-      if (drives(can)) hud.talks(can);
-      else hud.onAir?.(can?.air, m);
-    }, 60_000);
-    tick();
   }
 
   // ---- the pages behind the small buttons

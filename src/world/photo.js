@@ -2,10 +2,10 @@
 // layered layout as the painted ones: colour in one array; normal xy, roughness and height in the other.
 import * as THREE from 'three';
 import { LEVEL, LEVELS } from '../level.js';
-import { load } from '../files.js';
+import { load, whole } from '../files.js';
 import { breathe } from '../breathe.js';
 
-const { tile, sheet: MOST = Infinity } = LEVELS[LEVEL];
+const { tile, walls, sheet: MOST = Infinity } = LEVELS[LEVEL];
 /** Megabits a second, by what the page itself has come with: less than the line gives, as that much is hardly enough to get up to speed. Infinity if it came from the browser's own store. */
 export const MBPS = (() => {
   const all = (globalThis.performance?.getEntriesByType?.('resource') || []).filter((e) => e.transferSize > 0 && /\.js/.test(e.name)), sum = (f) => all.reduce((n, e) => n + f(e), 0);
@@ -16,9 +16,19 @@ export const MBPS = (() => {
 const N = tile ?? (MBPS < 7 ? 512 : 1024);
 const GROUND = ['asphalt', 'walk', 'ped', 'grass', 'forest', null, null, 'rock', 'plain', 'kerb', 'asphalt_cracked', 'asphalt_worn'];
 const WALL = ['roughcast', 'stucco', 'plaster_cracked', 'plaster_mottled', 'weathered', 'ruined', 'concrete', 'marble_slabs', 'marble', 'travertine', 'granite', 'shutter', 'wood', 'tiles', 'roof'];
+/** What some houses are faced with (tools/walls.py). They follow the others in the same picture, and cost a computer sixty megabytes of its card: only the strong ones have them. */
+export const FACED = walls && N > 512;
+const FACES = FACED ? [
+  ['mosaic', 1.1, new URL('./walls/mosaic.avif', import.meta.url), new URL('./walls/mosaic_m.avif', import.meta.url)],
+  ['brick', 1, new URL('./walls/brick.avif', import.meta.url), new URL('./walls/brick_m.avif', import.meta.url)],
+  ['brick_pale', 2, new URL('./walls/brick_pale.avif', import.meta.url), new URL('./walls/brick_pale_m.avif', import.meta.url)],
+  ['panels', 2.6, new URL('./walls/panels.avif', import.meta.url), new URL('./walls/panels_m.avif', import.meta.url)],
+  ['terrazzo', 1.6, new URL('./walls/terrazzo.avif', import.meta.url), new URL('./walls/terrazzo_m.avif', import.meta.url)],
+  ['render', 1.8, new URL('./walls/render.avif', import.meta.url), new URL('./walls/render_m.avif', import.meta.url)],
+] : [];
 /** Metres covered by one photograph. */
 export const GROUND_SIZE = [2.2, 2.4, 2.0, 2.0, 3.2, 5, 9, 4.3, 2.6, 1.1, 3.0, 2.4];
-export const WALL_SIZE = [2.4, 2.0, 2.6, 2.6, 3.0, 2.4, 2.7, 1.9, 1.5, 1.3, 0.9, 2.0, 1.0, 2.5, 3.0];
+export const WALL_SIZE = [2.4, 2.0, 2.6, 2.6, 3.0, 2.4, 2.7, 1.9, 1.5, 1.3, 0.9, 2.0, 1.0, 2.5, 3.0, ...FACES.map((f) => f[1])];
 
 const address = (name) => (N > 512 ? `photo/${name}.jpg` : `photo/512/${name}.avif`); // JPEG is larger, but AVIF takes several times as long to open: at this size that hardly shows
 const heights = (kind, names) => Array.from({ length: Math.ceil(names.length / 3) }, (_, i) => `${kind}_h${i}`);
@@ -26,7 +36,9 @@ const heights = (kind, names) => Array.from({ length: Math.ceil(names.length / 3
 export const PHOTOS = [...['decals', 'leaf0', 'leaf1', 'clouds'].map((n) => `photo/${n}.avif`), ...[['g', GROUND], ['w', WALL]].flatMap(([kind, names]) => [...names.filter(Boolean).flatMap((n) => [`${kind}_${n}`, `${kind}_${n}_m`]), ...heights(kind, names)]).map(address)];
 
 async function pixels(name) {
-  const r = await load(address(name), 'blob');
+  return dots(await load(address(name), 'blob'));
+}
+async function dots(r) {
   const b = await createImageBitmap(r, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true });
   await breathe();
@@ -52,9 +64,19 @@ export function fit(image) {
 export const photographed = (l) => !!GROUND[l];
 
 /** The two pictures as they will be, and `full`: when everything is in them. Until then there is nothing to draw with, but all the rest can be made. */
-function stack(kind, names, painted) {
-  const S = N * N, L = names.length, col = new Uint32Array(S * L), mat = new Uint32Array(S * L), map = layers(col, L, true), more = layers(mat, L, false);
-  return { map, mat: more, full: fill(kind, names, painted, col, mat).then(() => (map.needsUpdate = more.needsUpdate = true)) };
+function stack(kind, names, painted, faces = []) {
+  const S = N * N, L = names.length + faces.length, col = new Uint32Array(S * L), mat = new Uint32Array(S * L), map = layers(col, L, true), more = layers(mat, L, false);
+  return { map, mat: more, full: Promise.all([fill(kind, names, painted, col, mat), ...faces.map(([, , ...urls], i) => face(urls, names.length + i, col, mat))]).then(() => (map.needsUpdate = more.needsUpdate = true)) };
+}
+/** One of those that some houses are faced with. Without it they are simply painted. */
+async function face(urls, l, col, mat) {
+  const S = N * N;
+  try {
+    const [c, m] = await Promise.all(urls.map(async (u) => dots(await whole(u.href))));
+    col.set(c, l * S), mat.set(m, l * S);
+  } catch {
+    col.fill(0xffbcbcbc, l * S, (l + 1) * S), mat.fill(0xffd88080, l * S, (l + 1) * S);
+  }
 }
 async function fill(kind, names, painted, col, mat) {
   const S = N * N, L = names.length;
@@ -93,7 +115,7 @@ function layers(data, L, srgb) {
 
 /** Everything the photographed look needs. full: when it has all arrived. */
 export function loadPhotos(painted) {
-  const { full: a, ...ground } = stack('g', GROUND, painted), { full: b, ...wall } = stack('w', WALL);
+  const { full: a, ...ground } = stack('g', GROUND, painted), { full: b, ...wall } = stack('w', WALL, null, FACES);
   return { ground, wall, full: Promise.all([a, b]) };
 }
 

@@ -25,7 +25,7 @@ const foot = (passes, more, also = '') => `<footer>${passes.length > 1 ? `<div c
 const PAGES = {
   talk: ({ passes, plain }) => `<div class="page">
     <h2>${plain ? 'Με κουβέντα' : 'Χωρίς ουρά'}</h2>
-    <p class="lead">${plain ? 'Ο πελάτης σάς πιάνει την κουβέντα. Του απαντάτε στο μικρόφωνο, με τη φωνή σας, ό,τι σας κατέβει.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν, και οι κουβέντες σας δεν σταματούν όταν τελειώνουν οι δωρεάν της ημέρας.'}</p>
+    <p class="lead">${plain ? 'Ο πελάτης σάς πιάνει την κουβέντα. Του απαντάτε στο μικρόφωνο, με τη φωνή σας, ό,τι σας κατέβει.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν.'}</p>
     <div class="try">
       <button class="asks">${PLAY}<q>${ASKS.text}</q></button>
       <p>Εσείς τι του λέτε;</p>
@@ -38,7 +38,7 @@ const PAGES = {
       <li><b>${either(passes)}, όσο θέλετε.</b> Η άδεια μένει δική σας και αν λείψετε, και με τον κωδικό σας παίζετε και από άλλη συσκευή.</li>
     </ul></div>
     ${foot(passes, `Όσα λέτε στους πελάτες γράφονται σε κείμενο και τα κρατάμε. <a href="/aporrito" target="_blank">Τι κρατάμε</a> ${TERMS}`, TICKET)}`,
-  fine: ({ passes, fine, paid, plain }) => `<img class="beads" src="/cab/beads.webp" alt="Χρυσό κομπολόι με μπλε φούντα" width="394" height="1718">
+  fine: ({ passes, fine, paid }) => `<img class="beads" src="/cab/beads.webp" alt="Χρυσό κομπολόι με μπλε φούντα" width="394" height="1718">
     <div class="page">
     <h2 aria-label="${fine.name}"><span>ΤΑΡΙ</span><span>ΦΑΣ</span><em>${fine.name.replace(/^Ταρίφας /, '')}</em></h2>
     <p class="lead">${paid || !passes ? 'Το ίδιο παιχνίδι, με το καλό το ταξί.' : '<b>Ό,τι έχει το απλό πάσο</b>, συν το καλό το ταξί.'}</p>
@@ -50,7 +50,7 @@ const PAGES = {
     </dl>
     <ul><li>Χρυσό κομπολόι</li><li>Αστέρι στο καπό</li><li>Δέρμα με χρυσή ραφή</li><li>Κασετίνα στο ταμπλό</li></ul>
     ${paid || !passes ? '' : `<div class="too"><h3>Μαζί και όλο το απλό πάσο</h3>
-      <ul>${plain ? '<li>Κουβέντα με τους πελάτες</li><li>Τιπ ως 3 φορές την κούρσα</li>' : '<li>Κουβέντες που δεν σταματούν</li>'}<li>Χωρίς ουρά, μπαίνετε αμέσως</li><li>Κωδικός για άλλη συσκευή</li></ul>
+      <ul><li>Κουβέντα με τους πελάτες</li><li>Τιπ ως 3 φορές την κούρσα</li><li>Χωρίς ουρά, μπαίνετε αμέσως</li><li>Κωδικός για άλλη συσκευή</li></ul>
       <button class="to">Μου φτάνει αυτό</button></div>`}</div>
     ${foot([fine], paid ? `Οι ${lasts(fine.hours)} αρχίζουν τώρα. Όσες ώρες σας μένουν από το απλό πάσο συνεχίζουν μετά. ${TERMS}` : `Οι ${lasts(fine.hours)} αρχίζουν μόλις πληρώσετε. ${TERMS}`)}`,
 };
@@ -157,7 +157,7 @@ const LOOKS = `
 `;
 let looks;
 
-/** Opens one of them out of the button `from`. can: what the server says, and plain: whether the passengers keep silent to them. use(what): counts. */
+/** Opens one of them out of the button `from`. can: what the server says. plain in it: the passengers do not answer them. use(what): counts. */
 export function sale(kind, from, sheets, can, use) {
   looks ??= document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LOOKS }));
   const e = sheets.show(kind, from, PAGES[kind](can)), fine = kind === 'fine', all = [...e.querySelectorAll('.pay')], wrong = e.querySelector('.wrong'), to = e.querySelector('.to, .ticket');

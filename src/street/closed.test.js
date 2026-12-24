@@ -16,16 +16,16 @@ const markets = [...all.values()].filter((o) => o.kind === 'market'), marches = 
 
 /** The drawing part with nothing to draw on. */
 function stage(k = 1, cars = []) {
-  const items = new Set(), drawn = [], cl = Object.create(Closed.prototype), car = { x: 0, z: 0, h: 0, v: 0, len: 4.6 };
+  const items = new Set(), drawn = [], notes = [], cl = Object.create(Closed.prototype), car = { x: 0, z: 0, h: 0, v: 0, len: 4.6 };
   const things = { items, mesh: { setGeometryIdAt() {} }, blob: {}, ids: {}, set() {}, cull() {}, put: (name, x, y, z, h, o) => { const it = { name, x, y, z, h, ...o }; items.add(it); return it; }, drop: (it) => items.delete(it) };
-  Object.assign(cl, { k, nav, things, solid: [], near: [], reach: 170, frame: 0, g: { car, traffic: { cars, cabs: [car] }, people: { path: () => [0, 1, 0, 2], onScare() {} } }, st: { places: { clear: () => true, cats: [] }, sounds: new Proxy({}, { get: () => () => {} }), shout() {}, things } });
+  Object.assign(cl, { k, nav, things, solid: [], near: [], reach: 170, frame: 0, met: new Set(), g: { car, record: { note: (...n) => notes.push(n) }, traffic: { cars, cabs: [car] }, people: { path: () => [0, 1, 0, 2], onScare() {} } }, st: { places: { clear: () => true, cats: [] }, sounds: new Proxy({}, { get: () => () => {} }), shout() {}, things } });
   // the city in its pieces, without parked cars
   const town = [-2, -1, 0, 1, 2].flatMap((i) => [-2, -1, 0, 1, 2].map((j) => ({ detail: 'on', d: { solid: [], group: { children: [] } }, group: { get position() { const { x, z } = nav.shut.today[0].mid; return { x: (Math.floor(x / 250) + i) * 250, z: (Math.floor(z / 250) + j) * 250 }; } } })));
   cl.city = { H: () => 0, chunks: new Map(town.map((c, k) => [k + 1, c])), around: () => [...cl.city.chunks.values()] };
   cl.g.vehicles = { material: [], lods: [] };
   cl.crowd = { begin: () => (drawn.length = 0), end() {}, draw: (p) => drawn.push(p) };
   cl.shows = [new Market(cl), new March(cl)];
-  return { cl, car, items, drawn, at: (ms) => (nav.shut.set(ms), cl.update(true)) };
+  return { cl, car, items, drawn, notes, at: (ms) => (nav.shut.set(ms), cl.update(true)) };
 }
 const put = (car, o, s, side = 0) => { const q = o.at(s); Object.assign(car, { x: q.x - q.dz * side, z: q.z + q.dx * side, h: Math.atan2(q.dz, q.dx), v: 0 }); };
 /** How deep a place is inside a car. */
@@ -44,6 +44,24 @@ test('between the stalls there is room for a cab, and none of them stands in a c
       assert.ok(a.on >= o.set && a.on < o.full && a.off >= o.pack && a.off < o.open - 5000 && a.gone > o.open && a.gone <= o.clean);
     }
   }
+});
+test('it is noted once who comes by a closed street, and once who drives into it', () => {
+  for (const o of [markets[0], marches[0]]) {
+    const { car, notes, at } = stage(), stay = (from) => { for (let t = from; t < from + 6000; t += 100) at(t); }, { kind } = o, came = ['closed', { kind }];
+    put(car, o, o.len / 2);
+    stay(o.shut - 7000);
+    assert.deepEqual(notes, [], 'nothing is there yet');
+    car.h += Math.PI / 2; // only across it
+    stay(o.set + 1000);
+    assert.deepEqual(notes, [came]);
+    car.h -= Math.PI / 2;
+    stay(o.set + 8000), stay(o.set + 15000);
+    assert.deepEqual(notes, [came, ['closed', { kind, in: true }]]);
+  }
+  const o = markets[0], { car, notes, at } = stage();
+  put(car, o, o.len / 2, 60);
+  for (let t = o.set; t < o.set + 6000; t += 100) at(t);
+  assert.deepEqual(notes, [], 'a street further on');
 });
 test('everybody sees the same market and the same march', () => {
   for (const o of [markets[0], marches[0]]) {

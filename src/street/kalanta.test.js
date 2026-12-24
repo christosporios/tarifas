@@ -13,17 +13,17 @@ const beside = ({ x, z, h }, [px, pz]) => [(px - x) * Math.cos(h) + (pz - z) * M
 const CAB = { x: 100, z: 50, h: 0.7, v: 0, len: 4.6 };
 /** Christmas, and the children, in an empty street with a cab in its right lane. clear: whether somebody can stand so far ahead of it and so far to its right. */
 function street(clear = () => true) {
-  const car = { ...CAB }, H = () => 0;
+  const car = { ...CAB }, H = () => 0, notes = [];
   const g = {
     car, scene: new THREE.Scene(), clock: { now: Date.UTC(2026, 11, 24, 12), hour: 12 }, vehicles: { blobMat: new THREE.MeshBasicMaterial() },
     city: { H, normal: (x, z, n) => n.set(0, 1, 0), dressing: { glows: [] }, version: 1, chunks: new Map(), around: () => [] },
     nav: { edges: [], names: [], nearest: nothing, offRoad: (x, z) => { const [, v] = beside(car, [x, z]); return v > 2 || v < -5; } }, traffic: { cars: [] }, others: { solid: [] }, people: { actors: [], walkers: [] },
-    fares: { state: 'free', hush: 0, talk: {} }, hud: { choices() {}, subtitle() {} }, sound: { say() {} }, record: { note() {} },
+    fares: { state: 'free', hush: 0, talk: {} }, hud: { choices() {}, subtitle() {} }, sound: { say() {} }, record: { note: (...n) => notes.push(n) },
   };
   const st = { g, k: 1, things: { mesh: { material: new THREE.MeshBasicMaterial() }, put: () => ({ fir: true }), drop() {} }, places: { clear: (x, z) => clear(...beside(car, [x, z])) }, folk: { hold: { who: new Set() } }, sounds: { once() {}, note() {} } };
   const xmas = new Xmas(st), kids = new Kalanta(st, xmas);
   xmas.on = true, xmas.raise();
-  return { car, g, xmas, kids };
+  return { car, g, xmas, kids, notes };
 }
 const come = (kids, n) => (kids.tries = n, kids.come(), kids.kids);
 
@@ -53,4 +53,12 @@ test('when Christmas ends while they stand at the window, only the lights are ta
   for (let t = 0; t < 3; t += 0.05) kids.update(0.05, true); // they go on moving
   kids.clear();
   assert.equal(xmas.things.items.size, 1);
+});
+test('what the driver did is noted once: no, no answer, or away while they asked', () => {
+  const asked = () => { const s = street(); come(s.kids, 0), s.kids.go('ask'); return s; }, noted = (s) => s.notes.map(([what, more]) => (assert.equal(what, 'kalanta'), more));
+  const no = asked(), quiet = asked(), gone = asked();
+  no.kids.answer(1);
+  for (let t = 0; t < 13; t += 0.1) quiet.kids.play(0.1, 0, true);
+  gone.kids.play(0.1, 5, true);
+  assert.deepEqual([no, quiet, gone].map(noted), [[{ yes: false }], [{ yes: false, late: true }], [{ yes: false, left: true }]]);
 });
