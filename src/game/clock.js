@@ -7,10 +7,10 @@ export const hourAt = (ms) => (ms / HOUR + FIRST) % 24;
 export const dayAt = (ms) => Math.floor((ms / HOUR + FIRST) / 24);
 export const momentOf = (day, hour) => (day * 24 + hour - FIRST) * HOUR;
 
-/** Clouds and rain. Two slow waves, of 17 and of 7.3 minutes, that never meet the same way twice: it rains about a fifth of the time, a few minutes at a stretch. */
+/** Clouds and rain. Two slow waves, of 17 and of 7.3 minutes, that never meet the same way twice: it rains about a seventh of the time, a few minutes at a stretch. */
 export function skyAt(ms) {
   const t = (ms / 1000) * 2 * Math.PI, w = Math.sin(t / 1020) + 0.7 * Math.sin(t / 437 + 1);
-  return w > 0.75 ? { cover: 1, rain: Math.min(1, 0.35 + (w - 0.75) * 0.8) } : { cover: Math.min(0.7, Math.max(0.05, 0.32 + w * 0.42)), rain: 0 };
+  return w > 1.05 ? { cover: 1, rain: Math.min(1, 0.35 + (w - 1.05)) } : { cover: Math.min(0.7, Math.max(0.05, 0.32 + w * 0.42)), rain: 0 };
 }
 
 const TURN = 0.05; // how much faster or slower it may run while it is being set

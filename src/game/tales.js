@@ -53,22 +53,27 @@ export const OPENERS_EN = [
   { id: 'e8', en: 'What are all those antennas on the roofs for?', el: 'Τι είναι όλες αυτές οι κεραίες στις ταράτσες;', go: ['Επίσημα, για την τηλεόραση. Στην πραγματικότητα…', 'Officially, for television. In reality…'] },
 ];
 
-/** Quick recorded reactions, by what the story calls for. Nothing here depends on who is speaking. */
+/** Quick recorded reactions, by what the story calls for. Nothing here depends on who is speaking, and nothing needs more than the mood to make sense.
+ *  Those that the game has no recording of are in LATER in lib/prompts.ts. */
 export const REACT = {
   wow: [['Πω πω, σοβαρά;', 'Wow, seriously?'], ['Μη μου το λέτε!', "You don't say!"], ['Τι λέτε τώρα;', 'What are you saying?'], ['Δεν το πιστεύω!', "I don't believe it!"]],
-  doubt: [['Λέτε, ε;', 'You think so, huh?'], ['Χμ… σίγουρα;', 'Hm… are you sure?'], ['Ελάτε τώρα.', 'Oh, come on.'], ['Εγώ αλλιώς το είχα ακούσει.', 'I had heard it differently.']],
-  agree: [['Ναι, ναι, ναι.', 'Yes, yes, yes.'], ['Έτσι ακριβώς!', 'Exactly!'], ['Εμ, βέβαια!', 'Well, of course!'], ['Εγώ τα λέω χρόνια.', 'I have been saying it for years.']],
-  laugh: [['Χαχαχα!', 'Hahaha!'], ['Όχι! Χαχαχα!', 'No! Hahaha!'], ['Δεν υπάρχετε!', 'You are unreal!'], ['Σταματήστε, πονάει η κοιλιά μου!', 'Stop, my stomach hurts!']],
-  fear: [['Ωχ. Μη με τρομάζετε.', "Oh. Don't scare me."], ['Πιο σιγά, θα μας ακούσουν.', "Keep it down, they'll hear us."], ['Λέτε να μας ακούνε και τώρα;', 'Do you think they are listening right now?']],
-  curious: [['Για πείτε, για πείτε.', 'Go on, go on.'], ['Αυτό θέλω να το ακούσω.', 'This I want to hear.']],
-  shame: [['Α πα πα πα.', 'Oh dear, oh dear.'], ['Τι ντροπή!', 'What a disgrace!'], ['Πού φτάσαμε…', 'What have we come to…']],
+  doubt: [['Λέτε, ε;', 'You think so, huh?'], ['Χμ… σίγουρα;', 'Hm… are you sure?'], ['Ελάτε τώρα.', 'Oh, come on.']],
+  agree: [['Ναι, ναι, ναι.', 'Yes, yes, yes.'], ['Έτσι ακριβώς!', 'Exactly!'], ['Εμ, βέβαια!', 'Well, of course!']],
+  laugh: [['Δεν υπάρχετε!', 'You are unreal!'], ['Καλό αυτό.', 'Good one.'], ['Αυτό δεν το περίμενα.', 'I was not expecting that.']],
+  fear: [['Ωχ. Μη με τρομάζετε.', "Oh. Don't scare me."]],
+  curious: [['Για πείτε, για πείτε.', 'Go on, go on.']],
+  shame: [['Α πα πα πα.', 'Oh dear, oh dear.'], ['Πού φτάσαμε…', 'What have we come to…'], ['Ε, συμβαίνουν αυτά.', 'Well, these things happen.']],
   bored: [['Μάλιστα.', 'Right.'], ['Μμμ.', 'Mmm.']],
   cold: [['Ε, όχι κι έτσι.', "Hey, that's too much."], ['Αυτό δεν ήταν ωραίο.', "That wasn't nice."]],
+  // these suit nearly anything: for when it is not certain what the story calls for
+  plain: [['Α, μάλιστα.', 'Ah, right.'], ['Α, ναι;', 'Oh, yes?'], ['Κατάλαβα.', 'I see.'], ['Για φαντάσου.', 'Fancy that.'], ['Λογικό.', 'Makes sense.'], ['Έτσι, ε;', 'Is that so?'], ['Τι μαθαίνει κανείς…', 'The things one learns…'], ['Δεν το ήξερα αυτό.', 'I did not know that.']],
 };
+/** Those that sound wrong if the story did not call for them. */
+export const HEAVY = ['wow', 'doubt', 'agree', 'laugh', 'fear', 'shame'];
 /** Follow-up questions, recorded too. They keep a story going when it does not need an answer of its own yet. */
 export const ASK = {
-  source: [['Κι εσείς πού τα ξέρετε αυτά;', 'And how do you know all this?'], ['Ποιος σας τα είπε αυτά;', 'Who told you this?'], ['Το είδατε με τα μάτια σας;', 'Did you see it with your own eyes?']],
-  then: [['Και μετά;', 'And then?'], ['Κι εσείς τι κάνατε;', 'And what did you do?'], ['Και πώς τελείωσε;', 'And how did it end?']],
+  source: [['Κι εσείς πού τα ξέρετε αυτά;', 'And how do you know all this?'], ['Ποιος σας τα είπε αυτά;', 'Who told you this?']],
+  then: [['Και μετά;', 'And then?'], ['Κι εσείς τι κάνατε;', 'And what did you do?']],
   behind: [['Και ποιος είναι από πίσω;', 'And who is behind it?'], ['Ποιος κερδίζει από αυτό;', 'Who gains from it?']],
   hushed: [['Και γιατί δεν το λένε στις ειδήσεις;', "And why isn't it on the news?"], ['Και η αστυνομία τι λέει;', 'And what do the police say?']],
   where: [['Πού έγινε αυτό;', 'Where did this happen?'], ['Εδώ, στην Αθήνα;', 'Here, in Athens?']],
@@ -79,6 +84,10 @@ export const ASK = {
 };
 /** Soft sounds that only say «σας ακούω». */
 export const NODS = [['Ναι…', 'Yes…'], ['Μμμ.', 'Mmm.']];
+/** A tourist who has been spoken to in Greek, the first time. */
+export const ABROAD = [['Συγγνώμη, δεν μιλάω ελληνικά.', "Sorry, I don't speak Greek."], ['Τα ελληνικά μου σταματούν στο «καλημέρα».', 'My Greek stops at kalimera.'], ['Δεν κατάλαβα λέξη, αλλά ωραία ακούστηκε.', "I didn't get a word of that, but it sounded lovely."]];
+/** Whether most of it is Greek. A name or two in an English sentence do not make it so. */
+export const isGreek = (text) => (text.match(/\p{Script=Greek}/gu) || []).length * 2 > (text.match(/\p{L}/gu) || []).length;
 /** The recogniser caught nothing. */
 export const PARDON = [['Πώς; Δεν σας άκουσα.', "Pardon? I didn't hear you."], ['Τι είπατε;', 'What did you say?']];
 /** Paying: a line while the story is being weighed, and one for how it went. */
@@ -88,28 +97,48 @@ export const PARTING = {
   good: [['Ωραία τα είπαμε. Για τον κόπο σας.', 'That was a good talk. For your trouble.'], ['Θα το πω και στο σπίτι αυτό. Να είστε καλά!', "I'll tell this one at home. Take care!"]],
 };
 
-/** Who gets in. `is`: which voice they have. The description goes to whoever writes their answers. */
+/** Who gets in. `is`: which voice they have. The description goes to whoever writes their answers, with two of the facts, so that the same person is not the same on every ride. */
 export const PEOPLE = [
-  { is: 'anna', name: 'Δέσποινα', about: 'a young lawyer on her way back from court, dry, likes to get the facts in the right order' },
-  { is: 'anna', name: 'Μαρίνα', about: 'a yoga teacher, relaxed and friendly, trusts her feeling about people' },
-  { is: 'anna', name: 'Έλενα', about: 'a physics PhD student, sceptical but curious, and glad to talk about anything except her thesis' },
-  { is: 'anna', name: 'Ιωάννα', about: 'works in a call centre, talkative, loves gossip' },
-  { is: 'anna', name: 'Κατερίνα', about: 'a nurse going home after a night shift, tired, deadpan, hard to impress' },
-  { is: 'chrysa', name: 'κυρία Σούλα', about: 'a retired seamstress, warm, worries about everybody, believes a little in the evil eye' },
-  { is: 'chrysa', name: 'κυρία Μαρίκα', about: 'the widow of a navy officer, polite and a little formal, lives alone and enjoys the company' },
-  { is: 'chrysa', name: 'κυρία Βάσω', about: 'a retired schoolteacher, precise, strict in tone and quietly amused' },
-  { is: 'chrysa', name: 'κυρία Φωφώ', about: 'kept a kiosk for forty years, has seen all kinds of people and has an opinion on most things' },
-  { is: 'stavros', name: 'Μάριος', about: 'a trainee journalist, badly paid, curious about everything' },
-  { is: 'stavros', name: 'Νίκος', about: 'works in an office, easy-going, follows football' },
-  { is: 'stavros', name: 'Θάνος', about: 'a barista who slept three hours, a little anxious' },
-  { is: 'stavros', name: 'Γιώργος', about: 'runs a small start-up, short of money, practical' },
-  { is: 'miltiadis', name: 'κύριος Παντελής', about: 'a retired tax inspector, suspicious by habit, grumbles about the state' },
-  { is: 'miltiadis', name: 'κύριος Αριστείδης', about: 'a retired history teacher, calm, enjoys a good story' },
-  { is: 'miltiadis', name: 'κύριος Μήτσος', about: 'down from his village for a medical appointment, not used to Athens, a bit shy' },
-  { is: 'miltiadis', name: 'κύριος Λευτέρης', about: 'a retired seaman, a man of few words who is not easily surprised' },
-  { is: 'sloane', name: 'Chloe', about: 'on holiday from London, chatty, listens to true-crime podcasts' },
-  { is: 'sloane', name: 'Emma', about: 'a primary school teacher from Leeds, polite and easily impressed' },
-  { is: 'sloane', name: 'Grace', about: 'an archaeology student, polite, doubts it but does not like to say so' },
+  { is: 'anna', name: 'Δέσποινα', about: 'a young lawyer on her way back from court, dry, likes to get the facts in the right order',
+    facts: ['waited four hours today for a case that was put off until March', 'a client paid the last bill in olive oil, seventeen litres', 'her mother tells the neighbours that she is a judge', 'carries flat shoes in her bag and never changes into them', 'shares an office with a colleague who hums', 'has read the terms of her phone contract, all of them'] },
+  { is: 'anna', name: 'Μαρίνα', about: 'a yoga teacher, relaxed and friendly, trusts her feeling about people',
+    facts: ['a pupil of hers falls asleep in every class and snores', 'teaches in a basement under a tyre shop', 'her upstairs neighbour practises the clarinet', 'has a parking space and no car', 'drinks four coffees a day and tells nobody at work', 'her mat was stolen and brought back washed'] },
+  { is: 'anna', name: 'Έλενα', about: 'a physics PhD student, sceptical but curious, and glad to talk about anything except her thesis',
+    facts: ['shares a laboratory with a fridge that nobody dares to open', 'her grandmother thinks she repairs televisions', 'the lift at the university has been out of order since her first year', 'eats the same cheese pie every morning', 'teaches physics to a boy who only wants to pass', 'has a bicycle that she carries more than she rides'] },
+  { is: 'anna', name: 'Ιωάννα', about: 'works in a call centre, talkative, loves gossip',
+    facts: ['a man calls her every Tuesday about a bill from 2011', 'has to say the same greeting two hundred times a day', 'knows from the stairs which neighbour is coming home', 'her headset leaves a mark in her hair', 'won a blender at work and has no room for it', 'her aunt reads coffee cups, only for relatives'] },
+  { is: 'anna', name: 'Κατερίνα', about: 'a nurse going home after a night shift, tired, deadpan, hard to impress',
+    facts: ['a patient left her a bag of lemons tonight', 'has slept through two earthquakes', 'keeps her good slippers locked up at the hospital', 'eats lunch at seven in the morning', 'her brother asks her for a diagnosis by telephone, every week', 'the vending machine on her floor owes her three euros'] },
+  { is: 'chrysa', name: 'κυρία Σούλα', about: 'a retired seamstress, warm, worries about everybody, believes a little in the evil eye',
+    facts: ['has eleven pairs of scissors and lends none', 'is taking a pot of stuffed vine leaves to her sister', 'has sewn a wedding dress that was worn three times, by the same bride', 'keeps the buttons of every coat she ever had', 'cannot sleep if there are clothes on the line', 'her neighbour has borrowed her ladder since Easter'] },
+  { is: 'chrysa', name: 'κυρία Μαρίκα', about: 'the widow of a navy officer, polite and a little formal, lives alone and enjoys the company',
+    facts: ["still sets the clocks by the ship's bell her husband brought home", 'plays cards on Thursdays with three other widows, for matches', 'has a parrot that only says good night', 'has never learned to swim', 'keeps a drawer of keys that open nothing', 'writes letters, and the post office knows her by name'] },
+  { is: 'chrysa', name: 'κυρία Βάσω', about: 'a retired schoolteacher, precise, strict in tone and quietly amused',
+    facts: ['corrects the notices in the lift of her building with a red pen', 'met a former pupil today who is now her dentist', 'has kept every excuse note since 1984', 'does the crossword in ink', 'her building has argued about the heating for nine years', 'was once locked in a school overnight and marked essays'] },
+  { is: 'chrysa', name: 'κυρία Φωφώ', about: 'kept a kiosk for forty years, has seen all kinds of people and has an opinion on most things',
+    facts: ['still wakes at four, though the kiosk is closed', 'can tell from the shoes which cigarettes somebody smokes', 'has a cupboard full of batteries that nobody collected', 'sold the same man one stamp every day for ten years', 'has never had a holiday longer than three days', 'her knee tells the weather, and is often wrong'] },
+  { is: 'stavros', name: 'Μάριος', about: 'a trainee journalist, badly paid, curious about everything',
+    facts: ['wrote eight hundred words today about a roundabout', 'is paid by the article and the last one was a list', 'shares a flat with two others and one frying pan', "his tape recorder is his uncle's and records only one side", 'once waited five hours for a minister who went out by the back door', 'his mother buys the paper on the days he is in it'] },
+  { is: 'stavros', name: 'Νίκος', about: 'works in an office, easy-going, follows football',
+    facts: ['there is a birthday cake at his office three times a week', 'has a chair at work that sinks slowly', 'his team lost on Sunday and he paid for the pizzas', 'is the only one who knows how to load the printer', 'was moved to another floor and nobody has noticed', 'his father-in-law gives him a bag of oranges at every visit'] },
+  { is: 'stavros', name: 'Θάνος', about: 'a barista going home after the early shift, a little anxious',
+    facts: ['a customer sends back his coffee every day and drinks it in the end', 'the coffee machine at his work has a name', 'writes names on cups and gets half of them wrong', 'his landlord lives next door and coughs through the wall', 'cannot stand the smell of cinnamon any more', 'has a plant that is doing better than he is'] },
+  { is: 'stavros', name: 'Γιώργος', about: 'runs a small start-up, short of money, practical',
+    facts: ['his start-up has four people and three chairs', 'is on his way back from a man who wanted to see the numbers again', 'prints his business cards one page at a time', 'his mother asks every Sunday when he will find a job', 'changed the name of the company twice this year', 'the office is above a fishmonger, and visitors remark on it'] },
+  { is: 'miltiadis', name: 'κύριος Παντελής', about: 'a retired tax inspector, suspicious by habit, grumbles about the state',
+    facts: ['keeps every receipt since 1979, in shoe boxes', 'counts the change twice, also his own', 'is in a dispute with the water company over four euros', 'nobody at his café lets him see the bill', 'has a pocket torch and uses it in restaurants', 'his son became an accountant, for the other side, as he says'] },
+  { is: 'miltiadis', name: 'κύριος Αριστείδης', about: 'a retired history teacher, calm, enjoys a good story',
+    facts: ['is reading a history of the Balkans in nine volumes and is at the third', 'goes to the same café to sit under the same photograph', 'a former pupil once arrested him by mistake', 'has been to Rome four times and never on a sunny day', 'lends books and writes down to whom', 'his glasses are always in the other jacket'] },
+  { is: 'miltiadis', name: 'κύριος Μήτσος', about: 'down from his village for a medical appointment, not used to Athens, a bit shy',
+    facts: ['got up at three to catch the coach', 'has a box of eggs with him for the doctor', 'left the goats with a cousin he does not quite trust', 'has kept the appointment slip in his hand since Larissa', 'his village has thirty people and two cafés that do not speak', 'last came to Athens for a wedding, in 1996'] },
+  { is: 'miltiadis', name: 'κύριος Λευτέρης', about: 'a retired seaman, a man of few words who is not easily surprised',
+    facts: ['was forty years at sea and gets sick on the bus', 'has a tattoo with a spelling mistake', 'sleeps badly where nothing moves', 'cooks for one in a pot for twenty', 'knows how to ask for bread in eleven languages', 'has a brother in Piraeus he meets by accident'] },
+  { is: 'sloane', name: 'Chloe', about: 'on holiday from London, chatty, listens to true-crime podcasts',
+    facts: ['her suitcase went to another island and she is still wearing the airport T-shirt', 'has taken forty photographs of the same cat', 'her hotel room looks out on the hotel', 'bought a bracelet from a man who said it was the last one, twice', 'promised her flatmate a fridge magnet', 'has walked past her own hotel three times'] },
+  { is: 'sloane', name: 'Emma', about: 'a primary school teacher from Leeds, polite and easily impressed',
+    facts: ['her class asked her to bring back a real Greek stone', 'has a thermos of tea with her, whatever the weather', 'learned to say thank you in Greek and has said it to a statue', 'left thirty exercise books at home, unmarked', 'her guidebook is from 2004', 'has never had a coffee this strong and has had three'] },
+  { is: 'sloane', name: 'Grace', about: 'an archaeology student, polite, doubts it but does not like to say so',
+    facts: ['has spent six weeks brushing the same half metre of soil', 'found a coin this week that turned out to be a button', 'shares a room with someone who talks in her sleep, in Latin', 'her professor calls her by the wrong name and it is too late now', 'has dust in her sandwiches every day', 'is not allowed to say what they found, because it is nothing'] },
 ];
 
 /** Advice for the driver. The first one always comes first. */

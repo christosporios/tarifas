@@ -4,14 +4,14 @@ import { curve } from '../cab/kit.js';
 
 /** The light of the indicators. Weak and nearly without green: what we show pictures with turns every strong orange into cream. */
 export const AMBER = 'vec3(.8, .07, 0.)';
-/** Gives a part its colour and surface: paint 0/1, roughness, kind, wheel centre, roof and shoulder heights. */
+/** Gives a part its colour and surface: paint 0/1, roughness, kind, wheel centre (the last number: how far to the side, more than half a metre), roof and shoulder heights. */
 export function dress(g, { color = [1, 1, 1], paint = 0, rough = 0.4, kind = 0, wheel = null, lines = null }) {
   const n = g.attributes.position.count, P = g.attributes.position;
   const col = new Float32Array(n * 3), m = new Float32Array(n * 3), w = new Float32Array(n * 3), l = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
     col.set(color, i * 3);
     m.set([paint, rough, kind], i * 3);
-    if (wheel) w.set([wheel[0], wheel[1], 1], i * 3);
+    if (wheel) w.set(wheel, i * 3);
     if (lines) l.set(lines(P.getX(i)), i * 2);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));

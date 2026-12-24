@@ -9,19 +9,20 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
-import { JUDGE, MARKS, PASSENGER, WHICH, lines, outAsk, quickAsk, scene, type Question, type Said } from './ask';
+import { JUDGE, MARKS, PASSENGER, WHICH, court, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
 import { RATE, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
 /** Forty times cheaper, and good enough to give marks. */
 const SMALL = 'claude-haiku-5-5';
+const SURE = 0.6; // of Jev, from 0 to 1
 const ONCE = { model: MODEL, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } satisfies Partial<Anthropic.Beta.MessageCreateParams>;
 
 /** What the services answer once an account has nothing left. */
 export const DRY = /credit|quota|billing|usage limit/i;
 
 export type Verdict = { absurd: number; real: number; taxi: number; funny: number; mean: boolean; title: string; remark: string };
-export type Quick = { theme?: string | null; way?: string | null; mood?: string | null; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; mean: boolean }; error?: string };
+export type Quick = { theme?: string | null; way?: string | null; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; mean: boolean }; error?: string };
 export type Voice = ReturnType<Services['voice']>;
 export type Services = ReturnType<typeof services>;
 type Used = Pick<Anthropic.Beta.BetaUsage, 'input_tokens' | 'output_tokens' | 'cache_creation_input_tokens' | 'cache_read_input_tokens'>;
@@ -77,11 +78,12 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       return {
         theme: a.theme.choice === 'none' ? null : a.theme.choice,
         way: a.out?.noul > 0.5 ? 'out' : a.lost.noul > 0.38 ? (WHICH.test(said) ? 'turn' : a.way.choice) : null,
-        mood: a.mood.confidence > 0.42 ? a.mood.choice : null,
+        mood: a.mood.confidence > (a.mood.choice === 'cold' ? SURE : 0.42) ? a.mood.choice : null,
+        firm: a.mood.confidence > SURE, // if not, only a word that suits nearly anything
         follow: a.follow.confidence > 0.45 ? a.follow.choice : null,
-        sure: a.follow.confidence > 0.6,
+        sure: a.follow.confidence > SURE,
         reply: a.answer.noul > 0.4,
-        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), mean: a.mood.choice === 'cold' && a.mood.confidence > 0.6 },
+        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), mean: a.mood.choice === 'cold' && a.mood.confidence > SURE },
       };
     },
     /** The passenger's own words, piece by piece. */
@@ -111,8 +113,8 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         bill(u);
       }
     },
-    async judge(talk: Said[]): Promise<Verdict> {
-      const ask = { max_tokens: 4000, system: JUDGE, messages: [{ role: 'user' as const, content: `<conversation>\n${lines(talk)}\n</conversation>` }] }, format = { type: 'json_schema' as const, schema: MARKS };
+    async judge(talk: Said[], person?: Person): Promise<Verdict> {
+      const ask = { max_tokens: 4000, system: JUDGE, messages: [{ role: 'user' as const, content: court(talk, person) }] }, format = { type: 'json_schema' as const, schema: MARKS };
       let r: Anthropic.Message | Anthropic.Beta.BetaMessage = await (await client()).messages.create({ ...ask, model: SMALL, output_config: { effort: 'medium', format } });
       bill(r.usage, 'haiku');
       // agents and plots can sound worse than they are, and the small one has nobody to pass them on to

@@ -1,5 +1,6 @@
 // What is written over the shops, and the traffic signs. The map knows the names of some shops; for the rest there are only plain
 // words and invented families here, no real firms.
+import { type } from './letters.js';
 
 const fract = (x) => x - Math.floor(x);
 
@@ -22,39 +23,39 @@ const COLOURS = {
 /** How strongly a lit board glows: pale plastic less than white letters on a dark one, or nothing on it could be read. */
 export const shine = (col) => (parseInt(COLOURS[col][0].slice(3, 5), 16) > 175 ? 0.42 : 1.05);
 
-// words | second line | colours | fronts it suits | how common | what hangs out over the pavement
+// words | second line | colours | fronts it suits | how common | what hangs out over the pavement | letters, see letters.js
 const TRADES = [
-  ['ΦΑΡΜΑΚΕΙΟ', 'φάρμακα · καλλυντικά', 'green green leaf', 'wb', 5, 'cross'],
-  ['ΦΟΥΡΝΟΣ|ΑΡΤΟΠΟΙΕΙΟ|ΑΡΤΟΖΑΧΑΡΟΠΛΑΣΤΕΙΟ', 'ψωμί · κουλούρια · πίτες', 'brown cream yellow orange', 'wt', 6, 'loaf'],
-  ['ΚΑΦΕ|CAFE|ΚΑΦΕΚΟΠΤΕΙΟ', 'καφές · σάντουιτς · χυμοί', 'black brown gold teal cream', 'wtb', 7, 'cup'],
-  ['ΚΑΦΕΝΕΙΟ|ΟΥΖΕΡΙ|ΤΑΒΕΡΝΑ|ΜΕΖΕΔΟΠΩΛΕΙΟ|ΟΙΝΟΜΑΓΕΙΡΕΙΟ', 'από το 1962', 'cream azure brown wine', 't', 9, ''],
-  ['ΣΟΥΒΛΑΚΙΑ|ΨΗΤΟΠΩΛΕΙΟ|ΟΒΕΛΙΣΤΗΡΙΟ', 'γύρος · καλαμάκι · πίτα', 'red yellow rosso orange', 'wt', 6, 'word'],
-  ['ΨΙΛΙΚΑ|ΜΙΝΙ ΜΑΡΚΕΤ|ΠΑΝΤΟΠΩΛΕΙΟ', 'τσιγάρα · αναψυκτικά · πάγος', 'yellow blue red green', 'w', 6, 'word'],
-  ['ΟΠΩΡΟΠΩΛΕΙΟ|ΦΡΟΥΤΑ – ΛΑΧΑΝΙΚΑ|ΜΑΝΑΒΙΚΟ', '', 'green leaf yellow', 'ws', 4, ''],
-  ['ΚΡΕΟΠΩΛΕΙΟ|ΚΡΕΑΤΑ – ΠΟΥΛΕΡΙΚΑ', '', 'red rosso wine', 'w', 3, 'word'],
-  ['ΙΧΘΥΟΠΩΛΕΙΟ', 'φρέσκα ψάρια', 'azure sky', 'w', 1, ''],
-  ['ΟΠΤΙΚΑ|ΟΠΤΙΚΟΣ ΟΙΚΟΣ', 'γυαλιά · φακοί επαφής', 'azure black sky white', 'wb', 4, 'specs'],
-  ['ΚΟΜΜΩΤΗΡΙΟ|ΚΟΜΜΩΣΕΙΣ', '*', 'black rose gold white', 'wtb', 5, 'word'],
-  ['ΚΟΥΡΕΙΟ', '', 'white rosso blue', 'wt', 2, 'pole'],
-  ['ΚΑΘΑΡΙΣΤΗΡΙΟ|ΣΤΕΓΝΟΚΑΘΑΡΙΣΤΗΡΙΟ', 'σιδέρωμα · χαλιά', 'azure sky teal', 'w', 3, ''],
-  ['ΛΑΧΕΙΑ – ΠΡΟΓΝΩΣΤΙΚΑ|ΛΑΧΕΙΑ', 'κάθε Κυριακή κληρώνει', 'orange blue yellow', 'w', 4, 'word'],
-  ['ΒΙΒΛΙΟΠΩΛΕΙΟ|ΒΙΒΛΙΟΧΑΡΤΟΠΩΛΕΙΟ', 'σχολικά · φωτοτυπίες', 'wine cream blue leaf', 'wt', 4, ''],
-  ['ΥΠΟΔΗΜΑΤΑ|ΕΝΔΥΜΑΤΑ|ΓΥΝΑΙΚΕΙΑ|ΠΑΙΔΙΚΑ|ΕΣΩΡΟΥΧΑ', '', 'white black gold rose grey', 'wb', 8, ''],
-  ['ΥΦΑΣΜΑΤΑ|ΛΕΥΚΑ ΕΙΔΗ|ΚΟΥΡΤΙΝΕΣ|ΝΥΦΙΚΑ', '', 'cream azure wine white', 'wb', 3, ''],
-  ['ΚΟΣΜΗΜΑΤΑ|ΩΡΟΛΟΓΙΑ|ΧΡΥΣΟΧΟΕΙΟ', '', 'gold wine black', 'wt', 3, ''],
-  ['ΖΑΧΑΡΟΠΛΑΣΤΕΙΟ', 'γλυκά · παγωτό', 'rose cream mint brown', 'wtb', 3, 'word'],
-  ['ΑΝΘΟΠΩΛΕΙΟ|ΑΝΘΗ', 'μπουκέτα · φυτά', 'leaf green mint', 'wt', 3, 'word'],
-  ['ΚΙΝΗΤΑ – ΕΠΙΣΚΕΥΕΣ|ΥΠΟΛΟΓΙΣΤΕΣ', '', 'sky orange black', 'w', 3, 'word'],
-  ['ΚΛΕΙΔΙΑ – ΚΛΕΙΔΑΡΙΕΣ|ΚΛΕΙΔΑΡΑΣ', '', 'yellow red blue', 'ws', 3, 'key'],
-  ['ΧΡΩΜΑΤΑ – ΣΙΔΗΡΙΚΑ|ΣΙΔΗΡΙΚΑ|ΕΡΓΑΛΕΙΑ', '', 'azure yellow red', 'wst', 4, ''],
-  ['ΗΛΕΚΤΡΟΛΟΓΙΚΑ|ΦΩΤΙΣΤΙΚΑ', '', 'yellow azure blue', 'wsb', 4, ''],
-  ['ΥΔΡΑΥΛΙΚΑ|ΕΙΔΗ ΥΓΙΕΙΝΗΣ|ΑΛΟΥΜΙΝΙΑ|ΤΖΑΜΙΑ – ΚΑΘΡΕΠΤΕΣ', '', 'azure sky white', 'sb', 5, ''],
-  ['ΣΥΝΕΡΓΕΙΟ ΑΥΤΟΚΙΝΗΤΩΝ|ΕΛΑΣΤΙΚΑ|ΑΝΤΑΛΛΑΚΤΙΚΑ|ΜΟΤΟΣΥΚΛΕΤΕΣ|ΦΑΝΟΠΟΙΕΙΟ', '', 'yellow red blue white', 's', 9, ''],
-  ['ΤΑΠΕΤΣΑΡΙΕΣ|ΞΥΛΟΥΡΓΕΙΟ|ΤΥΠΟΓΡΑΦΕΙΟ|ΑΠΟΘΗΚΗ|ΧΟΝΔΡΙΚΗ', '', 'cream white grey', 's', 6, ''],
-  ['ΕΠΙΠΛΑ|ΣΤΡΩΜΑΤΑ|ΧΑΛΙΑ|ΠΛΑΚΑΚΙΑ', '', 'red white black orange', 'b', 6, ''],
-  ['ΦΡΟΝΤΙΣΤΗΡΙΟ|ΞΕΝΕΣ ΓΛΩΣΣΕΣ|ΣΧΟΛΗ ΟΔΗΓΩΝ', '', 'blue yellow orange sky', 'b', 5, ''],
-  ['ΑΚΙΝΗΤΑ|ΑΣΦΑΛΕΙΕΣ|ΛΟΓΙΣΤΙΚΟ ΓΡΑΦΕΙΟ|ΤΑΞΙΔΙΑ', '', 'blue teal white', 'wb', 4, ''],
-].map(([words, sub, cols, on, often, out]) => ({ words: words.split('|'), sub, cols: cols.split(' '), on, often, out }));
+  ['ΦΑΡΜΑΚΕΙΟ', 'φάρμακα · καλλυντικά', 'green green leaf', 'wb', 5, 'cross', 'plain soft tight'],
+  ['ΦΟΥΡΝΟΣ|ΑΡΤΟΠΟΙΕΙΟ|ΑΡΤΟΖΑΧΑΡΟΠΛΑΣΤΕΙΟ', 'ψωμί · κουλούρια · πίτες', 'brown cream yellow orange', 'wt', 6, 'loaf', 'brush soft slab didot lady'],
+  ['ΚΑΦΕ|CAFE|ΚΑΦΕΚΟΠΤΕΙΟ', 'καφές · σάντουιτς · χυμοί', 'black brown gold teal cream', 'wtb', 7, 'cup', 'round thin slab brush fat'],
+  ['ΚΑΦΕΝΕΙΟ|ΟΥΖΕΡΙ|ΤΑΒΕΡΝΑ|ΜΕΖΕΔΟΠΩΛΕΙΟ|ΟΙΝΟΜΑΓΕΙΡΕΙΟ', 'από το 1962', 'cream azure brown wine', 't', 9, '', 'didot brush slab'],
+  ['ΣΟΥΒΛΑΚΙΑ|ΨΗΤΟΠΩΛΕΙΟ|ΟΒΕΛΙΣΤΗΡΙΟ', 'γύρος · καλαμάκι · πίτα', 'red yellow rosso orange', 'wt', 6, 'word', 'tight soft fat comic'],
+  ['ΨΙΛΙΚΑ|ΜΙΝΙ ΜΑΡΚΕΤ|ΠΑΝΤΟΠΩΛΕΙΟ', 'τσιγάρα · αναψυκτικά · πάγος', 'yellow blue red green', 'w', 6, 'word', 'tight plain comic'],
+  ['ΟΠΩΡΟΠΩΛΕΙΟ|ΦΡΟΥΤΑ – ΛΑΧΑΝΙΚΑ|ΜΑΝΑΒΙΚΟ', '', 'green leaf yellow', 'ws', 4, '', 'comic soft tight'],
+  ['ΚΡΕΟΠΩΛΕΙΟ|ΚΡΕΑΤΑ – ΠΟΥΛΕΡΙΚΑ', '', 'red rosso wine', 'w', 3, 'word', 'slab tight fat'],
+  ['ΙΧΘΥΟΠΩΛΕΙΟ', 'φρέσκα ψάρια', 'azure sky', 'w', 1, '', 'brush tight comic'],
+  ['ΟΠΤΙΚΑ|ΟΠΤΙΚΟΣ ΟΙΚΟΣ', 'γυαλιά · φακοί επαφής', 'azure black sky white', 'wb', 4, 'specs', 'thin round tech'],
+  ['ΚΟΜΜΩΤΗΡΙΟ|ΚΟΜΜΩΣΕΙΣ', '*', 'black rose gold white', 'wtb', 5, 'word', 'thin round lady brush'],
+  ['ΚΟΥΡΕΙΟ', '', 'white rosso blue', 'wt', 2, 'pole', 'slab tight'],
+  ['ΚΑΘΑΡΙΣΤΗΡΙΟ|ΣΤΕΓΝΟΚΑΘΑΡΙΣΤΗΡΙΟ', 'σιδέρωμα · χαλιά', 'azure sky teal', 'w', 3, '', 'soft comic round'],
+  ['ΛΑΧΕΙΑ – ΠΡΟΓΝΩΣΤΙΚΑ|ΛΑΧΕΙΑ', 'κάθε Κυριακή κληρώνει', 'orange blue yellow', 'w', 4, 'word', 'tight fat'],
+  ['ΒΙΒΛΙΟΠΩΛΕΙΟ|ΒΙΒΛΙΟΧΑΡΤΟΠΩΛΕΙΟ', 'σχολικά · φωτοτυπίες', 'wine cream blue leaf', 'wt', 4, '', 'didot lady slab'],
+  ['ΥΠΟΔΗΜΑΤΑ|ΕΝΔΥΜΑΤΑ|ΓΥΝΑΙΚΕΙΑ|ΠΑΙΔΙΚΑ|ΕΣΩΡΟΥΧΑ', '', 'white black gold rose grey', 'wb', 8, '', 'lady thin didot tight'],
+  ['ΥΦΑΣΜΑΤΑ|ΛΕΥΚΑ ΕΙΔΗ|ΚΟΥΡΤΙΝΕΣ|ΝΥΦΙΚΑ', '', 'cream azure wine white', 'wb', 3, '', 'lady didot'],
+  ['ΚΟΣΜΗΜΑΤΑ|ΩΡΟΛΟΓΙΑ|ΧΡΥΣΟΧΟΕΙΟ', '', 'gold wine black', 'wt', 3, '', 'lady didot thin'],
+  ['ΖΑΧΑΡΟΠΛΑΣΤΕΙΟ', 'γλυκά · παγωτό', 'rose cream mint brown', 'wtb', 3, 'word', 'brush lady round comic'],
+  ['ΑΝΘΟΠΩΛΕΙΟ|ΑΝΘΗ', 'μπουκέτα · φυτά', 'leaf green mint', 'wt', 3, 'word', 'brush comic lady'],
+  ['ΚΙΝΗΤΑ – ΕΠΙΣΚΕΥΕΣ|ΥΠΟΛΟΓΙΣΤΕΣ', '', 'sky orange black', 'w', 3, 'word', 'tech round'],
+  ['ΚΛΕΙΔΙΑ – ΚΛΕΙΔΑΡΙΕΣ|ΚΛΕΙΔΑΡΑΣ', '', 'yellow red blue', 'ws', 3, 'key', 'tight comic'],
+  ['ΧΡΩΜΑΤΑ – ΣΙΔΗΡΙΚΑ|ΣΙΔΗΡΙΚΑ|ΕΡΓΑΛΕΙΑ', '', 'azure yellow red', 'wst', 4, '', 'slab tight fat'],
+  ['ΗΛΕΚΤΡΟΛΟΓΙΚΑ|ΦΩΤΙΣΤΙΚΑ', '', 'yellow azure blue', 'wsb', 4, '', 'tight tech plain'],
+  ['ΥΔΡΑΥΛΙΚΑ|ΕΙΔΗ ΥΓΙΕΙΝΗΣ|ΑΛΟΥΜΙΝΙΑ|ΤΖΑΜΙΑ – ΚΑΘΡΕΠΤΕΣ', '', 'azure sky white', 'sb', 5, '', 'tight plain soft'],
+  ['ΣΥΝΕΡΓΕΙΟ ΑΥΤΟΚΙΝΗΤΩΝ|ΕΛΑΣΤΙΚΑ|ΑΝΤΑΛΛΑΚΤΙΚΑ|ΜΟΤΟΣΥΚΛΕΤΕΣ|ΦΑΝΟΠΟΙΕΙΟ', '', 'yellow red blue white', 's', 9, '', 'tight slab tech fat'],
+  ['ΤΑΠΕΤΣΑΡΙΕΣ|ΞΥΛΟΥΡΓΕΙΟ|ΤΥΠΟΓΡΑΦΕΙΟ|ΑΠΟΘΗΚΗ|ΧΟΝΔΡΙΚΗ', '', 'cream white grey', 's', 6, '', 'slab plain didot'],
+  ['ΕΠΙΠΛΑ|ΣΤΡΩΜΑΤΑ|ΧΑΛΙΑ|ΠΛΑΚΑΚΙΑ', '', 'red white black orange', 'b', 6, '', 'lady thin tight fat'],
+  ['ΦΡΟΝΤΙΣΤΗΡΙΟ|ΞΕΝΕΣ ΓΛΩΣΣΕΣ|ΣΧΟΛΗ ΟΔΗΓΩΝ', '', 'blue yellow orange sky', 'b', 5, '', 'slab comic tight'],
+  ['ΑΚΙΝΗΤΑ|ΑΣΦΑΛΕΙΕΣ|ΛΟΓΙΣΤΙΚΟ ΓΡΑΦΕΙΟ|ΤΑΞΙΔΙΑ', '', 'blue teal white', 'wb', 4, '', 'plain thin tech'],
+].map(([words, sub, cols, on, often, out, faces]) => ({ words: words.split('|'), sub, cols: cols.split(' '), on, often, out, faces: faces.split(' ') }));
 
 const FAMILIES = ['Περδικούλης', 'Καλαμιδάς', 'Μερκουλάκης', 'Σταμπολίδης', 'Τσιρογιάννης', 'Ξυδάκης', 'Μπαρδάκης', 'Δρακουλίδης', 'Κουκουλάς', 'Αλεβιζάκης', 'Ροδοπούλης', 'Λαμπαδάς', 'Τρυφωνίδης', 'Καρυδάς', 'Φουντουλάκης', 'Ζαχαράκης'];
 const LETTERS = 'ΓΚΔΝΠΣΑΜΕΘ', GIRLS = ['Βάσω', 'Κική', 'Μαρία', 'Ελένη', 'Σοφία', 'Τούλα', 'Ντίνα', 'Ρένα'];
@@ -67,24 +68,27 @@ export function trade(on, r, not) {
   const t = fit.find((t) => (q -= t.often) < 0) || fit[0], who = pick(FAMILIES, r(2)), a = pick(LETTERS, r(3));
   const word = pick(t.words, r(4)), firm = r(5) < 0.3 ? `Αφοί ${who.slice(0, -1)}` : r(5) < 0.45 ? `${a}. ${who} & Υιοί` : `${a}. ${who}`;
   const sub = t.sub === '*' ? pick(GIRLS, r(6)) : r(6) < 0.4 ? t.sub : r(6) < 0.85 ? firm : '';
-  return { t, word, sub, col: pick(t.cols, r(7)), out: t.out };
+  return { t, word, sub, col: pick(t.cols, r(7)), face: pick(t.faces, r(8)), out: t.out };
 }
 
 /** How a board is made: 0 light box, 1 letters on a dark or coloured band, 2 timber, 3 two colours side by side, 4 painted long ago. */
 export const lookOf = (s, r) => (s.col === 'brown' || s.col === 'wine' ? (r(10) < 0.5 ? 2 : 1) : r(10) < 0.42 ? 0 : r(10) < 0.68 ? 1 : r(10) < 0.86 ? 3 : 4);
 
-const SANS = '"Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
-function line(g, text, x, y, size, wide, font, weight = 700) {
-  g.font = `${weight} ${size}px ${font}`;
+/** Letters nobody had when boards were of timber or painted by hand. */
+const LATER = /^(thin|tech|round|comic|fat)$/;
+/** What small letters can be read in, under a word in the others. */
+const CALM = /^(didot|slab|soft|tight|lady|comic|thin)$/;
+function line(g, text, x, y, size, wide, face, weight = 700) {
+  g.font = type(face, size, weight);
   const w = g.measureText(text).width;
-  if (w > wide) g.font = `${weight} ${Math.max(size * 0.72, (size * wide) / w)}px ${font}`;
+  if (w > wide) g.font = type(face, Math.max(size * 0.72, (size * wide) / w), weight);
   g.fillText(text, x, y, wide);
 }
 
 /** Paints a board W by H (a pixel is as wide as it is high) at the origin. */
-export function paintBoard(g, W, H, { word, sub, col, look, q = 0.5 }) {
+export function paintBoard(g, W, H, { word, sub, col, look, q = 0.5, face = 'plain' }) {
   let [back, ink] = COLOURS[col];
-  const font = look === 2 || look === 4 || q < 0.2 ? SERIF : SANS;
+  const font = (look === 2 || look === 4) && LATER.test(face) ? (q < 0.5 ? 'didot' : 'slab') : face, small = CALM.test(font) ? font : 'plain';
   if (look === 4) back = '#ddd5c2';
   g.fillStyle = back;
   g.fillRect(0, 0, W, H);
@@ -103,23 +107,23 @@ export function paintBoard(g, W, H, { word, sub, col, look, q = 0.5 }) {
     g.beginPath(), g.arc(x0 / 2, H / 2, H * 0.27, 0, 6.3), g.fill();
     g.fillStyle = ink;
     g.textAlign = 'center';
-    g.font = `700 ${H * 0.38}px ${SERIF}`;
+    g.font = type(font, H * 0.38);
     g.fillText((sub.match(/[Α-Ω]/) || word)[0], x0 / 2, H * 0.63);
   } else if (look === 0) {
     g.strokeStyle = 'rgba(60,62,64,.75)';
     g.lineWidth = 3;
     g.strokeRect(1.5, 1.5, W - 3, H - 3);
-    if (q > 0.6) (g.fillStyle = ink), g.fillRect(3, H - 9, W - 6, 5);
+    if (q > 0.6 && !sub) (g.fillStyle = ink), g.fillRect(3, H - 9, W - 6, 5);
   }
   g.fillStyle = look === 4 ? pick(['#7d2a24', '#27406f', '#2f2c28'], q) : ink;
   const mid = x0 + (W - x0) / 2, wide = W - x0 - 18;
   if (sub && W > H * 5.2 && q < 0.65) {
     // the trade on the left, the family on the right
     g.textAlign = 'left', line(g, word, x0 + 12, H * 0.68, H * 0.52, wide * 0.62, font);
-    g.textAlign = 'right', line(g, sub, W - 12, H * 0.65, H * 0.3, wide * 0.32, font, 500);
+    g.textAlign = 'right', line(g, sub, W - 12, H * 0.65, H * 0.3, wide * 0.32, small, 500);
   } else if (sub) {
     g.textAlign = 'center', line(g, word, mid, H * 0.57, H * 0.48, wide, font);
-    line(g, sub, mid, H * 0.86, H * 0.24, wide, font, 500);
+    line(g, sub, mid, H * 0.86, H * 0.24, wide, small, 500);
   } else g.textAlign = 'center', line(g, word, mid, H * 0.7, H * 0.58, wide, font);
   if (look !== 4) return;
   // sixty summers
@@ -127,7 +131,7 @@ export function paintBoard(g, W, H, { word, sub, col, look, q = 0.5 }) {
 }
 
 /** The small sign that sticks out from the wall. */
-export function paintBlade(g, S, { word, col, out }) {
+export function paintBlade(g, S, { word, col, out, face = 'plain' }) {
   const [back, ink] = COLOURS[col];
   g.fillStyle = back;
   g.fillRect(0, 0, S, S);
@@ -155,7 +159,7 @@ export function paintBlade(g, S, { word, col, out }) {
     ['#b3202a', '#ffffff', '#1c3f8f', '#ffffff'].forEach((c, k) => { for (let y = k; y < 12; y += 4) (g.fillStyle = c), g.beginPath(), [[0.36, 0], [0.64, -0.12], [0.64, -0.045], [0.36, 0.075]].forEach(([x, d]) => g.lineTo(x * S, S * Math.max(0.1, Math.min(0.9, 0.1 + y * 0.075 + d)))), g.fill(); });
   } else {
     const at = word.split(/ – | /), n = Math.min(at.length, 3);
-    for (let k = 0; k < n; k++) line(g, at[k], S / 2, S * (0.56 + (k - (n - 1) / 2) * 0.27), S * 0.24, S * 0.82, SANS);
+    for (let k = 0; k < n; k++) line(g, at[k], S / 2, S * (0.56 + (k - (n - 1) / 2) * 0.27), S * 0.24, S * 0.82, face);
   }
 }
 
@@ -223,7 +227,7 @@ export function paintWay(g, W, H, lines) {
     g.fill(), g.restore();
     g.textAlign = right ? 'right' : 'left';
     const tx = x - s * 32;
-    line(g, greek, tx, y + row * 0.5, 34, W - 86, SANS);
-    line(g, latin, tx, y + row * 0.85, 24, W - 86, SANS, 500);
+    line(g, greek, tx, y + row * 0.5, 34, W - 86, 'plain');
+    line(g, latin, tx, y + row * 0.85, 24, W - 86, 'plain', 500);
   });
 }

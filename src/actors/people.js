@@ -8,126 +8,7 @@ import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { ZEBRA } from '../game/nav.js';
 import { LEAN } from '../level.js';
 import { Passenger } from '../cab/passenger.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-
-// slot: 0 skin, 1 top, 2 trousers, 3 hair, 4 shoes, 5 umbrella, 6 bag
-// limb: 0 still, 1 left leg, 2 right leg, 3 left arm, 4 right arm, 5 umbrella
-function tag(g, slot, limb) {
-  const n = g.attributes.position.count;
-  g.setAttribute('slot', new THREE.BufferAttribute(new Float32Array(n).fill(slot), 1));
-  g.setAttribute('limb', new THREE.BufferAttribute(new Float32Array(n).fill(limb), 1));
-  g.deleteAttribute('uv');
-  return g.index ? g : g.setIndex(Array.from({ length: n }, (_, i) => i));
-}
-/** Stacked ellipses: [y, half width (z), half depth (x), x shift]. */
-function loft(rings, seg = 12, z0 = 0) {
-  const p = [], idx = [];
-  for (const [y, rz, rx, sx = 0] of rings)
-    for (let i = 0; i <= seg; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      p.push(sx + Math.cos(a) * rx, y, z0 + Math.sin(a) * rz);
-    }
-  const w = seg + 1;
-  for (let r = 0; r < rings.length - 1; r++)
-    for (let i = 0; i < seg; i++) {
-      const a = r * w + i;
-      idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-/** Like loft, but every ring may also shift sideways: [y, half width (z), half depth (x), x shift, z shift]. */
-function limb(rings, seg = 9) {
-  const g = loft(rings.map(([y, rz, rx, sx]) => [y, rz, rx, sx]), seg), p = g.attributes.position;
-  for (let r = 0; r < rings.length; r++) for (let i = 0; i <= seg; i++) p.setZ(r * (seg + 1) + i, p.getZ(r * (seg + 1) + i) + (rings[r][4] || 0));
-  g.computeVertexNormals();
-  return g;
-}
-
-function head(dy = 0, dx = 0) {
-  // skull, jaw, nose, brows and ears, then the hair that some people have more of
-  const out = [
-    tag(new THREE.SphereGeometry(0.1, 18, 16).scale(0.95, 1.1, 0.8).translate(0.004 + dx, 1.645 + dy, 0), 0, 0),
-    tag(new THREE.SphereGeometry(0.078, 16, 12).scale(0.92, 1.0, 0.82).translate(0.026 + dx, 1.578 + dy, 0), 0, 0),
-    tag(new THREE.ConeGeometry(0.017, 0.05, 8).rotateZ(-0.3).translate(0.104 + dx, 1.618 + dy, 0), 0, 0),
-    tag(new THREE.SphereGeometry(0.108, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.98, 1.12, 0.84).rotateZ(0.5).translate(-0.01 + dx, 1.655 + dy, 0), 3, 0),
-    tag(loft([[1.44, 0.058, 0.06], [1.52, 0.048, 0.052], [1.58, 0.05, 0.056]]).translate(-0.006 + dx, dy, 0), 0, 0),
-    // long hair, only on some
-    tag(loft([[1.4, 0.085, 0.035, -0.055], [1.5, 0.092, 0.05, -0.05], [1.62, 0.09, 0.07, -0.04], [1.72, 0.07, 0.06, -0.03]], 12).translate(dx, dy, 0), 7, 0),
-  ];
-  for (const s of [-1, 1]) {
-    out.push(tag(new THREE.SphereGeometry(0.0085, 8, 6).translate(0.093 + dx, 1.645 + dy, s * 0.031), 4, 0));
-    out.push(tag(new THREE.BoxGeometry(0.008, 0.006, 0.034).translate(0.097 + dx, 1.668 + dy, s * 0.033), 3, 0));
-    out.push(tag(new THREE.SphereGeometry(0.02, 8, 6).scale(0.8, 1.3, 0.45).translate(-0.002 + dx, 1.625 + dy, s * 0.08), 0, 0));
-  }
-  out.push(tag(new THREE.BoxGeometry(0.006, 0.006, 0.036).translate(0.094 + dx, 1.567 + dy, 0), 4, 0)); // mouth
-  return out;
-}
-const TORSO = [[0.9, 0.162, 0.115], [0.98, 0.158, 0.11], [1.1, 0.15, 0.1, 0.004], [1.24, 0.168, 0.115, 0.01], [1.34, 0.178, 0.112, 0.002], [1.4, 0.166, 0.095, -0.008], [1.44, 0.118, 0.075, -0.012], [1.475, 0.066, 0.062, -0.01]];
-
-/** A figure for further away: the same limbs and clothes with a sixth of the faces. */
-function distant() {
-  const ball = (r, x, y, z, sx, sy, sz) => new THREE.SphereGeometry(r, 7, 5).scale(sx, sy, sz).translate(x, y, z);
-  const parts = [
-    tag(ball(0.1, 0.008, 1.635, 0, 0.95, 1.22, 0.8), 0, 0),
-    tag(new THREE.SphereGeometry(0.108, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.98, 1.12, 0.84).rotateZ(0.5).translate(-0.01, 1.655, 0), 3, 0),
-    tag(loft([[1.44, 0.058, 0.06], [1.56, 0.05, 0.056]], 6).translate(-0.006, 0, 0), 0, 0),
-    tag(loft([[1.4, 0.085, 0.035, -0.055], [1.62, 0.09, 0.07, -0.04], [1.72, 0.07, 0.06, -0.03]], 7), 7, 0),
-    tag(loft(TORSO.filter((_, i) => i % 2 === 0 || i === 7), 9), 1, 0),
-    tag(loft([[0.52, 0.2, 0.18], [0.9, 0.168, 0.13], [1.02, 0.16, 0.112]], 9), 8, 0),
-    tag(ball(0.17, -0.165, 1.2, 0, 0.55, 1.25, 0.85), 9, 0),
-    tag(new THREE.BoxGeometry(0.2, 0.17, 0.07).translate(0.02, 0.88, -0.27), 11, 0),
-    tag(new THREE.SphereGeometry(0.62, 10, 3, 0, Math.PI * 2, 0, Math.PI * 0.34).translate(0.1, 1.45, 0.12), 5, 5),
-  ];
-  for (const s of [-1, 1]) {
-    const l = s < 0 ? 1 : 2, a = s < 0 ? 3 : 4;
-    parts.push(tag(limb([[0.07, 0.046, 0.054, 0, s * 0.09], [0.48, 0.057, 0.062, 0, s * 0.085], [0.93, 0.086, 0.108, 0, s * 0.078]], 6), 2, l));
-    parts.push(tag(new THREE.BoxGeometry(0.24, 0.08, 0.085).translate(0.052, 0.04, s * 0.09), 4, l));
-    parts.push(tag(limb([[0.86, 0.03, 0.033, 0.03, s * 0.238], [1.1, 0.041, 0.045, -0.004, s * 0.232], [1.34, 0.054, 0.06, -0.006, s * 0.19], [1.425, 0.02, 0.03, -0.008, s * 0.14]], 5), 1, a));
-    parts.push(tag(new THREE.BoxGeometry(0.05, 0.1, 0.035).translate(0.036, 0.805, s * 0.238), 0, a));
-  }
-  return mergeGeometries(parts);
-}
-
-function standing() {
-  const parts = [...head(), tag(loft(TORSO, 16), 1, 0)];
-  for (const s of [-1, 1]) {
-    const l = s < 0 ? 1 : 2, a = s < 0 ? 3 : 4;
-    parts.push(tag(limb([[0.07, 0.046, 0.054, 0, s * 0.09], [0.28, 0.052, 0.06, -0.012, s * 0.088], [0.48, 0.057, 0.062, 0, s * 0.085], [0.7, 0.076, 0.084, 0.004, s * 0.082], [0.93, 0.086, 0.108, 0, s * 0.078]], 11), 2, l));
-    parts.push(tag(new THREE.SphereGeometry(0.05, 12, 8).scale(2.5, 0.85, 0.9).translate(0.052, 0.048, s * 0.09), 4, l));
-    parts.push(tag(new THREE.BoxGeometry(0.24, 0.022, 0.085).translate(0.052, 0.012, s * 0.09), 10, l)); // sole
-    parts.push(tag(limb([[0.86, 0.03, 0.033, 0.03, s * 0.238], [0.98, 0.036, 0.04, 0.012, s * 0.236], [1.1, 0.041, 0.045, -0.004, s * 0.232], [1.24, 0.048, 0.053, -0.008, s * 0.214], [1.34, 0.054, 0.06, -0.006, s * 0.19], [1.4, 0.045, 0.055, -0.006, s * 0.165], [1.425, 0.02, 0.03, -0.008, s * 0.14]], 10), 1, a));
-    parts.push(tag(new THREE.SphereGeometry(0.038, 9, 8).scale(0.85, 1.5, 0.55).translate(0.036, 0.805, s * 0.238), 0, a));
-  }
-  // skirt or long coat, rucksack, shoulder bag: shown or folded away per person
-  parts.push(tag(loft([[0.52, 0.2, 0.18], [0.7, 0.19, 0.165], [0.9, 0.168, 0.13], [1.02, 0.16, 0.112]], 16), 8, 0));
-  parts.push(tag(new THREE.SphereGeometry(0.17, 12, 10).scale(0.55, 1.25, 0.85).translate(-0.165, 1.2, 0), 9, 0));
-  parts.push(tag(new THREE.BoxGeometry(0.2, 0.17, 0.07).translate(0.02, 0.88, -0.27), 11, 0));
-  parts.push(tag(new THREE.CylinderGeometry(0.006, 0.006, 0.62, 5).rotateX(0.32).translate(0.0, 1.17, -0.17), 11, 0));
-  // umbrella carried in the right hand
-  const dome = new THREE.SphereGeometry(0.62, 16, 6, 0, Math.PI * 2, 0, Math.PI * 0.34).translate(0.1, 1.45, 0.12);
-  parts.push(tag(dome, 5, 5), tag(new THREE.CylinderGeometry(0.008, 0.008, 1.0, 6).translate(0.1, 1.55, 0.16), 4, 5));
-  return mergeGeometries(parts);
-}
-
-function seated() {
-  // hips at the seat cushion; knees forward
-  const dy = -0.36;
-  const parts = [...head(dy, -0.04), tag(loft([[0.52, 0.175, 0.13], [0.66, 0.165, 0.12, -0.01], [0.8, 0.165, 0.11, -0.025], [0.95, 0.182, 0.12, -0.04], [1.03, 0.172, 0.1, -0.045], [1.08, 0.118, 0.078, -0.05], [1.115, 0.066, 0.062, -0.05]], 16), 1, 0)];
-  for (const s of [-1, 1]) {
-    const thigh = loft([[0, 0.085, 0.1], [0.44, 0.062, 0.068]], 10).rotateZ(-Math.PI / 2 + 0.06).translate(0.02, 0.56, s * 0.1);
-    parts.push(tag(thigh, 2, 0));
-    const arm = loft([[-0.05, 0.03, 0.03], [0, 0.05, 0.055], [0.3, 0.042, 0.045], [0.34, 0.03, 0.03]], 9).rotateZ(Math.PI + 0.5).translate(-0.05, 1.02, s * 0.205);
-    parts.push(tag(arm, 1, 0));
-    parts.push(tag(new THREE.SphereGeometry(0.04, 9, 8).translate(0.25, 0.64, s * 0.12), 0, 0));
-    parts.push(tag(loft([[0, 0.04, 0.04], [0.26, 0.032, 0.032]], 9).rotateZ(-Math.PI / 2 - 0.35).translate(0.09, 0.76, s * 0.2), 1, 0));
-  }
-  return mergeGeometries(parts);
-}
+import { far, near, posed, SEAT } from './body.js';
 
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -138,82 +19,91 @@ const SKIN = [0xd0a07e, 0xbf8a66, 0xa87251, 0xdcae90, 0x7d5139, 0xc79473];
 /** Somebody. r: where chance comes from; what everybody should see alike brings its own (src/street/paper.js). */
 export function look(r = Math.random) {
   const f = r() < 0.5, skirt = f && r() < 0.28;
-  // build: narrower shoulders, long hair, skirt, what they carry (0 nothing, 1 rucksack, 2 bag), plain/striped/checked
-  return {
+  // build: who is below 0.94 is a woman, and within each the higher the heavier; long hair; 1 a skirt, 2 a long coat; what they carry (0 nothing, 1 rucksack, 2 bag), plain/striped/checked
+  const who = {
     top: new THREE.Color(pick(TOPS, r)), legs: new THREE.Color(pick(LEGS, r)), hair: new THREE.Color(pick(HAIR, r)), skin: new THREE.Color(pick(SKIN, r)),
     size: (f ? 0.9 : 0.96) + r() * 0.1,
     kind: [f ? 0.86 + r() * 0.05 : 0.98 + r() * 0.12, f && r() < 0.72 ? 1 : 0, skirt ? 1 : 0, Math.floor(r() * 3) + (r() < 0.25 ? 4 : 0)],
   };
+  if (!skirt && who.kind[3] < 4 && (who.size * 1000) % 1 < 0.4) who.kind[2] = 2;
+  return who;
 }
 
 const PARTS = `#include <common>
-      attribute float slot, limb; attribute vec4 iWear, iPose, iKind, iStep; attribute vec3 iFeet; uniform float uTime;
+      attribute float slot, limb; attribute vec4 woman, fat, iWear, iPose, iKind, iStep; attribute vec3 iFeet; uniform float uTime;
       mat2 rot2(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
       vec3 dye(float f){ vec3 c = mod(floor(f / vec3(65536., 256., 1.)), 256.) / 255.; return c * c; }`;
 const POSED = `
-      vec3 objectNormal = normal; vec3 q = position;
-      float carry = mod(iKind.w, 4.);
-      bool gone = (slot > 6.5 && slot < 7.5 && iKind.y < .5) || (slot > 7.5 && slot < 8.5 && iKind.z < .5) || (slot > 8.5 && slot < 9.5 && abs(carry - 1.) > .5) || (slot > 10.5 && (abs(carry - 2.) > .5));
-      if (position.y < 1.47) q.z *= iKind.x;
+      float isWoman = step(iKind.x, .94), carry = mod(iKind.w, 4.), bond = slot > .5 && slot < 1.5 && limb < 2.5 && iKind.z > .5 ? 0. : woman.w; // a jacket goes along with the legs, unless there is a skirt under it
+      vec3 objectNormal = normal, stood = position + woman.xyz * isWoman + fat.xyz * (pow(mix((iKind.x - .98) / .12, (iKind.x - .86) / .05, isWoman), 2.) * .8 - .1), q = stood;
+      bool gone = (slot > 6.5 && slot < 7.5 && iKind.y < .5) || (slot > 7.5 && slot < 8.5 && iKind.z < .5) || (slot > 8.5 && slot < 9.5 && abs(carry - 1.) > .5) || (slot > 10.5 && slot < 11.5 && abs(carry - 2.) > .5);
+      if (slot > 1.5 && slot < 2.5 && iKind.z > .5) q.xz = mix(q.xz, vec2(0., .09 * sign(q.z)), (iKind.z > 1.5 ? .36 * smoothstep(.4, .55, q.y) : .26) * smoothstep(1., .85, q.y)); // tights under a skirt, and nothing thick under a coat
       // iStep: thigh and knee, left and right. iFeet: both ankles, and how much lower than standing the body is. See gait.js
       if (limb > .5 && limb < 2.5) {
         vec2 bent = limb < 1.5 ? iStep.xy : iStep.zw;
-        float ankle = (limb < 1.5 ? iFeet.x : iFeet.y) * step(3.5, slot), knee = bent.y * smoothstep(.57, .39, position.y);
+        float ankle = (limb < 1.5 ? iFeet.x : iFeet.y) * step(3.5, slot), knee = bent.y * smoothstep(.57, .39, position.y), thigh = bent.x * bond;
         q.xy = rot2(ankle) * (q.xy - vec2(0., .07)) + vec2(0., .07);
         q.xy = rot2(-knee) * (q.xy - vec2(0., .48)) + vec2(0., .48);
-        q.xy = rot2(bent.x) * (q.xy - vec2(0., .92)) + vec2(0., .92);
-        objectNormal.xy = rot2(bent.x - knee + ankle) * objectNormal.xy;
-        q.y = max(q.y, -iFeet.z); // toes bend, and do not go into the ground
+        q.xy = rot2(thigh) * (q.xy - vec2(0., .92)) + vec2(0., .92);
+        objectNormal.xy = rot2(thigh - knee + ankle) * objectNormal.xy;
+        if (slot > 3.5) q.y = max(q.y, -iFeet.z); // toes bend, and do not go into the ground
       } else if (slot > 7.5 && slot < 8.5) { // a skirt goes along with the knees
         float far = position.x > 0. ? max(iStep.x, iStep.z) : -min(iStep.x, iStep.z);
-        q.x *= mix(1., max(1., (.42 * sin(max(far, 0.)) + .09) / .18), smoothstep(.95, .52, position.y));
+        q.x *= mix(1., max(1., (.42 * sin(max(far, 0.)) + .09) / .18), smoothstep(.86, .52, position.y));
       } else if (limb > 2.5 && limb < 4.5) {
         // iPose: swing of the right arm, how far the elbows are bent, wave, umbrella
-        bool right = limb > 3.5;
-        float a = right ? iPose.x : -iPose.x;
-        if (right && iPose.w > .5) a = 1.1;
+        bool right = limb > 3.5, holds = right && iPose.w > .5;
+        float a = holds ? .15 : right ? iPose.x : -iPose.x;
         // the elbow bends a little more on the forward swing
-        float elbow = smoothstep(1.16, 1.06, position.y), bend = (iPose.y + .5 * max(0., a)) * step(iPose.w, .5);
-        q.xy = mix(q.xy, rot2(bend) * (q.xy - vec2(0., 1.11)) + vec2(0., 1.11), elbow);
-        q.xy = rot2(a) * (q.xy - vec2(0., 1.38)) + vec2(0., 1.38);
-        objectNormal.xy = rot2(a + bend * elbow) * objectNormal.xy;
+        float elbow = smoothstep(1.16, 1.06, position.y) * bond, bend = holds ? 2.1 : iPose.y + .5 * max(0., a);
+        q.xy = rot2(bend * elbow) * (q.xy - vec2(0., 1.11)) + vec2(0., 1.11);
+        q.xy = rot2(a * bond) * (q.xy - vec2(0., 1.38)) + vec2(0., 1.38);
+        objectNormal.xy = rot2(a * bond + bend * elbow) * objectNormal.xy;
         if (right && iPose.z > .01) {
-          float w = iPose.z * (2.45 + .28 * sin(uTime * 7.));
-          float z0 = .2;
-          vec2 r = rot2(w) * vec2(-(position.y - 1.42), position.z - z0);
-          q = vec3(position.x + .06 * iPose.z, 1.42 - r.x, z0 + r.y);
-          q = mix(position, q, step(.01, iPose.z));
+          float w = iPose.z * (2.45 + .28 * sin(uTime * 7.)) * bond;
+          vec2 r = rot2(w) * vec2(1.4 - stood.y, stood.z - .18);
+          q = vec3(stood.x + .06 * iPose.z * bond, 1.4 - r.x, .18 + r.y);
+          objectNormal.yz = rot2(-w) * normal.yz;
         }
       } else if (limb > 4.5 && iPose.w < .5) q = vec3(0., 1., 0.);
       if (gone) q = vec3(0., 1., 0.);`, PLACED = 'vec3 transformed = q; transformed.y += iFeet.z;';
 const shader = (s) => {
   s.vertexShader = s.vertexShader
-    .replace('#include <common>', PARTS + ' varying vec3 vCol, vBody; varying float vSlot, vPat;')
+    .replace('#include <common>', PARTS + ' varying vec3 vCol, vBody, vIn; varying vec4 vPart;')
     .replace('#include <beginnormal_vertex>', POSED)
-    .replace('#include <begin_vertex>', `${PLACED} vBody = position; vSlot = slot; vPat = iKind.w;
-      vec3 iTop = dye(iWear.x), iLegs = dye(iWear.y), iHair = dye(iWear.z), iSkin = dye(iWear.w);
-      vCol = slot < .5 ? iSkin : slot < 1.5 ? iTop : slot < 2.5 ? iLegs : slot < 3.5 ? iHair : slot < 4.5 ? vec3(.025, .022, .02) : slot < 5.5 ? mix(vec3(.02, .02, .025), iTop, .5) : slot < 7.5 ? iHair : slot < 8.5 ? iLegs * 1.1 : slot < 9.5 ? iLegs.bgr * .8 + .01 : slot < 10.5 ? vec3(.5) : vec3(.10, .055, .03);`);
+    .replace('#include <begin_vertex>', `${PLACED} vBody = position; vPart = vec4(slot, iKind.w, fat.w, isWoman);
+      vec3 iTop = dye(iWear.x), iLegs = dye(iWear.y), iHair = dye(iWear.z), iSkin = dye(iWear.w); float odd = fract(iKind.x * 173.3);
+      vIn = odd < .5 ? vec3(.5, .49, .46) : iLegs.bgr * .7 + .03; // what is under the jacket
+      vCol = slot < .5 ? iSkin : slot < 1.5 ? iTop : slot < 2.5 ? iLegs : slot < 3.5 ? iHair : slot < 4.5 ? (odd < .22 ? vec3(.36) : odd < .3 ? vec3(.12, .07, .04) : vec3(.03, .025, .022)) : slot < 5.5 ? mix(vec3(.02, .02, .025), iTop, .5) : slot < 6.5 ? vec3(.02) : slot < 7.5 ? iHair : slot < 8.5 ? (iKind.z > 1.5 ? iTop : iLegs * 1.1) : slot < 9.5 ? iLegs.bgr * .8 + .01 : slot < 11.5 ? vec3(.10, .055, .03) : vec3(.62, .6, .57);`);
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vCol, vBody; varying float vSlot, vPat;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vCol, vBody, vIn; varying vec4 vPart;')
     .replace('#include <color_fragment>', `
-      vec3 col = vCol, b = vBody;
-      if (vSlot > .5 && vSlot < 1.5) {
-        // stripes or a jacket front, hem, and shade under the arms
-        if (vPat > 3.5) col *= mix(1., .55, step(.5, fract(b.y * 14.)));
-        else if (vPat > 1.5) col = mix(col, vec3(.55, .54, .5), step(abs(b.z), .028) * step(.05, b.x) * step(1.18, b.y));
-        else col *= 1. - .5 * step(abs(b.z), .004) * step(.05, b.x);
-        col *= .82 + .18 * smoothstep(.9, .96, b.y);
-        col *= mix(.62, 1., smoothstep(.0, .03, abs(abs(b.z) - .185)));
+      vec3 col = vCol, b = vBody; float part = vPart.x, z = abs(b.z);
+      if (part > .5 && part < 1.5) {
+        float front = step(.02, b.x);
+        if (vPart.y > 3.5) col *= mix(1., .5, step(.5, fract(b.y * 13.))); // a striped jumper
+        else if (vPart.y > 1.5) { float open = .012 + max(b.y - 1.16, 0.) * .2; col = mix(col, vIn, front * step(z, open)), col *= 1. - .45 * front * smoothstep(.012, .004, abs(z - open)); } // an open jacket
+        else col *= 1. - .55 * front * step(z, .005); // a zip
+        col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14); // pockets
       }
-      if (vSlot > 1.5 && vSlot < 2.5) col *= (.8 + .2 * smoothstep(.0, .35, abs(b.y - .5))) * (1. - .55 * step(abs(b.y - .93), .016));
-      if (vSlot < .5 && b.y > 1.52) {
-        col = mix(col, col * vec3(1.1, .78, .74), smoothstep(.05, .02, length(b.yz - vec2(1.6, .045 * sign(b.z)))) * .5);
-        if (vPat > 2.5 && vPat < 3.5) col = mix(col, vec3(.05, .035, .03), .6 * step(b.y, 1.585) * step(.02, b.x)); // beard
+      if (part > 7.5 && part < 8.5) col *= 1. - .5 * step(z, .005) * step(0., b.x);
+      if (part < .5 && b.y > 1.5) {
+        vec2 e = vec2(z - .029, b.y - 1.6355); // from the middle of an eye
+        float ahead = smoothstep(.07, .1, b.x);
+        col = mix(col, col * vec3(1.08, .74, .7), ahead * smoothstep(.03, .008, length(e - vec2(.014, -.033))) * .4);
+        col *= 1. - .6 * ahead * smoothstep(.0045, .002, abs(e.y - .0195 + e.x * e.x * 14.)) * step(abs(e.x), .022);
+        col *= 1. - .5 * ahead * smoothstep(.016, .009, length(e * vec2(.75, 1.4)));
+        float lips = ahead * smoothstep(.0105, .008, abs(e.y + .0765) + z * .14) * step(z, .026);
+        col = mix(col, col * mix(vec3(.9, .66, .62), vec3(.85, .4, .4), vPart.w), lips), col *= 1. - .4 * lips * smoothstep(.0025, .001, abs(e.y + .0755));
+        if (vPart.y > 2.5 && vPart.y < 3.5) col = mix(col, vec3(.05, .035, .03), .7 * smoothstep(-.03, -.045, e.y - z * .35) * step(.03, b.x) * (1. - lips)); // beard
       }
-      diffuseColor.rgb = col;`)
+      if (part > 2.5 && part < 3.5 || part > 6.5 && part < 7.5) col *= .92 + .16 * sin(b.z * 420. + 3. * sin(b.y * 23.) + b.x * 60.); // strands
+      if (part > 3.5 && part < 4.5) col = mix(col, vec3(.35), step(b.y, .02)); // soles
+      if (part > 11.5) col = mix(col, vec3(.02, .012, .008), step(length(vec2(z - .029, b.y - 1.6355)), .0062));
+      diffuseColor.rgb = col * mix(.25, 1., vPart.z);`)
     // skin, cloth, hair and shoe leather each shine in their own way
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSlot < .5 ? .52 : vSlot < 2.5 ? .88 : vSlot < 3.5 || vSlot > 5.5 && vSlot < 7.5 ? .5 : vSlot > 3.5 && vSlot < 4.5 ? .38 : .7;');
-  s.grainLess = 'vSlot < .5 ? .18 : vSlot < 2.5 ? 1. : .5';
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vPart.x < .5 ? .52 : vPart.x < 2.5 ? .88 : vPart.x < 3.5 || vPart.x > 5.5 && vPart.x < 7.5 ? .5 : vPart.x > 3.5 && vPart.x < 4.5 ? .38 : vPart.x > 11.5 ? .15 : .7;');
+  s.grainLess = 'vPart.x < .5 ? .18 : vPart.x < 2.5 ? 1. : .5';
 };
 
 /** Their shadows: the same figure in the same step, without the umbrella that nobody has opened. */
@@ -268,8 +158,8 @@ export class People {
   constructor(scene, mats, city, nav, count) {
     Object.assign(this, { city, nav, count });
     const mat = mats.lit('people', new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), shader, { relief: [WEAVE, 0.16, 0.42, 0.25], moves: true });
-    this.pool = pool(standing(), mat, count + 24);
-    this.lite = pool(distant(), mat, count + 24, MIDDLE);
+    this.pool = pool(near(), mat, count + 24);
+    this.lite = pool(far(), mat, count + 24, MIDDLE);
     scene.add(this.pool.mesh, this.lite.mesh);
     this.walkers = [];
     this.actors = []; // people the game controls: hailers, passengers getting in and out
@@ -283,7 +173,7 @@ export class People {
       s.uniforms.uTime = { value: 0 };
       shader(s);
     };
-    this.rider = pool(seated(), mat, 1, 0, false);
+    this.rider = pool(posed(this.pool.mesh.geometry, [[0.62, 0.95, 0.35], [0.5, 1.15, 0.15]], true), mat, 1, 0, false);
     casts(this.rider.mesh, 0);
     cabin.add(this.rider.mesh);
     this.passenger = new Passenger(cabin);
@@ -291,7 +181,7 @@ export class People {
   /** Who sits in the back, or null. Until their real face is there, and if it never comes, a plain figure like those on the pavement does. cold: they are dressed for winter. */
   setRider(p, sway = 0, cold = false) {
     if (this.passenger.seat(p?.look, cold) || !p) return flush(this.rider, 0);
-    write(this.rider, 0, { ...p, x: -1.12, z: 0.36 + sway * 0.02, h: 0, stride: 0, wave: 0, umbrella: false }, 0.02);
+    write(this.rider, 0, { ...p, x: -1.12, z: 0.36 + sway * 0.02, h: 0, stride: 0, wave: 0, umbrella: false }, 0.02 - SEAT * p.look.size);
     flush(this.rider, 1);
   }
 

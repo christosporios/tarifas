@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { walk } from '../actors/gait.js';
 import { flush, pool, write } from '../actors/people.js';
 import { MIDDLE } from '../world/rings.js';
-import { posed } from './folk.js';
+import { posed } from '../actors/body.js';
 import { Kit, streetMaterial, Things } from './kit.js';
 import { Market, marketModels } from './market.js';
 import { March, marchModels } from './march.js';

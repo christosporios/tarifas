@@ -17,12 +17,15 @@ const TIPS = [
 ];
 const KEYS = { KeyN: 'radio', ShiftLeft: 'hand', ShiftRight: 'hand', KeyQ: 'glance', KeyE: 'glance', KeyR: 'address', KeyM: 'map', KeyH: 'horn' };
 const FIRST = 40, EVERY = 80, TIMES = 2, STORE = 'tarifas-tips';
+const PUSHED = 1.4, BACK = 3; // seconds of gas that lead nowhere before we say how to back out, and how many times we say it
 
 export class Tips {
   constructor(game, touch) {
     this.g = game;
     this.list = touch ? TIPS.filter((t) => t.touch).map((t) => ({ id: t.id, el: t.touch, when: t.when })) : TIPS.filter((t) => t.el);
     this.wait = FIRST;
+    this.pushed = 0;
+    this.touch = !!touch;
     this.told = new Set(); // on this shift
     try {
       this.seen = JSON.parse(localStorage.getItem(STORE)) || {};
@@ -50,6 +53,22 @@ export class Tips {
     this.save();
     this.wait = EVERY + Math.random() * 40;
     hud.tip(tip.key, tip.el);
+  }
+  /** Whether the nose is against a tree or a wall while the driver steps on the gas, from 0 to 1. Newcomers used to give up there: nothing said that the brake also goes backwards. */
+  blocked(dt, gas) {
+    const { car, hud, record } = this.g, was = this.pushed;
+    this.pushed = gas < 0.8 || Math.abs(car.v) > 0.5 ? 0 : was + dt;
+    if (this.pushed < PUSHED) return false;
+    if (was < PUSHED) {
+      const say = !(this.seen.back >= BACK);
+      record.note('blocked', { told: say });
+      if (say) {
+        this.seen.back = (this.seen.back || 0) + 1;
+        this.save();
+        hud.tip(!this.touch && 'S', this.touch ? 'Κολλήσατε; Κρατήστε το «Όπισθεν»' : 'Κολλήσατε; Με αυτό πάτε όπισθεν');
+      }
+    }
+    return true;
   }
   save() {
     try {

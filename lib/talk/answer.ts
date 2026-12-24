@@ -1,4 +1,5 @@
-import { LOST, type Question } from './ask';
+import { ABROAD } from '../../src/game/tales.js';
+import { LOST, astray, type Question } from './ask';
 import type { Quick, Services, Voice } from './services';
 
 export const late = <T,>(ms: number, v?: T) => new Promise<T | undefined>((ok) => setTimeout(ok, ms, v));
@@ -7,9 +8,12 @@ export const late = <T,>(ms: number, v?: T) => new Promise<T | undefined>((ok) =
 export function enough(q: Question, quick: Quick) {
   if (quick.way) return quick.way !== 'other'; // the map answers these, in the game
   const said = q.talk.at(-1)?.text || '', drivers = q.talk.filter((l) => l.who === 'd').length;
+  if (astray(q)) return !q.talk.some((l) => l.who === 'p' && ABROAD.some(([, en]) => en === l.text)); // «sorry, I don't speak Greek», once. After that they do their best
   if (q.rhythm === 'give') return quick.reply === false && !!quick.mood && !/[;?]\s*$/.test(said); // in the middle of a story: «πω πω!», and on with it
   // a recorded question only where it fits what was said, and never two questions in a row
   if (q.rhythm !== 'ask' || !quick.follow) return false;
+  // nor after two words, or after something that is no story: «και μετά;» what?
+  if ((quick.follow === 'then' && said.trim().split(/\s+/).length < 4) || (quick.marks?.absurd ?? 1) < 1) return false;
   return quick.reply === false || (!!quick.sure && !/[;?]\s*$/.test(said) && q.asked.length * 5 < drivers);
 }
 
@@ -32,7 +36,7 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
   let writing = write(deaf ? guess : undefined);
   const quick: Quick = (await Promise.race([q.rhythm === 'alone' ? {} : can.quick ? S.quick(q).catch((e) => ({ error: e.message })) : late(0, {}), late(1500, {})])) || {};
   const reply = !enough(q, quick), map = quick.way ? q.map : !deaf && !quick.marks ? guess : undefined;
-  out({ t: 'quick', way: quick.way || null, theme: quick.theme, mood: quick.mood || null, follow: quick.follow || null, marks: quick.marks || null, reply, ms: ms(), error: quick.error });
+  out({ t: 'quick', way: quick.way || null, theme: quick.theme, mood: quick.mood || null, firm: quick.firm, follow: quick.follow || null, marks: quick.marks || null, reply, ms: ms(), error: quick.error });
   if (!reply) return stop(), await writing, out({ t: 'end', ms: ms() });
   if (map) {
     // it is about the way after all, or nobody could tell: once more, with the map

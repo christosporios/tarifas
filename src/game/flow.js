@@ -57,6 +57,7 @@ export const MOTO = 3, TRUCK = 4, VAN = 5, LORRY = 6, REFUSE = 7, BUS = 8, TROLL
 export const LENS = [4.68, 4.1, 4.7, 1.9, 4.5, 5.7, 7.2, 8.2, 12, 12, 12]; // metres, by kind
 export const HALF = [0.9, 0.9, 0.9, 0.35, 0.9, 1, 1.12, 1.22, 1.27, 1.27, 1.27]; // half as wide as that
 const AXLES = [[1.35, 1.35], [1.35, 1.35], [1.35, 1.35], [0.62, 0.62], [1.35, 1.35], [1.9, 1.55], [2.65, 1.75], [3.15, 1.25], [3.25, 2.65], [3.25, 2.65], [3.25, 2.65]]; // metres from the middle to the front one and to the back one
+export const BASE = AXLES.map(([front, back]) => front + back); // from one to the other
 const WHEEL = [0.32, 0.32, 0.32, 0.32, 0.31, 0.325, 0.4, 0.48, 0.48, 0.48, 0.48]; // their size
 export const spun = (c, way) => way / (WHEEL[c.kind] || 0.32);
 export const USUAL = 90; // cars around one driver in the centre at an ordinary hour, on a good computer and for everybody on the city's streets
@@ -135,7 +136,7 @@ export class Flow {
   /** How far before a node the lane ends and the turning curve begins. */
   trim(e, n) {
     const N = this.nav.nodes[n];
-    return Math.min(N.deg > 2 ? N.hw + 1.4 : 3.6, e.len * 0.36);
+    return Math.min(N.deg > 2 ? N.hw + 2.3 : 3.6, e.len * 0.36);
   }
   lane(e, dir, k) {
     const key = `${e.i}:${dir}:${k}`;
@@ -197,17 +198,22 @@ export class Flow {
     const key = `${A.key}>${B.key}`;
     let p = this.pieces.get(key);
     if (p) return p;
-    const a = A.at(A.len, [0, 0, 0, 0]), b = B.at(0, [0, 0, 0, 0]), d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = d * 0.42;
-    const P = [[a[0], a[1]], [a[0] + a[2] * k, a[1] + a[3] * k], [b[0] - b[2] * k, b[1] - b[3] * k], [b[0], b[1]]], pts = [];
-    const n = Math.max(3, Math.min(14, Math.ceil(d / 1.4)));
+    const a = A.at(A.len, [0, 0, 0, 0]), b = B.at(0, [0, 0, 0, 0]), dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz);
+    const cross = a[2] * b[3] - a[3] * b[2], dot = a[2] * b[2] + a[3] * b[3], ang = Math.atan2(cross, dot), bow = Math.abs(ang), pts = [];
+    // the two lanes, drawn on, meet so many metres after the one and before the other. The bend takes the shorter of these from both, and the rest is straight: any other way it would be tighter somewhere
+    const la = (dx * b[3] - dz * b[2]) / cross, lb = (a[2] * dz - a[3] * dx) / cross, leg = Math.min(la, lb), arc = bow > 0.35 && bow < 2.4 && leg > 1, radius = arc ? leg / Math.tan(bow / 2) : 0;
+    const k = arc ? (4 / 3) * Math.tan(bow / 4) * radius : d * 0.42, sa = arc ? la - leg : 0, sb = arc ? lb - leg : 0;
+    const P = [[a[0] + a[2] * sa, a[1] + a[3] * sa], [a[0] + a[2] * (sa + k), a[1] + a[3] * (sa + k)], [b[0] - b[2] * (sb + k), b[1] - b[3] * (sb + k)], [b[0] - b[2] * sb, b[1] - b[3] * sb]];
+    if (sa > 0.3) pts.push([a[0], a[1]]);
+    const n = Math.max(3, Math.min(16, Math.ceil(arc ? Math.max((radius * bow) / 1.4, bow * 8) : d / 1.4)));
     for (let i = 0; i <= n; i++) {
       const t = i / n, u = 1 - t, c = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
       pts.push([0, 1].map((q) => c[0] * P[0][q] + c[1] * P[1][q] + c[2] * P[2][q] + c[3] * P[3][q]));
     }
-    const cross = a[2] * b[3] - a[3] * b[2], dot = a[2] * b[2] + a[3] * b[3], ang = Math.atan2(cross, dot);
-    p = new Piece(pts, { key, from: A, to: B, node: A.node, lane: false, ang, v: Math.min(A.v, B.v, Math.abs(ang) > 0.35 ? Math.max(3.4, Math.sqrt((2.3 * d) / Math.abs(ang))) : 99) });
+    if (sb > 0.3) pts.push([b[0], b[1]]);
+    p = new Piece(pts, { key, from: A, to: B, node: A.node, lane: false, ang, v: Math.min(A.v, B.v, bow > 0.35 ? Math.max(3.4, arc ? Math.sqrt(2.6 * radius) : Math.sqrt((2.3 * d) / bow)) : 99) });
     p.slow = [];
-    p.wide = d / (2 * Math.sin(Math.max(Math.abs(ang), 0.02) / 2)); // the radius
+    p.wide = d / (2 * Math.sin(Math.max(bow, 0.02) / 2)); // the radius
     p.hits = new Map();
     const a1 = this.lanes(A.e, A.dir), b1 = this.lanes(B.e, B.dir);
     p.tracks = this.nav.trams?.across(p) ?? null;
@@ -619,11 +625,11 @@ export class Flow {
   make(L, s, o) {
     const kind = o.kind || 0, c = {
       route: [L], i: 0, s, v: 0, kind, look: 0, len: LENS[kind], hw: HALF[kind], eager: 1, n: this.born++, late: 0,
-      halt: 0, spot: 0, berth: 0, left: 0, heard: -99, before: -99, reply: 0, temper: 0, got: 0, asked: -99, past: false, pace: 99, quay: null, last: null, rails: null, side: 0, pass: null, slip: null, wait: 0, spin: 0, brake: 0, blink: 0, stuck: 0, struck: 0, fed: 0, think: 0, x: 0, z: 0, h: 0, way: 0, lean: 0, roll: 0, ahead: 0, beat: 0, queued: 0, since: undefined, pd: undefined, id: undefined, honk: 0,
+      halt: 0, spot: 0, berth: 0, left: 0, heard: -99, before: -99, reply: 0, temper: 0, got: 0, asked: -99, past: false, pace: 99, quay: null, last: null, rails: null, side: 0, pass: null, slip: null, wait: 0, spin: 0, brake: 0, blink: 0, stuck: 0, struck: 0, fed: 0, think: 0, x: 0, z: 0, h: 0, way: 0, slope: 0, a: 0, roll: 0, ahead: 0, beat: 0, queued: 0, since: undefined, pd: undefined, id: undefined, honk: 0,
       boxes: null, slipOn: null, pass0: 0, round: null, why: '', no: '', done: false, atLight: false, honked: false, free: false, end: false, ...o, // all of them from the start: the same kind of object is what makes this fast
     };
     c.side ||= this.shy(c, L);
-    this.pose(c);
+    this.pose(c, true);
     return c;
   }
   add(c) {
@@ -640,11 +646,22 @@ export class Flow {
     while (s < 0 && i > 0) s += c.route[--i].len;
     return c.route[i].at(s, out);
   }
-  pose(c) {
-    [c.x, c.z, c.way] = this.stance(c, 0, c.side);
-    c.h = c.way + (c.lean || 0);
+  /** Puts it where it is now. The way leads it by a point a little before its middle, and the back axle rolls after that, as real ones do: it comes round a corner wide in front and narrow behind, and turns no faster than it drives. fresh: it was nowhere until now.
+      The longest are the exception, see `stance`: `sweep` has to know beforehand where all of them will be. */
+  pose(c, fresh = false) {
+    if (c.len > 7) {
+      [c.x, c.z, c.way] = this.stance(c, 0, c.side);
+      return void (c.h = c.way + Math.atan(c.slope));
+    }
+    const [front, axle] = AXLES[c.kind], back = c.pass === null ? axle : axle / 2; // in the narrow space behind one that stands it turns faster than it could, or its corner would go through
+    const lead = front / 2, p = this.along(c, lead, (this.p1 ??= [0, 0, 0, 0])), x = p[0] - p[3] * c.side, z = p[1] + p[2] * c.side;
+    c.way = Math.atan2(p[3], p[2]);
+    if (fresh) c.h = c.way;
+    else c.h = Math.atan2(z - c.z + Math.sin(c.h) * back, x - c.x + Math.cos(c.h) * back);
+    c.x = x - Math.cos(c.h) * lead;
+    c.z = z - Math.sin(c.h) * lead;
   }
-  /** Where it is ds metres on, and which way it points: both axles are on the way, and the rest of it is where they put it. */
+  /** Where a long one is ds metres on, and which way it points: both axles are on the way, and the rest of it is where they put it. */
   stance(c, ds, side) {
     const [front, back] = AXLES[c.kind], f = this.along(c, ds + front, this.p1 ??= [0, 0, 0, 0]), b = this.along(c, ds - back, this.p2 ??= [0, 0, 0, 0]), out = (this.p4 ??= [0, 0, 0]);
     let hx = f[0] - b[0], hz = f[1] - b[1];
@@ -681,7 +698,7 @@ export class Flow {
     const hit = this.nav.nearest(cab.x, cab.z, 7, (e) => e.main), ahead = hit && c.route.slice(c.i, c.i + 4).find((p) => p.lane && p.e === hit.e);
     const nodes = this.nav.nodes, open = !ahead || hit.s < (nodes[hit.e.a].hw || 0) + 2 || hit.s > hit.e.len - (nodes[hit.e.b].hw || 0) - 2;
     const L = ahead || c.route[c.i], more = c.hw - 0.9, aside = 1.45 + c.hw;
-    const off = L.lane ? this.off(L) : 0, h = c.h - (c.lean || 0), cs = Math.cos(h), sn = Math.sin(h);
+    const off = L.lane ? this.off(L) : 0, h = c.way, cs = Math.cos(h), sn = Math.sin(h);
     // in the open space of a junction there is always some room
     const [lo, hi] = !L.lane || open ? [-4, 4] : L.dir > 0 ? L.e.free : [-L.e.free[1], -L.e.free[0]];
     for (const to of [at - aside, at + aside]) {
@@ -697,7 +714,7 @@ export class Flow {
   }
   /** It has gone round o. Back into the lane, unless the next one stands there: a cab behind a car at the kerb, say. */
   next(c, o) {
-    const h = c.h - (c.lean || 0), cs = Math.cos(h), sn = Math.sin(h);
+    const h = c.way, cs = Math.cos(h), sn = Math.sin(h);
     for (const q of this.solid) if (q !== o && Math.abs(q.v) < 0.7) {
       const dx = q.x - c.x, dz = q.z - c.z, u = dx * cs + dz * sn, at = dz * cs - dx * sn + c.side, both = (c.len + (q.halt ? q.len : 4.6)) / 2;
       if (u < -both || u > both + 9 || Math.abs(at) > c.hw + (q.hw ?? 0.9) + 0.15) continue;
@@ -861,7 +878,7 @@ export class Flow {
       c.route.length = c.i;
       c.route.push(M);
       c.s = s;
-      c.side = -shift;
+      c.side -= shift;
       c.blink = Math.sign(shift);
       return this.plan(c);
     }
@@ -1090,10 +1107,11 @@ export class Flow {
   drive(c, dt, wet, walkers) {
     if (c.halt > PULL) return this.idle(c, dt);
     c.done = false;
-    const soon = (this.soon ??= {}), P = c.route[c.i], brakes = 2.3, moto = c.kind === MOTO, half = c.len / 2;
+    const soon = (this.soon ??= {}), P = c.route[c.i], brakes = 1.9, moto = c.kind === MOTO, half = c.len / 2;
     // speed for the street, and for the bends to come
     let wish = Math.min(P.v * c.eager, 17) * (1 - 0.18 * wet), a = 1e9;
-    const reach = Math.max(14, c.v * 3.2 + 10), pull = moto ? 2.8 : c.len > 7 ? 1.3 : 2.1;
+    if (P.ang) wish = Math.min(Math.sqrt(wish * wish + 3 * Math.max(0, c.s - P.len * 0.55)), Math.min(P.to.v * c.eager, 17)); // out of a bend one speeds up before it ends
+    const reach = Math.max(14, c.v * 3.2 + 10), pull = moto ? 2.8 : c.len > 7 ? 1.3 : 2.3;
     const follow = (gap, vl, s0, why) => {
       const star = s0 + Math.max(0, c.v * 1.05 + (c.v * (c.v - vl)) / 4.1), r = c.v / Math.max(wish, 0.5), q = star / Math.max(gap, 0.15);
       const w = pull * (1 - r * r * r * r - q * q);
@@ -1194,10 +1212,10 @@ export class Flow {
       const o = c.round, dx = o.x - c.x, dz = o.z - c.z, u = dx * Math.cos(c.h) + dz * Math.sin(c.h);
       if (u < -1 - (o.halt ? o.len / 2 : 2.3) - half || Math.hypot(dx, dz) > 20 + half || !this.solid.includes(o)) this.next(c, o);
       else if ((!stands(o) || ((c.think += dt) > 0.4 && ((c.think = 0), this.room(c, c.pass0, o) === null))) && u > half + (o.halt ? o.len / 2 - 0.4 : 1.9) && Math.abs(c.side) < 0.7) c.pass = null;
-      else wish = Math.min(wish, 4);
+      else wish = Math.min(wish, Math.abs(c.pass - c.side) > 0.8 ? 3 : 4.5); // slowly out, and past it
     } else if (mine && stands(cab) && c.v < 0.4 && mine.gap < 9 && (cab.halt !== OUT || mine.gap < 0.5) && !(cab.halt && long(c.kind) && mine.gap < 6.5)) {
       if ((c.wait += dt) > 2.2) {
-        const dx = cab.x - c.x, dz = cab.z - c.z, h = c.h - (c.lean || 0), at = -dx * Math.sin(h) + dz * Math.cos(h) + c.side;
+        const dx = cab.x - c.x, dz = cab.z - c.z, h = c.way, at = -dx * Math.sin(h) + dz * Math.cos(h) + c.side;
         c.pass0 = at;
         c.pass = this.room(c, at, cab);
         c.round = cab;
@@ -1224,16 +1242,21 @@ export class Flow {
     }
 
     if (a > 1e8) a = pull * (1 - (c.v / Math.max(wish, 0.5)) ** 4);
+    if (over > 0) c.a = Math.max(c.a, a); // nobody dawdles on the tracks
     this.move(c, P, dt, a, pull, wish, gapTo, lead, mine);
   }
   /** Speeds up or slows down by a, and goes there. wish: how fast it would like to be. lead: whoever is in front, mine: the cab that is in the way. */
   move(c, P, dt, a, pull, wish, gapTo, lead, mine) {
     const moto = c.kind === MOTO, half = c.len / 2;
     if (c.v > wish + 0.3) a = Math.min(a, -1.4 * (c.v - wish));
+    // a foot takes its time on the pedals, unless it is a matter of stopping at all. Whoever stands at a red light has to get it off the brake first, some later than others
+    const off = a > 0.05; // it wants to go
     if (c.struck > 0) (c.struck -= dt), (a = -9);
+    else a = a > c.a ? Math.min(a, c.a + (c.a < 0 ? 7 : 3) * dt) : a > -4 ? Math.max(a, c.a - 9 * dt) : a;
     a = clamp(a, -8.5, pull);
     c.v = Math.max(0, c.v + a * dt);
     if (c.v < 0.06 && a < 0.05) c.v = 0;
+    c.a = c.v || off ? a : c.atLight ? -1.5 - (c.n % 7) * 0.7 : clamp(c.a, -1.5, 0);
     c.brake = a < -0.6 || c.v < 0.1 ? 1 : 0;
     const red = c.atLight;
     // waiting outside a junction: do not keep others from using it, unless one is just setting off, or still stands in the junction before. But whoever waits in front of us there needs it first
@@ -1260,11 +1283,12 @@ export class Flow {
     }
 
     // sideways: ease into the lane, or round the cab
-    const go = c.v * dt, to = c.pass ?? c.slip ?? (c.halt ? c.berth : this.shy(c, P)), over = to - c.side, sh = Math.sign(over) * Math.min(Math.abs(over), go * clamp(Math.abs(over) * 0.35, 0.05, long(c.kind) ? 0.25 : c.pass !== null ? 0.62 : moto ? 0.35 : 0.2));
-    c.side += sh;
-    const lean = go > 1e-4 ? Math.atan2(sh, go) : c.lean || 0;
-    c.lean = (c.lean || 0) + (lean - (c.lean || 0)) * Math.min(1, go * 0.9);
-    if (Math.abs(over) < 0.05 && c.pass === null && c.slip === null) c.side = to;
+    const go = c.v * dt, to = c.pass ?? c.slip ?? (c.halt ? c.berth : c.hw > 1.05 ? this.shy(c, P) : 0.15 * Math.sin(c.n + c.spin * 0.009)), over = to - c.side, far = Math.abs(over);
+    // the wheel is turned, held and turned back: `slope` is how far to the side it goes with every metre, `bend` how much of that may change on the next one. The faster it drives, the longer all of this takes
+    const bend = 1 / Math.max(c.pass !== null ? 1.6 : long(c.kind) ? 9 : 5, (c.v * c.v) / (c.pass !== null ? 4 : 1.4)), most = c.pass !== null ? 0.9 : moto ? 0.35 : Math.min(0.2, 1.5 / c.v);
+    c.slope += clamp(Math.sign(over) * Math.min(most, Math.sqrt(1.6 * bend * far)) - c.slope, -bend * go, bend * go);
+    if (far < 0.03 && Math.abs(c.slope) < 0.04) (c.side = to), (c.slope = 0);
+    else c.side += c.slope * go;
 
     c.s += go;
     c.ahead -= go;
@@ -1277,11 +1301,11 @@ export class Flow {
     // indicators: for the turn to come, or while changing lane
     const now = c.route[c.i], nx = now.lane ? c.route[c.i + 1] : now, near = now.lane ? now.len - c.s < 32 : true;
     c.blink = c.halt === PULL && long(c.kind) ? 1 : Math.abs(c.side) > 0.6 && c.slip === null ? Math.sign(to - c.side) : nx && near && Math.abs(nx.ang) > 0.6 ? Math.sign(nx.ang) : 0;
-    const was = c.way;
-    this.pose(c);
+    const was = c.h;
+    if (go) this.pose(c); // or whoever stands would be a little elsewhere every time, and everybody would have to be told
     if (moto && dt > 0) {
-      // motorcycles tip into the bend, as far as speed and curve ask for; `lean` above only steers
-      const turn = c.way - was, rate = Math.atan2(Math.sin(turn), Math.cos(turn)) / dt;
+      // motorcycles tip into the bend, as far as speed and curve ask for
+      const turn = c.h - was, rate = Math.atan2(Math.sin(turn), Math.cos(turn)) / dt;
       c.roll = (c.roll || 0) + (clamp(Math.atan((c.v * rate) / 9.8), -0.42, 0.42) - (c.roll || 0)) * Math.min(1, dt * 4);
     }
   }

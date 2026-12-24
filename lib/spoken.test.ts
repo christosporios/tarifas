@@ -1,7 +1,7 @@
 // What passengers bring up is recorded once. The voice service is played by a function.
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
-import { OPENERS, OPENERS_EN } from '../src/game/tales.js';
+import { ABROAD, ASK, OPENERS, OPENERS_EN, REACT } from '../src/game/tales.js';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', ELEVENLABS_API_KEY: '' });
 const { db, rows } = await import('./db'), { LATER, playing, voiced } = await import('./prompts'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
@@ -25,6 +25,12 @@ test('what the game came with is never recorded again', async () => {
   assert.ok([...(await playing()).greek, ...(await playing()).tourist].every((p) => !('say' in p)));
   const [greek, english] = await heard([{ ...first, tourist: false, old: false }, { ...abroad, tourist: true, old: false }]);
   assert.deepEqual([greek.map((v) => v.who).sort(), english.map((v) => v.who), greek.every((v) => /^\/voices\/\w+\/tel\d+\.mp3$/.test(v.url))], [['anna', 'chrysa', 'miltiadis', 'stavros'], ['sloane'], true]);
+});
+test('each quick reaction and question came with the game or is recorded later', async () => {
+  const later = new Set(LATER.flatMap((l) => [l.el, l.en])), lines = [REACT, ASK].flatMap((o) => Object.values(o).flat()) as string[][];
+  const [greek, english] = [0, 1].map((i) => lines.map((l) => ({ el: l[0], en: l[1], tourist: !!i, old: false })));
+  english.push(...ABROAD.map(([el, en]) => ({ el, en, tourist: true, old: false })));
+  for (const list of [greek, english]) (await heard(list)).forEach((voices, i) => assert.ok(voices.length === (list[i].tourist ? 1 : 4) || later.has(list[i].tourist ? list[i].en : list[i].el), JSON.stringify(list[i])));
 });
 test('something new is recorded once, in each voice that may say it', async () => {
   const d = await db();

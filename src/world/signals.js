@@ -43,13 +43,17 @@ export class Signals {
     const add = (mesh, m) => mesh.setMatrixAt(mesh.count++, m);
     for (const q of [this.post, this.mast, this.arm, this.head, ...this.lens]) q.count = 0;
     this.shows = []; // which of the kinds below every head shows
+    this.heads = []; // and where it hangs: x, y, z, which way it looks, and the ground under it
     const head = (kind) => {
       for (const q of [this.head, ...this.lens]) add(q, m);
       this.shows.push(kind);
+      this.heads.push([m.elements[12], m.elements[13], m.elements[14], facing, foot]);
     };
+    let facing = 0, foot = 0;
     for (const [px, y, pz, a, cl, ph, bare, arm] of all) {
       const key = cl * 4 + ph, kind = kinds.get(key) ?? (kinds.set(key, kinds.size), kinds.size - 1);
       m.makeRotationY(-a).setPosition(px, y, pz);
+      (facing = a), (foot = y);
       if (!bare) add(arm ? this.mast : this.post, m);
       head(kind);
       if (!arm) continue;
@@ -61,12 +65,20 @@ export class Signals {
     this.kinds = [...kinds.keys()].map((k) => [k >> 2, k & 3]);
     this.last = null;
   }
+  /** Tells of every light within r metres that looks towards (x, z): place, ground, and 0 green, 1 amber, 2 red. */
+  lit(x, z, r, tell) {
+    this.heads?.forEach(([px, py, pz, a, foot], i) => {
+      const dx = x - px, dz = z - pz, cs = Math.cos(a), sn = Math.sin(a), state = this.now?.[this.shows[i]];
+      if (Math.abs(dx) > r || Math.abs(dz) > r || dx * cs + dz * sn < 2 || !(state >= 0 && state < 3)) return;
+      tell(px + cs * 0.35, py + 2.65 + state * 0.3, pz + sn * 0.35, foot, state);
+    });
+  }
   update(time, x, z) {
     const key = [...this.city.signals.keys()].join();
     if (key !== this.key || (this.full && Math.hypot(x - this.at[0], z - this.at[1]) > 30)) (this.key = key), this.build(x, z);
     if (!this.kinds?.length) return;
     for (const q of this.lens) q.material.color.setScalar(0.4 + 0.6 * U.night.value); // as bright as at night they would be white by day
-    const now = this.kinds.map(([cl, ph]) => lightState(cl, ph, time)), said = now.join('');
+    const now = (this.now = this.kinds.map(([cl, ph]) => lightState(cl, ph, time))), said = now.join('');
     if (said === this.last) return;
     this.last = said;
     for (let k = 0; k < 3; k++) {

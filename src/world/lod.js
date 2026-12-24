@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { casts, CLOSE, MIDDLE } from './rings.js';
 
 export class Lod {
-  /** steps: [model, how far it reaches, how many at most], the best one first.
+  /** steps: [model, how far it reaches, how many at most, for which of them], the best one first. The last is asked with a number for each, and is not needed when a model is for all.
       extras: per-instance attributes and their sizes; `color` means the mesh's own instance colour. */
   constructor(scene, steps, mat, extras = {}) {
     Object.assign(this, { reach: Math.max(...steps.map((s) => s[1])), groups: new Set(), dirty: true, x: 1e9, z: 1e9 });
-    this.steps = steps.map(([geo, radius, cap], k) => {
+    this.steps = steps.map(([geo, radius, cap, fits], k) => {
       const g = geo.clone(), mesh = new THREE.InstancedMesh(g, mat, cap);
       const more = Object.entries(extras).map(([name, size]) => {
         const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size).setUsage(THREE.DynamicDrawUsage);
@@ -19,10 +19,10 @@ export class Lod {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
       mesh.frustumCulled = false;
-      casts(mesh, k ? MIDDLE : CLOSE | MIDDLE).receiveShadow = true;
+      casts(mesh, radius < this.reach ? CLOSE | MIDDLE : MIDDLE).receiveShadow = true;
       mesh.visible = false;
       scene.add(mesh);
-      return { mesh, more, cap, R2: radius * radius, n: 0 };
+      return { mesh, more, cap, fits, R2: radius * radius, n: 0 };
     });
   }
 
@@ -44,7 +44,7 @@ export class Lod {
       if (!close && !g.hid) continue;
       g.hid = false;
       for (let k = 0; k < S.length; k += 16) {
-        const d2 = (S[k + 12] - u) ** 2 + (S[k + 14] - v) ** 2, to = close && this.steps.find((s) => d2 < s.R2 && s.n < s.cap);
+        const d2 = (S[k + 12] - u) ** 2 + (S[k + 14] - v) ** 2, to = close && this.steps.find((s) => d2 < s.R2 && s.n < s.cap && (!s.fits || s.fits(k / 16 + Math.floor(S[k + 12]))));
         for (let i = 0; i < 11; i++) D[k + i] = to ? 0 : S[k + i];
         if (!to) continue;
         g.hid = true;

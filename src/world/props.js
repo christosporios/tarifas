@@ -245,55 +245,6 @@ export function distantScooter() {
   }));
 }
 
-/** Scooters and motorbikes, side on along +x. Vertex colours; white parts take the instance colour. box: with the big box of those who bring food. */
-export function scooterGeometry(rider = false, lite = false, box = false) {
-  const parts = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  const add = (g, colour) => {
-    if (g.index) g = g.toNonIndexed();
-    g.deleteAttribute('uv');
-    const c = new THREE.Color(colour);
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
-    parts.push(g);
-  };
-  const tube = (a, b, r0, r1, colour, seg = 8) => {
-    if (lite) seg = 5;
-    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
-    add(new THREE.CylinderGeometry(r1, r0, len, seg).applyQuaternion(q.setFromUnitVectors(up, d.normalize())).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), colour);
-  };
-  const ball = (x, y, z, sx, sy, sz, colour, w = 12, h = 9) => add(new THREE.SphereGeometry(1, lite ? 6 : w, lite ? 4 : h).scale(sx, sy, sz).translate(x, y, z), colour);
-  const BODY = 0xffffff, DARK = 0x17181a, STEEL = 0x8c9092;
-  for (const x of [-0.62, 0.62]) {
-    add(new THREE.TorusGeometry(0.2, 0.052, lite ? 4 : 8, lite ? 9 : 18).translate(x, 0.25, 0), DARK);
-    add(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 12).rotateX(Math.PI / 2).translate(x, 0.25, 0), STEEL);
-  }
-  tube([0.62, 0.25, 0.07], [0.42, 0.95, 0.05], 0.022, 0.022, STEEL), tube([0.62, 0.25, -0.07], [0.42, 0.95, -0.05], 0.022, 0.022, STEEL);
-  ball(0.63, 0.41, 0, 0.23, 0.09, 0.085, BODY); // front mudguard
-  tube([0.52, 0.42, 0], [0.4, 0.98, 0], 0.17, 0.12, BODY, 10); // leg shield
-  add(new THREE.BoxGeometry(0.46, 0.07, 0.3).translate(0.12, 0.33, 0), DARK);
-  ball(-0.42, 0.55, 0, 0.47, 0.2, 0.16, BODY, 14, 10); // tail
-  ball(-0.27, 0.77, 0, 0.42, 0.07, 0.14, DARK);
-  tube([-0.62, 0.3, 0.15], [-0.15, 0.36, 0.15], 0.05, 0.03, STEEL);
-  tube([0.36, 1.04, -0.32], [0.36, 1.04, 0.32], 0.018, 0.018, DARK);
-  for (const z of [-0.29, 0.29]) tube([0.36, 1.05, z], [0.4, 1.22, z * 1.15], 0.008, 0.008, DARK), ball(0.4, 1.25, z * 1.18, 0.02, 0.045, 0.07, DARK, 8, 6);
-  ball(0.46, 0.99, 0, 0.09, 0.09, 0.12, BODY);
-  ball(0.535, 0.99, 0, 0.03, 0.05, 0.07, 0xdfe6ea, 10, 8);
-  ball(-0.88, 0.6, 0, 0.03, 0.04, 0.08, 0x9c1014, 8, 6);
-  if (box) add(new THREE.BoxGeometry(0.46, 0.46, 0.5).translate(-0.66, 1.03, 0), BODY), add(new THREE.BoxGeometry(0.48, 0.07, 0.52).translate(-0.66, 1.2, 0), DARK), add(new THREE.BoxGeometry(0.4, 0.06, 0.3).translate(-0.62, 0.77, 0), DARK);
-  else add(new THREE.BoxGeometry(0.34, 0.27, 0.36).translate(-0.8, 0.98, 0), DARK);
-  if (rider) {
-    const LEG = 0x232833, TOP = 0x33404f, SKIN = 0xc08a66;
-    for (const s of [-1, 1]) {
-      tube([-0.2, 0.86, s * 0.1], [0.16, 0.74, s * 0.16], 0.09, 0.07, LEG), tube([0.16, 0.74, s * 0.16], [0.1, 0.4, s * 0.14], 0.065, 0.05, LEG);
-      ball(0.16, 0.38, s * 0.14, 0.13, 0.05, 0.05, DARK, 8, 6);
-      tube([-0.1, 1.32, s * 0.19], [0.1, 1.1, s * 0.27], 0.055, 0.045, TOP), tube([0.1, 1.1, s * 0.27], [0.34, 1.07, s * 0.26], 0.042, 0.035, TOP);
-      ball(0.36, 1.07, s * 0.26, 0.05, 0.035, 0.04, SKIN, 8, 6);
-    }
-    tube([-0.22, 0.82, 0], [-0.13, 1.4, 0], 0.17, 0.15, TOP, 12), ball(-0.12, 1.39, 0, 0.13, 0.08, 0.21, TOP);
-    ball(-0.06, 1.62, 0, 0.145, 0.15, 0.125, 0xe6e6e2, 14, 12), ball(0.03, 1.6, 0, 0.085, 0.07, 0.1, DARK, 12, 8);
-  } else tube([0.0, 0.3, 0.1], [-0.05, 0.02, 0.2], 0.014, 0.014, STEEL);
-  return mergeGeometries(parts);
-}
-
 /** Tombs, their heads along +x: a slab with a cross, a slab with a headstone, a column on a pedestal, a small temple (see tools/cemetery.mjs). `lite`: what is left of them from thirty metres. */
 export function tombGeometry(kind, lite = false) {
   const p = [], n = [], c = [], col = new THREE.Color();

@@ -2,6 +2,7 @@
 import earcut from 'earcut';
 import { X0, Z0, CHUNK, CELL, makeHeight, rnd, TINTS, tintIndex } from '../../tools/geo.mjs';
 import { load as fetched } from '../files.js';
+import { FACES, openLetters } from './letters.js';
 import { bayOf, trade, lookOf, pick, paintBoard, paintBlade, paintCross, paintPlate, paintWay, PLATES, shine } from './signs.js';
 import { busStops } from './stops.js';
 import { GONE } from './gone.js';
@@ -906,20 +907,20 @@ function signsMesh(c, ox, oz, P, shops) {
     if (s.let) {
       const { b, B, bay, r, n } = s.W, u = (s.k + 0.5) * bay, w = 0.42;
       if (s.W.back) continue;
-      flat(want('let', 128, 48, (g) => paintBoard(g, 128, 48, { word: 'ΕΝΟΙΚΙΑΖΕΤΑΙ', sub: '', col: 'yellow', look: 1 })), B[0] + r[0] * u + n[0] * 0.03, b.y + 1.75, B[1] + r[1] * u + n[1] * 0.03, r, w, 0.16);
+      flat(want('let', 128, 48, (g) => paintBoard(g, 128, 48, { word: 'ΕΝΟΙΚΙΑΖΕΤΑΙ', sub: '', col: 'yellow', look: 1, face: 'tight' })), B[0] + r[0] * u + n[0] * 0.03, b.y + 1.75, B[1] + r[1] * u + n[1] * 0.03, r, w, 0.16);
       continue;
     }
     const { u0, u1, at, y, r, n, h, kind } = s, m = u1 - u0, hw = m / 2, [x, z] = at(u0 + hw, 0), named = s.name !== undefined, tall = named ? RH : 48;
     if (!named) {
       const like = made.length > 39 ? made.filter((o) => o.on === s.on && o.s.word !== before && Math.abs(o.wide / (m / h) - 1) < 0.12) : [];
-      like.length ? Object.assign(s, pick(like, s.dice(15)).s) : made.push({ on: s.on, wide: m / h, s: { word: s.word, sub: s.sub, col: s.col, look: s.look, out: s.out, pw: Math.min(440, Math.round((m / h) * 48)), q: Math.round(s.dice(12) * 12) / 12 } }) && Object.assign(s, made.at(-1).s);
+      like.length ? Object.assign(s, pick(like, s.dice(15)).s) : made.push({ on: s.on, wide: m / h, s: { word: s.word, sub: s.sub, col: s.col, look: s.look, face: s.face, out: s.out, pw: Math.min(440, Math.round((m / h) * 48)), q: Math.round(s.dice(12) * 12) / 12 } }) && Object.assign(s, made.at(-1).s);
       before = s.word;
     }
     let col = s.col, look = s.look;
     if (named) (col = kind === 1 ? 'green' : kind === 4 ? 'blue' : pick(PAINTS, s.dice(5))), (look = kind === 1 || kind === 4 ? s.dice(6) < 0.6 ? 0 : 1 : lookOf({ col }, s.dice));
     const deep = look === 0 ? 0.17 : look === 2 ? 0.09 : 0.06, wide = Math.round((m / h) * tall), pw = named ? Math.min(560, wide) : s.pw, q = s.q ?? s.dice(12);
-    const text = named ? { word: s.name, sub: '', col, look: look === 3 ? 1 : look, q } : { word: s.word, sub: s.sub, col, look, q };
-    const j = want(named ? 'n' + s.name + pw : [s.word, s.sub, col, look, pw, q].join(), pw, tall, (g) => (g.scale(pw / wide, 1), paintBoard(g, wide, tall, text)));
+    const face = named ? pick(ANY, s.dice(8)) : s.face, text = named ? { word: s.name, sub: '', col, look: look === 3 ? 1 : look, q, face } : { word: s.word, sub: s.sub, col, look, q, face };
+    const j = want(named ? 'n' + s.name + pw : [s.word, s.sub, col, look, pw, q, face].join(), pw, tall, (g) => (g.scale(pw / wide, 1), paintBoard(g, wide, tall, text)));
     const p = (u, o, v) => { const [x, z] = at(u, o); return [x, y + v, z]; }, side = SIDES[look];
     P.quad(p(u0, 0, 0), p(u1, 0, 0), p(u1, deep, 0), p(u0, deep, 0), DOWN, L.plain, side);
     P.quad(p(u0, deep, h), p(u1, deep, h), p(u1, 0, h), p(u0, 0, h), ABOVE, L.plain, side);
@@ -932,7 +933,7 @@ function signsMesh(c, ox, oz, P, shops) {
     const u = Math.max(0.8, Math.min(s.W.len - 0.8, s.dice(14) < 0.5 ? u0 + 0.12 : u1 - 0.12)), v = out === 'cross' ? 0.42 : 0.36, [bx, bz] = at(u, deep + 0.08 + v), by = y + 0.02 + v;
     P.box(p(u, (deep + 0.1) / 2, v), n, [-r[0], -r[1]], (deep + 0.1) / 2, 0.02, 0.05, L.plain, 0x3a3d40);
     if (out === 'cross') for (const bar of CROSS) both(want('cross', 80, 80, (g) => paintCross(g, 80)), bx, by, bz, n, v, v, 1.6, bar, 0.05);
-    else both(want('b' + s.word + s.col + out, 64, 64, (g) => paintBlade(g, 64, s)), bx, by, bz, n, v, v, s.lit ? shine(s.col) : 0, SQUARE, 0.05);
+    else both(want('b' + s.word + s.col + out + s.face, 64, 64, (g) => paintBlade(g, 64, s)), bx, by, bz, n, v, v, s.lit ? shine(s.col) : 0, SQUARE, 0.05);
   }
   // traffic signs: on thin posts by the kerb, facing whoever comes along
   const back = () => want('back', 8, 8, (g) => ((g.fillStyle = '#8d9193'), g.fillRect(0, 0, 8, 8)));
@@ -977,6 +978,7 @@ function signsMesh(c, ox, oz, P, shops) {
 const SQUARE = [[-1, -1], [1, -1], [1, 1], [-1, 1]], DOWN = [0, -1, 0], ABOVE = [0, 1, 0], ARM = 0.34;
 const CROSS = [[[-ARM, -1], [ARM, -1], [ARM, 1], [-ARM, 1]], [[-1, -ARM], [-ARM, -ARM], [-ARM, ARM], [-1, ARM]], [[ARM, -ARM], [1, -ARM], [1, ARM], [ARM, ARM]]];
 const SIDES = [0xa9adaf, 0x3a3d40, 0x3b2616, 0x55585a, 0x8d8574]; // the rims of the boards, look by look
+const ANY = Object.keys(FACES);
 const PAINTS = ['blue', 'red', 'white', 'gold', 'green', 'yellow', 'rosso', 'brown', 'azure', 'black', 'cream', 'teal', 'wine', 'orange', 'grey'];
 
 /** Everything on the pavement that is not a tree or a scooter; a = direction of the street. */
@@ -1309,6 +1311,7 @@ function transfers(o, out = []) {
   return out;
 }
 
+let letters = null, written; // when the letters for the signs are here, or nobody waits for them any longer
 /** What city.js asks for. post(message, what goes along instead of being copied): the answer. */
 export async function work(data, post) {
   if (data.type === 'init') {
@@ -1317,11 +1320,14 @@ export async function work(data, post) {
     NEW = data.look;
     FINE = !!data.fine;
     SQUARES = data.squares || 1;
+    if (data.letters) letters = new Promise((ok) => ((written = ok), setTimeout(ok, 6000)));
     return post({ up: true });
   }
+  if (data.type === 'letters') return openLetters(data.data).catch(() => {}).then(written);
   const { i, j, type } = data;
   try {
     const c = await load(i, j);
+    if (type !== 'base') await letters;
     const r = type === 'base' ? base(c, i, j) : detail(c, i, j);
     c.list = null;
     post({ i, j, type, r }, transfers(r));

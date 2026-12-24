@@ -1,31 +1,6 @@
 // People who sit, hold something up or simply stand there: the walkers' own body, bent into other poses.
+import { posed, SEAT } from '../actors/body.js';
 import { look, pool, write, flush } from '../actors/people.js';
-
-const step = (a, b, v) => { const t = Math.min(Math.max((v - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
-
-/** Bends arms (and legs) of the standing figure. arms: per side [raise, elbow, towards the middle]; angles forward and up. */
-export function posed(src, arms, sit) {
-  const g = src.clone(), P = g.attributes.position, N = g.attributes.normal, limb = g.attributes.limb, slot = g.attributes.slot;
-  const turn = (i, a, px, py) => {
-    const c = Math.cos(a), s = Math.sin(a), x = P.getX(i) - px, y = P.getY(i) - py, nx = N.getX(i), ny = N.getY(i);
-    P.setXY(i, px + c * x - s * y, py + s * x + c * y), N.setXY(i, c * nx - s * ny, s * nx + c * ny);
-  };
-  for (let i = 0; i < P.count; i++) {
-    const l = limb.getX(i), y = P.getY(i);
-    if (l === 3 || l === 4) {
-      const [up, elbow, inward] = arms[l - 3], w = step(1.16, 1.06, y), far = step(1.3, 0.8, y);
-      turn(i, elbow * w, 0, 1.11), turn(i, up, -0.006, 1.38);
-      P.setZ(i, P.getZ(i) * (1 - inward * far));
-    } else if (sit && (l === 1 || l === 2)) {
-      turn(i, -Math.PI / 2 * step(0.54, 0.42, y), 0, 0.48), turn(i, Math.PI / 2, 0, 0.9);
-      P.setZ(i, P.getZ(i) * 1.25);
-      limb.setX(i, 0);
-    } else if (slot.getX(i) === 8 && sit) P.setXYZ(i, 0, 1, 0);
-  }
-  return g;
-}
-
-export const SEAT = 0.42; // how far a seated figure sinks below its standing height
 
 class Pool {
   constructor(scene, geo, mat, max, drop = 0) {

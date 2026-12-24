@@ -28,6 +28,21 @@ export async function done(gl) {
   steps.n++;
 }
 
+const known = new WeakSet();
+/** Has the card make the shaders for all that is in a scene by now, and waits for nothing: that takes many seconds, and it does it by itself while the map is still on its way.
+    What they depend on has to be there, or they are made twice: every light, and the reflections. */
+export async function ahead(renderer, target, scene, camera, all = []) {
+  scene.traverse((o) => DRAWN(o) && !known.has(o) && all.push(o));
+  for (const o of all) known.add(o);
+  for (let i = 0; i < all.length; i += 6) {
+    const some = all.slice(i, i + 6), list = { traverse: (f) => some.forEach(f), traverseVisible() {} };
+    renderer.setRenderTarget(target);
+    renderer.compile(list, camera, scene);
+    renderer.setRenderTarget(null);
+    await breathe();
+  }
+}
+
 /** worlds: [target, scene, camera] each; draw(whole) makes a picture, mirrors and shadows included: with all that is worked out on the finished one, or without.
     late(): the card has not said that the shaders are done. next(what): that is what comes now. photos: when the last pictures have arrived. */
 export async function warmUp(renderer, worlds, draw, late, next = () => {}, photos) {

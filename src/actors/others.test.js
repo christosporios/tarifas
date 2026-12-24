@@ -81,8 +81,8 @@ test('every page has the same hour and the same weather, and it rains now and th
     assert.ok(cover >= 0 && cover <= 1 && rain >= 0 && rain <= 1);
     rain ? (wet++, (dry = 0)) : (longest = Math.max(longest, (dry += 10)));
   }
-  assert.ok(wet / n > 0.15 && wet / n < 0.3, `rains ${wet / n}`);
-  assert.ok(longest < 20 * 60, `${longest / 60} minutes dry`);
+  assert.ok(wet / n > 0.1 && wet / n < 0.18, `rains ${wet / n}`);
+  assert.ok(longest < 40 * 60, `${longest / 60} minutes dry`);
 });
 test('the clock is set by whatever came quickest, and never runs backwards', () => {
   let ms = 0, was = 0;

@@ -231,6 +231,25 @@ test('in town they stop wherever they come past, leave again, and nobody waits b
   assert.ok(stops > 12, `${stops} stops in all`);
   assert.ok(made > 40 && missed < made / 6 && behind > 100, `${made} stops, ${missed} passed by, somebody waited for ${behind / 10} s`);
 });
+test('a car turns no faster than it drives, takes its time to change lanes, and sets off softly', () => {
+  const town = lineOf(2, [], 150), flow = new Flow(town, 0), c = put(flow, town.edges[0], 1, 20, 0), swing = (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  let was = { ...c }, tilt = 0;
+  const corners = new Set();
+  const watch = () => {
+    const go = Math.hypot(c.x - was.x, c.z - was.z), by = swing(c.h - was.h);
+    assert.ok(by < go / 2.4 + 0.01, `${by.toFixed(2)} radians within ${go.toFixed(2)} m`);
+    assert.ok(c.v - was.v < 0.24 && c.v - 2 * was.v + (was.before ?? was.v) < 0.09, `from ${was.v} to ${c.v} m/s in a tenth of a second`);
+    if (!c.route[c.i].lane) corners.add(c.route[c.i].key);
+    was = { ...c, before: was.v };
+  };
+  until(flow, 160, () => corners.size > 3, 'it does not get round', watch);
+  // somebody slow in front, and nobody in the lane to the left
+  flow.clear();
+  const slow = put(flow, town.edges[0], 1, 60, 0), quick = put(flow, town.edges[0], 1, 25, 0), from = quick.route[0], x = quick.z;
+  (slow.eager = 0.25), (quick.v = 9);
+  const before = until(flow, 20, () => quick.route[0] !== from, 'it stays behind'), took = until(flow, 20, () => quick.slope === 0 && Math.abs(quick.side) < 0.2, 'it does not get there', () => (tilt = Math.max(tilt, swing(quick.h - quick.way))));
+  assert.ok(Math.abs(quick.z - x) > 2.5 && took > 2.4 && took < 8 && tilt < 0.25, `after ${before} s, in ${took} s, ${tilt.toFixed(2)} radians aslant`);
+});
 test('no taxis drive by: every one in town is a player', () => {
   const flow = new Flow(nav, 0), e = nav.edges.find((e) => e.main && e.cls === 2 && !e.one), p = { x: 0, z: 0, long: 0, want: 80 }, looks = new Map();
   for (const hour of [1, 8, 13, 21]) for (let k = 0; k < 2000; k++) { const { look, taxi } = flow.kind(e, 1, hour, p); assert.ok(!taxi); looks.set(look, (looks.get(look) || 0) + 1); }

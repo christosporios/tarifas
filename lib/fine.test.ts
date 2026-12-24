@@ -214,9 +214,9 @@ test('what Stripe is asked for: the price, our own name, and which of the two it
     till.close();
   }
   const [fine, plain] = asked, what = (q: URLSearchParams) => ['line_items[0][price_data][unit_amount]', 'metadata[what]', 'metadata[pass]', 'metadata[hours]', 'payment_intent_data[metadata][pass]'].map((k) => q.get(k));
-  assert.deepEqual([what(fine), what(plain)], [['550', 'tarifas-24h', 'excellence', '168', 'excellence'], ['120', 'tarifas-24h', null, '8', null]]);
+  assert.deepEqual([what(fine), what(plain)], [['550', 'tarifas-24h', 'excellence', '168', 'excellence'], ['120', 'tarifas-24h', null, '4', null]]);
   const named = (q: URLSearchParams) => q.get('line_items[0][price_data][product_data][name]')!, told = (q: URLSearchParams) => q.get('line_items[0][price_data][product_data][description]')!;
-  assert.ok(named(fine).startsWith(`${NAME}: 7 μέρες`) && named(plain).startsWith('Ταρίφας: 8 ώρες'));
-  assert.ok(told(fine).includes('οι 7 μέρες') && told(plain).includes('οι 8 ώρες'));
+  assert.ok(named(fine).startsWith(`${NAME}: 7 μέρες`) && named(plain).startsWith('Ταρίφας: 4 ώρες'));
+  assert.ok(told(fine).includes('οι 7 μέρες') && told(plain).includes('οι 4 ώρες'));
   assert.doesNotMatch(decodeURIComponent(fine.toString()), /kar[ei]lia|καρέλια|τσιγάρ/i);
 });

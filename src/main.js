@@ -6,6 +6,7 @@ import { Sky } from './world/sky.js';
 import { City } from './world/city.js';
 import { Weather } from './world/weather.js';
 import { Signals } from './world/signals.js';
+import { Gleam } from './world/gleam.js';
 import { addLandmarks } from './world/landmarks.js';
 import { addMonuments } from './world/monuments.js';
 import { dressSyntagma } from './world/syntagma.js';
@@ -26,7 +27,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { LEAN, LEVEL, LEVELS, lower, restart } from './level.js';
+import { APPLE, LEAN, LEVEL, LEVELS, lower, restart } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { Clock } from './game/clock.js';
@@ -38,7 +39,7 @@ import { Last, recall, revive } from './game/last.js';
 import { Tips } from './game/tips.js';
 import { Streets } from './game/streets.js';
 import { Record } from './game/record.js';
-import { done, steps, warmUp } from './warm.js';
+import { ahead, done, steps, warmUp } from './warm.js';
 import { breathe, hushed, inSteps } from './breathe.js';
 import { arriving, early } from './files.js';
 import { MBPS, PHOTOS } from './world/photo.js';
@@ -106,12 +107,12 @@ renderer.debug.onShaderError = (gl, program, ...shaders) => {
   if (!gl.isContextLost()) record.fault('picture', 'shader: ' + [gl.getProgramInfoLog(program), ...shaders.map((s) => gl.getShaderInfoLog(s))].map((s) => s?.replace(/\0/g, '').trim()).filter(Boolean).join(' / '));
 };
 // The graphics card can take everything back, and what it held cannot be sent to it twice: the page starts over, and the shift goes on from the menu.
-let front = 0, began = Infinity; // since when the page is in sight, and the game ready
+let front = 0, began = Infinity, gone = 0; // since when the page is in sight, and the game ready; and how many times that has happened: some never stop
 document.addEventListener('visibilitychange', () => (front = performance.now()));
 canvas.addEventListener('webglcontextlost', () => {
   const now = performance.now(), { textures, geometries } = renderer.info.memory;
   record.fault('picture', 'context lost');
-  record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), textures, geometries });
+  if (!gone++) record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), textures, geometries });
   // phones take it from a page left in the background. Otherwise this was too much for the machine.
   if (document.hidden) document.addEventListener('visibilitychange', restart, { once: true });
   else if ((front && now - front < 5000) || lower() || now - began > 30_000) restart();
@@ -129,11 +130,19 @@ const view = new View(renderer, scene, camera, Q, mats.csm);
 if (view.eyes) view.eyes.onBlind = () => record.fault('picture', 'not a number'); // one such dot spreads, and the picture stays black
 const sky = new Sky(renderer, scene, mats.csm);
 view.sky = sky;
+// headlights
+const beam = new THREE.SpotLight(0xffecd0, 0, 70, 0.52, 0.7, 0.9);
+scene.add(beam, beam.target);
 const cabin = new Cabin(view);
 await inSteps(cabin.build());
 const lean = LEAN && lighter(cabin.scene, 0.0007); // less than a pixel, at arm's length
 view.glass = cabin.glass;
 view.resize();
+if (!APPLE) sky.set(clock.hour, 0), cabin.refreshEnv(sky), await breathe(); // the first light: no shader can be made without it
+/** What is there by now goes to the card, which has the longest work of all, while the rest arrives.
+    Not on iPhones: one after another lost its graphics half way, with the shaders and the map at the same time. Android phones save six seconds and more. */
+const shaders = () => APPLE || (ahead(renderer, view.cab, cabin.scene, cabin.camera), ahead(renderer, view.current, scene, camera));
+shaders();
 
 const city = new City(scene, mats, Q);
 const nav = new Nav();
@@ -141,6 +150,7 @@ city.onMissed = (e) => record.fault('loading', e.split('\n')[0]);
 next('map');
 await got(Promise.all([city.init(), nav.load()]));
 next('city');
+shaders();
 nav.shut.set(clock.moment);
 if (NEW) ambient.init(renderer, city.grid, sky);
 const vehicles = new Vehicles(mats);
@@ -148,6 +158,7 @@ await inSteps(vehicles.build());
 city.parked = (...a) => vehicles.parked(...a);
 city.lods.push(...vehicles.parkedLods(scene, Q.near));
 await breathe();
+shaders();
 const traffic = new Traffic(scene, city, nav, vehicles, clock, Q.traffic, Q.cars, 120, camera);
 await inSteps(traffic.opening());
 const others = new Others(clock, { len: vehicles.len[0], paint: TAXI });
@@ -157,8 +168,10 @@ people.traffic = traffic; // they look before they cross ...
 traffic.people = people; // ... and drivers stop for them
 people.seat(cabin.scene);
 people.setRider(null);
+shaders();
 const landmarks = (city.landmarks = await got(addLandmarks(scene, mats)));
 await breathe();
+shaders();
 addMonuments(scene, city, mats, landmarks);
 await breathe();
 city.dressing = await inSteps(dressSyntagma(scene, city, mats));
@@ -172,22 +185,21 @@ const trams = (people.trams = new Trams(scene, city, mats, nav));
 const signals = new Signals(scene, city, mats);
 await breathe();
 const weather = new Weather(scene, city, nav, clock);
+const gleam = new Gleam(scene, city);
 const car = new Car(city, nav);
 car.len = 4.6;
 const sound = new Sound();
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
 const map = new PaperMap(root, nav);
 
-// headlights
-const beam = new THREE.SpotLight(0xffecd0, 0, 70, 0.52, 0.7, 0.9);
-scene.add(beam, beam.target);
-
 const game = { record, city, nav, car, traffic, others, people, weather, cabin, sound, hud, clock, map, touch: TOUCH };
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 record.look = () => ({ ...fares.now, ...(began === Infinity && { stage }) });
 const street = (game.street = new Street({ scene, camera, mats, vehicles, sky, ...game }, LEVEL));
+shaders();
 await inSteps(street.build());
+shaders();
 const smoke = (cabin.smoker = new Smoke(game)); // smoking: now and then the driver lights one, and on F
 await breathe();
 const cross = (cabin.crosser = new Cross(game, smoke.fingers));
@@ -380,6 +392,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 addEventListener('resize', () => view.resize());
 
+const backOut = (stuck) => touch && touch.back(car.v, stuck);
 function readInput(dt) {
   const on = (...k) => k.some((c) => keys.has(c));
   const pad = navigator.getGamepads?.()[0];
@@ -516,6 +529,8 @@ function tick(dt, now) {
       began = now;
       clearInterval(meter);
       hud.slow(false);
+      const still = document.getElementById('still'); // the picture of a street has done its work
+      still?.classList.add('off'), setTimeout(() => still?.remove(), 1300);
       next('drive');
       if (!door.open) hud.ready(), record.note('ready', took);
       licence.ready();
@@ -529,7 +544,7 @@ function tick(dt, now) {
   signals.update(traffic.time, car.x, car.z);
   trams.update(dt, car, traffic.time, sound, traffic.shared ? traffic.lag / 1000 : 0);
   metro.trains.update(car.x, car.z, traffic.time);
-  if (playing) fares.update(dt), map.here || (first.update(dt), tips.update(dt), follow.update(dt, game)), last.update(dt), known.update(dt), record.tick(dt, Math.abs(car.v) * dt);
+  if (playing) fares.update(dt), map.here || (first.update(dt), tips.update(dt), backOut(tips.blocked(dt, input.gas)), follow.update(dt, game)), last.update(dt), known.update(dt), record.tick(dt, Math.abs(car.v) * dt);
   people.update(dt, car, weather.rain);
   licence.update();
   map.update(others.all);
@@ -565,6 +580,7 @@ function tick(dt, now) {
     camera.updateMatrixWorld();
   }
   cabin.scene.visible = !(DEBUG && window.dbg?.eye);
+  gleam.update(camera, [traffic.seenNow ?? traffic.cars, traffic.others], signals);
   view.rearCam.position.copy(REAR).applyQuaternion(car.quat).add(car.pos);
   view.rearCam.quaternion.copy(car.quat).multiply(back);
   view.rearCabCam.position.copy(REAR);
@@ -610,9 +626,10 @@ next('street');
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { took, better, others, trams, metro, licence, door, first, follow, last, was, smoke, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, start: enter };
+  window.dbg = { took, better, others, trams, metro, licence, door, first, follow, last, was, smoke, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, start: enter };
 }
 
+shaders();
 while (![...city.chunks.values()].some((c) => c.detail === 'on')) await new Promise((go) => setTimeout(go, 30));
 if (lean) await Promise.race([lean, new Promise((go) => setTimeout(go, 3000))]); // best before anything is made of it. A slow one gets them while it drives
 next('compile');

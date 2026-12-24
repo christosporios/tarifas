@@ -67,11 +67,18 @@ export class Touch {
     wheel.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     press(box.querySelector('.gas'), () => (this.gas = 1), null, () => (this.gas = 0));
     press(box.querySelector('.brake'), () => (this.brake = 1), null, () => (this.brake = 0));
+    this.pedal = box.querySelector('.brake');
     const act = (n) => box.querySelector(`[data-do=${n}]`);
     press(act('horn'), () => on.horn(true), null, () => on.horn(false));
     press(act('map'), on.map, null, () => {}); // not on a click: with the other thumb on the wheel or the gas there is none
     press(act('smoke'), on.smoke, null, () => {});
     act('radio').onclick = on.radio; // this one has to be a click, or iPhones play nothing
+  }
+  /** What the brake does now: when the cab stands, or already rolls back, it goes backwards. stuck: and that is what the driver needs. */
+  back(v, stuck) {
+    const to = v < 0.4 ? 'Όπισθεν' : 'Φρένο', b = this.pedal.firstChild;
+    if ((v < 0.4 || v > 1) && b.textContent !== to) b.textContent = to; // in between it stays as it is
+    this.pedal.classList.toggle('need', stuck);
   }
   /** The whole screen, sideways, where the browser allows it, and no dimming halfway through a story. */
   static async settle() {

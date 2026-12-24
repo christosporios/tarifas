@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { Talk } = await import('./talk.js'), { OPENERS, OPENERS_EN } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { Talk } = await import('./talk.js'), { HEAVY, OPENERS, OPENERS_EN, PEOPLE, REACT } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
@@ -47,6 +47,32 @@ test('without a single recording there is nothing to bring up', () => {
 test('the game comes with a recording of each of its own questions, in every voice that may ask it', () => {
   for (const o of OPENERS) for (const who of voices(o)) assert.ok(shipped[who].has(key(o.el)), `${who}: ${o.el}`);
   for (const o of OPENERS_EN) for (const who of voices({ ...o, tourist: true })) assert.ok(shipped[who].has(key(o.en)), `${who}: ${o.en}`);
+});
+
+test('they ask, tell, ask, and let it go. Near the end they come back to what they heard, once', () => {
+  const { t } = set(), R = { turns: 0, run: 0, left: 3000, dist: 3000 }, go = (asks) => { R.turns++, R.run++; const b = t.beat(R, asks); R.questioned = b !== 'give'; if (b === 'back') R.recalled = true; if (b === 'odd') R.baited = true; if (b === 'rest' || b === 'back') R.run = 0; return b; };
+  t.f.state = 'ride';
+  assert.deepEqual([go(), go(), go(), go(), go()], ['ask', 'give', 'ask', 'give', 'rest']);
+  R.left = 900;
+  assert.deepEqual([go(), go()], ['back', 'give']);
+  t.f.state = 'paying';
+  assert.equal(go(), 'rest');
+  assert.equal(t.beat({ turns: 1, run: 1, left: 50, dist: 3000 }), 'rest', 'one answer is nothing to come back to');
+});
+test('to one who gives sensible answers they say something odd, once, and not in place of an answer', () => {
+  const { t } = set(), R = { turns: 3, run: 3, left: 3000, dist: 3000, sane: 2 };
+  t.f.state = 'ride';
+  assert.deepEqual([t.beat(R, true), t.beat(R), t.beat({ ...R, baited: true }), t.beat({ ...R, sane: 1 })], ['ask', 'odd', 'ask', 'ask']);
+});
+test('a reaction is one that can be heard and has not been said yet, and else one that suits anything', () => {
+  const { t } = set({ recorded: (text) => text !== 'Καλό αυτό.' }), R = { ...rider('anna'), used: new Set() };
+  t.f.ride = R;
+  const got = Array.from({ length: 4 }, () => t.line(REACT.laugh)[0]);
+  assert.deepEqual([new Set(got).size, got.includes('Καλό αυτό.'), REACT.plain.some((l) => l[0] === got[2]), REACT.plain.some((l) => l[0] === got[3])], [4, false, true, true]);
+  assert.ok(HEAVY.every((k) => REACT[k]));
+});
+test('everybody has a few things to tell about themselves', () => {
+  for (const p of PEOPLE) assert.ok(p.facts.length >= 5 && p.facts.every((f) => f.length <= 120), p.name);
 });
 
 test('a recording that has just been made is as loud as the others, without the silence round it', () => {

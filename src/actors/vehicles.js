@@ -9,11 +9,12 @@ import { spent } from '../world/photo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lod } from '../world/lod.js';
 import { COP } from '../world/grounds.js';
-import { scooterGeometry } from '../world/props.js';
+import { scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
 import { BUS, COACH, LORRY, MOTO, REFUSE, TROLLEY, VAN } from '../game/flow.js';
 import { AMBER, dress, rail } from './coat.js';
 import { heavyMaterial, SHAPES as HEAVY } from './heavy.js';
+import { TURNS } from './sway.js';
 
 const DARK = [0.012, 0.013, 0.015];
 // what a surface is: 0 plain, 3 taxi sign, 4 cabin, 5 lower body, 6 mirror housing
@@ -110,7 +111,7 @@ function body(S, level) {
   const lathe = (p, o) => dress(soften(new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg)), o);
   for (const x of [S.wf, S.wr])
     for (const s of [1, -1]) {
-      const at = (g) => (g.rotateX((s * Math.PI) / 2), g.translate(x, WY, s * (half(x) - 0.115)), g), o = { wheel: [x, WY] };
+      const at = (g) => (g.rotateX((s * Math.PI) / 2), g.translate(x, WY, s * (half(x) - 0.115)), g), o = { wheel: [x, WY, s * (half(x) - 0.115)] };
       const tyre = [[0.205, 0.075], [0.222, 0.103], [0.262, 0.112], [0.3, 0.1], [0.319, 0.07], [0.324, 0.02], [0.324, -0.06], [0.3, -0.1], [0.2, -0.1]];
       if (tiny) {
         parts.push(at(lathe([[0.0001, 0.06], [0.2, 0.06]], { color: [0.12, 0.122, 0.125], rough: 0.4, ...o })), at(lathe([[0.2, 0.09], [0.322, 0.07], [0.322, -0.08]], { color: [0.018, 0.018, 0.019], rough: 0.88, ...o })));
@@ -198,18 +199,17 @@ export class Vehicles {
         .replace('#include <common>', `#include <common>
           attribute vec3 surf; attribute vec3 hub; attribute vec2 lines; attribute vec3 iPaint; attribute vec4 iState;
           varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec2 vLin;`)
-        .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal;
-          float cs = cos(iState.z), sn = sin(iState.z);
-          if (hub.z > .5) objectNormal.xy = mat2(cs, -sn, sn, cs) * objectNormal.xy;`)
+        .replace('#include <beginnormal_vertex>', TURNS.normal)
         .replace('#include <begin_vertex>', `vec3 transformed = position;
-          if (hub.z > .5) transformed.xy = mat2(cs, -sn, sn, cs) * (transformed.xy - hub.xy) + hub.xy;
+          ${TURNS.wheels}
           if (abs(surf.z - 3.) < .5) {
             // hidden on private cars, and larger where a player drives
             if (iState.w > 4000.) transformed = (transformed - vec3(-.1, ${f(I.signY - 0.07)}, 0.)) * vec3(1.2, 1., 2.7) + vec3(-.1, ${f(I.signY - 0.07)}, 0.);
             else if (iState.w > 31.5) transformed = (transformed - vec3(-.1, ${f(I.signY - 0.065)}, 0.)) * vec3(1.3, 2., 1.7) + vec3(-.1, ${f(I.signY - 0.065)}, 0.);
             transformed = mix(vec3(-.1, .9, 0.), transformed, step(.5, mod(iState.w, 2.)));
           }
-          vSurf = surf; vState = iState; vPaint = iPaint; vLoc = position; vNor = normal; vLin = lines;`);
+          ${TURNS.body}
+          vSurf = surf; vState = ${TURNS.state}; vPaint = iPaint; vLoc = position; vNor = normal; vLin = lines;`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uNight, uWet; uniform sampler2D tNoise, tSign;
@@ -418,7 +418,7 @@ export class Vehicles {
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
       return { mesh, paint: mesh.instanceColor, most: max };
     };
-    pools[MOTO] = { to: [30], list: [moto(scooterGeometry(true), CLOSE | MIDDLE), moto(scooterGeometry(true, true), MIDDLE)], box: [moto(scooterGeometry(true, false, true), CLOSE | MIDDLE), moto(scooterGeometry(true, true, true), MIDDLE)] };
+    pools[MOTO] = { to: [30], list: [moto(scooterGeometry({ rider: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, lite: true }), MIDDLE)], box: [moto(scooterGeometry({ rider: true, box: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, box: true, lite: true }), MIDDLE)] };
     return pools;
   }
 

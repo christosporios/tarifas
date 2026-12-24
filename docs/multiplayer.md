@@ -94,7 +94,7 @@ Every minute the city also notes in the table `crowd` how many drive, with a cod
 The rules:
 
 - Whoever has a code that is still good can always play: before 19:00, when the free conversations are used up, and however many wait.
-- A code can be bought at any time, for 8 hours (€1.20) or for 48 (€2.70). `lib/passes.ts` holds the prices and the hours. The menu shows one ticket, «από 1,20 €», and the page behind it has a button for each length. The queue has both buttons.
+- A code can be bought at any time, for 4 hours (€1.20) or for 48 (€2.70). `lib/passes.ts` holds the prices and the hours. The menu shows one ticket, «από 1,20 €», and the page behind it has a button for each length. The queue has both buttons. In both places the ticket of the finer one stands under them (`src/ui/finer.js`): in the queue it goes to the payment, in the menu to its own page.
 - There is a second, dearer one for seven days, with a better cab: see below.
 - Everybody else drives for nothing at any hour, and their passengers only say what was recorded: nothing is transcribed, written or spoken for them. `/admin/city` can switch conversations on for everybody (`talk` in `lib/settings.ts`, off when not set). The next rule and closing the game count only then.
 - Every day at 19:00 there are new conversations for everybody else, until `DAILY_ANSWERS` are used up.

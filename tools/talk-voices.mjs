@@ -15,15 +15,15 @@ const run = promisify(execFile), root = fileURLToPath(new URL('..', import.meta.
 const out = home + '/public/voices/', raw = process.env.RAW || home + '/data/talk-raw/';
 const flat = (o) => (Array.isArray(o) ? o : Object.values(o).flat()), uniq = (a) => [...new Set(a)];
 const said = [T.REACT, T.ASK, T.NODS, T.PARDON, T.PAYING, T.PARTING].flatMap(flat);
-const SETS = { tel: uniq([...said.map((l) => l[0]), ...T.OPENERS.map((o) => o.el)]), ten: uniq([...said.map((l) => l[1]), ...T.OPENERS_EN.map((o) => o.en)]) };
+const SETS = { tel: uniq([...said.map((l) => l[0]), ...T.OPENERS.map((o) => o.el)]), ten: uniq([...said.map((l) => l[1]), ...T.ABROAD.map((l) => l[1]), ...T.OPENERS_EN.map((o) => o.en)]) };
 const cries = Object.entries(SHOUTS); // each by one voice only
 SETS.out = cries.map(([, [el]]) => el);
 const WHO = { stavros: 'tel', miltiadis: 'tel', anna: 'tel', chrysa: 'tel', sloane: 'ten' };
 // how a line is delivered; the game shows the text without it
-const TONE = [['[laughs] ', T.REACT.laugh], ['[gasps] ', T.REACT.wow.slice(0, 2)], ['[whispers] ', T.REACT.fear.slice(1)]];
+const TONE = [['[gasps] ', T.REACT.wow.slice(0, 2)]];
 const CRY = { under: '[calling a waiter] ', ghost: '[whispers] ' };
 const tone = new Map([...TONE.flatMap(([t, l]) => l.flatMap((x) => [[x[0], t], [x[1], t]])), ...cries.map(([id, [el]]) => [el, CRY[id] || '[shouting] '])]);
-const spoken = (t) => (tone.get(t) || '') + t.replace(/^(Όχι! )?Χαχαχα!$/, '$1Χα χα χα!').replace(/^(No! )?Hahaha!$/, '$1Ha ha ha!');
+const spoken = (t) => (tone.get(t) || '') + t;
 
 const book = JSON.parse(readFileSync(out + 'voices.json', 'utf8'));
 // a recording keeps its number when lines come and go, so that nothing is paid for twice

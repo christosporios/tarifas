@@ -86,6 +86,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
 test('the pages that only show something', async () => {
   const st = await good('get_stats', { days: 7, crowd_days: 7 });
   assert.deepEqual([st.these_days.players, st.these_days.answers, st.questions[0].question, st.in_the_city.rows.length > 10], [1, 3, 'Γιατί δεν σβήνουν τα φώτα;', true]);
+  assert.deepEqual([st.last_24_hours.rows.length <= 2, st.last_24_hours.rows.reduce((n: number, r: unknown[]) => n + (r[2] as number), 0), st.last_24_hours.rows[0].length], [true, 3, st.last_24_hours.columns.length]);
   const now = await good('get_city');
   assert.deepEqual([now.waiting, now.drivers[0].driver, now.drivers[0].taxi, now.payments.euros], [2, '00000000', 7, 3]);
   const ago = (minutes: number) => new Date(Math.floor(Date.now() / 60_000 - minutes) * 60_000), noted = (cpu: number, disk: number) => ({ cpu, memory: 1500, swap: 10, disk });
@@ -120,8 +121,8 @@ test('what players said comes marked as theirs, a page at a time', async () => {
   assert.deepEqual([log.from_players.length, log.next, log.from_players[0].notes, log.from_players[0].player], [3, undefined, [[2, 'lost', { at: 1 }]], '00000000']);
   assert.equal((await good('read_log', { what: 'shifts', trail: true })).from_players[0].notes.length, 2);
   assert.deepEqual((await good('read_log', { what: 'shifts', after: log.from_players[0].id })).from_players.map((x: Got) => x.id), log.from_players.slice(1).map((x: Got) => x.id));
-  const some = (await good('read_log', { what: 'shifts', minutes: 5, only: ['trail'] })).from_players;
-  assert.deepEqual([some.length, some[0].notes, some[0].rides[0].stars, 'transcript' in some[0].rides[0]], [3, [[1, 'trail', [1, 2]]], 5, false]);
+  const some = (await good('read_log', { what: 'shifts', minutes: '5', only: 'trail, lost' })).from_players;
+  assert.deepEqual([some.length, some[0].notes, some[0].rides[0].stars, 'transcript' in some[0].rides[0]], [3, [[1, 'trail', [1, 2]], [2, 'lost', { at: 1 }]], 5, false]);
   await (await db()).update(s.sessions).set({ startedAt: new Date(Date.now() - 6 * 60e3) }).where(eq(s.sessions.id, some[0].id));
   assert.equal((await good('read_log', { what: 'shifts', minutes: 5 })).from_players.length, 2);
   assert.equal((await good('read_log', { what: 'visits' })).from_players.length, 1);

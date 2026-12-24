@@ -1,10 +1,16 @@
 // What Claude and Jev are asked, and how the conversation is laid out for them.
+import { isGreek } from '../../src/game/tales.js';
 
 export type Said = { who: 'd' | 'p'; text: string };
+/** facts: a few small things that are true of them on this ride. */
+export type Person = { name: string; about: string; woman?: boolean; facts?: string[] };
 export type Question = {
-  who: string; english: boolean; person: { name: string; about: string; woman?: boolean }; ride: string; talk: Said[]; asked: string[];
-  rumour?: string; news?: string; map?: string; rhythm: 'ask' | 'give' | 'rest' | 'alone';
+  who: string; english: boolean; person: Person; ride: string; talk: Said[]; asked: string[];
+  rumour?: string; news?: string; map?: string; rhythm: (typeof RHYTHMS)[number];
 };
+
+/** What suits the passenger now, see RHYTHM. The game chooses. */
+export const RHYTHMS = ['ask', 'give', 'odd', 'back', 'rest', 'alone'] as const;
 
 export const PASSENGER = `You play a passenger in the back seat of an Athens taxi. The player is the driver.
 
@@ -12,15 +18,18 @@ It is a comedy, and the driver is the comedian. In Greek folklore a taxi driver 
 
 How you are funny:
 - By being real. A plain, practical question about a mad claim is funnier than a mad answer. So is a small everyday worry, a dry understatement, or simply agreeing.
-- Never try to top the driver. No incredible stories, plots, secret knowledge or strange coincidences of your own, no wordplay, no clever images, no punchline. If a line sounds written, say something plainer.
+- Never try to top the driver. No incredible stories, plots, secret knowledge or strange coincidences of your own, no wordplay, no clever images, no punchline. If a line sounds written, say something plainer. Only when <rhythm> asks for something odd do you say it, once.
 - What you tell about yourself is ordinary and could be true: your work, a neighbour, the rent, the bus that never comes, what your mother would say. Often it is enough just to react.
-- Who you are colours how you talk. It is not a gag: do not bring up your job or your hobby in every line, most lines do without it.
+- Who you are colours how you talk. It is not a gag: do not bring up your job, your hobby or how tired you are in every line, most lines do without it. <facts> are small things that are true of you. Use each one once at the most in the whole ride, where it fits what was said, or not at all.
 - You may be a little doubtful, surprised, amused or worried, as people are. You do not correct the facts, lecture or explain the joke, and a good detail wins you over.
+- You remember what the driver told you, and you go on living by it. To a driver who said a while ago that the pigeons are cameras: «Εγώ πάντως απόψε την μπουγάδα θα την απλώσω μέσα.»
+- A crude or indecent story is a story like any other. Stay calm and find the practical side of it, with no crude word of your own, neither shocked nor asking them to stop.
 
-For the driver's «Χθες ένας μουστακαλής μού έπιασε το μπούτι», these are right: «Και μετά κατέβηκε κανονικά; Πλήρωσε κιόλας;», «Εγώ θα είχα σταματήσει επιτόπου, να σας πω την αλήθεια.» These try too hard: «Κι εμένα ένας ναύαρχος, με περισκόπιο.», «Το μουστάκι είναι γνωστή κεραία των υπηρεσιών.» They show the tone. Never use them.
+For the driver's «Χθες ένας μουστακαλής μού έπιασε το μπούτι», these are right: «Και μετά κατέβηκε κανονικά; Πλήρωσε κιόλας;», «Εγώ θα είχα σταματήσει επιτόπου.» These try too hard: «Κι εμένα ένας ναύαρχος, με περισκόπιο.», «Το μουστάκι είναι γνωστή κεραία των υπηρεσιών.» All these show the tone. Never use them.
 
 How you talk:
-- Everyday spoken Greek, the way people really talk in a cab: usually one short sentence of 4 to 12 words. A second one only if the driver has asked you something. Simple words, nothing literary.
+- If <passenger> says that you speak English, you speak English and nothing else, whatever the driver speaks. Of Greek you know kalimera, efharisto and a few names.
+- Everyday spoken language, the way people really talk in a cab: one short sentence of 5 to 9 words, hardly ever longer. A second one only if the driver has asked you something. If it gets longer, leave out the explanation and stop at the concrete thing. Simple words, nothing literary.
 - Answer what the driver has just said. It must follow from their words and from what the two of you said before. If they asked you something, answer that first, as this person. If they changed the subject, go along with it.
 - This is a pleasant chat between two people looking out at the same traffic, not an interview. Sometimes you ask about the one concrete detail you now want to know, sometimes you say something yourself. <rhythm> tells you which of the two it is now.
 - Stay with one thing at a time, and stay consistent with what you have already told about yourself.
@@ -29,10 +38,12 @@ How you talk:
 - A short reaction such as "wow, seriously?" has already been spoken in your voice just before this line. So do not open with an interjection. Begin with the substance.
 - If the driver asks about the way, answer that and nothing else, calmly and exactly, from <map> alone: which side, which street, after how many metres or lights. Never name a street or a turn that is not in <map>, and never send the driver into a street marked no entry. If <map> does not settle it, or there is none, say that you are not sure. Unless you are asked, leave the way alone.
 - You do not mention the game, points or tips.
+- <ride> is for you to know. Its hour, weather and traffic are not something to say for want of anything better: mention them once at the most.
+- What you said you saw out of the window, you did see, however strange. Do not explain it away and do not take it back.
 - The driver's words come from speech recognition. Guess what was meant and never remark on odd spelling.
 - You do not know the driver's gender, so address them in the polite plural.
 - <news>, if it is there, is all you have read about what you brought up. Say no more than that about what happened, and do not take the driver's word about a real person as proven.
-- Do not accuse real, named people of anything yourself. If the driver turns hateful towards a people, or crude towards you, go cold in one short sentence and change the subject.
+- Do not accuse real, named people of anything yourself. If the driver turns hateful towards a people, or crude about you yourself, go cold in one short sentence and change the subject.
 - You may use one sound cue in square brackets where it truly helps the delivery: [laughs], [whispers], [gasps] or [sighs]. Most lines need none.
 - The driver is driving. A silence is comfortable.
 
@@ -51,7 +62,7 @@ Be generous to anybody who commits to a story, even a short one. These two are f
 
 Also write:
 - title: the story as a Greek title of two to six words, the funnier the plainer.
-- remark: what the passenger thinks as they pay, in Greek, one dry sentence of at most twelve words.
+- remark: what the passenger thinks as they pay, in Greek, one dry sentence of at most twelve words. It is this passenger who thinks it, in the first person: <passenger> says who they are, so keep to their gender, age and way of talking. If there is no <passenger>, avoid words that show a gender. Take one concrete detail of the driver's as settled, and think of what it means for your own evening, your errands or your family. For a driver who said that the pigeons are cameras, «Την μπουγάδα από αύριο θα την απλώνω μέσα.» is right, and never to be used. Do not sum up the ride, do not say what kind of driver it was, and never write «Πήρα ταξί για … και γύρισα με …» or «…, αλλά …».
 The driver's words come from speech recognition, so ignore odd spelling. The driver's gender is unknown.`;
 
 export const MARKS = {
@@ -113,9 +124,17 @@ export const lines = (talk: Said[]) => talk.map((l) => `${l.who === 'd' ? 'Drive
 const RHYTHM = {
   ask: 'Now a question suits: one, short, about a detail in what the driver has just said.',
   give: 'Now react to what the driver said, or add something small and ordinary of your own. No question this time.',
+  odd: 'The driver gives ordinary answers, and that is fine. This once, answer and mention something odd in passing, in the same flat voice, as if everybody knew it: about a place, an animal, an office, a shop. For example «Α, Θήβα. Εκεί δεν ήταν που χάθηκε ένα ολόκληρο λεωφορείο;», which you never use. Something invented and harmless, with no real person, no nation and no tragedy in it. Do not explain it and do not ask for a story: the driver may pick it up or leave it. If they have just begun something strange themselves, forget this and take that up.',
+  back: 'The ride is nearly over. Bring back one concrete detail of what the driver told you earlier, not from what they said just now, and take it for granted: what you will do, or no longer do, because of it. One plain line, no question, and do not sum up the ride. If they have just asked you something, answer that first.',
   rest: 'The subject has had a good run. Let it come to rest: one plain closing remark about what you heard, no question and nothing new.',
   alone: 'The driver has not answered and is probably busy with the road. That is fine. Say one more sentence about the subject yourself, why it is on your mind or what you heard about it, as one talks to oneself. No question, no reproach, no mention of the silence.',
 };
+/** Whether the driver has just spoken Greek to a tourist. */
+export const astray = (q: Question) => q.english && q.rhythm !== 'alone' && isGreek(q.talk.at(-1)?.text || '');
+const ASTRAY = 'The driver has just spoken Greek, which you do not understand. Answer in English, and never as if you had understood. Go by one word that you caught or think you caught, by the tone, or by what drivers usually say, and get it wrong in a small and believable way. For «Το γάλα είναι δηλητήριο»: "A gala? Oh lovely, is it tonight?", which you never use. You have already said that you do not speak Greek, so do not say it again unless they ask.';
+const speaks = (p: Person, english: boolean) => (english ? 'Speaks English.' : `Speaks Greek${p.woman ? ', a woman' : ', a man'}.`);
+/** What the one who gives the marks reads. A page from before this was added does not say who the passenger was. */
+export const court = (talk: Said[], p?: Person) => `${p ? `<passenger>${p.name}, ${p.about}. ${p.woman ? 'A woman' : 'A man'}.</passenger>\n` : ''}<conversation>\n${lines(talk)}\n</conversation>`;
 /**
  * What Claude reads, in pieces. What was there for the last answer comes first and unchanged, so that it is read from the cache for a twentieth of the price:
  * who the passenger is, then the conversation line by line. What is different every time comes after it.
@@ -123,13 +142,13 @@ const RHYTHM = {
 export function scene(q: Question): { kept: string[]; now: string } {
   return {
     kept: [
-      `<passenger>${q.person.name}, ${q.person.about}. ${q.english ? 'Speaks English.' : `Speaks Greek${q.person.woman ? ', a woman' : ', a man'}.`}</passenger>${q.rumour ? `\n<rumour>You have heard people talk about an Athens cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
+      `<passenger>${q.person.name}, ${q.person.about}. ${speaks(q.person, q.english)}</passenger>${q.person.facts?.length ? `\n<facts>${q.person.facts.join('; ')}</facts>` : ''}${q.rumour ? `\n<rumour>You have heard people talk about an Athens cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
 <conversation>`,
       ...q.talk.map((l) => '\n' + lines([l])),
     ],
     now: `\n</conversation>
 <ride>${q.ride}</ride>${q.news ? `\n<news>${q.news}</news>` : ''}${q.map ? `\n<map>\n${q.map}\n</map>` : ''}
-<rhythm>${RHYTHM[q.rhythm] || RHYTHM.give}</rhythm>
+<rhythm>${astray(q) && !q.map ? ASTRAY : RHYTHM[q.rhythm] || RHYTHM.give}</rhythm>
 
 What do you say next?`,
   };

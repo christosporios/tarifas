@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ABROAD } from '../src/game/tales.js';
 import { Again } from './talk/again';
 import { answer, enough } from './talk/answer';
-import { scene, type Question } from './talk/ask';
+import { court, scene, type Question } from './talk/ask';
 import { services, type Quick, type Services } from './talk/services';
 
 const said = (...lines: string[]) => lines.map((text, i) => ({ who: i % 2 ? ('p' as const) : ('d' as const), text }));
@@ -41,6 +42,12 @@ test('what was read for the last answer comes first again, word for word', () =>
   assert.ok(!b.kept.join('').includes('raining') && b.now.includes('raining') && b.now.includes('Next turns: left'));
   assert.ok(!scene(q({ map: undefined })).now.includes('<map>'));
 });
+test('two small things about the passenger are known all the way, and whoever gives the marks knows who it was', () => {
+  const person = { name: 'Μαρίνα', about: 'a yoga teacher', woman: true, facts: ['has no car', 'has a clarinet'] }, talk = said('Πάμε.');
+  assert.ok(scene(q({ person })).kept[0].includes('<facts>has no car; has a clarinet</facts>') && !scene(q()).kept[0].includes('<facts>'));
+  assert.ok(court(talk, person).startsWith('<passenger>Μαρίνα, a yoga teacher. A woman.</passenger>\n<conversation>\nDriver: Πάμε.'));
+  assert.ok(court(talk).startsWith('<conversation>')); // a page from before it was sent
+});
 test('the map goes along only when the way is asked for, or when nobody can tell', async () => {
   const story = fake({ marks, reply: true });
   assert.equal((await run(story.S, q())).line, 'Και πλήρωσε;');
@@ -75,6 +82,27 @@ test('a recorded word is enough in the middle of a story, and once in a while in
   assert.ok(!enough(q({ talk: said('Εσείς τι λέτε;') }), { follow: 'behind', sure: true, reply: true }));
   assert.ok(!enough(q({ rhythm: 'rest' }), { follow: 'behind', sure: true, reply: false, mood: 'wow' }));
   assert.ok(!enough(q(), {}));
+  // «και μετά;» after two words, or after something sensible, would be odd. So would any recorded word in place of what is said once in a ride
+  assert.ok(!enough(q({ talk: said('Ναι, βέβαια.') }), { follow: 'then', reply: false }));
+  assert.ok(!enough(q(), { follow: 'then', reply: false, marks: { ...marks, absurd: 0.4 } }));
+  for (const rhythm of ['odd', 'back'] as const) assert.ok(!enough(q({ rhythm }), { follow: 'then', sure: true, mood: 'wow', reply: false }));
+});
+test('a tourist does not understand Greek: says so once, recorded, and then gets it wrong, but still answers about the way', () => {
+  const x = (talk: Question['talk'], more: Partial<Question> = {}) => q({ english: true, map: undefined, talk, ...more }), sorry = said('Μιλάς ελληνικά;', ABROAD[0][1], 'Το γάλα είναι δηλητήριο.');
+  assert.ok(enough(x(said('Μιλάς ελληνικά;')), { reply: true }));
+  assert.ok(!enough(x(sorry), { mood: 'wow', follow: 'then', reply: false }));
+  assert.ok(!enough(x(said('Μιλάς ελληνικά;')), { way: 'other' }));
+  const odd = 'which you do not understand';
+  assert.ok(scene(x(sorry)).now.includes(odd));
+  for (const no of [x(said('Μάκης was not ordinary at all.')), x(sorry, { map: 'Next turns: left' }), x(sorry, { english: false })]) assert.ok(!scene(no).now.includes(odd));
+});
+test('a reaction is certain or not, and a cold one is only ever certain', async (t) => {
+  const none = { choice: 'none', confidence: 0 }, score = { score: 0 };
+  let mood = { choice: 'wow', confidence: 0.5 };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ answers: { theme: none, follow: none, mood, way: none, lost: { noul: 0 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score } }));
+  const S = services(() => 'key'), of = async (choice: string, confidence: number) => ((mood = { choice, confidence }), await S.quick(q()));
+  assert.deepEqual([(await of('wow', 0.5)).mood, (await of('wow', 0.5)).firm, (await of('wow', 0.7)).firm, (await of('wow', 0.3)).mood], ['wow', false, true, null]);
+  assert.deepEqual([(await of('cold', 0.5)).mood, (await of('cold', 0.7)).mood], [null, 'cold']);
 });
 test('the latest lines are kept, up to a limit', () => {
   const a = new Again(10);

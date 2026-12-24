@@ -37,7 +37,7 @@ function byCard() {
   const plain = String(gl.getParameter(gl.RENDERER)), more = /^WebKit/.test(plain) && gl.getExtension('WEBGL_debug_renderer_info');
   const card = more ? String(gl.getParameter(more.UNMASKED_RENDERER_WEBGL)) : plain;
   gl.getExtension('WEBGL_lose_context')?.loseContext();
-  if (/Intel.*(HD|UHD|Iris)|Radeon(\(TM\))? (Graphics|R[4-9]\b|Vega)|SwiftShader|llvmpipe/i.test(card)) return 'low';
+  if (/Intel.*(HD|UHD|Iris)|Radeon(\(TM\))? (Graphics|R[4-9]\b|Vega)|SwiftShader|llvmpipe|Basic Render/i.test(card)) return 'low';
   return /Intel(?!.*\bArc.* [AB]\d{3}\b)/i.test(card) ? 'medium' : 'high';
 }
 const asked = new URLSearchParams(location.search).get('q');
@@ -51,6 +51,8 @@ export const LEVEL = LEVELS[asked] ? asked : known() || first();
 /** Phones get smaller pictures: a third of the download and a quarter of the memory. */
 export const LIGHT = LEVEL === 'light' || LEVEL === 'least';
 export const SMALL = LEVEL === 'phone' || LIGHT;
+/** iPhones and iPads: a page gets little memory there, and loses its graphics when it wants too much at once. */
+export const APPLE = SMALL && /iP(hone|ad|od)|Mac/.test(globalThis.navigator?.platform);
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */
 export const LEAN = SMALL || LEVEL === 'low';
 

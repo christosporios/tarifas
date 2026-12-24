@@ -4,6 +4,7 @@ import { BLACK, BOTH, COACH, Flow, HALF, LENS, LORRY, MOTO, POLICE, REFUSE, spun
 import { LIT } from '../game/wire.js';
 import { Hazards } from './hazard.js';
 import { POLES, says } from './heavy.js';
+import { pack, SPRUNG, STIFF, sway } from './sway.js';
 import { delay, easing, heard, settle, turn, where } from './track.js';
 import { paintOf } from './vehicles.js';
 
@@ -131,7 +132,7 @@ export class Traffic extends Flow {
     }
     const lit = night > 0.25 || wet > 0.4 ? 1 : 0;
     for (const list of [this.cars, others]) for (const c of list) (c.lights = lit), (c.paint ||= paint(c));
-    this.draw();
+    this.draw(dt);
   }
 
   /** Whoever the camera or a mirror can see, or no more than this computer can draw of them: the nearest. */
@@ -171,7 +172,7 @@ export class Traffic extends Flow {
     return (c.poles = (c.poles ?? c.swing) + (c.swing - (c.poles ?? c.swing)) * 0.06);
   }
 
-  draw() {
+  draw(dt = 0) {
     const all = (this.lists ??= [...new Set(this.pools.flatMap((p) => (p.list ? [...p.list, ...(p.box || [])] : [])))]);
     for (const p of all) p.n = 0;
     let shades = 0;
@@ -217,7 +218,8 @@ export class Traffic extends Flow {
       this.shade.setMatrixAt(shades++, c.len > 5 ? _t.copy(_m).multiply(_s.makeScale((c.len + 0.5) / 5.1, 1, (c.hw * 2 + 0.7) / 2.5)) : _m);
       // the third: how far the wheels have turned, and sixteen turns more for the finer cab. Last number: 1 for a taxi, which is always another player's, plus 2 or 4 while the left or right indicator is lit, or both. For another player: 8 while one can drive through it, 16 while it is taken, and 32 times its licence
       const own = c.look === POLICE ? 1 + 32 * FORCE : (c.taxi ? 1 : 0) + (c.licence ? (c.ghost ? 8 : 0) + (c.busy ? 16 : 0) + 32 * c.licence : 0);
-      p.state.array.set([c.lights, c.brake, (c.spin % 6.2832) + (c.fine ? FINE : 0), own + (on ? (c.blink === BOTH ? 6 : c.blink < 0 ? 2 : c.blink > 0 ? 4 : 0) : 0)], i * 4);
+      const { steer, dip, roll } = d < SPRUNG ? sway(c, dt) : ((c.body = undefined), STIFF), [lights, brake] = pack(c.lights, c.brake, steer, dip, roll);
+      p.state.array.set([lights, brake, (c.spin % 6.2832) + (c.fine ? FINE : 0), own + (on ? (c.blink === BOTH ? 6 : c.blink < 0 ? 2 : c.blink > 0 ? 4 : 0) : 0)], i * 4);
       if (p.more) {
         const style = STYLE[c.kind] || 0;
         p.more.array.set([style, says(style, c.look), c.kind === TROLLEY ? this.reachUp(c) : 0], i * 3);

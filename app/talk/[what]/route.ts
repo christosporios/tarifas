@@ -35,7 +35,7 @@ const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
 const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) });
-const Judge = z.object({ ride: z.uuid(), talk: z.array(line).max(40) });
+const Judge = z.object({ ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
 
 const ASK = { turn: Turn, ear: Ear, speak: Speak, judge: Judge };
 
@@ -171,8 +171,8 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       }
     }
     if (what === 'judge') {
-      const { ride, talk } = parsed.data as z.infer<typeof Judge>, kept = await said(player, ride);
-      const v = await S.judge(kept.length ? kept : talk);
+      const { ride, talk, person } = parsed.data as z.infer<typeof Judge>, kept = await said(player, ride);
+      const v = await S.judge(kept.length ? kept : talk, person);
       after(() => Promise.all([judged(player, ride, v), write()]));
       return json(v);
     }

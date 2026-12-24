@@ -129,14 +129,15 @@ export class Fares {
     if (R?.p.woman) el = HERS[el] ?? el;
     if (who === 'me') this.g.sound.hushNow();
     const secs = R ? this.g.sound.say(R.tourist ? en : el, R.p.voice) : 0;
-    this.show(el, who);
+    this.show(el, who, R?.tourist && en);
     this.hush = Math.max(this.hush, secs + 0.4);
     if (who !== 'base' && !aside) this.talk.note(who === 'me' ? 'd' : 'p', this.ride?.tourist ? en : el, prompt);
   }
   /** The words alone. */
-  show(el, who) {
-    this.g.hud.subtitle(el, who);
-    this.hush = 1.1 + el.length * 0.066;
+  /** en: what is really said, by a tourist. The Greek goes under it. */
+  show(el, who, en) {
+    this.g.hud.subtitle(en || el, who, 0, en && el);
+    this.hush = 1.1 + (en || el).length * 0.066;
   }
   /** Lines that wait their turn. */
   tell(lines, who, keep) {

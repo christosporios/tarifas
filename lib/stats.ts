@@ -64,6 +64,12 @@ export async function stats(days: number) {
   };
 }
 
+/** How the game has run in the last 24 hours, hour by hour: what a fix has changed shows here on the same day. load: seconds until it can be played, slow: for the worst quarter. */
+export const hourly = () => rows<{ at: string; touch: boolean; shifts: number; minutes: number; load: number | null; slow: number | null; ms: number | null }>(sql`
+  select to_char(date_trunc('hour', started_at at time zone 'Europe/Athens'), 'YYYY-MM-DD HH24:MI') as at, touch, count(*)::int as shifts, (percentile_cont(0.5) within group (order by seconds))::float / 60 as minutes,
+         (percentile_cont(0.5) within group (order by load_ms))::float / 1000 as load, (percentile_cont(0.75) within group (order by load_ms))::float / 1000 as slow, (percentile_cont(0.5) within group (order by frame_ms))::float as ms
+  from sessions where started_at > now() - interval '24 hours' group by 1, 2 order by 1, 2`);
+
 export type Asked = { id: string; asked: number; answered: number; score: number | null };
 /** How each question does: how often it was brought up, how often somebody answered, and how good the stories were. */
 export const questions = (days: number) => rows<Asked>(sql`

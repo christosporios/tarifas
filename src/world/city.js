@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { casts, CLOSE, MIDDLE, WIDE } from './rings.js';
 import { X0, Z0, CHUNK, CELL, HNX, HNZ, NCX, NCZ, makeHeight, Hash, TINTS } from '../../tools/geo.mjs';
-import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, scooterGeometry, distantScooter, tombGeometry } from './props.js';
+import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
+import { scooterGeometry } from './scooters.js';
 import { U, lamplight } from './materials.js';
 import { LampLight } from './lamplight.js';
 import { Lod } from './lod.js';
 import { NEW } from '../look.js';
 import { LEAN, SMALL } from '../level.js';
 import { ambient } from './ambient.js';
-import { load } from '../files.js';
+import { load, whole } from '../files.js';
 import { breathe } from '../breathe.js';
 import { fit } from './photo.js';
 import { FAR } from './gone.js';
@@ -33,7 +34,9 @@ export class City {
     this.signal = signalGeometry();
     this.scooter = distantScooter();
     this.treeLods = this.trees.map((t) => new Lod(scene, [[t.near, this.q.close || 62, 420]], this.m.leaves[t.leaf]));
-    this.scooterLod = new Lod(scene, [[scooterGeometry(), (this.q.near || 42) + 6, 160], [scooterGeometry(false, true), (this.q.near || 42) * 2.2, 260]], this.m.gloss, { color: 3 });
+    // one in three is an Italian one, but not on weak cards: they would have to draw twice
+    const near = this.q.near || 42, kinds = LEAN ? [['CITY']] : [['CITY', (n) => n % 3], ['ROUND', (n) => n % 3 === 0]];
+    this.scooterLod = new Lod(scene, [false, true].flatMap((lite) => kinds.map(([kind, fits]) => [scooterGeometry({ kind, lite }), lite ? near * 2.2 : near + 6, lite ? 260 : 160, fits])), this.m.gloss, { color: 3 });
     this.tombs = [0, 1, 2, 3].map((k) => tombGeometry(k, true));
     this.tombLods = [0, 1].map((k) => new Lod(scene, [[tombGeometry(k), (this.q.near || 42) + 6, 260]], this.m.stone));
     this.lods = [...this.treeLods, this.scooterLod, ...this.tombLods];
@@ -55,9 +58,11 @@ export class City {
     this.grid = Float32Array.from(new Int16Array(hb), (h) => h / 10);
     this.H = makeHeight(this.grid);
     this.exists = new Set(index.map(([i, j]) => i + '_' + j));
-    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL };
+    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, letters: true };
     this.workers = [];
     for (let k = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 4)); k--; ) this.hire();
+    // for the shop signs. Without them there are signs too, so nobody hears of it if they do not come
+    whole(new URL('./fonts/signs.bin', import.meta.url).href).then((b) => b.arrayBuffer()).catch(() => null).then((data) => { this.letters = { type: 'letters', data }; for (const w of this.workers) w.say(this.letters); });
     await breathe();
     await this.addTerrain(new Uint8Array(cover));
     this.addBackdrop(new Int16Array(back));
@@ -96,6 +101,7 @@ export class City {
       const { work } = await import('./chunk.worker.js'), w = { asked: new Map(), most: 1 };
       w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
       w.say(this.first);
+      if (this.letters) w.say(this.letters);
       this.workers.push(w);
     } catch (e) {
       this.onMissed?.(`no workers: ${e.message}`);

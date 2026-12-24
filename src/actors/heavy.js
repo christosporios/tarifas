@@ -6,6 +6,7 @@ import { PEEL } from '../world/grain.js';
 import { spent } from '../world/photo.js';
 import { curve, puff, rbox, skin, sm, soften } from '../cab/kit.js';
 import { AMBER, dress, rail } from './coat.js';
+import { TURNS } from './sway.js';
 
 const DARK = [0.012, 0.013, 0.015], GREY = [0.1, 0.104, 0.11];
 // what a surface is: 0 plain, 1 the poles of a trolley, 2 what a trolley has on its roof, 3 a wheel with holes in it, 4 a lamp on the roof,
@@ -40,7 +41,7 @@ function loft({ half, top, low, from, to, arches, R, WY, tuck = 0.93, corner = 0
 
 /** A wheel standing at x, its outer side at z. */
 function wheel(x, z, R, wide, level) {
-  const seg = [8, 12, 24][level], s = Math.sign(z), hub = { wheel: [x, R] }, out = [];
+  const seg = [8, 12, 24][level], s = Math.sign(z), hub = { wheel: [x, R, z - s * wide * 0.5] }, out = [];
   const at = (p, o) => out.push(dress(soften(new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg)).rotateX((s * Math.PI) / 2).translate(x, R, z - s * wide * 0.5), { ...o, ...hub }));
   const h = wide / 2, r = R * 0.58;
   at(level ? [[r, h * 0.7], [r + 0.02, h], [R - 0.05, h], [R - 0.01, h * 0.8], [R, h * 0.4], [R, -h]] : [[r, h * 0.8], [R, h * 0.8], [R, -h]], { color: [0.018, 0.018, 0.019], rough: 0.9 });
@@ -129,12 +130,10 @@ export function heavyMaterial(mats) {
       .replace('#include <common>', `#include <common>
         attribute vec3 surf; attribute vec3 hub; attribute vec3 iPaint; attribute vec4 iState; attribute vec3 iMore;
         varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vMore; varying vec2 vHub;`)
-      .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal;
-        float cs = cos(iState.z), sn = sin(iState.z);
-        if (hub.z > .5) objectNormal.xy = mat2(cs, -sn, sn, cs) * objectNormal.xy;`)
+      .replace('#include <beginnormal_vertex>', TURNS.normal)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
-        if (hub.z > .5) transformed.xy = mat2(cs, -sn, sn, cs) * (transformed.xy - hub.xy) + hub.xy;
-        vHub = hub.z > .5 ? position.xy - hub.xy : vec2(0.);
+        ${TURNS.wheels}
+        vHub = rolls ? position.xy - hub.xy : vec2(0.);
         if (surf.z > .5 && surf.z < 2.5) {
           if (abs(iMore.x - 1.) > .5) transformed = vec3(0., .7, 0.); // no trolley: folded away inside
           else if (surf.z < 1.5) {
@@ -143,7 +142,8 @@ export function heavyMaterial(mats) {
             transformed.xz = vec2(a.x * c + a.y * d, a.y * c - a.x * d) + vec2(${POLES.x.toFixed(2)}, 0.);
           }
         } else if (iMore.x > 1.5 && iMore.x < 2.5 && transformed.y > 1.05) transformed.y = 1.05 + (transformed.y - 1.05) * 1.24; // a coach is taller
-        vSurf = surf; vState = iState; vPaint = iPaint; vLoc = position; vNor = normal; vMore = iMore;`);
+        ${TURNS.body}
+        vSurf = surf; vState = ${TURNS.state}; vPaint = iPaint; vLoc = position; vNor = normal; vMore = iMore;`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uNight, uWet, uTime; uniform sampler2D tNoise, tText;

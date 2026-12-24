@@ -42,9 +42,11 @@ export class Hud {
     root.append(this.fl, this.tk, this.ad, this.sub, this.pr, this.st, this.rc, this.kb, this.hp, this.credit, this.jb, this.ar, this.ch, this.plate, this.step);
     this.jb.append(this.note, this.new);
   }
-  subtitle(text, who, secs) {
+  /** under: the same in the player's language. */
+  subtitle(text, who, secs, under) {
     this.sub.dataset.who = who || '';
     this.sub.textContent = text;
+    if (under) this.sub.append(el('small', '', esc(under)));
     this.sub.classList.add('on');
     clearTimeout(this.subT);
     this.subT = setTimeout(() => this.sub.classList.remove('on'), secs ? secs * 1000 : 3200 + text.length * 55);

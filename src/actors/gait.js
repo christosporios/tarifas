@@ -15,7 +15,7 @@ export function walk(p, dt) {
   if (!(dt > 0)) return;
   const v = Math.min(d / dt, 5), size = p.look.size;
   p.pace = (p.pace ?? v) + (v - (p.pace ?? v)) * Math.min(1, dt * 7);
-  const far = 2 * span(p.pace, p.look.kind[2] > 0.5) * size;
+  const far = 2 * span(p.pace, p.look.kind[2] === 1) * size;
   p.stride += ((v > 0.1 ? 1 : 0) - p.stride) * Math.min(1, dt * 8);
   p.reach = far / size;
   // backwards as well. Who has just stopped still puts the foot down

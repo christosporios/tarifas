@@ -7,7 +7,7 @@ import { worth } from '../src/game/tales.js';
 import { db } from './db';
 import { alone } from './hours';
 import { Log } from './log';
-import type { Question } from './talk/ask';
+import { RHYTHMS, type Question } from './talk/ask';
 import type { Quick, Verdict } from './talk/services';
 
 const words = (max: number) => z.string().transform((s) => s.slice(0, max)), num = (max: number) => z.number().transform((n) => Math.min(max, Math.max(0, n)));
@@ -29,8 +29,8 @@ export const Ride = z.object({
 const TALK = 40;
 export const Turn = z.object({
   ...ride, who: z.enum(['anna', 'chrysa', 'stavros', 'miltiadis', 'sloane']), english: z.boolean().default(false),
-  person: z.object({ name: words(60), about: words(260), woman: z.boolean().optional() }), scene: words(400), talk: z.array(line).min(1).max(TALK),
-  asked: z.array(words(120)).max(40), rumour: words(90).optional(), map: words(4000).optional(), rhythm: z.enum(['ask', 'give', 'rest', 'alone']),
+  person: z.object({ name: words(60), about: words(260), woman: z.boolean().optional(), facts: z.array(words(120)).max(3).optional() }), scene: words(400), talk: z.array(line).min(1).max(TALK),
+  asked: z.array(words(120)).max(40), rumour: words(90).optional(), map: words(4000).optional(), rhythm: z.enum(RHYTHMS),
   prompt: words(40).optional(), typed: z.boolean().default(false),
 });
 export type Turn = z.infer<typeof Turn>;
