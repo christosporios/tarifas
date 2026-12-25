@@ -20,12 +20,15 @@ const write = (what) => {
 const EVERY = 30e3; // ms between two reports
 const ROUTINE = new Set(['trail', 'used', 'speed']); // notes that come by the clock: nothing has happened
 const MOST = 3000, BATCH = 500, LETTERS = 14e3; // notes in a shift; notes and letters in a report
+/** On an iPhone or iPad: what it says about its iOS, and whether its Safari, which draws for every browser there, is one from before 26. Some of them say less than they are, so it is asked what it can do, too. On 25 Dec 2026 older iPhones
+    lost their picture at every start, and nobody could tell from Chrome's number which ones those were. */
+const ios = (ua) => / OS \d+_\d+/.test(ua) && { ios: ua.match(/ OS (\d+_\d+)/)[1].replace('_', '.'), ...(!globalThis.CSS?.supports?.('anchor-name', '--a') && { elder: true }) };
 /** Which browser, roughly: enough to see where the game does not work. */
 function browser() {
   const ua = navigator.userAgent, name = ['Edg', 'OPR', 'SamsungBrowser', 'FxiOS', 'Firefox', 'CriOS', 'Chrome', 'Version'].find((n) => ua.includes(n + '/')) || '?';
   return {
     browser: `${name === 'Version' ? 'Safari' : name} ${ua.split(name + '/')[1]?.match(/^\d+/)?.[0] || ''}`.trim(), system: ['Windows', 'Android', 'iPhone', 'iPad', 'Macintosh', 'CrOS', 'Linux'].find((n) => ua.includes(n)) || '?',
-    app: APP, net: performance.getEntriesByType('navigation')[0]?.nextHopProtocol, size: [innerWidth, innerHeight, +devicePixelRatio.toFixed(2)], from: document.referrer && new URL(document.referrer).host,
+    ...ios(ua), app: APP, net: performance.getEntriesByType('navigation')[0]?.nextHopProtocol, size: [innerWidth, innerHeight, +devicePixelRatio.toFixed(2)], from: document.referrer && new URL(document.referrer).host,
   };
 }
 
