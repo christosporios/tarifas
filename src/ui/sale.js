@@ -1,7 +1,7 @@
 // The pages about what one can buy: what it is like to talk to the passengers, what the better cab has, and, for whoever has a pass, more answers. Only downloaded where something is for sale, with their texts, their looks and their pictures.
 import { file } from '../files.js';
 import { CREST, euro } from './bits.js';
-import { either, lasts, remain } from '../game/lasts.js';
+import { chat, either, lasts, remain } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { euros } from './pay.js';
 
@@ -23,7 +23,7 @@ const HOW = 'Με κάρτα, Apple Pay ή Google Pay, μία φορά. Δεν �
 const TERMS = '<a href="/oroi" target="_blank">Όροι</a>';
 const has = (p) => `${p.answers} απαντήσεις`;
 /** list: passes, or packs of answers. With more than one, each has a button that says what it is, and pressing it is the choice. also: what stands under them. */
-const foot = (list, more, also = '') => `<footer>${list.length > 1 ? `<div class="pick">${list.map((p) => `<button class="pay"><b>${p.hours ? lasts(p.hours) : p.answers}</b><span>${euros(p.cents)}</span><small>${p.hours ? has(p) : 'απαντήσεις'}</small></button>`).join('')}</div>` : list.map((p) => `<button class="pay"><b>${p.hours ? 'Πάρτε το' : has(p)}</b><span>${euros(p.cents)}</span>${p.hours ? `<small>${lasts(p.hours)}</small>` : ''}</button>`).join('')}${also}<p class="wrong" role="status"></p><p class="small"><b>${HOW}</b> ${more}</p></footer>`;
+const foot = (list, more, also = '') => `<footer>${list.length > 1 ? `<div class="pick">${list.map((p) => `<button class="pay"><b>${p.hours ? lasts(p.hours) : p.answers}</b><span>${euros(p.cents)}</span><small>${p.hours ? has(p) : 'απαντήσεις'}</small><small>≈ ${chat(p.answers, true)} κουβέντα</small></button>`).join('')}</div>` : list.map((p) => `<button class="pay"><b>${p.hours ? 'Πάρτε το' : has(p)}</b><span>${euros(p.cents)}</span>${p.hours ? `<small>${lasts(p.hours)}</small>` : ''}</button>`).join('')}${also}<p class="wrong" role="status"></p><p class="small"><b>${HOW}</b> ${more}</p></footer>`;
 
 const PAGES = {
   talk: ({ passes, plain }) => `<div class="page">
@@ -38,7 +38,7 @@ const PAGES = {
     <ul>
       <li><b>Τιπ ως 3 φορές την κούρσα</b> για μια καλή ιστορία.</li>
       ${plain ? '<li><b>Χωρίς ουρά.</b> Μπαίνετε αμέσως, όσοι κι αν περιμένουν.</li>' : ''}
-      <li><b>${passes.map((p) => p.answers).join(' ή ')} απαντήσεις.</b> Μία φεύγει κάθε φορά που σας απαντάει πελάτης. Αν τελειώσουν, παίρνετε κι άλλες μέσα στο παιχνίδι.</li>
+      <li><b>${passes.map((p) => p.answers).join(' ή ')} απαντήσεις.</b> Μία φεύγει κάθε φορά που σας απαντάει πελάτης. Στους περισσότερους φτάνουν για ${passes.map((p) => chat(p.answers)).join(' ή ').replace('ώρα ή', 'ή')} κουβέντα. Αν τελειώσουν, παίρνετε κι άλλες μέσα στο παιχνίδι.</li>
       <li><b>${either(passes)}, όσο θέλετε.</b> Η άδεια μένει δική σας και αν λείψετε, και με τον κωδικό σας παίζετε και από άλλη συσκευή.</li>
     </ul></div>
     ${foot(passes, `Όσα λέτε στους πελάτες γράφονται σε κείμενο και τα κρατάμε. <a href="/aporrito" target="_blank">Τι κρατάμε</a> ${TERMS}`, TICKET)}`,
@@ -54,7 +54,7 @@ const PAGES = {
     </dl>
     <ul><li>Χρυσό κομπολόι</li><li>Αστέρι στο καπό</li><li>Δέρμα με χρυσή ραφή</li><li>Κασετίνα στο ταμπλό</li></ul>
     ${paid || !passes ? '' : `<div class="too"><h3>Μαζί και όλο το απλό πάσο</h3>
-      <ul><li>Κουβέντα με τους πελάτες, ${has(fine)}</li><li>Τιπ ως 3 φορές την κούρσα</li><li>Χωρίς ουρά, μπαίνετε αμέσως</li><li>Κωδικός για άλλη συσκευή</li></ul>
+      <ul><li>Κουβέντα με τους πελάτες: ${has(fine)}, περίπου ${chat(fine.answers)}</li><li>Τιπ ως 3 φορές την κούρσα</li><li>Χωρίς ουρά, μπαίνετε αμέσως</li><li>Κωδικός για άλλη συσκευή</li></ul>
       <button class="to">Μου φτάνει αυτό</button></div>`}</div>
     ${foot([fine], paid ? `Οι ${lasts(fine.hours)} αρχίζουν τώρα, με ${has(fine)} ακόμη. Όσες ώρες σας μένουν από το απλό πάσο συνεχίζουν μετά. ${TERMS}` : `Οι ${lasts(fine.hours)} αρχίζουν μόλις πληρώσετε, με ${has(fine)}. ${TERMS}`)}`,
   pack: ({ packs, paid }) => `<div class="page">
@@ -77,7 +77,7 @@ const LOOKS = `
 /* one of them for each length */
 .sheet .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sheet .pick .pay { flex-wrap: wrap; align-content: center; gap: 0 10px; padding: 9px 18px; line-height: 1.25; }
-.sheet .pick small { flex: 1 0 100%; text-align: left; }
+.sheet .pick small { flex: 1 0 100%; text-align: left; font-size: clamp(10.8px, 3.35vw, 13px); white-space: nowrap; }
 .sheet .pick b { flex: 1 0 auto; white-space: nowrap; }
 .sheet .ticket { margin-top: 3px; }
 .sheet .pay:disabled { cursor: default; opacity: .7; }

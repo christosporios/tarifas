@@ -2,7 +2,7 @@
 import { called } from '../game/driver.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
-import { lasts } from '../game/lasts.js';
+import { chat, lasts } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { euros, till } from './pay.js';
 
@@ -71,7 +71,7 @@ export class Door {
   buy(sale) {
     const { passes = [], busy } = (this.sale = sale || {}), at = !busy?.fine && busy?.hours;
     this.now.hidden = !passes.length;
-    this.now.innerHTML = passes.map((p) => `<button data-hours="${p.hours}"${busy ? ' disabled' : ''}><b>${lasts(p.hours)}</b><span>${at === p.hours ? 'Ανοίγει…' : euros(p.cents)}</span><small>${p.answers} απαντήσεις</small></button>`).join('');
+    this.now.innerHTML = passes.map((p) => `<button data-hours="${p.hours}"${busy ? ' disabled' : ''}><b>${lasts(p.hours)}</b><span>${at === p.hours ? 'Ανοίγει…' : euros(p.cents)}</span><small>${p.answers} απαντήσεις</small><small>≈ ${chat(p.answers, true)} κουβέντα</small></button>`).join('');
     for (const b of this.now.querySelectorAll('button')) b.onclick = () => this.onBuy?.(passes.find((p) => p.hours === +b.dataset.hours));
     finer(this.e, sale?.fine, false, !!busy?.fine);
     this.e.querySelector('.fine').disabled = !!busy;

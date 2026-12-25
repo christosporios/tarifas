@@ -751,6 +751,7 @@ body:not(.gps) .with-gps { display: none !important; }
 .door .now { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 30px; }
 .door .now button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 17px 20px; border: 0; background: #ffc400; color: #16150f; font-size: 22px; font-weight: 900; letter-spacing: -.015em; text-align: left; font-variant-numeric: tabular-nums; }
 .door .now b { font-weight: inherit; }
+.door .now small { flex: 1 0 100%; font-size: clamp(10.8px, 3.35vw, 13.5px); line-height: 1.4; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .door .now button:hover:not(:disabled) { background: #fff; }
 .door .now button:disabled { background: #3a2f0c; color: #fff; cursor: default; }
 .door .go:disabled { background: #3a2f0c; color: #fff; cursor: default; font-size: 17px; font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; }
