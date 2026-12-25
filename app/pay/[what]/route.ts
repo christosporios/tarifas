@@ -6,8 +6,8 @@ import { cityOf, reserve } from '@/lib/city';
 import { maybeDb } from '@/lib/db';
 import { PLAYER, cookie, crowded, dry, ours, seal, signed } from '@/lib/guard';
 import { secret } from '@/lib/keys';
-import { wanted } from '@/lib/passes';
-import { checkout, claim, hear, sells, testing } from '@/lib/pay';
+import { DEAL, reduced, wanted } from '@/lib/passes';
+import { checkout, claim, hear, sells, soon, testing } from '@/lib/pay';
 import { settled } from '@/lib/settings';
 import { why } from '@/lib/why';
 
@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: RouteContext<'/pay/[what]'>
     if (!player) jar.set(PLAYER, seal((player = randomUUID()), 'player'), { ...cookie, maxAge: 365 * 86400 });
     if (what === 'start') {
       if (!sells() || (dry() && !testing())) return json({ error: 'closed' }, 503); // nor for passengers who cannot talk
-      const { here, city, ...asked } = z.object({ city: z.string().optional().catch(undefined).transform(cityOf), fine: z.literal(true).optional(), hours: z.number().optional(), cents: z.number().optional(), here: z.literal(true).optional() }).safeParse(await req.json().catch(() => null)).data || {}, pass = wanted(asked);
+      const { here, city, ...asked } = z.object({ city: z.string().optional().catch(undefined).transform(cityOf), fine: z.literal(true).optional(), hours: z.number().optional(), cents: z.number().optional(), here: z.literal(true).optional() }).safeParse(await req.json().catch(() => null)).data || {}, pass = reduced(asked) ? (await soon(player)) === 0 && DEAL : wanted(asked);
       if (!pass || (pass.fine && !(await settled()).fine)) return json({ error: 'gone' }, 410);
       if (await crowded(req.headers, 'till')) return json({ error: 'enough' }, 429); // each is a page at Stripe, and a place kept in the city
       const room = await reserve(player, city);
