@@ -1,5 +1,6 @@
 // The market and the march without a picture: the whole of a closing is played through, with a cab in the middle of it.
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { streets } from '../../server/traffic';
@@ -199,8 +200,10 @@ test('a banner goes where there is room, and folds when there is little', () => 
   for (const gap of [[-1.4, 1.4], [-3, 0], [0.5, 3.4], [-9, 2]]) { const [v, w] = squeeze(4, [gap]); assert.ok(v - w / 2 >= -4.01 && v + w / 2 <= 4.01 && (v + w / 2 <= gap[0] + 0.01 || v - w / 2 >= gap[1] - 0.01), `${gap}`); }
   assert.ok(squeeze(4, [[-9, 9]])[1] <= 0.5);
 });
-test('for every cause there is something to carry', () => {
+test('for every cause there is something to carry, and to shout if they do', () => {
   for (const all of [MARCH.banners, MARCH.placards, MARCH.bigs]) assert.equal(all.length, CAUSES.length);
   assert.ok(MARCH.flags.length >= CAUSES.length && MARCH.flags.length <= 8, 'more do not fit on the sheet');
+  assert.ok([0, CAUSES.length].includes(MARCH.tapes.length), 'a tape for each, or none and only the drum');
+  for (const tape of MARCH.tapes) assert.ok(existsSync(new URL(`../../public/voices/street/${tape}.mp3`, import.meta.url)), tape);
   for (const [i, n] of [[0, 3], [1, 4]]) for (const l of [MARCH.banners, MARCH.placards][i]) assert.equal(l.length, n);
 });

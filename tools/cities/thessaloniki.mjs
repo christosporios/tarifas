@@ -209,7 +209,7 @@ export default {
   kiosks: { many: 110, apart: (x, z) => 170 + 0.07 * Math.hypot(x - 400, z + 100) },
   divided: [
     { name: /^(Περιφερειακή Οδός Θεσσαλονίκης|Εσωτερική Περιφερειακή Οδός Θεσσαλονίκης|Μίκη Θεοδωράκη|Παλαιού Σταθμού|Δυτική Είσοδος Θεσσαλονίκης)$/, kind: 0 },
-    { name: /^(Θεσσαλονίκη - Νέα Μουδανιά|Θεσσαλονίκης - (Περαίας|Πολυγύρου)|Αεροδρομίου|(Λεωφόρος )?Γεωργικής Σχολής)$/, kind: 0 },
+    { name: /^(Εθνική Οδός Μουδανιών|Θεσσαλονίκης - (Περαίας|Πολυγύρου)|Αεροδρομίου|(Λεωφόρος )?Γεωργικής Σχολής)$/, kind: 0 },
     { name: /^(Μοναστηρίου|Νέα Μοναστηρίου|26ης Οκτωβρίου|Δενδροποτάμου|Κωνσταντίνου Καραμανλή)$/, kind: 0 },
   ],
   openAir: ['Θερινός Κινηματογράφος Ναταλί', 'Σινέ Άλεξ'],
@@ -254,7 +254,7 @@ export default {
       [/^Εγνατία$/, 'athens airport centre'], [/^Μοναστηρίου$/, 'edessa athens centre'], [/^Νέα Μοναστηρίου$/, 'edessa athens centre'], [/^26ης Οκτωβρίου$/, 'athens katerini centre'], [/^Παλαιού Σταθμού$/, 'athens katerini port'],
       [/Τσιμισκή$/, 'airport chalkidiki centre'], [/^(Λεωφόρος )?Νίκης$/, 'port athens'], [/^Αγίου Δημητρίου$/, 'neapoli centre'], [/Κωνσταντίνου Καραμανλή$/, 'airport chalkidiki centre'], [/Βασιλίσσης Όλγας$/, 'centre'],
       [/Γεωργίου Παπανδρέου$/, 'kalamaria airport'], [/^Μεγάλου Αλεξάνδρου$/, 'kalamaria airport centre'], [/^Βούλγαρη$/, 'charilaou kalamaria'], [/^Εθνικής Αντιστάσεως$/, 'airport thermi centre'], [/Γεωργικής Σχολής$/, 'airport thermi centre'],
-      [/^Περιφερειακή Οδός/, 'chalkidiki airport kavala athens'], [/^Εσωτερική Περιφερειακή/, 'athens evosmos kavala'], [/Νέα Μουδανιά$/, 'chalkidiki airport centre'], [/^Εγνατία Οδός$/, 'kavala edessa athens'], [/^Δυτική Είσοδος/, 'athens katerini centre'],
+      [/^Περιφερειακή Οδός/, 'chalkidiki airport kavala athens'], [/^Εσωτερική Περιφερειακή/, 'athens evosmos kavala'], [/^Εθνική Οδός Μουδανιών$/, 'chalkidiki airport centre'], [/^Εγνατία Οδός$/, 'kavala edessa athens'], [/^Δυτική Είσοδος/, 'athens katerini centre'],
       [/^Μίκη Θεοδωράκη$/, 'serres kilkis stavroupoli centre'], [/^Λαγκαδά$/, 'serres stavroupoli centre'], [/^Δενδροποτάμου$/, 'evosmos port'], [/^Ανδρέα Παπανδρέου$/, 'evosmos centre'], [/^Παπανικολάου$/, 'polichni centre'],
       [/^Θεσσαλονίκης - (Πολυγύρου|Περαίας)/, 'polygyros peraia centre'], [/^Αεροδρομίου$/, 'airport centre'], [/^Αλεξάνδρου Παπαναστασίου$/, 'charilaou centre'], [/^Γρηγορίου Λαμπράκη$/, 'toumba centre'], [/^Επταπυργίου$/, 'neapoli centre'], [/^Πανοράματος$/, 'panorama centre'],
     ],

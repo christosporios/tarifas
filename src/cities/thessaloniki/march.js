@@ -153,6 +153,6 @@ export default {
       k.at();
     },
   ],
-  /** The slogans are not recorded yet: only the drum, the whistles and the crowd. */
+  /** Their slogans are not recorded yet: only the drum, the whistles and the crowd. */
   tapes: [],
 };
