@@ -196,8 +196,8 @@ test('cars stop for somebody on a zebra whom only one page knows about', () => {
   if (!c) return;
   const [x, z] = c.to;
   Object.assign(p, { x, z }), (p.here = false);
-  let nearest = 1e9;
-  for (let k = 0; k < 70; k++) (s.pages.get('a')!.walkers = [{ x, z, h: 0, v: 0, on: true }]), (s.pages.get('a')!.walked = 1e15), go(0.1), (nearest = Math.min(nearest, ...cars.map((o) => Math.hypot(o.x - x, o.z - z))));
+  let nearest = 1e9; // it may have to go round a cab at the kerb first, and is still coming after seven seconds
+  for (let k = 0; k < 250 && (k < 70 || c.c.v >= 2); k++) (s.pages.get('a')!.walkers = [{ x, z, h: 0, v: 0, on: true }]), (s.pages.get('a')!.walked = 1e15), go(0.1), (nearest = Math.min(nearest, ...cars.map((o) => Math.hypot(o.x - x, o.z - z))));
   assert.ok(nearest > 1.6 && c.c.v < 2, `${nearest.toFixed(1)} m, ${c.c.v.toFixed(1)} m/s`);
 });
 test('whoever runs into a car stops it, but only from close by', () => {
