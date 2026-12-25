@@ -27,6 +27,7 @@ export class Traffic extends Flow {
   constructor(scene, city, nav, vehicles, clock, count, most, others = 0, camera = null) {
     super(nav, count);
     Object.assign(this, { city, clock, most, camera });
+    this.vehicles = vehicles;
     this.pools = vehicles.pool(scene, most + 2 + others);
     this.shade = vehicles.shade(scene, most + 2 + others);
     this.hazards = new Hazards(scene);
@@ -196,7 +197,8 @@ export class Traffic extends Flow {
     let shades = 0;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
     for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
-      const full = this.pools[c.kind], cs = Math.cos(c.h), sn = Math.sin(c.h);
+      if (c.pool === undefined) (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c));
+      const full = this.pools[c.pool], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;
       this.city.normal(c.x, c.z, _u);
       let y = this.city.H(c.x, c.z);

@@ -139,6 +139,9 @@ export const FILM = half('film');
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */
 export const LEAN = SMALL || LEVEL === 'low';
 
+/** A trial: cars as they really are (actors/models.js), with ?cars=1. */
+export const REAL_CARS = new URLSearchParams(globalThis.location?.search).get('cars') === '1';
+
 const AGAIN = 'tarifas-again';
 /** Why the page has just started over by itself: 'card' for the graphics, 'late' for the same once more, because a phone gave none so soon after, 'map' because there is a newer one, 'update' because they asked for what is new in the game, or nothing if it has not. */
 export const restarted = (() => {

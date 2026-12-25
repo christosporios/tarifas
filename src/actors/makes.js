@@ -1,10 +1,11 @@
 // Who made the cars: a badge on the grille and on the boot, and the name of the car behind. As with the number plates (plates.js) there is no attribute, no picture and no draw call
 // of their own: the make follows from the number, and the badges and names stand in rows that the picture of the roof signs has to spare.
 
+import * as THREE from 'three';
 import { LOGOS } from './logos.js';
 import { CAB, MANY, POLICE } from './plates.js';
 
-const MAKES = ['SKODA', 'MERCEDES', 'TOYOTA', 'VOLKSWAGEN', 'PEUGEOT', 'OPEL', 'FIAT', 'CITROEN', 'HYUNDAI', 'SUZUKI', 'RENAULT', 'NISSAN', 'FORD', 'BMW', 'AUDI', 'SEAT'];
+export const MAKES = ['SKODA', 'MERCEDES', 'TOYOTA', 'VOLKSWAGEN', 'PEUGEOT', 'OPEL', 'FIAT', 'CITROEN', 'HYUNDAI', 'SUZUKI', 'RENAULT', 'NISSAN', 'FORD', 'BMW', 'AUDI', 'SEAT'];
 export const SKODA = 0, MERCEDES = 1, BMW = 13; // the first and the last have their badge on the edge of the bonnet, the others on the grille
 /** What there is of each shape in vehicles.js: sedan, hatch, people carrier and delivery van. The first sedan is the cab, and the patrol car; the second one is the finer cab, and nobody else has it. */
 export const MODELS = [
@@ -13,6 +14,17 @@ export const MODELS = [
   ['CITROEN BERLINGO', 'FIAT DOBLO', 'RENAULT KANGOO', 'VOLKSWAGEN CADDY', 'PEUGEOT PARTNER'],
   ['FORD TRANSIT', 'MERCEDES SPRINTER', 'FIAT DUCATO', 'CITROEN JUMPER'],
 ].map((all) => all.map((name) => { const [make] = name.split(' '); return { make: MAKES.indexOf(make), name, model: name.slice(make.length + 1) }; }));
+
+/** The real cars (models.js). What a surface of theirs is, for the shader; 3 is the sign of a taxi in vehicles.js as well. */
+export const KIND = { plain: 0, sign: 3, glass: 7, tail: 8, head: 9, day: 10, bowl: 11, plate: 12, badge: 13, name: 14 };
+/** as: the shape of vehicles.js in whose place it drives. */
+export const REAL = [{ id: 'octavia', as: 0 }, { id: 'yaris', as: 1 }, { id: 'tcross', as: 1 }];
+
+/** One of the colours that the maker sold it in, as often as it is seen. v: any number, always the same colour for the same one. */
+export function painter(colours) {
+  const all = colours.map(([hex, share]) => [new THREE.Color(hex), share]), sum = all.reduce((s, c) => s + c[1], 0);
+  return (v) => { let t = (((v * 7919) % 1000) / 1000) * sum; return (all.find((c) => (t -= c[1]) < 0) || all[0])[0]; };
+}
 
 /** The car with this number, as the card works it out (`makeOf` below). */
 export function made(kind, no, fine = false) {
@@ -23,7 +35,9 @@ export function made(kind, no, fine = false) {
   return all[from + ((Math.imul(no + 1, 0x9e3779b1) >>> 16) % (all.length - from))];
 }
 
-const WORDS = [...new Set([...MAKES, ...MODELS.flat().map((m) => m.model)])];
+/** What else is written on the real ones (models.js). */
+export const MORE = ['T-CROSS', 'ŠKODA'];
+export const WORDS = [...new Set([...MAKES, ...MODELS.flat().map((m) => m.model), ...MORE])];
 const WIDE = 11, LOW = 36, SIDE = 72; // names in a row, how high they are, and a badge
 /** Rows of 72 pixels that all of it takes: the names, two lines to a row, and the badges below them. */
 const NAMES = Math.ceil(WORDS.length / WIDE / 2);
