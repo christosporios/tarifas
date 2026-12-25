@@ -33,7 +33,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, doubt, ELDER, FEW, FILM, LEAN, LEVEL, LEVELS, lower, restart, restarted, SMALL } from './level.js';
+import { APPLE, BELOW, doubt, ELDER, FEW, FILM, LEAN, LEVEL, LEVELS, lower, restart, restarted, SMALL, spent } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -135,7 +135,7 @@ try {
 } catch (e) {
   // A phone that has just taken the graphics back gives the next page none for a while. On 25 Dec 2026 an iPhone did so six times: nothing for 15 seconds, and something again from the 17th on. Whoever held
   // it pressed «Ξανά» a dozen times, and read about a switch that no phone has. So one more try by itself, and after that what else may help
-  const soon = SMALL && restarted === 'card';
+  const soon = SMALL && (restarted === 'card' || (spent && restarted !== 'late')); // spent: whoever loaded the page again by hand
   if (soon) setTimeout(restart, 18_000, 'late');
   await stuck(!SMALL ? 'flat' : soon ? 'spent' : 'none', 'picture', e);
 }
