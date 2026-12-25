@@ -34,9 +34,15 @@ export const HNZ = CENTRE.nz;
 export const { yard } = CITY;
 /** Both in one. */
 export const WHOLE = SOUTH ? sheet([SOUTH.i0, CENTRE.j0, SOUTH.ni, SOUTH.j0 + SOUTH.nj]) : CENTRE;
+/** How far the ground goes on round the city, in metres, as high as it is at its edge: see brim() in src/world/hills-shape.js. */
+export const BRIM = 500;
 /** Where one goes by the centre: outside it by the south, if that is there. Where they overlap both say the same. West of the centre and north of
-    the south there is no map, and a street or two ends a few steps into it: there the ground goes on as it is at the edge of the centre. */
-export const central = (x, z) => !SOUTH || (z <= CENTRE.z0 + (CENTRE.nz - 1) * CELL && (x >= CENTRE.x0 || z < SOUTH.z0));
+    the south there is no map, and many a street ends a few steps into it: there the ground goes on as it is at the nearer edge. As far as the brim of the centre goes, that one. */
+export const central = (x, z) => {
+  if (!SOUTH) return true;
+  const west = CENTRE.x0 - x;
+  return z <= CENTRE.z0 + (CENTRE.nz - 1) * CELL && (west <= 0 || (z < SOUTH.z0 && (west <= BRIM || west <= SOUTH.z0 - z)));
+};
 
 /** Piecewise-linear terrain height: every cell is split along its x+z diagonal. */
 export function makeHeight(grid, { x0, z0, nx, nz } = CENTRE) {
