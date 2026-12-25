@@ -20,6 +20,11 @@ const dye = (g, f) => {
   return g.setAttribute('color', new THREE.BufferAttribute(a, 3));
 };
 const bumps = (a, b) => 0.5 + 0.25 * Math.sin(a * 7.1 + b * 3.3) + 0.25 * Math.sin(b * 8.7 - a * 4.1); // 0 to 1
+/** A second floor on four posts, so many metres above the board: what stands there is seen over the flags. */
+const raised = (k, y) => {
+  for (const x of [-0.8, 0.8]) for (const z of [-0.62, 0.62]) k.tube([x, 1.4, z], [x * 0.94, 1.4 + y, z * 0.94], 0.035, 0.035, 0xb58a55, {}, 6);
+  k.slab(1.9, 0.05, 1.6, 0, 1.35 + y, 0, 0.03, 0x8a6a42, { rough: 0.9 });
+};
 /** A block of something minced. */
 const lumpy = (w, h, d, n) => {
   const g = new THREE.BoxGeometry(w, h, d, 4, 1, 4).translate(0, h / 2, 0), P = g.attributes.position;
@@ -66,8 +71,8 @@ export default {
   bigs: [
     // Χαλκιδική, on her legs. The new one is of planks, and held by tape
     (k, pic) => {
-      const m = 0.88, put = (x = 0, y = 0, z = 0, ...turn) => k.at(x * m, 2.31 + y * m, z * m - 0.15, turn[0] ?? 0, turn[1] ?? 0, 0, m);
-      put().add(plate(LAND, 0.1, 0.02), 0xe6d3a0, { rough: 0.95 }).add(plate(LAND, 0.19, -0.05), 0x7f9450, { rough: 0.95 }).add(plate(FOURTH, 0.14, 0), 0xc4351f, { rough: 0.8 });
+      const m = 0.88, put = (x = 0, y = 0, z = 0, ...turn) => k.at(x * m, 2.91 + y * m, z * m - 0.15, turn[0] ?? 0, turn[1] ?? 0, 0, m);
+      raised(k, 0.6), put().add(plate(LAND, 0.1, 0.02), 0xe6d3a0, { rough: 0.95 }).add(plate(LAND, 0.19, -0.05), 0x7f9450, { rough: 0.95 }).add(plate(FOURTH, 0.14, 0), 0xc4351f, { rough: 0.8 });
       for (const y of [-0.74, -0.42, -0.1]) k.box(0.21, 0.012, 0.44, 0, y, 1, 0x7c1c10); // where one plank ends
       for (const s of [1, -1]) {
         for (const [y, z] of [[0.5, 0.75], [0.38, 0.45], [0.52, 0.3], [0.2, 0.2], [0.4, -0.15], [0.3, -0.42], [0.05, -0.2], [-0.62, -0.5]]) k.tube([s * 0.12, y, z], [s * 0.12, y + 0.17, z], 0.055, 0, 0x3e5c2c, { rough: 1 }, 6);
@@ -81,7 +86,7 @@ export default {
     },
     // the whole tray, cut
     (k, pic) => {
-      k.at(0, 2.3, 0, 0, -0.92).slab(2, 0.05, 2.5, 0, -0.06, 0, 0.04, 0xaeb4b8, { rough: -0.35 }).slab(1.92, 0.012, 2.42, 0, 0, 0, 0.02, 0xf1ede2, { rough: 0.9 });
+      k.at(0, 2.75, 0, 0, -0.92).slab(2, 0.05, 2.5, 0, -0.06, 0, 0.04, 0xaeb4b8, { rough: -0.35 }).slab(1.92, 0.012, 2.42, 0, 0, 0, 0.02, 0xf1ede2, { rough: 0.9 });
       const N = 5, M = 4, w = 2.06 / N, l = 1.6 / M, spot = (i, j) => [(j - (M - 1) / 2) * (l + 0.055), (i - (N - 1) / 2) * (w + 0.055)];
       for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
         const [x, z] = spot(i, j), n = i * 7 + j * 3;
@@ -97,8 +102,8 @@ export default {
       }
       k.add(new THREE.PlaneGeometry(1.26, 0.74).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).translate(0, -0.068, 0), 0xffffff, { pic: pic(6), rough: 0.8 });
       // what it is cut with
-      k.at(0.32, 3.12, -0.52, 0.5, 0.1, 0.12).slab(0.02, 0.5, 0.86, 0, -0.42, 0, 0.008, 0xc9ced2, { rough: -0.18 }).tube([0, -0.02, 0.36], [0, 0.02, 0.9], 0.045, 0.055, 0x2a1a12, { rough: 0.5 }, 10).at();
-      for (const z of [-0.7, 0.7]) k.tube([-0.75, 1.42, z], [-0.35, 2.72, z], 0.03, 0.03, 0xb58a55, {}, 6);
+      k.at(0.32, 3.57, -0.52, 0.5, 0.1, 0.12).slab(0.02, 0.5, 0.86, 0, -0.42, 0, 0.008, 0xc9ced2, { rough: -0.18 }).tube([0, -0.02, 0.36], [0, 0.02, 0.9], 0.045, 0.055, 0x2a1a12, { rough: 0.5 }, 10).at();
+      for (const z of [-0.7, 0.7]) k.tube([-0.75, 1.42, z], [-0.35, 3.17, z], 0.03, 0.03, 0xb58a55, {}, 6).tube([0.62, 1.42, z], [0.5, 2.04, z], 0.03, 0.03, 0xb58a55, {}, 6);
     },
     // they have not found one, so they still have it with them. Its warning lights are on
     (k, pic) => {
@@ -108,8 +113,8 @@ export default {
         for (const p of at.slice(1)) p.length > 2 ? s.quadraticCurveTo(...p) : s.lineTo(...p);
         k.add(new THREE.ExtrudeGeometry(s, { depth: deep, curveSegments: 8, bevelThickness: edge, bevelSize: edge, bevelSegments: 3 }).translate(0, 0, -deep / 2), colour, o);
       };
-      const body = 0xe9d9a8, [m, put] = [1.28, (x = 0, y = 0, z = 0) => k.at(x * m, 1.4 + y * m, z * m, 0, 0, 0, m)];
-      put(), side([[-1.02, 0.24], [-1.1, 0.24, -1.1, 0.4], [-1.08, 0.66, -0.96, 0.7], [0.4, 0.72], [0.98, 0.66, 1.06, 0.46], [1.08, 0.24, 1, 0.24]], 0.98, body, { rough: 0.25 });
+      const body = 0xe9d9a8, [m, put] = [1.28, (x = 0, y = 0, z = 0) => k.at(x * m, 2.3 + y * m, z * m, 0, 0, 0, m)];
+      raised(k, 0.9), put(), side([[-1.02, 0.24], [-1.1, 0.24, -1.1, 0.4], [-1.08, 0.66, -0.96, 0.7], [0.4, 0.72], [0.98, 0.66, 1.06, 0.46], [1.08, 0.24, 1, 0.24]], 0.98, body, { rough: 0.25 });
       side([[-0.9, 0.7], [-0.78, 1.04, -0.66, 1.06], [-0.05, 1.08, 0.06, 1.05], [0.3, 0.88, 0.44, 0.7]], 0.84, 0x1d2529, { rough: 0.08 }, 0.03);
       side([[-0.75, 1.055], [-0.7, 1.13, -0.6, 1.13], [-0.1, 1.15, 0, 1.13], [0.08, 1.11, 0.1, 1.06]], 0.86, body, { rough: 0.25 }, 0.03);
       for (const s of [1, -1]) {
