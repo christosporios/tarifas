@@ -3,7 +3,7 @@
 //   quick  Jev: which recorded reaction fits, and is a full answer due?
 //   think  Claude: the passenger's own words
 //   judge  Claude Haiku: marks for the whole conversation
-//   words, doubt, referee  ElevenLabs, Jev and Claude Haiku: what drivers say to each other on the wireless (lib/moderate.ts)
+//   words, doubt, referee, appeal  ElevenLabs, Jev, Claude Haiku and Claude: what drivers say to each other on the wireless (lib/moderate.ts)
 //   voice  ElevenLabs: those words, spoken
 import type Anthropic from '@anthropic-ai/sdk';
 import { existsSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
 import { JUDGE, MARKS, PASSENGER, WHICH, court, noAsk, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
-import { DOUBTS, GAME, OFTEN, REFEREE, ROLE, RULING, asked, type Heard, type Ruling } from './referee';
+import { APPEAL, DOUBTS, GAME, OFTEN, ROLE, RULING, SIEVE, asked, type Heard, type Ruling } from './referee';
 import { RATE, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
@@ -64,15 +64,26 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     if (!r.ok) throw new Error('Jev ' + r.status + ' ' + (await r.text()).slice(0, 300));
     return (await r.json()).answers;
   };
-  /** The small one, which answers in JSON. Agents, plots and curses can sound worse than they are, and it has nobody to pass them on to: what it declines the large one gets. */
-  const small = async <T>(rules: string, content: string, schema: object, what: string): Promise<T> => {
-    const system = [{ type: 'text' as const, text: rules, cache_control: { type: 'ephemeral' as const } }]; // the same every time, and most of what it reads
-    const ask = { max_tokens: 4000, system, messages: [{ role: 'user' as const, content }] }, format = { type: 'json_schema' as const, schema: schema as Record<string, unknown> };
-    let r: Anthropic.Message | Anthropic.Beta.BetaMessage = await (await client()).messages.create({ ...ask, model: SMALL, output_config: { effort: 'medium', format } });
-    bill(r.usage, 'haiku');
-    if (r.stop_reason === 'refusal') bill((r = await (await client()).beta.messages.create({ ...ask, ...ONCE, output_config: { effort: 'low', format } })).usage);
+  type Form = { rules: string; content: string; schema: object; what: string };
+  const form = ({ rules, content, schema }: Form) => ({
+    ask: { max_tokens: 4000, system: [{ type: 'text' as const, text: rules, cache_control: { type: 'ephemeral' as const } }], messages: [{ role: 'user' as const, content }] }, // the rules are the same every time, and most of what it reads
+    format: { type: 'json_schema' as const, schema: schema as Record<string, unknown> },
+  });
+  const read = <T>(r: Anthropic.Message | Anthropic.Beta.BetaMessage, what: string): T => {
     if (r.stop_reason !== 'end_turn') throw new Error(`no ${what}: ${r.stop_reason}`);
     return JSON.parse(r.content.map((b) => (b.type === 'text' ? b.text : '')).join('')) as T;
+  };
+  /** Answers in JSON: the large one. */
+  const large = async <T>(f: Form): Promise<T> => {
+    const { ask, format } = form(f), r = await (await client()).beta.messages.create({ ...ask, ...ONCE, output_config: { effort: 'low', format } });
+    bill(r.usage);
+    return read(r, f.what);
+  };
+  /** And the small one. Agents, plots and curses can sound worse than they are, and it has nobody to pass them on to: what it declines the large one gets. */
+  const small = async <T>(f: Form): Promise<T> => {
+    const { ask, format } = form(f), r = await (await client()).messages.create({ ...ask, model: SMALL, output_config: { effort: 'medium', format } });
+    bill(r.usage, 'haiku');
+    return r.stop_reason === 'refusal' ? large(f) : read(r, f.what);
   };
   return {
     can: () => ({
@@ -149,7 +160,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       }
     },
     async judge(talk: Said[], person?: Person): Promise<Verdict> {
-      const m = await small<Verdict>(JUDGE, court(talk, person), MARKS, 'verdict');
+      const m = await small<Verdict>({ rules: JUDGE, content: court(talk, person), schema: MARKS, what: 'verdict' });
       for (const k of ['absurd', 'real', 'taxi', 'funny'] as const) m[k] = Math.min(10, Math.max(0, m[k]));
       return m;
     },
@@ -167,10 +178,15 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     /** How likely each of the things that are not allowed there is, from 0 to 1. cabbies: and how much it sounds like a real cabbie, and not like somebody who talks about the game. */
     async doubt(said: string, cabbies = false): Promise<{ doubt: Record<keyof typeof DOUBTS, number>; role: number | null }> {
       const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, game: GAME }) }, 3000);
-      return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null };
+      return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul, contact: a.contact.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null };
     },
-    /** Whether it is a strike. before: what was said just before it. */
-    referee: (said: Heard, before: Heard[]) => small<Ruling>(REFEREE, asked(said, before), RULING, 'ruling'),
+    /** Whether it could be a strike. before: what was said just before it. */
+    referee: (said: Heard, before: Heard[]) => small<Ruling>({ rules: SIEVE, content: asked(said, before), schema: RULING, what: 'ruling' }),
+    /** Whether it is one: the large one has the last word. again: the same recording, written down once more. If the large one does not answer the small one has to do. */
+    appeal(said: Heard, again: string, before: Heard[]) {
+      const f = { rules: APPEAL, content: asked(said, before, again), schema: RULING, what: 'ruling' };
+      return large<Ruling>(f).catch(() => small<Ruling>(f));
+    },
     /** A live voice. It connects at once, while the words are still being written. */
     voice(who: string, english: boolean, format = `pcm_${RATE}`) {
       const id = VOICE[who], ws = new WebSocket(`wss://api.elevenlabs.io/v1/text-to-dialogue/stream-input?model_id=eleven_v4_turbo&output_format=${format}&language_code=${english ? 'en' : 'el'}`);

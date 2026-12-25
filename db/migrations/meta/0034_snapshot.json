@@ -1,9 +1,87 @@
 {
-  "id": "7f98adc9-a93f-46bc-af24-8d64c7df08ca",
+  "id": "67817aae-79f3-463e-9edb-2ca609164160",
   "prevId": "4e0fb37c-fbeb-4277-808b-4cc33f9727f2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.addresses": {
+      "name": "addresses",
+      "schema": "",
+      "columns": {
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip": {
+          "name": "ip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_at": {
+          "name": "first_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_at": {
+          "name": "last_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "addresses_ip": {
+          "name": "addresses_ip",
+          "columns": [
+            {
+              "expression": "ip",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "addresses_last": {
+          "name": "addresses_last",
+          "columns": [
+            {
+              "expression": "last_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "addresses_player_id_ip_pk": {
+          "name": "addresses_player_id_ip_pk",
+          "columns": [
+            "player_id",
+            "ip"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.ads": {
       "name": "ads",
       "schema": "",
@@ -997,12 +1075,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 24
-        },
-        "answers": {
-          "name": "answers",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "player_id": {
           "name": "player_id",

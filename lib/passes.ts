@@ -22,7 +22,7 @@ export const offer = (knows: boolean, now = Date.now()): Offer => (knows || now 
 /** What a page asked for, or null if that is not for sale. It says what it shows, hours and price. One from before 25 December 2026 says no price, and one from before one could choose no hours either: that showed the price of the longer one. Of the finer one no page said anything more until 26 December 2026. */
 export function wanted({ fine = false, hours, cents }: { fine?: boolean; hours?: number; cents?: number }, now = Date.now()): Pass | null {
   const before = now < GONE ? BEFORE : [];
-  if (cents === undefined) return before.find((p) => !!p.fine === fine && (fine || p.hours === (hours ?? 48))) || null;
+  if (cents === undefined) return before.find((p) => !!p.fine === fine && (fine || p.hours === (hours ?? 48))) || (fine ? DEAR : null); // of the finer one it has shown what offer() says now
   return [...PLAIN, DEAR, ...before].find((p) => !!p.fine === fine && p.hours === hours && p.cents === cents) || null;
 }
 /** The same for answers on top. */

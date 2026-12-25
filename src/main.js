@@ -325,7 +325,7 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     hold(b, e);
-    if (!(to = hud.shop)) fares.talk.press(TOUCH);
+    if (!(to = hud.buys)) fares.talk.press(TOUCH);
   });
   for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => {
     if (!to) return fares.talk.release(true);
@@ -481,7 +481,7 @@ hud.note.onclick = () => (tips.used('address'), fares.repeat());
 const input = { gas: 0, brake: 0, steer: 0, hand: false };
 pad.map = map;
 // the one for talking opens the page about the pass when that is what stands there, as with thumbs: nobody brakes with it
-pad.now = (id) => (id === 'lb' && hud.shop ? 'Enter' : id === 'b' && !map.open ? (fares.answers.now ? 'Digit2' : hud.tuner ? 'Digit0' : null) : null);
+pad.now = (id) => (id === 'lb' && hud.buys ? 'Enter' : id === 'b' && !map.open ? (fares.answers.now ? 'Digit2' : hud.tuner ? 'Digit0' : null) : null);
 const OVER = -Math.PI; // over the right shoulder: the driver sits on the left
 const gaze = { yaw: 0, pitch: -0.06, ty: 0, tp: -0.06, glance: 0 };
 let playing = false, wasReady = false;

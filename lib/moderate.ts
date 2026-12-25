@@ -1,11 +1,12 @@
-// Keeps the drivers' wireless bearable, while an admin has this switched on (moderate in lib/settings.ts). Whatever somebody has said is written down, Jev says whether it could be anything, and if so Claude decides whether it is a strike.
-// Swear words are none: it is about attacks on others, hatred and extreme obscenity (lib/talk/referee.ts). Every strike takes them off the air at once, the next one in the same week for longer. The city server runs this (server/index.ts), and /admin/wireless shows it.
+// Keeps the drivers' wireless bearable, while an admin has this switched on (moderate in lib/settings.ts). Whatever somebody has said is written down, Jev says whether it could be anything, and if so Claude decides whether it is a strike: first the small one, and then the large one has the last word.
+// Swear words are none: it is about attacks on others, hatred, extreme obscenity, and contacts asked for or given out (lib/talk/referee.ts). Every strike takes them off the air at once, the next one in the same week for longer. The city server runs this (server/index.ts), and /admin/wireless shows it.
 // No sound is ever kept. The words are deleted after 48 hours, whether this is on or not, and they are in no copy of the database (deploy/backup.sh).
 import { sql } from 'drizzle-orm';
 import { FINE, RATE, decode, isFine } from '../src/game/adpcm.js';
 import { rows } from './db';
 import { holds } from './find';
 import { hold, settled } from './settings';
+import { retire } from './strikes';
 import { type Heard, ROLE, type Ruling } from './talk/referee';
 import type { Services } from './talk/services';
 import { ENOUGH, type Outcome, due, tally } from './thanks';
@@ -15,18 +16,18 @@ export const CUTS = [{ mins: 5, is: '5 λεπτά' }, { mins: 60, is: '1 ώρα'
 export const SPAN = 7; // ... in so many days
 const cut = (n: number) => CUTS[Math.min(n, CUTS.length) - 1];
 export const KEEP = 48; // hours that the words are kept
-export const DOUBT = 0.15; // of Jev, from 0 to 1: from here on Claude is asked
+export const DOUBT = 0.15; // of Jev, from 0 to 1: from here on Claude is asked, first the small one ...
+export const SURE = 0.5; // ... and from here on the large one at once: the worst is what has to end first
 const TALK = 180_000, LINES = 6; // how far back Claude is told what others said, and how much of it
 const LATE = 120_000; // when something was wrong for a while: a warning that comes later than this is about nothing any more
 const LEAST = 0.4; // seconds: a slip of the finger
-const TWICE = 'Θα ήταν προειδοποίηση, αλλά τη δεύτερη φορά ακούστηκε αλλιώς.';
 
 export type Kind = Exclude<Ruling['verdict'], 'none'>;
 /** What somebody has just said, as it came from their page: a tenth of a second in each piece, all of them as the others heard it or all of them finer. */
 export type Spoken = { id: string; licence: number; at: number; pieces: Uint8Array[] };
 /** secs: so long they are off the air. next: and so long the next time. */
 export type Strike = { secs: number; next: number; kind: Kind };
-type Outside = { ears: Pick<Services, 'words' | 'doubt' | 'referee'>; told: (id: string, s: Strike) => void; thank?: (id: string) => void; now?: () => number };
+type Outside = { ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal'>; told: (id: string, s: Strike) => void; thank?: (id: string) => void; now?: () => number };
 
 const FULL = 0.7, FAINT = 0.02; // how loud the loudest moment is made, and the faintest that is taken for a voice
 /** As a file that anybody can read. */
@@ -44,36 +45,44 @@ export function sheet(sound: Float32Array[], rate: number) {
   return { file: out, secs: n / rate };
 }
 
-/** Whether something is a strike. Without Jev Claude hears all of it. role: how much it sounds like a real cabbie, if we want to know and Jev has said. */
-export async function judge(ears: Outside['ears'], said: Heard, before: Heard[], cabbies = false): Promise<Ruling & { role: number | null }> {
-  const jev = await ears.doubt(said.text, cabbies).catch((e) => console.warn('[wireless] Jev:', why(e).slice(0, 40))), role = jev?.role ?? null; // no more of it: it could have the words in it
-  return { ...(jev && Math.max(...Object.values(jev.doubt)) < DOUBT ? { verdict: 'none', why: '' } as const : await ears.referee(said, before)), role };
-}
+/** Whether Claude has to say the last word. doubt: the highest of Jev's, or null if it did not answer. small: what the small one thinks, who is not asked when Jev is as good as sure. */
+export const grave = (doubt: number | null, small: Ruling['verdict'] | null) => (doubt !== null && doubt >= SURE) || (small !== null && small !== 'none');
 
-/** Listens, one after the other as they spoke. */
+/** Listens. Several at once, but what one of them says in the order in which they said it, and each line knows what was said before it. */
 export class Moderator {
   private before: (Heard & { at: number })[] = [];
-  private turn: Promise<void> = Promise.resolve();
+  private order: Promise<unknown> = Promise.resolve();
+  private turns = new Map<string, Promise<void>>(); // the last thing that each of them has said, for as long as it takes. In a quarrel one waited for the lines of all the others
   constructor(private o: Outside) {}
-  heard(s: Spoken) {
-    const { file, secs } = wav(s.pieces);
-    if (secs < LEAST) return this.turn;
-    const words = this.o.ears.words(file, secs).then((text) => ({ text, trouble: null }), (e) => ({ text: '', trouble: why(e) })); // several at once, but judged in their order
-    return (this.turn = this.turn.then(async () => this.weigh(s, file, secs, await words)).catch((e) => console.warn('[wireless]', why(e))));
+  heard(s: Spoken): Promise<void> {
+    const { file, secs } = wav(s.pieces), last = this.turns.get(s.id);
+    if (secs < LEAST) return last ?? Promise.resolve();
+    const words = this.o.ears.words(file, secs).then((text) => ({ text, trouble: null }), (e) => ({ text: '', trouble: why(e) }));
+    const before = (this.order = this.order.then(() => words).then((w) => this.note(s, w.text))) as Promise<Heard[]>;
+    const turn = Promise.all([words, before, last]).then(([w, b]) => this.weigh(s, file, secs, w, b)).catch((e) => console.warn('[wireless]', why(e)));
+    this.turns.set(s.id, turn);
+    return turn.then(() => void (this.turns.get(s.id) === turn && this.turns.delete(s.id)));
   }
-  /** Nobody gets a strike for a word that was misheard: it is written down once more, without a hint of what to expect, and that has to be one too. */
-  private async rule(said: Heard, before: Heard[], cabbies: boolean, again: () => Promise<string>) {
-    const { ears } = this.o, r = await judge(ears, said, before, cabbies);
-    if (r.verdict === 'none') return r;
-    const text = await again();
-    if (text !== said.text && (!text || (await ears.referee({ ...said, text }, before)).verdict === 'none')) throw new Error(TWICE);
-    return r;
-  }
-  private async weigh({ id, licence, at }: Spoken, file: Uint8Array<ArrayBuffer>, secs: number, { text, trouble }: { text: string; trouble: string | null }) {
-    if (!text && !trouble) return; // only noise
-    const now = this.o.now?.() ?? Date.now(), before = this.before.filter((b) => at - b.at < TALK).slice(-LINES), { thanks } = await settled();
-    let r: Awaited<ReturnType<typeof judge>> = { verdict: 'none', why: '', role: null };
+  /** Keeps it for those who speak next, and gives what was said just before. */
+  private note({ licence, at }: Spoken, text: string): Heard[] {
+    const before = this.before.filter((b) => at - b.at < TALK).slice(-LINES);
     if (text) this.before = [...before, { licence, text, at }];
+    return before;
+  }
+  /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. role: how much it sounds like a real cabbie, if we want to know and Jev has said. */
+  private async rule(said: Heard, before: Heard[], cabbies: boolean, again: () => Promise<string>): Promise<Ruling & { role: number | null }> {
+    const { ears } = this.o, none = { verdict: 'none', why: '' } as const;
+    const jev = await ears.doubt(said.text, cabbies).catch((e) => console.warn('[wireless] Jev:', why(e).slice(0, 40))); // no more of it: it could have the words in it
+    const role = jev?.role ?? null, doubt = jev ? Math.max(...Object.values(jev.doubt)) : null;
+    if (doubt !== null && doubt < DOUBT) return { ...none, role };
+    if (!grave(doubt, grave(doubt, null) ? null : (await ears.referee(said, before)).verdict)) return { ...none, role };
+    const text = await again();
+    return { ...(text ? await ears.appeal(said, text, before) : none), role };
+  }
+  private async weigh({ id, licence, at }: Spoken, file: Uint8Array<ArrayBuffer>, secs: number, { text, trouble }: { text: string; trouble: string | null }, before: Heard[]) {
+    if (!text && !trouble) return; // only noise
+    const now = this.o.now?.() ?? Date.now(), { thanks } = await settled();
+    let r: Ruling & { role: number | null } = { verdict: 'none', why: '', role: null };
     if (text && now - at > LATE) trouble = 'Άργησε, και δεν ελέγχθηκε.';
     else if (text) r = await this.rule({ licence, text }, before, thanks === 'on', () => this.o.ears.words(file, secs, { terms: [] })).catch((e) => ((trouble = why(e)), r));
     const kind = r.verdict === 'none' ? null : r.verdict, had = kind ? await strikes(id) : [], counts = !kind || !((await settled()).quiet[id] > at); // what they said before they were cut off for the last one is still the same outburst
@@ -93,6 +102,18 @@ export class Moderator {
 
 /** When the strikes were that still count for somebody, the last one first. */
 export const strikes = async (player: string) => (await rows<{ at: number }>(sql`select (extract(epoch from at) * 1000)::float8 as at from talks where player_id = ${player} and strike is not null and counts and at > now() - make_interval(days => ${SPAN}) order by at desc`)).map((r) => r.at);
+
+/** The last quarrel: at least MANY strikes with not more than NEAR minutes from the first to the last of any MANY of them, whoever got them. Null: there was none in the last hours. */
+const MANY = 3, NEAR = 10;
+export async function quarrel(hours = 6) {
+  const all = await rows<{ player: string; at: number }>(sql`select player_id as player, (extract(epoch from at) * 1000)::float8 as at from talks where strike is not null and counts and at > now() - make_interval(hours => ${hours}) order by at`);
+  const close = (i: number) => i >= MANY - 1 && all[i].at - all[i - MANY + 1].at <= NEAR * 60e3, end = all.findLastIndex((_, i) => close(i));
+  if (end < 0) return null;
+  let from = end;
+  while (close(from - 1)) from--;
+  const those = all.slice(from - MANY + 1, end + 1);
+  return { strikes: those.length, drivers: new Set(those.map((t) => t.player)).size, from: those[0].at, to: all[end].at };
+}
 
 /** Off the air until then, or longer if they were already, or with 0 back on it. */
 export async function quieten(who: string, until: number) {
@@ -118,7 +139,7 @@ export async function forgive(strike: string) {
 /** Deletes what is old. */
 export async function prune() {
   const old = sql`at < now() - make_interval(hours => ${KEEP})`;
-  await rows(sql`delete from talks where ${old} and (strike is null or at < now() - make_interval(days => ${SPAN})) returning id`);
+  await rows(sql`delete from talks where ${old} and strike is null returning id`), await retire(SPAN);
   await rows(sql`update talks set text = '', why = '', trouble = null where ${old} and (text <> '' or why <> '' or trouble is not null) returning id`);
 }
 

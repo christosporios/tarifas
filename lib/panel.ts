@@ -120,8 +120,7 @@ export async function change({ radio, ...rest }: { fine?: boolean; radio?: boole
 }
 /** Takes one player off the air until then, or with 0 lets them speak again, with no strikes left. */
 export const silence = (who: string, until: number) => (until ? hold('quiet', who, until) : pardon(who));
-/** Keeps one player out of the city until then, whatever they have paid, or with 0 lets them in again. Who is driving is out at once. A player is a browser: with another one, or without the cookie, they are somebody else. */
-export const ban = (who: string, until: number) => hold('banned', who, until);
+export { ban } from './bans';
 
 // ---- adverts
 /** One for the bus shelters, new or changed. */

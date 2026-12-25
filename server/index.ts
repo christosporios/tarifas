@@ -1,6 +1,7 @@
 // The city server: one WebSocket for each player at /city. Next to it, not in it, runs the web: `npm run city`, port 5181.
 import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { seen } from '../lib/bans';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
 import { lent, look as machine, meter, note, pulse, stroll, ticks } from '../lib/box';
 import { DESK, FRESH, type OnAir, WEB, stamp } from '../lib/city';
@@ -211,10 +212,10 @@ server.on('upgrade', async (req, socket, head) => {
   if (!open) await ready();
   if (socket.destroyed) return;
   if (closing || lines.size >= CROWD || [...lines.values()].filter((l) => l.player === id).length >= EACH) return refuse('503 Service Unavailable');
-  sockets.handleUpgrade(req, socket, head, (ws) => connected(ws, id));
+  sockets.handleUpgrade(req, socket, head, (ws) => connected(ws, id, String(req.headers['x-forwarded-for'] || '')));
 });
 
-function connected(ws: WebSocket, id: string) {
+function connected(ws: WebSocket, id: string, ip: string) {
   const l: Line = { ws, player: id, joined: false, tokens: BURST, heard: true };
   lines.set(ws, l);
   setTimeout(() => l.joined || ws.terminate(), SHY);
@@ -249,6 +250,7 @@ function connected(ws: WebSocket, id: string) {
       traffic.forget(id);
       adverts.dial(id, false); // the other page's: this one says so itself
       if (other) post(other, JSON.stringify({ t: 'out', why: 'elsewhere' } satisfies ToPlayer)), other.ws.close(1000);
+      if (key('DATABASE_URL')) void seen(id, ip).catch((e) => console.warn('[city] address:', why(e))); // also of whoever is kept out: that is how we know them again
       return city.join(id, typeof ticket === 'string' ? ticket : undefined, bought(paid, id));
     }
     if (t === 'listen' && !l.joined) {

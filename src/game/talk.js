@@ -30,7 +30,7 @@ let ready = Promise.resolve(); // the shift has been written down, see record.js
 const post = (path, data, signal) => ready.then(() => fetch('talk/' + path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }));
 const json = async (path, data) => {
   const r = await post(path, data), v = await r.json();
-  if (!r.ok) throw Object.assign(new Error(v.error || r.status), { who: v.who });
+  if (!r.ok) throw Object.assign(new Error(v.error || r.status), { who: v.who, left: v.left });
   return v;
 };
 async function* rows(res) {
@@ -461,8 +461,9 @@ export class Talk {
   /** Passengers have stopped answering, and ENOUGH says why. The driver drives on without. */
   enough(e) {
     if (e.message !== 'enough' || !this.on) return;
-    this.can = { ...this.can, hear: false, speak: false, quick: false, think: false, plain: true, ...(e.who === 'dry' && { packs: null }) }; // and nobody sells answers that we cannot give
-    if (e.who === 'you' && this.can.paid?.left) this.can.paid.left = 0; // used up in another tab
+    this.can = { ...this.can, hear: false, speak: false, quick: false, think: false, plain: true };
+    if (this.can.paid && e.left !== undefined) this.can.paid.left = e.left; // some may have gone in another tab
+    if (this.left || e.who === 'dry') this.can.packs = null; // more of them would not help
     this.over(e.who);
     if (e.who === 'off') void this.look(true).then(() => this.offers(AGAIN)); // as long as they had a pass there was none for sale to them
     else this.offers(AGAIN);
@@ -732,7 +733,7 @@ export class Talk {
     if (first !== undefined && rhythm === 'odd') R.baited = true;
     const over = rhythm === 'rest' || rhythm === 'back';
     if (over) R.run = 0;
-    if (!this.left && this.on && !my.signal.aborted) this.enough({ message: 'enough', who: 'you' }); // that was the last one: better now than after they have told the next story
+    if (!this.left && this.on && !my.signal.aborted && (short || first !== undefined)) this.enough({ message: 'enough', who: 'you' }); // that was the last one: better now than after they have told the next story
     R.openAt = R.t + (over ? 45 : 32) + Math.random() * 20; // the next subject, if this one is over
   }
   async answer(R, rhythm, log, my = (this.abort = new AbortController())) {

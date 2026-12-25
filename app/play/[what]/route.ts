@@ -1,6 +1,7 @@
 // What the game tells us about a shift. Nothing here is needed to play: if it fails, the game goes on.
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
+import { tidy } from '@/lib/bans';
 import { maybeDb } from '@/lib/db';
 import { PLAYER, cookie, count, crowded, limited, ours, sweep, seal, signed } from '@/lib/guard';
 import { secret } from '@/lib/keys';
@@ -42,7 +43,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       if (await crowded(req.headers)) return Response.json({ error: 'enough' }, { status: 429 });
       const s = await start(player, Start.parse(q));
       jar.set(PLAYER, seal(s.player, 'player'), { ...cookie, maxAge: 365 * 86400 });
-      after(sweep);
+      after(sweep), after(() => tidy().catch((e) => console.warn('[play] addresses:', why(e))));
       if (q.by) await count({ [`began:${source(q.by)}`]: 1 }).catch(() => {});
       return ok({ session: s.session });
     }

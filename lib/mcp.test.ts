@@ -20,7 +20,7 @@ const city = createServer((req, res) => {
 await new Promise((r) => city.once('listening', r));
 const HOME = 'https://game.example', SECRETS = { SESSION_SECRET: 'geheim'.repeat(8), ADMIN_PASSWORD: 'ο κωδικός μου εδώ', STRIPE_SECRET_KEY: 'sk_test_verysecret', STRIPE_WEBHOOK_SECRET: 'whsec_verysecret', ANTHROPIC_API_KEY: 'sk-ant-verysecret' };
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SITE_URL: HOME, CITY_URL: `http://127.0.0.1:${(city.address() as { port: number }).port}`, ...SECRETS });
-const { db } = await import('./db'), s = await import('../db/schema'), { RESOURCE, agree } = await import('./connect'), { BY_HAND, TOOLS, serve } = await import('./mcp'), { settled } = await import('./settings'), { loudness } = await import('./files'), { sheet } = await import('./moderate');
+const { db } = await import('./db'), s = await import('../db/schema'), { RESOURCE, agree } = await import('./connect'), { BY_HAND, TOOLS, serve } = await import('./mcp'), { settled } = await import('./settings'), { seen } = await import('./bans'), { loudness } = await import('./files'), { sheet } = await import('./moderate');
 const { POST } = await import('../app/oauth/[what]/route'), { shown } = await import('./codes'), { services } = await import('./talk/services');
 
 // nobody outside is asked anything. The one who writes questions answers with what we want to hear
@@ -29,7 +29,7 @@ globalThis.fetch = async (to, init) => {
   const u = new URL(to instanceof Request ? to.url : to);
   if (u.hostname === '127.0.0.1') return real(to, init);
   if (u.hostname === 'api.elevenlabs.io') return Response.json({ text: `ένα ${(init!.body as FormData).getAll('keyterms').join()}` });
-  if (u.hostname === 'api.typesafe.ai') return Response.json({ answers: { ...('role' in JSON.parse(init!.body as string).questions && { role: { noul: 0.8 }, game: { noul: 0.4 } }), attack: { noul: 0.8 }, hate: { noul: 0.01 }, filth: { noul: 0.3 } } });
+  if (u.hostname === 'api.typesafe.ai') return Response.json({ answers: { ...('role' in JSON.parse(init!.body as string).questions && { role: { noul: 0.8 }, game: { noul: 0.4 } }), attack: { noul: 0.8 }, hate: { noul: 0.01 }, filth: { noul: 0.3 }, contact: { noul: 0.02 } } });
   if (u.hostname !== 'api.anthropic.com') throw new Error('nobody there');
   if (!JSON.parse(String(init!.body)).stream) return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', content: [{ type: 'text', text: '{"verdict":"attack","why":"Απείλησε τον 12"}' }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 900, output_tokens: 90 } });
   const events = [{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1000, output_tokens: 0 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: JSON.stringify(written) } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 200 } }, { type: 'message_stop' }];
@@ -237,10 +237,12 @@ test('the city', async () => {
   await good('silence_driver', { driver: '00000000' });
   assert.deepEqual(await days('quiet'), [[ME, 1]]);
   await good('silence_driver', { driver: '00000000', for: 'week' }), await good('ban_player', { driver: '00000000', for: 'ever' });
+  await seen(ME, '1.2.3.4'), await seen('00000001-0000-4000-8000-000000000001', '1.2.3.4');
   const p = await good('get_player', { driver: '00000000' }), { drivers, kept_out } = await good('get_city');
   assert.deepEqual([await days('quiet'), await days('banned'), kept_out, p.kept_out_until, p.may_not_speak_until], [[[ME, 7]], [[ME, 366]], [{ driver: '00000000', until: 'for good' }], 'for good', p.may_not_speak_until]);
   assert.deepEqual([p.driver, p.taxi, p.driving_now.street, p.shifts, p.hours, p.rides_completed, p.paid_euros, p.pass.kind, drivers[0].driver], ['00000000', 7, 'Σταδίου', 3, 0.5, 3, 3, 'bought', '00000000']);
   assert.equal((await good('get_player', { taxi: 7 })).driver, '00000000');
+  assert.deepEqual([p.same_address.players, p.same_address.last[0].driver, JSON.stringify(p).includes('1.2.3.4')], [1, '00000001', false]); // who, but not from where
   await bad('get_player', { taxi: 8 }, /αυτό το ταξί/), await bad('get_player', {}, /ταξί/), await bad('ban_player', { driver: 'ffffffff' }, /Δεν υπάρχει/);
   await good('silence_driver', { driver: '00000000', for: 'day' }); // an admin may also shorten it
   assert.deepEqual(await days('quiet'), [[ME, 1]]);
@@ -276,6 +278,8 @@ test('what drivers said on the radio, and what came of it', async () => {
   assert.deepEqual([moderation, one.driver, one.reason, off.driver, off.strikes, from_players.map((t: Got) => t.said)], [true, '11111111', 'Απείλησε', '11111111', 1, [LINE, 'κάτι κακό']]);
   assert.deepEqual([(await good('read_wireless', { driver: '11111111' })).from_players.length], [1]);
   await bad('read_wireless', { driver: 'ffffffff' }, /Δεν είπε/);
+  const { by_day, last_24_hours } = (await good('get_stats', { days: 7 })).wireless.strikes;
+  assert.deepEqual([by_day.rows[0].slice(1), last_24_hours.rows.map((r: unknown[]) => r.slice(1))], [[1, 1, 1, 0, 0, 0, 0], [[1, 1]]]);
   const { strikes_by_driver: by } = await good('read_wireless'), look = async (o: object) => (await good('search_wireless', o)).from_players.map((t: Got) => t.said);
   assert.deepEqual([by.drivers, by.got_another_one, by.list[0].driver, by.list[0].strikes.length, by.list[0].fine_lines_since_the_first], [1, 0, '11111111', 1, 0]);
   assert.deepEqual([await look({ text: 'ΚΑΚΟ' }), await look({ driver: '00000000' }), await look({ only: 'strikes' }), await look({ around: one.id }), await look({ at: one.at }), await look({ text: 'τίποτα' })], [['κάτι κακό'], [LINE], ['κάτι κακό'], ['κάτι κακό', LINE], ['κάτι κακό', LINE], []]);
@@ -286,7 +290,7 @@ test('what drivers said on the radio, and what came of it', async () => {
   await good('silence_driver', { driver: '11111111', silent: false }); // who does not drive now
   assert.deepEqual((await settled()).quiet, {});
   const { tried } = await good('try_moderation', { lines: ['ένα', 'δύο'], before: ['κάτι'] });
-  assert.deepEqual([tried.length, tried[0].line, tried[0].doubt.attack, tried[0].claude.verdict], [2, 'ένα', 0.8, 'attack']);
+  assert.deepEqual([tried.length, tried[0].line, tried[0].doubt.attack, tried[0].claude.verdict, tried[0].last_word.verdict, tried[0].reaches_last_word], [2, 'ένα', 0.8, 'attack', 'attack', true]);
   // who talks like a cabbie
   const S = services(() => 'key');
   assert.deepEqual([(await S.doubt('έχει κίνηση', true)).role, (await S.doubt('έχει κίνηση')).role], [0.7, null]); // the mean of how much it is in role and how little about the game

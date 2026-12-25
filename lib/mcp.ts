@@ -21,6 +21,7 @@ import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from 
 import { left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
 import { type Away, LONG_RIDE, RINGS, afar } from './afar';
+import { sharing } from './bans';
 import { db, rows } from './db';
 import { DID, KINDS, type Kind, met, talk } from './events';
 import { HEAVY, Refused, file, fit, loudness } from './files';
@@ -30,7 +31,7 @@ import { HEARD, lines, understood } from './hearing';
 import { key } from './keys';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
-import { CUTS, DOUBT, KEEP, ONLY, SPAN, type Talk, forgive as takeBack, transcript, wireless } from './moderate';
+import { CUTS, DOUBT, KEEP, ONLY, SPAN, SURE, type Talk, forgive as takeBack, grave, quarrel, transcript, wireless } from './moderate';
 import { COPIES, type Day, FEE, RATE, SERVER, money, spent, total } from './money';
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
 import { DEAR, PACKS, PLAIN } from './passes';
@@ -41,6 +42,7 @@ import { aired, daily, drop as dropAd, radioAdverts, turnOn } from './radio';
 import { MOST, settled } from './settings';
 import { NAME } from './site';
 import { done, guesses, hourly, stats, type Asked, type Shares } from './stats';
+import { KINDS as FOR, given } from './strikes';
 import { RHYTHMS } from './talk/ask';
 import { WRITERS, services, type Writer } from './talk/services';
 import { EVER, type Term, until } from './terms';
@@ -101,10 +103,10 @@ export const TOOLS: Record<string, Tool> = {
   // ---- reading
   get_stats: tool({
     title: 'Statistics', reads: true,
-    about: 'The numbers of the panel: players, new players, hours, rides, stories and answers in the last 7, 14, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices; how much of the time was played on each level of picture quality; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what came in and what was left of it each day, in euros; what today has cost in dollars; whether drivers talk to each other on the wireless; how many met the small things that happen on the road, such as children with carols and alcohol tests, and what they made of them; how many were driving and waiting over the last 1, 7 or 30 days; and how far from the centre they drove and how far the rides went in the same time. To see who is driving right now use get_city.',
+    about: 'The numbers of the panel: players, new players, hours, rides, stories and answers in the last 7, 14, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices; how much of the time was played on each level of picture quality; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what came in and what was left of it each day, in euros; what today has cost in dollars; whether drivers talk to each other on the wireless, and how many strikes they got for what they said there; how many met the small things that happen on the road, such as children with carols and alcohol tests, and what they made of them; how many were driving and waiting over the last 1, 7 or 30 days; and how far from the centre they drove and how far the rides went in the same time. To see who is driving right now use get_city.',
     takes: z.strictObject({ days: z.union([z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(30), crowd_days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the lists of how many were in the city, and how far from its centre, go') }),
     async run({ days, crowd_days }) {
-      const [s, now, crowd, hours, small, cash, air, away] = await Promise.all([stats(days), live(), history(crowd_days as Range), hourly(), met(days), money(days), talk(days), afar(crowd_days as Range)]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
+      const [s, now, crowd, hours, small, cash, air, bad, away, ips] = await Promise.all([stats(days), live(), history(crowd_days as Range), hourly(), met(days), money(days), talk(days), given(days), afar(crowd_days as Range), sharing()]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
       const sums = (d: Day) => [d.sold, ...[d.paid, d.vat, d.stripe, d.claude, d.voice, d.server, d.profit].map((v) => n1(v, 2))];
       const names = new Map(top.length ? (await (await db()).select({ id: prompts.id, el: prompts.el }).from(prompts).where(inArray(prompts.id, top.map((q) => q.id)))).map((p) => [p.id, p.el]) : []);
       const percent = (of: Shares) => of.map((v) => (v === null ? null : n1(v * 100)));
@@ -130,11 +132,17 @@ export const TOOLS: Record<string, Tool> = {
           columns: ['day', 'payments', 'paid', 'vat', 'stripe', 'claude', 'voice', 'server', 'profit'],
           rows: known.map((d) => [d.day, ...sums(d)]), all_days_together: sums(total(known)),
         },
+        ip_addresses: { means: 'From which players came to the city in the last 30 days: of one player alone, of two to four, of five or more. The more are shared, the more strangers a ban by address would hit.', known: ips.addresses, of_one_player: ips.one, of_two_to_four: ips.few, of_five_or_more: ips.many },
         wireless: {
           means: 'spoke: different drivers. times: how often they pressed the key. minutes_of_dialogue: of the stretches of five minutes in which two or more spoke. again: spoke on more than one of these days',
           counted_since: when(air.since), spoke: air.people, heard: air.heard, again: air.again,
           by_day: { columns: ['day', 'spoke', 'times', 'minutes_of_dialogue'], rows: air.days.filter((d) => air.since && d.day >= when(air.since)!.slice(0, 10)).map((d) => [d.day, d.people, d.times, d.minutes]) },
           last_24_hours: { columns: ['from', 'spoke', 'times'], rows: air.hours.filter((h) => h.times).map((h) => [when(h.at), h.people, h.times]) },
+          strikes: {
+            means: `Given by AI, see read_wireless. drivers: different ones. then for what, together all that count. not_counted: too soon after another one, or taken back by an admin. Of who got them nothing is known after ${SPAN} days`,
+            by_day: { columns: ['day', 'strikes', 'drivers', ...FOR, 'not_counted'], rows: bad.days.filter((d) => bad.since && d.day >= bad.since).map((d) => [d.day, d.n, d.drivers, ...FOR.map((k) => d.of[k]), d.void]) },
+            last_24_hours: { columns: ['from', 'strikes', 'drivers'], rows: bad.hours.filter((h) => h.n).map((h) => [when(h.at), h.n, h.drivers]) },
+          },
         },
         on_the_road: { means: DID, list: small.map(({ what, players, times, wait, since, how, days: by }) => ({
           what: KINDS[what][1], players, times, first_in_these_days: when(since), ...(wait !== null && { median_seconds_waited: Math.round(wait) }),
@@ -154,7 +162,7 @@ export const TOOLS: Record<string, Tool> = {
     about: 'Who is driving right now (the longest at the wheel first), in which street, how fast and whether with a passenger, in which street that one got in and where they want to go, who of them has paid (pass: `bought`, or the kind of free code that they drive with now; paid_euros: for all passes so far, also those that are over), how many rides each of them has brought to their end, today and ever (rides_completed_today, rides_completed), how many wait in the queue or are just getting in, what time it is in the city, whether it rains there and which streets a market or a march closes, how many other cars there are (with too much to do for the server they become fewer by themselves, not slower), how soon everybody was back on the line when a new version of the city server last took over (last_new_version; whoever is missing there had closed the page or was on a phone that slept), the settings of the city, how often the waiting time that was promised came true, the last payments, and how full the server is (more in get_server). lost_connection: for more than three seconds. kept_out: players whom an admin does not let into the city, and until when. Gives the short name of each driver that get_player, silence_driver, ban_player and expel_driver want.',
     takes: z.strictObject({}),
     async run() {
-      const [s, city, eta, sold, b, last, copy, voice, street] = await Promise.all([settled(), state(), guesses(), sales(), look(), lately(), copied(), left(), streets()]), wrong = [...worries(b, last, copy), ...short(voice)], ids = city?.drivers.map((d) => d.id) || [], [has, rode, out] = await Promise.all([holders(ids), done(ids), barred()]);
+      const [s, city, eta, sold, b, last, copy, voice, street, row] = await Promise.all([settled(), state(), guesses(), sales(), look(), lately(), copied(), left(), streets(), quarrel()]), wrong = [...worries(b, last, copy), ...short(voice)], ids = city?.drivers.map((d) => d.id) || [], [has, rode, out] = await Promise.all([holders(ids), done(ids), barred()]);
       const pass = (id: string) => { const h = has.get(id), now = h?.now; return { pass: now && (now.kind === 'paid' ? 'bought' : now.kind), finer: now?.fine, pass_until: when(now?.until), paid_euros: h?.bought ? euro(h.bought) : null }; };
       const now = Date.now(), hour = hourAt(now), today = dayAt(now), all = city && heads(city), moved = city?.handover;
       return {
@@ -165,6 +173,7 @@ export const TOOLS: Record<string, Tool> = {
           ...(moved && { last_new_version: { at: when(moved.at), taken_over_in_ms: moved.took, were_driving: moved.drove, back_within_3_seconds: moved.back.filter((ms) => ms <= 3000).length, half_of_them_after_ms: moved.back[moved.back.length >> 1] ?? null, back_later: moved.back.filter((ms) => ms > 3000).length } }),
           drivers: [...city.drivers].sort((a, b) => a.since - b.since).map((d) => ({ driver: d.id.slice(0, 8), taxi: d.licence, since: when(d.since), rides_completed_today: rode.get(d.id)?.today || 0, rides_completed: rode.get(d.id)?.all || 0, at_metres_east_and_south_of_syntagma: d.at, ...brief({ street: street?.[d.licence], with_a_passenger: d.ride, passenger_got_in: d.trip?.street, passenger_goes: d.trip?.name, km_per_hour: d.idle || d.away ? null : Math.round(Math.abs(d.v || 0) * 3.6), with_code: d.paid, ...pass(d.id), lost_connection: d.away, not_at_the_wheel: d.idle, radio_on: d.radio, silenced: d.quiet > 0, ...(d.quiet && { silenced_until: ends(d.quiet) }) }) })),
         } : { city: CITY }),
+        ...(row && { quarrel_on_the_radio: { strikes: row.strikes, drivers: row.drivers, from: when(row.from), until: when(row.to), means: 'The last one in 6 hours with 3 strikes or more in 10 minutes. read_wireless says who and what' } }),
         ...(out.length && { kept_out: out.map((o) => ({ driver: o.player.slice(0, 8), until: ends(o.until) })) }),
         in_the_game: {
           time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: 'A day there takes 20 real minutes. The streets are those of this day and the next. closed_from, until: in real time',
@@ -178,7 +187,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   get_player: tool({
     title: 'One player', reads: true,
-    about: 'All there is to know about one player, whether they are driving now or not: since when they play, shifts, hours and rides, what they have paid, whether they may speak on the radio between drivers and come into the city, their strikes, and the last things they said there. Name one of the two.',
+    about: 'All there is to know about one player, whether they are driving now or not: since when they play, shifts, hours and rides, what they have paid, whether they may speak on the radio between drivers and come into the city, their strikes, and the last things they said there. same_address: who else came to the city from an address of theirs in the last 30 days, which may be the same person in another browser, but also a family, a café or strangers on one mobile network. Name one of the two.',
     takes: z.strictObject({ driver: Driver.optional().describe('The short name from get_city, list_codes or read_wireless'), taxi: z.number().int().min(1).optional().describe('Or the number of the taxi that they drive now') }),
     async run({ driver: name, taxi }) {
       const p = name || taxi ? await player(name || taxi!) : null;
@@ -188,6 +197,7 @@ export const TOOLS: Record<string, Tool> = {
         ...brief({ may_not_speak_until: p.quiet && ends(p.quiet), kept_out_until: p.banned && ends(p.banned) }),
         first_seen: when(p.first), last_seen: when(p.last), shifts: p.shifts, hours: n1(p.seconds / 3600), km: n1(p.km), rides_completed: p.rides, rides_completed_today: p.today, paid_euros: euro(p.bought),
         ...(p.pass && { pass: brief({ kind: p.pass.kind === 'paid' ? 'bought' : p.pass.kind, name: p.pass.name, finer: p.pass.fine, until: when(p.pass.until) }) }),
+        ...(p.known.of && { same_address: { players: p.known.of, last: p.known.near.map((o) => ({ driver: o.id.slice(0, 8), last_seen: when(o.last), ...brief({ kept_out: o.banned }) })) } }),
         strikes: p.strikes, said_in_48_hours: p.lines, from_players: p.said.map((t) => ({ at: when(t.at, 19), ...brief({ said: t.text, trouble: t.trouble, strike: t.strike }) })),
       };
     },
@@ -495,13 +505,15 @@ export const TOOLS: Record<string, Tool> = {
   }),
   try_moderation: tool({
     title: 'Try the referee of the radio', reads: true, world: true,
-    about: `Asks the AI that listens to the radio between drivers what it would say to made-up lines. Nobody gets a strike and nothing is written down. doubt: what Jev says, from 0 to 1; from ${DOUBT} on Claude is asked, whose verdict is the one that counts. Here Claude is always asked, so that the two can be compared.`,
+    about: `Asks the AI that listens to the radio between drivers what it would say to made-up lines. Nobody gets a strike and nothing is written down. doubt: what Jev says, from 0 to 1; from ${DOUBT} on Claude is asked, first the small one (claude), and if that one thinks it is a strike, or the doubt is ${SURE} or more, the large one, whose verdict counts (last_word). Here both are always asked, so that they can be compared. reaches_last_word false: in the game the large one would not have been asked, and it is no strike whatever it says here.`,
     takes: z.strictObject({ lines: z.array(z.string().min(1).max(500)).min(1).max(40), before: z.array(z.string().min(1).max(500)).max(6).default([]).describe('What another driver has said just before each of them') }),
     async run({ lines, before }) {
       const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {})), timed = async <T,>(work: Promise<T>) => { const from = Date.now(); return work.then((v) => ({ ...v, ms: Date.now() - from }), (e) => ({ error: why(e) })); };
       return { tried: await Promise.all(lines.map(async (text) => {
-        const [doubt, claude] = await Promise.all([timed(S.doubt(text, true)), timed(S.referee({ licence: 7, text }, before.map((t) => ({ licence: 12, text: t }))))]);
-        return { line: text, doubt: 'error' in doubt ? doubt : { attack: n1(doubt.doubt.attack, 2), hate: n1(doubt.doubt.hate, 2), filth: n1(doubt.doubt.filth, 2), ms: doubt.ms }, claude };
+        const said = { licence: 7, text }, earlier = before.map((t) => ({ licence: 12, text: t }));
+        const [doubt, claude, last] = await Promise.all([timed(S.doubt(text, true)), timed(S.referee(said, earlier)), timed(S.appeal(said, text, earlier))]);
+        const most = 'error' in doubt ? null : Math.max(...Object.values(doubt.doubt)), reaches = (most === null || most >= DOUBT) && grave(most, 'error' in claude ? null : claude.verdict);
+        return { line: text, last_word: last, reaches_last_word: reaches, doubt: 'error' in doubt ? doubt : { attack: n1(doubt.doubt.attack, 2), hate: n1(doubt.doubt.hate, 2), filth: n1(doubt.doubt.filth, 2), contact: n1(doubt.doubt.contact, 2), ms: doubt.ms }, claude };
       })) };
     },
   }),

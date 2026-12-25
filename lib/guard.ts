@@ -1,6 +1,6 @@
 // Who is asking, and how much they may still ask for. Every conversation costs money, so nothing here is open to the world.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { or, sql } from 'drizzle-orm';
+import { type SQL, or, sql } from 'drizzle-orm';
 import { usage } from '../db/schema';
 import { db, rows } from './db';
 import { type Tx, alone, longer } from './hours';
@@ -56,8 +56,8 @@ const LIMITS = {
 export type Kind = keyof typeof LIMITS;
 /** Where the answers of one pass are counted, or those that were bought on top. day: when it was made. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. answers: how many it is good for. null: for PAYING. */
 export type Pot = { id: string; day: string; free: boolean; answers: number | null };
-/** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good, and last what was bought on top, which is never over. at: when the books said so. */
-export type Paid = { id: string; code: string | null; until: number; fine?: number; free: boolean; pots: Pot[]; at: number };
+/** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good, and last what was bought on top, which is never over. at: when the books said so. took: where the last thing was counted, for undo(). */
+export type Paid = { id: string; code: string | null; until: number; fine?: number; free: boolean; pots: Pot[]; at: number; took?: { day: SQL; key: string } };
 /** What a pass is good for that was sold before one bought answers by number, in shares of one player for a day, and every day one that was given. Nobody was meant to get there:
     1500 answers are twelve hours of talking without a break. It is for a program that talks, or a pass that is passed around. */
 const PAYER = 10;
@@ -79,10 +79,9 @@ async function purse(paid: Paid, kind: Kind) {
 }
 /** How many answers somebody has left, in all that they have. */
 export const left = async (paid: Paid) => (await counts(paid, 'turn')).reduce((sum, p) => sum + Math.max(0, p.most - p.n), 0);
-/** No passenger answered, and that was our fault: it does not count. The last one was taken from the last that has any. */
-export async function undo(paid: Paid) {
-  const last = (await counts(paid, 'turn')).findLast((p) => p.n > 0);
-  if (last) await rows(sql`update usage set n = n - 1 where day = ${last.day} and key = ${last.key} and n > 0 returning n`);
+/** Whoever has it has heard nothing for the last one: it does not count. */
+export async function undo({ took }: Paid) {
+  if (took) await rows(sql`update usage set n = n - 1 where day = ${took.day} and key = ${took.key} and n > 0 returning n`);
 }
 
 /** Counts one more. 'you': this player has had enough. 'off': passengers only talk to those with a pass or keys of their own. What is refused is not counted. A ride is written down for anybody.
@@ -98,6 +97,7 @@ export async function limited(kind: Kind, player: string, headers: Headers, { ow
     with a as (${add(`player:${player}:${what}`, each)}), b as (${add(`ip:${where(headers)}:${what}`, address, sql`exists (select from a)`)}), c as (${add(pot, most, sql`exists (select from b)`, when)})
     select (select count(*) from b)::int as you, (select count(*) from c)::int as pot`);
   if (!r.you) return 'you';
+  if (paid) paid.took = { day: when, key: pot };
   if (r.pot) return null;
   if (paid && !own && (await purse(paid, kind)).key !== pot) return limited(kind, player, headers, { paid }); // somebody took the last one of that pass in the same moment, and there is another
   return 'you';

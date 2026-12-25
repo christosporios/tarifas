@@ -265,7 +265,7 @@ test('how many answers are left stands there once they are few, and is said once
 });
 test('after the last answer nobody waits for another story: there is a way to more, and on a phone it stays', () => {
   const { t, notes, toasts, seen, see } = buyer(1);
-  t.count(0), t.enough({ message: 'enough', who: 'you' });
+  t.enough({ message: 'enough', who: 'you', left: 0 }); // the last one went in another tab
   assert.deepEqual([t.on, t.plain, t.wants, notes.at(-1), toasts], [false, true, 'pack', ['enough', 'you'], ['Οι απαντήσεις σας τελείωσαν. Η βάρδιά σας συνεχίζεται.']]);
   assert.deepEqual(seen.at(-1), ['3,50\u00a0€', undefined, true]);
   t.chance = 0;
@@ -275,6 +275,9 @@ test('what nobody can give now is not sold, and a code that was given says what 
   const { t, seen } = buyer(3);
   t.enough({ message: 'enough', who: 'dry' });
   assert.deepEqual([t.wants, t.price, seen.filter((s) => s[2] === true)], [null, null, []]);
+  const crowd = buyer(8);
+  crowd.t.enough({ message: 'enough', who: 'you', left: 7 }); // too many from one address, and more answers would not help
+  assert.deepEqual([crowd.toasts, crowd.t.left, crowd.t.wants], [['Για σήμερα τα είπατε όλα. Η βάρδιά σας συνεχίζεται.'], 7, null]);
   const free = buyer(undefined, undefined);
   delete free.t.can.packs;
   free.t.enough({ message: 'enough', who: 'you' });

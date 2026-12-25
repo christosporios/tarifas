@@ -1,6 +1,7 @@
 // Everything about one player at one glance, for the card that opens in /admin from wherever they stand (app/admin/(in)/player.tsx), and for Claude.
 // A player is a browser, not a person: whoever deletes the cookie is somebody new.
 import { sql } from 'drizzle-orm';
+import { around } from './bans';
 import { state, streets } from './city';
 import { holders, type Holder } from './codes';
 import { rows } from './db';
@@ -15,6 +16,7 @@ export type Player = {
   quiet: number; banned: number; // until when they may not speak on the radio, and not come in, or 0
   first: number | null; last: number | null; shifts: number; seconds: number; km: number; rides: number; today: number;
   pass: Holder['now']; bought: number; // cents
+  known: Awaited<ReturnType<typeof around>>; // their addresses, and who else came from there
   strikes: number; said: Pick<Talk, 'id' | 'at' | 'text' | 'strike' | 'trouble'>[]; lines: number; // the last things they said on it, and how many there are
 };
 const WHOLE = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/, SHORT = /^[\da-f]{8}$/, LAST = 5;
@@ -30,16 +32,16 @@ export async function named(name: string): Promise<string | null> {
 export async function player(who: string | number): Promise<Player | null> {
   const city = await state(), here = city?.drivers.find((d) => (typeof who === 'number' ? d.licence === who : d.id.startsWith(who))), id = here?.id || (typeof who === 'string' && (await named(who)));
   if (!id) return null;
-  const now = Date.now(), [[p], [s], rode, has, bad, talks, { quiet, banned }, street] = await Promise.all([
+  const now = Date.now(), [[p], [s], rode, has, bad, talks, { quiet, banned }, street, known] = await Promise.all([
     rows<{ first: number; last: number }>(sql`select (extract(epoch from created_at) * 1000)::float8 as first, (extract(epoch from seen_at) * 1000)::float8 as last from players where id = ${id}`),
     rows<{ shifts: number; seconds: number; km: number }>(sql`select count(*)::int as shifts, coalesce(sum(seconds), 0)::int as seconds, coalesce(sum(km), 0)::float8 as km from sessions where player_id = ${id}`),
-    done([id]), holders([id]), strikes(id), transcript({ player: id }), settled(), here ? streets() : null,
+    done([id]), holders([id]), strikes(id), transcript({ player: id }), settled(), here ? streets() : null, around(id),
   ]);
   const still = (t = 0) => (t > now ? t : 0), mine = rode.get(id), pass = has.get(id);
   return {
     id, taxi: here?.licence ?? talks.talks[0]?.licence ?? null, here: here ? { since: here.since, street: street?.[here.licence] || '', ride: here.ride, away: here.away } : null,
     quiet: still(quiet[id]), banned: still(banned[id]),
-    first: p?.first ?? null, last: p?.last ?? null, ...s, rides: mine?.all || 0, today: mine?.today || 0, pass: pass?.now || null, bought: pass?.bought || 0,
+    first: p?.first ?? null, last: p?.last ?? null, ...s, rides: mine?.all || 0, today: mine?.today || 0, pass: pass?.now || null, bought: pass?.bought || 0, known,
     strikes: bad.length, said: talks.talks.slice(0, LAST).map(({ id, at, text, strike, trouble }) => ({ id, at, text, strike, trouble })), lines: talks.of || 0,
   };
 }

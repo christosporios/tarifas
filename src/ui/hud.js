@@ -93,6 +93,11 @@ export class Hud {
     const b = this.rc.classList.contains('on') && this.rc.querySelector('.charge button');
     return b ? [b, 'receipt'] : null;
   }
+  /** The same for the button to talk, and for the one of a controller: while there is somebody to talk to they are for that, whatever the last receipt says. */
+  get buys() {
+    const { shop } = this;
+    return shop?.[1] === 'cab' || !this.tk.classList.contains('on') || this.root.classList.contains('plain') ? shop : null;
+  }
   /** While the voices are off it says so for as long as there is somebody to talk to. */
   voices(on) {
     this.tk.querySelector('.off').hidden = on;

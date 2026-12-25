@@ -12,6 +12,7 @@ import { BOUGHT, FINER, HOUR, PACK, type Tx, alone, lay, main, own, put, row } f
 import { key } from './keys';
 import { post, type Bought } from './mail';
 import { OLD, type Pack, type Pass } from './passes';
+import { settled } from './settings';
 import { NAME, SITE } from './site';
 
 const WHAT = 'tarifas-24h'; // the same account at Stripe may sell other things. The name is from when there was one pass, for a day: for how long it is stands beside it
@@ -112,8 +113,8 @@ export async function revoke(payment: string) {
 }
 
 /** Somebody comes back from Stripe, or types in a code: from now on the pass is in this browser and nowhere else. The code that the menu shows brings everything they have there, any other only its own hours and answers. A payment for answers on top is in the browser that has them, and brings everything as well: alone they are good for nothing.
-    ok: it is theirs. wait: Stripe does not have the money yet. over: it was good once. taken: a prize, and somebody else was first. */
-export async function claim(what: string, player: string): Promise<'ok' | 'wait' | 'over' | 'taken' | 'unknown'> {
+    ok: it is theirs. wait: Stripe does not have the money yet. over: it was good once. answers: the same, and what was bought on top of it is theirs now. taken: a prize, and somebody else was first. */
+export async function claim(what: string, player: string): Promise<'ok' | 'wait' | 'over' | 'answers' | 'taken' | 'unknown'> {
   const id = /^cs_[a-z]+_\w{10,250}$/.test(what) ? what : null, code = id ? null : read(what);
   if (!id && !code) return 'unknown';
   const which = id ? eq(passes.id, id) : or(eq(passes.code, code!), eq(passes.mine, code!));
@@ -126,24 +127,27 @@ export async function claim(what: string, player: string): Promise<'ok' | 'wait'
     if (s?.metadata?.what !== WHAT) return 'unknown';
     if (!(await grant(s))) return 'wait';
   }
+  const { banned } = await settled();
   return alone(async (t, now) => {
     const [p] = await t.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(which);
     if (!p) return 'unknown';
+    const mine = p.playerId === player, gone = !!p.until && +p.until <= now;
+    if (p.refundedAt || (gone && mine)) return 'over';
+    if (mine) return 'ok';
+    if (p.playerId && (banned[p.playerId] || 0) > now) return 'over'; // whoever has it is kept out, and this may well be them in another browser
+    const has = await row(t, player, now), theirs = p.playerId ? await row(t, p.playerId, now) : [];
+    if (gone) return !theirs.length && p.kind === 'paid' && (await along(t, p.playerId, player)) ? 'answers' : 'over'; // whoever has another pass there has a newer code
     if (p.kind === 'pack') {
-      if (p.refundedAt) return 'over';
-      if (p.playerId === player) return 'ok';
-      const has = await row(t, player, now);
-      await lay(t, player, (await row(t, p.playerId, now)).reduce(put, has), now, has);
+      if (now - +p.createdAt > 24 * HOUR) return 'over'; // it is for the way back from Stripe. An app keeps it in the address for good, and would take everything back whenever it is opened again
+      await lay(t, player, theirs.reduce(put, has), now, has);
       await along(t, p.playerId, player);
       return 'ok';
     }
-    if (p.refundedAt || (p.until && +p.until <= now)) return 'over';
-    if (p.until && p.playerId === player) return 'ok';
     if (p.kind === 'prize' && p.code === code) { // many have seen it: whoever came second would throw the first out of the cab
       if (p.until) return 'taken';
       await t.update(passes).set({ mine: make() }).where(eq(passes.id, p.id)); // and the first can still take it to another device
     }
-    const has = await row(t, player, now), theirs = p.until ? await row(t, p.playerId, now) : [], it = theirs.find((o) => o.id === p.id);
+    const it = theirs.find((o) => o.id === p.id);
     // the hours of a code that was given begin with the first who types it in. One without a player is from somebody who had everything about them deleted, before those stayed together
     const all = !!it && main(theirs) === it, come = !it ? [own(p, p.until ? +p.until - now : p.hours * HOUR)] : all ? theirs : [it];
     await lay(t, p.playerId, theirs.filter((o) => !come.includes(o)), now);
@@ -152,8 +156,8 @@ export async function claim(what: string, player: string): Promise<'ok' | 'wait'
     return 'ok';
   });
 }
-/** What somebody has bought on top goes where their last pass goes. */
-const along = (t: Tx, from: string | null, to: string) => t.update(passes).set({ playerId: to }).where(and(eq(passes.playerId, from!), PACK));
+/** What somebody has bought on top goes where their last pass goes. Whether there was any. */
+const along = async (t: Tx, from: string | null, to: string) => !!from && (await t.update(passes).set({ playerId: to }).where(and(eq(passes.playerId, from), PACK, isNull(passes.refundedAt))).returning({ id: passes.id })).length > 0;
 
 /** Something Stripe tells us by itself. text: exactly as it came, or the signature does not fit. */
 export async function hear(text: string, signature: string) {

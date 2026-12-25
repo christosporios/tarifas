@@ -295,7 +295,7 @@ export const talks = pgTable('talks', {
   at: timestamp({ withTimezone: true }).notNull(),
   secs: real().notNull(),
   text: text().notNull().default(''),
-  strike: text({ enum: ['attack', 'hate', 'filth'] }), // null: nothing wrong with it
+  strike: text({ enum: ['attack', 'hate', 'filth', 'contact'] }), // null: nothing wrong with it
   why: text().notNull().default(''), // for the admin, in Greek
   counts: boolean().notNull().default(true), // of a strike. Not one for what was said before they were cut off for the one before, and not one that an admin has taken back
   trouble: text(), // why it was not written down, or not checked
@@ -303,6 +303,14 @@ export const talks = pgTable('talks', {
   thanks: text({ enum: ['sent', 'soon', 'most'] }), // what came of it. null: it did not sound like one
   amiss: boolean().notNull().default(false), // an admin says that this was wrong
 }, (t) => [index('talks_at').on(t.at), index('talks_player').on(t.playerId, t.at)]);
+
+/** From which addresses each player came to the city, and when: see lib/bans.ts, which also deletes them. Not tied to `players`: somebody who is kept out and has everything about them deleted is still kept out. */
+export const addresses = pgTable('addresses', {
+  playerId: uuid('player_id').notNull(),
+  ip: text().notNull(), // of the long ones the first half
+  firstAt: now('first_at'),
+  lastAt: now('last_at'),
+}, (t) => [primaryKey({ columns: [t.playerId, t.ip] }), index('addresses_ip').on(t.ip), index('addresses_last').on(t.lastAt)]);
 
 /** Programs that have asked to be connected to the panel, by their own word: anybody can register, and it gives them nothing. See lib/connect.ts. */
 export const connectors = pgTable('connectors', {

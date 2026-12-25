@@ -4,6 +4,7 @@ import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { answers, events, logs, passes, players, prompts, rides, sessions } from '../db/schema';
 import { worth } from '../src/game/tales.js';
+import { forget as forgetAddresses } from './bans';
 import { EDGE } from './city';
 import { db } from './db';
 import { alone } from './hours';
@@ -108,4 +109,5 @@ export async function forget(player: string) {
   const nobody = randomUUID();
   await alone((t) => t.update(passes).set({ playerId: nobody }).where(eq(passes.playerId, player))); // the books only say that somebody paid. All that they had stays together: the code from the menu still brings it back
   await d.delete(players).where(eq(players.id, player));
+  await forgetAddresses(player);
 }

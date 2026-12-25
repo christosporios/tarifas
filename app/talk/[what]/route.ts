@@ -158,7 +158,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     const paid = mine ? null : await held(player), alone = what === 'turn' && (parsed.data as Turn).rhythm === 'alone'; // nobody has said anything to them, so it is not an answer, and is counted with the other things that they say by themselves
     const tired = !mine && dry() && what !== 'judge' ? 'dry' : await limited(alone ? 'speak' : (what as keyof typeof ASK), player, req.headers, mine ? { own: true } : { paid });
     if (alone && tired === 'you') return lines(req, async (out) => out({ t: 'end' })); // they keep it to themselves, and still answer
-    if (tired) return json({ error: 'enough', who: tired }, 429);
+    if (tired) return json({ error: 'enough', who: tired, ...(paid && !paid.free && { left: await left(paid) }) }, 429); // left: there may be some, and it is something else that has run out
     /** Whose account is empty, if that is what went wrong. */
     const empty = async (why: string | undefined, account: 'claude' | 'voice') => {
       if (!why || !DRY.test(why)) return null;
@@ -204,9 +204,10 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     return lines(req, async (out, gone) => {
       const voice = can.speak ? S.voice(t.who, t.english) : null, kept = heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), has = async () => out({ t: 'left', n: await left(paid!) }), counts = paid && !paid.free && !alone;
       const [news] = await Promise.all([about(t.prompt).catch(() => undefined), counts && has().catch(() => {})]);
-      let quick: Quick = {}, reply = '', failed = '';
+      let quick: Quick = {}, reply = '', failed = '', words = false; // words: they have heard some, or the page has something recorded that is all the answer
       await answer(S, { ...t, ride: t.scene, news }, (m) => {
         if (m.t === 'quick') quick = m as Quick;
+        words ||= m.t === 'say' || (m.t === 'quick' && !m.reply);
         if (m.t === 'say') reply += m.text;
         if (m.t === 'words' && m.line) reply = m.line as string;
         if (m.t === 'end' && m.error) failed = m.error as string;
@@ -214,7 +215,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       }, gone, voice).finally(() => voice?.close());
       // the page stops reading at the end
       const dried = await empty(failed, voice?.error === failed ? 'voice' : 'claude');
-      if (counts && failed && !reply && !gone.aborted) await undo(paid).then(has).catch(() => {}); // they heard nothing
+      if (counts && !words) await undo(paid).then(has).catch(() => {}); // it broke, or took so long that the page or the driver gave up
       if (dried) out({ t: 'enough', who: dried });
       if (failed) out({ t: 'end', error: failed });
       const id = await kept;

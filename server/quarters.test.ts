@@ -97,7 +97,9 @@ test('whoever runs into a car stops it, whichever quarter it is in', async () =>
   const { s, go, cars } = city(3, town);
   await go(10);
   for (const at of [0, 1, 2]) {
-    const d = town.map((d) => ({ d, c: cars().find((c) => c.at === at && c.v > 3 && Math.hypot(c.x - d.x, c.z - d.z) < 300) })).find((o) => o.c)!, { x, z } = d.d;
+    const near = () => town.map((d) => ({ d, c: cars().find((c) => c.at === at && c.v > 3 && Math.hypot(c.x - d.x, c.z - d.z) < 90) })).find((o) => o.c); // one that is further from everybody may be taken away in the meantime
+    for (let k = 0; k < 60 && !near(); k++) await go(0.5);
+    const d = near()!, { x, z } = d.d;
     Object.assign(s.pages.get(d.d.id)!, { x: d.c.x + 3, z: d.c.z });
     const seen = (s as any).seen.get(d.c.n), { v } = d.c;
     s.hit(d.d.id, seen.id);

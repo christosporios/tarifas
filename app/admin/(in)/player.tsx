@@ -113,10 +113,16 @@ export function Card() {
           {p.pass && <><dt>Πάσο</dt><dd>{p.pass.fine ? NAME : p.pass.kind === 'paid' ? 'Απλό' : `Δωρεάν${p.pass.name ? `, ${p.pass.name}` : ''}`}, ως {when(p.pass.until)}</dd></>}
           {p.strikes > 0 && <><dt>Προειδοποιήσεις</dt><dd>{p.strikes}</dd></>}
           <dt>Κωδικός παίκτη</dt><dd>{p.id.slice(0, 8)}</dd>
+          {p.known.addresses.length > 0 && <><dt>Διεύθυνση IP</dt><dd>{p.known.addresses.map((a) => a.ip).join(', ')}</dd></>}
         </dl>
         {p.said.length > 0 && <section>
           <h3>Τελευταία στον ασύρματο</h3>
           <ul>{p.said.map((l) => <li key={l.id} className={l.strike ? 'bad' : undefined}><span className="soft">{at(l.at, CLOCK)}</span> {l.text || 'Δεν γράφτηκε.'}</li>)}</ul>
+        </section>}
+        {p.known.near.length > 0 && <section>
+          <h3>Από την ίδια διεύθυνση ({n1(p.known.of)})</h3>
+          <p className="soft">Μπορεί να είναι ο ίδιος, μπορεί και άγνωστοι: ένα δίκτυο κινητής το μοιράζονται πολλοί.</p>
+          <ul>{p.known.near.map((o) => <li key={o.id} className={o.banned ? 'bad' : undefined}><Who id={o.id}>Παίκτης {o.id.slice(0, 8)}</Who>, {o.banned ? 'έχει αποκλειστεί' : when(o.last)}</li>)}</ul>
         </section>}
         <p className="links">
           {p.lines > 0 && <Link href={`/admin/wireless?player=${p.id}#log`} onClick={small}>Όλα στον ασύρματο ({n1(p.lines)})</Link>}
