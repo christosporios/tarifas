@@ -1,7 +1,7 @@
 // Thessaloniki's walls, stadiums, statues, airport: what is long, round or stands in the open.
 // Same words as in thessaloniki-landmarks.mjs.
 import fs from 'node:fs';
-import { CONCRETE, GLASS, GLASSY, MARBLE, OFFICE, PUNCHED, ROUGH, SLABS, SLOTS, WHITE, circle, grow, range, rect } from '../site.mjs';
+import { CONCRETE, GLASS, GLASSY, MARBLE, OFFICE, ROUGH, SLABS, SLOTS, WHITE, circle, grow, range, rect } from '../site.mjs';
 import { flag } from '../centre.mjs';
 import { across, light } from '../more.mjs';
 import { BRONZE, limb, person, plinth, rider, turn } from './statues.mjs';
@@ -84,11 +84,14 @@ function masts(S, list, c, h = 38) {
 /** How far a point is from a ring. */
 const apart = (p, ring) => Math.min(...ring.map((a, i) => { const b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return far(p, [a[0] + dx * t, a[1] + dz * t]); }));
 /** Stands in steps round a pitch, on slanting ribs of concrete. */
-function bowl(S, outer, inner, h, { seats, ribs = 7, wall: col = CONCRETE, stripe, steps = 6 }) {
+function bowl(S, outer, inner, h, { seats, ribs = 7, wall: col = CONCRETE, stripe, steps = 6, gate = 0x3c4144 }) {
   S.flood = 0.4;
   S.prism(outer, h - 3.2, h, col, { pat: [SLABS, 2.4, 1.6], holes: [grow(outer, -0.5)] });
   if (stripe) S.prism(grow(outer, 0.06), h - 1.5, h - 0.5, stripe, { holes: [grow(outer, -0.3)] });
-  S.prism(grow(outer, -3.4), 0, h - 3, 0xa39c8e, { pat: [PUNCHED, 4.2, 3.4], lit: 0.3, holes: [inner] });
+  // below the stands: bare concrete, and a gate of sheet metal between every other pair of ribs
+  const back = grow(outer, -3.4);
+  S.prism(back, 0, h - 1.6, 0xb9b1a1, { pat: [SLABS, 3.5, 1.35], holes: [inner] }), S.prism(grow(back, 0.05), 0, 1.2, 0x8b867b, { holes: [grow(back, -1)] });
+  for (const F of S.around(back)) if (F.L > 5) for (let n = Math.max(1, Math.round(F.L / (ribs * 2))), k = 0; k < n; k++) { const u = (F.L * (k + 0.5)) / n; F.box(u - 1.7, u + 1.7, 0, 0.12, 0, 3.3, 0x77736a), F.box(u - 1.45, u + 1.45, 0.05, 0.16, 0, 3, gate, { pat: [SLABS, 0.48, 3.1] }), F.box(u - 0.45, u + 0.45, 0.1, 0.2, 3.5, 4.3, 0xf2efe6); }
   const wide = Math.min(17, ...outer.map((p) => apart(p, inner))) - 0.8;
   for (let k = 0; k < steps; k++) S.prism(grow(inner, ((k + 1) / steps) * wide), 0, 1.2 + ((h - 2) * (k + 1)) / steps, 0x9c968a, { roof: seats[k % seats.length], holes: [grow(inner, (k / steps) * wide)] });
   for (const F of S.around(outer)) { const n = Math.max(1, Math.round(F.L / ribs)); for (let k = 0; k < n; k++) { const u = (F.L * (k + 0.5)) / n, P = (v, y) => [-0.22, 0.22].map((e) => { const p = F.at(u + e, v); return [p[0], y, p[1]]; }); S.skin([[P(-3.2, 0), P(-2, 0)], [P(-0.9, h - 3.2), P(0.1, h - 3.2)]].map(([a, b]) => [a[0], a[1], b[1], b[0]]), col); } }
@@ -134,7 +137,7 @@ function mall(S, [b]) {
   const R = b.rings[0], r = dice(9);
   S.flood = 0.5;
   S.prism(R, 0, 10.4, 0xe6cfa2, { roof: 0xb9b2a2 }), S.prism(grow(R, 0.3), 0, 1, 0xb9a88d), S.prism(grow(R, 0.35), 9.9, 10.9, 0xf2e6cb, { roof: 0xb9b2a2 });
-  for (const F of S.around(R)) { if (F.L < 11) continue; const n = Math.round(F.L / 11), w = F.L / n; for (let k = 0; k < n; k++) { const u = w * (k + 0.5), c = [0xd99a62, 0xc9764f, 0xe9d9b6, 0xdcb27a][Math.floor(r() * 4)]; if (r() < 0.55) F.box(u - w * 0.42, u + w * 0.42, -3, 0.5, 0, 11.2 + r() * 2.4, c); light(F, u, w * 0.5, 0.2, 4.4, { v: 0.5, frame: 0xf2e6cb, flat: true, lit: 0.95 }), light(F, u, 1.6, 6, 8.6, { v: 0.5, frame: 0xf2e6cb }); } }
+  for (const F of S.around(R)) { if (F.L < 11) continue; const n = Math.round(F.L / 11), w = F.L / n; for (let k = 0; k < n; k++) { const u = w * (k + 0.5), c = [0xd99a62, 0xc9764f, 0xe9d9b6, 0xdcb27a][Math.floor(r() * 4)]; if (r() < 0.55) F.box(u - w * 0.42, u + w * 0.42, -3, 0.5, 0, 11.2 + r() * 2.4, c); light(F, u, w * 0.5, 0.2, 4.4, { v: 0.5, frame: 0xf2e6cb, flat: true, lit: 0.95, shop: true, bars: [w / 6, 4.2] }), light(F, u, 1.6, 6, 8.6, { v: 0.5, frame: 0xf2e6cb }); } }
 }
 
 // ---------------------------------------------------------------- statues

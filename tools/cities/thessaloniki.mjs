@@ -8,6 +8,8 @@ const inside = (ring) => (x, z) => G.pointInRing(x, z, ring);
 const upper = inside([[130, -1250], [420, -1060], [700, -890], [980, -640], [1240, -430], [1430, -430], [1560, -700], [1650, -900], [1900, -1220], [1830, -1420], [1650, -1400], [1330, -1230], [1050, -1400], [640, -1480], [300, -1420]]);
 /** The old oil market by the port, and the streets round the covered markets. */
 const ladadika = inside([[-430, -330], [-330, -420], [-215, -350], [-190, -240], [-300, -190], [-440, -250]]);
+/** From the station to the Fair, and the front rows down to the Μέγαρο: blocks of flats from wall to wall. */
+const centre = inside([[-1300, -1500], [-300, -1250], [420, -1060], [1240, -430], [1500, 200], [1500, 1500], [1400, 4300], [600, 4300], [600, 800], [-400, 100], [-1500, -700]]);
 /** Villas with gardens. */
 const panorama = inside([[6300, 3900], [7000, 3300], [8500, 3300], [8500, 5800], [6900, 5800], [6300, 5100]]);
 
@@ -200,6 +202,8 @@ export default {
     { name: /^(Μοναστηρίου|Νέα Μοναστηρίου|26ης Οκτωβρίου|Δενδροποτάμου|Κωνσταντίνου Καραμανλή)$/, kind: 0 },
   ],
   openAir: ['Θερινός Κινηματογράφος Ναταλί', 'Σινέ Άλεξ'],
+  /** Wooden poles: none within the walls below Ολυμπιάδος nor along the sea, where the cables lie under the street; many in the upper town, on the slopes above it and in the villages that the city has swallowed. */
+  poles: (x, z) => (upper(x, z) ? 0.6 : panorama(x, z) ? 0.75 : centre(x, z) ? 0 : z < -2000 || x > 4200 || z > 7600 ? 0.6 : 0.3),
   buses: 'ΟΑΣΘ',
   psv: true,
   metro: {

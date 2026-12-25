@@ -1,6 +1,6 @@
 // The old houses of Thessaloniki: the villas of the Exoches along Vasilissis Olgas, the houses of the bankers in the centre, what the Ottomans left.
 // Same words as in thessaloniki-landmarks.mjs.
-import { ARCHED, ARCHES, GLASS, GLASSY, MARBLE, NEO, ROUGH, SLABS, WHITE, circle, grow, palace, portico, range, rect } from '../site.mjs';
+import { ARCHED, ARCHES, GLASS, GLASSY, MARBLE, NEO, ROUGH, SHOP, SLABS, WHITE, circle, grow, palace, portico, range, rect } from '../site.mjs';
 import { balcony, crown, flag } from '../centre.mjs';
 import { across, dome, facing, light, out } from '../more.mjs';
 import { arch, corner, dice, gabled, lerp, mid, ring, row, uv } from './shapes.mjs';
@@ -151,7 +151,7 @@ const modianoHouse = plain({ h: 13.6, floors: 3, base: 1.4, wall: 0xb87a64, bric
 function redHouse(S, [b]) {
   const R = b.rings[0], wall = 0xb0604c, trim = 0xeadfc9;
   S.flood = 0.6;
-  S.prism(grow(R, -1), 0, 4.2, GLASSY, { pat: [GLASS, 1.7, 4], lit: 0.9 }), S.prism(R, 4.2, 21, wall, { pat: [ROUGH, 0.5, 0.22] }), S.prism(grow(R, 0.35), 4, 4.6, trim), S.prism(grow(R, 0.9), 20.7, 21.2, 0x7c3a2a, { roof: 0xa5563c }), S.prism(grow(R, 0.95), 21.2, 23.2, 0xa5563c, { shape: 0 });
+  S.prism(grow(R, -1), 0, 4.2, GLASSY, { pat: [SHOP, 1.7, 4], lit: 0.9 }), S.prism(R, 4.2, 21, wall, { pat: [ROUGH, 0.5, 0.22] }), S.prism(grow(R, 0.35), 4, 4.6, trim), S.prism(grow(R, 0.9), 20.7, 21.2, 0x7c3a2a, { roof: 0xa5563c }), S.prism(grow(R, 0.95), 21.2, 23.2, 0xa5563c, { shape: 0 });
   for (const F of S.around(R)) {
     if (F.L < 2.5) continue;
     const n = Math.max(1, Math.round(F.L / 3.1)), p = F.L / n;
@@ -184,7 +184,7 @@ function modianoMarket(S, [b]) {
   const q = rect(R), E = S.faces(q);
   for (const F of E) {
     const long = F.L > 40, n = Math.round(F.L / 4.6), p = F.L / n;
-    for (let k = 0; k < n; k++) light(F, p * (k + 0.5), 2.9, 0.4, 5, { v: 0.1, frame: trim, rim: 0.3, lit: 0.95, bars: [1.4, 1.2] }), light(F, p * (k + 0.5), 1.6, 6, 8.6, { v: 0.1, frame: trim, flat: true });
+    for (let k = 0; k < n; k++) light(F, p * (k + 0.5), 2.9, 0.4, 5, { v: 0.1, frame: trim, rim: 0.3, lit: 0.95, shop: true, bars: [1.45, 4.6] }), light(F, p * (k + 0.5), 1.6, 6, 8.6, { v: 0.1, frame: trim, flat: true });
     if (long) continue;
     const m = F.L / 2;
     F.box(m - 6, m + 6, -2, 0.7, 0, 11, wall), light(F, m, 6, 0.2, 7.6, { v: 0.7, frame: trim, rim: 0.6, lit: 1, bars: [1.5, 1.6] }), F.pediment(m - 6.6, m + 6.6, -3, 1.2, 11, 3, trim, wall);
@@ -206,7 +206,7 @@ const yahudi = (S, [b]) => { domes(S, b.rings[0], 6.6, [[10.5, -246, 6.4, 6.6, 2
 const bezesteni = (S, [b]) => {
   const R = b.rings[0], q = rect(R), [F, E] = S.faces(q), D = E.L;
   domes(S, R, 9, [0, 1, 2].flatMap((k) => [0.27, 0.73].map((t) => [...F.at(F.L * ((k + 0.5) / 3), -D * t), 4.1, 9, 1.8])), { wall: 0xc2a27e, lead: LEAD });
-  for (const G of S.faces(q)) { const n = Math.round(G.L / 4.2), p = G.L / n; for (let k = 0; k < n; k++) light(G, p * (k + 0.5), 2.4, 0.3, 3.3, { v: 0.1, frame: 0xe0cfae, lit: 0.9 }), light(G, p * (k + 0.5), 1, 5.6, 7.4, { v: 0.1, frame: 0xe0cfae }); G.box(0, G.L, 0, 1.2, 3.8, 4, 0x7a2e2a); }
+  for (const G of S.faces(q)) { const n = Math.round(G.L / 4.2), p = G.L / n; for (let k = 0; k < n; k++) light(G, p * (k + 0.5), 2.4, 0.3, 3.3, { v: 0.1, frame: 0xe0cfae, lit: 0.9, shop: true, bars: [1.2, 3] }), light(G, p * (k + 0.5), 1, 5.6, 7.4, { v: 0.1, frame: 0xe0cfae }); G.box(0, G.L, 0, 1.2, 3.8, 4, 0x7a2e2a); }
 };
 const alatza = (S, [b]) => {
   const R = b.rings[0];

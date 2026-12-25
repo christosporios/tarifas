@@ -1,23 +1,25 @@
-// The wooden poles that carry electricity and telephone along the quiet streets west of the Kifisos, and along every third one of the other suburbs in the south.
-//   node tools/poles.mjs       after the map of the south, some seconds. Writes public/south/poles.bin, which src/world/poles.js reads
+// The wooden poles that carry electricity and telephone along quiet streets: in Athens along those west of the Kifisos and every third one of the other suburbs in the south. PLACE.poles says where.
+//   [CITY_ID=thessaloniki] node tools/poles.mjs       after the map, some seconds. Writes poles.bin beside the last sheet of the map, which src/world/poles.js reads
 // They stand at the kerb of one side of a street, one behind another through its junctions, where nothing else stands. They are made up: OpenStreetMap has none.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { PLACE } from './cities/index.mjs';
 import { CHUNK, Hash, X0, Z0, pointInRing, rnd } from './geo.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { chains, everything } from './dividers.mjs';
+import { SHEETS } from '../src/game/sheets.js';
+import { inPublic } from './whole.mjs';
 
-const here = (f) => new URL(`../${f}`, import.meta.url), { cos, floor, hypot, max, min, round, sin } = Math, Q = 1 / 50;
-const WEST = -4750, SHARE = 0.34; // x of the Kifisos; east of it that many of the streets
+const LAST = SHEETS.at(-1), { cos, floor, hypot, max, min, round, sin } = Math, Q = 1 / 50;
 export const APART = 33, REACH = 47, NEXT = 12; // metres from one to the next, the longest cable, and how near another pole may stand
 const TRY = [0, 2, -2, 4, -4, 6, -6, 8, -8, 10], KERB = 0.32, CORNER = 7, THICK = 0.2; // metres: where else along the street, from the kerb, from a street that crosses, half a pole and some air
 const CLEAR = 0.45, HIGH = 5.4; // how far cables stay from the walls of houses that are higher than this
 
-/** What stands on the pavements of the south, how much room it takes, the houses, and which places the centre does not have. */
+/** What stands on the pavements of the last sheet, in Athens the south, how much room it takes, the houses, and which places no other sheet has. */
 export function standing() {
   const things = new Hash(6), houses = new Hash(20), put = (x, z, r) => things.insert(x - r, z - r, x + r, z + r, [x, z, r]), T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
-  for (const name of fs.readdirSync(here('public/south/c'))) {
-    const buf = fs.readFileSync(here(`public/south/c/${name}`)), n = buf.readUInt32LE(0), head = JSON.parse(buf.subarray(4, 4 + n)), [i, j] = name.split(/[_.]/).map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
+  for (const name of fs.readdirSync(inPublic(`${LAST}/c`))) {
+    const buf = fs.readFileSync(inPublic(`${LAST}/c/${name}`)), n = buf.readUInt32LE(0), head = JSON.parse(buf.subarray(4, 4 + n)), [i, j] = name.split(/[_.]/).map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
     const s = (k) => { const e = head.s[k]; return e ? new T[e[0]](buf.buffer.slice(buf.byteOffset + 4 + n + e[1], buf.byteOffset + 4 + n + e[1] + e[2] * T[e[0]].BYTES_PER_ELEMENT)) : []; };
     for (const [k, step, r] of [['trees', 4, 0.9], ['lamps', 4, 1.6], ['signals', 5, 1.2], ['stuff', 4, 0.75]]) { const A = s(k); for (let p = 0; p < A.length; p += step) put(ox + A[p] * Q, oz + A[p + 1] * Q, r); }
     for (const [k, r] of [['kiosks', 3.2], ['traffic', 0.7], ['signs', 0.7], ['halts', 3.4]]) for (const [x, z] of head[k] || []) put(ox + x * Q, oz + z * Q, r);
@@ -33,7 +35,7 @@ export function standing() {
       }
     }
   }
-  const centre = new Set(fs.readdirSync(here('public/map/c'))), south = new Set(fs.readdirSync(here('public/south/c')).filter((f) => !centre.has(f)));
+  const others = new Set(SHEETS.slice(0, -1).flatMap((s) => fs.readdirSync(inPublic(`${s}/c`)))), south = new Set(fs.readdirSync(inPublic(`${LAST}/c`)).filter((f) => !others.has(f)));
   return { things, houses, south: (x, z) => south.has(`${floor((x - X0) / CHUNK)}_${floor((z - Z0) / CHUNK)}.bin`) };
 }
 
@@ -62,7 +64,7 @@ export function rows(nav, { things, houses, south }) {
   };
   for (const list of streets.values()) for (const way of chains(nav, list)) {
     const own = new Set(way.edges), [mx, mz] = nav.at(way.edges[0], 0);
-    if (way.len < 40 || (mx > WEST && rnd(way.edges[0].i, 7, 31) > SHARE)) continue;
+    if (way.len < 40 || rnd(way.edges[0].i, 7, 31) > PLACE.poles(mx, mz)) continue;
     const at = (d) => { for (const e of way.edges) { if (d <= e.len) return [e, ...nav.at(e, d)]; d -= e.len; } };
     const [, , , ux, uz] = at(way.len / 2), side = (-uz * 0.6 + ux * 0.8 > 0) ? 1 : -1; // one side of the street for all of it, whichever way it was drawn
     let row = [];
@@ -95,6 +97,6 @@ export function packed({ side, at }) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const t0 = performance.now(), all = rows(everything(), standing()), out = Int16Array.from(all.flatMap(packed)), n = all.reduce((s, r) => s + r.at.length, 0);
-  fs.writeFileSync(here('public/south/poles.bin'), Buffer.from(out.buffer));
-  console.log(n, 'poles in', all.length, 'rows,', all.filter((r) => r.at[0][0] < WEST).reduce((s, r) => s + r.at.length, 0), 'west of the Kifisos;', round(out.byteLength / 1024), 'KB;', round((performance.now() - t0) / 1000), 's');
+  fs.writeFileSync(inPublic(`${LAST}/poles.bin`), Buffer.from(out.buffer));
+  console.log(n, 'poles in', all.length, 'rows;', round(out.byteLength / 1024), 'KB;', round((performance.now() - t0) / 1000), 's');
 }

@@ -1,6 +1,6 @@
 // The famous buildings of Thessaloniki. Written like those of Athens in ../famous.mjs: metres along (u) and out of (v) a wall.
 // The outlines are the map's, and so are the heights where it has them. The rest is from what is written about the buildings, storeys and doors.
-import { ARCHED, ARCHES, CONCRETE, GLASS, GLASSY, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHUTTERS, SLABS, SLOTS, STONE, TILES, WHITE, circle, grow, palace, portico, range, rect, wing } from '../site.mjs';
+import { ARCHED, ARCHES, CONCRETE, GLASS, GLASSY, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHOP, SHUTTERS, SLABS, SLOTS, STONE, TILES, WHITE, circle, grow, palace, portico, range, rect, wing } from '../site.mjs';
 import { balcony, crown, flag, gable, hoods } from '../centre.mjs';
 import { across, dome, facing, light, out, rail } from '../more.mjs';
 import { TOWN } from './thessaloniki-town.mjs';
@@ -27,7 +27,7 @@ const hebrard = (fronts, { bay = 4.5, low = 6.4 } = {}) => (S, own) => {
     // round the corner: a shop under an awning between two pillars, as everywhere in the centre
     for (const E of S.around(R)) if (E.L > 5 && !P.some((p, i) => i && Math.hypot((p[0] + P[i - 1][0]) / 2 - E.at(E.L / 2, 0)[0], (p[1] + P[i - 1][1]) / 2 - E.at(E.L / 2, 0)[1]) < 1)) {
       const n = Math.max(1, Math.round(E.L / 4.6)), w = E.L / n;
-      for (let i = 0; i < n; i++) E.box(w * i + 0.5, w * (i + 1) - 0.5, -0.3, 0.1, 0.3, 3.7, 0x2a2622, { pat: [GLASS, (w - 1) / 2, 3.4], from: 0.3, lit: 0.9 }), E.box(w * i + 0.4, w * (i + 1) - 0.4, -0.1, 1.2, 3.7, 4.3, [0x7a2e2a, 0x2f4f46, 0xd9cfba, 0x33425a][(i + k) % 4], { shape: 3, rh: 0.5, dir: out(E), flood: 0.5 });
+      for (let i = 0; i < n; i++) E.box(w * i + 0.5, w * (i + 1) - 0.5, -0.3, 0.1, 0.3, 3.7, 0x2a2622, { pat: [SHOP, (w - 1) / 2, 3.4], from: 0.3, lit: 0.9 }), E.box(w * i + 0.4, w * (i + 1) - 0.4, -0.1, 1.2, 3.7, 4.3, [0x7a2e2a, 0x2f4f46, 0xd9cfba, 0x33425a][(i + k) % 4], { shape: 3, rh: 0.5, dir: out(E), flood: 0.5 });
     }
     const at = pace(P, bay), pier = 0.95;
     for (let i = 1; i < P.length; i++) { const F = S.face(P[i - 1], P[i], c); F.box(-0.2, F.L + 0.2, -2.6, 0.95, h, h + 1.25, wall, { shape: 3, rh: 1.2, dir: out(F), roof: tiles }); }
@@ -37,7 +37,7 @@ const hebrard = (fronts, { bay = 4.5, low = 6.4 } = {}) => (S, own) => {
       if (i === at.length - 1) F.box(L - pier / 2, L, -0.85, 0, 0, low, wall, { pat: [SLABS, 1.2, 0.55] });
       arch(F, L / 2, r, -0.8, -0.02, spring, low, wall), ring(F, L / 2, r, 0.36, -0.4, 0.06, spring, trim);
       // the shops at the back of the arcade
-      F.box(0.35, L - 0.35, -3.9, -3.6, 0.35, low - 2.1, 0x2a2622, { pat: [GLASS, (L - 0.7) / 3, low - 2.45], from: 0.35, lit: 0.95 });
+      F.box(0.35, L - 0.35, -3.9, -3.6, 0.35, low - 2.1, 0x2a2622, { pat: [SHOP, (L - 0.7) / 3, low - 2.45], from: 0.35, lit: 0.95 });
       // a long balcony over the arches, short ones above
       if (square && i % 3 === 2) balcony(F, 0.3, L - 0.3, low + 0.5, { out: 1, stone: true, col: trim });
       else if (i % 2) balcony(F, 0.5, L - 0.5, y + H + 0.05, { out: 0.85 });

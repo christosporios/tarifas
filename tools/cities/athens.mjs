@@ -89,6 +89,8 @@ export default {
   openAir: ['Σινέ Παρί', 'Ζέφυρος', 'ΒΟΞ', 'Παναθήναια', 'Cine Αθηναία', 'Σινέ Άνεσις (Θερινός)', 'Ελληνίς Cinemax', 'Όασις', 'Αλέκα', 'Cine Αργυρούπολη'],
   /** Open ground where others have been at work: the National Garden, the library of Gennadius with the schools beside it (grounds.js), and the old airport. tools/greens.mjs plants nothing there. */
   tended: (x, z) => SITE.some((r) => inside(r, x, z)) || [[-160, -60, 570, 680], [1078, -555, 1240, -305]].some(([w, n, e, s]) => x > w && x < e && z > n && z < s),
+  /** On how many of the quiet streets round a place there are wooden poles with cables (tools/poles.mjs): on all of them west of the Kifisos. */
+  poles: (x) => (x > -4750 ? 0.34 : 1),
   /** What is painted in the bus lanes. */
   buses: 'ΟΑΣΑ',
   metro: {
