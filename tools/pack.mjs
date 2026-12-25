@@ -1,13 +1,12 @@
 // Compresses the map once, before the site is built, instead of again for every visitor or not at all: that was most of the work of a visit for the server, and a third of what a phone has to download.
-//   usage: node tools/pack.mjs [map | levels | south | pieces]
+//   usage: node tools/pack.mjs [map | levels | south | pieces | towns: map and pieces of all other cities]
 // It goes to public/packed, and next.config.ts sends whoever understands Brotli there. Without it, as at home, everything works as well.
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
 
-const [name = 'map'] = process.argv.slice(2), from = new URL(`../public/${name}/`, import.meta.url), to = new URL(`../public/packed/${name}/`, import.meta.url);
-rmSync(to, { recursive: true, force: true });
+const [asked = 'map'] = process.argv.slice(2), root = new URL('../public/', import.meta.url);
 /** All files of a folder, as small as `quality` makes them. */
-function pack(folder, quality) {
+function pack(from, to, folder, quality) {
   let before = 0, after = 0;
   mkdirSync(new URL(folder, to), { recursive: true });
   for (const { name } of readdirSync(new URL(folder, from), { withFileTypes: true }).filter((f) => f.isFile())) {
@@ -19,8 +18,12 @@ function pack(folder, quality) {
   }
   if (folder) console.log(`${folder}: ${(before / 1048576).toFixed(1)} MB, packed ${(after / 1048576).toFixed(1)} MB`);
 }
-if (name === 'pieces') for (const f of [{ name: '' }, ...readdirSync(from, { withFileTypes: true }).filter((f) => f.isDirectory())]) pack(f.name && f.name + '/', 11);
-else {
-  pack('', 11); // what everybody downloads at the start
-  pack('c/', 9); // the pieces of the city, more than a hundred megabytes: the last fifth would take ten minutes
+for (const name of asked === 'towns' ? globSync('*/map/graph.json', { cwd: root }).flatMap((f) => ['map', 'pieces'].map((of) => `${f.split(/[\\/]/)[0]}/${of}`)) : [asked]) {
+  const from = new URL(`${name}/`, root), to = new URL(`packed/${name}/`, root);
+  rmSync(to, { recursive: true, force: true });
+  if (name.endsWith('pieces')) for (const f of [{ name: '' }, ...readdirSync(from, { withFileTypes: true }).filter((f) => f.isDirectory())]) pack(from, to, f.name && f.name + '/', 11);
+  else {
+    pack(from, to, '', 11); // what everybody downloads at the start
+    pack(from, to, 'c/', 9); // the pieces of the city, more than a hundred megabytes: the last fifth would take ten minutes
+  }
 }

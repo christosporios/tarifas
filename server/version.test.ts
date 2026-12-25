@@ -25,7 +25,8 @@ function needs(file: string, all = new Set<string>(), web = false) {
 const spread = (s: string): string[] => { const m = /^(.*?)\{([^}]+)\}(.*)$/.exec(s); return m ? m[2].split(',').flatMap((x) => spread(m[1] + x + m[3])) : [s]; };
 
 test('all that the city server is made of decides whether it gets a new version', () => {
-  const [, list] = /git ls-tree -r HEAD ([^;]+);/.exec(readFileSync('deploy/up.sh', 'utf8').replace(/\\\n/g, ' '))!, known = list.trim().split(/\s+/).flatMap(spread), all = needs('server/index.ts');
+  const script = readFileSync('deploy/up.sh', 'utf8').replace(/\\\n/g, ' '), [, list] = /git ls-tree -r HEAD ([^;]+) "\$\{@:2\}";/.exec(script)!, [, maps] = /made athens ([^)]+)\)/.exec(script)!;
+  const known = `${list.replace('"$1"', 'athens')} ${maps}`.trim().split(/\s+/).flatMap(spread), all = needs('server/index.ts');
   for (const f of known) assert.ok(existsSync(f), `${f} is in deploy/up.sh, and nowhere else`);
   assert.ok(all.size > 20 && all.has('src/game/nav.js') && all.has('public/map/graph.json'), [...all].join(' '));
   assert.deepEqual([...all].filter((f) => !known.some((k) => f === k || f.startsWith(k + '/'))), []);
@@ -34,7 +35,8 @@ test('all that the city server is made of decides whether it gets a new version'
 test('an open page still gets the files of its own version, whichever folder they are in', () => {
   const [, folders] = /const FOLDERS = \[([^\]]+)\]/.exec(readFileSync('next.config.ts', 'utf8'))!; // the next version says 404 to whoever wants these as they were
   const [, asked] = /@files path (.+)/.exec(readFileSync('deploy/caddy/Caddyfile', 'utf8'))!; // and for these Caddy then asks the one before
-  const paths = asked.split(' '), missing = [...folders.matchAll(/'(\w+)'/g)].map(([, folder]) => `/${folder}/*`).filter((path) => !paths.includes(path));
+  const [, towns] = /const TOWNS = \[([^\]]+)\]/.exec(readFileSync('next.config.ts', 'utf8'))!;
+  const paths = asked.split(' '), missing = [...`${folders},${towns}`.matchAll(/'([\w/]+)'/g)].map(([, folder]) => `/${folder}/*`).filter((path) => !paths.includes(path));
   assert.deepEqual(missing, []);
 });
 

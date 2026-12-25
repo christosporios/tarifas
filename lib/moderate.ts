@@ -145,18 +145,18 @@ export async function prune() {
   await rows(sql`update talks set text = '', why = '', trouble = null where ${old} and (text <> '' or why <> '' or trouble is not null) returning id`);
 }
 
-export type Talk = { id: string; player: string; licence: number; at: number; secs: number; text: string; strike: Kind | null; why: string; counts: boolean; trouble: string | null; role: number | null; thanks: Outcome | null; amiss: boolean };
+export type Talk = { id: string; city: string; player: string; licence: number; at: number; secs: number; text: string; strike: Kind | null; why: string; counts: boolean; trouble: string | null; role: number | null; thanks: Outcome | null; amiss: boolean };
 /** in_role: also those that brought nothing, because the driver had been thanked shortly before, or often enough. */
 export const ONLY = ['strikes', 'unchecked', 'thanked', 'in_role', 'not_in_role', 'marked_wrong'] as const;
 const THOSE = { strikes: sql`t.strike is not null`, unchecked: sql`t.trouble is not null`, thanked: sql`t.thanks = 'sent'`, in_role: sql`t.thanks is not null`, not_in_role: sql`t.role is not null and t.thanks is null`, marked_wrong: sql`t.amiss` };
 /** What an admin looks for in what was said. at: around that moment. page: further back, from the last thing said. */
-export type Look = { player?: string; text?: string; only?: (typeof ONLY)[number]; at?: number; page?: number };
+export type Look = { city?: string; player?: string; text?: string; only?: (typeof ONLY)[number]; at?: number; page?: number };
 const PAGE = 100, AROUND = 40; // before that moment, and as many after it
-const talk = sql`t.id, t.player_id as player, t.licence, (extract(epoch from t.at) * 1000)::float8 as at, t.secs, t.strike, t.counts, t.role, t.thanks, t.amiss`, fresh = sql`t.at > now() - make_interval(hours => ${KEEP})`;
+const talk = sql`t.id, t.city, t.player_id as player, t.licence, (extract(epoch from t.at) * 1000)::float8 as at, t.secs, t.strike, t.counts, t.role, t.thanks, t.amiss`, fresh = sql`t.at > now() - make_interval(hours => ${KEEP})`;
 
 /** What was said in the last 48 hours. The latest first, or around a moment in the order in which it was said. sooner, later: there is more on that side. of: how much there is, not known around a moment. */
-export async function transcript({ player, text = '', only, at, page = 0 }: Look = {}) {
-  const those = sql`from talks t where ${fresh} and ${holds(sql`t.text`, text)} ${player ? sql`and t.player_id = ${player}` : sql``} ${only ? sql`and ${THOSE[only]}` : sql``}`, what = sql`${talk}, t.text, t.why, t.trouble`;
+export async function transcript({ city, player, text = '', only, at, page = 0 }: Look = {}) {
+  const those = sql`from talks t where ${fresh} and ${holds(sql`t.text`, text)} ${city ? sql`and t.city = ${city}` : sql``} ${player ? sql`and t.player_id = ${player}` : sql``} ${only ? sql`and ${THOSE[only]}` : sql``}`, what = sql`${talk}, t.text, t.why, t.trouble`;
   if (at !== undefined) {
     const then = sql`${new Date(at).toISOString()}::timestamptz`;
     const [past, next] = await Promise.all([rows<Talk>(sql`select ${what} ${those} and t.at <= ${then} order by t.at desc, t.id limit ${AROUND + 1}`), rows<Talk>(sql`select ${what} ${those} and t.at > ${then} order by t.at, t.id desc limit ${AROUND + 1}`)]);
