@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ABROAD } from '../src/game/tales.js';
 import { Again } from './talk/again';
-import { answer, enough } from './talk/answer';
+import { answer, enough, line } from './talk/answer';
 import { court, scene, type Question } from './talk/ask';
 import { services, type Quick, type Services, type Trial } from './talk/services';
 
@@ -49,6 +49,22 @@ test('two small things about the passenger are known all the way, and whoever gi
   assert.ok(scene(q({ person })).kept[0].includes('<facts>has no car; has a clarinet</facts>') && !scene(q()).kept[0].includes('<facts>'));
   assert.ok(court(talk, person).startsWith('<passenger>Μαρίνα, a yoga teacher. A woman.</passenger>\n<conversation>\nDriver: Πάμε.'));
   assert.ok(court(talk).startsWith('<conversation>')); // a page from before it was sent
+});
+test('the large model writes the line when the small one declines, says nothing or is too slow, and only then', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const said = async (small: (gone: AbortSignal) => AsyncGenerator<string>) => {
+    const by: string[] = [], S = { think: (_: Question, gone: AbortSignal, __: () => void, how?: Trial) => (by.push(how?.model || 'large'), how ? small(gone) : (async function* () { yield 'Μάλιστα.'; })()) } as unknown as Services;
+    let text = '';
+    try { for await (const p of line(S, q(), new AbortController().signal, () => {})) text += p; } catch { text += ' !'; }
+    return [text, by.length];
+  };
+  assert.deepEqual(await said(async function* () { yield 'Πού'; yield ';'; }), ['Πού;', 1]);
+  assert.deepEqual(await said(async function* () { throw new Error('declined'); }), ['Μάλιστα.', 2]);
+  assert.deepEqual(await said(async function* () {}), ['Μάλιστα.', 2]); // it left out the mark
+  assert.deepEqual(await said(async function* () { yield 'Πού'; throw new Error('gone'); }), ['Πού !', 1]); // half a line has been heard: no second one after it
+  const slow = said(async function* (gone) { await new Promise((_, no) => gone.addEventListener('abort', () => no(new Error('aborted')))); });
+  t.mock.timers.tick(3000);
+  assert.deepEqual(await slow, ['Μάλιστα.', 2]);
 });
 test('for the log it is known when Claude began, and when its first word was there', async () => {
   for (const x of [fake({ marks, reply: true }), fake({ way: 'other', marks })]) { // the second is started twice, and the second time counts

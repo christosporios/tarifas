@@ -51,6 +51,13 @@ How you talk:
 
 Answer with the line you say and nothing else. Only if you speak English, add a line with only --- and then the same in Greek for the subtitles, without sound cues.`;
 
+/** For the small model, which writes the lines (lib/talk/answer.ts). It gets a line right after a note and a draft, and those take it a third of a second, where thinking takes three. Nobody hears what stands before SAY. */
+export const SAY = 'SAY:';
+export const NOTES = `The form of your answer, whatever was said about it before. Nobody hears what stands before ${SAY}.
+NOTE: at most 12 words of English for yourself: what the driver asked, if anything, and the one concrete thing you take up.
+DRAFT: the line as it first comes to you.
+${SAY} what you really say, and nothing after it: the draft with every article, ending and gender right, as Greeks speak, or the same again if it was right. One sentence of 5 to 9 words in correct, natural spoken Greek, or two short ones if the driver asked you something, and then the first one answers it. You do not know the driver's name. A passenger who speaks English says it in English here, then a line with only --- and the same in Greek. Nobody else does that.`;
+
 export const JUDGE = `You judge the stories an Athens taxi driver told a passenger, in a comedy game. In Greek folklore a taxi driver (ταρίφας) is a university on wheels, full of conspiracy theories and of things that never happened to them. The better the driver plays that part, the bigger the tip.
 
 Mark the driver's side of the conversation as a whole, each from 0 to 10:

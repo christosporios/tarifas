@@ -1,6 +1,6 @@
 import { ABROAD } from '../../src/game/tales.js';
 import { LOST, astray, type Question } from './ask';
-import type { Quick, Services, Voice } from './services';
+import { CHEAP, type Quick, type Services, type Voice } from './services';
 
 export const late = <T,>(ms: number, v?: T) => new Promise<T | undefined>((ok) => setTimeout(ok, ms, v));
 
@@ -18,6 +18,21 @@ export function enough(q: Question, quick: Quick) {
   return quick.reply === false || (!/[;?]\s*$/.test(said) && q.asked.length * 5 < drivers);
 }
 
+/** The passenger's line, from the small model. If it declines, breaks off before a word or has none after three seconds, the large one writes it. */
+export async function* line(S: Services, q: Question, signal: AbortSignal, begun: () => void) {
+  const small = new AbortController(), stop = () => small.abort(), slow = setTimeout(stop, 3000);
+  let some = false;
+  signal.addEventListener('abort', stop);
+  try {
+    for await (const p of S.think(q, small.signal, begun, CHEAP)) clearTimeout(slow), (some = true), yield p;
+  } catch (e) {
+    if (some || signal.aborted) throw e;
+  } finally {
+    clearTimeout(slow), signal.removeEventListener('abort', stop);
+  }
+  if (!some && !signal.aborted) yield* S.think(q, signal, begun);
+}
+
 /** One answer: a quick reaction first, then, if it is due, a line of the passenger's own, as text and as sound. */
 export async function answer(S: Services, q: Question, out: (m: Record<string, unknown>) => void, signal: AbortSignal, voice: Voice | null) {
   const t0 = performance.now(), ms = () => Math.round(performance.now() - t0), can = S.can();
@@ -29,7 +44,7 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
     stop = () => mine.abort();
     if (signal.aborted) stop();
     return (async () => {
-      for await (const p of S.think({ ...q, map }, mine.signal, () => now() && (begun = ms()))) into.push(p), now() && wake();
+      for await (const p of line(S, { ...q, map }, mine.signal, () => now() && (begun = ms()))) into.push(p), now() && wake();
     })().catch((e) => now() && (failed = e)).finally(() => now() && ((over = true), wake()));
   };
   // Claude starts at once, without the map, which few answers need. If Jev finds that a quick reaction will do, the unfinished line is dropped.

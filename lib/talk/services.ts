@@ -10,19 +10,21 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
-import { JUDGE, MARKS, PASSENGER, WHICH, court, noAsk, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
+import { JUDGE, MARKS, NOTES, PASSENGER, SAY, WHICH, court, noAsk, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
 import { DOUBTS, GAME, OFTEN, REFEREE, RULING, asked, type Heard, type Role, type Ruling } from './referee';
 import { RATE, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
 /** Forty times cheaper, and good enough to give marks. */
 const SMALL = 'claude-haiku-5-5';
-/** Who can write a passenger's line, and under which name what they use is counted: each has its own price in lib/money.ts. Players hear MODEL. The others can be tried with try_passenger (lib/mcp.ts). */
+/** Who can write a passenger's line, and under which name what they use is counted: each has its own price in lib/money.ts. Players hear CHEAP, and MODEL when that fails. Others can be tried with try_passenger (lib/mcp.ts). */
 export const WRITERS = { [MODEL]: 'claude', 'claude-sonnet-5-6': 'sonnet', [SMALL]: 'haiku' } as const;
 export type Writer = keyof typeof WRITERS;
 /** What can be tried with a writer. rules: in place of PASSENGER. add: said once more at the very end. thinks: whether it may think first, which only the small one can leave out.
  *  mark: they write a few notes first, and what they say comes after this. Nobody hears the notes, aside gets them. */
 export type Trial = { model?: Writer; effort?: 'low' | 'medium' | 'high'; rules?: string; add?: string; thinks?: boolean; mark?: string; aside?: (notes: string) => void };
+/** Who writes what players hear. The large one steps in when this one fails: see line in lib/talk/answer.ts. */
+export const CHEAP: Trial = { model: SMALL, thinks: false, add: NOTES, mark: SAY };
 const SURE = 0.6; // of Jev, from 0 to 1
 const ONCE = { model: MODEL, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } satisfies Partial<Anthropic.Beta.MessageCreateParams>;
 
