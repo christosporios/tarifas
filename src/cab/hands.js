@@ -67,6 +67,7 @@ export function rings(k, places, tie = (g) => g) {
 /** The same thing on the other hand. */
 export function mirrored(g) {
   const flip = g.clone(), ix = flip.index.array;
+  if (g.attributes.color) flip.setAttribute('color', g.attributes.color); // flesh.js paints both at once
   flip.userData = { ...g.userData }; // clone() hands over the same object, and shape() keeps the size of each hand there
   for (const k of ['position', 'normal']) {
     const a = flip.attributes[k];

@@ -1,25 +1,31 @@
 import type { NextConfig } from 'next';
-import { createHash } from 'node:crypto';
+import { createHash, type Hash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+import { ALWAYS, group, MARKED } from './src/version.js';
 
 const FOLDERS = ['map', 'levels', 'south', 'pieces', 'photo', 'voices'], PACKED = ['map', 'levels', 'south', 'pieces']; // these as tools/pack.mjs has compressed them, where it has been
-/** Changes whenever anything in one of the big folders of public/ does. */
-function version(folder: string) {
-  const hash = createHash('sha1'), dir = `${import.meta.dirname}/public/${folder}`;
+/** By group (src/version.js), what changes whenever anything in that group does. */
+function versions(folder: string) {
+  const all: Record<string, Hash> = {}, dir = `${import.meta.dirname}/public/${folder}`;
   if (!existsSync(dir)) throw new Error(`public/${folder} is missing: the game cannot run without it${folder === 'pieces' ? '. node tools/pieces.mjs makes it' : ''}`);
-  for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) if (statSync(`${dir}/${f}`).isFile()) hash.update(f).update(readFileSync(`${dir}/${f}`));
-  return hash.digest('hex').slice(0, 10);
+  for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
+    const of = group(`${folder}/${f}`);
+    if (of !== MARKED && statSync(`${dir}/${f}`).isFile()) (all[of] ??= createHash('sha1')).update(f).update(readFileSync(`${dir}/${f}`));
+  }
+  return Object.entries(all).map(([of, hash]) => [of, hash.digest('hex').slice(0, 8)]);
 }
+/** All versions of today in a folder, as a pattern. Which of them belongs to which file does not matter here: nobody asks for one with the version of another. */
+const today = (files: Record<string, string>, folder: string) => [...new Set(Object.entries(files).filter(([of]) => of.startsWith(folder + '/')).map(([, v]) => v))].join('|');
 
-/** What a browser has to ask for to get the map like that: the version of today, and in Brotli. Nothing at home. */
-function packed(versions: Record<string, string>) {
-  return PACKED.filter((f) => existsSync(`${import.meta.dirname}/public/packed/${f}`)).map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v', value: versions[f] }, { type: 'header' as const, key: 'accept-encoding', value: '.*\\bbr\\b.*' }] }));
+/** What a browser has to ask for to get the map like that: a version of today, and in Brotli. Nothing at home. */
+function packed(files: Record<string, string>) {
+  return PACKED.filter((f) => existsSync(`${import.meta.dirname}/public/packed/${f}`)).map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v', value: `(?:${today(files, f)})` }, { type: 'header' as const, key: 'accept-encoding', value: '.*\\bbr\\b.*' }] }));
 }
 
 export default function config(phase: string): NextConfig {
   // the build loads this more than once
-  if (phase === PHASE_PRODUCTION_BUILD) process.env.FILE_VERSIONS ||= JSON.stringify(Object.fromEntries(FOLDERS.map((f) => [f, version(f)])));
+  if (phase === PHASE_PRODUCTION_BUILD) process.env.FILE_VERSIONS ||= JSON.stringify(Object.fromEntries([...FOLDERS.flatMap(versions), [MARKED, ALWAYS]]));
   const files: Record<string, string> = JSON.parse(process.env.FILE_VERSIONS || '{}');
   const small = packed(files);
   return {
@@ -37,7 +43,7 @@ export default function config(phase: string): NextConfig {
     outputFileTracingExcludes: { '/*': ['node_modules/@electric-sql/**', 'public/**', 'data/**', '.data/**', '.env*', 'tools/**'] },
     // On our own server the web before this one runs on for an hour (deploy/). A page from before asks for its own map: this web does not have it, and says so, and Caddy asks the other one, and then looks among the files that were kept.
     rewrites: async () => ({ beforeFiles: [
-      ...(process.env.BUILD_SHA ? Object.entries(files).map(([f, value]) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v' }], missing: [{ type: 'query' as const, key: 'v', value }], destination: '/not-here' })) : []),
+      ...(process.env.BUILD_SHA ? FOLDERS.map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v' }], missing: [{ type: 'query' as const, key: 'v', value: `(?:${today(files, f)})` }], destination: '/not-here' })) : []),
       ...small.map((ask) => ({ ...ask, destination: `/packed${ask.source}.br` })),
     ] }),
     redirects: async () => [['map', 'city'], ['news', 'questions']].map(([was, is]) => ({ source: `/admin/${was}`, destination: `/admin/${is}`, permanent: false })), // pages of the panel that others have taken in

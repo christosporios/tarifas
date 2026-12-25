@@ -28,12 +28,12 @@ const get = (path: string, fresh = false, method = 'GET', headers = {}) => new P
   // on a connection that was just being closed: a browser asks again, and so do we
   r.on('timeout', () => r.destroy(new Error('5 seconds'))).on('error', (e: Error & { code?: string }) => (r.reusedSocket && e.code === 'ECONNRESET' ? (again++, get(path, true, method, headers).then(ok, no)) : no(e))).end(method === 'POST' ? '{}' : undefined);
 });
-/** The chunk with the game in it, which the page fetches last, and the version of the map that it asks for. */
+/** The chunk with the game in it, which the page fetches last, and the version of the map that it asks for: before src/version.js the whole map had one. */
 async function game(html: string) {
   const names = (text: string) => [...new Set(text.match(/static\/chunks\/[\w.~-]+\.js/g))].map((f) => `/_next/${f}`), first = names(html);
   const found = [...first, ...(await Promise.all(first.map((f) => get(f)))).flatMap((r) => names(r.body))];
   for (const f of new Set(found)) {
-    const map = (await get(f)).body.match(/"map":"([0-9a-f]{10})"/)?.[1];
+    const map = (await get(f)).body.match(/"map(?:\/places\.json)?":"([0-9a-f]{8,10})"/)?.[1];
     if (map) return { chunk: f, map };
   }
   throw new Error('there is no game in this page');
