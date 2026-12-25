@@ -1,4 +1,4 @@
-// The two pages about what one can buy: what it is like to talk to the passengers, and what the better cab has. Only downloaded where something is for sale, with their looks and their pictures.
+// The two pages about what one can buy: the pass with which the passengers answer, and the one with the better cab as well. Only downloaded where something is for sale, with their looks and their pictures.
 import { lasts } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { euros } from './pay.js';
