@@ -1,0 +1,16 @@
+// How passengers ask for a place. Recordings are found by these words, and the web reads them too: it makes the voices.
+
+/** How a map writes the name of a place: without what comes after it, unless the name alone says nothing, as with the stations of the metro. */
+export const signed = (to) => { const [name, where] = to.split(', ').map((t) => t.replace(/^(στ[ηο]ν?|στους|στα) /, '')); return where && /^(μετρό|ηλεκτρικό)$/.test(name) ? where : name; };
+
+/** The ways a passenger asks for a place. Recordings are found by these words. */
+export const asks = (to) => { const To = to[0].toUpperCase() + to.slice(1); return [`Καλησπέρα! ${To}, παρακαλώ.`, `Γεια σας, πάμε ${to};`, `${To}, όσο πιο γρήγορα γίνεται.`]; };
+export const asksEn = (en) => `To ${en}, please.`;
+/** The same for any other place with a name, and for an address. no: the number, 12Α as well, at: in which town, in the south. */
+const ON = [[/^Ιερά Οδός$/, 'στην Ιερά Οδό'], [/^Πλατεία /, 'στην πλατεία '], [/^Πάροδος /, 'στην πάροδο '], [/^Παράδρομος Λεωφόρου /, 'στον παράδρομο της '], [/^(?=Ακτή |Παλαιά )/, 'στην '], [/^/, 'στην οδό ']];
+export const asksPlace = (name, street) => { const [from, to] = ON.find(([like]) => like.test(street)); return `Καλησπέρα. ${name}, παρακαλώ. Είναι ${street.replace(from, to)}.`; };
+export const asksDoor = (street, no, at) => { const to = `${street} ${no}${at ? ', ' + at : ''}`; return [`Καλησπέρα. ${to}, παρακαλώ.`, `Καλησπέρα, ${to}.`, `Καλησπέρα! Πάμε ${to};`][parseInt(no) % 3 || 0]; };
+/** Whether passengers ask for a place of places.json. Nobody takes a cab to the metro, or says a name that long. */
+export const goes = ([name, , kind]) => kind !== 'station' && name.length < 46;
+/** What is recorded of these two, once for each place: all but the greeting, which every voice has. Which of them there are: tools/asked.ts. */
+export const named = (ask) => ask.replace(/^Καλησπέρα[.,!] /, '');

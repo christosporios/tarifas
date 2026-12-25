@@ -1,13 +1,13 @@
 // What grows where the map has nothing: which squares of ten metres are open ground with trees, scrub or grass, and on which of them something is planted. From data/raw/cover.png, what a satellite
-// saw (tools/fetch-hills.py), and the pieces of the map as they are, so nobody has to load the map again. Writes src/world/greens-map.js for src/world/greens.js.
+// saw (tools/fetch-hills.py), and the pieces of the map as they are, so nobody has to load the map again. Writes src/cities/athens/greens-map.js for src/world/greens.js.
 //   usage: node tools/greens.mjs        half a minute. Again when streets or houses change (greens.test.js says so)
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import * as G from './geo.mjs';
-import { SITE, inside } from '../src/world/airfield-plan.js';
+import { SITE, inside } from '../src/cities/athens/airfield-plan.js';
 import { BANDS, CELL, FIRST, LOW, RUN, SIDE, SORTS, TREE, spot } from '../src/world/greens.js';
-import { RIM } from '../src/world/rim-map.js';
+import { RIM } from '../src/cities/athens/rim-map.js';
 import { taken } from '../src/world/works.js';
 
 const { CHUNK, X0, Z0, rnd } = G, Q = 1 / 50, hyp = Math.hypot;
@@ -20,7 +20,7 @@ const LEAST = 3, HOUSE = 9; // squares that are worth it, and metres from the mi
 /** How far the foot of a tree is from each of these, in metres. */
 const CLEAR = { asphalt: 4, walk: 2.2, ped: 2.2, water: 3, pitch: 3, house: 4.5, rail: 7, solid: 4, old: 4 };
 
-const RIMS = fs.readFileSync(new URL('src/world/rim.bin', root)), rims = new Int16Array(RIMS.buffer.slice(RIMS.byteOffset, RIMS.byteOffset + RIMS.length));
+const RIMS = fs.readFileSync(new URL('src/cities/athens/rim.bin', root)), rims = new Int16Array(RIMS.buffer.slice(RIMS.byteOffset, RIMS.byteOffset + RIMS.length));
 /** One piece of the map, as the worker takes it: what is on its ground as triangles, its houses as rings, its trees. rim: with those that tools/rim.mjs put to them. */
 export function piece(i, j, rim = true) {
   const file = ['levels', 'map', 'south'].map((m) => new URL(`public/${m}/c/${i}_${j}.bin`, root)).find((f) => fs.existsSync(f));
@@ -85,7 +85,7 @@ export async function write() {
     for (const r of map.house) add('house', r);
     for (const r of map.old) add('old', r);
   }
-  for (const l of [...read('public/map/landmarks.json'), ...read('src/world/more.json'), ...read('src/world/more-south.json')]) for (const [a, b, c, d] of l.solid || []) add('solid', [[a, b], [c, d]], true);
+  for (const l of [...read('public/map/landmarks.json'), ...read('src/cities/athens/more.json'), ...read('src/cities/athens/more-south.json')]) for (const [a, b, c, d] of l.solid || []) add('solid', [[a, b], [c, d]], true);
   for (const m of ['map', 'south']) {
     for (const s of [...read(`public/${m}/graph.json`).tram.lines.map((l) => line(l.pts, 100)), ...read(`public/${m}/rail.json`).tracks.map((t) => line(t, 10))]) for (let k = 1; k < s.length; k++) add('rail', [s[k - 1], s[k]], true);
   }
@@ -128,6 +128,6 @@ export async function write() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { text, count } = await write();
-  fs.writeFileSync(new URL('src/world/greens-map.js', root), text);
+  fs.writeFileSync(new URL('src/cities/athens/greens-map.js', root), text);
   console.log(`${count.squares} squares, ${count.trees} trees, ${count.bushes} bushes, ${(text.length / 1024) | 0} KB`);
 }

@@ -1,49 +1,32 @@
 // The parts of town that one knows without reading a street sign, and what makes them look it. Used by the workers, the walls and the people on the pavement.
 // Everything follows from the place and the house's own number, so that everybody sees the same. Nothing here is downloaded, and nothing needs a draw call of its own:
 // it goes into the props and the signs of the piece it stands in. Pictures: quarter-pictures.js.
+import { CITY } from '#here';
 import { rnd } from '../../tools/grid.mjs';
 import { layer } from './grounds.js';
+import { EXARCHIA, KASTELLA, KOLONAKI, KOUKAKI, MIKROLIMANO, PASALIMANI, PLAKA, PORT, RIVIERA, SMYRNI } from './looks.js';
 
-// Corners in world metres, along the streets where Athenians would say that one ends and the next begins.
-const RINGS = [
-  [], // 0: anywhere else
-  // Εξάρχεια: Στουρνάρη, Σόλωνος, Ιπποκράτους, round Λόφος του Στρέφη and back over Μετσόβου
-  [[-320, -1321], [-255, -1247], [-233, -1176], [24, -777], [448, -1040], [545, -1200], [499, -1401], [330, -1500], [188, -1500], [70, -1640], [-70, -1670], [-190, -1600]],
-  // Κολωνάκι: Ακαδημίας, Ομήρου, Σίνα, the foot of Λυκαβηττός, Γενναδίου, Βασιλίσσης Σοφίας
-  [[248, -62], [212, -282], [128, -425], [196, -510], [215, -650], [420, -775], [510, -630], [590, -450], [800, -585], [1040, -680], [1215, -620], [1350, -432], [1281, -158], [1078, -86], [966, -58], [715, -36], [505, -22], [376, -42]],
-  // Πλάκα: Μητροπόλεως, Βουλής, Κυδαθηναίων and Φιλελλήνων, Αμαλίας, Διονυσίου Αρεοπαγίτου, the rock
-  [[-640, -30], [-235, 70], [-215, 228], [-150, 262], [-80, 385], [-262, 655], [-480, 672], [-575, 500], [-575, 330], [-730, 235], [-860, 200], [-860, 20], [-797, -20]],
-  // the port of Πειραιάς: from Ακτή Κονδύλη round to Ακτή Μιαούλη, the quays and the first two rows of houses
-  [[-8760, 2790], [-8010, 2790], [-7960, 3300], [-7850, 3420], [-7860, 3600], [-7970, 3770], [-8190, 4080], [-8560, 4330], [-8780, 4330], [-8960, 3500], [-8900, 3340], [-8750, 3000]],
-  // Πασαλιμάνι: all round the basin
-  [[-7640, 3985], [-7400, 4030], [-7320, 4200], [-7345, 4420], [-7300, 4560], [-7380, 4680], [-7560, 4700], [-7700, 4560], [-7880, 4425], [-7900, 4240], [-7790, 4060]],
-  // Μικρολίμανο: the row of houses on the water
-  [[-6745, 4330], [-6745, 4190], [-6700, 4110], [-6640, 4060], [-6570, 4015], [-6480, 4030], [-6430, 4075], [-6340, 4130], [-6380, 4310], [-6500, 4405], [-6700, 4405]],
-  // Καστέλλα: the hill, from Βασιλέως Γεωργίου to the houses over Μικρολίμανο
-  [[-7125, 4005], [-7010, 3990], [-7030, 3870], [-6980, 3790], [-6880, 3740], [-6690, 3780], [-6560, 3920], [-6530, 4030], [-6700, 4420], [-6800, 4440], [-7040, 4350], [-7075, 4180]],
-  // Νέα Σμύρνη: round the park and the squares, down to Αγίας Σοφίας and Αιγαίου
-  [[-2050, 2700], [-1480, 2650], [-1000, 2850], [-950, 3300], [-1200, 3900], [-1800, 4050], [-2100, 3500]],
-  // the Riviera: Ποσειδώνος from Παλαιό Φάληρο on, both sides, and the middle of Γλυφάδα
-  [[-3560, 4440], [-4080, 4800], [-4280, 5190], [-3930, 5620], [-3540, 6020], [-3060, 6370], [-2600, 6730], [-2310, 7090], [-1890, 7440], [-1680, 7760], [-1440, 8080], [-1440, 8400], [-1350, 8790], [-1260, 9160], [-1060, 9540], [-840, 9920], [-650, 10310], [-480, 10680], [-380, 11050], [-30, 11440], [330, 11840], [630, 12190], [980, 12540], [1340, 12880], [1390, 13200], [1390, 13520],
-    [1900, 13520], [1980, 12900], [2050, 12600], [1850, 12250], [1250, 12120], [900, 11960], [620, 11600], [260, 11200], [-60, 10850], [-180, 10500], [-330, 10130], [-520, 9750], [-740, 9380], [-920, 9030], [-1010, 8700], [-1080, 8380], [-1080, 7980], [-1340, 7560], [-1580, 7180], [-2020, 6800], [-2330, 6440], [-2800, 6080], [-3270, 5720], [-3620, 5350], [-3860, 5110], [-3780, 4960], [-3350, 4640]],
-  // Κουκάκι: Ροβέρτου Γκάλλι, Μακρυγιάννη, behind the offices of Συγγρού, Καλλιρρόης, and back along the foot of Φιλοπάππου
-  [[-920, 690], [-770, 745], [-645, 800], [-500, 845], [-470, 920], [-690, 1150], [-925, 1368], [-1075, 1515], [-1215, 1650], [-1450, 1560], [-1480, 1150], [-1200, 1090], [-1145, 1045], [-1031, 935], [-970, 875], [-925, 800]],
-];
+export * from './looks.js';
+
 export const HOMELY = 100; // a wall whose ground floor is flats (`homely` in houses.js) has that much added to the number of its door
-export const EXARCHIA = 1, KOLONAKI = 2, PLAKA = 3, PORT = 4, PASALIMANI = 5, MIKROLIMANO = 6, KASTELLA = 7, SMYRNI = 8, RIVIERA = 9, KOUKAKI = 10;
-const BOXES = RINGS.map((r) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))]);
+const RINGS = CITY.quarters.map(([, r]) => r), BOXES = RINGS.map((r) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))]);
 
-/** Which of them a place is in; 0 for the rest of Athens. */
-export function quarter(x, z) {
-  for (let k = 1; k < RINGS.length; k++) {
+/** Which of them a place is in, or -1. */
+function ring(x, z) {
+  for (let k = 0; k < RINGS.length; k++) {
     const b = BOXES[k], r = RINGS[k];
     if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
     let inside = false;
     for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > z !== r[j][1] > z && x < ((r[j][0] - r[i][0]) * (z - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) inside = !inside;
     if (inside) return k;
   }
-  return 0;
+  return -1;
 }
+/** Which look a place has (looks.js); 0 for the rest of the city. */
+export const quarter = (x, z) => CITY.quarters[ring(x, z)]?.[0] || 0;
+/** And what it does in its own way there, in place of what goes with the look: { paint, awnings, cloth, sheets, dishes, wear, palms }, each like the one of that name here. */
+export const theirs = (x, z) => CITY.quarters[ring(x, z)]?.[2] || NOTHING;
+const NOTHING = {};
 
 const pick = (a, q) => a[Math.min(a.length - 1, Math.floor(q * a.length))];
 const PAINT = [
@@ -60,7 +43,7 @@ const PAINT = [
   [0xeadfc6, 0xf0e8d6, 0xe0cba0, 0xd8cdb8, 0xe6bf8c, 0xf2ead9, 0xdb9f80, 0xc9cfc4, 0xe9d3b4, 0xd9b48e], // cream and ochre of the sixties, a pink or a pale green in between
 ];
 /** What colour a house has there, or nothing if it is as anywhere. */
-export const paint = (b) => (b.q && b.style < 3 ? pick(PAINT[b.q], rnd(b.seed, 46)) : undefined);
+export const paint = (b) => (b.q && b.style < 3 ? pick(b.theirs?.paint || PAINT[b.q], rnd(b.seed, 46)) : undefined);
 /** Where the low houses are old ones, and the map took them for small blocks of flats: how many of ten. */
 const AGED = { [MIKROLIMANO]: 6, [KASTELLA]: 7 };
 export const aged = (b) => b.style === 0 && b.levels < 4 && !b.kept && rnd(b.seed, 47) * 10 < (AGED[b.q] || 0);
@@ -79,7 +62,6 @@ export const CLOTH = [null, null, [0xefe9da, 0xe6dcc6, 0xd9cdb4, 0x365446, 0xf3e
 const PLAIN = 0, ORNATE = 2, PLANT = 7, GLOBE = 14;
 /** Ours, after those of grounds.js: `layer` there says which they are in the end. */
 export const PIC = { words: -4, bits: -5 };
-export const WORDS = ['ΜΕΤΡΟ ΟΧΙ ΤΑΞΙ ΝΑΙ', 'ΤΟ ΝΟΙΚΙ ΜΑΣ ΤΡΩΕΙ', 'ΚΑΤΩ Η ΔΕΥΤΕΡΑ', 'ΕΔΩ ΗΤΑΝ ΕΝΑ ΣΙΝΕΜΑ', 'ΦΕΡΤΕ ΠΙΣΩ ΤΑ ΔΕΝΤΡΑ', 'ΖΗΤΩ Ο ΥΠΝΟΣ', 'ΔΕΝ ΠΩΛΕΙΤΑΙ', 'ΕΙΜΑΣΤΕ ΟΛΟΙ ΕΔΩ'];
 const SPRAYED = 6; // the last two are painted with a roller, large, for high up
 const SPRAY = [0x17181b, 0x17181b, 0xa81a1e, 0x1b3a86, 0x17181b, 0xe9e9e4, 0x5a2f7c], ROLLER = [0xefeee8, 0x17181b, 0xb3202a, 0xefeee8];
 /** One line of writing: which, and so the part of the picture it is on. */
@@ -165,12 +147,12 @@ const PALMS = { [PASALIMANI]: 7, [MIKROLIMANO]: 10, [RIVIERA]: 8 };
 /** Changes the trees of a piece of the map as it comes in; kinds as in grounds.js. ox, oz: its corner. */
 export function plant(c, ox, oz, Q) {
   const T = c.s.trees;
-  if (!T || !Object.keys(PALMS).some((k) => BOXES[k][0] < ox + 250 && BOXES[k][2] > ox && BOXES[k][1] < oz + 250 && BOXES[k][3] > oz)) return;
+  if (!T || !CITY.quarters.some(([look, , o], k) => (o?.palms ?? PALMS[look]) && BOXES[k][0] < ox + 250 && BOXES[k][2] > ox && BOXES[k][1] < oz + 250 && BOXES[k][3] > oz)) return;
   for (let k = 0; k < T.length; k += 4) {
     const kind = T[k + 2];
     if (kind !== ORANGE && kind !== MULBERRY && kind !== PLANE) continue;
     const x = ox + T[k] * Q, z = oz + T[k + 1] * Q;
-    if (rnd(Math.floor(x / 90), Math.floor(z / 90), 48) * 10 >= (PALMS[quarter(x, z)] || 0)) continue;
+    if (rnd(Math.floor(x / 90), Math.floor(z / 90), 48) * 10 >= (theirs(x, z).palms ?? PALMS[quarter(x, z)] ?? 0)) continue;
     const old = rnd(T[k], T[k + 1], 49);
     (T[k + 2] = old < 0.16 ? PALM : FAN), (T[k + 3] = old < 0.16 ? 85 : 42 + 22 * rnd(T[k], T[k + 1], 50)); // from eight metres to fourteen
   }
@@ -208,8 +190,7 @@ const WEAR = [
 WEAR[RIVIERA] = WEAR[MIKROLIMANO] = WEAR[PASALIMANI] = { top: [0xf5f3ee, 0x24324a, 0xe9e2d2, 0x8fb3c9, 0xf5f3ee, 0xc9b594, 0x15161a, 0xe3b7a6], legs: [0xefeae0, 0xd8cfbd, 0x2b3a57, 0x15161a, 0x9db0c4], bag: 0.4, coat: 0.12 };
 WEAR[KOUKAKI] = { top: [0xd9b25c, 0x4c5a3c, 0x5d7ba3, 0xe9e2d2, 0xb9573c, 0x2a2d3a, 0x86b38f, 0x8d8a84, 0xf2efe8], legs: [0x2b3a57, 0x5d7ba3, 0xbfae8a, 0x23262b, 0x3d3f35], bag: 0.7, coat: 0.2 };
 /** Dresses somebody (`look` in people.js) as they do there: black in Εξάρχεια, a good coat in Κολωνάκι, everything from the suitcase in Πλάκα, all of it on their backs in the port, white by the sea, denim and a rucksack in Κουκάκι. */
-export function dressed(who, q, r = Math.random) {
-  const W = WEAR[q];
+export function dressed(who, q, W = WEAR[q], r = Math.random) {
   if (!W || r() < 0.2) return who; // they live there and have other things to think about
   who.top.set(pick(W.top, r())), who.legs.set(pick(W.legs, r()));
   const skirt = who.kind[2] === 1;

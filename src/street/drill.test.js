@@ -5,7 +5,7 @@ import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { dayAt, momentOf } from '../game/clock.js';
 import { Nav } from '../game/nav.js';
 import { plan } from '../game/shut.js';
-import { BOXES, LANTERNS, tend, walls } from '../world/grounds.js';
+import { BOXES, LANTERNS, tend, walls } from '../cities/athens/garden.js';
 import { changed, dress, GATE, PACE, parade, place, ROUND, slow, STAFF, sunday, TOMB, WATCH } from './drill.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../public/map/${f}.json`, import.meta.url), 'utf8')), nav = new Nav().read(read('graph'), read('places'));

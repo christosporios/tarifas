@@ -1,10 +1,10 @@
 // The heart of the map gets extra care: the fountain and lamps of Syntagma, and the Unknown Soldier.
 import * as THREE from 'three';
-import { STONE as MASONRY, WEAVE } from './grain.js';
+import { STONE as MASONRY, WEAVE } from '../../world/grain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { U } from './materials.js';
-import { SMALL } from '../level.js';
-import { place, TOMB } from '../street/drill.js';
+import { U } from '../../world/materials.js';
+import { SMALL } from '../../level.js';
+import { place, TOMB } from '../../street/drill.js';
 import { monument } from './tomb.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

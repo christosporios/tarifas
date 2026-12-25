@@ -1,7 +1,6 @@
 // A GPS for whoever has bought one from a passenger (dealer.js). With a passenger in the cab it leads to where they want to go, and with an empty one to where the driver has put a pin
 // on the paper map. It goes by the same streets as the passengers' own directions (way.js) and knows one thing more: every turn that a sign forbids. Fetched by own.js together with the
 // device (cab/gps.js), for those who have one.
-import { BANS } from './bans.js';
 import { called } from './way.js';
 
 const EVERY = 0.4, SLOW = 1.2, SURE = 4; // seconds from one look at the street to the next, and from one way to the next for a cab that has to turn back; after how many looks somebody has really gone another way
@@ -12,11 +11,12 @@ const BACK = { kind: 'back', side: -1 };
 const PACE = 6.5; // metres a second, lights included
 
 export class Gps {
-  constructor(game) {
+  /** bans: the turns that a sign forbids, src/cities/<id>/bans.js. The passengers go by them too, from now on: two ways for one ride would only be a quarrel. */
+  constructor(game, bans) {
     Object.assign(this, { g: game, ways: game.fares.ways, goal: null, plan: null, to: null, next: 0, travel: 0, strays: 0, routes: 0, lost: 0, asked: null, again: false, there: 0 });
     this.busy = SKY; // seconds
     this.sky = this.on = true;
-    this.ways.heed(BANS); // the passengers go by it too: two ways for one ride would only be a quarrel
+    this.ways.heed(bans);
   }
   /** Where it leads to, or null. */
   get dest() {

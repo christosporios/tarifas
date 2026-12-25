@@ -1,6 +1,6 @@
 // Pictures for the parts of town in quarters.js, painted at start-up like all the others (textures.js): what is written on the walls of Εξάρχεια,
 // bougainvillea and the stands of the souvenir shops for Πλάκα, box trees for Κολωνάκι. N is 512; what is left clear is cut out.
-import { WORDS } from './quarters.js';
+import { LOOK } from '#look';
 
 const N = 512, TAU = Math.PI * 2;
 const RING = Array.from({ length: 13 }, (_, k) => [0.5 + 0.5 * Math.sin(0.3 + (k * TAU) / 12), 0.5 - 0.5 * Math.cos(0.3 + (k * TAU) / 12)]);
@@ -16,7 +16,7 @@ const HAND = {
 /** Eight lines, white: the wall gives them their colour. The last two with a roller, the others with a can. */
 function words(g, r) {
   g.strokeStyle = g.fillStyle = '#fff';
-  WORDS.forEach((text, k) => {
+  LOOK.slogans.forEach((text, k) => {
     const can = k < 6, y0 = N - (k + 1) * 64, all = [...text], step = (N - 20) / all.reduce((s, c) => s + (c === ' ' ? 0.55 : c === 'Ι' ? 0.6 : 1), 0), high = can ? 38 : 48;
     (g.lineWidth = can ? Math.min(6.5, step * 0.2) : Math.min(11, step * 0.3)), (g.lineCap = g.lineJoin = can ? 'round' : 'square');
     if (!can) g.lineJoin = 'miter';

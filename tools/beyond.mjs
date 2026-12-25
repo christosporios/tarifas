@@ -1,11 +1,11 @@
 // The houses round the map, up to a kilometre beyond its edge, so that the city does not end where its streets do: as boxes, like all houses far away (src/world/far.js). From data/raw/beyond.json
-// (tools/fetch-beyond.py). They stand on the net of the hills as src/world/hills.js draws it there. Writes src/world/beyond.bin and beyond.json; tools/pieces.mjs cuts them with the others.
+// (tools/fetch-beyond.py). They stand on the net of the hills as src/world/hills.js draws it there. Writes src/cities/athens/beyond.bin and beyond.json; tools/pieces.mjs cuts them with the others.
 //   usage: node tools/beyond.mjs        some seconds. Again after tools/hills.mjs (beyond.test.js says so) and tools/rim.mjs
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
 import { brimmed, ENDS, settle, unfold } from '../src/world/hills-shape.js';
-import { RIM } from '../src/world/rim-map.js';
+import { RIM } from '../src/cities/athens/rim-map.js';
 
 const root = new URL('../', import.meta.url), at = (f) => new URL(f, root), { CENTRE, SOUTH, CELL, central, makeHeight, rnd, tintIndex } = G, hyp = Math.hypot;
 const SQUARE = 1000, THIN = 600, RING = 1100, LEFT = 0.35, EDGE = 3; // metres; from THIN to RING there are fewer and fewer of them, down to this share. Those of the edge itself count as so far away
@@ -16,7 +16,7 @@ const on = ({ x0, z0, nx, nz }) => (x, z) => x >= x0 && x <= x0 + (nx - 1) * CEL
 
 /** How high the land lies that hills.js draws, round about the map. */
 export function land() {
-  const b = fs.readFileSync(at('src/world/hills/shape.bin')), { points: p, sides } = unfold(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), here = makeHeight(metres('map')), there = makeHeight(metres('south'), SOUTH), city = on(CENTRE), suburbs = on(SOUTH), brim = brimmed(ENDS[1]), own = (x, z) => (central(x, z) ? here : there)(x, z);
+  const b = fs.readFileSync(at('src/cities/athens/hills/shape.bin')), { points: p, sides } = unfold(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), here = makeHeight(metres('map')), there = makeHeight(metres('south'), SOUTH), city = on(CENTRE), suburbs = on(SOUTH), brim = brimmed(ENDS[1]), own = (x, z) => (central(x, z) ? here : there)(x, z);
   const high = Array.from({ length: p.length / 3 }, (_, k) => settle(p[k * 3], p[k * 3 + 1], p[k * 3 + 2], (x, z) => city(x, z) || suburbs(x, z), own, brim)), hash = new G.Hash(500);
   for (const s of sides) for (let k = 0; k < s.length; k += 3) {
     const t = [0, 1, 2].map((e) => [p[s[k + e] * 3], p[s[k + e] * 3 + 2], high[s[k + e]]]), xs = t.map((q) => q[0]), zs = t.map((q) => q[1]), box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
@@ -44,7 +44,7 @@ const floors = (area, seed) => (area < 60 ? 1 + (rnd(seed, 1) < 0.4) : area > 15
 
 /** Those inside the edge that tools/rim.mjs put into the map: from afar the city has them, too. */
 function* inside() {
-  const b = fs.readFileSync(at('src/world/rim.bin')), B = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  const b = fs.readFileSync(at('src/cities/athens/rim.bin')), B = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   for (const [k, [from, n]] of Object.entries(RIM)) {
     const [i, j] = k.split('_').map(Number);
     for (let p = from; p < from + n; ) { const c = B[p + 6], ring = []; for (let q = 0; q < c; q++) ring.push(G.X0 + i * G.CHUNK + B[p + 7 + q * 3] / 50, G.Z0 + j * G.CHUNK + B[p + 8 + q * 3] / 50); yield [B[p + 2] / 10, B[p + 1], ring, true]; p += 7 + c * 3; }
@@ -75,6 +75,6 @@ export function write() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { index, rows } = write();
-  fs.writeFileSync(at('src/world/beyond.bin'), rows), fs.writeFileSync(at('src/world/beyond.json'), `${JSON.stringify(index)}\n`);
+  fs.writeFileSync(at('src/cities/athens/beyond.bin'), rows), fs.writeFileSync(at('src/cities/athens/beyond.json'), `${JSON.stringify(index)}\n`);
   console.log(`${rows.length / 16} houses in ${index.length} squares, ${Math.round(rows.length / 1024)} KB`);
 }

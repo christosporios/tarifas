@@ -92,7 +92,7 @@ export default {
     old: new Set(['Βικτώρια', 'Ομόνοια', 'Αττική']),
     // Stations above the ground, or with a house of their own: no stairs in the pavement, only the sign by the door.
     house: new Set(['Θησείο', 'Πετράλωνα', 'Ταύρος-Ελευθέριος Βενιζέλος', 'Καλλιθέα']),
-    // What already stands in the modelled squares (src/world/syntagma.js): lamps at the corners.
+    // What already stands in the modelled squares (src/cities/athens/syntagma.js): lamps at the corners.
     posts: [-42, -26, 38, 54].flatMap((x) => [-15, 1].map((z) => [x, z])).concat([-30, -8, 18, 40].flatMap((x) => [-46, 32].map((z) => [x, z]))),
     // Line 1 comes out of the ground: stations with platforms on both sides of two tracks, in a cutting, or up on a wall.
     // up: metres from the street to the rails. t: the ways of the two tracks, p: of the platforms, gone: outlines on the map that these stand

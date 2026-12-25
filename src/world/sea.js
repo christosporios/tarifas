@@ -8,7 +8,7 @@ import { heaven } from './sky.js';
 import { height, LAMP } from './lights.js';
 import { N, STEEP } from './waves.js';
 import { SMALL } from '../level.js';
-import { X0, Z0, CHUNK, CELL, SOUTH } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, COAST } from '../../tools/geo.mjs';
 
 const LAMPS = SMALL ? 8 : 16; // so many street lamps at a time are mirrored
 
@@ -19,7 +19,7 @@ export class Sea {
     this.lamps = Array.from({ length: LAMPS }, () => ({ at: new THREE.Vector4(0, 1, 0, 0), tone: new THREE.Vector3(), key: null }));
     const { many } = this, small = !many || q.sea < 8, picture = (data, w, h, format, wrap) => Object.assign(new THREE.DataTexture(data, w, h, format), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: wrap, wrapT: wrap, needsUpdate: true, onUpdate: (t) => ((t.image.data = null), (t.onUpdate = null)) }); // the card has it then
     this.waves = Object.assign(picture(waves, N, N, THREE.RGBAFormat, THREE.RepeatWrapping), { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: small ? 4 : 8 });
-    this.shelter = picture(shelter, SOUTH.nx, SOUTH.nz, THREE.RGFormat, THREE.ClampToEdgeWrapping);
+    this.shelter = picture(shelter, COAST.nx, COAST.nz, THREE.RGFormat, THREE.ClampToEdgeWrapping);
     this.light = { value: new THREE.Vector3() };
     this.material = new THREE.ShaderMaterial({
       name: 'sea', fog: true,
@@ -50,7 +50,7 @@ export class Sea {
         }
         void main(){
           vec3 E = cameraPosition, d = vP - E; float D = length(d); vec3 V = -d / D; vec2 p = vP.xz, f = normalize(V.xz + 1e-6); float c = V.y / max(length(V.xz), .02);
-          vec2 at = (p - vec2(${SOUTH.x0}., ${SOUTH.z0}.)) / ${CELL}. + .5, in_ = at / vec2(${SOUTH.nx}., ${SOUTH.nz}.), e = abs(in_ - .5); vec2 shore = mix(texture2D(tShelter, in_).rg, vec2(1., 0.), step(.5, max(e.x, e.y)));
+          vec2 at = (p - vec2(${COAST.x0}., ${COAST.z0}.)) / ${CELL}. + .5, in_ = at / vec2(${COAST.nx}., ${COAST.nz}.), e = abs(in_ - .5); vec2 shore = mix(texture2D(tShelter, in_).rg, vec2(1., 0.), step(.5, max(e.x, e.y)));
           float open = shore.r, near = smoothstep(420., 330., D) * texture2D(tGround, mod((p - vec2(${X0}., ${Z0}.)) / ${CHUNK * 4}., 1.)).g; // the last metres before the land
           // gusts: patches and long streaks where small waves stand closer
           vec3 g1 = texture2D(tNoise, p * vec2(.00061, .0011) + time * .00023).rgb, g2 = texture2D(tNoise, p.yx * vec2(.0071, .0032) - time * .0011).rgb;

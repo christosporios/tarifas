@@ -1,20 +1,21 @@
 // Cuts the map of public/map into the pieces that a page loads while somebody drives: src/game/pieces.js says which there are. Before the site is built, and before `npm run dev`.
 // The whole map stays where it is: this, the city server, the tests and the big map in /admin read it from there, and whoever makes it need not know of any pieces.
 // The centre and the southern suburbs (public/south) are one map here. Only the houses far away are apart, those of the south in notia/: they come when a cab gets near (src/south.js).
-//   usage: node tools/pieces.mjs
+//   usage: [CITY_ID=thessaloniki] node tools/pieces.mjs
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
-const at = (f) => new URL(f, import.meta.url), raw = (f, sheet = 'map') => readFileSync(at(`../public/${sheet}/${f}`)), read = (f, sheet) => JSON.parse(raw(`${f}.json`, sheet));
 Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') }); // some of what is read here thinks it is in a page
 const { Flow } = await import('../src/game/flow.js'), { LONG, square, toSteps } = await import('../src/game/pieces.js'), { Nav } = await import('../src/game/nav.js');
-const { RIM } = await import('../src/world/rim-map.js'), { fromSteps, SOUTH } = await import('./geo.mjs'), { FAR, FAR_SOUTH } = await import('../src/world/gone.js'), { LOW } = await import('../src/world/known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
-const { border } = await import('../src/game/south.js'), { both } = await import('../src/game/sheets.js');
+const { inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { CENTRE, fromSteps, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [] } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
+const { CITY } = await import('#here'), { border } = await import('../src/game/south.js');
 const { asksDoor, asksPlace, goes, named: words, town } = await import('../src/game/doors.js'), { called } = await import('../src/game/way.js');
 const { dressed } = await import('../src/street/xmas.js'), { closing } = await import('../src/game/shut.js'), { SPOTS } = await import('../src/game/check.js');
 
+const raw = (f, sheet = 'map') => readFileSync(inPublic(`${sheet}/${f}`)), read = (f, sheet) => JSON.parse(raw(`${f}.json`, sheet)), own = (f) => existsSync(inCity(f)) && readFileSync(inCity(f));
 const dm = (v) => Math.round(v * 10), mm = (v) => Math.round(v * 1000) / 1000;
-const MADE = JSON.parse(readFileSync(at('../lib/asked-made.json'), 'utf8')); // tools/street-voices.ts
+const MADE = JSON.parse(CITY.files ? own('asked.json') || '{}' : readFileSync(new URL('../lib/asked-made.json', import.meta.url), 'utf8')); // tools/street-voices.ts; that of Athens was there before there were other cities
 /** A list by whatever `key` says about each. */
 function by(list, key) {
   const out = new Map();
@@ -94,11 +95,12 @@ export function famous(old, more, south = []) {
 const WITH = 1200; // metres from the border within which the ground, the houses and the sea of the south are there on any computer: src/south.js
 /** A building of the south is not seen from where nothing else is there. */
 const there = (l) => { const most = Math.round(border(l) + WITH); return { ...l, seen: most < (l.seen || 2200) ? most : l.seen }; };
-/** The houses far away: src/world/far.js. all, groups: far.bin and far.json. sheet: that of the south, which counts in its own way. */
-export function houses(all, groups, sheet) {
-  const files = new Map(), first = [], index = [], high = new Map(), out = new Set(sheet ? FAR_SOUTH : FAR); // out: famous buildings stand there now
-  if (!sheet) for (let i = 0, k = 0; i < LOW.length; i += 2) high.set((k += LOW[i]), LOW[i + 1] * 10);
-  if (sheet) all = Float64Array.from(all, (v, i) => (i % 8 < 2 ? Math.round((v / sheet.at[2] + sheet.at[i % 8]) * 5) : v)); // to fifths of a metre from Syntagma, as in the centre
+/** The houses far away: src/world/far.js. all, groups: far.bin and far.json. sheet: of the map, each counts in its own way. */
+export function houses(all, groups, sheet = CENTRE) {
+  const files = new Map(), first = [], index = [], high = new Map(), out = new Set(sheet === SOUTH ? FAR_SOUTH : FAR); // out: famous buildings stand there now
+  if (sheet !== SOUTH) for (let i = 0, k = 0; i < LOW.length; i += 2) high.set((k += LOW[i]), LOW[i + 1] * 10);
+  const { at } = sheet; // to fifths of a metre from the middle of the city, as the centre of Athens has them
+  if (at[0] || at[1] || at[2] !== 5) all = Float64Array.from(all, (v, i) => (i % 8 < 2 ? Math.round((v / at[2] + at[i % 8]) * 5) : v));
   for (const [k, [from, count]] of groups.entries()) {
     const list = Array.from({ length: count }, (_, i) => from + i).filter((i) => !out.has(i)).map((i) => Object.assign([...all.subarray(i * 8, i * 8 + 8)], high.has(i) && { 5: high.get(i) })), n = list.length;
     const [xs, zs] = [0, 1].map((j) => list.map((b) => b[j])), [x0, x1] = [Math.min(...xs), Math.max(...xs)], [z0, z1] = [Math.min(...zs), Math.max(...zs)];
@@ -124,14 +126,13 @@ export function round(files, all, squares, sheet) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const began = performance.now(), to = at('../public/pieces/'), [more, moreSouth] = ['more', 'more-south'].map((n) => JSON.parse(readFileSync(at(`../src/world/${n}.json`), 'utf8')));
+  const began = performance.now(), to = pathToFileURL(inPublic('pieces/')), [more, moreSouth, squares] = ['more', 'more-south', 'beyond'].map((n) => JSON.parse(own(`${n}.json`) || '[]'));
   for (const l of [...more, ...moreSouth]) for (const p of l.parts) p[8].forEach(fromSteps);
-  const sheet = (name) => ({ graph: read('graph', name), places: read('places', name), stops: read('stops', name) }), whole = both(sheet('map'), sheet('south')), old = read('landmarks');
-  const numbers = (b) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), beyond = numbers(readFileSync(at('../src/world/beyond.bin'))), squares = JSON.parse(readFileSync(at('../src/world/beyond.json'), 'utf8'));
-  const far = (name, sheet) => round(houses(numbers(raw('far.bin', name)), read('far', name), sheet), beyond, squares, sheet ? 1 : 0);
-  const files = new Map([...cut(whole.graph, whole.places, whole.stops), ...famous(old, more, [...read('landmarks', 'south'), ...moreSouth]), ...far('map')]);
-  for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
-  const rim = readFileSync(at('../src/world/rim.bin')); // houses that the map was made without: tools/rim.mjs
+  const numbers = (b) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), beyond = squares.length ? numbers(own('beyond.bin')) : [], { graph, places, stops } = whole();
+  const far = (name, sheet) => round(houses(numbers(raw('far.bin', name)), read('far', name), sheet), beyond, squares, sheet === SOUTH ? 1 : 0);
+  const files = new Map([...cut(graph, places, stops), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south'), ...moreSouth] : []), ...far('map', CENTRE)]);
+  if (SOUTH) for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
+  const rim = own('rim.bin'); // houses that the map was made without: tools/rim.mjs
   for (const [k, [from, n]] of Object.entries(RIM)) files.set(`rim/${k}`, rim.subarray(from * 2, (from + n) * 2));
   rmSync(to, { recursive: true, force: true });
   let sum = 0;

@@ -1,6 +1,7 @@
-// The land round the city as one sees it from the streets: Hymettus, Penteli, Parnitha, Aigaleo, the islands, and the suburbs that the map does not have. The form comes from
+// The land round the city as one sees it from the streets: in Athens Hymettus, Penteli, Parnitha, Aigaleo, the islands, and the suburbs that the map does not have. The form comes from
 // hills-shape.js, the colours and the folds of the slopes from two pictures that tools/fetch-hills.py has made out of what a satellite saw.
 import * as THREE from 'three';
+import { LOOK } from '#look';
 import { CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
 import { SMALL } from '../level.js';
 import { sure, whole } from '../files.js';
@@ -9,8 +10,7 @@ import { CLEAR } from './sky.js';
 import { brim, brimmed, ENDS, HALF, settle, unfold } from './hills-shape.js';
 import { spent } from './photo.js';
 
-const FILES = { shape: new URL('./hills/shape.bin', import.meta.url), colour: new URL('./hills/colour.avif', import.meta.url), relief: new URL('./hills/relief.avif', import.meta.url), colour512: new URL('./hills/colour-512.avif', import.meta.url), relief512: new URL('./hills/relief-512.avif', import.meta.url) };
-const on = ({ x0, z0, nx, nz }) => (x, z) => x >= x0 && x <= x0 + (nx - 1) * CELL && z >= z0 && z <= z0 + (nz - 1) * CELL, CITY = on(CENTRE), SUBURBS = on(SOUTH);
+const on = ({ x0, z0, nx, nz }) => (x, z) => x >= x0 && x <= x0 + (nx - 1) * CELL && z >= z0 && z <= z0 + (nz - 1) * CELL, FIRST = on(CENTRE), SECOND = SOUTH && on(SOUTH);
 
 /** The air between them and us is laid over the finished picture (view.js), where it knows how high something is. What three.js adds on a clear day would be the same haze
     a second time: it took all of Parnitha and half of Hymettus. In the rain it stays. */
@@ -46,6 +46,8 @@ export class Hills {
     this.here = sure(() => this.load(), missed);
   }
   async load() {
+    const FILES = LOOK.hills;
+    if (!FILES) return this.hem(ENDS[0]); // nobody has made any yet
     const size = SMALL ? '512' : '', [shape, colour, relief] = await Promise.all([whole(FILES.shape.href).then((b) => b.arrayBuffer()), picture(FILES['colour' + size], true), picture(FILES['relief' + size], false)]);
     const { points, sides } = unfold(shape);
     this.heights = points.filter((_, k) => k % 3 === 1);
@@ -67,7 +69,7 @@ export class Hills {
   async settle(south) {
     this.south = south;
     if (!this.position) return; // it will be asked for once they are here
-    const { heights, position: p } = this, has = south ? (x, z) => CITY(x, z) || SUBURBS(x, z) : CITY, ends = ENDS[south ? 1 : 0];
+    const { heights, position: p } = this, has = south ? (x, z) => FIRST(x, z) || SECOND(x, z) : FIRST, ends = ENDS[south ? 1 : 0];
     await inSteps(sunk(p, heights, has, this.H, brimmed(ends), () => this.south === south));
     p.needsUpdate = true;
     if (this.south === south) this.hem(ends);

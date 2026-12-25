@@ -1,4 +1,6 @@
 // Thessaloniki: the few facts that every page, the city server and the tools need. What the others are for: src/cities/README.md.
+import quarters from './quarters.js';
+
 export default {
   id: 'thessaloniki',
   /** The middle of the world, x = z = 0: Πλατεία Αριστοτέλους. */
@@ -8,5 +10,10 @@ export default {
   centre: { sheet: [0, 0, 55, 82], far: [1625, 3500, 3] },
   south: null,
   yard: () => false,
+  sea: true,
+  land: { half: 90000, net: 2048 }, // as far as Olympus
+  cab: { paint: 0x0b2f78, roof: 0xf0f0ec, line: [0.72, 0.42, 0.09], bonnet: 0x08235f }, // dark blue under a white roof
+  plates: { cars: 'NA NB NE NZ NH NI NK NM NN NO NP NT NY NX', cabs: 'N' },
+  quarters,
   files: 'thessaloniki/',
 };

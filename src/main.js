@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { ROADS } from '#here';
+import { LOOK } from '#look';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { makeMaterials, U } from './world/materials.js';
@@ -10,9 +12,6 @@ import { Signals } from './world/signals.js';
 import { Gleam } from './world/gleam.js';
 import { Glints } from './world/glints.js';
 import { Landmarks } from './world/landmarks.js';
-import { addMonuments } from './world/monuments.js';
-import { dressSyntagma } from './world/syntagma.js';
-import { dressOmonoia } from './world/omonoia.js';
 import { addMetro } from './world/metro.js';
 import { Trams } from './actors/trams.js';
 import { View } from './view.js';
@@ -122,17 +121,17 @@ const canvas = document.getElementById('view');
 /** The page cannot become a game: it says so, and nothing further down runs. */
 const stuck = (why, where, e) => (record.fault(where, e), hud.broken(why), new Promise(() => {}));
 const got = (loading) => loading.catch((e) => stuck('net', 'loading', e));
-/** The streets where the shift begins: on Amalias, or where it stopped. */
-const AMALIAS = { x: 73, z: 40 }, nav = new Nav(), pieces = new Pieces(nav);
+/** The streets where the shift begins: in the middle of the city, or where it stopped. */
+const { start: FIRST } = ROADS, nav = new Nav(), pieces = new Pieces(nav);
 pieces.onMissed = (e) => record.fault('loading', e);
 /** Nothing stops a cab where the map ends, and out there no street would ever load: such a shift goes on from the last streets, on the way back into town. */
 const M = 250, nearIn = ({ x0, z0, nx, nz }, x, z) => ({ x: Math.min(Math.max(x, x0 + M), x0 + (nx - 1) * CELL - M), z: Math.min(Math.max(z, z0 + M), z0 + (nz - 1) * CELL - M) });
 const inTown = ({ x, z }) => {
-  const [at] = [CENTRE, SOUTH].map((s) => nearIn(s, x, z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), there = at.x === x && at.z === z;
+  const [at] = [CENTRE, SOUTH].filter(Boolean).map((s) => nearIn(s, x, z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), there = at.x === x && at.z === z;
   return { ...at, side: !there ? 1500 : SMALL ? 500 : 700 }; // how far the side streets come before one can drive: a strong computer shows more of the city
 };
 const inside = (x, z) => { const at = inTown({ x, z }); return at.x === x && at.z === z; };
-const start = inTown(was?.spot || AMALIAS), streets = pieces.begin(start, was?.spot?.ride?.dest);
+const start = inTown(was?.spot || FIRST), streets = pieces.begin(start, was?.spot?.ride?.dest);
 const sights = load('pieces/landmarks.json', 'json', (all) => new Landmarks(all)).then((l) => (l.ask(start, Q.skyline), l));
 for (const l of [streets, sights]) l.catch(() => {}); // heard further down
 let renderer;
@@ -251,12 +250,9 @@ landmarks.enter(scene, mats);
 await landmarks.stand(start, Q.skyline);
 await breathe();
 shaders();
-addMonuments(scene, city, mats, landmarks.all);
-await breathe();
+for (const { y, solid } of landmarks.all) for (const w of solid || []) city.wall([...w, y + 8]); // those of them that the map's own outlines leave open
 next('dress');
-city.dressing = await inSteps(dressSyntagma(scene, city, mats));
-await breathe();
-city.dressing.glows.push(...dressOmonoia(scene, city, mats));
+await LOOK.dress?.(scene, city, mats, landmarks.all);
 await breathe();
 const metro = await got(addMetro(scene, city, mats, nav));
 city.lods.push(metro);
@@ -363,9 +359,9 @@ game.free = (by) => {
     }
   return false;
 };
-/** A new shift starts in Syntagma: on Amalias, the square to the left and Parliament to the right. */
-function atSyntagma() {
-  onRoad(nav.nearest(AMALIAS.x, AMALIAS.z, 60, (q) => q.main && /Αμαλίας/.test(nav.names[q.name]?.[0]) && !nav.shut.off(q)) || nav.nearest(0, 0, 200, (q) => q.main && !nav.shut.off(q)));
+/** Where a new shift starts, until the city says where: in Athens in Syntagma. */
+function atFirst() {
+  onRoad(nav.nearest(FIRST.x, FIRST.z, 60, (q) => q.main && nav.names[q.name]?.[0] === FIRST.street && !nav.shut.off(q)) || nav.nearest(0, 0, 200, (q) => q.main && !nav.shut.off(q)));
 }
 /** See `inTown`. */
 function backInTown(x, z) {
@@ -392,7 +388,7 @@ async function toSouth(spot, gone) {
 }
 if (was?.spot) await toSouth(was.spot);
 if (was?.spot) asItWas(was.spot);
-else atSyntagma();
+else atFirst();
 
 // ---- controls
 const keys = new Set();
@@ -685,7 +681,7 @@ function goOn() {
 }
 /** The other choice in the menu. */
 hud.onAgain = (again) => {
-  void (again && was.spot ? go(was.spot, () => asItWas(was.spot)) : go(AMALIAS, atSyntagma));
+  void (again && was.spot ? go(was.spot, () => asItWas(was.spot)) : go(FIRST, atFirst));
 };
 
 // ---- frame
@@ -775,7 +771,7 @@ function look(dt, now, car, gaze) {
   }
   cabin.scene.visible = !(DEBUG && window.dbg?.eye);
   gleam.update(camera, [traffic.seenNow ?? traffic.cars, traffic.others], signals, car.roofed);
-  city.south?.sea?.shine(camera, city.around(car.x, car.z, 300), dt);
+  city.coast?.sea.shine(camera, city.around(car.x, car.z, 300), dt);
   view.rearCam.position.copy(REAR).applyQuaternion(car.quat).add(car.pos);
   view.rearCam.quaternion.copy(car.quat).multiply(back);
   view.rearCabCam.position.copy(REAR);

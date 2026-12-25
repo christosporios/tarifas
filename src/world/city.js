@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CITY } from '#here';
 import { casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH, WHOLE, central, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WHOLE, central, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -93,6 +93,8 @@ export class City {
     this.signals = new Map(); // chunk key -> list
     this.mask = new Uint8Array(WHOLE.ni * WHOLE.nj);
     this.maskTex = new THREE.DataTexture(this.mask, WHOLE.ni, WHOLE.nj, THREE.RedFormat);
+    this.rocks = new Hash(12); // what stops a cab and is not in the map, see `wall`
+    this.dressing = { glows: [] }; // what shines without being in a piece, and whatever else its squares have (src/cities/<id>/dress.js)
     this.lampHead = new THREE.MeshBasicMaterial({ color: 0xffd6a0 });
   }
 
@@ -113,10 +115,29 @@ export class City {
     whole(new URL('./fonts/signs.bin', import.meta.url).href).then((b) => b.arrayBuffer()).catch(() => null).then((data) => { this.letters = { type: 'letters', data }; for (const w of this.workers) w.say(this.letters); });
     await breathe();
     await this.addTerrain(new Uint8Array(cover), this.grid, CENTRE);
+    if (CITY.sea) {
+      const boats = await get('boats.json', 'json');
+      await this.flood(new Uint8Array(cover), boats);
+      this.coast.boats = new Boats(this.scene, this.m, boats);
+    }
     this.hills = new Hills(this.scene, this.m.lit, (x, z) => this.H(x, z), (e) => this.onMissed?.(e));
     await breathe();
     this.far = this.addSkyline();
     far.then((all) => this.far.begin(...all)).catch((e) => this.onMissed?.(e.message));
+  }
+
+  /** A wall that the map does not have: from x, z to x, z, and how high its top is. */
+  wall(w) {
+    this.rocks.insert(Math.min(w[0], w[2]), Math.min(w[1], w[3]), Math.max(w[0], w[2]), Math.max(w[1], w[3]), w);
+  }
+  /** The sea off the coast, and what floats on it. cover: cover.bin of the sheet that has it, boats: its boats.json. */
+  async flood(cover, boats) {
+    const wet = (x, z) => cover[Math.round((z - COAST.z0) / CELL) * COAST.nx + Math.round((x - COAST.x0) / CELL)] === OPEN_SEA;
+    const sea = new Sea(this.q, this.sky, ambient.tCity, await inSteps(waves()), await inSteps(shelter(cover, OPEN_SEA, COAST, boats)), wet);
+    await this.prepare?.(sea.mesh);
+    this.scene.add(sea.mesh);
+    this.coast = { sea, boats: null };
+    await breathe();
   }
 
   // ---------------------------------------------------------------- the southern suburbs, see ../south.js
@@ -130,15 +151,11 @@ export class City {
     await breathe();
     const had = this.scene.children.length;
     await this.addTerrain(new Uint8Array(cover), grid, SOUTH);
-    const ground = new Uint8Array(cover), wet = (x, z) => ground[Math.round((z - SOUTH.z0) / CELL) * SOUTH.nx + Math.round((x - SOUTH.x0) / CELL)] === OPEN_SEA;
-    south.sea = new Sea(this.q, this.sky, ambient.tCity, await inSteps(waves()), await inSteps(shelter(ground, OPEN_SEA, SOUTH, boats)), wet);
-    await this.prepare?.(south.sea.mesh);
-    this.scene.add(south.sea.mesh);
-    await breathe();
+    await this.flood(new Uint8Array(cover), boats);
     south.meshes.push(...this.scene.children.slice(had).filter((o) => o.userData.south));
     south.houses = await this.far.begin(...houses);
     await this.hills.settle(true);
-    south.boats = new Boats(this.scene, this.m, boats);
+    this.coast.boats = new Boats(this.scene, this.m, boats);
     this.sx = undefined; // which of them are seen from here
   }
   part() {
@@ -149,8 +166,9 @@ export class City {
     for (const [k, was] of south.was) this.sheet(k, was);
     for (const m of south.meshes) this.scene.remove(m), m.geometry.dispose();
     if (south.houses) this.far.leave(south.houses);
-    south.boats?.drop();
-    south.sea?.drop();
+    this.coast?.boats?.drop();
+    this.coast?.sea.drop();
+    this.coast = null;
     void this.hills.settle(false);
   }
   /** From now on another sheet has this piece, or none. */
@@ -217,7 +235,7 @@ export class City {
 
   // ---------------------------------------------------------------- far scenery
   async addTerrain(cover, grid, { x0, z0, nx, nz }) {
-    const n = nx * nz, south = grid !== this.grid;
+    const n = nx * nz, south = grid !== this.grid, wet = south || CITY.sea;
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
     const pal = { 0: 0x8d8678, 1: 0x6d7348, 2: 0x59643a, 3: 0x6f7a55, 4: 0x3d5a63, 5: 0x948b7a, 6: 0x737a55, 8: 0x8c7f66, 9: 0x7a7a52, [OPEN_SEA]: 0xa79c86 };
     const c = new THREE.Color();
@@ -238,7 +256,7 @@ export class City {
           for (let i = u; i < u + nu; i += s) {
             const a = j * nx + i, b = a + s, d = a + s * nx;
             // nobody sees the bottom of the sea, nor the south under the centre
-            if (south && ((sea && [a, b, d, d + s].every((k) => cover[k] === OPEN_SEA)) || (central(x0 + i * CELL, z0 + j * CELL) && central(x0 + (i + s) * CELL, z0 + (j + s) * CELL)))) continue;
+            if ((wet && sea && [a, b, d, d + s].every((k) => cover[k] === OPEN_SEA)) || (south && (central(x0 + i * CELL, z0 + j * CELL) && central(x0 + (i + s) * CELL, z0 + (j + s) * CELL)))) continue;
             idx.set([a, d, b, b, d, d + s], q), (q += 6);
           }
         if (q) blocks.push(q < idx.length ? idx.slice(0, q) : idx);
@@ -247,7 +265,7 @@ export class City {
     g.setAttribute('position', attr(pos, 3));
     g.setAttribute('color', attr(col, 3));
     await breathe();
-    if (south) await this.trim(g, blocks); // half of its points are in the sea
+    if (wet) await this.trim(g, blocks); // half of its points are in the sea
     g.setAttribute('normal', attr(await inSteps(normals(g.attributes.position.array, blocks)), 3));
     // under the chunks that are there it sinks, or one would see it in the stairs of the metro
     const mat = (this.near ??= this.m.lit('terrain-near', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, color: new THREE.Color(0.5, 0.52, 0.5) }), (s) => { // one sees it between houses far away, where little light gets to it
@@ -374,7 +392,7 @@ export class City {
       Object.assign(this, { sx: x, sz: z });
       this.far?.look(x, z, this.q.skyline);
       this.landmarks?.look(x, z, this.q.skyline);
-      this.south?.boats?.update(x, z, Math.min(this.q.skyline, LEAN ? 400 : 900));
+      this.coast?.boats?.update(x, z, Math.min(this.q.skyline, LEAN ? 400 : 900));
     }
     const dist = (i, j) => {
       const dx = Math.max(X0 + i * CHUNK - x, 0, x - X0 - (i + 1) * CHUNK), dz = Math.max(Z0 + j * CHUNK - z, 0, z - Z0 - (j + 1) * CHUNK);
@@ -399,10 +417,10 @@ export class City {
       this.chunks.set(k, c);
     }
     this.lampHead.color.setRGB(0.55, 0.55, 0.52).lerp(this.hot ??= new THREE.Color().setRGB(11, 7.4, 4), U.night.value);
-    this.dressing?.bulbs.color.setRGB(0.8, 0.79, 0.74).lerp(this.warm ??= new THREE.Color().setRGB(4.6, 3.5, 2.2), U.night.value);
+    this.dressing.bulbs?.color.setRGB(0.8, 0.79, 0.74).lerp(this.warm ??= new THREE.Color().setRGB(4.6, 3.5, 2.2), U.night.value);
     (U.crown.value.x = x), (U.crown.value.y = z);
     for (const l of this.lods) l.update(x, z);
-    this.south?.sea?.update(x, z);
+    this.coast?.sea.update(x, z);
     this.sight += Math.max(-80 * dt, Math.min(80 * dt, R - this.sight)); // whoever sees further or less far from now on does not see all of it come or go at once
     U.edge.value.set(x, z, (this.sight - LATE) * 0.7, this.sight - LATE);
     U.trunk.value.set(x, z, TRUNKS * 0.75, TRUNKS);

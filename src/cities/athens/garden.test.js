@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
-import { DOORS } from '../game/doors.js';
-import { Nav } from '../game/nav.js';
-import { PALMS, STAFF } from '../street/drill.js';
-import { BOXES, build, groundPictures, LANTERNS, layer, tend, walls } from './grounds.js';
-import { housePictures } from './pictures.js';
+import { CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
+import { DOORS } from '../../game/doors.js';
+import { Nav } from '../../game/nav.js';
+import { PALMS, STAFF } from '../../street/drill.js';
+import { BOXES, build, LANTERNS, tend, walls } from './garden.js';
+import { groundPictures, layer } from '../../world/grounds.js';
+import { housePictures } from '../../world/pictures.js';
 import { foot, statue, STATUES } from './statues.js';
 
-const read = (f) => JSON.parse(readFileSync(new URL(`../../public/map/${f}.json`, import.meta.url), 'utf8')), nav = new Nav().read(read('graph'), read('places'));
+const read = (f) => JSON.parse(readFileSync(new URL(`../../../public/map/${f}.json`, import.meta.url), 'utf8')), nav = new Nav().read(read('graph'), read('places'));
 const pieces = [...[17, 18, 19, 20].flatMap((i) => [26, 27, 28, 29].map((j) => [i, j])), ...[21, 22].flatMap((i) => [24, 25].map((j) => [i, j]))];
 const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground'];
 /** A piece of the map as the worker has it before it is changed. */
 function piece(i, j) {
-  const buf = readFileSync(new URL(`../../public/map/c/${i}_${j}.bin`, import.meta.url)), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), n = new DataView(ab).getUint32(0, true);
+  const buf = readFileSync(new URL(`../../../public/map/c/${i}_${j}.bin`, import.meta.url)), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), n = new DataView(ab).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array }, s = {};
   for (const [name, [t, off, len]] of Object.entries(head.s)) s[name] = new T[t](ab, 4 + n + off, len);
   return { ...head, s, shops: head.shops || [] };

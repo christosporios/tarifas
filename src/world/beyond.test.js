@@ -7,7 +7,7 @@ import { land } from '../../tools/beyond.mjs';
 import { round } from '../../tools/pieces.mjs';
 import { Far } from './far.js';
 
-const read = (f) => readFileSync(new URL(f, import.meta.url)), raw = read('./beyond.bin'), all = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), squares = JSON.parse(read('./beyond.json'));
+const read = (f) => readFileSync(new URL(f, import.meta.url)), raw = read('../cities/athens/beyond.bin'), all = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), squares = JSON.parse(read('../cities/athens/beyond.json'));
 const inside = ({ x0, z0, nx, nz }, x, z) => x > x0 && x < x0 + (nx - 1) * CELL && z > z0 && z < z0 + (nz - 1) * CELL;
 
 test('each stands outside the map, or just inside its edge, and on the ground', () => {
