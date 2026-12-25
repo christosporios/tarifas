@@ -1,4 +1,4 @@
-// Asking for the microphone in the middle of a shift, in a browser that takes its time. This one is Safari on an iPad.
+// Asking for the microphone in the middle of a shift, in a browser that takes its time. This one says that it is Chrome on an iPhone, which is Safari inside.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -7,7 +7,7 @@ let ask;
 const box = { connect: (to) => to, disconnect() {} };
 Object.assign(globalThis, { location: new URL('http://localhost/'), localStorage: { getItem: () => null, setItem() {} }, document: page });
 Object.assign(globalThis, { BiquadFilterNode: function () { return { ...box }; }, AudioWorkletNode: function () { return { ...box, port: {} }; } });
-Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Macintosh Safari', vendor: 'Apple Computer, Inc.', mediaDevices: { getUserMedia: (o) => ask(o) } } });
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'iPhone CriOS/159.0 Mobile Safari', vendor: 'Apple Computer, Inc.', mediaDevices: { getUserMedia: (o) => ask(o) } } });
 const { Mic, Talk } = await import('./talk.js');
 
 const stream = () => { const t = { stop() { t.stopped = true; } }; return { t, getTracks: () => [t], getAudioTracks: () => [t] }; };
@@ -15,7 +15,7 @@ const soon = () => new Promise((ok) => setImmediate(ok));
 /** Somebody with a pass who has no microphone yet. module: what comes of loading the part that listens. */
 function set({ module = async () => {} } = {}) {
   const told = [], notes = [], ctx = { audioWorklet: { addModule: () => module() }, createMediaStreamSource: () => ({ ...box }) }, t = Object.create(Talk.prototype);
-  const g = { sound: { ctx }, hud: { toast: (text) => told.push(text) }, record: { note: (...n) => notes.push(n.join(' ')) } };
+  const g = { sound: { ctx }, hud: { toast: (text) => told.push(text), deaf: (shut, out, no) => shut && told.push([out.to, no]) }, record: { note: (...n) => notes.push(n.join(' ')) } };
   Object.assign(t, { g, f: { ride: { person: {} } }, can: { think: true, hear: true }, mic: new Mic(), next: {}, state: 'idle' });
   return { t, told, notes, mic: t.mic };
 }
@@ -96,4 +96,13 @@ test('on a computer nobody opens another microphone than the one that was switch
   const { tracks } = mic;
   assert.equal(await t.another(), false);
   assert.equal(mic.tracks, tracks);
+});
+test('Chrome on an iPhone that keeps the microphone from it: the way to Safari for whoever has a pass, a line for the others', async () => {
+  const { t, told, notes } = set();
+  ask = () => Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' }));
+  await t.asks('ok');
+  t.can.paid = { code: 'AEHK-3479' };
+  await t.asks('ok');
+  assert.deepEqual([told.length, told[1][0], told[0] === told[1][1], notes], [2, 'x-safari-http://localhost/?code=AEHK-3479&app=Chrome', true, ['mic NotAllowedError', 'mic NotAllowedError']]);
+  assert.match(told[0], /iPhone.*Chrome.*Ρυθμίσεις.*Safari/);
 });
