@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aside, astray, through } from '../../tools/aside.mjs';
 import { Hash } from '../../tools/geo.mjs';
+import { Town } from '../../tools/halfup.mjs';
 
 test('no house stands on a road, and between any two of them there is room for a cab', () => {
   const { out } = astray(), all = [...out.values()].flat();
   assert.equal(all.length, 0, `${all.length}, for example one at ${all[0]?.ring[0]}: run node tools/aside.mjs`);
+});
+
+test('where both halves of the map have a piece, the tools look at the one that people see', () => {
+  for (const files of new Town().files.values()) assert.ok(files.length < 2 || !files[0].startsWith('public/map'), files.join()); // as src/world/city.js does: the south's, or else the one with bridges
 });
 
 /** Streets of these points, each two metres and a half to the side of its middle. */
