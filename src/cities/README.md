@@ -18,12 +18,16 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `LOOK.metro`: colours, sign, map and ends of its metro.
 - `LOOK.life`: squares with cafés, sellers, pigeons, dogs, and all of Christmas.
 - `LOOK.climber` and `LOOK.degrees`: what grows up old houses, and the temperature on the dashboard by month.
+- `LOOK.airs`: how thick the haze is on the days of the city, one factor per day in turn (Olympus is there on some days only). Without it every day is alike.
 - `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.
+- `GROUND.works.WORDS`: what is printed on the hoardings of building sites.
 - `CITY.late`: whether late.js knows its nights.
 
 Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.
 
 What the tools that build the map know of a city is in `tools/cities/<id>.mjs` (`PLACE`). After `tools/build-map.mjs` they run in this order: poles, aside, dividers, halfup, avenues, bans, greens, yards, beyond, pieces, small-map.
+
+Fields of `PLACE` that a city may leave out: `trees`, `treeless`, `kiosks`, `psv` (bus lanes), `ridges`, `divided`, `openAir`, `tended`, `spelt` (names put right), `poles`, `shed`, `fast` (expressways: no pavement, no people, no scooters, no addresses), `wild.lawn` (mown, not bare earth), `metro.latin`. `athens.mjs` and `thessaloniki.mjs` say at each what it does.
 
 Rules:
 

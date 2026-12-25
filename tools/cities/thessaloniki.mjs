@@ -260,6 +260,8 @@ export default {
     ],
   },
   courts: [],
+  /** Roads without pavements: the ring roads, the way to the airport and to Χαλκιδική, the motorways. */
+  fast: (t) => /^(motorway|trunk)/.test(t.highway || '') && (/^motorway/.test(t.highway) || t.motorroad === 'yes' || t.expressway === 'yes' || parseInt(t.maxspeed) >= 80),
   wild: {
     suburbs: -5250,
     lawn: (x, z) => quay(x, z) === 'walk',

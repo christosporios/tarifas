@@ -386,6 +386,8 @@ function fit(e, trees = false) {
   else if (trees && e.cls === 4 && e.gap >= KERB + 1.2) hw = Math.max(KERB, e.lanes > 1 ? hw : Math.min(hw, e.gap - PLANTED));
   e.hw = Math.max(Math.round(hw * 10) / 10, e.cls >= 5 ? 1.8 : 2.4);
   e.walk = Math.min(Math.max(e.gap - e.hw, 1.2), e.cls <= 2 ? 3.6 : 2.4);
+  // Along a motorway nobody walks, waits or leaves a scooter: there is a kerb, and then the grass
+  if (PLACE.fast?.(e.tags || {})) (e.fast = true), (e.walk = 0.6);
   // Narrow one-way streets have cars left along the right-hand side, nearly everywhere: metres they take.
   e.park = e.one && !(e.lanes > 1) && !e.priv && e.cls >= 3 && e.cls <= 5 && e.hw >= 2.5 && e.hw < 3.1 && e.len > 18 && G.rnd(e.name || e.i, 71) < 0.8 ? 1.9 : 0;
 }
@@ -520,7 +522,7 @@ for (const el of els.values()) {
   if (!p || !inTown(...p)) continue;
   const town = SEA ? [townOf(p)] : [], key = [si, num, ...town].join('|'); // half the suburbs have the same streets
   if (seenAddr.has(key)) continue;
-  const n = nearestEdge(p[0], p[1], 45, (e) => e.main && e.cls < 6 && e.name === si);
+  const n = nearestEdge(p[0], p[1], 45, (e) => e.main && !e.fast && e.cls < 6 && e.name === si);
   if (!n) continue;
   seenAddr.add(key);
   addresses.push([si, num, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, Math.round(p[0] * 10), Math.round(p[1] * 10), ...town]);
@@ -542,7 +544,7 @@ for (const el of els.values()) {
   if (!kind || seenName.has(t.name)) continue;
   const p = el.type === 'node' ? P(el) : el.geometry ? P(el.geometry[0]) : null;
   if (!p || !inTown(...p)) continue;
-  const n = nearestEdge(p[0], p[1], 90, (e) => e.main && e.cls < 6 && e.name);
+  const n = nearestEdge(p[0], p[1], 90, (e) => e.main && !e.fast && e.cls < 6 && e.name);
   if (!n) continue;
   seenName.add(t.name);
   landmarks.push([t.name, t['name:en'] || '', kind, n.e.name, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, ...(SEA ? [townOf(p)] : [])]);
@@ -566,7 +568,7 @@ for (const [name, kind, to, en, about, entrance] of SOUTH ? [] : PLACE.famous) {
   hit ??= near;
   // drop off at the entrance when it is given, not at the middle of the grounds
   const door = entrance ? P({ lat: entrance[0], lon: entrance[1] }) : hit;
-  const n = door && (nearestEdge(door[0], door[1], 260, (e) => e.main && e.cls < 5 && e.name) || (entrance && nearestEdge(door[0], door[1], 60, (e) => e.main && e.cls < 5))); // the roads of an airport have no names
+  const n = door && (nearestEdge(door[0], door[1], 260, (e) => e.main && !e.fast && e.cls < 5 && e.name) || (entrance && nearestEdge(door[0], door[1], 60, (e) => e.main && e.cls < 5))); // the roads of an airport have no names
   if (!n) missing.push(name);
   else famous.push([to, en, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, Math.round(hit[0] * 10), Math.round(hit[1] * 10)]);
 }
@@ -756,7 +758,7 @@ for (const e of edges) {
   bin(...bbOf(e.pts), 'edges', {
     i: e.i, pts: e.pts, cls: e.cls, hw: e.hw, walk: e.walk, one: e.one, lanes: e.lanes, len: e.len, gap: e.gap, park: e.park,
     ta: trim(a), tb: trim(b), sa: +(a.sig && a.deg > 2), sb: +(b.sig && b.deg > 2), name: e.name, da: a.deg, db: b.deg, bus: e.bus, wire: e.wire, tree: treeOf(names[e.name][0], e.cls, e.i),
-    ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' }),
+    ...(e.fast && { fast: true }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' }),
   });
 }
 for (const b of buildings) bin(...b.bb, 'buildings', b);

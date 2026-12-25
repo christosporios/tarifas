@@ -245,7 +245,7 @@ function build(c) {
   // ---- where people can walk: every few metres on both sides of a street, how far out from the kerb there is pavement
   const paths = [];
   for (const e of ground) {
-    if (e.cls >= 6) continue;
+    if (e.cls >= 6 || e.fast) continue;
     for (let k = Math.max(0, Math.ceil((e.from || 0) / G.STRIDE - 0.5)), d = (k + 0.5) * G.STRIDE - (e.from || 0); d < e.len; k++, d += G.STRIDE) {
       const [x, z, dx, dz] = along(e.pts, d);
       if (!mine(x, z)) continue;
@@ -313,7 +313,7 @@ function build(c) {
   };
   // street lamps first, so that the trees can keep clear of them
   for (const e of ground) {
-    if (e.walk < 1.4 || e.cls > 4) continue;
+    if ((e.walk < 1.4 && !e.fast) || e.cls > 4) continue;
     for (const [d, k] of lampRows(e)) for (const s of e.wire ? [1, -1] : [k % 2 ? 1 : -1]) { // trolley wires hang between pairs of posts
       const [x, z, dx, dz] = along(e.pts, d);
       const off = s * (e.hw + 0.35);
