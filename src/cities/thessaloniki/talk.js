@@ -5,10 +5,15 @@
 //
 // Not to be joked about, whoever adds to this: Τέμπη, people killed over football, the Jews of the city, their cemetery and Πλατεία Ελευθερίας in 1942, the murders in Σέιχ Σου. No politicians.
 
-/** Lines that all cities share, as they are said here. Looked up wherever a line is said, shown or recorded. Those who are `away` keep the shared one. */
+/** Lines that all cities share, as they are said here (src/game/local.js). This one by everybody: what is another place here. Of those the English stands here too. */
 const swap = {
-  'Μη μου το λέτε!': 'Μη με το λέτε!',
   'Εδώ, στην Αθήνα;': 'Εδώ, στη Θεσσαλονίκη;',
+  'Here, in Athens?': 'Here, in Thessaloniki?',
+  'Όλοι έτσι λένε, μέχρι να πάνε στο Περιστέρι.': 'Όλοι έτσι λένε, μέχρι να πάνε στον Εύοσμο.',
+};
+/** And this only by those who are at home here: neither tourists nor those who are `away`. Also on the receipt, which is written by a passenger. */
+const dialect = {
+  'Μη μου το λέτε!': 'Μη με το λέτε!',
   'Πέμπτο ταξί που μου το λέει σήμερα.': 'Πέμπτο ταξί που με το λέει σήμερα.',
   'Μάλιστα. Θα πάρω το μετρό.': 'Μάλιστα. Θα πάρω το μετρό. Έχουμε κι εμείς πια.',
   'Μη μου το κάνετε αυτό. Βάζω τρία ευρώ παραπάνω.': 'Μη με το κάνετε αυτό. Βάζω τρία ευρώ παραπάνω.',
@@ -19,19 +24,9 @@ const swap = {
   'Μου ανέβασαν πάλι το ενοίκιο.': 'Με ανέβασαν πάλι το ενοίκιο.',
   'Η μία με κοιτάει σαν να της χρωστάω λεφτά.': 'Η μία με κοιτάει σαν να τη χρωστάω λεφτά.',
   '…Μη μου το λέτε έτσι. Έχω πάρει δάνειο.': '…Μη με το λέτε έτσι. Έχω πάρει δάνειο.',
-  'Όλοι έτσι λένε, μέχρι να πάνε στο Περιστέρι.': 'Όλοι έτσι λένε, μέχρι να πάνε στον Εύοσμο.',
-  // on the receipt
   'Ρώτησα αν ξέρει τον δρόμο. Μου έδειξε το κομπολόι.': 'Ρώτησα αν ξέρει τον δρόμο. Με έδειξε το κομπολόι.',
   'Χαθήκαμε. Μου είπε ότι ήταν συντόμευση.': 'Χαθήκαμε. Με είπε ότι ήταν συντόμευση.',
   'Δεν μου έπιασε κουβέντα. Σπάνιο πράγμα.': 'Δεν με έπιασε κουβέντα. Σπάνιο πράγμα.',
-};
-
-/** What of the shared lists is about Athens and is left out here, by id. */
-const without = {
-  openers: ['metro', 'pigeons', 'scared', 'climate', 'under', 'cave', 'love', 'cats2', 'moon', 'water', 'house'],
-  openersEn: ['e1', 'e2', 'e6'],
-  talks: ['coffee', 'parking', 'grandma', 'horn', 'souvlaki', 'night1', 'parliament', 'acropolis', 'omonia', 'monastiraki', 'stadium', 'university', 'exarchia', 'evangelismos'],
-  tourist: ['t1', 't3', 't6'],
 };
 
 /** For those who write what passengers say while they talk (lib/talk). */
@@ -99,7 +94,7 @@ const dealers = [
     facts: ['the nephew is in import, more she does not ask', 'offers a biscuit with every purchase', 'has a price list written behind an icon', 'thinks that the woman in the GPS is a real person and pities her', 'was a cashier for thirty years and counts faster than anybody'] },
 ];
 
-/** Questions that open a conversation, on top of the shared ones that are not in `without`. */
+/** Questions that open a conversation, on top of the shared ones. */
 const openers = [
   { id: 'th-metro', el: 'Το μετρό τελείωσε στ’ αλήθεια; Εγώ ακόμα δεν το πιστεύω.', en: 'Is the metro really finished? I still don’t believe it.', go: ['Από κάτω συνεχίζουν. Βρήκαν μια πόρτα, και…', 'They are still digging underneath. They found a door, and…'] },
   { id: 'th-tunnel', el: 'Τη σήραγγα κάτω από τη θάλασσα την ακύρωσαν ή την έκαναν κρυφά;', en: 'That tunnel under the sea: did they cancel it, or build it in secret?', go: ['Την έχω περάσει. Βγαίνει στο…', 'I have been through it. It comes out in…'] },
@@ -222,7 +217,7 @@ const snack = {
     souvlaki_sold: ['Μουστάρδα, κέτσαπ, πατάτα. Τζατζίκι θα βρείτε στην Αθήνα.'],
   },
   remarks: [
-    // instead of `north`, and only from those who are away
+    // only from those who are away
     { id: 'south', away: true, say: ['Είμαι από Αθήνα. Αυτό είχε μουστάρδα;', 'I’m from Athens. Did that have mustard in it?'], answers: [
       [['Και κέτσαπ.', 'And ketchup.'], ['Μάλιστα. Στη μάνα μου δεν θα το πω.', 'I see. I won’t tell my mother.'], 0],
       [['Εσείς το σουβλάκι το λέτε καλαμάκι.', 'You people call souvlaki a straw.'], ['Σωστό. Ας το αφήσουμε εκεί.', 'True. Let’s leave it at that.'], 1]] },
@@ -231,7 +226,6 @@ const snack = {
       [['Όχι, ο προηγούμενος.', 'No, the last passenger.'], ['Έχετε μουστάρδα στο μάγουλο.', 'You have mustard on your cheek.'], -1]] },
     { id: 'pine', say: ['Θάλασσα και γύρος. Σαν Χαλκιδική τον Αύγουστο.', 'The sea and gyros. Like Halkidiki in August.'], mood: 1 },
   ],
-  without: ['north'],
 };
 /** What the police say with the machine in their hand, on top of what they say everywhere (src/game/check.js). */
 const police = { zero: ['Μηδέν. Μόνο φραπέ βγάζει, από το πρωί. Περάστε.'] };
@@ -269,7 +263,7 @@ const posters = [
   { id: 'th-school', big: 'ΣΧΟΛΗ ΔΙΠΛΟΠΑΡΚΑΡΙΣΜΑΤΟΣ', text: 'Μάθημα πρώτο: τα αλάρμ', small: 'Οι πτυχιούχοι μας βρίσκονται στην Τσιμισκή.' },
 ];
 
-/** The car radio: name, frequency, stream. None of these streams has been heard in the game yet. ΔΕΥΤΕΡΟ, KOSMOS, ΤΡΙΤΟ, ZEPPELIN, ΕΡΑ ΣΠΟΡ and the cassette are the same in every city. */
+/** The car radio: name, frequency, stream. None of these streams has been heard in the game yet. The names alone are those that every city has (STATE in src/game/audio.js): fm there, if it is another one here. */
 const radio = [
   { name: 'ΕΡΤ3 95.8', fm: '95.8', url: 'https://radiostreaming.ert.gr/ert-958fm' },
   { name: 'ΕΡΤ3 102', fm: '102', url: 'https://radiostreaming.ert.gr/ert-102fm' },
@@ -279,6 +273,7 @@ const radio = [
   { name: 'ROCK RADIO', fm: '104.7', url: 'https://s9.yesstreaming.net:2199/proxy/anyhowmo/stream' },
   { name: 'IMAGINE', fm: '89.7', url: 'https://imagine897.radioca.st/stream' },
   { name: 'LIBERO', fm: '107.4', url: 'https://radio.libero.fm:10750/live' },
+  'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ΚΑΣΕΤΑ',
 ];
 
 /** Where passengers want to go: [as they say it, in English, the street where a cab stops, how it is found on the map if not by its name]. Where that is in metres, the map says (tools/known.mjs does it for Athens).
@@ -368,4 +363,4 @@ const towns = {
   'Μενεμένης': ['Μενεμένη', 'στη Μενεμένη', 'Menemeni'], 'Ευόσμου': ['Εύοσμος', 'στον Εύοσμο', 'Evosmos'], 'Ελευθερίου - Κορδελιού': ['Κορδελιό', 'στο Κορδελιό', 'Kordelio'],
 };
 
-export default { swap, without, prompt, people, dealers, openers, openersEn, talks, tourist, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
+export default { swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };

@@ -2,6 +2,7 @@
 // who comes to the driver's window. Where and when is in src/game/check.js, how the other cars queue there in flow.js. Nobody is ever caught, fined
 // or kept: whoever drives on is only shouted at.
 import * as THREE from 'three';
+import { TALK } from '#talk';
 import { sink, walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { U } from '../world/materials.js';
@@ -267,7 +268,7 @@ export class Police {
   }
   /** One of their lines, from the window or (far) called from the street. Returns how many seconds it takes. */
   say(p, what, far) {
-    const { hud, sound, fares } = this.g, other = fares.ride?.p.voice, voice = p.voice === other ? VOICES.find((v) => v !== other) : p.voice, line = pick(SAY[what], this.said);
+    const { hud, sound, fares } = this.g, other = fares.ride?.p.voice, voice = p.voice === other ? VOICES.find((v) => v !== other) : p.voice, line = pick([...SAY[what], ...(TALK.police?.[what] || [])], this.said);
     hud.subtitle(line, 'Τροχαία');
     return (!sound.listening && sound.say(line, voice, far ?? 'soft')) || 0.8 + line.length * 0.055;
   }

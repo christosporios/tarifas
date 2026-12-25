@@ -1,10 +1,12 @@
 // The street seller. While the cab waits at a red light he comes to the driver's window with his tray, if the driver can pay for something that is on it and is not in the cab yet.
 // Yes takes the money out of what has been earned, and the thing is in the cab from then on (cab/trinkets.js).
 import * as THREE from 'three';
+import { TALK } from '#talk';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { bought, NAMES, PRICES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
+import { wording } from '../game/local.js';
 import { may, offers, SAY, TAKES, VOICES } from '../game/seller.js';
 import { Caller } from './caller.js';
 import { Kit } from './kit.js';
@@ -57,7 +59,7 @@ export function tray() {
 /** says: his lines, who: what stands above them, take: the button that buys. chestnuts.js has another of them. */
 export class Seller extends Caller {
   from = [-5, -7, -10]; // the light does not stay red for long
-  constructor(street, { pace = PACE, says = SAY, who = 'Πλανόδιος', take = 'Το παίρνω' } = {}) {
+  constructor(street, { pace = PACE, says = wording(SAY, TALK.wares), who = 'Πλανόδιος', take = 'Το παίρνω' } = {}) {
     super(street, pace);
     Object.assign(this, { ware: null, says, name: who, take });
   }
