@@ -117,6 +117,6 @@ void road(vec2 p){
   if (rim <= 0.) return;
   u.y = u.y * .5 + .25; vec4 a = texture2D(tRoad, u + vec2(.5, 0.)), b = texture2D(tRoad, u + .5);
   rL = a.x; rD = a.y; rK = a.z - abs(a.y); rOn = rim * smoothstep(.35, .95, a.w); rStop = b.z * rim; rId = floor(b.w * 64. + .5);
-  rS = (atan(b.y, b.x) / 6.2831853 + .5) * 128.;
+  rS = (atan(b.y, b.x + 1e-6) / 6.2831853 + .5) * 128.; // where no street runs both are 0, and that has no angle
 }
 `;
