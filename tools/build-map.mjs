@@ -237,6 +237,7 @@ for (const e of els.values()) {
   else if (/^(industrial|warehouse|garage|garages|hangar|shed|service|train_station)$/.test(b)) style = 3;
   else if (/^(office|commercial|hotel|retail)$/.test(b) || t.tourism === 'hotel' || t.office) style = 2;
   else if (/^(school|university|hospital|public|civic|government|museum|college)$/.test(b) || t.tourism === 'museum') style = 5;
+  if (style === 0 && PLACE.shed?.(cx, cz)) style = 3;
   const old = PLACE.old(cx, cz) || t.historic || ancient(cx, cz, seed);
   if (style === 0 && old && area < 420) style = 1;
   if (PLACE.grand(t.name || '', area, cx, cz, style, r1)) style = 7;

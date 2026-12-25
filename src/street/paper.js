@@ -1,7 +1,10 @@
 // Everything that is written in a closed street: the banners of the marches, the prices of the market, and one sheet that holds them all.
 import * as THREE from 'three';
+import { LOOK } from '#look';
 import { SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
+
+const here = (text) => LOOK.says[text] ?? text; // what is said another way in this city
 
 // For each cause of a march (CAUSES in src/game/shut.js), the banner in front first. A slash is a new line.
 const BANNERS = [
@@ -14,7 +17,7 @@ const BANNERS = [
   // further back, whatever it is about: the first two walk one behind the other, and of the rest one comes along
   ['ΕΝΙΑΙΟ ΜΕΤΩΠΟ', 'ΕΝΙΑΙΟ ΜΕΤΩΠΟ/(ΔΙΑΣΠΑΣΗ)', 'ΦΟΙΤΗΤΕΣ/14ου ΕΤΟΥΣ'],
   ['ΗΡΘΑΜΕ ΓΙΑ ΤΗΝ/ΠΟΡΕΙΑ ΤΗΣ ΠΕΜΠΤΗΣ', 'ΤΑΡΙΦΕΣ: ΕΜΕΙΣ ΑΠ’ ΑΛΛΟΥ/ΘΑ ΠΗΓΑΙΝΑΜΕ', 'ΑΥΤΟ ΤΟ ΠΑΝΟ/ΕΙΝΑΙ ΑΠΟ ΠΕΡΣΙ'],
-];
+].map((l) => l.map(here));
 const PLACARDS = [
   ['ΤΡΙΤΗ,/ΑΜΕΣΑ', 'ΠΑΛΙ/ΔΕΥΤΕΡΑ;', 'ΠΡΩΤΑ/ΚΑΦΕ', 'ΟΥΤΕ ΜΙΑ/ΔΕΥΤΕΡΑ'],
   ['ΙΣΙΩΣΤΕ/ΤΗΝ ΠΟΛΗ', 'ΤΑ/ΓΟΝΑΤΑ/ΜΑΣ!', 'ΛΑΧΑ-/ΝΙΑΣΑΜΕ', 'ΠΟΤΕ/ΞΑΝΑ/ΣΚΑΛΙΑ'],
@@ -31,7 +34,7 @@ const PRICES = [
   'ΓΑΥΡΟΣ 3,00/ΞΕΡΕΙ ΚΟΛΥΜΠΙ', 'ΣΗΜΕΡΙΝΑ/ΡΩΤΗΣΤΕ ΤΑ', 'ΜΠΑΡΜΠΟΥΝΙΑ/ΚΑΘΙΣΤΕ ΠΡΩΤΑ', 'ΟΛΑ 3€/ΚΑΙ Ο ΓΑΜΠΡΟΣ', 'ΚΑΛΤΣΕΣ 1€/ΚΑΙ ΟΙ ΔΥΟ', 'ΠΑΡΙΖΙΑΝΙΚΑ/ΑΠΟ ΠΕΡΙΣΤΕΡΙ',
   'ΛΟΥΛΟΥΔΙΑ 2€/ΓΙΑ ΣΥΓΓΝΩΜΗ 4€', 'ΒΑΣΙΛΙΚΟΣ/ΧΑΪΔΕΨΤΕ ΤΟΝ',
   'ΛΑΪΚΗ ΑΓΟΡΑ/ΩΣ ΤΙΣ 15:00', 'ΚΛΕΙΣΤΟ/ΠΕΡΝΑΕΙ ΠΟΡΕΙΑ',
-];
+].map(here);
 
 const W = 2048, H = 1152;
 /** Where the n-th banner, placard or price is on the sheet, as Kit takes it. After the 24 placards: a flag for each cause, the face of a clock and what hangs on a lift. */

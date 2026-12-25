@@ -99,11 +99,19 @@ iiiiiiiiiiikljjjjfa9aaccc4467abc4447ddb57cd974444444444
 iiiiiiiiiihjkkjjkjdba97744478bbaa747ab85479995654444444
 iiiiiiiigfhjklkkkljfb456445778758867cca855888cb75444674`.trim().split('\n');
 const story = (i, j) => parseInt(FLOORS[Math.min(Math.max(j, 0), FLOORS.length - 1)][Math.min(Math.max(i, 0), FLOORS[0].length - 1)], 36) / 4;
+/** What lies between a road along the water and the water: the port, whose nameless buildings are sheds; the new promenade and the cape of Καραμπουρνάκι; the clubs and tavernas on the beach of Αρετσού. No flats stand there, though the map does not say so. */
+const QUAYS = [
+  ['port', [[-286, -143], [-308, -158], [-338, -182], [-399, -238], [-456, -290], [-497, -363], [-529, -434], [-557, -476], [-624, -551], [-744, -678], [-829, -782], [-906, -790], [-1101, -812], [-1270, -832], [-1599, -870], [-1892, -944], [-2122, -1040], [-2418, -1151], [-2600, -1256], [-3200, 0], [-290, 100]]],
+  ['walk', [[700, 690], [980, 992], [959, 1088], [962, 1191], [1006, 1352], [1049, 1506], [1047, 1637], [1029, 1765], [1008, 1923], [979, 2144], [944, 2386], [924, 2525], [907, 2665], [884, 2828], [854, 3002], [825, 3173], [812, 3244], [650, 3244], [650, 800]]],
+  ['walk', [[-60, 5050], [-60, 5330], [-400, 5400], [-400, 5000]]],
+  ['walk', [[-34, 5866], [25, 5892], [70, 5913], [145, 5964], [217, 6022], [326, 6108], [426, 6188], [531, 6273], [606, 6334], [714, 6422], [823, 6510], [938, 6611], [1058, 6709], [1126, 6781], [1166, 6842], [1204, 6910], [1257, 7000], [1400, 7090], [1530, 7400], [1000, 7700], [-500, 6400], [-400, 5800]]],
+];
+const quay = (x, z) => QUAYS.find(([, ring]) => G.pointInRing(x, z, ring))?.[0];
 /** The four squares round a place, mixed. */
 function levels(x, z) {
   const u = (x - G.X0) / G.CHUNK - 0.5, v = (z - G.Z0) / G.CHUNK - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
   const n = (story(i, j) * (1 - a) + story(i + 1, j) * a) * (1 - b) + (story(i, j + 1) * (1 - a) + story(i + 1, j + 1) * a) * b;
-  return panorama(x, z) ? Math.min(n, 2.6) : n;
+  return quay(x, z) ? 1.2 : panorama(x, z) ? Math.min(n, 2.6) : z > 12000 ? Math.min(n, 3.6) : n; // Περαία, across the water, is a place of low houses
 }
 
 /** Metres in the world as the latitude and longitude that `famous` takes. */
@@ -115,6 +123,7 @@ export default {
   old: (cx, cz) => upper(cx, cz) || ladadika(cx, cz),
   grand: (name, area, cx, cz, style, r) => (/Electra Palace|Ολύμπιον|Μέγαρο Λόγγου|Ιονική|Εθνική Τράπεζα|Τράπεζα της Ελλάδος/.test(name) && area > 150) || ((style === 0 || style === 2) && area > 240 && cz > -520 && cz < 420 && cx > -420 && cx < 760 && r > 0.84),
   low: () => false,
+  shed: (cx, cz) => quay(cx, cz) === 'port',
   levels,
   land() {},
   mounds: [],
@@ -215,7 +224,7 @@ export default {
       ...['Νομαρχία', 'Καλαμαριά', 'Αρετσού', 'Νέα Κρήνη', 'Μίκρα'].map((name) => [name, [2]]),
     ]),
     line: [1],
-    latin: {},
+    latin: { 'Νέος Σιδηροδρομικός Σταθμός': 'New Railway Station', '25ης Μαρτίου': '25 Martiou' },
     short: { 'Νέος Σιδηροδρομικός Σταθμός': 'Νέος Σιδ. Σταθμός' },
     old: new Set(),
     house: new Set(),

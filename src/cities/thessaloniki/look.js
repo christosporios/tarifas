@@ -6,6 +6,16 @@ const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from No
 
 export default {
   life, metro,
+  /** Lines as they are since the metro; there are no trolleys. */
+  heavy: {
+    buses: ['5 Ν. ΚΡΗΝΗ - ΒΕΝΙΖΕΛΟΥ', '10 ΧΑΡΙΛΑΟΥ - Ν.Σ. ΣΤΑΘΜΟΣ', '11 ΠΥΛΑΙΑ - ΠΑΝΕΠΙΣΤΗΜΙΟ', '17 ΤΡΙΑΝΔΡΙΑ - ΑΓ. ΣΟΦΙΑΣ', '21 ΕΥΟΣΜΟΣ - ΕΡΜΟΥ', '33 ΑΓ. ΠΑΝΤΕΛΕΗΜΟΝΑΣ - ΒΕΝΙΖΕΛΟΥ', '39 ΚΗΦΙΣΙΑ - ΔΙΚΑΣΤΗΡΙΑ', '44 ΙΣΤΟΡΙΚΟ ΚΕΝΤΡΟ', '01Χ ΚΤΕΛ - ΑΕΡΟΔΡΟΜΙΟ'],
+    trolleys: [],
+    coaches: ['ΤΟΥΡΙΣΤΙΚΟ', 'ΕΚΔΡΟΜΗ', 'ΒΕΡΓΙΝΑ - ΜΕΤΕΩΡΑ', 'ΧΑΛΚΙΔΙΚΗ'],
+    boards: ['ΜΕΤΑΚΟΜΙΣΕΙΣ Ο ΑΤΛΑΣ', 'ΠΑΓΟΣ - ΑΝΑΨΥΚΤΙΚΑ', 'ΟΠΩΡΟΚΗΠΕΥΤΙΚΑ ΓΕΩΡΓΟΥΛΗΣ', 'ΓΑΛΑΚΤΟΚΟΜΙΚΑ ΧΟΡΤΙΑΤΗΣ', 'ΧΑΡΤΙΚΑ ΧΟΝΔΡΙΚΗ', 'ΕΠΙΠΛΑ ΣΤΗΝ ΠΟΡΤΑ ΣΑΣ', 'ΚΟΥΛΟΥΡΙΑ ΖΕΣΤΑ', 'ΚΑΘΑΡΙΟΤΗΤΑ'],
+  },
+  climber: 'vine',
+  says: { 'Ο ΛΥΚΑΒΗΤΤΟΣ ΝΑ ΚΑΤΕΒΕΙ': 'ΤΑ ΚΑΣΤΡΑ ΝΑ ΚΑΤΕΒΟΥΝ', 'ΠΑΡΙΖΙΑΝΙΚΑ/ΑΠΟ ΠΕΡΙΣΤΕΡΙ': 'ΠΑΡΙΖΙΑΝΙΚΑ/ΑΠΟ ΕΥΟΣΜΟ' },
+  town: 'ΔΗΜΟΣ ΘΕΣΣΑΛΟΝΙΚΗΣ',
   /** Olympus and Πιέρια across the gulf, Χορτιάτης behind the city, Πάικο and Κερκίνη in the north: tools/fetch-hills.py and tools/hills.mjs. */
   hills: {
     shape: new URL('./hills/shape.bin', import.meta.url),

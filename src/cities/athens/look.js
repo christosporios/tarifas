@@ -7,6 +7,19 @@ export default {
   life,
   /** The signs and entrances of its metro (src/world/metro.js). */
   metro,
+  /** What is written on heavy vehicles (src/actors/heavy.js): lines of the city, and firms that do not exist; the last board is that of the refuse lorries. At most 32 in all. */
+  heavy: {
+    buses: ['040 ΠΕΙΡΑΙΑΣ - ΣΥΝΤΑΓΜΑ', '550 ΚΗΦΙΣΙΑ - Π. ΦΑΛΗΡΟ', '608 ΓΑΛΑΤΣΙ - ΑΚΑΔΗΜΙΑ', '230 ΑΚΡΟΠΟΛΗ - ΖΩΓΡΑΦΟΥ', '224 ΚΑΙΣΑΡΙΑΝΗ - ΕΛ. ΒΕΝΙΖΕΛΟΥ', '054 ΠΕΡΙΣΤΕΡΙ - ΑΚΑΔΗΜΙΑ', 'Α7 ΣΤΟΥΡΝΑΡΗ - ΚΗΦΙΣΙΑ', '022 Ν. ΚΥΨΕΛΗ - ΜΑΡΑΣΛΕΙΟΣ', '732 ΑΓ. ΦΑΝΟΥΡΙΟΣ - ΑΚΑΔΗΜΙΑ', 'Χ14 ΣΥΝΤΑΓΜΑ - ΚΗΦΙΣΙΑ', '035 ΑΝΩ ΚΥΨΕΛΗ - ΠΕΤΡΑΛΩΝΑ', '140 ΠΟΛΥΓΩΝΟ - ΓΛΥΦΑΔΑ'],
+    trolleys: ['2 ΚΥΨΕΛΗ - ΠΑΓΚΡΑΤΙ', '3 ΠΑΤΗΣΙΑ - Ν. ΨΥΧΙΚΟ', '5 ΛΑΜΠΡΙΝΗ - ΤΖΙΤΖΙΦΙΕΣ', '8 ΠΛ. ΚΑΝΙΓΓΟΣ - ΑΚΑΔΗΜΙΑ', '11 Ν. ΠΑΓΚΡΑΤΙ - ΠΑΤΗΣΙΑ', '14 ΠΑΤΗΣΙΑ - ΚΗΦΙΣΙΑΣ', '15 ΠΕΤΡΑΛΩΝΑ - ΔΙΚΑΣΤΗΡΙΑ', '21 ΟΜΟΝΟΙΑ - ΝΙΚΑΙΑ'],
+    coaches: ['ΤΟΥΡΙΣΤΙΚΟ', 'ΕΚΔΡΟΜΗ', 'ΔΕΛΦΟΙ - ΜΕΤΕΩΡΑ', 'ΣΟΥΝΙΟ'],
+    boards: ['ΜΕΤΑΚΟΜΙΣΕΙΣ Ο ΗΡΑΚΛΗΣ', 'ΠΑΓΟΣ - ΑΝΑΨΥΚΤΙΚΑ', 'ΟΠΩΡΟΚΗΠΕΥΤΙΚΑ ΓΕΩΡΓΟΥΛΗΣ', 'ΓΑΛΑΚΤΟΚΟΜΙΚΑ ΠΑΡΝΗΘΑ', 'ΧΑΡΤΙΚΑ ΧΟΝΔΡΙΚΗ', 'ΕΠΙΠΛΑ ΣΤΗΝ ΠΟΡΤΑ ΣΑΣ', 'ΑΡΤΟΠΟΙΙΑ Η ΣΤΑΧΤΗ', 'ΚΑΘΑΡΙΟΤΗΤΑ'],
+  },
+  /** What climbs up old houses (src/world/quarter-pictures.js): bougainvillea, or where winters are colder ivy and vine. */
+  climber: 'bougainvillea',
+  /** What the banners of a march and the prices on a market stall (src/street/paper.js) say another way here. */
+  says: {},
+  /** Who gave the driver the card on the dashboard. */
+  town: 'ΔΗΜΟΣ ΑΘΗΝΑΙΩΝ',
   /** The hills round it (src/world/hills.js), made by tools/hills.mjs and tools/fetch-hills.py: their form, what grows there, and how the slopes lean. */
   hills: {
     shape: new URL('./hills/shape.bin', import.meta.url),
