@@ -82,7 +82,7 @@ const CLOSER = 70; // ... and by how much closer it may get to that by then
 const SOUTHWARD = 1 / 12, HOMEWARD = 1 / 3; // one passenger in so many goes to the southern suburbs, a long ride; and one in so many down there back to the centre
 const NEXT = 1200; // metres: from so near the border they go across it like anywhere else
 const TRIES = 6; // destinations looked at for a beginner
-const FAR = [2450, 4500], CENTRE = 1800; // metres as the crow flies: such a ride is mostly over three kilometres by road, and it ends no nearer to Syntagma than that. Never the first ride of all
+const FAR = [2300, 3300], CENTRE = 1800; // metres as the crow flies: such a ride is mostly three to five kilometres by road (of longer ones beginners finished one in three), and it ends no nearer to Syntagma than that. Never the first ride of all
 // Which way things lie, the way Athenians say it.
 export const TOWARDS = [['προς Ζωγράφου', 'towards Zografou'], ['προς Παγκράτι και Βύρωνα', 'towards Pangrati and Vyronas'], ['προς τη θάλασσα', 'towards the sea'], ['προς Πειραιά', 'towards Piraeus'], ['προς Αιγάλεω', 'towards Egaleo'], ['προς Περιστέρι', 'towards Peristeri'], ['προς Πατήσια', 'towards Patisia'], ['προς Αμπελοκήπους', 'towards Ambelokipi']];
 // known to everyone, missing from the map's list of famous places

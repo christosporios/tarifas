@@ -15,7 +15,7 @@ import { Acts, Who } from '../player';
 import { CLOCK, at, dayName, n1 } from '../say';
 
 export const metadata: Metadata = { title: 'Ασύρματος' };
-const KIND: Record<Kind, string> = { attack: 'Επίθεση σε παίκτη', hate: 'Μίσος', filth: 'Χυδαιότητα' };
+const KIND: Record<Kind, string> = { attack: 'Επίθεση σε παίκτη', hate: 'Μίσος', filth: 'Χυδαιότητα', contact: 'Στοιχεία επικοινωνίας' };
 const CAME: Record<Outcome, string> = { sent: 'Πήρε ευχαριστώ', soon: 'Σαν ταρίφας, αλλά είχε πάρει ευχαριστώ πριν από λίγο', most: `Σαν ταρίφας, αλλά είχε πάρει ήδη ${DAILY} σήμερα` };
 const WHICH: Record<NonNullable<Look['only']>, string> = { strikes: 'Με προειδοποίηση', unchecked: 'Χωρίς έλεγχο', thanked: 'Με ευχαριστώ', in_role: 'Σαν ταρίφες', not_in_role: 'Όχι σαν ταρίφες', marked_wrong: 'Σημειωμένα λάθος' };
 const when = (t: number) => at(t, { day: 'numeric', month: 'short', ...CLOCK }), day = (t: number) => at(t, { weekday: 'long', day: 'numeric', month: 'long' });
