@@ -229,7 +229,7 @@ function queue(g) {
   put(g, 'Φέρτε και μία φωτοτυπία της οθόνης.', 256, 724, 26, '#ffffff', { weight: 500 });
 }
 
-function university(g) {
+function university(g, of = 'ΑΘΗΝΩΝ') {
   shade(g, [0, '#5e1220'], [1, '#3d0a14']);
   g.strokeStyle = '#e7b93c';
   g.lineWidth = 5;
@@ -245,7 +245,7 @@ function university(g) {
   box(g, 184, 204, 144, 62, '#f2b008', 13);
   put(g, 'ΤΑΞΙ', 256, 253, 52, '#1b1a17', { font: COND, weight: 800 });
   put(g, 'ΠΑΝΕΠΙΣΤΗΜΙΟ', 256, 440, 72, '#ffffff', { font: COND, weight: 800 });
-  put(g, 'ΤΑΡΙΦΩΝ ΑΘΗΝΩΝ', 256, 502, 57, '#e7b93c', { font: COND, weight: 800 });
+  put(g, `ΤΑΡΙΦΩΝ ${of}`, 256, 502, 57, '#e7b93c', { font: COND, weight: 800 });
   put(g, 'Γεωπολιτική. Σεισμοί. Διαιτησία.', 256, 566, 29, '#ffffff', { weight: 600 });
   put(g, 'Πτυχίο σε δύο κούρσες', 256, 656, 38, '#ffffff');
   put(g, 'Χωρίς πανελλήνιες. Με απόδειξη, αν επιμένετε.', 256, 714, 22, '#e3c9a0', { weight: 500 });
@@ -345,8 +345,8 @@ export function vacant(g) {
   put(g, 'χώρος', 256, 452, 66, '#4a4840', { weight: 800 });
 }
 
-/** The game's own, by the name they have in the database and the one that /admin shows.
-    @type {{ id: string, name: string, draw: (g: any) => void }[]} */
+/** The game's own, by the name they have in the database and the one that /admin shows. of: whose they are, `of` in src/cities/<id>/city.js, or else those of Athens.
+    @type {{ id: string, name: string, draw: (g: any, of?: string) => void }[]} */
 export const POSTERS = [
   ['tzogo', 'Τζόγο-Pass', tzogo], ['exarchiada', 'Εξαρχειάδα', exarchiada], ['perama', 'Πέραμα', perama], ['listen', 'Γραμμή του πολίτη', listen], ['rent', 'Ενοικιάζεται', rent], ['sheep', 'Βοσκοτόπι', sheep],
   ['metro', 'Νέα γραμμή', metro], ['locals', 'Σαν ντόπιοι', locals], ['queue', 'Ψηφιακό κράτος', queue], ['university', 'Πανεπιστήμιο ταριφών', university], ['planter', 'Η ζαρντινιέρα', planter], ['bus', 'Έξυπνη στάση', bus],

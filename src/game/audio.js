@@ -1,27 +1,23 @@
-// Engine, rain, wipers and horn are synthesised. The radio plays stations live, of Athens and one of Kos, and a cassette.
+// Engine, rain, wipers and horn are synthesised. The radio plays stations live, and a cassette.
+import { TALK } from '#talk';
 import { file, load, whole } from '../files.js';
 import { aloud } from './aloud.js';
 import { key, levelled } from './cast.js';
 import { Relay } from './flash.js';
 import { Rain } from './rain.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
-export const STATIONS = [
+/** What can be heard in every city. */
+const STATE = [
   { name: 'ΔΕΥΤΕΡΟ', fm: '103.7', url: ERT + 'deftero' },
-  { name: 'ΑΘΗΝΑ 9.84', fm: '98.4', url: 'https://athina984.live24.gr/athina984' },
-  { name: 'SFERA', fm: '102.2', url: 'https://sfera.live24.gr/sfera4132' },
-  { name: 'MAD RADIO', fm: '106.2', url: 'https://mediaserver.mad.tv/stream' },
-  { name: 'ΡΥΘΜΟΣ', fm: '94.9', url: 'https://stream.radiojar.com/aw1w2xfx1vduv' },
   { name: 'KOSMOS', fm: '93.6', url: ERT + 'kosmos' },
-  { name: 'ΡΑΔΙΟ ΠΡΩΤΟ', fm: '91.5', url: 'https://centova.gr-net.gr/proxy/radiokos/stream' }, // of Kos. Not the one of Cyprus, on 99.3, nor the Πρώτο of ΕΡΤ, which has been called ΕΡΤnews Radio since September 2025
-  { name: 'PEPPER', fm: '96.6', url: 'https://stream.radiojar.com/pepper' },
   { name: 'ΤΡΙΤΟ', fm: '90.9', url: ERT + 'trito' },
   { name: 'ZEPPELIN', fm: '106.7', url: ERT + 'zeppelin' },
-  { name: 'ΣΠΟΡ FM', fm: '94.6', url: 'https://sportfm.live24.gr/sportfm7712' },
   { name: 'ΕΡΑ ΣΠΟΡ', fm: '101.8', url: ERT + 'erasport' },
-  { name: 'ΣΚΑΪ', fm: '100.3', url: 'https://skai.live24.gr/skai1003' },
   // «Τουμπελέκι», recorded in Athens on 22 May 1931. Kostas Bezos, who called himself A. Kostis, wrote it, sang it and played the guitar. He died in 1943
   { name: 'ΚΑΣΕΤΑ', by: 'Α. Κωστής, 1931', url: '/cab/cassette.mp3' },
 ];
+/** The dial of this city, from src/cities/<id>/talk.js. One of STATE stands there by its name, or with the frequency that it has there. */
+export const STATIONS = TALK.radio.map((st) => (st.url ? st : { ...STATE.find((s) => s.name === (st.name ?? st)), ...(st.fm && { fm: st.fm }) }));
 /** Decibels, as tools/voice-pack.py measures them: what the recordings are at, and what live voices arrive at. */
 const LEVEL = -17, LIVE = { anna: -37 }, USUAL = -20;
 const MASTER = 0.7;

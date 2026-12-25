@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 #ui { position: fixed; inset: 0; pointer-events: none; }
 /* what the page says before the menu is there. Only a slow line gets to see it */
 .early { position: absolute; left: 0; bottom: 0; max-width: 440px; padding: 18px 24px 20px; background: var(--cab); color: var(--ink); font: 500 17px/1.4 Commissioner, var(--text); animation: early .4s 4s backwards; }
-.early h1 { margin: 0; font: 400 44px/1 Oi, var(--text); color: #d8301a; }
+.early h1 { margin: 0; font: 400 44px/1 Oi, var(--text); color: var(--red, #d8301a); }
 .early p { margin: 8px 0 0; }
 .early a { color: inherit; font-weight: 700; }
 @keyframes early { from { opacity: 0; visibility: hidden; } }
@@ -681,24 +681,38 @@ body:not(.gps) .with-gps { display: none !important; }
   .more { margin-top: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu::before, .menu h1 span, .veil, .signs { animation: none !important; }
+  .menu::before, .menu h1 span, .veil, .signs a { animation: none !important; }
   .menu.off { transform: none; opacity: 0; transition: opacity .4s; }
   .road, .start::after, .tick { transition: none; }
   #view { transition: none; }
 }
 
+/* the road signs to the other cities: links that lie on the boards in the street outside (street/onward.js, where the menu gets their places from), drawn alike, one em is a tenth of 336 parts of the width */
+.signs a { position: fixed; display: grid; grid-template: 1fr auto auto 1fr / 1fr auto 5.8em; column-gap: 1.4em; align-items: baseline; box-sizing: border-box; padding: 1.2em 1.2em 1.2em 1.8em; border-radius: .5em; background: var(--plate); box-shadow: inset 0 0 0 .4em #fff; color: #fff; line-height: 1; text-decoration: none; white-space: nowrap; rotate: var(--turn); visibility: hidden; opacity: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale .18s cubic-bezier(.2,1.5,.4,1), filter .18s, box-shadow .18s, opacity .4s; }
+.signs .up { visibility: visible; opacity: 1; }
+.signs b { grid-area: 2 / 1 / 3 / 3; color: #ffd21f; font-size: 3.05em; font-weight: 800; }
+.signs i { grid-area: 3 / 1; font-size: 2em; font-style: normal; font-weight: 700; }
+.signs em { grid-area: 3 / 2; font-size: 2.6em; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.signs svg { grid-area: 1 / 3 / 5 / 4; width: 100%; height: 100%; border-radius: .25em; background: #ffd21f; fill: none; stroke: var(--plate); stroke-width: 9; }
+.signs path { transition: translate .18s; }
+@media (hover: hover) { .signs a:hover { scale: 1.07; filter: brightness(1.12); } .signs a:hover path { translate: 5px -5px; } }
+.signs a:focus-visible { outline: 3px solid #ffd21f; outline-offset: 3px; }
+.signs a:active { scale: .96; filter: brightness(.9); transition-duration: .06s; }
+.signs .past { animation: past .75s cubic-bezier(.7,0,.9,.5) forwards; }
+@keyframes past { 80% { opacity: 1; } to { transform: translate(calc(var(--x, 0px) * 6), calc(var(--y, 0px) * 6)) scale(7); opacity: 0; } }
+@media (max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10) { /* the poster covers the street, or nearly: they stand by the road that the small cab takes, above the start button */
+  .signs { position: absolute; left: 12px; bottom: 100%; display: flex; gap: 14px; }
+  .signs a { position: relative; width: 33.6em; height: 11.2em; margin-bottom: 6em; font-size: 7px; visibility: visible; opacity: 1; }
+  .signs a::before { content: ''; position: absolute; top: 100%; left: 20%; right: 20%; height: 6em; border: solid #9a9fa1; border-width: 0 1.1em; }
+}
+@media (min-width: 721px) and (max-aspect-ratio: 11/10) and (min-height: 521px) { .begin:has(.signs) { margin-top: 130px; } }
+@media (max-height: 520px) { /* with little room: at its foot, across from how many are driving */
+  .signs { position: fixed; left: auto; right: calc(16vw + 44px); bottom: 10px; }
+  .signs a { margin: 0; font-size: 5.2px; }
+  .signs a::before { display: none; }
+}
+.menu.off .signs a { visibility: hidden; opacity: 0; transition: none; } /* the board in the street is what stays */
 /* the whole screen, for a computer: where the keys are later on (whole.js) */
-/* the road signs to the other cities, by the kerb in the street outside: the windscreen is as high as the window, so they keep to its middle and count in its height */
-.signs { position: fixed; left: min(50vw + 12vh, 100vw - 13.8em); bottom: 55vh; display: grid; gap: .3em; font-size: clamp(16px, min(2.75vh, 2.6vw), 32px); transform-origin: 30% 60vh; }
-.signs::before, .signs::after { content: ''; position: absolute; z-index: -1; top: 100%; left: 17%; width: .32em; height: 11.4vh; background: linear-gradient(90deg, #7d8388, #d2d6d9 40%, #6d7378); }
-.signs::after { left: auto; right: 17%; height: 12.6vh; } /* the bonnet falls away to the right */
-.signs a { display: flex; align-items: center; justify-content: space-between; gap: 1.5em; padding: .6em .85em .56em; border-radius: .28em; background: var(--plate); box-shadow: inset 0 0 0 .12em var(--plate), inset 0 0 0 .22em #fff, 0 .3em 1em #0005; color: #fff; font-weight: 800; line-height: 1; text-decoration: none; white-space: nowrap; transition: filter .15s; }
-.signs span { color: #ffd21f; letter-spacing: .01em; }
-.signs i { display: block; margin-top: .3em; color: #fff; font-size: .56em; font-style: normal; font-weight: 700; letter-spacing: .06em; }
-.signs b { font-size: 1.24em; font-weight: 800; font-variant-numeric: tabular-nums; }
-@media (hover: hover) { .signs a:hover { filter: brightness(1.18); } }
-.signs:has(.past) { animation: past .75s cubic-bezier(.7,0,.9,.5) forwards; }
-@keyframes past { 80% { opacity: 1; } to { transform: translate(38vw, -12vh) scale(7); opacity: 0; } }
 .whole { position: fixed; right: 22px; top: 16px; }
 @media (max-width: 1079px) { .whole { top: 60px; } } /* under the number of those who are driving */
 @media (max-width: 720px), (max-height: 520px) { .whole { display: none; } }
@@ -723,14 +737,6 @@ body:not(.gps) .with-gps { display: none !important; }
   .city { right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); flex-direction: row-reverse; align-items: center; }
   .others { padding: 6px 11px; }
   .others figcaption { font-size: 14px; }
-}
-@media (max-width: 720px) and (min-height: 521px) {
-  .signs { position: absolute; left: auto; right: 14px; top: 76px; bottom: auto; font-size: 18px; transform-origin: 0 100%; }
-  .signs::before, .signs::after { display: none; }
-}
-@media (max-height: 520px) { /* the poster takes nearly all of the screen: at its foot, across from how many are driving */
-  .signs { left: auto; right: calc(16vw + 44px); bottom: 12px; font-size: 14px; }
-  .signs::before, .signs::after { display: none; }
 }
 @media (max-width: 720px) and (min-height: 521px) { .city { position: absolute; left: 14px; right: 14px; justify-content: space-between; } }
 @media (max-width: 359px) and (min-height: 521px) { .others { padding-inline: 9px; } .others figcaption { font-size: 12.5px; } }

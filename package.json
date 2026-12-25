@@ -21,6 +21,11 @@
       "react-server": "./src/here/web.js",
       "node": "./src/here/look-node.js",
       "default": "./src/here/look.js"
+    },
+    "#talk": {
+      "react-server": "./src/here/web.js",
+      "node": "./src/here/talk-node.js",
+      "default": "./src/here/talk.js"
     }
   },
   "scripts": {

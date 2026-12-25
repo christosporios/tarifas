@@ -1,10 +1,11 @@
 // What can be bought with the fares: from whom, when, and what the cab is like afterwards.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CITIES as ALL } from '../cities/all.js';
 
 globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-const kept = {};
+const kept = {}, CITIES = Object.values(ALL);
 globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v), removeItem: (k) => void delete kept[k] };
 const { Bought, bought, NAMES, PRICES } = await import('./bought.js'), { Fares } = await import('./fares.js');
 const { may, offers, SAY, WARES } = await import('./seller.js'), { could, DONE, HINT, LINES, OFFER, OWNERS, PARTS, REPLY, wonders, Workshop } = await import('./workshop.js'), { agrees, Answers } = await import('./answers.js'), dealer = await import('./dealer.js');
@@ -49,8 +50,8 @@ test('there is something to say for everything, the price is the true one, and i
   for (const l of [...Object.values(SAY).flat(), ...LINES.map((l) => l[0])]) assert.ok(l.length < 90 && !l.includes('!'), l);
   for (const l of dealer.LINES) assert.ok(l[0].length < 90 && !l[0].includes('!') && l[1], l[0]);
   for (const l of Object.values(dealer.OFFER)) assert.ok(/νενήντα ευρώ/.test(l[0]) && PRICES.gps === 90);
-  for (const all of [OWNERS, dealer.DEALERS]) assert.deepEqual(all.map((o) => o.is).sort(), ['anna', 'chrysa', 'miltiadis', 'stavros']);
-  for (const o of [...OWNERS, ...dealer.DEALERS]) assert.ok(o.facts.length >= 5 && o.facts.every((f) => f.length <= 120), o.name);
+  for (const all of [OWNERS, ...CITIES.map(({ talk }) => talk.dealers)]) assert.deepEqual(all.map((o) => o.is).sort(), ['anna', 'chrysa', 'miltiadis', 'stavros']);
+  for (const o of [...OWNERS, ...CITIES.flatMap(({ talk }) => talk.dealers)]) assert.ok(o.facts.length >= 5 && o.facts.every((f) => f.length <= 120), o.name);
 });
 
 test('a mechanic gets in only where there is something to do that the driver can pay', () => {
