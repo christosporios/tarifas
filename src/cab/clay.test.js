@@ -61,6 +61,8 @@ test('a hand becomes a woman\'s and a man\'s again, and never lets go of the rim
 test('they answer to everything that is asked of the new ones', async () => {
   const clay = await import('./clay/index.js'), fresh = { ...(await import('./fingers.js')), ...(await import('./sleeve.js')) }, says = (C) => Object.getOwnPropertyNames(C.prototype).filter((k) => k !== 'constructor');
   for (const k of ['Fingers', 'Sleeve', 'Watch']) for (const m of says(fresh[k])) assert.ok(m in clay[k].prototype, `${k}.${m}`);
+  const { PIVOT, POSES } = await import('./clay/fingers.js');
+  assert.ok(PIVOT.equals(fresh.PIVOT) && Object.keys(fresh.POSES).every((k) => k in POSES), 'as well with an open palm');
   const s = new clay.Sleeve(1, -0.37), wrist = new THREE.Object3D(), p = s.geometry.attributes.position;
   wrist.position.set(0.12, 0.92, -0.17), wrist.updateMatrixWorld(true), s.pose(wrist);
   assert.ok(p.array.every(Number.isFinite) && V().fromBufferAttribute(p, 0).distanceTo(wrist.position) < 0.05);

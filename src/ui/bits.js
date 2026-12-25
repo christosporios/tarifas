@@ -16,7 +16,7 @@ export const BUTTONS = [['rt', 'Γκάζι'], ['lt', 'Φρένο και όπισ
 /** A key on the page. pad: the button of a controller that does the same. Its name stands there instead while somebody drives with one: see .cap in style.css. */
 export const cap = (pad, key = '') => `<kbd class="cap" style="--cap: var(--pad-${pad})">${key}</kbd>`;
 /** Lines that are not for everybody, see style.css. */
-const only = (a, b) => (a === 'Space' || a === 'lb' ? ' class="with-talk"' : b.includes('GPS') ? ' class="with-gps"' : b.includes('Μούντζα') ? ' class="with-palm"' : '');
+const only = (a, b) => (a === 'Space' || a === 'lb' ? ' class="with-talk"' : b.includes('GPS') ? ' class="with-gps"' : '');
 export const buttonList = () => BUTTONS.map(([a, b]) => `<span${only(a, b)}><i>${a.split(' ').map((id) => cap(id)).join('')}</i>${b}</span>`).join('');
 export const keyList = () => KEYS.map(([a, b]) => `<span${only(a, b)}><kbd>${a}</kbd>${b}</span>`).join('');
 

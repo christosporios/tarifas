@@ -6,6 +6,7 @@ import { MOUTZA_ABROAD, MOUTZA_LINES } from './lines.js';
 import { HINGE, PIVOT } from './fingers.js';
 import { frame, Loose } from './loose.js';
 
+const RUSH = 9; // milliseconds of every picture, while somebody waits for a hand that is not made yet
 const UP = 0.27, OUT = 0.1, STAY = 0.62, HOME = 0.46; // seconds
 const LATE = 4; // seconds after which nobody would know any more whom it is for
 const LEFT = 0.45; // radians: who looks further to the left than that has the left hand nearer
@@ -109,7 +110,8 @@ export class Moutza {
     if (this.word > 0 && (this.word -= dt) < WORD[1] - WORD[0]) this.remark();
   }
   raise() {
-    const { drinker } = this.g.cabin;
+    const { fingers } = this.hands[0], { drinker } = this.g.cabin;
+    if (!fingers.ready) return fingers.hurry(RUSH), void (this.wish = LATE); // those of before (clay/fingers.js) are not there from the start
     const k = this.pick();
     if (k < 0) return drinker?.on ? drinker.hurry() : undefined;
     this.wish = 0;

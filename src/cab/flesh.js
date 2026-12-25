@@ -83,8 +83,8 @@ export function skinned({ faces, uv, places, weights }) {
 }
 
 const pictures = (woman) => PICTURES[woman ? 'woman' : 'man'];
-/** To be asked for as soon as the page is there. */
-export const soon = (woman) => early([SHAPE, ...pictures(woman)]);
+/** To be asked for as soon as the page is there. woman: null for a driver who has the hands of before. */
+export const soon = (woman) => early([SHAPE, ...(woman === null ? [] : pictures(woman))]);
 /** The hand, for fingers.js: with where its nails are and where rings go. plain: a quarter of its triangles, for whoever is further off. */
 export const arrives = () => load(SHAPE, 'arrayBuffer', (b) => {
   const plain = unpack(b), { rest, nails, rings } = plain;

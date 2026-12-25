@@ -107,7 +107,7 @@ export class Cabin {
   constructor(view) {
     this.view = view;
   }
-  /** Everything in it, in steps. Nothing else of it may be used before. hand: from flesh.js, or nothing for the hands of before. */
+  /** Everything in it, in steps. Nothing else of it may be used before. hand: from flesh.js, or nothing for the hands of before (HANDS in level.js). */
   *build(hand) {
     const { view } = this;
     const { buildHands, Sleeve, Watch } = (this.hold = hand ? FLESH : clay);

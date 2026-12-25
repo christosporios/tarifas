@@ -42,7 +42,7 @@ export class Touch {
     box.className = 'pads';
     box.innerHTML = `<div class="wheel" aria-label="Τιμόνι"><b><i></i></b></div>
       <button class="pedal brake" aria-label="Φρένο και όπισθεν"><b>Φρένο</b></button><button class="pedal gas" aria-label="Γκάζι"><b>Γκάζι</b></button>
-      <div class="extras"><button data-do="horn" aria-label="Κόρνα">${icon(HORN)}</button><button data-do="map" aria-label="Χάρτης">${icon(MAP)}</button><button data-do="radio" aria-label="Ραδιόφωνο: σταθμός και ένταση">${icon(RADIO)}</button><button data-do="smoke" aria-label="Τσιγάρο">${icon(SMOKE)}</button><button data-do="freddo" aria-label="Φρέντο">${icon(FREDDO)}</button><button data-do="palm" class="with-palm" aria-label="Μούντζα">${icon(PALM)}</button></div>`;
+      <div class="extras"><button data-do="horn" aria-label="Κόρνα">${icon(HORN)}</button><button data-do="map" aria-label="Χάρτης">${icon(MAP)}</button><button data-do="radio" aria-label="Ραδιόφωνο: σταθμός και ένταση">${icon(RADIO)}</button><button data-do="smoke" aria-label="Τσιγάρο">${icon(SMOKE)}</button><button data-do="freddo" aria-label="Φρέντο">${icon(FREDDO)}</button><button data-do="palm" aria-label="Μούντζα">${icon(PALM)}</button></div>`;
     root.append(box);
     const wheel = box.querySelector('.wheel'), rail = wheel.firstChild, knob = rail.firstChild;
     let from = null, room = 0, tap = null; // where the thumb went down, how far the knob can go, and since when a finger that has not moved is there

@@ -37,6 +37,10 @@ export const POSES = {
   cross: [[-6, 46, 42, 20], [2, 46, 41, 13], [-10, 72, 74, 40], [-16, 74, 74, 40], [-9, 0, -11, 7, -10, 3, -4]], // the tips of the thumb and the first two meet
   cup: [[2, 15, 45, 28], [0, 22, 25, 34], [-3, 25, 8, 36], [-6, 20, 8, 22], [-14, -24, -32, 57, -6, -12, 4]], // around something as thick as a glass
   dial: [[-9, 58, 44, 23], [8, 51, 48, 9], [-10, 60, 62, 34], [-16, 64, 64, 36], [-8, 3, -1, -5, -11, 7, -3]], // around a knob of the radio
+  palm: [[15, -6, 3, 2], [2, -9, 3, 2], [-13, -7, 3, 2], [-31, -4, 4, 3], [16, 0, 28, -10, 0, -14, 0]], // all five as far from each other as they go
+  burst: [[18, -11, 1, 1], [3, -14, 1, 1], [-15, -12, 1, 1], [-35, -9, 2, 1], [18, 0, 32, -14, 0, -18, 0]], // and at the end of a thrust a little further
+  slack: [[10, 7, 14, 9], [1, 8, 15, 9], [-9, 10, 15, 9], [-23, 11, 16, 9], [9, 0, 16, 0, 0, -2, 0]],
+  loose: [[2, 32, 44, 26], [-3, 38, 46, 28], [-9, 43, 48, 28], [-16, 44, 48, 26], [8, 0, 2, 10, 0, 16, 0]], // on its way up
   lighter: [[-34, 12, 66, 48], [-36, 12, 68, 48], [-35, 14, 68, 46], [-38, 16, 66, 44], [8, 0, 0, 10, 0, 22, 0]],
 };
 /** Where each bone of a pose is turned to, from its parent: four fingers of three, then the thumb. */

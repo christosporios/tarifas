@@ -8,13 +8,13 @@ const { Moutza, Palm } = await import('./moutza.js'), { Loose } = await import('
 
 /** A driver whose hands are only lists of steps. gaze: how far they look to the left. cars: around them, who all stay as they are. */
 function driver({ gaze = 0, smoking = false, drinking = false, cars = [] } = {}) {
-  const used = [], hurried = [], fingers = { let() {}, finish() {} };
+  const used = [], hurried = [], fingers = { ready: true, let() {}, finish() {}, hurry() { this.ready = true; } };
   const cabin = { smoker: { on: smoking }, drinker: { on: drinking, hurry: () => hurried.push(1) }, get leftBusy() { return this.smoker.on || this.palms[0].on; }, get rightBusy() { return this.drinker.on || this.palms[1].on; } };
   const g = { cabin, car: { h: 1, gaze: 1 - gaze }, fares: { ride: null }, record: { use: (what) => used.push(what) }, traffic: { cars } };
   const palm = (k) => Object.assign(Object.create(Palm.prototype), { g, k, fingers, pose() {}, back() { this.steps = null; } });
   const m = (g.moutza = Object.assign(Object.create(Moutza.prototype), { g, hands: (cabin.palms = [palm(0), palm(1)]), wish: 0, word: 0 }));
   for (const h of m.hands) h.given = () => m.given();
-  return { g, m, cabin, used, hurried, up: () => m.hands.map((h) => +h.on).join(''), go: (secs) => { for (let t = 0; t < secs - 1e-6; t += 0.05) m.update(0.05, true); } };
+  return { g, m, cabin, fingers, used, hurried, up: () => m.hands.map((h) => +h.on).join(''), go: (secs) => { for (let t = 0; t < secs - 1e-6; t += 0.05) m.update(0.05, true); } };
 }
 
 test('the right hand goes up for about a second and comes back', () => {
@@ -53,6 +53,14 @@ test('with a cigarette in one hand and the freddo in the other the freddo is put
   const late = driver({ smoking: true, drinking: true });
   late.m.ask(), late.go(5), (late.cabin.drinker.on = false), late.go(1);
   assert.equal(late.up(), '00');
+});
+test('one of the hands of before may have to be made first', () => {
+  const d = driver();
+  d.fingers.ready = false;
+  d.m.ask(), d.go(0.05);
+  assert.deepEqual([d.up(), d.fingers.ready], ['00', true]);
+  d.go(0.1);
+  assert.equal(d.up(), '01');
 });
 test('the one in the back says something once in a ride at the most, and a tourist takes it for a greeting', (t) => {
   t.mock.method(Math, 'random', () => 0.1);

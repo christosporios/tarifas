@@ -1,5 +1,5 @@
-// The driver's hands, sleeves and watch as they were until 25 Dec 2026, unchanged, for whoever loses the graphics with the new ones: ELDER in level.js says who, and why. hands.js and fingers.js beside this are the files of
-// that day. Once somebody finds the cause this folder goes, and with it make(), hurry() and finish() of the hands and all that waits for them.
+// The driver's hands, sleeves and watch as they were until 25 Dec 2026, unchanged, for whoever loses the graphics with the new ones: level.js says who, and why. hands.js and fingers.js beside this are the files of
+// that day, with three poses more for the open palm. Once somebody finds the cause this folder goes, and with it make(), hurry() and finish() of the hands and all that waits for them.
 import * as THREE from 'three';
 import { curve, lerp, oval, puff, skin, sm, stuff, sweep, textured, V } from '../kit.js';
 import { Fingers as Bare } from './fingers.js';
