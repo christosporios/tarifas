@@ -89,9 +89,9 @@ export const SMALL = LEVEL === 'phone' || LIGHT;
     that way half a minute into the loading, at every level it tried, as iPhones had. And a page on an iPhone gets little memory, and loses them too when it wants much at once. */
 export const APPLE = /^Apple/.test(globalThis.navigator?.vendor) || (SMALL && /iP(hone|ad|od)|Mac/.test(globalThis.navigator?.platform));
 const LOST = 'tarifas-elder', MONTH = 30 * 86400e3;
-function lost() {
+function lost(within) {
   try {
-    return Date.now() - localStorage.getItem(LOST) < MONTH;
+    return Date.now() - localStorage.getItem(LOST) < within;
   } catch {
     return false;
   }
@@ -99,9 +99,14 @@ function lost() {
 /** A phone that gets the cars without number plates and badges (actors/plates.js, makes.js) and is not asked for broken dots (view.js). On the evening of 25 Dec 2026, from about when these went live, iPhones with a Safari
     from before 26 lost their graphics within seconds of the first pictures, some at every start and at every level, and before that the same kind drove for hours. Which of the two it is nobody knows: we have no such phone.
     So whatever makes a shader of the city longer is to be left out here as well, until one has tried it.
-    It is told by what the browser can do: Safari 26 still calls the system iOS 18, and Chrome and Instagram on an iPhone are Safari inside, whatever they call themselves. ?elder and ?elder=0 choose. */
+    iPhones with iOS 26 lost them in the same way, 5 of 33 starts between 22:15 and 22:50 that night, and only one of 32 with iOS 27. So a phone or tablet has to say that it has 27: every Safari from 26 on calls the
+    system iOS 18, and what draws inside another app often says no more than that (one that lost them three times in five minutes called itself Safari 18, and could do what came with 26).
+    A Mac is asked what its browser can do. ?elder and ?elder=0 choose. */
 const elder = new URLSearchParams(globalThis.location?.search).get('elder');
-export const ELDER = elder === null ? (APPLE && !globalThis.CSS?.supports?.('anchor-name', '--a')) || lost() : elder !== '0';
+const dated = !globalThis.CSS?.supports?.('anchor-name', '--a') || (SMALL && !/(Version\/|OS )(2[7-9]|[3-9]\d)[._]/.test(globalThis.navigator?.userAgent));
+export const ELDER = elder === null ? (APPLE && dated) || lost(MONTH) : elder !== '0';
+/** The graphics went a moment ago, and a phone gives none for a while then, however often the page is loaded. */
+export const spent = lost(600e3);
 /** The graphics are gone just after the start: whatever phone it is, it counts as one of these from now on, for a month. */
 export function doubt() {
   try {
