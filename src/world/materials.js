@@ -151,7 +151,12 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
         // the brightest glints are more than a dot of the picture can hold. And what is not a number gets the colour of the air, darker: on a Samsung a driver saw a black road
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
           #ifdef USE_FOG
-            if (wild(gl_FragColor.rgb)) gl_FragColor.rgb = fogColor * .3;
+            if (wild(gl_FragColor.rgb + gl_FragColor.a))
+              #ifdef OPAQUE
+                gl_FragColor.rgb = fogColor * .3;
+              #else
+                gl_FragColor = vec4(0.); // see-through things are not there then
+              #endif
           #endif
           gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1e3));`);
       if (round) Object.assign(shader.uniforms, roundU);

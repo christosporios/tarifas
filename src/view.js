@@ -326,11 +326,13 @@ class Eyes {
         vec3 c = texelFetch(t, p, 0).rgb; uvec3 bits = floatBitsToUint(c) & 0x7fffffffu; ivec2 q = ivec2((vec2(p) + .5) / vec2(textureSize(t, 0)) * 4096.); float n = float(q.x + q.y * 4096) + 1.;
         return !wild(c) ? .5 : max(bits.r, max(bits.g, bits.b)) > 0x7f800000u ? n : -n;
       }
-      // how large the broken patch is, as shares of the picture, and how many metres away
-      vec3 broken(ivec2 p){
-        ivec2 s = textureSize(t, 3), a = s, b = ivec2(-1);
-        for (int y = 0; y < s.y; y++) for (int x = 0; x < s.x; x++) if (wild(texelFetch(t, ivec2(x, y), 3).rgb)) { a = min(a, ivec2(x, y)); b = max(b, ivec2(x, y)); }
-        return vec3(vec2(b - a + 1) / vec2(s), lin(texelFetch(tDepth, p, 0).r));
+      // how large the broken patch is, as shares of the picture, how many metres away, and twice what it belongs to plus how much of that patch is broken.
+      // 1: what covers the street, or only its colour is broken, 2: something see-through whose cover is no number, 3: a light
+      vec4 broken(ivec2 p){
+        ivec2 s = textureSize(t, 3), a = s, b = ivec2(-1); int n = 0;
+        for (int y = 0; y < s.y; y++) for (int x = 0; x < s.x; x++) if (wild(texelFetch(t, ivec2(x, y), 3).rgb)) { a = min(a, ivec2(x, y)); b = max(b, ivec2(x, y)); n++; }
+        ivec2 d = max(b - a + 1, 0); float c = texelFetch(t, p, 0).a;
+        return vec4(vec2(d) / vec2(s), lin(texelFetch(tDepth, p, 0).r), (wild(vec3(c)) ? 4. : c == 1. ? 2. : 6.) + float(n) / float(max(d.x * d.y, 1)));
       }` : ''}
       void main(){
         float s = 0., w = 0.; bool odd = false;
@@ -341,7 +343,8 @@ class Eyes {
         }
         ${seek ? `if (gl_FragCoord.x > 1.) { // the other dots of this picture: where the first such one was, from where it was seen, and what it belongs to
           int k = int(gl_FragCoord.x); gl_FragColor = texelFetch(tEyes, ivec2(k, 0), 0); ivec2 p;
-          if (odd && gl_FragColor.w == 0.) { float n = which(p); gl_FragColor = k == 1 ? vec4(from, n) : k == 2 ? vec4(broken(p), 1.) : vec4(tilt, 1.); }
+          if (odd && gl_FragColor.w == 0.) { float n = which(p); gl_FragColor = k == 1 ? vec4(from, n) : k == 2 ? broken(p) : vec4(tilt, 1.); }
+          else if (odd && k == 3) gl_FragColor.w += 1.; // in how many pictures
           return;
         }` : ''}
         vec2 old = eyes(); if (w == 0.) { gl_FragColor = vec4(old, 1., 1.); return; }
@@ -381,6 +384,7 @@ class Eyes {
       this.onOdd?.(all, this.exact && n >= 0 ? {
         x: round(4, 10), z: round(5, 10), to: round(6, 1e3), tilt: [round(12, 1e3), round(13, 1e3)], hour: round(14, 10),
         dot: [n % 4096, Math.floor(n / 4096)].map((v) => Math.round(v / 4.096) / 1000), wide: [round(8, 1e3), round(9, 1e3)], far: round(10, 10), endless: b[7] < 0,
+        of: ['cover', 'clear', 'light'][Math.floor(b[11] / 2) - 1], full: Math.round((b[11] % 2) * 100) / 100, times: b[15],
       } : null);
     }, () => {});
   }

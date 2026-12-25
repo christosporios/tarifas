@@ -26,6 +26,11 @@ test('a ride has an address only when its own driver asks for one, and only one'
   assert.deepEqual([await slip('nope'), await slip('aaaaaaaaa')], [null, null]);
   assert.deepEqual([await came(made.code), await came('aaaaaaaaa')], [true, false]);
 });
+test('what a passenger would say otherwise in another city stands so on its receipts', async () => {
+  await (await db()).insert(sessions).values({ id: id(11), playerId: A, city: 'thessaloniki' } as never);
+  const at = async (n: number, sessionId: string) => (await slip((await share(A, { ...(await ride(n, { sessionId })), line: 'quiet0' }))!.code))!.remark;
+  assert.deepEqual([await at(27, id(10)), await at(28, id(11))], ['Δεν μου έπιασε κουβέντα. Σπάνιο πράγμα.', 'Δεν με έπιασε κουβέντα. Σπάνιο πράγμα.']);
+});
 test('nobody writes his own words on our paper, and an insult is not a story', async () => {
   const odd = (await share(A, { ...(await ride(23, { destination: 'Buy at evil.example' })), line: 'also mine' }))!;
   assert.deepEqual([(await slip(odd.code))!.to, (await slip(odd.code))!.remark], ['', '']);

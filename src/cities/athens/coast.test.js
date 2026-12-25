@@ -23,4 +23,5 @@ test('no two places in the south have the same name on the map', () => {
   assert.equal(new Set(names).size, names.length, names.join());
   assert.equal(signed('στο μετρό, στον Άλιμο'), 'Άλιμο');
   assert.equal(signed('στον Νέο Κόσμο, στο μετρό'), 'Νέο Κόσμο');
+  assert.deepEqual(['στις Ομπρέλες, στην παραλία', 'στου Ζωγράφου'].map(signed), ['Ομπρέλες', 'Ζωγράφου']);
 });
