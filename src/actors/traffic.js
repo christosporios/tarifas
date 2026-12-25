@@ -192,12 +192,12 @@ export class Traffic extends Flow {
   road(c, x, z) { return this.city.H(x, z) + (this.nav.decks?.at(x, z, c.deck) || 0); }
 
   draw(dt = 0) {
-    const all = (this.lists ??= [...new Set(this.pools.flatMap((p) => (p.list ? [...p.list, ...(p.box || [])] : [])))]);
+    const all = (this.lists ??= [...new Set(this.pools.flatMap((p) => (p.list ? [...p.list, ...(p.box || []), ...(p.crew || [])] : [])))]);
     for (const p of all) p.n = 0;
     let shades = 0;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
     for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
-      if (c.pool === undefined || c.finer !== c.fine) (c.finer = c.fine), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c));
+      if (c.pool === undefined || c.finer !== c.fine) (c.finer = c.fine), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c)), (c.tint = undefined);
       const full = this.pools[c.pool], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;
       this.city.normal(c.x, c.z, _u);
@@ -225,13 +225,17 @@ export class Traffic extends Flow {
       const d = eye ? Math.hypot(c.x - eye.x, c.z - eye.z) : 0, moto = c.kind === MOTO;
       let l = 0;
       while (l < full.to.length && d > full.to[l]) l++;
-      const p = (moto && c.look % 2 ? full.box : full.list)[l], i = p.n;
+      const far = full.far && l === full.list.length ? full.far : null, p = far ? (c.look % 2 ? far.box : far.list)[1] : (full.box && c.look % 2 ? full.box : full.list)[l], i = p.n;
       if (i === p.most) continue;
       p.n++;
-      c.paint.toArray(p.paint.array, i * 3);
+      (far ? (c.tint ??= this.vehicles.tintOf(c)) : c.paint).toArray(p.paint.array, i * 3);
       if (moto) {
         p.mesh.setMatrixAt(i, _m.multiply(_t.makeRotationX(c.roll || 0)));
         p.mesh.before(i, c);
+        if (p.state) {
+          p.state.array.set([c.lights || 0, c.brake ? 1 : 0, (c.spin || 0) % 6.2832, on ? (c.blink === BOTH ? 6 : c.blink < 0 ? 2 : c.blink > 0 ? 4 : 0) : 0], i * 4);
+          this.vehicles.ride(c, _m, d);
+        }
         continue;
       }
       if (PLATES) mount(p.paint.array, i * 3, c.plate || 0);

@@ -33,13 +33,13 @@ function open(buf) {
   // once the card has it nobody reads it again, but for how large it is
   g.computeBoundingBox(), g.computeBoundingSphere();
   for (const a of [g.index, ...Object.values(g.attributes)]) a.onUpload(function () { this.array = null; });
-  return { g, colours: v.colours };
+  return { g, colours: v.colours, schemes: v.schemes, fit: v.fit };
 }
 
-/** A real car as far as it has come. Every mesh of it wears the plainest shape until the one that it is meant to have is here. */
+/** A real car or motorbike as far as it has come. Every mesh of it wears the plainest shape until the one that it is meant to have is here. */
 export class Model {
-  constructor(what, { g, colours }) {
-    Object.assign(this, what, { plain: g, paintOf: painter(colours), worn: [], asked: new Set([PLAIN]) });
+  constructor(what, { g, colours, schemes, fit }) {
+    Object.assign(this, what, { plain: g, paintOf: colours && painter(colours), schemes, fit, worn: [], asked: new Set([PLAIN]) });
   }
   /** The shape for a mesh that is to show this version. */
   wear(version) {
