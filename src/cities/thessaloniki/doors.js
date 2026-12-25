@@ -8,4 +8,4 @@ export const SIGHTS = ['Alexander the Great'];
 /** Which way things lie, the way people here say it: from the east on, clockwise, in eighths. */
 export const TOWARDS = [['προς Τούμπα', 'towards Toumba'], ['προς Καλαμαριά', 'towards Kalamaria'], ['κάτω, προς τη θάλασσα', 'down, towards the sea'], ['προς το λιμάνι', 'towards the port'], ['προς Βαρδάρη', 'towards Vardaris'], ['προς Εύοσμο', 'towards Evosmos'], ['πάνω, προς Συκιές', 'up, towards Sykies'], ['πάνω, προς τα Κάστρα', 'up, towards the old walls']];
 /** Known to everyone, missing from the map's list of famous places. */
-export const EXTRA = [];
+export const EXTRA = [['στο μετρό Βενιζέλου', 'Venizelou metro', 121, -498]];

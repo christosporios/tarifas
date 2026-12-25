@@ -1,11 +1,12 @@
 // How Thessaloniki looks, apart from its map. See ../athens/look.js.
 import life from './life.js';
+import march from './march.js';
 import metro from './metro.js';
 
 const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from November to May there is snow on Olympus
 
 export default {
-  life, metro,
+  life, march, metro,
   /** Lines as they are since the metro; there are no trolleys. */
   heavy: {
     buses: ['5 Ν. ΚΡΗΝΗ - ΒΕΝΙΖΕΛΟΥ', '10 ΧΑΡΙΛΑΟΥ - Ν.Σ. ΣΤΑΘΜΟΣ', '11 ΠΥΛΑΙΑ - ΠΑΝΕΠΙΣΤΗΜΙΟ', '17 ΤΡΙΑΝΔΡΙΑ - ΑΓ. ΣΟΦΙΑΣ', '21 ΕΥΟΣΜΟΣ - ΕΡΜΟΥ', '33 ΑΓ. ΠΑΝΤΕΛΕΗΜΟΝΑΣ - ΒΕΝΙΖΕΛΟΥ', '39 ΚΗΦΙΣΙΑ - ΔΙΚΑΣΤΗΡΙΑ', '44 ΙΣΤΟΡΙΚΟ ΚΕΝΤΡΟ', '01Χ ΚΤΕΛ - ΑΕΡΟΔΡΟΜΙΟ'],
@@ -19,7 +20,7 @@ export default {
   airs: [0.9, 1, 2.4, 5, 6],
   /** What the dashboard says it is outside, by month. */
   degrees: [6.5, 8, 11, 15.5, 20.5, 25, 27.5, 27, 22.5, 17, 12, 8],
-  says: { 'Ο ΛΥΚΑΒΗΤΤΟΣ ΝΑ ΚΑΤΕΒΕΙ': 'ΤΑ ΚΑΣΤΡΑ ΝΑ ΚΑΤΕΒΟΥΝ', 'ΠΑΡΙΖΙΑΝΙΚΑ/ΑΠΟ ΠΕΡΙΣΤΕΡΙ': 'ΠΑΡΙΖΙΑΝΙΚΑ/ΑΠΟ ΕΥΟΣΜΟ' },
+  says: { 'ΠΑΡΙΖΙΑΝΙΚΑ/ΑΠΟ ΠΕΡΙΣΤΕΡΙ': 'ΠΑΡΙΖΙΑΝΙΚΑ/ΑΠΟ ΕΥΟΣΜΟ' },
   town: 'ΔΗΜΟΣ ΘΕΣΣΑΛΟΝΙΚΗΣ',
   /** Olympus and Πιέρια across the gulf, Χορτιάτης behind the city, Πάικο and Κερκίνη in the north: tools/fetch-hills.py and tools/hills.mjs. */
   hills: {

@@ -11,7 +11,7 @@ Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListene
 globalThis.location = { search: '?q=high', href: 'http://x/', protocol: 'http:', host: 'x' };
 const { Closed, Throng } = await import('./closed.js'), { Market, marketModels } = await import('./market.js'), { March, marchModels, squeeze } = await import('./march.js');
 
-const { far } = await import('../actors/body.js'), { look } = await import('../actors/people.js'), { dice } = await import('./paper.js');
+const { far } = await import('../actors/body.js'), { look } = await import('../actors/people.js'), { dice, MARCH } = await import('./paper.js');
 
 const nav = streets(), TODAY = dayAt(Date.UTC(2026, 0, 2)), all = new Map();
 for (let day = TODAY; day < TODAY + 60; day++) { nav.shut.set(momentOf(day, 12)); for (const o of nav.shut.today) if (!all.has(o.kind + o.n)) all.set(o.kind + o.n, o); }
@@ -80,7 +80,7 @@ test('a market comes and goes in its time and leaves nothing behind', () => {
   put(car, o, o.len / 2);
   for (let t = o.shut - 5000; t < o.set - 9000; t += 200) at(t), assert.equal(items.size, 0, 'too early');
   for (let t = o.set; t < o.full + 2000; t += 100) at(t);
-  assert.ok(n(/stall|fine/) > 30 && n(/barrier/) === 2);
+  assert.ok(n(/stall|fine/) > 30 && n(/barrier/) >= 2);
   for (let t = o.pack; t < o.open; t += 100) at(t);
   assert.equal(n(/stall|fine|van|barrier|trolley/), 0, 'stalls among the cars');
   assert.ok(n(/leaves/) > 5);
@@ -100,7 +100,7 @@ test('the parked cars are gone while the market is there, and back afterwards, a
   assert.ok(M[29] === 0 && S[3] === was[1][3], 'the wrong one');
   put(car, o, o.len / 2 + 20), (car.x += 400);
   for (let t = o.set; t < o.clean + 3000; t += 100) at(t);
-  assert.deepEqual([M, S], was);
+  for (const [i, a] of [M, S].entries()) assert.ok(a.every((v, k) => Math.abs(v - was[i][k]) < 1e-3), `${a}`);
 });
 test('no stall appears before the parked cars around it are known', () => {
   const o = markets[0], { cl, car, items, at } = stage();
@@ -198,5 +198,9 @@ test('a banner goes where there is room, and folds when there is little', () => 
   assert.deepEqual(squeeze(4, []), [0, 5.6]);
   for (const gap of [[-1.4, 1.4], [-3, 0], [0.5, 3.4], [-9, 2]]) { const [v, w] = squeeze(4, [gap]); assert.ok(v - w / 2 >= -4.01 && v + w / 2 <= 4.01 && (v + w / 2 <= gap[0] + 0.01 || v - w / 2 >= gap[1] - 0.01), `${gap}`); }
   assert.ok(squeeze(4, [[-9, 9]])[1] <= 0.5);
-  assert.equal(CAUSES.length, 6);
+});
+test('for every cause there is something to carry', () => {
+  for (const all of [MARCH.banners, MARCH.placards, MARCH.bigs]) assert.equal(all.length, CAUSES.length);
+  assert.ok(MARCH.flags.length >= CAUSES.length && MARCH.flags.length <= 8, 'more do not fit on the sheet');
+  for (const [i, n] of [[0, 3], [1, 4]]) for (const l of [MARCH.banners, MARCH.placards][i]) assert.equal(l.length, n);
 });

@@ -20,5 +20,5 @@ export const MARCHES = [
   ['Νίκης', 'στη Νίκης', 99, 151, 487, 493],
   ['Ιωάννη Τσιμισκή', 'στην Τσιμισκή, στη ΔΕΘ', 1034, 666, 631, 338],
 ];
-/** What they march for. Each has a tape and banners of its own: src/street/march.js. */
-export const CAUSES = ['κατά της Δευτέρας', 'κατά της ανηφόρας', 'υπέρ του κεφτέ', 'για τις χαμένες κάλτσες', 'για το ασανσέρ', 'για πιο πολλή σκιά'];
+/** What they march for: the owner's choice of 25 December 2026. What they carry for it is in march.js. */
+export const CAUSES = ['για το τέταρτο πόδι της Χαλκιδικής', 'υπέρ της μπουγάτσας με κιμά', 'για μία θέση πάρκινγκ', 'κατά της βιασύνης'];

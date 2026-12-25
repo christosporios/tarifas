@@ -1,5 +1,6 @@
 // How Athens looks, apart from its map: for the page alone. Shared code knows it as LOOK from '#look'. What has to be built by hand is in dress.js.
 import life from './life.js';
+import march from './march.js';
 import metro from './metro.js';
 
 export default {
@@ -16,7 +17,9 @@ export default {
   },
   /** What climbs up old houses (src/world/quarter-pictures.js): bougainvillea, or where winters are colder ivy and vine. */
   climber: 'bougainvillea',
-  /** What the banners of a march and the prices on a market stall (src/street/paper.js) say another way here. */
+  /** What a march carries (src/street/march.js). */
+  march,
+  /** What the banners at the back of a march and the prices on a market stall (src/street/paper.js) say another way here. */
   says: {},
   /** Who gave the driver the card on the dashboard. */
   town: 'ΔΗΜΟΣ ΑΘΗΝΑΙΩΝ',
