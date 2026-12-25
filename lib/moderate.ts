@@ -8,7 +8,7 @@ import { rows } from './db';
 import { holds } from './find';
 import { hold, settled } from './settings';
 import { retire } from './strikes';
-import { type Heard, ROLE, type Ruling } from './talk/referee';
+import type { Heard, Ruling } from './talk/referee';
 import type { Services } from './talk/services';
 import { ENOUGH, type Outcome, due, tally } from './thanks';
 import { why } from './why';
@@ -28,8 +28,10 @@ export type Kind = Exclude<Ruling['verdict'], 'none'>;
 export type Spoken = { id: string; licence: number; at: number; pieces: Uint8Array[] };
 /** secs: so long they are off the air. next: and so long the next time. */
 export type Strike = { secs: number; next: number; kind: Kind };
+/** role: how much it is worth a thank you, if we want to know and Jev has said. calm: because they asked others to behave. */
+type Judged = Ruling & { role: number | null; calm: boolean };
 /** city: whose channel it is. */
-type Outside = { city?: string; ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal'>; told: (id: string, s: Strike) => void; thank?: (id: string) => void; now?: () => number };
+type Outside = { city?: string; ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal'>; told: (id: string, s: Strike) => void; thank?: (id: string, calm: boolean) => void; now?: () => number };
 
 const FULL = 0.7, FAINT = 0.02; // how loud the loudest moment is made, and the faintest that is taken for a voice
 /** As a file that anybody can read. */
@@ -71,20 +73,20 @@ export class Moderator {
     if (text) this.before = [...before, { licence, text, at }];
     return before;
   }
-  /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. role: how much it sounds like a real cabbie, if we want to know and Jev has said. */
-  private async rule(said: Heard, before: Heard[], cabbies: boolean, again: () => Promise<string>): Promise<Ruling & { role: number | null }> {
+  /** Whether it is a strike. Without Jev Claude hears all of it. Before anybody is cut off it is written down once more, without a hint of what to expect, and the large one decides on both: nobody gets a strike for a word that was misheard. */
+  private async rule(said: Heard, before: Heard[], cabbies: boolean, again: () => Promise<string>): Promise<Judged> {
     const { ears } = this.o, none = { verdict: 'none', why: '' } as const;
     const jev = await ears.doubt(said.text, cabbies).catch((e) => console.warn('[wireless] Jev:', why(e).slice(0, 40))); // no more of it: it could have the words in it
-    const role = jev?.role ?? null, doubt = jev ? Math.max(...Object.values(jev.doubt)) : null;
-    if (doubt !== null && doubt < DOUBT) return { ...none, role };
-    if (!grave(doubt, grave(doubt, null) ? null : (await ears.referee(said, before)).verdict)) return { ...none, role };
+    const calm = (jev?.calm ?? 0) >= ENOUGH, role = jev && jev.role !== null ? Math.max(jev.role, jev.calm ?? 0) : null, doubt = jev ? Math.max(...Object.values(jev.doubt)) : null;
+    if (doubt !== null && doubt < DOUBT) return { ...none, role, calm };
+    if (!grave(doubt, grave(doubt, null) ? null : (await ears.referee(said, before)).verdict)) return { ...none, role, calm };
     const text = await again();
-    return { ...(text ? await ears.appeal(said, text, before) : none), role };
+    return { ...(text ? await ears.appeal(said, text, before) : none), role, calm };
   }
   private async weigh({ id, licence, at }: Spoken, file: Uint8Array<ArrayBuffer>, secs: number, { text, trouble }: { text: string; trouble: string | null }, before: Heard[]) {
     if (!text && !trouble) return; // only noise
     const now = this.o.now?.() ?? Date.now(), { thanks } = await settled();
-    let r: Ruling & { role: number | null } = { verdict: 'none', why: '', role: null };
+    let r: Judged = { verdict: 'none', why: '', role: null, calm: false };
     if (text && now - at > LATE) trouble = 'Άργησε, και δεν ελέγχθηκε.';
     else if (text) r = await this.rule({ licence, text }, before, thanks === 'on', () => this.o.ears.words(file, secs, { terms: [] })).catch((e) => ((trouble = why(e)), r));
     const kind = r.verdict === 'none' ? null : r.verdict, had = kind ? await strikes(id) : [], counts = !kind || !((await settled()).quiet[id] > at); // what they said before they were cut off for the last one is still the same outburst
@@ -93,7 +95,7 @@ export class Moderator {
       insert into talks (city, player_id, licence, at, secs, text, strike, why, counts, trouble, role, thanks) select ${this.o.city ?? FIRST}, id, ${licence}::int, ${new Date(at).toISOString()}::timestamptz, ${secs}::real, ${text}, ${kind}, ${kind ? r.why : ''}, ${counts}, ${trouble}, ${role}::real, ${good && good.outcome}
       from players where id = ${id} returning id`); // whoever has had everything about them deleted is not there any more
     if (!kept) return;
-    if (good?.outcome === 'sent') this.o.thank?.(id);
+    if (good?.outcome === 'sent') this.o.thank?.(id, r.calm);
     if (role !== null) await tally(good && good.outcome, !!good?.first);
     if (!kind || !counts) return;
     const n = had.length + 1, { mins } = cut(n);

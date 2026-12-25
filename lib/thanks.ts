@@ -1,4 +1,5 @@
 // Says thank you to drivers who talk on the wireless like real cabbies: about work, traffic, the weather or a customer. A message and half a star, not often, and nothing at all for those who talk of something else: they never hear of it.
+// And to those who ask the others to stop swearing or quarrelling (CALM in the same place), with words of its own. The higher of the two scores counts, and the limits below are for both together.
 // Whatever the moderation writes down (lib/moderate.ts), Jev says in the same breath how much it is in role (ROLE in lib/talk/referee.ts). So it only works while that is on. /admin/wireless shows what came of every line.
 import { sql } from 'drizzle-orm';
 import { rows } from './db';

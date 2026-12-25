@@ -24,10 +24,10 @@ function radio({ jev = true, now = Date.now } = {}) {
   const told: [string, number, number, string][] = [], was = new Map<object, string | Error>(), claude: { text: string; before: string[] }[] = [], large: string[] = [], thanks: string[] = [];
   let next: string | Error = '', again: string | Error | null = null; // again: the second time, if not the same
   const m = new Moderator({
-    now, told: (id, s) => void told.push([id, s.secs / 60, s.next / 60, s.kind]), thank: (id) => void thanks.push(id),
+    now, told: (id, s) => void told.push([id, s.secs / 60, s.next / 60, s.kind]), thank: (id, calm) => void thanks.push(calm ? id + ' calm' : id),
     ears: {
       async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
-      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd/.test(text) ? 0.3 : 0.02; return { doubt: { attack: n, hate: 0, filth: 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : 0.2) : null }; },
+      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd/.test(text) ? 0.3 : 0.02; return { doubt: { attack: n, hate: 0, filth: 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : 0.2) : null, calm: ask ? (text.includes('behave') ? 0.8 : 0.1) : null }; },
       async referee(said, before) {
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
         if (said.text.includes('broken')) throw new Error('no ruling: max_tokens');
@@ -89,7 +89,7 @@ test('in a quarrel nobody waits until the others have been judged, but all know 
   const slow = new Promise<void>((ok) => (go = ok)), m = new Moderator({
     told: (id) => void cut.push(id),
     ears: {
-      async words(_, __, how) { return how ? 'bad' : texts[i++]; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null }; }, async referee() { throw new Error('nobody asks it'); },
+      async words(_, __, how) { return how ? 'bad' : texts[i++]; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null, calm: null }; }, async referee() { throw new Error('nobody asks it'); },
       async appeal({ text }, _, before) { seen.push([text, ...before.map((b) => b.text)].join('|')); if (text === 'bad 1') await slow; return { verdict: 'attack', why: '' }; },
     },
   });
@@ -161,6 +161,13 @@ test('who talks like a cabbie is thanked: at once, then not for a while, and thr
   assert.deepEqual([r.thanks, r.told], [[A, B, A, A, A], []]);
   const [bad] = [await say(12 * 60 + 40, 'bad rain')];
   assert.deepEqual([bad, r.thanks.length, r.told.length], [{ thanks: null, role: null }, 5, 1], 'but not with a strike');
+});
+test('who asks others to behave is thanked for that, within the same limits, and not if it is a strike itself', async () => {
+  const noon = Date.parse('2026-12-25T10:00Z');
+  let t = noon;
+  const r = radio({ now: () => t }), say = async (min: number, words: string, id = A) => ((t = noon + min * MIN), await r.say(id, 7, t, words), (await rows<{ thanks: string | null; role: number | null }>(sql`select thanks, role from talks order by at desc limit 1`))[0]);
+  assert.deepEqual([await say(0, 'behave'), await say(1, 'rain'), await say(2, 'rain', B), await say(20, 'bad behave', B)], [{ thanks: 'sent', role: 0.8 }, { thanks: 'soon', role: 0.9 }, { thanks: 'sent', role: 0.9 }, { thanks: null, role: null }]);
+  assert.deepEqual(r.thanks, [A + ' calm', B]);
 });
 test('switched off nobody asks, and nobody guesses either', async () => {
   const r = radio(), t = Date.now() - 20e3, came = async () => (await transcript()).talks.map((l) => [l.text, l.role, l.thanks]);

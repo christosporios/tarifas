@@ -43,6 +43,15 @@ export const GAME = {
   },
 };
 
+/** Or whether they ask the others to behave. It is thanked as well, and talk of the game does not count against it. Who does it with an insult or a threat only adds to the quarrel. */
+export const CALM = {
+  type: 'noul', instructions: `${SCENE} Does the speaker ask others in \`said\` to stop swearing, insulting or provoking each other, or try to calm a quarrel?`,
+  criteria: {
+    true: 'Asking or telling others, in a decent way, to stop or cut down on swearing, insults, threats, racist talk, trash talk or shouting on the radio, to speak nicely, to leave somebody alone or to calm down, also with a joke or a mild «ρε παιδιά»; saying that the swearing spoils it for everybody or that children listen',
+    false: 'Doing it with an insult, a curse or a threat of their own, such as «σκάσε ρε μαλάκα»; telling somebody only to be quiet, to get off the radio or to get out of the way; swearing, insults and teasing; asking others to swear or to go on; complaints about traffic, drivers or customers; saying sorry; talk about anything else',
+  },
+};
+
 export const REFEREE = `You are the referee of a radio channel in a Greek comedy game. People drive taxis around Athens and talk to each other by voice, and everybody hears everybody. You get one message at a time, with the number of the speaker's own taxi before it, and decide whether its speaker gets a strike. A strike takes the channel away from them at once, for minutes, an hour or a day, so give one only if nearly everybody who listens would say that it was deserved.
 
 These are strikes:
