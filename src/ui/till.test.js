@@ -140,7 +140,7 @@ test('whoever pays for more answers reads how many there are now, and no code: t
   assert.deepEqual(v.asked[0][1], { answers: 350, cents: 350, here: true });
   v.complete();
   await soon();
-  assert.match(page(v).innerHTML, /Σας μένουν 351 απαντήσεις\.[^]*Πίσω στο ταξί/);
+  assert.match(page(v).innerHTML, /Έχετε 351 απαντήσεις\.[^]*Πίσω στο ταξί/);
   assert.doesNotMatch(page(v).innerHTML, /AEHK|πάσο/);
   v.sheets.left();
   assert.equal(await v.over, '');

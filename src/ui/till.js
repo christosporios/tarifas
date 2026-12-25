@@ -2,7 +2,6 @@
 // Whatever keeps it from coming up, Stripe's own page is there in its place, as it always was. Only downloaded when somebody pays.
 import { esc } from './bits.js';
 import { fetchPass, go, leave, start, till as until } from './pay.js';
-import { remain } from '../game/lasts.js';
 import { fill, leave as small, whole } from './whole.js';
 
 const FROM = 'https://js.stripe.com/endive/stripe.js'; // it has to come from there
@@ -98,7 +97,7 @@ export async function till(what, from, sheets, { on = 'Εντάξει', then, no
     note('pass', { is: is === 'ok' && !can ? 'unread' : is });
     if (!open) return can && late?.(can);
     has = can;
-    page.innerHTML = `<h2>Πληρώθηκε.</h2><p role="status">${can ? (pass ? `${yours}${end ? `, ως ${until(end)}` : ''}.` : `${remain(left)}.`) : esc(says || `${yours}, αλλά η σύνδεση κόπηκε. Ανανεώστε τη σελίδα.`)}</p>
+    page.innerHTML = `<h2>Πληρώθηκε.</h2><p role="status">${can ? (pass ? `${yours}${end ? `, ως ${until(end)}` : ''}.` : `Έχετε ${left} απαντήσεις.`) : esc(says || `${yours}, αλλά η σύνδεση κόπηκε. Ανανεώστε τη σελίδα.`)}</p>
       ${code && pass ? `<div class="code"><span>Κωδικός για άλλη συσκευή</span><strong>${esc(code)}</strong></div>` : ''}<button class="on">${esc(can ? on : 'Πίσω')}</button>`;
     page.querySelector('.on').onclick = () => sheets.back();
   };

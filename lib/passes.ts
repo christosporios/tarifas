@@ -5,7 +5,7 @@ import * as FINE from '../src/game/fine.js';
 export type Pass = { hours: number; cents: number; answers?: number; fine?: boolean };
 export type Pack = { answers: number; cents: number };
 export type Offer = { passes: readonly Pass[]; fine: Pass; packs?: readonly Pack[] };
-export const PLAIN: readonly Pass[] = [{ hours: 168, cents: 220, answers: 100 }, { hours: 720, cents: 430, answers: 300 }]; // the first is the cheapest: «από». A ticket for an evening would be one more: { hours: 4, cents: 180, answers: 100 }
+export const PLAIN: readonly Pass[] = [{ hours: 168, cents: 220, answers: 100 }, { hours: 720, cents: 430, answers: 300 }]; // the first is the cheapest: «από».
 export const DEAR: Pass = { hours: FINE.HOURS, cents: FINE.CENTS, answers: FINE.ANSWERS, fine: true };
 /** The owner wants these almost at cost. One cent an answer: after VAT and what Stripe keeps 0.69 is left of it, and an answer took 0.62 on 25 December 2026 (lib/money.ts). They are never over. */
 export const PACKS: readonly Pack[] = [{ answers: 350, cents: 350 }, { answers: 575, cents: 550 }];
