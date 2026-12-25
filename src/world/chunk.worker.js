@@ -4,6 +4,7 @@ import { GROUND } from '#ground';
 import { X0, Z0, CHUNK, CELL, SOUTH, central, makeHeight, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
 import { arriving, load as fetched } from '../files.js';
 import { FACES, openLetters, type } from './letters.js';
+import { held } from './plates.js';
 import { bayOf, trade, lookOf, pick, paintBoard, paintBlade, paintCross, paintPlate, paintWay, PLATES, lift, shine } from './signs.js';
 import { BAYS, known, SEATS } from './rooms.js';
 import { hatches, sells, spits } from './grills.js';
@@ -1073,7 +1074,7 @@ function fronts(c, ox, oz) {
 
 /** Everything with writing on it, in one picture and one mesh per block. */
 function signsMesh(c, ox, oz, P, shops) {
-  const SHEET = -12, NAMES = -5; // of traffic signs, and of the names of the streets
+  const SHEET = -12; // of traffic signs. The names of the streets have theirs in materials.js
   const W = 2048, RH = 64, jobs = [], cache = new Map(), pos = [], nrm = [], uv = [], glow = [], idx = [];
   const want = (key, w, h, draw) => {
     if (!cache.has(key)) cache.set(key, { w, h, draw, use: [] }), jobs.push(cache.get(key));
@@ -1102,13 +1103,14 @@ function signsMesh(c, ox, oz, P, shops) {
         g.strokeRect(4, 4, 248, RH - 8);
         g.fillStyle = '#fff';
         g.textAlign = 'center';
-        g.font = '700 25px "Helvetica Neue", Arial, sans-serif';
-        g.fillText(name.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, ''), 128, 31, 236);
-        g.font = '500 16px "Helvetica Neue", Arial, sans-serif';
-        g.fillText(en.replace(/['’]?\s+(street|avenue|square|st)\.?$/i, ''), 128, 52, 236); // as on the real signs: Latin letters, not English
+        g.font = '700 33px "Helvetica Neue", Arial, sans-serif';
+        g.fillText(name.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, ''), 128, 34, 232);
+        g.font = '500 15px "Helvetica Neue", Arial, sans-serif';
+        g.fillText(en.replace(/['’]?\s+(street|avenue|square|st)\.?$/i, ''), 128, 53, 232); // as on the real signs: Latin letters, not English
       });
       const d = [Math.cos(a / 1000), Math.sin(a / 1000)];
-      both(j, px + d[0] * 0.78, y + up + h, pz + d[1] * 0.78, d, 0.72, 0.18, NAMES);
+      both(j, px + d[0] * 0.78, y + up + h, pz + d[1] * 0.78, d, 0.72, 0.18);
+      for (const [q, side] of [[8, 1], [4, -1]]) SQUARE.forEach(([a, b], k) => (glow[glow.length - q + k] = held(side * 0.78 + a * 0.72, h - 2.41 + b * 0.18)));
     });
   }
   for (const b of [yards.boards, metro.boards, ...fromSites('boards')].flatMap((f) => f((ox - X0) / CHUNK, (oz - Z0) / CHUNK, H))) b.gap ? both(want(b.key, b.w, b.h, b.draw), b.x, b.y, b.z, b.r, b.hw, b.hh, b.lit, SQUARE, b.gap) : flat(want(b.key, b.w, b.h, b.draw), b.x, b.y, b.z, b.r, b.hw, b.hh, b.lit);

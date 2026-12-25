@@ -10,7 +10,11 @@ import { curve, puff, rbox, skin, sm, soften } from '../cab/kit.js';
 import { AMBER, dress, rail } from './coat.js';
 import { PLATE_GLSL, UNMOUNT, letters } from './plates.js';
 import { TURNS } from './sway.js';
+import { ELDER } from '../level.js';
 
+// The lowest row of the texts is that of the number plates. A phone that cannot be trusted with them (ELDER) has none, and grey ones
+const MORE = ELDER ? 0 : 1, NO = MORE ? { type: 'vec3', take: `${UNMOUNT} vHub.z = plateNo;` } : { type: 'vec2', take: 'vPaint = iPaint;' };
+const numbers = (y, grey) => (MORE ? `if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z, face - vec2(0., ${y}), fx, fy), plate);` : `base = mix(base, ${grey}, plate);`);
 const DARK = [0.012, 0.013, 0.015], GREY = [0.1, 0.104, 0.11];
 // what a surface is: 0 plain, 1 the poles of a trolley, 2 what a trolley has on its roof, 3 a wheel with holes in it, 4 a lamp on the roof,
 // 10 the body of a bus, 20 the cab of a lorry, 21 its box, 22 the board with the tail lamps, 30 what the refuse lorry carries
@@ -118,14 +122,14 @@ export function letter(south) {
   if (south) LINES.forEach((l, i) => (all[2 * ROWS + i] = l.replace('*', '')));
 
   const c = document.createElement('canvas'), x = c.getContext('2d');
-  (c.width = 1024), (c.height = (rows + 1) * 64);
+  (c.width = 1024), (c.height = (rows + MORE) * 64);
   x.fillStyle = '#000', x.fillRect(0, 0, c.width, c.height), (x.fillStyle = '#fff'), (x.textBaseline = 'middle');
   all.forEach((t, i) => {
     const [, no, to] = i < FIRST[2] || i >= 2 * ROWS ? t.match(/^(\S+) (.*)$/) : [0, '', t], X = Math.floor(i / rows) * 512, Y = (i % rows) * 64 + 34;
     if (no) (x.font = '800 54px "Arial Narrow", Arial'), (x.textAlign = 'left'), x.fillText(no, X + 12, Y, 100);
     (x.font = `${no ? 700 : 800} 44px "Arial Narrow", Arial`), (x.textAlign = 'center'), x.fillText(to, X + (no ? 312 : 256), Y, no ? 380 : 480);
   });
-  letters(x, rows * 64, 64); // for the number plates
+  if (MORE) letters(x, rows * 64, 64);
   text.map.value = spent(new THREE.CanvasTexture(c));
   text.map.value.anisotropy = 8;
 }
@@ -138,7 +142,7 @@ export function heavyMaterial(mats) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 surf; attribute vec3 hub; attribute vec3 iPaint; attribute vec4 iState; attribute vec3 iMore;
-        varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vMore; varying vec3 vHub;`)
+        varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vMore; varying ${NO.type} vHub;`)
       .replace('#include <beginnormal_vertex>', TURNS.normal)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
         ${TURNS.wheels}
@@ -152,11 +156,11 @@ export function heavyMaterial(mats) {
           }
         } else if (iMore.x > 1.5 && iMore.x < 2.5 && transformed.y > 1.05) transformed.y = 1.05 + (transformed.y - 1.05) * 1.24; // a coach is taller
         ${TURNS.body}
-        vSurf = surf; vState = ${TURNS.state}; ${UNMOUNT} vHub.z = plateNo; vLoc = position; vNor = normal; vMore = iMore;`);
+        vSurf = surf; vState = ${TURNS.state}; ${NO.take} vLoc = position; vNor = normal; vMore = iMore;`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uNight, uWet, uTime, uRows; uniform sampler2D tNoise, tText;
-        varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vMore; varying vec3 vHub;
+        varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vMore; varying ${NO.type} vHub;
         float fR, fCoat; vec3 fE;
         float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
         float ink(float d, float w){ return 1. - smoothstep(w, w + max(fwidth(d), .0012) * 1.2, abs(d)); }
@@ -164,10 +168,10 @@ export function heavyMaterial(mats) {
         /** One of the texts. u: from 0 to 1 across its row. */
         float words(float no, vec2 u, vec2 dx, vec2 dy){
           if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return 0.;
-          vec2 k = vec2(.5, 1. / (uRows + 1.)); // the lowest one is that of the number plates
-          return textureGrad(tText, (vec2(floor(no / uRows), uRows - mod(no, uRows)) + u) * k, dx * k, dy * k).r;
+          vec2 k = vec2(.5, 1. / (uRows + ${MORE}.));
+          return textureGrad(tText, (vec2(floor(no / uRows), uRows - ${1 - MORE}. - mod(no, uRows)) + u) * k, dx * k, dy * k).r;
         }
-        ${PLATE_GLSL}`)
+        ${MORE ? PLATE_GLSL : ''}`)
       .replace('#include <color_fragment>', `
         vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
         fR = vSurf.y; fCoat = vSurf.x; fE = vec3(0.);
@@ -255,7 +259,7 @@ export function heavyMaterial(mats) {
           float grille = fill(rr(vec2(p.z, p.y - 1.0), vec2(.78, .3), .04)) * rear;
           base = mix(base, base * (.35 + .5 * step(.4, fract(p.y / .06))), grille);
           float plate = fill(rr(vec2(p.z, p.y - .62), vec2(.26, .056), .008)) * max(front, rear);
-          if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z, face - vec2(0., .62), fx, fy), plate); fCoat *= 1. - plate;
+          ${numbers('.62', `mix(vec3(.74), vec3(.03), step(.35, fract((face.x + .2) / .054)) * step(abs(face.x - .02), .2) * step(abs(p.y - .62), .032) * step(.3, fract(face.x * 91. + p.y * 37.)) * .85)`)} fCoat *= 1. - plate;
           #if NUM_SPOT_LIGHTS > 0
             fThrown = 1. + 1.4 * plate + 5. * tail; // as on the cars
           #endif
@@ -281,7 +285,7 @@ export function heavyMaterial(mats) {
           fE += lamp * vec3(1., .95, .84) * (lit * 6. * fill(length(lp) - .07) + .1);
           fE += ${AMBER} * blink * fill(rr(vec2(az - 1., p.y - .84), vec2(.05, .07), .02)) * step(-.5, X);
           float plate = fill(rr(vec2(p.z, p.y - .6), vec2(.26, .056), .01)) * front;
-          if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z, face - vec2(0., .6), fx, fy), plate);
+          ${numbers('.6', 'vec3(.7)')}
         }
         if (kind == 21) {
           base *= .93 + .1 * dirt;
@@ -299,7 +303,7 @@ export function heavyMaterial(mats) {
           base = mix(base, mix(vec3(.4, .1, .01), vec3(.34, .008, .01), in_), t);
           fE += t * in_ * vec3(1., .025, .012) * (lit * .5 + vState.y * 2.8) + t * (1. - in_) * blink * ${AMBER};
           float plate = fill(rr(vec2(p.z, p.y - ${'(style > 3.5 ? .82 : .72)'}), vec2(.26, .056), .01)) * step(.4, -n.x);
-          if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z, face - vec2(0., ${'(style > 3.5 ? .82 : .72)'}), fx, fy), plate);
+          ${numbers('(style > 3.5 ? .82 : .72)', 'vec3(.72)')}
         }
         if (kind == 30) {
           const vec3 GREEN = ${linear(0x2c7a4b)};

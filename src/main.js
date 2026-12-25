@@ -33,7 +33,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, FEW, FILM, LEAN, LEVEL, LEVELS, lower, restart, restarted, SMALL } from './level.js';
+import { APPLE, BELOW, doubt, ELDER, FEW, FILM, LEAN, LEVEL, LEVELS, lower, restart, restarted, SMALL } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -147,7 +147,7 @@ renderer.toneMapping = THREE.AgXToneMapping;
 {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   const card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
-  record.note('picture', { level: LEVEL, ...(few && { few: true }), card });
+  record.note('picture', { level: LEVEL, ...(few && { few: true }), ...(ELDER && { spared: true }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
   // Firefox can hide what the card can do, against sites that recognise people by it, and then lets no shader have more than 8 of these: ours take up to 13, and the cars, the people and the walls were all missing. No real card has fewer than 15
@@ -167,6 +167,7 @@ canvas.addEventListener('webglcontextlost', () => {
   const now = performance.now(), { textures, geometries } = renderer.info.memory;
   record.fault('picture', 'context lost');
   if (!gone++) record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), textures, geometries });
+  if (!document.hidden && Math.abs(now - began) < 60_000) doubt(); // not while it loads
   // phones take it from a page left in the background. Otherwise this was too much for the machine.
   if (document.hidden) document.addEventListener('visibilitychange', () => restart(), { once: true });
   else if ((front && now - front < 5000) || lower() || now - began > 30_000) restart();

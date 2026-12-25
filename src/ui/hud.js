@@ -1,7 +1,7 @@
 import { CITY } from '#here';
 import { SIDES, bare, buttonList, cap, el, esc, euro, keyList, partOf, sideOf } from './bits.js';
 import { Menu } from './menu.js';
-import { hold } from './touch.js';
+import { TOUCH, hold } from './touch.js';
 import { SYSTEM } from './where.js';
 import { signed } from '../game/doors.js';
 import { PAGE } from '../game/follow.js';
@@ -518,6 +518,8 @@ export class PaperMap {
     this.pieces = pieces; // who has the whole map, as the one in /admin does, has none
     this.car = car;
     this.c = el('canvas', 'map');
+    // Computers draw it without the graphics card (that is what the word does): all the streets at once can stop an Intel card for seconds, and then Windows takes the picture of the game away. On 25 Dec 2026 that had happened just after the map was opened in 10 of 11 cases
+    this.g = this.c.getContext('2d', { willReadFrequently: !TOUCH });
     this.spot = el('div', 'spot', '<p></p><b></b><p></p><button>Πάμε</button>');
     this.spot.setAttribute('role', 'dialog');
     this.shut = el('button', 'fold', `✕ Κλείσιμο${cap('b', 'M')}`);
@@ -679,7 +681,7 @@ export class PaperMap {
     this.over();
   }
   over() {
-    const g = this.c.getContext('2d'), { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
+    const { g } = this, { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
     if (x !== drawn.x || z !== drawn.z || k !== drawn.k) (g.fillStyle = '#efe6cf'), g.fillRect(0, 0, W, H);
     g.drawImage(this.paper, (drawn.x - x) * k + (W / 2) * (1 - by), (drawn.z - z) * k + (H / 2) * (1 - by), W * by, H * by);
     g.textAlign = 'center';
@@ -722,7 +724,7 @@ export class PaperMap {
     const began = performance.now(), pr = (this.pr = Math.min(devicePixelRatio, 2)), W = this.c.clientWidth || innerWidth * 0.86, H = this.c.clientHeight || innerHeight * 0.86;
     this.c.width = W * pr;
     this.c.height = H * pr;
-    const g = this.c.getContext('2d'), { x, z, k } = this.view;
+    const { g } = this, { x, z, k } = this.view;
     g.scale(pr, pr);
     if (!this.sea) void this.shore();
     this.turned = this.nav.shut.turn;
@@ -784,7 +786,7 @@ export class PaperMap {
     const { paper } = (this.paper ??= document.createElement('canvas'), this);
     paper.width = this.c.width;
     paper.height = this.c.height;
-    paper.getContext('2d').drawImage(this.c, 0, 0);
+    paper.getContext('2d', { willReadFrequently: !TOUCH }).drawImage(this.c, 0, 0);
     this.drawn = { x, z, k };
     void this.fetch(this.view).then((more) => more && this.open && this.draw());
     this.cost = performance.now() - began;
