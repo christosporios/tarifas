@@ -7,7 +7,7 @@ const { Shop } = await import('./shop.js');
 
 /** It is open, as after a press on the button in the cab. */
 function open({ touch = false, kind = 'talk' } = {}) {
-  const notes = [], g = { touch, hud: {}, fares: { ride: {}, talk: { price: '1,20 €' } }, record: { note: (...n) => notes.push(n) } }, shop = new Shop(g, { children: [] });
+  const notes = [], g = { touch, hud: {}, fares: { ride: {}, talk: { wants: 'talk' } }, record: { note: (...n) => notes.push(n) } }, shop = new Shop(g, { children: [] });
   void shop.open([{}, 'cab']);
   Object.assign(shop.sheets, { e: {}, kind, back: () => ((shop.sheets.e = null), shop.shut()) });
   return { notes, g, drive: (is) => g.hud.card?.free(is) };
@@ -45,4 +45,13 @@ test('whoever has paid hears the street again, and that the passenger hears them
   const done = [], shop = new Shop({ sound: { start: () => done.push('sound') }, fares: { ride: {}, talk: { asks: async (what) => void done.push(what) } } }, { children: [] });
   await shop.hears();
   assert.deepEqual(done, ['sound', 'Ο πελάτης σάς ακούει. Πείτε του κάτι.']);
+});
+test('with a pass it opens for more answers, and while there are plenty not at all', () => {
+  const notes = [], g = (wants) => ({ hud: {}, fares: { ride: {}, talk: { wants, left: 12 } }, record: { note: (...n) => notes.push(n) } }), [none, pack] = [g(null), g('pack')];
+  void new Shop(none, { children: [] }).open([{}, 'receipt']);
+  assert.deepEqual([none.hud.card, notes], [undefined, []]);
+  void new Shop(pack, { children: [] }).open([{}, 'receipt']);
+  assert.ok(pack.hud.card);
+  pack.hud.card.close(); // before the page is there
+  assert.deepEqual([notes[0], notes.length, pack.hud.card], [['shop', { at: 'receipt', ride: true, left: 12 }], 2, null]);
 });

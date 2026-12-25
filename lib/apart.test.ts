@@ -10,7 +10,7 @@ before(async () => {
   await migrate((await db()) as never, { migrationsFolder: 'db/migrations' });
 });
 const A = '00000000-0000-4000-8000-00000000000a', from = new Headers({ 'x-forwarded-for': '1.2.3.4' }), KINDS = ['turn', 'ear', 'speak', 'judge'] as const;
-const pass = (id = 'p1', free = false) => ({ id, code: 'AEHK3479', until: Date.now() + 1e6, free, at: Date.now(), pots: [{ id, day: new Date().toISOString().slice(0, 10), free }] });
+const pass = (id = 'p1', free = false) => ({ id, code: 'AEHK3479', until: Date.now() + 1e6, free, at: Date.now(), pots: [{ id, day: new Date().toISOString().slice(0, 10), free, answers: null }] });
 
 test('nobody without a pass is answered, and nothing of it is counted', async () => {
   for (const k of KINDS) assert.equal(await limited(k, A, from, {}), 'off', k);

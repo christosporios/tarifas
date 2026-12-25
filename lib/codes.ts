@@ -1,13 +1,16 @@
-// Access codes: whoever types one in is in the city at once, without the queue, for as long as it is good. Those who pay get one (lib/pay.ts), and /admin gives them to friends for nothing.
+// Access codes: whoever types one in is in the city at once, without the queue, for as long as it is good. Those who pay get one (lib/pay.ts), and /admin gives them to friends for nothing. Answers that somebody has bought on top have none, but are in the same books.
 import { randomBytes } from 'node:crypto';
-import { and, desc, eq, getTableColumns, gt, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gt, inArray, isNull, lt, not, or, sql } from 'drizzle-orm';
 import { passes } from '../db/schema';
 import { db, rows } from './db';
-import { FINER, alone, lay, own, put, row } from './hours';
+import { BOUGHT, FINER, alone, lay, own, put, row } from './hours';
 import { SITE } from './site';
 
-export const KINDS = { paid: 'Πληρωμένος', friend: 'Φίλος', press: 'Δημοσιογράφος', gift: 'Δώρο', prize: 'Για τον πρώτο', test: 'Δοκιμή' } as const; // prize: many see it, on a poster or on Instagram. It stays with the first who types it in
+export const KINDS = { paid: 'Πληρωμένος', friend: 'Φίλος', press: 'Δημοσιογράφος', gift: 'Δώρο', prize: 'Για τον πρώτο', test: 'Δοκιμή', pack: 'Απαντήσεις' } as const; // prize: many see it, on a poster or on Instagram. It stays with the first who types it in
 export type Kind = keyof typeof KINDS;
+/** Of those that cost nothing. */
+export type Free = Exclude<Kind, 'paid' | 'pack'>;
+export const bought = (kind: string) => kind === 'paid' || kind === 'pack';
 /** For how long one can be given, in hours. They count from when it is first typed in. */
 export const SPANS = { 4: '4 ώρες', 24: '24 ώρες', 48: '48 ώρες', 72: '3 μέρες', 168: '1 εβδομάδα', 720: '30 μέρες', 8760: '1 χρόνος' } as const;
 
@@ -26,7 +29,7 @@ export function read(text: string) {
 export const link = (code: string) => `${SITE}/?code=${shown(code)}`;
 
 /** Makes some for nothing. name: who they are for, which only /admin shows. fine: of the finer kind, also while that is not for sale. */
-export async function give({ kind, name, hours, fine = false, n = 1 }: { kind: Exclude<Kind, 'paid'>; name: string; hours: number; fine?: boolean; n?: number }) {
+export async function give({ kind, name, hours, fine = false, n = 1 }: { kind: Free; name: string; hours: number; fine?: boolean; n?: number }) {
   const made = Array.from({ length: n }, () => ({ id: `c_${randomBytes(12).toString('hex')}`, code: make(), kind, fine, name, hours, cents: 0 }));
   await (await db()).insert(passes).values(made);
   return made.map((m) => m.code);
@@ -34,7 +37,7 @@ export async function give({ kind, name, hours, fine = false, n = 1 }: { kind: E
 /** Takes one back, or makes the same one good again. Meanwhile its hours go on, and those of the others that its player has are not touched. The city looks at once: whoever drives with nothing else loses the licence. Those that were paid for end at Stripe, together with the money. Says whether there is such a code. */
 export async function allow(id: string, to: boolean): Promise<boolean> {
   return alone(async (t, now) => {
-    const [p] = await t.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(and(eq(passes.id, id), ne(passes.kind, 'paid')));
+    const [p] = await t.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(and(eq(passes.id, id), not(BOUGHT)));
     if (!p || !p.refundedAt === to) return !!p; // that is how it is
     const has = await row(t, p.playerId, now), it = has.find((o) => o.id === id), left = p.until ? +p.until - now : 0;
     await t.update(passes).set({ refundedAt: to ? null : new Date(now), ...(it && { until: new Date(now + it.left) }) }).where(eq(passes.id, id));
@@ -44,22 +47,22 @@ export async function allow(id: string, to: boolean): Promise<boolean> {
   });
 }
 /** For good. Only one that nobody has typed in, or whose time is over: until then a browser may hold it, and the city asks us which are taken back. */
-export const drop = async (id: string) => (await (await db()).delete(passes).where(and(eq(passes.id, id), ne(passes.kind, 'paid'), or(isNull(passes.until), lt(passes.until, sql`now()`)))).returning({ id: passes.id })).length > 0;
+export const drop = async (id: string) => (await (await db()).delete(passes).where(and(eq(passes.id, id), not(BOUGHT), or(isNull(passes.until), lt(passes.until, sql`now()`)))).returning({ id: passes.id })).length > 0;
 
-export type Code = { id: string; code: string | null; kind: Kind; fine: boolean; name: string | null; hours: number; cents: number; player: string | null; at: Date; until: Date | null; said: number; is: 'new' | 'good' | 'over' | 'gone' };
-/** All that are good or could still be, and of the others the last ones. The newest first. said: answers of passengers so far. */
+export type Code = { id: string; code: string | null; kind: Kind; fine: boolean; name: string | null; hours: number; cents: number; player: string | null; at: Date; until: Date | null; said: number; answers: number | null; is: 'new' | 'good' | 'over' | 'gone' };
+/** All that are good or could still be, and of the others the last ones. The newest first. said: answers of passengers so far. answers: how many it was sold with, if one was told. A pack is over when they are. */
 export async function everyCode(most = 500): Promise<Code[]> {
   const d = await db(), order = [desc(passes.createdAt), desc(passes.id)], last = d.select({ id: passes.id }).from(passes).orderBy(...order).limit(most);
   const list = await d.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(or(isNull(passes.until), gt(passes.until, sql`now()`), inArray(passes.id, last))).orderBy(...order);
   const pots = list.flatMap((p) => [`paid:${p.id}:turn`, `friend:${p.id}:turn`]);
   const used = pots.length ? await rows<{ key: string; n: number }>(sql`select key, sum(n)::int as n from usage where ${inArray(sql`key`, pots)} group by key`) : [], said = new Map(used.map((u) => [u.key.split(':')[1], u.n]));
   return list.map((p) => ({
-    id: p.id, code: p.code, kind: p.kind as Kind, fine: p.fine, name: p.name, hours: p.hours, cents: p.cents, player: p.playerId, at: p.createdAt, until: p.until, said: said.get(p.id) || 0,
-    is: p.refundedAt ? 'gone' : !p.until ? 'new' : +p.until > Date.now() ? 'good' : 'over',
+    id: p.id, code: p.code, kind: p.kind as Kind, fine: p.fine, name: p.name, hours: p.hours, cents: p.cents, player: p.playerId, at: p.createdAt, until: p.until, said: said.get(p.id) || 0, answers: p.answers,
+    is: p.refundedAt ? 'gone' : p.kind === 'pack' ? ((said.get(p.id) || 0) < p.answers! ? 'good' : 'over') : !p.until ? 'new' : +p.until > Date.now() ? 'good' : 'over',
   }));
 }
 
-/** What a player drives with. kind, name, fine, until: of the pass they are using now; without one they drive for nothing. bought: the cents they have paid for passes so far, also for those that are over, without what went back to them. */
+/** What a player drives with. kind, name, fine, until: of the pass they are using now; without one they drive for nothing. bought: the cents they have paid so far, also for passes that are over and answers on top, without what went back to them. */
 export type Holder = { now: { kind: Kind; name: string | null; fine: boolean; until: number } | null; bought: number };
 /** Of these players, those who have or had one. */
 export async function holders(players: string[]): Promise<Map<string, Holder>> {
@@ -68,7 +71,7 @@ export async function holders(players: string[]): Promise<Map<string, Holder>> {
   const list = await (await db()).select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(and(inArray(passes.playerId, players), isNull(passes.refundedAt))).orderBy(passes.until);
   for (const p of list) {
     const h = all.get(p.playerId!) || { now: null, bought: 0 }, until = +(p.until || 0);
-    if (p.kind === 'paid') h.bought += p.cents;
+    if (bought(p.kind)) h.bought += p.cents;
     if (!h.now && until > Date.now()) h.now = { kind: p.kind as Kind, name: p.name, fine: p.fine, until }; // they stand one after the other, and the first that is not over is the one in use
     all.set(p.playerId!, h);
   }

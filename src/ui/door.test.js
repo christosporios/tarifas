@@ -33,6 +33,15 @@ test('whoever presses a price asks for just that, also if it has changed by then
   door.buy({ passes, busy: { hours: 48, cents: 270 } });
   assert.match(door.now.innerHTML, /1,80\u00a0€.*Ανοίγει…/);
 });
+test('the finer one is asked for as the page shows it, and says so while it opens', () => {
+  const door = new Door(part()), asked = [], fine = { cents: 550, hours: 720, answers: 300, name: 'Excellence', more: '', brief: '' }, passes = [{ hours: 168, cents: 220, answers: 100 }, { hours: 720, cents: 430, answers: 300 }];
+  const b = { ...part(), querySelector: part }, now = { querySelectorAll: () => [] };
+  Object.assign(door, { onBuy: (what) => asked.push(what), now, e: { ...door.e, querySelector: (s) => (s === '.fine' ? b : part()) } });
+  door.buy({ passes, fine });
+  assert.match(now.innerHTML, /7 μέρες.*2,20\u00a0€.*100 απαντήσεις.*30 μέρες.*4,30\u00a0€.*300 απαντήσεις/);
+  door.buy({ passes, fine, busy: { ...fine, fine: true } });
+  assert.doesNotMatch(now.innerHTML, /Ανοίγει/, 'the plain one lasts as long, and is not the one that opens');
+});
 test('what is on the wireless stands in its button, and nothing else on the page is touched when it changes', () => {
   const door = new Door(part()), on = [], look = () => [door.also.hidden, door.other.textContent, door.live.textContent, on.at(-1)], extra = { button: 'Κλείστε', live: 'Δεν μιλάει κανείς', on: false };
   door.also.classList.toggle = (_, yes) => on.push(yes);

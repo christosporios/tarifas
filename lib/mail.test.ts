@@ -20,7 +20,7 @@ before(async () => {
   await migrate((await db()) as never, { migrationsFolder: 'db/migrations' });
 });
 beforeEach(() => void ((asked = []), (answers = []), (said = [])));
-const A = '00000000-0000-4000-8000-00000000000a', TO = 'driver@example.com', PASS = { id: 'cs_test_1', code: 'AEHK3479', fine: false, hours: 48, until: new Date('2026-12-27T00:50:00Z') };
+const A = '00000000-0000-4000-8000-00000000000a', TO = 'driver@example.com', PASS = { id: 'cs_test_1', code: 'AEHK3479', fine: false, hours: 720, answers: 300, until: new Date('2026-12-27T00:50:00Z') };
 const paid = (n: number, more = {}) => ({ id: `cs_test_somepayment${n}`, payment_status: 'paid', client_reference_id: A, metadata: { what: 'tarifas-24h', hours: '4' }, amount_total: 120, payment_intent: `pi_${n}`, customer_details: { email: TO }, ...more }) as unknown as Stripe.Checkout.Session;
 const count = async (is: string) => (await counts(0)).find((c) => c.key === `mail:${is}`)?.n || 0;
 /** Until everything that nobody waits for is done. */
@@ -84,11 +84,11 @@ test('without the key nothing leaves, and whoever pays has the pass all the same
   assert.deepEqual([asked.length, await count('none'), Math.round(((await held(A))!.until - had) / 3600e3)], [0, n, 4]);
 });
 test('it says until when, by the clock of Athens, and its link does not take the pass by itself', () => {
-  const { subject, text, html } = letter(PASS), fine = letter({ ...PASS, fine: true, hours: 168 });
+  const { subject, text, html } = letter(PASS), fine = letter({ ...PASS, fine: true, hours: 168, answers: null });
   assert.equal(link('AEHK3479'), 'https://www.tarifas.cab/#code=AEHK-3479');
   assert.equal(subject, 'Ο κωδικός σας: AEHK-3479');
   for (const t of [text, html]) {
-    for (const has of ['AEHK-3479', '48 ώρες με κουβέντα και χωρίς ουρά.', '27 Δεκεμβρίου, 02:50', link('AEHK3479')]) assert.ok(t.includes(has), has);
+    for (const has of ['AEHK-3479', '30 μέρες χωρίς ουρά και 300 απαντήσεις από τους πελάτες.', '27 Δεκεμβρίου, 02:50', link('AEHK3479')]) assert.ok(t.includes(has), has);
     assert.doesNotMatch(t, /\?code=|undefined|<img/);
   }
   assert.ok(fine.text.includes('Ταρίφας Excellence: 7 μέρες με κουβέντα και χωρίς ουρά, με καλύτερο ταξί.'));

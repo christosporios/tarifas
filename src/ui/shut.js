@@ -47,7 +47,7 @@ async function close() {
     target.textContent = (await navigator.clipboard?.writeText(plain).then(() => true, () => false)) ? 'η διεύθυνση αντιγράφηκε' : 'γράψτε tarifas.cab στον browser σας';
   };
   // a pass is a cookie, and that stays in here as well
-  const can = !TRIED && await fetch('talk/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const can = !TRIED && await fetch('talk/status?credit').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (can?.think) return page.remove();
   seen();
   await asked;

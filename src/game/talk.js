@@ -5,6 +5,7 @@ import { Coder } from './adpcm.js';
 import { sight } from './admire.js';
 import { NOTHING, hears } from './aloud.js';
 import { DEALERS } from './dealer.js';
+import { LOW, remain } from './lasts.js';
 import { MOMENTS } from './moments.js';
 import { sends } from './out.js';
 import { TERMS, scribe } from './scribe.js';
@@ -29,7 +30,7 @@ let ready = Promise.resolve(); // the shift has been written down, see record.js
 const post = (path, data, signal) => ready.then(() => fetch('talk/' + path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }));
 const json = async (path, data) => {
   const r = await post(path, data), v = await r.json();
-  if (!r.ok) throw Object.assign(new Error(v.error || r.status), { who: v.who });
+  if (!r.ok) throw Object.assign(new Error(v.error || r.status), { who: v.who, left: v.left });
   return v;
 };
 async function* rows(res) {
@@ -43,7 +44,7 @@ async function* rows(res) {
 }
 
 /** What the server says about conversations for this player, or null. */
-export const status = () => fetch('talk/status').then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).then((v) => v && { ...v, plain: v.paid !== undefined && !v.think }).catch(() => null);
+export const status = () => fetch('talk/status?credit').then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).then((v) => v && { ...v, plain: v.paid !== undefined && !v.think }).catch(() => null);
 
 // ---------------------------------------------------------------- hearing
 const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
@@ -65,6 +66,7 @@ const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
 
 const ENOUGH = {
   you: 'Για σήμερα τα είπατε όλα.',
+  spent: `${remain(0)}.`,
   dry: 'Τα credits μας τελείωσαν.',
   waits: 'Τα credits μας τελείωσαν. Όσο δεν σας απαντούν, οι ώρες του πάσου σας δεν μετρούν.',
   own: 'Τα κλειδιά σας δεν έχουν άλλα credits.',
@@ -335,17 +337,34 @@ export class Talk {
   get plain() {
     return !!this.can.plain;
   }
-  /** What it would cost a driver without a pass to be heard. Null for everybody else, and where the menu has nothing for sale. */
-  get price() {
-    return this.plain && this.can.passes && !DEAF ? euros(this.can.passes[0].cents) : null;
+  /** How many answers they have left, for whoever has bought them by number. */
+  get left() {
+    return this.can.paid?.left ?? Infinity;
   }
-  /** Without a pass: where the button to talk would be there is a way to get one, for so many seconds. asked: the passenger has just brought something up. Whether there is. */
+  /** What this driver could buy now, to be heard or to go on being heard, by the name of its page (ui/sale.js): a pass, or more answers once theirs run low. Null for everybody else, and where the menu has nothing for sale. */
+  get wants() {
+    const { passes, packs } = this.can;
+    return DEAF ? null : this.plain && passes ? 'talk' : packs && this.left <= LOW ? 'pack' : null;
+  }
+  /** And from what price. */
+  get price() {
+    const { wants, can } = this;
+    return wants && euros((wants === 'pack' ? can.packs : can.passes)[0].cents);
+  }
+  /** For whom nobody hears: where the button to talk would be there is a way to change that, for so many seconds. asked: the passenger has just brought something up. Whether there is. */
   offers(secs, asked) {
     const { price } = this;
-    if (!price || !this.f.ride) return false;
+    if (!price || !this.plain || !this.f.ride) return false;
     this.chance = secs;
-    this.g.hud.offers(price, asked);
+    this.g.hud.offers(price, asked, this.wants === 'pack');
     return true;
+  }
+  /** The server has counted one more. */
+  count(n) {
+    const { paid } = this.can, was = this.left;
+    if (!paid) return;
+    paid.left = n;
+    if (n && n <= LOW && was > LOW) this.g.hud.toast(`${remain(n)}.`, 6);
   }
   /** Whether anybody is there to talk to: a passenger, or somebody at the window who has asked the driver something. */
   get near() {
@@ -443,14 +462,17 @@ export class Talk {
   enough(e) {
     if (e.message !== 'enough' || !this.on) return;
     this.can = { ...this.can, hear: false, speak: false, quick: false, think: false, plain: true };
+    if (this.can.paid && e.left !== undefined) this.can.paid.left = e.left; // some may have gone in another tab
+    if (this.left || e.who === 'dry') this.can.packs = null; // more of them would not help
     this.over(e.who);
     if (e.who === 'off') void this.look(true).then(() => this.offers(AGAIN)); // as long as they had a pass there was none for sale to them
+    else if (e.who === 'you') this.offers(AGAIN);
   }
   over(who) {
     this.g.record.note('enough', who);
     this.leave();
     this.g.hud.plain(true);
-    this.g.hud.toast(`${ENOUGH[who === 'dry' && this.can.paid ? 'waits' : who] || ENOUGH.off} Η βάρδιά σας συνεχίζεται.`, 9);
+    this.g.hud.toast(`${ENOUGH[who === 'dry' && this.can.paid ? 'waits' : who === 'you' && !this.left ? 'spent' : who] || ENOUGH.off} Η βάρδιά σας συνεχίζεται.`, 9);
   }
   /** The city says that what they have may have changed, in the middle of a shift: most often their pass is over. Whoever is talking finishes first. */
   async changed() {
@@ -520,11 +542,12 @@ export class Talk {
     const R = this.f.ride, { hud } = this.g, { until } = this.can.paid || {}, left = (until - this.g.clock?.now) / 60e3;
     if (left > 1 && left < SOON && this.warned !== until) (this.warned = until), hud.toast(`Το πάσο σας τελειώνει σε ${Math.ceil(left)} λεπτά.`, 6);
     if (this.chance > 0 && (this.chance -= dt) <= 0 && this.plain) hud.offers(null);
-    if (!(this.chance > 0) && R?.person && this.price && (this.g.touch || this.g.tips?.shows(R))) hud.mic('unpaid', this.g.touch ? 'Tap' : 'Enter'); // without the button nobody finds out that one can talk
+    const more = this.wants === 'pack';
+    if (!(this.chance > 0) && R?.person && this.plain && this.price && (this.g.touch || (!more && this.g.tips?.shows(R)))) hud.mic(more ? 'spent' : 'unpaid', this.g.touch ? 'Tap' : 'Enter'); // without the button nobody finds out that one can talk
     if (this.quiet && this.can.think && this.near) hud.mic('quiet', this.g.touch ? 'Tap' : 'Space');
     if (!this.on || !this.near) return;
     const fresh = this.state === 'idle' && R?.person && !R.turns && !this.tales.length; // they have never talked to a passenger
-    hud.mic(fresh ? (R.waiting ? 'asked' : 'new') : this.state, this.g.touch ? 'Tap' : 'Space', this.loud);
+    hud.mic(fresh ? (R.waiting ? 'asked' : 'new') : this.state, this.g.touch ? 'Tap' : 'Space', this.loud, this.left <= LOW ? this.left : null);
     if (this.state === 'listening') return this.listening(dt);
     if (!R?.person) return;
     if (this.busy || this.f.hush > -0.7 || this.f.queue.length || this.f.asking) return (R.still = 0);
@@ -712,6 +735,7 @@ export class Talk {
     if (first !== undefined && rhythm === 'odd') R.baited = true;
     const over = rhythm === 'rest' || rhythm === 'back';
     if (over) R.run = 0;
+    if (!this.left && this.on && !my.signal.aborted && (short || first !== undefined)) this.enough({ message: 'enough', who: 'you' }); // that was the last one: better now than after they have told the next story
     R.openAt = R.t + (over ? 45 : 32) + Math.random() * 20; // the next subject, if this one is over
   }
   async answer(R, rhythm, log, my = (this.abort = new AbortController())) {
@@ -750,6 +774,7 @@ export class Talk {
         if (my.signal.aborted) return;
         alive();
         if (m.t === 'enough') this.enough({ message: 'enough', who: m.who });
+        else if (m.t === 'left') this.count(m.n);
         else if (m.t === 'quick') {
           if (m.error) this.g.record.fault('talk quick', m.error);
           const { refusal } = this.f, no = refusal.on && (m.way === 'no' || m.way === 'out');
@@ -850,6 +875,7 @@ export class Talk {
     }, lines.every((l) => sound.clips(l[i], R.p.voice).length) ? 2500 : 7000);
     try {
       const res = await post('speak', { who: R.p.voice, english: !!R.tourist, text: lines.map((l) => l[i]).join(' ') }, my.signal);
+      if (res.status === 429) this.can = { ...this.can, speak: false }; // their pass is good for no more of these: what is recorded has to do, and answers go on
       if (!res.ok) throw new Error('speak ' + res.status);
       for await (const m of rows(res)) {
         if (m.t === 'pcm') (voice ??= sound.stream(RATE, R.p.voice, captions, kept)).push(m.a);

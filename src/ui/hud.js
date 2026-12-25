@@ -4,6 +4,7 @@ import { hold } from './touch.js';
 import { SYSTEM } from './where.js';
 import { signed } from '../game/doors.js';
 import { PAGE } from '../game/follow.js';
+import { remain } from '../game/lasts.js';
 import { brief } from '../game/onair.js';
 
 export const FONT = 'Commissioner, "Helvetica Neue", Arial, sans-serif'; // --text of style.css
@@ -66,32 +67,37 @@ export class Hud {
   plain(on) {
     this.root.classList.toggle('plain', on);
   }
-  /** What the talk key does now. key: Space, or Tap on a phone. «στον πελάτη» stands there for whoever has not talked to one yet: many took the wireless for it. */
-  mic(state, key, loud = 0) {
+  /** What the talk key does now. key: Space, or Tap on a phone. left: how many answers there are, once they are few. «στον πελάτη» stands there for whoever has not talked to one yet: many took the wireless for it. */
+  mic(state, key, loud = 0, left = null) {
     if (key === 'Tap' && this.pad?.on) key = 'Space'; // with a controller at a phone the button is held
     this.tk.classList.toggle('on', !!state);
     if (!state) return (this.micOn = null);
     if (state === 'listening') this.tk.style.setProperty('--loud', loud.toFixed(2));
-    if (this.micOn === state + key) return;
-    this.micOn = state + key;
+    if (this.micOn === state + key + (left ?? '')) return;
+    this.micOn = state + key + (left ?? '');
     this.tk.dataset.state = state;
     const tap = key === 'Tap', new_ = !this.spoken; // spelled out until it has been done once
     this.spoken ||= state === 'answering';
-    const say = { unpaid: 'Μιλήστε στον πελάτη <i>με πάσο</i>', new: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', asked: tap ? 'Απαντήστε στον πελάτη' : 'Κρατήστε και απαντήστε', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε');
+    const say = { unpaid: 'Μιλήστε στον πελάτη <i>με πάσο</i>', spent: 'Κι άλλες <i>απαντήσεις</i>', new: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', asked: tap ? 'Απαντήστε στον πελάτη' : 'Κρατήστε και απαντήστε', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε') + (left === null ? '' : ` <i>${left} ακόμη</i>`);
     this.tk.querySelector('kbd').textContent = key;
     this.tk.querySelector('.hold b').innerHTML = say;
   }
-  /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. */
-  offers(price, asked) {
+  /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. more: they have a pass, and have used up its answers. */
+  offers(price, asked, more) {
     this.mic(price ? 'pass' : null, 'Enter');
-    if (price) this.tk.querySelector('.hold b').innerHTML = `${asked ? 'Απαντήστε' : 'Μιλήστε'} με πάσο, από ${price}`;
+    if (price) this.tk.querySelector('.hold b').innerHTML = more ? `Κι άλλες απαντήσεις, από ${price}` : `${asked ? 'Απαντήστε' : 'Μιλήστε'} με πάσο, από ${price}`;
   }
   /** What there is to buy with the Enter key, and how it is counted: whatever says so on the page at this moment. Null for nothing. */
   get shop() {
     const { state } = this.tk.dataset;
-    if (this.micOn && (state === 'unpaid' || state === 'pass')) return [this.tk.firstChild, state === 'pass' ? 'cab' : 'button'];
+    if (this.micOn && ['unpaid', 'spent', 'pass'].includes(state)) return [this.tk.firstChild, state === 'pass' ? 'cab' : 'button'];
     const b = this.rc.classList.contains('on') && this.rc.querySelector('.charge button');
     return b ? [b, 'receipt'] : null;
+  }
+  /** The same for the button to talk, and for the one of a controller: while there is somebody to talk to they are for that, whatever the last receipt says. */
+  get buys() {
+    const { shop } = this;
+    return shop?.[1] === 'cab' || !this.tk.classList.contains('on') || this.root.classList.contains('plain') ? shop : null;
   }
   /** While the voices are off it says so for as long as there is somebody to talk to. */
   voices(on) {
@@ -319,7 +325,7 @@ export class Hud {
       <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.extra || 0) + (story?.sum || 0) - r.cut - (r.bumps || 0) - r.half)}</span></div>
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '½' : ''}</p>
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}
-      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.pass ? `<p class="charge">Η κουβέντα χρεώνεται χωριστά. <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.sends ? `<button><kbd>P</kbd>${r.sends === 'clip' ? 'Στείλτε το βίντεο της κούρσας' : 'Στείλτε την σε φίλο'}</button>` : ''}`;
+      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.pass ? `<p class="charge">${r.left === undefined ? 'Η κουβέντα χρεώνεται χωριστά' : remain(r.left)}. <button>${cap('lb', 'Enter')}${r.left === undefined ? 'Πάσο' : 'Κι άλλες,'} από ${r.pass}</button></p>` : ''}${r.sends ? `<button><kbd>P</kbd>${r.sends === 'clip' ? 'Στείλτε το βίντεο της κούρσας' : 'Στείλτε την σε φίλο'}</button>` : ''}`;
     const b = this.rc.querySelector(':scope > button'), pass = this.rc.querySelector('.charge button');
     if (b) b.onclick = () => (b.blur(), this.onSend?.());
     if (b) this.onSoon?.(r.sends === 'clip');

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
-import { KINDS, SPANS, everyCode, link, shown, type Code, type Kind } from '@/lib/codes';
+import { KINDS, SPANS, bought, everyCode, link, shown, type Code, type Kind } from '@/lib/codes';
 import { sells, testing } from '@/lib/pay';
 import { NAME } from '@/src/game/fine.js';
 import { allowCode, dropCode } from '../../actions';
@@ -11,26 +11,27 @@ import { Copy, Give } from './forms';
 
 export const metadata: Metadata = { title: 'Κωδικοί' };
 
-const MANY: Record<Kind, string> = { paid: 'Πληρωμένοι', friend: 'Φίλοι', press: 'Δημοσιογράφοι', gift: 'Δώρα', prize: 'Για τον πρώτο', test: 'Δοκιμές' };
+const MANY: Record<Kind, string> = { paid: 'Πληρωμένοι', friend: 'Φίλοι', press: 'Δημοσιογράφοι', gift: 'Δώρα', prize: 'Για τον πρώτο', test: 'Δοκιμές', pack: 'Απαντήσεις' };
 const euro = (cents: number) => (cents / 100).toLocaleString('el', { style: 'currency', currency: 'EUR' });
 const time = (d: Date) => d.toLocaleString('el', { timeZone: 'Europe/Athens', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const span = (hours: number) => SPANS[hours as keyof typeof SPANS] || `${hours} ώρες`;
 
 function state(c: Code) {
-  if (c.is === 'gone') return c.kind === 'paid' ? 'Τα χρήματα γύρισαν πίσω' : 'Τον πήρατε πίσω';
+  if (c.is === 'gone') return bought(c.kind) ? 'Τα χρήματα γύρισαν πίσω' : 'Τον πήρατε πίσω';
   if (c.is === 'new') return `Δεν έχει χρησιμοποιηθεί. Ισχύει ${span(c.hours)} από την πρώτη φορά`;
+  if (c.kind === 'pack') return c.is === 'good' ? 'Ισχύουν ώσπου να τελειώσουν' : 'Τελείωσαν';
   return c.is === 'good' ? `Ισχύει ως ${time(c.until!)}` : `Έληξε ${time(c.until!)}`;
 }
 
 function Row({ c }: { c: Code }) {
-  const free = c.kind !== 'paid', name = c.name || (free ? '' : euro(c.cents));
+  const free = !bought(c.kind), name = c.name || (free ? '' : euro(c.cents));
   return (
     <tr className={c.is === 'gone' || c.is === 'over' ? 'off' : undefined}>
       <td><b className="key">{c.code ? shown(c.code) : 'Χωρίς κωδικό'}</b></td>
       <td><span className={`kind ${c.kind}`}>{KINDS[c.kind] || c.kind}</span>{c.fine && <span className="kind fine">{NAME}</span>}</td>
       <td>{name}<span className="soft small">{time(c.at)}</span>{c.player && <span className="small"><Who id={c.player}>Ο παίκτης</Who></span>}</td>
       <td>{state(c)}</td>
-      <td className="n">{c.said}</td>
+      <td className="n">{c.said}{c.answers && ` / ${c.answers}`}</td>
       <td><div className="act">
         {c.code && (c.is === 'new' || c.is === 'good') && <><Copy text={shown(c.code)}>Αντιγραφή</Copy><Copy text={link(c.code)}>Σύνδεσμος</Copy></>}
         {free && c.is !== 'over' && <form action={allowCode}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="to" value={c.is === 'gone' ? 'on' : 'off'} /><button className={c.is === 'gone' ? 'plain' : 'plain danger'}>{c.is === 'gone' ? 'Να ισχύει ξανά' : 'Πάρτε τον πίσω'}</button></form>}

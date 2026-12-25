@@ -17,7 +17,7 @@ import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js
 import { KEPT, adverts, light, picture, takeDown, words } from './ads';
 import { copied, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries } from './box';
 import { count as heads, onAir, putOut, state, streets } from './city';
-import { SPANS, allow as allowPass, drop as dropPass, everyCode, holders, link, shown } from './codes';
+import { SPANS, allow as allowPass, bought, drop as dropPass, everyCode, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
 import { left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
@@ -27,7 +27,7 @@ import { db, rows } from './db';
 import { DID, KINDS, type Kind, met, talk } from './events';
 import { HEAVY, Refused, file, fit, loudness } from './files';
 import { bare } from './find';
-import { count as use } from './guard';
+import { PAYING, count as use } from './guard';
 import { HEARD, lines, understood } from './hearing';
 import { key } from './keys';
 import { live } from './live';
@@ -35,7 +35,7 @@ import { GUIDE, counts, shifts, visits } from './log';
 import { CUTS, DOUBT, KEEP, ONLY, SPAN, SURE, type Talk, forgive as takeBack, grave, quarrel, transcript, wireless } from './moderate';
 import { COPIES, type Day, FEE, PLAN, RATE, SERVER, money, spent, total } from './money';
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
-import { DEAR, PLAIN } from './passes';
+import { DEAR, PACKS, PLAIN } from './passes';
 import { sales, sells, testing } from './pay';
 import { barred, named, player } from './player';
 import { voiced } from './prompts';
@@ -167,7 +167,7 @@ export const TOOLS: Record<string, Tool> = {
       const pass = (id: string) => { const h = has.get(id), now = h?.now; return { pass: now && (now.kind === 'paid' ? 'bought' : now.kind), finer: now?.fine, pass_until: when(now?.until), paid_euros: h?.bought ? euro(h.bought) : null }; };
       const now = Date.now(), hour = hourAt(now), today = dayAt(now), all = city && heads(city), moved = city?.handover;
       return {
-        settings: { free_licences: s.licences, free_licences_at_most: MOST, finer_pass_for_sale: s.fine, prices: [...PLAIN, DEAR].map((p) => ({ pass: p.fine ? FINER : 'plain', euros: euro(p.cents), hours: p.hours })), driver_radio: !!s.radio, wireless_moderation: s.moderate, wireless_thanks: s.thanks, minutes_between_radio_breaks: s.breaks },
+        settings: { free_licences: s.licences, free_licences_at_most: MOST, finer_pass_for_sale: s.fine, prices: [...PLAIN, DEAR].map((p) => ({ pass: p.fine ? FINER : 'plain', euros: euro(p.cents), hours: p.hours, answers: p.answers })), more_answers: PACKS.map((p) => ({ euros: euro(p.cents), answers: p.answers })), driver_radio: !!s.radio, wireless_moderation: s.moderate, wireless_thanks: s.thanks, minutes_between_radio_breaks: s.breaks },
         ...(city ? {
           waiting: city.waiting, getting_in: city.offered, driving: city.drivers.length, of_them: { for_nothing: all!.free, with_a_code: all!.paid, not_at_the_wheel_or_cut_off: all!.left },
           ...(city.traffic && { other_cars: { now: city.traffic.cars, percent_of_the_usual_number: full(city.traffic.thin, 1) } }),
@@ -182,7 +182,7 @@ export const TOOLS: Record<string, Tool> = {
         },
         promised_waiting_time_was_right: `${eta.right} of ${eta.n} in 30 days`,
         server: { ...(wrong.length && { look_at: wrong }), memory_percent: full(b.memory, b.memoryOf), swap_percent: full(b.swap, b.swapOf), disk_percent: full(b.disk, b.diskOf), processors_percent_last_15_minutes: last.cpu === null ? null : full(last.cpu, 1), processors_percent_in_calm_minutes_of_the_last_hour: last.calm === null ? null : full(last.calm, 1) },
-        payments: { last_30_days: sold.n, euros: euro(sold.cents), ...(testing() && { note: 'test key, no real money' }), last: sold.last.map((p) => ({ at: when(p.at), euros: euro(p.cents), good_until: when(p.until), ...brief({ finer: p.fine, refunded: p.refunded }) })) },
+        payments: { last_30_days: sold.n, euros: euro(sold.cents), ...(testing() && { note: 'test key, no real money' }), last: sold.last.map((p) => ({ at: when(p.at), euros: euro(p.cents), good_until: when(p.until), ...brief({ finer: p.fine, answers: p.answers, only_answers: !p.until, refunded: p.refunded }) })) },
       };
     },
   }),
@@ -278,13 +278,13 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_codes: tool({
     title: 'Codes', reads: true,
-    about: 'The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, and how many answers it had.',
-    takes: z.strictObject({ kind: z.enum(['paid', 'friend', 'press', 'gift', 'prize', 'test']).optional(), page: Page }),
+    about: `The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, how many answers it had, and with how many it was sold (of_answers; those that say nothing are good for ${PAYING}, and the ones that nobody paid for for as many every day). pack: answers that somebody with a pass has bought on top, without a code; they are never over before they are used up.`,
+    takes: z.strictObject({ kind: z.enum(['paid', 'pack', 'friend', 'press', 'gift', 'prize', 'test']).optional(), page: Page }),
     async run({ kind, page }) {
       const { list, ...rest } = part((await everyCode()).filter((c) => !kind || c.kind === kind), page, 50);
       return {
         ...rest, link: `${link('')}`.replace(/-$/, '') + '<code>', payments: !sells() ? 'closed: the keys of Stripe are missing' : testing() ? 'open, with a test key' : 'open',
-        codes: list.map((c) => ({ ...(c.kind !== 'paid' && { id: c.id }), code: c.code && shown(c.code), kind: c.kind, ...brief({ finer: c.fine, for: c.name, driver: c.player?.slice(0, 8) }), ...(c.kind === 'paid' && { euros: euro(c.cents) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: `good until ${when(c.until)}`, over: `over since ${when(c.until)}`, gone: c.kind === 'paid' ? 'the money went back' : 'taken back' }[c.is], answers: c.said })),
+        codes: list.map((c) => ({ ...(!bought(c.kind) && { id: c.id }), code: c.code && shown(c.code), kind: c.kind, ...brief({ finer: c.fine, for: c.name, driver: c.player?.slice(0, 8) }), ...(bought(c.kind) && { euros: euro(c.cents) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: c.until ? `good until ${when(c.until)}` : 'good until they are used up', over: c.until ? `over since ${when(c.until)}` : 'used up', gone: bought(c.kind) ? 'the money went back' : 'taken back' }[c.is], answers: c.said, ...(c.answers && { of_answers: c.answers }) })),
       };
     },
   }),

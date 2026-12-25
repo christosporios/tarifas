@@ -1,4 +1,4 @@
-// A pass, bought in the middle of a shift: the same pages as behind the menu, over the street. Meanwhile the cab stands and the passenger waits, and afterwards the ride goes on with somebody who hears what one says.
+// A pass, or more answers, bought in the middle of a shift: the same pages as behind the menu, over the street. Meanwhile the cab stands and the passenger waits, and afterwards the ride goes on with somebody who hears what one says.
 import { codePage } from '../ui/code.js';
 import { buy } from '../ui/pay.js';
 import { Sheets } from '../ui/sheet.js';
@@ -14,8 +14,8 @@ export class Shop {
   }
   /** at: what they have pressed, which is also what the page grows out of. */
   async open([from, at]) {
-    const { hud, fares, record, tips } = this.g, { talk } = fares;
-    if (hud.card || !talk.price) return;
+    const { hud, fares, record, tips } = this.g, { talk } = fares, { wants } = talk;
+    if (hud.card || !wants) return;
     let rested = false, since = 0;
     this.opened = performance.now();
     this.by = 'back';
@@ -30,15 +30,18 @@ export class Shop {
         if (performance.now() - since > HELD) (this.by = 'gas'), card.close();
       },
     });
-    record.note('shop', { at, ride: !!fares.ride });
-    tips?.knows();
+    record.note('shop', { at, ride: !!fares.ride, ...(wants === 'pack' && { left: talk.left }) });
+    if (wants === 'talk') tips?.knows();
     const { sale } = await import('../ui/sale.js').catch(() => ({}));
     if (hud.card !== card) return; // and they have not waited for it
     if (!sale) return (hud.card = null), hud.toast('Δεν άνοιξε. Δοκιμάστε ξανά σε λίγο.');
-    sale('talk', from, this.sheets, talk.can, (id) => record.use(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
-    const { e } = this.sheets, code = Object.assign(document.createElement('button'), { className: 'to', textContent: 'Έχω κωδικό' });
-    code.onclick = () => this.code(code);
-    e.querySelector('footer .small').before(code);
+    sale(wants, from, this.sheets, talk.can, (id) => record.use(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
+    const { e } = this.sheets;
+    if (wants === 'talk') {
+      const code = Object.assign(document.createElement('button'), { className: 'to', textContent: 'Έχω κωδικό' });
+      code.onclick = () => this.code(code);
+      e.querySelector('footer .small').before(code);
+    }
     e.tabIndex = -1;
     e.style.outline = 'none';
     e.focus({ preventScroll: true }); // and not «Πίσω», which has it in the menu: here the space bar is for the brake, and would press it
@@ -57,6 +60,7 @@ export class Shop {
   hears() {
     const { sound, fares } = this.g;
     sound.start(); // Apple Pay may have silenced it
+    if (fares.talk.plain) return; // the pass ended while they paid for more answers
     return fares.talk.asks(fares.ride ? 'Ο πελάτης σάς ακούει. Πείτε του κάτι.' : 'Ο επόμενος πελάτης θα σας ακούει.');
   }
   shut() {

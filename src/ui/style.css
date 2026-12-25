@@ -200,12 +200,15 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .pass div strong { grid-row: 2; font-size: 27px; line-height: 1.15; font-weight: 900; letter-spacing: .035em; white-space: nowrap; user-select: all; }
 .pass button { grid-area: 1 / 2 / 3; min-height: 44px; padding: 0 16px; border: 2px solid; background: none; color: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .pass button:hover { background: var(--ink); color: var(--paper); }
+.pass .left button { min-height: 0; margin: -9px 0; padding: 9px 0; border: 0; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.pass .left button:hover { background: none; color: var(--red); }
 .pass.fine { position: relative; padding-block: 18px 17px; background: linear-gradient(115deg, #17165a, #2a41a4 60%, #17165a); color: #f3e9d2; }
 .pass.fine::before { content: ''; position: absolute; inset: 5px 0; border: 3px double #e3c07a; border-width: 3px 0; pointer-events: none; }
 .pass.fine :is(b, strong) { color: #f6dda3; }
 .pass.fine > div { border-color: #e3c07a; }
 .pass.fine button { border-color: #e3c07a; color: #f6dda3; }
 .pass.fine button:hover { background: #f6dda3; color: #17165a; }
+.pass.fine .left button:hover { background: none; color: #fff; }
 
 /* the small print */
 .more { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; }
@@ -424,7 +427,7 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .playing:has(.talkbar.on) .sub { bottom: 76px; }
 .hold { display: flex; align-items: center; border: 0; border-radius: 4px; padding: 9px 16px 9px 11px; background: var(--panel); color: #fff; text-align: left; font: 500 14px/1.25 var(--text); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hold b { display: block; font-size: 15px; font-weight: 600; }
-[data-state="unpaid"] .hold i { font-style: normal; color: var(--cab); }
+.hold b i { font-style: normal; color: var(--cab); }
 [data-state="listening"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; box-shadow: 0 0 0 calc(2px + var(--loud, 0) * 11px) rgba(242,176,8,.38); transition: box-shadow .09s linear; }
 [data-state="pass"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; } /* like the ticket in the menu, and to be seen on any street */
 .hold b { white-space: nowrap; }
@@ -479,10 +482,10 @@ body:not(.gps) .with-gps { display: none !important; }
 .extras [data-do="palm"] { position: absolute; right: 0; top: 50px; } /* below the others: a sixth one does not fit beside them on an upright phone. What comes up there keeps clear of it */
 .extras button { width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(10,14,22,.62); display: grid; place-items: center; }
 .extras svg { width: 23px; fill: #fff; }
-.touch [data-state="unpaid"] .hold i { display: block; margin-top: 1px; font-size: 13px; }
+.touch .hold b i { display: block; margin-top: 1px; font-size: 13px; }
 .touch .talkbar { left: auto; right: 18px; bottom: 154px; translate: 0 0; flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
 .touch .hold { padding: 12px 18px; min-height: 52px; }
-.touch :is([data-state="unpaid"], [data-state="new"], [data-state="asked"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
+.touch :is([data-state="unpaid"], [data-state="spent"], [data-state="new"], [data-state="asked"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
 .touch .sub { bottom: 16px !important; width: calc(100% - 470px); min-width: 250px; }
 .touch .sub { font-size: 18px; }
 .touch .job { top: 46px; left: 14px; max-width: 210px; }
@@ -749,6 +752,7 @@ body:not(.gps) .with-gps { display: none !important; }
 .door .now { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 30px; }
 .door .now button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 17px 20px; border: 0; background: #ffc400; color: #16150f; font-size: 22px; font-weight: 900; letter-spacing: -.015em; text-align: left; font-variant-numeric: tabular-nums; }
 .door .now b { font-weight: inherit; }
+.door .now small { flex: 1 0 100%; font-size: clamp(10.8px, 3.35vw, 13.5px); line-height: 1.4; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .door .now button:hover:not(:disabled) { background: #fff; }
 .door .now button:disabled { background: #3a2f0c; color: #fff; cursor: default; }
 .door .go:disabled { background: #3a2f0c; color: #fff; cursor: default; font-size: 17px; font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; }

@@ -1,6 +1,6 @@
 // The hours somebody has. The passes of one player stand one after the other, and each is good from where the one before it ends: when they end says it all.
 // So no hour is good twice, and a pass whose money goes back, or that moves to another browser, takes its own hours along and no others: what stood behind it begins that much sooner.
-import { and, eq, getTableColumns, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { passes } from '../db/schema';
 import { CENTS } from '../src/game/fine.js';
 import { type Db, db, rows } from './db';
@@ -13,10 +13,14 @@ const LOCK = 270550; // a number of our own, for the database
 /** Whether one is of the finer kind. A web from before there were two leaves that out when somebody pays, but not how much it was. */
 export const FINER = sql<boolean>`(${passes.fine} or (${passes.kind} = 'paid' and ${passes.cents} = ${CENTS}))`;
 
-/** A pass that somebody has. code: the one that takes it to another browser. left: how many milliseconds of its own. until: when those are over, with all that comes before them. */
-export type Own = { id: string; code: string | null; paid: boolean; fine: boolean; day: string; left: number; until: number };
+/** What somebody has paid for: a pass, or answers on top of one, which have no hours, and so are in nothing here but hold(). */
+export const BOUGHT = inArray(passes.kind, ['paid', 'pack']);
+export const PACK = eq(passes.kind, 'pack');
+
+/** A pass that somebody has. code: the one that takes it to another browser. left: how many milliseconds of its own. until: when those are over, with all that comes before them. answers: how many it was sold with, or null: Pot in guard.ts. */
+export type Own = { id: string; code: string | null; paid: boolean; fine: boolean; day: string; left: number; until: number; answers: number | null };
 export const own = (p: Omit<typeof passes.$inferSelect, 'fine'> & { fine: boolean }, left: number): Own => // where an older version moved or took back what stood before it, there may seem to be more
-  ({ id: p.id, code: p.kind === 'prize' ? p.mine : p.code, paid: p.kind === 'paid', fine: p.fine, day: p.createdAt.toISOString().slice(0, 10), left: Math.min(left, p.hours * HOUR), until: +(p.until || 0) });
+  ({ id: p.id, code: p.kind === 'prize' ? p.mine : p.code, paid: p.kind === 'paid', fine: p.fine, day: p.createdAt.toISOString().slice(0, 10), left: Math.min(left, p.hours * HOUR), until: +(p.until || 0), answers: p.answers });
 
 /** Whatever changes a pass does it in here, one after the other for everybody: what one is good for depends on the others, and somebody may pay twice in the same second. The city looks at once. now: by the clock of the database. */
 export async function alone<T>(work: (t: Tx, now: number) => Promise<T>): Promise<T> {
@@ -62,12 +66,15 @@ export const longer = (t: Tx, minutes: number, now: number) => t.update(passes).
 /** The one whose code the menu shows, «για άλλη συσκευή». It stands for everything they have: whoever types it in somewhere else has all of it there. The last that was paid for, or else the last. */
 export const main = (all: Own[]) => all.findLast((p) => p.paid) || all.at(-1)!;
 
-/** What these players have now, for those who have anything. */
+/** What these players have now, for those who have anything. Answers on top are good only with a pass, whenever that is, and come after its own: those are over with it. */
 export async function hold(players: string[]) {
-  const now = Date.now();
-  return new Map([...(await each(await db(), players, now))].map(([player, all]): [string, Paid] => [player, {
-    id: main(all).id, code: main(all).code, until: all.at(-1)!.until, fine: all.findLast((p) => p.fine)?.until || 0, free: !all.some((p) => p.paid), pots: all.map((p) => ({ id: p.id, day: p.day, free: !p.paid })), at: now,
+  const now = Date.now(), d = await db(), have = await each(d, players, now), more = new Map<string, Paid['pots']>();
+  const packs = have.size ? await d.select().from(passes).where(and(inArray(passes.playerId, [...have.keys()]), PACK, isNull(passes.refundedAt))).orderBy(asc(passes.createdAt)) : [];
+  for (const p of packs) more.set(p.playerId!, [...(more.get(p.playerId!) || []), pot(own(p, 0), false)]);
+  return new Map([...have].map(([player, all]): [string, Paid] => [player, {
+    id: main(all).id, code: main(all).code, until: all.at(-1)!.until, fine: all.findLast((p) => p.fine)?.until || 0, free: !all.some((p) => p.paid), pots: [...all.map((p) => pot(p, !p.paid)), ...(more.get(player) || [])], at: now,
   }]));
 }
+const pot = ({ id, day, answers }: Own, free: boolean) => ({ id, day, free, answers });
 /** The same for one of them, or null. */
 export const held = async (player: string | null) => (player && (await hold([player])).get(player)) || null;

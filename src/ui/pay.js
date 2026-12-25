@@ -2,18 +2,20 @@
 const WRONG = {
   full: 'Αυτή τη στιγμή δεν χωράει κανέναν άλλο η πόλη, ούτε όποιον πληρώνει. Δοκιμάστε σε λίγο.',
   enough: 'Πολλές προσπάθειες για σήμερα. Ξαναδοκιμάστε αύριο.',
-  gone: 'Αυτό το πάσο δεν πουλιέται πια.', // taken out of sale while the page was open
+  gone: 'Αυτό δεν πουλιέται πια σε αυτή την τιμή. Ανανεώστε τη σελίδα.', // taken out of sale while the page was open
+  over: 'Οι απαντήσεις αυτές θέλουν πάσο, και το δικό σας τελείωσε.',
 };
 /** Somebody has come back from Stripe, and it did not go well. */
 const BACK = {
   wait: 'Η πληρωμή σας δεν έχει ολοκληρωθεί ακόμη. Ανανεώστε τη σελίδα σε λίγο.',
-  over: 'Οι ώρες που είχατε πληρώσει πέρασαν.',
+  over: 'Αυτή η πληρωμή δεν ισχύει πια.',
   unknown: 'Δεν βρήκαμε αυτή την πληρωμή.',
   failed: 'Δεν μπορέσαμε να δούμε την πληρωμή σας. Ανανεώστε τη σελίδα σε λίγο.',
 };
 /** The same for a code that somebody has typed in, or whose link they have opened. */
 const CODE = {
   over: 'Αυτός ο κωδικός δεν ισχύει πια.',
+  answers: 'Το πάσο αυτό έληξε. Οι απαντήσεις που είχατε πάρει χωριστά είναι τώρα εδώ και σας περιμένουν στο επόμενο πάσο.',
   taken: 'Σας πρόλαβαν. Αυτόν τον κωδικό τον έχει ήδη άλλος οδηγός. Αν είστε εσείς, το μενού εκεί που τον βάλατε γράφει έναν δικό σας, για άλλη συσκευή.',
   unknown: 'Δεν υπάρχει τέτοιος κωδικός. Δείτε τον ξανά, γράμμα γράμμα.',
   enough: WRONG.enough,
@@ -34,9 +36,9 @@ export function till(at, now = Date.now()) {
   return `${['σήμερα', 'αύριο', 'μεθαύριο'][days] || `τις ${t.toLocaleDateString('el', { day: 'numeric', month: 'long' })}`} στ${t.getHours() === 1 ? 'η' : 'ις'} ${hour}`;
 }
 
-/** Asks for a till. what: 'fine' for the dearer pass, or which of the plain ones, { hours, cents }: they pay what this page has shown them, also if the price has changed since. here: for one on a page of ours. Gets { url }, a page at Stripe, or { id, secret, key } for its form, or { wrong }: why there is none. */
+/** Asks for a till. what: { hours, cents } of a pass, with fine for the dearer one, or { answers, cents } of a pack: they pay what this page has shown them, also if the price has changed since. here: for one on a page of ours. Gets { url }, a page at Stripe, or { id, secret, key } for its form, or { wrong }: why there is none. */
 export async function start(what, here) {
-  const r = await fetch('pay/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(what === 'fine' ? { fine: true } : { hours: what.hours, cents: what.cents }), ...(here && { here }) }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
+  const r = await fetch('pay/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(what.fine && { fine: true }), ...(what.hours ? { hours: what.hours } : { answers: what.answers }), cents: what.cents, ...(here && { here }) }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
   return v.url || v.secret ? v : { wrong: WRONG[v.error] || 'Η πληρωμή δεν άνοιξε. Δοκιμάστε ξανά σε λίγο.' };
 }
 /** Leaves for Stripe's page. If that cannot be: says why. still(): whether they want to, by the time we know where it is. */

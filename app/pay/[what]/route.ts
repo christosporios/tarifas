@@ -2,11 +2,13 @@
 import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
+import { banned } from '@/lib/bans';
 import { reserve } from '@/lib/city';
 import { maybeDb } from '@/lib/db';
+import { held } from '@/lib/hours';
 import { PLAYER, cookie, crowded, dry, ours, seal, signed } from '@/lib/guard';
 import { secret } from '@/lib/keys';
-import { wanted } from '@/lib/passes';
+import { packed, wanted } from '@/lib/passes';
 import { checkout, claim, hear, sells, testing } from '@/lib/pay';
 import { settled } from '@/lib/settings';
 import { why } from '@/lib/why';
@@ -38,10 +40,12 @@ export async function POST(req: Request, { params }: RouteContext<'/pay/[what]'>
     if (!player) jar.set(PLAYER, seal((player = randomUUID()), 'player'), { ...cookie, maxAge: 365 * 86400 });
     if (what === 'start') {
       if (!sells() || (dry() && !testing())) return json({ error: 'closed' }, 503); // nor for passengers who cannot talk
-      const { here, ...asked } = z.object({ fine: z.literal(true).optional(), hours: z.number().optional(), cents: z.number().optional(), here: z.literal(true).optional() }).safeParse(await req.json().catch(() => null)).data || {}, pass = wanted(asked);
-      if (!pass || (pass.fine && !(await settled()).fine)) return json({ error: 'gone' }, 410);
+      const { here, answers, ...asked } = z.object({ fine: z.literal(true).optional(), hours: z.number().optional(), answers: z.number().optional(), cents: z.number().optional(), here: z.literal(true).optional() }).safeParse(await req.json().catch(() => null)).data || {};
+      const pass = asked.hours === undefined && answers ? packed({ answers, cents: asked.cents }) : wanted(asked); // a pass that comes with answers is known by its hours
+      if (!pass || ('fine' in pass && pass.fine && !(await settled()).fine)) return json({ error: 'gone' }, 410);
+      if (!('hours' in pass) && (await held(player))?.free !== false) return json({ error: 'over' }, 410); // without a pass they are good for nothing, and one that was given has new ones every day
       if (await crowded(req.headers, 'till')) return json({ error: 'enough' }, 429); // each is a page at Stripe, and a place kept in the city
-      const room = await reserve(player);
+      const room = 'hours' in pass ? await reserve(player) : !(await banned(player)); // whoever has a pass has a place, unless an admin keeps them out
       if (!room) return json({ error: room === false ? 'full' : 'closed' }, 503); // nobody pays for a city that has no room for them
       return json(await checkout(player, pass, here)); // here: on a page of ours. A page from before that knew none says nothing of it
     }

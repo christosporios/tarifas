@@ -2,7 +2,7 @@
 import { called } from '../game/driver.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
-import { lasts } from '../game/lasts.js';
+import { chat, lasts } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { euros, till } from './pay.js';
 
@@ -32,7 +32,7 @@ export class Door {
     Object.assign(this, { sign: at('.sign'), head: at('h2'), text: at('.says'), ear: at('.ear'), map: at('.athens'), go: at('.go'), now: at('.now'), also: at('.also'), other: at('.also b'), live: at('.also small'), back: at('.back') });
     this.go.onclick = () => this.onGo?.(false);
     this.also.onclick = () => this.onGo?.(true);
-    at('.fine').onclick = () => this.onBuy?.('fine');
+    at('.fine').onclick = () => this.onBuy?.({ ...this.sale.fine, fine: true });
     this.back.onclick = () => this.onBack?.();
     this.back.before((this.code = codeForm((text) => this.onCode?.(text))));
     this.open = false;
@@ -69,16 +69,16 @@ export class Door {
   }
   /** What gets them in at once: a button for each length of the plain pass, and the ticket of the finer one. */
   buy(sale) {
-    const { passes = [], busy } = sale || {};
+    const { passes = [], busy } = (this.sale = sale || {}), at = !busy?.fine && busy?.hours;
     this.now.hidden = !passes.length;
-    this.now.innerHTML = passes.map((p) => `<button data-hours="${p.hours}"${busy ? ' disabled' : ''}><b>${lasts(p.hours)}</b><span>${busy?.hours === p.hours ? 'Ανοίγει…' : euros(p.cents)}</span></button>`).join('');
+    this.now.innerHTML = passes.map((p) => `<button data-hours="${p.hours}"${busy ? ' disabled' : ''}><b>${lasts(p.hours)}</b><span>${at === p.hours ? 'Ανοίγει…' : euros(p.cents)}</span><small>${p.answers} απαντήσεις</small><small>≈ ${chat(p.answers, true)} κουβέντα</small></button>`).join('');
     for (const b of this.now.querySelectorAll('button')) b.onclick = () => this.onBuy?.(passes.find((p) => p.hours === +b.dataset.hours));
-    finer(this.e, sale?.fine, false, busy === 'fine');
+    finer(this.e, sale?.fine, false, !!busy?.fine);
     this.e.querySelector('.fine').disabled = !!busy;
   }
   /** Where the page to pay grows out of. The buttons for the plain pass are new ones by then. */
   till(what) {
-    return what === 'fine' ? this.e.querySelector('.fine') : this.now;
+    return what.fine ? this.e.querySelector('.fine') : this.now;
   }
   close() {
     this.open = false;

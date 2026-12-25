@@ -15,13 +15,13 @@ export const mails = () => !!key('RESEND_API_KEY');
 /** Opens «Έχω κωδικό» with the code in it. Unlike the link in codes.ts it does not take the pass by itself: programs open the links of a letter before people do, and the pass would leave the cab of whoever has just paid. And what stands behind a # is sent to nobody. */
 export const link = (code: string) => `${SITE}/#code=${shown(code)}`;
 
-export type Bought = { id: string; code: string; fine: boolean; hours: number; until: Date };
+export type Bought = { id: string; code: string; fine: boolean; hours: number; answers: number | null; until: Date };
 const greek = (o: Intl.DateTimeFormatOptions, t: Date) => t.toLocaleString('el', { timeZone: 'Europe/Athens', ...o });
 
 /** The letter itself. Nothing in it comes from the buyer. */
-export function letter({ code, fine, hours, until }: Bought) {
+export function letter({ code, fine, hours, answers, until }: Bought) {
   const it = shown(code), to = link(code), end = `${greek({ day: 'numeric', month: 'long' }, until)}, ${greek({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, until)}`;
-  const what = `${fine ? `${FINE.NAME}: ` : ''}${lasts(hours)} με κουβέντα και χωρίς ουρά${fine ? `, ${FINE.BRIEF}` : ''}.`, ends = `Ισχύει ως: ${end} (ώρα Ελλάδας).`;
+  const what = `${fine ? `${FINE.NAME}: ` : ''}${lasts(hours)} ${answers ? `χωρίς ουρά και ${answers} απαντήσεις από τους πελάτες` : 'με κουβέντα και χωρίς ουρά'}${fine ? `, ${FINE.BRIEF}` : ''}.`, ends = `Ισχύει ως: ${end} (ώρα Ελλάδας).`;
   const here = 'Εκεί που πληρώσατε παίζετε ήδη και δεν χρειάζεται να κάνετε τίποτα. Ο κωδικός είναι για άλλη συσκευή, ή αν τον ξεχάσει ο browser σας.';
   const one = 'Δουλεύει σε ένα ταξί τη φορά. Αν τον δώσετε στον κουνιάδο σας, οδηγεί εκείνος.', slip = 'Η απόδειξη έρχεται χωριστά, από τη Stripe. Για ό,τι άλλο, απαντήστε σε αυτό το email.';
   const p = (text: string, more = '') => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;${more}">${text}</p>`;
