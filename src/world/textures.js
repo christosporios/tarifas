@@ -524,11 +524,12 @@ const FACADE = [
   },
 ];
 
+/** Called for some six million dots before the start, so nothing in here is made anew for each of them. */
 function normalInto(hd, i, x, y, strength, out, o) {
-  const at = (a, b) => hd[(((b + N) % N) * N + ((a + N) % N)) * 4];
-  const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
-  const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
-  const l = 127 / Math.hypot(dx, dy, 255);
+  const E = N - 1, row = y * N; // N is a power of two: & E goes round at the edges
+  const dx = (hd[(row + ((x + 1) & E)) * 4] - hd[(row + ((x - 1) & E)) * 4]) * strength;
+  const dy = (hd[(((y + 1) & E) * N + x) * 4] - hd[(((y - 1) & E) * N + x) * 4]) * strength;
+  const l = 127 / Math.sqrt(dx * dx + dy * dy + 255 * 255);
   out[o] = 128 - dx * l;
   out[o + 1] = 128 + dy * l;
 }

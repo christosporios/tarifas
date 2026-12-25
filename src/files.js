@@ -1,11 +1,12 @@
 import { CITY } from '#here';
+import { group } from './version.js';
 
-/** The address of a file in public/: the map, the pictures, the voices. When the game is built each folder gets a version (next.config.ts), so that
+/** The address of a file in public/: the map, the pictures, the voices. When the game is built each of them gets a version (next.config.ts), so that
     browsers can keep them for good. NEXT_PUBLIC_FILES can point to a copy of the three folders somewhere else. */
 const versions = JSON.parse(process.env.FILE_VERSIONS || '{}'), OWN = ['map', 'levels', 'south', 'pieces']; // folders that each city has for itself
 export const file = (path) => {
   if (path instanceof URL) return path.href; // it lies beside the code that wants it, and has its version already
-  const folder = path.split('/')[0], city = OWN.includes(folder) ? CITY.files : '', v = versions[city + folder];
+  const folder = path.split('/')[0], city = OWN.includes(folder) ? CITY.files : '', v = versions[city + group(path)];
   return `${process.env.NEXT_PUBLIC_FILES || ''}/${city}${path}${v ? '?v=' + v : ''}`;
 };
 
