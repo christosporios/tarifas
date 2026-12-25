@@ -228,14 +228,6 @@ function bank(S, [b]) {
   palace(S, R, { h: 19, floors: 4, wall: 0xeee6d2, trim: MARBLE, bay: 3.7, cornice: 1.1, ground: 1, attic: 3 });
   for (const [a, e] of [[[-214, -307], [-187, -288]], [[-245, -261], [-219, -243]]]) { const E = S.face(R[corner(R, a)], R[corner(R, e)], c), v = Math.max(...R.map((p) => uv(E, p)[1])), F = S.face(E.at(0, v), E.at(E.L, v), c), m = F.L / 2; F.box(m - 8, m + 8, 0, 2.6, 0, 1.4, MARBLE), F.columns(range(m - 6.6, m + 6.6, 6), 1.8, 0.55, 1.4, 14.2, MARBLE, 14), F.box(m - 7.8, m + 7.8, -0.5, 2.7, 14.2, 15.8, MARBLE), F.steps(m - 8, m + 8, 2.6, 7, MARBLE, 0.2), F.sign('ΤΡΑΠΕΖΑ ΤΗΣ ΕΛΛΑΔΟΣ', m, 2.75, 15, 0.8, 0x5a4a34, { serif: true }), light(F, m, 2.6, 1.5, 6, { frame: MARBLE, door: true, glass: WOOD }); }
 }
-/** The palace of the Bosporion, 1922, and its neighbours at Aristotelous and Vasileos Irakleiou: grey stone, bow windows, two domed corners. */
-function vosporion(S, [b]) {
-  const R = b.rings[0], wall = 0xd8ccb2, trim = 0xf0e8d6;
-  S.flood = 0.55;
-  palace(S, R, { h: 21, floors: 5, wall, trim, bay: 3.3, cornice: 1, ground: 1, balconies: [2, 3] });
-  for (const p of [[133, -116], [150, -140]]) { const q = R[corner(R, p)], c = mid(R), at = [lerp(q[0], c[0], 0.2), lerp(q[1], c[1], 0.2)]; S.prism(circle(...at, 3.4, 10), 20, 23.4, wall, { pat: [ARCHED, 2, 3.2], from: 20 }), S.prism(circle(...at, 3.9, 12), 23.2, 23.7, trim), S.prism(circle(...at, 3.6, 16), 23.7, 27, SLATE, { shape: 5, rh: 3.2 }), S.prism(circle(...at, 0.09, 5), 26.8, 28.6, IRON); }
-}
-
 export const VILLAS = [
   ['Casa Bianca', ['w195271899'], casaBianca, 700],
   ['Βίλα Μεχμέτ Καπαντζή', ['w27445351'], kapandji, 800],
@@ -258,5 +250,4 @@ export const VILLAS = [
   ['Αλατζά Ιμαρέτ', ['w158773003'], alatza, 500],
   ['Χαμζά Μπέη Τζαμί', ['r13117463'], hamza, 600],
   ['Τράπεζα της Ελλάδος', ['w27035319'], bank, 600],
-  ['Βοσπόριο Μέγαρο', ['w26753898'], vosporion, 700],
 ];
