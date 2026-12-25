@@ -1,6 +1,7 @@
 // The numbers about players in /admin. Days are Athens days.
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { rides } from '../db/schema';
+import { FIRST } from '../src/cities/signs.js';
 import { db, rows } from './db';
 import { today } from './guard';
 import { LEVELS, type Level } from './levels';
@@ -117,7 +118,7 @@ export const questions = (days: number) => rows<Asked>(sql`
   select coalesce(a.id, b.id) as id, greatest(coalesce(a.asked, 0), coalesce(b.answered, 0)) as asked, coalesce(b.answered, 0) as answered, b.score from a full join b on a.id = b.id order by b.score desc nulls last, asked desc`);
 
 /** How often the waiting time that the queue was told came true, in the last 30 days (server/eta.ts). */
-export async function guesses() {
-  const [r] = await rows<{ n: number; right: number }>(sql`select count(*)::int as n, count(*) filter (where minutes between told_from and told_to)::int as right from waits where created_at > now() - interval '30 days'`);
+export async function guesses(city: string = FIRST) {
+  const [r] = await rows<{ n: number; right: number }>(sql`select count(*)::int as n, count(*) filter (where minutes between told_from and told_to)::int as right from waits where city = ${city} and created_at > now() - interval '30 days'`);
   return r;
 }

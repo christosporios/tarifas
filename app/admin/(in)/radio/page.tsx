@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/admin';
+import { shown } from '@/lib/cities';
 import { onAir, type OnAir } from '@/lib/city';
 import { aired, daily, KEPT, radioAdverts, type RadioAd } from '@/lib/radio';
 import { brief } from '@/src/game/onair.js';
@@ -41,7 +42,7 @@ const Item = ({ a }: { a: RadioAd }) => (
 
 export default async function Page() {
   await requireAdmin();
-  const [all, last, days, now, { breaks }] = await Promise.all([radioAdverts(), aired(), daily(), onAir(), settled()]), on = all.filter((a) => a.on), secs = Math.round(on.reduce((n, a) => n + a.secs + 0.5, 0)), name = (id: string) => all.find((a) => a.id === id)?.name;
+  const [all, last, days, now, { breaks }] = await Promise.all([radioAdverts(), aired(), daily(), onAir(await shown()), settled()]), on = all.filter((a) => a.on), secs = Math.round(on.reduce((n, a) => n + a.secs + 0.5, 0)), name = (id: string) => all.find((a) => a.id === id)?.name;
   return (
     <>
       <div className="head">

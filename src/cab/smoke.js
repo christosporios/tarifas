@@ -87,14 +87,15 @@ export class Smoke extends Loose {
   ask() {
     if (this.on) return (this.enough ||= this.lit > 0 && this.where === 'hand'), true; // not before the first drag: that was a key pressed twice
     this.wish = WISH;
+    this.fingers.make();
     return this.can();
   }
   /** There is a hand for it. */
   can() {
-    return !this.g.cabin.rightBusy && this.free();
+    return this.fingers.ready && !this.g.cabin.rightBusy && this.free();
   }
   start() {
-    if (this.on || this.g.cabin.leftBusy) return;
+    if (this.on) return;
     this.first = this.enough = false;
     this.wish = 0;
     this.begin();
@@ -261,11 +262,12 @@ export class Smoke extends Loose {
     const { fares } = this.g;
     if (!playing) return;
     this.shift += dt;
+    if (!this.fingers.ready && (this.shift > 15 || fares.state === 'boarding')) this.fingers.make(); // in good time, but not while the shift is still settling
     if (this.want !== undefined) this.pane(dt);
     if (!this.on) {
       if (this.fumes.places.length || this.fumes.puffs.length || this.fumes.sparks.length) this.smoulder(dt);
       if ((this.wish -= dt) > 0) return this.can() ? this.start() : undefined;
-      if ((this.wait -= dt) > 0) return;
+      if ((this.wait -= dt) > 0 || !this.fingers.ready) return;
       this.still = (this.first ? this.greeted() : this.calm()) ? this.still + dt : 0;
       if (this.still < (this.first ? 1 : 2.5)) return;
       this.still = 0;

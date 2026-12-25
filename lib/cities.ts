@@ -2,7 +2,7 @@
 import { cookies } from 'next/headers';
 import { COOKIE, FIRST } from '../src/cities/signs.js';
 import { closed, lock } from './admin';
-import { IDS, type Id, cityOf } from './city';
+import { IDS, type Id, built, cityOf } from './city';
 import { cookie, seal, signed } from './guard';
 import { current } from './settings';
 
@@ -18,3 +18,11 @@ export async function cities(): Promise<Id[]> {
 }
 /** The one they last drove in, if they still may. */
 export const last = async () => cityOf((await cookies()).get(COOKIE)?.value);
+
+// ---- the panel is in one city at a time
+const PANEL = 'tarifas_panel';
+export const show = async (id: Id) => void (await cookies()).set(PANEL, id, { ...cookie, path: '/admin', maxAge: 365 * 86400 });
+export async function shown(): Promise<Id> {
+  const id = cityOf((await cookies()).get(PANEL)?.value);
+  return built().includes(id) ? id : FIRST;
+}
