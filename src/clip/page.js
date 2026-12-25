@@ -25,6 +25,7 @@ const LOOKS = `
 .send.clip .do > :not(.half) { grid-column: 1 / -1; }
 .send.clip .do button { display: flex; align-items: center; gap: 9px; }
 .send.clip .do button:first-of-type { font-variant-numeric: tabular-nums; }
+.send.clip .do button.busy { background: linear-gradient(90deg, var(--ink) var(--done), #5f5c52 0); opacity: 1; }
 .send.clip .do button span { flex: 1; }
 .send.clip .do svg { flex: none; width: 21px; height: 21px; fill: currentColor; }
 .send.clip .do .half { padding: 10px 12px; }
@@ -63,16 +64,16 @@ export async function page(set, clip, { note, paper }) {
       ...(phone
         ? [['Στείλτε το', share, 'clip', { signs: signs('instagram', 'tiktok', 'whatsapp') }]]
         : [['Κατεβάστε το', async () => ((saved = null), await save(), SAVED), 'clip saved'], ['TikTok', take('tiktok'), 'clip tiktok', { signs: signs('tiktok'), half: true }], ['Instagram', take('instagram'), 'clip instagram', { signs: signs('instagram'), half: true }]]),
-      ['Μόνο την απόδειξη', async () => (card.close(), void paper()), 'paper'],
+      ['Μόνο την απόδειξη', async () => (card.close('paper'), void paper()), 'paper'],
     ],
   }, (what, more) => more !== 'paper' && note(what, more)); // that is counted there
   card.e.classList.add('clip');
   card.ready('paper');
   const ways = [...card.box.querySelectorAll('button')].slice(0, -1), [send] = ways, name = send.firstChild, label = name.textContent, own = el('label', 'own', `<span>Να ακούγεται και η φωνή σας</span><small>${WRITTEN}</small><input type="checkbox" role="switch">`), mine = own.querySelector('input');
   if (clip.lines) send.before(own); // nobody's voice but the passenger's is in the others
-  card.onClose = () => {
+  card.onClose = (by) => {
     shut = true;
-    work.close();
+    work.close(by);
     URL.revokeObjectURL(url.now);
     awake?.release().catch(() => {});
   };
@@ -103,24 +104,28 @@ export async function page(set, clip, { note, paper }) {
   };
   const broken = (e) => {
     if (shut) return;
+    busy(false);
     console.warn('[clip]', e);
     note('clip', { why: `${e.name}: ${e.message}`.slice(0, 200), at: work.made ? 'sound' : 'pictures', of: clip.lines ? 'talk' : 'ride' });
     name.textContent = label;
     card.fail('Το φιλμ κάηκε. Σας μένει η απόδειξη.');
   };
-  const done = (share) => (name.textContent = `Φτιάχνεται, ${Math.floor(share * 99)}%`);
+  const done = (share) => ((name.textContent = `Φτιάχνεται, ${Math.floor(share * 99)}%`), send.style.setProperty('--done', `${share * 100}%`)), show = (what) => card.figure.replaceChildren(what);
+  const busy = (on) => ((card.busy = on), send.classList.toggle('busy', on));
   done(0);
-  card.figure.replaceChildren(el('span', '', 'Εμφανίζεται…'));
-  const ready = work.open({ done, show: (canvas) => card.figure.replaceChildren(canvas) });
+  show(el('span', '', 'Εμφανίζεται…'));
+  busy(!work.made);
+  const ready = work.open({ done, show });
   void navigator.wakeLock?.request('screen').then((lock) => (shut ? lock.release() : (awake = lock)), () => {}); // nobody touches the phone meanwhile
   try {
     const made = await ready;
     if (shut) return;
     const from = performance.now();
     await finish();
+    busy(false);
     if (shut || work.told) return;
     work.told = true;
-    note('clip', { of: clip.lines ? 'talk' : 'ride', ms: made.ms, sound: Math.round(performance.now() - from), secs: +film.secs.toFixed(1), pictures: made.pictures, size: `${made.config.width}x${made.config.height}`, fine: made.fine, each: made.each, waited: made.waited, rests: work.rests, mb: +(work.file.size / 1e6).toFixed(1), codec: made.config.codec });
+    note('clip', { of: clip.lines ? 'talk' : 'ride', ms: made.ms, first: work.first, sound: Math.round(performance.now() - from), secs: +film.secs.toFixed(1), pictures: made.pictures, size: `${made.config.width}x${made.config.height}`, fine: made.fine, each: made.each, waited: made.waited, rests: work.rests, mb: +(work.file.size / 1e6).toFixed(1), codec: made.config.codec });
   } catch (e) {
     broken(e);
   }

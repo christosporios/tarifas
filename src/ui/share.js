@@ -26,13 +26,14 @@ const LOOKS = `
 @media (prefers-reduced-motion: reduce) { .send { animation: none; } }
 `;
 const TURNS = 300, STUCK = 600; // milliseconds that a phone gets to turn back upright once the page no longer fills the screen, and after which nobody waits for it to say so
+const MEANT = 700; // milliseconds on the gas that close a page which is still busy
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
 let looks, now = null; // the page that is there
 /** The phone's own way back closes the page, and not the game. The step in the history stays for the next page: to take it out would come too late for one that opens at once. */
 const step = () => {
   if (!history.state?.card) history.pushState({ card: true }, '');
 };
-globalThis.addEventListener?.('popstate', () => !history.state?.card && now?.close());
+globalThis.addEventListener?.('popstate', () => !history.state?.card && now?.close('back'));
 
 /** The page over the street. While it is open the cab drives itself nowhere: whoever steps on the gas has seen enough of it. todo: [label, what it does, how it is counted, { signs: drawn after the label, half: two of them side by side }], the first one is the one that is meant. */
 export function lay(hud, { head, says, alt, shape, todo }, note) {
@@ -42,12 +43,14 @@ export function lay(hud, { head, says, alt, shape, todo }, note) {
   const figure = e.querySelector('figure'), box = e.querySelector('.do'), card = {
     rested: false,
     away: false, // the phone's list is over us: nothing is drawn (main.js)
-    close() {
+    busy: false, // it makes something that they have asked for. Nobody loses that by a thumb that lands beside the page, where the wheel and the pedals are, or by one touch of the gas
+    /** by: what closed it, for whoever counts that. */
+    close(by) {
       if (hud.card !== card) return;
       hud.card = now = null;
       card.away = false;
       e.remove();
-      card.onClose?.();
+      card.onClose?.(by);
       if (narrow) void fill();
     },
     /** what: for the phone's own list of apps and people. On Android it does not go together with a page that fills the screen: both who pressed there on 24 Dec 2026 had to leave the game, 7 and 15 seconds
@@ -74,8 +77,8 @@ export function lay(hud, { head, says, alt, shape, todo }, note) {
     },
     /** What was held down when it opened does not count. */
     free(driving) {
-      if (!driving) card.rested = true;
-      else if (card.rested) card.close();
+      if (!driving) (card.rested = true), (card.since = 0);
+      else if (card.rested && performance.now() - (card.since ||= performance.now()) >= (card.busy ? MEANT : 0)) card.close('gas');
     },
     show(src) {
       return new Promise((ok, no) => {
@@ -100,8 +103,8 @@ export function lay(hud, { head, says, alt, shape, todo }, note) {
     box.append(b);
     return b;
   });
-  e.onclick = (ev) => void (ev.target === e && card.close()); // false would undo the click on a switch inside
-  e.querySelector('.shut').onclick = card.close;
+  e.onclick = (ev) => void (ev.target === e && !card.busy && card.close('beside')); // false would undo the click on a switch inside
+  e.querySelector('.shut').onclick = () => card.close('x');
   hud.root.append((hud.card = now = card).e = e);
   if (TOUCH) step();
   e.firstChild.focus({ preventScroll: true });
@@ -127,8 +130,8 @@ export async function receipt(hud, { ride, line }, note) {
   let link, tall;
   const copied = async () => ((await copy(link)) ? 'Αντιγράφηκε' : (prompt('Ο σύνδεσμος:', link), ''));
   const post = (at, what) => async () => void open(`${at}?${new URLSearchParams(what())}`, '_blank', 'noopener');
-  const story = () => card.hand({ files: [tall] }).then(card.close);
-  const friend = () => card.hand({ text, url: link }).then(card.close, (err) => (err.name === 'AbortError' ? '' : copied())); // closed the list, or there was none
+  const story = () => card.hand({ files: [tall] }).then(() => card.close('sent'));
+  const friend = () => card.hand({ text, url: link }).then(() => card.close('sent'), (err) => (err.name === 'AbortError' ? '' : copied())); // closed the list, or there was none
   const card = lay(hud, {
     head: 'Στείλτε την σε φίλο', says: 'Όποιος έχει τον σύνδεσμο βλέπει αυτή την εικόνα και τίποτε άλλο.', alt: 'Η απόδειξη της κούρσας', shape: '1200 / 630',
     todo: TOUCH
