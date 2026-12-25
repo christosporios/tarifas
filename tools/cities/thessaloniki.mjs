@@ -115,6 +115,8 @@ export default {
   land() {},
   mounds: [],
   peaks: [['Επταπύργιο', ...at(1810, -1300)], ['Άγιος Δημήτριος', ...at(618, -681)], ['Τούμπα', ...at(3100, 2100)], ['Πανόραμα', ...at(7600, 4900)], ['Σέιχ Σου', ...at(3700, 0)]],
+  /** Olympus stands far away, and everybody knows its outline: tools/hills.mjs. */
+  ridges: 0.0025,
   // the same places, said the same way, as `places` in src/cities/thessaloniki/talk.js
   famous: [
     ['Λευκός Πύργος', '', 'στον Λευκό Πύργο', 'the White Tower'],
@@ -185,7 +187,13 @@ export default {
     ['Αερολιμένας Μακεδονία', '', 'στο αεροδρόμιο', 'the airport', at(2950, 11920), at(2947, 11904)],
   ],
   tall: /^(Λεωφόρος Στρατού|Στρατού|Εθνικής Αμύνης|Βασιλέως Γεωργίου Α΄?|Βασιλίσσης Όλγας|Μεγάλου Αλεξάνδρου|Δεσπεραί|Ανθέων|Αγγελάκη|Τρίτης Σεπτεμβρίου|Γ' Σεπτεμβρίου)$/,
+  /** Colder winters than in Athens: mostly trees that lose their leaves, bitter oranges in some small streets, hardly a palm. See tools/streets.mjs and tools/chunk-worker.mjs. */
+  trees: { avenue: [0.6, 0.98], main: [0.35, 0.86], small: [0.12, 0.76], single: [0.45, 0.94], grove: [0.32, 0.42, 0.425, 0.72, 0.74] },
+  treeless: /^(Νίκης|Μητροπολίτου Ιωσήφ|Καλαποθάκη|Πλατεία Αριστοτέλους)$/,
+  /** The map has 19 kiosks in all: tools/kiosks.mjs puts more where there is room. */
+  kiosks: { many: 110, apart: (x, z) => 170 + 0.07 * Math.hypot(x - 400, z + 100) },
   buses: 'ΟΑΣΘ',
+  psv: true,
   metro: {
     // One trunk, and since 27 August 2026 the branch to Καλαμαριά: line 2
     lines: Object.fromEntries([

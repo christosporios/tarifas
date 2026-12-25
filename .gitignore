@@ -16,4 +16,5 @@ deploy/caddy/kept*
 public/packed
 # cut from public/map: tools/pieces.mjs
 public/pieces
+/public/*/pieces
 __pycache__

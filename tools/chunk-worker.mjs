@@ -19,6 +19,7 @@ import { ZEBRA } from '../src/game/nav.js';
 
 const Q = 50; // stored units per metre
 const FOOT = 25, FLAT = 0.3; // metres before a ramp where nobody parks, and how much higher or lower the street has to be to count as one
+const { grove: GROVE = [0.24, 0.36, 0.42, 0.6, 0.78] } = PLACE.trees || {}; // how far up the dice go in a park for a pine, a cypress, a palm, a plane and a bitter orange; the rest are mulberries
 const FIELDS = { forest: EARTH, grass: GRASS }; // what is drawn where nothing was built
 const gridSlice = (polys) =>
   slice(slice(slice(polys, (p) => p[0], G.CELL), (p) => p[1], G.CELL), (p) => p[0] + p[1], G.CELL);
@@ -417,7 +418,7 @@ function build(c) {
       }
     }
     // street trees: some streets are leafy, some bare
-    if (e.walk >= 1.4 && e.cls <= 4) {
+    if (e.walk >= 1.4 && e.cls <= 4 && e.tree !== null) {
       const leafy = G.rnd(e.name || e.i, 11) * 0.6 + (e.cls <= 3 ? 0.35 : 0.12);
       for (const s of [-1, 1])
         for (let d = Math.max(e.ta, 2) + 3, k = 0; d < e.len - Math.max(e.tb, 2) - 3; d += e.tree === ORANGE ? 7.5 : e.tree === PLANE ? 9.5 : 8.5, k++) {
@@ -492,7 +493,7 @@ function build(c) {
         }
         if (onPath) continue;
         const t = G.rnd(gx, gz, 6);
-        const kind = p.kind === 2 ? (t < 0.8 ? 2 : t < 0.92 ? 3 : 1) : t < 0.24 ? 2 : t < 0.36 ? 3 : t < 0.42 ? PALM : t < 0.6 ? PLANE : t < 0.78 ? 0 : 1;
+        const kind = p.kind === 2 ? (t < 0.8 ? 2 : t < 0.92 ? 3 : 1) : t < GROVE[0] ? 2 : t < GROVE[1] ? 3 : t < GROVE[2] ? PALM : t < GROVE[3] ? PLANE : t < GROVE[4] ? ORANGE : MULBERRY;
         trees.push(rel(x, ox), rel(z, oz), kind, Math.round((0.75 + 0.6 * G.rnd(gx, gz, 7)) * 100));
       }
 

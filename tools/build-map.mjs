@@ -29,7 +29,8 @@ import { unmapped } from './unmapped.mjs';
 import { greenery, infill, kindAt } from './infill.mjs';
 import { churches } from './churches.mjs';
 import { signs } from './signs.mjs';
-import { walls } from './cemetery.mjs';
+import { corners } from './kiosks.mjs';
+import { segDist, walls } from './cemetery.mjs';
 import { PLACE } from './cities/index.mjs';
 import { CEILING, sand, sea, shore, soak, water as waters } from './coast.mjs';
 import { covered, finish as metro, gone, open as cuttings, railway, stations, unnamed } from './rail.mjs';
@@ -446,6 +447,9 @@ function nearestEdge(x, z, R, ok) {
   return hit;
 }
 
+/** Metres from a place to the nearest kerb, less than nothing on the asphalt; 12 if none is near. */
+const kerb = (x, z) => [...eHash.query(x - 12, z - 12, x + 12, z + 12)].reduce((m, { e, k }) => Math.min(m, segDist(x, z, e.pts[k - 1], e.pts[k]) - e.hw), 12);
+
 // ---------------------------------------------------------------- traffic signals
 for (const n of gNodes) n.deg = n.e.filter((e) => e.cls < 6).length;
 const dm = (v) => Math.round(v * 10);
@@ -602,6 +606,7 @@ for (const e of els.values()) {
   const kind = t.amenity === 'pharmacy' ? 1 : /^(cafe|bar|pub|restaurant|fast_food)$/.test(t.amenity || '') ? 2 : t.shop === 'kiosk' ? 3 : t.amenity === 'bank' ? 4 : t.tourism === 'hotel' ? 5 : 0;
   pois.push({ x: p[0], z: p[1], name: t.name.slice(0, 26), kind });
 }
+if (PLACE.kiosks) kiosks.push(...corners({ edges, nodes: gNodes, along, inside: insideBuilding, kerb, known: [...kiosks, ...pois.filter((p) => p.kind === 3)], stops: asked('stops.json').map(P), ...PLACE.kiosks, log }));
 pois.push(...kiosks);
 // the houses that OpenStreetMap does not have, now that the streets are as wide as they are going to be: those on aerial pictures, and those that nobody has
 const houses = path.join(RAWS.at(-1), 'houses.json'), satellite = path.join(RAWS.at(-1), 'satellite.png');
