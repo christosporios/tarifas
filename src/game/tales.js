@@ -137,7 +137,7 @@ export const PEOPLE = [
     facts: ['her suitcase went to another island and she is still wearing the airport T-shirt', 'has taken forty photographs of the same cat', 'her hotel room looks out on the hotel', 'bought a bracelet from a man who said it was the last one, twice', 'promised her flatmate a fridge magnet', 'has walked past her own hotel three times'] },
   { is: 'sloane', name: 'Emma', about: 'a primary school teacher from Leeds, polite and easily impressed',
     facts: ['her class asked her to bring back a real Greek stone', 'has a thermos of tea with her, whatever the weather', 'learned to say thank you in Greek and has said it to a statue', 'left thirty exercise books at home, unmarked', 'her guidebook is from 2004', 'has never had a coffee this strong and has had three'] },
-  { is: 'sloane', name: 'Grace', about: 'an archaeology student, polite, doubts it but does not like to say so',
+  { is: 'sloane', name: 'Grace', about: 'an archaeology student from York, on a dig in Athens, polite, doubts it but does not like to say so',
     facts: ['has spent six weeks brushing the same half metre of soil', 'found a coin this week that turned out to be a button', 'shares a room with someone who talks in her sleep, in Latin', 'her professor calls her by the wrong name and it is too late now', 'has dust in her sandwiches every day', 'is not allowed to say what they found, because it is nothing'] },
 ];
 
