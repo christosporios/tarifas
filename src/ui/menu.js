@@ -1,6 +1,6 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { CITY } from '#here';
-import { FIRST, SIGNS, cameFrom, depart, passed, way } from '../cities/signs.js';
+import { FIRST, SIGNS, cameFrom, depart, onwards, passed, way } from '../cities/signs.js';
 import { called, driver } from '../game/driver.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
@@ -60,11 +60,11 @@ function old({ money, stars, rank, spot }) {
     <p class="wipe">Ξεκινάτε από την αρχή. Η παλιά βάρδια σβήνεται μόλις πατήσετε το κουμπί.</p></div>`;
 }
 
-/** Where else one can drive: road signs over the street outside, one for each city. A link like any other: whoever wants it in a new tab gets it. */
+/** Where else one can drive: road signs over the street outside, one for each city. A link like any other: whoever wants it in a new tab gets it. The post, and the board behind it, stand in the street: street/onward.js. */
 function signs() {
-  const open = (document.documentElement.dataset.cities || '').split(' ').flatMap((id) => (SIGNS[id] && way(CITY.id, id) ? [id] : []));
+  const open = onwards(CITY.id, document.documentElement.dataset.cities);
   if (!open.length) return '';
-  return `<nav class="signs" aria-label="Άλλη πόλη">${open.map((id) => `<a href="${SIGNS[id].path}" data-city="${id}"><span>${SIGNS[id].sign}<i lang="en">${SIGNS[id].latin}</i></span> <b>${way(CITY.id, id).km}</b></a>`).join('')}</nav>`;
+  return `<nav class="signs" aria-label="Άλλη πόλη">${open.map(({ id, km }) => `<a href="${SIGNS[id].path}" data-city="${id}"><b>${SIGNS[id].sign}</b> <i lang="en">${SIGNS[id].latin}</i> <em>${km}</em><svg viewBox="-29 -44 58 88"><path d="M-14 14 14-14M-8-14H14V8"/></svg></a>`).join('')}</nav>`;
 }
 
 export class Menu {
@@ -84,7 +84,7 @@ export class Menu {
         <section class="pass" hidden></section>
         ${was ? old(was) : ''}
         ${DEAF ? `<a class="chrome with-talk" href="${esc(chrome())}">Άνοιγμα στον Chrome</a>` : ''}
-        <div class="begin${CALM && !this.trip ? ' calm' : ''}"><div class="road">${this.trip ? '<span class="via"></span>' : hud.follows ? TOW : ''}${CAB}</div><button class="start"></button>${was ? '<button class="other" disabled></button>' : ''}</div>
+        <div class="begin${CALM && !this.trip ? ' calm' : ''}"><div class="road">${this.trip ? '<span class="via"></span>' : hud.follows ? TOW : ''}${CAB}</div><button class="start"></button>${was ? '<button class="other" disabled></button>' : ''}${signs()}</div>
         <button class="dumb" hidden>Οδηγήστε χωρίς κουβέντα</button>
         <p class="need" role="status"></p>
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
@@ -92,16 +92,16 @@ export class Menu {
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="own" hidden>Τα κλειδιά σας</button><button class="who"></button></nav>
         <p class="foot"><a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
-      ${signs()}
       ${CAN ? '<button class="help whole"></button>' : ''}
       <div class="city"><figure class="others" hidden><figcaption></figcaption><div class="athens"></div></figure></div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
-    for (const a of m.querySelectorAll('.signs a')) a.onclick = (e) => {
+    this.links = [...m.querySelectorAll('.signs a')];
+    this.links.forEach((a, k) => (a.onclick = (e) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;
       depart(CITY.id, a.dataset.city);
-      a.classList.add('past'); // one drives by it, until the other page is there
-      hud.onUse?.('to ' + a.dataset.city);
-    };
+      a.classList.add('past'); // one drives under it, until the other page is there
+      hud.onAway?.(k), hud.onUse?.('to ' + a.dataset.city);
+    }));
     hud.root.append(m);
     this.sheets = new Sheets(hud.root, m, () => this.leave());
     this.need = this.at('.need');
@@ -185,6 +185,24 @@ export class Menu {
     setTimeout(() => this.e.remove(), 700);
     this.hud.root.classList.add('playing');
     this.start(this.again);
+  }
+  /** How many pixels on the left are taken by the name of the game, for what hangs in the street beside it. null: the poster covers the street (style.css says the same of .signs). */
+  get room() {
+    if (matchMedia('(max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10)').matches) return null;
+    return innerWidth > 720 ? Math.round(this.at('h1').getBoundingClientRect().right) : 0;
+  }
+  /** Where the boards hang in the street, so that the links lie on them: { left, right, top, bottom, turn } in pixels of the picture, which is moved up on upright phones. */
+  signs(at) {
+    const up = matchMedia('(max-width: 720px) and (min-height: 521px)').matches ? innerHeight * 0.21 : 0, key = at.map((b) => Object.values(b).map((v) => v.toFixed(1))).join() + up;
+    if (key === this.hung || this.links.some((a) => a.matches('.past'))) return;
+    this.hung = key;
+    this.links.forEach((a, k) => {
+      const b = at[k];
+      a.classList.toggle('up', !!b);
+      if (!b) return a.removeAttribute('style');
+      const wide = b.right - b.left;
+      a.style.cssText = `left: ${b.left}px; top: ${b.top - up}px; width: ${wide}px; height: ${b.bottom - b.top}px; font-size: ${wide / 33.6}px; --turn: ${b.turn}rad; --x: ${(b.left + b.right - innerWidth) / 2}px; --y: ${(b.top + b.bottom) / 2 - innerHeight * 0.44}px`; // --x, --y: from where the road ends
+    });
   }
   progress(p) {
     if (this.fit) return;
