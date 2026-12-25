@@ -28,7 +28,7 @@ export class Tips {
     this.g = game;
     this.list = touch ? TIPS.filter((t) => t.touch).map((t) => ({ ...t, key: undefined, el: t.touch })) : TIPS.filter((t) => t.el);
     this.wait = FIRST;
-    this.pushed = this.inside = this.look = 0;
+    this.pushed = this.inside = this.look = this.out = 0;
     this.touch = !!touch;
     this.told = new Set(); // on this shift
     try {
@@ -68,6 +68,7 @@ export class Tips {
     this.pushed = gas < 0.8 || Math.abs(car.v) > 0.5 ? 0 : was + dt;
     const held = this.pushed >= PUSHED;
     this.indoors(dt);
+    this.beyond(dt);
     this.trapped(dt, held, gas >= 0.8 || (brake >= 0.8 && car.v < 0.4));
     if (!held) return false;
     if (was < PUSHED) {
@@ -94,10 +95,19 @@ export class Tips {
     if (free) this.pushedOut();
     else this.look = 20;
   }
-  pushedOut(jam) {
+  /** Where the map ends, which nobody sees from behind the wheel: at once, for a few metres further there is no ground. */
+  beyond(dt) {
+    const { car, fares, record } = this.g;
+    if ((this.out -= dt) > 0 || !this.g.ended?.(car.x, car.z) || fares?.state === 'boarding' || fares?.state === 'paying') return;
+    const at = [car.x, car.z].map(Math.round), free = this.g.free('map');
+    record.note('freed', { by: 'map', free, at });
+    if (free) this.pushedOut('Εδώ τελειώνει ο χάρτης. Δύο περαστικοί σάς γύρισαν στην πόλη');
+    else this.out = 5;
+  }
+  pushedOut(says = 'Δύο περαστικοί σάς έσπρωξαν ως τον δρόμο') {
     this.trap = null;
     this.pushed = 0;
-    this.g.hud.toast(jam ? 'Ένας τροχονόμος σάς έβγαλε από το μποτιλιάρισμα' : 'Δύο περαστικοί σάς έσπρωξαν ως τον δρόμο', 5);
+    this.g.hud.toast(says, 5);
   }
   /** Still there after all that, and still trying, forwards or backwards: somebody helps. A cab between a tree and a lorry is never quite still, and never pushes for long: so only the place counts, and that it keeps touching something.
       held: the gas leads nowhere, which on a slope is so without touching anything. */
@@ -116,7 +126,7 @@ export class Tips {
     const free = this.g.free(jam ? 'car' : trap.solid);
     record.note('freed', { by: trap.solid || trap.by, free, secs: Math.round(trap.since) });
     if (!free) return void (trap.tried = 0); // and once more in a while
-    this.pushedOut(jam);
+    this.pushedOut(jam ? 'Ένας τροχονόμος σάς έβγαλε από το μποτιλιάρισμα' : undefined);
   }
   /** The talk key or button, pressed without a pass: nobody hears them, and with a passenger in the cab it says what that takes. Many press it to brake: so it opens nothing by itself. */
   unheard(talk) {
