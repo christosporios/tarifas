@@ -8,6 +8,7 @@ import { REMARKS } from '../game/remarks.js';
 import { OPENERS, OPENERS_EN } from '../game/tales.js';
 import look from './athens/look.js';
 import athens from './athens/talk.js';
+import { CAUSES } from './thessaloniki/closed.js';
 import { EXTRA } from './thessaloniki/doors.js';
 import talk from './thessaloniki/talk.js';
 
@@ -37,6 +38,7 @@ test('a woman, somebody from Athens and a tourist say it each in their own way',
   assert.equal(at(['Στα Εξάρχεια έμενα φοιτητής. Τρεις σε ένα δωμάτιο, και ένα μπουζούκι.', ''], her, 'athens')[0], 'Στα Εξάρχεια έμενα φοιτήτρια. Τρεις σε ένα δωμάτιο, και ένα μπουζούκι.');
 });
 test('there are as many remarks of a kind and writings as the shared code counts on', () => {
+  assert.deepEqual(talk.causes, CAUSES);
   for (const kind in talk.remarks) assert.equal(talk.remarks[kind].length, REMARKS[kind].length, kind);
   assert.equal(talk.walls.length, look.slogans.length);
 });
