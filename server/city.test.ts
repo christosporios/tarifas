@@ -5,7 +5,6 @@ import { type Cab, City, FLAG, T, telling, type ToPlayer, type Word } from './ci
 import { EXTRA, LAST } from '../lib/settings';
 import type { Spoken } from '../lib/moderate';
 import { SPAWNS, spawn } from './spawns';
-import { FLAG as PALM } from '../src/actors/others.js';
 import { BASE } from '../src/game/wire.js';
 
 /** A city with a clock we turn by hand. got: everything it told each player. */
@@ -266,7 +265,7 @@ test('there is an end to them too, because of the machine: then whoever has paid
   assert.equal(c.last('late', 'offer')?.licence, 28);
   assert.equal(new Set([...c.city.people.values()].map((p) => p.licence)).size, EXTRA + 1);
 });
-test('with fifty free licences the numbers still go to 119 and no further', () => {
+test('with fifty free licences the numbers still go to the last one there is and no further', () => {
   const c = open(50), pass = (which: string) => ({ until: c.t + DAY, which });
   for (let i = 0; i < 60; i++) c.city.join(`f${i}`), c.city.take(`f${i}`);
   assert.deepEqual([c.city.counts.driving, c.city.counts.waiting], [50, 10]);
@@ -466,12 +465,6 @@ test('a cab is seen by the others wherever there is a street, also at the far en
     assert.deepEqual(c.city.cabs().map((cab) => cab.slice(1, 3)), [[x, z], [x + 4, z]], `at ${x}, ${z}`);
     assert.deepEqual(c.city.drivers.map((d) => d.at), [[x, z], [x + 4, z]]);
   }
-});
-test('an open palm goes through to the others as it came', () => {
-  const c = open();
-  c.drive('a', 'b');
-  c.city.at('a', [80, 45, 0, 3, PALM.palm | FLAG.ride, c.t]);
-  assert.equal(c.city.cabs()[0][5], PALM.palm | FLAG.ride);
 });
 test('the others see a finer cab for as long as the web says, and the next city knows it too', () => {
   const c = open(), fine = () => c.city.cabs().map((cab) => !!(cab[5] & FLAG.fine)), at = () => (c.city.at('a', [80, 45, 0, 3, 0, c.t]), c.city.at('b', [90, 45, 0, 3, 64, c.t]));

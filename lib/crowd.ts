@@ -1,6 +1,7 @@
 // How many were driving and how many were waiting, for /admin. The city server notes both every minute (server/past.ts).
 // Before it did, the shifts say who was driving, and `waits` who was in the queue: only those who got in at the end.
 import { sql } from 'drizzle-orm';
+import { FIRST } from '../src/cities/signs.js';
 import { rows } from './db';
 
 export type Moment = { from: number; to: number; online: number; waiting: number };
@@ -35,18 +36,21 @@ export function stretch(days: Range, minutes: number = RANGES[days]) {
   return { start: (Math.floor((now + off) / step) - n + 1) * step - off, step, n };
 }
 
+/** Where that is written down for a city: the first one has tables of its own (db/schema.ts). */
+export const about = (what: 'crowd' | 'afar' | 'box', city: string) => (city === FIRST ? sql.raw(what) : sql`(select * from towns where town = ${city}) as ${sql.raw(what)}`);
+
 /** since: when the city began to note it. Null: not yet. */
-export async function history(days: Range): Promise<{ list: Moment[]; since: number | null }> {
+export async function history(days: Range, city: string = FIRST): Promise<{ list: Moment[]; since: number | null }> {
   const { start, step, n } = stretch(days), from = new Date(start).toISOString();
   const [noted, driving, waited, first] = await Promise.all([
     rows<{ i: number; online: number; waiting: number }>(sql`
-      select floor((extract(epoch from at) * 1000 - ${start}::float8) / ${step}::float8)::int as i, max(free + paid)::int as online, max(waiting)::int as waiting from crowd where at >= ${from}::timestamptz group by 1`),
+      select floor((extract(epoch from at) * 1000 - ${start}::float8) / ${step}::float8)::int as i, max(free + paid)::int as online, max(waiting)::int as waiting from ${about('crowd', city)} where at >= ${from}::timestamptz group by 1`),
     rows<{ a: number; b: number }>(sql`
       select (extract(epoch from started_at) * 1000)::float8 as a, (extract(epoch from seen_at) * 1000)::float8 as b from sessions
-      where seen_at > ${from}::timestamptz and started_at < coalesce((select min(at) from crowd), now()) + interval '6 hours'`),
+      where city = ${city} and seen_at > ${from}::timestamptz and started_at < coalesce((select min(at) from ${about('crowd', city)}), now()) + interval '6 hours'`),
     rows<{ a: number; b: number }>(sql`
-      select (extract(epoch from created_at) * 1000 - minutes * 60000)::float8 as a, (extract(epoch from created_at) * 1000)::float8 as b from waits where created_at > ${from}::timestamptz`),
-    rows<{ at: number | null }>(sql`select (extract(epoch from min(at)) * 1000)::float8 as at from crowd`),
+      select (extract(epoch from created_at) * 1000 - minutes * 60000)::float8 as a, (extract(epoch from created_at) * 1000)::float8 as b from waits where city = ${city} and created_at > ${from}::timestamptz`),
+    rows<{ at: number | null }>(sql`select (extract(epoch from min(at)) * 1000)::float8 as at from ${about('crowd', city)}`),
   ]);
   const spans = (l: { a: number; b: number }[]) => most(l.map((s): Span => [s.a, s.b]), start, step, n), online = spans(driving), waiting = spans(waited), seen = new Map(noted.map((r) => [r.i, r]));
   return {

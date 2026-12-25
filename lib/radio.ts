@@ -1,4 +1,5 @@
 // Adverts on the cars' radios: what /admin/radio sets up, what the city server reads and writes down (server/adverts.ts), and how many heard them.
+import { FIRST } from '../src/cities/signs.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { airings, radioAds } from '../db/schema';
@@ -86,21 +87,21 @@ export const turnOn = async (id: string, on: boolean) => (await (await db()).upd
 /** Together with everything that was counted for it. */
 export const drop = async (id: string) => (await (await db()).delete(radioAds).where(eq(radioAds.id, id)).returning({ id: radioAds.id })).length > 0;
 
-// ---- for the city server
+// ---- for the city servers: each has breaks of its own
 /** Everything that can go out, also what is switched off: an admin may play that by hand. */
-export async function spots(): Promise<Spot[]> {
+export async function spots(city: string = FIRST): Promise<Spot[]> {
   const l = await rows<Spot>(sql`
-    select id, name, link, hash, secs::float8 as secs, gain::float8 as gain, playing as on, coalesce((select extract(epoch from max(at)) * 1000 from airings where ad_id = a.id), 0)::float8 as last
+    select id, name, link, hash, secs::float8 as secs, gain::float8 as gain, playing as on, coalesce((select extract(epoch from max(at)) * 1000 from airings where ad_id = a.id and city = ${city}), 0)::float8 as last
     from radio_ads a order by created_at, id`);
   return l.map((s) => ({ ...s, last: Math.round(s.last) }));
 }
 /** When the last break was over, without those that an admin has started. 0 if there was none. */
-export async function lastBreak(): Promise<number> {
-  const [r] = await rows<{ t: number | null }>(sql`select (extract(epoch from max(at + secs * interval '1 second')) * 1000)::float8 as t from airings join radio_ads a on a.id = ad_id where not by_hand`);
+export async function lastBreak(city: string = FIRST): Promise<number> {
+  const [r] = await rows<{ t: number | null }>(sql`select (extract(epoch from max(at + secs * interval '1 second')) * 1000)::float8 as t from airings join radio_ads a on a.id = ad_id where not by_hand and city = ${city}`);
   return Math.round(r.t || 0);
 }
-export async function wentOut({ id, at, byHand, radios }: Airing) {
-  await (await db()).insert(airings).values({ at: new Date(at), adId: id, byHand, radios }).onConflictDoNothing();
+export async function wentOut({ id, at, byHand, radios }: Airing, city: string = FIRST) {
+  await (await db()).insert(airings).values({ at: new Date(at), adId: id, byHand, radios, city }).onConflictDoNothing();
 }
 /** Somebody heard it to the end. Once is enough, and somebody we do not know has no row to belong to. */
 export async function wasHeard(at: number, player: string) {

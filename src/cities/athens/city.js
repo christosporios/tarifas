@@ -17,12 +17,17 @@ export default {
   land: { half: 30000, net: 512 },
   /** Its cabs: their paint, a roof of another colour if they have one, the line along the finer ones, and what the driver sees of his own from the wheel, where the whole sky lies on it. */
   cab: { paint: 0xeaa800, roof: null, line: [0.008, 0.014, 0.1], bonnet: 0xeaa800 },
+  /** The first page of the game in other colours: those of its cabs. red: the name. warm: a button under the mouse, and the lamp on the roof. null: yellow, red and black. */
+  poster: null,
   /** How number plates begin there (https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Greece), in Latin letters, and the one that comes after TA on those of the cabs. */
   plates: { cars: 'IB IE IZ IH IK IM IO IP IT IY ZZ ZH ZK ZM ZE ZI ZO YA YB YE YZ YH XZ XE XM OZ OT OX ZN YI YK YM', cabs: 'ABEZH' },
   /** Does src/street/late.js know its nights? */
   late: true,
   /** Its parts with a look of their own. */
   quarters,
+  /** The square that its small map shows (public/icons, made by tools/small-map.mjs), and the middle of the city as somebody means it who says «the centre», with how far it goes to each side. In metres. */
+  small: { x: -13950, z: -7300, size: 22600, picture: '/icons/south.svg' },
+  heart: { x: 250, z: -900, round: 2400 },
   /** Its folder in public/. That of Athens has none: the first city, and whoever has its map already need not download it again. */
   files: '',
 };

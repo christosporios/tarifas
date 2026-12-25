@@ -1,9 +1,10 @@
 // Cuts the map of public/map into the pieces that a page loads while somebody drives: src/game/pieces.js says which there are. Before the site is built, and before `npm run dev`.
 // The whole map stays where it is: this, the city server, the tests and the big map in /admin read it from there, and whoever makes it need not know of any pieces.
 // The centre and the southern suburbs (public/south) are one map here. Only the houses far away are apart, those of the south in notia/: they come when a cab gets near (src/south.js).
-//   usage: [CITY_ID=thessaloniki] node tools/pieces.mjs
+//   usage: [CITY_ID=thessaloniki] node tools/pieces.mjs [all: this city, and then every other one that has a map]
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') }); // some of what is read here thinks it is in a page
@@ -143,4 +144,5 @@ if (process.argv[1] === import.meta.filename) {
     sum += what.length;
   }
   console.log(`${files.size} pieces, ${Math.round(sum / 1024)} KB, in ${((performance.now() - began) / 1000).toFixed(1)} s`);
+  if (process.argv[2] === 'all') for (const f of globSync('public/*/map/graph.json', { cwd: new URL('..', import.meta.url) })) execFileSync(process.execPath, [import.meta.filename], { env: { ...process.env, CITY_ID: f.split(/[\\/]/)[1] }, stdio: 'inherit' }); // each loads what is said of its own city
 }

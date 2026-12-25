@@ -1,5 +1,5 @@
 // Engine, rain, wipers and horn are synthesised. The radio plays stations live, of Athens and one of Kos, and a cassette.
-import { file } from '../files.js';
+import { file, load, whole } from '../files.js';
 import { aloud } from './aloud.js';
 import { key, levelled } from './cast.js';
 import { Relay } from './flash.js';
@@ -32,6 +32,8 @@ const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compre
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const NAME = /^(στ[ηο]ν?|συνεχίζει [ηο]|along|onto|staying on) [^,]+, /; // of a street, in the middle of a sentence
 const PATIENCE = 800; // milliseconds that a direction waits for the name of the street. Then it is said without
+const SILENCE = 4e3; // milliseconds without a byte until a recording is asked for once more, by the other way
+const STALE = 10e3; // milliseconds after which a line is not said any more: «εδώ δεξιά» three streets later sends people the wrong way
 
 /** Brings a live voice to the level of the recordings while it arrives. From one voice to the next they are up to twenty decibels apart. */
 class Leveller {
@@ -382,11 +384,7 @@ export class Sound {
 
   // ---- voices: recorded lines, see tools/voice-lines.mjs and tools/voice-pack.py
   async loadVoices() {
-    let list;
-    for (let i = 0; i < 4 && !list; i++) {
-      if (i) await wait(i * 1500);
-      list = await fetch(file('voices/voices.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    }
+    const list = await load('voices/voices.json', 'json').catch(() => null);
     if (!list) return this.report('fault', { where: 'sound', why: 'no list of recordings' }); // subtitles alone, then
     const { lines, secs } = list;
     for (const [who, sets] of Object.entries(secs)) for (const [set, dur] of Object.entries(sets)) dur.forEach((d, i) => d && this.learn(who, lines[set][i], { url: file(`voices/${who}/${set}${i}.mp3`), secs: d }));
@@ -431,8 +429,9 @@ export class Sound {
     this.heard ??= new Set();
     this.heard.delete(c), this.heard.add(c);
     if (this.heard.size > 60) { const old = this.heard.values().next().value; this.heard.delete(old), (old.buf = null); }
-    const load = () => fetch(c.url).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => (c.raw ? levelled(this.ctx, b) : b));
-    return (c.buf ??= load().catch(() => wait(500).then(load)).catch((e) => {
+    const get = (how) => whole(c.url, how, SILENCE).then((b) => b.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => (c.raw ? levelled(this.ctx, b) : b));
+    // if it is broken, the browser may have kept it like that: the second time we go past what it has kept
+    return (c.buf ??= get().catch(() => wait(500).then(() => get({ cache: 'reload' }))).catch((e) => {
       this.report('fault', { where: 'sound', why: `${c.url.split('?')[0]} ${e.message}` });
       return (c.buf = null);
     }));
@@ -460,6 +459,7 @@ export class Sound {
       const ms = Math.round(performance.now() - asked);
       if (!outside && ms > 600) this.report('late', { ms, ...(turn.off && { unheard: true }) });
       if (turn.off || turn.spoke || this.mute) return; // too late: the talk has moved on
+      if (!outside && ms > STALE) return void (this.turn === turn && !turn.live && this.hushNow());
       if (!outside) this.duck(true);
       let t = A.currentTime + 0.02;
       for (const b of bufs) {

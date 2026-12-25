@@ -15,13 +15,13 @@ const voice = async () => {
 };
 
 /** What the drivers say to each other, live, and it goes on from one page of /admin to the next, also where the browser loads that one anew. Nothing of it is kept. Whoever holds the button, or C as in the game, speaks to all of them. */
-export function Listen() {
+export function Listen({ city }: { city: string }) {
   const router = useRouter(), set = useRef<Desk>(null), [now, tell] = useState<Now | null>(null), [last, keep] = useState<number | null>(null), theirs = now?.theirs;
   useEffect(() => {
     let left = false;
     void import('@/src/game/desk.js').then(({ Desk }) => { // not above: it wants the address of the page, and the server has none
       if (left) return;
-      const l = (set.current ??= new Desk(voice)) as Desk & Now;
+      const l = (set.current ??= new Desk(voice, city)) as Desk & Now;
       l.show = () => (tell({ on: l.on, up: l.up, silent: l.silent, opening: l.opening, asking: l.asking, theirs: l.theirs, why: l.why, mine: l.mine, ears: l.ears, note: l.note }), typeof l.theirs === 'number' && keep(l.theirs));
       l.gone = () => router.refresh(); // somebody has switched it off
       l.back();
@@ -49,7 +49,7 @@ export function Listen() {
       removeEventListener('pagehide', leave);
       set.current?.turn(false);
     };
-  }, [router]);
+  }, [router, city]);
   useEffect(() => {
     if (theirs || !last) return;
     const t = setTimeout(() => keep(null), LATELY);

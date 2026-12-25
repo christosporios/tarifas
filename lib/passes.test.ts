@@ -25,30 +25,30 @@ const say = async (id: string, m: number) => void (await (await db()).execute(sq
 const next = async (by: string) => limited('turn', by, from, { paid: await held(by) });
 
 test('4 or 48 hours of the plain one, and a week of the finer one', async () => {
-  assert.deepEqual([...PLAIN, DEAR].map((p) => [p.hours, p.cents]), [[4, 180], [48, 350], [168, 550]]);
+  assert.deepEqual([...PLAIN, DEAR].map((p) => [p.hours, p.cents]), [[4, 190], [48, 320], [168, 550]]);
   assert.deepEqual([either(PLAIN), lasts(DEAR.hours), lasts(24)], ['4 ή 48 ώρες', '7 μέρες', '24 ώρες']);
-  for (const [more, cents, hours] of [[{ hours: '4' }, 180, 4], [{ hours: '48' }, 350, 48], [{ hours: '168', pass: 'excellence' }, 550, 168]] as const) {
+  for (const [more, cents, hours] of [[{ hours: '4' }, 190, 4], [{ hours: '48' }, 320, 48], [{ hours: '168', pass: 'excellence' }, 550, 168]] as const) {
     const A = player();
     await buy(A, more, cents);
     assert.deepEqual([await left(A), !!(await held(A))!.fine], [hours, hours === 168]);
   }
 });
 test('a page gets what it showed, and nothing that is not for sale', () => {
-  const then = Date.parse('2026-12-25T13:00:00+02:00'), later = Date.parse('2026-12-28T12:00:00+02:00'), gets = (what: Parameters<typeof wanted>[0], now: number) => { const p = wanted(what, now); return p && [p.hours, p.cents]; };
+  const then = Date.parse('2026-12-25T23:00:00+02:00'), later = Date.parse('2026-12-29T12:00:00+02:00'), gets = (what: Parameters<typeof wanted>[0], now: number) => { const p = wanted(what, now); return p && [p.hours, p.cents]; };
   for (const now of [then, later]) {
     for (const { hours, cents } of PLAIN) assert.deepEqual(gets({ hours, cents }, now), [hours, cents]);
     assert.deepEqual(gets({ fine: true }, now), [168, 550]);
-    for (const no of [{ hours: 4, cents: 1 }, { hours: 48, cents: 180 }, { hours: 24 }, { hours: 168 }, { hours: NaN }, { cents: 180 }]) assert.equal(gets(no, now), null);
+    for (const no of [{ hours: 4, cents: 1 }, { hours: 48, cents: 190 }, { hours: 24 }, { hours: 168 }, { hours: NaN }, { cents: 190 }]) assert.equal(gets(no, now), null);
   }
   // opened before the prices went up, while the short one was longer, and before one could choose
-  for (const [what, cents, hours] of [[{ hours: 4 }, 120, 4], [{ hours: 48 }, 270, 48], [{ hours: 4, cents: 120 }, 120, 4], [{ hours: 8 }, 120, 8], [{}, 270, 48]] as const) assert.deepEqual([gets(what, then), gets(what, later)], [[hours, cents], null]);
+  for (const [what, cents, hours] of [[{ hours: 4 }, 120, 4], [{ hours: 48 }, 270, 48], [{ hours: 4, cents: 120 }, 120, 4], [{ hours: 4, cents: 180 }, 180, 4], [{ hours: 48, cents: 350 }, 350, 48], [{ hours: 8 }, 120, 8], [{}, 270, 48]] as const) assert.deepEqual([gets(what, then), gets(what, later)], [[hours, cents], null]);
 });
 test('all are good for as many answers, and one that is bought on top goes on at once', async () => {
-  for (const [more, cents] of [[{ hours: '4' }, 180], [{ hours: '48' }, 350], [{ hours: '168', pass: 'excellence' }, 550]] as const) {
+  for (const [more, cents] of [[{ hours: '4' }, 190], [{ hours: '48' }, 320], [{ hours: '168', pass: 'excellence' }, 550]] as const) {
     const A = player();
     await say(await buy(A, more, cents), PAYING - 1);
     assert.deepEqual([await next(A), await next(A), await closed(await held(A))], [null, 'you', 'you']);
-    await buy(A, { hours: '4' }, 180);
+    await buy(A, { hours: '4' }, 190);
     assert.deepEqual([await closed(await held(A)), await next(A)], [null, null]);
   }
 });

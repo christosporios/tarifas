@@ -88,9 +88,6 @@ export const SMALL = LEVEL === 'phone' || LIGHT;
 /** Safari, and every browser on iPhones and iPads: shaders that are asked for while the rest still loads cost it its graphics. On 24 Dec 2026 a Mac lost them
     that way half a minute into the loading, at every level it tried, as iPhones had. And a page on an iPhone gets little memory, and loses them too when it wants much at once. */
 export const APPLE = /^Apple/.test(globalThis.navigator?.vendor) || (SMALL && /iP(hone|ad|od)|Mac/.test(globalThis.navigator?.platform));
-/** Safari before 26, which iPhones older than the 11 keep for good. The new skin of the driver's hands (cab/flesh.js) cost four of them their graphics on its first evening, 25 Dec 2026: at each of eight starts,
-    seconds after the first picture, when the shader for a hand with bones is made. None of 29 newer iPhones. Told by what the browser can do, because Safari 26 still calls the system iOS 18. */
-export const ELDER = APPLE && !globalThis.CSS?.supports?.('anchor-name', '--a');
 /** The start waits only for the shaders of the first picture, and the rest comes while one drives. All of them take an iPhone half a minute on a first
     visit. Half of the iPhones tried it on 24 Dec 2026: ready after 22 s and not 38, and none lost its graphics. */
 // Macs with Chrome wait for them longest of all computers: 9 s and not 14. Half of those with Windows tried it that night, too, and were ready after 14 s with it and without (21 first visits each).

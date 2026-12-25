@@ -11,3 +11,4 @@ deploy
 *.tsbuildinfo
 public/packed
 public/pieces
+public/*/pieces

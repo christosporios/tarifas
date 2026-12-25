@@ -1,5 +1,6 @@
-// Pretend drivers, so that one person can try a full city: npm run robots -- --n 120 --shift 10
-// They follow the main roads near Syntagma, wait in the queue like anybody, leave after a while and come back. They sign their own cookies, so they
+// Pretend drivers, so that one person can try a full city: npm run robots -- --n 120 --shift 10. Another one: CITY_ID=thessaloniki npm run robots
+import { CITY } from '#here';
+// They follow the main roads near the middle, wait in the queue like anybody, leave after a while and come back. They sign their own cookies, so they
 // need the SESSION_SECRET of the city they visit: at home it is found by itself.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -8,16 +9,17 @@ import { WebSocket } from 'ws';
 import { PLAYER, seal } from '../lib/guard';
 import { type Cab, FLAG, type ToPlayer } from '../server/city';
 import type { Spawn } from '../server/spawns';
+import { doorOf } from '../src/cities/signs.js';
 import { Nav } from '../src/game/nav.js';
 
 const { values: o } = parseArgs({ options: {
-  n: { type: 'string', default: '20' }, url: { type: 'string', default: 'ws://localhost:5181/city' },
+  n: { type: 'string', default: '20' }, url: { type: 'string', default: `ws://localhost:${doorOf(CITY.id).port}${doorOf(CITY.id).path}` },
   shift: { type: 'string', default: '15' }, // minutes: half of the shifts are longer
   secs: { type: 'string', default: '0' }, // then stop. 0: never
 } });
 type Edge = { a: number; b: number; len: number; main: number; one: number; speed: number; cls: number; fwd: number[]; bwd: number[] };
 type Leg = { e: Edge; dir: 1 | -1; to: number };
-const map = (f: string) => JSON.parse(readFileSync(new URL(`../public/map/${f}.json`, import.meta.url), 'utf8'));
+const map = (f: string) => JSON.parse(readFileSync(new URL(`../public/${CITY.files}map/${f}.json`, import.meta.url), 'utf8'));
 const nav = new Nav().read(map('graph'), map('places')) as unknown as { nodes: { x: number; z: number; out: Leg[] }[]; at(e: Edge, s: number, dir: number): number[]; nearest(x: number, z: number, r: number, ok: (e: Edge) => unknown): { e: Edge; s: number } | null };
 const CENTRE = 1300;
 const FAMOUS = map('places').famous as [name: string, en: string, x: number, z: number, edge: number, px: number, pz: number][];
@@ -46,7 +48,7 @@ class Robot {
   before = 0; // the place in the queue when the connection was cut
 
   call() {
-    this.ws = new WebSocket(o.url!, { headers: { cookie: `${PLAYER}=${seal(this.id, 'player')}`, origin: o.url!.replace(/^ws/, 'http').replace(/\/city$/, '') } });
+    this.ws = new WebSocket(o.url!, { headers: { cookie: `${PLAYER}=${seal(this.id, 'player')}`, origin: o.url!.replace(/^ws/, 'http').replace(/\/city.*$/, '') } });
     this.ws.on('open', () => ((this.tries = 0), this.say({ t: 'join', ticket: this.ticket, near: true }), (this.asked ||= Date.now())));
     this.ws.on('message', (d, binary) => binary || this.hear(String(d))); // the traffic is not for robots
     this.ws.on('error', () => {});

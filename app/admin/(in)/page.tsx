@@ -1,6 +1,9 @@
+import { CITIES } from '@/src/cities/all.js';
+import { SIGNS } from '@/src/cities/signs.js';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
-import { headcount } from '@/lib/city';
+import { shown } from '@/lib/cities';
+import { built, headcount } from '@/lib/city';
 import { history } from '@/lib/crowd';
 import type { Talk } from '@/lib/events';
 import { live } from '@/lib/live';
@@ -53,8 +56,8 @@ function Air({ t, g, days, on }: { t: Talk; g: Given; days: number; on: boolean 
 
 export default async function Page({ searchParams }: PageProps<'/admin'>) {
   await requireAdmin();
-  const days = pick((await searchParams).days, DAYS, 14);
-  const [list, cash, t, g, playing, city, crowd, { radio }] = await Promise.all([played(days), earned(days), spoke(days), given(days), live(), headcount(), history(1), settled()]);
+  const days = pick((await searchParams).days, DAYS, 14), id = await shown();
+  const [list, cash, t, g, playing, city, crowd, { radio }] = await Promise.all([played(days), earned(days), spoke(days), given(days), live(id), headcount(id), history(1, id), settled()]);
   const heard = (d: { day: string }) => !!t.since && d.day >= day(t.since);
   const [before, now] = list.slice(-2), [paidBefore, paid] = cash.list.slice(-2), [saidBefore, said] = t.days.slice(-2), most = crowd.list.reduce((a, b) => (b.online > a.online ? b : a)), ends = [dayName(list[0].day), dayName(now.day)];
   return (
@@ -64,7 +67,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
         <nav className="pick" aria-label="Διάστημα">{DAYS.map((d) => <Link key={d} href={`/admin?days=${d}`} aria-current={d === days ? 'true' : undefined}>{d} μέρες</Link>)}</nav>
       </div>
       <div className="now">
-        <LiveMap first={{ ...playing, city }} />
+        <LiveMap key={id} there={built().length > 1 ? ` στην ${SIGNS[id].is}` : ''} small={CITIES[id].small} first={{ ...playing, city }} />
         <div className="tiles">
           <Tile name="Παίκτες σήμερα" now={now.players} was={before.players} to="/admin/players" />
           <Tile name="Ώρες παιχνιδιού" now={now.minutes / 60} was={before.minutes / 60} to="/admin/players" />

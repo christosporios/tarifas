@@ -5,11 +5,12 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { onward, requireAdmin, signIn, signOut } from '@/lib/admin';
 import { light, takeDown } from '@/lib/ads';
-import { putOut } from '@/lib/city';
+import { shown } from '@/lib/cities';
+import { cityOf, putOut } from '@/lib/city';
 import { allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
-import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
 import { voiced } from '@/lib/prompts';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { type Term, isTerm, until } from '@/lib/terms';
@@ -125,7 +126,13 @@ export async function expel(id: string): Promise<Told> {
 }
 export async function license(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const told = await setLicences(Math.round(+text(f, 'licences')));
+  const told = await setLicences(Math.round(+text(f, 'licences')), await shown());
+  revalidatePath('/admin/city');
+  return told;
+}
+export async function opens(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const told = await openCity(cityOf(text(f, 'city')), text(f, 'to') === 'on');
   revalidatePath('/admin/city');
   return told;
 }

@@ -16,7 +16,7 @@ test('a phone that has just closed the page over the form pays at Stripe', async
   const mark = JSON.stringify({ since: Date.now() - 49e3, at: Date.now() - 2e3, level: 'phone', last: 'till ready' });
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: false }), addEventListener() {}, sessionStorage: { getItem: () => mark }, location: Object.assign(new URL('http://localhost/?q=phone'), { assign: (to) => gone.push(to) }),
-    fetch: async (at, { body }) => (assert.deepEqual([at, JSON.parse(body)], ['pay/start', { hours: 4, cents: 180 }]), Response.json({ url: 'https://stripe.example/' })),
+    fetch: async (at, { body }) => (assert.deepEqual([at, JSON.parse(body)], ['pay/start', { city: 'athens', hours: 4, cents: 180 }]), Response.json({ url: 'https://stripe.example/' })),
   });
   void buy({ heard: Promise.resolve(), onTill: (is, more) => notes.push([is, more]) }, { hours: 4, cents: 180 }, null, sheets);
   await new Promise((ok) => setTimeout(ok, 50));

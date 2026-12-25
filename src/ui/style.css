@@ -121,6 +121,11 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .set p { margin: 0; }
 .pal { padding-bottom: 12px; font-size: 15px; line-height: 1.4; font-weight: 700; text-wrap: pretty; }
 .pal:empty, .need:empty { display: none; }
+/* the poster in the colours of another city's cabs: CITY.poster. What is of paper on it stays paper */
+.painted :is(.tick, .pass, .need, .held) { --ink: #1b1a17; --red: #d8301a; }
+.painted .fresh b { background: var(--warm); color: var(--cab); }
+.painted .road:has(~ .fit) .lamp { fill: var(--warm); stroke: none; }
+@media (hover: hover) { .painted .start:hover { background: var(--warm); color: var(--cab); } }
 /* the way in. It works from the first moment; a thin line and a small cab say how far the city has loaded */
 .begin { position: relative; display: flex; gap: 8px; margin-top: 34px; }
 .road { --cab-w: 74px; position: absolute; bottom: calc(100% - 1px); left: calc(var(--done, 0) * (100% - var(--cab-w) - 42px)); display: flex; align-items: center; gap: 8px; transition: left .5s cubic-bezier(.3,.6,.3,1); pointer-events: none; }
@@ -128,6 +133,8 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .road small { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* our Instagram, behind it: takes no room, and goes when there is a street to drive on */
 .tow { position: absolute; right: calc(100% + 9px); bottom: 3px; display: flex; align-items: center; gap: 5px; color: inherit; font-size: 13px; line-height: 1.4; font-weight: 600; white-space: nowrap; text-underline-offset: 3px; visibility: hidden; opacity: 0; transition: opacity .5s, visibility .5s; pointer-events: auto; }
+.via { position: absolute; right: calc(100% + 9px); bottom: 3px; padding: 3px 8px 4px; border-radius: 3px; background: var(--plate); color: #fff; box-shadow: 0 0 0 1.5px #fff; font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap; }
+.via:empty { display: none; }
 .tow.on { visibility: visible; opacity: 1; }
 .tow svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .road:has(~ .fit) { left: calc(100% - var(--cab-w)); transition-duration: .8s; } /* it has arrived, and the sign on its roof lights up */
@@ -476,7 +483,6 @@ body:not(.gps) .with-gps { display: none !important; }
 .pedal.gas { right: 18px; width: 82px; height: 124px; }
 .pedal.brake { right: 114px; width: 96px; height: 92px; }
 .extras { right: 14px; top: 12px; display: flex; gap: 6px; }
-.extras [data-do="palm"] { position: absolute; right: 0; top: 50px; } /* below the others: a sixth one does not fit beside them on an upright phone. What comes up there keeps clear of it */
 .extras button { width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(10,14,22,.62); display: grid; place-items: center; }
 .extras svg { width: 23px; fill: #fff; }
 .touch [data-state="unpaid"] .hold i { display: block; margin-top: 1px; font-size: 13px; }
@@ -504,13 +510,13 @@ body:not(.gps) .with-gps { display: none !important; }
 .touch .choices { bottom: 96px; width: calc(100% - 470px); min-width: 250px; }
 .touch #ui:not(:has(.map.on)) .choices { z-index: 1; } /* the thumb on the wheel has room up to there, and took every press on half of the first one */
 .touch .choices button { min-height: 48px; padding: 10px 18px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
-.touch .toast { bottom: auto; top: 66px; right: 64px; }
+.touch .toast { bottom: auto; top: 66px; right: 14px; }
 .touch .toast.tuner { min-height: 44px; box-sizing: border-box; }
 .touch .volume { margin: 0 -6px -6px 0; }
 .touch .volume p { height: 44px; padding-bottom: 9px; }
 .touch .volume i { width: 8px; padding-inline: 4px; }
 .touch .help { display: none; }
-.touch .keys { top: 66px; right: 64px; font-size: 13px; }
+.touch .keys { top: 66px; right: 14px; font-size: 13px; }
 .touch .hint span { max-width: 240px; }
 .touch .playing:has(.toast.on) .hint { opacity: 0; }
 .touch .onair { max-width: 240px; min-height: 40px; align-items: center; padding-inline: 13px; }
@@ -575,12 +581,7 @@ body:not(.gps) .with-gps { display: none !important; }
   /* one below the other: the buttons, the passenger's note, the sign, a message */
   .touch .job { top: 66px; }
   .touch :is(.prompt, .plate) { top: 70px; }
-  .touch .prompt { left: 14px; right: 64px; }
-  .touch .playing:has(.job.on) .prompt { right: 14px; }
-  /* and these under the open palm */
-  .touch :is(.keys, .toast:not(.tuner)) { top: 114px; right: 14px; }
-  .touch .playing:has(.onair:not([hidden])) .toast:not(.tuner) { top: 162px; }
-  .touch .playing:has(.update.late:not([hidden])) .toast:not(.tuner) { top: 200px; }
+  .touch .prompt { left: 14px; right: 14px; }
   .touch .playing:has(.job.on) :is(.prompt, .plate) { top: 168px; }
   .touch .arrow { top: 212px; }
   .touch .playing:has(.arrow.on) .advice { top: 312px; }
@@ -684,13 +685,24 @@ body:not(.gps) .with-gps { display: none !important; }
   .more { margin-top: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu::before, .menu h1 span, .veil { animation: none; }
+  .menu::before, .menu h1 span, .veil, .signs { animation: none !important; }
   .menu.off { transform: none; opacity: 0; transition: opacity .4s; }
   .road, .start::after, .tick { transition: none; }
   #view { transition: none; }
 }
 
 /* the whole screen, for a computer: where the keys are later on (whole.js) */
+/* the road signs to the other cities, by the kerb in the street outside: the windscreen is as high as the window, so they keep to its middle and count in its height */
+.signs { position: fixed; left: min(50vw + 12vh, 100vw - 13.8em); bottom: 55vh; display: grid; gap: .3em; font-size: clamp(16px, min(2.75vh, 2.6vw), 32px); transform-origin: 30% 60vh; }
+.signs::before, .signs::after { content: ''; position: absolute; z-index: -1; top: 100%; left: 17%; width: .32em; height: 11.4vh; background: linear-gradient(90deg, #7d8388, #d2d6d9 40%, #6d7378); }
+.signs::after { left: auto; right: 17%; height: 12.6vh; } /* the bonnet falls away to the right */
+.signs a { display: flex; align-items: center; justify-content: space-between; gap: 1.5em; padding: .6em .85em .56em; border-radius: .28em; background: var(--plate); box-shadow: inset 0 0 0 .12em var(--plate), inset 0 0 0 .22em #fff, 0 .3em 1em #0005; color: #fff; font-weight: 800; line-height: 1; text-decoration: none; white-space: nowrap; transition: filter .15s; }
+.signs span { color: #ffd21f; letter-spacing: .01em; }
+.signs i { display: block; margin-top: .3em; color: #fff; font-size: .56em; font-style: normal; font-weight: 700; letter-spacing: .06em; }
+.signs b { font-size: 1.24em; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .signs a:hover { filter: brightness(1.18); } }
+.signs:has(.past) { animation: past .75s cubic-bezier(.7,0,.9,.5) forwards; }
+@keyframes past { 80% { opacity: 1; } to { transform: translate(38vw, -12vh) scale(7); opacity: 0; } }
 .whole { position: fixed; right: 22px; top: 16px; }
 @media (max-width: 1079px) { .whole { top: 60px; } } /* under the number of those who are driving */
 @media (max-width: 720px), (max-height: 520px) { .whole { display: none; } }
@@ -700,8 +712,9 @@ body:not(.gps) .with-gps { display: none !important; }
 .others figcaption { font-size: 16px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
 @media (max-width: 1079px), (max-height: 520px) { .others figcaption { white-space: nowrap; } }
 .others .athens { display: none; position: relative; aspect-ratio: 1; }
-.athens::before { content: ''; position: absolute; inset: 0; background: #a9c6ff; -webkit-mask: url(/icons/south.svg) center / contain; mask: url(/icons/south.svg) center / contain; }
+.athens::before { content: ''; position: absolute; inset: 0; background: #a9c6ff; -webkit-mask: var(--small, url(/icons/south.svg)) center / contain; mask: var(--small, url(/icons/south.svg)) center / contain; }
 .athens i { position: absolute; translate: -50% -50%; min-width: 13px; height: 13px; border-radius: 11px; background: var(--cab); color: var(--ink); font: 900 13px/22px var(--text); text-align: center; }
+.painted .athens i { background: var(--ink); color: var(--cab); }
 .athens i:not(:empty) { min-width: 22px; height: 22px; padding: 0 5px; }
 @media (min-width: 1080px) and (min-height: 521px) {
   .city { right: clamp(20px, 3vw, 48px); bottom: clamp(34px, 5vh, 56px); flex-direction: column-reverse; align-items: center; }
@@ -715,6 +728,14 @@ body:not(.gps) .with-gps { display: none !important; }
   .others { padding: 6px 11px; }
   .others figcaption { font-size: 14px; }
 }
+@media (max-width: 720px) and (min-height: 521px) {
+  .signs { position: absolute; left: auto; right: 14px; top: 76px; bottom: auto; font-size: 18px; transform-origin: 0 100%; }
+  .signs::before, .signs::after { display: none; }
+}
+@media (max-height: 520px) { /* the poster takes nearly all of the screen: at its foot, across from how many are driving */
+  .signs { left: auto; right: calc(16vw + 44px); bottom: 12px; font-size: 14px; }
+  .signs::before, .signs::after { display: none; }
+}
 @media (max-width: 720px) and (min-height: 521px) { .city { position: absolute; left: 14px; right: 14px; justify-content: space-between; } }
 @media (max-width: 359px) and (min-height: 521px) { .others { padding-inline: 9px; } .others figcaption { font-size: 12.5px; } }
 @media (max-height: 520px) {
@@ -727,9 +748,8 @@ body:not(.gps) .with-gps { display: none !important; }
   .touch .talkbar { bottom: 165px; } /* between the two */
   .touch .hold { min-height: 44px; padding: 5px 14px; }
 }
-@media (orientation: portrait) and (max-width: 389px) { .extras { right: 10px; gap: 3px; } .touch .toast.tuner { right: 58px; } }
-@media (orientation: landscape) and (max-height: 350px) { .extras [data-do="palm"] { position: static; } .touch :is(.toast, .keys) { right: 14px; } .touch .prompt { right: 320px; } } /* here the button to talk comes up as far as that */
-@media (orientation: portrait) and (max-width: 340px) { .touch .toast.tuner { top: 114px; right: 10px; } .extras { gap: 2px; } .extras button { width: 40px; } .touch .stats b { font-size: 22px; } }
+@media (orientation: portrait) and (max-width: 389px) { .extras { right: 10px; gap: 3px; } }
+@media (orientation: portrait) and (max-width: 340px) { .extras { gap: 2px; } .extras button { width: 40px; } .touch .stats b { font-size: 22px; } }
 
 /* the black screen between the menu and the street */
 .door { --cab: #ffc400; --ink: #16150f; position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow-y: auto; background: #0b0b0a; color: #f3eee0; font-family: var(--text); visibility: hidden; opacity: 0; transition: opacity .7s, visibility 0s .7s; pointer-events: auto; }

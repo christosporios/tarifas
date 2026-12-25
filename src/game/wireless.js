@@ -172,9 +172,10 @@ class Speaker {
 
 /** Only to hear it: on the menu (Ear), and in /admin (app/admin/(in)/listen.tsx). It has nothing to do with the microphone, and the city does not count them: no licence, no place in the queue. */
 export class Listener {
-  constructor() {
+  /** city: whose channel, if it is not that of this page. */
+  constructor(city) {
     Object.assign(this, { on: false, up: false, theirs: null });
-    this.line = new Line((m) => this.hear(m), (b) => this.on && this.theirs && this.A.state === 'running' && this.speaker.play(b.slice(1)), 'listen'); // while it has to be silent nothing piles up
+    this.line = new Line((m) => this.hear(m), (b) => this.on && this.theirs && this.A.state === 'running' && this.speaker.play(b.slice(1)), 'listen', city); // while it has to be silent nothing piles up
   }
   /** Something has changed. */
   show() {}
@@ -417,7 +418,6 @@ export default class Wireless {
     if (!licence) return;
     if (this.sure !== licence) return (this.sure = licence), this.show();
     this.seat.line.say({ t: 'mute', licence, on: true });
-    this.g.others?.mute(licence);
     this.g.record.use('air mute');
     this.theirs = null;
     this.speaker?.cut();
