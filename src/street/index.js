@@ -1,4 +1,5 @@
 // Street life: what an Athenian expects to pass on the way, and what the city does once it has heard your stories.
+import { LOOK } from '#look';
 import { U } from '../world/materials.js';
 import { atOnce } from '../breathe.js';
 import { CAB, Puffs, printSheet, streetMaterial, Things } from './kit.js';
@@ -32,7 +33,6 @@ import { palmModel, Palms } from './palms.js';
 export { STREET_LINES } from './lines.js';
 
 const SHARE = { high: 1, medium: 0.75, low: 0.45, phone: 0.4, light: 0.25, least: 0.2 };
-const BELLS = [[-330, -110], [-190, 40], [560, -420], [-900, -330], [-60, -1050], [820, 1180], [1000, -500], [-450, -1900]]; // parish churches, near enough to hear one from anywhere in the centre
 
 export class Street {
   /** g: { scene, camera, mats, city, nav, traffic, people, vehicles, sky, car, sound, weather, clock } */
@@ -156,8 +156,8 @@ export class Street {
   }
   /** The nearest church counts the hour. Every third one: an hour is over in less than a minute. */
   strike(hour) {
-    const { car } = this.g, [x, z] = [...BELLS].sort((a, b) => Math.hypot(a[0] - car.x, a[1] - car.z) - Math.hypot(b[0] - car.x, b[1] - car.z))[0];
-    if (hour < 8 || hour > 22 || hour % 3) return;
-    for (let k = 0; k < ((hour + 11) % 12) + 1; k++) this.sounds.bell(x, z, k * 1.5);
+    const { car } = this.g, [at] = [...LOOK.bells].sort((a, b) => Math.hypot(a[0] - car.x, a[1] - car.z) - Math.hypot(b[0] - car.x, b[1] - car.z));
+    if (!at || hour < 8 || hour > 22 || hour % 3) return;
+    for (let k = 0; k < ((hour + 11) % 12) + 1; k++) this.sounds.bell(...at, k * 1.5);
   }
 }

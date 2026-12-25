@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { atOnce, inSteps } from '../breathe.js';
 import { Quad } from '../picture/quad.js';
+import { once } from './free.js';
 import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
 
 const N = 160, STEP = 2; // points across, metres between them
@@ -54,8 +55,7 @@ export class Ambient {
     const g = new THREE.DataTexture(half, nx, nz, THREE.RedFormat, THREE.HalfFloatType);
     g.minFilter = g.magFilter = THREE.LinearFilter;
     g.needsUpdate = true;
-    g.onUpdate = () => ((g.image.data = null), (g.onUpdate = null)); // the card has it now
-    return { g, box: new THREE.Vector4(x0, z0, nx, nz) };
+    return { g: once(g), box: new THREE.Vector4(x0, z0, nx, nz) };
   }
   /** The heights of the south have come ... */
   async join(grid) {

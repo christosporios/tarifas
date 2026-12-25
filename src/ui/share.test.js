@@ -73,3 +73,31 @@ test("the phone's own way back closes the page, every time", async () => {
     assert.equal(v.hud.card, null);
   }
 });
+test('a page that is busy closes by its button, by the way back and by a foot that stays on the gas, not by a tap beside it', async () => {
+  const { lay } = await import('./share.js'), by = [], hud = { root: { append() {} } }, now = performance.now;
+  let t = 1000;
+  performance.now = () => t;
+  const open = () => {
+    const card = lay(hud, { head: '', says: '', alt: '', shape: '', todo: [] }, () => {});
+    card.onClose = (how) => by.push(how);
+    card.free(false);
+    return card;
+  };
+  try {
+    let card = open();
+    card.busy = true;
+    card.e.onclick({ target: card.e });
+    card.free(true), (t += 300), card.free(true), card.free(false), (t += 600), card.free(true), (t += 300), card.free(true);
+    assert.equal(hud.card, card);
+    (t += 500), card.free(true);
+    assert.deepEqual([hud.card, by], [null, ['gas']]);
+    card = open();
+    card.busy = true;
+    card.e.children['.shut'].onclick({});
+    card = open(), card.e.onclick({ target: card.e });
+    card = open(), card.free(true);
+    assert.deepEqual([hud.card, by], [null, ['gas', 'x', 'beside', 'gas']]);
+  } finally {
+    performance.now = now;
+  }
+});

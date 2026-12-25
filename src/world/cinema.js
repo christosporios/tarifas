@@ -1,7 +1,7 @@
 // The fronts of the cinemas: a lit canopy with the film of the week, a sign down the wall, and the foyer behind its glass doors.
 // Where they stand and what they are called comes from the map (tools/avenues.mjs). The films are ours: none of them exists.
 import { rnd } from '../../tools/grid.mjs';
-import { CINEMAS } from './avenues-map.js';
+import { GROUND } from '#ground';
 import { type } from './letters.js';
 
 /** What is on, and what it says below. */
@@ -26,7 +26,7 @@ const DEEP = 1.5, HIGH = 1.55, BAND = 0.5; // metres: the canopy, and the part o
 const RED = 0x7c1420, GOLD = '#ffd36b', INK = '#17181b';
 
 /** The cinemas in the piece of the map that starts at ox, oz: [x, z from there, name, open-air, which film]. */
-export const cinemasIn = (ox, oz, size) => CINEMAS.flatMap(([x, z, name, air], k) => (x / 10 >= ox && x / 10 < ox + size && z / 10 >= oz && z / 10 < oz + size ? [[x / 10 - ox, z / 10 - oz, name, !!air, k % FILMS.length]] : []));
+export const cinemasIn = (ox, oz, size) => GROUND.cinemas.flatMap(([x, z, name, air], k) => (x / 10 >= ox && x / 10 < ox + size && z / 10 >= oz && z / 10 < oz + size ? [[x / 10 - ox, z / 10 - oz, name, !!air, k % FILMS.length]] : []));
 
 /** The stretch of wall that becomes the front of the cinema at x, z: { W, from, to }, in bays. walls: those of the piece, as fronts() in chunk.worker.js knows them. */
 export function stretch(walls, x, z) {

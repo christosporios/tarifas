@@ -1,13 +1,13 @@
 // What grows where the map has nothing: which squares of ten metres are open ground with trees, scrub or grass, and on which of them something is planted. From data/raw/cover.png, what a satellite
-// saw (tools/fetch-hills.py), and the pieces of the map as they are, so nobody has to load the map again. Writes src/world/greens-map.js for src/world/greens.js.
+// saw (tools/fetch-hills.py), and the pieces of the map as they are, so nobody has to load the map again. Writes src/cities/athens/greens-map.js for src/world/greens.js.
 //   usage: node tools/greens.mjs        half a minute. Again when streets or houses change (greens.test.js says so)
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import * as G from './geo.mjs';
-import { SITE, inside } from '../src/world/airfield-plan.js';
+import { SITE, inside } from '../src/cities/athens/airfield-plan.js';
 import { BANDS, CELL, FIRST, LOW, RUN, SIDE, SORTS, TREE, spot } from '../src/world/greens.js';
-import { RIM } from '../src/world/rim-map.js';
+import { RIM } from '../src/cities/athens/rim-map.js';
 import { taken } from '../src/world/works.js';
 
 const { CHUNK, X0, Z0, rnd } = G, Q = 1 / 50, hyp = Math.hypot;
@@ -20,16 +20,17 @@ const LEAST = 3, HOUSE = 9; // squares that are worth it, and metres from the mi
 /** How far the foot of a tree is from each of these, in metres. */
 const CLEAR = { asphalt: 4, walk: 2.2, ped: 2.2, water: 3, pitch: 3, house: 4.5, rail: 7, solid: 4, old: 4 };
 
-const RIMS = fs.readFileSync(new URL('src/world/rim.bin', root)), rims = new Int16Array(RIMS.buffer.slice(RIMS.byteOffset, RIMS.byteOffset + RIMS.length));
-/** One piece of the map, as the worker takes it: what is on its ground as triangles, its houses as rings, its trees. rim: with those that tools/rim.mjs put to them. */
+const RIMS = fs.readFileSync(new URL('src/cities/athens/rim.bin', root)), rims = new Int16Array(RIMS.buffer.slice(RIMS.byteOffset, RIMS.byteOffset + RIMS.length));
+/** One piece of the map, as the worker takes it: what is on its ground as triangles, its houses as rings, its trees. Along the edge between them both halves of the map have a piece, and people see the south's.
+ * rim: with the houses that tools/rim.mjs put to the centre's. Without them it is the centre's own, for that tool. */
 export function piece(i, j, rim = true) {
-  const file = ['levels', 'map', 'south'].map((m) => new URL(`public/${m}/c/${i}_${j}.bin`, root)).find((f) => fs.existsSync(f));
+  const file = (rim ? ['south', 'levels', 'map'] : ['levels', 'map', 'south']).map((m) => new URL(`public/${m}/c/${i}_${j}.bin`, root)).find((f) => fs.existsSync(f));
   if (!file) return null;
   const b = fs.readFileSync(file), n = b.readUInt32LE(0), head = JSON.parse(b.subarray(4, 4 + n)).s, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
   const s = (name) => { if (!head[name]) return []; const [t, o, l] = head[name], at = b.byteOffset + 4 + n + o; return new T[t](b.buffer.slice(at, at + l * T[t].BYTES_PER_ELEMENT)); };
   const tris = (l) => { const P = s(`${l}P`), I = s(`${l}I`), out = []; for (let k = 0; k < I.length; k += 3) out.push([0, 1, 2].map((e) => [ox + P[I[k + e] * 2] * Q, oz + P[I[k + e] * 2 + 1] * Q])); return out; };
   const house = [], old = [], t = s('trees');
-  const [from, len] = (rim && RIM[`${i}_${j}`]) || [0, 0];
+  const [from, len] = (rim && !file.pathname.includes('/south/') && RIM[`${i}_${j}`]) || [0, 0];
   for (const B of [s('bld'), rims.subarray(from, from + len)]) for (let p = 0; p < B.length; ) { let m = B[p + 5]; for (p += 6; m--; ) { const c = B[p++], r = []; for (let k = 0; k < c; k++, p += 3) r.push([ox + B[p] * Q, oz + B[p + 1] * Q]); house.push(r); } }
   for (let k = 0; k < t.length; k += 4) old.push([[ox + t[k] * Q, oz + t[k + 1] * Q]]);
   return { ox, oz, tris, house, old };
@@ -85,7 +86,7 @@ export async function write() {
     for (const r of map.house) add('house', r);
     for (const r of map.old) add('old', r);
   }
-  for (const l of [...read('public/map/landmarks.json'), ...read('src/world/more.json'), ...read('src/world/more-south.json')]) for (const [a, b, c, d] of l.solid || []) add('solid', [[a, b], [c, d]], true);
+  for (const l of [...read('public/map/landmarks.json'), ...read('src/cities/athens/more.json'), ...read('src/cities/athens/more-south.json')]) for (const [a, b, c, d] of l.solid || []) add('solid', [[a, b], [c, d]], true);
   for (const m of ['map', 'south']) {
     for (const s of [...read(`public/${m}/graph.json`).tram.lines.map((l) => line(l.pts, 100)), ...read(`public/${m}/rail.json`).tracks.map((t) => line(t, 10))]) for (let k = 1; k < s.length; k++) add('rail', [s[k - 1], s[k]], true);
   }
@@ -128,6 +129,6 @@ export async function write() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { text, count } = await write();
-  fs.writeFileSync(new URL('src/world/greens-map.js', root), text);
+  fs.writeFileSync(new URL('src/cities/athens/greens-map.js', root), text);
   console.log(`${count.squares} squares, ${count.trees} trees, ${count.bushes} bushes, ${(text.length / 1024) | 0} KB`);
 }

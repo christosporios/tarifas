@@ -4,7 +4,7 @@ import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { arrows as rows, over } from '../../tools/avenues.mjs';
 import { everything } from '../../tools/dividers.mjs';
 import { arrows, arrowsIn, gantry, hangs, KINDS } from './avenues.js';
-import { ARROWS, OVER } from './avenues-map.js';
+import { ARROWS, OVER } from '../cities/athens/avenues-map.js';
 import { NAMES, roofNames, width, write } from './roofnames.js';
 
 const nav = everything();

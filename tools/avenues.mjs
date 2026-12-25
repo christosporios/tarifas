@@ -1,6 +1,6 @@
 // What is painted and hung for whoever drives along a wide street: arrows on the lanes before the lights, and which of the blue boards hang over the lanes and not beside them. And where the cinemas are.
 // All of it is worked out from the map as it is, so public/map and public/south stay as they are, or everybody would download them again:  node tools/avenues.mjs
-// Writes src/world/avenues-map.js; src/world/avenues.js and cinema.js put it into the pieces of the map as they come in.
+// Writes src/cities/athens/avenues-map.js; src/world/avenues.js and cinema.js put it into the pieces of the map as they come in.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, X0, Z0 } from './geo.mjs';
@@ -98,7 +98,7 @@ export const spot = (x, z) => `${round(x)} ${round(z)}`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nav = everything(), rows = arrows(nav), { out, boards } = over(nav), films = cinemas();
-  fs.writeFileSync(at('src/world/avenues-map.js'), `// Written by tools/avenues.mjs, which says what the numbers mean.
+  fs.writeFileSync(at('src/cities/athens/avenues-map.js'), `// Written by tools/avenues.mjs, which says what the numbers mean.
 export const ARROWS = ${JSON.stringify(rows)};
 export const OVER = ${JSON.stringify(out)};
 export const CINEMAS = ${JSON.stringify(films)};

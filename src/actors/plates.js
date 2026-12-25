@@ -2,10 +2,11 @@
 // Every car carries a number of its own, and the card works out from it what to write. There is no attribute, no picture and no draw call for them: the number travels in the red
 // of the car's paint, as twice so much, and the letters stand in one more row below the writing that the cars have anyway (tSign in vehicles.js, tText in heavy.js).
 
+import { CITY } from '#here';
+
 const LETTERS = 'ABEZHIKMNOPTYX'; // the fourteen that Greek and Latin share, written as Latin ones: the narrow fonts have no Greek
 const GLYPHS = [...'0123456789', ...LETTERS, 'GR'];
-/** How letters begin in Athens and Piraeus: https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Greece */
-const HERE = ['IB', 'IE', 'IZ', 'IH', 'IK', 'IM', 'IO', 'IP', 'IT', 'IY', 'ZZ', 'ZH', 'ZK', 'ZM', 'ZE', 'ZI', 'ZO', 'YA', 'YB', 'YE', 'YZ', 'YH', 'XZ', 'XE', 'XM', 'OZ', 'OT', 'OX', 'ZN', 'YI', 'YK', 'YM'];
+const { cars, cabs: CABS } = CITY.plates, HERE = cars.split(' '); // src/cities/<id>/city.js
 export const PRIVATE = 0, CAB = 1, POLICE = 2, MANY = 1024;
 
 /** The number of a car, from anything that is always the same about it. */
@@ -18,7 +19,7 @@ const mix = (no) => { const h = Math.imul(no + 1, 0x9e3779b1) >>> 0; return Math
 export function read(no) {
   const sort = Math.floor(no / MANY), h = mix(no), figures = String(1000 + (h >>> 8) % 9000);
   if (sort === POLICE) return `EA-${1 + (h >>> 5) % 4}${figures}`;
-  return `${sort === CAB ? 'TA' + LETTERS[h % 5] : HERE[h % 32] + LETTERS[(h >>> 5) % 14]}-${figures}`;
+  return `${sort === CAB ? 'TA' + CABS[h % CABS.length] : HERE[h % HERE.length] + LETTERS[(h >>> 5) % 14]}-${figures}`;
 }
 
 /** The row of letters, in a canvas: from y on, so many pixels high, all across. */
@@ -42,7 +43,7 @@ const at = (c) => GLYPHS.indexOf(c);
 /** plateOf(map, rows, no, q, dx, dy): the colour of a plate at q, metres from its middle; dx and dy: how that changes from pixel to pixel. rows: of the picture, the letters are the lowest.
     ink: 1 where the letters are white on black, 0 the other way round. */
 export const PLATE_GLSL = /* glsl */ `
-  const int HERE[64] = int[64](${HERE.flatMap((p) => [...p].map(at)).join(', ')});
+  const int HERE[${HERE.length * 2}] = int[](${HERE.flatMap((p) => [...p].map(at)).join(', ')}), CABS[${CABS.length}] = int[](${[...CABS].map(at).join(', ')});
   float glyph(sampler2D map, float rows, int c, vec2 u, vec2 dx, vec2 dy){
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return 0.;
     vec2 k = vec2(${(1 / GLYPHS.length).toFixed(6)}, 1. / rows);
@@ -51,8 +52,8 @@ export const PLATE_GLSL = /* glsl */ `
   int mark(uint h, int sort, int k){
     int n = 1000 + int((h >> 8u) % 9000u);
     if (sort == ${POLICE}) { if (k < 2) return k == 0 ? ${at('E')} : ${at('A')}; if (k == 2) return 1 + int((h >> 5u) % 4u); }
-    else if (k < 2) return sort == ${CAB} ? (k == 0 ? ${at('T')} : ${at('A')}) : HERE[int(h % 32u) * 2 + k];
-    else if (k == 2) return 10 + int(sort == ${CAB} ? h % 5u : (h >> 5u) % 14u);
+    else if (k < 2) return sort == ${CAB} ? (k == 0 ? ${at('T')} : ${at('A')}) : HERE[int(h % ${HERE.length}u) * 2 + k];
+    else if (k == 2) return sort == ${CAB} ? CABS[int(h % ${CABS.length}u)] : 10 + int((h >> 5u) % 14u);
     return k == 3 ? n / 1000 : k == 4 ? n / 100 % 10 : k == 5 ? n / 10 % 10 : n % 10;
   }
   vec3 plateOf(sampler2D map, float rows, float no, vec2 q, vec2 dx, vec2 dy){

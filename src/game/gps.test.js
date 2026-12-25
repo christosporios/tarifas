@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { everything } from '../../tools/dividers.mjs';
+import { BANS } from '../cities/athens/bans.js';
 import { Gps } from './gps.js';
 import { Way } from './way.js';
 
@@ -9,7 +10,7 @@ const nav = everything(), known = nav.places.famous.map((f) => [f[0], f[1], f[2]
 const spot = (x, z) => { const n = nav.nearest(x, z, 200, (e) => e.main && e.cls < 5), [, , dx, dz] = nav.at(n.e, n.s); return { x: n.x, z: n.z, px: n.x + 5, pz: n.z, e: n.e, s: n.s, en: '', h: Math.atan2(dz, dx) }; };
 function cab(x, z) {
   const notes = [], holds = [], { h, ...at } = spot(x, z), car = { x: at.x, z: at.z, h, travel: 0 };
-  const game = { nav, car, record: { note: (...n) => notes.push(n) }, fares: { ways: new Way(nav, known), ride: null }, pieces: { along: () => [], hold: async (name, l) => void holds.push([name, !!l]) } }, gps = new Gps(game);
+  const game = { nav, car, record: { note: (...n) => notes.push(n) }, fares: { ways: new Way(nav, known), ride: null }, pieces: { along: () => [], hold: async (name, l) => void holds.push([name, !!l]) } }, gps = new Gps(game, BANS);
   const wait = (secs) => { for (let t = 0; t < secs; t += 0.1) gps.update(0.1); };
   /** Drives along what it draws, as far as so many metres. */
   const drive = (metres) => {

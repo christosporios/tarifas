@@ -7,11 +7,12 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { prompts } from '../db/schema';
 import { voices as whoSays } from '../src/game/cast.js';
+import { CITIES } from '../src/cities/all.js';
+import { agenda } from '../src/game/agenda.js';
 import { dayAt, hourAt, skyAt } from '../src/game/clock.js';
 import { NAME as FINER } from '../src/game/fine.js';
 import { MOMENTS } from '../src/game/moments.js';
 import { EVERY, LIMIT as LOUD, LONGEST } from '../src/game/onair.js';
-import { agenda } from '../src/game/shut.js';
 import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js';
 import { KEPT, adverts, light, picture, takeDown, words } from './ads';
 import { copied, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries } from './box';
@@ -32,7 +33,7 @@ import { key } from './keys';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
 import { CUTS, DOUBT, KEEP, ONLY, SPAN, SURE, type Talk, forgive as takeBack, grave, quarrel, transcript, wireless } from './moderate';
-import { COPIES, type Day, FEE, RATE, SERVER, money, spent, total } from './money';
+import { COPIES, type Day, FEE, PLAN, RATE, SERVER, money, spent, total } from './money';
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
 import { DEAR, PACKS, PLAIN } from './passes';
 import { sales, sells, testing } from './pay';
@@ -128,7 +129,7 @@ export const TOOLS: Record<string, Tool> = {
         questions: top.map((q) => ({ id: q.id, question: names.get(q.id) || '(deleted)', ...did(q) })),
         today: { answers: s.today.answers, answers_of_friends: s.today.friends, answers_with_own_keys: s.today.own, claude_dollars: n1(s.today.claude, 2), voice_dollars: n1(s.today.voice, 2), dollars_per_answer: n1(s.today.each, 4) },
         money: {
-          means: `Euros. paid: by players, without what went back to them. vat: what is in the price. stripe: ${FEE.each} and ${FEE.part * 100}% of each payment. claude, voice: what was used, at list prices; voice is ElevenLabs, speaking and listening. server: $${SERVER} a month, and since ${COPIES.since} $${COPIES.month} more for the nightly copies of the database at DigitalOcean Spaces. One euro counts as $${RATE}. Jev (TypeSafe), subscriptions, advertising and income tax are not in it. An estimate, not the books. all_days_together: the same columns, without the day`,
+          means: `Euros. paid: by players, without what went back to them. vat: what is in the price. stripe: ${FEE.each} and ${FEE.part * 100}% of each payment. claude, voice: what was used, at list prices; voice is ElevenLabs, speaking and listening, and since ${PLAN.since} at least the day's part of its plan, $${PLAN.month} a month: the credits of the plan cost about as much as the list says, so the plan is not added to what was used. server: $${SERVER} a month, and since ${COPIES.since} $${COPIES.month} more for the nightly copies of the database at DigitalOcean Spaces. One euro counts as $${RATE}. Jev (TypeSafe), other subscriptions, advertising and income tax are not in it. An estimate, not the books. all_days_together: the same columns, without the day`,
           columns: ['day', 'payments', 'paid', 'vat', 'stripe', 'claude', 'voice', 'server', 'profit'],
           rows: known.map((d) => [d.day, ...sums(d)]), all_days_together: sums(total(known)),
         },
@@ -177,7 +178,7 @@ export const TOOLS: Record<string, Tool> = {
         ...(out.length && { kept_out: out.map((o) => ({ driver: o.player.slice(0, 8), until: ends(o.until) })) }),
         in_the_game: {
           time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: 'A day there takes 20 real minutes. The streets are those of this day and the next. closed_from, until: in real time',
-          closed_streets: [today, today + 1].flatMap(agenda).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
+          closed_streets: [today, today + 1].flatMap((day) => agenda(day, CITIES.athens.roads)).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
         },
         promised_waiting_time_was_right: `${eta.right} of ${eta.n} in 30 days`,
         server: { ...(wrong.length && { look_at: wrong }), memory_percent: full(b.memory, b.memoryOf), swap_percent: full(b.swap, b.swapOf), disk_percent: full(b.disk, b.diskOf), processors_percent_last_15_minutes: last.cpu === null ? null : full(last.cpu, 1), processors_percent_in_calm_minutes_of_the_last_hour: last.calm === null ? null : full(last.calm, 1) },

@@ -1,4 +1,4 @@
-// Fences, walls and hedges of the centre, its schoolyards and its groves, from data/raw/yards.json (tools/fetch-yards.py) to src/world/yards-map.js.
+// Fences, walls and hedges of the centre, its schoolyards and its groves, from data/raw/yards.json (tools/fetch-yards.py) to src/cities/athens/yards-map.js.
 //   usage: node tools/yards.mjs        some seconds. Again when the streets of the centre change (yards.test.js says so)
 // The map itself stays as it is: src/world/yards.js lays all of this over its pieces. Every line is cut where a street, a path or a house is in its way,
 // and moved behind the pavement where the map has the street wider than it is.
@@ -153,7 +153,7 @@ for (const g of groves) {
   const r = thin(ring.slice(0, -1).length > 3 ? ring.slice(0, ring.length >> 1) : ring);
   out.groves.push(steps([...r, ...thin(ring.slice((ring.length >> 1) - 1)).slice(1, -1)]));
 }
-const file = here('src/world/yards-map.js'), text = `// Made by tools/yards.mjs from the map of OpenStreetMap (ODbL): do not change it by hand. Places in decimetres, each corner as the step from the one before.
+const file = here('src/cities/athens/yards-map.js'), text = `// Made by tools/yards.mjs from the map of OpenStreetMap (ODbL): do not change it by hand. Places in decimetres, each corner as the step from the one before.
 // LINES: kind (KINDS in yards.js), a number that says how it looks, corners. SCHOOLS: the same number, the middle of the gate, its direction (street on the left), the name, a basket. GROVES: outlines. TAUGHT: the houses inside the schools, by piece and number: the map took most of them for flats.
 ${Object.entries(out).map(([k, v]) => `export const ${k.toUpperCase()} = ${JSON.stringify(v)};`).join('\n')}
 `;

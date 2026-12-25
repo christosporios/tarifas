@@ -63,9 +63,10 @@ test('closed before there is a picture: the next one begins once the first has p
 test('they drive on: the film that rests is let go, and the game keeps its cab', async () => {
   const { set, clip } = game(), drawn = [], notes = [], work = workOn(set, clip, (...n) => notes.push(n), camera(9, drawn)), made = work.open(page());
   await until(() => drawn.length > 2);
-  work.close();
+  work.close('gas');
   set.fares.slip = null;
   await assert.rejects(made, { name: 'AbortError' });
-  assert.deepEqual([set.held, notes.length, notes[0][1].rests], [false, 1, 1]);
+  assert.deepEqual([set.held, notes.length, notes[0][1].rests, notes[0][1].by], [false, 1, 1, 'gas']);
+  assert.ok(notes[0][1].first <= notes[0][1].seen && notes[0][1].seen <= notes[0][1].ms);
   assert.ok(notes[0][1].left > 0 && drawn.length < 9);
 });

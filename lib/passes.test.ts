@@ -6,7 +6,7 @@ import type Stripe from 'stripe';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
 const { db, rows } = await import('./db'), { claim, grant, revoke } = await import('./pay'), { held } = await import('./hours'), { give } = await import('./codes'), { ban } = await import('./bans'), { DEAR, PACKS, PLAIN, offer, packed, wanted } = await import('./passes'), WAS = offer(false, 0);
-const { PAYING, closed, left: remaining, limited, undo } = await import('./guard'), { either, lasts } = await import('../src/game/lasts.js');
+const { PAYING, closed, left: remaining, limited, undo } = await import('./guard'), { chat, either, lasts } = await import('../src/game/lasts.js');
 
 before(async () => {
   const { migrate } = await import('drizzle-orm/pglite/migrator');
@@ -40,6 +40,10 @@ test('7 or 30 days of the plain one, and 30 of the finer one, each with its answ
     assert.deepEqual([await left(A), !!has.fine, await answersOf(has)], [hours, more === FINE, answers]);
   }
 });
+test('for about how long the answers last, in words and on a button', () => {
+  assert.deepEqual([...PLAIN, ...PACKS].map((p) => [chat(p.answers!), chat(p.answers!, true)]), [['μισή ώρα', '½ ώρα'], ['μιάμιση ώρα', '1½ ώρα'], ['μιάμιση ώρα', '1½ ώρα'], ['2½ ώρες', '2½ ώρες']]);
+  assert.deepEqual([chat(20), chat(200), chat(400, true)], ['μισή ώρα', '1 ώρα', '2 ώρες']);
+});
 test('a page gets what it showed, and nothing that is not for sale', () => {
   const then = Date.parse('2026-12-25T13:00:00+02:00'), later = Date.parse('2027-01-02T12:00:00+02:00'), gets = (what: Parameters<typeof wanted>[0], now: number) => { const p = wanted(what, now); return p && [p.hours, p.cents, p.answers]; };
   for (const now of [then, later]) {
@@ -48,11 +52,11 @@ test('a page gets what it showed, and nothing that is not for sale', () => {
     for (const no of [{ hours: 168, cents: 1 }, { hours: 720, cents: 220 }, { hours: 720, cents: 550 }, { fine: true, hours: 720, cents: 430 }, { hours: 24 }, { hours: 168 }, { hours: 720 }, { hours: NaN }, { cents: 220 }, {}].slice(0, now === then ? -1 : undefined)) assert.equal(gets(no, now), null, JSON.stringify(no));
   }
   // opened before 26 December, before the prices went up, while the short one was longer, and before one could choose
-  for (const [what, cents, hours] of [[{ hours: 4, cents: 180 }, 180, 4], [{ hours: 48, cents: 350 }, 350, 48], [{ hours: 4 }, 120, 4], [{ hours: 48 }, 270, 48], [{ hours: 4, cents: 120 }, 120, 4], [{ hours: 8 }, 120, 8], [{}, 270, 48]] as const) assert.deepEqual([gets(what, then), gets(what, later)], [[hours, cents, undefined], null]);
+  for (const [what, cents, hours] of [[{ hours: 4, cents: 190 }, 190, 4], [{ hours: 48, cents: 320 }, 320, 48], [{ hours: 4, cents: 180 }, 180, 4], [{ hours: 48, cents: 350 }, 350, 48], [{ hours: 4 }, 120, 4], [{ hours: 48 }, 270, 48], [{ hours: 4, cents: 120 }, 120, 4], [{ hours: 8 }, 120, 8], [{}, 270, 48]] as const) assert.deepEqual([gets(what, then), gets(what, later)], [[hours, cents, undefined], null]);
 });
 test('a page that knows nothing of answers goes on showing what it can sell, for a few days', () => {
   const now = Date.parse('2026-12-27T12:00:00+02:00'), later = Date.parse('2027-01-02T12:00:00+02:00'), old = offer(false, now);
-  assert.deepEqual([old.passes.map((p) => p.cents), old.packs], [[180, 350], undefined]);
+  assert.deepEqual([old.passes.map((p) => p.cents), old.packs], [[190, 320], undefined]);
   for (const { hours, cents } of old.passes) assert.equal(wanted({ hours, cents }, now)?.answers, undefined);
   assert.deepEqual([wanted({ fine: true }, now)?.hours, wanted({ fine: true }, later)], [old.fine.hours, DEAR], 'it says no price, and gets what it has been told');
   assert.deepEqual([offer(true, now), offer(false, later)], Array(2).fill({ passes: PLAIN, fine: DEAR, packs: PACKS }));

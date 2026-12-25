@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { load } from '../files.js';
 import { SMALL } from '../level.js';
+import { free } from '../world/free.js';
 import { U } from '../world/materials.js';
 
 const SKIN = 0, TOP = 1, HAIR = 3, EYE = 4, FRAME = 7, LENS = 8, CUFF = 9; // and 2 trousers, 5 mouth, 6 lashes
@@ -486,6 +487,7 @@ async function masks(blob) {
   pic.close();
   const from = g.getImageData(0, 0, 1024, 1024).data, data = new Uint8Array(512 * 512 * 4);
   for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) for (let k = 0; k < 4; k++) data[(y * 512 + x) * 4 + k] = from[((y + (k > 1 ? 512 : 0)) * 1024 + x + (k & 1 ? 512 : 0)) * 4];
+  free(g, from);
   const t = new THREE.DataTexture(data, 512, 512);
   Object.assign(t, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
   return { data, t };

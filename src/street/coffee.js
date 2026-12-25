@@ -1,4 +1,4 @@
-// She who makes the coffee, in any café of the city (whose doors: world/cafes.js). When a driver whose cup is empty stops before it, she comes out with a full one. What she says and when she comes: game/coffee.js,
+// She who makes the coffee, in any café of the city (whose doors: world/cafes.js). When a driver who has drunk some of theirs stops before it, she comes out with a full one, or hands it out of the window if the cab stands right at it. What she says and when she comes: game/coffee.js,
 // what becomes of it: cab/freddo.js. Nobody and nothing stands there before that.
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
@@ -38,7 +38,7 @@ export class Coffee extends Seller {
     super(street, { pace: PACE, says: SAY, who: 'Μπαρίστα', take: TAKE });
     this.ware = 'coffee';
     this.voice = 'anna';
-    this.door = this.served = null; // out of which she comes, and where the driver has been answered
+    this.doorways = [], this.door = this.served = null; // those that are near, the one out of which she comes, and where the driver has been answered
     this.told = false; // that an empty cup can be exchanged
   }
   far({ x, z }) { return Math.hypot(x - this.g.car.x, z - this.g.car.z); }
@@ -52,22 +52,21 @@ export class Coffee extends Seller {
   hint() {
     const { fares, hud, cabin } = this.g;
     if (bought.cups) return void (this.told = true);
-    if (fares.state !== 'free' || cabin.drinker.on || hud.busy || this.engaged || fares.money < bought.price('coffee') || !cabin.drinker.day) return;
+    if (fares.state !== 'free' || cabin.drinker.on || hud.busy || this.engaged || fares.money < bought.price('coffee')) return;
     this.told = true;
     hud.toast(HINT, 6);
   }
   may() {
     const { cabin: { drinker }, fares, clock } = this.g;
     this.wait = 0.4; // that is soon enough
-    if (!drinker?.empty || fares.state !== 'free') return false;
-    const [door] = this.doors('cafes', NEAR);
-    if (!door || (this.served && Math.hypot(door.x - this.served.x, door.z - this.served.z) < 1)) return false;
-    this.door = door;
-    return !may({ ...this.facts, money: fares.money, red: fares.red(), since: bought.since('cafe', clock.now) });
+    if (this.served || !drinker?.low || fares.state !== 'free') return false;
+    this.doorways = this.doors('cafes', NEAR);
+    return !!this.doorways.length && !may({ ...this.facts, money: fares.money, red: !drinker.empty && fares.red(), since: bought.since('cafe', clock.now) });
   }
   come() {
-    const found = this.outOf(this.door);
+    const found = this.through(this.doorways);
     if (!found) return void (this.wait = 1.2);
+    this.door = found.shop;
     const { things } = this.st, { from, way, home } = found, h = Math.atan2(this.door.nz, this.door.nx);
     const her = { x: from[0], z: from[1], h, look: barista(), phase: 0, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way, home };
     her.apron = things.put('smock', from[0], -50, from[1], h, { far: 60, s: her.look.size });

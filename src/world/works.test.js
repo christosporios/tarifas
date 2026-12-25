@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { CRANES, write } from '../../tools/works.mjs';
 import { PLACES } from '../game/doors.js';
-import { inside } from './airfield-plan.js';
-import { BOARDS, LINES, NAMES, RINGS, SPRAYS, THINGS } from './works-map.js';
+import { inside } from '../cities/athens/airfield-plan.js';
+import { BOARDS, LINES, NAMES, RINGS, SPRAYS, THINGS } from '../cities/athens/works-map.js';
 import { boards, draw, opening, taken, tend, walls } from './works.js';
 
 const at = (i, j) => new URL(`../../public/map/c/${i}_${j}.bin`, import.meta.url), H = () => 1, ALL = [];
@@ -20,7 +20,7 @@ function piece(i, j) {
 }
 
 test('what the page loads is what the tool makes of the map as it is now', () => {
-  assert.equal(write().text, fs.readFileSync(new URL('./works-map.js', import.meta.url), 'utf8')); // else: node tools/works.mjs
+  assert.equal(write().text, fs.readFileSync(new URL('../cities/athens/works-map.js', import.meta.url), 'utf8')); // else: node tools/works.mjs
 });
 
 test('no hoarding stands in a street, on a pavement or in a house', () => {

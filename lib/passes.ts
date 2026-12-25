@@ -11,9 +11,9 @@ export const DEAR: Pass = { hours: FINE.HOURS, cents: FINE.CENTS, answers: FINE.
 export const PACKS: readonly Pack[] = [{ answers: 350, cents: 350 }, { answers: 575, cents: 550 }];
 
 /** What was for sale until then. */
-const WAS: Offer = { passes: [{ hours: 4, cents: 180 }, { hours: 48, cents: 350 }], fine: { hours: 168, cents: 550, fine: true } };
-/** And until 25 December 2026, and the short one as it was until the day before. */
-const BEFORE: readonly Pass[] = [{ hours: 4, cents: 120 }, { hours: 48, cents: 270 }, { hours: 8, cents: 120 }, ...WAS.passes, WAS.fine];
+const WAS: Offer = { passes: [{ hours: 4, cents: 190 }, { hours: 48, cents: 320 }], fine: { hours: 168, cents: 550, fine: true } };
+/** And until noon of 25 December 2026, with the short one as it was until the day before, and then until that evening. */
+const BEFORE: readonly Pass[] = [{ hours: 4, cents: 120 }, { hours: 48, cents: 270 }, { hours: 8, cents: 120 }, { hours: 4, cents: 180 }, { hours: 48, cents: 350 }, ...WAS.passes, WAS.fine];
 const GONE = Date.parse('2026-12-29T00:00:00+02:00'); // from then on nobody gets them any more, and they can be taken out here
 
 /** What a page can show. knows: that answers run out. One from before 26 December 2026 does not: it goes on showing what was for sale until then, and sells it. */

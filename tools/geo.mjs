@@ -24,6 +24,8 @@ export const Z0 = CITY.z0;
 export const sheet = ([i0, j0, ni, nj], far) => ({ i0, j0, ni, nj, x0: X0 + i0 * CHUNK, z0: Z0 + j0 * CHUNK, nx: (ni * CHUNK) / CELL + 1, nz: (nj * CHUNK) / CELL + 1, at: far });
 export const CENTRE = sheet(CITY.centre.sheet, CITY.centre.far);
 export const SOUTH = CITY.south ? sheet(CITY.south.sheet, CITY.south.far) : null;
+/** The one that the sea is on. */
+export const COAST = SOUTH || CENTRE;
 export const NCX = CENTRE.ni; // chunks in x
 export const NCZ = CENTRE.nj; // chunks in z
 export const HNX = CENTRE.nx;

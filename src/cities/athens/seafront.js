@@ -2,9 +2,9 @@
 // Like grounds.js it goes into the props, the signs and the walls of the piece it stands in, so nothing is downloaded and nothing needs a draw call
 // or a shader of its own. All places in world metres. The line of the fence, the gates and the colour that each of them has are those of OpenStreetMap;
 // the islands behind each gate those of the port's own list.
-import { CHUNK, rnd, X0, Z0 } from '../../tools/geo.mjs';
-import { along } from './grounds.js';
-import { type } from './letters.js';
+import { CHUNK, rnd, X0, Z0 } from '../../../tools/geo.mjs';
+import { along } from '../../world/grounds.js';
+import { type } from '../../world/letters.js';
 import { LORRIES, onQuay } from './port.js';
 import { furnish, lanes } from './quay.js';
 

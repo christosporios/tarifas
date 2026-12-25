@@ -1148,5 +1148,5 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCloth;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .92, vCloth);');
   }, { relief: [PEEL, 0.3, 0.06, 0.35], moves: true });
 
-  return { full: photo?.full, csm, lit, gloss, building, ground, paint, litter, prop, sign, leaves, leafShades, bark, stone, metal };
+  return { large: [[facade.map, facade.mat, props], photo?.full.then(() => [photo.ground, photo.wall].flatMap((p) => [p.map, p.mat]))], csm, lit, gloss, building, ground, paint, litter, prop, sign, leaves, leafShades, bark, stone, metal };
 }

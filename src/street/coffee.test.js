@@ -1,4 +1,4 @@
-// The barista at the window of a cab with an empty cup, without a picture.
+// The barista at the window of a cab, without a picture.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -7,11 +7,11 @@ Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListene
 globalThis.location = { search: '?q=high', href: 'http://x/', protocol: 'http:', host: 'x' };
 const { Coffee, coffeeModels } = await import('./coffee.js'), { bought } = await import('../game/bought.js'), { Fares } = await import('../game/fares.js'), { Answers } = await import('../game/answers.js'), { HINT, SAY } = await import('../game/coffee.js');
 
-/** A cab at the kerb, and the door of a café u metres ahead of it in the wall of the pavement on its right, or with side -1 on its left. */
-function street({ u = 1, side = 1, hour = 14, rain = 0, room = () => true, ...fares } = {}) {
+/** A cab at the kerb, and the door of a café u metres ahead of it in the wall of the pavement on its right, wall metres from its middle, or with side -1 on its left. */
+function street({ u = 1, side = 1, wall = 6, level = 0.1, hour = 14, rain = 0, room = () => true, ...fares } = {}) {
   bought.clear();
   const car = { x: 100, z: 50, h: 0.7, v: 0, len: 4.6 }, c = Math.cos(car.h), n = Math.sin(car.h), at = (a, b) => [car.x + c * a - n * b, car.z + n * a + c * b], right = (x, z) => (z - car.z) * c - (x - car.x) * n;
-  const notes = [], heard = [], seen = [], toasts = [], put = new Set(), actors = [], f = Object.create(Fares.prototype), piece = { detail: 'on', d: { cafes: Float32Array.from([u + 30, u].flatMap((a) => [...at(a, 6 * side), n * side, -c * side])) } }, cup = { empty: true, day: true, on: false, fills: [], fill(paid) { (this.empty = false), this.fills.push(paid); } };
+  const notes = [], heard = [], seen = [], toasts = [], put = new Set(), actors = [], f = Object.create(Fares.prototype), piece = { detail: 'on', d: { cafes: Float32Array.from([u + 30, u].flatMap((a) => [...at(a, wall * side), n * side, -c * side])) } }, cup = { level, get empty() { return this.level < 0.12; }, get low() { return this.level < 0.75; }, on: false, fills: [], fill(paid) { (this.level = 1), this.fills.push(paid); } };
   const g = {
     car, clock: { now: 1e12, hour }, weather: { rain }, map: {}, cabin: { drinker: cup }, city: { H: () => 0, around: () => [{ detail: 'far' }, piece] }, traffic: { cars: [] }, others: { solid: [] }, people: { actors, walkers: [] },
     nav: { shut: { on: [] }, nearest: (x, z) => ({ d: Math.abs(right(x, z)), e: { hw: 2, main: true, cls: 3 } }), offRoad: (x, z) => right(x, z) * side > 2 || right(x, z) * side < -5 }, record: { note: (...m) => m[0] !== 'reply' && notes.push(m) },
@@ -29,7 +29,7 @@ function street({ u = 1, side = 1, hour = 14, rain = 0, room = () => true, ...fa
   return { st, g, f, car, cup, her, notes, heard, seen, toasts, put, go, names: () => [...put].map((t) => t.name).sort(), where: (w) => [(w.x - car.x) * c + (w.z - car.z) * n, right(w.x, w.z)] };
 }
 
-test('to a driver with an empty cup she comes out of the café with a full one, and goes back in', () => {
+test('to a driver whose cup is empty she comes out of the café with a full one, and goes back in', () => {
   const s = street();
   s.go(12);
   assert.equal(s.her.step, 'ask');
@@ -40,7 +40,7 @@ test('to a driver with an empty cup she comes out of the café with a full one, 
   assert.deepEqual([s.f.money, s.cup.fills, s.toasts.at(-1), s.notes, s.names()], [15, [true], 'Φρέντο: −5 €', [['seller', { ware: 'coffee', yes: true, euros: 5 }]], ['reader', 'smock']]);
   s.go(20);
   assert.deepEqual([s.her.who, s.her.step, s.g.people.actors, s.put.size, s.heard.at(-1)], [[], null, [], 0, `Μπαρίστα: ${SAY.coffee_sold[0]}`]);
-  s.cup.empty = true, s.go(60), assert.equal(s.notes.length, 1, 'nobody asks twice at the same stop');
+  s.cup.level = 0.1, s.go(60), assert.equal(s.notes.length, 1, 'nobody asks twice at the same stop');
   s.go(10, 6), s.go(3, -6), s.go(2), assert.equal(s.toasts.length, 2, 'whoever has bought one knows');
   s.go(7, -6), s.go(12), assert.deepEqual(s.seen.at(-1), ['Σκέτο, 6 €', 'Έχω νερό'], 'the next one is dearer');
 });
@@ -65,13 +65,32 @@ test('a no, no answer and driving off cost nothing, and each has its own word', 
   left.go(60, 6);
   assert.deepEqual([left.her.who, left.g.people.actors, left.put.size], [[], [], 0]);
 });
-test('she stays inside while there is coffee in the cup, with a passenger, too far away, without money, at night or where there is no way', () => {
-  for (const [more, why] of [[{ money: 4 }, 'no money'], [{ state: 'ride', ride: {} }, 'a passenger'], [{ u: 14 }, 'too far'], [{ hour: 21 }, 'closed'], [{ hail: [{ x: 110, z: 60 }] }, 'somebody hails'], [{ room: () => false }, 'no room']]) {
+test('at any hour, with some coffee left in the cup, and at a light only to an empty one', () => {
+  for (const more of [{ hour: 2 }, { level: 0.7 }, { level: 0.7, hour: 23 }, { red: () => true }]) {
+    const s = street(more);
+    s.go(12), assert.equal(s.her.step, 'ask', JSON.stringify(more));
+    s.f.answers.give(0, 'key'), assert.deepEqual(s.cup.fills, [true]);
+  }
+});
+test('where the first door has no way out she takes the next, and at the glass she hands it out of the window', () => {
+  const next = street({ u: 2 }), [door] = next.her.doors('cafes', 16), outOf = next.her.outOf;
+  next.her.doors = () => [{ ...door, x: door.x + 1, far: 1 }, door];
+  next.her.outOf = (d) => (d === door ? outOf.call(next.her, d) : null), (next.her.window = () => null);
+  next.go(12), assert.deepEqual([next.her.step, next.her.door], ['ask', door]);
+  const near = street({ wall: 1.5, u: 0.4 });
+  near.go(12), assert.equal(near.her.step, 'ask');
+  const [, v] = near.where(near.her.who[0]);
+  assert.ok(v > 1.3, `${v.toFixed(2)} to the right`);
+  near.f.answers.give(0, 'key'), near.go(20);
+  assert.deepEqual([near.cup.fills, near.her.who, near.put.size], [[true], [], 0]);
+});
+test('she stays inside while the cup is nearly full, with a passenger, too far away, without money or where there is no way', () => {
+  for (const [more, why] of [[{ money: 4 }, 'no money'], [{ state: 'ride', ride: {} }, 'a passenger'], [{ u: 16 }, 'too far'], [{ level: 0.7, red: () => true }, 'a light'], [{ hail: [{ x: 110, z: 60 }] }, 'somebody hails'], [{ room: () => false }, 'no room']]) {
     const s = street(more);
     s.go(25), assert.equal(s.her.who.length + s.notes.length, 0, why);
   }
   const full = street();
-  full.cup.empty = false, full.go(25), assert.deepEqual([full.her.who, full.toasts], [[], []]);
+  full.cup.level = 0.8, full.go(25), assert.deepEqual([full.her.who, full.toasts], [[], []]);
 });
 test('the hint waits until it is of use: money, no passenger and nothing else on the screen', () => {
   const s = street({ money: 3, u: 40 });

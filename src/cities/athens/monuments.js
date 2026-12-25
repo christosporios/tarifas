@@ -1,10 +1,10 @@
 // What still stands of the Temple of Zeus (and a Parthenon, should the map data lack its own).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { toX, toZ, rnd, noise, Hash } from '../../tools/geo.mjs';
-import { ROCKS } from '../../tools/rocks.mjs';
-import { mirrored } from './round.js';
-import { STONE } from './grain.js';
+import { toX, toZ, rnd, noise } from '../../../tools/geo.mjs';
+import { ROCKS } from './rocks.js';
+import { mirrored } from '../../world/round.js';
+import { STONE } from '../../world/grain.js';
 
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed();
 /** A fluted column: narrow facets, slight taper, square capital. */
@@ -105,7 +105,7 @@ function crag({ ring, top, wall, reach, tone }, H, walls) {
   return g;
 }
 
-function addRocks(scene, city, mats, modelled) {
+function addRocks(scene, city, mats) {
   const rock = mats.lit('rock', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying vec3 vM; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vGlow = glow;');
     s.fragmentShader = s.fragmentShader
@@ -116,15 +116,11 @@ function addRocks(scene, city, mats, modelled) {
         diffuseColor.rgb *= mix(mix(.62, 1.2, smoothstep(.25, .75, r1.r * .5 + r2.g * .5)), mix(.8, 1.1, r2.r) * (1. - .16 * joint), masonry);`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .42) * uNight * vGlow;');
   }, { relief: [STONE, 2.6, 0.9, 0.2] });
-  // the car cannot drive into them, nor into those buildings that the map's own outlines leave open
-  city.rocks = new Hash(12);
-  const wall = (w) => city.rocks.insert(Math.min(w[0], w[2]), Math.min(w[1], w[3]), Math.max(w[0], w[2]), Math.max(w[1], w[3]), w);
-  for (const L of modelled) for (const w of L.solid || []) wall([...w, L.y + 8]);
   for (const r of Object.values(ROCKS)) {
     const segs = [], m = new THREE.Mesh(crag(r, city.H, segs), rock);
     m.castShadow = m.receiveShadow = true;
     scene.add(mirrored(m));
-    segs.forEach(wall);
+    segs.forEach((w) => city.wall(w)); // the car cannot drive into them
   }
 }
 
@@ -151,5 +147,5 @@ export function addMonuments(scene, city, mats, modelled) {
   };
   if (!modelled.some((m) => m.name === 'Παρθενών')) put(parthenon(), 23.72664, 37.97153, 0.215);
   put(zeus(), 23.73315, 37.96931, 0.16);
-  addRocks(scene, city, mats, modelled);
+  addRocks(scene, city, mats);
 }

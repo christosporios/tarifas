@@ -35,7 +35,7 @@ export function open(file) {
   return { ...head, s: Object.fromEntries(Object.entries(head.s).map(([k, [t, off, len]]) => [k, new T[t](ab, 4 + n + off, len)])) };
 }
 /** As tools/chunk-worker.mjs writes them. */
-function write(file, c) {
+export function write(file, c) {
   const s = {}, parts = [];
   let off = 0;
   for (const [k, a] of Object.entries(c.s)) {
@@ -56,7 +56,7 @@ export class Town {
     this.files = new Map(), this.known = new Map();
     const buf = fs.readFileSync(at('public/south/poles.bin'));
     this.poles = [...poles(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)).values()].flat();
-    for (const sheet of ['south', 'map', 'levels']) for (const f of fs.readdirSync(at(`public/${sheet}/c/`))) { const k = f.slice(0, -4), l = this.files.get(k) || []; this.files.set(k, [`public/${sheet}/c/${f}`, ...l]); } // the first is the one that the page loads
+    for (const sheet of ['map', 'levels', 'south']) for (const f of fs.readdirSync(at(`public/${sheet}/c/`))) { const k = f.slice(0, -4), l = this.files.get(k) || []; this.files.set(k, [`public/${sheet}/c/${f}`, ...l]); } // the first is the one that the page loads
   }
   piece(i, j) {
     const k = `${i}_${j}`;

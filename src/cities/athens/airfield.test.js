@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { streets, write } from '../../tools/airfield.mjs';
-import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
+import { streets, write } from '../../../tools/airfield.mjs';
+import { CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
 import { BOARDS } from './airfield-map.js';
 import { boards, draw, tend, walls } from './airfield.js';
 
-const at = (i, j) => new URL(`../../public/south/c/${i}_${j}.bin`, import.meta.url);
+const at = (i, j) => new URL(`../../../public/south/c/${i}_${j}.bin`, import.meta.url);
 /** A piece of the map as the worker has it before it is changed. */
 function piece(i, j) {
   const b = fs.readFileSync(at(i, j)), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), n = new DataView(ab).getUint32(0, true), T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array }, s = {};

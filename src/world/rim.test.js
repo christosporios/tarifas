@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CELL, CENTRE, CHUNK, Hash, pointInRing, ringArea, X0, Z0 } from '../../tools/geo.mjs';
 import { piece } from '../../tools/greens.mjs';
-import { RIM } from './rim-map.js';
+import { RIM } from '../cities/athens/rim-map.js';
 
-const read = (f) => readFileSync(new URL(f, import.meta.url)), raw = read('./rim.bin'), B = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+const read = (f) => readFileSync(new URL(f, import.meta.url)), raw = read('../cities/athens/rim.bin'), B = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
 const all = Object.entries(RIM).map(([k, [from, n]]) => {
   const [i, j] = k.split('_').map(Number), list = [];
   let p = from;

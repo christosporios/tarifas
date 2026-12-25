@@ -12,7 +12,7 @@ from rasterio.windows import from_bounds
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 ROOT = Path(__file__).parent.parent
-RAW, OUT = ROOT / 'data/raw', ROOT / 'src/world/hills'
+RAW, OUT = ROOT / 'data/raw', ROOT / 'src/cities/athens/hills'
 HALF = 30000  # metres from Syntagma to each side
 LAT0, LON0 = 37.9755, 23.7348  # the same place and scale as in geo.mjs
 phi = math.radians(LAT0)

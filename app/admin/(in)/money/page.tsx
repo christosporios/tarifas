@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
-import { COPIES, FEE, RATE, SERVER, VAT, total, type Day } from '@/lib/money';
+import { COPIES, FEE, PLAN, RATE, SERVER, VAT, total, type Day } from '@/lib/money';
 import { testing } from '@/lib/pay';
 import { settled } from '@/lib/settings';
 import { answered } from '@/lib/stats';
@@ -49,7 +49,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/money'>) 
           {known.length > 1 && <tfoot><Row d={sum} name="Σύνολο" /></tfoot>}
         </table></div>
         <p className="soft small" style={{ maxWidth: '86ch', marginTop: 14 }}>Σήμερα οι πελάτες άκουσαν {n1(today.answers)} απαντήσεις{today.each !== null && `, με περίπου ${n1((today.each * 100) / RATE)} λεπτά του ευρώ η καθεμία`}.{today.friends > 0 && ` Οι ${n1(today.friends)} ήταν με δωρεάν κωδικό.`}{today.own > 0 && ` Άλλες ${n1(today.own)} άκουσαν με δικά τους κλειδιά, χωρίς κόστος για εμάς.`}</p>
-        <p className="soft small" style={{ maxWidth: '86ch', marginTop: 8 }}>Το κέρδος είναι υπολογισμός, όχι λογιστήριο. ΦΠΑ {percent(VAT)}, και στη Stripe {euro(FEE.each)} και {percent(FEE.part)} από κάθε πληρωμή. Claude και φωνή βγαίνουν από τη χρήση, με τις τιμές του καταλόγου, και ο διακομιστής είναι {SERVER} $ τον μήνα. Μαζί του μετράνε και τα αντίγραφα ασφαλείας, στο Spaces της DigitalOcean: άλλα {COPIES.month} $ τον μήνα, από τις 25 Δεκεμβρίου 2026. Το ευρώ μετράει για {RATE.toLocaleString('el')} $. Η φωνή έχει μέσα και την αναγνώριση ομιλίας, με βάση τα γράμματα που είπαν οι οδηγοί. Δεν μετράνε όσα γύρισαν πίσω, η Jev που ξεχωρίζει γρήγορα τι ειπώθηκε, και όσα πληρώνονται έξω από το παιχνίδι: συνδρομές, διαφήμιση, φόρος εισοδήματος.</p>
+        <p className="soft small" style={{ maxWidth: '86ch', marginTop: 8 }}>Το κέρδος είναι υπολογισμός, όχι λογιστήριο. ΦΠΑ {percent(VAT)}, και στη Stripe {euro(FEE.each)} και {percent(FEE.part)} από κάθε πληρωμή. Claude και φωνή βγαίνουν από τη χρήση, με τις τιμές του καταλόγου, και ο διακομιστής είναι {SERVER} $ τον μήνα. Μαζί του μετράνε και τα αντίγραφα ασφαλείας, στο Spaces της DigitalOcean: άλλα {COPIES.month} $ τον μήνα, από τις 25 Δεκεμβρίου 2026. Το ευρώ μετράει για {RATE.toLocaleString('el')} $. Η φωνή έχει μέσα και την αναγνώριση ομιλίας, με βάση τα γράμματα που είπαν οι οδηγοί. Από τις 25 Δεκεμβρίου 2026 κάθε μέρα μετράει τουλάχιστον όσο το μερίδιό της από το πακέτο της ElevenLabs, που κάνει {PLAN.month} $ τον μήνα. Οι μονάδες του πακέτου κοστίζουν περίπου όσο λέει ο κατάλογος, γι’ αυτό δεν μπαίνει και από πάνω. Δεν μετράνε όσα γύρισαν πίσω, η Jev που ξεχωρίζει γρήγορα τι ειπώθηκε, και όσα πληρώνονται έξω από το παιχνίδι: άλλες συνδρομές, διαφήμιση, φόρος εισοδήματος.</p>
       </section>
       <form action={finer} className="form">
         <h2>{NAME} <span className="soft">{fine ? `πουλιέται, ${euro(CENTS / 100)}` : 'δεν πουλιέται'}</span></h2>

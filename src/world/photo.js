@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LEVEL, LEVELS } from '../level.js';
 import { load, whole } from '../files.js';
 import { breathe } from '../breathe.js';
+import { free, once } from './free.js';
 
 const { tile, walls, sheet: MOST = Infinity } = LEVELS[LEVEL];
 /** Megabits a second, by what the page itself has come with: less than the line gives, as that much is hardly enough to get up to speed. Infinity if it came from the browser's own store. */
@@ -44,10 +45,12 @@ async function dots(r) {
   await breathe();
   g.drawImage(b, 0, 0, N, N);
   b.close();
-  return new Uint32Array(g.getImageData(0, 0, N, N).data.buffer);
+  const all = new Uint32Array(g.getImageData(0, 0, N, N).data.buffer);
+  free(g);
+  return all;
 }
 
-/** A picture no wider than this machine should have to keep. */
+/** A picture no wider than this machine should have to keep. The other one is gone then. */
 export function fit(image) {
   if (image.width <= MOST) return image;
   const c = document.createElement('canvas');
@@ -56,7 +59,7 @@ export function fit(image) {
   const g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
   g.drawImage(image, 0, 0, c.width, c.height);
-  image.close?.();
+  empty(image);
   return c;
 }
 
@@ -73,7 +76,7 @@ async function face(urls, l, col, mat) {
   const S = N * N;
   try {
     const [c, m] = await Promise.all(urls.map(async (u) => dots(await whole(u.href))));
-    col.set(c, l * S), mat.set(m, l * S);
+    col.set(c, l * S), mat.set(m, l * S), free(c, m);
   } catch {
     col.fill(0xffbcbcbc, l * S, (l + 1) * S), mat.fill(0xffd88080, l * S, (l + 1) * S);
   }
@@ -83,7 +86,7 @@ async function fill(kind, names, painted, col, mat) {
   await Promise.all(names.map(async (n, l) => {
     if (n) {
       const [c, m] = await Promise.all([pixels(`${kind}_${n}`), pixels(`${kind}_${n}_m`)]);
-      return col.set(c, l * S), mat.set(m, l * S);
+      return col.set(c, l * S), mat.set(m, l * S), free(c, m);
     }
     // layers without a photograph keep the painted picture, enlarged
     const P = 512, k = P * P, z = N / P;
@@ -97,7 +100,9 @@ async function fill(kind, names, painted, col, mat) {
       const l = i * 3 + q;
       if (l < L && names[l]) for (let k = 0, o = l * S; k < S; k++, o++) mat[o] = (mat[o] & 0xffffff) | (((h[k] >> (8 * q)) & 255) << 24);
     }
+    free(h);
   }));
+  free(painted?.map.image.data, painted?.mat.image.data); // nothing is drawn with these two
 }
 
 function layers(data, L, srgb) {
@@ -109,8 +114,7 @@ function layers(data, L, srgb) {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.anisotropy = 8;
   t.generateMipmaps = true;
-  t.onUpdate = () => ((t.image.data = null), (t.onUpdate = null)); // the card has it now
-  return t;
+  return once(t);
 }
 
 /** Everything the photographed look needs. full: when it has all arrived. */

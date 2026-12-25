@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { CHUNK, pointInRing, X0, Z0 } from '../../tools/geo.mjs';
 import { piece } from '../../tools/greens.mjs';
 import { SIDE, shapes, squares, tend } from './greens.js';
-import { GREENS } from './greens-map.js';
+import { GREENS } from '../cities/athens/greens-map.js';
 
 const NAMES = Object.keys(GREENS).map((k) => k.split('_').map(Number)), SOME = NAMES.filter((_, k) => k % 6 === 0);
 /** The layers of a piece that matter here, as the worker has them. */
