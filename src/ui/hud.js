@@ -1,5 +1,4 @@
 import { CITY } from '#here';
-import { LOOK } from '#look';
 import { SIDES, bare, buttonList, cap, el, esc, euro, keyList, partOf, sideOf } from './bits.js';
 import { Menu } from './menu.js';
 import { hold } from './touch.js';
@@ -628,7 +627,7 @@ export class PaperMap {
   }
   /** The sea comes the first time that the map is drawn. */
   async shore() {
-    const { SEA } = await (this.coming ??= LOOK.coast()).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
+    const { SEA } = await (this.coming ??= CITY.coast()).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
     if (!SEA || this.sea) return;
     this.sea = SEA;
     if (this.open) this.draw();
