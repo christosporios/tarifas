@@ -1,7 +1,7 @@
 // The low houses of Νίκαια, Κορυδαλλός, Κερατσίνι and Δραπετσώνα: those of the refugees of 1922 and what their grandchildren built on top. No map has them, so tools/infill.mjs made them up.
 // Each says with its front wall that it is one of them, and how deep the yard before it is. From that follows what is here: a wall with an iron gate, pots, a vine, and the stair outside
 // that every upper floor got when a daughter was married. Called by chunk.worker.js, and it goes into the props of the piece it stands in: nothing here is a draw call of its own.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 import { HEDGE, layer } from './grounds.js';
 
 const PLAIN = 0, BARS = 1, ORNATE = 2, PLANT = 7;

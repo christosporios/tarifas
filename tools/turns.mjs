@@ -5,7 +5,7 @@
 // For the places where shifts start (server/spawns.ts), lib/turns-ring.json: what comes on top of both, the first ride before all others.   node tools/turns.mjs ring [how many] [shifts]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SPAWNS } from '../server/spawns.ts';
-import { rnd } from './geo.mjs';
+import { rnd } from './grid.mjs';
 
 const SOUTH = process.argv[2] === 'south', RING = process.argv[2] === 'ring', [MOST = RING ? 120 : 520, SHIFTS = SOUTH ? 1200 : RING ? 2000 : 6000] = process.argv.slice(SOUTH || RING ? 3 : 2).map(Number);
 const FIRST = 12; // so much more counts what is said on the first ride, with RING

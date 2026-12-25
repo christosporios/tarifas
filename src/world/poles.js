@@ -1,6 +1,6 @@
 // Wooden poles with the electricity and the telephone of the quiet streets in the south, and a cable from them to every second house. Where they stand: tools/poles.mjs, which writes
 // public/south/poles.bin. The poles go into the props of the piece that they stand in, the cables with the wires of the trolleybuses, so neither is a draw call of its own.
-import { CHUNK, rnd } from '../../tools/geo.mjs';
+import { CHUNK, rnd } from '../../tools/grid.mjs';
 
 const WOOD = [0x6d5b49, 0x5f4f40, 0x75685a], CHINA = 0xe9e6dc;
 const TALL = 7.9, HALF = 0.11, CABLES = [7.6, 7.35, 7.1, 6.85, 5.95, 5.87], OUT = 0.15; // metres: a pole, half as thick, where its cables hang (electricity above, telephone below), and how far towards the street

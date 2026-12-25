@@ -37,7 +37,7 @@ export default function Page() {
           <p><a href="/odigos">Πώς παίζεται</a> <a href="/nea">Τα νέα του παιχνιδιού</a></p>
         </main>
       </div>
-      <Game />
+      <Game city="athens" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(CARD) }} />
     </>
   );

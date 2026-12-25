@@ -1,6 +1,6 @@
 // The big bins on wheels at the kerb: green for rubbish, blue for recycling. They widen towards the top and have a round lid, which
 // some people leave open. What did not fit stands beside them: tied bags and pressed cartons.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 
 const PLAIN = 0; // layer of the props without a picture
 const GREEN = [0x2f5a35, 0x274b2d], BLUE = [0x2c5c9a, 0x244d84], DARK = 0x17191b, CARTON = 0xa9835a;

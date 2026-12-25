@@ -1,6 +1,6 @@
 // What grows before and beside the flats of quiet streets: oleanders and thickets under the windows, now and then a lemon tree or a cypress in the yard
 // between two houses. The map knows the trees of the pavements only, so all of that ground was bare slabs. Only what can be seen from the street is planted.
-import { CHUNK, pointInRing, rnd } from '../../tools/geo.mjs';
+import { CHUNK, pointInRing, rnd } from '../../tools/grid.mjs';
 
 const Q = 1 / 50, ORANGE = 0, CYPRESS = 3, BUSH = 6, THICKET = 7; // kinds of trees: props.js
 const PATH = 1.6, DEEP = 9, APART = 2.6; // metres: left free for whoever walks along the kerb, how far from it somebody still sees into a yard, and from one plant to the next

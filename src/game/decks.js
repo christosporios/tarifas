@@ -1,7 +1,7 @@
 // Roads on two levels: the bridges and underpasses of the southern suburbs (tools/bridges.mjs works out how high they are). A street that is not on the ground all
 // along has `up`: metres above it, or below, at so many places evenly from one end to the other. Who drives there has `deck`: how high the road is under them just now.
 // Everything else stands on the ground, and the centre has only that.
-import { CELL } from '../../tools/geo.mjs';
+import { CELL } from '../../tools/grid.mjs';
 
 export const ROOM = 2.5; // metres between two who are not in each other's way
 const STEP = 1.6; // metres: a road that is further above or below one's own is another road

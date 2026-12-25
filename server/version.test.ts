@@ -1,19 +1,22 @@
 // The city server is only started anew if something it is made of has changed: deploy/up.sh has the list. What is missing there goes online on the pages alone, and the city and the pages no longer agree.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { test } from 'node:test';
 
 /** Every file of ours that a file needs, and all that those need. */
-function needs(file: string, all = new Set<string>()) {
+function needs(file: string, all = new Set<string>(), web = false) {
   if (all.has(file)) return all;
-  all.add(file);
   const text = readFileSync(file, 'utf8');
-  for (const [, , from] of text.matchAll(/\b(import|export)\b[^'";]*?\bfrom\s*['"](\.[^'"]+)['"]/g)) {
-    const at = normalize(join(dirname(file), from)), found = [at, at + '.ts', at + '.js', at + '/index.ts'].find((f) => existsSync(f) && statSync(f).isFile());
+  if (web && /^'use client'/.test(text)) return all; // that is for the browser
+  all.add(file);
+  for (const [, , from] of text.matchAll(/\b(import|export)\b[^'";]*?\bfrom\s*['"]((?:\.|@\/)[^'"]+)['"]/g)) {
+    const at = from.startsWith('@/') ? from.slice(2) : normalize(join(dirname(file), from)), found = [at, at + '.ts', at + '.tsx', at + '.js', at + '/index.ts'].find((f) => existsSync(f) && statSync(f).isFile());
     assert.ok(found, `${file}: ${from}`);
-    needs(found, all);
+    needs(found, all, web);
   }
+  if (/from '#here'/.test(text)) needs(web ? 'src/here/web.js' : 'src/here/node.js', all, web); // package.json says so ...
+  for (const [, name] of text.matchAll(/\bpart\('(\w+)'\)/g)) needs(`src/cities/athens/${name}.js`, all, web); // ... and it reads these
   for (const [, map, of = 'map'] of text.matchAll(/\bread\('(\w+)'(?:, '(\w+)')?\)/g)) all.add(`public/${of}/${map}.json`); // server/traffic.ts
   return all;
 }
@@ -32,4 +35,10 @@ test('an open page still gets the files of its own version, whichever folder the
   const [, asked] = /@files path (.+)/.exec(readFileSync('deploy/caddy/Caddyfile', 'utf8'))!; // and for these Caddy then asks the one before
   const paths = asked.split(' '), missing = [...folders.matchAll(/'(\w+)'/g)].map(([, folder]) => `/${folder}/*`).filter((path) => !paths.includes(path));
   assert.deepEqual(missing, []);
+});
+
+test('the web is in no city, and nothing that it is made of asks for one', () => {
+  const files = ['app', 'lib'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f)).map((f) => join(dir, f)));
+  assert.ok(files.length > 50);
+  assert.deepEqual(files.filter((f) => needs(f, new Set(), true).has('src/here/web.js')), []);
 });

@@ -1,7 +1,7 @@
 // What is planted round the flats of quiet streets: only where it can be seen, never in a house, on a pavement or before a door.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pointInRing } from '../../tools/geo.mjs';
+import { pointInRing } from '../../tools/grid.mjs';
 import { asTrees, gardens } from './gardens.js';
 
 /** A block of flats twelve metres wide, with its front to the north, where the street is. */

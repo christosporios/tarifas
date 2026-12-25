@@ -1,7 +1,7 @@
 // The boats in the marinas of the southern suburbs, one shape for each kind; tools/boats.mjs says where they lie. They are there only as long as the south is.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 import { LEAN } from '../level.js';
 
 const PAINT = [2, 2, 2], WHITE = 0xe9e8e3, GLASS = 0x141b22, TEAK = 0x8d6b48, STEEL = 0x8e959a, CANVAS = 0x1f3350, BLOCK = 250;

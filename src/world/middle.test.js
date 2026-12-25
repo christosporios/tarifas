@@ -1,7 +1,7 @@
 // Small streets go down the middle between their houses (tools/middle.mjs), and nothing else moves.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Hash, pointInRing } from '../../tools/geo.mjs';
+import { Hash, pointInRing } from '../../tools/grid.mjs';
 import { middle, spared } from '../../tools/middle.mjs';
 
 const rect = (x0, z0, x1, z1) => ({ rings: [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]] });

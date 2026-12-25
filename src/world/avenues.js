@@ -1,5 +1,5 @@
 // The wide streets: arrows on the lanes before the lights, and blue boards on an arm over the lanes. Where they go: tools/avenues.mjs, which writes avenues-map.js.
-import { CHUNK } from '../../tools/geo.mjs';
+import { CHUNK } from '../../tools/grid.mjs';
 import { ARROWS, OVER } from './avenues-map.js';
 
 const Q = 1 / 50, IRON = 0x9a9fa1;

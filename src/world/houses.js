@@ -1,7 +1,7 @@
 // What makes one house differ from the next: what people keep on their balconies, the forest of aerials on the roofs, painted and
 // scarred side walls, arcades and open ground floors, scaffolding, houses left to fall down.
 // Everything follows from the house's own number and place, so that everybody sees the same. Called by chunk.worker.js; the pictures are in pictures.js.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 import { EXARCHIA, KOUKAKI, PLAKA, PORT } from './quarters.js';
 
 export const PICTURES = { aerial: 15, cloth: 16, things: 17, crest: 18, mural: 19, advert: 20, glazing: 21, mural2: 22, ghost: 23, scaffold: 24 };
