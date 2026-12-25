@@ -12,3 +12,6 @@ deploy
 public/packed
 public/pieces
 public/*/pieces
+Brigfile
+.brig
+Makefile
