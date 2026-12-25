@@ -97,7 +97,10 @@ change() { # <version of the web> <version of the city>
   new=("$web1")
   if [ "$city1" != "$city0" ]; then new+=("$city1"); fi
   if runs "$city0"; then from=http://$city0:5181; fi
-  WEB=$web CITY=$city CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 180 "${new[@]}"
+  WEB=$web CITY=$city CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 300 "${new[@]}"
+  # They start with little of the processors, so that whoever is playing notices nothing (compose.yaml). From here on it is they who are waited for. It stays with them when they are started again
+  docker update --cpu-shares 4096 "tarifas-$web1-1" tarifas-caddy-1 tarifas-db-1 > /dev/null
+  docker update --cpu-shares 10240 "tarifas-$city1-1" > /dev/null
 
   systemctl disable --now hello 2> /dev/null || true # it has port 80
   was=$(online)

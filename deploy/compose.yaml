@@ -13,6 +13,7 @@ x-web: &web
   image: tarifas:${WEB:-none}
   environment: { <<: *env, CITY_URL: "http://caddy:5181" } # Caddy knows which city is online
   command: node_modules/.bin/next start -H 0.0.0.0 -p 5180
+  cpu_shares: 512 # until up.sh sends people to it: see `city`
   # Each look starts a whole Node, and only up.sh waits for the answer. So every 5 seconds (what Docker does during start_period) until it is healthy, and hardly ever from then on
   healthcheck: { test: ["CMD", "node", "-e", "Promise.all(['', 'live', 'map/places.json'].map((f) => fetch('http://localhost:5180/' + f))).then((l) => process.exit(l.every((r) => r.ok) ? 0 : 1), () => process.exit(1))"], start_period: 120s, interval: 60s, timeout: 5s, retries: 3 }
 x-city: &city
@@ -20,7 +21,9 @@ x-city: &city
   image: tarifas-city:${CITY:-none} # has a name of its own, which changes only with its files: a new page touches nothing in the city
   # V8 is to clear up the memory rarely, for all cars stand still meanwhile. Not through tsx itself, so that it hears at once when it has to stop
   command: node --heap-growing-percent=250 --no-memory-reducer --import tsx server/index.ts
-  cpu_shares: 10240 # ten times what the others have. When there is more to do than two processors can, like at every new version, all cabs and cars wait for this one
+  # Little while it reads the map, which takes a whole processor for a long time: with much, the web that is online got too little, and for 25 seconds the files of whoever was driving did not come.
+  # Once people are sent to it, up.sh gives it more than anybody else: when there is more to do than the processors can, all cabs and cars wait for this one
+  cpu_shares: 512
   environment: { <<: *env, CITY_HOST: 0.0.0.0, CITY_FROM: "${CITY_FROM:-}" } # from whom it takes over: http://city-blue:5181
   healthcheck: { test: ["CMD", "node", "-e", "fetch('http://localhost:5181/city').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"], start_period: 120s, interval: 60s, timeout: 5s, retries: 3 }
 services:
