@@ -271,7 +271,8 @@ export class Vehicles {
           float fR, fCoat; vec3 fE;
           const vec2 SIGNS = vec2(11., ${f(SIGNS.rows)});
           float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
-          float ink(float d, float w){ return 1. - smoothstep(w, w + max(fwidth(d), .0012) * 1.2, abs(d)); }
+          // what is thinner than a pixel gets fainter and not wider: otherwise the gaps of the doors are black stripes down the street
+          float ink(float d, float w){ float soft = max(fwidth(d), .0012) * 1.2; return (1. - smoothstep(w, w + soft, abs(d))) * (2. * w + .00144) / (2. * w + soft); }
           float fill(float d){ return 1. - smoothstep(-.5, .5, d / max(fwidth(d), 1e-4)); }
           ${ELDER ? '' : PLATE_GLSL + MAKES_GLSL(k, SIGNS.rows, SIGNS.width)}`)
         .replace('#include <color_fragment>', `
