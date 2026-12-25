@@ -1,6 +1,8 @@
-// Where the southern suburbs begin, Piraeus to Glyfada. Further north everything is as it is without them.
-const WEST = -4170, NORTH = 750, EDGE = 2930; // metres: from here on something is different when they are there (sheets.test.js)
+// Where the part of town begins that comes on a second sheet of the map (src/cities/<id>/roads.js): in Athens the southern suburbs, Piraeus to Glyfada. Everywhere else all is as it is without them.
+import { ROADS } from '#here';
+
+const { south: S } = ROADS;
 /** Metres from a place to the southern suburbs, 0 inside them. */
-export const away = ({ x, z }) => Math.min(Math.hypot(Math.max(0, x - WEST), Math.max(0, NORTH - z)), Math.max(0, EDGE - z));
+export const away = ({ x, z }) => (S ? Math.min(Math.hypot(Math.max(0, x - S.west), Math.max(0, S.north - z)), Math.max(0, S.edge - z)) : Infinity);
 /** How far a place is from the border, on either side of it. */
-export const border = (p) => away(p) || Math.hypot(Math.max(0, WEST - p.x), Math.max(0, p.z - EDGE));
+export const border = (p) => away(p) || Math.hypot(Math.max(0, S.west - p.x), Math.max(0, p.z - S.edge));

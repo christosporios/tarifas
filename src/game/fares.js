@@ -1,4 +1,5 @@
 // People hail you, tell you where they are going, and you have to know the way.
+import { ROADS } from '#here';
 import { Answers } from './answers.js';
 import { bought } from './bought.js';
 import { called } from './driver.js';
@@ -25,7 +26,7 @@ import { Admire } from './admire.js';
 import { Treat } from './chestnuts.js';
 import { Smell } from './souvlaki.js';
 import { TAKES } from '../world/halfup.js';
-import { dressed, quarter } from '../world/quarters.js';
+import { dressed, quarter, theirs } from '../world/quarters.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const cap = (s) => s[0].toUpperCase() + s.slice(1), side = (s) => s[0].toLowerCase() + s.slice(1);
@@ -82,11 +83,8 @@ const CLOSER = 70; // ... and by how much closer it may get to that by then
 const SOUTHWARD = 1 / 12, HOMEWARD = 1 / 3; // one passenger in so many goes to the southern suburbs, a long ride; and one in so many down there back to the centre
 const NEXT = 1200; // metres: from so near the border they go across it like anywhere else
 const TRIES = 6; // destinations looked at for a beginner
-const FAR = [2300, 3300], CENTRE = 1800; // metres as the crow flies: such a ride is mostly three to five kilometres by road (of longer ones beginners finished one in three), and it ends no nearer to Syntagma than that. Never the first ride of all
-// Which way things lie, the way Athenians say it.
-export const TOWARDS = [['προς Ζωγράφου', 'towards Zografou'], ['προς Παγκράτι και Βύρωνα', 'towards Pangrati and Vyronas'], ['προς τη θάλασσα', 'towards the sea'], ['προς Πειραιά', 'towards Piraeus'], ['προς Αιγάλεω', 'towards Egaleo'], ['προς Περιστέρι', 'towards Peristeri'], ['προς Πατήσια', 'towards Patisia'], ['προς Αμπελοκήπους', 'towards Ambelokipi']];
-// known to everyone, missing from the map's list of famous places
-export const EXTRA = [['στο Καλλιμάρμαρο', 'Kallimarmaro Stadium', 553, 800], ['στα Εξάρχεια', 'Exarchia', 10, -1200]];
+const FAR = [2300, 3300]; // metres as the crow flies: such a ride is mostly three to five kilometres by road (of longer ones beginners finished one in three). Never the first ride of all
+export const { extra: EXTRA, towards: TOWARDS, middle: MIDDLE } = ROADS;
 const RATES = { 1: 0.9, 2: 1.25 }, WAITING = 20; // euros for a kilometre and for an hour of waiting, as in app/(text)/tarifes/fares.ts: the double tariff, from midnight to five, is not quite double
 
 export class Fares {
@@ -312,7 +310,7 @@ export class Fares {
       }
       const [x, z, dx, dz] = this.g.people.side(e, s, sgn, 0.38);
       if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z)) continue;
-      const p = { x, z, h: Math.atan2(-dx * sgn, dz * sgn), look: dressed(look(), quarter(x, z)), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name };
+      const p = { x, z, h: Math.atan2(-dx * sgn, dz * sgn), look: dressed(look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name };
       this.hail.push(p);
       this.g.people.actors.push(p);
       return p;
@@ -398,7 +396,7 @@ export class Fares {
     };
     // to somewhere well known on the outskirts
     const outer = () => {
-      const all = P.famous.filter((f) => Math.hypot(f[2], f[3]) / 10 > CENTRE && !SIGHTS.includes(f[1]) && ok(f[2], f[3], f[4], 1, FAR));
+      const all = P.famous.filter((f) => Math.hypot(f[2], f[3]) / 10 > MIDDLE && !SIGHTS.includes(f[1]) && ok(f[2], f[3], f[4], 1, FAR));
       return [this.seldom(all, all, (f) => f[1]), known, 2];
     };
     const landmark = () => {
@@ -422,7 +420,7 @@ export class Fares {
     };
     const q = Math.random(), BIG = 3, ANY = 5; // an address in a through street, or in any
     const order = [[famous], q < 0.45 ? [famous, landmark] : [landmark, famous], q < 0.7 ? [BIG, landmark] : [landmark, famous], q < 0.8 ? [ANY] : [landmark]][r];
-    const long = nav.towns && Math.random() < (here ? HOMEWARD : r && SOUTHWARD);
+    const long = ROADS.south && nav.towns && Math.random() < (here ? HOMEWARD : r && SOUTHWARD);
     const out = this.done > 0 && Math.random() < this.level.out;
     for (const f of [...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY]) { // tourists go where everybody goes: their voice has nothing else recorded
       const [l, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [];

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ROADS } from '#here';
 import { spawn, SPAWNS } from '../../server/spawns';
 import { Streets, streets } from '../../server/traffic';
 import { dayAt, hourAt, momentOf } from './clock.js';
 import { Detour } from './detour.js';
 import { Flow, USUAL } from './flow.js';
-import { agenda, CROWD, MARCHES, MARKETS, plan, Shut } from './shut.js';
+import { agenda } from './agenda.js';
+import { CROWD, MARCHES, MARKETS, plan, Shut } from './shut.js';
 import { Way } from './way.js';
 
 const nav = streets(), TODAY = dayAt(Date.UTC(2026, 0, 2)), DAYS = Array.from({ length: 60 }, (_, i) => TODAY + i);
@@ -24,7 +26,7 @@ test('every day a market, always in another street than the day before, and a ma
   assert.deepEqual(plan(-5).map((p) => p.every((v) => v !== undefined)), plan(-5).map(() => true));
 });
 test('who has no map hears the same', () => {
-  for (const d of DAYS) assert.deepEqual(agenda(d), on(d, 0).today.map(({ title, where, shut, open }) => ({ title, where, shut, open })));
+  for (const d of DAYS) assert.deepEqual(agenda(d, ROADS), on(d, 0).today.map(({ title, where, shut, open }) => ({ title, where, shut, open })));
 });
 test('all of it while the sun is up', () => {
   for (const o of all) for (const k of ['shut', 'set', 'open', 'clean']) { const h = hourAt(o[k]); assert.ok(h > 7.2 && h < 19 && dayAt(o[k]) === o.day, `${o.title} ${o.where}, ${k} at ${h}`); }

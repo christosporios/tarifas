@@ -1,7 +1,7 @@
 // The fountain of Omonoia as it is since 2020: a plume in the middle, clusters of jets round it, arcs from the rim, and coloured light at night.
 import * as THREE from 'three';
-import { STONE } from './grain.js';
-import { U } from './materials.js';
+import { STONE } from '../../world/grain.js';
+import { U } from '../../world/materials.js';
 
 const X = -590.2, Z = -951.7, R = 20.6;
 const LIGHT = /* glsl */ `uniform float uTime, uDay, uNight;

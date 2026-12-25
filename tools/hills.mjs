@@ -1,4 +1,4 @@
-// Makes src/world/hills/shape.bin, the form of the mountains round the city, out of data/raw/hills.f32 (python tools/fetch-hills.py):
+// Makes src/cities/athens/hills/shape.bin, the form of the mountains round the city, out of data/raw/hills.f32 (python tools/fetch-hills.py):
 //   node tools/hills.mjs      three seconds
 // A point is worth a triangle more if one would see that it is missing: the further away it is from where one can drive the more may be wrong with it, and what no street sees at all may be
 // wrong altogether. The pictures that lie over it have all the small folds.
@@ -66,7 +66,7 @@ function mistakes(view, sheets) {
 
 const view = seen(), without = mistakes(view, SHEETS.slice(0, 1)), E = mistakes(view, SHEETS).map((e, k) => Math.max(e, without[k])); // with the southern suburbs, and before they come
 const file = fold((i, j) => h[j * N + i], (a, b, m) => E[m[1] * N + m[0]] > 1);
-fs.mkdirSync(at('src/world/hills/'), { recursive: true });
-fs.writeFileSync(at('src/world/hills/shape.bin'), file);
+fs.mkdirSync(at('src/cities/athens/hills/'), { recursive: true });
+fs.writeFileSync(at('src/cities/athens/hills/shape.bin'), file);
 const { points, sides } = unfold(file.buffer);
 console.log(`${points.length / 3} points, ${sides.map((s) => s.length / 3).join(' + ')} triangles, ${(file.length / 1024).toFixed(1)} KB; streets see ${Math.round((view.reduce((n, v) => n + v, 0) / view.length) * 100)}% of the land`);

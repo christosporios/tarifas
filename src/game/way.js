@@ -1,7 +1,7 @@
 // The way to a place, worked out from the map and put the way a passenger would put it:
 // at which light, into which street, on which side, and what comes right after. Nothing in here is guessed.
 import { liftAt, onLevel, ROOM } from './decks.js';
-import { ROUND } from './shut.js';
+import { ROUND } from './agenda.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);

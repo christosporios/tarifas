@@ -1,6 +1,6 @@
 // What lies on the ground of the old airport at Ελληνικό: which streets are only tracks for lorries, where hoardings stand along the others, trees that were just planted, and the heaps, huts and
 // machines of the works. Worked out from the pieces of the map in public/south, so nobody has to load the map again, and from the buildings of tools/elliniko.mjs, which stand among all this.
-// Writes src/world/airfield-map.js, which src/world/airfield.js lays over the pieces.
+// Writes src/cities/athens/airfield-map.js, which src/cities/athens/airfield.js lays over the pieces.
 //   usage: node tools/airfield.mjs
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,7 @@ import * as G from './geo.mjs';
 import { CLOSED, OPEN, SC, clean, ctDifference, ctUnion, offset, op, orient, ribbons, toC } from './clip.mjs';
 import { both } from '../src/game/sheets.js';
 import { Nav } from '../src/game/nav.js';
-import { HOARDED, KEPT, LAWNS, RUNWAY, SITE, WALLED, inside } from '../src/world/airfield-plan.js';
+import { HOARDED, KEPT, LAWNS, RUNWAY, SITE, WALLED, inside } from '../src/cities/athens/airfield-plan.js';
 
 const root = new URL('../', import.meta.url), read = (f) => JSON.parse(fs.readFileSync(new URL(f, root))), { rnd, CHUNK, X0, Z0 } = G;
 const pairs = (l) => Array.from({ length: l.length / 2 }, (_, k) => [l[k * 2], l[k * 2 + 1]]), hyp = Math.hypot;
@@ -81,7 +81,7 @@ const back = (r) => r.map((p) => [p.X / SC, p.Y / SC]);
 
 export function survey() {
   const { tracks, paved } = streets(), map = pieces(), mid = (t) => [0, 1].map((k) => t.reduce((s, p) => s + p[k], 0) / t.length), lawn = (p) => LAWNS.some((r) => inside(r, ...p));
-  const famous = read('src/world/more-south.json').filter((l) => { const [x, z] = [l.x, l.z]; return x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3]; }), solid = famous.flatMap((l) => l.solid.map(([a, b, c, d]) => ({ hw: 0, walk: 0, pts: [[a, b], [c, d]] })));
+  const famous = read('src/cities/athens/more-south.json').filter((l) => { const [x, z] = [l.x, l.z]; return x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3]; }), solid = famous.flatMap((l) => l.solid.map(([a, b, c, d]) => ({ hw: 0, walk: 0, pts: [[a, b], [c, d]] })));
   const isPaved = distance(paved, 60), isTrack = distance(tracks, 60), isBuilt = distance(solid, 60), isHouse = distance(map.houses.map((r) => ({ hw: 0, walk: 0, pts: [...r, r[0]] })), 60);
   // earth from the edge of one street to the edge of the next, tracks and all
   const wild = [...map.forest, ...map.grass, ...map.ground].filter((t) => within(mid(t)) && !lawn(mid(t))), ways = ribbons(tracks.map((t) => [toC(t.pts, 0, 0), t.hw + t.walk + 0.1]), OPEN);
@@ -160,7 +160,7 @@ export function furnish({ tracks, map, lines, isPaved, isTrack, isBuilt, isHouse
   return { boards: boards.map(([k, ...p]) => [k, ...p.map((v) => Math.round(v * 10) / 10)]), things: things.map(([k, x, z, h]) => [k, Math.round(x * 10) / 10, Math.round(z * 10) / 10, h]), trees: Object.fromEntries([...trees].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, m]) => [k, [...m.values()].join('')])) };
 }
 
-/** The whole of src/world/airfield-map.js, and what it was made of. */
+/** The whole of src/cities/athens/airfield-map.js, and what it was made of. */
 export function write() {
   const s = survey();
   // where the map has something else than earth: the sea, pitches, paving
@@ -181,7 +181,7 @@ export const TREES = ${JSON.stringify(f.trees)};
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { s, f, text } = write(), long = (l) => pairs(l).reduce((t, a, k, p) => t + (k ? hyp(a[0] - p[k - 1][0], a[1] - p[k - 1][1]) : 0), 0);
-  fs.writeFileSync(new URL('src/world/airfield-map.js', root), text);
+  fs.writeFileSync(new URL('src/cities/athens/airfield-map.js', root), text);
   console.log('tracks', s.roads.length, Math.round(s.roads.reduce((t, r) => t + long(r.slice(1)), 0)), 'm; hoardings', Math.round(s.lines.filter((l) => !l[0]).reduce((t, r) => t + long(r.slice(1)), 0)), 'm, walls', Math.round(s.lines.filter((l) => l[0]).reduce((t, r) => t + long(r.slice(1)), 0)), 'm;', f.boards.length, 'boards,', f.things.length, 'things,', Object.values(f.trees).reduce((t, v) => t + v.length / 3, 0), 'trees; the file', Math.round(text.length / 1024), 'KB');
   if (process.env.DRAW) fs.writeFileSync(process.env.DRAW, JSON.stringify([...s.roads.map((r) => ['line', [230, 120, 0], 2, ...r.slice(1)]), ...s.lines.map((r) => ['line', r[0] ? [120, 60, 160] : [220, 0, 0], 3, ...r.slice(1)]), ...RUNWAY.map((r) => ['poly', [60, 60, 60], 3, ...r]), ...f.things.map((t) => ['text', [0, 0, 0], String(t[0]), t[1], t[2]]), ...s.famous.flatMap((l) => l.solid.map((w) => ['line', [0, 0, 160], 2, ...w])), ...Object.entries(f.trees).flatMap(([k, v]) => { const [i, j] = k.split('_').map(Number), o = []; for (let e = 0; e < v.length; e += 3) { const x = X0 + i * CHUNK + ((v.charCodeAt(e) - 39.5) / 80) * CHUNK, z = Z0 + j * CHUNK + ((v.charCodeAt(e + 1) - 39.5) / 80) * CHUNK; o.push(['line', [20, 130, 60], 3, x - 2, z, x + 2, z]); } return o; })]));
 }

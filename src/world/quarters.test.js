@@ -55,7 +55,7 @@ test('people there are dressed for the place, everybody else as before', () => {
   assert.equal(dressed(plain, 0).top.c, undefined);
   for (const q of ALL) for (let s = 0; s < 60; s++) {
     let k = s;
-    const one = dressed(who(), q, () => (k = (k * 37 + 11) % 101) / 101);
+    const one = dressed(who(), q, undefined, () => (k = (k * 37 + 11) % 101) / 101);
     assert.ok([0, 1, 2].includes(one.kind[2]) && [0, 1, 2].includes(one.kind[3]));
   }
 });

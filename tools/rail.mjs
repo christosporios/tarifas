@@ -23,7 +23,7 @@ const SHORT = { 'Ταύρος-Ελευθέριος Βενιζέλος': 'Ταύ�
 const OLD = new Set(['Βικτώρια', 'Ομόνοια', 'Αττική']);
 // Stations above the ground, or with a house of their own: no stairs in the pavement, only the sign by the door.
 const HOUSE = new Set(['Θησείο', 'Πετράλωνα', 'Ταύρος-Ελευθέριος Βενιζέλος', 'Καλλιθέα']);
-// What already stands in the modelled squares (src/world/syntagma.js): lamps at the corners.
+// What already stands in the modelled squares (src/cities/athens/syntagma.js): lamps at the corners.
 const POSTS = [-42, -26, 38, 54].flatMap((x) => [-15, 1].map((z) => [x, z])).concat([-30, -8, 18, 40].flatMap((x) => [-46, 32].map((z) => [x, z])));
 
 /** Stations and their entrances. els: what data/raw/rail.json holds. ways: every way of the map, to see which stairs meet at an entrance. */

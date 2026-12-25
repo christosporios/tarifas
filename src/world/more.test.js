@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, houses, MORE, number, outlines, SOUTHERN, TWICE } from '../../tools/more.mjs';
-import { FAR, FAR_SOUTH, GONE } from './gone.js';
-import { KNOWN, LOW } from './known.js';
+import { FAR, FAR_SOUTH, GONE } from '../cities/athens/gone.js';
+import { KNOWN, LOW } from '../cities/athens/known.js';
 import { fromSteps, SOUTH } from '../../tools/geo.mjs';
 import { both } from '../game/sheets.js';
 import { Nav } from '../game/nav.js';
 
 const SKIN = 9, at = (f) => fileURLToPath(new URL(f, import.meta.url)), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
-const map = at('../../public/map'), south = at('../../public/south'), list = read('./more.json'), seaside = read('./more-south.json');
+const map = at('../../public/map'), south = at('../../public/south'), list = read('../cities/athens/more.json'), seaside = read('../cities/athens/more-south.json');
 for (const l of [...list, ...seaside]) for (const p of l.parts) p[8].forEach(fromSteps); // as landmarks.js does
 
 test('what the page loads is what the recipes make of the map as it is now', () => {

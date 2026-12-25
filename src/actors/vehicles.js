@@ -1,6 +1,7 @@
 // Car bodies: one smooth skin per shape. Windows, lamps, grille, plates and panel gaps are drawn
 // per pixel on that skin, so they stay crisp however close you get. Instanced for traffic and parked cars.
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { PEEL } from '../world/grain.js';
 import { follow } from '../picture/motion.js';
 import { BMW, MAKES_GLSL, MERCEDES, ROWS, SKODA, badges } from './makes.js';
@@ -156,7 +157,8 @@ function body(S, level, still = false) {
 }
 
 const PAINTS = [0xf2f2ef, 0xe9e9e6, 0xdfe0df, 0xb9bcbf, 0x9da2a6, 0x7c8287, 0x55595e, 0x2b2d30, 0x17181a, 0x1c2c4c, 0x27507e, 0x7a1b1e, 0xa92a26, 0x8d8064, 0x37473c, 0xc9c1ae].map((h) => new THREE.Color(h));
-export const TAXI = new THREE.Color(0xeaa800);
+export const TAXI = new THREE.Color(CITY.cab.paint);
+const ROOF = CITY.cab.roof && new THREE.Color(CITY.cab.roof), glsl = (c) => `vec3(${[...c].map((v) => v.toFixed(3))})`;
 const WHITE = new THREE.Color(0xf0f0ec);
 export const paintOf = (v) => PAINTS[Math.floor(((v * 7919) % 1000) / 1000 * PAINTS.length)];
 export const KINDS = ['sedan', 'hatch', 'van'];
@@ -248,12 +250,13 @@ export class Vehicles {
           float says = floor(vState.w + .5), licence = floor(says / 32.);
           if (mod(floor(says / 8.), 2.) > .5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) > .5) discard; // a cab one can drive through is half there
           fR = vSurf.y; fCoat = vSurf.x; fE = vec3(0.);
+          int kind = int(vSurf.z + .5);
           vec3 base = mix(vColor.rgb, vPaint, vSurf.x);
+${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence < 126.5) base = ${glsl(ROOF)};` : ''}
           float dirt = texture2D(tNoise, p.xz * .35 + p.y * .2).g;
           base = mix(base, vec3(.17, .15, .125), vSurf.x * (1. - uWet * .8) * smoothstep(.72, .2, p.y) * .4 * dirt);
           float glass = 0., trim = 0.;
           const float L0 = ${f(I.L0)}, L1 = ${f(I.L1)}, MID = ${f(I.mid)};
-          int kind = int(vSurf.z + .5);
           if (kind == 4) {
             float up = p.y - vLin.y, down = vLin.x - p.y;
             // side windows follow the roofline; the middle pillar is gloss black
@@ -337,9 +340,9 @@ export class Vehicles {
               float t = abs(u.x - .5) < .49 && abs(u.y - .5) < .45 ? 1. - textureGrad(tSign, (vec2(10., ${f(SIGNS.rows - 11)}) + u) / SIGNS, dx / SIGNS, dy / SIGNS).r : 0.;
               base = mix(base, vec3(.85), t * side);
             }`}
-            ${I.goods || I.tall ? '' : `if (vState.z > 50.) { // the finer cab: a deep blue line along its side, because gold cannot be seen on yellow
+            ${I.goods || I.tall ? '' : `if (vState.z > 50.) { // the finer cab: a line along its side, on yellow deep blue, because gold cannot be seen there
               float gilt = (ink(p.y - .7, .013) + ink(p.y - .668, .0035)) * side * step(L1 + .3, p.x) * step(p.x, L0 - .35);
-              base = mix(base, vec3(.008, .014, .1), gilt); fR = mix(fR, .2, gilt);
+              base = mix(base, ${glsl(CITY.cab.line)}, gilt); fR = mix(fR, .2, gilt);
             }`}
             // badge and name
             {

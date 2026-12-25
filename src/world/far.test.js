@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { FAR } from './gone.js';
-import { LOW } from './known.js';
+import { FAR } from '../cities/athens/gone.js';
+import { LOW } from '../cities/athens/known.js';
 
 const raw = readFileSync(new URL('../../public/map/far.bin', import.meta.url)), all = new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')), groups = read('../../public/map/far.json');
 const { famous, houses } = await import('../../tools/pieces.mjs'), { Far } = await import('./far.js'), { Landmarks } = await import('./landmarks.js');
@@ -74,7 +74,7 @@ test('what goes while more is on its way leaves no hole', async () => {
 });
 
 test('what has to stand where a cab is going stays, also while the cab is still elsewhere', async () => {
-  const l = new Landmarks(famous(read('../../public/map/landmarks.json'), read('./more.json')).get('landmarks')), here = [-1500, -1500, 900], there = { x: 73, z: 40 }, gone = [];
+  const l = new Landmarks(famous(read('../../public/map/landmarks.json'), read('../cities/athens/more.json')).get('landmarks')), here = [-1500, -1500, 900], there = { x: 73, z: 40 }, gone = [];
   Object.assign(l, { bring: async (L) => { if (L.name === 'Παρθενών') throw new Error('HTTP 503'); L.mesh = { visible: false, geometry: { dispose() {} } }; l.look(...l.at); }, scene: { remove: (m) => gone.push(m) } });
   l.look(...here);
   await l.stand(there, 900); // one that does not come keeps nobody from going there
@@ -85,7 +85,7 @@ test('what has to stand where a cab is going stays, also while the cab is still 
 });
 
 test('every famous building is in the pieces once, with its shape', () => {
-  const old = read('../../public/map/landmarks.json'), more = read('./more.json'), cut = famous(old, more), rows = cut.get('landmarks'), l = new Landmarks(rows);
+  const old = read('../../public/map/landmarks.json'), more = read('../cities/athens/more.json'), cut = famous(old, more), rows = cut.get('landmarks'), l = new Landmarks(rows);
   assert.equal(new Set(rows.map((r) => `${r[0]} ${r[1]} ${r[2]}`)).size, rows.length);
   for (const m of [...old, ...more]) assert.ok(rows.some((r, k) => r[0] === m.name && Math.hypot(r[1] - m.x, r[3] - m.z) < 60 && cut.get(`landmarks/${k}.${r[8]}`).length), m.name);
   const near = l.near(73, 40, 900).map((o) => o.name), far = l.near(-4000, 4000, 900).map((o) => o.name);

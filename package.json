@@ -11,6 +11,16 @@
       "react-server": "./src/here/web.js",
       "node": "./src/here/node.js",
       "default": "./src/here/page.js"
+    },
+    "#ground": {
+      "react-server": "./src/here/web.js",
+      "node": "./src/here/ground-node.js",
+      "default": "./src/here/ground.js"
+    },
+    "#look": {
+      "react-server": "./src/here/web.js",
+      "node": "./src/here/look-node.js",
+      "default": "./src/here/look.js"
     }
   },
   "scripts": {

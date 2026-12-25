@@ -1,4 +1,6 @@
 // Athens: the few facts that every page, the city server and the tools need. What the others are for: src/cities/README.md.
+import quarters from './quarters.js';
+
 export default {
   id: 'athens',
   /** The middle of the world, x = z = 0: Syntagma. */
@@ -9,6 +11,16 @@ export default {
   south: { sheet: [-25, 30, 64, 54], far: [-2750, 7500, 4] },
   /** Where land with nothing on it is a yard and not a square: west of the Kifisos, but not in Piraeus itself, where people stroll. On the edges of pieces. */
   yard: (x, z) => x < -4750 && (z < 2750 || x < -9000),
+  /** Is the sea on the first sheet, with boats on it (map/boats.json)? Off Athens it is on the second. */
+  sea: false,
+  /** The land that one sees from there, as the hills show it (src/world/hills-shape.js): metres from the middle to each side, and into how many steps that is cut from side to side, a power of two. */
+  land: { half: 30000, net: 512 },
+  /** Its cabs: their paint, a roof of another colour if they have one, the line along the finer ones, and what the driver sees of his own from the wheel, where the whole sky lies on it. */
+  cab: { paint: 0xeaa800, roof: null, line: [0.008, 0.014, 0.1], bonnet: 0xeaa800 },
+  /** How number plates begin there (https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Greece), in Latin letters, and the one that comes after TA on those of the cabs. */
+  plates: { cars: 'IB IE IZ IH IK IM IO IP IT IY ZZ ZH ZK ZM ZE ZI ZO YA YB YE YZ YH XZ XE XM OZ OT OX ZN YI YK YM', cabs: 'ABEZH' },
+  /** Its parts with a look of their own. */
+  quarters,
   /** Its folder in public/. That of Athens has none: the first city, and whoever has its map already need not download it again. */
   files: '',
 };

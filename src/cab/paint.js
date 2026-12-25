@@ -1,11 +1,12 @@
-// Taxi yellow under lacquer: lit by the same street lamps as every other car, with the street ahead mirrored in it.
+// The paint of the city's cabs under lacquer: lit by the same street lamps as every other car, with the street ahead mirrored in it.
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { lamplight, U } from '../world/materials.js';
 import { LAMP_GLSL } from '../world/lamplight.js';
 import { roundU, ROUND_GLSL } from '../world/round.js';
 
 export function paintMaterial(view, camera) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xeaa800, roughness: 0.42, specularIntensity: 0.6, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ color: CITY.cab.bonnet, roughness: 0.42, specularIntensity: 0.6, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide });
   m.userData.car = { value: new THREE.Matrix4() }; // car space to world
   m.onBeforeCompile = (s) => {
     const round = !!view.round;

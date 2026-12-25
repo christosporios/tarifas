@@ -1,9 +1,9 @@
 // The monument of the Unknown Soldier below the Parliament: the wall with the fallen warrior and the words of Thucydides, the stairs behind the bronze
 // shields, the marble floor on which the guards march, and their two boxes. In the frame of drill.js: u towards the Parliament, v along the wall.
 import * as THREE from 'three';
-import { SMALL } from '../level.js';
-import { TOMB } from '../street/drill.js';
-import { sentry } from './grounds.js';
+import { SMALL } from '../../level.js';
+import { TOMB } from '../../street/drill.js';
+import { sentry } from './garden.js';
 
 const WALL = 6.25, FRONT = 2.2, HALF = TOMB.floor.side, FAR = 42, TOP = TOMB.floor.top; // the wall in the middle, the one before the stairs, and how far each of them goes to either side
 const MARBLE = 0xdfdbd2, STONE = 0xd2c7b1, GREY = 0xaeb0ac, SLATE = 0x6d7276, BRONZE = 0x2f322d, INK = 0x4a4236;

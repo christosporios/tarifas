@@ -30,6 +30,12 @@ export function pointInRing(x, z, ring) {
   }
   return inside;
 }
+/** The same for a ring that is written flat: x, z, x, z ... */
+export function inRing(r, x, z) {
+  let odd = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd;
+  return odd;
+}
 
 export function ringArea(r) {
   let a = 0;

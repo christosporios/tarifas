@@ -15,9 +15,10 @@ function needs(file: string, all = new Set<string>(), web = false) {
     assert.ok(found, `${file}: ${from}`);
     needs(found, all, web);
   }
-  if (/from '#here'/.test(text)) needs(web ? 'src/here/web.js' : 'src/here/node.js', all, web); // package.json says so ...
+  if (/^import .* from '#here'/m.test(text)) needs(web ? 'src/here/web.js' : 'src/here/node.js', all, web); // package.json says so ...
+  if (/^import .* from '#ground'/m.test(text)) needs(web ? 'src/here/web.js' : 'src/here/ground-node.js', all, web);
   for (const [, name] of text.matchAll(/\bpart\('(\w+)'\)/g)) needs(`src/cities/athens/${name}.js`, all, web); // ... and it reads these
-  for (const [, map, of = 'map'] of text.matchAll(/\bread\('(\w+)'(?:, '(\w+)')?\)/g)) all.add(`public/${of}/${map}.json`); // server/traffic.ts
+  for (const [, name] of text.matchAll(/\bread\('(\w+)', of\)/g)) for (const of of ['map', 'south']) all.add(`public/${of}/${name}.json`); // server/traffic.ts
   return all;
 }
 /** a/{b,c}.js as the shell reads it. */

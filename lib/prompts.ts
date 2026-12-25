@@ -4,11 +4,12 @@ import { CROSS_LINES, MOUTZA_ABROAD, MOUTZA_LINES, SMOKE_LINES } from '../src/ca
 import { LINES as ADMIRED } from '../src/game/admire.js';
 import { ENOUGH, HEAVY, KEPT, LAST, LIGHT, STOP, UNSEEN } from '../src/game/bumps.js';
 import { HER, HIS } from '../src/game/cast.js';
-import { QUEUE, SAY, VOICES } from '../src/game/check.js';
+import { CITIES } from '../src/cities/all.js';
+import { asks, asksEn } from '../src/game/asks.js';
+import { QUEUE, SAY, VOICES } from '../src/game/breath.js';
 import { LINES as TREATS, SAY as ROASTED } from '../src/game/chestnuts.js';
 import { SAY as BREWED } from '../src/game/coffee.js';
 import { LINES as SALES } from '../src/game/dealer.js';
-import { DOORS, PLACES, SOUTHERN, asks, asksEn } from '../src/game/doors.js';
 import { HALT, PUTOUT } from '../src/game/out.js';
 import { LINES } from '../src/game/refuse.js';
 import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
@@ -29,7 +30,7 @@ const greek = (el: string, by?: string[]) => ({ el, en: '', tourist: false, old:
 /** What passengers say in the game itself that came after its recordings were made: where they want to go, what they say when they are put out, the pieces that directions are made of,
     what they say to a crash and when they have had enough of them, what they think of the driver's cigarette, the sign of the cross and a queue for an alcohol test, what they say to a driver who refuses, and the newer of the quick reactions. Those without a pass hear nothing else: a live voice would cost money. */
 export const LATER: Line[] = [
-  ...[...(DOORS as string[][]), ...(PLACES as unknown as string[][]), ...(SOUTHERN as string[][])].flatMap(([to, en]) => [...asks(to).slice(0, 2).map((el) => greek(el)), english(asksEn(en))]),
+  ...Object.values(CITIES).flatMap(({ roads }) => [...roads.doors, ...roads.places, ...roads.southern] as string[][]).flatMap(([to, en]) => [...asks(to).slice(0, 2).map((el) => greek(el)), english(asksEn(en))]),
   ...ABROAD.map(([, en]) => english(en)),
   ...([...PUTOUT, HALT, ...LIGHT, ...HEAVY, ...UNSEEN, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...REACT.plain, ...REACT.laugh.slice(1), REACT.shame[2], ...[...SMOKE_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),

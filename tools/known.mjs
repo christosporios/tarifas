@@ -60,5 +60,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const list = [...new Map(lower)].sort((a, b) => a[0] - b[0]), pairs = list.flatMap(([k, h], i) => [k - (list[i - 1]?.[0] ?? 0), h]);
   console.log(low.length, 'lower houses,', list.length, 'of their boxes found');
   const out = Object.fromEntries(Object.entries(known).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, l]) => [k, l.sort((a, b) => a[0] - b[0])]));
-  fs.writeFileSync(path.join(root, 'src/world/known.js'), `// Written by tools/known.mjs: [number, sort, height] of houses whose sort the map does not have right; the height only where the map had to guess it. By piece.\nexport const KNOWN = ${JSON.stringify(out)};\n// and the boxes in far.bin that are lower than it says: how many boxes further on, height, and so on\nexport const LOW = ${JSON.stringify(pairs)};\n`);
+  fs.writeFileSync(path.join(root, 'src/cities/athens/known.js'), `// Written by tools/known.mjs: [number, sort, height] of houses whose sort the map does not have right; the height only where the map had to guess it. By piece.\nexport const KNOWN = ${JSON.stringify(out)};\n// and the boxes in far.bin that are lower than it says: how many boxes further on, height, and so on\nexport const LOW = ${JSON.stringify(pairs)};\n`);
 }

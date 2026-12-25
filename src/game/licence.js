@@ -58,6 +58,7 @@ export class Licence {
     this.at = at;
     this.state = 'calling';
     this.waited = false;
+    this.why = null;
     this.door.calling();
     this.late();
     this.line.known = this.doubted = false; // a page can be open for days, and a code runs out or comes meanwhile
@@ -106,7 +107,11 @@ export class Licence {
   }
   late() {
     clearTimeout(this.lateT);
-    this.lateT = setTimeout(() => this.state === 'calling' && this.door.calling(true), PATIENCE);
+    this.lateT = setTimeout(() => this.state === 'calling' && (this.door.calling(true), this.kept('line')), PATIENCE);
+  }
+  /** For the notes: they have pressed the button, and it is not the queue that keeps them from the street. */
+  kept(why) {
+    if (why !== this.why) this.g.record.note('kept out', { why: (this.why = why) });
   }
   take() {
     if (this.state !== 'offer') return;
@@ -144,7 +149,8 @@ export class Licence {
     if (m.t === 'warn') return g.hud.warn(m.secs);
     if (m.t === 'wait') {
       if (this.state === 'drive') this.stop();
-      if (!m.soon && !this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta });
+      if (m.soon) this.kept('restart');
+      else if (!this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta });
       (this.state = 'wait'), (this.waited ||= !m.soon), (this.last = m);
       if (g.fares.talk.can.paid && !m.soon) this.doubt();
       this.still();
@@ -160,6 +166,7 @@ export class Licence {
     }
     if (m.t === 'out') {
       if (this.state === 'drive') this.stop();
+      else this.kept(m.why);
       this.state = 'out';
       g.fares.talk.check(null);
       return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until);

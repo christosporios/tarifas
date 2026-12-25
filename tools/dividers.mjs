@@ -1,9 +1,10 @@
 // The guard rails down the middle of the wide avenues of the south. There the two directions are two one-way streets, side by side, and the map lays one sheet of asphalt under both
 // where they are close together: anybody could turn round on Συγγρού. The real one has a rail from one junction to the next, so one goes on to where a street crosses.
 // This finds the line between the two sides and where it has to stay open, for the map as it is:  node tools/dividers.mjs
-//   src/world/dividers.js    the rails, by piece of the map. public/map and public/south stay as they are, or everybody would download them again
-//   src/game/narrow.js       streets where the sides overlap in the map, so that the cars by the rail keep off it: for the page and the city server
+//   src/cities/athens/dividers.js    the rails, by piece of the map. public/map and public/south stay as they are, or everybody would download them again
+//   src/cities/<id>/narrow.js streets where the sides overlap in the map, so that the cars by the rail keep off it: for the page and the city server
 import fs from 'node:fs';
+import { CITY } from '#here';
 import { CHUNK, Hash, X0, Z0, fromSteps } from './geo.mjs';
 import { fileURLToPath } from 'node:url';
 import { liftAt, onStreet } from '../src/game/decks.js';
@@ -192,7 +193,7 @@ export function pieces(runs) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { runs, into } = dividers(everything()), far = (p) => p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - p[k - 1][0], q[1] - p[k - 1][1]) : 0), 0);
   const narrow = [...into].filter(([, m]) => m > 0.1).sort((a, b) => a[0] - b[0]).map(([i, m]) => [i, Math.round(m * M)]);
-  fs.writeFileSync(at('src/world/dividers.js'), `// Written by tools/dividers.mjs: the guard rails between the two directions of the wide avenues, by piece of the map. How to read them: src/world/median.js\nexport const RAILS = ${JSON.stringify(pieces(runs))};\n`);
-  fs.writeFileSync(at('src/game/narrow.js'), `// Written by tools/dividers.mjs: one-way streets that a guard rail takes room from, on the left: [which, how many cm]\nexport const NARROW = ${JSON.stringify(narrow)};\n`);
+  fs.writeFileSync(at('src/cities/athens/dividers.js'), `// Written by tools/dividers.mjs: the guard rails between the two directions of the wide avenues, by piece of the map. How to read them: src/world/median.js\nexport const RAILS = ${JSON.stringify(pieces(runs))};\n`);
+  fs.writeFileSync(at(`src/cities/${CITY.id}/narrow.js`), `// Written by tools/dividers.mjs: one-way streets that a guard rail takes room from, on the left: [which, how many cm]\nexport const NARROW = ${JSON.stringify(narrow)};\n`);
   console.log(runs.length, 'rails,', Math.round(runs.reduce((s, r) => s + far(r.pts), 0)), 'metres;', narrow.length, 'streets are narrower for them');
 }

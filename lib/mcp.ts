@@ -7,11 +7,12 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { prompts } from '../db/schema';
 import { voices as whoSays } from '../src/game/cast.js';
+import { CITIES } from '../src/cities/all.js';
+import { agenda } from '../src/game/agenda.js';
 import { dayAt, hourAt, skyAt } from '../src/game/clock.js';
 import { NAME as FINER } from '../src/game/fine.js';
 import { MOMENTS } from '../src/game/moments.js';
 import { EVERY, LIMIT as LOUD, LONGEST } from '../src/game/onair.js';
-import { agenda } from '../src/game/shut.js';
 import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js';
 import { KEPT, adverts, light, picture, takeDown, words } from './ads';
 import { copied, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries } from './box';
@@ -177,7 +178,7 @@ export const TOOLS: Record<string, Tool> = {
         ...(out.length && { kept_out: out.map((o) => ({ driver: o.player.slice(0, 8), until: ends(o.until) })) }),
         in_the_game: {
           time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: 'A day there takes 20 real minutes. The streets are those of this day and the next. closed_from, until: in real time',
-          closed_streets: [today, today + 1].flatMap(agenda).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
+          closed_streets: [today, today + 1].flatMap((day) => agenda(day, CITIES.athens.roads)).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
         },
         promised_waiting_time_was_right: `${eta.right} of ${eta.n} in 30 days`,
         server: { ...(wrong.length && { look_at: wrong }), memory_percent: full(b.memory, b.memoryOf), swap_percent: full(b.swap, b.swapOf), disk_percent: full(b.disk, b.diskOf), processors_percent_last_15_minutes: last.cpu === null ? null : full(last.cpu, 1), processors_percent_in_calm_minutes_of_the_last_hour: last.calm === null ? null : full(last.calm, 1) },

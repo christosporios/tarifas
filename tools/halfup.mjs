@@ -35,7 +35,7 @@ export function open(file) {
   return { ...head, s: Object.fromEntries(Object.entries(head.s).map(([k, [t, off, len]]) => [k, new T[t](ab, 4 + n + off, len)])) };
 }
 /** As tools/chunk-worker.mjs writes them. */
-function write(file, c) {
+export function write(file, c) {
   const s = {}, parts = [];
   let off = 0;
   for (const [k, a] of Object.entries(c.s)) {
