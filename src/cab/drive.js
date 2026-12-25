@@ -19,6 +19,7 @@ const AROUND = [0, 4, -4, 8, -8, 12, -12, 18, -18, 25, -25]; // metres along a s
 const END = 5; // metres: closer to a junction there is somebody else's way
 /** How far the front wheels turn at full lock, in radians: less and less with speed. */
 const lockAt = (v) => 0.6 / (1 + v * v * 0.011);
+const OVER = 1.05; // times the grip that full lock asks for: just enough to hear the tyres. With more the cab turns no tighter and only runs wide
 const clamp = THREE.MathUtils.clamp;
 /** What a cab can do: how hard it pulls, how much the air holds it back, how it brakes and holds the road, where it stops pulling (metres a second), how fast its engine turns and how loud it is.
     fine: the one that comes with the finer pass, about a tenth better at everything, and quieter. */
@@ -106,8 +107,9 @@ export class Car {
     const mu = DRY - WET * wet * (this.tyres ? PARTS.tyres : 1), T = this.tune, bite = this.brakes ? Math.max(T.brake, PARTS.brakes) : T.brake;
     const speed = Math.abs(this.v);
 
-    // steering eases in, and full lock shrinks with speed
-    const want = input.steer * lockAt(speed);
+    // steering eases in, and full lock shrinks with speed, and to what the tyres can hold unless the handbrake is to let them go
+    const loose = input.hand && this.v > 5, grip = mu * G * T.grip * (loose ? 0.62 : 1);
+    const want = input.steer * (loose ? lockAt(speed) : Math.min(lockAt(speed), Math.atan((OVER * grip * WHEELBASE) / speed ** 2)));
     const rate = (Math.abs(want) < Math.abs(this.steer) ? 3.4 : 2.1) / (1 + speed * 0.05);
     this.steer += clamp(want - this.steer, -rate * dt, rate * dt);
 
@@ -136,9 +138,7 @@ export class Car {
     this.braking = brake > 1 || (input.brake > 0 && this.v > 0.4);
 
     // cornering limited by grip; beyond it the car runs wide
-    const loose = input.hand && this.v > 5;
     this.drift += ((loose ? 1 : 0) - this.drift) * Math.min(1, dt * (loose ? 8 : 2.5));
-    const grip = mu * G * T.grip * (loose ? 0.62 : 1);
     let yaw = (this.v * Math.tan(this.steer)) / WHEELBASE;
     const latAcc = yaw * this.v;
     if (Math.abs(latAcc) > grip) yaw *= grip / Math.abs(latAcc);
@@ -147,7 +147,7 @@ export class Car {
     this.yaw += (yaw - this.yaw) * Math.min(1, dt * 11);
     const slip = Math.abs(latAcc) > grip * 0.92 ? clamp((Math.abs(latAcc) - grip * 0.92) * 0.18, 0, 2.6) : 0;
     this.side += (-Math.sign(this.steer * this.v) * slip - this.side) * Math.min(1, dt * (5 - 3.4 * this.drift));
-    this.slip = Math.abs(this.side) + (brake > 7.5 * mu * bite && speed > 7 ? 1 : 0);
+    this.slip = Math.abs(this.side) + clamp((Math.abs(latAcc) / grip - 0.92) * 6, 0, 1) + (brake > 7.5 * mu * bite && speed > 7 ? 1 : 0);
     this.h += this.yaw * dt;
     // and while it slides it keeps going where it was going
     const turn = this.yaw * dt * this.drift, ct = Math.cos(turn), st = Math.sin(turn);

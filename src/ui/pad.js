@@ -184,9 +184,14 @@ export class Pad {
     if (id === 'a') this.main(all)?.focus(); // first they see what it is
   }
 
+  /** Tyres that slide, a little at a time, and never instead of a bump that is still felt. slip: of the car. */
+  slide(slip) {
+    if (slip > 0.7 && !(performance.now() < this.shaken)) this.shake(Math.min(0.25, 0.05 + (slip - 0.7) * 0.15), 100);
+  }
   /** In the hands: a bump. force: from 0 to 1. */
   shake(force, ms = 60 + force * 240) {
     if (!this.on) return;
+    this.shaken = performance.now() + ms;
     const p = navigator.getGamepads().find((p) => p?.index === this.index);
     p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, force), weakMagnitude: Math.min(1, force * 0.6) })?.catch?.(() => {});
   }
