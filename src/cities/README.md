@@ -30,7 +30,7 @@ Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, 
 
 What the tools that build the map know of a city is in `tools/cities/<id>.mjs` (`PLACE`). After `tools/build-map.mjs` they run in this order: poles, aside, dividers, halfup, avenues, bans, greens, yards, beyond, pieces, small-map.
 
-Fields of `PLACE` that a city may leave out: `trees`, `treeless`, `kiosks`, `psv` (bus lanes), `ridges`, `divided`, `openAir`, `tended`, `spelt` (names put right), `poles`, `shed`, `fast` (expressways: no pavement, no people, no scooters, no addresses), `wild.lawn` (mown, not bare earth), `metro.latin`. `athens.mjs` and `thessaloniki.mjs` say at each what it does.
+Fields of `PLACE` that a city may leave out: `trees`, `treeless`, `kiosks`, `psv` (bus lanes), `ridges`, `divided`, `openAir`, `tended`, `spelt` (names put right), `poles`, `shed`, `fast` (expressways: no pavement, no people, no scooters, no addresses), `wild.lawn` (mown, not bare earth), `metro.latin`, `districts` and `across` (what blue boards that are older than a part of the city say as well). `athens.mjs` and `thessaloniki.mjs` say at each what it does.
 
 Rules:
 
