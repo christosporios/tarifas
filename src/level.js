@@ -139,8 +139,8 @@ export const FILM = half('film');
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */
 export const LEAN = SMALL || LEVEL === 'low';
 
-/** A trial: cars as they really are (actors/models.js), with ?cars=1, or only some of them: ?cars=golf4,yaris. */
-export const REAL_CARS = ELDER ? '' : (new URLSearchParams(globalThis.location?.search).get('cars') || '').replace(/^0$/, '');
+/** Cars as they really are (actors/models.js). ?cars=0: the ones from before, as on the phones that are spared the number plates. Or only some of them: ?cars=golf4,yaris. */
+export const REAL_CARS = ELDER ? '' : (new URLSearchParams(globalThis.location?.search).get('cars') || '1').replace(/^0$/, '');
 
 const AGAIN = 'tarifas-again';
 /** Why the page has just started over by itself: 'card' for the graphics, 'late' for the same once more, because a phone gave none so soon after, 'map' because there is a newer one, 'update' because they asked for what is new in the game, or nothing if it has not. */
