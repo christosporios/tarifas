@@ -91,6 +91,7 @@ export const prompts = pgTable('prompts', {
   moment: text().notNull().default('any'), // see MOMENTS in src/game/moments.js
   old: boolean().notNull().default(false), // only from people who are not young
   tourist: boolean().notNull().default(false),
+  city: text(), // only heard there. Null: in every city
   status: text({ enum: ['on', 'off', 'draft'] }).notNull().default('on'),
   source: text({ enum: ['game', 'ai', 'own', 'news'] }).notNull().default('own'),
   news: jsonb().$type<News>(),

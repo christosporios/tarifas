@@ -17,7 +17,7 @@ export const REMARKS = {
 };
 /** The words of one, by its id: «crash1». The rest is what the city has of its own (src/cities/<id>/talk.js).
  *  @param {string} id
- *  @param {{ remarks?: Record<string, string[]>, dialect?: Record<string, string> }} [talk] */
+ *  @param {Record<string, any>} [talk] */
 export function words(id, { remarks = {}, dialect = {} } = {}) {
   const [, kind, n] = /^([a-z]+)(\d)$/.exec(id) || [];
   const line = (Object.hasOwn(REMARKS, kind || '') && (remarks[kind] ?? REMARKS[kind])[n]) || '';

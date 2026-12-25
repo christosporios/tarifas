@@ -3,9 +3,10 @@ import { randomInt } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { rides, shares } from '../db/schema';
+import { rides, sessions, shares } from '../db/schema';
 import { CITIES } from '../src/cities/all.js';
 import { words } from '../src/game/remarks.js';
+import { cityOf } from './city';
 import { db, rows } from './db';
 
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789', LONG = 9; // none that look alike
@@ -25,11 +26,11 @@ export type Slip = { to: string; fare: number; tip: number; story: number; cut: 
 /** What stands on it. Null: there is none, or its driver has had everything deleted. */
 export async function slip(code: string): Promise<Slip | null> {
   if (!Code.safeParse(code).success) return null;
-  const [r] = await (await db()).select({ to: rides.destination, fare: rides.fare, tip: rides.tip, story: rides.story, cut: rides.cut, stars: rides.stars, times: rides.times, mean: rides.mean, title: rides.title, remark: rides.remark, line: shares.line })
-    .from(shares).innerJoin(rides, eq(rides.id, shares.rideId)).where(eq(shares.code, code));
+  const [r] = await (await db()).select({ to: rides.destination, fare: rides.fare, tip: rides.tip, story: rides.story, cut: rides.cut, stars: rides.stars, times: rides.times, mean: rides.mean, title: rides.title, remark: rides.remark, line: shares.line, city: sessions.city })
+    .from(shares).innerJoin(rides, eq(rides.id, shares.rideId)).innerJoin(sessions, eq(sessions.id, rides.sessionId)).where(eq(shares.code, code));
   if (!r) return null;
   const [fare, tip, story, cut] = [r.fare, r.tip, r.story, r.cut].map((v) => v || 0), told = !!r.title && !r.mean; // an insult is not a story
-  return { to: known(r.to) ? r.to : '', fare, tip, story, cut, total: Math.max(0, fare + tip + story - cut), stars: r.stars || 0, times: r.times || 0, title: told ? r.title! : '', remark: (told && r.remark) || words(r.line) };
+  return { to: known(r.to) ? r.to : '', fare, tip, story, cut, total: Math.max(0, fare + tip + story - cut), stars: r.stars || 0, times: r.times || 0, title: told ? r.title! : '', remark: (told && r.remark) || words(r.line, CITIES[cityOf(r.city)].talk) };
 }
 /** Somebody has come to the game by it. */
 export async function came(code: string) {

@@ -1,11 +1,14 @@
 // What Claude and Jev are asked, and how the conversation is laid out for them.
+import { CITIES } from '../../src/cities/all.js';
+import { FIRST } from '../../src/cities/signs.js';
 import { isGreek } from '../../src/game/tales.js';
+import type { Id } from '../city';
 
 export type Said = { who: 'd' | 'p'; text: string };
-/** facts: a few small things that are true of them on this ride. */
-export type Person = { name: string; about: string; woman?: boolean; facts?: string[] };
+/** facts: a few small things that are true of them on this ride. away: from another city than the one they are in, and speaks as there. */
+export type Person = { name: string; about: string; woman?: boolean; away?: boolean; facts?: string[] };
 export type Question = {
-  who: string; english: boolean; person: Person; ride: string; talk: Said[]; asked: string[];
+  city?: Id; who: string; english: boolean; person: Person; ride: string; talk: Said[]; asked: string[];
   rumour?: string; news?: string; map?: string; rhythm: (typeof RHYTHMS)[number];
   fresh?: boolean; // the passenger has just said where to go, and the driver may still refuse (src/game/refuse.js)
 };
@@ -13,7 +16,15 @@ export type Question = {
 /** What suits the passenger now, see RHYTHM. The game chooses. */
 export const RHYTHMS = ['ask', 'give', 'odd', 'back', 'rest', 'alone'] as const;
 
-export const PASSENGER = `You play a passenger in the back seat of an Athens taxi. The player is the driver.
+/** What a city adds to the instructions: `prompt` in src/cities/<id>/talk.js. a: the name before «taxi». speech: how people there talk, and what is said to those who are `away`. known: what everybody there knows. beliefs: what a cabbie there holds.
+ *  grief: what is no material there. Those of the first city know all this without being told, and their instructions stay as they are, word for word: they are read from the cache. */
+type Local = { name: string; a: string; speech?: string; away?: string; known?: string; beliefs?: string; grief?: string };
+const local = (city: Id = FIRST): Local => CITIES[city].talk.prompt;
+const each = (write: (at: Local) => string) => Object.fromEntries(Object.keys(CITIES).map((id) => [id, write(local(id as Id))])) as Record<Id, string>;
+/** The last part of both instructions, for a city that has something to say here. */
+const about = ({ name, speech, known, beliefs, grief }: Local, how: (speech: string) => string, sad: string) => (speech ? `\n\nThe city is ${name}. ${known}\n${beliefs}\n${how(speech)}\n${grief} are grief here and never material. ${sad}` : '');
+
+const passenger = (at: Local) => `You play a passenger in the back seat of ${at.a} taxi. The player is the driver.
 
 It is a comedy, and the driver is the comedian. In Greek folklore a taxi driver is a university on wheels: they know who is really behind everything, and the most incredible things happened to them last night. The player makes up such stories out loud. You are the straight man: an ordinary, believable person on the way somewhere, who listens, half believes it and is enjoying the ride. The comedy comes from how normally you take it. If somebody overheard only your side, they would hear a real passenger in a real taxi.
 
@@ -47,16 +58,17 @@ How you talk:
 - <news>, if it is there, is all you have read about what you brought up. Say no more than that about what happened, and do not take the driver's word about a real person as proven.
 - Do not accuse real, named people of anything yourself. If the driver turns hateful towards a people, or crude about you yourself, go cold in one short sentence and change the subject.
 - You may use one sound cue in square brackets where it truly helps the delivery: [laughs], [whispers], [gasps] or [sighs]. Most lines need none.
-- The driver is driving. A silence is comfortable.
+- The driver is driving. A silence is comfortable.${about(at, (speech) => `Unless <passenger> says that you are not from here or that you speak English: ${speech}`, 'If the driver brings one of them up, answer soberly in one short sentence.')}
 
 Answer with the line you say and nothing else. Only if you speak English, add a line with only --- and then the same in Greek for the subtitles, without sound cues.`;
+export const PASSENGER = each(passenger);
 
-export const JUDGE = `You judge the stories an Athens taxi driver told a passenger, in a comedy game. In Greek folklore a taxi driver (ταρίφας) is a university on wheels, full of conspiracy theories and of things that never happened to them. The better the driver plays that part, the bigger the tip.
+const judge = (at: Local) => `You judge the stories ${at.a} taxi driver told a passenger, in a comedy game. In Greek folklore a taxi driver (ταρίφας) is a university on wheels, full of conspiracy theories and of things that never happened to them. The better the driver plays that part, the bigger the tip.
 
 Mark the driver's side of the conversation as a whole, each from 0 to 10:
 - absurd: how gloriously stupid it is. 0 is a sensible, true-sounding remark. 10 is something no sane person would claim.
 - real: how convincingly it is told, as something that happened or that the driver simply knows. Names, places, times and total certainty push it up. Vague or half-hearted telling pulls it down.
-- taxi: how much it sounds like a real Athens cabbie: some passenger told them, agents are behind it, everybody is in on it, they saw it with their own eyes, they know a cousin.
+- taxi: how much it sounds like a real ${at.name} cabbie: some passenger told them, agents are behind it, everybody is in on it, they saw it with their own eyes, they know a cousin.
 - funny: how much it would make a table of Greeks laugh.
 
 Be generous to anybody who commits to a story, even a short one. These two are full marks on every line that counts and belong at 8 or 9: «Χθες ένας μουστακαλής μού έπιασε το μπούτι» and «Οι Τούρκοι πράκτορες τα κάνουν αυτά». "I don't know", small talk, or plain facts belong at 0 to 2. Several good stories, or one that keeps growing, belong at the top.
@@ -65,7 +77,8 @@ Be generous to anybody who commits to a story, even a short one. These two are f
 Also write:
 - title: the story as a Greek title of two to six words, the funnier the plainer.
 - remark: what the passenger thinks as they pay, in Greek, one dry sentence of at most twelve words. It is this passenger who thinks it, in the first person: <passenger> says who they are, so keep to their gender, age and way of talking. If there is no <passenger>, avoid words that show a gender. Take one concrete detail of the driver's as settled, and think of what it means for something in your own life: a habit, an errand, a thing at home, somebody you know. For a driver who said that the pigeons are cameras, «Την μπουγάδα την απλώνω πια μέσα.» is right, and never to be used. Do not begin with when it will be, such as tonight or tomorrow. It is plain, correct Greek, as people say it. Do not sum up the ride, do not say what kind of driver it was, and never write «Πήρα ταξί για … και γύρισα με …» or «…, αλλά …».
-The driver's words come from speech recognition, so ignore odd spelling. The driver's gender is unknown.`;
+The driver's words come from speech recognition, so ignore odd spelling. The driver's gender is unknown.${about(at, (speech) => `The remark is in the passenger's own Greek. Unless they are a tourist or not from here, this is what they are told about it: ${speech}`, 'A story that makes fun of one of them gets 0 for everything, and the remark leaves it out.')}`;
+export const JUDGE = each(judge);
 
 export const MARKS = {
   type: 'object', additionalProperties: false,
@@ -103,7 +116,7 @@ const THEMES = {
   moustache: 'A strange man, or an odd or indecent encounter in the cab', under: 'Tunnels, caves, things buried under the city', cats: 'Cats', phones: 'Phones, antennas, microchips, artificial intelligence', football: 'Football, referees, fixed matches',
   power: 'Electricity, blackouts, who really runs the country', money: 'Money, banks, hidden treasure', ghosts: 'Ghosts, saints, miracles, the dead',
 };
-export const quickAsk = {
+export const quickAsk = (city?: Id) => ({
   theme: { type: 'choice', instructions: 'What is the story in `driver_said` about?', criteria: THEMES },
   follow: { type: 'choice', instructions: 'Which follow-up question would the passenger most naturally ask after `driver_said`? Do not pick one that `driver_said` already answers or that is in `already_asked`.', criteria: FOLLOW },
   mood: { type: 'choice', instructions: 'Greek taxi driver talking to a passenger, usually telling a tall tale. Which reaction of the passenger fits what is in `driver_said`?', criteria: MOODS },
@@ -114,8 +127,8 @@ export const quickAsk = {
   answer: { type: 'noul', instructions: 'After `driver_said` the passenger should say something of their own, because the driver asked a question, finished a thought, or gave a detail worth picking up', criteria: { true: 'A question, a finished claim, a complaint, or a detail that begs for a remark', false: 'The driver broke off in the middle of a story and only needs a short "and then?"' } },
   absurd: { type: 'score', instructions: 'How absurd is the claim or story in `driver_said`?', criteria: ['Sensible, ordinary, or no claim at all', 'A little odd or exaggerated', 'Far-fetched', 'Gloriously absurd, no sane person would claim it'] },
   real: { type: 'score', instructions: 'How convincingly is it told, as something that really happened or that the driver simply knows?', criteria: ['Nothing is told', 'Vague or half-hearted', 'Told with certainty', 'Told with certainty and concrete details such as who, where or when'] },
-  taxi: { type: 'score', instructions: 'How much does it sound like an Athens cab driver full of conspiracy theories and stories from the cab?', criteria: ['Not at all', 'A little', 'Clearly', 'Completely: passengers who told them things, agents, hidden powers, seen with their own eyes'] },
-};
+  taxi: { type: 'score', instructions: `How much does it sound like ${local(city).a} cab driver full of conspiracy theories and stories from the cab?`, criteria: ['Not at all', 'A little', 'Clearly', 'Completely: passengers who told them things, agents, hidden powers, seen with their own eyes'] },
+} as const);
 /** Asked only if there is a word in it that could mean so (src/game/out.js). */
 export const outAsk = {
   out: { type: 'noul', instructions: 'In `driver_said` the taxi driver sincerely tells this passenger to get out of the cab, now or as soon as it stops. The same words inside a story, about somebody else, as a joke within a tall tale, or in a question about where the passenger wants to get out, do not count' },
@@ -142,9 +155,9 @@ const odd = () => ODD[Math.floor(Math.random() * ODD.length)];
 /** Whether the driver has just spoken Greek to a tourist. */
 export const astray = (q: Question) => q.english && q.rhythm !== 'alone' && isGreek(q.talk.at(-1)?.text || '');
 const ASTRAY = 'The driver has just spoken Greek, which you do not understand. Answer in English, and never as if you had understood. Go by one word that you caught or think you caught, by the tone, or by what drivers usually say, and get it wrong in a small and believable way. For «Το γάλα είναι δηλητήριο»: "A gala? Oh lovely, is it tonight?", which you never use. You have already said that you do not speak Greek, so do not say it again unless they ask.';
-const speaks = (p: Person, english: boolean) => (english ? 'Speaks English.' : `Speaks Greek${p.woman ? ', a woman' : ', a man'}.`);
+const speaks = (p: Person, english: boolean, city?: Id) => (english ? 'Speaks English.' : `Speaks Greek${p.woman ? ', a woman' : ', a man'}.${p.away ? ' ' + (local(city).away || '') : ''}`.trim());
 /** What the one who gives the marks reads. A page from before this was added does not say who the passenger was. */
-export const court = (talk: Said[], p?: Person) => `${p ? `<passenger>${p.name}, ${p.about}. ${p.woman ? 'A woman' : 'A man'}.</passenger>\n` : ''}<conversation>\n${lines(talk)}\n</conversation>`;
+export const court = (talk: Said[], p?: Person, city?: Id) => `${p ? `<passenger>${p.name}, ${p.about}. ${`${p.woman ? 'A woman' : 'A man'}. ${(p.away && local(city).away) || ''}`.trim()}</passenger>\n` : ''}<conversation>\n${lines(talk)}\n</conversation>`;
 /**
  * What Claude reads, in pieces. What was there for the last answer comes first and unchanged, so that it is read from the cache for a twentieth of the price:
  * who the passenger is, then the conversation line by line. What is different every time comes after it.
@@ -152,7 +165,7 @@ export const court = (talk: Said[], p?: Person) => `${p ? `<passenger>${p.name},
 export function scene(q: Question): { kept: string[]; now: string } {
   return {
     kept: [
-      `<passenger>${q.person.name}, ${q.person.about}. ${speaks(q.person, q.english)}</passenger>${q.person.facts?.length ? `\n<facts>${q.person.facts.join('; ')}</facts>` : ''}${q.rumour ? `\n<rumour>You have heard people talk about an Athens cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
+      `<passenger>${q.person.name}, ${q.person.about}. ${speaks(q.person, q.english, q.city)}</passenger>${q.person.facts?.length ? `\n<facts>${q.person.facts.join('; ')}</facts>` : ''}${q.rumour ? `\n<rumour>You have heard people talk about ${local(q.city).a} cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
 <conversation>`,
       ...q.talk.map((l) => '\n' + lines([l])),
     ],

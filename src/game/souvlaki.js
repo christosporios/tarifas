@@ -57,9 +57,11 @@ export const TIPS = [
   ['Από εδώ παίρνω πάντα σουβλάκι. Και πάντα το μετανιώνω.', 'I always get my souvlaki here. And I always regret it.'],
 ];
 
-/** All that is said aloud from the back seat, for whoever records it, each line once.
- *  @type {{ line: string[], tourist: boolean, old: boolean, her: boolean }[]} */
-export const LINES = [...REMARKS, ...TIPS.map((say) => ({ say }))].flatMap(({ say, answers = [], tourist = false, old = false, her = false }) => [...new Map([say, ...answers.map(([, reply]) => reply)].map((line) => [line[0], { line, tourist, old, her }])).values()]);
+/** All that is said aloud from the back seat, for whoever records it, each line of a remark once.
+ *  @param {{ say: string[], answers?: any[][], tourist?: boolean, old?: boolean, her?: boolean }[]} list
+ *  @returns {{ line: string[], tourist: boolean, old: boolean, her: boolean }[]} */
+export const lines = (list) => list.flatMap(({ say, answers = [], tourist = false, old = false, her = false }) => [...new Map([say, ...answers.map(([, reply]) => reply)].map((line) => [line[0], { line, tourist, old, her }])).values()]);
+export const LINES = lines([...REMARKS, ...TIPS.map((say) => ({ say }))]);
 
 const AGREE = /(^| )(παρτε|παρε|δαγκωστε|δοκιμαστε|φατε|ανοιξτε|αμε|yes|sure|take|go ahead)( |$)/; // that is a yes as well
 

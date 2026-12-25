@@ -141,4 +141,7 @@ const radio = [
   'ΚΑΣΕΤΑ',
 ];
 
-export default { people, dealers, openers, openersEn, talks, tourist, hers, ranks, snack, radio };
+/** For those who write what passengers say while they talk (lib/talk/ask.ts). They know the city without being told. */
+const prompt = { name: 'Athens', a: 'an Athens' };
+
+export default { prompt, people, dealers, openers, openersEn, talks, tourist, hers, ranks, snack, radio };

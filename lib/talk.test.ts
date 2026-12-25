@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { ABROAD } from '../src/game/tales.js';
 import { Again } from './talk/again';
 import { answer, enough } from './talk/answer';
-import { court, scene, type Question } from './talk/ask';
+import { JUDGE, PASSENGER, court, quickAsk, scene, type Question } from './talk/ask';
 import { services, type Quick, type Services, type Trial } from './talk/services';
 
 const said = (...lines: string[]) => lines.map((text, i) => ({ who: i % 2 ? ('p' as const) : ('d' as const), text }));
@@ -49,6 +49,13 @@ test('two small things about the passenger are known all the way, and whoever gi
   assert.ok(scene(q({ person })).kept[0].includes('<facts>has no car; has a clarinet</facts>') && !scene(q()).kept[0].includes('<facts>'));
   assert.ok(court(talk, person).startsWith('<passenger>Μαρίνα, a yoga teacher. A woman.</passenger>\n<conversation>\nDriver: Πάμε.'));
   assert.ok(court(talk).startsWith('<conversation>')); // a page from before it was sent
+});
+test('whoever writes for a passenger is told which city this is, and what is different there', () => {
+  const person = { name: 'Πάνος', about: 'works in a bank' }, talk = said('Πάμε.'), away = { ...person, away: true };
+  assert.ok(![PASSENGER.athens, JUDGE.athens, quickAsk().taxi.instructions].some((t) => /undefined|Thessaloniki/.test(t)) && PASSENGER.athens.startsWith('You play a passenger in the back seat of an Athens taxi.'));
+  for (const t of [PASSENGER.thessaloniki, JUDGE.thessaloniki]) assert.ok(!/undefined|Athens (taxi|cab)/.test(t) && t.includes('a Thessaloniki taxi') && t.includes('«με είπε»') && t.includes('Tempi'));
+  assert.ok(scene(q({ city: 'thessaloniki', person: away, rumour: 'x' })).kept[0].includes('You are not from here') && court(talk, away, 'thessaloniki').includes('You are not from here'));
+  assert.ok(!scene(q({ city: 'thessaloniki', person })).kept[0].includes('not from here') && !scene(q({ person: away })).kept[0].includes('not from here'));
 });
 test('for the log it is known when Claude began, and when its first word was there', async () => {
   for (const x of [fake({ marks, reply: true }), fake({ way: 'other', marks })]) { // the second is started twice, and the second time counts

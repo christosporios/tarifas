@@ -10,6 +10,8 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
+import { FIRST } from '../../src/cities/signs.js';
+import type { Id } from '../city';
 import { JUDGE, MARKS, PASSENGER, WHICH, court, noAsk, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
 import { APPEAL, DOUBTS, GAME, OFTEN, ROLE, RULING, SIEVE, asked, type Heard, type Ruling } from './referee';
 import { RATE, VOICE } from './voices';
@@ -105,7 +107,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     async quick(q: Question): Promise<Quick> {
       const said = q.talk.at(-1)!.text, before = q.talk.at(-2)?.text || '';
-      const a = await jev({ passenger_said: before, driver_said: said, already_asked: q.asked }, { ...quickAsk, ...(MAYBE.test(said) && outAsk), ...(q.fresh && noAsk) }, 1400), ten = (s: { score: number }) => Math.round((s.score / 3) * 100) / 10;
+      const a = await jev({ passenger_said: before, driver_said: said, already_asked: q.asked }, { ...quickAsk(q.city), ...(MAYBE.test(said) && outAsk), ...(q.fresh && noAsk) }, 1400), ten = (s: { score: number }) => Math.round((s.score / 3) * 100) / 10;
       return {
         theme: a.theme.choice === 'none' ? null : a.theme.choice,
         way: a.no?.noul > 0.5 ? 'no' : a.out?.noul > 0.5 ? 'out' : a.lost.noul > 0.38 ? (WHICH.test(said) ? 'turn' : a.way.choice) : null,
@@ -118,7 +120,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       };
     },
     /** The passenger's own words, piece by piece. begun: called when Claude has read it all and begins. It may think for a moment before the first word. The last one is only for trying something else than what players hear. */
-    async *think(q: Question, signal: AbortSignal, begun = () => {}, { model = MODEL, effort = 'low', rules = PASSENGER, add = '', thinks = true, mark, aside }: Trial = {}) {
+    async *think(q: Question, signal: AbortSignal, begun = () => {}, { model = MODEL, effort = 'low', rules = PASSENGER[q.city || FIRST], add = '', thinks = true, mark, aside }: Trial = {}) {
       const { kept, now: last } = scene(q), now = last + (add && '\n' + add), text = (t: string) => ({ type: 'text' as const, text: t }), cache_control = { type: 'ephemeral' as const };
       const s = (await client()).beta.messages.stream({
         // nobody stands in for the small one
@@ -159,8 +161,8 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         bill(u, WRITERS[model]);
       }
     },
-    async judge(talk: Said[], person?: Person): Promise<Verdict> {
-      const m = await small<Verdict>({ rules: JUDGE, content: court(talk, person), schema: MARKS, what: 'verdict' });
+    async judge(talk: Said[], person?: Person, city: Id = FIRST): Promise<Verdict> {
+      const m = await small<Verdict>({ rules: JUDGE[city], content: court(talk, person, city), schema: MARKS, what: 'verdict' });
       for (const k of ['absurd', 'real', 'taxi', 'funny'] as const) m[k] = Math.min(10, Math.max(0, m[k]));
       return m;
     },
