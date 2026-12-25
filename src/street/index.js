@@ -21,7 +21,7 @@ import { Seller, tray } from './seller.js';
 import { Chestnuts, cone } from './chestnuts.js';
 import { bottle, flatcap, mop, Washer } from './washer.js';
 import { Fireworks } from './fireworks.js';
-import { fir } from './fir.js';
+import { fir, nutcracker } from './fir.js';
 import { evzone, Evzones } from './evzones.js';
 import { checkModels, Police } from './check.js';
 import { guardModels, Guards } from './guards.js';
@@ -49,7 +49,7 @@ export class Street {
     this.today();
     const print = printSheet();
     yield;
-    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), cone: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...coffeeModels(), palm: palmModel(hand) }, Math.round(1100 * this.k), g.vehicles.blobMat, g.city);
+    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(LOOK.life.xmas.nutcrackers.length && { nutcracker: nutcracker() }), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), cone: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...coffeeModels(), palm: palmModel(hand) }, Math.round(1100 * this.k), g.vehicles.blobMat, g.city);
     yield;
     this.puffs = new Puffs(g.scene, g.sky, 190);
     this.folk = new Folk(g.scene, g.people, this.k);
@@ -80,7 +80,7 @@ export class Street {
     this.washer = new Washer(this);
     this.palms = new Palms(this);
     yield;
-    this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
+    if (LOOK.life.evzones) this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
     yield;
     if (this.december) yield* this.feast();
     /** What the driver and the passenger have just seen, newest last: { el, en, theme, at: { x, z, time } }. */
@@ -128,7 +128,7 @@ export class Street {
     this.closed.update(playing);
     this.guards.update();
     this.police.update(playing ? dt : 0, playing);
-    this.evzones.update();
+    this.evzones?.update();
     this.night.update(playing ? dt : 0, playing);
     this.grannies.update(dt, this.frame);
     this.grills.update(dt, this.frame);
@@ -151,7 +151,7 @@ export class Street {
       m.visible = on;
     }
     this.closed.warm(on);
-    this.evzones.warm(on);
+    this.evzones?.warm(on);
     if (!on) puffs.lay(), things.cull(this.g.car.x, this.g.car.z, 1);
   }
   /** The nearest church counts the hour. Every third one: an hour is over in less than a minute. */

@@ -303,7 +303,7 @@ for (const e of els.values()) {
   if (/_link$/.test(t.highway)) hw = Math.min(hw, 3);
   ways.push({
     nodes, pts: p, cls: cls[0], speed: parseInt(t.maxspeed) || cls[2], hw, one, lanes,
-    name: (t.name || '').trim(), en: (t['name:en'] || t.int_name || '').trim(),
+    name: PLACE.spelt?.[(t.name || '').trim()] ?? (t.name || '').trim(), en: (t['name:en'] || t.int_name || '').trim(),
     tags: t,
     priv: /^(private|no)$/.test(t.access || t.motor_vehicle || ''), wire: t.trolley_wire === 'yes' ? 1 : 0, bus: t.oneway === '-1' ? 0 : busLanes(t),
   });

@@ -1,5 +1,9 @@
 // How Athens looks, apart from its map: for the page alone. Shared code knows it as LOOK from '#look'. What has to be built by hand is in dress.js.
+import life from './life.js';
+
 export default {
+  /** What stands and who is about in its streets (src/street). */
+  life,
   /** The hills round it (src/world/hills.js), made by tools/hills.mjs and tools/fetch-hills.py: their form, what grows there, and how the slopes lean. */
   hills: {
     shape: new URL('./hills/shape.bin', import.meta.url),

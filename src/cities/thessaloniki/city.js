@@ -14,6 +14,7 @@ export default {
   land: { half: 38000, net: 1024 }, // as far as Olympus, which stands nearer than it is: tools/fetch-hills.py
   cab: { paint: 0x0b2f78, roof: 0xf0f0ec, line: [0.72, 0.42, 0.09], bonnet: 0x08235f }, // dark blue under a white roof
   plates: { cars: 'NA NB NE NZ NH NI NK NM NN NO NP NT NY NX', cabs: 'N' },
+  late: false,
   quarters,
   files: 'thessaloniki/',
 };

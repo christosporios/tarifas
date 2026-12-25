@@ -1,13 +1,14 @@
-// The turn of the year over the Acropolis and Lycabettus. Which shell goes up when, and what it becomes, is a list in season.js: from the city's
+// The turn of the year over the city: in Athens over the Acropolis and Lycabettus. Which shell goes up when, and what it becomes, is a list in season.js: from the city's
 // clock everybody sees the same ones at the same moment. All of them are one batch of points that the card moves by itself; the page only says how
 // old each shell is. The first salvo falls into the late afternoon, so it leaves coloured smoke; at night there is hardly any of it.
 import * as THREE from 'three';
-import { aloft, KINDS, SHELLS, until } from '../game/season.js';
+import { LOOK } from '#look';
+import { aloft, KINDS, shells, until } from '../game/season.js';
 import { EYES } from '../picture/quad.js';
 import { U } from '../world/materials.js';
 
 const SLOTS = 32, SOUND = 343; // shells at once, at most; metres a second
-const LAST = SHELLS.at(-1).at + 20;
+const SHELLS = shells(LOOK.life.rockets), LAST = SHELLS.at(-1).at + 20;
 
 export class Fireworks {
   constructor(street) {
@@ -91,7 +92,7 @@ export class Fireworks {
     if (now < -12 || now > LAST) return void (this.mesh.visible &&= this.st.frame < 4);
     if (playing && now > 0 && !this.noted) (this.noted = true), this.g.record.note('fireworks');
     this.hear(now);
-    const up = aloft(now), { from, to, hue, hue2 } = this.uni, set = (v, a, w) => v.set(a[0], a[1], a[2], w);
+    const up = aloft(SHELLS, now), { from, to, hue, hue2 } = this.uni, set = (v, a, w) => v.set(a[0], a[1], a[2], w);
     for (const v of from.value) v.w = -99;
     for (const s of up) {
       const i = s.n % SLOTS;

@@ -19,6 +19,8 @@ export default {
   cab: { paint: 0xeaa800, roof: null, line: [0.008, 0.014, 0.1], bonnet: 0xeaa800 },
   /** How number plates begin there (https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Greece), in Latin letters, and the one that comes after TA on those of the cabs. */
   plates: { cars: 'IB IE IZ IH IK IM IO IP IT IY ZZ ZH ZK ZM ZE ZI ZO YA YB YE YZ YH XZ XE XM OZ OT OX ZN YI YK YM', cabs: 'ABEZH' },
+  /** Does src/street/late.js know its nights? */
+  late: true,
   /** Its parts with a look of their own. */
   quarters,
   /** Its folder in public/. That of Athens has none: the first city, and whoever has its map already need not download it again. */

@@ -1,7 +1,10 @@
 // How Thessaloniki looks, apart from its map. See ../athens/look.js.
+import life from './life.js';
+
 const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from November to May there is snow on Olympus
 
 export default {
+  life,
   /** Olympus and Πιέρια across the gulf, Χορτιάτης behind the city, Πάικο and Κερκίνη in the north: tools/fetch-hills.py and tools/hills.mjs. */
   hills: {
     shape: new URL('./hills/shape.bin', import.meta.url),
