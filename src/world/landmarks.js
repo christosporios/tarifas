@@ -6,7 +6,7 @@ import { early, load } from '../files.js';
 import { fit, spent } from './photo.js';
 import { mirrored } from './round.js';
 import { STONE } from './grain.js';
-import { LEAN, SMALL } from '../level.js';
+import { ELDER, LEAN, SMALL } from '../level.js';
 import { ladder, once } from './lean.js';
 import { gently, inSteps } from '../breathe.js';
 import { casts, CLOSE, MIDDLE } from './rings.js';
@@ -278,8 +278,11 @@ function lettering(signs, mats) {
   return m;
 }
 
-/** The wall kind SHOP of tools/site.mjs, only where a city has it (LOOK.windows): the others need not wait for a longer shader. */
-const SHOPS = LOOK.windows ? `} else if (kind > 16.5) { // a shop window that one looks into, in metres: shelves at the back, things on show in front, lamps on all day; three panes to a shop
+/** The wall kind SHOP of tools/site.mjs, only where a city has it (LOOK.windows): the others need not wait for a longer shader. Older iPhones get a plain pane (ELDER in level.js). */
+const PANE = `} else if (kind > 16.5) {
+            inW = (1. - smoothstep(.46, .46 + w.x, abs(f.x - .5))) * smoothstep(.08, .1, f.y); inW = mix(inW, .85, far); diffuseColor.rgb = mix(vec3(.1, .095, .09), vec3(.3, .26, .2), inW); fShop = vec3(.3, .24, .16) * inW;
+          `;
+const SHOPS = !LOOK.windows ? '' : ELDER ? PANE : `} else if (kind > 16.5) { // a shop window that one looks into, in metres: shelves at the back, things on show in front, lamps on all day; three panes to a shop
             vec3 N = normalize(vNo), T = vec3(-N.z, 0., N.x), V = -vViewPosition * mat3(viewMatrix);
             float al = dot(vM, T);
             vec2 m = vec2(length(vec2(dFdx(al), dFdy(al))), length(vec2(dFdx(vM.y), dFdy(vM.y)))) / (vec2(length(vec2(dFdx(vW.x), dFdy(vW.x))), length(vec2(dFdx(vW.y), dFdy(vW.y)))) + 1e-7);
@@ -316,7 +319,7 @@ const SHOPS = LOOK.windows ? `} else if (kind > 16.5) { // a shop window that on
             diffuseColor.rgb = mix(mix(vec3(.07, .065, .06), vec3(.33, .32, .3), step(.5, look)), back * .5, inW);
             fShop = back * vec3(1., .86, .66) * inW * mix(.05, 1., lamp);
             fLit = 0.; inW *= .45; // panes in the shade of an arcade mirror no sky
-          ` : '';
+          `;
 const stone = (mats) => mats.lit('landmark', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wall; varying vec3 vW; varying vec3 vM; varying vec3 vNo;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vW = wall; vNo = normal;');
