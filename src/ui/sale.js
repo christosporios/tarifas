@@ -12,7 +12,7 @@ const foot = (passes, print, also = '') => `<footer>${passes.map((p) => `<button
 const PAGES = {
   talk: ({ passes, plain }) => `<div class="page">
     <h2>${plain ? 'Με κουβέντα' : 'Χωρίς ουρά'}</h2>
-    <p class="lead">${plain ? 'Μιλάτε με τους πελάτες και μπαίνετε χωρίς ουρά.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν.'}</p></div>
+    <p class="lead">${plain ? 'Μιλάτε με τους πελάτες και μπαίνετε πάντα χωρίς ουρά.' : 'Μπαίνετε πάντα αμέσως, όσοι κι αν περιμένουν.'}</p></div>
     ${foot(passes, small('', ' <a href="/aporrito" target="_blank">Τι κρατάμε</a>'), TICKET)}`,
   fine: ({ fine, paid }) => `<img class="beads" src="/cab/beads.webp" alt="Χρυσό κομπολόι με μπλε φούντα" width="394" height="1718">
     <div class="page">

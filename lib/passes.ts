@@ -4,8 +4,8 @@ import * as FINE from '../src/game/fine.js';
 export type Pass = { hours: number; cents: number; fine?: boolean; was?: number }; // was: the price for everybody else
 export const PLAIN: readonly Pass[] = [{ hours: 168, cents: 290 }, { hours: 720, cents: 430 }];
 export const DEAR: Pass = { hours: FINE.HOURS, cents: FINE.CENTS, fine: true };
-/** The month for less, once, for whoever has driven for so many seconds and has no pass (soon() in lib/pay.ts). That it is two hours they read on a receipt (src/ui/hud.js). The price is the owner's choice. After VAT and Stripe 1.94 is left of 2.90, which is 314 answers at what one took on 25 December 2026 (lib/money.ts). */
-export const DEAL: Pass = { ...PLAIN[1], cents: 290, was: PLAIN[1].cents }, DRIVEN = 2 * 3600;
+/** The month for less, once, for whoever has driven for so many seconds and has no pass (soon() in lib/pay.ts). That it is two hours they read on a receipt (src/ui/hud.js). The price is the owner's choice. After VAT and Stripe 2.40 is left of 3.50, which is 387 answers at what one took on 25 December 2026 (lib/money.ts). */
+export const DEAL: Pass = { ...PLAIN[1], cents: 350, was: PLAIN[1].cents }, DRIVEN = 2 * 3600;
 /** What there is for them: that one, and of the others what costs less still. */
 export const REDUCED: readonly Pass[] = [...PLAIN.filter((p) => p.cents < DEAL.cents), DEAL];
 

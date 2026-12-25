@@ -66,14 +66,14 @@ test('whoever has driven for two hours gets the month for less, once', async () 
   assert.ok((await soon(A))! >= DRIVEN - 3600 - 66);
   await shift(9000, 3600);
   assert.equal(await soon(A), 0);
-  assert.deepEqual([DEAL, reduced(DEAL), reduced(PLAIN[0]), reduced(PLAIN[1]), wanted(DEAL)], [{ hours: 720, cents: 290, was: 430 }, true, false, false, null], 'only by way of soon()');
-  assert.deepEqual(REDUCED, [DEAL], 'the week costs as much and is no choice beside it');
+  assert.deepEqual([DEAL, reduced(DEAL), reduced(PLAIN[0]), reduced(PLAIN[1]), wanted(DEAL)], [{ hours: 720, cents: 350, was: 430 }, true, false, false, null], 'only by way of soon()');
+  assert.deepEqual(REDUCED, [PLAIN[0], DEAL], 'the week costs less still');
   const id = await buy(A, { hours: '720' }, DEAL.cents);
   assert.deepEqual([await left(A), await soon(A)], [720, null]);
   await revoke((await rows<{ payment: string }>(sql`select payment from passes where id = ${id}`))[0].payment);
   assert.equal(await soon(A), 0, 'their money went back, and so they have not had it');
   await buy(A, { hours: '168' }, 290);
-  assert.equal(await soon(A), 0, 'the week for the same money is something else');
+  assert.equal(await soon(A), 0, 'the week is something else');
 });
 test('what was sold before keeps its hours', async () => {
   for (const [more, cents, hours] of [[{}, 270, 24], [{ hours: '8' }, 120, 8], [{ hours: '4' }, 120, 4], [{ hours: '48' }, 270, 48], [{ hours: '4' }, 190, 4], [{ hours: '48' }, 320, 48], [{ pass: 'excellence' }, 550, 48], [{ hours: '168', pass: 'excellence' }, 550, 168]] as const) {
