@@ -9,7 +9,8 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 | `ground.js` | what the workers lay over the pieces: rails, greens, yards, arrows, rim, building sites, parts drawn by hand (`GROUND` from `#ground`) | workers, tools |
 | `look.js` | how it looks apart from its map (`LOOK` from `#look`): see below | the page |
 | `quarters.js` | parts of the city with walls, shops, awnings and clothes of their own | everybody |
-| `talk.js` | what passengers say and where they go, what they know of the city, the radio stations, shop names. `swap` and `dialect`: how lines that all cities share are said here. `draft: true`: nothing of it is recorded yet | page and web: `TALK` from `#talk` |
+| `talk.js` | what passengers say and where they go, what they know of the city, the radio stations, shop names. `swap` and `dialect`: how lines that all cities share are said here. `places`: where passengers want to go, for a city whose places did not come with the first recordings. `draft: true`: nothing of it is recorded yet | page and web: `TALK` from `#talk` |
+| `said.json` | the recordings of what is said here only, and their seconds. Made by `tools/said.ts`; the sounds are in `public/spoken` | the web: `lib/spoken.ts` |
 | `coast.js` | the outline for the small maps, made by `tools/small-map.mjs` | the page |
 | `enter*.js`, `game.js`, `map.js`, `worker.js` | the ways in: copy them | the bundler |
 

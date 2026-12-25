@@ -6,6 +6,8 @@ export const signed = (to) => { const [name, where] = to.split(', ').map((t) => 
 /** The ways a passenger asks for a place. Recordings are found by these words. */
 export const asks = (to) => { const To = to[0].toUpperCase() + to.slice(1); return [`Καλησπέρα! ${To}, παρακαλώ.`, `Γεια σας, πάμε ${to};`, `${To}, όσο πιο γρήγορα γίνεται.`]; };
 export const asksEn = (en) => `To ${en}, please.`;
+/** How they explain where something is, by a place that everybody knows: right next to it, near it, further on. Without what comes after it, and found by these words as well. */
+export const beside = (to, en) => [[`Δίπλα ${to}`, `Right next to ${en}`], [`Κοντά ${to}`, `Near ${en}`], [`Λίγο πιο πέρα, αν ξέρετε να πάτε ${to}`, `A bit further on, if you know ${en}`]];
 /** The same for any other place with a name, and for an address. no: the number, 12Α as well, at: in which town, in the south. */
 const ON = [[/^Ιερά Οδός$/, 'στην Ιερά Οδό'], [/^Πλατεία /, 'στην πλατεία '], [/^Πάροδος /, 'στην πάροδο '], [/^Παράδρομος Λεωφόρου /, 'στον παράδρομο της '], [/^(?=Ακτή |Παλαιά )/, 'στην '], [/^/, 'στην οδό ']];
 export const asksPlace = (name, street) => { const [from, to] = ON.find(([like]) => like.test(street)); return `Καλησπέρα. ${name}, παρακαλώ. Είναι ${street.replace(from, to)}.`; };

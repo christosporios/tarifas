@@ -4,7 +4,7 @@
 // The places themselves: src/cities/<id>/doors.js.
 import { ROADS } from '#here';
 import { raised } from './decks.js';
-export { signed, asks, asksEn, asksPlace, asksDoor, goes, named } from './asks.js';
+export { signed, asks, asksEn, asksPlace, asksDoor, beside, goes, named } from './asks.js';
 
 const { guarded: GUARDED, towns: TOWNS } = ROADS;
 export const { doors: DOORS, places: PLACES, southern: SOUTHERN, sights: SIGHTS } = ROADS;
