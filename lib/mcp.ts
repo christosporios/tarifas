@@ -152,7 +152,7 @@ export const TOOLS: Record<string, Tool> = {
           what: KINDS[what][1], players, times, first_in_these_days: when(since), ...(wait !== null && { median_seconds_waited: Math.round(wait) }),
           what_they_did: { columns: ['what', 'players', 'times'], rows: how.map((h) => [h.how, h.players, h.times]) }, by_day: { columns: ['day', 'players', 'times'], rows: by.map((d) => [d.day, d.players, d.times]) },
         })), nobody_yet: (Object.keys(KINDS) as Kind[]).filter((k) => !small.some((m) => m.what === k)).map((k) => KINDS[k][1]) },
-        in_the_city: { minutes_per_row: RANGES[crowd_days as Range], columns: ['from', 'most driving', 'most waiting'], rows: crowd.list.map((m) => [when(m.from), m.online, m.waiting]), queue_counted_since: when(crowd.since) },
+        in_the_city: { minutes_per_row: RANGES[crowd_days as Range], columns: ['from', 'most driving', 'most waiting', 'most of both in one minute'], rows: crowd.list.map((m) => [when(m.from), m.online, m.waiting, m.full.online + m.full.waiting]), queue_counted_since: when(crowd.since) },
         from_the_centre: {
           means: `How far from Syntagma people drove, and how far the rides went, over the same days as in_the_city. hours: driven by all together. half_within_km: half of that time was nearer. then the percent of it in each ring round Syntagma. rides: paid ones. half_of_rides_under_km: driven, not as the crow flies. percent_of_rides_over_${LONG_RIDE}_km: the long ones`,
           columns: ['from', 'hours', 'half_within_km', ...RINGS.map((k, i) => `percent_${RINGS[i - 1] ?? 0}_to_${k}_km`), `percent_beyond_${RINGS.at(-1)}_km`, 'rides', 'half_of_rides_under_km', `percent_of_rides_over_${LONG_RIDE}_km`],

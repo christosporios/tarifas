@@ -3,6 +3,7 @@
 :root {
   color-scheme: light;
   --cab: #f2b008; --ink: #1b1a17; --soft: #5f5d57; --rule: #e2dfd7; --wash: #f4f2ec; --data: #1f57c3; --sign: #123f94; --bad: #b3261e;
+  --queue: #d98e04;
   --cond: "Avenir Next Condensed", "Helvetica Neue", "Arial Narrow", Arial, sans-serif; /* only for figures and capitals: at this weight its μ and Δ are thicker than its other Greek letters on a Mac */
   --head: Commissioner, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
   --text: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
@@ -183,8 +184,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .tile small { font-size: 13px; color: var(--soft); }
 a.tile:hover { border-color: var(--ink); }
 .bad { color: var(--bad); }
-section > * + .two, section > .heads { margin-top: 18px; }
-section > .two + p { margin-top: 14px; }
+section > * + :is(.two, figure), section > .heads { margin-top: 18px; }
+section > :is(.two, figure) + p { margin-top: 14px; }
 .heads { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 .heads div { display: flex; flex-direction: column-reverse; }
 .heads dt { font-size: 13px; color: var(--soft); }
@@ -219,6 +220,11 @@ section > .two { gap: 28px 44px; }
 
 figure { margin: 0; }
 figcaption { margin-bottom: 14px; }
+figcaption:has(.kinds) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; }
+figcaption:has(.kinds) h3 { flex: 1 0 100%; }
+.kinds { display: flex; flex-wrap: wrap; gap: 2px 16px; list-style: none; font-size: 13px; }
+.kinds i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--data); }
+.kinds li + li i { background: var(--queue); }
 .plot { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; }
 .scale { position: relative; height: 170px; width: 40px; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .scale span { position: absolute; right: 0; translate: 0 50%; }
@@ -228,9 +234,12 @@ figcaption { margin-bottom: 14px; }
 .col { position: relative; flex: 1; min-width: 0; }
 .col i { position: absolute; left: 50%; translate: -50% 0; width: calc(100% - 2px); max-width: 24px; background: var(--data); border-radius: 4px 4px 0 0; }
 .col .minus { background: #c4473c; border-radius: 0 0 4px 4px; }
+.col .under { border-radius: 0; }
+.col .over { background: var(--queue); }
 .col > b { position: absolute; left: 50%; translate: -50% 0; font-size: 13px; line-height: 1.2; white-space: nowrap; }
 .col:hover i, .col:focus i { background: #123f94; }
 .col:hover .minus, .col:focus .minus { background: #8f231a; }
+.col:hover .over, .col:focus .over { background: #a96c00; }
 .col:focus { outline: none; }
 .col:focus-visible { outline: 2px solid var(--data); outline-offset: 0; }
 .tip { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.35; padding: 6px 10px; border-radius: 3px; white-space: nowrap; pointer-events: none; visibility: hidden; }

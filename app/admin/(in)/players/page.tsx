@@ -8,6 +8,7 @@ import { KINDS, type Kind, type Met } from '@/lib/events';
 import type { Level } from '@/lib/levels';
 import { FIRST } from '@/src/cities/signs.js';
 import { Columns, Steps } from '../charts';
+import { Crowd } from '../crowd';
 import { small, spread, sums } from '../kept';
 import { CLOCK, DAY, at, dayName, n1, pick } from '../say';
 
@@ -17,23 +18,16 @@ export const metadata: Metadata = { title: 'Παίκτες' };
 const Back = ({ back, days, to }: { back: Range; days: number; to: string }) => <nav className="pick" aria-label="Διάστημα">{([[1, '24 ώρες'], [7, '7 μέρες'], [30, '30 μέρες']] as const).map(([d, name]) => <Link key={d} href={`/admin/players?days=${days}&crowd=${d}#${to}`} scroll={false} aria-current={d === back ? 'true' : undefined}>{name}</Link>)}</nav>;
 
 /** How many were driving and how many were waiting. */
-function Crowd({ list, since, back, days }: { list: Moment[]; since: number | null; back: Range; days: number }) {
+function City({ list, since, back, days }: { list: Moment[]; since: number | null; back: Range; days: number }) {
   const when = (m: Moment) => `${back > 1 ? at(m.from, DAY) + ', ' : ''}${at(m.from, CLOCK)}–${at(m.to, CLOCK)}`;
   const ticks = [0, 1, 2, 3, 4].map((i) => at(list[Math.round((i * (list.length - 1)) / 4)].from, back > 1 ? DAY : CLOCK));
-  const top = (what: 'online' | 'waiting') => {
-    const m = list.reduce((a, b) => (b[what] > a[what] ? b : a));
-    return m[what] ? `Οι πιο πολλοί μαζί: ${n1(m[what])}, ${when(m)}` : 'Κανείς σε αυτό το διάστημα';
-  };
   return (
     <section id="crowd">
       <div className="head">
         <h2>Πόσοι μαζί, και πόσοι στην ουρά</h2>
         <Back back={back} days={days} to="crowd" />
       </div>
-      <div className="two">
-        <Columns title="Οδηγούσαν" sub={top('online')} data={list.map((m) => ({ at: when(m), n: m.online }))} unit={['οδηγός', 'οδηγοί']} ends={ticks} />
-        <Columns title="Περίμεναν" sub={top('waiting')} data={list.map((m) => ({ at: when(m), n: m.waiting }))} unit={['στην ουρά', 'στην ουρά']} ends={ticks} />
-      </div>
+      <Crowd list={list} when={when} ends={ticks} />
       {(since === null || since > list[0].from) && <p className="soft small">Η πόλη μετράει την ουρά κάθε λεπτό {since === null ? 'μόλις πάρει αυτή την έκδοση' : `από ${at(since, { ...DAY, ...CLOCK })}`}. Για πριν φαίνονται μόνο όσοι τελικά μπήκαν, όχι όσοι βαρέθηκαν και έφυγαν.</p>}
     </section>
   );
@@ -145,7 +139,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players'>
         </section>
         <Columns title="Τι ώρα παίζουν" sub="Βάρδιες ανά ώρα, ώρα Αθήνας" data={s.hours.map((h) => ({ at: `${h.hour}:00–${h.hour + 1}:00`, n: h.shifts }))} unit={['βάρδια', 'βάρδιες']} ends={['0:00', '6:00', '12:00', '18:00', '24:00']} />
       </div>
-      <Crowd {...crowd} back={back} days={days} />
+      <City {...crowd} back={back} days={days} />
       <Afar {...away} back={back} days={days} of={id === FIRST ? 'το Σύνταγμα' : 'το κέντρο'} />
       <Road list={road} daily={s.daily} all={now.players} days={days} />
       <div className="two">
