@@ -88,7 +88,7 @@ export class Menu {
         <button class="dumb" hidden>Οδηγήστε χωρίς κουβέντα</button>
         <p class="need" role="status"></p>
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
-        <section class="offer"><p>&nbsp;</p><div class="tickets two">${BLANK}${BLANK}</div></section>
+        <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="own" hidden>Τα κλειδιά σας</button><button class="who"></button></nav>
         <p class="foot"><a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
@@ -258,13 +258,12 @@ export class Menu {
   /** What one can buy from here, as tickets. Each grows into the page about it, which is fetched only now, with the one for paying behind it: whoever has nothing to buy never hears of them. */
   offer({ passes, fine, paid, plain }) {
     const list = DEAF ? [] : [
-      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν.', price: passes[0].cents, from: passes.length > 1, hours: passes.length > 1 ? '' : lasts(passes[0].hours) }, // with several lengths the page behind it says which
+      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως.', price: passes[0].cents, hours: lasts(passes[0].hours) }, // the page behind it has the longer one
       fine && { kind: 'fine', name: fine.name.replace(/^Ταρίφας /, ''), says: `${paid ? 'Από τώρα και' : passes ? 'Τα ίδια,' : 'Κουβέντα,'} ${fine.brief}.`, price: fine.cents, hours: `${paid ? '+' : ''}${lasts(fine.hours)}` },
     ].filter(Boolean), e = this.at('.offer'), into = e.lastChild;
     e.hidden = !list.length;
-    e.firstChild.innerHTML = plain && passes ? '<span>Οι πελάτες θέλουν ιστορίες:</span> <span>όσο πιο τρελές, τόσο μεγαλύτερο το τιπ.</span>' : '';
     into.className = 'tickets ' + (list.length === 1 ? 'one' : 'two');
-    into.innerHTML = list.map((t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${t.from ? '<small>από</small> ' : ''}${euros(t.price)}</strong><small>${t.hours}</small></em></button>`).join('');
+    into.innerHTML = list.map((t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${euros(t.price)}</strong><small>${t.hours}</small></em></button>`).join('');
     if (!list.length) return;
     this.shop ??= import('./sale.js').catch(() => (this.shop = null)); // the next press tries again
     void this.shop.then(early);

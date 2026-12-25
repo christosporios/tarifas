@@ -168,9 +168,8 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .again .wipe, .menu:not(.again) .old > :not(.wipe) { display: none; }
 
 /* what one can buy: two tickets. Each grows into the page about it (sheet.js, sale.js). --tear: from the bottom to where the price is torn off */
-.offer > p { margin: 16px 0 10px; font-size: 15px; line-height: 1.35; font-weight: 700; }
-:is(.about .lead, .offer > p) > span { display: inline-block; }
-.offer > p:empty { margin: 14px 0 0; }
+.offer { margin-top: 14px; }
+.about .lead > span { display: inline-block; }
 .menu:not(.told) .offer { visibility: hidden; } /* its room is kept: nothing jumps when the server has spoken */
 .tickets { display: grid; gap: 10px; }
 .tickets.two { grid-template-columns: 1fr 1fr; }
@@ -184,7 +183,6 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .tick em { display: flex; align-items: center; justify-content: space-between; margin: 0 14px; border-top: 2px dashed; font-style: normal; }
 .tick strong { font-size: 25px; font-weight: 900; letter-spacing: -.04em; color: var(--red); white-space: nowrap; }
 .tick small { font-size: 13px; font-weight: 600; white-space: nowrap; }
-.tick strong small { letter-spacing: 0; }
 .tick.fine { --gold: #e3c07a; position: relative; background: linear-gradient(115deg, #17165a, #2a41a4 60%, #17165a); color: #f3e9d2; }
 .tick.fine::before { content: ''; position: absolute; inset: 4px 0; border: 3px double var(--gold); border-width: 3px 0; pointer-events: none; }
 .tick.fine :is(b, strong) { color: #f6dda3; }
@@ -285,15 +283,13 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .ticket em { margin-left: 18px; padding: 3px 0 3px 20px; border-left: 2px dashed var(--gold); color: #f6dda3; font: 900 27px/1.2 var(--text); letter-spacing: -.04em; white-space: nowrap; }
 .ticket small { display: block; color: #f1e6cd; font: 600 11.5px/1.3 var(--text); letter-spacing: 0; }
 .ticket.fine:hover:not(:disabled) { background: #2b45ad; color: #fff; }
-.ticket.fine[hidden], .ticket .brief { display: none; }
+.ticket.fine[hidden] { display: none; }
 .ticket:disabled { opacity: .6; cursor: default; }
 .ticket.fine { padding: 10px 24px; font: inherit; }
 .door .ticket.fine { grid-column: 1 / -1; margin-top: 8px; }
 @media (min-width: 1000px) and (min-height: 501px) { .door .ticket.fine { grid-column: 1; } }
 @media (max-width: 720px), (max-height: 520px) {
   .door .ticket.fine { grid-column: 1 / 3; }
-  .ticket .long { display: none; }
-  .ticket .brief { display: block; }
   .ticket b { font-size: 18px; }
   .ticket em { margin-left: 12px; padding-left: 14px; font-size: 23px; }
 }
@@ -551,8 +547,7 @@ body:not(.gps) .with-gps { display: none !important; }
   .start { padding: 11px 18px 13px; font-size: 21px; }
   .old + .begin { margin-top: 26px; }
   .set .need, .set .nokeys { margin-top: 7px; font-size: 12.5px; }
-  .offer > p { margin: 9px 0 7px; font-size: 13px; }
-  .offer > p:empty { margin-top: 9px; }
+  .offer { margin-top: 9px; }
   .tick { --tear: 36px; }
   .tick > span { padding: 9px 13px 7px; }
   .tick b { font-size: 17px; }
@@ -623,7 +618,6 @@ body:not(.gps) .with-gps { display: none !important; }
   .start { padding: 16px 18px 18px; font-size: 25px; }
   .start:has(+ .other) { padding-inline: 14px 8px; font-size: min(5.45vw, 25px); line-height: 28px; }
   .other { padding: 0 12px; font-size: min(3.8vw, 16px); }
-  .offer > p { margin: 14px 0 10px; font-size: 14.5px; }
   .tick { --tear: 44px; }
   .tick > span { padding: 12px 14px 10px; }
   .tick b { font-size: 19px; }
@@ -646,7 +640,7 @@ body:not(.gps) .with-gps { display: none !important; }
   .menu:has(.pass:not([hidden])) { --title: min((100vw - 40px) / 3.7, 9vh); }
   .lead { margin-top: 8px; font-size: 15px; }
   .start { padding-block: 12px 14px; }
-  .offer > p { margin-block: 10px 8px; font-size: 13.5px; }
+  .offer { margin-top: 10px; }
   .tick { --tear: 38px; }
   .tick > span { padding: 9px 13px 8px; }
   .more { margin-top: 4px; }
@@ -654,6 +648,8 @@ body:not(.gps) .with-gps { display: none !important; }
 }
 @media (max-width: 374px) and (min-height: 521px) { /* 360 across: the whole address on one line with the rest */
   .foot { gap: 0 9px; }
+  .two .tick strong { font-size: 20.5px; }
+  .two .tick small { font-size: 11.5px; }
 }
 @media (max-width: 359px) and (min-height: 521px) { /* 320 across */
   .about .lead > span + span { display: none; }
@@ -679,7 +675,7 @@ body:not(.gps) .with-gps { display: none !important; }
 @media (max-height: 700px) and (min-height: 521px) and (min-width: 721px) {
   .menu, .sheet { --title: min(14vw, 17vh); }
   .start { padding-block: 13px 15px; }
-  .offer > p { margin-block: 11px 8px; font-size: 14px; }
+  .offer { margin-top: 11px; }
   .tick { --tear: 40px; }
   .tick > span { padding-block: 10px 8px; }
   .more { margin-top: 5px; }

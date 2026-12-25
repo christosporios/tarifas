@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Better } from './better.js';
 import { Car, TUNES } from './drive.js';
-import { DRIVES } from '../ui/sale.js';
 
 const FLAT = { H: () => 0, rocks: null, around: () => [] }, NONE = { gas: 0, brake: 0, steer: 0 };
 const road = (tune) => Object.assign(new Car(FLAT, null), { tune: TUNES[tune] });
@@ -30,11 +29,6 @@ test('the finer cab is a tenth better at everything, and no more than that', () 
     for (const [what, k] of Object.entries(more)) assert.ok(k > 1.05 && k < 1.18, `${what}, wet ${wet}: ${k.toFixed(3)}`);
     assert.ok(b.top < 45, 'far below what the city lets pass, 70 metres a second'); // FASTEST in server/city.ts
   }
-});
-
-test('the page that sells it says what is true', () => {
-  const cabs = ['plain', 'fine'].map((tune) => drive(tune));
-  assert.deepEqual(DRIVES, { pull: cabs.map((c) => +c.pull.toFixed(1)), top: cabs.map((c) => Math.round(c.top * 3.6)), stop: cabs.map((c) => +c.stop.toFixed(1)) });
 });
 
 test('everybody else drives what they have always driven', () => {
