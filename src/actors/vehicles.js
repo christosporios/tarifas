@@ -7,7 +7,7 @@ import { follow } from '../picture/motion.js';
 import { BMW, MAKES_GLSL, MERCEDES, ROWS, SKODA, badges } from './makes.js';
 import { PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
-import { LEAN } from '../level.js';
+import { ELDER, LEAN } from '../level.js';
 import { spent } from '../world/photo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lod } from '../world/lod.js';
@@ -22,7 +22,8 @@ import { TURNS } from './sway.js';
 const DARK = [0.012, 0.013, 0.015];
 // what a surface is: 0 plain, 3 taxi sign, 4 cabin, 5 lower body, 6 mirror housing
 const CABIN = 4, LOWER = 5;
-const SIGNS = { rows: 11 + ROWS + 1, width: 11 * 192 }; // of the picture with all that is written on cars
+const SIGNS = { rows: ELDER ? 11 : 11 + ROWS + 1, width: 11 * 192 }; // of the picture with all that is written on cars
+const NO = ELDER ? { type: 'vec2', take: 'vPaint = iPaint;', give: 'lines' } : { type: 'vec3', take: UNMOUNT, give: 'vec3(lines, plateNo)' }; // how the number of a car gets to its plates
 
 const SHAPES = {
   sedan: {
@@ -199,10 +200,12 @@ export class Vehicles {
       x.font = word ? `800 ${i ? 45 : 57}px "Arial Narrow", Arial` : '900 84px Arial';
       x.fillText(word || i, (i % 11) * 192 + 96, Math.floor(i / 11) * 72 + (i === 120 ? 52 : i ? 66 : 56), 177);
     }
-    x.fillStyle = '#000';
-    x.fillRect(0, 11 * 72, c.width, c.height);
-    badges(x, 11 * 72);
-    letters(x, (SIGNS.rows - 1) * 72, 72);
+    if (!ELDER) {
+      x.fillStyle = '#000';
+      x.fillRect(0, 11 * 72, c.width, c.height);
+      badges(x, 11 * 72);
+      letters(x, (SIGNS.rows - 1) * 72, 72);
+    }
     const sign = spent(new THREE.CanvasTexture(c));
     sign.anisotropy = 8;
     this.material = [...this.geo, this.goods[0]].map((g, k) => this.paint(k, g.userData.info, sign));
@@ -222,7 +225,7 @@ export class Vehicles {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>
           attribute vec3 surf; attribute vec3 hub; attribute vec2 lines; attribute vec3 iPaint; attribute vec4 iState;
-          varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vLin;`)
+          varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying ${NO.type} vLin;`)
         .replace('#include <beginnormal_vertex>', TURNS.normal)
         .replace('#include <begin_vertex>', `vec3 transformed = position;
           ${TURNS.wheels}
@@ -233,18 +236,17 @@ export class Vehicles {
             transformed = mix(vec3(-.1, .9, 0.), transformed, step(.5, mod(iState.w, 2.)));
           }
           ${TURNS.body}
-          vSurf = surf; vState = ${TURNS.state}; ${UNMOUNT} vLoc = position; vNor = normal; vLin = vec3(lines, plateNo);`);
+          vSurf = surf; vState = ${TURNS.state}; ${NO.take} vLoc = position; vNor = normal; vLin = ${NO.give};`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uNight, uWet; uniform sampler2D tNoise, tSign;
-          varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vLin;
+          varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying ${NO.type} vLin;
           float fR, fCoat; vec3 fE;
           const vec2 SIGNS = vec2(11., ${f(SIGNS.rows)});
           float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
           float ink(float d, float w){ return 1. - smoothstep(w, w + max(fwidth(d), .0012) * 1.2, abs(d)); }
           float fill(float d){ return 1. - smoothstep(-.5, .5, d / max(fwidth(d), 1e-4)); }
-          ${PLATE_GLSL}
-          ${MAKES_GLSL(k, SIGNS.rows, SIGNS.width)}`)
+          ${ELDER ? '' : PLATE_GLSL + MAKES_GLSL(k, SIGNS.rows, SIGNS.width)}`)
         .replace('#include <color_fragment>', `
           vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
           float says = floor(vState.w + .5), licence = floor(says / 32.);
@@ -311,10 +313,10 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
             // grille, lower intake, fog lamps
             float gy = ${f(I.tall ? 0.7 : 0.575)};
             float gr = fill(rr(vec2(az, p.y - gy), vec2(.36, .062), .03)) * front;
-            ivec2 make = makeOf(vLin.z, vState.z > 50.);
+            ${ELDER ? 'vec3 bars = mix(vec3(.006), vec3(.05), smoothstep(.35, .65, abs(fract((p.y - gy) / .024) - .5) * 2.));' : `ivec2 make = makeOf(vLin.z, vState.z > 50.);
             vec2 slat = vec2(p.z / .036, (p.y - gy) / .024);
             vec3 bars = mix(vec3(.006), vec3(.05), smoothstep(.35, .65, abs(fract(make.x == ${SKODA} || make.x == ${BMW} ? slat.x : slat.y) - .5) * 2.));
-            if (make.x == ${BMW}) gr *= fill(.022 - az); // two kidneys
+            if (make.x == ${BMW}) gr *= fill(.022 - az); // two kidneys`}
             base = mix(base, bars, gr); base = mix(base, vec3(.42), ink(rr(vec2(az, p.y - gy), vec2(.365, .067), .032), .004) * front);
             float inl = fill(rr(vec2(az, p.y - .335), vec2(.62, .05), .03)) * front;
             base = mix(base, mix(vec3(.004), vec3(.03), step(.5, fract(p.y / .02))), inl);
@@ -344,7 +346,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
               float gilt = (ink(p.y - .7, .013) + ink(p.y - .668, .0035)) * side * step(L1 + .3, p.x) * step(p.x, L0 - .35);
               base = mix(base, ${glsl(CITY.cab.line)}, gilt); fR = mix(fR, .2, gilt);
             }`}
-            // badge and name
+            ${ELDER ? '' : `// badge and name
             {
               vec2 b = vec2(p.x > 0. ? -p.z : p.z, p.y - (p.x > 0. ? gy + (make.x == ${SKODA} || make.x == ${BMW} ? ${f(I.goods ? 0 : 0.105)} : 0.) : ${f(I.goods ? 1.05 : I.tall ? 0.95 : 0.79)})), bx = dFdx(b), by = dFdy(b);
               if (max(front, rear) * step(p.x > 0. ? .2 : .4, abs(n.x)) > .5 && abs(b.y) < .1 && az < .52) {
@@ -358,12 +360,15 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
                 vec3 metal = on.rgb * ((p.x < 0. || make.x == ${SKODA} || make.x == ${BMW}) && dot(base, vec3(.3, .6, .1)) > .3 ? .1 : .62);
                 base = mix(base, metal, on.a); fR = mix(fR, .22, on.a);
               }
-            }
+            }`}
             // plates
             float py = p.x > 0. ? .455 : ${f(I.tall ? 0.72 : 0.62)};
-            vec2 q = vec2(p.x > 0. ? -p.z : p.z, p.y - py), qx = dFdx(q), qy = dFdy(q);
+            vec2 q = vec2(p.x > 0. ? -p.z : p.z, p.y - py);
             float plate = fill(rr(q, vec2(.26, .056), .008)) * max(front, rear) * step(.5, abs(n.x));
-            if (plate > .01) base = mix(base, plateOf(tSign, SIGNS.y, vLin.z, q, qx, qy), plate);
+            ${ELDER ? `float glyph = step(.35, fract((q.x + .2) / .054)) * step(abs(q.x - .02), .2) * step(abs(q.y), .03) * step(.3, fract(q.x * 91. + q.y * 37.));
+            vec3 pl = mix(vec3(.74), vec3(.03), glyph * .85); pl = mix(pl, vec3(.01, .06, .4), step(q.x, -.225));
+            base = mix(base, pl, plate);` : `vec2 qx = dFdx(q), qy = dFdy(q);
+            if (plate > .01) base = mix(base, plateOf(tSign, SIGNS.y, vLin.z, q, qx, qy), plate);`}
             fCoat *= 1. - plate; fR = mix(fR, .5, plate);
             #if NUM_SPOT_LIGHTS > 0
               fThrown = 1. + 1.4 * plate + 5. * tail; // the headlights of the cab come back from them
@@ -413,7 +418,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
       const paint = new Float32Array(v.length * 3), state = new Float32Array(v.length * 4);
       v.forEach((q, i) => {
         (q === COP ? ((state[i * 4 + 3] = 1 + 32 * 127), WHITE) : paintOf(q)).toArray(paint, i * 3); // 127: see FORCE in traffic.js
-        mount(paint, i * 3, plate((ox + m[i * 16 + 12]) * 50 + (oz + m[i * 16 + 14]) * 7919, q === COP ? FORCED : PRIVATE));
+        if (!ELDER) mount(paint, i * 3, plate((ox + m[i * 16 + 12]) * 50 + (oz + m[i * 16 + 14]) * 7919, q === COP ? FORCED : PRIVATE));
       });
       g.setAttribute('iPaint', new THREE.InstancedBufferAttribute(paint, 3));
       g.setAttribute('iState', new THREE.InstancedBufferAttribute(state, 4));
