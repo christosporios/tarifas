@@ -18,7 +18,7 @@ export function smooth(P, step = 0.02) {
   return out;
 }
 /** What the line has in its column b where its column a is v. */
-function table(L, a = 0, b = 1) {
+export function table(L, a = 0, b = 1) {
   const T = L.map((p) => [p[a], p[b]]).sort((p, q) => p[0] - q[0]);
   return (v) => {
     if (v <= T[0][0]) return T[0][1];
@@ -123,7 +123,7 @@ export class View {
 }
 
 /** Rounds the corners of a flat shape. A point with a third number has its own radius. */
-function rounded(P, r) {
+export function rounded(P, r) {
   const out = [], N = P.length;
   P.forEach((q, i) => {
     const a = P[(i + N - 1) % N], b = P[(i + 1) % N], R = q[2] ?? r, u = [a[0] - q[0], a[1] - q[1]], v = [b[0] - q[0], b[1] - q[1]], lu = Math.hypot(...u), lv = Math.hypot(...v);
@@ -137,7 +137,7 @@ function rounded(P, r) {
 const within = ([x, y], P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 const clip = (P, k, v, s) => { const out = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], p = s * (a[k] - v), q = s * (b[k] - v); if (p >= 0) out.push(a); if (p * q < 0) { const t = p / (p - q); out.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t)]); } }); return out; };
 /** A flat shape cut into squares, so that it can follow a curved surface. */
-function pieces(P, cell) {
+export function pieces(P, cell) {
   const U = P.map((p) => p[0]), V = P.map((p) => p[1]), out = [];
   for (let u = Math.floor(Math.min(...U) / cell) * cell; u < Math.max(...U); u += cell) {
     const strip = clip(clip(P, 0, u, 1), 0, u + cell, -1);
@@ -207,22 +207,10 @@ function wheels(car, add) {
   }
 }
 
-/** The whole car: a group that stands on the ground, nose towards -x of the drawing, its middle at 0.
-    bare: not put together, but what it consists of, for tools/cars.mjs. */
-export function build(car, color = car.color, bare = false) {
-  const M = materials(color), lots = {}, add = (g, m) => { const one = g.index ? g.toNonIndexed() : g; one.userData.hub = g.userData.hub, (lots[m] ??= []).push(one); };
-  const L = car.length, R = car.wheel.R, arch = car.arch ?? R + 0.045, half = car.width / 2;
-  const sill = table(smooth(car.sill));
-  const low = (x, n) => { let y = sill(x); for (const a of car.axle) { const u = Math.abs(x - a); if (u < arch) y = Math.max(y, R + Math.sqrt(arch * arch - u * u)); } return n[1] > 0.5 ? y : sill(x); };
-  const cuts = car.axle.flatMap((a) => Array.from({ length: 19 }, (_, i) => a - Math.cos((i / 18) * Math.PI) * arch));
-  const body = mesh(hull({ plan: car.plan, front: car.nose, back: car.tail, top: car.deck, side: car.flank, low, round: car.edge ?? 0.05, crown: () => car.crown ?? 0.035, cuts, fine: 1.5 }));
-  // photographs show the edge of the roof, and its middle, which is higher and further away, seems lower than it is: what is missing from the height goes to the middle
-  const lack = clamp(car.height - (car.rails ? 0.035 : 0) - Math.max(...car.roof.map((p) => p[1])), 0, 0.05), over = car.rear[car.rear.length - 1][0], arched = (x) => lack * sm(car.screen[0][0] + 0.35, car.roof[1][0], x) * (1 - sm(over - 0.5, over + 0.15, x));
-  const cabin = mesh(hull({ plan: car.cabinPlan, front: [[car.screen[0][0], car.screen[0][1] - 0.1], car.screen[0]], back: [[car.rear[0][0], car.rear[0][1] - 0.1], car.rear[0]], top: [...car.screen, ...car.roof.slice(1), ...[...car.rear].reverse().slice(1)].map(([x, y, ...more]) => [x, y + arched(x), ...more]), bow: [car.roof[1][0], 0.13], side: car.tumble, low: (x) => lerp(car.screen[0][1], car.rear[0][1], clamp((x - car.screen[0][0]) / (car.rear[0][0] - car.screen[0][0]), 0, 1)) - 0.1, round: car.roofEdge ?? 0.09, crown: (x) => (car.roofCrown ?? 0.045) + arched(x), fine: 1.4 }));
-  bare || (add(body, 'body'), add(cabin, 'body'));
-  const views = { side: new View([body, cabin], [0, 1, 2, 1]), front: new View([body, cabin], [2, 1, 0, -1]), rear: new View([body, cabin], [2, 1, 0, 1]), top: new View([body, cabin], [0, 2, 1, 1]) };
+/** Throws flat shapes onto what is seen in the view they are drawn in. */
+export function throwMarks(marks, views, add, { sill = () => -1, bare = false } = {}) {
   const laid = [];
-  car.marks.forEach((m, order) => {
+  marks.forEach((m, order) => {
     const V = views[m.view], P = [], N = [], shape = rounded(m.line ? line(m.line, m.wide ?? 0.005) : m.at, m.line ? 0 : m.r ?? 0.02);
     // a shape lies on those drawn before it, so it must clear them wherever they overlap
     const probe = [...shape, ...pieces(shape, 0.06).map((t) => [0, 1].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3))];
@@ -253,6 +241,24 @@ export function build(car, color = car.color, bare = false) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
     add(g, m.of);
   });
+  return laid;
+}
+
+/** The whole car: a group that stands on the ground, nose towards -x of the drawing, its middle at 0.
+    bare: not put together, but what it consists of, for tools/cars.mjs. */
+export function build(car, color = car.color, bare = false) {
+  const M = materials(color), lots = {}, add = (g, m) => { const one = g.index ? g.toNonIndexed() : g; one.userData.hub = g.userData.hub, (lots[m] ??= []).push(one); };
+  const L = car.length, R = car.wheel.R, arch = car.arch ?? R + 0.045, half = car.width / 2;
+  const sill = table(smooth(car.sill));
+  const low = (x, n) => { let y = sill(x); for (const a of car.axle) { const u = Math.abs(x - a); if (u < arch) y = Math.max(y, R + Math.sqrt(arch * arch - u * u)); } return n[1] > 0.5 ? y : sill(x); };
+  const cuts = car.axle.flatMap((a) => Array.from({ length: 19 }, (_, i) => a - Math.cos((i / 18) * Math.PI) * arch));
+  const body = mesh(hull({ plan: car.plan, front: car.nose, back: car.tail, top: car.deck, side: car.flank, low, round: car.edge ?? 0.05, crown: () => car.crown ?? 0.035, cuts, fine: 1.5 }));
+  // photographs show the edge of the roof, and its middle, which is higher and further away, seems lower than it is: what is missing from the height goes to the middle
+  const lack = clamp(car.height - (car.rails ? 0.035 : 0) - Math.max(...car.roof.map((p) => p[1])), 0, 0.05), over = car.rear[car.rear.length - 1][0], arched = (x) => lack * sm(car.screen[0][0] + 0.35, car.roof[1][0], x) * (1 - sm(over - 0.5, over + 0.15, x));
+  const cabin = mesh(hull({ plan: car.cabinPlan, front: [[car.screen[0][0], car.screen[0][1] - 0.1], car.screen[0]], back: [[car.rear[0][0], car.rear[0][1] - 0.1], car.rear[0]], top: [...car.screen, ...car.roof.slice(1), ...[...car.rear].reverse().slice(1)].map(([x, y, ...more]) => [x, y + arched(x), ...more]), bow: [car.roof[1][0], 0.13], side: car.tumble, low: (x) => lerp(car.screen[0][1], car.rear[0][1], clamp((x - car.screen[0][0]) / (car.rear[0][0] - car.screen[0][0]), 0, 1)) - 0.1, round: car.roofEdge ?? 0.09, crown: (x) => (car.roofCrown ?? 0.045) + arched(x), fine: 1.4 }));
+  bare || (add(body, 'body'), add(cabin, 'body'));
+  const views = { side: new View([body, cabin], [0, 1, 2, 1]), front: new View([body, cabin], [2, 1, 0, -1]), rear: new View([body, cabin], [2, 1, 0, 1]), top: new View([body, cabin], [0, 2, 1, 1]) };
+  const laid = throwMarks(car.marks, views, add, { sill, bare });
   for (const { view = 'side', at, wide = 0.05, deep = 0.35, one = view !== 'side' && view !== 'top' } of bare ? [] : car.creases ?? []) {
     const C = smooth(at, 0.03), V = views[view], P = [], N = [];
     const row = C.map(([u, v], i) => {
@@ -355,7 +361,7 @@ export function build(car, color = car.color, bare = false) {
 let marks = {};
 /** Paths of the makes' badges, in a square of 24. */
 export const badges = (all) => (marks = all);
-function BADGE(x, w, make) {
+export function BADGE(x, w, make) {
   x.fillStyle = '#b4babf', x.shadowColor = '#000a', x.shadowBlur = w / 40, x.save(), x.scale(w / 24, w / 24);
   if (make === 'FORD') { x.fillStyle = '#dfe3e6', x.beginPath(), x.ellipse(12, 12, 11.9, 4.9, 0, 0, 7), x.fill(), x.fillStyle = '#12337f', x.beginPath(), x.ellipse(12, 12, 11.3, 4.4, 0, 0, 7), x.fill(), x.fillStyle = '#fff', x.font = 'italic 600 7px "Snell Roundhand", "Brush Script MT", cursive', x.textAlign = 'center', x.textBaseline = 'middle', x.fillText('Ford', 12, 12.2); return x.restore(); }
   if (make === 'FIAT') { x.fillStyle = '#d5d9dc', x.beginPath(), x.arc(12, 12, 11.9, 0, 7), x.fill(), x.fillStyle = '#8f1220', x.beginPath(), x.arc(12, 12, 10.2, 0, 7), x.fill(), x.fillStyle = '#fff', x.font = '700 7.5px "Arial Narrow", Arial', x.textAlign = 'center', x.textBaseline = 'middle', x.fillText('FIAT', 12, 12.4); return x.restore(); }
@@ -365,7 +371,7 @@ function BADGE(x, w, make) {
   if (make === 'MERCEDES') { x.strokeStyle = '#c9ced3', x.lineWidth = 1.3, x.beginPath(), x.arc(12, 12, 11.2, 0, 7), x.stroke(), x.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * Math.PI - Math.PI / 2, q = i % 2 ? 1.7 : 11.2; x[i ? 'lineTo' : 'moveTo'](12 + Math.cos(a) * q, 12 + Math.sin(a) * q); } return x.fill(), x.restore(); }
   x.fill(new Path2D(marks[make])), x.restore();
 }
-function PLATE(x, W, H, car) {
+export function PLATE(x, W, H, car) {
   x.fillStyle = '#111', x.fillRect(0, 0, W, H), x.fillStyle = car.yellow ? '#f2c21a' : '#f3f3ef', x.fillRect(5, 5, W - 10, H - 10), x.fillStyle = '#14409a', x.fillRect(5, 5, W * 0.085, H - 10);
   x.fillStyle = '#fff', x.font = `700 ${H * 0.24}px Arial`, x.textAlign = 'center', x.fillText('GR', 5 + W * 0.042, H * 0.86);
   x.fillStyle = '#141414', x.font = `700 ${H * 0.82}px "DIN Alternate", "Arial Narrow", Arial`, x.textBaseline = 'middle', x.fillText(car.yellow ? 'TAE-4127' : NUMBER(car.id), W * 0.54, H * 0.54, W * 0.86);
