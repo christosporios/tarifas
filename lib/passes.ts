@@ -1,9 +1,11 @@
 // What is for sale: the plain pass, for as long as one chooses, and the finer one (src/game/fine.js). Prices and hours stand in these two places and nowhere else. How much talking a pass is good for is the same for all of them: PAYING in lib/guard.ts.
 import * as FINE from '../src/game/fine.js';
 
-export type Pass = { hours: number; cents: number; fine?: boolean };
+export type Pass = { hours: number; cents: number; fine?: boolean; was?: number }; // was: the price for everybody else
 export const PLAIN: readonly Pass[] = [{ hours: 168, cents: 290 }, { hours: 720, cents: 430 }];
 export const DEAR: Pass = { hours: FINE.HOURS, cents: FINE.CENTS, fine: true };
+/** The month at the price of the week, once, for whoever has driven for so many seconds and has no pass (soon() in lib/pay.ts). That it is two hours they read on a receipt (src/ui/hud.js). The owner wants it heavily discounted. After VAT and Stripe 1.94 is left of it, which is 314 answers at what one took on 25 December 2026 (lib/money.ts). */
+export const DEAL: Pass = { ...PLAIN[1], cents: PLAIN[0].cents, was: PLAIN[1].cents }, DRIVEN = 2 * 3600;
 
 /** What was for sale before there was a week and a month. Until noon of 25 December 2026, with the short one as it was until the day before, then until that evening, and then until these: only for pages that were opened by then and still show it. */
 const BEFORE: readonly Pass[] = [{ hours: 4, cents: 120 }, { hours: 48, cents: 270 }, { hours: 8, cents: 120 }, { hours: 4, cents: 180 }, { hours: 48, cents: 350 }, { hours: 4, cents: 190 }, { hours: 48, cents: 320 }];
@@ -15,6 +17,8 @@ export function wanted({ fine, hours, cents }: { fine?: boolean; hours?: number;
   const before = now < GONE ? BEFORE : [];
   return (cents === undefined ? before.find((p) => p.hours === (hours ?? 48)) : [...PLAIN, ...before].find((p) => p.hours === hours && p.cents === cents)) || null;
 }
+/** Whether that is the one for less, which not everybody gets. */
+export const reduced = ({ hours, cents }: { hours?: number; cents?: number }) => hours === DEAL.hours && cents === DEAL.cents;
 
 /** Payments that were begun before one could choose say nothing about the hours: they were for a day, or two with the finer cab. */
 export const OLD = { plain: 24, fine: 48 };

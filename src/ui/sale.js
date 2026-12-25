@@ -7,7 +7,7 @@ import { closed, refused } from './where.js';
 /** What people ask themselves before they press it, and nothing else. The next page has Stripe's form, and shows whichever ways to pay the browser has. */
 const small = (says = '', more = '') => `<p class="small">Μία πληρωμή, όχι συνδρομή.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
 /** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. also: what stands under them. */
-const foot = (passes, print, also = '') => `<footer>${passes.map((p) => `<button class="pay" data-hours="${p.hours}"><b>${lasts(p.hours)}</b><span>${euros(p.cents)}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
+const foot = (passes, print, also = '') => `<footer>${passes.map((p) => `<button class="pay" data-hours="${p.hours}"><b>${lasts(p.hours)}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
 
 const PAGES = {
   talk: ({ passes, plain }) => `<div class="page">
@@ -26,6 +26,7 @@ const LOOKS = `
 .sheet footer { display: grid; gap: 7px; padding: 14px calc(3vh + 34px) max(16px, env(safe-area-inset-bottom)) var(--in); }
 .sheet .pay { display: flex; align-items: baseline; gap: 10px; min-height: 60px; padding: 0 22px; border: 0; font: 900 24px/60px var(--text); letter-spacing: -.02em; cursor: pointer; transition: background .15s, color .15s; }
 .sheet .pay b { flex: 1; font-weight: inherit; text-align: left; }
+.sheet .pay s { font-size: 17px; font-weight: 600; opacity: .7; }
 .sheet .ticket { margin-top: 3px; }
 .sheet .pay:disabled { cursor: default; opacity: .7; }
 .sheet .wrong { margin: 0; font-size: 15px; font-weight: 700; }
@@ -80,6 +81,7 @@ export function sale(kind, from, sheets, can, use, buy) {
   const beads = e.querySelector('.beads'), page = e.querySelector('.page');
   if (beads) page.onscroll = () => (beads.style.translate = `0 ${-page.scrollTop}px`); // they belong to the page and go up with it, or they would hang over its words
   use('sale ' + kind);
+  if (!fine && can.passes[0].was) use('sale deal');
   if (fine || can.plain) void closed().then((no) => no && (use('sale no microphone'), (wrong.textContent ||= refused(true))));
   for (const b of all) b.onclick = async () => {
     const { hours } = b.dataset, was = b.firstChild.textContent;

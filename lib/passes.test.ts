@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import type Stripe from 'stripe';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
-const { db } = await import('./db'), { grant } = await import('./pay'), { held } = await import('./hours'), { DEAR, PLAIN, wanted } = await import('./passes');
+const { db, rows } = await import('./db'), { grant, revoke, soon } = await import('./pay'), { held } = await import('./hours'), { DEAL, DEAR, DRIVEN, PLAIN, reduced, wanted } = await import('./passes');
 const { PAYING, closed, limited } = await import('./guard'), { lasts } = await import('../src/game/lasts.js');
 
 before(async () => {
@@ -51,6 +51,28 @@ test('all are good for as many answers, and one that is bought on top goes on at
     await buy(A, { hours: '168' }, 290);
     assert.deepEqual([await closed(await held(A)), await next(A)], [null, null]);
   }
+});
+test('whoever has driven for two hours gets the month at the price of the week, once', async () => {
+  const { beat, start } = await import('./play'), A = player(), d = await db();
+  assert.equal(await soon(A), DRIVEN, 'nobody has heard of them yet');
+  const shift = async (ago: number, seconds: number) => {
+    const { session } = await start(A, { touch: false, quality: 'high', loadMs: 1, hour: 1, weather: 'dry' } as never);
+    await d.execute(sql`update sessions set started_at = now() - ${ago}::int * interval '1 second' where id = ${session}`);
+    for (; seconds > 0; seconds -= 120) await beat(A, { session, seconds: Math.min(seconds, 120), km: 1, frameMs: 10, x: 0, z: 0 } as never);
+  };
+  await shift(9000, 3600);
+  assert.equal(await soon(A), DRIVEN - 3600);
+  await shift(60, 7200); // a page that says more than can be true
+  assert.ok((await soon(A))! >= DRIVEN - 3600 - 66);
+  await shift(9000, 3600);
+  assert.equal(await soon(A), 0);
+  assert.deepEqual([DEAL, reduced(DEAL), reduced(PLAIN[0]), reduced(PLAIN[1]), wanted(DEAL)], [{ hours: 720, cents: 290, was: 430 }, true, false, false, null], 'only by way of soon()');
+  const id = await buy(A, { hours: '720' }, 290);
+  assert.deepEqual([await left(A), await soon(A)], [720, null]);
+  await revoke((await rows<{ payment: string }>(sql`select payment from passes where id = ${id}`))[0].payment);
+  assert.equal(await soon(A), 0, 'their money went back, and so they have not had it');
+  await buy(A, { hours: '168' }, 290);
+  assert.equal(await soon(A), 0, 'the week for the same money is something else');
 });
 test('what was sold before keeps its hours', async () => {
   for (const [more, cents, hours] of [[{}, 270, 24], [{ hours: '8' }, 120, 8], [{ hours: '4' }, 120, 4], [{ hours: '48' }, 270, 48], [{ hours: '4' }, 190, 4], [{ hours: '48' }, 320, 48], [{ pass: 'excellence' }, 550, 48], [{ hours: '168', pass: 'excellence' }, 550, 168]] as const) {

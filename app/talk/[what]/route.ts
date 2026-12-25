@@ -10,8 +10,8 @@ import { about } from '@/lib/news';
 import { Keys, drop, own, put, wrong } from '@/lib/own';
 import { link, shown } from '@/lib/codes';
 import { held } from '@/lib/hours';
-import { DEAR, PLAIN, wanted } from '@/lib/passes';
-import { seat, sells, testing } from '@/lib/pay';
+import { DEAL, DEAR, PLAIN, wanted } from '@/lib/passes';
+import { seat, sells, soon, testing } from '@/lib/pay';
 import { Turn, heard, judged, line, replied, said } from '@/lib/play';
 import { settled } from '@/lib/settings';
 import { decode } from '@/src/game/adpcm.js';
@@ -70,9 +70,10 @@ export async function GET(_: Request, { params }: RouteContext<'/talk/[what]'>) 
     const jar = await cookies(), S = own(jar), player = signed(jar.get(PLAYER)?.value, 'player'), paid = await held(player);
     const { fine, radio } = await settled(), air = { ...(radio && { air: radio }), apart: true }; // no radio: not a word about it. apart: only pages that were opened on 24 December 2026 or before still read it
     const pass = paid && { until: paid.until, free: paid.free, ...(paid.fine && { fine: paid.fine, name: FINE.NAME }), ...(paid.code && { code: shown(paid.code), link: link(paid.code) }) };
+    const wait = !paid && player ? await soon(player) : null; // until they get the month for less
     /** What is for sale. Whoever has a plain pass can still have the finer one; while an admin has it closed there is not a word about it. spent: they have said all that their pass is good for, which may be weeks before it is over. */
     const till = (open: boolean, spent = false) => open && sells() ? {
-      ...((!paid || spent) && { passes: PLAIN, cents: wanted({})?.cents }), // cents: for pages that were opened before one could choose
+      ...((!paid || spent) && { passes: wait === 0 ? [DEAL] : PLAIN, cents: wanted({})?.cents, ...(wait && { soon: wait }) }), // cents: for pages that were opened before one could choose. soon: in so many seconds of driving there is something else here
       ...(fine && !paid?.fine && { fine: { cents: DEAR.cents, hours: DEAR.hours, name: FINE.NAME, more: FINE.WITH, brief: FINE.BRIEF } }),
     } : {};
     if (S) return json({ ...S.can(), ...air, own: true, paid: pass, ...till(true) });
