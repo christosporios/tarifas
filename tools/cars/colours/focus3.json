@@ -1,0 +1,105 @@
+{
+ "id": "focus3",
+ "colours": [
+  {
+   "name": "Frozen White",
+   "code": null,
+   "hex": "#eff1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.29,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Moondust Silver",
+   "code": null,
+   "hex": "#b9bcbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Ingot Silver",
+   "code": null,
+   "hex": "#a3a6aa",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Magnetic",
+   "code": null,
+   "hex": "#565a60",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Shadow Black",
+   "code": null,
+   "hex": "#17181b",
+   "finish": "metallic",
+   "years": "2016-2018",
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Panther Black",
+   "code": null,
+   "hex": "#1a1c20",
+   "finish": "metallic",
+   "years": "2014-2016",
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Deep Impact Blue",
+   "code": null,
+   "hex": "#1c3c82",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18); photo"
+  },
+  {
+   "name": "Winning Blue",
+   "code": null,
+   "hex": "#1f6fb8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Race Red",
+   "code": null,
+   "hex": "#c4141c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Candy Red",
+   "code": null,
+   "hex": "#a5171f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  },
+  {
+   "name": "Lunar Sky",
+   "code": null,
+   "hex": "#77706a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2016-Ford-Focus-AUS.pdf (p. 18)"
+  }
+ ],
+ "note": "Names from the Australian brochure of 2016 (same car, built to the same Ford paint names); the European range had other special colours too, so weaker than the rest. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

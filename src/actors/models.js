@@ -1,28 +1,94 @@
 // Real cars that one sees in Athens, as tools/cars.mjs has made them from the drawings in tools/cars. All of them wear the same material: what a part is made of travels with its corners.
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { PEEL } from '../world/grain.js';
 import { AMBER } from './coat.js';
-import { KIND, MAKES_GLSL, painter } from './makes.js';
+import { KIND, MAKES_GLSL, PLAIN, file, painter } from './makes.js';
 import { PLATE_GLSL, UNMOUNT } from './plates.js';
 import { TURNS } from './sway.js';
+import { file as address, load, whole } from '../files.js';
 
-/** From public/cars/models.bin: for each model its versions, the finest one first. */
-export async function load() {
-  const r = await fetch('cars/models.bin');
-  if (!r.ok) throw Error(`cars: ${r.status}`);
-  const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-  const at = (T, [o, count]) => new T(buf, 4 + n + o, count), real = (a, scale) => Float32Array.from(a, (v) => v / scale);
-  return head.map(({ id, len, colours, versions }) => ({ id, len, paintOf: painter(colours), versions: versions.map((v) => {
-    const g = new THREE.BufferGeometry();
-    g.setIndex(new THREE.BufferAttribute(at(v.n > 65535 ? Uint32Array : Uint16Array, v.index), 1));
-    // the shader reads metres
-    for (const k of ['position', 'hub']) g.setAttribute(k, new THREE.BufferAttribute(real(at(Int16Array, v[k]), 8192), 3));
-    g.setAttribute('lines', new THREE.BufferAttribute(real(at(Int16Array, v.lines), 8192), 2));
-    g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, v.normal), 3, true));
-    g.setAttribute('color', new THREE.BufferAttribute(at(Uint16Array, v.color), 3, true));
-    g.setAttribute('surf', new THREE.BufferAttribute(Float32Array.from(at(Uint8Array, v.surf), (x, i) => (i % 3 === 2 ? x : x / 255)), 3));
+/** The same shape for one more mesh, with nothing in memory twice: only what is told about its instances is its own. */
+export function share(g, to = new THREE.BufferGeometry()) {
+  to.setIndex(g.index);
+  for (const k in g.attributes) to.setAttribute(k, g.attributes[k]);
+  (to.boundingBox = g.boundingBox), (to.boundingSphere = g.boundingSphere);
+  return to;
+}
+
+/** One of these files, read. */
+function open(buf) {
+  const n = new DataView(buf).getUint32(0, true), v = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), g = new THREE.BufferGeometry();
+  const at = (T, [o, count]) => new T(buf, 4 + n + o, count);
+  const real = (a, scale) => { const out = new Float32Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a[i] / scale; return out; };
+  g.setIndex(new THREE.BufferAttribute(at(v.n > 65535 ? Uint32Array : Uint16Array, v.index), 1));
+  // the shader reads metres
+  for (const k of ['position', 'hub']) g.setAttribute(k, new THREE.BufferAttribute(real(at(Int16Array, v[k]), 8192), 3));
+  g.setAttribute('lines', new THREE.BufferAttribute(real(at(Int16Array, v.lines), 8192), 2));
+  g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, v.normal), 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(at(Uint16Array, v.color), 3, true));
+  const surf = real(at(Uint8Array, v.surf), 255);
+  for (let i = 2; i < surf.length; i += 3) surf[i] = Math.round(surf[i] * 255); // the kind is a number and no share
+  g.setAttribute('surf', new THREE.BufferAttribute(surf, 3));
+  // once the card has it nobody reads it again, but for how large it is
+  g.computeBoundingBox(), g.computeBoundingSphere();
+  for (const a of [g.index, ...Object.values(g.attributes)]) a.onUpload(function () { this.array = null; });
+  return { g, colours: v.colours };
+}
+
+/** A real car as far as it has come. Every mesh of it wears the plainest shape until the one that it is meant to have is here. */
+export class Model {
+  constructor(what, { g, colours }) {
+    Object.assign(this, what, { plain: g, paintOf: painter(colours), worn: [], asked: new Set([PLAIN]) });
+  }
+  /** The shape for a mesh that is to show this version. */
+  wear(version) {
+    const g = share(this.plain);
+    this.worn.push({ g, version, has: PLAIN, mesh: null });
     return g;
-  }) }));
+  }
+  /** Which mesh has put one of these shapes on: only what is seen gets better. */
+  on(mesh) {
+    const w = this.worn.find((w) => w.g === mesh.geometry);
+    if (w) w.mesh = mesh;
+  }
+  /** The next better version of what is in the street now, or nothing. A version is asked for once: if it does not come, the one after it is next. */
+  get next() {
+    let best = -1;
+    for (const w of this.worn) if (w.mesh?.visible) for (let v = w.has - 1; v >= w.version; v--) if (!this.asked.has(v)) { best = Math.max(best, v); break; }
+    return best;
+  }
+  /** Fetches a version. Whoever waits for a finer one wears it meanwhile. */
+  async finer(version) {
+    this.asked.add(version);
+    const { g } = await load(file(this.id, version), 'arrayBuffer', open, { priority: 'low' });
+    for (const w of this.worn) if (w.version <= version && version < w.has) share(g, w.g), (w.has = version);
+  }
+}
+/** Each of these cars in its plainest version, a thirteenth of all that there is of them. Where one did not come there is nothing in its place. */
+export const first = (all) => Promise.all(all.map((m) => load(file(m.id, PLAIN), 'arrayBuffer', open).then((v) => new Model(m, v), (e) => void console.warn(e))));
+
+const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), AT_ONCE = 6, DRIVING = 2;
+/** As long as the page is open: whatever is in the street gets better, the plainest first. The others only take up memory, of which a phone has little.
+    driving: whether somebody is. If not, nothing else needs the line, and all that may be wanted later comes as well, for the browser to keep. Not where the line is dear or slow. */
+export function improve(all, driving, lean) {
+  const line = navigator.connection || {}, dear = line.saveData || line.type === 'cellular' || /2g|3g/.test(line.effectiveType), models = all.filter(Boolean);
+  const later = dear ? [] : (lean ? [2] : [2, 1, 0]).flatMap((v) => models.map((m) => [m, v]));
+  const one = async (k) => {
+    for (;;) {
+      const busy = driving();
+      let m = null, v = -1;
+      if (!busy || k < DRIVING) for (const c of models) { const n = c.next; if (n > v) (m = c), (v = n); }
+      if (m) await m.finer(v).catch((e) => console.warn(e));
+      else if (!busy && later.length) {
+        const [c, n] = later.shift();
+        if (!c.asked.has(n)) await whole(address(file(c.id, n)), { priority: 'low' }).catch(() => {}); // if it is wanted it is asked for again
+        continue;
+      }
+      await nap(m ? (busy ? 200 : 0) : 700);
+    }
+  };
+  for (let k = 0; k < AT_ONCE; k++) void one(k);
 }
 
 const f = (v) => v.toFixed(3);
@@ -100,6 +166,10 @@ export function coat(mats, sign, SIGNS) {
           float taken = mod(floor(says / 16.), 2.);
           base = (licence > .5 ? mix(vec3(.9, .9, .86), vec3(.34, .34, .32), taken) : vec3(.95, .68, .04)) * t;
           fE = base * (licence > .5 ? (1. - taken) * (.3 + .3 * uNight) + .05 * uNight : .12 + 1.5 * uNight);
+        }
+        if (vState.z > 50. && vSurf.x > .5) { // the finer cab has the same line along its side as in vehicles.js
+          float up = max(fwidth(p.y), .0012) * 1.2, gilt = max(1. - smoothstep(.013, .013 + up, abs(p.y - .7)), 1. - smoothstep(.0035, .0035 + up, abs(p.y - .668))) * step(.6, abs(n.z)) * step(abs(p.x), 1.95);
+          base = mix(base, vec3(${CITY.cab.line.map(f)}), gilt); fR = mix(fR, .2, gilt);
         }
         diffuseColor.rgb = base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')

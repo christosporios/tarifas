@@ -1,0 +1,78 @@
+{
+ "id": "e213",
+ "colours": [
+  {
+   "name": "Polar White",
+   "code": "149",
+   "hex": "#eeefeb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.17,
+   "source": "https://www.paintcolourchart.com/cars/046/etraitdunionklasse/2018.html; https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/E-Klasse-T-Modell-All-Terrain-S213_0907.pdf"
+  },
+  {
+   "name": "Obsidian Black",
+   "code": "197",
+   "hex": "#17191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.23,
+   "source": "https://www.paintcolourchart.com/cars/046/etraitdunionklasse/2018.html; https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/E-Klasse-T-Modell-All-Terrain-S213_0907.pdf"
+  },
+  {
+   "name": "Black",
+   "code": "040",
+   "hex": "#121316",
+   "finish": "solid",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/E-Klasse-T-Modell-All-Terrain-S213_0907.pdf"
+  },
+  {
+   "name": "Iridium Silver",
+   "code": "775",
+   "hex": "#b7babc",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://www.paintcolourchart.com/cars/046/etraitdunionklasse/2018.html"
+  },
+  {
+   "name": "Selenite Grey",
+   "code": "992",
+   "hex": "#686e70",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://www.paintcolourchart.com/cars/046/etraitdunionklasse/2018.html; https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/E-Klasse-T-Modell-All-Terrain-S213_0907.pdf"
+  },
+  {
+   "name": "Cavansite Blue",
+   "code": "890",
+   "hex": "#1f3450",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/046/etraitdunionklasse/2018.html; https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/E-Klasse-T-Modell-All-Terrain-S213_0907.pdf"
+  },
+  {
+   "name": "Diamond White",
+   "code": "799",
+   "hex": "#e6e7e2",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.paintcolourchart.com/cars/046/etraitdunionklasse/2018.html; https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/E-Klasse-T-Modell-All-Terrain-S213_0907.pdf"
+  },
+  {
+   "name": "Hyacinth Red",
+   "code": "996",
+   "hex": "#8a1a22",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/046/etraitdunionklasse/2018.html; https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/E-Klasse-T-Modell-All-Terrain-S213_0907.pdf; photo"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2018 and a German price list; taxi yellow left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

@@ -1,0 +1,114 @@
+{
+ "id": "corsad",
+ "colours": [
+  {
+   "name": "Glacier White",
+   "code": null,
+   "hex": "#f0f0ec",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf; https://xr793.com/wp-content/uploads/2022/11/2014-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Sovereign Silver",
+   "code": null,
+   "hex": "#bbbdc0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Carbon Flash",
+   "code": null,
+   "hex": "#1c1d21",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf; https://xr793.com/wp-content/uploads/2022/11/2014-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Flame Red",
+   "code": null,
+   "hex": "#c51c1f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf; https://xr793.com/wp-content/uploads/2022/11/2014-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Technical Grey",
+   "code": null,
+   "hex": "#595c60",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Silver Lake",
+   "code": null,
+   "hex": "#848d92",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Royal Blue",
+   "code": null,
+   "hex": "#1e2650",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Waterworld",
+   "code": null,
+   "hex": "#27466c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Asteroid Grey",
+   "code": null,
+   "hex": "#4c4e52",
+   "finish": "pearl",
+   "years": "2013-2014",
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2014-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Flaming Yellow",
+   "code": null,
+   "hex": "#dcae16",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Oriental Blue",
+   "code": null,
+   "hex": "#3aa0b4",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Lime Green",
+   "code": null,
+   "hex": "#5f9f27",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Corsa-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK (Vauxhall) brochures of 2012 and 2014. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

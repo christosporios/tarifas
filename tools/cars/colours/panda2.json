@@ -1,0 +1,114 @@
+{
+ "id": "panda2",
+ "colours": [
+  {
+   "name": "Bossa Nova White",
+   "code": "268",
+   "hex": "#efefe9",
+   "finish": "solid",
+   "years": null,
+   "share": 0.3,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Electroclash Grey",
+   "code": "695",
+   "hex": "#a9acb0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf; https://xr793.com/wp-content/uploads/2023/01/2007-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Breakbeat Grey",
+   "code": "612",
+   "hex": "#6f7378",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Crossover Black",
+   "code": "876",
+   "hex": "#18191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Pasodoble Red",
+   "code": "111",
+   "hex": "#c3161f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.11,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Surf Azure",
+   "code": "792",
+   "hex": "#6fa9c6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Volare Blue",
+   "code": "952",
+   "hex": "#4f8fb4",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Rock'n'roll Blue",
+   "code": "475",
+   "hex": "#18216a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Mambo Yellow",
+   "code": "541",
+   "hex": "#e3cf8a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Tropicalia Yellow",
+   "code": "509",
+   "hex": "#ecc21a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Cumbia Beige",
+   "code": "633",
+   "hex": "#b3a88f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Twist Red",
+   "code": "705",
+   "hex": "#8a1c28",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2010-Fiat-Panda-UK.pdf"
+  }
+ ],
+ "note": "Colours and codes from the UK leaflet of 2010, a few also in that of 2007. Violet and pearl white of the leaflet left out as rare. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

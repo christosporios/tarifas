@@ -1,0 +1,114 @@
+{
+ "id": "corsab",
+ "colours": [
+  {
+   "name": "Casablanca White",
+   "code": "474",
+   "hex": "#edeeeb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.33,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Magma Red",
+   "code": "547",
+   "hex": "#bb1a1d",
+   "finish": "solid",
+   "years": null,
+   "share": 0.18,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Star Silver",
+   "code": "147",
+   "hex": "#b9bdbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Rio Verde",
+   "code": "369",
+   "hex": "#1f4434",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html; photo"
+  },
+  {
+   "name": "Marseille Red",
+   "code": "549",
+   "hex": "#6d1f26",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Kings Blue",
+   "code": "269",
+   "hex": "#18234a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Polar Sea Blue",
+   "code": "282",
+   "hex": "#1d3158",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Arden Blue",
+   "code": "291",
+   "hex": "#0a7c9c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Black",
+   "code": "200",
+   "hex": "#17181c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Atlantis Blue",
+   "code": "285",
+   "hex": "#133f86",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Mint Green",
+   "code": "361",
+   "hex": "#1a9c84",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  },
+  {
+   "name": "Pineapple Yellow",
+   "code": "485",
+   "hex": "#dcb93c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/1998.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 1998; hex from its swatches and our photos. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

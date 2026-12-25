@@ -28,7 +28,7 @@ import { Fares } from './game/fares.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
 import { LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
-import { paintOf, TAXI, Vehicles } from './actors/vehicles.js';
+import { FIRST_CARS, paintOf, TAXI, Vehicles } from './actors/vehicles.js';
 import { Traffic } from './actors/traffic.js';
 import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
@@ -73,7 +73,7 @@ const DATE = (DEBUG && Date.parse(params.get('date') + '+02:00')) || undefined; 
 const Q = LEVELS[LEVEL];
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
-early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
 
 const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
 const root = document.getElementById('ui');
@@ -643,7 +643,7 @@ function enter(again) {
   ear?.close?.();
   licence.open(again ? was.spot : undefined);
 }
-const unhurried = [() => pieces.rest(), () => known.recall()]; // what comes once, as soon as somebody can drive
+const unhurried = [() => pieces.rest(), () => known.recall(), () => vehicles.improve(() => playing)]; // what comes once, as soon as somebody can drive
 /** The map has changed since this page was opened, and the streets that the cab needs now are only to be had together with the new one: the page starts over, and the shift goes on
     from the menu. Not twice in a row: whatever is wrong then, this does not help. */
 function renew() {

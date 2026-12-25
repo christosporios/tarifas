@@ -1,0 +1,96 @@
+{
+ "id": "polo5",
+ "colours": [
+  {
+   "name": "Candy White",
+   "code": "B4",
+   "hex": "#efeee8",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Reflex Silver",
+   "code": "8E",
+   "hex": "#a8acb0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Deep Black",
+   "code": "2T",
+   "hex": "#16171a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Black",
+   "code": "A1",
+   "hex": "#141518",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Nimbus Grey",
+   "code": "U5",
+   "hex": "#707577",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Flash Red",
+   "code": "D8",
+   "hex": "#bf1a20",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Shadow Blue",
+   "code": "P6",
+   "hex": "#1d376c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Sea Blue",
+   "code": "F4",
+   "hex": "#1f4696",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Glacier Blue",
+   "code": "3N",
+   "hex": "#86a9b4",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  },
+  {
+   "name": "Sunset Orange",
+   "code": "4S",
+   "hex": "#cc4c20",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2011-VW-Polo-V-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2011. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

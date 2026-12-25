@@ -1,0 +1,96 @@
+{
+ "id": "yaris1",
+ "colours": [
+  {
+   "name": "Silver",
+   "code": "199",
+   "hex": "#aeb1b5",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.3,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html; photo"
+  },
+  {
+   "name": "Polar White",
+   "code": "068",
+   "hex": "#eef0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.18,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html"
+  },
+  {
+   "name": "Chilli Red",
+   "code": "3P0",
+   "hex": "#b9141c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.12,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html; https://xr793.com/wp-content/uploads/2022/12/2002-Toyota-Yaris-Verso-UK.pdf"
+  },
+  {
+   "name": "Light Aqua",
+   "code": "764",
+   "hex": "#9fb8c0",
+   "finish": "metallic",
+   "years": "1999-2000",
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html"
+  },
+  {
+   "name": "Champagne",
+   "code": "583",
+   "hex": "#b9ab90",
+   "finish": "metallic",
+   "years": "1999-2002",
+   "share": 0.07,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html; https://xr793.com/wp-content/uploads/2022/12/2002-Toyota-Yaris-Verso-UK.pdf"
+  },
+  {
+   "name": "Lagoon Blue",
+   "code": "8M6",
+   "hex": "#1f4a92",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html; https://xr793.com/wp-content/uploads/2022/12/2002-Toyota-Yaris-Verso-UK.pdf"
+  },
+  {
+   "name": "Night Black",
+   "code": "209",
+   "hex": "#17181b",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html"
+  },
+  {
+   "name": "Island Green",
+   "code": "6R4",
+   "hex": "#17503f",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html; https://xr793.com/wp-content/uploads/2022/12/2002-Toyota-Yaris-Verso-UK.pdf"
+  },
+  {
+   "name": "Dark Blue",
+   "code": "8P4",
+   "hex": "#1c2f58",
+   "finish": "pearl",
+   "years": "2000-2003",
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html"
+  },
+  {
+   "name": "Yellow Gold",
+   "code": "580",
+   "hex": "#c39a3c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2001.html; specs"
+  }
+ ],
+ "note": "Codes from a European paint list for 2001; Chilli Red, Lagoon Blue and Island Green named in the UK Yaris Verso brochure of 2002. Other names are ours where the list gives only a description. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

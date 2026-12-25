@@ -1,0 +1,114 @@
+{
+ "id": "panda3",
+ "colours": [
+  {
+   "name": "Ambient White",
+   "code": "296",
+   "hex": "#f0f0eb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.42,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf; https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Active Grey",
+   "code": "565",
+   "hex": "#a9abad",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf; https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Minimal Grey",
+   "code": "785",
+   "hex": "#74777b",
+   "finish": "solid",
+   "years": "2016-",
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Darkwave Black",
+   "code": "601",
+   "hex": "#17181a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf; https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Cancan Red",
+   "code": "289",
+   "hex": "#b51a22",
+   "finish": "solid",
+   "years": "2011-2016",
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Tango Red",
+   "code": "078",
+   "hex": "#bd1a22",
+   "finish": "solid",
+   "years": "2016-",
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Sweet Candy Beige",
+   "code": "715",
+   "hex": "#b3a692",
+   "finish": "solid",
+   "years": "2011-2016",
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Mediterranean Blue",
+   "code": "567",
+   "hex": "#1f3a70",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf; https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Anthracite Grey",
+   "code": "446",
+   "hex": "#50545a",
+   "finish": "metallic",
+   "years": "2016-",
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Venetian Blue",
+   "code": "854",
+   "hex": "#2b8790",
+   "finish": "metallic",
+   "years": "2011-2016",
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Sicilian Orange",
+   "code": "516",
+   "hex": "#d2731c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf; https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  },
+  {
+   "name": "Tuscany Green",
+   "code": "374",
+   "hex": "#34482f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2014-Fiat-Panda-UK.pdf; https://xr793.com/wp-content/uploads/2023/01/2019-Fiat-Panda-UK.pdf"
+  }
+ ],
+ "note": "Colours and codes from the UK brochures of 2014 and 2019. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

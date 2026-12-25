@@ -1,0 +1,105 @@
+{
+ "id": "fiesta6",
+ "colours": [
+  {
+   "name": "Frozen White",
+   "code": "7VTA",
+   "hex": "#eef0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.3,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Moondust Silver",
+   "code": "61",
+   "hex": "#b9bcbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.19,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Panther Black",
+   "code": "G7",
+   "hex": "#1a1c20",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Sea Grey",
+   "code": "H",
+   "hex": "#434b53",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.11,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Colorado Red",
+   "code": "K1",
+   "hex": "#b0141c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Vision",
+   "code": "8CPC",
+   "hex": "#5da7cd",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Ocean Blue",
+   "code": "6DVC",
+   "hex": "#2b6ea0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html; photo"
+  },
+  {
+   "name": "Blazer Blue",
+   "code": "8CWA",
+   "hex": "#1b2a44",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Hot Magenta",
+   "code": "9RTE",
+   "hex": "#7a1840",
+   "finish": "metallic",
+   "years": "2009-2012",
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Squeeze",
+   "code": "8GGC",
+   "hex": "#c3bb58",
+   "finish": "metallic",
+   "years": "2009-2012",
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  },
+  {
+   "name": "Morello",
+   "code": "8RTE",
+   "hex": "#3e222a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2010.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2010. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

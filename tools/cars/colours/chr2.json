@@ -1,0 +1,96 @@
+{
+ "id": "chr2",
+ "colours": [
+  {
+   "name": "Pure White",
+   "code": "040",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.2,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Platinum White Pearl",
+   "code": "089",
+   "hex": "#e6e5df",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.14,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Decuma Grey",
+   "code": "1G3",
+   "hex": "#45474a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Silver Metallic",
+   "code": "1L0",
+   "hex": "#a9aca8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "209",
+   "hex": "#16171a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Precious Silver",
+   "code": null,
+   "hex": "#94938c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20); photo"
+  },
+  {
+   "name": "Ash Grey",
+   "code": "1K6",
+   "hex": "#b2b3ae",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Scarlet Flare",
+   "code": "3U5",
+   "hex": "#9a1a1c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Midnight Teal",
+   "code": "785",
+   "hex": "#16344a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  },
+  {
+   "name": "Sulphur",
+   "code": null,
+   "hex": "#d9a024",
+   "finish": "metallic",
+   "years": "2023-2024",
+   "share": 0.01,
+   "source": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure/c-hr.pdf (p. 20)"
+  }
+ ],
+ "note": "Names from the UK brochure of the new model; codes left out except those of the same names on other Toyotas. The black roof and rear quarters left out. Sulphur was for the launch edition. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}
