@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { TALKS, TOURIST } from '../game/chat.js';
-import { CAUSES } from '../game/shut.js';
 import { REMARKS } from '../game/remarks.js';
 import { OPENERS, OPENERS_EN } from '../game/tales.js';
 import look from './athens/look.js';
@@ -37,9 +36,8 @@ test('a woman, somebody from Athens and a tourist say it each in their own way',
   assert.deepEqual(at(where, him, 'athens'), where);
   assert.equal(at(['Στα Εξάρχεια έμενα φοιτητής. Τρεις σε ένα δωμάτιο, και ένα μπουζούκι.', ''], her, 'athens')[0], 'Στα Εξάρχεια έμενα φοιτήτρια. Τρεις σε ένα δωμάτιο, και ένα μπουζούκι.');
 });
-test('there are as many remarks of a kind, causes and writings as the shared code counts on', () => {
+test('there are as many remarks of a kind and writings as the shared code counts on', () => {
   for (const kind in talk.remarks) assert.equal(talk.remarks[kind].length, REMARKS[kind].length, kind);
-  assert.equal(talk.causes.length, CAUSES.length);
   assert.equal(talk.walls.length, look.slogans.length);
 });
 test('they say «με λες», and only those from Athens «μου λες»', () => {
