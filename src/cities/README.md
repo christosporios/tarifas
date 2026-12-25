@@ -18,6 +18,7 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `LOOK.metro`: colours, sign, map and ends of its metro.
 - `LOOK.life`: squares with cafés, sellers, pigeons, dogs, and all of Christmas.
 - `LOOK.climber` and `LOOK.degrees`: what grows up old houses, and the temperature on the dashboard by month.
+- `LOOK.windows`: true where a landmark has the wall kind SHOP, a shop window that one looks into.
 - `LOOK.airs`: how thick the haze is on the days of the city, one factor per day in turn (Olympus is there on some days only). Without it every day is alike.
 - `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.
 - `GROUND.works.WORDS`: what is printed on the hoardings of building sites.

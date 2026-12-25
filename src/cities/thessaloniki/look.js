@@ -14,6 +14,7 @@ export default {
     boards: ['ΜΕΤΑΚΟΜΙΣΕΙΣ Ο ΑΤΛΑΣ', 'ΠΑΓΟΣ - ΑΝΑΨΥΚΤΙΚΑ', 'ΟΠΩΡΟΚΗΠΕΥΤΙΚΑ ΓΕΩΡΓΟΥΛΗΣ', 'ΓΑΛΑΚΤΟΚΟΜΙΚΑ ΧΟΡΤΙΑΤΗΣ', 'ΧΑΡΤΙΚΑ ΧΟΝΔΡΙΚΗ', 'ΕΠΙΠΛΑ ΣΤΗΝ ΠΟΡΤΑ ΣΑΣ', 'ΚΟΥΛΟΥΡΙΑ ΖΕΣΤΑ', 'ΚΑΘΑΡΙΟΤΗΤΑ'],
   },
   climber: 'vine',
+  windows: true, // there are shops behind arcades that one looks into: SHOP in tools/site.mjs
   /** How thick the air is, a day for each of these: on two days of five one sees Olympus across the gulf, on one he is a shadow, and on two there is only haze. */
   airs: [0.9, 1, 2.4, 5, 6],
   /** What the dashboard says it is outside, by month. */
