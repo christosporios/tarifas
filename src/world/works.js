@@ -7,7 +7,7 @@ import { type } from './letters.js';
 import { spray } from './quarters.js';
 import { GROUND } from '#ground';
 
-const { BOARDS, LINES, NAMES, RINGS, SPRAYS, THINGS } = GROUND.works;
+const { BOARDS, LINES, NAMES, RINGS, SPRAYS, THINGS, WORDS } = GROUND.works;
 
 const Q = 1 / 50, KERB = 0.14, HIGH = 2.5;
 const SHEET = 0xdcdedb, ORANGE = 0xdf7a1c, CONCRETE = 0xaaa79f, BACK = 0x8d9294, POST = 0xc3c6c4, YELLOW = 0xe0a81c, DARK = 0x2a2e31, STEEL = 0x8f9496;
@@ -89,11 +89,6 @@ function tall(sort, x, y, z, h, q, fine, quad) {
   }
 }
 
-/** What is printed on the hoardings: a promise, and what is left of it. The first only where there was a square. */
-const WORDS = [
-  ['ΕΞΟΔΟΣ ΠΡΟΣ ΠΛΑΤΕΙΑ', 'ΟΤΑΝ ΞΑΝΑΓΙΝΕΙ'], ['ΤΟ ΜΕΤΡΟ ΕΡΧΕΤΑΙ', 'ΕΩΣ ΤΟΤΕ, ΤΑΞΙ'], ['ΒΡΕΘΗΚΑΝ ΑΡΧΑΙΑ', 'Η ΠΡΩΤΗ ΜΕΛΕΤΗ'], ['ΠΡΟΣΟΧΗ ΣΤΟ ΚΕΝΟ', '28 ΜΕΤΡΑ'],
-  ['ΓΟΥΔΗ - ΚΥΨΕΛΗ ΣΕ 13 ΛΕΠΤΑ', 'ΚΑΙ ΔΕΚΑ ΧΡΟΝΙΑ'], ['Ο ΜΕΤΡΟΠΟΝΤΙΚΑΣ', 'ΕΠΕΣΕ ΣΕ ΚΙΝΗΣΗ'], ['ΕΠΟΜΕΝΟΣ ΣΤΑΘΜΟΣ', 'Η ΕΠΟΜΕΝΗ ΓΕΝΙΑ'],
-];
 const MONTHS = ['ΙΑΝ', 'ΦΕΒ', 'ΜΑΡ', 'ΑΠΡ', 'ΜΑΪ', 'ΙΟΥΝ', 'ΙΟΥΛ', 'ΑΥΓ', 'ΣΕΠ', 'ΟΚΤ', 'ΝΟΕ', 'ΔΕΚ'];
 /** What was promised at first, yesterday, and today. At Christmas of 2026 it was September 2032; since then it is a month later every day. */
 export function opening(now = Date.now()) {

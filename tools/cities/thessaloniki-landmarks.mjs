@@ -6,6 +6,7 @@ import { across, dome, facing, light, out, rail } from '../more.mjs';
 import { TOWN } from './thessaloniki-town.mjs';
 import { VILLAS } from './thessaloniki-villas.mjs';
 import { GROUNDS } from './thessaloniki-grounds.mjs';
+import { FLYOVER } from './thessaloniki-flyover.mjs';
 import { arch, behind, corner, dice, gabled as roofed, lerp, mid, pace, ring, row, uv } from './shapes.mjs';
 
 const IRON = 0x33363a, BRICK = 0xb0765a, PLASTER = 0xf0dfbd;
@@ -399,4 +400,5 @@ export const LANDMARKS = [
   ...TOWN,
   ...VILLAS,
   ...GROUNDS,
+  ...FLYOVER,
 ];

@@ -2,6 +2,7 @@
 import { ARROWS, CINEMAS, OVER } from './avenues-map.js';
 import { RAILS } from './dividers.js';
 import { GREENS } from './greens-map.js';
+import * as works from './works-map.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 
 export default {
@@ -9,6 +10,12 @@ export default {
   levels: '',
   quarters: false, says: { 'Αθήνα · Μύκονος': 'Θεσσαλονίκη · Χαλκιδική', 'Acropolis view, almost': 'Sea view, almost', 'Πειραιάς · Λονδίνο': 'Θεσσαλονίκη · Λονδίνο' },
   rails: RAILS, greens: GREENS, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, cinemas: CINEMAS,
-  works: { BOARDS: [], LINES: [], NAMES: [], RINGS: [], SPRAYS: [], THINGS: [] },
+  works: {
+    ...works,
+    WORDS: [
+      ['FLYOVER', 'ΠΕΤΑΜΕ ΤΟΝ ΜΑΪΟ ΤΟΥ 2027'], ['ΧΑΛΑΡΑ', 'ΕΡΓΑΖΟΜΑΣΤΕ'], ['ΕΥΧΑΡΙΣΤΟΥΜΕ ΓΙΑ ΤΗΝ ΥΠΟΜΟΝΗ', 'ΘΑ ΧΡΕΙΑΣΤΕΙ ΚΙ ΑΛΛΗ'], ['ΕΔΩ Ο ΔΡΟΜΟΣ ΘΑ ΠΕΤΑΕΙ', 'ΕΣΕΙΣ ΟΧΙ ΑΚΟΜΑ'],
+      ['ΣΗΜΕΡΑ ΦΑΙΝΕΤΑΙ Ο ΟΛΥΜΠΟΣ', 'ΤΟ ΤΕΛΟΣ ΤΩΝ ΕΡΓΩΝ ΟΧΙ'],
+    ],
+  },
   sites: [],
 };
