@@ -56,7 +56,7 @@ const PAGES = {
     ${paid || !passes ? '' : `<div class="too"><h3>Μαζί και όλο το απλό πάσο</h3>
       <ul><li>Κουβέντα με τους πελάτες, ${has(fine)}</li><li>Τιπ ως 3 φορές την κούρσα</li><li>Χωρίς ουρά, μπαίνετε αμέσως</li><li>Κωδικός για άλλη συσκευή</li></ul>
       <button class="to">Μου φτάνει αυτό</button></div>`}</div>
-    ${foot([fine], paid ? `Οι ${lasts(fine.hours)} αρχίζουν τώρα, με ${has(fine)} ακόμη. Όσες ώρες σας μένουν από το απλό πάσο συνεχίζουν μετά. ${TERMS}` : `Οι ${lasts(fine.hours)} αρχίζουν μόλις πληρώσετε. ${TERMS}`)}`,
+    ${foot([fine], paid ? `Οι ${lasts(fine.hours)} αρχίζουν τώρα, με ${has(fine)} ακόμη. Όσες ώρες σας μένουν από το απλό πάσο συνεχίζουν μετά. ${TERMS}` : `Οι ${lasts(fine.hours)} αρχίζουν μόλις πληρώσετε, με ${has(fine)}. ${TERMS}`)}`,
   pack: ({ packs, paid }) => `<div class="page">
     <h2>Κι άλλες απαντήσεις</h2>
     <p class="lead">${remain(paid.left)}. Μία φεύγει κάθε φορά που σας απαντάει πελάτης.</p>
