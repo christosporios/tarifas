@@ -95,11 +95,10 @@ test('the silence around what the driver said goes', () => {
 test('of the road the last half minute stays, and of a cab that stands only the moment it stops', () => {
   const t = set();
   t.road = [];
-  const car = { x: 0, z: 0, h: 0, v: 10 }, other = { x: 700, z: 0, h: 0, v: 5, deck: 6 }, far = { x: 900, z: 0, h: 0, v: 5 };
+  const car = { x: 0, z: 0, h: 0, v: 10 }, other = { x: 20, z: 0, h: 0, v: 5 }, far = { x: 900, z: 0, h: 0, v: 5 };
   for (let i = 0; i < 60 * 60; i++) (car.x += 10 / 60), t.drive(1 / 60, car, [other, far], i);
   assert.ok(t.road.at(-1).t - t.road[0].t > 34 && t.road.length < 480);
-  const { cars, moves, deck } = t.road.at(-1);
-  assert.deepEqual([cars.length, moves[6], deck], [1, 6, 0]); // only the near one, up on its bridge
+  assert.deepEqual([t.road.at(-1).cars.length], [Math.abs(other.x - car.x) < 170 ? 1 : 0]);
   const before = t.road.length;
   car.v = 0;
   for (let i = 0; i < 20 * 60; i++) t.drive(1 / 60, car, [], i);

@@ -10,7 +10,7 @@ const PIECE = 5; // walls follow the ground in pieces no longer than this
 export const COURT = [[61, 1216], [48, 1224], [50, 1231], [57.5, 1231], [84, 1301], [88, 1302], [127, 1267], [101, 1232], [106, 1220], [100, 1207], [114, 1201], [110, 1192], [78, 1208]];
 
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-export const segDist = (x, z, a, b) => {
+const segDist = (x, z, a, b) => {
   const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(Math.max(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0), 1);
   return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z);
 };

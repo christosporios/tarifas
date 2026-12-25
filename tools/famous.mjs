@@ -605,11 +605,11 @@ export const FAMOUS = [
   ...CEMETERY,
 ];
 
-/** Adds them to landmarks.json; the outlines they replace keep only their collision walls. list: name, footprints or an outline of its own, recipe, and from how far it is seen, if that is known. */
-export function famous(buildings, { H, file, log, list: sites = FAMOUS }) {
+/** Adds them to landmarks.json; the outlines they replace keep only their collision walls. */
+export function famous(buildings, { H, file, log }) {
   const list = JSON.parse(fs.readFileSync(file)), byId = new Map(buildings.map((b) => [b.id, b])), said = [];
-  for (const [name, ids, recipe, seen] of sites) {
-    const drawn = Array.isArray(ids[0]), lost = drawn ? [] : ids.filter((id) => !byId.has(id)), own = drawn ? [{ rings: [ids] }] : ids.map((id) => byId.get(id)).filter(Boolean);
+  for (const [name, ids, recipe] of FAMOUS) {
+    const own = ids.map((id) => byId.get(id)).filter(Boolean), lost = ids.filter((id) => !byId.get(id));
     if (lost.length) log('famous: no footprint for', name, lost.join(' '));
     if (!own.length) continue;
     const pts = own.flatMap((b) => b.rings[0]), x = Math.round((Math.min(...pts.map((p) => p[0])) + Math.max(...pts.map((p) => p[0]))) / 2), z = Math.round((Math.min(...pts.map((p) => p[1])) + Math.max(...pts.map((p) => p[1]))) / 2);
@@ -620,7 +620,7 @@ export function famous(buildings, { H, file, log, list: sites = FAMOUS }) {
     S.y = hs[Math.floor(hs.length * 0.6)] + 0.14;
     recipe(S, own);
     for (const b of own) b.style = MODELLED;
-    list.push({ name, x, z, y: +S.y.toFixed(2), win: 0, ...(seen && { seen }), parts: S.parts, signs: S.signs, solid: S.solid });
+    list.push({ name, x, z, y: +S.y.toFixed(2), win: 0, parts: S.parts, signs: S.signs, solid: S.solid });
     said.push(`${name} ${S.parts.length} (${hs[0].toFixed(1)}-${hs[hs.length - 1].toFixed(1)} m)`);
   }
   // the Tower of the Winds was mapped without its eight walls

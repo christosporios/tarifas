@@ -60,57 +60,6 @@ export const PLACES = [
   ['στα ΚΤΕΛ της Λιοσίων', 'the Liosion bus station', 'Ρικάκη', -1079, -3885, -1081, -3846],
   ['στη Γκράβα', 'the Grava schools', 'Ταϋγέτου', 375, -4175, 400, -4175],
 ];
-/** The same in the southern suburbs, on the map that has them (sheets.js). */
-export const SOUTHERN = [
-  ['στο λιμάνι του Πειραιά', 'the port of Piraeus', 'Ακτή Ποσειδώνος', -8121, 3113, -8190, 3110],
-  ['στον ηλεκτρικό, στον Πειραιά', 'Piraeus station', 'Ακτή Καλιμασσιώτη', -8120, 3008, -8083, 3008],
-  ['στο Πασαλιμάνι', 'Pasalimani', 'Γρηγορίου Λαμπράκη', -7583, 4028, -7565, 4040],
-  ['στο Μικρολίμανο', 'Mikrolimano', 'Ακτή Αλέξανδρου Κουμουνδούρου', -6591, 4088, -6560, 4140],
-  ['στο Βεάκειο, στην Καστέλα', 'the Veakeio Theatre', 'Ίδης', -6907, 4028, -6906, 4062],
-  ['στο Δημοτικό Θέατρο, στον Πειραιά', 'the Municipal Theatre of Piraeus', "Βασιλέως Γεωργίου Α'", -7748, 3587, -7732, 3563],
-  ['στον Άγιο Νικόλαο, στο λιμάνι', 'Agios Nikolaos church, by the port', 'Αγίου Νικολάου', -8302, 4114, -8307, 4088],
-  ['στην πλατεία Κοραή, στον Πειραιά', 'Korai Square', 'Ηρώων Πολυτεχνείου', -7729, 3635, -7710, 3648],
-  ['στο Αρχαιολογικό Μουσείο, στον Πειραιά', 'the Archaeological Museum of Piraeus', 'Χαριλάου Τρικούπη', -7969, 4279, -7951, 4251],
-  ['στο Τζάνειο', 'Tzaneio Hospital', 'Λουκά Ράλλη', -7294, 3673, -7307, 3664],
-  ['στο Μεταξά', 'Metaxa Hospital', 'Μπόταση', -8036, 5085, -8039, 5083],
-  ['στο Μετροπόλιταν', 'Metropolitan Hospital', 'Εθνάρχου Μακαρίου', -5737, 3407, -5737, 3374],
-  ['στο γήπεδο Καραϊσκάκη', 'Karaiskakis Stadium', 'Δαβάκη - Πίνδου', -6109, 3340, -6160, 3285],
-  ['στο ΣΕΦ', 'the Peace and Friendship Stadium', 'Εθνάρχου Μακαρίου', -5949, 3424, -5949, 3490],
-  ['στο Φάληρο, στον ηλεκτρικό', 'Faliro station', 'Δαβάκη - Πίνδου', -6122, 3350, -6106, 3374],
-  ['στο Μοσχάτο, στον ηλεκτρικό', 'Moschato station', 'Θεσσαλονίκης', -4794, 2237, -4788, 2253],
-  ['στο Νιάρχος', 'the Niarchos Centre', 'Σαχτούρη', -3944, 3926, -3885, 3960],
-  ['στο Πλανητάριο, στη Συγγρού', 'the Planetarium', 'Πεντέλης', -3338, 3960, -3367, 3930],
-  ['στο Τροκαντερό, στον Αβέρωφ', 'Trocadero, by the battleship Averof', 'Ποσειδώνος', -4162, 4905, -4180, 4896],
-  ['στη Μαρίνα Φλοίσβου', 'Flisvos Marina', 'Ποσειδώνος', -4212, 5051, -4280, 5050],
-  ['στην πλατεία της Νέας Σμύρνης', 'Nea Smyrni Square', 'Πλατεία Χρυσοστόμου Σμύρνης', -2214, 2955, -2197, 2941],
-  ['στο Έδεμ', 'Edem beach', 'Ποσειδώνος', -3120, 6131, -3170, 6185],
-  ['στη Μαρίνα Αλίμου', 'Alimos Marina', 'Ποσειδώνος', -2404, 6762, -2455, 6815],
-  ['στο Metro Mall, στον Άγιο Δημήτριο', 'the Athens Metro Mall', 'Ναυαρίνου', 400, 4022, 455, 4000],
-  ['στο μετρό, στην Ηλιούπολη', 'Ilioupoli metro', 'Παράδρομος Λεωφόρου Βουλιαγμένης', 870, 5084, 887, 5084],
-  ['στο μετρό, στον Άλιμο', 'Alimos metro', 'Βουλιαγμένης', 832, 6371, 826, 6371],
-  ['στο μετρό, στην Αργυρούπολη', 'Argyroupoli metro', 'Βουλιαγμένης', 967, 8044, 940, 8047],
-  ['στο μετρό, στο Ελληνικό', 'Elliniko metro', 'Βουλιαγμένης', 1105, 9195, 1082, 9203],
-  ['στον Άγιο Κοσμά, στην παραλία', 'Agios Kosmas beach', 'Ποσειδώνος', -1024, 9364, -1090, 9400],
-  ['στη Μαρίνα Γλυφάδας', 'Glyfada Marina', 'Ποσειδώνος', 1329, 12741, 1280, 12800],
-  ['στην πλατεία Εσπερίδων, στη Γλυφάδα', 'Esperidon Square', 'Πλατεία Εσπερίδων', 1712, 12628, 1727, 12650],
-  ['στο Ασκληπιείο της Βούλας', 'Asklipieio Hospital', 'Λακωνίας', 1695, 13895, 1700, 13900],
-];
-/** The towns down there: as the map writes them, as they stand in an address, and as a passenger says it. Where two are one municipality, which of them: x or z in metres, and from where on it is the second. */
-const TOWNS = {
-  'Αλίμου': ['Άλιμος', 'στον Άλιμο', 'Alimos'], 'Καλλιθέας': ['Καλλιθέα', 'στην Καλλιθέα', 'Kallithea'], 'Νέας Σμύρνης': ['Νέα Σμύρνη', 'στη Νέα Σμύρνη', 'Nea Smyrni'], 'Ζωγράφου': ['Ζωγράφου', 'στου Ζωγράφου', 'Zografou'],
-  'Αγίου Δημητρίου': ['Άγιος Δημήτριος', 'στον Άγιο Δημήτριο', 'Agios Dimitrios'], 'Πειραιώς': ['Πειραιάς', 'στον Πειραιά', 'Piraeus'], 'Παλαιού Φαλήρου': ['Παλαιό Φάληρο', 'στο Παλαιό Φάληρο', 'Palaio Faliro'],
-  'Γλυφάδας': ['Γλυφάδα', 'στη Γλυφάδα', 'Glyfada'], 'Ηλιούπολης': ['Ηλιούπολη', 'στην Ηλιούπολη', 'Ilioupoli'], 'Βύρωνα': ['Βύρωνας', 'στον Βύρωνα', 'Vyronas'], 'Καισαριανής': ['Καισαριανή', 'στην Καισαριανή', 'Kaisariani'],
-  'Ελληνικού - Αργυρούπολης': [['Ελληνικό', 'στο Ελληνικό', 'Elliniko'], ['Αργυρούπολη', 'στην Αργυρούπολη', 'Argyroupoli'], 'x', 1000], 'Βάρης - Βούλας - Βουλιαγμένης': ['Βούλα', 'στη Βούλα', 'Voula'],
-  'Νίκαιας - Αγίου Ιωάννη Ρέντη': [['Νίκαια', 'στη Νίκαια', 'Nikaia'], ['Ρέντης', 'στου Ρέντη', 'Rentis'], 'x', -6500], 'Κερατσινίου - Δραπετσώνας': [['Κερατσίνι', 'στο Κερατσίνι', 'Keratsini'], ['Δραπετσώνα', 'στη Δραπετσώνα', 'Drapetsona'], 'z', 2900],
-  'Δάφνης - Υμηττού': ['Δάφνη', 'στη Δάφνη', 'Dafni'], 'Μοσχάτου-Ταύρου': [['Ταύρος', 'στον Ταύρο', 'Tavros'], ['Μοσχάτο', 'στο Μοσχάτο', 'Moschato'], 'z', 1900],
-};
-/** The names of all of them, as they stand in an address. */
-export const TOWNSHIPS = new Set(Object.values(TOWNS).flatMap((t) => (Array.isArray(t[0]) ? [t[0][0], t[1][0]] : [t[0]])));
-/** [name, 'in' it, latin], or nothing for a place in the middle of nowhere. */
-export function town(name, x, z) {
-  const t = TOWNS[name];
-  return Array.isArray(t?.[0]) ? t[+((t[2] === 'x' ? x : z) > t[3])] : t;
-}
 /** On the map and good for directions, but no cars go there, so nobody asks for them. */
 export const SIGHTS = ['Zappeion'];
 
@@ -118,19 +67,18 @@ export const SIGHTS = ['Zappeion'];
 export const asks = (to) => { const To = to[0].toUpperCase() + to.slice(1); return [`Καλησπέρα! ${To}, παρακαλώ.`, `Γεια σας, πάμε ${to};`, `${To}, όσο πιο γρήγορα γίνεται.`]; };
 export const asksEn = (en) => `To ${en}, please.`;
 /** Neither came with the game's recordings: the server makes theirs (lib/prompts.ts). */
-export const unrecorded = (en) => [...DOORS, ...PLACES, ...SOUTHERN].some((d) => d[1] === en);
+export const unrecorded = (en) => [...DOORS, ...PLACES].some((d) => d[1] === en);
 
-/** Places of these lists as places.json has them. */
-function placed(nav, list) {
-  const dm = (v) => Math.round(v * 10);
-  return list.flatMap(([to, en, street, x, z, px, pz, ...more]) => {
-    const hit = nav.nearest(x, z, 25, (e) => e.main && nav.names[e.name]?.[0] === street);
-    return hit ? [[to, en, dm(hit.x), dm(hit.z), hit.e.i, dm(px), dm(pz), ...more]] : [];
-  });
-}
 /** nav has its streets, p is places.json. Returns the places as they are now. */
 export function amend(nav, p) {
+  const is = (e, n) => nav.names[e.name]?.[0] === n;
   for (const [x, z] of GUARDED) { const hit = nav.nearest(x, z, 12, (e) => e.cls === 6); if (hit) hit.e.main = 0; }
   if (!p?.famous) return p;
-  return { ...p, famous: [...p.famous.filter((f) => !unrecorded(f[1])), ...placed(nav, [...DOORS, ...PLACES, ...(p.towns ? SOUTHERN : [])])], addresses: p.addresses?.filter((a) => !raised(nav.edges[a[4]], a[2] / 10, a[3] / 10)) }; // nobody gets out in a tunnel or on a bridge
+  const famous = p.famous.filter((f) => !unrecorded(f[1])), dm = (v) => Math.round(v * 10);
+  for (const [to, en, street, x, z, px, pz, ...more] of [...DOORS, ...PLACES]) {
+    const hit = nav.nearest(x, z, 25, (e) => e.main && is(e, street));
+    if (hit) famous.push([to, en, dm(hit.x), dm(hit.z), hit.e.i, dm(px), dm(pz), ...more]);
+  }
+  // nobody gets out in a tunnel or on a bridge
+  return { ...p, famous, addresses: p.addresses?.filter((a) => !raised(nav.edges[a[4]], a[2] / 10, a[3] / 10)) };
 }

@@ -1,11 +1,9 @@
 // Downloads raw OpenStreetMap data for the Municipality of Athens (relation 1370736)
 // into data/raw/. Responses are cached on disk: delete a file to refetch it.
-// With `south`: the southern suburbs, Piraeus to Glyfada, into data/raw/south/. The two overlap a little, so that the pieces along the seam are whole.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SOUTH = process.argv[2] === 'south';
-const RAW = path.resolve(SOUTH ? 'data/raw/south' : 'data/raw');
+const RAW = path.resolve('data/raw');
 fs.mkdirSync(RAW, { recursive: true });
 
 // Tried in order. The last endpoint that answered is reused for the following tiles.
@@ -18,11 +16,8 @@ let preferred = 0;
 const UA = 'map-fetch/1.0';
 const RELATION = 1370736;
 // Bounding box of the municipality, padded by ~150 m.
-const BBOX = SOUTH ? { s: 37.8450, w: 23.6100, n: 37.9700, e: 23.7920 } : { s: 37.9475, w: 23.6855, n: 38.0342, e: 23.7920 };
-// [box, tiles across, tiles down]. In the south two of them: today's map fills the corner between.
-const PARTS = SOUTH
-  ? [['w', { s: 37.9180, w: 23.6100, n: 37.9700, e: 23.6880 }, 3, 2], ['s', { s: 37.8450, w: 23.6880, n: 37.9500, e: 23.7920 }, 4, 5]]
-  : [['', BBOX, 4, 4]];
+const BBOX = { s: 37.9475, w: 23.6855, n: 38.0342, e: 23.7920 };
+const GRID = 4;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -65,12 +60,7 @@ async function cached(file, query, label) {
   console.log(`${label}: ${json.elements.length} elements, ${(fs.statSync(p).size / 1e6).toFixed(1)} MB`);
 }
 
-if (SOUTH) {
-  const box = [BBOX.s, BBOX.w, BBOX.n, BBOX.e].join();
-  // the municipalities, and the line between land and sea with what reaches out into it
-  await cached('boundary.json', `[out:json][timeout:120][bbox:${box}];relation["boundary"="administrative"]["admin_level"="7"];out geom;`, 'boundaries');
-  await cached('coast.json', `[out:json][timeout:120][bbox:${box}];(way["natural"~"^(coastline|beach|sand)$"];way["man_made"~"^(pier|breakwater|groyne|quay)$"];relation["natural"="beach"];way["leisure"="marina"];);out geom;`, 'coast');
-} else await cached('boundary.json', `[out:json][timeout:120];relation(${RELATION});out geom;`, 'boundary');
+await cached('boundary.json', `[out:json][timeout:120];relation(${RELATION});out geom;`, 'boundary');
 
 // Everything about rails, for the whole box at once: the ways down to the metro, stops, platforms, and the tracks of all three.
 await cached('rail.json', `[out:json][timeout:200][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];
@@ -86,12 +76,12 @@ relation["type"="route"]["route"~"^(tram|subway|train|light_rail)$"];
 out body;`, 'rails');
 
 const jobs = [];
-for (const [part, box, across, down] of PARTS) for (let gy = 0; gy < down; gy++) {
-  for (let gx = 0; gx < across; gx++) {
-    const s = box.s + ((box.n - box.s) * gy) / down;
-    const n = box.s + ((box.n - box.s) * (gy + 1)) / down;
-    const w = box.w + ((box.e - box.w) * gx) / across;
-    const e = box.w + ((box.e - box.w) * (gx + 1)) / across;
+for (let gy = 0; gy < GRID; gy++) {
+  for (let gx = 0; gx < GRID; gx++) {
+    const s = BBOX.s + ((BBOX.n - BBOX.s) * gy) / GRID;
+    const n = BBOX.s + ((BBOX.n - BBOX.s) * (gy + 1)) / GRID;
+    const w = BBOX.w + ((BBOX.e - BBOX.w) * gx) / GRID;
+    const e = BBOX.w + ((BBOX.e - BBOX.w) * (gx + 1)) / GRID;
     const q = `[out:json][timeout:200][bbox:${s},${w},${n},${e}];
 (
   way["highway"];
@@ -120,7 +110,7 @@ for (const [part, box, across, down] of PARTS) for (let gy = 0; gy < down; gy++)
   node["historic"]["name"];
 );
 out geom qt;`;
-    jobs.push([`tile_${part && part + '_'}${gx}_${gy}.json`, q, `tile ${part} ${gx},${gy}`]);
+    jobs.push([`tile_${gx}_${gy}.json`, q, `tile ${gx},${gy}`]);
   }
 }
 // Two at a time: quick enough, and polite to a free public server.

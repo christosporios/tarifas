@@ -88,22 +88,6 @@ export function onGround(edges) {
   });
 }
 
-/** The lamps of bridges, on their walls: [x, z, which way they look, metres above the ground]. */
-export function lampsOf(lifted) {
-  const lamps = [];
-  for (const e of lifted) if (e.cls < 5) for (let s = 14, k = 0; s < e.len; s += 28, k++) {
-    const u = liftAt(e, s), [x, z, dx, dz] = along(e, s);
-    if (u < 0.8) continue;
-    for (const side of e.one || k % 2 ? [1, -1] : [-1, 1]) {
-      const by = side * (e.hw + DECK_WALL - 0.15), px = x - dz * by, pz = z + dx * by;
-      if (lifted.some((f) => { const [d, t] = onStreet(f, px, pz); return f !== e && d < f.hw + 0.8 && Math.abs(liftAt(f, t) - u) < 3; }) || lamps.some((l) => Math.hypot(l[0] - px, l[1] - pz) < 14 && Math.abs(l[3] - u) < 3)) continue;
-      lamps.push([px, pz, Math.atan2(-dx * side, dz * side), u + RAIL]);
-      break;
-    }
-  }
-  return lamps;
-}
-
 /** c.edges: whole streets. Returns null, or what there is to draw and to run into, and where the ground is open. */
 export function decksOf(c, ox, oz, H) {
   const { edges } = c, lifted = edges.filter((e) => e.up);
@@ -123,10 +107,6 @@ export function decksOf(c, ox, oz, H) {
 
   // ---- what they cover, band by band
   const parts = [], tunnels = [], deep = [], clear = [];
-  const keepClear = (r) => {
-    const ring = r.map((p) => [p.X / SC + ox, p.Y / SC + oz]), xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
-    clear.push({ rings: [ring], bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
-  };
   for (const e of lifted) {
     for (const [a, b, band] of runs(e, bandUp)) {
       if (band === null) continue;
@@ -134,7 +114,8 @@ export function decksOf(c, ox, oz, H) {
       if (band === PIT) for (const [c, d, on] of runs(e, (u, v) => Math.max(u, v) < -TALL)) if (on && c >= a - 0.1 && d <= b + 0.1) deep.push([line(e, c, d), e.hw + EDGE]);
       if (band === PIT && e.roof) tunnels.push([line(e, a, b), e.hw + EDGE + 0.5]);
       for (let d = a; d < b; d += 60) for (const r of offset([line(e, d, Math.min(b, d + 60))], e.hw + EDGE + 0.5, ROUND)) {
-        keepClear(r);
+        const ring = r.map((p) => [p.X / SC + ox, p.Y / SC + oz]), xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+        clear.push({ rings: [ring], bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
       }
     }
   }
@@ -150,7 +131,7 @@ export function decksOf(c, ox, oz, H) {
   const area = BANDS.map((_, band) => {
     const all = parts.filter((p) => p.band === band).flatMap((p) => { const stubs = beyond(p); return stubs.length ? op(ctDifference, ribbons([p.path]), op(ctDifference, ribbons(stubs, BLUNT), ribbons([p.path], BLUNT))) : ribbons([p.path]); });
     const wider = parts.filter((p) => p.band === band).flatMap((p) => beside(p.e, p.a, p.b, EDGE)), free = band === CUT || band === RAMP ? op(ctDifference, wider, streets) : wider;
-    all.push(...free), band !== PIT && (filled.push(...free), free.forEach(keepClear));
+    all.push(...free), band !== PIT && filled.push(...free);
     return all.length ? offset(offset(op(ctUnion, all, []), 0.4, CLOSED), -0.4, CLOSED) : [];
   });
   // Up there nobody leaves a small triangle open between two lanes that meet, or a narrow gap: that is road as well, as far as nothing else is there
@@ -158,7 +139,7 @@ export function decksOf(c, ox, oz, H) {
     const whole = tree(ctUnion, offset(offset(area[band], WEDGE, CLOSED), -WEDGE, CLOSED), []).flatMap(({ outer, holes }) => [outer, ...holes.filter((h) => Math.abs(G.ringArea(h.map((p) => [p.X / SC, p.Y / SC]))) > ISLAND)]);
     const more = op(ctDifference, whole, band === RAMP ? [...area.flat(), ...streets] : [...area[RAMP], ...DECKS.flatMap((k) => area[k])]);
     if (!more.length) continue;
-    filled.push(...more), more.forEach(keepClear), (area[band] = offset(offset(op(ctUnion, [...area[band], ...more], []), 0.05, CLOSED), -0.05, CLOSED));
+    filled.push(...more), (area[band] = offset(offset(op(ctUnion, [...area[band], ...more], []), 0.05, CLOSED), -0.05, CLOSED));
   }
   for (const band of [RAMP, ...DECKS]) area[band] = clean(area[band]); // no wall goes round a bump of ten centimetres
   // a pit has a roof where a street, a ramp or the tram passes over it, and further down also under a pavement and where the map says that it is a tunnel

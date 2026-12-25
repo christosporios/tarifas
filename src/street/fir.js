@@ -119,12 +119,6 @@ function rail() {
   for (let i = 0; i < N; i++) k.add(new THREE.OctahedronGeometry(1).scale(0.036, 0.045, 0.036 / 3).translate(0, -0.07 * Math.abs(Math.sin((i / (N - 1)) * Math.PI * 3)), i / (N - 1) - 0.5), [RED, WARM, 0x58d06a, BLUE, GOLD][i % 5], NIGHT);
   return k.done();
 }
-/** Wound round a trunk 20 cm in radius and three metres of its height; larger for thicker ones. */
-function coil(few) {
-  const k = new Kit(), N = few ? 26 : 48, at = (t) => { const a = t * Math.PI * 2 * 9, r = 0.235 - 0.06 * t; return [Math.cos(a) * r, 0.35 + t * 2.7, Math.sin(a) * r]; };
-  for (let i = 0; i < N; i++) bulb(k, ...at((i + 0.5) / N), few ? 0.045 : 0.036, i % 4 ? WARM : GOLD, NIGHT, true);
-  return k.done();
-}
 /** As tall as somebody, for the smaller squares. */
 function small(few) {
   const k = new Kit();
@@ -143,6 +137,6 @@ const cap = () => new Kit().lathe([[0.108, -0.03], [0.116, 0.0], [0.108, 0.03]],
 /** few: for weak machines. */
 export const ornaments = (few) => ({
   triangle: triangle(), cap: cap(), sparks0: sparks(0, few), sparks1: sparks(1, few), glow0: sparks(0, true, true), glow1: sparks(1, true, true),
-  short: span(11, few), wide: span(23, few), rail: rail(), small: small(few), coil: coil(few), ...Object.fromEntries(Object.entries(figures).map(([k, f]) => [k, f()])),
+  short: span(11, few), wide: span(23, few), rail: rail(), small: small(few), ...Object.fromEntries(Object.entries(figures).map(([k, f]) => [k, f()])),
 });
 export { fir };

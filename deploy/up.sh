@@ -117,8 +117,7 @@ change() { # <version of the web> <version of the city>
   if [ "$city1" != "$city0" ] && runs "$city0"; then docker stop "tarifas-$city0-1" > /dev/null; fi
   keep "$web0" || say "no files kept of the web before"
   systemctl stop tarifas-tidy.timer tarifas-tidy.service 2> /dev/null || true
-  # Eight hours and not one as long as half of the phones get their page from it: see @half in caddy/Caddyfile
-  systemd-run --quiet --collect --unit=tarifas-tidy --on-active="${STAY:-8h}" --setenv=SRV="$SRV" "$PWD/deploy/up.sh" tidy || say "the web before stays until the next time"
+  systemd-run --quiet --collect --unit=tarifas-tidy --on-active="${STAY:-1h}" --setenv=SRV="$SRV" "$PWD/deploy/up.sh" tidy || say "the web before stays until the next time"
   say "online: $web, city $city"
 }
 
@@ -198,7 +197,7 @@ deploy() {
   fi
   # The city has a version of its own: whatever it is made of, and what it is told
   city=$({ git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/breathe.js src/files.js src/game/{adpcm,check,clock,decks,doors,errands,fine,flow,lifts,lines,narrow,nav,onair,out,sheets,shut,tales,tram,wire}.js tools/geo.mjs public/{map,south}/{graph,places,stops}.json; cat "$SRV/env"; } | sha256sum | cut -c1-12)
+    src/breathe.js src/files.js src/game/{adpcm,check,clock,decks,doors,errands,fine,flow,lifts,nav,onair,out,shut,tales,tram,wire}.js tools/geo.mjs public/map/{graph,places,stops}.json; cat "$SRV/env"; } | sha256sum | cut -c1-12)
   docker image inspect "tarifas-city:$city" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$city"
 
   # The database first, while the old version is still online: see «Zero downtime» in docs/multiplayer.md. If this fails nothing has changed.

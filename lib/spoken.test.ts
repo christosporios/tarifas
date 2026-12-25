@@ -115,22 +115,6 @@ test('the streets that come up most are recorded by name, and read the way peopl
   assert.deepEqual([text, plain, secs, more.length, (await sound(id))?.length], ['Δεξιά στην 3ης Σεπτεμβρίου.', 'δεξιά', 2, 0, 16000]);
   assert.deepEqual([(await streets('sloane')).map((l) => l.slice(0, 2)), await streets('nobody')], [[['Turn right onto 3rd of September.', 'turn right']], []]);
 });
-test('the streets of the southern suburbs came with the game, in every voice, and only those who go there get them', async () => {
-  const { SOUTHERN, STREETS, streets } = await import('./streets'), { ways } = await import('./spoken'), { readdirSync, statSync } = await import('node:fs'), made: Record<string, number> = (await import('./turns-made.json')).default;
-  const wanted = SOUTHERN.flatMap(ways), folder = new URL('../public/spoken/', import.meta.url), many = (who: string) => wanted.filter((w) => w.who === who).length;
-  assert.deepEqual(SOUTHERN.map((l) => l.aloud ?? (l.el || l.en)).filter((t) => /[&΄'\d]|(^| )\p{Lu}\p{L}{0,2}\. |[α-ω][a-z]|[a-z][α-ω]/u.test(t)), []);
-  assert.ok(SOUTHERN.length > 1000 && !SOUTHERN.some((l) => STREETS.some((s) => s.el === l.el && s.en === l.en))); // the server would pay for those
-  // whoever adds a street brings its recordings along (tools/street-voices.ts), and leaves none that nobody hears
-  const ids = wanted.map((w) => w.id).sort();
-  assert.deepEqual([Object.keys(made).sort(), readdirSync(folder).sort()], [ids, ids.map((id) => id + '.mp3')]);
-  assert.deepEqual(wanted.filter((w) => !(made[w.id] > 0.9 && made[w.id] < 1 + w.text.length * 0.09 && Math.abs(statSync(new URL(w.id + '.mp3', folder)).size / 5000 - made[w.id]) < 0.3)).map((w) => `${w.who}: ${w.text} ${made[w.id]}`), []); // 40 kbit/s
-  for (const who of ['anna', 'sloane']) {
-    const [centre, all] = [await streets(who), await streets(who, true)], more = all.slice(centre.length);
-    assert.deepEqual([all.slice(0, centre.length), more.length], [centre, many(who)]);
-    assert.ok(more.every(([text, plain, file, secs]) => (plain || /^Συνεχίζει|^Staying/.test(text)) && made[file.slice(0, -4)] === secs));
-  }
-  assert.deepEqual(await streets('nobody', true), []);
-});
 test('a recording that goes on long after the words is not kept', async () => {
   const { STREETS } = await import('./streets'), now = start + 510 * HOUR, one = STREETS.filter((l) => l.el === 'Δεξιά στη Σταδίου.');
   await voiced({ by: async (w: Asked) => (asked.push(w), Buffer.alloc(8000 * 20)), now }, one);

@@ -32,7 +32,7 @@ test('nobody writes his own words on our paper, and an insult is not a story', a
   const mean = (await share(A, { ...(await ride(24, { title: 'Κάτι κακό', remark: 'Ντροπή.', mean: true })), line: 'plain0' }))!, s = (await slip(mean.code))!;
   assert.equal(s.title, '');
   assert.equal(s.remark, 'Φτάσαμε. Αυτό ζήτησα, αυτό πήρα.');
-  assert.deepEqual(['στην πλατεία Κυψέλης', 'Ακαδημίας 12', 'Ακαδημίας', 'Nowhere 12', 'Δαβάκη 12, Καλλιθέα', 'στη Μαρίνα Φλοίσβου', 'Δαβάκη 12, evil.example'].map(known), [true, true, false, false, true, true, false]);
+  assert.deepEqual(['στην πλατεία Κυψέλης', 'Ακαδημίας 12', 'Ακαδημίας', 'Nowhere 12'].map(known), [true, true, false, false]);
 });
 test('what a driver has had deleted is gone for whoever has the address as well', async () => {
   const { code } = (await share(A, await ride(25)))!;

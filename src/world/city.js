@@ -1,7 +1,7 @@
 // Streams 250 m chunks of Athens around the player.
 import * as THREE from 'three';
 import { casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH, WHOLE, central, makeHeight, Hash, TINTS } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, HNX, HNZ, NCX, NCZ, makeHeight, Hash, TINTS } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -13,15 +13,10 @@ import { paintOf } from '../actors/vehicles.js';
 import { COP } from './grounds.js';
 import { ambient } from './ambient.js';
 import { arriving, load, whole } from '../files.js';
-import { breathe, inSteps } from '../breathe.js';
-import { metres, normals } from './heights.js';
+import { breathe } from '../breathe.js';
 import { fit } from './photo.js';
-import { Boats } from './boats.js';
 import { Far } from './far.js';
-import { Sea } from './sea.js';
-import { shelter, waves } from './waves.js';
 import { mirrored } from './round.js';
-import { between } from './between.js';
 import { buildMaterial } from './build.js';
 
 /** Who builds the pieces. They are asked for as soon as the page runs, before the files: only the browser can fetch them, and where a connection falls silent it goes on waiting
@@ -41,10 +36,6 @@ const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 /** The same, for what nobody reads again once the graphics card has it. */
 const gone = (...a) => attr(...a).onUpload(function () { this.array = null; });
 
-/** Squares of the whole map, both sheets of it, as the shaders ask for them. */
-const spot = (i, j) => (j - WHOLE.j0) * WHOLE.ni + i - WHOLE.i0;
-const IN = `- vec2(${WHOLE.x0}., ${WHOLE.z0}.)) / vec2(${WHOLE.ni * CHUNK}., ${WHOLE.nj * CHUNK}.)`;
-const OPEN_SEA = 7; // in cover.bin
 const LATE = 30; // metres: so much nearer than the pieces come are the first trees seen. At 30 m/s a piece takes that long to be built
 const TRUNKS = LEAN ? 380 : 560; // metres: further away a trunk is thinner than a pixel
 const COMES = 0.8; // seconds: how long the details of a piece take to appear
@@ -85,8 +76,8 @@ export class City {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHere;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vHere;');
     };
     this.signals = new Map(); // chunk key -> list
-    this.mask = new Uint8Array(WHOLE.ni * WHOLE.nj);
-    this.maskTex = new THREE.DataTexture(this.mask, WHOLE.ni, WHOLE.nj, THREE.RedFormat);
+    this.mask = new Uint8Array(NCX * NCZ);
+    this.maskTex = new THREE.DataTexture(this.mask, NCX, NCZ, THREE.RedFormat);
     this.lampHead = new THREE.MeshBasicMaterial({ color: 0xffd6a0 });
   }
 
@@ -97,65 +88,19 @@ export class City {
     far.catch(() => {});
     const [hb, index, cover, back] = await Promise.all([get('height.bin'), get('index.json', 'json'), get('cover.bin'), get('backdrop.bin')]);
     this.grid = Float32Array.from(new Int16Array(hb), (h) => h / 10);
-    const here = makeHeight(this.grid);
-    this.H = (x, z) => (!this.south || central(x, z) ? here(x, z) : this.south.H(x, z));
-    this.exists = new Map(index.map(([i, j]) => [i + '_' + j, 'map'])); // and which sheet has it
+    this.H = makeHeight(this.grid);
+    this.exists = new Set(index.map(([i, j]) => i + '_' + j));
     this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, letters: true };
     this.workers = [];
     for (const h of hands) this.hire(h);
     // for the shop signs. Without them there are signs too, so nobody hears of it if they do not come
     whole(new URL('./fonts/signs.bin', import.meta.url).href).then((b) => b.arrayBuffer()).catch(() => null).then((data) => { this.letters = { type: 'letters', data }; for (const w of this.workers) w.say(this.letters); });
     await breathe();
-    await this.addTerrain(new Uint8Array(cover), this.grid, CENTRE);
+    await this.addTerrain(new Uint8Array(cover));
     this.addBackdrop(new Int16Array(back));
     await breathe();
     this.far = this.addSkyline();
     far.then((all) => this.far.begin(...all)).catch((e) => this.onMissed?.(e.message));
-  }
-
-  // ---------------------------------------------------------------- the southern suburbs, see ../south.js
-  /** The files of the south are here: its hills, its houses far away, and where its pieces are. */
-  async join({ height, index, cover, houses, boats }) {
-    const grid = await inSteps(metres(new Int16Array(height)));
-    const south = { grid, H: makeHeight(grid, SOUTH), meshes: [], was: [], message: { type: 'south', height } };
-    for (const w of this.workers) w.say(south.message);
-    this.south = south;
-    for (const [i, j] of index) this.sheet(i + '_' + j, 'south');
-    await breathe();
-    const had = this.scene.children.length;
-    await this.addTerrain(new Uint8Array(cover), grid, SOUTH);
-    const ground = new Uint8Array(cover), wet = (x, z) => ground[Math.round((z - SOUTH.z0) / CELL) * SOUTH.nx + Math.round((x - SOUTH.x0) / CELL)] === OPEN_SEA;
-    south.sea = new Sea(this.q, this.sky, ambient.tCity, await inSteps(waves()), await inSteps(shelter(ground, OPEN_SEA, SOUTH, boats)), wet);
-    await this.prepare?.(south.sea.mesh);
-    this.scene.add(south.sea.mesh);
-    await breathe();
-    south.meshes.push(...this.scene.children.slice(had).filter((o) => o.userData.south));
-    south.houses = await this.far.begin(...houses);
-    this.sink(true);
-    south.boats = new Boats(this.scene, this.m, boats);
-    this.sx = undefined; // which of them are seen from here
-  }
-  part() {
-    const { south } = this;
-    if (!south) return;
-    this.south = null;
-    for (const w of this.workers) w.say({ type: 'south' });
-    for (const [k, was] of south.was) this.sheet(k, was);
-    for (const m of south.meshes) this.scene.remove(m), m.geometry.dispose();
-    if (south.houses) this.far.leave(south.houses);
-    south.boats?.drop();
-    south.sea?.drop();
-    this.sink(false);
-  }
-  /** From now on another sheet has this piece, or none. */
-  sheet(k, from) {
-    const was = this.exists.get(k), c = this.chunks.get(k);
-    if (this.south) this.south.was.push([k, was]);
-    from ? this.exists.set(k, from) : this.exists.delete(k);
-    if (!c || was === from) return;
-    this.ready = this.ready.filter((m) => m.i + '_' + m.j !== k); // built from the other sheet, and not put up yet
-    if (c.base === 'on') this.unload(k, c);
-    else this.chunks.delete(k); // what is on its way is for nobody
   }
 
   // ---------------------------------------------------------------- who builds the pieces
@@ -184,7 +129,6 @@ export class City {
       const { work } = await import('./chunk.worker.js'), w = { asked: new Map(), most: 1 };
       w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
       w.say(this.first);
-      if (this.south) w.say(this.south.message);
       if (this.letters) w.say(this.letters);
       this.workers.push(w);
     } catch (e) {
@@ -194,7 +138,6 @@ export class City {
   hear(w, m) {
     if (m.up) return (w.up = true);
     w.asked.delete(m.type + m.i + '_' + m.j);
-    if (m.from !== this.exists.get(m.i + '_' + m.j)) return; // from the other sheet
     if (m.error) this.missed(m);
     else this.ready.push(m);
   }
@@ -210,46 +153,48 @@ export class City {
   }
 
   // ---------------------------------------------------------------- far scenery
-  async addTerrain(cover, grid, { x0, z0, nx, nz }) {
-    const n = nx * nz, south = grid !== this.grid;
+  async addTerrain(cover) {
+    const n = HNX * HNZ;
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-    const pal = { 0: 0x8d8678, 1: 0x6d7348, 2: 0x59643a, 3: 0x6f7a55, 4: 0x3d5a63, 5: 0x948b7a, 6: 0x737a55, 8: 0x8c7f66, 9: 0x7a7a52, [OPEN_SEA]: 0xa79c86 };
+    const pal = { 0: 0x8d8678, 1: 0x6d7348, 2: 0x59643a, 3: 0x6f7a55, 4: 0x3d5a63, 5: 0x948b7a, 6: 0x737a55 };
     const c = new THREE.Color();
-    for (let j = 0, k = 0; j < nz; j++, await breathe())
-      for (let i = 0; i < nx; i++, k++) {
-        pos.set([x0 + i * CELL, cover[k] === OPEN_SEA ? Math.min(grid[k], -3) : grid[k] - 0.55, z0 + j * CELL], k * 3);
+    for (let j = 0, k = 0; j < HNZ; j++, await breathe())
+      for (let i = 0; i < HNX; i++, k++) {
+        pos.set([X0 + i * CELL, this.grid[k] - 0.55, Z0 + j * CELL], k * 3);
         c.set(pal[cover[k]] ?? pal[0]).toArray(col, k * 3);
       }
     // in blocks, so that only what lies ahead is drawn
     const B = 50, blocks = [];
-    for (let v = 0; v < nz - 1; v += B, await breathe())
-      for (let u = 0; u < nx - 1; u += B) {
-        const nu = Math.min(B, nx - 1 - u), nv = Math.min(B, nz - 1 - v);
-        let q = 0, lo = 1e9, hi = -1e9, sea = 0;
-        for (let j = v; j <= v + nv; j++) for (let i = u; i <= u + nu; i++) (lo = Math.min(lo, grid[j * nx + i])), (hi = Math.max(hi, grid[j * nx + i])), (sea += cover[j * nx + i] === OPEN_SEA);
-        const s = LEAN && hi - lo < 60 && !sea && !(nu % 2 || nv % 2) ? 2 : 1, idx = new Uint32Array((nu * nv * 6) / s ** 2); // every second point will do where there is no hill
+    for (let v = 0; v < HNZ - 1; v += B, await breathe())
+      for (let u = 0; u < HNX - 1; u += B) {
+        const nu = Math.min(B, HNX - 1 - u), nv = Math.min(B, HNZ - 1 - v);
+        let q = 0, lo = 1e9, hi = -1e9;
+        for (let j = v; j <= v + nv; j++) for (let i = u; i <= u + nu; i++) (lo = Math.min(lo, this.grid[j * HNX + i])), (hi = Math.max(hi, this.grid[j * HNX + i]));
+        const s = LEAN && hi - lo < 60 && !(nu % 2 || nv % 2) ? 2 : 1, idx = new Uint32Array((nu * nv * 6) / s ** 2); // every second point will do where there is no hill
         for (let j = v; j < v + nv; j += s)
-          for (let i = u; i < u + nu; i += s) {
-            const a = j * nx + i, b = a + s, d = a + s * nx;
-            // nobody sees the bottom of the sea, nor the south under the centre
-            if (south && ((sea && [a, b, d, d + s].every((k) => cover[k] === OPEN_SEA)) || (central(x0 + i * CELL, z0 + j * CELL) && central(x0 + (i + s) * CELL, z0 + (j + s) * CELL)))) continue;
-            idx.set([a, d, b, b, d, d + s], q), (q += 6);
+          for (let i = u; i < u + nu; i += s, q += 6) {
+            const a = j * HNX + i, b = a + s, d = a + s * HNX;
+            idx.set([a, d, b, b, d, d + s], q);
           }
-        if (q) blocks.push(q < idx.length ? idx.slice(0, q) : idx);
+        blocks.push(idx);
       }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', attr(pos, 3));
     g.setAttribute('color', attr(col, 3));
+    const every = new Uint32Array(blocks.reduce((n, b) => n + b.length, 0));
+    let from = 0;
+    for (const b of blocks) every.set(b, from), (from += b.length);
+    g.setIndex(attr(every, 1));
     await breathe();
-    if (south) await this.trim(g, blocks); // half of its points are in the sea
-    g.setAttribute('normal', attr(await inSteps(normals(g.attributes.position.array, blocks)), 3));
+    g.computeVertexNormals();
+    await breathe();
     // under the chunks that are there it sinks, or one would see it in the stairs of the metro
-    const mat = (this.near ??= this.m.lit('terrain-near', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), (s) => {
+    const mat = this.m.lit('terrain-near', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), (s) => {
       s.uniforms.tMask = { value: this.maskTex };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask;').replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec2 at = position.xz;
-        transformed.y -= 8. * min(min(texture2D(tMask, (at + 1. ${IN}).r, texture2D(tMask, (at - 1. ${IN}).r), min(texture2D(tMask, (at + vec2(1., -1.) ${IN}).r, texture2D(tMask, (at + vec2(-1., 1.) ${IN}).r));`);
-    })), v = new THREE.Vector3(), span = new THREE.Box3();
+        vec2 at = position.xz - vec2(${X0}., ${Z0}.), size = vec2(${NCX * CHUNK}., ${NCZ * CHUNK}.);
+        transformed.y -= 8. * min(min(texture2D(tMask, (at + 1.) / size).r, texture2D(tMask, (at - 1.) / size).r), min(texture2D(tMask, (at + vec2(1., -1.)) / size).r, texture2D(tMask, (at + vec2(-1., 1.)) / size).r));`);
+    }), v = new THREE.Vector3(), span = new THREE.Box3();
     for (const idx of blocks) {
       const part = new THREE.BufferGeometry();
       for (const n of ['position', 'color', 'normal']) part.setAttribute(n, g.attributes[n]);
@@ -259,21 +204,7 @@ export class City {
       part.boundingSphere = span.getBoundingSphere(new THREE.Sphere());
       const m = new THREE.Mesh(part, mat);
       m.receiveShadow = true;
-      m.userData.south = south;
       this.scene.add(m);
-      await breathe();
-    }
-  }
-
-  /** Leaves only the points that somebody uses. */
-  async trim(g, blocks) {
-    const to = new Int32Array(g.attributes.position.count).fill(-1), used = [];
-    for (const idx of blocks) for (let k = 0; k < idx.length; k++) idx[k] = to[idx[k]] < 0 ? (to[idx[k]] = used.push(idx[k]) - 1) : to[idx[k]];
-    await breathe();
-    for (const n of ['position', 'color']) {
-      const was = g.attributes[n].array, now = new Float32Array(used.length * 3);
-      used.forEach((v, k) => { for (let q = 0; q < 3; q++) now[k * 3 + q] = was[v * 3 + q]; });
-      g.setAttribute(n, attr(now, 3));
       await breathe();
     }
   }
@@ -282,7 +213,7 @@ export class City {
     const n = 121, step = 500, half = ((n - 1) / 2) * step;
     const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3);
     const c = new THREE.Color();
-    const x1 = X0 + (CENTRE.nx - 1) * CELL, z1 = Z0 + (CENTRE.nz - 1) * CELL;
+    const x1 = X0 + NCX * CHUNK, z1 = Z0 + NCZ * CHUNK;
     for (let j = 0, k = 0; j < n; j++)
       for (let i = 0; i < n; i++, k++) {
         const x = i * step - half, z = j * step - half;
@@ -303,16 +234,6 @@ export class City {
     g.setIndex(idx);
     g.computeVertexNormals();
     this.scene.add(new THREE.Mesh(g, this.m.lit('terrain', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }))));
-    /** Where the south has its own hills these go down, and come up again when it is gone. */
-    this.sink = (down) => {
-      const at = g.attributes.position, { x0, z0, nx, nz } = SOUTH;
-      this.rough ??= at.array.slice();
-      for (let k = 0; k < n * n; k++) {
-        const x = at.getX(k), z = at.getZ(k), in_ = x > x0 && x < x0 + (nx - 1) * CELL && z > z0 && z < z0 + (nz - 1) * CELL;
-        if (in_ && !central(x, z)) at.setY(k, down ? Math.min(this.H(x, z), 0) - 45 : this.rough[k * 3 + 1]);
-      }
-      at.needsUpdate = true;
-    };
   }
 
   /** What comes back puts them there. Until then one lies under the ground, so that their shader is ready with the others. */
@@ -330,7 +251,7 @@ export class City {
           vec3 objectNormal = vec3(normal.x * ca - normal.z * sa, normal.y, normal.x * sa + normal.z * ca);`)
         .replace('#include <begin_vertex>', `
           vec2 ctr = iA.xy * .2; vec2 sz = iA.zw * .1;
-          vec2 ch = (ctr ${IN};
+          vec2 ch = (ctr - vec2(${X0}., ${Z0}.)) / vec2(${NCX * CHUNK}., ${NCZ * CHUNK}.);
           float gone = texture2D(tMask, ch).r > .5 ? 0. : 1.;
           vec2 q = position.xz * sz;
           vec3 transformed = vec3(ctr.x + q.x * ca - q.y * sa, iB.z * .1 - .5 + position.y * iB.y * .1, ctr.y + q.x * sa + q.y * ca) * vec3(1., 1., 1.);
@@ -362,15 +283,14 @@ export class City {
     one.geometry.instanceCount = 1;
     one.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -900, 0), 1);
     this.scene.add(one);
-    const drop = (g) => { for (const k of ['position', 'normal']) g.deleteAttribute(k); g.setIndex(null).dispose(); }; // those belong to all
     const far = new Far((s) => {
-      if (s.g) drop(s.g);
+      if (s.g) for (const k of ['position', 'normal']) s.g.deleteAttribute(k); // those belong to all
+      s.g?.setIndex(null).dispose();
       s.g = shape(s.A, s.B);
       s.g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.x, this.H(s.x, s.z), s.z), s.r + 120);
       if (!s.mesh) this.scene.add((s.mesh = new THREE.Mesh(s.g, mat)));
       s.mesh.geometry = s.g;
     });
-    far.onGone = (s) => (this.scene.remove(s.mesh), drop(s.g));
     far.onMissed = (e) => this.onMissed?.(e);
     far.onMore = () => (this.sx = undefined); // how much of it is seen from here
     return far;
@@ -393,7 +313,7 @@ export class City {
     if (!w || w.asked.size >= w.most) return false;
     w.asked.set(type + i + '_' + j, { i, j, type, c });
     c[type] = 'loading';
-    w.say({ type, i, j, from: this.exists.get(i + '_' + j), way: arriving.way });
+    w.say({ type, i, j, way: arriving.way });
     return true;
   }
 
@@ -404,7 +324,6 @@ export class City {
       Object.assign(this, { sx: x, sz: z });
       this.far?.look(x, z, this.q.skyline);
       this.landmarks?.look(x, z, this.q.skyline);
-      this.south?.boats?.update(x, z, Math.min(this.q.skyline, LEAN ? 400 : 900));
     }
     const dist = (i, j) => {
       const dx = Math.max(X0 + i * CHUNK - x, 0, x - X0 - (i + 1) * CHUNK), dz = Math.max(Z0 + j * CHUNK - z, 0, z - Z0 - (j + 1) * CHUNK);
@@ -432,14 +351,13 @@ export class City {
     this.dressing?.bulbs.color.setRGB(0.8, 0.79, 0.74).lerp(this.warm ??= new THREE.Color().setRGB(4.6, 3.5, 2.2), U.night.value);
     (U.crown.value.x = x), (U.crown.value.y = z);
     for (const l of this.lods) l.update(x, z);
-    this.south?.sea?.update(x, z);
-    this.sight += Math.max(-80 * dt, Math.min(80 * dt, R - this.sight)); // whoever sees further or less far from now on does not see all of it come or go at once
+    this.sight += Math.max(-80 * dt, Math.min(80 * dt, R - this.sight)); // whoever sees further or less far from now on does not see all of it come at once
     U.edge.value.set(x, z, (this.sight - LATE) * 0.7, this.sight - LATE);
     U.trunk.value.set(x, z, TRUNKS * 0.75, TRUNKS);
     for (const f of U.fresh.value) f.z = Math.min(1, f.z + dt / COMES);
     if (U.night.value > 0.01) {
       const H = (this.high ??= (x, z) => this.H(x, z));
-      lamplight.update(x, z, [...this.around(x, z, 150), { d: this.dressing }, { d: this.south }], this.version, H);
+      lamplight.update(x, z, [...this.around(x, z, 150), { d: this.dressing }], this.version, H);
       lamplight.further(x, z, () => [...this.chunks.values()].map((c) => c.lights).filter(Boolean), this.pieces, H, this.sight - LATE);
     }
     this.pending = want.length + this.ready.length + this.workers.reduce((s, w) => s + w.asked.size, 0);
@@ -447,7 +365,7 @@ export class City {
     for (const [k, c] of this.chunks) {
       const d = dist(c.i, c.j);
       c.trunks?.forEach((m) => (m.visible = d < TRUNKS));
-      if (d > Math.max(R, this.sight) + 200 && c.base === 'on' && c.detail !== 'loading') this.unload(k, c);
+      if (d > R + 200 && c.base === 'on' && c.detail !== 'loading') this.unload(k, c);
       else if (c.detail === 'on' && d > D + 130) this.dropDetail(k, c);
     }
   }
@@ -478,7 +396,7 @@ export class City {
       g.setIndex(attr(r.surf.idx, 1));
       mirrored(mk(g, this.m.ground, false));
       if (r.decks) {
-        const { built, dark } = r.decks;
+        const { built, rails, dark } = r.decks;
         g = new THREE.BufferGeometry();
         g.setAttribute('position', attr(built.pos, 3));
         g.setAttribute('normal', attr(built.nrm, 4, true));
@@ -486,12 +404,13 @@ export class City {
         g.setAttribute('info', attr(built.info, 4));
         g.setIndex(attr(built.idx, 1));
         mirrored(casts(mk(g, (this.m.built ??= buildMaterial(this.m, null)), true), CLOSE | MIDDLE | WIDE));
+        c.rails = new Hash(12);
+        for (let q = 0; q < rails.length; q += 6) {
+          const [ax, az, bx, bz, from, to] = rails.subarray(q, q + 6);
+          c.rails.insert(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), [ax, az, bx, bz, to, from]);
+        }
         if (dark.length) c.roof = new Uint8Array(CHUNK * CHUNK);
         for (let q = 0; q < dark.length; q += 3) c.roof[dark[q + 1] * CHUNK + dark[q]] = 1;
-      }
-      for (const rails of [r.decks?.rails, r.bars]) for (let q = 0; q < rails?.length; q += 6) {
-        const [ax, az, bx, bz, from, to] = rails.subarray(q, q + 6);
-        (c.rails ??= new Hash(12)).insert(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), [ax, az, bx, bz, to, from]);
       }
       if (r.marks.idx.length) {
         g = new THREE.BufferGeometry();
@@ -550,7 +469,7 @@ export class City {
       }
       c.solid = r.solid;
       c.base = 'on';
-      this.mask[spot(i, j)] = 255;
+      this.mask[j * NCX + i] = 255;
       this.maskTex.needsUpdate = true;
       this.pieces++;
       return;
@@ -687,7 +606,7 @@ export class City {
     this.scene.remove(c.group);
     for (const drop of c.lod) drop();
     for (const o of c.own) o.dispose();
-    this.mask[spot(c.i, c.j)] = 0;
+    this.mask[c.j * NCX + c.i] = 0;
     this.maskTex.needsUpdate = true;
     this.chunks.delete(k);
     this.pieces++;
@@ -702,9 +621,5 @@ export class City {
         if (c?.base === 'on') found.push(c);
       }
     return found;
-  }
-  /** Does a rail run between two places, such as the one down the middle of an avenue? */
-  barred(ax, az, bx, bz) {
-    return this.around((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) / 2).some(({ rails }) => rails && between(rails, ax, az, bx, bz));
   }
 }

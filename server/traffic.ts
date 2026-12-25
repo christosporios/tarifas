@@ -5,7 +5,6 @@ import { apart, toBits } from '../src/game/decks.js';
 import { Round, Trail } from '../src/game/errands.js';
 import { BOTH, Flow, USUAL } from '../src/game/flow.js';
 import { Nav } from '../src/game/nav.js';
-import { both } from '../src/game/sheets.js';
 import { names, unload } from './handover';
 import { DECK, LIT, pack, REACH } from '../src/game/wire.js';
 
@@ -17,7 +16,6 @@ type Page = Driver & { fresh: boolean; begun: boolean; has: number; told: Map<nu
 
 const JUMP = 150; // metres at once: somewhere else altogether
 const CLOSE = 140; // metres: every piece of news about these cars, and every fourth about the rest
-const SQUARE = REACH + 10; // metres
 const TOUCH = 12; // metres: nobody runs into a car whose end is further away
 const CROSSING = 700; // milliseconds that we believe in somebody on a zebra without hearing of them again
 const HONK = 300; // milliseconds that a horn is passed on
@@ -26,10 +24,8 @@ const FULL = 38, EASY = 28, FEWEST = 0.35;
 const RUSH = 60; // tries at once to put a car around somebody who has just got here, four ticks long: more would keep the others waiting
 
 export function streets() {
-  const read = (f: string, of = 'map') => JSON.parse(readFileSync(new URL(`../public/${of}/${f}.json`, import.meta.url), 'utf8'));
-  // the whole of it: somebody is always somewhere
-  const { graph, places, stops } = both({ graph: read('graph'), places: read('places'), stops: read('stops') }, { graph: read('graph', 'south'), places: read('places', 'south'), stops: read('stops', 'south') });
-  return new Nav().read(graph, places).serve(stops);
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../public/map/${f}.json`, import.meta.url), 'utf8'));
+  return new Nav().read(read('graph'), read('places')).serve(read('stops'));
 }
 
 export class Streets {
@@ -39,7 +35,6 @@ export class Streets {
   private beat = 0;
   private next = 0;
   private ids = new Set<number>();
-  private squares = { beat: -1, n: 0, at: new Map<number, Car[]>() }; // which cars are where, for this beat
   private spent = 0;
   private cost = 0;
   /** say: for the few things that do not go with the rest. */
@@ -134,28 +129,13 @@ export class Streets {
     for (const o of [...(this.flow.cars as Car[])]) if (!apart(driver, o) && Math.abs((o.x - x) * c + (o.z - z) * s) < 2.7 + o.len / 2 && Math.abs((o.z - z) * c - (o.x - x) * s) < 0.9 + o.hw) this.flow.remove(o);
   }
 
-  /** The cars in the square of a place and in the eight around it: all that a page there may hear of, and with a hundred pages all over the city few of the others. */
-  private near(x: number, z: number): Car[] {
-    const { squares, flow } = this, cars = flow.cars as Car[], key = (i: number, j: number) => i * 100003 + j;
-    if (squares.beat !== this.beat || squares.n !== cars.length) {
-      Object.assign(squares, { beat: this.beat, n: cars.length, at: new Map() });
-      for (const c of cars) {
-        const k = key(Math.floor(c.x / SQUARE), Math.floor(c.z / SQUARE)), there = squares.at.get(k);
-        there ? there.push(c) : squares.at.set(k, [c]);
-      }
-    }
-    const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE);
-    const near: Car[] = [];
-    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) near.push(...(squares.at.get(key(a, b)) || []));
-    return near;
-  }
   /** What this page has not heard yet, or null. */
   frame(id: string): Uint8Array | null {
     const p = this.pages.get(id), from = performance.now();
     if (!p) return null;
     const all = !p.told, told = (p.told ??= new Map()), turn = ++p.turn;
     const gone: number[] = [], fresh: Car[] = [], moved: Told[] = [];
-    for (const c of this.near(p.x, p.z)) {
+    for (const c of this.flow.cars as Car[]) {
       const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z));
       if (d > REACH + 5) continue;
       const was = told.get(c.id);

@@ -75,7 +75,7 @@ export function lived(P, S, f, y, homes) {
       else if (a < 0.86) P.quad(at(u0, 0.16, top - 0.16), at(u1, 0.16, top - 0.16), at(u1, 0.16, top), at(u0, 0.16, top), N3, awnLayer, col, r, 0.15);
     }
     // washing on a rack, or carpets and quilts over the rail
-    const smart = b.q === 2 || b.q === 9, c = home && !smart ? h(6) * (b.q === 1 ? 0.7 : 1) : 1; // nobody hangs their washing out in Κολωνάκι, or before the sea in Γλυφάδα
+    const smart = b.q === 2, c = home && !smart ? h(6) * (b.q === 1 ? 0.7 : 1) : 1; // nobody hangs their washing out in Κολωνάκι
     if (c < 0.1) put(u0 + l * h(7), D - 0.32, yr, 1.5, 1.5, X.cloth, c < 0.05 ? 0 : 1);
     else if (c < 0.17) put(u0 + l * h(7), D + 0.02, yr + 0.18, 1.7, 0.92, X.cloth, c < 0.135 ? 2 : 3);
     // table and chairs, a cupboard with the broom, a bicycle; a dish on the rail
@@ -84,7 +84,7 @@ export function lived(P, S, f, y, homes) {
     if (home && !smart && h(10) < 0.09) put(h(11) < 0.5 ? u0 : u1, D + 0.06, yr + 0.72, 0.95, 0.95, X.things, 3);
     // pots, and boxes of flowers along the rail
     const g = h(12);
-    if (g < (smart ? 0.28 : b.q === 3 || b.q === 6 || b.q === 7 ? 0.7 : 0.16)) {
+    if (g < (smart ? 0.28 : b.q === 3 ? 0.7 : 0.16)) {
       const a = u0 + 0.25 + h(13) * l * 0.3, m = Math.min(l - 0.5, 1.4 + 2 * h(14)), z = Math.min(u1 - 0.1, a + m), o = D + 0.02;
       for (let k = 0, n = Math.max(1, Math.round((z - a) / 1.1)); k < n; k++) P.quad(at(a + ((z - a) * k) / n, o, yr + 0.66), at(a + ((z - a) * (k + 1)) / n, o, yr + 0.66), at(a + ((z - a) * (k + 1)) / n, o, yr + 1.24), at(a + ((z - a) * k) / n, o, yr + 1.24), N3, PLANT, k % 2 ? 0xffffff : 0xdfe6cf).part(k % 2 ? 0.2 : 0.16, 0.3, 0.64, 0.6);
     }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { rides, shares } from '../db/schema';
-import { DOORS, PLACES, SOUTHERN, TOWNSHIPS } from '../src/game/doors.js';
+import { DOORS, PLACES } from '../src/game/doors.js';
 import { words } from '../src/game/remarks.js';
 import { db, rows } from './db';
 
@@ -40,10 +40,10 @@ let places: Set<string> | undefined, streets: Set<string>;
 /** Whether this is a place on our map. Where a ride went is what the page told us, and nobody writes something else on a paper of ours. */
 export function known(to: string) {
   if (!places) {
-    const read = (f: string) => ['map', 'south'].map((of) => JSON.parse(readFileSync(`${process.cwd()}/public/${of}/${f}.json`, 'utf8')));
-    streets = new Set((read('graph') as { names: [string][] }[]).flatMap((g) => g.names.map((n) => n[0])));
-    places = new Set([...(read('places') as Record<string, [string][]>[]).flatMap((p) => [...(p.famous || []), ...p.landmarks]), ...DOORS, ...PLACES, ...SOUTHERN].map((p) => String(p[0])));
+    const read = (f: string) => JSON.parse(readFileSync(`${process.cwd()}/public/map/${f}.json`, 'utf8')), { famous, landmarks } = read('places') as Record<string, [string][]>;
+    streets = new Set((read('graph').names as [string][]).map((n) => n[0]));
+    places = new Set([...famous, ...landmarks, ...DOORS, ...PLACES].map((p) => String(p[0])));
   }
-  const house = / \d{1,4}[^\s\d]{0,2}$/, [at, town, more] = to.split(', '); // in the south with its town
-  return places.has(to) || (house.test(at) && streets.has(at.replace(house, '')) && (!town || TOWNSHIPS.has(town)) && !more);
+  const house = / \d{1,4}[^\s\d]{0,2}$/;
+  return places.has(to) || (house.test(to) && streets.has(to.replace(house, '')));
 }

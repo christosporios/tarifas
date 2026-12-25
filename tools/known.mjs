@@ -25,15 +25,6 @@ export function sort(t, area, seed) {
   if (!HOME.test(b) && (b === 'kindergarten' || (area > 180 && (PUBLIC.test(t.amenity || '') || SPORT.test(t.leisure || '') || SPORT.test(b) || t.government || /^(government|diplomatic)$/.test(t.office || '') || NAME.test(t.name || ''))))) return [5, 0];
   return null;
 }
-/** What a house is after that, if the map took it for another sort: [style, height], the height only where it is lower than the map guessed. said: what sort() makes of it. */
-export function corrected({ style, height }, t, said) {
-  let [s, high = 0] = said;
-  s ??= style;
-  if (high >= height || height < 7.5 || style === 4) high = 0;
-  const church = style === 4 && (s !== 5 || (!/worship/.test(t.amenity || '') && !/^(mosque|synagogue|church)$/.test(t.building)));
-  if (church || (s === 5 && style !== 0 && style !== 4) || (s === 7 && style === 1)) s = style;
-  return [s, high];
-}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), raw = path.join(root, 'data/raw'), map = path.join(root, 'public/map/c'), by = new Map(), known = {}, seen = new Set(), said = {}, low = [];
@@ -45,9 +36,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const p = pts.filter(Boolean).map((q) => [G.toX(q.lon), G.toZ(q.lat)]), span = (r, k) => { const v = r.map((q) => q[k]); return (Math.min(...v) + Math.max(...v)) / 2; };
     const h = by.get(e.id % 32749)?.find((b) => Math.hypot(span(b.rings[0], 0) - span(p, 0), span(b.rings[0], 1) - span(p, 1)) < 3);
     if (!h || h.style === 6 || by.get(h.seed).filter((b) => b.piece === h.piece).length > 1) continue; // two of one number in a piece could not be told apart
-    const tags = GARDEN[e.type + e.id] || sort(t, h.area, h.seed);
-    if (!tags) continue;
-    const [s, high] = corrected(h, t, tags);
+    let [s, high] = GARDEN[e.type + e.id] || sort(t, h.area, h.seed) || [];
+    if (s === undefined) continue;
+    s ??= h.style;
+    if (high >= h.height || h.height < 7.5) high = 0;
+    if (h.style === 4 ? s !== 5 || !/worship/.test(t.amenity || '') && !/^(mosque|synagogue|church)$/.test(t.building) : (s === 5 && h.style !== 0) || (s === 7 && h.style === 1)) s = h.style;
+    if (h.style === 4) high = 0;
     if (s === h.style && !high) continue;
     if (high) low.push([span(h.rings[0], 0), span(h.rings[0], 1), h.height, high]);
     (known[h.piece] ??= []).push(high ? [h.seed, s, high] : [h.seed, s]), (said[`${s}${high ? ' lower' : ''}`] ??= []).push(`${t.name || t.amenity || t.leisure || t.building} ${h.area} m2 ${h.height}>${high} ${t.start_date || ''}`);

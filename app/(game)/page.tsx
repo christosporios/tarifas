@@ -1,11 +1,8 @@
 import { ABOUT, NAME, SITE } from '@/lib/site';
 import { PAGE } from '@/src/game/follow.js';
-import { christmas } from '@/src/game/season.js';
 import { Game } from './game';
 import tall from './street-tall.avif';
 import wide from './street-wide.avif';
-import festiveTall from './xmas-tall.avif';
-import festiveWide from './xmas-wide.avif';
 
 /** For search engines. */
 const CARD = {
@@ -21,13 +18,12 @@ const CARD = {
 };
 
 export default function Page() {
-  const feast = christmas(Date.now()); // the page is made at every visit: layout.tsx
   return (
     <>
       <canvas id="view" />
       <picture id="still">
-        <source media="(orientation: portrait)" srcSet={(feast ? festiveTall : tall).src} />
-        <img src={(feast ? festiveWide : wide).src} alt="Ταρίφας: πίσω από το τιμόνι ενός ταξί, στο Σύνταγμα" />
+        <source media="(orientation: portrait)" srcSet={tall.src} />
+        <img src={wide.src} alt="Ταρίφας: πίσω από το τιμόνι ενός ταξί, στο Σύνταγμα" />
       </picture>
       <div id="ui">
         {/* until the menu takes its place: for whoever reads the page without running it, and for a line so slow that there is nothing else yet */}

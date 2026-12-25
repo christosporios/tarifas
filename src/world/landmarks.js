@@ -136,10 +136,6 @@ function part(S, [min, top, shape, rh, dir, across, wall, roof, flat, look], win
     }
   }
   if (min > 50 && !skew) S.flat(rings, y0, -1, wall);
-  else if (min > 50) {
-    const id = earcut(outer.flat()), n = [0, -1, 0], at = (i) => [outer[i][0], y0 + high(outer[i]), outer[i][1]];
-    for (let i = 0; i < id.length; i += 3) S.tri(at(id[i]), at(id[i + 1]), at(id[i + 2]), n, n, n, wall);
-  }
   if (shape === 0 && !skew) return S.flat(rings, y1, 1, roof);
   const face = (a, b, c) => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];

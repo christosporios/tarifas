@@ -41,19 +41,6 @@ http://localhost:5999 {
 			}
 		}
 	}
-	# A trial: does the page with the southern suburbs, which are still hidden, make phones close the game? Half of them get the page of the web before, for as long as that runs, and
-	# whoever has had one gets the same again. `build` under `open` in the log says which. Once it has been stopped everybody gets the new one. To be taken out after the trial, with the eight hours in deploy/up.sh.
-	@half {
-		path /
-		header_regexp User-Agent "iPhone|iPad|Android"
-	}
-	handle @half {
-		reverse_proxy {args[0]}:5180 {args[1]}:5180 {
-			lb_policy cookie half
-			lb_try_duration 3s
-			fail_duration 30s
-		}
-	}
 	handle {
 		reverse_proxy {args[0]}:5180
 	}

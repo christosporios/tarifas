@@ -2,9 +2,8 @@
 // sunlight comes back at it from the house fronts and the street. Worked out on the graphics card from the real building
 // heights and wall colours, a slice per frame, and read by every material.
 import * as THREE from 'three';
-import { atOnce, inSteps } from '../breathe.js';
 import { Quad } from '../picture/quad.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, HNX, HNZ, makeHeight } from '../../tools/geo.mjs';
 
 const N = 160, STEP = 2; // points across, metres between them
 const HEIGHTS = [0.5, 2.2, 4.6, 8, 12.5, 18.5, 26, 38];
@@ -14,15 +13,15 @@ export const RASTER = CHUNK + 50; // what the worker sends: a chunk with 25 m to
 const quad = 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }';
 const CITY = /* glsl */ `
   precision highp float; precision highp int; precision highp sampler2D;
-  uniform sampler2D tCity, tGround, tShade; uniform vec3 uSunDir; uniform vec4 uGround;
+  uniform sampler2D tCity, tGround, tShade; uniform vec3 uSunDir;
   vec4 city(vec2 p){ return texelFetch(tCity, ivec2(mod(p - vec2(${X0}., ${Z0}.), ${M}.)), 0); }
-  float ground(vec2 p){ return texture(tGround, ((p - uGround.xy) / ${CELL}. + .5) / uGround.zw).r; }
+  float ground(vec2 p){ return texture(tGround, ((p - vec2(${X0}., ${Z0}.)) / ${CELL}. + .5) / vec2(${HNX}., ${HNZ}.)).r; }
 `;
 
 export class Ambient {
   constructor() {
     this.map = new Uint8Array(M * M * 4);
-    this.tCity = Object.assign(new THREE.DataTexture(this.map, M, M), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); // the sea reads between its points
+    this.tCity = new THREE.DataTexture(this.map, M, M);
     this.tiles = new Map();
     this.stale = true;
     const target = () => {
@@ -43,42 +42,14 @@ export class Ambient {
     this.uniforms = { tA: { value: this.flat.texture }, uAmb: { value: new THREE.Vector4(1e6, 1e6, 0, 0) } };
   }
 
-  /** The heights of a sheet of the map, for the graphics card. */
-  *ground(grid, { x0, z0, nx, nz }) {
-    const half = new Uint16Array(grid.length);
-    for (let k = 0; k < half.length; k++) {
-      half[k] = THREE.DataUtils.toHalfFloat(grid[k]);
-      if (k % 20000 === 19999) yield;
-    }
-    const g = new THREE.DataTexture(half, nx, nz, THREE.RedFormat, THREE.HalfFloatType);
-    g.minFilter = g.magFilter = THREE.LinearFilter;
-    g.needsUpdate = true;
-    return { g, box: new THREE.Vector4(x0, z0, nx, nz) };
-  }
-  /** The heights of the south have come ... */
-  async join(grid) {
-    this.south = await inSteps(this.ground(grid, SOUTH));
-  }
-  /** ... and go again. */
-  part() {
-    if (!this.south) return;
-    this.stand(this.centre);
-    this.south.g.dispose();
-    this.south = null;
-  }
-  stand(on) {
-    (this.tGround.value = on.g), (this.uGround.value = on.box);
-  }
-
-  /** H: how high the ground is anywhere. */
-  init(renderer, grid, sky, H) {
+  init(renderer, grid, sky) {
     this.r = renderer;
     this.sky = sky;
-    this.H = H;
-    this.centre = atOnce(this.ground(grid, CENTRE));
-    (this.tGround = {}), (this.uGround = {});
-    this.stand(this.centre);
-    const common = { tCity: { value: this.tCity }, tGround: this.tGround, uGround: this.uGround, tShade: { value: this.shade.texture }, uSunDir: { value: this.sun } };
+    this.H = makeHeight(grid);
+    const g = new THREE.DataTexture(Uint16Array.from(grid, (h) => THREE.DataUtils.toHalfFloat(h)), HNX, HNZ, THREE.RedFormat, THREE.HalfFloatType);
+    g.minFilter = g.magFilter = THREE.LinearFilter;
+    g.needsUpdate = true;
+    const common = { tCity: { value: this.tCity }, tGround: { value: g }, tShade: { value: this.shade.texture }, uSunDir: { value: this.sun } };
     // how high above the street the shadow of the houses reaches
     this.shadeQuad = new Quad(new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { ...common, uTurn: (this.turn = { value: new THREE.Vector2() }) }, vertexShader: quad,
@@ -225,7 +196,6 @@ export class Ambient {
     if (!this.r) return;
     const s = this.sky, l = s.csm.lights[0], U = this.quad.material.uniforms;
     if (this.slice < 0) {
-      if (this.south) this.stand(z > 2550 || (x < -3800 && z > 1100) ? this.south : this.centre); // where both have heights they are the same
       const lit = l.intensity * (l.color.r + l.color.g + l.color.b);
       const built = this.wait > 0 ? (this.wait--, false) : this.compose(x, z);
       if (built) this.wait = 6;

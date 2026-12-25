@@ -60,8 +60,7 @@ export class Menu {
     const m = (this.e = el('div', 'menu', `
       <div class="panel">
         <div class="about"><h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
-        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή Αθήνα, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
-        ${hud.south ? '<p class="fresh"><b>Νέο</b>Πειραιάς και Γλυφάδα</p>' : ''}</div>
+        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή Αθήνα, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p></div>
         <div class="set">
         <p class="pal" role="status"></p>
         <section class="pass" hidden></section>

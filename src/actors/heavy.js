@@ -2,7 +2,6 @@
 // windows, doors, lamps and lettering drawn per pixel. One material for all of them, so that there is only one more program to build.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { FROM, LINES } from '../game/lines.js';
 import { PEEL } from '../world/grain.js';
 import { spent } from '../world/photo.js';
 import { curve, puff, rbox, skin, sm, soften } from '../cab/kit.js';
@@ -106,35 +105,27 @@ const COACHES = ['ΤΟΥΡΙΣΤΙΚΟ', 'ΕΚΔΡΟΜΗ', 'ΔΕΛΦΟΙ - ΜΕ�
 const BOARDS = ['ΜΕΤΑΚΟΜΙΣΕΙΣ Ο ΗΡΑΚΛΗΣ', 'ΠΑΓΟΣ - ΑΝΑΨΥΚΤΙΚΑ', 'ΟΠΩΡΟΚΗΠΕΥΤΙΚΑ ΓΕΩΡΓΟΥΛΗΣ', 'ΓΑΛΑΚΤΟΚΟΜΙΚΑ ΠΑΡΝΗΘΑ', 'ΧΑΡΤΙΚΑ ΧΟΝΔΡΙΚΗ', 'ΕΠΙΠΛΑ ΣΤΗΝ ΠΟΡΤΑ ΣΑΣ', 'ΑΡΤΟΠΟΙΙΑ Η ΣΤΑΧΤΗ', 'ΚΑΘΑΡΙΟΤΗΤΑ'];
 const ROWS = 16;
 const FIRST = [0, BUSES.length, BUSES.length + TROLLEYS.length, BUSES.length + TROLLEYS.length + COACHES.length];
-const text = { map: { value: null }, rows: { value: 0 } }; // the picture of all the texts, and how many there are below each other
 /** Which of the texts one shows. style: 0 bus, 1 trolley, 2 coach, 3 lorry, 4 refuse lorry. */
-export function says(style, look) {
-  if (style < 2 && look >= FROM && text.rows.value > ROWS) return 2 * ROWS + (look - FROM);
-  return style > 3 ? 2 * ROWS - 1 : FIRST[style] + (look % [BUSES, TROLLEYS, COACHES, BOARDS.slice(1)][style].length);
-}
-/** Paints all the texts, in two columns. south: with the lines of the southern suburbs, which are twice as many. */
-export function letter(south) {
-  text.map.value?.dispose();
-  const rows = (text.rows.value = south ? 2 * ROWS : ROWS), all = [...BUSES, ...TROLLEYS, ...COACHES, ...BOARDS];
-  if (south) LINES.forEach((l, i) => (all[2 * ROWS + i] = l.replace('*', '')));
-
+export const says = (style, look) => (style > 3 ? 2 * ROWS - 1 : FIRST[style] + (look % [BUSES, TROLLEYS, COACHES, BOARDS.slice(1)][style].length));
+function letters() {
   const c = document.createElement('canvas'), x = c.getContext('2d');
-  (c.width = 1024), (c.height = rows * 64);
+  (c.width = 1024), (c.height = ROWS * 64);
   x.fillStyle = '#000', x.fillRect(0, 0, c.width, c.height), (x.fillStyle = '#fff'), (x.textBaseline = 'middle');
-  all.forEach((t, i) => {
-    const [, no, to] = i < FIRST[2] || i >= 2 * ROWS ? t.match(/^(\S+) (.*)$/) : [0, '', t], X = Math.floor(i / rows) * 512, Y = (i % rows) * 64 + 34;
+  [...BUSES, ...TROLLEYS, ...COACHES, ...BOARDS].forEach((t, i) => {
+    const [, no, to] = i < FIRST[2] ? t.match(/^(\S+) (.*)$/) : [0, '', t], X = (i >> 4) * 512, Y = (i % ROWS) * 64 + 34;
     if (no) (x.font = '800 54px "Arial Narrow", Arial'), (x.textAlign = 'left'), x.fillText(no, X + 12, Y, 100);
     (x.font = `${no ? 700 : 800} 44px "Arial Narrow", Arial`), (x.textAlign = 'center'), x.fillText(to, X + (no ? 312 : 256), Y, no ? 380 : 480);
   });
-  text.map.value = spent(new THREE.CanvasTexture(c));
-  text.map.value.anisotropy = 8;
+  const t = spent(new THREE.CanvasTexture(c));
+  t.anisotropy = 8;
+  return t;
 }
 const linear = (hex) => { const c = new THREE.Color(hex); return `vec3(${[c.r, c.g, c.b].map((v) => v.toFixed(4))})`; };
 
 export function heavyMaterial(mats) {
-  letter(false);
+  const text = letters();
   return mats.lit('heavy', new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.8 }), (s) => {
-    Object.assign(s.uniforms, { tText: text.map, uRows: text.rows });
+    s.uniforms.tText = { value: text };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 surf; attribute vec3 hub; attribute vec3 iPaint; attribute vec4 iState; attribute vec3 iMore;
@@ -155,7 +146,7 @@ export function heavyMaterial(mats) {
         vSurf = surf; vState = ${TURNS.state}; vPaint = iPaint; vLoc = position; vNor = normal; vMore = iMore;`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uNight, uWet, uTime, uRows; uniform sampler2D tNoise, tText;
+        uniform float uNight, uWet, uTime; uniform sampler2D tNoise, tText;
         varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vMore; varying vec2 vHub;
         float fR, fCoat; vec3 fE;
         float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
@@ -164,8 +155,8 @@ export function heavyMaterial(mats) {
         /** One of the texts. u: from 0 to 1 across its row. */
         float words(float no, vec2 u, vec2 dx, vec2 dy){
           if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return 0.;
-          vec2 k = vec2(.5, 1. / uRows);
-          return textureGrad(tText, (vec2(floor(no / uRows), uRows - 1. - mod(no, uRows)) + u) * k, dx * k, dy * k).r;
+          vec2 k = vec2(.5, 1. / ${ROWS}.);
+          return textureGrad(tText, (vec2(floor(no / ${ROWS}.), ${ROWS - 1}. - mod(no, ${ROWS}.)) + u) * k, dx * k, dy * k).r;
         }`)
       .replace('#include <color_fragment>', `
         vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);

@@ -6,7 +6,6 @@ const OUT = path.resolve('data/raw/dem');
 fs.mkdirSync(OUT, { recursive: true });
 // Fine tiles for the city, coarse ones for the mountains and coast around it.
 await grab(13, { s: 37.9440, w: 23.6810, n: 38.0380, e: 23.7965 });
-await grab(13, { s: 37.8380, w: 23.6030, n: 37.9740, e: 23.7965 }); // the southern suburbs
 await grab(10, { s: 37.70, w: 23.39, n: 38.25, e: 24.08 });
 
 async function grab(Z, BBOX) {

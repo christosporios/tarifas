@@ -24,72 +24,6 @@ const KEYS = [
   [70, c(0x3474bd), c(0xaecbe2), c(0xfff2de), 6.6, 1.0, 0.92],
 ];
 
-/** The sky in a direction, for whoever draws it and for the sea, which mirrors it. soft: as rough water sees it, without the sun's own disc and the stars, and clouds from this
-    step between the sizes of their picture. */
-export const heaven = (soft) => /* glsl */ `
-uniform vec3 zenith, horizon, sunCol, sunDir; uniform float night, time, glow, cover; uniform sampler2D tNoise;
-${NEW ? '#define PHOTO\n uniform sampler2D tCloud; uniform float dim, dusk; ' + EYES : ''}
-float hash(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-vec3 heaven(vec3 d){
-  float up = max(d.y, 0.);
-  vec3 col = mix(horizon, zenith, pow(smoothstep(0., .75, up), .55));
-  float s = max(dot(d, sunDir), 0.);
-  #ifdef PHOTO
-  float west = 0., rose = 0.;
-  if (dusk > .01) {
-    // what Athens was called violet-crowned for: gold low in the west, rose above it, and in the east a pink belt over the blue shadow of the earth
-    float side = dot(normalize(d.xz + 1e-5), normalize(sunDir.xz)), away = smoothstep(.25, -.75, side) * dusk, lum = dot(mix(horizon, zenith, .3), vec3(.3, .5, .2));
-    west = pow(side * .5 + .5, 3.) * dusk; rose = smoothstep(.02, .2, up) * smoothstep(.62, .2, up);
-    col = mix(col, vec3(1.9, .62, .16) * lum, west * .85 * exp(-up * 7.));
-    col = mix(col, vec3(1.55, .62, .74) * lum, (west * .6 + .07 * dusk) * rose * (.3 + .7 * glow));
-    col = mix(col, vec3(1.42, .78, 1.02) * lum, away * .75 * smoothstep(.03, .14, up) * smoothstep(.42, .16, up));
-    col = mix(col, vec3(.62, .64, 1.06) * lum, away * .7 * smoothstep(.13, .02, up));
-  }
-  #endif
-  col += sunCol * (pow(s, 6.) * .10 + pow(s, 60.) * .28) * glow;
-  DISC
-  #ifdef PHOTO
-  if (d.y > 0. && cover < .99) {
-    // clouds photographed over Kloofendal, turned so that their bright side is towards our sun
-    float az = atan(d.z, d.x) - atan(sunDir.z, sunDir.x); vec2 q = vec2(az / 6.28318 + .5947 + time * .00004, 1. - asin(clamp(d.y, 0., 1.)) / 1.5708);
-    CLOUD float b = k.g * k.g * 2.4;
-    vec3 white = vec3(dot(mix(horizon, zenith, .35), vec3(.3, .5, .2)));
-    vec3 cc = (white * vec3(.95, .98, 1.06) * (.35 + .62 * b) + sunCol * glow * .34 * b) * (1. - .93 * night) + vec3(.03, .024, .02) * night;
-    cc += dusk * (vec3(.62, .20, .10) * west + vec3(.13, .05, .07)) * (.3 + .7 * glow) * (.25 + .75 * b); // lit from below
-    col = mix(col, mix(cc, horizon * 1.1, .55 * smoothstep(.2, .0, d.y)), k.r * .94 * (1. - cover));
-  }
-  #else
-  // thin high cloud
-  if (d.y > .02) {
-    vec2 p = d.xz / (d.y + .18);
-    float n = texture2D(tNoise, p * .06 + time * .0004).r * .6 + texture2D(tNoise, p * .19 + .4).g * .4;
-    float cl = smoothstep(.5, .78, n) * smoothstep(.02, .22, d.y) * .55;
-    vec3 cc = mix(horizon * 1.25 + sunCol * .12 * glow, vec3(.03, .035, .05), night * .85);
-    col = mix(col, cc, cl);
-  }
-  #endif
-  if (cover > .01) {
-    // rolling rain cloud: darker bellies, thinner towards the horizon
-    vec2 p = d.xz / (max(d.y, 0.) + .22);
-    float n = texture2D(tNoise, p * .05 + time * .0016).r * .55 + texture2D(tNoise, p * .13 - time * .0011).r * .3 + texture2D(tNoise, p * .37).g * .15;
-    float lum = dot(mix(horizon, zenith, .4), vec3(.3, .5, .2));
-    vec3 grey = mix(vec3(.74, .78, .84), vec3(1., .74, .52), night * .6) * (lum * .95 + night * .018);
-    vec3 cc = grey * mix(.62, 1.22, smoothstep(.34, .68, n)) * mix(1.12, .86, smoothstep(0., .6, up));
-    col = mix(col, cc, cover * smoothstep(-.05, .04, d.y) * mix(smoothstep(.62 - .5 * cover, .8 - .5 * cover, n), 1., cover));
-  }
-  STARS
-  col += vec3(.052, .034, .022) * night * exp(-up * 5.); // the city's own glow
-  if (d.y < 0.) col = mix(horizon * .9, vec3(.30, .28, .25) * (.25 + horizon) * .8, smoothstep(0., .3, -d.y));
-  #ifdef PHOTO
-    col *= pow(max(1., eyes().x), -.55 * dim); // as a camera's graduated filter would
-  #endif
-  return col;
-}`.replace('DISC', soft ? '' : 'col += sunCol * smoothstep(.99985, .99995, s) * 40. * glow * step(0., d.y);')
-  .replace('STARS', soft ? '' : `vec3 g = floor(d * 620.);
-  col += step(.9994, hash(g)) * (1. - cover) * night * smoothstep(.15, .6, d.y) * .16 * hash(g + 3.);`)
-  .replace('CLOUD', soft ? `vec3 k = textureLod(tCloud, q, ${soft.toFixed(1)}).rgb;` : `vec2 gx = dFdx(q), gy = dFdy(q); gx.x -= floor(gx.x + .5); gy.x -= floor(gy.x + .5);
-    vec3 k = textureGrad(tCloud, q, gx, gy).rgb;`);
-
 export class Sky {
   constructor(renderer, scene, csm) {
     this.renderer = renderer;
@@ -107,8 +41,67 @@ export class Sky {
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.uniforms,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position.z = gl_Position.w * .99999; }',
       fragmentShader: /* glsl */ `
-        varying vec3 vD; ${heaven()}
-        void main(){ gl_FragColor = vec4(heaven(normalize(vD)), 1.); }`,
+        uniform vec3 zenith, horizon, sunCol, sunDir; uniform float night, time, glow, cover; uniform sampler2D tNoise; varying vec3 vD;
+        ${NEW ? '#define PHOTO\n uniform sampler2D tCloud; uniform float dim, dusk; ' + EYES : ''}
+        float hash(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        void main(){
+          vec3 d = normalize(vD);
+          float up = max(d.y, 0.);
+          vec3 col = mix(horizon, zenith, pow(smoothstep(0., .75, up), .55));
+          float s = max(dot(d, sunDir), 0.);
+          #ifdef PHOTO
+          float west = 0., rose = 0.;
+          if (dusk > .01) {
+            // what Athens was called violet-crowned for: gold low in the west, rose above it, and in the east a pink belt over the blue shadow of the earth
+            float side = dot(normalize(d.xz + 1e-5), normalize(sunDir.xz)), away = smoothstep(.25, -.75, side) * dusk, lum = dot(mix(horizon, zenith, .3), vec3(.3, .5, .2));
+            west = pow(side * .5 + .5, 3.) * dusk; rose = smoothstep(.02, .2, up) * smoothstep(.62, .2, up);
+            col = mix(col, vec3(1.9, .62, .16) * lum, west * .85 * exp(-up * 7.));
+            col = mix(col, vec3(1.55, .62, .74) * lum, (west * .6 + .07 * dusk) * rose * (.3 + .7 * glow));
+            col = mix(col, vec3(1.42, .78, 1.02) * lum, away * .75 * smoothstep(.03, .14, up) * smoothstep(.42, .16, up));
+            col = mix(col, vec3(.62, .64, 1.06) * lum, away * .7 * smoothstep(.13, .02, up));
+          }
+          #endif
+          col += sunCol * (pow(s, 6.) * .10 + pow(s, 60.) * .28) * glow;
+          col += sunCol * smoothstep(.99985, .99995, s) * 40. * glow * step(0., d.y);
+          #ifdef PHOTO
+          if (d.y > 0. && cover < .99) {
+            // clouds photographed over Kloofendal, turned so that their bright side is towards our sun
+            float az = atan(d.z, d.x) - atan(sunDir.z, sunDir.x); vec2 q = vec2(az / 6.28318 + .5947 + time * .00004, 1. - asin(clamp(d.y, 0., 1.)) / 1.5708);
+            vec2 gx = dFdx(q), gy = dFdy(q); gx.x -= floor(gx.x + .5); gy.x -= floor(gy.x + .5);
+            vec3 k = textureGrad(tCloud, q, gx, gy).rgb; float b = k.g * k.g * 2.4;
+            vec3 white = vec3(dot(mix(horizon, zenith, .35), vec3(.3, .5, .2)));
+            vec3 cc = (white * vec3(.95, .98, 1.06) * (.35 + .62 * b) + sunCol * glow * .34 * b) * (1. - .93 * night) + vec3(.03, .024, .02) * night;
+            cc += dusk * (vec3(.62, .20, .10) * west + vec3(.13, .05, .07)) * (.3 + .7 * glow) * (.25 + .75 * b); // lit from below
+            col = mix(col, mix(cc, horizon * 1.1, .55 * smoothstep(.2, .0, d.y)), k.r * .94 * (1. - cover));
+          }
+          #else
+          // thin high cloud
+          if (d.y > .02) {
+            vec2 p = d.xz / (d.y + .18);
+            float n = texture2D(tNoise, p * .06 + time * .0004).r * .6 + texture2D(tNoise, p * .19 + .4).g * .4;
+            float cl = smoothstep(.5, .78, n) * smoothstep(.02, .22, d.y) * .55;
+            vec3 cc = mix(horizon * 1.25 + sunCol * .12 * glow, vec3(.03, .035, .05), night * .85);
+            col = mix(col, cc, cl);
+          }
+          #endif
+          if (cover > .01) {
+            // rolling rain cloud: darker bellies, thinner towards the horizon
+            vec2 p = d.xz / (max(d.y, 0.) + .22);
+            float n = texture2D(tNoise, p * .05 + time * .0016).r * .55 + texture2D(tNoise, p * .13 - time * .0011).r * .3 + texture2D(tNoise, p * .37).g * .15;
+            float lum = dot(mix(horizon, zenith, .4), vec3(.3, .5, .2));
+            vec3 grey = mix(vec3(.74, .78, .84), vec3(1., .74, .52), night * .6) * (lum * .95 + night * .018);
+            vec3 cc = grey * mix(.62, 1.22, smoothstep(.34, .68, n)) * mix(1.12, .86, smoothstep(0., .6, up));
+            col = mix(col, cc, cover * smoothstep(-.05, .04, d.y) * mix(smoothstep(.62 - .5 * cover, .8 - .5 * cover, n), 1., cover));
+          }
+          vec3 g = floor(d * 620.);
+          col += step(.9994, hash(g)) * (1. - cover) * night * smoothstep(.15, .6, d.y) * .16 * hash(g + 3.);
+          col += vec3(.052, .034, .022) * night * exp(-up * 5.); // the city's own glow
+          if (d.y < 0.) col = mix(horizon * .9, vec3(.30, .28, .25) * (.25 + horizon) * .8, smoothstep(0., .3, -d.y));
+          #ifdef PHOTO
+            col *= pow(max(1., eyes().x), -.55 * dim); // as a camera's graduated filter would
+          #endif
+          gl_FragColor = vec4(col, 1.);
+        }`,
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat);
     this.dome.frustumCulled = false;

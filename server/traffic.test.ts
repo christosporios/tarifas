@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apart, fromBits, liftAt, onLevel } from '../src/game/decks.js';
 import { BUS, Flow, LENS } from '../src/game/flow.js';
-import { FROM, LINES } from '../src/game/lines.js';
-import { DECK, LIT, pack, REACH, unpack } from '../src/game/wire.js';
+import { DECK, LIT, pack, unpack } from '../src/game/wire.js';
 import { type Driver, Streets, streets } from './traffic';
 
 const nav = streets();
@@ -53,26 +52,6 @@ test('rather fewer cars than late ones', () => {
   const count = (thin: number) => { const { s } = run([driver('a', 73, 40)], 5, (s) => (s.flow.thin = thin)); return s.flow.cars.length; };
   const all = (thin: number) => [1, 2, 3, 4, 5].reduce((n) => n + count(thin), 0); // one street alone has from 106 to 133 cars, by chance: too few for the line below 1 time in 36
   assert.ok(all(0.4) < all(1) * 0.7);
-});
-test('with many drivers all over the city each of them hears of every car around them', () => {
-  const all = [[73, 40], [130, 60], [-610, -984], [150, 2050], [-2000, -900], [900, -2500], [73, -1500]].map(([x, z], i) => driver('abcdefg'[i], x, z)), { s, pages } = run(all, 20), cars = s.flow.cars as any[];
-  const off = (c: any, d: Driver) => Math.hypot(c.x - d.x, c.z - d.z);
-  for (const [i, d] of all.entries()) {
-    const near = cars.filter((c) => Math.max(Math.abs(c.x - d.x), Math.abs(c.z - d.z)) < REACH - 15);
-    assert.ok(near.length > 20 && near.every((c) => pages[i].cars.has(c.id)), `${d.id} does not hear of all ${near.length}`);
-  }
-  assert.ok(cars.every((c) => all.some((d) => off(c, d) < REACH)), 'a car that nobody is near');
-});
-test('street pieces nobody drives on are thrown away, but not looked for at every step', () => {
-  const { s, go } = run([driver('a', 73, 40)], 5), flow: any = s.flow, keep = new Set(flow.cars.flatMap((c: any) => c.route));
-  let looked = 0;
-  flow.many = 1;
-  const drop = flow.pieces.delete;
-  flow.pieces.delete = function (k: string) { looked++; return drop.call(this, k); };
-  go(0.1);
-  assert.ok(looked > 0 && flow.pieces.size < keep.size * 1.5 && flow.many > flow.pieces.size);
-  looked = 0, go(1);
-  assert.equal(looked, 0);
 });
 test('two who are side by side see the same cars in the same places', () => {
   const { s, pages: [a, b] } = run([driver('a', 73, 40), driver('b', 130, 60)], 30);
@@ -248,14 +227,9 @@ test('the black saloon follows, and is reported to the one who asked', () => {
   drive(1);
   assert.ok((s.flow.cars as any[]).filter((c) => c.look === 1001).every((c) => !c.tail));
 });
-test('in the south everybody reads the same line on a bus, and it is one of those down there', () => {
-  const { pages: [a] } = run([driver('a', -7900, 3300)], 60), buses = [...a.cars.values()].filter((c) => c.kind === BUS || c.kind === BUS + 1);
-  assert.ok(buses.length > 2, `${buses.length} buses in Piraeus`);
-  assert.deepEqual(buses.filter((c) => c.look < FROM || c.look >= FROM + LINES.length), []);
-});
 test('two drivers, one on a bridge and one under it: each of the cars around them is on the same level for both', () => {
-  // Alexioupoleos goes over Vouliagmenis here, and both of them stand right where the two cross
-  const [X, Z] = [931, 7706], over = nav.nearest(X, Z, 20, (e: { up?: number[]; main: boolean }) => e.up && e.main && Math.max(...e.up) > 4)!, under = nav.nearest(X, Z, 20, (e: { up?: number[]; main: boolean }) => !e.up && e.main)!;
+  // Syngrou goes over Kallirrois here, and both of them stand right where the two cross
+  const [X, Z] = [-1079, 1576], over = nav.nearest(X, Z, 20, (e: { up?: number[]; main: boolean }) => e.up && e.main && Math.max(...e.up) > 4)!, under = nav.nearest(X, Z, 20, (e: { up?: number[]; main: boolean }) => !e.up && e.main)!;
   const stand = (id: string, { e, s }: any): Driver => { const [x, z, dx, dz] = nav.at(e, s, 1); return { id, x, z, h: Math.atan2(dz, dx), v: 0, here: true }; }, a = stand('a', over), b = stand('b', under);
   let seen = 0, high = 0;
   const { s, pages } = run([a, b], 5), levels = nav.decks;

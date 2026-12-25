@@ -20,32 +20,19 @@ export const NCZ = 40; // chunks in z
 export const HNX = (NCX * CHUNK) / CELL + 1;
 export const HNZ = (NCZ * CHUNK) / CELL + 1;
 
-/** The map comes in two sheets, counted in chunks from the same corner: the centre, which everybody loads, and the southern suburbs down to
-    the sea, for whoever drives there. They overlap: see tools/south.mjs. */
-export const sheet = (i0, j0, ni, nj) => ({ i0, j0, ni, nj, x0: X0 + i0 * CHUNK, z0: Z0 + j0 * CHUNK, nx: (ni * CHUNK) / CELL + 1, nz: (nj * CHUNK) / CELL + 1 });
-export const CENTRE = sheet(0, 0, NCX, NCZ);
-export const SOUTH = sheet(-25, 30, 64, 54);
-/** How its far.bin counts, to fit 16 bits: from where, and so many steps to the metre. */
-SOUTH.at = [-2750, 7500, 4];
-/** Both in one. */
-export const WHOLE = sheet(SOUTH.i0, CENTRE.j0, SOUTH.ni, SOUTH.j0 + SOUTH.nj);
-/** Where one goes by the centre: outside it by the south, if that is there. Where they overlap both say the same. West of the centre and north of
-    the south there is no map, and a street or two ends a few steps into it: there the ground goes on as it is at the edge of the centre. */
-export const central = (x, z) => z <= CENTRE.z0 + (CENTRE.nz - 1) * CELL && (x >= CENTRE.x0 || z < SOUTH.z0);
-
 /** Piecewise-linear terrain height: every cell is split along its x+z diagonal. */
-export function makeHeight(grid, { x0, z0, nx, nz } = CENTRE) {
+export function makeHeight(grid) {
   return (x, z) => {
-    let fx = (x - x0) / CELL;
-    let fz = (z - z0) / CELL;
-    fx = Math.min(Math.max(fx, 0), nx - 1.0001);
-    fz = Math.min(Math.max(fz, 0), nz - 1.0001);
+    let fx = (x - X0) / CELL;
+    let fz = (z - Z0) / CELL;
+    fx = Math.min(Math.max(fx, 0), HNX - 1.0001);
+    fz = Math.min(Math.max(fz, 0), HNZ - 1.0001);
     const i = Math.floor(fx);
     const j = Math.floor(fz);
     fx -= i;
     fz -= j;
-    const k = j * nx + i;
-    const a = grid[k], b = grid[k + 1], c = grid[k + nx], d = grid[k + nx + 1];
+    const k = j * HNX + i;
+    const a = grid[k], b = grid[k + 1], c = grid[k + HNX], d = grid[k + HNX + 1];
     return fx + fz <= 1 ? a + fx * (b - a) + fz * (c - a) : d + (1 - fx) * (c - d) + (1 - fz) * (b - d);
   };
 }
@@ -83,20 +70,6 @@ export function ringArea(r) {
   let a = 0;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1];
   return a / 2;
-}
-
-/** A ring without corners that are on top of each other or on the line between their neighbours. */
-export function cleanRing(r) {
-  let out = r.filter((p, i) => {
-    const q = r[(i + r.length - 1) % r.length];
-    return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.25;
-  });
-  out = out.filter((p, i) => {
-    const a = out[(i + out.length - 1) % out.length], b = out[(i + 1) % out.length];
-    const cross = (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0]);
-    return Math.abs(cross) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1) > 0.12;
-  });
-  return out;
 }
 
 /** Uniform-grid spatial hash. */

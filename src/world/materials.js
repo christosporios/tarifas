@@ -217,7 +217,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
         vB = uv; vInfo = info; vBal = bal; vTint = vec4(pow(tint.rgb, vec3(2.2)), 0.);
         vWP = (modelMatrix * vec4(position, 1.)).xyz; vWN = normal;
         float part = tint.w > .5 ? 0. : floor(tint.w * 255. + .5); // of town, see quarters.js
-        vTint.w = part * 4. + 1. + (part < .5 ? rough_(vWP.xz) : part < 1.5 ? 1.2 : part < 2.5 ? -.8 : part < 3.5 ? .15 : part < 4.5 ? .75 : part < 8.5 ? .1 : -.55);`);
+        vTint.w = part * 4. + 1. + (part < .5 ? rough_(vWP.xz) : part < 1.5 ? 1.2 : part < 2.5 ? -.8 : .15);`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         precision highp sampler2DArray;
@@ -253,7 +253,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
           if (style == 7) return ground ? (abs(c.x - floor(vBal.z * .5)) < .5 ? 9 : 17) : (flag == 1 || cell < .5 ? 16 : 0);
           if (style == 1) {
             if (vBal.w > .5 && (!ground || flag == 1 && abs(c.x - floor(vBal.z * .5)) > .5)) return flag == 1 || cell < .6 ? 23 : 0; // nobody lives here: \`forsaken\` in houses.js
-            if (ground && flag == 1 && (${OLD.in.map((k) => `part == ${k}`).join(' || ')}) && abs(c.x - floor(vBal.z * .5)) > .5 && mod(seed * 13. + .5, 10.) < ${OLD.houses}.) {
+            if (ground && flag == 1 && part == 3 && abs(c.x - floor(vBal.z * .5)) > .5 && mod(seed * 13. + .5, 10.) < ${OLD.houses}.) {
               float k = mod(c.x * 29. + seed * 17. + mod(c.x * seed + .5, 13.) * 7., 100.) / 100.;
               if (k < ${OLD.window}) return k < ${OLD.timber} ? 15 : 7;
             }
@@ -271,7 +271,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
               if (style == 0 && abs(c.x - floor(bld * vBal.z)) < .5) return 9;
             #endif
             if (style == 2 || style == 5) return bld < .5 || cell < .4 ? 21 : 7;
-            vec4 F = ${FRONTS.map((f, k) => (k && `${f}` !== `${FRONTS[0]}` ? `part == ${k} ? vec4(${f}) : ` : '')).join('')}vec4(${FRONTS[0]});
+            vec4 F = ${FRONTS.slice(1).map((f, k) => `part == ${k + 1} ? vec4(${f}) : `).join('')}vec4(${FRONTS[0]});
             if (bld < .76) return cell < F.x ? 7 : cell < F.y ? 15 : cell < F.z ? 8 : cell < F.w ? 14 : 21;
             return cell < .5 ? 20 : 0;
           }
@@ -436,7 +436,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
               if (plaster > .02) {
                 int face = style == 1 || style == 4 ? (pick < .6 ? 3 : 2) : style == 3 || style == 5 ? 6 : pick < .44 ? 0 : pick < .66 ? 1 : pick < .86 ? 2 : 3;
                 if (flag == 0 && style != 1 && style != 4 && h21(vec2(seed, 23.)) < .45) face = 6;
-                bool clad = style == 7 || vB.y < 1. && flag == 1 && style != 1 && style != 4 && vInfo.w > 1. && h21(vec2(seed, 22.)) < (part == 2 || part == 9 ? .95 : .66);
+                bool clad = style == 7 || vB.y < 1. && flag == 1 && style != 1 && style != 4 && vInfo.w > 1. && h21(vec2(seed, 22.)) < (part == 2 ? .95 : .66);
                 ${FACED ? `
                 // faced from the street up: offices in stone, blocks of the seventies in brick or mosaic, ministries in bare concrete. The numbers go on from WALL in photo.js
                 float z = h21(vec2(seed, 25.)); int faced = -1;
@@ -486,7 +486,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
           #endif
           #ifdef PHOTO
             // tags, pieces and posters, thickest round Exarchia
-            float hood = part == 1 ? 2.3 : part == 2 ? .04 : part == 3 ? .16 : part == 4 ? .62 : part == 9 ? .05 : part > 4 ? .15 : mix(.28, 1., smoothstep(1300., 350., length(vWP.xz - vec2(250., -950.)))), inky = 0.;
+            float hood = part == 1 ? 2.3 : part == 2 ? .04 : part == 3 ? .16 : mix(.28, 1., smoothstep(1300., 350., length(vWP.xz - vec2(250., -950.)))), inky = 0.;
             if (vB.y > 0. && vB.y < 1. && vInfo.w > 1. && style != 7 && style != 3 && style != 4 && fPane < .5 && (layer == 14 || layer == 8 || layer == 0 || flag == 0 || part == 1)) {
               vec2 wx = vec2(dot(dpx, T), dpx.y), wy = vec2(dot(dpy, T), dpy.y);
               float wide = clamp((length(vec2(wx.x, wy.x)) + 1e-6) / (length(vec2(dbx.x, dby.x)) + 1e-6), 1.5, 6.);
@@ -590,7 +590,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
   });
 
   // ------------------------------------------------------------ streets, pavements, parks
-  const ground = lit('ground', new THREE.MeshStandardMaterial(), (s) => {
+  const ground = lit('ground', new THREE.MeshStandardMaterial({}), (s) => {
     s.uniforms.tSurf = { value: surface.map };
     s.uniforms.tSurfMat = { value: surface.mat };
     s.uniforms.uScale = { value: (photo ? GROUND_SIZE : SURF_SCALE).map((v) => 1 / v) };
@@ -761,10 +761,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
               t.rgb *= (.8 + .3 * h21(vec2(floor(along), 3.))) * (1. - .55 * (1. - smoothstep(.004, .004 + w, .5 - j)));
               float soot = texture2D(tNoise, vec2(along * .19, vWP.y * .8 + dot(p, vec2(.03)))).g, scuff = texture2D(tNoise, vec2(along * .043, vWP.y * 2.1)).r;
               t.rgb *= top ? .86 + .14 * b.g - .16 * smoothstep(.5, .72, soot) : .74 - .26 * smoothstep(.42, .7, soot) - .22 * smoothstep(.56, .7, scuff); // splashed, and rubbed by tyres
-            } else if (vLayer != 5 && vLayer != 6) {
-              t = loose(vLayer, p, gx, gy, mm); m = vec4(mm.xy * .5 + .5, mm.zw);
-              if (vLayer == 4 && vTurn > 1.) t.rgb = vec3(.50, .42, .30) * (.82 + .5 * dot(t.rgb, vec3(1.))), m = vec4(mix(vec2(.5), m.xy, .5), .95, m.a); // a beach
-            }
+            } else if (vLayer != 5 && vLayer != 6) { t = loose(vLayer, p, gx, gy, mm); m = vec4(mm.xy * .5 + .5, mm.zw); }
           }
         #endif
         float wear = .72 + .34 * a.r + .22 * b.g;

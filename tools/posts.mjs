@@ -14,9 +14,8 @@ export function inSight(ahead, right, up) {
 
 /** stops: from Nav.lights(), with `pts`: the way from where one enters the street to the junction, `lanes`: metres from the middle of the
     street to each lane, and what else is known of the street. Returns the lights: { x, z, a: where they look, cl, ph, arm: metres, or 0,
-    bare: on a post that is there already, stop: index, kind, sight: a line that should stay free of trees }. raised: they are on a bridge or
-    in an underpass, where the only place for a post is the edge of the road. */
-export function posts(stops, { roadDist, inB, H, raised }) {
+    bare: on a post that is there already, stop: index, kind, sight: a line that should stay free of trees }. */
+export function posts(stops, { roadDist, inB, H }) {
   const out = [], poles = [];
   const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   const free = (x, z, r) => {
@@ -27,7 +26,6 @@ export function posts(stops, { roadDist, inB, H, raised }) {
   /** What a place costs: nothing for a good one by the kerb, null where no post can stand. */
   const stand = (x, z) => {
     const d = roadDist(x, z, 2.2);
-    if (raised) return d > 0.2 && d < 0.34 ? 0 : null;
     if (d < 0.3 || !free(x, z, 0.3)) return null;
     return (d < 0.42 ? 0.1 : 0) + (d >= 2.2 ? 3 : 0) + (free(x, z, 0.7) ? 0 : 1.2); // close to a wall there may be a door
   };
@@ -68,7 +66,7 @@ export function posts(stops, { roadDist, inB, H, raised }) {
     const find = (side, most) => {
       let hit = null;
       for (let u = Math.min(best + 5, f.to); u > -9; u -= 0.8)
-        for (let o = raised ? 0.27 : 0.35; o < most; o += 0.3) {
+        for (let o = 0.35; o < most; o += 0.3) {
           const cost = Math.abs(u - best) * (u < 0 ? 0.6 : 0.45) + o;
           if (hit && cost >= hit.cost) break;
           const [x, z, dx, dz] = f.at(u, side * (s.hw + o)), c = stand(x, z);

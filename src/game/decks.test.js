@@ -6,11 +6,9 @@ import { Car } from '../cab/drive.js';
 import { apart, fromBits, liftAt, onLevel, ROOM, toBits } from './decks.js';
 import { Flow } from './flow.js';
 import { Nav } from './nav.js';
-import { both } from './sheets.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../public/${f}.json`, import.meta.url), 'utf8'));
-const sheet = (n) => ({ graph: read(`${n}/graph`), places: read(`${n}/places`), stops: read(`${n}/stops`) }), { graph, places, stops } = both(sheet('map'), sheet('south'));
-const nav = new Nav().read(graph, places).serve(stops);
+const nav = new Nav().read(read('map/graph'), read('map/places')).serve(read('map/stops'));
 const lifted = nav.edges.filter((e) => e.up), CITY = { H: () => 0, around: () => [] };
 
 /** Every place where a lifted street crosses another without meeting it: [one, metres along it, the other, metres along that]. */
@@ -30,7 +28,7 @@ const driven = (e) => e.main && e.cls < 6;
 
 test('roads that cross on two levels are far enough apart, and no ramp has a step in it', () => {
   const high = crossings.filter(([e, d, f, s]) => driven(e) && driven(f) && Math.abs(liftAt(e, d) - liftAt(f, s)) > ROOM);
-  assert.ok(high.length > 300, `${high.length} of ${crossings.length}`);
+  assert.ok(high.length > 150, `${high.length} of ${crossings.length}`);
   assert.deepEqual(high.filter(([e, d, f, s]) => Math.abs(liftAt(e, d) - liftAt(f, s)) < 4.7).map(([e, , f]) => [e.i, f.i]), []);
   for (const e of lifted) for (const [n, up] of [[e.a, e.up[0]], [e.b, e.up.at(-1)]]) for (const o of nav.nodes[n].all) {
     assert.ok(Math.abs((o.up ? (o.a === n ? o.up[0] : o.up.at(-1)) : 0) - up) < 0.03, `${e.i} and ${o.i} do not meet`);
@@ -68,12 +66,12 @@ test('a cab goes over a bridge on the bridge and under it on the ground, and hit
     assert.equal(nav.under({ x, z, deck: here.deck }, 20, (q) => q === e || q === f)?.e, e);
     tried++;
   }
-  assert.ok(tried > 260, `${tried}`);
+  assert.ok(tried > 130, `${tried}`);
 });
 
 test('the traffic keeps to its level, and nobody waits for a cab above or below', () => {
-  // Hamosternas under Pireos, Syngrou over Kallirrois, Athinon over Konstantinoupoleos, and in the south Alexioupoleos over Vouliagmenis
-  for (const [X, Z] of [[-3138, 646], [-1079, 1576], [-1795, -974], [931, 7706]]) {
+  // Hamosternas under Pireos, Syngrou over Kallirrois, Athinon over Konstantinoupoleos
+  for (const [X, Z] of [[-3138, 646], [-1079, 1576], [-1795, -974]]) {
     const here = crossings.filter(([e, d, f, s]) => driven(e) && driven(f) && Math.abs(liftAt(e, d) - liftAt(f, s)) > ROOM && Math.hypot(nav.at(e, d)[0] - X, nav.at(e, d)[1] - Z) < 60);
     assert.ok(here.length, `nothing crosses at ${X},${Z}`);
     const [e, d, f, s] = here[0];

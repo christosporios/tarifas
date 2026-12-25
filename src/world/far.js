@@ -35,28 +35,19 @@ export class Far {
     Object.assign(this, { show, get, squares: [], busy: 0, calm: false }); // calm: somebody drives, and nothing more important is on its way
     this.onMissed = () => {}; // (why)
     this.onMore = () => {};
-    this.onGone = () => {}; // (square)
   }
-  /** index: [west, north, east, south, how many houses, and the marks in the names of its two files] of each square, in fifths of a metre. all: the first file.
-      Returns these squares, for `leave`. */
+  /** index: [west, north, east, south, how many houses, and the marks in the names of its two files] of each square, in fifths of a metre. all: the first file. */
   async begin(index, all) {
-    const mine = [];
     let at = 0;
     for (const [k, [x0, z0, x1, z1, n, ...marks]] of index.entries()) {
       const s = { k, n, marks, x0, z0, x: (x0 + x1) / 10, z: (z0 + z1) / 10, r: Math.hypot(x1 - x0, z1 - z0) / 10, files: [], coming: false }, size = upTo(n, 0) * 16;
       s.files.push(rows(new Uint8Array(all, at, size)));
       at += size;
       this.make(s);
-      this.squares.push(s), mine.push(s);
+      this.squares.push(s);
       await breathe();
     }
     this.onMore();
-    return mine;
-  }
-  /** Squares that nobody sees any more. */
-  leave(squares) {
-    for (const s of squares) (s.none = true), this.onGone(s);
-    this.squares = this.squares.filter((s) => !squares.includes(s));
   }
   make(s) {
     const have = s.files.reduce((n, f) => n + f.length, 0) / 8, A = new Float32Array(have * 4), B = new Float32Array(have * 4);
@@ -86,7 +77,7 @@ export class Far {
     this.busy++;
     try {
       const l = s.files.length, file = await this.get(`${s.k}_${l}.${s.marks[l - 1]}`);
-      if (s.files.length === l && !s.none) s.files.push(rows(new Uint8Array(file))), this.make(s); // or the one before it has gone again meanwhile
+      if (s.files.length === l) s.files.push(rows(new Uint8Array(file))), this.make(s); // or the one before it has gone again meanwhile
       setTimeout(this.onMore); // whoever is next
     } catch (e) {
       s.none = e.status === 404; // otherwise whoever drives on asks for it again

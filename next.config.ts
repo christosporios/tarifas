@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 
-const FOLDERS = ['map', 'levels', 'south', 'pieces', 'photo', 'voices'], PACKED = ['map', 'levels', 'south', 'pieces']; // these as tools/pack.mjs has compressed them, where it has been
+const FOLDERS = ['map', 'levels', 'pieces', 'photo', 'voices'], PACKED = ['map', 'levels', 'pieces']; // these as tools/pack.mjs has compressed them, where it has been
 /** Changes whenever anything in one of the big folders of public/ does. */
 function version(folder: string) {
   const hash = createHash('sha1'), dir = `${import.meta.dirname}/public/${folder}`;
@@ -42,7 +42,6 @@ export default function config(phase: string): NextConfig {
     redirects: async () => [['map', 'city'], ['news', 'questions']].map(([was, is]) => ({ source: `/admin/${was}`, destination: `/admin/${is}`, permanent: false })), // pages of the panel that others have taken in
     headers: async () => [
       ...FOLDERS.map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v' }], headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] })),
-      { source: '/spoken/:id(\\w+).mp3', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }, // named after the voice and the words
       ...small.map((ask) => ({ ...ask, headers: [{ key: 'Content-Encoding', value: 'br' }] })),
       ...small.map(({ source }) => ({ source, headers: [{ key: 'Vary', value: 'Accept-Encoding' }] })),
       { source: '/:path*', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'X-Frame-Options', value: 'DENY' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] },

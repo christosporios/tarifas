@@ -1,13 +1,12 @@
 // More famous buildings, for a map that is already out: node tools/more.mjs
 // The recipes are like those in famous.mjs, but the outlines come from the pieces in public/map. So nobody has to load the map again, and
-// it works without the raw data. Writes src/world/more.json and src/world/more-south.json (the shapes, of the centre and of the southern suburbs) and
-// src/world/gone.js (which plain houses they take the place of).
+// it works without the raw data. Writes src/world/more.json (the shapes) and src/world/gone.js (which plain houses they take the place of).
 // Heights are measured on photographs against doors, storeys and people, unless a comment says where they are from.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
-import { ARCHED, ARCHES, GLASS, LOUVRE, MARBLE, NEO, OFFICE, ROUGH, SHUTTERS, SLABS, SLOTS, Site, TILES, WHITE, circle, grow, portico, range, rect } from './site.mjs';
+import { ARCHED, ARCHES, GLASS, LOUVRE, MARBLE, NEO, OFFICE, ROUGH, SHUTTERS, SLABS, SLOTS, Site, TILES, WHITE, circle, grow, portico, range } from './site.mjs';
 import { archway, balcony, crown, flag, gable, hoods } from './centre.mjs';
 
 const IRON = 0x33363a, COPPER = 0x7fae9c;
@@ -580,110 +579,6 @@ function kypseli(S, [b]) {
   }
 }
 
-// ---------------------------------------------------------------- the southern suburbs
-/** The bell tower of Saint Fotini in Nea Smyrni: 33 m of white marble, put up in 1996 after the one of Smyrna that was lost in 1922. Four storeys, each a step narrower, a clock on every side and a small lantern on top. How the storeys share the height is a guess. */
-function fotini(S, [b]) {
-  const q = grow(rect(b.rings[0]), -0.45), wall = 0xeeeae0, trim = 0xfaf8f2, dark = 0x23272c;
-  S.flood = 0.6;
-  /** A storey: walls, two pilasters at each corner, and what lies on top of them. Returns its four walls. */
-  const storey = (d, y0, y1, o) => {
-    const r = grow(q, -d);
-    S.prism(r, y0, y1, wall, o), S.prism(grow(r, 0.22), y0, y0 + 0.45, trim);
-    for (const F of S.faces(r)) for (const u of [0.42, 1.24]) for (const a of [u, F.L - u]) F.box(a - 0.27, a + 0.27, 0, 0.16, y0 + 0.45, y1 - 0.75, trim), F.box(a - 0.34, a + 0.34, 0, 0.24, y1 - 1.05, y1 - 0.75, trim);
-    S.prism(grow(r, 0.28), y1 - 0.75, y1 - 0.4, trim), S.prism(grow(r, 0.55), y1 - 0.4, y1 - 0.12, trim), S.prism(grow(r, 0.7), y1 - 0.12, y1 + 0.08, trim);
-    return S.faces(r);
-  };
-  S.prism(grow(q, 0.42), 0, 0.5, 0xd8d3c6), S.prism(grow(q, 0.2), 0.5, 1, 0xe2ddd1);
-  for (const F of storey(0, 1, 9.4, { pat: [SLABS, 1.3, 0.62], from: 1 })) {
-    const u = F.L / 2, w = 2.7;
-    light(F, u, w, 1, 6.6, { frame: trim, rim: 0.42, glass: 0x3a2a1e, door: true }), hoop(F, u, w / 2 + 0.42, 0.24, 0, 0.3, 6.6 - w / 2, trim), F.box(u - 0.2, u + 0.2, 0, 0.42, 6.5, 7.35, trim);
-    F.slabs(u - w / 2, u + w / 2, [6.6 - w / 2], 0.12, 0, 0.16, trim);
-  }
-  for (const F of storey(0.55, 9.4, 16.6)) {
-    const u = F.L / 2;
-    light(F, u, 1.5, 10.9, 14.7, { frame: trim, rim: 0.34, glass: dark, lit: 0.2 }), F.box(u - 0.16, u + 0.16, 0, 0.3, 14.7, 15.3, trim);
-    F.box(u - 1.35, u + 1.35, 0, 0.75, 10.2, 10.42, trim), F.fins(u - 1.25, u + 1.25, 7, 0.12, 0.55, 0.68, 10.42, 11.1, trim), F.box(u - 1.35, u + 1.35, 0.5, 0.75, 11.1, 11.24, trim);
-  }
-  for (const F of storey(1.05, 16.6, 21.4)) {
-    // the clock: a ring of marble, a white face, two hands and four of the hours
-    const u = F.L / 2, y = 18.75, disc = (r, v, col, o) => F.box(u - r, u + r, 0, v, y - r, y + r, col, { shape: 4, rh: r, dir: F.along(), ...o });
-    S.prism(F.quad(u - 1.5, u + 1.5, 0, 0.1), y - 1.5, y + 1.5, trim);
-    disc(1.28, 0.16, 0x8e8878), disc(1.12, 0.2, 0xfffdf4, { flood: 0.95 });
-    F.box(u - 1.28, u + 1.28, 0, 0.17, y - 1.28, y - 0.2, 0x8e8878), F.box(u - 1.1, u + 1.1, 0, 0.21, y - 1.1, y, 0xfffdf4, { flood: 0.95 });
-    for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) F.box(u + a * 0.9 - 0.06 - 0.06 * Math.abs(a), u + a * 0.9 + 0.06 + 0.06 * Math.abs(a), 0.2, 0.23, y + b * 0.9 - 0.06 - 0.06 * Math.abs(b), y + b * 0.9 + 0.06 + 0.06 * Math.abs(b), 0x17181a);
-    F.box(u - 0.045, u + 0.045, 0.21, 0.25, y - 0.1, y + 0.8, 0x17181a), F.beam(u, y - 0.04, u + 0.5, y + 0.22, 0.11, 0.21, 0.25, 0x17181a);
-  }
-  const loft = grow(q, -1.5), y0 = 21.4, y1 = 27.2;
-  for (const F of storey(1.5, y0, y1)) {
-    // the bells hang behind two arches on every side
-    for (const u of [F.L / 2 - 0.72, F.L / 2 + 0.72]) light(F, u, 1.02, y0 + 1.1, y1 - 1.35, { frame: trim, rim: 0.2, glass: 0x15171a, lit: 0, flat: false, v: 0.02 }), F.box(u - 0.3, u + 0.3, 0.1, 0.16, y1 - 3.2, y1 - 2.4, 0x8a6a35), F.box(u - 0.38, u + 0.38, 0.1, 0.18, y1 - 3.32, y1 - 3.2, 0x8a6a35);
-    F.box(F.L / 2 - 1.4, F.L / 2 + 1.4, 0, 0.26, y0 + 0.95, y0 + 1.12, trim);
-  }
-  // urns at the corners, an open lantern of eight columns, its dome and the cross
-  for (const c of grow(loft, 0.25)) S.prism(circle(...c, 0.3, 8), y1 + 0.08, y1 + 1.1, trim), S.prism(circle(...c, 0.38, 8), y1 + 0.95, y1 + 1.5, trim, { shape: 5, rh: 0.5 });
-  const c = mid(loft), F = S.faces(loft)[0], drum = facing(c, 1.75, 8, F);
-  S.prism(facing(c, 2.15, 8, F), y1 + 0.08, y1 + 0.8, trim), S.prism(grow(drum, -0.35), y1 + 0.8, y1 + 3.6, wall, { pat: [ARCHED, 1.04, 2.8], from: y1 + 0.8, lit: 0.5 });
-  for (const p of drum) S.prism(circle(...p, 0.15, 6), y1 + 0.8, y1 + 3.4, trim);
-  S.prism(facing(c, 2, 8, F), y1 + 3.4, y1 + 3.75, trim), S.prism(circle(...c, 1.72, 20), y1 + 3.7, y1 + 5, 0xdcdcd6, { shape: 5, rh: 1.3 });
-  S.prism(circle(...c, 0.12, 6), y1 + 4.9, y1 + 5.8, trim), S.prism(F.quad(F.L / 2 - 0.36, F.L / 2 + 0.36, -F.L / 2 - 0.04, -F.L / 2 + 0.04), y1 + 5.35, y1 + 5.45, 0xd8c68a);
-}
-
-// What factories and the port are full of. The map has their outlines but calls them houses, and says nothing about their height.
-const RUST = 0x8c5a44, STEELY = 0xe6e4dc, CEMENT = 0xc4beb0, BRICK = 0x98644d;
-/** The outline as a circle: its middle and how wide it is. */
-const round = (b) => [...mid(b.rings[0]), Math.sqrt(Math.abs(G.ringArea(b.rings[0])) / Math.PI)];
-/** A chimney, h high, a little narrower with every ring. hoops: colours from the ground to the top, one for each stretch. lamps: red ones for aeroplanes. */
-const stack = (h, hoops, { slim = 0.55, lamps, sides = 18 } = {}) => (S, [b]) => {
-  const [x, z, r] = round(b), n = hoops.length, at = (y) => r * 0.94 * (1 - ((1 - slim) * y) / h);
-  S.flood = 0.02; // nobody lights it at night
-  S.prism(circle(x, z, r, sides), 0, h * 0.03, CEMENT);
-  hoops.forEach((col, k) => S.prism(circle(x, z, at((h * k) / n), sides), k ? (h * k) / n - 0.02 : 0, (h * (k + 1)) / n, col));
-  S.prism(circle(x, z, at(h) + 0.25, sides), h - 1.1, h + 0.1, hoops.at(-1)), S.prism(circle(x, z, at(h) - 0.35, sides), h + 0.1, h + 0.14, 0x1a1816);
-  if (lamps) for (const y of [h * 0.52, h - 1.6]) for (const a of [0.4, 2.5, 4.6]) { const d = at(y - 1) + 0.15; S.prism(circle(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.32, 6), y, y + 0.7, 0xff2a1c, { flood: 1 }); }
-};
-/** Tanks and silos next to one another, all of one sort. Each stands on its own ground. */
-const vessels = (sort) => (S, list) => {
-  S.flood = 0.08;
-  for (const [k, b] of list.entries()) {
-    const [x, z, r] = round(b), n = r > 9 ? 28 : r > 5 ? 22 : 16;
-    S.settle(b.rings[0], 0.6), sort(S, x, z, r, n, k, b.rings[0]);
-  }
-};
-/** For oil: white steel in courses, a flat cone on top, a rail round it and a stair that winds up the side. */
-function tank(S, x, z, r, n, k) {
-  const h = r > 11 ? 14.6 : r > 7 ? 12.8 : 11.4, col = [STEELY, 0xdedbd0, 0xeceae4][k % 3], q = circle(x, z, r - 0.12, n);
-  S.prism(circle(x, z, r, n), 0, 0.5, CEMENT), S.prism(q, 0.4, h, col, { pat: [SLABS, 6, 2.4], from: 0.5 });
-  for (const y of [h * 0.5, h - 0.35]) S.prism(circle(x, z, r - 0.02, n), y, y + 0.16, 0xb9b4a6);
-  S.prism(circle(x, z, r - 0.15, n), h, h + r * 0.12, 0xd3d0c6, { shape: 5, rh: r * 0.12 });
-  // the steps: short pieces, each a little higher and further round
-  const steps = Math.round(h / 0.8), turn = (h * 1.5) / r;
-  for (let i = 0; i < steps; i++) {
-    const a = 0.7 + k + (turn * i) / steps, b = a + (turn / steps) * 1.05, P = (w, d) => [x + Math.cos(w) * d, z + Math.sin(w) * d], y = 0.5 + ((h - 0.6) * (i + 1)) / steps;
-    S.prism([P(a, r - 0.14), P(b, r - 0.14), P(b, r + 0.75), P(a, r + 0.75)], y - 0.12, y, RUST), S.prism([P(a, r + 0.7), P(b, r + 0.7), P(b, r + 0.75), P(a, r + 0.75)], y + 0.85, y + 0.93, RUST);
-  }
-}
-/** For cement and grain: a tall tube of concrete with a ladder, a house for the lift on every third. */
-function silo(S, x, z, r, n, k) {
-  const h = 19 + r * 1.1, col = [CEMENT, 0xbdb6a6, 0xcbc6b9][k % 3];
-  S.prism(circle(x, z, r - 0.05, n), 0, h, col, { pat: [SLABS, 50, 3.1], from: 0 }), S.prism(circle(x, z, r + 0.12, n), h - 0.9, h + 0.15, 0xaaa394);
-  S.prism(circle(x, z, r - 0.1, n), h + 0.1, h + r * 0.4, 0xb5aea0, { shape: 5, rh: r * 0.36 });
-  const F = S.face([x - 0.3, z + r + 0.02], [x + 0.3, z + r + 0.02], [x, z]);
-  F.fins(0.02, 0.58, 1, 0.06, 0, 0.32, 1, h, RUST), F.slabs(0, 0.6, range(2, h - 1, 8), 0.06, 0, 0.32, RUST);
-  if (k % 3 === 0) S.prism(circle(x, z, r * 0.42, 4), h, h + 3.4, 0xa9a497, { pat: [SLOTS, 1.4, 1.2], from: h + 1 });
-}
-/** For water, on a hill: low, of concrete, with ribs and a flat roof. Not all are round. */
-function cistern(S, x, z, r, n, k, ring) {
-  const h = 7.4, q = grow(ring, -0.4);
-  S.prism(q, 0, h, 0xd6d1c4), S.prism(grow(ring, -0.1), h - 0.7, h, 0xc3bdae), S.prism(grow(ring, -0.6), h, h + 0.5, 0xb9b3a4);
-  for (const E of S.around(q)) for (const u of range(0, E.L, Math.max(2, Math.round(E.L / 5) + 1)).slice(1)) E.box(u - 0.25, u + 0.25, -0.2, 0.3, 0, h - 0.6, 0xc3bdae);
-}
-/** For gas: a drum between posts that hold it upright while it rises and sinks. */
-function gasholder(S, x, z, r, n) {
-  const h = 13, m = 10;
-  S.prism(circle(x, z, r - 0.1, n), 0, 1.4, CEMENT), S.prism(circle(x, z, r - 0.9, n), 1.3, h - 2.2, 0x8f9a94, { pat: [SLABS, 5, 2.6], from: 1.4 }), S.prism(circle(x, z, r - 0.9, n), h - 2.2, h - 1.2, 0x9da7a1, { shape: 5, rh: 0.9 });
-  for (const E of S.around(circle(x, z, r - 0.55, m))) E.box(-0.16, 0.16, -0.16, 0.16, 1.2, h, 0x6d7672), E.slabs(0, E.L, [h - 0.3, h * 0.55], 0.22, -0.1, 0.1, 0x6d7672);
-}
-
 /** Name, a place on the map near it, the outlines it replaces (the first is the main one), recipe, from how far a road has it in sight between the houses. */
 export const MORE = [
   ['Τζαμί Τζισταράκη', [-770, -52], ['w729674900'], mosque, 1000],
@@ -719,25 +614,6 @@ export const MORE = [
 // and houses that stood in what the map already has as a famous building: the tower of the winds
 export const TWICE = [['r11199493', [-683, 145], 12]];
 
-/** The same for the sheet of the southern suburbs, public/south. */
-export const SOUTHERN = [
-  ['Κωδωνοστάσιο Αγίας Φωτεινής', [-1509, 3109], ['w8939'], fotini, 2000],
-  // the chimney of the fertiliser works in Δραπετσώνα, all that is left of them: about 120 m, and red and white, long faded
-  ['Καμινάδα Λιπασμάτων', [-10402, 3503], ['w156275154'], stack(120, [CEMENT, CEMENT, CEMENT, 0xbab3a4, 0xd8d2c5, 0xb0584a, 0xd8d2c5, 0xb0584a, 0xd8d2c5, 0xb0584a, 0xd8d2c5, 0xb0584a], { lamps: true }), 6000],
-  ['Καμινάδα Νέου Φαλήρου', [-5521, 2232], ['w204736279'], stack(32, [BRICK, BRICK, 0x905d48, 0x9f6a52, BRICK], { slim: 0.6, sides: 14 }), 1500],
-  // their heights are guesses from how wide they are
-  ['Δεξαμενές Μιχαλήνου', [-10230, 3045], ['w154425638', 'w154426452', 'w154936674', 'w154936675', 'w154936677'], vessels(tank), 1200],
-  ['Δεξαμενές Δραπετσώνας', [-10410, 3165], ['w154967181', 'w154967186', 'w154967190', 'w203678028', 'w203678031', 'w203678032'], vessels(tank), 1200],
-  ['Σιλό Δραπετσώνας', [-10410, 3160], ['w203678029', 'w203678030', 'w203678033', 'w203678035', 'w203678036', 'w203678037', 'w203678038', 'w203678039', 'w203678040'], vessels(silo), 1500],
-  ['Σιλό Παλαιολόγου', [-10638, 3043], ['w155534889'], vessels(silo), 1500],
-  ['Σιλό Περιφερειακής', [-10728, 2890], ['w203678034'], vessels(silo), 1500],
-  ['Σιλό Κηφισού', [-5493, 2609], ['w194548442', 'w194548443'], vessels(silo), 1500],
-  ['Αεριοφυλάκιο Κηφισού', [-5489, 2567], ['w194548444'], vessels(gasholder), 1200],
-  ['Δεξαμενή νερού Δραπετσώνας', [-9987, 3298], ['w154936678'], vessels(cistern), 700],
-  ['Δεξαμενές νερού Καρέα', [3352, 3370], ['w554847911', 'w554847912'], vessels(cistern), 1500],
-  ['Δεξαμενή Βουλιαγμένης', [1039, 9034], ['w595773287'], vessels(tank), 700],
-];
-
 export const number = (id) => Number(id.slice(1)) % 32749; // as the pieces keep it
 /** The houses in a piece of the map as [style, levels, height, number, area, ...rings], in world metres. */
 export function* houses(file, i, j) {
@@ -764,11 +640,10 @@ export function outlines(map, [x, z], ids) {
   return found;
 }
 
-export function build(map, more = MORE, twice = TWICE, sheet = G.CENTRE) {
-  const hb = fs.readFileSync(path.join(map, 'height.bin')), H = G.makeHeight(Float32Array.from(new Int16Array(hb.buffer.slice(hb.byteOffset, hb.byteOffset + hb.length)), (v) => v / 10), sheet);
+export function build(map) {
+  const hb = fs.readFileSync(path.join(map, 'height.bin')), H = G.makeHeight(Float32Array.from(new Int16Array(hb.buffer.slice(hb.byteOffset, hb.byteOffset + hb.length)), (v) => v / 10));
   const far = fs.readFileSync(path.join(map, 'far.bin')), boxes = new Int16Array(far.buffer.slice(far.byteOffset, far.byteOffset + far.length)), list = [], gone = {}, skyline = [];
-  const box = (k) => (sheet.at ? [0, 1].map((n) => boxes[k + n] / sheet.at[2] + sheet.at[n]) : [boxes[k] / 5, boxes[k + 1] / 5]); // each sheet counts in its own way
-  for (const [name, at, ids, recipe, seen] of more) {
+  for (const [name, at, ids, recipe, seen] of MORE) {
     const own = outlines(map, at, ids), pts = own.flatMap((b) => b.rings[0]), span = (k) => { const v = pts.map((p) => p[k]); return Math.round((Math.min(...v) + Math.max(...v)) / 2); };
     const S = new Site(span(0), span(1)), hs = pts.map((p) => H(p[0], p[1])).sort((a, b) => a - b);
     // level with the higher part of its ground, so that no doorstep sinks into the slope
@@ -782,10 +657,10 @@ export function build(map, more = MORE, twice = TWICE, sheet = G.CENTRE) {
       (gone[b.piece] ??= []).push([b.seed, top > 0 ? Math.round(top) : 2]);
       // the grey boxes that stand for the town in the distance
       const c = [Math.min(...b.rings[0].map((p) => p[0])) + Math.max(...b.rings[0].map((p) => p[0])), Math.min(...b.rings[0].map((p) => p[1])) + Math.max(...b.rings[0].map((p) => p[1]))].map((v) => v / 2);
-      for (let k = 0; k < boxes.length; k += 8) { const p = box(k); if (Math.hypot(p[0] - c[0], p[1] - c[1]) < 6 && within(p, b.rings[0])) skyline.push(k / 8); }
+      for (let k = 0; k < boxes.length; k += 8) if (Math.hypot(boxes[k] / 5 - c[0], boxes[k + 1] / 5 - c[1]) < 6 && within([boxes[k] / 5, boxes[k + 1] / 5], b.rings[0])) skyline.push(k / 8);
     }
   }
-  for (const [id, at, high] of twice) { const [b] = outlines(map, at, [id]); (gone[b.piece] ??= []).push([b.seed, high]); }
+  for (const [id, at, high] of TWICE) { const [b] = outlines(map, at, [id]); (gone[b.piece] ??= []).push([b.seed, high]); }
   return { list, gone, skyline: [...new Set(skyline)].sort((a, b) => a - b) };
 }
 function within([x, z], ring) {
@@ -795,9 +670,9 @@ function within([x, z], ring) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), centre = build(path.join(root, 'public/map')), south = build(path.join(root, 'public/south'), SOUTHERN, [], G.SOUTH), gone = { ...centre.gone, ...south.gone };
-  for (const [name, { list }] of [['more', centre], ['more-south', south]]) fs.writeFileSync(path.join(root, `src/world/${name}.json`), JSON.stringify(list.map((l) => ({ ...l, parts: l.parts.map((p) => p.with(8, p[8].map(G.toSteps))) }))));
-  fs.writeFileSync(path.join(root, 'src/world/gone.js'), `// Written by tools/more.mjs: the houses that famous buildings stand in for, by piece of the map: [number, height of the new one].\nexport const GONE = ${JSON.stringify(gone)};\n// and their boxes in far.bin, in that of the centre and in that of the south\nexport const FAR = ${JSON.stringify(centre.skyline)};\nexport const FAR_SOUTH = ${JSON.stringify(south.skyline)};\n`);
-  for (const l of [...centre.list, ...south.list]) console.log(l.name, l.parts.length, 'parts', JSON.stringify(l.parts).length >> 10, 'kB');
-  console.log('gone', JSON.stringify(gone), 'boxes', centre.skyline.join(' '), 'and in the south', south.skyline.join(' '));
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { list, gone, skyline } = build(path.join(root, 'public/map'));
+  fs.writeFileSync(path.join(root, 'src/world/more.json'), JSON.stringify(list.map((l) => ({ ...l, parts: l.parts.map((p) => p.with(8, p[8].map(G.toSteps))) }))));
+  fs.writeFileSync(path.join(root, 'src/world/gone.js'), `// Written by tools/more.mjs: the houses that famous buildings stand in for, by piece of the map: [number, height of the new one].\nexport const GONE = ${JSON.stringify(gone)};\n// and their boxes in far.bin\nexport const FAR = ${JSON.stringify(skyline)};\n`);
+  for (const l of list) console.log(l.name, l.parts.length, 'parts', JSON.stringify(l.parts).length >> 10, 'kB');
+  console.log('gone', JSON.stringify(gone), 'boxes', skyline.join(' '));
 }

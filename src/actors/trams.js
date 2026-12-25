@@ -1,8 +1,6 @@
 // The trams themselves: five parts that bend on the curves, silver ones of the first series and orange ones of the new. Where each of
 // them is comes from the time and from the city (src/game/tram.js), so everybody in town sees the same. A whole tram is one mesh: a skeleton moves its parts and doors.
 import * as THREE from 'three';
-import { Hash } from '../../tools/geo.mjs';
-import { atOnce, inSteps } from '../breathe.js';
 import { LONG, PARTS, trams } from '../game/tram.js';
 import { SMALL } from '../level.js';
 import { Build, buildMaterial, Frame, IRON, PLAIN, SHEET, STEEL } from '../world/build.js';
@@ -113,35 +111,17 @@ export class Trams {
     this.solid = []; // what the cab bumps into
     this.T = trams();
     if (!this.T) return; // a map without one
-    Object.assign(this, { scene, city, mats, nav, pool: new Map(), kinds: new Map(), touch: 0, ghost: false, lag: 0, tracks: new Tracks(scene, city, mats, nav, [0, 1], { rocks: city.rocks, glows: city.dressing.glows }), south: null, more: null, rang: 0 });
-    atOnce(this.tracks.plan());
+    Object.assign(this, { scene, pool: new Map(), kinds: new Map(), touch: 0, ghost: false, lag: 0, tracks: new Tracks(scene, city, mats, nav), rang: 0 });
     city.lods.push(this.tracks);
-    this.mat = buildMaterial(mats, this.tracks.map, true);
+    this.mat = this.tracks.moving;
     const first = this.take('first', 'sirio', 0); // for src/warm.js: it knows the shader before one comes along
     first.mesh.position.y = -900, first.mesh.visible = false;
   }
-  /** The southern suburbs are here (../south.js): the tracks there. */
-  async join() {
-    if (!this.T) return;
-    const { scene, city, mats, nav } = this;
-    if (this.more) this.more.letter();
-    else await inSteps((this.more = new Tracks(scene, city, mats, nav, [2, 3, 4, 5], { rocks: new Hash(12), glows: [] })).plan());
-    this.south = this.more;
-    Object.assign(city.south, { rocks: this.south.rocks, glows: this.south.glows }), city.version++;
-    city.lods.push(this.south);
-  }
-  /** And they are gone. */
-  part() {
-    if (!this.south) return;
-    this.city.lods.splice(this.city.lods.indexOf(this.south), 1);
-    this.south.clear();
-    this.south = null;
-  }
   take(id, kind, line) {
     let o = this.pool.get(id);
-    const { to } = this.T.lines[line], key = kind + to;
+    const key = kind + line;
     if (o?.key === key) return o;
-    if (!this.kinds.has(key)) this.kinds.set(key, build(kind, to, this.tracks.sheet));
+    if (!this.kinds.has(key)) this.kinds.set(key, build(kind, this.T.lines[line].to, this.tracks.sheet));
     if (!o) {
       const bones = Array.from({ length: 25 }, () => new THREE.Bone()), mesh = new THREE.SkinnedMesh(this.kinds.get(key), this.mat);
       mesh.bindMode = 'detached';
@@ -164,10 +144,9 @@ export class Trams {
     let hit = false;
     for (const o of this.pool.values()) o.seen = false;
     for (const a of T.at(t)) {
-      if (a.line > 1 && !this.south) continue; // its tracks are not there yet
       const { rail } = T.lines[a.line], [mx, mz] = rail.at(Math.max(0, a.s - LONG / 2)), far = Math.hypot(mx - car.x, mz - car.z);
       if (far > SEEN) continue;
-      const o = this.take(a.id, T.look(a) % 3 ? 'citadis' : 'sirio', a.line);
+      const o = this.take(a.id, a.id % 3 ? 'citadis' : 'sirio', a.line);
       o.seen = true;
       this.pose(o, a, mx, mz);
       if (far < 60) {
@@ -195,13 +174,13 @@ export class Trams {
     }
   }
   pose(o, a, mx, mz) {
-    const tracks = a.line > 1 ? this.south : this.tracks, { rail } = this.T.lines[a.line], my = tracks.level(a.line, Math.max(0, a.s - LONG / 2)), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
+    const { rail } = this.T.lines[a.line], my = this.tracks.level(a.line, Math.max(0, a.s - LONG / 2)), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
     o.mesh.position.set(mx, my, mz);
     const ajar = a.stop ? Math.min(1, Math.max(0, (a.since - 0.8) / 1.3)) * Math.min(1, Math.max(0, (a.left - 2.4) / 1.3)) : 0;
-    let s = a.s, p = [...rail.at(s)], py = tracks.level(a.line, s);
+    let s = a.s, p = [...rail.at(s)], py = this.tracks.level(a.line, s);
     PARTS.forEach((len, i) => {
       s = Math.max(0, s - len);
-      const q = [...rail.at(s)], qy = tracks.level(a.line, s), turn = i === 4 ? -1 : 1; // the last part looks back
+      const q = [...rail.at(s)], qy = this.tracks.level(a.line, s), turn = i === 4 ? -1 : 1; // the last part looks back
       X.set(p[0] - q[0], py - qy, p[1] - q[1]).normalize();
       Object.assign(o.parts[i], { x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, h: Math.atan2(X.z, X.x) });
       X.multiplyScalar(turn), Z.set(-X.z, 0, X.x).normalize(), Y.crossVectors(Z, X);

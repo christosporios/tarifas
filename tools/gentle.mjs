@@ -10,13 +10,13 @@ import * as G from './geo.mjs';
 export const STEEPEST = 0.25;
 const BANK = 0.7, AROUND = 8; // how steep the ground beside a street may become for it, unless it was already, and how many cells away it still gives way
 
-const cornersOf = (k, far, nx) => (far ? [k + nx + 1, k + nx, k + 1] : [k, k + 1, k + nx]); // of one half of a cell, see makeHeight: the right angle, its neighbour in x, its neighbour in z
+const cornersOf = (k, far) => (far ? [k + G.HNX + 1, k + G.HNX, k + 1] : [k, k + 1, k + G.HNX]); // of one half of a cell, see makeHeight: the right angle, its neighbour in x, its neighbour in z
 /** The halves of cells that streets pass over, as cell * 2 + half. streets: [points, half the width]. */
-function under(streets, { x0, z0, nx, nz }) {
+function under(streets) {
   const found = new Set();
   const add = (x, z) => {
-    const fx = (x - x0) / G.CELL, fz = (z - z0) / G.CELL, i = Math.floor(fx), j = Math.floor(fz);
-    if (i >= 0 && j >= 0 && i < nx - 1 && j < nz - 1) found.add((j * nx + i) * 2 + (fx - i + fz - j > 1));
+    const fx = (x - G.X0) / G.CELL, fz = (z - G.Z0) / G.CELL, i = Math.floor(fx), j = Math.floor(fz);
+    if (i >= 0 && j >= 0 && i < G.HNX - 1 && j < G.HNZ - 1) found.add((j * G.HNX + i) * 2 + (fx - i + fz - j > 1));
   };
   for (const [pts, hw] of streets)
     for (let n = 1; n < pts.length; n++) {
@@ -27,27 +27,24 @@ function under(streets, { x0, z0, nx, nz }) {
 }
 const slope = (h, [a, b, c]) => Math.hypot(h[b] - h[a], h[c] - h[a]) / G.CELL;
 
-/** Lowers and raises the ground under the streets that are too steep, and lets the ground beside them follow; returns how many points moved. heights: metres, in whole decimetres, of a sheet (see geo.mjs). still: says which points stay as they are, because they belong to somebody else. */
-export function gentle(heights, streets, { sheet = G.CENTRE, still = () => false, most = STEEPEST } = {}) {
-  const { nx, nz } = sheet, road = under(streets, sheet), h = Float64Array.from(heights), near = new Set(), all = [];
+/** Lowers and raises the ground under the streets that are too steep, and lets the ground beside them follow; returns how many points moved. heights: metres, in whole decimetres. */
+export function gentle(heights, streets, most = STEEPEST) {
+  const road = under(streets), h = Float64Array.from(heights), near = new Set(), all = [];
   for (const id of road) {
-    if (slope(h, cornersOf(id >> 1, id & 1, nx)) <= most) continue;
-    const i = (id >> 1) % nx, j = Math.floor((id >> 1) / nx);
-    for (let b = Math.max(0, j - AROUND); b <= Math.min(nz - 2, j + AROUND); b++) for (let a = Math.max(0, i - AROUND); a <= Math.min(nx - 2, i + AROUND); a++) near.add((b * nx + a) * 2).add((b * nx + a) * 2 + 1);
+    if (slope(h, cornersOf(id >> 1, id & 1)) <= most) continue;
+    const i = (id >> 1) % G.HNX, j = Math.floor((id >> 1) / G.HNX);
+    for (let b = Math.max(0, j - AROUND); b <= Math.min(G.HNZ - 2, j + AROUND); b++) for (let a = Math.max(0, i - AROUND); a <= Math.min(G.HNX - 2, i + AROUND); a++) near.add((b * G.HNX + a) * 2).add((b * G.HNX + a) * 2 + 1);
   }
   // each half of a cell that is too steep is laid flatter about its middle, again and again, until none is
-  for (const id of near) {
-    const t = cornersOf(id >> 1, id & 1, nx), free = t.filter((k) => !still(k));
-    if (free.length) all.push([t, free, road.has(id) ? most - 0.006 : Math.max(BANK, slope(h, t))]); // 0.006: what the rounding may add again
-  }
+  for (const id of near) { const t = cornersOf(id >> 1, id & 1); all.push([t, road.has(id) ? most - 0.006 : Math.max(BANK, slope(h, t))]); } // 0.006: what the rounding may add again
   for (let round = 0, left = 1; left && round < 20000; round++) {
     left = 0;
-    for (const [t, free, may] of all) {
+    for (const [t, may] of all) {
       const s = slope(h, t);
       if (s <= may + 1e-4) continue;
       left++;
       const mid = (h[t[0]] + h[t[1]] + h[t[2]]) / 3;
-      for (const k of free) h[k] = mid + ((h[k] - mid) * may) / s;
+      for (const k of t) h[k] = mid + ((h[k] - mid) * may) / s;
     }
   }
   let moved = 0;

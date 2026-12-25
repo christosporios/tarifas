@@ -1,27 +1,20 @@
 // The bridges and underpasses that are drawn (tools/decks.mjs) are where the game thinks they are (src/game/decks.js), and nothing stands in the way there.
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { CENTRE, central, CHUNK, Hash, makeHeight, SOUTH, X0, Z0 } from '../../tools/geo.mjs';
+import { CHUNK, Hash, makeHeight, X0, Z0 } from '../../tools/geo.mjs';
 import { readHeights } from '../../tools/gentle.mjs';
 import { liftAt } from '../game/decks.js';
 import { LIFTS, PIECES, STREETS } from '../game/lifts.js';
 import { Nav } from '../game/nav.js';
-import { both } from '../game/sheets.js';
 
 const file = (f) => new URL(`../../public/${f}`, import.meta.url), read = (f) => JSON.parse(readFileSync(file(f), 'utf8'));
-const sheet = (name) => ({ graph: read(`${name}/graph.json`), places: read(`${name}/places.json`), stops: read(`${name}/stops.json`) }), { graph, places } = both(sheet('map'), sheet('south'));
-const nav = new Nav().read(graph, places), [inCentre, inSouth] = [['map', CENTRE], ['south', SOUTH]].map(([name, of]) => makeHeight(readHeights(file(`${name}/height.bin`).pathname), of)), Q = 1 / 50;
-const H = (x, z) => (central(x, z) ? inCentre : inSouth)(x, z), pieceOf = (x, z) => `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`;
+const nav = new Nav().read(read('map/graph.json'), read('map/places.json')), H = makeHeight(readHeights(file('map/height.bin').pathname)), Q = 1 / 50;
 
 /** Every triangle and every wall of the bridges, in metres. */
-const faces = new Hash(6), walls = new Hash(12), pieces = PIECES.split(' '), centre = existsSync(file('levels/c')), drawn = new Map(centre ? pieces.map((p) => [p, `levels/c/${p}.bin`]) : []);
-for (const e of nav.edges) if (e.up) for (let s = 0; s < e.len; s += 5) {
-  const [x, z] = nav.at(e, s);
-  for (const o of [-e.hw, e.hw]) for (const p of [-e.hw, e.hw]) { const name = pieceOf(x + o, z + p); if (existsSync(file(`south/c/${name}.bin`))) drawn.set(name, `south/c/${name}.bin`); }
-}
-for (const [name, from] of drawn) {
-  const buf = readFileSync(file(from)), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), n = new DataView(ab).getUint32(0, true), { s } = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)));
+const faces = new Hash(6), walls = new Hash(12), pieces = PIECES.split(' ');
+for (const name of pieces) {
+  const buf = readFileSync(file(`levels/c/${name}.bin`)), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), n = new DataView(ab).getUint32(0, true), { s } = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)));
   const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array }, get = (k) => (s[k] ? new T[s[k][0]](ab, 4 + n + s[k][1], s[k][2]) : []), P = get('deckP'), I = get('deckI'), R = get('rails');
   const [ox, oz] = name.split('_').map((v, k) => [X0, Z0][k] + v * CHUNK), corner = (v) => [ox + P[v * 4] * Q, P[v * 4 + 2] * Q, oz + P[v * 4 + 1] * Q];
   for (let k = 0; k < I.length; k += 3) {
@@ -49,13 +42,12 @@ const driven = nav.edges.filter((e) => e.main && e.cls < 6), at = ({ x, z }, y) 
 function drive(list, each) {
   for (const e of list) for (const [lanes, dir] of [[e.fwd, 1], [e.bwd, -1]]) for (const off of lanes || []) for (let s = 2; s < e.len - 2; s += 2) {
     const [x, z, dx, dz] = nav.at(e, s, dir), along = dir > 0 ? s : e.len - s, px = x - dz * off, pz = z + dx * off, up = liftAt(e, along);
-    if (up && !drawn.has(pieceOf(px, pz))) continue; // the last metres of a street that leaves the map
     each(px, pz, up, H(px, pz) + nav.decks.at(px, pz, up), dx, dz, e);
   }
 }
 
-test('the heights and the pieces of the centre belong to the map of today: node tools/levels.mjs', { skip: !centre && 'public/levels is not here' }, () => {
-  assert.equal(read('map/graph.json').edges.length, STREETS);
+test('the heights and the pieces belong to the map of today: node tools/levels.mjs', () => {
+  assert.equal(nav.edges.length, STREETS);
   assert.ok(LIFTS.length > 200 && nav.decks);
   assert.deepEqual(readdirSync(file('levels/c')).sort(), pieces.map((p) => p + '.bin').sort());
 });

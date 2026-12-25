@@ -29,8 +29,7 @@ function browser() {
 }
 
 export class Record {
-  /** south: is this the map with the southern suburbs? */
-  constructor(stats, south) {
+  constructor(stats) {
     this.stats = stats;
     this.ready = new Promise((ok) => (this.go = ok));
     this.secs = this.km = this.at = 0;
@@ -46,7 +45,7 @@ export class Record {
     this.since = Date.now();
     const by = came();
     quiet(send('open', by));
-    this.note('open', { build: process.env.BUILD, ...browser(), ...(south && { south }), ...(by.sent && { sent: true }), ...(by.via && { via: by.via }) });
+    this.note('open', { build: process.env.BUILD, ...browser(), ...(by.sent && { sent: true }), ...(by.via && { via: by.via }) });
     if (killed) this.note('killed', killed);
     this.alive();
     addEventListener('error', (e) => this.fault('page', `${e.message} ${e.filename?.split('?')[0].split('/').pop() || ''}:${e.lineno}:${e.colno}`));

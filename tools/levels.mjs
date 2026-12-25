@@ -8,7 +8,7 @@ import ClipperLib from 'clipper-lib';
 import * as G from './geo.mjs';
 import { lift } from './bridges.mjs';
 import { CLOSED, ctDifference, ctIntersection, ctUnion, offset, op, orient, ribbons, SC, slice, toC, tree, triangles } from './clip.mjs';
-import { decksOf, DECK_WALL, lampsOf, onGround } from './decks.mjs';
+import { decksOf, DECK_WALL, onGround, RAIL } from './decks.mjs';
 import { readHeights } from './gentle.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
@@ -59,7 +59,17 @@ for (const e of lifted) for (let s = 0, n = e.up.length - 1; s <= e.len; s += 2)
 }
 
 // ---- the lamps of the bridges, on their walls
-const lamps = lampsOf(lifted);
+const lamps = [];
+for (const e of lifted) if (e.cls < 5) for (let s = 14, k = 0; s < e.len; s += 28, k++) {
+  const u = liftAt(e, s), [x, z, dx, dz] = nav.at(e, s);
+  if (u < 0.8) continue;
+  for (const side of e.one || k % 2 ? [1, -1] : [-1, 1]) {
+    const by = side * (e.hw + DECK_WALL - 0.15), px = x - dz * by, pz = z + dx * by;
+    if (lifted.some((f) => { const [d, t] = onStreet(f, px, pz); return f !== e && d < f.hw + 0.8 && Math.abs(liftAt(f, t) - u) < 3; }) || lamps.some((l) => Math.hypot(l[0] - px, l[1] - pz) < 14 && Math.abs(l[3] - u) < 3)) continue;
+    lamps.push([px, pz, Math.atan2(-dx * side, dz * side), u + RAIL]);
+    break;
+  }
+}
 
 const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
 function open(file) {

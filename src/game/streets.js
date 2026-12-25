@@ -1,27 +1,23 @@
 // Which streets of Athens a driver knows: all those they have driven on, on whatever day. There is no GPS, but one remembers.
 // Kept in the browser, by where each stretch of street is: the numbers of the map change when it is made anew.
 import { square } from './pieces.js';
-import { away } from './south.js';
 
 const STORE = 'tarifas-streets';
 const EVERY = 0.4, KEEP = 6; // seconds between two looks at the street, and between two times that it is written down
 const NEAR = 9; // metres from the middle of a street
 const MOVED = 4; // metres: a map made anew may have it this far from where it was
-const HALF = 8192, SPAN = HALF * 2, SIGNS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', LONG = 5; // a place, to the metre, in five letters
+const HALF = 8192, SIGNS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', LONG = 5; // a place, to the metre, in five letters
 
 /** The middle of a stretch as letters, and back. */
 export const write = ([x, z]) => {
-  // to the west and the south the map goes further than it once did: whatever lies there has a mark, and the rest is written as ever
-  const u = Math.round(x) + HALF, v = Math.round(z) + HALF;
-  let n = (((u + SPAN) % SPAN) + (u < 0 ? SPAN : 0) + (v >= SPAN ? SPAN * 2 : 0)) * SPAN + (v % SPAN), t = '';
+  let n = (Math.round(x) + HALF) * HALF * 2 + Math.round(z) + HALF, t = '';
   for (let k = 0; k < LONG; k++) (t += SIGNS[n % 64]), (n = Math.floor(n / 64));
   return t;
 };
 export const read = (t) => {
   let n = 0;
   for (let k = LONG - 1; k >= 0; k--) n = n * 64 + SIGNS.indexOf(t[k]);
-  const u = Math.floor(n / SPAN), far = Math.floor(u / SPAN);
-  return [(u % SPAN) - HALF - (far & 1 ? SPAN : 0), (n % SPAN) - HALF + (far & 2 ? SPAN : 0)];
+  return [Math.floor(n / (HALF * 2)) - HALF, (n % (HALF * 2)) - HALF];
 };
 const kept = () => {
   try {
@@ -64,7 +60,6 @@ export class Streets {
       if (e.status !== 404) throw e;
       for (const { key } of keys) none.add(key); // the map has changed since this page was opened: the next one will find them
     });
-    if (!this.g.nav.towns) for (const key of this.on.keys()) { const [x, z] = read(key); if (!away({ x, z })) none.add(key); } // in the southern suburbs, and this page is without them
     for (const [key, e] of [...this.on]) if (!e && (best.has(key) || !none.has(key))) this.on.delete(key), best.has(key) && this.add(best.get(key).e); // or it is no longer there
     this.ready = true;
   }

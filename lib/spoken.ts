@@ -23,7 +23,7 @@ const KEPT = 2 * 86400e3; // how long a recording stays that nobody plays any mo
 const shipped = new Map<string, string>();
 for (const [who, sets] of Object.entries(BOOK.secs)) for (const [set, secs] of Object.entries(sets as Record<string, number[]>)) secs.forEach((s, i) => s && shipped.set(`${who} ${same((BOOK.lines as Record<string, string[]>)[set][i])}`, `voices/${who}/${set}${i}.mp3`));
 /** Every way in which a line may be heard. file: the game has it. If not, id is the name of our recording, whether there is one or not: other words or another voice, another name. */
-export const ways = (l: Line) => voices(l).map((who: string) => {
+const ways = (l: Line) => voices(l).map((who: string) => {
   const text = l.tourist ? l.en : l.el, name = `${who} ${same(text)}`;
   return { who, text, aloud: l.aloud, english: l.tourist, file: shipped.get(name), id: createHash('sha256').update(`${VOICE[who]} ${name}${l.aloud ? ' ' + l.aloud : ''}`).digest('hex').slice(0, 24) };
 });

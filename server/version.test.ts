@@ -14,7 +14,7 @@ function needs(file: string, all = new Set<string>()) {
     assert.ok(found, `${file}: ${from}`);
     needs(found, all);
   }
-  for (const [, map, of = 'map'] of text.matchAll(/\bread\('(\w+)'(?:, '(\w+)')?\)/g)) all.add(`public/${of}/${map}.json`); // server/traffic.ts
+  for (const [, map] of text.matchAll(/\bread\('(\w+)'\)/g)) all.add(`public/map/${map}.json`); // server/traffic.ts
   return all;
 }
 /** a/{b,c}.js as the shell reads it. */

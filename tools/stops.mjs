@@ -1,5 +1,4 @@
 // The stops of buses and trolleybuses, where OpenStreetMap has them: which side of which street each belongs to, and where on its pavement there is room.
-import { liftAt } from '../src/game/decks.js';
 import * as G from './geo.mjs';
 
 /** A shelter, in metres from its middle: its ends along the street, the pole of the stop beyond the front one, the edges of its roof. */
@@ -36,7 +35,6 @@ export const beside = (hash, R = 34) => (x, z) => {
     if (far > R || far >= (best.get(e)?.far ?? 1e9)) continue;
     let d = t;
     for (let i = 1; i < k; i++) d += Math.hypot(e.pts[i][0] - e.pts[i - 1][0], e.pts[i][1] - e.pts[i - 1][1]);
-    if (e.up && Math.abs(liftAt({ up: e.up, len: e.cum.at(-1) }, d)) > 0.3) continue; // nobody waits on a bridge or in an underpass
     best.set(e, { e, far, d, off: Math.sign(dx * pz - dz * px) * far, dx: dx / l, dz: dz / l });
   }
   return [...best.values()];

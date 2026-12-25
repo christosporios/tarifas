@@ -16,7 +16,7 @@ const drive = (st, e, turn = 0) => { const [x, z, dx, dz] = nav.at(e, e.len / 2)
 const some = (n) => { const seen = new Set(); return nav.edges.filter((e) => e.main && e.name && e.cls < 5 && e.len > 40 && !seen.has(e.name) && seen.add(e.name)).filter((e) => { const [x, z] = nav.at(e, e.len / 2); return nav.nearest(x, z, 9, (q) => q.main && q.cls < 6).e === e; }).slice(0, n); };
 
 test('a place fits into five letters', () => {
-  for (const q of [[0, 0], [-5250, 5249], [8191, -8192], [123, -456], [-10750, 14250], [-8193, 8192], [1050, 12300], [-8020, 2950]]) assert.deepEqual(read(write(q)), q);
+  for (const q of [[0, 0], [-5250, 5249], [8191, -8192], [123, -456]]) assert.deepEqual(read(write(q)), q);
 });
 test('a street is known once one has driven along it, not across it', () => {
   const st = new Streets(game()), [e] = some(1);
@@ -38,14 +38,6 @@ test('also those that a new map has in the next square', async () => {
     const st = new Streets({ ...game(), pieces: cut });
     await st.recall(), assert.equal(st.names.size, 1);
   }
-  delete kept['tarifas-streets'];
-});
-test('those of the southern suburbs stay written down on a page that is without them', async () => {
-  const [e] = some(1);
-  kept['tarifas-streets'] = JSON.stringify({ on: write([-7600, 3700]) + write(nav.at(e, e.len / 2)) + write([1500, -5000]) });
-  const st = new Streets(game());
-  await st.recall(), st.save();
-  assert.deepEqual([st.n, JSON.parse(kept['tarifas-streets']).on.length], [1, 2 * 5]); // and the third is no longer anywhere
   delete kept['tarifas-streets'];
 });
 test('they are still known on another day, with a map whose numbers have changed', async () => {

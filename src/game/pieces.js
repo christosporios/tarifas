@@ -14,7 +14,6 @@ import { load } from '../files.js';
 export const SIZE = { wide: 2000, side: 1000, doors: 1000 }, LONG = 500;
 /** What has to be here before anybody drives, what comes round a cab after that, and what a passenger's destination needs. In metres, by kind: a street of up to `LONG` can reach a quarter of a kilometre into the next square. */
 export const START = { wide: 900, side: 500 }, ROUND = { wide: 7000, side: 1000 }, THERE = { wide: 900, side: 500 }, ALONG = { side: 250 };
-const LONGER = 6000; // metres as the crow flies: the avenues on the way to a place further than this may not all be round the cab
 const KEEP = 700, STEP = 50, AGAIN = 5000; // metres further off at which a piece goes again; metres driven, or ms, between two looks at what is needed
 
 /** The square of a place. Syntagma is in the middle of one, not at a corner of four. */
@@ -68,9 +67,9 @@ function* leave(nav, all) {
 
 /** Which pieces of the network are here. It fills an empty Nav and keeps it filled. */
 export class Pieces {
-  /** get: reads one of the files. set: the folder with the first one, for another map than everybody's (tools/pieces.mjs). */
-  constructor(nav, get = (k) => load(`pieces/${k}.json`, 'json'), set = '') {
-    Object.assign(this, { nav, get, set, here: new Map(), work: [], ms: 2, holds: new Map(), calm: false, next: 0, x: NaN, z: NaN });
+  /** get: reads one of the files. */
+  constructor(nav, get = (k) => load(`pieces/${k}.json`, 'json')) {
+    Object.assign(this, { nav, get, here: new Map(), work: [], ms: 2, holds: new Map(), calm: false, next: 0, x: NaN, z: NaN });
     // calm: somebody drives, and from now on nothing is allowed to hold up a picture. ms: of a picture's time, to put in what has come
     this.onMissed = () => {}; // (why)
     this.onGone = () => {}; // (a set of streets)
@@ -78,7 +77,7 @@ export class Pieces {
   }
   /** Before there is a game: see `stand`. */
   async begin(spot, ride) {
-    const { nav } = this, first = await this.get(this.file('first'));
+    const { nav } = this, first = await this.get('first');
     this.index = { wide: new Map(first.index.wide), side: new Map(first.index.side), doors: first.index.doors, sights: first.sights };
     nav.begin(first);
     await inSteps(enter(nav, first.streets, []));
@@ -127,7 +126,7 @@ export class Pieces {
   /** Where a square of streets is to be had. */
   file(k) {
     const [kind, at] = k.split('/');
-    return at ? `${k}.${this.index[kind].get(at)}` : this.set + k;
+    return at ? `${k}.${this.index[kind].get(at)}` : k;
   }
   fetch(k) {
     const piece = { all: [], in: false, gone: false };
@@ -168,18 +167,17 @@ export class Pieces {
 
   /** What a ride needs: the streets round its end, and the side streets along the way, as far as it is known without them. */
   along({ x, z }, legs = []) {
-    const w = Math.abs(x - this.x) / 2, h = Math.abs(z - this.z) / 2, box = Math.hypot(w, h) * 2 > LONGER ? [{ x: (x + this.x) / 2, z: (z + this.z) / 2, w, h, wide: THERE.wide }] : [];
-    return [{ x, z, ...THERE }, ...box, ...legs.map(({ e }) => ({ x: e.pts[0][0], z: e.pts[0][1], ...ALONG }))];
+    return [{ x, z, ...THERE }, ...legs.map(({ e }) => ({ x: e.pts[0][0], z: e.pts[0][1], ...ALONG }))];
   }
 
-  /** Addresses in one square between so many metres from here, any of them as likely as any other in town, as in places.json, and at the end of each the class of its street, and in the southern suburbs the number of its town. big: only those in through streets. */
+  /** Addresses in one square between so many metres from here, any of them as likely as any other in town, as in places.json, and at the end of each the class of its street. big: only those in through streets. */
   async doors(x, z, [least, most], big) {
     const S = SIZE.doors, all = this.index.doors.map(([k, mark, some, every]) => { const [i, j] = k.split('_').map(Number), d = Math.hypot(i * S - x, j * S - z); return [`${k}.${mark}`, d > least && d < most ? (big ? some : every) : 0]; });
     let n = Math.random() * all.reduce((s, [, m]) => s + m, 0);
     const [k] = all.find(([, m]) => m && (n -= m) < 0) || [];
     if (!k) return [];
     const t = await this.get(`doors/${k}`), called = names(this.nav, t.names), [X, Z, E] = [t.x, t.z, t.e].map(sums);
-    return t.no.map((no, k) => [called[t.name[k]], no, X[k], Z[k], E[k], X[k] + t.px[k], Z[k] + t.pz[k], k < t.big ? 3 : 4, t.town?.[k]]);
+    return t.no.map((no, k) => [called[t.name[k]], no, X[k], Z[k], E[k], X[k] + t.px[k], Z[k] + t.pz[k], k < t.big ? 3 : 4]);
   }
   /** Shows somebody the streets of a file, each made as Nav makes them, without putting them into the network. */
   async read(k, see) {

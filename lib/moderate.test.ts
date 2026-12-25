@@ -38,7 +38,7 @@ function radio({ jev = true, now = Date.now } = {}) {
   const say = (id: string, licence: number, at: number, words: string | Error, secs = 2) => ((next = words), m.heard({ id, licence, at, pieces: voice(secs) }));
   return { say, told, claude };
 }
-const off = async (id: string) => { const till = (await settled()).quiet[id]; return till ? Math.round((till - Date.now()) / DAY) : 0; };
+const off = async (id: string) => Math.round((((await settled()).quiet[id] || Date.now()) - Date.now()) / DAY);
 
 test('what somebody said is a file that anybody can read, and what is broken in it is left out', () => {
   const { file, secs } = wav([...voice(1.5), new Uint8Array(2)]), v = new DataView(file.buffer), text = (at: number) => String.fromCharCode(...file.slice(at, at + 4));

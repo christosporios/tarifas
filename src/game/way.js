@@ -12,11 +12,8 @@ export const bare = (n) => n.replace(/^(Λεωφόρος|Οδός) /, '');
 const PAIRS = { ου: 'ou', αι: 'ai', ει: 'ei', οι: 'oi', μπ: 'b', ντ: 'nt', γγ: 'ng', γκ: 'gk', τσ: 'ts', τζ: 'tz', αυ: 'av', ευ: 'ev' };
 const ONE = Object.fromEntries([...'αβγδεζηθικλμνξοπρσςτυφχψω'].map((c, i) => [c, 'a v g d e z i th i k l m n x o p r s s t y f ch ps o'.split(' ')[i]]));
 const latin = (t) => (/[α-ω]/i.test(t) ? t.normalize('NFD').replace(/\u0301/g, '').normalize('NFC').split(' ').map((w) => cap(w.toLowerCase().replace(/ου|αι|ει|οι|μπ|ντ|γγ|γκ|τσ|τζ|αυ|ευ/g, (m) => PAIRS[m]).replace(/[α-ω]/g, (c) => ONE[c] ?? c) || ' ')).join(' ') : t);
-// where the map has a translation, a misspelling, or the parts of a name the wrong way round
-const ALIAS = {
-  'September 3': '3rd of September', '25is Martiou': '25th of March', 'King Heraklion': 'Vasileos Irakleiou', 'Gennadios John': 'Gennadiou Ioanni', "Vasileos Georgiou A'": 'Vasileos Georgiou I', "Vasileos Georgiou B'": 'Vasileos Georgiou II',
-  Lasonos: 'Iasonos', 'Skouzé': 'Skouze', 'Iktίnoy': 'Iktinou',
-};
+// where the map has a translation, or the parts of a name the wrong way round
+const ALIAS = { 'September 3': '3rd of September', 'King Heraklion': 'Vasileos Irakleiou', 'Gennadios John': 'Gennadiou Ioanni', "Vasileos Georgiou A'": 'Vasileos Georgiou I' };
 export const bareEn = (n) => ((t) => ALIAS[t] ?? t)(latin(n).replace(/\u200b/g, '').replace(/ϊ/g, 'i').trim().replace(/^(Leoforos|Odos) /, '').replace(/ (Avenue|Street|str\.|st)$/i, ''));
 /** As people say it: Αγίου for Αγ., and without initials. */
 const full = (n) => n.replace(/(^| )Αγ\. /, '$1Αγίου ').replace(/(^| )Ag\. /, '$1Agiou ').replace(/(^| )\p{Lu}\p{L}{0,2}\.(?= |$)/gu, '').trim();
@@ -70,18 +67,16 @@ export const PIECES = (() => {
 
 // ---------------------------------------------------------------- the way
 export class Way {
-  /** city: knows where the rails of the avenues are, if there is one. */
-  constructor(nav, known, city) {
+  constructor(nav, known) {
     this.nav = nav;
     this.known = known;
-    this.city = city;
   }
   /** Every street that meets at a node, also those that may not be entered. */
   arms(n) {
     const N = this.nav.nodes[n];
     return (N.arms ??= N.all.flatMap((e) => [...(e.a === n ? [{ e, dir: 1, open: true }] : []), ...(e.b === n ? [{ e, dir: -1, open: !e.one }] : [])]));
   }
-  /** The street the cab is really on: near, and running the way the cab points, so that a side street never wins, and neither does the other side of an avenue with a rail. */
+  /** The street the cab is really on: near, and running the way the cab points, so that a side street never wins. */
   here({ x, z, h, deck }) {
     const { nav } = this, c = Math.cos(h), s = Math.sin(h), levels = nav.decks?.near(x, z);
     let hit = null, best = 34;
@@ -90,7 +85,7 @@ export class Way {
       const a = e.pts[k - 1], b = e.pts[k], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
       const t = Math.min(Math.max(((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), 0), 1), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(px - x, pz - z);
       const along = (dx * c + dz * s) / l, off = e.one ? 1 - along : 1 - Math.abs(along), score = Math.max(0, d - e.hw) * 1.5 + d * 0.2 + off * 9;
-      if (score < best && !this.city?.barred(x, z, px, pz)) (best = score), (hit = { e, s: e.cum[k - 1] + (e.cum[k] - e.cum[k - 1]) * t, x: px, z: pz });
+      if (score < best) (best = score), (hit = { e, s: e.cum[k - 1] + (e.cum[k] - e.cum[k - 1]) * t, x: px, z: pz });
     }
     return hit || nav.nearest(x, z, 160, (e) => e.main && e.cls < 6);
   }

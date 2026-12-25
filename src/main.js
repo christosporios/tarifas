@@ -18,8 +18,7 @@ import { View } from './view.js';
 import { Cabin, EYE } from './cab/cabin.js';
 import { Car } from './cab/drive.js';
 import { straighten } from './cab/help.js';
-import { CELL, CENTRE, SOUTH } from '../tools/geo.mjs';
-import { heads, NOTIA, South } from './south.js';
+import { X0, Z0, NCX, NCZ, CHUNK } from '../tools/geo.mjs';
 import { Nav } from './game/nav.js';
 import { Pieces } from './game/pieces.js';
 import { Fares } from './game/fares.js';
@@ -60,15 +59,13 @@ const DEBUG = import.meta.env.DEV || !!process.env.NEXT_PUBLIC_DEBUG; // window.
 const params = new URLSearchParams(location.search);
 const ALONE = DEBUG && params.has('alone'); // for tests: no city server, no other players
 const DATE = (DEBUG && Date.parse(params.get('date') + '+02:00')) || undefined; // for tests, with ?alone: ?date=2026-12-31T23:59:40
-const OPENED = 'south' in document.documentElement.dataset; // an admin has opened the southern suburbs for everybody. Until then only whoever has the link with ?notia can drive there, and ?notia=0 is always without them
-const SET = params.get('notia') !== '0' && (OPENED || params.has('notia')) ? NOTIA : '';
 const Q = LEVELS[LEVEL];
 Q.held = HELD;
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
-early([`pieces/${SET}first.json`, `pieces/${SET}landmarks.json`, ...['height.bin', 'index.json', 'cover.bin', 'rail.json', 'backdrop.bin'].map((f) => 'map/' + f), ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json', 'backdrop.bin'].map((f) => 'map/' + f), ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
 
-const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats, !!SET); // first of all, so that it hears of it when the rest does not start
+const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
 const root = document.getElementById('ui');
 let stage = 'pictures'; // what the start is waiting for ...
 const took = { ...(MBPS < 1e6 && { mbps: +MBPS.toFixed(1) }) }; // ... and how many ms each of them has taken
@@ -78,12 +75,10 @@ const silent = () => arriving.turns && { silent: arriving.turns };
 record.look = () => ({ stage, ...silent() }); // whoever leaves before there is a game: where it stood
 const hud = new Hud(root);
 const was = recall(); // the shift to go back to, if there is one
-if (!SET && heads(was?.spot?.ride?.dest)) was.spot.ride = null; // the southern suburbs have been closed since: nobody waits in the cab for a street that is not there
 hud.onUse = (what) => record.use(what);
 hud.onPress = (fit) => record.note('press', { early: !fit });
 const follow = new Follow(record, (on) => hud.follow(on));
 hud.follows = !follow.opened;
-hud.south = OPENED; // the menu says so
 hud.onFollows = () => follow.seen('load');
 hud.onFollow = (at) => follow.open(at);
 hud.menu((again) => enter(again), was);
@@ -104,17 +99,15 @@ const canvas = document.getElementById('view');
 const stuck = (why, where, e) => (record.fault(where, e), hud.broken(why), new Promise(() => {}));
 const got = (loading) => loading.catch((e) => stuck('net', 'loading', e));
 /** The streets where the shift begins: on Amalias, or where it stopped. */
-const AMALIAS = { x: 73, z: 40 }, nav = new Nav(), pieces = new Pieces(nav, undefined, SET);
+const AMALIAS = { x: 73, z: 40 }, nav = new Nav(), pieces = new Pieces(nav);
 pieces.onMissed = (e) => record.fault('loading', e);
 /** Nothing stops a cab where the map ends, and out there no street would ever load: such a shift goes on from the last streets, on the way back into town. */
-const M = 250, sheets = SET ? [CENTRE, SOUTH] : [CENTRE], nearIn = ({ x0, z0, nx, nz }, x, z) => ({ x: Math.min(Math.max(x, x0 + M), x0 + (nx - 1) * CELL - M), z: Math.min(Math.max(z, z0 + M), z0 + (nz - 1) * CELL - M) });
-const inTown = ({ x, z }) => {
-  const [at] = sheets.map((s) => nearIn(s, x, z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), there = at.x === x && at.z === z;
-  return { ...at, side: !there ? 1500 : SMALL ? 500 : 700 }; // how far the side streets come before one can drive: a strong computer shows more of the city
-};
-const inside = (x, z) => { const at = inTown({ x, z }); return at.x === x && at.z === z; };
+const M = 250, X1 = X0 + NCX * CHUNK - M, Z1 = Z0 + NCZ * CHUNK - M, inside = (x, z) => x > X0 + M && x < X1 && z > Z0 + M && z < Z1;
+const inTown = ({ x, z }) => (inside(x, z)
+  ? { x, z, side: SMALL ? 500 : 700 } // how far the side streets come before one can drive: a strong computer shows more of the city
+  : { x: Math.min(Math.max(x, X0 + M), X1), z: Math.min(Math.max(z, Z0 + M), Z1), side: 1500 });
 const start = inTown(was?.spot || AMALIAS), streets = pieces.begin(start, was?.spot?.ride?.dest);
-const sights = load(`pieces/${SET}landmarks.json`, 'json', (all) => new Landmarks(all)).then((l) => (l.ask(start, Q.skyline), l));
+const sights = load('pieces/landmarks.json', 'json', (all) => new Landmarks(all)).then((l) => (l.ask(start, Q.skyline), l));
 for (const l of [streets, sights]) l.catch(() => {}); // heard further down
 let renderer;
 try {
@@ -186,14 +179,13 @@ shaders();
 if (soon) void gently(renderer, view.cab, cabin.scene, cabin.camera, () => soon);
 
 const city = new City(scene, mats, Q);
-city.sky = sky;
 city.onMissed = (e) => record.fault('loading', e.split('\n')[0]);
 next('map');
 await got(Promise.all([city.init(), streets]));
 next('city');
 shaders();
 nav.tell(clock.moment);
-if (NEW) ambient.init(renderer, city.grid, sky, city.H), (ambient.roofed = (x, z) => city.roofed(x, z));
+if (NEW) ambient.init(renderer, city.grid, sky), (ambient.roofed = (x, z) => city.roofed(x, z));
 const vehicles = new Vehicles(mats);
 await inSteps(vehicles.build());
 city.parked = (...a) => vehicles.parked(...a);
@@ -218,7 +210,7 @@ view.onThin = () => {
   Object.assign(traffic, { most: cars }), Object.assign(people, { count: walkers }), (city.sx = NaN); // the skyline is counted again
   record.note('thin', { to: about, scale: Math.round(view.scale * 100) / 100 });
 };
-/** As far as the level says while somebody waits for the city, and further once it is there. Not on a machine that has to draw fewer pixels as it is, and no longer on one that has to from now on. */
+/** As far as the level says while somebody waits for the city, and further once it is there. Not on a machine that has to draw fewer pixels as it is. */
 const NEAR = Q.radius, sees = (far) => { if (about === LEVEL) Q.radius = far && Q.further && view.scale >= 0.8 ? Q.further : NEAR; };
 people.setRider(null);
 shaders();
@@ -248,7 +240,7 @@ const sound = new Sound();
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
 const map = new PaperMap(root, nav, pieces);
 
-const game = { record, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH };
+const game = { record, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, touch: TOUCH };
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
@@ -354,14 +346,6 @@ function asItWas({ x, z, h }) {
 }
 /** One of the city's starting points, on the main road there. */
 const startAt = ([, x, z]) => onRoad(nav.nearest(x, z, 60, (q) => q.main && q.name && !nav.shut.off(q)) || nav.nearest(x, z, 300, (q) => q.main && !nav.shut.off(q)));
-const south = SET && (game.south = new South(game, Q.further ?? Q.radius));
-/** What there is to see down there, for a cab that stands there or has a passenger for it. gone: whether nobody waits for it any more. */
-async function toSouth(spot, gone) {
-  if (!south) return;
-  if (heads({ x: spot.x, z: spot.z })) await south.stand(gone);
-  else if (heads(spot)) await south.want();
-}
-if (was?.spot) await toSouth(was.spot);
 if (was?.spot) asItWas(was.spot);
 else atSyntagma();
 
@@ -578,7 +562,6 @@ async function go(spot, place) {
     await new Promise((ok) => setTimeout(ok, 2000));
     if (going !== mine) return;
   }
-  await toSouth({ ...to, ride: spot.ride }, () => going !== mine);
   if (going !== mine) return; // somewhere else after all
   place();
   traffic.anew(), people.anew(); // the streets that the others were on go now
@@ -659,7 +642,6 @@ function frame(now) {
   stats.scale = view.scale;
   stats.every = view.pace.every;
   if (wasReady) view.adapt(now - then);
-  if (Q.radius > NEAR && view.scale < 0.8) sees(false);
   then = now;
   const from = performance.now();
   tick(dt, now);
@@ -687,7 +669,6 @@ function look(dt, now, car, gaze) {
   }
   cabin.scene.visible = !(DEBUG && window.dbg?.eye);
   gleam.update(camera, [traffic.seenNow ?? traffic.cars, traffic.others], signals, car.roofed);
-  city.south?.sea?.shine(camera, city.around(car.x, car.z, 300), dt);
   view.rearCam.position.copy(REAR).applyQuaternion(car.quat).add(car.pos);
   view.rearCam.quaternion.copy(car.quat).multiply(back);
   view.rearCabCam.position.copy(REAR);
@@ -730,7 +711,6 @@ function tick(dt, now) {
   if (playing) for (const h of car.hits) sound.crash(h.force), record.hit(h, car, input), h.by && licence.ran(h);
   if (car.kerb) sound.kerb(car.kerb), (car.kerb = 0);
   city.update(car.x, car.z, dt, playing ? 1 : 3);
-  if (south && wasReady && playing) south.update(dt, car, fares);
   if (wasReady) pieces.update(car, !playing || fares.ride || fares.bound);
   else if (!going) {
     const near = [...city.chunks.values()].filter((c) => c.detail === 'on').length;
@@ -810,7 +790,7 @@ next('street');
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { set, took, better, shop, others, trams, metro, licence, door, first, follow, last, was, smoke, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { set, took, better, shop, others, trams, metro, licence, door, first, follow, last, was, smoke, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, pieces, street, start: enter };
 }
 
 shaders();
@@ -823,11 +803,4 @@ next('light');
 if (NEW) await ambient.catchUp(camera.position.x, camera.position.z, () => done(renderer.getContext()));
 if (steps.deaf >= 3) record.fault('picture', 'the card never says that it is done');
 warm = true;
-/** From now on nothing new may have its shader made in the picture where it is first seen: that would stand still. */
-city.prepare = (o) => {
-  renderer.setRenderTarget(view.current);
-  const made = renderer.compileAsync(o, camera, scene);
-  renderer.setRenderTarget(null);
-  return Promise.race([made, new Promise((ok) => setTimeout(ok, 2e4))]).catch(() => {}); // it may never say so
-};
 next('pieces');

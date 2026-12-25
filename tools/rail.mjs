@@ -15,7 +15,6 @@ const LINES = {
   'Περισσός': [1], 'Άνω Πατήσια': [1], 'Άγιος Ελευθέριος': [1], 'Κάτω Πατήσια': [1], 'Άγιος Νικόλαος': [1], 'Βικτώρια': [1], 'Θησείο': [1], 'Πετράλωνα': [1],
   'Ταύρος-Ελευθέριος Βενιζέλος': [1], 'Καλλιθέα': [1], 'Αττική': [1, 2], 'Ομόνοια': [1, 2], 'Μοναστηράκι': [1, 3], 'Σύνταγμα': [2, 3], 'Ευαγγελισμός': [3], 'Μέγαρο Μουσικής': [3],
   'Αμπελόκηποι': [3], 'Πανόρμου': [3], 'Κατεχάκη': [3], 'Εθνική Άμυνα': [3], 'Κεραμεικός': [3], 'Ελαιώνας': [3],
-  'Μανιάτικα': [3], 'Νίκαια': [3], 'Δημοτικό Θέατρο': [3], 'Πειραιάς': [1, 3], 'Φάληρο': [1], 'Μοσχάτο': [1],
 };
 const LATIN = { 'Σταθμός Λαρίσης': 'Larissa Station', 'Ταύρος-Ελευθέριος Βενιζέλος': 'Tavros', 'Θησείο': 'Thissio', 'Ομόνοια': 'Omonia', 'Αττική': 'Attiki' };
 const SHORT = { 'Ταύρος-Ελευθέριος Βενιζέλος': 'Ταύρος' };
@@ -311,8 +310,8 @@ export function outline(mid, run, more = 0) {
 }
 
 /** The tracks of the railway where they lie on the ground, in pieces: not through houses, and through a street only straight across.
-    near(x, z, R): the pieces { e, k } of streets round a place. on(x, z): is that on the map. */
-export function railway(els, { near, inB, on = (x, z) => x > G.X0 + 10 && z > G.Z0 + 10 && x < G.X0 + G.NCX * G.CHUNK - 10 && z < G.Z0 + G.NCZ * G.CHUNK - 10 }) {
+    near(x, z, R): the pieces { e, k } of streets round a place. */
+export function railway(els, { near, inB }) {
   const out = [];
   for (const w of els) {
     const t = w.tags || {};
@@ -325,7 +324,7 @@ export function railway(els, { near, inB, on = (x, z) => x > G.X0 + 10 && z > G.
       let l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       while (i < pts.length - 1 && gone + l < s) (gone += l), i++, (l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
       const u = Math.min(1, (s - gone) / (l || 1)), x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, z = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u, tx = (pts[i][0] - pts[i - 1][0]) / (l || 1), tz = (pts[i][1] - pts[i - 1][1]) / (l || 1);
-      const free = on(x, z) && ![-2.2, 0, 2.2].some((v) => inB(x - tz * v, z + tx * v)) && ![...near(x, z, 14)].some(({ e, k: q }) => {
+      const free = x > G.X0 + 10 && z > G.Z0 + 10 && x < G.X0 + G.NCX * G.CHUNK - 10 && z < G.Z0 + G.NCZ * G.CHUNK - 10 && ![-2.2, 0, 2.2].some((v) => inB(x - tz * v, z + tx * v)) && ![...near(x, z, 14)].some(({ e, k: q }) => {
         const a = e.pts[q - 1], b = e.pts[q], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, m = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
         return e.cls < 6 && Math.hypot(a[0] + dx * m - x, a[1] + dz * m - z) < e.hw + 1.6 && Math.abs(dx * tx + dz * tz) / Math.sqrt(l2) > 0.8;
       });

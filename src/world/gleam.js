@@ -85,7 +85,7 @@ export class Gleam {
     this.version = this.city.version;
     this.at = [x, z];
     this.lamps.length = 0;
-    for (const { d } of [...this.city.around(x, z, FAR), { d: this.city.dressing }, { d: this.city.south }]) {
+    for (const { d } of [...this.city.around(x, z, FAR), { d: this.city.dressing }]) {
       const L = d?.glows;
       if (!L) continue;
       for (let k = 0; k < L.length; k += 7) {

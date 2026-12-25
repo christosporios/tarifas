@@ -7,16 +7,13 @@ import fs from 'node:fs';
 import { Car } from './drive.js';
 import { liftAt } from '../game/decks.js';
 import { LIFTS } from '../game/lifts.js';
-import { CENTRE, makeHeight, SOUTH } from '../../tools/geo.mjs';
+import { makeHeight } from '../../tools/geo.mjs';
 import { gentle, readHeights, STEEPEST, streetsOf } from '../../tools/gentle.mjs';
 
-const read = (folder, sheet) => {
-  const map = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../public', folder), heights = readHeights(`${map}/height.bin`), graph = JSON.parse(fs.readFileSync(`${map}/graph.json`, 'utf8'));
-  return { sheet, heights, graph, H: makeHeight(heights, sheet), streets: streetsOf(graph), lifts: new Map((graph.lifts || LIFTS).map(([i, up]) => [i - (graph.after?.[2] ?? 0), up.map((v) => v / 100)])) };
-};
-const centre = read('map', CENTRE), south = read('south', SOUTH), names = [...centre.graph.names, ...south.graph.names];
+const map = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../public/map');
+const heights = readHeights(`${map}/height.bin`), ground = makeHeight(heights), graph = JSON.parse(fs.readFileSync(`${map}/graph.json`, 'utf8')), streets = streetsOf(graph), lifts = new Map(LIFTS.map(([i, up]) => [i, up.map((v) => v / 100)]));
 
-for (const [where, { H: ground, streets, graph, lifts }] of [['in the centre', centre], ['in the south', south]]) test(`nobody gets stuck on a hill ${where}`, () => {
+test('nobody gets stuck on a hill', () => {
   const stuck = [], around = () => [];
   let steep = 0, tilt = 0, ramp = 0;
   streets.forEach(([pts], i) => {
@@ -35,7 +32,7 @@ for (const [where, { H: ground, streets, graph, lifts }] of [['in the centre', c
           const car = new Car({ H, around }, null), to = Math.sign(slope) * way;
           car.place(x, z, Math.atan2(s * to, c * to));
           for (let t = 0; t < 2; t += 0.03) car.update(0.03, { gas: way > 0 ? 1 : 0, brake: way > 0 ? 0 : 1, steer: 0 }, 0, []);
-          if (car.v * way < 0.4) stuck.push(`${names[graph.edges[i][3]][0]} ${Math.round(x)},${Math.round(z)} ${way > 0 ? 'forwards' : 'backwards'}`);
+          if (car.v * way < 0.4) stuck.push(`${graph.names[graph.edges[i][3]][0]} ${Math.round(x)},${Math.round(z)} ${way > 0 ? 'forwards' : 'backwards'}`);
         }
       }
     }
@@ -46,6 +43,4 @@ for (const [where, { H: ground, streets, graph, lifts }] of [['in the centre', c
   assert.ok(tilt <= STEEPEST, `and the houses do not look tilted from a street that falls to the side: ${tilt}`);
 });
 
-test('both maps have been through tools/gentle.mjs', () => {
-  for (const { heights, streets, sheet } of [centre, south]) assert.equal(gentle(heights.slice(), streets, { sheet }), 0);
-});
+test('the map has been through tools/gentle.mjs', () => assert.equal(gentle(heights.slice(), streets), 0));

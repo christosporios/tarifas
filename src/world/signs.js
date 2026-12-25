@@ -2,7 +2,7 @@
 // words and invented families here, no real firms.
 import { forsaken } from './houses.js';
 import { type } from './letters.js';
-import { FRONTS, OLD } from './quarters.js';
+import { FRONTS, OLD, PLAKA } from './quarters.js';
 
 const fract = (x) => x - Math.floor(x);
 
@@ -10,7 +10,7 @@ const fract = (x) => x - Math.floor(x);
     w shop window, t timber front, b big panes, s shutter, d door, nothing for a flat. */
 export function bayOf(b, w, k, photo) {
   const seed = b.seed & 255, cell = ((k * 29 + seed * 17 + ((k * seed + 0.5) % 13) * 7) % 100) / 100, h = ((seed * 37 + 0.5) % 100) / 100, bld = photo && b.style === 0 && w.door ? Math.min(h, 0.7) : h;
-  if (b.levels > 1 && b.style === 1 && OLD.in.includes(b.q) && !forsaken(b)) return k === Math.floor(w.n * 0.5) ? 'd' : (seed * 13) % 10 < OLD.houses ? (cell < OLD.timber ? 't' : cell < OLD.window ? 'w' : '') : '';
+  if (b.levels > 1 && b.style === 1 && b.q === PLAKA && !forsaken(b)) return k === Math.floor(w.n * 0.5) ? 'd' : (seed * 13) % 10 < OLD.houses ? (cell < OLD.timber ? 't' : cell < OLD.window ? 'w' : '') : '';
   if (b.levels < 2 || (b.style !== 0 && b.style !== 2 && b.style !== 5)) return '';
   if (b.style === 0 && (photo ? k + 1 === w.door : k === Math.floor(h * w.n))) return 'd';
   if (b.style) return bld < 0.5 || cell < 0.4 ? 'b' : 'w';
@@ -91,59 +91,6 @@ const LOCAL = [
     ['ROOMS|ΔΩΜΑΤΙΑ|ROOF GARDEN', 'Acropolis view, almost', 'azure white cream', 'tb', 4, 'word', 'thin didot soft'],
     ['ΠΑΓΩΤΟ|GELATO|ΛΟΥΚΟΥΜΑΔΕΣ', '', 'rose mint cream', 'w', 4, 'word', 'round brush'],
     ['ΚΑΦΕΝΕΙΟ', 'από το 1909', 'cream wine azure', 't', 4, '', 'didot brush', 'dishes'],
-  ]),
-  // the port
-  trades([
-    ['ΕΙΣΙΤΗΡΙΑ|ΑΚΤΟΠΛΟΪΚΑ ΕΙΣΙΤΗΡΙΑ|FERRY TICKETS|TICKETS – ΕΙΣΙΤΗΡΙΑ', 'Κυκλάδες · Κρήτη · Δωδεκάνησα', 'blue yellow sky white', 'wb', 15, 'word', 'tight plain fat'],
-    ['ΝΑΥΤΙΛΙΑΚΟ ΠΡΑΚΤΟΡΕΙΟ|ΝΑΥΤΙΛΙΑΚΗ ΕΤΑΙΡΕΙΑ|SHIPPING AGENCY|ΝΗΟΓΝΩΜΩΝ', 'Πειραιάς · Λονδίνο', 'azure white blue grey', 'b', 9, '', 'plain thin didot'],
-    ['ΝΑΥΤΙΛΙΑΚΑ ΕΙΔΗ|ΕΦΟΔΙΑΣΜΟΙ ΠΛΟΙΩΝ|SHIP SUPPLIES|ΣΧΟΙΝΙΑ – ΑΛΥΣΙΔΕΣ', 'σημαίες · σωσίβια · άγκυρες', 'blue yellow azure cream', 'wst', 8, '', 'slab tight'],
-    ['ΣΤΟΛΕΣ ΝΑΥΤΙΚΩΝ|ΝΑΥΤΙΚΕΣ ΣΤΟΛΕΣ', 'γαλόνια στο λεπτό', 'azure cream gold', 'wt', 3, '', 'didot slab'],
-    ['ΤΥΡΟΠΙΤΕΣ|ΚΑΦΕ – ΣΑΝΤΟΥΙΤΣ|SNACK BAR', 'το πλοίο δεν περιμένει', 'brown yellow red cream', 'wt', 8, 'cup', 'tight brush fat'],
-    ['ΞΕΝΟΔΟΧΕΙΟ|HOTEL|ΔΩΜΑΤΙΑ', 'και για λίγες ώρες', 'azure wine blue', 'tb', 4, 'word', 'slab didot tight'],
-    ['ΦΥΛΑΞΗ ΑΠΟΣΚΕΥΩΝ|LUGGAGE|ΒΑΛΙΤΣΕΣ', 'μέχρι να γυρίσετε', 'yellow red blue', 'ws', 4, 'word', 'tight plain'],
-    ['ΣΥΝΑΛΛΑΓΜΑ|EXCHANGE', '', 'yellow blue green', 'w', 3, 'word', 'tight tech'],
-    ['ΜΗΧΑΝΟΥΡΓΕΙΟ|ΕΠΙΣΚΕΥΕΣ ΠΛΟΙΩΝ|ΝΑΥΤΙΚΕΣ ΜΗΧΑΝΕΣ', '', 'azure yellow grey', 's', 9, '', 'slab tight'],
-  ]),
-  // Πασαλιμάνι
-  trades([
-    ['CAFE|ΚΑΦΕ|ΚΑΦΕΤΕΡΙΑ', 'μπροστά στα κότερα', 'cream teal black sky white', 'wtb', 14, 'cup', 'round brush thin'],
-    ['ΠΑΓΩΤΟ|ΖΑΧΑΡΟΠΛΑΣΤΕΙΟ|ΛΟΥΚΟΥΜΑΔΕΣ', 'χωνάκι για τη βόλτα', 'rose mint cream', 'wt', 7, 'word', 'round brush lady'],
-    ['ΕΙΔΗ ΣΚΑΦΩΝ|YACHTING|ΕΙΔΗ ΑΛΙΕΙΑΣ', 'πετονιές · πανιά · σωσίβια', 'azure blue white', 'wbs', 6, '', 'slab thin'],
-    ['ΟΥΖΕΡΙ|ΜΕΖΕΔΟΠΩΛΕΙΟ|ΨΑΡΟΤΑΒΕΡΝΑ', 'ό,τι βγάλει το δίχτυ', 'azure cream blue', 'wt', 7, '', 'brush didot slab', 'dishes'],
-    ['BAR|COCKTAIL BAR', 'ως το πρωί, αν αντέχετε', 'black gold teal', 'wtb', 6, 'word', 'thin brush round'],
-    ['ΕΝΔΥΜΑΤΑ|ΥΠΟΔΗΜΑΤΑ|ΜΑΓΙΟ', '', 'white black rose', 'wb', 5, '', 'thin lady'],
-  ]),
-  // Μικρολίμανο
-  trades([
-    ['ΨΑΡΟΤΑΒΕΡΝΑ|ΨΑΡΟΤΑΒΕΡΝΑ|FISH TAVERNA|ΨΑΡΙΑ – ΘΑΛΑΣΣΙΝΑ', 'τα ρωτήσαμε, είναι φρέσκα', 'azure cream blue white', 'wtb', 16, '', 'brush didot slab lady', 'dishes'],
-    ['ΟΥΖΕΡΙ|ΘΑΛΑΣΣΙΝΑ|ΟΣΤΡΑΚΑ', 'από το 1951', 'azure cream teal brown', 'wtb', 8, '', 'didot brush', 'dishes'],
-    ['CAFE|BAR', 'με θέα τα κατάρτια', 'white black teal', 'wtb', 5, 'cup', 'thin brush round'],
-    ['ΠΑΓΩΤΟ|GELATO', '', 'rose mint cream', 'w', 2, 'word', 'round brush'],
-  ]),
-  // Καστέλλα
-  trades([
-    ['ΚΑΦΕΝΕΙΟ|ΤΑΒΕΡΝΑ|ΟΥΖΕΡΙ', 'με θέα, αν ανεβείτε', 'cream azure brown', 'wt', 9, '', 'didot brush slab', 'dishes'],
-    ['ΦΟΥΡΝΟΣ|ΑΡΤΟΠΟΙΕΙΟ', 'ψωμί · κουλούρια · λαγάνα', 'brown cream', 'wt', 5, 'loaf', 'brush didot'],
-    ['ΨΙΛΙΚΑ|ΠΑΝΤΟΠΩΛΕΙΟ', 'κι από το μπαλκόνι με το καλάθι', 'yellow azure cream', 'wt', 5, '', 'slab comic'],
-  ]),
-  // Νέα Σμύρνη
-  trades([
-    ['ΖΑΧΑΡΟΠΛΑΣΤΕΙΟ|ΓΛΥΚΑ', 'όπως στη Σμύρνη', 'cream wine rose gold', 'wtb', 8, 'word', 'didot lady brush'],
-    ['ΣΟΥΤΖΟΥΚΑΚΙΑ|ΜΙΚΡΑΣΙΑΤΙΚΗ ΚΟΥΖΙΝΑ|ΜΕΖΕΔΟΠΩΛΕΙΟ', 'η συνταγή ήρθε με το καράβι', 'wine cream brown azure', 'wt', 8, '', 'didot slab brush', 'dishes'],
-    ['ΠΑΣΤΟΥΡΜΑΣ – ΣΟΥΤΖΟΥΚΙ|ΜΠΑΧΑΡΙΚΑ|ΚΑΦΕΚΟΠΤΕΙΟ', 'από το 1926', 'brown gold cream', 'wt', 5, '', 'didot slab'],
-    ['ΚΑΦΕΤΕΡΙΑ|CAFE|ΚΑΦΕ', 'στην πλατεία, όπως πάντα', 'black teal cream', 'wtb', 9, 'cup', 'round thin brush'],
-    ['ΧΑΛΙΑ|ΥΦΑΣΜΑΤΑ', '', 'wine cream', 'b', 2, '', 'didot lady'],
-  ]),
-  // Φάληρο to Γλυφάδα
-  trades([
-    ['BOUTIQUE|ΜΑΓΙΟ|SWIMWEAR|COLLECTION', 'όλο τον χρόνο καλοκαίρι', 'white black cream gold', 'wbt', 10, '', 'thin lady didot'],
-    ['ΚΑΦΕ|BRUNCH|ESPRESSO BAR', 'avocado, φυσικά', 'black white mint cream', 'wtb', 11, 'cup', 'thin round lady'],
-    ['ΑΚΙΝΗΤΑ|REAL ESTATE', 'θέα θάλασσα, αν σκύψετε', 'white azure gold', 'wb', 8, '', 'thin plain'],
-    ['ΠΑΓΩΤΟ|GELATO|ΖΑΧΑΡΟΠΛΑΣΤΕΙΟ', '', 'rose mint white', 'wt', 6, 'word', 'round lady brush'],
-    ['YACHTING|SURF – SUP|ΕΙΔΗ ΘΑΛΑΣΣΗΣ', '', 'azure white sky', 'wbs', 5, '', 'thin slab'],
-    ['ΘΑΛΑΣΣΙΝΑ|SUSHI|ΨΑΡΟΤΑΒΕΡΝΑ', 'τραπέζι από χθες', 'black white azure', 'wtb', 6, '', 'thin brush didot', 'dishes'],
-    ['PILATES|ΓΥΜΝΑΣΤΗΡΙΟ|SPA|ΑΙΣΘΗΤΙΚΗ', 'για το μαγιό', 'mint white grey rose', 'b', 5, '', 'thin round'],
-    ['ΟΠΤΙΚΑ|ΓΥΑΛΙΑ ΗΛΙΟΥ', '', 'black white', 'wb', 4, 'specs', 'thin round'],
   ]),
 ];
 

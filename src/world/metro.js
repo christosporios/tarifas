@@ -15,7 +15,7 @@ const KERB = 0.14, WALL = 0.3, RISE = 0.16, RUN = 0.31, DEPTH = 4.4; // of the p
 const WHITE = 0xeceae3, SAND = 0xd9c9a6, GREY = 0x9a9a98, CHROME = 0xb4b7b8, GREEN = 0x16352a, TILE = 0x7fb8a2, BLACK = 0x101113, CONCRETE = 0xa9a69e;
 const LINE = { 1: '#00843d', 2: '#d5281b', 3: '#1f4fa3' };
 // Line 2 got marble; the stations that came later have glass and steel.
-const GLASS = new Set(['Κεραμεικός', 'Ελαιώνας', 'Περιστέρι', 'Ανθούπολη', 'Άγιος Αντώνιος', 'Αμπελόκηποι', 'Πανόρμου', 'Μανιάτικα', 'Πειραιάς', 'Νίκαια', 'Δημοτικό Θέατρο', 'Άγιος Δημήτριος', 'Άλιμος', 'Ηλιούπολη', 'Αργυρούπολη', 'Ελληνικό']), STARS = new Set(['Πανεπιστήμιο']);
+const GLASS = new Set(['Κεραμεικός', 'Ελαιώνας', 'Περιστέρι', 'Ανθούπολη', 'Άγιος Αντώνιος', 'Αμπελόκηποι', 'Πανόρμου']), STARS = new Set(['Πανεπιστήμιο']);
 
 /** One picture with everything there is to read. Cells: [x, y, w, h] in it, of 1024 by 1024. */
 function sheet(stations) {
@@ -259,65 +259,42 @@ function lift(B, G, cell, F, H) {
   pane(-R, -R, R, -R, [0, -1]), pane(-R, R, R, R, [0, 1]), pane(-R, -R, -R, R, [-1, 0]), pane(R, 0.53, R, R, [1, 0]), pane(R, -R, R, -0.53, [1, 0]);
 }
 
-const REACH = SMALL ? { works: 110, signs: 260, open: 170 } : { works: 230, signs: 520, open: 380 };
-
-/** Puts every entrance of a rail.json in place. S: its sheet; rocks, glows: where to say what the cab bumps into, and what shines. */
-function place(works, S, { stations, open, tracks = [] }, H, nav, { rocks, glows }) {
+/** Puts every entrance of the city in place. What comes back is brought up to date by the city, as it does with its trees. */
+export async function addMetro(scene, city, mats, nav) {
+  const { stations, open, tracks = [] } = await load('map/rail.json', 'json'), S = sheet(stations), H = city.H;
+  const mat = buildMaterial(mats, S.map), glass = mats.lit('pane', new THREE.MeshStandardMaterial({ color: 0xa9c9c2, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+  const works = new Works(scene, mat, glass), reach = SMALL ? { works: 110, signs: 260, open: 170 } : { works: 230, signs: 520, open: 380 };
   const block = (F, u0, u1, v0, v1) => {
     const q = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((p) => F.world(...p)), top = H(...q[0]) + 1.2;
-    q.forEach((a, i) => { const b = q[(i + 1) % 4]; rocks.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [...a, ...b, top]); });
+    q.forEach((a, i) => { const b = q[(i + 1) % 4]; city.rocks.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [...a, ...b, top]); });
   };
   for (const s of stations) {
     const look = s.old ? 'iron' : STARS.has(s.name) ? 'stars' : GLASS.has(s.name) ? 'glass' : 'marble', frame = (e) => new Frame(e[0], e[1], e[2], s.x, s.z);
     for (const e of s.ents) {
       const F = frame(e), [, , , w, l] = e, [gx, gz] = F.world(l * 0.7, 0);
       block(F, -0.9, l + WALL, -w / 2 - WALL, w / 2 + WALL);
-      glows.push(gx, H(gx, gz) + 0.3, gz, 2.6, 2.6, 2.2, 1.5);
+      city.dressing.glows.push(gx, H(gx, gz) + 0.3, gz, 2.6, 2.6, 2.2, 1.5);
     }
     for (const e of s.lifts) block(frame(e), -1.05, 1.05, -1.05, 1.05);
     for (const e of s.signs) block(frame(e), -0.1, 0.1, -0.75, 0.75);
     const make = (draw, r, rings) => works.add(s.x, s.z, draw, r, rings, [...s.ents, ...s.lifts, ...s.signs]);
-    make((B) => { for (const e of s.signs) { const F = frame(e); totem(B, S.cell, F, Math.max(H(...F.world(0, -0.7)), H(...F.world(0, 0.7))) + KERB, s.name); } }, REACH.signs, CLOSE);
+    make((B) => { for (const e of s.signs) { const F = frame(e); totem(B, S.cell, F, Math.max(H(...F.world(0, -0.7)), H(...F.world(0, 0.7))) + KERB, s.name); } }, reach.signs, CLOSE);
     if (s.ents.length || s.lifts.length) make((B, G) => {
       for (const e of s.ents) stairs(B, G, S.cell, frame(e), e, H, look, s.name);
       for (const e of s.lifts) lift(B, G, S.cell, frame(e), H);
-    }, REACH.works, SMALL ? CLOSE : CLOSE | MIDDLE);
+    }, reach.works, SMALL ? CLOSE : CLOSE | MIDDLE);
   }
   for (const o of open) {
     const mid = [], at = o.mid.length >> 2 << 1, s = { x: o.mid[at], z: o.mid[at + 1] };
     for (let k = 0; k < o.mid.length; k += 2) mid.push([o.mid[k], o.mid[k + 1]]);
     // a wall all round, so that nobody drives into the cutting
-    const line = (q, high) => q.forEach((a, i) => { const b = q[(i + 1) % q.length]; rocks.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [...a, ...b, H(...a) + high]); });
+    const line = (q, high) => q.forEach((a, i) => { const b = q[(i + 1) % q.length]; city.rocks.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [...a, ...b, H(...a) + high]); });
     for (const [from, to, l, r] of o.runs) line(outline(mid, { from, to, l, r }, 0.3), o.up < 0 ? 1.4 : o.up + 1);
     for (const h of o.hall) line(h.reduce((a, v, i) => (i % 2 ? a.at(-1).push(v) : a.push([v]), a), []), 5);
     for (const t of o.towers) block(new Frame(...t), -1.6, 1.6, -1.6, 1.6);
-    works.add(s.x, s.z, (B, G) => drawOpen(B, G, S.cell, o, H, s.x, s.z), REACH.open, SMALL ? CLOSE : CLOSE | MIDDLE, mid.filter((_, i) => i % 4 === 0));
+    works.add(s.x, s.z, (B, G) => drawOpen(B, G, S.cell, o, H, s.x, s.z), reach.open, SMALL ? CLOSE : CLOSE | MIDDLE, mid.filter((_, i) => i % 4 === 0));
   }
   layRailway(works, nav, H, tracks);
-}
-
-/** The metro of the city. What comes back is brought up to date by the city, as it does with its trees. */
-export async function addMetro(scene, city, mats, nav) {
-  const rail = await load('map/rail.json', 'json'), S = sheet(rail.stations), { H } = city;
-  const mat = buildMaterial(mats, S.map), glass = mats.lit('pane', new THREE.MeshStandardMaterial({ color: 0xa9c9c2, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
-  const works = new Works(scene, mat, glass);
-  place(works, S, rail, H, nav, { rocks: city.rocks, glows: city.dressing.glows });
-  works.trains = new Trains(scene, buildMaterial(mats, S.map, true), S.cell, rail.open, H);
-  let south = null;
-  /** The southern suburbs are here (../south.js), and the tracks of the tram there: their stations. */
-  works.join = (rail) => {
-    if (!south) {
-      const S = sheet(rail.stations);
-      place((south = new Works(scene, buildMaterial(mats, S.map), glass)), S, rail, H, nav, city.south);
-      city.version++;
-    }
-    city.lods.push(south);
-  };
-  /** And they are gone. */
-  works.part = () => {
-    if (!city.lods.includes(south)) return;
-    city.lods.splice(city.lods.indexOf(south), 1);
-    south.clear();
-  };
+  works.trains = new Trains(scene, buildMaterial(mats, S.map, true), S.cell, open, H);
   return works;
 }

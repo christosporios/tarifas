@@ -237,5 +237,5 @@ test('it hits nobody in the busiest hour, but for a scratch', { skip, timeout: 1
   }
   Math.random = random;
   assert.ok(hit < 2, `${hit} cars were run over at ${places.length} crossings`);
-  assert.ok(touched < 2, `it touched ${touched} cars`); // with six draws one after the other: one car, at one of all these crossings
+  assert.equal(touched, 0, `it touched ${touched} cars`);
 });
