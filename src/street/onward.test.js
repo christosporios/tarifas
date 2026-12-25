@@ -13,7 +13,7 @@ function street({ h = 0.7, kerb = 2.4, W = 1440, H = 900, to = [{ id: 'thessalon
   const nav = { under: ({ x, z }) => { const d = (x - car.x) * r[0] + (z - car.z) * r[1]; return { e: { hw: 5 }, x: x - r[0] * (d + 5 - kerb), z: z - r[1] * (d + 5 - kerb) }; } };
   const g = { car, camera, nav, city: { H: () => 0 }, hud: { mn: { room, signs: (at) => told.push(at) } } };
   const o = new Onward({ g, things: { put, drop: (it) => all.delete(it), show() {} } }, to), right = (it) => (it.x - car.x) * r[0] + (it.z - car.z) * r[1];
-  return { o, all, told, car, right, kerb };
+  return { o, g, all, told, car, right, kerb };
 }
 const SCREENS = [[1440, 900], [1024, 768], [1920, 1080], [900, 800], [390, 844], [360, 640]];
 
@@ -56,4 +56,12 @@ test('without another city there is nothing, nor where the poster covers the str
     o.open(), o.update(false), o.update(true);
     assert.deepEqual([all.size, told.flat().length], [0, 0]);
   }
+});
+test('the street comes out once more after the menu has gone, where the city sends a new driver', () => {
+  const { o, g, told } = street();
+  o.open(), o.update(false);
+  const heard = told.length;
+  g.hud.mn = null;
+  o.update(false), o.open();
+  assert.equal(told.length, heard);
 });
