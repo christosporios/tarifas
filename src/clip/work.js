@@ -16,7 +16,7 @@ class Work {
   rest = { on: false, over: () => this.over() };
   off = new AbortController();
   constructor(set, clip, note, make) {
-    Object.assign(this, { set, clip, note, make, film: plan(clip), before: last?.busy, share: 0, from: performance.now() });
+    Object.assign(this, { set, clip, note, make, film: plan(clip), before: last?.busy, share: 0, from: performance.now(), first: null, seen: 0 });
     const watch = setInterval(() => {
       if (this.see || set.fares.slip?.clip === clip) return;
       clearInterval(watch); // the receipt has gone: nobody comes back to its film
@@ -27,14 +27,17 @@ class Work {
   /** Its page is there, and the game holds its breath. see: { show(canvas), done(share) }. Gives the pictures, once there are all of them. */
   open(see) {
     this.see = see;
+    this.since = performance.now();
     this.rest.on = false;
     this.set.hold(true);
     if (this.canvas) see.show(this.canvas), see.done(this.share);
     return this.made || (this.busy ??= this.shoot());
   }
-  /** The page has gone. Before the first picture there is nothing to keep. */
-  close() {
+  /** The page has gone. Before the first picture there is nothing to keep. by: what closed it. */
+  close(by) {
     this.see = null;
+    this.by = by;
+    this.seen += performance.now() - this.since;
     if (this.canvas) this.rest.on = true;
     else this.off.abort();
     if (!this.busy || this.resting) this.set.hold(false); // or as soon as the picture is ready that is being drawn
@@ -47,12 +50,12 @@ class Work {
       set.hold(true);
       return (this.made = await this.make(set, this.film, this.clip, {
         sizes: set.sizes, signal, rest: this.rest,
-        show: (canvas) => this.see?.show((this.canvas = canvas)),
+        show: (canvas) => ((this.first ??= Math.round(performance.now() - this.from)), this.see?.show((this.canvas = canvas))),
         done: (share) => ((this.share = share), this.see?.done(share)),
       }));
     } catch (e) {
       this.failed = true;
-      if (signal.aborted) this.note('clip', { left: Math.round(this.share * 100), rests: this.rests, ms: Math.round(performance.now() - this.from) });
+      if (signal.aborted) this.note('clip', { left: Math.round(this.share * 100), of: this.clip.lines ? 'talk' : 'ride', by: this.by, seen: Math.round(this.seen), first: this.first, rests: this.rests, ms: Math.round(performance.now() - this.from) });
       throw e;
     } finally {
       this.busy = null;
