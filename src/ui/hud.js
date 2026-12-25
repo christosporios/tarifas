@@ -1,8 +1,8 @@
 import { CITY } from '#here';
 import { SIDES, bare, buttonList, cap, el, esc, euro, keyList, partOf, sideOf } from './bits.js';
 import { Menu } from './menu.js';
-import { hold } from './touch.js';
-import { SYSTEM } from './where.js';
+import { TOUCH, hold } from './touch.js';
+import { SYSTEM, leave } from './where.js';
 import { signed } from '../game/doors.js';
 import { PAGE } from '../game/follow.js';
 import { brief } from '../game/onair.js';
@@ -352,15 +352,16 @@ export class Hud {
   slow(on) {
     this.mn?.slow(on);
   }
-  /** The microphone gives no sound: a card with room for the bar that shows it. Null when it is over. shut: they close it themselves. out: the way from an app to the phone's own browser, and whether their pass goes along. */
-  deaf(shut, out) {
+  /** The microphone gives no sound: a card with room for the bar that shows it. Null when it is over. shut: they close it themselves. out: the way to another browser that may have it, and whether their pass goes along. no: why this one gives none at all. */
+  deaf(shut, out, no) {
     this.df?.remove();
     this.df = null;
     if (!shut) return;
-    this.df = el('div', 'deaf', '<button aria-label="Κλείσιμο">×</button><b>Το μικρόφωνο δεν δίνει ήχο</b><div></div><p></p>');
+    this.df = el('div', 'deaf', `<button aria-label="Κλείσιμο">×</button><b>Το μικρόφωνο ${no ? 'είναι κλειστό' : 'δεν δίνει ήχο'}</b><div></div><p></p>`);
     const says = this.df.lastChild;
-    says.textContent = document.body.classList.contains('touch') ? 'Αν έχετε ακουστικά ή αυτοκίνητο στο Bluetooth, αποσυνδέστε τα.' : 'Δείτε αν είναι κλειστό, στο ίδιο, στο πληκτρολόγιο ή στις ρυθμίσεις ήχου.';
-    if (out) says.append(` Αλλιώς ανοίξτε το παιχνίδι ${out.name}${out.code ? ', το πάσο σας έρχεται μαζί' : ''}.`), (this.df.appendChild(el('button', 'chrome', `Άνοιγμα ${out.name}`)).onclick = () => (location.href = out.to));
+    says.textContent = no || (document.body.classList.contains('touch') ? 'Αν έχετε ακουστικά ή αυτοκίνητο στο Bluetooth, αποσυνδέστε τα.' : 'Δείτε αν είναι κλειστό, στο ίδιο, στο πληκτρολόγιο ή στις ρυθμίσεις ήχου.');
+    if (out && !no) says.append(` Αλλιώς ανοίξτε το παιχνίδι ${out.name}${out.code ? ', το πάσο σας έρχεται μαζί' : ''}.`);
+    if (out) (this.df.appendChild(el('button', 'chrome', `Άνοιγμα ${out.name}${no ? ', με το πάσο σας' : ''}`)).onclick = () => (this.onUse?.('to browser'), leave(out, (how) => (says.textContent = how))));
     this.df.firstChild.onclick = () => (shut(), this.deaf(null));
     document.pointerLockElement && document.exitPointerLock(); // the mouse is needed here
     this.root.append(this.df);
@@ -518,6 +519,8 @@ export class PaperMap {
     this.pieces = pieces; // who has the whole map, as the one in /admin does, has none
     this.car = car;
     this.c = el('canvas', 'map');
+    // Computers draw it without the graphics card (that is what the word does): all the streets at once can stop an Intel card for seconds, and then Windows takes the picture of the game away. On 25 Dec 2026 that had happened just after the map was opened in 10 of 11 cases
+    this.g = this.c.getContext('2d', { willReadFrequently: !TOUCH });
     this.spot = el('div', 'spot', '<p></p><b></b><p></p><button>Πάμε</button>');
     this.spot.setAttribute('role', 'dialog');
     this.shut = el('button', 'fold', `✕ Κλείσιμο${cap('b', 'M')}`);
@@ -679,7 +682,7 @@ export class PaperMap {
     this.over();
   }
   over() {
-    const g = this.c.getContext('2d'), { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
+    const { g } = this, { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
     if (x !== drawn.x || z !== drawn.z || k !== drawn.k) (g.fillStyle = '#efe6cf'), g.fillRect(0, 0, W, H);
     g.drawImage(this.paper, (drawn.x - x) * k + (W / 2) * (1 - by), (drawn.z - z) * k + (H / 2) * (1 - by), W * by, H * by);
     g.textAlign = 'center';
@@ -722,7 +725,7 @@ export class PaperMap {
     const began = performance.now(), pr = (this.pr = Math.min(devicePixelRatio, 2)), W = this.c.clientWidth || innerWidth * 0.86, H = this.c.clientHeight || innerHeight * 0.86;
     this.c.width = W * pr;
     this.c.height = H * pr;
-    const g = this.c.getContext('2d'), { x, z, k } = this.view;
+    const { g } = this, { x, z, k } = this.view;
     g.scale(pr, pr);
     if (!this.sea) void this.shore();
     this.turned = this.nav.shut.turn;
@@ -784,7 +787,7 @@ export class PaperMap {
     const { paper } = (this.paper ??= document.createElement('canvas'), this);
     paper.width = this.c.width;
     paper.height = this.c.height;
-    paper.getContext('2d').drawImage(this.c, 0, 0);
+    paper.getContext('2d', { willReadFrequently: !TOUCH }).drawImage(this.c, 0, 0);
     this.drawn = { x, z, k };
     void this.fetch(this.view).then((more) => more && this.open && this.draw());
     this.cost = performance.now() - began;

@@ -13,6 +13,8 @@ test('every city has its sign, its page and a road to every other', () => {
     assert.equal(SIGNS[id].sign, SIGNS[id].is.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase());
     for (const to of ids) assert.equal(!!way(id, to), id !== to);
   }
+  const short = ids.map((id) => SIGNS[id].short);
+  assert.ok(new Set(short).size === ids.length && short.every((s) => /^[a-z]{3}$/.test(s) && !existsSync(new URL(`../../app/${s}`, import.meta.url))));
   assert.ok(isCity('athens') && !isCity('constructor') && !isCity('') && !isCity('lamia'));
 });
 test('the road back passes the same towns the other way round', () => {

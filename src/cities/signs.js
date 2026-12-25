@@ -1,8 +1,8 @@
 // The road signs from one city to the next: all that one city knows of another. Small, and every page has it.
-// sign: as the state writes it, in capital letters. is, in: the name in a sentence, «είναι στην …».
+// sign: as the state writes it, in capital letters. is, in: the name in a sentence, «είναι στην …». short: its airport, for an address that one can say, tarifas.cab/skg (app/to).
 export const SIGNS = {
-  athens: { sign: 'ΑΘΗΝΑ', latin: 'ATHINA', is: 'Αθήνα', path: '/' },
-  thessaloniki: { sign: 'ΘΕΣΣΑΛΟΝΙΚΗ', latin: 'THESSALONIKI', is: 'Θεσσαλονίκη', path: '/thessaloniki' },
+  athens: { sign: 'ΑΘΗΝΑ', latin: 'ATHINA', is: 'Αθήνα', path: '/', short: 'ath' },
+  thessaloniki: { sign: 'ΘΕΣΣΑΛΟΝΙΚΗ', latin: 'THESSALONIKI', is: 'Θεσσαλονίκη', path: '/thessaloniki', short: 'skg' },
 };
 export const FIRST = 'athens'; // the one at the address of the game itself
 export const isCity = (id) => Object.hasOwn(SIGNS, id);

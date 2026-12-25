@@ -10,7 +10,7 @@ import { sends } from './out.js';
 import { TERMS, scribe } from './scribe.js';
 import { Ears } from '../ui/ears.js';
 import { euros, fetchPass } from '../ui/pay.js';
-import { APP, DEAF, SAFARI, outside, refused } from '../ui/where.js';
+import { APP, DEAF, SAFARI, elsewhere, refused, said } from '../ui/where.js';
 import { ABROAD, ADVICE, ASK, HEAVY, NODS, OPENERS, OPENERS_EN, PARDON, PEOPLE, REACT, isGreek, worth } from './tales.js';
 import { OWNERS } from './workshop.js';
 
@@ -88,6 +88,7 @@ export class Mic {
     if (this.asked && performance.now() - this.since < STUCK) return this.asked;
     this.since = performance.now();
     const asked = (this.asked = this.start(ctx).finally(() => this.asked === asked && ((this.asked = null), hears(!!this.node))));
+    asked.then(() => said(false), (e) => said(e.name === 'NotAllowedError'));
     return asked;
   }
   async start(ctx) {
@@ -391,6 +392,9 @@ export class Talk {
     }, SLOW);
     const why = await this.allow();
     clearTimeout(late);
+    const out = why && elsewhere(this.can.paid?.code);
+    if (out?.code) return void hud.deaf(() => {}, out, why);
+    hud.deaf(null);
     hud.toast(why || done, 7);
   }
   /** No microphone, and they drive all the same: passengers keep to their small talk. The talk key asks for it again. */
@@ -660,7 +664,7 @@ export class Talk {
       if (!dead && (this.most > 0.02 || ear.error)) return this.f.answers.now?.window ? this.f.answers.now.again() : this.f.say(...pick(PARDON));
       this.g.record.note('mic', 'silent');
       if (dead && (await this.another())) return;
-      return this.check(this.g.hud.deaf(() => this.check(null), APP && !DEAF && outside(APP, undefined, this.can.paid?.code)), () => setTimeout(() => (this.check(null), this.g.hud.deaf(null)), 1800));
+      return this.check(this.g.hud.deaf(() => this.check(null), elsewhere(this.can.paid?.code)), () => setTimeout(() => (this.check(null), this.g.hud.deaf(null)), 1800));
     }
     this.turn(text, heard, ear.all);
   }

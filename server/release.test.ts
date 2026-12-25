@@ -59,6 +59,15 @@ test('what building leaves behind goes with every release, and not after a day',
   assert.equal(d.docker.at(-1), 'builder prune -af');
 });
 
+test('a new version gets its share of the processors once it is well, and before anybody is sent to it', only, () => {
+  using d = droplet();
+  const a = d.commit();
+  d.says(a, PASSED, 'success'), d.says(a, MADE, 'success'), d.look();
+  const at = (what: RegExp) => d.docker.findIndex((l) => what.test(l)), order = [at(/ up .*--wait .*web-\w+ city-\w+$/), at(/^update --cpu-shares 4096 tarifas-web-/), at(/^update --cpu-shares 10240 tarifas-city-/), at(/ exec .*city\/begin/)];
+  assert.ok(order[0] >= 0 && order.every((n, i) => !i || n > order[i - 1]), `${order}: ${d.docker.join('\n')}`);
+  for (const [, n] of readFileSync('deploy/compose.yaml', 'utf8').matchAll(/^ +cpu_shares: (\d+)/gm)) assert.ok(+n < 1024, 'whoever starts comes after everybody else');
+});
+
 test('while an image hangs at GitHub, a newer commit that is ready goes online in its place', only, () => {
   using d = droplet();
   const a = d.commit();

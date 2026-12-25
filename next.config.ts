@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 import { createHash, type Hash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+import { SIGNS } from './src/cities/signs.js';
 import { ALWAYS, group, MARKED } from './src/version.js';
 
 const TOWNS = ['thessaloniki/map', 'thessaloniki/pieces'].filter((f) => existsSync(`${import.meta.dirname}/public/${f.split('/')[0]}/map/graph.json`)); // the other cities, once their map is there
@@ -44,6 +45,7 @@ export default function config(phase: string): NextConfig {
     outputFileTracingExcludes: { '/*': ['node_modules/@electric-sql/**', 'public/**', 'data/**', '.data/**', '.env*', 'tools/**'] },
     // On our own server the web before this one runs on for an hour (deploy/). A page from before asks for its own map: this web does not have it, and says so, and Caddy asks the other one, and then looks among the files that were kept.
     rewrites: async () => ({ beforeFiles: [
+      ...Object.entries(SIGNS).map(([id, { short }]) => ({ source: `/${short}`, destination: `/to/${id}` })),
       ...(process.env.BUILD_SHA ? FOLDERS.map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v' }], missing: [{ type: 'query' as const, key: 'v', value: `(?:${today(files, f)})` }], destination: '/not-here' })) : []),
       ...small.map((ask) => ({ ...ask, destination: `/packed${ask.source}.br` })),
     ] }),

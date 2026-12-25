@@ -2,6 +2,7 @@
 import { lasts } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { euros } from './pay.js';
+import { closed, refused } from './where.js';
 
 /** What people ask themselves before they press it, and nothing else. The next page has Stripe's form, and shows whichever ways to pay the browser has. */
 const small = (says = '', more = '') => `<p class="small">Μία πληρωμή, όχι συνδρομή.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
@@ -79,6 +80,7 @@ export function sale(kind, from, sheets, can, use, buy) {
   const beads = e.querySelector('.beads'), page = e.querySelector('.page');
   if (beads) page.onscroll = () => (beads.style.translate = `0 ${-page.scrollTop}px`); // they belong to the page and go up with it, or they would hang over its words
   use('sale ' + kind);
+  if (fine || can.plain) void closed().then((no) => no && (use('sale no microphone'), (wrong.textContent ||= refused(true))));
   for (const b of all) b.onclick = async () => {
     const { hours } = b.dataset, was = b.firstChild.textContent;
     use(`sale pay ${kind}${fine ? '' : ' ' + hours}`);
