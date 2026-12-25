@@ -4,7 +4,7 @@ import { before, test } from 'node:test';
 import { ABROAD, ASK, OPENERS, OPENERS_EN, REACT } from '../src/game/tales.js';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', ELEVENLABS_API_KEY: '' });
-const { db, rows } = await import('./db'), { LATER, own, playing, voiced } = await import('./prompts'), { built } = await import('./city'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
+const { db, rows } = await import('./db'), { LATER, aloud, own, playing, voiced } = await import('./prompts'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
 
 const PLACES = (await import('./asked-made.json')).default as unknown as Record<string, Record<string, [string, number]>>;
 const HOUR = 3600e3, start = Date.now();
@@ -109,8 +109,8 @@ test('each city has its own questions, besides those that are heard in every one
   const d = await db(), now = start + 450 * HOUR, ids = async (city: 'athens' | 'thessaloniki') => (await playing(city)).greek.map((p) => p.id).filter((id) => id.startsWith('of-')).sort();
   await d.insert(prompts).values(['athens', 'thessaloniki', null].map((city) => ({ id: `of-${city}`, el: `Εδώ, ${city};`, en: '', source: 'own' as const, city })));
   assert.deepEqual([await ids('athens'), await ids('thessaloniki')], [['of-athens', 'of-null'], ['of-null', 'of-thessaloniki']]);
-  // nobody pays for a city that has no map yet
-  assert.deepEqual((await paid(now)).filter((t) => t.includes('Εδώ')), [...built(), 'null'].flatMap((c) => ['anna', 'chrysa', 'miltiadis', 'stavros'].map((w) => `${w}: Εδώ, ${c};`)).sort());
+  // nobody pays for a city that has no map yet, or whose words may still change
+  assert.deepEqual((await paid(now)).filter((t) => t.includes('Εδώ')), [...aloud(), 'null'].flatMap((c) => ['anna', 'chrysa', 'miltiadis', 'stavros'].map((w) => `${w}: Εδώ, ${c};`)).sort());
   const here = own('thessaloniki').map((l) => l.el);
   assert.ok(here.includes('Μη με το λέτε!') && here.includes('Εδώ, στη Θεσσαλονίκη;'));
   assert.ok(!here.includes('Χαθήκαμε. Με είπε ότι ήταν συντόμευση.')); // that is written on receipts, and nobody says it
