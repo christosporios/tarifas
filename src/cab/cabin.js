@@ -1,5 +1,6 @@
 // The taxi seen from the driver's seat. Car space: x forward, y up, z right; origin on the road under the car.
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
 import { thrifty } from '../world/rings.js';
@@ -836,7 +837,7 @@ export class Cabin {
     ['ΣΗΜΑΙΑ  1,80 €', 'ΤΑΡΙΦΑ 1  0,90 €/χλμ', 'ΤΑΡΙΦΑ 2  1,25 €/χλμ', 'ΕΛΑΧΙΣΤΟ  4,00 €'].forEach((t, i) => g.fillText(t, 168, 116 + i * 40));
     g.fillStyle = '#8b8472';
     g.font = '500 20px Arial';
-    g.fillText('ΔΗΜΟΣ ΑΘΗΝΑΙΩΝ', 24, 292);
+    g.fillText(`ΔΗΜΟΣ ${CITY.council}`, 24, 292);
   }
 
   paintBan(g) {

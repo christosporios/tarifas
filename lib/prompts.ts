@@ -83,8 +83,10 @@ export async function playing(city: Id = FIRST) {
   const later = more.flatMap((l, i) => (Object.keys(all[list.length + i]).length ? [{ text: l.el || l.en, say: all[list.length + i] }] : []));
   return { said: later, greek: as((p) => !p.tourist && p.source !== 'news'), tourist: as((p) => p.tourist && p.source !== 'news'), news: as((p) => p.source === 'news') };
 }
-/** Has everything recorded that may be said now and has no recording yet. The news come first, the streets last. Of a city that is still being drawn, nothing: each letter costs money, in every voice. */
-export const voiced = (how?: Parameters<typeof record>[1], later = [...LATER, ...built().flatMap(own), ...STREETS]) => record(async () => [...(await on(built())), ...later], how);
+/** The cities whose words are heard. Each letter costs money, in every voice, so nothing is recorded of one that is still being drawn, nor of one whose words may still change (`draft` in its talk.js). */
+export const aloud = () => built().filter((id) => !('draft' in CITIES[id].talk && CITIES[id].talk.draft));
+/** Has everything recorded that may be said now and has no recording yet. The news come first, the streets last. */
+export const voiced = (how?: Parameters<typeof record>[1], later = [...LATER, ...aloud().flatMap(own), ...STREETS]) => record(async () => [...(await on(aloud())), ...later], how);
 
 /** Looks every ten minutes: whether it is time for the news, and whether something waits for its recording. */
 export function keepUp() {

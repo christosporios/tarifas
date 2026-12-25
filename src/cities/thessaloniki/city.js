@@ -1,6 +1,7 @@
 // Thessaloniki: the few facts that every page, the city server and the tools need. What the others are for: src/cities/README.md.
 export default {
   id: 'thessaloniki',
+  of: 'ΘΕΣΣΑΛΟΝΙΚΗΣ', council: 'ΘΕΣΣΑΛΟΝΙΚΗΣ',
   /** The middle of the world, x = z = 0: Πλατεία Αριστοτέλους. */
   lat: 40.6325, lon: 22.9407,
   /** Kordelio and Evosmos to Panorama, down to the airport. One sheet, with the sea in it. See athens/city.js. */
