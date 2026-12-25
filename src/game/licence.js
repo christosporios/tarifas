@@ -24,7 +24,6 @@ export class Licence {
   constructor(game, door, { move, on, off, buy }) {
     Object.assign(this, { g: game, door, move, on, off, buy });
     this.state = 'out'; // calling, wait, offer, drive
-    this.licences = 20;
     this.said = this.alive = this.struck = 0;
     this.ears = null; // how many others would hear us on the wireless, if the city has said so
     this.felt = new Map(); // other cabs, and when we last felt them
@@ -102,8 +101,8 @@ export class Licence {
     return wrong;
   }
   get sale() {
-    const { passes, fine, plain } = this.g.fares.talk.can;
-    return passes ? { passes, fine, plain, busy: this.paying, wrong: this.wrong } : null;
+    const { passes, fine, plain, paid } = this.g.fares.talk.can;
+    return passes && !paid ? { passes, fine, plain, busy: this.paying, wrong: this.wrong } : null;
   }
   late() {
     clearTimeout(this.lateT);
@@ -143,7 +142,7 @@ export class Licence {
       if (g.traffic.shared) trams()?.told(m.trams, m.now / 1000); // as long as the cars are our own, so are the trams
       return g.clock.heard(m.now), g.others.hear(m), door.cabs(m.cabs);
     }
-    if (m.t === 'set') return (this.licences = m.licences), (this.ears = m.ears ?? this.ears), this.more(m.radio || 0), this.extra?.show(), m.thanks && this.extra?.thanks(); // in here, not as word of its own: a page from before would take that for somebody who speaks
+    if (m.t === 'set') return (this.ears = m.ears ?? this.ears), this.more(m.radio || 0), this.extra?.show(), m.thanks && this.extra?.thanks(); // in here, not as word of its own: a page from before would take that for somebody who speaks
     if (m.t === 'up') return clearTimeout(this.cutT), clearTimeout(this.lateT), this.state === 'calling' && door.calling(), g.hud.cut(false), this.paying && this.line.say({ t: 'pay', on: true }), this.extra?.again();
     if (m.t === 'down') return this.down();
     if (m.t === 'warn') return g.hud.warn(m.secs);
@@ -201,7 +200,7 @@ export class Licence {
   paint() {
     const { door, extra } = this, { talk } = this.g.fares, offer = this.state === 'offer';
     talk.check(offer && !this.knows ? door.ear : null); // time to see whether the microphone works
-    if (this.state === 'wait') return door.waiting(this.last, this.licences, extra?.waiting, this.sale, !!talk.can.paid);
+    if (this.state === 'wait') return door.waiting(this.last, extra?.waiting, this.sale, !!talk.can.paid);
     if (!offer || this.knows) return;
     door.offer(this.offered, this.paid, talk.can.paid?.code, talk.plain, !!read());
     if (!this.loaded) door.progress(this.done || 0);
