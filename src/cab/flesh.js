@@ -2,14 +2,16 @@
 // Everything here is in the grip space of the left hand as fingers.js has it: x points towards the wheel's centre.
 import * as THREE from 'three';
 import { early, load, sure } from '../files.js';
-import { SMALL } from '../level.js';
-import { spent } from '../world/photo.js';
+import { ELDER, SMALL } from '../level.js';
+import { empty, spent } from '../world/photo.js';
+import { textured } from './kit.js';
 
 const SHAPE = new URL('./hand/shape.bin', import.meta.url);
 const PICTURES = SMALL // the colours; and its slopes, with how rough it is
   ? { man: [new URL('./hand/man-1024.avif', import.meta.url), new URL('./hand/man-relief-1024.avif', import.meta.url)], woman: [new URL('./hand/woman-1024.avif', import.meta.url), new URL('./hand/woman-relief-1024.avif', import.meta.url)] }
   : { man: [new URL('./hand/man.avif', import.meta.url), new URL('./hand/man-relief.avif', import.meta.url)], woman: [new URL('./hand/woman.avif', import.meta.url), new URL('./hand/woman-relief.avif', import.meta.url)] };
 const BONES = 17;
+const BARE = [199, 141, 116]; // until its pictures are here
 
 /** As it is stored. faces: four places each, with a corner of the picture for each of them. weights: how much a place follows each bone. rest: how the bones are turned while it looks like that, from their parents, without the first two. */
 export function unpack(buffer) {
@@ -81,17 +83,36 @@ export function skinned({ faces, uv, places, weights }) {
   return g;
 }
 
+const pictures = (woman) => PICTURES[woman ? 'woman' : 'man'].slice(0, ELDER ? 1 : 2);
 /** To be asked for as soon as the page is there. */
-export const soon = (woman) => early([SHAPE, ...PICTURES[woman ? 'woman' : 'man']]);
+export const soon = (woman) => early([SHAPE, ...pictures(woman)]);
 /** The hand, for fingers.js: with where its nails are and where rings go. plain: a quarter of its triangles, for whoever is further off. */
 export const arrives = () => load(SHAPE, 'arrayBuffer', (b) => {
   const plain = unpack(b), { rest, nails, rings } = plain;
-  return { flesh: skinned(rounder(plain)), plain: skinned(plain), rest, nails, rings };
+  const flesh = skinned(rounder(plain));
+  if (ELDER) flesh.setAttribute('color', new THREE.BufferAttribute(new Float32Array(flesh.attributes.position.count * 3), 3)), tint(flesh, () => BARE);
+  return { flesh, plain: skinned(plain), rest, nails, rings };
 });
 
+/** Colours for its corners. at(u, v): what the picture has there, as it is stored. */
+export function tint(g, at) {
+  const { color, uv } = g.attributes, c = new THREE.Color();
+  for (let i = 0; i < uv.count; i++) c.setRGB(...at(uv.getX(i), uv.getY(i)).map((x) => x / 255), THREE.SRGBColorSpace).toArray(color.array, i * 3);
+  color.needsUpdate = true;
+}
 const dot = (...rgb) => Object.assign(new THREE.DataTexture(new Uint8Array([...rgb, 255]), 1, 1), { needsUpdate: true });
+const opened = (url) => load(url, 'blob', (b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+/** The picture for tint(): not finer than the corners are, or each of them would take the colour of a single pore. */
+async function colours(url) {
+  const b = await opened(url), c = Object.assign(document.createElement('canvas'), { width: 256, height: 128 }), g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(b, 0, 0, 256, 128), b.close();
+  const { data } = g.getImageData(0, 0, 256, 128);
+  empty(c);
+  return (u, v) => { const i = (Math.min(127, Math.floor(v * 128)) * 256 + Math.min(255, Math.floor(u * 256))) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+}
 async function picture(url, colour) {
-  const t = new THREE.Texture(await load(url, 'blob', (b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })));
+  const t = new THREE.Texture(await opened(url));
   t.flipY = false;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.anisotropy = 8;
@@ -101,14 +122,19 @@ async function picture(url, colour) {
 }
 /** The skin of all hands of one driver. */
 export class Skin {
-  constructor() {
-    this.map = dot(199, 141, 116), (this.map.colorSpace = THREE.SRGBColorSpace);
+  /** flesh: the shape that all of them share. grain: of the cab's leather. */
+  constructor(flesh, grain) {
+    Object.assign(this, { flesh, grain });
+    this.map = dot(...BARE), (this.map.colorSpace = THREE.SRGBColorSpace);
     this.relief = dot(128, 128, 142);
     this.all = [];
   }
   /** One for hands that keep still, and another for those with bones: it takes two shaders anyway. */
   material() {
-    const m = new THREE.MeshPhysicalMaterial({ map: this.map, normalMap: this.relief, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.75, 0.25, 0.16) });
+    const soft = { sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.75, 0.25, 0.16) };
+    // what the hands wore until 25 Dec 2026, on every phone and without a fault
+    if (ELDER) return textured(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.52, ...soft }), { tex: this.grain, size: 0.016, amount: 0.13, smudge: 0.12 });
+    const m = new THREE.MeshPhysicalMaterial({ map: this.map, normalMap: this.relief, ...soft });
     // the third colour of the relief says how rough it is: nails shine
     m.onBeforeCompile = (s) => (s.fragmentShader = s.fragmentShader
       .replace('#include <roughnessmap_fragment>', 'vec3 hR = texture2D(normalMap, vNormalMapUv).xyz; float roughnessFactor = roughness * hR.z;')
@@ -120,7 +146,8 @@ export class Skin {
   async wear(woman) {
     if (this.woman === woman) return;
     this.woman = woman;
-    const [map, relief] = (await sure(() => Promise.all(PICTURES[woman ? 'woman' : 'man'].map((u, i) => picture(u, !i))), (e) => console.warn('[hand]', e))) ?? [];
+    const [map, relief] = (await sure(() => Promise.all(pictures(woman).map((u, i) => (ELDER ? colours(u) : picture(u, !i)))), (e) => console.warn('[hand]', e))) ?? [];
+    if (ELDER) return void (map && this.woman === woman && tint(this.flesh, map));
     if (!map || this.woman !== woman) return void (map?.dispose(), relief?.dispose());
     const was = [this.map, this.relief];
     Object.assign(this, { map, relief });
