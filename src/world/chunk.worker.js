@@ -6,7 +6,7 @@ import { FACES, openLetters, type } from './letters.js';
 import { bayOf, trade, lookOf, pick, paintBoard, paintBlade, paintCross, paintPlate, paintWay, PLATES, lift, shine } from './signs.js';
 import { BAYS, known, SEATS } from './rooms.js';
 import { hatches, sells, spits } from './grills.js';
-import { cafes } from './cafes.js';
+import { cafes, pours } from './cafes.js';
 import { busStops } from './stops.js';
 import { GONE } from './gone.js';
 import { KNOWN } from './known.js';
@@ -29,6 +29,7 @@ import { roofNames } from './roofnames.js';
 import { cinemasIn, marquee, stretch } from './cinema.js';
 import { paving, turns } from './paving.js';
 import { bin, free, own } from './bins.js';
+import { lifted } from './free.js';
 import * as lowly from './lowly.js';
 import { waiting, waits } from './unfinished.js';
 import { poles, polesIn, ready } from './poles.js';
@@ -1068,7 +1069,7 @@ function fronts(c, ox, oz) {
     if (s.t.menu) (s.W.b.menus ??= new Set()).add(s.W.i * 50 + s.from);
     before = s.word;
   }
-  for (const s of out) if (sells(s)) s.lit = true;
+  for (const s of out) if (sells(s) || pours(s)) s.lit = true;
   for (const { b, i, rooms } of walls) if (rooms.some(Boolean)) (b.rooms ??= [])[i] = rooms;
   return out;
 }
@@ -1199,7 +1200,7 @@ function signsMesh(c, ox, oz, P, shops) {
     for (const [k, pts] of j.use) pts.forEach(([a, b], q) => { (uv[(k + q) * 2] = (j.u + ((a + 1) / 2) * j.w) / W), (uv[(k + q) * 2 + 1] = 1 - (j.v + ((1 - b) / 2) * j.h) / HH); });
   }
   return {
-    image: cv.transferToImageBitmap(), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv),
+    image: lifted(cv), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv),
     glow: Float32Array.from(glow), idx: Uint32Array.from(idx),
   };
 }

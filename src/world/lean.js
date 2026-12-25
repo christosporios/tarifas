@@ -1,6 +1,7 @@
 // Phones and weak computers get the same models with fewer triangles: worked out by a worker (thin.js) while the rest is loading.
 // If there is none, or it says nothing, the models stay as they are.
 import * as THREE from 'three';
+import { free } from './free.js';
 
 let worker, last = 0;
 const asked = new Map();
@@ -62,6 +63,7 @@ export async function ladder(m) {
   let n = 0;
   for (const a of out) index.set(a, n), from.push([n, a.length]), (n += a.length);
   g.dispose(); // if it has been drawn already, the card lets go of the old corners
+  free(...Object.values(g.attributes).map((a) => a.array));
   for (const [k, a] of Object.entries(left)) g.setAttribute(k, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
   g.setIndex(attr(index, g));
   once(g);

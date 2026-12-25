@@ -8,7 +8,8 @@ const WINDOW = [[1.1, -1.45], [1.9, -1.5], [2.6, -1.85]]; // where they stand: m
 const KERB = [[2.2, 0.1], [2.95, 0.2], [3.6, 0.35]]; // or on the pavement: the second number is how far from its edge
 const LEFT = [[1.1, -1.45], [1.9, -1.5], [0.3, -1.5]], RIGHT = [[1.9, 1.55], [2.5, 1.65], [0.9, 1.55]]; // and where somebody stands who comes from the pavement beside the cab, as in chestnuts.js
 const OUT = [0.75, 1.1, 1.6]; // metres from the wall of a shop to where somebody turns who comes out of it, the first where there is room
-export const INSIDE = 0.45; // and how far behind that wall they begin, where nobody sees them
+const INSIDE = 0.45; // and how far behind that wall they begin, where nobody sees them
+const CLOSE = 3.6, SILL = [0.12, 0, -0.15, -0.3]; // metres from the cab to a shop out of whose window they can reach it, and from its wall to where they stand then, the first that is not under the cab
 const OVER = [2.4, 3.2, 0.8, 4.2, -0.4, -1.8, 5.4, -3.2, 6.8, -4.6, 8.2, -6]; // how far ahead of the middle of the cab such a one tries to get through between those who have parked
 
 export class Caller {
@@ -104,7 +105,14 @@ export class Caller {
     }
     return out.sort((a, b) => a.far - b.far);
   }
-  /** Out of one of them and over to the cab, and back in: { from, way, home }, or null if there is no way. */
+  /** Out of the nearest of these from which there is a way to the cab, and back in: { shop, from, way, home }, or null. */
+  through(shops) {
+    for (const shop of shops) {
+      const found = this.outOf(shop) || this.window(shop);
+      if (found) return { shop, ...found };
+    }
+    return null;
+  }
   outOf({ x, z, nx, nz }) {
     const { nav } = this.g, at = (o) => [x + nx * o, z + nz * o], from = at(-INSIDE);
     for (const o of OUT) {
@@ -112,6 +120,11 @@ export class Caller {
       if (path && this.along(out, path[0])) return { from, way: [out, ...path], home: [...path.slice(0, -1).reverse(), out, from] };
     }
     return null;
+  }
+  /** The cab stands right at the glass. */
+  window({ far, x, z, nx, nz }) {
+    const at = (o) => [x + nx * o, z + nz * o], from = at(-INSIDE), o = far < CLOSE && SILL.find((o) => !this.under(...at(o)));
+    return typeof o === 'number' ? { from, way: [at(o)], home: [from] } : null;
   }
   /** Whether the cab is there, or too near for anybody to stand. */
   under(x, z) {

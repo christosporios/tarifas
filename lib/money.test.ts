@@ -4,7 +4,7 @@ import { before, test } from 'node:test';
 import { sql } from 'drizzle-orm';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { answers, passes, players, rides, sessions, usage } = await import('../db/schema'), { COPIES, RATE, SERVER, machine, money, spent, total } = await import('./money');
+const { db } = await import('./db'), { answers, passes, players, rides, sessions, usage } = await import('../db/schema'), { COPIES, PLAN, RATE, SERVER, machine, money, spent, total, voiced } = await import('./money');
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.005, `${a} is not ${b}`);
 
 before(async () => {
@@ -14,7 +14,7 @@ before(async () => {
 
 test('without anything written down there is nothing to say, not even what the machine costs', async () => {
   const { list, since } = await money(7);
-  assert.deepEqual([list.length, since, list.every((d) => d.profit === 0 && d.server === 0)], [7, null, true]);
+  assert.deepEqual([list.length, since, list.every((d) => d.profit === 0 && d.server === 0 && d.voice === 0)], [7, null, true]);
 });
 test('dollars from what was used', () => {
   assert.deepEqual(spent({}), { claude: 0, voice: 0 });
@@ -24,6 +24,12 @@ test('dollars from what was used', () => {
   near(voice, 20);
   near(spent({ 'said:letters': 14 * 3600 * 10 }).voice, 5.2); // ten hours of listening, twice
   near(spent({ 'used:air-ms': 10 * 3600e3 }).voice, 2.5); // and of the wireless, once
+});
+test('the plan at ElevenLabs is the least that a day of voice costs, and is not added to what was used', () => {
+  near(voiced(PLAN.since, 0) * 365, (PLAN.month * 12) / RATE);
+  near(voiced(PLAN.since, 1), voiced(PLAN.since, 0));
+  near(voiced(PLAN.since, 20), 20 / RATE);
+  near(voiced('2026-12-24', 1), 1 / RATE); // before it was bought
 });
 test('a day is what was paid, without VAT, Stripe and what was used', async () => {
   const d = await db(), day = (back: number) => sql`(now() at time zone 'Europe/Athens')::date - ${back}::int` as never, noon = (back: number) => sql`((now() at time zone 'Europe/Athens')::date - ${back}::int + interval '12 hours') at time zone 'Europe/Athens'` as never;
@@ -42,13 +48,14 @@ test('a day is what was paid, without VAT, Stripe and what was used', async () =
   near(first.paid, 6.7);
   near(first.vat, 1.3); // 6.70 has 24% in it
   near(first.stripe, 0.5 + 0.335);
-  near(first.voice, (10 + 5.2) / RATE);
+  near(first.voice, (10 + 5.2) / RATE); // more than the plan's part of a day
   assert.equal(first.server, machine(first.day));
   near(machine('2026-12-24') * 365, (SERVER * 12) / RATE);
   near(machine(COPIES.since) * 365, ((SERVER + COPIES.month) * 12) / RATE);
   near(first.profit, first.paid - first.vat - first.stripe - first.voice - first.server);
-  near(second.profit, -4 / RATE - second.server);
-  assert.ok(now.profit < 0 && now.server > 0); // the machine runs also when nobody plays
+  near(second.voice, voiced(second.day, 0));
+  near(second.profit, -4 / RATE - second.voice - second.server);
+  assert.ok(now.profit < 0 && now.server > 0); // the machine runs also when nobody plays, and the plan is paid
   const sum = total(list);
   assert.equal(sum.sold, 2);
   near(sum.profit, first.profit + second.profit + now.profit);

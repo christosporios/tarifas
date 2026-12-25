@@ -42,6 +42,7 @@ import { fill, listen, resume, settle } from './ui/whole.js';
 import { Pad } from './ui/pad.js';
 import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
+import { HINT } from './game/coffee.js';
 import { Licence } from './game/licence.js';
 import { OnAir } from './game/onair.js';
 import { First } from './game/first.js';
@@ -54,7 +55,7 @@ import { Updates } from './game/updates.js';
 import { Shop } from './game/shop.js';
 import { Streets } from './game/streets.js';
 import { Record } from './game/record.js';
-import { ahead, AWAY, BEHIND, done, steps, warmUp } from './warm.js';
+import { ahead, AWAY, BEHIND, done, handEarly, steps, warmUp } from './warm.js';
 import { breathe, hushed, inSteps } from './breathe.js';
 import { arriving, early, load, sure } from './files.js';
 import { MBPS, PHOTOS } from './world/photo.js';
@@ -186,7 +187,7 @@ record.full = onCard;
 const scene = new THREE.Scene();
 scene.matrixAutoUpdate = false; // or all that stands in it counts as moved, in every picture
 const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.35, 40000);
-const mats = await got(makeMaterials(scene, camera, Q.shadow)), photos = got(mats.full ?? Promise.resolve());
+const mats = await got(makeMaterials(scene, camera, Q.shadow)), photos = got(handEarly(renderer, mats.large));
 next('cabin');
 const view = new View(renderer, scene, camera, Q, mats.csm);
 if (view.eyes) view.eyes.onOdd = (all, at) => (record.fault('picture', all ? 'not a number' : 'not a number, for a moment'), at && record.note('dot', at)); // one such dot spreads: the picture stays black, or a part of it flashes
@@ -444,7 +445,11 @@ hud.onVolume = (to) => volume(0, to);
 /** With thumbs there is one button for all of it: the first press shows what is on and how loud, the next ones change the station. */
 const radioButton = () => (!station?.st || hud.tuner ? nextStation() : tuner());
 const light = () => (tips.used('smoke'), smoke.ask() || hud.toast('Τσιγάρο, μόλις αδειάσει το χέρι σας'));
-const sip = () => freddo.ask() || hud.toast(freddo.day ? 'Φρέντο, μόλις αδειάσει το χέρι σας' : 'Καφέ τέτοια ώρα; Το πρωί πάλι');
+const sip = () => {
+  const now = freddo.ask();
+  if (freddo.empty) hud.toast(HINT, 6);
+  else if (!now) hud.toast(freddo.day ? 'Φρέντο, μόλις αδειάσει το χέρι σας' : 'Καφέ τέτοια ώρα; Το πρωί πάλι');
+};
 /** The receipt, for a friend, while it is there. After a good talk its film (src/clip) comes first, and for half of the players after every ride. */
 async function send(paper) {
   const { slip } = fares, clip = paper !== true && slip?.clip, end = performance.now() + PATIENT;
