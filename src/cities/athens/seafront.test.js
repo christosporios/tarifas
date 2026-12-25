@@ -2,17 +2,17 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { houses } from '../../tools/more.mjs';
-import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
-import { both } from '../game/sheets.js';
-import { Nav } from '../game/nav.js';
-import { along } from './grounds.js';
+import { houses } from '../../../tools/more.mjs';
+import { CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
+import { both } from '../../game/sheets.js';
+import { Nav } from '../../game/nav.js';
+import { along } from '../../world/grounds.js';
 import { boards, build, FENCES, footprints, GATES, TABLES, walls } from './seafront.js';
 import { ENDS, LANES, LORRIES, MASTS, onQuay, PAVED, QUEUE } from './port.js';
 import { MAST, masts, pave } from './quay.js';
-import { height } from './lights.js';
+import { height } from '../../world/lights.js';
 
-const at = (f) => new URL(`../../public/${f}`, import.meta.url), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
+const at = (f) => new URL(`../../../public/${f}`, import.meta.url), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
 const sheet = (n) => ({ graph: read(`${n}/graph.json`), places: read(`${n}/places.json`), stops: read(`${n}/stops.json`) }), { graph, places } = both(sheet('map'), sheet('south')), nav = new Nav().read(graph, places);
 const away = (x, z, [a, b], [c, d]) => { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(a + vx * t - x, b + vz * t - z); };
 /** Metres from the kerb of the nearest street. */

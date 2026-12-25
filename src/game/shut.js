@@ -1,53 +1,20 @@
 // Streets that are closed to the traffic for a part of the day: a street market, every day in another street, and on some days a march.
 // Which street, why, from when and until when follows from the city's clock alone, so that the city server and every page agree without a word. All of it while the sun is up.
 // No picture in here: the stalls are in src/street/market.js and the people in src/street/march.js.
+import { ROADS } from '#here';
+import { HOURS, head, plan as planned } from './agenda.js';
 import { dayAt, momentOf } from './clock.js';
 
-// Hours of the day. shut: no car goes in any more, and those inside have until `set` to leave. thru: until then those may still drive through who have no other way, see `drains`. The market is put up until `full` and packed up from `pack` on, the march walks from `go` to `done`.
-// open: the cars are back. clean: the last leaf has been swept up.
-const HOURS = {
-  market: { shut: 7.3, thru: 7.6, set: 8.3, full: 8.9, pack: 14.2, open: 15.1, clean: 16.3 },
-  march: { shut: 8.6, thru: 9.9, set: 11.6, go: 11.9, done: 14.9, open: 15.3, clean: 15.3 },
-};
-// Where: [name in the map, how one says that, from x, z, to x, z], in metres. A march goes that way.
-export const MARKETS = [
-  ['Καλλιδρομίου', 'στην Καλλιδρομίου', 330, -1185, 182, -1410],
-  ['Κεραμεικού', 'στην Κεραμεικού', -1122, -845, -1375, -703],
-  ['Ξενοκράτους', 'στην Ξενοκράτους', 738, -353, 1064, -489],
-  ['Αρχιμήδους', 'στην Αρχιμήδους', 376, 1101, 636, 936],
-  ['Λάμπρου Κατσώνη', 'στη Λάμπρου Κατσώνη', 1471, -1352, 1241, -1407],
-  ['Ζαχαρίτσα', 'στη Ζαχαρίτσα', -1097, 1201, -916, 1029],
-  ['Τιμοθέου', 'στην Τιμοθέου', 1545, 982, 1688, 1181],
-  ['Καλλισθένους', 'στην Καλλισθένους', -1697, 407, -1798, 572],
-];
-const WEEK = [0, 2, 3, 1, 0, 5, 2, 4, 3, 7, 0, 6]; // the days of the markets, over and over: those near the centre, where most cabs are, more often
-export const MARCHES = [
-  ['Πανεπιστημίου', 'στην Πανεπιστημίου', -86, -426, -379, -858],
-  ['Σταδίου', 'στη Σταδίου', -183, -355, -37, -78],
-  ['Πατησίων', 'στην Πατησίων', -401, -1337, -476, -934],
-  ['Βασιλίσσης Αμαλίας', 'στην Αμαλίας', 7, 281, 85, -36],
-  ['Βασιλίσσης Σοφίας', 'στη Βασιλίσσης Σοφίας', 248, -57, 506, -14],
-];
-export const CAUSES = ['κατά της Δευτέρας', 'κατά της ανηφόρας', 'υπέρ του κεφτέ', 'για τις χαμένες κάλτσες', 'για το ασανσέρ', 'για πιο πολλή σκιά'];
-const FREE = 3; // one day in so many has no march
+/** Where, and what for: src/cities/<id>/closed.js. */
+export const { markets: MARKETS, marches: MARCHES, causes: CAUSES } = ROADS;
+/** What is on, on one day: see agenda.js. */
+export const plan = (day) => planned(day, ROADS);
 
-export const ROUND = 30; // on the map a closed street is as long as so many open ones: only whoever starts or ends in it drives there
 export const PACE = 1.15; // m/s: as fast as a march walks
 export const CROWD = 90; // metres from its first banner to the last of its people, where the street is long enough
 const ROOM = 14, EDGE = 6; // metres from the junction where it ends, and from the one where it begins, that it keeps free
 const AWAY = 450, FEWER = 0.7; // metres, and see `share`
 const BEFORE = 10, AFTER = 5; // metres from the first and the last of them at which nobody crosses its way
-
-/** What is on, on one day of the city: [kind, number of the street, number of the cause]. */
-export function plan(day) {
-  const at = (n, m) => ((n % m) + m) % m, out = [['market', WEEK[at(day, WEEK.length)], 0]];
-  if (at(day, FREE)) { const n = day - Math.floor(day / FREE); out.push(['march', at(n * 2, MARCHES.length), at(n * 5 - Math.floor(n / CAUSES.length), CAUSES.length)]); }
-  return out;
-}
-
-const HEAD = { march: (cause) => `Πορεία ${CAUSES[cause]}`, market: () => 'Λαϊκή αγορά' };
-/** The same in words, for whoever has no map: what, where, and from when until when no car gets through. */
-export const agenda = (day) => plan(day).map(([kind, n, cause]) => ({ title: HEAD[kind](cause), where: (kind === 'march' ? MARCHES : MARKETS)[n][1], shut: momentOf(day, HOURS[kind].shut), open: momentOf(day, HOURS[kind].open) }));
 
 /** One street while it is closed. */
 class Closing {
@@ -66,7 +33,7 @@ class Closing {
   }
   /** «Πορεία κατά της Δευτέρας» */
   get title() {
-    return HEAD[this.kind](this.cause);
+    return head(this.kind, this.cause, ROADS);
   }
   /** Point so many metres along it: [x, z, dx, dz], and in `e` and `s` which street of the map and where in it. */
   at(s, out = {}) {

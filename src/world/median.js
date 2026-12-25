@@ -1,7 +1,7 @@
 // What stands between the two directions of the wide avenues: a guard rail on a low kerb, from one junction to the next (tools/dividers.mjs says where). On Συγγρού it is red and white,
 // with young palms in a row from Πάντειο down to the sea. A cab cannot get through.
 import { CHUNK, X0, Z0, rnd } from '../../tools/geo.mjs';
-import { RAILS } from './dividers.js';
+import { GROUND } from '#ground';
 
 const RED = 0xb3382c, WHITE = 0xe8e6df, STEEL = 0xa3a8aa, POST = 0x7d8284, STONE = 0xbab5a9;
 const PANEL = 4; // metres: from one post to the next, and as long as a piece of rail is
@@ -9,7 +9,7 @@ const TOP = 0.98, DIP = 0.55, HALF = 0.22; // metres: how high the hand-rail is,
 const PALM = 4, PALMS = [2280, 3860], APART = 9, YOUNG = [0.64, 0.14]; // the kind of tree, from where to where (z), metres between two, and their size
 
 /** The rails of one piece of the map: { red, pts: [x, z, metres above the ground], first, last: does it begin or end here }. */
-export const rails = (i, j) => (RAILS[i + '_' + j] || []).map(([kind, ...v]) => {
+export const rails = (i, j) => (GROUND.rails[i + '_' + j] || []).map(([kind, ...v]) => {
   const n = kind & 2 ? 3 : 2, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
   return { red: !!(kind & 1), first: !!(kind & 4), last: !!(kind & 8), pts: Array.from({ length: v.length / n }, (_, k) => [ox + v[k * n] / 100, oz + v[k * n + 1] / 100, n > 2 ? v[k * n + 2] / 100 : 0]) };
 });

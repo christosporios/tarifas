@@ -473,7 +473,7 @@ const base = SOUTH && was('graph.json');
 if (SOUTH) {
   ({ names, nodes: gNodes, edges } = S.join({ base, names, nodes: gNodes, edges, log }));
   // the small streets that only this sheet has: into the middle between their houses, and then as wide as there is room now
-  // Those round bridges, underpasses and tracks stay. So do the quays of the port: src/world/port.js knows where they are
+  // Those round bridges, underpasses and tracks stay. So do the quays of the port: src/cities/athens/port.js knows where they are
   for (const e of edges) e.floor = floorOf(e.tags);
   const old = base.edges.length, lines = asked('rail.json').filter((r) => r.geometry && /^(rail|tram|light_rail|subway)$/.test(r.tags?.railway) && !r.tags.tunnel && !r.tags.covered).map((r) => r.geometry.map(P)), near = spared(edges, crossings(edges), lines);
   const tied = new Set(edges.filter((e) => e.i < old || e.cls <= 2 || near.has(e) || e.bus || e.wire || /^(?!no$)./.test(e.tags.bridge || e.tags.tunnel || '') || +e.tags.layer || !e.pts.every((p) => S.isOurs(...p)) || (e.cls === 6 && e.pts.every((p) => quarter(...p) === PORT))));

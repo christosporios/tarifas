@@ -1,10 +1,11 @@
-// The form of the land round the city, 60 by 60 kilometres: fine where a mountain stands over the houses, and coarse where nobody sees it. tools/hills.mjs writes it, hills.js draws it.
-// It starts as four triangles that meet in Syntagma, one for each side of the sky. Each can be cut in two at the middle of its longest side, and so can its halves. The file says of
+// The form of the land round the city, in Athens 60 by 60 kilometres: fine where a mountain stands over the houses, and coarse where nobody sees it. tools/hills.mjs writes it, hills.js draws it.
+// It starts as four triangles that meet in the middle of the city, one for each side of the sky. Each can be cut in two at the middle of its longest side, and so can its halves. The file says of
 // one after the other whether it is cut (a bit), and of each new corner how much higher it lies than the middle of the line that it cuts (a byte, or three).
 
+import { CITY } from '#here';
 import { CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
 
-export const HALF = 30000, NET = 512; // metres from Syntagma to each side, and how many steps the finest net has from side to side
+export const { half: HALF, net: NET } = CITY.land; // metres from the middle of the city to each side, and how many steps the finest net has from side to side
 const STEP = (2 * HALF) / NET, FAR = -128; // what the byte says when it is not enough
 export const place = (i) => i * STEP - HALF;
 const SIDES = [[0, 0], [NET, 0], [NET, NET], [0, NET]], MIDDLE = [NET / 2, NET / 2];
@@ -77,10 +78,12 @@ export function settle(x, h, z, has, H, brimmed = () => false) {
 }
 
 /** Some streets go on for a few hundred metres where the map has ended, as high as they were there. So round the city lies a brim of just that height, and the land begins behind it.
-    ENDS: the corners of the city's edge, one after the other with the city on the right: of the centre, and with the southern suburbs. BRIM: how wide it is. */
+    ENDS: the corners of the city's edge, one after the other with the city on the right: of the first sheet, and of both. One sheet alone has it all round, from the middle of its west side on; the centre of Athens has nothing in the south, for one would see it from the suburbs. BRIM: how wide it is. */
 export const BRIM = 500;
-const side = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], [W, N, E, S] = side(CENTRE), [WEST, NORTH, , SOUTHERN] = side(SOUTH);
-export const ENDS = [[[W, NORTH - 1], [W, N], [E, N], [E, S]], [[W, NORTH - 1], [W, N], [E, N], [E, SOUTHERN], [WEST, SOUTHERN], [WEST, NORTH + 1]]];
+const side = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], [W, N, E, S] = side(CENTRE), [WEST, NORTH, , SOUTHERN] = SOUTH ? side(SOUTH) : [];
+export const ENDS = SOUTH
+  ? [[[W, NORTH - 1], [W, N], [E, N], [E, S]], [[W, NORTH - 1], [W, N], [E, N], [E, SOUTHERN], [WEST, SOUTHERN], [WEST, NORTH + 1]]]
+  : [[[W, (N + S) / 2], [W, N], [E, N], [E, S], [W, S], [W, (N + S) / 2]]];
 const BANK = 60, WET = 0.6; // metres: how far and how deep it goes down outside, and what is the sea
 /** Whether the brim lies at a place: beside one of these edges, or round a corner of them. */
 export const brimmed = (ends) => (x, z) => ends.some(([ax, az], k) => {

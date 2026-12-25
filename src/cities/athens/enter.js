@@ -1,5 +1,11 @@
-// The first thing that a page or a worker of Athens loads. See src/here/page.js.
+// The first thing that a page in Athens loads. See src/here/page.js.
 import { settle } from '#here';
 import city from './city.js';
+import roads from './roads.js';
 
-settle(city);
+settle({
+  ...city,
+  /** Who builds the pieces of the city for the page (src/world/city.js), and the same without a worker, for browsers that let us have none. */
+  worker: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
+  alone: () => import('./worker.js'),
+}, roads);

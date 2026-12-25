@@ -1,12 +1,13 @@
 // The building sites of metro line 4 (15 stations, begun in 2021): hoardings round the squares and corners that the works have taken, gantry cranes, drilling rigs and silos behind them, and boards that say
 // which station it will be and when it opens. That day moves back by a month every day. The worker lays all this over the pieces of the map, as airfield.js does. Where things stand is
 // worked out by tools/works.mjs; the tower cranes are landmarks (tools/more.mjs).
-import { CHUNK, X0, Z0, rnd } from '../../tools/geo.mjs';
-import { HUTS as AIR_HUTS, BIG_HEAP as AIR_HEAP, SIZE as AIR, shapes, split, thing } from './airfield.js';
-import { inside } from './airfield-plan.js';
+import { CHUNK, X0, Z0, inRing as inside, rnd } from '../../tools/geo.mjs';
+import { HUTS as AIR_HUTS, BIG_HEAP as AIR_HEAP, SIZE as AIR, shapes, split, thing } from './sites.js';
 import { type } from './letters.js';
 import { spray } from './quarters.js';
-import { BOARDS, LINES, NAMES, RINGS, SPRAYS, THINGS } from './works-map.js';
+import { GROUND } from '#ground';
+
+const { BOARDS, LINES, NAMES, RINGS, SPRAYS, THINGS } = GROUND.works;
 
 const Q = 1 / 50, KERB = 0.14, HIGH = 2.5;
 const SHEET = 0xdcdedb, ORANGE = 0xdf7a1c, CONCRETE = 0xaaa79f, BACK = 0x8d9294, POST = 0xc3c6c4, YELLOW = 0xe0a81c, DARK = 0x2a2e31, STEEL = 0x8f9496;
@@ -36,7 +37,7 @@ export function walls(i, j) {
   return out;
 }
 
-/** Draws them, into the mesh of the houses. quad: as in airfield.js. */
+/** Draws them, into the mesh of the houses. quad: as in chunk.worker.js. */
 export function draw(i, j, H, fine, quad) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
   stretches(i, j, (kind, a, e, ux, uz) => {

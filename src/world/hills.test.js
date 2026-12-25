@@ -5,7 +5,7 @@ import test from 'node:test';
 import { CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
 import { BRIM, ENDS, HALF, NET, brim, brimmed, fold, place, settle, unfold } from './hills-shape.js';
 
-const { points, sides } = unfold(Uint8Array.from(readFileSync(new URL('./hills/shape.bin', import.meta.url))).buffer), corners = (t, k) => [0, 1, 2].map((e) => [0, 1, 2].map((q) => points[t[k + e] * 3 + q]));
+const { points, sides } = unfold(Uint8Array.from(readFileSync(new URL('../cities/athens/hills/shape.bin', import.meta.url))).buffer), corners = (t, k) => [0, 1, 2].map((e) => [0, 1, 2].map((q) => points[t[k + e] * 3 + q]));
 
 test('what is folded comes out again, in half metres', () => {
   const h = (i, j) => Math.round(400 * Math.sin(i / 40) * Math.cos(j / 60) * 2) / 2, { points: p, sides: s } = unfold(fold(h, (a, b, m) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 30 || (m[0] > 200 && m[0] < 230)).buffer);

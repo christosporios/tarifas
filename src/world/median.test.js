@@ -5,10 +5,10 @@ import { CHUNK, Hash, X0, Z0 } from '../../tools/geo.mjs';
 import { dividers, everything, pieces } from '../../tools/dividers.mjs';
 import { Car } from '../cab/drive.js';
 import { liftAt, onStreet } from '../game/decks.js';
-import { NARROW } from '../game/narrow.js';
+import { NARROW } from '../cities/athens/narrow.js';
 import { Way } from '../game/way.js';
 import { between } from './between.js';
-import { RAILS } from './dividers.js';
+import { RAILS } from '../cities/athens/dividers.js';
 import { bars, draw, palms, rails } from './median.js';
 
 const nav = everything(), H = () => 0, keys = Object.keys(RAILS).map((k) => k.split('_').map(Number));

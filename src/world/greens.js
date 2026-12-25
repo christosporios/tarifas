@@ -3,7 +3,7 @@
 // tools/greens.mjs works out which squares.
 import { CHUNK, pointInRing, rnd, X0, Z0 } from '../../tools/geo.mjs';
 import { put, split } from './grounds.js';
-import { GREENS } from './greens-map.js';
+import { GROUND } from '#ground';
 
 const Q = 1 / 50, BARE = 'ground', LAID = [null, 'forest', 'site']; // layers of the ground: what is there, and what comes there under trees and where there is grass (the last one is that of airfield.js)
 const PINE = 2, CYPRESS = 3, BUSH = 6, THICKET = 7; // sorts of trees, as in grounds.js
@@ -19,7 +19,7 @@ export const spot = (x, z) => [x + 1.5 + 7 * rnd(x, z, 1), z + 1.5 + 7 * rnd(x, 
 
 /** The squares of a piece, row by row from the north-west. A letter is what so many of them in a row are. */
 export function squares(i, j) {
-  const out = new Uint8Array(SIDE * SIDE), s = GREENS[`${i}_${j}`];
+  const out = new Uint8Array(SIDE * SIDE), s = GROUND.greens[`${i}_${j}`];
   if (!s) return null;
   for (let k = 0, at = 0; k < s.length; k++) { const v = s.charCodeAt(k) - FIRST; for (let n = v % RUN; n >= 0; n--) out[at++] = Math.floor(v / RUN); }
   return out;

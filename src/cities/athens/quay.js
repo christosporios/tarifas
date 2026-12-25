@@ -1,8 +1,8 @@
 // What the map does not know about the quays of the passenger port (port.js): asphalt with painted lanes instead of the slabs of a square, the edge with its
 // bollards, floodlights, and the lanes in which cars and lorries wait for the ship. The worker lays it over the pieces of the map, as grounds.js does.
-import { CHUNK, rnd } from '../../tools/grid.mjs';
-import { lay } from './grounds.js';
-import { type } from './letters.js';
+import { CHUNK, rnd } from '../../../tools/grid.mjs';
+import { lay } from '../../world/grounds.js';
+import { type } from '../../world/letters.js';
 import { APRON, ENDS, LANES, MASTS, onQuay, PAVED, TO } from './port.js';
 
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;

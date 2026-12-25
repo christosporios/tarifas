@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import * as G from './geo.mjs';
 import { MODELLED } from './landmarks.mjs';
-import { ROCKS } from './rocks.mjs';
+import { ROCKS } from '../src/cities/athens/rocks.js';
 import { CENTRE, plaza } from './centre.mjs';
 import { CEMETERY } from './cemetery.mjs';
 import { ARCHES, CONCRETE, GLASS, GLASSY, LOUVRE, MARBLE, NEO, OFFICE, ROUGH, SLABS, SLOTS, Site, TILES, WHITE, circle, doorway, every, grow, palace, portico, range, rect, wing } from './site.mjs';

@@ -1,10 +1,7 @@
 // The old airport at Ελληνικό as it is laid out in the game: drawn by hand over the streets of the map. All rings in world metres, x and z in turn. See airfield.js.
 
-export function inside(r, x, z) {
-  let odd = false;
-  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd;
-  return odd;
-}
+export { inRing as inside } from '../../../tools/grid.mjs';
+
 /** What was the airport, and the strip at the sea: the ground in there is bare earth, unless something else is said below. */
 export const SITE = [
   [-1290, 8500, -1290, 8080, -1085, 7815, -900, 7815, -830, 7990, -560, 7985, -250, 7925, -120, 7865, 120, 7830, 250, 7850, 262, 7900, 420, 7945, 520, 8030, 560, 8060, 982, 8060, 1003, 8170, 1058, 8912, 1000, 8912, 965, 8960, 985, 9040, 940, 9110, 800, 9185, 700, 9240, 640, 9270, 650, 9330, 620, 9410, 590, 9440, 570, 9560, 500, 9600, 560, 9660, 700, 9790,

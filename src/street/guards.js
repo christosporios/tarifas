@@ -8,7 +8,7 @@ import { Kit } from './kit.js';
 import { cap } from './march.js';
 import { NEWS, PALMS, STAFF, STEPS, TOMB, VISIT, WATCH } from './drill.js';
 import { dice } from './paper.js';
-import { LANES, QUEUE, SAILS } from '../world/port.js';
+import { LANES, QUEUE, SAILS } from '../cities/athens/port.js';
 
 const REACH = 150; // metres: further away nobody is there
 const FORCE = { top: 0x9db7d6, legs: 0x151c2e }, CAMO = { top: 0x5d6247, legs: 0x4d533c }, PRESS = [{ top: 0x22252b, legs: 0x35476a }, { top: 0x8e2f2a, legs: 0x1c1e22 }, { top: 0x37503f, legs: 0x44423e }];

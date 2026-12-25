@@ -1,6 +1,7 @@
 // The turns that are forbidden in the real Athens (no left turn, no U-turn, only straight on), laid onto our streets, for the GPS of the cab: see src/game/gps.js.
-//   python tools/fetch-bans.py && node tools/bans.mjs        writes src/game/bans.js. Again after a change of the streets: src/game/bans.test.js says when
+//   python tools/fetch-bans.py && node tools/bans.mjs        writes src/cities/<id>/bans.js. Again after a change of the streets: src/game/bans.test.js says when
 import fs from 'node:fs';
+import { CITY } from '#here';
 import { fileURLToPath } from 'node:url';
 import { Way } from '../src/game/way.js';
 import { everything } from './dividers.mjs';
@@ -63,6 +64,6 @@ export function lay(nav, bans) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nav = everything(), raw = JSON.parse(fs.readFileSync(new URL('../data/raw/bans.json', import.meta.url), 'utf8')), { bans, lost } = lay(nav, raw);
   const known = [...new Set(bans.map((b) => b[0]))].filter((_, k) => k % 40 === 0).map((st) => [st, mark(nav, st)]);
-  fs.writeFileSync(new URL('../src/game/bans.js', import.meta.url), `// Written by tools/bans.mjs: turns that are forbidden, from OpenStreetMap (ODbL). Each is a list of streets that may not follow each other: twice the number of the street, and one more against the direction it is drawn in\nexport const BANS = ${JSON.stringify(bans)};\n/** Some of these streets, with where they begin and end: for the test. */\nexport const MARKS = ${JSON.stringify(known)};\n`);
+  fs.writeFileSync(new URL(`../src/cities/${CITY.id}/bans.js`, import.meta.url), `// Written by tools/bans.mjs: turns that are forbidden, from OpenStreetMap (ODbL). Each is a list of streets that may not follow each other: twice the number of the street, and one more against the direction it is drawn in\nexport const BANS = ${JSON.stringify(bans)};\n/** Some of these streets, with where they begin and end: for the test. */\nexport const MARKS = ${JSON.stringify(known)};\n`);
   console.log(bans.length, 'turns of', raw.length, lost);
 }

@@ -1,11 +1,12 @@
 // The other cars, one and the same for everybody. They drive as in src/game/flow.js, and every driver is told about those nearby.
 import { readFileSync } from 'node:fs';
+import { CITY } from '#here';
 import { hourAt, skyAt } from '../src/game/clock.js';
 import { apart, toBits } from '../src/game/decks.js';
 import { Round, Trail } from '../src/game/errands.js';
 import { BOTH, Flow, USUAL } from '../src/game/flow.js';
 import { Nav } from '../src/game/nav.js';
-import { both } from '../src/game/sheets.js';
+import { both, SHEETS } from '../src/game/sheets.js';
 import { Squares } from '../src/game/squares.js';
 import { names, unload } from './handover';
 import { DECK, LIT, pack, REACH } from '../src/game/wire.js';
@@ -32,9 +33,9 @@ export const thinner = (thin: number, cost: number) => (cost > FULL ? Math.max(F
 const RUSH = 60; // tries at once to put a car around somebody who has just got here, four ticks long: more would keep the others waiting
 
 export function streets() {
-  const read = (f: string, of = 'map') => JSON.parse(readFileSync(new URL(`../public/${of}/${f}.json`, import.meta.url), 'utf8'));
+  const read = (f: string, of: string) => JSON.parse(readFileSync(new URL(`../public/${CITY.files}${of}/${f}.json`, import.meta.url), 'utf8'));
   // the whole of it: somebody is always somewhere
-  const { graph, places, stops } = both({ graph: read('graph'), places: read('places'), stops: read('stops') }, { graph: read('graph', 'south'), places: read('places', 'south'), stops: read('stops', 'south') });
+  const { graph, places, stops } = both(...SHEETS.map((of) => ({ graph: read('graph', of), places: read('places', of), stops: read('stops', of) })) as Parameters<typeof both>);
   return new Nav().read(graph, places).serve(stops);
 }
 

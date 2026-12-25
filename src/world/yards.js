@@ -6,7 +6,9 @@ import { CHUNK, pointInRing, rnd, X0, Z0 } from '../../tools/geo.mjs';
 import { layer, put } from './grounds.js';
 import { type } from './letters.js';
 import { taken } from './works.js';
-import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
+import { GROUND } from '#ground';
+
+const { GROVES, LINES, SCHOOLS, TAUGHT } = GROUND.yards;
 
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;
 const PLAIN = 0, BARS = 1, HEDGE = -2, ASHLAR = -3; // pictures of the props; the last two are those of grounds.js

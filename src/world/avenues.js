@@ -1,6 +1,6 @@
 // The wide streets: arrows on the lanes before the lights, and blue boards on an arm over the lanes. Where they go: tools/avenues.mjs, which writes avenues-map.js.
 import { CHUNK } from '../../tools/grid.mjs';
-import { ARROWS, OVER } from './avenues-map.js';
+import { GROUND } from '#ground';
 
 const Q = 1 / 50, IRON = 0x9a9fa1;
 export const POINT = 2; // in the last number of a marking: it ends in a point
@@ -14,7 +14,7 @@ export const KINDS = [[], SIDE(-1), AHEAD, [...AHEAD, ...ALSO(-1)], SIDE(1), [..
 let rows; // by piece of the map
 function sorted() {
   const by = {};
-  for (const [X, Z, a, gap, kinds, again] of ARROWS) {
+  for (const [X, Z, a, gap, kinds, again] of GROUND.arrows) {
     const u = Math.cos(a / 1000), v = Math.sin(a / 1000);
     for (const back of again ? [0, again / 10] : [0]) [...kinds].forEach((kind, k) => {
       const x = X / 10 - (v * k * gap) / 100 - u * back, z = Z / 10 + (u * k * gap) / 100 - v * back;
@@ -36,7 +36,7 @@ export function arrows(c, ox, oz) {
 }
 
 /** Does the board whose post stands here hang over the lanes? [metres from the post to the middle of the road, half its width]. */
-export const hangs = (x, z) => OVER[`${Math.round(x)} ${Math.round(z)}`]?.map((v) => v / 10);
+export const hangs = (x, z) => GROUND.over[`${Math.round(x)} ${Math.round(z)}`]?.map((v) => v / 10);
 /** One tall post at the kerb and an arm over the road. at: its foot; r: to the right of whoever reads it; f: towards them.
     panel(lines, middle, half its width) hangs one: what lies straight ahead over the middle of the road, what turns off to the right nearer to the kerb. */
 export function gantry(P, L, at, r, f, [middle, half], lines, panel) {
