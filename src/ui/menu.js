@@ -11,7 +11,7 @@ import { codePage } from './code.js';
 import { buy, early, euros, till } from './pay.js';
 import { Sheets } from './sheet.js';
 import { TOUCH } from './touch.js';
-import { DEAF, beforehand, chrome, posted, sentWord } from './where.js';
+import { DEAF, beforehand, chrome, elsewhere, leave, posted, sentWord } from './where.js';
 import { CAN, turn, whole } from './whole.js';
 
 /** Whose game it is, at the foot of it. */
@@ -67,6 +67,7 @@ function signs() {
   return `<nav class="signs" aria-label="Άλλη πόλη">${open.map(({ id, km }) => `<a href="${SIGNS[id].path}" data-city="${id}"><b>${SIGNS[id].sign}</b> <i lang="en">${SIGNS[id].latin}</i> <em>${km}</em><svg viewBox="-29 -44 58 88"><path d="M-14 14 14-14M-8-14H14V8"/></svg></a>`).join('')}</nav>`;
 }
 
+const READ = 1000; // milliseconds in which nobody has read why there is no microphone
 export class Menu {
   /** hud: what the game has given it to call, onAllow and the others. was: the shift to go back to, or null. start(again). */
   constructor(hud, start, was) {
@@ -107,7 +108,7 @@ export class Menu {
     this.need = this.at('.need');
     if (DEAF) this.at('.lead').after(this.need); // the first thing to know
     this.at('.start').onclick = () => this.press();
-    this.at('.dumb').onclick = () => (hud.onQuiet?.(), (this.may = true), this.leave());
+    this.at('.dumb').onclick = () => this.dumb();
     if (was) this.at('.other').onclick = () => {
       this.again = !this.again;
       this.fit = false;
@@ -159,23 +160,42 @@ export class Menu {
     b.textContent = going ? (!fit ? 'Μπαίνετε μόλις φορτώσει' : can?.think ? 'Περιμένει το μικρόφωνο…' : 'Μια στιγμή…') : again ? (pays ? 'Συνέχεια' : 'Συνεχίστε δωρεάν') : pays ? 'Ξεκινήστε τη βάρδια' : 'Παίξτε δωρεάν';
     if (other) (other.textContent = again ? 'Νέο παιχνίδι' : 'Παλιά βάρδια'), (other.disabled = !fit || going);
   }
-  /** It works from the first moment: whoever presses it early goes in as soon as there is a street to drive on. */
+  /** It works from the first moment: whoever presses it early goes in as soon as there is a street to drive on.
+      Without a microphone it says what to do. Whoever has had time to read that and presses again goes in and drives without talking: on 25 Dec 2026 somebody with a new pass pressed it 36 times in five minutes, and then paid for another one in Safari. */
   async press() {
     if (this.going) return;
+    const read = performance.now() - this.no > READ;
     this.going = true;
     this.hud.onPress?.(this.fit);
     this.label();
     await this.hud.heard;
     const why = await this.hud.onAllow?.();
+    if (why && read) return this.dumb();
     this.may = !why;
     if (why) {
       this.going = false;
+      this.no ??= performance.now();
       this.need.textContent = why;
       this.need.classList.add('no');
       this.at('.dumb').hidden = false;
       this.label();
+      this.out();
     }
     this.leave();
+  }
+  /** They drive without talking, for now: the button in the cab asks for the microphone again. */
+  dumb() {
+    this.hud.onQuiet?.();
+    this.may = true;
+    this.leave();
+  }
+  /** Another browser may have the microphone, and their pass goes along. */
+  out() {
+    const to = elsewhere(this.can?.paid?.code), b = this.at('button.chrome') || el('button', 'chrome');
+    if (!to?.code) return;
+    b.textContent = `Άνοιγμα ${to.name}, με το πάσο σας`;
+    b.onclick = () => (this.hud.onUse?.('to browser'), leave(to, (how) => (this.need.textContent = how)));
+    this.need.after(b);
   }
   /** Nobody leaves before there is a game to go to: they would sit in the dark, with buttons that work. And nobody is taken away from a page that they are reading. */
   leave() {

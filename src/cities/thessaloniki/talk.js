@@ -78,7 +78,7 @@ const people = [
     facts: ['has been told by five people to try the same pie, each at a different shop', 'thought there would be islands', 'her trousers no longer close and it is only Saturday', 'has a photograph of the White Tower in which it is grey', 'was given a glass of water with everything, and once with water', 'her phone thinks that she has climbed a mountain'] },
   { is: 'sloane', name: 'Emma', about: 'a primary school teacher from Leeds, polite and easily impressed, on her way to the beaches further south',
     facts: ['her class asked her to say hello to Alexander the Great', 'has a thermos of tea with her, whatever the weather', 'waited an hour for the bill and then found out that one has to ask', 'left thirty exercise books at home, unmarked', 'has been called «my girl» by three grandmothers in one day', 'said thank you in Greek to a parking machine'] },
-  { is: 'sloane', name: 'Grace', about: 'studies Byzantine art, polite, doubts it but does not like to say so',
+  { is: 'sloane', name: 'Grace', about: 'a student of Byzantine art from York, polite, doubts it but does not like to say so',
     facts: ['has seen eleven churches since yesterday and one of them was closed', 'has a stiff neck from the ceilings', 'was lectured on mosaics by a man who turned out to sell carpets', 'draws saints in a notebook and gets the hands wrong', 'her professor retired in the middle of her thesis', 'lit a candle by mistake in the wrong place and nobody said anything'] },
 ];
 

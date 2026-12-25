@@ -4,6 +4,7 @@ import { CREST, euro } from './bits.js';
 import { either, lasts } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { euros } from './pay.js';
+import { closed, refused } from './where.js';
 
 /** How the two cabs drive, the plain one first: seconds from 0 to 50, km/h at most, metres from 50 to standing. As measured in src/cab/better.test.js. */
 export const DRIVES = { pull: [4.2, 3.7], top: [117, 132], stop: [10.7, 9.6] };
@@ -167,6 +168,7 @@ export function sale(kind, from, sheets, can, use, buy) {
   const beads = e.querySelector('.beads'), page = e.querySelector('.page');
   if (beads) page.onscroll = () => (beads.style.translate = `0 ${-page.scrollTop}px`); // they belong to the page and go up with it, or they would hang over its words
   use('sale ' + kind);
+  if (fine || can.plain) void closed().then((no) => no && (use('sale no microphone'), (wrong.textContent ||= refused(true))));
   for (const b of all) b.onclick = async () => {
     const { hours } = b.dataset, was = b.firstChild.textContent;
     use(`sale pay ${kind}${fine ? '' : ' ' + hours}`);

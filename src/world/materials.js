@@ -15,6 +15,7 @@ import { roads, ROAD_GLSL } from './roads.js';
 import { SHELTERS, STEP } from './posters.js';
 import { FRONTS, HOMELY, OLD, PIC } from './quarters.js';
 import { adverts, hangAdverts } from './ads.js';
+import { PLATE } from './plates.js';
 import { COLD } from './rooms.js';
 import { roundU, ROUND_GLSL } from './round.js';
 import { SANE } from '../picture/quad.js';
@@ -1064,7 +1065,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
     lit('sign', new THREE.MeshStandardMaterial({ ...signBase, map }), (s) => {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float glow; varying vec2 vGlow;\n' + FRESH)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = vec2(glow, shown());');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = vec2(glow, shown());' + PLATE(-5, SMALL)); // below 0: how strongly it throws the headlights back
       s.uniforms.uFresh = U.fresh;
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vGlow;')
