@@ -108,7 +108,7 @@ type Io = {
   waited?(place: number, eta: Eta, minutes: number): void; // somebody's turn has come: what they were told, and what it was
 };
 
-type Rules = Omit<Settings, 'fine' | 'breaks' | 'thanks' | 'banned'> & Partial<Pick<Settings, 'banned'>>;
+type Rules = Omit<Settings, 'open' | 'fine' | 'breaks' | 'thanks' | 'banned'> & Partial<Pick<Settings, 'banned'>>;
 
 export class City {
   people = new Map<string, Person>();

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import type { Headcount } from '@/lib/city';
 import type { Live } from '@/lib/live';
 import { dots } from '@/src/ui/cabs.js';
@@ -20,7 +20,7 @@ function away(n: number, all: number): string {
 }
 
 /** Who is driving now and where in the game's Athens, kept fresh while the page is being looked at. */
-export function LiveMap({ first }: { first: Live & { city: Headcount | null } }) {
+export function LiveMap({ first, small }: { first: Live & { city: Headcount | null }; small: { x: number; z: number; size: number; picture: string } }) {
   const [now, setNow] = useState(first);
   useEffect(() => {
     async function look() {
@@ -52,8 +52,8 @@ export function LiveMap({ first }: { first: Live & { city: Headcount | null } })
         {left > 0 && <p>{away(left, n + left)}</p>}
         {starting > 0 && <p className="soft">{starting === 1 ? 'Ένας μόλις ξεκινάει' : `${starting} μόλις ξεκινάνε`} και δεν είναι ακόμα στον χάρτη.</p>}
       </figcaption>
-      <div className="athens">
-        {[city?.parked || [], cabs].map((some, k) => dots(some).map((d, i) => <i key={`${k} ${i}`} className={k ? undefined : 'parked'} style={{ left: `${d.x}%`, top: `${d.y}%` }}>{d.n > 1 && d.n}</i>))}
+      <div className="athens" style={{ '--small': `url(${small.picture})` } as CSSProperties}>
+        {[city?.parked || [], cabs].map((some, k) => dots(some, small).map((d, i) => <i key={`${k} ${i}`} className={k ? undefined : 'parked'} style={{ left: `${d.x}%`, top: `${d.y}%` }}>{d.n > 1 && d.n}</i>))}
         <small><Link href="/admin/city">Μεγάλος χάρτης</Link> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small>
       </div>
     </figure>

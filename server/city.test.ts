@@ -266,7 +266,7 @@ test('there is an end to them too, because of the machine: then whoever has paid
   assert.equal(c.last('late', 'offer')?.licence, 28);
   assert.equal(new Set([...c.city.people.values()].map((p) => p.licence)).size, EXTRA + 1);
 });
-test('with fifty free licences the numbers still go to 119 and no further', () => {
+test('with fifty free licences the numbers still go to the last one there is and no further', () => {
   const c = open(50), pass = (which: string) => ({ until: c.t + DAY, which });
   for (let i = 0; i < 60; i++) c.city.join(`f${i}`), c.city.take(`f${i}`);
   assert.deepEqual([c.city.counts.driving, c.city.counts.waiting], [50, 10]);

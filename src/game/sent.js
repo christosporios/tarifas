@@ -1,6 +1,8 @@
 // An admin can start a shift anywhere: the map in /admin/city leaves the place in the browser just before it opens the game in another tab, and the
 // game takes it from there, once. It is in no address, so nobody can be sent a link that starts somewhere else.
-const STORE = 'tarifas-sent', SOON = 60_000; // milliseconds: after that nobody has come for it
+import { kept } from './kept.js';
+
+const SENT = 'tarifas-sent', SOON = 60_000; // milliseconds: after that nobody has come for it
 
 /** Where a cab would stand if somebody pointed at this place of the map: by the kerb of the nearest street that is open and stays open for a while. Null if there is none. */
 export function stand(nav, x, z) {
@@ -9,8 +11,10 @@ export function stand(nav, x, z) {
   const [px, pz, dx, dz] = nav.at(on.e, on.s, 1), off = on.e.fwd.at(-1);
   return { x: px - dz * off, z: pz + dx * off, h: Math.atan2(dz, dx), street: nav.names[on.e.name]?.[0] || '' };
 }
-export const send = (spot) => localStorage.setItem(STORE, JSON.stringify({ ...spot, at: Date.now() }));
+/** city: whose map it was. */
+export const send = (spot, city) => localStorage.setItem(kept(SENT, city), JSON.stringify({ ...spot, at: Date.now() }));
 export function sent() {
+  const STORE = kept(SENT);
   try {
     const spot = JSON.parse(localStorage.getItem(STORE));
     localStorage.removeItem(STORE);

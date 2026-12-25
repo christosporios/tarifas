@@ -1,3 +1,4 @@
+import { CITIES } from '@/src/cities/all.js';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
 import { headcount } from '@/lib/city';
@@ -64,7 +65,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
         <nav className="pick" aria-label="Διάστημα">{DAYS.map((d) => <Link key={d} href={`/admin?days=${d}`} aria-current={d === days ? 'true' : undefined}>{d} μέρες</Link>)}</nav>
       </div>
       <div className="now">
-        <LiveMap first={{ ...playing, city }} />
+        <LiveMap small={CITIES.athens.small} first={{ ...playing, city }} />
         <div className="tiles">
           <Tile name="Παίκτες σήμερα" now={now.players} was={before.players} to="/admin/players" />
           <Tile name="Ώρες παιχνιδιού" now={now.minutes / 60} was={before.minutes / 60} to="/admin/players" />

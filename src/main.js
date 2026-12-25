@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { ROADS } from '#here';
+import { CITY, ROADS } from '#here';
 import { LOOK } from '#look';
+import { remember } from './cities/signs.js';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { makeMaterials, U } from './world/materials.js';
@@ -632,6 +633,7 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 function enter(again) {
+  remember(CITY.id); // the page of the game opens here the next time
   sound.start();
   void (touch ? settle() : resume()); // while the tap is fresh
   picked = again;

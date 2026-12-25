@@ -8,7 +8,7 @@ import { asc } from 'drizzle-orm';
 import type { Note } from '../db/schema';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { afar: table, logs, players, rides, sessions } = await import('../db/schema'), { afar, RINGS } = await import('./afar'), { spread } = await import('../server/past');
+const { db } = await import('./db'), { afar: table, logs, players, rides, sessions } = await import('../db/schema'), { afar, RINGS } = await import('./afar'), { minute } = await import('../server/past'), spread = (metres: number[]) => minute({ free: metres.length, paid: 0, waiting: 0 }, metres, null);
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, FIRST = '0032_afar', NOW = Math.floor(Date.now() / 60_000) * 60_000, ago = (minutes: number, secs = 0) => new Date(NOW - minutes * 60_000 + secs * 1000);
 /** So many metres east of Syntagma from one second of the page to another. */
 const trail = (from: number, to: number, x: number): Note => [to + 0.4, 'trail', Array.from({ length: (to - from) / 5 }, (_, i) => [from + i * 5, x, 0, 30])];

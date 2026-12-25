@@ -1,6 +1,9 @@
 // What the ETA learns from, and how good it was (server/eta.ts).
 import { inArray, sql } from 'drizzle-orm';
-import { afar, crowd, passes, waits } from '../db/schema';
+import { CITY } from '#here';
+import { afar, crowd, passes, towns, waits } from '../db/schema';
+import { note as machine, type Minute } from '../lib/box';
+import { FIRST } from '../src/cities/signs.js';
 import { db, rows } from '../lib/db';
 import { hold } from '../lib/hours';
 import type { Bought, Word } from './city';
@@ -10,7 +13,7 @@ import type { Eta } from './eta';
 export async function shifts() {
   const l = await rows<{ m: number }>(sql`
     select (extract(epoch from seen_at - started_at) / 60)::float as m from sessions
-    where started_at > now() - interval '30 days' and seen_at < now() - interval '5 minutes' order by started_at desc limit 5000`);
+    where city = ${CITY.id} and started_at > now() - interval '30 days' and seen_at < now() - interval '5 minutes' order by started_at desc limit 5000`);
   return l.map((r) => r.m);
 }
 /** The payments whose money went back while they were still good (lib/pay.ts). */
@@ -31,14 +34,20 @@ export async function books(people: Map<string, Bought>) {
 }
 /** Somebody's turn has come. */
 export async function remember(place: number, [from, to]: Eta, minutes: number) {
-  await (await db()).insert(waits).values({ place, from, to, minutes });
+  await (await db()).insert(waits).values({ place, from, to, minutes, city: CITY.id });
 }
-/** How many are here this minute. While one city takes over from another both may say so: the last word counts. */
-export async function count(now: { free: number; paid: number; waiting: number }) {
-  await (await db()).insert(crowd).values({ at: sql`date_trunc('minute', now())`, ...now }).onConflictDoUpdate({ target: crowd.at, set: now });
-}
-/** And how far from Syntagma each of them is, in metres. A minute without anybody is not noted. */
-export async function spread(metres: number[]) {
-  const far = metres.map((m) => Math.min(Math.round(m / 100), 999));
-  if (far.length) await (await db()).insert(afar).values({ at: sql`date_trunc('minute', now())`, far }).onConflictDoUpdate({ target: afar.at, set: { far } });
+const MINUTE = sql`date_trunc('minute', now())`;
+/** Once a minute: how many are here, how far from the middle of the city each of them is, in metres, and how the machine and we were doing. While one city takes over from another both may say so: the last word counts.
+    The first city has a table for each of the three, from before there were others. All the others are in one, and say nothing of the machine: it is the same. */
+export async function minute(now: { free: number; paid: number; waiting: number }, metres: number[], how: Minute | null) {
+  const d = await db(), far = metres.map((m) => Math.min(Math.round(m / 100), 999));
+  if (CITY.id !== FIRST) {
+    const { cpu, memory, swap, disk, lent, walk, ...ours } = how || {}, all = { ...now, far, ...ours };
+    return void (await d.insert(towns).values({ town: CITY.id, at: MINUTE, ...all }).onConflictDoUpdate({ target: [towns.town, towns.at], set: all }));
+  }
+  await Promise.all([
+    d.insert(crowd).values({ at: MINUTE, ...now }).onConflictDoUpdate({ target: crowd.at, set: now }),
+    far.length && d.insert(afar).values({ at: MINUTE, far }).onConflictDoUpdate({ target: afar.at, set: { far } }), // a minute without anybody is not noted
+    how && machine(how),
+  ]);
 }

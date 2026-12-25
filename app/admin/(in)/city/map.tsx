@@ -7,6 +7,7 @@ import type { Driver } from '@/lib/city';
 import type { Done } from '@/lib/stats';
 import { MAP } from '@/src/cities/load.js';
 import { NAME } from '@/src/game/fine.js';
+import { FIRST, remember } from '@/src/cities/signs.js';
 import { send, stand } from '@/src/game/sent.js';
 import type { Overview } from '@/src/ui/overview.js';
 import { Acts, Who } from '../player';
@@ -36,7 +37,7 @@ const Plate = ({ t }: { t: Driver }) => <i className={'plate' + (t.idle || t.awa
 
 /** From here an admin drives, in another tab. The place goes along in the browser, not in the address: a link that starts somewhere else would soon be everybody's. */
 const Go = ({ spot, children, plain }: { spot: Spot | null; children: string; plain?: boolean }) =>
-  spot ? <a className={plain ? 'plain' : 'go'} href="/" target="_blank" title="Ανοίγει το παιχνίδι σε άλλη καρτέλα. Χρειάζεστε ελεύθερη άδεια ή κωδικό, όπως όλοι." onClick={() => send(spot)}>{children}</a> : <p className="soft">Εδώ κοντά δεν υπάρχει ανοιχτός δρόμος για να ξεκινήσετε.</p>;
+  spot ? <a className={plain ? 'plain' : 'go'} href="/" target="_blank" title="Ανοίγει το παιχνίδι σε άλλη καρτέλα. Χρειάζεστε ελεύθερη άδεια ή κωδικό, όπως όλοι." onClick={() => (send(spot, FIRST), remember(FIRST))}>{children}</a> : <p className="soft">Εδώ κοντά δεν υπάρχει ανοιχτός δρόμος για να ξεκινήσετε.</p>;
 
 /** Whether they have paid. Who drives for nothing and never has gets no sign. */
 const Signs = ({ d: { bought, pass } }: { d: Cabbie }) => (

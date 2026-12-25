@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SOUTHERN, signed } from '../game/doors.js';
+import { SOUTHERN, signed } from '../../game/doors.js';
 import { SEA } from './coast.js';
 
 /** Is a place in the sea of the map? Inside an odd number of rings. */
@@ -13,7 +13,7 @@ test('the sea is where it is, also beyond the edge of the map', () => {
 });
 
 test('streets and the places that passengers ask for are on land', () => {
-  const { edges } = JSON.parse(readFileSync(new URL('../../public/south/graph.json', import.meta.url), 'utf8')), all = edges.filter((e) => e[2] < 5), out = all.filter((e) => { const m = (e[9].length >> 2) * 2; return wet(e[9][m] / 10, e[9][m + 1] / 10); });
+  const { edges } = JSON.parse(readFileSync(new URL('../../../public/south/graph.json', import.meta.url), 'utf8')), all = edges.filter((e) => e[2] < 5), out = all.filter((e) => { const m = (e[9].length >> 2) * 2; return wet(e[9][m] / 10, e[9][m + 1] / 10); });
   assert.ok(out.length < all.length * 0.002, `${out.length} of ${all.length}: ${out.slice(0, 9).map((e) => e[9].slice(0, 2).map((v) => v / 10))}`);
   assert.deepEqual(SOUTHERN.filter((p) => wet(p[3], p[4])).map((p) => p[0]), []);
 });

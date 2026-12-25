@@ -10,9 +10,9 @@ const LONGEST = 58_000; // milliseconds: about when the city ends it (`base` in 
 const NO = { NotFoundError: 'Δεν βρέθηκε μικρόφωνο', NotReadableError: 'Το μικρόφωνο το κρατάει άλλο πρόγραμμα' };
 
 export class Desk extends Listener {
-  /** voice(): what the city wants to see before an admin may speak, or null if whoever is here is none any more. */
-  constructor(voice) {
-    super();
+  /** voice(): what the city wants to see before an admin may speak, or null if whoever is here is none any more. city: whose drivers. */
+  constructor(voice, city) {
+    super(city);
     Object.assign(this, { voice, mic: new Mic(), held: false, opening: false, asking: false, mine: false, ears: 0, note: '' });
   }
   turn(on, why) {

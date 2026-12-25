@@ -4,7 +4,7 @@ import { mock, test } from 'node:test';
 /** The page's line, and the sockets it opens. */
 const calls = [];
 class Socket {
-  constructor() { this.said = []; calls.push(this); }
+  constructor(at) { this.at = at; this.said = []; calls.push(this); }
   send(m) { this.said.push(JSON.parse(m)); }
   close() {}
   open() { this.onopen(); }
@@ -23,6 +23,14 @@ async function up(what) {
   return { line, heard };
 }
 
+test('each city has an address of its own, and a page that is in none calls the first', async () => {
+  const { CITY } = await import('#here'), { id } = CITY;
+  const at = async (...of) => { calls.length = 0; const line = new Line(() => {}, () => {}, 'listen', ...of); line.known = true, line.join(), await settle(); return calls[0].at; };
+  assert.deepEqual([await at(), await at('thessaloniki')], ['wss://x/city', 'wss://x/city/thessaloniki']);
+  delete CITY.id; // the panel: nobody has said yet where it is
+  assert.equal(await at(), 'wss://x/city');
+  CITY.id = id;
+});
 test('when the city has moved the page is there at once, and nobody notices', async () => {
   const { line, heard } = await up();
   calls[0].cut(1012), await settle();

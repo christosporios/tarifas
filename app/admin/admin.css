@@ -200,7 +200,7 @@ section > .two + p { margin-top: 14px; }
 .where figcaption { display: grid; gap: 6px; }
 .where .live::before { width: 13px; height: 13px; }
 .athens { position: relative; aspect-ratio: 1; max-width: 330px; margin: 0 auto 18px; } /* Voula reaches down to the edge */
-.athens::before { content: ""; position: absolute; inset: 0; background: #6d6a62; -webkit-mask: url(/icons/south.svg) center / contain; mask: url(/icons/south.svg) center / contain; }
+.athens::before { content: ""; position: absolute; inset: 0; background: #6d6a62; -webkit-mask: var(--small, url(/icons/south.svg)) center / contain; mask: var(--small, url(/icons/south.svg)) center / contain; }
 .athens i { position: absolute; translate: -50% -50%; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--cab); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #fff; font: 700 13px/18px var(--cond); text-align: center; }
 .athens i.parked { background: #c9c5ba; box-shadow: 0 0 0 2px var(--ink); }
 .athens i:not(:empty) { min-width: 24px; height: 24px; line-height: 24px; border-radius: 12px; }
