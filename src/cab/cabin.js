@@ -1012,7 +1012,7 @@ export class Cabin {
     g.fillText(clock, 86, 164);
     g.fillStyle = '#87939a';
     g.font = '500 26px "Helvetica Neue", Arial';
-    g.fillText('21,5 °C', 86, 228);
+    g.fillText(`${(LOOK.degrees?.[new Date().getMonth()] ?? 21.5).toFixed(1).replace('.', ',')} °C`, 86, 228);
     t.needsUpdate = true;
   }
 

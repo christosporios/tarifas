@@ -5,6 +5,25 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 | File | What is in it | Who reads it |
 | --- | --- | --- |
 | `city.js` | the facts: where it lies, how large its map is, its folder in `public/` | everybody |
+| `roads.js` | what one needs to drive: where shifts start, closed streets, police checks, doors and sights (`ROADS` from `#here`) | pages and the city server |
+| `ground.js` | what the workers lay over the pieces: rails, greens, yards, arrows, rim, building sites, parts drawn by hand (`GROUND` from `#ground`) | workers, tools |
+| `look.js` | how it looks apart from its map (`LOOK` from `#look`): see below | the page |
+| `quarters.js` | parts of the city with walls, shops, awnings and clothes of their own | everybody |
+| `talk.js` | what passengers say and where they go: only words | page and web |
+| `enter*.js`, `game.js`, `map.js`, `worker.js` | the ways in: copy them | the bundler |
+
+Every key is explained where Athens has it. Those that are easily forgotten for a new city, because Athens' own words would show there instead:
+
+- `LOOK.heavy`: bus lines, coaches and what is on lorries. `LOOK.town`: who gave the driver the card on the dashboard. `LOOK.says`: banners of a march and prices on the market stalls. `LOOK.slogans`: on walls.
+- `LOOK.metro`: colours, sign, map and ends of its metro.
+- `LOOK.life`: squares with cafés, sellers, pigeons, dogs, and all of Christmas.
+- `LOOK.climber` and `LOOK.degrees`: what grows up old houses, and the temperature on the dashboard by month.
+- `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.
+- `CITY.late`: whether late.js knows its nights.
+
+Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.
+
+What the tools that build the map know of a city is in `tools/cities/<id>.mjs` (`PLACE`). After `tools/build-map.mjs` they run in this order: poles, aside, dividers, halfup, avenues, bans, greens, yards, beyond, pieces, small-map.
 
 Rules:
 
