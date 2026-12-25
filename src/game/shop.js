@@ -43,6 +43,7 @@ export class Shop {
   hears() {
     const { sound, fares } = this.g;
     sound.start(); // Apple Pay may have silenced it
+    if (fares.talk.plain) return; // the pass ended while they paid for more answers
     return fares.talk.asks(fares.ride ? 'Ο πελάτης σάς ακούει. Πείτε του κάτι.' : 'Ο επόμενος πελάτης θα σας ακούει.');
   }
   shut() {

@@ -33,6 +33,7 @@ const write = () => {
   return count(e);
 };
 const json = (v: object, status = 200) => Response.json(v, { status, headers: { 'cache-control': 'no-store' } });
+const SLOW = 10e3; // milliseconds without a word, and it was us and not the driver: the page waits for 12 seconds (src/game/talk.js)
 const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
@@ -204,6 +205,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     return lines(req, async (out, gone) => {
       const voice = can.speak ? S.voice(t.who, t.english) : null, kept = heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), has = async () => out({ t: 'left', n: await left(paid!) }), counts = paid && !paid.free && !alone;
       const [news] = await Promise.all([about(t.prompt).catch(() => undefined), counts && has().catch(() => {})]);
+      const t0 = performance.now();
       let quick: Quick = {}, reply = '', failed = '', words = false; // words: they have heard some, or the page has something recorded that is all the answer
       await answer(S, { ...t, ride: t.scene, news }, (m) => {
         if (m.t === 'quick') quick = m as Quick;
@@ -215,7 +217,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       }, gone, voice).finally(() => voice?.close());
       // the page stops reading at the end
       const dried = await empty(failed, voice?.error === failed ? 'voice' : 'claude');
-      if (counts && !words) await undo(paid).then(has).catch(() => {}); // it broke, or took so long that the page or the driver gave up
+      if (counts && !words && (!gone.aborted || performance.now() - t0 > SLOW)) await undo(paid).then(has).catch(() => {}); // it broke, or took so long that the page gave up. Whoever talks into the first word has been answered: they have heard a reaction, and it has been marked
       if (dried) out({ t: 'enough', who: dried });
       if (failed) out({ t: 'end', error: failed });
       const id = await kept;

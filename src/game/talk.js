@@ -466,7 +466,7 @@ export class Talk {
     if (this.left || e.who === 'dry') this.can.packs = null; // more of them would not help
     this.over(e.who);
     if (e.who === 'off') void this.look(true).then(() => this.offers(AGAIN)); // as long as they had a pass there was none for sale to them
-    else this.offers(AGAIN);
+    else if (e.who === 'you') this.offers(AGAIN);
   }
   over(who) {
     this.g.record.note('enough', who);

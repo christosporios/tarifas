@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
+import { banned } from '@/lib/bans';
 import { reserve } from '@/lib/city';
 import { maybeDb } from '@/lib/db';
 import { held } from '@/lib/hours';
@@ -44,7 +45,7 @@ export async function POST(req: Request, { params }: RouteContext<'/pay/[what]'>
       if (!pass || ('fine' in pass && pass.fine && !(await settled()).fine)) return json({ error: 'gone' }, 410);
       if (!('hours' in pass) && (await held(player))?.free !== false) return json({ error: 'over' }, 410); // without a pass they are good for nothing, and one that was given has new ones every day
       if (await crowded(req.headers, 'till')) return json({ error: 'enough' }, 429); // each is a page at Stripe, and a place kept in the city
-      const room = 'hours' in pass ? await reserve(player) : true; // whoever has a pass has a place
+      const room = 'hours' in pass ? await reserve(player) : !(await banned(player)); // whoever has a pass has a place, unless an admin keeps them out
       if (!room) return json({ error: room === false ? 'full' : 'closed' }, 503); // nobody pays for a city that has no room for them
       return json(await checkout(player, pass, here)); // here: on a page of ours. A page from before that knew none says nothing of it
     }

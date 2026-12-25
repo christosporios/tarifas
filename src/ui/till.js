@@ -75,13 +75,13 @@ export async function till(what, from, sheets, { on = 'Εντάξει', then, no
   };
   other.onclick = away;
 
-  /** The pass they have paid for, if Stripe has the money. is, says: how that went, can: what the server says of them now, once it knows of the pass. */
+  /** The pass they have paid for, if Stripe has the money. is, says: how that went, can: what the server says of them now, once it knows of the pass. One that answers were bought for may have ended meanwhile. */
   const fetched = async (tries) => {
     let got, can;
     for (const wait of tries) {
       await new Promise((ok) => setTimeout(ok, wait));
       if (got?.is !== 'ok') got = await fetchPass(at.id);
-      if (got.is === 'ok' && (can = await paid())?.paid) return { ...got, can };
+      if (got.is === 'ok' && (can = await paid()) && (can.paid || !pass)) return { ...got, can };
       if (!/^(ok|wait|failed)$/.test(got.is)) break;
     }
     return got;
@@ -97,7 +97,7 @@ export async function till(what, from, sheets, { on = 'Εντάξει', then, no
     note('pass', { is: is === 'ok' && !can ? 'unread' : is });
     if (!open) return can && late?.(can);
     has = can;
-    page.innerHTML = `<h2>Πληρώθηκε.</h2><p role="status">${can ? (pass ? `${yours}${end ? `, ως ${until(end)}` : ''}.` : `Έχετε ${left} απαντήσεις.`) : esc(says || `${yours}, αλλά η σύνδεση κόπηκε. Ανανεώστε τη σελίδα.`)}</p>
+    page.innerHTML = `<h2>Πληρώθηκε.</h2><p role="status">${can ? (pass ? `${yours}${end ? `, ως ${until(end)}` : ''}.` : left === undefined ? `${yours} και σας περιμένουν στο επόμενο πάσο.` : `Έχετε ${left} απαντήσεις.`) : esc(says || `${yours}, αλλά η σύνδεση κόπηκε. Ανανεώστε τη σελίδα.`)}</p>
       ${code && pass ? `<div class="code"><span>Κωδικός για άλλη συσκευή</span><strong>${esc(code)}</strong></div>` : ''}<button class="on">${esc(can ? on : 'Πίσω')}</button>`;
     page.querySelector('.on').onclick = () => sheets.back();
   };
