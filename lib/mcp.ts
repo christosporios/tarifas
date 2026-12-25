@@ -36,7 +36,7 @@ import { GUIDE, counts, shifts, visits } from './log';
 import { CUTS, DOUBT, KEEP, ONLY, SPAN, SURE, type Talk, forgive as takeBack, grave, quarrel, transcript, wireless } from './moderate';
 import { COPIES, type Day, FEE, PLAN, RATE, SERVER, money, spent, total } from './money';
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, openCity, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
-import { DEAR, PLAIN } from './passes';
+import { DEAL, DEAR, DRIVEN, PLAIN } from './passes';
 import { sales, sells, testing } from './pay';
 import { barred, named, player } from './player';
 import { voiced } from './prompts';
@@ -171,7 +171,7 @@ export const TOOLS: Record<string, Tool> = {
       const now = Date.now(), hour = hourAt(now), today = dayAt(now), all = city && heads(city), moved = city?.handover;
       return {
         ...(built().length > 1 && { this_city: id, cities: built().map((c) => ({ city: c, open_to_everybody: c === FIRST || s.open.includes(c), driving: run.find((r) => r.city === c)?.now.drivers.length ?? null })) }),
-        settings: { free_licences: s.licences, free_licences_at_most: MOST, finer_pass_for_sale: s.fine, prices: [...PLAIN, DEAR].map((p) => ({ pass: p.fine ? FINER : 'plain', euros: euro(p.cents), hours: p.hours })), driver_radio: !!s.radio, wireless_moderation: s.moderate, wireless_thanks: s.thanks, minutes_between_radio_breaks: s.breaks },
+        settings: { free_licences: s.licences, free_licences_at_most: MOST, finer_pass_for_sale: s.fine, prices: [...PLAIN, DEAR].map((p) => ({ pass: p.fine ? FINER : 'plain', euros: euro(p.cents), hours: p.hours })), once_for_who_has_driven: { hours_driven: DRIVEN / 3600, euros: euro(DEAL.cents), hours: DEAL.hours }, driver_radio: !!s.radio, wireless_moderation: s.moderate, wireless_thanks: s.thanks, minutes_between_radio_breaks: s.breaks },
         ...(city ? {
           waiting: city.waiting, getting_in: city.offered, driving: city.drivers.length, of_them: { for_nothing: all!.free, with_a_code: all!.paid, not_at_the_wheel_or_cut_off: all!.left },
           ...(city.traffic && { other_cars: { now: city.traffic.cars, percent_of_the_usual_number: full(city.traffic.thin, 1) } }),

@@ -6,12 +6,12 @@ import { passes, usage } from '../db/schema';
 import * as FINE from '../src/game/fine.js';
 import { lasts } from '../src/game/lasts.js';
 import { make, read } from './codes';
-import { db } from './db';
+import { db, rows } from './db';
 import { seal, today, type Paid } from './guard';
 import { FINER, HOUR, alone, lay, main, own, put, row } from './hours';
 import { key } from './keys';
 import { post, type Bought } from './mail';
-import { OLD, type Pass } from './passes';
+import { DEAL, DRIVEN, OLD, type Pass } from './passes';
 import { settled } from './settings';
 import { NAME, SITE } from './site';
 
@@ -33,6 +33,13 @@ export const sells = () => !!(key('STRIPE_SECRET_KEY') && key('STRIPE_WEBHOOK_SE
 export const testing = () => /^[a-z]+_test_/.test(key('STRIPE_SECRET_KEY'));
 /** The key with which the browser shows Stripe's form on a page of ours, or nothing. Every player can read it there: so only what is made for that gets out, whatever somebody has pasted, and only if it goes with the other one. */
 export const shown = (k = key('STRIPE_PUBLISHABLE_KEY').trim()) => (/^pk_(test|live)_\w+$/.test(k) && k.startsWith('pk_test_') === testing() ? k : '');
+
+/** How many seconds somebody still has to drive until they get the month for less: 0 from then on, and null once they have had it. Counted here, by what is written down of their shifts, which is never more than the time that has gone by (beat() in lib/play.ts). */
+export async function soon(player: string): Promise<number | null> {
+  const [{ secs, had }] = await rows<{ secs: number; had: boolean }>(sql`select (select coalesce(sum(seconds), 0)::int from sessions where player_id = ${player}) as secs,
+    exists (select from passes where player_id = ${player} and kind = 'paid' and hours = ${DEAL.hours} and cents < ${DEAL.was} and refunded_at is null) as had`);
+  return had ? null : Math.max(0, DRIVEN - secs);
+}
 
 /** Where to pay: url is a page at Stripe, id, secret and key are what its form needs on a page of ours (src/ui/till.js). */
 export type Till = { url: string } | { id: string; secret: string; key: string };

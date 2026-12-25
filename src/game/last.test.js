@@ -22,7 +22,7 @@ function page() {
       record: { note: (n) => notes.push(n), board: none, end: (R, how) => ends.push(how) },
     },
   });
-  f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, streets: async () => {} });
+  f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, can: {}, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, streets: async () => {} });
   Object.defineProperties(f.talk, { on: { value: false }, busy: { value: false } });
   f.answers = new Answers(f), f.refusal = new Refusal(f);
   f.workshop = { board() {}, update() {}, waits() {}, arrive() {}, end() {} };
