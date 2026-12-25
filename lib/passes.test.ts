@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import type Stripe from 'stripe';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
-const { db, rows } = await import('./db'), { grant, revoke, soon } = await import('./pay'), { held } = await import('./hours'), { DEAL, DEAR, DRIVEN, PLAIN, reduced, wanted } = await import('./passes');
+const { db, rows } = await import('./db'), { grant, revoke, soon } = await import('./pay'), { held } = await import('./hours'), { DEAL, DEAR, DRIVEN, PLAIN, REDUCED, reduced, wanted } = await import('./passes');
 const { PAYING, closed, limited } = await import('./guard'), { lasts } = await import('../src/game/lasts.js');
 
 before(async () => {
@@ -52,7 +52,7 @@ test('all are good for as many answers, and one that is bought on top goes on at
     assert.deepEqual([await closed(await held(A)), await next(A)], [null, null]);
   }
 });
-test('whoever has driven for two hours gets the month at the price of the week, once', async () => {
+test('whoever has driven for two hours gets the month for less, once', async () => {
   const { beat, start } = await import('./play'), A = player(), d = await db();
   assert.equal(await soon(A), DRIVEN, 'nobody has heard of them yet');
   const shift = async (ago: number, seconds: number) => {
@@ -67,7 +67,8 @@ test('whoever has driven for two hours gets the month at the price of the week, 
   await shift(9000, 3600);
   assert.equal(await soon(A), 0);
   assert.deepEqual([DEAL, reduced(DEAL), reduced(PLAIN[0]), reduced(PLAIN[1]), wanted(DEAL)], [{ hours: 720, cents: 290, was: 430 }, true, false, false, null], 'only by way of soon()');
-  const id = await buy(A, { hours: '720' }, 290);
+  assert.deepEqual(REDUCED, [DEAL], 'the week costs as much and is no choice beside it');
+  const id = await buy(A, { hours: '720' }, DEAL.cents);
   assert.deepEqual([await left(A), await soon(A)], [720, null]);
   await revoke((await rows<{ payment: string }>(sql`select payment from passes where id = ${id}`))[0].payment);
   assert.equal(await soon(A), 0, 'their money went back, and so they have not had it');

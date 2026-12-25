@@ -4,8 +4,10 @@ import * as FINE from '../src/game/fine.js';
 export type Pass = { hours: number; cents: number; fine?: boolean; was?: number }; // was: the price for everybody else
 export const PLAIN: readonly Pass[] = [{ hours: 168, cents: 290 }, { hours: 720, cents: 430 }];
 export const DEAR: Pass = { hours: FINE.HOURS, cents: FINE.CENTS, fine: true };
-/** The month at the price of the week, once, for whoever has driven for so many seconds and has no pass (soon() in lib/pay.ts). That it is two hours they read on a receipt (src/ui/hud.js). The owner wants it heavily discounted. After VAT and Stripe 1.94 is left of it, which is 314 answers at what one took on 25 December 2026 (lib/money.ts). */
-export const DEAL: Pass = { ...PLAIN[1], cents: PLAIN[0].cents, was: PLAIN[1].cents }, DRIVEN = 2 * 3600;
+/** The month for less, once, for whoever has driven for so many seconds and has no pass (soon() in lib/pay.ts). That it is two hours they read on a receipt (src/ui/hud.js). The price is the owner's choice. After VAT and Stripe 1.94 is left of 2.90, which is 314 answers at what one took on 25 December 2026 (lib/money.ts). */
+export const DEAL: Pass = { ...PLAIN[1], cents: 290, was: PLAIN[1].cents }, DRIVEN = 2 * 3600;
+/** What there is for them: that one, and of the others what costs less still. */
+export const REDUCED: readonly Pass[] = [...PLAIN.filter((p) => p.cents < DEAL.cents), DEAL];
 
 /** What was for sale before there was a week and a month. Until noon of 25 December 2026, with the short one as it was until the day before, then until that evening, and then until these: only for pages that were opened by then and still show it. */
 const BEFORE: readonly Pass[] = [{ hours: 4, cents: 120 }, { hours: 48, cents: 270 }, { hours: 8, cents: 120 }, { hours: 4, cents: 180 }, { hours: 48, cents: 350 }, { hours: 4, cents: 190 }, { hours: 48, cents: 320 }];

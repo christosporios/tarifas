@@ -37,7 +37,7 @@ export const shown = (k = key('STRIPE_PUBLISHABLE_KEY').trim()) => (/^pk_(test|l
 /** How many seconds somebody still has to drive until they get the month for less: 0 from then on, and null once they have had it. Counted here, by what is written down of their shifts, which is never more than the time that has gone by (beat() in lib/play.ts). */
 export async function soon(player: string): Promise<number | null> {
   const [{ secs, had }] = await rows<{ secs: number; had: boolean }>(sql`select (select coalesce(sum(seconds), 0)::int from sessions where player_id = ${player}) as secs,
-    exists (select from passes where player_id = ${player} and kind = 'paid' and hours = ${DEAL.hours} and cents = ${DEAL.cents} and refunded_at is null) as had`);
+    exists (select from passes where player_id = ${player} and kind = 'paid' and hours = ${DEAL.hours} and cents < ${DEAL.was} and refunded_at is null) as had`);
   return had ? null : Math.max(0, DRIVEN - secs);
 }
 

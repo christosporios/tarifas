@@ -341,8 +341,7 @@ export class Talk {
   }
   /** The month for less, for whoever has driven for two hours and has no pass (lib/passes.ts), or nothing. */
   get deal() {
-    const p = this.price && this.can.passes[0];
-    return p && p.was ? p : null;
+    return (this.price && this.can.passes.find((p) => p.was)) || null;
   }
   /** The same, but only once in a player's life: a receipt tells them of it, and from then on it waits on the page about the pass. */
   tells() {

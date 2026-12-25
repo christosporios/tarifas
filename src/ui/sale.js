@@ -81,7 +81,7 @@ export function sale(kind, from, sheets, can, use, buy) {
   const beads = e.querySelector('.beads'), page = e.querySelector('.page');
   if (beads) page.onscroll = () => (beads.style.translate = `0 ${-page.scrollTop}px`); // they belong to the page and go up with it, or they would hang over its words
   use('sale ' + kind);
-  if (!fine && can.passes[0].was) use('sale deal');
+  if (!fine && can.passes.some((p) => p.was)) use('sale deal');
   if (fine || can.plain) void closed().then((no) => no && (use('sale no microphone'), (wrong.textContent ||= refused(true))));
   for (const b of all) b.onclick = async () => {
     const { hours } = b.dataset, was = b.firstChild.textContent;
