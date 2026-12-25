@@ -4,7 +4,7 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 
 | File | What is in it | Who reads it |
 | --- | --- | --- |
-| `city.js` | the facts: where it lies, how large its map is, its folder in `public/`, the colours of its cabs and of its first page | everybody: `CITY` from `#here` |
+| `city.js` | the facts: where it lies, how large its map is, its folder in `public/`, the colours of its cabs and of its first page, what drivers name on the wireless | everybody: `CITY` from `#here` |
 | `roads.js` | what one needs to drive: where shifts start, doors and places, streets that close | page and city server: `ROADS` from `#here` |
 | `ground.js` | what is laid over the pieces of the map: signs, arrows, squares, works | the workers that draw the pieces: `GROUND` from `#ground` |
 | `look.js`, `dress.js` | what the page builds by hand: sights, night, slogans on the walls | the page: `LOOK` from `#look` |

@@ -15,7 +15,7 @@ import { MOMENTS } from '../src/game/moments.js';
 import { EVERY, LIMIT as LOUD, LONGEST } from '../src/game/onair.js';
 import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js';
 import { KEPT, adverts, light, picture, takeDown, words } from './ads';
-import { copied, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries } from './box';
+import { copied, elsewhere, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries, type Lately } from './box';
 import { FIRST } from '../src/cities/signs.js';
 import { IDS, type Id, built, count as heads, everywhere, onAir, putOut, streets } from './city';
 import { SPANS, allow as allowPass, drop as dropPass, everyCode, holders, link, shown } from './codes';
@@ -212,13 +212,14 @@ export const TOOLS: Record<string, Tool> = {
     about: 'How the server that the game runs on is doing: memory, swap, processors and disk now and over the last 1, 7 or 30 days, how the city server copes with traffic and drivers (a thread can only do one thing at a time, and with two processors one thread does it all, with more of them the traffic has threads of its own: how much of the time the busiest one was at work, how much of that it only waited because others had the processors, and the longest moment in which the other cars stood still for everybody, with what it did in each that was longer than half a second: what neither had a processor nor waited for one was spent on something else, like the disk), how big the database is and when it was last copied to somewhere else, how many credits are left at ElevenLabs, without which no passenger answers, and under `look_at` what is running short. No `look_at`: all is well. New versions are built at GitHub. If the server ever has to build one itself, the processors are busy for a few minutes: the calm minutes show what the game alone takes. with_other_machines_percent: how much of the time that it wanted its processors they worked for other customers of the same host, which no other number here shows. In the history: other cars and milliseconds per step are what the city server had to do ten times a second and how long that took it, the small job is one and the same piece of work every minute: when that takes longer than before, the machine itself has become slower, not the game.',
     takes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the history goes') }),
     async run({ days }) {
-      const busy = meter(), web = mark(), before = await ticks(), [b, last, list, base, copy, voice, still] = await Promise.all([look(), lately(), past(days as Range), weight(), copied(), left(), stood(), new Promise((ok) => setTimeout(ok, 1000))]), wrong = [...worries(b, last, copy), ...short(voice)], after = await ticks();
+      const busy = meter(), web = mark(), before = await ticks(), [b, last, list, base, copy, voice, still, others] = await Promise.all([look(), lately(), past(days as Range), weight(), copied(), left(), stood(), elsewhere(), new Promise((ok) => setTimeout(ok, 1000))]), wrong = [...worries(b, last, copy), ...short(voice)], after = await ticks();
       const of = (used: number, all: number) => ({ used_mb: used, of_mb: all, percent: full(used, all) }), percent = (v: number | null) => v === null ? null : full(v, 1);
+      const does = (l: Pick<Lately, 'city' | 'busy' | 'queue' | 'late'>) => ({ most_mb: l.city, at_work_percent: percent(l.busy), waited_for_a_processor_percent: percent(l.queue), longest_standstill_ms: l.late });
       return {
         ...(wrong.length && { look_at: wrong }),
         memory: of(b.memory, b.memoryOf), swap: of(b.swap, b.swapOf), disk: of(b.disk, b.diskOf),
         processors: { count: b.processors, ...brief({ kind: cpus()[0]?.model.trim() }), busy_percent_now: percent(busy()), busy_percent_last_15_minutes: percent(last.cpu), busy_percent_in_calm_minutes_of_the_last_hour: percent(last.calm), with_other_machines_percent: { now: percent(lent(after, before)), since_it_is_on: percent(lent(after)) } },
-        ...(last.city !== null && { city_server_last_15_minutes: { most_mb: last.city, at_work_percent: percent(last.busy), waited_for_a_processor_percent: percent(last.queue), longest_standstill_ms: last.late } }),
+        ...(last.city !== null && { city_server_last_15_minutes: does(last) }), ...(others.length && { those_of_other_cities: Object.fromEntries(others.map((o) => [o.town, does(o)])) }),
         ...(still.length && { longest_standstills_of_the_last_24_hours: still.map((s) => ({ at: when(s.at, 19), ms: s.ms, seconds_after_this_city_server_opened: s.open, ...(s.work !== undefined && { had_a_processor_ms: s.work, waited_for_a_processor_ms: s.queue }), cleared_up_its_memory_ms: s.clearing })) }),
         on_for_days: n1(b.hours / 24), this_web_server_mb: Math.round(process.memoryUsage().rss / 2 ** 20), this_web_server_percent_of_one_processor: { now: percent(used(web)), since_it_opened: percent(used()) },
         database: { mb: n1(base.mb), biggest_tables: base.tables.map((t) => [t.name, n1(t.mb)]), nightly_copy_elsewhere: { last: when(copy.at), ...brief({ mb: copy.mb, trouble: copy.trouble }) } },
@@ -515,9 +516,9 @@ export const TOOLS: Record<string, Tool> = {
   try_moderation: tool({
     title: 'Try the referee of the radio', reads: true, world: true,
     about: `Asks the AI that listens to the radio between drivers what it would say to made-up lines. Nobody gets a strike and nothing is written down. doubt: what Jev says, from 0 to 1; from ${DOUBT} on Claude is asked, first the small one (claude), and if that one thinks it is a strike, or the doubt is ${SURE} or more, the large one, whose verdict counts (last_word). Here both are always asked, so that they can be compared. reaches_last_word false: in the game the large one would not have been asked, and it is no strike whatever it says here.`,
-    takes: z.strictObject({ lines: z.array(z.string().min(1).max(500)).min(1).max(40), before: z.array(z.string().min(1).max(500)).max(6).default([]).describe('What another driver has said just before each of them') }),
-    async run({ lines, before }) {
-      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {})), timed = async <T,>(work: Promise<T>) => { const from = Date.now(); return work.then((v) => ({ ...v, ms: Date.now() - from }), (e) => ({ error: why(e) })); };
+    takes: z.strictObject({ lines: z.array(z.string().min(1).max(500)).min(1).max(40), before: z.array(z.string().min(1).max(500)).max(6).default([]).describe('What another driver has said just before each of them'), city: Where }),
+    async run({ lines, before, city }) {
+      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITIES[city].air), timed = async <T,>(work: Promise<T>) => { const from = Date.now(); return work.then((v) => ({ ...v, ms: Date.now() - from }), (e) => ({ error: why(e) })); };
       return { tried: await Promise.all(lines.map(async (text) => {
         const said = { licence: 7, text }, earlier = before.map((t) => ({ licence: 12, text: t }));
         const [doubt, claude, last] = await Promise.all([timed(S.doubt(text, true)), timed(S.referee(said, earlier)), timed(S.appeal(said, text, earlier))]);
@@ -534,9 +535,10 @@ export const TOOLS: Record<string, Tool> = {
       copy: z.enum(['heard', 'fine', 'microphone']).default('fine').describe('What is written down: the copy that the other drivers hear, the finer one that only the check gets, or the microphone itself'),
       expected: z.array(z.string().min(1).max(50)).max(100).optional().describe('Words that they probably say, in place of the ones in use. An empty list: no hints'),
       model: z.string().regex(/^[\w.-]{1,60}$/).optional().describe('Of ElevenLabs, in place of the one in use'),
+      city: Where,
     }),
-    async run({ recording, copy, expected, model }) {
-      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}));
+    async run({ recording, copy, expected, model, city }) {
+      const S = services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITIES[city].air);
       return { heard: (await understood(lines(await file(recording, HEARD)), { copy, terms: expected, model }, S)).map((l) => ({ ...l, secs: n1(l.secs) })) };
     },
   }),

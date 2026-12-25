@@ -17,5 +17,6 @@ export default {
   quarters: [],
   small: { x: -11325, z: -8235, size: 25200, picture: '/icons/thessaloniki.svg' },
   heart: { x: 300, z: -500, round: 2000 },
+  air: { city: 'Thessaloniki', meet: 'στην Καμάρα', names: ['Εγνατία', 'Τσιμισκή', 'Καμάρα', 'Αριστοτέλους', 'Λευκός Πύργος', 'Τούμπα', 'Καλαμαριά', 'Λαδάδικα'] },
   files: 'thessaloniki/',
 };
