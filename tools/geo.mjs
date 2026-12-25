@@ -1,7 +1,7 @@
 // Shared constants and helpers for the map pipeline: where the city lies, and what grid.mjs has for all of them. Which city: see src/here/.
 // World space: x = metres east, z = metres SOUTH (north is -z), y = up. Origin: the middle of the city, in Athens Syntagma.
 import { CITY } from '#here';
-import { CELL, CHUNK } from './grid.mjs';
+import { CELL, CHUNK, rnd } from './grid.mjs';
 export * from './grid.mjs';
 
 export const LAT0 = CITY.lat;

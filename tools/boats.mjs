@@ -5,8 +5,6 @@ import * as G from './geo.mjs';
 const CELL = 0.5, TILE = 256, N = TILE / CELL; // a raster of the water, made where somebody asks
 const WET = 1, REACH = 70, PIER = 1.2; // half as wide as piers are drawn
 export const [SAIL, MOTOR, SMALL, LARGE] = [0, 1, 2, 3];
-/** Where the large yachts are, and the port, where nobody moors a small boat: x, z, how far around; and at which share of the quays there are none. */
-const RICH = [[-4600, 4830, 420, 0.6], [-7560, 4330, 330, 0.8]], PORT = [-8700, 3200, 900];
 /** Is it in this harbour? Some outlines have the water in them, others only the quays. */
 const within = (ring, [x, z]) => G.pointInRing(x, z, ring) || ring.some(([ax, az], i) => {
   const [bx, bz] = ring[(i + 1) % ring.length], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
@@ -52,8 +50,8 @@ function kindOf(long, dice) {
   return dice < 0.56 ? SAIL : MOTOR;
 }
 
-/** coast: from `sea` in south.mjs, water: from `water` there, ships: outlines of what lies there already. Gives [x, z in decimetres, where the bow points in thousandths, kind, length in decimetres] for each. */
-export function boats(coast, water, ships) {
+/** coast: from `sea` in coast.mjs, water: from `water` there, ships: outlines of what lies there already, rich and port: see `boats` in cities/athens.mjs. Gives [x, z in decimetres, where the bow points in thousandths, kind, length in decimetres] for each. */
+export function boats(coast, water, ships, { rich: RICH = [], port: PORT = [0, 0, 0] } = {}) {
   const { wet, take } = waters({ piers: [...coast.piers, ...ships.map((pts) => ({ pts, area: true }))] }, water), out = [], { piers, marinas } = coast;
   const sides = [coast.ring.slice(0, -3), ...[...coast.islands, ...piers.filter((p) => p.area).map((p) => p.pts)].map((r) => [...r, r[0]]), ...piers.filter((p) => !p.area).map((p) => p.pts)];
   const posts = piers.flatMap((p) => p.pts), moors = (p) => !near(PORT, p) && (marinas.some((r) => within(r, p)) || posts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 45));

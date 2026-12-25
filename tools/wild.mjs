@@ -4,8 +4,6 @@ import * as G from './geo.mjs';
 
 const C = 5; // metres, a square of the grid that it is looked for on
 const LARGE = 9000, PLOT = 900; // square metres that a piece must have
-const SUBURBS = -4800; // west of this are Piraeus and its workshops, where a small empty place is a yard
-const PORT = [[-8600, 3300, 1150], [-9700, 3400, 900], [-10500, 2500, 1300]]; // here it is all concrete: x, z, how far around
 export const [EARTH, GRASS] = [8, 9]; // as in cover.bin
 
 const bounds = (pts) => pts.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
@@ -48,8 +46,8 @@ function patches(x, z, wide) {
 const isEarth = (x, z) => 0.75 * patches(x, z, 80) + 0.25 * patches(x, z, 23) > 0.54;
 
 /** Where to look, and what is there: lines [ax, az, bx, bz, how far from it nothing grows], boxes of houses, rings where the map does say what
-    there is, and whether a place is in the water. Gives [{ kind, rings, bb }]. */
-export function wild({ x0, z0, wide, deep }, { lines, boxes, rings, wet }) {
+    there is, and whether a place is in the water. port: [x, z, how far around] where all of it is concrete. suburbs: a small empty place west of that is a yard. Gives [{ kind, rings, bb }]. */
+export function wild({ x0, z0, wide, deep }, { lines, boxes, rings, wet, port = [], suburbs = -Infinity }) {
   const nx = Math.ceil(wide / C), nz = Math.ceil(deep / C), free = new Uint8Array(nx * nz).fill(1), X = (q) => x0 + ((q % nx) + 0.5) * C, Z = (q) => z0 + (Math.floor(q / nx) + 0.5) * C;
   const clear = (ax, az, bx, bz, taken) => {
     const i0 = Math.max(0, Math.floor((ax - x0) / C)), i1 = Math.min(nx - 1, Math.floor((bx - x0) / C)), j0 = Math.max(0, Math.floor((az - z0) / C)), j1 = Math.min(nz - 1, Math.floor((bz - z0) / C));
@@ -64,7 +62,7 @@ export function wild({ x0, z0, wide, deep }, { lines, boxes, rings, wet }) {
   }
   for (const [ax, az, bx, bz] of boxes) clear(ax - 3, az - 3, bx + 3, bz + 3, () => true);
   for (const ring of rings) clear(...bounds(ring), (x, z) => G.pointInRing(x, z, ring));
-  for (const [x, z, r] of PORT) clear(x - r, z - r, x + r, z + r, (px, pz) => Math.hypot(px - x, pz - z) < r);
+  for (const [x, z, r] of port) clear(x - r, z - r, x + r, z + r, (px, pz) => Math.hypot(px - x, pz - z) < r);
   clear(x0, z0, x0 + wide, z0 + deep, wet);
 
   const out = [];
@@ -75,7 +73,7 @@ export function wild({ x0, z0, wide, deep }, { lines, boxes, rings, wet }) {
       const q = piece[n], i = q % nx;
       for (const [r, there] of [[q - 1, i > 0], [q + 1, i < nx - 1], [q - nx, q >= nx], [q + nx, q + nx < free.length]]) if (there && free[r]) (free[r] = 0), piece.push(r);
     }
-    if (piece.length * C * C < (X(k) > SUBURBS ? PLOT : LARGE)) continue;
+    if (piece.length * C * C < (X(k) > suburbs ? PLOT : LARGE)) continue;
     for (const [kind, squares] of [[GRASS, piece], [EARTH, piece.filter((q) => isEarth(X(q), Z(q)))]]) {
       const all = outlines(squares, nx).map((r) => soft(r).map(([i, j]) => [x0 + i * C, z0 + j * C]));
       if (all.length) out.push({ kind, rings: all, bb: bounds(all.flat()) });

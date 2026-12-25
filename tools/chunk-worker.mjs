@@ -3,10 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parentPort, workerData } from 'node:worker_threads';
 import ClipperLib from 'clipper-lib';
+import { PLACE } from './cities/index.mjs';
 import * as G from './geo.mjs';
 import { CLOSED, ctDifference, ctIntersection, ctUnion, offset, op, OPEN, orient, ribbons, SC, slice, toC, tree, triangles } from './clip.mjs';
 import { decksOf, onGround } from './decks.mjs';
-import { MULBERRY, OASA, OLEANDER, ORANGE, PALM, PLANE } from './streets.mjs';
+import { BUSES, MULBERRY, OLEANDER, ORANGE, PALM, PLANE } from './streets.mjs';
 import { posts } from './posts.mjs';
 import { graves } from './cemetery.mjs';
 import { BOARD } from './signs.mjs';
@@ -379,7 +380,7 @@ function build(c) {
         runLine(e, s * side, from, to, 3, 1.5, 0.22, 1);
         for (let d = from + 14; d < to - 8; d += 95) {
           const [x, z, dx, dz] = along(e.pts, d);
-          for (const [a, b, u, v] of OASA) line(x - dz * s * mid + s * (dx * b - dz * a), z + dx * s * mid + s * (dz * b + dx * a), x - dz * s * mid + s * (dx * v - dz * u), z + dx * s * mid + s * (dz * v + dx * u), 0.13, 1, upOn(e));
+          for (const [a, b, u, v] of BUSES) line(x - dz * s * mid + s * (dx * b - dz * a), z + dx * s * mid + s * (dz * b + dx * a), x - dz * s * mid + s * (dx * v - dz * u), z + dx * s * mid + s * (dz * v + dx * u), 0.13, 1, upOn(e));
         }
       }
     }
@@ -788,7 +789,7 @@ parentPort.on('message', (c) => {
   }
   if (c.station) {
     const [x, z] = [G.X0, G.Z0].map((o, i) => o + Math.floor(((i ? c.station.z : c.station.x) - o) / G.CHUNK) * G.CHUNK);
-    return parentPort.postMessage({ station: c.station, at: (c.station.open ? fitted : place)(c.station, { edges: c.edges, lights: c.posts, shut: c.shut, ...paved(c.edges, x, z), inB: houses(c.buildings) }) });
+    return parentPort.postMessage({ station: c.station, at: (c.station.open ? fitted : place)(c.station, { edges: c.edges, lights: c.posts, shut: c.shut, posts: PLACE.metro.posts, ...paved(c.edges, x, z), inB: houses(c.buildings) }) });
   }
   if (c.ask) {
     const { roadDist } = paved(c.edges, G.X0 + c.i * G.CHUNK, G.Z0 + c.j * G.CHUNK), stalls = c.pois.filter((p) => p.kind === 3);
