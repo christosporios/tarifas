@@ -1,9 +1,9 @@
-// What is painted and hung for whoever drives along a wide street: arrows on the lanes before the lights, and which of the blue boards hang over the lanes and not beside them. And where the cinemas are.
+// What is painted and hung for whoever drives along a wide street: arrows on the lanes before the lights, which of the blue boards hang over the lanes and not beside them, and what else they say. And where the cinemas are.
 // All of it is worked out from the map as it is, so public/map and public/south stay as they are, or everybody would download them again:  node tools/avenues.mjs
 // Writes src/cities/athens/avenues-map.js; src/world/avenues.js and cinema.js put it into the pieces of the map as they come in.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHUNK, X0, Z0 } from './geo.mjs';
+import { CHUNK, toX, toZ, X0, Z0 } from './geo.mjs';
 import { liftAt } from '../src/game/decks.js';
 import { everything } from './dividers.mjs';
 
@@ -76,6 +76,40 @@ export function over(nav) {
   }
   return { out, boards };
 }
+// Where districts of the south have their middle: Greek, Latin, longitude, latitude. The boards of the map (tools/signs.mjs) are older than the south and send everybody to Piraeus and Glyfada, past all of these.
+const DISTRICTS = [
+  ['Ν. Σμύρνη', 'N. Smyrni', 23.7147, 37.9447], ['Π. Φάληρο', 'P. Faliro', 23.701, 37.931], ['Καλλιθέα', 'Kallithea', 23.702, 37.956], ['Μοσχάτο', 'Moschato', 23.681, 37.954], ['Ταύρος', 'Tavros', 23.696, 37.965], ['Δάφνη', 'Dafni', 23.737, 37.95],
+  ['Αγ. Δημήτριος', 'Ag. Dimitrios', 23.734, 37.934], ['Ηλιούπολη', 'Ilioupoli', 23.76, 37.9315], ['Άλιμος', 'Alimos', 23.7237, 37.9105], ['Αργυρούπολη', 'Argyroupoli', 23.75, 37.904], ['Ελληνικό', 'Elliniko', 23.746, 37.893], ['Γλυφάδα', 'Glyfada', 23.753, 37.865],
+  ['Πειραιάς', 'Pireas', 23.6465, 37.943], ['Νίκαια', 'Nikea', 23.646, 37.966], ['Κερατσίνι', 'Keratsini', 23.62, 37.963], ['Δραπετσώνα', 'Drapetsona', 23.625, 37.948], ['Ρέντης', 'Rentis', 23.668, 37.962],
+].map(([greek, latin, lon, lat]) => ({ greek, latin, x: toX(lon), z: toZ(lat) }));
+const SOON = [40, 380], CLOSE = [500, 2700], LINES = 3, ROUND = [1.7, 400], BEHIND = -0.1; // metres: from the board to where one turns off, and to the district. How many lines a board has room for. And no longer a way there than so many times the straight line, and so much. BEHIND: the cosine from which on it lies behind the driver, where a board would only puzzle
+// The board on Syngrou before the last way across to the other side: it goes under the avenue and round, too far for the rule above, but there is no other.
+const ACROSS = { '-2800 3248': 'Ν. Σμύρνη' };
+/** What else a board has to say: the districts for which one leaves the avenue to the right soon after it, by the shortest way. By where its post is, lines as in tools/signs.mjs. */
+export function ways(nav) {
+  const out = {}, goals = DISTRICTS.map((d) => ({ ...d, to: nav.nearest(d.x, d.z, 250, (e) => e.main) }));
+  for (const [head, i, j] of pieces()) for (const [sx, sz, a, on] of head.traffic || []) {
+    if (on[0][0] !== 10 || on[0][1].length >= LINES || on[0][1].some(([way]) => way === 'r')) continue;
+    const x = X0 + i * CHUNK + sx / 50, z = Z0 + j * CHUNK + sz / 50, u = cos(a / 1000), v = sin(a / 1000), from = nav.nearest(x, z, 14, (e) => e.cls <= 2 && abs(((q) => q[2] * u + q[3] * v)(nav.at(e, e.len / 2, 1))) > 0.8);
+    if (!from) continue;
+    const near = goals.filter((d) => d.to && !on[0][1].some((l) => l[1] === d.greek)).flatMap((d) => {
+      const far = hypot(d.x - x, d.z - z), only = ACROSS[spot(x, z)] === d.greek, way = far > CLOSE[0] && far < CLOSE[1] && ((d.x - x) * u + (d.z - z) * v) / far > (only ? -1 : BEHIND) && nav.route(from, a / 1000, d.to);
+      if (!way || (!only && way.dist > far * ROUND[0] + ROUND[1])) return [];
+      let gone = 0;
+      for (const [k, { e, dir }] of way.legs.entries()) {
+        if (k) {
+          const [, , p, q] = nav.at(e, Math.min(e.len / 2, 12), dir), turn = (atan2(u * q - v * p, u * p + v * q) * 180) / Math.PI;
+          if (abs(turn) > 30 || e.cls > from.e.cls + 2) return turn > 8 && turn < 150 && gone > SOON[0] && gone < SOON[1] ? [{ d, far: only ? 0 : far }] : [];
+        }
+        gone += k ? e.len : dir > 0 ? e.len - from.s : from.s;
+        if (gone > SOON[1]) return [];
+      }
+      return [];
+    }).sort((p, q) => p.far - q.far).slice(0, LINES - on[0][1].length);
+    if (near.length) out[spot(x, z)] = near.map(({ d }) => ['r', d.greek, d.latin]);
+  }
+  return out;
+}
 // Cinemas under the open sky: they play in summer only. The map does not say which ones these are.
 const OPEN_AIR = ['Σινέ Παρί', 'Ζέφυρος', 'ΒΟΞ', 'Παναθήναια', 'Cine Αθηναία', 'Σινέ Άνεσις (Θερινός)', 'Ελληνίς Cinemax', 'Όασις', 'Αλέκα', 'Cine Αργυρούπολη'];
 /** Every cinema of the map: [x, z in dm, name, 1 if it is an open-air one]. Many are among the shops too, and those stand at the right wall. */
@@ -97,11 +131,12 @@ function* pieces() {
 export const spot = (x, z) => `${round(x)} ${round(z)}`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const nav = everything(), rows = arrows(nav), { out, boards } = over(nav), films = cinemas();
+  const nav = everything(), rows = arrows(nav), { out, boards } = over(nav), films = cinemas(), more = ways(nav);
   fs.writeFileSync(at('src/cities/athens/avenues-map.js'), `// Written by tools/avenues.mjs, which says what the numbers mean.
 export const ARROWS = ${JSON.stringify(rows)};
 export const OVER = ${JSON.stringify(out)};
 export const CINEMAS = ${JSON.stringify(films)};
+export const WAYS = ${JSON.stringify(more)};
 `);
-  console.log(rows.reduce((s, r) => s + r[4].length * (r[5] ? 2 : 1), 0), 'arrows in', rows.length, 'rows;', Object.keys(out).length, 'of', boards, 'boards hang over the lanes;', films.length, 'cinemas');
+  console.log(rows.reduce((s, r) => s + r[4].length * (r[5] ? 2 : 1), 0), 'arrows in', rows.length, 'rows;', Object.keys(out).length, 'of', boards, 'boards hang over the lanes;', films.length, 'cinemas;', Object.keys(more).length, 'boards name a district');
 }
