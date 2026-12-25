@@ -262,6 +262,7 @@ export default {
   courts: [],
   wild: {
     suburbs: -5250,
+    lawn: (x, z) => quay(x, z) === 'walk',
     port: [[-500, -90, 260], [-1000, -420, 520], [-1700, -560, 520], [-2350, -760, 480]],
   },
   boats: {
