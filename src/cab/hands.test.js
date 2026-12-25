@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, location: { search: '' }, document: { createElement: () => ({ getContext: () => null }) } });
-const { dress, FINGERS, rings, shape, talon } = await import('./hands.js'), { buildHands, Fingers, held, PIVOT, POSES } = await import('./fingers.js'), { rounder, skinned, unpack } = await import('./flesh.js'), { V } = await import('./kit.js');
+const { dress, FINGERS, mirrored, rings, shape, talon } = await import('./hands.js'), { buildHands, Fingers, held, PIVOT, POSES } = await import('./fingers.js'), { rounder, skinned, tint, unpack } = await import('./flesh.js'), { V } = await import('./kit.js');
 
 const file = readFileSync(new URL('./hand/shape.bin', import.meta.url)), plain = unpack(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)), round = rounder(plain);
 const model = () => ({ ...plain, flesh: skinned(round), plain: skinned(plain) });
@@ -109,4 +109,14 @@ test('a hand becomes a woman\'s and a man\'s again, and never lets go of the rim
   assert.ok(most > 0.0009 && most < FINGERS[3][4] / 2);
   shape(g, false);
   assert.deepEqual(p.array, was);
+});
+
+test('old iPhones: the picture gives its colours to the corners of both hands at once', () => {
+  const m = model(), { flesh } = m, { uv } = flesh.attributes, color = new THREE.BufferAttribute(new Float32Array(uv.count * 3), 3), i = 100;
+  flesh.setAttribute('color', color);
+  const still = held(m, flesh, true), other = mirrored(still);
+  tint(flesh, (u, v) => [255 * u, 255 * v, 255]);
+  for (const g of [still, other]) assert.equal(g.attributes.color, color);
+  assert.ok(Math.abs(new THREE.Color().fromArray(color.array, i * 3).convertLinearToSRGB().r - uv.getX(i)) < 1e-3);
+  assert.equal(color.array[i * 3 + 2], 1);
 });
