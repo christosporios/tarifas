@@ -79,6 +79,21 @@ test('buses keep to streets they fit on, trolleys to their wires, and the others
   if (wired) assert.ok(seen[TROLLEY].size > 4 && without < under * 0.05, `${seen[TROLLEY].size} trolleys, ${without} of ${under} times without wires`);
 });
 
+test('at Κηφισίας and Αλεξάνδρας nobody waits all evening: who stops at red leaves the junction to those who have green', () => {
+  const since = new Map();
+  let longest = 0, kept = 0;
+  stand(2363, -1252, 18, 480, (flow, k) => {
+    if (k % 10) return;
+    for (const c of flow.cars) {
+      const L = c.route[c.i], was = since.get(c), d = L.sig ? L.sig.s - c.s - c.len / 2 : -9;
+      if (d > 0 && c.v < 0.1 && flow.state(L) === 2 && c.boxes?.some(([, T]) => c.route.indexOf(T) > c.i)) kept++;
+      if (!was || c.halt || Math.hypot(c.x - was.x, c.z - was.z) > 6) since.set(c, { k, x: c.x, z: c.z });
+      else longest = Math.max(longest, (k - was.k) / 10);
+    }
+  });
+  assert.equal(kept, 0);
+  assert.ok(longest < 240, `somebody has waited for ${longest} s`);
+});
 test('it flows at the busiest hour, where the queues are longest', { timeout: 240_000 }, () => {
   for (const [name, x, z] of [['Σύνταγμα', 66, 6], ['Πανεπιστημίου', -114, -483], ['Αλεξάνδρας', 1160, -1387], ['Περσεφόνης', -1838, -127]]) {
     let v = 0, n = 0, over = 0, touched = 0;
