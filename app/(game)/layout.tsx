@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { connection } from 'next/server';
 import { ABOUT, NAME, shared } from '@/lib/site';
+import { latest } from '@/lib/updates';
 import '../../src/ui/style.css';
 
 export const metadata: Metadata = {
@@ -11,9 +13,12 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, viewportFit: 'cover', themeColor: '#0d1016' };
 
-export default function GameLayout({ children }: { children: React.ReactNode }) {
+/** data-news: the last thing that is new in the game. It stands in the page, so that the menu does not wait for an answer. */
+export default async function GameLayout({ children }: { children: React.ReactNode }) {
+  await connection(); // at every visit, and not once when the page is built
+  const news = await latest();
   return (
-    <html lang="el">
+    <html lang="el" data-news={news ? JSON.stringify(news) : undefined}>
       <body>{children}</body>
     </html>
   );

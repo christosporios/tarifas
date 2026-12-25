@@ -49,22 +49,6 @@ export async function ahead(renderer, target, scene, camera, later) {
   }
 }
 
-/** The same for a card that loses all it has when much is asked of it at once: two at a time, and no more once go() says no. */
-export async function gently(renderer, target, scene, camera, go) {
-  const all = [];
-  scene.traverseVisible((o) => DRAWN(o) && all.push(o));
-  const queue = all.values();
-  await Promise.all([1, 2].map(async () => {
-    for (const o of queue) {
-      if (!go()) return;
-      renderer.setRenderTarget(target);
-      const made = renderer.compileAsync({ traverse: (f) => f(o), traverseVisible() {} }, camera, scene);
-      renderer.setRenderTarget(null);
-      await Promise.race([made, breath(LONG / 3)]);
-      await breathe();
-    }
-  }));
-}
 /** Whether it is within a camera's view. How large it is gets worked out for that, and is forgotten again: it may still grow. */
 function within(sight, o) {
   if (!o.frustumCulled || o.isSprite) return true;

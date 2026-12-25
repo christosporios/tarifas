@@ -1,6 +1,7 @@
 import { SIDES, bare, el, esc, euro, keyList, sideOf } from './bits.js';
 import { Menu } from './menu.js';
 import { hold } from './touch.js';
+import { SYSTEM } from './where.js';
 import { PAGE } from '../game/follow.js';
 import { brief } from '../game/onair.js';
 
@@ -10,6 +11,11 @@ const BROKEN = {
   flat: 'Ο browser σας δεν δείχνει τρισδιάστατα γραφικά. Ανοίξτε την «επιτάχυνση υλικού» (hardware acceleration) στις ρυθμίσεις του και ξαναδοκιμάστε, ή παίξτε από άλλον browser.',
   net: 'Η πόλη δεν φορτώνει. Δείτε αν έχετε σύνδεση και ξαναδοκιμάστε.',
 };
+/** Where the way to the switch is known. to: its address. */
+const FLAT = (to) => `<p>Ο browser σας δεν χρησιμοποιεί την κάρτα γραφικών, και χωρίς αυτήν το ταξί δεν κινείται.</p>
+  <ol><li>Ανοίξτε σε νέα καρτέλα τη διεύθυνση<button><b>${to}</b><span>Αντιγραφή</span></button></li>
+  <li>Ενεργοποιήστε εκεί την επιτάχυνση γραφικών (graphics acceleration).</li>
+  <li>Κλείστε όλα τα παράθυρα του browser και ξαναμπείτε. Αν ήταν ήδη ενεργή, φτάνει αυτό.</li></ol>`;
 
 const LOUD = '<svg class="loud" viewBox="0 0 20 16" aria-hidden="true"><path class="box" d="M1 5.5h3L8.5 1.5v13L4 10.5H1Z"/><path d="M11.5 5q2.2 3 0 6"/><path d="M14.5 2.7q4 5.3 0 10.6"/></svg>';
 export class Hud {
@@ -22,7 +28,7 @@ export class Hud {
     this.st = el('div', 'stats');
     this.rc = el('div', 'receipt');
     this.kb = el('div', 'keys', '<button class="help" aria-expanded="false"><kbd>?</kbd>Πλήκτρα</button><a class="onair" target="_blank" rel="noopener" hidden></a>' +
-      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><div class="hint"></div>`);
+      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><a class="onair insta update" target="_blank" hidden></a><div class="hint"></div>`);
     this.hint = this.kb.lastChild;
     this.hp = el('div', 'allkeys', keyList());
     this.kb.firstChild.onclick = () => (this.kb.firstChild.blur(), this.help());
@@ -246,6 +252,18 @@ export class Hud {
     a.hidden = !on;
     this.opens(a, () => this.onFollow?.('drive'));
   }
+  /** What is new in the game, in the same place (game/updates.js). late: this page was open before that and has to be loaded again to have it, which is what one press does. Otherwise it opens the page about it. */
+  update(what) {
+    const a = this.kb.children[3];
+    a.hidden = !what;
+    if (!what) return;
+    a.classList.toggle('late', what.late);
+    a.innerHTML = `<kbd>O</kbd><i><b>Νέο</b> ${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
+    if (!what.late) return (a.href = '/nea'), this.opens(a, () => this.onUpdate?.());
+    a.removeAttribute('href');
+    a.onclick = () => this.onUpdate?.();
+    a.onpointerup = (e) => e.isPrimary || this.onUpdate?.(); // see opens
+  }
   opens(a, then) {
     a.onclick = () => (a.blur(), then());
     // with the other thumb on the wheel or the gas there is no click
@@ -315,8 +333,9 @@ export class Hud {
   }
   /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all, or no city. */
   broken(why = 'much') {
-    const b = el('div', 'broken', `<p>${BROKEN[why]}</p><button class="go">Ξανά</button>`);
-    b.lastChild.onclick = () => location.reload();
+    // The page may be loaded again as often as one likes, it stays without the card until the whole browser starts anew: on 25 Dec 2026 somebody tried twelve times in ten minutes
+    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p><button class="go">Ξανά</button>`), press = b.querySelector('button');
+    press.onclick = how ? async () => (press.lastChild.textContent = (await navigator.clipboard?.writeText(how).then(() => true, () => false)) ? 'Αντιγράφηκε' : 'Γράψτε την εσείς') : () => location.reload();
     this.root.append(b);
   }
 }

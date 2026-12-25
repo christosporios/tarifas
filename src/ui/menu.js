@@ -2,7 +2,7 @@
 import { called, driver } from '../game/driver.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
-import { restarted } from '../level.js';
+import { CALM, restarted } from '../level.js';
 import { CREST, bare, el, esc, euro, keyList } from './bits.js';
 import { dots } from './cabs.js';
 import { codeForm } from './code.js';
@@ -25,6 +25,7 @@ const HOW = `<div class="page"><h2>Πώς παίζεται</h2><ol>
   <li>Τον πάτε εκεί που λέει, από τις ταμπέλες και από μνήμης. GPS δεν έχει.</li>
   <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-touch">«Βέλος ως εκεί»</span> και ακολουθήστε το βέλος, με μισή κούρσα. Στην πρώτη είναι δωρεάν.</li></ol>
   <p class="all for-keys">${keyList()}</p></div>`;
+const NEWS = '<div class="page"><h2>Τα νέα</h2><div></div><p class="small" hidden><a href="/nea" target="_blank">Όλα τα νέα</a></p></div>';
 const OWN = `<div class="page"><h2>Δικά σας κλειδιά</h2><form class="own" method="post" action="/talk/keys">
   <div class="enter"><p>Οι πελάτες σάς απαντούν με τα δικά σας credits. Θέλει λογαριασμό στην Anthropic και στην ElevenLabs. Πληρώνετε εκεί όσα λέτε: γύρω στο 1,5 σεντ η απάντηση, συν τη φωνή.</p>
   <label for="k-anthropic">Κλειδί Anthropic</label> <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">Πού το βρίσκω</a>
@@ -57,21 +58,23 @@ export class Menu {
   /** hud: what the game has given it to call, onAllow and the others. was: the shift to go back to, or null. start(again). */
   constructor(hud, start, was) {
     Object.assign(this, { hud, start, again: !!was, fit: false, going: false, may: false, can: null });
+    const last = JSON.parse(document.documentElement.dataset.news || 'null'); // what is new in the game: app/(game)/layout.tsx
     const m = (this.e = el('div', 'menu', `
       <div class="panel">
         <div class="about"><h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
-        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή Αθήνα, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p></div>
+        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή Αθήνα, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
+        ${last?.fresh ? `<a class="fresh" href="/nea" data-page="news"><b>Νέο</b><span>${esc(last.title)}</span></a>` : ''}</div>
         <div class="set">
         <p class="pal" role="status"></p>
         <section class="pass" hidden></section>
         ${was ? old(was) : ''}
         ${DEAF ? `<a class="chrome with-talk" href="${esc(chrome())}">Άνοιγμα στον Chrome</a>` : ''}
-        <div class="begin"><div class="road">${hud.follows ? TOW : ''}${CAB}</div><button class="start"></button>${was ? '<button class="other" disabled></button>' : ''}</div>
+        <div class="begin${CALM ? ' calm' : ''}"><div class="road">${hud.follows ? TOW : ''}${CAB}</div><button class="start"></button>${was ? '<button class="other" disabled></button>' : ''}</div>
         <button class="dumb" hidden>Οδηγήστε χωρίς κουβέντα</button>
         <p class="need" role="status"></p>
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><p>&nbsp;</p><div class="tickets two">${BLANK}${BLANK}</div></section>
-        <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a><button data-page="code">Έχω κωδικό</button><button data-page="own" hidden>Τα κλειδιά σας</button><button class="who"></button></nav>
+        <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="own" hidden>Τα κλειδιά σας</button><button class="who"></button></nav>
         <p class="foot"><a href="mailto:${MAIL}">Email</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a></p></div>
       </div>
       <div class="city"><figure class="others" hidden><figcaption></figcaption><div class="athens"></div></figure></div>`));
@@ -87,8 +90,8 @@ export class Menu {
       this.progress(0);
       hud.onAgain?.(this.again);
     };
-    for (const b of m.querySelectorAll('.more [data-page]')) b.onclick = (e) => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey) return; // «Πώς παίζεται» is a link, so that search engines find the page behind it: whoever wants that in a new tab gets it
+    for (const b of m.querySelectorAll('[data-page]')) b.onclick = (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return; // «Πώς παίζεται» and «Τα νέα» are links, so that search engines find the pages behind them: whoever wants one in a new tab gets it
       e.preventDefault();
       this.page(b.dataset.page, b);
     };
@@ -119,6 +122,7 @@ export class Menu {
     const { again, fit, going, can } = this, b = this.at('.start'), other = this.at('.other'), pays = can?.paid || can?.own;
     this.e.classList.toggle('again', again);
     b.classList.toggle('fit', fit);
+    b.classList.toggle('going', going);
     b.textContent = going ? (!fit ? 'Μπαίνετε μόλις φορτώσει' : can?.think ? 'Περιμένει το μικρόφωνο…' : 'Μια στιγμή…') : again ? (pays ? 'Συνέχεια' : 'Συνεχίστε δωρεάν') : pays ? 'Ξεκινήστε τη βάρδια' : 'Παίξτε δωρεάν';
     if (other) (other.textContent = again ? 'Νέο παιχνίδι' : 'Παλιά βάρδια'), (other.disabled = !fit || going);
   }
@@ -154,7 +158,7 @@ export class Menu {
     this.at('.begin').style.setProperty('--done', p.toFixed(3));
     this.at('.road small').textContent = `${Math.round(p * 100)}%`;
     const tow = this.at('.tow:not(.on)');
-    if (tow && p >= ROOM) tow.classList.add('on'), this.hud.onFollows?.();
+    if (tow && p >= ROOM && (this.going || !CALM)) tow.classList.add('on'), this.hud.onFollows?.();
     this.label();
   }
   ready() {
@@ -189,7 +193,7 @@ export class Menu {
     this.at('[data-page=code]').hidden = !!paid || DEAF;
     if (DEAF) this.at('.chrome').href = chrome();
     this.at('[data-page=own]').hidden = !own; // whoever has none yet finds the way on the page for codes
-    if (!this.need.classList.contains('no')) this.need.textContent = [{ card: 'Τα γραφικά ζορίστηκαν και ξαναφόρτωσαν πιο ελαφριά.', map: 'Ο χάρτης ανανεώθηκε.' }[restarted], think && beforehand(!!paid || friend || own)].filter(Boolean).join(' ');
+    if (!this.need.classList.contains('no')) this.need.textContent = [{ card: 'Τα γραφικά ζορίστηκαν και ξαναφόρτωσαν πιο ελαφριά.', map: 'Ο χάρτης ανανεώθηκε.', update: 'Έχετε τη νέα έκδοση.' }[restarted], think && beforehand(!!paid || friend || own)].filter(Boolean).join(' ');
     this.label();
     this.letter(paid);
   }
@@ -243,6 +247,7 @@ export class Menu {
     const { hud } = this;
     hud.onUse?.(code ? 'code from a letter' : 'menu ' + kind);
     if (kind === 'how') return void this.sheets.show('how', from, HOW);
+    if (kind === 'news') return void this.news(this.sheets.show('news', from, NEWS));
     if (kind === 'own') return this.own(this.sheets.show('own', from, OWN));
     const e = this.sheets.show('code', from, `<div class="page"><h2>Έχω κωδικό</h2><p>${code ? 'Με το κουμπί έρχεται εδώ το πάσο σας. Αν παίζετε με αυτό αλλού, εκεί σταματάει.' : 'Σας τον έδωσε φίλος, ή τον έχετε από την πληρωμή σας σε άλλη συσκευή.'}</p></div>`);
     e.querySelector('.page').append(codeForm(async (text) => {
@@ -253,6 +258,13 @@ export class Menu {
     }, true, code));
     e.querySelector('.page').append(el('p', 'small', 'Οι πελάτες απαντούν και με δικά σας κλειδιά Anthropic και ElevenLabs. <button type="button">Βάλτε τα εδώ</button>'));
     e.querySelector('.small button').onclick = () => this.page('own', from);
+  }
+  /** What is new in the game. The whole list has a page of its own, app/(text)/nea. */
+  async news(e) {
+    const list = await fetch('updates').then((r) => r.json()).catch(() => null), into = e.querySelector('.page > div');
+    into.innerHTML = list?.map((u) => `<article><time>${u.day}</time><h3>${esc(u.title)}</h3>${u.html}</article>`).join('') || '<p>Δεν ήρθαν. Ξαναδοκιμάστε σε λίγο.</p>';
+    for (const a of into.querySelectorAll('a')) a.target = '_blank'; // nobody leaves a page that is still loading
+    into.nextSibling.hidden = !(list?.length >= 8); // here are the last eight
   }
   /** The form for the driver's own keys. */
   own(e) {

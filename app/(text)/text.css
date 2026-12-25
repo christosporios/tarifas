@@ -20,4 +20,7 @@ th { padding-left: 0; text-align: left; font-weight: 400; white-space: normal; }
 thead :is(th, td) { font-size: 14px; font-weight: 600; }
 .keys { padding: 0; list-style: none; columns: 2 220px; }
 kbd { display: inline-block; min-width: 28px; padding: 1px 7px; border: 1px solid #b9b5a6; border-radius: 3px; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.5; text-align: center; }
+article { margin-top: 38px; padding-top: 18px; border-top: 1px solid #dedbd0; overflow-wrap: anywhere; }
+article h2 { margin: 0; font-size: 23px; line-height: 1.25; }
+time { display: block; margin: 3px 0 10px; font-size: 15px; color: #6a675d; }
 footer { display: flex; flex-wrap: wrap; gap: 4px 20px; max-width: 640px; margin: 0 auto; padding: 0 22px 40px; font-size: 15px; }

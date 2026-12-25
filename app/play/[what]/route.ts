@@ -11,6 +11,7 @@ import { held } from '@/lib/hours';
 import { Beat, Board, Ride, Start, beat, board, finish, forget, start } from '@/lib/play';
 import { Code, Sent, came, share, slip } from '@/lib/share';
 import { VIA, source } from '@/lib/site';
+import { told } from '@/lib/updates';
 import { why } from '@/lib/why';
 
 const ok = (v: object = {}) => Response.json(v, { headers: { 'cache-control': 'no-store' } });
@@ -51,7 +52,8 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     if ((what === 'board' || what === 'ride') && (await limited('ride', player, req.headers, { friend: await friend(jar), paid: await held(player) }))) return Response.json({ error: 'enough' }, { status: 429 });
     if (what === 'beat') {
       const b = Beat.parse(q);
-      await Promise.all([beat(player, b), b.log && keep(b.log, req.headers)]);
+      const [updates] = await Promise.all([told(), beat(player, b), b.log && keep(b.log, req.headers)]);
+      return ok(updates.length ? { updates } : {});
     }
     else if (what === 'board') await board(player, Board.parse(q));
     else if (what === 'ride') await finish(player, Ride.parse(q));

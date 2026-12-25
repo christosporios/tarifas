@@ -39,6 +39,7 @@ import { MOST, settled } from './settings';
 import { NAME } from './site';
 import { guesses, hourly, stats, type Asked } from './stats';
 import { services } from './talk/services';
+import { LONGEST as LETTERS, dropUpdate, everyUpdate, saveUpdate } from './updates';
 import { why } from './why';
 
 const LONG = 60_000; // letters of an answer: Claude takes no more than about that much at once
@@ -263,6 +264,15 @@ export const TOOLS: Record<string, Tool> = {
         last: { columns: ['at', 'advert', 'by hand', 'radios', 'heard to the end', 'link opened'], rows: last.map((r) => [when(r.at), r.name, r.byHand, r.radios, r.heard, r.opened]) },
         by_day: { columns: ['day', 'advert', 'went out', 'heard to the end', 'drivers', 'link opened'], rows: days.map((d) => [d.day, d.name, d.times, d.heard, d.people, d.opened]) },
       };
+    },
+  }),
+  list_updates: tool({
+    title: 'What is new in the game', reads: true,
+    about: `The game's own news, as they stand at ${HOME}/nea: drafts first, then those that are out, the last one first. The start page names the last one, and whoever is driving hears of a new one within half a minute, once the cab is empty. Today's headlines, which passengers talk about, are in get_news.`,
+    takes: z.strictObject({ page: Page }),
+    async run({ page }) {
+      const { list, ...rest } = part(await everyUpdate(), page, 30);
+      return { ...rest, updates: list.map((u) => ({ id: u.id, title: u.title, text: u.text, state: !u.at ? 'draft' : +u.at > Date.now() ? 'goes out at its time' : 'out', at: when(u.at), reload: u.reload, address: `${HOME}/nea#${u.id}` })) };
     },
   }),
   read_log: tool({
@@ -500,6 +510,23 @@ export const TOOLS: Record<string, Tool> = {
       if (what === 'question') later(voiced);
       return { ...(Object.keys(wrong).length < ids.length ? { ok: on ? 'Μπήκε.' : 'Βγήκε.', changed: ids.filter((id) => !wrong[id]) } : { error: 'Δεν άλλαξε τίποτα.' }), ...(Object.keys(wrong).length && { not_changed: wrong }) };
     },
+  }),
+  save_update: tool({
+    title: 'Tell players what is new', does: ['saveUpdate', 'sendUpdate'], ends: true,
+    about: `Writes a piece of the game's own news, or with an id changes one; what is left out stays as it is. A new one is a draft until out is true. Then it is at ${HOME}/nea and on the start page, and everybody who is driving is told its title: let it go only once the change itself is online. In Greek, formal plural, dry, and very short: this is no blog. The opening of the southern suburbs, for example, only says so and names the areas.`,
+    takes: z.strictObject({
+      id: Id.optional().describe('Of the one to change. Leave it out for a new one'), title: z.string().max(200).optional().describe(`What happened, in one line of up to ${LETTERS.title} letters. Needed for a new one`),
+      text: z.string().max(5000).optional().describe(`Usually one to three short sentences, never more than ${LETTERS.text} letters. A link is [words](https://…), or [words](/odigos) for a page of our own`),
+      reload: z.boolean().optional().describe('Whether a page that was open already has to be loaded again to have the change. True for whatever is in the code of the page (src/), and for the southern suburbs. False for what the server alone decides, such as questions, adverts and prices. The game then offers to do it, and the shift goes on'),
+      out: z.boolean().optional().describe('true: it goes out now. false: a draft, also for one that was out'), at: z.string().max(19).optional().describe('In place of now: the time of Athens at which it goes out by itself, or went out, as 2026-12-25 12:00'),
+    }),
+    run: async (u) => saveUpdate(u),
+  }),
+  delete_update: tool({
+    title: 'Delete a piece of news', does: ['dropUpdate'], ends: true, again: true,
+    about: 'Deletes one piece of the game\'s own news for good. To take it back and keep the words, use save_update with out: false.',
+    takes: z.strictObject({ id: Id }),
+    run: async ({ id }) => ((await dropUpdate(id)) ? { ok: 'Σβήστηκε οριστικά.' } : { error: GONE }),
   }),
   delete_item: tool({
     title: 'Delete for good', does: ['drop', 'erase', 'dropCode', 'unfriend', 'unhang', 'dropRadio'], ends: true, again: true,

@@ -90,7 +90,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   }
 });
 test('whatever a page of the panel reads a tool reads as well', () => {
-  const other: Record<string, string> = { 'city.headcount': 'city.count', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare' }; // the same, had in another way
+  const other: Record<string, string> = { 'city.headcount': 'city.count', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
   const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect)/.test(f));
   const lacks = pages.flatMap((f) => from(f, /^import \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !n.startsWith('admin.') && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
@@ -262,6 +262,20 @@ test('what drivers said on the radio, and what came of it', async () => {
   assert.deepEqual((await settled()).quiet, {});
   const { tried } = await good('try_moderation', { lines: ['ένα', 'δύο'], before: ['κάτι'] });
   assert.deepEqual([tried.length, tried[0].line, tried[0].doubt.attack, tried[0].claude.verdict], [2, 'ένα', 0.8, 'attack']);
+});
+test('news of the game wait as a draft, go out, are corrected and taken back', async () => {
+  const { id, ok } = await good('save_update', { title: ' Άνοιξε  ο Πειραιάς ', text: 'Από [εδώ](/odigos).' }), list = async () => (await good('list_updates')).updates;
+  assert.deepEqual([ok, (await list())[0]], ['Αποθηκεύτηκε, πρόχειρο.', { id, title: 'Άνοιξε ο Πειραιάς', text: 'Από [εδώ](/odigos).', state: 'draft', at: null, reload: false, address: `${HOME}/nea#${id}` }]);
+  assert.equal((await good('save_update', { id, reload: 'true', out: true })).ok, 'Δημοσιεύτηκε.');
+  const [is] = await list();
+  assert.deepEqual([is.state, is.reload, is.title, /^\d{4}-\d\d-\d\d \d\d:\d\d/.test(is.at)], ['out', true, 'Άνοιξε ο Πειραιάς', true]);
+  assert.equal((await good('save_update', { id, out: false })).ok, 'Βγήκε από τα νέα.');
+  await good('save_update', { id, at: '2099-01-01 12:00' });
+  assert.equal((await list())[0].state, 'goes out at its time');
+  await bad('save_update', { id, at: 'αύριο' }, /Η ώρα/), await bad('save_update', { text: 'x' }, /τίτλο/), await bad('save_update', { id: 'nothing', title: 'x' }, /Δεν υπάρχει/);
+  await good('delete_update', { id });
+  await bad('delete_update', { id }, /Δεν υπάρχει/);
+  assert.deepEqual(await list(), []);
 });
 test('a poster and the shares of the shelters', async () => {
   const base64 = (await sharp({ create: { width: 700, height: 700, channels: 3, background: '#ff0000' } }).png().toBuffer()).toString('base64');

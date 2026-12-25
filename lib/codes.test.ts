@@ -10,7 +10,10 @@ before(async () => {
   await migrate((await db()) as never, { migrationsFolder: 'db/migrations' });
 });
 const [A, B, C, D] = ['a', 'b', 'c', 'd'].map((x) => `00000000-0000-4000-8000-00000000000${x}`), HOUR = 3600_000;
-const left = async (who: string) => Math.round((((await held(who))?.until || Date.now()) - Date.now()) / HOUR);
+const left = async (who: string) => {
+  const until = (await held(who))?.until;
+  return until ? Math.round((until - Date.now()) / HOUR) : 0; // the clock is read once: a millisecond later, nothing would be -0
+};
 
 test('a code is read however it is typed, and nothing else is one', () => {
   for (let i = 0; i < 200; i++) { const c = make(); assert.equal(read(shown(c)), c); }

@@ -21,8 +21,8 @@ export function shared(title: string, description: string, path: string, picture
   };
 }
 
-/** Where a link of ours has been put, as in tarifas.cab/?via=reddit: read_log counts them by day. Another place is one more word here. The last two are pages of our own, app/(text), that people find by searching. */
-export const VIA = ['reddit', 'insomnia', 'facebook', 'linkedin', 'press', 'lifo', 'unboxholics', 'diaspora', 'itch', 'hn', 'producthunt', 'newsletter', 'osm', 'threejs', 'radio', 'streamer', 'school', 'tv', 'odigos', 'tarifes'];
+/** Where a link of ours has been put, as in tarifas.cab/?via=reddit: read_log counts them by day. Another place is one more word here. The last three are pages of our own, app/(text). */
+export const VIA = ['reddit', 'insomnia', 'facebook', 'linkedin', 'press', 'lifo', 'unboxholics', 'diaspora', 'itch', 'hn', 'producthunt', 'newsletter', 'osm', 'threejs', 'radio', 'streamer', 'school', 'tv', 'odigos', 'tarifes', 'nea'];
 const SITES: [string, RegExp][] = [['facebook', /(^|\.)(facebook\.com|messenger\.com|fb\.me)$|^FBA|facebook\.(katana|orca)/], ['instagram', /(^|\.)instagram\.com$|^Instagram$/], ['x', /^t\.co$|(^|\.)(twitter|x)\.com$|^Twitter$/], ['google', /(^|\.)google\.[a-z.]+$|^GSA$/], ['reddit', /(^|\.)reddit\.com$/], ['tiktok', /(^|\.)tiktok\.com$|^(TikTok|musical_ly|BytedanceWebview)$/], ['youtube', /(^|\.)(youtube\.com|youtu\.be)$/], ['twitch', /(^|\.)twitch\.tv$|^tv\.twitch/], ['kick', /(^|\.)kick\.com$/], ['discord', /(^|\.)discord(app)?\.com$|^com\.discord$/], ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$|^LinkedInApp$/], ['telegram', /telegram|^t\.me$/], ['viber', /viber/], ['vibez', /(^|\.)vibez\.gr$/]];
 /** The site or the app that somebody came from, in one word: read_log counts the pages they open and the shifts they begin. from: the site as the browser says it, app: the one that shows the page, fb: the mark that Facebook and Instagram put on their links. none: typed in, or sent in a message. */
 export function source({ from, app, fb }: { from?: unknown; app?: unknown; fb?: unknown }) {

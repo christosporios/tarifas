@@ -30,7 +30,7 @@ export default function Page() {
         <main className="early">
           <h1>{NAME}</h1>
           <p>{ABOUT}</p>
-          <p><a href="/odigos">Πώς παίζεται</a></p>
+          <p><a href="/odigos">Πώς παίζεται</a> <a href="/nea">Τα νέα του παιχνιδιού</a></p>
         </main>
       </div>
       <Game />

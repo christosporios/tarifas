@@ -165,6 +165,17 @@ export const passes = pgTable('passes', {
   refundedAt: timestamp('refunded_at', { withTimezone: true }), // the money went back, or an admin took the code back
 }, (t) => [index('passes_player').on(t.playerId), index('passes_payment').on(t.payment)]);
 
+/** What is new in the game, in our own words: /nea and the menu show it, and whoever is driving hears of it. Not the news of the day: those are in `prompts`. See lib/updates.ts. */
+export const updates = pgTable('updates', {
+  id: text().primaryKey(),
+  title: text().notNull(),
+  text: text().notNull().default(''), // a link as [words](https://…)
+  reload: boolean().notNull().default(false), // a page that was open before it only has it once it is loaded again
+  at: timestamp({ withTimezone: true }), // when it went out, or will. null: a draft
+  createdAt: now('created_at'),
+  updatedAt: now('updated_at'),
+}, (t) => [index('updates_at').on(t.at)]);
+
 /** Counts by day: what the conversations used, for the limits, and how often the page was opened. */
 export const usage = pgTable('usage', {
   day: date().notNull(),

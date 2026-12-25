@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { settings } from '../db/schema';
 import { EVERY } from '../src/game/onair.js';
 import { db, rows } from './db';
+import { handy } from './handy';
 
 export const FREE = 20; // who can play for nothing at the same time, until an admin says otherwise
 export const MOST = 50; // and the most that an admin can say

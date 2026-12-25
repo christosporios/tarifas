@@ -4,6 +4,9 @@ export const INSTAGRAM = 'tarifas.cab', PAGE = `https://instagram.com/${INSTAGRA
 export const AFTER = 20 * 60, CALM = 4, SHOWN = 15; // seconds: of driving, over all shifts; with nothing else going on; and how long it stays
 const EVERY = 10, STORE = 'tarifas-instagram'; // how often the driving is written down
 
+/** Whether there is a moment for a line that has nothing to do with the driving: the cab is empty and nobody says anything, and it never comes on top of an advert. */
+export const lull = ({ fares, first, hud, map, onair }) => fares.state === 'free' && fares.hush <= 0 && !fares.queue.length && !fares.talk.busy && !first.on && !hud.busy && !map.open && !onair.soon;
+
 export class Follow {
   /** show(on): the line over the street. */
   constructor(record, show) {
@@ -24,14 +27,13 @@ export class Follow {
     this.save();
     this.hide();
   }
-  /** Every frame of a shift. It waits until the cab is empty and nobody says anything, and it never comes on top of an advert. */
-  update(dt, { fares, first, hud, map, onair }) {
-    if (this.on) return void (((this.left -= dt) <= 0 || onair.soon) && this.hide());
+  /** Every frame of a shift. taken: what is new in the game stands in its place (updates.js). */
+  update(dt, game, taken) {
+    if (this.on) return void (((this.left -= dt) <= 0 || game.onair.soon) && this.hide());
     if (this.told || this.opened) return;
     if (this.record.there) (this.secs += dt), (this.unsaved += dt);
     if (this.unsaved > EVERY) this.save();
-    const quiet = this.secs >= AFTER && fares.state === 'free' && fares.hush <= 0 && !fares.queue.length && !fares.talk.busy && !first.on && !hud.busy && !map.open && !onair.soon;
-    this.calm = quiet ? this.calm + dt : 0;
+    this.calm = this.secs >= AFTER && lull(game) && !taken ? this.calm + dt : 0;
     if (this.calm < CALM) return;
     this.told = true;
     this.save();

@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 const TABS: [name: string, pages: [to: string, name: string][]][] = [
   ['Σύνοψη', [['/admin', 'Σύνοψη']]],
   ['Παίκτες', [['/admin/players', 'Παίκτες']]],
-  ['Πόλη', [['/admin/city', 'Χάρτης και οδηγοί'], ['/admin/wireless', 'Ασύρματος']]],
+  ['Πόλη', [['/admin/city', 'Χάρτης και οδηγοί'], ['/admin/wireless', 'Ασύρματος'], ['/admin/updates', 'Νέα του παιχνιδιού']]],
   ['Χρήματα', [['/admin/money', 'Έσοδα και κέρδος'], ['/admin/codes', 'Κωδικοί']]],
   ['Κουβέντες', [['/admin/stories', 'Ιστορίες'], ['/admin/questions', 'Ερωτήσεις']]],
   ['Διαφημίσεις', [['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']]],

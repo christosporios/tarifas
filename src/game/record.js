@@ -1,6 +1,6 @@
 // Tells our own server how a shift goes: how long, which rides, what was said. See app/play. The game never waits for it, except
 // that nobody can talk before the shift has been written down (`ready`), and nothing goes wrong here if it fails.
-import { killed, LEVEL, OPEN } from '../level.js';
+import { CALM, killed, LEVEL, OPEN } from '../level.js';
 import { APP, came } from '../ui/where.js';
 
 const uuid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
@@ -45,7 +45,7 @@ export class Record {
     this.since = Date.now();
     const by = came();
     quiet(send('open', by));
-    this.note('open', { build: process.env.BUILD, ...browser(), ...(by.sent && { sent: true }), ...(by.via && { via: by.via }) });
+    this.note('open', { build: process.env.BUILD, ...browser(), ...(CALM && { calm: true }), ...(by.sent && { sent: true }), ...(by.via && { via: by.via }) });
     if (killed) this.note('killed', killed);
     this.alive();
     addEventListener('error', (e) => this.fault('page', `${e.message} ${e.filename?.split('?')[0].split('/').pop() || ''}:${e.lineno}:${e.colno}`));
@@ -165,7 +165,7 @@ export class Record {
   }
   pass(what, data, last) {
     if (last && navigator.sendBeacon?.('play/' + what, new Blob([JSON.stringify(data)], { type: 'application/json' }))) return;
-    quiet(send(what, data));
+    quiet(send(what, data).then(({ updates }) => updates && this.onUpdates?.(updates)));
   }
 
   // ---- a ride. R.key is its name on the server, R.talk what was said.

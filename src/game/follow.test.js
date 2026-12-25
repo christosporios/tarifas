@@ -11,7 +11,7 @@ function set() {
   const notes = [], shown = [], record = { there: true, note: (what, more) => notes.push([what, more]) };
   const game = { fares: { state: 'free', hush: -1, queue: [], talk: { busy: false } }, first: { on: false }, hud: { busy: false }, map: { open: false }, onair: { soon: false } };
   const follow = new Follow(record, (on) => shown.push(on));
-  return { follow, notes, shown, record, game, drive: (secs) => { for (let t = 0; t < secs; t += 0.5) follow.update(0.5, game); } };
+  return { follow, notes, shown, record, game, drive: (secs) => { for (let t = 0; t < secs; t += 0.5) follow.update(0.5, game, game.taken); } };
 }
 const DRIVE = ['insta', { at: 'drive' }];
 
@@ -36,7 +36,7 @@ test('it waits for the end of the ride and until nothing else is there to read o
   const s = set(), { fares, hud, first, map, onair } = s.game;
   fares.state = 'ride', s.drive(AFTER + 60);
   fares.state = 'free';
-  for (const [o, k, on, off] of [[hud, 'busy', true, false], [first, 'on', true, false], [map, 'open', true, false], [onair, 'soon', true, false], [fares, 'hush', 1, -1], [fares, 'queue', [1], []], [fares.talk, 'busy', true, false]])
+  for (const [o, k, on, off] of [[hud, 'busy', true, false], [first, 'on', true, false], [map, 'open', true, false], [onair, 'soon', true, false], [fares, 'hush', 1, -1], [fares, 'queue', [1], []], [fares.talk, 'busy', true, false], [s.game, 'taken', true, false]])
     (o[k] = on), s.drive(60), assert.deepEqual(s.shown, [], k), (o[k] = off), s.drive(CALM / 2);
   s.drive(CALM), assert.deepEqual(s.shown, [true]);
   onair.soon = true, s.drive(1), assert.deepEqual(s.shown, [true, false]); // an advert needs its place

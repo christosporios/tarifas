@@ -184,7 +184,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .form .take input[type=number] { width: 90px; }
 .form label { display: grid; gap: 5px; font-weight: 600; font-size: 14px; }
 .form label > span { font-weight: 400; color: var(--soft); font-size: 13px; }
-.form input:not([type]), .form input[type=text], .form input[type=password], .form input[type=search], .form input[type=number], .form textarea, select { width: 100%; border: 1px solid #a5a29a; border-radius: 3px; padding: 9px 11px; background: #fff; font-weight: 400; font-size: 15px; }
+.form input:not([type]), .form input[type=text], .form input[type=password], .form input[type=search], .form input[type=number], .form input[type=datetime-local], .form textarea, select { width: 100%; border: 1px solid #a5a29a; border-radius: 3px; padding: 9px 11px; background: #fff; font-weight: 400; font-size: 15px; }
 .form textarea { resize: vertical; min-height: 66px; }
 .form .row { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: end; }
 .form .row label { flex: 1 1 130px; }
@@ -207,6 +207,9 @@ h2 + .list { margin-top: 10px; }
 .item .q { font-size: 17px; line-height: 1.4; font-weight: 500; }
 .item.off .q { color: var(--soft); }
 .item .act { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; justify-content: flex-end; }
+.told { margin: 4px 0; }
+.told p + p { margin-top: 8px; }
+.form .act { display: flex; flex-wrap: wrap; gap: 8px; }
 .item details { grid-column: 1 / -1; }
 .item details[open] > .form { padding: 16px 0 8px; max-width: 640px; }
 .item summary { font-size: 14px; color: var(--soft); width: max-content; }

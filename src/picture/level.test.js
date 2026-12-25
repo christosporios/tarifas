@@ -41,3 +41,25 @@ test('half of the iPhones are in the trial of a plainer picture, always the same
     if (was) Object.defineProperty(globalThis, 'navigator', was);
   }
 });
+test('each trial draws for itself, also where the browser keeps nothing', async () => {
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let n = 0, kept;
+  Object.defineProperty(globalThis, 'navigator', { value: { platform: 'iPhone', userAgent: '', vendor: '' }, configurable: true });
+  location.search = '?q=phone';
+  try {
+    for (const store of [{ getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v) }, { getItem: () => { throw new Error('not allowed'); } }]) {
+      globalThis.localStorage = store;
+      const seen = new Set();
+      for (let k = 0; k < 80; k++) {
+        kept = {};
+        const { CALM, PLAIN } = await import('../level.js?each' + n++);
+        seen.add(`${CALM} ${PLAIN}`);
+      }
+      assert.equal(seen.size, 4);
+    }
+  } finally {
+    delete globalThis.localStorage;
+    location.search = '?q=low';
+    if (was) Object.defineProperty(globalThis, 'navigator', was);
+  }
+});

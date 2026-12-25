@@ -6,6 +6,9 @@ export const APP = named(ua);
 const ANDROID = /Android/.test(ua), APPLE = /iPhone|iPad/.test(ua);
 /** And every other browser on an iPhone or an iPad, which is Safari inside. An iPad says that it is a Mac. */
 export const SAFARI = /^Apple/.test(navigator.vendor);
+/** Where the browsers made of Chrome have the switch for the graphics card, on a computer. No page may open that address: it has to be typed. Others keep it elsewhere, so nothing for them. */
+export const system = (ua, brave) => (/Mobile|Android/.test(ua) || !/Chrome\//.test(ua) ? '' : `${/Edg\//.test(ua) ? 'edge' : /OPR\//.test(ua) ? 'opera' : brave ? 'brave' : 'chrome'}://settings/system`);
+export const SYSTEM = system(ua, navigator.brave);
 /** On Android none of them has ever given it. */
 export const DEAF = /; wv\)/.test(ua);
 /** The code in the link of the letter that whoever has paid gets (lib/mail.ts). It waits for a hand: see there. */
