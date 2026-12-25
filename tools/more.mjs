@@ -769,6 +769,7 @@ function gennadius(S, [b, linkW, linkE, west, east, stoaW, stoaE, wingW, wingE, 
 }
 
 /** Name, a place on the map near it, the outlines it replaces (the first is the main one), recipe, from how far a road has it in sight between the houses. */
+export { light, roofed, dome, facing, rail, hoop, across, out };
 export const MORE = [
   ['Τζαμί Τζισταράκη', [-770, -52], ['w729674900'], mosque, 1000],
   ['Παντάνασσα', [-762, -109], ['w729099943'], pantanassa, 1000],

@@ -30,6 +30,8 @@ export function stations(els, ways, of) {
     if (twin < 0) known.push(o);
     else if (rank(o) > rank(known[twin])) known[twin] = o;
   }
+  // stairs that nobody has mapped yet: [x, z, which way they go down]
+  for (const s of list) if (!s.ents.length) for (const [x, z, a] of of.doors?.[s.name] || []) s.ents.push({ id: 0, x, z, a, len: 8, sure: true, wide: false });
   return list.filter((s) => s.ents.length || s.lifts.length);
 }
 const rank = (e) => (e.door ? 3 : e.sure ? 2 : e.a !== undefined ? 1 : 0);

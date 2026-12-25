@@ -113,7 +113,8 @@ const coast = SEA && sea(RAWS.at(-1), P);
 // ---------------------------------------------------------------- terrain
 const Z = 13;
 const dem = new Map();
-for (const f of fs.readdirSync(path.join(RAW, 'dem'))) {
+const GROUND = path.join(RAW, 'ground.bin'), bare = !SOUTH && fs.existsSync(GROUND) && new Float32Array(new Uint8Array(fs.readFileSync(GROUND)).buffer); // already on our grid, and without the roofs: tools/planet/heights.py
+for (const f of bare ? [] : fs.readdirSync(path.join(RAW, 'dem'))) {
   const [, x, y] = f.match(/^13_(\d+)_(\d+)\.png$/) || [];
   if (x) dem.set(x + '_' + y, pngjs.PNG.sync.read(fs.readFileSync(path.join(RAW, 'dem', f))));
 }
@@ -135,7 +136,7 @@ function demAt(lon, lat) {
 const N = HNX * HNZ;
 const raw = new Float32Array(N), wet = SEA && soak(coast, GRID);
 for (let j = 0; j < HNZ; j++)
-  for (let i = 0; i < HNX; i++) raw[j * HNX + i] = demAt(G.toLon(GX + i * G.CELL), G.toLat(GZ + j * G.CELL));
+  for (let i = 0; i < HNX; i++) raw[j * HNX + i] = bare ? bare[j * HNX + i] : demAt(G.toLon(GX + i * G.CELL), G.toLat(GZ + j * G.CELL));
 function blur(src, sigma) {
   if (!wet) return blurred(src, sigma);
   // only the land counts, and it goes on a little into the sea, so that a quay is as high as what lies behind it
@@ -205,7 +206,7 @@ for (const e of els.values()) {
     outer.sort((a, b) => Math.abs(G.ringArea(b)) - Math.abs(G.ringArea(a)));
     rings = [outer[0], ...inner.filter((r) => G.pointInRing(r[0][0], r[0][1], outer[0]))];
   }
-  rings = rings.map(G.cleanRing).filter((r) => r.length >= 3);
+  rings = rings.map(PLACE.round ? G.tidyRing : G.cleanRing).filter((r) => r.length >= 3);
   if (!rings.length) continue;
   const area = Math.abs(G.ringArea(rings[0]));
   if (area < 9 || rings[0].length > 400) continue;
@@ -560,7 +561,7 @@ for (const [name, kind, to, en, about, entrance] of SOUTH ? [] : PLACE.famous) {
   hit ??= near;
   // drop off at the entrance when it is given, not at the middle of the grounds
   const door = entrance ? P({ lat: entrance[0], lon: entrance[1] }) : hit;
-  const n = door && nearestEdge(door[0], door[1], 260, (e) => e.main && e.cls < 5 && e.name);
+  const n = door && (nearestEdge(door[0], door[1], 260, (e) => e.main && e.cls < 5 && e.name) || (entrance && nearestEdge(door[0], door[1], 60, (e) => e.main && e.cls < 5))); // the roads of an airport have no names
   if (!n) missing.push(name);
   else famous.push([to, en, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, Math.round(hit[0] * 10), Math.round(hit[1] * 10)]);
 }
@@ -651,8 +652,9 @@ fs.mkdirSync(path.join(OUT, 'c'), { recursive: true });
 const part = (grid) => (SOUTH ? S.part(grid, GRID) : grid);
 fs.writeFileSync(path.join(OUT, 'height.bin'), Buffer.from(Int16Array.from(part(heights), (h) => Math.round(h * 10)).buffer));
 if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, JSON.stringify(buildings.map((b) => [b.id, b.rings[0].flat().map((v) => +v.toFixed(1)), +b.height.toFixed(1), +H(b.cx, b.cz).toFixed(1)])));
-modelled(els, buildings, { stitch, P, H, file: path.join(OUT, 'landmarks.json'), log });
-recognisable(buildings, { H, file: path.join(OUT, 'landmarks.json'), log, list: SOUTH ? SEASIDE : PLACE.landmarks || undefined });
+// a city with recipes for all of its famous buildings has no need of what mappers modelled part by part
+if (!PLACE.landmarks) modelled(els, buildings, { stitch, P, H, file: path.join(OUT, 'landmarks.json'), log });
+recognisable(buildings, { H, file: path.join(OUT, 'landmarks.json'), log, list: SOUTH ? SEASIDE : PLACE.landmarks || undefined, only: !!PLACE.landmarks });
 if (SOUTH) S.others(path.join(OUT, 'landmarks.json'), was('landmarks.json'), log);
 if (quick) process.exit(0);
 const fresh = SOUTH ? ((there) => ([x, z]) => !there.some((c) => Math.hypot(c[0] - x, c[1] - z) < 60))(was('places.json').churches) : () => true;

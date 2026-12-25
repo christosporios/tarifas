@@ -1,5 +1,6 @@
 // Thessaloniki, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 import * as G from '../geo.mjs';
+import { LANDMARKS } from './thessaloniki-landmarks.mjs';
 
 const inside = (ring) => (x, z) => G.pointInRing(x, z, ring);
 /** Inside the walls, above Ολυμπιάδος: what the fire of 1917 left. */
@@ -10,90 +11,90 @@ const ladadika = inside([[-430, -330], [-330, -420], [-215, -350], [-190, -240],
 const panorama = inside([[6300, 3900], [7000, 3300], [8500, 3300], [8500, 5800], [6900, 5800], [6300, 5100]]);
 
 /** How many floors a block of flats has, in quarters of a floor (0 to z), a letter for each square of 250 m. From the houses whose floors OpenStreetMap knows and the
-    heights of the Copernicus surface model (GLO-30, © DLR/Airbus, provided under COPERNICUS by the EU and ESA), made wider apart again, since such a guess comes out too even. */
+    heights of the Copernicus surface model, by tools/planet/heights.py. */
 const FLOORS = `
-958llgd778accb9ada88bbdggebddbabcdca99adjggggedfecbaaaa
-57di8fe7bb9afgddghc9cdeegece65ab9aheba8bghieffcaaaaaaaa
-edf84da8aab9bdecefebceeehge9444867jgdc9ceihca9aa67aaaaa
-ied76a87aaabbcgbdijdbcfggebfa45866iideccdeh966ba6599999
-mhe96db69deghhgfdingachhhjdcb8887akiadcbb95656996579999
-cgd78dfcadffihgifelicdefijdb99888behaab9abaaf7778999999
-baba9cdddfdfiffgfdhebeefbaacb979baegacc8ced9d888ddd9999
-acabbdfjikijlklimifddigc99a9dcacdbcbcda8ehf9545addb8888
-dldddehjkjiiklnklmgfekfbgjcaddee9baahc9c998b54544677777
-cfdgfgilmjjijlpommgfjlfdeiba8adc7aacjdba9a7a87844467777
-9bekkjimlhgjiillljggjkihhgcc89cb8ed7acb9dhc887654457777
-cbbgkilkieghhihjjifkgcfnjiddbcb97efda4aeejea99665567777
-cca9efmlkefiiighhfknieklkkhcbgjbajjkgdhfedcdda655567777
-ebbbaclnleeiiggghjlkfehgilfefkqjdomjmiojjeffea444577777
-gdecadfiiegjhdfllomigffgklifnzrnfdjfhilppjiga9444888778
-eddaaehhklmmjhmnknlkjhimikmkptphcgmffhhomlha99979a99999
-acgmedihkomlmkqnomiqnlgjojmrmkmfbntpiegjgfebbdccbcba999
-ecggfeeedmnjioolnmgkmroklniiiijecuupkhjiihhgiimrlda9977
-cbdda9bedfkihjmlklijmpqnpljmnttpktqmjhjkhgeeebqwwh77777
-dcda748eeefdfgjlllkjloqnoprtywroliisupjhedfd89mtoc88987
-e987447aghedmklomnlnrvvnnponqpkkkiiquuidcccedbgcagaaaa8
-da54488dhgimskirtpnonmnikjihhkgmmiiouudddcbebelffieb9ea
-8774488ccehjldfotnqnttkgggffkkgopiinurddddcbahliiimhceh
-4474488779bcghfdhfrsvxtpkjhkwt8affgfigedddddcilhdgjidef
-44566a977ce46cdadeuzpvxwunhjwrba9dhhgeeeeefiijjhgihefd8
-77977ab77fi445a8enuqoprxwtfeknc999fgghedefijighgdbabbb9
-cba779bbade54444fqmmtvxzysiouple99ahjjjffhijjhiie8677ac
-cba879bbaaab9444eeeivzzzzxhlnmni999bdjjjgijjhgiia757ebd
-cba889aaaaabcccfkeeezzzzzwegmihine766ajhgghhgfeb7747cad
-cba989aaaaabccdgmlimzzzzuldfhfdejic666ihigeefecb98469ad
-cba988aaaaabccejmoszzytpjgdhjiilmmi666jkigeccbbbaa9aaa8
-cba988aaaaabcdgknqxzzxorzyrpnlpmljg97fkljgdcbbaaa879a94
-baa988aaaaabcehlouyywwpozzvpllooqnoiddeffd767aaa7666867
-caa988aaaaaacfjnsuqprte6coornmklnmolk9947c8668bc66667cd
-baa989aaaaabdgjlkhhijkgdjsqtspolklnkmegadcb655bc86668bd
-baa989aaaaacefgghhiijjcdoxsvsomllnpopnpmkcb9445cc878ba9
-baa989aaaaabefhhhiiijgabknorsoighoopplljj868447eccccb66
-baa989aaaabfijjjjjjjjgaclmoqmnmggnlmnhkjh79b7ajhdccc966
-aaa989abbefhkmmmmmllll6dsrrsqqolkmmnlgjkiehfdegefecba66
-aaa99bcehijiijmppqqrro9dpnqstsoniimjghihhebbaacgmjdddcc
-aaaaceghiiijjiilpstuurlrvqurrrqpnhhgfeggfeabbbcjnccddij
-bbcdfggghhiiijjiikptutruywusutnmmjjjfefgcdeeccedcbabaej
-cddefffggghiiijjiiilpssorwtoqpljklnighgffhhbceeb9b84aci
-ddeeeeeffggghiiijijjliklnopopokffikghgfcbdebdhgeebaeiif
-dddeeeeeeeffgghiijjjhhkpmjlonkhefigcbcdcccceffgilkolhge
-ddddddeeeeeeefggiijhfjjmkmnrojigffe98858babdddeijejkddd
-dddddddddddeeeeefhhihkminrvzrmidbcba66679bbbabeggafkhff
-ddddddddddddddddehihinklpssrhmlddbdb788779a99dgfbbemnid
-dddddddddddddddddkmidhmllmmjhopcc9a9ab989aaedfgfdfglifh
-dddddddddddddddddghebcjkjmrkhjlhdaa8599aabeigfffhigfc9e
-eeeedddddddddddddcccdfmlmmqjfhhfmgaaa9679ahihhhgkkgadda
-ddddddddddddddcccccddemlmjhedeeegg99ba9667eifghjkfeeehf
-ddddddddddddccddddcdccgomkhhghfeccbdccfb78eiiffmgbbeijj
-dddddddddccdddddddcda56kjiimjjihgacb8bfha8dfffjkc89diii
-dddddddcdddddddddcdde54dbelmhghghaccbceec998abffda9acb6
-dddddddddddddddccddeijd9chjjgcdfdbcecbdfjcb7679bbaa8555
-ddcdddddddddddccdddgihffefhidbbbabcdccgkfcb875778964445
-ddddddddddddcccdddehgffgfffcafbabeec86ceed9888777844644
-ddddddddddcccccdddfeeeggge87ae8adcbaaad46daa98a97876744
-dddddddddcccccdddddeegggff97b977bdc8ceg45679999b9977675
-ddddddddcccccdddddeegggffedcb744addadbb7677ca9abaa65477
-ddddddccccccdddddeffgfffeddcbc64cddc9889644bcaabdb87977
-dddddccccccdddddeffffffeedcbbccccbbfd784579ab9ddfe97589
-ccddccccccdddddeffffffeeddcbcccc967em98449aa88cfefa6569
-ccccccdeedcdddeeffffffeeddccbaa89999d98467658adeeid7786
-ccccccdeggdbabcefffffeeedba8765488559586446678effiea9a9
-cccccccefgfca9889abbbbbba76554444444a9467b5457deeeecb54
-dccccccdfgfdba98876666676555444444467a798844b7accdcbc44
-ddcccccdeggeba988776666665555444444448899ed8a9cbacc9c88
-ddccccccefhfdaa98876666666555554444468579bd8988978d87bc
-dddcccccdfhgeba9888766666666665666cca655447484764454689
-ddddccccdeghfca9988766666666645665aca566557896544446756
-ddddcccccdfhgdba98887666666664466576445866579954444dd76
-dddddccccdfhheca99887665666778576478b46b9865aa64444acab
-ddddddcccceghfda9988876555677988749gj68c956659864444667
-ddddddccccdfhgeb999887766547788ac56nd59c9858bb744844444
-dddddddcccdfhhfca998887764479889646k84668958d7444864444
-ddddddddcccegigdb99888777445677444444466444484444954444
-ddddddddcccdfihec86578777444444444449966478464444444444
-dddddddddccdfhifd9778877644446754444aa84479444444444444
-ddddddddddccegihec9998444444477664446744444444444444444
-dddddddddddcdgijfedb44444444444445448854444449744444444`.trim().split('\n');
+b8anoif899bdddbbec99cefhhgcdfdcceehbbcdhmiilljinnfeeddd
+8agjbhf9cdbcgheeiiebdefehfde88b979niccbflkmjjjgedcddddd
+hhid4dbacbdbceedfigddeeejhfe444979nleecfhnlgddeea9bcccc
+khfa8b99bbbccdgcellfbcfghedgf69988mmeheefhlc89dda98ccbc
+okfc8ec8befhiihfdmqibcihikddc9998dnlcfeccb9968cca77abba
+ehfabegdbfggjihifhmjcefgjkdcaa999fikccdaccccia99bcccaaa
+cbcbbdfefiehjgghifjebgffcbbcba98cdikceeadhfbebaaghheaaa
+cdcddeilknkmonokpkgdfnhc999aeecdcdeeffeaikhb767bhhhb9aa
+fmffffjlkjkkmnplnohgengbgjbafedd8ccdiebcabbc757449e9999
+eheifhjnnklkkmrrnmggnlhdfib79aba8dcekfcbbc9ba8944448999
+adgnlkiolhgljklmljhilljjihc889aa9ff9ddcaikeaa9874449988
+ddcklhlkkehhikjlkjglgbeqkjdcacba8ghid7degmhbba777669999
+ddbaffnlkdgjkjgjhenpmgmmlmiccilfdnlmjimjfeeefc776669a9a
+fccbadmnnfgjjighjlnmkgigjnffglslfrokojqmoghhid44467bbbc
+geedafgkjefkgdflmomifffglljgnzuqgekfhknsrljicb5445bcccd
+eedaahjhjmnmjgmololjhhkohmoksysidioggkirnnkdbbb44ccdeff
+bdgjdejikomlnkqnpojtoofkrinuonqfbsurjfhlgffdccclfgfffb9
+edggfeefdlmijoolonimltrkkrljjjmebxwrmikkkjigmnwzzkaa989
+dceca9bdchjiiknlknklmpsorlmorxwsjytpljlmiigghdvzzfaaa88
+eddb849eeefehilmlmlkknrnoqsuzytpjjjstnljgeffbdpxrfabb98
+ea98547bhhednnnqnompuzznoqonqqmijjjrttgfddegfdjedkdccc9
+ea54477dgfimsmltuqopnmqiniihhkhikjjqttfffddgcipllmkfbfa
+8774478ddfgimegpwrtnttjghhefnmhjkjjnttffffeccnqpomslfhl
+4474488668bcghfdkjqtvxsqjjhlywd9cijltoffffebeopnfjlmhhh
+444449666ab68cb9cdxzoxxwvmhlzwba98jkjhgffhlmmnnlillhifb
+44499a666ce44597cjwsouqxwvfeioe9888jiigfgjmnjkkifeeefdc
+ccb99ac66eg44444dropuxyzytipyqnj888djjjhjlmnkjlkfa89ade
+ccba9bbcccc54444ceflvzzzzzipmlom888669jjimmnmmmlc98agdf
+ccba9abccbcbc747dcdfzzzzzzegmihglf7666fjlkmmlklea97aecg
+ccba9abbbccbcceioccezzzzxpdegedfjjf6667lmljikigb9869bcf
+cbba9abbbcbacdglprsxzzwrkgdghginmml6669onlkieffecb8cccb
+cbba9abbbbbacfjmqtyzzqnszztpkkrmljhc76npnkc9decc888bcc7
+cbba9abbbbaacgkpsvzzyxlvzzwpllpospqog994bd8778dc888899b
+ccbaaabbbbabeimruyttts68hoornmilnnpllbb8ad9777ca88888fg
+ccaa9abbbaabgjorpnoppncfosqtspolkmnmnjnjied8754c88888hh
+ccaa9abbbaachjjklmmnobagtytwsomolnqrqptpnecb444a88889aa
+cba99abbaaadhlnnnnnooaacnorrspjkkppssolkmb8a446lfcacaaa
+cbaaaabbaabloppppooopaaennrrmonlionopikjj9adbekjgeddaaa
+cbaaaaabcejloqqqrrrrq7alurstsropnnoonikljfhgffgggmghaaa
+cbaaabdfkllkklorssttu8bkqmrsttopjkokghjijfcccbdgnmghhgi
+cbabdgjkkklllklnptuuvuwxwqvqrrrqohhgfehhhebcccdipdfggoo
+cbceiijjjkkllllllnqturswywutvupmnlkkffhhdefgeeggdddddlp
+cegiiiiijjjkkllllllmrsrosxtnrpkklmpjhjhhgjjehhhdcda7dfo
+eghhhhiiiijjjklllmlmggjmonpoppmhfkmhihgdcegfikkkjffkkjh
+hhhhhhhhhiiijjjkllmfijmpmjlonlifgjidcefdddehihimposmihe
+gghhhhhhhhhiiiijklighllolpospkjhggea887acbceeeglpkolddd
+ggggggghhhhhhhhiihhhinojpuwzuoiecdcb7778accdcdhlqhnphgg
+fggggggggggghhhhhkihjolnsvushnlddcdc89989abbagjiijmqpke
+fffffffffffffggginlhdkonnoonjpredaaaacbabbcigijihmlplij
+eeeeeeeffffffeeefihebclmlntpmlmjeaa96aabccimkiijmmlkhdj
+eeeeeeeeeeeeeeeeeccdeipnoosmihihnfaab978bdlmlllkopleijg
+eeeeeeeeeeeeeeeeeccdeipnmkjfefeehg9acb9789kmikkoqkkijml
+eeeeeeeeeeeeeeeeffdedfmqmljjhjgeddcdddgd89knnkjslffjopq
+eeeeeeeeeeeeeeefghidb8cnkjkplllihcdd9cgicaikjjoqfccgppp
+eeeeeeeeeeeeeefhhijk557hegqpjiljicedcdggfbcbdejlhedcoa9
+eeeeeeeeeeeefghhijkkm66aelmniefgdcegedfhkee999deeddd889
+eeeeeeeeeeefghhijjkmmkieijlmgcccbcdedeilheeb98aabcb6888
+eeeeeeeeefgghiijjjkljijjijkgdgddehfda9eeefcbaaaaab98a88
+eeeeeeeffghhhjjjjkjjijkkihc9ckheggdbbcc58ecbcbccabaab75
+eeeeeffgghhiijjjjiiiikkkkc89fonceddaefg689abcccdbcbbacb
+eeefffgghhijjjjjiihijkjkjieamqe4dddcdcb89aaedcddcca99cb
+efffgghhhijjjjjhghijjjkjiihghq48eedca99a778dedddedbbdbb
+gfegghhhijjjjjhfhijjjkkiihhfeeddddcdc89678bcdcghggda9cc
+iihhfghijjjjjgfhijjjjjjiihgeedddb99aeca67cccbbfkhjea9ad
+iiiiiijiggjigeghjjjjjjiiihfdccbbbaaadb978a89bdikknhabcc
+iiiiiijjkjhgfegijjjjjiiihgccbaaaa988a7785789acklmoieded
+iiiiiiijkkihgfeddghgghhgebaa99986778ba668d878ailjjigfa6
+iiiiiiijkkjhggeedcbacccb9998888866799a9bab768aegggfgh94
+iiiiiiijkkjihgfedcbbaaaa999988887766699bcghdbcffeffficd
+iiiiiiiijkkjhggeedcbaaaaaa99999886569a7acehcccbecchddfg
+iiiiiiiijkkjihgeedcbaaaaaaaa97899cddb97988a9b9aa7899acd
+iiiiiiiijkkjjhgfedccbaaa9aaa778998cdb89999abcba6677abab
+iiiiiiiiijkkjiggeddcbaa99aaaa7899799889baa9acc97778hgcb
+iiiiiiiiijkkjjhgfddcbaa999aaab9b9699c8aedca9dd98777ffeg
+iiiiiiiiijkkkjigfeddbaa998aaabbchcahi9bec9aa9ba97974dbc
+iiiiiiiiiikkkjjhgeddcbbb877aabblxa9qj9bbbbabdca47c94468
+iiiiiiiiiikkkjjigeeddcccb66acbbub89oc698bcacgc648ca4444
+iiiiiiiiiijkkkkjhd879cccc549aaa4444545aa7777b4446dc5444
+iiiiiiiiiiikkkjjib989cccc74777844446edaa8cd7a6444444444
+iiiiiiiiiiikljjjjfa9aaccc4467abc4447ddb57cd974444444444
+iiiiiiiiiihjkkjjkjdba97744478bbaa747ab85479995654444444
+iiiiiiiigfhjklkkkljfb456445778758867cca855888cb75444674`.trim().split('\n');
 const story = (i, j) => parseInt(FLOORS[Math.min(Math.max(j, 0), FLOORS.length - 1)][Math.min(Math.max(i, 0), FLOORS[0].length - 1)], 36) / 4;
 /** The four squares round a place, mixed. */
 function levels(x, z) {
@@ -130,7 +131,7 @@ export default {
     ['Αριστοτέλειο Πανεπιστήμιο', '', 'στο Αριστοτέλειο', 'the Aristotle University'],
     ['Πύργος Αλύσεως', '', 'στα Κάστρα', 'the old walls'],
     ['Ομπρέλες', '', 'στις Ομπρέλες, στην παραλία', 'the Umbrellas', at(909, 1178)],
-    ['Αγορά Μοδιάνο', '', 'στο Μοδιάνο', 'Modiano Market'],
+    ['Αγορά Μοδιάνο', '', 'στο Μοδιάνο', 'Modiano Market', at(101, -298)],
     ['Καπάνι (Αγορά Βλάλη)', '', 'στο Καπάνι', 'Kapani Market'],
     ['Μπιτ Παζάρ', '', 'στο Μπιτ Παζάρ', 'Bit Bazaar'],
     ['Πλατεία Ναυαρίνου', '', 'στη Ναυαρίνου', 'Navarinou Square'],
@@ -152,7 +153,7 @@ export default {
     ['Ολύμπιον', '', 'στο Ολύμπιον', 'the Olympion cinema'],
     ['Μύλος', '', 'στον Μύλο', 'Mylos', at(-1850, -1160)],
     ['Βίλκα', '', 'στη Βίλκα', 'Vilka', at(-1560, -1190)],
-    ['ΦΙΞ', '', 'στο ΦΙΞ', 'the old FIX brewery', at(-1050, -900)],
+    ['ΦΙΞ', '', 'στο ΦΙΞ', 'the old FIX brewery', at(-2088, -965)],
     ['Βίλα Αλλατίνι', '', 'στη Βίλα Αλλατίνι', 'Villa Allatini', at(1390, 4540)],
     ['Casa Bianca', '', 'στην Κάζα Μπιάνκα', 'Casa Bianca', at(1273, 3999)],
     ['Θέατρο Δάσους', '', 'στο Θέατρο Δάσους', 'the Forest Theatre'],
@@ -181,7 +182,7 @@ export default {
     ['Μαρίνα Θεσ/νίκης', '', 'στην Αρετσού', 'Aretsou', at(700, 6480)],
     ['Νέα Κρήνη', 'station', 'στη Νέα Κρήνη', 'Nea Krini', at(1500, 6950)],
     ['Παλατάκι (Κυβερνείο)', '', 'στο Παλατάκι, στο Καραμπουρνάκι', 'the Palataki'],
-    ['Αερολιμένας Μακεδονία', '', 'στο αεροδρόμιο', 'the airport', at(2960, 12330)],
+    ['Αερολιμένας Μακεδονία', '', 'στο αεροδρόμιο', 'the airport', at(2950, 11920), at(2947, 11904)],
   ],
   tall: /^(Λεωφόρος Στρατού|Στρατού|Εθνικής Αμύνης|Βασιλέως Γεωργίου Α΄?|Βασιλίσσης Όλγας|Μεγάλου Αλεξάνδρου|Δεσπεραί|Ανθέων|Αγγελάκη|Τρίτης Σεπτεμβρίου|Γ' Σεπτεμβρίου)$/,
   buses: 'ΟΑΣΘ',
@@ -198,6 +199,12 @@ export default {
     house: new Set(),
     posts: [],
     open: {},
+    // the newest stations have no stairs in the map yet: on the pavement beside them
+    doors: {
+      'Νομαρχία': [[1381.5, 4529.8, 2.39], [1399.8, 4584.4, 2.97]],
+      'Νέα Κρήνη': [[1766.1, 6712.2, 0.83], [1747.7, 6743.9, -2.35]],
+      'Μίκρα': [[2204.7, 7191.4, -2.29], [2186.9, 7220.3, 0.82]],
+    },
   },
   signs: {
     places: {
@@ -230,5 +237,6 @@ export default {
     rich: [[640, 6480, 420, 0.75]],
     port: [-1500, -300, 1450],
   },
-  landmarks: [],
+  round: true,
+  landmarks: LANDMARKS,
 };

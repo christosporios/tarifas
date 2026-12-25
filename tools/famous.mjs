@@ -606,8 +606,9 @@ export const FAMOUS = [
 ];
 
 /** Adds them to landmarks.json; the outlines they replace keep only their collision walls. list: name, footprints or an outline of its own, recipe, and from how far it is seen, if that is known. */
-export function famous(buildings, { H, file, log, list: sites = FAMOUS }) {
-  const list = JSON.parse(fs.readFileSync(file)), byId = new Map(buildings.map((b) => [b.id, b])), said = [];
+export function famous(buildings, { H, file, log, list: sites = FAMOUS, only = false }) {
+  // only: nothing but these; what mappers modelled part by part stays a plain house in the map
+  const list = only ? [] : JSON.parse(fs.readFileSync(file)), byId = new Map(buildings.map((b) => [b.id, b])), said = [];
   for (const [name, ids, recipe, seen] of sites) {
     const drawn = Array.isArray(ids[0]), lost = drawn ? [] : ids.filter((id) => !byId.has(id)), own = drawn ? [{ rings: [ids] }] : ids.map((id) => byId.get(id)).filter(Boolean);
     if (lost.length) log('famous: no footprint for', name, lost.join(' '));

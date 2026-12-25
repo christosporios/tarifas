@@ -51,6 +51,15 @@ export function cleanRing(r) {
   return out;
 }
 
+/** The same for a round one with so many corners that every one of them lies on the line between its neighbours: then every second one goes first. */
+export function tidyRing(r) {
+  for (let q = r; q.length >= 3; q = q.filter((_, i) => i % 2 === 0)) {
+    const out = cleanRing(q);
+    if (out.length >= 3) return out;
+  }
+  return [];
+}
+
 /** Uniform-grid spatial hash. */
 export class Hash {
   /** order: a number for everything in it, by which each square is sorted, whatever comes first. */
