@@ -17,6 +17,16 @@ test('without a pass the talk key shows the way to one, where there is one, and 
   new Tips(g, {}).unheard(talk(true));
   assert.deepEqual(g.notes.at(-1), ['pass', { at: 'button' }], 'on a phone');
 });
+test('with a keyboard the button to talk comes with the first three passengers, or until they have opened the page about it', () => {
+  const tips = new Tips(game(), null), ride = {}, rides = (n) => Array.from({ length: n }, () => tips.shows({}));
+  for (let n = 0; n < 9; n++) assert.equal(tips.shows(ride), true, 'one passenger, however often we ask');
+  assert.deepEqual(rides(3), [true, true, false]);
+  assert.equal(tips.shows(ride), true, 'it does not go in the middle of a ride');
+  const other = new Tips(game(), null);
+  assert.equal(other.shows({}), true);
+  other.knows();
+  assert.equal(other.shows({}), false);
+});
 
 const push = (tips, secs, gas = 1) => {
   let stuck;
@@ -95,4 +105,19 @@ test('nobody is moved who turns without touching anything, or while somebody get
   g.fares.state = 'free', (g.free = (by) => g.freed.push(by) > 1);
   rock(g, tips, 24, 6, ['tree', 'wall']);
   assert.deepEqual([g.freed.length, g.notes.map(([n, m]) => n === 'freed' && m.free)], [2, [false, true]]);
+});
+test('whoever is in a house is brought out after a few seconds, also without trying, but not while somebody gets in', () => {
+  const g = Object.assign(game(), { fares: { state: 'free' } }), tips = new Tips(g, {});
+  g.car.against = null, (g.car.indoors = true);
+  push(tips, 1.5, 0);
+  assert.equal(g.freed.length, 0, 'not at once');
+  g.fares.state = 'boarding', push(tips, 10, 0);
+  assert.equal(g.freed.length, 0);
+  g.fares.state = 'free', push(tips, 4, 0);
+  assert.deepEqual([g.freed, g.notes.at(-1)], [['house'], ['freed', { by: 'house', free: true, at: [0, 0] }]]);
+  g.car.indoors = false, push(tips, 30, 0);
+  assert.equal(g.freed.length, 1);
+  g.car.indoors = true, (g.free = (by) => g.freed.push(by) < 0); // no empty road near by: tried again in a while, not every second
+  push(tips, 40, 0);
+  assert.equal(g.freed.length, 3);
 });

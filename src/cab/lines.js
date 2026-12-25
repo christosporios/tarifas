@@ -27,3 +27,21 @@ export const CROSS_LINES = [
   { el: 'Ωραία. Τώρα κρατήστε και το τιμόνι.', en: 'Lovely. Now hold the wheel as well.' },
   { el: 'Κι εγώ τον έκανα. Από μέσα μου, μη με δείτε.', en: 'I did one too. On the inside.' },
 ];
+const met = (g) => g.moutza.met, both = (g) => g.moutza.both;
+/** The open palm (cab/moutza.js), from those who know what it is. old: in an elderly voice. */
+export const MOUTZA_LINES = [
+  { el: 'Πέντε δάχτυλα, πέντε αστέρια.', en: 'Five fingers, five stars.' },
+  { el: 'Έτσι έμαθα να μετράω ως το πέντε. Σε αυτό εδώ το κάθισμα.', en: 'That is how I learned to count to five. In this very seat.' },
+  { el: 'Λίγο πιο ψηλά ο αγκώνας. Ο πατέρας μου ήταν ταρίφας.', en: 'The elbow a little higher. My father drove a cab.' },
+  { el: 'Αυτός ήταν ο γαμπρός μου.', en: 'That was my son-in-law.', when: met },
+  { el: 'Δεν είδα τι έκανε, αλλά καλά του κάνατε.', en: "I didn't see what he did, but he had it coming.", when: met },
+  { el: 'Και με τα δύο; Ποιος οδηγεί;', en: 'Both hands? Who is driving?', when: both },
+  { el: 'Εμείς κατεβαίναμε κι από το αμάξι. Τώρα όλα από μακριά.', en: 'We used to get out of the car for it. Now it is all done from afar.', old: true, when: (g) => g.fares.ride.p.old },
+];
+/** And from tourists, who think that it is a greeting. The Greek is only what stands under it. */
+export const MOUTZA_ABROAD = [
+  { el: 'Τι ωραία! Γνωρίζεστε;', en: 'Oh, how nice! You know each other?', when: met },
+  { el: 'Εδώ χαιρετιούνται όλοι. Τι φιλικός κόσμος.', en: 'Everybody waves here. Such friendly people.' },
+  { el: 'Κόλλα πέντε! Τη λατρεύω αυτή την πόλη.', en: 'High five! I love this city.' },
+  { el: 'Πέντε λεπτά; Τέλεια, ευχαριστώ.', en: 'Five minutes? Great, thank you.' },
+];

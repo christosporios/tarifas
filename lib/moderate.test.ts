@@ -27,7 +27,7 @@ function radio({ jev = true, now = Date.now } = {}) {
     now, told: (id, s) => void told.push([id, s.secs / 60, s.next / 60, s.kind]), thank: (id) => void thanks.push(id),
     ears: {
       async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
-      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd/.test(text) ? 0.6 : 0.02; return { doubt: { attack: n, hate: 0, filth: 0 }, role: ask ? (text.includes('rain') ? 0.9 : 0.2) : null }; },
+      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd/.test(text) ? 0.3 : 0.02; return { doubt: { attack: n, hate: 0, filth: 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : 0.2) : null }; },
       async referee(said, before) {
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
         if (said.text.includes('broken')) throw new Error('no ruling: max_tokens');
@@ -69,7 +69,7 @@ test('the finer copy is a file of its own kind, and a quiet voice is made louder
 test('what sounds different the second time is no strike', async () => {
   const { say, told } = radio(), now = Date.now(), last = async () => (await transcript()).talks[0];
   await say(A, 7, now - 5000, 'bad words', 2, 'glad words');
-  assert.deepEqual([told, (await last()).strike, (await last()).text, /δεύτερη ακρόαση/.test((await last()).trouble!)], [[], null, 'bad words', true]);
+  assert.deepEqual([told, (await last()).strike, (await last()).text, (await last()).trouble], [[], null, 'bad words', null]);
   await say(A, 7, now - 4000, 'bad words', 2, '');
   await say(A, 7, now - 3000, 'bad words', 2, new Error('ElevenLabs 500'));
   assert.deepEqual([told, (await last()).trouble], [[], 'ElevenLabs 500']);
@@ -79,7 +79,7 @@ test('what sounds different the second time is no strike', async () => {
 test('the large one has the last word, and hears the worst at once', async () => {
   const r = radio(), t = Date.now() - 20e3;
   await r.say(A, 7, t, 'bad teasing'), await r.say(A, 7, t + 1e3, 'odd');
-  assert.deepEqual([r.told, r.claude.length, r.large, (await transcript()).talks.map((l) => [l.strike, !!l.trouble])], [[], 2, ['bad teasing'], [[null, false], [null, true]]]);
+  assert.deepEqual([r.told, r.claude.length, r.large, (await transcript()).talks.map((l) => [l.strike, !!l.trouble])], [[], 2, ['bad teasing'], [[null, false], [null, false]]]);
   await r.say(A, 7, t + 2e3, 'the worst');
   assert.deepEqual([r.told.length, r.claude.length, r.large.length], [1, 2, 2], 'the small one was not asked');
 });
@@ -89,7 +89,7 @@ test('in a quarrel nobody waits until the others have been judged, but all know 
   const slow = new Promise<void>((ok) => (go = ok)), m = new Moderator({
     told: (id) => void cut.push(id),
     ears: {
-      async words(_, __, how) { return how ? 'bad' : texts[i++]; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0 }, role: null }; }, async referee() { throw new Error('nobody asks it'); },
+      async words(_, __, how) { return how ? 'bad' : texts[i++]; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null }; }, async referee() { throw new Error('nobody asks it'); },
       async appeal({ text }, _, before) { seen.push([text, ...before.map((b) => b.text)].join('|')); if (text === 'bad 1') await slow; return { verdict: 'attack', why: '' }; },
     },
   });

@@ -11,11 +11,13 @@ import { driver } from '../game/driver.js';
 import { BOTH } from '../game/flow.js';
 import { drink } from './cup.js';
 import { Dirt } from './dirt.js';
-import { buildHands, dress, FOREARM, WRIST } from './hands.js';
-import { BARE, curve, felt, frame, hide, lerp, oval, pane, panel, puff, rbox, sheer, skin, sm, sown, stuff, sweep, textured, tube, V, weave } from './kit.js';
+import { buildHands, clothe } from './fingers.js';
+import { FOREARM, WRIST } from './hands.js';
+import { BARE, canvas, curve, felt, frame, hide, lerp, oval, pane, panel, puff, rbox, sheer, skin, sm, sown, stuff, sweep, textured, tube, V, weave } from './kit.js';
 import { packing } from './pack.js';
 import { paintMaterial } from './paint.js';
 import { MERCEDES, SKODA, badge } from '../actors/makes.js';
+import { Sleeve, Watch } from './sleeve.js';
 import { Soap } from './soap.js';
 
 export const EYE = new THREE.Vector3(-0.24, 1.2, -0.37);
@@ -42,16 +44,6 @@ export function onRim(a, b, out = 0) {
   const grip = swell(a), q = RIM + Math.cos(b) * (0.0158 + grip * 0.0022 * (0.4 + Math.max(0, -Math.cos(b))) + out);
   return [Math.cos(a) * q, Math.sin(a) * q, Math.sin(b) * (0.0152 + grip * 0.001 + out)];
 }
-
-const canvas = (w, h) => {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return { c, g: c.getContext('2d'), t };
-};
 
 /** Fore-and-aft slots in black plastic, one per tile. */
 const slats = () => {
@@ -112,8 +104,8 @@ export class Cabin {
   constructor(view) {
     this.view = view;
   }
-  /** Everything in it, in steps. Nothing else of it may be used before. */
-  *build() {
+  /** Everything in it, in steps. Nothing else of it may be used before. hand: from flesh.js. */
+  *build(hand) {
     const { view } = this;
     const S = (this.scene = new THREE.Scene());
     this.camera = new THREE.PerspectiveCamera(view.camera.fov, 1, 0.03, 12);
@@ -393,7 +385,7 @@ export class Cabin {
     // ---------------------------------------------------------------- hands, sleeves, watch
     const grip = (this.grip = new THREE.Group());
     col.add(grip);
-    this.hands = (yield* buildHands(T.hide, textured)).map((g, i) => {
+    this.hands = (yield* buildHands(hand)).map((g, i) => {
       const s = i ? 1 : -1, a = s > 0 ? 0.36 : Math.PI - 0.36;
       g.position.set(Math.cos(a) * RIM, Math.sin(a) * RIM, 0);
       g.rotation.z = s > 0 ? a : a - Math.PI;
@@ -404,40 +396,17 @@ export class Cabin {
       grip.add(g);
       return g;
     });
-    const watch = new THREE.Group();
-    {
-      const p = this.hands[0].userData.wrist.position.clone().addScaledVector(V(-FOREARM.x, FOREARM.y, FOREARM.z), -0.02);
-      watch.position.copy(p);
-      watch.quaternion.setFromUnitVectors(V(0, 1, 0), V(-FOREARM.x, FOREARM.y, FOREARM.z));
-      this.hands[0].add(watch);
-      const strap = new THREE.TorusGeometry(0.0268, 0.0022, 8, 48).rotateX(Math.PI / 2);
-      strap.scale(0.88, 3.6, 1.18);
-      add(strap, M.leather, 0, 0, 0, watch);
-      add(new THREE.CylinderGeometry(0.0175, 0.0185, 0.008, 48).rotateZ(Math.PI / 2), M.chrome, -0.0262, 0, 0, watch);
-      add(new THREE.CylinderGeometry(0.0152, 0.0152, 0.0006, 48).rotateZ(Math.PI / 2), stuff({ color: 0xf1efe8, roughness: 0.3, clearcoat: 1 }), -0.0304, 0, 0, watch);
-    }
-    this.arms = [-1, 1].map((s) => {
-      // denim-blue sleeve, folds bunching towards the elbow
-      const g = skin(Array.from({ length: 40 }, (_, i) => {
-        const t = i / 39, r = lerp(0.0375, 0.055, t ** 0.8) * (t < 0.03 ? 0.93 : 1);
-        return Array.from({ length: 33 }, (_, k) => {
-          const a = (k / 32) * Math.PI * 2;
-          const f = Math.sin(t * 34 + Math.sin(a * 2 + s) * 1.8 + Math.sin(a + t * 9) * 1.2) * 0.0022 * sm(0.12, 0.7, t) + Math.sin(t * 13 + a * 3) * 0.0012;
-          const rr1 = r + f + (t < 0.16 ? 0.0012 * sm(0.16, 0.13, t) : 0);
-          return [Math.cos(a) * rr1, -t, Math.sin(a) * rr1 * 1.08];
-        });
-      }));
-      const m = add(g, M.sleeve);
+    this.watch = new Watch(M, (geo, mat, to) => add(geo, mat, 0, 0, 0, to));
+    this.hands[0].add(this.watch.group);
+    this.sleeves = [-1, 1].map((s) => new Sleeve(s, DZ, SMALL));
+    for (const { geometry } of this.sleeves) {
+      const m = add(geometry, M.sleeve);
       m.frustumCulled = false;
-      // rest pose, bent around the elbow every time the wheel moves
-      m.userData = { loose: true, s, p: g.attributes.position.array.slice(), n: g.attributes.normal.array.slice() };
-      return m;
-    });
+      m.userData.loose = true; // bent around the elbow every time the wheel moves
+    }
     for (const s of [-1, 1]) {
       add(sweep(curve([[-0.34, 0.6, DZ + s * 0.09], [-0.05, 0.655, DZ + s * 0.12], [0.2, 0.63, DZ + s * 0.13], [0.27, 0.55, DZ + s * 0.13], [0.36, 0.32, DZ + s * 0.12]], 30), (t) => oval(lerp(0.085, 0.058, t), lerp(0.082, 0.056, t), 22)), M.jeans);
-      add(sweep(curve([[-0.42, 1.04, DZ + s * 0.2], [-0.3, 0.92, DZ + s * 0.25], [-0.06, 0.78, DZ + s * 0.26]], 16), () => oval(0.055, 0.055, 18)), M.sleeve);
     }
-    for (const s of [-1, 1]) add(puff(0.0565, 0.0575, 0.0575, 1, 1, 24, 16), M.sleeve, -0.06, 0.78, DZ + s * 0.262);
     // the driver's belt, from the pillar over the shoulder
     add(sweep(curve([[-0.437, 1.127, -0.667], [-0.42, 1.112, -0.6], [-0.4, 1.098, -0.53], [-0.33, 0.99, -0.46], [-0.275, 0.82, -0.36], [-0.235, 0.66, -0.25], [-0.26, 0.56, -0.17]], 26), () => oval(0.0235, 0.0011, 10, 0.4), [0.55, 0.5, -0.65]), M.belt);
     add(sweep(curve([[-0.36, 0.58, DZ], [-0.4, 0.8, DZ], [-0.47, 1.0, DZ]], 14), (t) => oval(lerp(0.17, 0.19, t), 0.115, 24, 0.8), [1, 0, 0]), M.sleeve);
@@ -613,7 +582,7 @@ export class Cabin {
 
   /** Whose hands are on the wheel. */
   dress(woman) {
-    for (const h of this.hands) dress(h, woman);
+    void clothe(this.hands, woman);
   }
 
   /** A line of short thread stitches lying on a surface; sewn all together at the end. */
@@ -929,7 +898,7 @@ export class Cabin {
     const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
     this.needles[0].rotation.z = -(a0 + span * Math.min(rpm / 7, 1));
     this.needles[1].rotation.z = -(a0 + span * Math.min(speed / 200, 1));
-    if (flags.gear + flags.clock !== this.infoKey) (this.infoKey = flags.gear + flags.clock), this.drawInfo(flags);
+    if (flags.gear + flags.clock !== this.infoKey) (this.infoKey = flags.gear + flags.clock), this.drawInfo(flags), this.watch.set(flags.clock);
     const key = '' + flags.lights + flags.brake;
     if (key === this.dialKey) return;
     this.dialKey = key;
@@ -1017,31 +986,14 @@ export class Cabin {
 
   /** The right hand is off the wheel. */
   get rightBusy() {
-    return !!(this.crosser?.on || this.drinker?.on || this.eater?.on || this.tuning?.on);
+    return !!(this.crosser?.on || this.drinker?.on || this.eater?.on || this.tuning?.on || this.palms?.[1].on);
   }
-  /** Sleeves leave the wrist in line with the hand, then curve back to the elbow. */
+  get leftBusy() {
+    return !!(this.smoker?.on || this.palms?.[0].on);
+  }
+  /** After a hand has moved. */
   poseArms(from = 0, to = 2) {
-    const a = V(), dir = V(), c = V(), T = V(), X = V(), Z = V(), q = new THREE.Quaternion();
-    this.arms.slice(from, to).forEach((m) => {
-      const k = this.arms.indexOf(m);
-      const { s, p, n } = m.userData, P = m.geometry.attributes.position, N = m.geometry.attributes.normal, w = this.hands[k].userData.wrist;
-      w.getWorldPosition(a);
-      dir.set(s * FOREARM.x, FOREARM.y, FOREARM.z).applyQuaternion(w.getWorldQuaternion(q));
-      const e = V(-0.06, 0.78, DZ + s * 0.265), L = e.distanceTo(a), b = a.clone().addScaledVector(dir, L * 0.42);
-      for (let i = 0; i < P.count; i++) {
-        const t = -p[i * 3 + 1], u = 1 - t;
-        c.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(b, 2 * u * t).addScaledVector(e, t * t);
-        T.set(0, 0, 0).addScaledVector(b, 2 * u - 2 * t).addScaledVector(a, -2 * u).addScaledVector(e, 2 * t).normalize();
-        X.set(0, 0, 1).addScaledVector(T, -T.z).normalize();
-        Z.crossVectors(T, X);
-        c.addScaledVector(X, p[i * 3]).addScaledVector(Z, p[i * 3 + 2]);
-        P.setXYZ(i, c.x, c.y, c.z);
-        // (the rest pose is one unit long, the arm L)
-        c.set(0, 0, 0).addScaledVector(X, n[i * 3]).addScaledVector(T, -n[i * 3 + 1] / L).addScaledVector(Z, n[i * 3 + 2]).normalize();
-        N.setXYZ(i, c.x, c.y, c.z);
-      }
-      P.needsUpdate = N.needsUpdate = true;
-    });
+    for (let k = from; k < to; k++) this.sleeves[k].pose(this.hands[k].userData.wrist);
   }
 
   /** s: car state for this frame. */
@@ -1053,7 +1005,7 @@ export class Cabin {
     // past half a turn the hands let the rim slide through
     this.grip.rotation.z = -Math.tanh(s.wheelAngle * 0.8) * 0.62;
     this.column.updateWorldMatrix(true, true);
-    if (Math.abs(s.wheelAngle - (this.posed ?? 9)) > 0.002) (this.posed = s.wheelAngle), this.poseArms(this.smoker?.on ? 1 : 0, this.rightBusy ? 1 : 2); // a hand that is busy looks after its own sleeve
+    if (Math.abs(s.wheelAngle - (this.posed ?? 9)) > 0.002) (this.posed = s.wheelAngle), this.poseArms(this.leftBusy ? 1 : 0, this.rightBusy ? 1 : 2); // a hand that is busy looks after its own sleeve
     // beads and glass eye: a small pendulum pushed around by the car. It hangs straight down, whichever way the car leans
     const w = this.swing, nose = T.v.set(1, 0, 0).applyQuaternion(s.quat).y, side = T.v.set(0, 0, 1).applyQuaternion(s.quat).y;
     w.va += (-(w.a + nose) * 62 - w.va * 1.5 - s.accel * 4.5) * dt;

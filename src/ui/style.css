@@ -263,6 +263,8 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .code form button:disabled { opacity: .6; }
 .code .wrong { grid-column: 1 / -1; margin: 8px 0 0; }
 .page > .code form { margin-top: 24px; }
+.sheet footer > .to:not(.ticket) { grid-column: 1 / -1; justify-self: start; margin: 0; } /* the way there from the page about the pass, in the cab (game/shop.js) */
+@media (max-height: 520px) { .sheet footer > .to:not(.ticket) { position: absolute; top: 6px; left: calc(var(--in) + 96px); } } /* beside «Πίσω»: down there it would take the page its room */
 .wrong { font-weight: 800; }
 .code[hidden], .wrong:empty { display: none; }
 
@@ -425,7 +427,8 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 [data-state="unpaid"] .hold i { font-style: normal; color: var(--cab); }
 [data-state="listening"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; box-shadow: 0 0 0 calc(2px + var(--loud, 0) * 11px) rgba(242,176,8,.38); transition: box-shadow .09s linear; }
 [data-state="pass"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; } /* like the ticket in the menu, and to be seen on any street */
-[data-state="pass"] .hold b { white-space: nowrap; }
+.hold b { white-space: nowrap; }
+[data-state="asked"] .hold { animation: need .9s ease-in-out infinite alternate; } /* the passenger waits for an answer from somebody who has never given one */
 :is([data-state="listening"], [data-state="pass"]) .hold kbd { border-color: var(--ink); }
 .hold em { font: 700 20px/1 var(--cond); font-variant-numeric: tabular-nums; color: var(--cab); margin-left: 13px; }
 .hold em:empty { display: none; }
@@ -450,6 +453,7 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 body:not(.gps) .with-gps { display: none !important; }
 .no-talk, .plain .with-talk { display: none !important; } /* what there is only for those who talk to the passengers, and only for those who do not */
 .plain .no-talk { display: inline !important; }
+.plain li.no-talk { display: block !important; }
 .for-touch, .pads { display: none; }
 .touch .for-touch { display: inline; }
 .touch .for-keys, .touch .hold kbd, .touch .new kbd, .touch .choices kbd, .touch .fold kbd { display: none; }
@@ -471,11 +475,13 @@ body:not(.gps) .with-gps { display: none !important; }
 .pedal.gas { right: 18px; width: 82px; height: 124px; }
 .pedal.brake { right: 114px; width: 96px; height: 92px; }
 .extras { right: 14px; top: 12px; display: flex; gap: 6px; }
+.extras [data-do="palm"] { position: absolute; right: 0; top: 50px; } /* below the others: a sixth one does not fit beside them on an upright phone. What comes up there keeps clear of it */
 .extras button { width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(10,14,22,.62); display: grid; place-items: center; }
 .extras svg { width: 23px; fill: #fff; }
+.touch [data-state="unpaid"] .hold i { display: block; margin-top: 1px; font-size: 13px; }
 .touch .talkbar { left: auto; right: 18px; bottom: 154px; translate: 0 0; flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
 .touch .hold { padding: 12px 18px; min-height: 52px; }
-.touch :is([data-state="unpaid"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
+.touch :is([data-state="unpaid"], [data-state="new"], [data-state="asked"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
 .touch .sub { bottom: 16px !important; width: calc(100% - 470px); min-width: 250px; }
 .touch .sub { font-size: 18px; }
 .touch .job { top: 46px; left: 14px; max-width: 210px; }
@@ -497,13 +503,13 @@ body:not(.gps) .with-gps { display: none !important; }
 .touch .choices { bottom: 96px; width: calc(100% - 470px); min-width: 250px; }
 .touch #ui:not(:has(.map.on)) .choices { z-index: 1; } /* the thumb on the wheel has room up to there, and took every press on half of the first one */
 .touch .choices button { min-height: 48px; padding: 10px 18px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
-.touch .toast { bottom: auto; top: 66px; right: 14px; }
+.touch .toast { bottom: auto; top: 66px; right: 64px; }
 .touch .toast.tuner { min-height: 44px; box-sizing: border-box; }
 .touch .volume { margin: 0 -6px -6px 0; }
 .touch .volume p { height: 44px; padding-bottom: 9px; }
 .touch .volume i { width: 8px; padding-inline: 4px; }
 .touch .help { display: none; }
-.touch .keys { top: 66px; right: 14px; font-size: 13px; }
+.touch .keys { top: 66px; right: 64px; font-size: 13px; }
 .touch .hint span { max-width: 240px; }
 .touch .playing:has(.toast.on) .hint { opacity: 0; }
 .touch .onair { max-width: 240px; min-height: 40px; align-items: center; padding-inline: 13px; }
@@ -559,15 +565,21 @@ body:not(.gps) .with-gps { display: none !important; }
 }
 @media (orientation: portrait) {
   .touch .sub { bottom: 236px !important; width: 90%; }
-  .touch .playing:has(.talkbar.on .off:not([hidden])) .sub { bottom: 264px !important; }
+  .touch .playing:has(.talkbar.on .off:not([hidden])) .sub { bottom: 280px !important; }
   .touch .choices { bottom: 320px; width: 92%; }
+  .touch .playing:has(.talkbar.on .off:not([hidden])) .choices { bottom: 336px; }
   .touch .advice { top: 194px; width: calc(100% - 28px); max-width: none; }
   /* the stars under the money: beside it they would stand under the buttons */
   .touch .stats { flex-direction: column; gap: 4px; }
   /* one below the other: the buttons, the passenger's note, the sign, a message */
   .touch .job { top: 66px; }
   .touch :is(.prompt, .plate) { top: 70px; }
-  .touch .prompt { left: 14px; right: 14px; }
+  .touch .prompt { left: 14px; right: 64px; }
+  .touch .playing:has(.job.on) .prompt { right: 14px; }
+  /* and these under the open palm */
+  .touch :is(.keys, .toast:not(.tuner)) { top: 114px; right: 14px; }
+  .touch .playing:has(.onair:not([hidden])) .toast:not(.tuner) { top: 162px; }
+  .touch .playing:has(.update.late:not([hidden])) .toast:not(.tuner) { top: 200px; }
   .touch .playing:has(.job.on) :is(.prompt, .plate) { top: 168px; }
   .touch .arrow { top: 212px; }
   .touch .playing:has(.arrow.on) .advice { top: 312px; }
@@ -581,6 +593,7 @@ body:not(.gps) .with-gps { display: none !important; }
   .touch .playing:has(.job.on):has(.prompt.on) .toast:not(.tuner) { top: 238px; }
   .touch .playing:has(.job.on):has(.prompt.on) .keys { top: 238px; }
   /* side by side with the pedals, never under them: whoever pressed on the right end of the wheel used to brake */
+  .touch .talkbar { bottom: 168px; } /* above the button of the wireless, which reaches this far to the right */
   .touch .wheel { width: calc(100% - 192px); height: 220px; }
   .touch .wheel b { left: 14px; width: min(190px, 100% - 22px); }
   .touch .pedal.gas { right: 12px; width: 78px; }
@@ -708,9 +721,14 @@ body:not(.gps) .with-gps { display: none !important; }
   .about .lead > span { display: inline; }
 }
 /* and in the window of another app there is less of everything */
-@media (orientation: portrait) and (max-height: 600px) { .touch .sub { bottom: 212px !important; font-size: 16px; } }
-@media (orientation: portrait) and (max-width: 389px) { .extras { right: 10px; gap: 3px; } }
-@media (orientation: portrait) and (max-width: 340px) { .extras { gap: 2px; } .extras button { width: 40px; } .touch .stats b { font-size: 22px; } }
+@media (orientation: portrait) and (max-height: 600px) {
+  .touch .sub { bottom: 212px !important; font-size: 16px; }
+  .touch .talkbar { bottom: 165px; } /* between the two */
+  .touch .hold { min-height: 44px; padding: 5px 14px; }
+}
+@media (orientation: portrait) and (max-width: 389px) { .extras { right: 10px; gap: 3px; } .touch .toast.tuner { right: 58px; } }
+@media (orientation: landscape) and (max-height: 350px) { .extras [data-do="palm"] { position: static; } .touch :is(.toast, .keys) { right: 14px; } .touch .prompt { right: 320px; } } /* here the button to talk comes up as far as that */
+@media (orientation: portrait) and (max-width: 340px) { .touch .toast.tuner { top: 114px; right: 10px; } .extras { gap: 2px; } .extras button { width: 40px; } .touch .stats b { font-size: 22px; } }
 
 /* the black screen between the menu and the street */
 .door { --cab: #ffc400; --ink: #16150f; position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow-y: auto; background: #0b0b0a; color: #f3eee0; font-family: var(--text); visibility: hidden; opacity: 0; transition: opacity .7s, visibility 0s .7s; pointer-events: auto; }

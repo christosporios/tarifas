@@ -114,7 +114,7 @@ export class Pita extends Loose {
   }
   calm() {
     const { car, fares, hud, cabin, street } = this.g;
-    return this.fingers.twin.ready && !cabin.rightBusy && !street?.police?.holds && !street?.shows && this.steady(1.2) && this.free()
+    return !cabin.rightBusy && !street?.police?.holds && !street?.shows && this.steady(1.2) && this.free()
       && Math.abs(car.steer) < 0.12 && Math.abs(car.lateral) < 1.3 && Math.abs(car.accel) < 3 && !hud.wr && !fares.talk.busy && !fares.asking && !fares.turning;
   }
   plan() {
@@ -178,7 +178,7 @@ export class Pita extends Loose {
     if (!playing) return;
     if (!this.on) {
       pita.position.set(...STAND), pita.quaternion.identity();
-      if (bites && (this.wait -= dt) < 0) this.fingers.make(), this.calm() && this.start();
+      if (bites && (this.wait -= dt) < 0 && this.calm()) this.start();
       return;
     }
     this.go(dt);

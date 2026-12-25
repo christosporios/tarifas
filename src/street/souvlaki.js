@@ -6,12 +6,10 @@ import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { bought } from '../game/bought.js';
 import { may, NEAR, REFUSE, SAY, TAKE, turning, YES } from '../game/souvlaki.js';
-import { INSIDE } from './caller.js';
 import { Kit } from './kit.js';
 import { Seller } from './seller.js';
 
 const PACE = 1.8, AWAY = 22; // m/s; metres from the grill until a driver who has had his answer may be asked there again
-const CLOSE = 3.6, SILL = [0.12, 0, -0.15, -0.3]; // metres from the cab to a shop out of whose window he can reach it, and from its wall to where he stands then, the first that is not under the cab
 const SEEN = [8, 34, 16]; // from how far ahead of the cab to how far a passenger points at one, and how far to the side, in metres
 const REACH = 5.5, TURNS = 60, SMOKES = 75, WET = 0.55; // metres of pavement between the spit and the street, for one can stop only there; how near a cab has to be for it to turn and to smoke; and how much rain is too much
 const SPIN = 0.55; // radians in a second
@@ -196,19 +194,11 @@ export class Souvlaki extends Seller {
   }
   /** Out of the nearest shop from which there is a way. */
   fromShop() {
-    for (const shop of this.shops) {
-      const found = this.outOf(shop) || this.window(shop);
-      if (!found) continue;
-      const { from: [x, z], way, home } = found, h = Math.atan2(shop.nz, shop.nx), who = cook(look());
-      (this.grill = null), (this.place = shop);
-      return { x, z, h, look: who, way, home, wears: ['papercap', 'apron'].map((name) => this.st.things.put(name, x, -50, z, h, { s: who.size, far: 70 })) };
-    }
-    return null;
-  }
-  /** The cab stands right at the glass. */
-  window({ far, x, z, nx, nz }) {
-    const at = (o) => [x + nx * o, z + nz * o], from = at(-INSIDE), o = far < CLOSE && SILL.find((o) => !this.under(...at(o)));
-    return typeof o === 'number' ? { from, way: [at(o)], home: [from] } : null;
+    const found = this.through(this.shops);
+    if (!found) return null;
+    const { shop, from: [x, z], way, home } = found, h = Math.atan2(shop.nz, shop.nx), who = cook(look());
+    (this.grill = null), (this.place = shop);
+    return { x, z, h, look: who, way, home, wears: ['papercap', 'apron'].map((name) => this.st.things.put(name, x, -50, z, h, { s: who.size, far: 70 })) };
   }
   asks(to, [yes], ask) { super.asks(to, [yes, REFUSE], ask, YES); }
   answer(i, late) {

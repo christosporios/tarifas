@@ -4,6 +4,7 @@ import { CITY } from '#here';
     browsers can keep them for good. NEXT_PUBLIC_FILES can point to a copy of the three folders somewhere else. */
 const versions = JSON.parse(process.env.FILE_VERSIONS || '{}'), OWN = ['map', 'levels', 'south', 'pieces']; // folders that each city has for itself
 export const file = (path) => {
+  if (path instanceof URL) return path.href; // it lies beside the code that wants it, and has its version already
   const folder = path.split('/')[0], city = OWN.includes(folder) ? CITY.files : '', v = versions[city + folder];
   return `${process.env.NEXT_PUBLIC_FILES || ''}/${city}${path}${v ? '?v=' + v : ''}`;
 };
@@ -76,7 +77,7 @@ export async function load(path, as = 'arrayBuffer', open = (v) => v) {
     try {
       return await open(await AS[as](await (!k && coming ? coming : whole(file(path), k ? { cache: 'reload' } : {}))));
     } catch (e) {
-      if (k === 2 || e.status === 404) throw Object.assign(new Error(`${path}: ${e.message}`), { status: e.status });
+      if (k === 2 || e.status === 404) throw Object.assign(new Error(`${path.pathname ?? path}: ${e.message}`), { status: e.status });
       await new Promise((ok) => setTimeout(ok, 700 * 3 ** k));
     }
   }

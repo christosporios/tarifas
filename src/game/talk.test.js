@@ -122,6 +122,26 @@ test('on a phone without a pass the button stands there with every passenger, an
   assert.equal(see(1), 'unpaid', 'the next one has it at once');
   t.g.touch = false, t.leave();
   assert.equal(see(1), null, 'with a keyboard there is the space bar');
+  t.g.tips = { shows: (R) => R === ride }, t.leave();
+  assert.equal(see(1), 'unpaid', 'and the button too, as long as they are new to it');
+  t.f.ride = { ...ride }, t.leave();
+  assert.equal(see(1), null);
+});
+test('whoever has never talked to a passenger reads whom the button is for, and that one of them waits for an answer', () => {
+  const { t } = set({ think: true }), seen = [], R = { ...rider('anna'), person: {}, turns: 0 }, see = () => (t.update(0.1, 100), seen.at(-1));
+  Object.assign(t, { tales: [], state: 'idle' }), Object.assign(t.f, { ride: R, queue: [], hush: 0, answers: {} });
+  t.g.hud = { mic: (is) => seen.push(is) };
+  assert.equal(see(), 'new');
+  R.waiting = {};
+  assert.equal(see(), 'asked');
+  t.state = 'thinking';
+  assert.equal(see(), 'thinking');
+  Object.assign(t, { state: 'idle' }), (R.turns = 1);
+  assert.equal(see(), 'idle', 'they have');
+  R.turns = 0, t.tales = [{}];
+  assert.equal(see(), 'idle', 'on another day');
+  t.tales = [], (t.f.ride = null), (t.f.answers = { now: { window: true } });
+  assert.equal(see(), 'idle', 'the seller at the window is no passenger');
 });
 test('without a pass there is a way to answer for a few seconds after the question, only where one is for sale', () => {
   const { t, notes } = set(), shown = [], ride = rider('anna');

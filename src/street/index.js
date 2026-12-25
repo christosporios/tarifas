@@ -28,6 +28,7 @@ import { doorLamp, Night } from './night.js';
 import { Grannies, grannyModels } from './granny.js';
 import { grillModels, Grills, Souvlaki } from './souvlaki.js';
 import { Coffee, coffeeModels } from './coffee.js';
+import { palmModel, Palms } from './palms.js';
 export { STREET_LINES } from './lines.js';
 
 const SHARE = { high: 1, medium: 0.75, low: 0.45, phone: 0.4, light: 0.25, least: 0.2 };
@@ -42,13 +43,13 @@ export class Street {
     this.quality = quality;
     this.t = this.frame = 0;
   }
-  /** Everything of it, in steps, before anything else. */
-  *build() {
+  /** Everything of it, in steps, before anything else. hand: the driver's (cab/flesh.js), which other drivers have as well. */
+  *build(hand) {
     const { g, quality } = this;
     this.today();
     const print = printSheet();
     yield;
-    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), cone: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...coffeeModels() }, Math.round(1100 * this.k), g.vehicles.blobMat, g.city);
+    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), cone: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...coffeeModels(), palm: palmModel(hand) }, Math.round(1100 * this.k), g.vehicles.blobMat, g.city);
     yield;
     this.puffs = new Puffs(g.scene, g.sky, 190);
     this.folk = new Folk(g.scene, g.people, this.k);
@@ -77,6 +78,7 @@ export class Street {
     this.souvlaki = new Souvlaki(this);
     this.coffee = new Coffee(this);
     this.washer = new Washer(this);
+    this.palms = new Palms(this);
     yield;
     this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
     yield;
@@ -120,6 +122,7 @@ export class Street {
     this.coffee.update(dt, playing);
     this.fireworks?.update(playing);
     this.wheels.update(playing ? dt : 0);
+    this.palms.update(playing ? dt : 0);
     this.omens.update(dt, playing);
     this.omens.trails.update(dt);
     this.closed.update(playing);

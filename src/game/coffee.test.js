@@ -18,11 +18,11 @@ test('each costs a euro more than the last, up to seven, and she says so', () =>
   bought.clear();
   assert.equal(new Bought().price('coffee'), 5);
 });
-test('she comes to an empty cab by day, and not at a light, right after somebody else or after a no', () => {
+test('she comes to an empty cab at any hour, and not at a light while there is coffee left, right after somebody else or after a no', () => {
   bought.clear();
   const now = { money: 5, red: false, since: Infinity, still: 3, done: 1, learning: false, busy: false, alone: Infinity, state: 'free', ride: 0, left: 1e9, hailer: 1e9, hour: 12, rain: 1 };
-  assert.equal(may(now), '');
-  for (const [more, why] of [[{ money: 4.9 }, 'no money'], [{ hour: 5.9 }, 'closed'], [{ hour: 20 }, 'closed'], [{ red: true }, 'red'], [{ since: 100 }, 'too soon'], [{ alone: 10 }, 'somebody was just there'], [{ still: 1 }, 'moving'], [{ hailer: 20 }, 'somebody waits'], [{ busy: true }, 'busy'], [{ done: 0 }, 'first ride']]) assert.equal(may({ ...now, ...more }), why);
+  for (const hour of [3, 5.9, 12, 20, 23.5]) assert.equal(may({ ...now, hour }), '');
+  for (const [more, why] of [[{ money: 4.9 }, 'no money'], [{ red: true }, 'red'], [{ since: 100 }, 'too soon'], [{ alone: 10 }, 'somebody was just there'], [{ still: 1 }, 'moving'], [{ hailer: 20 }, 'somebody waits'], [{ busy: true }, 'busy'], [{ done: 0 }, 'first ride']]) assert.equal(may({ ...now, ...more }), why);
   bought.add('coffee');
   assert.equal(may(now), 'no money', 'the second one is dearer');
   assert.deepEqual([5.9, 6, 19.9, 20].map(awake), [false, true, true, false]);

@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as THREE from 'three';
+
+const nothing = () => null, pen = new Proxy({}, { get: () => () => {}, set: () => true });
+Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, location: { search: '' }, document: { createElement: () => ({ getContext: () => pen }) } });
+const { reach, Sleeve } = await import('./sleeve.js'), { V } = await import('./kit.js');
+
+test('a sleeve goes from the wrist to the elbow, whichever way the hand is', () => {
+  for (const s of [-1, 1]) {
+    const it = new Sleeve(s, -0.37, false), wrist = new THREE.Object3D(), P = it.geometry.attributes.position, N = it.geometry.attributes.normal, near = (from, to, at) => {
+      let d = 9;
+      for (let i = from; i < to; i++) d = Math.min(d, at.distanceTo(V().fromBufferAttribute(P, i)));
+      return d;
+    };
+    for (const at of [V(0.12, 0.92, -0.37 + s * 0.2), V(0.16, 1.05, -0.37 + s * 0.1)]) {
+      wrist.position.copy(at), wrist.updateMatrixWorld(true);
+      it.elbow.copy(reach(it.home, at)), it.pose(wrist);
+      assert.ok(P.array.every(Number.isFinite) && N.array.every(Number.isFinite));
+      assert.ok(near(0, it.count, at) < 0.045 && near(0, it.count, it.elbow) < 0.07);
+      assert.ok(near(it.count, P.count, it.elbow) < 0.07, 'the upper arm comes along');
+      assert.ok(near(it.count, P.count, V(-0.42, 1.04, -0.37 + s * 0.2)) < 0.06, 'and the shoulder stays');
+    }
+  }
+});
+test('an elbow follows a hand that reaches further than an arm is long', () => {
+  const home = V(0, 0, 0);
+  assert.equal(reach(home, V(0.2, 0, 0)).length(), 0);
+  assert.ok(Math.abs(reach(home, V(0.5, 0, 0)).distanceTo(V(0.5, 0, 0)) - 0.3) < 1e-9);
+});

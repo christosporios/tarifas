@@ -42,6 +42,7 @@ import { aired, daily, drop as dropAd, radioAdverts, turnOn } from './radio';
 import { MOST, settled } from './settings';
 import { NAME } from './site';
 import { done, guesses, hourly, stats, type Asked, type Shares } from './stats';
+import { KINDS as FOR, given } from './strikes';
 import { RHYTHMS } from './talk/ask';
 import { WRITERS, services, type Writer } from './talk/services';
 import { EVER, type Term, until } from './terms';
@@ -102,10 +103,10 @@ export const TOOLS: Record<string, Tool> = {
   // ---- reading
   get_stats: tool({
     title: 'Statistics', reads: true,
-    about: 'The numbers of the panel: players, new players, hours, rides, stories and answers in the last 7, 14, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices; how much of the time was played on each level of picture quality; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what came in and what was left of it each day, in euros; what today has cost in dollars; whether drivers talk to each other on the wireless; how many met the small things that happen on the road, such as children with carols and alcohol tests, and what they made of them; how many were driving and waiting over the last 1, 7 or 30 days; and how far from the centre they drove and how far the rides went in the same time. To see who is driving right now use get_city.',
+    about: 'The numbers of the panel: players, new players, hours, rides, stories and answers in the last 7, 14, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices; how much of the time was played on each level of picture quality; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what came in and what was left of it each day, in euros; what today has cost in dollars; whether drivers talk to each other on the wireless, and how many strikes they got for what they said there; how many met the small things that happen on the road, such as children with carols and alcohol tests, and what they made of them; how many were driving and waiting over the last 1, 7 or 30 days; and how far from the centre they drove and how far the rides went in the same time. To see who is driving right now use get_city.',
     takes: z.strictObject({ days: z.union([z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(30), crowd_days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the lists of how many were in the city, and how far from its centre, go') }),
     async run({ days, crowd_days }) {
-      const [s, now, crowd, hours, small, cash, air, away, ips] = await Promise.all([stats(days), live(), history(crowd_days as Range), hourly(), met(days), money(days), talk(days), afar(crowd_days as Range), sharing()]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
+      const [s, now, crowd, hours, small, cash, air, bad, away, ips] = await Promise.all([stats(days), live(), history(crowd_days as Range), hourly(), met(days), money(days), talk(days), given(days), afar(crowd_days as Range), sharing()]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
       const sums = (d: Day) => [d.sold, ...[d.paid, d.vat, d.stripe, d.claude, d.voice, d.server, d.profit].map((v) => n1(v, 2))];
       const names = new Map(top.length ? (await (await db()).select({ id: prompts.id, el: prompts.el }).from(prompts).where(inArray(prompts.id, top.map((q) => q.id)))).map((p) => [p.id, p.el]) : []);
       const percent = (of: Shares) => of.map((v) => (v === null ? null : n1(v * 100)));
@@ -137,6 +138,11 @@ export const TOOLS: Record<string, Tool> = {
           counted_since: when(air.since), spoke: air.people, heard: air.heard, again: air.again,
           by_day: { columns: ['day', 'spoke', 'times', 'minutes_of_dialogue'], rows: air.days.filter((d) => air.since && d.day >= when(air.since)!.slice(0, 10)).map((d) => [d.day, d.people, d.times, d.minutes]) },
           last_24_hours: { columns: ['from', 'spoke', 'times'], rows: air.hours.filter((h) => h.times).map((h) => [when(h.at), h.people, h.times]) },
+          strikes: {
+            means: `Given by AI, see read_wireless. drivers: different ones. then for what, together all that count. not_counted: too soon after another one, or taken back by an admin. Of who got them nothing is known after ${SPAN} days`,
+            by_day: { columns: ['day', 'strikes', 'drivers', ...FOR, 'not_counted'], rows: bad.days.filter((d) => bad.since && d.day >= bad.since).map((d) => [d.day, d.n, d.drivers, ...FOR.map((k) => d.of[k]), d.void]) },
+            last_24_hours: { columns: ['from', 'strikes', 'drivers'], rows: bad.hours.filter((h) => h.n).map((h) => [when(h.at), h.n, h.drivers]) },
+          },
         },
         on_the_road: { means: DID, list: small.map(({ what, players, times, wait, since, how, days: by }) => ({
           what: KINDS[what][1], players, times, first_in_these_days: when(since), ...(wait !== null && { median_seconds_waited: Math.round(wait) }),
@@ -507,7 +513,7 @@ export const TOOLS: Record<string, Tool> = {
         const said = { licence: 7, text }, earlier = before.map((t) => ({ licence: 12, text: t }));
         const [doubt, claude, last] = await Promise.all([timed(S.doubt(text, true)), timed(S.referee(said, earlier)), timed(S.appeal(said, text, earlier))]);
         const most = 'error' in doubt ? null : Math.max(...Object.values(doubt.doubt)), reaches = (most === null || most >= DOUBT) && grave(most, 'error' in claude ? null : claude.verdict);
-        return { line: text, last_word: last, reaches_last_word: reaches, doubt: 'error' in doubt ? doubt : { attack: n1(doubt.doubt.attack, 2), hate: n1(doubt.doubt.hate, 2), filth: n1(doubt.doubt.filth, 2), ms: doubt.ms }, claude };
+        return { line: text, last_word: last, reaches_last_word: reaches, doubt: 'error' in doubt ? doubt : { attack: n1(doubt.doubt.attack, 2), hate: n1(doubt.doubt.hate, 2), filth: n1(doubt.doubt.filth, 2), contact: n1(doubt.doubt.contact, 2), ms: doubt.ms }, claude };
       })) };
     },
   }),

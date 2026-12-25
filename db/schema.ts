@@ -294,7 +294,7 @@ export const talks = pgTable('talks', {
   at: timestamp({ withTimezone: true }).notNull(),
   secs: real().notNull(),
   text: text().notNull().default(''),
-  strike: text({ enum: ['attack', 'hate', 'filth'] }), // null: nothing wrong with it
+  strike: text({ enum: ['attack', 'hate', 'filth', 'contact'] }), // null: nothing wrong with it
   why: text().notNull().default(''), // for the admin, in Greek
   counts: boolean().notNull().default(true), // of a strike. Not one for what was said before they were cut off for the one before, and not one that an admin has taken back
   trouble: text(), // why it was not written down, or not checked

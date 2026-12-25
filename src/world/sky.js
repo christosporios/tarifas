@@ -137,6 +137,7 @@ export class Sky {
   /** hour: 0-24 local solar-ish time in late September. */
   set(hour, cover = this.cover) {
     this.cover = cover;
+    this.hour = hour;
     const lat = 0.6628, dec = 0.02;
     const H = ((hour - 13.2) / 24) * Math.PI * 2; // clocks run ahead of the sun in summer time
     const sinE = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H);

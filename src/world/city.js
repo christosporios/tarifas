@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CITY } from '#here';
 import { casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH, WHOLE, central, makeHeight, Hash, TINTS, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH, WHOLE, central, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -514,11 +514,14 @@ export class City {
       this.stand(c, r.afar, ox, oz);
       // collision data in 12 m cells
       c.walls = new Hash(12);
-      const W = r.bld.col;
+      const W = r.bld.col, all = [];
       for (let q = 0; q < W.length; q += 5) {
         const s = [W[q], W[q + 1], W[q + 2], W[q + 3], W[q + 4]];
         c.walls.insert(Math.min(s[0], s[2]), Math.min(s[1], s[3]), Math.max(s[0], s[2]), Math.max(s[1], s[3]), s);
+        all.push(s);
       }
+      let n = 0;
+      c.houses = Array.from(r.bld.homes, (k) => all.slice(n, (n += k)));
       c.solid = r.solid;
       still(c.group);
       c.base = 'on';
@@ -681,6 +684,8 @@ export class City {
       }
     return found;
   }
+  /** Is this place inside a house? No street leads there. */
+  housed(x, z) { return this.around(x, z, 170).some(({ houses }) => houses?.some((walls) => behind(walls, x, z))); } // a house belongs to the square its middle is in
   /** Does a rail run between two places, such as the one down the middle of an avenue? */
   barred(ax, az, bx, bz) {
     return this.around((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) / 2).some(({ rails }) => rails && between(rails, ax, az, bx, bz));

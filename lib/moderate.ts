@@ -1,11 +1,12 @@
 // Keeps the drivers' wireless bearable, while an admin has this switched on (moderate in lib/settings.ts). Whatever somebody has said is written down, Jev says whether it could be anything, and if so Claude decides whether it is a strike: first the small one, and then the large one has the last word.
-// Swear words are none: it is about attacks on others, hatred and extreme obscenity (lib/talk/referee.ts). Every strike takes them off the air at once, the next one in the same week for longer. The city server runs this (server/index.ts), and /admin/wireless shows it.
+// Swear words are none: it is about attacks on others, hatred, extreme obscenity, and contacts asked for or given out (lib/talk/referee.ts). Every strike takes them off the air at once, the next one in the same week for longer. The city server runs this (server/index.ts), and /admin/wireless shows it.
 // No sound is ever kept. The words are deleted after 48 hours, whether this is on or not, and they are in no copy of the database (deploy/backup.sh).
 import { sql } from 'drizzle-orm';
 import { FINE, RATE, decode, isFine } from '../src/game/adpcm.js';
 import { rows } from './db';
 import { holds } from './find';
 import { hold, settled } from './settings';
+import { retire } from './strikes';
 import { type Heard, ROLE, type Ruling } from './talk/referee';
 import type { Services } from './talk/services';
 import { ENOUGH, type Outcome, due, tally } from './thanks';
@@ -16,11 +17,10 @@ export const SPAN = 7; // ... in so many days
 const cut = (n: number) => CUTS[Math.min(n, CUTS.length) - 1];
 export const KEEP = 48; // hours that the words are kept
 export const DOUBT = 0.15; // of Jev, from 0 to 1: from here on Claude is asked, first the small one ...
-export const SURE = 0.7; // ... and from here on the large one at once: the worst is what has to end first
+export const SURE = 0.4; // ... and from here on the large one at once: the worst is what has to end first
 const TALK = 180_000, LINES = 6; // how far back Claude is told what others said, and how much of it
 const LATE = 120_000; // when something was wrong for a while: a warning that comes later than this is about nothing any more
 const LEAST = 0.4; // seconds: a slip of the finger
-const ACQUITTED = 'Έμοιαζε με προειδοποίηση, αλλά στη δεύτερη ακρόαση και κρίση δεν ήταν.';
 
 export type Kind = Exclude<Ruling['verdict'], 'none'>;
 /** What somebody has just said, as it came from their page: a tenth of a second in each piece, all of them as the others heard it or all of them finer. */
@@ -76,9 +76,8 @@ export class Moderator {
     const role = jev?.role ?? null, doubt = jev ? Math.max(...Object.values(jev.doubt)) : null;
     if (doubt !== null && doubt < DOUBT) return { ...none, role };
     if (!grave(doubt, grave(doubt, null) ? null : (await ears.referee(said, before)).verdict)) return { ...none, role };
-    const text = await again(), r = text ? await ears.appeal(said, text, before) : none;
-    if (r.verdict === 'none') throw new Error(ACQUITTED);
-    return { ...r, role };
+    const text = await again();
+    return { ...(text ? await ears.appeal(said, text, before) : none), role };
   }
   private async weigh({ id, licence, at }: Spoken, file: Uint8Array<ArrayBuffer>, secs: number, { text, trouble }: { text: string; trouble: string | null }, before: Heard[]) {
     if (!text && !trouble) return; // only noise
@@ -140,7 +139,7 @@ export async function forgive(strike: string) {
 /** Deletes what is old. */
 export async function prune() {
   const old = sql`at < now() - make_interval(hours => ${KEEP})`;
-  await rows(sql`delete from talks where ${old} and (strike is null or at < now() - make_interval(days => ${SPAN})) returning id`);
+  await rows(sql`delete from talks where ${old} and strike is null returning id`), await retire(SPAN);
   await rows(sql`update talks set text = '', why = '', trouble = null where ${old} and (text <> '' or why <> '' or trouble is not null) returning id`);
 }
 

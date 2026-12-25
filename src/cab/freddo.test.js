@@ -10,7 +10,7 @@ const top = (m) => Math.max(...m.geometry.attributes.position.array.filter((_, i
 const wide = (m) => Math.max(...m.geometry.attributes.position.array.filter((_, i) => i % 3 === 0));
 const driver = (cabin = {}) => {
   const liquid = drink(null);
-  return Object.assign(Object.create(Freddo.prototype), { cup: { liquid }, fingers: { ready: false, twin: { ready: true }, make() {} }, sound() {}, g: { clock: { hour: 11 }, cabin: { smoker: {}, ...cabin } }, free: () => true });
+  return Object.assign(Object.create(Freddo.prototype), { cup: { liquid }, sound() {}, g: { clock: { hour: 11 }, cabin: { smoker: {}, ...cabin } }, free: () => true });
 };
 
 test('the drink goes down in a cup that is narrower below, and comes back full', () => {
@@ -36,13 +36,21 @@ test('whoever has paid for one drinks at once', () => {
   f.fill(), assert.ok(f.wait >= 60);
   f.fill(true), assert.ok(f.wait < 10);
 });
-test('no coffee at night', () => {
-  const asked = (hour) => {
+test('after three sips a café has a new one', () => {
+  const f = driver();
+  f.fill();
+  assert.deepEqual([1, 2, 3].map(() => (f.sip(), (f.level = f.to), f.low)), [false, false, true]);
+  f.fill(true), assert.equal(f.low, false);
+});
+test('no coffee at night, unless it has been paid for', () => {
+  const asked = (paid) => (hour) => {
     const f = driver();
+    f.fill(paid);
     f.g.clock.hour = hour;
     return f.ask();
   };
-  assert.deepEqual([5.9, 6, 13, 19.9, 20, 23.5, 2].map(asked), [false, true, true, true, false, false, false]);
+  assert.deepEqual([5.9, 6, 13, 19.9, 20, 23.5, 2].map(asked(false)), [false, true, true, true, false, false, false]);
+  assert.deepEqual([5.9, 13, 23.5, 2].map(asked(true)), [true, true, true, true]);
 });
 test('one hand stays on the wheel', () => {
   const smoker = (to, left) => ({ steps: [{ to, at: 0, secs: 5 }], step: 0, t: 5 - left });
@@ -73,16 +81,4 @@ test('it slurps only when there is hardly any left', () => {
   };
   assert.ok(!kinds(1).includes('empty') && kinds(1).includes('sip'));
   assert.ok(!kinds(0.1).includes('sip') && kinds(0.1).includes('empty'));
-});
-test('who asks before the hand is there gets his sip as soon as it is', () => {
-  const f = driver();
-  let sips = 0;
-  Object.assign(f, { start() { sips++; }, wait: 99 });
-  f.fingers.twin.ready = false;
-  assert.ok(!f.ask());
-  for (let t = 0; t < 60; t++) f.update(1, true);
-  assert.equal(sips, 0);
-  f.fingers.twin.ready = true;
-  f.update(0.1, true);
-  assert.equal(sips, 1);
 });

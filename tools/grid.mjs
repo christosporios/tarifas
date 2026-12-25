@@ -104,6 +104,13 @@ export class Hash {
   }
 }
 
+/** Is a place within the walls [ax, az, bx, bz] that go round a house? */
+export function behind(walls, x, z) {
+  let odd = false;
+  for (const [ax, az, bx, bz] of walls) if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) odd = !odd;
+  return odd;
+}
+
 /** A ring [x, z, x, z, …] with each corner as the step from the one before: a third less to download. And back, in place. */
 export const toSteps = (r) => r.map((v, i) => (i < 2 ? v : v - r[i - 2]));
 export const fromSteps = (r) => { for (let i = 2; i < r.length; i++) r[i] += r[i - 2]; };

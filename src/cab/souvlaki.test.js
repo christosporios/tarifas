@@ -10,7 +10,7 @@ const { Pita, SOUNDS, wrapped } = await import('./souvlaki.js'), { bought, BITES
 const driver = (cabin = {}, more = {}) => {
   const car = { steer: 0, lateral: 0, accel: 0 }, fares = { talk: { busy: false }, asking: null, turning: false }, heard = [];
   bought.clear(), bought.add('souvlaki');
-  return Object.assign(Object.create(Pita.prototype), { pita: wrapped(), level: 1, left: BITES, wait: 1, heard, steps: null, fingers: { twin: { ready: true }, make() {} }, sound: (of) => heard.push(of), steady: () => true, free: () => true, g: { car, fares, hud: { wr: null }, cabin: { rightBusy: false, ...cabin }, street: {} } }, more);
+  return Object.assign(Object.create(Pita.prototype), { pita: wrapped(), level: 1, left: BITES, wait: 1, heard, steps: null, sound: (of) => heard.push(of), steady: () => true, free: () => true, g: { car, fares, hud: { wr: null }, cabin: { rightBusy: false, ...cabin }, street: {} } }, more);
 };
 
 test('it gets shorter down to the paper, and nothing of it is ever out of place', () => {
