@@ -1,6 +1,8 @@
 // The receipt as a picture: 1200 × 630 for the preview of its link, 1080 × 1920 for a story. The game shows the driver the very same one before they send it.
 import { readFileSync } from 'node:fs';
 import { ImageResponse } from 'next/og';
+import { CITIES } from '../src/cities/all.js';
+import { SIGNS } from '../src/cities/signs.js';
 import type { Slip } from './share';
 
 const font = (file: string) => readFileSync(`${process.cwd()}/lib/fonts/${file}.ttf`);
@@ -12,7 +14,9 @@ const all = () => (fonts ??= [
   { name: 'Oi', data: font('oi-greek'), weight: 900 as const },
 ]);
 
-const INK = '#1b1a17', CAB = '#f2b008', RED = '#d8301a';
+const INK = '#1b1a17';
+/** What is round the paper has the colours of the cabs of that city, as its first page has. */
+export const colours = (s: Slip) => CITIES[s.city].poster ?? { cab: '#f2b008', ink: INK, red: '#d8301a' };
 export const euro = (v: number) => v.toFixed(2).replace('.', ',') + ' €';
 export const bare = (to: string) => to.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '');
 const upper = (s: string) => s.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '').normalize('NFC');
@@ -43,32 +47,34 @@ export function Paper({ s, size }: { s: Slip; size: number }) {
 }
 /** What they say about it: the story that was told and what the passenger thinks of it, or only the remark. */
 function Says({ s, size }: { s: Slip; size: number }) {
+  const { ink } = colours(s);
   const big = s.title || s.remark;
-  if (!big) return <div style={{ display: 'flex', fontWeight: 900, fontSize: size, lineHeight: 1.1, letterSpacing: '-.02em', color: INK }}>Οδηγείτε ταξί στην αληθινή Αθήνα</div>;
+  if (!big) return <div style={{ display: 'flex', fontWeight: 900, fontSize: size, lineHeight: 1.1, letterSpacing: '-.02em', color: ink }}>Οδηγείτε ταξί στην αληθινή {SIGNS[s.city].is}</div>;
   const fit = size * (big.length > 60 ? 0.78 : big.length > 38 ? 0.9 : 1);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', color: INK }}>
+    <div style={{ display: 'flex', flexDirection: 'column', color: ink }}>
       <div style={{ display: 'flex', fontWeight: 600, fontSize: size * 0.42 }}>{s.title ? 'Τι είπα στον πελάτη' : 'Τι έγραψε ο πελάτης'}</div>
       <div style={{ display: 'flex', fontWeight: 900, fontSize: fit, lineHeight: 1.1, letterSpacing: '-.02em', marginTop: size * 0.2 }}>{`«${big}»`}</div>
       {s.title && s.remark ? <div style={{ display: 'flex', fontWeight: 600, fontSize: size * 0.5, lineHeight: 1.3, marginTop: size * 0.35 }}>{s.remark}</div> : null}
     </div>
   );
 }
-const Name = ({ size }: { size: number }) => <div style={{ display: 'flex', fontFamily: 'Oi', color: RED, fontSize: size, lineHeight: 0.9 }}>ΤΑΡΙΦΑΣ</div>;
+const Name = ({ s, size }: { s: Slip; size: number }) => <div style={{ display: 'flex', fontFamily: 'Oi', color: colours(s).red, fontSize: size, lineHeight: 0.9 }}>ΤΑΡΙΦΑΣ</div>;
 
 export function picture(s: Slip, tall: boolean) {
+  const { cab, ink } = colours(s);
   const page = tall ? (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '230px 84px 300px', alignItems: 'center', justifyContent: 'space-between', background: CAB, fontFamily: TEXT, fontWeight: 600 }}>
-      <Name size={128} />
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '230px 84px 300px', alignItems: 'center', justifyContent: 'space-between', background: cab, fontFamily: TEXT, fontWeight: 600 }}>
+      <Name s={s} size={128} />
       <Paper s={s} size={40} />
       <div style={{ display: 'flex', width: '100%' }}><Says s={s} size={84} /></div>
-      <div style={{ display: 'flex', width: '100%', fontWeight: 600, fontSize: 40, color: INK }}>www.tarifas.cab</div>
+      <div style={{ display: 'flex', width: '100%', fontWeight: 600, fontSize: 40, color: ink }}>www.tarifas.cab</div>
     </div>
   ) : (
-    <div style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'space-between', padding: '0 58px 0 56px', background: `linear-gradient(100deg, ${CAB} 69%, ${INK} 69.1%)`, fontFamily: TEXT, fontWeight: 600 }}>
+    <div style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'space-between', padding: '0 58px 0 56px', background: `linear-gradient(100deg, ${cab} 69%, ${INK} 69.1%)`, fontFamily: TEXT, fontWeight: 600 }}>
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 600, height: 520 }}>
         <Says s={s} size={62} />
-        <div style={{ display: 'flex', flexDirection: 'column' }}><Name size={80} /><div style={{ display: 'flex', fontSize: 27, color: INK, marginTop: 14 }}>www.tarifas.cab</div></div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}><Name s={s} size={80} /><div style={{ display: 'flex', fontSize: 27, color: ink, marginTop: 14 }}>www.tarifas.cab</div></div>
       </div>
       <Paper s={s} size={27} />
     </div>

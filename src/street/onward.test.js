@@ -33,7 +33,7 @@ test('the menu hears where the board is seen, once the street is there: beside t
     const { o, told } = street({ W, H, room: name });
     o.update(false);
     assert.equal(told.length, 0);
-    o.open();
+    o.open(), o.update(false);
     const [{ left, right, top, bottom, turn }] = told.at(-1);
     assert.ok(left > name && right < mirror, `${left} to ${right}`);
     assert.ok(top > 0.03 * H && bottom < 0.19 * H && Math.abs((right - left) / (bottom - top) - 3) < 0.15 && Math.abs(turn) < 0.03, `${top} to ${bottom}`);
@@ -53,7 +53,7 @@ test('several cities hang one below the other, and all of it goes once it is far
 test('without another city there is nothing, nor where the poster covers the street', () => {
   for (const none of [{ to: [] }, { room: null }]) {
     const { o, all, told } = street(none);
-    o.open(), o.update(false), o.update(true);
+    o.open(), o.update(false), o.off(0), o.update(true);
     assert.deepEqual([all.size, told.flat().length], [0, 0]);
   }
 });
@@ -62,6 +62,6 @@ test('the street comes out once more after the menu has gone, where the city sen
   o.open(), o.update(false);
   const heard = told.length;
   g.hud.mn = null;
-  o.update(false), o.open();
+  o.update(false), o.open(), o.update(false), o.update(true);
   assert.equal(told.length, heard);
 });

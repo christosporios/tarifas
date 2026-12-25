@@ -15,8 +15,8 @@ export class Onward {
   constructor(st, to) {
     Object.assign(this, { st, g: st.g, to, all: [], boards: [], solid: [], on: '', seen: false });
   }
-  /** The street has come out: from now on the menu may show its links. */
-  open() { (this.seen = true), this.tell(); }
+  /** The street has come out: from now on the menu may show its links. It comes out once more where the city sends somebody, and then there is no menu: so this does nothing else. */
+  open() { this.seen = true; }
   update(playing) {
     if (!this.to.length) return;
     const { car } = this.g;
@@ -28,7 +28,7 @@ export class Onward {
     if (!mn) return; // they are getting in
     const room = mn.room, at = `${car.x.toFixed(2)} ${car.z.toFixed(2)} ${car.h.toFixed(3)} ${innerWidth} ${innerHeight} ${room}`;
     if (at !== this.on) (this.on = at), this.clear(), room !== null && this.stand(room);
-    this.tell();
+    if (this.seen) this.tell(mn);
   }
   clear() {
     for (const it of this.all) this.st.things.drop(it);
@@ -61,17 +61,19 @@ export class Onward {
     const right = (x - on.x) * -Math.sin(car.h) + (z - on.z) * Math.cos(car.h);
     return on.e.hw - right;
   }
-  /** Tells the menu where on the screen the boards are. It is gone once somebody is getting in, and the street comes out a second time where the city sends them. */
-  tell() {
-    const { hud, camera } = this.g;
-    if (!this.seen || !hud.mn) return;
+  /** Tells the menu where on the screen the boards are. */
+  tell(mn) {
+    const { camera } = this.g;
     camera.updateMatrixWorld();
     const see = (x, y, z) => { _v.set(x, y, z).project(camera); return [((_v.x + 1) / 2) * innerWidth, ((1 - _v.y) / 2) * innerHeight]; };
-    hud.mn.signs(this.boards.map((b) => {
+    mn.signs(this.boards.map((b) => {
       const [l, r] = [-1, 1].map((k) => [0, b.tall].map((y) => see(b.x + b.half[0] * k, b.y + y, b.z + b.half[1] * k)));
       return { left: (l[0][0] + l[1][0]) / 2, right: (r[0][0] + r[1][0]) / 2, top: (l[1][1] + r[1][1]) / 2, bottom: (l[0][1] + r[0][1]) / 2, turn: Math.atan2(r[0][1] - l[0][1], r[0][0] - l[0][0]) };
     }));
   }
   /** Somebody is off to another city: the board that comes towards them is the one in the page. */
-  off(k) { this.boards[k] && this.st.things.show(this.boards[k], false), (this.boards[k].far = 0); }
+  off(k) {
+    const board = this.boards[k]; // none where the poster covers the street
+    if (board) this.st.things.show(board, false), (board.far = 0);
+  }
 }

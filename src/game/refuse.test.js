@@ -23,7 +23,7 @@ function ride(t, { luck = [0.99], rain = 0, hour = 12, dist = 2000, tourist = fa
       hud: { prompt: none, toast: (m) => toasts.push(m), receipt: (r) => (f.paper = r), job: none, stats: none, choices: (says) => seen.push(says), runs: (gone) => seen.push(gone), subtitle: none, promise: (n) => promises.push(n) },
       record: { note: (n, m) => notes.push([n, m]), end: (R, how, paid) => ends.push([how, paid]) },
     },
-    talk: { state: 'idle', get busy() { return this.state !== 'idle'; }, on: false, plain: true, stop() { this.state = 'idle'; }, update: none, leave: none, keep: none, weigh: () => null, note: none, bring: () => false },
+    talk: { state: 'idle', get busy() { return this.state !== 'idle'; }, on: false, plain: true, stop() { this.state = 'idle'; }, update: none, leave: none, keep: none, tells: none, weigh: () => null, note: none, bring: () => false },
   });
   f.answers = new Answers(f), f.refusal = new Refusal(f), f.workshop = new Workshop(f), f.treat = f.smell = f.admire = { update() {} };
   f.ride = { key: 'r', p: { woman: false, voice: 'anna' }, tourist, t: 0, travel: 0, wait: 0, held: 0, expect: 600, most: 9, km: 1, dist, left: dist, best: dist, hits: 0, help: 0, asks: 0, mood: 0, moan: 99, chat: 17, chats: 0, guide: 99, turns: 0, worth: 0, dest: { x: 900, z: 0, px: 900, pz: 0, radius: 34, el: 'στο Παγκράτι, Αθήνα', en: 'Pangrati', ask: ['Στο Παγκράτι', 'Pangrati'] } };
