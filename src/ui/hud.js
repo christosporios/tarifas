@@ -1,3 +1,5 @@
+import { CITY } from '#here';
+import { LOOK } from '#look';
 import { SIDES, bare, buttonList, cap, el, esc, euro, keyList, partOf, sideOf } from './bits.js';
 import { Menu } from './menu.js';
 import { hold } from './touch.js';
@@ -572,7 +574,7 @@ export class PaperMap {
   }
   /** Without a ride it opens on the part of the city they are in. As long as they stay in it, it stays as they left it. */
   turn() {
-    const { part: was } = this, part = (this.part = partOf(this.car));
+    const { part: was } = this, part = (this.part = partOf(this.car, CITY.heart));
     if (!this.here && was && (part.x !== was.x || part.z !== was.z)) this.view = null;
   }
   /** Whoever steps on the gas, or steers, has seen enough of the map. What was already held down when it opened does not count. */
@@ -614,9 +616,9 @@ export class PaperMap {
     const { nav } = this, was = nav.grown, W = this.c.clientWidth || innerWidth * 0.86, H = this.c.clientHeight || innerHeight * 0.86;
     return this.pieces.hold('map', [{ x, z, w: W / 2 / k, h: H / 2 / k, wide: 60, ...(k > SMALL && { side: 60 }) }]).catch(() => {}).then(() => nav.grown !== was); // also when one square does not come
   }
-  /** The sea comes the first time that the map is drawn: only the southern suburbs have one. */
+  /** The sea comes the first time that the map is drawn. */
   async shore() {
-    const { SEA } = await (this.coming ??= import('./coast.js')).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
+    const { SEA } = await (this.coming ??= LOOK.coast()).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
     if (!SEA || this.sea) return;
     this.sea = SEA;
     if (this.open) this.draw();

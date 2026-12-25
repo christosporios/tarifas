@@ -1,4 +1,5 @@
 // Draws the last of a ride once more, picture by picture, and writes it down as a video. A slow phone needs longer for it, and the film is the same.
+import { LOOK } from '#look';
 import { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, EncodedPacket, AudioBufferSource, canEncodeAudio } from 'mediabunny';
 import { breathe } from '../breathe.js';
 import { Springs } from '../cab/springs.js';
@@ -95,7 +96,7 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
     return last;
   };
   // the streets on the map at the end: they come while the rest is drawn, and without some of them it is still a map
-  const streets = route && Promise.all([pieces.hold('film', route.streets).catch(() => {}), import('../ui/coast.js').catch(() => {})]);
+  const streets = route && Promise.all([pieces.hold('film', route.streets).catch(() => {}), LOOK.coast().catch(() => {})]);
   /** The cab in the streets where it is at t, with the passenger, who has got out by now. */
   const stage = async (t, way) => {
     there = true;

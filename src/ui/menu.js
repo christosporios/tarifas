@@ -1,4 +1,6 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
+import { CITY } from '#here';
+import { SIGNS, cameFrom, depart, passed, way } from '../cities/signs.js';
 import { called, driver } from '../game/driver.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
@@ -58,22 +60,31 @@ function old({ money, stars, rank, spot }) {
     <p class="wipe">Ξεκινάτε από την αρχή. Η παλιά βάρδια σβήνεται μόλις πατήσετε το κουμπί.</p></div>`;
 }
 
+/** Where else one can drive: road signs over the street outside, one for each city. A link like any other: whoever wants it in a new tab gets it. */
+function signs() {
+  const open = (document.documentElement.dataset.cities || '').split(' ').flatMap((id) => (SIGNS[id] && way(CITY.id, id) ? [id] : []));
+  if (!open.length) return '';
+  return `<nav class="signs" aria-label="Άλλη πόλη">${open.map((id) => `<a href="${SIGNS[id].path}" data-city="${id}"><span>${SIGNS[id].sign}<i lang="en">${SIGNS[id].latin}</i></span> <b>${way(CITY.id, id).km}</b></a>`).join('')}</nav>`;
+}
+
 export class Menu {
   /** hud: what the game has given it to call, onAllow and the others. was: the shift to go back to, or null. start(again). */
   constructor(hud, start, was) {
     Object.assign(this, { hud, start, again: !!was, fit: false, going: false, may: false, can: null });
+    const from = cameFrom(); // on the way here from another city: then the page counts the kilometres that are left
+    this.trip = from && way(from, CITY.id);
     const last = JSON.parse(document.documentElement.dataset.news || 'null'); // what is new in the game: app/(game)/layout.tsx
     const m = (this.e = el('div', 'menu', `
       <div class="panel">
         <div class="about"><h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
-        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή Αθήνα, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
+        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή ${SIGNS[CITY.id].is}, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
         ${last?.fresh ? `<a class="fresh" href="/nea" data-page="news"><b>Νέο</b><span>${esc(last.title)}</span>${last.more ? ` <em><span>+ ${last.more} <i>${last.more > 1 ? 'αλλαγές' : 'αλλαγή'} </i>ακόμα<i> το τελευταίο 24ωρο</i></span></em>` : ''}</a>` : ''}</div>
         <div class="set">
         <p class="pal" role="status"></p>
         <section class="pass" hidden></section>
         ${was ? old(was) : ''}
         ${DEAF ? `<a class="chrome with-talk" href="${esc(chrome())}">Άνοιγμα στον Chrome</a>` : ''}
-        <div class="begin${CALM ? ' calm' : ''}"><div class="road">${hud.follows ? TOW : ''}${CAB}</div><button class="start"></button>${was ? '<button class="other" disabled></button>' : ''}</div>
+        <div class="begin${CALM && !this.trip ? ' calm' : ''}"><div class="road">${this.trip ? '<span class="via"></span>' : hud.follows ? TOW : ''}${CAB}</div><button class="start"></button>${was ? '<button class="other" disabled></button>' : ''}</div>
         <button class="dumb" hidden>Οδηγήστε χωρίς κουβέντα</button>
         <p class="need" role="status"></p>
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
@@ -81,8 +92,16 @@ export class Menu {
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="own" hidden>Τα κλειδιά σας</button><button class="who"></button></nav>
         <p class="foot"><a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
+      ${signs()}
       ${CAN ? '<button class="help whole"></button>' : ''}
       <div class="city"><figure class="others" hidden><figcaption></figcaption><div class="athens"></div></figure></div>`));
+    if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
+    for (const a of m.querySelectorAll('.signs a')) a.onclick = (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      depart(CITY.id, a.dataset.city);
+      a.classList.add('past'); // one drives by it, until the other page is there
+      hud.onUse?.('to ' + a.dataset.city);
+    };
     hud.root.append(m);
     this.sheets = new Sheets(hud.root, m, () => this.leave());
     this.need = this.at('.need');
@@ -170,14 +189,15 @@ export class Menu {
   progress(p) {
     if (this.fit) return;
     this.at('.begin').style.setProperty('--done', p.toFixed(3));
-    this.at('.road small').textContent = `${Math.round(p * 100)}%`;
+    this.at('.road small').textContent = this.trip ? `${Math.round(this.trip.km * (1 - p))} χλμ.` : `${Math.round(p * 100)}%`;
+    if (this.trip) this.at('.via').textContent = passed(this.trip, p);
     const tow = this.at('.tow:not(.on)');
     if (tow && p >= ROOM && (this.going || !CALM)) tow.classList.add('on'), this.hud.onFollows?.();
     this.label();
   }
   ready() {
     this.fit = true;
-    this.at('.tow')?.remove();
+    for (const e of this.e.querySelectorAll('.tow, .via')) e.remove();
     this.label();
     if (!this.sheets.e && document.activeElement === document.body) this.at('.start').focus({ preventScroll: true });
     this.leave();
@@ -309,7 +329,7 @@ export class Menu {
       if (now) this.hud.onTime?.(now);
       f.hidden = !n;
       f.firstChild.textContent = `Παίζουν τώρα ${n} ταρίφες`;
-      put(f.lastChild, cabs);
+      put(f.lastChild, cabs, CITY.small);
     }
     setTimeout(() => this.e.isConnected && this.others(), 30_000);
   }

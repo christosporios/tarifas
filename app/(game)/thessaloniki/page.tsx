@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
-import { isAdmin } from '@/lib/admin';
+import { cities } from '@/lib/cities';
 import { Game } from '../game';
 
 export const metadata = { robots: { index: false, follow: false } };
 
-/** Thessaloniki, while it is being built: only here at home, and for whoever is logged in to the panel. */
+/** Thessaloniki. Until it opens nobody else hears that there is one. */
 export default async function Page() {
-  if (process.env.NODE_ENV === 'production' && !(await isAdmin())) notFound();
+  if (!(await cities()).includes('thessaloniki')) notFound();
   return (
     <>
       <canvas id="view" />
