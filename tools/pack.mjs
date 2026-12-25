@@ -1,7 +1,7 @@
 // Compresses the map once, before the site is built, instead of again for every visitor or not at all: that was most of the work of a visit for the server, and a third of what a phone has to download.
-//   usage: node tools/pack.mjs [map | levels | south | pieces | towns: map and pieces of all other cities]
+//   usage: node tools/pack.mjs [map | levels | south | pieces | <another city>/map | towns: map, if it is not packed yet, and pieces of all other cities]
 // It goes to public/packed, and next.config.ts sends whoever understands Brotli there. Without it, as at home, everything works as well.
-import { globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
 
 const [asked = 'map'] = process.argv.slice(2), root = new URL('../public/', import.meta.url);
@@ -18,7 +18,8 @@ function pack(from, to, folder, quality) {
   }
   if (folder) console.log(`${folder}: ${(before / 1048576).toFixed(1)} MB, packed ${(after / 1048576).toFixed(1)} MB`);
 }
-for (const name of asked === 'towns' ? globSync('*/map/graph.json', { cwd: root }).flatMap((f) => ['map', 'pieces'].map((of) => `${f.split(/[\\/]/)[0]}/${of}`)) : [asked]) {
+const towns = () => globSync('*/map/graph.json', { cwd: root }).flatMap((f) => ['map', 'pieces'].map((of) => `${f.split(/[\\/]/)[0]}/${of}`)).filter((name) => name.endsWith('/pieces') || !existsSync(new URL(`packed/${name}/`, root)));
+for (const name of asked === 'towns' ? towns() : [asked]) {
   const from = new URL(`${name}/`, root), to = new URL(`packed/${name}/`, root);
   rmSync(to, { recursive: true, force: true });
   if (name.endsWith('pieces')) for (const f of [{ name: '' }, ...readdirSync(from, { withFileTypes: true }).filter((f) => f.isDirectory())]) pack(from, to, f.name && f.name + '/', 11);
