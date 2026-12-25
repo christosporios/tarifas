@@ -11,7 +11,7 @@ import { ENOUGH, HEAVY, KEPT, LAST, LIGHT, STOP, UNSEEN, feel } from './bumps.js
 import { nextTalk } from './chat.js';
 import { voiceFor } from './audio.js';
 import { Detour } from './detour.js';
-import { SIGHTS, asks, asksDoor, asksEn, asksPlace, goes, named, town, unrecorded } from './doors.js';
+import { SIGHTS, asks, asksDoor, asksEn, asksPlace, beside, goes, named, town, unrecorded } from './doors.js';
 import { kept } from './kept.js';
 import { told } from './local.js';
 import { HALT, PUTOUT } from './out.js';
@@ -954,7 +954,7 @@ export class Fares {
     for (const n of D.s < D.e.len / 2 ? [D.e.a, D.e.b] : [D.e.b, D.e.a])
       corner ??= nav.nodes[n].out.map((o) => o.e).filter((e) => e.name && e.name !== D.e.name && e.cls < 5).sort((a, b) => a.cls - b.cls)[0];
     const c = corner && nav.names[corner.name];
-    const spot = d < 170 ? [`Δίπλα ${k[0]}`, `Right next to ${k[1]}`] : d < 650 ? [`Κοντά ${k[0]}`, `Near ${k[1]}`] : [`Λίγο πιο πέρα, αν ξέρετε να πάτε ${k[0]}`, `A bit further on, if you know ${k[1]}`];
+    const spot = beside(k[0], k[1])[d < 170 ? 0 : d < 650 ? 1 : 2];
     if (this.known.some((q) => q[1] === D.en)) out.push([`${spot[0]}.`, `${spot[1]}.`]);
     else out.push([`${spot[0]}${st[0] ? `, στην οδό ${bare(st[0])}` : ''}${c ? `, γωνία με ${bare(c[0])}` : ''}.`, `${spot[1]}${st[0] ? `, on ${bareEn(st[1] || st[0])}` : ''}${c ? `, corner of ${bareEn(c[1] || c[0])}` : ''}.`]);
     const t = TOWARDS[(Math.round(Math.atan2(D.pz - car.z, D.px - car.x) / (Math.PI / 4)) + 8) % 8];

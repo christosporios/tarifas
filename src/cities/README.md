@@ -8,7 +8,8 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 | `roads.js` | what one needs to drive: where shifts start, doors and places, streets that close | page and city server: `ROADS` from `#here` |
 | `ground.js` | what is laid over the pieces of the map: signs, arrows, squares, works | the workers that draw the pieces: `GROUND` from `#ground` |
 | `look.js`, `dress.js` | what the page builds by hand: sights, night, slogans on the walls | the page: `LOOK` from `#look` |
-| `talk.js` | what passengers say and where they go, what they know of the city, the radio stations, shop names. `swap` and `dialect`: how lines that all cities share are said here. `draft: true`: nothing of it is recorded yet | page and web: `TALK` from `#talk` |
+| `talk.js` | what passengers say and where they go, what they know of the city, the radio stations, shop names. `swap` and `dialect`: how lines that all cities share are said here. `places`: where passengers want to go, for a city whose places did not come with the first recordings. `draft: true`: nothing of it is recorded yet | page and web: `TALK` from `#talk` |
+| `said.json` | the recordings of what is said here only, and their seconds. Made by `tools/said.ts`; the sounds are in `public/spoken` | the web: `lib/spoken.ts` |
 | `quarters.js`, `coast.js` | neighbourhoods with their own look; the outline for the small maps, made by `tools/small-map.mjs` | the files above |
 | `enter*.js`, `game.js`, `map.js`, `worker.js` | the ways in. The same in every city: copy them | |
 
