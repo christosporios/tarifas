@@ -376,10 +376,10 @@ export default class Wireless {
     this.click(0.3);
     setTimeout(() => ((b.disabled = false), b.focus()), READ);
   }
-  /** They have spoken like a colleague, says the city (lib/moderate.ts): a good word, and half a star for the ride that needs it most. */
-  thanks() {
+  /** They have spoken like a colleague, says the city (lib/moderate.ts): a good word, and half a star for the ride that needs it most. calm: they have asked others to behave. */
+  thanks(calm) {
     const { hud, fares, sound, record } = this.g, more = fares.lift();
-    hud.toast('Ευχαριστούμε που μιλάτε με τους συναδέλφους ταρίφες.', 6);
+    hud.toast(calm ? 'Ευχαριστούμε που προσέχετε πώς μιλάμε στον ασύρματο.' : 'Ευχαριστούμε που μιλάτε με τους συναδέλφους ταρίφες.', 6);
     hud.to.classList.add('thanks');
     if (more) hud.to.firstChild.append(Object.assign(document.createElement('b'), { textContent: '+½ αστέρι' }));
     sound.cash();

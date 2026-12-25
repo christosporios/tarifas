@@ -61,7 +61,7 @@ export type ToPlayer =
   | { t: 'warn'; secs: number | null } // null: never mind
   | { t: 'out'; why: Out; until?: number } // until: an admin keeps them out until then
   | { t: 'ticket'; ticket: string }
-  | { t: 'set'; licences: number; radio?: number; ears?: number; thanks?: true } // since when. While the radio is off, not even its name goes out. ears: how many others would hear you on it, only to those who drive, and only when it has changed
+  | { t: 'set'; licences: number; radio?: number; ears?: number; thanks?: true | 'calm' } // since when. thanks: for talk like a cabbie's, or for asking others to behave. While the radio is off, not even its name goes out. ears: how many others would hear you on it, only to those who drive, and only when it has changed
   | { t: 'bump'; licence: number; way: [number, number]; force: number } // that cab has run into yours: which way you are pushed, and how fast it came, in metres a second
   | { t: 'air'; licence: Voice | null; late?: number; fine?: boolean } // who speaks on it, or nobody any more. late: the longest pause between two pieces of what they said, in milliseconds. A piece is 100 long. fine: whoever speaks sends a finer copy as well, which nobody hears (src/game/adpcm.js)
   | { t: 'busy' } // somebody else does

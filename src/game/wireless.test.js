@@ -79,6 +79,8 @@ test('who is thanked sees it shine, gets half a star on their worst ride and hea
     assert.deepEqual([fares.stars[0], fares.stars.at(-1)], [1, 5]);
     did.length = 0, seat.hear({ t: 'set', licences: 20, radio: 1, thanks: true });
     assert.deepEqual(did, ['Ευχαριστούμε που μιλάτε με τους συναδέλφους ταρίφες.', 'thanks', 'sound', ['thanks', { stars: 0, rating: +fares.rating.toFixed(2) }]], 'nothing to add: only a good word');
+    did.length = 0, seat.hear({ t: 'set', licences: 20, radio: 1, thanks: 'calm' });
+    assert.equal(did[0], 'Ευχαριστούμε που προσέχετε πώς μιλάμε στον ασύρματο.', 'they asked others to behave');
   } finally {
     globalThis.document = real;
   }

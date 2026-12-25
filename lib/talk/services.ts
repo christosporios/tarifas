@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
 import { JUDGE, MARKS, PASSENGER, WHICH, court, noAsk, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
-import { APPEAL, DOUBTS, GAME, OFTEN, ROLE, RULING, SIEVE, asked, type Heard, type Ruling } from './referee';
+import { APPEAL, CALM, DOUBTS, GAME, OFTEN, ROLE, RULING, SIEVE, asked, type Heard, type Ruling } from './referee';
 import { RATE, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
@@ -175,10 +175,10 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       spent('air-ms', secs * 1000);
       return (await r.json()).text.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
     },
-    /** How likely each of the things that are not allowed there is, from 0 to 1. cabbies: and how much it sounds like a real cabbie, and not like somebody who talks about the game. */
-    async doubt(said: string, cabbies = false): Promise<{ doubt: Record<keyof typeof DOUBTS, number>; role: number | null }> {
-      const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, game: GAME }) }, 3000);
-      return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul, contact: a.contact.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null };
+    /** How likely each of the things that are not allowed there is, from 0 to 1. cabbies: and how much it sounds like a real cabbie, and not like somebody who talks about the game, and how much they ask others to behave (calm). */
+    async doubt(said: string, cabbies = false): Promise<{ doubt: Record<keyof typeof DOUBTS, number>; role: number | null; calm: number | null }> {
+      const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, game: GAME, calm: CALM }) }, 3000);
+      return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul, contact: a.contact.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null, calm: a.calm?.noul ?? null };
     },
     /** Whether it could be a strike. before: what was said just before it. */
     referee: (said: Heard, before: Heard[]) => small<Ruling>({ rules: SIEVE, content: asked(said, before), schema: RULING, what: 'ruling' }),
