@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 #ui { position: fixed; inset: 0; pointer-events: none; }
 /* what the page says before the menu is there. Only a slow line gets to see it */
 .early { position: absolute; left: 0; bottom: 0; max-width: 440px; padding: 18px 24px 20px; background: var(--cab); color: var(--ink); font: 500 17px/1.4 Commissioner, var(--text); animation: early .4s 4s backwards; }
-.early h1 { margin: 0; font: 400 44px/1 Oi, var(--text); color: #d8301a; }
+.early h1 { margin: 0; font: 400 44px/1 Oi, var(--text); color: var(--red, #d8301a); }
 .early p { margin: 8px 0 0; }
 .early a { color: inherit; font-weight: 700; }
 @keyframes early { from { opacity: 0; visibility: hidden; } }
