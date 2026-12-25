@@ -2,6 +2,7 @@
 // No picture in here: the city server runs one of these for everybody (server/traffic.ts), and a page its own one while it has no city.
 import { Hash, central } from '../../tools/geo.mjs';
 import { apart, liftAt, onStreet } from './decks.js';
+import { LENS } from './lens.js';
 import { FROM, lookOf } from './lines.js';
 import { lightState } from './nav.js';
 import { takes } from './check.js';
@@ -62,7 +63,7 @@ const TURN = 0.5; // seconds: whoever is next at a junction and has not said so 
 export const BLACK = 1001, POLICE = 1002; // looks besides the thousand ordinary ones. None of them is a taxi: every one in town is driven by a player
 // Kinds. 0 to 2 are the cars of actors/vehicles.js. TRUCK is the scrap collector's, VAN brings parcels, LORRY has a box behind the cab, REFUSE takes the rubbish away at night.
 export const MOTO = 3, TRUCK = 4, VAN = 5, LORRY = 6, REFUSE = 7, BUS = 8, TROLLEY = 9, COACH = 10;
-export const LENS = [4.68, 4.1, 4.7, 1.9, 4.5, 5.7, 7.2, 8.2, 12, 12, 12]; // metres, by kind
+export { LENS };
 export const HALF = [0.9, 0.9, 0.9, 0.35, 0.9, 1, 1.12, 1.22, 1.27, 1.27, 1.27]; // half as wide as that
 const AXLES = [[1.35, 1.35], [1.35, 1.35], [1.35, 1.35], [0.62, 0.62], [1.35, 1.35], [1.9, 1.55], [2.65, 1.75], [3.15, 1.25], [3.25, 2.65], [3.25, 2.65], [3.25, 2.65]]; // metres from the middle to the front one and to the back one
 export const BASE = AXLES.map(([front, back]) => front + back); // from one to the other

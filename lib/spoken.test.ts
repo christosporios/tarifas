@@ -4,7 +4,7 @@ import { before, test } from 'node:test';
 import { ABROAD, ASK, OPENERS, OPENERS_EN, REACT } from '../src/game/tales.js';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', ELEVENLABS_API_KEY: '' });
-const { db, rows } = await import('./db'), { LATER, playing, voiced } = await import('./prompts'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
+const { db, rows } = await import('./db'), { LATER, aloud, own, playing, voiced } = await import('./prompts'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
 
 const PLACES = (await import('./asked-made.json')).default as unknown as Record<string, Record<string, [string, number]>>;
 const HOUR = 3600e3, start = Date.now();
@@ -91,7 +91,7 @@ test('without a key for the voices nothing is tried', async () => {
   assert.equal(Object.keys((await playing()).greek.find((p) => p.id === first.id)!).includes('say'), false);
 });
 test('where they want to go, and what they say when they are put out, is recorded once as well, after the news', async () => {
-  const now = start + 400 * HOUR, some = [LATER[0], LATER.find((l) => l.tourist)!];
+  const now = start + 400 * HOUR, some = [own('athens')[0], LATER.find((l) => l.tourist)!];
   await paid(now); // what the others left
   await (await db()).insert(prompts).values({ id: 'n9', el: 'Και τώρα;', en: 'And now?', source: 'news', status: 'on' });
   await voiced({ by, now }, some);
@@ -100,10 +100,23 @@ test('where they want to go, and what they say when they are put out, is recorde
   await voiced({ by, now }, some);
   assert.equal(asked.length, 0);
   const got = (await playing()).said;
-  assert.deepEqual(got.map((l) => [l.text, Object.keys(l.say).length]), [[some[0].el, 4], [some[1].en, 1]]);
+  assert.deepEqual(got.map((l) => [l.text, Object.keys(l.say).length]).sort((a, b) => +a[1] - +b[1]), [[some[1].en, 1], [some[0].el, 4]]);
   // each line is there once, and none that the game came with
   assert.equal(new Set(LATER.map((l) => l.el + l.en)).size, LATER.length);
   assert.ok((await heard(LATER)).every((l) => l.every((v) => v.raw)));
+});
+test('each city has its own questions, besides those that are heard in every one, and says some things in its own words', async () => {
+  const d = await db(), now = start + 450 * HOUR, ids = async (city: 'athens' | 'thessaloniki') => (await playing(city)).greek.map((p) => p.id).filter((id) => id.startsWith('of-')).sort();
+  await d.insert(prompts).values(['athens', 'thessaloniki', null].map((city) => ({ id: `of-${city}`, el: `Εδώ, ${city};`, en: '', source: 'own' as const, city })));
+  assert.deepEqual([await ids('athens'), await ids('thessaloniki')], [['of-athens', 'of-null'], ['of-null', 'of-thessaloniki']]);
+  // nobody pays for a city that has no map yet, or whose words may still change
+  assert.deepEqual((await paid(now)).filter((t) => t.includes('Εδώ')), [...aloud(), 'null'].flatMap((c) => ['anna', 'chrysa', 'miltiadis', 'stavros'].map((w) => `${w}: Εδώ, ${c};`)).sort());
+  const here = own('thessaloniki').map((l) => l.el);
+  assert.ok(here.includes('Μη με το λέτε!') && here.includes('Εδώ, στη Θεσσαλονίκη;'));
+  assert.ok(!here.includes('Χαθήκαμε. Με είπε ότι ήταν συντόμευση.')); // that is written on receipts, and nobody says it
+  // a man's words in a man's voice
+  const his = own('athens').filter((l) => /φοιτ(ητής|ήτρια)/.test(l.el));
+  assert.deepEqual(his.map((l) => l.by), [['stavros', 'miltiadis'], ['anna', 'chrysa']]);
 });
 test('the streets that come up most are recorded by name, and read the way people say them', async () => {
   const { STREETS, streets } = await import('./streets'), now = start + 500 * HOUR, read = (l: (typeof STREETS)[number]) => l.aloud ?? (l.el || l.en);

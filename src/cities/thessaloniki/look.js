@@ -2,6 +2,7 @@
 import life from './life.js';
 import march from './march.js';
 import metro from './metro.js';
+import talk from './talk.js';
 
 const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from November to May there is snow on Olympus
 
@@ -28,7 +29,7 @@ export default {
     colour: WINTER ? new URL('./hills/winter.avif', import.meta.url) : new URL('./hills/colour.avif', import.meta.url), relief: new URL('./hills/relief.avif', import.meta.url),
     colour512: WINTER ? new URL('./hills/winter-512.avif', import.meta.url) : new URL('./hills/colour-512.avif', import.meta.url), relief512: new URL('./hills/relief-512.avif', import.meta.url),
   },
-  slogans: ['Η ΑΘΗΝΑ ΕΙΝΑΙ ΜΑΚΡΙΑ', 'ΤΟ ΝΟΙΚΙ ΜΑΣ ΤΡΩΕΙ', 'ΚΑΤΩ Η ΔΕΥΤΕΡΑ', 'ΕΔΩ ΗΤΑΝ ΕΝΑ ΣΙΝΕΜΑ', 'ΤΟ ΚΑΛΑΜΑΚΙ ΕΙΝΑΙ ΓΙΑ ΤΟΝ ΚΑΦΕ', 'ΖΗΤΩ Ο ΥΠΝΟΣ', 'Η ΘΑΛΑΣΣΑ ΕΙΝΑΙ ΚΑΤΩ', 'ΔΕΝ ΒΙΑΖΟΜΑΣΤΕ'],
+  slogans: talk.walls,
   /** Αγία Σοφία, Άγιος Δημήτριος, Παναγία Χαλκέων, Αχειροποίητος, the cathedral, Άγιοι Απόστολοι, Παναγία Δεξιά, Προφήτης Ηλίας and Αγία Τριάδα. */
   bells: [[547, -23], [618, -681], [258, -475], [621, -265], [291, 183], [-266, -1140], [949, 94], [670, -933], [1353, 1622]],
 };

@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { CITIES } from '../cities/all.js';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { decode } = await import('./adpcm.js'), { Ear, Talk, status: ask } = await import('./talk.js'), { HEAVY, OPENERS, OPENERS_EN, PEOPLE, REACT } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { decode } = await import('./adpcm.js'), { Ear, Talk, status: ask } = await import('./talk.js'), { HEAVY, OPENERS, OPENERS_EN, REACT } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
@@ -52,8 +53,8 @@ test('without a single recording there is nothing to bring up', () => {
   assert.deepEqual([t.bring(rider('anna')), said.length], [false, 0]);
 });
 test('the game comes with a recording of each of its own questions, in every voice that may ask it', () => {
-  for (const o of OPENERS) for (const who of voices(o)) assert.ok(shipped[who].has(key(o.el)), `${who}: ${o.el}`);
-  for (const o of OPENERS_EN) for (const who of voices({ ...o, tourist: true })) assert.ok(shipped[who].has(key(o.en)), `${who}: ${o.en}`);
+  for (const o of [...OPENERS, ...CITIES.athens.talk.openers]) for (const who of voices(o)) assert.ok(shipped[who].has(key(o.el)), `${who}: ${o.el}`);
+  for (const o of [...OPENERS_EN, ...CITIES.athens.talk.openersEn]) for (const who of voices({ ...o, tourist: true })) assert.ok(shipped[who].has(key(o.en)), `${who}: ${o.en}`);
 });
 
 test('they ask, tell, ask, and let it go. Near the end they come back to what they heard, once', () => {
@@ -91,7 +92,7 @@ test('a reaction is one that can be heard and has not been said yet, and else on
   assert.ok(HEAVY.every((k) => REACT[k]));
 });
 test('everybody has a few things to tell about themselves', () => {
-  for (const p of PEOPLE) assert.ok(p.facts.length >= 5 && p.facts.every((f) => f.length <= 120), p.name);
+  for (const p of Object.values(CITIES).flatMap(({ talk }) => talk.people)) assert.ok(p.facts.length >= 5 && p.facts.every((f) => f.length <= 120), p.name);
 });
 
 test('a recording that has just been made is as loud as the others, without the silence round it', () => {
@@ -244,7 +245,7 @@ test('when their pass is over they hear it once, and can buy another one where t
     const v = paid('over');
     void v.t[first]({ message: 'enough', who: 'off' }), await soon();
     if (v.t.can.paid) await v.t.changed();
-    assert.deepEqual([v.toasts, v.offers, v.over(), v.t.plain], [['Οι ώρες σας με κουβέντα τελείωσαν. Η βάρδιά σας συνεχίζεται.'], ['1,80\u00a0€'], 1, true], first);
+    assert.deepEqual([v.toasts, v.offers, v.over(), v.t.plain], [['Το πάσο σας τελείωσε. Η βάρδιά σας συνεχίζεται.'], ['1,80\u00a0€'], 1, true], first);
   }
 });
 test('and not while they are talking, nor if they have more hours, nor if nobody answers', async () => {

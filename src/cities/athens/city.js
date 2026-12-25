@@ -3,6 +3,8 @@ import quarters from './quarters.js';
 
 export default {
   id: 'athens',
+  /** Whose something is, in capital letters: a university's. */
+  of: 'ΑΘΗΝΩΝ',
   /** The middle of the world, x = z = 0: Syntagma. */
   lat: 37.9755, lon: 23.7348,
   /** The corner from which squares of 250 m are counted, in metres. Then the sheets of the map: [first square in x, in z, how many in x, in z], and how the houses far away are counted: from x, from z, steps to the metre. */

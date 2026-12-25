@@ -3,6 +3,7 @@ import quarters from './quarters.js';
 
 export default {
   id: 'thessaloniki',
+  of: 'ΘΕΣΣΑΛΟΝΙΚΗΣ',
   /** The middle of the world, x = z = 0: Πλατεία Αριστοτέλους. */
   lat: 40.6325, lon: 22.9407,
   /** Kordelio and Evosmos to Panorama, down to the airport. One sheet, with the sea in it. See athens/city.js. */

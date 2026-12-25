@@ -15,10 +15,11 @@ const UP = V(0, 1, 0);
 
 // ---------------------------------------------------------------- printed matter
 const SIZE = 1024;
-const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192] };
+const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192], away0: [2, 902, 336, 112], away1: [344, 902, 336, 112], away2: [686, 902, 336, 112] };
 const box = (name) => SPOTS[name].map((v) => v / SIZE);
 
-export function printSheet() {
+/** away: the other cities whose road signs hang where a shift begins, see onward.js. */
+export function printSheet(away = []) {
   const c = document.createElement('canvas');
   c.width = c.height = SIZE;
   const g = c.getContext('2d'), F = '"Arial Narrow", Arial, sans-serif';
@@ -122,10 +123,25 @@ export function printSheet() {
     g.fillStyle = '#16181c', g.fillRect(24, m - 5, w - 48, 10);
     text('ΑΣΤΥΝΟΜΙΑ', m, m - 20, 32, '#16181c', w - 46), text('ΕΛΕΓΧΟΣ', m, m + 44, 34, '#16181c', w - 58);
   }
+  away.forEach(({ sign, latin, km }, k) => paintAway(g, ...area(`away${k}`, '#ffffff'), sign, latin, km));
   const t = spent(new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
+}
+
+/** The way to another city, white, blue and yellow like the big signs over the wide streets. The link that lies over it on the first page is drawn alike: .signs in ui/style.css. */
+function paintAway(g, w, h, sign, latin, km) {
+  const F = 'Commissioner, Arial, sans-serif', put = (s, x, y, size, colour, wide, align = 'left', weight = 800) => {
+    g.font = `${weight} ${size}px ${F}`, g.fillStyle = colour, g.textAlign = align;
+    g.fillText(s, x, y, wide);
+  };
+  g.fillStyle = '#123f94', g.fillRect(4, 4, w - 8, h - 8);
+  g.fillStyle = '#ffd21f', g.fillRect(w - 70, 12, 58, h - 24);
+  g.strokeStyle = '#123f94', g.lineWidth = 9, g.beginPath();
+  for (const [a, b] of [[-14, 14], [14, -14], [-8, -14], [14, -14], [14, 8]]) g.lineTo(w - 41 + a, h / 2 + b);
+  g.stroke();
+  put(sign, 18, 55, 30.5, '#ffd21f', w - 100), put(latin, 18, 90, 20, '#ffffff', w - 160, 'left', 700), put(km, w - 84, 90, 26, '#ffffff', 60, 'right');
 }
 
 // ---------------------------------------------------------------- modelling

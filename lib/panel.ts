@@ -1,7 +1,7 @@
 // What an admin can do and see, for the pages in /admin (app/admin/actions.ts) and for Claude (lib/mcp.ts). Both come through here, so that one can never do it differently from the other.
 // What is said about it is in Greek, as the panel shows it. Whatever has a whole file of its own (codes, posters, radio) checks what comes in there.
 import { randomBytes } from 'node:crypto';
-import { and, asc, desc, eq, exists, ilike, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { answers, prompts, rides, type Line } from '../db/schema';
 import { MOMENTS } from '../src/game/moments.js';
 import { EVERY } from '../src/game/onair.js';
@@ -26,7 +26,7 @@ export const GONE = 'Δεν υπάρχει πια.';
 const id = (kind = 'q') => kind + randomBytes(6).toString('hex');
 
 // ---- what passengers bring up
-export type Question = { el: string; en: string; startEl: string; startEn: string; moment: string; old: boolean; tourist: boolean };
+export type Question = { el: string; en: string; startEl: string; startEn: string; moment: string; old: boolean; tourist: boolean; city: string | null };
 /** A new one, which is in the game at once, or with an id other words for one that is there. The news write themselves: those can only be switched. Whoever calls this has them recorded afterwards (voiced in lib/prompts.ts). */
 export async function saveQuestion(q: Question, was?: string): Promise<Told & { id?: string }> {
   if (!q.el) return { error: 'Γράψτε την ερώτηση στα ελληνικά.' };
@@ -41,14 +41,16 @@ export async function saveQuestion(q: Question, was?: string): Promise<Told & { 
 export const turnQuestion = async (id: string, on: boolean) => (await (await db()).update(prompts).set({ status: on ? 'on' : 'off', updatedAt: sql`now()` }).where(eq(prompts.id, id)).returning({ id: prompts.id })).length > 0;
 /** The ones the game came with can only be switched off: the next update would bring them back. And what is in the game has to be taken out first. */
 export const dropQuestion = async (id: string) => (await (await db()).delete(prompts).where(and(eq(prompts.id, id), ne(prompts.source, 'game'), ne(prompts.status, 'on'))).returning({ id: prompts.id })).length > 0;
+/** Those of this city, and those of all of them. */
+const heardIn = (city: Id) => or(isNull(prompts.city), eq(prompts.city, city));
 /** Has new ones written, which wait for somebody to read them. */
-export async function invent({ n, theme, tourist }: { n: number; theme: string; tourist: boolean }, by = generate): Promise<Told & { ids?: string[] }> {
+export async function invent({ n, theme, tourist, city = FIRST }: { n: number; theme: string; tourist: boolean; city?: Id }, by = generate): Promise<Told & { ids?: string[] }> {
   const d = await db();
-  const existing = (await d.select({ el: prompts.el, en: prompts.en, tourist: prompts.tourist, source: prompts.source }).from(prompts)).filter((p) => p.tourist === tourist && p.source !== 'news').map((p) => (tourist ? p.en : p.el));
+  const existing = (await d.select({ el: prompts.el, en: prompts.en, tourist: prompts.tourist, source: prompts.source }).from(prompts).where(heardIn(city))).filter((p) => p.tourist === tourist && p.source !== 'news').map((p) => (tourist ? p.en : p.el));
   try {
-    const found = await by({ count: Math.min(15, Math.max(1, Math.round(n) || 6)), theme, tourist, existing, spent: (u) => count({ 'used:claude-in': u.input_tokens, 'used:claude-out': u.output_tokens }) });
+    const found = await by({ count: Math.min(15, Math.max(1, Math.round(n) || 6)), theme, tourist, city, existing, spent: (u) => count({ 'used:claude-in': u.input_tokens, 'used:claude-out': u.output_tokens }) });
     if (!found.length) return { error: 'Δεν ήρθε καμία ερώτηση. Δοκιμάστε με άλλο θέμα.' };
-    const made = found.map((q) => ({ id: id(), el: q.el.trim(), en: q.en.trim(), startEl: q.start_el.trim(), startEn: q.start_en.trim(), moment: q.moment, old: q.old, tourist, status: 'draft' as const, source: 'ai' as const }));
+    const made = found.map((q) => ({ id: id(), el: q.el.trim(), en: q.en.trim(), startEl: q.start_el.trim(), startEn: q.start_en.trim(), moment: q.moment, old: q.old, tourist, city, status: 'draft' as const, source: 'ai' as const }));
     await d.insert(prompts).values(made);
     return { ok: found.length === 1 ? 'Ήρθε 1 ερώτηση. Διαβάστε την πριν μπει στο παιχνίδι.' : `Ήρθαν ${found.length} ερωτήσεις. Διαβάστε τες πριν μπουν στο παιχνίδι.`, ids: made.map((m) => m.id) };
   } catch (e) {
@@ -56,9 +58,9 @@ export async function invent({ n, theme, tourist }: { n: number; theme: string; 
     return { error: 'Το AI δεν απάντησε. Δοκιμάστε ξανά, ή ελέγξτε το ANTHROPIC_API_KEY.' };
   }
 }
-/** All but the news, with how each does and where to listen to it. bad: why some have no recording. */
-export async function everyQuestion() {
-  const [all, asked, bad] = await Promise.all([(await db()).select().from(prompts).where(ne(prompts.source, 'news')).orderBy(desc(prompts.createdAt), asc(prompts.id)), questions(3650), trouble()]), said = await heard(all);
+/** All but the news that passengers in this city may bring up, with how each does and where to listen to it. No city: all of them. bad: why some have no recording. */
+export async function everyQuestion(city?: Id) {
+  const [all, asked, bad] = await Promise.all([(await db()).select().from(prompts).where(and(ne(prompts.source, 'news'), city && heardIn(city))).orderBy(desc(prompts.createdAt), asc(prompts.id)), questions(3650), trouble()]), said = await heard(all);
   return { all, does: new Map(asked.map((q) => [q.id, q])), voices: new Map(all.map((p, i) => [p.id, said[i]])), bad };
 }
 

@@ -11,6 +11,7 @@ import { settled } from '@/lib/settings';
 import { type Given, KINDS, given } from '@/lib/strikes';
 import { Cash } from './cash';
 import { Columns } from './charts';
+import { Crowd } from './crowd';
 import { earned, played, spoke } from './kept';
 import { LiveMap } from './live';
 import { CLOCK, DAY, at, dayName, euro, n1, pick } from './say';
@@ -59,7 +60,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
   const days = pick((await searchParams).days, DAYS, 14), id = await shown();
   const [list, cash, t, g, playing, city, crowd, { radio }] = await Promise.all([played(days), earned(days), spoke(days), given(days), live(id), headcount(id), history(1, id), settled()]);
   const heard = (d: { day: string }) => !!t.since && d.day >= day(t.since);
-  const [before, now] = list.slice(-2), [paidBefore, paid] = cash.list.slice(-2), [saidBefore, said] = t.days.slice(-2), most = crowd.list.reduce((a, b) => (b.online > a.online ? b : a)), ends = [dayName(list[0].day), dayName(now.day)];
+  const [before, now] = list.slice(-2), [paidBefore, paid] = cash.list.slice(-2), [saidBefore, said] = t.days.slice(-2), ends = [dayName(list[0].day), dayName(now.day)];
   return (
     <>
       <div className="head">
@@ -86,7 +87,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
         <div className="head"><h2>Παίκτες</h2><Link href="/admin/players">Όλα τα στατιστικά</Link></div>
         <div className="two">
           <Columns title="Παίκτες την ημέρα" data={list.map((d) => ({ at: dayName(d.day), n: d.players, more: d.minutes ? `${n1(d.minutes / 60)} ώρες παιχνιδιού, ${n1(d.rides)} ${d.rides === 1 ? 'ολοκληρωμένη κούρσα' : 'ολοκληρωμένες κούρσες'}` : undefined }))} unit={['παίκτης', 'παίκτες']} ends={ends} last />
-          <Columns title="Πόσοι οδηγούσαν μαζί, τις τελευταίες 24 ώρες" sub={most.online ? `Οι πιο πολλοί: ${most.online}, ${at(most.from, CLOCK)}–${at(most.to, CLOCK)}` : undefined} data={crowd.list.map((m) => ({ at: `${at(m.from, CLOCK)}–${at(m.to, CLOCK)}`, n: m.online }))} unit={['οδηγός', 'οδηγοί']} ends={[0, 1, 2, 3, 4].map((i) => at(crowd.list[Math.round((i * (crowd.list.length - 1)) / 4)].from, CLOCK))} />
+          <Crowd title="Οδηγούσαν και περίμεναν, τις τελευταίες 24 ώρες" list={crowd.list} when={(m) => `${at(m.from, CLOCK)}–${at(m.to, CLOCK)}`} ends={[0, 1, 2, 3, 4].map((i) => at(crowd.list[Math.round((i * (crowd.list.length - 1)) / 4)].from, CLOCK))} />
         </div>
       </section>
     </>

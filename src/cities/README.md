@@ -4,12 +4,13 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 
 | File | What is in it | Who reads it |
 | --- | --- | --- |
-| `city.js` | the facts: where it lies, how large its map is, its folder in `public/` | everybody |
+| `city.js` | the facts: where it lies, how large its map is, its folder in `public/`, the colours of its cabs and of its first page | everybody: `CITY` from `#here` |
 | `roads.js` | what one needs to drive: where shifts start, closed streets, police checks, doors and sights (`ROADS` from `#here`) | pages and the city server |
 | `ground.js` | what the workers lay over the pieces: rails, greens, yards, arrows, rim, building sites, parts drawn by hand (`GROUND` from `#ground`) | workers, tools |
 | `look.js` | how it looks apart from its map (`LOOK` from `#look`): see below | the page |
 | `quarters.js` | parts of the city with walls, shops, awnings and clothes of their own | everybody |
-| `talk.js` | what passengers say and where they go: only words | page and web |
+| `talk.js` | what passengers say and where they go, what they know of the city, the radio stations, shop names. `swap` and `dialect`: how lines that all cities share are said here. `draft: true`: nothing of it is recorded yet | page and web: `TALK` from `#talk` |
+| `coast.js` | the outline for the small maps, made by `tools/small-map.mjs` | the page |
 | `enter*.js`, `game.js`, `map.js`, `worker.js` | the ways in: copy them | the bundler |
 
 Every key is explained where Athens has it. Those that are easily forgotten for a new city, because Athens' own words would show there instead:
