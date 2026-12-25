@@ -71,7 +71,6 @@ export function grain(s, texture, [kind, size, bump, rough]) {
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>\n${sends} precision highp sampler2DArray; uniform sampler2DArray tGrain; uniform vec4 uGrain; vec4 grainM = vec4(0., 0., 0., .5); // slope in its own space, roughness`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      if (!(dot(normal, normal) > .5)) normal = normalize(vViewPosition); // some models have slivers without a direction
       {
         float away = smoothstep(60., 14., length(vViewPosition) * sqrt(uGrain.y));
         if (away > 0.) {
