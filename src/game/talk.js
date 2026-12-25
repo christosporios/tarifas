@@ -7,6 +7,7 @@ import { Coder } from './adpcm.js';
 import { sight } from './admire.js';
 import { NOTHING, hears } from './aloud.js';
 import { told } from './local.js';
+import { direct, tap } from './lumps.js';
 import { MOMENTS } from './moments.js';
 import { sends } from './out.js';
 import { TERMS, scribe } from './scribe.js';
@@ -105,14 +106,17 @@ export class Mic {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(id && { deviceId: id }) } }).finally(() => full && this.wide());
     const late = () => (this.node || id !== this.id) && (stream.getTracks().forEach((t) => t.stop()), true); // another press has opened one meanwhile, or they have chosen another one
     if (late()) return;
+    if (direct()) return this.hold(stream, tap(stream.getAudioTracks()[0]));
     this.waits = 'module';
     const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
     await ctx.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
     if (late()) return;
-    this.tracks = stream.getAudioTracks();
-    for (const t of this.tracks) t.onended = () => ((this.tried = null), this.drop()); // unplugged: the next press opens another
-    this.listen(ctx, ctx.createMediaStreamSource(stream));
+    const node = new AudioWorkletNode(ctx, 'tap', { numberOfOutputs: 0 });
+    // what 16 kHz cannot hold would come back as a hiss
+    const low = [0.54, 1.31].map((Q) => new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 7000, Q: 20 * Math.log10(Q) }));
+    ctx.createMediaStreamSource(stream).connect(low[0]).connect(low[1]).connect(node);
+    this.hold(stream, node);
   }
   /** For one that gives nothing at all, not even the noise of a room: the others that are there, each of them once, and at the end the usual one opened anew. Whether there was any left to try. */
   async next(ctx) {
@@ -137,18 +141,18 @@ export class Mic {
     this.asked = null;
     return this.allow(ctx);
   }
-  listen(ctx, source) {
-    this.node = new AudioWorkletNode(ctx, 'tap', { numberOfOutputs: 0 });
-    this.node.port.onmessage = ({ data }) => {
+  /** node: gives the sound of this stream, in pieces. */
+  hold(stream, node) {
+    this.tracks = stream.getAudioTracks();
+    for (const t of this.tracks) t.onended = () => ((this.tried = null), this.drop()); // unplugged: the next press opens another
+    this.node = node;
+    node.port.onmessage = ({ data }) => {
       this.air?.(data);
       this.test?.(data.level);
       if (this.on) this.on(data);
       else this.just = [...this.just, data.pcm].slice(-2);
       if (data.last) this.flushed?.();
     };
-    // what 16 kHz cannot hold would come back as a hiss
-    const low = [0.54, 1.31].map((Q) => new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 7000, Q: 20 * Math.log10(Q) }));
-    source.connect(low[0]).connect(low[1]).connect(this.node);
     this.open(false);
   }
   open(on) {
