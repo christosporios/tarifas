@@ -1,7 +1,7 @@
 // The city server: one WebSocket for each player at /city. Next to it, not in it, runs the web: `npm run city`, port 5181.
 import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { seen } from '../lib/bans';
+import { came, played, seen, shut } from '../lib/bans';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
 import { lent, look as machine, meter, note, pulse, stroll, ticks } from '../lib/box';
 import { DESK, FRESH, type OnAir, WEB, stamp } from '../lib/city';
@@ -36,6 +36,7 @@ type Line = { ws: WebSocket; player: string; joined: boolean; tokens: number; he
 let open = false, closing = false; // open: this is the city. There is never more than one: a new one waits until it has taken over from the one before
 const lines = new Map<WebSocket, Line>(), here = new Map<string, Line>(); // every connection, and the one each player is in the city with
 const ears = new Set<Line>(); // who only listens to the radio: no place in the queue, no licence, and nobody in the city knows of them
+let doors = new Map<string, number>(); // the addresses from which nobody new gets in, and until when
 let desk: Line | null = null; // the one of them on which an admin speaks, or was the last to
 const post = (l: Line | undefined, text: string) => void (l?.ws.readyState === 1 && l.ws.send(text));
 
@@ -251,7 +252,14 @@ function connected(ws: WebSocket, id: string, ip: string) {
       adverts.dial(id, false); // the other page's: this one says so itself
       if (other) post(other, JSON.stringify({ t: 'out', why: 'elsewhere' } satisfies ToPlayer)), other.ws.close(1000);
       if (key('DATABASE_URL')) void seen(id, ip).catch((e) => console.warn('[city] address:', why(e))); // also of whoever is kept out: that is how we know them again
-      return city.join(id, typeof ticket === 'string' ? ticket : undefined, bought(paid, id));
+      const until = doors.get(came(ip)) || 0, pass = bought(paid, id), come = () => city.join(id, typeof ticket === 'string' ? ticket : undefined, pass);
+      if (until < Date.now() || pass || city.barred(id) || city.people.has(id)) return come();
+      return void played(id).catch(() => true).then((yes) => {
+        if (closing || here.get(id) !== l) return;
+        if (yes) return come();
+        city.refuse(id, until);
+        void use({ turned: 1 }).catch(() => {});
+      });
     }
     if (t === 'listen' && !l.joined) {
       l.joined = true;
@@ -336,6 +344,7 @@ if (key('DATABASE_URL')) {
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled();
     if (!closing) city.books(back, of), city.change(now); // who has handed over changes nothing any more
     await plan(now.breaks);
+    doors = await shut();
   }).catch((e) => console.warn('[city] settings:', why(e))));
   const { default: postgres } = await import('postgres');
   await look();

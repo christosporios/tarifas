@@ -715,6 +715,8 @@ test('an admin keeps somebody out of the city: at once, whatever they have paid,
   assert.equal(c.last('a', 'offer')?.t, 'offer');
   c.city.out('b', 'admin');
   assert.deepEqual(c.last('b', 'out'), { t: 'out', why: 'admin' }); // only their licence is gone
+  c.city.refuse('new', until);
+  assert.deepEqual([c.last('new', 'out'), c.city.people.has('new')], [{ t: 'out', why: 'near', until }, false]); // from the address of such a one
 });
 test('an admin takes one driver off the air, or all of them, at once', () => {
   const c = radio();
