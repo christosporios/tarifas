@@ -37,7 +37,7 @@ function ride({ x = 0, radius = 34, turns = 0, talk = 'idle', verdict = Promise.
       hud: { prompt: (t) => t && signs.push(t), toast: (t) => toasts.push(t), receipt: none, job: none, stats: none, choices: none, runs: none, subtitle: none },
       record: { note: (n, m) => notes.push([n, m]), end: (R, how, paid) => ends.push([how, paid]) },
     },
-    talk: { state: talk, get busy() { return this.state !== 'idle'; }, on: true, stop() { this.state = 'idle'; }, update: none, leave: none, keep: none, weigh: () => (turns ? verdict : null), note: none },
+    talk: { state: talk, get busy() { return this.state !== 'idle'; }, on: true, stop() { this.state = 'idle'; }, update: none, leave: none, keep: none, tells: none, weigh: () => (turns ? verdict : null), note: none },
   });
   f.answers = new Answers(f);
   const p = { woman: false, voice: 'anna' };

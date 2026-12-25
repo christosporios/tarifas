@@ -35,7 +35,7 @@ export class Shop {
     const { sale } = await import('../ui/sale.js').catch(() => ({}));
     if (hud.card !== card) return; // and they have not waited for it
     if (!sale) return (hud.card = null), hud.toast('Δεν άνοιξε. Δοκιμάστε ξανά σε λίγο.');
-    sale('talk', from, this.sheets, talk.can, (id) => record.use(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
+    sale('talk', from, this.sheets, talk.can, (id) => hud.onUse?.(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
     const { e } = this.sheets, code = Object.assign(document.createElement('button'), { className: 'to', textContent: 'Έχω κωδικό' });
     code.onclick = () => this.code(code);
     e.querySelector('footer .small').before(code);

@@ -208,7 +208,7 @@ const wares = {
 const admired = { tree: [{ el: 'Θάλασσα γράφει. Μυρίζει ταξί.', en: 'It says sea. It smells of taxi.' }] };
 
 /** What the marches are about. Each needs a tape of its own (public/voices/street/march-*.mp3 are those of Athens). */
-const causes = ['για το τέταρτο πόδι της Χαλκιδικής', 'υπέρ της μπουγάτσας με κιμά', 'για μία θέση πάρκινγκ', 'κατά του Βαρδάρη', 'κατά της βιασύνης', 'για να φαίνεται ο Όλυμπος'];
+const causes = ['για το τέταρτο πόδι της Χαλκιδικής', 'υπέρ της μπουγάτσας με κιμά', 'για μία θέση πάρκινγκ', 'κατά της βιασύνης'];
 
 /** The one at the grill, and what passengers say to the smell, where they differ from src/game/souvlaki.js. */
 const snack = {
@@ -363,6 +363,4 @@ const towns = {
   'Μενεμένης': ['Μενεμένη', 'στη Μενεμένη', 'Menemeni'], 'Ευόσμου': ['Εύοσμος', 'στον Εύοσμο', 'Evosmos'], 'Ελευθερίου - Κορδελιού': ['Κορδελιό', 'στο Κορδελιό', 'Kordelio'],
 };
 
-/** The owner has not read these words yet. Until then they are only written on the screen: nothing is recorded (lib/prompts.ts). */
-const draft = true;
-export default { draft, swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
+export default { swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };

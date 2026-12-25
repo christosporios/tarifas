@@ -3,34 +3,21 @@
 // - where passengers want to go, in lib/asked-made.json, by voice and words. The lines are in tools/asked.ts
 // usage: npx tsx tools/street-voices.ts            what is missing, as [{ id, who, text }]
 //        npx tsx tools/street-voices.ts <folder>   takes <id>.mp3 out of it, and drops what is not needed any more
-import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
-import { ways } from '../lib/spoken';
+import { BROUGHT, ways } from '../lib/spoken';
 import { SOUTHERN } from '../lib/streets';
-import { even } from '../src/game/cast.js';
 import { asked } from './asked';
+import { packAll } from './pack';
 
-const run = promisify(execFile), path = (p: string) => fileURLToPath(new URL('../' + p, import.meta.url)), out = path('public/spoken/'), list = path('lib/turns-made.json'), places = path('lib/asked-made.json'), from = process.argv[2], RATE = 24000; // as the live voice
+const path = (p: string) => fileURLToPath(new URL('../' + p, import.meta.url)), out = path('public/spoken/'), list = path('lib/turns-made.json'), places = path('lib/asked-made.json'), from = process.argv[2];
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8')), lines = (await asked()).flatMap(ways), wanted = new Map([...SOUTHERN.flatMap(ways), ...lines].map((w) => [w.id, w]));
 const made: Record<string, number> = { ...read(list), ...Object.fromEntries(Object.values(read(places) as Record<string, Record<string, [string, number]>>).flatMap((o) => Object.values(o))) };
 
-/** Silence off both ends, no rumble, as loud as the others, and small: a name that comes too late is not said at all. */
-async function pack(id: string) {
-  const { stdout } = await run('ffmpeg', ['-v', 'error', '-i', `${from}/${id}.mp3`, '-af', 'highpass=f=90', '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { encoding: 'buffer', maxBuffer: 1 << 26 });
-  const a = even(new Float32Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + (stdout.length & ~3))), RATE);
-  if (!a) throw new Error('silent: ' + wanted.get(id)!.text);
-  const p = run('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-b:a', '40k', `${out}${id}.mp3`]);
-  p.child.stdin!.end(Buffer.from(a.buffer));
-  await p;
-  made[id] = Math.round((a.length / RATE) * 100) / 100;
-}
 if (from) {
   mkdirSync(out, { recursive: true });
-  const queue = [...wanted.keys()].filter((id) => existsSync(`${from}/${id}.mp3`));
-  await Promise.all(Array.from({ length: 4 }, async () => { for (let id; (id = queue.shift()); ) await pack(id); }));
-  for (const f of readdirSync(out)) if (!wanted.has(f.slice(0, -4))) rmSync(out + f);
+  await packAll([...wanted.keys()].filter((id) => existsSync(`${from}/${id}.mp3`)), from, out, made);
+  for (const f of readdirSync(out)) if (!wanted.has(f.slice(0, -4)) && !BROUGHT[f.slice(0, -4)]) rmSync(out + f); // those are another city's: tools/said.ts
   writeFileSync(list, JSON.stringify(Object.fromEntries(SOUTHERN.flatMap(ways).filter((w) => made[w.id]).map((w) => [w.id, made[w.id]] as const).sort()), null, 1) + '\n');
   const by: Record<string, Record<string, [string, number]>> = {};
   for (const { id, who, text } of lines) if (made[id]) (by[who] ??= {})[text] = [id, made[id]];
