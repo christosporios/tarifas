@@ -3,6 +3,8 @@ import { NEWS, PALMS, STAFF, STEPS, TOMB, VISIT, WATCH } from '../../street/dril
 import { LANES, QUEUE, SAILS } from './port.js';
 
 export default {
+  /** Circles, x, z and metres, in which nothing is put up: the fountain of Syntagma. */
+  kept: [[8, -7, 16.5]],
   /** Squares with the tables of a café: x, z, how many. Where exactly they have room is seen there and then, and so for all that follows. */
   cafes: [[-27, -1201, 6], [568, -335, 5], [-1191, -208, 5], [-795, -139, 6], [720, 1109, 5], [1885, -799, 5], [-338, -466, 4], [-20, -20, 4], [-398, -1950, 5], [-136, -2950, 5], [-2106, -337, 6], [280, -2806, 4], [-1190, -1151, 4], [-676, -548, 3]],
   /** Who sells something at the kerb: koulouria, roast chestnuts in the cold months, lottery tickets. */

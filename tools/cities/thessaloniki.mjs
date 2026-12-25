@@ -118,6 +118,8 @@ export default {
   levels,
   land() {},
   mounds: [],
+  /** Πλατεία Αριστοτέλους has its lawns and beds in the map, and the knee-high rails round them are no fences. */
+  tended: (x, z) => x > -45 && x < 80 && z > -45 && z < 80,
   peaks: [['Επταπύργιο', ...at(1810, -1300)], ['Άγιος Δημήτριος', ...at(618, -681)], ['Τούμπα', ...at(3100, 2100)], ['Πανόραμα', ...at(7600, 4900)], ['Σέιχ Σου', ...at(3700, 0)]],
   /** Olympus stands far away, and everybody knows its outline: tools/hills.mjs. */
   ridges: 0.0025,
@@ -214,7 +216,7 @@ export default {
     ]),
     line: [1],
     latin: {},
-    short: { 'Νέος Σιδηροδρομικός Σταθμός': 'Ν. Σ. Σταθμός' },
+    short: { 'Νέος Σιδηροδρομικός Σταθμός': 'Νέος Σιδ. Σταθμός' },
     old: new Set(),
     house: new Set(),
     posts: [],

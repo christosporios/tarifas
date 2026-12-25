@@ -16,6 +16,8 @@ import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 export default {
   /** By piece of the map: houses that a famous building stands in for (tools/more.mjs), houses whose sort the map does not have right (tools/known.mjs), and houses at its rim that it was made without (tools/rim.mjs). */
   gone: GONE, known: KNOWN, rim: RIM,
+  /** Are the quarters with an advert of their own (src/world/posters.js) in this city? And second lines on shop signs that say something else here than in signs.js. */
+  quarters: true, says: {},
   /** Pieces that have been made once more, with their bridges and underpasses, and lie in levels/ (tools/levels.mjs). */
   levels: PIECES,
   /** Guard rails (tools/dividers.mjs), trees on open ground (tools/greens.mjs), schools, fences and groves (tools/yards.mjs), arrows, boards over the lanes and cinemas (tools/avenues.mjs), the building sites of the metro (tools/works.mjs). */

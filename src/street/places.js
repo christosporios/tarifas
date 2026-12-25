@@ -45,7 +45,7 @@ export class Places {
         if (Math.hypot(w[0] + dx * t - x, w[1] + dz * t - z) < wall) return false;
       }
     }
-    return Math.hypot(x - 8, z + 7) > 16.5 + r; // the fountain of Syntagma
+    return !LOOK.life.kept.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) <= kr + r);
   }
   /** Which ground is here: 0 carriageway, 1 pavement, 2 paved square, 3 grass, 6 water, 8 the slabs of everything else. */
   floor(x, z) {
