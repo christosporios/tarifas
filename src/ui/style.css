@@ -446,6 +446,7 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 /* the receipt can be sent to a friend */
 .receipt button { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border: 0; background: var(--ink); color: var(--cab); font: 700 14px/1.2 var(--text); cursor: pointer; }
 .receipt button:hover { background: #000; }
+.receipt button:disabled { opacity: .6; cursor: default; }
 .receipt button kbd { border-color: currentColor; }
 .touch .receipt button { position: sticky; bottom: 0; min-height: 44px; margin-top: 9px; box-shadow: 0 12px #fbfaf5; } /* a long paper scrolls behind it */
 .touch .receipt kbd { display: none; }

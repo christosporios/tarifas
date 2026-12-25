@@ -108,7 +108,7 @@ test('every car goes on where it was, and drives as it would have', (ctx) => {
   const a = places(s), b = places(next);
   assert.ok(a.size > 100);
   assert.deepEqual([...b.keys()].sort(), [...a.keys()].sort());
-  for (const [id, c] of a) assert.ok(Math.hypot(b.get(id).x - c.x, b.get(id).z - c.z) < 0.01 && b.get(id).kind === c.kind && b.get(id).look === c.look, `${id}`);
+  for (const [id, c] of a) assert.ok(Math.hypot(b.get(id).x - c.x, b.get(id).z - c.z) < 0.05 && b.get(id).kind === c.kind && b.get(id).look === c.look, `${id}`); // one that is just moving over in its lane is up to 2 cm further
   for (let k = 1; k <= 10; k++) for (const x of [s, next]) x.tick(now + k * 100, drivers);
   const apart = [...places(next)].filter(([id, c]) => a.has(id) && Math.hypot(c.x - a.get(id).x, c.z - a.get(id).z) > 2).length;
   assert.ok(apart < a.size * 0.03, `${apart} of ${a.size}`); // chance is the only difference

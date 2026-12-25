@@ -7,6 +7,7 @@ import { groundPictures } from './grounds.js';
 import { quarterPictures } from './quarter-pictures.js';
 import { LAYERS as SHOPS, paintShops } from './shop-pictures.js';
 import { breathe } from '../breathe.js';
+import { free, once } from './free.js';
 import { spent } from './photo.js';
 
 const N = 512;
@@ -532,7 +533,7 @@ function normalInto(hd, i, x, y, strength, out, o) {
   out[o + 1] = 128 + dy * l;
 }
 
-/** The same layers at half the size. */
+/** The same layers at half the size, in place of the others. */
 function halved(data, layers) {
   const M = N / 2, out = new Uint8Array(layers * M * M * 4);
   for (let l = 0, o = 0; l < layers; l++)
@@ -541,6 +542,7 @@ function halved(data, layers) {
         const i = ((l * N + y * 2) * N + x * 2) * 4;
         for (let k = i; k < i + 4; k++) out[o++] = (data[k] + data[k + 4] + data[k + N * 4] + data[k + N * 4 + 4]) / 4;
       }
+  free(data);
   return out;
 }
 
@@ -556,8 +558,7 @@ function arrayTex(data, layers, srgb, half = false) {
   t.anisotropy = 8;
   t.generateMipmaps = true;
   t.needsUpdate = true;
-  t.onUpdate = () => ((t.image.data = null), (t.onUpdate = null)); // the card has it now
-  return t;
+  return once(t);
 }
 
 /** Lets the page breathe between two pictures, so that the menu answers and the photographs unpack. */
@@ -596,6 +597,7 @@ export async function facadeTextures() {
         mat[o + 2] = m[i + 2];
         mat[o + 3] = h[i];
       }
+    free(p.c, p.h, p.m, c, h, m);
   }
   for (let l = 0; l < SHOPS; l++) {
     await breathe();
@@ -604,6 +606,7 @@ export async function facadeTextures() {
     await breathe();
     const c = new Uint32Array(g.getImageData(0, 0, N, N).data.buffer), out = new Uint32Array(col.buffer, (L + l) * S, N * N);
     for (let y = 0; y < N; y++) out.set(c.subarray((N - 1 - y) * N, (N - y) * N), y * N);
+    free(g, c);
     if (l >= SHOPS / 2) edged(out);
   }
   return { map: arrayTex(col, L + SHOPS, true, SMALL), mat: arrayTex(mat, L, false, SMALL) };
@@ -881,6 +884,7 @@ export async function propTextures() {
     f(g);
     const d = g.getImageData(0, 0, N, N).data;
     for (let y = 0; y < N; y++) data.set(d.subarray(y * N * 4, (y + 1) * N * 4), l * S + (N - 1 - y) * N * 4);
+    free(g, d);
   }
   return arrayTex(data, make.length, true, LIGHT);
 }

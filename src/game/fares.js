@@ -538,7 +538,7 @@ export class Fares {
       this.wait -= dt;
       if (this.wait <= 0) (this.state = 'free'), (this.paper = PAPER);
     }
-    if (this.paper > 0 && ((this.paper -= dt) <= 0 || speed > 3 || this.state !== 'free')) (this.paper = 0), (this.slip = null), hud.receipt(null);
+    if (this.paper > 0 && ((this.paper -= hud.awaits ? 0 : dt) <= 0 || speed > 3 || this.state !== 'free')) (this.paper = 0), (this.slip = null), hud.receipt(null);
 
     // someone walking away after paying
     if (this.gone) {
@@ -629,6 +629,7 @@ export class Fares {
     this.talk.board(this.ride, was);
     if (was?.quits) (this.queue.length = 0), (this.ride.out = this.t || 0.01); // they were about to get out, and still are
     if (!this.ride.first && !was) this.refusal.begin(); // the first of all is a lesson
+    if (this.tape.short && (this.tape.on || this.tape.flat)) hud.onSoon?.(true); // it has the whole ride to come
     this.g.record.board(this.ride);
     this.g.record.note('board', { ride: this.ride.key, metres: Math.round(dist), rank: this.rank, tourist: !!p.tourist, alone: Math.round(this.t - this.freeAt), ...(was && { again: true }) });
   }

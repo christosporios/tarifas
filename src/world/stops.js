@@ -1,5 +1,6 @@
 // The bus stops of Athens, drawn off the main thread: the blue pole with its two plates, and the shelter with its lit panel. Where they stand: tools/stops.mjs.
 import { SHELTER } from '../../tools/stops.mjs';
+import { lifted } from './free.js';
 import { quarter } from './posters.js';
 
 const SANS = '"Helvetica Neue", Arial, sans-serif', BLUE = 0x1f59a8, DARK = 0x33383b, CREAM = 0xd9d3c2, ORANGE = 0xe2661c;
@@ -59,7 +60,7 @@ export function busStops(P, L, halts, ground, ox, oz, spots, glows) {
     }
     idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
-  return { image: cv.transferToImageBitmap(), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv), glow: Float32Array.from(glow), idx: Uint32Array.from(idx) };
+  return { image: lifted(cv), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv), glow: Float32Array.from(glow), idx: Uint32Array.from(idx) };
 }
 
 /** As on the real ones: the name in white on slate violet, next to a bus, and below it the lines, blue for buses and ochre for trolleybuses. */

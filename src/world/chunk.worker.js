@@ -24,6 +24,7 @@ import { roofNames } from './roofnames.js';
 import { cinemasIn, marquee, stretch } from './cinema.js';
 import { paving, turns } from './paving.js';
 import { bin, free, own } from './bins.js';
+import { lifted } from './free.js';
 import * as lowly from './lowly.js';
 import { waiting, waits } from './unfinished.js';
 import { poles, polesIn, ready } from './poles.js';
@@ -1196,7 +1197,7 @@ function signsMesh(c, ox, oz, P, shops) {
     for (const [k, pts] of j.use) pts.forEach(([a, b], q) => { (uv[(k + q) * 2] = (j.u + ((a + 1) / 2) * j.w) / W), (uv[(k + q) * 2 + 1] = 1 - (j.v + ((1 - b) / 2) * j.h) / HH); });
   }
   return {
-    image: cv.transferToImageBitmap(), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv),
+    image: lifted(cv), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv),
     glow: Float32Array.from(glow), idx: Uint32Array.from(idx),
   };
 }

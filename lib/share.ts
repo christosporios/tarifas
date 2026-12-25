@@ -1,6 +1,6 @@
 // A receipt that somebody sends to a friend: a short address, and what stands on the paper. Nothing of a ride can be seen from outside until its driver has asked for that address.
 import { randomInt } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { rides, shares } from '../db/schema';
@@ -39,8 +39,8 @@ export async function came(code: string) {
 let places: Set<string> | undefined, streets: Set<string>, towns: Set<string>;
 /** Whether this is a place on one of our maps. Where a ride went is what the page told us, and nobody writes something else on a paper of ours. */
 export function known(to: string) {
-  if (!places) {
-    const all = Object.values(CITIES), read = (f: string) => all.flatMap(({ files, south }) => ['map', ...(south ? ['south'] : [])].map((of) => JSON.parse(readFileSync(`${process.cwd()}/public/${files}${of}/${f}.json`, 'utf8'))));
+  if (!places) { // of a city that is still being built there may be no map yet
+    const all = Object.values(CITIES).filter(({ files }) => existsSync(`${process.cwd()}/public/${files}map/graph.json`)), read = (f: string) => all.flatMap(({ files, south }) => ['map', ...(south ? ['south'] : [])].map((of) => JSON.parse(readFileSync(`${process.cwd()}/public/${files}${of}/${f}.json`, 'utf8'))));
     streets = new Set((read('graph') as { names: [string][] }[]).flatMap((g) => g.names.map((n) => n[0])));
     places = new Set([...(read('places') as Record<string, [string][]>[]).flatMap((p) => [...(p.famous || []), ...p.landmarks]), ...all.flatMap(({ roads }) => [...roads.doors, ...roads.places, ...roads.southern])].map((p) => String(p[0])));
     towns = new Set(all.flatMap(({ roads }) => (Object.values(roads.towns) as (string | string[])[][]).flatMap((t) => (Array.isArray(t[0]) ? [t[0][0], t[1][0]] : [t[0] as string])))); // as they stand in an address
