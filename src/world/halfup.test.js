@@ -43,6 +43,14 @@ test('everybody gets past: no lane comes closer to one than a cab is wide, and t
   }
   assert.ok(near > 1, `${near.toFixed(2)} m from the middle of a lane, and a cab is 0.88 m to each side`);
 });
+test('and no parked car closes a street where a house of the map stands on the road, as one did on Arachovis', () => {
+  const shut = [];
+  for (const [k, files] of town.files) {
+    const [i, j] = k.split('_').map(Number), S = open(new URL(`../../${files[0]}`, import.meta.url)).s.cars || [];
+    for (let q = 0; q < S.length; q += 4) { const x = X0 + i * CHUNK + S[q] / 50, z = Z0 + j * CHUNK + S[q + 1] / 50; if (!town.passed(nav, x, z, S[q + 2] / 1000)) shut.push([Math.round(x), Math.round(z)]); }
+  }
+  assert.equal(shut.length, 0, `${shut.length}, for example at ${shut[0]}: run node tools/halfup.mjs`);
+});
 test('none of them stands round one of the wooden poles', () => {
   const inside = town.poles.filter(({ x, z }) => close(x, z) < 0.1);
   assert.equal(inside.length, 0, `${inside.length}, so run node tools/halfup.mjs`);

@@ -214,6 +214,7 @@ export class Traffic extends Flow {
       _r.crossVectors(_f, _u);
       _m.makeBasis(_f, _u, _r).setPosition(c.x, y + (c.post ? 0.07 : 0), c.z);
       if (c.post) _m.multiply(_t.makeRotationX(c.post)); // two wheels on the kerb
+      c.stands?.copy(_m); // for an arm out of its window: street/palms.js
       if (full.place) {
         full.place(c, _m); // drawn by somebody else
         continue;

@@ -1,7 +1,7 @@
 // The parts of town that one knows without reading a street sign, and what makes them look it. Used by the workers, the walls and the people on the pavement.
 // Everything follows from the place and the house's own number, so that everybody sees the same. Nothing here is downloaded, and nothing needs a draw call of its own:
 // it goes into the props and the signs of the piece it stands in. Pictures: quarter-pictures.js.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 import { layer } from './grounds.js';
 
 // Corners in world metres, along the streets where Athenians would say that one ends and the next begins.

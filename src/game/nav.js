@@ -1,5 +1,5 @@
 // The street network: lookups, lane positions and routes.
-import { Hash, rnd } from '../../tools/geo.mjs';
+import { Hash, rnd } from '../../tools/grid.mjs';
 import { amend } from './doors.js';
 import { atOnce } from '../breathe.js';
 import { Checks } from './check.js';

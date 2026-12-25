@@ -8,7 +8,7 @@ const { Freddo } = await import('./freddo.js');
 
 /** A driver whose hand is only a list of steps. */
 function driver({ free = true } = {}) {
-  const heard = [], hand = { ready: false, twin: { ready: true }, make() {}, finish() {}, let() {} }, toasts = [], state = { free };
+  const heard = [], hand = { let() {} }, toasts = [], state = { free };
   const cabin = { smoker: {}, tuner: { rotation: { z: 0 } }, get rightBusy() { return !!(this.tuning.on || this.drinker.on); } };
   const g = { cabin, clock: { hour: 11 }, hud: { toast: (t) => toasts.push(t) }, sound: {}, record: { use() {} } };
   const make = (C, more) => Object.assign(Object.create(C.prototype), { g, k: 1, fingers: hand, now: {}, pose() {}, back() { this.steps = null; }, free: () => state.free, ...more });
@@ -37,17 +37,6 @@ test('nothing that was pressed gets lost, and all of it in its order', () => {
   d.go(5);
   assert.deepEqual(d.heard, all);
   assert.ok(!d.dial.on);
-});
-test('early in a shift the radio waits for the hand', () => {
-  const d = driver(), hand = d.dial.fingers;
-  let work = 5;
-  hand.twin.ready = false;
-  hand.hurry = () => (hand.twin.ready = !--work);
-  d.press('tuner', 1), d.press('volume', 2);
-  d.go(0.2);
-  assert.deepEqual([d.heard, d.dial.on], [[], false]);
-  d.go(2);
-  assert.deepEqual(d.heard, [1, 2]);
 });
 test('while people get in, pay or talk the hand still goes to the radio, but not in a turn', () => {
   const { dial } = driver(), can = (g) => Dial.prototype.free.call({ g: { ...dial.g, ...g } });

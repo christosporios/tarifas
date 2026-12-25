@@ -1,7 +1,7 @@
 // Late at night: where the women stand who wait along Συγγρού, and over which doors round Φυλής a lamp is lit. It is that part of the city as it is, and no scene: nobody
 // speaks, nobody waves, and no ride has to do with it. Both change from one night to the next, so no real house and no real corner is ever meant.
 // No picture in here: that is in night.js. chunk.worker.js asks it which doors to name.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 import { dayAt, momentOf } from '../game/clock.js';
 
 const MIDDAY = momentOf(0, 12) - momentOf(0, 0);

@@ -1,5 +1,5 @@
 // What the sea needs to know, worked out when somebody comes near it (sea.js): one square of waves, and where the water is calm.
-import { CELL } from '../../tools/geo.mjs';
+import { CELL } from '../../tools/grid.mjs';
 
 export const N = 256, STEEP = 1.6; // points across the picture of the waves, and the steepest slope it can hold
 /** A square of sea that fits to itself on all sides: slope to the east and to the south, height, and the square of the slope, from which smaller sizes of the picture still tell how rough it was.

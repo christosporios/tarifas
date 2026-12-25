@@ -27,7 +27,7 @@ function radio({ jev = true, now = Date.now } = {}) {
     now, told: (id, s) => void told.push([id, s.secs / 60, s.next / 60, s.kind]), thank: (id) => void thanks.push(id),
     ears: {
       async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
-      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd/.test(text) ? 0.4 : 0.02; return { doubt: { attack: n, hate: 0, filth: 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : 0.2) : null }; },
+      async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('worst') ? 0.95 : /bad|odd/.test(text) ? 0.3 : 0.02; return { doubt: { attack: n, hate: 0, filth: 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : 0.2) : null }; },
       async referee(said, before) {
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
         if (said.text.includes('broken')) throw new Error('no ruling: max_tokens');

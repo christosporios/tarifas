@@ -1,7 +1,7 @@
 // The γιαγιά on a plastic chair at her door, in the low quarters west of the port. She cleans her beans and watches who passes, and nobody passes unseen. When it rains, and at night,
 // she is inside, and the chair stays where it is: it is her place. Which doors there are: chunk.worker.js, by tools/infill.mjs.
 import * as THREE from 'three';
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 import { Kit } from './kit.js';
 
 const SHARE = 0.4, MOST = 2, APART = 60, VIEW = [9, 4.5]; // of the doors; how many in a piece of the map, how far from one to the next, and metres ahead and to each side without a parked car: she would not see a thing

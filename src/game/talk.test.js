@@ -122,6 +122,26 @@ test('on a phone without a pass the button stands there with every passenger, an
   assert.equal(see(1), 'unpaid', 'the next one has it at once');
   t.g.touch = false, t.leave();
   assert.equal(see(1), null, 'with a keyboard there is the space bar');
+  t.g.tips = { shows: (R) => R === ride }, t.leave();
+  assert.equal(see(1), 'unpaid', 'and the button too, as long as they are new to it');
+  t.f.ride = { ...ride }, t.leave();
+  assert.equal(see(1), null);
+});
+test('whoever has never talked to a passenger reads whom the button is for, and that one of them waits for an answer', () => {
+  const { t } = set({ think: true }), seen = [], R = { ...rider('anna'), person: {}, turns: 0 }, see = () => (t.update(0.1, 100), seen.at(-1));
+  Object.assign(t, { tales: [], state: 'idle' }), Object.assign(t.f, { ride: R, queue: [], hush: 0, answers: {} });
+  t.g.hud = { mic: (is) => seen.push(is) };
+  assert.equal(see(), 'new');
+  R.waiting = {};
+  assert.equal(see(), 'asked');
+  t.state = 'thinking';
+  assert.equal(see(), 'thinking');
+  Object.assign(t, { state: 'idle' }), (R.turns = 1);
+  assert.equal(see(), 'idle', 'they have');
+  R.turns = 0, t.tales = [{}];
+  assert.equal(see(), 'idle', 'on another day');
+  t.tales = [], (t.f.ride = null), (t.f.answers = { now: { window: true } });
+  assert.equal(see(), 'idle', 'the seller at the window is no passenger');
 });
 test('without a pass there is a way to answer for a few seconds after the question, only where one is for sale', () => {
   const { t, notes } = set(), shown = [], ride = rider('anna');
@@ -252,7 +272,7 @@ function buyer(left, packs = [{ answers: 350, cents: 350 }, { answers: 575, cent
   const { t, notes } = set({ think: true }), toasts = [], seen = [], ride = { ...rider('anna'), person: {} };
   Object.assign(t.can, { hear: true, speak: true, paid: { until: Date.now() + 1e9, left }, packs });
   Object.assign(t.g, { touch: true, first: { on: false }, hud: { toast: (s) => toasts.push(s), plain() {}, offers: (...o) => seen.push(o), mic: (...m) => seen.push(m), thirst() {}, advice() {} } });
-  Object.assign(t, { mic: { open() {} }, looked: 0, state: 'idle' }), Object.assign(t.f, { ride, hush: 1, queue: [], answers: {}, tape: { stop() {} } });
+  Object.assign(t, { mic: { open() {} }, looked: 0, state: 'idle', tales: [{}] }), Object.assign(t.f, { ride, hush: 1, queue: [], answers: {}, tape: { stop() {} } });
   return { t, notes, toasts, seen, see: () => (t.update(0.1, 900), seen.at(-1)) };
 }
 test('how many answers are left stands there once they are few, and is said once', () => {

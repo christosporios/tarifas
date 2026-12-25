@@ -5,6 +5,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef,
 import { flushSync } from 'react-dom';
 import type { Driver } from '@/lib/city';
 import type { Done } from '@/lib/stats';
+import { MAP } from '@/src/cities/load.js';
 import { NAME } from '@/src/game/fine.js';
 import { send, stand } from '@/src/game/sent.js';
 import type { Overview } from '@/src/ui/overview.js';
@@ -74,7 +75,7 @@ export function City({ drivers, radio }: { drivers: Cabbie[]; radio: boolean }) 
       if (fresh.length) router.refresh(); // what they have paid and driven so far only the server knows
     }
     (async () => {
-      const { Overview, streets } = await import('@/src/ui/overview.js'), nav = await streets();
+      const { Overview, streets } = await MAP.athens(), nav = await streets();
       if (gone) return;
       map.current = new Overview(box.current!, nav, { pick: choose, point: setMouse, hold: setHeld });
       setState('ready');

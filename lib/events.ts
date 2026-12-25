@@ -25,6 +25,7 @@ export const KINDS = {
   refuse: ['«Δεν πάω»', 'ride_refused', { left: 'ο πελάτης κατέβηκε', deal: 'έδωσε παραπάνω και πήγαν' }],
   smoke: ['Τσιγάρο', 'cigarette', {}],
   freddo: ['Φρέντο', 'freddo', {}],
+  palm: ['Μούντζα', 'open_palm', {}],
   cross: ['Σταυρός έξω από εκκλησία', 'crossed_themselves', {}],
   fireworks: ['Πυροτεχνήματα της Πρωτοχρονιάς', 'fireworks', {}],
 } as const satisfies Record<string, readonly [string, string, Record<string, string>]>;
@@ -66,6 +67,7 @@ export function found(items: Note[]): Row[] {
       if (m['air heard']) add('air', 'heard');
       if (m.smoke) add('smoke', 'lit');
       if (m.freddo) add('freddo', 'sipped');
+      if (m.palm) add('palm', 'given');
       if (m.cross) add('cross', 'made');
     }
   }

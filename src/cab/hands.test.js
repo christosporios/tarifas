@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, location: { search: '' }, document: { createElement: () => ({ getContext: () => null }) } });
-const { buildHands, dress, FINGERS, hand, rings, shape, talon, tone } = await import('./hands.js');
-const { polygonise, V } = await import('./kit.js');
+const { dress, FINGERS, rings, shape, talon } = await import('./hands.js'), { buildHands, Fingers, held, PIVOT, POSES } = await import('./fingers.js'), { rounder, skinned, unpack } = await import('./flesh.js'), { V } = await import('./kit.js');
+
+const file = readFileSync(new URL('./hand/shape.bin', import.meta.url)), plain = unpack(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)), round = rounder(plain);
+const model = () => ({ ...plain, flesh: skinned(round), plain: skinned(plain) });
+const both = (m = model()) => {
+  let step;
+  for (const made = buildHands(m); !(step = made.next()).done; );
+  return step.value;
+};
 
 const wellMade = (g) => g.attributes.position.array.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite);
 /** Of a closed thing whose triangles all look outwards. */
@@ -25,26 +33,71 @@ test('a painted nail is long, closed, and looks outwards', () => {
 
 test('rings go around the first bone of a finger', () => {
   for (const k of [0, 1]) {
-    const g = rings(k, (i) => ({ a: V(0, 0, i), b: V(0, 0.04, i), up: V(0, 0, 1) })), p = g.attributes.position;
+    const g = rings(k, Array.from({ length: 5 }, (_, i) => ({ at: [0, 0.02, i], along: [0, 1, 0], up: [0, 0, 1], wide: 0.01, high: 0.009 }))), p = g.attributes.position;
     assert.ok(wellMade(g));
     for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getY(i) - 0.02) < 0.006, 'halfway along the bone');
     assert.ok(volume(g) > 0);
   }
 });
 
+test('the hand is one closed skin that looks outwards, up to where it goes into the sleeve', () => {
+  const g = skinned(round), edges = new Map(), { faces } = round;
+  assert.ok(wellMade(g) && volume(g) > 2e-4 && volume(g) < 6e-4, `${volume(g) * 1e6} ml`);
+  assert.ok(g.index.count / 3 < 14e3, `${g.index.count / 3} triangles`);
+  for (let i = 0; i < faces.length; i++) {
+    const a = faces[i], b = faces[i & 3 ^ 3 ? i + 1 : i - 3], key = Math.min(a, b) * 1e5 + Math.max(a, b);
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  const open = [...edges].filter(([, n]) => n === 1).flatMap(([key]) => [Math.floor(key / 1e5), key % 1e5]);
+  assert.ok([...edges.values()].every((n) => n < 3) && open.length);
+  for (const i of open) assert.ok(PIVOT.distanceTo(V().fromArray(round.places, i * 3)) > 0.07, 'open only at the end of the arm');
+});
+test('every place of it knows its bones, and its corner of the picture', () => {
+  const { skinIndex: I, skinWeight: W, uv } = skinned(round).attributes;
+  for (let i = 0; i < W.count; i++) {
+    const w = [0, 1, 2, 3].map((k) => W.getComponent(i, k));
+    assert.ok(Math.abs(w[0] + w[1] + w[2] + w[3] - 1) < 1e-5 && w.every((v) => v >= 0));
+    assert.ok([0, 1, 2, 3].every((k) => I.getComponent(i, k) < 17));
+  }
+  assert.ok(uv.array.every((v) => v >= 0 && v <= 1));
+});
+test('in no pose does a finger turn inside out', () => {
+  const m = model(), all = Object.keys(POSES).map((as) => [as, held(m, m.flesh, false, as)]), [, first] = all[0];
+  for (const [as, g] of all) {
+    assert.ok(wellMade(g), as);
+    assert.ok(Math.abs(volume(g) / volume(first) - 1) < 0.2, `${as}: ${(volume(g) * 1e6).toFixed(0)} ml and not ${(volume(first) * 1e6).toFixed(0)}`);
+  }
+});
+test('nothing of the hand on the wheel is inside the rim', () => {
+  for (const h of both()) {
+    const p = h.children[0].geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) assert.ok(Math.hypot(p.getX(i), p.getZ(i)) > 0.01679);
+  }
+});
+test('the hand with bones takes the place of the one on the wheel, and gives it back', () => {
+  const [left, right] = both(), f = new Fingers(left, true), twin = new Fingers(right, true, f), seen = (h) => h.children.filter((c) => c.isMesh && c.visible).length;
+  assert.equal(f.free[0].geometry, twin.free[0].geometry, 'the same flesh in a mirror');
+  for (const h of [left, right]) h.userData.woman = false;
+  f.let(false);
+  const still = f.still.filter((m) => m.visible).length;
+  f.let(true);
+  assert.deepEqual([f.still.filter((m) => m.visible).length, f.free.filter((m) => m.visible).length, still], [0, 1, 1]);
+  left.userData.woman = true, f.let(true);
+  assert.equal(f.free.filter((m) => m.visible).length, 3, 'with nails and rings');
+  f.let(false);
+  assert.ok(seen(left) && f.free.every((m) => !m.visible));
+});
+
 test('both hands on the wheel get slimmer, and full again', () => {
-  const made = buildHands(null, (o) => new THREE.MeshPhysicalMaterial(o));
-  let step;
-  while (!(step = made.next()).done);
-  const flesh = step.value.map((h) => h.children[0].geometry.attributes.position), was = flesh.map((p) => p.array.slice());
-  for (const h of step.value) dress(h, true);
+  const hands = both(), flesh = hands.map((h) => h.children[0].geometry.attributes.position), was = flesh.map((p) => p.array.slice());
+  for (const h of hands) dress(h, true);
   flesh.forEach((p, k) => assert.notDeepEqual(p.array, was[k], k ? 'right' : 'left'));
-  for (const h of step.value) dress(h, false);
+  for (const h of hands) dress(h, false);
   flesh.forEach((p, k) => assert.deepEqual(p.array, was[k]));
 });
 
 test('a hand becomes a woman\'s and a man\'s again, and never lets go of the rim', () => {
-  const g = polygonise(hand, [-0.03, -0.128, -0.045], [0.08, 0.075, 0.178], 0.005, tone), p = g.attributes.position, was = p.array.slice();
+  const g = both()[1].children[0].geometry, p = g.attributes.position, was = p.array.slice();
   shape(g, true);
   shape(g, true);
   let most = 0;
@@ -53,7 +106,7 @@ test('a hand becomes a woman\'s and a man\'s again, and never lets go of the rim
     most = Math.max(most, moved);
     if (Math.hypot(x, z) < 0.0171) assert.equal(moved, 0);
   }
-  assert.ok(most > 0.0009 && most < FINGERS[3][4] / 3);
+  assert.ok(most > 0.0009 && most < FINGERS[3][4] / 2);
   shape(g, false);
   assert.deepEqual(p.array, was);
 });

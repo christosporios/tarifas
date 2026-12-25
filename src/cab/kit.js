@@ -233,6 +233,16 @@ export function* hide(size = 512, cells = 36) {
     return sm(0, 0.3, b - a) * (0.7 + 0.3 * lift);
   }, 1.5);
 }
+/** A picture to be painted: g to draw with, t what a material shows. */
+export const canvas = (w, h) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return { c, g: c.getContext('2d'), t };
+};
 export const weave = (size = 256, n = 32) => {
   const fuzz = Array.from({ length: size * size }, () => rand());
   return slopes(size, (x, y) => {

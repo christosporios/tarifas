@@ -1,6 +1,6 @@
 // The names of companies in big letters on the roofs of tall blocks along the avenues, lit at night. The companies are made up: no real one hangs here.
 // The letters are strokes and no picture, so they take no memory for pictures, need no shader of their own, and stay sharp when one drives by underneath.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 
 const BLUE = 0x2f7be8, RED = 0xe8323a, GREEN = 0x35b463, AMBER = 0xf0a020, WHITE = 0xf4f4ef;
 /** What is written, and in which colour. */

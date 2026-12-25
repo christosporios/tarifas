@@ -542,10 +542,12 @@ export class Talk {
     const R = this.f.ride, { hud } = this.g, { until } = this.can.paid || {}, left = (until - this.g.clock?.now) / 60e3;
     if (left > 1 && left < SOON && this.warned !== until) (this.warned = until), hud.toast(`Το πάσο σας τελειώνει σε ${Math.ceil(left)} λεπτά.`, 6);
     if (this.chance > 0 && (this.chance -= dt) <= 0 && this.plain) hud.offers(null);
-    if (this.g.touch && !(this.chance > 0) && R?.person && this.plain && this.price) hud.mic(this.wants === 'pack' ? 'spent' : 'unpaid', 'Tap'); // a phone has no key to try: without the button nobody finds out that one can talk
+    const more = this.wants === 'pack';
+    if (!(this.chance > 0) && R?.person && this.plain && this.price && (this.g.touch || (!more && this.g.tips?.shows(R)))) hud.mic(more ? 'spent' : 'unpaid', this.g.touch ? 'Tap' : 'Enter'); // without the button nobody finds out that one can talk
     if (this.quiet && this.can.think && this.near) hud.mic('quiet', this.g.touch ? 'Tap' : 'Space');
     if (!this.on || !this.near) return;
-    hud.mic(this.state, this.g.touch ? 'Tap' : 'Space', this.loud, this.left <= LOW ? this.left : null);
+    const fresh = this.state === 'idle' && R?.person && !R.turns && !this.tales.length; // they have never talked to a passenger
+    hud.mic(fresh ? (R.waiting ? 'asked' : 'new') : this.state, this.g.touch ? 'Tap' : 'Space', this.loud, this.left <= LOW ? this.left : null);
     if (this.state === 'listening') return this.listening(dt);
     if (!R?.person) return;
     if (this.busy || this.f.hush > -0.7 || this.f.queue.length || this.f.asking) return (R.still = 0);

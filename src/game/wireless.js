@@ -417,6 +417,7 @@ export default class Wireless {
     if (!licence) return;
     if (this.sure !== licence) return (this.sure = licence), this.show();
     this.seat.line.say({ t: 'mute', licence, on: true });
+    this.g.others?.mute(licence);
     this.g.record.use('air mute');
     this.theirs = null;
     this.speaker?.cut();

@@ -1,5 +1,17 @@
 // «Έχω κωδικό»: a field for it. In the queue it is behind one line, in the menu it has a page.
 
+/** A page for it, out of the button `from`. It closes once the code was good. */
+export function codePage(sheets, from, onCode, code) {
+  const e = sheets.show('code', from, `<div class="page"><h2>Έχω κωδικό</h2><p>${code ? 'Με το κουμπί έρχεται εδώ το πάσο σας. Αν παίζετε με αυτό αλλού, εκεί σταματάει.' : 'Σας τον έδωσε φίλος, ή τον έχετε από την πληρωμή σας σε άλλη συσκευή.'}</p></div>`);
+  e.querySelector('.page').append(codeForm(async (text) => {
+    const wrong = await onCode(text);
+    if (!wrong) sheets.back();
+    return wrong;
+  }, true, code));
+  if (!code) e.querySelector('input').focus({ preventScroll: true });
+  return e;
+}
+
 /** onCode(text) says what is wrong with it, or nothing when it was good. open: without the line. code: is in the field already. */
 export function codeForm(onCode, open, code = '') {
   const e = document.createElement(open ? 'div' : 'details');

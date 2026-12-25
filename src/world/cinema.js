@@ -1,6 +1,6 @@
 // The fronts of the cinemas: a lit canopy with the film of the week, a sign down the wall, and the foyer behind its glass doors.
 // Where they stand and what they are called comes from the map (tools/avenues.mjs). The films are ours: none of them exists.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 import { CINEMAS } from './avenues-map.js';
 import { type } from './letters.js';
 

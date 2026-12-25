@@ -1,7 +1,8 @@
-// Streams 250 m chunks of Athens around the player.
+// Streams 250 m chunks of the city around the player.
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH, WHOLE, central, makeHeight, Hash, TINTS, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH, WHOLE, central, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -31,7 +32,7 @@ import { buildMaterial } from './build.js';
 const hands = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 4)) }, () => {
   const h = {};
   try {
-    h.W = new Worker(new URL('./chunk.worker.js', import.meta.url), { type: 'module' });
+    h.W = CITY.worker();
     h.W.onerror = (e) => (h.why = e.message || 'did not load');
   } catch (e) {
     h.why = e.message;
@@ -186,7 +187,7 @@ export class City {
   }
   async alone() {
     try {
-      const { work } = await import('./chunk.worker.js'), w = { asked: new Map(), most: 1 };
+      const { work } = await CITY.alone(), w = { asked: new Map(), most: 1 };
       w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
       w.say(this.first);
       if (this.south) w.say(this.south.message);
@@ -513,11 +514,14 @@ export class City {
       this.stand(c, r.afar, ox, oz);
       // collision data in 12 m cells
       c.walls = new Hash(12);
-      const W = r.bld.col;
+      const W = r.bld.col, all = [];
       for (let q = 0; q < W.length; q += 5) {
         const s = [W[q], W[q + 1], W[q + 2], W[q + 3], W[q + 4]];
         c.walls.insert(Math.min(s[0], s[2]), Math.min(s[1], s[3]), Math.max(s[0], s[2]), Math.max(s[1], s[3]), s);
+        all.push(s);
       }
+      let n = 0;
+      c.houses = Array.from(r.bld.homes, (k) => all.slice(n, (n += k)));
       c.solid = r.solid;
       still(c.group);
       c.base = 'on';
@@ -680,6 +684,8 @@ export class City {
       }
     return found;
   }
+  /** Is this place inside a house? No street leads there. */
+  housed(x, z) { return this.around(x, z, 170).some(({ houses }) => houses?.some((walls) => behind(walls, x, z))); } // a house belongs to the square its middle is in
   /** Does a rail run between two places, such as the one down the middle of an avenue? */
   barred(ax, az, bx, bz) {
     return this.around((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) / 2).some(({ rails }) => rails && between(rails, ax, az, bx, bz));

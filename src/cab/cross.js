@@ -66,7 +66,7 @@ export class Cross extends Loose {
       return;
     }
     if (this.word > 0 && (this.word -= dt) <= 0 && this.g.fares.ride !== this.heard && this.remark(CROSS_LINES)) this.heard = this.g.fares.ride; // once a ride is enough
-    if ((this.wait -= dt) > 0 || !this.fingers.twin.ready) return;
+    if ((this.wait -= dt) > 0) return;
     this.wait = 0.2;
     const q = this.church(), { car, cabin, record } = this.g;
     if (!q || Math.abs(car.steer) > 0.2 || Math.abs(car.lateral) > 2.6 || !this.steady(3.6) || cabin.rightBusy) return;

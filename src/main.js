@@ -17,6 +17,8 @@ import { addMetro } from './world/metro.js';
 import { Trams } from './actors/trams.js';
 import { View } from './view.js';
 import { Cabin, EYE } from './cab/cabin.js';
+import * as flesh from './cab/flesh.js';
+import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
 import { CELL, CENTRE, SOUTH } from '../tools/geo.mjs';
 import { heads, South } from './south.js';
@@ -60,6 +62,7 @@ import { Street } from './street/index.js';
 import { Smoke } from './cab/smoke.js'; // smoking
 import { Dial } from './cab/dial.js';
 import { Freddo } from './cab/freddo.js';
+import { Moutza } from './cab/moutza.js';
 import { Cross } from './cab/cross.js';
 import { Better } from './cab/better.js';
 import { Own } from './cab/own.js';
@@ -72,6 +75,9 @@ const Q = LEVELS[LEVEL];
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
 early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+flesh.soon(driver.woman);
+const hand = flesh.arrives();
+hand.catch(() => {}); // heard further down
 
 const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
 const root = document.getElementById('ui');
@@ -188,7 +194,7 @@ const sky = new Sky(renderer, scene, mats.csm);
 view.sky = sky;
 const headlights = new Headlights(scene);
 const cabin = new Cabin(view);
-await inSteps(cabin.build());
+await inSteps(cabin.build(await got(hand)));
 const lean = LEAN && lighter(cabin.scene, 0.0007); // less than a pixel, at arm's length
 hud.onDriver = (woman) => cabin.dress(woman);
 view.glass = cabin.glass;
@@ -273,13 +279,14 @@ record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silen
 next('life');
 const street = (game.street = new Street({ scene, camera, mats, vehicles, sky, ...game }, LEVEL));
 shaders();
-await inSteps(street.build());
+await inSteps(street.build(await got(hand)));
 shaders();
 const smoke = (cabin.smoker = new Smoke(game)); // smoking: now and then the driver lights one, and on F
 await breathe();
 const cross = (cabin.crosser = new Cross(game, smoke.fingers));
 const freddo = (cabin.drinker = new Freddo(game, cross.fingers)); // now and then a sip, and on J
 const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the radio
+const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const own = new Own(game, view); // and what the driver has bought for it
 hud.stats(fares);
@@ -296,9 +303,10 @@ hud.onKeys = async (keys) => {
   if (!wrong) hud.talks(fares.talk.can);
   return wrong;
 };
-hud.onCode = async (text) => {
+hud.onCode = async (text, renew) => {
   const wrong = await fares.talk.redeem(text);
   if (!wrong) hud.talks(fares.talk.can);
+  if (!wrong && renew) licence.line.renew();
   return wrong;
 };
 hud.onTill = (is, more) => record.note('till', { is, ...more });
@@ -335,22 +343,22 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
   b.addEventListener('click', open); // and with one, not before it: it would press whatever has opened under the finger
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+others.onPalm = (c) => street.palms.show(c);
 traffic.onHonk = others.onHorn = (c) => sound.toot(Math.hypot(c.x - car.x, c.z - car.z));
 people.onScare = (p) => sound.say('Έι! Πρόσεχε!', castFor(p), true);
 
 function onRoad({ e, s }) {
+  if (car.land(nav, { e, s })) return;
   const [x, z, dx, dz] = nav.at(e, s, 1), off = e.fwd.at(-1); // the lane by the kerb
   car.place(x - dz * off, z + dx * off, Math.atan2(dz, dx));
 }
 /** Out of a place that the driver does not get out of (tips.js): onto the nearest road where nobody stands. by: what holds them. In the traffic they are on one, so a bit further on; and what holds without touching is a slope, and an avenue has none. */
 game.free = (by) => {
-  const jam = by === 'car', all = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid], { x, z, h } = car, ok = (e) => (by ? e.cls < 5 : e.main) && !nav.shut.off(e);
+  const jam = by === 'car', all = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid], { x, z, h } = car, clear = (x, z) => !all.some((m) => Math.hypot(m.x - x, m.z - z) < 8 + m.len / 2), ok = (e) => (by ? e.cls < 5 : e.main) && !nav.shut.off(e);
   for (const R of jam ? [20, 35, 55, 80] : [0, 12, 25, 45, 70, 120])
     for (let k = 0; k < (R ? 8 : 1); k++) {
       const a = h + (k * Math.PI) / 4, q = nav.nearest(x + Math.cos(a) * R, z + Math.sin(a) * R, R ? 30 : 60, ok);
-      if (!q || all.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 8 + m.len / 2) || (jam && Math.hypot(q.x - x, q.z - z) < 12)) continue;
-      onRoad(q);
-      return true;
+      if (q && !(jam && Math.hypot(q.x - x, q.z - z) < 12) && car.land(nav, q, clear)) return true;
     }
   return false;
 };
@@ -471,7 +479,7 @@ function browse(from) {
   void shop.open(from);
 }
 hud.onShop = browse;
-const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, freddo: sip, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), tap: (e) => onGps(e, FINGER) && pressGps() });
+const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, freddo: sip, palm: () => moutza.ask(), wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), tap: (e) => onGps(e, FINGER) && pressGps() });
 const first = (game.first = new First(game));
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
@@ -514,6 +522,7 @@ addEventListener('keydown', (e) => {
   if (/^(Digit|Numpad)0$/.test(e.code)) silence(); // beside the minus
   if (e.code === 'KeyF') light();
   if (e.code === 'KeyJ') sip();
+  if (/^(Digit|Numpad)5$/.test(e.code)) moutza.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
   if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -1 : 1, keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');
   if (e.code === 'KeyP') void send();
@@ -865,6 +874,7 @@ function tick(dt, now) {
   cross.update(dt, playing);
   freddo.update(dt, playing);
   dial.update(dt, playing);
+  moutza.update(dt, playing);
   sound.update(car, input.gas, weather.felt, weather.wet);
 
   street.update(dt, playing);
@@ -886,7 +896,7 @@ next('street');
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { set, took, better, own, bought, shop, others, trams, metro, licence, door, first, follow, updates, last, was, smoke, freddo, dial, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { set, took, better, own, bought, shop, others, trams, metro, licence, door, first, follow, updates, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();

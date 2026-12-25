@@ -7,7 +7,6 @@ import { frame, Loose } from './loose.js';
 
 const AT_ONCE = TOUCH || /^Apple/.test(globalThis.navigator?.vendor); // phones and Safari let a page play a new station only while it answers a finger, so there the hand comes after
 const REACH = 0.55, STAY = 0.7, HOME = 0.65; // seconds
-const RUSH = 9; // milliseconds of every picture, while somebody waits for a hand that is not made yet
 const NOTCH = 0.48; // radians a knob turns for one step
 const WRIST = 0.6; // and how far a hand can turn with it, before it has to take a new hold
 const AXIS = V(0.0287, 0.0371, 0.0185), ACROSS = V(0.0136, -0.0107, 0.0018); // of the pose «dial»: the middle of what it holds, and from there to the two fingers
@@ -21,7 +20,7 @@ export class Dial extends Loose {
     this.twist = this.along = 0;
   }
   can() {
-    return this.fingers.twin.ready && !this.g.cabin.rightBusy && this.steady(1.2) && this.free();
+    return !this.g.cabin.rightBusy && this.steady(1.2) && this.free();
   }
   /** Only the wheel comes before the radio: people get in, pay and talk without this hand. */
   free() {
@@ -38,8 +37,6 @@ export class Dial extends Loose {
         drinker.hurry();
         return void this.todo.push(job);
       }
-      this.fingers.make();
-      if (!this.fingers.twin.ready && !AT_ONCE) return void this.todo.push(job);
       if (!this.can()) return this.turn(job, false);
       this.reach(knob);
     } else if (this.steps[this.step].back) return this.turn(job, false);
@@ -74,7 +71,6 @@ export class Dial extends Loose {
     if (!playing) return;
     if (!this.on) {
       if (!this.todo.length || this.g.cabin.drinker?.on) return;
-      if (!this.fingers.twin.ready) return this.fingers.hurry(RUSH);
       if (!this.can()) return this.rest();
       this.reach(this.todo[0].knob);
     }

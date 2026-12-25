@@ -29,6 +29,18 @@ test('a tap on a key to drive does not close it, staying on the gas does', (t) =
     assert.deepEqual([v.g.hud.card, v.notes.at(-1)[1].shut], [null, 'back']);
   }
 });
+test('a code from a friend can be typed in there, and with a good one the page is gone and the passenger hears them', async () => {
+  const done = [], field = { value: 'ABCD-EFGH', select() {} }, form = { addEventListener() {}, querySelector: (s) => (s === 'input' ? field : {}) }, page = { append() {}, focus() {} };
+  globalThis.document.createElement = () => ({ querySelector: () => form });
+  const hud = { onCode: async (text, renew) => (done.push([text, renew]), text === 'ABCD-EFGH' ? 'Δεν βρέθηκε' : undefined) }, shop = new Shop({ hud, record: { use: (what) => done.push(what) } }, { children: [] });
+  Object.assign(shop, { hears: () => done.push('hears') }), Object.assign(shop.sheets, { show: (kind) => (done.push(kind), { querySelector: () => page }), back: () => done.push('back') });
+  shop.code({});
+  const send = async (text) => ((field.value = text), await form.onsubmit({ preventDefault() {} }));
+  await send('ABCD-EFGH');
+  assert.deepEqual(done, ['sale code', 'code', ['ABCD-EFGH', true]], 'a wrong one');
+  await send('JKLM-NPQR');
+  assert.deepEqual([done.slice(3), shop.by], [[['JKLM-NPQR', true], 'hears', 'back'], 'code']);
+});
 test('whoever has paid hears the street again, and that the passenger hears them', async () => {
   const done = [], shop = new Shop({ sound: { start: () => done.push('sound') }, fares: { ride: {}, talk: { asks: async (what) => void done.push(what) } } }, { children: [] });
   await shop.hears();

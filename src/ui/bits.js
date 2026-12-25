@@ -10,15 +10,15 @@ export const bare = (to) => to.replace(/^(στ[ηο]ν?|στους|στις|στ
 export const euro = (v) => v.toFixed(2).replace('.', ',') + ' €';
 export const CREST = '<svg class="crest" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.2"/><path d="M2.5 10.5h7.4M14.1 10.5h7.4M12 14.4v7.4"/></svg>'; // our own: a steering wheel
 
-export const KEYS = [['W A S D', 'Οδήγηση'], ['Κλικ', 'Κοιτάτε γύρω'], ['Space', 'Μιλάτε'], ['T', 'Βέλος, με μισή κούρσα'], ['R', 'Ξανά η διεύθυνση'], ['1 2', 'Απαντάτε'], ['M', 'Χάρτης'], ['N', 'Ραδιόφωνο, άλλος σταθμός'], ['+ −', 'Ένταση ραδιοφώνου'], ['0', 'Κλείνει το ραδιόφωνο'], ['F', 'Τσιγάρο, και το πετάτε'], ['J', 'Φρέντο, μια γουλιά'], ['G', 'Σβήνει και ανοίγει το GPS'], ['K', 'Με ή χωρίς φωνές'], ['H', 'Κόρνα'], ['Z X', 'Φλας, μαζί αλάρμ'], ['Q E', 'Ματιά στο πλάι'], ['B', 'Ματιά πίσω'], ['Shift', 'Χειρόφρενο'], ['U', 'Πλήρης οθόνη'], ['?', 'Αυτή η λίστα']];
+export const KEYS = [['W A S D', 'Οδήγηση'], ['Κλικ', 'Κοιτάτε γύρω'], ['Space', 'Μιλάτε'], ['T', 'Βέλος, με μισή κούρσα'], ['R', 'Ξανά η διεύθυνση'], ['1 2', 'Απαντάτε'], ['M', 'Χάρτης'], ['N', 'Ραδιόφωνο, άλλος σταθμός'], ['+ −', 'Ένταση ραδιοφώνου'], ['0', 'Κλείνει το ραδιόφωνο'], ['F', 'Τσιγάρο, και το πετάτε'], ['J', 'Φρέντο, μια γουλιά'], ['G', 'Σβήνει και ανοίγει το GPS'], ['K', 'Με ή χωρίς φωνές'], ['H', 'Κόρνα'], ['5', 'Μούντζα'], ['Z X', 'Φλας, μαζί αλάρμ'], ['Q E', 'Ματιά στο πλάι'], ['B', 'Ματιά πίσω'], ['Shift', 'Χειρόφρενο'], ['U', 'Πλήρης οθόνη'], ['?', 'Αυτή η λίστα']];
 /** The same on a controller, by the names of src/ui/pad.js. */
-export const BUTTONS = [['rt', 'Γκάζι'], ['lt', 'Φρένο και όπισθεν'], ['ls', 'Τιμόνι, ο αριστερός μοχλός'], ['rs', 'Κοιτάτε γύρω, ο δεξιός μοχλός'], ['r3', 'Σβήνει και ανοίγει το GPS, ο ίδιος μοχλός όταν τον πατάτε'], ['lb', 'Μιλάτε'], ['rb', 'Χειρόφρενο'], ['up', 'Βέλος, με μισή κούρσα'], ['down', 'Ξανά η διεύθυνση'], ['a b', 'Απαντάτε'], ['x', 'Κόρνα'], ['view', 'Χάρτης'], ['l3', 'Ραδιόφωνο, πατάτε τον αριστερό μοχλό'], ['l3', 'Τσιγάρο, τον κρατάτε πατημένο'], ['left right', 'Φλας, αλάρμ αν το κρατήσετε'], ['menu', 'Αυτή η λίστα']];
+export const BUTTONS = [['rt', 'Γκάζι'], ['lt', 'Φρένο και όπισθεν'], ['ls', 'Τιμόνι, ο αριστερός μοχλός'], ['rs', 'Κοιτάτε γύρω, ο δεξιός μοχλός'], ['r3', 'Μούντζα, πατάτε τον δεξιό μοχλό'], ['r3', 'Σβήνει και ανοίγει το GPS, τον κρατάτε πατημένο'], ['lb', 'Μιλάτε'], ['rb', 'Χειρόφρενο'], ['up', 'Βέλος, με μισή κούρσα'], ['down', 'Ξανά η διεύθυνση'], ['a b', 'Απαντάτε'], ['x', 'Κόρνα'], ['view', 'Χάρτης'], ['l3', 'Ραδιόφωνο, πατάτε τον αριστερό μοχλό'], ['l3', 'Τσιγάρο, τον κρατάτε πατημένο'], ['left right', 'Φλας, αλάρμ αν το κρατήσετε'], ['menu', 'Αυτή η λίστα']];
 /** A key on the page. pad: the button of a controller that does the same. Its name stands there instead while somebody drives with one: see .cap in style.css. */
 export const cap = (pad, key = '') => `<kbd class="cap" style="--cap: var(--pad-${pad})">${key}</kbd>`;
 /** Lines that are not for everybody, see style.css. */
-const only = (a) => ({ Space: ' class="with-talk"', lb: ' class="with-talk"', G: ' class="with-gps"', r3: ' class="with-gps"' })[a] || '';
-export const buttonList = () => BUTTONS.map(([a, b]) => `<span${only(a)}><i>${a.split(' ').map((id) => cap(id)).join('')}</i>${b}</span>`).join('');
-export const keyList = () => KEYS.map(([a, b]) => `<span${only(a)}><kbd>${a}</kbd>${b}</span>`).join('');
+const only = (a, b) => (a === 'Space' || a === 'lb' ? ' class="with-talk"' : b.includes('GPS') ? ' class="with-gps"' : '');
+export const buttonList = () => BUTTONS.map(([a, b]) => `<span${only(a, b)}><i>${a.split(' ').map((id) => cap(id)).join('')}</i>${b}</span>`).join('');
+export const keyList = () => KEYS.map(([a, b]) => `<span${only(a, b)}><kbd>${a}</kbd>${b}</span>`).join('');
 
 export const SIDES = ['μπροστά', 'δεξιά', 'πίσω', 'αριστερά'];
 /** Which of SIDES an angle is on, from straight ahead to the right. was: the one said last. It stays until the angle is well past its edge, or the word would flicker there. */

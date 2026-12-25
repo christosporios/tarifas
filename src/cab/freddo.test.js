@@ -10,7 +10,7 @@ const top = (m) => Math.max(...m.geometry.attributes.position.array.filter((_, i
 const wide = (m) => Math.max(...m.geometry.attributes.position.array.filter((_, i) => i % 3 === 0));
 const driver = (cabin = {}) => {
   const liquid = drink(null);
-  return Object.assign(Object.create(Freddo.prototype), { cup: { liquid }, fingers: { ready: false, twin: { ready: true }, make() {} }, sound() {}, g: { clock: { hour: 11 }, cabin: { smoker: {}, ...cabin } }, free: () => true });
+  return Object.assign(Object.create(Freddo.prototype), { cup: { liquid }, sound() {}, g: { clock: { hour: 11 }, cabin: { smoker: {}, ...cabin } }, free: () => true });
 };
 
 test('the drink goes down in a cup that is narrower below, and comes back full', () => {
@@ -73,16 +73,4 @@ test('it slurps only when there is hardly any left', () => {
   };
   assert.ok(!kinds(1).includes('empty') && kinds(1).includes('sip'));
   assert.ok(!kinds(0.1).includes('sip') && kinds(0.1).includes('empty'));
-});
-test('who asks before the hand is there gets his sip as soon as it is', () => {
-  const f = driver();
-  let sips = 0;
-  Object.assign(f, { start() { sips++; }, wait: 99 });
-  f.fingers.twin.ready = false;
-  assert.ok(!f.ask());
-  for (let t = 0; t < 60; t++) f.update(1, true);
-  assert.equal(sips, 0);
-  f.fingers.twin.ready = true;
-  f.update(0.1, true);
-  assert.equal(sips, 1);
 });

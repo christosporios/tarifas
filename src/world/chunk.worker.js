@@ -414,7 +414,7 @@ function stretches(w) {
 
 function buildings(c, ox, oz) {
   fronts(c, ox, oz); // who keeps shop where
-  const p = [], nr = [], uv = [], info = [], bal = [], tint = [], ware = [], idx = [], col = [], NOTHING = [0, 0, 0, 0];
+  const p = [], nr = [], uv = [], info = [], bal = [], tint = [], ware = [], idx = [], col = [], homes = [], NOTHING = [0, 0, 0, 0];
   let part = 255; // the part of town goes where nobody needs a colour's fourth number
   const tri = (x, y, z, nx, ny, nz, u, v, s, st, f, lv, a, t) => {
     p.push(x, y, z);
@@ -476,7 +476,7 @@ function buildings(c, ox, oz) {
   };
   for (const b of eachBuilding(c)) {
     layout(b, ox, oz);
-    const seed = b.seed & 255, L = Math.min(b.levels, 250), left = forsaken(b);
+    const seed = b.seed & 255, L = Math.min(b.levels, 250), left = forsaken(b), before = col.length;
     part = b.q || 255;
     const wall = (A, B, w, y0, y1, v0, v1, lv = L) => {
       const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = (B[1] - A[1]) / l, nz = -(B[0] - A[0]) / l, k = p.length / 3, s = b.style, f = w.flag, t = b.tint;
@@ -513,6 +513,7 @@ function buildings(c, ox, oz) {
         }
         if (ring === b.rings[0]) col.push(ox + A[0], oz + A[1], ox + B[0], oz + B[1], A[2] === 1 ? b.eave : b.top);
       }
+    homes.push((col.length - before) / 5);
     // the floors that stand back, a terrace before each and a parapet round the last
     b.up.forEach((ring, k) => {
       const y = b.eave + k * b.fh, below = k ? b.up[k - 1] : b.rings[0], v = b.floors + k, low = b.railed ? 0.16 : b.parapet, more = k === b.up.length - 1 ? b.parapet : 0;
@@ -574,6 +575,7 @@ function buildings(c, ox, oz) {
   return {
     pos: Float32Array.from(p), nrm: Int8Array.from(nr), uv: Float32Array.from(uv), info: Uint8Array.from(info),
     bal: Uint8Array.from(bal), tint: Uint8Array.from(tint), ware: Uint8Array.from(ware), idx: Uint32Array.from(idx), col: Float32Array.from(col),
+    homes: Uint16Array.from(homes), // how many of the walls in col each house has: they come first, house by house
   };
 }
 

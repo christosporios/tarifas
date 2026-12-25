@@ -1,6 +1,6 @@
 import { and, eq, ne } from 'drizzle-orm';
 import { prompts } from '../db/schema';
-import { CROSS_LINES, SMOKE_LINES } from '../src/cab/lines.js';
+import { CROSS_LINES, MOUTZA_ABROAD, MOUTZA_LINES, SMOKE_LINES } from '../src/cab/lines.js';
 import { LINES as ADMIRED } from '../src/game/admire.js';
 import { ENOUGH, HEAVY, KEPT, LAST, LIGHT, STOP, UNSEEN } from '../src/game/bumps.js';
 import { HER, HIS } from '../src/game/cast.js';
@@ -44,6 +44,7 @@ export const LATER: Line[] = [
   ...SMELLS.map(({ line: [el, en], tourist, old, her }) => (tourist ? english(en) : { ...greek(el, her ? HER : undefined), old })), // a passenger in a cab that smells of souvlaki
   ...Object.values(GRILLED).flat().map((el) => greek(el, ['stavros'])), // and the one who sells it: always the same man
   ...Object.values(BREWED).flat().map((el) => greek(el, ['anna'])), // and she who comes out of a café with a freddo
+  ...MOUTZA_LINES.map((l) => ({ ...greek(l.el), old: 'old' in l })), ...MOUTZA_ABROAD.map(({ en }) => english(en)), // a passenger whose driver gives somebody the open palm
 ];
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on. */

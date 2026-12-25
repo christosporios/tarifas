@@ -274,10 +274,11 @@ export class Licence {
 
   /** Every frame. */
   update() {
-    const { car, clock, fares, others, record, sound } = this.g, now = performance.now();
+    const { car, clock, fares, moutza, others, record, sound } = this.g, now = performance.now();
     if (this.state === 'drive' && !this.started && this.loaded) this.begin();
     if (this.state === 'offer' && this.until !== null && this.left !== this.shown) this.door.hurry((this.shown = this.left));
     this.horn ||= !!sound.h;
+    this.palm ||= !!moutza?.out;
     this.extra?.update();
     if (this.state !== 'drive' || !this.started || !this.line.up) return;
     if (record.input > this.alive && now - this.alive > ALIVE) (this.alive = now), this.line.say({ t: 'alive' });
@@ -287,8 +288,8 @@ export class Licence {
     if (now - this.said < EVERY) return;
     this.said = now;
     const turn = this.g.flash.side || (Math.abs(car.steer) > 0.2 && Math.abs(car.v) < 9 ? Math.sign(car.steer) : 0); // who does not touch the stalk still shows where they turn
-    this.line.say([+car.x.toFixed(2), +car.z.toFixed(2), +car.h.toFixed(3), +car.v.toFixed(2), (fares.ride && FLAG.ride) | (car.braking && FLAG.brake) | ((turn < 0 || turn === BOTH) && FLAG.left) | (turn > 0 && FLAG.right) | (this.horn && FLAG.horn), Math.round(clock.frame), ...(Math.abs(car.gaze - car.h) > 0.3 ? [+car.gaze.toFixed(2)] : [])]);
-    this.horn = false;
+    this.line.say([+car.x.toFixed(2), +car.z.toFixed(2), +car.h.toFixed(3), +car.v.toFixed(2), (fares.ride && FLAG.ride) | (car.braking && FLAG.brake) | ((turn < 0 || turn === BOTH) && FLAG.left) | (turn > 0 && FLAG.right) | (this.horn && FLAG.horn) | (this.palm && FLAG.palm), Math.round(clock.frame), ...(Math.abs(car.gaze - car.h) > 0.3 ? [+car.gaze.toFixed(2)] : [])]);
+    this.horn = this.palm = false;
   }
   get away() {
     return performance.now() - this.g.record.input > AWAY;

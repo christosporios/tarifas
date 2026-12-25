@@ -17,7 +17,7 @@ export const SPAN = 7; // ... in so many days
 const cut = (n: number) => CUTS[Math.min(n, CUTS.length) - 1];
 export const KEEP = 48; // hours that the words are kept
 export const DOUBT = 0.15; // of Jev, from 0 to 1: from here on Claude is asked, first the small one ...
-export const SURE = 0.5; // ... and from here on the large one at once: the worst is what has to end first
+export const SURE = 0.4; // ... and from here on the large one at once: the worst is what has to end first
 const TALK = 180_000, LINES = 6; // how far back Claude is told what others said, and how much of it
 const LATE = 120_000; // when something was wrong for a while: a warning that comes later than this is about nothing any more
 const LEAST = 0.4; // seconds: a slip of the finger

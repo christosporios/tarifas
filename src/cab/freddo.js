@@ -44,8 +44,7 @@ export class Freddo extends Loose {
   /** Nothing else going on, and the wheel in the other hand. */
   can() {
     const { cabin, street } = this.g;
-    return this.day && this.fingers.twin.ready && // the left hand's: these are ready only once they have been used
-      !cabin.rightBusy && !street?.police?.holds && this.steady(1.2) && this.free();
+    return this.day && !cabin.rightBusy && !street?.police?.holds && this.steady(1.2) && this.free();
   }
   calm() {
     const { car, fares, hud } = this.g;
@@ -56,7 +55,6 @@ export class Freddo extends Loose {
     if (this.on) return true;
     if (!this.day) return false;
     this.wish = WISH;
-    this.fingers.make();
     return this.can();
   }
   plan() {
@@ -131,7 +129,6 @@ export class Freddo extends Loose {
   update(dt, playing) {
     if (!playing) return;
     if (!this.on) {
-      if (this.wish > 0 && !this.fingers.twin.ready) return; // early in a shift the hand takes its time, and whoever asked still wants his coffee
       if ((this.wish -= dt) > 0) return this.can() ? this.start() : undefined;
       if ((this.wait -= dt) < 0 && this.calm()) this.start();
       return;
