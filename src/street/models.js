@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { carve, polygonise } from '../cab/kit.js';
 import { Kit } from './kit.js';
+import { BOARD } from './onward.js';
 
 const STEEL = 0x9aa0a4, IRON = 0x2a2b2d, WOOD = 0x6b4526, DARK = 0x17181a, METAL = { rough: -0.35 };
 
@@ -514,4 +515,12 @@ export function* models(lampHead) {
   yield;
   Object.assign(all, { dark: new Kit().add(snuffer(lampHead), 0x24221f, { rough: 0.6 }).done(), lit: new Kit().add(snuffer(lampHead), 0xffd6a0, { glow: 18, rough: 1 }).done() });
   return all;
+}
+
+/** The signs to other cities where a shift begins (onward.js), one metre high and long where they are stretched. to: those cities, see onwards() in cities/signs.js. */
+export function onwardModels(to) {
+  if (!to.length) return {};
+  const { w, h } = BOARD, zinc = { rough: 0.55 }, post = new Kit().box(0.26, 1.04, 0.26, 0, -0.04, 0, 0x9a9fa1, zinc).done(), arm = new Kit().box(0.11, 0.12, 1, 0, -0.06, 0.5, 0x9a9fa1, zinc).done();
+  const board = (_, k) => [`onward${k}`, new Kit().box(0.04, h, w, -0.022, 0, 0, 0x8d9193, zinc).sheet(w, h, 0, 0, 0, 0xffffff, { pic: `away${k}`, rough: 0.5, glow: 0.35 }).done()];
+  return { onwardPost: post, onwardArm: arm, ...Object.fromEntries(to.map(board)) };
 }

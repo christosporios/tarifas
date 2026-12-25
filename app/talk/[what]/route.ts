@@ -12,8 +12,9 @@ import { link, shown } from '@/lib/codes';
 import { held } from '@/lib/hours';
 import { DEAL, DEAR, PLAIN, wanted } from '@/lib/passes';
 import { seat, sells, soon, testing } from '@/lib/pay';
-import { Turn, heard, judged, line, replied, said } from '@/lib/play';
+import { Turn, city, heard, judged, line, replied, said } from '@/lib/play';
 import { settled } from '@/lib/settings';
+import { CITIES } from '@/src/cities/all.js';
 import { decode } from '@/src/game/adpcm.js';
 import * as FINE from '@/src/game/fine.js';
 import { scribe } from '@/src/game/scribe.js';
@@ -37,7 +38,7 @@ const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
 const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) });
-const Judge = z.object({ ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
+const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
 
 const ASK = { turn: Turn, ear: Ear, speak: Speak, judge: Judge };
 
@@ -173,8 +174,8 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       }
     }
     if (what === 'judge') {
-      const { ride, talk, person } = parsed.data as z.infer<typeof Judge>, kept = await said(player, ride);
-      const v = await S.judge(kept.length ? kept : talk, person);
+      const { ride, talk, person, city: at } = parsed.data as z.infer<typeof Judge>, kept = await said(player, ride);
+      const v = await S.judge(kept.length ? kept : talk, CITIES[at].talk.prompt, person);
       after(() => Promise.all([judged(player, ride, v), write()]));
       return json(v);
     }
@@ -200,7 +201,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     return lines(req, async (out, gone) => {
       const voice = can.speak ? S.voice(t.who, t.english) : null, kept = heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), news = await about(t.prompt).catch(() => undefined);
       let quick: Quick = {}, reply = '', failed = '';
-      await answer(S, { ...t, ride: t.scene, news }, (m) => {
+      await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ride: t.scene, news }, (m) => {
         if (m.t === 'quick') quick = m as Quick;
         if (m.t === 'say') reply += m.text;
         if (m.t === 'words' && m.line) reply = m.line as string;
