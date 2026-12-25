@@ -187,12 +187,22 @@ made() { # <city> <the files of its map>
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
-# There are those whose map is in the repository. Each takes about a gigabyte, so on a machine with less than seven there is only Athens.
+# Each takes about a gigabyte, so on a machine with less than seven there is only Athens. Whoever is taken out of the line below is stopped with the next release.
+TOWNS='' # thessaloniki, once its map is in the repository and Athens has shown how it does on the larger machine
 MORE=deploy/caddy/more
 towns() { # <version of the web>
-  local id
+  local id line old
+  for line in "$MORE"/*; do
+    [ -f "$line" ] || break
+    id=${line##*/} old=$(cut -d' ' -f4 "$line")
+    if [[ " $TOWNS " == *" $id "* ]]; then continue; fi
+    rm "$line"
+    caddy
+    if runs "$old"; then docker stop "tarifas-$old-1" > /dev/null; fi
+    say "stopped: $id"
+  done
   [ "$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo)" -ge "${ENOUGH:-7000}" ] || return 0
-  for id in $(git ls-files 'public/*/map/graph.json' | cut -d/ -f2); do deploy/up.sh town "$id" "$1" || say "$id: not changed"; done # by itself, because Bash forgets about -e in front of a ||
+  for id in $TOWNS; do deploy/up.sh town "$id" "$1" || say "$id: not changed"; done # by itself, because Bash forgets about -e in front of a ||
 }
 town() { # <city> <version of the web>
   local id=$1 name=city-$1 new from=''
@@ -205,6 +215,7 @@ town() { # <city> <version of the web>
   if [ -n "$old" ] && runs "$old"; then from=http://$old:5181; fi
   trap untown EXIT
   TOWN=$tag CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 180 "$new"
+  docker update --cpu-shares 5120 "tarifas-$new-1" > /dev/null # more than the web, less than Athens
   mkdir -p "$MORE"
   echo "import {args[0]} $id $new" > "$MORE.new" && mv "$MORE.new" "$line"
   caddy

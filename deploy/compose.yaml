@@ -26,7 +26,7 @@ x-city: &city
 x-thessaloniki: &thessaloniki
   <<: *city
   image: tarifas-town:${TOWN:-none} # `town` in up.sh
-  environment: { <<: *open, CITY_ID: thessaloniki, CITY_PORT: 5181 }
+  environment: { <<: *open, CITY_ID: thessaloniki, CITY_PORT: 5181, CITY_QUARTERS: 1 } # its cars in one thread: Athens needs the processors more
 services:
   caddy:
     image: caddy:2
