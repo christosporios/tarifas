@@ -180,6 +180,50 @@ USER node" || return 1
   return 1
 }
 
+# A city server has a version of its own: whatever it is made of, and what it is told
+made() { # <city> <the files of its map>
+  { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
+    src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,breath,check,clock,decks,doors,errands,fine,flow,lines,nav,onair,out,sheets,shut,squares,tales,tram,wire}.js src/world/halfup.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,doors,lifts,lines,narrow,port,roads}.js tools/{geo,grid}.mjs "${@:2}"; cat "$SRV/env"; } | sha256sum | cut -c1-12
+}
+
+# The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
+# There are those whose map is in the repository. Each takes about a gigabyte, so on a machine with less than seven there is only Athens.
+MORE=deploy/caddy/more
+towns() { # <version of the web>
+  local id
+  [ "$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo)" -ge "${ENOUGH:-7000}" ] || return 0
+  for id in $(git ls-files 'public/*/map/graph.json' | cut -d/ -f2); do deploy/up.sh town "$id" "$1" || say "$id: not changed"; done # by itself, because Bash forgets about -e in front of a ||
+}
+town() { # <city> <version of the web>
+  local id=$1 name=city-$1 new from=''
+  tag=$(made "$id" public/"$id"/map/{graph,places,stops}.json) line=$MORE/$id was=''
+  if [ -f "$line" ]; then was=$(cat "$line"); fi
+  old=${was##* }
+  if [ -n "$old" ] && [ "$(version "$old")" = "$tag" ] && runs "$old"; then return; fi
+  new=$(other "$old" "$name") next=$new
+  docker image inspect "tarifas-town:$tag" > /dev/null 2>&1 || docker tag "tarifas:$2" "tarifas-town:$tag"
+  if [ -n "$old" ] && runs "$old"; then from=http://$old:5181; fi
+  trap untown EXIT
+  TOWN=$tag CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 180 "$new"
+  mkdir -p "$MORE"
+  echo "import {args[0]} $id $new" > "$MORE.new" && mv "$MORE.new" "$line"
+  caddy
+  if ! begin "$new"; then
+    if [ -n "$from" ]; then docker stop "tarifas-$old-1" > /dev/null; fi
+    begin "$new" /alone
+  fi
+  trap - EXIT
+  if [ -n "$from" ]; then docker stop "tarifas-$old-1" > /dev/null; fi
+  say "online: $id, city $tag"
+}
+untown() {
+  trap - ERR
+  set +e
+  docker stop "tarifas-$next-1" > /dev/null
+  if [ -n "$was" ]; then docker start "tarifas-$old-1" > /dev/null; echo "$was" > "$line"; else rm -f "$line"; fi # it may have been stopped already
+  caddy
+}
+
 # Every night a copy of the database goes elsewhere: deploy/backup.sh
 nightly() {
   local unit fresh=''
@@ -212,9 +256,7 @@ deploy() {
       say "payments are on"
     else say "Stripe did not accept the key: payments stay as they were"; fi
   fi
-  # The city has a version of its own: whatever it is made of, and what it is told
-  city=$({ git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,breath,check,clock,decks,doors,errands,fine,flow,lines,nav,onair,out,sheets,shut,squares,tales,tram,wire}.js src/world/halfup.js src/here/node.js src/cities/signs.js src/cities/athens/{city,closed,doors,lifts,lines,narrow,port,roads}.js tools/{geo,grid}.mjs public/{map,south}/{graph,places,stops}.json; cat "$SRV/env"; } | sha256sum | cut -c1-12)
+  city=$(made athens public/{map,south}/{graph,places,stops}.json)
   docker image inspect "tarifas-city:$city" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$city"
 
   # The database first, while the old version is still online: see «Zero downtime» in docs/multiplayer.md. If this fails nothing has changed.
@@ -222,10 +264,11 @@ deploy() {
   dc up -d --wait db
   WEB=$web dc run --rm --no-deps -T web-green node tools/db.mjs
   change "$web" "$city"
+  towns "$web"
   nightly || say "no copy of the database at night: its timer could not be set"
 
   # Old versions. What still has a container stays, and that is always the one online and the one before; and what `back` leads to
-  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city|-town)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
     if [ -f "$SRV/before" ]; then sed 's/^/tarifas:/; s/ /\ntarifas-city:/' "$SRV/before"; fi)" | xargs -r docker rmi > /dev/null || true
   docker image prune -f > /dev/null
   docker builder prune -af > /dev/null # all of it: what `fetch` builds holds on to every layer of the image it began with, packed and unpacked, long after that image is gone
@@ -234,6 +277,7 @@ deploy() {
 case ${1:-} in
   '') deploy ;;
   tidy) tidy ;;
+  town) town "$2" "$3" ;; # only from up here
   back)
     read -r web city < "$SRV/before"
     say "back to $web, city $city"

@@ -77,6 +77,8 @@ Each city has a server of its own, which knows only that one: `CITY_ID=thessalon
 - **In the database** `sessions`, `waits`, `airings` and `talks` say in which `city`. Minute by minute Athens writes to `crowd`, `afar` and `box`, all others to `towns` (`server/past.ts`), and `about` in `lib/crowd.ts` finds the right one.
 - **Addresses:** the game in Athens is `/`, in Thessaloniki `/thessaloniki`. Their city servers are at `/city` and `/city/thessaloniki`, at home on ports 5181 and 5191 (`doorOf` in `src/cities/signs.js`).
 - **Not open yet** means that only an admin gets there: the setting `open` has the cities that everybody may see (`lib/cities.ts`).
+- **On the droplet** every city but Athens is `city-<id>-blue` or `city-<id>-green`. `deploy/up.sh` starts it once its map is in the repository, only on a machine with 7 GB or more, and after Athens has changed over: if it does not start, everything else is online already. It then writes a line for Caddy into `deploy/caddy/more/<id>`. `up.sh back` leaves it as it is.
+- **One more city** also needs its two lines in `deploy/compose.yaml`, its folders in `next.config.ts` and in `@files` of the `Caddyfile`, and its name in `src/cities/signs.js` and `src/cities/all.js`.
 - **What a city is made of** is in `src/cities/README.md`.
 
 ## Licences and the queue
