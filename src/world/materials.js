@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { watchRings } from './rings.js';
 import { oneSun, RINGS } from './sun.js';
 import { lowBeam } from './headlights.js';
+import { turned } from './slivers.js';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
 import { LampLight, LAMP_GLSL } from './lamplight.js';
 import { noises, facadeTextures, surfaceTextures, propTextures, leafTexture, noiseTexture, SURF_SCALE, SHOP } from './textures.js';
@@ -110,6 +111,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
   csm.fade = true;
   THREE.ShaderChunk.lights_fragment_begin = oneSun(THREE.ShaderChunk.lights_fragment_begin); // where CSM has put its own
   THREE.ShaderChunk.lights_pars_begin = lowBeam(THREE.ShaderChunk.lights_pars_begin);
+  THREE.ShaderChunk.defaultnormal_vertex = turned(THREE.ShaderChunk.defaultnormal_vertex);
   watchRings(csm);
   for (const l of csm.lights) l.shadow.normalBias = 0.06;
 
@@ -139,12 +141,14 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
       shader.uniforms.uLampEye = lamplight.eye;
       shader.uniforms.uLampOn = U.night;
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + (NEW ? '#define PHOTO\n' : '') + LAMP_GLSL + (NEW ? AMBIENT_GLSL : '') + LAST + (contact && !moves ? CONTACT_GLSL : '') + (round ? ROUND_GLSL : ''))
+        .replace('#include <common>', '#include <common>\n' + (NEW ? '#define PHOTO\n' : '') + LAMP_GLSL + (NEW ? AMBIENT_GLSL : '') + LAST + SANE + (contact && !moves ? CONTACT_GLSL : '') + (round ? ROUND_GLSL : ''))
         // the grain in soft shadows changes from picture to picture, and is gone once they are put together
         .replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('interleavedGradientNoise( gl_FragCoord.xy )', 'interleavedGradientNoise( gl_FragCoord.xy + uTurn )') + RINGS)
         .replace('#include <opaque_fragment>', `
           if (uLampOn > .01) outgoingLight += diffuseColor.rgb * fLampK${NEW ? ' * (1. - aBore)' : ''} * lampLight(cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz, normalize((vec4(normal, 0.) * viewMatrix).xyz));
-          #include <opaque_fragment>`);
+          #include <opaque_fragment>`)
+        // the brightest glints are more than a dot of the picture can hold: without end, and then black
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = min(sane(gl_FragColor.rgb), vec3(1e3));');
       if (round) Object.assign(shader.uniforms, roundU);
       if (contact && !moves) {
         shader.uniforms.uReach = U.reach;
@@ -665,7 +669,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
       .replace('#include <common>', `#include <common>
         precision highp sampler2DArray;
         uniform sampler2DArray tSurf, tSurfMat; uniform sampler2D tNoise; uniform float uScale[${photo ? 12 : 10}]; uniform float uNight; uniform float uTime; uniform float uDay;
-        uniform float uWet, uRain; uniform sampler2D prevColor; ${SANE}
+        uniform float uWet, uRain; uniform sampler2D prevColor;
         flat varying int vLayer; varying vec3 vWP; varying vec3 vWN; vec3 fNormal; float fRough; vec3 fGlow; float fWater;
         ${GLSL_HASH}
         #ifdef PHOTO
