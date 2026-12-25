@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { sql } from 'drizzle-orm';
 import { prompts } from '../db/schema.ts';
 import { keyring } from '../lib/keys.ts';
+import { CITIES } from '../src/cities/all.js';
 import { OPENERS, OPENERS_EN } from '../src/game/tales.js';
 
 const key = keyring(), url = key('DATABASE_URL_UNPOOLED') || key('DATABASE_URL'), where = { migrationsFolder: 'db/migrations' };
@@ -30,8 +31,9 @@ if (url) {
   close = () => client.close();
   await migrate(db, where);
 }
-const row = (o, tourist) => ({ id: o.id, el: o.el, en: o.en, startEl: o.go[0], startEn: o.go[1], moment: o.when || 'any', old: !!o.old, tourist, source: 'game' });
-const added = await db.insert(prompts).values([...OPENERS.map((o) => row(o, false)), ...OPENERS_EN.map((o) => row(o, true))]).onConflictDoNothing().returning({ id: prompts.id });
+const row = (o, tourist, city = null) => ({ id: o.id, el: o.el, en: o.en, startEl: o.go[0], startEn: o.go[1], moment: o.when || 'any', old: !!o.old, tourist, city, source: 'game' });
+const own = Object.entries(CITIES).flatMap(([id, { talk }]) => [...talk.openers.map((o) => row(o, false, id)), ...talk.openersEn.map((o) => row(o, true, id))]);
+const added = await db.insert(prompts).values([...OPENERS.map((o) => row(o, false)), ...OPENERS_EN.map((o) => row(o, true)), ...own]).onConflictDoNothing().returning({ id: prompts.id });
 await db.execute(sql`delete from usage where day < current_date - 2 and (key like 'player:%' or key like 'ip:%' or key like 'login:%')`);
 await close();
 console.log(`Database ready${added.length ? `, ${added.length} questions added` : ''}.`);

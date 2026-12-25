@@ -26,18 +26,6 @@ export const TAKE = /(^| )(παιρνω|παρω|κολλ\S*|δωσ\S*|φερ\S*
 /** All of it that is said aloud, for whoever records it. */
 export const LINES = [...Object.values(OFFER), ...Object.values(REPLY), DONE];
 
-/** Who they are, for those who talk to them: one for each voice. As PEOPLE in tales.js. */
-export const DEALERS = [
-  { is: 'stavros', name: 'Τάκης', about: 'sells things out of a sports bag round Monastiraki: phones, watches, today a GPS. Friendly, always about to leave, never says where anything comes from',
-    facts: ['says that all of it fell off a lorry, and then that he is joking', 'gives a guarantee until the corner', 'has three phones and answers none of them', 'knows the way everywhere and sells GPS', 'once sold a man his own umbrella'] },
-  { is: 'miltiadis', name: 'κύριος Λευτέρης', about: 'an elderly dealer in everything second hand from the flea market in Monastiraki, slow and dignified, speaks of a cheap GPS as if it were an antique',
-    facts: ['calls everything he sells a rare piece', 'had a shop until the rent went up, now the shop is his bag', 'does not haggle, it tires him', 'has never used a GPS, he asks at kiosks', 'keeps his money in a book about Byzantium'] },
-  { is: 'anna', name: 'Βίκυ', about: 'sells gadgets that arrive in large boxes from a cousin in Rotterdam, quick, businesslike, talks in special offers',
-    facts: ['her cousin has never explained what he does', 'sold twelve air fryers in her own block of flats', 'calls it a start-up when her mother asks', 'gets lost in Kypseli every time, without a GPS', 'takes cards as well, she says, but the machine is always charging'] },
-  { is: 'chrysa', name: 'κυρία Σούλα', about: 'an elderly lady who sells what her nephew leaves in her flat, polite, unhurried, impossible to refuse',
-    facts: ['the nephew is in import, more she does not ask', 'offers a biscuit with every purchase', 'has a price list written behind an icon', 'thinks that the woman in the GPS is a real person and pities her', 'was a cashier for thirty years and counts faster than anybody'] },
-];
-
 /** What a passenger who has just got in has for the driver, or undefined: { part, soon: they only mention it }. luck: from 0 to 1. */
 export function sells({ money, done, now, tourist, luck }, has = bought) {
   if (tourist || done < RIDES || has.has.has('gps')) return undefined;

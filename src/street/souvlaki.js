@@ -2,9 +2,11 @@
 // Whoever stops the cab there has him come over with a pita in white paper. Before any other shop whose sign says souvlaki he comes out of the door, at any hour, and when the cab stands so close that there is
 // no room for him he hands it out of the window. What happens to it is in cab/souvlaki.js and game/souvlaki.js.
 import * as THREE from 'three';
+import { TALK } from '#talk';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { bought } from '../game/bought.js';
+import { wording } from '../game/local.js';
 import { may, NEAR, REFUSE, SAY, TAKE, turning, YES } from '../game/souvlaki.js';
 import { Kit } from './kit.js';
 import { Seller } from './seller.js';
@@ -152,7 +154,7 @@ export class Grills {
 
 export class Souvlaki extends Seller {
   constructor(street) {
-    super(street, { pace: PACE, says: SAY, who: 'Ψήστης', take: TAKE });
+    super(street, { pace: PACE, says: wording(SAY, TALK.snack.say), who: 'Ψήστης', take: TAKE });
     this.ware = 'souvlaki';
     this.voice = 'stavros';
     this.grill = null; // whose man comes, if there is one
@@ -177,7 +179,7 @@ export class Souvlaki extends Seller {
     if (!found) return void (this.wait = 1.2);
     const him = { phase: 0, stride: 0, wave: 0, umbrella: false, v: 0, on: false, ...found };
     him.pita = things.put('pita', him.x, -50, him.z, 0, { far: 50, s: 1.3 });
-    this.g.sound.preload([...SAY[this.offer], ...SAY.souvlaki_sold], this.voice);
+    this.g.sound.preload([...this.says[this.offer], ...this.says.souvlaki_sold], this.voice);
     this.who.push(him), this.g.people.actors.push(him);
     this.hold(him, true);
     this.go('come');

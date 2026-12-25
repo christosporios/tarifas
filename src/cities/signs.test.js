@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { CITIES } from './all.js';
-import { FIRST, SIGNS, isCity, passed, way } from './signs.js';
+import { FIRST, SIGNS, isCity, onwards, passed, way } from './signs.js';
 
 const ids = Object.keys(SIGNS);
 test('every city has its sign, its page and a road to every other', () => {
@@ -24,4 +24,9 @@ test('the road back passes the same towns the other way round', () => {
   for (const w of [up, down]) assert.ok(w.past.every(([, at], k) => at > (w.past[k - 1]?.[1] ?? 0) && at < w.km));
   assert.deepEqual([0, 0.17, 0.18, 0.5, 0.99].map((done) => passed(up, done)), ['', '', 'Θήβα', 'Λαμία', 'Κατερίνη']);
   assert.deepEqual([0.1, 0.14, 0.99].map((done) => passed(down, done)), ['', 'Κατερίνη', 'Θήβα']);
+});
+test('a page shows the way to every other city that it may show, and never to its own', () => {
+  assert.deepEqual(onwards('athens', 'athens thessaloniki'), [{ id: 'thessaloniki', km: 502 }]);
+  assert.deepEqual(onwards('thessaloniki', 'athens thessaloniki lamia'), [{ id: 'athens', km: 502 }]);
+  for (const nothing of [undefined, '', 'athens']) assert.deepEqual(onwards('athens', nothing), []);
 });

@@ -43,7 +43,7 @@ export async function unplug(f: FormData) {
   revalidatePath('/admin/claude');
 }
 
-const read = (f: FormData) => ({ el: text(f, 'el'), en: text(f, 'en'), startEl: text(f, 'startEl'), startEn: text(f, 'startEn'), moment: text(f, 'moment'), old: f.get('old') === 'on', tourist: f.get('tourist') === 'on' });
+const read = (f: FormData) => ({ el: text(f, 'el'), en: text(f, 'en'), startEl: text(f, 'startEl'), startEn: text(f, 'startEn'), moment: text(f, 'moment'), old: f.get('old') === 'on', tourist: f.get('tourist') === 'on', city: f.get('here') === 'on' ? cityOf(text(f, 'city')) : null });
 async function save(f: FormData, id?: string): Promise<Told> {
   await requireAdmin();
   const { ok, error } = (await saveQuestion(read(f), id))!;
@@ -79,7 +79,7 @@ export async function drop(f: FormData) {
 }
 export async function invent(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const { ok, error } = (await write({ n: +text(f, 'count'), theme: text(f, 'theme', 500), tourist: f.get('tourist') === 'on' }))!;
+  const { ok, error } = (await write({ n: +text(f, 'count'), theme: text(f, 'theme', 500), tourist: f.get('tourist') === 'on', city: await shown() }))!;
   revalidatePath('/admin/questions');
   return ok ? { ok } : { error };
 }

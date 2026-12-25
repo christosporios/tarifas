@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { keyring } from '../lib/keys.ts';
 import { VOICE } from '../lib/talk/voices.ts';
+import own from '../src/cities/athens/talk.js'; // those of the other cities are recorded by the server, once: lib/prompts.ts
 import { even } from '../src/game/cast.js';
 import * as T from '../src/game/tales.js';
 import { SHOUTS } from '../src/street/lines.js';
@@ -15,7 +16,7 @@ const run = promisify(execFile), root = fileURLToPath(new URL('..', import.meta.
 const out = home + '/public/voices/', raw = process.env.RAW || home + '/data/talk-raw/';
 const flat = (o) => (Array.isArray(o) ? o : Object.values(o).flat()), uniq = (a) => [...new Set(a)];
 const said = [T.REACT, T.ASK, T.NODS, T.PARDON, T.PAYING, T.PARTING].flatMap(flat);
-const SETS = { tel: uniq([...said.map((l) => l[0]), ...T.OPENERS.map((o) => o.el)]), ten: uniq([...said.map((l) => l[1]), ...T.ABROAD.map((l) => l[1]), ...T.OPENERS_EN.map((o) => o.en)]) };
+const SETS = { tel: uniq([...said.map((l) => l[0]), ...[...T.OPENERS, ...own.openers].map((o) => o.el)]), ten: uniq([...said.map((l) => l[1]), ...T.ABROAD.map((l) => l[1]), ...[...T.OPENERS_EN, ...own.openersEn].map((o) => o.en)]) };
 const cries = Object.entries(SHOUTS); // each by one voice only
 SETS.out = cries.map(([, [el]]) => el);
 const WHO = { stavros: 'tel', miltiadis: 'tel', anna: 'tel', chrysa: 'tel', sloane: 'ten' };
