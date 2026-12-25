@@ -1,5 +1,5 @@
 // Engine, rain, wipers and horn are synthesised. The radio plays stations live, of Athens and one of Kos, and a cassette.
-import { file, whole } from '../files.js';
+import { file, load, whole } from '../files.js';
 import { aloud } from './aloud.js';
 import { key, levelled } from './cast.js';
 import { Relay } from './flash.js';
@@ -384,11 +384,7 @@ export class Sound {
 
   // ---- voices: recorded lines, see tools/voice-lines.mjs and tools/voice-pack.py
   async loadVoices() {
-    let list;
-    for (let i = 0; i < 4 && !list; i++) {
-      if (i) await wait(i * 1500);
-      list = await fetch(file('voices/voices.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    }
+    const list = await load('voices/voices.json', 'json').catch(() => null);
     if (!list) return this.report('fault', { where: 'sound', why: 'no list of recordings' }); // subtitles alone, then
     const { lines, secs } = list;
     for (const [who, sets] of Object.entries(secs)) for (const [set, dur] of Object.entries(sets)) dur.forEach((d, i) => d && this.learn(who, lines[set][i], { url: file(`voices/${who}/${set}${i}.mp3`), secs: d }));
@@ -433,9 +429,9 @@ export class Sound {
     this.heard ??= new Set();
     this.heard.delete(c), this.heard.add(c);
     if (this.heard.size > 60) { const old = this.heard.values().next().value; this.heard.delete(old), (old.buf = null); }
-    const load = (how) => whole(c.url, how, SILENCE).then((b) => b.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => (c.raw ? levelled(this.ctx, b) : b));
+    const get = (how) => whole(c.url, how, SILENCE).then((b) => b.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => (c.raw ? levelled(this.ctx, b) : b));
     // if it is broken, the browser may have kept it like that: the second time we go past what it has kept
-    return (c.buf ??= load().catch(() => wait(500).then(() => load({ cache: 'reload' }))).catch((e) => {
+    return (c.buf ??= get().catch(() => wait(500).then(() => get({ cache: 'reload' }))).catch((e) => {
       this.report('fault', { where: 'sound', why: `${c.url.split('?')[0]} ${e.message}` });
       return (c.buf = null);
     }));
