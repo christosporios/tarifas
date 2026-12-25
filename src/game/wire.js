@@ -1,5 +1,5 @@
 // The traffic on its way from the city to a page: ten bytes for each car that has moved, ten times a second. server/traffic.ts writes it, actors/traffic.js reads it.
-import { LENS } from './flow.js';
+import { LENS } from './lens.js';
 
 export const SOUND = 1, CARS = 2; // the first byte of everything from the city that is not words
 export const BASE = 'Κέντρο'; // who speaks on the wireless when it is an admin, from /admin: in place of the number of a cab, and what the drivers read
