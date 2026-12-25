@@ -1,8 +1,9 @@
-// Which streets of Athens a driver knows: all those they have driven on, on whatever day. There is no GPS, but one remembers.
+// Which streets of the city a driver knows: all those they have driven on, on whatever day. There is no GPS, but one remembers.
 // Kept in the browser, by where each stretch of street is: the numbers of the map change when it is made anew.
+import { kept } from './kept.js';
 import { square } from './pieces.js';
 
-const STORE = 'tarifas-streets';
+const STORE = kept('tarifas-streets');
 const EVERY = 0.4, KEEP = 6; // seconds between two looks at the street, and between two times that it is written down
 const NEAR = 9; // metres from the middle of a street
 const MOVED = 4; // metres: a map made anew may have it this far from where it was
@@ -22,7 +23,7 @@ export const read = (t) => {
   const u = Math.floor(n / SPAN), far = Math.floor(u / SPAN);
   return [(u % SPAN) - HALF - (far & 1 ? SPAN : 0), (n % SPAN) - HALF + (far & 2 ? SPAN : 0)];
 };
-const kept = () => {
+const stored = () => {
   try {
     return JSON.parse(localStorage.getItem(STORE)) || {};
   } catch {
@@ -42,7 +43,7 @@ export class Streets {
     this.fresh = new Map(); // and since then
     this.names = new Set();
     this.wait = this.since = 0;
-    const { nav } = game, { on = '' } = kept();
+    const { nav } = game, { on = '' } = stored();
     this.of = nav.named ?? new Set(nav.edges.filter((e) => e.main && counts(e)).map((e) => e.name)).size;
     for (let k = 0; k + LONG <= on.length; k += LONG) this.on.set(on.slice(k, k + LONG), null);
     this.ready = !this.on.size; // whether `n` is right

@@ -1,3 +1,4 @@
+import { CITY } from '#here';
 import { SIDES, bare, buttonList, cap, el, esc, euro, keyList, partOf, sideOf } from './bits.js';
 import { Menu } from './menu.js';
 import { hold } from './touch.js';
@@ -322,9 +323,19 @@ export class Hud {
       ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.pass ? `<p class="charge">Η κουβέντα χρεώνεται χωριστά. <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.sends ? `<button><kbd>P</kbd>${r.sends === 'clip' ? 'Στείλτε το βίντεο της κούρσας' : 'Στείλτε την σε φίλο'}</button>` : ''}`;
     const b = this.rc.querySelector(':scope > button'), pass = this.rc.querySelector('.charge button');
     if (b) b.onclick = () => (b.blur(), this.onSend?.());
-    if (r.sends === 'clip') this.onClip?.();
+    if (b) this.onSoon?.(r.sends === 'clip');
     this.rc.querySelector('.shut button').onclick = () => this.receipt(null); // on a phone it lies over the middle of the street
     if (pass) pass.onclick = () => this.onShop?.([pass, 'receipt']);
+  }
+
+  /** They have pressed the receipt's button, and what opens its page is still on its way: the button says so, and the receipt does not go away (fares.js). */
+  loads(on) {
+    this.awaits = on;
+    const b = this.rc.querySelector(':scope > button');
+    if (!b || b.disabled === on) return;
+    b.disabled = on;
+    if (on) (b.says = b.lastChild.textContent), (b.lastChild.textContent = 'Φορτώνεται…');
+    else b.lastChild.textContent = b.says;
   }
 
   /** The first page. was: the shift to go back to, or null. start(again). */
@@ -572,7 +583,7 @@ export class PaperMap {
   }
   /** Without a ride it opens on the part of the city they are in. As long as they stay in it, it stays as they left it. */
   turn() {
-    const { part: was } = this, part = (this.part = partOf(this.car));
+    const { part: was } = this, part = (this.part = partOf(this.car, CITY.heart));
     if (!this.here && was && (part.x !== was.x || part.z !== was.z)) this.view = null;
   }
   /** Whoever steps on the gas, or steers, has seen enough of the map. What was already held down when it opened does not count. */
@@ -614,9 +625,9 @@ export class PaperMap {
     const { nav } = this, was = nav.grown, W = this.c.clientWidth || innerWidth * 0.86, H = this.c.clientHeight || innerHeight * 0.86;
     return this.pieces.hold('map', [{ x, z, w: W / 2 / k, h: H / 2 / k, wide: 60, ...(k > SMALL && { side: 60 }) }]).catch(() => {}).then(() => nav.grown !== was); // also when one square does not come
   }
-  /** The sea comes the first time that the map is drawn: only the southern suburbs have one. */
+  /** The sea comes the first time that the map is drawn. */
   async shore() {
-    const { SEA } = await (this.coming ??= import('./coast.js')).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
+    const { SEA } = await (this.coming ??= CITY.coast()).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
     if (!SEA || this.sea) return;
     this.sea = SEA;
     if (this.open) this.draw();

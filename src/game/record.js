@@ -1,5 +1,6 @@
 // Tells our own server how a shift goes: how long, which rides, what was said. See app/play. The game never waits for it, except
 // that nobody can talk before the shift has been written down (`ready`), and nothing goes wrong here if it fails.
+import { CITY } from '#here';
 import { CALM, FILM, killed, LEVEL, OPEN } from '../level.js';
 import { APP, came } from '../ui/where.js';
 
@@ -130,7 +131,7 @@ export class Record {
     this.note('start', { hour: data.hour, weather: data.weather });
     for (const pause of [1000, 3000, 0]) {
       try {
-        this.session = (await send('start', { ...data, ...this.place, visit: this.visit, by: came() })).session;
+        this.session = (await send('start', { ...data, ...this.place, city: CITY.id, visit: this.visit, by: came() })).session;
         break;
       } catch (e) {
         console.warn('[record]', e.message);

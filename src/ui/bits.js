@@ -28,9 +28,9 @@ export function sideOf(angle, was) {
   return (Math.round(turn(angle) / (Math.PI / 2)) + 4) % 4;
 }
 
-const CENTRE = { x: 250, z: -900 }, ROUND = 2400, STEP = 2000; // metres
-/** The middle of the part of the city that a cab is in: the centre, or a square of two kilometres. Never the cab itself: where exactly they are is for the driver to find out. */
-export function partOf({ x, z }) {
-  if (Math.max(Math.abs(x - CENTRE.x), Math.abs(z - CENTRE.z)) < ROUND) return CENTRE;
+const STEP = 2000; // metres
+/** The middle of the part of the city that a cab is in: its heart (CITY.heart), or a square of two kilometres. Never the cab itself: where exactly they are is for the driver to find out. */
+export function partOf({ x, z }, { round, ...heart }) {
+  if (Math.max(Math.abs(x - heart.x), Math.abs(z - heart.z)) < round) return heart;
   return { x: Math.round(x / STEP) * STEP, z: Math.round(z / STEP) * STEP };
 }

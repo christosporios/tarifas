@@ -41,6 +41,7 @@ One droplet, Docker Compose, four containers, and twice as many of `web` and `ci
                                            └──── db     Postgres
 
 - **`web` and `city` are two processes**, so that putting a new page online does not throw anybody out of the city.
+- **`city` is there once for each city:** see «More than one city».
 - **`city` keeps everything in memory.** It reads three things from Postgres: the settings, how long past shifts lasted, and the radio's adverts. What drivers say, while it is checked, it writes there.
 - **Next.js stays.** It builds the game and runs `/admin` well. Replacing it would be a rewrite that brings players nothing.
 - **At home** Postgres runs in Docker too. PGlite allows one process only, and now there are two, so `lib/db.ts` loses its second driver.
@@ -66,6 +67,17 @@ One droplet, Docker Compose, four containers, and twice as many of `web` and `ci
 - **One licence per player.** A second tab takes over from the first.
 - **The page decides where its cab is.** The server only drops impossible jumps. There is nothing to win by cheating.
 - **Names:** drivers are known by licence number, on the roof and on the radio. No nicknames, so there is only the radio to moderate. One's own number stands on the taximeter while the cab is free, on the card at the dashboard and on the button of the radio: «Ποιο ταξί είμαι;» is what drivers asked each other.
+
+## More than one city
+
+Each city has a server of its own, which knows only that one: `CITY_ID=thessaloniki npm run city`. Nobody in one can see, hear or bump into anybody in another. There is one database, one web and one address for all of them.
+
+- **An own one each:** the streets and cars, the queue, the free licences (setting `licences`, for others than Athens under `licences@thessaloniki`), the radio between drivers, the breaks of the car radio, the numbers minute by minute.
+- **The same everywhere:** players, money, stars, rank, passes and codes, who is banned or off the radio, all other settings, posters, adverts, questions and news.
+- **In the database** `sessions`, `waits`, `airings` and `talks` say in which `city`. Minute by minute Athens writes to `crowd`, `afar` and `box`, all others to `towns` (`server/past.ts`), and `about` in `lib/crowd.ts` finds the right one.
+- **Addresses:** the game in Athens is `/`, in Thessaloniki `/thessaloniki`. Their city servers are at `/city` and `/city/thessaloniki`, at home on ports 5181 and 5191 (`doorOf` in `src/cities/signs.js`).
+- **Not open yet** means that only an admin gets there: the setting `open` has the cities that everybody may see (`lib/cities.ts`).
+- **What a city is made of** is in `src/cities/README.md`.
 
 ## Licences and the queue
 
@@ -96,7 +108,7 @@ Every minute the city also notes in the table `crowd` how many drive, with a cod
 The rules:
 
 - Whoever has a code that is still good can always play, however many wait.
-- A code can be bought at any time, for 4 hours (€1.80) or for 48 (€3.50). `lib/passes.ts` holds the prices and the hours. A page says which price it shows when somebody pays, so whoever has had it open since before a change pays the old one, for as long as `BEFORE` and `GONE` in that file say. The menu shows one ticket, «από 1,80 €», and the page behind it has a button for each length. The queue has both buttons. In both places the ticket of the finer one stands under them (`src/ui/finer.js`): in the queue it goes to the payment, in the menu to its own page. On the road the same pages open over the street (`src/game/shop.js`), and nothing opens by itself: whoever drives without a pass sees «Απαντήστε, με πάσο, από 1,80 €» where the button to talk would be, for a few seconds after the passenger has brought something up or when they press the talk key (not on their first ride), and a line in small print on the first receipt of a shift. While one of the pages is open the cab stands and the ride waits; whoever pays goes on with the same passenger, who hears them from then on.
+- A code can be bought at any time, for 4 hours (€1.90) or for 48 (€3.20). `lib/passes.ts` holds the prices and the hours. A page says which price it shows when somebody pays, so whoever has had it open since before a change pays the old one, for as long as `BEFORE` and `GONE` in that file say. The menu shows one ticket, «από 1,90 €», and the page behind it has a button for each length. The queue has both buttons. In both places the ticket of the finer one stands under them (`src/ui/finer.js`): in the queue it goes to the payment, in the menu to its own page. On the road the same pages open over the street (`src/game/shop.js`), and nothing opens by itself: whoever drives without a pass sees «Απαντήστε, με πάσο, από 1,80 €» where the button to talk would be, for a few seconds after the passenger has brought something up or when they press the talk key (not on their first ride), and a line in small print on the first receipt of a shift. While one of the pages is open the cab stands and the ride waits; whoever pays goes on with the same passenger, who hears them from then on.
 - There is a second, dearer one for seven days, with a better cab: see below.
 - Everybody else drives for nothing at any hour, and their passengers only say what was recorded: nothing is transcribed, written or spoken for them.
 - 20 play for nothing at the same time. In `/admin/city` that can be anything from 1 to 80. Whoever has a code does not count, bought or given.

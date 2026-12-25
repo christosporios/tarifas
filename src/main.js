@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { ROADS } from '#here';
+import { CITY, ROADS } from '#here';
 import { LOOK } from '#look';
+import { remember } from './cities/signs.js';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { makeMaterials, U } from './world/materials.js';
@@ -448,21 +449,31 @@ const sip = () => {
 };
 /** The receipt, for a friend, while it is there. After a good talk its film (src/clip) comes first, and for half of the players after every ride. */
 async function send(paper) {
-  const { slip } = fares, clip = paper !== true && slip?.clip;
-  if (!slip || !playing || door.open || hud.card) return;
+  const { slip } = fares, clip = paper !== true && slip?.clip, end = performance.now() + PATIENT;
+  if (!slip || !playing || door.open || hud.card || hud.awaits) return;
   record.note('send', clip ? (clip.lines ? 'clip' : 'ride') : undefined);
   if (gaze.free) setLook(false); // the mouse is needed here
-  if (clip) {
-    const kit = await import('./clip/page.js').catch((e) => console.warn('[clip]', e.message));
-    if (kit && !hud.card) return kit.page(set, clip, { note: (what, more) => record.note(what, more), paper: () => send(true) });
-  }
-  const kit = await import('./ui/share.js').catch((e) => console.warn('[share]', e.message));
-  if (!kit) return hud.toast('Δεν έγινε. Δοκιμάστε ξανά σε λίγο.');
+  const note = (what, more) => record.note(what, more), film = clip && (await comes(filmPage, end)), kit = film || (await comes(sharePage, end));
   if (fares.slip !== slip) return; // it took so long that they are on their way: once it came two minutes later, in the middle of a ride
-  if (!hud.card) return kit.receipt(hud, slip, (what, more) => record.note(what, more));
+  if (!kit) return hud.toast('Δεν έγινε. Δοκιμάστε ξανά σε λίγο.');
+  if (!hud.card) return film ? film.page(set, clip, { note, paper: () => send(true) }) : kit.receipt(hud, slip, note);
+}
+const PATIENT = 12e3; // milliseconds that the code of those pages may take once somebody has pressed
+const filmPage = () => import('./clip/page.js'), sharePage = () => import('./ui/share.js');
+/** What get() brings, or nothing if it is not here by `end`. Meanwhile the button says that it loads: on a phone with a bad line it was pressed twelve times in ten seconds, and nothing moved (25 Dec 2026). */
+async function comes(get, end) {
+  const from = performance.now();
+  hud.loads(true);
+  const kit = await Promise.race([get().catch((e) => console.warn('[send]', e.message)), new Promise((ok) => setTimeout(ok, Math.max(0, end - from)))]), ms = Math.round(performance.now() - from);
+  hud.loads(false);
+  if (ms > 300) record.note('slow page', { ms, came: !!kit });
+  return kit;
 }
 hud.onSend = () => send();
-hud.onClip = () => void import('./clip/page.js').catch(() => {}); // there already when they press
+/** Its page is there already then when they press. film: there may be one. Then the small page comes too, for when the large one does not. */
+hud.onSoon = (film) => {
+  for (const get of film ? [sharePage, filmPage] : [sharePage]) get().catch(() => {});
+};
 const shop = new Shop(game, root);
 /** With thumbs the page to pay takes all of the screen, and the bank's app what memory there is. And a phone's own list of apps, over a receipt that is being sent, gets what the picture would take. */
 const paying = () => TOUCH && [shop.sheets, hud.mn?.sheets, licence.sheets].some((s) => s?.e && s.kind === 'till'), covered = () => paying() || (TOUCH && hud.card?.away);
@@ -622,6 +633,7 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 function enter(again) {
+  remember(CITY.id); // the page of the game opens here the next time
   sound.start();
   void (touch ? settle() : resume()); // while the tap is fresh
   picked = again;

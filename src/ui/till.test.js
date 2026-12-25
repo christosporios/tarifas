@@ -42,7 +42,7 @@ test('where Stripe is neither let through nor refused, they go to its page after
 test('whoever pays gets the pass on the same page, and the button leads back', async () => {
   const v = visit({ back: 'ok' });
   await soon();
-  assert.deepEqual([v.up, v.key, v.asked[0][1]], [true, 'pk_test_x', { hours: 4, cents: 180, here: true }]);
+  assert.deepEqual([v.up, v.key, v.asked[0][1]], [true, 'pk_test_x', { city: 'athens', hours: 4, cents: 180, here: true }]);
   stands(v), loads(v);
   v.complete(), v.complete();
   await soon();

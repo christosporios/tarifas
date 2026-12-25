@@ -1,6 +1,7 @@
 // Keeps the drivers' wireless bearable, while an admin has this switched on (moderate in lib/settings.ts). Whatever somebody has said is written down, Jev says whether it could be anything, and if so Claude decides whether it is a strike: first the small one, and then the large one has the last word.
 // Swear words are none: it is about attacks on others, hatred, extreme obscenity, and contacts asked for or given out (lib/talk/referee.ts). Every strike takes them off the air at once, the next one in the same week for longer. The city server runs this (server/index.ts), and /admin/wireless shows it.
 // No sound is ever kept. The words are deleted after 48 hours, whether this is on or not, and they are in no copy of the database (deploy/backup.sh).
+import { FIRST } from '../src/cities/signs.js';
 import { sql } from 'drizzle-orm';
 import { FINE, RATE, decode, isFine } from '../src/game/adpcm.js';
 import { rows } from './db';
@@ -27,7 +28,8 @@ export type Kind = Exclude<Ruling['verdict'], 'none'>;
 export type Spoken = { id: string; licence: number; at: number; pieces: Uint8Array[] };
 /** secs: so long they are off the air. next: and so long the next time. */
 export type Strike = { secs: number; next: number; kind: Kind };
-type Outside = { ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal'>; told: (id: string, s: Strike) => void; thank?: (id: string) => void; now?: () => number };
+/** city: whose channel it is. */
+type Outside = { city?: string; ears: Pick<Services, 'words' | 'doubt' | 'referee' | 'appeal'>; told: (id: string, s: Strike) => void; thank?: (id: string) => void; now?: () => number };
 
 const FULL = 0.7, FAINT = 0.02; // how loud the loudest moment is made, and the faintest that is taken for a voice
 /** As a file that anybody can read. */
@@ -88,7 +90,7 @@ export class Moderator {
     const kind = r.verdict === 'none' ? null : r.verdict, had = kind ? await strikes(id) : [], counts = !kind || !((await settled()).quiet[id] > at); // what they said before they were cut off for the last one is still the same outburst
     const role = kind ? null : r.role, good = role !== null && role >= ENOUGH ? await due(id, at) : null; // whoever attacks somebody is not thanked for the traffic report that came with it
     const [kept] = await rows(sql`
-      insert into talks (player_id, licence, at, secs, text, strike, why, counts, trouble, role, thanks) select id, ${licence}::int, ${new Date(at).toISOString()}::timestamptz, ${secs}::real, ${text}, ${kind}, ${kind ? r.why : ''}, ${counts}, ${trouble}, ${role}::real, ${good && good.outcome}
+      insert into talks (city, player_id, licence, at, secs, text, strike, why, counts, trouble, role, thanks) select ${this.o.city ?? FIRST}, id, ${licence}::int, ${new Date(at).toISOString()}::timestamptz, ${secs}::real, ${text}, ${kind}, ${kind ? r.why : ''}, ${counts}, ${trouble}, ${role}::real, ${good && good.outcome}
       from players where id = ${id} returning id`); // whoever has had everything about them deleted is not there any more
     if (!kept) return;
     if (good?.outcome === 'sent') this.o.thank?.(id);

@@ -110,12 +110,12 @@ export function held(model, g, flat, as = 'grip') {
     }
     out.setAttribute(k, a);
   }
-  if (g.attributes.uv) out.setAttribute('uv', g.attributes.uv);
+  for (const k of ['uv', 'color']) if (g.attributes[k]) out.setAttribute(k, g.attributes[k]);
   return out.setIndex(g.index.clone());
 }
-/** Both hands on the wheel, the left one first. model: from flesh.js. */
-export function* buildHands(model) {
-  const skin = new Skin(), mat = skin.material(), red = polish(), gold = jewels(), flesh = held(model, model.flesh, true);
+/** Both hands on the wheel, the left one first. model: from flesh.js. grain: of the leather. */
+export function* buildHands(model, grain) {
+  const skin = new Skin(model.flesh, grain), mat = skin.material(), red = polish(), gold = jewels(), flesh = held(model, model.flesh, true);
   yield;
   const long = held(model, claws(model));
   long.userData.whole = true; // too thin to do with fewer triangles
