@@ -147,8 +147,12 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
         .replace('#include <opaque_fragment>', `
           if (uLampOn > .01) outgoingLight += diffuseColor.rgb * fLampK${NEW ? ' * (1. - aBore)' : ''} * lampLight(cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz, normalize((vec4(normal, 0.) * viewMatrix).xyz));
           #include <opaque_fragment>`)
-        // the brightest glints are more than a dot of the picture can hold: without end, and then black
-        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = min(sane(gl_FragColor.rgb), vec3(1e3));');
+        // the brightest glints are more than a dot of the picture can hold. And what is not a number gets the colour of the air, darker: on a Samsung a driver saw a black road
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+          #ifdef USE_FOG
+            if (wild(gl_FragColor.rgb)) gl_FragColor.rgb = fogColor * .3;
+          #endif
+          gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1e3));`);
       if (round) Object.assign(shader.uniforms, roundU);
       if (contact && !moves) {
         shader.uniforms.uReach = U.reach;
