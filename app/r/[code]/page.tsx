@@ -1,9 +1,10 @@
 // Where the link of a receipt leads. Whoever was sent one came to read it: it is here at once, and the game loads only when they want to drive. Apps read the title and the picture from here.
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { redirect } from 'next/navigation';
-import { Paper, bare, euro, starry } from '@/lib/paper';
+import { Paper, bare, colours, euro, starry } from '@/lib/paper';
 import { slip } from '@/lib/share';
 import { shared } from '@/lib/site';
+import { SIGNS } from '@/src/cities/signs.js';
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -12,10 +13,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!s) return { robots: { index: false } };
   const said = s.title ? `«${s.title}»` : s.remark;
   return {
-    ...shared(`Απόδειξη ταξί: ${s.to ? `${bare(s.to)}, ` : ''}${euro(s.total)}, ${starry(s.stars)}`, `${said}${/[.;!]$/.test(said) ? '' : '.'} Οδηγείτε κι εσείς ταξί στην αληθινή Αθήνα, χωρίς GPS.`, `/r/${code}`,
+    ...shared(`Απόδειξη ταξί: ${s.to ? `${bare(s.to)}, ` : ''}${euro(s.total)}, ${starry(s.stars)}`, `${said}${/[.;!]$/.test(said) ? '' : '.'} Οδηγείτε κι εσείς ταξί στην αληθινή ${SIGNS[s.city].is}, χωρίς GPS.`, `/r/${code}`,
       { url: `/r/${code}/picture`, width: 1200, height: 630, alt: 'Απόδειξη από κούρσα στο Ταρίφας' }),
     robots: { index: false },
   };
+}
+
+export async function generateViewport({ params }: Props): Promise<Viewport> {
+  const s = await slip((await params).code).catch(() => null);
+  return s ? { themeColor: colours(s).cab } : {};
 }
 
 /** For the game, if they go on to it: how many stars it had, and from which site they came here (src/ui/where.js). And one more receipt that was read, unless they are only back from the game. */
@@ -24,11 +30,13 @@ const note = (code: string, stars: number) => `try{var k='tarifas-sent',s=sessio
 export default async function Page({ params }: Props) {
   const { code } = await params, s = await slip(code).catch(() => null);
   if (!s) redirect('/');
+  const { is, path } = SIGNS[s.city], { cab, ink, red } = colours(s);
   return (
     <main>
+      <style>{`:root { --cab: ${cab}; --ink: ${ink}; --red: ${red}; }`}</style>
       <header>
         <h1>ΤΑΡΙΦΑΣ</h1>
-        <p>Παιχνίδι στον browser: οδηγείτε ταξί στην αληθινή Αθήνα, χωρίς GPS. Αυτή την κούρσα την έκανε κάποιος παίκτης.</p>
+        <p>Παιχνίδι στον browser: οδηγείτε ταξί στην αληθινή {is}, χωρίς GPS. Αυτή την κούρσα την έκανε κάποιος παίκτης.</p>
       </header>
       <div className="paper"><Paper s={s} size={19} /></div>
       {s.title || s.remark ? (
@@ -38,7 +46,7 @@ export default async function Page({ params }: Props) {
           {s.title && s.remark ? <p>{s.remark}</p> : null}
         </blockquote>
       ) : null}
-      <div className="go"><a href={`/?sent=${code}`}>Οδηγήστε κι εσείς</a>Δωρεάν, χωρίς κατέβασμα και χωρίς λογαριασμό.</div>
+      <div className="go"><a href={`${path}?sent=${code}`}>Οδηγήστε κι εσείς</a>Δωρεάν, χωρίς κατέβασμα και χωρίς λογαριασμό.</div>
       <script dangerouslySetInnerHTML={{ __html: note(code, s.stars) }} />
     </main>
   );

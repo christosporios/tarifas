@@ -1,5 +1,5 @@
 // What the workers lay over the map of Thessaloniki. See ../athens/ground.js.
-import { ARROWS, CINEMAS, OVER } from './avenues-map.js';
+import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
 import { RAILS } from './dividers.js';
 import { GREENS } from './greens-map.js';
 import * as works from './works-map.js';
@@ -9,7 +9,7 @@ export default {
   gone: {}, known: {}, rim: {},
   levels: '',
   quarters: false, says: { 'Αθήνα · Μύκονος': 'Θεσσαλονίκη · Χαλκιδική', 'Acropolis view, almost': 'Sea view, almost', 'Πειραιάς · Λονδίνο': 'Θεσσαλονίκη · Λονδίνο' },
-  rails: RAILS, greens: GREENS, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, cinemas: CINEMAS,
+  rails: RAILS, greens: GREENS, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, cinemas: CINEMAS,
   works: {
     ...works,
     WORDS: [

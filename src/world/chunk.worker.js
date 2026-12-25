@@ -20,7 +20,7 @@ import { aged, AWNINGS, CLOTH, dishes, EXARCHIA, HOMELY, KOLONAKI, KOUKAKI, loca
 import * as yards from './yards.js';
 import * as metro from './works.js';
 import * as greens from './greens.js';
-import { arrows, gantry, hangs, POINT } from './avenues.js';
+import { arrows, gantry, hangs, POINT, says } from './avenues.js';
 import { roofNames } from './roofnames.js';
 import { cinemasIn, marquee, stretch } from './cinema.js';
 import { paving, turns } from './paving.js';
@@ -1161,15 +1161,15 @@ function signsMesh(c, ox, oz, P, shops) {
     const x = sx * Q, z = sz * Q, u = Math.cos(a / 1000), v = Math.sin(a / 1000), r = [-v, u], f = [-u, -v], y = H(ox + x, oz + z) + KERB, away = [v, -u];
     const plate = (j, h, hw, hh, pts, lit) => flat(j, x + f[0] * 0.045, h, z + f[1] * 0.045, r, hw, hh, lit, pts), rear = (h, hw, hh, pts) => flat(back(), x + f[0] * 0.038, h, z + f[1] * 0.038, away, hw, hh, 0, pts);
     if (on[0][0] === 10) {
-      const over = hangs(ox + x, oz + z);
+      const over = hangs(ox + x, oz + z), all = says(ox + x, oz + z, on[0][1]);
       if (over) {
-        gantry(P, L, [x, y, z], r, f, over, on[0][1], (lines, [px, py, pz], hw) => {
+        gantry(P, L, [x, y, z], r, f, over, all, (lines, [px, py, pz], hw) => {
           const rows = lines.length * 80 + 10, hh = (hw * rows) / 280;
           flat(want('w' + lines, 280, rows, (g) => paintWay(g, 280, rows, lines)), px, py, pz, r, hw, hh, 0.3), flat(back(), px - f[0] * 0.03, py, pz - f[1] * 0.03, away, hw, hh);
         });
         continue;
       }
-      const lines = on[0][1], h = 0.2 + 0.62 * lines.length, hw = 1.1, rows = lines.length * 80 + 10;
+      const lines = all, h = 0.2 + 0.62 * lines.length, hw = 1.1, rows = lines.length * 80 + 10;
       for (const s of [-0.8, 0.8]) P.box([x + r[0] * s, y - 0.1, z + r[1] * s], r, f, 0.038, 0.034, 2.5 + h, L.plain, 0x83888b);
       plate(want('w' + lines, 280, rows, (g) => paintWay(g, 280, rows, lines)), y + 2.4 + h / 2, hw, h / 2, SQUARE, SHEET), rear(y + 2.4 + h / 2, hw, h / 2, SQUARE);
       continue;
