@@ -245,7 +245,7 @@ test('when their pass is over they hear it once, and can buy another one where t
     const v = paid('over');
     void v.t[first]({ message: 'enough', who: 'off' }), await soon();
     if (v.t.can.paid) await v.t.changed();
-    assert.deepEqual([v.toasts, v.offers, v.over(), v.t.plain], [['Οι ώρες σας με κουβέντα τελείωσαν. Η βάρδιά σας συνεχίζεται.'], ['1,80\u00a0€'], 1, true], first);
+    assert.deepEqual([v.toasts, v.offers, v.over(), v.t.plain], [['Το πάσο σας τελείωσε. Η βάρδιά σας συνεχίζεται.'], ['1,80\u00a0€'], 1, true], first);
   }
 });
 test('and not while they are talking, nor if they have more hours, nor if nobody answers', async () => {
