@@ -18,7 +18,7 @@ const NOTES: Note[] = [
   // from a page that is not ours
   [1e300, 'check', { secs: 'x' }], [-5, 'check', { secs: 1e300 }], [150, 'kalanta', null], [160, 'kalanta', 'yes'], [170, 'kalanta', { yes: true, coin: 'many' }], [180, 'used', [1, 2]], [190, 'air', null],
 ];
-const NEW: Note[] = [[1, 'closed', { kind: 'market' }], [2, 'closed', { kind: 'market', in: true }], [3, 'closed', { kind: 'march' }], [4, 'omen', { theme: 'aliens', level: 0 }], [5, 'omen', { theme: '<b>' }], [6, 'fireworks', null], [7, 'kalanta', { yes: false, left: true }]];
+const NEW: Note[] = [[1, 'closed', { kind: 'market' }], [2, 'closed', { kind: 'market', in: true }], [3, 'closed', { kind: 'march' }], [4, 'omen', { theme: 'aliens', level: 0 }], [5, 'omen', { theme: '<b>' }], [6, 'fireworks', null], [7, 'kalanta', { yes: false, left: true }], [8, 'refuse', { by: 'key', no: 1 }], [9, 'refused', { t: 9 }], [10, 'deal', { extra: 5 }]];
 const kept = async (visit: string) => (await (await db()).select().from(events).where(eq(events.visit, visit)).orderBy(events.t, events.what, events.how)).map(({ t, what, how, secs }) => ({ t, what, how, secs }));
 
 before(async () => {
@@ -38,7 +38,7 @@ test('the notes of before say the same as those that come in', async () => {
   assert.equal(old.length, found(NOTES).length);
   assert.deepEqual(old.filter((e) => e.what === 'check').map((e) => [e.how, e.secs]), [['blew', 3600], ['blew', 23], ['again', 5], ['left', 9], ['ran', null], ['blew', null]]);
   assert.deepEqual(old.filter((e) => e.what === 'kalanta').map((e) => e.how).slice(0, 5), ['coin', 'free', 'no', 'left', 'no']);
-  assert.deepEqual(found(NEW).map((e) => `${e.what} ${e.how}`), ['market near', 'market in', 'march near', 'omen aliens', 'omen other', 'fireworks saw', 'kalanta gone']);
+  assert.deepEqual(found(NEW).map((e) => `${e.what} ${e.how}`), ['market near', 'market in', 'march near', 'omen aliens', 'omen other', 'fireworks saw', 'kalanta gone', 'refuse left', 'refuse deal']);
 });
 test('the panel names every odd sight of the street', () => assert.deepEqual(Object.keys(KINDS.omen[2]).sort(), Object.keys(SIGHTS).sort()));
 test('one report is a few rows at the most, and twice the same is once', async () => {

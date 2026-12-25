@@ -1,7 +1,6 @@
 // Taxi yellow under lacquer: lit by the same street lamps as every other car, with the street ahead mirrored in it.
 import * as THREE from 'three';
 import { lamplight, U } from '../world/materials.js';
-import { LAMP_GLSL } from '../world/lamplight.js';
 import { roundU, ROUND_GLSL } from '../world/round.js';
 
 export function paintMaterial(view, camera) {
@@ -17,7 +16,7 @@ export function paintMaterial(view, camera) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCar;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCar = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        ${LAMP_GLSL}
+        ${lamplight.glsl}
         ${round ? ROUND_GLSL : ''}
         uniform sampler2D tStreet, tNoise; uniform mat4 uCar, uLens; uniform float uWet; varying vec3 vCar;
         /** What a mirror here would show of the picture in front of the car. Past its edge only the general colour is left, mixed with the sky. */

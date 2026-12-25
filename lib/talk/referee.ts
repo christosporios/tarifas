@@ -44,7 +44,7 @@ The words come from speech recognition of a crackling radio. They are often wron
 
 Answer with:
 - verdict: none, attack, hate or filth. If two fit, the graver one.
-- why: for the Greeks who run the game, always in Greek and never in English, one sentence of at most fifteen words: what the speaker did, and to whom, without repeating the words. For example «Απείλησε το ταξί 12 ότι θα το βρει στο σπίτι του.» Empty if the verdict is none.`;
+- why: for the Greeks who run the game, always in Greek and never in English, one sentence of at most fifteen words: what the speaker did, and to whom, without repeating the words. For example «Απείλησε το ταξί 12 ότι θα το βρει στο σπίτι του.» The number before the message is never the victim: when the message names nobody, write «άλλον παίκτη». Empty if the verdict is none.`;
 
 export const RULING = {
   type: 'object', additionalProperties: false, required: ['verdict', 'why'],

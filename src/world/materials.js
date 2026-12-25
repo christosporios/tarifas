@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { watchRings } from './rings.js';
 import { oneSun, RINGS } from './sun.js';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
-import { LampLight, LAMP_GLSL } from './lamplight.js';
+import { LampLight } from './lamplight.js';
 import { noises, facadeTextures, surfaceTextures, propTextures, leafTexture, noiseTexture, SURF_SCALE } from './textures.js';
 import { NEW } from '../look.js';
 import { layer } from './grounds.js';
 import { loadPhotos, photographed, streetSheet, leafPhotos, FACED, GROUND_SIZE, WALL_SIZE } from './photo.js';
-import { LEVEL, LEVELS, SMALL } from '../level.js';
+import { LEVEL, LEVELS, PLAIN, SMALL } from '../level.js';
 import { ambient, AMBIENT_GLSL } from './ambient.js';
 import { roads, ROAD_GLSL } from './roads.js';
 import { SHELTERS, STEP } from './posters.js';
@@ -41,7 +41,7 @@ export const U = {
   turn: { value: 0 }, // grain that changes with every picture, where pictures are put together; 0 elsewhere
 };
 
-export const lamplight = new LampLight();
+export const lamplight = new LampLight(!PLAIN);
 
 const GLSL_HASH = /* glsl */ `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -75,7 +75,7 @@ const EDGE = 'uniform vec4 uEdge;\nfloat here() { return smoothstep(uEdge.w, uEd
 /** A dot after the other instead of see-through, in another order in every picture where pictures are put together. */
 const DOTS = (share) => `if (${share} < .996 && ${share} < fract(52.9829189 * fract(dot(gl_FragCoord.xy + uTurn, vec2(.06711056, .00583715))))) discard;`;
 /** What hangs on the houses of a piece comes in all together, but not from one picture to the next. */
-export const FRESH = 'uniform vec3 uFresh[3];\nfloat shown() { float s = 1.; for (int i = 0; i < 3; i++) if (distance(uFresh[i].xy, modelMatrix[3].xz) < 1.) s = uFresh[i].z; return s; }';
+export const FRESH = PLAIN ? 'float shown() { return 1.; }' : 'uniform vec3 uFresh[3];\nfloat shown() { float s = 1.; for (int i = 0; i < 3; i++) if (distance(uFresh[i].xy, modelMatrix[3].xz) < 1.) s = uFresh[i].z; return s; }';
 
 /** Where the picture is put together from several smaller ones, every texture and drawn edge may be as fine as the whole will be. */
 function finer(shader) {
@@ -131,7 +131,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
       shader.uniforms.uLampEye = lamplight.eye;
       shader.uniforms.uLampOn = U.night;
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + (NEW ? '#define PHOTO\n' : '') + LAMP_GLSL + (NEW ? AMBIENT_GLSL : '') + LAST + (contact && !moves ? CONTACT_GLSL : '') + (round ? ROUND_GLSL : ''))
+        .replace('#include <common>', '#include <common>\n' + (NEW ? '#define PHOTO\n' : '') + lamplight.glsl + (NEW ? AMBIENT_GLSL : '') + LAST + (contact && !moves ? CONTACT_GLSL : '') + (round ? ROUND_GLSL : ''))
         // the grain in soft shadows changes from picture to picture, and is gone once they are put together
         .replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('interleavedGradientNoise( gl_FragCoord.xy )', 'interleavedGradientNoise( gl_FragCoord.xy + uTurn )') + RINGS)
         .replace('#include <opaque_fragment>', `
@@ -950,7 +950,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
             diffuseColor.rgb *= mix(vec3(1.), ph * mix(vec3(1.), dirt, .5 * run), mix(.35, .95, grey));
           }
         #endif`)
-      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n' + DOTS('vB.z'))
+      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n' + (PLAIN ? '' : DOTS('vB.z')))
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\nif (vLayer == ${layer(PIC.bits, !SMALL)}) normal *= faceDirection; // two sheets make a tree, and it is as light from behind as from the front`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLayer == 5 || vLayer == 8 || vLayer == 10 || vLayer == 12 ? .12 : roughness;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * step(8.5, float(vLayer)) * uNight * (vLayer == 14 ? 4. * vec3(1., .78, .5) : vec3(vLayer == 10 || vLayer == 12 ? .75 : vLayer == 9 ? .35 : 0.)); if (vLayer == 12) diffuseColor.rgb *= 1. - .85 * uNight;'); // the panels are lit from behind: lamps in front of them would wash them out
@@ -966,7 +966,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
       s.uniforms.uFresh = U.fresh;
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vGlow;')
-        .replace('#include <alphatest_fragment>', DOTS('vGlow.y'))
+        .replace('#include <alphatest_fragment>', PLAIN ? '' : DOTS('vGlow.y'))
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uNight * (.16 + vGlow.x * 1.25);');
     }, { relief: [PEEL, 0.35, 0.1, 0.3] });
 

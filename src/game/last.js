@@ -7,7 +7,7 @@ const STORE = 'tarifas-last';
 const EVERY = 5, SHORT = 30; // seconds: how often it is written down, and what is too short to go back to
 const COLOURS = ['top', 'legs', 'hair', 'skin'];
 // what the fare, the tip and the conversation of a ride depend on
-const RIDE = ['t', 'held', 'km', 'wait', 'dist', 'best', 'expect', 'hits', 'asks', 'help', 'lost', 'mood', 'arrow', 'worth', 'turns', 'person', 'rumour', 'topic', 'start', 'chats', 'missed', 'warned', 'shy', 'seen', 'sane', 'baited', 'recalled'];
+const RIDE = ['t', 'held', 'km', 'wait', 'dist', 'best', 'expect', 'hits', 'hurt', 'anger', 'notice', 'asks', 'help', 'lost', 'mood', 'arrow', 'extra', 'worth', 'turns', 'person', 'rumour', 'topic', 'start', 'chats', 'missed', 'warned', 'shy', 'seen', 'sane', 'baited', 'recalled'];
 
 function read(key) {
   try {

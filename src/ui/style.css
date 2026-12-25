@@ -327,6 +327,13 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .choices button:hover { background: #000; }
 .choices b { display: block; font-size: 15px; font-weight: 600; }
 .choices kbd { margin-right: 12px; }
+/* what every passenger in Athens has heard. The line along its foot is the time that is left for it */
+#ui .refuse { position: absolute; left: 50%; bottom: calc(7vh + 92px); translate: -50% 0; display: flex; align-items: center; gap: 12px; overflow: hidden; border: 0; border-radius: 4px; padding: 10px 16px 11px 12px; color: #fff; background: var(--panel); cursor: pointer; visibility: hidden; opacity: 0; transition: opacity .2s; }
+#ui.playing .refuse.on { visibility: visible; opacity: 1; }
+.refuse:hover { background: #000; }
+.refuse b { font: 600 15px/1.3 var(--text); }
+.refuse i { position: absolute; inset: auto 0 0; height: 3px; background: var(--cab); transform-origin: 0 0; transform: scaleX(var(--left, 1)); }
+.note i { font: 700 15px/1.3 var(--text); color: #a02c22; white-space: nowrap; margin-left: auto; }
 .choices { position: absolute; left: 50%; bottom: calc(7vh + 92px); translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: min(820px, 92vw); }
 .job { position: absolute; left: 22px; top: 62px; width: max-content; max-width: 250px; background: #fbeb9a; color: var(--ink); rotate: -1.2deg; box-shadow: 0 3px 9px rgba(0,0,0,.35); }
 .job button { display: flex; width: 100%; align-items: center; gap: 9px; border: 0; background: none; color: inherit; text-align: left; padding: 11px 15px; cursor: pointer; }
@@ -351,7 +358,7 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .prompt { top: 20px; }
 .prompt.on ~ .plate { opacity: 0 !important; } /* one sign at a time */
 .looking { cursor: none; }
-@media (max-width: 720px) { .choices { bottom: calc(7vh + 120px); } }
+@media (max-width: 720px) { .choices, #ui .refuse { bottom: calc(7vh + 120px); } }
 .toast { position: absolute; right: 22px; bottom: 34px; max-width: 340px; background: var(--panel); border-radius: 4px; padding: 11px 16px; font-size: 15px; line-height: 1.35; font-weight: 600; opacity: 0; transition: opacity .25s; }
 .toast.on { opacity: 1; }
 .volume { display: none; align-items: center; margin: 5px -6px -4px 0; }
@@ -411,7 +418,7 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .plain .no-talk { display: inline !important; }
 .for-touch, .pads { display: none; }
 .touch .for-touch { display: inline; }
-.touch .for-keys, .touch .hold kbd, .touch .new kbd, .touch .choices kbd { display: none; }
+.touch .for-keys, .touch .hold kbd, .touch .new kbd, .touch :is(.choices, .refuse) kbd { display: none; }
 .touch { overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .touch .playing .pads { display: block; }
 .touch #ui { inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -454,6 +461,10 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .touch .advice b { font-size: 14.5px; }
 .touch .advice b + p { margin-top: 8px; padding-top: 7px; }
 .touch .choices { bottom: 96px; width: calc(100% - 470px); min-width: 250px; }
+/* above the pedals and the button to talk, for the right thumb */
+.touch #ui .refuse { left: auto; right: 18px; bottom: 154px; translate: 0 0; min-height: 52px; padding: 12px 18px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
+.touch #ui.playing:has(.talkbar.on) .refuse { bottom: 215px; }
+.touch #ui.playing:has(.refuse.on) .talkbar .off { display: none; } /* it stands in the same place, and can wait */
 .touch .toast { bottom: auto; top: 66px; right: 14px; }
 .touch .volume { margin: 0 -6px -6px 0; }
 .touch .volume p { height: 44px; padding-bottom: 9px; }
@@ -510,6 +521,12 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 }
 @media (orientation: portrait) {
   .touch .sub { bottom: 236px !important; width: 90%; }
+  /* the words stand above the button to talk here, so the no goes over the wheel */
+  .touch #ui .refuse, .touch #ui.playing:has(.talkbar.on) .refuse { right: auto; left: 18px; bottom: 154px; }
+  /* unless that button has more to say than there is room for */
+  .touch #ui.playing:has(.talkbar.on[data-state="listening"]) .refuse { visibility: hidden; opacity: 0; }
+  .touch #ui.playing:has(.talkbar.on[data-state="pass"]) .refuse { bottom: 215px; }
+  .touch #ui.playing:has(.talkbar.on[data-state="pass"]):has(.refuse.on) .sub { bottom: 280px !important; }
   .touch .playing:has(.talkbar.on .off:not([hidden])) .sub { bottom: 264px !important; }
   .touch .choices { bottom: 320px; width: 92%; }
   .touch .advice { top: 194px; width: calc(100% - 28px); max-width: none; }
@@ -525,6 +542,7 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
   .touch .onair { padding-left: 32px; }
   .touch .onair .loud { position: absolute; left: 9px; top: calc(50% - 7px); width: 17px; height: 14px; }
   .touch .playing:has(.job.on, .prompt.on) .toast:not(.tuner) { top: 170px; }
+  .touch .playing:has(.toast.on:not(.tuner)) .plate { opacity: 0; } /* they stand in the same place */
   .touch .playing:has(.job.on, .prompt.on) .keys { top: 170px; }
   .touch .playing:has(.job.on):has(.prompt.on) .toast:not(.tuner) { top: 238px; }
   .touch .playing:has(.job.on):has(.prompt.on) .keys { top: 238px; }

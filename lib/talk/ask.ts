@@ -7,6 +7,7 @@ export type Person = { name: string; about: string; woman?: boolean; facts?: str
 export type Question = {
   who: string; english: boolean; person: Person; ride: string; talk: Said[]; asked: string[];
   rumour?: string; news?: string; map?: string; rhythm: (typeof RHYTHMS)[number];
+  fresh?: boolean; // the passenger has just said where to go, and the driver may still refuse (src/game/refuse.js)
 };
 
 /** What suits the passenger now, see RHYTHM. The game chooses. */
@@ -117,6 +118,10 @@ export const quickAsk = {
 /** Asked only if there is a word in it that could mean so (src/game/out.js). */
 export const outAsk = {
   out: { type: 'noul', instructions: 'In `driver_said` the taxi driver sincerely tells this passenger to get out of the cab, now or as soon as it stops. The same words inside a story, about somebody else, as a joke within a tall tale, or in a question about where the passenger wants to get out, do not count' },
+};
+/** Asked only in the first seconds of a ride. */
+export const noAsk = {
+  no: { type: 'noul', instructions: 'The passenger has just got into the cab and named a destination, or offered more money to be taken there. In `driver_said` the taxi driver refuses to take them: says no, that they do not go there, that their shift is over, that it is too far, gives any other excuse for not going, however absurd, or says that they only go for more money. Agreeing, a greeting, a question about the way, not knowing the place, or going by another street does not count' },
 };
 export const WHICH = /(από|προς τα) πού|πώς (πάω|πάμε|να πάω)|πού (να )?(στρίβω|στρίψω)|(δεξιά|αριστερά) ή /i;
 

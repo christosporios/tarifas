@@ -35,3 +35,11 @@ test('before the details of a piece are there, its street lamps shine all the sa
   l.update(0, 0, [{ lights: lamp(60, 0) }, {}], 1, flat);
   assert.ok(near(l, 60, 0) > 2);
 });
+
+test('whoever does without the second map has the first one alone, and a shader that knows of no other', () => {
+  const l = new LampLight(false);
+  l.update(0, 0, [{ d: { glows: lamp(20, 0) } }], 1, flat);
+  l.further(0, 0, () => assert.fail('nobody needs the lamps'), 1, flat, 410);
+  assert.ok(near(l, 20, 0) > 2 && l.tex.image.height === N && l.half.length === N * N * 4);
+  assert.ok(!l.glsl.includes('textureLod') && new LampLight().glsl.includes('textureLod'));
+});

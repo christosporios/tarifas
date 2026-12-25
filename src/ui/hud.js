@@ -33,13 +33,16 @@ export class Hud {
     this.note = el('button', 'note');
     this.new = el('button', 'new', '<kbd>T</kbd><span><b>Βέλος ως εκεί</b><i>μισή κούρσα</i></span>');
     this.ch = el('div', 'choices');
+    this.no = el('button', 'refuse', '<kbd>G</kbd><b>«Δεν πάω»</b><i></i>');
+    this.no.onpointerup = (e) => e.isPrimary || this.onRefuse?.(); // with a thumb on the wheel there is no click
+    this.no.onclick = () => (this.no.blur(), this.onRefuse?.());
     this.plate = el('div', 'plate');
     this.fl = el('div', 'flag', '<i>Ταξί!</i>');
     this.new.onclick = () => (this.new.blur(), this.onArrow?.());
     this.tk = el('div', 'talkbar', '<button class="hold"><kbd></kbd><b></b><em aria-label="Τι αξίζει η κουβέντα ως τώρα"></em></button><button class="off" hidden>Οι φωνές είναι κλειστές. <u>Ανοίξτε τες</u></button>');
     this.tk.lastChild.onclick = () => (this.tk.lastChild.blur(), this.onVoices?.());
     this.ad = el('div', 'advice');
-    root.append(this.fl, this.tk, this.ad, this.sub, this.pr, this.st, this.rc, this.kb, this.hp, this.credit, this.jb, this.ar, this.ch, this.plate);
+    root.append(this.fl, this.tk, this.ad, this.sub, this.pr, this.st, this.rc, this.kb, this.hp, this.credit, this.jb, this.ar, this.ch, this.no, this.plate);
     this.jb.append(this.note, this.new);
   }
   /** under: the same in the player's language. */
@@ -111,6 +114,15 @@ export class Hud {
     this.note.innerHTML = `<b>${esc(bare(dest.el))}</b>`;
     this.new.hidden = !lost;
     this.new.querySelector('i').textContent = free ? 'δωρεάν στην πρώτη' : 'μισή κούρσα';
+  }
+  /** What the passenger pays on top of everything, on their note. */
+  promise(extra) {
+    (this.note.querySelector('i') || this.note.appendChild(el('i', ''))).textContent = `+${extra} €`;
+  }
+  /** The driver can still refuse to go there. left: of the time for it, from 1 to 0, or null when it is over. */
+  refuse(left) {
+    this.no.classList.toggle('on', left !== null);
+    if (left !== null) this.no.style.setProperty('--left', left.toFixed(3));
   }
   /** Points at the destination, and says it in a word: up alone could be ahead or behind. angle: from straight ahead, to the right, or null for no arrow. */
   arrow(angle) {
@@ -258,7 +270,7 @@ export class Hud {
   }
   /** Something else is there to be read. */
   get busy() {
-    return [this.hint, this.hp, this.ad, this.ch, this.rc].some((e) => e.classList.contains('on')) || !!this.wr || !!this.card;
+    return [this.hint, this.hp, this.ad, this.ch, this.no, this.rc].some((e) => e.classList.contains('on')) || !!this.wr || !!this.card;
   }
   receipt(r) {
     this.rc.classList.toggle('on', !!r);
@@ -266,8 +278,8 @@ export class Hud {
     const row = (a, b) => `<div><span>${a}</span><span>${b}</span></div>`;
     const { story } = r, x = (n) => '×' + n.toFixed(1).replace('.', ',');
     this.rc.innerHTML = `<h2>ΑΠΟΔΕΙΞΗ</h2><p>${esc(r.to)}</p><hr>
-      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare))}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${story?.sum ? row(`Ιστορίες ${x(story.times)}`, euro(story.sum)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.half ? row('Το βέλος', '−' + euro(r.half)) : ''}
-      <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (story?.sum || 0) - r.cut - r.half)}</span></div>
+      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare))}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${r.extra ? row('Παζάρι', euro(r.extra)) : ''}${story?.sum ? row(`Ιστορίες ${x(story.times)}`, euro(story.sum)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.bumps ? row('Τρακαρίσματα', '−' + euro(r.bumps)) : ''}${r.half ? row('Το βέλος', '−' + euro(r.half)) : ''}
+      <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.extra || 0) + (story?.sum || 0) - r.cut - (r.bumps || 0) - r.half)}</span></div>
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '½' : ''}</p>
       ${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.pass ? `<p class="charge">Η κουβέντα χρεώνεται χωριστά. <button><kbd>Enter</kbd>Πάσο από ${r.pass}</button></p>` : ''}${r.sends ? `<button><kbd>P</kbd>${r.sends === 'clip' ? 'Στείλτε το βίντεο της κούρσας' : 'Στείλτε την σε φίλο'}</button>` : ''}`;

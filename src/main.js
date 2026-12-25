@@ -31,7 +31,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, FEW, HELD, HELP, LEAN, LEVEL, LEVELS, SOON, lower, restart, restarted, SMALL } from './level.js';
+import { APPLE, BELOW, FEW, HELD, HELP, LEAN, LEVEL, LEVELS, PLAIN, SOON, lower, restart, restarted, SMALL } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { buy } from './ui/pay.js';
@@ -124,7 +124,7 @@ renderer.toneMapping = THREE.AgXToneMapping;
 {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   const card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
-  record.note('picture', { level: LEVEL, ...(few && { few: true }), ...(soon && { soon }), ...(HELD && { held: true }), ...(HELP && { help: true }), card });
+  record.note('picture', { level: LEVEL, ...(few && { few: true }), ...(soon && { soon }), ...(HELD && { held: true }), ...(HELP && { help: true }), ...(PLAIN && { plain: true }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
 }
@@ -287,6 +287,7 @@ hud.onQuiet = () => fares.talk.without();
 const voices = () => (record.use('voices'), sound.quiet(!sound.mute), hud.voices(!sound.mute), hud.toast(sound.mute ? 'Χωρίς φωνές' : 'Με φωνές'));
 hud.onVoices = voices;
 hud.onArrow = () => fares.arrow();
+hud.onRefuse = () => fares.refusal.no('button');
 const answer = (hud.onAnswer = (i) => street.kalanta?.answer(i) || fares.answer(i)); // children at the window, or the passenger
 {
   // the talk button works with a finger or the mouse as well
@@ -435,6 +436,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') fares.talk.press();
   if (e.code === 'KeyR') fares.repeat();
   if (e.code === 'KeyT') fares.arrow();
+  if (e.code === 'KeyG') fares.refusal.no('key');
   if (e.code === 'Digit1' || e.code === 'Digit2') answer(+e.code[5] - 1);
   if (e.code === 'KeyK') voices(); // far from the keys one drives with: on V, next to the space bar, people switched them off without noticing
   if (e.code === 'KeyM') map.toggle();

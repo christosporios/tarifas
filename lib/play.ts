@@ -31,7 +31,7 @@ export const Turn = z.object({
   ...ride, who: z.enum(['anna', 'chrysa', 'stavros', 'miltiadis', 'sloane']), english: z.boolean().default(false),
   person: z.object({ name: words(60), about: words(260), woman: z.boolean().optional(), facts: z.array(words(120)).max(3).optional() }), scene: words(400), talk: z.array(line).min(1).max(TALK),
   asked: z.array(words(120)).max(40), rumour: words(90).optional(), map: words(4000).optional(), rhythm: z.enum(RHYTHMS),
-  prompt: words(40).optional(), typed: z.boolean().default(false),
+  prompt: words(40).optional(), fresh: z.boolean().optional(), typed: z.boolean().default(false),
 });
 export type Turn = z.infer<typeof Turn>;
 

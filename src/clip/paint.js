@@ -71,7 +71,7 @@ export class Paint {
     });
   }
   receipt(r) {
-    const rows = [['Κούρσα', euro(r.fare)], r.tip && ['Τιπ', euro(r.tip)], r.story?.sum && [`Ιστορίες ×${r.story.times.toFixed(1).replace('.', ',')}`, euro(r.story.sum)], r.cut && ['Ρωτήσατε', '−' + euro(r.cut)], r.half && ['Το βέλος', '−' + euro(r.half)]].filter(Boolean);
+    const rows = [['Κούρσα', euro(r.fare)], r.tip && ['Τιπ', euro(r.tip)], r.extra && ['Παζάρι', euro(r.extra)], r.story?.sum && [`Ιστορίες ×${r.story.times.toFixed(1).replace('.', ',')}`, euro(r.story.sum)], r.cut && ['Ρωτήσατε', '−' + euro(r.cut)], r.bumps && ['Τρακαρίσματα', '−' + euro(r.bumps)], r.half && ['Το βέλος', '−' + euro(r.half)]].filter(Boolean);
     const says = r.story?.el ? [r.story.el, r.story.remark] : [r.remark], W = 640, L = 44;
     let high = 0;
     const draw = (g) => {
@@ -85,7 +85,7 @@ export class Paint {
       rule((y += 30));
       y += 4;
       for (const r of rows) row(r, (y += 48));
-      g.font = `700 38px ${PRINT}`, row(['ΣΥΝΟΛΟ', euro(r.fare + r.tip + (r.story?.sum || 0) - r.cut - r.half)], (y += 58));
+      g.font = `700 38px ${PRINT}`, row(['ΣΥΝΟΛΟ', euro(r.fare + r.tip + (r.extra || 0) + (r.story?.sum || 0) - r.cut - (r.bumps || 0) - r.half)], (y += 58));
       g.fillStyle = '#a87400', (g.font = `400 46px ${TEXT}`), middle('★'.repeat(Math.floor(r.stars)) + (r.stars % 1 ? '½' : ''), (y += 68));
       rule((y += 32));
       g.fillStyle = INK, (g.textAlign = 'left');

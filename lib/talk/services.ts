@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
-import { JUDGE, MARKS, PASSENGER, WHICH, court, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
+import { JUDGE, MARKS, PASSENGER, WHICH, court, noAsk, outAsk, quickAsk, scene, type Person, type Question, type Said } from './ask';
 import { DOUBTS, OFTEN, REFEREE, RULING, asked, type Heard, type Ruling } from './referee';
 import { RATE, VOICE } from './voices';
 
@@ -85,10 +85,10 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     async quick(q: Question): Promise<Quick> {
       const said = q.talk.at(-1)!.text, before = q.talk.at(-2)?.text || '';
-      const a = await jev({ passenger_said: before, driver_said: said, already_asked: q.asked }, { ...quickAsk, ...(MAYBE.test(said) && outAsk) }, 1400), ten = (s: { score: number }) => Math.round((s.score / 3) * 100) / 10;
+      const a = await jev({ passenger_said: before, driver_said: said, already_asked: q.asked }, { ...quickAsk, ...(MAYBE.test(said) && outAsk), ...(q.fresh && noAsk) }, 1400), ten = (s: { score: number }) => Math.round((s.score / 3) * 100) / 10;
       return {
         theme: a.theme.choice === 'none' ? null : a.theme.choice,
-        way: a.out?.noul > 0.5 ? 'out' : a.lost.noul > 0.38 ? (WHICH.test(said) ? 'turn' : a.way.choice) : null,
+        way: a.no?.noul > 0.5 ? 'no' : a.out?.noul > 0.5 ? 'out' : a.lost.noul > 0.38 ? (WHICH.test(said) ? 'turn' : a.way.choice) : null,
         mood: a.mood.confidence > (a.mood.choice === 'cold' ? SURE : 0.42) ? a.mood.choice : null,
         firm: a.mood.confidence > SURE, // if not, only a word that suits nearly anything
         follow: a.follow.confidence > 0.45 ? a.follow.choice : null,

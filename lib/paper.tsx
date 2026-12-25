@@ -32,7 +32,7 @@ export function Paper({ s, size }: { s: Slip; size: number }) {
       <Row a="Κούρσα" b={euro(s.fare)} />
       {s.tip ? <Row a="Τιπ" b={euro(s.tip)} /> : null}
       {s.story ? <Row a={`Ιστορίες ×${s.times.toFixed(1).replace('.', ',')}`} b={euro(s.story)} /> : null}
-      {s.cut ? <Row a="Για τον δρόμο" b={`−${euro(s.cut)}`} /> : null}
+      {s.cut ? <Row a="Κρατήσεις" b={`−${euro(s.cut)}`} /> : null}
       <Line />
       <Row a="ΣΥΝΟΛΟ" b={euro(s.total)} bold />
       <div role="img" aria-label={`${s.stars.toString().replace('.', ',')} στα 5 αστέρια`} style={{ display: 'flex', justifyContent: 'center', marginTop: size * 0.4 }}>

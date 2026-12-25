@@ -17,6 +17,7 @@ export const KINDS = {
     power: 'λάμπες και διακόπτης', money: 'λεφτά στον δρόμο', football: 'διαιτητής', spray: 'αεροπλάνα',
   }],
   air: ['Ασύρματος', 'wireless', { spoke: 'μίλησαν', heard: 'άκουσαν' }],
+  refuse: ['«Δεν πάω»', 'ride_refused', { left: 'ο πελάτης κατέβηκε', deal: 'έδωσε παραπάνω και πήγαν' }],
   smoke: ['Τσιγάρο', 'cigarette', {}],
   cross: ['Σταυρός έξω από εκκλησία', 'crossed_themselves', {}],
   fireworks: ['Πυροτεχνήματα της Πρωτοχρονιάς', 'fireworks', {}],
@@ -25,6 +26,7 @@ export type Kind = keyof typeof KINDS;
 /** The same for whoever reads get_stats. */
 export const DID = {
   carols: 'coin: let them sing and paid. free: let them sing and had no money yet. no: said no, or nothing. left: let them sing and drove off in the middle. gone: drove off while they asked; until 24 Dec 2026, 20:30 a few of these are under left', alcohol_test: 'blew: took it. again: waved through, they had just been at another one. left: drove off in the middle. ran: did not stop',
+  ride_refused: 'left: the driver would not go there and the passenger got out. deal: they promised more and the driver took them',
   street_market: 'near: came by. in: and drove into it', march: 'near: came by. in: and drove into it', strange_sights: 'players and times of the whole are of all twelve kinds together. By the theme of the story that they prove; only aliens are flying saucers, or three lights at night',
 };
 const MOST = 40; // rows from one report. Half a minute of driving has two or three
@@ -42,6 +44,7 @@ export function found(items: Note[]): Row[] {
     else if (what === 'omen') add('omen', word(m.theme));
     else if (what === 'fireworks') add('fireworks', 'saw');
     else if (what === 'air') add('air', 'spoke');
+    else if (what === 'refused' || what === 'deal') add('refuse', what === 'deal' ? 'deal' : 'left');
     else if (what === 'used') {
       if (m['air heard']) add('air', 'heard');
       if (m.smoke) add('smoke', 'lit');

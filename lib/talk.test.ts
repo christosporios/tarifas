@@ -121,6 +121,22 @@ test('the latest lines are kept, up to a limit', () => {
   a.put('none', []);
   assert.equal(a.get('none'), undefined);
 });
+test('whether the driver refuses to go there is asked about only while they still can', async (t) => {
+  const asked: string[][] = [], choice = { choice: 'none', confidence: 0 }, score = { score: 0 };
+  let sure = 0.9;
+  t.mock.method(globalThis, 'fetch', async (_: string, o: RequestInit) => {
+    const { questions } = JSON.parse(o.body as string);
+    asked.push(Object.keys(questions));
+    return Response.json({ answers: { theme: choice, follow: choice, mood: choice, way: choice, lost: { noul: 0.9 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, ...(questions.no && { no: { noul: sure } }) } });
+  });
+  const S = services(() => 'key'), excuse = q({ talk: said('Εκεί έχει φαντάσματα τέτοια ώρα, ρωτήστε και τους άλλους συναδέλφους'), fresh: true }), quick = await S.quick(excuse);
+  assert.equal(quick.way, 'no');
+  assert.ok(enough(excuse, quick));
+  sure = 0.1;
+  assert.notEqual((await S.quick(excuse)).way, 'no');
+  assert.notEqual((await S.quick({ ...excuse, fresh: undefined })).way, 'no');
+  assert.deepEqual(asked.map((a) => a.includes('no')), [true, true, false]);
+});
 test('«κατέβα» in a longer sentence: asked about only when there is such a word, and the passenger has nothing to say to it', async (t) => {
   const asked: string[][] = [], choice = { choice: 'none', confidence: 0 }, score = { score: 0 };
   let sure = 0.9;

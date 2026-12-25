@@ -27,12 +27,14 @@ function splat(S, L, k, x0, z0, base, cell) {
 const halves = (from, to, at = 0) => { for (let q = 0; q < from.length; q++) to[at + q] = THREE.DataUtils.toHalfFloat(Math.max(-60000, Math.min(60000, from[q]))); };
 
 /** Two maps in one picture: above, what is round the cab, a metre to a texel; below, the street lamps alone for some four hundred metres round it, more coarsely.
-    Without the second the houses and trees of an avenue lit up one after the other as one drove towards them. */
+    Without the second the houses and trees of an avenue light up one after the other as one drives towards them. far: whether there is one. Some iPhones do without, see PLAIN in level.js. */
 export class LampLight {
-  constructor() {
+  constructor(far = true) {
+    this.maps = far ? 2 : 1;
+    this.glsl = glsl(far);
     this.sum = new Float32Array(N * N * 4);
-    this.half = new Uint16Array(N * N * 8);
-    this.tex = new THREE.DataTexture(this.half, N, N * 2, THREE.RGBAFormat, THREE.HalfFloatType);
+    this.half = new Uint16Array(N * N * 4 * this.maps);
+    this.tex = new THREE.DataTexture(this.half, N, N * this.maps, THREE.RGBAFormat, THREE.HalfFloatType);
     this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter;
     this.tex.needsUpdate = true;
     this.at = { value: new THREE.Vector3(1e6, 0, 0) }; // centre x, z and reference height
@@ -68,6 +70,7 @@ export class LampLight {
 
   /** The second map, a little of it in each picture. lamps: the lists of all that is there, sight: how far that is, in metres. */
   further(x, z, lamps, version, H, sight, ms = 1) {
+    if (this.maps < 2) return;
     const to = Math.min(REACH, sight);
     this.eye.value.set(x, z, to * 0.55, to);
     if (!this.work && (version !== this.known || Math.max(Math.abs(x - this.far.value.x), Math.abs(z - this.far.value.y)) > STEP)) (this.known = version), (this.work = this.draw(Math.round(x), Math.round(z), lamps(), H));
@@ -88,10 +91,19 @@ export class LampLight {
   }
 }
 
-export const LAMP_GLSL = /* glsl */ `
+const FAR = /* glsl */ `if (rim < 1.) {
+    // further on it does not matter from which side a wall is lit
+    vec2 o = (wp.xz - uLampFar.xy) / ${N * CELL}.; float seen = smoothstep(uLampEye.w, uLampEye.z, distance(wp.xz, uLampEye.xy)) * (1. - rim);
+    if (seen > 0. && max(abs(o.x), abs(o.y)) < .495) {
+      vec4 c = textureLod(tLamp, vec2(o.x + .5, o.y * .5 + .75), 0.);
+      float h = wp.y - uLampFar.z - c.a / (dot(c.rgb, W) + 1e-3);
+      sum += c.rgb * lampOn(.42, h, n.y) * lampUp(h) * seen;
+    }
+  }`;
+const glsl = (far) => /* glsl */ `
 uniform sampler2D tLamp; uniform vec3 uLampAt, uLampFar; uniform vec4 uLampEye; uniform float uLampOn;
 float fLampK = 1.;
-vec4 lampNear(vec2 q){ return texture2D(tLamp, vec2(q.x, q.y * .5)); }
+vec4 lampNear(vec2 q){ return texture2D(tLamp, ${far ? 'vec2(q.x, q.y * .5)' : 'q'}); }
 // brighter towards the lantern, dying away quickly above it
 float lampUp(float h){ return h < 6.5 ? 1. + .05 * max(h, 0.) : 1.32 * exp((6.5 - h) * .34); }
 float lampOn(float side, float h, float up){ return up > 0. ? mix(side, 1. - .5 * smoothstep(5., 9., h), up) : mix(side, .1, -up); }
@@ -109,15 +121,7 @@ vec3 lampLight(vec3 wp, vec3 n){
     float h = wp.y - uLampAt.z - c.a / lum;
     sum = c.rgb * lampOn(.16 + .62 * max(dot(n.xz, g), 0.), h, n.y) * lampUp(h) * rim;
   }
-  if (rim < 1.) {
-    // further on it does not matter from which side a wall is lit
-    vec2 o = (wp.xz - uLampFar.xy) / ${N * CELL}.; float seen = smoothstep(uLampEye.w, uLampEye.z, distance(wp.xz, uLampEye.xy)) * (1. - rim);
-    if (seen > 0. && max(abs(o.x), abs(o.y)) < .495) {
-      vec4 c = textureLod(tLamp, vec2(o.x + .5, o.y * .5 + .75), 0.);
-      float h = wp.y - uLampFar.z - c.a / (dot(c.rgb, W) + 1e-3);
-      sum += c.rgb * lampOn(.42, h, n.y) * lampUp(h) * seen;
-    }
-  }
+  ${far ? FAR : ''}
   return sum * uLampOn * .3183;
 }
 `;
