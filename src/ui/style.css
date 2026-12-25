@@ -459,7 +459,6 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .touch .receipt kbd { display: none; }
 /* thumbs */
 body:not(.gps) .with-gps { display: none !important; }
-body:not(.palm) .with-palm { display: none !important; } /* whose driver has the hands of before: CLAY in level.js */
 .no-talk, .plain .with-talk { display: none !important; } /* what there is only for those who talk to the passengers, and only for those who do not */
 .plain .no-talk { display: inline !important; }
 .plain li.no-talk { display: block !important; }
@@ -484,7 +483,6 @@ body:not(.palm) .with-palm { display: none !important; } /* whose driver has the
 .pedal.gas { right: 18px; width: 82px; height: 124px; }
 .pedal.brake { right: 114px; width: 96px; height: 92px; }
 .extras { right: 14px; top: 12px; display: flex; gap: 6px; }
-.extras [data-do="palm"] { position: absolute; right: 0; top: 50px; } /* below the others: a sixth one does not fit beside them on an upright phone. What comes up there keeps clear of it */
 .extras button { width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(10,14,22,.62); display: grid; place-items: center; }
 .extras svg { width: 23px; fill: #fff; }
 .touch [data-state="unpaid"] .hold i { display: block; margin-top: 1px; font-size: 13px; }
@@ -519,7 +517,6 @@ body:not(.palm) .with-palm { display: none !important; } /* whose driver has the
 .touch .volume i { width: 8px; padding-inline: 4px; }
 .touch .help { display: none; }
 .touch .keys { top: 66px; right: 14px; font-size: 13px; }
-.touch:where(.palm) .toast, .touch:where(.palm) .keys { right: 64px; }
 .touch .hint span { max-width: 240px; }
 .touch .playing:has(.toast.on) .hint { opacity: 0; }
 .touch .onair { max-width: 240px; min-height: 40px; align-items: center; padding-inline: 13px; }
@@ -585,12 +582,6 @@ body:not(.palm) .with-palm { display: none !important; } /* whose driver has the
   .touch .job { top: 66px; }
   .touch :is(.prompt, .plate) { top: 70px; }
   .touch .prompt { left: 14px; right: 14px; }
-  .touch:where(.palm) .prompt { right: 64px; }
-  .touch:where(.palm) .playing:has(.job.on) .prompt { right: 14px; }
-  /* and these under the open palm */
-  .touch:where(.palm) :is(.keys, .toast:not(.tuner)) { top: 114px; right: 14px; }
-  .touch:where(.palm) .playing:has(.onair:not([hidden])) .toast:not(.tuner) { top: 162px; }
-  .touch:where(.palm) .playing:has(.update.late:not([hidden])) .toast:not(.tuner) { top: 200px; }
   .touch .playing:has(.job.on) :is(.prompt, .plate) { top: 168px; }
   .touch .arrow { top: 212px; }
   .touch .playing:has(.arrow.on) .advice { top: 312px; }
@@ -757,9 +748,8 @@ body:not(.palm) .with-palm { display: none !important; } /* whose driver has the
   .touch .talkbar { bottom: 165px; } /* between the two */
   .touch .hold { min-height: 44px; padding: 5px 14px; }
 }
-@media (orientation: portrait) and (max-width: 389px) { .extras { right: 10px; gap: 3px; } .touch:where(.palm) .toast.tuner { right: 58px; } }
-@media (orientation: landscape) and (max-height: 350px) { .extras [data-do="palm"] { position: static; } .touch:where(.palm) :is(.toast, .keys) { right: 14px; } .touch:where(.palm) .prompt { right: 320px; } } /* here the button to talk comes up as far as that */
-@media (orientation: portrait) and (max-width: 340px) { .touch:where(.palm) .toast.tuner { top: 114px; right: 10px; } .extras { gap: 2px; } .extras button { width: 40px; } .touch .stats b { font-size: 22px; } }
+@media (orientation: portrait) and (max-width: 389px) { .extras { right: 10px; gap: 3px; } }
+@media (orientation: portrait) and (max-width: 340px) { .extras { gap: 2px; } .extras button { width: 40px; } .touch .stats b { font-size: 22px; } }
 
 /* the black screen between the menu and the street */
 .door { --cab: #ffc400; --ink: #16150f; position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow-y: auto; background: #0b0b0a; color: #f3eee0; font-family: var(--text); visibility: hidden; opacity: 0; transition: opacity .7s, visibility 0s .7s; pointer-events: auto; }

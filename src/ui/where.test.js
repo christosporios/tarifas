@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chrome, named, outside, posted, system } from './where.js';
+import { chrome, closed, named, other, outside, posted, said, system } from './where.js';
 
 test('an app is called by its name on Android too, where all of them say that they are a web view', () => {
   const android = (more) => `Mozilla/5.0 (Linux; Android 14; SM-A546B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 ${more}`;
@@ -34,4 +34,14 @@ test('whoever plays on a computer in a browser made of Chrome is told where its 
   assert.deepEqual([system(pc()), system(pc(' Edg/159.0.0.0')), system(pc(' OPR/142.0.0.0')), system(pc(), {})], ['chrome', 'edge', 'opera', 'brave'].map((b) => b + '://settings/system'));
   const others = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36'];
   assert.deepEqual(others.map((ua) => system(ua)), ['', '', '']);
+});
+test('the other browsers on an iPhone have a name, Safari and those elsewhere have none', () => {
+  const apple = (what) => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${what} Mobile/15E148 Safari/604.1`;
+  assert.deepEqual([...['CriOS/159.0', 'FxiOS/140.0', 'EdgiOS/143.0', 'OPT/6.0', 'Version/26.1'].map(apple), 'Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0.0.0 Mobile Safari/537.36'].map(other), ['Chrome', 'Firefox', 'Edge', 'Opera', undefined, undefined]);
+});
+test('a closed microphone is known before anybody pays, also in a browser that does not tell', async () => {
+  const seen = [await closed()];
+  said(true), seen.push(await closed());
+  said(false), seen.push(await closed());
+  assert.deepEqual(seen, [false, true, false]);
 });

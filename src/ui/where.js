@@ -6,6 +6,9 @@ export const APP = named(ua);
 const ANDROID = /Android/.test(ua), APPLE = /iPhone|iPad/.test(ua);
 /** And every other browser on an iPhone or an iPad, which is Safari inside. An iPad says that it is a Mac. */
 export const SAFARI = /^Apple/.test(navigator.vendor);
+/** Which of those it is. The phone itself may keep the microphone from any of them, and then it says no without having asked anybody. */
+export const other = (ua) => ({ CriOS: 'Chrome', FxiOS: 'Firefox', EdgiOS: 'Edge', OPT: 'Opera' })[ua.match(/(CriOS|FxiOS|EdgiOS|OPT)\//)?.[1]];
+const OTHER = other(ua);
 /** Where the browsers made of Chrome have the switch for the graphics card, on a computer. No page may open that address: it has to be typed. Others keep it elsewhere, so nothing for them. */
 export const system = (ua, brave) => (/Mobile|Android/.test(ua) || !/Chrome\//.test(ua) ? '' : `${/Edg\//.test(ua) ? 'edge' : /OPR\//.test(ua) ? 'opera' : brave ? 'brave' : 'chrome'}://settings/system`);
 export const SYSTEM = system(ua, navigator.brave);
@@ -33,6 +36,13 @@ export function outside(app, android = ANDROID, code) {
   const plain = String(u);
   if (android) return { plain, code, to: intent(u), name: 'στον Chrome' };
   return app === 'Instagram' ? { plain, code, to: `instagram://extbrowser/?url=${encodeURIComponent(plain)}`, name: 'στον browser' } : { plain, code, to: 'x-safari-' + plain, name: 'στο Safari' };
+}
+/** The same out of wherever the microphone does not work and another browser may have it, or nothing. */
+export const elsewhere = (code) => (APP ? !DEAF && outside(APP, ANDROID, code) : OTHER && outside(OTHER, false, code));
+/** Goes there. Whoever still looks at this page some seconds later did not get out by it: then tell(how) says how to do it by hand. */
+export function leave({ to, code, name }, tell) {
+  location.href = to;
+  setTimeout(() => document.hidden || tell(`Δεν άνοιξε; Γράψτε ${location.host.replace(/^www\./, '')} ${name}${code ? ` και βάλτε στο «Έχω κωδικό» το ${code}` : ''}.`), 3000);
 }
 
 let from;
@@ -64,10 +74,17 @@ export function beforehand(known) {
   if (APP && APPLE) return 'Παίζεται με τη φωνή σας. Αν δεν σας ζητηθεί το μικρόφωνο, ανοίξτε τη σελίδα στο Safari από το μενού της εφαρμογής.';
   return known ? 'Θα σας ζητηθεί το μικρόφωνο.' : 'Παίζεται με τη φωνή σας. Θα σας ζητηθεί το μικρόφωνο.';
 }
-/** And when the browser has said no. */
-export function refused() {
+let shut = false;
+/** Whether it was refused on this page. */
+export const said = (no) => void (shut = no);
+/** Whether there is no use in asking for the microphone. Nobody is asked anything for this, and some browsers do not know. */
+export const closed = async () => shut || (await navigator.permissions?.query({ name: 'microphone' }).catch(() => null))?.state === 'denied';
+/** What to do when the browser has said no. paying: they have not asked for it yet, and are about to pay for talking. */
+export function refused(paying) {
   if (APP && APPLE) return 'Αυτή η εφαρμογή δεν δίνει το μικρόφωνο. Ανοίξτε τη σελίδα στο Safari από το μενού της εφαρμογής.';
   if (DEAF) return 'Αυτή η εφαρμογή δεν δίνει το μικρόφωνο. Ανοίξτε τη σελίδα στον Chrome.';
+  if (OTHER) return `Το ${/iPhone/.test(ua) ? 'iPhone' : 'iPad'} δεν δίνει το μικρόφωνο στον ${OTHER}. Ανοίξτε το από τις Ρυθμίσεις του, εκεί που λέει ${OTHER}, ή παίξτε στο Safari.`;
+  if (paying) return `Η κουβέντα θέλει μικρόφωνο, και εδώ είναι κλειστό. ${APPLE ? 'Ανανεώστε τη σελίδα και πατήστε «Να επιτρέπεται» όταν σας ζητηθεί.' : `Ανοίξτε το από το εικονίδιο ${ANDROID ? 'αριστερά από τη' : 'δίπλα στη'} διεύθυνση της σελίδας.`}`;
   if (APPLE) return 'Η κουβέντα θέλει μικρόφωνο. Ανανεώστε τη σελίδα, πατήστε ξανά το κουμπί και μετά «Να επιτρέπεται».';
   if (ANDROID) return 'Η κουβέντα θέλει μικρόφωνο. Πατήστε το εικονίδιο αριστερά από τη διεύθυνση της σελίδας, ανοίξτε το μικρόφωνο στις άδειες και πατήστε ξανά.';
   return 'Η κουβέντα θέλει μικρόφωνο. Επιτρέψτε το από το εικονίδιο δίπλα στη διεύθυνση της σελίδας και πατήστε ξανά.';
