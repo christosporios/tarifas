@@ -39,10 +39,10 @@ export async function money(days: number): Promise<{ list: Day[]; since: string 
   const [sales, used, [{ since }]] = await Promise.all([
     rows<{ day: string; sold: number; cents: number }>(sql`
       select to_char(d, 'YYYY-MM-DD') as day, count(p.id)::int as sold, coalesce(sum(p.cents), 0)::int as cents from generate_series(${today} - ${days - 1}::int, ${today}, interval '1 day') d
-      left join passes p on p.kind = 'paid' and p.refunded_at is null and (p.created_at at time zone 'Europe/Athens')::date = d::date group by d order by d`),
+      left join passes p on p.kind in ('paid', 'pack') and p.refunded_at is null and (p.created_at at time zone 'Europe/Athens')::date = d::date group by d order by d`),
     rows<{ day: string; key: string; n: number }>(sql`select to_char(day, 'YYYY-MM-DD') as day, key, n from (select day, key, n from usage where key like 'used:%' union all ${heard}) u where day > ${today} - ${days}::int`),
     rows<{ since: string | null }>(sql`
-      select to_char(least((select min(day) from usage where key like 'used:%'), (select min((created_at at time zone 'Europe/Athens')::date) from passes where kind = 'paid')), 'YYYY-MM-DD') as since`),
+      select to_char(least((select min(day) from usage where key like 'used:%'), (select min((created_at at time zone 'Europe/Athens')::date) from passes where kind in ('paid', 'pack'))), 'YYYY-MM-DD') as since`),
   ]);
   const by = Map.groupBy(used, (u) => u.day);
   return {

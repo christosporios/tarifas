@@ -54,21 +54,35 @@ const LIMITS = {
   turn: [150, 900], ear: [250, 1500], speak: [150, 900], judge: [100, 600], ride: [400, 2400],
 } as const;
 export type Kind = keyof typeof LIMITS;
-/** Where the answers of one pass are counted. day: when it was made. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. */
-export type Pot = { id: string; day: string; free: boolean };
-/** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good. at: when the books said so. */
+/** Where the answers of one pass are counted, or those that were bought on top. day: when it was made. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. answers: how many it is good for. null: for PAYING. */
+export type Pot = { id: string; day: string; free: boolean; answers: number | null };
+/** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good, and last what was bought on top, which is never over. at: when the books said so. */
 export type Paid = { id: string; code: string | null; until: number; fine?: number; free: boolean; pots: Pot[]; at: number };
-/** What a pass is good for, in shares of one player for a day: one that was paid for altogether, a free one every day. Whoever has one can always play, so nobody is meant to get there:
+/** What a pass is good for that was sold before one bought answers by number, in shares of one player for a day, and every day one that was given. Nobody was meant to get there:
     1500 answers are twelve hours of talking without a break. It is for a program that talks, or a pass that is passed around. */
 const PAYER = 10;
 export const PAYING = LIMITS.turn[0] * PAYER;
+const MORE = 300;
+/** How often a pass is good for the other things, with so many answers. They cost less and nobody has bought them by number, so they must not run out while there are answers: hence as many for each as ever, and MORE. Rides are only written down. */
+const share = (kind: Kind, answers: number) => (kind === 'turn' ? answers : kind === 'ride' ? LIMITS.ride[0] * PAYER : Math.round((LIMITS[kind][0] / LIMITS.turn[0]) * answers) + MORE);
 
-/** Where the next answer is counted, and under which day: in the first of their passes that has some left, or else the last. */
+/** Where they are counted, in that order: under which day, how many there have been and how many there can be. */
+async function counts(paid: Paid, kind: Kind) {
+  const all = paid.pots.map((p) => ({ key: `${p.free ? 'friend' : 'paid'}:${p.id}:${kind}`, day: p.free ? today : sql`${p.day}::date`, most: share(kind, p.answers ?? PAYING) }));
+  const used = new Map((await rows<{ key: string; n: number }>(sql`select key, n from usage where ${or(...all.map((p) => sql`(day = ${p.day} and key = ${p.key})`))}`)).map((u) => [u.key, u.n]));
+  return all.map((p) => ({ ...p, n: used.get(p.key) || 0 }));
+}
+/** Where the next one is counted: in the first of their passes that has some left, or else the last. */
 async function purse(paid: Paid, kind: Kind) {
-  const all = paid.pots.map((p) => ({ key: `${p.free ? 'friend' : 'paid'}:${p.id}:${kind}`, day: p.free ? today : sql`${p.day}::date` }));
-  if (all.length < 2) return all[0];
-  const full = await rows<{ key: string }>(sql`select key from usage where n >= ${LIMITS[kind][0] * PAYER}::int and (${or(...all.map((p) => sql`(day = ${p.day} and key = ${p.key})`))})`);
-  return all.find((p) => !full.some((f) => f.key === p.key)) || all.at(-1)!;
+  const all = await counts(paid, kind);
+  return all.find((p) => p.n < p.most) || all.at(-1)!;
+}
+/** How many answers somebody has left, in all that they have. */
+export const left = async (paid: Paid) => (await counts(paid, 'turn')).reduce((sum, p) => sum + Math.max(0, p.most - p.n), 0);
+/** No passenger answered, and that was our fault: it does not count. The last one was taken from the last that has any. */
+export async function undo(paid: Paid) {
+  const last = (await counts(paid, 'turn')).findLast((p) => p.n > 0);
+  if (last) await rows(sql`update usage set n = n - 1 where day = ${last.day} and key = ${last.key} and n > 0 returning n`);
 }
 
 /** Counts one more. 'you': this player has had enough. 'off': passengers only talk to those with a pass or keys of their own. What is refused is not counted. A ride is written down for anybody.
@@ -78,7 +92,7 @@ export async function limited(kind: Kind, player: string, headers: Headers, { ow
   const [one, address] = LIMITS[kind].map((n) => (own ? n * 10 : paid ? n * PAYER : n)), what = own ? `own-${kind}` : paid ? `paid-${kind}` : kind;
   const each = paid && !own ? 2e9 : one; // their passes have limits of their own: whoever has used one up and pays again goes on at once
   let pot = `all:${what}`, most = 2e9, when = today; // these are only counted
-  if (paid && !own) ({ key: pot, day: when } = await purse(paid, kind)), (most = one); // for as long as it is good, also past midnight
+  if (paid && !own) ({ key: pot, day: when, most } = await purse(paid, kind)); // for as long as it is good, also past midnight
   const add = (k: string, max: number, after = sql`true`, day = today) => sql`insert into usage (day, key, n) select ${day}, ${k}, 1 where ${after} on conflict (day, key) do update set n = usage.n + 1 where usage.n < ${max}::int returning 1`;
   const [r] = await rows<{ you: number; pot: number }>(sql`
     with a as (${add(`player:${player}:${what}`, each)}), b as (${add(`ip:${where(headers)}:${what}`, address, sql`exists (select from a)`)}), c as (${add(pot, most, sql`exists (select from b)`, when)})
@@ -112,15 +126,12 @@ export async function ranDry(account: 'claude' | 'voice', now = Date.now()) {
     if (more > 0) await longer(t, more, at);
   });
 }
-/** Why somebody cannot talk now, if that is so, without counting: they have used up their pass, an account of ours is empty, or they have no pass. */
-export async function closed(paid: Paid | null): Promise<'you' | 'dry' | 'off' | null> {
-  const pot = paid && (await purse(paid, 'turn'));
-  const [r] = await rows<{ pass: number | null; dry: number | null }>(sql`
-    select (select n from usage where day = ${pot ? pot.day : sql`null`} and key = ${pot && pot.key}) as pass, (select max(n) from usage where day >= ${today} - 1 and key like 'dry:%') as dry`);
-  if (paid) return (r.pass || 0) >= PAYING ? 'you' : empty(r.dry);
-  return empty(r.dry) || 'off';
+/** Why somebody cannot talk now, if that is so, without counting: they have used up their pass, an account of ours is empty, or they have no pass. has: how many answers they have left, for whoever has asked already. */
+export async function closed(paid: Paid | null, has?: number): Promise<'you' | 'dry' | 'off' | null> {
+  if (paid && !(has ?? (await left(paid)))) return 'you';
+  const [{ since }] = await rows<{ since: number | null }>(sql`select max(n) as since from usage where day >= ${today} - 1 and key like 'dry:%'`);
+  return Date.now() / 60e3 - (since || 0) < REST ? 'dry' : paid ? null : 'off';
 }
-const empty = (since: number | null) => (Date.now() / 60e3 - (since || 0) < REST ? 'dry' : null);
 /** Too much from one address in a day to be people: shifts, new players on their way to the city, letters of notes, visits to the till, tills opened there, codes that do not exist, stories that we pass on to be written down, and programs that want to be let into /admin or register for it (lib/connect.ts). */
 const CROWD = { start: 3000, join: 3000, log: 8e6, keys: 60, pay: 3000, till: 150, code: 150, hear: 3000, connect: 200, register: 30 };
 export async function crowded(headers: Headers, what: keyof typeof CROWD = 'start', n = 1) {

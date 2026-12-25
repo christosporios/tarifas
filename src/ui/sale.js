@@ -1,7 +1,7 @@
-// The two pages about what one can buy: what it is like to talk to the passengers, and what the better cab has. Only downloaded where something is for sale, with their texts, their looks and their pictures.
+// The pages about what one can buy: what it is like to talk to the passengers, what the better cab has, and, for whoever has a pass, more answers. Only downloaded where something is for sale, with their texts, their looks and their pictures.
 import { file } from '../files.js';
 import { CREST, euro } from './bits.js';
-import { either, lasts } from '../game/lasts.js';
+import { either, lasts, remain } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { euros } from './pay.js';
 
@@ -21,8 +21,9 @@ const PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path cla
 /** What people ask themselves before they press it. The next page has Stripe's form, and shows whichever of these the browser has. */
 const HOW = 'Με κάρτα, Apple Pay ή Google Pay, μία φορά. Δεν είναι συνδρομή.';
 const TERMS = '<a href="/oroi" target="_blank">Όροι</a>';
-/** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. also: what stands under them. */
-const foot = (passes, more, also = '') => `<footer>${passes.length > 1 ? `<div class="pick">${passes.map((p) => `<button class="pay" data-hours="${p.hours}"><b>${lasts(p.hours)}</b><span>${euros(p.cents)}</span></button>`).join('')}</div>` : passes.map((p) => `<button class="pay" data-hours="${p.hours}"><b>Πάρτε το</b><span>${euros(p.cents)}</span><small>${lasts(p.hours)}</small></button>`).join('')}${also}<p class="wrong" role="status"></p><p class="small"><b>${HOW}</b> ${more}</p></footer>`;
+const has = (p) => `${p.answers} απαντήσεις`;
+/** list: passes, or packs of answers. With more than one, each has a button that says what it is, and pressing it is the choice. also: what stands under them. */
+const foot = (list, more, also = '') => `<footer>${list.length > 1 ? `<div class="pick">${list.map((p) => `<button class="pay"><b>${p.hours ? lasts(p.hours) : p.answers}</b><span>${euros(p.cents)}</span><small>${p.hours ? has(p) : 'απαντήσεις'}</small></button>`).join('')}</div>` : list.map((p) => `<button class="pay"><b>${p.hours ? 'Πάρτε το' : has(p)}</b><span>${euros(p.cents)}</span>${p.hours ? `<small>${lasts(p.hours)}</small>` : ''}</button>`).join('')}${also}<p class="wrong" role="status"></p><p class="small"><b>${HOW}</b> ${more}</p></footer>`;
 
 const PAGES = {
   talk: ({ passes, plain }) => `<div class="page">
@@ -37,6 +38,7 @@ const PAGES = {
     <ul>
       <li><b>Τιπ ως 3 φορές την κούρσα</b> για μια καλή ιστορία.</li>
       ${plain ? '<li><b>Χωρίς ουρά.</b> Μπαίνετε αμέσως, όσοι κι αν περιμένουν.</li>' : ''}
+      <li><b>${passes.map((p) => p.answers).join(' ή ')} απαντήσεις.</b> Μία φεύγει κάθε φορά που σας απαντάει πελάτης. Αν τελειώσουν, παίρνετε κι άλλες μέσα στο παιχνίδι.</li>
       <li><b>${either(passes)}, όσο θέλετε.</b> Η άδεια μένει δική σας και αν λείψετε, και με τον κωδικό σας παίζετε και από άλλη συσκευή.</li>
     </ul></div>
     ${foot(passes, `Όσα λέτε στους πελάτες γράφονται σε κείμενο και τα κρατάμε. <a href="/aporrito" target="_blank">Τι κρατάμε</a> ${TERMS}`, TICKET)}`,
@@ -52,10 +54,20 @@ const PAGES = {
     </dl>
     <ul><li>Χρυσό κομπολόι</li><li>Αστέρι στο καπό</li><li>Δέρμα με χρυσή ραφή</li><li>Κασετίνα στο ταμπλό</li></ul>
     ${paid || !passes ? '' : `<div class="too"><h3>Μαζί και όλο το απλό πάσο</h3>
-      <ul><li>Κουβέντα με τους πελάτες</li><li>Τιπ ως 3 φορές την κούρσα</li><li>Χωρίς ουρά, μπαίνετε αμέσως</li><li>Κωδικός για άλλη συσκευή</li></ul>
+      <ul><li>Κουβέντα με τους πελάτες, ${has(fine)}</li><li>Τιπ ως 3 φορές την κούρσα</li><li>Χωρίς ουρά, μπαίνετε αμέσως</li><li>Κωδικός για άλλη συσκευή</li></ul>
       <button class="to">Μου φτάνει αυτό</button></div>`}</div>
-    ${foot([fine], paid ? `Οι ${lasts(fine.hours)} αρχίζουν τώρα. Όσες ώρες σας μένουν από το απλό πάσο συνεχίζουν μετά. ${TERMS}` : `Οι ${lasts(fine.hours)} αρχίζουν μόλις πληρώσετε. ${TERMS}`)}`,
+    ${foot([fine], paid ? `Οι ${lasts(fine.hours)} αρχίζουν τώρα, με ${has(fine)} ακόμη. Όσες ώρες σας μένουν από το απλό πάσο συνεχίζουν μετά. ${TERMS}` : `Οι ${lasts(fine.hours)} αρχίζουν μόλις πληρώσετε. ${TERMS}`)}`,
+  pack: ({ packs, paid }) => `<div class="page">
+    <h2>Κι άλλες απαντήσεις</h2>
+    <p class="lead">${remain(paid.left)}. Μία φεύγει κάθε φορά που σας απαντάει πελάτης.</p>
+    <ul>
+      <li><b>Δεν λήγουν.</b> Όσες δεν ξοδέψετε σας περιμένουν στο επόμενο πάσο.</li>
+      <li><b>Ένα λεπτό η μία.</b> Σχεδόν όσο κοστίζουν και σε εμάς.</li>
+    </ul></div>
+    ${foot(packs, TERMS)}`,
 };
+/** What each of those pages sells, in the order of its buttons. */
+const SELLS = { talk: (can) => can.passes, fine: (can) => [{ ...can.fine, fine: true }], pack: (can) => can.packs };
 
 const LOOKS = `
 .sheet footer { display: grid; gap: 7px; padding: 14px calc(3vh + 34px) max(16px, env(safe-area-inset-bottom)) var(--in); }
@@ -65,6 +77,7 @@ const LOOKS = `
 /* one of them for each length */
 .sheet .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sheet .pick .pay { flex-wrap: wrap; align-content: center; gap: 0 10px; padding: 9px 18px; line-height: 1.25; }
+.sheet .pick small { flex: 1 0 100%; text-align: left; }
 .sheet .pick b { flex: 1 0 auto; white-space: nowrap; }
 .sheet .ticket { margin-top: 3px; }
 .sheet .pay:disabled { cursor: default; opacity: .7; }
@@ -74,11 +87,11 @@ const LOOKS = `
 .sheet .to { margin: 10px 0 0; padding: 8px 0; border: 0; background: none; color: inherit; font: 600 15px var(--text); cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .sheet .page > ul { margin: 20px 0 0; padding: 0; list-style: none; }
 
-.sheet.talk { background: #fffdf4; color: var(--ink); }
-.sheet.talk h2 { color: var(--red); }
-.sheet.talk .pay { background: var(--ink); color: var(--cab); }
-.sheet.talk .pay:hover:not(:disabled) { background: var(--red); color: #fff; }
-.sheet.talk footer { border-top: 2px solid var(--ink); }
+.sheet:is(.talk, .pack) { background: #fffdf4; color: var(--ink); }
+.sheet:is(.talk, .pack) h2 { color: var(--red); }
+.sheet:is(.talk, .pack) .pay { background: var(--ink); color: var(--cab); }
+.sheet:is(.talk, .pack) .pay:hover:not(:disabled) { background: var(--red); color: #fff; }
+.sheet:is(.talk, .pack) footer { border-top: 2px solid var(--ink); }
 .try { display: grid; gap: 8px; margin: 20px 0 0; }
 .try > p { margin: 6px 0 0; font-weight: 700; }
 .try q { quotes: '«' '»'; text-wrap: pretty; }
@@ -103,8 +116,8 @@ const LOOKS = `
 .slip p:first-child { display: block; padding-top: 11px; font: 700 15px/1.35 var(--text); }
 .slip p:last-child { margin-top: 4px; padding-bottom: 11px; font-weight: 700; font-size: 15px; }
 .slip hr { margin: 9px 16px; border: 0; border-top: 1px dashed #8b8879; }
-.sheet.talk .page > ul { display: grid; gap: 9px; font-size: 15px; line-height: 1.4; }
-.sheet.talk .page > ul b { font-weight: 900; }
+.sheet:is(.talk, .pack) .page > ul { display: grid; gap: 9px; font-size: 15px; line-height: 1.4; }
+.sheet:is(.talk, .pack) .page > ul b { font-weight: 900; }
 
 .sheet.fine { --gold: #e3c07a; --cream: #f3e9d2; --beads: min(53vh, (var(--edge) - var(--left)) * .72); --clear: calc(var(--edge) - var(--left) - var(--beads) * .28); --big: clamp(40px, min(8.8vh, var(--clear) / 7.1), 84px); background: radial-gradient(120% 70% at 78% 0, #2b43ad, #1c2682 46%, #12124a); color: var(--cream); }
 .sheet.fine::before { content: ''; position: absolute; z-index: 1; inset: 7px 0; border: 3px double var(--gold); border-width: 3px 0; pointer-events: none; }
@@ -162,24 +175,24 @@ let looks;
 /** Opens one of them out of the button `from`. can: what the server says. plain in it: the passengers do not answer them. use(what): counts. buy(what, from): the way to pay, and says why if there is none. */
 export function sale(kind, from, sheets, can, use, buy) {
   looks ??= document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LOOKS }));
-  const e = sheets.show(kind, from, PAGES[kind](can)), fine = kind === 'fine', all = [...e.querySelectorAll('.pay')], wrong = e.querySelector('.wrong'), to = e.querySelector('.to, .ticket');
-  if (!fine) finer(e, can.fine);
+  const e = sheets.show(kind, from, PAGES[kind](can)), fine = kind === 'fine', list = SELLS[kind](can), all = [...e.querySelectorAll('.pay')], wrong = e.querySelector('.wrong'), to = e.querySelector('.to, .ticket');
+  if (kind === 'talk') finer(e, can.fine);
   const beads = e.querySelector('.beads'), page = e.querySelector('.page');
   if (beads) page.onscroll = () => (beads.style.translate = `0 ${-page.scrollTop}px`); // they belong to the page and go up with it, or they would hang over its words
   use('sale ' + kind);
-  for (const b of all) b.onclick = async () => {
-    const { hours } = b.dataset, was = b.firstChild.textContent;
-    use(`sale pay ${kind}${fine ? '' : ' ' + hours}`);
+  for (const [i, b] of all.entries()) b.onclick = async () => {
+    const what = list[i], was = b.firstChild.textContent;
+    use(`sale pay ${kind}${fine ? '' : ' ' + (what.hours || what.answers)}`);
     for (const o of all) o.disabled = true;
     wrong.textContent = '';
     b.firstChild.textContent = all.length > 1 ? 'Ανοίγει…' : 'Ανοίγει η πληρωμή…';
-    wrong.textContent = await buy(fine ? 'fine' : can.passes.find((p) => p.hours === +hours), b);
+    wrong.textContent = await buy(what, b);
     if (!wrong.textContent) return; // they have paid, or thought better of it, and this page is gone
     for (const o of all) o.disabled = false;
     b.firstChild.textContent = was;
   };
   if (to) to.onclick = () => (hush(), sale(fine ? 'talk' : 'fine', to, sheets, can, use, buy));
-  if (!fine) talk(e, use);
+  if (kind === 'talk') talk(e, use);
 }
 
 let sound; // one of them at a time

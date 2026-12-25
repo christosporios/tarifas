@@ -1,4 +1,4 @@
-// A pass, bought in the middle of a shift: the same pages as behind the menu, over the street. Meanwhile the cab stands and the passenger waits, and afterwards the ride goes on with somebody who hears what one says.
+// A pass, or more answers, bought in the middle of a shift: the same pages as behind the menu, over the street. Meanwhile the cab stands and the passenger waits, and afterwards the ride goes on with somebody who hears what one says.
 import { buy } from '../ui/pay.js';
 import { Sheets } from '../ui/sheet.js';
 
@@ -13,8 +13,8 @@ export class Shop {
   }
   /** at: what they have pressed, which is also what the page grows out of. */
   async open([from, at]) {
-    const { hud, fares, record } = this.g, { talk } = fares;
-    if (hud.card || !talk.price) return;
+    const { hud, fares, record } = this.g, { talk } = fares, { wants } = talk;
+    if (hud.card || !wants) return;
     let rested = false, since = 0;
     this.opened = performance.now();
     this.by = 'back';
@@ -29,11 +29,11 @@ export class Shop {
         if (performance.now() - since > HELD) (this.by = 'gas'), card.close();
       },
     });
-    record.note('shop', { at, ride: !!fares.ride });
+    record.note('shop', { at, ride: !!fares.ride, ...(wants === 'pack' && { left: talk.left }) });
     const { sale } = await import('../ui/sale.js').catch(() => ({}));
     if (hud.card !== card) return; // and they have not waited for it
     if (!sale) return (hud.card = null), hud.toast('Δεν άνοιξε. Δοκιμάστε ξανά σε λίγο.');
-    sale('talk', from, this.sheets, talk.can, (id) => record.use(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
+    sale(wants, from, this.sheets, talk.can, (id) => record.use(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
     const { e } = this.sheets;
     e.tabIndex = -1;
     e.style.outline = 'none';

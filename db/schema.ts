@@ -154,10 +154,11 @@ export const passes = pgTable('passes', {
   id: text().primaryKey(), // of the Checkout Session at Stripe, or one of ours if nobody paid for it
   code: text().unique(), // what one types in to take the pass to a browser. See lib/codes.ts
   mine: text().unique(), // of a prize, whose code many have seen: another one, for whoever was the first to type that in. Only they see it
-  kind: text().notNull().default('paid'), // or friend, press, gift, prize, test
+  kind: text().notNull().default('paid'), // or friend, press, gift, prize, test. pack: only answers, for whoever has one of the others. It has no code and no hours, and `until` stays empty
   fine: boolean().notNull().default(false), // the finer of the two passes (src/game/fine.js). A version from before there were two leaves it out, and gives a plain one
   name: text(), // who it is for, if an admin gave it
   hours: integer().notNull().default(24), // how long it is good for, from when it is first used
+  answers: integer(), // how often the passengers answer with it. null: as with all that were sold before one bought them by number, and with those that were given (PAYING in lib/guard.ts)
   playerId: uuid('player_id'), // who has it now. Not tied to `players`: the payment stays on the books also after they have had everything else deleted, under a number that is nobody's
   createdAt: now('created_at'),
   until: timestamp({ withTimezone: true }), // its own hours come after those of the others that its player has and that end sooner (lib/hours.ts). null: nobody has used it yet

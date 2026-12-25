@@ -82,7 +82,7 @@ export class Licence {
     this.door.close();
     extra?.begin();
   }
-  /** Goes to pay, to be in at once. what: 'fine', or which of the plain ones. The city keeps the place in the queue meanwhile. */
+  /** Goes to pay, to be in at once. what: which of the passes. The city keeps the place in the queue meanwhile. */
   async pay(what) {
     if (this.paying) return;
     this.paying = what;

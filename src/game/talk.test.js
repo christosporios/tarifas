@@ -247,3 +247,36 @@ test('five minutes before that they are told, once for each pass', () => {
   far.t.update(0.1, 500);
   assert.deepEqual(far.toasts, []);
 });
+/** Somebody with a pass, and so many answers left of it. */
+function buyer(left, packs = [{ answers: 350, cents: 350 }, { answers: 575, cents: 550 }]) {
+  const { t, notes } = set({ think: true }), toasts = [], seen = [], ride = { ...rider('anna'), person: {} };
+  Object.assign(t.can, { hear: true, speak: true, paid: { until: Date.now() + 1e9, left }, packs });
+  Object.assign(t.g, { touch: true, first: { on: false }, hud: { toast: (s) => toasts.push(s), plain() {}, offers: (...o) => seen.push(o), mic: (...m) => seen.push(m), thirst() {}, advice() {} } });
+  Object.assign(t, { mic: { open() {} }, looked: 0, state: 'idle' }), Object.assign(t.f, { ride, hush: 1, queue: [], answers: {}, tape: { stop() {} } });
+  return { t, notes, toasts, seen, see: () => (t.update(0.1, 900), seen.at(-1)) };
+}
+test('how many answers are left stands there once they are few, and is said once', () => {
+  const { t, toasts, see } = buyer(22);
+  assert.deepEqual([see(), t.wants, t.price], [['idle', 'Tap', undefined, null], null, null]);
+  t.count(21), t.count(20), t.count(19);
+  assert.deepEqual([toasts, see(), t.wants, t.price], [['Σας μένουν 20 απαντήσεις.'], ['idle', 'Tap', undefined, 19], 'pack', '3,50\u00a0€']);
+  assert.equal(t.offers(9), false, 'they can still talk: the button for that stays where it is');
+  assert.equal(buyer(undefined).t.left, Infinity, 'a code that was given, or a server from before');
+});
+test('after the last answer nobody waits for another story: there is a way to more, and on a phone it stays', () => {
+  const { t, notes, toasts, seen, see } = buyer(1);
+  t.count(0), t.enough({ message: 'enough', who: 'you' });
+  assert.deepEqual([t.on, t.plain, t.wants, notes.at(-1), toasts], [false, true, 'pack', ['enough', 'you'], ['Οι απαντήσεις σας τελείωσαν. Η βάρδιά σας συνεχίζεται.']]);
+  assert.deepEqual(seen.at(-1), ['3,50\u00a0€', undefined, true]);
+  t.chance = 0;
+  assert.deepEqual(see(), ['spent', 'Tap']);
+});
+test('what nobody can give now is not sold, and a code that was given says what it always said', () => {
+  const { t, seen } = buyer(3);
+  t.enough({ message: 'enough', who: 'dry' });
+  assert.deepEqual([t.wants, t.price, seen.filter((s) => s[2] === true)], [null, null, []]);
+  const free = buyer(undefined, undefined);
+  delete free.t.can.packs;
+  free.t.enough({ message: 'enough', who: 'you' });
+  assert.deepEqual([free.toasts, free.t.wants], [['Για σήμερα τα είπατε όλα. Η βάρδιά σας συνεχίζεται.'], null]);
+});

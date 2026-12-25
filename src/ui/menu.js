@@ -1,7 +1,7 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { called, driver } from '../game/driver.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
-import { lasts } from '../game/lasts.js';
+import { LOW, lasts, remain } from '../game/lasts.js';
 import { CALM, fell, restarted } from '../level.js';
 import { CREST, bare, buttonList, cap, el, esc, euro, keyList } from './bits.js';
 import { put } from './cabs.js';
@@ -200,7 +200,7 @@ export class Menu {
     m.classList.toggle('mute', !think && !plain);
     m.classList.toggle('mine', !!own);
     this.hud.onAir?.(air, m);
-    this.pass(paid, think);
+    this.pass(can);
     this.offer(can);
     this.at('.pal').textContent = paid ? '' : told || sentWord();
     this.at('[data-page=code]').hidden = !!paid || DEAF;
@@ -217,17 +217,19 @@ export class Menu {
     history.replaceState(history.state, '', location.pathname + location.search);
     if (!this.gone && !this.sheets.e && paid?.code !== code) this.page('code', this.at('.start'), code);
   }
-  /** What they have paid for, or were given: until when, and the code that brings it to another device. */
-  pass(paid, think) {
+  /** What they have paid for, or were given: until when, how many answers are left if they were bought by number, and the code that brings it to another device. */
+  pass({ paid, think, packs }) {
     const e = this.at('.pass');
     e.hidden = !paid;
     if (!paid) return;
-    const { name, code, until, fine } = paid;
+    const { name, code, until, fine, left } = paid;
     e.classList.toggle('fine', !!name);
     e.innerHTML = `<p><b>${name ? CREST + esc(name) : think ? 'Παίζετε με κουβέντα' : 'Παίζετε χωρίς ουρά'}</b><span>ως ${till(name ? fine : until)}</span></p>
+      ${left === undefined ? '' : `<p class="left">${remain(left)}.${packs && left <= LOW ? ' <button>Πάρτε κι άλλες</button>' : ''}</p>`}
       ${name && until - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(until)}.</p>` : ''}
       ${code ? `<div><span>Κωδικός για άλλη συσκευή</span><strong>${esc(code)}</strong><button>Αντιγραφή</button></div>` : ''}`;
-    const b = e.querySelector('button');
+    const b = e.querySelector(':scope > div button'), more = e.querySelector('.left button');
+    if (more) more.onclick = () => this.sells('pack', more);
     if (b) b.onclick = async () => {
       if (!(await navigator.clipboard?.writeText(code).then(() => true, () => false))) return void prompt('Ο κωδικός σας:', code);
       b.textContent = 'Αντιγράφηκε';
@@ -245,14 +247,18 @@ export class Menu {
     into.className = 'tickets ' + (list.length === 1 ? 'one' : 'two');
     into.innerHTML = list.map((t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${t.from ? '<small>από</small> ' : ''}${euros(t.price)}</strong><small>${t.hours}</small></em></button>`).join('');
     if (!list.length) return;
-    this.shop ??= import('./sale.js').catch(() => (this.shop = null)); // the next press tries again
-    void this.shop.then(early);
-    for (const b of into.children) b.onclick = async () => {
-      b.classList.add('opens');
-      const { sale } = (await (this.shop ??= import('./sale.js').catch(() => (this.shop = null)))) || {};
-      b.classList.remove('opens');
-      sale?.(b.classList.contains('fine') ? 'fine' : 'talk', b, this.sheets, this.can, (id) => this.hud.onUse?.(id), (what, from) => buy(this.hud, what, from, this.sheets));
-    };
+    void this.pages().then(early);
+    for (const b of into.children) b.onclick = () => this.sells(b.classList.contains('fine') ? 'fine' : 'talk', b);
+  }
+  pages() {
+    return (this.shop ??= import('./sale.js').catch(() => (this.shop = null))); // the next press tries again
+  }
+  /** Opens one of the pages in sale.js out of the button b. */
+  async sells(kind, b) {
+    b.classList.add('opens');
+    const { sale } = (await this.pages()) || {};
+    b.classList.remove('opens');
+    sale?.(kind, b, this.sheets, this.can, (id) => this.hud.onUse?.(id), (what, from) => buy(this.hud, what, from, this.sheets));
   }
 
   // ---- the pages behind the small buttons

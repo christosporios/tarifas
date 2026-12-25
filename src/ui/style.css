@@ -200,12 +200,15 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .pass div strong { grid-row: 2; font-size: 27px; line-height: 1.15; font-weight: 900; letter-spacing: .035em; white-space: nowrap; user-select: all; }
 .pass button { grid-area: 1 / 2 / 3; min-height: 44px; padding: 0 16px; border: 2px solid; background: none; color: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .pass button:hover { background: var(--ink); color: var(--paper); }
+.pass .left button { min-height: 0; margin: -9px 0; padding: 9px 0; border: 0; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.pass .left button:hover { background: none; color: var(--red); }
 .pass.fine { position: relative; padding-block: 18px 17px; background: linear-gradient(115deg, #17165a, #2a41a4 60%, #17165a); color: #f3e9d2; }
 .pass.fine::before { content: ''; position: absolute; inset: 5px 0; border: 3px double #e3c07a; border-width: 3px 0; pointer-events: none; }
 .pass.fine :is(b, strong) { color: #f6dda3; }
 .pass.fine > div { border-color: #e3c07a; }
 .pass.fine button { border-color: #e3c07a; color: #f6dda3; }
 .pass.fine button:hover { background: #f6dda3; color: #17165a; }
+.pass.fine .left button:hover { background: none; color: #fff; }
 
 /* the small print */
 .more { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; }

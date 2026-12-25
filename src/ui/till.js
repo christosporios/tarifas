@@ -2,6 +2,7 @@
 // Whatever keeps it from coming up, Stripe's own page is there in its place, as it always was. Only downloaded when somebody pays.
 import { esc } from './bits.js';
 import { fetchPass, go, leave, start, till as until } from './pay.js';
+import { remain } from '../game/lasts.js';
 import { fill, leave as small, whole } from './whole.js';
 
 const FROM = 'https://js.stripe.com/endive/stripe.js'; // it has to come from there
@@ -38,7 +39,7 @@ const stripe = () => (script ??= new Promise((ok, no) => {
     note(is, more): writes down how far they have come. paid(): the pass is in this browser, and gets what the server says of it now, or nothing if it does not answer. late(): the same, but the page was closed by then.
     Resolves when it is over: to nothing, or to why nobody can pay. */
 export async function till(what, from, sheets, { on = 'Εντάξει', then, note, paid, late }) {
-  const was = sheets.e, here = () => sheets.e === was;
+  const was = sheets.e, here = () => sheets.e === was, pass = !!what.hours; // or answers on top of one
   const [at, Stripe] = await Promise.all([start(what, true), stripe().catch((e) => note('blocked', { why: e.message }))]);
   if (!here()) return ''; // they have not waited for it
   if (at.wrong) return at.wrong;
@@ -92,13 +93,13 @@ export async function till(what, from, sheets, { on = 'Εντάξει', then, no
     done = true;
     note('paid', { secs: secs(), px });
     clearTimeout(slow), tall.disconnect(), drop();
-    page.innerHTML = '<h2>Πληρώθηκε.</h2><p role="status">Μια στιγμή, βγαίνει το πάσο σας…</p>';
-    const { is, says, can } = await fetched(AGAIN), { until: end, code } = can?.paid || {};
+    page.innerHTML = `<h2>Πληρώθηκε.</h2><p role="status">Μια στιγμή, ${pass ? 'βγαίνει το πάσο σας' : 'έρχονται οι απαντήσεις'}…</p>`;
+    const { is, says, can } = await fetched(AGAIN), { until: end, code, left } = can?.paid || {}, yours = pass ? 'Το πάσο είναι δικό σας' : 'Οι απαντήσεις είναι δικές σας';
     note('pass', { is: is === 'ok' && !can ? 'unread' : is });
     if (!open) return can && late?.(can);
     has = can;
-    page.innerHTML = `<h2>Πληρώθηκε.</h2><p role="status">${can ? `Το πάσο είναι δικό σας${end ? `, ως ${until(end)}` : ''}.` : esc(says || 'Το πάσο είναι δικό σας, αλλά η σύνδεση κόπηκε. Ανανεώστε τη σελίδα.')}</p>
-      ${code ? `<div class="code"><span>Κωδικός για άλλη συσκευή</span><strong>${esc(code)}</strong></div>` : ''}<button class="on">${esc(can ? on : 'Πίσω')}</button>`;
+    page.innerHTML = `<h2>Πληρώθηκε.</h2><p role="status">${can ? (pass ? `${yours}${end ? `, ως ${until(end)}` : ''}.` : `${remain(left)}.`) : esc(says || `${yours}, αλλά η σύνδεση κόπηκε. Ανανεώστε τη σελίδα.`)}</p>
+      ${code && pass ? `<div class="code"><span>Κωδικός για άλλη συσκευή</span><strong>${esc(code)}</strong></div>` : ''}<button class="on">${esc(can ? on : 'Πίσω')}</button>`;
     page.querySelector('.on').onclick = () => sheets.back();
   };
 
