@@ -121,3 +121,15 @@ test('whoever is in a house is brought out after a few seconds, also without try
   push(tips, 40, 0);
   assert.equal(g.freed.length, 3);
 });
+test('whoever drives off the map is brought back at once, and again only when there was a road for it', () => {
+  const g = Object.assign(game(), { fares: { state: 'ride' }, ended: (x) => x > 100 }), tips = new Tips(g, {});
+  g.car.against = null, (g.car.x = 99);
+  push(tips, 5, 1);
+  assert.equal(g.freed.length, 0);
+  g.car.x = 120, (g.free = (by) => (g.car.x = 0, g.freed.push(by) > 0));
+  push(tips, 1, 1);
+  assert.deepEqual([g.freed, g.notes.at(-1)], [['map'], ['freed', { by: 'map', free: true, at: [120, 0] }]]);
+  g.car.x = 120, (g.free = (by) => g.freed.push(by) < 0);
+  push(tips, 11, 1);
+  assert.equal(g.freed.length, 4);
+});
