@@ -2,14 +2,14 @@
 import * as FINE from '../src/game/fine.js';
 
 export type Pass = { hours: number; cents: number; fine?: boolean };
-export const PLAIN: readonly Pass[] = [{ hours: 4, cents: 180 }, { hours: 48, cents: 350 }];
+export const PLAIN: readonly Pass[] = [{ hours: 4, cents: 190 }, { hours: 48, cents: 320 }];
 export const DEAR: Pass = { hours: FINE.HOURS, cents: FINE.CENTS, fine: true };
 
-/** What was for sale until 25 December 2026, and the short one as it was until the day before: only for pages that were opened by then and still show it. */
-const BEFORE: readonly Pass[] = [{ hours: 4, cents: 120 }, { hours: 48, cents: 270 }, { hours: 8, cents: 120 }];
-const GONE = Date.parse('2026-12-28T00:00:00+02:00'); // from then on nobody gets them any more, and they can be taken out here
+/** What was for sale until noon of 25 December 2026, with the short one as it was until the day before, and then until that evening: only for pages that were opened by then and still show it. */
+const BEFORE: readonly Pass[] = [{ hours: 4, cents: 120 }, { hours: 48, cents: 270 }, { hours: 8, cents: 120 }, { hours: 4, cents: 180 }, { hours: 48, cents: 350 }];
+const GONE = Date.parse('2026-12-29T00:00:00+02:00'); // from then on nobody gets them any more, and they can be taken out here
 
-/** What a page asked for, or null if that is not for sale. It says what it shows, hours and price. One from before 25 December 2026 says no price, and one from before one could choose no hours either: that showed the price of the longer one. */
+/** What a page asked for, or null if that is not for sale. It says what it shows, hours and price. One from before noon of 25 December 2026 says no price, and one from before one could choose no hours either: that showed the price of the longer one. */
 export function wanted({ fine, hours, cents }: { fine?: boolean; hours?: number; cents?: number }, now = Date.now()): Pass | null {
   if (fine) return DEAR;
   const before = now < GONE ? BEFORE : [];
