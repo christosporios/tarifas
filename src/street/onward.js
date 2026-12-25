@@ -61,10 +61,10 @@ export class Onward {
     const right = (x - on.x) * -Math.sin(car.h) + (z - on.z) * Math.cos(car.h);
     return on.e.hw - right;
   }
-  /** Tells the menu where on the screen the boards are. */
+  /** Tells the menu where on the screen the boards are. It is gone once somebody is getting in, and the street comes out a second time where the city sends them. */
   tell() {
     const { hud, camera } = this.g;
-    if (!this.seen) return;
+    if (!this.seen || !hud.mn) return;
     camera.updateMatrixWorld();
     const see = (x, y, z) => { _v.set(x, y, z).project(camera); return [((_v.x + 1) / 2) * innerWidth, ((1 - _v.y) / 2) * innerHeight]; };
     hud.mn.signs(this.boards.map((b) => {

@@ -85,6 +85,8 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .receipt .charge { margin-top: 10px; font-size: 11.5px; line-height: 1.4; text-wrap: balance; }
 .receipt p.charge button { display: inline-block; position: static; width: auto; min-height: 0; margin: 0; padding: 7px 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; box-shadow: none; }
 .receipt .charge kbd { margin-right: 5px; }
+.receipt .deal { font-size: 13px; }
+.receipt p.deal button { display: block; margin: 0 auto; }
 .receipt .rank { margin-top: 8px; background: var(--cab); padding: 7px; line-height: 1.35; }
 .go { background: var(--cab); color: var(--ink); border: 0; border-radius: 3px; font: 700 20px var(--text); padding: 17px 34px; cursor: pointer; }
 .go:hover:not(:disabled) { background: #ffc528; }
@@ -770,7 +772,10 @@ body:not(.gps) .with-gps { display: none !important; }
 .door .go:hover:not(:disabled) { background: #fff; }
 .door .now { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 30px; }
 .door .now button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 17px 20px; border: 0; background: #ffc400; color: #16150f; font-size: 22px; font-weight: 900; letter-spacing: -.015em; text-align: left; font-variant-numeric: tabular-nums; }
+.door .now button:only-child { grid-column: 1 / -1; }
 .door .now b { font-weight: inherit; }
+.door .now s { order: 1; margin-right: auto; font-size: 16px; font-weight: 600; }
+.door .now button:only-child s { order: 0; margin: 0 0 0 auto; }
 .door .now button:hover:not(:disabled) { background: #fff; }
 .door .now button:disabled { background: #3a2f0c; color: #fff; cursor: default; }
 .door .go:disabled { background: #3a2f0c; color: #fff; cursor: default; font-size: 17px; font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; }
