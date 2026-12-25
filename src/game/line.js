@@ -1,5 +1,8 @@
 // The line to the city server (server/index.ts): one WebSocket, which calls again by itself whenever it is cut.
-const CITY = location.protocol === 'https:' ? `wss://${location.host}/city` : `ws://${location.hostname}:5181/city`; // at home the city has a port of its own
+import { CITY } from '#here';
+import { doorOf } from '../cities/signs.js';
+
+const { path, port } = doorOf(CITY.id), DOOR = location.protocol === 'https:' ? `wss://${location.host}${path}` : `ws://${location.hostname}:${port}${path}`; // at home the city has a port of its own
 const SOON = 300, LATER = 5000; // milliseconds between two tries
 const SILENT = 7000; // the city says something every second. After this long without a word the line is dead, whatever the browser thinks: a phone that slept, or went from one network to another
 const RINGS = 10_000; // how long a call may ring
@@ -79,7 +82,7 @@ export class Line {
       return this.again();
     }
     if (!this.on || this.ws) return;
-    const ws = (this.ws = new WebSocket(CITY));
+    const ws = (this.ws = new WebSocket(DOOR));
     ws.binaryType = 'arraybuffer';
     this.heard = performance.now();
     ws.onopen = () => {

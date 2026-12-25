@@ -41,6 +41,7 @@ One droplet, Docker Compose, four containers, and twice as many of `web` and `ci
                                            └──── db     Postgres
 
 - **`web` and `city` are two processes**, so that putting a new page online does not throw anybody out of the city.
+- **`city` is there once for each city:** see «More than one city».
 - **`city` keeps everything in memory.** It reads three things from Postgres: the settings, how long past shifts lasted, and the radio's adverts. What drivers say, while it is checked, it writes there.
 - **Next.js stays.** It builds the game and runs `/admin` well. Replacing it would be a rewrite that brings players nothing.
 - **At home** Postgres runs in Docker too. PGlite allows one process only, and now there are two, so `lib/db.ts` loses its second driver.
@@ -66,6 +67,17 @@ One droplet, Docker Compose, four containers, and twice as many of `web` and `ci
 - **One licence per player.** A second tab takes over from the first.
 - **The page decides where its cab is.** The server only drops impossible jumps. There is nothing to win by cheating.
 - **Names:** drivers are known by licence number, on the roof and on the radio. No nicknames, so there is only the radio to moderate. One's own number stands on the taximeter while the cab is free, on the card at the dashboard and on the button of the radio: «Ποιο ταξί είμαι;» is what drivers asked each other.
+
+## More than one city
+
+Each city has a server of its own, which knows only that one: `CITY_ID=thessaloniki npm run city`. Nobody in one can see, hear or bump into anybody in another. There is one database, one web and one address for all of them.
+
+- **An own one each:** the streets and cars, the queue, the free licences (setting `licences`, for others than Athens under `licences@thessaloniki`), the radio between drivers, the breaks of the car radio, the numbers minute by minute.
+- **The same everywhere:** players, money, stars, rank, passes and codes, who is banned or off the radio, all other settings, posters, adverts, questions and news.
+- **In the database** `sessions`, `waits`, `airings` and `talks` say in which `city`. Minute by minute Athens writes to `crowd`, `afar` and `box`, all others to `towns` (`server/past.ts`), and `about` in `lib/crowd.ts` finds the right one.
+- **Addresses:** the game in Athens is `/`, in Thessaloniki `/thessaloniki`. Their city servers are at `/city` and `/city/thessaloniki`, at home on ports 5181 and 5191 (`doorOf` in `src/cities/signs.js`).
+- **Not open yet** means that only an admin gets there: the setting `open` has the cities that everybody may see (`lib/cities.ts`).
+- **What a city is made of** is in `src/cities/README.md`.
 
 ## Licences and the queue
 

@@ -1,6 +1,6 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { CITY } from '#here';
-import { SIGNS, cameFrom, depart, passed, way } from '../cities/signs.js';
+import { FIRST, SIGNS, cameFrom, depart, passed, way } from '../cities/signs.js';
 import { called, driver } from '../game/driver.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
@@ -325,7 +325,7 @@ export class Menu {
   /** Who else is driving, as long as the menu is there. The server keeps it to itself while they are only one or two. */
   async others() {
     if (!document.hidden) {
-      const { n, cabs, now } = await fetch('live').then((r) => r.json()).catch(() => ({ n: 0, cabs: [] })), f = this.at('.others');
+      const { n, cabs, now } = await fetch(CITY.id === FIRST ? 'live' : `live?city=${CITY.id}`).then((r) => r.json()).catch(() => ({ n: 0, cabs: [] })), f = this.at('.others');
       if (now) this.hud.onTime?.(now);
       f.hidden = !n;
       f.firstChild.textContent = `Παίζουν τώρα ${n} ταρίφες`;

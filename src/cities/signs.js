@@ -6,6 +6,8 @@ export const SIGNS = {
 };
 export const FIRST = 'athens'; // the one at the address of the game itself
 export const isCity = (id) => Object.hasOwn(SIGNS, id);
+/** Where the city server of one listens: at which path, and at which port where everybody is at home on one machine. */
+export const doorOf = (id) => ({ path: id === FIRST ? '/city' : `/city/${id}`, port: 5181 + 10 * Object.keys(SIGNS).indexOf(id) });
 
 /** The roads between two of them: kilometres, and the towns that one passes with how far they are from the first. */
 const ROADS = [
