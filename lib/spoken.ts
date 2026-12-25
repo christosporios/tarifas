@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { settings, spoken } from '../db/schema';
 import BOOK from '../public/voices/voices.json';
+import THESSALONIKI from '../src/cities/thessaloniki/said.json';
 import { key as same, voices } from '../src/game/cast.js';
 import { db, rows } from './db';
 import { count } from './guard';
@@ -22,17 +23,19 @@ const KEPT = 2 * 86400e3; // how long a recording stays that nobody plays any mo
 /** The game's own files, by voice and words. */
 const shipped = new Map<string, string>();
 for (const [who, sets] of Object.entries(BOOK.secs)) for (const [set, secs] of Object.entries(sets as Record<string, number[]>)) secs.forEach((s, i) => s && shipped.set(`${who} ${same((BOOK.lines as Record<string, string[]>)[set][i])}`, `voices/${who}/${set}${i}.mp3`));
+/** What is said in one city only, recorded before it opened (tools/said.ts): the seconds of each, by its name in public/spoken. A page is told of those that it needs. */
+export const BROUGHT: Record<string, number> = { ...THESSALONIKI };
 /** Every way in which a line may be heard. file: the game has it. If not, id is the name of our recording, whether there is one or not: other words or another voice, another name. */
 export const ways = (l: Line) => voices(l).map((who: string) => {
-  const text = l.tourist ? l.en : l.el, name = `${who} ${same(text)}`;
-  return { who, text, aloud: l.aloud, english: l.tourist, file: shipped.get(name), id: createHash('sha256').update(`${VOICE[who]} ${name}${l.aloud ? ' ' + l.aloud : ''}`).digest('hex').slice(0, 24) };
+  const text = l.tourist ? l.en : l.el, name = `${who} ${same(text)}`, id = createHash('sha256').update(`${VOICE[who]} ${name}${l.aloud ? ' ' + l.aloud : ''}`).digest('hex').slice(0, 24);
+  return { who, text, aloud: l.aloud, english: l.tourist, file: shipped.get(name) ?? (BROUGHT[id] ? `spoken/${id}.mp3` : undefined), id };
 });
 type Way = ReturnType<typeof ways>[number];
 
-/** What we have recorded of each of these lines: for a voice, the name of the recording and its seconds. */
+/** What there is of each of these lines that a page does not know by itself: for a voice, the name of the recording and its seconds. */
 export async function recordings(lines: Line[]): Promise<Record<string, [string, number]>[]> {
   const secs = new Map((await (await db()).select({ id: spoken.id, secs: spoken.secs }).from(spoken)).map((r) => [r.id, r.secs]));
-  return lines.map((l) => Object.fromEntries(ways(l).filter((w) => secs.has(w.id)).map((w) => [w.who, [w.id, secs.get(w.id)!]])));
+  return lines.map((l) => Object.fromEntries(ways(l).flatMap((w): [string, [string, number]][] => (BROUGHT[w.id] ? [[w.who, [w.id + '.mp3', BROUGHT[w.id]]]] : secs.has(w.id) ? [[w.who, [w.id, secs.get(w.id)!]]] : []))));
 }
 /** Where to listen to them, in every voice that there is. raw: not yet as loud as the others. */
 export async function heard(lines: Line[]) {
