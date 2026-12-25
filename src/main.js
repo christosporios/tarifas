@@ -90,7 +90,7 @@ record.look = () => ({ stage, ...silent() }); // whoever leaves before there is 
 const hud = new Hud(root);
 const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()), first: (what) => record.note('pad', what) })); // it works in the menu already
 const was = recall(); // the shift to go back to, if there is one
-hud.onUse = (what) => record.use(what);
+hud.onUse = (what) => (what === 'sale deal' ? record.note('less', { opened: true }) : record.use(what));
 hud.onPress = (fit) => record.note('press', { early: !fit });
 const follow = new Follow(record, (on) => hud.follow(on));
 hud.follows = !follow.opened;

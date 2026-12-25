@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import type Stripe from 'stripe';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
-const { db, rows } = await import('./db'), { claim, grant, revoke } = await import('./pay'), { held } = await import('./hours'), { give } = await import('./codes'), { ban } = await import('./bans'), { DEAR, PACKS, PLAIN, offer, packed, wanted } = await import('./passes'), WAS = offer(false, 0);
+const { db, rows } = await import('./db'), { claim, grant, revoke, soon } = await import('./pay'), { held } = await import('./hours'), { give } = await import('./codes'), { ban } = await import('./bans'), { DEAL, DEAR, DRIVEN, PACKS, PLAIN, offer, packed, reduced, wanted } = await import('./passes'), WAS = offer(false, false, 0);
 const { PAYING, closed, left: remaining, limited, undo } = await import('./guard'), { chat, either, lasts } = await import('../src/game/lasts.js');
 
 before(async () => {
@@ -55,11 +55,11 @@ test('a page gets what it showed, and nothing that is not for sale', () => {
   for (const [what, cents, hours] of [[{ hours: 4, cents: 190 }, 190, 4], [{ hours: 48, cents: 320 }, 320, 48], [{ hours: 4, cents: 180 }, 180, 4], [{ hours: 48, cents: 350 }, 350, 48], [{ hours: 4 }, 120, 4], [{ hours: 48 }, 270, 48], [{ hours: 4, cents: 120 }, 120, 4], [{ hours: 8 }, 120, 8], [{}, 270, 48]] as const) assert.deepEqual([gets(what, then), gets(what, later)], [[hours, cents, undefined], null]);
 });
 test('a page that knows nothing of answers goes on showing what it can sell, for a few days', () => {
-  const now = Date.parse('2026-12-27T12:00:00+02:00'), later = Date.parse('2027-01-02T12:00:00+02:00'), old = offer(false, now);
+  const now = Date.parse('2026-12-27T12:00:00+02:00'), later = Date.parse('2027-01-02T12:00:00+02:00'), old = offer(false, false, now);
   assert.deepEqual([old.passes.map((p) => p.cents), old.packs], [[190, 320], undefined]);
   for (const { hours, cents } of old.passes) assert.equal(wanted({ hours, cents }, now)?.answers, undefined);
   assert.deepEqual([wanted({ fine: true }, now)?.hours, wanted({ fine: true }, later)], [old.fine.hours, DEAR], 'it says no price, and gets what it has been told');
-  assert.deepEqual([offer(true, now), offer(false, later)], Array(2).fill({ passes: PLAIN, fine: DEAR, packs: PACKS }));
+  assert.deepEqual([offer(true, false, now), offer(false, false, later)], Array(2).fill({ passes: PLAIN, fine: DEAR, packs: PACKS }));
 });
 test('each is good for as many answers as it was sold with, and one that is bought on top goes on at once', async () => {
   for (const [more, cents, most] of [[WEEK, 220, 100], [MONTH, 430, 300], [FINE, 550, 300], [{ hours: '4' }, 180, PAYING], [{ hours: '168', pass: 'excellence' }, 550, PAYING]] as const) {
@@ -165,6 +165,29 @@ test('a code that was given brings only its own, and a pack stays where the paid
   await buy(A, WEEK, 220), await pack(A), await claim(gift, A);
   await claim(gift, B);
   assert.deepEqual([(await held(A))!.pots.length, (await held(B))!.pots.length, (await held(B))!.free], [2, 1, true]);
+});
+test('whoever has driven for two hours gets the longer one for less, once', async () => {
+  const { beat, start } = await import('./play'), A = player(), d = await db();
+  assert.equal(await soon(A), DRIVEN, 'nobody has heard of them yet');
+  const shift = async (ago: number, seconds: number) => {
+    const { session } = await start(A, { touch: false, quality: 'high', loadMs: 1, hour: 1, weather: 'dry' } as never);
+    await d.execute(sql`update sessions set started_at = now() - ${ago}::int * interval '1 second' where id = ${session}`);
+    for (; seconds > 0; seconds -= 120) await beat(A, { session, seconds: Math.min(seconds, 120), km: 1, frameMs: 10, x: 0, z: 0 } as never);
+  };
+  await shift(9000, 3600);
+  assert.equal(await soon(A), DRIVEN - 3600);
+  await shift(60, 7200); // a page that says more than can be true
+  assert.ok((await soon(A))! >= DRIVEN - 3600 - 66);
+  await shift(9000, 3600);
+  assert.equal(await soon(A), 0);
+  assert.deepEqual([offer(true, true).passes, offer(true, true).fine, offer(false, true, Date.parse('2026-12-27T12:00:00+02:00'))], [[DEAL], DEAR, WAS], 'and a page that knows nothing of answers shows nothing new');
+  assert.deepEqual([DEAL.hours, DEAL.cents, DEAL.was, DEAL.answers, reduced(DEAL), reduced(PLAIN[0]), reduced(PLAIN[1]), wanted(DEAL)], [720, 220, 430, 300, true, false, false, null], 'only by way of soon()');
+  const id = await buy(A, MONTH, 220);
+  assert.deepEqual([await left(A), await answersOf(await held(A)), await soon(A)], [720, 300, null]);
+  await revoke((await rows<{ payment: string }>(sql`select payment from passes where id = ${id}`))[0].payment);
+  assert.equal(await soon(A), 0, 'their money went back, and so they have not had it');
+  await buy(A, WEEK, 220);
+  assert.equal(await soon(A), 0, 'the week for the same money is something else');
 });
 test('packs are what the page showed, or nothing', () => {
   for (const p of PACKS) assert.equal(packed(p), p);

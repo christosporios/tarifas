@@ -1059,12 +1059,13 @@ export class Fares {
     this.wrote = [...(this.wrote || []), line].slice(-6);
     this.paper = 0;
     const more = this.talk.wants === 'pack' && this.talk.left, pass = (more !== false || this.shift === 1) && this.talk.price; // the way to a pass on the first one of a shift, the one to more answers whenever there are few
-    if (pass) this.g.record.note('pass', { at: 'receipt', ...(more !== false && { left: more }) });
+    const deal = this.talk.tells();
+    if (pass && !deal) this.g.record.note('pass', { at: 'receipt', ...(more !== false && { left: more }) });
     if (verdict?.mean) this.tape.mark(0, true);
     const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, tour, tip, extra, cut, bumps, half, stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: verdict?.remark } : null };
     this.slip = this.g.record.session ? { ride: R.key, line, clip: film && { ...film, paper, mark: { x: R.dest.px, z: R.dest.pz }, meter: film.peak?.meter ?? [R.shown, R.tariff], who: R.p, mood: film.peak?.force ? Math.min(-1, R.mood) : R.mood } } : null;
     if (this.slip?.clip) this.g.record.note('film', { of: film.lines ? 'talk' : film.flat ? 'map' : film.peak.force ? 'crash' : 'speed' });
-    hud.receipt({ ...paper, pass, ...(more !== false && { left: more }), sends: this.slip && (film ? 'clip' : 'slip'), next: this.next, rank: this.rank > before ? { ...this.level, el: title(this.level) } : null });
+    hud.receipt({ ...paper, pass, deal, ...(more !== false && { left: more }), sends: this.slip && (film ? 'clip' : 'slip'), next: this.next, rank: this.rank > before ? { ...this.level, el: title(this.level) } : null });
     sound.cash();
     this.goodbye(R, R.dest.walk);
     this.wait = R.turns ? 10 : 5.5;

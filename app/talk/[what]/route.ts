@@ -11,7 +11,7 @@ import { Keys, drop, own, put, wrong } from '@/lib/own';
 import { link, shown } from '@/lib/codes';
 import { held } from '@/lib/hours';
 import { offer, wanted } from '@/lib/passes';
-import { seat, sells, testing } from '@/lib/pay';
+import { seat, sells, soon, testing } from '@/lib/pay';
 import { Turn, heard, judged, line, replied, said } from '@/lib/play';
 import { settled } from '@/lib/settings';
 import { decode } from '@/src/game/adpcm.js';
@@ -70,12 +70,12 @@ export async function GET(req: Request, { params }: RouteContext<'/talk/[what]'>
     if (!secret() || !(await maybeDb())) return json(OFF);
     const jar = await cookies(), S = own(jar), player = signed(jar.get(PLAYER)?.value, 'player'), paid = await held(player);
     const { fine, radio } = await settled(), air = { ...(radio && { air: radio }), apart: true }; // no radio: not a word about it. apart: only pages that were opened on 24 December 2026 or before still read it
-    const has = paid && !S ? await left(paid) : undefined, { passes, fine: { cents, hours, answers }, packs } = offer(new URL(req.url).searchParams.has('credit'));
+    const has = paid && !S ? await left(paid) : undefined, wait = !paid && player ? await soon(player) : null, { passes, fine: { cents, hours, answers }, packs } = offer(new URL(req.url).searchParams.has('credit'), wait === 0);
     const pass = paid && { until: paid.until, free: paid.free, ...(!paid.free && { left: has }), // those that nobody paid for have new ones every day
       ...(paid.fine && { fine: paid.fine, name: FINE.NAME }), ...(paid.code && { code: shown(paid.code), link: link(paid.code) }) };
     /** What is for sale. Whoever has a plain pass can still have the finer one; while an admin has it closed there is not a word about it. Answers on top are for whoever has a pass, and talks with it. */
     const till = (open: boolean) => open && sells() ? {
-      ...(!paid && { passes, cents: wanted({})?.cents }), // cents: for pages that were opened before one could choose
+      ...(!paid && { passes, cents: wanted({})?.cents, ...(wait && { soon: wait }) }), // cents: for pages that were opened before one could choose. soon: in so many seconds of driving there may be something else here
       ...(paid && !paid.free && !S && packs && { packs }),
       ...(fine && !paid?.fine && { fine: { cents, hours, answers, name: FINE.NAME, more: FINE.WITH, brief: FINE.BRIEF } }),
     } : {};

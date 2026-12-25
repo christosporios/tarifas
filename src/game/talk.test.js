@@ -267,6 +267,19 @@ test('five minutes before that they are told, once for each pass', () => {
   far.t.update(0.1, 500);
   assert.deepEqual(far.toasts, []);
 });
+test('whoever has driven long enough hears once that a pass costs them less, and it stays for sale', () => {
+  const kept = {}, had = globalThis.localStorage, deal = { hours: 720, cents: 220, answers: 300, was: 430 };
+  globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = String(v)) };
+  try {
+    const at = (passes, more) => { const v = set({ think: false, plain: true }); Object.assign(v.t.can, { passes, ...more }); return v; };
+    const v = at([deal]), again = at([deal]);
+    assert.deepEqual([v.t.tells(), v.t.tells(), v.t.price, v.notes.filter(([what]) => what === 'less').length], [{ days: 30, price: '2,20\u00a0€', was: '4,30\u00a0€' }, null, '2,20\u00a0€', 1]);
+    assert.deepEqual([again.t.tells(), again.t.deal], [null, deal], 'nor on another day');
+    for (const no of [at([{ hours: 168, cents: 220, answers: 100 }]), at(undefined, { paid: { until: 1 } })]) assert.deepEqual([no.t.tells(), no.t.deal], [null, null]);
+  } finally {
+    globalThis.localStorage = had;
+  }
+});
 /** Somebody with a pass, and so many answers left of it. */
 function buyer(left, packs = [{ answers: 350, cents: 350 }, { answers: 575, cents: 550 }]) {
   const { t, notes } = set({ think: true }), toasts = [], seen = [], ride = { ...rider('anna'), person: {} };

@@ -23,7 +23,7 @@ const HOW = 'Με κάρτα, Apple Pay ή Google Pay, μία φορά. Δεν �
 const TERMS = '<a href="/oroi" target="_blank">Όροι</a>';
 const has = (p) => `${p.answers} απαντήσεις`;
 /** list: passes, or packs of answers. With more than one, each has a button that says what it is, and pressing it is the choice. also: what stands under them. */
-const foot = (list, more, also = '') => `<footer>${list.length > 1 ? `<div class="pick">${list.map((p) => `<button class="pay"><b>${p.hours ? lasts(p.hours) : p.answers}</b><span>${euros(p.cents)}</span><small>${p.hours ? has(p) : 'απαντήσεις'}</small><small>≈ ${chat(p.answers, true)} κουβέντα</small></button>`).join('')}</div>` : list.map((p) => `<button class="pay"><b>${p.hours ? 'Πάρτε το' : has(p)}</b><span>${euros(p.cents)}</span>${p.hours ? `<small>${lasts(p.hours)}</small>` : ''}</button>`).join('')}${also}<p class="wrong" role="status"></p><p class="small"><b>${HOW}</b> ${more}</p></footer>`;
+const foot = (list, more, also = '') => `<footer>${list.length > 1 ? `<div class="pick">${list.map((p) => `<button class="pay"><b>${p.hours ? lasts(p.hours) : p.answers}</b><span>${euros(p.cents)}</span><small>${p.hours ? has(p) : 'απαντήσεις'}</small><small>≈ ${chat(p.answers, true)} κουβέντα</small></button>`).join('')}</div>` : list.map((p) => `<button class="pay"><b>${p.hours ? 'Πάρτε το' : has(p)}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}</span>${p.hours ? `<small>${lasts(p.hours)}</small>` : ''}</button>`).join('')}${also}<p class="wrong" role="status"></p><p class="small"><b>${HOW}</b> ${more}</p></footer>`;
 
 const PAGES = {
   talk: ({ passes, plain }) => `<div class="page">
@@ -36,6 +36,7 @@ const PAGES = {
       <div class="slip" role="status"></div>
     </div>
     <ul>
+      ${passes[0].was ? `<li><b>${euros(passes[0].cents)} αντί για ${euros(passes[0].was)}</b>, επειδή έχετε πάνω από δύο ώρες στο τιμόνι. Μία φορά, όποτε θέλετε.</li>` : ''}
       <li><b>Τιπ ως 3 φορές την κούρσα</b> για μια καλή ιστορία.</li>
       ${plain ? '<li><b>Χωρίς ουρά.</b> Μπαίνετε αμέσως, όσοι κι αν περιμένουν.</li>' : ''}
       <li><b>${passes.map((p) => p.answers).join(' ή ')} απαντήσεις.</b> Μία φεύγει κάθε φορά που σας απαντάει πελάτης. Στους περισσότερους φτάνουν για ${passes.map((p) => chat(p.answers)).join(' ή ').replace('ώρα ή', 'ή')} κουβέντα. Αν τελειώσουν, παίρνετε κι άλλες μέσα στο παιχνίδι.</li>
@@ -74,6 +75,7 @@ const LOOKS = `
 .sheet .pay { display: flex; align-items: baseline; gap: 10px; min-height: 60px; padding: 0 22px; border: 0; font: 900 24px/60px var(--text); letter-spacing: -.02em; cursor: pointer; transition: background .15s, color .15s; }
 .sheet .pay b { flex: 1; font-weight: inherit; text-align: left; }
 .sheet .pay small { font: 600 13px var(--text); letter-spacing: 0; opacity: .85; }
+.sheet .pay s { font-size: 17px; font-weight: 600; opacity: .7; }
 /* one of them for each length */
 .sheet .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sheet .pick .pay { flex-wrap: wrap; align-content: center; gap: 0 10px; padding: 9px 18px; line-height: 1.25; }
@@ -180,6 +182,7 @@ export function sale(kind, from, sheets, can, use, buy) {
   const beads = e.querySelector('.beads'), page = e.querySelector('.page');
   if (beads) page.onscroll = () => (beads.style.translate = `0 ${-page.scrollTop}px`); // they belong to the page and go up with it, or they would hang over its words
   use('sale ' + kind);
+  if (kind === 'talk' && can.passes[0].was) use('sale deal');
   for (const [i, b] of all.entries()) b.onclick = async () => {
     const what = list[i], was = b.firstChild.textContent;
     use(`sale pay ${kind}${fine ? '' : ' ' + (what.hours || what.answers)}`);

@@ -43,6 +43,7 @@ async function* rows(res) {
   }
 }
 
+const DEALT = 'tarifas-deal'; // where it is written down that they know of the pass for less
 /** What the server says about conversations for this player, or null. */
 export const status = () => fetch('talk/status?credit').then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).then((v) => v && { ...v, plain: v.paid !== undefined && !v.think }).catch(() => null);
 
@@ -346,6 +347,23 @@ export class Talk {
     const { passes, packs } = this.can;
     return DEAF ? null : this.plain && passes ? 'talk' : packs && this.left <= LOW ? 'pack' : null;
   }
+  /** The longer pass for less, for whoever has driven for two hours without one (lib/passes.ts), or nothing. */
+  get deal() {
+    const p = this.wants === 'talk' && this.can.passes[0];
+    return p && p.was ? p : null;
+  }
+  /** The same, but only once in a player's life: the receipt tells them of it, and from then on it waits on the page about the pass. */
+  tells() {
+    const { deal } = this;
+    if (!deal || this.dealt) return null;
+    this.dealt = true;
+    try {
+      if (localStorage.getItem(DEALT)) return null;
+      localStorage.setItem(DEALT, 1);
+    } catch {}
+    this.g.record.note('less', {});
+    return { days: deal.hours / 24, price: euros(deal.cents), was: euros(deal.was) };
+  }
   /** And from what price. */
   get price() {
     const { wants, can } = this;
@@ -487,6 +505,7 @@ export class Talk {
   // ---- a ride
   board(R, was) {
     this.leave();
+    if (this.can.soon && performance.now() - this.looked > this.can.soon * 1000) void this.look(true); // by the end of this ride they may have driven long enough for it
     const who = pick(({ gps: DEALERS, brakes: OWNERS, tyres: OWNERS }[R.repair?.part] || PEOPLE).filter((p) => p.is === R.p.voice));
     R.person = { ...who, woman: R.p.woman, facts: [...who.facts].sort(() => Math.random() - 0.5).slice(0, 2) };
     Object.assign(R, { talk: [], asked: [], used: new Set(), worth: 0, turns: 0, openAt: this.tales.length ? 14 + Math.random() * 7 : 11, still: 0, run: 0, shy: 0 });

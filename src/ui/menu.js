@@ -240,13 +240,13 @@ export class Menu {
   /** What one can buy from here, as tickets. Each grows into the page about it, which is fetched only now, with the one for paying behind it: whoever has nothing to buy never hears of them. */
   offer({ passes, fine, paid, plain }) {
     const list = DEAF ? [] : [
-      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν.', price: passes[0].cents, from: passes.length > 1, hours: passes.length > 1 ? '' : lasts(passes[0].hours) }, // with several lengths the page behind it says which
+      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως, όσοι κι αν περιμένουν.', price: passes[0].cents, was: passes[0].was, from: passes.length > 1, hours: passes.length > 1 ? '' : lasts(passes[0].hours) }, // with several lengths the page behind it says which
       fine && { kind: 'fine', name: fine.name.replace(/^Ταρίφας /, ''), says: `${paid ? 'Από τώρα και' : passes ? 'Τα ίδια,' : 'Κουβέντα,'} ${fine.brief}.`, price: fine.cents, hours: `${paid ? '+' : ''}${lasts(fine.hours)}` },
     ].filter(Boolean), e = this.at('.offer'), into = e.lastChild;
     e.hidden = !list.length;
     e.firstChild.innerHTML = plain && passes ? '<span>Οι πελάτες θέλουν ιστορίες:</span> <span>όσο πιο τρελές, τόσο μεγαλύτερο το τιπ.</span>' : '';
     into.className = 'tickets ' + (list.length === 1 ? 'one' : 'two');
-    into.innerHTML = list.map((t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${t.from ? '<small>από</small> ' : ''}${euros(t.price)}</strong><small>${t.hours}</small></em></button>`).join('');
+    into.innerHTML = list.map((t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${t.from ? '<small>από</small> ' : t.was ? `<small><s>${euros(t.was)}</s></small> ` : ''}${euros(t.price)}</strong><small>${t.hours}</small></em></button>`).join('');
     if (!list.length) return;
     void this.pages().then(early);
     for (const b of into.children) b.onclick = () => this.sells(b.classList.contains('fine') ? 'fine' : 'talk', b);

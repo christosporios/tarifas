@@ -8,8 +8,8 @@ import { maybeDb } from '@/lib/db';
 import { held } from '@/lib/hours';
 import { PLAYER, cookie, crowded, dry, ours, seal, signed } from '@/lib/guard';
 import { secret } from '@/lib/keys';
-import { packed, wanted } from '@/lib/passes';
-import { checkout, claim, hear, sells, testing } from '@/lib/pay';
+import { DEAL, packed, reduced, wanted } from '@/lib/passes';
+import { checkout, claim, hear, sells, soon, testing } from '@/lib/pay';
 import { settled } from '@/lib/settings';
 import { why } from '@/lib/why';
 
@@ -41,7 +41,7 @@ export async function POST(req: Request, { params }: RouteContext<'/pay/[what]'>
     if (what === 'start') {
       if (!sells() || (dry() && !testing())) return json({ error: 'closed' }, 503); // nor for passengers who cannot talk
       const { here, answers, ...asked } = z.object({ fine: z.literal(true).optional(), hours: z.number().optional(), answers: z.number().optional(), cents: z.number().optional(), here: z.literal(true).optional() }).safeParse(await req.json().catch(() => null)).data || {};
-      const pass = asked.hours === undefined && answers ? packed({ answers, cents: asked.cents }) : wanted(asked); // a pass that comes with answers is known by its hours
+      const pass = asked.hours === undefined && answers ? packed({ answers, cents: asked.cents }) : reduced(asked) ? (await soon(player)) === 0 && DEAL : wanted(asked); // a pass that comes with answers is known by its hours
       if (!pass || ('fine' in pass && pass.fine && !(await settled()).fine)) return json({ error: 'gone' }, 410);
       if (!('hours' in pass) && (await held(player))?.free !== false) return json({ error: 'over' }, 410); // without a pass they are good for nothing, and one that was given has new ones every day
       if (await crowded(req.headers, 'till')) return json({ error: 'enough' }, 429); // each is a page at Stripe, and a place kept in the city
