@@ -96,9 +96,9 @@ function lost(within) {
     return false;
   }
 }
-/** A phone that gets the cars without number plates and badges (actors/plates.js, makes.js) and is not asked for broken dots (view.js). On the evening of 25 Dec 2026, from about when these went live, iPhones with a Safari
-    from before 26 lost their graphics within seconds of the first pictures, some at every start and at every level, and before that the same kind drove for hours. Which of the two it is nobody knows: we have no such phone.
-    So whatever makes a shader of the city longer is to be left out here as well, until one has tried it.
+/** Who goes without what is new and heavy on the graphics: no number plates and badges on the cars (actors/plates.js, makes.js), no search for broken dots (view.js), and the driver has the hands of before (cab/clay) and
+    no open palm. On the evening of 25 Dec 2026, from about when the first two went live, iPhones with a Safari from before 26 lost their graphics within seconds of the first pictures, some at every start and at every
+    level, and before that the same kind drove for hours. Which of them it is nobody knows: we have no such phone. So whatever makes a shader of the city or the cab longer is to be left out here as well, until one has tried it.
     iPhones with iOS 26 lost them in the same way, 5 of 33 starts between 22:15 and 22:50 that night, and only one of 32 with iOS 27. So a phone or tablet has to say that it has 27: every Safari from 26 on calls the
     system iOS 18, and what draws inside another app often says no more than that (one that lost them three times in five minutes called itself Safari 18, and could do what came with 26).
     A Mac is asked what its browser can do. ?elder and ?elder=0 choose. */
@@ -107,10 +107,10 @@ const dated = !globalThis.CSS?.supports?.('anchor-name', '--a') || (SMALL && !/(
 export const ELDER = elder === null ? (APPLE && dated) || lost(MONTH) : elder !== '0';
 /** The graphics went a moment ago, and a phone gives none for a while then, however often the page is loaded. */
 export const spent = lost(600e3);
-/** The graphics are gone just after the start: whatever phone it is, it counts as one of these from now on, for a month. */
+/** The graphics are gone just after the start: whatever machine it is, it counts as one of these from now on, for a month. */
 export function doubt() {
   try {
-    if (SMALL) localStorage.setItem(LOST, Date.now());
+    localStorage.setItem(LOST, Date.now());
   } catch {}
 }
 /** The start waits only for the shaders of the first picture, and the rest comes while one drives. All of them take an iPhone half a minute on a first
