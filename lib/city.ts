@@ -1,4 +1,5 @@
 // What the web asks of the city servers (server/index.ts), for /admin: there is one for each city. A city believes a request that is signed and a few seconds old at most.
+import { existsSync } from 'node:fs';
 import { FIRST, SIGNS, doorOf, isCity } from '../src/cities/signs.js';
 import { seal } from './guard';
 
@@ -6,6 +7,8 @@ export type Id = keyof typeof SIGNS;
 export const IDS = Object.keys(SIGNS) as Id[];
 /** Where somebody says that they are. Anything else is the first city: so is a page from before there were others. */
 export const cityOf = (said: unknown): Id => (typeof said === 'string' && isCity(said) ? (said as Id) : FIRST);
+/** The cities that there is a map of. */
+export const built = (): Id[] => IDS.filter((id) => id === FIRST || existsSync(`${process.cwd()}/public/${id}/map/graph.json`));
 
 /** h, v: which way it drives, and how fast, in metres a second. ride: somebody is in the back. trip: from where to where, if the page has said it: one that was opened before 25 Dec 2026 does not. away: cut off for more than three seconds. A new version of the city cuts everybody off for less than one. quiet: until when an admin, or the third strike, has taken them off the radio, or 0. */
 export type Driver = { id: string; licence: number; since: number; at: Place | null; h: number; v: number; ride: boolean; trip: Trip | null; idle: boolean; away: boolean; paid: boolean; radio: boolean; quiet: number };
@@ -38,6 +41,8 @@ export async function state(city: string = FIRST): Promise<State | null> {
     return null;
   }
 }
+/** All that answer, the first one first. */
+export const everywhere = async () => (await Promise.all(built().map(async (city) => ({ city, now: await state(city) })))).flatMap(({ city, now }) => (now ? [{ city, now }] : []));
 /** The street that each cab is in, by its number. Null when the city does not answer, or is one from before it could tell. */
 export async function streets(city: string = FIRST): Promise<Record<number, string> | null> {
   try {
@@ -56,11 +61,18 @@ export async function reserve(id: string, city: string = FIRST): Promise<boolean
     return null;
   }
 }
-/** Takes somebody's licence away. They may queue again. */
-export async function putOut(id: string, city: string = FIRST) {
-  const r = await ask(city, '/city/out', { method: 'POST', body: JSON.stringify({ id }) });
-  if (!r.ok) throw new Error(`city: ${r.status}`);
+/** Says something to all of them, and gives what they answer. One that is not running does not matter, but one of them has to be there. */
+async function tell<T>(path: string, id: string): Promise<T[]> {
+  const all = await Promise.allSettled(built().map(async (city) => {
+    const r = await ask(city, path, { method: 'POST', body: JSON.stringify({ id }) });
+    if (!r.ok) throw new Error(`${city}: ${r.status}`);
+    return (await r.json()) as T;
+  })), said = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  if (!said.length) throw (all[0] as PromiseRejectedResult).reason;
+  return said;
 }
+/** Takes somebody's licence away, wherever they are. They may queue again. */
+export const putOut = (id: string) => tell('/city/out', id);
 /** The cars' radios (server/adverts.ts): how many are on, which advert is on air, and when the next break is. */
 export type OnAir = { radios: number; air: { id: string; last: number; secs: number } | null; next: { at: number } | null };
 export async function onAir(city: string = FIRST): Promise<OnAir | null> {
@@ -71,11 +83,10 @@ export async function onAir(city: string = FIRST): Promise<OnAir | null> {
     return null;
   }
 }
-/** Plays an advert on every radio that is on, now. Null: there is none by that name any more. Throws when the city does not answer. */
-export async function broadcast(id: string, city: string = FIRST): Promise<{ radios: number; secs: number } | null> {
-  const r = await ask(city, '/city/ad', { method: 'POST', body: JSON.stringify({ id }) });
-  if (!r.ok) throw new Error(`city: ${r.status}`);
-  return (await r.json()).out;
+/** Plays an advert on every radio that is on, now, in all cities. Null: there is none by that name any more. Throws when the city does not answer. */
+export async function broadcast(id: string): Promise<{ radios: number; secs: number } | null> {
+  const some = (await tell<{ out: { radios: number; secs: number } | null }>('/city/ad', id)).flatMap(({ out }) => out || []);
+  return some.length ? { radios: some.reduce((n, r) => n + r.radios, 0), secs: some[0].secs } : null;
 }
 /** left: who has a licence and has not touched anything for three minutes, or whose line is cut. */
 export type Headcount = { free: number; paid: number; licences: number; waiting: number; offered: number; left: number; cabs: Place[]; parked: Place[] };
