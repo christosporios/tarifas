@@ -1,4 +1,5 @@
 // Athens, for the tools that make its map: what no map data says, and what this city has that others do not. See index.mjs.
+import { SITE, inside } from '../../src/cities/athens/airfield-plan.js';
 import * as G from '../geo.mjs';
 
 const acropolis = [G.toX(23.7266), G.toZ(37.9715)], plaka = [G.toX(23.7305), G.toZ(37.9727)];
@@ -75,6 +76,19 @@ export default {
   ],
   /** Streets known for their tall trees. */
   tall: /^(Αθηνάς|Σταδίου|Πανεπιστημίου|Ακαδημίας|Πατησίων|Βασιλίσσης (Σοφίας|Αμαλίας|Όλγας)|Βασιλέως Κωνσταντίνου|Αλεξάνδρας)$/,
+  /** Avenues with a guard rail down the middle (tools/dividers.mjs), by what the map calls them, and what stands there: red and white with palms (1), or plain steel (0). */
+  divided: [
+    { name: /^Ανδρέα Συγγρού$/, kind: 1 },
+    { name: /^(Λεωφόρος |Ακτή |Παλαιά |Παλαιά Λεωφόρος )?Ποσειδώνος$/, kind: 0 },
+    { name: /^Βουλιαγμένης$/, kind: 0 },
+    { name: /^Πειραιώς$/, kind: 0 },
+    { name: /^Αλίμου$/, kind: 0 },
+    { name: /^Αμφιθέας$/, kind: 0 },
+  ],
+  /** Cinemas under the open sky: they play in summer only. The map does not say which ones these are. */
+  openAir: ['Σινέ Παρί', 'Ζέφυρος', 'ΒΟΞ', 'Παναθήναια', 'Cine Αθηναία', 'Σινέ Άνεσις (Θερινός)', 'Ελληνίς Cinemax', 'Όασις', 'Αλέκα', 'Cine Αργυρούπολη'],
+  /** Open ground where others have been at work: the National Garden, the library of Gennadius with the schools beside it (grounds.js), and the old airport. tools/greens.mjs plants nothing there. */
+  tended: (x, z) => SITE.some((r) => inside(r, x, z)) || [[-160, -60, 570, 680], [1078, -555, 1240, -305]].some(([w, n, e, s]) => x > w && x < e && z > n && z < s),
   /** What is painted in the bus lanes. */
   buses: 'ΟΑΣΑ',
   metro: {

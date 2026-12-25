@@ -13,5 +13,7 @@ const read = (f) => JSON.parse(readFileSync(inPublic(f), 'utf8'));
 export const says = async (f) => (existsSync(inCity(f)) ? import(pathToFileURL(inCity(f)).href) : {});
 /** One sheet as it is. */
 export const sheet = (name) => ({ graph: read(`${name}/graph.json`), places: read(`${name}/places.json`), stops: read(`${name}/stops.json`) });
+/** The folders with pieces of the map, the one that the page prefers first: those with bridges made apart, and the sheets. */
+export const FOLDERS = ['levels', ...SHEETS].filter((name) => existsSync(inPublic(`${name}/c`)));
 /** { graph, places, stops } of all there is. */
 export const whole = () => both(...SHEETS.map(sheet));

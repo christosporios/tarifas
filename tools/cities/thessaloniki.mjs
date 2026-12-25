@@ -107,7 +107,7 @@ function levels(x, z) {
 const at = (x, z) => [G.toLat(z), G.toLon(x)];
 
 export default {
-  unbuilt: /^(Λευκός Πύργος|Αψίδα Γαλερίου \(Καμάρα\))$/,
+  unbuilt: /(?!)/, // all of them are in thessaloniki-landmarks.mjs, and need their walls
   old: (cx, cz) => upper(cx, cz) || ladadika(cx, cz),
   grand: (name, area, cx, cz, style, r) => (/Electra Palace|Ολύμπιον|Μέγαρο Λόγγου|Ιονική|Εθνική Τράπεζα|Τράπεζα της Ελλάδος/.test(name) && area > 150) || ((style === 0 || style === 2) && area > 240 && cz > -520 && cz < 420 && cx > -420 && cx < 760 && r > 0.84),
   low: () => false,
@@ -192,6 +192,12 @@ export default {
   treeless: /^(Νίκης|Μητροπολίτου Ιωσήφ|Καλαποθάκη|Πλατεία Αριστοτέλους)$/,
   /** The map has 19 kiosks in all: tools/kiosks.mjs puts more where there is room. */
   kiosks: { many: 110, apart: (x, z) => 170 + 0.07 * Math.hypot(x - 400, z + 100) },
+  divided: [
+    { name: /^(Περιφερειακή Οδός Θεσσαλονίκης|Εσωτερική Περιφερειακή Οδός Θεσσαλονίκης|Μίκη Θεοδωράκη|Παλαιού Σταθμού|Δυτική Είσοδος Θεσσαλονίκης)$/, kind: 0 },
+    { name: /^(Θεσσαλονίκη - Νέα Μουδανιά|Θεσσαλονίκης - (Περαίας|Πολυγύρου)|Αεροδρομίου|(Λεωφόρος )?Γεωργικής Σχολής)$/, kind: 0 },
+    { name: /^(Μοναστηρίου|Νέα Μοναστηρίου|26ης Οκτωβρίου|Δενδροποτάμου|Κωνσταντίνου Καραμανλή)$/, kind: 0 },
+  ],
+  openAir: ['Θερινός Κινηματογράφος Ναταλί', 'Σινέ Άλεξ'],
   buses: 'ΟΑΣΘ',
   psv: true,
   metro: {

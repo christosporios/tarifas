@@ -1,7 +1,7 @@
 // Narrow streets where no car fits at the kerb: in Athens people leave them there all the same, with two wheels up on the pavement. This finds the streets with room for that, and a place for each car.
 // It works on the map as it is, and may run as often as one likes: it first takes away the cars it put there before.  node tools/halfup.mjs
-//   public/*/graph.json      `parked cars dm` of those streets, so that the lanes keep off them: for the page and the city server
-//   public/*/c/*.bin         the cars, among the others (their number says that they stand like that, see src/world/halfup.js)
+//   graph.json               `parked cars dm` of those streets, so that the lanes keep off them: for the page and the city server
+//   c/*.bin                  the cars, among the others (their number says that they stand like that, see src/world/halfup.js)
 // Run it after tools/build-map.mjs, tools/levels.mjs, tools/dividers.mjs and tools/poles.mjs.
 // Of all parked cars, also of those at the kerb, it takes away the few beside which no cab gets through, because a house on the map stands on the road.
 // Only the right-hand side, and only where whoever drives still gets through: the cars take TAKES metres of the road. In a two-way street with less than BOTH left, two cars could not pass each other, so it stays as it is.
@@ -11,14 +11,15 @@ import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
 import { liftAt } from '../src/game/decks.js';
 import { Flow } from '../src/game/flow.js';
 import { Nav } from '../src/game/nav.js';
-import { both } from '../src/game/sheets.js';
+import { SHEETS } from '../src/game/sheets.js';
 import { closing } from '../src/game/shut.js';
 import { SPOTS } from '../src/game/check.js';
 import { read as poles } from '../src/world/poles.js';
 import { walls as fences } from '../src/world/yards.js';
 import { FAR, HALF, IN, TAKES, UP, up } from '../src/world/halfup.js';
+import { FOLDERS, inPublic, whole as everything } from './whole.mjs';
 
-const at = (f) => new URL(`../${f}`, import.meta.url), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
+const read = (f) => JSON.parse(fs.readFileSync(inPublic(f), 'utf8'));
 const Q = 50, LONG = 2.35; // stored units per metre, and half of a car's length
 const ONE = 3.3, BOTH = 4.2; // metres that have to stay free in a one-way street, and in a two-way one
 const PASS = 1.05, CORNER = 1.2, WALL = 0.1, LINE = 1.2; // metres from a car to the middle of whoever drives past, or turns the corner, to a wall, and to a zebra or a stop line
@@ -54,16 +55,16 @@ export function write(file, c) {
 export class Town {
   constructor() {
     this.files = new Map(), this.known = new Map();
-    const buf = fs.readFileSync(at('public/south/poles.bin'));
+    const wood = ['south', 'map'].map((s) => inPublic(`${s}/poles.bin`)).find((f) => fs.existsSync(f)), buf = wood ? fs.readFileSync(wood) : Buffer.alloc(0);
     this.poles = [...poles(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)).values()].flat();
-    for (const sheet of ['south', 'map', 'levels']) for (const f of fs.readdirSync(at(`public/${sheet}/c/`))) { const k = f.slice(0, -4), l = this.files.get(k) || []; this.files.set(k, [`public/${sheet}/c/${f}`, ...l]); } // the first is the one that the page loads
+    for (const name of FOLDERS) for (const f of fs.readdirSync(inPublic(`${name}/c`))) { const k = f.slice(0, -4); (this.files.get(k) || this.files.set(k, []).get(k)).push(inPublic(`${name}/c/${f}`)); } // the first is the one that the page loads
   }
   piece(i, j) {
     const k = `${i}_${j}`;
     if (this.known.has(k)) return this.known.get(k);
     let p = null;
     if (this.files.has(k)) {
-      const c = open(at(this.files.get(k)[0])), { s } = c, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, things = [], cars = [], put = (a, n, f) => { for (let q = 0; q < (a?.length || 0); q += n) f(ox + a[q] / Q, oz + a[q + 1] / Q, q); };
+      const c = open(this.files.get(k)[0]), { s } = c, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, things = [], cars = [], put = (a, n, f) => { for (let q = 0; q < (a?.length || 0); q += n) f(ox + a[q] / Q, oz + a[q + 1] / Q, q); };
       put(s.trees, 4, (x, z) => things.push([x, z, 0.35]));
       put(s.stuff, 4, (x, z, q) => things.push([x, z, REACH[s.stuff[q + 3]]]));
       put(s.lamps, 4, (x, z, q) => s.lamps[q + 3] !== 2 && things.push([x, z, 0.2])); // 2: on a wall
@@ -207,7 +208,7 @@ export function bends(nav, flow, e, node) {
 /** How close whoever drives comes to anything solid, in the street and round its corners, where the lanes of others count too. */
 export const least = (nav, flow, town, e) => Math.min(...[1, -1].flatMap((dir) => all(flow, e, dir).flatMap(points)).concat(bends(nav, flow, e, e.a), bends(nav, flow, e, e.b)).map(([x, z]) => town.gap(x, z)));
 
-export const whole = () => { const sheet = (s) => ({ graph: read(`public/${s}/graph.json`), places: read(`public/${s}/places.json`), stops: read(`public/${s}/stops.json`) }), w = both(sheet('map'), sheet('south')); return new Nav().read(w.graph, w.places).serve(w.stops); };
+export const whole = () => { const w = everything(); return new Nav().read(w.graph, w.places).serve(w.stops); };
 /** All of them: which streets, and by street where each car stands. */
 export function halfUp(nav = whole(), town = new Town()) {
   const busy = kept(nav), some = [], cars = new Map();
@@ -241,7 +242,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   let changed = 0, gone = 0;
   for (const [k, files] of town.files) for (const f of files) {
-    const c = open(at(f)), was = c.s.cars || [], now = [], [ox, oz] = k.split('_').map((v, n) => [X0, Z0][n] + v * CHUNK);
+    const c = open(f), was = c.s.cars || [], now = [], [ox, oz] = k.split('_').map((v, n) => [X0, Z0][n] + v * CHUNK);
     for (let q = 0; q < was.length; q += 4) {
       if (up(was[q + 3])) continue;
       if (town.passed(nav, ox + was[q] / Q, oz + was[q + 1] / Q, was[q + 2] / 1000)) now.push(...was.slice(q, q + 4));
@@ -249,11 +250,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     now.push(...(by.get(k) || []));
     if (now.length === was.length && now.every((v, q) => v === was[q])) continue;
-    c.s.cars = Int16Array.from(now), write(at(f), c), changed++;
+    c.s.cars = Int16Array.from(now), write(f, c), changed++;
   }
   // the streets: those of the centre are in its own file, and those at the border in both
-  const centre = read('public/map/graph.json'), south = read('public/south/graph.json'), n = centre.edges.length, has = new Set([...cars.keys()].map((e) => e.i)), set = (row, i) => { if (row[11] === dm || has.has(i)) row[11] = has.has(i) ? dm : 0; };
-  centre.edges.forEach(set), south.edges.forEach((row, k) => set(row, n + k)), south.now.edges.forEach(([i, row]) => set(row, i));
-  fs.writeFileSync(at('public/map/graph.json'), JSON.stringify(centre)), fs.writeFileSync(at('public/south/graph.json'), JSON.stringify(south));
+  const has = new Set([...cars.keys()].map((e) => e.i)), set = (row, i) => { if (row[11] === dm || has.has(i)) row[11] = has.has(i) ? dm : 0; }, graphs = SHEETS.map((name) => [name, read(`${name}/graph.json`)]);
+  let n = 0;
+  for (const [, g] of graphs) g.edges.forEach((row, k) => set(row, n + k)), g.now?.edges.forEach(([i, row]) => set(row, i)), (n += g.edges.length);
+  for (const [name, g] of graphs) fs.writeFileSync(inPublic(`${name}/graph.json`), JSON.stringify(g));
   console.log(count, 'cars in', cars.size, 'streets,', Math.round(km), 'km;', changed, 'pieces of the map changed,', gone, 'cars at the kerb in the way');
 }

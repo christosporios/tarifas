@@ -1,6 +1,6 @@
 // The walls of the old city, from the raw map to a small file that the landmarks are built from: standing lines with a gap wherever a street goes through.
 // CITY_ID=thessaloniki node tools/planet/walls.mjs <lines.json> <graph.json> > tools/cities/thessaloniki-walls.json
-// lines.json: [[id, ruins 0/1, [[x, z], …]], …] in metres; graph.json: the streets of a map built before.
+// lines.json: [[id, ruins 0/1/2 (2: only its foot is left), [[x, z], …]], …] in metres; graph.json: the streets of a map built before.
 import fs from 'node:fs';
 
 const [lines, graph] = process.argv.slice(2).map((f) => JSON.parse(fs.readFileSync(f)));

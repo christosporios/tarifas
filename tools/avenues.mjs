@@ -1,13 +1,16 @@
 // What is painted and hung for whoever drives along a wide street: arrows on the lanes before the lights, and which of the blue boards hang over the lanes and not beside them. And where the cinemas are.
-// All of it is worked out from the map as it is, so public/map and public/south stay as they are, or everybody would download them again:  node tools/avenues.mjs
-// Writes src/cities/athens/avenues-map.js; src/world/avenues.js and cinema.js put it into the pieces of the map as they come in.
+// All of it is worked out from the map as it is, so the map stays as it is, or everybody would download it again:  node tools/avenues.mjs
+// Writes src/cities/<id>/avenues-map.js; src/world/avenues.js and cinema.js put it into the pieces of the map as they come in.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, X0, Z0 } from './geo.mjs';
+import { SHEETS } from '../src/game/sheets.js';
 import { liftAt } from '../src/game/decks.js';
+import { PLACE } from './cities/index.mjs';
 import { everything } from './dividers.mjs';
+import { inCity, inPublic } from './whole.mjs';
 
-const at = (f) => new URL(`../${f}`, import.meta.url), { abs, atan2, cos, hypot, round, sin } = Math;
+const { abs, atan2, cos, hypot, round, sin } = Math;
 const ROWS = [3.5, 27]; // metres from the front of the first car that waits back to the middle of an arrow: one just before the lights, one where people choose their lane
 const JUNCTION = 26; // metres: a shorter street between two junctions belongs to them, as between the two sides of an avenue
 export const LEFT = 1, AHEAD = 2, RIGHT = 4;
@@ -76,21 +79,19 @@ export function over(nav) {
   }
   return { out, boards };
 }
-// Cinemas under the open sky: they play in summer only. The map does not say which ones these are.
-const OPEN_AIR = ['Σινέ Παρί', 'Ζέφυρος', 'ΒΟΞ', 'Παναθήναια', 'Cine Αθηναία', 'Σινέ Άνεσις (Θερινός)', 'Ελληνίς Cinemax', 'Όασις', 'Αλέκα', 'Cine Αργυρούπολη'];
 /** Every cinema of the map: [x, z in dm, name, 1 if it is an open-air one]. Many are among the shops too, and those stand at the right wall. */
 export function cinemas() {
   const shops = [];
   for (const [head, i, j] of pieces()) for (const [sx, sz, , , name] of head.shops || []) shops.push([X0 + i * CHUNK + sx / 50, Z0 + j * CHUNK + sz / 50, name]);
-  return ['map', 'south'].flatMap((sheet) => JSON.parse(fs.readFileSync(at(`public/${sheet}/places.json`), 'utf8')).landmarks.filter((l) => l[2] === 'cinema').map(([name, , , , x, z]) => {
+  return SHEETS.flatMap((sheet) => JSON.parse(fs.readFileSync(inPublic(`${sheet}/places.json`), 'utf8')).landmarks.filter((l) => l[2] === 'cinema').map(([name, , , , x, z]) => {
     const [px, pz] = shops.filter((s) => s[2] === name && hypot(s[0] - x / 10, s[1] - z / 10) < 25)[0] || [x / 10, z / 10];
-    return [round(px * 10), round(pz * 10), name, OPEN_AIR.includes(name) ? 1 : 0];
+    return [round(px * 10), round(pz * 10), name, PLACE.openAir.includes(name) ? 1 : 0];
   }));
 }
 /** What the pieces of the map say about themselves, and where they are. */
 function* pieces() {
-  for (const sheet of ['map', 'south']) for (const f of fs.readdirSync(at(`public/${sheet}/c`))) {
-    const b = fs.readFileSync(at(`public/${sheet}/c/${f}`));
+  for (const sheet of SHEETS) for (const f of fs.readdirSync(inPublic(`${sheet}/c`))) {
+    const b = fs.readFileSync(inPublic(`${sheet}/c/${f}`));
     yield [JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))), ...f.split('.')[0].split('_').map(Number)];
   }
 }
@@ -98,7 +99,7 @@ export const spot = (x, z) => `${round(x)} ${round(z)}`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nav = everything(), rows = arrows(nav), { out, boards } = over(nav), films = cinemas();
-  fs.writeFileSync(at('src/cities/athens/avenues-map.js'), `// Written by tools/avenues.mjs, which says what the numbers mean.
+  fs.writeFileSync(inCity('avenues-map.js'), `// Written by tools/avenues.mjs, which says what the numbers mean.
 export const ARROWS = ${JSON.stringify(rows)};
 export const OVER = ${JSON.stringify(out)};
 export const CINEMAS = ${JSON.stringify(films)};

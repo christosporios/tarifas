@@ -16,7 +16,7 @@ const far = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 function teeth(S, F, y, { from = 0.4, step = 2.1, w = 1.25, h = 1.15, v0 = 0.35, v1 = 1, col = RUBBLE } = {}) {
   for (let u = from; u + w < F.L; u += step) F.box(u, u + w, v0, v1, y, y + h, col, { pat: [ROUGH, 0.46, 0.21] });
 }
-/** Rubble with rows of brick, eight metres high and two thick, as Theodosius had it built; it goes up and down with its hill, lost its teeth here and there, and is lower where it is a ruin. */
+/** Rubble with rows of brick, eight metres high and two thick, as Theodosius had it built; it goes up and down with its hill, lost its teeth here and there, and is lower where it is a ruin (1). Round the Λευκός Πύργος only its foot is left (2). */
 function wall(S, lines) {
   const r = dice(17 + lines.length);
   S.flood = 0.7;
@@ -31,10 +31,11 @@ function wall(S, lines) {
         const F = S.face(a, b, [a[0] + (b[1] - a[1]), a[1] - (b[0] - a[0])]);
         S.settle([a, b], 0);
         wave += 0.7;
-        const sway = Math.sin(wave) + Math.sin(wave * 2.3) * 0.6, h = ruins ? 2.4 + sway * 0.7 : tower ? 9.6 + sway * 0.25 : 7.6 + sway * 0.55, e = 0.35, whole = !ruins && (tower || sway > 0.1), o = { pat: [ROUGH, 0.46, 0.21], roof: 0xa89a78 };
+        const sway = Math.sin(wave) + Math.sin(wave * 2.3) * 0.6, h = ruins > 1 ? 1 : ruins ? 2.4 + sway * 0.7 : tower ? 9.6 + sway * 0.25 : 7.6 + sway * 0.55, e = 0.35, whole = !ruins && (tower || sway > 0.1), o = { pat: [ROUGH, 0.46, 0.21], roof: 0xa89a78 };
         if (whole) F.box(-e, F.L + e, -1, 1, 0, h, RUBBLE, o);
+        else if (ruins > 1) F.box(-e, F.L + e, -0.6, 0.6, 0, h, RUBBLE, o);
         else F.slope(-e, F.L + e, -1, 1, 0, h - r() * 0.8, h + r() * 0.5, RUBBLE, o);
-        for (const y of ruins ? [1.1] : [1.9, 4.2, 6.3]) if (y < h - 0.8) F.box(-e, F.L + e, -1.04, 1.04, y, y + 0.42, TILE, { pat: [ROUGH, 0.36, 0.1] });
+        for (const y of ruins > 1 ? [] : ruins ? [1.1] : [1.9, 4.2, 6.3]) if (y < h - 0.8) F.box(-e, F.L + e, -1.04, 1.04, y, y + 0.42, TILE, { pat: [ROUGH, 0.36, 0.1] });
         if (whole) teeth(S, F, h, { from: 0.2 });
       }
     }

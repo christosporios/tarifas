@@ -659,7 +659,13 @@ fs.writeFileSync(path.join(OUT, 'height.bin'), Buffer.from(Int16Array.from(part(
 if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, JSON.stringify(buildings.map((b) => [b.id, b.rings[0].flat().map((v) => +v.toFixed(1)), +b.height.toFixed(1), +H(b.cx, b.cz).toFixed(1)])));
 // a city with recipes for all of its famous buildings has no need of what mappers modelled part by part
 if (!PLACE.landmarks) modelled(els, buildings, { stitch, P, H, file: path.join(OUT, 'landmarks.json'), log });
-recognisable(buildings, { H, file: path.join(OUT, 'landmarks.json'), log, list: SOUTH ? SEASIDE : PLACE.landmarks || undefined, only: !!PLACE.landmarks });
+// some of them are no houses for whoever mapped them: an arch, a castle, a stadium. Those have an outline all the same
+const plain = (id) => {
+  const e = els.get(id), rings = e && (e.type === 'way' ? [e.geometry.slice(0, -1).map(P)] : stitch(e.members.filter((m) => m.type === 'way' && m.role !== 'inner' && m.geometry).map((m) => m.geometry))).map(G.tidyRing);
+  return e ? [{ id, rings: rings.sort((a, b) => Math.abs(G.ringArea(b)) - Math.abs(G.ringArea(a))).slice(0, 1).map((r) => (G.ringArea(r) > 0 ? r : r.reverse())) }] : [];
+};
+const housed = new Set(buildings.map((b) => b.id)), unhoused = (PLACE.landmarks || []).flatMap(([, ids]) => (Array.isArray(ids[0]) ? [] : ids)).filter((id) => !housed.has(id)).flatMap(plain);
+recognisable([...buildings, ...unhoused], { H, file: path.join(OUT, 'landmarks.json'), log, list: SOUTH ? SEASIDE : PLACE.landmarks || undefined, only: !!PLACE.landmarks });
 if (SOUTH) S.others(path.join(OUT, 'landmarks.json'), was('landmarks.json'), log);
 if (quick) process.exit(0);
 const fresh = SOUTH ? ((there) => ([x, z]) => !there.some((c) => Math.hypot(c[0] - x, c[1] - z) < 60))(was('places.json').churches) : () => true;

@@ -1,13 +1,14 @@
-# Downloads the turns that are forbidden in Athens and the southern suburbs (no left turn, no U-turn, only straight on) into data/raw/bans.json, for tools/bans.mjs.
+# Downloads the turns that are forbidden in Athens and the southern suburbs (no left turn, no U-turn, only straight on) into data/raw/bans.json, for tools/bans.mjs. Of another city into data/raw/<city>/.
 # They are those of OpenStreetMap (ODbL), as Overture Maps hands them on.
-#   pip install pyarrow shapely && python tools/fetch-bans.py        half a minute
-import json
+#   pip install pyarrow shapely && [CITY_ID=thessaloniki] python tools/fetch-bans.py        half a minute
+import json, os
 from pathlib import Path
 import shapely.wkb
 from overture import rows
 
-AREA = 23.605, 37.835, 23.80, 38.04 # public/map and public/south
-OUT = Path(__file__).parent.parent / 'data/raw/bans.json'
+CITY = os.environ.get('CITY_ID') or 'athens'
+AREA = dict(athens=(23.605, 37.835, 23.80, 38.04), thessaloniki=(22.875, 40.505, 23.045, 40.697))[CITY] # all of its map
+OUT = Path(__file__).parent.parent / 'data/raw' / ('' if CITY == 'athens' else CITY) / 'bans.json'
 NEAR = 0.00012 # degrees, a dozen metres: how far from the junction we look which way a street runs
 
 roads = {r['id']: r for r in rows('transportation', 'segment', AREA, ['id', 'geometry', 'subtype', 'connectors', 'prohibited_transitions']) if r['subtype'] == 'road'}
