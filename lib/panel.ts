@@ -7,7 +7,7 @@ import { MOMENTS } from '../src/game/moments.js';
 import { EVERY } from '../src/game/onair.js';
 import { MOST as PANELS } from '../src/world/posters.js';
 import { divide, hangUp } from './ads';
-import { broadcast } from './city';
+import { type Id, broadcast, built, headcount } from './city';
 import { KINDS, SPANS, give, shown, type Kind } from './codes';
 import { db } from './db';
 import { generate } from './generate';
@@ -16,6 +16,7 @@ import { key } from './keys';
 import { EVERY as FRESH, latest, refresh, state, wanted } from './news';
 import { pardon } from './moderate';
 import { keep, type Change } from './radio';
+import { FIRST, SIGNS } from '../src/cities/signs.js';
 import { MOST, hold, settle, settled, type Settings } from './settings';
 import { heard, trouble } from './spoken';
 import { questions } from './stats';
@@ -107,10 +108,18 @@ export async function giveCodes({ kind, name, hours, fine, n }: { kind: string; 
 }
 
 // ---- the city
-export async function license(n: number): Promise<Told> {
+export async function license(n: number, city: string = FIRST): Promise<Told> {
   if (!(Number.isInteger(n) && n >= 1 && n <= MOST)) return { error: `Γράψτε έναν αριθμό από 1 ως ${MOST}.` };
-  await settle({ licences: n });
+  await settle({ licences: n }, city);
   return { ok: n === 1 ? 'Η πόλη έχει τώρα 1 άδεια.' : `Η πόλη έχει τώρα ${n} άδειες.` };
+}
+/** Whether everybody may drive there, or only the admin. Not before there is a server for it: nobody would get a licence. */
+export async function openCity(id: Id, on: boolean): Promise<Told> {
+  const { open } = await settled(), { is } = SIGNS[id];
+  if (id === FIRST) return { error: `Η ${is} είναι πάντα ανοιχτή.` };
+  if (on && !(built().includes(id) && (await headcount(id)))) return { error: 'Ο διακομιστής της πόλης δεν απαντάει, οπότε δεν θα έμπαινε κανείς.' };
+  await settle({ open: on ? [...new Set([...open, id])] : open.filter((o) => o !== id) });
+  return { ok: on ? `Η ${is} άνοιξε για όλους.` : `Η ${is} έκλεισε.` };
 }
 /** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). */
 export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; thanks?: Settings['thanks'] }) {

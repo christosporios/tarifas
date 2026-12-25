@@ -24,8 +24,12 @@ x-city: &city
   # Little while it reads the map, which takes a whole processor for a long time: with much, the web that is online got too little, and for 25 seconds the files of whoever was driving did not come.
   # Once people are sent to it, up.sh gives it more than anybody else: when there is more to do than the processors can, all cabs and cars wait for this one
   cpu_shares: 512
-  environment: { <<: *env, CITY_HOST: 0.0.0.0, CITY_FROM: "${CITY_FROM:-}" } # from whom it takes over: http://city-blue:5181
+  environment: &open { <<: *env, CITY_HOST: 0.0.0.0, CITY_FROM: "${CITY_FROM:-}" } # from whom it takes over: http://city-blue:5181
   healthcheck: { test: ["CMD", "node", "-e", "fetch('http://localhost:5181/city').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"], start_period: 120s, interval: 60s, timeout: 5s, retries: 3 }
+x-thessaloniki: &thessaloniki
+  <<: *city
+  image: tarifas-town:${TOWN:-none} # `town` in up.sh
+  environment: { <<: *open, CITY_ID: thessaloniki, CITY_PORT: 5181, CITY_QUARTERS: 1 } # its cars in one thread: Athens needs the processors more
 services:
   caddy:
     image: caddy:2
@@ -38,6 +42,8 @@ services:
   web-green: *web
   city-blue: *city
   city-green: *city
+  city-thessaloniki-blue: *thessaloniki
+  city-thessaloniki-green: *thessaloniki
   db:
     image: postgres:18
     restart: unless-stopped

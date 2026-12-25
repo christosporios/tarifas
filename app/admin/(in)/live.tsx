@@ -7,9 +7,9 @@ import { dots } from '@/src/ui/cabs.js';
 
 const EVERY = 15_000;
 
-function say(n: number): string {
-  if (!n) return 'Δεν παίζει κανείς τώρα';
-  return n === 1 ? 'Παίζει 1 τώρα' : `Παίζουν ${n} τώρα`;
+function say(n: number, there: string): string {
+  if (!n) return `Δεν παίζει κανείς τώρα${there}`;
+  return n === 1 ? `Παίζει 1 τώρα${there}` : `Παίζουν ${n} τώρα${there}`;
 }
 
 /** Of all who have a licence, n do not drive. They are among the numbers above it. */
@@ -19,8 +19,8 @@ function away(n: number, all: number): string {
   return `Άδεια έχουν ${all}: ${drive === 1 ? 'ο ένας οδηγεί' : `οι ${drive} οδηγούν`}, και ${n === 1 ? 'ο άλλος έχει αφήσει το παιχνίδι ανοιχτό και λείπει' : `οι άλλοι ${n} έχουν αφήσει το παιχνίδι ανοιχτό και λείπουν`}. ${grey}`;
 }
 
-/** Who is driving now and where in the game's Athens, kept fresh while the page is being looked at. */
-export function LiveMap({ first, small }: { first: Live & { city: Headcount | null }; small: { x: number; z: number; size: number; picture: string } }) {
+/** Who is driving now and where in the game, kept fresh while the page is being looked at. */
+export function LiveMap({ first, small, there }: { there: string; first: Live & { city: Headcount | null }; small: { x: number; z: number; size: number; picture: string } }) {
   const [now, setNow] = useState(first);
   useEffect(() => {
     async function look() {
@@ -40,7 +40,7 @@ export function LiveMap({ first, small }: { first: Live & { city: Headcount | nu
   return (
     <figure className="where">
       <figcaption>
-        <h2 className={n ? 'live' : 'live none'} role="status">{say(n)}</h2>
+        <h2 className={n ? 'live' : 'live none'} role="status">{say(n, there)}</h2>
         {city ? (
           <dl className="heads">
             <div><dt>Δωρεάν, από {city.licences}</dt><dd>{city.free}</dd></div>
