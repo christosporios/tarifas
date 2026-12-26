@@ -139,9 +139,6 @@ function half(name) {
     return want === null ? Math.random() < 0.5 : want !== '0';
   }
 }
-/** Half of the players see how far the loading is only once they have pressed the button (ui/menu.js). It works from the first second, but a number above it says «wait»: on the
-    night of 25 Dec 2026, 89 of 90 iPhones on which somebody had pressed it early went on to drive, and of the other 128 only 52. The trial is to tell whether more of them press it like that. */
-export const CALM = half('calm');
 /** Half of the players get a film of every ride, of about ten seconds, and not only of a good talk (src/clip). 158 opened the receipt to send it and 26 did (25 Dec 2026): do more of them send a film? The owner
     said yes to half of them first. */
 export const FILM = half('film');
