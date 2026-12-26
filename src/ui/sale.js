@@ -6,8 +6,8 @@ import { closed, refused } from './where.js';
 
 /** What people ask themselves before they press it, and nothing else. The next page has Stripe's form, and shows whichever ways to pay the browser has. */
 const small = (says = '', more = '') => `<p class="small">Μία πληρωμή, όχι συνδρομή.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
-/** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. also: what stands under them. */
-const foot = (passes, print, also = '') => `<footer>${passes.map((p) => `<button class="pay" data-hours="${p.hours}"><b>${lasts(p.hours)}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
+/** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. The longest is the one that we suggest, and the others are quiet. also: what stands under them. */
+const foot = (passes, print, also = '') => `<footer>${passes.map((p, i) => `<button class="pay${passes[i + 1] ? ' quiet' : ''}" data-hours="${p.hours}"><b>${lasts(p.hours)}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
 
 const PAGES = {
   talk: ({ passes, plain }) => `<div class="page">
@@ -37,7 +37,8 @@ const LOOKS = `
 .sheet.talk { background: #fffdf4; color: var(--ink); }
 .sheet.talk h2 { color: var(--red); }
 .sheet.talk .pay { background: var(--ink); color: var(--cab); }
-.sheet.talk .pay:hover:not(:disabled) { background: var(--red); color: #fff; }
+.sheet.talk .pay.quiet { background: none; color: inherit; box-shadow: inset 0 0 0 2px var(--ink); }
+.sheet.talk .pay:hover:not(:disabled) { background: var(--red); color: #fff; box-shadow: none; }
 .sheet.talk .page { flex: none; }
 @media (min-width: 721px) { .sheet.talk footer { padding-right: calc(17vh + 34px); } } /* it is not at the foot, and the slant takes as much from it as from the page */
 
