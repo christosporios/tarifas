@@ -1,6 +1,7 @@
 // The πορεία: a crowd that walks down an avenue behind its banners, one who knows the slogans, one with a drum, and police who are in no hurry.
 // Which avenue, when and for what: src/game/shut.js. Where each of them is follows from the city's clock; for a cab they step aside, and so does the banner.
 import * as THREE from 'three';
+import { skull } from '../actors/body.js';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { Kit } from './kit.js';
@@ -57,8 +58,9 @@ function gear() {
   k.tube([0.43, 1.3, 0.17], [0.4, 1.42, 0.18], 0.0035, 0.0035, 0xd23a2e, {}, 4);
   return k.done();
 }
-/** A cap with a peak: white for the traffic police. */
-export const cap = (colour = 0xf2f2ee) => new Kit().tube([-0.01, 1.7, 0], [-0.015, 1.775, 0], 0.1, 0.125, colour, { rough: 0.6 }, 16).tube([-0.012, 1.695, 0], [-0.01, 1.72, 0], 0.104, 0.104, 0x1a2338, {}, 16).at(0.09, 1.69, 0, 0, -0.22).slab(0.1, 0.012, 0.15, 0, 0, 0, 0.04, 0x101216, { rough: 0.2 }).at().done();
+/** A cap with a peak: white for the traffic police. The middle of the head is at x = 0, see skull() in actors/body.js; its band is closed from below, up to the head. */
+export const cap = (colour = 0xf2f2ee) => new Kit().at(0, 1.69, 0, 0, 0.05, 0, [1.07, 1, 0.97]).lathe([[0.056, 0.006], [0.1, -0.02], [0.105, -0.017], [0.106, 0.022]], 0x1a2338, {}, 20).lathe([[0.103, 0.02], [0.13, 0.068], [0.126, 0.08], [0, 0.09]], colour, { rough: 0.6 }, 20)
+  .at(0.112, 1.681, 0, 0, -0.24).slab(0.09, 0.012, 0.155, 0, 0, 0, 0.042, 0x101216, { rough: 0.2 }).at().done();
 
 export function* marchModels() {
   const all = { drum: drum(), hailer: loudhailer(), gear: gear(), cap: cap(), torch: torch() };
@@ -180,6 +182,7 @@ export class March {
   /** What somebody carries. */
   hold(p, x, z, h, up, far, r = 0) {
     const { things, city } = this.cl, y = city.H(x, z) + up + (p.up || 0) + sink(p) * p.look.size;
+    if (p.thing === 'cap') { const head = skull(p.look.kind[0]) * p.look.size; (x += Math.cos(h) * head), (z += Math.sin(h) * head); }
     if (!p.it) p.it = things.put(p.thing, x, y, z, h, { far, s: p.look.size });
     else Object.assign(p.it, { x, y, z, h, r, p: 0.04 * p.stride * Math.sin(p.phase) }), things.set(p.it);
   }
