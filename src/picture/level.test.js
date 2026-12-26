@@ -21,14 +21,14 @@ test('a phone that closed the game for want of memory comes back with less, a co
 });
 test('every machine begins with all of it, and goes without what it lost its graphics with', async () => {
   let n = 0, kept = {}, once = {};
-  const opens = async (search = '', what) => ((location.search = '?q=phone' + search), Object.defineProperty(globalThis, 'navigator', { value: { vendor: 'Apple Computer, Inc.', platform: 'iPhone', userAgent: 'CPU iPhone OS 17_1 like Mac OS X Version/17.1', maxTouchPoints: 5, ...what }, configurable: true }), import('../level.js?without' + n++));
+  const opens = async (search = '', what) => ((location.search = '?q=phone' + search), Object.defineProperty(globalThis, 'navigator', { value: { vendor: 'Apple Computer, Inc.', platform: 'iPhone', userAgent: 'CPU iPhone OS 18_7 like Mac OS X Version/27.1', maxTouchPoints: 5, ...what }, configurable: true }), import('../level.js?without' + n++));
   const store = (all) => ({ getItem: (k) => all[k] ?? null, setItem: (k, v) => void (all[k] = String(v)), removeItem: (k) => delete all[k] }), later = (days) => (kept = Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, v.replace(/\d{13}/g, (t) => t - days * 86400e3)])));
   const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   try {
     globalThis.localStorage = { getItem: (k) => store(kept).getItem(k), setItem: (k, v) => store(kept).setItem(k, v) };
     globalThis.sessionStorage = store(once);
     let p = await opens();
-    assert.deepEqual([p.without, p.PLATES, p.HANDS, p.spent], [[], true, true, false], 'also the oldest iPhone');
+    assert.deepEqual([p.without, p.PLATES, p.HANDS, p.spent], [[], true, true, false]);
     assert.equal(p.shed(false), undefined, 'later on it was the memory');
     p = await opens();
     assert.deepEqual([p.without, p.spent], [[], true]);
@@ -46,6 +46,14 @@ test('every machine begins with all of it, and goes without what it lost its gra
     assert.deepEqual((await opens()).without, [], 'after a month it may try again');
     kept = { 'tarifas-elder': String(Date.now()) };
     assert.deepEqual((await opens()).without, ['plates'], 'the mark of the evening of 25 Dec 2026');
+
+    kept = {}; // for now older iPhones begin without
+    const now = async (userAgent, what) => (await opens('', { userAgent, ...what })).without.length;
+    for (const old of ['CPU iPhone OS 17_6 like Mac OS X CriOS/148.0', 'CPU iPhone OS 18_7 like Mac OS X Version/26.4', 'CPU iPhone OS 26_6 like Mac OS X CriOS/159.0']) assert.equal(await now(old), 2, old);
+    assert.equal(await now('Macintosh; Intel Mac OS X 10_15_7 Version/26.0', { platform: 'MacIntel' }), 2, 'an iPad');
+    assert.equal(await now('CPU iPhone OS 27_2 like Mac OS X CriOS/159.0'), 0);
+    assert.equal(await now('Linux; Android 14 Chrome/159.0', { vendor: 'Google Inc.', platform: 'Linux armv8l' }), 0);
+    assert.deepEqual((await opens('&without=', { userAgent: 'CPU iPhone OS 17_6' })).without, []);
 
     globalThis.location.reload = () => {};
     p.restart('card', true);
