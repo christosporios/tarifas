@@ -608,9 +608,12 @@ canvas.addEventListener('pointerup', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse' && !drag) over(!gaze.free && onGps(e));
+  // iPhones with iOS 16 do not say how far a finger has moved, and a head that turns by an unknown angle sees black for good
+  const dx = e.movementX ?? (drag ? e.clientX - drag.x : 0), dy = e.movementY ?? (drag ? e.clientY - drag.y : 0);
+  if (drag) (drag.x = e.clientX), (drag.y = e.clientY);
   if (!playing || !(drag || gaze.free)) return;
-  if (drag) drag.far += Math.abs(e.movementX) + Math.abs(e.movementY);
-  turnHead(e.movementX, e.movementY);
+  if (drag) drag.far += Math.abs(dx) + Math.abs(dy);
+  turnHead(dx, dy);
 });
 addEventListener('resize', () => view.resize());
 
