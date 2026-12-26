@@ -125,7 +125,10 @@ const NIKIS = { tags: { lanes: '3' }, hw: 4.3, aside: 0.7 };
 export default {
   spelt: SPELT, latin, // names that the map data has wrong, in Greek and in Latin letters
   /** Streets that are not as the map data says any more, by their number there: what its tags say now, how far the kerb is from the middle, and how far the middle has moved to the right. */
-  newer: { 14781932: NIKIS, 145891769: NIKIS, 681830751: NIKIS, 412046197: NIKIS, 1085150641: NIKIS },
+  newer: {
+    14781932: NIKIS, 145891769: NIKIS, 681830751: NIKIS, 412046197: NIKIS, 1085150641: NIKIS,
+    132270812: { tags: { highway: 'living_street' }, hw: 2.4 }, // the lane beside Βασιλίσσης Όλγας is the only way to Αγλαΐας Σχινά and the ΙΚΑ there: as a service road no cab is led through it
+  },
   unbuilt: /(?!)/, // all of them are in thessaloniki-landmarks.mjs, and need their walls
   old: (cx, cz) => upper(cx, cz) || ladadika(cx, cz),
   grand: (name, area, cx, cz, style, r) => (/Electra Palace|Ολύμπιον|Μέγαρο Λόγγου|Ιονική|Εθνική Τράπεζα|Τράπεζα της Ελλάδος/.test(name) && area > 150) || ((style === 0 || style === 2) && area > 240 && cz > -520 && cz < 420 && cx > -420 && cx < 760 && r > 0.84),
