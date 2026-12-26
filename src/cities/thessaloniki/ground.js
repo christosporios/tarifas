@@ -4,6 +4,7 @@ import { RAILS } from './dividers.js';
 import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
 import * as seafront from './seafront.js';
+import * as kalamaria from './kalamaria.js';
 import * as works from './works-map.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 
@@ -23,4 +24,5 @@ export default {
     seafront, // the quay along Νίκης and the new promenade
     egnatia,
   ],
+  sites: [kalamaria],
 };
