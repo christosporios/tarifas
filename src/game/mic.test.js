@@ -106,3 +106,20 @@ test('Chrome on an iPhone that keeps the microphone from it: the way to Safari f
   assert.deepEqual([told.length, told[1][0], told[0] === told[1][1], notes], [2, 'x-safari-http://localhost/?code=AEHK-3479&app=Chrome', true, ['mic NotAllowedError', 'mic NotAllowedError']]);
   assert.match(told[0], /iPhone.*Chrome.*Ρυθμίσεις.*Safari/);
 });
+test('whoever has said no to the question themselves is told to load the page again, and gets the settings only once that has not helped', async (c) => {
+  let now = 0;
+  c.mock.method(performance, 'now', () => now);
+  const { t, told } = set(), no = () => Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' }));
+  t.can.paid = { code: 'AEHK-3479' };
+  ask = () => ((now += 2500), no()); // they have read it first
+  await t.asks('ok');
+  ask = no; // and from then on the browser answers for them
+  await t.asks('ok');
+  assert.deepEqual([told.length, told[0], told[1]], [2, told[1], 'Η κουβέντα θέλει μικρόφωνο. Ανανεώστε τη σελίδα, πατήστε ξανά το κουμπί και μετά «Να επιτρέπεται».']);
+  ask = async () => stream();
+  await t.asks('ok');
+  t.mic.drop(), (t.mic.asked = null);
+  ask = no; // as on a page that was loaded again, where the phone says no at once
+  await t.asks('ok');
+  assert.deepEqual([told[2], told[3][0].slice(0, 9)], ['ok', 'x-safari-']);
+});
