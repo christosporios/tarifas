@@ -6,7 +6,7 @@ import { early, load } from '../files.js';
 import { fit, spent } from './photo.js';
 import { mirrored } from './round.js';
 import { STONE } from './grain.js';
-import { LEAN, PLATES, SMALL } from '../level.js';
+import { APPLE, LEAN, PLATES, SMALL } from '../level.js';
 import { ladder, once } from './lean.js';
 import { gently, inSteps } from '../breathe.js';
 import { casts, CLOSE, MIDDLE } from './rings.js';
@@ -278,11 +278,11 @@ function lettering(signs, mats) {
   return m;
 }
 
-/** The wall kind SHOP of tools/site.mjs, only where a city has it (LOOK.windows): the others need not wait for a longer shader. A machine that has lost its graphics just after a start gets a plain pane: this goes with the first part that it gives up (PARTS in level.js). */
+/** The wall kind SHOP of tools/site.mjs, only where a city has it (LOOK.windows): the others need not wait for a longer shader. A machine that has lost its graphics just after a start gets a plain pane: this goes with the first part that it gives up (PARTS in level.js). Every iPhone and iPad gets that one too: on 26 December 2026 some with iOS 27 lost their graphics in Thessaloniki, the only city with such windows. */
 const PANE = `} else if (kind > 16.5) {
             inW = (1. - smoothstep(.46, .46 + w.x, abs(f.x - .5))) * smoothstep(.08, .1, f.y); inW = mix(inW, .85, far); diffuseColor.rgb = mix(vec3(.1, .095, .09), vec3(.3, .26, .2), inW); fShop = vec3(.3, .24, .16) * inW;
           `;
-const SHOPS = !LOOK.windows ? '' : !PLATES ? PANE : `} else if (kind > 16.5) { // a shop window that one looks into, in metres: shelves at the back, things on show in front, lamps on all day; three panes to a shop
+const SHOPS = !LOOK.windows ? '' : !PLATES || (SMALL && APPLE) ? PANE : `} else if (kind > 16.5) { // a shop window that one looks into, in metres: shelves at the back, things on show in front, lamps on all day; three panes to a shop
             vec3 N = normalize(vNo), T = vec3(-N.z, 0., N.x), V = -vViewPosition * mat3(viewMatrix);
             float al = dot(vM, T);
             vec2 m = vec2(length(vec2(dFdx(al), dFdy(al))), length(vec2(dFdx(vM.y), dFdy(vM.y)))) / (vec2(length(vec2(dFdx(vW.x), dFdy(vW.x))), length(vec2(dFdx(vW.y), dFdy(vW.y)))) + 1e-7);
