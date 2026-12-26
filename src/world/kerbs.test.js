@@ -52,7 +52,7 @@ test('as much of it as in the photographs: bins every now and then, few kerbs ye
     const all = stones(c), y = yellow(c);
     assert.equal(y.length, all.length), all.forEach((s, k) => ((long += s.l), (paint += y[k] * s.l)));
     const w = weeds(c, true);
-    assert.ok(w.every((q) => q.slice(0, 9).every(Number.isFinite) && q[6] <= 2.61 && q[7] < 0.6)), (tiles += w.length), (less += weeds(c, false).length);
+    assert.ok(w.every((q) => q.slice(0, 9).every(Number.isFinite) && q[6] <= 2.61 && q[7] < 0.9)), (tiles += w.length), (less += weeds(c, false).length);
   }
   assert.ok(1 - now / cars > 0.05 && 1 - now / cars < 0.14, `${1 - now / cars} of the parked cars made room`);
   assert.ok(paint / long > 0.01 && paint / long < 0.06, `${paint / long} of the kerbs are yellow`);

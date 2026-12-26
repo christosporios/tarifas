@@ -69,6 +69,7 @@ async function load(i, j, from = 'map') {
     metro.tend(c, i, j);
     greens.tend(c, i, j, FINE);
     arrows(c, c.ox, c.oz);
+    if (c.s.cars) c.s.cars = c.s.cars.constructor.from(roomy(c.s.cars)); // no bins either where a car would shut a bend
     kerbs.settle(c, GROUND.shut); // last: it takes the place of cars and bins that others may still have taken away
   files.set(name, c);
   if (files.size > 120) files.delete(files.keys().next().value);

@@ -32,7 +32,11 @@ def tuft(x, big):
         for k in range(3): # stalks gone to seed
             X, h, l = x + R.gauss(0, 20), H * R.uniform(.75, .97), R.uniform(-.25, .25); d.line((X, H, X + l * h, H - h), fill=shade(R.choice(DRY), .9), width=4)
             for j in range(7): q = 1 - j * .035; d.ellipse((X + l * h * q - 5, H - h * q - 7, X + l * h * q + 5, H - h * q + 7), fill=shade(R.choice(DRY), R.uniform(.8, 1.1)))
-for k in range(38):
+for k in range(620): # short grass, close together, with a gap or two: from afar single tufts are lost against the stone
+    x, h, lean, w, col = R.uniform(0, W), H * R.uniform(.2, .62), R.uniform(-.8, .8), R.uniform(9, 15), R.choice(GREEN)
+    if .5 + .5 * math.sin(x / W * 2 * math.pi * 2 + 1.1) * math.cos(x / W * 2 * math.pi * 3) > .3:
+        for o in (0, W): blade(x + o, h, lean, w, col)
+for k in range(34):
     x, big = R.uniform(0, W), R.choice((.3, .35, .45, .6, .8, 1.))
     s = R.getstate()
     for o in (0, W): R.setstate(s); tuft(x + o, big)
@@ -45,7 +49,7 @@ for r in (1, 2, 4, 8): # the colour runs on under the edges
     f = np.stack([np.asarray(Image.fromarray((C[..., c] * np.minimum(A, 1)[..., 0]).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))) for c in range(3)], -1) / np.maximum(w, .02)
     e = (A[..., 0] < .02) & (w[..., 0] > .03); C[e] = f[e]; A = np.where(e[..., None], .021, A)
 A[A < .03] = 0
-weeds = Image.fromarray(np.dstack([C, np.minimum(1, A * 1.15) * 255]).clip(0, 255).astype(np.uint8), 'RGBA')
+weeds = Image.fromarray(np.dstack([C, np.minimum(1, A * 1.7) * 255]).clip(0, 255).astype(np.uint8), 'RGBA')
 S.paste(Image.new('RGBA', (512, 256), (0, 0, 0, 0)), (x0, y0)); S.paste(grit.resize((512, 188), Image.LANCZOS), (x0, y0)); S.paste(weeds, (x0, y0 + 256 - weeds.height))
 S.save(SHEET, quality=66, subsampling='4:4:4', speed=4)
 bg = Image.new('RGBA', (512, 256), (120, 116, 108, 255)); bg.alpha_composite(S.crop((x0, y0, x0 + 512, y0 + 256))); bg.convert('RGB').resize((1536, 768), Image.LANCZOS).save(PREVIEW, quality=90)

@@ -78,10 +78,10 @@ export function settle(c, shut = NONE) {
 const LOOKS = (q, i) => (i % 2 ? (q < 0.6 ? 1 : q < 0.85 ? 0 : 4) : q < 0.56 ? 0 : q < 0.72 ? 1 : q < 0.83 ? 2 : q < 0.95 ? 4 : 3);
 
 const SHARP = 0.6; // radians within a few metres: a corner
-/** Which stones are painted yellow, 1 for each that is: most islands of the avenues, some corners, and here and there a whole side of a street where nobody parks. It says nothing to whoever drives. */
-export function yellow(c) {
-  const all = stones(c), out = new Uint8Array(all.length), S = c.s.cars || NONE, M = c.s.mark || NONE;
-  const CELL = 12, grid = new Map(), key = (x, z) => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL);
+/** The kerbs in one go each: [the number of the first stone, of the last, whether it goes round an island between two roads]. */
+function lines(c) {
+  if (c.kerbs) return c.kerbs;
+  const all = stones(c), out = [], CELL = 12, grid = new Map(), key = (x, z) => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL);
   all.forEach((s) => { for (let t = 0; t <= s.l + 6; t += 6) { const u = Math.min(t, s.l), k = key(s.ax + s.dx * u, s.az + s.dz * u), l = grid.get(k); l ? l.at(-1) !== s && l.push(s) : grid.set(k, [s]); } });
   /** Is there road again within `far` metres behind the kerb? */
   const thin = (s, far) => {
@@ -93,11 +93,21 @@ export function yellow(c) {
     }
     return false;
   };
-  const world = (v, o, size) => Math.floor((v + o) / size);
   for (let from = 0, to; from < all.length; from = to + 1) {
     for (to = from; all[to].on && to + 1 < all.length; ) to++;
-    const run = all.slice(from, to + 1), len = run.reduce((n, s) => n + s.l, 0), slim = run.reduce((n, s) => n + (thin(s, 7) ? s.l : 0), 0) / len;
-    if (slim > 0.55) { // an island
+    let long = 0, slim = 0;
+    for (let k = from; k <= to; k++) (long += all[k].l), thin(all[k], 7) && (slim += all[k].l);
+    out.push([from, to, slim > 0.55 * long]);
+  }
+  return (c.kerbs = out);
+}
+/** Which stones are painted yellow, 1 for each that is: some islands of the avenues, a few corners, and here and there a whole side of a street where nobody parks. It says nothing to whoever drives. */
+export function yellow(c) {
+  const all = stones(c), out = new Uint8Array(all.length), S = c.s.cars || NONE, M = c.s.mark || NONE;
+  const world = (v, o, size) => Math.floor((v + o) / size);
+  for (const [from, to, island] of lines(c)) {
+    const run = all.slice(from, to + 1);
+    if (island) {
       run.forEach((s, i) => (out[from + i] = rnd(world(s.ax, c.ox, 170), world(s.az, c.oz, 170), 321) < ISLANDS));
       continue;
     }
@@ -119,16 +129,16 @@ export function yellow(c) {
 const ISLANDS = 0.3, CORNERS = 0.035, BUSY = 0.05, QUIET = 0.01;
 
 export const TILE = 2.6; // metres of kerb to one picture of weeds
-const FIELD = 110, WILD = 0.24; // so many metres of the city are as well kept as each other, and the share of it that is not
+const FIELD = 110, WILD = [0.3, 0.6]; // so many metres of the city are as well kept as each other, and the share of it that is not: of the pavements, and of the islands
 /** Where weeds have come up: [x, z, along x, z, towards the road x, z, how long, how high, where in the picture it begins from 0 to 1, up on the pavement], each between the road and the kerb or behind the stone. fine: a machine with room for more. */
 export function weeds(c, fine) {
   const out = [], bins = c.bins || NONE;
   let along = 0;
-  for (const s of stones(c)) {
+  for (const [first, last, island] of lines(c)) for (const s of stones(c).slice(first, last + 1)) {
     for (let m = Math.floor(along / TILE); m * TILE < along + s.l; m++) {
       const t = Math.max(0, m * TILE - along), long = Math.min(s.l, (m + 1) * TILE - along) - t, x = s.ax + s.dx * t, z = s.az + s.dz * t, wx = c.ox + x, wz = c.oz + z, q = (k) => rnd(Math.round(wx * 4), Math.round(wz * 4), k);
-      const wild = rnd(Math.floor(wx / FIELD), Math.floor(wz / FIELD), 331), dense = wild < WILD ? 0.2 + 0.5 * (1 - wild / WILD) : 0.015, patch = rnd(Math.floor(wx / 9), Math.floor(wz / 9), 332);
-      if (long > 0.5 && patch < dense && q(333) < (fine ? 0.75 : 0.5) && bins.every(([bx, bz]) => Math.hypot(bx - x, bz - z) > 1.6)) out.push([x, z, s.dx, s.dz, s.nx, s.nz, long, 0.13 + 0.2 * q(334) ** 2 + 0.12 * (dense - 0.2), (along + t) / TILE - m, q(335) < 0.3]);
+      const wild = rnd(Math.floor(wx / FIELD), Math.floor(wz / FIELD), 331), most = WILD[+island], dense = wild < most ? 0.2 + 0.5 * (1 - wild / most) : 0.015, patch = rnd(Math.floor(wx / 14), Math.floor(wz / 14), 332);
+      if (long > 0.5 && patch < dense && q(333) < (fine ? 0.75 : 0.5) && bins.every(([bx, bz]) => Math.hypot(bx - x, bz - z) > 1.6)) out.push([x, z, s.dx, s.dz, s.nx, s.nz, long, 0.2 + 0.32 * q(334) ** 2 + 0.16 * (dense - 0.2), (along + t) / TILE - m, q(335) < 0.3]);
     }
     along += s.l;
   }
