@@ -7,16 +7,19 @@ const UP = 7; // the number of its look in src/world/quarters.js
 const PAINT = [0xf4efe3, 0xefe4cb, 0xf6f2ea, 0xe8c98c, 0xe3b56c, 0xf1e6d2, 0xd9a06a, 0xe6cfa6, 0xb9ccd6, 0x8fb0c4, 0xe2b3a0, 0xd8927a, 0xc4715a, 0xc9d2bb, 0xf4efe3, 0xeadbb8];
 const WOOD = [0x4a3222, 0x5b3d27, 0x3b2a1f, 0x6e6458, 0x4a3222], TRIM = [0x4a3222, 0x5b3d27, 0x2f4a3a, 0xe9e2d2, 0x3e5a70, 0x6e6458];
 const PLAIN = 0, CAP = 0xb4623f;
+/** Houses that people know, by their number on the map: how large, what stands out, which paint. Κρίσπου 7 with its two, the library in the house of Χιφζί Μπέη, the map collection in Δημητρίου Πολιορκητού, Επιμενίδου 19. */
+const KNOWN = { 30126: [96, 'two', 0xe3b56c], 666: [343, 'middle', 0xf1e6d2], 936: [224, 'middle', 0xe8c98c], 30774: [171, 'whole', 0xc4715a] };
 const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 
 /** Makes an old house of the quarter one of them, or leaves it one of the straight-faced ones that the merchants had; the tiles are on all. works: it stands behind scaffolding. */
 export function mark(b, works) {
   if (b.q !== UP || b.style !== 1 || b.levels > 4) return;
   b.tiled = {};
-  if (b.levels > 3 || works || rnd(b.seed, 801) > 0.8) return;
+  const known = KNOWN[b.seed]?.[0] === b.area && KNOWN[b.seed];
+  if (b.levels > 3 || works || (!known && rnd(b.seed, 801) > 0.8)) return;
   const r = rnd(b.seed, 802);
-  b.folk = { kind: b.levels < 2 ? '' : r < 0.3 ? 'middle' : r < 0.5 ? 'side' : r < 0.74 ? 'whole' : r < 0.85 ? 'two' : r < 0.93 ? 'skew' : '', boards: rnd(b.seed, 804) < 0.13, wood: pick(WOOD, rnd(b.seed, 805)), trim: pick(TRIM, rnd(b.seed, 806)) };
-  (b.height = 3.3 + 3.05 * (b.levels - 1)), (b.paint = pick(PAINT, rnd(b.seed, 803)));
+  b.folk = { kind: known ? known[1] : b.levels < 2 ? '' : r < 0.3 ? 'middle' : r < 0.5 ? 'side' : r < 0.74 ? 'whole' : r < 0.85 ? 'two' : r < 0.93 ? 'skew' : '', boards: rnd(b.seed, 804) < 0.13, wood: pick(WOOD, rnd(b.seed, 805)), trim: pick(TRIM, rnd(b.seed, 806)) };
+  (b.height = 3.3 + 3.05 * (b.levels - 1)), (b.paint = known ? known[2] : pick(PAINT, rnd(b.seed, 803)));
 }
 export const LOW = 3.3, BAY = 2.3; // metres: the ground floor, and from window to window
 /** The windows of a wall, as wallPlan in chunk.worker.js has them for other houses: the door in the middle, and a small balcony over it where nothing stands out. */

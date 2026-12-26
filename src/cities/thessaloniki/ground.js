@@ -1,4 +1,5 @@
 // What the workers lay over the map of Thessaloniki. See ../athens/ground.js.
+import * as castle from './castle.js';
 import * as folk from './upper.js';
 import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
 import { RAILS } from './dividers.js';
@@ -19,5 +20,5 @@ export default {
     ],
   },
   folk,
-  sites: [],
+  sites: [castle],
 };
