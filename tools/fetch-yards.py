@@ -1,13 +1,14 @@
-# Downloads the fences, walls and hedges of the centre, its schoolyards and its groves into data/raw/yards.json, for tools/yards.mjs.
+# Downloads the fences, walls and hedges of the centre, its schoolyards and its groves into data/raw/yards.json (of another city than Athens: data/raw/<city>/), for tools/yards.mjs.
 # They are those of OpenStreetMap (ODbL), as Overture Maps hands them on.
-#   pip install pyarrow shapely && python tools/fetch-yards.py        ten seconds
-import json, re
+#   pip install pyarrow shapely && [CITY_ID=thessaloniki] python tools/fetch-yards.py        ten seconds
+import json, os, re
 from pathlib import Path
 import shapely.wkb
 from overture import rows
 
-AREA = 23.683, 37.945, 23.796, 38.037 # all of public/map
-OUT = Path(__file__).parent.parent / 'data/raw/yards.json'
+CITY = os.environ.get('CITY_ID') or 'athens'
+AREA = dict(athens=(23.683, 37.945, 23.796, 38.037), thessaloniki=(22.878, 40.508, 23.042, 40.694))[CITY] # all of public/map
+OUT = Path(__file__).parent.parent / 'data/raw' / ('' if CITY == 'athens' else CITY) / 'yards.json'
 COLUMNS = ['id', 'geometry', 'subtype', 'class', 'names', 'source_tags']
 
 def lines(g):

@@ -3,8 +3,8 @@ import quarters from './quarters.js';
 
 export default {
   id: 'athens',
-  /** Whose something is, in capital letters: a university's, and the council's. */
-  of: 'ΑΘΗΝΩΝ', council: 'ΑΘΗΝΑΙΩΝ',
+  /** Whose something is, in capital letters: a university's. */
+  of: 'ΑΘΗΝΩΝ',
   /** The middle of the world, x = z = 0: Syntagma. */
   lat: 37.9755, lon: 23.7348,
   /** The corner from which squares of 250 m are counted, in metres. Then the sheets of the map: [first square in x, in z, how many in x, in z], and how the houses far away are counted: from x, from z, steps to the metre. */
@@ -23,6 +23,8 @@ export default {
   poster: null,
   /** How number plates begin there (https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Greece), in Latin letters, and the one that comes after TA on those of the cabs. */
   plates: { cars: 'IB IE IZ IH IK IM IO IP IT IY ZZ ZH ZK ZM ZE ZI ZO YA YB YE YZ YH XZ XE XM OZ OT OX ZN YI YK YM', cabs: 'ABEZH' },
+  /** Does src/street/late.js know its nights? */
+  late: true,
   /** Its parts with a look of their own. */
   quarters,
   /** The square that its small map shows (public/icons, made by tools/small-map.mjs), and the middle of the city as somebody means it who says «the centre», with how far it goes to each side. In metres. */

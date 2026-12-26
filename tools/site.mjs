@@ -3,7 +3,7 @@
 import * as G from './geo.mjs';
 
 // Drawn on walls by the landmark material: [kind, bay, floor], in metres.
-export const PLAIN = 12, GLASS = 4, OFFICE = 5, SLABS = 6, ROUGH = 7, LOUVRE = 8, NEO = 9, ARCHES = 10, SLOTS = 11, ARCHED = 13, PUNCHED = 14, ARCADE = 15, SHUTTERS = 16;
+export const PLAIN = 12, GLASS = 4, OFFICE = 5, SLABS = 6, ROUGH = 7, LOUVRE = 8, NEO = 9, ARCHES = 10, SLOTS = 11, ARCHED = 13, PUNCHED = 14, ARCADE = 15, SHUTTERS = 16, SHOP = 17;
 export const WHITE = 0xf6f4ee, MARBLE = 0xf0ebdf, STONE = 0xd9ccb2, CONCRETE = 0xcfc9bc, DARK = 0x1d242b, GLASSY = 0x26343f, TILES = 0xa8583a, GREY = 0x9a9a96;
 
 export class Site {

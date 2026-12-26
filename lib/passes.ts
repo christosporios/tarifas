@@ -12,10 +12,12 @@ export const REDUCED: readonly Pass[] = [...PLAIN.filter((p) => p.cents < DEAL.c
 /** What was for sale before there was a week and a month. Until noon of 25 December 2026, with the short one as it was until the day before, then until that evening, and then until these: only for pages that were opened by then and still show it. */
 const BEFORE: readonly Pass[] = [{ hours: 4, cents: 120 }, { hours: 48, cents: 270 }, { hours: 8, cents: 120 }, { hours: 4, cents: 180 }, { hours: 48, cents: 350 }, { hours: 4, cents: 190 }, { hours: 48, cents: 320 }];
 const GONE = Date.parse('2026-12-30T00:00:00+02:00'); // from then on nobody gets them any more, and they can be taken out here
+/** The finer one as it was until 26 December 2026. A page that was opened before then says no price for it, and showed this one. */
+const WAS: Pass = { ...DEAR, cents: 550 };
 
-/** What a page asked for, or null if that is not for sale. It says what it shows, hours and price. One from before noon of 25 December 2026 says no price, and one from before one could choose no hours either: that showed the price of the longer one. */
+/** What a page asked for, or null if that is not for sale. It says what it shows, hours and price. One from before noon of 25 December 2026 says no price, and one from before one could choose no hours either: that showed the price of the longer one. For the finer one a page says the price since 26 December 2026. */
 export function wanted({ fine, hours, cents }: { fine?: boolean; hours?: number; cents?: number }, now = Date.now()): Pass | null {
-  if (fine) return DEAR;
+  if (fine) return cents === DEAR.cents ? DEAR : cents === undefined ? (now < GONE ? WAS : DEAR) : null;
   const before = now < GONE ? BEFORE : [];
   return (cents === undefined ? before.find((p) => p.hours === (hours ?? 48)) : [...PLAIN, ...before].find((p) => p.hours === hours && p.cents === cents)) || null;
 }
