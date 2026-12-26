@@ -20,7 +20,7 @@ const SAID: [RegExp, string][] = [
 const SAID_IN: Record<string, [RegExp, string][][]> = {
   thessaloniki: [
     [[/25ης/, 'Εικοστής Πέμπτης'], [/26ης/, 'Εικοστής Έκτης'], [/28ης/, 'Εικοστής Ογδόης'], [/30ής/, 'Τριακοστής'], [/17ης/, 'Δεκάτης Εβδόμης'], [/19ης/, 'Δεκάτης Ενάτης'], [/στη Γ['΄](?= Σεπτ)/, 'στην Τρίτης'], [/3ης|Γ['΄](?= Σεπτ)/, 'Τρίτης'], [/&/, 'και'], [/ - /, ' ']],
-    [[/25th of March|25is Martiou/, 'Twenty-fifth of March'], [/G' Septemvriou|3rd Septemvríou/, 'Third of September'], [/26 Oktovriou/, 'Twenty-sixth of October'], [/28is Oktovriou/, 'Twenty-eighth of October'], [/30nd Oktovriou/, 'Thirtieth of October'], [/Alex\. /, 'Alexandrou '], [/&/, 'and'], [/ - /, ' '], [/[íï]/g, 'i'], [/á/g, 'a'], [/é/g, 'e'], [/ó/g, 'o'], [/ú/g, 'ou']],
+    [[/25th of March|25is Martiou/, 'Twenty-fifth of March'], [/G' Septemvriou|3rd Septemvríou/, 'Third of September'], [/26 Oktovriou/, 'Twenty-sixth of October'], [/28is Oktovriou/, 'Twenty-eighth of October'], [/30is Oktovriou/, 'Thirtieth of October'], [/&/, 'and'], [/ - /, ' '], [/[íï]/g, 'i'], [/á/g, 'a'], [/é/g, 'e'], [/ó/g, 'o'], [/ú/g, 'ou']],
   ],
 };
 export const aloud = (text: string, tourist = false, city: string = FIRST) => (city === FIRST ? [SAID, SAID_EN] : SAID_IN[city])[+tourist].reduce((t, [from, to]) => t.replace(from, to), text);

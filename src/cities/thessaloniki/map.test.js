@@ -15,6 +15,11 @@ test('and so does every place that a passenger may ask for', only, async () => {
   const there = new Set(read('places').famous.map(([to]) => to));
   assert.deepEqual(PLACE.famous.map(([, , to]) => to).filter((to) => !there.has(to)), []);
 });
+test('streets have the names that we put right, and none of these is itself put right once more', only, async () => {
+  const { SPELT } = await import('../../../tools/cities/thessaloniki-names.mjs'), right = Object.values(SPELT), { graph, places } = (await import('../../../tools/whole.mjs')).whole();
+  assert.deepEqual(right.filter((name) => name in SPELT), []);
+  assert.deepEqual([...graph.names, ...places.landmarks].map(([name]) => name).filter((name) => name in SPELT), []);
+});
 test('guard rails, arrows and forbidden turns belong to the streets as they are', only, async () => {
   const nav = everything(), [{ RAILS }, { ARROWS, OVER }, { MARKS }, { arrows, over }, { mark }] = await Promise.all([import('./dividers.js'), import('./avenues-map.js'), import('./bans.js'), import('../../../tools/avenues.mjs'), import('../../../tools/bans.mjs')]);
   assert.deepEqual(pieces(dividers(nav).runs), RAILS, 'CITY_ID=thessaloniki node tools/dividers.mjs');
