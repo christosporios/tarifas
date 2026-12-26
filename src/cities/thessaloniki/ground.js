@@ -1,6 +1,7 @@
 // What the workers lay over the map of Thessaloniki. See ../athens/ground.js.
 import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
 import { RAILS } from './dividers.js';
+import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
 import * as works from './works-map.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
@@ -17,5 +18,7 @@ export default {
       ['ΣΗΜΕΡΑ ΦΑΙΝΕΤΑΙ Ο ΟΛΥΜΠΟΣ', 'ΤΟ ΤΕΛΟΣ ΤΩΝ ΕΡΓΩΝ ΟΧΙ'],
     ],
   },
-  sites: [],
+  sites: [
+    egnatia,
+  ],
 };
