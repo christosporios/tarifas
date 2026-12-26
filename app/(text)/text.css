@@ -26,6 +26,7 @@ time { display: block; margin: 3px 0 10px; font-size: 15px; color: #6a675d; }
 .pinned { padding: 18px 20px 6px; border: 0; border-radius: 3px; background: #f2b008; } /* the one that the start page names for now */
 .pinned > b { display: block; width: max-content; margin-bottom: 9px; padding: 1px 8px 2px; background: #1b1a17; color: #f2b008; font-size: 14px; }
 .pinned :is(time, a) { color: inherit; }
+article:not(.pinned) > b { display: block; width: max-content; margin-bottom: 7px; padding: 1px 8px 2px; background: #1d4e9e; color: #fff; font-size: 14px; } /* only for those who drive in that city */
 .deal { margin: 26px 0 34px; padding: 20px 20px 8px; border-radius: 3px; background: #f2b008; } /* what an advertiser gets */
 .deal h2 { margin: 0 0 10px; font: 800 clamp(25px, 7vw, 34px)/1.1 var(--cond); text-wrap: balance; }
 .deal li { margin-bottom: 6px; }
