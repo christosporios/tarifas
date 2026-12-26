@@ -193,9 +193,9 @@ export class People {
     return e.sides[sgn > 0 ? 0 : 1];
   }
   /** A point on that pavement; lane 0 is by the kerb, 1 by the houses. */
-  spot(e, sgn, s, lane, shy = 0) {
-    const P = this.path(e, sgn), [x, z, dx, dz] = this.nav.at(e, s, 1);
-    const o = sgn * (e.hw + Math.min(P[3] + 0.35, Math.max(P[2] - 0.1, P[2] + (P[3] - P[2]) * lane + shy)));
+  spot(e, sgn, s, lane, shy = 0, P = this.nav.beyond(e, sgn) || this.path(e, sgn)) {
+    const near = P.at(-2), far = P.at(-1), [x, z, dx, dz] = this.nav.at(e, s, 1);
+    const o = sgn * (e.hw + Math.min(far + 0.35, Math.max(near - 0.1, near + (far - near) * lane + shy)));
     return [x - dz * o, z + dx * o, dx, dz];
   }
   /** Standing room at the kerb near a place on a street, for people waiting for a cab. */
@@ -211,7 +211,7 @@ export class People {
         if (!this.path(e, sgn)) turned = -1;
       }
     }
-    const P = this.path(e, sgn * turned), q = this.spot(e, sgn * turned, Math.min(Math.max(s, P[0] + 0.5), P[1] - 0.5), P[3] > P[2] ? Math.min(1, Math.max(0, (extra - 0.38) / (P[3] - P[2]))) : 0);
+    const P = this.path(e, sgn * turned), q = this.spot(e, sgn * turned, Math.min(Math.max(s, P[0] + 0.5), P[1] - 0.5), P[3] > P[2] ? Math.min(1, Math.max(0, (extra - 0.38) / (P[3] - P[2]))) : 0, 0, P);
     return [q[0], q[1], q[2] * turned, q[3] * turned];
   }
 

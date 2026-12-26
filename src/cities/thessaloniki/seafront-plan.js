@@ -1,6 +1,8 @@
 // Where things are on the sea front of Thessaloniki, port to concert hall, in world metres. The streets, the edge of the quay, the bicycle path, the benches and the cafés are those of
 // OpenStreetMap; how many tables, and who fishes or sits by the water, is ours. Whoever walks along these lines has the water on the right. Read by seafront.js (worker) and life.js (page).
 
+/** How many metres the ground of the quay and of the new promenade is above the sea. The map is made with it. */
+export const LEVEL = 2;
 /** The middle of Λεωφόρος Νίκης as mapped when it had two lanes and a bicycle lane. All of it is measured from this line: `off` metres, to the water when positive. */
 export const MIDDLE = [
   -286, -142.6, -264.7, -127, -219.9, -92.4, -144.2, -34.8, -134.4, -27.5, -87, 8.6, -54.8, 33.1, -19.6, 59.9, 17, 88, 54.4, 115.6, 98.8, 150.6, 153.1, 193.2, 178.7, 214.6, 188.3, 223, 265.9, 294.2, 358.9, 378.2, 405.3, 420, 462.9, 471.2, 487.1, 493.4, 564.9, 563.6,
@@ -31,3 +33,7 @@ export const SHORE = [
 ];
 /** Benches on the old quay: how far along the street. */
 export const BENCHES = [210, 217, 420, 427, 560, 567, 684, 694, 794, 805, 930, 937, 1040, 1047];
+/** And the bins, one beside every pair of benches and some in between. */
+export const BINS = [54, 100, 146, 213.5, 256, 302, 340, 385, 423.5, 470, 516, 563.5, 602, 645, 689, 732, 765, 799.5, 855, 895, 933.5, 975, 1043.5];
+/** Where people walk on Νίκης: between the benches and the water, not on the bicycle path. As `beyond` in roads.js wants it: nearest and furthest from the kerb. Other streets of the city have that name too. */
+export const STROLL = { Νίκης: ({ pts: [[x, z]] }, side) => side > 0 && x > -290 && x < 560 && z > -150 && z < 560 && [3.9, 5.2] };
