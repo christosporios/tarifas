@@ -163,7 +163,12 @@ test('a page that was closed in the middle goes on with the same one, and with w
 });
 
 test('every place that they go to is on the map of that city, and each of them has some in both', () => {
-  for (const [city, { files, south, roads }] of Object.entries(CITIES)) {
+  for (const [city, { files, south, roads, talk }] of Object.entries(CITIES)) {
+    // A draft city has no voice pack of its own yet, and the rare passengers come only with their recorded voices (src/game/rare.js): they have no places there.
+    if (talk?.draft) {
+      for (const id of NAMES) assert.equal(GUESTS[id].goes[city], undefined, `${city}, ${id}: a draft city has no rare passenger destinations without recordings`);
+      continue;
+    }
     const of = ['map', ...(south ? ['south'] : [])].map((m) => `public/${files}${m}/places.json`).filter(existsSync);
     const known = new Set([...of.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).famous || []), ...roads.doors, ...roads.places, ...roads.southern].filter((p) => !roads.sights.includes(p[1])).map((p) => p[0]));
     for (const id of NAMES) assert.ok(GUESTS[id].goes[city]?.length > 2 && GUESTS[id].goes[city].every((to) => known.has(to)), `${city}, ${id}: ${GUESTS[id].goes[city]?.filter((to) => !known.has(to))}`);
