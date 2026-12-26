@@ -1,6 +1,7 @@
 // The black screen between the menu and the street: who else is out there, the place in the queue, and why somebody was put out.
 import { called } from '../game/driver.js';
 import { CITY } from '#here';
+import { FIRST, SIGNS } from '../cities/signs.js';
 import { esc } from './bits.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
@@ -35,12 +36,12 @@ export class Door {
     this.go.onclick = () => this.onGo?.(false);
     this.also.onclick = () => this.onGo?.(true);
     at('.fine').onclick = () => this.onBuy?.({ fine: true, cents: this.fine?.cents });
-    this.back.onclick = () => this.onBack?.();
+    this.back.onclick = () => this.onBack?.(this.to);
     this.back.before((this.code = codeForm((text) => this.onCode?.(text))));
     this.open = false;
   }
-  /** look: which of the parts are there. */
-  show(look, { sign = '', head, says = [], go = '', also = '', back = '' }) {
+  /** look: which of the parts are there. to: another city, to which the last button leads. */
+  show(look, { sign = '', head, says = [], go = '', also = '', back = '', to = '' }) {
     if (!this.open) this.title = document.title;
     this.open = true;
     this.e.dataset.look = look;
@@ -54,6 +55,7 @@ export class Door {
     this.back.hidden = !back;
     this.label = go;
     this.back.textContent = back;
+    this.to = to;
     this.done = undefined;
     this.ready(true);
     if (look !== 'offer' && look !== 'choice') this.call(false); // it is not their turn any more, or they have come
@@ -119,7 +121,7 @@ export class Door {
     if (pass) this.show('waiting', {
       head: 'Εδώ οδηγούν προς το παρόν μόνο όσοι έχουν πάσο.',
       says: [told, 'Σύντομα ανοίγει για όλους.', sale && `<b>Με πάσο μπαίνετε τώρα</b>${sale.plain ? ' και μιλάτε με τους πελάτες' : ''}. <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`],
-      back: 'Πίσω στο μενού',
+      back: `Οδηγήστε στην ${SIGNS[FIRST].is}`, to: FIRST, // the menu behind has nothing for them that is not here as well
     });
     else this.show('waiting', {
       sign: place, head: place === 1 ? `Είστε ${called('ο επόμενος', 'η επόμενη')} στην ουρά.` : `Είστε στη θέση ${place} της ουράς.`,
