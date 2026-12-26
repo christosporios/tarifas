@@ -477,7 +477,7 @@ const graph = (sides) => ({
   ...(trams && { tram: trams.data }),
 });
 let trams = null;
-let nav = lights({ els, nodes: gNodes, edges, P, nearestEdge, graph, log });
+let nav = lights({ els, nodes: gNodes, edges, P, nearestEdge, graph, unlit: PLACE.unlit, log });
 const base = SOUTH && was('graph.json');
 if (SEA) {
   if (SOUTH) ({ names, nodes: gNodes, edges } = S.join({ base, names, nodes: gNodes, edges, log }));

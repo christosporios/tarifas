@@ -25,6 +25,11 @@ test('where it is too narrow both houses lose a strip, and no more than that', (
   assert.deepEqual(narrow(lane, at), []);
   for (const h of houses.slice(0, 2)) assert.ok(ringArea(h.rings[0]) > 0 && Math.abs(ringArea(h.rings[0]) - 210) < 3, `${ringArea(h.rings[0])} m² of 224`);
 });
+test('where the map says that the road runs under a house, it keeps its width and a pavement', () => {
+  const road = { ...lane, cls: 2, full: 3.6, tags: { covered: 'yes' } }, { houses, done } = town([box(20, -4, 34, 30)], [road]);
+  assert.equal(done.size, 1);
+  for (const [, z] of houses[0].rings[0]) assert.ok(z > 4.9, `a wall ${z} m from the middle`);
+});
 test('a house across the street opens, and its larger half stays', () => {
   const { houses, at } = town([box(20, -4, 34, 11)]);
   assert.deepEqual(narrow(lane, at), []);
@@ -44,7 +49,7 @@ test('one of which nothing worth the name is left goes, and a famous one is not 
   assert.equal(town([box(20, -3, 24, 2)], [lane], () => true).done.size, 0);
 });
 test('yards stay in what is left of a house', () => {
-  const [, yard, none] = cut([box(0, -5, 40, 30), box(20, 10, 30, 20).reverse(), box(5, -4, 9, 1).reverse()], [[[-5, 0], [45, 0]]]);
+  const [, yard, none] = cut([box(0, -5, 40, 30), box(20, 10, 30, 20).reverse(), box(5, -4, 9, 1).reverse()], [[[[-5, 0], [45, 0]]]]);
   assert.deepEqual([yard, none], [box(20, 10, 30, 20).reverse(), undefined]);
   assert.ok(LEAST > 2.2);
 });

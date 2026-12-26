@@ -293,5 +293,7 @@ export default {
   /** The airport's terminal: its outline has the roofs over both roads to the departures in it. */
   walled: { r18101730: ['w1317852977', 'w1319271186', 'w1319271187', 'w1317852976'] },
   passable: true,
+  /** Εγνατία at Παναγίας Δεξιάς: OpenStreetMap has lights for people on the side street, and none on the avenue; drivers say that there are none. */
+  unlit: [[1004, 96.8]],
   landmarks: LANDMARKS,
 };

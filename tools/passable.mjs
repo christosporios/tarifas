@@ -5,6 +5,7 @@ import { CLOSED, clean, ctDifference, ctIntersection, offset, op, ribbons, SC, t
 
 export const LEAST = 2.5; // metres from wall to wall: a cab is 1.8 wide
 const HALF = 1.5, ON = 3, SMALL = 14; // metres: from the middle of the lane to the wall that was cut back, how far it is cut beyond the narrow place, and m² of a house that is not worth keeping
+const PAVED = 1.4; // metres of pavement beside a road that runs under a house
 const LONG = [-1.5, 0, 1.5]; // metres along the street in which there has to be the same room: two houses can stand in the way together, one left and one right
 
 /** The stretches of a street with less room than `least`, as [from, to] in metres. at: which house is at a place. */
@@ -37,9 +38,9 @@ function stretch(pts, from, to) {
   return out;
 }
 
-/** What is left of a house beside these stretches: its largest piece, or null. */
+/** What is left of a house beside these stretches, each with the metres that go on either side of it: its largest piece, or null. */
 export function cut(rings, lines) {
-  const [ox, oz] = rings[0][0], way = ribbons(lines.map((l) => [toC(l, ox, oz), HALF])), ring = toC(rings[0], ox, oz);
+  const [ox, oz] = rings[0][0], way = ribbons(lines.map(([l, half = HALF]) => [toC(l, ox, oz), half])), ring = toC(rings[0], ox, oz);
   if (!op(ctIntersection, [ring], way).length) return rings;
   // slivers that nobody could build go as well
   const left = clean(offset(offset(op(ctDifference, [ring], way), -0.4, CLOSED), 0.4, CLOSED)).map((r) => r.map((p) => [ox + p.X / SC, oz + p.Y / SC])), size = (r) => Math.abs(G.ringArea(r));
@@ -54,9 +55,11 @@ export function passable({ edges, hash, at, keep }) {
   const ways = new Map(), streets = new Set();
   for (const e of edges) {
     if (e.cls > 5) continue;
-    for (const [a, b] of narrow(e, at)) {
+    // where the map says that a house stands over the road, the road is as wide there as before and after, and there is a pavement beside it
+    const under = e.tags?.covered === 'yes', half = under ? (e.full ?? e.hw) + PAVED : HALF;
+    for (const [a, b] of narrow(e, at, under ? 2 * half : LEAST)) {
       const line = stretch(e.pts, a - ON, b + ON), xs = line.map((p) => p[0]), zs = line.map((p) => p[1]);
-      for (const h of hash.query(Math.min(...xs) - HALF, Math.min(...zs) - HALF, Math.max(...xs) + HALF, Math.max(...zs) + HALF)) if (!keep(h)) (ways.get(h) || ways.set(h, []).get(h)).push(line), streets.add(e);
+      for (const h of hash.query(Math.min(...xs) - half, Math.min(...zs) - half, Math.max(...xs) + half, Math.max(...zs) + half)) if (!keep(h)) (ways.get(h) || ways.set(h, []).get(h)).push([line, half]), streets.add(e);
     }
   }
   const done = new Map();
