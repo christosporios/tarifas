@@ -3,6 +3,8 @@ import { ABOUT, NAME, SITE } from '@/lib/site';
 import { PAGE } from '@/src/game/follow.js';
 import { Game } from './game';
 import { Still } from './still';
+import behindTall from './behind-tall.png';
+import behindWide from './behind-wide.png';
 import tall from './street-tall.avif';
 import wide from './street-wide.avif';
 import festiveTall from './xmas-tall.avif';
@@ -27,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Asked }) {
   return (
     <>
       <canvas id="view" />
-      <Still street={{ wide, tall }} feast={{ wide: festiveWide, tall: festiveTall }} alt="Ταρίφας: πίσω από το τιμόνι ενός ταξί, στο Σύνταγμα" />
+      <Still street={{ wide, tall }} feast={{ wide: festiveWide, tall: festiveTall }} behind={{ wide: behindWide, tall: behindTall }} alt="Ταρίφας: πίσω από το τιμόνι ενός ταξί, στο Σύνταγμα" />
       <div id="ui">
         {/* until the menu takes its place: for whoever reads the page without running it, and for a line so slow that there is nothing else yet */}
         <main className="early">

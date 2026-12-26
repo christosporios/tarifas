@@ -53,7 +53,7 @@ export const SAY = {
 };
 export const COIN = 1;
 const APART = 7 * 60, SOON = 100; // seconds between two visits, and from the start of a shift to the first
-const ALONE = 2 * 60; // seconds between any two who come to the window by themselves, whoever they are
+export const ALONE = 2 * 60; // seconds between any two who come to the window by themselves, whoever they are
 
 /** Whether children may come now, or why not. Everything is told to it, so that it can be tried without a city.
  *  carol: what is sung today, hour: in the city, still: seconds without moving, since: seconds since the last ones, shift: since the page started */

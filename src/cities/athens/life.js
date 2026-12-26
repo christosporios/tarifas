@@ -7,8 +7,10 @@ export default {
   kept: [[8, -7, 16.5]],
   /** Squares with the tables of a café: x, z, how many. Where exactly they have room is seen there and then, and so for all that follows. */
   cafes: [[-27, -1201, 6], [568, -335, 5], [-1191, -208, 5], [-795, -139, 6], [720, 1109, 5], [1885, -799, 5], [-338, -466, 4], [-20, -20, 4], [-398, -1950, 5], [-136, -2950, 5], [-2106, -337, 6], [280, -2806, 4], [-1190, -1151, 4], [-676, -548, 3]],
-  /** Who sells something at the kerb: koulouria, roast chestnuts in the cold months, lottery tickets. */
-  hawkers: [[79, 1, 'koulouri'], [-610, -984, 'koulouri'], [-795, -139, 'koulouri'], [1078, -79, 'koulouri'], [-162, -535, 'koulouri'], [-398, -1950, 'koulouri'], [2010, -1298, 'koulouri'], [-61, 40, 'brazier'], [-770, -170, 'brazier'], [-300, -430, 'brazier'], [560, -120, 'brazier'], [-580, -960, 'lottery'], [-330, -490, 'lottery'], [-700, -500, 'lottery'], [30, 60, 'lottery'], [-2090, -330, 'brazier']],
+  /** Who sells something at the kerb: koulouria, roast chestnuts in the cold months, lottery tickets. Most of the chestnuts are where cabs wait for a light, some metres before it, because only there does one stop beside them. */
+  hawkers: [[79, 1, 'koulouri'], [-610, -984, 'koulouri'], [-795, -139, 'koulouri'], [1078, -79, 'koulouri'], [-162, -535, 'koulouri'], [-398, -1950, 'koulouri'], [2010, -1298, 'koulouri'], [-61, 40, 'brazier'], [-770, -170, 'brazier'], [-300, -430, 'brazier'], [560, -120, 'brazier'], [-580, -960, 'lottery'], [-330, -490, 'lottery'], [-700, -500, 'lottery'], [30, 60, 'lottery'], [-2090, -330, 'brazier'],
+    [-40, -103, 'brazier'], [600, 505, 'brazier'], [-660, -602, 'brazier'], [1935, -768, 'brazier'], [-1176, -210, 'brazier'], [-500, -840, 'brazier'], [732, 1109, 'brazier'], [-139, 907, 'brazier'], [-385, -1952, 'brazier'],
+    [-3466, 2596, 'brazier'], [-7728, 3606, 'brazier'], [1636, 12690, 'brazier']], // Kallithea, Piraeus, Glyfada
   /** Pigeons, and how many. */
   flocks: [[8, 26, 34], [-12, 14, 22], [-795, -100, 30], [-620, -700, 34], [-610, -984, 24], [-338, -466, 22], [-27, -1190, 24], [-398, -1950, 26], [-676, -548, 16], [-162, -535, 20], [720, 1109, 18], [-1191, -208, 18]],
   dogs: [[30, 22], [-20, -30], [-40, -1190], [-330, -470], [-10, 300], [-780, -110], [-1180, -215]],

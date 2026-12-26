@@ -1,9 +1,10 @@
 // The part of the conversation that needs keys. The browser only ever sees /talk/*.
 import { randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
-import { maybeDb } from '@/lib/db';
+import { maybeDb, rows } from '@/lib/db';
 import { PLAYER, closed, cookie, count, crowded, dry, limited, ours, ranDry, seal, signed } from '@/lib/guard';
 import { key, secret } from '@/lib/keys';
 import { about } from '@/lib/news';
@@ -65,6 +66,9 @@ function lines(req: Request, work: (out: (m: object) => void, gone: AbortSignal)
   }), { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no' } });
 }
 
+/** How many whole hours somebody has driven, on all their shifts together. */
+const driven = async (player: string) => (await rows<{ hours: number }>(sql`select floor(sum(seconds) / 3600.0)::int as hours from sessions where player_id = ${player}`))[0].hours;
+
 export async function GET(_: Request, { params }: RouteContext<'/talk/[what]'>) {
   if ((await params).what !== 'status') return json({ error: 'no such thing' }, 404);
   try {
@@ -73,9 +77,10 @@ export async function GET(_: Request, { params }: RouteContext<'/talk/[what]'>) 
     const { fine, radio } = await settled(), air = { ...(radio && { air: radio }), apart: true }; // no radio: not a word about it. apart: only pages that were opened on 24 December 2026 or before still read it
     const pass = paid && { until: paid.until, free: paid.free, ...(paid.fine && { fine: paid.fine, name: FINE.NAME }), ...(paid.code && { code: shown(paid.code), link: link(paid.code) }) };
     const wait = !paid && player ? await soon(player) : null; // until they get the month for less
+    const drove = player && wait === 0 ? await driven(player) : 0; // and why they do, in hours
     /** What is for sale. Whoever has a plain pass can still have the finer one; while an admin has it closed there is not a word about it. spent: they have said all that their pass is good for, which may be weeks before it is over. */
     const till = (open: boolean, spent = false) => open && sells() ? {
-      ...((!paid || spent) && { passes: wait === 0 ? REDUCED : PLAIN, cents: wanted({})?.cents, ...(wait && { soon: wait }) }), // cents: for pages that were opened before one could choose. soon: in so many seconds of driving there is something else here
+      ...((!paid || spent) && { passes: wait === 0 ? REDUCED : PLAIN, cents: wanted({})?.cents, ...(wait && { soon: wait }), ...(drove && { drove }) }), // cents: for pages that were opened before one could choose. soon: in so many seconds of driving there is something else here
       ...(fine && !paid?.fine && { fine: { cents: DEAR.cents, hours: DEAR.hours, name: FINE.NAME, more: FINE.WITH, brief: FINE.BRIEF } }),
     } : {};
     if (S) return json({ ...S.can(), ...air, own: true, paid: pass, ...till(true) });
