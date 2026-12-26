@@ -21,6 +21,7 @@ test('every station of the metro has its tall sign, on the pavement', only, () =
   }
 });
 test('the signs of Εγνατία hang on a wall and say something, and its posts leave the carriageway free', only, () => {
+  for (const [x, z] of [...SIGNS, ...POSTS]) assert.ok(z > -1000 && z < 300, `${x} ${z} is in the Εγνατία of another municipality`);
   for (const [x, z, a, high, n] of SIGNS) {
     assert.ok(n < 100 ? HOTELS[n] : TRADES[Math.floor(n / 100) - 1][2][n % 100], `sign ${n}`);
     const { houses } = around(x, z), at = (u) => [x + Math.cos(a) * u, z + Math.sin(a) * u];
