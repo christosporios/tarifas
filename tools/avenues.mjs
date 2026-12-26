@@ -7,6 +7,7 @@ import { CHUNK, toX, toZ, X0, Z0 } from './geo.mjs';
 import { SHEETS } from '../src/game/sheets.js';
 import { liftAt } from '../src/game/decks.js';
 import { PLACE } from './cities/index.mjs';
+import { arrows as leaning } from './delta-signs.mjs';
 import { everything } from './dividers.mjs';
 import { inCity, inPublic } from './whole.mjs';
 
@@ -60,7 +61,7 @@ export function arrows(nav) {
     const [one, two, more] = rows.slice(first), far = round((ROWS[1] - ROWS[0]) * 10);
     if (two && !more && hypot(one[0] - far * cos(one[2] / 1000) - two[0], one[1] - far * sin(one[2] / 1000) - two[1]) < 3 && abs(one[2] - two[2]) < 30) rows.pop(), one.push(far);
   }
-  return rows;
+  return [...rows, ...leaning(nav)]; // and those before the forks at the end of Συγγρού, 8 and 9: keep left, keep right
 }
 /** Boards that stand beside three lanes and more: by where their post is, dm from there to the middle of the road, and half its width. */
 export function over(nav) {
