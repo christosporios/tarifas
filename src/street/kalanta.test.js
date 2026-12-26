@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, document: { createElement: () => ({ getContext: nothing }) }, window: globalThis });
 globalThis.location = { search: '?q=high', href: 'http://x/', protocol: 'http:', host: 'x' };
-const { Kalanta } = await import('./kalanta.js'), { Xmas } = await import('./xmas.js'), { Answers } = await import('../game/answers.js');
+const { BROW, Kalanta } = await import('./kalanta.js'), { ornaments } = await import('./fir.js'), { skull } = await import('../actors/body.js'), { Xmas } = await import('./xmas.js'), { Answers } = await import('../game/answers.js');
 
 /** How far ahead of the middle of the cab, and how far to its right. */
 const beside = ({ x, z, h }, [px, pz]) => [(px - x) * Math.cos(h) + (pz - z) * Math.sin(h), (pz - z) * Math.cos(h) - (px - x) * Math.sin(h)];
@@ -70,4 +70,17 @@ test('what the driver did is noted once: no, no answer, or away while they asked
   for (let t = 0; t < 13; t += 0.1) quiet.g.fares.answers.update(0.1), quiet.kids.play(0.1, 0, true);
   gone.kids.play(0.1, 5, true);
   assert.deepEqual([no, quiet, gone].map(noted), [[{ yes: false }], [{ yes: false, late: true }], [{ yes: false, left: true }]]);
+});
+test('hats stay on: on the way to the window, while they stand there, and they are small models', () => {
+  const { kids } = street();
+  come(kids, 0);
+  for (let t = 0; t < 12; t += 0.05) {
+    kids.update(0.05, true);
+    for (const { cap, x, y, z, h, look: { size, kind } } of kids.who) {
+      const u = (cap.x - x) * Math.cos(h) + (cap.z - z) * Math.sin(h), up = (cap.y - y) / size;
+      assert.ok(Math.abs(u - skull(kind[0]) * size) < 1e-6 && cap.h === h && cap.s === size && up < BROW + 1e-6 && up > BROW - 0.09, `${u.toFixed(3)} ahead, ${up.toFixed(3)} up`);
+    }
+  }
+  const { cap, cap1 } = ornaments(false);
+  for (const g of [cap, cap1]) assert.ok(g.index.count / 3 < 800, `${g.index.count / 3} triangles`);
 });

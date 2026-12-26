@@ -49,6 +49,8 @@ export const plain = (g) => new THREE.BufferGeometry().copy(g).setIndex(Array.fr
 export const rider = (lite) => person(lite ? FAR : RIDER);
 
 const step = (a, b, v) => { const t = Math.min(Math.max((v - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+/** How far ahead of the middle of the feet the middle of somebody's head is, where a hat sits: further back for women and for whoever is heavier. build: the first number of their `kind`, see look() in people.js. */
+export const skull = (build) => (build < 0.94 ? -0.004 - 0.015 * ((build - 0.86) / 0.05) ** 2 : 0.025 - 0.019 * ((build - 0.98) / 0.12) ** 2);
 export const SEAT = 0.42; // how far a seated figure sinks below its standing height
 /** Bends arms (and legs) of the standing figure. arms: per side [raise, elbow, towards the middle]; angles forward and up. sit: true, or how far up the thighs are. */
 export function posed(src, arms, sit) {
