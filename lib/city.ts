@@ -61,18 +61,18 @@ export async function reserve(id: string, city: string = FIRST): Promise<boolean
     return null;
   }
 }
-/** Says something to all of them, and gives what they answer. One that is not running does not matter, but one of them has to be there. */
-async function tell<T>(path: string, id: string): Promise<T[]> {
+/** Says something to all of them, and gives what they answer. One that is not running does not matter, but one of them has to be there. enough: unless none of those who answer says that this was all. */
+async function tell<T>(path: string, id: string, enough?: (said: T) => boolean): Promise<T[]> {
   const all = await Promise.allSettled(built().map(async (city) => {
     const r = await ask(city, path, { method: 'POST', body: JSON.stringify({ id }) });
     if (!r.ok) throw new Error(`${city}: ${r.status}`);
     return (await r.json()) as T;
-  })), said = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-  if (!said.length) throw (all[0] as PromiseRejectedResult).reason;
+  })), said = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])), silent = all.find((r) => r.status === 'rejected');
+  if (silent && !said.some(enough ?? (() => true))) throw silent.reason;
   return said;
 }
-/** Takes somebody's licence away, wherever they are. They may queue again. */
-export const putOut = (id: string) => tell('/city/out', id);
+/** Takes somebody's licence away, wherever they are. They may queue again. Throws if they were in none of the cities that answer, and one does not: they may be there. */
+export const putOut = (id: string) => tell<{ out?: boolean }>('/city/out', id, (r) => r.out !== false);
 /** The cars' radios (server/adverts.ts): how many are on, which advert is on air, and when the next break is. */
 export type OnAir = { radios: number; air: { id: string; last: number; secs: number } | null; next: { at: number } | null };
 export async function onAir(city: string = FIRST): Promise<OnAir | null> {
