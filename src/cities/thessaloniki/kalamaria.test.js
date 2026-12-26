@@ -50,8 +50,9 @@ test('all the rest stands on land and clear of the streets too', () => {
   for (const p of POINTS) assert.ok(LAND.includes(ground(p[0], p[1])), `${name(p)} on ${ground(p[0], p[1])}`), assert.ok(street(p[0], p[1]) > 0.4, `${name(p)}: ${street(p[0], p[1]).toFixed(2)} m from the street`);
   for (const p of [...FURNITURE, ...TREES]) assert.ok(LAND.includes(ground(p[0], p[1])), `${name(p)} on ${ground(p[0], p[1])}`);
 });
+const inside = ([x, z], r) => r.reduce((odd, a, i) => { const b = r[(i + 1) % r.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false);
 test('nothing stands in a house', () => {
-  const inside = ([x, z], r) => r.reduce((odd, a, i) => { const b = r[(i + 1) % r.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false), all = [...ALL.flat(), ...POINTS, ...FURNITURE, ...TREES];
+  const all = [...ALL.flat(), ...POINTS, ...FURNITURE, ...TREES];
   for (const [i, j] of PIECES) for (const h of houses(at(`c/${i}_${j}.bin`), i, j)) for (const p of all) assert.ok(!inside(p, h.rings[0]), `${name(p)} in ${h.seed}`);
 });
 test('each piece builds its own part, once, and every face looks the way it says', () => {
@@ -74,4 +75,12 @@ test('each piece builds its own part, once, and every face looks the way it says
   }
   assert.ok(faces > 5000), assert.equal(new Set(signs.filter((k) => k.startsWith('kal-pier'))).size, PONTOONS.length);
   assert.deepEqual(build(P, 21, 27, H, true), { glows: [], spots: [] }); // and nothing in the centre
+});
+test('a board with one side has its wall behind it and nothing before it', () => {
+  const flat = PIECES.flatMap(([i, j]) => boards(i, j, () => 1).filter((b) => !b.gap).map((b) => [b.key, b.x + X0 + i * CHUNK, b.z + Z0 + j * CHUNK, -b.r[1], b.r[0]]));
+  assert.ok(flat.length >= 2);
+  for (const [key, x, z, nx, nz] of flat) {
+    const on = (d) => ALL.some((r) => inside([x + nx * d, z + nz * d], r));
+    assert.ok(on(-0.3) && !on(1.5), `${key} looks into its wall`);
+  }
 });

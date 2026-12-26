@@ -309,7 +309,7 @@ export function build(P, i, j, H, fine, edge = []) {
 }
 
 // ---------------------------------------------------------------- what is written
-/** As `boards` in ../athens/seafront.js. */
+/** As `boards` in ../athens/seafront.js. h: the way somebody looks who reads it; one without a gap is seen from that side alone. */
 export function boards(i, j, H) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, out = [];
   if (!meets(BOX, ox, oz)) return out;
@@ -317,12 +317,12 @@ export function boards(i, j, H) {
   for (const [x, z, h, what] of K.BOARDS) put(x, z, h, 2.15, { key: `kal-${what}`, w: 320, h: what === 'plaz' ? 96 : 120, draw: SAID[what], hw: what === 'plaz' ? 1.84 : 1.54, hh: 0.56, lit: -0.4, gap: 0.1 });
   for (const [x, z, h, no] of K.PONTOONS) put(x, z, h, 2.45, { key: `kal-pier${no}`, w: 160, h: 40, draw: (g) => paint(g, 160, 40, '#17406e', [['ΠΡΟΒΛΗΤΑ ' + no, 26, 29]]), hw: 1.3, hh: 0.3, lit: 0.25, gap: 0.14 });
   const [wx, wz, wh] = K.SHEDS[4];
-  put(wx - 1.56 * Math.cos(wh), wz - 1.56 * Math.sin(wh), wh + Math.PI, 1.35, { key: 'kal-fishers', w: 512, h: 64, draw: (g) => ((g.fillStyle = '#ece7da'), g.fillRect(0, 0, 512, 64), (g.fillStyle = '#2a5f92'), (g.textAlign = 'center'), (g.font = type('plain', 44)), g.fillText('ΨΑΡΑΔΕΣ ΝΕΑΣ ΚΡΗΝΗΣ', 256, 48, 496)), hw: 2.6, hh: 0.32 });
+  put(wx - 1.56 * Math.cos(wh), wz - 1.56 * Math.sin(wh), wh, 1.35, { key: 'kal-fishers', w: 512, h: 64, draw: (g) => ((g.fillStyle = '#ece7da'), g.fillRect(0, 0, 512, 64), (g.fillStyle = '#2a5f92'), (g.textAlign = 'center'), (g.font = type('plain', 44)), g.fillText('ΨΑΡΑΔΕΣ ΝΕΑΣ ΚΡΗΝΗΣ', 256, 48, 496)), hw: 2.6, hh: 0.32 });
   const [sx, sz, sh] = K.FUNFAIR.sign; // it reads along the fence
   put(sx, sz, sh - Math.PI / 2, 3.95, { key: 'kal-luna', w: 512, h: 104, draw: funfair, hw: 2.55, hh: 0.52, gap: 0.14 });
   K.FLAGS.forEach(([x, z], n) => put(x - 0.77 * 0.86, z + 0.64 * 0.86, 0.692, 7.4, { key: `kal-flag${n}`, w: 96, h: 64, draw: FLAG[n], hw: 0.8, hh: 0.53, gap: 0.02 }));
   const [fx, fz, fh] = K.FALLEN, f = [Math.cos(fh), Math.sin(fh)];
-  put(fx + f[0] * 0.13, fz + f[1] * 0.13, fh, 2.3, { key: 'kal-fallen', w: 128, h: 160, draw: (g) => ((g.clearRect?.(0, 0, 128, 160), (g.fillStyle = '#f0ece2')), g.fillRect(0, 0, 128, 160), (g.fillStyle = '#6b5a34'), (g.textAlign = 'center'), (g.font = type('plain', 20)), ['ΣΤΟΥΣ', 'ΠΕΣΟΝΤΕΣ', 'ΤΗΣ', 'ΚΑΛΑΜΑΡΙΑΣ'].forEach((t, k) => g.fillText(t, 64, 40 + k * 30, 116))), hw: 0.56, hh: 0.7 });
+  put(fx + f[0] * 0.13, fz + f[1] * 0.13, fh + Math.PI, 2.3, { key: 'kal-fallen', w: 128, h: 160, draw: (g) => ((g.clearRect?.(0, 0, 128, 160), (g.fillStyle = '#f0ece2')), g.fillRect(0, 0, 128, 160), (g.fillStyle = '#6b5a34'), (g.textAlign = 'center'), (g.font = type('plain', 20)), ['ΣΤΟΥΣ', 'ΠΕΣΟΝΤΕΣ', 'ΤΗΣ', 'ΚΑΛΑΜΑΡΙΑΣ'].forEach((t, k) => g.fillText(t, 64, 40 + k * 30, 116))), hw: 0.56, hh: 0.7 });
   return out;
 }
 function paint(g, W, H, ground, lines, ink = '#ffffff') {
