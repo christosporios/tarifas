@@ -207,7 +207,7 @@ const wares = {
 /** What passengers say of the little tree (src/game/admire.js). */
 const admired = { tree: [{ el: 'Θάλασσα γράφει. Μυρίζει ταξί.', en: 'It says sea. It smells of taxi.' }] };
 
-/** What the marches are about. Each needs a tape of its own (public/voices/street/march-*.mp3 are those of Athens). */
+/** What the marches are about. Each has a tape of its own, in this order (`tapes` in march.js). */
 const causes = ['για το τέταρτο πόδι της Χαλκιδικής', 'υπέρ της μπουγάτσας με κιμά', 'για μία θέση πάρκινγκ', 'κατά της βιασύνης'];
 
 /** The one at the grill, and what passengers say to the smell, where they differ from src/game/souvlaki.js. */

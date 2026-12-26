@@ -1,14 +1,15 @@
 // What a march sounds like: one man with a loudhailer, the many who repeat it after him without much hope, a drum, whistles, and under it all the noise of a crowd.
 // All of it is recorded, one tape for each cause (`tapes` in src/cities/<id>/march.js; without one there are only the drum, the whistles and the crowd). On the left of a tape is the loudhailer and on the right the crowd, so that each is heard from where it walks.
+// A tape is whole takes of people shouting, placed one after the other: nothing in it is tuned, stretched or pressed flat, so it is quieter than it sounds, and LOUD makes up for that.
 // Where a tape is follows from the city's clock: all drivers hear the same, and the fists of march.js go up in time.
 import { load } from '../files.js';
 import { chance, MARCH } from './paper.js';
 
 const RATE = 24000; // enough behind the glass of a cab, and half the memory
 export const LONG = 28; // seconds, every tape, and when the crowd answers on it
-export const ANSWERS = [[4.9, 9.1], [13.8, 17.5], [19.5, 20.7], [22.4, 23.6]];
+export const ANSWERS = [[4.2, 7.5], [12.6, 16.3], [18.7, 19.9], [21.8, 23.4]]; // the first two begin at the same moment on every tape. The two short ones come as the takes of each tape allow, up to a second apart: nothing may follow them
 const LOOP = 0.2; // seconds that a loop goes on for at both ends: an mp3 begins and ends with a bit of nothing
-const LOUD = { horn: 0.62, near: 0.56, wide: 0.36, rear: 0.2, bed: 0.15, drum: 0.3 }, REACH = { horn: 55, near: 36, wide: 36, rear: 42, bed: 26, drum: 45 };
+const LOUD = { horn: 1.3, near: 2, wide: 1.3, rear: 0.7, bed: 0.15, drum: 0.3 }, REACH = { horn: 55, near: 36, wide: 36, rear: 42, bed: 26, drum: 45 };
 const REAR = 7.4; // seconds that those at the back are behind
 
 /** Whatever plays here must not take a phone more memory than it needs. Not every browser unpacks to another rate. */
