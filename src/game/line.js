@@ -23,7 +23,7 @@ async function ask() {
 let asked = null;
 /** The button has been pressed and the game is still loading: asks already now, over a connection that has just brought something. By the time there is a street to drive on
     it may have gone silent without breaking, and the browser goes on asking over it (src/files.js). There is no other way for this question, as the others go without cookies. */
-export function ahead() {
+export function identify() {
   asked = { at: performance.now(), answer: ask() };
   asked.answer.catch(() => {}); // whoever calls hears of it, and asks again
 }

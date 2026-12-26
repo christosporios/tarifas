@@ -45,7 +45,7 @@ import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
 import { HINT } from './game/coffee.js';
 import { Licence } from './game/licence.js';
-import { ahead } from './game/line.js';
+import { identify } from './game/line.js';
 import { OnAir } from './game/onair.js';
 import { First } from './game/first.js';
 import { Flash } from './game/flash.js';
@@ -95,7 +95,7 @@ const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()),
 const was = recall(); // the shift to go back to, if there is one
 hud.onUse = (what) => (what === 'sale deal' ? record.note('less', { opened: true }) : record.use(what));
 hud.onPress = (fit) => {
-  if (!fit && !ALONE) ahead();
+  if (!fit && !ALONE) identify();
   record.note('press', { early: !fit });
 };
 const follow = new Follow(record, (on) => hud.follow(on));

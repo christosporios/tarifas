@@ -12,7 +12,7 @@ class Socket {
 }
 Object.assign(globalThis, { location: { protocol: 'https:', host: 'x' }, addEventListener() {}, document: { addEventListener() {} }, WebSocket: Socket });
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-const { Line, ahead } = await import('./line.js');
+const { Line, identify } = await import('./line.js');
 const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 async function up(what) {
   calls.length = 0;
@@ -107,7 +107,7 @@ test('somebody new is sent away by the city until the web has answered', async (
 });
 test('a button pressed early asks at once, and the answer is used one time only', async () => {
   const asks = web(), { line } = stranger();
-  ahead(), asks[0].says({ paid: 'pass' }), await settle();
+  identify(), asks[0].says({ paid: 'pass' }), await settle();
   line.join(), await settle(), calls[0].open();
   assert.deepEqual([asks.length, calls[0].said[0].paid], [1, 'pass']);
   line.leave(), (line.known = false), line.join();
@@ -116,7 +116,7 @@ test('a button pressed early asks at once, and the answer is used one time only'
 });
 test('an early question that failed is asked again', async () => {
   const asks = web(), { line } = stranger();
-  ahead(), asks[0].fails(), await settle();
+  identify(), asks[0].fails(), await settle();
   line.join(), await settle(), mock.timers.tick(1000);
   assert.equal(asks.length, 2);
   asks[1].says({}), await settle();
