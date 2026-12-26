@@ -187,6 +187,7 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .tick em { display: flex; align-items: center; justify-content: space-between; margin: 0 14px; border-top: 2px dashed; font-style: normal; }
 .tick strong { font-size: 25px; font-weight: 900; letter-spacing: -.04em; color: var(--red); white-space: nowrap; }
 .tick small { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tick s { display: block; }
 .tick.fine { --gold: #e3c07a; position: relative; background: linear-gradient(115deg, #17165a, #2a41a4 60%, #17165a); color: #f3e9d2; }
 .tick.fine::before { content: ''; position: absolute; inset: 4px 0; border: 3px double var(--gold); border-width: 3px 0; pointer-events: none; }
 .tick.fine :is(b, strong) { color: #f6dda3; }
