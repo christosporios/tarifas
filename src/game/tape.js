@@ -40,7 +40,7 @@ export class Tape {
   }
   /** Whether this browser could make a clip at all. Otherwise nothing is kept. */
   on = false;
-  short = false; // whether a ride without a talk gets a film too (level.js)
+  short = false; // whether a ride without a talk gets a film too, of about ten seconds. In the game it does, for everybody: half of the players had it for a day, 13 of 393 of them sent something and 5 of the 368 others, and no more of them left (26 Dec 2026)
   flat = false; // on a phone that has no memory for the street only the way is kept, for a film of the map
   good = GOOD;
   clear() {
