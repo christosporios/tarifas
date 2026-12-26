@@ -197,7 +197,7 @@ made() { # <city> <the files of its map>
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
 # Each takes about a gigabyte, so on a machine with less than seven there is only Athens. Whoever is taken out of the line below is stopped with the next release.
-TOWNS='' # thessaloniki, once its map is in the repository and Athens has shown how it does on the larger machine
+TOWNS='thessaloniki'
 MORE=deploy/caddy/more
 towns() { # <version of the web>
   local id line old

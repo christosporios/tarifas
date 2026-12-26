@@ -1,6 +1,7 @@
 // Which cities there are for whoever asks: the first one, those that an admin has opened, and for the admin also those that are still being built.
 import { cookies } from 'next/headers';
-import { COOKIE, FIRST } from '../src/cities/signs.js';
+import { redirect } from 'next/navigation';
+import { COOKIE, FIRST, SIGNS } from '../src/cities/signs.js';
 import { closed, lock } from './admin';
 import { IDS, type Id, built, cityOf } from './city';
 import { doors } from './doors';
@@ -23,6 +24,12 @@ export const opened = handy('opened', async () => {
   const more = built().filter((id) => id !== FIRST), set = await Promise.all(more.map((id) => settled(id)));
   return more.filter((id, i) => doors(id, set[i]) === 'all');
 }, [] as Id[]);
+export type Asked = Promise<Record<string, string | string[] | undefined>>;
+/** From the start page of one city to that of another, with whatever else the address says, such as a code. */
+export async function leadTo(id: Id, asked: Asked): Promise<never> {
+  const said = new URLSearchParams(Object.entries(await asked).flatMap(([k, v]) => [v ?? []].flat().map((one) => [k, one]))).toString();
+  redirect(SIGNS[id].path + (said && `?${said}`));
+}
 /** The one they last drove in, if they still may. */
 export const last = async () => cityOf((await cookies()).get(COOKIE)?.value);
 
