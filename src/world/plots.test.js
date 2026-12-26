@@ -42,7 +42,17 @@ test('shops, houses at the pavement and whatever stands there keep their front f
   const list = plots(street(), [house(60, 5)], { door, blocks: [[67, 50, 3.4]] });
   for (const { a, z } of list) for (let t = 0; t <= 1; t += 0.1) assert.ok(Math.hypot(a[0] + (z[0] - a[0]) * t - 67, a[1] + (z[1] - a[1]) * t - 50) > 2.5);
 });
-test('on busy streets most blocks that stand back have flats and no shops, and those near the pavement keep theirs', () => {
+test('yards belong to areas where houses stand by themselves; in rows only those well back have one, and between high houses or warehouses nobody', () => {
+  const row = (gap, back, more) => plots(street(), Array.from({ length: 8 }, (_, k) => house(20 + k * (14 + gap), back, more)), { door });
+  assert.ok(all(row(6, 2)) > 120, 'by themselves, two metres back'); // and the wall goes on between them
+  assert.equal(all(row(0, 2)), 0, 'wall to wall, two metres back');
+  assert.ok(all(row(0, 4)) > 100, 'wall to wall, four metres back');
+  assert.equal(all(row(0, 4, { levels: 7 })), 0, 'the centre');
+  assert.equal(all(row(6, 4, { area: 900 })), 0, 'warehouses');
+  const rows = Array.from({ length: 8 }, (_, k) => house(20 + k * 14 + (k > 3 ? 20 : 0), 0.4)); // an empty plot between rows that stand at the pavement stays open
+  assert.equal(all(plots(street(), rows, { door })), 0);
+});
+test('on busy streets in such an area most blocks that stand back have flats and no shops, and those near the pavement keep theirs', () => {
   let far = 0, near = 0;
   for (let seed = 0; seed < 200; seed++) for (const back of [5, 2]) { const b = house(60, back, { homely: false, seed }), { homes } = plots(street(), [b], { door }); assert.equal(homes.has(seed), b.homely); back === 5 ? (far += b.homely) : (near += b.homely); }
   assert.ok(far > 130 && far < 170, `${far}`);

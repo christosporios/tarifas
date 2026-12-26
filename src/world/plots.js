@@ -1,6 +1,7 @@
-// Front yards. Most blocks of flats outside the old centre stand back from the pavement, and between the two runs what everybody there sees first: a low wall with a railing on it, a hedge, trees
-// that hang over it, and a gate before the door. The map knows none of it, and all that ground was bare slabs up to the houses.
-// Everything follows from the shapes of the piece itself, as it comes in: where its pavement ends, bare ground begins and a home stands further back, there is a wall. A shop has none before it, nor
+// Front yards: a low wall with a railing on it, a hedge, trees that hang over it, and a gate before the door. The map knows none of them, and all that ground was bare slabs up to the houses.
+// Most of Athens has none. They belong to the suburbs where every house stands by itself; where houses stand wall to wall only those have one that are well back from the pavement, and where they are high, as
+// in the centre, nobody has. In 81 photos of random streets a quarter of what one sees along the pavement is a yard: two thirds in quiet streets of such suburbs, a sixth between rows of houses, next to nothing in the centre.
+// Everything follows from the shapes of the piece itself, as it comes in: where its pavement ends, bare ground begins and such a home stands further back, there is a wall. A shop has none before it, nor
 // does a kiosk, a bus stop or the way down to the metro, and nobody who walks or waits on the pavement loses any of it: the wall stands behind its edge.
 // It goes into the ground, the props and the trees of the piece: no material, no picture and no draw call of its own.
 import { CHUNK, rnd } from '../../tools/grid.mjs';
@@ -11,7 +12,8 @@ const Q = 1 / 50, hyp = Math.hypot, PLAIN = 0, BARS = 1, PLANT = 7;
 const [ORANGE, MULBERRY, PINE, CYPRESS, BUSH, THICKET] = [0, 1, 2, 3, 6, 7]; // sorts of trees: props.js
 const LEAST = 1.1, DEEP = 14; // metres: a yard is at least so deep, and what stands further back than this has something else before it
 const STEP = 1.2, SHORT = 4; // metres between two looks at what is behind; shorter than this no wall is built
-const LOT = 45, FAR = 2.5; // an empty plot is fenced in when it is no longer than this; a block on a busy street has flats behind a yard, and no shops, when it stands back at least so far
+const LOT = 45; // an empty plot is fenced in when it is no longer than this
+const NEAR = 70, OPEN = 0.4, FAR = 3, HIGH = 5, LARGE = 500; // the houses so near say what sort of area it is: with this share of them standing by themselves it is one of yards; elsewhere a yard is at least so deep, and with more floors or square metres than this on average (the centre, works and warehouses) there is none
 const BACK = 0.12; // how far behind the edge of the pavement the wall stands
 const GATE = 1.25, DRIVE = 2.9, SPAN = 9, LONG = 36; // how wide the gate before a door is, and the one for a car; how long a stretch of wall is at most, or it would not lie on the ground, and on level ground
 const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
@@ -54,17 +56,28 @@ export function edges({ walkP: P, walkI: I, groundP: GP, groundI: GI }) {
 
 /** Whether nobody sells anything in a house: then it may have a yard. */
 const home = (b) => !b.kept && !b.own && !b.folk && (b.homely || b.style === 1 || b.style === 3 || (b.style === 0 && b.levels < 2));
-/** Whether a block that would have had shops for its busy street may have flats and a yard instead: three in four, where the map knows no shop in it. */
+/** Whether a block that would have had shops for its busy street may have flats and a yard instead, in an area of yards: three in four, where the map knows no shop in it. */
 const settles = (b) => b.style === 0 && b.levels > 1 && !b.homely && !b.kept && !b.own && !b.quiet && !b.folk && ![PORT, EXARCHIA, PLAKA].includes(b.q) && rnd(b.seed, 955) < 0.75;
+/** How far back a house has to stand to have a yard, by what is around it. */
+export function depths(houses) {
+  const far = ([x, z], [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return hyp(ax + dx * t - x, az + dz * t - z); };
+  const all = houses.map((b) => { const r = b.rings[0], x = r.map((p) => p[0]), z = r.map((p) => p[1]), [x0, x1, z0, z1] = [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]; return { b, r, x0, x1, z0, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2, joined: false }; });
+  const touch = (r, q) => r.some((p) => q.some((a, k) => far(p, a, q[(k + 1) % q.length]) < 0.7));
+  all.forEach((h, k) => { for (let m = k + 1; m < all.length; m++) { const o = all[m]; if (!(h.joined && o.joined) && o.x0 < h.x1 + 0.7 && o.x1 > h.x0 - 0.7 && o.z0 < h.z1 + 0.7 && o.z1 > h.z0 - 0.7 && (touch(h.r, o.r) || touch(o.r, h.r))) h.joined = o.joined = true; } });
+  return new Map(all.map((h) => {
+    const by = all.filter((o) => (o.x - h.x) ** 2 + (o.z - h.z) ** 2 < NEAR * NEAR), share = (f) => by.reduce((n, o) => n + f(o), 0) / by.length;
+    return [h.b, share((o) => o.b.area) > LARGE ? Infinity : share((o) => +!o.joined) >= OPEN ? LEAST : share((o) => o.b.levels) <= HIGH ? FAR : Infinity];
+  }));
+}
 
 /**
  * The yards of a piece. s: the ground of the piece as it came in; houses: those in it; door(b, len): how far along a front of that length the door is; level(a, z): whether the ground is straight between two places; others: [ax, az, bx, bz] of walls and
  * fences that stand there already, blocks: [x, z, r] of what needs room. All in metres from the corner of the piece.
- * Each is a stretch of wall before one house, or before the gap beside it: { a, z: its ends, a on the left as seen from the street, n: towards the house, deep: how far away that is at either end, house: its number, wall: which of its walls that is, gate: 0, 1 for people, 2 for cars, ends: whether the row begins or ends there, with nothing beside it }
  * out.homes: the numbers of the houses that got flats instead of shops for it.
+ * Each is a stretch of wall before one house, or before the gap beside it: { a, z: its ends, a on the left as seen from the street, n: towards the house, deep: how far away that is at either end, house: its number, wall: which of its walls that is, gate: 0, 1 for people, 2 for cars, ends: whether the row begins or ends there, with nothing beside it }
  */
 export function plots(s, houses, { door, level = () => false, others = [], blocks = [] }) {
-  const W = 12, by = new Map(), out = [], lines = [], near = new Map();
+  const W = 12, by = new Map(), out = [], lines = [], near = new Map(), least = depths(houses);
   out.homes = new Set();
   for (const b of houses) b.rings[0].forEach((A, i, ring) => {
     const B = ring[(i + 1) % ring.length], one = { b, i, A, B, len: hyp(B[0] - A[0], B[1] - A[1]) };
@@ -93,8 +106,8 @@ export function plots(s, houses, { door, level = () => false, others = [], block
       const a = line[k - 1], b = line[k], l = hyp(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l], many = Math.max(1, Math.round(l / STEP));
       for (let q = 0; q < many; q++) {
         const t = (q + 0.5) / many, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, hit = look(x, z, ...n), half = l / many / 2;
-        let is = !hit ? 'gap' : hit.g < LEAST ? 'near' : home(hit.w.b) ? 'yard' : 'shop';
         let free = !!hit;
+        let is = !hit ? 'gap' : hit.g < LEAST ? 'near' : home(hit.w.b) && hit.g >= least.get(hit.w.b) ? 'yard' : 'shop';
         for (let o = 0.2; o < (hit ? Math.min(hit.g, DEEP) - 0.3 : 3) && is !== 'near'; o += o < 1.5 ? 0.4 : 1.2) if (!bare((x + n[0] * o) / Q, (z + n[1] * o) / Q)) (is = 'shop'), (free = false); // grass, another street and its pavement, a square
         if (others.some((w) => beside(x, z, w) < 2) || blocks.some(([bx, bz, r]) => hyp(bx - x, bz - z) < r)) (is = 'shop'), (free = false);
         if (hit) near.set(hit.w.b, Math.min(near.get(hit.w.b) ?? DEEP, hit.g));
@@ -104,16 +117,16 @@ export function plots(s, houses, { door, level = () => false, others = [], block
     }
     lines.push(at);
   }
-  for (const [b, g] of near) if (g >= FAR && settles(b)) out.homes.add(b.seed), (b.homely = true);
+  for (const [b, g] of near) if (g >= FAR && least.get(b) === LEAST && settles(b)) out.homes.add(b.seed), (b.homely = true);
   for (const at of lines) {
-    for (const p of at) if (p.is === 'shop' && p.free && home(p.hit.w.b)) p.is = 'yard';
-    // empty plots: those beside a yard or a house that stands at the pavement
+    for (const p of at) if (p.is === 'shop' && p.free && p.hit.g >= least.get(p.hit.w.b) && home(p.hit.w.b)) p.is = 'yard';
+    // empty plots: those between two yards, and in an area of yards all beside a house
     for (let i = 0; i < at.length; i++) {
       if (at[i].is !== 'gap') continue;
       let j = i;
       while (at[j + 1]?.is === 'gap') j++;
-      const sides = [at[i - 1]?.is, at[j + 1]?.is];
-      if (at[j].s - at[i].s < LOT && (sides.includes('yard') || sides.includes('near'))) for (let k = i; k <= j; k++) at[k].is = 'lot';
+      const sides = [at[i - 1], at[j + 1]], open = sides.some((p) => (p?.is === 'yard' || p?.is === 'near') && least.get(p.hit.w.b) === LEAST);
+      if (at[j].s - at[i].s < LOT && (open || sides.every((p) => p?.is === 'yard'))) for (let k = i; k <= j; k++) at[k].is = 'lot';
       i = j;
     }
     for (let i = 0; i < at.length; i++) {
