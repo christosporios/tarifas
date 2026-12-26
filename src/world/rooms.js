@@ -39,5 +39,8 @@ export function roomOf(words) {
   return hit && ROOM[hit[0]];
 }
 const SOME = [ROOM.clothes, ROOM.clothes, ROOM.small, ROOM.office, ROOM.market, ROOM.books, ROOM.cafe];
-/** The same for a shop that is on the map: what sort of place that calls it (`kind` in tools/build-map.mjs), or else its name, or else q, a number from 0 to 1. */
-export const known = (name, kind, q) => (kind === 1 ? ROOM.pharmacy : kind === 4 || kind === 5 ? ROOM.office : roomOf(name) || (kind === 2 ? (q < 0.7 ? ROOM.cafe : ROOM.taverna) : kind === 3 ? ROOM.market : pick(SOME, q)));
+/** What the shops of the map are, by `kind` in tools/build-map.mjs and tools/cities/heraklion-shops.mjs: the sorts that have goods of their own. */
+const BY_KIND = { 6: ROOM.bakery, 7: ROOM.market, 8: ROOM.clothes, 9: ROOM.books, 10: ROOM.hair, 11: ROOM.tools, 12: ROOM.flowers, 13: ROOM.small, 14: ROOM.butcher, 15: ROOM.fruit };
+/** The same for a shop that is on the map: what sort of place that says it is (`kind`), or else its name, or else q, a number from 0 to 1.
+    0 a shop of another trade, 1 pharmacy, 2 cafe, bar or restaurant, 3 kiosk, 4 bank, office or service, 5 hotel; 6..15 as BY_KIND above. */
+export const known = (name, kind, q) => (kind === 1 ? ROOM.pharmacy : kind === 4 || kind === 5 ? ROOM.office : BY_KIND[kind] ?? roomOf(name) ?? (kind === 2 ? (q < 0.7 ? ROOM.cafe : ROOM.taverna) : kind === 3 ? ROOM.market : pick(SOME, q)));
