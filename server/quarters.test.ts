@@ -139,9 +139,10 @@ test('the black saloon follows across a border, and the page hears of it all the
   s.borders = [first ? 1e5 : -1e5], said.splice(0);
   for (let k = 0; k < 60 && !cars().some((c) => c.look === BLACK && c.at !== first); k++) await drive(0.5); // it goes as soon as it is out of the junction
   assert.deepEqual(black().map((c) => c.at), [1 - first]);
-  black()[0].hops += 5; // as if it had come into other streets
+  const [c] = black(), { hops } = c;
+  c.hops = (hops ?? 0) + 5; // as if it had come into other streets. Not counted yet, if you have only just turned: and 5 more than nothing is no number
   await go(0.5);
-  assert.ok(said.length && said.every(([, m]) => m.car === id && !m.gone), JSON.stringify(said));
+  assert.ok(said.length && said.every(([, m]) => m.car === id && !m.gone), JSON.stringify({ said, hops: `${hops}, ${c.hops}`, here: cars().includes(c), known: all.map((q) => (q as any).pages.get('a')?.tail?.said) }));
   // it is still the same after a change of city, and goes when it is told to
   const was = json(await s.save()), one = new Streets(nav);
   one.load(was);
