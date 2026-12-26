@@ -37,7 +37,7 @@ export class Licence {
     door.onBack = (to) => {
       this.line.leave();
       if (!to) return location.reload();
-      depart(CITY.id, to), g.hud.onUse?.('to ' + to);
+      depart(CITY.id, to), game.hud.onUse?.('to ' + to);
       location.href = SIGNS[to].path;
     };
   }
