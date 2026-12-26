@@ -69,6 +69,7 @@ import { Moutza } from './cab/moutza.js';
 import { Cross } from './cab/cross.js';
 import { Better } from './cab/better.js';
 import { Own } from './cab/own.js';
+import { observe } from './stood.js';
 
 const DEBUG = import.meta.env.DEV || !!process.env.NEXT_PUBLIC_DEBUG; // window.dbg, for the tests
 const params = new URLSearchParams(location.search);
@@ -87,9 +88,10 @@ const root = document.getElementById('ui');
 let stage = 'pictures'; // what the start is waiting for ...
 const took = { ...(MBPS < 1e6 && { mbps: +MBPS.toFixed(1) }) }; // ... and how many ms each of them has taken
 let since = performance.now();
-const next = (to) => ((took[stage] = Math.round(performance.now() - since)), (since = performance.now()), (stage = to), record.alive());
+const stood = observe();
+const next = (to) => ((took[stage] = Math.round(performance.now() - since)), (since = performance.now()), (stage = to), stood.next(to), record.alive());
 const silent = () => arriving.turns && { silent: arriving.turns };
-record.look = () => ({ stage, ...silent() }); // whoever leaves before there is a game: where it stood
+record.look = () => ({ stage, ...silent(), ...stood.tell() }); // whoever leaves before there is a game: where it stood
 const hud = new Hud(root);
 const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()), first: (what) => record.note('pad', what) })); // it works in the menu already
 const was = recall(); // the shift to go back to, if there is one
@@ -267,6 +269,7 @@ const NEAR = Q.radius, sees = (far) => { if (about === LEVEL) Q.radius = far && 
 people.setRider(null);
 shaders();
 next('sights');
+const paving = setInterval(() => city.pave(start.x, start.z), 50);
 const landmarks = (city.landmarks = await got(sights));
 landmarks.onMissed = city.onMissed;
 landmarks.enter(scene, mats);
@@ -295,7 +298,7 @@ const game = { record, updates, city, nav, pieces, car, traffic, others, people,
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
-record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silent() }) });
+record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silent(), ...stood.tell() }) });
 next('life');
 const street = (game.street = new Street({ scene, camera, mats, vehicles, sky, ...game }, LEVEL));
 shaders();
@@ -888,7 +891,8 @@ function tick(dt, now) {
       };
       step(() => street.onward.open());
       step(() => next('drive'));
-      step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent() })));
+      step(() => stood.end());
+      step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent(), ...stood.tell(), built: city.when })));
       step(() => licence.ready());
       void bringRest?.(worlds, settled).then(() => record.note('whole', { ms: Math.round(performance.now() - now) })), (bringRest = null);
       pieces.calm = landmarks.calm = city.far.calm = true;
@@ -956,6 +960,7 @@ sky.set(clock.hour, weather.cover); // its first light takes a while, and so doe
 await breathe();
 renderer.setAnimationLoop(frame);
 next('street');
+clearInterval(paving); // from now on the pictures do it
 
 if (DEBUG) {
   // Debug handle for testing from the console.
@@ -963,7 +968,10 @@ if (DEBUG) {
 }
 
 shaders();
-while (![...city.chunks.values()].some((c) => c.detail === 'on')) await new Promise((go) => setTimeout(go, 30));
+while (![...city.chunks.values()].some((c) => c.detail === 'on')) {
+  await new Promise((go) => setTimeout(go, 30));
+  if (stood.blind() > 150) city.update(car.x, car.z, 0.03, 3); // the graphics have no time for pictures while they make the shaders, and the streets do not need them to go on
+}
 if (lean) await Promise.race([lean, new Promise((go) => setTimeout(go, 3000))]); // best before anything is made of it. A slow one gets them while it drives
 next('compile');
 bringRest = await warmUp(renderer, worlds(), (whole) => ((view.frame = 2), view.render(0.016, mirror, whole)), () => record.fault('picture', 'shaders take over a minute'), next, photos, behind);

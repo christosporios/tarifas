@@ -56,6 +56,9 @@ const TRUNKS = LEAN ? 380 : 560; // metres: further away a trunk is thinner than
 const COMES = 0.8; // seconds: how long the details of a piece take to appear
 const AFAR = [null, 0x0b0c0e, 0x2b2e32, 0x5f6568, 0x16281f, 0x33503a].map((c) => c && new THREE.Color(c)), WHITE = new THREE.Color(0xffffff); // cars have their own paint; then windows, scooters, posts, traffic lights, big bins
 
+/** How far it is from a place to a square of the map, 0 inside. */
+const apart = (i, j, x, z) => Math.hypot(Math.max(X0 + i * CHUNK - x, 0, x - X0 - (i + 1) * CHUNK), Math.max(Z0 + j * CHUNK - z, 0, z - Z0 - (j + 1) * CHUNK));
+
 export class City {
   constructor(scene, mats, quality, moment = Date.now()) {
     this.scene = scene;
@@ -235,12 +238,17 @@ export class City {
       }
     }
   }
+  /** For the log, in ms after the page was opened: when the first worker was there, and when the first square and its first details were asked for (0), had come (1) and stood (2). */
+  mark(what, n) {
+    ((this.when ??= {})[what] ??= [])[n] ??= Math.round(performance.now());
+  }
   hear(w, m) {
-    if (m.up) return (w.up = true), this.workers.includes(w) || this.late(w);
+    if (m.up) return (w.up = true), this.mark('up', 0), this.workers.includes(w) || this.late(w);
     if (!w.asked.delete(m.type + m.i + '_' + m.j)) return; // somebody else was asked for it meanwhile
     if (m.from !== this.exists.get(m.i + '_' + m.j)) return; // from the other sheet
-    if (m.error) this.missed(m);
-    else this.ready.push(m);
+    if (m.error) return this.missed(m);
+    this.mark(m.type, 1);
+    this.ready.push(m);
   }
 
   /** Is there a square of the map at this place? */
@@ -405,28 +413,19 @@ export class City {
     if (!w) return false;
     w.asked.set(type + i + '_' + j, { i, j, type, c });
     c[type] = 'loading';
+    this.mark(type, 0);
     w.say({ type, i, j, from: this.exists.get(i + '_' + j), way: arriving.way });
     return true;
   }
 
-  update(x, z, dt, budget = 1) {
+  /** Asks for the squares that are missing round a place, the nearest first, and says how many there were. */
+  ask(x, z) {
     const ci = Math.floor((x - X0) / CHUNK), cj = Math.floor((z - Z0) / CHUNK);
-    const R = this.q.radius, D = this.q.detail;
-    if (!(Math.hypot(x - this.sx, z - this.sz) < 40)) { // the first time as well, when there is no last place yet
-      Object.assign(this, { sx: x, sz: z });
-      this.far?.look(x, z, this.q.skyline);
-      this.landmarks?.look(x, z, this.q.skyline);
-      this.coast?.boats?.update(x, z, Math.min(this.q.skyline, LEAN ? 400 : 900));
-    }
-    const dist = (i, j) => {
-      const dx = Math.max(X0 + i * CHUNK - x, 0, x - X0 - (i + 1) * CHUNK), dz = Math.max(Z0 + j * CHUNK - z, 0, z - Z0 - (j + 1) * CHUNK);
-      return Math.hypot(dx, dz);
-    };
-    const n = Math.ceil(R / CHUNK);
+    const R = this.q.radius, D = this.q.detail, n = Math.ceil(R / CHUNK);
     const want = [];
     for (let i = ci - n; i <= ci + n; i++)
       for (let j = cj - n; j <= cj + n; j++) {
-        const d = dist(i, j);
+        const d = apart(i, j, x, z);
         const k = i + '_' + j;
         if (d > R || !this.exists.has(k)) continue;
         const c = this.chunks.get(k);
@@ -440,6 +439,23 @@ export class City {
       if (!this.request(i, j, type, c)) break;
       this.chunks.set(k, c);
     }
+    return want.length;
+  }
+  /** The first squares while the rest of the start is being made: the workers have nothing else to do then. Nothing here needs the graphics card. */
+  pave(x, z) {
+    this.ask(x, z);
+    if (this.ready.length) this.mount(this.ready.shift());
+  }
+
+  update(x, z, dt, budget = 1) {
+    const R = this.q.radius, D = this.q.detail;
+    if (!(Math.hypot(x - this.sx, z - this.sz) < 40)) { // the first time as well, when there is no last place yet
+      Object.assign(this, { sx: x, sz: z });
+      this.far?.look(x, z, this.q.skyline);
+      this.landmarks?.look(x, z, this.q.skyline);
+      this.coast?.boats?.update(x, z, Math.min(this.q.skyline, LEAN ? 400 : 900));
+    }
+    const missing = this.ask(x, z);
     this.lampHead.color.setRGB(0.55, 0.55, 0.52).lerp(this.hot ??= new THREE.Color().setRGB(11, 7.4, 4), U.night.value);
     this.dressing.bulbs?.color.setRGB(0.8, 0.79, 0.74).lerp(this.warm ??= new THREE.Color().setRGB(4.6, 3.5, 2.2), U.night.value);
     (U.crown.value.x = x), (U.crown.value.y = z);
@@ -454,10 +470,10 @@ export class City {
       lamplight.update(x, z, [...this.around(x, z, 150), { d: this.dressing }, { d: this.south }], this.version, H);
       lamplight.further(x, z, () => [...this.chunks.values()].map((c) => c.lights).filter(Boolean), this.pieces, H, this.sight - LATE);
     }
-    this.pending = want.length + this.ready.length + this.workers.reduce((s, w) => s + w.asked.size, 0);
+    this.pending = missing + this.ready.length + this.workers.reduce((s, w) => s + w.asked.size, 0);
     for (let b = 0; b < budget && this.ready.length; b++) this.mount(this.ready.shift());
     for (const [k, c] of this.chunks) {
-      const d = dist(c.i, c.j);
+      const d = apart(c.i, c.j, x, z);
       c.trunks?.forEach((m) => (m.visible = d < TRUNKS));
       if (d > Math.max(R, this.sight) + 200 && c.base === 'on' && c.detail !== 'loading') this.unload(k, c);
       else if (c.detail === 'on' && d > D + 130) this.dropDetail(k, c);
@@ -567,6 +583,7 @@ export class City {
       c.solid = r.solid;
       still(c.group);
       c.base = 'on';
+      this.mark(type, 2);
       this.mask[spot(i, j)] = 255;
       this.maskTex.needsUpdate = true;
       this.pieces++;
@@ -666,6 +683,7 @@ export class City {
     d.hatches = r.hatches;
     still(d.group);
     c.detail = 'on';
+    this.mark(type, 2);
   }
 
   /** Cars, posts and lights of a piece from afar. The boxes are there until its details are. */
