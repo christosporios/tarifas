@@ -26,6 +26,9 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `LOOK.airs`: how thick the haze is on the days of the city, one factor per day in turn (Olympus is there on some days only). Without it every day is alike.
 - `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.
 - `GROUND.works.WORDS`: what is printed on the hoardings of building sites.
+- `GROUND.sites[].rooms`: a real shop drawn by hand in a wall of the map, open to the street (`src/world/inside.js`, example `thessaloniki/yannis.js`).
+- `GROUND.sites[].arcades`: shops at the back of the arcades of landmarks (`src/world/arcades.js`, example `thessaloniki/centre.js`).
+- `ROADS.haunts`: places that passengers ask for more often than others: `[name, from hour, to hour, one ride in how many]`.
 - `CITY.late`: whether late.js knows its nights.
 
 Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.

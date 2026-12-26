@@ -81,7 +81,7 @@ function furnish(P, L, s, want, flat, fine) {
   // above it a strip of light that says what there is
   box(m / 2, 0.04, DOOR, m / 2, 0.07, 0.62, frame);
   picture('list', 640, 60, list, m / 2, -0.045, DOOR + 0.31, m / 2 - 0.06, 0.27, 0.75);
-  picture('hours', 100, 100, hours, W + 0.42, -0.04, 0.36, 0.24, 0.24, 0.05);
+  picture('hours', 100, 100, hours, W + 0.42, -0.04, 0.42, 0.19, 0.19, 0.05);
   // the bench: marble, two trays, the round knife, sugar and cinnamon, boxes to take away
   const b0 = W + 0.2, b1 = m - 0.12;
   box((b0 + b1) / 2, 0.68, 0, (b1 - b0) / 2, 0.36, 0.88, STEEL), box((b0 + b1) / 2, 0.68, 0.88, (b1 - b0) / 2 + 0.02, 0.39, 0.05, MARBLE);
