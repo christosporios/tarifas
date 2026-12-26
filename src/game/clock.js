@@ -13,6 +13,13 @@ export function skyAt(ms) {
   return w > 1.05 ? { cover: 1, rain: Math.min(1, 0.35 + (w - 1.05)) } : { cover: Math.min(0.7, Math.max(0.05, 0.32 + w * 0.42)), rain: 0 };
 }
 
+/** How thick the air is, 1 as over Athens. Where a city has `airs` (LOOK.airs) it is another one every day: whether one sees the mountains is then the first thing to look for in the morning. */
+export function airAt(ms, airs) {
+  if (!airs) return 1;
+  const h = hourAt(ms), day = dayAt(ms) - (h < 4 ? 1 : 0), of = (d) => airs[(Math.imul(d ^ 0x5bd1, 0x9e3779b1) >>> 7) % airs.length], t = h - 4;
+  return t >= 0 && t < 1 ? of(day - 1) + (of(day) - of(day - 1)) * t : of(day); // the change takes the hour before the first light
+}
+
 const TURN = 0.05; // how much faster or slower it may run while it is being set
 const FAR = 2000; // off by more than this it jumps
 

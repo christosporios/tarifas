@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import * as G from './geo.mjs';
 import { MODELLED } from './landmarks.mjs';
-import { ROCKS } from './rocks.mjs';
+import { ROCKS } from '../src/cities/athens/rocks.js';
 import { CENTRE, plaza } from './centre.mjs';
 import { CEMETERY } from './cemetery.mjs';
 import { ARCHES, CONCRETE, GLASS, GLASSY, LOUVRE, MARBLE, NEO, OFFICE, ROUGH, SLABS, SLOTS, Site, TILES, WHITE, circle, doorway, every, grow, palace, portico, range, rect, wing } from './site.mjs';
@@ -606,8 +606,9 @@ export const FAMOUS = [
 ];
 
 /** Adds them to landmarks.json; the outlines they replace keep only their collision walls. list: name, footprints or an outline of its own, recipe, and from how far it is seen, if that is known. */
-export function famous(buildings, { H, file, log, list: sites = FAMOUS }) {
-  const list = JSON.parse(fs.readFileSync(file)), byId = new Map(buildings.map((b) => [b.id, b])), said = [];
+export function famous(buildings, { H, file, log, list: sites = FAMOUS, only = false }) {
+  // only: nothing but these; what mappers modelled part by part stays a plain house in the map
+  const list = only ? [] : JSON.parse(fs.readFileSync(file)), byId = new Map(buildings.map((b) => [b.id, b])), said = [];
   for (const [name, ids, recipe, seen] of sites) {
     const drawn = Array.isArray(ids[0]), lost = drawn ? [] : ids.filter((id) => !byId.has(id)), own = drawn ? [{ rings: [ids] }] : ids.map((id) => byId.get(id)).filter(Boolean);
     if (lost.length) log('famous: no footprint for', name, lost.join(' '));

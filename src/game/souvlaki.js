@@ -1,5 +1,6 @@
 // A souvlaki in the cab: whoever stops before a shop whose sign says so (street/souvlaki.js) can have one. The driver eats it at the wheel (cab/souvlaki.js), and for a few
-// rides nobody needs to be told: some ask for a bite, some want the window open, and one is from Thessaloniki.
+// rides nobody needs to be told: some ask for a bite, some want the window open, and one is from the other city.
+import { TALK } from '#talk';
 import { bought, PRICES } from './bought.js';
 import { quiet } from './carols.js';
 import { open, yesNo } from './workshop.js';
@@ -26,7 +27,8 @@ export const TAKE = "Απ' όλα", REFUSE = 'Κάνω δίαιτα'; // on the 
 export const YES = /(^| )(παιρνω|παρω|βαλ\S*|δωσ\S*|φερ\S*|τυλι\S*|πεινα\S*|απ'? ?ολα)( |$)/; // said to him that is a yes
 
 /** What passengers say, [Greek, English], and the two answers with what they say to those, what it does to their mood and how many bites it takes: Infinity is all that is left.
- *  if: who says so. left: how much there is still of it, old: an elderly voice, tree: a scented tree hangs at the mirror. No tourist says any but the last. */
+ *  if: who says so. left: how much there is still of it, old: an elderly voice, tree: a scented tree hangs at the mirror. No tourist says any but the last.
+ *  A city may have some of its own, also in place of one of these: `snack` in src/cities/<id>/talk.js. away there: from somebody who is not from there. */
 export const REMARKS = [
   { id: 'bite', if: (is) => is.left > 1, say: ['Πεινάω από το πρωί. Να δαγκώσω μία;', "I haven't eaten since this morning. May I have a bite?"], answers: [
     [['Μία.', 'One.'], ['Ευχαριστώ. Το κρεμμύδι σας το άφησα.', 'Thank you. I left you the onion.'], 1, 1],
@@ -41,9 +43,6 @@ export const REMARKS = [
   { id: 'window', say: ['Μυρίζει κρεμμύδι. Ανοίγω λίγο το παράθυρο;', 'It smells of onions. May I open the window a little?'], answers: [
     [['Ανοίξτε το.', 'Open it.'], ['Τώρα μυρίζει κρεμμύδι και εξάτμιση.', 'Now it smells of onions and exhaust.'], 0],
     [['Καλύτερα κλειστό.', 'Better not.'], ['Καλά. Θα πω ότι είχαμε τραπέζι.', "Fine. I'll say we had guests for dinner."], -1]] },
-  { id: 'north', say: ['Είμαι από Θεσσαλονίκη. Αυτό που φάγατε δεν λέγεται σουβλάκι.', "I'm from Thessaloniki. What you ate is not called souvlaki."], answers: [
-    [['Το ξέρω.', 'I know.'], ['Πρώτη φορά το ακούω νότια της Λάρισας.', 'I have never heard that south of Larisa.'], 1],
-    [['Εδώ λέγεται.', 'Here it is.'], ['Εδώ λέτε και το σουβλάκι καλαμάκι. Τι να πω.', 'Here you also call souvlaki a straw. What can I say.'], 0]] },
   { id: 'home', if: (is) => is.old, old: true, say: ['Φαγητό δεν σας έχουν στο σπίτι;', "Don't they feed you at home?"], answers: [
     [['Έχουν. Φακές.', 'They do. Lentils.'], ['Α, τότε καλά κάνατε.', 'Ah, then you did well.'], 1],
     [['Όχι.', 'No.'], ['Αύριο, στην ίδια γωνία. Θα σας έχω τάπερ.', "Tomorrow, at the same corner. I'll bring you a box."], 1]] },
@@ -58,9 +57,11 @@ export const TIPS = [
   ['Από εδώ παίρνω πάντα σουβλάκι. Και πάντα το μετανιώνω.', 'I always get my souvlaki here. And I always regret it.'],
 ];
 
-/** All that is said aloud from the back seat, for whoever records it, each line once.
- *  @type {{ line: string[], tourist: boolean, old: boolean, her: boolean }[]} */
-export const LINES = [...REMARKS, ...TIPS.map((say) => ({ say }))].flatMap(({ say, answers = [], tourist = false, old = false, her = false }) => [...new Map([say, ...answers.map(([, reply]) => reply)].map((line) => [line[0], { line, tourist, old, her }])).values()]);
+/** All that is said aloud from the back seat, for whoever records it, each line of a remark once.
+ *  @param {{ say: string[], answers?: any[][], tourist?: boolean, old?: boolean, her?: boolean }[]} list
+ *  @returns {{ line: string[], tourist: boolean, old: boolean, her: boolean }[]} */
+export const lines = (list) => list.flatMap(({ say, answers = [], tourist = false, old = false, her = false }) => [...new Map([say, ...answers.map(([, reply]) => reply)].map((line) => [line[0], { line, tourist, old, her }])).values()]);
+export const LINES = lines([...REMARKS, ...TIPS.map((say) => ({ say }))]);
 
 const AGREE = /(^| )(παρτε|παρε|δαγκωστε|δοκιμαστε|φατε|ανοιξτε|αμε|yes|sure|take|go ahead)( |$)/; // that is a yes as well
 
@@ -72,9 +73,11 @@ export function may({ money, since, ...now }, has = bought) {
   return quiet({ ...now, alone: Infinity, hailer: now.hailer < CALLED ? now.hailer : 1e9 });
 }
 
+/** With those of this city: in place of the shared one with the same id, and with whatever else that one has. */
+const here = () => { const { remarks: own } = TALK.snack, was = (id) => REMARKS.find((r) => r.id === id); return [...REMARKS.filter((r) => !own.some((o) => o.id === r.id)), ...own.map((o) => ({ ...was(o.id), ...o }))]; };
 /** What this passenger would say, or undefined: of those that fit them what has not been said for longest, and what has to do with a souvlaki that is still there comes first. */
 export function remark(is, said = []) {
-  const last = (r) => said.lastIndexOf(r.id), fits = REMARKS.filter((r) => !!r.tourist === !!is.tourist && (!r.her || is.woman) && (!r.if || r.if(is)));
+  const last = (r) => said.lastIndexOf(r.id), fits = here().filter((r) => !!r.tourist === !!is.tourist && (r.away === undefined || r.away === !!is.away) && (!r.her || is.woman) && (!r.if || r.if(is)));
   const least = Math.min(...fits.map(last)), first = fits.filter((r) => last(r) === least), now = first.filter((r) => r.if);
   return (now.length ? now : first)[Math.floor(is.luck * (now.length || first.length))];
 }
@@ -95,7 +98,7 @@ export class Smell {
     if (!R.smells) return this.tip(R, d);
     if (R.smelled || !R.smells || R.t < SOONEST || d < END || (bought.nuts && !R.nut) || f.workshop.waits(R, d) || !open(f, R)) return;
     if (R.nut > 0 || R.admired || Math.random() > OFTEN[Math.min(R.smells, OFTEN.length - 1)]) return void (R.smelled = -1); // one thing in the cab is enough for a ride
-    const r = remark({ tourist: R.tourist, old: R.p.old, woman: R.p.woman, left: bought.bites, tree: bought.has.has('tree'), luck: Math.random() }, bought.said);
+    const r = remark({ tourist: R.tourist, away: R.person?.away, old: R.p.old, woman: R.p.woman, left: bought.bites, tree: bought.has.has('tree'), luck: Math.random() }, bought.said);
     if (!r) return void (R.smelled = -1);
     R.smelled = R.t;
     bought.heard(r.id);

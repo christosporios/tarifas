@@ -1,19 +1,24 @@
 // What the map says about a street beyond its shape: its trees, its bus lanes, its trolley wires.
+import { PLACE } from './cities/index.mjs';
 import * as G from './geo.mjs';
 
 /** Kinds of tree, as in src/world/props.js. */
 export const ORANGE = 0, MULBERRY = 1, PINE = 2, CYPRESS = 3, PALM = 4, PLANE = 5, OLEANDER = 6;
 
-// Avenues known for their tall trees.
-const TALL = /^(Αθηνάς|Σταδίου|Πανεπιστημίου|Ακαδημίας|Πατησίων|Βασιλίσσης (Σοφίας|Αμαλίας|Όλγας)|Βασιλέως Κωνσταντίνου|Αλεξάνδρας)$/;
+/** How far up the dice go for a plane and for a mulberry; the rest are bitter oranges. On avenues, on main streets, on small ones, and for a single tree of which the map does not say what it is. */
+const { avenue: AVENUE = [0.7, 1], main: MAIN = [0.3, 0.65], small: LITTLE = [0.08, 0.4], single: SINGLE = [0.4, 0.75] } = PLACE.trees || {};
+const grown = ([plane, mulberry], r) => (r < plane ? PLANE : r < mulberry ? MULBERRY : ORANGE);
 
-/** One street has one kind of tree: tall ones on the avenues, bitter oranges in the small streets. */
+/** A number for the dice of a street that stays the same whatever other names come to the map or go. */
+const steady = (name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 32749, 7);
+/** The number that decides whether a street is leafy and has cars along it. Athens goes by the place of its name in the list (n), so that nothing there moves; with PLACE.steady a corrected name moves the trees of its own street only. */
+export const dieOf = (name, n, i) => (PLACE.steady && name ? steady(name) : n || i);
+
+/** One street has one kind of tree: tall ones on the avenues, bitter oranges in the small streets. Null: it has none. */
 export function treeOf(name, cls, i) {
-  if (TALL.test(name)) return PLANE;
-  const r = G.rnd(name ? [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 32749, 7) : i, 17);
-  if (cls <= 2) return r < 0.7 ? PLANE : MULBERRY;
-  if (cls === 3) return r < 0.3 ? PLANE : r < 0.65 ? MULBERRY : ORANGE;
-  return r < 0.08 ? PLANE : r < 0.4 ? MULBERRY : ORANGE;
+  if (PLACE.tall.test(name)) return PLANE;
+  if (PLACE.treeless?.test(name)) return null;
+  return grown(cls <= 2 ? AVENUE : cls === 3 ? MAIN : LITTLE, G.rnd(name ? steady(name) : i, 17));
 }
 
 /** A single tree that somebody has mapped. */
@@ -24,18 +29,19 @@ export function treeKind(t, r) {
   if (/Pinus|needleleaved/i.test(what)) return PINE;
   if (/Citrus/i.test(what)) return ORANGE;
   if (/Olea/i.test(what)) return MULBERRY;
-  return r < 0.4 ? PLANE : r < 0.75 ? MULBERRY : ORANGE;
+  return grown(SINGLE, r);
 }
 
-/** Bus lanes: 1 along the right-hand kerb, 2 along the left-hand one, where the buses come the other way. */
+/** Bus lanes (PLACE.psv: also where the map only says how many; PLACE.shared: those the mappers have not drawn): 1 along the right-hand kerb, 2 along the left-hand one, where the buses come the other way. */
 export function busLanes(t) {
   const last = (v) => /(^|\|)designated$/.test(v || '');
-  const right = /^(lane|right_lane)$/.test(t['busway:right'] || t.busway || '') || last(t['bus:lanes']) || last(t['bus:lanes:forward']) || last(t['psv:lanes']) || last(t['psv:lanes:forward']);
+  const right = /^(lane|right_lane)$/.test(t['busway:right'] || t.busway || '') || last(t['bus:lanes']) || last(t['bus:lanes:forward']) || last(t['psv:lanes']) || last(t['psv:lanes:forward']) || (PLACE.psv && t.oneway === 'yes' && +t['lanes:psv'] > 0);
   const left = /^(lane|opposite_lane|opposite_way)$/.test(t['busway:left'] || '') || t.busway === 'opposite_lane' || last(t['bus:lanes:backward']) || last(t['psv:lanes:backward']) || +t['lanes:bus:backward'] > 0 || +t['lanes:psv:backward'] > 0;
-  return (right ? 1 : 0) + (left ? 2 : 0);
+  return (right ? 1 : 0) | (left ? 2 : 0) | (PLACE.shared?.(t) || 0);
 }
 
-// ΟΑΣΑ, painted in the lane: strokes in a box one wide and one high.
-const O = [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0], [1, 0, 0, 0]], A = [[0, 0, 0.5, 1], [0.5, 1, 1, 0], [0.22, 0.36, 0.78, 0.36]], S = [[1, 1, 0, 1], [0, 1, 0.55, 0.5], [0.55, 0.5, 0, 0], [0, 0, 1, 0]];
+// Whose buses they are, painted in the lane: strokes in a box one wide and one high.
+const LETTERS = { Ο: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0], [1, 0, 0, 0]], Α: [[0, 0, 0.5, 1], [0.5, 1, 1, 0], [0.22, 0.36, 0.78, 0.36]], Σ: [[1, 1, 0, 1], [0, 1, 0.55, 0.5], [0.55, 0.5, 0, 0], [0, 0, 1, 0]] };
+LETTERS.Θ = [...LETTERS.Ο, [0.28, 0.5, 0.72, 0.5]];
 /** Its strokes in metres, across the lane (from the middle) and along it, to be read by who drives over them. */
-export const OASA = [O, A, S, A].flatMap((letter, k) => letter.map(([a, b, c, d]) => [(k - 1.5) * 0.66 + (a - 0.5) * 0.46, b * 2.4, (k - 1.5) * 0.66 + (c - 0.5) * 0.46, d * 2.4]));
+export const BUSES = [...PLACE.buses].flatMap((letter, k) => LETTERS[letter].map(([a, b, c, d]) => [(k - 1.5) * 0.66 + (a - 0.5) * 0.46, b * 2.4, (k - 1.5) * 0.66 + (c - 0.5) * 0.46, d * 2.4]));

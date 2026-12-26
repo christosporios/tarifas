@@ -1,11 +1,14 @@
-// The whole of Athens down to Piraeus and Glyfada as a picture of a few kilobytes, with its big streets.
-// It says where everybody drives, on the front page and in /admin (src/ui/cabs.js). And the coast for the map in the game (src/ui/coast.js). Run after tools/build-map.mjs.
+// The whole of a city as a picture of a few kilobytes, with its big streets: `small` in its description.
+// It says where everybody drives, on the front page and in /admin (src/ui/cabs.js). And the coast for the map in the game (coast.js in the city's folder). Run after tools/build-map.mjs:
+//   node tools/small-map.mjs    CITY_ID=thessaloniki node tools/small-map.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-import { both } from '../src/game/sheets.js';
-import { BOX } from '../src/ui/cabs.js';
-import { CELL, SOUTH } from './geo.mjs';
+import { CITY } from '#here';
+import { CELL, COAST } from './geo.mjs';
+import { inPublic, whole } from './whole.mjs';
 
-const read = (f) => JSON.parse(readFileSync(`public/${f}.json`, 'utf8')), sheet = (name) => ({ graph: read(`${name}/graph`), places: read(`${name}/places`), stops: [] });
+const { small: BOX } = CITY;
+/** How the coast goes on beyond the last square, on the map: metres to the south for each to the west, and [x, z] from the southern edge. */
+const { west, south } = { athens: { west: -0.3, south: [33_000, 60_000] }, thessaloniki: { west: 0.35, south: [0, 700] } }[CITY.id];
 const LINE = 9; // where a street keeps its points
 const SEA = 7; // in cover.bin
 const metres = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2] / 10, flat[i * 2 + 1] / 10]);
@@ -62,13 +65,13 @@ function rings(is, nx, nz, least) {
   return out;
 }
 
-const cover = readFileSync('public/south/cover.bin'), into = (v, n) => Math.min(Math.max(v, 0), n - 1), { nx: NX, nz: NZ, x0: WEST, z0: NORTH } = SOUTH;
-/** Is this the sea? Beyond the edges of the south it goes on as it is there. */
+const cover = readFileSync(inPublic(`${CITY.south ? 'south' : 'map'}/cover.bin`)), into = (v, n) => Math.min(Math.max(v, 0), n - 1), { nx: NX, nz: NZ, x0: WEST, z0: NORTH } = COAST;
+/** Is this the sea? Beyond the edges it goes on as it is there. */
 const wet = (i, j) => cover[into(j, NZ) * NX + into(i, NX)] === SEA;
-/** The sea of the south for the maps in the game and in /admin, in metres: [x, z, x, z, ...] for each ring, and the holes in it are islands and moles. */
+/** The sea for the maps in the game and in /admin, in metres: [x, z, x, z, ...] for each ring, and the holes in it are islands and moles. */
 function sea() {
-  const OUT = 60_000, PERAMA = -0.3, VARKIZA = 0.55; // one more square all around, and that one is large. The coast goes on in it, metres to the south for each to the west and to the east for each to the south
-  const place = ([i, j]) => { const x = WEST + (i - 1.5) * CELL, z = NORTH + (j - 1.5) * CELL; return i < 0.5 ? [x - OUT, z + OUT * PERAMA] : j > NZ + 1.5 ? [x + OUT * VARKIZA, z + OUT] : [x, z]; };
+  const OUT = 60_000; // one more square all around, and that one is large
+  const place = ([i, j]) => { const x = WEST + (i - 1.5) * CELL, z = NORTH + (j - 1.5) * CELL; return i < 0.5 ? [x - OUT, z + OUT * west] : j > NZ + 1.5 ? [x + south[0], z + south[1]] : [x, z]; };
   return rings((i, j) => wet(i - 1, j - 1), NX + 2, NZ + 2, 6).map(({ ring }) => thin(ring.map(place), 7).flat().map(Math.round));
 }
 /** The land that the game knows, as rings of metres: wherever there is a street nearby, down to the sea. What is empty inside, such as the old airport, belongs to it. */
@@ -96,15 +99,15 @@ ${lines.map(([opacity, width, d]) => `<path stroke-opacity="${opacity}" stroke-w
 </g>
 </svg>
 `;
-  writeFileSync('public/icons/south.svg', svg);
-  console.log(`south.svg, ${Math.round(svg.length / 1024)} KB`);
+  writeFileSync('public' + BOX.picture, svg);
+  console.log(`${BOX.picture}, ${Math.round(svg.length / 1024)} KB`);
 }
 const STEP = 20; // metres to a unit of the picture
 const onto = ([x, z]) => [Math.round((x - BOX.x) / STEP), Math.round((z - BOX.z) / STEP)];
 
-const { edges } = both(sheet('map'), sheet('south')).graph;
+const { edges } = whole().graph;
 write(BOX.size / STEP, land(edges).map((r) => path(thin(r.map(onto), 2)) + 'z').join(''), [['.5', 2.6, streets(edges, [2], onto)], ['.8', 4.4, streets(edges, [0, 1], onto)]]);
 
 const rim = sea();
-writeFileSync('src/ui/coast.js', `// Written by tools/small-map.mjs: the sea of the southern suburbs, for the map (hud.js). Rings of x and z in metres; those inside another one are land.\nexport const SEA = ${JSON.stringify(rim)};\n`);
+writeFileSync(`src/cities/${CITY.id}/coast.js`, `// Written by tools/small-map.mjs: the sea, for the map (src/ui/hud.js). Rings of x and z in metres; those inside another one are land.\nexport const SEA = ${JSON.stringify(rim)};\n`);
 console.log(`coast.js, ${rim.length} rings, ${rim.flat().length / 2} points`);

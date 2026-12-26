@@ -1,7 +1,8 @@
+import { CITY } from '#here';
 import { SIDES, bare, buttonList, cap, el, esc, euro, keyList, partOf, sideOf } from './bits.js';
 import { Menu } from './menu.js';
-import { hold } from './touch.js';
-import { SYSTEM } from './where.js';
+import { TOUCH, hold } from './touch.js';
+import { SYSTEM, leave } from './where.js';
 import { signed } from '../game/doors.js';
 import { PAGE } from '../game/follow.js';
 import { brief } from '../game/onair.js';
@@ -10,9 +11,10 @@ export const FONT = 'Commissioner, "Helvetica Neue", Arial, sans-serif'; // --te
 const BROKEN = {
   much: 'Η συσκευή σας δεν τα βγάζει πέρα με τα γραφικά. Κλείστε άλλες καρτέλες και εφαρμογές και ξαναδοκιμάστε, ή παίξτε από υπολογιστή.',
   flat: 'Ο browser σας δεν δείχνει τρισδιάστατα γραφικά. Ανοίξτε την «επιτάχυνση υλικού» (hardware acceleration) στις ρυθμίσεις του και ξαναδοκιμάστε, ή παίξτε από άλλον browser.',
-  spent: 'Το κινητό σας κουράστηκε και πήρε πίσω τα γραφικά. Σε λίγα δευτερόλεπτα ξαναδοκιμάζουμε μόνοι μας.',
+  spent: 'Η συσκευή σας κουράστηκε και πήρε πίσω τα γραφικά. Σε λίγα δευτερόλεπτα ξαναδοκιμάζουμε μόνοι μας.',
+  lost: 'Η συσκευή σας κουράστηκε και πήρε πίσω τα γραφικά. Μείνετε εδώ: γυρίζουν μόνα τους σε λίγο, και κρατάμε τη θέση σας.',
   none: 'Το κινητό σας δεν δίνει γραφικά σε αυτή τη σελίδα. Κλείστε τελείως την εφαρμογή που τη δείχνει, και από τις πρόσφατες, και ξαναμπείτε.',
-  shy: 'Ο browser κρύβει από τις σελίδες τι μπορεί η κάρτα γραφικών σας, για να μη σας αναγνωρίζουν. Με όσο μένει, η Αθήνα δεν ζωγραφίζεται. Παίξτε από άλλον browser, ή κλείστε το privacy.resistFingerprinting στη σελίδα about:config.',
+  shy: 'Ο browser κρύβει από τις σελίδες τι μπορεί η κάρτα γραφικών σας, για να μη σας αναγνωρίζουν. Με όσο μένει, η πόλη δεν ζωγραφίζεται. Παίξτε από άλλον browser, ή κλείστε το privacy.resistFingerprinting στη σελίδα about:config.',
   net: 'Η πόλη δεν φορτώνει. Δείτε αν έχετε σύνδεση και ξαναδοκιμάστε.',
 };
 /** Where the way to the switch is known. to: its address. */
@@ -31,8 +33,8 @@ export class Hud {
     this.pr = el('div', 'prompt');
     this.st = el('div', 'stats');
     this.rc = el('div', 'receipt');
-    this.kb = el('div', 'keys', `<button class="help" aria-expanded="false">${cap('menu', '?')}<span class="for-keys">Πλήκτρα</span><span class="for-pad">Κουμπιά</span></button><a class="onair" target="_blank" rel="noopener" hidden></a>` +
-      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><a class="onair insta update" target="_blank" hidden></a><div class="hint"></div>`);
+    this.kb = el('div', 'keys', `<button class="help" aria-expanded="false">${cap('menu', '?')}<span class="for-keys">Πλήκτρα</span><span class="for-pad">Κουμπιά</span></button><a class="onair insta update" target="_blank" hidden></a><a class="onair" target="_blank" rel="noopener" hidden></a>` +
+      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><div class="hint"></div>`);
     this.hint = this.kb.lastChild;
     this.hp = el('div', 'allkeys', `<div class="for-keys">${keyList()}</div><div class="for-pad">${buttonList()}</div>`);
     this.kb.firstChild.onclick = () => (this.kb.firstChild.blur(), this.help());
@@ -66,7 +68,7 @@ export class Hud {
   plain(on) {
     this.root.classList.toggle('plain', on);
   }
-  /** What the talk key does now. key: Space, or Tap on a phone. */
+  /** What the talk key does now. key: Space, or Tap on a phone. «στον πελάτη» stands there for whoever has not talked to one yet: many took the wireless for it. */
   mic(state, key, loud = 0) {
     if (key === 'Tap' && this.pad?.on) key = 'Space'; // with a controller at a phone the button is held
     this.tk.classList.toggle('on', !!state);
@@ -77,7 +79,7 @@ export class Hud {
     this.tk.dataset.state = state;
     const tap = key === 'Tap', new_ = !this.spoken; // spelled out until it has been done once
     this.spoken ||= state === 'answering';
-    const say = { unpaid: 'Μιλήστε <i>με πάσο</i>', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε');
+    const say = { unpaid: 'Μιλήστε στον πελάτη <i>με πάσο</i>', new: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', asked: tap ? 'Απαντήστε στον πελάτη' : 'Κρατήστε και απαντήστε', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε');
     this.tk.querySelector('kbd').textContent = key;
     this.tk.querySelector('.hold b').innerHTML = say;
   }
@@ -88,7 +90,8 @@ export class Hud {
   }
   /** What there is to buy with the Enter key, and how it is counted: whatever says so on the page at this moment. Null for nothing. */
   get shop() {
-    if (this.tk.classList.contains('on') && this.micOn?.startsWith('pass')) return [this.tk.firstChild, 'cab'];
+    const { state } = this.tk.dataset;
+    if (this.micOn && (state === 'unpaid' || state === 'pass')) return [this.tk.firstChild, state === 'pass' ? 'cab' : 'button'];
     const b = this.rc.classList.contains('on') && this.rc.querySelector('.charge button');
     return b ? [b, 'receipt'] : null;
   }
@@ -247,39 +250,46 @@ export class Hud {
   }
   /** Whose advert the car radio plays, for as long as it does: one line that opens their page. what: { name, link }, or nothing. */
   advert(what) {
-    const a = this.kb.children[1];
+    const a = this.kb.children[2];
     a.hidden = !what;
-    if (!what) return;
+    if (!what) return this.lines();
     const site = brief(what.link);
     a.href = what.link;
     a.innerHTML = `<kbd>O</kbd>${LOUD}${site === what.name ? '' : `<b>${esc(what.name)}</b>`}<span>${esc(site)}</span>`;
     a.setAttribute('aria-label', `Διαφήμιση: ${what.name}. Ανοίγει το ${site} σε νέα καρτέλα`);
+    this.lines();
     this.opens(a, () => this.onVisit?.());
   }
   /** Our Instagram, after a long drive: a line like that, and the same key. on: whether it stands there. */
   follow(on) {
-    const a = this.kb.children[2];
+    const a = this.kb.children[3];
     a.hidden = !on;
+    this.lines();
     this.opens(a, () => this.onFollow?.('drive'));
   }
-  /** What is new in the game, in the same place (game/updates.js). late: this page was open before that and has to be loaded again to have it, which is what one press does. Otherwise it opens the page about it. */
+  /** What is new in the game, in the same place, and above an advert that is on (game/updates.js). late: this page was open before that and has to be loaded again to have it, which is what one press does. Otherwise it opens the page about it. */
   update(what) {
-    const a = this.kb.children[3];
+    const a = this.kb.children[1];
     a.hidden = !what;
-    if (!what) return;
+    if (!what) return this.lines();
     a.classList.toggle('late', what.late);
     a.innerHTML = `<kbd>O</kbd><i><b>Νέο</b> ${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
+    this.lines();
     if (!what.late) return (a.href = '/nea'), this.opens(a, () => this.onUpdate?.());
     a.removeAttribute('href');
     a.onclick = () => this.onUpdate?.();
     a.onpointerup = (e) => e.isPrimary || this.onUpdate?.(); // see opens
+  }
+  /** How much room these lines take: on a phone a message stands below them (style.css). */
+  lines() {
+    this.root.style.setProperty('--said', `${[...this.kb.querySelectorAll('.onair:not([hidden])')].reduce((n, a) => n + a.offsetHeight + 8, 0)}px`);
   }
   opens(a, then) {
     a.onclick = () => (a.blur(), then());
     // with the other thumb on the wheel or the gas there is no click
     a.onpointerup = (e) => e.isPrimary || (then(), window.open(a.href, '_blank', 'noopener'));
   }
-  /** Its key. */
+  /** Their key: that of the first one, if there are two. */
   visit() {
     this.kb.querySelector('.onair:not([hidden])')?.click();
   }
@@ -318,12 +328,22 @@ export class Hud {
       <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.extra || 0) + (story?.sum || 0) - r.cut - (r.bumps || 0) - r.half)}</span></div>
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '½' : ''}</p>
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}
-      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.pass ? `<p class="charge">Η κουβέντα χρεώνεται χωριστά. <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.sends ? `<button><kbd>P</kbd>${r.sends === 'clip' ? 'Στείλτε το βίντεο της κούρσας' : 'Στείλτε την σε φίλο'}</button>` : ''}`;
+      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.deal ? `<p class="charge deal">Δύο ώρες στο τιμόνι. Πάσο ${r.deal.days} ημερών για εσάς: <b>${r.deal.price}</b> αντί για ${r.deal.was}. <button>${cap('lb', 'Enter')}Δείτε το</button></p>` : r.pass ? `<p class="charge">Η κουβέντα χρεώνεται χωριστά. <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.sends ? `<button><kbd>P</kbd>${r.sends === 'clip' ? 'Στείλτε το βίντεο της κούρσας' : 'Στείλτε την σε φίλο'}</button>` : ''}`;
     const b = this.rc.querySelector(':scope > button'), pass = this.rc.querySelector('.charge button');
     if (b) b.onclick = () => (b.blur(), this.onSend?.());
-    if (r.sends === 'clip') this.onClip?.();
+    if (b) this.onSoon?.(r.sends === 'clip');
     this.rc.querySelector('.shut button').onclick = () => this.receipt(null); // on a phone it lies over the middle of the street
     if (pass) pass.onclick = () => this.onShop?.([pass, 'receipt']);
+  }
+
+  /** They have pressed the receipt's button, and what opens its page is still on its way: the button says so, and the receipt does not go away (fares.js). */
+  loads(on) {
+    this.awaits = on;
+    const b = this.rc.querySelector(':scope > button');
+    if (!b || b.disabled === on) return;
+    b.disabled = on;
+    if (on) (b.says = b.lastChild.textContent), (b.lastChild.textContent = 'Φορτώνεται…');
+    else b.lastChild.textContent = b.says;
   }
 
   /** The first page. was: the shift to go back to, or null. start(again). */
@@ -340,26 +360,33 @@ export class Hud {
   slow(on) {
     this.mn?.slow(on);
   }
-  /** The microphone gives no sound: a card with room for the bar that shows it. Null when it is over. shut: they close it themselves. out: the way from an app to the phone's own browser, and whether their pass goes along. */
-  deaf(shut, out) {
+  /** The microphone gives no sound: a card with room for the bar that shows it. Null when it is over. shut: they close it themselves. out: the way to another browser that may have it, and whether their pass goes along. no: why this one gives none at all. */
+  deaf(shut, out, no) {
     this.df?.remove();
     this.df = null;
     if (!shut) return;
-    this.df = el('div', 'deaf', '<button aria-label="Κλείσιμο">×</button><b>Το μικρόφωνο δεν δίνει ήχο</b><div></div><p></p>');
+    this.df = el('div', 'deaf', `<button aria-label="Κλείσιμο">×</button><b>Το μικρόφωνο ${no ? 'είναι κλειστό' : 'δεν δίνει ήχο'}</b><div></div><p></p>`);
     const says = this.df.lastChild;
-    says.textContent = document.body.classList.contains('touch') ? 'Αν έχετε ακουστικά ή αυτοκίνητο στο Bluetooth, αποσυνδέστε τα.' : 'Δείτε αν είναι κλειστό, στο ίδιο, στο πληκτρολόγιο ή στις ρυθμίσεις ήχου.';
-    if (out) says.append(` Αλλιώς ανοίξτε το παιχνίδι ${out.name}${out.code ? ', το πάσο σας έρχεται μαζί' : ''}.`), (this.df.appendChild(el('button', 'chrome', `Άνοιγμα ${out.name}`)).onclick = () => (location.href = out.to));
+    says.textContent = no || (document.body.classList.contains('touch') ? 'Αν έχετε ακουστικά ή αυτοκίνητο στο Bluetooth, αποσυνδέστε τα.' : 'Δείτε αν είναι κλειστό, στο ίδιο, στο πληκτρολόγιο ή στις ρυθμίσεις ήχου.');
+    if (out && !no) says.append(` Αλλιώς ανοίξτε το παιχνίδι ${out.name}${out.code ? ', το πάσο σας έρχεται μαζί' : ''}.`);
+    if (out) (this.df.appendChild(el('button', 'chrome', `Άνοιγμα ${out.name}${no ? ', με το πάσο σας' : ''}`)).onclick = () => (this.onUse?.('to browser'), leave(out, (how) => (says.textContent = how))));
     this.df.firstChild.onclick = () => (shut(), this.deaf(null));
     document.pointerLockElement && document.exitPointerLock(); // the mouse is needed here
     this.root.append(this.df);
     return this.df.children[2];
   }
-  /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all (a phone may only want a moment: spent), or a browser that hides what the card can do, or no city. */
+  /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all or a browser that hides what the card can do, or no city. */
   broken(why = 'much') {
     // The page may be loaded again as often as one likes, it stays without the card until the whole browser starts anew: on 25 Dec 2026 somebody tried twelve times in ten minutes
-    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p>${why === 'spent' ? '' : '<button class="go">Ξανά</button>'}`), press = b.querySelector('button');
+    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p><button class="go">Ξανά</button>`), press = b.querySelector('button');
     if (press) press.onclick = how ? async () => (press.lastChild.textContent = (await navigator.clipboard?.writeText(how).then(() => true, () => false)) ? 'Αντιγράφηκε' : 'Γράψτε την εσείς') : () => location.reload();
     this.root.append(b);
+  }
+  /** The same for a while, and no button: it goes on by itself, and until then a new page would not have them either. why: spent while the page loads, lost in the middle of a shift, or nothing once that is over. */
+  waits(why) {
+    this.wt?.remove();
+    this.wt = why && el('div', 'broken', `<p>${BROKEN[why]}</p>`);
+    if (why) this.root.append(this.wt);
   }
 }
 
@@ -494,6 +521,9 @@ export function folds(g, W, H) {
   }
 }
 
+/** A cab as it is drawn on a map, in the colours of its city, and what is written on it. */
+export const PLATE = CITY.poster ?? { cab: '#ffc400', ink: '#16150f' };
+
 const PEN = '#1d3fae', TAP = 7, FINGER = 24; // what is written on it, and in pixels: how far a tap may slip, and how exact it is
 /** Pixels to a metre: nobody can take the map further away than that. All of it fits on a screen then. */
 export const LEAST = 0.02;
@@ -506,6 +536,8 @@ export class PaperMap {
     this.pieces = pieces; // who has the whole map, as the one in /admin does, has none
     this.car = car;
     this.c = el('canvas', 'map');
+    // Computers draw it without the graphics card (that is what the word does): all the streets at once can stop an Intel card for seconds, and then Windows takes the picture of the game away. On 25 Dec 2026 that had happened just after the map was opened in 10 of 11 cases
+    this.g = this.c.getContext('2d', { willReadFrequently: !TOUCH });
     this.spot = el('div', 'spot', '<p></p><b></b><p></p><button>Πάμε</button>');
     this.spot.setAttribute('role', 'dialog');
     this.shut = el('button', 'fold', `✕ Κλείσιμο${cap('b', 'M')}`);
@@ -571,7 +603,7 @@ export class PaperMap {
   }
   /** Without a ride it opens on the part of the city they are in. As long as they stay in it, it stays as they left it. */
   turn() {
-    const { part: was } = this, part = (this.part = partOf(this.car));
+    const { part: was } = this, part = (this.part = partOf(this.car, CITY.heart));
     if (!this.here && was && (part.x !== was.x || part.z !== was.z)) this.view = null;
   }
   /** Whoever steps on the gas, or steers, has seen enough of the map. What was already held down when it opened does not count. */
@@ -613,9 +645,9 @@ export class PaperMap {
     const { nav } = this, was = nav.grown, W = this.c.clientWidth || innerWidth * 0.86, H = this.c.clientHeight || innerHeight * 0.86;
     return this.pieces.hold('map', [{ x, z, w: W / 2 / k, h: H / 2 / k, wide: 60, ...(k > SMALL && { side: 60 }) }]).catch(() => {}).then(() => nav.grown !== was); // also when one square does not come
   }
-  /** The sea comes the first time that the map is drawn: only the southern suburbs have one. */
+  /** The sea comes the first time that the map is drawn. */
   async shore() {
-    const { SEA } = await (this.coming ??= import('./coast.js')).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
+    const { SEA } = await (this.coming ??= CITY.coast()).catch(() => ({ SEA: (this.coming = null) })); // the next time it is drawn it tries again
     if (!SEA || this.sea) return;
     this.sea = SEA;
     if (this.open) this.draw();
@@ -667,7 +699,7 @@ export class PaperMap {
     this.over();
   }
   over() {
-    const g = this.c.getContext('2d'), { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
+    const { g } = this, { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { drawn } = this, by = k / drawn.k;
     if (x !== drawn.x || z !== drawn.z || k !== drawn.k) (g.fillStyle = '#efe6cf'), g.fillRect(0, 0, W, H);
     g.drawImage(this.paper, (drawn.x - x) * k + (W / 2) * (1 - by), (drawn.z - z) * k + (H / 2) * (1 - by), W * by, H * by);
     g.textAlign = 'center';
@@ -675,14 +707,14 @@ export class PaperMap {
     g.font = `800 13px ${FONT}`;
     for (const c of this.cabs?.values() || []) {
       const a = (c.x - x) * k + W / 2, b = (c.z - z) * k + H / 2;
-      g.fillStyle = '#ffc400';
+      g.fillStyle = PLATE.cab;
       g.strokeStyle = '#16150f';
       g.lineWidth = 2;
       g.beginPath();
       g.roundRect(a - 13, b - 10, 26, 20, 5);
       g.fill();
       g.stroke();
-      g.fillStyle = '#16150f';
+      g.fillStyle = PLATE.ink;
       g.fillText(c.licence, a, b + 1);
     }
     if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
@@ -710,7 +742,7 @@ export class PaperMap {
     const began = performance.now(), pr = (this.pr = Math.min(devicePixelRatio, 2)), W = this.c.clientWidth || innerWidth * 0.86, H = this.c.clientHeight || innerHeight * 0.86;
     this.c.width = W * pr;
     this.c.height = H * pr;
-    const g = this.c.getContext('2d'), { x, z, k } = this.view;
+    const { g } = this, { x, z, k } = this.view;
     g.scale(pr, pr);
     if (!this.sea) void this.shore();
     this.turned = this.nav.shut.turn;
@@ -762,6 +794,8 @@ export class PaperMap {
       g.fillText(t, 16, low);
     };
     if (this.guide?.free && !this.guide.goal && !this.pinned) say('Πατήστε όπου θέλετε να σας πάει το GPS', touch ? 108 : H - 59, PEN);
+    // many wait for themselves to show up on it, because the others do. Whoever looks at the one in /admin is not on it
+    if (this.car && !this.guide && !this.here) say('Ο χάρτης δεν δείχνει πού είστε', touch ? 108 : H - 59, '#16150f');
     if (this.known.on.size && this.known.ready) {
       const { n, of } = this.known;
       const many = n === 1 ? 'ένας δρόμος' : `${n} δρόμοι`;
@@ -772,7 +806,7 @@ export class PaperMap {
     const { paper } = (this.paper ??= document.createElement('canvas'), this);
     paper.width = this.c.width;
     paper.height = this.c.height;
-    paper.getContext('2d').drawImage(this.c, 0, 0);
+    paper.getContext('2d', { willReadFrequently: !TOUCH }).drawImage(this.c, 0, 0);
     this.drawn = { x, z, k };
     void this.fetch(this.view).then((more) => more && this.open && this.draw());
     this.cost = performance.now() - began;

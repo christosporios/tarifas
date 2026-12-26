@@ -1,9 +1,13 @@
-/** The address of a file in public/: the map, the pictures, the voices. When the game is built each folder gets a version (next.config.ts), so that
+import { CITY } from '#here';
+import { group } from './version.js';
+
+/** The address of a file in public/: the map, the pictures, the voices. When the game is built each of them gets a version (next.config.ts), so that
     browsers can keep them for good. NEXT_PUBLIC_FILES can point to a copy of the three folders somewhere else. */
-const versions = JSON.parse(process.env.FILE_VERSIONS || '{}');
+const versions = JSON.parse(process.env.FILE_VERSIONS || '{}'), OWN = ['map', 'levels', 'south', 'pieces']; // folders that each city has for itself
 export const file = (path) => {
-  const v = versions[path.split('/')[0]];
-  return `${process.env.NEXT_PUBLIC_FILES || ''}/${path}${v ? '?v=' + v : ''}`;
+  if (path instanceof URL) return path.href; // it lies beside the code that wants it, and has its version already
+  const folder = path.split('/')[0], city = OWN.includes(folder) ? CITY.files : '', v = versions[city + group(path)];
+  return `${process.env.NEXT_PUBLIC_FILES || ''}/${city}${path}${v ? '?v=' + v : ''}`;
 };
 
 /** There are two ways to the server: whatever is asked for without cookies gets a connection of its own. A connection can go silent without breaking, and a browser goes on
@@ -67,14 +71,14 @@ const AS = { blob: (b) => b, arrayBuffer: (b) => b.arrayBuffer(), json: async (b
 /** One of those files, read. A connection that breaks for a moment is no reason to wait for ever: three tries, further apart each time. What the server
     does not have it will not have in three seconds either: whoever asked finds a 404 in `status` of the error. as: arrayBuffer, json or blob.
     open: makes something of it. If it cannot, the file is broken, and the browser may have kept it like that: after the first try we go past what it has kept. */
-export async function load(path, as = 'arrayBuffer', open = (v) => v) {
+export async function load(path, as = 'arrayBuffer', open = (v) => v, how = {}) {
   const coming = ahead.get(path);
   ahead.delete(path);
   for (let k = 0; ; k++) {
     try {
-      return await open(await AS[as](await (!k && coming ? coming : whole(file(path), k ? { cache: 'reload' } : {}))));
+      return await open(await AS[as](await (!k && coming ? coming : whole(file(path), k ? { ...how, cache: 'reload' } : how))));
     } catch (e) {
-      if (k === 2 || e.status === 404) throw Object.assign(new Error(`${path}: ${e.message}`), { status: e.status });
+      if (k === 2 || e.status === 404) throw Object.assign(new Error(`${path.pathname ?? path}: ${e.message}`), { status: e.status });
       await new Promise((ok) => setTimeout(ok, 700 * 3 ** k));
     }
   }

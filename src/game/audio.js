@@ -1,27 +1,23 @@
-// Engine, rain, wipers and horn are synthesised. The radio plays stations live, of Athens and one of Kos, and a cassette.
-import { file } from '../files.js';
+// Engine, rain, wipers and horn are synthesised. The radio plays stations live, and a cassette.
+import { TALK } from '#talk';
+import { file, load, whole } from '../files.js';
 import { aloud } from './aloud.js';
 import { key, levelled } from './cast.js';
 import { Relay } from './flash.js';
 import { Rain } from './rain.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
-export const STATIONS = [
+/** What can be heard in every city. */
+const STATE = [
   { name: 'ΔΕΥΤΕΡΟ', fm: '103.7', url: ERT + 'deftero' },
-  { name: 'ΑΘΗΝΑ 9.84', fm: '98.4', url: 'https://athina984.live24.gr/athina984' },
-  { name: 'SFERA', fm: '102.2', url: 'https://sfera.live24.gr/sfera4132' },
-  { name: 'MAD RADIO', fm: '106.2', url: 'https://mediaserver.mad.tv/stream' },
-  { name: 'ΡΥΘΜΟΣ', fm: '94.9', url: 'https://stream.radiojar.com/aw1w2xfx1vduv' },
   { name: 'KOSMOS', fm: '93.6', url: ERT + 'kosmos' },
-  { name: 'ΡΑΔΙΟ ΠΡΩΤΟ', fm: '91.5', url: 'https://centova.gr-net.gr/proxy/radiokos/stream' }, // of Kos. Not the one of Cyprus, on 99.3, nor the Πρώτο of ΕΡΤ, which has been called ΕΡΤnews Radio since September 2025
-  { name: 'PEPPER', fm: '96.6', url: 'https://stream.radiojar.com/pepper' },
   { name: 'ΤΡΙΤΟ', fm: '90.9', url: ERT + 'trito' },
   { name: 'ZEPPELIN', fm: '106.7', url: ERT + 'zeppelin' },
-  { name: 'ΣΠΟΡ FM', fm: '94.6', url: 'https://sportfm.live24.gr/sportfm7712' },
   { name: 'ΕΡΑ ΣΠΟΡ', fm: '101.8', url: ERT + 'erasport' },
-  { name: 'ΣΚΑΪ', fm: '100.3', url: 'https://skai.live24.gr/skai1003' },
   // «Τουμπελέκι», recorded in Athens on 22 May 1931. Kostas Bezos, who called himself A. Kostis, wrote it, sang it and played the guitar. He died in 1943
   { name: 'ΚΑΣΕΤΑ', by: 'Α. Κωστής, 1931', url: '/cab/cassette.mp3' },
 ];
+/** The dial of this city, from src/cities/<id>/talk.js. One of STATE stands there by its name, or with the frequency that it has there. */
+export const STATIONS = TALK.radio.map((st) => (st.url ? st : { ...STATE.find((s) => s.name === (st.name ?? st)), ...(st.fm && { fm: st.fm }) }));
 /** Decibels, as tools/voice-pack.py measures them: what the recordings are at, and what live voices arrive at. */
 const LEVEL = -17, LIVE = { anna: -37 }, USUAL = -20;
 const MASTER = 0.7;
@@ -32,6 +28,8 @@ const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compre
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const NAME = /^(στ[ηο]ν?|συνεχίζει [ηο]|along|onto|staying on) [^,]+, /; // of a street, in the middle of a sentence
 const PATIENCE = 800; // milliseconds that a direction waits for the name of the street. Then it is said without
+const SILENCE = 4e3; // milliseconds without a byte until a recording is asked for once more, by the other way
+const STALE = 10e3; // milliseconds after which a line is not said any more: «εδώ δεξιά» three streets later sends people the wrong way
 
 /** Brings a live voice to the level of the recordings while it arrives. From one voice to the next they are up to twenty decibels apart. */
 class Leveller {
@@ -382,11 +380,7 @@ export class Sound {
 
   // ---- voices: recorded lines, see tools/voice-lines.mjs and tools/voice-pack.py
   async loadVoices() {
-    let list;
-    for (let i = 0; i < 4 && !list; i++) {
-      if (i) await wait(i * 1500);
-      list = await fetch(file('voices/voices.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    }
+    const list = await load('voices/voices.json', 'json').catch(() => null);
     if (!list) return this.report('fault', { where: 'sound', why: 'no list of recordings' }); // subtitles alone, then
     const { lines, secs } = list;
     for (const [who, sets] of Object.entries(secs)) for (const [set, dur] of Object.entries(sets)) dur.forEach((d, i) => d && this.learn(who, lines[set][i], { url: file(`voices/${who}/${set}${i}.mp3`), secs: d }));
@@ -431,8 +425,9 @@ export class Sound {
     this.heard ??= new Set();
     this.heard.delete(c), this.heard.add(c);
     if (this.heard.size > 60) { const old = this.heard.values().next().value; this.heard.delete(old), (old.buf = null); }
-    const load = () => fetch(c.url).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => (c.raw ? levelled(this.ctx, b) : b));
-    return (c.buf ??= load().catch(() => wait(500).then(load)).catch((e) => {
+    const get = (how) => whole(c.url, how, SILENCE).then((b) => b.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => (c.raw ? levelled(this.ctx, b) : b));
+    // if it is broken, the browser may have kept it like that: the second time we go past what it has kept
+    return (c.buf ??= get().catch(() => wait(500).then(() => get({ cache: 'reload' }))).catch((e) => {
       this.report('fault', { where: 'sound', why: `${c.url.split('?')[0]} ${e.message}` });
       return (c.buf = null);
     }));
@@ -460,6 +455,7 @@ export class Sound {
       const ms = Math.round(performance.now() - asked);
       if (!outside && ms > 600) this.report('late', { ms, ...(turn.off && { unheard: true }) });
       if (turn.off || turn.spoke || this.mute) return; // too late: the talk has moved on
+      if (!outside && ms > STALE) return void (this.turn === turn && !turn.live && this.hushNow());
       if (!outside) this.duck(true);
       let t = A.currentTime + 0.02;
       for (const b of bufs) {

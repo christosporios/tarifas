@@ -1,26 +1,27 @@
 // The houses round the map, up to a kilometre beyond its edge, so that the city does not end where its streets do: as boxes, like all houses far away (src/world/far.js). From data/raw/beyond.json
-// (tools/fetch-beyond.py). They stand on the net of the hills as src/world/hills.js draws it there. Writes src/world/beyond.bin and beyond.json; tools/pieces.mjs cuts them with the others.
+// (tools/fetch-beyond.py, of another city data/raw/<id>/). They stand on the net of the hills as src/world/hills.js draws it there. Writes src/cities/<id>/beyond.bin and beyond.json; tools/pieces.mjs cuts them with the others.
 //   usage: node tools/beyond.mjs        some seconds. Again after tools/hills.mjs (beyond.test.js says so) and tools/rim.mjs
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
 import { brimmed, ENDS, settle, unfold } from '../src/world/hills-shape.js';
-import { RIM } from '../src/world/rim-map.js';
+import { CITY } from '#here';
+import { inCity, inPublic, says } from './whole.mjs';
 
-const root = new URL('../', import.meta.url), at = (f) => new URL(f, root), { CENTRE, SOUTH, CELL, central, makeHeight, rnd, tintIndex } = G, hyp = Math.hypot;
+const { RIM = {} } = await says('rim-map.js'), RAW = new URL(`../data/raw/${CITY.files}beyond.json`, import.meta.url), { CENTRE, SOUTH, WHOLE, CELL, central, makeHeight, rnd, tintIndex } = G, hyp = Math.hypot;
 const SQUARE = 1000, THIN = 600, RING = 1100, LEFT = 0.35, EDGE = 3; // metres; from THIN to RING there are fewer and fewer of them, down to this share. Those of the edge itself count as so far away
-const FLOOR = 3.1;
+const FLOOR = 3.1, ROUND = 2250; // metres: and so far beyond the map we look at the land
 
-const metres = (name) => { const b = fs.readFileSync(at(`public/${name}/height.bin`)); return Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (h) => h / 10); };
+const metres = (name) => { const b = fs.readFileSync(inPublic(`${name}/height.bin`)); return Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (h) => h / 10); };
 const on = ({ x0, z0, nx, nz }) => (x, z) => x >= x0 && x <= x0 + (nx - 1) * CELL && z >= z0 && z <= z0 + (nz - 1) * CELL;
 
 /** How high the land lies that hills.js draws, round about the map. */
 export function land() {
-  const b = fs.readFileSync(at('src/world/hills/shape.bin')), { points: p, sides } = unfold(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), here = makeHeight(metres('map')), there = makeHeight(metres('south'), SOUTH), city = on(CENTRE), suburbs = on(SOUTH), brim = brimmed(ENDS[1]), own = (x, z) => (central(x, z) ? here : there)(x, z);
+  const b = fs.readFileSync(inCity('hills/shape.bin')), { points: p, sides } = unfold(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), here = makeHeight(metres('map')), there = SOUTH && makeHeight(metres('south'), SOUTH), city = on(CENTRE), suburbs = SOUTH ? on(SOUTH) : () => false, brim = brimmed(ENDS.at(-1)), own = (x, z) => (central(x, z) ? here : there)(x, z);
   const high = Array.from({ length: p.length / 3 }, (_, k) => settle(p[k * 3], p[k * 3 + 1], p[k * 3 + 2], (x, z) => city(x, z) || suburbs(x, z), own, brim)), hash = new G.Hash(500);
   for (const s of sides) for (let k = 0; k < s.length; k += 3) {
     const t = [0, 1, 2].map((e) => [p[s[k + e] * 3], p[s[k + e] * 3 + 2], high[s[k + e]]]), xs = t.map((q) => q[0]), zs = t.map((q) => q[1]), box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
-    if (box[2] > -13000 && box[0] < 7500 && box[3] > -9000 && box[1] < 16500) hash.insert(...box, t);
+    if (box[2] > WHOLE.x0 - ROUND && box[0] < WHOLE.x0 + (WHOLE.nx - 1) * CELL + ROUND && box[3] > WHOLE.z0 - ROUND && box[1] < WHOLE.z0 + (WHOLE.nz - 1) * CELL + ROUND) hash.insert(...box, t);
   }
   const net = (x, z) => {
     for (const [a, b, c] of hash.query(x, z, x, z)) {
@@ -44,7 +45,8 @@ const floors = (area, seed) => (area < 60 ? 1 + (rnd(seed, 1) < 0.4) : area > 15
 
 /** Those inside the edge that tools/rim.mjs put into the map: from afar the city has them, too. */
 function* inside() {
-  const b = fs.readFileSync(at('src/world/rim.bin')), B = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  if (!Object.keys(RIM).length) return;
+  const b = fs.readFileSync(inCity('rim.bin')), B = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   for (const [k, [from, n]] of Object.entries(RIM)) {
     const [i, j] = k.split('_').map(Number);
     for (let p = from; p < from + n; ) { const c = B[p + 6], ring = []; for (let q = 0; q < c; q++) ring.push(G.X0 + i * G.CHUNK + B[p + 7 + q * 3] / 50, G.Z0 + j * G.CHUNK + B[p + 8 + q * 3] / 50); yield [B[p + 2] / 10, B[p + 1], ring, true]; p += 7 + c * 3; }
@@ -52,9 +54,9 @@ function* inside() {
 }
 
 export function write() {
-  const all = JSON.parse(fs.readFileSync(at('data/raw/beyond.json'), 'utf8')), H = land(), squares = new Map(), away = ({ x0, z0, nx, nz }, x, z) => hyp(Math.max(x0 - x, 0, x - x0 - (nx - 1) * CELL), Math.max(z0 - z, 0, z - z0 - (nz - 1) * CELL));
+  const all = JSON.parse(fs.readFileSync(RAW, 'utf8')), H = land(), squares = new Map(), away = ({ x0, z0, nx, nz }, x, z) => hyp(Math.max(x0 - x, 0, x - x0 - (nx - 1) * CELL), Math.max(z0 - z, 0, z - z0 - (nz - 1) * CELL));
   for (const [height, storeys, ring, rim] of [...all, ...inside()]) {
-    const b = box(ring), far = rim ? EDGE : Math.min(away(CENTRE, b.x, b.z), away(SOUTH, b.x, b.z)), seed = Math.round(b.x * 3 + b.z * 7919) >>> 0;
+    const b = box(ring), far = rim ? EDGE : Math.min(away(CENTRE, b.x, b.z), SOUTH ? away(SOUTH, b.x, b.z) : 1e9), seed = Math.round(b.x * 3 + b.z * 7919) >>> 0;
     if (b.area < 30 || !(far > EDGE - 1) || far > RING || rnd(seed, 5) > 1 - (1 - LEFT) * Math.max(0, (far - THIN) / (RING - THIN))) continue;
     // it goes down to where the land is lowest under it, and is as high as it should be where that is highest
     const c = Math.cos(b.turn), s = Math.sin(b.turn), under = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => H(b.x + (p * b.w * c - q * b.d * s) / 2, b.z + (p * b.w * s + q * b.d * c) / 2)), low = Math.min(...under), high = height || (storeys || floors(b.area, seed)) * FLOOR + 1;
@@ -75,6 +77,6 @@ export function write() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { index, rows } = write();
-  fs.writeFileSync(at('src/world/beyond.bin'), rows), fs.writeFileSync(at('src/world/beyond.json'), `${JSON.stringify(index)}\n`);
+  fs.writeFileSync(inCity('beyond.bin'), rows), fs.writeFileSync(inCity('beyond.json'), `${JSON.stringify(index)}\n`);
   console.log(`${rows.length / 16} houses in ${index.length} squares, ${Math.round(rows.length / 1024)} KB`);
 }

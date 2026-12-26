@@ -10,30 +10,14 @@ const TURN = Math.PI / 180;
 const P = (p) => [G.toX(p.lon), G.toZ(p.lat)];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Lines of every station, for the coloured stripe on its sign. Those not named are on line 2. */
-const LINES = {
-  'Περισσός': [1], 'Άνω Πατήσια': [1], 'Άγιος Ελευθέριος': [1], 'Κάτω Πατήσια': [1], 'Άγιος Νικόλαος': [1], 'Βικτώρια': [1], 'Θησείο': [1], 'Πετράλωνα': [1],
-  'Ταύρος-Ελευθέριος Βενιζέλος': [1], 'Καλλιθέα': [1], 'Αττική': [1, 2], 'Ομόνοια': [1, 2], 'Μοναστηράκι': [1, 3], 'Σύνταγμα': [2, 3], 'Ευαγγελισμός': [3], 'Μέγαρο Μουσικής': [3],
-  'Αμπελόκηποι': [3], 'Πανόρμου': [3], 'Κατεχάκη': [3], 'Εθνική Άμυνα': [3], 'Κεραμεικός': [3], 'Ελαιώνας': [3],
-  'Μανιάτικα': [3], 'Νίκαια': [3], 'Δημοτικό Θέατρο': [3], 'Πειραιάς': [1, 3], 'Φάληρο': [1], 'Μοσχάτο': [1],
-};
-const LATIN = { 'Σταθμός Λαρίσης': 'Larissa Station', 'Ταύρος-Ελευθέριος Βενιζέλος': 'Tavros', 'Θησείο': 'Thissio', 'Ομόνοια': 'Omonia', 'Αττική': 'Attiki' };
-const SHORT = { 'Ταύρος-Ελευθέριος Βενιζέλος': 'Ταύρος' };
-// Under the streets, but from the days of the old line: green iron railings instead of marble.
-const OLD = new Set(['Βικτώρια', 'Ομόνοια', 'Αττική']);
-// Stations above the ground, or with a house of their own: no stairs in the pavement, only the sign by the door.
-const HOUSE = new Set(['Θησείο', 'Πετράλωνα', 'Ταύρος-Ελευθέριος Βενιζέλος', 'Καλλιθέα']);
-// What already stands in the modelled squares (src/world/syntagma.js): lamps at the corners.
-const POSTS = [-42, -26, 38, 54].flatMap((x) => [-15, 1].map((z) => [x, z])).concat([-30, -8, 18, 40].flatMap((x) => [-46, 32].map((z) => [x, z])));
-
-/** Stations and their entrances. els: what data/raw/rail.json holds. ways: every way of the map, to see which stairs meet at an entrance. */
-export function stations(els, ways) {
+/** Stations and their entrances. els: what data/raw/rail.json holds. ways: every way of the map, to see which stairs meet at an entrance. of: what is known about this metro, see `metro` in cities/athens.mjs. */
+export function stations(els, ways, of) {
   const list = [];
   for (const e of els) {
     const t = e.tags || {};
     if (e.type !== 'node' || t.railway !== 'station' || t.station !== 'subway') continue;
     const [x, z] = P(e);
-    list.push({ x, z, name: t.name, latin: LATIN[t.name] || t['name:en'] || t.int_name, lines: LINES[t.name] || [2], old: OLD.has(t.name), house: HOUSE.has(t.name), ents: [], lifts: [] });
+    list.push({ x, z, name: t.name, short: of.short[t.name], latin: of.latin[t.name] || t['name:en'] || t.int_name, lines: of.lines[t.name] || of.line, old: of.old.has(t.name), house: of.house.has(t.name), ents: [], lifts: [] });
   }
   const doors = els.filter((e) => e.type === 'node' && (/entrance/.test(e.tags?.railway) || e.tags?.highway === 'elevator')), at = new Map(doors.map((e) => [e.id, []]));
   for (const w of ways) if (w.type === 'way' && w.nodes) for (const n of w.nodes) at.get(n)?.push(w);
@@ -46,6 +30,8 @@ export function stations(els, ways) {
     if (twin < 0) known.push(o);
     else if (rank(o) > rank(known[twin])) known[twin] = o;
   }
+  // stairs that nobody has mapped yet: [x, z, which way they go down]
+  for (const s of list) if (!s.ents.length) for (const [x, z, a] of of.doors?.[s.name] || []) s.ents.push({ id: 0, x, z, a, len: 8, sure: true, wide: false });
   return list.filter((s) => s.ents.length || s.lifts.length);
 }
 const rank = (e) => (e.door ? 3 : e.sure ? 2 : e.a !== undefined ? 1 : 0);
@@ -82,9 +68,9 @@ export const solid = (e) => box(e, -0.9, e.l + WALL, -e.w / 2 - WALL, e.w / 2 + 
 const clear = (e) => box(e, -APRON - 0.9, e.l + WALL + 0.7, -e.w / 2 - WALL - 0.7, e.w / 2 + WALL + 0.7);
 
 /** Finds a place for everything that belongs to one station. Runs in a worker, which knows the kerbs as they are really drawn.
-    near: { edges, lights, shut: cuttings, roadDist, inB } of the neighbourhood. */
+    near: { edges, lights, shut: cuttings, posts: what else stands there, roadDist, inB } of the neighbourhood. */
 export function place(S, near) {
-  const { roadDist, inB } = near;
+  const { roadDist, inB, posts = [] } = near;
   const taken = [], out = { ents: [], lifts: [], signs: [] };
   const inside = (ring, x, z, r) => {
     let d = -1e9;
@@ -170,7 +156,7 @@ export function place(S, near) {
               const back = e.a === undefined ? -l / 2 : 0, cost = size + Math.abs(du) * 0.3 + Math.abs(dv) * 0.42;
               if (best && cost >= best.cost) continue;
               const c = Math.cos(a), s = Math.sin(a), at = { x: e.x + c * (du + back) - s * dv, z: e.z + s * (du + back) + c * dv, a, w, l }, ring = box(at, -APRON, l + WALL, -w / 2 - WALL, w / 2 + WALL);
-              if (POSTS.some((p) => inside(ring, ...p, 0.5)) || clash(ring, 1.2) || !free(ring, 0.45, w > 2.8 ? 1.7 : 1.45)) continue;
+              if (posts.some((p) => inside(ring, ...p, 0.5)) || clash(ring, 1.2) || !free(ring, 0.45, w > 2.8 ? 1.7 : 1.45)) continue;
               best = { ...at, cost };
             }
         }
@@ -191,7 +177,7 @@ export function place(S, near) {
       const a = along + q * Math.PI / 2, off = e.a === undefined ? 0 : Math.abs(wrap(a - e.a - Math.PI)) * 0.15; // the door towards the path
       for (let r = 0; r < 6; r += 0.5) for (let k = 0; k < (r ? 12 : 1); k++) {
         const x = e.x + Math.cos(k * 0.524) * r, z = e.z + Math.sin(k * 0.524) * r, cost = r + off, ring = box({ x, z, a }, -1.15, 1.15, -1.1, 1.1);
-        if ((best && cost >= best.cost) || clash(ring, 0.8) || POSTS.some((p) => inside(ring, ...p, 0.5)) || !free(ring, 0.5, 0.9)) continue;
+        if ((best && cost >= best.cost) || clash(ring, 0.8) || posts.some((p) => inside(ring, ...p, 0.5)) || !free(ring, 0.5, 0.9)) continue;
         const door = [x + Math.cos(a) * 2.1, z + Math.sin(a) * 2.1];
         if (roadDist(...door, 2) < 0.4 || inB(...door)) continue;
         best = { x, z, a: wrap(a), cost };
@@ -202,25 +188,12 @@ export function place(S, near) {
   return out;
 }
 
-// ---- Line 1 comes out of the ground: stations with platforms on both sides of two tracks, in a cutting, or up on a wall.
-// up: metres from the street to the rails. t: the ways of the two tracks, p: of the platforms, gone: outlines on the map that these stand
-// for, hall: houses beside the tracks, ways or corners.
-const OPEN = {
-  'Θησείο': { t: [[23200036, 23200035], [219293727, 219484466]], p: [194191467, 194191468], gone: ['w219293729'], hall: [[[-1241.5, -144.1], [-1240.4, -151.7], [-1226.2, -149.4], [-1227.4, -142.1]]], look: 'iron' },
-  'Πετράλωνα': { t: [[23200029], [88213225]], p: [218656699, 218656700], gone: ['w218656682'], hall: [218656682] },
-  'Ταύρος-Ελευθέριος Βενιζέλος': { t: [[23180531], [88213227]], p: [218656698], up: 4.6, island: true, gone: ['w218656683'] },
-  'Καλλιθέα': { t: [[23180531], [217199194]], p: [217199198, 217199199], gone: ['w217199202', 'w217199205', 'w217199206', 'w217199207', 'w217199208'], look: 'towers' },
-  'Αττική': { t: [[32225904, 1051862652], [82572005, 1051862651]], p: [82572013, 82572015], gone: ['w82572006', 'w292998816'], hall: [82572004, 292998816], look: 'arch' },
-  'Άγιος Νικόλαος': { t: [[41804466], [82215212]], p: [82572008, 82572014], gone: ['r7388168', 'r7388169'] },
-  'Κάτω Πατήσια': { t: [[82215218], [993478200]], look: 'vault' },
-  'Άγιος Ελευθέριος': { t: [[42163734], [82213946]], p: [82215210, 82215217] },
-  'Άνω Πατήσια': { t: [[42137749, 1051706431], [82214022, 1108033622]], p: [82215209, 82215215], up: 5.4 },
-  'Περισσός': { t: [[41958161], [82213956]], p: [82215211, 82215219] },
-};
-export const GONE = new Set(Object.values(OPEN).flatMap((o) => o.gone || []));
+// ---- Stations in the open, with platforms on both sides of two tracks: in a cutting, or up on a wall. See `open` in cities/athens.mjs.
+/** Outlines on the map that these stand for. */
+export const gone = ({ open }) => new Set(Object.values(open).flatMap((o) => o.gone || []));
 const DEEP = -3.9, EDGE = 3.55, STEP = 4; // where the platform begins, from the middle between the tracks
 /** The middle line between the tracks of every open station, as far as its platforms go. */
-export function open(els, ways) {
+export function open(els, ways, of) {
   const way = new Map([...ways, ...els].filter((e) => e.type === 'way' && e.geometry).map((e) => [e.id, e.geometry.map(P)])), out = [];
   const join = (ids) => ids.map((i) => way.get(i)).filter(Boolean).reduce((a, b) => {
     if (!a) return b.slice();
@@ -238,7 +211,7 @@ export function open(els, ways) {
     return best;
   };
   for (const e of els) {
-    const o = OPEN[e.tags?.name];
+    const o = of.open[e.tags?.name];
     if (!o || e.type !== 'node' || e.tags.railway !== 'station') continue;
     const [T, T2] = o.t.map(join), [sx, sz] = P(e);
     if (!T || !T2) continue;
@@ -252,7 +225,7 @@ export function open(els, ways) {
       s += l;
     }
     for (let k = 0; k < 3; k++) mid.forEach((p, i) => i && i < mid.length - 1 && mid.splice(i, 1, [0, 1].map((q) => (mid[i - 1][q] + 2 * p[q] + mid[i + 1][q]) / 4)));
-    out.push({ x: sx, z: sz, name: e.tags.name, latin: LATIN[e.tags.name] || e.tags['name:en'] || e.tags.int_name, open: true, mid, look: o.look || '', up: o.up || DEEP, island: !!o.island, hall: (o.hall || []).map((i) => (i.length ? i : way.get(i)?.slice(0, -1))).filter(Boolean) });
+    out.push({ x: sx, z: sz, name: e.tags.name, short: of.short[e.tags.name], latin: of.latin[e.tags.name] || e.tags['name:en'] || e.tags.int_name, open: true, mid, look: o.look || '', up: o.up || DEEP, island: !!o.island, hall: (o.hall || []).map((i) => (i.length ? i : way.get(i)?.slice(0, -1))).filter(Boolean) });
   }
   return out;
 }
@@ -298,7 +271,7 @@ export const covered = (S, at, more = 0) => [...at.runs.map((r) => outline(S.mid
 export function unnamed(known, cuttings) {
   return cuttings.filter(([S]) => !known.some((s) => s.name === S.name)).map(([S, at]) => {
     const r = at.runs.slice().sort((a, b) => b.to - b.from - (a.to - a.from))[0], k = r ? (r.from + r.to) >> 1 : S.mid.length >> 1, [x, z] = S.mid[k], [dx, dz] = course(S.mid, k);
-    return { x, z, name: S.name, latin: S.latin, lines: [1], house: true, ents: [-1, 1].map((s) => ({ door: true, x: x - dz * s * ((s < 0 ? r?.l : r?.r) + 3 || 12), z: z + dx * s * ((s < 0 ? r?.l : r?.r) + 3 || 12) })), lifts: [] };
+    return { x, z, name: S.name, short: S.short, latin: S.latin, lines: [1], house: true, ents: [-1, 1].map((s) => ({ door: true, x: x - dz * s * ((s < 0 ? r?.l : r?.r) + 3 || 12), z: z + dx * s * ((s < 0 ? r?.l : r?.r) + 3 || 12) })), lifts: [] };
   });
 }
 /** The outline of a stretch, `more` metres wider all round. */
@@ -352,14 +325,14 @@ export function finish(list, bin, tracks = []) {
       if (S.up < 0) for (const r of at.runs) put('holes', outline(S.mid, r));
       for (const r of covered(S, at, 1.3)) put('clear', r);
       const flat = (L) => L.flatMap((p) => p.map(near2));
-      open.push({ name: SHORT[S.name] || S.name, latin: S.latin, look: S.look, up: S.up, island: +S.island, mid: flat(S.mid), runs: at.runs.map((r) => [r.from, r.to, near2(r.l), near2(r.r)]), hall: S.hall.map(flat), towers: at.towers.map(spot) });
+      open.push({ name: S.short || S.name, latin: S.latin, look: S.look, up: S.up, island: +S.island, mid: flat(S.mid), runs: at.runs.map((r) => [r.from, r.to, near2(r.l), near2(r.r)]), hall: S.hall.map(flat), towers: at.towers.map(spot) });
       continue;
     }
     for (const e of at.ents) put('holes', hole(e)), put('clear', clear(e));
     for (const l of at.lifts) put('clear', box(l, -1.7, 2.4, -1.7, 1.7));
     for (const s of at.signs) put('clear', box(s, -0.8, 0.8, -1.3, 1.3));
     out.push({
-      name: SHORT[S.name] || S.name, latin: S.latin, lines: S.lines, old: +S.old, x: Math.round(S.x), z: Math.round(S.z),
+      name: S.short || S.name, latin: S.latin, lines: S.lines, old: +S.old, x: Math.round(S.x), z: Math.round(S.z),
       ents: at.ents.map((e) => [...spot(e), near2(e.w), near2(e.l)]), signs: at.signs.map(spot), lifts: at.lifts.map(spot),
     });
   }

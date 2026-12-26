@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 process.env.LOCAL_DB = 'memory://';
 delete process.env.DATABASE_URL;
-const { db, rows } = await import('./db'), { EVERY, about, choose, headlines, latest, refresh, state } = await import('./news'), { playing } = await import('./prompts');
+const { db, rows } = await import('./db'), { EVERY, about, choose, headlines, latest, refresh, rules, state } = await import('./news'), { playing } = await import('./prompts');
 const { sql } = await import('drizzle-orm');
 const d = await db();
 for (const f of readdirSync('db/migrations').filter((f) => f.endsWith('.sql')).sort()) for (const q of readFileSync('db/migrations/' + f, 'utf8').split('--> statement-breakpoint')) await d.execute(sql.raw(q));
@@ -18,6 +18,10 @@ test('a feed is read: the newest first, nothing old, and links only to that site
   assert.deepEqual(l.map((h) => [h.title, h.link]), [['Νέο Δελτίο τώρα', 'https://site.gr/b'], ['Η δίκη & οι «μάρτυρες»', 'https://www.site.gr/a']]);
 });
 
+test('a line that is said in several cities does not name one', () => {
+  assert.ok(rules(['Athens']).startsWith('You write lines for a comedy game set in a taxi in Athens, played in Greek.') && !rules(['Athens']).includes('all of these cities'));
+  assert.match(rules(['Athens', 'Thessaloniki']), /in a taxi in Athens or Thessaloniki, .*The same lines are said in all of these cities/);
+});
 test('what many sites write about comes first, but not only that', () => {
   const sites = ['a.gr', 'b.gr', 'c.gr', 'd.gr', 'e.gr'], small = sites.flatMap((outlet) => Array.from({ length: 30 }, (_, i) => ({ title: `${outlet[0].repeat(6)}${i} ${outlet[0]}${i}${i}${i}${i}`, link: outlet + i, outlet })));
   const l = choose([...small, ...sites.flatMap((outlet) => Array.from({ length: 5 }, (_, i) => ({ title: `Η δίκη για τις υποκλοπές, μέρος ${i}`, link: `${outlet}/big${i}`, outlet })))]), of = l.filter((h) => h.link.includes('big'));

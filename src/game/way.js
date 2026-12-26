@@ -1,7 +1,7 @@
 // The way to a place, worked out from the map and put the way a passenger would put it:
 // at which light, into which street, on which side, and what comes right after. Nothing in here is guessed.
 import { liftAt, onLevel, ROOM } from './decks.js';
-import { ROUND } from './shut.js';
+import { ROUND } from './agenda.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -231,9 +231,9 @@ export class Way {
       for (const j of g)
         for (const o of this.arms(j.n)) {
           if (mine.has(o.e.i)) continue;
-          const [x0, z0] = nav.at(o.e, 0.5, o.dir), [x1, z1] = nav.at(o.e, Math.min(14, o.e.len), o.dir), w = wrap(Math.atan2(z1 - z0, x1 - x0) - into);
+          const [mx, mz] = nav.at(legs[j.k].e, 0, legs[j.k].dir), [bx, bz] = nav.at(o.e, 0, o.dir), [x0, z0] = nav.at(o.e, 0.5, o.dir), [x1, z1] = nav.at(o.e, Math.min(14, o.e.len), o.dir), w = wrap(Math.atan2(z1 - z0, x1 - x0) - into);
           if (o.e.cls > 5) unsure[Math.sign(w) || 1] ||= Math.abs(w) > 0.5 && Math.abs(w) < 2.6; // a footpath looks like a side street
-          else others.push({ w, open: o.open, e: o.e });
+          else others.push({ w, open: o.open, e: o.e, aside: (bz - mz) * Math.cos(into) - (bx - mx) * Math.sin(into) }); // aside: how many metres to the right of ours it begins, where a wide road parts lane by lane
         }
       const was = nameAt(a.k - 1, -1, 90), will = nameAt(b.k, 1, 80), same = was && will && was[0] === will[0];
       const free = others.filter((o) => o.open), tempting = () => g.some((j) => this.tempts(legs[j.k - 1], legs[j.k], j.n));
@@ -243,8 +243,9 @@ export class Way {
         // a bend is not a turn, unless one could also have gone on
         if (others.length && !(same && !free.some((o) => Math.abs(o.w) < abs - 0.25) && !tempting())) kind = abs > 2.05 ? 'sharp' : abs < 0.85 ? 'slant' : 'turn';
       } else {
-        const rival = free.filter((o) => Math.abs(o.w) < 0.75 && o.e.cls <= legs[b.k].e.cls + 1).sort((p, q) => Math.abs(p.w - ang) - Math.abs(q.w - ang))[0];
-        if (rival && Math.abs(rival.w - ang) > 0.12 && Math.abs(rival.w) < abs + 0.3 && !(same && abs < 0.2 && nav.names[rival.e.name]?.[0] !== was[0])) (kind = 'keep'), (way = Math.sign(ang - rival.w));
+        const off = (o) => o.w - ang + (Math.abs(o.aside) > 0.4 ? Math.sign(o.aside) * 0.2 : 0);
+        const rival = free.filter((o) => Math.abs(o.w) < 0.75 && o.e.cls <= legs[b.k].e.cls + 1).sort((p, q) => Math.abs(off(p)) - Math.abs(off(q)))[0];
+        if (rival && Math.abs(off(rival)) > 0.12 && Math.abs(rival.w) < abs + 0.3 && !(same && abs < 0.2 && nav.names[rival.e.name]?.[0] !== was[0])) (kind = 'keep'), (way = -Math.sign(off(rival)));
         // over a crossing where the street does not quite line up, with something straighter to be tempted by
         else if (tempting()) kind = abs < 0.4 ? 'over' : 'slant';
       }

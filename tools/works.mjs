@@ -1,12 +1,12 @@
 // The building sites of metro line 4, from Άλσος Βεΐκου to Γουδή: where their hoardings stand, what is printed on them and what looks over them. The outlines are those of OpenStreetMap
-// in December 2026 (ODbL, as the map). Works the rest out from the pieces in public/map, so nobody has to load the map again, and writes src/world/works-map.js for src/world/works.js.
+// in December 2026 (ODbL, as the map). Works the rest out from the pieces in public/map, so nobody has to load the map again, and writes src/cities/athens/works-map.js for src/world/works.js.
 //   usage: node tools/works.mjs        some seconds. Again when the streets of the centre change (works.test.js says so); the cranes are drawn by tools/more.mjs
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
 import { CLOSED, SC, clean, ctDifference, ctUnion, offset, op, orient, toC } from './clip.mjs';
 import { YELLOW, crane } from './elliniko.mjs';
-import { inside } from '../src/world/airfield-plan.js';
+import { inside } from '../src/cities/athens/airfield-plan.js';
 import { BIG_HEAP, GANTRY, HUTS, RIG, SILOS, SIZE } from '../src/world/works.js';
 
 /** Station, and the outline of the site. One without a name is a shaft. */
@@ -126,6 +126,6 @@ function simple(r) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const w = write();
-  fs.writeFileSync(new URL('../src/world/works-map.js', import.meta.url), w.text);
+  fs.writeFileSync(new URL('../src/cities/athens/works-map.js', import.meta.url), w.text);
   console.log(w.rings.length, 'sites,', Math.round(w.lines.reduce((t, l) => t + hyp(l[3] - l[1], l[4] - l[2]), 0)), 'm of hoardings,', w.boards.length, 'boards,', w.things.length, 'things,', w.text.length, 'letters');
 }

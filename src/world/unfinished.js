@@ -1,6 +1,6 @@
 // Flat roofs with columns that wait for one more floor: a stump of concrete with its iron bars in the air (αναμονές), for the son when he marries. He is fifty by now and lives in Munich.
 // Called by chunk.worker.js for each house; it goes into the props of its piece. No famous building, no old house with tiles and nothing higher than four floors has them.
-import { rnd } from '../../tools/geo.mjs';
+import { rnd } from '../../tools/grid.mjs';
 
 const PLAIN = 0, CONCRETE = 0xa9a59b, RUST = [0x6b3f2c, 0x7a4a30, 0x5a382b];
 const HIGH = 4, WIDE = 420, APART = 4.2, IN = 0.35, HALF = 0.17; // floors, square metres, then metres: from column to column, from the edge of the roof, half a column

@@ -2,7 +2,8 @@
 @font-face { font-family: Commissioner; font-weight: 100 900; src: url(../../src/ui/fonts/commissioner-greek.woff2) format('woff2'); font-display: swap; unicode-range: U+0370-03FF; }
 :root {
   color-scheme: light;
-  --cab: #f2b008; --ink: #1b1a17; --soft: #5f5d57; --rule: #e2dfd7; --wash: #f4f2ec; --data: #1f57c3; --bad: #b3261e;
+  --cab: #f2b008; --ink: #1b1a17; --soft: #5f5d57; --rule: #e2dfd7; --wash: #f4f2ec; --data: #1f57c3; --sign: #123f94; --bad: #b3261e;
+  --queue: #d98e04;
   --cond: "Avenir Next Condensed", "Helvetica Neue", "Arial Narrow", Arial, sans-serif; /* only for figures and capitals: at this weight its μ and Δ are thicker than its other Greek letters on a Mac */
   --head: Commissioner, "Avenir Next", "Helvetica Neue", Arial, sans-serif;
   --text: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
@@ -28,10 +29,14 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .pages a { padding: 10px 0 9px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--soft); border-bottom: 2px solid transparent; }
 .pages a:hover, .pages a[aria-current] { color: var(--ink); }
 .pages a[aria-current] { border-color: var(--ink); }
-.bar form { margin-left: auto; }
+/* which city: a sign over the road. It pushes what comes after it to the right */
+.bar .town { width: auto; margin: 0 0 14px auto; align-self: center; padding: 5px 30px 5px 11px; border: 2px solid #fff; border-radius: 5px; box-shadow: 0 0 0 1.5px var(--sign); font: 700 15px/1.2 var(--cond); color: #ffe04a; cursor: pointer; appearance: none;
+  background: var(--sign) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff' stroke-width='2.2'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.town option { background: #fff; color: var(--ink); }
+.bar form { margin-left: auto; } .town + form { margin-left: 0; }
 .bar button { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 14px; }
 @media (max-width: 620px) { /* the tabs go sideways under the name: two or three lines of them would push the page away */
-  .bar { padding-inline: 16px; }
+  .bar { padding-inline: 16px; column-gap: 14px; }
   .tabs { order: 1; flex: 1 0 100%; flex-wrap: nowrap; gap: 20px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
   .tabs a { white-space: nowrap; }
   .bar strong { padding-bottom: 4px; }
@@ -72,6 +77,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .listen button { padding: 5px 11px; border: 1px solid currentColor; border-radius: 3px; background: none; cursor: pointer; }
 .listen .whom, .listen .whom:hover { padding: 0; border: 0; background: none; }
 .listen button:hover { background: rgb(128 128 128 / .3); }
+.listen button:disabled { opacity: .5; background: none; cursor: default; }
 .listen .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .listen[data-now=mine] .hold { background: #fff; color: var(--bad); }
 .listen kbd { margin-right: 8px; padding: 0 6px; border-radius: 3px; background: rgb(128 128 128 / .4); font: inherit; }
@@ -179,8 +185,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .tile small { font-size: 13px; color: var(--soft); }
 a.tile:hover { border-color: var(--ink); }
 .bad { color: var(--bad); }
-section > * + .two, section > .heads { margin-top: 18px; }
-section > .two + p { margin-top: 14px; }
+section > * + :is(.two, figure), section > .heads { margin-top: 18px; }
+section > :is(.two, figure) + p { margin-top: 14px; }
 .heads { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 .heads div { display: flex; flex-direction: column-reverse; }
 .heads dt { font-size: 13px; color: var(--soft); }
@@ -200,7 +206,7 @@ section > .two + p { margin-top: 14px; }
 .where figcaption { display: grid; gap: 6px; }
 .where .live::before { width: 13px; height: 13px; }
 .athens { position: relative; aspect-ratio: 1; max-width: 330px; margin: 0 auto 18px; } /* Voula reaches down to the edge */
-.athens::before { content: ""; position: absolute; inset: 0; background: #6d6a62; -webkit-mask: url(/icons/south.svg) center / contain; mask: url(/icons/south.svg) center / contain; }
+.athens::before { content: ""; position: absolute; inset: 0; background: #6d6a62; -webkit-mask: var(--small, url(/icons/south.svg)) center / contain; mask: var(--small, url(/icons/south.svg)) center / contain; }
 .athens i { position: absolute; translate: -50% -50%; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--cab); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #fff; font: 700 13px/18px var(--cond); text-align: center; }
 .athens i.parked { background: #c9c5ba; box-shadow: 0 0 0 2px var(--ink); }
 .athens i:not(:empty) { min-width: 24px; height: 24px; line-height: 24px; border-radius: 12px; }
@@ -215,6 +221,11 @@ section > .two { gap: 28px 44px; }
 
 figure { margin: 0; }
 figcaption { margin-bottom: 14px; }
+figcaption:has(.kinds) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; }
+figcaption:has(.kinds) h3 { flex: 1 0 100%; }
+.kinds { display: flex; flex-wrap: wrap; gap: 2px 16px; list-style: none; font-size: 13px; }
+.kinds i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--data); }
+.kinds li + li i { background: var(--queue); }
 .plot { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; }
 .scale { position: relative; height: 170px; width: 40px; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .scale span { position: absolute; right: 0; translate: 0 50%; }
@@ -224,9 +235,12 @@ figcaption { margin-bottom: 14px; }
 .col { position: relative; flex: 1; min-width: 0; }
 .col i { position: absolute; left: 50%; translate: -50% 0; width: calc(100% - 2px); max-width: 24px; background: var(--data); border-radius: 4px 4px 0 0; }
 .col .minus { background: #c4473c; border-radius: 0 0 4px 4px; }
+.col .under { border-radius: 0; }
+.col .over { background: var(--queue); }
 .col > b { position: absolute; left: 50%; translate: -50% 0; font-size: 13px; line-height: 1.2; white-space: nowrap; }
 .col:hover i, .col:focus i { background: #123f94; }
 .col:hover .minus, .col:focus .minus { background: #8f231a; }
+.col:hover .over, .col:focus .over { background: #a96c00; }
 .col:focus { outline: none; }
 .col:focus-visible { outline: 2px solid var(--data); outline-offset: 0; }
 .tip { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.35; padding: 6px 10px; border-radius: 3px; white-space: nowrap; pointer-events: none; visibility: hidden; }
@@ -258,7 +272,7 @@ figure details > div { max-height: 220px; overflow: auto; margin-top: 8px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th { text-align: left; font-weight: 600; color: var(--soft); font-size: 13px; padding: 0 14px 6px 0; vertical-align: bottom; }
 td { padding: 7px 14px 7px 0; border-top: 1px solid var(--rule); vertical-align: top; }
-@media (max-width: 480px) { th, td { padding-right: 9px; } }
+@media (max-width: 480px) { th, td { padding-right: 9px; } .towns th { font-size: 12px; } .towns :is(td, th) { padding-right: 7px; } .towns :is(td, th):last-child { padding-right: 0; } }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wide { overflow-x: auto; }
 .sums { min-width: 760px; font-variant-numeric: tabular-nums; }

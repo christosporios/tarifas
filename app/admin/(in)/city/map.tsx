@@ -3,9 +3,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { Driver } from '@/lib/city';
+import type { Driver, Id } from '@/lib/city';
 import type { Done } from '@/lib/stats';
+import { MAP } from '@/src/cities/load.js';
 import { NAME } from '@/src/game/fine.js';
+import { FIRST, remember } from '@/src/cities/signs.js';
 import { send, stand } from '@/src/game/sent.js';
 import type { Overview } from '@/src/ui/overview.js';
 import { Acts, Who } from '../player';
@@ -34,8 +36,8 @@ const goes = (t: Driver) => (t.idle || t.away ? '' : Math.abs(t.v) < 0.5 ? ', σ
 const Plate = ({ t }: { t: Driver }) => <i className={'plate' + (t.idle || t.away ? '' : t.ride ? ' ride' : ' free')}>{t.licence}</i>;
 
 /** From here an admin drives, in another tab. The place goes along in the browser, not in the address: a link that starts somewhere else would soon be everybody's. */
-const Go = ({ spot, children, plain }: { spot: Spot | null; children: string; plain?: boolean }) =>
-  spot ? <a className={plain ? 'plain' : 'go'} href="/" target="_blank" title="Ανοίγει το παιχνίδι σε άλλη καρτέλα. Χρειάζεστε ελεύθερη άδεια ή κωδικό, όπως όλοι." onClick={() => send(spot)}>{children}</a> : <p className="soft">Εδώ κοντά δεν υπάρχει ανοιχτός δρόμος για να ξεκινήσετε.</p>;
+const Go = ({ city, spot, children, plain }: { city: Id; spot: Spot | null; children: string; plain?: boolean }) =>
+  spot ? <a className={plain ? 'plain' : 'go'} href={city === FIRST ? '/' : `/admin/in/${city}?drive`} target="_blank" title="Ανοίγει το παιχνίδι σε άλλη καρτέλα. Χρειάζεστε ελεύθερη άδεια ή κωδικό, όπως όλοι." onClick={() => (send(spot, city), remember(city))}>{children}</a> : <p className="soft">Εδώ κοντά δεν υπάρχει ανοιχτός δρόμος για να ξεκινήσετε.</p>;
 
 /** Whether they have paid. Who drives for nothing and never has gets no sign. */
 const Signs = ({ d: { bought, pass } }: { d: Cabbie }) => (
@@ -52,7 +54,7 @@ const Rest = ({ children }: { children: (string | false | null | undefined)[] })
 const Said = ({ id }: { id: string }) => <Link href={`/admin/wireless?player=${id}#log`}>Τι έχει πει στον ασύρματο</Link>;
 
 /** Everything that goes on in the city right now, on the map of the game, and beside it everybody who drives. What is picked, on either of them, is blue on both, and its line in the list opens: there is what one can do about it. drivers: who they are, as the server last said; the map asks more often where they are. */
-export function City({ drivers, radio }: { drivers: Cabbie[]; radio: boolean }) {
+export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; radio: boolean }) {
   const router = useRouter(), paper = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null), list = useRef<HTMLUListElement>(null), map = useRef<Overview | null>(null), stood = useRef<number | null>(null);
   const [state, setState] = useState<'' | 'ready' | 'broken'>(''), [said, setSaid] = useState<Driver[] | null | undefined>(), [picked, setPicked] = useState<Picked>(null), [mouse, setMouse] = useState<string | null>(null), [held, setHeld] = useState(true), [asked, ask] = useState(''), field = useRef<HTMLInputElement>(null);
   const known = useRef(new Set<string>()), taxis = said === undefined ? drivers : said || [], now = useRef(taxis);
@@ -74,7 +76,7 @@ export function City({ drivers, radio }: { drivers: Cabbie[]; radio: boolean }) 
       if (fresh.length) router.refresh(); // what they have paid and driven so far only the server knows
     }
     (async () => {
-      const { Overview, streets } = await import('@/src/ui/overview.js'), nav = await streets();
+      const { Overview, streets } = await MAP[city](), nav = await streets();
       if (gone) return;
       map.current = new Overview(box.current!, nav, { pick: choose, point: setMouse, hold: setHeld });
       setState('ready');
@@ -181,12 +183,12 @@ export function City({ drivers, radio }: { drivers: Cabbie[]; radio: boolean }) 
               <>
                 <h2>{event.title}</h2>
                 <p>{event.where[0].toUpperCase() + event.where.slice(1)}<br />{when(event, time)}</p>
-                <Go spot={stand(m!.nav, event.mid.x, event.mid.z)}>Οδηγήστε εκεί κοντά</Go>
+                <Go city={city} spot={stand(m!.nav, event.mid.x, event.mid.z)}>Οδηγήστε εκεί κοντά</Go>
               </>
             ) : (
               <>
                 <h2>{picked.spot?.street || 'Εδώ'}</h2>
-                <Go spot={picked.spot || null}>Οδηγήστε από εδώ</Go>
+                <Go city={city} spot={picked.spot || null}>Οδηγήστε από εδώ</Go>
               </>
             )}
           </section>
@@ -218,7 +220,7 @@ export function City({ drivers, radio }: { drivers: Cabbie[]; radio: boolean }) 
                     )}
                     <Rest>{[...lasts(d?.pass || null, t.paid), radio && !t.quiet && (t.radio ? 'ακούει τον ασύρματο' : 'έχει κλειστό τον ασύρματο')]}</Rest>
                     <Acts id={t.id} licence={t.licence} quiet={t.quiet} />
-                    <div className="also">{radio && <Said id={t.id} />}{t.at && m && <Go plain spot={stand(m.nav, ...t.at)}>Οδηγήστε δίπλα του</Go>}</div>
+                    <div className="also">{radio && <Said id={t.id} />}{t.at && m && <Go city={city} plain spot={stand(m.nav, ...t.at)}>Οδηγήστε δίπλα του</Go>}</div>
                   </div>
                 )}
               </li>

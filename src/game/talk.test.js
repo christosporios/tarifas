@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { CITIES } from '../cities/all.js';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { decode } = await import('./adpcm.js'), { Ear, Talk, status: ask } = await import('./talk.js'), { HEAVY, OPENERS, OPENERS_EN, PEOPLE, REACT } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { decode } = await import('./adpcm.js'), { Ear, Talk, status: ask } = await import('./talk.js'), { HEAVY, OPENERS, OPENERS_EN, REACT } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
@@ -52,8 +53,8 @@ test('without a single recording there is nothing to bring up', () => {
   assert.deepEqual([t.bring(rider('anna')), said.length], [false, 0]);
 });
 test('the game comes with a recording of each of its own questions, in every voice that may ask it', () => {
-  for (const o of OPENERS) for (const who of voices(o)) assert.ok(shipped[who].has(key(o.el)), `${who}: ${o.el}`);
-  for (const o of OPENERS_EN) for (const who of voices({ ...o, tourist: true })) assert.ok(shipped[who].has(key(o.en)), `${who}: ${o.en}`);
+  for (const o of [...OPENERS, ...CITIES.athens.talk.openers]) for (const who of voices(o)) assert.ok(shipped[who].has(key(o.el)), `${who}: ${o.el}`);
+  for (const o of [...OPENERS_EN, ...CITIES.athens.talk.openersEn]) for (const who of voices({ ...o, tourist: true })) assert.ok(shipped[who].has(key(o.en)), `${who}: ${o.en}`);
 });
 
 test('they ask, tell, ask, and let it go. Near the end they come back to what they heard, once', () => {
@@ -91,7 +92,7 @@ test('a reaction is one that can be heard and has not been said yet, and else on
   assert.ok(HEAVY.every((k) => REACT[k]));
 });
 test('everybody has a few things to tell about themselves', () => {
-  for (const p of PEOPLE) assert.ok(p.facts.length >= 5 && p.facts.every((f) => f.length <= 120), p.name);
+  for (const p of Object.values(CITIES).flatMap(({ talk }) => talk.people)) assert.ok(p.facts.length >= 5 && p.facts.every((f) => f.length <= 120), p.name);
 });
 
 test('a recording that has just been made is as loud as the others, without the silence round it', () => {
@@ -122,6 +123,26 @@ test('on a phone without a pass the button stands there with every passenger, an
   assert.equal(see(1), 'unpaid', 'the next one has it at once');
   t.g.touch = false, t.leave();
   assert.equal(see(1), null, 'with a keyboard there is the space bar');
+  t.g.tips = { shows: (R) => R === ride }, t.leave();
+  assert.equal(see(1), 'unpaid', 'and the button too, as long as they are new to it');
+  t.f.ride = { ...ride }, t.leave();
+  assert.equal(see(1), null);
+});
+test('whoever has never talked to a passenger reads whom the button is for, and that one of them waits for an answer', () => {
+  const { t } = set({ think: true }), seen = [], R = { ...rider('anna'), person: {}, turns: 0 }, see = () => (t.update(0.1, 100), seen.at(-1));
+  Object.assign(t, { tales: [], state: 'idle' }), Object.assign(t.f, { ride: R, queue: [], hush: 0, answers: {} });
+  t.g.hud = { mic: (is) => seen.push(is) };
+  assert.equal(see(), 'new');
+  R.waiting = {};
+  assert.equal(see(), 'asked');
+  t.state = 'thinking';
+  assert.equal(see(), 'thinking');
+  Object.assign(t, { state: 'idle' }), (R.turns = 1);
+  assert.equal(see(), 'idle', 'they have');
+  R.turns = 0, t.tales = [{}];
+  assert.equal(see(), 'idle', 'on another day');
+  t.tales = [], (t.f.ride = null), (t.f.answers = { now: { window: true } });
+  assert.equal(see(), 'idle', 'the seller at the window is no passenger');
 });
 test('without a pass there is a way to answer for a few seconds after the question, only where one is for sale', () => {
   const { t, notes } = set(), shown = [], ride = rider('anna');
@@ -178,7 +199,7 @@ async function told({ them, us, up, heard, english = false, page = Ear }) {
     AbortSignal.timeout = timeout;
   }
 }
-const OURS = ['talk/hear?fine', 'once', 1004, '0.3'];
+const OURS = ['talk/hear?fine&city=athens', 'once', 1004, '0.3'];
 test('where something keeps the browser from ElevenLabs the story goes by our own server, and from then on at once', async () => {
   const { Ear: page } = await import('./talk.js?shut');
   assert.deepEqual(await told({ page, them: { text: 'Γεια [γέλια]' } }), { text: 'Γεια', asked: ['them'], lines: ['open'], round: '', error: undefined });
@@ -188,7 +209,7 @@ test('where something keeps the browser from ElevenLabs the story goes by our ow
   assert.deepEqual([spare.text, spare.asked], ['Γεια σας', ['them']], 'they have been listening, so we have it already');
   assert.deepEqual((await told({ page })).error, 'NetworkError when attempting to fetch resource.', 'no network at all');
   assert.deepEqual(await told({ page, us: { text: 'Γεια' } }), { text: 'Γεια', asked: ['them', OURS], lines: ['open', 'close'], round: 'shut', error: undefined });
-  assert.deepEqual(await told({ page, us: { text: 'Hi' }, english: true }), { text: 'Hi', asked: [['talk/hear?fine&english', ...OURS.slice(1)]], lines: [], round: 'shut', error: undefined });
+  assert.deepEqual(await told({ page, us: { text: 'Hi' }, english: true }), { text: 'Hi', asked: [['talk/hear?fine&city=athens&english', ...OURS.slice(1)]], lines: [], round: 'shut', error: undefined });
 });
 test('a line too slow for all of it: what was heard meanwhile will do, or else a quarter of the size goes by our server, and from then on nothing else', async () => {
   const { Ear: page } = await import('./talk.js?slow'), { Ear: other } = await import('./talk.js?slower');
@@ -207,6 +228,7 @@ test('what is said to a tourist is Greek or English, and never taken for a third
     await ear.words();
   }
   assert.deepEqual(live.map((p) => [p.get('language_code'), p.getAll('secondary_languages')]), [['en', ['el']], ['el', []]]);
+  for (const said of [live[1], whole[1]]) assert.deepEqual(['ταρίφας', 'Ομόνοια', 'Τσιμισκή'].map((t) => said.getAll('keyterms').includes(t)), [true, true, false], 'the names of this city are expected, and of no other');
   assert.deepEqual(whole.map((f) => [f.get('language_code'), f.getAll('secondary_language_codes'), f.has('keyterms')]), [['en', ['el'], false], ['el', [], true]]);
 });
 
@@ -224,8 +246,11 @@ test('when their pass is over they hear it once, and can buy another one where t
     const v = paid('over');
     void v.t[first]({ message: 'enough', who: 'off' }), await soon();
     if (v.t.can.paid) await v.t.changed();
-    assert.deepEqual([v.toasts, v.offers, v.over(), v.t.plain], [['Οι ώρες σας με κουβέντα τελείωσαν. Η βάρδιά σας συνεχίζεται.'], ['1,80\u00a0€'], 1, true], first);
+    assert.deepEqual([v.toasts, v.offers, v.over(), v.t.plain], [['Το πάσο σας τελείωσε. Η βάρδιά σας συνεχίζεται.'], ['1,80\u00a0€'], 1, true], first);
   }
+  const v = paid('over'); // the city's word comes while the page still asks what is left after the passenger's
+  void v.t.enough({ message: 'enough', who: 'off' }), await v.t.changed(), await soon();
+  assert.deepEqual([v.toasts.length, v.offers.length, v.over()], [1, 1, 1]);
 });
 test('and not while they are talking, nor if they have more hours, nor if nobody answers', async () => {
   const v = paid('over');
@@ -246,4 +271,17 @@ test('five minutes before that they are told, once for each pass', () => {
   const far = paid('on', 60 * 60e3);
   far.t.update(0.1, 500);
   assert.deepEqual(far.toasts, []);
+});
+test('whoever has driven long enough hears once that a pass costs them less, and it stays for sale', () => {
+  const kept = {}, had = globalThis.localStorage, deal = { hours: 720, cents: 350, was: 430 };
+  globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = String(v)) };
+  try {
+    const at = (more) => { const v = set(); Object.assign(v.t.can, { plain: true, ...more }); return v; };
+    const week = { hours: 168, cents: 290 }, v = at({ passes: [deal] }), again = at({ passes: [week, deal] });
+    assert.deepEqual([v.t.tells(), v.t.tells(), v.t.price, v.notes.filter(([what]) => what === 'less').length], [{ days: 30, price: '3,50\u00a0€', was: '4,30\u00a0€' }, null, '3,50\u00a0€', 1]);
+    assert.deepEqual([again.t.tells(), again.t.deal], [null, deal], 'nor on another day');
+    for (const no of [at({ passes: [{ hours: 168, cents: 290 }] }), at({ plain: false, paid: { until: 1 } })]) assert.deepEqual([no.t.tells(), no.t.deal], [null, null]);
+  } finally {
+    globalThis.localStorage = had;
+  }
 });

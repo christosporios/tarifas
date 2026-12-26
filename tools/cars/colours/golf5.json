@@ -1,0 +1,96 @@
+{
+ "id": "golf5",
+ "colours": [
+  {
+   "name": "Reflex Silver",
+   "code": "8E",
+   "hex": "#a9adb2",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.35,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Black",
+   "code": "A1",
+   "hex": "#15161a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Diamond Black",
+   "code": "Z4",
+   "hex": "#17181c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Candy White",
+   "code": "B4",
+   "hex": "#efeee6",
+   "finish": "solid",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Shadow Blue",
+   "code": "P6",
+   "hex": "#1b2b5c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Blue Graphite",
+   "code": "W9",
+   "hex": "#2b424e",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Steel Grey",
+   "code": "X6",
+   "hex": "#5d655f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Tornado Red",
+   "code": "G2",
+   "hex": "#b9151f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "Ink Blue",
+   "code": "D3",
+   "hex": "#141a40",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  },
+  {
+   "name": "New River Blue",
+   "code": "2J",
+   "hex": "#2f83a2",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-VW-Golf-Hatchback-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2006; colours of the R32 only left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

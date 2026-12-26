@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { Car } from './drive.js';
 import { liftAt } from '../game/decks.js';
-import { LIFTS } from '../game/lifts.js';
+import { LIFTS } from '../cities/athens/lifts.js';
 import { CENTRE, makeHeight, SOUTH } from '../../tools/geo.mjs';
 import { gentle, readHeights, STEEPEST, streetsOf } from '../../tools/gentle.mjs';
 

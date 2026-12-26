@@ -1,10 +1,11 @@
 // The πορεία: a crowd that walks down an avenue behind its banners, one who knows the slogans, one with a drum, and police who are in no hurry.
 // Which avenue, when and for what: src/game/shut.js. Where each of them is follows from the city's clock; for a cab they step aside, and so does the banner.
 import * as THREE from 'three';
+import { skull } from '../actors/body.js';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { Kit } from './kit.js';
-import { chance, dice, PIC, smooth } from './paper.js';
+import { BACK, chance, dice, FIRST, MARCH, PIC, smooth } from './paper.js';
 import { answers } from './rally.js';
 
 const WIDE = 5.6; // metres, a banner
@@ -37,69 +38,12 @@ const flag = (n) => new Kit().tube([-0.02, 0.85, 0], [-0.02, 3.35, 0], 0.014, 0.
 /** Red smoke comes out of this. */
 const torch = () => new Kit().tube([-0.13, 0.03, 0], [0.13, 0.03, 0], 0.022, 0.022, 0xb3161b, {}, 6).ball(0.15, 0.04, 0, 0.05, 0.04, 0.04, 0xff5a3a, { glow: 14 }, 6).done();
 
-/** For each cause something much too large, on two poles. It took them all night. */
-const BIGS = [
-  // the alarm clock, at seven
-  (k) => {
-    k.at(0, 2.5, 0, 0, Math.PI / 2).tube([0, -0.3, 0], [0, 0.3, 0], 0.95, 0.95, 0xb3161b, { rough: 0.35 }, 28).ring(0, 0.3, 0, 0.93, 0.06, 0xd9dcde, { rough: -0.3 }, 28).ring(0, -0.3, 0, 0.93, 0.06, 0xd9dcde, { rough: -0.3 }, 28).at();
-    for (const s of [1, -1]) k.add(new THREE.CircleGeometry(0.88, 28).rotateY((s * Math.PI) / 2).translate(s * 0.312, 2.5, 0), 0xffffff, { pic: PIC.placard(30), rough: 0.6 });
-    for (const s of [1, -1]) k.at(0, 3.42, s * 0.52, 0, 0, s * 0.5).add(new THREE.SphereGeometry(0.34, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xd9b13a, { rough: -0.25 }).at().tube([0, 1.42, s * 0.5], [0, 1.75, s * 0.42], 0.05, 0.05, 0xd9dcde, { rough: -0.3 }, 6);
-    k.rod([[0, 3.4, 0], [0, 3.85, 0]], 0.03, 0xd9dcde, { rough: -0.3 }, 1).ball(0, 3.88, 0, 0.09, 0.09, 0.16, 0xd9dcde, { rough: -0.3 }, 8);
-  },
-  // the hill, with everything that is on top of it
-  (k) => {
-    const g = new THREE.LatheGeometry([[1.15, 0], [0.98, 0.32], [0.74, 0.7], [0.52, 1.15], [0.27, 1.6], [0.16, 1.68], [0, 1.7]].map(([r, y]) => new THREE.Vector2(r, y)), 14), P = g.attributes.position;
-    for (let i = 0; i < P.count; i++) { const y = P.getY(i), q = 1 + 0.13 * Math.sin(Math.atan2(P.getZ(i), P.getX(i)) * 3 + y * 4) * (y < 1.5); P.setX(i, P.getX(i) * q), P.setZ(i, P.getZ(i) * q); }
-    g.computeVertexNormals(), k.at(0, 1.4).add(g, 0x6d7a45, { rough: 1 });
-    k.rod(Array.from({ length: 16 }, (_, i) => { const y = i * 0.1, r = 1.14 - y * 0.57, a = i * 0.85; return [Math.cos(a) * r, y + 0.05, Math.sin(a) * r]; }), 0.045, 0xd8cdb4, {}, 60, 4);
-    k.box(0.3, 0.24, 0.2, 0, 1.66, 0, 0xf6f4ee).tube([0.02, 1.9, 0], [0.02, 1.97, 0], 0.08, 0.08, 0xf6f4ee, {}, 8).ball(0.02, 1.97, 0, 0.085, 0.08, 0.085, 0xb04a2e, {}, 8).box(0.1, 0.36, 0.08, -0.2, 1.66, 0.02, 0xf6f4ee);
-    k.tube([0.24, 1.6, 0.2], [0.24, 2.35, 0.2], 0.012, 0.012, 0xdadada, {}, 4).sheet(0.3, 0.19, 0.24, 2.14, 0.36, 0x1d4f9c, { sway: 0.03 }).at();
-  },
-  // the meatball, on its fork
-  (k) => {
-    const g = new THREE.SphereGeometry(0.92, 22, 15), P = g.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i), v.multiplyScalar(1 + 0.045 * Math.sin(v.x * 9 + v.y * 4) * Math.cos(v.z * 8 - v.y * 5)), P.setXYZ(i, v.x, v.y * 0.92, v.z);
-    g.computeVertexNormals(), k.at(0, 2.32).add(g, 0x6b3a1d, { rough: 0.45 });
-    for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 0.92 - ((i + 0.5) / 26) * 1.5, r = Math.sqrt(Math.max(0, 1 - y * y)); k.ball(Math.cos(a) * r * 0.93, y * 0.87, Math.sin(a) * r * 0.93, 0.05, 0.03, 0.07, i % 3 ? 0x3f7a2c : 0xd8c39a, {}, 4); }
-    k.at(-0.1, 2.5, 0, 0, 0.35);
-    for (const z of [-0.3, -0.1, 0.1, 0.3]) k.tube([0, 0.4, z], [0, 1.45, z], 0.03, 0.036, 0xc9ced2, { rough: -0.2 }, 6);
-    k.slab(0.07, 0.34, 0.68, 0, 1.4, 0, 0.03, 0xc9ced2, { rough: -0.2 }).tube([0, 1.7, 0], [0, 2.9, 0], 0.05, 0.075, 0xc9ced2, { rough: -0.2 }, 8).at();
-    k.at(0, 1.4).lathe([[0, 0.02], [0.8, 0.02], [1.12, 0.14], [1.14, 0.16], [0.8, 0.06], [0, 0.06]], 0xf3f1ea, { rough: 0.2 }, 22).at();
-  },
-  // the sock that is left
-  (k) => {
-    const [blue, white, red] = [0x1d4f9c, 0xf1efe6, 0xc1262c], leg = [[red, 0.24], [white, 0.2], [blue, 0.26], [white, 0.2], [blue, 0.26], [white, 0.2], [blue, 0.3]];
-    let y = 4.0;
-    for (const [c, h] of leg) k.tube([-0.35, y - h, 0], [-0.35, y, 0], 0.37, 0.37 + (c === red) * 0.03, c, { rough: 1 }, 14), (y -= h);
-    k.ball(-0.35, y - 0.12, 0, 0.41, 0.42, 0.38, red, { rough: 1 }, 14);
-    let x = -0.25;
-    for (const c of [blue, white, blue, white, blue]) k.at(x + 0.13, y - 0.18, 0, 0, Math.PI / 2 - 0.06).tube([0, -0.14, 0], [0, 0.14, 0], 0.36, 0.36, c, { rough: 1 }, 14).at(), (x += 0.24);
-    k.ball(x, y - 0.24, 0, 0.36, 0.36, 0.36, red, { rough: 1 }, 14);
-  },
-  // the lift. It has not moved since Easter
-  (k) => {
-    k.box(1.25, 0.08, 1.4, 0, 1.4, 0, 0x55595e).box(1.25, 0.1, 1.4, 0, 3.62, 0, 0x55595e).tube([0, 3.7, 0], [0, 4.5, 0], 0.02, 0.02, 0x2a2c30, {}, 5);
-    for (const s of [1, -1]) {
-      k.box(1.25, 2.16, 0.05, 0, 1.47, s * 0.67, 0x9aa0a4, { rough: -0.45 }).box(0.04, 2.16, 0.52, s * 0.6, 1.47, 0.4, 0xb9bec2, { rough: -0.4 }).box(0.04, 2.16, 0.52, s * 0.6, 1.47, -0.42, 0xb9bec2, { rough: -0.4 });
-      k.add(new THREE.PlaneGeometry(0.78, 0.78).rotateY((s * Math.PI) / 2).translate(s * 0.635, 2.6, 0), 0xffffff, { pic: PIC.placard(31), rough: 0.6 });
-    }
-    k.box(0.9, 1.9, 0.1, 0, 1.47, 0, 0xe9c46a, { glow: 10.35 });
-  },
-  // the parasol, and who was here first
-  (k) => {
-    k.at(0, 1.4, 0, 0, 0.1).tube([0, 0, 0], [0, 2.6, 0], 0.035, 0.035, 0xf1efe6, {}, 8);
-    for (let i = 0; i < 10; i++) k.add(new THREE.ConeGeometry(1.75, 0.62, 2, 1, true, (i * Math.PI) / 5, Math.PI / 5).translate(0, 2.36, 0), i % 2 ? 0xf4efe2 : 0xe0ae1c, { rough: 0.9 });
-    k.ball(0, 2.72, 0, 0.06, 0.06, 0.06, 0xe0ae1c, {}, 8).at();
-    k.at(0.15, 1.42, 0.5, 0.4).add(new THREE.PlaneGeometry(0.62, 0.5).rotateX(-Math.PI / 2).translate(0, 0.32, 0), 0x1d4f9c, { rough: 1 }).add(new THREE.PlaneGeometry(0.72, 0.5).rotateX(-Math.PI / 2).rotateZ(-1.05).translate(-0.46, 0.62, 0), 0x1d4f9c, { rough: 1 });
-    for (const z of [-0.25, 0.25]) k.tube([0.3, 0, z], [-0.62, 0.95, z], 0.016, 0.016, 0xb58a55, {}, 5).tube([-0.3, 0, z], [0.3, 0.34, z], 0.016, 0.016, 0xb58a55, {}, 5);
-    k.at();
-  },
-];
+/** What is much too large, see `bigs` in MARCH. */
 function big(n) {
   const k = new Kit();
   k.slab(2.1, 0.07, 1.7, 0, 1.33, 0, 0.03, 0x8a6a42, { rough: 0.9 });
   for (const z of [-0.78, 0.78]) k.tube([-1.75, 1.3, z], [1.75, 1.3, z], 0.035, 0.035, 0xb58a55, {}, 6);
-  BIGS[n](k);
+  MARCH.bigs[n](k, (i) => PIC.placard(24 + i));
   return k.done();
 }
 const loudhailer = () => new Kit().tube([0, 0, 0], [0.24, 0, 0], 0.03, 0.12, 0xe8e4da, { rough: 0.4 }, 16).tube([-0.05, 0, 0], [0, 0, 0], 0.035, 0.03, 0xb02a22, {}, 10).tube([0.03, -0.12, 0], [0.03, 0, 0], 0.014, 0.014, 0x1a1a1a, {}, 6).done();
@@ -114,14 +58,15 @@ function gear() {
   k.tube([0.43, 1.3, 0.17], [0.4, 1.42, 0.18], 0.0035, 0.0035, 0xd23a2e, {}, 4);
   return k.done();
 }
-/** A cap with a peak: white for the traffic police. */
-export const cap = (colour = 0xf2f2ee) => new Kit().tube([-0.01, 1.7, 0], [-0.015, 1.775, 0], 0.1, 0.125, colour, { rough: 0.6 }, 16).tube([-0.012, 1.695, 0], [-0.01, 1.72, 0], 0.104, 0.104, 0x1a2338, {}, 16).at(0.09, 1.69, 0, 0, -0.22).slab(0.1, 0.012, 0.15, 0, 0, 0, 0.04, 0x101216, { rough: 0.2 }).at().done();
+/** A cap with a peak: white for the traffic police. The middle of the head is at x = 0, see skull() in actors/body.js; its band is closed from below, up to the head. */
+export const cap = (colour = 0xf2f2ee) => new Kit().at(0, 1.69, 0, 0, 0.05, 0, [1.07, 1, 0.97]).lathe([[0.056, 0.006], [0.1, -0.02], [0.105, -0.017], [0.106, 0.022]], 0x1a2338, {}, 20).lathe([[0.103, 0.02], [0.13, 0.068], [0.126, 0.08], [0, 0.09]], colour, { rough: 0.6 }, 20)
+  .at(0.112, 1.681, 0, 0, -0.24).slab(0.09, 0.012, 0.155, 0, 0, 0, 0.042, 0x101216, { rough: 0.2 }).at().done();
 
 export function* marchModels() {
   const all = { drum: drum(), hailer: loudhailer(), gear: gear(), cap: cap(), torch: torch() };
-  for (let n = 0; n < 24; n++, yield) all['banner' + n] = banner(n);
-  for (let n = 0; n < 24; n++, yield) all['placard' + n] = placard(n);
-  for (let n = 0; n < BIGS.length; n++, yield) (all['flag' + n] = flag(n)), (all['big' + n] = big(n));
+  for (const n of [...MARCH.banners.flat().keys(), ...BACK.map((_, i) => FIRST + i)]) (all['banner' + n] = banner(n)), yield;
+  for (const n of MARCH.placards.flat().keys()) (all['placard' + n] = placard(n)), yield;
+  for (let n = 0; n < MARCH.bigs.length; n++, yield) (all['flag' + n] = flag(n)), (all['big' + n] = big(n));
   return all;
 }
 
@@ -147,7 +92,7 @@ export class March {
       return { b, v, seed: q, look: look(dice(q)), phase: chance(q, 1) * 6, stride: 0, wave: 0, side: v + (chance(q, 2) - 0.5) * 3 > 0 ? 1 : -1, come: chance(q, 3), go: chance(q, 4), ...more };
     };
     this.o = o;
-    const from = ROWS.filter((b) => b < o.tail - 12), others = [20 + (seed % 4), 18, 19];
+    const from = ROWS.filter((b) => b < o.tail - 12), others = [FIRST + 2 + (seed % (BACK.length - 2)), FIRST, FIRST + 1];
     this.rows = from.map((b, n) => ({ b, name: 'banner' + (n < 3 ? o.cause * 3 + n : others[n - 3]), v: 0, w: WIDE, wide: WIDE }));
     this.folk = this.rows.flatMap((r, n) => Array.from({ length: HOLD }, (_, j) => man(r.b + 0.36, 0, { hold: true, row: n, frac: (j / (HOLD - 1) - 0.5) * 0.94, come: 0.1 * chance(j, n), go: 0.3 + 0.2 * chance(j, n) })));
     this.folk.push((this.lead = man(-2.6, 1.1, { hold: true, back: true, thing: 'hailer', come: 0 })));
@@ -237,6 +182,7 @@ export class March {
   /** What somebody carries. */
   hold(p, x, z, h, up, far, r = 0) {
     const { things, city } = this.cl, y = city.H(x, z) + up + (p.up || 0) + sink(p) * p.look.size;
+    if (p.thing === 'cap') { const head = skull(p.look.kind[0]) * p.look.size; (x += Math.cos(h) * head), (z += Math.sin(h) * head); }
     if (!p.it) p.it = things.put(p.thing, x, y, z, h, { far, s: p.look.size });
     else Object.assign(p.it, { x, y, z, h, r, p: 0.04 * p.stride * Math.sin(p.phase) }), things.set(p.it);
   }

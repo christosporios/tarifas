@@ -2,11 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
 import { LONG_RIDE, afar } from '@/lib/afar';
+import { shown } from '@/lib/cities';
 import { type Moment, RANGES, type Range, history } from '@/lib/crowd';
 import { KINDS, type Kind, type Met } from '@/lib/events';
+import { cityOf } from '@/lib/city';
 import type { Level } from '@/lib/levels';
+import type { ByCity } from '@/lib/stats';
+import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { Columns, Steps } from '../charts';
-import { small, spread, sums } from '../kept';
+import { Crowd } from '../crowd';
+import { apart, small, spread, sums } from '../kept';
 import { CLOCK, DAY, at, dayName, n1, pick } from '../say';
 
 export const metadata: Metadata = { title: 'Παίκτες' };
@@ -15,30 +20,23 @@ export const metadata: Metadata = { title: 'Παίκτες' };
 const Back = ({ back, days, to }: { back: Range; days: number; to: string }) => <nav className="pick" aria-label="Διάστημα">{([[1, '24 ώρες'], [7, '7 μέρες'], [30, '30 μέρες']] as const).map(([d, name]) => <Link key={d} href={`/admin/players?days=${days}&crowd=${d}#${to}`} scroll={false} aria-current={d === back ? 'true' : undefined}>{name}</Link>)}</nav>;
 
 /** How many were driving and how many were waiting. */
-function Crowd({ list, since, back, days }: { list: Moment[]; since: number | null; back: Range; days: number }) {
+function City({ list, since, back, days }: { list: Moment[]; since: number | null; back: Range; days: number }) {
   const when = (m: Moment) => `${back > 1 ? at(m.from, DAY) + ', ' : ''}${at(m.from, CLOCK)}–${at(m.to, CLOCK)}`;
   const ticks = [0, 1, 2, 3, 4].map((i) => at(list[Math.round((i * (list.length - 1)) / 4)].from, back > 1 ? DAY : CLOCK));
-  const top = (what: 'online' | 'waiting') => {
-    const m = list.reduce((a, b) => (b[what] > a[what] ? b : a));
-    return m[what] ? `Οι πιο πολλοί μαζί: ${n1(m[what])}, ${when(m)}` : 'Κανείς σε αυτό το διάστημα';
-  };
   return (
     <section id="crowd">
       <div className="head">
         <h2>Πόσοι μαζί, και πόσοι στην ουρά</h2>
         <Back back={back} days={days} to="crowd" />
       </div>
-      <div className="two">
-        <Columns title="Οδηγούσαν" sub={top('online')} data={list.map((m) => ({ at: when(m), n: m.online }))} unit={['οδηγός', 'οδηγοί']} ends={ticks} />
-        <Columns title="Περίμεναν" sub={top('waiting')} data={list.map((m) => ({ at: when(m), n: m.waiting }))} unit={['στην ουρά', 'στην ουρά']} ends={ticks} />
-      </div>
+      <Crowd list={list} when={when} ends={ticks} />
       {(since === null || since > list[0].from) && <p className="soft small">Η πόλη μετράει την ουρά κάθε λεπτό {since === null ? 'μόλις πάρει αυτή την έκδοση' : `από ${at(since, { ...DAY, ...CLOCK })}`}. Για πριν φαίνονται μόνο όσοι τελικά μπήκαν, όχι όσοι βαρέθηκαν και έφυγαν.</p>}
     </section>
   );
 }
 
 /** How far from the centre they drive, and how far the rides go. */
-function Afar({ list, all, back, days }: Awaited<ReturnType<typeof afar>> & { back: Range; days: number }) {
+function Afar({ list, all, back, days, of }: Awaited<ReturnType<typeof afar>> & { back: Range; days: number; of: string }) {
   const when = (m: { from: number; to: number }) => (back > 7 ? at(m.from, DAY) : `${back > 1 ? at(m.from, DAY) + ', ' : ''}${at(m.from, CLOCK)}–${at(m.to, CLOCK)}`);
   const ticks = [0, 1, 2, 3, 4].map((i) => at(list[Math.round((i * (list.length - 1)) / 4)].from, back > 1 ? DAY : CLOCK)), km = (v: number) => `${n1(v)} χλμ.`, per = (v: number) => `${n1(v)}%`;
   const out = (rings: number[]) => (rings.length ? Math.round(100 - (rings[0] + rings[1]) * 100) : 0), rides = (n: number) => (n === 1 ? 'από 1 κούρσα' : `από ${n1(n)} κούρσες`), drove = (h: number) => (h ? `${n1(h)} ώρες οδήγησης` : 'κανείς δεν οδηγούσε');
@@ -49,7 +47,7 @@ function Afar({ list, all, back, days }: Awaited<ReturnType<typeof afar>> & { ba
         <Back back={back} days={days} to="afar" />
       </div>
       <div className="two">
-        <Columns title="Απόσταση από το Σύνταγμα" sub={all.far === null ? 'Κανείς σε αυτό το διάστημα' : `Στο σύνολο, ο μισός χρόνος κάτω από ${km(all.far)}`} data={list.map((m) => ({ at: when(m), n: m.far ?? 0, more: drove(m.hours) }))} unit={km} ends={ticks} />
+        <Columns title={`Απόσταση από ${of}`} sub={all.far === null ? 'Κανείς σε αυτό το διάστημα' : `Στο σύνολο, ο μισός χρόνος κάτω από ${km(all.far)}`} data={list.map((m) => ({ at: when(m), n: m.far ?? 0, more: drove(m.hours) }))} unit={km} ends={ticks} />
         <Columns title="Έξω από τα 2 χλμ." sub={`Μέρος του χρόνου οδήγησης. Στο σύνολο ${per(out(all.rings))}`} data={list.map((m) => ({ at: when(m), n: out(m.rings), more: drove(m.hours) }))} unit={per} ends={ticks} />
         <Columns title="Μήκος κούρσας" sub={all.km === null ? 'Καμία κούρσα σε αυτό το διάστημα' : `Όσες πληρώθηκαν. Στο σύνολο, οι μισές κάτω από ${km(all.km)}`} data={list.map((m) => ({ at: when(m), n: m.km ?? 0, more: rides(m.rides) }))} unit={km} ends={ticks} />
         <Columns title={`Κούρσες πάνω από ${LONG_RIDE} χλμ.`} sub={`Μέρος όσων πληρώθηκαν. Στο σύνολο ${per(Math.round((all.long || 0) * 100))}`} data={list.map((m) => ({ at: when(m), n: Math.round((m.long || 0) * 100), more: rides(m.rides) }))} unit={per} ends={ticks} />
@@ -77,6 +75,21 @@ function Road({ list, daily, all, days }: { list: Met[]; daily: { day: string; p
         </tbody>
       </table></div>
       {none.length > 0 && <p className="soft small" style={{ marginTop: 10 }}>Κανείς ακόμα: {none.map((k) => KINDS[k][0]).join(', ')}.</p>}
+    </section>
+  );
+}
+
+/** City by city, once somebody has driven in a second one. All the rest on this page is about all of them, but for the two sections that have a city in the panel's sign. */
+function Apart({ list, players, both, days }: ByCity & { days: number }) {
+  if (list.length < 2) return null;
+  return (
+    <section>
+      <h2>Ανά πόλη</h2>
+      <div className="wide table"><table>
+        <thead><tr><th></th><th className="n">Παίκτες</th><th className="n">Ώρες παιχνιδιού</th><th className="n">Ολοκληρωμένες κούρσες</th></tr></thead>
+        <tbody>{list.map((t) => <tr key={t.city}><td>{SIGNS[cityOf(t.city)].is}</td><td className="n">{n1(t.players)}</td><td className="n">{n1(t.minutes / 60)}</td><td className="n">{n1(t.rides)}</td></tr>)}</tbody>
+        <tfoot><tr><td>Σε πάνω από μία, στις {days} μέρες</td><td className="n">{n1(both)}</td><td className="n soft" colSpan={2}>{both > 0 && `${Math.max(1, Math.round((both / players) * 100))}% των παικτών`}</td></tr></tfoot>
+      </table></div>
     </section>
   );
 }
@@ -109,8 +122,8 @@ function Quality({ levels, fell, hours }: Awaited<ReturnType<typeof sums>>['qual
 
 export default async function Page({ searchParams }: PageProps<'/admin/players'>) {
   await requireAdmin();
-  const query = await searchParams, days = pick(query.days, [7, 30, 90], 30), back = pick(query.crowd, Object.keys(RANGES).map(Number), 1) as Range;
-  const [s, crowd, away, road] = await Promise.all([sums(days), history(back), spread(back), small(days)]), { now, before } = s;
+  const query = await searchParams, days = pick(query.days, [7, 30, 90], 30), back = pick(query.crowd, Object.keys(RANGES).map(Number), 1) as Range, id = await shown();
+  const [s, crowd, away, road, towns] = await Promise.all([sums(days), history(back, id), spread(back, id), small(days), apart(days)]), { now, before } = s;
   const ends = [dayName(s.daily[0].day), dayName(s.daily.at(-1)!.day)];
   const was = (v: number, f = n1) => <small>{before.shifts ? `πριν: ${f(v)}` : '\u00a0'}</small>;
   return (
@@ -131,6 +144,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players'>
           <div><dt>Μέση ιστορία</dt><dd>{now.score === null ? '–' : '×' + n1(now.score)}</dd><small>με άριστα το ×3</small></div>
         </dl>
       </section>
+      <Apart {...towns} days={days} />
       <div className="two">
         <Columns title="Παίκτες την ημέρα" data={s.daily.map((d) => ({ at: dayName(d.day), n: d.players }))} unit={['παίκτης', 'παίκτες']} ends={ends} />
         <Columns title="Λεπτά παιχνιδιού την ημέρα" sub="Μετράει μόνο όσο κάποιος οδηγεί" data={s.daily.map((d) => ({ at: dayName(d.day), n: d.minutes }))} unit={['λεπτό', 'λεπτά']} ends={ends} />
@@ -143,8 +157,8 @@ export default async function Page({ searchParams }: PageProps<'/admin/players'>
         </section>
         <Columns title="Τι ώρα παίζουν" sub="Βάρδιες ανά ώρα, ώρα Αθήνας" data={s.hours.map((h) => ({ at: `${h.hour}:00–${h.hour + 1}:00`, n: h.shifts }))} unit={['βάρδια', 'βάρδιες']} ends={['0:00', '6:00', '12:00', '18:00', '24:00']} />
       </div>
-      <Crowd {...crowd} back={back} days={days} />
-      <Afar {...away} back={back} days={days} />
+      <City {...crowd} back={back} days={days} />
+      <Afar {...away} back={back} days={days} of={id === FIRST ? 'το Σύνταγμα' : 'το κέντρο'} />
       <Road list={road} daily={s.daily} all={now.players} days={days} />
       <div className="two">
         <Columns title="Πόση ώρα παίζει ο καθένας" sub={`Όλες οι βάρδιές του μαζί. Οι μισοί πάνω από ${n1(s.time.median)} λεπτά, ένας στους δέκα πάνω από ${n1(s.time.long)}`} data={s.time.bins} unit={['παίκτης', 'παίκτες']} ends={s.time.bins.map((b) => b.at.replace(/ λεπτ.*/, '').replace('Κάτω από ', '<').replace('Πάνω από ', '>'))} />

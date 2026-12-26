@@ -5,7 +5,7 @@ import { momentOf } from './clock.js';
 import { central } from '../../tools/geo.mjs';
 import { cut } from '../../tools/pieces.mjs';
 import { drawn } from '../../tools/south.mjs';
-import { LIFTS } from './lifts.js';
+import { LIFTS } from '../cities/athens/lifts.js';
 import { BUS, Flow, TROLLEY } from './flow.js';
 import { FROM, LINES } from './lines.js';
 import { Nav } from './nav.js';

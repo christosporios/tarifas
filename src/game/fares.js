@@ -1,4 +1,6 @@
 // People hail you, tell you where they are going, and you have to know the way.
+import { ROADS } from '#here';
+import { TALK } from '#talk';
 import { Answers } from './answers.js';
 import { bought } from './bought.js';
 import { called } from './driver.js';
@@ -6,10 +8,12 @@ import { walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { atOnce } from '../breathe.js';
 import { ENOUGH, HEAVY, KEPT, LAST, LIGHT, STOP, UNSEEN, feel } from './bumps.js';
-import { nextTalk, HERS } from './chat.js';
+import { nextTalk } from './chat.js';
 import { voiceFor } from './audio.js';
 import { Detour } from './detour.js';
-import { SIGHTS, asks, asksDoor, asksEn, asksPlace, goes, named, town, unrecorded } from './doors.js';
+import { SIGHTS, asks, asksDoor, asksEn, asksPlace, beside, goes, named, town, unrecorded } from './doors.js';
+import { kept } from './kept.js';
+import { told } from './local.js';
 import { HALT, PUTOUT } from './out.js';
 import { remark, words } from './remarks.js';
 import { Refusal } from './refuse.js';
@@ -25,7 +29,7 @@ import { Admire } from './admire.js';
 import { Treat } from './chestnuts.js';
 import { Smell } from './souvlaki.js';
 import { TAKES } from '../world/halfup.js';
-import { dressed, quarter } from '../world/quarters.js';
+import { dressed, quarter, theirs } from '../world/quarters.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const cap = (s) => s[0].toUpperCase() + s.slice(1), side = (s) => s[0].toLowerCase() + s.slice(1);
@@ -46,7 +50,7 @@ export const RANKS = [
   { from: 0, el: 'Πρωτάρης', her: 'Πρωτάρα', what: 'Μέρη που τα ξέρουν όλοι', free: 2, cost: 0.1, lead: 3, pace: 5.5, stray: 700, dent: 0.4, ear: 0.75, call: 36, quiet: 32, reach: 22, out: 0.3 },
   { from: 4, el: 'Του κέντρου', what: 'Μουσεία, νοσοκομεία, θέατρα', free: 1, cost: 0.15, lead: 2, pace: 6.3, stray: 600, dent: 0.5, ear: 0.9, call: 60, quiet: 180, reach: 17, out: 0 },
   { from: 9, el: 'Παλιός', her: 'Παλιά', what: 'Νούμερα στις μεγάλες λεωφόρους', free: 0, cost: 0.15, lead: 2, pace: 7, stray: 500, dent: 0.6, ear: 1, call: 90, quiet: 190, reach: 13, out: 0 },
-  { from: 15, el: 'Ταρίφας', her: 'Ταρίφισσα', what: 'Όποια διεύθυνση θέλετε στην Αθήνα', free: 0, cost: 0.2, lead: 1, pace: 7.6, stray: 450, dent: 0.7, ear: 1.15, call: 120, quiet: 200, reach: 11, out: 0 },
+  { from: 15, el: 'Ταρίφας', her: 'Ταρίφισσα', what: TALK.ranks.any, free: 0, cost: 0.2, lead: 1, pace: 7.6, stray: 450, dent: 0.7, ear: 1.15, call: 120, quiet: 200, reach: 11, out: 0 },
 ];
 /** What a rank is called. */
 export const title = (r) => called(r.el, r.her ?? r.el);
@@ -76,17 +80,14 @@ const REST = 9, WALLET = 5; // seconds: the longest that a passenger goes on tal
 const CLOSE = 150, ORDER = 60, AGAIN = 12; // metres from the destination within which whoever is told to get out pays; seconds until such a word is forgotten, and until a passenger who wants to get out says so again
 const PAPER = 8; // seconds that a receipt stays for whoever goes on standing there, once the next passenger may come
 const SOON = 60, LATER = 200; // seconds: nobody waits in a street that closes that soon, or wants to go to one
-const LATELY = 'tarifas-lately', REMEMBER = 24; // destinations
+const LATELY = kept('tarifas-lately'), REMEMBER = 24; // destinations
 const AROUND = 400; // metres that a cab may have moved on, and the next passenger still goes where it was settled
 const CLOSER = 70; // ... and by how much closer it may get to that by then
 const SOUTHWARD = 1 / 12, HOMEWARD = 1 / 3; // one passenger in so many goes to the southern suburbs, a long ride; and one in so many down there back to the centre
 const NEXT = 1200; // metres: from so near the border they go across it like anywhere else
 const TRIES = 6; // destinations looked at for a beginner
-const FAR = [2450, 4500], CENTRE = 1800; // metres as the crow flies: such a ride is mostly over three kilometres by road, and it ends no nearer to Syntagma than that. Never the first ride of all
-// Which way things lie, the way Athenians say it.
-export const TOWARDS = [['προς Ζωγράφου', 'towards Zografou'], ['προς Παγκράτι και Βύρωνα', 'towards Pangrati and Vyronas'], ['προς τη θάλασσα', 'towards the sea'], ['προς Πειραιά', 'towards Piraeus'], ['προς Αιγάλεω', 'towards Egaleo'], ['προς Περιστέρι', 'towards Peristeri'], ['προς Πατήσια', 'towards Patisia'], ['προς Αμπελοκήπους', 'towards Ambelokipi']];
-// known to everyone, missing from the map's list of famous places
-export const EXTRA = [['στο Καλλιμάρμαρο', 'Kallimarmaro Stadium', 553, 800], ['στα Εξάρχεια', 'Exarchia', 10, -1200]];
+const FAR = [2300, 3300]; // metres as the crow flies: such a ride is mostly three to five kilometres by road (of longer ones beginners finished one in three). Never the first ride of all
+export const { extra: EXTRA, towards: TOWARDS, middle: MIDDLE } = ROADS;
 const RATES = { 1: 0.9, 2: 1.25 }, WAITING = 20; // euros for a kilometre and for an hour of waiting, as in app/(text)/tarifes/fares.ts: the double tariff, from midnight to five, is not quite double
 
 export class Fares {
@@ -200,7 +201,7 @@ export class Fares {
   /** keep: a list that gets its sound. Returns how many seconds it takes. */
   say(el, en, who, aside, prompt, keep) {
     const R = who ? null : this.ride;
-    if (R?.p.woman) el = HERS[el] ?? el;
+    if (R) [el, en] = told([el, en], R);
     if (who === 'me') this.g.sound.hushNow();
     const secs = R ? this.g.sound.say(R.tourist ? en : el, R.p.voice, undefined, (!aside && this.tape.says(el, prompt)) || keep) : 0;
     this.show(el, who, R?.tourist && en);
@@ -209,9 +210,9 @@ export class Fares {
     return secs;
   }
   /** The same for a film (tape.js): the line as it is written, with its sound. how: says it, into the list that it is given, and returns the seconds. */
-  kept([el, en], how) {
-    const { p, tourist } = this.ride, sound = [];
-    return { who: 'p', text: tourist ? en : (p.woman && HERS[el]) || el, sound, gap: 0.1, secs: how(sound) || 0 };
+  kept(line, how) {
+    const [el, en] = told(line, this.ride), sound = [];
+    return { who: 'p', text: this.ride.tourist ? en : el, sound, gap: 0.1, secs: how(sound) || 0 };
   }
   /** The words alone. */
   /** en: what is really said, by a tourist. The Greek goes under it. */
@@ -227,7 +228,7 @@ export class Fares {
   cut(el, en, cry, keep) {
     if (this.talk.on && (this.talk.busy || this.hush > 0.2)) {
       // never talk over a good story: a cry slips in between, directions go on the street sign
-      if (cry) return this.g.sound.say(this.ride.tourist ? en : el, this.ride.p.voice, 'soft', keep);
+      if (cry) return this.g.sound.say(told([el, en], this.ride)[this.ride.tourist ? 1 : 0], this.ride.p.voice, 'soft', keep);
       return void this.sign(el);
     }
     this.hold();
@@ -312,7 +313,7 @@ export class Fares {
       }
       const [x, z, dx, dz] = this.g.people.side(e, s, sgn, 0.38);
       if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z)) continue;
-      const p = { x, z, h: Math.atan2(-dx * sgn, dz * sgn), look: dressed(look(), quarter(x, z)), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name };
+      const p = { x, z, h: Math.atan2(-dx * sgn, dz * sgn), look: dressed(look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name };
       this.hail.push(p);
       this.g.people.actors.push(p);
       return p;
@@ -398,8 +399,13 @@ export class Fares {
     };
     // to somewhere well known on the outskirts
     const outer = () => {
-      const all = P.famous.filter((f) => Math.hypot(f[2], f[3]) / 10 > CENTRE && !SIGHTS.includes(f[1]) && ok(f[2], f[3], f[4], 1, FAR));
+      const all = P.famous.filter((f) => Math.hypot(f[2], f[3]) / 10 > MIDDLE && !SIGHTS.includes(f[1]) && ok(f[2], f[3], f[4], 1, FAR));
       return [this.seldom(all, all, (f) => f[1]), known, 2];
+    };
+    // to where a city goes at this hour, from a good way off too: ROADS.haunts, [english name, from, to, one ride in how many]
+    const haunt = () => {
+      const on = (ROADS.haunts || []).filter(([en, from, to, one]) => (this.g.clock.hour > from || this.g.clock.hour < to) && this.lately.at(-1) !== en && Math.random() * one < 1).map(([en]) => en);
+      return [on.length ? P.famous.filter((f) => on.includes(f[1]) && ok(f[2], f[3], f[4], 1, [span[0], Math.max(span[1] * 1.6, this.done && FAR[1])])) : [], known, 2];
     };
     const landmark = () => {
       const all = P.landmarks.filter((f) => goes(f) && (!f[7] || f[7][voice]) && ok(f[4], f[5], f[6])), l = this.seldom(all, all, (f) => f[0]);
@@ -422,9 +428,9 @@ export class Fares {
     };
     const q = Math.random(), BIG = 3, ANY = 5; // an address in a through street, or in any
     const order = [[famous], q < 0.45 ? [famous, landmark] : [landmark, famous], q < 0.7 ? [BIG, landmark] : [landmark, famous], q < 0.8 ? [ANY] : [landmark]][r];
-    const long = nav.towns && Math.random() < (here ? HOMEWARD : r && SOUTHWARD);
+    const long = ROADS.south && nav.towns && Math.random() < (here ? HOMEWARD : r && SOUTHWARD);
     const out = this.done > 0 && Math.random() < this.level.out;
-    for (const f of [...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY]) { // tourists go where everybody goes: their voice has nothing else recorded
+    for (const f of [haunt, ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY]) { // tourists go where everybody goes: their voice has nothing else recorded
       const [l, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [];
       if (!l?.length) continue;
       const some = f === famous && !r ? [...l].sort(() => Math.random() - 0.5).slice(0, TRIES) : [pick(l)];
@@ -540,7 +546,7 @@ export class Fares {
       this.wait -= dt;
       if (this.wait <= 0) (this.state = 'free'), (this.paper = PAPER);
     }
-    if (this.paper > 0 && ((this.paper -= dt) <= 0 || speed > 3 || this.state !== 'free')) (this.paper = 0), (this.slip = null), hud.receipt(null);
+    if (this.paper > 0 && ((this.paper -= hud.awaits ? 0 : dt) <= 0 || speed > 3 || this.state !== 'free')) (this.paper = 0), (this.slip = null), hud.receipt(null);
 
     // someone walking away after paying
     if (this.gone) {
@@ -631,6 +637,7 @@ export class Fares {
     this.talk.board(this.ride, was);
     if (was?.quits) (this.queue.length = 0), (this.ride.out = this.t || 0.01); // they were about to get out, and still are
     if (!this.ride.first && !was) this.refusal.begin(); // the first of all is a lesson
+    if (this.tape.short && (this.tape.on || this.tape.flat)) hud.onSoon?.(true); // it has the whole ride to come
     this.g.record.board(this.ride);
     this.g.record.note('board', { ride: this.ride.key, metres: Math.round(dist), rank: this.rank, tourist: !!p.tourist, alone: Math.round(this.t - this.freeAt), ...(was && { again: true }) });
   }
@@ -952,7 +959,7 @@ export class Fares {
     for (const n of D.s < D.e.len / 2 ? [D.e.a, D.e.b] : [D.e.b, D.e.a])
       corner ??= nav.nodes[n].out.map((o) => o.e).filter((e) => e.name && e.name !== D.e.name && e.cls < 5).sort((a, b) => a.cls - b.cls)[0];
     const c = corner && nav.names[corner.name];
-    const spot = d < 170 ? [`Δίπλα ${k[0]}`, `Right next to ${k[1]}`] : d < 650 ? [`Κοντά ${k[0]}`, `Near ${k[1]}`] : [`Λίγο πιο πέρα, αν ξέρετε να πάτε ${k[0]}`, `A bit further on, if you know ${k[1]}`];
+    const spot = beside(k[0], k[1])[d < 170 ? 0 : d < 650 ? 1 : 2];
     if (this.known.some((q) => q[1] === D.en)) out.push([`${spot[0]}.`, `${spot[1]}.`]);
     else out.push([`${spot[0]}${st[0] ? `, στην οδό ${bare(st[0])}` : ''}${c ? `, γωνία με ${bare(c[0])}` : ''}.`, `${spot[1]}${st[0] ? `, on ${bareEn(st[1] || st[0])}` : ''}${c ? `, corner of ${bareEn(c[1] || c[0])}` : ''}.`]);
     const t = TOWARDS[(Math.round(Math.atan2(D.pz - car.z, D.px - car.x) / (Math.PI / 4)) + 8) % 8];
@@ -1059,13 +1066,13 @@ export class Fares {
     const line = remark({ hits: R.hits, tour, late, lost: R.lost, arrow: R.arrow, asks: R.asks, wet: R.wet, tourist: R.tourist, stars, talked: !!R.turns }, this.wrote);
     this.wrote = [...(this.wrote || []), line].slice(-6);
     this.paper = 0;
-    const pass = this.shift === 1 && this.talk.price; // on the first one of a shift
+    const deal = this.talk.tells(), pass = !deal && this.shift === 1 && this.talk.price; // on the first one of a shift
     if (pass) this.g.record.note('pass', { at: 'receipt' });
     if (verdict?.mean) this.tape.mark(0, true);
-    const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, tour, tip, extra, cut, bumps, half, stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: verdict?.remark } : null };
+    const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line, TALK), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, tour, tip, extra, cut, bumps, half, stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: verdict?.remark } : null };
     this.slip = this.g.record.session ? { ride: R.key, line, clip: film && { ...film, paper, mark: { x: R.dest.px, z: R.dest.pz }, meter: film.peak?.meter ?? [R.shown, R.tariff], who: R.p, mood: film.peak?.force ? Math.min(-1, R.mood) : R.mood } } : null;
     if (this.slip?.clip) this.g.record.note('film', { of: film.lines ? 'talk' : film.flat ? 'map' : film.peak.force ? 'crash' : 'speed' });
-    hud.receipt({ ...paper, pass, sends: this.slip && (film ? 'clip' : 'slip'), next: this.next, rank: this.rank > before ? { ...this.level, el: title(this.level) } : null });
+    hud.receipt({ ...paper, pass, deal, sends: this.slip && (film ? 'clip' : 'slip'), next: this.next, rank: this.rank > before ? { ...this.level, el: title(this.level) } : null });
     sound.cash();
     this.goodbye(R, R.dest.walk);
     this.wait = R.turns ? 10 : 5.5;

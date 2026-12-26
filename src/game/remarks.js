@@ -1,4 +1,5 @@
 // What a passenger writes at the foot of the receipt when there was no story to write about. One dry line, by how the ride went. The server knows them by their ids (lib/share.ts).
+// A city may have others of a kind, just as many: `remarks` in src/cities/<id>/talk.js.
 export const REMARKS = {
   wreck: ['Μετά το πέμπτο τρακάρισμα σταμάτησα να φωνάζω.', 'Χτυπήσαμε ό,τι είχε η διαδρομή. Δεν έμεινα με την απορία.', 'Φτάσαμε. Το ταξί, όχι ολόκληρο.'],
   crash: ['Τρακάραμε μερικές φορές. Έφταιγαν πάντα οι άλλοι.', 'Έψαχνα τη ζώνη σε όλη τη διαδρομή.', 'Ο προφυλακτήρας έφτασε λίγο μετά από εμάς.'],
@@ -14,10 +15,13 @@ export const REMARKS = {
   poor: ['Έχω μπει και σε χειρότερα. Δεν θυμάμαι πότε.'],
   plain: ['Φτάσαμε. Αυτό ζήτησα, αυτό πήρα.'],
 };
-/** The words of one, by its id: «crash1». */
-export function words(id) {
+/** The words of one, by its id: «crash1». The rest is what the city has of its own (src/cities/<id>/talk.js).
+ *  @param {string} id
+ *  @param {Record<string, any>} [talk] */
+export function words(id, { remarks = {}, dialect = {} } = {}) {
   const [, kind, n] = /^([a-z]+)(\d)$/.exec(id) || [];
-  return (Object.hasOwn(REMARKS, kind || '') && REMARKS[kind][n]) || '';
+  const line = (Object.hasOwn(REMARKS, kind || '') && (remarks[kind] ?? REMARKS[kind])[n]) || '';
+  return dialect[line] ?? line;
 }
 /** Which one fits a ride. What went wrong comes before what went well, and among equals it is left to chance. not: the ids of those that were written lately.
     hits, tour, late (0.5: half as long again as expected), lost, arrow, asks, wet, tourist, stars, talked. */

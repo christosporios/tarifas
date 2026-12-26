@@ -5,11 +5,11 @@ import { CHUNK, Hash, X0, Z0 } from '../../tools/geo.mjs';
 import { dividers, everything, pieces } from '../../tools/dividers.mjs';
 import { Car } from '../cab/drive.js';
 import { liftAt, onStreet } from '../game/decks.js';
-import { NARROW } from '../game/narrow.js';
+import { NARROW } from '../cities/athens/narrow.js';
 import { Way } from '../game/way.js';
 import { between } from './between.js';
-import { RAILS } from './dividers.js';
-import { bars, draw, palms, rails } from './median.js';
+import { RAILS } from '../cities/athens/dividers.js';
+import { bars, clear, draw, hedges, palms, rails } from './median.js';
 
 const nav = everything(), H = () => 0, keys = Object.keys(RAILS).map((k) => k.split('_').map(Number));
 const all = keys.flatMap(([i, j]) => rails(i, j)), parts = all.flatMap(({ red, pts }) => pts.slice(1).map((b, k) => ({ red, a: pts[k], b, len: Math.hypot(b[0] - pts[k][0], b[1] - pts[k][1]) })));
@@ -110,4 +110,30 @@ test('palms stand on Συγγρού from Πάντειο to the sea, in one row',
   let n = 0;
   for (const [i, j] of keys) { const c = { s: {} }; palms(c, i, j); n += (c.s.trees?.length || 0) / 4; }
   assert.ok(n > 150 && n < 330, `${n} palms`);
+});
+
+test('a hedge grows on Αμφιθέας, Ελευθερίας and Αλίμου, and its leaves hide what is drawn from afar', () => {
+  const far = all.filter((r) => r.green).reduce((s, { pts }) => s + pts.slice(1).reduce((t, b, k) => t + Math.hypot(b[0] - pts[k][0], b[1] - pts[k][1]), 0), 0);
+  assert.ok(far > 4200 && far < 6500, `${Math.round(far)} m`);
+  const green = keys.filter((k) => rails(...k).some((r) => r.green));
+  for (const [i, j] of green) for (const fine of [true, false]) {
+    const leaves = [], body = [];
+    hedges({ quad: (a, b, c, d, n) => leaves.push([a, b, c, d, n]) }, i, j, H, fine);
+    draw(i, j, H, fine, (...q) => body.push(q));
+    for (const [a, b, , d, n] of leaves) {
+      const u = [0, 1, 2].map((k) => b[k] - a[k]), v = [0, 1, 2].map((k) => d[k] - a[k]);
+      assert.ok((u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] > 0, 'every face looks out');
+      assert.ok([...a, ...b, ...d].every((w) => Number.isFinite(w) && w > -35 && w < CHUNK + 35), 'measured from the corner of its piece');
+    }
+    assert.ok(leaves.length > 2 && Math.max(...leaves.flatMap((q) => q.slice(0, 4).map((p) => p[1]))) < 1.3, 'one sees over it');
+    if (rails(i, j).every((r) => r.green)) assert.ok(Math.max(...body.flatMap((q) => q.slice(0, 4).map((p) => p[1]))) < Math.max(...leaves.flatMap((q) => q.slice(0, 4).map((p) => p[1]))));
+  }
+});
+
+test('nobody has left a scooter on an island, and those along the pavement are still there', () => {
+  const [i, j] = keys[0], { a, b, len } = parts.find((p) => p.len > 20 && [p.a, p.b].every(([x, z]) => Math.floor((x - X0) / CHUNK) === i && Math.floor((z - Z0) / CHUNK) === j));
+  const at = (o, type) => [Math.round(((a[0] + b[0]) / 2 - ((b[1] - a[1]) / len) * o - X0 - i * CHUNK) * 50), Math.round(((a[1] + b[1]) / 2 + ((b[0] - a[0]) / len) * o - Z0 - j * CHUNK) * 50), 0, type];
+  const c = { s: { stuff: Int16Array.of(...at(0.2, 0), ...at(3, 0), ...at(12, 0), ...at(0.3, 2), ...at(3, 2), ...at(2, 5)) } };
+  clear(c, i, j);
+  assert.deepEqual(Array.from(c.s.stuff), [...at(12, 0), ...at(3, 2), ...at(2, 5)]);
 });

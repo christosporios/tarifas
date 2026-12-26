@@ -1,5 +1,6 @@
 // All textures are painted at start-up: nothing is downloaded.
 import * as THREE from 'three';
+import { LOOK } from '#look';
 import { LIGHT, SMALL } from '../level.js';
 import { housePictures } from './pictures.js';
 import { cold, press } from './kiosk.js';
@@ -7,6 +8,7 @@ import { groundPictures } from './grounds.js';
 import { quarterPictures } from './quarter-pictures.js';
 import { LAYERS as SHOPS, paintShops } from './shop-pictures.js';
 import { breathe } from '../breathe.js';
+import { free, once } from './free.js';
 import { spent } from './photo.js';
 
 const N = 512;
@@ -523,16 +525,17 @@ const FACADE = [
   },
 ];
 
+/** Called for some six million dots before the start, so nothing in here is made anew for each of them. */
 function normalInto(hd, i, x, y, strength, out, o) {
-  const at = (a, b) => hd[(((b + N) % N) * N + ((a + N) % N)) * 4];
-  const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
-  const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
-  const l = 127 / Math.hypot(dx, dy, 255);
+  const E = N - 1, row = y * N; // N is a power of two: & E goes round at the edges
+  const dx = (hd[(row + ((x + 1) & E)) * 4] - hd[(row + ((x - 1) & E)) * 4]) * strength;
+  const dy = (hd[(((y + 1) & E) * N + x) * 4] - hd[(((y - 1) & E) * N + x) * 4]) * strength;
+  const l = 127 / Math.sqrt(dx * dx + dy * dy + 255 * 255);
   out[o] = 128 - dx * l;
   out[o + 1] = 128 + dy * l;
 }
 
-/** The same layers at half the size. */
+/** The same layers at half the size, in place of the others. */
 function halved(data, layers) {
   const M = N / 2, out = new Uint8Array(layers * M * M * 4);
   for (let l = 0, o = 0; l < layers; l++)
@@ -541,6 +544,7 @@ function halved(data, layers) {
         const i = ((l * N + y * 2) * N + x * 2) * 4;
         for (let k = i; k < i + 4; k++) out[o++] = (data[k] + data[k + 4] + data[k + N * 4] + data[k + N * 4 + 4]) / 4;
       }
+  free(data);
   return out;
 }
 
@@ -556,8 +560,7 @@ function arrayTex(data, layers, srgb, half = false) {
   t.anisotropy = 8;
   t.generateMipmaps = true;
   t.needsUpdate = true;
-  t.onUpdate = () => ((t.image.data = null), (t.onUpdate = null)); // the card has it now
-  return t;
+  return once(t);
 }
 
 /** Lets the page breathe between two pictures, so that the menu answers and the photographs unpack. */
@@ -569,9 +572,11 @@ function edged(dots) {
   for (let i = 0; i < dots.length; i++) if (!(dots[i] >>> 24)) dots[i] = mean;
 }
 
-/** Where the shops begin in the colours: they have no other picture. */
-export const SHOP = FACADE.length;
+/** Where the pictures begin that only this city has, for its own kind of houses (LOOK.folk), and after them the shops in the colours: they have no other picture. */
+export const FOLK = FACADE.length;
+export let SHOP = FOLK;
 export async function facadeTextures() {
+  if (LOOK.folk && SHOP === FOLK) SHOP = FACADE.push(...LOOK.folk.pictures({ Painter, glass, PL, N }));
   const L = FACADE.length, S = N * N * 4;
   const col = new Uint8Array((L + SHOPS) * S), mat = new Uint8Array(L * S);
   for (const [l, make] of FACADE.entries()) {
@@ -596,6 +601,7 @@ export async function facadeTextures() {
         mat[o + 2] = m[i + 2];
         mat[o + 3] = h[i];
       }
+    free(p.c, p.h, p.m, c, h, m);
   }
   for (let l = 0; l < SHOPS; l++) {
     await breathe();
@@ -604,6 +610,7 @@ export async function facadeTextures() {
     await breathe();
     const c = new Uint32Array(g.getImageData(0, 0, N, N).data.buffer), out = new Uint32Array(col.buffer, (L + l) * S, N * N);
     for (let y = 0; y < N; y++) out.set(c.subarray((N - 1 - y) * N, (N - y) * N), y * N);
+    free(g, c);
     if (l >= SHOPS / 2) edged(out);
   }
   return { map: arrayTex(col, L + SHOPS, true, SMALL), mat: arrayTex(mat, L, false, SMALL) };
@@ -881,6 +888,7 @@ export async function propTextures() {
     f(g);
     const d = g.getImageData(0, 0, N, N).data;
     for (let y = 0; y < N; y++) data.set(d.subarray(y * N * 4, (y + 1) * N * 4), l * S + (N - 1 - y) * N * 4);
+    free(g, d);
   }
   return arrayTex(data, make.length, true, LIGHT);
 }

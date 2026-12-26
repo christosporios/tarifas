@@ -1,9 +1,9 @@
 // The fronts of the cinemas: node --test src/world/cinema.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHUNK } from '../../tools/geo.mjs';
+import { CHUNK } from '../../tools/grid.mjs';
 import { cinemas } from '../../tools/avenues.mjs';
-import { CINEMAS } from './avenues-map.js';
+import { CINEMAS } from '../cities/athens/avenues-map.js';
 import { FILMS, SHUT, cinemasIn, marquee, stretch } from './cinema.js';
 
 /** A wall along x, looking to +z, with a door to the flats in one of its bays. */

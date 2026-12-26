@@ -2,12 +2,12 @@
 // grade -> enlarged and sharpened for the screen. Which of these a machine gets is in level.js.
 import * as THREE from 'three';
 import { U } from './world/materials.js';
-import { lower, SMALL } from './level.js';
+import { lower, PLATES, SMALL } from './level.js';
 import { Pace } from './picture/pace.js';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { roads } from './world/roads.js';
-import { EYES, FS, pass, Quad, SANE } from './picture/quad.js';
+import { EYES, FS, LIN, pass, Quad, SANE } from './picture/quad.js';
 import { Motion } from './picture/motion.js';
 import { Rebuild } from './picture/rebuild.js';
 import { Blur } from './picture/blur.js';
@@ -311,12 +311,13 @@ const SHARPEN = /* glsl */ `
     stopped at every number that was read back, until the card had done all it was given: one picture in six took three times as long. */
 class Eyes {
   constructor(r) {
+    const seek = (this.seek = !SMALL && PLATES); // whether to look for dots that are not a number. It is for us and not for the driver, came with the number plates, and may be what cost some phones their graphics (level.js). Such dots are left out of the light either way
     const type = r.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType, near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
-    [this.out, this.old] = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 1, { type, depthBuffer: false, ...near }));
-    this.quad = pass({ t: { value: null }, tEyes: U.eyes, night: U.night, dt: { value: 0 }, from: { value: new THREE.Vector3() } }, /* glsl */ `uniform sampler2D t; uniform float night, dt; uniform vec3 from; ${EYES} ${SANE}
+    [this.out, this.old] = [0, 1].map(() => new THREE.WebGLRenderTarget(seek ? 4 : 1, 1, { type, depthBuffer: false, ...near }));
+    this.quad = pass({ t: { value: null }, tDepth: { value: null }, clip: U.clip, tEyes: U.eyes, night: U.night, dt: { value: 0 }, from: { value: new THREE.Vector3() }, tilt: { value: new THREE.Vector3() } }, /* glsl */ `uniform sampler2D t, tDepth; uniform float night, dt; uniform vec2 clip; uniform vec3 from, tilt; ${EYES} ${seek ? `${SANE} ${LIN}
       // which dot of the picture is not a number: 1 + x + 4096 y, in 4096ths of the picture, less than nothing if it is one without end, .5 if it was not found. From the smallest size down, or it would mean asking half a million
-      float which(){
-        ivec2 p = ivec2(0), s = textureSize(t, 6);
+      float which(out ivec2 p){
+        ivec2 s = textureSize(t, 6); p = ivec2(0);
         for (int y = 0; y < s.y; y++) for (int x = 0; x < s.x; x++) if (wild(texelFetch(t, ivec2(x, y), 6).rgb)) p = ivec2(x, y);
         for (int l = 5; l >= 0; l--) {
           ivec2 a = p * 2, most = textureSize(t, l) - 1; p = min(a, most);
@@ -325,6 +326,14 @@ class Eyes {
         vec3 c = texelFetch(t, p, 0).rgb; uvec3 bits = floatBitsToUint(c) & 0x7fffffffu; ivec2 q = ivec2((vec2(p) + .5) / vec2(textureSize(t, 0)) * 4096.); float n = float(q.x + q.y * 4096) + 1.;
         return !wild(c) ? .5 : max(bits.r, max(bits.g, bits.b)) > 0x7f800000u ? n : -n;
       }
+      // how large the broken patch is, as shares of the picture, how many metres away, and twice what it belongs to plus how much of that patch is broken.
+      // 1: what covers the street, or only its colour is broken, 2: something see-through whose cover is no number, 3: a light
+      vec4 broken(ivec2 p){
+        ivec2 s = textureSize(t, 3), a = s, b = ivec2(-1); int n = 0;
+        for (int y = 0; y < s.y; y++) for (int x = 0; x < s.x; x++) if (wild(texelFetch(t, ivec2(x, y), 3).rgb)) { a = min(a, ivec2(x, y)); b = max(b, ivec2(x, y)); n++; }
+        ivec2 d = max(b - a + 1, 0); float c = texelFetch(t, p, 0).a;
+        return vec4(vec2(d) / vec2(s), lin(texelFetch(tDepth, p, 0).r), (wild(vec3(c)) ? 4. : c == 1. ? 2. : 6.) + float(n) / float(max(d.x * d.y, 1)));
+      }` : ''}
       void main(){
         float s = 0., w = 0.; bool odd = false;
         for (int y = 0; y < 5; y++) for (int x = 0; x < 9; x++) {
@@ -332,10 +341,12 @@ class Eyes {
           if ((floatBitsToUint(l) & 0x7f800000u) == 0x7f800000u) { odd = true; continue; } // not a number
           s += k * log(clamp(l, .002, 1.6)); w += k;
         }
-        if (gl_FragCoord.x > 1.) { // the second dot of this picture: where the first such one was, and from where it was seen
-          vec4 first = texelFetch(tEyes, ivec2(1, 0), 0);
-          gl_FragColor = odd && first.w == 0. ? vec4(from, which()) : first; return;
-        }
+        ${seek ? `if (gl_FragCoord.x > 1.) { // the other dots of this picture: where the first such one was, from where it was seen, and what it belongs to
+          int k = int(gl_FragCoord.x); gl_FragColor = texelFetch(tEyes, ivec2(k, 0), 0); ivec2 p;
+          if (odd && gl_FragColor.w == 0.) { float n = which(p); gl_FragColor = k == 1 ? vec4(from, n) : k == 2 ? broken(p) : vec4(tilt, 1.); }
+          else if (odd && k == 3) gl_FragColor.w += 1.; // in how many pictures
+          return;
+        }` : ''}
         vec2 old = eyes(); if (w == 0.) { gl_FragColor = vec4(old, 1., 1.); return; }
         // half: such a dot was there at some time since the page was opened, because nobody asks at every picture
         float seen = odd || texelFetch(tEyes, ivec2(0), 0).z > .4 ? .5 : 0.;
@@ -345,14 +356,16 @@ class Eyes {
         // in a dark street the cabin is what stays readable
         gl_FragColor = vec4(street, mix(old.y, clamp(sqrt(dark / want), 1., mix(1.35, 1., night)), min(1., dt * 3.)), seen, 1.);
       }`);
-    Object.assign(this, { open: 1, sky: 1, n: 0, next: 0, exact: type === THREE.FloatType, buf: type === THREE.FloatType ? new Float32Array(8) : new Uint16Array(8) });
+    Object.assign(this, { open: 1, sky: 1, n: 0, next: 0, exact: type === THREE.FloatType, buf: type === THREE.FloatType ? new Float32Array(16) : new Uint16Array(16) });
   }
-  look(r, src, camera, dt) {
+  look(r, src, camera, dt, hour) {
     const at = camera.position, e = camera.matrixWorld.elements;
     [this.out, this.old] = [this.old, this.out];
     this.quad.u.t.value = src.texture;
+    this.quad.u.tDepth.value = src.depthTexture;
     this.quad.u.dt.value = dt;
     this.quad.u.from.value.set(at.x, at.z, Math.atan2(-e[10], -e[8]));
+    this.quad.u.tilt.value.set(Math.asin(-e[9]), Math.asin(e[1]), hour);
     this.quad.draw(r, this.out); // reads the old one, which U.eyes still holds
     U.eyes.value = this.out.texture;
     // how much of the sky is over the car: for the light in the cabin
@@ -361,14 +374,18 @@ class Eyes {
   }
   /** One dot of the picture that is not a number spreads, and all stays black, or a part of it flashes. Asking holds the card up, so it is done while the car stands, and not often. */
   check(r, now) {
-    if (now < this.next) return;
+    if (!this.seek || now < this.next) return;
     this.next = now + 3e4;
-    r.readRenderTargetPixelsAsync(this.out, 0, 0, 2, 1, this.buf).then((b) => {
+    r.readRenderTargetPixelsAsync(this.out, 0, 0, 4, 1, this.buf).then((b) => {
       const all = b?.[2] === 1 || b?.[2] === 0x3c00; // nothing comes back if nothing was drawn yet
       if (!(b?.[2] > 0) || this.told === all) return;
       this.told = all;
-      const n = Math.abs(b[7]) - 1;
-      this.onOdd?.(all, this.exact && n >= 0 ? { x: Math.round(b[4] * 10) / 10, z: Math.round(b[5] * 10) / 10, to: Math.round(b[6] * 1000) / 1000, dot: [n % 4096, Math.floor(n / 4096)].map((v) => Math.round(v / 4.096) / 1000), endless: b[7] < 0 } : null);
+      const n = Math.abs(b[7]) - 1, round = (k, f) => Math.round(b[k] * f) / f;
+      this.onOdd?.(all, this.exact && n >= 0 ? {
+        x: round(4, 10), z: round(5, 10), to: round(6, 1e3), tilt: [round(12, 1e3), round(13, 1e3)], hour: round(14, 10),
+        dot: [n % 4096, Math.floor(n / 4096)].map((v) => Math.round(v / 4.096) / 1000), wide: [round(8, 1e3), round(9, 1e3)], far: round(10, 10), endless: b[7] < 0,
+        of: ['cover', 'clear', 'light'][Math.floor(b[11] / 2) - 1], full: Math.round((b[11] % 2) * 100) / 100, times: b[15],
+      } : null);
     }, () => {});
   }
 }
@@ -600,7 +617,7 @@ export class View {
     if (this.rebuild) street = this.rebuild.render(r, street, this.motion.out);
     if (this.blur) street = this.blur.render(r, street, this.motion.out, dt, grain);
     U.prevVP.value.copy(still);
-    this.eyes?.look(r, this.current, this.camera, dt);
+    this.eyes?.look(r, this.current, this.camera, dt, this.sky.hour);
     this.send();
     this.compose.render(r, street, this.whole);
     this.glow.render(r, this.whole);

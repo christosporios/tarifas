@@ -1,6 +1,8 @@
 import { boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 const bytes = customType<{ data: Buffer; driverData: Uint8Array }>({ dataType: () => 'bytea', fromDriver: (b) => Buffer.from(b) });
+/** One of src/cities. What is older than the second city was in the first. */
+const city = () => text().notNull().default('athens');
 const now = (name: string) => timestamp(name, { withTimezone: true }).notNull().defaultNow();
 
 /** Somebody who has started at least one shift, known only by a random number in a cookie. */
@@ -27,7 +29,8 @@ export const sessions = pgTable('sessions', {
   loadMs: integer('load_ms'),
   hour: real(), // in the game
   weather: text(),
-  x: integer(), // where the cab is in the game's Athens, in metres east and south of Syntagma
+  city: city(),
+  x: integer(), // where the cab is in it, in metres east and south of its middle
   z: integer(),
   visit: uuid(), // finds its notes in `logs`
 }, (t) => [index('sessions_player').on(t.playerId), index('sessions_started').on(t.startedAt), index('sessions_seen').on(t.seenAt), index('sessions_visit').on(t.visit)]);
@@ -88,6 +91,7 @@ export const prompts = pgTable('prompts', {
   moment: text().notNull().default('any'), // see MOMENTS in src/game/moments.js
   old: boolean().notNull().default(false), // only from people who are not young
   tourist: boolean().notNull().default(false),
+  city: text(), // only heard there. Null: in every city
   status: text({ enum: ['on', 'off', 'draft'] }).notNull().default('on'),
   source: text({ enum: ['game', 'ai', 'own', 'news'] }).notNull().default('own'),
   news: jsonb().$type<News>(),
@@ -200,6 +204,7 @@ export const waits = pgTable('waits', {
   from: integer('told_from').notNull(), // minutes
   to: integer('told_to').notNull(),
   minutes: real().notNull(),
+  city: city(),
 });
 
 /** How many were in the city, minute by minute: the city server notes it (server/past.ts), /admin draws it (lib/crowd.ts). */
@@ -238,6 +243,24 @@ export const box = pgTable('box', {
   walk: real(), // milliseconds that the same small piece of work took (stroll() in lib/box.ts): how fast the machine was in that minute
 });
 
+/** What `crowd`, `afar` and `box` have about the first city, for all the others: how many there were minute by minute, how far from the middle, and how their city server was doing. The names are the same, so whoever asks one of them can ask this: `about` in lib/crowd.ts. */
+export const towns = pgTable('towns', {
+  town: text().notNull(),
+  at: timestamp({ withTimezone: true }).notNull(), // a whole minute
+  free: integer().notNull(),
+  paid: integer().notNull(),
+  waiting: integer().notNull(),
+  far: smallint().array().notNull(),
+  city: integer(),
+  busy: real(),
+  queue: real(),
+  late: integer(),
+  stood: jsonb().$type<Stood>(),
+  used: real(),
+  cars: integer(),
+  step: real(),
+}, (t) => [primaryKey({ columns: [t.town, t.at] })]);
+
 /** Adverts in the bus shelters. The game's own are here only once somebody has switched them: they have no picture and no hash. See lib/ads.ts. */
 export const ads = pgTable('ads', {
   id: text().primaryKey(),
@@ -269,6 +292,7 @@ export const radioAds = pgTable('radio_ads', {
 export const airings = pgTable('airings', {
   at: timestamp({ withTimezone: true }).primaryKey(), // its first word: there is only ever one on air, so pages and city server call it by this
   adId: text('ad_id').notNull().references(() => radioAds.id, { onDelete: 'cascade' }),
+  city: city(), // each has breaks of its own
   byHand: boolean('by_hand').notNull().default(false),
   radios: integer().notNull(), // how many were on
 }, (t) => [index('airings_ad').on(t.adId)]);
@@ -291,10 +315,11 @@ export const talks = pgTable('talks', {
   id: uuid().primaryKey().defaultRandom(),
   playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
   licence: integer().notNull(), // the number that the others saw
+  city: city(), // and where: every city has a channel of its own
   at: timestamp({ withTimezone: true }).notNull(),
   secs: real().notNull(),
   text: text().notNull().default(''),
-  strike: text({ enum: ['attack', 'hate', 'filth'] }), // null: nothing wrong with it
+  strike: text({ enum: ['attack', 'hate', 'filth', 'contact'] }), // null: nothing wrong with it
   why: text().notNull().default(''), // for the admin, in Greek
   counts: boolean().notNull().default(true), // of a strike. Not one for what was said before they were cut off for the one before, and not one that an admin has taken back
   trouble: text(), // why it was not written down, or not checked

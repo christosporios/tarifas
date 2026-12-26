@@ -1,0 +1,114 @@
+{
+ "id": "fiesta5",
+ "colours": [
+  {
+   "name": "Moondust Silver",
+   "code": "61",
+   "hex": "#b9bcbe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.325,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Diamond White",
+   "code": "B3",
+   "hex": "#ecece4",
+   "finish": "solid",
+   "years": null,
+   "share": 0.178,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Panther Black",
+   "code": "D7",
+   "hex": "#1a1c20",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.119,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Colorado Red",
+   "code": "K1",
+   "hex": "#b0141c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.089,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Ink Blue",
+   "code": "3CYC",
+   "hex": "#17365a",
+   "finish": "metallic",
+   "years": "2003-2005",
+   "share": 0.079,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Imperial Blue",
+   "code": "H",
+   "hex": "#16376c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Magnum Grey",
+   "code": "2MWE",
+   "hex": "#565b61",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Amparo Blue",
+   "code": "A",
+   "hex": "#3f74a0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Vitro",
+   "code": "3HRC",
+   "hex": "#b3c1ba",
+   "finish": "metallic",
+   "years": "2003-2005",
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Light green (name not found)",
+   "code": null,
+   "hex": "#8f9a6a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "photo"
+  },
+  {
+   "name": "Honour Green",
+   "code": "2KWC",
+   "hex": "#2f453c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  },
+  {
+   "name": "Aquamarine Frost",
+   "code": "L0",
+   "hex": "#a3bdb6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/027/fiesta/2003.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2003; hex from its swatches. The yellow-green of our photo (an Australian car) matches no name in the list, so whether Europe had it is not known. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

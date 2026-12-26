@@ -88,6 +88,40 @@ export const SMALL = LEVEL === 'phone' || LIGHT;
 /** Safari, and every browser on iPhones and iPads: shaders that are asked for while the rest still loads cost it its graphics. On 24 Dec 2026 a Mac lost them
     that way half a minute into the loading, at every level it tried, as iPhones had. And a page on an iPhone gets little memory, and loses them too when it wants much at once. */
 export const APPLE = /^Apple/.test(globalThis.navigator?.vendor) || (SMALL && /iP(hone|ad|od)|Mac/.test(globalThis.navigator?.platform));
+const search = new URLSearchParams(globalThis.location?.search), stored = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+};
+const LOST = 'tarifas-lost', WITHOUT = 'tarifas-without', MONTH = 30 * 86400e3;
+/** What a machine can go without, the likeliest to blame first. plates: number plates and badges on the cars (actors/plates.js, makes.js). hands: the driver's new ones, in whose place come those of before (cab/clay).
+    Every machine begins with all of it, whatever it is called and however old it is. One that loses its graphics just after the start goes without the first of these that it had, for a month, and when that was not
+    enough without the next one as well. So whatever is new and heavy on the graphics belongs in here, with something lighter in its place: we do not have the phones to try it on.
+    On the evening of 25 Dec 2026 some iPhones lost them within seconds of the first pictures, at every start and at every level, and before that the same ones drove for hours. For a night this went by the version of iOS. */
+const PARTS = ['plates', 'hands'];
+const gave = stored(WITHOUT) || { plates: stored('tarifas-elder') }; // that night's mark: whoever has it lost them with the plates, and before there were hands to lose them with
+const tried = search.get('without');
+/** Only for now, and against the rule above: iPhones from before iOS 27 begin without any of them. On the morning of 26 Dec 2026 they began with everything for two hours, and two of the eight that drove lost their graphics
+    within seconds of driving off, and their drivers did not come back to see that the game had put itself right. Of the nine with iOS 27 none did. */
+const dated = SMALL && APPLE && !/(Version\/|OS )(2[7-9]|[3-9]\d)[._]/.test(globalThis.navigator?.userAgent);
+/** Without which of them this page goes. ?without=plates,hands to see it, and ?without= for all of it. */
+export const without = PARTS.filter((k) => (tried === null ? dated || Date.now() - gave[k] < MONTH : tried.split(',').includes(k)));
+export const PLATES = !without.includes('plates'), HANDS = !without.includes('hands');
+/** The graphics went a moment ago, and a phone gives none for a while then, however often the page is loaded. */
+export const spent = Date.now() - stored(LOST) < 600e3;
+/** The graphics are gone. early: just after the start, so it was not the memory that ran full bit by bit. Returns what the machine goes without from the next time on, or nothing if that is not it. */
+export function shed(early) {
+  const next = early && tried === null && PARTS.find((k) => !without.includes(k));
+  try {
+    localStorage.setItem(LOST, Date.now());
+    if (next) localStorage.setItem(WITHOUT, JSON.stringify({ ...gave, [next]: Date.now() }));
+  } catch {
+    return;
+  }
+  return next || undefined;
+}
 /** The start waits only for the shaders of the first picture, and the rest comes while one drives. All of them take an iPhone half a minute on a first
     visit. Half of the iPhones tried it on 24 Dec 2026: ready after 22 s and not 38, and none lost its graphics. */
 // Macs with Chrome wait for them longest of all computers: 9 s and not 14. Half of those with Windows tried it that night, too, and were ready after 14 s with it and without (21 first visits each).
@@ -114,20 +148,27 @@ export const FILM = half('film');
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */
 export const LEAN = SMALL || LEVEL === 'low';
 
-const AGAIN = 'tarifas-again';
-/** Why the page has just started over by itself: 'card' for the graphics, 'late' for the same once more, because a phone gave none so soon after, 'map' because there is a newer one, 'update' because they asked for what is new in the game, or nothing if it has not. */
-export const restarted = (() => {
+/** Cars as they really are (actors/models.js). ?cars=0: the ones from before. Or only some of them: ?cars=golf4,yaris. Their one shader has the number plates and badges in it, so whoever goes without those has the cars of before. */
+export const REAL_CARS = PLATES ? (search.get('cars') || '1').replace(/^0$/, '') : '';
+
+const AGAIN = 'tarifas-again', GOING = 'tarifas-going';
+const once = (key) => {
   try {
-    const was = sessionStorage.getItem(AGAIN);
-    sessionStorage.removeItem(AGAIN);
+    const was = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
     return was;
   } catch {
     return null;
   }
-})();
-export function restart(why = 'card') {
+};
+/** Why the page has just started over by itself: 'card' for the graphics, 'late' for the same when the machine had none to give for a minute, 'map' because there is a newer one, 'update' because they asked for what is new in the game, or nothing if it has not. */
+export const restarted = once(AGAIN);
+/** And whether they were on the road then, or in the queue: they did not ask for that, so they are taken back there without a press. */
+export const goesOn = !!once(GOING);
+export function restart(why = 'card', going = false) {
   try {
     sessionStorage.setItem(AGAIN, why);
+    if (going) sessionStorage.setItem(GOING, 1);
   } catch {}
   location.reload();
 }

@@ -1,5 +1,7 @@
 // How somebody gets from the menu to the street: a licence from the city server, or a place in its queue until one is free. And how they lose it.
+import { CITY } from '#here';
 import { FLAG } from '../actors/others.js';
+import { SIGNS, depart } from '../cities/signs.js';
 import { BOTH } from './flow.js';
 import { Sheets } from '../ui/sheet.js';
 import { Line } from './line.js';
@@ -24,7 +26,6 @@ export class Licence {
   constructor(game, door, { move, on, off, buy }) {
     Object.assign(this, { g: game, door, move, on, off, buy });
     this.state = 'out'; // calling, wait, offer, drive
-    this.licences = 20;
     this.said = this.alive = this.struck = 0;
     this.ears = null; // how many others would hear us on the wireless, if the city has said so
     this.felt = new Map(); // other cabs, and when we last felt them
@@ -33,7 +34,12 @@ export class Licence {
     door.onGo = (also) => this.pressed(also);
     door.onBuy = (what) => this.state === 'wait' && this.pay(what);
     door.onCode = (text) => this.code(text);
-    door.onBack = () => (this.line.leave(), location.reload());
+    door.onBack = (to) => {
+      this.line.leave();
+      if (!to) return location.reload();
+      depart(CITY.id, to), game.hud.onUse?.('to ' + to);
+      location.href = SIGNS[to].path;
+    };
   }
   /** We have run into another cab, or it into us: its driver should feel it as well. */
   ran({ by, way, force }) {
@@ -58,6 +64,7 @@ export class Licence {
     this.at = at;
     this.state = 'calling';
     this.waited = false;
+    this.why = null;
     this.door.calling();
     this.late();
     this.line.known = this.doubted = false; // a page can be open for days, and a code runs out or comes meanwhile
@@ -82,7 +89,7 @@ export class Licence {
     this.door.close();
     extra?.begin();
   }
-  /** Goes to pay, to be in at once. what: 'fine', or which of the plain ones. The city keeps the place in the queue meanwhile. */
+  /** Goes to pay, to be in at once. what: the finer one, { fine: true, cents }, or which of the plain ones. The city keeps the place in the queue meanwhile. */
   async pay(what) {
     if (this.paying) return;
     this.paying = what;
@@ -101,12 +108,16 @@ export class Licence {
     return wrong;
   }
   get sale() {
-    const { passes, fine, plain } = this.g.fares.talk.can;
-    return passes ? { passes, fine, plain, busy: this.paying, wrong: this.wrong } : null;
+    const { passes, fine, plain, paid } = this.g.fares.talk.can;
+    return passes && !paid ? { passes, fine, plain, busy: this.paying, wrong: this.wrong } : null;
   }
   late() {
     clearTimeout(this.lateT);
-    this.lateT = setTimeout(() => this.state === 'calling' && this.door.calling(true), PATIENCE);
+    this.lateT = setTimeout(() => this.state === 'calling' && (this.door.calling(true), this.kept('line')), PATIENCE);
+  }
+  /** For the notes: they have pressed the button, and it is not the queue that keeps them from the street. */
+  kept(why) {
+    if (why !== this.why) this.g.record.note('kept out', { why: (this.why = why) });
   }
   take() {
     if (this.state !== 'offer') return;
@@ -138,13 +149,14 @@ export class Licence {
       if (g.traffic.shared) trams()?.told(m.trams, m.now / 1000); // as long as the cars are our own, so are the trams
       return g.clock.heard(m.now), g.others.hear(m), door.cabs(m.cabs);
     }
-    if (m.t === 'set') return (this.licences = m.licences), (this.ears = m.ears ?? this.ears), this.more(m.radio || 0), this.extra?.show(), m.thanks && this.extra?.thanks(); // in here, not as word of its own: a page from before would take that for somebody who speaks
+    if (m.t === 'set') return (this.ears = m.ears ?? this.ears), this.more(m.radio || 0), this.extra?.show(), m.thanks && this.extra?.thanks(); // in here, not as word of its own: a page from before would take that for somebody who speaks
     if (m.t === 'up') return clearTimeout(this.cutT), clearTimeout(this.lateT), this.state === 'calling' && door.calling(), g.hud.cut(false), this.paying && this.line.say({ t: 'pay', on: true }), this.extra?.again();
     if (m.t === 'down') return this.down();
     if (m.t === 'warn') return g.hud.warn(m.secs);
     if (m.t === 'wait') {
       if (this.state === 'drive') this.stop();
-      if (!m.soon && !this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta });
+      if (m.soon) this.kept('restart');
+      else if (!this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta, ...(m.pass && { pass: true }) });
       (this.state = 'wait'), (this.waited ||= !m.soon), (this.last = m);
       if (g.fares.talk.can.paid && !m.soon) this.doubt();
       this.still();
@@ -152,6 +164,7 @@ export class Licence {
     }
     if (m.t === 'offer') return this.offer(m);
     if (m.t === 'ad') return g.onair.hear(m);
+    if (m.t === 'new') return g.updates.hear(m.list), this.queued();
     if (m.t === 'seat' || m.t === 'back') {
       (this.dial = false), (this.goal = null); // whoever has just let us in knows nothing of our radio, nor of our passenger
       if (g.fares.talk.can.paid) g.fares.talk.changed(); // or what they have
@@ -160,6 +173,7 @@ export class Licence {
     }
     if (m.t === 'out') {
       if (this.state === 'drive') this.stop();
+      else this.kept(m.why);
       this.state = 'out';
       g.fares.talk.check(null);
       return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until);
@@ -194,7 +208,7 @@ export class Licence {
   paint() {
     const { door, extra } = this, { talk } = this.g.fares, offer = this.state === 'offer';
     talk.check(offer && !this.knows ? door.ear : null); // time to see whether the microphone works
-    if (this.state === 'wait') return door.waiting(this.last, this.licences, extra?.waiting, this.sale, !!talk.can.paid);
+    if (this.state === 'wait') return door.waiting(this.last, extra?.waiting, this.sale, !!talk.can.paid, this.g.updates.next);
     if (!offer || this.knows) return;
     door.offer(this.offered, this.paid, talk.can.paid?.code, talk.plain, !!read());
     if (!this.loaded) door.progress(this.done || 0);
@@ -274,10 +288,11 @@ export class Licence {
 
   /** Every frame. */
   update() {
-    const { car, clock, fares, others, record, sound } = this.g, now = performance.now();
+    const { car, clock, fares, moutza, others, record, sound } = this.g, now = performance.now();
     if (this.state === 'drive' && !this.started && this.loaded) this.begin();
     if (this.state === 'offer' && this.until !== null && this.left !== this.shown) this.door.hurry((this.shown = this.left));
     this.horn ||= !!sound.h;
+    this.palm ||= !!moutza?.out;
     this.extra?.update();
     if (this.state !== 'drive' || !this.started || !this.line.up) return;
     if (record.input > this.alive && now - this.alive > ALIVE) (this.alive = now), this.line.say({ t: 'alive' });
@@ -287,8 +302,8 @@ export class Licence {
     if (now - this.said < EVERY) return;
     this.said = now;
     const turn = this.g.flash.side || (Math.abs(car.steer) > 0.2 && Math.abs(car.v) < 9 ? Math.sign(car.steer) : 0); // who does not touch the stalk still shows where they turn
-    this.line.say([+car.x.toFixed(2), +car.z.toFixed(2), +car.h.toFixed(3), +car.v.toFixed(2), (fares.ride && FLAG.ride) | (car.braking && FLAG.brake) | ((turn < 0 || turn === BOTH) && FLAG.left) | (turn > 0 && FLAG.right) | (this.horn && FLAG.horn), Math.round(clock.frame), ...(Math.abs(car.gaze - car.h) > 0.3 ? [+car.gaze.toFixed(2)] : [])]);
-    this.horn = false;
+    this.line.say([+car.x.toFixed(2), +car.z.toFixed(2), +car.h.toFixed(3), +car.v.toFixed(2), (fares.ride && FLAG.ride) | (car.braking && FLAG.brake) | ((turn < 0 || turn === BOTH) && FLAG.left) | (turn > 0 && FLAG.right) | (this.horn && FLAG.horn) | (this.palm && FLAG.palm), Math.round(clock.frame), ...(Math.abs(car.gaze - car.h) > 0.3 ? [+car.gaze.toFixed(2)] : [])]);
+    this.horn = this.palm = false;
   }
   get away() {
     return performance.now() - this.g.record.input > AWAY;

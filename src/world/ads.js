@@ -2,7 +2,9 @@
 // are blank, and when it does not come within a second and a half the game's own twelve go up. Uploaded pictures get a little longer, and until then the game's
 // own hang alone. The rules are in posters.js.
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { SMALL } from '../level.js';
+import { free, once } from './free.js';
 import { H, MOST, POSTERS, W, hang, vacant } from './posters.js';
 
 const w = SMALL ? W / 2 : W, h = SMALL ? Math.floor(H / 2) : H, OWN = POSTERS.map((p) => p.id);
@@ -16,8 +18,7 @@ function sheet(data, wide, high, layers) {
   t.anisotropy = 8;
   t.generateMipmaps = true;
   t.needsUpdate = true;
-  t.onUpdate = () => ((t.image.data = null), (t.onUpdate = null)); // the card has it now
-  return t;
+  return once(t);
 }
 /** For the material: the pictures, how many take turns, which hangs at Syntagma, which round Exarchia, and how far those with a percentage reach. */
 export const adverts = { tAds: { value: sheet(new Uint8Array([226, 223, 214, 255]), 1, 1, 1) }, uAds: { value: new THREE.Vector3(1, -1, -1) }, uCut: { value: new Array(MOST).fill(0) } };
@@ -33,11 +34,13 @@ async function putUp(on, parts, files = new Map()) {
     g.save();
     g.scale(w / W, h / H);
     if (got) g.drawImage(got, 0, 0, W, H), got.close();
-    else (own?.draw || vacant)(g);
+    else (own?.draw || vacant)(g, CITY.of);
     g.restore();
     const d = g.getImageData(0, 0, w, h).data;
     for (let y = 0; y < h; y++) data.set(d.subarray(y * row, (y + 1) * row), (l * h + h - 1 - y) * row);
+    free(d);
   }
+  free(c);
   adverts.tAds.value.dispose();
   adverts.tAds.value = sheet(data, w, h, layers.length);
   adverts.uAds.value.set(turns, syntagma, exarchia);

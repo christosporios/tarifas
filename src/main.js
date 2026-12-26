@@ -1,22 +1,25 @@
 import * as THREE from 'three';
+import { CITY, ROADS } from '#here';
+import { LOOK } from '#look';
+import { remember } from './cities/signs.js';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { makeMaterials, U } from './world/materials.js';
 import { Sky } from './world/sky.js';
 import { City } from './world/city.js';
+import { ended } from './world/hills-shape.js';
 import { Headlights } from './world/headlights.js';
 import { Weather } from './world/weather.js';
 import { Signals } from './world/signals.js';
 import { Gleam } from './world/gleam.js';
 import { Glints } from './world/glints.js';
 import { Landmarks } from './world/landmarks.js';
-import { addMonuments } from './world/monuments.js';
-import { dressSyntagma } from './world/syntagma.js';
-import { dressOmonoia } from './world/omonoia.js';
 import { addMetro } from './world/metro.js';
 import { Trams } from './actors/trams.js';
 import { View } from './view.js';
 import { Cabin, EYE } from './cab/cabin.js';
+import * as flesh from './cab/flesh.js';
+import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
 import { CELL, CENTRE, SOUTH } from '../tools/geo.mjs';
 import { heads, South } from './south.js';
@@ -27,19 +30,20 @@ import { Fares } from './game/fares.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
 import { LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
-import { paintOf, TAXI, Vehicles } from './actors/vehicles.js';
+import { FIRST_CARS, paintOf, TAXI, Vehicles } from './actors/vehicles.js';
 import { Traffic } from './actors/traffic.js';
 import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, FEW, FILM, LEAN, LEVEL, LEVELS, lower, restart, restarted, SMALL } from './level.js';
+import { APPLE, BELOW, FEW, FILM, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, shed, SMALL, spent, without } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
 import { Pad } from './ui/pad.js';
 import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
+import { HINT } from './game/coffee.js';
 import { Licence } from './game/licence.js';
 import { OnAir } from './game/onair.js';
 import { First } from './game/first.js';
@@ -52,7 +56,7 @@ import { Updates } from './game/updates.js';
 import { Shop } from './game/shop.js';
 import { Streets } from './game/streets.js';
 import { Record } from './game/record.js';
-import { ahead, AWAY, BEHIND, done, steps, warmUp } from './warm.js';
+import { ahead, AWAY, BEHIND, done, handEarly, steps, warmUp } from './warm.js';
 import { breathe, hushed, inSteps } from './breathe.js';
 import { arriving, early, load, sure } from './files.js';
 import { MBPS, PHOTOS } from './world/photo.js';
@@ -60,6 +64,7 @@ import { Street } from './street/index.js';
 import { Smoke } from './cab/smoke.js'; // smoking
 import { Dial } from './cab/dial.js';
 import { Freddo } from './cab/freddo.js';
+import { Moutza } from './cab/moutza.js';
 import { Cross } from './cab/cross.js';
 import { Better } from './cab/better.js';
 import { Own } from './cab/own.js';
@@ -71,7 +76,10 @@ const DATE = (DEBUG && Date.parse(params.get('date') + '+02:00')) || undefined; 
 const Q = LEVELS[LEVEL];
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
-early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+flesh.soon(HANDS ? driver.woman : null);
+const hand = flesh.arrives(); // also for who drives with the hands of before: other drivers may put theirs out of the window
+hand.catch(() => {}); // heard further down
 
 const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
 const root = document.getElementById('ui');
@@ -84,12 +92,11 @@ record.look = () => ({ stage, ...silent() }); // whoever leaves before there is 
 const hud = new Hud(root);
 const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()), first: (what) => record.note('pad', what) })); // it works in the menu already
 const was = recall(); // the shift to go back to, if there is one
-hud.onUse = (what) => record.use(what);
+hud.onUse = (what) => (what === 'sale deal' ? record.note('less', { opened: true }) : record.use(what));
 hud.onPress = (fit) => record.note('press', { early: !fit });
 const follow = new Follow(record, (on) => hud.follow(on));
 hud.follows = !follow.opened;
 const updates = new Updates(record, (what) => hud.update(what), !!was);
-record.onUpdates = (list) => updates.hear(list);
 hud.onUpdate = () => {
   const { late } = updates.on || {};
   updates.open();
@@ -98,6 +105,8 @@ hud.onUpdate = () => {
 hud.onFollows = () => follow.seen('load');
 hud.onFollow = (at) => follow.open(at);
 hud.menu((again) => enter(again), was);
+if (goesOn) void hud.mn.press(true);
+let onWay = () => !!hud.mn?.going; // on the road or in the queue, or on the way there
 listen(() => record.use('full screen'));
 // what the menu says depends on whether they will talk, and the city takes a while to load. Whoever brings a pass will, and hands it in after that
 if (/[?&](k|pay|code)=/.test(location.search)) hud.talks({ think: true });
@@ -111,33 +120,37 @@ const share = () => 0.35 * arriving.share + 0.03 * Math.min(5, Object.keys(took)
 let nearby = 0;
 const meter = setInterval(() => hud.progress(Math.min(0.99, share())), 200);
 
-const canvas = document.getElementById('view');
+let canvas = document.getElementById('view');
 /** The page cannot become a game: it says so, and nothing further down runs. */
 const stuck = (why, where, e) => (record.fault(where, e), hud.broken(why), new Promise(() => {}));
 const got = (loading) => loading.catch((e) => stuck('net', 'loading', e));
-/** The streets where the shift begins: on Amalias, or where it stopped. */
-const AMALIAS = { x: 73, z: 40 }, nav = new Nav(), pieces = new Pieces(nav);
+/** The streets where the shift begins: in the middle of the city, or where it stopped. */
+const { start: FIRST } = ROADS, nav = new Nav(), pieces = new Pieces(nav);
 pieces.onMissed = (e) => record.fault('loading', e);
 /** Nothing stops a cab where the map ends, and out there no street would ever load: such a shift goes on from the last streets, on the way back into town. */
 const M = 250, nearIn = ({ x0, z0, nx, nz }, x, z) => ({ x: Math.min(Math.max(x, x0 + M), x0 + (nx - 1) * CELL - M), z: Math.min(Math.max(z, z0 + M), z0 + (nz - 1) * CELL - M) });
 const inTown = ({ x, z }) => {
-  const [at] = [CENTRE, SOUTH].map((s) => nearIn(s, x, z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), there = at.x === x && at.z === z;
+  const [at] = [CENTRE, SOUTH].filter(Boolean).map((s) => nearIn(s, x, z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), there = at.x === x && at.z === z;
   return { ...at, side: !there ? 1500 : SMALL ? 500 : 700 }; // how far the side streets come before one can drive: a strong computer shows more of the city
 };
 const inside = (x, z) => { const at = inTown({ x, z }); return at.x === x && at.z === z; };
-const start = inTown(was?.spot || AMALIAS), streets = pieces.begin(start, was?.spot?.ride?.dest);
+const start = inTown(was?.spot || FIRST), streets = pieces.begin(start, was?.spot?.ride?.dest);
 const sights = load('pieces/landmarks.json', 'json', (all) => new Landmarks(all)).then((l) => (l.ask(start, Q.skyline), l));
 for (const l of [streets, sights]) l.catch(() => {}); // heard further down
 let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-} catch (e) {
-  // A phone that has just taken the graphics back gives the next page none for a while. On 25 Dec 2026 an iPhone did so six times: nothing for 15 seconds, and something again from the 17th on. Whoever held
-  // it pressed «Ξανά» a dozen times, and read about a switch that no phone has. So one more try by itself, and after that what else may help
-  const soon = SMALL && restarted === 'card';
-  if (soon) setTimeout(restart, 18_000, 'late');
-  await stuck(!SMALL ? 'flat' : soon ? 'spent' : 'none', 'picture', e);
+// A machine that has just taken the graphics back gives the next page none for a while: on 25 Dec 2026 an iPhone gave nothing for 15 seconds, others for up to 75. The rest loads meanwhile, and we ask again
+for (const long = restarted === 'card' || restarted === 'late' || spent ? 100e3 : 0; !renderer; ) {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  } catch (e) {
+    if (performance.now() > long) hud.waits(), await stuck(SMALL ? 'none' : 'flat', 'picture', e);
+    if (!hud.wt) record.fault('picture', e), hud.waits('spent');
+    await new Promise((ok) => setTimeout(ok, 4000));
+    const fresh = canvas.cloneNode(); // the old one keeps what it was refused
+    canvas.replaceWith(fresh), (canvas = fresh);
+  }
 }
+hud.waits();
 // asked for now, while the card has nothing to do: later the page would stand still until it has finished what it has
 for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear']) renderer.extensions.has(n);
 // Firefox does not have it: there the page stands still for each shader, and what should come while one drives would stop the cab every time
@@ -146,7 +159,7 @@ renderer.toneMapping = THREE.AgXToneMapping;
 {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   const card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
-  record.note('picture', { level: LEVEL, ...(few && { few: true }), card });
+  record.note('picture', { level: LEVEL, ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
   // Firefox can hide what the card can do, against sites that recognise people by it, and then lets no shader have more than 8 of these: ours take up to 13, and the cars, the people and the walls were all missing. No real card has fewer than 15
@@ -159,17 +172,24 @@ renderer.debug.onShaderError = (gl, program, ...shaders) => {
   const name = renderer.info.programs.find((p) => p.program === program)?.cacheKey.split(',').pop(); // as given to `lit`
   record.fault('picture', 'shader: ' + [/^[\w-]+$/.test(name) && name, gl.getProgramInfoLog(program), ...shaders.map((s) => gl.getShaderInfoLog(s))].map((s) => s?.replace(/\0/g, '').trim()).filter(Boolean).join(' / '));
 };
-// The graphics card can take everything back, and what it held cannot be sent to it twice: the page starts over, and the shift goes on from the menu.
-let front = 0, began = Infinity, gone = 0; // since when the page is in sight, and the game ready; and how many times that has happened: some never stop
+// The graphics card can take everything back, and what it held cannot be sent to it twice: the page starts over, and the shift goes on where it was.
+let front = 0, began = Infinity, seen = 0, gone = 0; // since when the page is in sight, and the game ready; how many seconds of it have been drawn; and how many times that has happened: some never stop
+const EARLY = 60, WAITS = 60e3; // of those seconds, and milliseconds until the page starts over without having heard that there are graphics again
 document.addEventListener('visibilitychange', () => (front = performance.now()));
 canvas.addEventListener('webglcontextlost', () => {
   const now = performance.now(), { textures, geometries } = renderer.info.memory;
   record.fault('picture', 'context lost');
-  if (!gone++) record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), textures, geometries });
-  // phones take it from a page left in the background. Otherwise this was too much for the machine.
-  if (document.hidden) document.addEventListener('visibilitychange', () => restart(), { once: true });
-  else if ((front && now - front < 5000) || lower() || now - began > 30_000) restart();
-  else hud.broken();
+  if (gone++) return;
+  // phones take it from a page left in the background. Otherwise this was too much for the machine: just after the start it goes without the next part from now on, and later on, or with none left, there is less of everything
+  const away = document.hidden || (front && now - front < 5000), less = away ? undefined : shed(began < Infinity && seen < EARLY);
+  record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), seen: Math.round(seen), ...(less && { less }), textures, geometries });
+  if (!away && !less && !lower() && now - began < 30_000) return hud.broken();
+  const again = (why) => (document.hidden ? document.addEventListener('visibilitychange', () => restart(why, onWay()), { once: true }) : restart(why, onWay()));
+  if (away) return again('card');
+  // Until there are graphics again a new page would get none either. This one keeps the line to the city meanwhile, and with it the cab or the place in the queue
+  canvas.addEventListener('webglcontextrestored', () => again('card'), { once: true });
+  setTimeout(again, WAITS, 'late');
+  setTimeout(() => (hud.waits(onWay() ? 'lost' : 'spent'), began < Infinity && sound.pause(true)), 700); // a computer has them back at once
 });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -180,7 +200,7 @@ record.full = onCard;
 const scene = new THREE.Scene();
 scene.matrixAutoUpdate = false; // or all that stands in it counts as moved, in every picture
 const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.35, 40000);
-const mats = await got(makeMaterials(scene, camera, Q.shadow)), photos = got(mats.full ?? Promise.resolve());
+const mats = await got(makeMaterials(scene, camera, Q.shadow)), photos = got(handEarly(renderer, mats.large));
 next('cabin');
 const view = new View(renderer, scene, camera, Q, mats.csm);
 if (view.eyes) view.eyes.onOdd = (all, at) => (record.fault('picture', all ? 'not a number' : 'not a number, for a moment'), at && record.note('dot', at)); // one such dot spreads: the picture stays black, or a part of it flashes
@@ -188,7 +208,7 @@ const sky = new Sky(renderer, scene, mats.csm);
 view.sky = sky;
 const headlights = new Headlights(scene);
 const cabin = new Cabin(view);
-await inSteps(cabin.build());
+await inSteps(cabin.build(HANDS && (await got(hand))));
 const lean = LEAN && lighter(cabin.scene, 0.0007); // less than a pixel, at arm's length
 hud.onDriver = (woman) => cabin.dress(woman);
 view.glass = cabin.glass;
@@ -210,6 +230,7 @@ shaders();
 nav.tell(clock.moment);
 if (NEW) ambient.init(renderer, city.grid, sky, city.H), (ambient.roofed = (x, z) => city.roofed(x, z));
 const vehicles = new Vehicles(mats);
+if (REAL_CARS) await vehicles.load();
 await inSteps(vehicles.build());
 city.parked = (...a) => vehicles.parked(...a);
 city.lods.push(...vehicles.parkedLods(scene, Q.near));
@@ -244,12 +265,9 @@ landmarks.enter(scene, mats);
 await landmarks.stand(start, Q.skyline);
 await breathe();
 shaders();
-addMonuments(scene, city, mats, landmarks.all);
-await breathe();
+for (const { y, solid } of landmarks.all) for (const w of solid || []) city.wall([...w, y + 8]); // those of them that the map's own outlines leave open
 next('dress');
-city.dressing = await inSteps(dressSyntagma(scene, city, mats));
-await breathe();
-city.dressing.glows.push(...dressOmonoia(scene, city, mats));
+await LOOK.dress?.(scene, city, mats, landmarks.all);
 await breathe();
 const metro = await got(addMetro(scene, city, mats, nav));
 city.lods.push(metro);
@@ -265,7 +283,7 @@ const sound = new Sound();
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
 const map = new PaperMap(root, nav, pieces, car);
 
-const game = { record, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
+const game = { record, updates, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
@@ -273,13 +291,15 @@ record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silen
 next('life');
 const street = (game.street = new Street({ scene, camera, mats, vehicles, sky, ...game }, LEVEL));
 shaders();
-await inSteps(street.build());
+await inSteps(street.build(await got(hand)));
+hud.onAway = (k) => street.onward.off(k); // only now: on a phone one can press the signs before there is a street
 shaders();
 const smoke = (cabin.smoker = new Smoke(game)); // smoking: now and then the driver lights one, and on F
 await breathe();
 const cross = (cabin.crosser = new Cross(game, smoke.fingers));
 const freddo = (cabin.drinker = new Freddo(game, cross.fingers)); // now and then a sip, and on J
 const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the radio
+const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const own = new Own(game, view); // and what the driver has bought for it
 hud.stats(fares);
@@ -296,9 +316,10 @@ hud.onKeys = async (keys) => {
   if (!wrong) hud.talks(fares.talk.can);
   return wrong;
 };
-hud.onCode = async (text) => {
+hud.onCode = async (text, renew) => {
   const wrong = await fares.talk.redeem(text);
   if (!wrong) hud.talks(fares.talk.can);
+  if (!wrong && renew) licence.line.renew();
   return wrong;
 };
 hud.onTill = (is, more) => record.note('till', { is, ...more });
@@ -335,34 +356,40 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
   b.addEventListener('click', open); // and with one, not before it: it would press whatever has opened under the finger
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+others.onPalm = (c) => street.palms.show(c);
 traffic.onHonk = others.onHorn = (c) => sound.toot(Math.hypot(c.x - car.x, c.z - car.z));
 people.onScare = (p) => sound.say('Έι! Πρόσεχε!', castFor(p), true);
 
 function onRoad({ e, s }) {
+  if (car.land(nav, { e, s })) return;
   const [x, z, dx, dz] = nav.at(e, s, 1), off = e.fwd.at(-1); // the lane by the kerb
   car.place(x - dz * off, z + dx * off, Math.atan2(dz, dx));
 }
-/** Out of a place that the driver does not get out of (tips.js): onto the nearest road where nobody stands. by: what holds them. In the traffic they are on one, so a bit further on; and what holds without touching is a slope, and an avenue has none. */
+game.ended = ended;
+/** Out of a place that the driver does not get out of (tips.js): onto the nearest road where nobody stands. by: what holds them. In the traffic they are on one, so a bit further on; and what holds without touching is a slope, and an avenue has none.
+    Where the map has ended ('map') it is one of the last streets, on the way back into town. */
 game.free = (by) => {
-  const jam = by === 'car', all = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid], { x, z, h } = car, ok = (e) => (by ? e.cls < 5 : e.main) && !nav.shut.off(e);
+  const jam = by === 'car', out = by === 'map', all = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid], { h } = car, { x, z } = out ? inTown(car) : car, clear = (x, z) => !all.some((m) => Math.hypot(m.x - x, m.z - z) < 8 + m.len / 2), ok = (e) => (out ? homeward(e) : by ? e.cls < 5 : e.main) && !nav.shut.off(e);
   for (const R of jam ? [20, 35, 55, 80] : [0, 12, 25, 45, 70, 120])
     for (let k = 0; k < (R ? 8 : 1); k++) {
-      const a = h + (k * Math.PI) / 4, q = nav.nearest(x + Math.cos(a) * R, z + Math.sin(a) * R, R ? 30 : 60, ok);
-      if (!q || all.some((m) => Math.hypot(m.x - q.x, m.z - q.z) < 8 + m.len / 2) || (jam && Math.hypot(q.x - x, q.z - z) < 12)) continue;
-      onRoad(q);
-      return true;
+      const a = h + (k * Math.PI) / 4, q = nav.nearest(x + Math.cos(a) * R, z + Math.sin(a) * R, out ? 1500 : R ? 30 : 60, ok);
+      if (q && !(jam && Math.hypot(q.x - x, q.z - z) < 12) && car.land(nav, q, clear)) return true;
     }
   return false;
 };
-/** A new shift starts in Syntagma: on Amalias, the square to the left and Parliament to the right. */
-function atSyntagma() {
-  onRoad(nav.nearest(AMALIAS.x, AMALIAS.z, 60, (q) => q.main && /Αμαλίας/.test(nav.names[q.name]?.[0]) && !nav.shut.off(q)) || nav.nearest(0, 0, 200, (q) => q.main && !nav.shut.off(q)));
+/** Where a new shift starts, until the city says where: in Athens in Syntagma. */
+function atFirst() {
+  onRoad(nav.nearest(FIRST.x, FIRST.z, 60, (q) => q.main && nav.names[q.name]?.[0] === FIRST.street && !nav.shut.off(q)) || nav.nearest(0, 0, 200, (q) => q.main && !nav.shut.off(q)));
+}
+/** Does a street lead back into town? */
+function homeward(e) {
+  const [x, z, dx, dz] = nav.at(e, e.len / 2, 1);
+  return e.main && inside(x, z) && x * dx + z * dz < 0;
 }
 /** See `inTown`. */
 function backInTown(x, z) {
   if (inside(x, z)) return false;
-  const back = (e) => { const [ex, ez, dx, dz] = nav.at(e, e.len / 2, 1); return e.main && inside(ex, ez) && ex * dx + ez * dz < 0; };
-  const from = inTown({ x, z }), road = nav.nearest(from.x, from.z, 1500, back);
+  const from = inTown({ x, z }), road = nav.nearest(from.x, from.z, 1500, homeward);
   if (road) onRoad(road);
   return !!road;
 }
@@ -383,7 +410,7 @@ async function toSouth(spot, gone) {
 }
 if (was?.spot) await toSouth(was.spot);
 if (was?.spot) asItWas(was.spot);
-else atSyntagma();
+else atFirst();
 
 // ---- controls
 const keys = new Set();
@@ -436,24 +463,38 @@ hud.onVolume = (to) => volume(0, to);
 /** With thumbs there is one button for all of it: the first press shows what is on and how loud, the next ones change the station. */
 const radioButton = () => (!station?.st || hud.tuner ? nextStation() : tuner());
 const light = () => (tips.used('smoke'), smoke.ask() || hud.toast('Τσιγάρο, μόλις αδειάσει το χέρι σας'));
-const sip = () => freddo.ask() || hud.toast(freddo.day ? 'Φρέντο, μόλις αδειάσει το χέρι σας' : 'Καφέ τέτοια ώρα; Το πρωί πάλι');
+const sip = () => {
+  const now = freddo.ask();
+  if (freddo.empty) hud.toast(HINT, 6);
+  else if (!now) hud.toast(freddo.day ? 'Φρέντο, μόλις αδειάσει το χέρι σας' : 'Καφέ τέτοια ώρα; Το πρωί πάλι');
+};
 /** The receipt, for a friend, while it is there. After a good talk its film (src/clip) comes first, and for half of the players after every ride. */
 async function send(paper) {
-  const { slip } = fares, clip = paper !== true && slip?.clip;
-  if (!slip || !playing || door.open || hud.card) return;
+  const { slip } = fares, clip = paper !== true && slip?.clip, end = performance.now() + PATIENT;
+  if (!slip || !playing || door.open || hud.card || hud.awaits) return;
   record.note('send', clip ? (clip.lines ? 'clip' : 'ride') : undefined);
   if (gaze.free) setLook(false); // the mouse is needed here
-  if (clip) {
-    const kit = await import('./clip/page.js').catch((e) => console.warn('[clip]', e.message));
-    if (kit && !hud.card) return kit.page(set, clip, { note: (what, more) => record.note(what, more), paper: () => send(true) });
-  }
-  const kit = await import('./ui/share.js').catch((e) => console.warn('[share]', e.message));
-  if (!kit) return hud.toast('Δεν έγινε. Δοκιμάστε ξανά σε λίγο.');
+  const note = (what, more) => record.note(what, more), film = clip && (await comes(filmPage, end)), kit = film || (await comes(sharePage, end));
   if (fares.slip !== slip) return; // it took so long that they are on their way: once it came two minutes later, in the middle of a ride
-  if (!hud.card) return kit.receipt(hud, slip, (what, more) => record.note(what, more));
+  if (!kit) return hud.toast('Δεν έγινε. Δοκιμάστε ξανά σε λίγο.');
+  if (!hud.card) return film ? film.page(set, clip, { note, paper: () => send(true) }) : kit.receipt(hud, slip, note);
+}
+const PATIENT = 12e3; // milliseconds that the code of those pages may take once somebody has pressed
+const filmPage = () => import('./clip/page.js'), sharePage = () => import('./ui/share.js');
+/** What get() brings, or nothing if it is not here by `end`. Meanwhile the button says that it loads: on a phone with a bad line it was pressed twelve times in ten seconds, and nothing moved (25 Dec 2026). */
+async function comes(get, end) {
+  const from = performance.now();
+  hud.loads(true);
+  const kit = await Promise.race([get().catch((e) => console.warn('[send]', e.message)), new Promise((ok) => setTimeout(ok, Math.max(0, end - from)))]), ms = Math.round(performance.now() - from);
+  hud.loads(false);
+  if (ms > 300) record.note('slow page', { ms, came: !!kit });
+  return kit;
 }
 hud.onSend = () => send();
-hud.onClip = () => void import('./clip/page.js').catch(() => {}); // there already when they press
+/** Its page is there already then when they press. film: there may be one. Then the small page comes too, for when the large one does not. */
+hud.onSoon = (film) => {
+  for (const get of film ? [sharePage, filmPage] : [sharePage]) get().catch(() => {});
+};
 const shop = new Shop(game, root);
 /** With thumbs the page to pay takes all of the screen, and the bank's app what memory there is. And a phone's own list of apps, over a receipt that is being sent, gets what the picture would take. */
 const paying = () => TOUCH && [shop.sheets, hud.mn?.sheets, licence.sheets].some((s) => s?.e && s.kind === 'till'), covered = () => paying() || (TOUCH && hud.card?.away);
@@ -471,7 +512,7 @@ function browse(from) {
   void shop.open(from);
 }
 hud.onShop = browse;
-const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, freddo: sip, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), tap: (e) => onGps(e, FINGER) && pressGps() });
+const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, freddo: sip, palm: () => moutza?.ask(), wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), tap: (e) => onGps(e, FINGER) && pressGps() });
 const first = (game.first = new First(game));
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
@@ -514,6 +555,7 @@ addEventListener('keydown', (e) => {
   if (/^(Digit|Numpad)0$/.test(e.code)) silence(); // beside the minus
   if (e.code === 'KeyF') light();
   if (e.code === 'KeyJ') sip();
+  if (/^(Digit|Numpad)5$/.test(e.code)) moutza?.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
   if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -1 : 1, keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');
   if (e.code === 'KeyP') void send();
@@ -611,7 +653,9 @@ const licence = (game.licence = new Licence(game, door, {
   buy: (what, from, sheets) => buy(hud, what, from, sheets, { on: 'Στην πόλη', renew: true }),
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
+onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
 function enter(again) {
+  remember(CITY.id); // the page of the game opens here the next time
   sound.start();
   void (touch ? settle() : resume()); // while the tap is fresh
   picked = again;
@@ -620,7 +664,7 @@ function enter(again) {
   ear?.close?.();
   licence.open(again ? was.spot : undefined);
 }
-const unhurried = [() => pieces.rest(), () => known.recall()]; // what comes once, as soon as somebody can drive
+const unhurried = [() => pieces.rest(), () => known.recall(), () => vehicles.improve(() => playing)]; // what comes once, as soon as somebody can drive
 /** The map has changed since this page was opened, and the streets that the cab needs now are only to be had together with the new one: the page starts over, and the shift goes on
     from the menu. Not twice in a row: whatever is wrong then, this does not help. */
 function renew() {
@@ -671,7 +715,7 @@ function goOn() {
 }
 /** The other choice in the menu. */
 hud.onAgain = (again) => {
-  void (again && was.spot ? go(was.spot, () => asItWas(was.spot)) : go(AMALIAS, atSyntagma));
+  void (again && was.spot ? go(was.spot, () => asItWas(was.spot)) : go(FIRST, atFirst));
 };
 
 // ---- frame
@@ -761,7 +805,7 @@ function look(dt, now, car, gaze) {
   }
   cabin.scene.visible = !(DEBUG && window.dbg?.eye);
   gleam.update(camera, [traffic.seenNow ?? traffic.cars, traffic.others], signals, car.roofed);
-  city.south?.sea?.shine(camera, city.around(car.x, car.z, 300), dt);
+  city.coast?.sea.shine(camera, city.around(car.x, car.z, 300), dt);
   view.rearCam.position.copy(REAR).applyQuaternion(car.quat).add(car.pos);
   view.rearCam.quaternion.copy(car.quat).multiply(back);
   view.rearCabCam.position.copy(REAR);
@@ -797,7 +841,7 @@ function tick(dt, now) {
   else if (playing) (input.gas = input.steer = 0), (input.hand = true); // reads something on the black screen, or the sign that a strike brings
   else input.gas = input.brake = input.steer = 0;
 
-  car.update(dt, input, weather.wet, [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid]);
+  car.update(dt, input, weather.wet, [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid]);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, input), h.by && licence.ran(h);
   if (car.kerb) sound.kerb(car.kerb), pad.shake(car.kerb * 0.3, 70), (car.kerb = 0);
   view.rest(wasReady && cramped(now));
@@ -816,9 +860,18 @@ function tick(dt, now) {
       hud.slow(false);
       const still = document.getElementById('still'); // the picture of a street has done its work
       still?.classList.add('off'), setTimeout(() => still?.remove(), 1300);
-      next('drive');
-      if (!door.open) hud.ready(), record.note('ready', { ...took, ...silent() });
-      licence.ready();
+      // This runs once for each place, and whoever the city has sent elsewhere waits for `licence.ready()`: no step may keep the next one from happening (25 Dec: an error in the road sign left them at 99 % for good)
+      const step = (does) => {
+        try {
+          does();
+        } catch (e) {
+          record.fault('start', e);
+        }
+      };
+      step(() => street.onward.open());
+      step(() => next('drive'));
+      step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent() })));
+      step(() => licence.ready());
       void bringRest?.(worlds, settled).then(() => record.note('whole', { ms: Math.round(performance.now() - now) })), (bringRest = null);
       pieces.calm = landmarks.calm = city.far.calm = true;
       city.sx = NaN; // what else one sees from here can come now
@@ -837,7 +890,7 @@ function tick(dt, now) {
   glints.update(traffic.time);
   trams.update(dt, car, traffic.time, sound, traffic.shared ? traffic.lag / 1000 : 0);
   metro.trains.update(car.x, car.z, traffic.time);
-  if (playing && !hud.card?.holds) fares.update(dt), map.here || (tips.update(dt), pedals(tips.blocked(dt, input.gas, input.brake)), follow.update(dt, game, updates.on), updates.update(dt, game, follow.on));
+  if (playing && !hud.card?.holds) fares.update(dt), map.here || (tips.update(dt), pedals(tips.blocked(dt, input.gas, input.brake)), updates.update(dt, game), follow.update(dt, game, updates.on));
   if (playing) last.update(dt), known.update(dt), record.tick(dt, Math.abs(car.v) * dt);
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);
@@ -865,6 +918,7 @@ function tick(dt, now) {
   cross.update(dt, playing);
   freddo.update(dt, playing);
   dial.update(dt, playing);
+  moutza.update(dt, playing);
   sound.update(car, input.gas, weather.felt, weather.wet);
 
   street.update(dt, playing);
@@ -876,6 +930,7 @@ function tick(dt, now) {
   stats.draw += (performance.now() - from - stats.draw) * 0.05;
   stats.calls += (renderer.info.render.calls - stats.calls) * 0.05;
   stats.triangles += (renderer.info.render.triangles / 1000 - stats.triangles) * 0.05;
+  if (wasReady) seen += dt;
   if (playing && Math.abs(car.v) < 0.05) view.eyes?.check(renderer, now);
 }
 await breathe();
@@ -886,7 +941,7 @@ next('street');
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { set, took, better, own, bought, shop, others, trams, metro, licence, door, first, follow, updates, last, was, smoke, freddo, dial, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { set, took, better, own, bought, shop, others, trams, metro, licence, door, first, follow, updates, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();

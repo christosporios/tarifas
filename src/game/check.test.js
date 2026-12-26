@@ -85,8 +85,9 @@ test('they queue, are let go one after another, and nobody is left when it is ov
       // the junction further on may hold them up again, but not the police
       const behind = f.cars.filter((c) => there(o, c) && c.kind < BUS && c.s + c.len / 2 < f.before(o, lane(c)));
       if (now >= o.to && now < o.to + 100) behind.forEach((c) => last.add(c));
-      if (now > o.to + 4000) assert.ok(!f.cars.some((c) => c.why === 'police' && c.v < 0.5), `${o.name}: somebody is still held`);
-      if (now > o.to + 30_000) assert.ok(!behind.some((c) => last.has(c)), `${o.name}: somebody still stands there`);
+      const again = nav.checks.on.some((p) => p.id !== o.id && p.e === o.e); // the same place has its turn in the next round too
+      if (now > o.to + 4000 && !again) assert.ok(!f.cars.some((c) => c.why === 'police' && c.v < 0.5), `${o.name}: somebody is still held`);
+      if (now > o.to + 30_000 && !again) assert.ok(!behind.some((c) => last.has(c)), `${o.name}: somebody still stands there`);
     });
   }
   assert.ok(most > 3 && went > 20, `at most ${most} in a queue, ${went} let go`);

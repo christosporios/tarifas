@@ -1,4 +1,5 @@
 // What the driver has bought (game/bought.js) stays with the cab. The brakes and the tyres are felt; what one sees is fetched by those who have any of it, and so is the GPS, and what there is to eat.
+import { ROADS } from '#here';
 import { bought } from '../game/bought.js';
 
 const SEEN = { tree: 'trinkets', magnet: 'trinkets', dog: 'trinkets', nuts: 'trinkets', leopard: 'dress', fringe: 'dress', doily: 'dress', lights: 'dress' }; // and which file has it
@@ -35,7 +36,7 @@ export class Own {
     this.busy = true;
     try {
       if (id === 'gps') {
-        const gps = new (await this.guide()).Device(this.g, this.view);
+        const [{ Device }, { BANS }] = await Promise.all([this.guide(), ROADS.bans()]), gps = new Device(this.g, this.view, BANS);
         await gps.make();
         this.gps = gps;
       } else if (id === 'pita') {

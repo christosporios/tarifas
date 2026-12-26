@@ -1,7 +1,7 @@
 // The trams themselves: five parts that bend on the curves, silver ones of the first series and orange ones of the new. Where each of
 // them is comes from the time and from the city (src/game/tram.js), so everybody in town sees the same. A whole tram is one mesh: a skeleton moves its parts and doors.
 import * as THREE from 'three';
-import { Hash } from '../../tools/geo.mjs';
+import { Hash } from '../../tools/grid.mjs';
 import { atOnce, inSteps } from '../breathe.js';
 import { LONG, PARTS, trams } from '../game/tram.js';
 import { SMALL } from '../level.js';

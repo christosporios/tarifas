@@ -12,11 +12,15 @@ COPY public/levels public/levels
 RUN node tools/pack.mjs levels
 COPY public/south public/south
 RUN node tools/pack.mjs south
+COPY public/cars public/cars
+RUN node tools/pack.mjs cars
+COPY public/thessaloniki/map public/thessaloniki/map
+RUN node tools/pack.mjs thessaloniki/map
 # and so does everything big: what has not changed the droplet does not fetch again
-COPY public public
+COPY --exclude=thessaloniki/map --exclude=cars public public
 COPY --exclude=public . .
 # the pieces of the map that a page loads. They depend on the code as well, so they are cut every time
-RUN node tools/pieces.mjs && node tools/pack.mjs pieces
+RUN node tools/pieces.mjs all && node tools/pack.mjs pieces && node tools/pack.mjs towns
 ARG SITE_URL BUILD_SHA
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # Next names the actions behind the buttons of /admin after this key. With a new one for each version, no button worked any more on a page that had been opened before.

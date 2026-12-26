@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { daily, done, stats } = await import('./stats'), { players, rides, sessions } = await import('../db/schema');
+const { db } = await import('./db'), { byCity, daily, done, stats } = await import('./stats'), { players, rides, sessions } = await import('../db/schema');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, [A, B, C] = [1, 2, 3].map(id), DAY = 86400e3;
 
 before(async () => {
@@ -27,4 +27,12 @@ test('how many each player has, ever and today', async () => {
   const all = await done([A, B, C]);
   assert.deepEqual([all.get(A), all.get(B), all.get(C)], [{ all: 3, today: 2 }, undefined, { all: 1, today: 0 }]);
   assert.equal((await done([])).size, 0);
+});
+test('city by city, and who drove in more than one', async () => {
+  assert.deepEqual(await byCity(3), { list: [{ city: 'athens', players: 2, minutes: 4, rides: 3 }], players: 2, both: 0 });
+  const d = await db(), there = { city: 'thessaloniki', seconds: 600 };
+  await d.insert(sessions).values([{ id: id(20), playerId: A, ...there }, { id: id(21), playerId: A, ...there }, { id: id(22), playerId: C, ...there }]); // C was in Athens too, but nine days ago
+  await d.insert(rides).values([[20, A, 'paid'], [21, A, 'paid'], [22, C, 'left']].map(([s, p, outcome], i) => ({ id: id(200 + i), sessionId: id(s as number), playerId: p as string, outcome: outcome as 'paid' | 'left' })));
+  assert.deepEqual(await byCity(3), { list: [{ city: 'athens', players: 2, minutes: 4, rides: 3 }, { city: 'thessaloniki', players: 2, minutes: 30, rides: 2 }], players: 3, both: 1 });
+  assert.equal((await byCity(30)).both, 2);
 });

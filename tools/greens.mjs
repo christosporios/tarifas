@@ -1,35 +1,36 @@
-// What grows where the map has nothing: which squares of ten metres are open ground with trees, scrub or grass, and on which of them something is planted. From data/raw/cover.png, what a satellite
-// saw (tools/fetch-hills.py), and the pieces of the map as they are, so nobody has to load the map again. Writes src/world/greens-map.js for src/world/greens.js.
+// What grows where the map has nothing: which squares of ten metres are open ground with trees, scrub or grass, and on which of them something is planted. From data/raw/cover.png (of another city: data/raw/<id>/), what a satellite
+// saw (tools/fetch-hills.py), and the pieces of the map as they are, so nobody has to load the map again. Writes src/cities/<id>/greens-map.js for src/world/greens.js.
 //   usage: node tools/greens.mjs        half a minute. Again when streets or houses change (greens.test.js says so)
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CITY } from '#here';
 import sharp from 'sharp';
 import * as G from './geo.mjs';
-import { SITE, inside } from '../src/world/airfield-plan.js';
+import { PLACE } from './cities/index.mjs';
+import { FOLDERS, inCity, inPublic, says } from './whole.mjs';
+import { SHEETS } from '../src/game/sheets.js';
 import { BANDS, CELL, FIRST, LOW, RUN, SIDE, SORTS, TREE, spot } from '../src/world/greens.js';
-import { RIM } from '../src/world/rim-map.js';
 import { taken } from '../src/world/works.js';
 
 const { CHUNK, X0, Z0, rnd } = G, Q = 1 / 50, hyp = Math.hypot;
-const root = new URL('../', import.meta.url), read = (f) => JSON.parse(fs.readFileSync(new URL(f, root)));
-const WEST = -10750, NORTH = Z0, W = 1600, H = 2100; // the picture: its corner, and its squares
+const read = (f) => JSON.parse(fs.readFileSync(f)), COVER = fileURLToPath(new URL(`../data/raw/${CITY.files}cover.png`, import.meta.url));
+const [, , wide, long] = CITY.centre.sheet, [WEST, W, H] = CITY.south ? [-10750, 1600, 2100] : [X0, wide * SIDE, long * SIDE], NORTH = Z0; // the picture: its corner, and its squares
 const [TREES, SCRUB, GRASS] = [10, 20, 30], GREEN = [TREES, SCRUB, GRASS, 40, 60, 90]; // numbers of ESA WorldCover; the last three are fields, bare earth and wet ground. Not 50: what is built or paved
-/** Where others have been at work: the National Garden, and the library of Gennadius with the schools beside it (grounds.js). West, north, east, south. */
-const TAKEN = [[-160, -60, 570, 680], [1078, -555, 1240, -305]];
 const LEAST = 3, HOUSE = 9; // squares that are worth it, and metres from the middle of one to a house: closer by it is somebody's yard
 /** How far the foot of a tree is from each of these, in metres. */
 const CLEAR = { asphalt: 4, walk: 2.2, ped: 2.2, water: 3, pitch: 3, house: 4.5, rail: 7, solid: 4, old: 4 };
 
-const RIMS = fs.readFileSync(new URL('src/world/rim.bin', root)), rims = new Int16Array(RIMS.buffer.slice(RIMS.byteOffset, RIMS.byteOffset + RIMS.length));
-/** One piece of the map, as the worker takes it: what is on its ground as triangles, its houses as rings, its trees. rim: with those that tools/rim.mjs put to them. */
+const { RIM = {} } = await says('rim-map.js'), RIMS = fs.existsSync(inCity('rim.bin')) ? fs.readFileSync(inCity('rim.bin')) : Buffer.alloc(0), rims = new Int16Array(RIMS.buffer.slice(RIMS.byteOffset, RIMS.byteOffset + RIMS.length));
+/** One piece of the map, as the worker takes it: what is on its ground as triangles, its houses as rings, its trees. Along the edge between them both halves of Athens have a piece, and people see the south's.
+ * rim: with the houses that tools/rim.mjs put to the centre's. Without them it is the centre's own, for that tool. */
 export function piece(i, j, rim = true) {
-  const file = ['levels', 'map', 'south'].map((m) => new URL(`public/${m}/c/${i}_${j}.bin`, root)).find((f) => fs.existsSync(f));
+  const file = (rim ? FOLDERS : FOLDERS.toSorted((a, b) => (a === 'south') - (b === 'south'))).map((m) => inPublic(`${m}/c/${i}_${j}.bin`)).find((f) => fs.existsSync(f));
   if (!file) return null;
   const b = fs.readFileSync(file), n = b.readUInt32LE(0), head = JSON.parse(b.subarray(4, 4 + n)).s, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
   const s = (name) => { if (!head[name]) return []; const [t, o, l] = head[name], at = b.byteOffset + 4 + n + o; return new T[t](b.buffer.slice(at, at + l * T[t].BYTES_PER_ELEMENT)); };
   const tris = (l) => { const P = s(`${l}P`), I = s(`${l}I`), out = []; for (let k = 0; k < I.length; k += 3) out.push([0, 1, 2].map((e) => [ox + P[I[k + e] * 2] * Q, oz + P[I[k + e] * 2 + 1] * Q])); return out; };
   const house = [], old = [], t = s('trees');
-  const [from, len] = (rim && RIM[`${i}_${j}`]) || [0, 0];
+  const [from, len] = (rim && !file.startsWith(inPublic('south/')) && RIM[`${i}_${j}`]) || [0, 0];
   for (const B of [s('bld'), rims.subarray(from, from + len)]) for (let p = 0; p < B.length; ) { let m = B[p + 5]; for (p += 6; m--; ) { const c = B[p++], r = []; for (let k = 0; k < c; k++, p += 3) r.push([ox + B[p] * Q, oz + B[p + 1] * Q]); house.push(r); } }
   for (let k = 0; k < t.length; k += 4) old.push([[ox + t[k] * Q, oz + t[k + 1] * Q]]);
   return { ox, oz, tris, house, old };
@@ -45,8 +46,8 @@ function clumps(x, z, size = 45) {
 }
 
 export async function write() {
-  const { data, info } = await sharp(fileURLToPath(new URL('data/raw/cover.png', root))).greyscale().raw().toBuffer({ resolveWithObject: true });
-  if (info.width !== W || info.height !== H) throw new Error('data/raw/cover.png is another picture');
+  const { data, info } = await sharp(COVER).greyscale().raw().toBuffer({ resolveWithObject: true });
+  if (info.width !== W || info.height !== H) throw new Error(`${COVER} is another picture`);
   const at = (x, z) => [Math.floor((x - WEST) / CELL), Math.floor((z - NORTH) / CELL)], own = new Uint8Array(W * H), street = new Float32Array(W * H).fill(1e6);
   const names = [];
   for (let i = (WEST - X0) / CHUNK; i * CHUNK + X0 < WEST + W * CELL; i++) for (let j = 0; j * CHUNK < H * CELL; j++) names.push([i, j]);
@@ -65,7 +66,7 @@ export async function write() {
     const M = CELL / FINE;
     for (let b = 0; b < SIDE; b++) for (let a = 0; a < SIDE; a++) {
       const x = ox + (a + 0.5) * CELL, z = oz + (b + 0.5) * CELL, [u, v] = at(x, z);
-      if (!GREEN.includes(data[v * W + u]) || SITE.some((r) => inside(r, x, z)) || TAKEN.some(([w, n, e, s]) => x > w && x < e && z > n && z < s) || taken(x, z, CELL / 2)) continue;
+      if (!GREEN.includes(data[v * W + u]) || PLACE.tended?.(x, z) || taken(x, z, CELL / 2)) continue;
       let n = 0;
       for (let q = 0; q < M; q++) for (let p = 0; p < M; p++) n += bare[(b * M + q) * N + a * M + p];
       if (n > (M * M) / 2) own[v * W + u] = 1;
@@ -85,9 +86,9 @@ export async function write() {
     for (const r of map.house) add('house', r);
     for (const r of map.old) add('old', r);
   }
-  for (const l of [...read('public/map/landmarks.json'), ...read('src/world/more.json'), ...read('src/world/more-south.json')]) for (const [a, b, c, d] of l.solid || []) add('solid', [[a, b], [c, d]], true);
-  for (const m of ['map', 'south']) {
-    for (const s of [...read(`public/${m}/graph.json`).tram.lines.map((l) => line(l.pts, 100)), ...read(`public/${m}/rail.json`).tracks.map((t) => line(t, 10))]) for (let k = 1; k < s.length; k++) add('rail', [s[k - 1], s[k]], true);
+  for (const l of [inPublic('map/landmarks.json'), inCity('more.json'), inCity('more-south.json')].filter((f) => fs.existsSync(f)).flatMap(read)) for (const [a, b, c, d] of l.solid || []) add('solid', [[a, b], [c, d]], true);
+  for (const m of SHEETS) {
+    for (const s of [...(read(inPublic(`${m}/graph.json`)).tram?.lines ?? []).map((l) => line(l.pts, 100)), ...read(inPublic(`${m}/rail.json`)).tracks.map((t) => line(t, 10))]) for (let k = 1; k < s.length; k++) add('rail', [s[k - 1], s[k]], true);
   }
   const near = (p, kinds) => [...hash.query(...p, ...p)].filter((s) => !kinds || kinds.includes(s.kind));
   for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) if (own[v * W + u]) { const p = [WEST + (u + 0.5) * CELL, NORTH + (v + 0.5) * CELL]; if (near(p, ['house', 'solid']).some((s) => away(p, s) < HOUSE)) own[v * W + u] = 0; }
@@ -128,6 +129,6 @@ export async function write() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { text, count } = await write();
-  fs.writeFileSync(new URL('src/world/greens-map.js', root), text);
+  fs.writeFileSync(inCity('greens-map.js'), text);
   console.log(`${count.squares} squares, ${count.trees} trees, ${count.bushes} bushes, ${(text.length / 1024) | 0} KB`);
 }

@@ -15,6 +15,8 @@ const FAR = 6; // and this is too far to have come from there
 const UNDER = 3.2; // metres: from there on a ramp stands on pillars, with room under it (tools/decks.mjs)
 const HELD = 0.85; // metres beside its lanes: its edge, and half of what a cab needs
 const OWN = 0.8; // metres from the edge of a street within which a cab is still all on it
+const AROUND = [0, 4, -4, 8, -8, 12, -12, 18, -18, 25, -25]; // metres along a street, to find room on it
+const END = 5; // metres: closer to a junction there is somebody else's way
 /** How far the front wheels turn at full lock, in radians: less and less with speed. */
 const lockAt = (v) => 0.6 / (1 + v * v * 0.011);
 const clamp = THREE.MathUtils.clamp;
@@ -63,6 +65,29 @@ export class Car {
     Object.assign(this, { x, z, h, v: 0, side: 0, yaw: 0, steer: 0, drift: 0, deck: undefined });
     this.settle(1);
   }
+  /** Would it stand there without touching anything, and not behind the wall of a house? It is put there to see. */
+  fits(x, z, h) {
+    this.place(x, z, h);
+    this.against = null;
+    this.collide([]);
+    return !this.against && !this.indoors;
+  }
+  /** Sets it down on a street, as near to s as there is room for it: some houses on the map stand on the road, and a cab in its lane would be in their living room. The lane by the kerb, or beside it.
+      clear: whether nobody else stands at a place. Returns whether there was room, and without any the cab stays where it was. */
+  land(nav, { e, s }, clear = () => true) {
+    const { x, z, h } = this, lane = e.fwd.at(-1), beside = [lane];
+    for (let o = e.one ? -e.hw : 0; o <= e.hw; o += 0.4) beside.push(o);
+    beside.sort((a, b) => Math.abs(a - lane) - Math.abs(b - lane));
+    for (const by of AROUND) {
+      if (by && (s + by < END || s + by > e.len - END)) continue;
+      const [mx, mz, dx, dz] = nav.at(e, s + by, 1);
+      for (const o of beside) if (clear(mx - dz * o, mz + dx * o) && this.fits(mx - dz * o, mz + dx * o, Math.atan2(dz, dx))) return true;
+    }
+    this.place(x, z, h);
+    return false;
+  }
+  /** Behind the wall of a house. On a bridge and in an underpass there may be one above or below. */
+  get indoors() { return Math.abs(this.deck || 0) < LEVEL && !!this.city.housed?.(this.x, this.z); }
 
   /** How high the road is at x, z, for us: on the bridge or under it. */
   road(x, z) { return this.city.H(x, z) + (this.nav?.decks?.at(x, z, this.deck) || 0); }

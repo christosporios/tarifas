@@ -1,9 +1,10 @@
 // The bridges and underpasses of the centre. The map was finished without them: its pieces have streets that cross in the plane where one of them really runs over the
 // other. This works out how high every street is (bridges.mjs, from what levels.json says), builds the bridges and the cuttings (decks.mjs) and puts them into those pieces.
 // Run it again after `npm run map`:  node tools/levels.mjs
-//   src/game/lifts.js        how high the streets are, for the page and the city server
+//   src/cities/<id>/lifts.js  how high the streets are, for the page and the city server
 //   public/levels/c/*.bin    the pieces that are different now. public/map stays as it is, or everybody who comes back would download all of it again
 import fs from 'node:fs';
+import { CITY } from '#here';
 import ClipperLib from 'clipper-lib';
 import * as G from './geo.mjs';
 import { lift } from './bridges.mjs';
@@ -35,10 +36,10 @@ for (const [x, z, layer] of read('tools/levels.json')) {
   else console.log('no street any more at', x / 10, z / 10);
 }
 const tracks = [...graph.tram.lines.map((l) => pairs(l.pts, 100)), ...read('public/map/rail.json').tracks.map((t) => pairs(t, 10))];
-if (process.argv.includes('--again') && fs.existsSync(at('src/game/lifts.js'))) for (const [i, up] of (await import('../src/game/lifts.js')).LIFTS) nav.edges[i].up = up.map((v) => v / 100); // only the pieces
+if (process.argv.includes('--again') && fs.existsSync(at(`src/cities/${CITY.id}/lifts.js`))) for (const [i, up] of (await import(`../src/cities/${CITY.id}/lifts.js`)).LIFTS) nav.edges[i].up = up.map((v) => v / 100); // only the pieces
 else for (const [e, up] of lift(nav.edges, { fixed: () => false, tracks, names: nav.names, log: console.log })) e.up = up;
 const lifted = nav.edges.filter((e) => e.up);
-const save = (pieces) => fs.writeFileSync(at('src/game/lifts.js'), `// Written by tools/levels.mjs. The streets of the centre that run over or under others: [which, cm above the ground at so many places evenly from one end to the other]
+const save = (pieces) => fs.writeFileSync(at(`src/cities/${CITY.id}/lifts.js`), `// Written by tools/levels.mjs. The streets of the centre that run over or under others: [which, cm above the ground at so many places evenly from one end to the other]
 export const LIFTS = ${JSON.stringify(lifted.map((e) => [e.i, e.up.map((v) => Math.round(v * 100))]))};
 /** So many streets the centre has. With any other number this is not its map, or it has changed since. */
 export const STREETS = ${nav.edges.length};

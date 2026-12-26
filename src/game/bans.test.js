@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mark, state } from '../../tools/bans.mjs';
 import { everything } from '../../tools/dividers.mjs';
-import { BANS, MARKS } from './bans.js';
+import { BANS, MARKS } from '../cities/athens/bans.js';
 import { Way } from './way.js';
 
 const nav = everything(), plain = new Way(nav, []), gps = new Way(nav, []), roads = nav.edges.filter((e) => e.main && e.cls < 5 && e.len > 20);

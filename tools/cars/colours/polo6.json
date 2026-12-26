@@ -1,0 +1,105 @@
+{
+ "id": "polo6",
+ "colours": [
+  {
+   "name": "Pure White",
+   "code": "0Q",
+   "hex": "#eff1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.3,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Urano Grey",
+   "code": "5K",
+   "hex": "#53565b",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Reflex Silver",
+   "code": "8E",
+   "hex": "#a9adb2",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "White Silver",
+   "code": "K8",
+   "hex": "#c3c6c7",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Limestone Grey",
+   "code": "Z1",
+   "hex": "#69625e",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Deep Black",
+   "code": "2T",
+   "hex": "#15161a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Black",
+   "code": "A1",
+   "hex": "#141518",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Flash Red",
+   "code": "D8",
+   "hex": "#c2141a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Reef Blue",
+   "code": "0A",
+   "hex": "#1c4f9c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Energetic Orange",
+   "code": "4M",
+   "hex": "#cc6420",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  },
+  {
+   "name": "Ivory Silver",
+   "code": "6N",
+   "hex": "#b3a78f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-VW-Polo-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2018. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

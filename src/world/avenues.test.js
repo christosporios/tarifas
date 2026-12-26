@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
-import { arrows as rows, over } from '../../tools/avenues.mjs';
+import { arrows as rows, over, ways } from '../../tools/avenues.mjs';
 import { everything } from '../../tools/dividers.mjs';
-import { arrows, arrowsIn, gantry, hangs, KINDS } from './avenues.js';
-import { ARROWS, OVER } from './avenues-map.js';
+import { arrows, arrowsIn, gantry, hangs, KINDS, says } from './avenues.js';
+import { ARROWS, OVER, WAYS } from '../cities/athens/avenues-map.js';
 import { NAMES, roofNames, width, write } from './roofnames.js';
 
 const nav = everything();
@@ -12,6 +12,7 @@ const nav = everything();
 test('what tools/avenues.mjs wrote belongs to the streets as they are: if not, run it again', () => {
   assert.deepEqual(ARROWS, rows(nav));
   assert.deepEqual(OVER, over(nav).out);
+  assert.deepEqual(WAYS, ways(nav));
 });
 
 const PIECES = [...new Set(ARROWS.map(([x, z]) => `${Math.floor((x / 10 - X0) / CHUNK)} ${Math.floor((z / 10 - Z0) / CHUNK)}`))].map((k) => k.split(' ').map((n, m) => [X0, Z0][m] + n * CHUNK));
@@ -41,6 +42,22 @@ test('a board over the lanes hangs higher than a bus and reaches the middle of t
   assert.equal(hung.length, 2);
   for (const [n, , y, , half] of hung) assert.ok(y - (half * (n * 80 + 10)) / 280 > 4.8);
   assert.ok(Math.abs(hung[0][1]) === at[0] && boxes.flat().every(Number.isFinite));
+});
+
+test('on a narrow street the board to the right does not hang in front of the one straight ahead', () => {
+  for (const [spot, lines] of Object.entries(WAYS)) {
+    const [x, z] = spot.split(' ').map(Number), at = hangs(x, z), hung = [];
+    if (at) gantry({ box() {} }, { plain: 0 }, [0, 0, 0], [1, 0], [0, 1], at, [['u', 'Γλυφάδα', 'Glyfada'], ...lines], (_, [far], half) => hung.push([-far, half]));
+    if (at) assert.ok(hung[0][0] - hung[0][1] > hung[1][0] + hung[1][1], spot);
+  }
+});
+
+test('the boards of Syngrou name the districts beside it, and none gets too long to read', () => {
+  assert.deepEqual(says(-2128, 2587, [['u', 'Πειραιάς', 'Pireas']]).map((l) => l[1]), ['Πειραιάς', 'Καλλιθέα', 'Ν. Σμύρνη']);
+  assert.equal(says(-2800, 3248, [])[0][1], 'Ν. Σμύρνη'); // the last way across
+  assert.deepEqual(says(0, 0, [['u', 'Κέντρο', 'Centre']]), [['u', 'Κέντρο', 'Centre']]);
+  assert.ok(Object.keys(WAYS).length > 20);
+  for (const [spot, lines] of Object.entries(WAYS)) assert.ok(lines.length < 3 && lines.every(([way, greek, latin]) => way === 'r' && greek && latin), spot);
 });
 
 test('every letter of the names on the roofs is known, and they fit their frame', () => {

@@ -132,6 +132,9 @@ export async function lately() {
   return r;
 }
 export type Lately = Record<'cpu' | 'busy' | 'queue' | 'late' | 'city', number | null>;
+/** The same of the city servers of the other cities, for those that are running. What the machine does is in the first one's alone. */
+export const elsewhere = () => rows<Pick<Lately, 'busy' | 'queue' | 'late' | 'city'> & { town: string }>(sql`
+  select town, avg(busy)::float8 as busy, avg(queue)::float8 as queue, max(late)::int as late, max(city)::int as city from towns where at > now() - interval '15 minutes' and city is not null group by 1 order by 1`);
 /** The nightly copy of the database outside this machine, in the words of deploy/backup.sh, which makes it: when the last good one was sent and how big it is, and what went wrong since. */
 export type Copy = { at?: number; mb?: number; trouble?: string };
 export const copied = async (): Promise<Copy> => (await rows<{ value: Copy }>(sql`select value from settings where key = 'backup'`))[0]?.value ?? {};

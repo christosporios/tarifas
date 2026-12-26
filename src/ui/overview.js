@@ -5,7 +5,7 @@ import { load } from '../files.js';
 import { dayAt, hourAt, momentOf, skyAt } from '../game/clock.js';
 import { Nav } from '../game/nav.js';
 import { stand } from '../game/sent.js';
-import { both } from '../game/sheets.js';
+import { both, SHEETS } from '../game/sheets.js';
 import { Shut } from '../game/shut.js';
 import { LONG } from '../game/tram.js';
 import { FONT, LEAST, PaperMap } from './hud.js';
@@ -24,7 +24,7 @@ let read = null; // it takes a second or two: whoever comes back to the page fin
 export const streets = () => (read ??= all().catch((e) => { read = null; throw e; }));
 async function all() {
   const sheet = async (name) => { const [graph, places] = await Promise.all(['graph', 'places'].map((f) => load(`${name}/${f}.json`, 'json'))); return { graph, places, stops: [] }; };
-  const { graph, places } = both(...(await Promise.all(['map', 'south'].map(sheet))));
+  const { graph, places } = both(...(await Promise.all(SHEETS.map(sheet))));
   return inSteps(new Nav().reading(graph, places));
 }
 

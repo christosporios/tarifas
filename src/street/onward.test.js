@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { BOARD, Onward } from './onward.js';
+
+/** A cab in a straight street that runs the way it looks, with the kerb so many metres to its right, and the first page over it. */
+function street({ h = 0.7, kerb = 2.4, W = 1440, H = 900, to = [{ id: 'thessaloniki', km: 502 }], room = W > 720 ? 52 + 3.66 * Math.min(0.14 * W, 0.2 * H) : 0 } = {}) {
+  Object.assign(globalThis, { innerWidth: W, innerHeight: H });
+  const camera = new THREE.PerspectiveCamera(Math.min(90, Math.max(54, THREE.MathUtils.radToDeg(2 * Math.atan((0.74 * H) / W)))), W / H, 0.1, 500), car = { x: 100, z: -40, h }, r = [-Math.sin(h), Math.cos(h)];
+  camera.position.set(car.x - 0.24 * Math.cos(h) + r[0] * -0.37, 1.2, car.z - 0.24 * Math.sin(h) + r[1] * -0.37);
+  camera.rotation.set(-0.06, -h - Math.PI / 2, 0, 'YXZ');
+  const all = new Set(), told = [], put = (name, x, y, z, turn, o) => { const it = { name, x, y, z, h: turn, ...o }; all.add(it); return it; };
+  const nav = { under: ({ x, z }) => { const d = (x - car.x) * r[0] + (z - car.z) * r[1]; return { e: { hw: 5 }, x: x - r[0] * (d + 5 - kerb), z: z - r[1] * (d + 5 - kerb) }; } };
+  const g = { car, camera, nav, city: { H: () => 0 }, hud: { mn: { room, signs: (at) => told.push(at) } } };
+  const o = new Onward({ g, things: { put, drop: (it) => all.delete(it), show() {} } }, to), right = (it) => (it.x - car.x) * r[0] + (it.z - car.z) * r[1];
+  return { o, g, all, told, car, right, kerb };
+}
+const SCREENS = [[1440, 900], [1024, 768], [1920, 1080], [900, 800], [390, 844], [360, 640]];
+
+test('the post stands on the pavement and the board hangs high over the lane, on every screen', () => {
+  for (const [W, H] of SCREENS) for (const kerb of [1.4, 2.4, 6]) for (const h of [0, 0.7, -2.5]) {
+    const { o, right } = street({ W, H, kerb, h }), on = `${W} x ${H}, the kerb at ${kerb}`;
+    o.update(false);
+    const [board] = o.boards, half = (BOARD.w * board.s) / 2;
+    assert.ok(right(o.post) > kerb + 0.5 && right(o.post) > right(board) + half, on);
+    assert.ok(right(board) - half < kerb && board.y > 3.4 && board.y < 6, `${on}: ${board.y}`);
+    assert.ok(o.post.s[1] > board.y + BOARD.h * board.s, on);
+    assert.equal(o.solid.length, 1);
+  }
+});
+test('the menu hears where the board is seen, once the street is there: beside the name of the game, and not in the mirror', () => {
+  for (const [W, H, name, mirror] of [[1440, 900, 711, 1018], [1024, 768, 562, 800]]) {
+    const { o, told } = street({ W, H, room: name });
+    o.update(false);
+    assert.equal(told.length, 0);
+    o.open(), o.update(false);
+    const [{ left, right, top, bottom, turn }] = told.at(-1);
+    assert.ok(left > name && right < mirror, `${left} to ${right}`);
+    assert.ok(top > 0.03 * H && bottom < 0.19 * H && Math.abs((right - left) / (bottom - top) - 3) < 0.15 && Math.abs(turn) < 0.03, `${top} to ${bottom}`);
+  }
+});
+test('several cities hang one below the other, and all of it goes once it is far behind', () => {
+  const { o, all, told, car } = street({ to: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] });
+  o.open(), o.update(false);
+  const at = told.at(-1);
+  assert.equal(all.size, 1 + 3 * 3);
+  assert.ok(at[0].bottom < at[1].top && at[1].bottom < at[2].top);
+  o.update(true);
+  assert.equal(all.size, 10);
+  car.x += 200, o.update(true);
+  assert.deepEqual([all.size, o.solid.length], [0, 0]);
+});
+test('without another city there is nothing, nor where the poster covers the street', () => {
+  for (const none of [{ to: [] }, { room: null }]) {
+    const { o, all, told } = street(none);
+    o.open(), o.update(false), o.off(0), o.update(true);
+    assert.deepEqual([all.size, told.flat().length], [0, 0]);
+  }
+});
+test('the street comes out once more after the menu has gone, where the city sends a new driver', () => {
+  const { o, g, told } = street();
+  o.open(), o.update(false);
+  const heard = told.length;
+  g.hud.mn = null;
+  o.update(false), o.open(), o.update(false), o.update(true);
+  assert.equal(told.length, heard);
+});

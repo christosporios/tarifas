@@ -56,15 +56,21 @@ tidy() {
   docker rm tarifas-web-1 tarifas-city-1 > /dev/null 2>&1 || true # from before there were two of each. What runs stays
 }
 
-# What an open page asks for late, for a day after its version went: the pieces of the map, and the code that comes only when somebody needs it. Their names say what is in them, so what did not change
+# What an open page asks for late, for a day after its version went: the pieces of the map, the cars, and the code that comes only when somebody needs it. Their names say what is in them, so what did not change
 # is there once, however many versions had it. Caddy looks here when neither web has something (caddy/Caddyfile), and may read this folder already. All of it is copied before any of it counts.
+# The other cities have pieces of their own, and a web from before they had a map has none of them, nor one from before the real cars any of those.
 KEPT=deploy/caddy/kept
 keep() { # <web>
-  local new=$KEPT.new app="tarifas-$1-1:/app"
+  local new=$KEPT.new app="tarifas-$1-1:/app" map id
   rm -rf "$new"
   if [ "$(df --output=avail -m . | tail -n 1)" -lt "${ROOM:-10000}" ]; then rm -rf "$KEPT"; return 1; fi # the disk is getting full
-  if mkdir -p "$new/_next" "$KEPT" && docker cp "$app/public/pieces" "$new/" && docker cp "$app/public/packed/pieces/." "$new/pieces/" && docker cp "$app/.next/static" "$new/_next/" &&
-    find "$new/pieces" -type f -regextype posix-extended ! -regex '.*\.[0-9a-f]{6}\.[a-z]+(\.br)?' -delete && # these change under the same name
+  if ! { mkdir -p "$new/_next" "$KEPT" && docker cp "$app/public/pieces" "$new/" && docker cp "$app/public/packed/pieces/." "$new/pieces/" && docker cp "$app/.next/static" "$new/_next/"; }; then rm -rf "$new"; return 1; fi
+  if ! { docker cp "$app/public/cars" "$new/" && docker cp "$app/public/packed/cars/." "$new/cars/"; } 2> /dev/null; then rm -rf "$new/cars"; fi
+  for map in public/*/map/graph.json; do
+    id=${map#public/} id=${id%%/*}
+    if [ -f "$map" ] && mkdir "$new/$id" && ! { docker cp "$app/public/$id/pieces" "$new/$id/" && docker cp "$app/public/packed/$id/pieces/." "$new/$id/pieces/"; } 2> /dev/null; then rm -rf "${new:?}/$id"; fi
+  done
+  if find "$new" -path '*/pieces/*' -type f -regextype posix-extended ! -regex '.*\.[0-9a-f]{6}\.[a-z]+(\.br)?' -delete && # these change under the same name
     find "$new" -type f -exec touch {} + && cp -alf "$new/." "$KEPT/"; then # the day begins anew for what it had in common with those before
     find "$KEPT" -type f -mmin +1440 -delete
     find "$KEPT" -mindepth 1 -type d -empty -delete
@@ -97,7 +103,10 @@ change() { # <version of the web> <version of the city>
   new=("$web1")
   if [ "$city1" != "$city0" ]; then new+=("$city1"); fi
   if runs "$city0"; then from=http://$city0:5181; fi
-  WEB=$web CITY=$city CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 180 "${new[@]}"
+  WEB=$web CITY=$city CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 300 "${new[@]}"
+  # They start with little of the processors, so that whoever is playing notices nothing (compose.yaml). From here on it is they who are waited for. It stays with them when they are started again
+  docker update --cpu-shares 4096 "tarifas-$web1-1" tarifas-caddy-1 tarifas-db-1 > /dev/null
+  docker update --cpu-shares 10240 "tarifas-$city1-1" > /dev/null
 
   systemctl disable --now hello 2> /dev/null || true # it has port 80
   was=$(online)
@@ -180,6 +189,61 @@ USER node" || return 1
   return 1
 }
 
+# A city server has a version of its own: whatever it is made of, and what it is told
+made() { # <city> <the files of its map>
+  { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
+    src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,breath,check,clock,decks,doors,errands,fine,flow,lens,lines,nav,onair,out,sheets,shut,squares,tales,tram,wire}.js src/world/halfup.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,doors,lifts,lines,narrow,port,roads}.js tools/{geo,grid}.mjs "${@:2}"; cat "$SRV/env"; } | sha256sum | cut -c1-12
+}
+
+# The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
+# Each takes about a gigabyte, so on a machine with less than seven there is only Athens. Whoever is taken out of the line below is stopped with the next release.
+TOWNS='thessaloniki'
+MORE=deploy/caddy/more
+towns() { # <version of the web>
+  local id line old
+  for line in "$MORE"/*; do
+    [ -f "$line" ] || break
+    id=${line##*/} old=$(cut -d' ' -f4 "$line")
+    if [[ " $TOWNS " == *" $id "* ]]; then continue; fi
+    rm "$line"
+    caddy
+    if runs "$old"; then docker stop "tarifas-$old-1" > /dev/null; fi
+    say "stopped: $id"
+  done
+  [ "$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo)" -ge "${ENOUGH:-7000}" ] || return 0
+  for id in $TOWNS; do deploy/up.sh town "$id" "$1" || say "$id: not changed"; done # by itself, because Bash forgets about -e in front of a ||
+}
+town() { # <city> <version of the web>
+  local id=$1 name=city-$1 new from=''
+  tag=$(made "$id" public/"$id"/map/{graph,places,stops}.json) line=$MORE/$id was=''
+  if [ -f "$line" ]; then was=$(cat "$line"); fi
+  old=${was##* }
+  if [ -n "$old" ] && [ "$(version "$old")" = "$tag" ] && runs "$old"; then return; fi
+  new=$(other "$old" "$name") next=$new
+  docker image inspect "tarifas-town:$tag" > /dev/null 2>&1 || docker tag "tarifas:$2" "tarifas-town:$tag"
+  if [ -n "$old" ] && runs "$old"; then from=http://$old:5181; fi
+  trap untown EXIT
+  TOWN=$tag CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 180 "$new"
+  docker update --cpu-shares 5120 "tarifas-$new-1" > /dev/null # more than the web, less than Athens
+  mkdir -p "$MORE"
+  echo "import {args[0]} $id $new" > "$MORE.new" && mv "$MORE.new" "$line"
+  caddy
+  if ! begin "$new"; then
+    if [ -n "$from" ]; then docker stop "tarifas-$old-1" > /dev/null; fi
+    begin "$new" /alone
+  fi
+  trap - EXIT
+  if [ -n "$from" ]; then docker stop "tarifas-$old-1" > /dev/null; fi
+  say "online: $id, city $tag"
+}
+untown() {
+  trap - ERR
+  set +e
+  docker stop "tarifas-$next-1" > /dev/null
+  if [ -n "$was" ]; then docker start "tarifas-$old-1" > /dev/null; echo "$was" > "$line"; else rm -f "$line"; fi # it may have been stopped already
+  caddy
+}
+
 # Every night a copy of the database goes elsewhere: deploy/backup.sh
 nightly() {
   local unit fresh=''
@@ -187,6 +251,12 @@ nightly() {
     cmp -s "deploy/backup.$unit" "/etc/systemd/system/tarifas-backup.$unit" || { cp "deploy/backup.$unit" "/etc/systemd/system/tarifas-backup.$unit" && fresh=1; } || return
   done
   [ -z "$fresh" ] || { systemctl daemon-reload && systemctl enable tarifas-backup.timer && systemctl restart tarifas-backup.timer; }
+}
+
+# What `follow` needs besides what it got when the droplet was new. It counts from its next time on
+steady() {
+  local at=/etc/systemd/system/follow.service.d
+  cmp -s deploy/follow.conf "$at/steady.conf" || { mkdir -p "$at" && cp deploy/follow.conf "$at/steady.conf" && systemctl daemon-reload; }
 }
 
 deploy() {
@@ -212,9 +282,7 @@ deploy() {
       say "payments are on"
     else say "Stripe did not accept the key: payments stay as they were"; fi
   fi
-  # The city has a version of its own: whatever it is made of, and what it is told
-  city=$({ git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/breathe.js src/files.js src/game/{adpcm,check,clock,decks,doors,errands,fine,flow,lifts,lines,narrow,nav,onair,out,sheets,shut,squares,tales,tram,wire}.js src/world/{halfup,port}.js tools/geo.mjs public/{map,south}/{graph,places,stops}.json; cat "$SRV/env"; } | sha256sum | cut -c1-12)
+  city=$(made athens public/{map,south}/{graph,places,stops}.json)
   docker image inspect "tarifas-city:$city" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$city"
 
   # The database first, while the old version is still online: see «Zero downtime» in docs/multiplayer.md. If this fails nothing has changed.
@@ -222,10 +290,12 @@ deploy() {
   dc up -d --wait db
   WEB=$web dc run --rm --no-deps -T web-green node tools/db.mjs
   change "$web" "$city"
+  towns "$web"
   nightly || say "no copy of the database at night: its timer could not be set"
+  steady || say "follow stays as it was"
 
   # Old versions. What still has a container stays, and that is always the one online and the one before; and what `back` leads to
-  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city|-town)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
     if [ -f "$SRV/before" ]; then sed 's/^/tarifas:/; s/ /\ntarifas-city:/' "$SRV/before"; fi)" | xargs -r docker rmi > /dev/null || true
   docker image prune -f > /dev/null
   docker builder prune -af > /dev/null # all of it: what `fetch` builds holds on to every layer of the image it began with, packed and unpacked, long after that image is gone
@@ -234,6 +304,7 @@ deploy() {
 case ${1:-} in
   '') deploy ;;
   tidy) tidy ;;
+  town) town "$2" "$3" ;; # only from up here
   back)
     read -r web city < "$SRV/before"
     say "back to $web, city $city"

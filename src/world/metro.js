@@ -1,6 +1,7 @@
 // The entrances of the metro: stairs that really go down through the pavement, parapets, moving stairs, lifts, and the signs with
 // the M. tools/rail.mjs found the places; the holes in the ground were cut when the map was made (tools/chunk-worker.mjs).
 import * as THREE from 'three';
+import { LOOK } from '#look';
 import { Build, buildMaterial, Frame, GRANITE, IRON, MARBLE, PIT, PLAIN, SHEET, STEEL, STONE, TILES, TREADS, Works } from './build.js';
 import { CLOSE, MIDDLE } from './rings.js';
 import { load } from '../files.js';
@@ -13,9 +14,8 @@ import { outline } from '../../tools/rail.mjs';
 
 const KERB = 0.14, WALL = 0.3, RISE = 0.16, RUN = 0.31, DEPTH = 4.4; // of the passage under the street
 const WHITE = 0xeceae3, SAND = 0xd9c9a6, GREY = 0x9a9a98, CHROME = 0xb4b7b8, GREEN = 0x16352a, TILE = 0x7fb8a2, BLACK = 0x101113, CONCRETE = 0xa9a69e;
-const LINE = { 1: '#00843d', 2: '#d5281b', 3: '#1f4fa3' };
-// Line 2 got marble; the stations that came later have glass and steel.
-const GLASS = new Set(['Κεραμεικός', 'Ελαιώνας', 'Περιστέρι', 'Ανθούπολη', 'Άγιος Αντώνιος', 'Αμπελόκηποι', 'Πανόρμου', 'Μανιάτικα', 'Πειραιάς', 'Νίκαια', 'Δημοτικό Θέατρο', 'Άγιος Δημήτριος', 'Άλιμος', 'Ηλιούπολη', 'Αργυρούπολη', 'Ελληνικό']), STARS = new Set(['Πανεπιστήμιο']);
+const { lines: LINE, ring: RING, field: FIELD, ink: INK, M, sea: SEA, map: MAP, ends: ENDS, build: BUILD, glass: GLASS, stars: STARS, behind: BEHIND = '#e9efe9', board: BOARD, sign: SIGN, roof: ROOF, posts: POSTS } = LOOK.metro;
+const SURFACES = { GRANITE, PLAIN, SHEET, STEEL };
 
 /** One picture with everything there is to read. Cells: [x, y, w, h] in it, of 1024 by 1024. */
 function sheet(stations) {
@@ -24,22 +24,25 @@ function sheet(stations) {
   g.fillStyle = '#fff', g.fillRect(0, 0, N, N);
   g.textAlign = 'center', g.textBaseline = 'alphabetic';
   const write = (text, x, y, size, most, bold = 700) => ((g.font = `${bold} ${size}px "Helvetica Neue", Arial, sans-serif`), g.fillText(text, x, y, most));
-  // the round sign: our own M, leaning, in a green ring
-  g.fillStyle = '#e9efe9', g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#1c7d54', g.beginPath(), g.arc(128, 128, 126, 0, 7), g.fill();
-  g.fillStyle = '#eef4ee', g.beginPath(), g.arc(128, 128, 102, 0, 7), g.fill();
-  g.save(), g.translate(128, 128), g.transform(1, 0, 0.22, 1, 0, 0);
-  g.strokeStyle = '#1b3d86', g.lineWidth = 25, g.lineJoin = 'miter', g.miterLimit = 8;
-  g.beginPath(), g.moveTo(-57, 50), g.lineTo(-57, -38), g.lineTo(0, 30), g.lineTo(57, -38), g.lineTo(57, 50), g.stroke(), g.restore();
+  // the round sign: our own M in a ring
+  g.fillStyle = BEHIND, g.fillRect(0, 0, 256, 256);
+  g.fillStyle = RING, g.beginPath(), g.arc(128, 128, 126, 0, 7), g.fill();
+  g.fillStyle = FIELD, g.beginPath(), g.arc(128, 128, 102, 0, 7), g.fill();
+  g.save(), g.translate(128, 128), g.strokeStyle = INK, g.lineWidth = 25, g.lineJoin = 'miter', g.miterLimit = 8, g.beginPath();
+  if (M === 'leaning') g.transform(1, 0, 0.22, 1, 0, 0), g.moveTo(-57, 50), g.lineTo(-57, -38), g.lineTo(0, 30), g.lineTo(57, -38), g.lineTo(57, 50);
+  else for (const s of [-1, 1]) g.moveTo(0, 58), g.lineTo(0, -8), g.arc(s * 31, -8, 31, s < 0 ? 0 : Math.PI, s < 0 ? Math.PI : 0, s < 0), g.lineTo(s * 62, 84); // two round arches, whose outer feet run into the ring
+  g.stroke(), g.restore();
   cells.set('M', [0, 0, 256, 256]);
   // a map of the lines, as on every post
   g.save(), g.translate(256, 0), g.fillStyle = '#e4ecef', g.fillRect(0, 0, 192, 256), g.beginPath(), g.rect(4, 4, 184, 248), g.clip();
-  g.fillStyle = '#b9d3df', g.beginPath(), g.moveTo(0, 150), g.lineTo(60, 200), g.lineTo(80, 256), g.lineTo(0, 256), g.fill();
+  g.fillStyle = '#b9d3df', g.beginPath();
+  for (let k = 0; k < SEA.length; k += 2) g.lineTo(SEA[k], SEA[k + 1]);
+  g.fill();
   g.strokeStyle = '#c9ccc6', g.lineWidth = 1.5;
   for (let k = 0; k < 16; k++) g.beginPath(), g.moveTo(k * 17 - 30, 0), g.lineTo(k * 14 + 20, 256), g.moveTo(0, k * 18), g.lineTo(192, k * 17 - 14), g.stroke();
   g.lineWidth = 5;
-  for (const [col, ...pts] of [['#00843d', 20, 200, 60, 150, 84, 120, 100, 70, 150, 20], ['#d5281b', 40, 40, 70, 90, 96, 120, 110, 160, 130, 230], ['#1f4fa3', 30, 130, 84, 118, 120, 112, 180, 80]]) {
-    g.strokeStyle = col, g.beginPath();
+  for (const [line, ...pts] of MAP) {
+    g.strokeStyle = LINE[line], g.beginPath();
     for (let k = 0; k < pts.length; k += 2) g.lineTo(pts[k], pts[k + 1]);
     g.stroke();
   }
@@ -54,20 +57,31 @@ function sheet(stations) {
   cells.set('down', [576, 0, 448, 64]);
   stations.forEach((s, k) => {
     const x = k < 32 ? (k % 4) * 256 : 576, y = k < 32 ? 256 + Math.floor(k / 4) * 96 : 64 + (k - 32) * 96, stripe = s.lines.map((l) => LINE[l]);
-    g.fillStyle = s.old ? '#f7f7f2' : '#e6ece4', g.fillRect(x, y, 256, 96);
+    g.fillStyle = s.old ? '#f7f7f2' : BOARD?.[0] || '#e6ece4', g.fillRect(x, y, 256, 96);
     if (s.old) g.strokeStyle = '#17191a', g.lineWidth = 6, g.strokeRect(x + 5, y + 5, 246, 86);
     else stripe.forEach((col, i) => ((g.fillStyle = col), g.fillRect(x + (256 * i) / stripe.length, y, 256 / stripe.length + 1, 11)));
-    g.fillStyle = '#15171a';
+    g.fillStyle = (!s.old && BOARD?.[1]) || '#15171a';
     write(s.old ? s.name.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '') : s.name, x + 128, y + 53, 40, 232), write(s.latin, x + 128, y + 80, 25, 232, 500);
     cells.set(s.name, [x, y, 256, 96]);
   });
-  // where the trains of line 1 go
-  ['ΠΕΙΡΑΙΑΣ', 'ΚΗΦΙΣΙΑ'].forEach((to, k) => { g.fillStyle = '#0b0a08', g.fillRect(832, 64 + k * 48, 192, 48), (g.fillStyle = '#ffb02e'), write(to, 928, 64 + k * 48 + 35, 31, 176), cells.set(to, [832, 64 + k * 48, 192, 48]); });
+  // the name once more in capitals, for the bands of the roofs: three to a row under the boards, room for 18, each as wide as it is
+  if (ROOF) stations.forEach((s, k) => {
+    const x = (k % 3) * 341, y = 736 + Math.floor(k / 3) * 48, name = s.name.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '');
+    g.fillStyle = BOARD[0], g.fillRect(x, y, 341, 48), g.fillStyle = BOARD[1];
+    g.font = '700 38px "Helvetica Neue", Arial, sans-serif';
+    const w = Math.min(330, g.measureText(name).width + 12);
+    write(name, x + w / 2, y + 38, 38, w - 8), cells.set('band ' + s.name, [x, y, w, 48]);
+  });
+  // where the trains go that run in the open
+  ENDS.forEach((to, k) => { g.fillStyle = '#0b0a08', g.fillRect(832, 64 + k * 48, 192, 48), (g.fillStyle = '#ffb02e'), write(to, 928, 64 + k * 48 + 35, 31, 176), cells.set(to, [832, 64 + k * 48, 192, 48]); });
   const t = spent(new THREE.CanvasTexture(fit(c)));
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   /** Corners of a cell, for a face whose corners run bottom left, bottom right, top right, top left. */
-  return { map: t, cell: (name) => { const [x, y, w, h] = cells.get(name), e = 1; return [[x + e, y + h - e], [x + w - e, y + h - e], [x + w - e, y + e], [x + e, y + e]].map(([u, v]) => [u / N, 1 - v / N]); } };
+  const cell = (name) => { const [x, y, w, h] = cells.get(name), e = 1; return [[x + e, y + h - e], [x + w - e, y + h - e], [x + w - e, y + e], [x + e, y + e]].map(([u, v]) => [u / N, 1 - v / N]); };
+  /** How many times as wide as high it is. */
+  cell.wide = (name) => cells.get(name)[2] / cells.get(name)[3];
+  return { map: t, cell };
 }
 
 /** A round sign with name and map between two steel posts, readable from both sides. */
@@ -268,16 +282,21 @@ function place(works, S, { stations, open, tracks = [] }, H, nav, { rocks, glows
     q.forEach((a, i) => { const b = q[(i + 1) % 4]; rocks.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [...a, ...b, top]); });
   };
   for (const s of stations) {
-    const look = s.old ? 'iron' : STARS.has(s.name) ? 'stars' : GLASS.has(s.name) ? 'glass' : 'marble', frame = (e) => new Frame(e[0], e[1], e[2], s.x, s.z);
+    const look = s.old ? 'iron' : STARS.includes(s.name) ? 'stars' : GLASS.includes(s.name) ? 'glass' : BUILD, frame = (e) => new Frame(e[0], e[1], e[2], s.x, s.z);
     for (const e of s.ents) {
       const F = frame(e), [, , , w, l] = e, [gx, gz] = F.world(l * 0.7, 0);
       block(F, -0.9, l + WALL, -w / 2 - WALL, w / 2 + WALL);
       glows.push(gx, H(gx, gz) + 0.3, gz, 2.6, 2.6, 2.2, 1.5);
+      if (ROOF && !s.old) { const [x, z] = F.world(-0.4, 0); glows.push(x, H(x, z) + 2.5, z, 6.5, 4.6, 4.4, 3.8); } // what is under it falls out on the pavement
     }
     for (const e of s.lifts) block(frame(e), -1.05, 1.05, -1.05, 1.05);
-    for (const e of s.signs) block(frame(e), -0.1, 0.1, -0.75, 0.75);
-    const make = (draw, r, rings) => works.add(s.x, s.z, draw, r, rings, [...s.ents, ...s.lifts, ...s.signs]);
-    make((B) => { for (const e of s.signs) { const F = frame(e); totem(B, S.cell, F, Math.max(H(...F.world(0, -0.7)), H(...F.world(0, 0.7))) + KERB, s.name); } }, REACH.signs, CLOSE);
+    const signs = POSTS?.[s.name] || s.signs;
+    for (const e of signs) block(frame(e), -0.1, 0.1, -0.75, 0.75);
+    const make = (draw, r, rings) => works.add(s.x, s.z, draw, r, rings, [...s.ents, ...s.lifts, ...signs]);
+    make((B, G) => {
+      for (const e of signs) { const F = frame(e); (SIGN || totem)(B, S.cell, F, Math.max(H(...F.world(0, -0.7)), H(...F.world(0, 0.7))) + KERB, s.name, SURFACES, s.lines.map((l) => LINE[l])); }
+      if (ROOF && !s.old) for (const e of s.ents) { const F = frame(e); ROOF(B, G, S.cell, F, e, (u, v) => H(...F.world(u, v)) + KERB, s.name, SURFACES); }
+    }, REACH.signs, CLOSE);
     if (s.ents.length || s.lifts.length) make((B, G) => {
       for (const e of s.ents) stairs(B, G, S.cell, frame(e), e, H, look, s.name);
       for (const e of s.lifts) lift(B, G, S.cell, frame(e), H);

@@ -205,6 +205,11 @@ async function give(renderer, t) {
   if (owed > LOT) (owed = 0), await done(renderer.getContext());
 }
 
+/** Large pictures, as soon as they are finished: until the card has them they lie in the page's own memory, a hundred megabytes on a phone, and that while everything else is being made. */
+export async function handEarly(renderer, large) {
+  for (const some of large) for (const t of (await some) ?? []) sent.add(t), await breathe(), renderer.initTexture(t), await breath(30);
+}
+
 /** Shapes and pictures the card does not have yet, drawn where nobody sees them. */
 async function handOver(renderer, worlds, here) {
   const given = new WeakSet(), lot = new THREE.Scene(), dot = new THREE.WebGLRenderTarget(4, 4);

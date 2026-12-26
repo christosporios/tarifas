@@ -1,7 +1,7 @@
 // The houses that nobody has (tools/infill.mjs): only where a town misses them, never on a street, and each with what lowly.js needs to know.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Hash, pointInRing, ringArea } from '../../tools/geo.mjs';
+import { Hash, pointInRing, ringArea } from '../../tools/grid.mjs';
 import { infill, kindAt } from '../../tools/infill.mjs';
 import { court, settle, wall, walls, yard } from './lowly.js';
 

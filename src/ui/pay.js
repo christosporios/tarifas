@@ -1,4 +1,6 @@
 // What the page says about paying, in the menu, on the black screen and in the street, and the way to Stripe's page. The one of ours is till.js.
+import { CITY } from '#here';
+
 const WRONG = {
   full: 'Αυτή τη στιγμή δεν χωράει κανέναν άλλο η πόλη, ούτε όποιον πληρώνει. Δοκιμάστε σε λίγο.',
   enough: 'Πολλές προσπάθειες για σήμερα. Ξαναδοκιμάστε αύριο.',
@@ -7,7 +9,7 @@ const WRONG = {
 /** Somebody has come back from Stripe, and it did not go well. */
 const BACK = {
   wait: 'Η πληρωμή σας δεν έχει ολοκληρωθεί ακόμη. Ανανεώστε τη σελίδα σε λίγο.',
-  over: 'Οι ώρες που είχατε πληρώσει πέρασαν.',
+  over: 'Το πάσο που είχατε πληρώσει τελείωσε.',
   unknown: 'Δεν βρήκαμε αυτή την πληρωμή.',
   failed: 'Δεν μπορέσαμε να δούμε την πληρωμή σας. Ανανεώστε τη σελίδα σε λίγο.',
 };
@@ -34,9 +36,9 @@ export function till(at, now = Date.now()) {
   return `${['σήμερα', 'αύριο', 'μεθαύριο'][days] || `τις ${t.toLocaleDateString('el', { day: 'numeric', month: 'long' })}`} στ${t.getHours() === 1 ? 'η' : 'ις'} ${hour}`;
 }
 
-/** Asks for a till. what: 'fine' for the dearer pass, or which of the plain ones, { hours, cents }: they pay what this page has shown them, also if the price has changed since. here: for one on a page of ours. Gets { url }, a page at Stripe, or { id, secret, key } for its form, or { wrong }: why there is none. */
+/** Asks for a till. what: { fine: true, cents } for the dearer pass, or which of the plain ones, { hours, cents }: they pay what this page has shown them, also if the price has changed since. here: for one on a page of ours. Gets { url }, a page at Stripe, or { id, secret, key } for its form, or { wrong }: why there is none. */
 export async function start(what, here) {
-  const r = await fetch('pay/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(what === 'fine' ? { fine: true } : { hours: what.hours, cents: what.cents }), ...(here && { here }) }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
+  const r = await fetch('pay/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ city: CITY.id, ...(what.fine ? { fine: true, cents: what.cents } : { hours: what.hours, cents: what.cents }), ...(here && { here }) }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
   return v.url || v.secret ? v : { wrong: WRONG[v.error] || 'Η πληρωμή δεν άνοιξε. Δοκιμάστε ξανά σε λίγο.' };
 }
 /** Leaves for Stripe's page. If that cannot be: says why. still(): whether they want to, by the time we know where it is. */

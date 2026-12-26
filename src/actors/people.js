@@ -6,7 +6,7 @@ import { pose, walk } from './gait.js';
 import { U } from '../world/materials.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { ZEBRA } from '../game/nav.js';
-import { dressed, quarter } from '../world/quarters.js';
+import { dressed, quarter, theirs } from '../world/quarters.js';
 import { LEAN } from '../level.js';
 import { Passenger } from '../cab/passenger.js';
 import { far, near, posed, SEAT } from './body.js';
@@ -225,7 +225,7 @@ export class People {
     const p = { lane: Math.random(), shy: 0, h: 0, v: 1.05 + Math.random() * 0.5, phase: Math.random() * 6, stride: 0, look: look(), dodge: 0, brolly: Math.random() < 0.72, held: 0 };
     this.enter(p, hit.e, sgn, Math.min(Math.max(hit.s, P[0]), P[1]), Math.random() < 0.5 ? 1 : -1);
     [p.x, p.z] = this.spot(p.e, p.sgn, p.s, p.lane);
-    dressed(p.look, quarter(p.x, p.z));
+    dressed(p.look, quarter(p.x, p.z), theirs(p.x, p.z).wear);
     this.walkers.push(p);
   }
 

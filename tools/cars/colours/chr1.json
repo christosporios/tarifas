@@ -1,0 +1,78 @@
+{
+ "id": "chr1",
+ "colours": [
+  {
+   "name": "White Pearl",
+   "code": "070",
+   "hex": "#eeeeea",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-Toyota-C-HR-UK.pdf"
+  },
+  {
+   "name": "Pure White",
+   "code": "040",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.18,
+   "source": "specs; knowledge"
+  },
+  {
+   "name": "Decuma Grey",
+   "code": "1G3",
+   "hex": "#55575c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-Toyota-C-HR-UK.pdf"
+  },
+  {
+   "name": "Tyrol Silver",
+   "code": "1F7",
+   "hex": "#b0b4b9",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.11,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-Toyota-C-HR-UK.pdf"
+  },
+  {
+   "name": "Metal Stream",
+   "code": "1K0",
+   "hex": "#8f8c91",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-Toyota-C-HR-UK.pdf; photo"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "209",
+   "hex": "#18191c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-Toyota-C-HR-UK.pdf"
+  },
+  {
+   "name": "Nebula Blue",
+   "code": "8X2",
+   "hex": "#1c66b8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-Toyota-C-HR-UK.pdf"
+  },
+  {
+   "name": "Tokyo Red",
+   "code": "3T3",
+   "hex": "#9c1626",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2018-Toyota-C-HR-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2018; the black roof left out. Pure White from our specs and memory. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

@@ -1,0 +1,87 @@
+{
+ "id": "p2008a",
+ "colours": [
+  {
+   "name": "Bianca White",
+   "code": null,
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2018-Peugeot-2008-UK.pdf"
+  },
+  {
+   "name": "Cumulus Grey",
+   "code": "M0F4",
+   "hex": "#8d9196",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2018-Peugeot-2008-UK.pdf"
+  },
+  {
+   "name": "Nimbus Grey",
+   "code": "M0VL",
+   "hex": "#5a5c60",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2018-Peugeot-2008-UK.pdf"
+  },
+  {
+   "name": "Nera Black",
+   "code": "M09V",
+   "hex": "#17181a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2018-Peugeot-2008-UK.pdf"
+  },
+  {
+   "name": "Pearlescent White",
+   "code": "M6N9",
+   "hex": "#ededea",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2018-Peugeot-2008-UK.pdf"
+  },
+  {
+   "name": "Spirit Grey",
+   "code": null,
+   "hex": "#8f877c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf"
+  },
+  {
+   "name": "Hurricane Grey",
+   "code": null,
+   "hex": "#43494f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2018-Peugeot-2008-UK.pdf"
+  },
+  {
+   "name": "Ultimate Red",
+   "code": null,
+   "hex": "#b01020",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2018-Peugeot-2008-UK.pdf"
+  },
+  {
+   "name": "Emerald",
+   "code": null,
+   "hex": "#17585c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2016-Peugeot-2008-SUV-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK brochures of 2016 and 2018. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

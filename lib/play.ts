@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { answers, events, logs, passes, players, prompts, rides, sessions } from '../db/schema';
 import { worth } from '../src/game/tales.js';
 import { forget as forgetAddresses } from './bans';
-import { EDGE } from './city';
+import { EDGE, cityOf } from './city';
 import { db } from './db';
 import { alone } from './hours';
 import { LEVELS } from './levels';
@@ -14,14 +14,16 @@ import { RHYTHMS, type Question } from './talk/ask';
 import type { Quick, Verdict } from './talk/services';
 
 const words = (max: number) => z.string().transform((s) => s.slice(0, max)), num = (max: number) => z.number().transform((n) => Math.min(max, Math.max(0, n)));
-/** Metres from Syntagma. A page from before this was added does not send them. */
+/** Metres from the middle of the city. A page from before this was added does not send them. */
 const metres = z.number().transform((n) => Math.round(Math.min(EDGE, Math.max(-EDGE, n)))).optional();
 const place = { x: metres, z: metres };
+/** A page from before there were others says nothing. */
+export const city = z.string().optional().catch(undefined).transform(cityOf);
 /** Forty-five seconds of a fast talker are about 850 letters. */
 export const line = z.object({ who: z.enum(['d', 'p']), text: words(1200), prompt: z.string().regex(/^[\w-]{1,40}$/).optional().catch(undefined) });
 const ride = { session: z.uuid(), ride: z.uuid() };
 
-export const Start = z.object({ touch: z.boolean(), quality: words(10), hour: num(24), weather: words(10), loadMs: num(600_000), visit: z.uuid().optional(), ...place });
+export const Start = z.object({ touch: z.boolean(), quality: words(10), hour: num(24), weather: words(10), loadMs: num(600_000), visit: z.uuid().optional(), city, ...place });
 export const Beat = z.object({ session: z.uuid(), seconds: num(120), km: num(10), frameMs: num(1000), thinned: z.partialRecord(z.enum(LEVELS), num(120)).optional().catch(undefined), log: Log.optional().catch(undefined), ...place });
 export const Board = z.object({ ...ride, passenger: words(60), voice: words(20), tourist: z.boolean(), destination: words(120) });
 export const Ride = z.object({
@@ -31,8 +33,8 @@ export const Ride = z.object({
 /** Lines of a conversation that go to Claude at the most. */
 const TALK = 40;
 export const Turn = z.object({
-  ...ride, who: z.enum(['anna', 'chrysa', 'stavros', 'miltiadis', 'sloane']), english: z.boolean().default(false),
-  person: z.object({ name: words(60), about: words(260), woman: z.boolean().optional(), facts: z.array(words(120)).max(3).optional() }), scene: words(700), talk: z.array(line).min(1).max(TALK),
+  ...ride, city, who: z.enum(['anna', 'chrysa', 'stavros', 'miltiadis', 'sloane']), english: z.boolean().default(false),
+  person: z.object({ name: words(60), about: words(260), woman: z.boolean().optional(), away: z.boolean().optional(), facts: z.array(words(120)).max(3).optional() }), scene: words(700), talk: z.array(line).min(1).max(TALK),
   asked: z.array(words(120)).max(40), rumour: words(90).optional(), map: words(4000).optional(), rhythm: z.enum(RHYTHMS),
   prompt: words(40).optional(), fresh: z.boolean().optional(), typed: z.boolean().default(false),
 });

@@ -1,0 +1,96 @@
+{
+ "id": "vitara",
+ "colours": [
+  {
+   "name": "Cool White Pearl",
+   "code": "ZNL",
+   "hex": "#eeefec",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.24,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Superior White",
+   "code": "26U",
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.14,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Cosmic Black Pearl",
+   "code": "ZCE",
+   "hex": "#17181b",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.17,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Galactic Grey",
+   "code": "ZCD",
+   "hex": "#74797b",
+   "finish": "metallic",
+   "years": "2018-2020",
+   "share": 0.14,
+   "source": "https://www.howardsgroup.co.uk/assets/media/suzuki_vitara_brochure30102019-120508.pdf (search extract); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Silky Silver",
+   "code": "ZCC",
+   "hex": "#b9bcbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Bright Red",
+   "code": "ZCF",
+   "hex": "#bb1a1c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Sphere Blue Pearl",
+   "code": "ZQ4",
+   "hex": "#1f3f74",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Ice Greyish Blue",
+   "code": "ZZD",
+   "hex": "#8fa3b0",
+   "finish": "metallic",
+   "years": "2019-",
+   "share": 0.04,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.howardsgroup.co.uk/assets/media/suzuki_vitara_brochure30102019-120508.pdf (search extract)"
+  },
+  {
+   "name": "Savannah Ivory",
+   "code": "ZQQ",
+   "hex": "#cbbfa3",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.automotivetouchup.com/touch-up-paint/suzuki/2019/vitara"
+  },
+  {
+   "name": "Solar Yellow",
+   "code": "ZZE",
+   "hex": "#d99a1c",
+   "finish": "pearl",
+   "years": "2019-",
+   "share": 0.02,
+   "source": "https://auto.suzuki.gr/photo/master/202601/xim4yo1768311347191.pdf (p. 10); https://www.howardsgroup.co.uk/assets/media/suzuki_vitara_brochure30102019-120508.pdf (search extract)"
+  }
+ ],
+ "note": "Names from the Greek accessories catalogue for this Vitara; codes from a worldwide paint list; the black roof left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

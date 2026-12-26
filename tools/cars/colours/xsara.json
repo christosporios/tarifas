@@ -1,0 +1,105 @@
+{
+ "id": "xsara",
+ "colours": [
+  {
+   "name": "Banquise White",
+   "code": "EWP",
+   "hex": "#eceeec",
+   "finish": "solid",
+   "years": null,
+   "share": 0.28,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Quartz Grey",
+   "code": "EYC",
+   "hex": "#b9bcbe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.27,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Mauritius Blue",
+   "code": "KPK",
+   "hex": "#1a2c55",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.12,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html; photo"
+  },
+  {
+   "name": "Vega Green",
+   "code": "KQH",
+   "hex": "#12403d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html; photo"
+  },
+  {
+   "name": "Black",
+   "code": "EXY",
+   "hex": "#16171a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Hell Red",
+   "code": "KJA",
+   "hex": "#8a1722",
+   "finish": "pearl",
+   "years": "1997-2000",
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Hermes Red",
+   "code": "KJW",
+   "hex": "#9e1219",
+   "finish": "solid",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Silex Grey",
+   "code": "ETW",
+   "hex": "#4a4f53",
+   "finish": "metallic",
+   "years": "1997-1999",
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Admiral Blue",
+   "code": "KNC",
+   "hex": "#15233f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Amazonia Green",
+   "code": "KQA",
+   "hex": "#0f5f52",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  },
+  {
+   "name": "Dragonfly Green",
+   "code": "KRK",
+   "hex": "#2f5a3e",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/010/xsara/1999.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 1999; hex from its swatches and our photos. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

@@ -8,7 +8,7 @@ import { Nav } from '../game/nav.js';
 import { layer } from './grounds.js';
 import { paving, turns } from './paving.js';
 import { boards, build, GATE, tend, walls } from './yards.js';
-import { GROVES, LINES, SCHOOLS } from './yards-map.js';
+import { GROVES, LINES, SCHOOLS } from '../cities/athens/yards-map.js';
 
 const at = (f) => new URL(`../../public/map/${f}`, import.meta.url), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8')), nav = new Nav().read(read('graph.json'), read('places.json'));
 const points = (s) => { const out = []; let x = 0, z = 0; for (let k = 0; k + 1 < s.length; k += 2) out.push([(x += s[k]) / 10, (z += s[k + 1]) / 10]); return out; };

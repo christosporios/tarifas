@@ -1,12 +1,12 @@
 @font-face { font-family: Oi; src: url(../../../src/ui/fonts/oi-greek.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: Commissioner; font-weight: 100 900; src: url(../../../src/ui/fonts/commissioner-latin.woff2) format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
 @font-face { font-family: Commissioner; font-weight: 100 900; src: url(../../../src/ui/fonts/commissioner-greek.woff2) format('woff2'); font-display: swap; unicode-range: U+0370-03FF; }
-:root { color-scheme: light; --cab: #f2b008; --ink: #1b1a17; }
+:root { color-scheme: light; --cab: #f2b008; --ink: #1b1a17; --red: #d8301a; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--cab); color: var(--ink); font: 500 17px/1.4 Commissioner, "Helvetica Neue", Arial, sans-serif; }
 main { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: space-between; gap: 22px; max-width: 460px; min-height: min(100dvh, 820px); margin: 0 auto; padding: 20px 24px 0; overflow-x: clip; }
 header, blockquote { width: 100%; }
-h1 { margin: 0 0 8px; font: 400 40px/.95 Oi, sans-serif; color: #d8301a; }
+h1 { margin: 0 0 8px; font: 400 40px/.95 Oi, sans-serif; color: var(--red); }
 p { margin: 0; text-wrap: pretty; }
 blockquote { margin: 0; }
 blockquote b { display: block; margin: 3px 0 0; font-size: 25px; font-weight: 900; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
@@ -19,7 +19,7 @@ blockquote p + b + p { margin-top: 8px; }
 @media (max-width: 820px) and (max-height: 740px) { main { gap: 16px; } .paper { zoom: .9; } }
 @media (max-width: 350px) { .paper { zoom: .82; } }
 @media (min-width: 821px), (orientation: landscape) and (min-width: 640px) {
-  body { background: linear-gradient(100deg, var(--cab) 62%, var(--ink) 62.1%) fixed; }
+  body { background: linear-gradient(100deg, var(--cab) 62%, #1b1a17 62.1%) fixed; }
   main { grid-template: 1fr auto auto auto 1fr / minmax(0, 1fr) auto; gap: 26px 9vw; max-width: 1080px; padding: 24px 40px; }
   header { grid-area: 2 / 1; max-width: 460px; }
   .paper { grid-area: 1 / 2 / -1 / 2; align-self: center; }

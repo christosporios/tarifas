@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
-import { BRIM, ENDS, HALF, NET, brim, brimmed, fold, place, settle, unfold } from './hills-shape.js';
+import { BRIM, ENDS, HALF, NET, brim, brimmed, ended, fold, place, settle, unfold } from './hills-shape.js';
 
-const { points, sides } = unfold(Uint8Array.from(readFileSync(new URL('./hills/shape.bin', import.meta.url))).buffer), corners = (t, k) => [0, 1, 2].map((e) => [0, 1, 2].map((q) => points[t[k + e] * 3 + q]));
+const { points, sides } = unfold(Uint8Array.from(readFileSync(new URL('../cities/athens/hills/shape.bin', import.meta.url))).buffer), corners = (t, k) => [0, 1, 2].map((e) => [0, 1, 2].map((q) => points[t[k + e] * 3 + q]));
 
 test('what is folded comes out again, in half metres', () => {
   const h = (i, j) => Math.round(400 * Math.sin(i / 40) * Math.cos(j / 60) * 2) / 2, { points: p, sides: s } = unfold(fold(h, (a, b, m) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 30 || (m[0] > 200 && m[0] < 230)).buffer);
@@ -64,4 +64,10 @@ test('where a street leaves the city there is flat ground for it, seen from abov
   }
   assert.ok(there(CENTRE.x0 - 100, 0) && there(0, CENTRE.z0 - BRIM + 1) && !there(0, CENTRE.z0 - BRIM - 1) && there(0, 14300) && !there(-9000, 700));
   assert.ok(settle(0, 200, CENTRE.z0 - 200, () => false, () => 80, there) < 80); // the land stays under it
+});
+
+test('the map ends right behind the last houses of Nikaia, and half a kilometre outside the others', () => {
+  const { x0, z0 } = CENTRE;
+  for (const [x, z] of [[0, 0], [-8600, 800], [-8600, SOUTH.z0 - 5], [x0 - 5, 300], [x0 - BRIM + 5, 0], [0, z0 - BRIM + 5], [0, 14300], [-11000, 5000]]) assert.ok(!ended(x, z), `${x}, ${z}`);
+  for (const [x, z] of [[-8600, SOUTH.z0 - 15], [-8780, -364], [x0 - BRIM - 5, 0], [0, z0 - BRIM - 5], [-11400, 5000]]) assert.ok(ended(x, z), `${x}, ${z}`);
 });

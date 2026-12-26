@@ -11,7 +11,7 @@ const SOFT = 0.008; // seconds in which a sound comes and goes where nothing joi
 const LOUD = 1.35; // like the passenger, or a little more: whoever speaks here is only heard once
 const LONGEST = 15; // seconds at a time, as in server/city.ts
 const SLOW = 12_000; // bytes that wait to go out, a second of both copies: from here on the line is kept for what the others hear
-const WRONG = { attack: 'επίθεση σε άλλον παίκτη', hate: 'μίσος για ανθρώπους', filth: 'χυδαιότητες' }; // what a warning can be for (lib/moderate.ts)
+const WRONG = { attack: 'επίθεση σε άλλον παίκτη', hate: 'μίσος για ανθρώπους', filth: 'χυδαιότητες', contact: 'στοιχεία επικοινωνίας' }; // what a warning can be for (lib/moderate.ts)
 const LOOKS = `
 .air { position: absolute; right: 22px; bottom: 34px; display: flex; align-items: stretch; gap: 6px; font-size: 15px; font-weight: 700; }
 .air[hidden], .air [hidden] { display: none; }
@@ -172,9 +172,10 @@ class Speaker {
 
 /** Only to hear it: on the menu (Ear), and in /admin (app/admin/(in)/listen.tsx). It has nothing to do with the microphone, and the city does not count them: no licence, no place in the queue. */
 export class Listener {
-  constructor() {
+  /** city: whose channel, if it is not that of this page. */
+  constructor(city) {
     Object.assign(this, { on: false, up: false, theirs: null });
-    this.line = new Line((m) => this.hear(m), (b) => this.on && this.theirs && this.A.state === 'running' && this.speaker.play(b.slice(1)), 'listen'); // while it has to be silent nothing piles up
+    this.line = new Line((m) => this.hear(m), (b) => this.on && this.theirs && this.A.state === 'running' && this.speaker.play(b.slice(1)), 'listen', city); // while it has to be silent nothing piles up
   }
   /** Something has changed. */
   show() {}
@@ -286,7 +287,7 @@ export default class Wireless {
     const { touch, pad } = this.g, how = pad?.on ? `κρατάτε το ${pad.names.y}` : touch ? 'κρατάτε το κουμπί του ασυρμάτου' : 'κρατάτε το C';
     return {
       sign: 'ΣΤΟΝ ΑΕΡΑ', head: 'Στον ασύρματο σας ακούνε αληθινοί άνθρωποι.',
-      says: [`Όσο ${how}, <b>η φωνή σας μεταδίδεται ζωντανά</b> σε όλους τους οδηγούς της πόλης, σε όσους περιμένουν στην ουρά και σε όποιον τον ανοίξει από την αρχική σελίδα.`, 'Μην πείτε ονόματα, τηλέφωνα ή διευθύνσεις. Δεν ξέρουμε ποιος ακούει.', `Όποιον δεν θέλετε να ακούτε τον βάζετε σε σίγαση. Τον ασύρματο τον κλείνετε εντελώς όποτε θέλετε${this.g.touch ? '' : ', με το L'}.`],
+      says: [`Όσο ${how}, <b>η φωνή σας μεταδίδεται ζωντανά</b> σε όλους τους οδηγούς της πόλης, σε όσους περιμένουν στην ουρά και σε όποιον τον ανοίξει από την αρχική σελίδα.`, 'Μη δίνετε και μη ζητάτε τηλέφωνα, διευθύνσεις ή Instagram. Δεν ξέρουμε ποιος ακούει.', `Όποιον δεν θέλετε να ακούτε τον βάζετε σε σίγαση. Τον ασύρματο τον κλείνετε εντελώς όποτε θέλετε${this.g.touch ? '' : ', με το L'}.`],
       go: 'Με ασύρματο', also: 'Χωρίς ασύρματο',
     };
   }
@@ -417,6 +418,7 @@ export default class Wireless {
     if (!licence) return;
     if (this.sure !== licence) return (this.sure = licence), this.show();
     this.seat.line.say({ t: 'mute', licence, on: true });
+    this.g.others?.mute(licence);
     this.g.record.use('air mute');
     this.theirs = null;
     this.speaker?.cut();

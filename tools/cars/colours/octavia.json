@@ -1,0 +1,105 @@
+{
+ "id": "octavia",
+ "colours": [
+  {
+   "name": "Candy White",
+   "code": "9P9P",
+   "hex": "#f1f1ec",
+   "finish": "solid",
+   "years": null,
+   "share": 0.36,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Brilliant Silver",
+   "code": "8E8E",
+   "hex": "#b4b6b9",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Quartz Grey",
+   "code": null,
+   "hex": "#565e61",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Black Magic",
+   "code": "1Z1Z",
+   "hex": "#17181a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Moon White",
+   "code": "2Y2Y",
+   "hex": "#e2e5e7",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Race Blue",
+   "code": "8X8X",
+   "hex": "#164f9f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Cappuccino Beige",
+   "code": "4K4K",
+   "hex": "#a69b91",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Maple Brown",
+   "code": null,
+   "hex": "#3f302c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Denim Blue",
+   "code": null,
+   "hex": "#4f7cab",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Corrida Red",
+   "code": null,
+   "hex": "#b81614",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  },
+  {
+   "name": "Velvet Red",
+   "code": "K1K1",
+   "hex": "#941419",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2018-Skoda-Octavia-UK.pdf (p. 31)"
+  }
+ ],
+ "note": "Colours from the UK brochure of February 2018; the Greek list may differ by one or two. The vRS-only greys and greens, Energy Blue (in the brochure, rare in Greece) and taxi yellow are left out. Codes are from memory where given. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

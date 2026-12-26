@@ -1,20 +1,20 @@
 // The street network: lookups, lane positions and routes.
-import { Hash, rnd } from '../../tools/geo.mjs';
+import { ROADS } from '#here';
+import { Hash, rnd } from '../../tools/grid.mjs';
 import { amend } from './doors.js';
 import { atOnce } from '../breathe.js';
 import { Checks } from './check.js';
 import { Decks, liftAt, onLevel } from './decks.js';
-import { LIFTS, STREETS } from './lifts.js';
-import { NARROW } from './narrow.js';
-import { ROUND, Shut } from './shut.js';
+import { ROUND } from './agenda.js';
+import { Shut } from './shut.js';
 import { alone, closed, lay } from './tram.js';
-import { onQuay } from '../world/port.js';
 import { FOOT, TAKES } from '../world/halfup.js';
 
 export const ZEBRA = 26; // metres: shorter streets have none painted at the lights
 // metres from the edge of the junction, or from the middle of a crossing, to the front of the first car that waits
 const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
-const RAILED = new Map(NARROW), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
+const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
+const ABREAST = ROADS.abreast || 2; // lanes each way, at most, where both directions share a street
 const EVEN = 0.05, LEAST = 10; // metres: a street so little above the ground is on it, and how long a pavement has to be
 
 /** The box round a stretch between two points of a street. */
@@ -70,7 +70,7 @@ export class Nav {
     this.nodes = g.nodes.map(([x, z, cl, axis]) => ({ x: x / 10, z: z / 10, cl: cl || 0, axis: axis || 0, out: [], hw: 0 }));
     this.hash = new Hash(40, OF), (this.decks = new Decks(this));
     this.edges = [];
-    const lifts = new Map(g.lifts || (g.edges.length === STREETS ? LIFTS : [])); // which run over or under others: see `street`
+    const lifts = new Map(g.lifts || (g.edges.length === ROADS.streets ? ROADS.lifts : [])); // which run over or under others: see `street`
     for (const [i, t] of g.edges.entries()) {
       if (i % 200 === 199) yield;
       const e = this.link(this.street(i, t, lifts.get(i)));
@@ -158,8 +158,8 @@ export class Nav {
       const mid = (pl - pr) / 2;
       const room = (wide - pr - pl) / 2;
       const o = Math.max(room / 2, 0.9);
-      const n = e.lanes >= 4 && e.cls <= 2 ? 2 : 1;
-      const side = (sgn) => Array.from({ length: n }, (_, k) => (n === 1 ? o : room * (0.25 + 0.5 * k)) + sgn * mid);
+      const n = e.lanes >= 4 && e.cls <= 2 ? Math.min(ABREAST, e.lanes >> 1) : 1;
+      const side = (sgn) => Array.from({ length: n }, (_, k) => (n === 1 ? o : room * ((k + 0.5) / n)) + sgn * mid);
       e.fwd = side(1);
       e.bwd = side(-1);
     }
@@ -284,7 +284,7 @@ export class Nav {
       const t = Math.min(Math.max(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0), 1);
       if (Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < e.hw + 0.25) return false;
     }
-    return !onQuay(x, z);
+    return !ROADS.level?.(x, z);
   }
 
   /** Fastest legal route between two edge positions; returns { dist, legs:[{e,dir}] }. */

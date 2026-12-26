@@ -1,0 +1,78 @@
+{
+ "id": "i10b",
+ "colours": [
+  {
+   "name": "Polar White",
+   "code": "PSW",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.4,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2018/i10"
+  },
+  {
+   "name": "Sleek Silver",
+   "code": "RHM",
+   "hex": "#b5b9be",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2018/i10"
+  },
+  {
+   "name": "Stardust Grey",
+   "code": "V3G",
+   "hex": "#54575d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2018/i10"
+  },
+  {
+   "name": "Phantom Black",
+   "code": null,
+   "hex": "#18191c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf"
+  },
+  {
+   "name": "Passion Red",
+   "code": "X2R",
+   "hex": "#a31a27",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2018/i10"
+  },
+  {
+   "name": "Morning Blue",
+   "code": null,
+   "hex": "#2a4576",
+   "finish": "solid",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf"
+  },
+  {
+   "name": "Aqua Sparkling",
+   "code": "W3U",
+   "hex": "#5f7f88",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2018/i10"
+  },
+  {
+   "name": "Iced Coffee",
+   "code": null,
+   "hex": "#6b5143",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2017-Hyundai-i10-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2017 (after the facelift); codes from a worldwide paint list. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

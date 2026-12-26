@@ -1,0 +1,87 @@
+{
+ "id": "corolla11",
+ "colours": [
+  {
+   "name": "Glacier White",
+   "code": "040",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2015-Toyota-Corolla-AUS.pdf; https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Silver Ash",
+   "code": "1D4",
+   "hex": "#a9adb0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2015-Toyota-Corolla-AUS.pdf; https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Silver",
+   "code": "1F7",
+   "hex": "#b9bcbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2015-Toyota-Corolla-AUS.pdf; https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Grey",
+   "code": "1G3",
+   "hex": "#55575a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "218",
+   "hex": "#15161a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2015-Toyota-Corolla-AUS.pdf; https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Moonlight",
+   "code": "1F9",
+   "hex": "#525a68",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2015-Toyota-Corolla-AUS.pdf; https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Avant-garde Bronze",
+   "code": "4V8",
+   "hex": "#6b6058",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Wildfire",
+   "code": "3R3",
+   "hex": "#96182a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2015-Toyota-Corolla-AUS.pdf; https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  },
+  {
+   "name": "Blue Mist",
+   "code": "8W1",
+   "hex": "#4f78a8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2015-Toyota-Corolla-AUS.pdf; https://www.paintcolourchart.com/cars/082/corolla/2014.html"
+  }
+ ],
+ "note": "Sedan colours and codes from the Australian brochure of 2015, the silver and dark grey also from a European paint list for 2014. Names are the Australian ones; the paints and codes are the same. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

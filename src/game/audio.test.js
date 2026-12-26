@@ -112,3 +112,24 @@ test('a line that is heard only in part says how many letters were left out', ()
   s.learn('anna', 'Σόλωνος 77, παρακαλώ.', clip('b'));
   assert.deepEqual([s.clips(line, 'anna').map((c) => c.url), s.clips(line, 'anna').left], [['a', 'b'], 0]);
 });
+test('a recording that comes broken is asked for again, past what the browser has kept, and one that comes much too late is not said', async () => {
+  const { s, played } = set(), node = () => ({ connect: (to) => to, frequency: {}, gain: {} }), asked = [], told = [], was = [globalThis.fetch, performance.now], idle = () => new Promise((ok) => setTimeout(ok, 700));
+  let skip = 0, late = 0;
+  Object.assign(s.ctx, { createGain: node, createBiquadFilter: node, decodeAudioData: async () => ({ duration: 1 }) });
+  s.report = (id, what) => told.push([id, what.why ?? what.unheard]);
+  performance.now = () => was[1].call(performance) + skip;
+  globalThis.fetch = async (url, { cache }) => (asked.push([url, cache]), (skip += late), new Response('x', { status: url === 'gone' || (url === 'broken' && !cache) ? 502 : 200 }));
+  try {
+    for (const url of ['broken', 'gone', 'slow', 'late']) s.learn('anna', url, { url, secs: 1 });
+    s.say('broken', 'anna'), await idle();
+    assert.deepEqual([asked, played.length], [[['broken', undefined], ['broken', 'reload']], 1]);
+    s.say('gone', 'anna'), await idle();
+    assert.deepEqual([told.at(-1), played.length, s.left], [['fault', 'gone HTTP 502'], 1, 0]);
+    late = 3e3, s.say('slow', 'anna'), await idle();
+    assert.equal(played.length, 2);
+    late = 11e3, s.say('late', 'anna'), await idle();
+    assert.deepEqual([told.at(-1), played.length, s.turn], [['late', undefined], 2, null]);
+  } finally {
+    [globalThis.fetch, performance.now] = was;
+  }
+});

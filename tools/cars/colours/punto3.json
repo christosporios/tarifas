@@ -1,0 +1,96 @@
+{
+ "id": "punto3",
+ "colours": [
+  {
+   "name": "Ambient White",
+   "code": "249",
+   "hex": "#f0f0ea",
+   "finish": "solid",
+   "years": null,
+   "share": 0.18,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Chemical Grey",
+   "code": "595",
+   "hex": "#8d9094",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.22,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Jungle Grey",
+   "code": "589",
+   "hex": "#b9bcc1",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.19,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Crossover Black",
+   "code": "891",
+   "hex": "#141416",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "New Orleans Blue",
+   "code": "599",
+   "hex": "#17468f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Rock'n'roll Blue",
+   "code": "475",
+   "hex": "#141a5e",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Exotica Red",
+   "code": "176",
+   "hex": "#c4161d",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Psychedelic Azure",
+   "code": "457",
+   "hex": "#8fb3d6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Bolero Red",
+   "code": "163",
+   "hex": "#8a1a2a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  },
+  {
+   "name": "Alternative Green",
+   "code": "380",
+   "hex": "#4a5a24",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/01/2006-Fiat-Grande-Punto-UK.pdf"
+  }
+ ],
+ "note": "Colours and codes from the UK brochure of 2006. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

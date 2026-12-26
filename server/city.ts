@@ -3,6 +3,7 @@
 import { type Driver, EDGE, type Handover, type Place, type Trip } from '../lib/city';
 import { DEFAULTS, EXTRA, FREE, LAST, type Settings } from '../lib/settings';
 import type { Kind, Spoken } from '../lib/moderate';
+import type { News } from '../lib/updates';
 import { type Eta, etas } from './eta';
 import { type Spawn, spawn } from './spawns';
 import type { Driver as AtWheel } from './traffic';
@@ -54,7 +55,7 @@ export type Saved = ReturnType<City['save']>;
 type Voice = number | typeof BASE;
 export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near'; // near: somebody new, from the address of somebody who is kept out
 export type ToPlayer =
-  | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta } // soon: the city was just restarted and does not know yet how many are free
+  | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
   | { t: 'offer'; licence: number; secs: number | null; spawn: Spawn; until?: number } // null: nobody is waiting, take your time. spawn: so that the page can load the place meanwhile. until: when what they have paid for ends
   | { t: 'seat'; licence: number }
   | { t: 'back'; licence: number; at: Spot | null } // in the cab you had, where we last saw it, if we did
@@ -62,6 +63,7 @@ export type ToPlayer =
   | { t: 'out'; why: Out; until?: number } // until: an admin keeps them out until then
   | { t: 'ticket'; ticket: string }
   | { t: 'set'; licences: number; radio?: number; ears?: number; thanks?: true } // since when. While the radio is off, not even its name goes out. ears: how many others would hear you on it, only to those who drive, and only when it has changed
+  | { t: 'new'; list: (Omit<News, 'at'> & { ago: number })[] } // what is new in the game, the last one first. ago: milliseconds since it went out, because no two clocks agree
   | { t: 'bump'; licence: number; way: [number, number]; force: number } // that cab has run into yours: which way you are pushed, and how fast it came, in metres a second
   | { t: 'air'; licence: Voice | null; late?: number; fine?: boolean } // who speaks on it, or nobody any more. late: the longest pause between two pieces of what they said, in milliseconds. A piece is 100 long. fine: whoever speaks sends a finer copy as well, which nobody hears (src/game/adpcm.js)
   | { t: 'busy' } // somebody else does
@@ -108,7 +110,7 @@ type Io = {
   waited?(place: number, eta: Eta, minutes: number): void; // somebody's turn has come: what they were told, and what it was
 };
 
-type Rules = Omit<Settings, 'fine' | 'breaks' | 'thanks' | 'banned'> & Partial<Pick<Settings, 'banned'>>;
+type Rules = Omit<Settings, 'open' | 'fine' | 'breaks' | 'thanks' | 'banned' | 'members'> & Partial<Pick<Settings, 'banned' | 'members'>>;
 
 export class City {
   people = new Map<string, Person>();
@@ -125,6 +127,7 @@ export class City {
   private back = new Set<string>(); // who has come back with a ticket since the restart: once is enough
   private tills = new Map<string, number>(); // who is about to pay, and since when
   private returned = new Set<string>(); // payments whose money went back
+  private news: News[] = [];
   private io: Io;
   settings: Rules;
   constructor(io: Io, settings: Rules = DEFAULTS) {
@@ -173,13 +176,17 @@ export class City {
   private near = (p: Person) => !p.lost || this.io.now() - p.lost <= T.lost;
   /** Could take a licence this very moment, if there were one. */
   private ready = (p: Person) => !p.lost && !(p.busy && this.io.now() - p.busy < T.till);
-  /** Somebody waits who would get this one's place. Nobody gets that of somebody with a pass. */
+  /** Somebody waits who would get this one's place. Nobody gets that of somebody with a pass, and while there are no free licences nobody gets any. */
   private wanted(p: Person, waiting: Person[]) {
-    return !this.vip(p) && waiting.some(this.ready);
+    return !this.vip(p) && this.free > 0 && waiting.some(this.ready);
+  }
+  /** How many may drive for nothing. Nobody while the city is for those with a pass alone: whoever is at the wheel when theirs ends stays there, as everywhere, and is one more than there should be. */
+  private get free() {
+    return this.settings.members ? 0 : this.settings.licences;
   }
   /** How many can drive with a code: the numbers that the free ones leave. */
   private get places() {
-    return Math.min(EXTRA, LAST - Math.max(this.settings.licences, this.usual.length));
+    return Math.min(EXTRA, LAST - Math.max(this.free, this.usual.length));
   }
   /** Whether somebody who pays now would get in at once: not if all those places are taken, with some of those who are at the till. */
   get room() {
@@ -202,8 +209,10 @@ export class City {
       const p = this.people.get(id);
       if (!p || p.paid !== was) continue; // they have come in anew since then: the next time we know
       p.paid = typeof now === 'object' ? now : null;
-      if (typeof now !== 'object') now !== 'over' && p.state !== 'wait' && this.out(id, now);
-      else if (p.state === 'drive' && !p.lost && (now.until !== was.until || now.fine !== was.fine)) this.io.send(id, { t: 'back', licence: p.licence, at: p.at }); // the page asks what it has now
+      // over: the books say so within seconds, so tick() never got to tell them, and on 26 Dec 2026 a driver heard of it eight minutes late, at the next word to a passenger
+      if (now === 'over') p.touched = this.io.now();
+      else if (typeof now !== 'object') p.state !== 'wait' && this.out(id, now);
+      if (p.state === 'drive' && !p.lost && (now === 'over' || (typeof now === 'object' && (now.until !== was.until || now.fine !== was.fine)))) this.io.send(id, { t: 'back', licence: p.licence, at: p.at }); // the page asks what it has now
     }
   }
   /** Passengers answer again, and those with a pass who drive do not know it yet: their pages ask what they have now. */
@@ -211,7 +220,7 @@ export class City {
     for (const [id, p] of this.people) if (this.vip(p) && p.state === 'drive' && !p.lost) this.io.send(id, { t: 'back', licence: p.licence, at: p.at });
   }
   get counts() {
-    return { licences: this.settings.licences, driving: this.all('drive').length, offered: this.all('offer').length, waiting: this.all('wait').filter(this.near).length };
+    return { licences: this.free, driving: this.all('drive').length, offered: this.all('offer').length, waiting: this.all('wait').filter(this.near).length };
   }
 
   /** Until when an admin keeps somebody out, or 0. */
@@ -239,6 +248,7 @@ export class City {
       if (p.state === 'drive') this.io.send(id, { t: 'back', licence: p.licence, at: null });
     }
     this.io.send(id, this.set());
+    if (this.news.length) this.io.send(id, this.fresh());
     this.settle();
   }
   /** Somebody new comes from an address that is shut until then. */
@@ -260,7 +270,7 @@ export class City {
     if (+issued > this.born || now - +issued > (wait ? T.nap : T.ticket) || (!wait && now - this.born > T.lost)) return;
     this.back.add(p.id);
     p.since = +since;
-    if (wait || held.includes(+licence) || (now - this.born >= T.grace && !this.vip(p) && this.usual.length >= this.settings.licences)) return;
+    if (wait || held.includes(+licence) || (now - this.born >= T.grace && !this.vip(p) && this.usual.length >= this.free)) return;
     Object.assign(p, { state, licence: +licence, ...(state === 'drive' ? { started: +since } : { offered: now }) });
   }
   take(id: string) {
@@ -338,6 +348,16 @@ export class City {
     return { t: 'set' as const, licences: this.settings.licences, ...(this.settings.radio && { radio: this.settings.radio }) };
   }
 
+  /** What is new in the game: everybody who is here hears of it at once, at the wheel and in the queue, and also when it was taken back. */
+  tell(news: News[]) {
+    if (JSON.stringify(news) === JSON.stringify(this.news)) return;
+    this.news = news;
+    for (const id of this.people.keys()) this.io.send(id, this.fresh());
+  }
+  private fresh() {
+    return { t: 'new' as const, list: this.news.map(({ at, ...n }) => ({ ...n, ago: this.io.now() - at })) };
+  }
+
   /** Hands out what is free, and tells those who wait where they stand. That the queue has grown behind them they hear once a second: when hundreds come at a time, each of them would be news for all the others. */
   private settle(beat = false) {
     const now = this.io.now(), queue = this.queue(), open = now >= this.opens;
@@ -356,7 +376,7 @@ export class City {
         return true;
       };
       for (let room = this.places - (held.size - usual); room > 0 && hand((p) => this.ready(p) && this.vip(p), Math.max(FREE, this.settings.licences) + 1); room--); // they take nothing from those who wait
-      for (let free = this.settings.licences - usual; free > 0 && hand((p) => this.ready(p) && !this.vip(p), 1); free--);
+      for (let free = this.free - usual; free > 0 && hand((p) => this.ready(p) && !this.vip(p), 1); free--);
     }
     const line = queue.filter(this.near);
     if (open) this.guess(now, line);
@@ -369,17 +389,18 @@ export class City {
       this.io.send(p.id, { t: 'offer', licence: p.licence, spawn: p.spawn, secs: p.hurry ? Math.max(0, Math.round((p.hurry + T.offer - now) / S)) : null, ...(this.vip(p) && { until: p.paid!.until }) });
     }
     line.forEach((p, i) => {
-      const told = `${i + 1} ${open} ${p.eta}`;
+      const pass = this.free === 0 && !this.vip(p), told = `${i + 1} ${open} ${p.eta} ${pass}`;
       if (p.lost || (told === p.told && (!beat || p.of === line.length))) return;
       p.told = told;
       p.of = line.length;
-      this.io.send(p.id, { t: 'wait', place: i + 1, of: line.length, ...(!open && p.since >= this.moved && { soon: true as const }), ...(p.eta && { eta: p.eta }) });
+      this.io.send(p.id, { t: 'wait', place: i + 1, of: line.length, ...(!open && p.since >= this.moved && { soon: true as const }), ...(p.eta && { eta: p.eta }), ...(pass && { pass: true as const }) });
     });
     for (const p of this.people.values()) if (!p.lost && (!p.ticketAt || now - p.ticketAt > T.ticket / 3)) (p.ticketAt = now), this.ticket(p);
   }
   /** Every fifteen seconds: how long everybody in the queue will wait. Whoever is new hears it a little sooner, but not each on their own: it is the most expensive thing the city does. */
   private guess(now: number, queue: Person[]) {
     const ago = now - this.guessed, due = ago >= T.guess;
+    if (!this.free) return; // nobody gets in by waiting
     if (!queue.length || (!due && (ago < T.soon || queue.every((p) => p.eta !== undefined)))) return;
     this.guessed = now;
     const told = etas(this.usual.map((p) => (p.state === 'drive' ? (now - p.started) / 60_000 : 0)), queue.length, this.settings.licences, this.shifts, this.io.chance);

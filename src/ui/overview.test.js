@@ -4,8 +4,9 @@ import { test } from 'node:test';
 
 globalThis.matchMedia ??= () => ({ matches: false }); // what touch.js asks of a browser
 globalThis.location ??= { search: '?q=light' };
-globalThis.document ??= { body: { classList: { add() {} } }, createElement: () => ({ getContext: () => null, style: {} }), addEventListener() {} };
-const { Overview } = await import('./overview.js');
+globalThis.devicePixelRatio ??= 1;
+globalThis.document ??= { body: { classList: { add() {}, contains: () => false } }, createElement: () => ({ getContext: () => null, style: {} }), addEventListener() {} };
+const { Overview } = await import('./overview.js'), { PaperMap } = await import('./hud.js');
 
 const W = 800, H = 600;
 /** A map of 800 by 600 pixels, one to a metre, with these cabs on it. */
@@ -59,4 +60,14 @@ test('it stays in sight as it drives, until somebody drags the map away from it'
   assert.equal(m.went.length, 1);
   m.back();
   assert.deepEqual([m.view.x, m.held, ...m.told], [2000, true, false, true]);
+});
+test('only the map of somebody who drives says that they are not on it', () => {
+  const says = (car) => {
+    const said = [], g = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (t) => said.push(t) : k === 'measureText' ? () => ({ width: 50 }) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+    const nav = { boundary: [], edges: [], names: [], places: { famous: [] }, shut: { on: [], turn: 0 } };
+    PaperMap.prototype.draw.call({ c: { clientWidth: W, clientHeight: H }, g, nav, car, view: { x: 0, z: 0, k: 1 }, sea: [], known: { on: new Map() }, guide: null, here: null, paper: { getContext: () => g }, fetch: async () => false, over() {} });
+    return said.some((t) => t.includes('πού είστε'));
+  };
+  assert.equal(says({ x: 0, z: 0, h: 0 }), true);
+  assert.equal(says(undefined), false, 'the one in /admin');
 });

@@ -1,9 +1,11 @@
 // The city server: one WebSocket for each player at /city. Next to it, not in it, runs the web: `npm run city`, port 5181.
+// There is one for each city, and it knows only its own: CITY_ID=thessaloniki npm run city, port 5191, and its pages call /city/thessaloniki. What they share is in the database.
+import { CITY } from '#here';
 import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { came, played, seen, shut } from '../lib/bans';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
-import { lent, look as machine, meter, note, pulse, stroll, ticks } from '../lib/box';
+import { lent, look as machine, meter, pulse, stroll, ticks } from '../lib/box';
 import { DESK, FRESH, type OnAir, WEB, stamp } from '../lib/city';
 import { note as credits } from '../lib/credits';
 import { key, secret } from '../lib/keys';
@@ -11,16 +13,18 @@ import { Moderator, prune } from '../lib/moderate';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
 import { settled } from '../lib/settings';
 import { services } from '../lib/talk/services';
+import { recent } from '../lib/updates';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
-import { books, count, remember, returned, shifts, spread } from './past';
+import { books, minute, remember, returned, shifts } from './past';
 import { Quarters, quarters, threads } from './quarters';
 import { Streets, streets } from './traffic';
+import { FIRST, SIGNS, doorOf } from '../src/cities/signs.js';
 import { isFine } from '../src/game/adpcm.js';
 import { BASE, SOUND } from '../src/game/wire.js';
 
-const PORT = +(process.env.CITY_PORT || 5181), HOST = process.env.CITY_HOST || 'localhost';
+const DOOR = doorOf(CITY.id), PORT = +(process.env.CITY_PORT || DOOR.port), HOST = process.env.CITY_HOST || 'localhost';
 const CROWD = 3000, EACH = 6; // connections, and those of one player
 const EARS = 500; // of those connections, for people on the menu who only listen to the radio: the others are for players
 const SHY = 10_000; // milliseconds: who has not said what they want by then may go
@@ -29,6 +33,7 @@ const SLOW = 128 * 1024; // bytes nobody has fetched yet: this one gets no more 
 const PIECE = 500, FINER = 900; // bytes: a tenth of a second of the radio is 404, and 804 in the copy that only we get
 const SILENCE = 20_000;
 const VOICE = Buffer.from([SOUND]);
+
 
 if (!secret()) throw new Error('SESSION_SECRET is not set: the city could not tell who anybody is');
 const nap = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -70,7 +75,8 @@ const city = new City({
 });
 
 const moderator = new Moderator({
-  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {})),
+  city: CITY.id,
+  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air),
   told: (id, strike) => post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer)),
   thank: (id) => post(here.get(id), JSON.stringify({ ...city.set(), thanks: true } satisfies ToPlayer)),
 });
@@ -83,12 +89,12 @@ if (many > 1) {
 const adverts = new Adverts({
   now: Date.now,
   tell: (id, m) => post(here.get(id), JSON.stringify(m)),
-  aired: (a) => void wentOut(a).catch((e) => console.warn('[city] advert:', why(e))),
+  aired: (a) => void wentOut(a, CITY.id).catch((e) => console.warn('[city] advert:', why(e))),
   heard: (at, id) => void wasHeard(at, id).catch((e) => console.warn('[city] advert:', why(e))),
   opened: (at, id) => void wasOpened(at, id).catch((e) => console.warn('[city] advert:', why(e))),
 });
 /** What /admin has set up. Without a database there are none: at home the only one is open in the web. */
-const plan = async (every = adverts.every) => void (key('DATABASE_URL') && adverts.plan(...(await Promise.all([spots(), lastBreak()])), every));
+const plan = async (every = adverts.every) => void (key('DATABASE_URL') && adverts.plan(...(await Promise.all([spots(CITY.id), lastBreak(CITY.id)])), every));
 
 // ---- from one city to the next. deploy/up.sh starts the new one next to the old one, sends the pages there from now on (Caddy), and tells it to begin.
 type Handed = { v: number; city: Saved; traffic: Awaited<ReturnType<typeof traffic.save>> };
@@ -208,7 +214,7 @@ server.on('upgrade', async (req, socket, head) => {
   try {
     id = player(req);
   } catch {} // a cookie that cannot be read is none
-  if (req.url !== '/city') return refuse('404 Not Found');
+  if (req.url !== DOOR.path) return refuse('404 Not Found');
   if (!ours(req) || !id) return refuse('403 Forbidden');
   if (!open) await ready();
   if (socket.destroyed) return;
@@ -334,15 +340,15 @@ setInterval(() => {
   }
 }, SILENCE);
 
-// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio.
-const { CITY_LICENCES, CITY_RADIO } = process.env;
-if (CITY_LICENCES || CITY_RADIO) city.change({ ...city.settings, licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0 });
+// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio. CITY_MEMBERS=1: only whoever has a pass drives.
+const { CITY_LICENCES, CITY_RADIO, CITY_MEMBERS } = process.env;
+if (CITY_LICENCES || CITY_RADIO || CITY_MEMBERS) city.change({ ...city.settings, licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0, members: !!CITY_MEMBERS });
 if (key('DATABASE_URL')) {
   let last = Promise.resolve(), next: Promise<void> | null = null; // however many ask while one look goes on, one more is enough for all of them
   const look = () => (next ??= last = last.then(async () => {
     next = null;
-    const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled();
-    if (!closing) city.books(back, of), city.change(now); // who has handed over changes nothing any more
+    const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
+    if (!closing) city.books(back, of), city.change(now), city.tell(news); // who has handed over changes nothing any more
     await plan(now.breaks);
     doors = await shut();
   }).catch((e) => console.warn('[city] settings:', why(e))));
@@ -356,11 +362,11 @@ if (key('DATABASE_URL')) {
   setInterval(() => {
     if (!open || closing) return;
     const paid = city.drivers.filter((d) => d.paid).length, { driving, waiting } = city.counts;
-    void count({ free: driving - paid, paid, waiting }).catch((e) => console.warn('[city] count:', why(e)));
-    void spread(city.drivers.flatMap((d) => (d.at && !d.away ? [Math.hypot(...d.at)] : []))).catch((e) => console.warn('[city] spread:', why(e)));
-    void Promise.all([machine(), ticks()]).then(([{ memory, swap, disk }, is]) => note({ cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk() }).finally(() => (was = is))).catch((e) => console.warn('[city] machine:', why(e)));
+    const far = city.drivers.flatMap((d) => (d.at && !d.away ? [Math.hypot(...d.at)] : []));
+    const how = Promise.all([machine(), ticks()]).then(([{ memory, swap, disk }, is]) => { const now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk() }; return (was = is), now; });
+    void how.catch((e) => (console.warn('[city] machine:', why(e)), null)).then((how) => minute({ free: driving - paid, paid, waiting }, far, how)).catch((e) => console.warn('[city] minute:', why(e)));
     void reopened().then((yes) => yes && city.anew()).catch((e) => console.warn('[city] reopened:', why(e)));
-    if (minutes++ % 15 === 0) void credits().catch((e) => console.warn('[city] credits:', why(e)));
+    if (CITY.id === FIRST && minutes++ % 15 === 0) void credits().catch((e) => console.warn('[city] credits:', why(e)));
   }, 60_000);
   setInterval(look, 3000); // word of a change can get lost
   postgres(key('DATABASE_URL'), { max: 1 }).listen('city', look, look).catch((e) => console.warn('[city] listen:', why(e)));
@@ -370,7 +376,7 @@ if (key('ANTHROPIC_API_KEY')) await import('@anthropic-ai/sdk'); // for the wire
 
 // If there is a city already, this one waits to be told. Otherwise, after a crash for example, it is the one.
 if (!before || !(await fetch(`${before}/city`, { signal: AbortSignal.timeout(2000) }).catch((e) => e.name === 'TimeoutError'))) await begin();
-server.listen(PORT, HOST, () => console.log(`The city ${open ? 'is open' : 'waits'} at ${HOST}:${PORT}, with ${city.settings.licences} licences.`));
+server.listen(PORT, HOST, () => console.log(`${SIGNS[CITY.id as keyof typeof SIGNS].is}: the city ${open ? 'is open' : 'waits'} at ${HOST}:${PORT}, with ${city.settings.licences} licences.`));
 for (const s of ['SIGTERM', 'SIGINT'] as const) process.on(s, () => {
   open = false, closing = true;
   for (const l of lines.values()) l.ws.close(1012); // «back in a moment»: the pages call again, with their tickets

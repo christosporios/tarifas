@@ -6,7 +6,7 @@ import { CENTRE, central, CHUNK, Hash, makeHeight, SOUTH, X0, Z0 } from '../../t
 import { readHeights } from '../../tools/gentle.mjs';
 import { Car } from '../cab/drive.js';
 import { liftAt, onStreet } from '../game/decks.js';
-import { LIFTS, PIECES, STREETS } from '../game/lifts.js';
+import { LIFTS, PIECES, STREETS } from '../cities/athens/lifts.js';
 import { Nav } from '../game/nav.js';
 import { both } from '../game/sheets.js';
 

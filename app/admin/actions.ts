@@ -5,11 +5,13 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { onward, requireAdmin, signIn, signOut } from '@/lib/admin';
 import { light, takeDown } from '@/lib/ads';
-import { putOut } from '@/lib/city';
+import { shown } from '@/lib/cities';
+import { cityOf, putOut } from '@/lib/city';
 import { allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
-import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
+import { DOORS, type Doors } from '@/lib/doors';
+import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
 import { voiced } from '@/lib/prompts';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { type Term, isTerm, until } from '@/lib/terms';
@@ -42,7 +44,7 @@ export async function unplug(f: FormData) {
   revalidatePath('/admin/claude');
 }
 
-const read = (f: FormData) => ({ el: text(f, 'el'), en: text(f, 'en'), startEl: text(f, 'startEl'), startEn: text(f, 'startEn'), moment: text(f, 'moment'), old: f.get('old') === 'on', tourist: f.get('tourist') === 'on' });
+const read = (f: FormData) => ({ el: text(f, 'el'), en: text(f, 'en'), startEl: text(f, 'startEl'), startEn: text(f, 'startEn'), moment: text(f, 'moment'), old: f.get('old') === 'on', tourist: f.get('tourist') === 'on', city: f.get('here') === 'on' ? cityOf(text(f, 'city')) : null });
 async function save(f: FormData, id?: string): Promise<Told> {
   await requireAdmin();
   const { ok, error } = (await saveQuestion(read(f), id))!;
@@ -78,7 +80,7 @@ export async function drop(f: FormData) {
 }
 export async function invent(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const { ok, error } = (await write({ n: +text(f, 'count'), theme: text(f, 'theme', 500), tourist: f.get('tourist') === 'on' }))!;
+  const { ok, error } = (await write({ n: +text(f, 'count'), theme: text(f, 'theme', 500), tourist: f.get('tourist') === 'on', city: await shown() }))!;
   revalidatePath('/admin/questions');
   return ok ? { ok } : { error };
 }
@@ -125,7 +127,13 @@ export async function expel(id: string): Promise<Told> {
 }
 export async function license(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const told = await setLicences(Math.round(+text(f, 'licences')));
+  const told = await setLicences(Math.round(+text(f, 'licences')), await shown());
+  revalidatePath('/admin/city');
+  return told;
+}
+export async function opens(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const to = text(f, 'to') as Doors, told = DOORS.includes(to) ? await openCity(cityOf(text(f, 'city')), to) : { error: 'Κάτι δεν πάει καλά με τη φόρμα.' };
   revalidatePath('/admin/city');
   return told;
 }

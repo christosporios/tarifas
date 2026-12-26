@@ -11,9 +11,11 @@ data
 .DS_Store
 # who is online on this server: deploy/up.sh
 deploy/caddy/now
+deploy/caddy/more
 # files of the versions before: the same
 deploy/caddy/kept*
 public/packed
 # cut from public/map: tools/pieces.mjs
 public/pieces
+public/*/pieces
 __pycache__

@@ -1,10 +1,12 @@
 // Who made the cars: a badge on the grille and on the boot, and the name of the car behind. As with the number plates (plates.js) there is no attribute, no picture and no draw call
 // of their own: the make follows from the number, and the badges and names stand in rows that the picture of the roof signs has to spare.
 
+import * as THREE from 'three';
+import { BAKED } from './baked.js';
 import { LOGOS } from './logos.js';
 import { CAB, MANY, POLICE } from './plates.js';
 
-const MAKES = ['SKODA', 'MERCEDES', 'TOYOTA', 'VOLKSWAGEN', 'PEUGEOT', 'OPEL', 'FIAT', 'CITROEN', 'HYUNDAI', 'SUZUKI', 'RENAULT', 'NISSAN', 'FORD', 'BMW', 'AUDI', 'SEAT'];
+export const MAKES = ['SKODA', 'MERCEDES', 'TOYOTA', 'VOLKSWAGEN', 'PEUGEOT', 'OPEL', 'FIAT', 'CITROEN', 'HYUNDAI', 'SUZUKI', 'RENAULT', 'NISSAN', 'FORD', 'BMW', 'AUDI', 'SEAT', 'TESLA'];
 export const SKODA = 0, MERCEDES = 1, BMW = 13; // the first and the last have their badge on the edge of the bonnet, the others on the grille
 /** What there is of each shape in vehicles.js: sedan, hatch, people carrier and delivery van. The first sedan is the cab, and the patrol car; the second one is the finer cab, and nobody else has it. */
 export const MODELS = [
@@ -13,6 +15,46 @@ export const MODELS = [
   ['CITROEN BERLINGO', 'FIAT DOBLO', 'RENAULT KANGOO', 'VOLKSWAGEN CADDY', 'PEUGEOT PARTNER'],
   ['FORD TRANSIT', 'MERCEDES SPRINTER', 'FIAT DUCATO', 'CITROEN JUMPER'],
 ].map((all) => all.map((name) => { const [make] = name.split(' '); return { make: MAKES.indexOf(make), name, model: name.slice(make.length + 1) }; }));
+
+/** The real cars (models.js). What a surface of theirs is, for the shader; 3 is the sign of a taxi in vehicles.js as well. */
+export const KIND = { plain: 0, sign: 3, glass: 7, tail: 8, head: 9, day: 10, bowl: 11, plate: 12, badge: 13, name: 14 };
+/** as: the shape of vehicles.js in whose place it drives, the one nearest to it in length. body: the one that it looks like from afar. often: how many more of them there are in Athens than of a rare one. cab: used as a taxi. */
+export const REAL = [
+  // saloons and liftbacks
+  ...Object.entries({ octavia: 3, octavia2: 3, octavia4: 2, prius3: 1, e210: 0.5, e211: 0.7, e212: 1, e213: 1, e214: 0.3 }).map(([id, often]) => ({ id, often, as: 0, body: 0, cab: true })),
+  ...Object.entries({ corolla8: 1, corolla9: 2, corolla10: 2, corolla11: 1, corolla12: 1.5, accent1: 0.7, accent2: 1 }).map(([id, often]) => ({ id, often, as: 0, body: 0 })),
+  // longer than a small car
+  ...Object.entries({
+    golf4: 2, golf5: 2, golf6: 2, golf7: 2, golf8: 1, astrag: 2, astrah: 3, astraj: 2, astrak: 1.5, astral: 0.7, focus1: 1.5, focus2: 2, focus3: 1.5, focus4: 1, p307: 1.5, xsara: 1,
+    qashqai1: 2, qashqai2: 3, qashqai3: 1.5, p2008b: 2, p2008a: 1.5, chr1: 1.5, chr2: 0.7, vitara: 1.5, yariscross: 2, modely: 1,
+  }).map(([id, often]) => ({ id, often, as: 0, body: 1 })),
+  ...Object.entries({
+    yaris: 3, yaris1: 2, yaris2: 3, yaris4: 2, tcross: 2, corsab: 1, corsac: 2, corsad: 3, corsae: 2, corsaf: 2, polo3: 1, polo4: 2, polo5: 3, polo6: 2, p206: 2, p208a: 2, p208b: 3,
+    c3a: 1.5, c3b: 1.5, c3c: 2, c3d: 0.7, saxo: 1.5, clio3: 1.5, clio4: 2, clio5: 1.5, fiesta5: 1.5, fiesta6: 2.5, fiesta7: 1.5, i10a: 2, i10b: 2, i10c: 1.5, i20a: 1.5, i20b: 2, i20c: 1.5, getz: 1.5,
+    panda2: 2.5, panda3: 2, punto1: 1, punto2: 2, punto3: 2, swift1: 2, swift2: 2, swift3: 1.5, swift4: 0.5,
+  }).map(([id, often]) => ({ id, often, as: 1, body: 1 })),
+];
+/** The file of one version of a car, 0 for the finest and 3 for the plainest. */
+export const file = (id, version) => `cars/${id}.${version}.${BAKED[id].split(' ')[version]}.bin`;
+export const PLAIN = 3;
+const FINE = /^e2/;
+/** Which of these drives in place of this shape, by its place among them, the common ones more often. -1: none.
+    It follows from the number alone and never from the day, the device or what has been downloaded: players who meet must see the same cab, and the same cars parked. */
+export function realOf(all, kind, no, { taxi, fine } = {}) {
+  const fits = (m) => (taxi ? m.cab && FINE.test(m.id) === !!fine : m.as === kind);
+  let sum = 0;
+  for (const m of all) if (fits(m)) sum += m.often;
+  // neighbouring numbers must not come to neighbouring cars
+  const h = Math.imul(no + 1, 0x9e3779b1), mixed = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  let t = (((mixed ^ (mixed >>> 13)) >>> 0) / 4294967296) * sum;
+  return all.findIndex((m) => fits(m) && (t -= m.often) < 0);
+}
+
+/** One of the colours that the maker sold it in, as often as it is seen. v: any number, always the same colour for the same one. */
+export function painter(colours) {
+  const all = colours.map(([hex, share]) => [new THREE.Color(hex), share]), sum = all.reduce((s, c) => s + c[1], 0);
+  return (v) => { let t = (((v * 7919) % 1000) / 1000) * sum; return (all.find((c) => (t -= c[1]) < 0) || all[0])[0]; };
+}
 
 /** The car with this number, as the card works it out (`makeOf` below). */
 export function made(kind, no, fine = false) {
@@ -23,7 +65,12 @@ export function made(kind, no, fine = false) {
   return all[from + ((Math.imul(no + 1, 0x9e3779b1) >>> 16) % (all.length - from))];
 }
 
-const WORDS = [...new Set([...MAKES, ...MODELS.flat().map((m) => m.model)])];
+/** What else is written on the real ones (models.js). */
+export const MORE = [
+  'T-CROSS', 'ŠKODA', 'Š  K  O  D  A', 'A  S  T  R  A', 'C L I O', 'G O L F', 'P E U G E O T', 'Q A S H Q A I', 'F', 'O', 'C', 'U', 'S', 'CITROËN', 'ACCENT', 'C-HR', 'HYBRID', 'E 200', 'E 220', 'CDI', 'GETZ', 'GOLF', 'I10', 'I20',
+  '2008', '206', '208', '307', 'PRIUS', 'QASHQAI', 'SAXO', 'SWIFT', 'VITARA', 'XSARA', 'YARIS CROSS',
+];
+export const WORDS = [...new Set([...MAKES, ...MODELS.flat().map((m) => m.model), ...MORE])];
 const WIDE = 11, LOW = 36, SIDE = 72; // names in a row, how high they are, and a badge
 /** Rows of 72 pixels that all of it takes: the names, two lines to a row, and the badges below them. */
 const NAMES = Math.ceil(WORDS.length / WIDE / 2);

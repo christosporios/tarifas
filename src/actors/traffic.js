@@ -9,6 +9,7 @@ import { pack, SPRUNG, STIFF, sway } from './sway.js';
 import { delay, easing, heard, settle, turn, where } from './track.js';
 import { CAB, POLICE as FORCED, PRIVATE, mount, plate } from './plates.js';
 import { paintOf } from './vehicles.js';
+import { PLATES } from '../level.js';
 
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _s = new THREE.Matrix4(), _f = new THREE.Vector3(), _u = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3();
 const SALOON = new THREE.Color(0x060607), WHITE = new THREE.Color(0xf0f0ec), PLAIN = [VAN, LORRY, REFUSE]; // those that are white as a rule
@@ -26,6 +27,7 @@ export class Traffic extends Flow {
   constructor(scene, city, nav, vehicles, clock, count, most, others = 0, camera = null) {
     super(nav, count);
     Object.assign(this, { city, clock, most, camera });
+    this.vehicles = vehicles;
     this.pools = vehicles.pool(scene, most + 2 + others);
     this.shade = vehicles.shade(scene, most + 2 + others);
     this.hazards = new Hazards(scene);
@@ -195,7 +197,8 @@ export class Traffic extends Flow {
     let shades = 0;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
     for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
-      const full = this.pools[c.kind], cs = Math.cos(c.h), sn = Math.sin(c.h);
+      if (c.pool === undefined || c.finer !== c.fine) (c.finer = c.fine), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c));
+      const full = this.pools[c.pool], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;
       this.city.normal(c.x, c.z, _u);
       let y = this.city.H(c.x, c.z);
@@ -214,6 +217,7 @@ export class Traffic extends Flow {
       _r.crossVectors(_f, _u);
       _m.makeBasis(_f, _u, _r).setPosition(c.x, y + (c.post ? 0.07 : 0), c.z);
       if (c.post) _m.multiply(_t.makeRotationX(c.post)); // two wheels on the kerb
+      c.stands?.copy(_m); // for an arm out of its window: street/palms.js
       if (full.place) {
         full.place(c, _m); // drawn by somebody else
         continue;
@@ -230,7 +234,7 @@ export class Traffic extends Flow {
         p.mesh.before(i, c);
         continue;
       }
-      mount(p.paint.array, i * 3, c.plate || 0);
+      if (PLATES) mount(p.paint.array, i * 3, c.plate || 0);
       p.mesh.setMatrixAt(i, _m);
       p.mesh.before(i, c);
       if (on && c.blink === BOTH) this.hazards.add(c, _m);

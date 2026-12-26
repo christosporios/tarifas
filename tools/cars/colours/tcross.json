@@ -1,0 +1,114 @@
+{
+ "id": "tcross",
+ "colours": [
+  {
+   "name": "Pure White",
+   "code": "LC9A",
+   "hex": "#f2f3f1",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Reflex Silver",
+   "code": "LA7W",
+   "hex": "#b7b9bc",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Limestone Grey",
+   "code": null,
+   "hex": "#857d77",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Urano Grey",
+   "code": "LI7F",
+   "hex": "#525457",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Deep Black Pearl",
+   "code": "LC9X",
+   "hex": "#131417",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.1,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Black",
+   "code": null,
+   "hex": "#141416",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Reef Blue",
+   "code": null,
+   "hex": "#24539a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Flash Red",
+   "code": null,
+   "hex": "#cf2318",
+   "finish": "solid",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Makena Turquoise",
+   "code": null,
+   "hex": "#0f9091",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Energetic Orange",
+   "code": null,
+   "hex": "#d3661c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Dark Petrol",
+   "code": null,
+   "hex": "#17566f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  },
+  {
+   "name": "Pale Copper",
+   "code": null,
+   "hex": "#b89a78",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.volkswagen.ie/idhub/content/dam/onehub_pkw/importers/ie/models/brochures/VWI%20T-Cross%20Brochure%20web.pdf (p. 21)"
+  }
+ ],
+ "note": "Colours from the Irish brochure of the first shape (2019-2023), confirmed by the maker's photographs in it. Smokey Grey and Ascot Grey (late in the run) and the 2024 facelift colours are left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

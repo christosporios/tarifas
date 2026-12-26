@@ -1,5 +1,7 @@
 // The bus stops of Athens, drawn off the main thread: the blue pole with its two plates, and the shelter with its lit panel. Where they stand: tools/stops.mjs.
 import { SHELTER } from '../../tools/stops.mjs';
+import { lifted } from './free.js';
+import { GROUND } from '#ground';
 import { quarter } from './posters.js';
 
 const SANS = '"Helvetica Neue", Arial, sans-serif', BLUE = 0x1f59a8, DARK = 0x33383b, CREAM = 0xd9d3c2, ORANGE = 0xe2661c;
@@ -42,7 +44,7 @@ export function busStops(P, L, halts, ground, ox, oz, spots, glows) {
     for (const u of [-1.3, 0.4]) box(u, 0.36, 0, 0.035, 0.15, 0.43, L.plain, DARK);
     // the panel at its front end, with a picture on each side. The colour says which: see `shown` in posters.js
     box(1.98, 0.05, -0.2, 0.09, 0.56, 0.5, L.plain, DARK), box(1.98, 0.05, 2.15, 0.09, 0.64, 0.35, L.plain, DARK);
-    [[-1, 0], [1, 1]].forEach(([s, side]) => P.box(at(1.98 + s * 0.045, 0.05, 0.3), [-f[0] * s, -f[1] * s], [r[0] * s, r[1] * s], 0.6, 0.045, 1.85, L.plain, DARK, L.poster, (quarter(ox + x, oz + z, side) << 16) | (side << 20) | n));
+    [[-1, 0], [1, 1]].forEach(([s, side]) => P.box(at(1.98 + s * 0.045, 0.05, 0.3), [-f[0] * s, -f[1] * s], [r[0] * s, r[1] * s], 0.6, 0.045, 1.85, L.plain, DARK, L.poster, (GROUND.quarters && quarter(ox + x, oz + z, side) << 16) | (side << 20) | n));
     for (const u of [-1.4, 0, 1.4]) { const p = at(u, 0.3, 0); spots.push(ox + p[0], oz + p[2], 0.75); }
     glows.push(x, y, z, 2.6, 1.6, 1.9, 2.1);
   });
@@ -59,7 +61,7 @@ export function busStops(P, L, halts, ground, ox, oz, spots, glows) {
     }
     idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
-  return { image: cv.transferToImageBitmap(), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv), glow: Float32Array.from(glow), idx: Uint32Array.from(idx) };
+  return { image: lifted(cv), pos: Float32Array.from(pos), nrm: Int8Array.from(nrm), uv: Float32Array.from(uv), glow: Float32Array.from(glow), idx: Uint32Array.from(idx) };
 }
 
 /** As on the real ones: the name in white on slate violet, next to a bus, and below it the lines, blue for buses and ochre for trolleybuses. */

@@ -2,16 +2,16 @@
 // Whoever stops the cab there has him come over with a pita in white paper. Before any other shop whose sign says souvlaki he comes out of the door, at any hour, and when the cab stands so close that there is
 // no room for him he hands it out of the window. What happens to it is in cab/souvlaki.js and game/souvlaki.js.
 import * as THREE from 'three';
+import { TALK } from '#talk';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { bought } from '../game/bought.js';
+import { wording } from '../game/local.js';
 import { may, NEAR, REFUSE, SAY, TAKE, turning, YES } from '../game/souvlaki.js';
-import { INSIDE } from './caller.js';
 import { Kit } from './kit.js';
 import { Seller } from './seller.js';
 
 const PACE = 1.8, AWAY = 22; // m/s; metres from the grill until a driver who has had his answer may be asked there again
-const CLOSE = 3.6, SILL = [0.12, 0, -0.15, -0.3]; // metres from the cab to a shop out of whose window he can reach it, and from its wall to where he stands then, the first that is not under the cab
 const SEEN = [8, 34, 16]; // from how far ahead of the cab to how far a passenger points at one, and how far to the side, in metres
 const REACH = 5.5, TURNS = 60, SMOKES = 75, WET = 0.55; // metres of pavement between the spit and the street, for one can stop only there; how near a cab has to be for it to turn and to smoke; and how much rain is too much
 const SPIN = 0.55; // radians in a second
@@ -69,7 +69,7 @@ export function pita() {
 }
 /** Paper cap and apron, for somebody of the walkers' size who stands at the origin and looks to +x. */
 export function papercap() {
-  return new Kit().at(-0.004, 1.66, 0, 0, 0.09, 0, [1.17, 1, 0.98]).lathe([[0.107, 0], [0.111, 0.085], [0.104, 0.085], [0.09, 0.055], [0, 0.05]], WHITE, { rough: 0.9 }, 16).done();
+  return new Kit().at(-0.004, 1.66, 0, 0, 0.09, 0, [1.17, 1, 0.98]).lathe([[0.066, 0.014], [0.107, 0], [0.112, 0.1], [0.105, 0.1], [0.094, 0.094], [0, 0.1]], WHITE, { rough: 0.9 }, 16).done();
 }
 /** top and foot: how wide it is, to either side. */
 export function apron(colour = 0xe9e8e2, top = 0.17, foot = 0.215) {
@@ -154,7 +154,7 @@ export class Grills {
 
 export class Souvlaki extends Seller {
   constructor(street) {
-    super(street, { pace: PACE, says: SAY, who: 'Ψήστης', take: TAKE });
+    super(street, { pace: PACE, says: wording(SAY, TALK.snack.say), who: 'Ψήστης', take: TAKE });
     this.ware = 'souvlaki';
     this.voice = 'stavros';
     this.grill = null; // whose man comes, if there is one
@@ -179,7 +179,7 @@ export class Souvlaki extends Seller {
     if (!found) return void (this.wait = 1.2);
     const him = { phase: 0, stride: 0, wave: 0, umbrella: false, v: 0, on: false, ...found };
     him.pita = things.put('pita', him.x, -50, him.z, 0, { far: 50, s: 1.3 });
-    this.g.sound.preload([...SAY[this.offer], ...SAY.souvlaki_sold], this.voice);
+    this.g.sound.preload([...this.says[this.offer], ...this.says.souvlaki_sold], this.voice);
     this.who.push(him), this.g.people.actors.push(him);
     this.hold(him, true);
     this.go('come');
@@ -196,19 +196,11 @@ export class Souvlaki extends Seller {
   }
   /** Out of the nearest shop from which there is a way. */
   fromShop() {
-    for (const shop of this.shops) {
-      const found = this.outOf(shop) || this.window(shop);
-      if (!found) continue;
-      const { from: [x, z], way, home } = found, h = Math.atan2(shop.nz, shop.nx), who = cook(look());
-      (this.grill = null), (this.place = shop);
-      return { x, z, h, look: who, way, home, wears: ['papercap', 'apron'].map((name) => this.st.things.put(name, x, -50, z, h, { s: who.size, far: 70 })) };
-    }
-    return null;
-  }
-  /** The cab stands right at the glass. */
-  window({ far, x, z, nx, nz }) {
-    const at = (o) => [x + nx * o, z + nz * o], from = at(-INSIDE), o = far < CLOSE && SILL.find((o) => !this.under(...at(o)));
-    return typeof o === 'number' ? { from, way: [at(o)], home: [from] } : null;
+    const found = this.through(this.shops);
+    if (!found) return null;
+    const { shop, from: [x, z], way, home } = found, h = Math.atan2(shop.nz, shop.nx), who = cook(look());
+    (this.grill = null), (this.place = shop);
+    return { x, z, h, look: who, way, home, wears: ['papercap', 'apron'].map((name) => this.st.things.put(name, x, -50, z, h, { s: who.size, far: 70 })) };
   }
   asks(to, [yes], ask) { super.asks(to, [yes, REFUSE], ask, YES); }
   answer(i, late) {
@@ -222,6 +214,8 @@ export class Souvlaki extends Seller {
   say(what) { super.say(what === 'no' && this.late ? 'late' : what); }
   /** Nobody counts when he was last there: that depends on where the driver stops. */
   met() {}
+  /** Nor does a no to him keep the street seller away for longer. */
+  refused() {}
   /** It is in the cab now. */
   sold() {
     const [him] = this.who;

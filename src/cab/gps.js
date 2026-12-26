@@ -32,8 +32,8 @@ function canvas(w, h) {
 }
 
 export class Device {
-  constructor(game, view) {
-    Object.assign(this, { g: game, view, way: new Gps(game), later: 0, near: 0, bye: 0, group: null, drawn: '' });
+  constructor(game, view, bans) {
+    Object.assign(this, { g: game, view, way: new Gps(game, bans), later: 0, near: 0, bye: 0, group: null, drawn: '' });
     this.voice = new Voice(game, this.way);
   }
   /** Makes it and hands it to the card. */

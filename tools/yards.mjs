@@ -1,17 +1,18 @@
-// Fences, walls and hedges of the centre, its schoolyards and its groves, from data/raw/yards.json (tools/fetch-yards.py) to src/world/yards-map.js.
-//   usage: node tools/yards.mjs        some seconds. Again when the streets of the centre change (yards.test.js says so)
+// Fences, walls and hedges of the centre, its schoolyards and its groves, from data/raw/yards.json (tools/fetch-yards.py) to src/cities/<id>/yards-map.js.
+//   usage: [CITY_ID=thessaloniki] node tools/yards.mjs        some seconds. Again when the streets of the centre change (yards.test.js says so)
 // The map itself stays as it is: src/world/yards.js lays all of this over its pieces. Every line is cut where a street, a path or a house is in its way,
 // and moved behind the pavement where the map has the street wider than it is.
 import fs from 'node:fs';
+import { CITY } from '#here';
+import { PLACE } from './cities/index.mjs';
 import * as G from './geo.mjs';
+import { inCity, inPublic } from './whole.mjs';
 
-const here = (f) => new URL(`../${f}`, import.meta.url), read = (f) => JSON.parse(fs.readFileSync(here(f), 'utf8'));
-const { barriers, gates, schools, groves } = read('data/raw/yards.json'), graph = read('public/map/graph.json'), rail = read('public/map/rail.json');
+const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const { barriers, gates, schools, groves } = read(new URL(`../data/raw/${CITY.files}yards.json`, import.meta.url)), graph = read(inPublic('map/graph.json')), rail = read(inPublic('map/rail.json'));
 const hyp = Math.hypot, W = (p) => [G.toX(p[0]), G.toZ(p[1])];
 
 const KINDS = ['wall', 'fence', 'hedge', 'low', 'school', 'grove'];
-/** Where others have been at work, or are: the National Garden with the Zappeion and Irodou Attikou, and the library of Gennadius with the two schools beside it (grounds.js). West, north, east, south. */
-const TAKEN = [[-160, -60, 570, 680], [1078, -555, 1240, -305]];
 const WIDE = 1.7; // metres from the middle of a gate to its posts
 const SEEN = 34; // metres from a street: further away nobody sees it between the houses
 
@@ -19,9 +20,9 @@ const SEEN = 34; // metres from a street: further away nobody sees it between th
 const streets = new G.Hash(20), houses = new G.Hash(20), paths = new G.Hash(10), there = new G.Hash(10);
 const put = (h, a, b, v, m = 0) => h.insert(Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m, v);
 for (const e of graph.edges) for (let k = 0; k + 3 < e[9].length; k += 2) { const [a, b] = [[e[9][k] / 10, e[9][k + 1] / 10], [e[9][k + 2] / 10, e[9][k + 3] / 10]]; put(streets, a, b, { a, b, hw: e[5] / 10, walk: e[10] / 10, small: e[2] > 5 }, 1); }
-for (const line of [...graph.tram.lines, ...(rail.lines || [])]) { const p = line.pts, at = [[p[0] / 100, p[1] / 100]]; for (let k = 2; k + 1 < p.length; k += 2) at.push([at.at(-1)[0] + p[k] / 100, at.at(-1)[1] + p[k + 1] / 100]); for (let k = 1; k < at.length; k++) put(streets, at[k - 1], at[k], { a: at[k - 1], b: at[k], hw: 1.8, walk: 0, small: true }, 1); }
-for (const name of fs.readdirSync(here('public/map/c'))) {
-  const buf = fs.readFileSync(here(`public/map/c/${name}`)), n = buf.readUInt32LE(0), head = JSON.parse(buf.subarray(4, 4 + n)), [i, j] = name.split(/[_.]/).map(Number), ox = G.X0 + i * G.CHUNK, oz = G.Z0 + j * G.CHUNK;
+for (const line of [...(graph.tram?.lines || []), ...(rail.lines || [])]) { const p = line.pts, at = [[p[0] / 100, p[1] / 100]]; for (let k = 2; k + 1 < p.length; k += 2) at.push([at.at(-1)[0] + p[k] / 100, at.at(-1)[1] + p[k + 1] / 100]); for (let k = 1; k < at.length; k++) put(streets, at[k - 1], at[k], { a: at[k - 1], b: at[k], hw: 1.8, walk: 0, small: true }, 1); }
+for (const name of fs.readdirSync(inPublic('map/c'))) {
+  const buf = fs.readFileSync(inPublic(`map/c/${name}`)), n = buf.readUInt32LE(0), head = JSON.parse(buf.subarray(4, 4 + n)), [i, j] = name.split(/[_.]/).map(Number), ox = G.X0 + i * G.CHUNK, oz = G.Z0 + j * G.CHUNK;
   const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array }, s = (k) => { const e = head.s[k]; return e ? new T[e[0]](buf.buffer.slice(buf.byteOffset + 4 + n + e[1], buf.byteOffset + 4 + n + e[1] + e[2] * T[e[0]].BYTES_PER_ELEMENT)) : []; };
   const B = s('bld'), P = s('pedP'), I = s('pedI'), F = s('fences');
   for (let p = 0; p < B.length; ) {
@@ -61,7 +62,7 @@ function cut(line, closed, drawn) {
     }
     // nothing stands in the way of who walks, and nothing in a house
     const n = [-d[1], d[0]], side = (o) => onPath([q[0] + n[0] * o, q[1] + n[1] * o]);
-    ok &&= seen && !TAKEN.some(([w, n, e, s]) => q[0] > w && q[0] < e && q[1] > n && q[1] < s) && !atHouse(q) && !(side(0.9) && side(-0.9)) && ![...around(there, q, 0.1)].some((s) => near(q, s).d < 2.5) && ![...around(drawn, q, 1.6)].some((s) => near(q, s).d < 1.6);
+    ok &&= seen && !PLACE.tended?.(...q) && !atHouse(q) && !(side(0.9) && side(-0.9)) && ![...around(there, q, 0.1)].some((s) => near(q, s).d < 2.5) && ![...around(drawn, q, 1.6)].some((s) => near(q, s).d < 1.6);
     if (ok) for (const s of around(streets, q, 12)) if (near(q, s).d < s.hw + 0.4) ok = false; // moved out of one street into the next
     if (ok && runs.at(-1).length && hyp(q[0] - runs.at(-1).at(-1)[0], q[1] - runs.at(-1).at(-1)[1]) > 3) runs.push([]);
     if (ok) runs.at(-1).push(q);
@@ -153,7 +154,7 @@ for (const g of groves) {
   const r = thin(ring.slice(0, -1).length > 3 ? ring.slice(0, ring.length >> 1) : ring);
   out.groves.push(steps([...r, ...thin(ring.slice((ring.length >> 1) - 1)).slice(1, -1)]));
 }
-const file = here('src/world/yards-map.js'), text = `// Made by tools/yards.mjs from the map of OpenStreetMap (ODbL): do not change it by hand. Places in decimetres, each corner as the step from the one before.
+const file = inCity('yards-map.js'), text = `// Made by tools/yards.mjs from the map of OpenStreetMap (ODbL): do not change it by hand. Places in decimetres, each corner as the step from the one before.
 // LINES: kind (KINDS in yards.js), a number that says how it looks, corners. SCHOOLS: the same number, the middle of the gate, its direction (street on the left), the name, a basket. GROVES: outlines. TAUGHT: the houses inside the schools, by piece and number: the map took most of them for flats.
 ${Object.entries(out).map(([k, v]) => `export const ${k.toUpperCase()} = ${JSON.stringify(v)};`).join('\n')}
 `;

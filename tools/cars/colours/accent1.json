@@ -1,0 +1,96 @@
+{
+ "id": "accent1",
+ "colours": [
+  {
+   "name": "Noble White",
+   "code": "NW",
+   "hex": "#eceeeb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.33,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html"
+  },
+  {
+   "name": "Warm Silver",
+   "code": "YK",
+   "hex": "#c0bdb8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html"
+  },
+  {
+   "name": "Bluish Red",
+   "code": "FW",
+   "hex": "#96161f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.14,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html; photo"
+  },
+  {
+   "name": "Cape Blue",
+   "code": "YV",
+   "hex": "#1d3b5c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html"
+  },
+  {
+   "name": "Potomac Blue",
+   "code": "YA",
+   "hex": "#18203a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html"
+  },
+  {
+   "name": "Teal Green",
+   "code": "XT",
+   "hex": "#0f5f5a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html; photo"
+  },
+  {
+   "name": "Plum Mist",
+   "code": "YG",
+   "hex": "#6a6266",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html; photo"
+  },
+  {
+   "name": "Lobelia Mica",
+   "code": "PQ",
+   "hex": "#2e2a62",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html; photo"
+  },
+  {
+   "name": "Jungle Green",
+   "code": "YC",
+   "hex": "#64967c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html"
+  },
+  {
+   "name": "Ebony Black",
+   "code": "EB",
+   "hex": "#18191b",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/1998.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 1998 (it covers all bodies and repairs, not one market's brochure). Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

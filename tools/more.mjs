@@ -1,14 +1,15 @@
 // More famous buildings, for a map that is already out: node tools/more.mjs
 // The recipes are like those in famous.mjs, but the outlines come from the pieces in public/map. So nobody has to load the map again, and
-// it works without the raw data. Writes src/world/more.json and src/world/more-south.json (the shapes, of the centre and of the southern suburbs) and
-// src/world/gone.js (which plain houses they take the place of).
+// it works without the raw data. Writes src/cities/athens/more.json and src/cities/athens/more-south.json (the shapes, of the centre and of the southern suburbs) and
+// src/cities/athens/gone.js (which plain houses they take the place of).
 // Heights are measured on photographs against doors, storeys and people, unless a comment says where they are from.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
-import { ARCHED, ARCHES, GLASS, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHUTTERS, SLABS, SLOTS, Site, TILES, WHITE, circle, grow, portico, range, rect } from './site.mjs';
+import { ARCHED, ARCHES, GLASS, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHOP, SHUTTERS, SLABS, SLOTS, Site, TILES, WHITE, circle, grow, portico, range, rect } from './site.mjs';
 import { ELLINIKO } from './elliniko.mjs';
+import { FALIRO } from './faliro.mjs';
 import { METRO } from './works.mjs';
 import { archway, balcony, crown, flag, gable, hoods } from './centre.mjs';
 
@@ -18,10 +19,10 @@ const mid = (r) => [0, 1].map((k) => r.reduce((s, p) => s + p[k], 0) / r.length)
 const facing = ([x, z], r, n, F) => { const a = Math.atan2(F.n[1], F.n[0]) + Math.PI / n; return Array.from({ length: n }, (_, k) => [x + Math.cos(a + (k / n) * 2 * Math.PI) * r, z + Math.sin(a + (k / n) * 2 * Math.PI) * r]); };
 
 /** A window or a door in a frame; with a round head unless told otherwise. */
-function light(F, u, w, y0, y1, { v = 0, frame = WHITE, glass = 0x2b3238, lit = 0.35, rim = 0.16, flat, door, bars = [w / 2, 1.1] } = {}) {
+function light(F, u, w, y0, y1, { v = 0, frame = WHITE, glass = 0x2b3238, lit = 0.35, rim = 0.16, flat, door, shop, bars = [w / 2, 1.1] } = {}) {
   const slab = (h, top, out, col, o) => F.box(u - h, u + h, v - 0.1, v + out, y0, top, col, flat ? o : { shape: 4, rh: h, dir: F.along(), ...o });
   if (frame !== null) slab(w / 2 + rim, y1 + rim, 0.07, frame);
-  slab(w / 2, y1, 0.1, glass, door ? { flood: 0.3 } : { pat: [GLASS, ...bars], from: y0, lit });
+  slab(w / 2, y1, 0.1, glass, door ? { flood: 0.3 } : { pat: [shop ? SHOP : GLASS, ...bars], from: y0, lit });
   if (door && w > 1.2) F.box(u - 0.03, u + 0.03, v, v + 0.12, y0, y1 - 0.1, 0x1c1a18);
 }
 /** A roof with two slopes on a wall; the gables look along `dir`. */
@@ -769,6 +770,7 @@ function gennadius(S, [b, linkW, linkE, west, east, stoaW, stoaE, wingW, wingE, 
 }
 
 /** Name, a place on the map near it, the outlines it replaces (the first is the main one), recipe, from how far a road has it in sight between the houses. */
+export { light, roofed, dome, facing, rail, hoop, across, out };
 export const MORE = [
   ['Τζαμί Τζισταράκη', [-770, -52], ['w729674900'], mosque, 1000],
   ['Παντάνασσα', [-762, -109], ['w729099943'], pantanassa, 1000],
@@ -825,6 +827,7 @@ export const SOUTHERN = [
   ['Επιβατικός Σταθμός Αγίου Διονυσίου', [-8659, 3042], ['w4416'], terminal, 1500],
   ['Άγονη Γραμμή', [-8562, 3040], [], nameplate, 1500], // it stands on the water and takes nobody's place
   ...ELLINIKO,
+  ...FALIRO,
 ];
 
 export const number = (id) => Number(id.slice(1)) % 32749; // as the pieces keep it
@@ -885,8 +888,8 @@ function within([x, z], ring) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), centre = build(path.join(root, 'public/map')), south = build(path.join(root, 'public/south'), SOUTHERN, [], G.SOUTH), gone = { ...centre.gone, ...south.gone };
-  for (const [name, { list }] of [['more', centre], ['more-south', south]]) fs.writeFileSync(path.join(root, `src/world/${name}.json`), JSON.stringify(list.map((l) => ({ ...l, parts: l.parts.map((p) => p.with(8, p[8].map(G.toSteps))) }))));
-  fs.writeFileSync(path.join(root, 'src/world/gone.js'), `// Written by tools/more.mjs: the houses that famous buildings stand in for, by piece of the map: [number, height of the new one].\nexport const GONE = ${JSON.stringify(gone)};\n// and their boxes in far.bin, in that of the centre and in that of the south\nexport const FAR = ${JSON.stringify(centre.skyline)};\nexport const FAR_SOUTH = ${JSON.stringify(south.skyline)};\n`);
+  for (const [name, { list }] of [['more', centre], ['more-south', south]]) fs.writeFileSync(path.join(root, `src/cities/athens/${name}.json`), JSON.stringify(list.map((l) => ({ ...l, parts: l.parts.map((p) => p.with(8, p[8].map(G.toSteps))) }))));
+  fs.writeFileSync(path.join(root, 'src/cities/athens/gone.js'), `// Written by tools/more.mjs: the houses that famous buildings stand in for, by piece of the map: [number, height of the new one].\nexport const GONE = ${JSON.stringify(gone)};\n// and their boxes in far.bin, in that of the centre and in that of the south\nexport const FAR = ${JSON.stringify(centre.skyline)};\nexport const FAR_SOUTH = ${JSON.stringify(south.skyline)};\n`);
   for (const l of [...centre.list, ...south.list]) console.log(l.name, l.parts.length, 'parts', JSON.stringify(l.parts).length >> 10, 'kB');
   console.log('gone', JSON.stringify(gone), 'boxes', centre.skyline.join(' '), 'and in the south', south.skyline.join(' '));
 }

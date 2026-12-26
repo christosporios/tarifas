@@ -1,5 +1,5 @@
 // Houses for the last two hundred metres inside the centre's western, northern and eastern edges, where the map was made with streets but without houses. From data/raw/rim.json
-// (tools/fetch-beyond.py) and the pieces of the map as they are: whoever comes back does not have to load the map again. Writes src/world/rim.bin, for each piece its houses as the map has them
+// (tools/fetch-beyond.py) and the pieces of the map as they are: whoever comes back does not have to load the map again. Writes src/cities/athens/rim.bin, for each piece its houses as the map has them
 // (`bld` in tools/chunk-worker.mjs), and rim-map.js: where in it those of a piece begin, and how long they are. tools/pieces.mjs makes a file of each, and src/world/chunk.worker.js puts them to the others.
 //   usage: node tools/rim.mjs        half a minute. Again when the streets there change. After it tools/greens.mjs and tools/beyond.mjs
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ export function write() {
   }
   const lines = (list, m) => { for (const pts of list) for (let k = 1; k < pts.length; k++) full.insert(...boxOf([pts[k - 1], pts[k]]), [[pts[k - 1], pts[k]], m]); };
   for (const m of ['map', 'south']) lines(read(`public/${m}/rail.json`).tracks.map((s) => { let x = 0, z = 0; return Array.from({ length: s.length / 2 }, (_, k) => [(x += s[k * 2]) / 10, (z += s[k * 2 + 1]) / 10]); }), FREE.tram);
-  for (const l of [...read('public/map/landmarks.json'), ...read('src/world/more.json')]) lines((l.solid || []).map(([a, b, c, d]) => [[a, b], [c, d]]), FREE.solid);
+  for (const l of [...read('public/map/landmarks.json'), ...read('src/cities/athens/more.json')]) lines((l.solid || []).map(([a, b, c, d]) => [[a, b], [c, d]]), FREE.solid);
   const nav = new Nav().read(read('public/map/graph.json'), read('public/map/places.json'));
   for (const e of nav.edges) for (let k = 1; k < e.pts.length; k++) streets.insert(...boxOf([e.pts[k - 1], e.pts[k]]), { e, a: e.pts[k - 1], b: e.pts[k] });
 
@@ -85,6 +85,6 @@ export function write() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { index, rows, houses, count } = write();
-  fs.writeFileSync(at('src/world/rim.bin'), Buffer.from(rows.buffer)), fs.writeFileSync(at('src/world/rim-map.js'), `// Written by tools/rim.mjs. For each piece of the map: where its houses begin in rim.bin, and how many numbers they are.\nexport const RIM = ${JSON.stringify(index)};\n`);
+  fs.writeFileSync(at('src/cities/athens/rim.bin'), Buffer.from(rows.buffer)), fs.writeFileSync(at('src/cities/athens/rim-map.js'), `// Written by tools/rim.mjs. For each piece of the map: where its houses begin in rim.bin, and how many numbers they are.\nexport const RIM = ${JSON.stringify(index)};\n`);
   console.log(`${houses.length} houses in ${Object.keys(index).length} pieces, ${Math.round(rows.length / 512)} KB. Not taken: ${JSON.stringify(count)}`);
 }

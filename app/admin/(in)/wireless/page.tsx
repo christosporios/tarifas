@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Fragment, type ReactNode } from 'react';
 import { requireAdmin } from '@/lib/admin';
+import { shown } from '@/lib/cities';
 import { moment } from '@/lib/crowd';
 import { found } from '@/lib/find';
 import { CUTS, KEEP, ONLY, SPAN, type Kind, type Look, type Talk, transcript, wireless } from '@/lib/moderate';
@@ -15,7 +16,7 @@ import { Acts, Who } from '../player';
 import { CLOCK, at, dayName, n1 } from '../say';
 
 export const metadata: Metadata = { title: 'Ασύρματος' };
-const KIND: Record<Kind, string> = { attack: 'Επίθεση σε παίκτη', hate: 'Μίσος', filth: 'Χυδαιότητα' };
+const KIND: Record<Kind, string> = { attack: 'Επίθεση σε παίκτη', hate: 'Μίσος', filth: 'Χυδαιότητα', contact: 'Στοιχεία επικοινωνίας' };
 const CAME: Record<Outcome, string> = { sent: 'Πήρε ευχαριστώ', soon: 'Σαν ταρίφας, αλλά είχε πάρει ευχαριστώ πριν από λίγο', most: `Σαν ταρίφας, αλλά είχε πάρει ήδη ${DAILY} σήμερα` };
 const WHICH: Record<NonNullable<Look['only']>, string> = { strikes: 'Με προειδοποίηση', unchecked: 'Χωρίς έλεγχο', thanked: 'Με ευχαριστώ', in_role: 'Σαν ταρίφες', not_in_role: 'Όχι σαν ταρίφες', marked_wrong: 'Σημειωμένα λάθος' };
 const when = (t: number) => at(t, { day: 'numeric', month: 'short', ...CLOCK }), day = (t: number) => at(t, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -72,7 +73,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless'
   const only = ONLY.find((o) => o === one(p.only)), look = { q, only: only || '', player };
   if (p.time !== undefined) redirect(to({ ...look, at: moment(one(p.time)) || 0 })); // from the form, which cannot say it in any other way
   const then = +one(p.at) > 0 && +one(p.at) < 1e14 ? +one(p.at) : undefined, gone = then !== undefined && then < Date.now() - KEEP * 3600e3;
-  const [w, days, log] = await Promise.all([wireless(), thanked(), transcript({ player, text: q, only, at: then, page })]), said = log.talks, looking = !!(q || only || player);
+  const city = await shown(), [all, days, log] = await Promise.all([wireless(), thanked(), transcript({ city, player, text: q, only, at: then, page })]), w = { ...all, strikes: all.strikes.filter((t) => t.city === city) }, said = log.talks, looking = !!(q || only || player);
   const cut = !then || gone || said.some((t) => t.id === on) ? -1 : said.filter((t) => t.at <= then).length, mark = then && <li id="here" className="day here">{when(then)}</li>; // where that moment lies between the lines
   const local = (t: number) => new Date(t).toLocaleString('sv', { timeZone: 'Europe/Athens' }).slice(0, 16).replace(' ', 'T'), taxi = player && [...said, ...w.strikes].find((t) => t.player === player)?.licence;
   return (

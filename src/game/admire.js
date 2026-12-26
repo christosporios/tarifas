@@ -1,5 +1,6 @@
 // What passengers say about what the driver has bought from the street seller (street/seller.js) and what stands and hangs in the cab since then. One remark in a ride, and not in every one,
 // but always from the first who sees something new. They ask for nothing: whoever has something to say about the cab simply enjoys the ride a little more.
+import { TALK } from '#talk';
 import { bought } from './bought.js';
 import { open } from './workshop.js';
 
@@ -62,7 +63,7 @@ export class Admire {
   /** One of the lines that fit, not one of the last ones if there is another; null if none does. */
   pick(R, has = bought.has, luck = Math.random) {
     const { g } = this.f, ids = seen(g.clock.hour, has), one = (l) => l[Math.floor(luck() * l.length)], many = DRESS.filter((id) => ids.includes(id)).length >= MANY;
-    const from = this.fresh ? [this.fresh] : many && luck() < 0.3 ? ['all'] : ids, fits = from.flatMap((id) => REMARKS[id].filter((l) => (!l.old || R.p.old) && (!l.when || l.when(g))).map((l) => ({ id, l }))), news = fits.filter(({ l }) => !this.told.includes(l));
+    const from = this.fresh ? [this.fresh] : many && luck() < 0.3 ? ['all'] : ids, fits = from.flatMap((id) => (TALK.admired?.[id] ?? REMARKS[id]).filter((l) => (!l.old || R.p.old) && (!l.when || l.when(g))).map((l) => ({ id, l }))), news = fits.filter(({ l }) => !this.told.includes(l));
     return one(news.length ? news : fits) || null;
   }
   /** d: metres to the destination. */
