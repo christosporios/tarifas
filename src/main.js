@@ -91,7 +91,6 @@ hud.onPress = (fit) => record.note('press', { early: !fit });
 const follow = new Follow(record, (on) => hud.follow(on));
 hud.follows = !follow.opened;
 const updates = new Updates(record, (what) => hud.update(what), !!was);
-record.onUpdates = (list) => updates.hear(list);
 hud.onUpdate = () => {
   const { late } = updates.on || {};
   updates.open();
@@ -266,7 +265,7 @@ const sound = new Sound();
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
 const map = new PaperMap(root, nav, pieces, car);
 
-const game = { record, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
+const game = { record, updates, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
@@ -869,7 +868,7 @@ function tick(dt, now) {
   glints.update(traffic.time);
   trams.update(dt, car, traffic.time, sound, traffic.shared ? traffic.lag / 1000 : 0);
   metro.trains.update(car.x, car.z, traffic.time);
-  if (playing && !hud.card?.holds) fares.update(dt), map.here || (tips.update(dt), pedals(tips.blocked(dt, input.gas, input.brake)), follow.update(dt, game, updates.on), updates.update(dt, game, follow.on));
+  if (playing && !hud.card?.holds) fares.update(dt), map.here || (tips.update(dt), pedals(tips.blocked(dt, input.gas, input.brake)), updates.update(dt, game), follow.update(dt, game, updates.on));
   if (playing) last.update(dt), known.update(dt), record.tick(dt, Math.abs(car.v) * dt);
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);

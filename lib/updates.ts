@@ -1,11 +1,12 @@
-// What is new in the game, in our own words. The page /nea has all of it, the menu names the last one, and whoever is driving hears of it within half a minute, once the cab is empty (src/game/updates.js).
+// What is new in the game, in our own words. The page /nea has all of it, the menu names the last one, and whoever is in a city, at the wheel or in the queue, hears of it at once (server/city.ts, src/game/updates.js).
 // Not the news of the day, which passengers bring up: those are in lib/news.ts.
 import { randomBytes } from 'node:crypto';
 import { type SQL, desc, eq, sql } from 'drizzle-orm';
 import { updates } from '../db/schema';
 import { moment } from './crowd';
-import { db } from './db';
+import { db, rows } from './db';
 import { handy } from './handy';
+import type { News } from '../server/city';
 
 export type Update = typeof updates.$inferSelect;
 export const LONGEST = { title: 60, text: 500 }; // letters. The title has one line in the menu and in the game, and the text is a few short sentences: this is no blog
@@ -26,8 +27,12 @@ export async function latest(): Promise<{ title: string; fresh: boolean; more: n
   const { list, pin } = await last(), u = pin || list[0];
   return u ? { title: u.title, fresh: !!pin || Date.now() - +u.at! < NEW, more: list.filter((o) => o.id !== u.id && Date.now() - +o.at! < DAY).length } : null;
 }
-/** What whoever is driving hears of. ago: milliseconds since it went out, because no two clocks agree. */
-export const told = async () => (await last()).list.slice(0, LAST).flatMap(({ id, title, reload, at }) => { const ago = Date.now() - +at!; return ago < NEW ? [{ id, title, reload, ago }] : []; });
+const still = (list: Update[]): News[] => list.slice(0, LAST).flatMap(({ id, title, reload, at }) => (Date.now() - +at! < NEW ? [{ id, title, reload, at: +at! }] : []));
+/** What whoever is in a city hears of. For the city servers, which look every few seconds and whenever they are called. */
+export const recent = async () => still(await out(LAST));
+/** The same for pages from before the cities told them (app/play). ago: milliseconds since it went out. */
+export const told = async () => still((await last()).list).map(({ at, ...n }) => ({ ...n, ago: Date.now() - at }));
+const call = () => rows(sql`select pg_notify('city', '')`);
 
 /** out: true lets it go, false takes it back. at: when it went out or will, in Athens; an empty one is no answer. What is left out stays as it is. */
 export type Change = { id?: string; title?: string; text?: string; reload?: boolean; out?: boolean; at?: string };
@@ -43,6 +48,7 @@ export async function saveUpdate({ id, title, text, reload, out, at }: Change): 
   const row = { ...set, at: goes, updatedAt: sql`now()` }, made = id ?? 'u' + randomBytes(5).toString('hex');
   if (id) await d.update(updates).set(row).where(eq(updates.id, id));
   else await d.insert(updates).values({ id: made, ...row });
+  await call();
   const is = (t?: Date | null) => (!t ? 'draft' : +t > Date.now() ? 'later' : 'out'), now = is(goes);
   return { id: made, ok: now === 'draft' ? (is(was?.at) === 'draft' ? 'Αποθηκεύτηκε, πρόχειρο.' : 'Βγήκε από τα νέα.') : now === 'later' ? 'Αποθηκεύτηκε. Θα βγει στην ώρα του.' : is(was?.at) === 'out' ? 'Αποθηκεύτηκε.' : 'Δημοσιεύτηκε.' };
 }
@@ -53,7 +59,11 @@ export async function pinUpdate(id: string, pinned = true): Promise<boolean> {
   return !!is;
 }
 /** Says whether there was one. */
-export const dropUpdate = async (id: string) => (await (await db()).delete(updates).where(eq(updates.id, id)).returning({ id: updates.id })).length > 0;
+export async function dropUpdate(id: string) {
+  const [was] = await (await db()).delete(updates).where(eq(updates.id, id)).returning({ id: updates.id });
+  if (was) await call();
+  return !!was;
+}
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const link = (to: string, words: string) => `<a href="${to}"${to.startsWith('/') ? '' : ' target="_blank" rel="noopener"'}>${words}</a>`;

@@ -13,6 +13,7 @@ import { Moderator, prune } from '../lib/moderate';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
 import { settled } from '../lib/settings';
 import { services } from '../lib/talk/services';
+import { recent } from '../lib/updates';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
@@ -338,8 +339,8 @@ if (key('DATABASE_URL')) {
   let last = Promise.resolve(), next: Promise<void> | null = null; // however many ask while one look goes on, one more is enough for all of them
   const look = () => (next ??= last = last.then(async () => {
     next = null;
-    const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id);
-    if (!closing) city.books(back, of), city.change(now); // who has handed over changes nothing any more
+    const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
+    if (!closing) city.books(back, of), city.change(now), city.tell(news); // who has handed over changes nothing any more
     await plan(now.breaks);
   }).catch((e) => console.warn('[city] settings:', why(e))));
   const { default: postgres } = await import('postgres');
