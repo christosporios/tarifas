@@ -5,6 +5,7 @@ import { FOREARM, WRIST } from './hands.js';
 import { canvas, curve, lerp, oval, puff, skin, sm, stuff, sweep, V } from './kit.js';
 
 const CUFF = 0.2; // how much of the way to the elbow it takes
+const FUR = 0.085; // where the middle of a fur cuff is, on that way
 const MOST = 0.3; // metres: as far as a wrist gets from its elbow. Whoever reaches further brings the elbow along
 /** How far the cloth stands off the arm's middle, t: from the cuff's edge to the elbow, a: around. s: which arm, whose folds are its own. */
 function cloth(t, a, s) {
@@ -66,6 +67,14 @@ export class Sleeve {
       // (the rest pose is one unit long, the arm L)
       c.set(0, 0, 0).addScaledVector(X, n[i * 3]).addScaledVector(T, -n[i * 3 + 1] / L).addScaledVector(Z, n[i * 3 + 2]).normalize();
       N.setXYZ(i, c.x, c.y, c.z);
+    }
+    if (this.fur) {
+      const t = FUR, u = 1 - t;
+      T.set(0, 0, 0).addScaledVector(b, 2 * u - 2 * t).addScaledVector(a, -2 * u).addScaledVector(e, 2 * t).normalize();
+      X.set(0, 0, 1).addScaledVector(T, -T.z).normalize();
+      Z.crossVectors(T, X);
+      this.fur.matrix.makeBasis(X, c.copy(T).negate(), Z).setPosition(V().addScaledVector(a, u * u).addScaledVector(b, 2 * u * t).addScaledVector(e, t * t));
+      this.fur.matrixWorldNeedsUpdate = true;
     }
     c.copy(e).sub(this.home);
     if (this.off?.equals(c)) return void (P.needsUpdate = N.needsUpdate = true);
