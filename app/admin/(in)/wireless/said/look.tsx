@@ -26,7 +26,7 @@ export function Look({ look, kinds }: { look: Asked; kinds: [key: string, name: 
 export function Tape({ since, each, lines, look }: { since: number; each: number; lines: number[]; look: Asked }) {
   const router = useRouter(), [over, point] = useState<number | null>(null), [busy, go] = useTransition(), n = lines.length, top = Math.max(...lines, 1), then = +look.at ? Math.floor((+look.at - since) / each) : -1;
   const spot = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n))); };
-  const open = (i: number) => go(() => router.push(to({ ...look, at: i === n - 1 ? 0 : since + i * each }), { scroll: i !== n - 1 })), from = (i: number) => since + i * each, hour = (i: number) => say(from(i), CLOCK);
+  const open = (i: number) => go(() => router.push(to({ ...look, at: i === n - 1 ? 0 : since + i * each }), { scroll: false })), from = (i: number) => since + i * each, hour = (i: number) => say(from(i), CLOCK);
   const says = (i: number) => (i === n - 1 ? 'Τώρα' : `${say(from(i), { weekday: 'long', ...CLOCK })} · ${lines[i] === 1 ? '1 γραμμή' : `${n1(lines[i])} γραμμές`}`), shape = (list: [number, number][]) => list.map(([v, i]) => (v ? `M${i + 0.12} 40v-${(2 + (v / top) * 38).toFixed(1)}h.76V40z` : '')).join('');
   const at = over ?? (then >= 0 ? then : n - 1), ends = lines.flatMap((_, i) => (/^(00|06|12|18):00$/.test(hour(i)) ? [i] : []));
   return (
