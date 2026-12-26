@@ -76,6 +76,15 @@ test('each piece builds its own part, once, and every face looks the way it says
   assert.ok(faces > 5000), assert.equal(new Set(signs.filter((k) => k.startsWith('kal-pier'))).size, PONTOONS.length);
   assert.deepEqual(build(P, 21, 27, H, true), { glows: [], spots: [] }); // and nothing in the centre
 });
+test('no bench stands in a tree of the map', () => {
+  let stood = 0;
+  for (const [i, j] of PIECES) {
+    const { trees = [], stuff = [] } = piece(i, j), c = { ox: X0 + i * CHUNK, oz: Z0 + j * CHUNK, s: { trees, stuff } };
+    tend(c);
+    for (let k = stuff.length; k < c.s.stuff.length; k += 4, stood++) for (let t = 0; t < trees.length; t += 4) assert.ok(Math.hypot(trees[t] - c.s.stuff[k], trees[t + 1] - c.s.stuff[k + 1]) > 44, `${i}_${j}: ${c.s.stuff[k]} ${c.s.stuff[k + 1]}`);
+  }
+  assert.ok(stood > FURNITURE.length - 5);
+});
 test('a board with one side has its wall behind it and nothing before it', () => {
   const flat = PIECES.flatMap(([i, j]) => boards(i, j, () => 1).filter((b) => !b.gap).map((b) => [b.key, b.x + X0 + i * CHUNK, b.z + Z0 + j * CHUNK, -b.r[1], b.r[0]]));
   assert.ok(flat.length >= 2);
