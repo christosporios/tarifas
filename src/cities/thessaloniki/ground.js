@@ -2,6 +2,7 @@
 import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
 import { RAILS } from './dividers.js';
 import { GREENS } from './greens-map.js';
+import * as seafront from './seafront.js';
 import * as works from './works-map.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 
@@ -17,5 +18,7 @@ export default {
       ['ΣΗΜΕΡΑ ΦΑΙΝΕΤΑΙ Ο ΟΛΥΜΠΟΣ', 'ΤΟ ΤΕΛΟΣ ΤΩΝ ΕΡΓΩΝ ΟΧΙ'],
     ],
   },
-  sites: [],
+  sites: [
+    seafront, // the quay along Νίκης and the new promenade
+  ],
 };
