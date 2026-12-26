@@ -49,6 +49,21 @@ export async function ahead(renderer, target, scene, camera, later) {
   }
 }
 
+/** The same for what no scene has yet, at the very start, when the card has nothing else to do: all that is worked out on the finished picture, and first of all these materials of the street, whose things
+    come last of all. They are the largest shaders there are, and left to the end everybody waits for them alone. None of them tells its things apart by their shape, so any triangle will do. */
+export async function foremost(renderer, target, scene, camera, materials) {
+  const shape = new THREE.BufferGeometry();
+  for (const n of ['position', 'normal']) shape.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3));
+  for (const [to, all, lights] of [[target, materials.map((m) => new THREE.Mesh(shape, m)), scene], ...[false, true].map((screen) => [screen ? null : target, quads.filter((q) => !!q.userData.screen === screen)])])
+    for (const o of all) {
+      const list = { traverse: (f) => f(o), traverseVisible() {} };
+      renderer.setRenderTarget(to);
+      renderer.compile(list, camera, lights ?? list);
+      renderer.setRenderTarget(null);
+      await breathe();
+    }
+}
+
 /** Whether it is within a camera's view. How large it is gets worked out for that, and is forgotten again: it may still grow. */
 function within(sight, o) {
   if (!o.frustumCulled || o.isSprite) return true;
