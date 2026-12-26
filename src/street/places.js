@@ -28,12 +28,6 @@ export class Places {
     this.ticks = new Set();
     this.dishes = new Set();
     this.cats = new Set();
-    // heights of roof and bonnet of the parked cars, for whoever sleeps there
-    const V = street.g.vehicles, ray = new THREE.Raycaster();
-    this.tops = V.geo.map((g) => [-0.25, 1.35].map((x) => {
-      ray.set(new THREE.Vector3(x, 3, 0.12), new THREE.Vector3(0, -1, 0));
-      return [x, 3 - (ray.intersectObject(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0]?.distance ?? 1.6)];
-    }));
   }
 
   // ---------------------------------------------------------------- is there room?
@@ -275,7 +269,7 @@ export class Places {
       if (kind < 0) continue;
       const M = mesh.instanceMatrix.array, o = c.group.position;
       for (let k = 0; k < M.length; k += 16) if (Math.hypot(M[k + 12] + o.x - x, M[k + 14] + o.z - z) < R) {
-        p.set(this.tops[kind][0][0], this.tops[kind][0][1], 0).applyMatrix4(m.fromArray(M, k)).add(o);
+        p.set(...V.topsOf(mesh, k / 16)[0], 0).applyMatrix4(m.fromArray(M, k)).add(o);
         yield { x: p.x, y: p.y, z: p.z, h: Math.atan2(M[k + 2], M[k]) };
       }
     }
@@ -302,7 +296,7 @@ export class Places {
       const M = mesh.instanceMatrix.array;
       for (let k = 0; k < M.length; k += 16) {
         if (r() > 0.07 || n > 4) continue;
-        const [lx, ly] = this.tops[kind][r() < 0.45 ? 0 : 1];
+        const [lx, ly] = V.topsOf(mesh, k / 16)[r() < 0.45 ? 0 : 1];
         m.fromArray(M, k);
         p.set(lx + (r() - 0.5) * 0.15, ly, 0.12).applyMatrix4(m).add(c.group.position);
         this.cat(bag, p.x, p.y - 0.006, p.z, r() * 6.28, r() < 0.7, FURS[Math.floor(r() * FURS.length)]);

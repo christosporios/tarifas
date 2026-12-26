@@ -16,6 +16,13 @@ export function share(g, to = new THREE.BufferGeometry()) {
   return to;
 }
 
+const BACK = [-0.25, 1.35], ray = new THREE.Raycaster(), both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+/** Where a cat can sleep on a car of this shape: [how far to the front, how high], on the roof and on the bonnet. */
+export const tops = (g) => BACK.map((x) => {
+  ray.set(new THREE.Vector3(x, 3, 0.12), new THREE.Vector3(0, -1, 0));
+  return [x, 3 - (ray.intersectObject(new THREE.Mesh(g, both))[0]?.distance ?? 1.6)];
+});
+
 /** One of these files, read. */
 function open(buf) {
   const n = new DataView(buf).getUint32(0, true), v = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), g = new THREE.BufferGeometry();
@@ -39,7 +46,7 @@ function open(buf) {
 /** A real car as far as it has come. Every mesh of it wears the plainest shape until the one that it is meant to have is here. */
 export class Model {
   constructor(what, { g, colours }) {
-    Object.assign(this, what, { plain: g, paintOf: painter(colours), worn: [], asked: new Set([PLAIN]) });
+    Object.assign(this, what, { plain: g, tops: tops(g).map(([x, y]) => [x, y + 0.025]) /* close to it the finer shapes are a little higher */, paintOf: painter(colours), worn: [], asked: new Set([PLAIN]) });
   }
   /** The shape for a mesh that is to show this version. */
   wear(version) {

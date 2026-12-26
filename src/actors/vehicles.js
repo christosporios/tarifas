@@ -5,7 +5,7 @@ import { CITY } from '#here';
 import { PEEL } from '../world/grain.js';
 import { follow } from '../picture/motion.js';
 import { BMW, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, file, realOf } from './makes.js';
-import { coat, first, improve } from './models.js';
+import { coat, first, improve, tops } from './models.js';
 import { PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { ELDER, LEAN, REAL_CARS } from '../level.js';
@@ -236,6 +236,7 @@ export class Vehicles {
     sign.anisotropy = 8;
     this.material = [...this.geo, this.goods[0]].map((g, k) => this.paint(k, g.userData.info, sign));
     if (loaded.length) this.coat = coat(mats, sign, SIGNS);
+    this.tops = this.geo.map(tops);
     // soft contact shadow under every car
     this.blobGeo = new THREE.PlaneGeometry(5.1, 2.5).rotateX(-Math.PI / 2).translate(0, 0.035, 0);
     this.blobMat = new THREE.ShaderMaterial({
@@ -445,6 +446,12 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
     return this.lods;
   }
 
+  /** Roof and bonnet of one of the cars of such a mesh: see tops() in models.js. */
+  topsOf(mesh, i) {
+    const m = loaded[mesh.userData.which?.[i] - KINDS.length];
+    return m ? m.tops : this.tops[this.material.indexOf(mesh.material)];
+  }
+
   parked({ group, lod }, cars, ox, oz) {
     const own = [];
     cars.forEach(({ m, v }, k) => {
@@ -465,6 +472,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
         mesh.computeBoundingSphere();
         mesh.receiveShadow = geo === g; // near ones cast theirs from the shared pools
         group.add(mesh);
+        if (geo === g) mesh.userData.which = which;
         if (geo === g) lod.push(this.lods[which ? 0 : k].add(mesh, ox, oz, { iPaint: paint, iState: state }, which));
       }
       own.push(g);
