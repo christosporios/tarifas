@@ -9,7 +9,7 @@ import { NOTHING, hears } from './aloud.js';
 import { told } from './local.js';
 import { MOMENTS } from './moments.js';
 import { sends } from './out.js';
-import { TERMS, scribe } from './scribe.js';
+import { scribe, terms } from './scribe.js';
 import { Ears } from '../ui/ears.js';
 import { euros, fetchPass } from '../ui/pay.js';
 import { APP, DEAF, SAFARI, elsewhere, refused, said } from '../ui/where.js';
@@ -183,7 +183,7 @@ export class Ear {
       // a tourist may be answered in either language, but in no third one
       u.searchParams.set('language_code', english ? 'en' : 'el');
       if (english) u.searchParams.append('secondary_languages', 'el');
-      else TERMS.forEach((t) => u.searchParams.append('keyterms', t));
+      else for (const t of terms(CITY.air)) u.searchParams.append('keyterms', t);
       const ws = (this.ws = new WebSocket(u));
       ws.onmessage = (e) => {
         const m = JSON.parse(e.data);
@@ -231,7 +231,7 @@ export class Ear {
     let way = round;
     const signal = AbortSignal.timeout(patience(secs));
     if (!way) try {
-      return await scribe(new Blob(all), { token: whole, english, signal });
+      return await scribe(new Blob(all), { token: whole, air: CITY.air, english, signal });
     } catch (e) {
       if (e.status) throw e; // they were reached
       way = signal.aborted ? (round = 'slow') : 'shut';
@@ -241,7 +241,7 @@ export class Ear {
     // a quarter of the size: on 25 Dec 2026 a driver with a pass had to wait 6.5 seconds after everything they said, and every fourth time they were not understood
     const pcm = new Int16Array(Math.round(secs * 16000));
     all.reduce((at, piece) => (pcm.set(piece, at), at + piece.length), 0);
-    const r = await fetch('talk/hear?fine' + (english ? '&english' : ''), { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-pass': whole }, body: new Coder(true).code(pcm), signal: AbortSignal.timeout(Math.round(10e3 + 500 * secs)) });
+    const r = await fetch(`talk/hear?fine&city=${CITY.id}${english ? '&english' : ''}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-pass': whole }, body: new Coder(true).code(pcm), signal: AbortSignal.timeout(Math.round(10e3 + 500 * secs)) });
     if (!r.ok) throw new Error('hear ' + r.status);
     this.round = round = way; // only now: it may have been the whole network
     return (await r.json()).text;
