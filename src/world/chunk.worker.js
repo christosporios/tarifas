@@ -1179,7 +1179,7 @@ function signsMesh(c, ox, oz, P, shops) {
     }
     const { u0, u1, at, y, r, n, h, kind } = s, m = u1 - u0, hw = m / 2, [x, z] = at(u0 + hw, 0), named = s.name !== undefined, tall = named ? RH : 48;
     let col = s.col, look = s.look;
-    if (named) (col = kind === 1 ? 'green' : kind === 4 ? 'blue' : pick(PAINTS, s.dice(5))), (look = kind === 1 || kind === 4 ? s.dice(6) < 0.6 ? 0 : 1 : lookOf({ col }, s.dice));
+    if (named) (col = kind === 1 ? 'green' : kind === 4 ? 'blue' : KIND_PAINT[kind] ? pick(KIND_PAINT[kind], s.dice(5)) : pick(PAINTS, s.dice(5))), (look = kind === 1 || kind === 4 ? s.dice(6) < 0.6 ? 0 : 1 : lookOf({ col }, s.dice));
     const deep = look === 0 ? 0.17 : look === 2 ? 0.09 : 0.06, wide = Math.round((m / h) * tall), pw = named ? Math.min(560, wide) : s.pw, q = s.q ?? s.dice(12);
     const face = named ? pick(ANY, s.dice(8)) : s.face, text = named ? { word: s.name, sub: '', col, look: look === 3 ? 1 : look, q, face } : { word: s.word, sub: s.sub, col, look, q, face };
     const j = want(named ? 'n' + s.name + pw : [s.word, s.sub, col, look, pw, q, face].join(), pw, tall, (g) => (g.scale(pw / wide, 1), paintBoard(g, wide, tall, text)));
@@ -1274,6 +1274,8 @@ const CROSS = [[[-ARM, -1], [ARM, -1], [ARM, 1], [-ARM, 1]], [[-1, -ARM], [-ARM,
 const SIDES = [0xa9adaf, 0x3a3d40, 0x3b2616, 0x55585a, 0x8d8574]; // the rims of the boards, look by look
 const ANY = Object.keys(FACES);
 const PAINTS = ['blue', 'red', 'white', 'gold', 'green', 'yellow', 'rosso', 'brown', 'azure', 'black', 'cream', 'teal', 'wine', 'orange', 'grey'];
+/** The boards of known trades among the shops of the map (kinds as in rooms.js): what one paints the board with. */
+const KIND_PAINT = { 5: ['azure', 'cream', 'white', 'gold', 'grey'], 6: ['brown', 'cream', 'yellow', 'orange'], 7: ['yellow', 'red', 'green', 'blue', 'cream'], 8: ['black', 'white', 'rose', 'gold', 'grey', 'cream'], 9: ['wine', 'cream', 'blue', 'leaf', 'brown'], 10: ['rose', 'black', 'gold', 'white', 'mint'], 11: ['azure', 'yellow', 'grey', 'orange', 'black'], 12: ['green', 'leaf', 'mint', 'cream'], 13: ['gold', 'black', 'wine', 'white', 'azure'], 14: ['red', 'wine', 'rosso', 'cream'], 15: ['green', 'leaf', 'yellow', 'orange'] };
 
 /** Everything on the pavement that is not a tree or a scooter; a = direction of the street. */
 /** Things at eye level along a house front: pipes, cables, meters, doorsteps, pots, a cafe under its awning. */

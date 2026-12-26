@@ -20,6 +20,7 @@ ROOT, CITY = Path(__file__).parent.parent, os.environ.get('CITY_ID') or 'athens'
 P = dict(
     athens=dict(half=30000, net=512, lat=37.9755, lon=23.7348, highest=1500, cover=[('N36E021', 21), ('N36E024', 24)], ground=(-10750, -6750, 1600, 2100)),
     thessaloniki=dict(half=38000, net=1024, lat=40.6325, lon=22.9407, highest=3000, cover=[('N39E021', 21), ('N39E024', 24)], ground=(-5250, -6750, 1375, 2050), near=18000, far=95000, snow=1750),
+    heraklion=dict(half=30000, net=512, lat=35.339, lon=25.133, highest=2800, cover=[('N33E024', 24)], ground=(-6000, -1750, 1200, 1200)),
 )[CITY]
 RAW, OUT = ROOT / 'data/raw' / ('' if CITY == 'athens' else CITY), ROOT / f'src/cities/{CITY}/hills'
 HALF, LAT0, LON0, NEAR = P['half'], P['lat'], P['lon'], P.get('near')

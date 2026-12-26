@@ -94,7 +94,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
 test('whatever a page of the panel reads a tool reads as well', () => {
   const other: Record<string, string> = { 'city.headcount': 'city.count', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'stats.answered': 'stats.stats', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
-  const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect)/.test(f));
+  const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').map((f) => f.replaceAll('\\', '/')).filter((f) => !/admin\/(actions|login|connect)/.test(f)); // with /, as the imports are written
   const lacks = pages.flatMap((f) => from(f, /^import \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !/^(admin|cities)\.|^city\.cityOf$/.test(n) && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
   assert.ok(pages.length > 20 && has.length > 60);
   assert.deepEqual(lacks, [], 'what a page shows has no tool in lib/mcp.ts');
@@ -265,7 +265,8 @@ test('the city', async () => {
   assert.deepEqual([await days('quiet'), await days('banned'), (await good('get_city')).kept_out], [[], [], undefined]);
   await bad('expel_driver', { driver: 'ffffffff' }, /Δεν οδηγεί/);
   await good('expel_driver', { driver: '00000000' });
-  assert.deepEqual(out.filter((o) => !o.startsWith('/thessaloniki')), [`/city/out ${ME}`]); // wherever they are: every city there is a map of is told
+  // Wherever they are: every city there is a map of is told (the first at /city, the others at /<city>/city).
+  assert.deepEqual(out.filter((o) => o.endsWith(`/out ${ME}`)), ['/city', '/thessaloniki/city', '/heraklion/city'].map((c) => `${c}/out ${ME}`));
 });
 test('another city has free licences of its own, and everything else is as in the first', async () => {
   const { now } = await good('change_settings', { city: 'thessaloniki', free_licences: 31 });
@@ -301,7 +302,7 @@ test('a player is one in all cities, and every city has a taxi 7', async () => {
   assert.deepEqual([p.driving_now.city, p.shifts, p.shifts_by_city], ['thessaloniki', 3, { thessaloniki: 2, athens: 1 }]);
   assert.deepEqual(await byCity(), { columns: ['city', 'players', 'minutes', 'paid_rides'], rows: [['athens', 2, 31, 3], ['thessaloniki', 1, 3, 0]], players_in_more_than_one: 1 });
   const all = await towns(), now = { free: 1, paid: 0, licences: 5, waiting: 2 };
-  assert.deepEqual([all.players, all.both, all.list.map(({ rides, ...t }) => t)], [2, 1, [{ id: 'athens', is: 'Αθήνα', doors: 'all', now, players: 2 }, { id: 'thessaloniki', is: 'Θεσσαλονίκη', doors: 'off', now, players: 1 }]]);
+  assert.deepEqual([all.players, all.both, all.list.map(({ rides, ...t }) => t)], [2, 1, [{ id: 'athens', is: 'Αθήνα', doors: 'all', now, players: 2 }, { id: 'thessaloniki', is: 'Θεσσαλονίκη', doors: 'off', now, players: 1 }, { id: 'heraklion', is: 'Ηράκλειο', doors: 'off', now: null, players: 0 }]]);
   town = false;
   assert.equal((await towns()).list[1].now, null); // no server yet: it is there all the same
 });

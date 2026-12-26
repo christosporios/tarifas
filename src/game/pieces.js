@@ -69,8 +69,8 @@ function* leave(nav, all) {
 /** Which pieces of the network are here. It fills an empty Nav and keeps it filled. */
 export class Pieces {
   /** get: reads one of the files. */
-  constructor(nav, get = (k) => load(`pieces/${k}.json`, 'json')) {
-    Object.assign(this, { nav, get, here: new Map(), work: [], ms: 2, holds: new Map(), calm: false, next: 0, x: NaN, z: NaN });
+  constructor(nav, get = (k) => load(`pieces/${k}.json`, 'json'), getMap = (f) => load(`map/${f}.json`, 'json')) {
+    Object.assign(this, { nav, get, getMap, here: new Map(), work: [], ms: 2, holds: new Map(), calm: false, next: 0, x: NaN, z: NaN });
     // calm: somebody drives, and from now on nothing is allowed to hold up a picture. ms: of a picture's time, to put in what has come
     this.onMissed = () => {}; // (why)
     this.onGone = () => {}; // (a set of streets)
@@ -95,6 +95,11 @@ export class Pieces {
     const { nav } = this, t = await this.get(`sights.${this.index.sights}`);
     names(nav, t.names);
     (nav.places.landmarks = t.landmarks), (nav.churches = t.churches);
+    if (!Object.keys(this.index.doors).length) {
+      // A city with no recorded voices has no doors files: its addresses come straight from the map.
+      const p = await this.getMap('places').catch(() => null);
+      if (p?.addresses) nav.places.addresses = p.addresses.map((a) => [a[0], a[1], a[2], a[3], a[4], a[5], a[6], 4, ...(a.length > 7 ? [a[7]] : [])]);
+    }
   }
 
   /** The pieces that some places need. spots: each { x, z, wide, side } with how many metres around it, and { w, h } if it is no point but a box so many metres to each side. to: the box from the cab
@@ -180,7 +185,7 @@ export class Pieces {
   /** The addresses that a voice has recorded, all over town, as in places.json, and at the end of each the class of its street, in the southern suburbs the number of its town, and [recording, seconds]. */
   async doors(voice) {
     const mark = this.index.doors[voice];
-    if (!mark) return [];
+    if (!mark) return Object.keys(this.index.doors).length ? [] : (this.nav.places.addresses || []);
     const t = await this.get(`doors/${voice}.${mark}`), called = names(this.nav, t.names), [X, Z, E] = [t.x, t.z, t.e].map(sums);
     return t.no.map((no, k) => [called[t.name[k]], no, X[k], Z[k], E[k], X[k] + t.px[k], Z[k] + t.pz[k], k < t.big ? 3 : 4, t.town?.[k], [t.id[k], t.secs[k]]]);
   }

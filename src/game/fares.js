@@ -325,12 +325,14 @@ export class Fares {
   }
 
   /** Of the places within reach those where nobody has gone lately, so that a driver does not hear the same few all evening. Are there hardly any, then a little further off too,
-      and if all of them were asked for, the ones longest ago. */
-  seldom(near, wide, name) {
+      and if all of them were asked for, the ones longest ago. more: a few places beyond even that, so that where only one or two are near the cab it does not keep naming just those. */
+  seldom(near, wide, name, more = []) {
     const when = (f) => this.lately.lastIndexOf(name(f)), never = (l) => l.filter((f) => when(f) < 0), n = never(near);
     if (n.length > 2) return n;
     const w = never(wide);
-    return w.length ? w : [...near].sort((a, b) => when(a) - when(b)).slice(0, Math.ceil(near.length / 3));
+    if (w.length) return w;
+    const pool = near.length ? (near.length > 3 ? near : [...near, ...more.filter((f) => !near.includes(f))]) : [];
+    return [...pool].sort((a, b) => when(a) - when(b)).slice(0, Math.max(1, Math.ceil(pool.length / 3)));
   }
   /** For a beginner: one of them that is near by road as well. Between one-way streets the place round the corner may be two kilometres away. most: metres. */
   short(all, most) {
@@ -380,10 +382,15 @@ export class Fares {
     const known = ([to, en, x, z, i, px, pz, off = 80, walk]) => ({ ...mk(x, z, i, to, en, off, null, px, pz), walk, forms: asks(to), seen: en });
     // each of these says which it may be, what becomes of the one that it is, and where in a row x, z and the street stand
     const famous = () => {
-      const all = P.famous.filter((f) => !SIGHTS.includes(f[1])), l = this.seldom(all.filter((f) => ok(f[2], f[3], f[4])), all.filter((f) => ok(f[2], f[3], f[4], 1.6)), (f) => f[1]);
+      const all = P.famous.filter((f) => !SIGHTS.includes(f[1])), from = (f) => Math.hypot(f[2] / 10 - car.x, f[3] / 10 - car.z);
+      const ready = all.filter((f) => from(f) > span[0] && open(f[4]) && !raised(nav.edges[f[4]], f[2] / 10, f[3] / 10)).sort((a, b) => from(a) - from(b));
+      const near = all.filter((f) => ok(f[2], f[3], f[4])), wide = all.filter((f) => ok(f[2], f[3], f[4], 1.6));
+      const more = ready.filter((f) => !near.includes(f) && !wide.includes(f)).slice(0, 8);
+      const l = this.seldom(near, wide, (f) => f[1], more);
       if (!l.length) {
-        // nothing that well known within reach: the nearest one that is a ride at all
-        const from = (f) => Math.hypot(f[2] / 10 - car.x, f[3] / 10 - car.z), next = all.filter((f) => from(f) > span[0] && open(f[4]) && f[1] !== this.lately.at(-1) && !raised(nav.edges[f[4]], f[2] / 10, f[3] / 10)).sort((a, b) => from(a) - from(b))[0];
+        // nothing that well known within reach: the nearest ones that are a ride at all, those not asked for yet first
+        const nearest = ready.filter((f) => f[1] !== this.lately.at(-1)).slice(0, 8), fresh = nearest.filter((f) => !this.lately.includes(f[1]));
+        const next = fresh[0] ?? [...nearest].sort((a, b) => this.lately.indexOf(a[1]) - this.lately.indexOf(b[1]))[0];
         if ((r && !tourist) || !next) return null;
         l.push(next);
       }
@@ -408,11 +415,16 @@ export class Fares {
       return [on.length ? P.famous.filter((f) => on.includes(f[1]) && ok(f[2], f[3], f[4], 1, [span[0], Math.max(span[1] * 1.6, this.done && FAR[1])])) : [], known, 2];
     };
     const landmark = () => {
-      const all = P.landmarks.filter((f) => goes(f) && (!f[7] || f[7][voice]) && ok(f[4], f[5], f[6])), l = this.seldom(all, all, (f) => f[0]);
+      // A city whose words are still a draft has no recorded voices, so nobody can be left out for lacking a recording.
+      const all = P.landmarks.filter((f) => goes(f) && (TALK.draft || !f[7] || f[7][voice])), from = (f) => Math.hypot(f[4] / 10 - car.x, f[5] / 10 - car.z);
+      const ready = all.filter((f) => from(f) > span[0] && open(f[6]) && !raised(nav.edges[f[6]], f[4] / 10, f[5] / 10)).sort((a, b) => from(a) - from(b));
+      const near = all.filter((f) => ok(f[4], f[5], f[6])), wide = all.filter((f) => ok(f[4], f[5], f[6], 1.6));
+      const more = ready.filter((f) => !near.includes(f) && !wide.includes(f)).slice(0, 8);
+      const l = this.seldom(near, wide, (f) => f[0], more);
       return [l, ([name, en, kind, si, x, z, i, clips]) => {
         const what = { museum: 'museum', hotel: 'hotel', theatre: 'theatre', cinema: 'cinema', hospital: 'hospital', university: 'university', stadium: 'stadium' }[kind];
         const st = nav.names[si];
-        return { ...mk(x, z, i, name, en || name, 60, [asksPlace(name, street(st)[0]), `${en || name} (${what}), please. It's on ${st[1] || st[0]}.`]), seen: name, ...(clips && { clip: [voice, ...clips[voice]] }) };
+        return { ...mk(x, z, i, name, en || name, 60, [asksPlace(name, street(st)[0]), `${en || name} (${what}), please. It's on ${st[1] || st[0]}.`]), seen: name, ...(clips?.[voice] && { clip: [voice, ...clips[voice]] }) };
       }, 4];
     };
     const address = (all, max) => {
