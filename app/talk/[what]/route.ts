@@ -130,7 +130,7 @@ async function hear(req: Request) {
   try {
     if (await crowded(req.headers, 'hear')) return json({ error: 'enough' }, 429);
     const came = await req.arrayBuffer(), pcm = fine ? Int16Array.from(decode(came), (v) => v * 32768) : came;
-    return json({ text: await scribe(new Blob([pcm]), { token, air: CITIES[cityOf(how.get('city'))].air, english: how.has('english'), signal: AbortSignal.timeout(8000) }) });
+    return json({ text: await scribe(new Blob([pcm]), { token, city: CITIES[cityOf(how.get('city'))], english: how.has('english'), signal: AbortSignal.timeout(8000) }) });
   } catch (e) {
     console.warn('[talk] hear:', why(e));
     return json({ error: 'failed' }, 502);

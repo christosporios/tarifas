@@ -183,7 +183,7 @@ export class Ear {
       // a tourist may be answered in either language, but in no third one
       u.searchParams.set('language_code', english ? 'en' : 'el');
       if (english) u.searchParams.append('secondary_languages', 'el');
-      else for (const t of terms(CITY.air)) u.searchParams.append('keyterms', t);
+      else for (const t of terms(CITY)) u.searchParams.append('keyterms', t);
       const ws = (this.ws = new WebSocket(u));
       ws.onmessage = (e) => {
         const m = JSON.parse(e.data);
@@ -231,7 +231,7 @@ export class Ear {
     let way = round;
     const signal = AbortSignal.timeout(patience(secs));
     if (!way) try {
-      return await scribe(new Blob(all), { token: whole, air: CITY.air, english, signal });
+      return await scribe(new Blob(all), { token: whole, city: CITY, english, signal });
     } catch (e) {
       if (e.status) throw e; // they were reached
       way = signal.aborted ? (round = 'slow') : 'shut';
