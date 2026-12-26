@@ -74,7 +74,7 @@ const city = new City({
 
 const moderator = new Moderator({
   city: CITY.id,
-  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {})),
+  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air),
   told: (id, strike) => post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer)),
   thank: (id) => post(here.get(id), JSON.stringify({ ...city.set(), thanks: true } satisfies ToPlayer)),
 });

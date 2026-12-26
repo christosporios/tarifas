@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CITY } from '#here';
 import { buy, euros, start, till } from './pay.js';
 
 test('until when a pass is good, in words', () => {
@@ -19,14 +20,14 @@ test('a page says which price it shows, for the finer pass as well', async () =>
   } finally {
     globalThis.fetch = was;
   }
-  assert.deepEqual(asked, [{ city: 'athens', fine: true, cents: 690 }, { city: 'athens', hours: 720, cents: 430, here: true }]);
+  assert.deepEqual(asked, [{ city: CITY.id, fine: true, cents: 690 }, { city: CITY.id, hours: 720, cents: 430, here: true }]);
 });
 test('a phone that has just closed the page over the form pays at Stripe', async () => {
   const gone = [], notes = [], sheets = { e: null, show: () => assert.fail('no form on top of the city') };
   const mark = JSON.stringify({ since: Date.now() - 49e3, at: Date.now() - 2e3, level: 'phone', last: 'till ready' });
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: false }), addEventListener() {}, sessionStorage: { getItem: () => mark }, location: Object.assign(new URL('http://localhost/?q=phone'), { assign: (to) => gone.push(to) }),
-    fetch: async (at, { body }) => (assert.deepEqual([at, JSON.parse(body)], ['pay/start', { city: 'athens', hours: 4, cents: 180 }]), Response.json({ url: 'https://stripe.example/' })),
+    fetch: async (at, { body }) => (assert.deepEqual([at, JSON.parse(body)], ['pay/start', { city: CITY.id, hours: 4, cents: 180 }]), Response.json({ url: 'https://stripe.example/' })),
   });
   void buy({ heard: Promise.resolve(), onTill: (is, more) => notes.push([is, more]) }, { hours: 4, cents: 180 }, null, sheets);
   await new Promise((ok) => setTimeout(ok, 50));
