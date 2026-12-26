@@ -37,7 +37,7 @@ import { People } from './actors/people.js';
 import { TOO_MUCH } from './ui/graphics.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, found, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without } from './level.js';
+import { APPLE, BELOW, choose, chosen, FEW, found, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -313,6 +313,7 @@ car.len = 4.6;
 const sound = new Sound();
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
 const map = new PaperMap(root, nav, pieces, car);
+if (TOUCH) root.append(hud.graphics.button('fold level', true)); // phones have no room for it in the street: it stands on the map, across from the button that closes it
 
 const game = { record, updates, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
 const known = (game.streets = map.known = new Streets(game));
@@ -984,10 +985,7 @@ function tick(dt, now) {
   stats.draw += (performance.now() - from - stats.draw) * 0.05;
   stats.calls += (renderer.info.render.calls - stats.calls) * 0.05;
   stats.triangles += (renderer.info.render.triangles / 1000 - stats.triangles) * 0.05;
-  if (wasReady && (seen += dt) >= PROVED && seen - dt < PROVED) {
-    const back = earn();
-    if (back) record.note('earns', { back });
-  }
+  if (wasReady) seen += dt;
   if (playing && Math.abs(car.v) < 0.05) view.eyes?.check(renderer, now);
 }
 await breathe();

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { BAKED } from './baked.js';
 import { LOGOS } from './logos.js';
-import { CAB, MANY, POLICE, table } from './plates.js';
+import { CAB, MANY, POLICE } from './plates.js';
 
 export const MAKES = ['SKODA', 'MERCEDES', 'TOYOTA', 'VOLKSWAGEN', 'PEUGEOT', 'OPEL', 'FIAT', 'CITROEN', 'HYUNDAI', 'SUZUKI', 'RENAULT', 'NISSAN', 'FORD', 'BMW', 'AUDI', 'SEAT', 'TESLA'];
 export const SKODA = 0, MERCEDES = 1, BMW = 13; // the first and the last have their badge on the edge of the bonnet, the others on the grille
@@ -112,11 +112,11 @@ export function badges(x, y) {
 
 /** For the cars of one shape. rows: of the whole picture, of which the badges are the last but one. */
 export const MAKES_GLSL = (kind, rows, width) => /* glsl */ `
-  ${table('makeAt', MODELS[kind].map((m) => m.make), 5)} ${table('wordAt', MODELS[kind].map((m) => WORDS.indexOf(m.model)), 8)}
+  const ivec2 MODELS[${MODELS[kind].length}] = ivec2[${MODELS[kind].length}](${MODELS[kind].map((m) => `ivec2(${m.make}, ${WORDS.indexOf(m.model)})`).join(', ')});
   ivec2 makeOf(float no, bool fine){
     int id = int(no + .5);
-    int k = ${kind ? '' : `id >= ${MANY} ? id < ${POLICE * MANY} && fine ? 1 : 0 : `}${kind ? 0 : 2} + int(((uint(id + 1) * 0x9e3779b1u) >> 16u) % ${MODELS[kind].length - (kind ? 0 : 2)}u);
-    return ivec2(makeAt(k), wordAt(k));
+    ${kind ? '' : `if (id >= ${MANY}) return MODELS[id < ${POLICE * MANY} && fine ? 1 : 0];`}
+    return MODELS[${kind ? 0 : 2} + int(((uint(id + 1) * 0x9e3779b1u) >> 16u) % ${MODELS[kind].length - (kind ? 0 : 2)}u)];
   }
   // u: from 0 to 1 across what is asked for. A colour, and how much of it there is
   vec4 stuck(sampler2D map, vec2 at, vec2 size, vec2 u, vec2 dx, vec2 dy){

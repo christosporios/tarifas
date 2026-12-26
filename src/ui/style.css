@@ -894,7 +894,8 @@ body:not(.padded) .for-pad, .padded :is(.for-keys, .for-touch) { display: none !
 .corner { display: flex; gap: 8px; }
 .help:not(:has(kbd)) { padding-left: 13px; }
 @media (min-width: 721px) and (min-height: 521px) { body:not(.touch) .more .level { display: none; } } /* it stands in the corner there */
-.touch .asks .level { display: block; } /* a phone has no room for it in the street, and gets it when it is needed */
+.touch .asks .help.level { display: block; } /* a phone has no room for it in the street, and gets it when it is needed. Otherwise it stands on the map */
+.fold.level { left: auto; right: calc(3% + 12px); }
 .touch .asks .toast:not(.tuner) { margin-top: 42px; } /* below it: it is what it speaks of */
 .graphics { position: fixed; z-index: 14; display: grid; width: max-content; max-width: min(300px, calc(100vw - 16px)); max-height: calc(100vh - 16px); box-sizing: border-box; overflow-y: auto; padding: 6px; border-radius: 4px; background: #0c0f15; box-shadow: 0 0 0 1px rgba(255,255,255,.22); color: #fff; font: 500 15px/1.35 var(--text); pointer-events: auto; }
 .graphics > button { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; min-height: 38px; padding: 6px 16px 6px 8px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

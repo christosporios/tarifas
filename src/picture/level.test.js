@@ -62,20 +62,6 @@ test('every machine begins with all of it, and goes without what it lost its gra
     assert.equal(await now('Linux; Android 14 Chrome/159.0', { vendor: 'Google Inc.', platform: 'Linux armv8l' }), 0);
     assert.deepEqual((await opens('&without=', { userAgent: 'CPU iPhone OS 17_6' })).without, []);
 
-    kept = {}; // and earn them one at a time, by driving
-    const old = (search) => opens(search, { userAgent: 'CPU iPhone OS 26_6 like Mac OS X CriOS/159.0' });
-    p = await old();
-    assert.deepEqual([p.without, p.earn()], [['plates', 'hands'], 'plates']);
-    p = await old();
-    assert.deepEqual([p.without, p.earn()], [['hands'], 'hands']);
-    p = await old();
-    assert.deepEqual([p.without, p.earn(), p.shed(true)], [[], undefined, 'hands'], 'the one that came last is to blame');
-    p = await old();
-    assert.deepEqual([p.without, p.earn(), p.shed(true)], [['hands'], undefined, 'plates'], 'what it lost its graphics with is not tried again');
-    assert.deepEqual([(await old()).without, (await opens()).earn()], [['plates', 'hands'], undefined], 'everybody else began with all of it');
-    later(31);
-    assert.deepEqual((await old()).without, [], 'after a month');
-
     globalThis.location.reload = () => {};
     p.restart('card', true);
     p = await opens();

@@ -29,7 +29,7 @@ export class Graphics {
   now() {
     return { level: LEVEL };
   }
-  /** One of the buttons for it. short: only what is on, for the corner of the street. */
+  /** One of the buttons for it. short: only what is on, for the street and the map. */
   button(cls, short) {
     const b = el('button', cls);
     b.setAttribute('aria-expanded', false);

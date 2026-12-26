@@ -40,17 +40,10 @@ export function letters(x, y, high) {
 /** For the vertex shader: takes the number out of the paint. */
 export const UNMOUNT = 'float plateNo = floor(iPaint.x * .5); vPaint = vec3(iPaint.x - 2. * plateNo, iPaint.yz);';
 const at = (c) => GLYPHS.indexOf(c);
-/** A list of small whole numbers for a shader, as a function: as many of so many bits as fit go into one number, and comparing tells which one it is. An array would be shorter, but some drivers copy it for every pixel
-    when the place in it has to be worked out first. That may be what took the graphics from iPhones before iOS 27 (level.js): nobody had one to try it on. */
-export function table(name, list, bits) {
-  const each = Math.floor(32 / bits), words = [];
-  list.forEach((n, i) => (words[Math.floor(i / each)] = (words[Math.floor(i / each)] || 0) + n * 2 ** ((i % each) * bits)));
-  return `int ${name}(int i){ uint w = ${words.map((w, k) => (k < words.length - 1 ? `i < ${(k + 1) * each} ? ` : '') + w + 'u').join(' : ')}; return int(w >> uint(i % ${each} * ${bits}) & ${2 ** bits - 1}u); }`;
-}
 /** plateOf(map, rows, no, q, dx, dy): the colour of a plate at q, metres from its middle; dx and dy: how that changes from pixel to pixel. rows: of the picture, the letters are the lowest.
     ink: 1 where the letters are white on black, 0 the other way round. */
 export const PLATE_GLSL = /* glsl */ `
-  ${table('hereAt', HERE.flatMap((p) => [...p].map(at)), 5)} ${table('cabAt', [...CABS].map(at), 5)}
+  const int HERE[${HERE.length * 2}] = int[](${HERE.flatMap((p) => [...p].map(at)).join(', ')}), CABS[${CABS.length}] = int[](${[...CABS].map(at).join(', ')});
   float glyph(sampler2D map, float rows, int c, vec2 u, vec2 dx, vec2 dy){
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return 0.;
     vec2 k = vec2(${(1 / GLYPHS.length).toFixed(6)}, 1. / rows);
@@ -59,8 +52,8 @@ export const PLATE_GLSL = /* glsl */ `
   int mark(uint h, int sort, int k){
     int n = 1000 + int((h >> 8u) % 9000u);
     if (sort == ${POLICE}) { if (k < 2) return k == 0 ? ${at('E')} : ${at('A')}; if (k == 2) return 1 + int((h >> 5u) % 4u); }
-    else if (k < 2) return sort == ${CAB} ? (k == 0 ? ${at('T')} : ${at('A')}) : hereAt(int(h % ${HERE.length}u) * 2 + k);
-    else if (k == 2) return sort == ${CAB} ? cabAt(int(h % ${CABS.length}u)) : 10 + int((h >> 5u) % 14u);
+    else if (k < 2) return sort == ${CAB} ? (k == 0 ? ${at('T')} : ${at('A')}) : HERE[int(h % ${HERE.length}u) * 2 + k];
+    else if (k == 2) return sort == ${CAB} ? CABS[int(h % ${CABS.length}u)] : 10 + int((h >> 5u) % 14u);
     return k == 3 ? n / 1000 : k == 4 ? n / 100 % 10 : k == 5 ? n / 10 % 10 : n % 10;
   }
   vec3 plateOf(sampler2D map, float rows, float no, vec2 q, vec2 dx, vec2 dy){
