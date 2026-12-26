@@ -1,15 +1,23 @@
-# Downloads the houses that Microsoft found on aerial pictures into data/raw/south/houses.json, for tools/unmapped.mjs: in parts of the suburbs OpenStreetMap has streets but hardly any houses.
+# Downloads the houses that Microsoft found on aerial pictures into data/raw/<city>/houses.json, for tools/unmapped.mjs: in parts of the suburbs OpenStreetMap has streets but hardly any houses.
 # They come from Overture Maps (ODbL, like OpenStreetMap), which leaves out those that OpenStreetMap has as well. It reads only the few parts of the worldwide files that are about here.
-#   pip install pyarrow && python tools/fetch-houses.py        half a minute
-import http.client, io, json, re, struct, time, urllib.parse, urllib.request
+#   pip install pyarrow && python tools/fetch-houses.py [heraklion|athens]        half a minute
+# athens (the default) is the southern suburbs in data/raw/south; heraklion is its whole sheet, padded like tools/heraklion-osm.mjs.
+import http.client, io, json, re, struct, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import pyarrow.parquet as pq
 
 RELEASE = '2026-12-16.0' # Overture keeps the last few: https://docs.overturemaps.org/release/
-WEST, SOUTH, EAST, NORTH = 23.56, 37.84, 23.78, 37.98 # all of public/south
+# west, south, east, north, and where the houses go
+CITIES = {
+    'athens': (23.56, 37.84, 23.78, 37.98, 'data/raw/south/houses.json'), # all of public/south
+    'heraklion': (25.0600, 35.2400, 25.2060, 35.3600, 'data/raw/heraklion/houses.json'), # x -6000..6000, z -1750..10250, padded by ~600 m
+}
+CITY = sys.argv[1] if len(sys.argv) > 1 else 'athens'
+if CITY not in CITIES: sys.exit(f'unknown city {CITY}: one of {", ".join(CITIES)}')
+WEST, SOUTH, EAST, NORTH, OUT = CITIES[CITY]
 HOST, FOLDER = 'https://overturemaps-us-west-2.s3.amazonaws.com/', f'release/{RELEASE}/theme=buildings/type=building/'
-OUT = Path(__file__).parent.parent / 'data/raw/south/houses.json'
+OUT = Path(__file__).parent.parent / OUT
 
 def get(url, headers={}):
     for again in range(4):

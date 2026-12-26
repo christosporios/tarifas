@@ -4,8 +4,9 @@ import path from 'node:path';
 import ClipperLib from 'clipper-lib';
 import * as G from './geo.mjs';
 
-/** The sea, as one ring round all of it and the islands in it. The coast is one long line from Keratsini to Voula; it is closed far away. */
-export function sea(raw, P) {
+/** The sea, as one ring round all of it and the islands in it. The coast is one long line from Keratsini to Voula; it is closed far away.
+    north: the sea lies north of the coast, as in Heraklion; otherwise south, as in Athens and Thessaloniki. The long line is walked from west to east. */
+export function sea(raw, P, north = false) {
   const elements = JSON.parse(fs.readFileSync(path.join(raw, 'coast.json'), 'utf8')).elements, lines = elements.filter((e) => e.tags?.natural === 'coastline').map((e) => e.geometry.map(P));
   const key = (p) => p.map((v) => v.toFixed(3)).join(), chains = [];
   while (lines.length) {
@@ -20,10 +21,13 @@ export function sea(raw, P) {
     }
     chains.push(c);
   }
-  const closed = (c) => key(c[0]) === key(c.at(-1)), main = chains.filter((c) => !closed(c)).sort((a, b) => b.length - a.length)[0], FAR = 60000;
+  const closed = (c) => key(c[0]) === key(c.at(-1)), FAR = 60000;
+  let main = chains.filter((c) => !closed(c)).sort((a, b) => b.length - a.length)[0];
+  if (main[0][0] > main.at(-1)[0]) main = main.slice().reverse(); // west to east, so that the far side is the one the sea is on
+  const rim = north ? -FAR : FAR;
   const ways = (test) => elements.filter((e) => e.type === 'way' && e.geometry && test(e.tags || {})).map((e) => ({ pts: e.geometry.map(P), area: e.nodes[0] === e.nodes.at(-1) && e.geometry.length > 3 }));
   return {
-    ring: [...main, [main.at(-1)[0], FAR], [-FAR, FAR], [-FAR, main[0][1]]],
+    ring: [...main, [main.at(-1)[0], rim], [-FAR, rim], [-FAR, main[0][1]]],
     islands: chains.filter(closed).map((c) => c.slice(0, -1)),
     piers: ways((t) => /^(pier|breakwater|groyne|quay)$/.test(t.man_made)),
     marinas: ways((t) => t.leisure === 'marina').filter((w) => w.area).map((w) => w.pts.slice(0, -1)),

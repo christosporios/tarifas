@@ -41,7 +41,7 @@ houses = [] # ring in degrees, x, z, area, floors that the map gives, height tha
 number = lambda t, k: float(t[k]) if t.get(k, '').replace('.', '', 1).isdigit() else np.nan
 for name in sorted(os.listdir(folder)):
     if not (name.startswith('tile_') and name.endswith('.json')): continue
-    for e in json.load(open(os.path.join(folder, name)))['elements']:
+    for e in json.load(open(os.path.join(folder, name), encoding='utf-8'))['elements']:
         t = e.get('tags') or {}
         if e['type'] == 'node' or t.get('building', 'no') in ('no', 'roof', 'ruins', 'construction', 'greenhouse'): continue
         for g in [e['geometry']] if e['type'] == 'way' else [m['geometry'] for m in e.get('members', []) if m.get('role') != 'inner' and m.get('geometry')]:
@@ -87,7 +87,10 @@ built = nd.gaussian_filter(drawn.reshape(D.shape[0], FINE, D.shape[1], FINE).mea
 sea = D <= 0.01
 rough = lambda q: q - nd.gaussian_filter(q, 7)
 dense = (nd.gaussian_filter(built, 7) > 5) & ~sea
-share = (rough(built)[dense] * rough(D)[dense]).sum() / (rough(built)[dense] ** 2).sum()
+under = (rough(built)[dense] ** 2).sum()
+share = float((rough(built)[dense] * rough(D)[dense]).sum() / under) if under > 0 else 0.8 # no dense quarter to compare with: a house stands about as high as the map says
+# a fitted factor outside this range is the fit going wrong, not the city
+share = min(max(share, 0.15), 1.25) if np.isfinite(share) else 0.8
 bare = D - share * built
 trust = np.where(sea, 0, 1 / (1 + (0.45 * built) ** 2)) # a square or a wide street is worth more than a block of flats
 rr, cc = np.mgrid[:D.shape[0], :D.shape[1]].astype(float)
