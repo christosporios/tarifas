@@ -38,7 +38,7 @@ import { PICTURES, within, beside, kept, forsaken, homely, works, flats, lived, 
 const KERB = 0.14;
 const PARISH = [0xf0ebe0, 0xf0ebe0, 0xf0e6cd, 0xe9d8b4, 0xe6cfae, 0xe4c9b4]; // what churches are painted
 const Q = 1 / 50;
-let H, NEW = false, FINE = false; // FINE: a machine with room for more shapes
+let H, NEW = false, FINE = false, FEW = false; // FINE: a machine with room for more shapes, FEW: one with room for hardly any
 let SUMMER = false; // whether the open-air cinemas play
 const { sites } = GROUND, MAST = 24; // metres
 const files = new Map(), levels = new Set(GROUND.levels.split(' ')); // those with bridges or underpasses have been made once more
@@ -56,7 +56,7 @@ const behind = (b, ri, i, w, len, ox, oz) => (ri ? null : shopIn(ROOMS, b.rings[
 async function load(i, j, from = 'map') {
   const k = i + '_' + j, name = `${from === 'map' && levels.has(k) ? 'levels' : from}/c/${k}.bin`;
   if (files.has(name)) return files.get(name);
-  const [c, more] = await Promise.all([fetched(name, 'arrayBuffer', unpack), GROUND.rim[k] && from === 'map' && fetched(`pieces/rim/${k}.bin`, 'arrayBuffer', (b) => new Int16Array(b)), from === 'south' && ready(fetched)]);
+  const [c, more] = await Promise.all([fetched(name, 'arrayBuffer', unpack), GROUND.rim[k] && from === 'map' && fetched(`pieces/rim/${k}.bin`, 'arrayBuffer', (b) => new Int16Array(b)), ready(fetched, i, j)]);
   if (more) c.s.bld = Int16Array.of(...(c.s.bld || NONE), ...more); // houses that the map was made without: tools/rim.mjs
   (c.gone = GROUND.gone[k]), (c.known = GROUND.known[k]);
   (c.ox = X0 + i * CHUNK), (c.oz = Z0 + j * CHUNK);
@@ -1552,7 +1552,7 @@ function afar(c, ox, oz) {
     box('posts', x + cs * 0.95, y + 5.63, z + sn * 0.95, a, 1.9, 0.1, 0.12);
     lights.push(x + cs * 1.75, y, z + sn * 1.75, ...WALL_LIGHT);
   }
-  for (const { x, z } of polesIn(ox, oz)) box('posts', x - ox, H(x, z) + KERB, z - oz, 0, 0.2, 7.9, 0.2);
+  if (!FEW) for (const { x, z } of polesIn(ox, oz)) box('posts', x - ox, H(x, z) + KERB, z - oz, 0, 0.2, 7.9, 0.2);
   for (const [x, y, z, ...light] of fromSites('masts').flatMap((f) => f(ox, oz, H))) box('posts', x, y, z, 0, 0.36, MAST, 0.36), box('posts', x, y + MAST - 0.5, z, 0, 3.8, 0.7, 1.5), lights.push(x, y, z, ...light);
   const signals = signalsOf(c, ox, oz);
   for (const [x, y, z, a, , , bare, arm] of signals) {
@@ -1629,7 +1629,7 @@ function detail(c, i, j) {
     glows.push(px, H(ox + px, oz + pz) + KERB, pz, Math.min(3.4, 1.8 + (s.u1 - s.u0) / 5), ...(t < 0.3 ? [2.1, 1.55, 0.95] : [1.5, 1.7, 1.8]));
   }
   for (const own of [yards.build, metro.build, hedges, ...fromSites('build')].map((f) => f(P, i, j, H, FINE, c.s.quay))) glows.push(...own.glows), spots.push(...own.spots);
-  const WR = c.s.wires || NONE, more = poles(P, c.list, ox, oz, (x, z) => H(x, z) + KERB, FINE), wires = new Float32Array(WR.length + more.length);
+  const WR = c.s.wires || NONE, more = poles(P, c.list, ox, oz, (x, z) => H(x, z) + KERB, FINE, FEW), wires = new Float32Array(WR.length + more.length);
   wires.set(more, WR.length);
   for (let k = 0; k < WR.length; k += 3) {
     wires[k] = WR[k] * Q;
@@ -1696,6 +1696,7 @@ export async function work(data, post) {
     H = (x, z) => (!there || central(x, z) ? here(x, z) : there(x, z));
     NEW = data.look;
     FINE = !!data.fine;
+    FEW = !!data.few;
     SQUARES = data.squares || 1;
     SUMMER = !!data.summer;
     if (data.letters) letters = new Promise((ok) => ((written = ok), setTimeout(ok, 6000)));

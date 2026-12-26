@@ -9,7 +9,7 @@ import { FRESH, U, lamplight } from './materials.js';
 import { LampLight } from './lamplight.js';
 import { Lod, STRIDE } from './lod.js';
 import { NEW } from '../look.js';
-import { LEAN, SMALL } from '../level.js';
+import { LEAN, LIGHT, SMALL } from '../level.js';
 import { parkedPaint } from '../actors/vehicles.js';
 import { COP } from './grounds.js';
 import { ambient } from './ambient.js';
@@ -108,7 +108,7 @@ export class City {
     const here = makeHeight(this.grid);
     this.H = (x, z) => (!this.south || central(x, z) ? here(x, z) : this.south.H(x, z));
     this.exists = new Map(index.map(([i, j]) => [i + '_' + j, 'map'])); // and which sheet has it
-    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, letters: true, summer: hot(this.moment) };
+    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, few: LIGHT, letters: true, summer: hot(this.moment) };
     this.workers = [];
     for (const h of hands) this.hire(h);
     // for the shop signs. Without them there are signs too, so nobody hears of it if they do not come
