@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { SHOWN, Updates } from './updates.js';
+import { SHOWN, Updates, pageOf } from './updates.js';
 
 const kept = new Map(), MINUTE = 60e3;
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
@@ -40,6 +40,15 @@ test('a newer one does not wait until the one before has gone, and has all of it
   s.updates.hear([u('a', 0)]), s.drive(SHOWN - 2);
   s.updates.hear([u('b', 0), u('a', 1)]), s.drive(SHOWN - 1), assert.deepEqual(s.shown, [['a', false], ['b', false]]);
   s.drive(2), assert.deepEqual(s.shown.at(-1), null);
+});
+test('what is for one city is said by itself, once the line is free, however many others came after it', () => {
+  const s = set(), city = 'thessaloniki', list = [u('c', 1), u('b', 2, true), { ...u('s', 3), city }, { ...u('r', 4), city }, u('a', 5)];
+  s.updates.hear(list), s.drive(SHOWN - 1), assert.deepEqual(s.shown, [['c', true]]);
+  s.updates.hear(list), s.drive(3), assert.deepEqual(s.shown, [['c', true], null, ['s', false]]); // it needs no new page only because another does
+  s.drive(60), assert.deepEqual([s.shown.slice(3), s.updates.next], [[null], undefined]);
+  s.updates.hear([{ ...u('t', 0), city }, ...list]), s.drive(1), s.updates.hear([u('d', 0), { ...u('t', 0), city }, ...list]), s.drive(1);
+  assert.deepEqual(s.shown.slice(4), [['t', false], ['d', true]]); // a newer one does not wait
+  assert.deepEqual([pageOf(list[0]), pageOf(list[2])], ['/nea#c', '/nea?city=thessaloniki#s']);
 });
 test('what is taken back goes from the screen, and nobody hears of it later', () => {
   const s = set();

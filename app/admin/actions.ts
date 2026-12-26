@@ -174,7 +174,7 @@ export async function forgive(f: FormData) {
 /** to: on lets it go out, off keeps it as a draft. Without it only the words change. An empty time says nothing, also of one that has one already. */
 export async function saveUpdate(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const to = text(f, 'to'), told = await keepUpdate({ id: text(f, 'id', 20) || undefined, title: text(f, 'title'), text: String(f.get('text') || '').slice(0, 5000), reload: f.get('reload') === 'on', ...(to && { out: to === 'on' }), at: to === 'off' ? undefined : text(f, 'at', 19) || undefined });
+  const to = text(f, 'to'), told = await keepUpdate({ id: text(f, 'id', 20) || undefined, title: text(f, 'title'), text: String(f.get('text') || '').slice(0, 5000), reload: f.get('reload') === 'on', ...(f.has('city') && { city: f.get('city') ? cityOf(text(f, 'city')) : null }), ...(to && { out: to === 'on' }), at: to === 'off' ? undefined : text(f, 'at', 19) || undefined });
   revalidatePath('/admin/updates');
   return 'error' in told ? told : { ok: told.ok };
 }

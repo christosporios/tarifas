@@ -6,6 +6,7 @@ import { SYSTEM, leave } from './where.js';
 import { signed } from '../game/doors.js';
 import { PAGE } from '../game/follow.js';
 import { brief } from '../game/onair.js';
+import { pageOf } from '../game/updates.js';
 
 export const FONT = 'Commissioner, "Helvetica Neue", Arial, sans-serif'; // --text of style.css
 const BROKEN = {
@@ -275,7 +276,7 @@ export class Hud {
     a.classList.toggle('late', what.late);
     a.innerHTML = `<kbd>O</kbd><i><b>Νέο</b> ${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
     this.lines();
-    if (!what.late) return (a.href = '/nea'), this.opens(a, () => this.onUpdate?.());
+    if (!what.late) return (a.href = pageOf(what)), this.opens(a, () => this.onUpdate?.());
     a.removeAttribute('href');
     a.onclick = () => this.onUpdate?.();
     a.onpointerup = (e) => e.isPrimary || this.onUpdate?.(); // see opens

@@ -170,7 +170,7 @@ export const passes = pgTable('passes', {
   refundedAt: timestamp('refunded_at', { withTimezone: true }), // the money went back, or an admin took the code back
 }, (t) => [index('passes_player').on(t.playerId), index('passes_payment').on(t.payment)]);
 
-/** What is new in the game, in our own words: /nea and the menu show it, and whoever is driving hears of it. Not the news of the day: those are in `prompts`. See lib/updates.ts. */
+/** What is new in the game, in our own words: /nea and the menu show it, and whoever is driving hears of it. What is for one city only does not stand in the menu. Not the news of the day: those are in `prompts`. See lib/updates.ts. */
 export const updates = pgTable('updates', {
   id: text().primaryKey(),
   title: text().notNull(),
@@ -178,6 +178,7 @@ export const updates = pgTable('updates', {
   reload: boolean().notNull().default(false), // a page that was open before it only has it once it is loaded again
   at: timestamp({ withTimezone: true }), // when it went out, or will. null: a draft
   pinned: boolean().notNull().default(false), // the menu names it instead of the last one. One at a time
+  city: text(), // only for those who drive there, or have in the last days. Null: for everybody
   createdAt: now('created_at'),
   updatedAt: now('updated_at'),
 }, (t) => [index('updates_at').on(t.at)]);

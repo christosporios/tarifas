@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { everyUpdate, html, latest, out, pinUpdate, recent, saveUpdate, shown, told, when } = await import('./updates');
+const { db } = await import('./db'), { dropUpdate, drove, everyUpdate, html, latest, out, pinUpdate, recent, saveUpdate, shown, told, when } = await import('./updates'), { players, sessions } = await import('../db/schema');
 before(async () => (await import('drizzle-orm/pglite/migrator')).migrate((await db()) as never, { migrationsFolder: 'db/migrations' }));
 after(async () => (await db() as unknown as { $client: { close(): Promise<void> } }).$client.close()); // it sets its timers by the clock, which the tests move on by days: they would keep this process
 
@@ -37,7 +37,35 @@ test('the pinned one is named in the menu, however old, and only one is', async 
   await pinUpdate(b.id), assert.deepEqual([await asked(), await pinned()], [{ title: b.title, fresh: true, more: 0 }, [b.id]]);
   await pinUpdate(draft.id), assert.deepEqual([(await asked())!.fresh, await pinned()], [false, [draft.id]]); // nobody hears of a draft
   await pinUpdate(draft.id, false), assert.deepEqual([(await asked())!.fresh, await pinned()], [false, []]);
-  assert.deepEqual([await pinUpdate('nothing'), (await everyUpdate()).map((u) => u.id)], [false, ids]);
+  assert.deepEqual(['error' in await pinUpdate('nothing'), (await everyUpdate()).map((u) => u.id)], [true, ids]);
+});
+test('what is for one city is told apart, stands neither in the menu nor on the page of the others, and cannot be pinned', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 20 * 86400e3 });
+  const save = async (what: object) => { const made = await saveUpdate(what); assert.ok('id' in made, JSON.stringify(made)); return made; };
+  const at = (days: number) => new Date(Date.now() - days * 86400e3).toLocaleString('sv', { timeZone: 'Europe/Athens' }).slice(0, 16), before = (await out()).length;
+  const some = [], all = [];
+  for (const n of [1, 2, 3, 4]) some.push((await save({ title: `Σ${n}`, at: at(n), city: 'thessaloniki' })).id), all.push((await save({ title: `Ο${n}`, at: at(n + 0.5) })).id);
+  const old = (await save({ title: 'Σ8', at: at(8), city: 'thessaloniki' })).id;
+  assert.deepEqual((await recent()).map((u) => [u.title, u.city]), [['Σ1', 'thessaloniki'], ['Ο1', undefined], ['Σ2', 'thessaloniki'], ['Ο2', undefined], ['Σ3', 'thessaloniki'], ['Ο3', undefined]]);
+  assert.deepEqual([(await out()).length - before, (await shown()).some((u) => u.city), (await shown(undefined, ['athens'])).some((u) => u.city), (await shown(undefined, ['thessaloniki'])).filter((u) => u.city).length], [4, false, false, 5]);
+  assert.deepEqual([(await latest())!.title, (await told()).map((u) => u.id)], ['Ο1', all.slice(0, 3)]);
+  assert.ok('error' in await pinUpdate(some[0]) && !(await everyUpdate()).some((u) => u.pinned));
+  // for one city after all, or for everybody after all; other words leave it as it is
+  const is = async (id: string) => { const u = (await everyUpdate()).find((o) => o.id === id)!; return [u.city, u.pinned]; };
+  await pinUpdate(all[0]), await save({ id: all[0], city: 'thessaloniki' }), assert.deepEqual(await is(all[0]), ['thessaloniki', false]);
+  await save({ id: all[0], text: 'Άλλα λόγια' }), assert.deepEqual(await is(all[0]), ['thessaloniki', false]);
+  await save({ id: all[0], city: null }), assert.deepEqual(await is(all[0]), [null, false]);
+  assert.deepEqual([(await save({ title: 'x', out: true, city: 'thessaloniki' })).ok, (await save({ title: 'y', out: true })).ok], ['Δημοσιεύτηκε, μόνο για μία πόλη: Θεσσαλονίκη.', 'Δημοσιεύτηκε.']);
+  for (const u of await everyUpdate()) if (/^(Σ|Ο)\d$|^[xy]$/.test(u.title)) await dropUpdate(u.id);
+  assert.ok(old && (await out()).length === before);
+});
+test('news of a city are also for whoever drove there in the last week', async () => {
+  const d = await db(), ids = [1, 2, 3, 4].map((n) => `00000000-0000-4000-8000-00000000000${n}`), [both, long, here] = ids, ago = (days: number) => new Date(Date.now() - days * 86400e3);
+  await d.insert(players).values(ids.map((id) => ({ id })));
+  await d.insert(sessions).values([[both, 'thessaloniki', 6], [both, 'thessaloniki', 1], [both, 'athens', 0], [long, 'thessaloniki', 8], [long, 'athens', 0], [here, 'athens', 1]].map(([playerId, city, days]) => ({ playerId: playerId as string, city: city as string, startedAt: ago(+days), seenAt: ago(+days) })));
+  assert.deepEqual([...await drove(ids, ['thessaloniki'])], [[both, ['thessaloniki']]]);
+  assert.deepEqual([...await drove(ids, ['athens', 'thessaloniki'])].map(([id, l]) => [id, l.sort()]).sort(), [[both, ['athens', 'thessaloniki']], [long, ['athens']], [here, ['athens']]]);
+  assert.deepEqual([[...await drove([], ['athens'])], [...await drove(ids, [])]], [[], []]);
 });
 test('too long, without a title or at no hour is refused, and says why', async () => {
   for (const [wrong, why] of [[{}, /τίτλο/], [{ title: 'x'.repeat(61) }, /61.*60/], [{ title: 'x', text: 'x'.repeat(501) }, /501.*500/], [{ title: 'x', at: '25/12' }, /ώρα/], [{ id: 'nothing', title: 'x' }, /Δεν υπάρχει/]] as const) {
@@ -49,6 +77,7 @@ test('links are links, and nothing else in a text is HTML', () => {
   assert.equal(html('Α\nβ\n\n\nγ'), '<p>Α<br>β</p><p>γ</p>');
   assert.equal(html('Στον [οδηγό](/odigos).'), '<p>Στον <a href="/odigos">οδηγό</a>.</p>');
   assert.equal(html('[εδώ](https://a.gr/x?b=1&c=2) και https://www.b.gr/.'), '<p><a href="https://a.gr/x?b=1&amp;c=2" target="_blank" rel="noopener">εδώ</a> και <a href="https://www.b.gr/" target="_blank" rel="noopener">b.gr</a>.</p>');
+  assert.equal(html('Στο hello@tarifas.cab. Και https://www.tiktok.com/@tarifas.cab'), '<p>Στο <a href="mailto:hello@tarifas.cab">hello@tarifas.cab</a>. Και <a href="https://www.tiktok.com/@tarifas.cab" target="_blank" rel="noopener">tiktok.com/@tarifas.cab</a></p>');
   for (const bad of ['<script>alert(1)</script>', '[x](javascript:alert(1))', '[x](//evil.gr)', '[x](https://a.gr/"onclick="alert(1))', '[<img src=x onerror=alert(1)>](/a)'])
     assert.ok(!/<(?!\/?(p|a|br)\b)|href="(?!https?:|\/[^/])|" ?on/.test(html(bad)), html(bad));
   assert.equal(html('  '), '');

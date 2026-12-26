@@ -49,7 +49,7 @@ test('where only those with a pass drive for now, the page says so and not a pla
 test('what is new in the game stands first in the queue, and nothing in it is HTML', () => {
   const door = new Door(part()), news = { id: 'a', title: 'Σε 5 λεπτά <κλείνουμε>' };
   for (const [m, held] of [[{ place: 2, of: 5 }, false], [{ place: 2, of: 5 }, true], [{ place: 2, of: 5, pass: true }, false]]) {
-    door.waiting(m, undefined, undefined, held, news), assert.match(door.text.innerHTML, /^<p><b>Νέο:<\/b> <a href="\/nea" target="_blank">Σε 5 λεπτά &lt;κλείνουμε&gt;<\/a><\/p>/);
+    door.waiting(m, undefined, undefined, held, news), assert.match(door.text.innerHTML, /^<p><b>Νέο:<\/b> <a href="\/nea#a" target="_blank">Σε 5 λεπτά &lt;κλείνουμε&gt;<\/a><\/p>/);
     door.waiting(m, undefined, undefined, held), assert.doesNotMatch(door.text.innerHTML, /Νέο/);
   }
 });

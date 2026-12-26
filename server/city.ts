@@ -128,6 +128,7 @@ export class City {
   private tills = new Map<string, number>(); // who is about to pay, and since when
   private returned = new Set<string>(); // payments whose money went back
   private news: News[] = [];
+  private concerns: (id: string, city: string) => boolean = () => false; // whether news for one city only are for this one
   private io: Io;
   settings: Rules;
   constructor(io: Io, settings: Rules = DEFAULTS) {
@@ -248,7 +249,8 @@ export class City {
       if (p.state === 'drive') this.io.send(id, { t: 'back', licence: p.licence, at: null });
     }
     this.io.send(id, this.set());
-    if (this.news.length) this.io.send(id, this.fresh());
+    const news = this.fresh(id);
+    if (news.list.length) this.io.send(id, news);
     this.settle();
   }
   /** Somebody new. */
@@ -343,14 +345,17 @@ export class City {
     return { t: 'set' as const, licences: this.settings.licences, ...(this.settings.radio && { radio: this.settings.radio }) };
   }
 
-  /** What is new in the game: everybody who is here hears of it at once, at the wheel and in the queue, and also when it was taken back. */
-  tell(news: News[]) {
-    if (JSON.stringify(news) === JSON.stringify(this.news)) return;
-    this.news = news;
-    for (const id of this.people.keys()) this.io.send(id, this.fresh());
+  /** What is new in the game: everybody who is here hears of it at once, at the wheel and in the queue, and also when it was taken back. concerns: whether somebody hears of what is for one city only. */
+  tell(news: News[], concerns = this.concerns) {
+    const was = [...this.people.keys()].map((id) => [id, JSON.stringify(this.theirs(id))]);
+    Object.assign(this, { news, concerns });
+    for (const [id, had] of was) if (JSON.stringify(this.theirs(id)) !== had) this.io.send(id, this.fresh(id));
   }
-  private fresh() {
-    return { t: 'new' as const, list: this.news.map(({ at, ...n }) => ({ ...n, ago: this.io.now() - at })) };
+  private theirs(id: string) {
+    return this.news.filter((n) => !n.city || this.concerns(id, n.city));
+  }
+  private fresh(id: string) {
+    return { t: 'new' as const, list: this.theirs(id).map(({ at, ...n }) => ({ ...n, ago: this.io.now() - at })) };
   }
 
   /** Hands out what is free, and tells those who wait where they stand. That the queue has grown behind them they hear once a second: when hundreds come at a time, each of them would be news for all the others. */
