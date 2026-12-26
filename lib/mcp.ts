@@ -539,14 +539,15 @@ export const TOOLS: Record<string, Tool> = {
     takes: z.strictObject({
       text: z.string().max(80).optional().describe('Every one of these words, whatever their accents and capitals'), driver: Driver.optional().describe('Only this one, by the short name'),
       only: z.enum(ONLY).optional().describe('unchecked: what could not be written down or checked. in_role: talk of a real cabbie, thanked or not'),
-      at: z.string().max(19).optional().describe('What was said around this time of Athens, as 2026-12-25 01:20'), around: z.uuid().optional().describe('What was said around this strike, by its id from read_wireless'), page: Page,
+      at: z.string().max(19).optional().describe('What was said around this time of Athens, as 2026-12-25 01:20'), around: z.uuid().optional().describe('What was said around this strike, by its id from read_wireless'),
+      minutes: z.number().int().min(1).max(KEEP * 60).optional().describe('Only what was said in the last so many minutes, for whoever looks again and again'), page: Page,
     }),
-    async run({ text, driver: name, only, at, around, page }) {
+    async run({ text, driver: name, only, at, around, minutes, page }) {
       const strike = around && (await wireless()).strikes.find((s) => s.id === around), then = strike ? strike.at : at ? moment(at) : undefined;
       if (around && !strike) return { error: 'Δεν υπάρχει τέτοια προειδοποίηση.' };
       if (then === null) return { error: 'Η ώρα γράφεται έτσι: 2026-12-25 01:20' };
       if (then && then < Date.now() - KEEP * 3600e3) return { error: `Το κείμενο από τότε έχει σβηστεί. Κρατιέται ${KEEP} ώρες.` };
-      const t = await transcript({ text, only, page, at: then, player: name && (await speaker(name)) });
+      const t = await transcript({ text, only, page, minutes, at: then, player: name && (await speaker(name)) });
       return { warning: PLAYERS, ...(then ? brief({ more_before: t.sooner, more_after: t.later }) : { found: t.of, ...(t.sooner && { next_page: page + 1 }) }), from_players: t.talks.map((l) => ({ ...line(l), ...(l.id === around && { this_is_the_strike: true }) })) };
     },
   }),
