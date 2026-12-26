@@ -29,10 +29,10 @@ const ELSEWHERE: Record<string, { names: Record<string, string>; streets: Record
     names: {
       'Άγιος Λουκάς': 'Κλινική Άγιος Λουκάς', 'Γένεσις': 'Κλινική Γένεσις', 'Δερματικών και Αφροδισίων': 'Νοσοκομείο Δερματικών και Αφροδισίων',
       'Γ.Ν.Θ. "Γ. Παπανικολάου"': 'Νοσοκομείο Παπανικολάου', 'ΙΚΑ': 'Ίκα', 'Πανεπιστημιακό Νοσοκομείο ΑΧΕΠΑ': 'Πανεπιστημιακό Νοσοκομείο Αχέπα', 'ΚΘΒΕ - Μονή Λαζαριστών': 'Κρατικό Θέατρο, Μονή Λαζαριστών', 'Αποθήκη 1': 'Αποθήκη Ένα',
-      'Δημοτικό Θέατρο `Μελίνα Μερκούρη`': 'Δημοτικό Θέατρο Μελίνα Μερκούρη', 'IL Conformista Casa Storica': 'Il Conformista Casa Storica', 'Ξενοδοχείο Αυγούστος': 'Ξενοδοχείο Αύγουστος', 'Σινέ Πανοράμα': 'Σινέ Πανόραμα', 'MonAsty': 'Monasty', 'CityDome': 'City Dome', 'ABC Hotel': 'A B C Hotel',
+      'Δημοτικό Θέατρο `Μελίνα Μερκούρη`': 'Δημοτικό Θέατρο Μελίνα Μερκούρη', 'IL Conformista Casa Storica': 'Il Conformista Casa Storica', 'MonAsty': 'Monasty', 'CityDome': 'City Dome', 'ABC Hotel': 'A B C Hotel',
       'Τμήμα Δημοσιογραφίας ΑΠΘ': 'Τμήμα Δημοσιογραφίας του Αριστοτελείου', 'Τμήμα Δασολογίας & Φυσικού Περιβάλλοντος ΑΠΘ': 'Τμήμα Δασολογίας και Φυσικού Περιβάλλοντος του Αριστοτελείου', 'Σχολή Καλών Τεχνών ΑΠΘ': 'Σχολή Καλών Τεχνών του Αριστοτελείου', 'Αγρόκτημα Γεωπονίας ΑΠΘ': 'Αγρόκτημα Γεωπονίας του Αριστοτελείου',
     },
-    streets: { 'Οδοσ Αναλήψεως': 'Αναλήψεως', 'Ανώνυμη Οδός Σέιχ Σου': 'Σέιχ Σου', 'Παράπλευρη Λαγκαδά': 'Λαγκαδά' },
+    streets: { 'Ανώνυμη Οδός Σέιχ Σου': 'Σέιχ Σου', 'Παράπλευρη Λαγκαδά': 'Λαγκαδά' },
     // «Άτλας, παρακαλώ» could be anything, and «Εγνατία» is an avenue: a name that does not say what the place is gets the word for it in front
     kinds: { hotel: [/h[oô]tel|ξενοδοχείο|suites|palace|inn\b|apartments|stay|premier/i, 'Ξενοδοχείο'], theatre: [/θ[εέ]ατρ|μέγαρο|κρατικό/i, 'Θέατρο'], cinema: [/σινέ|κινηματογράφος|cine|odeon/i, 'Σινεμά'] },
     skip: ['Airbnb Thesaloniki', 'Welcome City Apartment PL', 'City Plaza Apartments & Rooms', 'Gatto Perso Luxury Studio Apartments', 'Maroon Bottle Luxury e Suites', 'Esther Suites Nilie', 'Blue bottle', 'Hipsters', 'colors', 'Stergios Delialis Designer', 'Amphitheater', 'Ανοιχτό θέατρο', 'Ανοιχτό θεατράκι', 'Κτίριο Μ2', 'Αμφιθέατρο Θέρμης', 'Τομέας Επιστήμης και Τεχνολογίας Τροφίμων', 'Ε.Κ.Α.Β.'],

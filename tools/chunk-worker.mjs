@@ -424,7 +424,7 @@ function build(c) {
     }
     // street trees: some streets are leafy, some bare
     if (e.walk >= 1.4 && e.cls <= 4 && e.tree !== null) {
-      const leafy = G.rnd(e.name || e.i, 11) * 0.6 + (e.cls <= 3 ? 0.35 : 0.12);
+      const leafy = G.rnd(e.die, 11) * 0.6 + (e.cls <= 3 ? 0.35 : 0.12);
       for (const s of [-1, 1])
         for (let d = Math.max(e.ta, 2) + 3, k = 0; d < e.len - Math.max(e.tb, 2) - 3; d += e.tree === ORANGE ? 7.5 : e.tree === PLANE ? 9.5 : 8.5, k++) {
           const r = G.rnd(e.i, k, s + 30);
