@@ -6,9 +6,10 @@ import { updates } from '../db/schema';
 import { moment } from './crowd';
 import { db, rows } from './db';
 import { handy } from './handy';
-import type { News } from '../server/city';
 
 export type Update = typeof updates.$inferSelect;
+/** What a city tells everybody of one of them. at: when it went out. */
+export type News = { id: string; title: string; reload: boolean; at: number };
 export const LONGEST = { title: 60, text: 500 }; // letters. The title has one line in the menu and in the game, and the text is a few short sentences: this is no blog
 const NEW = 7 * 86400e3; // after that nobody is told any more that it is new
 const LAST = 3; // and never of more than these

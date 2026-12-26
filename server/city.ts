@@ -3,6 +3,7 @@
 import { type Driver, EDGE, type Handover, type Place, type Trip } from '../lib/city';
 import { DEFAULTS, EXTRA, FREE, LAST, type Settings } from '../lib/settings';
 import type { Kind, Spoken } from '../lib/moderate';
+import type { News } from '../lib/updates';
 import { type Eta, etas } from './eta';
 import { type Spawn, spawn } from './spawns';
 import type { Driver as AtWheel } from './traffic';
@@ -52,8 +53,6 @@ export type Cab = [licence: number, ...Spot, age: number];
 export type Saved = ReturnType<City['save']>;
 /** Who speaks on the radio: a cab, or an admin. */
 type Voice = number | typeof BASE;
-/** Something new in the game (lib/updates.ts). at: when it went out. */
-export type News = { id: string; title: string; reload: boolean; at: number };
 export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund';
 export type ToPlayer =
   | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
