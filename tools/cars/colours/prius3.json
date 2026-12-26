@@ -1,0 +1,69 @@
+{
+ "id": "prius3",
+ "colours": [
+  {
+   "name": "White Pearl",
+   "code": "070",
+   "hex": "#ecedeb",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.32,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Prius-UK.pdf"
+  },
+  {
+   "name": "Pure White",
+   "code": "040",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Prius-UK.pdf"
+  },
+  {
+   "name": "Tyrol Silver",
+   "code": "1F7",
+   "hex": "#b9bcc0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.25,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Prius-UK.pdf"
+  },
+  {
+   "name": "Astral Black",
+   "code": "202",
+   "hex": "#15161a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Prius-UK.pdf"
+  },
+  {
+   "name": "Novus Grey",
+   "code": "8V1",
+   "hex": "#46505e",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Prius-UK.pdf"
+  },
+  {
+   "name": "Orion Blue",
+   "code": "8T5",
+   "hex": "#1f3a7c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Prius-UK.pdf"
+  },
+  {
+   "name": "Vermillion Red",
+   "code": "3R3",
+   "hex": "#9c1a26",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Prius-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2010; taxi yellow left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

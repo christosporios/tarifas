@@ -145,6 +145,9 @@ export const FILM = half('film');
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */
 export const LEAN = SMALL || LEVEL === 'low';
 
+/** Cars as they really are (actors/models.js). ?cars=0: the ones from before. Or only some of them: ?cars=golf4,yaris. Their one shader has the number plates and badges in it, so whoever goes without those has the cars of before. */
+export const REAL_CARS = PLATES ? (search.get('cars') || '1').replace(/^0$/, '') : '';
+
 const AGAIN = 'tarifas-again', GOING = 'tarifas-going';
 const once = (key) => {
   try {

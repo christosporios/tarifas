@@ -56,15 +56,16 @@ tidy() {
   docker rm tarifas-web-1 tarifas-city-1 > /dev/null 2>&1 || true # from before there were two of each. What runs stays
 }
 
-# What an open page asks for late, for a day after its version went: the pieces of the map, and the code that comes only when somebody needs it. Their names say what is in them, so what did not change
+# What an open page asks for late, for a day after its version went: the pieces of the map, the cars, and the code that comes only when somebody needs it. Their names say what is in them, so what did not change
 # is there once, however many versions had it. Caddy looks here when neither web has something (caddy/Caddyfile), and may read this folder already. All of it is copied before any of it counts.
-# The other cities have pieces of their own, and a web from before they had a map has none of them.
+# The other cities have pieces of their own, and a web from before they had a map has none of them, nor one from before the real cars any of those.
 KEPT=deploy/caddy/kept
 keep() { # <web>
   local new=$KEPT.new app="tarifas-$1-1:/app" map id
   rm -rf "$new"
   if [ "$(df --output=avail -m . | tail -n 1)" -lt "${ROOM:-10000}" ]; then rm -rf "$KEPT"; return 1; fi # the disk is getting full
   if ! { mkdir -p "$new/_next" "$KEPT" && docker cp "$app/public/pieces" "$new/" && docker cp "$app/public/packed/pieces/." "$new/pieces/" && docker cp "$app/.next/static" "$new/_next/"; }; then rm -rf "$new"; return 1; fi
+  if ! { docker cp "$app/public/cars" "$new/" && docker cp "$app/public/packed/cars/." "$new/cars/"; } 2> /dev/null; then rm -rf "$new/cars"; fi
   for map in public/*/map/graph.json; do
     id=${map#public/} id=${id%%/*}
     if [ -f "$map" ] && mkdir "$new/$id" && ! { docker cp "$app/public/$id/pieces" "$new/$id/" && docker cp "$app/public/packed/$id/pieces/." "$new/$id/pieces/"; } 2> /dev/null; then rm -rf "${new:?}/$id"; fi

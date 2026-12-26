@@ -1,0 +1,87 @@
+{
+ "id": "qashqai3",
+ "colours": [
+  {
+   "name": "Pearl White",
+   "code": null,
+   "hex": "#eeeeea",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.26,
+   "source": "https://www.carwow.co.uk/nissan/qashqai/colours; https://leasecar.uk/car-leasing/nissan/qashqai-hatchback/qashqai-hatchback-13-dig-t-mh-tekna-5dr-2021/ (search extract)"
+  },
+  {
+   "name": "Gun Metallic",
+   "code": null,
+   "hex": "#4c4e52",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://www.carwow.co.uk/nissan/qashqai/colours; https://leasecar.uk/car-leasing/nissan/qashqai-hatchback/qashqai-hatchback-13-dig-t-mh-tekna-5dr-2021/ (search extract); photo"
+  },
+  {
+   "name": "Pearl Black",
+   "code": null,
+   "hex": "#17181a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://www.carwow.co.uk/nissan/qashqai/colours; https://leasecar.uk/car-leasing/nissan/qashqai-hatchback/qashqai-hatchback-13-dig-t-mh-tekna-5dr-2021/ (search extract)"
+  },
+  {
+   "name": "Ceramic Grey",
+   "code": null,
+   "hex": "#8e9496",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.12,
+   "source": "https://www.carwow.co.uk/nissan/qashqai/colours; https://leasecar.uk/car-leasing/nissan/qashqai-hatchback/qashqai-hatchback-13-dig-t-mh-tekna-5dr-2021/ (search extract)"
+  },
+  {
+   "name": "Blade Silver",
+   "code": null,
+   "hex": "#b7babd",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.carwow.co.uk/nissan/qashqai/colours; https://leasecar.uk/car-leasing/nissan/qashqai-hatchback/qashqai-hatchback-13-dig-t-mh-tekna-5dr-2021/ (search extract)"
+  },
+  {
+   "name": "Magnetic Blue",
+   "code": null,
+   "hex": "#1c5a9c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.carwow.co.uk/nissan/qashqai/colours"
+  },
+  {
+   "name": "Fuji Sunset Red",
+   "code": null,
+   "hex": "#a01c22",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.carwow.co.uk/nissan/qashqai/colours"
+  },
+  {
+   "name": "Ink Blue",
+   "code": null,
+   "hex": "#1f2f52",
+   "finish": "metallic",
+   "years": "2021-2022",
+   "share": 0.02,
+   "source": "https://leasecar.uk/car-leasing/nissan/qashqai-hatchback/qashqai-hatchback-13-dig-t-mh-tekna-5dr-2021/ (search extract)"
+  },
+  {
+   "name": "Solid White",
+   "code": null,
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "specs; knowledge"
+  }
+ ],
+ "note": "Names from a UK colour guide (current) and a 2021 leasing list; hex from photographs and memory. The black or grey roof left out; Solid White from memory. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

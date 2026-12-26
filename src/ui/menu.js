@@ -193,7 +193,7 @@ export class Menu {
   /** Another browser may have the microphone, and their pass goes along. */
   out() {
     const to = elsewhere(this.can?.paid?.code), b = this.at('button.chrome') || el('button', 'chrome');
-    if (!to?.code) return;
+    if (!to?.code) return void b.remove();
     b.textContent = `Άνοιγμα ${to.name}, με το πάσο σας`;
     b.onclick = () => (this.hud.onUse?.('to browser'), leave(to, (how) => (this.need.textContent = how)));
     this.need.after(b);

@@ -778,14 +778,16 @@ body:not(.gps) .with-gps { display: none !important; }
 .door button { font: inherit; cursor: pointer; pointer-events: auto; }
 .door .go { display: block; width: 100%; margin-top: 30px; padding: 20px 24px; border: 0; background: linear-gradient(#ffc400 0 0) 0 / var(--done, 100%) 100% no-repeat #b98f0a; color: #16150f; font-size: 22px; font-weight: 900; letter-spacing: -.015em; text-align: left; font-variant-numeric: tabular-nums; }
 .door .go:hover:not(:disabled) { background: #fff; }
-.door .now { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 30px; }
+.door .now { display: grid; grid-template-columns: 3fr 4fr; gap: 10px; margin-top: 30px; }
 .door .now button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 17px 20px; border: 0; background: #ffc400; color: #16150f; font-size: 22px; font-weight: 900; letter-spacing: -.015em; text-align: left; font-variant-numeric: tabular-nums; }
 .door .now button:only-child { grid-column: 1 / -1; }
+.door .now .quiet { background: none; color: #ffc400; box-shadow: inset 0 0 0 2px #ffc400; }
 .door .now b { font-weight: inherit; }
 .door .now s { order: 1; margin-right: auto; font-size: 16px; font-weight: 600; }
 .door .now button:only-child s { order: 0; margin: 0 0 0 auto; }
-.door .now button:hover:not(:disabled) { background: #fff; }
-.door .now button:disabled { background: #3a2f0c; color: #fff; cursor: default; }
+@media (min-width: 600px) { .door .now s { order: 0; margin: 0 0 0 auto; } }
+.door .now button:hover:not(:disabled) { background: #fff; color: #16150f; box-shadow: none; }
+.door .now button:disabled { background: #3a2f0c; color: #fff; box-shadow: none; cursor: default; }
 .door .go:disabled { background: #3a2f0c; color: #fff; cursor: default; font-size: 17px; font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; }
 .door .also { display: block; width: 100%; margin-top: 10px; padding: 17px 24px; border: 2px solid #cfc9b8; background: none; color: #f3eee0; font-size: 19px; font-weight: 800; text-align: left; }
 .door .also:hover:not(:disabled) { border-color: #fff; background: #f3eee0; color: #16150f; }

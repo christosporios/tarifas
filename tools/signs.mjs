@@ -1,27 +1,13 @@
 // Traffic signs, after the Greek highway code. Where the map has a sign it is that one; elsewhere the streets say what must stand there.
+import { PLACE } from './cities/index.mjs';
 import * as G from './geo.mjs';
 
 /** Kinds of sign. SPEED and BOARD say more: a number, or lines of [arrow, Greek, Latin]. */
 export const STOP = 1, YIELD = 2, NO_ENTRY = 3, ONE_WAY = 4, NO_PARKING = 5, NO_STOPPING = 6, SPEED = 7, CROSSING = 8, KEEP_RIGHT = 9, BOARD = 10;
 
-// What the boards point to: Greek, Latin, longitude, latitude, how it may be misspelt in the map
-const PLACES = {
-  centre: ['Κέντρο', 'Centre', 23.7348, 37.9757, /^(Αθήνα|Κέντρο|Σύνταγμα|Ομόνοια)$/], piraeus: ['Πειραιάς', 'Pireas', 23.6465, 37.9430, /^Πειραι[άα]ς/], lamia: ['Λαμία', 'Lamia', 23.76, 38.16, /^Λαμ[ίι]α/],
-  corinth: ['Κόρινθος', 'Korinthos', 23.55, 38.03, /^Κ[όο]ρινθο/], glyfada: ['Γλυφάδα', 'Glyfada', 23.7530, 37.8650, /^(Γλυφάδα|Άλιμος)/], kifisia: ['Κηφισιά', 'Kifisia', 23.8110, 38.0740, /^Κηφισι[άα]/],
-  lavrio: ['Λαύριο', 'Lavrio', 23.90, 37.99, /^Λα[ύυ]ριο/], airport: ['Αεροδρόμιο', 'Airport', 23.9440, 37.9360, /Αεροδρ|Βενιζ[έε]λος/], aigaleo: ['Αιγάλεω', 'Egaleo', 23.6810, 37.9920, /^Αιγάλ/],
-  peristeri: ['Περιστέρι', 'Peristeri', 23.6910, 38.0150, /^Περιστέρι/], patisia: ['Πατήσια', 'Patissia', 23.7370, 38.0280, /^Πατήσια/], ionia: ['Ν. Ιωνία', 'N. Ionia', 23.7550, 38.0400, /Ιων[ίι]α/],
-  kallithea: ['Καλλιθέα', 'Kallithea', 23.7020, 37.9560, /^Καλλιθέα/], galatsi: ['Γαλάτσι', 'Galatsi', 23.7560, 38.0160, /^Γαλάτσι/], kesariani: ['Καισαριανή', 'Kesariani', 23.7680, 37.9680, /^Καισαριανή/],
-  chalandri: ['Χαλάνδρι', 'Chalandri', 23.7990, 38.0210, /^Χαλάνδρι/], rafina: ['Ραφήνα', 'Rafina', 24.0060, 38.0220, /^Ραφήνα/],
-};
+// What the boards point to, and the avenues that have boards: `signs` in cities/athens.mjs says how
+const { places: PLACES, avenues: AVENUES } = PLACE.signs;
 for (const p of Object.values(PLACES)) p.at = [G.toX(p[2]), G.toZ(p[3])];
-
-// The avenues that have boards, and where one gets on them
-const AVENUES = [
-  [/Συγγρού$/, 'piraeus glyfada centre'], [/^(Λεωφόρος )?Κηφισίας$/, 'kifisia lamia centre'], [/Μεσογείων$/, 'lavrio airport centre'], [/^Πειραιώς/, 'piraeus centre'], [/^(28ης Οκτωβρίου|Πατησίων)/, 'patisia centre'],
-  [/Βασιλίσσης Σοφίας$/, 'kifisia lavrio centre'], [/^Λεωφόρος Αθηνών$/, 'corinth centre'], [/Κηφισού$/, 'lamia piraeus'], [/Βουλιαγμένης$/, 'glyfada centre'], [/Αλεξάνδρας$/, 'kifisia lavrio patisia centre'], [/^Αχαρνών$/, 'lamia centre'],
-  [/^Λιοσίων$/, 'lamia centre'], [/^Ιερά Οδός$/, 'aigaleo corinth centre'], [/^Λένορμαν$/, 'peristeri centre'], [/Βασιλέως Κωνσταντίνου$/, 'kifisia piraeus glyfada'], [/Αμαλίας$/, 'piraeus glyfada centre'], [/Γαλατσίου$/, 'galatsi patisia'],
-  [/^Αθήνα - Θεσσαλονίκη/, 'lamia piraeus'], [/Ηρακλείου$/, 'ionia centre'], [/Καλλιρρόης$/, 'piraeus kallithea'], [/Θησέως$/, 'kallithea centre'],
-];
 
 const along = (pts, d) => {
   for (let k = 1; ; k++) {

@@ -1,0 +1,105 @@
+{
+ "id": "accent2",
+ "colours": [
+  {
+   "name": "Clean Silver",
+   "code": "CS",
+   "hex": "#b9bcbe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.34,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html; https://xr793.com/wp-content/uploads/2022/09/2005-Hyundai-Accent-UK.pdf"
+  },
+  {
+   "name": "Noble White",
+   "code": "NW",
+   "hex": "#eceeeb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.25,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html"
+  },
+  {
+   "name": "Ebony Black",
+   "code": "EB",
+   "hex": "#18191b",
+   "finish": "solid",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html"
+  },
+  {
+   "name": "Marlin Blue",
+   "code": "MR",
+   "hex": "#1c2c44",
+   "finish": "metallic",
+   "years": "2000-2002",
+   "share": 0.09,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html"
+  },
+  {
+   "name": "Yellow Sugar",
+   "code": "YS",
+   "hex": "#b9b195",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html; photo"
+  },
+  {
+   "name": "Hiphop Red",
+   "code": "HL",
+   "hex": "#bd1f22",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html; https://xr793.com/wp-content/uploads/2022/09/2005-Hyundai-Accent-UK.pdf"
+  },
+  {
+   "name": "Mid Grey",
+   "code": "MN",
+   "hex": "#75767a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html"
+  },
+  {
+   "name": "Sky Blue",
+   "code": "SB",
+   "hex": "#3f73a4",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html"
+  },
+  {
+   "name": "Vermillion Red",
+   "code": "VO",
+   "hex": "#93231f",
+   "finish": "metallic",
+   "years": "2000-2002",
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html"
+  },
+  {
+   "name": "Celadon Blue",
+   "code": null,
+   "hex": "#8fa8b6",
+   "finish": "pearl",
+   "years": "2002",
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2005-Hyundai-Accent-UK.pdf"
+  },
+  {
+   "name": "Green Grass",
+   "code": "GG",
+   "hex": "#12715e",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/028/accent/2001.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2001; Clean Silver, Hiphop Red and Celadon Blue also in the UK brochure of 2005. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

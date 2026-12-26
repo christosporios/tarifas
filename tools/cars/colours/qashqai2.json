@@ -1,0 +1,87 @@
+{
+ "id": "qashqai2",
+ "colours": [
+  {
+   "name": "Storm White",
+   "code": null,
+   "hex": "#eeeeea",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.3,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Pearl Black",
+   "code": null,
+   "hex": "#18191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Gun Metallic",
+   "code": null,
+   "hex": "#55585d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Blade Silver",
+   "code": null,
+   "hex": "#b9bcbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Ink Blue",
+   "code": null,
+   "hex": "#22479a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Magnetic Red",
+   "code": null,
+   "hex": "#8e1424",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Bronze",
+   "code": null,
+   "hex": "#4e3f37",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Nightshade",
+   "code": null,
+   "hex": "#2d2430",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Flame Red",
+   "code": null,
+   "hex": "#bb1f22",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2017-Nissan-Qashqai-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2017 (first shape of this generation). A solid white was probably sold too, but no source was found. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

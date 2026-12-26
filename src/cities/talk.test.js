@@ -8,6 +8,8 @@ import { REMARKS } from '../game/remarks.js';
 import { OPENERS, OPENERS_EN } from '../game/tales.js';
 import look from './athens/look.js';
 import athens from './athens/talk.js';
+import { CAUSES } from './thessaloniki/closed.js';
+import { EXTRA } from './thessaloniki/doors.js';
 import talk from './thessaloniki/talk.js';
 
 const root = new URL('../../', import.meta.url), ids = (list) => list.map((o) => o.id);
@@ -36,6 +38,7 @@ test('a woman, somebody from Athens and a tourist say it each in their own way',
   assert.equal(at(['Στα Εξάρχεια έμενα φοιτητής. Τρεις σε ένα δωμάτιο, και ένα μπουζούκι.', ''], her, 'athens')[0], 'Στα Εξάρχεια έμενα φοιτήτρια. Τρεις σε ένα δωμάτιο, και ένα μπουζούκι.');
 });
 test('there are as many remarks of a kind and writings as the shared code counts on', () => {
+  assert.deepEqual(talk.causes, CAUSES);
   for (const kind in talk.remarks) assert.equal(talk.remarks[kind].length, REMARKS[kind].length, kind);
   assert.equal(talk.walls.length, look.slogans.length);
 });
@@ -50,6 +53,6 @@ test('nothing here is about Athens as if one were there', () => {
 test('every place is said once, and has its English name', () => {
   for (const at of [0, 1]) assert.equal(new Set(talk.places.map((p) => p[at])).size, talk.places.length);
   for (const [to, en, street] of talk.places) assert.match(to, /^στ(ο|η|ον|ην|α|ις|ους|ου) /), assert.match(en, /^[ -~]+$/), assert.ok(street);
-  const near = talk.talks.flatMap((t) => (t.near ? [t.near[0]] : [])).filter((en) => en !== 'Venizelou metro');
-  for (const en of near) assert.ok(talk.places.some((p) => p[1] === en), en);
+  const near = talk.talks.flatMap((t) => (t.near ? [t.near[0]] : []));
+  for (const en of near) assert.ok([...talk.places, ...EXTRA].some((p) => p[1] === en), en);
 });

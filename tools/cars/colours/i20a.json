@@ -1,0 +1,69 @@
+{
+ "id": "i20a",
+ "colours": [
+  {
+   "name": "Sleek Silver",
+   "code": null,
+   "hex": "#b8bcc1",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.3,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2012-Hyundai-i20-UK.pdf"
+  },
+  {
+   "name": "Coral White",
+   "code": null,
+   "hex": "#f0f1ef",
+   "finish": "solid",
+   "years": null,
+   "share": 0.26,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2012-Hyundai-i20-UK.pdf"
+  },
+  {
+   "name": "Black Diamond",
+   "code": "FR",
+   "hex": "#18191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2012-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2010/i20"
+  },
+  {
+   "name": "Ember Grey",
+   "code": null,
+   "hex": "#5f6268",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2012-Hyundai-i20-UK.pdf"
+  },
+  {
+   "name": "Electric Red",
+   "code": null,
+   "hex": "#c41d26",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2012-Hyundai-i20-UK.pdf"
+  },
+  {
+   "name": "Sparkle Blue",
+   "code": "U6",
+   "hex": "#1c398c",
+   "finish": "pearl",
+   "years": "2008-2012",
+   "share": 0.06,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/hyundai/2010/i20; photo"
+  },
+  {
+   "name": "Clean Blue",
+   "code": null,
+   "hex": "#6f9cc6",
+   "finish": "pearl",
+   "years": "2012",
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2012-Hyundai-i20-UK.pdf"
+  }
+ ],
+ "note": "First six colours from the UK brochure of 2012 (after the facelift). The deep blue is in our photo of the 2008-2012 shape and in a worldwide paint list; its European name is uncertain. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

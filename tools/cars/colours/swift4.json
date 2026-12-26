@@ -1,0 +1,87 @@
+{
+ "id": "swift4",
+ "colours": [
+  {
+   "name": "Pure White Pearl",
+   "code": "ZVR",
+   "hex": "#eeefec",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.3,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Premium Silver",
+   "code": "ZNC",
+   "hex": "#a7abae",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Mineral Grey",
+   "code": "ZMW",
+   "hex": "#5a5d60",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Super Black Pearl",
+   "code": "ZMV",
+   "hex": "#16171a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Burning Red Pearl",
+   "code": "ZWP",
+   "hex": "#a5141e",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.1,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Frontier Blue Pearl",
+   "code": "WB1",
+   "hex": "#1c4aa8",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.09,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Caravan Ivory Pearl",
+   "code": "ZYL",
+   "hex": "#a89f90",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Cool Yellow",
+   "code": "WB2",
+   "hex": "#c3c37c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10)"
+  },
+  {
+   "name": "Flame Orange Pearl",
+   "code": "ZWD",
+   "hex": "#cc4a1c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://auto.suzuki.gr/photo/master/202601/pfmn61768311245884.pdf (p. 9); https://auto.suzuki.gr/photo/master/202601/k125jh1768311269703.pdf (p. 10); photo"
+  }
+ ],
+ "note": "Names from the Greek brochure of January 2026, codes from the Greek accessories catalogue; the dual-tone roofs left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

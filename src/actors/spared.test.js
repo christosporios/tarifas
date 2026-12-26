@@ -7,7 +7,7 @@ Object.assign(globalThis, {
   location: { search: '?q=phone&without=plates' }, matchMedia: () => ({ matches: false, addEventListener() {} }),
   document: { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) },
 });
-const { HANDS, PLATES } = await import('../level.js');
+const { HANDS, PLATES, REAL_CARS } = await import('../level.js');
 const { Vehicles } = await import('./vehicles.js');
 const { heavyMaterial } = await import('./heavy.js');
 
@@ -22,7 +22,7 @@ const mats = {
 };
 
 test('cars without number plates and badges', () => {
-  assert.deepEqual([PLATES, HANDS], [false, true]);
+  assert.deepEqual([PLATES, HANDS, REAL_CARS], [false, true, '']); // the real cars have the plates in their one shader: the cars of before stand in
   const info = { signY: 1.5, L0: 1, L1: -1, mid: 0, belt: 0.9 };
   [{}, { tall: true }, { tall: true, goods: true }].forEach((I, k) => Vehicles.prototype.paint.call({ mats }, k, { ...info, ...I }, null));
   heavyMaterial(mats);

@@ -1,0 +1,96 @@
+{
+ "id": "golf8",
+ "colours": [
+  {
+   "name": "Pure White",
+   "code": "0Q",
+   "hex": "#eff1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.24,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Moonstone Grey",
+   "code": "C2",
+   "hex": "#a6abad",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Reflex Silver",
+   "code": "8E",
+   "hex": "#a3a7ac",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf; photo"
+  },
+  {
+   "name": "Dolphin Grey",
+   "code": "B0",
+   "hex": "#585c61",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Urano Grey",
+   "code": "5K",
+   "hex": "#53565b",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Deep Black",
+   "code": "2T",
+   "hex": "#15161a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.18,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Atlantic Blue",
+   "code": "H7",
+   "hex": "#1c3560",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Oryx White",
+   "code": "0R",
+   "hex": "#eeeeea",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Kings Red",
+   "code": "P8",
+   "hex": "#a01a1f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  },
+  {
+   "name": "Lime Yellow",
+   "code": "C1",
+   "hex": "#b3a62a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-VW-Golf-PL-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK price list of 2021; Lapiz Blue, for the R only, left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

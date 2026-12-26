@@ -1,6 +1,7 @@
 // Paying on a page of ours, with a stand-in for the page and one for Stripe.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CITY } from '#here';
 
 const part = () => ({ textContent: '', offsetHeight: 0, children: {}, append() {}, remove() {}, addEventListener(is, f) { this[is] = f; }, querySelector(s) { return (this.children[s] ??= part()); } });
 const gone = [];
@@ -42,7 +43,7 @@ test('where Stripe is neither let through nor refused, they go to its page after
 test('whoever pays gets the pass on the same page, and the button leads back', async () => {
   const v = visit({ back: 'ok' });
   await soon();
-  assert.deepEqual([v.up, v.key, v.asked[0][1]], [true, 'pk_test_x', { city: 'athens', hours: 4, cents: 180, here: true }]);
+  assert.deepEqual([v.up, v.key, v.asked[0][1]], [true, 'pk_test_x', { city: CITY.id, hours: 4, cents: 180, here: true }]);
   stands(v), loads(v);
   v.complete(), v.complete();
   await soon();

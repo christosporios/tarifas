@@ -1,18 +1,22 @@
-# Downloads the outlines of the houses round the map, up to 1.1 km beyond its edge, into data/raw/beyond.json for tools/beyond.mjs, and of those just inside the edge of the centre into
-# data/raw/rim.json for tools/rim.mjs: the map was made without them. From Overture Maps (ODbL, like OpenStreetMap; some of them Microsoft found).
-#   pip install pyarrow && python tools/fetch-beyond.py        a minute
-import json, math, struct
+# Downloads the outlines of the houses round the map, up to 1.1 km beyond its edge, into data/raw/beyond.json for tools/beyond.mjs, and in Athens of those just inside the edge of the centre into
+# data/raw/rim.json for tools/rim.mjs: the map was made without them. What is of another city than Athens lies in data/raw/<city>/. From Overture Maps (ODbL, like OpenStreetMap; some of them Microsoft found).
+#   pip install pyarrow && [CITY_ID=thessaloniki] python tools/fetch-beyond.py        a minute
+import json, math, os, struct
 from pathlib import Path
 from overture import rows
 
-LAT0, LON0 = 37.9755, 23.7348 # the same place and scale as in geo.mjs
+CITY = os.environ.get('CITY_ID') or 'athens'
+# the same place and scale as in geo.mjs, and the sheets of the map: west, north, east, south in metres
+LAT0, LON0, SHEETS = dict(
+    athens=(37.9755, 23.7348, ((-4500, -6750, 5250, 3250), (-10750, 750, 5250, 14250))),
+    thessaloniki=(40.6325, 22.9407, ((-5250, -6750, 8500, 13750),)),
+)[CITY]
 phi = math.radians(LAT0)
 M_LAT = 111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)
 M_LON = 111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)
-SHEETS = (-4500, -6750, 5250, 3250), (-10750, 750, 5250, 14250) # west, north, east, south in metres: CENTRE and SOUTH in geo.mjs
 RING = 1100
 RIM = 260 # how far inside the centre's western, northern and eastern edges some are missing
-OUT = Path(__file__).parent.parent / 'data/raw'
+OUT = Path(__file__).parent.parent / 'data/raw' / ('' if CITY == 'athens' else CITY)
 
 def outlines(wkb):
     """The outer ring of each polygon in it, in metres: x and z in turn."""
@@ -41,8 +45,9 @@ def inside(ring):
     (x, z), (w, n, e, s) = middle(ring), SHEETS[0]
     return min(x - w, e - x, z - n) >= 0 and z <= s and min(x - w, e - x, z - n) < RIM
 
-(cw, cn, ce, cs), (sw, sn, se, ss) = SHEETS
-strips = [(cw - RING, cn - RING, ce + RING, cn), (cw - RING, cn, cw, sn), (sw - RING, sn - RING, cw, sn), (ce, cn, ce + RING, ss + RING), (sw - RING, sn, sw, ss + RING), (sw, ss, se, ss + RING)]
+(cw, cn, ce, cs), (sw, sn, se, ss) = SHEETS[0], SHEETS[-1]
+if len(SHEETS) > 1: strips = [(cw - RING, cn - RING, ce + RING, cn), (cw - RING, cn, cw, sn), (sw - RING, sn - RING, cw, sn), (ce, cn, ce + RING, ss + RING), (sw - RING, sn, sw, ss + RING), (sw, ss, se, ss + RING)]
+else: strips = [(cw - RING, cn - RING, ce + RING, cn), (cw - RING, cn, cw, cs + RING), (ce, cn, ce + RING, cs + RING), (cw, cs, ce, cs + RING)]
 def gather(strips, wanted, name):
     found = {}
     for w, n, e, s in strips:
@@ -52,5 +57,5 @@ def gather(strips, wanted, name):
         print(len(found), 'houses', flush=True)
     (OUT / name).write_text(json.dumps([found[k] for k in sorted(found)], separators=(',', ':')))
 OUT.mkdir(parents=True, exist_ok=True)
-gather([(cw, cn, ce, cn + RIM), (cw, cn, cw + RIM, cs), (ce - RIM, cn, ce, cs)], inside, 'rim.json')
+if CITY == 'athens': gather([(cw, cn, ce, cn + RIM), (cw, cn, cw + RIM, cs), (ce - RIM, cn, ce, cs)], inside, 'rim.json')
 gather(strips, beyond, 'beyond.json')

@@ -1,0 +1,114 @@
+{
+ "id": "saxo",
+ "colours": [
+  {
+   "name": "Banquise White",
+   "code": "EWP",
+   "hex": "#eceeec",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Quartz Grey",
+   "code": "EYC",
+   "hex": "#b9bcbe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.22,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Furio Red",
+   "code": "EJX",
+   "hex": "#b3151d",
+   "finish": "solid",
+   "years": "1999-2001",
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Ardent Red",
+   "code": "KJF",
+   "hex": "#ad1218",
+   "finish": "solid",
+   "years": "2001-2003",
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Lucifer Red",
+   "code": "EKQ",
+   "hex": "#8f1a28",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Mauritius Blue",
+   "code": "KPK",
+   "hex": "#1c3163",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Rhodes Blue",
+   "code": "KMP",
+   "hex": "#1f4fa6",
+   "finish": "metallic",
+   "years": "2001-2003",
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html; photo"
+  },
+  {
+   "name": "Black",
+   "code": "EXY",
+   "hex": "#16171a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Storm Grey",
+   "code": "EYT",
+   "hex": "#85898c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Admiral Blue",
+   "code": "KNC",
+   "hex": "#15233f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Helios Yellow",
+   "code": "KAU",
+   "hex": "#dca548",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  },
+  {
+   "name": "Ceylon Green",
+   "code": "KRU",
+   "hex": "#155445",
+   "finish": "metallic",
+   "years": "1999-2001",
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/010/saxo/2001.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2001. The mid blue of our photo is not surely identified (Rhodes Blue or Mauritius Blue), so its name is a guess. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

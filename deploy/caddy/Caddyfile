@@ -51,7 +51,7 @@ http://localhost:5999 {
 	import more/* page
 	# A page that was opened before the last change still wants its own files. The web before this one has them, for an hour.
 	# After that, or two versions later, it gets what there is: see `today`.
-	@files path /_next/static/* /map/* /levels/* /south/* /pieces/* /photo/* /voices/* /thessaloniki/map/* /thessaloniki/pieces/*
+	@files path /_next/static/* /map/* /levels/* /south/* /pieces/* /photo/* /voices/* /cars/* /thessaloniki/map/* /thessaloniki/pieces/*
 	handle @files {
 		reverse_proxy {args[0]}:5180 {
 			@none status 404

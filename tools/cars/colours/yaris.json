@@ -1,0 +1,96 @@
+{
+ "id": "yaris",
+ "colours": [
+  {
+   "name": "Cirrus White",
+   "code": "068",
+   "hex": "#f0efe8",
+   "finish": "solid",
+   "years": null,
+   "share": 0.3,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Tyrol Silver",
+   "code": "1F7",
+   "hex": "#bcbcbd",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.22,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Decuma Grey",
+   "code": "1G3",
+   "hex": "#4d4f51",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "209",
+   "hex": "#17191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Chilli Red",
+   "code": "3P0",
+   "hex": "#c0141c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Burning Red",
+   "code": "3N8",
+   "hex": "#94161c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Sintra Blue",
+   "code": "8S7",
+   "hex": "#5c7389",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Glacier Pearl",
+   "code": "084",
+   "hex": "#eeeeea",
+   "finish": "pearl",
+   "years": "2012-2014",
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Deep Aqua",
+   "code": "788",
+   "hex": "#126873",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  },
+  {
+   "name": "Tidal Blue",
+   "code": "9AF",
+   "hex": "#252b3f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2013-Toyota-Yaris-UK.pdf (p. 17)"
+  }
+ ],
+ "note": "Colours and codes from the UK brochure of 2013, which covers the first shape (2011-2014). Glacier Pearl was for the Hybrid. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

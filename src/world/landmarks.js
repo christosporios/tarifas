@@ -1,11 +1,12 @@
 // Builds the landmarks that OpenStreetMap describes part by part: prisms with colours and shaped roofs.
 import * as THREE from 'three';
 import earcut from 'earcut';
+import { LOOK } from '#look';
 import { early, load } from '../files.js';
 import { fit, spent } from './photo.js';
 import { mirrored } from './round.js';
 import { STONE } from './grain.js';
-import { LEAN, SMALL } from '../level.js';
+import { LEAN, PLATES, SMALL } from '../level.js';
 import { ladder, once } from './lean.js';
 import { gently, inSteps } from '../breathe.js';
 import { casts, CLOSE, MIDDLE } from './rings.js';
@@ -277,13 +278,55 @@ function lettering(signs, mats) {
   return m;
 }
 
+/** The wall kind SHOP of tools/site.mjs, only where a city has it (LOOK.windows): the others need not wait for a longer shader. A machine that has lost its graphics just after a start gets a plain pane: this goes with the first part that it gives up (PARTS in level.js). */
+const PANE = `} else if (kind > 16.5) {
+            inW = (1. - smoothstep(.46, .46 + w.x, abs(f.x - .5))) * smoothstep(.08, .1, f.y); inW = mix(inW, .85, far); diffuseColor.rgb = mix(vec3(.1, .095, .09), vec3(.3, .26, .2), inW); fShop = vec3(.3, .24, .16) * inW;
+          `;
+const SHOPS = !LOOK.windows ? '' : !PLATES ? PANE : `} else if (kind > 16.5) { // a shop window that one looks into, in metres: shelves at the back, things on show in front, lamps on all day; three panes to a shop
+            vec3 N = normalize(vNo), T = vec3(-N.z, 0., N.x), V = -vViewPosition * mat3(viewMatrix);
+            float al = dot(vM, T);
+            vec2 m = vec2(length(vec2(dFdx(al), dFdy(al))), length(vec2(dFdx(vM.y), dFdy(vM.y)))) / (vec2(length(vec2(dFdx(vW.x), dFdy(vW.x))), length(vec2(dFdx(vW.y), dFdy(vW.y)))) + 1e-7);
+            vec2 into = vec2(dot(V, T), V.y) / max(.12 * length(V), -dot(V, N)), p = vec2(f.x - .5, f.y) * m;
+            float px = max(w.x * m.x, w.y * m.y), shop = floor(al - (vW.x - 3. * floor(vW.x / 3.) - 1.5) * m.x + .5), look = cellHash(vec2(shop, 3.7)), blur = smoothstep(.08, .3, px);
+            vec3 paint = mix(vec3(.74, .69, .6), .45 + .35 * cos(6.283 * (cellHash(vec2(shop, 1.3)) + vec3(0., .33, .67))), .16);
+            vec2 r = p + into * 2.3; // where one's look meets the back of the shop
+            vec3 back = paint * mix(.62, .95, clamp(r.y / m.y, 0., 1.));
+            if (r.y > m.y) { // the ceiling, with a row of lamps
+              float t = (m.y - p.y) / max(into.y, 1e-3), l = length(vec2(fract((al + into.x * t) / 1.1) - .5, (t - 1.3) / 1.1));
+              back = mix(vec3(.62, .59, .54), vec3(2.6, 2.3, 1.8), 1. - smoothstep(.1, .1 + px * 2., l));
+            } else if (r.y < 0.) back = paint * vec3(.42, .38, .34);
+            else {
+              vec2 s = vec2((al + into.x * 2.3) / mix(.24, .5, look), r.y / mix(.62, .4, look)), id = floor(s), g = fract(s);
+              float what = cellHash(id + shop), thing = step(abs(g.x - .5), .3 + .16 * what) * step(g.y, .4 + .45 * cellHash(id + shop + 5.1)) * step(r.y, 2.3) * step(.12, what);
+              vec3 ware = mix(vec3(.62, .56, .48), .5 + .42 * cos(6.283 * (what * 3.1 + look + vec3(0., .33, .67))), .34) * (.4 + .75 * cellHash(id + 2.2));
+              float board = step(.9, g.y) * step(r.y, 2.5);
+              if (look > .6) { // clothes on a rail
+                float n = (al + into.x * 2.) / .13, c = cellHash(vec2(floor(n), shop));
+                thing = step(.05, abs(fract(n) - .5) * -1. + .5) * step(.62 + .35 * c, r.y) * step(r.y, 1.72) * step(.35, cellHash(vec2(floor(n / 9.), shop)));
+                board = step(abs(r.y - 1.78), .02), ware = mix(vec3(.5, .46, .42), .5 + .42 * cos(6.283 * (floor(c * 5.) * .21 + look + vec3(0., .33, .67))), .3) * (.2 + 1.1 * cellHash(vec2(floor(n), 4.4)));
+              }
+              back = mix(back, mix(ware, vec3(.2, .15, .11), board), max(thing, board) * (1. - blur));
+              back = mix(back, paint * .72, blur * step(r.y, 2.3));
+            }
+            vec2 q = p + into * .5; // what stands right behind the glass, on a low step
+            float at = (al + into.x * .5) / .72, who = cellHash(vec2(floor(at), shop)), tall = .5 + .95 * who, wide = mix(.34, .13, step(.62, who));
+            float shown = step(.3, who) * (1. - smoothstep(wide, wide + px * 1.4, abs(fract(at) - .5))) * (1. - smoothstep(tall, tall + px, q.y));
+            back = mix(back, mix(vec3(.6, .55, .5), .5 + .4 * cos(6.283 * (who * 5. + look + vec3(0., .33, .67))), .3) * (.45 + .4 * smoothstep(0., 1.4, q.y)), shown * (1. - blur * .6));
+            back = mix(back, paint * .5, 1. - step(.34, q.y));
+            edge = vW.y < 0. ? 1. : max(1. - smoothstep(.035, .035 + px, m.x * .5 - abs(p.x)), max(1. - smoothstep(.1, .1 + px, p.y), 1. - smoothstep(.03, .03 + px, min(abs(p.y - 2.35), m.y - p.y))));
+            inW = 1. - edge;
+            float lamp = mix(.75, 1.15, cellHash(vec2(shop, 8.8))) * step(cellHash(vec2(shop, 6.1)), some);
+            diffuseColor.rgb = mix(mix(vec3(.07, .065, .06), vec3(.33, .32, .3), step(.5, look)), back * .5, inW);
+            fShop = back * vec3(1., .86, .66) * inW * mix(.05, 1., lamp);
+            fLit = 0.; inW *= .45; // panes in the shade of an arcade mirror no sky
+          `;
 const stone = (mats) => mats.lit('landmark', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wall; varying vec3 vW; varying vec3 vM; varying vec3 vNo;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vW = wall; vNo = normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tNoise; uniform float uNight, uWet; varying vec3 vW; varying vec3 vM; varying vec3 vNo; float fPane, fLit;\nfloat cellHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n// how far p is outside an opening (half width, sill, top): a rectangle, or an arch springing from the top\nfloat hole(vec2 p, vec3 o, float square) { return square < .5 && p.y > o.z ? length(p - vec2(0., o.z)) - o.x : max(abs(p.x) - o.x, max(o.y - p.y, square * (p.y - o.z))); }')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tNoise; uniform float uNight, uWet; varying vec3 vW; varying vec3 vM; varying vec3 vNo; float fPane, fLit;' + (SHOPS && ' vec3 fShop;') + '\nfloat cellHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n// how far p is outside an opening (half width, sill, top): a rectangle, or an arch springing from the top\nfloat hole(vec2 p, vec3 o, float square) { return square < .5 && p.y > o.z ? length(p - vec2(0., o.z)) - o.x : max(abs(p.x) - o.x, max(o.y - p.y, square * (p.y - o.z))); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        fPane = 0.; fLit = 1.;
+        fPane = 0.; fLit = 1.;${SHOPS && ' fShop = vec3(0.);'}
         // marble and plaster are never paper white
         diffuseColor.rgb *= vW.z > 3.5 ? vec3(.82, .805, .775) : vec3(.80, .765, .70);
         vec2 q = abs(vNo.y) > .6 ? vM.xz : vec2(vM.x + vM.z, vM.y);
@@ -330,7 +373,7 @@ const stone = (mats) => mats.lit('landmark', new THREE.MeshStandardMaterial({ ve
           } else if (kind < 11.5) { // narrow upright slits
             inW = (1. - smoothstep(.10, .10 + w.x, abs(f.x - .5))) * smoothstep(.08, .1, f.y) * (1. - smoothstep(.9, .92, f.y));
             inW = mix(inW, .2, far); diffuseColor.rgb = mix(wall, vec3(.035, .045, .055), inW);
-          } else if (kind > 12.5) { // openings with depth, in metres: 13 arched windows, 14 plain ones in ashlar, 15 an open arcade, 16 like 14 with green shutters
+          ${SHOPS}} else if (kind > 12.5) { // openings with depth, in metres: 13 arched windows, 14 plain ones in ashlar, 15 an open arcade, 16 like 14 with green shutters
             vec3 N = normalize(vNo), T = vec3(-N.z, 0., N.x), V = -vViewPosition * mat3(viewMatrix);
             float al = dot(vM, T);
             vec2 m = vec2(length(vec2(dFdx(al), dFdy(al))), length(vec2(dFdx(vM.y), dFdy(vM.y)))) / (vec2(length(vec2(dFdx(vW.x), dFdy(vW.x))), length(vec2(dFdx(vW.y), dFdy(vW.y)))) + 1e-7);
@@ -386,7 +429,7 @@ const stone = (mats) => mats.lit('landmark', new THREE.MeshStandardMaterial({ ve
         diffuseColor.rgb *= 1. - .3 * uWet;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.82, .45, uWet), .08, fPane);')
       // floodlit after dark
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += (diffuseColor.rgb * vec3(1., .74, .42) * vColor.a * (vW.z > 3.5 ? .62 : max(0., .75 - .018 * vM.y)) + fPane * fLit * (vW.z > 3.5 ? vec3(.34, .215, .095) : vec3(.5, .34, .16))) * uNight;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += (diffuseColor.rgb * vec3(1., .74, .42) * vColor.a * (vW.z > 3.5 ? .62 : max(0., .75 - .018 * vM.y)) + fPane * fLit * (vW.z > 3.5 ? vec3(.34, .215, .095) : vec3(.5, .34, .16))) * uNight' + (SHOPS && ' + fShop * mix(.2, .62, uNight)') + ';');
     s.grainLess = '1. - fPane';
   }, { relief: [STONE, 1.1, 0.3, 0.3] });
 

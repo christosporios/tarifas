@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
 import { MARKS, WHICH, court, judge, noAsk, outAsk, passenger, quickAsk, scene, type Local, type Person, type Question, type Said } from './ask';
-import { APPEAL, DOUBTS, GAME, OFTEN, ROLE, RULING, SIEVE, asked, type Heard, type Ruling } from './referee';
+import { DOUBTS, ROLE, RULING, appeal, asked, game, often, sieve, type Air, type Heard, type Ruling } from './referee';
 import { RATE, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
@@ -37,7 +37,9 @@ type Used = Pick<Anthropic.Beta.BetaUsage, 'input_tokens' | 'output_tokens' | 'c
 type Jev = Record<string, { choice: string; confidence: number; score: number; noul: number }>;
 
 /** key: where the keys are. spent: told how much was used, for the statistics. */
-export function services(key: (name: string) => string, spent: (what: string, n: number) => void = () => {}) {
+/** air: of the city whose wireless it listens to. Whoever has nothing to do with that needs none. */
+export function services(key: (name: string) => string, spent: (what: string, n: number) => void = () => {}, air?: Air) {
+  const there = () => { if (!air) throw new Error('the wireless of which city?'); return air; };
   let claude: Anthropic | undefined, claudeKey = '';
   const client = async () => {
     const k = key('ANTHROPIC_API_KEY');
@@ -165,7 +167,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       return m;
     },
     /** What somebody said on the wireless. wav: all of it. terms: what they probably say, not more than 100, or each costs as much as 20 seconds. Nothing, if there was only noise. */
-    async words(wav: Uint8Array<ArrayBuffer>, secs: number, { terms = OFTEN, model = 'scribe_v3' }: { terms?: string[]; model?: string } = {}): Promise<string> {
+    async words(wav: Uint8Array<ArrayBuffer>, secs: number, { terms = often(there()), model = 'scribe_v3' }: { terms?: string[]; model?: string } = {}): Promise<string> {
       const f = new FormData();
       for (const [k, v] of Object.entries({ model_id: model, language_code: 'el', tag_audio_events: 'false', timestamps_granularity: 'none' })) f.set(k, v);
       for (const t of terms) f.append('keyterms', t);
@@ -177,14 +179,14 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     /** How likely each of the things that are not allowed there is, from 0 to 1. cabbies: and how much it sounds like a real cabbie, and not like somebody who talks about the game. */
     async doubt(said: string, cabbies = false): Promise<{ doubt: Record<keyof typeof DOUBTS, number>; role: number | null }> {
-      const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, game: GAME }) }, 3000);
+      const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, game: game(there()) }) }, 3000);
       return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul, contact: a.contact.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null };
     },
     /** Whether it could be a strike. before: what was said just before it. */
-    referee: (said: Heard, before: Heard[]) => small<Ruling>({ rules: SIEVE, content: asked(said, before), schema: RULING, what: 'ruling' }),
+    referee: (said: Heard, before: Heard[]) => small<Ruling>({ rules: sieve(there()), content: asked(said, before), schema: RULING, what: 'ruling' }),
     /** Whether it is one: the large one has the last word. again: the same recording, written down once more. If the large one does not answer the small one has to do. */
     appeal(said: Heard, again: string, before: Heard[]) {
-      const f = { rules: APPEAL, content: asked(said, before, again), schema: RULING, what: 'ruling' };
+      const f = { rules: appeal(there()), content: asked(said, before, again), schema: RULING, what: 'ruling' };
       return large<Ruling>(f).catch(() => small<Ruling>(f));
     },
     /** A live voice. It connects at once, while the words are still being written. */

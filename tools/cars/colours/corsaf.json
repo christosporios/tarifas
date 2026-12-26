@@ -1,0 +1,69 @@
+{
+ "id": "corsaf",
+ "colours": [
+  {
+   "name": "Jade White",
+   "code": "G2O",
+   "hex": "#f0f1ef",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/e-brochures/range/cars/21my/brochures/21_May_2021.pdf (search extract)"
+  },
+  {
+   "name": "Quartz Grey",
+   "code": "G4I",
+   "hex": "#5d6166",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/e-brochures/range/cars/21my/brochures/21_May_2021.pdf (search extract)"
+  },
+  {
+   "name": "Diamond Black",
+   "code": "G7O",
+   "hex": "#17181b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/e-brochures/range/cars/21my/brochures/21_May_2021.pdf (search extract)"
+  },
+  {
+   "name": "Hot Red",
+   "code": "G1R",
+   "hex": "#a51522",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/e-brochures/range/cars/21my/brochures/21_May_2021.pdf (search extract)"
+  },
+  {
+   "name": "Voltaic Blue",
+   "code": "G6L",
+   "hex": "#1d62ae",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/e-brochures/range/cars/21my/brochures/21_May_2021.pdf (search extract)"
+  },
+  {
+   "name": "Power Orange",
+   "code": "GPQ",
+   "hex": "#d7441d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/e-brochures/range/cars/21my/brochures/21_May_2021.pdf (search extract)"
+  },
+  {
+   "name": "Navy Blue",
+   "code": null,
+   "hex": "#1f2a4c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/e-brochures/range/cars/21my/brochures/21_May_2021.pdf (search extract)"
+  }
+ ],
+ "note": "Names and codes from search extracts of the UK (Vauxhall) guide of May 2021; the page itself refused, so no swatches were seen and the hex values rest on photographs and memory. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

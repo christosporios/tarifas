@@ -1,0 +1,87 @@
+{
+ "id": "c3b",
+ "colours": [
+  {
+   "name": "Banquise White",
+   "code": "EWP",
+   "hex": "#eef0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.3,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html; https://asset.moto.it/pricelist/auto/081f4419145066be3b57acf2e243fc78/brochure_citroen_c3_2013.pdf (p. 15)"
+  },
+  {
+   "name": "Aluminium Grey",
+   "code": "EZR",
+   "hex": "#b7bbbe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html; https://xr793.com/wp-content/uploads/2022/09/2015-Citroen-C3-UK.pdf (p. 40)"
+  },
+  {
+   "name": "Thorium Grey",
+   "code": "KTH",
+   "hex": "#767f85",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html"
+  },
+  {
+   "name": "Obsidian Black",
+   "code": "EXL",
+   "hex": "#1a1b1d",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.12,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html; https://asset.moto.it/pricelist/auto/081f4419145066be3b57acf2e243fc78/brochure_citroen_c3_2013.pdf (p. 15)"
+  },
+  {
+   "name": "Botticelli Blue",
+   "code": "KGX",
+   "hex": "#96c3cf",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html"
+  },
+  {
+   "name": "Lucifer Red",
+   "code": "EKQ",
+   "hex": "#8f1a28",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html"
+  },
+  {
+   "name": "Belle Ile Blue",
+   "code": "KGW",
+   "hex": "#1f93b2",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html; https://xr793.com/wp-content/uploads/2022/09/2015-Citroen-C3-UK.pdf (p. 40)"
+  },
+  {
+   "name": "Mativoire",
+   "code": "KCH",
+   "hex": "#beb3a3",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html"
+  },
+  {
+   "name": "Manitoba Grey",
+   "code": "EZQ",
+   "hex": "#555b57",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2011.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2011, compared with the Italian brochure of 2013 and the UK one of 2015. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

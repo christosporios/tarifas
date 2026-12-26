@@ -1,0 +1,105 @@
+{
+ "id": "golf6",
+ "colours": [
+  {
+   "name": "Candy White",
+   "code": "B4",
+   "hex": "#efeee8",
+   "finish": "solid",
+   "years": null,
+   "share": 0.27,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Reflex Silver",
+   "code": "8E",
+   "hex": "#a9adb1",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Deep Black",
+   "code": "2T",
+   "hex": "#17181b",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.19,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Black",
+   "code": "A1",
+   "hex": "#141518",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Blue Graphite",
+   "code": "W9",
+   "hex": "#2f4452",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Steel Grey",
+   "code": "X6",
+   "hex": "#6e7473",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Shadow Blue",
+   "code": "P6",
+   "hex": "#1d376c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Tornado Red",
+   "code": "G2",
+   "hex": "#bf1a22",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Silver Leaf",
+   "code": "7B",
+   "hex": "#a9a491",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Passion Red",
+   "code": "1U",
+   "hex": "#a82028",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  },
+  {
+   "name": "Georgia Blue",
+   "code": "5R",
+   "hex": "#6f90a8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2009-VW-Golf-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2009. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

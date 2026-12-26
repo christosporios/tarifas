@@ -1,0 +1,105 @@
+{
+ "id": "e211",
+ "colours": [
+  {
+   "name": "Iridium Silver",
+   "code": "775",
+   "hex": "#b9bcbe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.34,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Obsidian Black",
+   "code": "197",
+   "hex": "#17191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Black",
+   "code": "040",
+   "hex": "#121316",
+   "finish": "solid",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Calcite White",
+   "code": "650",
+   "hex": "#ecebe2",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Tenorite Grey",
+   "code": "755",
+   "hex": "#565d62",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Tanzanite Blue",
+   "code": "359",
+   "hex": "#1b2a42",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Flint Grey",
+   "code": "368",
+   "hex": "#4c4f54",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Cubanite Silver",
+   "code": "723",
+   "hex": "#a39c8e",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Indium Grey",
+   "code": "963",
+   "hex": "#7c7a76",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Carneol Red",
+   "code": "544",
+   "hex": "#542229",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  },
+  {
+   "name": "Periclase Green",
+   "code": "300",
+   "hex": "#7f897c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/10/2008-Mercedes-Benz-E-Class-AUS.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2008; German taxi ivory and taxi yellow left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

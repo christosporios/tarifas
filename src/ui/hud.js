@@ -514,6 +514,9 @@ export function folds(g, W, H) {
   }
 }
 
+/** A cab as it is drawn on a map, in the colours of its city, and what is written on it. */
+export const PLATE = CITY.poster ?? { cab: '#ffc400', ink: '#16150f' };
+
 const PEN = '#1d3fae', TAP = 7, FINGER = 24; // what is written on it, and in pixels: how far a tap may slip, and how exact it is
 /** Pixels to a metre: nobody can take the map further away than that. All of it fits on a screen then. */
 export const LEAST = 0.02;
@@ -697,14 +700,14 @@ export class PaperMap {
     g.font = `800 13px ${FONT}`;
     for (const c of this.cabs?.values() || []) {
       const a = (c.x - x) * k + W / 2, b = (c.z - z) * k + H / 2;
-      g.fillStyle = '#ffc400';
+      g.fillStyle = PLATE.cab;
       g.strokeStyle = '#16150f';
       g.lineWidth = 2;
       g.beginPath();
       g.roundRect(a - 13, b - 10, 26, 20, 5);
       g.fill();
       g.stroke();
-      g.fillStyle = '#16150f';
+      g.fillStyle = PLATE.ink;
       g.fillText(c.licence, a, b + 1);
     }
     if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
@@ -784,6 +787,8 @@ export class PaperMap {
       g.fillText(t, 16, low);
     };
     if (this.guide?.free && !this.guide.goal && !this.pinned) say('Πατήστε όπου θέλετε να σας πάει το GPS', touch ? 108 : H - 59, PEN);
+    // many wait for themselves to show up on it, because the others do
+    if (!this.guide && !this.here) say('Ο χάρτης δεν δείχνει πού είστε', touch ? 108 : H - 59, '#16150f');
     if (this.known.on.size && this.known.ready) {
       const { n, of } = this.known;
       const many = n === 1 ? 'ένας δρόμος' : `${n} δρόμοι`;

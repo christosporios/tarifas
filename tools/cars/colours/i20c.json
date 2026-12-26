@@ -1,0 +1,87 @@
+{
+ "id": "i20c",
+ "colours": [
+  {
+   "name": "Atlas White",
+   "code": "SAW",
+   "hex": "#f0f0ec",
+   "finish": "solid",
+   "years": null,
+   "share": 0.38,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2022/i20"
+  },
+  {
+   "name": "Aurora Grey",
+   "code": "A7G",
+   "hex": "#50555b",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2022/i20"
+  },
+  {
+   "name": "Sleek Silver",
+   "code": null,
+   "hex": "#b3b5b8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf"
+  },
+  {
+   "name": "Phantom Black",
+   "code": null,
+   "hex": "#151619",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf"
+  },
+  {
+   "name": "Dragon Red",
+   "code": "WR7",
+   "hex": "#a5162a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2022/i20"
+  },
+  {
+   "name": "Intense Blue",
+   "code": "YP5",
+   "hex": "#20309c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2022/i20"
+  },
+  {
+   "name": "Aqua Turquoise",
+   "code": "U3H",
+   "hex": "#2289a6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2022/i20"
+  },
+  {
+   "name": "Elemental Brass",
+   "code": "R3W",
+   "hex": "#7a6e64",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2022/i20"
+  },
+  {
+   "name": "Mangrove Green",
+   "code": "MG2",
+   "hex": "#4f6b67",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i20-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2022/i20"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2021, which has Atlas White; our specs call the white Polar White. Two-tone roofs left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

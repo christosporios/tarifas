@@ -1,0 +1,96 @@
+{
+ "id": "focus4",
+ "colours": [
+  {
+   "name": "Frozen White",
+   "code": null,
+   "hex": "#eff1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.28,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf; https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus/2018/ALL-NEW_FOCUS_PRELIM_SPEC.pdf"
+  },
+  {
+   "name": "Magnetic",
+   "code": null,
+   "hex": "#565a60",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.22,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  },
+  {
+   "name": "Shadow Black",
+   "code": null,
+   "hex": "#17181b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  },
+  {
+   "name": "Moondust Silver",
+   "code": null,
+   "hex": "#b9bcbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.11,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  },
+  {
+   "name": "Diffused Silver",
+   "code": null,
+   "hex": "#a0a3a3",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  },
+  {
+   "name": "Chrome Blue",
+   "code": null,
+   "hex": "#2c4a6a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf; photo"
+  },
+  {
+   "name": "Desert Island Blue",
+   "code": null,
+   "hex": "#1c6f9e",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  },
+  {
+   "name": "Race Red",
+   "code": null,
+   "hex": "#c4141c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  },
+  {
+   "name": "Ruby Red",
+   "code": null,
+   "hex": "#7c1624",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  },
+  {
+   "name": "Dark Mulberry",
+   "code": null,
+   "hex": "#3a2430",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Focus-UK.pdf"
+  }
+ ],
+ "note": "Names from the UK brochure of 2018, which has no swatches; hex from photographs and memory of the same paint names. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

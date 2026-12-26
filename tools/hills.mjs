@@ -1,26 +1,29 @@
-// Makes src/cities/athens/hills/shape.bin, the form of the mountains round the city, out of data/raw/hills.f32 (python tools/fetch-hills.py):
-//   node tools/hills.mjs      three seconds
+// Makes src/cities/<id>/hills/shape.bin, the form of the mountains round the city, out of data/raw/hills.f32 (python tools/fetch-hills.py):
+//   [CITY_ID=thessaloniki] node tools/hills.mjs      three seconds
 // A point is worth a triangle more if one would see that it is missing: the further away it is from where one can drive the more may be wrong with it, and what no street sees at all may be
 // wrong altogether. The pictures that lie over it have all the small folds.
 import fs from 'node:fs';
+import { CITY } from '#here';
 import { CELL, CENTRE, central, makeHeight, SOUTH } from './geo.mjs';
+import { PLACE } from './cities/index.mjs';
 import { brimmed, ENDS, fold, HALF, NET, place, settle, unfold, walk } from '../src/world/hills-shape.js';
 
-const FINE = 0.003, LEAST = 10.5, UNSEEN = 0.06; // so many metres wrong for each metre away, but always so many; and how much of a mistake counts where nobody looks
-const at = (f) => new URL('../' + f, import.meta.url), N = NET + 1, raw = fs.readFileSync(at('data/raw/hills.f32')), h = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + N * N * 4));
-const box = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], SHEETS = [box(CENTRE), box(SOUTH)];
+const { ridges: FINE = 0.003 } = PLACE, LEAST = 10.5, UNSEEN = 0.06; // so many metres wrong for each metre away, but always so many; and how much of a mistake counts where nobody looks
+const at = (f) => new URL('../' + f, import.meta.url), N = NET + 1, raw = fs.readFileSync(at(`data/raw/${CITY.files}hills.f32`)), h = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + N * N * 4));
+const box = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], SHEETS = [CENTRE, SOUTH].filter(Boolean).map(box);
 const outside = (sheets, x, z) => Math.min(...sheets.map(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))));
 const has = (sheets) => (x, z) => sheets.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
 
 /** How high the city's own ground is, and beyond its edge as high as at the edge: as in the game. */
-const own = (name) => { const b = fs.readFileSync(at(`public/${name}/height.bin`)); return Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (v) => v / 10); };
-const centre = makeHeight(own('map')), suburbs = makeHeight(own('south'), SOUTH), ground = (x, z) => (central(x, z) ? centre : suburbs)(x, z);
+const own = (name) => { const b = fs.readFileSync(at(`public/${CITY.files}${name}/height.bin`)); return Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (v) => v / 10); };
+const centre = makeHeight(own('map')), suburbs = SOUTH && makeHeight(own('south'), SOUTH), ground = (x, z) => (suburbs && !central(x, z) ? suburbs : centre)(x, z);
 
 /** Which points some street of the city sees: from the roofs of a net of places, along rays all round. */
 function seen() {
   const out = new Uint8Array(N * N), wide = new Uint8Array(N * N), TURNS = 2400, step = place(1) - place(0), near = (v) => Math.round((v + HALF) / step);
-  for (let x = -9000; x <= 5200; x += 1500)
-    for (let z = -6500; z <= 13000; z += 1500) {
+  const [x0, z0, x1, z1] = SOUTH ? [-9000, -6500, 5200, 13000] : SHEETS[0];
+  for (let x = x0; x <= x1; x += 1500)
+    for (let z = z0; z <= z1; z += 1500) {
       const ground = h[near(z) * N + near(x)];
       if (ground <= 1 || !has(SHEETS)(x, z)) continue;
       for (let a = 0; a < TURNS; a++) {
@@ -66,7 +69,7 @@ function mistakes(view, sheets) {
 
 const view = seen(), without = mistakes(view, SHEETS.slice(0, 1)), E = mistakes(view, SHEETS).map((e, k) => Math.max(e, without[k])); // with the southern suburbs, and before they come
 const file = fold((i, j) => h[j * N + i], (a, b, m) => E[m[1] * N + m[0]] > 1);
-fs.mkdirSync(at('src/cities/athens/hills/'), { recursive: true });
-fs.writeFileSync(at('src/cities/athens/hills/shape.bin'), file);
+fs.mkdirSync(at(`src/cities/${CITY.id}/hills/`), { recursive: true });
+fs.writeFileSync(at(`src/cities/${CITY.id}/hills/shape.bin`), file);
 const { points, sides } = unfold(file.buffer);
 console.log(`${points.length / 3} points, ${sides.map((s) => s.length / 3).join(' + ')} triangles, ${(file.length / 1024).toFixed(1)} KB; streets see ${Math.round((view.reduce((n, v) => n + v, 0) / view.length) * 100)}% of the land`);
