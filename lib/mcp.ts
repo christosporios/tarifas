@@ -163,7 +163,7 @@ export const TOOLS: Record<string, Tool> = {
           payments: { columns: ['at', 'euros', 'pass', 'minutes_played_before', 'queue_somewhere'], rows: list.slice(-300).map((b) => [when(b.at), euro(b.cents), kind(b) || 'older', b.played === null ? null : Math.round(b.played / 60), waited(b.at)]) },
           queues: { columns: ['from', 'until'], rows: spans.slice(-300).map(([a, b]) => [when(a), when(b)]) },
         },
-        ip_addresses: { means: 'From which players came to the city in the last 30 days: of one player alone, of two to four, of five or more. The more are shared, the more strangers a ban by address would hit.', known: ips.addresses, of_one_player: ips.one, of_two_to_four: ips.few, of_five_or_more: ips.many },
+        ip_addresses: { means: 'From which players came to the city in the last 30 days: of one player alone, of two to four, of five or more. The more are shared, the more strangers a ban hits: for 30 days it also keeps everybody new out who comes from an address of the banned player, unless they have a pass, or five others with a finished ride came from there. turned_away: how many tries that has refused in these days.', known: ips.addresses, of_one_player: ips.one, of_two_to_four: ips.few, of_five_or_more: ips.many, turned_away: ips.turned },
         wireless: {
           means: 'spoke: different drivers. times: how often they pressed the key. minutes_of_dialogue: of the stretches of five minutes in which two or more spoke. again: spoke on more than one of these days',
           counted_since: when(air.since), spoke: air.people, heard: air.heard, again: air.again,

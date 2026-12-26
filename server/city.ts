@@ -53,7 +53,7 @@ export type Cab = [licence: number, ...Spot, age: number];
 export type Saved = ReturnType<City['save']>;
 /** Who speaks on the radio: a cab, or an admin. */
 type Voice = number | typeof BASE;
-export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund';
+export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near'; // near: somebody new, from the address of somebody who is kept out
 export type ToPlayer =
   | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
   | { t: 'offer'; licence: number; secs: number | null; spawn: Spawn; until?: number } // null: nobody is waiting, take your time. spawn: so that the page can load the place meanwhile. until: when what they have paid for ends
@@ -225,7 +225,7 @@ export class City {
   }
 
   /** Until when an admin keeps somebody out, or 0. */
-  private barred(id: string) {
+  barred(id: string) {
     const until = this.settings.banned?.[id] || 0;
     return until > this.io.now() ? until : 0;
   }
@@ -252,6 +252,11 @@ export class City {
     const news = this.fresh(id);
     if (news.list.length) this.io.send(id, news);
     this.settle();
+  }
+  /** Somebody new comes from an address that is shut until then. */
+  refuse(id: string, until: number) {
+    this.io.send(id, { t: 'out', why: 'near', until });
+    this.io.close(id);
   }
   /** Somebody new. */
   private person(id: string): Person {
