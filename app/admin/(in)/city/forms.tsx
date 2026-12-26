@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect } from 'react';
-import type { Doors } from '@/lib/panel';
+import type { Doors } from '@/lib/doors';
 import { license, opens } from '../../actions';
 
 /** right: how often the waiting time that people in the queue were told came true. */

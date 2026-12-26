@@ -272,7 +272,7 @@ figure details > div { max-height: 220px; overflow: auto; margin-top: 8px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th { text-align: left; font-weight: 600; color: var(--soft); font-size: 13px; padding: 0 14px 6px 0; vertical-align: bottom; }
 td { padding: 7px 14px 7px 0; border-top: 1px solid var(--rule); vertical-align: top; }
-@media (max-width: 480px) { th, td { padding-right: 9px; } }
+@media (max-width: 480px) { th, td { padding-right: 9px; } .towns th { font-size: 12px; } .towns :is(td, th) { padding-right: 7px; } .towns :is(td, th):last-child { padding-right: 0; } }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wide { overflow-x: auto; }
 .sums { min-width: 760px; font-variant-numeric: tabular-nums; }
