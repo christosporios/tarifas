@@ -25,6 +25,7 @@ import { corrected, sort } from './known.mjs';
 import { floors, old as ancient, tall } from './floors.mjs';
 import { lights } from './lights.mjs';
 import { middle, spared } from './middle.mjs';
+import { passable } from './passable.mjs';
 import { unmapped } from './unmapped.mjs';
 import { greenery, infill, kindAt } from './infill.mjs';
 import { churches } from './churches.mjs';
@@ -192,9 +193,11 @@ log('terrain:', PLACE.peaks.map(([name, lat, lon]) => `${name} ${H(G.toX(lon), G
 // ---------------------------------------------------------------- buildings
 const NO_WALLS = new Set(['roof', 'column', 'ruins', 'construction', 'greenhouse', 'no', 'carport', 'canopy', 'ship', 'submarine']);
 const buildings = [], kiosks = [], GONE = gone(PLACE.metro);
-for (const e of els.values()) {
+// an outline with roofs over a road in it: the parts of it that have walls, each a building with the tags of the whole
+const walled = (e) => PLACE.walled?.[e.type[0] + e.id]?.map((id) => ({ ...els.get(id), tags: e.tags })) || [e];
+for (const e of [...els.values()].flatMap(walled)) {
   const t = e.tags || {};
-  if (!t.building || e.type === 'node' || NO_WALLS.has(t.building) || GONE.has(e.type[0] + e.id)) continue;
+  if (!t.building || e.type === 'node' || NO_WALLS.has(t.building) || GONE.has(e.type[0] + e.id) || PLACE.sunk?.(t)) continue;
   if (PLACE.unbuilt.test(t.name || '') && !t.shop && t.tourism !== 'hotel') continue; // custom models
   let rings;
   if (e.type === 'way') {
@@ -485,6 +488,15 @@ if (SEA) {
   const tied = new Set(edges.filter((e) => e.i < old || e.cls <= 2 || near.has(e) || e.bus || e.wire || /^(?!no$)./.test(e.tags.bridge || e.tags.tunnel || '') || +e.tags.layer || (SOUTH && (!e.pts.every((p) => S.isOurs(...p)) || (e.cls === 6 && e.pts.every((p) => quarter(...p) === PORT))))));
   const moved = middle({ nodes: gNodes, edges, houses: buildings, inside: insideBuilding, lines, still: (e) => tied.has(e), held: (i) => SOUTH && i < base.nodes.length });
   for (const e of edges) if (!tied.has(e)) fit(e, true);
+  if (PLACE.passable) {
+    const drawn = new Set(PLACE.landmarks.flatMap(([, ids]) => ids)), level = edges.filter((e) => !/^(?!no$)./.test(e.tags.bridge || e.tags.tunnel || '') && !+e.tags.layer), { streets, done } = passable({ edges: level, hash: bHash, at: insideBuilding, keep: (b) => drawn.has(b.id) });
+    for (const [b, rings] of done) {
+      if (rings) (b.rings = rings), (b.area = Math.abs(G.ringArea(rings[0])));
+      else buildings.splice(buildings.indexOf(b), 1), bHash.remove(...b.bb, (v) => v === b);
+    }
+    for (const e of streets) fit(e, !tied.has(e));
+    log('streets a cab could not get through', streets.size, 'houses cut back', done.size, 'gone', [...done.values()].filter((r) => !r).length);
+  }
   log('forks of the coast road', delta(edges, gNodes, (e) => names[e.name][0]).length);
   log('streets moved to the middle', moved.size, 'of', edges.length - old);
   const drawn = SOUTH ? S.drawn : (x, z) => made(...chunkOf(x, z));

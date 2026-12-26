@@ -288,5 +288,10 @@ export default {
     port: [-1500, -300, 1450],
   },
   round: true,
+  /** What the map has as a building and is below the ground: the halls of the metro, which are drawn across the streets above them, and the toilets under Αριστοτέλους. */
+  sunk: (t) => (t.location === 'underground' && +t.layer < -1) || (t.amenity === 'toilets' && t.level === '-1'),
+  /** The airport's terminal: its outline has the roofs over both roads to the departures in it. */
+  walled: { r18101730: ['w1317852977', 'w1319271186', 'w1319271187', 'w1317852976'] },
+  passable: true,
   landmarks: LANDMARKS,
 };
