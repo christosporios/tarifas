@@ -1,5 +1,5 @@
 {
-  "id": "4dc43255-c6bd-4c07-acd2-45c8e9f93905",
+  "id": "dfaad268-1722-411b-9efd-a4110c183c97",
   "prevId": "ba6e8987-3064-4b8c-bc4d-8fff3ca2ee51",
   "version": "7",
   "dialect": "postgresql",
@@ -2417,6 +2417,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "past": {
+          "name": "past",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

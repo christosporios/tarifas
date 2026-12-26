@@ -1,8 +1,8 @@
 // What is new in the game, in our own words. The page /nea has all of it, the menu names the last one, and whoever is in a city, at the wheel or in the queue, hears of it at once (server/city.ts, src/game/updates.js).
-// One that is for a single city is told only to those who drive or wait there, and to those who have driven there in the last week, wherever they are now. The menu does not have it, and /nea only for them.
+// One that is for a single city is told only to those who drive or wait there, and to those who have driven there in the last week, wherever they are now; or only to whoever had driven there before it went out (past). The menu does not have it, and /nea only for them.
 // Not the news of the day, which passengers bring up: those are in lib/news.ts.
 import { randomBytes } from 'node:crypto';
-import { type SQL, and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { type SQL, and, desc, eq, inArray, isNotNull, isNull, max, min, or, sql } from 'drizzle-orm';
 import { sessions, updates } from '../db/schema';
 import { SIGNS } from '../src/cities/signs.js';
 import { IDS, type Id } from './city';
@@ -11,8 +11,10 @@ import { db, rows } from './db';
 import { handy } from './handy';
 
 export type Update = typeof updates.$inferSelect;
-/** What a city tells its people of one of them. at: when it went out. city: the only one that it is for. */
-export type News = { id: string; title: string; reload: boolean; at: number; city?: Id };
+/** What a city tells its people of one of them. at: when it went out. city: the only one that it is for. past: and there only for whoever had driven before that. */
+export type News = { id: string; title: string; reload: boolean; at: number; city?: Id; past?: true };
+/** When somebody first drove in a city, and when they were last seen there. */
+export type Been = Partial<Record<Id, { first: number; last: number }>>;
 export const LONGEST = { title: 60, text: 500 }; // letters. The title has one line in the menu and in the game, and the text is a few short sentences: this is no blog
 const NEW = 7 * 86400e3; // after that nobody is told any more that it is new
 const LAST = 3; // and never of more than these, for everybody or for one city
@@ -33,33 +35,40 @@ export async function latest(): Promise<{ title: string; fresh: boolean; more: n
   const { list, pin } = await last(), u = pin || list[0];
   return u ? { title: u.title, fresh: !!pin || Date.now() - +u.at! < NEW, more: list.filter((o) => o.id !== u.id && Date.now() - +o.at! < DAY).length } : null;
 }
-const still = (list: Update[]): News[] => list.flatMap(({ id, title, reload, at, city }) => (Date.now() - +at! < NEW ? [{ id, title, reload, at: +at!, ...(city && { city: city as Id }) }] : []));
+const still = (list: Update[]): News[] => list.flatMap(({ id, title, reload, at, city, past }) => (Date.now() - +at! < NEW ? [{ id, title, reload, at: +at!, ...(city && { city: city as Id, ...(past && { past }) }) }] : []));
 /** What whoever is in a city hears of, the last one first, with what is for one city only. For the city servers, which look every few seconds and whenever they are called. */
 export async function recent(): Promise<News[]> {
   const [all, some] = await Promise.all([out(LAST), gone(isNotNull(updates.city), MANY)]);
   return still([...all, ...IDS.flatMap((id) => some.filter((u) => u.city === id).slice(0, LAST))]).sort((a, b) => b.at - a.at);
 }
-/** Who of these people has driven in which of these cities while the news that they are told now were new: what is for one city only is for them too. */
-export async function drove(people: string[], cities: Id[]): Promise<Map<string, Id[]>> {
-  const been = new Map<string, Id[]>();
+/** Who of these people has driven in which of these cities. */
+export async function drove(people: string[], cities: Id[]): Promise<Map<string, Been>> {
+  const been = new Map<string, Been>();
   if (!people.length || !cities.length) return been;
-  const list = await (await db()).selectDistinct({ id: sessions.playerId, city: sessions.city }).from(sessions).where(and(inArray(sessions.playerId, people), inArray(sessions.city, cities), sql`${sessions.seenAt} > ${new Date(Date.now() - NEW).toISOString()}`));
-  for (const { id, city } of list) been.set(id, [...(been.get(id) || []), city as Id]);
+  const list = await (await db()).select({ id: sessions.playerId, city: sessions.city, first: min(sessions.startedAt), last: max(sessions.seenAt) }).from(sessions).where(and(inArray(sessions.playerId, people), inArray(sessions.city, cities))).groupBy(sessions.playerId, sessions.city);
+  for (const { id, city, first, last } of list) been.set(id, { ...been.get(id), [city]: { first: +first!, last: +last! } });
   return been;
+}
+/** Whether one of them is for somebody. here: the city that they are in. */
+export function isFor({ city, past, at }: { city?: string | null; past?: boolean; at: number }, been?: Been, here?: unknown) {
+  if (!city) return true;
+  const { first, last } = been?.[city as Id] || { first: Infinity, last: 0 };
+  return past ? first < at : city === here || last > Date.now() - NEW;
 }
 /** What is for everybody, for pages from before the cities told them (app/play). ago: milliseconds since it went out. */
 export const told = async () => still((await last()).list.slice(0, LAST)).map(({ at, ...n }) => ({ ...n, ago: Date.now() - at }));
 const call = () => rows(sql`select pg_notify('city', '')`);
 
-/** out: true lets it go, false takes it back. at: when it went out or will, in Athens; an empty one is no answer. city: the only one that it is for, null for all of them. What is left out stays as it is. */
-export type Change = { id?: string; title?: string; text?: string; reload?: boolean; out?: boolean; at?: string; city?: Id | null };
-export async function saveUpdate({ id, title, text, reload, out, at, city }: Change): Promise<{ error: string } | { ok: string; id: string }> {
+/** out: true lets it go, false takes it back. at: when it went out or will, in Athens; an empty one is no answer. city: the only one that it is for, null for all of them. past: only for whoever had driven there before it goes out. What is left out stays as it is. */
+export type Change = { id?: string; title?: string; text?: string; reload?: boolean; out?: boolean; at?: string; city?: Id | null; past?: boolean };
+export async function saveUpdate({ id, title, text, reload, out, at, city, past }: Change): Promise<{ error: string } | { ok: string; id: string }> {
   const d = await db(), [was] = id ? await d.select().from(updates).where(eq(updates.id, id)) : [];
   if (id && !was) return { error: 'Δεν υπάρχει πια.' };
-  const set = { title: (title ?? was?.title ?? '').replace(/\s+/g, ' ').trim(), text: (text ?? was?.text ?? '').replace(/\r\n?/g, '\n').trim(), reload: reload ?? was?.reload ?? false, city: city === undefined ? was?.city ?? null : city }, then = at ? moment(at) : undefined;
+  const set = { title: (title ?? was?.title ?? '').replace(/\s+/g, ' ').trim(), text: (text ?? was?.text ?? '').replace(/\r\n?/g, '\n').trim(), reload: reload ?? was?.reload ?? false, city: city === undefined ? was?.city ?? null : city, past: city === null ? !!past : past ?? was?.past ?? false }, then = at ? moment(at) : undefined;
   if (!set.title) return { error: 'Γράψτε έναν τίτλο.' };
   if (set.title.length > LONGEST.title) return { error: `Ο τίτλος έχει ${set.title.length} γράμματα. Χωράνε ${LONGEST.title}.` };
   if (set.text.length > LONGEST.text) return { error: `Το κείμενο έχει ${set.text.length} γράμματα. Χωράνε ${LONGEST.text}.` };
+  if (set.past && !set.city) return { error: 'Για όσους έχουν ήδη οδηγήσει εκεί: πείτε και σε ποια πόλη.' };
   if (then === null) return { error: 'Η ώρα γράφεται έτσι: 2026-12-25 12:00' };
   const goes = out === false ? null : then !== undefined ? new Date(then) : out && !(was?.at && +was.at <= Date.now()) ? new Date() : was?.at ?? null;
   const row = { ...set, ...(set.city && { pinned: false }), at: goes, updatedAt: sql`now()` }, made = id ?? 'u' + randomBytes(5).toString('hex');
@@ -67,7 +76,7 @@ export async function saveUpdate({ id, title, text, reload, out, at, city }: Cha
   else await d.insert(updates).values({ id: made, ...row });
   await call();
   const is = (t?: Date | null) => (!t ? 'draft' : +t > Date.now() ? 'later' : 'out'), now = is(goes);
-  return { id: made, ok: now === 'draft' ? (is(was?.at) === 'draft' ? 'Αποθηκεύτηκε, πρόχειρο.' : 'Βγήκε από τα νέα.') : now === 'later' ? 'Αποθηκεύτηκε. Θα βγει στην ώρα του.' : is(was?.at) === 'out' ? 'Αποθηκεύτηκε.' : set.city ? `Δημοσιεύτηκε, μόνο για μία πόλη: ${SIGNS[set.city as Id].is}.` : 'Δημοσιεύτηκε.' };
+  return { id: made, ok: now === 'draft' ? (is(was?.at) === 'draft' ? 'Αποθηκεύτηκε, πρόχειρο.' : 'Βγήκε από τα νέα.') : now === 'later' ? 'Αποθηκεύτηκε. Θα βγει στην ώρα του.' : is(was?.at) === 'out' ? 'Αποθηκεύτηκε.' : set.city ? `Δημοσιεύτηκε, μόνο για μία πόλη: ${SIGNS[set.city as Id].is}${set.past ? ', και μόνο για όσους έχουν ήδη οδηγήσει εκεί' : ''}.` : 'Δημοσιεύτηκε.' };
 }
 /** One at a time: whichever was pinned before is no longer. A draft can be pinned as well, and counts once it is out. One for a single city cannot: it does not stand in the menu. */
 export async function pinUpdate(id: string, pinned = true): Promise<{ error: string } | { ok: string }> {

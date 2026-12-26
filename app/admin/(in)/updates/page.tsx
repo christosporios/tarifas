@@ -20,14 +20,14 @@ function Item({ u, towns }: { u: Update; towns: Towns }) {
       <div>
         <p className="q">{u.title}</p>
         <div className="told" dangerouslySetInnerHTML={{ __html: html(u.text) }} />
-        <p className="soft small">{[u.city && `Μόνο ${SIGNS[u.city as Id].is}`, u.pinned && 'Καρφιτσωμένο', !u.at ? 'Πρόχειρο' : later ? `Θα βγει ${when(u.at)}` : when(u.at), u.reload && 'χρειάζεται ανανέωση της σελίδας'].filter(Boolean).join(', ')}</p>
+        <p className="soft small">{[u.city && `Μόνο ${SIGNS[u.city as Id].is}${u.past ? ', οι παλιοί' : ''}`, u.pinned && 'Καρφιτσωμένο', !u.at ? 'Πρόχειρο' : later ? `Θα βγει ${when(u.at)}` : when(u.at), u.reload && 'χρειάζεται ανανέωση της σελίδας'].filter(Boolean).join(', ')}</p>
       </div>
       <div className="act">
         <form action={sendUpdate}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="to" value={u.at && !later ? 'off' : 'on'} /><button className="plain">{!u.at ? 'Δημοσιεύστε το' : later ? 'Δημοσιεύστε το τώρα' : 'Βγάλτε το'}</button></form>
         {!u.city && <form action={pinUpdate}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="to" value={u.pinned ? 'off' : 'on'} /><button className="plain">{u.pinned ? 'Ξεκαρφιτσώστε το' : 'Καρφιτσώστε το'}</button></form>}
         <form action={dropUpdate}><input type="hidden" name="id" value={u.id} /><Sure ask={`Να σβηστεί οριστικά το «${u.title}»;`}>Σβήστε το</Sure></form>
       </div>
-      <details><summary>Διορθώστε το</summary><Write key={`${typed(u.at)} ${u.city}`} towns={towns} u={{ id: u.id, title: u.title, text: u.text, reload: u.reload, at: typed(u.at), city: u.city || '' }} /></details>
+      <details><summary>Διορθώστε το</summary><Write key={`${typed(u.at)} ${u.city} ${u.past}`} towns={towns} u={{ id: u.id, title: u.title, text: u.text, reload: u.reload, at: typed(u.at), city: `${u.city || ''}${u.past ? ' past' : ''}` }} /></details>
     </li>
   );
 }

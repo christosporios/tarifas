@@ -6,14 +6,14 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { seen } from '../lib/bans';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
 import { lent, look as machine, meter, pulse, stroll, ticks } from '../lib/box';
-import { DESK, FRESH, type Id, type OnAir, WEB, stamp } from '../lib/city';
+import { DESK, FRESH, type OnAir, WEB, stamp } from '../lib/city';
 import { note as credits } from '../lib/credits';
 import { key, secret } from '../lib/keys';
 import { Moderator, prune } from '../lib/moderate';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
 import { settled } from '../lib/settings';
 import { services } from '../lib/talk/services';
-import { drove, recent } from '../lib/updates';
+import { drove, isFor, recent } from '../lib/updates';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
@@ -340,8 +340,8 @@ if (key('DATABASE_URL')) {
   const look = () => (next ??= last = last.then(async () => {
     next = null;
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
-    const been = await drove([...city.people.keys()], [...new Set(news.flatMap((n) => (n.city && n.city !== CITY.id ? [n.city] : [])))]);
-    if (!closing) city.books(back, of), city.change(now), city.tell(news, (id, only) => only === CITY.id || !!been.get(id)?.includes(only as Id)); // who has handed over changes nothing any more
+    const been = await drove([...city.people.keys()], [...new Set(news.flatMap((n) => (n.city && (n.past || n.city !== CITY.id) ? [n.city] : [])))]);
+    if (!closing) city.books(back, of), city.change(now), city.tell(news, (id, n) => isFor(n, been.get(id), CITY.id)); // who has handed over changes nothing any more
     await plan(now.breaks);
   }).catch((e) => console.warn('[city] settings:', why(e))));
   const { default: postgres } = await import('postgres');

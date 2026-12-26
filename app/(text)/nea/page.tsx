@@ -4,18 +4,18 @@ import { IDS, type Id } from '@/lib/city';
 import { maybeDb } from '@/lib/db';
 import { PLAYER, signed } from '@/lib/guard';
 import { shared } from '@/lib/site';
-import { drove, html, shown, when } from '@/lib/updates';
+import { drove, html, isFor, shown, when } from '@/lib/updates';
 import { SIGNS } from '@/src/cities/signs.js';
 
 export const metadata: Metadata = shared('Ταρίφας: τα νέα του παιχνιδιού', 'Τι άλλαξε στο Ταρίφας, το παιχνίδι με ταξί στην αληθινή Αθήνα: νέες περιοχές, διορθώσεις και ό,τι άλλο βγήκε στον δρόμο.', '/nea');
 
-/** The cities whose own news are for whoever looks at the page: where they have driven lately, and the one that the game says (pageOf in src/game/updates.js), for somebody may still be waiting to drive there. */
-async function theirs(asked: unknown): Promise<Id[]> {
-  const player = signed((await cookies()).get(PLAYER)?.value, 'player'), been = player ? (await drove([player], IDS)).get(player) : undefined;
-  return IDS.filter((id) => id === asked || been?.includes(id));
+/** With what is for one city only, if it is for whoever looks at the page. asked: the city that the game says (pageOf in src/game/updates.js), for somebody may still be waiting to drive there. */
+async function theirs(asked: unknown) {
+  const player = signed((await cookies()).get(PLAYER)?.value, 'player'), [all, been] = await Promise.all([shown(undefined, IDS), player ? drove([player], IDS) : null]);
+  return all.filter((u) => isFor({ ...u, at: +u.at! }, been?.get(player!), asked));
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ city?: string | string[] }> }) {
-  const { city } = await searchParams, all = (await maybeDb()) ? await shown(undefined, await theirs(city)) : []; // at every visit
+  const { city } = await searchParams, all = (await maybeDb()) ? await theirs(city) : []; // at every visit
   return (
     <main>
       <h1>Τα νέα του παιχνιδιού</h1>

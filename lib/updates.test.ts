@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { dropUpdate, drove, everyUpdate, html, latest, out, pinUpdate, recent, saveUpdate, shown, told, when } = await import('./updates'), { players, sessions } = await import('../db/schema');
+const { db } = await import('./db'), { dropUpdate, drove, everyUpdate, html, isFor, latest, out, pinUpdate, recent, saveUpdate, shown, told, when } = await import('./updates'), { players, sessions } = await import('../db/schema');
 before(async () => (await import('drizzle-orm/pglite/migrator')).migrate((await db()) as never, { migrationsFolder: 'db/migrations' }));
 after(async () => (await db() as unknown as { $client: { close(): Promise<void> } }).$client.close()); // it sets its timers by the clock, which the tests move on by days: they would keep this process
 
@@ -56,6 +56,12 @@ test('what is for one city is told apart, stands neither in the menu nor on the 
   await save({ id: all[0], text: 'Άλλα λόγια' }), assert.deepEqual(await is(all[0]), ['thessaloniki', false]);
   await save({ id: all[0], city: null }), assert.deepEqual(await is(all[0]), [null, false]);
   assert.deepEqual([(await save({ title: 'x', out: true, city: 'thessaloniki' })).ok, (await save({ title: 'y', out: true })).ok], ['Δημοσιεύτηκε, μόνο για μία πόλη: Θεσσαλονίκη.', 'Δημοσιεύτηκε.']);
+  // only for whoever had driven there: with the city it goes, and without one there is nobody
+  const { id: thanks } = await save({ title: 'x', out: true, city: 'thessaloniki', past: true }), its = async () => (await everyUpdate()).find((u) => u.id === thanks)!;
+  assert.deepEqual((await recent()).filter((u) => u.past).map((u) => u.id), [thanks]);
+  await save({ id: thanks, text: 'y' }), assert.equal((await its()).past, true);
+  await save({ id: thanks, city: null }), assert.deepEqual([(await its()).city, (await its()).past], [null, false]);
+  assert.ok('error' in await saveUpdate({ title: 'x', past: true }) && 'error' in await saveUpdate({ id: thanks, past: true }));
   for (const u of await everyUpdate()) if (/^(Σ|Ο)\d$|^[xy]$/.test(u.title)) await dropUpdate(u.id);
   assert.ok(old && (await out()).length === before);
 });
@@ -63,8 +69,11 @@ test('news of a city are also for whoever drove there in the last week', async (
   const d = await db(), ids = [1, 2, 3, 4].map((n) => `00000000-0000-4000-8000-00000000000${n}`), [both, long, here] = ids, ago = (days: number) => new Date(Date.now() - days * 86400e3);
   await d.insert(players).values(ids.map((id) => ({ id })));
   await d.insert(sessions).values([[both, 'thessaloniki', 6], [both, 'thessaloniki', 1], [both, 'athens', 0], [long, 'thessaloniki', 8], [long, 'athens', 0], [here, 'athens', 1]].map(([playerId, city, days]) => ({ playerId: playerId as string, city: city as string, startedAt: ago(+days), seenAt: ago(+days) })));
-  assert.deepEqual([...await drove(ids, ['thessaloniki'])], [[both, ['thessaloniki']]]);
-  assert.deepEqual([...await drove(ids, ['athens', 'thessaloniki'])].map(([id, l]) => [id, l.sort()]).sort(), [[both, ['athens', 'thessaloniki']], [long, ['athens']], [here, ['athens']]]);
+  const been = await drove(ids, ['thessaloniki']), at = +ago(3), day = 86400e3, who = (n: object, at = 0, place?: string) => ids.filter((id) => isFor({ city: 'thessaloniki', at, ...n }, been.get(id), place)), days = (t: number) => Math.round((Date.now() - t) / day);
+  assert.deepEqual([...been].map(([id, b]) => [id, days(b.thessaloniki!.first), days(b.thessaloniki!.last)]).sort(), [[both, 6, 1], [long, 8, 8]]);
+  assert.deepEqual([who({}), who({}, at, 'athens'), who({}, at, 'thessaloniki'), who({ city: null })], [[both], [both], ids, ids]);
+  assert.deepEqual([who({ past: true }, at), who({ past: true }, at, 'thessaloniki'), who({ past: true }, +ago(7)), who({ past: true }, +ago(9))], [[both, long], [both, long], [long], []]); // whoever is there and came later is not meant
+  assert.deepEqual([...await drove(ids, ['athens', 'thessaloniki'])].map(([id, b]) => [id, Object.keys(b).sort()]).sort(), [[both, ['athens', 'thessaloniki']], [long, ['athens', 'thessaloniki']], [here, ['athens']]]);
   assert.deepEqual([[...await drove([], ['athens'])], [...await drove(ids, [])]], [[], []]);
 });
 test('too long, without a title or at no hour is refused, and says why', async () => {

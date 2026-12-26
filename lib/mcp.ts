@@ -336,7 +336,7 @@ export const TOOLS: Record<string, Tool> = {
     takes: z.strictObject({ page: Page }),
     async run({ page }) {
       const { list, ...rest } = part(await everyUpdate(), page, 30);
-      return { ...rest, updates: list.map((u) => ({ id: u.id, title: u.title, text: u.text, state: !u.at ? 'draft' : +u.at > Date.now() ? 'goes out at its time' : 'out', at: when(u.at), reload: u.reload, pinned: u.pinned, ...brief({ only_in: u.city }), address: `${HOME}/nea${u.city ? `?city=${u.city}` : ''}#${u.id}` })) };
+      return { ...rest, updates: list.map((u) => ({ id: u.id, title: u.title, text: u.text, state: !u.at ? 'draft' : +u.at > Date.now() ? 'goes out at its time' : 'out', at: when(u.at), reload: u.reload, pinned: u.pinned, ...brief({ only_in: u.city, only_who_drove: u.past }), address: `${HOME}/nea${u.city ? `?city=${u.city}` : ''}#${u.id}` })) };
     },
   }),
   read_log: tool({
@@ -649,15 +649,16 @@ export const TOOLS: Record<string, Tool> = {
   }),
   save_update: tool({
     title: 'Tell players what is new', does: ['saveUpdate', 'sendUpdate'], ends: true,
-    about: `Writes a piece of the game's own news, or with an id changes one; what is left out stays as it is. A new one is a draft until out is true. Then it is at ${HOME}/nea and on the start page, and everybody who drives or waits in the queue, in every city, is told its title within seconds, also with a passenger in the back; whoever comes within a week is told it then. News of a change goes out only once the change itself is online. A warning, such as that the game closes in five minutes, goes the same way, with all that matters in the title: take it back with out: false when it is over, and it goes from the screens at once. In Greek, formal plural, dry, and very short: this is no blog. The opening of the southern suburbs, for example, only says so and names the areas. With only_in it is for one city: whoever drives or waits there is told, and whoever has driven there in the last seven days, also if they are in another city by then. It is not on the start page, and at ${HOME}/nea only those see it. Take it back once it no longer fits whoever comes to that city for the first time.`,
+    about: `Writes a piece of the game's own news, or with an id changes one; what is left out stays as it is. A new one is a draft until out is true. Then it is at ${HOME}/nea and on the start page, and everybody who drives or waits in the queue, in every city, is told its title within seconds, also with a passenger in the back; whoever comes within a week is told it then. News of a change goes out only once the change itself is online. A warning, such as that the game closes in five minutes, goes the same way, with all that matters in the title: take it back with out: false when it is over, and it goes from the screens at once. In Greek, formal plural, dry, and very short: this is no blog. The opening of the southern suburbs, for example, only says so and names the areas. With only_in it is for one city: whoever drives or waits there is told, and whoever has driven there in the last seven days, also if they are in another city by then. It is not on the start page, and at ${HOME}/nea only those see it. With only_who_drove as well newcomers are left out.`,
     takes: z.strictObject({
       id: Id.optional().describe('Of the one to change. Leave it out for a new one'), title: z.string().max(200).optional().describe(`What happened, in one line of up to ${LETTERS.title} letters. Needed for a new one`),
       text: z.string().max(5000).optional().describe(`Usually one to three short sentences, never more than ${LETTERS.text} letters. A link is [words](https://…), or [words](/odigos) for a page of our own`),
       reload: z.boolean().optional().describe('Whether a page that was open already has to be loaded again to have the change. True for whatever is in the code of the page (src/). False for what the server alone decides, such as questions, adverts and prices. The game then offers to do it, and the shift goes on'),
       out: z.boolean().optional().describe('true: it goes out now. false: a draft, also for one that was out'), at: z.string().max(19).optional().describe('In place of now: the time of Athens at which it goes out by itself, or went out, as 2026-12-25 12:00'),
       only_in: z.enum(['everywhere', ...IDS]).optional().describe('The only city that it is for. everywhere, as for a new one that does not say: for everybody'),
+      only_who_drove: z.boolean().optional().describe('With only_in: only for whoever had driven in that city before this goes out, however long ago, and not for whoever comes there for the first time later. For thanks, or a question about what they saw'),
     }),
-    run: async ({ only_in, ...u }) => saveUpdate({ ...u, ...(only_in && { city: only_in === 'everywhere' ? null : only_in }) }),
+    run: async ({ only_in, only_who_drove: past, ...u }) => saveUpdate({ ...u, past, ...(only_in && { city: only_in === 'everywhere' ? null : only_in }) }),
   }),
   pin_update: tool({
     title: 'Pin a piece of news', does: ['pinUpdate'], ends: true, again: true,

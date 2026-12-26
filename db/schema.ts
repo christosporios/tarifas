@@ -179,6 +179,7 @@ export const updates = pgTable('updates', {
   at: timestamp({ withTimezone: true }), // when it went out, or will. null: a draft
   pinned: boolean().notNull().default(false), // the menu names it instead of the last one. One at a time
   city: text(), // only for those who drive there, or have in the last days. Null: for everybody
+  past: boolean().notNull().default(false), // of those only for whoever had driven there before it went out: thanks, for example, are nothing for somebody who comes later
   createdAt: now('created_at'),
   updatedAt: now('updated_at'),
 }, (t) => [index('updates_at').on(t.at)]);

@@ -128,7 +128,7 @@ export class City {
   private tills = new Map<string, number>(); // who is about to pay, and since when
   private returned = new Set<string>(); // payments whose money went back
   private news: News[] = [];
-  private concerns: (id: string, city: string) => boolean = () => false; // whether news for one city only are for this one
+  private concerns: (id: string, n: News) => boolean = () => false; // whether news for one city only are for this one
   private io: Io;
   settings: Rules;
   constructor(io: Io, settings: Rules = DEFAULTS) {
@@ -352,10 +352,10 @@ export class City {
     for (const [id, had] of was) if (JSON.stringify(this.theirs(id)) !== had) this.io.send(id, this.fresh(id));
   }
   private theirs(id: string) {
-    return this.news.filter((n) => !n.city || this.concerns(id, n.city));
+    return this.news.filter((n) => !n.city || this.concerns(id, n));
   }
   private fresh(id: string) {
-    return { t: 'new' as const, list: this.theirs(id).map(({ at, ...n }) => ({ ...n, ago: this.io.now() - at })) };
+    return { t: 'new' as const, list: this.theirs(id).map(({ at, past, ...n }) => ({ ...n, ago: this.io.now() - at })) };
   }
 
   /** Hands out what is free, and tells those who wait where they stand. That the queue has grown behind them they hear once a second: when hundreds come at a time, each of them would be news for all the others. */
