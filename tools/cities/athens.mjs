@@ -1,6 +1,7 @@
 // Athens, for the tools that make its map: what no map data says, and what this city has that others do not. See index.mjs.
 import { SITE, inside } from '../../src/cities/athens/airfield-plan.js';
 import * as G from '../geo.mjs';
+import { KOLONAKI, PLAKA, quarter } from '../../src/world/quarters.js';
 
 const acropolis = [G.toX(23.7266), G.toZ(37.9715)], plaka = [G.toX(23.7305), G.toZ(37.9727)];
 export default {
@@ -91,8 +92,12 @@ export default {
   openAir: ['Σινέ Παρί', 'Ζέφυρος', 'ΒΟΞ', 'Παναθήναια', 'Cine Αθηναία', 'Σινέ Άνεσις (Θερινός)', 'Ελληνίς Cinemax', 'Όασις', 'Αλέκα', 'Cine Αργυρούπολη'],
   /** Open ground where others have been at work: the National Garden, the library of Gennadius with the schools beside it (grounds.js), and the old airport. tools/greens.mjs plants nothing there. */
   tended: (x, z) => SITE.some((r) => inside(r, x, z)) || [[-160, -60, 570, 680], [1078, -555, 1240, -305]].some(([w, n, e, s]) => x > w && x < e && z > n && z < s),
-  /** On how many of the quiet streets round a place there are wooden poles with cables (tools/poles.mjs): on all of them west of the Kifisos. */
-  poles: (x) => (x > -4750 ? 0.34 : 1),
+  /** On how many of the streets round a place there are wooden poles with cables (tools/poles.mjs, which says how that was counted). None in Πλάκα, Κολωνάκι and round Syntagma, where they lie under the street, and on all of them west of the Kifisos. */
+  poles: (x, z, cls) => {
+    const far = Math.hypot(x, z) / 1000;
+    if (far < 1.1 || [KOLONAKI, PLAKA].includes(quarter(x, z))) return 0;
+    return x < -4750 ? 1 : (far < 2 ? 0.35 : far < 4 ? 0.5 : 0.8) * (cls === 3 ? 1.6 : 1);
+  },
   /** What is painted in the bus lanes. */
   buses: 'ΟΑΣΑ',
   metro: {

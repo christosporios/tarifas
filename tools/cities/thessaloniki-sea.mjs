@@ -1,6 +1,7 @@
 // What floats before the sea front of Thessaloniki: the ships that wait at anchor in the gulf, all with their bows to the wind, and the boats at the White Tower that take
 // people for a drink round the bay. Kinds and sizes are those of the real ones; the names are nobody's. Same words as in ../seaside.mjs: u from the stern, v to starboard.
 import { GLASS, SLOTS, WHITE, circle, range } from '../site.mjs';
+import { LEVEL } from '../../src/cities/thessaloniki/seafront-plan.js';
 import { cabin, freighter, round, ship } from '../seaside.mjs';
 import { lerp } from './shapes.mjs';
 import { BRONZE, limb } from './statues.mjs';
@@ -62,7 +63,7 @@ function strung({ F }, [u0, v0, y0], [u1, v1, y1], many, sag = 0.5) {
   for (let k = 1; k < many; k++) { const t = k / many, u = lerp(u0, u1, t), v = lerp(v0, v1, t), y = lerp(y0, y1, t) - sag * 4 * t * (1 - t); F.box(u - 0.07, u + 0.07, v - 0.07, v + 0.07, y - 0.09, y + 0.09, BULB, LAMP); }
 }
 /** The board one goes over from the quay, which is on the port side when `side` is -1. */
-const plank = ({ F }, u, side, w, y) => { for (const [e, wide, up, col] of [[0, 0.5, 0, 0x9b7a50], [-0.5, 0.05, 0.9, 0xd8cdb4], [0.5, 0.05, 0.9, 0xd8cdb4]]) F.S.skin([[w - 0.3, y], [w + 2.2, 1.66]].map(([v, h]) => [[-wide, 0], [wide, 0], [wide, 0.08], [-wide, 0.08]].map(([a, b]) => { const [x, z] = F.at(u + e + a, side * v); return [x, h + up + b, z]; })), col, { flood: 0.4 }); };
+const plank = ({ F }, u, side, w, y) => { for (const [e, wide, up, col] of [[0, 0.5, 0, 0x9b7a50], [-0.5, 0.05, 0.9, 0xd8cdb4], [0.5, 0.05, 0.9, 0xd8cdb4]]) F.S.skin([[w - 0.3, y], [w + 2.2, LEVEL + 0.18]].map(([v, h]) => [[-wide, 0], [wide, 0], [wide, 0.08], [-wide, 0.08]].map(([a, b]) => { const [x, z] = F.at(u + e + a, side * v); return [x, h + up + b, z]; })), col, { flood: 0.4 }); };
 /** Tables with people's drinks on deck. */
 const tables = ({ F, drum }, us, vs, y, col) => { for (const u of us) for (const v of vs) { drum(u, v, 0.36, y + 0.7, y + 0.76, col, { flood: 0.5 }, 8), F.box(u - 0.04, u + 0.04, v - 0.04, v + 0.04, y, y + 0.7, 0x55504a); for (const s of [-0.62, 0.62]) F.box(u + s - 0.2, u + s + 0.2, v - 0.2, v + 0.2, y, y + 0.45, 0xd9cfb8), F.box(u + s * 1.3 - 0.03, u + s * 1.3 + 0.03, v - 0.2, v + 0.2, y + 0.45, y + 0.9, 0xd9cfb8); } };
 

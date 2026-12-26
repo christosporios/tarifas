@@ -62,11 +62,12 @@ export function makeHeight(grid, { x0, z0, nx, nz } = CENTRE) {
 }
 
 // Facade colours seen around Athens: off-whites, creams, ochres, greys.
+// As in photos of 82 streets of Athens: of a hundred houses 45 are white and 29 cream, and the sun of the game is warm enough by itself. Exactly thirty: their number is in a shader (city.js), and what is on file for the houses far away are places in this list.
 export const TINTS = [
-  0xece6d9, 0xe6dcc6, 0xdfd3ba, 0xe9e4dc, 0xd9cdb8, 0xf0ebe0, 0xd8d5cd, 0xe3d2b0, 0xcfc8bb, 0xe8ddd0, 0xd6c4a4, 0xc9c6c0,
-  0xe2b98a, 0xd99c74, 0xe8c98f, 0xd8a9a0, 0xb9c4c2, 0xf3efe6, // neoclassical ochres, terracotta, pink
+  0xf2f1ee, 0xede9e0, 0xe9dfca, 0xeef0f0, 0xe6dac2, 0xf5f3ee, 0xe6e6e3, 0xebdcbd, 0xeeebe5, 0xf0e6d6, 0xe3d5b8, 0xe9ebea,
+  0xe9c79c, 0xdfa985, 0xedd3a0, 0xe0b8ae, 0xc6d0ce, 0xf3efe6, // neoclassical ochres, terracotta, pink
   0xd9caac, 0xcbbb9c, 0xe0d2b4, 0xc6bca8, // cut stone
-  0xc4b196, 0xb7ab97, 0xd8b897, 0xbfc1bb, 0xaaa59b, 0xdfc793, 0xcf9c78, 0xc9b9ab, // the colourful minority of apartment blocks
+  0xefd9cb, 0xc4c2bc, 0xe6c4a8, 0xcdd6d0, 0xb3b0a8, 0xe9d49e, 0xd9a688, 0xd2c1a6, // the colourful minority of apartment blocks
 ];
 export const tintIndex = (seed, style) =>
   style === 1 ? 12 + Math.floor(rnd(seed, 40) * 6) : style === 4 ? 5 : style === 7 ? 18 + Math.floor(rnd(seed, 42) * 4) : rnd(seed, 43) < 0.32 ? 22 + Math.floor(rnd(seed, 44) * 8) : Math.floor(rnd(seed, 41) * 12);

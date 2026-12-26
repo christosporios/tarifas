@@ -61,6 +61,7 @@ export function soak({ ring, islands }, { x0, z0, nx, nz }) {
 const QUAY = 1.4; // metres above the sea: no land is lower, but for the edge of a beach
 // The source has seen the roofs, and round a small harbour it takes the land for ten metres higher than it is. So many metres from the water it is no higher than this:
 const RISE = (d) => 1.8 + d * 0.05 + (d / 45) ** 2, INLAND = 500;
+const STEEP = 0.055; // how much the land rises in a metre behind what is level
 /** That, at the furthest place from the water where it counts. */
 export const CEILING = RISE(INLAND);
 const segment = (x, z, [ax, az], [bx, bz]) => {
@@ -83,8 +84,9 @@ function fromCoast({ ring, islands }, { x0, z0, nx, nz }) {
 }
 
 /** The ground by the sea. mounds: see cities/athens.mjs. inland: the highest that land away from the coast can be. The south of Athens was made with 150 m, and its map stays as it is.
+    flats: what is level in truth: [line, metres, how far to either side it is so, and over how many metres more the land behind it takes to become as steep as it may be]. Further away the hills are as they were.
     Changes `h`; `sand` after it, when everything else about the heights is settled. */
-export function shore(h, { grid, wet, coast, mounds = [], inland = Infinity }) {
+export function shore(h, { grid, wet, coast, mounds = [], flats = [], inland = Infinity }) {
   const { x0, z0, nx } = grid, d = fromCoast(coast, grid);
   for (let k = 0; k < h.length; k++) if (h[k] || !wet[k]) h[k] = Math.max(Math.min(h[k], wet[k] ? RISE(0) : d[k] < INLAND ? RISE(d[k]) : inland), QUAY);
   for (const [line, y, flat, reach] of mounds)
@@ -93,6 +95,12 @@ export function shore(h, { grid, wet, coast, mounds = [], inland = Infinity }) {
       if (wet[k] || Math.abs(x - line[0][0]) > 600 || Math.abs(z - line[0][1]) > 600) continue;
       const far = Math.min(...line.slice(1).map((b, i) => segment(x, z, line[i], b))), t = Math.min(1, Math.max(0, (reach - far) / (reach - flat)));
       h[k] = Math.max(h[k], h[k] + (y - h[k]) * t * t * (3 - 2 * t));
+    }
+  for (const [line, y, flat, soft] of flats)
+    for (let k = 0; k < h.length; k++) {
+      const x = x0 + (k % nx) * G.CELL, z = z0 + Math.floor(k / nx) * G.CELL, off = Math.max(0, Math.min(...line.slice(1).map((b, i) => segment(x, z, line[i], b))) - flat);
+      const rise = STEEP * (off < soft ? (off * off) / 2 / soft : off - soft / 2) + (Math.max(0, off - 280) / 45) ** 2, top = y + rise, was = Math.max(h[k], y - rise), blend = Math.min(4, off * 0.03), near = Math.max(0, blend - Math.abs(was - top));
+      h[k] = Math.min(was, top) - (near && near ** 3 / 6 / blend ** 2); // the water too, or the edge of the quay would hang. Where it meets the hill behind, the bend is a soft one
     }
 }
 /** Sand goes down into the water. */
