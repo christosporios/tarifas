@@ -220,7 +220,7 @@ export class Menu {
   }
   /** The signs are there from the first moment, while the street is still a picture: where they will hang in it, and with their post drawn into it. */
   sketch() {
-    const { room } = this, { boards, post } = room === null ? { boards: [], post: [] } : sketch(this.links.length, room, LOOK.lean), into = document.querySelector('#still .post');
+    const { room } = this, { boards, post } = room === null ? { boards: [], post: [] } : sketch(this.links.length, room, LOOK.lean, LOOK.kerb), into = document.querySelector('#still .post');
     this.hang(boards);
     if (into) into.innerHTML = `<svg>${post.map(([dark, at]) => `<polygon${dark ? ' class="dark"' : ''} points="${at.map((p) => p.map((v) => v.toFixed(1)).join()).join(' ')}"/>`).join('')}</svg>`;
   }

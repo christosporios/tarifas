@@ -4,13 +4,13 @@
 import { CELL, CENTRE, CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
 import { here, lay, layer, PIC } from '../../world/grounds.js';
 import { type } from '../../world/letters.js';
-import { BENCHES, MIDDLE, ONWARD } from './seafront-plan.js';
+import { BENCHES, BINS, MIDDLE, ONWARD } from './seafront-plan.js';
 
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;
 const PLAIN = 0, SLATS = 13, WALK = 1, PED = 2, GRASS = 3, FOREST = 4, GROUND = 8, SCOOTER = 0, BENCH = 5, BIN = 7;
 const STONE = 0xc2baa8, IRON = 0x1f2224, ORANGE = 0xd8541c;
-/** Metres from the line in the middle of the street: where the paving of the quay begins and ends (under the kerb, and past the edge), the bicycle path, the benches and the bins. */
-export const PAVED = [3.2, 14], CYCLE = 6.75, SEATS = 8.75, BINS = 5.35;
+/** Metres from the line in the middle of the street: where the paving of the quay begins and ends (under the kerb, and past the edge), the bicycle path, the row of posts and bins behind it, and the benches. */
+export const PAVED = [3.2, 14], CYCLE = 6.75, ROW = 8.4, SEATS = 8.75;
 /** How far along the street the quay goes, and the posts. */
 export const FROM = 34, TO = 1092;
 const HALF = 1, EVERY = 22, STEP = 3.5; // the bicycle path is 2 m wide; metres between two bollards, and between two posts
@@ -59,13 +59,21 @@ function bends(a, b, l) {
   for (const t of T.sort((p, q) => p - q)) if ((t - cuts.at(-1)) * l > 0.2 && (1 - t) * l > 0.2) cuts.push(t);
   return [...cuts, 1];
 }
-/** Off the bicycle path: whatever would stand on it steps aside, to where it is nearer. */
+/** Off the bicycle path: whatever would stand on it steps aside, to where it is nearer, and a bench is two metres long. */
 function aside(x, z) {
   for (const { a, l, d } of PATH) {
-    const u = (x - a[0]) * d[0] + (z - a[1]) * d[1], v = (z - a[1]) * d[0] - (x - a[0]) * d[1], e = (v < 0 ? -1.75 : 1.75) - v;
-    if (u > -0.5 && u < l + 0.5 && Math.abs(v) < 1.6) return [x - d[1] * e, z + d[0] * e];
+    const u = (x - a[0]) * d[0] + (z - a[1]) * d[1], v = (z - a[1]) * d[0] - (x - a[0]) * d[1], e = (v < 0 ? -2.2 : 2.2) - v;
+    if (u > -0.5 && u < l + 0.5 && Math.abs(v) < 2.1) return [x - d[1] * e, z + d[0] * e];
   }
   return [x, z];
+}
+const TAKEN = [...BENCHES.map((u) => [u, 1.3]), ...BINS.map((u) => [u, 0.7])];
+/** The map has lamps, lights and signs at the kerb of Νίκης, where they are in front of the bicycle path for whoever drives by. They stand behind it, between the benches: where, which way the street goes there, and how much further from it that is. */
+function behind(x, z) {
+  const [s, off] = beside(x, z) || [];
+  if (!(s > FROM && s < TO && off > 4.5 && off < ROW - 0.1)) return [...aside(x, z), 0, 0, 0];
+  const free = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4].find((d) => !TAKEN.some(([u, r]) => Math.abs(s + d - u) < r)) || 0;
+  return [...at(s + free, ROW), ROW - off];
 }
 /** The edge of the quay within nine metres of a bench, which then looks at the water: how far it is, and which way it goes. */
 function water(edge, x, z) {
@@ -88,6 +96,13 @@ export function tend(c, i, j, fine) {
     const e = T[k + 3] === BENCH && water(s.quay || [], x - ox, z - oz), to = e && e.far < 1.8 ? [x + e.d[1] * (1.8 - e.far), z - e.d[0] * (1.8 - e.far)] : aside(x, z);
     (T[k] = Math.round((to[0] - ox) / Q)), (T[k + 1] = Math.round((to[1] - oz) / Q));
     if (e) T[k + 2] = Math.round(Math.atan2(-e.d[1], -e.d[0]) * 1000);
+  }
+  const move = (A, k) => { const [x, z, ...more] = behind(ox + A[k] * Q, oz + A[k + 1] * Q); (A[k] = Math.round((x - ox) / Q)), (A[k + 1] = Math.round((z - oz) / Q)); return more; };
+  for (const one of [...(c.traffic || []), ...(c.signs || [])]) move(one, 0);
+  for (let k = 0, A = s.lamps || []; k < A.length; k += 4) move(A, k);
+  for (let k = 0, A = s.signals || []; k < A.length; k += 5) {
+    const [dx, dz, by] = move(A, k), a = A[k + 2] / 1000;
+    if (!(A[k + 4] & 4) && Math.cos(a) * dx + Math.sin(a) * dz < -0.7) A[k + 4] += Math.round(by) << 5; // an arm, or a longer one: whoever comes along the street has a light where it was, and not behind the mirror
   }
   // The bicycle path. Its lines are paint like that of the roads, only as much higher as the kerb: it never sinks into the ground, however far away one is. Past the tower it has slabs under it all the way, also where the map has a lawn.
   const paint = [...(s.markHigh || [])], had = paint.length, high = Math.round(KERB * 100);
@@ -118,7 +133,7 @@ export function tend(c, i, j, fine) {
   }
   const stand = (x, z, turn, what) => { if (here(x, z, ox, oz)) kept.push(Math.round((x - ox) / Q), Math.round((z - oz) / Q), Math.round(turn * 1000), what); };
   for (const u of BENCHES) { const [x, z, dx, dz] = at(u, SEATS); stand(x, z, Math.atan2(-dz, -dx), BENCH); }
-  for (let u = FROM + 20; u < TO; u += 46) { const [x, z, dx, dz] = at(u, BINS); stand(x, z, Math.atan2(dz, dx), BIN); }
+  for (const u of BINS) { const [x, z, dx, dz] = at(u, ROW); stand(x, z, Math.atan2(dz, dx), BIN); }
   s.stuff = Int16Array.from(kept);
   stakes.set(`${i}_${j}`, posts(s.kerb || [], ox, oz));
 }

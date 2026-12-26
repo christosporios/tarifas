@@ -404,6 +404,12 @@ test('news of the game wait as a draft, go out, are corrected and taken back', a
   await good('pin_update', { id, pinned: false });
   assert.equal((await list())[0].pinned, false);
   await bad('pin_update', { id: 'nothing' }, /Δεν υπάρχει/);
+  assert.equal((await good('save_update', { id, only_in: 'thessaloniki', at: '2026-01-01 12:00' })).ok, 'Δημοσιεύτηκε, μόνο για μία πόλη: Θεσσαλονίκη.');
+  assert.deepEqual([(await list())[0].only_in, (await list())[0].address], ['thessaloniki', `${HOME}/nea?city=thessaloniki#${id}`]);
+  await bad('pin_update', { id }, /μία πόλη/), await bad('save_update', { id, only_in: 'patra' }, /nvalid/);
+  await good('save_update', { id, title: 'Άλλος' }), assert.equal((await list())[0].only_in, 'thessaloniki');
+  await good('save_update', { id, only_who_drove: 'true' }), assert.equal((await list())[0].only_who_drove, true), await bad('save_update', { title: 'x', only_who_drove: true }, /ποια πόλη/);
+  await good('save_update', { id, only_in: 'everywhere' }), assert.equal((await list())[0].only_who_drove, undefined), assert.equal((await list())[0].only_in, undefined);
   await good('delete_update', { id });
   await bad('delete_update', { id }, /Δεν υπάρχει/);
   assert.deepEqual(await list(), []);

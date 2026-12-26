@@ -1,7 +1,7 @@
 // The city: who holds a licence, who waits for one, and where the cabs are. All in memory, and with no sockets or clocks of its own, so that
 // a test can run a whole evening in a moment. server/index.ts connects it to the world.
 import { type Driver, EDGE, type Handover, type Place, type Trip } from '../lib/city';
-import { DEFAULTS, EXTRA, FREE, LAST, type Settings } from '../lib/settings';
+import { DEFAULTS, FREE, LAST, type Settings } from '../lib/settings';
 import type { Kind, Spoken } from '../lib/moderate';
 import type { News } from '../lib/updates';
 import { type Eta, etas } from './eta';
@@ -53,7 +53,7 @@ export type Cab = [licence: number, ...Spot, age: number];
 export type Saved = ReturnType<City['save']>;
 /** Who speaks on the radio: a cab, or an admin. */
 type Voice = number | typeof BASE;
-export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund';
+export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near'; // near: somebody new, from the address of somebody who is kept out
 export type ToPlayer =
   | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
   | { t: 'offer'; licence: number; secs: number | null; spawn: Spawn; until?: number } // null: nobody is waiting, take your time. spawn: so that the page can load the place meanwhile. until: when what they have paid for ends
@@ -128,6 +128,7 @@ export class City {
   private tills = new Map<string, number>(); // who is about to pay, and since when
   private returned = new Set<string>(); // payments whose money went back
   private news: News[] = [];
+  private concerns: (id: string, n: News) => boolean = () => false; // whether news for one city only are for this one
   private io: Io;
   settings: Rules;
   constructor(io: Io, settings: Rules = DEFAULTS) {
@@ -184,9 +185,9 @@ export class City {
   private get free() {
     return this.settings.members ? 0 : this.settings.licences;
   }
-  /** How many can drive with a code: the numbers that the free ones leave. */
+  /** How many can drive with a code: the numbers that the free ones leave, of whom there may soon be FREE again. All of them while there are no free ones. */
   private get places() {
-    return Math.min(EXTRA, LAST - Math.max(this.free, this.usual.length));
+    return LAST - Math.max(this.free && Math.max(this.free, FREE), this.usual.length);
   }
   /** Whether somebody who pays now would get in at once: not if all those places are taken, with some of those who are at the till. */
   get room() {
@@ -224,7 +225,7 @@ export class City {
   }
 
   /** Until when an admin keeps somebody out, or 0. */
-  private barred(id: string) {
+  barred(id: string) {
     const until = this.settings.banned?.[id] || 0;
     return until > this.io.now() ? until : 0;
   }
@@ -248,8 +249,14 @@ export class City {
       if (p.state === 'drive') this.io.send(id, { t: 'back', licence: p.licence, at: null });
     }
     this.io.send(id, this.set());
-    if (this.news.length) this.io.send(id, this.fresh());
+    const news = this.fresh(id);
+    if (news.list.length) this.io.send(id, news);
     this.settle();
+  }
+  /** Somebody new comes from an address that is shut until then. */
+  refuse(id: string, until: number) {
+    this.io.send(id, { t: 'out', why: 'near', until });
+    this.io.close(id);
   }
   /** Somebody new. */
   private person(id: string): Person {
@@ -279,13 +286,16 @@ export class City {
     this.over(id);
     if (this.people.delete(id)) this.io.close(id), this.settle();
   }
+  /** Whether there was anybody to send away. */
   out(id: string, why: Out) {
     const until = this.barred(id);
     this.over(id);
-    if (!this.people.delete(id) && !until) return;
+    const was = this.people.delete(id);
+    if (!was && !until) return false;
     this.io.send(id, { t: 'out', why, ...(until && { until }) });
     this.io.close(id);
     this.settle();
+    return was;
   }
   lost(id: string) {
     const p = this.people.get(id);
@@ -343,14 +353,17 @@ export class City {
     return { t: 'set' as const, licences: this.settings.licences, ...(this.settings.radio && { radio: this.settings.radio }) };
   }
 
-  /** What is new in the game: everybody who is here hears of it at once, at the wheel and in the queue, and also when it was taken back. */
-  tell(news: News[]) {
-    if (JSON.stringify(news) === JSON.stringify(this.news)) return;
-    this.news = news;
-    for (const id of this.people.keys()) this.io.send(id, this.fresh());
+  /** What is new in the game: everybody who is here hears of it at once, at the wheel and in the queue, and also when it was taken back. concerns: whether somebody hears of what is for one city only. */
+  tell(news: News[], concerns = this.concerns) {
+    const was = [...this.people.keys()].map((id) => [id, JSON.stringify(this.theirs(id))]);
+    Object.assign(this, { news, concerns });
+    for (const [id, had] of was) if (JSON.stringify(this.theirs(id)) !== had) this.io.send(id, this.fresh(id));
   }
-  private fresh() {
-    return { t: 'new' as const, list: this.news.map(({ at, ...n }) => ({ ...n, ago: this.io.now() - at })) };
+  private theirs(id: string) {
+    return this.news.filter((n) => !n.city || this.concerns(id, n));
+  }
+  private fresh(id: string) {
+    return { t: 'new' as const, list: this.theirs(id).map(({ at, past, ...n }) => ({ ...n, ago: this.io.now() - at })) };
   }
 
   /** Hands out what is free, and tells those who wait where they stand. That the queue has grown behind them they hear once a second: when hundreds come at a time, each of them would be news for all the others. */
