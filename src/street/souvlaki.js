@@ -69,7 +69,7 @@ export function pita() {
 }
 /** Paper cap and apron, for somebody of the walkers' size who stands at the origin and looks to +x. */
 export function papercap() {
-  return new Kit().at(-0.004, 1.66, 0, 0, 0.09, 0, [1.17, 1, 0.98]).lathe([[0.107, 0], [0.111, 0.085], [0.104, 0.085], [0.09, 0.055], [0, 0.05]], WHITE, { rough: 0.9 }, 16).done();
+  return new Kit().at(-0.004, 1.66, 0, 0, 0.09, 0, [1.17, 1, 0.98]).lathe([[0.066, 0.014], [0.107, 0], [0.112, 0.1], [0.105, 0.1], [0.094, 0.094], [0, 0.1]], WHITE, { rough: 0.9 }, 16).done();
 }
 /** top and foot: how wide it is, to either side. */
 export function apron(colour = 0xe9e8e2, top = 0.17, foot = 0.215) {
@@ -214,6 +214,8 @@ export class Souvlaki extends Seller {
   say(what) { super.say(what === 'no' && this.late ? 'late' : what); }
   /** Nobody counts when he was last there: that depends on where the driver stops. */
   met() {}
+  /** Nor does a no to him keep the street seller away for longer. */
+  refused() {}
   /** It is in the cab now. */
   sold() {
     const [him] = this.who;
