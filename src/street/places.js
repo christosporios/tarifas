@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CITY } from '#here';
 import { LOOK } from '#look';
+import { flee, home, leap, low, pose, SHADE } from './cats.js';
 import { SHOUTS } from './lines.js';
 import { LONG } from './rally.js';
 import { ashore, terrace } from './shore.js';
@@ -34,7 +35,7 @@ export class Places {
   // ---------------------------------------------------------------- is there room?
   clear(x, z, r, wall = r) {
     for (const c of this.city.around(x, z, r + 3)) {
-      for (const S of [c.solid, c.d?.spots]) if (S) for (let k = 0; k < S.length; k += 3) if (Math.hypot(S[k] - x, S[k + 1] - z) < S[k + 2] + r) return false;
+      for (const S of [c.solid, c.d?.spots, c.d?.soft]) if (S) for (let k = 0; k < S.length; k += 3) if (Math.hypot(S[k] - x, S[k + 1] - z) < S[k + 2] + r) return false;
       for (const w of c.walls.query(x - wall, z - wall, x + wall, z + wall)) {
         const dx = w[2] - w[0], dz = w[3] - w[1], t = Math.min(Math.max(((x - w[0]) * dx + (z - w[1]) * dz) / (dx * dx + dz * dz || 1), 0), 1);
         if (Math.hypot(w[0] + dx * t - x, w[1] + dz * t - z) < wall) return false;
@@ -126,10 +127,16 @@ export class Places {
     return w;
   }
   /** People walk round it and the cab bumps into it. */
-  spot(c, ...xzr) {
-    const S = new Float32Array(c.d.spots.length + xzr.length);
-    S.set(c.d.spots), S.set(xzr, c.d.spots.length);
-    c.d.spots = S;
+  spot(c, ...xzr) { c.d.spots = Float32Array.of(...c.d.spots, ...xzr); }
+  /** People walk round it, and nothing stops a cab there. */
+  soft(c, ...xzr) { c.d.soft = Float32Array.of(...(c.d.soft || []), ...xzr); }
+  /** Is a parked car there? */
+  parked(x, z) {
+    for (const { d } of this.city.around(x, z, 4)) for (let k = 0, S = d?.solid || []; k < S.length; k += 3) {
+      const dx = x - S[k], dz = z - S[k + 1], c = Math.cos(S[k + 2]), s = Math.sin(S[k + 2]);
+      if (Math.abs(dx * c + dz * s) < 2.4 && Math.abs(dz * c - dx * s) < 1.1) return true;
+    }
+    return false;
   }
 
   *dress(c, bag) {
@@ -281,11 +288,11 @@ export class Places {
   /** Cats: on warm bonnets and roofs, and along the walls. */
   cat(bag, x, y, z, h, lie, tint, size = 1) {
     const plain = tint.r < 0.1 || tint.r > 0.7, s = size * (0.95 + Math.random() * 0.12);
-    const body = this.st.things.put((lie ? 'catLie' : 'catSit') + (plain ? 'Plain' : ''), x, y, z, h, { tint, s, far: 55, blob: [0.5, 0.42] });
-    const u = lie ? 0.165 : 0.078, v = lie ? 0.17 : 0.345;
-    const head = body && this.st.things.put('catHead' + (plain ? 'Plain' : ''), x + Math.cos(h) * u * s, y + v * s, z + Math.sin(h) * u * s, h, { tint, s, far: 55 });
+    const body = this.st.things.put((lie ? 'catLie' : 'catSit') + (plain ? 'Plain' : ''), x, y, z, h, { tint, s, far: 55, blob: SHADE });
+    const head = body && this.st.things.put('catHead' + (plain ? 'Plain' : ''), x, y, z, h, { tint, s, far: 55 });
     if (!head) return this.st.things.drop(body), null;
-    const cat = { x, y, z, h, body, head, turn: 0, idle: 0, lie };
+    const cat = { x, y, z, h, p: 0, s, body, head, turn: 0, idle: 0, lie, low: low(y, this.y(x, z)) };
+    pose(cat, this.st.things);
     this.cats.add(cat);
     if (bag) bag.things.push(body, head), bag.cats.push(cat);
     return cat;
@@ -314,16 +321,19 @@ export class Places {
       const [cx, cz, dx, dz] = this.nav.at(hit.e, hit.s, 1), g = r() < 0.5 ? 1 : -1, o = g * (hit.e.hw + hit.e.walk - 0.35), px = cx - dz * o, pz = cz + dx * o;
       if (!this.clear(px, pz, 0.35, 0.28) || !this.nav.offRoad(px, pz) || !this.paved(px, pz)) continue;
       this.cat(bag, px, this.y(px, pz), pz, Math.atan2(-dx * g, dz * g) + (r() - 0.5), r() < 0.3, FURS[Math.floor(r() * FURS.length)]);
-      this.spot(c, px, pz, 0.28);
+      this.soft(c, px, pz, 0.28);
       made++;
     }
   }
-  /** Heads turn after the cab when it is close, otherwise to whatever cats look at. */
+  /** Heads turn after the cab when it is close, otherwise to whatever cats look at. Those on the ground leap out of its way. */
   watch(dt) {
     const { car } = this.st.g, T = this.st.things;
     for (const c of this.cats) {
       const dx = car.x - c.x, dz = car.z - c.z, d2 = dx * dx + dz * dz;
-      if (d2 > 2500) continue;
+      if (d2 > 3600 && c.home) home(c, T);
+      if (d2 > 2500 || c.gone) continue;
+      if (c.low && !c.leap && d2 < 900 && Math.abs(car.deck || 0) < 2) flee(c, car, this); // not from a cab on the bridge above
+      if (c.leap) { leap(c, dt, T); continue; }
       let to = c.turn;
       if (c.stare || d2 < 260) to = Math.atan2(dz, dx) - c.h;
       else if ((c.idle -= dt) < 0) (c.idle = 1.5 + Math.random() * 5), (c.look = (Math.random() - 0.5) * 2);
