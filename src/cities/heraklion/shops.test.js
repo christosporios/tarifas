@@ -14,16 +14,16 @@ const xy = (s) => [G.toX(s.lon), G.toZ(s.lat)];
 const streetHas = (s, re) => re.test(normName(s.street || ''));
 const DAY = '2026-12-26';
 // streets the brief names, and the fewest curated shops each must have (the 1866 market, Dedalou, Chandakos, Kalokairinou, Evans, Korai, central shopping streets)
-const KEY_STREETS = { Δαιδάλου: 25, '1866': 15, Χάνδακος: 10, Καλοκαιρινού: 10, Έβανς: 10, Κοραή: 9, Κνωσσού: 16, Ικάρου: 25, Δημοκρατίας: 12, Παπαναστασίου: 4, '25ης Αυγούστου': 30 };
+const KEY_STREETS = { Δαιδάλου: 25, '1866': 15, Χάνδακος: 10, Καλοκαιρινού: 12, Έβανς: 12, Κοραή: 12, Κνωσσού: 25, Ικάρου: 25, Δημοκρατίας: 12, Παπαναστασίου: 10, '25ης Αυγούστου': 30 };
 const STREETS = [
   [/δαιδαλου/, 'Δαιδάλου'], [/1866/, '1866'], [/χανδακοσ/, 'Χάνδακος'], [/καλοκαιρινου/, 'Καλοκαιρινού'], [/εβανσ/, 'Έβανς'], [/κοραη/, 'Κοραή'],
   [/κνωσσου|κνωσου/, 'Κνωσσού'], [/ικαρου/, 'Ικάρου'], [/δημοκρατιασ/, 'Δημοκρατίας'], [/παπαναστασιου/, 'Παπαναστασίου'], [/25ησ αυγουστου/, '25ης Αυγούστου'],
 ];
-// boards that must be in the built map (a local bakery chain, shops on Dedalou, 1866 and Chandakos, the music shop on the way to the centre)
-const MUST = ['Σαβοϊδάκης', 'Calzedonia', 'I Agora 1866', 'Επί Χάνδακος', 'Route 66'];
+// boards that must be in the built map (a local bakery chain, the bookshop on Korai, the music shop on Averof, shops on Dedalou, 1866 and Chandakos, the kafeneio of Pateles)
+const MUST = ['Σαβοϊδάκης', 'Το Φωτόδεντρο', 'Φίλιππος Νάκας', 'Calzedonia', 'I Agora 1866', 'Επί Χάνδακος', 'Route 66', 'Καφενείο του Αλευρά', 'Costis Patisserie Boulangerie', 'Περβολαράκης', 'Πετούσης', 'Φαρμακείο Πολιτάκη Εμμανουήλ'];
 
 test('the curated list of Heraklion shops is real, sourced today, dated and spread across the city', () => {
-  assert.ok(SHOPS.length >= 950, `${SHOPS.length} curated entries`);
+  assert.ok(SHOPS.length >= 1100, `${SHOPS.length} curated entries`);
   assert.equal(ACCESSED, DAY);
   const kinds = {}, streets = {}, areas = {}, hosts = {}, osmIds = new Set();
   let fromMap = 0, fromWeb = 0, far = 0;
@@ -53,14 +53,14 @@ test('the curated list of Heraklion shops is real, sourced today, dated and spre
     for (const [re, key] of STREETS) if (streetHas(s, re)) streets[key] = (streets[key] || 0) + 1;
   }
   assert.ok(fromMap >= 900, `${fromMap} OpenStreetMap businesses`);
-  assert.equal(fromWeb, 0, 'this tier holds OpenStreetMap businesses only');
-  assert.ok(Object.keys(hosts).length >= 1, `${Object.keys(hosts).length} different sources`);
-  assert.ok(new Set(SHOPS.map((s) => normName(s.name))).size >= 850, 'most shops are distinct names');
+  assert.ok(fromWeb >= 170, `${fromWeb} web-verified local businesses`);
+  assert.ok(Object.keys(hosts).length >= 25, `${Object.keys(hosts).length} different sources`);
+  assert.ok(new Set(SHOPS.map((s) => normName(s.name))).size >= 900, 'most shops are distinct names');
   assert.ok(far >= 300, `${far} entries beyond 1.5 km of the centre`);
-  assert.ok(Object.keys(areas).length >= 10, `${Object.keys(areas).length} areas named`);
+  assert.ok(Object.keys(areas).length >= 15, `${Object.keys(areas).length} areas named`);
   // trades that have a window of their own: every room kind has real stock behind it
   for (const k of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) assert.ok(kinds[k] > 0, `no shop of kind ${k}`);
-  for (const k of [1, 5, 6, 7]) assert.ok(kinds[k] >= 10, `only ${kinds[k]} shops of kind ${k}`);
+  for (const k of [1, 5, 6, 7, 12, 14, 15]) assert.ok(kinds[k] >= 10, `only ${kinds[k]} shops of kind ${k}`);
   for (const [key, least] of Object.entries(KEY_STREETS)) assert.ok((streets[key] || 0) >= least, `${key}: ${streets[key] || 0} shops, expected ${least}`);
 });
 
@@ -90,14 +90,14 @@ test('the map carries hundreds of real boards on the streets, also on the pedest
       else if (z > 1000) south++;
     }
   }
-  assert.ok(total >= 800, `${total} real shop boards in the map`);
-  assert.ok(names.size >= 740, `${names.size} different shop names`);
-  assert.ok(chunks >= 170, `shops stand in only ${chunks} of ${files.length} chunks`);
+  assert.ok(total >= 900, `${total} real shop boards in the map`);
+  assert.ok(names.size >= 840, `${names.size} different shop names`);
+  assert.ok(chunks >= 190, `shops stand in only ${chunks} of ${files.length} chunks`);
   assert.ok(most <= 150, `a chunk holds ${most} boards`);
   assert.ok(core >= 300, `only ${core} boards in the old town`);
-  assert.ok(west >= 80 && east >= 65 && south >= 50, `outer neighbourhoods: west ${west}, east ${east}, south ${south}`);
+  assert.ok(west >= 80 && east >= 70 && south >= 60, `outer neighbourhoods: west ${west}, east ${east}, south ${south}`);
   for (const k of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) assert.ok(kinds[k] > 0, `no board of kind ${k} in the map`);
-  for (const k of [1, 5, 6, 7, 8, 11, 13]) assert.ok(kinds[k] >= 10, `only ${kinds[k]} boards of kind ${k}`);
+  for (const k of [1, 5, 6, 7, 8, 11, 13, 14, 15]) assert.ok(kinds[k] >= 10, `only ${kinds[k]} boards of kind ${k}`);
   for (const name of MUST) assert.ok(names.has(name), `"${name}" is not on a board in the map`);
 });
 
