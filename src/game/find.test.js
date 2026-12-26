@@ -28,7 +28,7 @@ const alone = (f) => ((f.waving = function (p, ahead, d, dt) { this.unseen += dt
 
 test('few people look for a cab, but many for the first passenger of somebody new', () => {
   const most = (done, state) => { const f = cab(done, state); let n = 0; for (let k = 0; k < 400; k++) f.t += 0.01, f.unseen = 0, f.update(0.001), (n = Math.max(n, f.hail.length)); return n; };
-  assert.deepEqual([[0, 'free'], [0, 'ride'], [1, 'free'], [1, 'ride'], [20, 'free']].map((a) => most(...a)), [7, 3, 3, 2, 3]);
+  assert.deepEqual([[0, 'free'], [0, 'ride'], [1, 'free'], [1, 'ride'], [3, 'free'], [20, 'free']].map((a) => most(...a)), [7, 3, 3, 2, 2, 2]);
 });
 test('somebody new soon finds one ahead, everybody else only after a while', () => {
   const next = (done) => { const f = alone(cab(done)); f.addHailer = ((add) => function (min, ...o) { return min === 80 ? add.call(this, min, ...o) : null; })(f.addHailer); return pass(f, 260)[0]; };

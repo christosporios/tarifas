@@ -5,6 +5,7 @@ import { LIFTS, STREETS } from './lifts.js';
 import { LINES } from './lines.js';
 import { NARROW } from './narrow.js';
 import { onQuay } from './port.js';
+import { STANDS } from './stands-map.js';
 
 /** Where a shift may start: in a ring round the centre, 800 to 2,500 metres from it, so that not everybody drives in the same few streets.
     Each has a main road right there and well-known places close by, for the first ride of somebody new is a short one (src/game/doors.test.js). */
@@ -56,6 +57,8 @@ export default {
   /** Closed streets: src/game/shut.js. */
   markets: MARKETS, week: WEEK, marches: MARCHES, causes: CAUSES,
   checks: SPOTS,
+  /** Taxi ranks: src/game/stands.js. */
+  stands: STANDS,
   /** src/game/doors.js. */
   doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */

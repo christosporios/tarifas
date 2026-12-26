@@ -62,6 +62,7 @@ import { breathe, hushed, inSteps } from './breathe.js';
 import { arriving, early, load, sure } from './files.js';
 import { MBPS, PHOTOS } from './world/photo.js';
 import { Street } from './street/index.js';
+import { STANDS } from './game/stands.js';
 import { Smoke } from './cab/smoke.js'; // smoking
 import { Dial } from './cab/dial.js';
 import { Freddo } from './cab/freddo.js';
@@ -294,6 +295,7 @@ const map = new PaperMap(root, nav, pieces, car);
 const game = { record, updates, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
+map.ranks = () => (fares.done ? STANDS : []); // for whoever is new to it the map is full enough
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
 record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silent() }) });
 next('life');

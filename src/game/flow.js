@@ -7,6 +7,7 @@ import { FROM, lookOf } from './lines.js';
 import { lightState } from './nav.js';
 import { takes } from './check.js';
 import { Squares } from './squares.js';
+import { STANDS } from './stands.js';
 import { ASKED } from './tram.js';
 import { atOnce } from '../breathe.js';
 
@@ -83,6 +84,7 @@ const id = (e, dir) => (dir > 0 ? e.i : -1 - e.i);
 const PULL = 1, REST = 2, OUT = 3;
 export const BOTH = 2; // in `blink`: the hazard lights
 const APART = 250; // metres between two of them, so that they never close a street together
+const RANK = 45; // metres from a taxi rank within which none of them stops
 const PAST = 2.1; // metres that the middle of a car needs from one side of a one-way street to the other, or nobody gets past them (see `room`): not where others are parked half on the pavement
 // Buses do nearly the same at their stops, without the hazard lights: right to get in, left to get out, and nobody can honk them away.
 const STAY = [8, 20], AGAIN = 60, GENTLE = 2.4, NONE = []; // seconds that they stand there, metres to the next stop that they need, for some have a pole for every line, and twice how hard they brake for it
@@ -1025,6 +1027,7 @@ export class Flow {
     if (room < 0) return false;
     const [x, z] = P.at(spot, this.p3 ??= [0, 0, 0, 0]);
     if (drivers.some((p) => p.here === false && Math.hypot(p.x - x, p.z - z) < 60)) return false;
+    if (STANDS.some((s) => Math.abs(s.x - x) < RANK && Math.abs(s.z - z) < RANK)) return false; // that is where the cabs queue
     const right = P.dir > 0 ? P.e.free[1] : -P.e.free[0];
     c.spot = spot;
     c.berth = clamp(right - (c.hw - 0.9) - this.off(P), 0, 1.5); // it always stays in the lane with half of it

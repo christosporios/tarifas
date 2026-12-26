@@ -529,6 +529,23 @@ export const PLATE = CITY.poster ?? { cab: '#ffc400', ink: '#16150f' };
 const PEN = '#1d3fae', TAP = 7, FINGER = 24; // what is written on it, and in pixels: how far a tap may slip, and how exact it is
 /** Pixels to a metre: nobody can take the map further away than that. All of it fits on a screen then. */
 export const LEAST = 0.02;
+/** A taxi rank: the blue sign that stands there. From far away only its first letter. */
+function rank(g, a, b, k) {
+  const word = k > 0.3, w = word ? 38 : k > 0.1 ? 15 : 11, h = word ? 17 : w;
+  g.fillStyle = '#1b4f9c';
+  g.strokeStyle = '#f7f1e1';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.roundRect(a - w / 2, b - h / 2, w, h, 3);
+  g.fill();
+  g.stroke();
+  g.font = `800 ${word ? 12 : w - 4}px ${FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#fff';
+  g.fillText(word ? 'ΤΑΞΙ' : 'Τ', a, b + 0.5);
+}
+
 /** A fold-out paper map. It shows where the others are, and the two ends of a ride. Where you are it says only once, when a shift begins.
     from: { x, z, el }, mark: { x, z, el } where the passenger goes, here: { x, z, h } you, as long as the first page is open. */
 export class PaperMap {
@@ -749,6 +766,7 @@ export class PaperMap {
     if (!this.sea) void this.shore();
     this.turned = this.nav.shut.turn;
     const { X, Z } = chart(g, this.nav, this.view, [W, H], { sea: this.sea, known: [...this.known.on.values()], shut: this.nav.shut.on });
+    for (const s of this.ranks?.() || []) rank(g, X(s.x), Z(s.z), k);
     for (const { mid, title } of this.nav.shut.on) this.label(g, title, X(mid.x), Z(mid.z) - 24, '#b3261e');
     this.led = this.guide?.routes;
     if (this.guide) this.way(g, X, Z);

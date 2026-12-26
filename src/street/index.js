@@ -32,6 +32,7 @@ import { Grannies, grannyModels } from './granny.js';
 import { grillModels, Grills, Souvlaki } from './souvlaki.js';
 import { Coffee, coffeeModels } from './coffee.js';
 import { palmModel, Palms } from './palms.js';
+import { Piatsa, piatsaModels } from './piatsa.js';
 import { Onward } from './onward.js';
 import { CITY } from '#here';
 import { onwards, SIGNS } from '../cities/signs.js';
@@ -54,7 +55,7 @@ export class Street {
     this.today();
     const to = onwards(CITY.id, document.documentElement.dataset.cities), print = printSheet(to.map(({ id, km }) => ({ ...SIGNS[id], km })));
     yield;
-    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(LOOK.life.xmas.nutcrackers.length && { nutcracker: nutcracker() }), ...(LOOK.life.shore && shoreModels()), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), cone: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...coffeeModels(), ...onwardModels(to), palm: palmModel(hand) }, Math.round((LOOK.life.terraces ? 1500 : 1100) * this.k), g.vehicles.blobMat, g.city);
+    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(LOOK.life.xmas.nutcrackers.length && { nutcracker: nutcracker() }), ...(LOOK.life.shore && shoreModels()), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), cone: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...coffeeModels(), ...onwardModels(to), ...piatsaModels(), palm: palmModel(hand) }, Math.round((LOOK.life.terraces ? 1500 : 1100) * this.k), g.vehicles.blobMat, g.city);
     yield;
     this.puffs = new Puffs(g.scene, g.sky, 190);
     this.folk = new Folk(g.scene, g.people, this.k);
@@ -86,6 +87,7 @@ export class Street {
     this.waits = new Waits(this);
     this.palms = new Palms(this);
     this.onward = new Onward(this, to);
+    this.piatsa = new Piatsa(this);
     yield;
     if (LOOK.life.evzones) this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
     yield;
@@ -135,6 +137,7 @@ export class Street {
     this.omens.trails.update(dt);
     this.closed.update(playing);
     this.onward.update(playing);
+    this.piatsa.update(playing ? dt : 0, playing);
     this.guards.update();
     this.police.update(playing ? dt : 0, playing);
     this.evzones?.update();

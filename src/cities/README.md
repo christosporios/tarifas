@@ -14,6 +14,7 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 | `turns.json` | the turns into its streets that come up most, Greek and English: `tools/turns.mjs`, to be run when the map is final. How a date or an abbreviation in a street name is read: `SAID_IN` in `lib/streets.ts` | the web: `lib/streets.ts` |
 | `turns-made.json`, `asked.json` | the recordings of those turns, and of the landmarks and addresses that passengers ask for (which ones, and how a name is read: `ELSEWHERE` in `tools/asked.ts`), with their seconds. Made by `tools/street-voices.ts`. A landmark or an address without a recording is not asked for, and a renamed street needs a new one | the web, `tools/pieces.mjs` |
 | `coast.js` | the outline for the small maps, made by `tools/small-map.mjs` | the page |
+| `stands-map.js` | the taxi ranks: how busy, and a place at the kerb for each cab, made by `tools/stands.mjs` from the real ones in `tools/cities/<id>-stands.mjs` | `ROADS.stands` for pages and the city server, `GROUND.stands` for the workers |
 | `enter*.js`, `game.js`, `map.js`, `worker.js` | the ways in: copy them | the bundler |
 
 Every key is explained where Athens has it. Those that are easily forgotten for a new city, because Athens' own words would show there instead:
@@ -38,7 +39,7 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 
 Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.
 
-What the tools that build the map know of a city is in `tools/cities/<id>.mjs` (`PLACE`). After `tools/build-map.mjs` they run in this order: poles, aside, dividers, halfup, avenues, bans, greens, yards, beyond, pieces, small-map. For Thessaloniki then metro-posts and egnatia.
+What the tools that build the map know of a city is in `tools/cities/<id>.mjs` (`PLACE`). After `tools/build-map.mjs` they run in this order: poles, aside, dividers, halfup, avenues, bans, greens, yards, beyond, pieces, small-map, stands (it needs to know where the cars are parked). For Thessaloniki then metro-posts and egnatia.
 
 Fields of `PLACE` that a city may leave out: `trees`, `treeless`, `kiosks`, `psv` and `shared` (bus lanes), `laned` (white lines between the lanes of an avenue with two directions), `ridges`, `divided`, `flats` (what is level by the sea, see `shore` in `tools/coast.mjs`), `openAir`, `tended`, `spelt` and `latin` (names put right, in Greek and in Latin letters), `steady` (a corrected name moves the trees of its own street only: every new city should have it), `newer` (streets that have changed since they were mapped), `poles`, `shed`, `fast` (expressways: no pavement, no people, no scooters, no addresses), `wild.lawn` (mown, not bare earth), `sunk` (buildings that are below the ground), `walled` (which parts of an outline have walls, where it has roofs over a road in it), `passable` (houses give way where a cab would not fit through: every new city should have it), `unlit` (crossings that say they have lights, and have none), `metro.latin`, `districts` and `across` (what blue boards that are older than a part of the city say as well). `athens.mjs` and `thessaloniki.mjs` say at each what it does.
 
