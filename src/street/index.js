@@ -20,6 +20,7 @@ import { Kalanta } from './kalanta.js';
 import { Seller, tray } from './seller.js';
 import { shoreModels } from './shore.js';
 import { Chestnuts, cone } from './chestnuts.js';
+import { Waits } from './waits.js';
 import { bottle, flatcap, mop, Washer } from './washer.js';
 import { Fireworks } from './fireworks.js';
 import { fir, nutcracker } from './fir.js';
@@ -82,6 +83,7 @@ export class Street {
     this.souvlaki = new Souvlaki(this);
     this.coffee = new Coffee(this);
     this.washer = new Washer(this);
+    this.waits = new Waits(this);
     this.palms = new Palms(this);
     this.onward = new Onward(this, to);
     yield;
@@ -125,6 +127,7 @@ export class Street {
     this.nuts.update(dt, playing);
     this.souvlaki.update(dt, playing);
     this.coffee.update(dt, playing);
+    this.waits.update(playing);
     this.fireworks?.update(playing);
     this.wheels.update(playing ? dt : 0);
     this.palms.update(playing ? dt : 0);
