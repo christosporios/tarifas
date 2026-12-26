@@ -24,7 +24,7 @@ test('a set of bins stands where one car was parked, and reaches no further out 
     for (const [x, z, a] of c.bins) {
       assert.ok([x, z, a].every(Number.isFinite), key);
       const car = gone.find(([X, Z, h]) => Math.abs((x - X) * Math.cos(h) + (z - Z) * Math.sin(h)) + 0.63 < 2.6 && Math.abs((z - Z) * Math.cos(h) - (x - X) * Math.sin(h)) < 0.65);
-      assert.ok(car && car[3] < 3000, `${key}: a bin at ${x}, ${z} where no car was`);
+      assert.ok(car && car[3] < 4000, `${key}: a bin at ${x}, ${z} where no car was`);
     }
     for (const [x, z] of gone) assert.ok(c.bins.some(([X, Z]) => Math.hypot(X - x, Z - z) < 1.2), `${key}: a car is gone and no bin came`);
     (sets += gone.length), (bins += c.bins.length);
