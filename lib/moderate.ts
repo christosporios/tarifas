@@ -105,19 +105,16 @@ export class Moderator {
 /** When the strikes were that still count for somebody, the last one first. */
 export const strikes = async (player: string) => (await rows<{ at: number }>(sql`select (extract(epoch from at) * 1000)::float8 as at from talks where player_id = ${player} and strike is not null and counts and at > now() - make_interval(days => ${SPAN}) order by at desc`)).map((r) => r.at);
 
-/** The last quarrel: at least MANY strikes with not more than NEAR minutes from the first to the last of any MANY of them, whoever got them, in the same city: each has a channel of its own. Null: there was none in the last hours. */
+/** The last quarrel: at least MANY strikes with not more than NEAR minutes from the first to the last of any MANY of them, whoever got them. Null: there was none in the last hours. */
 const MANY = 3, NEAR = 10;
 export async function quarrel(hours = 6) {
-  const every = await rows<{ player: string; at: number; city: string }>(sql`select player_id as player, (extract(epoch from at) * 1000)::float8 as at, city from talks where strike is not null and counts and at > now() - make_interval(hours => ${hours}) order by at`);
-  return [...new Set(every.map((t) => t.city))].flatMap((city) => last(every.filter((t) => t.city === city)) ?? []).sort((a, b) => b.to - a.to)[0] ?? null;
-}
-function last(all: { player: string; at: number; city: string }[]) {
+  const all = await rows<{ player: string; at: number }>(sql`select player_id as player, (extract(epoch from at) * 1000)::float8 as at from talks where strike is not null and counts and at > now() - make_interval(hours => ${hours}) order by at`);
   const close = (i: number) => i >= MANY - 1 && all[i].at - all[i - MANY + 1].at <= NEAR * 60e3, end = all.findLastIndex((_, i) => close(i));
   if (end < 0) return null;
   let from = end;
   while (close(from - 1)) from--;
   const those = all.slice(from - MANY + 1, end + 1);
-  return { city: those[0].city, strikes: those.length, drivers: new Set(those.map((t) => t.player)).size, from: those[0].at, to: all[end].at };
+  return { strikes: those.length, drivers: new Set(those.map((t) => t.player)).size, from: those[0].at, to: all[end].at };
 }
 
 /** Off the air until then, or longer if they were already, or with 0 back on it. */

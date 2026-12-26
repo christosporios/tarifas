@@ -44,8 +44,6 @@ const ears = new Set<Line>(); // who only listens to the radio: no place in the 
 let desk: Line | null = null; // the one of them on which an admin speaks, or was the last to
 const post = (l: Line | undefined, text: string) => void (l?.ws.readyState === 1 && l.ws.send(text));
 
-/** What tickets are signed for: they are good in this city only. That of the first is as it was before there were others. */
-const HERE = CITY.id === FIRST ? 'city ' : `city ${CITY.id} `;
 const city = new City({
   now: Date.now,
   send: (id, m) => post(here.get(id), JSON.stringify(m)),
@@ -67,8 +65,8 @@ const city = new City({
     adverts.dial(id, false);
     l?.ws.close(1000);
   },
-  seal: (what, id) => seal(what, HERE + id + ' '),
-  open: (ticket, id) => signed(ticket, HERE + id + ' '),
+  seal: (what, id) => seal(what, `city ${id} `),
+  open: (ticket, id) => signed(ticket, `city ${id} `),
   spoke: (what) => void moderator.heard(what),
   waited: (place, eta, minutes) => void (key('DATABASE_URL') && remember(place, eta, minutes).catch((e) => console.warn('[city] waited:', why(e)))),
   closed: (x, z) => traffic.closed(x, z),
@@ -201,7 +199,8 @@ const server = createServer(async (req, res) => {
     const id = String(JSON.parse(text).id);
     if (req.url === '/city/till') return say(200, { room: city.reserve(id) });
     if (req.url === '/city/ad') return await plan(), say(200, { out: adverts.play(id) }); // it may have been uploaded a second ago
-    say(200, { out: city.out(id, 'admin') });
+    city.out(id, 'admin');
+    say(200);
   } catch {
     say(400);
   }
@@ -345,7 +344,6 @@ if (key('DATABASE_URL')) {
     await plan(now.breaks);
   }).catch((e) => console.warn('[city] settings:', why(e))));
   const { default: postgres } = await import('postgres');
-  if (CITY.id !== FIRST) city.change({ ...city.settings, members: true }); // until the database has said whether it is open to everybody: it may be silent for a while
   await look();
   const past = () => (void prune().catch((e) => console.warn('[city] wireless:', why(e))), shifts().then((l) => void (city.shifts = l)).catch((e) => console.warn('[city] shifts:', why(e))));
   void past();

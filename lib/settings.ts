@@ -10,6 +10,7 @@ import { handy } from './handy';
 export const FREE = 20; // who can play for nothing at the same time, until an admin says otherwise
 export const MOST = 80; // and the most that an admin can say
 export const LAST = 100; // the highest number there is in a city, so that is also how many it holds: the owner's word of 25 Dec 2026. The roofs have signs up to 119 (src/actors/vehicles.js)
+export const EXTRA = LAST - FREE; // with a code (lib/codes.ts), who do not count towards those. Fewer when there are more free ones: nobody should ever meet this limit
 export const Settings = z.object({
   licences: z.number().int().min(1).max(MOST).catch(FREE),
   fine: z.boolean().catch(true), // whether the finer pass is for sale (src/game/fine.js). Whoever has one keeps it

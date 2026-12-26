@@ -90,7 +90,7 @@ undo() {
 
 # Starts another web, and another city if that is not the same, and moves everybody over.
 change() { # <version of the web> <version of the city>
-  local web=$1 city=$2 new line is from=''
+  local web=$1 city=$2 new from=''
   read -r _ _ web0 _ city0 < <(online)
   was='' moved=''
   if [ "$web0" != web ]; then caddy; begin "$city0" || true; fi # the last run may have been cut short: first what it had decided
@@ -122,9 +122,6 @@ change() { # <version of the web> <version of the city>
   # where `back` leads. A city from before all this could not take over from this one: there it stays
   if [ -n "$(version "$web0")" ] && [ "$(version "$web0")" != "$web" ]; then
     if [ "$city0" = city ]; then echo "$(version "$web0") $city"; else echo "$(version "$web0") $(version "$city0")"; fi > "$SRV/before"
-    for line in "$MORE"/*; do # and the other cities, a line each: they change after this
-      if [ -f "$line" ] && is=$(version "$(cut -d' ' -f4 "$line")") && [ -n "$is" ]; then echo "${line##*/} $is" >> "$SRV/before"; fi
-    done
   fi
   if [ "$city1" != "$city0" ] && runs "$city0"; then docker stop "tarifas-$city0-1" > /dev/null; fi
   keep "$web0" || say "no files kept of the web before"
@@ -216,14 +213,14 @@ towns() { # <version of the web>
   [ "$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo)" -ge "${ENOUGH:-7000}" ] || return 0
   for id in $TOWNS; do deploy/up.sh town "$id" "$1" || say "$id: not changed"; done # by itself, because Bash forgets about -e in front of a ||
 }
-town() { # <city> <version of the web> [version of the city, if not the one of this checkout]
+town() { # <city> <version of the web>
   local id=$1 name=city-$1 new from=''
-  tag=${3:-$(made "$id" public/"$id"/map/{graph,places,stops}.json)} line=$MORE/$id was=''
+  tag=$(made "$id" public/"$id"/map/{graph,places,stops}.json) line=$MORE/$id was=''
   if [ -f "$line" ]; then was=$(cat "$line"); fi
   old=${was##* }
   if [ -n "$old" ] && [ "$(version "$old")" = "$tag" ] && runs "$old"; then return; fi
   new=$(other "$old" "$name") next=$new
-  [ -n "${3:-}" ] || docker image inspect "tarifas-town:$tag" > /dev/null 2>&1 || docker tag "tarifas:$2" "tarifas-town:$tag"
+  docker image inspect "tarifas-town:$tag" > /dev/null 2>&1 || docker tag "tarifas:$2" "tarifas-town:$tag"
   if [ -n "$old" ] && runs "$old"; then from=http://$old:5181; fi
   trap untown EXIT
   TOWN=$tag CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 180 "$new"
@@ -299,7 +296,7 @@ deploy() {
 
   # Old versions. What still has a container stays, and that is always the one online and the one before; and what `back` leads to
   docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city|-town)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
-    if [ -f "$SRV/before" ]; then sed '1 { s/^/tarifas:/; s/ /\ntarifas-city:/; b }; s/.* /tarifas-town:/' "$SRV/before"; fi)" | xargs -r docker rmi > /dev/null || true
+    if [ -f "$SRV/before" ]; then sed 's/^/tarifas:/; s/ /\ntarifas-city:/' "$SRV/before"; fi)" | xargs -r docker rmi > /dev/null || true
   docker image prune -f > /dev/null
   docker builder prune -af > /dev/null # all of it: what `fetch` builds holds on to every layer of the image it began with, packed and unpacked, long after that image is gone
 }
@@ -307,11 +304,10 @@ deploy() {
 case ${1:-} in
   '') deploy ;;
   tidy) tidy ;;
-  town) town "$2" "$3" "${4:-}" ;; # only from up here
+  town) town "$2" "$3" ;; # only from up here
   back)
-    { read -r web city; mapfile -t rest; } < "$SRV/before" # `change` writes it anew
+    read -r web city < "$SRV/before"
     say "back to $web, city $city"
-    change "$web" "$city"
-    for line in "${rest[@]}"; do deploy/up.sh town "${line% *}" "$web" "${line#* }" || say "${line% *}: not changed"; done ;;
+    change "$web" "$city" ;;
   *) echo "deploy/up.sh [back | tidy]"; exit 1 ;;
 esac

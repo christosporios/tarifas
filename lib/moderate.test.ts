@@ -110,9 +110,6 @@ test('three strikes within ten minutes are a quarrel, whoever got them', async (
   assert.deepEqual(await last(), [4, 2, 100, 86]);
   await put(B, 20), await put(B, 12), await put(B, 11);
   assert.deepEqual(await last(), [3, 1, 20, 11]);
-  await rows(sql`insert into talks (player_id, licence, city, at, secs, text, strike) values (${A}, 7, 'thessaloniki', now() - interval '5 minutes', 2, 'bad', 'attack') returning id`);
-  await put(A, 4);
-  assert.deepEqual([(await quarrel())?.city, await last()], ['athens', [4, 2, 20, 4]], 'nobody quarrels from one city to another');
 });
 test('a strike takes somebody off the air at once, for longer each time, and they read for how long', async () => {
   const from = Date.now();
