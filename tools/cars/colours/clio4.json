@@ -1,0 +1,69 @@
+{
+ "id": "clio4",
+ "colours": [
+  {
+   "name": "Glacier White",
+   "code": "369",
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.36,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Renault-New-Clio-UK.pdf"
+  },
+  {
+   "name": "Mercury",
+   "code": "D69",
+   "hex": "#b8bbbe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Renault-New-Clio-UK.pdf"
+  },
+  {
+   "name": "Diamond Black",
+   "code": "GNE",
+   "hex": "#17181b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Renault-New-Clio-UK.pdf"
+  },
+  {
+   "name": "Oyster Grey",
+   "code": "KNG",
+   "hex": "#645d5e",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Renault-New-Clio-UK.pdf"
+  },
+  {
+   "name": "Flame Red",
+   "code": "NNP",
+   "hex": "#a81420",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Renault-New-Clio-UK.pdf"
+  },
+  {
+   "name": "French Blue",
+   "code": "RPJ",
+   "hex": "#2f7fc0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Renault-New-Clio-UK.pdf"
+  },
+  {
+   "name": "Inca Yellow",
+   "code": "ENW",
+   "hex": "#e6c33a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Renault-New-Clio-UK.pdf"
+  }
+ ],
+ "note": "Colours and codes from the UK price list of 2014. Our specs also name ivory, for which no paint name was found. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

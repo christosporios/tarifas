@@ -1,0 +1,69 @@
+{
+ "id": "swift3",
+ "colours": [
+  {
+   "name": "Pure White Pearl",
+   "code": "ZVR",
+   "hex": "#eeefec",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.32,
+   "source": "https://auto.suzuki.gr/photo/master/201808/1ehirs1535468676835.pdf; https://auto.suzuki.gr/accessoriespdf/ACCESSORIES_SWIFT_2020.pdf"
+  },
+  {
+   "name": "Premium Silver",
+   "code": "ZNC",
+   "hex": "#a9adb0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://auto.suzuki.gr/photo/master/201808/1ehirs1535468676835.pdf; https://auto.suzuki.gr/accessoriespdf/ACCESSORIES_SWIFT_2020.pdf"
+  },
+  {
+   "name": "Mineral Grey",
+   "code": "ZMW",
+   "hex": "#5a5d60",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://auto.suzuki.gr/photo/master/201808/1ehirs1535468676835.pdf; https://auto.suzuki.gr/accessoriespdf/ACCESSORIES_SWIFT_2020.pdf"
+  },
+  {
+   "name": "Super Black Pearl",
+   "code": "ZMV",
+   "hex": "#16171a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://auto.suzuki.gr/photo/master/201808/1ehirs1535468676835.pdf; https://auto.suzuki.gr/accessoriespdf/ACCESSORIES_SWIFT_2020.pdf"
+  },
+  {
+   "name": "Fervent Red",
+   "code": "ZNB",
+   "hex": "#bb161c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://auto.suzuki.gr/accessoriespdf/ACCESSORIES_SWIFT_2020.pdf"
+  },
+  {
+   "name": "Burning Red Pearl",
+   "code": "ZWP",
+   "hex": "#a1141f",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.09,
+   "source": "https://auto.suzuki.gr/photo/master/201808/1ehirs1535468676835.pdf; https://auto.suzuki.gr/accessoriespdf/ACCESSORIES_SWIFT_2020.pdf"
+  },
+  {
+   "name": "Speedy Blue",
+   "code": "ZWG",
+   "hex": "#155bb4",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://auto.suzuki.gr/photo/master/201808/1ehirs1535468676835.pdf; https://auto.suzuki.gr/accessoriespdf/ACCESSORIES_SWIFT_2020.pdf; photo"
+  }
+ ],
+ "note": "Names and codes from the Greek accessories catalogues of 2018 and 2020 (touch-up paints of this Swift); the black roof left out. Rush Yellow and Flame Orange, for later or Sport cars, are left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

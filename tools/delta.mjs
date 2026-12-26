@@ -29,7 +29,7 @@ export function delta(edges, nodes, name) {
   for (const e of edges) {
     if (e.cls !== 0 || !e.one || STREET.test(name(e))) continue;
     if (!AVENUE.test(name(e)) && e.pts.every((p) => inside(p, name(e) ? AREA[3] : LINKS)) && (name(e) || e.lanes > 1 || !(e.pts[0][1] > AREA[3] - 20 && e.pts.at(-1)[0] > -3490))) {
-      roads.add(e), (e.verge = 1), (e.walk = WALK), (e.park = 0);
+      roads.add(e), (e.verge = 1), (e.fast = true), (e.walk = WALK), (e.park = 0);
       if (e.lanes === 2) e.hw = TWO;
     }
     if (e.pts.some((p) => inside(p, LINKS))) for (const [n, k] of [[e.a, 'out'], [e.b, 'in']]) { if (!at.has(n)) at.set(n, { in: [], out: [] }); at.get(n)[k].push(e); }

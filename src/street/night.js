@@ -1,6 +1,7 @@
 // What late.js knows, as one sees it from the cab: a few women on the pavement of Συγγρού, alone or two together, and the lamps over some doors round Φυλής.
 // They cost what passers-by and signs cost: no light of their own, no new material, no further draw call.
 import { Color } from 'three';
+import { CITY } from '#here';
 import { walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { AVENUE, clothes, groups, lampOver, late, nightAt, ROOM, STREETS } from './late.js';
@@ -25,6 +26,7 @@ export class Night {
     Object.assign(this, { st: street, g: street.g, frame: 0, here: new Map(), lamps: new Map() });
   }
   update(dt, playing) {
+    if (!CITY.late) return;
     if (this.frame++ % 20 === 0) this.look(playing);
     for (const { who } of this.here.values()) for (const p of who) this.live(p, dt), this.g.people.others.push(p); // passers-by walk round them; the list is emptied for each picture (evzones.js)
   }

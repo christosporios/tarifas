@@ -1,6 +1,7 @@
-// Late at night: where the women stand who wait along Συγγρού, and over which doors round Φυλής a lamp is lit. It is that part of the city as it is, and no scene: nobody
+// Late at night in Athens (CITY.late): where the women stand who wait along Συγγρού, and over which doors round Φυλής a lamp is lit. It is that part of the city as it is, and no scene: nobody
 // speaks, nobody waves, and no ride has to do with it. Both change from one night to the next, so no real house and no real corner is ever meant.
 // No picture in here: that is in night.js. chunk.worker.js asks it which doors to name.
+import { CITY } from '#here';
 import { rnd } from '../../tools/grid.mjs';
 import { dayAt, momentOf } from '../game/clock.js';
 
@@ -49,7 +50,7 @@ const DUSK = [20.6, 22.4], DAWN = [4.6, 6.2]; // hours: when the first lamp and 
 
 /** How far a place is from the middle of the street, or nothing if it is not near it. */
 export function aside(x, z) {
-  if (x < BOX[0] || x > BOX[2] || z < BOX[1] || z > BOX[3]) return null;
+  if (!CITY.late || x < BOX[0] || x > BOX[2] || z < BOX[1] || z > BOX[3]) return null;
   let best = ROUND;
   for (let k = 1; k < LANE.length; k++) {
     const [ax, az] = LANE[k - 1], dx = LANE[k][0] - ax, dz = LANE[k][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));

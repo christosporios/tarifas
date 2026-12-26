@@ -115,13 +115,19 @@ export async function license(n: number, city: string = FIRST): Promise<Told> {
   await settle({ licences: n }, city);
   return { ok: n === 1 ? 'Η πόλη έχει τώρα 1 άδεια.' : `Η πόλη έχει τώρα ${n} άδειες.` };
 }
-/** Whether everybody may drive there, or only the admin. Not before there is a server for it: nobody would get a licence. */
-export async function openCity(id: Id, on: boolean): Promise<Told> {
+/** Who may drive in a city: only the admin (off), whoever has a pass or a code (pass), which is for the first hours of a new one, or everybody (all). With pass and all, everybody sees it. */
+export type Doors = 'off' | 'pass' | 'all';
+export const DOORS: readonly Doors[] = ['off', 'pass', 'all'];
+export const doors = (id: Id, { open, members }: Pick<Settings, 'open' | 'members'>): Doors => (id === FIRST ? 'all' : !open.includes(id) ? 'off' : members ? 'pass' : 'all');
+/** Not before there is a server for it: nobody would get a licence. */
+export async function openCity(id: Id, to: Doors): Promise<Told> {
   const { open } = await settled(), { is } = SIGNS[id];
   if (id === FIRST) return { error: `Η ${is} είναι πάντα ανοιχτή.` };
-  if (on && !(built().includes(id) && (await headcount(id)))) return { error: 'Ο διακομιστής της πόλης δεν απαντάει, οπότε δεν θα έμπαινε κανείς.' };
-  await settle({ open: on ? [...new Set([...open, id])] : open.filter((o) => o !== id) });
-  return { ok: on ? `Η ${is} άνοιξε για όλους.` : `Η ${is} έκλεισε.` };
+  if (to !== 'off' && !(built().includes(id) && (await headcount(id)))) return { error: 'Ο διακομιστής της πόλης δεν απαντάει, οπότε δεν θα έμπαινε κανείς.' };
+  if (to === 'pass') await settle({ members: true }, id); // before anybody hears of the city: at no moment is it there for all
+  await settle({ open: to === 'off' ? open.filter((o) => o !== id) : [...new Set([...open, id])] });
+  if (to !== 'pass') await settle({ members: false }, id);
+  return { ok: to === 'all' ? `Η ${is} άνοιξε για όλους.` : to === 'pass' ? `Η ${is} άνοιξε για όσους έχουν πάσο.` : `Η ${is} έκλεισε.` };
 }
 /** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). */
 export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; thanks?: Settings['thanks'] }) {

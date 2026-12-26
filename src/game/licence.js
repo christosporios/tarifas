@@ -82,7 +82,7 @@ export class Licence {
     this.door.close();
     extra?.begin();
   }
-  /** Goes to pay, to be in at once. what: 'fine', or which of the plain ones. The city keeps the place in the queue meanwhile. */
+  /** Goes to pay, to be in at once. what: the finer one, { fine: true, cents }, or which of the plain ones. The city keeps the place in the queue meanwhile. */
   async pay(what) {
     if (this.paying) return;
     this.paying = what;
@@ -149,7 +149,7 @@ export class Licence {
     if (m.t === 'wait') {
       if (this.state === 'drive') this.stop();
       if (m.soon) this.kept('restart');
-      else if (!this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta });
+      else if (!this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta, ...(m.pass && { pass: true }) });
       (this.state = 'wait'), (this.waited ||= !m.soon), (this.last = m);
       if (g.fares.talk.can.paid && !m.soon) this.doubt();
       this.still();

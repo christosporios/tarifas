@@ -1,0 +1,114 @@
+{
+ "id": "octavia2",
+ "colours": [
+  {
+   "name": "Candy White",
+   "code": "9P9P",
+   "hex": "#f0efe8",
+   "finish": "solid",
+   "years": null,
+   "share": 0.24,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Brilliant Silver",
+   "code": "8E8E",
+   "hex": "#b3b8ba",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.27,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Black Magic",
+   "code": "1Z1Z",
+   "hex": "#1a1919",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Anthracite Grey",
+   "code": "9J9J",
+   "hex": "#56626b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Satin Grey",
+   "code": "5T5T",
+   "hex": "#93a5a8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Cappuccino Beige",
+   "code": "4K4K",
+   "hex": "#b5a694",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Storm Blue",
+   "code": "8D8D",
+   "hex": "#2b3f66",
+   "finish": "metallic",
+   "years": "2009-2010",
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Pacific Blue",
+   "code": "Z5Z5",
+   "hex": "#25366e",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Rosso Brunello",
+   "code": "X7X7",
+   "hex": "#66182c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Corrida Red",
+   "code": "8T8T",
+   "hex": "#bb2217",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Arctic Green",
+   "code": "8B8B",
+   "hex": "#a9b8ab",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf; https://xr793.com/wp-content/uploads/2022/09/2010-Skoda-Octavia-UK.pdf"
+  },
+  {
+   "name": "Petrol Blue",
+   "code": "0F0F",
+   "hex": "#33607f",
+   "finish": "pearl",
+   "years": "2011-",
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Skoda-Octavia-Specs-Prices-UK.pdf"
+  }
+ ],
+ "note": "Colours and codes from the UK price list of 2011 and brochure of 2010. Colours of the vRS and Scout only, and taxi yellow, are left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

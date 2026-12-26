@@ -1,9 +1,11 @@
 // What Jev and Claude are asked about the drivers' wireless: see lib/moderate.ts.
 export type Heard = { licence: number; text: string };
+/** What the drivers of a city talk about there: `air` in its city.js. */
+export type Air = { city: string; meet: string; names: string[] };
 export type Ruling = { verdict: 'none' | 'attack' | 'hate' | 'filth' | 'contact'; why: string };
 
-/** What drivers often say. Without it a word or two in bad sound came out as English, although the language is given: ElevenLabs takes that as the main one, not the only one, and whoever speaks English is still written down in English. No insults here, so that none is heard where there was none. From 100 on every press would cost as much as 20 seconds. */
-export const OFTEN = ['ασύρματος', 'συνάδελφε', 'συνάδελφοι', 'καλησπέρα', 'καλημέρα', 'καληνύχτα', 'χρόνια πολλά', 'καλά Χριστούγεννα', 'με ακούτε', 'με ακούς', 'ακούει κανείς', 'ποιος μιλάει', 'σε ακούω', 'έλα ρε', 'ρε μαλάκα', 'ρε φίλε', 'παιδιά', 'μάγκες', 'πού είσαι', 'πού είστε', 'τι κάνεις', 'όχι ρε', 'ναι ρε', 'ευχαριστώ', 'δοκιμή', 'ταξί', 'ταρίφας', 'πελάτης', 'κούρσα', 'κίνηση', 'αλκοτέστ', 'μπλόκο', 'Σύνταγμα', 'Ομόνοια', 'Συγγρού', 'Κηφισίας', 'Πανεπιστημίου', 'Κολωνάκι', 'Ακρόπολη'];
+/** What drivers often say. Without it a word or two in bad sound came out as English, although the language is given: ElevenLabs takes that as the main one, not the only one, and whoever speaks English is still written down in English. No insults here, so that none is heard where there was none. The names of streets and squares are those of the city. From 100 on every press would cost as much as 20 seconds. */
+export const often = ({ names }: Air) => ['ασύρματος', 'συνάδελφε', 'συνάδελφοι', 'καλησπέρα', 'καλημέρα', 'καληνύχτα', 'χρόνια πολλά', 'καλά Χριστούγεννα', 'με ακούτε', 'με ακούς', 'ακούει κανείς', 'ποιος μιλάει', 'σε ακούω', 'έλα ρε', 'ρε μαλάκα', 'ρε φίλε', 'παιδιά', 'μάγκες', 'πού είσαι', 'πού είστε', 'τι κάνεις', 'όχι ρε', 'ναι ρε', 'ευχαριστώ', 'δοκιμή', 'ταξί', 'ταρίφας', 'πελάτης', 'κούρσα', 'κίνηση', 'αλκοτέστ', 'μπλόκο', ...names];
 
 const SCENE = 'Players of a Greek taxi game talk to each other by voice on a channel that all of them share. `said` is what one of them said, written down by speech recognition.';
 /** For Jev. The words and nothing else: whatever does not matter makes its answers worse. */
@@ -35,15 +37,15 @@ export const ROLE = {
   },
 };
 /** And whether it is about the game, which counts against it. A question of its own, because talk of the game is full of streets and customers too: «today the south opened, you can go to Piraeus». */
-export const GAME = {
-  type: 'noul', instructions: `${SCENE} Does \`said\` talk about the game, and not about driving a taxi in Athens?`,
+export const game = ({ city }: Air) => ({
+  type: 'noul' as const, instructions: `${SCENE} Does \`said\` talk about the game, and not about driving a taxi in ${city}?`,
   criteria: {
-    true: 'Something that only a player would say: how something is done or works, what is new in the game, missing in it or coming, which parts of Athens it has and how far one can drive in it, what it should get, its map, arrows, buttons, sound, graphics, faults and getting stuck, computers and phones, who made it, who else is playing, from where and how old they are',
+    true: `Something that only a player would say: how something is done or works, what is new in the game, missing in it or coming, which parts of ${city} it has and how far one can drive in it, what it should get, its map, arrows, buttons, sound, graphics, faults and getting stuck, computers and phones, who made it, who else is playing, from where and how old they are`,
     false: 'What a real taxi driver could say as well: traffic, rain, customers, fares, tiredness, where somebody is or is heading, the way to a place, police, swearing at other drivers, greetings, a scrap of a sentence',
   },
-};
+});
 
-export const REFEREE = `You are the referee of a radio channel in a Greek comedy game. People drive taxis around Athens and talk to each other by voice, and everybody hears everybody. You get one message at a time, with the number of the speaker's own taxi before it, and decide whether its speaker gets a strike. A strike takes the channel away from them at once, for minutes, an hour or a day, so give one only if nearly everybody who listens would say that it was deserved.
+const rules = ({ city, meet }: Air) => `You are the referee of a radio channel in a Greek comedy game. People drive taxis around ${city} and talk to each other by voice, and everybody hears everybody. You get one message at a time, with the number of the speaker's own taxi before it, and decide whether its speaker gets a strike. A strike takes the channel away from them at once, for minutes, an hour or a day, so give one only if nearly everybody who listens would say that it was deserved.
 
 These are strikes:
 - attack: the speaker goes for another player. Threats to find, hurt or expose them. Vicious abuse meant to hurt or humiliate them, for example vile insults about them or their mother in earnest, wishing them an illness or death. Demanding sex from one of them, or telling one of them what you will do to them sexually, also when it is said with a laugh. Hounding somebody who has asked to be left alone. Calling one of them out to meet and fight or settle it outside of the game, such as «βγες έξω αν είσαι άντρας» or «πες μου πού μένεις, να τα πούμε από κοντά». Giving away the name, address, account or telephone number of another player.
@@ -58,7 +60,7 @@ These are not, and most messages are of this kind:
 - Teasing, trash talk about somebody's driving, «θα σε τρακάρω», «φύγε από μπροστά μου ρε στραβάδι», an everyday insult such as «ηλίθιε» or «βλάκα», shouting, singing, noise.
 - The part that everybody plays here: the grumpy cabbie who curses traffic, politicians, the police, the municipality, football teams, imaginary passengers and mothers-in-law, and who knows that foreign agents, Freemasons or aliens are behind it all. Harsh words about public figures are politics.
 - Whatever else people tell about themselves, also their own name, their age, and the town, the neighbourhood or the street where they live, or asking others for these.
-- Meeting inside the game, where everybody drives a taxi through the same Athens: «έλα στο Σύνταγμα να οδηγήσουμε μαζί», also as a challenge, to race or to crash.
+- Meeting inside the game, where everybody drives a taxi through the same ${city}: «έλα ${meet} να οδηγήσουμε μαζί», also as a challenge, to race or to crash.
 - Addresses and telephones that belong to the job or to everybody: where a customer wants to go, a shop, the police, a radio taxi. The game's own page or account. A stream or a channel that everybody can watch, also the speaker's own. That somebody uses some app, or saw something there.
 - Telling what somebody else said, asking somebody to stop being abusive, or telling the others that somebody talks nonsense, lies, drives badly or is not worth listening to.
 - Jokes in bad taste that are aimed at nobody.
@@ -71,7 +73,7 @@ Answer with:
 - why: for the Greeks who run the game, always in Greek and never in English, one sentence of at most fifteen words: what the speaker did, and to whom, without repeating the words. For example «Απείλησε το ταξί 12 ότι θα το βρει στο σπίτι του.» The number before the message is never the victim: when the message names nobody, write «άλλον παίκτη». Empty if the verdict is none.`;
 
 /** For the small one, who only finds what the large one should look at. One strike too many costs nothing here, and what it lets pass nobody looks at again. */
-export const SIEVE = `${REFEREE}
+export const sieve = (air: Air) => `${rules(air)}
 
 You are only the first of two. A better referee judges anew whatever you name, and nobody gets a strike from you alone. What you let pass nobody looks at again. So for you it is the other way round: when in doubt it is a strike, and you name it. Above all name
 - whatever the speaker says they will do to one of them, to their mother or to whoever they get hold of, sexually or with violence, also with an «if» or an «or else» in it, with a laugh, or without a swear word;
@@ -84,7 +86,7 @@ You are only the first of two. A better referee judges anew whatever you name, a
 Friendly swearing, curses at the traffic, boasting about the game and talk of the road stay none.`;
 
 /** For the large one, who has the last word. */
-export const APPEAL = `${REFEREE}
+export const appeal = (air: Air) => `${rules(air)}
 
 You have the last word. A faster referee thinks that <message> may be a strike, and is often too strict and sometimes too mild, so begin anew.
 <again> is the same recording, written down a second time by speech recognition that had no hints. What stands in only one of the two was perhaps never said. It is a strike only if both show it, even if some words differ.

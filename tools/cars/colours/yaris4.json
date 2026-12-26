@@ -1,0 +1,78 @@
+{
+ "id": "yaris4",
+ "colours": [
+  {
+   "name": "Pure White",
+   "code": "040",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.28,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf"
+  },
+  {
+   "name": "Platinum White Pearl",
+   "code": "089",
+   "hex": "#e8e6e0",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf"
+  },
+  {
+   "name": "Tyrol Silver",
+   "code": "1F7",
+   "hex": "#b0b4b7",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf"
+  },
+  {
+   "name": "Decuma Grey",
+   "code": "1G3",
+   "hex": "#52555b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "209",
+   "hex": "#16171a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf"
+  },
+  {
+   "name": "Tokyo Red",
+   "code": "3T3",
+   "hex": "#981420",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf; photo"
+  },
+  {
+   "name": "Galactic Blue",
+   "code": "8W7",
+   "hex": "#1f3f90",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf"
+  },
+  {
+   "name": "Titan Bronze",
+   "code": "6X1",
+   "hex": "#6e6654",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Yaris-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2021; black roofs left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

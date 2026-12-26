@@ -74,7 +74,7 @@ const LOOKS = `
 `;
 let looks;
 
-/** Opens one of them out of the button `from`. can: what the server says. plain in it: the passengers do not answer them. use(what): counts. buy(what, from): the way to pay, and says why if there is none. */
+/** Opens one of them out of the button `from`. can: what the server says. plain in it: the passengers do not answer them. use(what): counts. buy(what, from): the way to pay, and says why if there is none. what: as in pay.js. */
 export function sale(kind, from, sheets, can, use, buy) {
   looks ??= document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LOOKS }));
   const e = sheets.show(kind, from, PAGES[kind](can)), fine = kind === 'fine', all = [...e.querySelectorAll('.pay')], wrong = e.querySelector('.wrong'), ticket = e.querySelector('.ticket');
@@ -90,7 +90,7 @@ export function sale(kind, from, sheets, can, use, buy) {
     for (const o of all) o.disabled = true;
     wrong.textContent = '';
     b.firstChild.textContent = 'Ανοίγει…';
-    wrong.textContent = await buy(fine ? 'fine' : can.passes.find((p) => p.hours === +hours), b);
+    wrong.textContent = await buy(fine ? { fine: true, cents: can.fine.cents } : can.passes.find((p) => p.hours === +hours), b);
     if (!wrong.textContent) return; // they have paid, or thought better of it, and this page is gone
     for (const o of all) o.disabled = false;
     b.firstChild.textContent = was;

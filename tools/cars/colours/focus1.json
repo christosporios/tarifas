@@ -1,0 +1,105 @@
+{
+ "id": "focus1",
+ "colours": [
+  {
+   "name": "Moondust Silver",
+   "code": "61",
+   "hex": "#b7babc",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.35,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Diamond White",
+   "code": "B3",
+   "hex": "#ecece4",
+   "finish": "solid",
+   "years": null,
+   "share": 0.15,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Panther Black",
+   "code": "D7",
+   "hex": "#1a1c20",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Machine Silver",
+   "code": "D",
+   "hex": "#a4acb0",
+   "finish": "metallic",
+   "years": "2001-2004",
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Imperial Blue",
+   "code": "H",
+   "hex": "#16376c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Colorado Red",
+   "code": "K1",
+   "hex": "#b0141c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html; photo"
+  },
+  {
+   "name": "Metropolis Blue",
+   "code": "V",
+   "hex": "#6388a4",
+   "finish": "metallic",
+   "years": "2002-2004",
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Magnum Grey",
+   "code": "2MWE",
+   "hex": "#565b61",
+   "finish": "metallic",
+   "years": "2002-2004",
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Ink Blue",
+   "code": "3CYC",
+   "hex": "#17365a",
+   "finish": "metallic",
+   "years": "2003-2004",
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Jewel Green",
+   "code": "G2",
+   "hex": "#0f4a42",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  },
+  {
+   "name": "Pepper Red",
+   "code": "15",
+   "hex": "#74262f",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/027/focus/2002.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2002; hex from its swatches and our photo. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

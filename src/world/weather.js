@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { U } from './materials.js';
 import { roads } from './roads.js';
-import { skyAt } from '../game/clock.js';
+import { LOOK } from '#look';
+import { airAt, skyAt } from '../game/clock.js';
 
 export class Weather {
   constructor(scene, city, nav, clock) {
@@ -87,6 +88,7 @@ export class Weather {
 
   update(dt, car, sky) {
     this.follow(dt, this.clock.frame);
+    sky.air = this.air ?? airAt(this.clock.frame, LOOK.airs); // air: for tests
     this.felt += ((car.roofed ? 0 : this.rain) - this.felt) * Math.min(1, dt * 6);
     U.rain.value = this.felt;
     U.wet.value = this.wet;

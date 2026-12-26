@@ -1,0 +1,78 @@
+{
+ "id": "i20b",
+ "colours": [
+  {
+   "name": "Polar White",
+   "code": "PSW",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.38,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2016/i20"
+  },
+  {
+   "name": "Sleek Silver",
+   "code": "RYS",
+   "hex": "#b5b9c0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf"
+  },
+  {
+   "name": "Stardust Grey",
+   "code": "V3G",
+   "hex": "#53565d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2016/i20"
+  },
+  {
+   "name": "Phantom Black",
+   "code": null,
+   "hex": "#18191c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf"
+  },
+  {
+   "name": "Red Passion",
+   "code": "X2R",
+   "hex": "#9b1a28",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2016/i20"
+  },
+  {
+   "name": "Aqua Sparkling",
+   "code": "W3U",
+   "hex": "#55757f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2016/i20"
+  },
+  {
+   "name": "Iced Coffee",
+   "code": null,
+   "hex": "#5d463a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf"
+  },
+  {
+   "name": "Mandarin Orange",
+   "code": "T5A",
+   "hex": "#c9791f",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2016-Hyundai-i20-5DR-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2016/i20"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2016; codes from a worldwide paint list. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

@@ -3,11 +3,11 @@
     by blocks of eight by eight, the voices each by itself. A page has the list with it, and it should stay short. */
 export function group(path) {
   const [folder, sub, ...more] = path.split('/'), name = more.at(-1) ?? sub;
-  if (folder === 'pieces' && /\.[0-9a-f]{6}\.[a-z]+$/.test(name)) return MARKED; // the name says what is in it already (tools/pieces.mjs)
+  if (/^(pieces|cars)$/.test(folder) && /\.[0-9a-f]{6}\.[a-z]+$/.test(name)) return folder + MARKED; // the name says what is in it already (tools/pieces.mjs, tools/cars.mjs)
   if (!more.length) return path;
   if (sub !== 'c') return `${folder}/${sub}`;
   const [i, j] = name.split('_').map((n) => parseInt(n) >> 3);
   return `${folder}/c/${i}_${j}`;
 }
 /** What is never another file under the same name, and so never needs another version. */
-export const MARKED = 'pieces/*', ALWAYS = 'named';
+export const MARKED = '/*', ALWAYS = 'named';

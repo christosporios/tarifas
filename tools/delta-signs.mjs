@@ -3,6 +3,7 @@
 // Writes src/cities/athens/delta-map.js, which delta.js beside it draws. The rails go with those of the avenues (tools/dividers.mjs), the arrows with the others (tools/avenues.mjs): run these two as well.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CITY } from '#here';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
 import { between, roadsAt } from './delta.mjs';
@@ -30,6 +31,7 @@ export const SLIGHT = [8, 9]; // arrows that lean to the left and to the right, 
 export const everything = () => { const w = whole(); return new Nav().read(w.graph, w.places); };
 /** The forks as they are on this map: { ...one of FORKS, node, stem, L, R, nose, rows }. */
 export function forks(nav) {
+  if (CITY.id !== 'athens') return [];
   const roads = nav.edges.filter((e) => e && e.cls === 0 && e.one), at = roadsAt(roads);
   return FORKS.map((f) => {
     const [node] = [...at].filter(([, v]) => v.in.length === 1 && v.out.length === 2).map(([n]) => n).sort((a, b) => far(a) - far(b));

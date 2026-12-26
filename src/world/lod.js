@@ -8,12 +8,13 @@ export const STRIDE = 4;
 
 export class Lod {
   /** steps: [model, how far it reaches, how many at most, for which of them], the best one first. The last is asked with a number for each, and is not needed when a model is for all.
+      A step can have a number and a material of its own, [..., { of, mat }]: then add() is told for every instance which of the numbers it is, and only those steps are for it. Their models are not copied: somebody may still give them a finer shape.
       extras: per-instance attributes and their sizes; `color` means the mesh's own instance colour. shade: what draws their shadows, if not the usual. */
   constructor(scene, steps, mat, extras = {}, shade) {
     const best = Math.min(...steps.map((s) => s[1]));
     Object.assign(this, { reach: Math.max(...steps.map((s) => s[1])), groups: new Set(), dirty: true, x: 1e9, z: 1e9 });
-    this.steps = steps.map(([geo, radius, cap, fits], k) => {
-      const g = geo.clone(), mesh = new THREE.InstancedMesh(g, mat, cap);
+    this.steps = steps.map(([geo, radius, cap, fits, { of = 0, mat: own = mat } = {}]) => {
+      const g = own === mat ? geo.clone() : geo, mesh = new THREE.InstancedMesh(g, own, cap);
       const more = Object.entries(extras).map(([name, size]) => {
         const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size).setUsage(THREE.DynamicDrawUsage);
         if (name === 'color') mesh.instanceColor = a;
@@ -27,13 +28,15 @@ export class Lod {
       mesh.customDepthMaterial = shade;
       mesh.visible = false;
       scene.add(mesh);
-      return { mesh, more, cap, fits, R2: radius * radius, n: 0 };
+      return { mesh, more, cap, fits, of, R2: radius * radius, n: 0 };
     });
+    this.sorts = [];
+    for (const s of this.steps) (this.sorts[s.of] ??= []).push(s);
   }
 
   /** mesh: light version standing in a chunk whose corner is (ox, oz); data: its values for each extra. */
-  add(mesh, ox, oz, data = {}) {
-    const g = { mesh, ox, oz, data, src: mesh.instanceMatrix.array.slice(), hid: false };
+  add(mesh, ox, oz, data = {}, which = null) {
+    const g = { mesh, ox, oz, data, which, src: mesh.instanceMatrix.array.slice(), hid: false };
     this.groups.add(g);
     this.dirty = true;
     return () => (this.groups.delete(g), (this.dirty = true));
@@ -49,7 +52,7 @@ export class Lod {
       if (!close && !g.hid) continue;
       g.hid = false;
       for (let k = 0; k < S.length; k += 16) {
-        const d2 = (S[k + 12] - u) ** 2 + (S[k + 14] - v) ** 2, to = close && this.steps.find((s) => d2 < s.R2 && s.n < s.cap && (!s.fits || s.fits(k / 16 + Math.floor(S[k + 12]))));
+        const d2 = (S[k + 12] - u) ** 2 + (S[k + 14] - v) ** 2, to = close && (g.which ? this.sorts[g.which[k / 16]] : this.steps).find((s) => d2 < s.R2 && s.n < s.cap && (!s.fits || s.fits(k / 16 + Math.floor(S[k + 12]))));
         for (let i = 0; i < 11; i++) D[k + i] = to ? 0 : S[k + i];
         if (!to) continue;
         g.hid = true;
