@@ -185,49 +185,68 @@ export function roofAt(b, x, z) {
 
 /** What has to be known before anything of it is drawn. */
 export const ready = (b, c, toKerb, Q) => (b.folk && bays(b, c, toKerb, Q), b.tiled && shape(b));
-/** Everything of such a house that is seen from afar as well: what stands out, and the roof. G.poly(corners, normal, uv or nothing, tint): tiles where it has uv. G.wall: a wall with windows. G.fine: not on a phone.
+/** Everything of such a house that is seen from afar as well: what stands out, and the roof. G.poly(corners, normal, uv or nothing, tint): tiles where it has uv. G.wall: a wall with windows.
     True if there is a roof now. */
 export function build(b, G) {
-  const F = b.folk, y0 = b.y + b.gf - 0.02, up3 = (p, y) => [p[0], y, p[1]];
-  if (F) {
-    for (const v of F.bays) {
-      const { S, u0, u1, o0, o1, k0, k1 } = v, kind = F.boards ? 6 : 5, W = u1 - u0;
-      const [a, p, q, z] = [S.at(u1, 0), S.at(u1, o1), S.at(u0, o0), S.at(u0, 0)], plan = (n) => ({ flag: 1, n, b0: 0, b1: 0, door: kind }), blank = { flag: 0, n: 1, b0: 0, b1: 0, door: 0 };
-      G.wall(p, q, plan(k1 - k0), y0, b.top + 0.04, 1, b.levels);
-      G.wall(a, p, o1 > 0.5 ? plan(0.5) : blank, y0, b.top + 0.04, 1, b.levels), G.wall(q, z, o0 > 0.5 ? plan(0.5) : blank, y0, b.top + 0.04, 1, b.levels);
-      G.poly([a, p, q, z].map((t) => up3(t, y0)), [0, -1, 0], null, F.wood);
-      if (v.gable) {
-        const s = pitch(b), s2 = v.s, mid = (u0 + u1) / 2, rise = (W / 2) * s2, side = 0.32, front = o0 + 0.36, yr = b.top + 0.04 + rise, ye = yr - (W / 2 + side) * s2, back = -rise / s - 0.05, foot = (side * s2) / s;
-        G.poly([up3(S.at(u0, o0), b.top), up3(S.at(u1, o0), b.top), up3(S.at(mid, o0), yr - 0.02)], [S.n[0], 0, S.n[1]], null, F.boards ? F.wood : b.tint);
-        for (const [e, d] of [[u0 - side, -1], [u1 + side, 1]]) {
-          const l = Math.hypot(s2, 1), N = [(S.r[0] * d * s2) / l, 1 / l, (S.r[1] * d * s2) / l], run = (W / 2 + side) * l, four = [up3(S.at(mid, front), yr), up3(S.at(e, front), ye), up3(S.at(e, foot), ye), up3(S.at(mid, back), yr)];
-          G.poly(four, N, [[0, run], [0, 0], [front - foot, 0], [front - back, run]], 0xffffff);
-          G.poly([four[0], four[1], up3(S.at(e, 0), ye), up3(S.at(mid, 0), yr)].map(([x, y, w]) => [x, y - 0.05, w]), [-N[0], -N[1], -N[2]], null, F.wood);
-          // the board along its front edge
-          G.poly([up3(S.at(mid, front), yr - 0.16), up3(S.at(e, front), ye - 0.14), up3(S.at(e, front), ye + 0.02), up3(S.at(mid, front), yr + 0.02)], [S.n[0], 0, S.n[1]], null, F.trim);
-        }
-      }
-    }
+  const F = b.folk, y0 = b.y + b.gf - 0.02;
+  for (const v of F?.bays || []) {
+    const { S, u0, u1, o0, o1, k0, k1 } = v, kind = F.boards ? 6 : 5;
+    const [a, p, q, z] = [S.at(u1, 0), S.at(u1, o1), S.at(u0, o0), S.at(u0, 0)], plan = (n) => ({ flag: 1, n, b0: 0, b1: 0, door: kind }), blank = { flag: 0, n: 1, b0: 0, b1: 0, door: 0 };
+    G.wall(p, q, plan(k1 - k0), y0, b.top + 0.04, 1, b.levels);
+    G.wall(a, p, o1 > 0.5 ? plan(0.5) : blank, y0, b.top + 0.04, 1, b.levels), G.wall(q, z, o0 > 0.5 ? plan(0.5) : blank, y0, b.top + 0.04, 1, b.levels);
+    if (!v.gable) continue;
+    G.poly([up3(S.at(u0, o0), b.top), up3(S.at(u1, o0), b.top), up3(S.at((u0 + u1) / 2, o0), ridge(b, v) - 0.02)], [S.n[0], 0, S.n[1]], null, F.boards ? F.wood : b.tint);
+    for (const { four, N, uv } of halves(b, v)) G.poly(four, N, uv, 0xffffff);
   }
   const T = shape(b), s = T.slope, l = Math.hypot(1, s);
   if (T.flat) return false;
   for (const [f, w, gables] of T.faces) {
     const n = w.n, D = (p) => w.c - (p[0] * n[0] + p[1] * n[1]), along = (p) => -p[0] * n[1] + p[1] * n[0], y = (p) => T.top + s * D(p);
     G.poly(f.map((p) => up3(p, y(p))), [(n[0] * s) / l, 1 / l, (n[1] * s) / l], f.map((p) => [along(p), (D(p) + w.e) * l]), 0xffffff);
-    if (w.inner) continue;
-    for (let i = 0; i < f.length; i++) {
-      const p = f[i], q = f[(i + 1) % f.length], on = (v, e, a) => Math.abs(v.c - (a[0] * v.n[0] + a[1] * v.n[1]) + e) < 0.004;
-      if (on(w, w.e, p) && on(w, w.e, q)) {
-        // the edge of the roof: a board before it, and boards under it as far as the wall
-        const ye = T.top - s * w.e, wood = F ? F.wood : 0xe4dccb;
-        if (w.e < 0.1 || (!G.fine && w.S?.sort !== 1)) continue; // on a phone only over a street
-        G.poly([up3(p, ye - 0.1), up3(q, ye - 0.1), up3(q, ye + 0.03), up3(p, ye + 0.03)], [n[0], 0, n[1]], null, F ? F.trim : 0xf1eadb);
-        G.poly([up3(p, ye - 0.1), up3(q, ye - 0.1), up3([q[0] - n[0] * w.e, q[1] - n[1] * w.e], ye - 0.1), up3([p[0] - n[0] * w.e, p[1] - n[1] * w.e], ye - 0.1)], [0, -1, 0], null, wood);
-      }
-      for (const g of gables) if (on(g, g.e, p) && on(g, g.e, q)) G.poly([up3(p, b.top - 0.3), up3(q, b.top - 0.3), up3(q, y(q)), up3(p, y(p))], [g.n[0], 0, g.n[1]], null, b.tint);
+    if (!w.inner) for (let i = 0; i < f.length; i++) {
+      const p = f[i], q = f[(i + 1) % f.length];
+      for (const g of gables) if (on(g, p) && on(g, q)) G.poly([up3(p, b.top - 0.3), up3(q, b.top - 0.3), up3(q, y(q)), up3(p, y(p))], [g.n[0], 0, g.n[1]], null, b.tint);
     }
   }
   return true;
+}
+const up3 = (p, y) => [p[0], y, p[1]], on = (v, a) => Math.abs(v.c - (a[0] * v.n[0] + a[1] * v.n[1]) + v.e) < 0.004, SIDE = 0.32; // SIDE: how far the small roof of a gable reaches past its walls
+const ridge = (b, v) => b.top + 0.04 + ((v.u1 - v.u0) / 2) * v.s;
+/** The two halves of the small roof over a gable: d, on which side; e, where along the wall it ends; four corners from the ridge in front, round. */
+function halves(b, v) {
+  const { S, u0, u1, o0, s: s2 } = v, s = pitch(b), mid = (u0 + u1) / 2, W = u1 - u0, front = o0 + 0.36, yr = ridge(b, v), ye = yr - (W / 2 + SIDE) * s2, back = (-(W / 2) * s2) / s - 0.05, foot = (SIDE * s2) / s, l = Math.hypot(s2, 1), run = (W / 2 + SIDE) * l;
+  return [[u0 - SIDE, -1], [u1 + SIDE, 1]].map(([e, d]) => ({
+    e, mid, front, yr, ye, N: [(S.r[0] * d * s2) / l, 1 / l, (S.r[1] * d * s2) / l], uv: [[0, run], [0, 0], [front - foot, 0], [front - back, run]],
+    four: [up3(S.at(mid, front), yr), up3(S.at(e, front), ye), up3(S.at(e, foot), ye), up3(S.at(mid, back), yr)],
+  }));
+}
+
+/** P.quad for corners in either order: they are turned so that the front is where n points. */
+export const facing = (P) => (a, b, c, d, n, ...more) => {
+  const [px, py, pz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], [qx, qy, qz] = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], front = (py * qz - pz * qy) * n[0] + (pz * qx - px * qz) * n[1] + (px * qy - py * qx) * n[2];
+  return front < 0 ? P.quad(b, a, d, c, n, ...more) : P.quad(a, b, c, d, n, ...more);
+};
+/** The boards along the edges of its roofs and under them, and under what stands out. From afar nobody misses them. */
+function eaves(P, b, fine) {
+  const F = b.folk, T = b.tiled, quad = facing(P), wood = F ? F.wood : 0xe4dccb, trim = F ? F.trim : 0xf1eadb, y0 = b.y + b.gf - 0.02;
+  for (const v of F?.bays || []) {
+    const { S, u0, u1, o0, o1 } = v;
+    quad(...[S.at(u1, 0), S.at(u1, o1), S.at(u0, o0), S.at(u0, 0)].map((t) => up3(t, y0)), [0, -1, 0], PLAIN, wood);
+    if (v.gable) for (const { four, N, e, mid, front, yr, ye } of halves(b, v)) {
+      quad(...[four[0], four[1], up3(S.at(e, 0), ye), up3(S.at(mid, 0), yr)].map(([x, y, w]) => [x, y - 0.05, w]), [-N[0], -N[1], -N[2]], PLAIN, wood);
+      quad(up3(S.at(mid, front), yr - 0.16), up3(S.at(e, front), ye - 0.14), up3(S.at(e, front), ye + 0.02), up3(S.at(mid, front), yr + 0.02), [S.n[0], 0, S.n[1]], PLAIN, trim);
+    }
+  }
+  for (const [f, w] of T.faces) {
+    if (w.inner || w.e < 0.1 || (!fine && w.S?.sort !== 1)) continue; // on a phone only over a street
+    const n = w.n, y = T.top - T.slope * w.e, back = (p) => up3([p[0] - n[0] * w.e, p[1] - n[1] * w.e], y - 0.1);
+    for (let i = 0; i < f.length; i++) {
+      const p = f[i], q = f[(i + 1) % f.length];
+      if (!on(w, p) || !on(w, q)) continue;
+      quad(up3(p, y - 0.1), up3(q, y - 0.1), up3(q, y + 0.03), up3(p, y + 0.03), [n[0], 0, n[1]], PLAIN, trim);
+      quad(up3(p, y - 0.1), up3(q, y - 0.1), back(q), back(p), [0, -1, 0], PLAIN, wood);
+    }
+  }
 }
 
 // ------------------------------------------------------------------ near by
@@ -236,7 +255,9 @@ export function timber(P, b, S) {
   const F = b.folk, { i, len, at, N3, R3, LL, UP: TOP, DN, fine, ground } = S, y0 = b.y + b.gf, mine = F.bays?.filter((v) => v.i === i) || [], wood = F.wood, trim = F.trim;
   const belt = (u0, u1, o0, o1, y, h, out, col) => {
     const a = (u, o, v) => at(u, o + out, v);
-    P.quad(a(u0, o0, y), a(u1, o1, y), a(u1, o1, y + h), a(u0, o0, y + h), N3, PLAIN, col), P.quad(a(u0, o0, y + h), a(u1, o1, y + h), at(u1, o1, y + h), at(u0, o0, y + h), TOP, PLAIN, col);
+    P.quad(a(u0, o0, y), a(u1, o1, y), a(u1, o1, y + h), a(u0, o0, y + h), N3, PLAIN, col);
+    if (!fine) return; // the front is all of it that a small screen shows
+    P.quad(a(u0, o0, y + h), a(u1, o1, y + h), at(u1, o1, y + h), at(u0, o0, y + h), TOP, PLAIN, col);
     P.quad(at(u0, o0, y), at(u1, o1, y), a(u1, o1, y), a(u0, o0, y), DN, PLAIN, col);
   };
   for (const v of mine) {
@@ -247,7 +268,7 @@ export function timber(P, b, S) {
       const side = s < 0 ? LL : R3;
       // the beam goes round the corner, and there is a post on it
       P.quad(at(u + s * 0.045, s < 0 ? 0 : o, y0 - 0.04), at(u + s * 0.045, s < 0 ? o : 0, y0 - 0.04), at(u + s * 0.045, s < 0 ? o : 0, y0 + 0.16), at(u + s * 0.045, s < 0 ? 0 : o, y0 + 0.16), side, PLAIN, trim);
-      P.box(at(u - s * 0.045, o - 0.04, y0 + 0.16), S.R, S.F, 0.075, 0.075, b.top - y0 - 0.16, PLAIN, trim, PLAIN, trim, false);
+      fine ? P.box(at(u - s * 0.045, o - 0.04, y0 + 0.16), S.R, S.F, 0.075, 0.075, b.top - y0 - 0.16, PLAIN, trim, PLAIN, trim, false) : P.quad(at(u - s * 0.045 - 0.075, o + 0.035, y0 + 0.16), at(u - s * 0.045 + 0.075, o + 0.035, y0 + 0.16), at(u - s * 0.045 + 0.075, o + 0.035, b.top), at(u - s * 0.045 - 0.075, o + 0.035, b.top), N3, PLAIN, trim);
     }
     if (soft) {
       // plaster on laths, curved from the wall to the edge
@@ -260,7 +281,7 @@ export function timber(P, b, S) {
       for (const [u, o, s] of [[u0 + 0.02, o0, -1], [u1 - 0.02, o1, 1]]) P.quad(at(u, 0, y - 0.62), at(u, o * 0.72, y - 0.18), at(u, o, y), at(u, 0, y), s < 0 ? LL : R3, PLAIN, 0xf1ebde);
     } else {
       // struts from the wall, one under every post
-      const many = Math.max(2, Math.round((u1 - u0) / 1.25) + 1);
+      const many = Math.max(2, Math.round((u1 - u0) / (fine ? 1.25 : 2.3)) + 1);
       for (let k = 0; k < many; k++) {
         const t = k / (many - 1), u = u0 + 0.1 + (u1 - u0 - 0.2) * t, o = o0 + (o1 - o0) * t;
         if (o < 0.3) continue;
@@ -297,16 +318,18 @@ export function timber(P, b, S) {
   }
 }
 
-/** What stands on the tiles: a chimney or two, an aerial, and here too the tank for the hot water. */
+/** What there is of the roof near by: the boards of its eaves, and a chimney or two. */
 export function above(P, b, fine) {
   const T = b.tiled, R = b.rings[0];
   if (!T?.parts?.length) return;
-  const box = R.reduce((m, q) => [m[0] + q[0] / R.length, m[1] + q[1] / R.length], [0, 0]), S = R.map((_, i) => side(R, i)).sort((p, q) => q.len - p.len)[0], many = b.area > 90 && rnd(b.seed, 831) < 0.55 ? 2 : 1;
+  eaves(P, b, fine);
+  const box = R.reduce((m, q) => [m[0] + q[0] / R.length, m[1] + q[1] / R.length], [0, 0]), S = R.map((_, i) => side(R, i)).sort((p, q) => q.len - p.len)[0], many = fine && b.area > 90 && rnd(b.seed, 831) < 0.55 ? 2 : 1;
   for (let k = 0; k < many; k++) {
     const u = (k ? -1 : 1) * S.len * (0.16 + 0.12 * rnd(b.seed, k, 832)), o = (rnd(b.seed, k, 833) - 0.5) * 2, x = box[0] + S.r[0] * u + S.n[0] * o, z = box[1] + S.r[1] * u + S.n[1] * o, y = roofAt(b, x, z);
     if (y < -1e8) continue;
     const h = 1 + 0.5 * rnd(b.seed, k, 834), col = rnd(b.seed, 835) < 0.6 ? 0xeee7d8 : 0xa4553a, r = [S.r[0], S.r[1]], n = [S.n[0], S.n[1]];
-    P.box([x, y - 0.35, z], r, n, 0.3, 0.22, h + 0.35, PLAIN, col), P.box([x, y + h, z], r, n, 0.36, 0.28, 0.07, PLAIN, 0xd8cfbd);
+    P.box([x, y - 0.35, z], r, n, 0.3, 0.22, h + 0.35, PLAIN, col);
+    if (fine) P.box([x, y + h, z], r, n, 0.36, 0.28, 0.07, PLAIN, 0xd8cfbd);
     if (fine) for (const s of [-1, 1]) P.quad([x + r[0] * 0.3 + n[0] * 0.24 * s, y + h + 0.07, z + r[1] * 0.3 + n[1] * 0.24 * s], [x - r[0] * 0.3 + n[0] * 0.24 * s, y + h + 0.07, z - r[1] * 0.3 + n[1] * 0.24 * s], [x - r[0] * 0.3, y + h + 0.33, z - r[1] * 0.3], [x + r[0] * 0.3, y + h + 0.33, z + r[1] * 0.3], [n[0] * s * 0.7, 0.7, n[1] * s * 0.7], PLAIN, CAP);
   }
 }

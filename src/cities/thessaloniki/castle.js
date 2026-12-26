@@ -6,6 +6,7 @@ import { along, here, layer, PIC as GROUNDS } from '../../world/grounds.js';
 import { type } from '../../world/letters.js';
 import { PIC } from '../../world/quarters.js';
 import { WALLS } from './castle-map.js';
+import { facing } from './upper.js';
 
 const KERB = 0.14, Q = 1 / 50, PLAIN = 0, BARS = 1, PLANT = 7;
 const MARBLE = 0xe6e0d2, STONE = 0xcdbf9f, BRICK = 0xa8583c, IRON = 0x25282a, BRONZE = 0x5d4a32, WOOD = 0x7a5232, WATER = 0x5f7f86;
@@ -93,11 +94,7 @@ export function build(P, i, j, H, fine) {
   const [ox, oz] = at0(i, j), glows = [], spots = [];
   if (apart(ox, oz)) return { glows, spots };
   const ground = (x, z) => H(x, z) + KERB;
-  /** Four corners in either order, turned so that the front is where n points. */
-  const quad = (a, b, c, d, n, ...more) => {
-    const [px, py, pz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], [qx, qy, qz] = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], front = (py * qz - pz * qy) * n[0] + (pz * qx - px * qz) * n[1] + (px * qy - py * qx) * n[2];
-    return front < 0 ? P.quad(b, a, d, c, n, ...more) : P.quad(a, b, c, d, n, ...more);
-  };
+  const quad = facing(P);
   /** Where something is that stands at x, z and looks along h: u to its front, v to its right, w up. */
   const frame = (x, z, h) => {
     const f = [Math.cos(h), Math.sin(h)], r = [-f[1], f[0]], y = ground(x, z);

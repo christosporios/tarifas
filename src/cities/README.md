@@ -26,6 +26,8 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `LOOK.airs`: how thick the haze is on the days of the city, one factor per day in turn (Olympus is there on some days only). Without it every day is alike.
 - `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.
 - `GROUND.works.WORDS`: what is printed on the hoardings of building sites.
+- `GROUND.folk` with `LOOK.folk`: a kind of old house that only this city has, its shape and the pictures of its walls (Thessaloniki: `upper.js`, `upper-look.js`).
+- `LOOK.setts`: which streets are laid with stones and not with asphalt, and how those look (Thessaloniki: `setts.js`).
 - `CITY.late`: whether late.js knows its nights.
 
 Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.
