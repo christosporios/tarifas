@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
 import { ARCHED, ARCHES, GLASS, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHOP, SHUTTERS, SLABS, SLOTS, Site, TILES, WHITE, circle, grow, portico, range, rect } from './site.mjs';
 import { ELLINIKO } from './elliniko.mjs';
+import { FALIRO } from './faliro.mjs';
 import { METRO } from './works.mjs';
 import { archway, balcony, crown, flag, gable, hoods } from './centre.mjs';
 
@@ -826,6 +827,7 @@ export const SOUTHERN = [
   ['Επιβατικός Σταθμός Αγίου Διονυσίου', [-8659, 3042], ['w4416'], terminal, 1500],
   ['Άγονη Γραμμή', [-8562, 3040], [], nameplate, 1500], // it stands on the water and takes nobody's place
   ...ELLINIKO,
+  ...FALIRO,
 ];
 
 export const number = (id) => Number(id.slice(1)) % 32749; // as the pieces keep it

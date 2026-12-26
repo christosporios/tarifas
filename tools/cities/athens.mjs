@@ -76,14 +76,15 @@ export default {
   ],
   /** Streets known for their tall trees. */
   tall: /^(Αθηνάς|Σταδίου|Πανεπιστημίου|Ακαδημίας|Πατησίων|Βασιλίσσης (Σοφίας|Αμαλίας|Όλγας)|Βασιλέως Κωνσταντίνου|Αλεξάνδρας)$/,
-  /** Avenues with a guard rail down the middle (tools/dividers.mjs), by what the map calls them, and what stands there: red and white with palms (1), or plain steel (0). */
+  /** Avenues with a guard rail down the middle (tools/dividers.mjs), by what the map calls them, and what stands there: red and white with palms (1), plain steel (0), or a hedge (16), where OpenStreetMap has one nearly all the way. */
   divided: [
     { name: /^Ανδρέα Συγγρού$/, kind: 1 },
     { name: /^(Λεωφόρος |Ακτή |Παλαιά |Παλαιά Λεωφόρος )?Ποσειδώνος$/, kind: 0 },
     { name: /^Βουλιαγμένης$/, kind: 0 },
     { name: /^Πειραιώς$/, kind: 0 },
-    { name: /^Αλίμου$/, kind: 0 },
-    { name: /^Αμφιθέας$/, kind: 0 },
+    { name: /^Αλίμου$/, kind: 16 },
+    { name: /^Αμφιθέας$/, kind: 16 },
+    { name: /^Ελευθερίας$/, kind: 16 },
   ],
   /** Cinemas under the open sky: they play in summer only. The map does not say which ones these are. */
   openAir: ['Σινέ Παρί', 'Ζέφυρος', 'ΒΟΞ', 'Παναθήναια', 'Cine Αθηναία', 'Σινέ Άνεσις (Θερινός)', 'Ελληνίς Cinemax', 'Όασις', 'Αλέκα', 'Cine Αργυρούπολη'],
