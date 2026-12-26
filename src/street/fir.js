@@ -186,12 +186,36 @@ function small(few) {
 /** Held by its string; the beater is in the other hand. */
 const triangle = () => new Kit().rod([[0, -0.02, 0], [0, -0.17, 0.095], [0, -0.17, -0.085], [0, -0.035, -0.012]], 0.0055, 0xd9dde0, { rough: -0.2 }, 18, 5).tube([0, 0.02, 0], [0, -0.03, 0], 0.002, 0.002, 0xb8483a, {}, 3).done();
 
-/** A red cap with a bobble, for a head whose crown is at the origin. */
-const cap = () => new Kit().lathe([[0.108, -0.03], [0.116, 0.0], [0.108, 0.03]], 0xf1ece0, { rough: 1 }, 12).at(-0.012, 0.02, 0, 0, 0.5).lathe([[0.104, 0], [0.092, 0.07], [0.05, 0.15], [0.012, 0.21]], 0xb3201c, { rough: 0.95 }, 12).ball(0, 0.225, 0, 0.034, 0.034, 0.034, 0xf1ece0, { rough: 1 }, 7).at().done();
+/** A skin over rings of points that are each closed in themselves. at(row, angle): one of the points. round: after the last ring comes the first one again. */
+function skin(rows, seg, at, round) {
+  const P = [], I = [], id = (r, i) => (r % rows) * seg + (i % seg);
+  for (let r = 0; r < rows; r++) for (let i = 0; i < seg; i++) P.push(...at(r, (i / seg) * Math.PI * 2));
+  for (let r = 0; r < rows - (round ? 0 : 1); r++) for (let i = 0; i < seg; i++) I.push(id(r, i), id(r + 1, i), id(r, i + 1), id(r, i + 1), id(r + 1, i), id(r + 1, i + 1));
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)).setIndex(I);
+  g.computeVertexNormals();
+  return g;
+}
+/** The band of a Santa hat, as high as its middle: how far that is from the middle of the head, ahead and to the side, and how thick it is: outwards, inwards, and up and down. Its inner edge is inside of every head
+ *  and its outer one outside, also over long hair, so nothing can be seen between hat and head: see kalanta.test.js. */
+export const BAND = { ahead: 0.107, aside: 0.098, thick: 0.023, deep: 0.048, high: 0.029, tilt: 0.13 };
+const BAG = [[0, -0.005, 0.107], [0, 0.03, 0.107], [0.003, 0.064, 0.098], [0.013, 0.096, 0.081], [0.027, 0.117, 0.067], [0.045, 0.129, 0.055], [0.065, 0.13, 0.046], [0.084, 0.12, 0.038], [0.099, 0.099, 0.03], [0.107, 0.071, 0.022], [0.113, 0.044, 0.014]]; // its red part: how far to the side it hangs, how high, how wide
+/** A Santa hat, for a head whose middle is at the origin, at the height of the forehead. side: over which ear it hangs, 1 the right one. */
+function cap(side) {
+  const FUR = 0xf1ece0, O = { rough: 1 }, a = side * 2.05, D = [Math.cos(a), Math.sin(a)], lump = (i) => 0.86 + 0.28 * noise(i), k = new Kit().at(0, 0, 0, 0, BAND.tilt);
+  k.add(skin(BAG.length, 14, (r, t) => {
+    const [u, y, w] = BAG[r], [u0, y0] = BAG[Math.max(r - 1, 0)], [u1, y1] = BAG[Math.min(r + 1, BAG.length - 1)], l = Math.hypot(u1 - u0, y1 - y0), c = Math.cos(t) * w, s = Math.sin(t) * w, out = u + (c * (y1 - y0)) / l;
+    return [(D[0] * out - D[1] * s) * 1.05, y - (c * (u1 - u0)) / l, (D[1] * out + D[0] * s) * 0.97];
+  }), 0xb3201c, { rough: 0.95 });
+  k.add(skin(8, 22, (r, t) => {
+    const f = (r / 8) * Math.PI * 2, q = lump(r * 22 + Math.round(t * 3.5) + 5), o = Math.cos(f) * (Math.cos(f) > 0 ? BAND.thick * q : BAND.deep);
+    return [Math.cos(t) * (BAND.ahead + o), Math.sin(f) * BAND.high * q, Math.sin(t) * (BAND.aside + o)];
+  }, true), FUR, O);
+  return k.ball(D[0] * 0.128, 0.022, D[1] * 0.124, 0.032, 0.032, 0.032, FUR, O, 9).at().done();
+}
 
 /** few: for weak machines. more: what this city has of its own. */
 export const ornaments = (few, more = []) => ({
-  triangle: triangle(), cap: cap(), sparks0: sparks(0, few), sparks1: sparks(1, few), glow0: sparks(0, true, true), glow1: sparks(1, true, true),
+  triangle: triangle(), cap: cap(1), cap1: cap(-1), sparks0: sparks(0, few), sparks1: sparks(1, few), glow0: sparks(0, true, true), glow1: sparks(1, true, true),
   short: span(11, few), wide: span(23, few), rail: rail(), small: small(few), coil: coil(few), ...Object.fromEntries(Object.entries(figures).map(([k, f]) => [k, f()])), ...Object.fromEntries(more.map((k) => [k, own[k](few)])),
 });
 export { fir };

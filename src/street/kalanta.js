@@ -1,5 +1,6 @@
 // Two or three children with a triangle. While the cab stands still and nobody has anything important to say they run up to the driver's
 // window: «Να τα πούμε;». Yes costs a coin. What they sing follows the city's date.
+import { skull } from '../actors/body.js';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { COIN, lasts, may, mouth, SAY, SONGS, sung } from '../game/carols.js';
@@ -7,7 +8,8 @@ import { carol } from '../game/season.js';
 import { Caller } from './caller.js';
 
 const STORE = 'tarifas-kalanta', RUN = 2.5; // m/s
-const COATS = [0xb3261e, 0x1e5fa8, 0xd8a31f, 0x2f7d4f, 0x7a3f8c, 0xd9652b], CAPS = 0.92; // how tall the cap sits, of a child
+const COATS = [0xb3261e, 0x1e5fa8, 0xd8a31f, 0x2f7d4f, 0x7a3f8c, 0xd9652b];
+export const BROW = 1.688; // how high the middle of a hat's band is, for somebody of size 1
 const SING = /(^| )(πειτε|πεστε|πεσ|λεγετε|ακουω|ακουμε)( |$)/; // said to them that is a yes
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const VOWEL = { a: [1000, 1650, 3500], e: [690, 2450, 3500], i: [410, 2950, 3900], o: [620, 1180, 3300], u: [450, 1020, 3200] }; // of small mouths
@@ -32,8 +34,8 @@ export class Kalanta extends Caller {
     for (let i = 0; i < n; i++) {
       const slot = to[i], [x, z] = this.back(way, i * 1.1), l = look();
       l.size = 0.64 + 0.09 * Math.random() + (i === 1 ? 0.06 : 0), l.kind[3] = i === 2 ? 1 : pick([0, 0, 4]), l.kind[2] = 0, l.top.set(COATS[(i * 2 + Math.floor(Math.random() * 6)) % 6]);
-      const kid = { x, z, h: 0, look: l, phase: i * 2, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way: [...way.slice(1), slot], home: [...way].reverse(), first: i === 0 };
-      kid.cap = things.put('cap', x, -50, z, 0, { s: l.size, far: 60 });
+      const kid = { x, z, h: 0, look: l, phase: i * 2, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way: [...way.slice(1), slot], home: [...way].reverse(), first: i === 0, brow: skull(l.kind[0]) * l.size };
+      kid.cap = things.put(i % 2 ? 'cap1' : 'cap', x, -50, z, 0, { s: l.size, far: 60 });
       if (kid.first) kid.iron = things.put('triangle', x, -50, z, 0, { s: 1, far: 40 });
       this.who.push(kid), this.g.people.actors.push(kid);
     }
@@ -90,7 +92,7 @@ export class Kalanta extends Caller {
   }
   dress(k) {
     const { things } = this.xmas, c = Math.cos(k.h), s = Math.sin(k.h), z = k.look.size;
-    if (k.cap) Object.assign(k.cap, { x: k.x, y: k.y + (1.705 + sink(k)) * z, z: k.z, h: k.h }), things.set(k.cap);
+    if (k.cap) Object.assign(k.cap, { x: k.x + c * k.brow, y: k.y + (BROW + sink(k)) * z, z: k.z + s * k.brow, h: k.h }), things.set(k.cap);
     if (!k.iron) return;
     const [u, v, y] = k.held ? [0.45, -0.1, 1.24] : [0.06, -0.25, 0.8];
     Object.assign(k.iron, { x: k.x + (c * u - s * v) * z, y: k.y + (y + sink(k)) * z, z: k.z + (s * u + c * v) * z, h: k.h + 0.5, r: this.step === 'sing' ? 0.22 * Math.sin(this.t * 14) : 0 }), things.set(k.iron);
