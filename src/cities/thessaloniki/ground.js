@@ -2,9 +2,14 @@
 import * as castle from './castle.js';
 import * as folk from './upper.js';
 import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
+import centre from './centre.js';
 import { RAILS } from './dividers.js';
+import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
+import * as kalamaria from './kalamaria.js';
+import * as seafront from './seafront.js';
 import * as works from './works-map.js';
+import yannis from './yannis.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 
 export default {
@@ -20,5 +25,12 @@ export default {
     ],
   },
   folk,
-  sites: [castle],
+  sites: [
+    seafront, // the quay along Νίκης and the new promenade
+    egnatia,
+    centre, // Αριστοτέλους and its columns
+    yannis, // the bougatsa shop
+    kalamaria,
+    castle, // fountains, the tomb and the terrace of the Άνω Πόλη
+  ],
 };
