@@ -4,17 +4,18 @@ import * as THREE from 'three';
 import { CITY } from '#here';
 import { PEEL } from '../world/grain.js';
 import { follow } from '../picture/motion.js';
-import { BMW, MAKES_GLSL, MERCEDES, ROWS, SKODA, badges } from './makes.js';
+import { BMW, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, file, realOf } from './makes.js';
+import { coat, first, improve } from './models.js';
 import { PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
-import { ELDER, LEAN } from '../level.js';
+import { ELDER, LEAN, REAL_CARS } from '../level.js';
 import { spent } from '../world/photo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lod } from '../world/lod.js';
 import { COP } from '../world/grounds.js';
 import { scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
-import { BUS, COACH, LORRY, MOTO, REFUSE, TROLLEY, VAN } from '../game/flow.js';
+import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
 import { AMBER, dress, rail } from './coat.js';
 import { heavyMaterial, SHAPES as HEAVY } from './heavy.js';
 import { TURNS } from './sway.js';
@@ -163,11 +164,36 @@ const ROOF = CITY.cab.roof && new THREE.Color(CITY.cab.roof), glsl = (c) => `vec
 const WHITE = new THREE.Color(0xf0f0ec);
 export const paintOf = (v) => PAINTS[Math.floor(((v * 7919) % 1000) / 1000 * PAINTS.length)];
 export const KINDS = ['sedan', 'hatch', 'van'];
+const some = REAL.filter((m) => REAL_CARS.split(',').includes(m.id)), REALS = !REAL_CARS ? [] : some.length ? some : REAL;
+/** What there has to be of them before anything is drawn. */
+export const FIRST_CARS = REALS.map((m) => file(m.id, PLAIN));
+let loaded = []; // as in REALS, with a gap for each one that did not come
+const FIRST = 16; // the pools of the real cars come after those of all kinds in flow.js
+/** Which of them stands parked here. By its id and not by its number, which follows from where exactly it stands: city.js, that draws it as a box from afar, must come to the same colour. */
+const standing = (kind, id) => { const i = realOf(REALS, kind, Math.floor(id / 10)); return loaded[i] ? i : -1; };
+export const parkedPaint = (id) => { const i = standing([0, 0, 0, 0, 0, 0, 1, 1, 1, 2][id % 10], id); return i < 0 ? paintOf(id) : loaded[i].paintOf(id); };
 
 export class Vehicles {
   constructor(mats) {
     this.mats = mats;
     this.len = KINDS.map((k) => SHAPES[k].len);
+  }
+  /** The real cars. Without them everybody drives what there was before. */
+  async load() {
+    (await first(REALS)).forEach((m, i) => { if (m) loaded[i] = m; });
+  }
+  /** From now on they get better. */
+  improve(driving) {
+    if (loaded.length) improve(loaded, driving, LEAN);
+  }
+  /** Where in the pools a car of the traffic is drawn. The police have no real one yet. */
+  poolOf(c) {
+    const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : realOf(REALS, c.kind, c.plate || 0, c);
+    return !loaded[i] ? c.kind : FIRST + i;
+  }
+  /** The colour of a car whose pool is known. */
+  paintOf(c) {
+    return c.pool < FIRST || c.taxi ? c.paint : loaded[c.pool - FIRST].paintOf(c.look);
   }
   /** Their shapes and what they wear, in steps. */
   *build() {
@@ -209,6 +235,7 @@ export class Vehicles {
     const sign = spent(new THREE.CanvasTexture(c));
     sign.anisotropy = 8;
     this.material = [...this.geo, this.goods[0]].map((g, k) => this.paint(k, g.userData.info, sign));
+    if (loaded.length) this.coat = coat(mats, sign, SIGNS);
     // soft contact shadow under every car
     this.blobGeo = new THREE.PlaneGeometry(5.1, 2.5).rotateX(-Math.PI / 2).translate(0, 0.035, 0);
     this.blobMat = new THREE.ShaderMaterial({
@@ -244,7 +271,8 @@ export class Vehicles {
           float fR, fCoat; vec3 fE;
           const vec2 SIGNS = vec2(11., ${f(SIGNS.rows)});
           float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
-          float ink(float d, float w){ return 1. - smoothstep(w, w + max(fwidth(d), .0012) * 1.2, abs(d)); }
+          // what is thinner than a pixel gets fainter and not wider: otherwise the gaps of the doors are black stripes down the street
+          float ink(float d, float w){ float soft = max(fwidth(d), .0012) * 1.2; return (1. - smoothstep(w, w + soft, abs(d))) * (2. * w + .00144) / (2. * w + soft); }
           float fill(float d){ return 1. - smoothstep(-.5, .5, d / max(fwidth(d), 1e-4)); }
           ${ELDER ? '' : PLATE_GLSL + MAKES_GLSL(k, SIGNS.rows, SIGNS.width)}`)
         .replace('#include <color_fragment>', `
@@ -407,17 +435,25 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
 
   /** Static cars of one chunk; returns things to dispose. */
   parkedLods(scene, near = 42) {
-    return (this.lods = this.still[0].map((g, k) => new Lod(scene, [[g, near, 70], [this.still[1][k], near * 2.4, 170]], this.material[k], { iPaint: 3, iState: 4 })));
+    const extras = { iPaint: 3, iState: 4 };
+    if (!loaded.length) return (this.lods = this.still[0].map((g, k) => new Lod(scene, [[g, near, 70], [this.still[1][k], near * 2.4, 170]], this.material[k], extras)));
+    // one for all of them: the old shapes, that some still have, and then the real cars, each at most as often as a street has it
+    const steps = this.still[0].flatMap((g, k) => [[g, near, 70, , { of: k }], [this.still[1][k], near * 2.4, 170, , { of: k }]].map((s) => ((s[4].mat = this.material[k]), s)));
+    loaded.forEach((m, i) => [[m.wear(LEAN ? 2 : 1), near, 30], [m.wear(PLAIN), near * 2.4, 90]].forEach((s) => steps.push([...s, , { of: KINDS.length + i, mat: this.coat }])));
+    this.lods = [new Lod(scene, steps, null, extras)];
+    for (const { mesh, of } of this.lods[0].steps) loaded[of - KINDS.length]?.on(mesh);
+    return this.lods;
   }
 
   parked({ group, lod }, cars, ox, oz) {
     const own = [];
     cars.forEach(({ m, v }, k) => {
       if (!v.length) return;
+      const which = loaded.length ? v.map((q) => { const i = q === COP ? -1 : standing(k, q); return i < 0 ? k : KINDS.length + i; }) : null;
       const g = this.still[2][k].clone(); // light mesh for the thousands of parked cars
       const paint = new Float32Array(v.length * 3), state = new Float32Array(v.length * 4);
       v.forEach((q, i) => {
-        (q === COP ? ((state[i * 4 + 3] = 1 + 32 * 127), WHITE) : paintOf(q)).toArray(paint, i * 3); // 127: see FORCE in traffic.js
+        (q === COP ? ((state[i * 4 + 3] = 1 + 32 * 127), WHITE) : which?.[i] >= KINDS.length ? loaded[which[i] - KINDS.length].paintOf(q) : paintOf(q)).toArray(paint, i * 3); // 127: see FORCE in traffic.js
         if (!ELDER) mount(paint, i * 3, plate((ox + m[i * 16 + 12]) * 50 + (oz + m[i * 16 + 14]) * 7919, q === COP ? FORCED : PRIVATE));
       });
       g.setAttribute('iPaint', new THREE.InstancedBufferAttribute(paint, 3));
@@ -429,7 +465,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
         mesh.computeBoundingSphere();
         mesh.receiveShadow = geo === g; // near ones cast theirs from the shared pools
         group.add(mesh);
-        if (geo === g) lod.push(this.lods[k].add(mesh, ox, oz, { iPaint: paint, iState: state }));
+        if (geo === g) lod.push(this.lods[which ? 0 : k].add(mesh, ox, oz, { iPaint: paint, iState: state }, which));
       }
       own.push(g);
     });
@@ -447,7 +483,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
       return mesh;
     };
     const make = (base, mat, rings, most, more) => {
-      const g = base.clone(), own = (n) => {
+      const g = mat === this.coat ? base : base.clone(), own = (n) => {
         const a = new THREE.InstancedBufferAttribute(new Float32Array(most * n), n);
         a.setUsage(THREE.DynamicDrawUsage);
         return a;
@@ -463,6 +499,12 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
     // weak cards begin with the second one, a third of the triangles, and go on sooner
     const set = (three, mat, most, [d, e], more, [a, b, c] = LEAN ? [three[1], three[2], three[3] ?? three[2]] : three) => ({ list: [make(a, mat, CLOSE | MIDDLE, most, more), make(b, mat, MIDDLE, most, more), make(c, mat, MIDDLE, most, more)], to: LEAN ? [d / 2, e / 2] : [d, e] });
     const pools = this.geo.map((g, k) => set([g, this.near[k], this.mid[k], this.far[k]], this.material[k], max, [38, 80]));
+    // far down the street the real ones are as all the others
+    loaded.forEach((m, i) => {
+      const list = (LEAN ? [1, 2] : [0, 1, 2]).map((v, n) => make(m.wear(v), this.coat, n ? MIDDLE : CLOSE | MIDDLE, max));
+      for (const { mesh } of list) m.on(mesh);
+      pools[FIRST + i] = { list: [...list, pools[m.body].list.at(-1)], to: LEAN ? [19, 40] : [14, 38, 90] };
+    });
     pools[VAN] = set(this.goods, this.material[3], Math.ceil(max / 2), [38, 80]);
     const few = Math.ceil(max / 3);
     pools[BUS] = pools[TROLLEY] = pools[COACH] = set(this.big.bus, this.steel, few, [34, 90], true);

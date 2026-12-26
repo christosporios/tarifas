@@ -1,0 +1,114 @@
+{
+ "id": "astrah",
+ "colours": [
+  {
+   "name": "Star Silver",
+   "code": null,
+   "hex": "#c3c4c6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.36,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Glacier White",
+   "code": null,
+   "hex": "#f0f0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Black Sapphire",
+   "code": "20R",
+   "hex": "#15171c",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Silver Lightning",
+   "code": null,
+   "hex": "#8496a8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Moonland",
+   "code": null,
+   "hex": "#60646f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Ultra Blue",
+   "code": null,
+   "hex": "#24468a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Royal Blue",
+   "code": null,
+   "hex": "#1b2452",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Flame Red",
+   "code": null,
+   "hex": "#c81a2e",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Panacotta",
+   "code": null,
+   "hex": "#b3ada0",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Papyrus",
+   "code": null,
+   "hex": "#cbb98f",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Breeze Blue",
+   "code": null,
+   "hex": "#4a8ba9",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  },
+  {
+   "name": "Digital Green",
+   "code": null,
+   "hex": "#14301f",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2005-Vauxhall-Astra-UK.pdf (p. 37)"
+  }
+ ],
+ "note": "Colours from the UK (Vauxhall) brochure of 2005, confirmed by that of March 2004. Same paints as Opel under other names (Glacier White is close to Casablanca White); one or two Opel-only colours may be missing. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

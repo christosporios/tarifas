@@ -12,6 +12,8 @@ COPY public/levels public/levels
 RUN node tools/pack.mjs levels
 COPY public/south public/south
 RUN node tools/pack.mjs south
+COPY public/cars public/cars
+RUN node tools/pack.mjs cars
 # and so does everything big: what has not changed the droplet does not fetch again
 COPY public public
 COPY --exclude=public . .

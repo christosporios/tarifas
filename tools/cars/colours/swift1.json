@@ -1,0 +1,105 @@
+{
+ "id": "swift1",
+ "colours": [
+  {
+   "name": "Silky Silver",
+   "code": "ZCC",
+   "hex": "#b9bcbf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.24,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2008-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Superior White",
+   "code": "26U",
+   "hex": "#eef0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.18,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Bright Red",
+   "code": "ZCF",
+   "hex": "#b9141a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.15,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Bluish Black",
+   "code": "ZJ3",
+   "hex": "#17191d",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2008-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Azure Grey",
+   "code": "ZY4",
+   "hex": "#5a676c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2008-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Kashmir Blue",
+   "code": "ZCG",
+   "hex": "#1a4fa2",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2007.html; photo"
+  },
+  {
+   "name": "Galactic Grey",
+   "code": "ZCD",
+   "hex": "#8b9190",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Supreme Red",
+   "code": "ZCK",
+   "hex": "#85242a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Cat's Eye Blue",
+   "code": "ZCH",
+   "hex": "#1c3a5a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Sunlight Copper",
+   "code": "ZFS",
+   "hex": "#a8432a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2008-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  },
+  {
+   "name": "Champion Yellow",
+   "code": "ZFT",
+   "hex": "#eec812",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2008-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2007.html"
+  }
+ ],
+ "note": "Names from the Australian brochure of 2008 and a European paint list for 2007, which gives the codes. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

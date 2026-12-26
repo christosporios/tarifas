@@ -1,0 +1,69 @@
+{
+ "id": "i10a",
+ "colours": [
+  {
+   "name": "Crystal White",
+   "code": "PGU",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.36,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2011/i10"
+  },
+  {
+   "name": "Sleek Silver",
+   "code": "RHM",
+   "hex": "#b9bcc0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.22,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Hyundai-i10-UK.pdf"
+  },
+  {
+   "name": "Phantom Black",
+   "code": null,
+   "hex": "#18191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Hyundai-i10-UK.pdf"
+  },
+  {
+   "name": "Carbon Grey",
+   "code": "SAE",
+   "hex": "#53565c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2011/i10"
+  },
+  {
+   "name": "Electric Red",
+   "code": null,
+   "hex": "#c21c26",
+   "finish": "solid",
+   "years": null,
+   "share": 0.11,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Hyundai-i10-UK.pdf"
+  },
+  {
+   "name": "Ice Silver",
+   "code": "VEA",
+   "hex": "#b0c0cd",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2011/i10"
+  },
+  {
+   "name": "Sapphire Blue",
+   "code": "WGM",
+   "hex": "#1f4796",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/09/2011-Hyundai-i10-UK.pdf; https://www.automotivetouchup.com/touch-up-paint/hyundai/2011/i10"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2011; codes from a worldwide paint list. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

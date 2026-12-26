@@ -8,7 +8,7 @@ import { group, MARKED, ALWAYS } from '../version.js';
 
 if (!existsSync(new URL('../../public/pieces', import.meta.url))) execFileSync('node', ['tools/pieces.mjs', 'all'], { cwd: new URL('../..', import.meta.url) }); // the build makes them, and the tests run without one
 const config = (await import('../../next.config.ts')).default;
-const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'pieces', 'photo', 'voices', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
+const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'pieces', 'photo', 'voices', 'cars', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
 /** Where the version of a file is, as src/files.js asks for it. */
 const its = (p) => { const town = towns.find((t) => p.startsWith(t + '/')); return town ? `${town}/${group(p.slice(town.length + 1))}` : group(p); };
 const paths = folders.flatMap((f) => readdirSync(new URL(f, at), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(fileURLToPath(at).length)}/${e.name}`));
@@ -22,7 +22,8 @@ test('what belongs together has one version, and what does not has its own', () 
   assert.equal(group('pieces/rim/0_10.bin'), 'pieces/rim');
 });
 test('a piece with a mark in its name never needs another version, and one without does', () => {
-  assert.equal(group('pieces/side/3_4.0a1b2c.json'), MARKED);
+  assert.equal(group('pieces/side/3_4.0a1b2c.json'), 'pieces' + MARKED);
+  assert.equal(group('cars/golf4.0.4f5c0d.bin'), 'cars' + MARKED);
   for (const f of ['first.json', 'far.json', 'far.bin', 'landmarks.json']) assert.equal(group('pieces/' + f), 'pieces/' + f);
 });
 test('every file has a version when the game is built, the browser may keep it, and one from before is not here', async () => {

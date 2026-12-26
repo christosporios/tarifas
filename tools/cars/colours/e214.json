@@ -1,0 +1,96 @@
+{
+ "id": "e214",
+ "colours": [
+  {
+   "name": "Obsidian Black",
+   "code": "197",
+   "hex": "#17191b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.24,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  },
+  {
+   "name": "High-tech Silver",
+   "code": "922",
+   "hex": "#a9adb0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours; photo"
+  },
+  {
+   "name": "Graphite Grey",
+   "code": "831",
+   "hex": "#4c5054",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  },
+  {
+   "name": "Polar White",
+   "code": "149",
+   "hex": "#eeefeb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.16,
+   "source": "specs; knowledge"
+  },
+  {
+   "name": "Nautic Blue",
+   "code": null,
+   "hex": "#1f3048",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  },
+  {
+   "name": "Opalite White",
+   "code": null,
+   "hex": "#e9e9e4",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  },
+  {
+   "name": "Verde Silver",
+   "code": null,
+   "hex": "#6f7873",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  },
+  {
+   "name": "Alpine Grey",
+   "code": null,
+   "hex": "#8b8f90",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  },
+  {
+   "name": "Patagonia Red",
+   "code": null,
+   "hex": "#741a22",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  },
+  {
+   "name": "Velvet Brown",
+   "code": null,
+   "hex": "#3f3430",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.carwow.co.uk/mercedes/e-class/colours"
+  }
+ ],
+ "note": "Names from a UK colour guide (current); codes of the older paints from the W213 price list. Polar White from our specs (white) and memory. Hex from photographs and memory. Taxi yellow left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

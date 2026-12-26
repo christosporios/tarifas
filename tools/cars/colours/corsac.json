@@ -1,0 +1,114 @@
+{
+ "id": "corsac",
+ "colours": [
+  {
+   "name": "Star Silver",
+   "code": "147",
+   "hex": "#bcbfc1",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.36,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html; https://xr793.com/wp-content/uploads/2022/11/2003-Vauxhall-Light-Vans-UK.pdf"
+  },
+  {
+   "name": "Casablanca White",
+   "code": "474",
+   "hex": "#edeeeb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.22,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  },
+  {
+   "name": "Black Sapphire",
+   "code": "20R",
+   "hex": "#16171b",
+   "finish": "pearl",
+   "years": "2002-2003",
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2003-Vauxhall-Light-Vans-UK.pdf; https://www.paintcolourchart.com/cars/052/astra/2001.html"
+  },
+  {
+   "name": "Midnight Black",
+   "code": "298",
+   "hex": "#202225",
+   "finish": "pearl",
+   "years": "2000-2002",
+   "share": 0.06,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  },
+  {
+   "name": "Nocturno Blue",
+   "code": "20H",
+   "hex": "#1f3350",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  },
+  {
+   "name": "Magma Red",
+   "code": "547",
+   "hex": "#bd1a1f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  },
+  {
+   "name": "Petrol Blue",
+   "code": "20M",
+   "hex": "#35626e",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  },
+  {
+   "name": "Europa Blue",
+   "code": "294",
+   "hex": "#154c8a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  },
+  {
+   "name": "Aruba Blue",
+   "code": "20A",
+   "hex": "#1766a0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html; https://xr793.com/wp-content/uploads/2022/11/2003-Vauxhall-Light-Vans-UK.pdf"
+  },
+  {
+   "name": "Barolo Red",
+   "code": "592",
+   "hex": "#742f34",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  },
+  {
+   "name": "Corn Yellow",
+   "code": "40A",
+   "hex": "#bd9022",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html; photo"
+  },
+  {
+   "name": "Space Green",
+   "code": "388",
+   "hex": "#a9b5ab",
+   "finish": "metallic",
+   "years": "2001-2003",
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/052/corsa/2001.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2001 and the UK (Vauxhall) van brochure of 2003 (Corsavan column). The list also holds colours left over from the Corsa B, which are left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

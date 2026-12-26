@@ -1,0 +1,87 @@
+{
+ "id": "corolla8",
+ "colours": [
+  {
+   "name": "Lucerne Silver",
+   "code": null,
+   "hex": "#c0c4c6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.28,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Pure White",
+   "code": "040",
+   "hex": "#f0f1ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.27,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Coniston Green",
+   "code": null,
+   "hex": "#14493f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Night Shadow",
+   "code": null,
+   "hex": "#1c2b5e",
+   "finish": "solid",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Satin Black",
+   "code": null,
+   "hex": "#17181b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Sunburst Red",
+   "code": "3E5",
+   "hex": "#c0182a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Lava Red",
+   "code": null,
+   "hex": "#8f1620",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Cool Water",
+   "code": null,
+   "hex": "#2a4a8c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Atlantis",
+   "code": null,
+   "hex": "#1c3c68",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2000-Toyota-Corolla-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2000; the Greek range is not confirmed. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

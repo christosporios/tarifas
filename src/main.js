@@ -28,13 +28,13 @@ import { Fares } from './game/fares.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
 import { LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
-import { paintOf, TAXI, Vehicles } from './actors/vehicles.js';
+import { FIRST_CARS, paintOf, TAXI, Vehicles } from './actors/vehicles.js';
 import { Traffic } from './actors/traffic.js';
 import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, doubt, ELDER, FEW, FILM, LEAN, LEVEL, LEVELS, lower, restart, restarted, SMALL, spent } from './level.js';
+import { APPLE, BELOW, doubt, ELDER, FEW, FILM, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, SMALL, spent } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -73,7 +73,7 @@ const DATE = (DEBUG && Date.parse(params.get('date') + '+02:00')) || undefined; 
 const Q = LEVELS[LEVEL];
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
-early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
 
 const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
 const root = document.getElementById('ui');
@@ -213,6 +213,7 @@ shaders();
 nav.tell(clock.moment);
 if (NEW) ambient.init(renderer, city.grid, sky, city.H), (ambient.roofed = (x, z) => city.roofed(x, z));
 const vehicles = new Vehicles(mats);
+if (REAL_CARS) await vehicles.load();
 await inSteps(vehicles.build());
 city.parked = (...a) => vehicles.parked(...a);
 city.lods.push(...vehicles.parkedLods(scene, Q.near));
@@ -642,7 +643,7 @@ function enter(again) {
   ear?.close?.();
   licence.open(again ? was.spot : undefined);
 }
-const unhurried = [() => pieces.rest(), () => known.recall()]; // what comes once, as soon as somebody can drive
+const unhurried = [() => pieces.rest(), () => known.recall(), () => vehicles.improve(() => playing)]; // what comes once, as soon as somebody can drive
 /** The map has changed since this page was opened, and the streets that the cab needs now are only to be had together with the new one: the page starts over, and the shift goes on
     from the menu. Not twice in a row: whatever is wrong then, this does not help. */
 function renew() {

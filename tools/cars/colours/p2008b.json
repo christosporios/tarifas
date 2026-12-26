@@ -1,0 +1,78 @@
+{
+ "id": "p2008b",
+ "colours": [
+  {
+   "name": "Bianca White",
+   "code": "P0WP",
+   "hex": "#f0f1f1",
+   "finish": "solid",
+   "years": null,
+   "share": 0.26,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  },
+  {
+   "name": "Cumulus Grey",
+   "code": "M0F4",
+   "hex": "#8b8f94",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.18,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  },
+  {
+   "name": "Nera Black",
+   "code": "M09V",
+   "hex": "#17181a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  },
+  {
+   "name": "Nimbus Grey",
+   "code": "M0VL",
+   "hex": "#58595c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  },
+  {
+   "name": "Pearlescent White",
+   "code": "M6N9",
+   "hex": "#ededeb",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  },
+  {
+   "name": "Elixir Red",
+   "code": "M5VH",
+   "hex": "#a51522",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  },
+  {
+   "name": "Vertigo Blue",
+   "code": "M6SM",
+   "hex": "#1f63b4",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  },
+  {
+   "name": "Orange Fusion",
+   "code": "M02S",
+   "hex": "#cb6a1a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Peugeot-2008-Specification-Guide-UK.pdf"
+  }
+ ],
+ "note": "Colours and codes from the UK guide of 2022; the black roof left out. Our specs also name Artense and Selenium grey (French names, probably Cumulus and another). Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

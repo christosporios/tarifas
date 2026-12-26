@@ -1,0 +1,105 @@
+{
+ "id": "punto2",
+ "colours": [
+  {
+   "name": "Steel Grey",
+   "code": "647",
+   "hex": "#a9adb0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.34,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto; photo"
+  },
+  {
+   "name": "Banchisa White",
+   "code": "249",
+   "hex": "#eeefeb",
+   "finish": "solid",
+   "years": null,
+   "share": 0.24,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto; photo"
+  },
+  {
+   "name": "Alpine Red",
+   "code": "178",
+   "hex": "#c01a20",
+   "finish": "solid",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto; photo"
+  },
+  {
+   "name": "Etna Black",
+   "code": "601",
+   "hex": "#17181b",
+   "finish": "solid",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto"
+  },
+  {
+   "name": "Midnight Blue",
+   "code": "426",
+   "hex": "#1c2d56",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto"
+  },
+  {
+   "name": "Lido Blue",
+   "code": "498",
+   "hex": "#2f5b8c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto"
+  },
+  {
+   "name": "Electric Blue",
+   "code": "810",
+   "hex": "#1d4594",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto"
+  },
+  {
+   "name": "Pepper Black",
+   "code": "632",
+   "hex": "#1b1c1f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto"
+  },
+  {
+   "name": "Rialto Azure",
+   "code": "467",
+   "hex": "#86a9c0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto"
+  },
+  {
+   "name": "Tiziano Red",
+   "code": "199",
+   "hex": "#8a1820",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto"
+  },
+  {
+   "name": "Ginestra Yellow",
+   "code": "258",
+   "hex": "#e8c91c",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/2001/punto; photo"
+  }
+ ],
+ "note": "Names and codes from a worldwide paint list for 2001; a European list was not found. Hex from memory and our photos. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

@@ -1,0 +1,87 @@
+{
+ "id": "yariscross",
+ "colours": [
+  {
+   "name": "Pure White",
+   "code": "040",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.24,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf"
+  },
+  {
+   "name": "Platinum White Pearl",
+   "code": "089",
+   "hex": "#e6e4de",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf"
+  },
+  {
+   "name": "Decuma Grey",
+   "code": "1G3",
+   "hex": "#505256",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.21,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf; photo"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "209",
+   "hex": "#16171a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf"
+  },
+  {
+   "name": "Silver Metallic",
+   "code": "1L0",
+   "hex": "#a9aca9",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf"
+  },
+  {
+   "name": "Urban Blue",
+   "code": "8W2",
+   "hex": "#2b4356",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf"
+  },
+  {
+   "name": "Scarlet Flare",
+   "code": "3U5",
+   "hex": "#9c1820",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf"
+  },
+  {
+   "name": "Galactic Blue",
+   "code": "8W7",
+   "hex": "#232f70",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2022-Toyota-Yaris-Cross-UK.pdf"
+  },
+  {
+   "name": "Brass Gold",
+   "code": null,
+   "hex": "#a2937a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "specs; knowledge"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2022; two-tone roofs left out. The gold of our specs from there and memory. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

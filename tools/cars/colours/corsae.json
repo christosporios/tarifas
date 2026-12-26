@@ -1,0 +1,114 @@
+{
+ "id": "corsae",
+ "colours": [
+  {
+   "name": "Summit White",
+   "code": null,
+   "hex": "#f0f1ef",
+   "finish": "solid",
+   "years": null,
+   "share": 0.36,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Sovereign Silver",
+   "code": null,
+   "hex": "#b9bbbd",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Carbon Flash",
+   "code": null,
+   "hex": "#18191c",
+   "finish": "metallic",
+   "years": "2014-2016",
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Mineral Black",
+   "code": null,
+   "hex": "#1b1c1f",
+   "finish": "metallic",
+   "years": "2017-2019",
+   "share": 0.07,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/corsa/brochures/Corsa_2017_Ed2_GMAC-1506936172.pdf (search extract)"
+  },
+  {
+   "name": "Quantum Grey",
+   "code": null,
+   "hex": "#5f6266",
+   "finish": "metallic",
+   "years": "2017-2019",
+   "share": 0.08,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/corsa/brochures/Corsa_2017_Ed2_GMAC-1506936172.pdf (search extract)"
+  },
+  {
+   "name": "Asteroid Grey",
+   "code": null,
+   "hex": "#47484b",
+   "finish": "pearl",
+   "years": "2014-2016",
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Flame Red",
+   "code": null,
+   "hex": "#ba1420",
+   "finish": "solid",
+   "years": "2014-2016",
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Lava Red",
+   "code": null,
+   "hex": "#b5151f",
+   "finish": "solid",
+   "years": "2017-2019",
+   "share": 0.05,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/corsa/brochures/Corsa_2017_Ed2_GMAC-1506936172.pdf (search extract)"
+  },
+  {
+   "name": "Persian Blue",
+   "code": null,
+   "hex": "#4f78b0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Dark Sea Blue",
+   "code": null,
+   "hex": "#2b4266",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Peppermint Green",
+   "code": null,
+   "hex": "#86aaa0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  },
+  {
+   "name": "Flaming Yellow",
+   "code": null,
+   "hex": "#d9bf1f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2016-Vauxhall-Corsa-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK (Vauxhall) brochure of 2016; Lava Red, Mineral Black and Quantum Grey from extracts of the 2017 brochure. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

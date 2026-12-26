@@ -1,0 +1,96 @@
+{
+ "id": "punto1",
+ "colours": [
+  {
+   "name": "Cold White",
+   "code": "210",
+   "hex": "#ecede8",
+   "finish": "solid",
+   "years": null,
+   "share": 0.33,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto; specs"
+  },
+  {
+   "name": "Alpine Red",
+   "code": "178",
+   "hex": "#b9171e",
+   "finish": "solid",
+   "years": null,
+   "share": 0.2,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto; specs"
+  },
+  {
+   "name": "Steel Grey",
+   "code": "647",
+   "hex": "#a7abae",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.14,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto; specs"
+  },
+  {
+   "name": "Midnight Blue",
+   "code": "426",
+   "hex": "#1c2d56",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto; photo"
+  },
+  {
+   "name": "Bright Red",
+   "code": "132",
+   "hex": "#741020",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto; photo"
+  },
+  {
+   "name": "Black",
+   "code": "601",
+   "hex": "#17181b",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto; photo"
+  },
+  {
+   "name": "Capri Blue",
+   "code": "451",
+   "hex": "#234f92",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto"
+  },
+  {
+   "name": "Stelvio Green",
+   "code": "312",
+   "hex": "#1c4a38",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto"
+  },
+  {
+   "name": "Leonardo Green",
+   "code": "384",
+   "hex": "#1f4d45",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto"
+  },
+  {
+   "name": "Ginestra Yellow",
+   "code": "258",
+   "hex": "#d8c038",
+   "finish": "solid",
+   "years": null,
+   "share": 0.01,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/fiat/1996/punto; photo"
+  }
+ ],
+ "note": "Names and codes from a worldwide paint list for 1996; a European list was not found, and silver there is only under Steel Grey. Hex from memory and our photos. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}
