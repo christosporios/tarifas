@@ -9,7 +9,7 @@ import { COP } from './grounds.js';
 
 const nav = whole(), flow = new Flow(nav, 0), half = nav.edges.filter((e) => e.kerbside === TAKES), town = new Town(), cars = new Hash(12), all = [];
 for (const [k, files] of town.files) {
-  const [i, j] = k.split('_').map(Number), S = open(new URL(`../../${files[0]}`, import.meta.url)).s.cars || [];
+  const [i, j] = k.split('_').map(Number), S = open(files[0]).s.cars || [];
   for (let q = 0; q < S.length; q += 4) if (up(S[q + 3])) { const x = X0 + i * CHUNK + S[q] / 50, z = Z0 + j * CHUNK + S[q + 1] / 50, c = { x, z, h: S[q + 2] / 1000 }; all.push(c), cars.insert(x, z, x, z, c); }
 }
 /** How far it is from here to the nearest of them. */
@@ -46,7 +46,7 @@ test('everybody gets past: no lane comes closer to one than a cab is wide, and t
 test('and no parked car closes a street where a house of the map stands on the road, as one did on Arachovis', () => {
   const shut = [];
   for (const [k, files] of town.files) {
-    const [i, j] = k.split('_').map(Number), S = open(new URL(`../../${files[0]}`, import.meta.url)).s.cars || [];
+    const [i, j] = k.split('_').map(Number), S = open(files[0]).s.cars || [];
     for (let q = 0; q < S.length; q += 4) { const x = X0 + i * CHUNK + S[q] / 50, z = Z0 + j * CHUNK + S[q + 1] / 50; if (!town.passed(nav, x, z, S[q + 2] / 1000)) shut.push([Math.round(x), Math.round(z)]); }
   }
   assert.equal(shut.length, 0, `${shut.length}, for example at ${shut[0]}: run node tools/halfup.mjs`);

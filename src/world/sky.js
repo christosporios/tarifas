@@ -129,6 +129,7 @@ export class Sky {
     this.envDome = new THREE.Mesh(this.dome.geometry, mat);
     this.envDome.frustumCulled = false;
     this.envScene.add(this.envDome);
+    this.air = 1; // how thick it is today: airAt in weather.js
     this.lastElev = 999;
     this.lastCover = 0;
     this.tmp = { a: new THREE.Color(), b: new THREE.Color() };
@@ -184,7 +185,7 @@ export class Sky {
     const lum = fog.color.r * 0.3 + fog.color.g * 0.5 + fog.color.b * 0.2;
     fog.color.lerp(this.tmp.a.setRGB(0.74, 0.78, 0.84).multiplyScalar(lum * 0.92), cover);
     fog.density = CLEAR + 0.0011 * cover * cover;
-    this.haze = (0.00016 + 0.0003 * (1 - THREE.MathUtils.smoothstep(elev, 4, 30))) * (1 - 0.4 * cover);
+    this.haze = (0.00016 + 0.0003 * (1 - THREE.MathUtils.smoothstep(elev, 4, 30))) * (1 - 0.4 * cover) * this.air;
     this.exposure = lerp(6) * (1 + 0.62 * day) * (1 + 0.1 * cover);
     this.renderer.toneMappingExposure = this.exposure;
     if (Math.abs(elev - this.lastElev) > Math.max(1.2, Math.abs(elev) / 10) || // high up, or deep in the night, it changes little

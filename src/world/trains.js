@@ -1,5 +1,6 @@
 // The trains of the old line, grey with a green band, in its stations in the open. src/game/train.js says when.
 import * as THREE from 'three';
+import { LOOK } from '#look';
 import { CAR, CARS, train } from '../game/train.js';
 import { SMALL } from '../level.js';
 import { Build, Frame, IRON, PLAIN, SHEET } from './build.js';
@@ -46,7 +47,8 @@ export class Trains {
         x: o.mid[n & ~1], z: o.mid[(n & ~1) + 1] };
     });
     const M = new THREE.Matrix4();
-    this.kinds = [['', 0], ['ΠΕΙΡΑΙΑΣ', 1], ['ΠΕΙΡΑΙΑΣ', -1], ['ΚΗΦΙΣΙΑ', 1], ['ΚΗΦΙΣΙΑ', -1]].map(([to, end]) => {
+    const ends = LOOK.metro.ends; // none where all of it is under the ground
+    this.kinds = (ends.length ? [['', 0], ...ends.flatMap((to) => [[to, 1], [to, -1]])] : []).map(([to, end]) => {
       const m = new THREE.InstancedMesh(car(end, to, cell), mat, 2 * CARS);
       (m.count = 0), (m.visible = false), (m.frustumCulled = false), casts(m, SMALL ? 0 : CLOSE).receiveShadow = true;
       for (let i = 0; i < 2 * CARS; i++) m.setMatrixAt(i, M);

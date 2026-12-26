@@ -1,5 +1,6 @@
 // The way that a ride took, drawn with a pen on the paper map of the game: the last thing in its film before the receipt.
-import { FONT, SMALL, chart, folds } from '../ui/hud.js';
+import { CITY } from '#here';
+import { FONT, PLATE, SMALL, chart, folds } from '../ui/hud.js';
 import { around, metres } from './plan.js';
 
 const LARGE = 2.6, W = 1080 / LARGE, H = 1920 / LARGE; // so much larger than on the game's own map is everything: nobody can take this one nearer
@@ -46,10 +47,11 @@ export class Route {
     // the cab, larger than life
     g.translate(x, z);
     g.rotate(Math.atan2(q[1] - from[1], q[0] - from[0]));
-    g.fillStyle = '#ffc400', (g.lineWidth = 2);
+    g.fillStyle = PLATE.cab, (g.lineWidth = 2);
     g.beginPath(), g.roundRect(-14, -7.5, 28, 15, 4.5), g.fill(), g.stroke();
     g.fillStyle = INK;
     g.fillRect(3.5, -5, 3.5, 10), g.fillRect(-9.5, -4.5, 2.5, 9);
+    if (CITY.cab.roof) (g.fillStyle = '#f4f3ee'), g.fillRect(-7, -5, 10.5, 10);
     g.restore();
     this.name(g);
   }

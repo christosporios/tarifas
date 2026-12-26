@@ -2,6 +2,7 @@
 // windows, doors, lamps and lettering drawn per pixel. One material for all of them, so that there is only one more program to build.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LOOK } from '#look';
 import { FROM, LINES } from '../game/lines.js';
 import { PEEL } from '../world/grain.js';
 import { spent } from '../world/photo.js';
@@ -104,18 +105,15 @@ function refuse(level) {
 }
 export const SHAPES = { bus, lorry, refuse };
 
-// What is written on them: lines of the city, and firms that do not exist. Buses, trolleys, coaches, lorries.
-const BUSES = ['040 ΠΕΙΡΑΙΑΣ - ΣΥΝΤΑΓΜΑ', '550 ΚΗΦΙΣΙΑ - Π. ΦΑΛΗΡΟ', '608 ΓΑΛΑΤΣΙ - ΑΚΑΔΗΜΙΑ', '230 ΑΚΡΟΠΟΛΗ - ΖΩΓΡΑΦΟΥ', '224 ΚΑΙΣΑΡΙΑΝΗ - ΕΛ. ΒΕΝΙΖΕΛΟΥ', '054 ΠΕΡΙΣΤΕΡΙ - ΑΚΑΔΗΜΙΑ', 'Α7 ΣΤΟΥΡΝΑΡΗ - ΚΗΦΙΣΙΑ', '022 Ν. ΚΥΨΕΛΗ - ΜΑΡΑΣΛΕΙΟΣ', '732 ΑΓ. ΦΑΝΟΥΡΙΟΣ - ΑΚΑΔΗΜΙΑ', 'Χ14 ΣΥΝΤΑΓΜΑ - ΚΗΦΙΣΙΑ', '035 ΑΝΩ ΚΥΨΕΛΗ - ΠΕΤΡΑΛΩΝΑ', '140 ΠΟΛΥΓΩΝΟ - ΓΛΥΦΑΔΑ'];
-const TROLLEYS = ['2 ΚΥΨΕΛΗ - ΠΑΓΚΡΑΤΙ', '3 ΠΑΤΗΣΙΑ - Ν. ΨΥΧΙΚΟ', '5 ΛΑΜΠΡΙΝΗ - ΤΖΙΤΖΙΦΙΕΣ', '8 ΠΛ. ΚΑΝΙΓΓΟΣ - ΑΚΑΔΗΜΙΑ', '11 Ν. ΠΑΓΚΡΑΤΙ - ΠΑΤΗΣΙΑ', '14 ΠΑΤΗΣΙΑ - ΚΗΦΙΣΙΑΣ', '15 ΠΕΤΡΑΛΩΝΑ - ΔΙΚΑΣΤΗΡΙΑ', '21 ΟΜΟΝΟΙΑ - ΝΙΚΑΙΑ'];
-const COACHES = ['ΤΟΥΡΙΣΤΙΚΟ', 'ΕΚΔΡΟΜΗ', 'ΔΕΛΦΟΙ - ΜΕΤΕΩΡΑ', 'ΣΟΥΝΙΟ'];
-const BOARDS = ['ΜΕΤΑΚΟΜΙΣΕΙΣ Ο ΗΡΑΚΛΗΣ', 'ΠΑΓΟΣ - ΑΝΑΨΥΚΤΙΚΑ', 'ΟΠΩΡΟΚΗΠΕΥΤΙΚΑ ΓΕΩΡΓΟΥΛΗΣ', 'ΓΑΛΑΚΤΟΚΟΜΙΚΑ ΠΑΡΝΗΘΑ', 'ΧΑΡΤΙΚΑ ΧΟΝΔΡΙΚΗ', 'ΕΠΙΠΛΑ ΣΤΗΝ ΠΟΡΤΑ ΣΑΣ', 'ΑΡΤΟΠΟΙΙΑ Η ΣΤΑΧΤΗ', 'ΚΑΘΑΡΙΟΤΗΤΑ'];
+// What is written on them: lines of the city, and firms that do not exist. Buses, trolleys, coaches, lorries, and last of all the refuse lorries.
+const { buses: BUSES, trolleys: TROLLEYS, coaches: COACHES, boards: BOARDS } = LOOK.heavy;
 const ROWS = 16;
-const FIRST = [0, BUSES.length, BUSES.length + TROLLEYS.length, BUSES.length + TROLLEYS.length + COACHES.length];
+const FIRST = [0, BUSES.length, BUSES.length + TROLLEYS.length, BUSES.length + TROLLEYS.length + COACHES.length], LAST = FIRST[3] + BOARDS.length - 1;
 const text = { map: { value: null }, rows: { value: 0 } }; // the picture of all the texts, and how many there are below each other
 /** Which of the texts one shows. style: 0 bus, 1 trolley, 2 coach, 3 lorry, 4 refuse lorry. */
 export function says(style, look) {
   if (style < 2 && look >= FROM && text.rows.value > ROWS) return 2 * ROWS + (look - FROM);
-  return style > 3 ? 2 * ROWS - 1 : FIRST[style] + (look % [BUSES, TROLLEYS, COACHES, BOARDS.slice(1)][style].length);
+  return style > 3 ? LAST : FIRST[style] + (look % [BUSES, TROLLEYS, COACHES, BOARDS.slice(1)][style].length);
 }
 /** Paints all the texts, in two columns. south: with the lines of the southern suburbs, which are twice as many. */
 export function letter(south) {

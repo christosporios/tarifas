@@ -36,14 +36,14 @@ test('all of it while the sun is up', () => {
 test('the streets are in the map, in one piece, and of the right kind', () => {
   for (const o of all) {
     const { way, len } = o, name = `${o.title} ${o.where}`;
-    assert.ok(way.length && len > 190 && len < 530, `${name}: ${Math.round(len)} m`);
+    assert.ok(way.length && len > 170 && len < 530, `${name}: ${Math.round(len)} m`);
     for (let k = 1; k < way.length; k++) assert.equal(way[k].dir > 0 ? way[k].e.a : way[k].e.b, way[k - 1].dir > 0 ? way[k - 1].e.b : way[k - 1].e.a, name);
     for (const n of [o.first, o.last]) assert.ok(nav.nodes[n].deg > 2, `${name} has no way out at one end`);
     for (const { e } of way) {
-      assert.ok(!nav.trams.across(e), `${name}: tracks`);
+      assert.ok(!nav.trams?.across(e), `${name}: tracks`);
       assert.ok(o.kind === 'march' ? e.cls === 1 && e.hw > 3.5 : e.cls > 2 && e.hw < 4.5 && !e.bus && !e.wire && !e.kerbside, name);
     }
-    assert.ok(Math.hypot(o.mid.x, o.mid.z) < (o.kind === 'march' ? 1300 : 2100), `${name} is far from everybody`);
+    assert.ok(Math.hypot(o.mid.x, o.mid.z) < (o.kind === 'march' ? 1300 : 2100) || SPAWNS.some(([, x, z]) => Math.hypot(o.mid.x - x, o.mid.z - z) < 1000), `${name} is far from everybody`);
   }
 });
 test('a march stays between the two ends, and walks no faster than people do', () => {
@@ -93,7 +93,7 @@ test('the way of a ride goes round a closed street, whoever is in one gets out, 
     const mid = o.at(o.len / 2), out = way.plan({ x: mid.x, z: mid.z, h: Math.atan2(mid.dz, mid.dx) }, there);
     assert.ok(out && !out.legs.some((l, i) => i && o.edges.has(l.e) && !o.edges.has(out.legs[i - 1].e)), `${o.where}: it goes back in`);
   }
-  assert.ok(went > 9, `${went}`);
+  assert.ok(went > all.length * 0.65, `${went} of ${all.length}`);
 });
 test('no shift starts in a closed street, or in one that is about to close', () => {
   const s = new Streets(nav);

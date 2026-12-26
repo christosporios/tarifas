@@ -1,5 +1,6 @@
 // What is written over the shops, and the traffic signs. The map knows the names of some shops; for the rest there are only plain
 // words and invented families here, no real firms.
+import { GROUND } from '#ground';
 import { forsaken } from './houses.js';
 import { type } from './letters.js';
 import { FRONTS, OLD } from './quarters.js';
@@ -30,7 +31,9 @@ const COLOURS = {
 export const shine = (col) => (parseInt(COLOURS[col][0].slice(3, 5), 16) > 175 ? 0.42 : 1.05);
 
 // words | second line | colours | fronts it suits | how common | what hangs out over the pavement | letters, see letters.js
-const trades = (list) => list.map(([words, sub, cols, on, often, out, faces, menu]) => ({ words: words.split('|'), sub, cols: cols.split(' '), on, often, out, faces: faces.split(' '), menu }));
+/** What a second line says elsewhere: GROUND.says of the city. */
+const here = (sub) => GROUND.says[sub] ?? sub;
+const trades = (list) => list.map(([words, sub, cols, on, often, out, faces, menu]) => ({ words: words.split('|'), sub: here(sub), cols: cols.split(' '), on, often, out, faces: faces.split(' '), menu }));
 const TRADES = trades([
   ['ΦΑΡΜΑΚΕΙΟ', 'φάρμακα · καλλυντικά', 'green green leaf', 'wb', 5, 'cross', 'plain soft tight'],
   ['ΦΟΥΡΝΟΣ|ΑΡΤΟΠΟΙΕΙΟ|ΑΡΤΟΖΑΧΑΡΟΠΛΑΣΤΕΙΟ', 'ψωμί · κουλούρια · πίτες', 'brown cream yellow orange', 'wt', 6, 'loaf', 'brush soft slab didot lady'],

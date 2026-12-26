@@ -1,8 +1,8 @@
 // What a march sounds like: one man with a loudhailer, the many who repeat it after him without much hope, a drum, whistles, and under it all the noise of a crowd.
-// All of it is recorded, one tape for each cause. On the left of a tape is the loudhailer and on the right the crowd, so that each is heard from where it walks.
+// All of it is recorded, one tape for each cause (`tapes` in src/cities/<id>/march.js; without one there are only the drum, the whistles and the crowd). On the left of a tape is the loudhailer and on the right the crowd, so that each is heard from where it walks.
 // Where a tape is follows from the city's clock: all drivers hear the same, and the fists of march.js go up in time.
 import { load } from '../files.js';
-import { chance } from './paper.js';
+import { chance, MARCH } from './paper.js';
 
 const RATE = 24000; // enough behind the glass of a cab, and half the memory
 export const LONG = 28; // seconds, every tape, and when the crowd answers on it
@@ -64,7 +64,7 @@ export class Rally {
   }
   fetch(A, cause) {
     this.cause = cause;
-    Promise.all([cause, 'bed', 'drum', 'whistle'].map((n) => load(`voices/street/march-${n}.mp3`, 'arrayBuffer', (b) => unpack(A, b))))
+    Promise.all([MARCH.tapes[cause], 'march-bed', 'march-drum', 'march-whistle'].map((n) => n && load(`voices/street/${n}.mp3`, 'arrayBuffer', (b) => unpack(A, b))))
       .then((all) => this.cause === cause && (this.tapes = all))
       .catch(() => setTimeout(() => this.cause === cause && !this.tapes && (this.cause = -1), 2e4));
   }
@@ -84,7 +84,7 @@ export class Rally {
       node.connect(f, side ?? 0), f.connect(g).connect(p).connect(this.s.bus);
     };
     const front = A.createChannelSplitter(2), back = A.createChannelSplitter(2), later = A.createDelay(0.1);
-    play(tape, at).connect(front), play(tape, at + LONG - REAR).connect(back);
+    if (tape) play(tape, at).connect(front), play(tape, at + LONG - REAR).connect(back);
     later.delayTime.value = 0.031; // the same people once more a little later and from the other side: they stand all over the street
     front.connect(later, 1);
     out('horn', front, 0), out('near', front, 1), out('wide', later), out('rear', back, 1);

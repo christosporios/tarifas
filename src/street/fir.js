@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 
-const WARM = 0xffc778, GOLD = 0xffa63a, WHITE = 0xfff1d6, BLUE = 0x7fb4ff, RED = 0xff5a3c;
+const WARM = 0xffc778, GOLD = 0xffa63a, WHITE = 0xfff1d6, BLUE = 0x7fb4ff, RED = 0xff5a3c, DEEP = 0x3d78ff;
 const NIGHT = { glow: 9, rough: 0.5 }; // lit after dark; by day it is glass
 const noise = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -66,17 +66,17 @@ function sparks(half, few, far) {
 
 // ---------------------------------------------------------------- over the street: x along it, z across
 /** From wall to wall, len metres when it is not stretched: a wire with bulbs and short strings that hang from it. */
-function span(len, few) {
+function span(len, few, along = WARM, down = [GOLD, WARM]) {
   const k = new Kit(), dip = (z) => -len * 0.035 * (1 - (2 * z / len) ** 2), n = Math.round(len / (few ? 0.95 : 0.62)), pts = [];
   for (let i = 0; i <= 10; i++) pts.push([0, dip(len * (i / 10 - 0.5)), len * (i / 10 - 0.5)]);
   k.rod(pts, 0.014, 0x22201d, {}, 10, 3);
   for (let i = 1; i < n; i++) {
     const z = len * (i / n - 0.5), y = dip(z);
-    bulb(k, 0, y - 0.05, z, 0.075, WARM, NIGHT, few);
+    bulb(k, 0, y - 0.05, z, 0.075, along, NIGHT, few);
     if (i % 2 || Math.abs(z) < 1.3) continue; // the figure hangs in the middle
     const long = 1 + (i / 2) % 3;
     k.box(0.012, long * 0.3, 0.012, 0, y - long * 0.3, z, 0x22201d, {});
-    for (let j = 1; j <= long; j++) bulb(k, 0, y - j * 0.3, z, 0.07, [GOLD, WARM][j % 2], NIGHT, few);
+    for (let j = 1; j <= long; j++) bulb(k, 0, y - j * 0.3, z, 0.07, down[j % 2], NIGHT, few);
   }
   return k.done();
 }
@@ -113,6 +113,55 @@ const figures = {
   },
 };
 
+/** What only some cities hang up, made for those that name it (LOOK.life.xmas). */
+const own = {
+  /** A chandelier: three rings one below the other, and strings of glass from each to the next. */
+  lustre(few) {
+    const k = new Kit(), rings = [[0.78, 0.3, 7], [0.24, 0.72, few ? 10 : 15], [-0.42, 1.08, few ? 14 : 22]], n = few ? 6 : 9;
+    rings.forEach(([y, r, m], t) => {
+      const round = Array.from({ length: 17 }, (_, i) => [Math.cos((i / 16) * Math.PI * 2) * r, y, Math.sin((i / 16) * Math.PI * 2) * r]);
+      k.rod(round, 0.022, 0xb98f45, { rough: 0.35 }, 16, 4);
+      for (let i = 0; i < m; i++) bulb(k, Math.cos(((i + 0.5) / m) * Math.PI * 2) * r, y + 0.1, Math.sin(((i + 0.5) / m) * Math.PI * 2) * r, 0.075, t % 2 ? WHITE : WARM, NIGHT, few);
+      const [y1, r1] = rings[t + 1] || [-0.98, 0.1];
+      for (let i = 0; i < n; i++) for (let j = 1, a = ((i + t / 2) / n) * Math.PI * 2; j < 6; j++) { const u = j / 6, q = r + (r1 - r) * u; bulb(k, Math.cos(a) * q, y + (y1 - y) * u - 0.2 * Math.sin(u * Math.PI), Math.sin(a) * q, 0.036, WHITE, NIGHT, true); }
+    });
+    return k.tube([0, 0.78, 0], [0, 1.4, 0], 0.02, 0.02, 0xb98f45, { rough: 0.35 }, 5).ball(0, -1.04, 0, 0.11, 0.13, 0.11, WARM, NIGHT, 8).done();
+  },
+  bluestar() {
+    const k = new Kit();
+    neon(k, star(0.92, 0.38), DEEP, 0.042), neon(k, star(0.55, 0.23), BLUE, 0.03);
+    for (let i = -3; i <= 3; i++) for (let j = 0; j < 5 - Math.abs(i); j++) bulb(k, 0, -0.62 - 0.1 * Math.abs(i) - j * 0.2, i * 0.24, 0.05, j % 2 ? BLUE : DEEP, NIGHT, true);
+    return hook(k, 0.92).done();
+  },
+  blueflake() {
+    const k = new Kit();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2, p = (d, o = 0) => [Math.sin(a) * d + Math.cos(a) * o, Math.cos(a) * d - Math.sin(a) * o];
+      neon(k, [p(0.1), p(1.05)], BLUE, 0.034, false), neon(k, [p(0.95, 0.27), p(0.62), p(0.95, -0.27)], DEEP, 0.03, false);
+    }
+    return hook(k, 1).done();
+  },
+  blueshort: (few) => span(11, few, DEEP, [BLUE, DEEP]), bluewide: (few) => span(23, few, DEEP, [BLUE, DEEP]),
+};
+/** A wooden soldier four metres tall, who looks towards +x. */
+export function nutcracker() {
+  const k = new Kit(), RED = 0xa5211c, GOLD = 0xd2a63c, SKIN = 0xe3b48c, BLACK = 0x17171a, SNOW = 0xf1ece0, shine = { rough: 0.35 }, O = { rough: 0.55 };
+  k.box(1.5, 0.3, 1.5, 0, 0, 0, 0x1f4a33, O).box(1.36, 0.1, 1.36, 0, 0.3, 0, GOLD, shine);
+  for (const s of [-1, 1]) {
+    k.box(0.52, 0.16, 0.3, 0.08, 0.4, s * 0.24, BLACK, shine).tube([0, 0.5, s * 0.24], [0, 1.15, s * 0.24], 0.17, 0.19, BLACK, shine, 12).tube([0, 1.15, s * 0.24], [0, 1.75, s * 0.22], 0.17, 0.2, SNOW, O, 12);
+    k.tube([0, 2.62, s * 0.55], [0.05, 2.05, s * 0.7], 0.16, 0.14, RED, O, 10).tube([0.05, 2.05, s * 0.7], [0.2, 1.72, s * 0.66], 0.14, 0.13, RED, O, 10).tube([0.18, 1.76, s * 0.665], [0.22, 1.68, s * 0.655], 0.155, 0.155, GOLD, shine, 10).ball(0.25, 1.58, s * 0.65, 0.13, 0.14, 0.12, SNOW, O, 9);
+    k.at(0, 2.7, s * 0.52).lathe([[0.25, 0], [0.22, 0.06], [0.02, 0.12]], GOLD, shine, 12).at();
+    k.ball(0.31, 3.27, s * 0.13, 0.03, 0.045, 0.04, BLACK, shine, 8).ball(0.3, 3.12, s * 0.19, 0.03, 0.05, 0.055, 0xd9776a, O, 8).tube([0.335, 3.1, s * 0.02], [0.3, 3.07, s * 0.2], 0.04, 0.012, BLACK, O, 6);
+  }
+  k.tube([0, 1.68, 0], [0, 2.78, 0], 0.54, 0.44, RED, O, 18).tube([0, 1.96, 0], [0, 2.1, 0], 0.53, 0.52, BLACK, shine, 18).box(0.06, 0.18, 0.22, 0.52, 1.94, 0, GOLD, shine).box(0.05, 0.66, 0.2, 0.455, 2.12, 0, SNOW, O);
+  for (const y of [2.24, 2.42, 2.6]) for (const s of [-1, 1]) k.ball(0.47, y, s * 0.16, 0.04, 0.04, 0.04, GOLD, shine, 7);
+  k.tube([0, 2.76, 0], [0, 2.88, 0], 0.26, 0.26, GOLD, shine, 14).tube([0, 2.86, 0], [0, 3.46, 0], 0.32, 0.33, SKIN, O, 18).ball(0.35, 3.16, 0, 0.05, 0.06, 0.045, 0xd99a78, O, 8);
+  k.box(0.07, 0.09, 0.26, 0.29, 2.98, 0, SNOW, shine).box(0.1, 0.3, 0.3, 0.27, 2.7, 0, SNOW, { rough: 0.95 }).tube([-0.04, 2.8, 0], [-0.04, 3.4, 0], 0.335, 0.335, SNOW, { rough: 0.95 }, 14);
+  k.tube([0, 3.42, 0], [0, 4.1, 0], 0.36, 0.42, BLACK, { rough: 0.7 }, 18).tube([0, 3.42, 0], [0, 3.52, 0], 0.375, 0.375, GOLD, shine, 18).tube([0, 4.04, 0], [0, 4.12, 0], 0.43, 0.43, GOLD, shine, 18).ball(0.4, 3.8, 0, 0.05, 0.13, 0.13, GOLD, shine, 9).ball(0.3, 4.3, 0, 0.09, 0.24, 0.09, SNOW, { rough: 0.95 }, 9);
+  k.box(0.34, 0.03, 0.4, 0.4, 3.42, 0, BLACK, shine);
+  return k.rod([[0.27, 0.4, 0.66], [0.27, 3.5, 0.66]], 0.035, GOLD, shine, 1, 8).ball(0.27, 3.58, 0.66, 0.1, 0.1, 0.1, RED, shine, 10).done();
+}
+
 /** Bulbs of all colours along a balcony, one metre long until it is stretched. */
 function rail() {
   const k = new Kit(), N = 13;
@@ -140,9 +189,9 @@ const triangle = () => new Kit().rod([[0, -0.02, 0], [0, -0.17, 0.095], [0, -0.1
 /** A red cap with a bobble, for a head whose crown is at the origin. */
 const cap = () => new Kit().lathe([[0.108, -0.03], [0.116, 0.0], [0.108, 0.03]], 0xf1ece0, { rough: 1 }, 12).at(-0.012, 0.02, 0, 0, 0.5).lathe([[0.104, 0], [0.092, 0.07], [0.05, 0.15], [0.012, 0.21]], 0xb3201c, { rough: 0.95 }, 12).ball(0, 0.225, 0, 0.034, 0.034, 0.034, 0xf1ece0, { rough: 1 }, 7).at().done();
 
-/** few: for weak machines. */
-export const ornaments = (few) => ({
+/** few: for weak machines. more: what this city has of its own. */
+export const ornaments = (few, more = []) => ({
   triangle: triangle(), cap: cap(), sparks0: sparks(0, few), sparks1: sparks(1, few), glow0: sparks(0, true, true), glow1: sparks(1, true, true),
-  short: span(11, few), wide: span(23, few), rail: rail(), small: small(few), coil: coil(few), ...Object.fromEntries(Object.entries(figures).map(([k, f]) => [k, f()])),
+  short: span(11, few), wide: span(23, few), rail: rail(), small: small(few), coil: coil(few), ...Object.fromEntries(Object.entries(figures).map(([k, f]) => [k, f()])), ...Object.fromEntries(more.map((k) => [k, own[k](few)])),
 });
 export { fir };
