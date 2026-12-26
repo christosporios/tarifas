@@ -153,6 +153,6 @@ export default {
       k.at();
     },
   ],
-  /** Their slogans are not recorded yet: only the drum, the whistles and the crowd. */
-  tapes: [],
+  /** What they shout, one tape for each cause (rally.js). */
+  tapes: ['march-thessaloniki-0', 'march-thessaloniki-1', 'march-thessaloniki-2', 'march-thessaloniki-3'],
 };
