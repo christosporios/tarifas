@@ -26,7 +26,7 @@ const near = (list, step, x, z, far, ox = 0, oz = 0) => Array.from({ length: lis
 test('Μπουγάτσα Γιάννης stands open on Μητροπόλεως, on phones as well, and a cab can stop before it', only, async () => {
   for (const fine of [true, false]) {
     const [x, z] = at(3.15, 0), { r } = await piece(x, z, fine);
-    for (const word of ['ΓΙΑΝΝΗΣ', 'κιμάς', 'ΑΝΟΙΧΤΑ']) assert.ok(written.includes(word), `«${word}» is written nowhere: fine ${fine}`);
+    for (const word of ['ΜΠΟΥΓΑΤΣΑ', 'ΓΙΑΝΝΗΣ', 'SELF']) assert.ok(written.includes(word), `«${word}» is written nowhere: fine ${fine}`);
     assert.ok(!written.includes('Yannis'), 'and the map does not open it a second time');
     assert.ok(near(r.spots, 3, ...at(7.25, 0.5), 0.3).length, 'its tables');
   }
