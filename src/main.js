@@ -34,9 +34,10 @@ import { FIRST_CARS, paintOf, TAXI, Vehicles } from './actors/vehicles.js';
 import { Traffic } from './actors/traffic.js';
 import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
+import { TOO_MUCH } from './ui/graphics.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, earn, FEW, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without } from './level.js';
+import { APPLE, BELOW, choose, chosen, earn, FEW, found, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -82,7 +83,7 @@ flesh.soon(HANDS ? driver.woman : null);
 const hand = flesh.arrives(); // also for who drives with the hands of before: other drivers may put theirs out of the window
 hand.catch(() => {}); // heard further down
 
-const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
+const stats = { ms: 16, page: 0, card: 0, dots: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
 const root = document.getElementById('ui');
 let stage = 'pictures'; // what the start is waiting for ...
 const took = { ...(MBPS < 1e6 && { mbps: +MBPS.toFixed(1) }) }; // ... and how many ms each of them has taken
@@ -111,6 +112,15 @@ hud.onFollow = (at) => follow.open(at);
 hud.menu((again) => enter(again), was);
 if (goesOn) void hud.mn.press(true);
 let onWay = () => !!hud.mn?.going; // on the road or in the queue, or on the way there
+/** Somebody chooses the graphics, or leaves them to us again. What stands in the streets is made for one level: for another the page starts over, and they go on where they were. */
+const picture = { hold: () => false, keep() {} }; // hold(on): the level stays as it is, only from now on with all that belongs to it, or again with as much as goes. keep(): the shift, as it is now. Both further down, once there is a game
+hud.onGraphics = (to) => {
+  if (!choose(to)) return;
+  record.note('graphics', { to: to ?? 'auto', was: LEVEL });
+  if ((to ? to === LEVEL : found()) && picture.hold(!!to)) return;
+  picture.keep();
+  restart('graphics', onWay());
+};
 listen(() => record.use('full screen'));
 // what the menu says depends on whether they will talk, and the city takes a while to load. Whoever brings a pass will, and hands it in after that
 if (/[?&](k|pay|code)=/.test(location.search)) hud.talks({ think: true });
@@ -156,14 +166,15 @@ for (const long = restarted === 'card' || restarted === 'late' || spent ? 100e3 
 }
 hud.waits();
 // asked for now, while the card has nothing to do: later the page would stand still until it has finished what it has
-for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear']) renderer.extensions.has(n);
+for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', ...(SMALL ? [] : ['EXT_disjoint_timer_query_webgl2'])]) renderer.extensions.has(n);
 // Firefox does not have it: there the page stands still for each shader, and what should come while one drives would stop the cab every time
 const few = FEW && renderer.extensions.has('KHR_parallel_shader_compile');
 renderer.toneMapping = THREE.AgXToneMapping;
 {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   const card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
-  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
+  hud.graphics.card = card;
+  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
   // Firefox can hide what the card can do, against sites that recognise people by it, and then lets no shader have more than 8 of these: ours take up to 13, and the cars, the people and the walls were all missing. No real card has fewer than 15
@@ -261,8 +272,18 @@ view.onThin = () => {
   Object.assign(Q, { radius, detail, skyline });
   Object.assign(traffic, { most: cars }), Object.assign(people, { count: walkers }), (city.sx = NaN); // the skyline is counted again
   record.thin(about, view.scale);
+  hud.graphics.says();
 };
 view.onLevel = (to, why) => record.note('level', { to, why });
+picture.hold = (on) => about === LEVEL && (view.pace.hold(on), true); // not where something has been taken out of it since
+let asked = false;
+view.onSlow = () => {
+  if (asked) return;
+  asked = true; // once
+  root.classList.add('asks'); // phones have no button for it in the street until then
+  record.note('graphics', { slow: true });
+  hud.toast(TOO_MUCH, 9);
+};
 /** As far as the level says while somebody waits for the city, and further once it is there. Not on a machine that has to draw fewer pixels as it is, and no longer on one that has to from now on. */
 const NEAR = Q.radius, sees = (far) => { if (about === LEVEL) Q.radius = far && Q.further && view.scale >= 0.8 ? Q.further : NEAR; };
 people.setRider(null);
@@ -534,6 +555,8 @@ pad.now = (id) => (id === 'lb' && hud.shop ? 'Enter' : id === 'b' && !map.open ?
 const OVER = -Math.PI; // over the right shoulder: the driver sits on the left
 const gaze = { yaw: 0, pitch: -0.06, ty: 0, tp: -0.06, glance: 0 };
 let playing = false, wasReady = false;
+picture.keep = () => playing && last.keep();
+hud.graphics.now = () => ({ level: about, share: view.scale / view.pace.most, fps: playing && 1000 / stats.ms });
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (/^(Arrow|Space)/.test(e.code) && playing && !hud.card) e.preventDefault();
@@ -781,6 +804,7 @@ function frame(now) {
   stats.ms += (now - then - stats.ms) * 0.05;
   stats.scale = view.scale;
   stats.every = view.pace.every;
+  if (view.timer) (stats.card = view.timer.ms.all), (stats.dots = view.timer.ms.dots);
   if (wasReady) view.adapt(now - then, stats.page);
   if (Q.radius > NEAR && view.scale < 0.8) sees(false);
   then = now;
