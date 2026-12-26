@@ -17,6 +17,7 @@ import { scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
 import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
 import { AMBER, dress, rail } from './coat.js';
+import { shell } from './shell.js';
 import { heavyMaterial, SHAPES as HEAVY } from './heavy.js';
 import { TURNS } from './sway.js';
 
@@ -56,7 +57,7 @@ const GOODS = {
 const WR = 0.385, WY = 0.325;
 
 /** level 3 for cars passing by, 2 and 1 for those down the street, 0 for those a few pixels wide.
-    still: the same for parked ones. There are ten of them for each that moves, so they get by with a third of the triangles: plain wheels, and a box for the sign that only a patrol car shows. */
+    still: the same for parked ones. There are ten of them for each that moves, so they get by with a third of the triangles: plain wheels, and a box for the sign that only a patrol car shows. Further away see shell.js. */
 function body(S, level, still = false) {
   const fine = level === 3 && !still, tiny = !level, by = (...moves) => (parked) => (still ? parked : moves)[3 - level];
   const parts = [], deck = rail(S.deck), half = rail(S.half), roof = rail(S.roof);
@@ -64,12 +65,12 @@ function body(S, level, still = false) {
   const lines = (x) => [roof(x), deck(x)];
 
   // lower body: sill, flanks with a shoulder crease, bonnet and boot, cut away over the wheels
-  const xs = new Set([L0, L1]), whole = still && tiny; // those far away are hardly more than a box: no arches, the wheels are drawn on the outside
-  const step = by(0.09, 0.24, 0.6, 1.1)([0.24, 0.5, 0.95, 1.25]);
-  for (let x = L0 - (whole ? 1.1 : 0.02); x > L1; x -= step) xs.add(+x.toFixed(3));
-  for (const e of by([0.012, 0.03, 0.06, 0.1, 0.15, 0.21], [0.03, 0.12], [0.08], [0.12])([[0.03, 0.12], [0.04, 0.16], [0.1], [0.14]])) xs.add(+(L0 - e).toFixed(3)), xs.add(+(L1 + e).toFixed(3));
-  const q = by(12, 6, 2, 1)([6, 3, 1, 0]);
-  if (!whole) for (const w of [S.wf, S.wr]) for (let k = -q; k <= q; k++) xs.add(+(w + Math.sin((k / q) * (Math.PI / 2)) * WR).toFixed(3));
+  const xs = new Set([L0, L1]);
+  const step = by(0.09, 0.24, 0.6, 1.1)([0.24, 0.5, 0.95]);
+  for (let x = L0 - 0.02; x > L1; x -= step) xs.add(+x.toFixed(3));
+  for (const e of by([0.012, 0.03, 0.06, 0.1, 0.15, 0.21], [0.03, 0.12], [0.08], [0.12])([[0.03, 0.12], [0.04, 0.16], [0.1]])) xs.add(+(L0 - e).toFixed(3)), xs.add(+(L1 + e).toFixed(3));
+  const q = by(12, 6, 2, 1)([6, 3, 1]);
+  for (const w of [S.wf, S.wr]) for (let k = -q; k <= q; k++) xs.add(+(w + Math.sin((k / q) * (Math.PI / 2)) * WR).toFixed(3));
   const st = [...xs].filter((x) => x <= L0 && x >= L1).sort((a, b) => b - a);
   const rows = st.map((x) => {
     const end = Math.min(L0 - x, x - L1);
@@ -77,29 +78,29 @@ function body(S, level, still = false) {
     let flare = 0;
     for (const c of [S.wf, S.wr]) {
       const u = Math.abs(x - c);
-      if (u < WR && !whole) b = Math.max(b, WY + Math.sqrt(WR * WR - u * u));
+      if (u < WR) b = Math.max(b, WY + Math.sqrt(WR * WR - u * u));
       flare = Math.max(flare, sm(WR + 0.2, WR - 0.02, u));
     }
     const w = half(x) + flare * 0.012, d = deck(x), y = (v) => Math.max(v, b);
-    const P = curve([[w * 0.93, b], [w * 0.985, y(b + 0.035)], [w + flare * 0.012, y(Math.min(0.42, d - 0.3))], [w, y(Math.min(0.58, d - 0.24))], [w * 0.992, y(Math.min(0.7, d - 0.19))], [w * 0.985, y(d - 0.15)], [w * 0.955, d - 0.06], [w * 0.885, d - 0.008], [w * 0.7, d + 0.016], [w * 0.36, d + 0.03], [0, d + 0.034]], by(18, 11, 6, 4)([11, 7, 5, 3]));
+    const P = curve([[w * 0.93, b], [w * 0.985, y(b + 0.035)], [w + flare * 0.012, y(Math.min(0.42, d - 0.3))], [w, y(Math.min(0.58, d - 0.24))], [w * 0.992, y(Math.min(0.7, d - 0.19))], [w * 0.985, y(d - 0.15)], [w * 0.955, d - 0.06], [w * 0.885, d - 0.008], [w * 0.7, d + 0.016], [w * 0.36, d + 0.03], [0, d + 0.034]], by(18, 11, 6, 4)([11, 7, 5]));
     return [...P.map(([z, v]) => [x, v, z]), ...P.slice(0, -1).reverse().map(([z, v]) => [x, v, -z])];
   });
   parts.push(dress(skin(rows), { paint: 1, rough: 0.36, kind: LOWER, lines }));
   for (const [row, s] of [[rows[0], 1], [rows[rows.length - 1], -1]]) {
     // rounded nose and tail
     // (the outline is closed along the bottom, so no wedge is left open under the bumper)
-    const last = row[row.length - 1], loop = [...row, ...(whole ? [6] : [1, 2, 3, 4, 5, 6]).map((i) => last.map((v, k) => v + ((row[0][k] - v) * i) / 6))];
+    const last = row[row.length - 1], loop = [...row, ...[1, 2, 3, 4, 5, 6].map((i) => last.map((v, k) => v + ((row[0][k] - v) * i) / 6))];
     const cy = 0.52, ring = (k, out) => loop.map(([x, y, z]) => [x + s * out, cy + (y - cy) * k, z * k]);
-    parts.push(dress(skin([[0.93, 0.022], [0.8, 0.036], [0.5, 0.046], [0.02, 0.05]].slice(by(0, 0, 0, 3)([0, 2, 3, 3])).reduce((all, [k, out]) => [...all, ring(k, out)], [loop])), { paint: 1, rough: 0.36, kind: LOWER, lines }));
+    parts.push(dress(skin([[0.93, 0.022], [0.8, 0.036], [0.5, 0.046], [0.02, 0.05]].slice(by(0, 0, 0, 3)([0, 2, 3])).reduce((all, [k, out]) => [...all, ring(k, out)], [loop])), { paint: 1, rough: 0.36, kind: LOWER, lines }));
   }
 
   // cabin: glass and roof in one skin, tapering in towards the top
-  const F = S.roof[0][0], R = S.roof[S.roof.length - 1][0], N = by(40, 18, 8, 5)([18, 10, 6, 5]);
+  const F = S.roof[0][0], R = S.roof[S.roof.length - 1][0], N = by(40, 18, 8, 5)([18, 10, 6]);
   const cab = Array.from({ length: N + 1 }, (_, i) => {
     const t = i / N, x = F + (R - F) * (t < 0.5 ? 2 * t * t * 0.4 + t * 0.6 : 1 - (2 * (1 - t) ** 2 * 0.4 + (1 - t) * 0.6));
     const d = deck(x) - 0.02, top = roof(x), h = Math.max(top - d, 0.004), full = Math.min(1, h / 0.44), peak = tall ? 0.78 : 0.44;
     const base = half(x) * (S.goods ? 0.985 : 0.925), tw = base - (S.goods ? 0.1 : 0.205) * Math.min(1, h / peak);
-    const P = curve([[base, d], [base + (tw - base) * 0.4 + 0.012 * full, d + h * 0.4], [tw + 0.012 * full, d + h * 0.76], [tw - 0.022, d + h * 0.92], [tw - 0.085, top + 0.0 - 0.004 * full], [tw * 0.6, top + 0.014 * full], [0, top + 0.022 * full]], by(17, 10, 5, 4)([10, 6, 4, 3]));
+    const P = curve([[base, d], [base + (tw - base) * 0.4 + 0.012 * full, d + h * 0.4], [tw + 0.012 * full, d + h * 0.76], [tw - 0.022, d + h * 0.92], [tw - 0.085, top + 0.0 - 0.004 * full], [tw * 0.6, top + 0.014 * full], [0, top + 0.022 * full]], by(17, 10, 5, 4)([10, 6, 4]));
     return [...P.map(([z, y]) => [x, y, z]), ...P.slice(0, -1).reverse().map(([z, y]) => [x, y, -z])];
   });
   parts.push(dress(skin(cab), { paint: 1, rough: 0.36, kind: CABIN, lines }));
@@ -111,10 +112,10 @@ function body(S, level, still = false) {
     for (const hx of S.goods ? [0.86, 0.42] : [-0.12, -1.02]) if (fine) parts.push(dress(sweep(curve([[hx - 0.095, deck(hx) - 0.125, s * (half(hx) - 0.004)], [hx - 0.06, deck(hx) - 0.125, s * (half(hx) + 0.02)], [hx + 0.06, deck(hx) - 0.125, s * (half(hx) + 0.02)], [hx + 0.095, deck(hx) - 0.125, s * (half(hx) - 0.004)]], 10), () => oval(0.008, 0.014, 8)), { paint: 1, rough: 0.3 }));
   }
   // dark underside and wheel wells
-  if (!whole) parts.push(dress(new THREE.BoxGeometry(S.len - 0.5, 0.34, 1.3).translate(0, 0.42, 0), { color: [0.004, 0.004, 0.004], rough: 1 }));
+  parts.push(dress(new THREE.BoxGeometry(S.len - 0.5, 0.34, 1.3).translate(0, 0.42, 0), { color: [0.004, 0.004, 0.004], rough: 1 }));
 
   // wheels: rounded tyre, dished rim, paired spokes, brake disc
-  const seg = by(28, 14, 8, 8)([14, 12, 8, 6]);
+  const seg = by(28, 14, 8, 8)([14, 12, 8]);
   const lathe = (p, o) => dress(soften(new THREE.LatheGeometry(p.map(([r, h]) => new THREE.Vector2(r, h)), seg)), o);
   for (const x of [S.wf, S.wr])
     for (const s of [1, -1]) {
@@ -122,11 +123,7 @@ function body(S, level, still = false) {
       const tyre = [[0.205, 0.075], [0.222, 0.103], [0.262, 0.112], [0.3, 0.1], [0.319, 0.07], [0.324, 0.02], [0.324, -0.06], [0.3, -0.1], [0.2, -0.1]];
       if (still && level < 3) {
         // a tyre and a face, and close by five flat spokes
-        const face = (r, h, color, n = seg) => parts.push(at(dress(new THREE.CircleGeometry(r, n).rotateX(-Math.PI / 2).translate(0, h, 0), { color, rough: 0.5, ...o })));
-        if (tiny) {
-          face(0.33, 0.14, [0.018, 0.018, 0.019]), face(0.21, 0.165, [0.12, 0.122, 0.125], 4);
-          continue;
-        }
+        const face = (r, h, color) => parts.push(at(dress(new THREE.CircleGeometry(r, seg).rotateX(-Math.PI / 2).translate(0, h, 0), { color, rough: 0.5, ...o })));
         parts.push(at(lathe(level > 1 ? [[0.21, 0.06], [0.232, 0.11], [0.305, 0.1], [0.323, 0.04], [0.323, -0.09]] : [[0.2, 0.09], [0.322, 0.07], [0.322, -0.08]], { color: [0.018, 0.018, 0.019], rough: 0.88, ...o })));
         face(0.214, level > 1 ? 0.04 : 0.08, level > 1 ? [0.035, 0.036, 0.038] : [0.12, 0.122, 0.125]);
         if (level > 1) for (let k = 0; k < 5; k++) parts.push(at(dress(new THREE.PlaneGeometry(0.215, 0.055).rotateX(-Math.PI / 2).rotateZ(0.12).translate(0.1, 0.075, 0).rotateY((k / 5) * Math.PI * 2), { color: [0.24, 0.245, 0.25], rough: 0.34, ...o })));
@@ -152,7 +149,7 @@ function body(S, level, still = false) {
       parts.push(at(lathe([[0.052, 0.05], [0.05, 0.068], [0.036, 0.075], [0.0001, 0.075]], { color: [0.2, 0.205, 0.21], rough: 0.34, ...o })));
     }
   // taxi sign (hidden on private cars)
-  if (!whole) parts.push(dress((still ? new THREE.BoxGeometry(0.15, 0.13, 0.38) : puff(0.075, 0.07, 0.2, 0.35, 0.35, by(28, 20, 12, 8)(), by(12, 8, 6, 4)())).translate(-0.1, roof(-0.1) + 0.095, 0), { color: [1, 1, 1], rough: 0.35, kind: 3 }));
+  parts.push(dress((still ? new THREE.BoxGeometry(0.15, 0.13, 0.38) : puff(0.075, 0.07, 0.2, 0.35, 0.35, by(28, 20, 12, 8)(), by(12, 8, 6, 4)())).translate(-0.1, roof(-0.1) + 0.095, 0), { color: [1, 1, 1], rough: 0.35, kind: 3 }));
   const g = mergeGeometries(parts);
   g.userData.info = { L0, L1, mid: tall ? -0.42 : -0.3, belt: deck(S.goods ? 1.6 : 0), signY: roof(-0.1) + 0.095, tall, goods: S.goods };
   return g;
@@ -208,7 +205,8 @@ export class Vehicles {
     this.mid = yield* each(KINDS, (k) => body(SHAPES[k], 1));
     this.far = LEAN ? yield* each(KINDS, (k) => body(SHAPES[k], 0)) : [];
     this.still = [];
-    for (const level of LEAN ? [2, 1, 0] : [3, 2, 0]) this.still.push(yield* each(KINDS, (k) => body(SHAPES[k], level, true)));
+    for (const level of LEAN ? [2, 1] : [3, 2]) this.still.push(yield* each(KINDS, (k) => body(SHAPES[k], level, true)));
+    this.still.push(yield* each(KINDS, (k) => shell(SHAPES[k], { lower: LOWER, cabin: CABIN })));
     this.goods = yield* each([3, 2, 1], (level) => body(GOODS, level));
     this.big = {};
     for (const [k, make] of Object.entries(HEAVY)) this.big[k] = yield* each([2, 1, 0], make);

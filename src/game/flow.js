@@ -9,6 +9,7 @@ import { takes } from './check.js';
 import { Squares } from './squares.js';
 import { ASKED } from './tram.js';
 import { atOnce } from '../breathe.js';
+import { half as parked } from '../world/halfup.js';
 
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 // How full the streets are over the day, as a share of the level's usual number of cars: [hour, share].
@@ -287,7 +288,7 @@ export class Flow {
   fits(e, dir, wired) {
     if (!e.main || e.cls > 4 || (wired ? !e.wire : e.cls > 2 && !e.wire && !e.bus) || !this.lanes(e, dir).n) return false;
     const room = e.free[1] - e.free[0] + 2;
-    return e.one ? room > 3.5 : room > 6.3;
+    return e.one ? room > 3.5 : room > (parked(e.kerbside) || parked(e.kerbleft) ? 5.3 : 6.3); // beside cars half on the pavement they come through slowly, as real ones do
   }
   /** How far a bus that is in this street can still go, up to 700 metres, and the same for a trolley under its wires. 0 where it would sooner or later come to a street with no way out for it. */
   reach(e, dir, wired) {
@@ -1355,7 +1356,7 @@ export class Flow {
       const to = c.spot - c.s, bus = long(c.kind);
       wish = Math.min(wish, Math.sqrt((bus ? GENTLE : 3) * Math.max(to, 0)) + 0.3);
       if (to < -3 || (c.left -= dt) < 0 || (bus && c.pass !== null)) bus ? this.served(c) : (c.halt = 0); // did not work out
-      else if (to < 0.4 || (to < 4 && c.v < 0.4)) (c.halt = REST), (c.left = bus ? STAY[0] + Math.random() * (STAY[1] - STAY[0]) : 40 + Math.random() * 50), bus && this.called.push(c), (c.heard = c.before = -99), (c.reply = 0);
+      else if (to < 0.4 || (to < 4 && c.v < 0.4 && c.s > c.len / 2)) (c.halt = REST), (c.left = bus ? STAY[0] + Math.random() * (STAY[1] - STAY[0]) : 40 + Math.random() * 50), bus && this.called.push(c), (c.heard = c.before = -99), (c.reply = 0); // a little short of it will do, but not with its tail in the junction
     }
 
     // a motorcycle does not wait behind the others: it rides between them, to the front, and is in its lane again when nobody is beside it

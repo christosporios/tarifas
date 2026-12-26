@@ -6,6 +6,7 @@ globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { Fares, RANKS } = await import('./fares.js');
+const { gaps } = await import('../world/halfup.js');
 
 /** An empty cab on a plain where a street is wherever one looks for it. done: rides so far. */
 function cab(done, state = 'free') {
@@ -40,6 +41,13 @@ test('those left over from the first search do not make the second one easy', ()
   for (const x of [100, 200, 300, 350, 400, 450, 500]) f.hail.push({ x, z: 0, h: 0, wave: 0 });
   f.update(0.05);
   assert.deepEqual(f.hail.map((p) => p.x), [100, 200, 500], 'only as many as there should be, or near enough to be seen');
+});
+test('where cars are parked half on the pavement they wait where there is a gap between them', () => {
+  const e = { i: 7, len: 240, name: 1, cls: 3, one: 0, fwd: [2], kerbside: 1.3, kerbleft: 1.3, sides: [[0, 0, 1, 1], [0, 0, 1, 1]] }, f = cab(20), at = new Set();
+  f.g.nav = { nearest: (x, z) => ({ e, s: 20 + Math.random() * 200, x, z }), at: () => [0, 0, 1, 0], names: {}, shut: { off: () => false } };
+  f.g.people.side = (_, s, side) => (at.add(`${side} ${s}`), [s, side, 1, 0]);
+  for (let k = 0; k < 200; k++) f.hail.length = 0, f.addHailer(0, 5);
+  assert.deepEqual([...at].sort(), [1, -1].flatMap((side) => gaps(e, side).map((s) => `${side} ${s}`)).sort());
 });
 test('the yellow «Ταξί!» stands over whoever waves, at every rank', () => {
   const camera = { position: { x: 0, y: 1.4, z: 0 }, matrixWorld: { elements: [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0] }, projectionMatrix: { elements: [1, 0, 0, 0, 0, 1] } }; // it looks along x, as the cab does

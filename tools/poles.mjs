@@ -1,6 +1,6 @@
 // The wooden poles that carry electricity and telephone along the streets of a city, quiet ones and main ones. PLACE.poles says on how many of them.
 //   [CITY_ID=thessaloniki] node tools/poles.mjs       after the map, some seconds. Writes src/cities/<id>/poles.bin. tools/pieces.mjs cuts it into squares of two kilometres (`squares`), which src/world/poles.js reads
-// They stand at the kerb of one side of a street, one behind another through its junctions, where nothing else stands and not before a door. Where two rows come near each other a cable
+// They stand at the kerb of one side of a street, one behind another through its junctions, where nothing else stands and not before a door. Parked cars with two wheels up make room for them: run tools/halfup.mjs after it. Where two rows come near each other a cable
 // joins them. They are made up: OpenStreetMap has none. How many there are is counted in photos of 82 places in Athens (26 Dec 2026): a pole in sight in 2 of 8 within two kilometres
 // of Syntagma, in 7 of 18 up to four, and in 39 of 58 further out, on main streets as often as on small ones.
 import fs from 'node:fs';
@@ -9,7 +9,6 @@ import { PLACE } from './cities/index.mjs';
 import { CHUNK, Hash, X0, Z0, fromSteps, pointInRing, rnd } from './geo.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { chains, everything } from './dividers.mjs';
-import { HALF, up } from '../src/world/halfup.js';
 import { block, OUTS, TIE, WIDER } from '../src/world/poles.js';
 import * as works from '../src/world/works.js';
 import * as yards from '../src/world/yards.js';
@@ -22,20 +21,19 @@ const CLEAR = 0.45, HIGH = 5.4; // how far cables stay from the walls of houses 
 const LEDGE = 0.15; // and from balconies
 const BESIDE = [[0, 0], [0, 0.5], [0.3, 0], [-0.3, 0]]; // metres along the street and away from it: where no house and no balcony is
 export const DOOR = [0.9, 4];
-const LONG = 2.35, RAIL = 2.4; // metres that stay free to each side of a front door and before it, half a car, and from the middle of a tram's track
+const RAIL = 2.4; // metres that stay free to each side of a front door and before it, and from the middle of a tram's track
 const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array }, where = (x, z) => `${floor((x - X0) / CHUNK)}_${floor((z - Z0) / CHUNK)}`;
 
-/** What stands on the pavements, how much room it takes, the houses with their balconies and front doors, the cars with two wheels up, and whether a place is on the map. */
+/** What stands on the pavements, how much room it takes, the houses with their balconies and front doors, and whether a place is on the map. Not the cars with two wheels up: they come after the poles. */
 export function standing(nav) {
-  const things = new Hash(6), houses = new Hash(20), doors = new Hash(8), cars = new Hash(8), files = new Map(), put = (x, z, r) => things.insert(x - r, z - r, x + r, z + r, [x, z, r]);
+  const things = new Hash(6), houses = new Hash(20), doors = new Hash(8), files = new Map(), put = (x, z, r) => things.insert(x - r, z - r, x + r, z + r, [x, z, r]);
   for (const name of FOLDERS) for (const f of fs.readdirSync(inPublic(`${name}/c`))) if (!files.has(f)) files.set(f, `${name}/c/${f}`); // the first is the one that people see
   for (const [name, path] of files) {
     const buf = fs.readFileSync(inPublic(path)), n = buf.readUInt32LE(0), head = JSON.parse(buf.subarray(4, 4 + n)), [i, j] = name.split(/[_.]/).map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
     const s = (k) => { const e = head.s[k]; return e ? new T[e[0]](buf.buffer.slice(buf.byteOffset + 4 + n + e[1], buf.byteOffset + 4 + n + e[1] + e[2] * T[e[0]].BYTES_PER_ELEMENT)) : []; };
     for (const [k, step, r] of [['trees', 4, 0.9], ['lamps', 4, 1.6], ['signals', 5, 1.2], ['stuff', 4, 0.75]]) { const A = s(k); for (let p = 0; p < A.length; p += step) put(ox + A[p] * Q, oz + A[p + 1] * Q, r); }
     for (const [k, r] of [['kiosks', 3.2], ['traffic', 0.7], ['signs', 0.7], ['halts', 3.4]]) for (const [x, z] of head[k] || []) put(ox + x * Q, oz + z * Q, r);
-    const C = s('cars'), F = s('fences');
-    for (let p = 0; p < C.length; p += 4) if (up(C[p + 3])) { const x = ox + C[p] * Q, z = oz + C[p + 1] * Q; cars.insert(x - 3, z - 3, x + 3, z + 3, [x, z, cos(C[p + 2] / 1000), sin(C[p + 2] / 1000)]); }
+    const F = s('fences');
     const lines = [...yards.walls(i, j), ...works.walls(i, j)];
     for (let p = 0; p < F.length; p += 6) lines.push([ox + F[p] * Q, oz + F[p + 1] * Q, ox + F[p + 2] * Q, oz + F[p + 3] * Q]);
     for (const [ax, az, bx, bz] of lines) for (let l = hypot(bx - ax, bz - az), m = ceil(l / 0.5), k = 0; k <= m; k++) put(ax + ((bx - ax) * k) / (m || 1), az + ((bz - az) * k) / (m || 1), 0.1);
@@ -65,7 +63,7 @@ export function standing(nav) {
     fromSteps(p); // centimetres
     for (let k = 2; k < p.length; k += 2) for (let l = hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]) / 100, m = ceil(l / 2), q = 0; q < m; q++) put((p[k - 2] + ((p[k] - p[k - 2]) * q) / m) / 100, (p[k - 1] + ((p[k + 1] - p[k - 1]) * q) / m) / 100, RAIL);
   }
-  return { things, houses, doors, cars, here: (x, z) => files.has(`${where(x, z)}.bin`) };
+  return { things, houses, doors, here: (x, z) => files.has(`${where(x, z)}.bin`) };
 }
 /** Where a front has its balconies, from bay b0 up to b1 of n, and its door: as `wallPlan` in chunk.worker.js. */
 function plan(style, levels, seed, l) {
@@ -82,7 +80,7 @@ function plan(style, levels, seed, l) {
 
 /** The rows: { side, out, at: [[x, z], ...] } in metres, each pole tied to the one before it. side: 1 if the street is to the left of who goes along them (x east, z south), else -1. out: how far towards
     the street the cables hang, one of OUTS: in narrow streets they are held clear of the balconies. And the ties: { tie: true, at: [[x, z], [x, z]] }, a cable from the end of one row to a pole of another. */
-export function rows(nav, { things, houses, doors, cars, here }) {
+export function rows(nav, { things, houses, doors, here }) {
   const out = [], fit = (e) => e?.main && e.cls <= 5 && !e.wire && e.walk >= 0.9 && e.len > 1, streets = new Map();
   for (const e of nav.edges) if (fit(e)) (streets.get(e.name) ?? streets.set(e.name, []).get(e.name)).push(e);
   /** How far a place is from the asphalt of the nearest street, and from any that is not `own`. */
@@ -97,7 +95,6 @@ export function rows(nav, { things, houses, doors, cars, here }) {
     return [all, other];
   };
   const free = (x, z, r) => [...things.query(x - r, z - r, x + r, z + r)].every((t) => hypot(t[0] - x, t[1] - z) > t[2] + r)
-    && [...cars.query(x, z, x, z)].every(([a, b, c, s]) => abs((x - a) * c + (z - b) * s) > LONG + r || abs((z - b) * c - (x - a) * s) > HALF + r)
     && [...doors.query(x, z, x, z)].every(([a, b, c, s]) => abs((x - a) * c + (z - b) * s) > DOOR[0] || abs((z - b) * c - (x - a) * s) > DOOR[1]);
   const inside = (x, z, low = 0, ledges = true) => [...houses.query(x, z, x, z)].some((h) => h.high > low && (ledges || !h.ledge) && pointInRing(x, z, h.ring));
   /** Nothing in the way of a cable from a to b, nor right beside it. out: how far to the left of that it hangs. */

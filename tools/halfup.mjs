@@ -1,33 +1,40 @@
-// Narrow streets where no car fits at the kerb: in Athens people leave them there all the same, with two wheels up on the pavement. This finds the streets with room for that, and a place for each car.
+// In Athens people leave their cars on both sides of a street, and where it is too narrow for that, with two wheels up on the pavement. This finds the streets with room for it, also avenues, and a place for each car.
 // It works on the map as it is, and may run as often as one likes: it first takes away the cars it put there before.  node tools/halfup.mjs
-//   graph.json               `parked cars dm` of those streets, so that the lanes keep off them: for the page and the city server
-//   c/*.bin                  the cars, among the others (their number says that they stand like that, see src/world/halfup.js)
-// Run it after tools/build-map.mjs, tools/levels.mjs, tools/dividers.mjs and tools/poles.mjs.
+//   graph.json               `parked cars dm` of those streets, so that the lanes keep off them: for the page and the city server. Its digits: dm on the right, 100 times those on the left, and MOVED
+//   c/*.bin                  the cars, among the others (their number says that they stand like that, see src/world/halfup.js), and the lines between the lanes, which move over with them
+// Run it after tools/build-map.mjs, tools/levels.mjs, tools/dividers.mjs and tools/poles.mjs, and tools/avenues.mjs after it.
 // Of all parked cars, also of those at the kerb, it takes away the few beside which no cab gets through, because a house on the map stands on the road.
-// Only the right-hand side, and only where whoever drives still gets through: the cars take TAKES metres of the road. In a two-way street with less than BOTH left, two cars could not pass each other, so it stays as it is.
+// Only where whoever drives still gets through: no lane gets lost, and none narrower than `need` says. In a two-way street with less than BOTH left, two cars could not pass each other, so it stays as it is.
+// Photographs of 82 places in Athens (26 Dec 2026) had cars on both sides at 54 of 100, and on avenues at least on one side at 74.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { ROADS } from '#here';
 import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
 import { liftAt } from '../src/game/decks.js';
 import { Flow } from '../src/game/flow.js';
-import { Nav } from '../src/game/nav.js';
+import { beside, kerbs, Nav } from '../src/game/nav.js';
 import { SHEETS } from '../src/game/sheets.js';
 import { closing } from '../src/game/shut.js';
 import { SPOTS } from '../src/game/check.js';
 import { read as poles } from '../src/world/poles.js';
 import { walls as fences } from '../src/world/yards.js';
-import { FAR, HALF, IN, TAKES, UP, up } from '../src/world/halfup.js';
+import { GONE, HALF, LEFT, STANDS, UP, gaps, gone, half, up, wide } from '../src/world/halfup.js';
 import { FOLDERS, inCity, inPublic, whole as everything } from './whole.mjs';
 
 const read = (f) => JSON.parse(fs.readFileSync(inPublic(f), 'utf8'));
 const Q = 50, LONG = 2.35; // stored units per metre, and half of a car's length
-const ONE = 3.3, BOTH = 4.2; // metres that have to stay free in a one-way street, and in a two-way one
+const ONE = 3.2, BOTH = 4.2; // metres that have to stay free in a one-way street, and in a two-way one
+const MAIN = 5, AVENUE = [3.6, 2.7, 5.4]; // the same in a main street with two directions, where buses meet. On an avenue and under the wires of the trolleys, where buses have to fit in as before (`fits` in flow.js): with one lane, for each of several, and with two directions
+const FAST = 60, MOVED = 10000; // km/h: nobody parks where they drive faster. In graph.json: cars at the kerb have gone from the right-hand side for those that stand half up now
+const STAND = 7, KIOSK = 5; // metres to each side of a well-known place, and of a kiosk, where nobody parks
 const PASS = 1.05, CORNER = 1.2, WALL = 0.1, LINE = 1.2; // metres from a car to the middle of whoever drives past, or turns the corner, to a wall, and to a zebra or a stop line
 const ASIDE = 1.2; // metres that the lanes, moved to the left, still have to keep from the walls, trees and other cars there: a cab is 0.88 to each side
 const STOP = 9, RAMP = 25, TRACK = 3.4; // metres from a bus stop, along the street from the foot of a ramp, and from the middle of a tram's way
 const WAY = 1.95; // metres beside a parked car up to the first house or tree: a cab takes 1.76
 const BEND = 0.17; // radians: more than that within a car's length and it would stick out
 const REACH = [0.75, 0.7, 0.6, 0.5, 0.5, 0.9, 0.12, 0.25, 0.25]; // how far a scooter, a bin and so on reaches from its middle, see `stuff` in chunk-worker.mjs
+const PAIRS = [0, 0, 0.9, 0.9, 0.9]; // in how many of the streets with room for it they stand on both sides, by class
+const RAILED = new Map(ROADS.narrow); // streets with a guard rail, see nav.js
 const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
 
 // ---------------------------------------------------------------- the pieces of the map
@@ -67,13 +74,13 @@ export class Town {
       const c = open(this.files.get(k)[0]), { s } = c, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, things = [], cars = [], put = (a, n, f) => { for (let q = 0; q < (a?.length || 0); q += n) f(ox + a[q] / Q, oz + a[q + 1] / Q, q); };
       put(s.trees, 4, (x, z) => things.push([x, z, 0.35]));
       put(s.stuff, 4, (x, z, q) => things.push([x, z, REACH[s.stuff[q + 3]]]));
-      put(s.lamps, 4, (x, z, q) => s.lamps[q + 3] !== 2 && things.push([x, z, 0.2])); // 2: on a wall
+      put(s.lamps, 4, (x, z, q) => s.lamps[q + 3] !== 2 && things.push([x, z, 0.15])); // 2: on a wall
       put(s.signals, 5, (x, z) => things.push([x, z, 0.4]));
       for (const { x, z } of this.poles) if (x >= ox && z >= oz && x < ox + CHUNK && z < oz + CHUNK) things.push([x, z, 0.2]);
       for (const h of c.halts || []) things.push([ox + h[0] / Q, oz + h[1] / Q, STOP - LONG]);
-      for (const h of c.kiosks || []) things.push([ox + h[0] / Q, oz + h[1] / Q, 2.6]);
-      put(s.mark, 6, (x, z, q) => { if (s.mark[q + 5] === 0) for (const t of [0, 0.5, 1]) things.push([x + ((s.mark[q + 2] - s.mark[q]) / Q) * t, z + ((s.mark[q + 3] - s.mark[q + 1]) / Q) * t, LINE]); });
-      put(s.cars, 4, (x, z, q) => up(s.cars[q + 3]) || cars.push([x, z, Math.cos(s.cars[q + 2] / 1000), Math.sin(s.cars[q + 2] / 1000)]));
+      for (const h of c.kiosks || []) things.push([ox + h[0] / Q, oz + h[1] / Q, KIOSK]);
+      put(s.mark, 6, (x, z, q) => { if (s.mark[q + 5] === 0 && s.mark[q + 4] > 30) for (const t of [0, 0.5, 1]) things.push([x + ((s.mark[q + 2] - s.mark[q]) / Q) * t, z + ((s.mark[q + 3] - s.mark[q + 1]) / Q) * t, LINE]); });
+      put(s.cars, 4, (x, z, q) => up(s.cars[q + 3]) || cars.push(Object.assign([x, z, Math.cos(s.cars[q + 2] / 1000), Math.sin(s.cars[q + 2] / 1000)], { off: gone(s.cars[q + 3]) }))); // off: it has gone, see `clear`
       const walls = new Hash(12), B = s.bld || [];
       for (let q = 0; q < B.length; ) {
         const rings = B[q + 5];
@@ -101,7 +108,7 @@ export class Town {
       if (!p) continue;
       for (const w of p.walls.query(x - R, z - R, x + R, z + R)) d = Math.min(d, far(x, z, [w[0], w[1]], [w[2], w[3]]));
       for (const [a, b, r] of p.near.query(x - R, z - R, x + R, z + R)) if (r < 1) d = Math.min(d, Math.hypot(a - x, b - z) - r);
-      for (const [a, b, c, s] of p.stand.query(x - R, z - R, x + R, z + R)) d = Math.min(d, Math.hypot(Math.max(0, Math.abs((x - a) * c + (z - b) * s) - LONG), Math.max(0, Math.abs((z - b) * c - (x - a) * s) - HALF)));
+      for (const { 0: a, 1: b, 2: c, 3: s, off } of p.stand.query(x - R, z - R, x + R, z + R)) if (!off) d = Math.min(d, Math.hypot(Math.max(0, Math.abs((x - a) * c + (z - b) * s) - LONG), Math.max(0, Math.abs((z - b) * c - (x - a) * s) - HALF)));
     }
     return d;
   }
@@ -114,7 +121,7 @@ export class Town {
       if (!p) { if (k === `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`) return false; continue; } // nothing is drawn there
       for (const [a, b, r] of p.near.query(x - R, z - R, x + R, z + R)) if (Math.abs((a - x) * dx + (b - z) * dz) < LONG + r && Math.abs((b - z) * dx - (a - x) * dz) < HALF + r) return false;
       for (const w of p.walls.query(x - R, z - R, x + R, z + R)) if (cuts(w, x, z, dx, dz)) return false;
-      if (p.cars.some(([a, b]) => Math.abs(a - x) < 5 && Math.abs(b - z) < 5 && Math.hypot(a - x, b - z) < 2 * LONG + 0.1)) return false;
+      if (p.cars.some(({ 0: a, 1: b, off }) => !off && Math.abs(a - x) < 5 && Math.abs(b - z) < 5 && Math.hypot(a - x, b - z) < 2 * LONG + 0.1)) return false;
     }
     return true;
   }
@@ -159,35 +166,49 @@ function kept(nav) {
   for (const n of SPOTS.keys()) { const o = nav.checks.place(0, n, 0, 0); if (o?.e) out.add(o.e); }
   return out;
 }
-/** May cars stand like that in this street? As far as one can tell without looking at what is in it. */
-export function fits(e, busy) {
-  if (e.cls < 3 || e.cls > 4 || e.bus || e.wire || e.up || busy?.has(e) || e.len < 16 || e.fwd.length > 1) return false;
-  if (e.kerbside && e.kerbside !== TAKES) return false; // they stand at the kerb
-  const wide = 2 * e.hw;
-  if (!e.kerbside && wide >= (e.cls === 4 ? 6.2 : 7.6)) return false; // here, too: as in `lanesOf` of nav.js
-  return wide - TAKES >= (e.one ? ONE : BOTH) && rnd(e.name || e.i, 73) < 0.94; // and in a few streets nobody does it
+/** What is there without us: metres that cars at the kerb take on the right and on the left. */
+const before = (e) => { const [r, l] = kerbs(e); return [e.first || r, l]; };
+/** How cars may stand there besides, the best first: [on the right, on the left, whether those at the right-hand kerb go], each in metres of the road, or 0 for as it is. As far as one can tell without looking at what is in the street. */
+export function ways(e, busy) {
+  if (e.cls > 4 || e.up || e.bus || busy?.has(e) || e.len < 16 || e.speed > FAST || !e.cls || RAILED.has(e.i)) return [];
+  if (rnd(e.name || e.i, 73) >= 0.94) return []; // and in a few streets nobody does it
+  const road = 2 * e.hw, n = e.fwd.length, [R, L] = before(e), big = e.cls < 3;
+  if (e.wire && e.cls > 3) return []; // trolley buses need all of it
+  const long = big || e.wire, need = e.one ? (n > 1 ? n * AVENUE[1] : long ? AVENUE[0] : ONE) : long ? AVENUE[2] : e.cls === 3 ? MAIN : BOTH, [some, more, most] = STANDS.keys();
+  /** What each of so many rows can take beside so much, the most first. */
+  const row = (rows, beside = 0) => (e.cls > 3 ? [some] : big || n > 1 ? [most, more] : [most, more, some]).filter((m) => road - rows * m - beside >= need - 1e-6);
+  // the left side of a one-way street is mostly another one, but on an avenue it is the island in the middle
+  // and there people walk everywhere, so there has to be room left for them
+  const right = !big || beside(e.sides[0]), left = big ? beside(e.sides[1]) : !e.one || e.cls === 4 || beside(e.sides[1]);
+  if (R && L) return [];
+  const two = left && right ? row(2) : [], one = left ? row(1, R) : [];
+  if (R) return one.length ? one.map((m) => [0, m]) : two.map((m) => [m, m, true]);
+  // on an avenue nobody leaves a car on the left alone
+  return [...(rnd(e.name || e.i, 74) < PAIRS[Math.min(4, Math.max(2, e.cls))] ? two.map((m) => [m, m]) : []), ...(right ? row(1).map((m) => [m, 0]) : []), ...(left && !big ? one.map((m) => [0, m]) : [])];
 }
-/** The cars of a street, with their lanes already where they will be: [x, z, heading]. */
-function along(nav, flow, town, rails, e) {
-  const ends = [e.a, e.b].flatMap((n) => bends(nav, flow, e, n)), lanes = [1, -1].flatMap((dir) => all(flow, e, dir).flatMap((L) => points(L))), out = [], others = [];
-  const ramp = [e.a, e.b].map((n) => nav.nodes[n].all.some((o) => o.up?.some((v) => Math.abs(v) > 0.3)) && RAMP);
+/** The cars of one side of a street, with the lanes already where they will be: [x, z, heading, number]. side: 1 the right, -1 the left. */
+function along(nav, flow, town, rails, e, side, keep) {
+  const ends = [e.a, e.b].flatMap((n) => bends(nav, flow, e, n)), lanes = [1, -1].flatMap((dir) => all(flow, e, dir).flatMap((L) => points(L))), out = [], others = [], takes = side > 0 ? e.kerbside : e.kerbleft;
+  const ramp = [e.a, e.b].map((n) => nav.nodes[n].all.some((o) => o.up?.some((v) => Math.abs(v) > 0.3)) && RAMP), salt = side > 0 ? 0 : 1000, room = wide(e) / 2 + LONG, open = gaps(e, side), from = e.cls < 3 ? 10 : 5;
   for (const { e: o } of nav.hash.query(...box(e, 8))) if (o !== e && !others.includes(o)) others.push(o);
   const off = (x, z) => { let d = 99; for (const o of others) for (let k = 1; k < o.pts.length; k++) d = Math.min(d, far(x, z, o.pts[k - 1], o.pts[k]) - o.hw); return d; };
   const M = TRACK + LONG, track = (x, z) => [...rails.query(x - M, z - M, x + M, z + M)].some(([a, b]) => Math.hypot(a - x, b - z) < M);
-  for (let d = 5, n = 0; d < e.len - 5; n++) {
-    const q = rnd(e.i, n, 77), [mx, mz, dx, dz] = nav.at(e, d), more = 0.05 - 0.1 * q;
+  for (let d = from, n = 0; d < e.len - from; n++) {
+    const q = rnd(e.i, n, 77 + salt), [mx, mz, dx, dz] = nav.at(e, d), more = 0.05 - 0.1 * q;
     // where the houses come too close to the kerb it stands further out
     let x = 0, z = 0;
     const ok = !(ramp[0] && d < RAMP) && !(ramp[1] && e.len - d < RAMP)
+      && open.every((s) => Math.abs(s - d) > room)
       && [-1, 1].every((s) => { const [, , ax, az] = nav.at(e, d + s * (LONG + 0.4)); return Math.abs(ax * dz - az * dx) < BEND; })
-      && (e.one ? [IN, FAR] : [IN]).some((o) => ((o -= e.hw + more), (x = mx + dz * o), (z = mz - dx * o), town.room(x, z, dx, dz)))
+      && STANDS.get(takes).slice(0, e.one ? 2 : 1).some((o) => ((o = side * (e.hw + more - o)), (x = mx - dz * o), (z = mz + dx * o), town.room(x, z, dx, dz)))
       && [-LONG, 0, LONG].every((u) => off(x + dx * u, z + dz * u) > 1.6)
       && clear(ends, CORNER, x, z, dx, dz) && clear(lanes, PASS, x, z, dx, dz)
-      && !track(x, z);
+      && !track(x, z) && !keep.some(([a, b]) => Math.hypot(a - x, b - z) < STAND + LONG);
     if (!ok) { d += 0.6; continue; }
     if (q < 0.13) { d += 3 + q * 22; continue; } // somebody has just left
-    out.push([x, z, Math.atan2(dz, dx) + (rnd(e.i, n, 78) - 0.5) * 0.035, Math.floor(rnd(e.i, n, 79) * 1000)]);
-    d += 2 * LONG + 0.35 + 0.7 * rnd(e.i, n, 80);
+    const back = side < 0 && !e.one; // there they drive the other way
+    out.push([x, z, Math.atan2(dz, dx) + (back ? Math.PI : 0) + (rnd(e.i, n, 78 + salt) - 0.5) * 0.035, Math.floor(rnd(e.i, n, 79 + salt) * 1000) + (side < 0 && e.one ? LEFT : UP)]);
+    d += 2 * LONG + 0.35 + 0.7 * rnd(e.i, n, 80 + salt);
   }
   return out;
 }
@@ -209,53 +230,120 @@ export function bends(nav, flow, e, node) {
 export const least = (nav, flow, town, e) => Math.min(...[1, -1].flatMap((dir) => all(flow, e, dir).flatMap(points)).concat(bends(nav, flow, e, e.a), bends(nav, flow, e, e.b)).map(([x, z]) => town.gap(x, z)));
 
 export const whole = () => { const w = everything(); return new Nav().read(w.graph, w.places).serve(w.stops); };
+/** Where the lines between the lanes of a street are, metres to the right of its middle: as tools/chunk-worker.mjs painted them, and moved over by the cars. */
+export function lines(e) {
+  if (e.cls > 3) return [];
+  const [r, l] = kerbs(e), R = half(e.kerbside) ? e.kerbside : r, L = e.kerbleft || l, free = 2 * e.hw - R - L, shift = (L - R) / 2, n = e.one ? e.fwd.length : 2, lane = Math.min(free / n, 3.6);
+  return e.one ? Array.from({ length: n - 1 }, (_, k) => shift + (k + 1 - n / 2) * lane) : [shift];
+}
+/** Our cars gone, and the streets as they were before. Returns where their lines are. */
+export function undo(nav, town) {
+  const painted = new Map();
+  for (const e of nav.edges) {
+    e.first = half(e.kerbside) ? (e.moved && !kerbs(e)[0] ? 1.9 : 0) : e.kerbside;
+    if (!half(e.kerbside) && !e.kerbleft) continue;
+    painted.set(e, lines(e));
+    (e.kerbside = e.first), (e.kerbleft = 0), (e.moved = false), (e.ways = null), nav.lanesOf(e);
+  }
+  for (const k of town.files.keys()) for (const c of town.piece(...k.split('_').map(Number)).cars) c.off = false;
+  return painted;
+}
 /** All of them: which streets, and by street where each car stands. */
 export function halfUp(nav = whole(), town = new Town()) {
-  const busy = kept(nav), some = [], cars = new Map();
-  const park = (e, m) => { (e.kerbside = m), (e.ways = null), nav.lanesOf(e); };
-  for (const e of nav.edges) {
-    if (e.kerbside === TAKES) park(e, 0);
-    if (fits(e, busy)) some.push(e);
+  const painted = undo(nav, town), busy = kept(nav), cars = new Map(), at = new Map(), kerb = new Map(), P = nav.places;
+  const park = (e, [r, l, go] = [0, 0]) => {
+    (e.kerbside = r || (go ? 0 : e.first)), (e.kerbleft = l), (e.moved = !!go), (e.ways = null), nav.lanesOf(e);
+    for (const c of kerb.get(e) || []) c.off = !!go;
+  };
+  // whose are the cars at the kerb on the right
+  for (const k of town.files.keys()) for (const c of town.piece(...k.split('_').map(Number)).cars) {
+    const q = nav.nearest(c[0], c[1], 9, (e) => e.cls < 6 && !e.up);
+    if (!q || !ways(q.e, busy)[0]?.[2]) continue;
+    const [mx, mz, dx, dz] = nav.at(q.e, q.s), o = (c[1] - mz) * dx - (c[0] - mx) * dz;
+    if (o > q.e.hw - 1.4 && Math.abs(c[2] * dz - c[3] * dx) < 0.2) (kerb.get(q.e) || kerb.set(q.e, []).get(q.e)).push(c);
   }
-  // whoever drives must not get closer to a house on the left than before, or not so that it matters
-  const before = new Flow(nav, 0), was = new Map(some.map((e) => [e, least(nav, before, town, e)]));
-  for (const e of some) park(e, TAKES);
-  for (let look = [...some]; look.length; ) {
+  const start = new Flow(nav, 0), was = new Map(), lanes = new Map();
+  for (const e of nav.edges) { const w = ways(e, busy); if (w.length) at.set(e, w), was.set(e, least(nav, start, town, e)), lanes.set(e, e.fwd.length); }
+  // no lane may get lost, nor whoever drives come closer to a house than before, or not so that it matters: then the next best way of parking there, and at last none
+  const next = (e) => { const w = at.get(e); w.shift(); park(e, w[0]); if (!w.length) at.delete(e); };
+  for (const [e, w] of at) { park(e, w[0]); while (at.has(e) && e.fwd.length !== lanes.get(e)) next(e); }
+  for (let look = [...at.keys()]; look.length; ) {
     const now = new Flow(nav, 0), tight = new Set(look.filter((e) => least(nav, now, town, e) < was.get(e) - 0.02));
-    for (const e of tight) park(e, 0), was.delete(e);
-    look = [...was.keys()].filter((e) => [e.a, e.b].some((n) => nav.nodes[n].all.some((o) => tight.has(o)))); // for these the way round the corner is another one now
+    for (const e of tight) do next(e); while (at.has(e) && e.fwd.length !== lanes.get(e));
+    look = [...at.keys()].filter((e) => tight.has(e) || [e.a, e.b].some((n) => nav.nodes[n].all.some((o) => tight.has(o)))); // for these the way round the corner is another one now
   }
-  const flow = new Flow(nav, 0), rails = tracks(nav);
-  for (const e of was.keys()) { const l = along(nav, flow, town, rails, e).filter(([x, z, h]) => town.passed(nav, x, z, h)); if (l.length) cars.set(e, l); }
-  return { nav, cars, town };
+  const flow = new Flow(nav, 0), rails = tracks(nav), keep = [...P.famous.map((f) => [f[2] / 10, f[3] / 10]), ...P.landmarks.map((f) => [f[4] / 10, f[5] / 10])], near = new Hash(50);
+  for (const k of keep) near.insert(k[0], k[1], k[0], k[1], k);
+  const empty = [], cornered = (some) => [...new Set(some.flatMap((e) => [e.a, e.b].flatMap((n) => nav.nodes[n].all)))].filter((o) => cars.has(o));
+  for (const e of [...at.keys()]) {
+    const free = [...near.query(...box(e, 12))], l = [[1, e.kerbside], [-1, e.kerbleft]].flatMap(([side, takes]) => (half(takes) ? along(nav, flow, town, rails, e, side, free) : [])).filter(([x, z, h]) => town.passed(nav, x, z, h));
+    if (l.length) cars.set(e, l);
+    else empty.push(e), park(e);
+  }
+  // where no car found a place the lanes are as before, and with them the way round the corner into the next street
+  for (let look = cornered(empty); look.length; ) {
+    const now = new Flow(nav, 0), tight = look.filter((e) => least(nav, now, town, e) < was.get(e) - 0.02);
+    for (const e of tight) cars.delete(e), park(e);
+    look = cornered(tight);
+  }
+  return { nav, cars, town, painted };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { nav, cars, town } = halfUp(), by = new Map(), dm = Math.round(TAKES * 10);
+  const { nav, cars, town, painted } = halfUp(), by = new Map(), piece = (x, z) => [Math.floor((x - X0) / CHUNK), Math.floor((z - Z0) / CHUNK)], sum = {};
   let count = 0, km = 0;
   for (const [e, l] of cars) {
     km += e.len / 1000;
+    const kind = `${e.cls < 3 ? 'avenues' : e.cls === 3 ? 'main' : 'small'}, ${e.kerbleft && (e.kerbside || kerbs(e)[0]) ? 'both sides' : 'one side'}`;
+    sum[kind] = (sum[kind] || 0) + e.len / 1000;
     for (const [x, z, h, v] of l) {
-      const i = Math.floor((x - X0) / CHUNK), j = Math.floor((z - Z0) / CHUNK), k = `${i}_${j}`;
-      (by.get(k) || by.set(k, []).get(k)).push(Math.round((x - X0 - i * CHUNK) * Q), Math.round((z - Z0 - j * CHUNK) * Q), Math.round(Math.atan2(Math.sin(h), Math.cos(h)) * 1000), v + UP), count++;
+      const [i, j] = piece(x, z), k = `${i}_${j}`;
+      (by.get(k) || by.set(k, []).get(k)).push(Math.round((x - X0 - i * CHUNK) * Q), Math.round((z - Z0 - j * CHUNK) * Q), Math.round(Math.atan2(Math.sin(h), Math.cos(h)) * 1000), v), count++;
     }
   }
-  let changed = 0, gone = 0;
+  // the lines between the lanes
+  const moved = new Hash(40);
+  for (const e of new Set([...painted.keys(), ...cars.keys()])) {
+    const to = lines(e), from = painted.get(e) || (() => { const { kerbside, kerbleft } = e; (e.kerbside = 0), (e.kerbleft = 0); const l = lines(e); return (e.kerbside = kerbside), (e.kerbleft = kerbleft), l; })();
+    if (from.length && from.some((v, k) => Math.abs(v - to[k]) > 0.02)) for (let k = 1; k < e.pts.length; k++) moved.insert(...box({ pts: [e.pts[k - 1], e.pts[k]] }, 9), { e, from, to });
+  }
+  /** Where the end of a line goes, or null if it is none of these. */
+  const over = (x, z, u, w) => {
+    let best = null;
+    for (const { e, from, to } of new Set(moved.query(x, z, x, z))) {
+      const q = nav.nearest(x, z, 12, (o) => o === e);
+      if (!q || q.s < 0.5 || q.s > e.len - 0.5) continue;
+      const [mx, mz, dx, dz] = nav.at(e, q.s), o = (z - mz) * dx - (x - mx) * dz;
+      if (Math.abs(u * dz - w * dx) > 0.12) continue;
+      from.forEach((v, k) => { const d = Math.abs(Math.abs(o - v) - (e.cls <= 1 && !e.one ? 0.13 : 0)); if (d < 0.12 && (!best || d < best.d)) best = { d, x: x - dz * (to[k] - v), z: z + dx * (to[k] - v) }; });
+    }
+    return best;
+  };
+  let changed = 0, lost = 0, away = 0, painted2 = 0;
   for (const [k, files] of town.files) for (const f of files) {
-    const c = open(f), was = c.s.cars || [], now = [], [ox, oz] = k.split('_').map((v, n) => [X0, Z0][n] + v * CHUNK);
+    const c = open(f), was = c.s.cars || [], now = [], [i, j] = k.split('_').map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, off = new Set(town.piece(i, j).cars.filter((v) => v.off).map((v) => `${Math.round((v[0] - ox) * Q)} ${Math.round((v[1] - oz) * Q)}`));
     for (let q = 0; q < was.length; q += 4) {
-      if (up(was[q + 3])) continue;
-      if (town.passed(nav, ox + was[q] / Q, oz + was[q + 1] / Q, was[q + 2] / 1000)) now.push(...was.slice(q, q + 4));
-      else gone++;
+      const [x, z, h, v] = was.slice(q, q + 4);
+      if (up(v)) continue;
+      const hid = off.has(`${x} ${z}`), id = gone(v) ? v - GONE : v;
+      if (hid) now.push(x, z, h, id + GONE), away++;
+      else if (town.passed(nav, ox + x / Q, oz + z / Q, h / 1000)) now.push(x, z, h, id);
+      else lost++;
     }
     now.push(...(by.get(k) || []));
-    if (now.length === was.length && now.every((v, q) => v === was[q])) continue;
-    c.s.cars = Int16Array.from(now), write(f, c), changed++;
+    const M = c.s.mark, lined = M && Int16Array.from(M);
+    if (M) for (let q = 0; q < M.length; q += 6) if (M[q + 5] === 0 && (M[q + 4] === 12 || M[q + 4] === 10)) {
+      const [ax, az, bx, bz] = [...M.subarray(q, q + 4)].map((v, n) => (n % 2 ? oz : ox) + v / Q), l = Math.hypot(bx - ax, bz - az) || 1, a = over(ax, az, (bx - ax) / l, (bz - az) / l), b = a && over(bx, bz, (bx - ax) / l, (bz - az) / l);
+      if (b) lined.set([a.x - ox, a.z - oz, b.x - ox, b.z - oz].map((v) => Math.round(v * Q)), q), painted2++;
+    }
+    if (now.length === was.length && now.every((v, q) => v === was[q]) && (!M || lined.every((v, q) => v === M[q]))) continue;
+    c.s.cars = Int16Array.from(now), M && (c.s.mark = lined), write(f, c), changed++;
   }
   // the streets: those of the centre are in its own file, and those at the border in both
-  const has = new Set([...cars.keys()].map((e) => e.i)), set = (row, i) => { if (row[11] === dm || has.has(i)) row[11] = has.has(i) ? dm : 0; }, graphs = SHEETS.map((name) => [name, read(`${name}/graph.json`)]);
+  const dm = (v) => Math.round(v * 10), set = (row, i) => { const e = nav.edges[i]; row[11] = dm(e.kerbside) + 100 * dm(e.kerbleft) + (e.moved ? MOVED : 0); }, graphs = SHEETS.map((name) => [name, read(`${name}/graph.json`)]);
   let n = 0;
   for (const [, g] of graphs) g.edges.forEach((row, k) => set(row, n + k)), g.now?.edges.forEach(([i, row]) => set(row, i)), (n += g.edges.length);
   for (const [name, g] of graphs) fs.writeFileSync(inPublic(`${name}/graph.json`), JSON.stringify(g));
-  console.log(count, 'cars in', cars.size, 'streets,', Math.round(km), 'km;', changed, 'pieces of the map changed,', gone, 'cars at the kerb in the way');
+  console.log(count, 'cars in', cars.size, 'streets,', Math.round(km), 'km', Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, Math.round(v)])));
+  console.log(changed, 'pieces of the map changed,', away, 'cars at the kerb gave way to others,', lost, 'were in the way,', painted2, 'lines moved');
 }

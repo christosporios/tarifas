@@ -8,7 +8,7 @@ import { Decks, liftAt, onLevel } from './decks.js';
 import { ROUND } from './agenda.js';
 import { Shut } from './shut.js';
 import { alone, closed, lay } from './tram.js';
-import { FOOT, TAKES } from '../world/halfup.js';
+import { FOOT, half } from '../world/halfup.js';
 
 export const ZEBRA = 26; // metres: shorter streets have none painted at the lights
 // metres from the edge of the junction, or from the middle of a crossing, to the front of the first car that waits
@@ -26,8 +26,14 @@ const into = (list, v, number) => {
   list.splice(k, 0, v);
 };
 /** A pavement on which cars stand with two wheels: people walk between them and the houses, if they fit in there. */
-const beside = (P) => P && P[3] >= FOOT - 0.2 ? [P[0], P[1], Math.max(P[2], FOOT), Math.max(P[3], FOOT)] : null;
+export const beside = (P) => P && P[3] >= FOOT - 0.2 ? [P[0], P[1], Math.max(P[2], FOOT), Math.max(P[3], FOOT)] : null;
 const OF = (o) => o.e.i, OWN = (e) => e.i;
+
+/** Metres of a street that cars take that are parked along the kerb because it is wide enough for them: on the right, and on the left. */
+export function kerbs({ cls, lanes, hw }) {
+  const wide = hw * 2;
+  return cls === 4 ? [wide >= 6.2 ? 2 : 0, wide >= 8.2 ? 2 : 0] : [cls === 3 && !lanes && wide >= 7.6 ? 2 : 0, 0];
+}
 
 export class Nav {
   shut = new Shut(this); // closed streets: none, until somebody says what time it is
@@ -100,8 +106,10 @@ export class Nav {
       const n = pts.length;
       if (n > 1) cum.push(cum[n - 2] + Math.hypot(pts[n - 1][0] - pts[n - 2][0], pts[n - 1][1] - pts[n - 2][1]));
     }
-    const e = { i, a, b, cls, name, one, hw: hw / 10, speed, main, lanes, pts, cum, walk: (walk ?? 15) / 10, kerbside: (park || 0) / 10, sides: sides ? [0, 4].map((k) => (sides[k + 1] ? sides.slice(k, k + 4).map((v) => v / 10) : null)) : [null, null], bus: own & 3, wire: own >> 2, len: cum[cum.length - 1] };
-    if (e.kerbside === TAKES) e.sides[0] = beside(e.sides[0]);
+    const e = { i, a, b, cls, name, one, hw: hw / 10, speed, main, lanes, pts, cum, walk: (walk ?? 15) / 10, kerbside: ((park || 0) % 100) / 10, kerbleft: (Math.floor((park || 0) / 100) % 100) / 10, sides: sides ? [0, 4].map((k) => (sides[k + 1] ? sides.slice(k, k + 4).map((v) => v / 10) : null)) : [null, null], bus: own & 3, wire: own >> 2, len: cum[cum.length - 1] };
+    if (park >= 10000) e.moved = true; // for tools/halfup.mjs: cars at the kerb made room for those
+    if (half(e.kerbside)) e.sides[0] = beside(e.sides[0]);
+    if (half(e.kerbleft)) e.sides[1] = beside(e.sides[1]);
     if (up) (e.up = up.map((v) => v / 100)), (e.sides = e.sides.map((s) => s && this.level(e, s)));
     this.lanesOf(e);
     return e;
@@ -141,14 +149,10 @@ export class Nav {
 
   /** Lane centre offsets (to the right of travel) - mirrors the parking rules in the map builder. */
   lanesOf(e) {
-    const wide = e.hw * 2;
-    let pr = 0, pl = 0;
-    if (e.cls === 4) (pr = wide >= 6.2 ? 2 : 0), (pl = wide >= 8.2 ? 2 : 0);
-    else if (e.cls === 3 && !e.lanes) pr = wide >= 7.6 ? 2 : 0;
-    if (e.kerbside) pr = e.kerbside; // cars left along the right-hand kerb of narrow one-way streets, or half up on the pavement of even narrower ones
+    const wide = e.hw * 2, by = kerbs(e), pr = e.kerbside || by[0], pl = e.kerbleft || by[1]; // cars left along the right-hand kerb of narrow one-way streets, or half up on the pavement
     e.free = [pl + 1 - e.hw, e.hw - pr - 1]; // where the middle of a car fits
     if (e.one) {
-      const free = wide - pr - pl, n = Math.max(1, e.cls > 3 ? 1 : e.lanes || Math.floor(free / 3.1)), lw = Math.min(free / n, 3.6);
+      const free = wide - pr - pl, n = Math.max(1, e.cls > 3 ? 1 : e.lanes || Math.floor(free / (half(pr) || half(pl) ? 2.7 : 3.1))), lw = Math.min(free / n, 3.6);
       e.fwd = Array.from({ length: n }, (_, k) => (pl - pr) / 2 + (k - (n - 1) / 2) * lw);
       e.bwd = [];
       const cut = e.cls <= 2 && RAILED.get(e.i) / 100;

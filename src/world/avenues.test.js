@@ -19,14 +19,14 @@ test('what tools/avenues.mjs wrote belongs to the streets as they are: if not, r
 const PIECES = [...new Set(ARROWS.map(([x, z]) => `${Math.floor((x / 10 - X0) / CHUNK)} ${Math.floor((z / 10 - Z0) / CHUNK)}`))].map((k) => k.split(' ').map((n, m) => [X0, Z0][m] + n * CHUNK));
 test('arrows lie on a street, point along it, and stay in the piece of the map that they are drawn with', () => {
   let n = 0;
+  const off = []; // where two streets meet at a narrow angle the nearest one is not always the one they belong to
   for (const [ox, oz] of PIECES) for (const [x, z, u, v, kind] of arrowsIn(ox, oz)) {
     n++;
     assert.ok(x >= ox && x < ox + CHUNK && z >= oz && z < oz + CHUNK && KINDS[kind].length, `${x} ${z}`);
-    if (n % 9) continue;
     const { e, s } = nav.nearest(x, z, 20, (e) => { const [, , a, b] = nav.at(e, nav.nearest(x, z, 20, (q) => q === e)?.s ?? 0, 1); return Math.abs(a * u + b * v) > 0.95; }), [a, b] = nav.at(e, s, 1);
-    assert.ok(Math.hypot(a - x, b - z) < e.hw - 0.5, `${x} ${z}`);
+    if (Math.hypot(a - x, b - z) > e.hw - 0.5) off.push(`${x} ${z}`);
   }
-  assert.ok(n > 4000 && n < 6000, `${n}`);
+  assert.ok(n > 4000 && n < 6000 && off.length < n / 200, `${n}, and ${off.length} beside their street: ${off.slice(0, 5)}`);
 });
 test('they join the markings of their piece, and nothing is lost', () => {
   const [ox, oz] = PIECES[0], c = { s: { mark: Int16Array.from([1, 2, 3, 4, 12, 1]) } };
