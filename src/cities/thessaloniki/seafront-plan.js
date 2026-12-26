@@ -31,3 +31,7 @@ export const SHORE = [
 ];
 /** Benches on the old quay: how far along the street. */
 export const BENCHES = [210, 217, 420, 427, 560, 567, 684, 694, 794, 805, 930, 937, 1040, 1047];
+/** And the bins, one beside every pair of benches and some in between. */
+export const BINS = [54, 100, 146, 213.5, 256, 302, 340, 385, 423.5, 470, 516, 563.5, 602, 645, 689, 732, 765, 799.5, 855, 895, 933.5, 975, 1043.5];
+/** Where people walk on Νίκης: between the benches and the water, not on the bicycle path. As `beyond` in roads.js wants it: nearest and furthest from the kerb. Other streets of the city have that name too. */
+export const STROLL = { Νίκης: ({ pts: [[x, z]] }, side) => side > 0 && x > -290 && x < 560 && z > -150 && z < 560 && [3.9, 5.2] };

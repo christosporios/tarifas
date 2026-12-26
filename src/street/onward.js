@@ -54,12 +54,13 @@ export class Onward {
     this.boards = this.boards.filter(Boolean);
     this.solid = [{ x, z, h, len: POST * 2, hw: POST, is: 'post' }];
   }
-  /** Metres from here to the kerb on the right. */
+  /** Metres from here to the kerb on the right, or to where people walk if there is a bicycle path before that. */
   kerb(nav, x, z) {
     const { car } = this.g, on = nav.under({ x, z, deck: car.deck }, 25);
     if (!on) return KERB;
     const right = (x - on.x) * -Math.sin(car.h) + (z - on.z) * Math.cos(car.h);
-    return on.e.hw - right;
+    const [, , dx, dz] = nav.at(on.e, on.s, 1), side = dx * Math.cos(car.h) + dz * Math.sin(car.h) > 0 ? 1 : -1;
+    return on.e.hw - right + (nav.beyond(on.e, side)?.[0] || 0);
   }
   /** Tells the menu where on the screen the boards are. */
   tell(mn) {

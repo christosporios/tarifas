@@ -20,6 +20,7 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 
 - `LOOK.heavy`: bus lines, coaches and what is on lorries. `LOOK.town`: who gave the driver the card on the dashboard. `LOOK.march` (`march.js`): banners, placards, flags and the giant things of its marches, one set for each of the `CAUSES` in `closed.js` (at most six), and the tapes with the slogans; without a tape only the drum and the crowd are heard. `LOOK.says`: banners at the back of a march and prices on the market stalls. `LOOK.slogans`: on walls.
 - `ROADS.abreast`: how many lanes each way traffic may use at most on an avenue with two directions (2 where it is left out).
+- `ROADS.beyond`: streets where people do not walk by the kerb because a bicycle path runs there, and how far from it they do (`beyond` in `src/game/nav.js`).
 - `LOOK.metro`: colours, sign, map and ends of its metro. May be left out: `behind` (round the ring), `board` (back and letters of a name), `sign` and `roof` (functions that build a tall sign of its own and a roof over every stairs, see `thessaloniki/station.js`), `posts` (where those signs stand: `tools/metro-posts.mjs`).
 - `LOOK.life`: squares with cafés, sellers, pigeons, dogs, and all of Christmas. `terraces` (tables along a wall) and `shore` (who fishes or sits at the water) may be left out: `src/street/shore.js`.
 - `LOOK.climber` and `LOOK.degrees`: what grows up old houses, and the temperature on the dashboard by month.

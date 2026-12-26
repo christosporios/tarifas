@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { BOARD, Onward } from './onward.js';
 
 /** A cab in a straight street that runs the way it looks, with the kerb so many metres to its right, and the first page over it. */
-function street({ h = 0.7, kerb = 2.4, W = 1440, H = 900, to = [{ id: 'thessaloniki', km: 502 }], room = W > 720 ? 52 + 3.66 * Math.min(0.14 * W, 0.2 * H) : 0 } = {}) {
+function street({ h = 0.7, kerb = 2.4, path = null, W = 1440, H = 900, to = [{ id: 'thessaloniki', km: 502 }], room = W > 720 ? 52 + 3.66 * Math.min(0.14 * W, 0.2 * H) : 0 } = {}) {
   Object.assign(globalThis, { innerWidth: W, innerHeight: H });
   const camera = new THREE.PerspectiveCamera(Math.min(90, Math.max(54, THREE.MathUtils.radToDeg(2 * Math.atan((0.74 * H) / W)))), W / H, 0.1, 500), car = { x: 100, z: -40, h }, r = [-Math.sin(h), Math.cos(h)];
   camera.position.set(car.x - 0.24 * Math.cos(h) + r[0] * -0.37, 1.2, car.z - 0.24 * Math.sin(h) + r[1] * -0.37);
   camera.rotation.set(-0.06, -h - Math.PI / 2, 0, 'YXZ');
   const all = new Set(), told = [], put = (name, x, y, z, turn, o) => { const it = { name, x, y, z, h: turn, ...o }; all.add(it); return it; };
-  const nav = { under: ({ x, z }) => { const d = (x - car.x) * r[0] + (z - car.z) * r[1]; return { e: { hw: 5 }, x: x - r[0] * (d + 5 - kerb), z: z - r[1] * (d + 5 - kerb) }; } };
+  const nav = { under: ({ x, z }) => { const d = (x - car.x) * r[0] + (z - car.z) * r[1]; return { e: { hw: 5 }, x: x - r[0] * (d + 5 - kerb), z: z - r[1] * (d + 5 - kerb) }; }, at: () => [0, 0, Math.cos(h), Math.sin(h)], beyond: (_, side) => side > 0 && path };
   const g = { car, camera, nav, city: { H: () => 0 }, hud: { mn: { room, signs: (at) => told.push(at) } } };
   const o = new Onward({ g, things: { put, drop: (it) => all.delete(it), show() {} } }, to), right = (it) => (it.x - car.x) * r[0] + (it.z - car.z) * r[1];
   return { o, g, all, told, car, right, kerb };
@@ -27,6 +27,11 @@ test('the post stands on the pavement and the board hangs high over the lane, on
     assert.ok(o.post.s[1] > board.y + BOARD.h * board.s, on);
     assert.equal(o.solid.length, 1);
   }
+});
+test('it leaves a bicycle path free', () => {
+  const { o, right, kerb } = street({ path: [3.9, 5.2] });
+  o.update(false);
+  assert.ok(right(o.post) > kerb + 3.9);
 });
 test('the menu hears where the board is seen, once the street is there: beside the name of the game, and not in the mirror', () => {
   for (const [W, H, name, mirror] of [[1440, 900, 711, 1018], [1024, 768, 562, 800]]) {
