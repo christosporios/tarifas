@@ -43,7 +43,7 @@ export async function POST(req: Request, { params }: RouteContext<'/pay/[what]'>
       if (await crowded(req.headers, 'till')) return json({ error: 'enough' }, 429); // each is a page at Stripe, and a place kept in the city
       const room = await reserve(player, city);
       if (!room) return json({ error: room === false ? 'full' : 'closed' }, 503); // nobody pays for a city that has no room for them
-      return json(await checkout(player, pass, here)); // here: on a page of ours. A page from before that knew none says nothing of it
+      return json(await checkout(player, pass, here, city)); // here: on a page of ours. A page from before that knew none says nothing of it
     }
     if (what === 'back') {
       const q = z.object({ id: z.string().max(300) }).safeParse(await req.json());
