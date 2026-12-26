@@ -9,6 +9,7 @@ import * as setts from './setts.js';
 const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from November to May there is snow on Olympus
 
 export default {
+  lean: [-0.0814, -0.0238],
   life, march, metro,
   folk, setts,
   /** Lines as they are since the metro; there are no trolleys. */
