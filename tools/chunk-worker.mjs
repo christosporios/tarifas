@@ -18,6 +18,7 @@ import { ZEBRA } from '../src/game/nav.js';
 
 const Q = 50; // stored units per metre
 const FOOT = 25, FLAT = 0.3; // metres before a ramp where nobody parks, and how much higher or lower the street has to be to count as one
+const RIM = 0.3, VERGE = 7; // metres: the kerb of a road without a pavement, and the grass beside it. Between two of them there is grass up to twice as far as that
 const FIELDS = { forest: EARTH, grass: GRASS }; // what is drawn where nothing was built
 const gridSlice = (polys) =>
   slice(slice(slice(polys, (p) => p[0], G.CELL), (p) => p[1], G.CELL), (p) => p[0] + p[1], G.CELL);
@@ -81,10 +82,13 @@ function houses(buildings) {
     return false;
   };
 }
+const low = ({ whole: e, ...part }, end) => { e ??= part; return !e.up || Math.abs(e.up.at(end ? -1 : 0)) < 0.3; }; // is this end of a street on the ground?
 /** The asphalt of some streets, the islands in it, and how far a point is from it as it is really drawn; negative = on it. */
 function paved(edges, ox, oz) {
   const lines = edges.map((e) => [toC(e.pts, ox, oz), e]);
   let asphalt = ribbons(lines.map(([p, e]) => [p, e.hw]));
+  const more = edges.flatMap((e) => (e.more || []).filter(({ end }) => low(e, end)).map(({ ring }) => orient(toC(ring, ox, oz)))); // where a road parts: see delta.mjs
+  if (more.length) asphalt = op(ctUnion, asphalt, more);
   let islands = [];
   if (asphalt.length) {
     const closed = offset(offset(asphalt, 2, CLOSED), -2, CLOSED); // rounds the kerb at corners
@@ -106,7 +110,7 @@ function paved(edges, ox, oz) {
     for (const s of rows.get(Math.floor(z / 4)) || []) if (s[1] > z !== s[3] > z && x < ((s[2] - s[0]) * (z - s[1])) / (s[3] - s[1]) + s[0]) inside = !inside;
     return inside ? -d : d;
   };
-  return { lines, asphalt, islands, roadDist };
+  return { lines, asphalt, islands, roadDist, more };
 }
 /** The strips between the two directions of an avenue: what is left of the ground where its two sides come close, less the places where people cross. */
 function medians(c, lines, not, ox, oz) {
@@ -155,8 +159,9 @@ function build(c) {
   };
 
   // ---- surfaces: an exact partition of the chunk, so nothing overlaps or flickers
-  const { lines, asphalt, islands, roadDist } = paved(ground, ox, oz);
+  const { lines, asphalt, islands, roadDist, more } = paved(ground, ox, oz);
   let walks = ribbons(lines.map(([p, e]) => [p, e.hw + e.walk]));
+  if (more.length) walks = op(ctUnion, walks, offset(more, RIM, CLOSED));
   if (islands.length) walks = op(ctUnion, walks.concat(islands));
   const pedW = { pedestrian: 3.6, footway: 1.1, path: 0.8, steps: 1.3, cycleway: 1.2, track: 1.4 };
   const ped = ribbons(c.peds.filter((p) => !p.area).map((p) => [toC(p.pts, ox, oz), pedW[p.kind]]))
@@ -187,6 +192,11 @@ function build(c) {
     const lawn = tree(ctIntersection, offset(offset(op(ctDifference, decks.roofed, used), -0.8, CLOSED), 0.8, CLOSED), rect); // over a tunnel, where no street is
     if (lawn.length) (layers.grass = (layers.grass || []).concat(lawn)), (used = op(ctUnion, used, lawn.flatMap(({ outer, holes }) => [outer, ...holes])));
   }
+  // beside the ramps of a junction, and between them, the ground is grass, and bare earth where they pass overhead
+  const take = (name, area) => { if (area.length) (layers[name] = (layers[name] || []).concat(tree(ctIntersection, area, rect))), (used = op(ctUnion, used, area)); };
+  const ramped = streets.filter((e) => e.verge).map((e) => [toC(e.pts, ox, oz), e]), over = ramped.filter(([, e]) => e.high), verge = [];
+  if (over.length) take('forest', op(ctDifference, ribbons(over.map(([p, e]) => [p, e.hw])), used));
+  if (ramped.length) verge.push(...op(ctDifference, offset(offset(ribbons(ramped.map(([p, e]) => [p, e.hw + VERGE])), VERGE, CLOSED), -VERGE, CLOSED), used)), take('grass', verge);
   layers.ground = tree(ctDifference, rect, used);
 
   const sections = {};
@@ -243,7 +253,7 @@ function build(c) {
   // ---- where people can walk: every few metres on both sides of a street, how far out from the kerb there is pavement
   const paths = [];
   for (const e of ground) {
-    if (e.cls >= 6) continue;
+    if (e.cls >= 6 || e.verge) continue;
     for (let k = Math.max(0, Math.ceil((e.from || 0) / G.STRIDE - 0.5)), d = (k + 0.5) * G.STRIDE - (e.from || 0); d < e.len; k++, d += G.STRIDE) {
       const [x, z, dx, dz] = along(e.pts, d);
       if (!mine(x, z)) continue;
@@ -294,6 +304,30 @@ function build(c) {
       line(a[0] - a[3] * off, a[1] + a[2] * off, b[0] - b[3] * off, b[1] + b[2] * off, w, type, upOn(e));
     }
   };
+  /** The same where another road comes out of this one or into it: nothing across the lanes of the other, or, along the lanes of the one that goes on, short pieces (see `mates` in delta.mjs). edge: a line at the edge of the road. */
+  const partLine = (e, off, from, to, dash, gap, w, edge) => {
+    if (!e.mates) return runLine(e, off, from, to, dash, gap, w, 0);
+    const over = (d) => { const [x, z, dx, dz] = along(e.pts, d), px = x - dz * off, pz = z + dx * off; return e.mates.find((m) => m.pts.some((p, k) => k && segDist(px, pz, m.pts[k - 1], p) < m.hw - 0.15)); };
+    for (let d = from, was = over(from), since = from; d <= to; d += 1) {
+      const now = d + 1 > to ? null : over(d);
+      if (now === was && d + 1 <= to) continue;
+      if (!was) runLine(e, off, since, d + 1 > to ? to : d, dash, gap, w, 0);
+      else if (was.lead && edge) runLine(e, off, since, d, 1.5, 1.5, 0.2, 0);
+      else if (was.lead) runLine(e, off, since, d, dash, gap, w, 0);
+      (was = now), (since = d);
+    }
+  };
+  /** The stripes between two roads that part or meet, before the nose. */
+  const stripes = (e, { end, rows }) => {
+    const high = e.up && !low(e, end) && ((x, z) => decks.up(e, x, z));
+    for (let k = 0; k < rows.length; k += 3) {
+      const [ax, az, bx, bz] = rows[k], wide = Math.hypot(bx - ax, bz - az), to = rows[Math.min(rows.length - 1, k + Math.round(wide * 0.6))];
+      if (wide < 0.7 || k + wide * 0.6 > rows.length) continue;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      line(mx, mz, to[0], to[1], 0.4, 0, high), line(mx, mz, to[2], to[3], 0.4, 0, high);
+    }
+  };
+  for (const e of c.edges) for (const g of e.gores || []) stripes(e, g);
   const planted = new G.Hash(8), atStop = keepsClear(c.halts);
   // the head of a small tree hangs just where a light is looked for: none by a post, nor on the last bit of the way to it
   const views = new G.Hash(8);
@@ -311,10 +345,10 @@ function build(c) {
   };
   // street lamps first, so that the trees can keep clear of them
   for (const e of ground) {
-    if (e.walk < 1.4 || e.cls > 4) continue;
+    if ((e.walk < 1.4 && !e.verge) || e.cls > 4) continue;
     for (const [d, k] of lampRows(e)) for (const s of e.wire ? [1, -1] : [k % 2 ? 1 : -1]) { // trolley wires hang between pairs of posts
       const [x, z, dx, dz] = along(e.pts, d);
-      const off = s * (e.hw + 0.35);
+      const off = s * (e.hw + (e.verge ? 1.1 : 0.35));
       const px = x - dz * off, pz = z + dx * off;
       if (inB(px, pz) || kerbDist(px, pz) < 0.2 || roadDist(px, pz) < 0.18 || c.lights.some((l) => Math.hypot(l.x - px, l.z - pz) < 0.9)) continue;
       if (lampNear(px, pz) || atStop(px, pz, 0.4)) continue;
@@ -366,11 +400,11 @@ function build(c) {
       if (e.one) {
         const n = Math.max(1, e.lanes || Math.floor(free / 3.1));
         const lw = Math.min(free / n, 3.6);
-        for (let k = 1; k < n; k++) if (!(n > 1 && ((e.bus & 1 && k === n - 1) || (e.bus & 2 && k === 1)))) runLine(e, shift + (k - n / 2) * lw, from, to, 3, 4.5, 0.12, 0);
+        for (let k = 1; k < n; k++) if (!(n > 1 && ((e.bus & 1 && k === n - 1) || (e.bus & 2 && k === 1)))) partLine(e, shift + (k - n / 2) * lw, from, to, 3, 4.5, 0.12);
       } else if (e.cls <= 1) {
         for (const s of [-0.13, 0.13]) runLine(e, shift + s, from, to, 6, 0, 0.1, 0);
       } else runLine(e, shift, from, to, 3, 3, 0.12, 0);
-      if (e.cls <= 1) for (const s of [-1, 1]) runLine(e, s * (e.hw - 0.3), from, to, 6, 0, 0.12, 0);
+      if (e.cls <= 1) for (const s of [-1, 1]) partLine(e, s * (e.hw - 0.3), from, to, 6, 0, 0.12, true);
       // a bus lane is parted from the others by a broken yellow line, and says whose it is
       for (const s of [1, -1]) {
         if (!(e.bus & (s > 0 ? 1 : 2)) || (e.one && e.lanes === 1)) continue;
@@ -460,6 +494,15 @@ function build(c) {
           if (!mine(x, z) || G.rnd(gx, gz, 23) > 0.72 || low.reduce((n, r) => n + G.pointInRing(x, z, r), 0) % 2 === 0 || inB(x, z) || roadDist(x, z) < 0.9) continue;
           if (plant(x, z, 1.15, 0.5)) trees.push(rel(x, ox), rel(z, oz), OLEANDER, Math.round((0.7 + 0.45 * G.rnd(gx, gz, 24)) * 100));
         }
+    }
+  }
+  // bushes in the grass between the ramps, in groups and well away from the road, where nobody has to look past them
+  if (verge.length) {
+    const green = verge.map((r) => r.map((p) => [p.X / SC + ox, p.Y / SC + oz])), step = 1.9;
+    for (let gx = Math.floor(ox / step); gx * step < ox + S; gx++) for (let gz = Math.floor(oz / step); gz * step < oz + S; gz++) {
+      const x = (gx + 0.2 + 0.6 * G.rnd(gx, gz, 41)) * step, z = (gz + 0.2 + 0.6 * G.rnd(gx, gz, 42)) * step;
+      if (!mine(x, z) || G.rnd(Math.floor(gx / 5), Math.floor(gz / 5), 43) > 0.4 || G.rnd(gx, gz, 44) > 0.6 || roadDist(x, z) < 2.4 || green.reduce((n, r) => n + G.pointInRing(x, z, r), 0) % 2 === 0 || inB(x, z)) continue;
+      if (plant(x, z, 1.4, 0.5)) trees.push(rel(x, ox), rel(z, oz), OLEANDER, Math.round((0.6 + 0.4 * G.rnd(gx, gz, 45)) * 100));
     }
   }
   // cemeteries: x, z, direction, kind and size (see cemetery.mjs) of every tomb, and the walls round them

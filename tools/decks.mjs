@@ -45,7 +45,7 @@ function along(e, d) {
 function flare(e, edges) {
   e.flares = [];
   for (const [node, end, sign] of [[e.a, 0, 1], [e.b, e.len, -1]]) {
-    if (Math.abs(liftAt(e, end)) < LOW) continue;
+    if (Math.abs(liftAt(e, end)) < LOW || e.mates?.some((m) => m.end === +(end > 0))) continue; // or it lies where its lanes come from already: see delta.mjs
     const [, , dx, dz] = along(e, end);
     let more = 0.4, way;
     for (const f of edges) {

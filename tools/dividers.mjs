@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
 import { both } from '../src/game/sheets.js';
+import { rails } from './delta-signs.mjs';
 
 const HEDGE = 16;
 /** Which avenues, by what the map calls them, and what stands there: red and white with palms (1), plain steel (0), or a hedge, where OpenStreetMap has one nearly all the way. */
@@ -21,6 +22,7 @@ const AVENUES = [
   { name: /^Αλίμου$/, kind: HEDGE },
   { name: /^Αμφιθέας$/, kind: HEDGE },
   { name: /^Ελευθερίας$/, kind: HEDGE },
+  { name: /^$/, kind: 0, ramps: true }, // those where Συγγρού meets Ποσειδώνος (tools/delta.mjs)
 ];
 const STEP = 2, APART = 46; // metres: from one place that we look at to the next, and between the middles of the two sides at most
 const MERGED = -3.6; // metres between the kerbs: where they overlap more than this, the two sides are about to be one street
@@ -44,8 +46,8 @@ export function dividers(nav) {
     for (let k = 0; k < p.length; k += 2) tracks.insert(p[k] / 100, p[k + 1] / 100, p[k] / 100, p[k + 1] / 100, [p[k] / 100, p[k + 1] / 100]);
   }
   const opening = openings(nav);
-  for (const { name, kind } of AVENUES) {
-    const side = (e) => e.one && e.main && e.cls <= 2 && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
+  for (const { name, kind, ramps } of AVENUES) {
+    const side = (e) => e.one && (ramps ? e.cls === 0 && e.walk === 0.3 : e.main && e.cls <= 2) && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
     /** The other side beside x, z, to the left of who drives along dx, dz. */
     const across = (x, z, dx, dz) => {
       let best = null, d = APART;
@@ -95,6 +97,7 @@ export function dividers(nav) {
       finish();
     }
   }
+  runs.push(...rails(nav)); // and behind the noses there
   return { runs, into };
 }
 /** The sides of an avenue from one end to the other: streets that go on in one another. */
