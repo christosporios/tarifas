@@ -411,7 +411,7 @@ async function toSouth(spot, gone) {
   if (heads({ x: spot.x, z: spot.z })) await south.stand(gone);
   else if (heads(spot)) await south.want();
 }
-if (was?.spot) await toSouth(was.spot);
+if (was?.spot) await toSouth({ ...start, ride: was.spot.ride }); // where the cab will stand: one that had left the map in the north of Piraeus comes back into the south, and was itself not in it
 if (was?.spot) asItWas(was.spot);
 else atFirst();
 
