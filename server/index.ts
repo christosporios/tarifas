@@ -331,9 +331,9 @@ setInterval(() => {
   }
 }, SILENCE);
 
-// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio.
-const { CITY_LICENCES, CITY_RADIO } = process.env;
-if (CITY_LICENCES || CITY_RADIO) city.change({ ...city.settings, licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0 });
+// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio. CITY_MEMBERS=1: only whoever has a pass drives.
+const { CITY_LICENCES, CITY_RADIO, CITY_MEMBERS } = process.env;
+if (CITY_LICENCES || CITY_RADIO || CITY_MEMBERS) city.change({ ...city.settings, licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0, members: !!CITY_MEMBERS });
 if (key('DATABASE_URL')) {
   let last = Promise.resolve(), next: Promise<void> | null = null; // however many ask while one look goes on, one more is enough for all of them
   const look = () => (next ??= last = last.then(async () => {

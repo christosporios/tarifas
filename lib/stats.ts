@@ -71,6 +71,20 @@ export function shares(list: Drawn[]) {
   };
 }
 
+/** The same days city by city, for all that somebody drove in: how many players, for how long, and the rides that they brought to their end. players: in all of them, everybody once. both: of those, how many drove in more than one. */
+export type ByCity = { list: { city: string; players: number; minutes: number; rides: number }[]; players: number; both: number };
+export async function byCity(days: number): Promise<ByCity> {
+  const recent = (col: string) => sql`${day(col)} > ${today} - ${days}::int`;
+  const [list, [all]] = await Promise.all([
+    rows<ByCity['list'][number]>(sql`
+      with r as (select s.city, count(*)::int as n from rides r join sessions s on s.id = r.session_id where r.outcome = 'paid' and ${recent('r.started_at')} group by 1)
+      select s.city, count(distinct s.player_id)::int as players, round(sum(s.seconds) / 60.0)::int as minutes, coalesce(max(r.n), 0)::int as rides
+      from sessions s left join r on r.city = s.city where ${recent('s.started_at')} group by s.city order by players desc, s.city`),
+    rows<Omit<ByCity, 'list'>>(sql`select count(*)::int as players, count(*) filter (where cities > 1)::int as both from (select count(distinct city) as cities from sessions where ${recent('started_at')} group by player_id) p`),
+  ]);
+  return { list, ...all };
+}
+
 export async function stats(days: number) {
   const recent = (col: string) => sql`${day(col)} > ${today} - ${days}::int`;
   const [now, before, byDay, steps, hours, machines, asked, talks, played, quality] = await Promise.all([

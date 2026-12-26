@@ -3,8 +3,10 @@ import { cookies } from 'next/headers';
 import { COOKIE, FIRST } from '../src/cities/signs.js';
 import { closed, lock } from './admin';
 import { IDS, type Id, built, cityOf } from './city';
+import { doors } from './doors';
 import { cookie, seal, signed } from './guard';
-import { current } from './settings';
+import { handy } from './handy';
+import { current, settled } from './settings';
 
 // The admin's own cookie is only for /admin. This one says no more than that its owner may look at a city before it opens.
 const NAME = 'tarifas_scout', DAYS = 30;
@@ -16,11 +18,11 @@ export async function cities(): Promise<Id[]> {
   const scout = process.env.NODE_ENV !== 'production' || (!closed() && +(signed(jar.get(NAME)?.value, lock('scout')) || 0) > Date.now());
   return IDS.filter((id) => id === FIRST || scout || open.includes(id));
 }
-/** Those that everybody may see, besides the first one: search engines hear of them. */
-export async function opened(): Promise<Id[]> {
-  const { open } = await current();
-  return built().filter((id) => id !== FIRST && open.includes(id));
-}
+/** Those in which everybody may drive, besides the first one: search engines and the guide (/odigos) speak of them. In its first hours, when it is only there for those with a pass, a city is not among them. */
+export const opened = handy('opened', async () => {
+  const more = built().filter((id) => id !== FIRST), set = await Promise.all(more.map((id) => settled(id)));
+  return more.filter((id, i) => doors(id, set[i]) === 'all');
+}, [] as Id[]);
 /** The one they last drove in, if they still may. */
 export const last = async () => cityOf((await cookies()).get(COOKIE)?.value);
 
