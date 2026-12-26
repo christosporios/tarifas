@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect } from 'react';
+import type { Doors } from '@/lib/doors';
 import { license, opens } from '../../actions';
 
 /** right: how often the waiting time that people in the queue were told came true. */
@@ -15,15 +16,21 @@ export function Licences({ now, most, right }: { now: number; most: number; righ
     </form>
   );
 }
-/** A city that not everybody may see yet. */
-export function Opening({ id, open }: { id: string; open: boolean }) {
-  const [told, act, busy] = useActionState(opens, null);
+const DOOR: Record<Doors, [is: string, means: string]> = {
+  off: ['κλειστή', 'Τη βλέπετε μόνο εσείς, σε αυτόν τον browser. Κανείς άλλος δεν μαθαίνει ότι υπάρχει. Μόλις ανοίξει, στην αρχική σελίδα όλων μπαίνει η πινακίδα που οδηγεί εκεί.'],
+  pass: ['μόνο με πάσο', 'Την πινακίδα τη βλέπουν όλοι, αλλά οδηγούν μόνο όσοι έχουν πάσο ή δωρεάν κωδικό: βάλτε έναν κι εσείς. Οι άλλοι διαβάζουν στην είσοδο ότι προς το παρόν θέλει πάσο, με το κουμπί για να το πάρουν. Όποιου το πάσο λήξει στο τιμόνι συνεχίζει ως το τέλος της βάρδιας.'],
+  all: ['ανοιχτή', 'Στην αρχική σελίδα όλων υπάρχει η πινακίδα που οδηγεί εκεί. Αν την κλείσετε, όσοι οδηγούν ήδη εκεί συνεχίζουν ως το τέλος της βάρδιας.'],
+};
+const TO: Record<Doors, string> = { off: 'Κλείστε την', pass: 'Μόνο με πάσο', all: 'Ανοίξτε την σε όλους' };
+/** A city that not everybody may see yet, or drive in. The button that goes one step on comes first. */
+export function Opening({ id, doors }: { id: string; doors: Doors }) {
+  const [told, act, busy] = useActionState(opens, null), next: Doors[] = doors === 'off' ? ['pass', 'all'] : doors === 'pass' ? ['all', 'off'] : ['pass', 'off'];
   return (
     <form className="form" action={act}>
-      <h2>Για τους παίκτες <span className="soft">{open ? 'ανοιχτή' : 'κλειστή'}</span></h2>
-      <p className="soft">{open ? 'Στην αρχική σελίδα όλων υπάρχει η πινακίδα που οδηγεί εκεί. Αν την κλείσετε, όσοι οδηγούν ήδη εκεί συνεχίζουν ως το τέλος της βάρδιας.' : 'Τη βλέπετε μόνο εσείς, σε αυτόν τον browser. Κανείς άλλος δεν μαθαίνει ότι υπάρχει. Μόλις ανοίξει, στην αρχική σελίδα όλων μπαίνει η πινακίδα που οδηγεί εκεί.'}</p>
-      <input type="hidden" name="city" value={id} /><input type="hidden" name="to" value={open ? 'off' : 'on'} />
-      <div className="take"><button className={open ? 'plain' : 'go'} disabled={busy}>{open ? 'Κλείστε την' : 'Ανοίξτε την σε όλους'}</button><a className="plain" href={`/admin/in/${id}?drive`} target="_blank">Οδηγήστε εκεί</a></div>
+      <h2>Για τους παίκτες <span className="soft">{DOOR[doors][0]}</span></h2>
+      <p className="soft">{DOOR[doors][1]}</p>
+      <input type="hidden" name="city" value={id} />
+      <div className="take">{next.map((to, i) => <button key={to} name="to" value={to} className={i || doors === 'all' ? 'plain' : 'go'} disabled={busy}>{TO[to]}</button>)}<a className="plain" href={`/admin/in/${id}?drive`} target="_blank">Οδηγήστε εκεί</a></div>
       <p className={'note' + (told?.error ? ' bad' : '')} role="status">{told?.error || told?.ok}</p>
     </form>
   );

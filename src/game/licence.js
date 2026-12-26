@@ -149,7 +149,7 @@ export class Licence {
     if (m.t === 'wait') {
       if (this.state === 'drive') this.stop();
       if (m.soon) this.kept('restart');
-      else if (!this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta });
+      else if (!this.waited) g.record.note('queue', { place: m.place, of: m.of, eta: m.eta, ...(m.pass && { pass: true }) });
       (this.state = 'wait'), (this.waited ||= !m.soon), (this.last = m);
       if (g.fares.talk.can.paid && !m.soon) this.doubt();
       this.still();
