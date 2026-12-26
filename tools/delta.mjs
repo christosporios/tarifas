@@ -18,7 +18,7 @@ const WALK = 0.3, TWO = 3.7; // metres: the kerb itself, and half of a road with
 export const NOSE = 3; // metres between two roads from which on there is a kerb round what lies between them, and no asphalt
 const REACH = 110, FULL = 2.6; // metres from the fork that a road may move over, and how many times as far apart as at the fork they are when both are where the map has them
 const TAPER = 30; // metres over which a road gets wider or narrower
-const SLIM = 0.4, LINES = 0.55, TIGHT = [2.4, 3.3]; // metres: a difference in width that shows; what is left between two roads side by side, and half of a ramp with one lane or two where there is no more room
+const SLIM = 0.4, LINES = [0.55, 1.6], TIGHT = [2.4, 3.3]; // metres: a difference in width that shows; what is left between two roads side by side, more beside a ramp with two lanes: those go up and have a wall; and half of a ramp with one lane or two where there is no more room
 const LATE = 90, THIN = 1.2; // metres: where two roads go on side by side the nose comes sooner, with less between them
 
 const inside = ([x, z], south) => x > AREA[0] && x < AREA[2] && z > AREA[1] && z < south;
@@ -64,7 +64,7 @@ export function delta(edges, nodes, name) {
           for (let k = 1; k < o.pts.length; k++) {
             const [ax, az] = o.pts[k - 1], u = o.pts[k][0] - ax, v = o.pts[k][1] - az, l = Math.hypot(u, v), t = ((x - ax) * u + (z - az) * v) / l / l;
             if (t < 0 || t > 1 || (u * dx + v * dz) / l < 0.9) continue;
-            const off = ((x - ax - u * t) * -v + (z - az - v * t) * u) / l, least = hw + o.hw + LINES; // off: to the right of it
+            const off = ((x - ax - u * t) * -v + (z - az - v * t) * u) / l, least = hw + o.hw + LINES[own.lanes > 1 ? 1 : 0]; // off: to the right of it
             if (Math.abs(off) < least && least - Math.abs(off) > Math.abs(far)) far = Math.sign(off) * (least - Math.abs(off));
           }
         }

@@ -41,7 +41,7 @@ test('a board hangs over the lanes that it is for, high enough for a bus, and it
 
 test('every place on the boards is one that the fork has, and the arrows on the lanes point the same way', () => {
   for (const [, , , , , , [[, , left], [, , right]]] of GANTRIES) assert.ok(FORKS.some((f) => JSON.stringify([f.left, f.right]) === JSON.stringify([left, right])));
-  assert.equal(NOSES.length, FORKS.length);
+  assert.equal(NOSES.length, FORKS.length - 1); // where one goes up to the bridge at Καλλιθέα there is a wall between the two
   for (const [, , , , kinds] of arrows(nav)) assert.match(kinds, new RegExp(`^${SLIGHT[0]}+${SLIGHT[1]}+$`));
 });
 

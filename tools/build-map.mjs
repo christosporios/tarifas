@@ -546,7 +546,7 @@ for (const el of els.values()) {
   if (!kind || seenName.has(t.name)) continue;
   const p = el.type === 'node' ? P(el) : el.geometry ? P(el.geometry[0]) : null;
   if (!p || !inTown(...p)) continue;
-  const n = nearestEdge(p[0], p[1], 90, (e) => e.main && !e.fast && e.cls < 6 && e.name);
+  const street = (e) => e.main && !e.fast && e.cls < 6 && e.name, n = nearestEdge(p[0], p[1], 90, street) || (nearestEdge(p[0], p[1], 90, (e) => e.verge && e.name) && nearestEdge(p[0], p[1], 200, street)); // the Opera is beside a ramp of the coast road: nobody gets out there
   if (!n) continue;
   seenName.add(t.name);
   landmarks.push([t.name, t['name:en'] || '', kind, n.e.name, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, ...(SEA ? [townOf(p)] : [])]);

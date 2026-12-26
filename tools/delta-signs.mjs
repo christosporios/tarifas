@@ -68,10 +68,10 @@ export function gantries(nav) {
     return [dm(x), dm(z), round(atan2(dz, dx) * 1000), cm(up), cm(post(-1)), cm(post(1)), panels];
   }));
 }
-/** At every nose: [x, z in dm, the way one drives there (1/1000), cm above the ground, 1 if there is room for a cushion, the first line of what lies to the left and to the right]. */
-export const noses = (nav) => forks(nav).map(({ nose: { x, z, dx, dz, gap }, L, left, right }) => {
-  const up = L.up ? liftAt(L, onStreet(L, x, z)[1]) : 0;
-  return [dm(x), dm(z), round(atan2(dz, dx) * 1000), cm(up), gap > 2 ? 1 : 0, left[0], right[0]];
+/** At every nose: [x, z in dm, the way one drives there (1/1000), cm above the ground, 1 if there is room for a cushion, the first line of what lies to the left and to the right]. Not where one of the two roads has gone up by then. */
+export const noses = (nav) => forks(nav).flatMap(({ nose: { x, z, dx, dz, gap }, L, R, left, right }) => {
+  const [up, other] = [L, R].map((e) => liftAt(e, onStreet(e, x, z)[1]));
+  return abs(up - other) > 1 ? [] : [[dm(x), dm(z), round(atan2(dz, dx) * 1000), cm(up), gap > 2 ? 1 : 0, left[0], right[0]]];
 });
 /** Guard rails behind the noses, along both roads: runs as in dividers.mjs. Not where a road is on its way up: it has a wall there. */
 export const rails = (nav) => forks(nav).flatMap(({ L, R, node, nose }) => (nose.gap < 2 ? [] : [[L, 1], [R, -1]].map(([e, way]) => {
