@@ -332,7 +332,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_updates: tool({
     title: 'What is new in the game', reads: true,
-    about: `The game's own news, as they stand at ${HOME}/nea: drafts first, then those that are out, the last one first. The start page names the last one, or the one that is pinned, and says how many more came out in the last 24 hours. Whoever is driving hears of a new one within half a minute, once the cab is empty. Today's headlines, which passengers talk about, are in get_news.`,
+    about: `The game's own news, as they stand at ${HOME}/nea: drafts first, then those that are out, the last one first. The start page names the last one, or the one that is pinned, and says how many more came out in the last 24 hours. Everybody who drives or waits in the queue, in every city, is told of a new one within seconds. Today's headlines, which passengers talk about, are in get_news.`,
     takes: z.strictObject({ page: Page }),
     async run({ page }) {
       const { list, ...rest } = part(await everyUpdate(), page, 30);
@@ -433,7 +433,7 @@ export const TOOLS: Record<string, Tool> = {
     about: `Changes one or more settings, at once and for everybody; what is left out stays as it is. get_city shows how they are now.`,
     takes: z.strictObject({
       city: Where.describe('For free_licences and open_to. All the other settings are for all cities'),
-      open_to: z.enum(['nobody', 'pass_holders', 'everybody']).optional().describe('Who can drive in this city. nobody: only the admin gets there, with a button in the panel, and no player hears of it. pass_holders, for the first hours of a new city: its road sign stands on everybody\'s start page, but its city server lets in only whoever has a pass or a code that is good now; the others read at its door that it is only with a pass for now, with the buttons to buy one, and whoever is at the wheel when their pass ends drives on. everybody: the free licences count there as well. Not for athens, which is always open'),
+      open_to: z.enum(['nobody', 'pass_holders', 'everybody']).optional().describe('Who can drive in this city. nobody: only the admin gets there, with a button in the panel, and no player hears of it. A city that closes again lets those who drive there finish and gives no free licences, so the admin needs a code there. pass_holders, for the first hours of a new city: its road sign stands on everybody\'s start page, but its city server lets in only whoever has a pass or a code that is good now; the others read at its door that it is only with a pass for now, with the buttons to buy one, and whoever is at the wheel when their pass ends drives on. everybody: the free licences count there as well. Not for athens, which is always open'),
       free_licences: z.number().int().min(1).max(MOST).optional().describe('How many play for nothing at the same time. Whoever is driving already goes on'),
       finer_pass_for_sale: z.boolean().optional().describe(`Whether players can buy ${FINER}. Those who have it keep it`),
       driver_radio: z.boolean().optional().describe('Whether drivers can talk to each other. Off cuts it for all at once'),
@@ -649,7 +649,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   save_update: tool({
     title: 'Tell players what is new', does: ['saveUpdate', 'sendUpdate'], ends: true,
-    about: `Writes a piece of the game's own news, or with an id changes one; what is left out stays as it is. A new one is a draft until out is true. Then it is at ${HOME}/nea and on the start page, and everybody who is driving is told its title: let it go only once the change itself is online. In Greek, formal plural, dry, and very short: this is no blog. The opening of the southern suburbs, for example, only says so and names the areas.`,
+    about: `Writes a piece of the game's own news, or with an id changes one; what is left out stays as it is. A new one is a draft until out is true. Then it is at ${HOME}/nea and on the start page, and everybody who drives or waits in the queue, in every city, is told its title within seconds, also with a passenger in the back; whoever comes within a week is told it then. News of a change goes out only once the change itself is online. A warning, such as that the game closes in five minutes, goes the same way, with all that matters in the title: take it back with out: false when it is over, and it goes from the screens at once. In Greek, formal plural, dry, and very short: this is no blog. The opening of the southern suburbs, for example, only says so and names the areas.`,
     takes: z.strictObject({
       id: Id.optional().describe('Of the one to change. Leave it out for a new one'), title: z.string().max(200).optional().describe(`What happened, in one line of up to ${LETTERS.title} letters. Needed for a new one`),
       text: z.string().max(5000).optional().describe(`Usually one to three short sentences, never more than ${LETTERS.text} letters. A link is [words](https://…), or [words](/odigos) for a page of our own`),

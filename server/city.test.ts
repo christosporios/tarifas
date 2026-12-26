@@ -5,6 +5,7 @@ import { type Cab, City, FLAG, T, telling, type ToPlayer, type Word } from './ci
 import { EXTRA, LAST } from '../lib/settings';
 import type { Spoken } from '../lib/moderate';
 import { SPAWNS, spawn } from './spawns';
+import { FLAG as PALM } from '../src/actors/others.js';
 import { BASE } from '../src/game/wire.js';
 
 /** A city with a clock we turn by hand. got: everything it told each player. */
@@ -486,6 +487,12 @@ test('a cab is seen by the others wherever there is a street, also at the far en
     assert.deepEqual(c.city.drivers.map((d) => d.at), [[x, z], [x + 4, z]]);
   }
 });
+test('an open palm goes through to the others as it came', () => {
+  const c = open();
+  c.drive('a', 'b');
+  c.city.at('a', [80, 45, 0, 3, PALM.palm | FLAG.ride, c.t]);
+  assert.equal(c.city.cabs()[0][5], PALM.palm | FLAG.ride);
+});
 test('the others see a finer cab for as long as the web says, and the next city knows it too', () => {
   const c = open(), fine = () => c.city.cabs().map((cab) => !!(cab[5] & FLAG.fine)), at = () => (c.city.at('a', [80, 45, 0, 3, 0, c.t]), c.city.at('b', [90, 45, 0, 3, 64, c.t]));
   c.city.join('a', undefined, { until: c.t + 48 * 3600e3, which: 'x', fine: c.t + 60e3 }), c.city.take('a');
@@ -797,4 +804,14 @@ test('while it is checked, all that somebody says goes on to be written down, an
   assert.deepEqual(c.spoken.map((s) => [s.id, s.licence, s.pieces.length, [...s.pieces.at(-1)!]]), [['a', 1, 3, [2]], ['b', 2, 160, [159]]]);
   c.wait(3), say('a', 3), c.city.change({ ...set, moderate: false }), c.city.over('a'); // or off
   assert.equal(c.spoken.length, 2);
+});
+test('something new in the game reaches everybody at once, at the wheel and in the queue, and whoever comes later when they come', () => {
+  const c = open(1), u = (id: string, at: number) => ({ id, title: id, reload: false, at }), news = (id: string) => c.got[id].flatMap((m) => (m.t === 'new' ? [m.list.map((n) => [n.id, n.ago])] : []));
+  c.drive('a'), c.city.join('b'), c.wait(5);
+  assert.deepEqual([c.state('a'), c.state('b'), news('a'), news('b')], ['drive', 'wait', [], []]);
+  const one = [u('x', c.t - 2000)];
+  c.city.tell(one), assert.deepEqual([news('a'), news('b')], [[[['x', 2000]]], [[['x', 2000]]]]);
+  c.city.tell([...one]), c.wait(3), assert.deepEqual([news('a').length, news('b').length], [1, 1]); // it looks every three seconds
+  c.city.join('c'), assert.deepEqual(news('c'), [[['x', 5000]]]);
+  c.city.tell([]), assert.deepEqual(['a', 'b', 'c'].map((id) => news(id).at(-1)), [[], [], []]); // taken back
 });

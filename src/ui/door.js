@@ -1,6 +1,8 @@
 // The black screen between the menu and the street: who else is out there, the place in the queue, and why somebody was put out.
 import { called } from '../game/driver.js';
 import { CITY } from '#here';
+import { FIRST, SIGNS } from '../cities/signs.js';
+import { esc } from './bits.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
 import { lasts } from '../game/lasts.js';
@@ -34,12 +36,12 @@ export class Door {
     this.go.onclick = () => this.onGo?.(false);
     this.also.onclick = () => this.onGo?.(true);
     at('.fine').onclick = () => this.onBuy?.({ fine: true, cents: this.fine?.cents });
-    this.back.onclick = () => this.onBack?.();
+    this.back.onclick = () => this.onBack?.(this.to);
     this.back.before((this.code = codeForm((text) => this.onCode?.(text))));
     this.open = false;
   }
-  /** look: which of the parts are there. */
-  show(look, { sign = '', head, says = [], go = '', also = '', back = '' }) {
+  /** look: which of the parts are there. to: another city, to which the last button leads. */
+  show(look, { sign = '', head, says = [], go = '', also = '', back = '', to = '' }) {
     if (!this.open) this.title = document.title;
     this.open = true;
     this.e.dataset.look = look;
@@ -53,6 +55,7 @@ export class Door {
     this.back.hidden = !back;
     this.label = go;
     this.back.textContent = back;
+    this.to = to;
     this.done = undefined;
     this.ready(true);
     if (look !== 'offer' && look !== 'choice') this.call(false); // it is not their turn any more, or they have come
@@ -109,20 +112,21 @@ export class Door {
   calling(late) {
     this.show('calling', { head: late ? 'Η πόλη δεν απαντάει.' : 'Μπαίνουμε στην πόλη…', says: [late && 'Ξαναδοκιμάζουμε μόνοι μας, μην κλείσετε τη σελίδα.'], back: late ? 'Πίσω στο μενού' : '' });
   }
-  /** sale: { passes, fine, plain, busy, wrong }, if one can pay to get in at once. passes: the plain one, by how long it lasts. fine: the dearer pass, if it is there. plain: the passengers do not talk to them yet. held: they have a pass already, and all its licences are taken. */
-  waiting({ place, soon, eta, pass }, extra, sale, held) {
+  /** sale: { passes, fine, plain, busy, wrong }, if one can pay to get in at once. passes: the plain one, by how long it lasts. fine: the dearer pass, if it is there. plain: the passengers do not talk to them yet. held: they have a pass already, and all its licences are taken. news: something new in the game that they have not heard of (game/updates.js). */
+  waiting({ place, soon, eta, pass }, extra, sale, held, news) {
     if (soon) return this.show('calling', { head: 'Η πόλη μόλις ξανάνοιξε.', says: ['Όσοι οδηγούσαν παίρνουν πρώτοι πίσω τα ταξί τους. Μπαίνετε σε λίγα δευτερόλεπτα.'], back: 'Πίσω στο μενού' });
     this.code.hidden = held;
+    const told = news && `<b>Νέο:</b> <a href="/nea" target="_blank">${esc(news.title)}</a>`;
     // a new city, in its first hours: the queue does not move, so there is no place in it to speak of
     if (pass) this.show('waiting', {
       head: 'Εδώ οδηγούν προς το παρόν μόνο όσοι έχουν πάσο.',
-      says: ['Σύντομα ανοίγει για όλους.', sale && `<b>Με πάσο μπαίνετε τώρα</b>${sale.plain ? ' και μιλάτε με τους πελάτες' : ''}. <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`],
-      back: 'Πίσω στο μενού',
+      says: [told, 'Σύντομα ανοίγει για όλους.', sale && `<b>Με πάσο μπαίνετε τώρα</b>${sale.plain ? ' και μιλάτε με τους πελάτες' : ''}. <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`],
+      back: `Οδηγήστε στην ${SIGNS[FIRST].is}`, to: FIRST, // the menu behind has nothing for them that is not here as well
     });
     else this.show('waiting', {
       sign: place, head: place === 1 ? `Είστε ${called('ο επόμενος', 'η επόμενη')} στην ουρά.` : `Είστε στη θέση ${place} της ουράς.`,
-      says: held ? ['Η πόλη δεν χωράει άλλο ταξί αυτή τη στιγμή. Μπαίνετε μόλις βγει ένα.']
-        : [`${eta ? `<b>Μάλλον ${span(eta)}.</b> ` : ''}Όταν έρθει η σειρά σας κορνάρουμε, ακόμη κι αν είστε σε άλλη καρτέλα.`, sale && `<b>Με πάσο μπαίνετε πάντα χωρίς ουρά</b>${sale.plain ? ' και μιλάτε με τους πελάτες' : ''}. <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`],
+      says: held ? [told, 'Η πόλη δεν χωράει άλλο ταξί αυτή τη στιγμή. Μπαίνετε μόλις βγει ένα.']
+        : [told, `${eta ? `<b>Μάλλον ${span(eta)}.</b> ` : ''}Όταν έρθει η σειρά σας κορνάρουμε, ακόμη κι αν είστε σε άλλη καρτέλα.`, sale && `<b>Με πάσο μπαίνετε πάντα χωρίς ουρά</b>${sale.plain ? ' και μιλάτε με τους πελάτες' : ''}. <a href="/oroi" target="_blank">Όροι</a>`, sale?.wrong && `<b>${sale.wrong}</b>`],
       back: 'Βγαίνω από την ουρά',
     });
     this.air(extra);

@@ -445,15 +445,16 @@ export class Flow {
     }
     return out;
   }
-  /** Which ways there are at the end of a street: -1 left, 0 straight on, 1 right, -2 back. In `fork` those that lead straight on, if there are several: how many lanes are to the left of each, and how many it has. */
+  /** Which ways there are at the end of a street: -1 left, 0 straight on, 1 right, -2 back. In `fork` those that lead straight on, if there are several: how many lanes are to the left of each, and how many it has.
+      At a wide fork they set off side by side, and what counts is how far to the side that is. */
   ways(L) {
     const { nav } = this, all = (L.e.ends ??= {});
     if (all[L.dir]) return all[L.dir];
-    const [, , dx, dz] = nav.at(L.e, L.e.len - 0.1, L.dir), ways = [], on = [];
+    const [ex, ez, dx, dz] = nav.at(L.e, L.e.len - 0.1, L.dir), ways = [], on = [];
     for (const o of nav.nodes[L.node].out) if (o.e !== L.e && o.e.main && o.e.cls <= 4 && this.lanes(o.e, o.dir).n) {
-      const [, , x, z] = nav.at(o.e, 0.1, o.dir), dot = dx * x + dz * z, cross = dx * z - dz * x;
+      const [px, pz, x, z] = nav.at(o.e, 0.1, o.dir), dot = dx * x + dz * z, cross = dx * z - dz * x;
       ways.push(dot < -0.45 ? -2 : dot > 0.75 ? 0 : Math.sign(cross));
-      if (dot > 0.75) on.push({ e: o.e, cross, m: this.lanes(o.e, o.dir) });
+      if (dot > 0.75) on.push({ e: o.e, cross: cross + 0.1 * (dx * (pz - ez) - dz * (px - ex)), m: this.lanes(o.e, o.dir) });
     }
     if (on.length > 1) {
       ways.fork = new Map();

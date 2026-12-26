@@ -19,20 +19,26 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 Every key is explained where Athens has it. Those that are easily forgotten for a new city, because Athens' own words would show there instead:
 
 - `LOOK.heavy`: bus lines, coaches and what is on lorries. `LOOK.town`: who gave the driver the card on the dashboard. `LOOK.march` (`march.js`): banners, placards, flags and the giant things of its marches, one set for each of the `CAUSES` in `closed.js` (at most six), and the tapes with the slogans; without a tape only the drum and the crowd are heard. `LOOK.says`: banners at the back of a march and prices on the market stalls. `LOOK.slogans`: on walls.
-- `LOOK.metro`: colours, sign, map and ends of its metro.
+- `ROADS.abreast`: how many lanes each way traffic may use at most on an avenue with two directions (2 where it is left out).
+- `LOOK.metro`: colours, sign, map and ends of its metro. May be left out: `behind` (round the ring), `board` (back and letters of a name), `sign` and `roof` (functions that build a tall sign of its own and a roof over every stairs, see `thessaloniki/station.js`), `posts` (where those signs stand: `tools/metro-posts.mjs`).
 - `LOOK.life`: squares with cafés, sellers, pigeons, dogs, and all of Christmas. `terraces` (tables along a wall) and `shore` (who fishes or sits at the water) may be left out: `src/street/shore.js`.
 - `LOOK.climber` and `LOOK.degrees`: what grows up old houses, and the temperature on the dashboard by month.
 - `LOOK.windows`: true where a landmark has the wall kind SHOP, a shop window that one looks into.
 - `LOOK.airs`: how thick the haze is on the days of the city, one factor per day in turn (Olympus is there on some days only). Without it every day is alike.
 - `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.
 - `GROUND.works.WORDS`: what is printed on the hoardings of building sites.
+- `GROUND.folk` with `LOOK.folk`: a kind of old house that only this city has, its shape and the pictures of its walls (Thessaloniki: `upper.js`, `upper-look.js`).
+- `LOOK.setts`: which streets are laid with stones and not with asphalt, and how those look (Thessaloniki: `setts.js`).
+- `GROUND.sites[].rooms`: a real shop drawn by hand in a wall of the map, open to the street (`src/world/inside.js`, example `thessaloniki/yannis.js`).
+- `GROUND.sites[].arcades`: shops at the back of the arcades of landmarks (`src/world/arcades.js`, example `thessaloniki/centre.js`).
+- `ROADS.haunts`: places that passengers ask for more often than others: `[name, from hour, to hour, one ride in how many]`.
 - `CITY.late`: whether late.js knows its nights.
 
 Made by tools and never by hand: `*-map.js`, `bans.js`, `beyond.*`, `coast.js`, `dividers.js`, `narrow.js`, `hills/`.
 
-What the tools that build the map know of a city is in `tools/cities/<id>.mjs` (`PLACE`). After `tools/build-map.mjs` they run in this order: poles, aside, dividers, halfup, avenues, bans, greens, yards, beyond, pieces, small-map.
+What the tools that build the map know of a city is in `tools/cities/<id>.mjs` (`PLACE`). After `tools/build-map.mjs` they run in this order: poles, aside, dividers, halfup, avenues, bans, greens, yards, beyond, pieces, small-map. For Thessaloniki then metro-posts and egnatia.
 
-Fields of `PLACE` that a city may leave out: `trees`, `treeless`, `kiosks`, `psv` (bus lanes), `ridges`, `divided`, `openAir`, `tended`, `spelt` (names put right), `poles`, `shed`, `fast` (expressways: no pavement, no people, no scooters, no addresses), `wild.lawn` (mown, not bare earth), `metro.latin`, `districts` and `across` (what blue boards that are older than a part of the city say as well). `athens.mjs` and `thessaloniki.mjs` say at each what it does.
+Fields of `PLACE` that a city may leave out: `trees`, `treeless`, `kiosks`, `psv` and `shared` (bus lanes), `laned` (white lines between the lanes of an avenue with two directions), `ridges`, `divided`, `openAir`, `tended`, `spelt` and `latin` (names put right, in Greek and in Latin letters), `steady` (a corrected name moves the trees of its own street only: every new city should have it), `newer` (streets that have changed since they were mapped), `poles`, `shed`, `fast` (expressways: no pavement, no people, no scooters, no addresses), `wild.lawn` (mown, not bare earth), `metro.latin`, `districts` and `across` (what blue boards that are older than a part of the city say as well). `athens.mjs` and `thessaloniki.mjs` say at each what it does.
 
 Rules:
 

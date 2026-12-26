@@ -161,12 +161,13 @@ export class Menu {
     if (other) (other.textContent = again ? 'Νέο παιχνίδι' : 'Παλιά βάρδια'), (other.disabled = !fit || going);
   }
   /** It works from the first moment: whoever presses it early goes in as soon as there is a street to drive on.
-      Without a microphone it says what to do. Whoever has had time to read that and presses again goes in and drives without talking: on 25 Dec 2026 somebody with a new pass pressed it 36 times in five minutes, and then paid for another one in Safari. */
-  async press() {
+      Without a microphone it says what to do. Whoever has had time to read that and presses again goes in and drives without talking: on 25 Dec 2026 somebody with a new pass pressed it 36 times in five minutes, and then paid for another one in Safari.
+      self: nobody has pressed it, the page has started over in the middle of a shift. */
+  async press(self) {
     if (this.going) return;
     const read = performance.now() - this.no > READ;
     this.going = true;
-    this.hud.onPress?.(this.fit);
+    if (!self) this.hud.onPress?.(this.fit);
     this.label();
     await this.hud.heard;
     const why = await this.hud.onAllow?.();

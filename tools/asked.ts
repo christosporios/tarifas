@@ -29,16 +29,18 @@ const ELSEWHERE: Record<string, { names: Record<string, string>; streets: Record
     names: {
       'Άγιος Λουκάς': 'Κλινική Άγιος Λουκάς', 'Γένεσις': 'Κλινική Γένεσις', 'Δερματικών και Αφροδισίων': 'Νοσοκομείο Δερματικών και Αφροδισίων',
       'Γ.Ν.Θ. "Γ. Παπανικολάου"': 'Νοσοκομείο Παπανικολάου', 'ΙΚΑ': 'Ίκα', 'Πανεπιστημιακό Νοσοκομείο ΑΧΕΠΑ': 'Πανεπιστημιακό Νοσοκομείο Αχέπα', 'ΚΘΒΕ - Μονή Λαζαριστών': 'Κρατικό Θέατρο, Μονή Λαζαριστών', 'Αποθήκη 1': 'Αποθήκη Ένα',
-      'Δημοτικό Θέατρο `Μελίνα Μερκούρη`': 'Δημοτικό Θέατρο Μελίνα Μερκούρη', 'IL Conformista Casa Storica': 'Il Conformista Casa Storica', 'Ξενοδοχείο Αυγούστος': 'Ξενοδοχείο Αύγουστος', 'Σινέ Πανοράμα': 'Σινέ Πανόραμα', 'MonAsty': 'Monasty', 'CityDome': 'City Dome', 'ABC Hotel': 'A B C Hotel',
+      'Δημοτικό Θέατρο `Μελίνα Μερκούρη`': 'Δημοτικό Θέατρο Μελίνα Μερκούρη', 'IL Conformista Casa Storica': 'Il Conformista Casa Storica', 'MonAsty': 'Monasty', 'CityDome': 'City Dome', 'ABC Hotel': 'A B C Hotel',
       'Τμήμα Δημοσιογραφίας ΑΠΘ': 'Τμήμα Δημοσιογραφίας του Αριστοτελείου', 'Τμήμα Δασολογίας & Φυσικού Περιβάλλοντος ΑΠΘ': 'Τμήμα Δασολογίας και Φυσικού Περιβάλλοντος του Αριστοτελείου', 'Σχολή Καλών Τεχνών ΑΠΘ': 'Σχολή Καλών Τεχνών του Αριστοτελείου', 'Αγρόκτημα Γεωπονίας ΑΠΘ': 'Αγρόκτημα Γεωπονίας του Αριστοτελείου',
     },
-    streets: { 'Οδοσ Αναλήψεως': 'Αναλήψεως', 'Ανώνυμη Οδός Σέιχ Σου': 'Σέιχ Σου', 'Παράπλευρη Λαγκαδά': 'Λαγκαδά' },
+    streets: { 'Ανώνυμη Οδός Σέιχ Σου': 'Σέιχ Σου', 'Παράπλευρη Λαγκαδά': 'Λαγκαδά' },
     // «Άτλας, παρακαλώ» could be anything, and «Εγνατία» is an avenue: a name that does not say what the place is gets the word for it in front
     kinds: { hotel: [/h[oô]tel|ξενοδοχείο|suites|palace|inn\b|apartments|stay|premier/i, 'Ξενοδοχείο'], theatre: [/θ[εέ]ατρ|μέγαρο|κρατικό/i, 'Θέατρο'], cinema: [/σινέ|κινηματογράφος|cine|odeon/i, 'Σινεμά'] },
     skip: ['Airbnb Thesaloniki', 'Welcome City Apartment PL', 'City Plaza Apartments & Rooms', 'Gatto Perso Luxury Studio Apartments', 'Maroon Bottle Luxury e Suites', 'Esther Suites Nilie', 'Blue bottle', 'Hipsters', 'colors', 'Stergios Delialis Designer', 'Amphitheater', 'Ανοιχτό θέατρο', 'Ανοιχτό θεατράκι', 'Κτίριο Μ2', 'Αμφιθέατρο Θέρμης', 'Τομέας Επιστήμης και Τεχνολογίας Τροφίμων', 'Ε.Κ.Α.Β.'],
   },
 };
 const OWN = ELSEWHERE[CITY.id], [NAMED, STREET] = OWN ? [OWN.names, OWN.streets] : [NAMES, STREETS];
+/** Who has said it already, words and voice: with a few more addresses on the map every one after them would fall to another voice, and all of them would have to be recorded again. */
+const HAD = new Map(OWN ? Object.entries(JSON.parse(readFileSync(new URL(`../src/cities/${CITY.id}/asked.json`, import.meta.url), 'utf8'))).flatMap(([who, said]) => Object.keys(said as object).map((text) => [text, who] as const)) : []);
 const capital = (w: string) => w[0] + w.slice(1).toLowerCase(), greek = /^\p{Script=Greek}/u;
 const kind = (name: string, what: string) => { const [has, word] = OWN?.kinds[what] ?? []; return word && !has!.test(name) ? `${word} ${name}` : name; };
 const said = (name: string) => NAMED[name] ?? name.replace(/ \([^)]*\)$|, (Autograph|Curio) Collection.*$|["«»…]/g, '').replace(/ [–/] /g, ', ').replace(/ - /g, ' ').replace('&', greek.test(name) ? 'και' : 'and').replace(/(?<![\p{L}'])\p{Lu}{3,}(?!\p{L})/gu, capital);
@@ -100,7 +102,7 @@ export async function asked(): Promise<Line[]> {
   for (const south of [false, true]) {
     const here = all.filter((d) => d.south === south), [big, every] = DOORS[south ? 'south' : 'centre'];
     for (const [v, who] of VOICES.entries()) {
-      const mine = here.filter((_, i) => i % VOICES.length === v), first = mine.filter((d) => d.big).slice(0, big);
+      const mine = [...here.filter((d) => HAD.get(d.text) === who), ...here.filter((d, i) => !HAD.has(d.text) && i % VOICES.length === v)], first = mine.filter((d) => d.big).slice(0, big);
       for (const d of [...first, ...mine.filter((d) => !first.includes(d)).slice(0, every - big)]) some.set(d.text, who);
     }
   }
