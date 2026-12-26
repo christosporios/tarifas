@@ -906,6 +906,6 @@ body:not(.padded) .for-pad, .padded :is(.for-keys, .for-touch) { display: none !
 .graphics i { grid-column: 2 / 4; font-style: normal; }
 .graphics i:empty { display: none; }
 .graphics p { width: 0; min-width: calc(100% - 20px); margin: 6px 10px 5px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.22); font-size: 13.5px; text-wrap: pretty; }
-.graphics p button { margin-left: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.graphics p :empty + button { margin-left: 0; }
+.graphics p span:not(:empty) { margin-right: 10px; }
+.graphics p button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .graphics p:not([hidden]) + p { margin-top: 0; padding-top: 0; border: 0; }

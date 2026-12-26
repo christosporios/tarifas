@@ -47,7 +47,7 @@ export class Tech {
       <div>${row('Επίπεδο', about === LEVEL ? name(LEVEL) : `${name(LEVEL)}, ο δρόμος ${small(about)}`)}${row('Γιατί', WHYS[chosen && WHY !== 'asked' ? 'chosen' : WHY])}${row('Κάρτα', this.card)}
       ${row('Πιο αργό καρέ', `${n(worst)} ms`)}${row('Επεξεργαστής', `${n(stats.page, 1)} ms ανά καρέ`)}${stats.card ? row('Χρόνος κάρτας', `${n(stats.card, 1)} ms ανά καρέ`) : ''}${row('Οθόνη', `${n(1000 / pace.screen)} Hz${pace.every > 1 ? `, ένα καρέ στα ${pace.every}` : ''}`)}
       ${row('Σχεδιάζονται', `${n(stats.calls)} κομμάτια, ${n(stats.triangles)} χιλ. τρίγωνα`)}
-      ${row('Σελίδα', `${width}×${height}`)}${row('Καμπίνα', `${cab.width}×${cab.height}, MSAA ${cab.samples || 'όχι'}`)}${row('Δρόμος', `${current.width}×${current.height}, κλίμακα ${n(view.scale * 100)}%`)}
+      ${row('Σελίδα', `${width}×${height}`)}${row('Καμπίνα', `${cab.width}×${cab.height}, MSAA ${cab.samples || 'όχι'}`)}${row('Δρόμος', `${current.width}×${current.height}, ανάλυση ${n((view.scale / (pace.most || 1)) * 100)}%`)}
       ${row('Σκιές', `${q.shadow}×${q.shadow}`)}${row('Δρόμοι ως', `${q.radius} m, ορίζοντας ${q.skyline} m`)}</div>
       <ul>${parts(view).map(([name, on]) => `<li class="${on ? 'yes' : 'no'}"><i>${on ? 'ON' : 'OFF'}</i>${name}</li>`).join('')}</ul>`;
   }

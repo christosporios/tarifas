@@ -60,7 +60,7 @@ export class Graphics {
     const { short } = this.buttons.find((o) => o.b === from);
     e.innerHTML = [null, ...CHOICES].map((l) => `<button aria-pressed="${l === chosen}"><b>${l ? name(l) : 'Αυτόματα'}</b>${l ? '' : '<em>προτείνεται</em><i></i>'}</button>`).join('') + `<p><span></span>${short && this.details ? '<button>Λεπτομέρειες</button>' : ''}</p>`
       + (second(this.card) ? '<p>Έχει ο υπολογιστής και δεύτερη κάρτα γραφικών; Στα Windows, στις Ρυθμίσεις, Οθόνη, Γραφικά, δώστε στον browser σας την υψηλή απόδοση.</p>' : '')
-      + `<p>Η αλλαγή ξαναφορτώνει τη σελίδα.${short ? ' Η βάρδια σας μένει.' : ''}</p>`;
+      + `<p>Η αλλαγή ξαναφορτώνει τη σελίδα.${short ? ' Η\u00a0βάρδια σας μένει.' : ''}</p>`;
     [...e.querySelectorAll(':scope > button')].forEach((b, i) => (b.onclick = () => (this.open(null), this.pick(i ? CHOICES[i - 1] : null))));
     e.querySelector('p button')?.addEventListener('click', () => (this.open(null), this.details()));
     this.root.append(e);
