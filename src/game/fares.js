@@ -28,7 +28,7 @@ import { Workshop } from './workshop.js';
 import { Admire } from './admire.js';
 import { Treat } from './chestnuts.js';
 import { Smell } from './souvlaki.js';
-import { TAKES } from '../world/halfup.js';
+import { gapBy, half } from '../world/halfup.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -303,13 +303,17 @@ export class Fares {
       const a = ahead ? car.h + (Math.random() - 0.5) * 0.7 : Math.random() * 6.283, d = min + Math.random() * (max - min);
       const hit = nav.nearest(car.x + Math.cos(a) * d, car.z + Math.sin(a) * d, 60, (e) => e.main && e.cls <= 4 && e.name && e.len > 24 && !nav.shut.off(e, SOON));
       if (!hit || raised(hit.e, hit.x, hit.z)) continue; // nobody waits in a tunnel or on a bridge
-      const e = hit.e, s = Math.min(Math.max(hit.s, 9), e.len - 9);
-      let sgn = Math.random() < 0.5 ? 1 : -1;
-      if (e.one) sgn = e.kerbside === TAKES && e.sides[1] ? -1 : 1; // where cars stand half on the pavement, on the other one, to be seen
+      const e = hit.e;
+      let s = Math.min(Math.max(hit.s, 9), e.len - 9), sgn = Math.random() < 0.5 ? 1 : -1;
+      if (e.one) sgn = half(e.kerbside) && !e.kerbleft && e.sides[1] ? -1 : 1; // where cars stand half on the pavement, on the other one, to be seen
       else if (this.rank < 2) {
         // newcomers find them on their own side of the street
         const [, , ex, ez] = nav.at(e, s, 1);
         sgn = ex * Math.cos(car.h) + ez * Math.sin(car.h) > 0 ? 1 : -1;
+      }
+      if (half(e.kerbside) || half(e.kerbleft)) {
+        const on = e.sides[sgn > 0 ? 0 : 1] ? sgn : -sgn; // see `side` of people.js
+        if (half(on > 0 ? e.kerbside : e.kerbleft)) s = gapBy(e, on, s); // where nobody has parked, or one drives past without seeing them
       }
       const [x, z, dx, dz] = this.g.people.side(e, s, sgn, 0.38);
       if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z)) continue;

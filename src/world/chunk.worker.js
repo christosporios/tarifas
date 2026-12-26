@@ -31,7 +31,7 @@ import { lifted } from './free.js';
 import * as lowly from './lowly.js';
 import { waiting, waits } from './unfinished.js';
 import { poles, polesIn, ready } from './poles.js';
-import { leaning, RISE, up } from './halfup.js';
+import { gone, leaning, RISE, up } from './halfup.js';
 import { aside } from '../street/late.js';
 import { PICTURES, within, beside, kept, forsaken, homely, works, flats, lived, rooftop, sideWalls, scaffold, recess, church } from './houses.js';
 
@@ -1466,6 +1466,7 @@ function furniture(P, type, x, y, z, a, q, ox, oz, sides) {
 function roomy(S) {
   const out = [], turned = (a) => Math.abs(Math.sin(a));
   for (let k = 0; k < S.length; k += 4) {
+    if (gone(S[k + 3])) continue;
     const x = S[k] * Q, z = S[k + 1] * Q, h = S[k + 2] / 1000;
     let shut = false;
     for (let j = 0; j < out.length && !shut; j += 4) {
@@ -1516,7 +1517,7 @@ function signalsOf(c, ox, oz) {
 /** How the k-th of the parked cars stands: which way is up for it, and how high. */
 function stance(S, k, ox, oz) {
   const x = ox + S[k] * Q, z = oz + S[k + 1] * Q, n = groundNormal(x, z), half = up(S[k + 3]);
-  return [half ? leaning(S[k + 2] / 1000, n) : n, H(x, z) + (half ? RISE : 0)];
+  return [half ? leaning(S[k + 2] / 1000, n, half) : n, H(x, z) + (half ? RISE : 0)];
 }
 
 /** What stands along a street as one sees it from further away than its details reach (city.js): a box for every car at the kerb, every post and

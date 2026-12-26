@@ -105,7 +105,7 @@ export class Police {
   park(o) {
     const { nav } = this.g, { e, dir } = o;
     for (const s of e.one ? [1, -1] : [1]) {
-      const P = e.sides[s * dir > 0 ? 0 : 1], v = s * (e.hw + 0.32), kerb = s * dir > 0 ? e.kerbside : 0;
+      const P = e.sides[s * dir > 0 ? 0 : 1], v = s * (e.hw + 0.32), kerb = s * dir > 0 ? e.kerbside : e.kerbleft;
       if (!P || P[3] < 1.3 || kerb) continue;
       for (let k = 0; k < 44; k++) {
         const u = k < 22 ? 7 + k / 2 : 13 - k;
