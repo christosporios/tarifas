@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 process.env.CITY_ID = 'thessaloniki'; // before anything asks which city it is: every test file is a process of its own
-const [{ inPublic }, { CHUNK, X0, Z0 }, front, plan] = await Promise.all([import('../../../tools/whole.mjs'), import('../../../tools/geo.mjs'), import('./seafront.js'), import('./seafront-plan.js')]);
+const [{ inPublic }, { CENTRE, CHUNK, makeHeight, X0, Z0 }, { readHeights }, front, plan] = await Promise.all([import('../../../tools/whole.mjs'), import('../../../tools/geo.mjs'), import('../../../tools/gentle.mjs'), import('./seafront.js'), import('./seafront-plan.js')]);
 const HERE = existsSync(inPublic('map/graph.json')), only = { skip: !HERE && 'its map is not here yet' }, Q = 1 / 50, FLAT = () => 1.5;
 function piece(i, j) {
   const file = inPublic(`map/c/${i}_${j}.bin`);
@@ -15,7 +15,7 @@ function piece(i, j) {
 }
 const paper = () => { const P = { quads: 0, boxes: [], quad() { P.quads++; return P; }, box(o) { P.boxes.push(o); } }; return P; };
 /** Every piece that the sea front goes through, as it is after `tend`. */
-const pieces = () => { const all = []; for (let i = 19; i < 25; i++) for (let j = 26; j < 42; j++) { const c = piece(i, j); if (c) front.tend(c, i, j), all.push([c, i, j]); } return all; };
+const pieces = (to = 42) => { const all = []; for (let i = 19; i < 26; i++) for (let j = 26; j < to; j++) { const c = piece(i, j); if (c) front.tend(c, i, j, true), all.push([c, i, j]); } return all; };
 
 test('along the street and back again', () => {
   for (const [s, off] of [[60, -4], [400, 6.75], [777, 9], [1050, 3.2]]) { const [x, z] = front.at(s, off), [u, v] = front.beside(x, z); assert.ok(Math.hypot(u - s, v - off) < 0.3, `${s}, ${off}: ${u}, ${v}`); }
@@ -42,22 +42,27 @@ test('the quay is paved from the kerb to the water, and nothing but benches and 
   }
   assert.ok(slabs > 100 && stands > 30, `${slabs} pieces of paving, ${stands} things`);
 });
-test('the bicycle path never runs over a lawn', only, () => {
-  const lawns = [];
-  for (let i = 19; i < 26; i++) for (let j = 26; j < 48; j++) {
-    const c = piece(i, j);
-    if (!c) continue;
-    front.tend(c, i, j);
-    const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, on = front.PATH.flatMap(({ a, l, d, from }) => (from < 1040 ? [] : Array.from({ length: Math.ceil(l) }, (_, k) => k + 0.5).flatMap((u) => (u < l ? [-1, 0, 1].map((v) => [(a[0] + d[0] * u - d[1] * v - ox) / Q, (a[1] + d[1] * u + d[0] * v - oz) / Q]) : [])))).filter(([x, z]) => x > 0 && z > 0 && x < CHUNK / Q && z < CHUNK / Q);
-    if (on.length) for (const name of ['grass', 'forest', 'ground']) {
-      const P = c.s[name + 'P'], I = c.s[name + 'I'] || [];
-      for (let k = 0; k < I.length; k += 3) {
-        const [p, q, r] = [0, 1, 2].map((e) => [P[I[k + e] * 2], P[I[k + e] * 2 + 1]]), side = (a, b, [x, z]) => (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
-        for (const at of on) { const t = [side(p, q, at), side(q, r, at), side(r, p, at)]; if (t.every((v) => v > 1) || t.every((v) => v < -1)) lawns.push([name, Math.round(ox + at[0] * Q), Math.round(oz + at[1] * Q)].join()); }
+test('the lines of the bicycle path lie on paving, and neither sink into it nor float', only, () => {
+  const H = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE), off = [];
+  let lines = 0;
+  for (const [c, i, j] of pieces(48)) {
+    const M = c.s.markHigh || [], ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, ground = [];
+    for (const name of ['walk', 'ped', 'grass', 'forest', 'ground']) for (let k = 0, P = c.s[`${name}P`], I = c.s[`${name}I`] || []; k < I.length; k += 3) ground.push([name, ...[0, 1, 2].map((e) => [P[I[k + e] * 2], P[I[k + e] * 2 + 1]])]);
+    for (let k = 0; k < M.length; k += 8) for (const t of [0.1, 0.5, 0.9]) {
+      const [x, z] = [0, 1].map((e) => M[k + e] + (M[k + 2 + e] - M[k + e]) * t), h = (px, pz) => H(ox + px * Q, oz + pz * Q), y = h(M[k], M[k + 1]) * (1 - t) + h(M[k + 2], M[k + 3]) * t;
+      if (M[k + 6] !== 14 || x < 0 || z < 0 || x * Q > CHUNK || z * Q > CHUNK) continue; // a bridge; or it reaches over into the next piece
+      lines++;
+      for (const [name, p, q, r] of ground) {
+        const area = (a, b, d) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]), all = area(p, q, r), [u, v, w] = [area(q, r, [x, z]) / all, area(r, p, [x, z]) / all, area(p, q, [x, z]) / all];
+        if (!all || Math.min(u, v, w) < 0) continue;
+        const sunk = u * h(...p) + v * h(...q) + w * h(...r) - y;
+        if (!/walk|ped/.test(name) || sunk > 0.015 || sunk < -0.05) off.push(`${name} ${Math.round(ox + x * Q)},${Math.round(oz + z * Q)} ${sunk.toFixed(3)}`);
+        break;
       }
     }
   }
-  assert.deepEqual([...new Set(lawns)], []);
+  assert.ok(lines > 3000, `${lines} lines`);
+  assert.deepEqual(off, []);
 });
 test('posts stand along the left lane, none of them across a street', only, () => {
   let posts = 0, stones = 0;

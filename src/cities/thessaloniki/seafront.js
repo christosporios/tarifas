@@ -1,14 +1,14 @@
 // The sea front of Thessaloniki as nobody mapped it: the old quay along Νίκης with its paving, its edge of dressed stone and its bollards, the bicycle path that went back onto it in
 // February 2025, the flexible posts that keep parked cars off the left lane since then, and the boards of the boats at the White Tower. After the tower the new promenade begins, with
 // a strip of planks along the water. Like ../athens/seafront.js it goes into the pieces of the map as they come in: no download, no draw call and no shader of its own.
-import { CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
+import { CELL, CENTRE, CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
 import { here, lay, layer, PIC } from '../../world/grounds.js';
 import { type } from '../../world/letters.js';
 import { BENCHES, MIDDLE, ONWARD } from './seafront-plan.js';
 
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;
 const PLAIN = 0, SLATS = 13, WALK = 1, PED = 2, GRASS = 3, FOREST = 4, GROUND = 8, SCOOTER = 0, BENCH = 5, BIN = 7;
-const WHITE = 0xf2f1ea, STONE = 0xc2baa8, IRON = 0x1f2224, ORANGE = 0xd8541c, YELLOW = 0xf2b013;
+const STONE = 0xc2baa8, IRON = 0x1f2224, ORANGE = 0xd8541c;
 /** Metres from the line in the middle of the street: where the paving of the quay begins and ends (under the kerb, and past the edge), the bicycle path, the benches and the bins. */
 export const PAVED = [3.2, 14], CYCLE = 6.75, SEATS = 8.75, BINS = 5.35;
 /** How far along the street the quay goes, and the posts. */
@@ -41,8 +41,24 @@ export function beside(x, z) {
 const onQuay = (x, z, spare = 0) => { const p = beside(x, z); return p && p[0] > FROM && p[0] < TO && p[1] > PAVED[0] + spare && p[1] < PAVED[1]; };
 /** The bicycle path, from the port to the concert hall. */
 export const PATH = line([...STREET.flatMap(({ from, l }) => (from + l > FROM + 2 && from < 1072 ? at(Math.max(FROM, from + 0.01), CYCLE).slice(0, 2) : [])), ...at(1072, CYCLE).slice(0, 2), ...ONWARD]);
+for (const [q, p] of PATH.entries()) {
+  const { a, b, d } = p, [from, to] = [q - 1, q + 1].map((k) => { const e = PATH[k]?.d || d, x = d[0] + e[0], y = d[1] + e[1], f = 2 / (x * x + y * y); return [-y * f, x * f]; });
+  /** What runs v metres beside its middle, t of the way along: at the corners the parts meet. */
+  p.side = (t, v) => [0, 1].map((k) => a[k] + (b[k] - a[k]) * t + (from[k] * (1 - t) + to[k] * t) * v);
+}
+/** A bicycle as it is painted on the ground, in strokes: across and ahead, in metres. */
+const WHEEL = (v) => Array.from({ length: 11 }, (_, k) => [v + 0.2 * Math.cos(k * 0.6283), 0.3 * Math.sin(k * 0.6283)]);
+const BICYCLE = [WHEEL(-0.27), WHEEL(0.27), [[-0.27, 0], [-0.03, 0], [0.18, 0.44], [-0.11, 0.42], [-0.27, 0]], [[-0.03, 0], [-0.13, 0.54]], [[-0.21, 0.56], [-0.05, 0.56]], [[0.27, 0], [0.16, 0.62], [0.27, 0.66]]];
 
 const near = (ox, oz) => ox < 1020 && ox + CHUNK > -300 && oz < 3560 && oz + CHUNK > -160;
+/** Where the ground bends between a and b, l metres apart, as parts of the way: its heights are a net of triangles, see `makeHeight` in tools/geo.mjs. */
+function bends(a, b, l) {
+  const net = ([x, z]) => { const u = (x - CENTRE.x0) / CELL, v = (z - CENTRE.z0) / CELL; return [u, v, u + v]; }, A = net(a), B = net(b), T = [];
+  A.forEach((p, e) => { for (let n = Math.ceil(Math.min(p, B[e])); n < Math.max(p, B[e]); n++) T.push((n - p) / (B[e] - p)); });
+  const cuts = [0];
+  for (const t of T.sort((p, q) => p - q)) if ((t - cuts.at(-1)) * l > 0.2 && (1 - t) * l > 0.2) cuts.push(t);
+  return [...cuts, 1];
+}
 /** Off the bicycle path: whatever would stand on it steps aside, to where it is nearer. */
 function aside(x, z) {
   for (const { a, l, d } of PATH) {
@@ -63,7 +79,7 @@ function water(edge, x, z) {
 const stakes = new Map(); // the posts of each piece: its kerbs are only at hand while it comes in
 
 /** Changes a piece of the map as it comes in. */
-export function tend(c, i, j) {
+export function tend(c, i, j, fine) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, { s } = c, T = s.stuff || [];
   if (!near(ox, oz)) return;
   for (let k = 0; k < T.length; k += 4) {
@@ -73,11 +89,21 @@ export function tend(c, i, j) {
     (T[k] = Math.round((to[0] - ox) / Q)), (T[k + 1] = Math.round((to[1] - oz) / Q));
     if (e) T[k + 2] = Math.round(Math.atan2(-e.d[1], -e.d[0]) * 1000);
   }
-  // past the tower the bicycles have slabs under them all the way, also where the map has a lawn
-  for (const { a, l, d, from } of PATH) if (from > 1040 && l > 0.1) {
-    const p = (u, v) => [a[0] + d[0] * u - d[1] * v, a[1] + d[1] * u + d[0] * v];
-    lay(c, ox, oz, PED, [WALK, GRASS, FOREST, GROUND], [...p(-0.4, -1.3), ...p(l + 0.4, -1.3), ...p(l + 0.4, 1.3), ...p(-0.4, 1.3)]);
+  // The bicycle path. Its lines are paint like that of the roads, only as much higher as the kerb: it never sinks into the ground, however far away one is. Past the tower it has slabs under it all the way, also where the map has a lawn.
+  const paint = [...(s.markHigh || [])], had = paint.length, high = Math.round(KERB * 100);
+  const stroke = (a, b, wide, yellow = 0) => paint.push(...[a[0] - ox, a[1] - oz, b[0] - ox, b[1] - oz].map((v) => Math.round(v / Q)), wide, yellow, high, high);
+  for (const { a, l, d, from, side } of PATH) {
+    if (l < 0.1) continue;
+    const p = (u, v) => [a[0] + d[0] * u - d[1] * v, a[1] + d[1] * u + d[0] * v], mine = (u) => here(...p(u, 0), ox, oz), old = from < 1040; // on the old quay yellow, as they were while the bicycles had a lane of the street
+    if (!old) lay(c, ox, oz, PED, [WALK, GRASS, FOREST, GROUND], [...p(-0.4, -1.3), ...p(l + 0.4, -1.3), ...p(l + 0.4, 1.3), ...p(-0.4, 1.3)]);
+    for (const v of [-HALF, HALF]) { const T = bends(side(0, v), side(1, v), l); for (let k = 1; k < T.length; k++) if (mine(((T[k - 1] + T[k]) / 2) * l)) stroke(side(T[k - 1], v), side(T[k], v), 15, +old); }
+    for (let u = Math.ceil(from / 3) * 3 - from; u < l - 1; u += 3) if (mine(u)) stroke(p(u, 0), p(u + 1, 0), 12, +old);
+    if (fine) for (let u = Math.ceil(from / 38) * 38 - from; u < l - 1; u += 38) if (mine(u)) for (const [half, way] of [[0.5, 1], [-0.5, -1]]) for (const line of BICYCLE) for (let k = 1; k < line.length; k++) {
+      const [v0, u0] = line[k - 1], [v1, u1] = line[k];
+      stroke(p(u + u0 * way, half + v0 * way), p(u + u1 * way, half + v1 * way), 7);
+    }
   }
+  if (paint.length > had) s.markHigh = Int16Array.from(paint);
   if (oz > 700) return;
   if (c.kiosks) c.kiosks = c.kiosks.filter((k) => !onQuay(ox + k[0] * Q, oz + k[1] * Q));
   for (const { from, l } of STREET) {
@@ -108,33 +134,11 @@ function posts(K, ox, oz) {
   return out;
 }
 
-/** A bicycle as it is painted on the ground, in strokes: across and ahead, in metres. */
-const WHEEL = (v) => Array.from({ length: 11 }, (_, k) => [v + 0.2 * Math.cos(k * 0.6283), 0.3 * Math.sin(k * 0.6283)]);
-const BICYCLE = [WHEEL(-0.27), WHEEL(0.27), [[-0.27, 0], [-0.03, 0], [0.18, 0.44], [-0.11, 0.42], [-0.27, 0]], [[-0.03, 0], [-0.13, 0.54]], [[-0.21, 0.56], [-0.05, 0.56]], [[0.27, 0], [0.16, 0.62], [0.27, 0.66]]];
-
 /** Everything that is built, as `build` in ../athens/seafront.js. */
 export function build(P, i, j, H, fine, edge = []) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, glows = [], spots = [];
   if (!near(ox, oz)) return { glows, spots };
   const spot = (x, z, up) => [x - ox, H(x, z) + KERB + up, z - oz];
-  /** Paint from a to b, wide to both sides. */
-  const paint = ([ax, az], [bx, bz], wide, up = 0.014, colour = WHITE) => {
-    const l = hyp(bx - ax, bz - az) || 1, x = (-(bz - az) / l) * wide, z = ((bx - ax) / l) * wide;
-    P.quad(spot(ax + x, az + z, up), spot(bx + x, bz + z, up), spot(bx - x, bz - z, up), spot(ax - x, az - z, up), [0, 1, 0], PLAIN, colour);
-  };
-  for (const [q, { a, b, l, d, from }] of PATH.entries()) {
-    const p = (u, v) => [a[0] + d[0] * u - d[1] * v, a[1] + d[1] * u + d[0] * v], mine = (u) => here(...p(u, 0), ox, oz);
-    const line = from < 1040 ? YELLOW : WHITE; // on the old quay as they were while the bicycles had a lane of the street
-    /** Both sides of it meet at the corners. */
-    const n = Math.ceil(l / 8), [m0, m1] = [q - 1, q + 1].map((k) => { const e = PATH[k]?.d || d, x = d[0] + e[0], y = d[1] + e[1], f = 2 / (x * x + y * y); return [-y * f, x * f]; });
-    const side = (t, v) => [a[0] + (b[0] - a[0]) * t + (m0[0] * (1 - t) + m1[0] * t) * v, a[1] + (b[1] - a[1]) * t + (m0[1] * (1 - t) + m1[1] * t) * v];
-    for (let k = 0; k < n; k++) if (mine(((k + 0.5) * l) / n)) for (const v of [-HALF, HALF]) paint(side(k / n, v), side((k + 1) / n, v), 0.075, 0.014, line);
-    for (let u = Math.ceil(from / 3) * 3 - from; u < l - 1; u += 3) if (mine(u)) paint(p(u, 0), p(u + 1, 0), 0.06, 0.014, line);
-    if (fine) for (let u = Math.ceil(from / 38) * 38 - from; u < l - 1; u += 38) if (mine(u)) for (const [half, way] of [[0.5, 1], [-0.5, -1]]) for (const stroke of BICYCLE) for (let k = 1; k < stroke.length; k++) {
-      const [v0, u0] = stroke[k - 1], [v1, u1] = stroke[k];
-      paint(p(u + u0 * way, half + v0 * way), p(u + u1 * way, half + v1 * way), 0.036, 0.016);
-    }
-  }
   // the edge of the water: stone and bollards on the old quay, planks behind a lip of concrete on the new one
   const E = [], next = new Map();
   for (let k = 0; k < edge.length; k += 4) {
