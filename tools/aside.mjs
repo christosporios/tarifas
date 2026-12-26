@@ -8,7 +8,7 @@ import { behind, CHUNK, Hash, ringArea, X0, Z0 } from './geo.mjs';
 import { onStreet } from '../src/game/decks.js';
 import { open, Town, whole, write } from './halfup.mjs';
 
-const Q = 50, at = (f) => new URL(`../${f}`, import.meta.url);
+const Q = 50;
 const WALK = 1; // metres between the road and a house that was moved
 const TIGHT = 2.2; // metres between two houses, with the road between them: a cab takes 1.76
 const MOST = 14; // metres that one is moved at most
@@ -80,7 +80,7 @@ export function astray(nav = whole(), town = new Town()) {
   const out = new Map(), near = new Hash(12), add = (h, to) => (out.get(h.k) || out.set(h.k, []).get(h.k)).push(Object.assign(h, { to }));
   for (const [k, files] of town.files) {
     const [i, j] = k.split('_').map(Number);
-    for (const h of houses(open(at(files[0])).s.bld || [], X0 + i * CHUNK, Z0 + j * CHUNK)) {
+    for (const h of houses(open(files[0]).s.bld || [], X0 + i * CHUNK, Z0 + j * CHUNK)) {
       h.k = k;
       if ([...through(nav, h.ring).values()].some((on) => on.length > 1)) {
         const to = aside(nav, h.ring);
@@ -132,7 +132,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const { ring, to } of moved) for (const [dx, dz] of [[0, 0], to || [0, 0]]) touched.insert(...box(ring.map(([x, z]) => [x + dx, z + dz]), 2), ring);
   const near = (ring, x, z) => walls(ring).some(([a, b, u, v]) => { const dx = u - a, dz = v - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(a + dx * t - x, b + dz * t - z) < HELD; });
   const all = [...round].flatMap((k) => town.files.get(k).map((f, n) => {
-    const c = open(at(f)), [ox, oz] = corner(k), L = c.s.lamps || [];
+    const c = open(f), [ox, oz] = corner(k), L = c.s.lamps || [];
     c.s.bld = shifted(c.s.bld || [], ox, oz, out.get(k) || [], (ring, to) => {
       const [dx, dz] = (to || [0, 0]).map((v) => Math.round(v * Q));
       for (const s of c.shops || []) if (near(ring, ox + s[0] / Q, oz + s[1] / Q)) (s[0] += dx), (s[1] += dz);
@@ -145,7 +145,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const { f, k, c, n, ox, oz } of all) {
     const by = faced(nav, c.s.bld, ox, oz, stand, touched);
     fronts += n ? 0 : by;
-    if (by || out.has(k)) write(at(f), c);
+    if (by || out.has(k)) write(f, c);
   }
   console.log(ways.length, 'houses moved off the road, by', Math.max(0, ...ways).toFixed(1), 'm at most,', moved.length - ways.length, 'taken away,', fronts, 'walls that others look at now');
 }

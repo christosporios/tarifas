@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
-import { ARCHED, ARCHES, GLASS, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHUTTERS, SLABS, SLOTS, Site, TILES, WHITE, circle, grow, portico, range, rect } from './site.mjs';
+import { ARCHED, ARCHES, GLASS, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHOP, SHUTTERS, SLABS, SLOTS, Site, TILES, WHITE, circle, grow, portico, range, rect } from './site.mjs';
 import { ELLINIKO } from './elliniko.mjs';
 import { METRO } from './works.mjs';
 import { archway, balcony, crown, flag, gable, hoods } from './centre.mjs';
@@ -18,10 +18,10 @@ const mid = (r) => [0, 1].map((k) => r.reduce((s, p) => s + p[k], 0) / r.length)
 const facing = ([x, z], r, n, F) => { const a = Math.atan2(F.n[1], F.n[0]) + Math.PI / n; return Array.from({ length: n }, (_, k) => [x + Math.cos(a + (k / n) * 2 * Math.PI) * r, z + Math.sin(a + (k / n) * 2 * Math.PI) * r]); };
 
 /** A window or a door in a frame; with a round head unless told otherwise. */
-function light(F, u, w, y0, y1, { v = 0, frame = WHITE, glass = 0x2b3238, lit = 0.35, rim = 0.16, flat, door, bars = [w / 2, 1.1] } = {}) {
+function light(F, u, w, y0, y1, { v = 0, frame = WHITE, glass = 0x2b3238, lit = 0.35, rim = 0.16, flat, door, shop, bars = [w / 2, 1.1] } = {}) {
   const slab = (h, top, out, col, o) => F.box(u - h, u + h, v - 0.1, v + out, y0, top, col, flat ? o : { shape: 4, rh: h, dir: F.along(), ...o });
   if (frame !== null) slab(w / 2 + rim, y1 + rim, 0.07, frame);
-  slab(w / 2, y1, 0.1, glass, door ? { flood: 0.3 } : { pat: [GLASS, ...bars], from: y0, lit });
+  slab(w / 2, y1, 0.1, glass, door ? { flood: 0.3 } : { pat: [shop ? SHOP : GLASS, ...bars], from: y0, lit });
   if (door && w > 1.2) F.box(u - 0.03, u + 0.03, v, v + 0.12, y0, y1 - 0.1, 0x1c1a18);
 }
 /** A roof with two slopes on a wall; the gables look along `dir`. */
@@ -769,6 +769,7 @@ function gennadius(S, [b, linkW, linkE, west, east, stoaW, stoaE, wingW, wingE, 
 }
 
 /** Name, a place on the map near it, the outlines it replaces (the first is the main one), recipe, from how far a road has it in sight between the houses. */
+export { light, roofed, dome, facing, rail, hoop, across, out };
 export const MORE = [
   ['Τζαμί Τζισταράκη', [-770, -52], ['w729674900'], mosque, 1000],
   ['Παντάνασσα', [-762, -109], ['w729099943'], pantanassa, 1000],

@@ -2,13 +2,12 @@
 // is about the Unknown Soldier, on duty or to look, who comes to see the palms of the National Garden, and who waits in the port for the ship to Crete.
 // All by the city's clock, so that everybody sees the same.
 import { Color } from 'three';
+import { LOOK } from '#look';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { Kit } from './kit.js';
 import { cap } from './march.js';
-import { NEWS, PALMS, STAFF, STEPS, TOMB, VISIT, WATCH } from './drill.js';
 import { dice } from './paper.js';
-import { LANES, QUEUE, SAILS } from '../cities/athens/port.js';
 
 const REACH = 150; // metres: further away nobody is there
 const FORCE = { top: 0x9db7d6, legs: 0x151c2e }, CAMO = { top: 0x5d6247, legs: 0x4d533c }, PRESS = [{ top: 0x22252b, legs: 0x35476a }, { top: 0x8e2f2a, legs: 0x1c1e22 }, { top: 0x37503f, legs: 0x44423e }];
@@ -52,15 +51,8 @@ export function* guardModels() {
 }
 
 // ---------------------------------------------------------------- they are there
-/** One place. from: from which z to which it reaches along its x; hours: when those are there who are not on duty; many: how many of them, on a strong and on a weak machine. */
-const PLACES = [
-  { list: STAFF, x: 474, from: [200, 335], hours: NEWS, many: [9, 3], steps: STEPS },
-  { list: WATCH, x: TOMB.x, from: [TOMB.z, TOMB.z], hours: VISIT, many: [9, 2], steps: [] },
-  { list: PALMS, x: 68, from: [170, 170], hours: [7.5, 19.7], many: [6, 2], steps: [] },
-  { list: QUEUE, x: LANES.x[0], from: [2950, 3080], hours: SAILS, many: [19, 6], steps: [] },
-];
 export class Guards {
-  constructor(street) { this.posts = PLACES.map((at, n) => new Post(street, at, n * 100)); }
+  constructor(street) { this.posts = LOOK.life.posts.map((at, n) => new Post(street, at, n * 100)); }
   update() { for (const p of this.posts) p.update(); }
 }
 class Post {

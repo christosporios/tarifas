@@ -1,4 +1,5 @@
 // How tall a house is that no map says anything about: most of Athens. For build-map.mjs, and for those that unmapped.mjs brings.
+import { PLACE } from './cities/index.mjs';
 import * as G from './geo.mjs';
 
 /** Is it one of the old, low houses that are left in places? They stand in groups. */
@@ -12,8 +13,7 @@ export function floors({ cx, cz, area, seed, style, flats }) {
   if (style === 4) return area > 260 ? 3 : 2;
   if (style === 5) return 3 + (r > 0.6 ? 1 : 0);
   if (area < 32) return 1;
-  const centre = Math.max(0, 1 - Math.hypot(cx, cz) / 4200);
-  let n = 3.4 + 2.4 * centre + 1.6 * G.noise(cx, cz, 330, 9) + (r - 0.5) * 2.6;
+  let n = PLACE.levels ? PLACE.levels(cx, cz) - 0.3 + (r - 0.5) * 2.4 : 3.4 + 2.4 * PLACE.dense(cx, cz) + 1.6 * G.noise(cx, cz, 330, 9) + (r - 0.5) * 2.6;
   if (area > 180) n += 0.7;
   if (area < 70) n -= 1.6;
   if (area > 1800 && !flats) n = Math.min(n, 4);

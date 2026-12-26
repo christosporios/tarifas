@@ -6,8 +6,6 @@ import { ARCHED, MARBLE, NEO, SLABS, SLOTS, TILES, WHITE, circle, grow, range, r
 /** Kinds of tomb: a slab with a cross, a slab with a headstone, a column on a pedestal, a small temple. */
 export const CROSS = 0, STELE = 1, COLUMN = 2, TEMPLE = 3;
 const PIECE = 5; // walls follow the ground in pieces no longer than this
-/** The marble court behind the gate of the First Cemetery, which the map leaves blank. */
-export const COURT = [[61, 1216], [48, 1224], [50, 1231], [57.5, 1231], [84, 1301], [88, 1302], [127, 1267], [101, 1232], [106, 1220], [100, 1207], [114, 1201], [110, 1192], [78, 1208]];
 
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 export const segDist = (x, z, a, b) => {

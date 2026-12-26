@@ -1,5 +1,6 @@
-// Wooden poles with the electricity and the telephone of the quiet streets in the south, and a cable from them to every second house. Where they stand: tools/poles.mjs, which writes
-// public/south/poles.bin. The poles go into the props of the piece that they stand in, the cables with the wires of the trolleybuses, so neither is a draw call of its own.
+// Wooden poles with the electricity and the telephone of quiet streets, in Athens of those in the south, and a cable from them to every second house. Where they stand: tools/poles.mjs, which writes
+// poles.bin beside the map. The poles go into the props of the piece that they stand in, the cables with the wires of the trolleybuses, so neither is a draw call of its own.
+import { CITY } from '#here';
 import { CHUNK, rnd } from '../../tools/grid.mjs';
 
 const WOOD = [0x6d5b49, 0x5f4f40, 0x75685a], CHINA = 0xe9e6dc;
@@ -23,7 +24,7 @@ export function read(buf) {
   return out;
 }
 /** Asks for the list. Without it the streets have no poles, and nobody waits for them. get: load() of files.js. */
-export const ready = (get) => (asked ??= get('south/poles.bin', 'arrayBuffer', read).then((r) => (rows = r), () => {}));
+export const ready = (get) => (asked ??= get(CITY.south ? 'south/poles.bin' : 'map/poles.bin', 'arrayBuffer', read).then((r) => (rows = r), () => {}));
 export const polesIn = (ox, oz) => rows.get(key(ox + 1, oz + 1)) || [];
 
 /** Draws those of the piece whose corner is ox, oz, houses: those of the piece, already laid out. Gives the cables: from x, y, z to x, y, z, and so on. */

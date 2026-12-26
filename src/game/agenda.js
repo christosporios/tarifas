@@ -10,10 +10,10 @@ export const HOURS = {
 const FREE = 3; // one day in so many has no march
 export const ROUND = 30; // on the map a closed street is as long as so many open ones: only whoever starts or ends in it drives there
 
-/** What is on, on one day of the city: [kind, number of the street, number of the cause]. */
+/** What is on, on one day of the city: [kind, number of the street, number of the cause]. Never the same cause twice in a row, however many there are from three on. */
 export function plan(day, { week, marches, causes }) {
   const at = (n, m) => ((n % m) + m) % m, out = week.length ? [['market', week[at(day, week.length)], 0]] : [];
-  if (marches.length && at(day, FREE)) { const n = day - Math.floor(day / FREE); out.push(['march', at(n * 2, marches.length), at(n * 5 - Math.floor(n / causes.length), causes.length)]); }
+  if (marches.length && at(day, FREE)) { const n = day - Math.floor(day / FREE); out.push(['march', at(n * 2, marches.length), at(-n - Math.floor(n / causes.length), causes.length)]); }
   return out;
 }
 /** What it is called. */

@@ -3,39 +3,20 @@
 // where walls, lamps and trees leave room for it, so everybody sees the same.
 // Nothing of it is on the map: when `christmas` in season.js says no, `clear` takes all of it down, also in pages that are open.
 import * as THREE from 'three';
+import { CITY } from '#here';
+import { LOOK } from '#look';
 import { christmas } from '../game/season.js';
 import { casts } from '../world/rings.js';
 import { LIGHT } from '../level.js';
 import { ornaments } from './fir.js';
 import { Things } from './kit.js';
 
-// The large trees: x, z, how large (1 is eighteen metres). The first is that of Syntagma, on the axis of the fountain, in the ring of garlands.
-// In the south: the one before the theatre of Piraeus, which is fifteen metres high there too, and those on the main square of Nea Smyrni and on Esperidon in Glyfada
-export const TREES = [[46, -6, 1], [-7713, 3576, 0.85], [-1777, 3017, 0.7], [1751, 12649, 0.72]];
-const KNOWN = 1; // so many of them stand on the map that everybody has
-export const BOAT = [-7497, 4030, -0.8, 2.1]; // Piraeus lights up a sailing boat by the water of Pasalimani: x, z, heading, how large
+/** What the city has of it: src/cities/<id>/life.js. */
+const HAS = LOOK.life.xmas, { trees: TREES, boat: BOAT, streets: STREETS } = HAS;
 const LOW = 7.7, FREE = 5.6; // nothing hangs lower than this where trolleys have their wires, at 6.6 m, and elsewhere: buses are 3.3 m
-// [name, x, z, how far around there it is this street, figure, metres from one to the next]
-const STREETS = [
-  ['Σταδίου', -300, -480, 700, 'star', 38], ['Πανεπιστημίου', -230, -560, 800, 'ship', 42], ['Μητροπόλεως', -330, 20, 420, 'bell', 34], ['Βουκουρεστίου', 230, -300, 420, 'star', 30],
-  ['Καραγιώργη Σερβίας', -150, -80, 300, 'flake', 34], ['Σκουφά', 420, -560, 500, 'flake', 34], ['Τσακάλωφ', 560, -430, 400, 'star', 32], ['Πατριάρχου Ιωακείμ', 900, -330, 600, 'bell', 34], ['Κανάρη', 370, -330, 300, 'star', 34], ['Σόλωνος', 300, -560, 400, 'star', 40],
-  ['Ακαδημίας', 0, -650, 900, 'flake', 46], ['Αιόλου', -600, -300, 900, 'star', 30], ['Αθηνάς', -760, -450, 700, 'star', 40], ['Πατησίων', -420, -1700, 2200, 'ship', 60],
-  ['Φωκίωνος Νέγρη', 98, -2814, 500, 'star', 36], ['Κυψέλης', 250, -2500, 900, 'bell', 50], ['Αγίου Μελετίου', -900, -2500, 1300, 'flake', 60], ['Υμηττού', 1500, 900, 1300, 'star', 50], ['Ευφρονίου', 1500, 0, 700, 'bell', 50], ['Πανόρμου', 2400, -1700, 900, 'star', 50], ['Βεΐκου', -300, 1500, 900, 'bell', 50],
-];
-// the same in the southern suburbs, on the map that has them: Piraeus, Nea Smyrni, Kallithea, Palaio Faliro, Alimos, Glyfada
-const SOUTHERN = [
-  ['Ηρώων Πολυτεχνείου', -7860, 3820, 700, 'ship', 50], ["Βασιλέως Γεωργίου Α'", -7650, 3640, 500, 'star', 44], ['Δευτέρας Μεραρχίας', -7930, 3910, 400, 'bell', 44], ['Χαριλάου Τρικούπη', -7850, 4080, 600, 'flake', 48], ['Γρηγορίου Λαμπράκη', -7200, 3470, 900, 'star', 50], ['Σωτήρος Διός', -7500, 3910, 500, 'bell', 30],
-  ['Αγίας Φωτεινής', -1600, 3180, 300, 'star', 32], ['Δαβάκη', -2460, 3820, 300, 'bell', 40], ['Αγίου Αλεξάνδρου', -3600, 5200, 800, 'star', 48], ['Καλαμακίου', -1570, 6600, 900, 'flake', 60],
-  ['Λαζαράκη', 1270, 12730, 900, 'bell', 48], ['Κύπρου', 1500, 12550, 800, 'ship', 55], ['Ζησιμοπούλου', 1680, 12700, 400, 'flake', 40], ['Γρηγορίου Λαμπράκη', 1700, 12600, 700, 'star', 55],
-];
-const ERMOU = [[-84, -20], [-625, -112]]; // for walkers, so it is not among the roads
-const WIDE = { 'Βασιλίσσης Αμαλίας': 'star', 'Βασιλίσσης Σοφίας': 'flake', 'Πανεπιστημίου': 'star', 'Σταδίου': 'bell', "Βασιλέως Γεωργίου Α'": 'star', 'Όθωνος': 'star', 'Ανδρέα Συγγρού': 'star' }; // on their lamps
-const COAST = { 'Ποσειδώνος': 'star', 'Ακτή Μιαούλη': 'ship', 'Ακτή Ποσειδώνος': 'ship', 'Ακτή Τζελέπη': 'ship', 'Ακτή Κονδύλη': 'star', 'Ακτή Μουτσοπούλου': 'ship', 'Ακτή Αλέξανδρου Κουμουνδούρου': 'ship', 'Ελευθερίου Βενιζέλου': 'flake', 'Δημάρχου Άγγελου Μεταξά': 'star', 'Ηρώων Πολυτεχνείου': 'ship', 'Γρηγορίου Λαμπράκη': 'bell' }; // and in the south
-const WOUND = ['Δημάρχου Άγγελου Μεταξά', 'Λαζαράκη', 'Κύπρου', 'Ζησιμοπούλου', 'Πλατεία Εσπερίδων', 'Πλατεία Νυμφών', 'Ακτή Αλέξανδρου Κουμουνδούρου', 'Ακτή Μουτσοπούλου', 'Αγίας Φωτεινής']; // round the trunks of their trees, in the south
 const TRUNKS = { 0: 0.1, 1: 0.17, 4: 0.3, 5: 0.24, 8: 0.38 }; // how thick those are that one can wind something round, by their kind: treeKinds in props.js
-const SQUARES = [[568, -335], [-1191, -208], [-795, -139], [720, 1109], [1885, -799], [-338, -466], [-398, -1950], [-136, -2950], [280, -2806], [-610, -984], [-676, -548]];
-const PLAZAS = [[-7500, 3925], [-7455, 4035], [-1483, 3136], [-1805, 3034], [-2198, 2941], [1876, 4832], [399, 5962], [2247, 9188], [1724, 12651], [1861, 12821], [1775, 12356]];
-export const ALL = [...STREETS, ...SOUTHERN], LAMPS = { ...WIDE, ...COAST };
+export { BOAT, TREES };
+export const ALL = [...STREETS, ...HAS.southern], LAMPS = { ...HAS.lamps, ...HAS.coast };
 /** What hangs over a street, or nothing. Other towns have streets of the same name. */
 const over = (nav, e) => e.main && !e.up && e.len >= 22 && (nav.towns ? ALL : STREETS).find((s) => s[0] === nav.names[e.name]?.[0] && Math.hypot(e.pts[0][0] - s[1], e.pts[0][1] - s[2]) <= s[3]);
 /** The streets with such things over them. */
@@ -45,7 +26,7 @@ export class Xmas {
   constructor(street) {
     const { g } = street, k = LIGHT ? 0.25 : street.k, few = k < 0.5;
     Object.assign(this, { st: street, ...g, k, few, reach: 150 + 170 * k, sites: null, bags: new Map(), trees: [], jobs: [], stood: [], crowns: new WeakMap() });
-    this.things = new Things(g.scene, street.things.mesh.material, ornaments(few), Math.round(110 + 410 * k), g.vehicles.blobMat, g.city);
+    this.things = new Things(g.scene, street.things.mesh.material, ornaments(few, HAS.own), Math.round(110 + 410 * k), g.vehicles.blobMat, g.city);
     casts(this.things.mesh, 0); // threads and bulbs: their shadow would be nothing, and cost as much as they do
     this.at = 0;
   }
@@ -67,10 +48,10 @@ export class Xmas {
   }
   /** Is everything there that is going to be there? */
   built(x, z, r) {
-    for (const u of [-r, r]) for (const v of [-r, r]) if (this.city.chunks.get(Math.floor((x + u + 4500) / 250) + '_' + Math.floor((z + v + 6750) / 250))?.base !== 'on') return false;
+    for (const u of [-r, r]) for (const v of [-r, r]) if (this.city.chunks.get(Math.floor((x + u - CITY.x0) / 250) + '_' + Math.floor((z + v - CITY.z0) / 250))?.base !== 'on') return false;
     return true;
   }
-  within(c, x, z) { return c.i === Math.floor((x + 4500) / 250) && c.j === Math.floor((z + 6750) / 250); }
+  within(c, x, z) { return c.i === Math.floor((x - CITY.x0) / 250) && c.j === Math.floor((z - CITY.z0) / 250); }
   close(x, z, r) { return Math.hypot(this.car.x - x, this.car.z - z) < r; }
   /** Down with what hangs. The caps of the children in kalanta.js are among the things too, and stay: they may be at somebody's window. */
   clear() {
@@ -94,19 +75,21 @@ export class Xmas {
   // ---------------------------------------------------------------- the large trees, and the boat
   /** Puts up what the cab comes near, one look at a time. That of Syntagma is there from the first picture on. */
   raise(frame = 0) {
-    const n = frame % (TREES.length + 1), [x, z, s, big] = TREES[n] || [BOAT[0], BOAT[1], 0, BOAT[3]], old = this.trees[n], d = Math.hypot(this.car.x - x, this.car.z - z);
-    if (old ? d < 1900 : d > 1600 || (n >= KNOWN && !(this.nav.towns && this.built(x, z, 1)))) return;
+    const n = frame % (TREES.length + (BOAT ? 1 : 0)), [x, z, s, big] = TREES[n] || [BOAT[0], BOAT[1], 0, BOAT[3]], old = this.trees[n], d = Math.hypot(this.car.x - x, this.car.z - z);
+    if (old ? d < 1900 : d > 1600 || (n >= HAS.known && !(this.nav.towns && this.built(x, z, 1)))) return;
     this.trees[n] = null;
     if (old) return this.fell(old);
     const y = this.city.H(x, z) + 0.1, T = this.things, o = { far: 1500 * (s || 1), s };
     this.trees[n] = big ? { fir: this.st.things.put('boat', x, y, z, BOAT[2], { far: 700, blob: [4.8 * big, 2.7 * big], s: big }), glow: [x, y + 3.4, z, 9, 6, 4, 2] }
       : { x, z, fir: this.st.things.put('fir', x, y, z, 0, { far: 700, blob: [9.4 * s, 9.4 * s], s }), glow: [x, y + 3.2 * s, z, 9 * s, 7 * s, 5 * s, 2.6 * s], near: [T.put('sparks0', x, y, z, 0, o), T.put('sparks1', x, y, z, 0, o)], away: [T.put('glow0', x, y, z, 0, o), T.put('glow1', x, y, z, 0, o)] };
+    if (!n) this.trees[n].men = HAS.nutcrackers.map(([mx, mz, big]) => this.st.things.put('nutcracker', mx, this.city.H(mx, mz) + 0.1, mz, Math.atan2(mz - z, mx - x), { far: 320, blob: [1.8 * big, 1.8 * big], s: big }));
     this.light(this.trees[n].glow, true);
   }
   fell(t) {
     if (!t) return;
     for (const i of [...(t.near || []), ...(t.away || [])]) this.things.drop(i);
-    this.st.things.drop(t.fir), this.light(t.glow, false);
+    for (const i of [t.fir, ...(t.men || [])]) this.st.things.drop(i);
+    this.light(t.glow, false);
   }
   /** Their two halves take turns, and from afar the bulbs are fewer and thicker. */
   shine() {
@@ -121,6 +104,8 @@ export class Xmas {
   /** People walk round them and a cab bumps into them. */
   guard(c) {
     for (const [x, z, s] of TREES) if (this.within(c, x, z)) this.block(c, x, z, 3.7 * s);
+    for (const [x, z, s] of HAS.nutcrackers) if (this.within(c, x, z)) this.block(c, x, z, 0.95 * s);
+    if (!BOAT) return;
     const [x, z, h, big] = BOAT;
     if (this.within(c, x, z)) for (const u of [-1.3, 1.3]) this.block(c, x + Math.cos(h) * u * big, z + Math.sin(h) * u * big, 1.6 * big);
   }
@@ -130,14 +115,16 @@ export class Xmas {
   /** Every place where something could hang. Whether there is room is seen when its houses are there. */
   plan() {
     const { nav } = this, S = (this.sites = []);
-    const add = (x, z, dx, dz, fig, gap) => { if (!S.some((o) => Math.hypot(o.x - x, o.z - z) < gap * 0.7)) S.push({ x, z, dx, dz, fig, n: S.length, bag: null }); };
+    const add = (x, z, dx, dz, fig, gap, { side = 'flake', wire = '' } = {}) => { if (!S.some((o) => Math.hypot(o.x - x, o.z - z) < gap * 0.7)) S.push({ x, z, dx, dz, fig, side, wire, n: S.length, bag: null }); };
     for (const e of dressed(nav)) {
       const s = over(nav, e);
       const n = Math.max(1, Math.round((e.len - 14) / s[5]));
-      for (let i = 0; i < n; i++) add(...nav.at(e, 7 + ((i + 0.5) / n) * (e.len - 14)), s[4], s[5]);
+      for (let i = 0; i < n; i++) add(...nav.at(e, 7 + ((i + 0.5) / n) * (e.len - 14)), s[4], s[5], s[6]);
     }
-    const [[ax, az], [bx, bz]] = ERMOU, l = Math.hypot(bx - ax, bz - az);
-    for (let d = 6; d < l; d += 27) add(ax + ((bx - ax) * d) / l, az + ((bz - az) * d) / l, (bx - ax) / l, (bz - az) / l, ['star', 'bell', 'star', 'ship'][Math.floor(d / 27) % 4], 27);
+    for (const [[ax, az], [bx, bz], fig, more] of HAS.strolls) {
+      const l = Math.hypot(bx - ax, bz - az);
+      for (let d = 6; d < l; d += 27) add(ax + ((bx - ax) * d) / l, az + ((bz - az) * d) / l, (bx - ax) / l, (bz - az) / l, fig || ['star', 'bell', 'star', 'ship'][Math.floor(d / 27) % 4], 27, more);
+    }
   }
   /** Looks at one place: comes into reach, or falls out of it. */
   hang() {
@@ -157,10 +144,10 @@ export class Xmas {
     (s.bag = []), (s.tries = -1);
     if (!room) return;
     const { a, b, y, k, sides } = room, len = a + b, off = (a - b) / 2, x = o.x - s.dz * off, z = o.z + s.dx * off, h = Math.atan2(s.dz, s.dx), wide = len > 16, far = this.reach + 40;
-    if (!this.put(s.bag, wide ? 'wide' : 'short', x, y, z, h, { s: [1, 1, len / (wide ? 23 : 11)], far })) return;
+    if (!this.put(s.bag, s.wire + (wide ? 'wide' : 'short'), x, y, z, h, { s: [1, 1, len / (wide ? 23 : 11)], far })) return;
     this.put(s.bag, s.fig, x, y - len * 0.035 - 1.35 * k, z, h, { s: k, far: far + 60 });
-    if (sides) for (const v of [-0.27, 0.27]) this.put(s.bag, 'flake', x - s.dz * len * v, y - len * 0.025 - 0.9, z + s.dx * len * v, h, { s: 0.62, far });
-    if (this.k > 0.4) this.light((s.glow = [x, y - 1.5, z, 7, 2.3, 1.6, 0.8]), true);
+    if (sides) for (const v of [-0.27, 0.27]) this.put(s.bag, s.side, x - s.dz * len * v, y - len * 0.025 - 0.9, z + s.dx * len * v, h, { s: 0.62, far });
+    if (this.k > 0.4) this.light((s.glow = [x, y - 1.5, z, 7, ...(s.wire ? [0.7, 1.3, 2.6] : [2.3, 1.6, 0.8])]), true);
   }
   /** From which wall to which, and how high: { a, b (metres right and left), y, k (how big the figure may be), sides (room for two more) }, or null. */
   room({ x, z, dx, dz }) {
@@ -214,7 +201,7 @@ export class Xmas {
   *dress(c, d, bag) {
     yield* this.lamps(c, d, bag);
     if (this.nav.towns) yield* this.wind(c, bag);
-    for (const [x, z] of this.nav.towns ? [...SQUARES, ...PLAZAS] : SQUARES) if (this.within(c, x, z)) yield* this.square(c, bag, x, z);
+    for (const [x, z] of this.nav.towns ? [...HAS.squares, ...HAS.plazas] : HAS.squares) if (this.within(c, x, z)) yield* this.square(c, bag, x, z);
   }
   /** Figures on the poles of the avenues that are too wide for a rope, behind the lamp so that no bus can reach them. */
   *lamps(c, d, bag) {
@@ -226,7 +213,7 @@ export class Xmas {
         yield;
         if (bag.gone) return;
         const x = M[k + 12] + o.x, z = M[k + 14] + o.z, l = Math.hypot(M[k], M[k + 2]), ax = M[k] / l, az = M[k + 2] / l;
-        const e = nav.nearest(x, z, 16, (e) => e.main)?.e, name = e && nav.names[e.name]?.[0], fig = WIDE[name] || (nav.towns && COAST[name]);
+        const e = nav.nearest(x, z, 16, (e) => e.main)?.e, name = e && nav.names[e.name]?.[0], fig = HAS.lamps[name] || (nav.towns && HAS.coast[name]);
         if (!fig || (this.few && n++ % 2)) continue;
         const px = x - ax * 0.95, pz = z - az * 0.95, y = M[k + 13] + 5.1;
         if (city.around(px, pz, 8).some((c) => this.crown(c).some(([tx, tz, top, r]) => top > y && Math.hypot(tx - px, tz - pz) < Math.min(r, 2.2)))) continue;
@@ -240,7 +227,7 @@ export class Xmas {
     for (const [x, z, , , kind, y, w] of this.crown(c)) {
       yield;
       if (bag.gone) return;
-      if (!TRUNKS[kind] || !WOUND.includes(this.nav.names[this.nav.nearest(x, z, 14, (e) => e.main)?.e.name]?.[0]) || (this.few && n++ % 2)) continue;
+      if (!TRUNKS[kind] || !HAS.wound.includes(this.nav.names[this.nav.nearest(x, z, 14, (e) => e.main)?.e.name]?.[0]) || (this.few && n++ % 2)) continue;
       this.put(bag, 'coil', x, y, z, (x * 7) % 6, { s: (TRUNKS[kind] * w) / 0.2, far: this.few ? 80 : 150 });
     }
   }

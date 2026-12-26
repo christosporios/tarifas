@@ -89,6 +89,10 @@ function network(edges) {
   };
   return { of, next, count, level, touching, ties: null };
 }
+/** A number for every point, and in `on` the points that have one: nearly all of the city stays at 0, and nobody should have to look at it again and again. */
+const blank = (net) => Object.assign(new Float64Array(net.count), { on: new Set() });
+/** The streets these points are on, in the order of the map. */
+const having = (net, to) => { const found = new Set(); for (const i of to.on) if (to[i]) for (const [, e] of net.next[i]) found.add(e); return [...found].sort((a, b) => a.i - b.i); };
 const place = (e, d) => {
   let k = 1;
   while (k < e.cum.length - 1 && e.cum[k] < d) k++;
@@ -120,13 +124,13 @@ export function lift(streets, { fixed, tracks = [], names, log = () => {} }) {
   const edges = [...streets, ...laid];
   for (const e of edges) e.floor = isFixed(e) ? 0 : floorOf(e.tags);
   const wanted = crossings(edges).filter((c) => (driven(c.up) || driven(c.low)) && (c.up.floor > 0 || driven(c.low)));
-  const net = network(edges), done = new Float64Array(net.count), flat = [];
+  const net = network(edges), done = blank(net), flat = [];
   // Two that go up or down side by side without room for a wall between them do it together, or there would be a step between them. Which ones that are shows only afterwards
   const settle = (list) => {
-    let best = solve(list, edges, net, isFixed);
+    let best = solve(list, net, isFixed);
     if (!best) return best;
     // nobody wants a tunnel that comes up for air on the way: no more metres up and down than a few, for each of those that hang together
-    const all = groups(knit(edges, net, best.to)), tied = (ties) => { net.ties = new Map(ties.flat()); const b = solve(list, edges, net, isFixed); net.ties = null; return b && climb(edges, net, b.to) < climb(edges, net, best.to) + 4 ? b : null; };
+    const all = groups(knit(net, best.to)), tied = (ties) => { net.ties = new Map(ties.flat()); const b = solve(list, net, isFixed); net.ties = null; return b && climb(net, b.to) < climb(net, best.to) + 4 ? b : null; };
     const whole = all.length && tied(all);
     if (whole || all.length < 2) return whole || best;
     // where that does not work out for all of them it may for some
@@ -136,16 +140,16 @@ export function lift(streets, { fixed, tracks = [], names, log = () => {} }) {
   let open = places(wanted).map((list) => ({ list, best: settle(list) }));
   // what reaches into the streets of another place has to be solved together with it
   for (let a = 0; a < open.length; a++) {
-    const p = open[a], b = p.best && open.findIndex((q, k) => k > a && q.best && q.best.to.some((v, i) => v && p.best.to[i]));
+    const p = open[a], b = p.best && open.findIndex((q, k) => k > a && q.best && [...q.best.to.on].some((i) => q.best.to[i] && p.best.to[i]));
     if (!p.best || b < 0) continue;
     const list = [...p.list, ...open[b].list];
     open = open.filter((_, k) => k !== a && k !== b);
     open.unshift({ list, best: settle(list) });
     a = -1;
   }
-  for (const { list, best } of open) best ? best.to.forEach((v, i) => { if (v) done[i] = v; }) : flat.push(...list);
+  for (const { list, best } of open) best ? best.to.on.forEach((i) => { if (best.to[i]) (done[i] = best.to[i]), done.on.add(i); }) : flat.push(...list);
   const lifts = new Map();
-  for (const e of streets) { const up = net.of.get(e).ids.map((i) => Math.round(done[i] * 100) / 100); if (up.some((v) => Math.abs(v) > NONE)) lifts.set(e, up); }
+  for (const e of having(net, done)) { if (!e.tags) continue; const up = net.of.get(e).ids.map((i) => Math.round(done[i] * 100) / 100); if (up.some((v) => Math.abs(v) > NONE)) lifts.set(e, up); }
   const most = [...lifts.values()].flat();
   log('streets that cross on two levels:', wanted.length - flat.length, 'of', wanted.length, 'crossings,', lifts.size, 'streets lifted or lowered by', Math.min(...most).toFixed(1), 'to', Math.max(...most).toFixed(1), 'm',
     flat.length ? 'still flat: ' + flat.map((c) => `${names[c.up.name]?.[0]} over ${names[c.low.name]?.[0]} ${Math.round(c.x)},${Math.round(c.z)}`).join('; ') : '');
@@ -163,12 +167,12 @@ function asStreets(line, l) {
   return out;
 }
 /** The best way to get all of these apart, if there is one. */
-function solve(list, edges, net, fixed) {
+function solve(list, net, fixed) {
   let best = null;
   for (const way of WAYS) {
     let down = null; // how far it is to the next place where a ramp has to be down
     for (let round = 0; round < 6; round++) {
-      const to = apart(list, net, way, down), failed = list.filter((c) => !clears(c, net, to)), lifted = edges.filter((e) => net.of.get(e).ids.some((i) => Math.abs(to[i]) > NONE));
+      const to = apart(list, net, way, down), failed = list.filter((c) => !clears(c, net, to)), lifted = having(net, to).filter((e) => net.of.get(e).ids.some((i) => Math.abs(to[i]) > NONE));
       if (lifted.some(fixed) || (failed.length && !down)) break;
       if (failed.length) {
         // no room for that: what is close to the crossing cuts into it after all
@@ -221,7 +225,7 @@ function places(list) {
   }
   return out;
 }
-const climb = (edges, net, to) => edges.reduce((sum, e) => net.of.get(e).ids.reduce((s, id, k, ids) => s + (k ? Math.abs(to[id] - to[ids[k - 1]]) : 0), sum), 0);
+const climb = (net, to) => having(net, to).reduce((sum, e) => net.of.get(e).ids.reduce((s, id, k, ids) => s + (k ? Math.abs(to[id] - to[ids[k - 1]]) : 0), sum), 0);
 /** The ties that hang together, each as [[point, the others], ...]. */
 function groups(ties) {
   const out = [], seen = new Set();
@@ -235,9 +239,9 @@ function groups(ties) {
 }
 const TIE = 1; // metres of street that count as between two points that are tied together
 /** The points of streets that run so close to each other that one should be as high as the other, and is not: Map(point -> the others). */
-function knit(edges, net, to) {
+function knit(net, to) {
   const ties = new Map(), up = (id) => Math.abs(to[id]) > SAME, add = (a, b) => (ties.has(a) ? ties.get(a).add(b) : ties.set(a, new Set([b])));
-  for (const e of edges) net.of.get(e).ids.forEach((id, k) => {
+  for (const e of having(net, to)) net.of.get(e).ids.forEach((id, k) => {
     if (up(id)) for (const o of net.touching(e, k, 0.3)) {
       const gap = Math.abs(to[id] - to[o]);
       if (o !== id && up(o) && to[id] * to[o] > 0 && gap > SAME / 2 && gap < CLEAR - 0.8) add(id, o), add(o, id);
@@ -249,7 +253,7 @@ const read = (net, to, e, d) => { const { ids, step } = net.of.get(e); return to
 const clears = (c, net, to) => read(net, to, c.up, c.du) - read(net, to, c.low, c.dl) > CLEAR - 0.2;
 /** How high everything is once these crossings are apart, if that works out. What goes up and what goes down for others is kept apart and added, or there would be a step where they meet. */
 function apart(place, net, way, low) {
-  const up = new Float64Array(net.count), down = new Float64Array(net.count), to = new Float64Array(net.count);
+  const up = blank(net), down = blank(net), to = blank(net);
   for (let round = 0; round < 8; round++) {
     const wrong = place.filter((c) => !clears(c, net, to));
     if (!wrong.length) break;
@@ -258,7 +262,7 @@ function apart(place, net, way, low) {
       if (c.up.floor > 0) spread(net, c.up, c.du, read(net, to, c.low, c.dl) + CLEAR - read(net, down, c.up, c.du), way, up, low?.far);
       else spread(net, c.low, c.dl, read(net, to, c.up, c.du) - CLEAR - read(net, up, c.low, c.dl), way, down, low?.far);
     }
-    for (let i = 0; i < to.length; i++) to[i] = up[i] + down[i];
+    for (const part of [up, down]) for (const i of part.on) (to[i] = up[i] + down[i]), to.on.add(i);
     for (const [i, d] of low?.far || []) if (Math.abs(to[i]) > most(d)) to[i] = Math.sign(to[i]) * most(d);
   }
   return to;
@@ -279,7 +283,7 @@ function spread(net, e, d, by, [steep, deck], to, low) {
     const [w, p, above] = queue.pop();
     if (w > far.get(p)) continue;
     const limit = Math.min(above, low?.has(p) ? most(low.get(p)) : Infinity), v = side * Math.min(Math.abs(by) * ease(w / reach), limit);
-    if (Math.abs(v) > Math.abs(to[p])) to[p] = v;
+    if (Math.abs(v) > Math.abs(to[p])) (to[p] = v), to.on.add(p);
     const go = (q, c) => { if (c < reach && c < (far.get(q) ?? 1e9)) far.set(q, c), insert(queue, [c, q, limit]); };
     for (const [q, f, k] of net.next[p]) go(q, w + (net.level(f, k, side) ? deck : 1) * net.of.get(f).step);
     for (const q of net.ties?.get(p) || []) go(q, w + TIE);

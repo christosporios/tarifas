@@ -51,6 +51,18 @@ function bougainvillea(g, r, long) {
   }
 }
 
+/** Where winters are too cold for that: the same heaps of ivy and of vine leaves, which are red and brown from October on and few by Christmas. */
+function vine(g, r, long) {
+  const month = new Date().getMonth(), dry = month > 8 || month < 3, heaps = Array.from({ length: long ? 9 : 11 }, (_, k) => (long ? [40 + (k % 3) * 84 + 30 * r(), 44 + 74 * Math.floor(k / 3) + 20 * r(), 40 - 7 * Math.floor(k / 3)] : [128 + Math.cos(k * 2.4) * Math.sqrt(k) * 25, 128 + Math.sin(k * 2.4) * Math.sqrt(k) * 25, 40 + 12 * r()]));
+  const at = () => { const [x, y, s] = heaps[Math.floor(r() * heaps.length)], a = r() * TAU, d = Math.sqrt(r()) * s; return [x + Math.cos(a) * d, y + Math.sin(a) * d]; };
+  (g.strokeStyle = '#4a3a2c'), (g.lineWidth = 2);
+  for (let k = 0; k < 46; k++) { const [x, y] = at(), [u, v] = at(); if (Math.hypot(u - x, v - y) < 80) g.beginPath(), g.moveTo(x, y), g.quadraticCurveTo((x + u) / 2 + 9, (y + v) / 2 + 9, u, v), g.stroke(); }
+  for (let k = 0; k < 760; k++) {
+    const [x, y] = at(), t = r() * TAU, up = k / 760, red = dry && r() < 0.24, s = 4.2 + 3.4 * r();
+    for (let i = -1; i < 2; i++) oval(g, x + Math.cos(t + i) * s * 0.7, y + Math.sin(t + i) * s * 0.7, s, s * 0.62, t + i, red ? `hsl(${12 + 26 * r()},${44 + 18 * r()}%,${19 + 13 * up}%)` : `hsl(${88 + 30 * r()},${30 + 16 * r()}%,${12 + 17 * up * r() + 7 * up}%)`);
+  }
+}
+
 /** Straw hats, postcards, bags, and the eye against all the other eyes. */
 function stand(g, r) {
   (g.fillStyle = '#3a3d40'), g.fillRect(20, 14, 6, 242), g.fillRect(230, 14, 6, 242), g.fillRect(16, 14, 224, 6), g.fillRect(16, 96, 224, 5), g.fillRect(16, 170, 224, 5);
@@ -81,4 +93,5 @@ function box(g, r) {
 }
 
 /** In the order of PIC in quarters.js; the small things in the order of `bit` there. */
-export const quarterPictures = (r) => [(g) => words(g, r), (g) => (cell(g, 0, () => bougainvillea(g, r, false)), cell(g, 1, () => bougainvillea(g, r, true)), cell(g, 2, () => stand(g, r)), cell(g, 3, () => box(g, r)))];
+const climber = LOOK.climber === 'vine' ? vine : bougainvillea;
+export const quarterPictures = (r) => [(g) => words(g, r), (g) => (cell(g, 0, () => climber(g, r, false)), cell(g, 1, () => climber(g, r, true)), cell(g, 2, () => stand(g, r)), cell(g, 3, () => box(g, r)))];

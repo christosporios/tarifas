@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hourAt } from './clock.js';
 import { nextTalk } from './chat.js';
-import { aloft, bare, carol, christmas, dayAt, decked, hot, LIFE, midnight, SHELLS, SHOW, until } from './season.js';
+import { aloft, bare, carol, christmas, dayAt, decked, hot, LIFE, midnight, shells, SHOW, until } from './season.js';
+import { LOOK } from '#look';
 
+const SHELLS = shells(LOOK.life.rockets);
 const at = (s) => Date.parse(s + '+02:00'); // an hour in Athens, in winter
 
 test('the date is the one in Athens', () => {
@@ -47,7 +49,7 @@ test('a first salvo at midnight, and the show in the first night of the city aft
 });
 test('never more in the air than can be drawn, and nothing at any other time', () => {
   let most = 0;
-  for (let t = -20; t < 400; t += 0.1) most = Math.max(most, aloft(t).length);
+  for (let t = -20; t < 400; t += 0.1) most = Math.max(most, aloft(SHELLS, t).length);
   assert.ok(most > 12 && most <= 32, most + ' at once');
-  for (const t of [-60, 80, 400, 5000, -5000]) assert.equal(aloft(t).length, 0);
+  for (const t of [-60, 80, 400, 5000, -5000]) assert.equal(aloft(SHELLS, t).length, 0);
 });
