@@ -32,6 +32,7 @@ import * as lowly from './lowly.js';
 import { waiting, waits } from './unfinished.js';
 import { poles, polesIn, ready } from './poles.js';
 import { leaning, RISE, up } from './halfup.js';
+import { fronts as doors, numbers, plate } from './numbers.js';
 import { aside } from '../street/late.js';
 import { PICTURES, within, beside, kept, forsaken, homely, works, flats, lived, rooftop, sideWalls, scaffold, recess, church } from './houses.js';
 
@@ -216,16 +217,18 @@ function markings(c, ox, oz) {
 const eachBuilding = (c) => (c.list ??= [...readBuildings(c)]);
 function* readBuildings(c) {
   const B = c.s.bld || NONE, shops = c.shops.map(([x, z]) => [x * Q, z * Q]);
-  let p = 0;
+  let p = 0, no = 0;
   while (p < B.length) {
     const b = { style: B[p], levels: B[p + 1], height: B[p + 2] / 10, seed: B[p + 3], area: B[p + 4], rings: [], shops };
     const nr = B[p + 5];
     p += 6;
     for (let r = 0; r < nr; r++) {
-      const n = B[p++];
+      const n = B[p++], from = p;
       const ring = [];
       for (let i = 0; i < n; i++, p += 3) {
-        ring.push([B[p] * Q, B[p + 1] * Q, ...lowly.wall(B[p + 2])]); // x, z, sort of wall, how busy the street before it is
+        ring.push([B[p] * Q, B[p + 1] * Q, ...lowly.wall(B[p + 2])]); // x, z, sort of wall, how busy the street before it is, and the number of the house there
+        const e = from + ((i + 1) % n) * 3;
+        if (c.numbers && doors(B[p], B[p + 1], B[e], B[e + 1], B[p + 2])) ring[i][4] = c.numbers[no++];
         const back = lowly.yard(B[p + 2]);
         if (back >= 0) b.own = { i, back };
       }
@@ -876,11 +879,12 @@ function facadeProps(P, b, ox, oz, c) {
       if (b.homely && b.style === 0 && !hidden) back ? lit(P, back, b, bay, at, N3) : b.own || hedge(P, b, w, i, len, at, { R: [rx, rz], F: [nx, nz], N3, R3, LL, UP }, c, ox, oz);
       if (NEW && w.flag === 1 && len > 2.4 && (b.levels > 1 || b.low) && b.style !== 7 && !back) doorway(P, b, w, i, len, at, { rx, rz, nx, nz, N3 }, ox, oz);
       // where the front door is, for the lamps round Φυλής (street/late.js); an old house has it in the middle, see pickLayer in materials.js
-      const door = b.style === 1 ? (w.n >> 1) + 1 : w.door;
+      const door = b.style === 1 || b.style === 7 ? (w.n >> 1) + 1 : w.door;
       if (door && w.flag === 1 && len > 2.4 && b.levels > 1 && b.style < 2 && !b.kept && !empty && !hidden && !back) {
         const [x, , z] = at((door - 0.5) * bay, 0, 0);
         if (aside(ox + x, oz + z) !== null) P.doors.push(ox + x, b.y, oz + z, nx, nz, b.style);
       }
+      if (door && A[4] && !hidden && !back && (b.levels > 1 || b.low)) plate(P, A[4], (door - 0.115) * bay, b.y + Math.min(b.gf * 0.595, 2.45), at, N3, FINE); // over the bells
       if (door && b.own?.i === i && !b.own.back && A[3] < 2 && !b.kept && !empty && !hidden && !back) {
         const u = (door - 0.5) * bay, side = [1.1, -1.1].find((v) => u + v > 0.4 && u + v < len - 0.4);
         if (side) { const [x, , z] = at(u + side, 0.42, 0); P.seats.push(ox + x, oz + z, nx, nz); }
@@ -1707,7 +1711,7 @@ export async function work(data, post) {
   if (way !== told) arriving.way = told = way;
   try {
     const c = await load(i, j, from);
-    if (type !== 'base') await letters;
+    if (type !== 'base') [c.numbers] = await Promise.all([numbers(fetched, from, i, j), letters]);
     const r = type === 'base' ? base(c, i, j) : detail(c, i, j);
     c.list = null;
     post({ i, j, type, from, r }, transfers(r));

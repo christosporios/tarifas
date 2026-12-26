@@ -12,6 +12,7 @@ const { Flow } = await import('../src/game/flow.js'), { LONG, square, toSteps } 
 const { inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { CENTRE, fromSteps, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [] } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
 const { CITY } = await import('#here'), { border } = await import('../src/game/south.js');
 const { asksDoor, asksPlace, goes, named: words, town } = await import('../src/game/doors.js'), { called } = await import('../src/game/way.js');
+const { numbers: numbered, pieces: buildings } = await import('./numbers.mjs'), { SHEETS } = await import('../src/game/sheets.js');
 const { dressed } = await import('../src/street/xmas.js'), { closing } = await import('../src/game/shut.js'), { SPOTS } = await import('../src/game/check.js');
 
 const raw = (f, sheet = 'map') => readFileSync(inPublic(`${sheet}/${f}`)), read = (f, sheet) => JSON.parse(raw(`${f}.json`, sheet)), own = (f) => existsSync(inCity(f)) && readFileSync(inCity(f));
@@ -135,6 +136,7 @@ if (process.argv[1] === import.meta.filename) {
   if (SOUTH) for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
   const rim = own('rim.bin'); // houses that the map was made without: tools/rim.mjs
   for (const [k, [from, n]] of Object.entries(RIM)) files.set(`rim/${k}`, rim.subarray(from * 2, (from + n) * 2));
+  for (const [k, v] of numbered(new Nav().read(graph, places), buildings({ inPublic, sheets: SHEETS, rim, RIM }))) files.set(k, v);
   rmSync(to, { recursive: true, force: true });
   let sum = 0;
   for (const [name, v] of files) {
