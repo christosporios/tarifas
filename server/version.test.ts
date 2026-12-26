@@ -19,7 +19,7 @@ function needs(file: string, all = new Set<string>(), web = false) {
   if (/^import .* from '#ground'/m.test(text)) needs(web ? 'src/here/web.js' : 'src/here/ground-node.js', all, web);
   for (const [, name] of text.matchAll(/\bpart\('(\w+)'\)/g)) needs(`src/cities/athens/${name}.js`, all, web); // ... and it reads these
   for (const [, name] of text.matchAll(/\bread\('(\w+)', of\)/g)) for (const of of ['map', 'south']) all.add(`public/${of}/${name}.json`); // server/traffic.ts
-  return all;
+  return new Set([...all].map((f) => f.replaceAll('\\', '/'))); // always with /, as the list from up.sh reads
 }
 /** a/{b,c}.js as the shell reads it. */
 const spread = (s: string): string[] => { const m = /^(.*?)\{([^}]+)\}(.*)$/.exec(s); return m ? m[2].split(',').flatMap((x) => spread(m[1] + x + m[3])) : [s]; };

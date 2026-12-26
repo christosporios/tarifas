@@ -16,8 +16,10 @@ COPY public/cars public/cars
 RUN node tools/pack.mjs cars
 COPY public/thessaloniki/map public/thessaloniki/map
 RUN node tools/pack.mjs thessaloniki/map
+COPY public/heraklion/map public/heraklion/map
+RUN node tools/pack.mjs heraklion/map
 # and so does everything big: what has not changed the droplet does not fetch again
-COPY --exclude=thessaloniki/map --exclude=cars public public
+COPY --exclude=thessaloniki/map --exclude=heraklion/map --exclude=cars public public
 COPY --exclude=public . .
 # the pieces of the map that a page loads. They depend on the code as well, so they are cut every time
 RUN node tools/pieces.mjs all && node tools/pack.mjs pieces && node tools/pack.mjs towns
