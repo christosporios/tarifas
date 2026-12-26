@@ -161,16 +161,42 @@ function build(c) {
   };
 
   // ---- surfaces: an exact partition of the chunk, so nothing overlaps or flickers
-  const { lines, asphalt, islands, roadDist, more } = paved(ground, ox, oz);
+  const pv = paved(ground, ox, oz), { lines, islands, roadDist, more } = pv;
+  let asphalt = pv.asphalt;
+  const airport = (c.air || []).filter((a) => a.kind !== 'tar');
+  if (airport.length) {
+    const airLines = airport.filter((a) => a.hw).map((a) => [toC(a.pts, ox, oz), a.hw]);
+    const airPolys = airport.filter((a) => a.area).map((a) => orient(toC(a.pts, ox, oz)));
+    const shapes = [...(airLines.length ? ribbons(airLines) : []), ...airPolys];
+    if (shapes.length) asphalt = op(ctUnion, asphalt.concat(shapes));
+  }
   let walks = ribbons(lines.map(([p, e]) => [p, e.hw + e.walk]));
   if (more.length) walks = op(ctUnion, walks, offset(more, RIM, CLOSED));
   if (islands.length) walks = op(ctUnion, walks.concat(islands));
   const pedW = { pedestrian: 3.6, footway: 1.1, path: 0.8, steps: 1.3, cycleway: 1.2, track: 1.4 };
   const ped = ribbons(c.peds.filter((p) => !p.area).map((p) => [toC(p.pts, ox, oz), pedW[p.kind]]))
     .concat(c.peds.filter((p) => p.area).map((p) => orient(toC(p.pts, ox, oz))));
-  const road = op(ctUnion, asphalt, walks);
+  // Pedestrian streets and squares: the old town's shopping streets are mostly these, so the houses along them have fronts like any other street's
+  const PED = { cls: 5, hw: pedW.pedestrian, one: false, name: 0, speed: 20 }, pedFronts = new G.Hash(20);
+  for (const f of c.peds) {
+    if (f.kind !== 'pedestrian') continue;
+    if (f.area) {
+      const xs = f.pts.map((p) => p[0]), zs = f.pts.map((p) => p[1]);
+      pedFronts.insert(Math.min(...xs) - 3, Math.min(...zs) - 3, Math.max(...xs) + 3, Math.max(...zs) + 3, { area: true, pts: f.pts });
+    } else
+      for (let k = 1; k < f.pts.length; k++) {
+        const a = f.pts[k - 1], b = f.pts[k], m = 9;
+        pedFronts.insert(Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m, { a, b });
+      }
+  }
+  const road = op(ctUnion, asphalt, walks), lots = (c.air || []).filter((a) => a.kind === 'tar');
   const layers = {};
   let used = op(ctUnion, road, ped);
+  // the parking lots, cracked tarmac, cut out of the wild ground and the plazas
+  if (lots.length) {
+    const lot = op(ctDifference, op(ctUnion, lots.map((a) => orient(toC(a.pts, ox, oz)))), used);
+    if (lot.length) layers.tar = tree(ctIntersection, lot, rect), (used = op(ctUnion, used, lot));
+  }
   // big islands are planted, and so are the strips between the two directions of an avenue; a kerb's width around them is paved
   const beds = islands.filter((r) => Math.abs(ClipperLib.Clipper.Area(r)) > 70 * SC * SC), strips = medians(c, lines, asphalt.concat(ped), ox, oz);
   const median = beds.length || strips.length ? op(ctUnion, beds.length ? op(ctDifference, offset(beds, -0.45, CLOSED), asphalt) : [], strips) : [];
@@ -181,7 +207,7 @@ function build(c) {
   layers.walk = tree(ctIntersection, op(ctDifference, walks, asphalt.concat(median)), rect);
   layers.ped = tree(ctIntersection, op(ctDifference, op(ctUnion, ped), road), rect);
   if (sea.length) used = op(ctUnion, used, sea);
-  for (const [name, kinds] of [...(sea.length ? [['sand', []]] : []), ['water', [4]], ['pitch', [3]], ['rock', [5]], ['forest', [2, 6]], ['grass', [1]]]) {
+  for (const [name, kinds] of [...(sea.length ? [['sand', []]] : []), ['water', [4]], ['pitch', [3]], ['run', [10]], ['rock', [5]], ['forest', [2]], ['grass', [1, 6, 11]]]) {
     const ps = name === 'sand' ? (c.sand || []).map((r) => orient(toC(r, ox, oz))) : c.parks.filter((p) => kinds.includes(p.kind)).map((p) => orient(toC(p.ring, ox, oz)));
     const fields = (c.fields || []).filter((p) => p.kind === FIELDS[name]).flatMap((p) => p.rings.map((r) => toC(r, ox, oz))); // these have holes
     if (!ps.length && !fields.length) continue;
@@ -486,7 +512,7 @@ function build(c) {
   for (const { x, z, dx, dz, hw } of c.crossings)
     for (let l = -hw + 0.5; l <= hw - 0.4; l += 1) line(x - dz * l - dx * 1.5, z + dx * l - dz * 1.5, x - dz * l + dx * 1.5, z + dx * l + dz * 1.5, 0.5, 0);
   for (const l of c.stopLines) line(...l, 0.4, 0, decks?.across(l));
-  const open = c.parks.filter((p) => p.kind === 3 || p.kind === 4), bare = (x, z) => open.some((p) => G.pointInRing(x, z, p.ring)); // water, playing fields
+  const open = c.parks.filter((p) => p.kind === 3 || p.kind === 4 || p.kind === 10 || p.kind === 11), bare = (x, z) => open.some((p) => G.pointInRing(x, z, p.ring)); // water, playing fields, stadiums
   for (const [x, z, kind] of c.trees)
     if (mine(x, z) && !inB(x, z) && roadDist(x, z) > 0.3 && !bare(x, z) && plant(x, z, 2.2)) trees.push(rel(x, ox), rel(z, oz), kind, 80 + Math.round(50 * G.rnd(Math.round(x), Math.round(z), 5)));
   // oleanders on the medians
@@ -603,6 +629,29 @@ function build(c) {
             }
           }
         }
+        // fronts on a pedestrian street or square: the same, for these are streets too
+        if (flag === 2 && pedFronts.m.size) {
+          for (const s of pedFronts.query(mx, mz, mx, mz)) {
+            if (s.area) {
+              if (G.pointInRing(mx + nx * 0.9, mz + nz * 0.9, s.pts) && !inB(mx + nx * 0.9, mz + nz * 0.9, b)) {
+                (flag = 1), (on = PED);
+                break;
+              }
+              continue;
+            }
+            const sx = s.b[0] - s.a[0], sz = s.b[1] - s.a[1], sl = Math.hypot(sx, sz) || 1;
+            if (Math.abs((nx * sx + nz * sz) / sl) > 0.75) continue; // wall is side-on to this street
+            const t = Math.min(Math.max(((mx - s.a[0]) * sx + (mz - s.a[1]) * sz) / (sl * sl || 1), 0), 1);
+            const ex = s.a[0] + sx * t - mx, ez = s.a[1] + sz * t - mz, d = Math.hypot(ex, ez);
+            if (d > pedW.pedestrian + 4.2 || (ex * nx + ez * nz) / (d || 1) < 0.6) continue;
+            let open = true;
+            for (let k = 0.6; k < d && open; k += 0.5) open = !inB(mx + (ex / d) * k, mz + (ez / d) * k, b);
+            if (open) {
+              (flag = 1), (on = PED);
+              break;
+            }
+          }
+        }
         // fronts across a square or a wide pavement, with nothing in between
         if (flag === 2 && l > 3) {
           for (const s of rh.query(mx - 22, mz - 22, mx + 22, mz + 22)) {
@@ -665,33 +714,68 @@ function build(c) {
   inB = shut;
 
   // ---- shop signs
-  const shops = [], kiosks = [];
-  for (const p of c.pois) {
+  const shops = [], kiosks = [], MOST = 150; // named boards in one chunk (the atlas is 2048 px wide and 4096 high, room for 150 boards of the widest); the other fronts still get a trade of their own
+  // Only houses the page draws shop bays on (bayOf in src/world/signs.js) and only fronts of this chunk's own houses:
+  // blocks of flats, offices, hotels, shops and public buildings of two storeys and more.
+  const bay = (w) => {
+    if (!w.own || w.b.levels < 2 || (w.b.style !== 0 && w.b.style !== 2 && w.b.style !== 5)) return false;
+    return w.b.style !== 0 || w.l >= 4.7; // a single bay of a block of flats is its front door
+  }, frontsBy = new Map();
+  for (const w of walls) {
+    if (!bay(w)) continue;
+    let g = frontsBy.get(w.b);
+    if (!g) frontsBy.set(w.b, (g = []));
+    g.push(w);
+  }
+  const ranked = c.pois.slice().sort((a, b) => (b.rank || 0) - (a.rank || 0));
+  for (const p of ranked) {
+    // One board: a shop that stands in a house was binned with the chunk that owns the house, and hangs on the house's own front.
     if (p.kind === 3) {
       if (!mine(p.x, p.z)) continue;
       const near = kiosks.some((k) => Math.hypot(k[0] - rel(p.x, ox), k[1] - rel(p.z, oz)) < 5 * Q);
       if (!near && !inB(p.x, p.z) && roadDist(p.x, p.z) > (p.w ? 0.4 : 1)) kiosks.push([rel(p.x, ox), rel(p.z, oz), q3(p.a ?? G.rnd(p.x, p.z) * 3), Math.round((p.w ?? 2.8) * 100)]);
       continue;
     }
-    let bd = 14, hit = null;
-    for (const w of walls) {
-      if (w.l < 2.6) continue;
-      const t = Math.min(Math.max((p.x - w.p[0]) * w.dx + (p.z - w.p[1]) * w.dz, 0), w.l);
-      const d = Math.hypot(w.p[0] + w.dx * t - p.x, w.p[1] + w.dz * t - p.z);
-      if (d < bd) (bd = d), (hit = { w, t });
+    if (shops.length >= MOST) continue;
+    const nearestOn = (list, best) => {
+      for (const w of list) {
+        const t = Math.min(Math.max((p.x - w.p[0]) * w.dx + (p.z - w.p[1]) * w.dz, 0), w.l);
+        const d = Math.hypot(w.p[0] + w.dx * t - p.x, w.p[1] + w.dz * t - p.z);
+        if (d < best.d) (best.d = d), (best.hit = { w, t });
+      }
+      return best;
+    };
+    // first the house the shop stands in (a shop in the middle of a deep or big building is far from its own front),
+    // and, if the shop is not inside any, the nearest front of the chunk within 22 m
+    let best = { d: 22, hit: null };
+    for (const [b, list] of frontsBy) {
+      const bb = b.bb;
+      if (p.x < bb[0] - 1 || p.x > bb[2] + 1 || p.z < bb[1] - 1 || p.z > bb[3] + 1) continue;
+      if (!G.pointInRing(p.x, p.z, b.rings[0])) continue;
+      best = { d: 90, hit: null };
+      nearestOn(list, best);
+      break;
     }
-    // shops go with the house they are in; a modelled building has no place for a board
-    if (!hit || !hit.w.own || hit.w.b.style === 6 || hit.w.b.style === 4) continue;
+    if (!best.hit) {
+      best = { d: 22, hit: null };
+      for (const list of frontsBy.values()) nearestOn(list, best);
+    }
+    const hit = best.hit;
+    if (!hit) continue;
     const { w } = hit;
+    if (w.l < 2.4) continue;
     const width = Math.min(Math.max(p.name.length * 0.27, 1.8), 4.6, w.l - 0.4);
     const half = width / 2 + 0.15;
     let spot = null;
-    for (let s = 0; s < w.l && spot === null; s += 0.5)
-      for (const t of [hit.t + s, hit.t - s])
-        if (t >= half && t <= w.l - half && w.used.every((u) => Math.abs(u[0] - t) > u[1] + half)) {
+    for (let s = 0; s <= w.l && spot === null; s += 0.4)
+      for (const raw of [hit.t + s, hit.t - s]) {
+        const t = Math.min(Math.max(raw, half), w.l - half);
+        if (Math.abs(t - raw) > 0.8) continue;
+        if (w.used.every((u) => Math.abs(u[0] - t) > u[1] + half)) {
           spot = t;
           break;
         }
+      }
     if (spot === null) continue;
     w.used.push([spot, half]);
     shops.push([rel(w.p[0] + w.dx * spot, ox), rel(w.p[1] + w.dz * spot, oz), q3(Math.atan2(w.nz, w.nx)), Math.round(width * 100), p.name, p.kind]);
@@ -785,6 +869,28 @@ function build(c) {
       else if (r < 0.3) put(x - dz * s * o, z + dx * s * o, Math.atan2(dz, dx), 2, 0.6, 1.6);
       if (k % 2 === 0 && Math.hypot(x - 8, z + 7) > 75) put(x + dz * s * o, z - dx * s * o, 0, 8, 0.25, 1);
     }
+  }
+  // benches, planters and litter bins in the paved squares and plazas as well, clear of the houses and the kerbs
+  for (const f of c.peds) {
+    if (!f.area || f.kind !== 'pedestrian') continue;
+    const cx = f.pts.reduce((s, p) => s + p[0], 0) / f.pts.length, cz = f.pts.reduce((s, p) => s + p[1], 0) / f.pts.length;
+    if (atRest(cx, cz) || Math.abs(G.ringArea(f.pts)) < 120) continue;
+    const xs = f.pts.map((p) => p[0]), zs = f.pts.map((p) => p[1]);
+    for (let gx = Math.floor(Math.min(...xs) / 7); gx * 7 < Math.max(...xs); gx++)
+      for (let gz = Math.floor(Math.min(...zs) / 7); gz * 7 < Math.max(...zs); gz++) {
+        const x = (gx + 0.2 + 0.6 * G.rnd(gx, gz, 41)) * 7, z = (gz + 0.2 + 0.6 * G.rnd(gx, gz, 42)) * 7;
+        if (!mine(x, z) || !G.pointInRing(x, z, f.pts)) continue;
+        let edge = 1e9, ea = 0;
+        for (let k = 0; k < f.pts.length; k++) {
+          const a = f.pts[k], b = f.pts[(k + 1) % f.pts.length], d = segDist(x, z, a, b);
+          if (d < edge) (edge = d), (ea = Math.atan2(b[1] - a[1], b[0] - a[0]));
+        }
+        if (edge < 2.1) continue;
+        const r = G.rnd(gx, gz, 43);
+        if (r < 0.14) put(x, z, ea, 5, 0.8, 0.8);
+        else if (r < 0.25) put(x, z, G.rnd(gx, gz, 44) * Math.PI, 2, 0.6, 0.7);
+        else if (r < 0.29) put(x, z, 0, 7, 0.25, 0.7);
+      }
   }
   sections.stuff = Int16Array.from(stuff);
   sections.tombs = Int16Array.from(tombs);
