@@ -61,7 +61,7 @@ export const CLOTH = [null, null, [0xefe9da, 0xe6dcc6, 0xd9cdb4, 0x365446, 0xf3e
 
 const PLAIN = 0, ORNATE = 2, PLANT = 7, GLOBE = 14;
 /** Ours, after those of grounds.js: `layer` there says which they are in the end. */
-export const PIC = { words: -4, bits: -5 };
+export const PIC = { words: -4, bits: -5, numbers: -6 };
 const SPRAYED = 6; // the last two are painted with a roller, large, for high up
 const SPRAY = [0x17181b, 0x17181b, 0xa81a1e, 0x1b3a86, 0x17181b, 0xe9e9e4, 0x5a2f7c], ROLLER = [0xefeee8, 0x17181b, 0xb3202a, 0xefeee8];
 /** One line of writing: which, and so the part of the picture it is on. */

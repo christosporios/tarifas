@@ -182,12 +182,10 @@ function shutters(p, x, y, w, h, color, open = false) {
   if (open) leaf(x - w * 0.5 - 4, w * 0.5), leaf(x + w + 4, w * 0.5);
   else leaf(x, w / 2), leaf(x + w / 2, w / 2);
 }
-/** The bells of a block of flats, and the number of the house. */
+/** The bells of a block of flats. The number of the house hangs over them: numbers.js. */
 function bells(p, x, y) {
   p.rect(x, y, 34, 98, { color: '#c9c6bb', h: 0.66, rough: 0.25 });
   for (let i = 0; i < 14; i++) p.rect(x + 4 + (i % 2) * 14, y + 6 + (i >> 1) * 13, 12, 8, { color: i % 5 ? '#f3efe2' : '#8f8b80', h: 0.68, rough: 0.4 });
-  p.rect(x - 2, y - 52, 38, 28, { color: '#1c4a8e', h: 0.68, rough: 0.3 });
-  p.shade((g) => ((g.fillStyle = '#f4f4f0'), (g.font = '700 21px Arial, sans-serif'), (g.textAlign = 'center'), g.fillText('27', x + 17, y - 31)));
 }
 /** Joints of cut stone. */
 function ashlar(p, x, y, w, h, ch, cw, dark = '#b9b09f') {

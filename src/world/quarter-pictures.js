@@ -1,6 +1,7 @@
 // Pictures for the parts of town in quarters.js, painted at start-up like all the others (textures.js): what is written on the walls of Εξάρχεια,
 // bougainvillea and the stands of the souvenir shops for Πλάκα, box trees for Κολωνάκι. N is 512; what is left clear is cut out.
 import { LOOK } from '#look';
+import { plates } from './numbers.js';
 
 const N = 512, TAU = Math.PI * 2;
 const RING = Array.from({ length: 13 }, (_, k) => [0.5 + 0.5 * Math.sin(0.3 + (k * TAU) / 12), 0.5 - 0.5 * Math.cos(0.3 + (k * TAU) / 12)]);
@@ -94,4 +95,4 @@ function box(g, r) {
 
 /** In the order of PIC in quarters.js; the small things in the order of `bit` there. */
 const climber = LOOK.climber === 'vine' ? vine : bougainvillea;
-export const quarterPictures = (r) => [(g) => words(g, r), (g) => (cell(g, 0, () => climber(g, r, false)), cell(g, 1, () => climber(g, r, true)), cell(g, 2, () => stand(g, r)), cell(g, 3, () => box(g, r)))];
+export const quarterPictures = (r) => [(g) => words(g, r), (g) => (cell(g, 0, () => climber(g, r, false)), cell(g, 1, () => climber(g, r, true)), cell(g, 2, () => stand(g, r)), cell(g, 3, () => box(g, r))), plates];
