@@ -1,4 +1,5 @@
 // What the workers lay over the map of Thessaloniki. See ../athens/ground.js.
+import * as folk from './upper.js';
 import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
 import { RAILS } from './dividers.js';
 import { GREENS } from './greens-map.js';
@@ -17,5 +18,6 @@ export default {
       ['ΣΗΜΕΡΑ ΦΑΙΝΕΤΑΙ Ο ΟΛΥΜΠΟΣ', 'ΤΟ ΤΕΛΟΣ ΤΩΝ ΕΡΓΩΝ ΟΧΙ'],
     ],
   },
+  folk,
   sites: [],
 };

@@ -237,6 +237,7 @@ function* readBuildings(c) {
     const at = [c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]];
     (b.q = quarter(...at)), (b.theirs = theirs(...at)); // a part of town with a look of its own
     if (aged(b)) b.style = 1;
+    GROUND.folk?.mark(b, works(b) || forsaken(b)); // houses that only this city has
     const taught = [0, 2, 5].includes(b.style) && c.taught?.includes(b.seed);
     if (taught) (b.style = 5), (b.kept = true), (b.paint = yards.painted(b.seed)); // a school has classrooms, not shops
     b.homely = taught || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
@@ -258,11 +259,12 @@ function layout(b, ox, oz) {
   }
   b.y = sum / b.rings[0].length + KERB; // street level of the ground floor
   b.y0 = lo - 0.4;
-  b.gf = b.levels > 1 ? (b.style === 7 ? 4.9 : b.low ? 3.4 : 4.1) : b.height;
+  b.gf = b.levels > 1 ? (b.folk ? GROUND.folk.LOW : b.style === 7 ? 4.9 : b.low ? 3.4 : 4.1) : b.height;
   b.fh = b.levels > 1 ? (b.height - b.gf) / (b.levels - 1) : 0;
   b.top = b.y + b.height;
   b.parapet = b.style === 1 ? 0.25 : b.style === 3 ? 0.4 : b.style === 7 ? 1.15 : b.style === 4 ? 0.25 : 0.95;
   b.tint = b.paint ?? (b.style === 4 ? PARISH[Math.floor(rnd(b.seed, 45) * PARISH.length)] : TINTS[tintIndex(b.seed, b.style)]);
+  if (b.folk) b.parapet = 0.02;
   terraces(b);
 }
 
@@ -323,7 +325,8 @@ function terraces(b) {
 /** Bays and balcony span of one wall; shared by the facade shader and balcony builder. `up`: a wall that stands back, with doors to the terrace all along. */
 function wallPlan(b, w, len, up = false) {
   const flag = len < 1.7 ? 0 : w;
-  const n = Math.max(1, Math.round(len / 3.1));
+  const n = Math.max(1, Math.round(len / (b.folk ? GROUND.folk.BAY : 3.1)));
+  if (b.folk) return GROUND.folk.wall(b, flag, n);
   if (up) return { flag, n, b0: 0, b1: flag === 1 ? n : 0, door: 0 };
   let b0 = 0, b1 = 0;
   const r = rnd(b.seed, 50), r2 = rnd(b.seed, Math.round(len * 10), 51);
@@ -495,6 +498,7 @@ function buildings(c, ox, oz) {
         idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
       }
     };
+    GROUND.folk?.ready(b, c, (p) => toKerb(c, p), Q);
     for (const [ri, ring] of b.rings.entries())
       for (let i = 0; i < ring.length; i++) {
         const A = ring[i], B = ring[(i + 1) % ring.length];
@@ -502,7 +506,8 @@ function buildings(c, ox, oz) {
         if (len < 0.05) continue;
         const w = wallPlan(b, A[2], len);
         w.rooms = b.rooms?.[i + ri * 50];
-        if (b.style === 1) w.door = left ? 1 : w.door && b.levels < 2 ? 2 : 0; // an old house has its door in the middle, if it has an upper floor. So this tells the shader to brick up the windows, or that there is a door without one
+        if (b.folk) w.door = 4;
+        else if (b.style === 1) w.door = left ? 1 : w.door && b.levels < 2 ? 2 : 0; // an old house has its door in the middle, if it has an upper floor. So this tells the shader to brick up the windows, or that there is a door without one
         if (b.style !== 6) {
           // the ground floor, and the rest up to the edge of the roof in one piece, unless the top floors stand back
           const whole = !b.up.length || (w.b0 === w.b1 && stays(b, i, A, B)), back = FINE && ring === b.rings[0] ? recess(b, i, w, len, H, ox, oz) : null;
@@ -525,6 +530,15 @@ function buildings(c, ox, oz) {
       floor([below], y + 0.02, seed, b.style);
     });
     if (b.style === 6) continue; // modelled separately, see landmarks.js
+    if (b.tiled) {
+      const poly = (at, n, t, tint) => {
+        // which way round it goes, by all of its corners: three of them may be in one line
+        const k = p.length / 3, out = at.reduce((s, a, i) => { const e = at[(i + 1) % at.length]; return s + n[0] * (a[1] * e[2] - a[2] * e[1]) + n[1] * (a[2] * e[0] - a[0] * e[2]) + n[2] * (a[0] * e[1] - a[1] * e[0]); }, 0) > 0;
+        at.forEach((q, i) => tri(...q, ...n, ...(t ? t[i] : [i & 1, i >> 1]), seed, t ? b.style : 6, t ? 4 : 0, 1, t ? zero : blank, tint));
+        for (let i = 2; i < at.length; i++) out ? idx.push(k, k + i - 1, k + i) : idx.push(k, k + i, k + i - 1);
+      };
+      if (GROUND.folk.build(b, { poly, wall })) continue;
+    }
     // roof
     const R = b.rings[0];
     let convex = b.rings.length === 1 && R.length <= 8;
@@ -752,6 +766,7 @@ class Props {
 const AWN = [0x2f6b4a, 0xc9782f, 0xd8cbb0, 0x2f5c86, 0x8f3b34, 0xb9b39f, 0xd9b25c];
 
 function facadeProps(P, b, ox, oz, c) {
+  GROUND.folk?.ready(b, c, (p) => toKerb(c, p), Q);
   const wall = b.tint;
   const slab = 0xd9d5cb;
   const railKind = rnd(b.seed, 60);
@@ -782,7 +797,7 @@ function facadeProps(P, b, ox, oz, c) {
           ledge(b.top - 0.25, 0.62, 0.32, wall), ledge(b.top - 0.6, 0.36, 0.35, wall), ledge(b.top + b.parapet - 0.12, 0.12, 0.16, wall);
           ledge(b.y + b.gf - 0.2, 0.3, 0.26, wall);
           if (b.levels > 4) ledge(b.y + b.gf + (b.levels - 2) * b.fh - 0.12, 0.24, 0.2, wall);
-        } else if (b.style === 1) {
+        } else if (b.style === 1 && !b.folk) {
           ledge(b.top - 0.1, 0.42, 0.24, 0xf1eadb), ledge(b.top - 0.32, 0.22, 0.22, 0xf1eadb);
           // palmettes along the eaves; on the houses nobody looks after, bushes
           if (!empty && !b.own && rnd(b.seed, 67) < 0.6) P.quad(at(0, 0.34, b.top + 0.14), at(len, 0.34, b.top + 0.14), at(len, 0.34, b.top + 0.56), at(0, 0.34, b.top + 0.56), N3, PICTURES.crest, 0xe9d9bd, Math.max(1, Math.round(len / 1.7)), 1);
@@ -811,6 +826,7 @@ function facadeProps(P, b, ox, oz, c) {
         const foot = Math.min(H(ox + B[0], oz + B[1]), H(ox + A[0], oz + A[1])) + KERB;
         scaffold(P, at, len, foot, b.eave + 0.6, N3, R3, [0xffffff, 0xd8dce8, 0xffeed8][b.seed % 3], (u) => toKerb(c, at(u, 0, 0)));
       }
+      if (b.folk && !hidden && ring === b.rings[0]) GROUND.folk.timber(P, b, { i, len, flag: w.flag, at, R: [rx, rz], F: [nx, nz], N3, R3, LL, UP, DN, fine: FINE, ground: (u, o) => { const g = at(u, o, 0); return H(ox + g[0], oz + g[2]) + KERB; } });
       if (w.b1 > w.b0) {
         const u0 = w.b0 * bay + 0.12, u1 = w.b1 * bay - 0.12, D = b.style === 1 ? 0.85 : w.flag === 1 ? 1.25 : 1.0, homes = b.style === 1 ? [[w.b0, w.b1]] : flats(b, i, w);
         const S = { b, i, bay, at, N3, R3, D, awnings, awnLayer, awnCol, fine: FINE, u0, u1, last: w.b1 };
@@ -876,6 +892,7 @@ function facadeProps(P, b, ox, oz, c) {
         }
     }
   retire(P, b, { railLayer, railCol, awnLayer, awnCol });
+  if (b.tiled) GROUND.folk.above(P, b, FINE);
   if (NEW && waits(b, ox + b.rings[0][0][0], central(ox + b.rings[0][0][0], oz + b.rings[0][0][1]))) waiting(P, b, FINE);
   // rooftop: stair house, solar water heaters, aerials
   if (b.style === 0 && b.area > 75 && b.levels > 1) {
@@ -1001,7 +1018,7 @@ function fronts(c, ox, oz) {
     const { b, bay, B, r, n } = W, u0 = from * bay + 0.07, u1 = to * bay - 0.07;
     const at = (u, o) => [B[0] + r[0] * u + n[0] * o, B[1] + r[1] * u + n[1] * o], [x, z] = at((u0 + u1) / 2, 0);
     // boards hang from the floor above, under its balconies; on a steep street some would be in people's faces
-    const y = b.levels < 2 ? b.y + Math.min(3.14, b.height - 0.85) : b.style === 7 ? b.y + b.gf - 0.95 : b.y + 3.14;
+    const y = b.levels < 2 ? b.y + Math.min(3.14, b.height - 0.85) : b.style === 7 ? b.y + b.gf - 0.95 : b.folk ? b.y + b.gf - 0.62 : b.y + 3.14;
     const low = y - Math.max(...[u0, u1].map((u) => { const [x, z] = at(u, 0.5); return H(ox + x, oz + z) + KERB; }));
     for (let k = from; k < to; k++) (W.by[k] = true), (W.rooms[k] = more.room);
     if (low < 2.25 || low > 5.5) return;
