@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { behind } from '@/lib/friends';
 import { Paper, bare, colours, euro, starry } from '@/lib/paper';
 import { slip } from '@/lib/share';
-import { shared } from '@/lib/site';
+import { shared } from '@/app/shared';
 import { SIGNS } from '@/src/cities/signs.js';
 
 type Props = { params: Promise<{ code: string }> };

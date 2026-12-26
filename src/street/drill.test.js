@@ -9,7 +9,7 @@ import { BOXES, LANTERNS, tend, walls } from '../cities/athens/garden.js';
 import { changed, dress, GATE, PACE, parade, place, ROUND, slow, STAFF, sunday, TOMB, WATCH } from './drill.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../public/map/${f}.json`, import.meta.url), 'utf8')), nav = new Nav().read(read('graph'), read('places'));
-const T = momentOf(300, 0), CYCLE = ROUND * 50_000, SITES = [['monument', TOMB], ['mansion', GATE]];
+const TODAY = dayAt(Date.UTC(2027, 1, 10)), T = momentOf(TODAY, 0), CYCLE = ROUND * 1000, SITES = [['monument', TOMB], ['mansion', GATE]];
 const near = (a, b, d) => Math.hypot(a.x - b.x, a.z - b.z) < d;
 
 test('at any moment two stand guard at each place, and one at the barracks', () => {
@@ -21,6 +21,14 @@ test('at any moment two stand guard at each place, and one at the barracks', () 
   }
 });
 
+test('the one at the barracks stays the same all day', () => {
+  for (let d = TODAY; d < TODAY + 5; d++) {
+    const who = Array.from({ length: 24 }, (_, h) => parade(TOMB, momentOf(d, h + 3.01)).find((p) => p.lone));
+    assert.equal(new Set(who.map((p) => `${p.id} ${p.m}`)).size, 1);
+    assert.notEqual(parade(TOMB, momentOf(d + 1, 3.01)).find((p) => p.lone).id, who[0].id);
+    assert.equal(dress(TOMB, who[0].m) === 'white', sunday(d) || [0].includes(new Date(momentOf(d, 11)).getUTCDay()));
+  }
+});
 test('nobody jumps, and nobody walks through another', () => {
   for (const [name, site] of SITES) {
     let was = new Map();
@@ -35,7 +43,7 @@ test('nobody jumps, and nobody walks through another', () => {
 
 test('the two on guard are each other\'s mirror image, step for step', () => {
   for (const [name, site] of SITES) for (let t = 15; t < 190; t += 0.7) {
-    const at = momentOf(301, site.first) + t * 1000, [n] = changed(site, at), [a, b] = parade(site, at).filter((p) => p.m === n && Math.abs(p.id - n * 3) === 1);
+    const at = Date.UTC(2027, 1, 10, 9) + (site.first + t) * 1000, [n] = changed(site, at), [a, b] = parade(site, at).filter((p) => p.m === n && Math.abs(p.id - n * 3) === 1);
     assert.deepEqual([a.kind, a.k, a.f.toFixed(6)], [b.kind, b.k, b.f.toFixed(6)], `${name} ${t}`);
     assert.ok(Math.abs(a.v + b.v) < 1e-6 && Math.abs(a.gun - b.gun) < 1e-6);
   }
@@ -78,7 +86,7 @@ test('the way of the relief: on the pavement, round trees and boxes, across stre
 
 test('white on Sundays and feast days, the long coat by the season on the others', () => {
   const seen = new Set();
-  for (let d = 300; d < 330; d++) {
+  for (let d = TODAY; d < TODAY + 30; d++) {
     assert.equal(sunday(d), !plan(d).some(([kind]) => kind === 'march'), 'the Sundays of the city are its days without a march');
     const n = changed(TOMB, momentOf(d, 12))[0], what = dress(TOMB, n);
     assert.equal(dayAt(momentOf(d, 12)), d);

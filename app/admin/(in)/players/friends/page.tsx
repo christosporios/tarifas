@@ -15,7 +15,7 @@ import { Bring } from './form';
 
 export const metadata: Metadata = { title: 'Φέρτε φίλους' };
 const ROWS = 50, MOST = 200; // codes on a page, and friends under one
-const NAMES: Record<Step, string> = { page: 'Άνοιξαν τη σελίδα', link: 'Πήραν σύνδεσμο', sent: 'Τον έστειλαν', open: 'Τον άνοιξαν', began: 'Οδήγησαν', counted: 'Μετράνε', 'no:home': 'Όχι, δίκτυο του αποστολέα', 'no:network': 'Όχι, τρίτος στο δίκτυο', pass: 'Πάσα' };
+const NAMES: Record<Step, string> = { page: 'Άνοιξαν τη σελίδα', link: 'Πήραν σύνδεσμο', sent: 'Τον έστειλαν', open: 'Τον άνοιξαν', 'open:old': 'Από αυτούς έπαιζαν ήδη', began: 'Οδήγησαν', counted: 'Μετράνε', 'no:home': 'Όχι, δίκτυο του αποστολέα', 'no:network': 'Όχι, τρίτος στο δίκτυο', pass: 'Πάσα' };
 const HEADS: Record<Order, string> = { opened: 'Άνοιξαν', came: 'Οδήγησαν', counted: 'Μετράνε', hours: 'Ώρες', rides: 'Κούρσες', paid: 'Αγόρασαν', last: 'Τελευταίος ήρθε' };
 const PASS = { new: 'Δεν το ξεκίνησε', good: 'Ισχύει', over: 'Έληξε', gone: 'Τον πήρατε πίσω' };
 const when = (t: number) => at(t, { day: 'numeric', month: 'short', ...CLOCK }), drove = (s: number) => (s < 5400 ? `${n1(Math.floor(s / 60))}′` : `${n1(s / 3600)} ώρες`);

@@ -333,7 +333,7 @@ export class Ear extends Listener {
 export default class Wireless {
   /** seat: the Licence. since: when an admin switched it on. */
   constructor(seat, since) {
-    Object.assign(this, { seat, g: seat.g, since, on: false, asked: true, agreed: false, refused: false, sign: null, marks: null });
+    Object.assign(this, { seat, g: seat.g, since, on: false, asked: true, agreed: false, refused: false, away: false, sign: null, marks: null });
     this.nudge = new Nudge(this);
     const was = saved();
     if (was.since === since) (this.agreed = was.rules === RULES), (this.refused = was.rules === 0), (this.want = was.on), (this.asked = was.on && !this.agreed); // whoever had it on before there were rules is asked once more
@@ -373,7 +373,13 @@ export default class Wireless {
 
   // ---- before one starts: nobody is on the air, or hears it, without having read this
   explain() {
-    this.seat.explain(page(this.g), (yes) => (this.choose(yes), this.tune(yes)));
+    const { seat, g } = this, before = this.refused;
+    seat.explain(page(g), (yes) => {
+      // A second no at the wheel: the thumb that steers comes twice in a row as well, so that one line was not enough
+      if (!yes && before && g.touch && seat.started) (this.away = true), g.hud.toast('Κρύψαμε το κουμπί του ασυρμάτου για αυτή τη βάρδια.', 5);
+      this.choose(yes);
+      this.tune(yes);
+    });
   }
   choose(on) {
     this.want = on;
@@ -621,8 +627,8 @@ export default class Wireless {
     this.hush();
     const shut = !this.on && !this.asked, { ears, number, only } = this.seat, lit = this.nudge?.lit, now = shut ? 'shut' : this.mine ? 'mine' : this.theirs ? 'theirs' : lit ? 'lit' : 'free', { e } = this, was = e.dataset.now, mute = e.querySelector('.mute'), off = e.querySelector('.off');
     // One thing at a time: somebody new first learns to drive. From then on it says that it is off: with only a number and «12 ακούν» on it they took it for on, and heard nothing.
-    // Whoever has closed it finds it with the L key, and with thumbs there is only this button to open it again
-    e.hidden = shut ? !this.g.touch : !this.on && !this.g.fares.done;
+    // Whoever has closed it finds it with the L key, and with thumbs there is only this button to open it again: it goes away only for whoever has refused the rules twice
+    e.hidden = shut ? !this.g.touch || this.away : !this.on && !this.g.fares.done;
     if (now === 'lit' && was === 'free') e.style.setProperty('--row', `${e.offsetWidth}px`);
     if ((was === 'free' && now !== 'free') || (was === 'lit' && now === 'mine')) e.style.setProperty('--wide', `${this.key.offsetWidth}px`);
     if (was === 'lit') this.grown = true;

@@ -13,7 +13,7 @@ import { news } from './news.js';
 import { buy, early, plainOne, ticket, till } from './pay.js';
 import { Sheets } from './sheet.js';
 import { TOUCH } from './touch.js';
-import { DEAF, beforehand, chrome, elsewhere, friend, leave, posted, sentWord } from './where.js';
+import { DEAF, beforehand, chrome, elsewhere, friend, leave, posted, sentWord, stay } from './where.js';
 
 /** Whose game it is, at the foot of it. */
 const MAIL = 'hello@tarifas.cab', TWITTER = 'christosporios';
@@ -252,6 +252,7 @@ export class Menu {
     this.hud.onAir?.(air, m);
     this.pass(paid, think);
     this.offer(can);
+    if (friends?.sent?.is === 'new') stay();
     this.at('.pal').textContent = paid ? '' : told || sentWord(friends?.sent);
     if (friends?.pass && !told) this.at('.pal').innerHTML = 'Οδήγησαν και οι τρεις φίλοι σας. <a href="/filoi" target="_blank">Πάρτε το πάσο σας</a>';
     if (friends?.sent?.is === 'new' && this.at('.fresh')) this.at('.fresh').hidden = true; // they have never driven, so nothing is news to them

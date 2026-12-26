@@ -13,7 +13,7 @@ import { held } from '@/lib/hours';
 import { copy, prune } from '@/lib/kept';
 import { Beat, Board, Ride, Start, beat, board, finish, forget, start, unlog } from '@/lib/play';
 import { Code, Sent, came, share, slip } from '@/lib/share';
-import { VIA, source } from '@/lib/site';
+import { SITE, VIA, source } from '@/lib/site';
 import { told } from '@/lib/updates';
 import { why } from '@/lib/why';
 
@@ -30,7 +30,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     const q = raw ? JSON.parse(raw) : {};
     if (what === 'open') { // sent: the address of a receipt that a friend has sent them. friend: the code of whoever has sent them (lib/friends.ts). via: where we have put the link ourselves
       const friend = friendly(String(q.friend || ''));
-      if (friend && !q.reload) await opened(friend);
+      if (friend && !q.reload && (q.sent || q.from !== new URL(SITE).host)) await opened(friend, player); // from here is from one city to the other
       const sent = Code.safeParse(q.sent).data, via = VIA.find((v) => v === q.via), site = source(q);
       return await count({ open: 1, [`from:${site}`]: 1, ...(q.reload ? { [`reload:${site}`]: 1 } : player && { [`again:${site}`]: 1 }), ...(sent && (await came(sent)) && { 'share:came': 1 }), ...(via && { [`via:${via}`]: 1 }), ...(q.left && { [`shut:${site}:came`]: 1 }) }), ok();
     }
@@ -52,6 +52,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     if (what === 'friends') { // the page /filoi. key: of somebody who opens it in another browser. first: they have just come to it
       if (q.first) await count({ 'friends:page': 1 });
       if (typeof q.key === 'string' && q.key) return ok({ state: await state({ key: q.key.slice(0, 40) }) });
+      if (!player && !q.first) return Response.json({ error: 'who?' }, { status: 403 }); // the page looks again and again: whoever has had everything deleted meanwhile, or keeps no cookies, is not somebody new each time
       if (!player && (await crowded(req.headers, 'join'))) return Response.json({ error: 'enough' }, { status: 429 });
       const id = player || randomUUID();
       if (!(await invite(id, req.headers))) return ok({ state: null });
@@ -82,11 +83,11 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       const b = Beat.parse(q);
       // the pages hear of what is new from the city by now, and those from before 26 Dec 2026 here: some stay open for days
       const [updates] = await Promise.all([told(), beat(player, b), b.log && keep(b.log, req.headers)]);
-      const friends = await check(player).then(() => (b.hear ? news(player) : null)).catch((e) => void console.warn('[play] friends:', why(e))); // what has become of those whom they have sent. Told once, so not to a page that is just going away
+      const friends = await check(player, req.headers).then(() => (b.hear ? news(player) : null)).catch((e) => void console.warn('[play] friends:', why(e))); // what has become of those whom they have sent. Told once, so not to a page that is just going away
       return ok({ ...(updates.length && { updates }), ...(friends && { friends }) });
     }
     else if (what === 'board') await board(player, Board.parse(q));
-    else if (what === 'ride') await finish(player, Ride.parse(q)), after(() => check(player).catch((e) => console.warn('[play] friends:', why(e))));
+    else if (what === 'ride') await finish(player, Ride.parse(q)), after(() => check(player, req.headers).catch((e) => console.warn('[play] friends:', why(e))));
     else if (what === 'forget') await forget(player), jar.delete(PLAYER), drop(jar);
     else return Response.json({ error: 'no such thing' }, { status: 404 });
     return ok();

@@ -2,7 +2,7 @@
 // Which street, why, from when and until when follows from the city's clock alone, so that the city server and every page agree without a word. All of it while the sun is up.
 // No picture in here: the stalls are in src/street/market.js and the people in src/street/march.js.
 import { ROADS } from '#here';
-import { HOURS, head, plan as planned } from './agenda.js';
+import { head, plan as planned, times } from './agenda.js';
 import { dayAt, momentOf } from './clock.js';
 
 /** Where, and what for: src/cities/<id>/closed.js. */
@@ -18,10 +18,10 @@ const BEFORE = 10, AFTER = 5; // metres from the first and the last of them at w
 
 /** One street while it is closed. */
 class Closing {
-  constructor(nav, day, kind, n, cause) {
+  constructor(nav, day, [kind, n, cause, k = 0]) {
     const [name, where, ax, az, bx, bz] = (kind === 'march' ? MARCHES : MARKETS)[n];
-    Object.assign(this, { nav, day, kind, n, cause, name, where, id: day * 2 + (kind === 'march' ? 1 : 0), way: trace(nav, name, [ax, az], [bx, bz]) });
-    for (const k in HOURS[kind]) this[k] = momentOf(day, HOURS[kind][k]);
+    Object.assign(this, { nav, day, kind, n, cause, name, where, id: day * 2 + (kind === 'march' ? 1 + k * 1e7 : 0), way: trace(nav, name, [ax, az], [bx, bz]) });
+    Object.assign(this, times(day, [kind, n, cause, k]));
     this.edges = new Set(this.way.map((l) => l.e));
     this.from = [0];
     this.nodes = new Map(); // the junctions in it, both ends included, and how far along they are
@@ -91,7 +91,7 @@ export class Shut {
     this.now = ms;
     if (!back && ms < this.next) return;
     const day = dayAt(ms), was = this.on;
-    if (day !== this.day) (this.day = day), (this.today = plan(day).map((p) => new Closing(this.nav, day, ...p)));
+    if (day !== this.day) (this.day = day), (this.today = plan(day).map((p) => new Closing(this.nav, day, p)));
     this.on = this.today.filter((o) => ms >= o.shut && ms < o.open);
     this.next = Math.min(momentOf(day + 1, 0), ...this.today.flatMap((o) => [o.shut, o.open]).filter((t) => t > ms));
     if (was.length === this.on.length && was.every((o, i) => o === this.on[i])) return;

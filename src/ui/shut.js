@@ -1,7 +1,7 @@
 // X and Instagram show pages in a browser of their own. On 24 and 25 Dec 2026 a fifth of the new players in the one of X got their first fare paid,
 // and half of all others. So the owner wants both closed: whoever comes from there is asked to go on in the phone's own browser. Nothing of the game loads for this page. If the button does nothing, they may play in here after all.
 import { el } from './bits.js';
-import { APP, outside } from './where.js';
+import { APP, outside, short } from './where.js';
 
 /** Counted, and nothing else: no visit is written down for a page that is no game. pressed: open, copy or here. */
 const tell = (pressed) => void fetch('play/shut', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app: APP, pressed }) }).catch(() => {});
@@ -44,7 +44,7 @@ async function close() {
   page.querySelector('.chrome').onclick = () => (tell('open'), wait(), (location.href = to));
   page.querySelector('.copy').onclick = async ({ target }) => {
     tell('copy'), wait();
-    target.textContent = (await navigator.clipboard?.writeText(plain).then(() => true, () => false)) ? 'η διεύθυνση αντιγράφηκε' : 'γράψτε tarifas.cab στον browser σας';
+    target.textContent = (await navigator.clipboard?.writeText(plain).then(() => true, () => false)) ? 'η διεύθυνση αντιγράφηκε' : `γράψτε ${short()} στον browser σας`;
   };
   // a pass is a cookie, and that stays in here as well
   const can = !TRIED && await fetch('talk/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);

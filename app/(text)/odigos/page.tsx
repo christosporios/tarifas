@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 import { opened } from '@/lib/cities';
 import { PLAIN } from '@/lib/passes';
 import { sells } from '@/lib/pay';
-import { shared } from '@/lib/site';
+import { shared } from '@/app/shared';
 import { SIGNS } from '@/src/cities/signs.js';
 import { KEYS, MORE } from '@/src/ui/bits.js';
 import cabs from './cabs.avif';

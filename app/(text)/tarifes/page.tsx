@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { shared } from '@/lib/site';
+import { shared } from '@/app/shared';
 import { AIRPORT, CHECKED, DAY, FLAG, FLAT, GAZETTE, LEAST, MINISTRY, NIGHT, PORT, SINCE, STATION, WAIT, WAYS, ride } from './fares';
 
 const YEAR = CHECKED.slice(0, 4);

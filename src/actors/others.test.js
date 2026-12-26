@@ -93,6 +93,8 @@ test('every page has the same hour and the same weather, and it rains now and th
   assert.equal(hourAt(Date.UTC(2026, 11, 22, 17)), 17); // seven in the evening in Athens
   assert.equal(hourAt(Date.UTC(2026, 11, 22, 17, 5)), 23); // five minutes later it is night
   assert.equal(hourAt(Date.UTC(2026, 11, 22, 17, 20)), 17);
+  assert.equal(hourAt(Date.UTC(2027, 0, 1, 18, 30)), 18); // since 27 December a day takes twice as long: ten minutes later it is midnight
+  assert.equal(hourAt(Date.UTC(2027, 0, 1, 18, 40)), 0);
   let wet = 0, n = 0, dry = 0, longest = 0, showers = 0;
   for (let t = 0; t < 7 * 86400; t += 10, n++) {
     const { cover, rain } = skyAt(Date.UTC(2026, 11, 22) + t * 1000);

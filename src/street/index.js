@@ -169,10 +169,10 @@ export class Street {
     this.evzones?.warm(on);
     if (!on) puffs.lay(), things.cull(this.g.car.x, this.g.car.z, 1);
   }
-  /** The nearest church counts the hour. Every third one: an hour is over in less than a minute. */
+  /** The nearest church counts the hour, every second one: an hour is over in less than two minutes. */
   strike(hour) {
     const { car } = this.g, [at] = [...LOOK.bells].sort((a, b) => Math.hypot(a[0] - car.x, a[1] - car.z) - Math.hypot(b[0] - car.x, b[1] - car.z));
-    if (!at || hour < 8 || hour > 22 || hour % 3) return;
+    if (!at || hour < 8 || hour > 22 || hour % 2) return;
     for (let k = 0; k < ((hour + 11) % 12) + 1; k++) this.sounds.bell(...at, k * 1.5);
   }
 }

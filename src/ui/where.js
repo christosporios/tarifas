@@ -39,10 +39,12 @@ export function outside(app, android = ANDROID, code) {
 }
 /** The same out of wherever the microphone does not work and another browser may have it, or nothing. Whoever has only said no to the question needs no other browser. */
 export const elsewhere = (code) => (APP ? !DEAF && outside(APP, ANDROID, code) : OTHER && !asked && outside(OTHER, false, code));
+/** This address for whoever has to type it, with the friend who has sent them. */
+export const short = () => location.host.replace(/^www\./, '') + (friend() && `/f/${friend()}`);
 /** Goes there. Whoever still looks at this page some seconds later did not get out by it: then tell(how) says how to do it by hand. */
 export function leave({ to, code, name }, tell) {
   location.href = to;
-  setTimeout(() => document.hidden || tell(`Δεν άνοιξε; Γράψτε ${location.host.replace(/^www\./, '')} ${name}${code ? ` και βάλτε στο «Έχω κωδικό» το ${code}` : ''}.`), 3000);
+  setTimeout(() => document.hidden || tell(`Δεν άνοιξε; Γράψτε ${short()} ${name}${code ? ` και βάλτε στο «Έχω κωδικό» το ${code}` : ''}.`), 3000);
 }
 
 let from;
@@ -55,10 +57,28 @@ export function came() {
   if (from.sent || from.via || from.fb || left) history.replaceState(history.state, '', u);
   return from;
 }
-/** The code of the friend who has sent them, or nothing. */
-export const friend = () => (globalThis.location?.search && came().friend) || '';
+const SENT = 'tarifas-friend', KEPT = 30 * 86400e3; // where the browser has that code for a later visit, and for how long: many open the link now and play in the evening
+function waits() {
+  try {
+    const [code, at] = localStorage.getItem(SENT)?.split(' ') || [];
+    return Date.now() - at < KEPT ? code : '';
+  } catch {
+    return '';
+  }
+}
+/** The code of the friend who has sent them, now or some days ago, or nothing. */
+export const friend = () => (globalThis.location?.search && came().friend) || waits();
+/** The server says that they are new and somebody has sent them, so this lasts until they drive. */
+export function stay() {
+  try {
+    if (friend() !== waits()) localStorage.setItem(SENT, `${friend()} ${Date.now()}`);
+  } catch {}
+}
 /** They drive, and the server knows who has sent them. */
 export function arrived() {
+  try {
+    localStorage.removeItem(SENT);
+  } catch {}
   const u = new URL(location);
   if (!u.searchParams.has('f')) return;
   u.searchParams.delete('f');
@@ -74,6 +94,7 @@ function letter() {
 export function sentWord(sent) {
   if (sent?.is === 'own') return 'Αυτός είναι ο δικός σας σύνδεσμος. Στείλτε τον σε φίλους.';
   const paper = receiptWord();
+  if (sent?.is === 'old') return paper || 'Σας έστειλε φίλος. Παίζετε ήδη, οπότε δεν μετράτε για το πάσο του.'; // whoever has sent a receipt may not know of any pass
   return sent ? `${paper ? `${paper} Όποιος την έστειλε βλέπει` : 'Σας έστειλε φίλος. Βλέπει'} πόση ώρα οδηγείτε.` : paper;
 }
 function receiptWord() {

@@ -353,7 +353,8 @@ export const invites = pgTable('invites', {
   key: text().notNull().unique(), // of the address with which they find their friends again in another browser. Only they see it
   device: text(), // what kind of browser they have, as a short word that nobody can read back. null: we made the code without them, for a receipt that they had sent
   createdAt: now('created_at'),
-  opened: integer().notNull().default(0), // how many times somebody came to the game by it
+  opened: integer().notNull().default(0), // how many times somebody came to the game by it, the sender not counted since 26 Dec 2026, 21:00
+  knew: integer().notNull().default(0), // and of these somebody who had finished a ride before, and so cannot count. Since then
   passId: text('pass_id').unique(), // what they got for it, one of `passes`
   toldAt: timestamp('told_at', { withTimezone: true }), // when the last thing happened that they have heard of in the cab: a friend counts, or the pass is there
 });

@@ -369,6 +369,25 @@ td .meter { display: block; height: 8px; min-width: 2px; border-radius: 0 4px 4p
 .rings i { display: block; height: 16px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--data); }
 .rings span:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* the taxi ranks of a city (app/admin/(in)/city/ranks.tsx): blue is a passenger, yellow a cab, in the numbers as in the marks */
+.piatses { container-type: inline-size; }
+.piatses > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px 48px; }
+.piatses header .right b { margin-right: 1px; } .piatses header .right i { margin: 0 5px 0 10px; }
+.piatses :is(.cab, .folk) { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; background: var(--data); border-radius: 50%; }
+.piatses .cab { background: var(--cab); border-radius: 3px; }
+.piatses .four { display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: 20px 28px; list-style: none; }
+.piatses .four li { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; align-content: start; gap: 0 14px; }
+.piatses .four :is(span, small, .gauge) { grid-column: 1 / -1; font-size: 12.5px; color: var(--soft); } .piatses .four small { font-size: 12px; }
+.piatses .four b { font-size: 27px; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.piatses .four .gauge { height: 6px; margin: 4px 0; }
+.piatses .days { display: flex; align-items: end; gap: 3px; height: 28px; margin: 5px 0 4px; }
+.piatses .days i { flex: 0 1 12px; height: 100%; display: flex; align-items: end; border-bottom: 1px solid var(--rule); }
+.piatses .days u { width: 100%; min-height: 1px; border-radius: 2px 2px 0 0; background: var(--pale); } .piatses .days i:last-child u { background: var(--data); }
+.piatses td { padding: 4px 14px 4px 0; border: 0; vertical-align: middle; white-space: nowrap; } .piatses td:nth-child(2) { width: 45%; padding-right: 10px; } .piatses td:nth-child(2) i { display: block; height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--data); }
+.piatses :is(td, th):last-child { width: 84px; padding-right: 0; }
+@container (max-width: 760px) { .piatses > div { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 480px) { .piatses header .right { margin-left: 0; } .piatses header .right i { margin-left: 6px; } .piatses td { padding-right: 9px; } .piatses td:nth-child(2) { width: 30%; padding-right: 6px; } .piatses :is(td, th):last-child { width: 50px; } }
+
 /* ---- charts, all of boxes and a few lines (app/admin/(in)/charts.tsx) */
 figure { margin: 0; }
 figcaption { margin-bottom: 14px; }

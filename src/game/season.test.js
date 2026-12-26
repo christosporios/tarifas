@@ -33,16 +33,16 @@ test('nobody complains about the heat at Christmas', () => {
   const says = (day) => Array.from({ length: 400 }, () => nextTalk({ hour: 13, rain: 0, speed: 0, stopped: 0, hot: hot(at(day + 'T12:00:00')), near: () => 1e9 }, []).id);
   assert.ok(!says('2026-12-25').includes('heat') && says('2027-07-25').includes('heat'));
 });
-test('the year turns when a real hour begins, and by then it is afternoon in the city', () => {
+test('the year turns when a real hour begins, and then it is midnight in the city too', () => {
   const m = at('2027-01-01T00:00:00');
   assert.equal(midnight(at('2026-12-24T10:00:00')), m), assert.equal(midnight(m + 5e3), m), assert.equal(midnight(at('2027-01-06T23:00:00')), m);
   assert.equal(until(m - 10e3), 10);
-  assert.equal(hourAt(m), 17);
+  assert.equal(hourAt(m), 0);
 });
-test('a first salvo at midnight, and the show in the first night of the city after it', () => {
+test('a first salvo at midnight, and the show in the same night of the city', () => {
   const m = at('2027-01-01T00:00:00'), [[a0, a1], [b0, b1]] = SHOW, burst = (s) => s.at + s.up;
   assert.equal(a0, 0);
-  assert.ok(hourAt(m + b0 * 1000) > 20 && hourAt(m + b1 * 1000 - 1) > 23.9 && b1 < 1200, 'dark, and the same night');
+  assert.ok(b0 > a1 && hourAt(m + b1 * 1000) < 4, 'over before the first light');
   assert.equal(SHELLS.filter((s) => Math.abs(burst(s)) < 1e-6).length, 6, 'six burst on the stroke');
   for (const s of SHELLS) assert.ok((burst(s) >= -1e-6 && burst(s) + LIFE < a1 + 4) || (s.at >= b0 && burst(s) < b1), 'at ' + s.at);
   for (const k of [0, 1]) assert.ok(SHELLS.filter((s) => s.hill === k).length > 60, 'both hills');

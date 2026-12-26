@@ -1,11 +1,30 @@
 // The city's clock. The hour and the weather are worked out from it alone, so every page has the same ones without being told.
-const HOUR = 50_000; // milliseconds: an hour of the day passes in fifty seconds. The sun is up for ten minutes and down for ten
-const FIRST = 17; // the hour in the city when any real hour begins: at seven, when people come, it is a late afternoon
 
-export const hourAt = (ms) => (ms / HOUR + FIRST) % 24;
-/** The days of the city, twenty minutes each, counted from midnight to midnight, and the moment of an hour on one of them. */
-export const dayAt = (ms) => Math.floor((ms / HOUR + FIRST) / 24);
-export const momentOf = (day, hour) => (day * 24 + hour - FIRST) * HOUR;
+// How long a day is there, and since when: [from this moment on, milliseconds that an hour takes]. Nothing else says so, and whatever has to do with the hour follows from here.
+// For another length add a line, with a moment that is still to come, and never change one that has begun: at that moment it is as late as it was, on the same day, and only goes on slower or faster.
+// Hours lie between the release and that moment, because a page that was opened before it does not know the line. When it is seven in the morning in the city nothing is under way that would have to begin anew: the police
+// have gone home, and no street is closed yet. Which seven o'clock it is decides what time it is there when a real day begins: a day of forty minutes fits 36 times into one of ours, so it is the same every time.
+const PACES = [
+  [0, 50_000], // a day in twenty minutes
+  [Date.UTC(2026, 11, 27, 4, 11, 40), 100_000], // in forty: twenty of light and twenty of night. From then on it is midnight there whenever an even hour begins outside, so a new year begins in the dark
+];
+const FIRST = 17; // the hour in the city at the moment 0
+
+const LINES = []; // { from, hour: how long it takes, at: how many hours had passed in the city by then }
+for (const [from, hour] of PACES) { const l = LINES.at(-1); LINES.push({ from, hour, at: l ? l.at + (from - l.from) / l.hour : FIRST }); }
+const lineAt = (ms) => LINES.findLast((l) => ms >= l.from) ?? LINES[0];
+/** All the hours that have passed in the city, and the moment at which it was so many. */
+const passed = (ms) => { const l = lineAt(ms); return l.at + (ms - l.from) / l.hour; };
+const when = (hours) => { const l = LINES.findLast((l) => hours >= l.at) ?? LINES[0]; return l.from + (hours - l.at) * l.hour; };
+
+export const hourAt = (ms) => passed(ms) % 24;
+/** The days of the city, counted from midnight to midnight, and the moment of an hour on one of them. An hour above 24 is one of the night after it. */
+export const dayAt = (ms) => Math.floor(passed(ms) / 24);
+export const momentOf = (day, hour) => when(day * 24 + hour);
+/** Which night it is: one goes on until the next midday. */
+export const nightAt = (ms) => Math.floor(passed(ms) / 24 - 0.5);
+/** How many real minutes a day of the city takes. */
+export const minutesOf = (ms) => (lineAt(ms).hour * 24) / 60_000;
 
 const ROUND = 1020, WAVE = 437; // seconds: 17 and 7.3 minutes
 
@@ -55,7 +74,7 @@ export class Clock {
   }
   /** The moment that is being drawn, with the hours that a test has moved it by. */
   get moment() {
-    return this.frame + this.moved * HOUR;
+    return this.moved ? when(passed(this.frame) + this.moved) : this.frame;
   }
   set hour(h) {
     this.moved = h - hourAt(this.frame);

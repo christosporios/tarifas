@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
-import { ABOUT, NAME, shared } from '@/lib/site';
+import { ABOUT, NAME } from '@/lib/site';
+import { shared } from '@/app/shared';
 import { cities } from '@/lib/cities';
 import { latest } from '@/lib/updates';
 import '../../src/ui/style.css';

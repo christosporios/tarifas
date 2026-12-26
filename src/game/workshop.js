@@ -65,7 +65,8 @@ export const open = (f, R) => f.hush <= -1 && !(f.asking || f.queue.length || f.
 export const yesNo = (to, ask, yes, minds) => Object.assign(ask, { to, hears: (text, says) => minds?.(text) || means(yes)(text, says), late: 30, minds });
 
 /** What the passenger who talks knows of their own offer. Without it they let the driver have the GPS for eighty euros, and then for half, and it never came. */
-export function deal({ part, at, yes, soon } = {}) {
+export function deal(repair) {
+  const { part, at, yes, soon } = repair || {}; // null once they have only said what the money is for
   if (!at || !PRICES[part]) return '';
   if (part === 'gps') return yes ? " The driver has just bought the passenger's GPS, and it is on the windscreen." : ` The passenger has offered the driver a GPS for ${PRICES.gps} euros, never for less. ${soon ? 'The driver does not have that much yet, so it is not for sale in this ride.' : 'It stays in its box until the driver says that they take it. Never promise it for later.'}`;
   return ` The passenger has offered to put right the ${part} for ${PRICES[part]} euros, never for less${yes ? ', and does it when they get there: that is agreed' : '. The driver has not said yes'}.`;

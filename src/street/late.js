@@ -3,11 +3,8 @@
 // No picture in here: that is in night.js. chunk.worker.js asks it which doors to name.
 import { CITY } from '#here';
 import { rnd } from '../../tools/grid.mjs';
-import { dayAt, momentOf } from '../game/clock.js';
 
-const MIDDAY = momentOf(0, 12) - momentOf(0, 0);
-/** Which night it is: one goes on until the next midday. */
-export const nightAt = (ms) => dayAt(ms - MIDDAY);
+export { nightAt } from '../game/clock.js';
 
 // ---------------------------------------------------------------- Συγγρού
 /** The carriageway towards the sea, from Φιξ to where the park of the Niarchos Foundation begins. They stand on its right, on the pavement of the side road where there is one. */

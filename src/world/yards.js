@@ -8,8 +8,6 @@ import { type } from './letters.js';
 import { taken } from './works.js';
 import { GROUND } from '#ground';
 
-const { GROVES, LINES, SCHOOLS, TAUGHT } = GROUND.yards;
-
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;
 const PLAIN = 0, BARS = 1, HEDGE = -2, ASHLAR = -3; // pictures of the props; the last two are those of grounds.js
 const [WALL, FENCE, GREEN, LOW, SCHOOL, GROVE] = [0, 1, 2, 3, 4, 5];
@@ -38,14 +36,14 @@ function piece(i, j) {
     pieces = new Map();
     const of = (i, j) => pieces.get(i * 100 + j) || pieces.set(i * 100 + j, { lines: [], schools: [], groves: [] }).get(i * 100 + j), at = (x, o) => Math.floor((x - o) / CHUNK);
     const points = (s) => { const out = []; let x = 0, z = 0; for (let k = 0; k + 1 < s.length; k += 2) out.push([(x += s[k]) / 10, (z += s[k + 1]) / 10]); return out; };
-    for (const [kind, seed, ...s] of LINES) points(s).forEach((b, k, all) => {
+    for (const [kind, seed, ...s] of GROUND.yards.LINES) points(s).forEach((b, k, all) => {
       if (!k) return;
       // no stretch is longer than the ground is flat, and each is in one piece
       const a = all[k - 1], n = Math.max(1, Math.round(hyp(b[0] - a[0], b[1] - a[1]) / 7)), p = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       for (let q = 0; q < n; q++) { const m = p((q + 0.5) / n); taken(...m, 3) || of(at(m[0], X0), at(m[1], Z0)).lines.push([p(q / n), p((q + 1) / n), kind, seed]); }
     });
-    for (const [seed, x, z, h, name, u, v, w] of SCHOOLS) of(at(x / 10, X0), at(z / 10, Z0)).schools.push({ seed, x: x / 10, z: z / 10, h: h / 1000, name, hoop: w === undefined ? null : [u / 10, v / 10, w / 1000] });
-    for (const g of GROVES) {
+    for (const [seed, x, z, h, name, u, v, w] of GROUND.yards.SCHOOLS) of(at(x / 10, X0), at(z / 10, Z0)).schools.push({ seed, x: x / 10, z: z / 10, h: h / 1000, name, hoop: w === undefined ? null : [u / 10, v / 10, w / 1000] });
+    for (const g of GROUND.yards.GROVES) {
       const ring = points(g), xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
       for (let i = at(Math.min(...xs), X0); i <= at(Math.max(...xs), X0); i++) for (let j = at(Math.min(...zs), Z0); j <= at(Math.max(...zs), Z0); j++) of(i, j).groves.push(ring);
     }
@@ -58,7 +56,7 @@ export const painted = (seed) => pick(SCHOOLS_IN, rnd(seed, 3, 5));
 
 /** Changes a piece of the map as it comes in: the groves get their earth and their pines, and the houses in the schools are told what they are. */
 export function tend(c, i, j, fine) {
-  c.taught = TAUGHT[`${i}_${j}`];
+  c.taught = GROUND.yards.TAUGHT[`${i}_${j}`];
   const own = piece(i, j);
   if (!own?.groves.length) return;
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, inside = (x, z) => own.groves.some((r) => pointInRing(x, z, r));

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { IDS, type Id } from '@/lib/city';
 import { maybeDb } from '@/lib/db';
 import { PLAYER, signed } from '@/lib/guard';
-import { shared } from '@/lib/site';
+import { shared } from '@/app/shared';
 import { drove, html, isFor, liked, shown, when } from '@/lib/updates';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Like } from './like';

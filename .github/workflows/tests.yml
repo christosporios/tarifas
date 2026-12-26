@@ -45,6 +45,7 @@ jobs:
       - *packages
       - run: npm run names
       - run: npm run build # with the types, and with the database from nothing to today
+      - run: node tools/opens.mjs # in Chrome, in every city: is there a street?
   # The same image that the droplet would build. It fetches this one instead (deploy/up.sh), because building takes both its processors for minutes, and whoever is loading the game then waits.
   image:
     if: github.event_name == 'push'

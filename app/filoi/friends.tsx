@@ -14,6 +14,12 @@ export function time(minutes: number) {
   const h = Math.floor(minutes / 60), half = minutes % 60 ? '½' : '';
   return `${h}${half} ${h === 1 ? 'ώρα' : 'ώρες'}`;
 }
+/** How often their link was opened, and how often by somebody who cannot count. Whoever typed the code has not opened it. */
+export function came({ opened, knew }: Pick<State, 'opened' | 'knew'>) {
+  if (!opened) return '';
+  const them = opened === 1 ? '' : `${knew === opened ? 'και ' : ''}${knew === 1 ? 'τη μία' : `τις ${knew}`} `;
+  return `Ο σύνδεσμος άνοιξε ${opened === 1 ? 'μία φορά' : `${opened} φορές`}${knew ? `, ${them}από κάποιον που παίζει ήδη` : ''}.`;
+}
 /** What becomes of it. */
 export const counts = ({ minutes, counts: is }: Friend) => (is ? 'μετράει' : is === false ? 'δεν μετράει' : minutes < LONG ? `θέλει ακόμα ${LONG - minutes}` : 'θέλει μία κούρσα');
 
@@ -56,7 +62,7 @@ export function Friends() {
       <section className="seats" aria-label="Οι φίλοι σας">
         <Cab friends={seated} />
         <ul className="times">{[0, 1, 2].map((i) => <li key={i}>{seated[i] ? <><b>{time(seated[i].minutes)}</b>{counts(seated[i])}</> : 'ελεύθερη θέση'}</li>)}</ul>
-        {s && (s.opened > 0 || friends.length > 0) && <p className="more">Άνοιξαν τον σύνδεσμο {Math.max(s.opened, friends.length)}. Οδήγησαν {friends.length}.</p>}
+        {s && (s.opened > 0 || friends.length > 0) && <p className="more">{came(s)} Οδήγησαν {friends.length}.</p>}
         {others.length > 0 && <p className="more">{others.length === 1 ? 'Ακόμα ένας' : 'Οι υπόλοιποι'}: {others.slice(0, MORE).map((f) => time(f.minutes)).join(', ')}{others.length > MORE && '…'}</p>}
         {!done && why.has('home') && <p className="more">Κάποιος δεν μετράει, γιατί έπαιξε από το ίδιο δίκτυο με εσάς.</p>}
         {!done && why.has('network') && <p className="more">Κάποιος δεν μετράει, γιατί από το δίκτυό του έχουν μετρήσει ήδη δύο.</p>}

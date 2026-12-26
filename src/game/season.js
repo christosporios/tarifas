@@ -1,6 +1,5 @@
 // What the calendar has on in Athens: Christmas, its songs, and the turn of the year. All of it follows from the city's clock alone, so it is
 // the same for everybody, wherever they sit, and nobody has to be told. (?date=2026-12-31T23:59:40 in a debug build sets that clock.)
-import { hourAt } from './clock.js';
 
 const ATHENS = 2 * 3600e3; // the winter hour, and everything here is in winter
 const DAY = 24 * 3600e3;
@@ -42,13 +41,9 @@ export function midnight(ms) {
 /** Seconds until the year turns, negative after it. */
 export const until = (ms) => (midnight(ms) - ms) / 1000;
 
-// ---- fireworks: a first salvo when the year turns, which is late in the afternoon in the city, and the great show in the night after it
-const FIRST = 40, DARK = 20.25; // seconds of the first salvo; the hour in the city when the show begins. It ends at the city's midnight
+// ---- fireworks: a first salvo when the year turns, which is at midnight in the city too (clock.js), and the great show a little later in the same night
 /** When there is something in the sky, in seconds after midnight: [from, to] twice. */
-export const SHOW = (() => {
-  const from = hourAt(0), secs = (h) => (h - from) * 50; // an hour in the city is fifty seconds
-  return [[0, FIRST], [secs(DARK), secs(24)]];
-})();
+export const SHOW = [[0, 40], [162.5, 350]];
 
 function random(seed) {
   let s = seed | 0;

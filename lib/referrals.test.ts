@@ -28,8 +28,8 @@ before(async () => {
 test('a code says how many came by it and what they did, and each friend has a line', async () => {
   assert.deepEqual(await referrals(), { list: [], of: 0 });
   const s = await sender(), quiet = await sender();
-  for (let i = 0; i < 5; i++) await F.opened(s.code);
-  await F.opened(quiet.code); // nobody came by that one, so it is not there
+  for (let i = 0; i < 5; i++) await F.opened(s.code, null);
+  await F.opened(quiet.code, null); // nobody came by that one, so it is not there
   const a = await came(s.code, 60, { secs: [700, 1000], rode: 3, paid: 390, counted: true }), b = await came(s.code, 50, { secs: [4000], refused: 'home', before: 550, how: 'typed', city: 'thessaloniki' }), c = await came(s.code, 40, { secs: [90], rode: 0 });
   await came(s.code, 30, { secs: [] }); // came by it, and never drove
   const { list, of } = await referrals(), [r] = list;

@@ -4,7 +4,7 @@
 import { CITY } from '#here';
 import { allowed, onAllow } from '../allow.js';
 import { killed, LEVEL, OPEN } from '../level.js';
-import { APP, arrived, came } from '../ui/where.js';
+import { APP, arrived, came, friend } from '../ui/where.js';
 
 const uuid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
 const send = async (what, data) => {
@@ -76,7 +76,7 @@ export class Record {
     onAllow((yes) => yes || this.clear());
     const by = came();
     if (!before) quiet(send('open', by));
-    this.note('open', { build: process.env.BUILD, ...browser(), ...(by.sent && { sent: true }), ...(by.via && { via: by.via }), ...(by.left && { left: by.app }), ...(prior && { prior }) });
+    this.note('open', { build: process.env.BUILD, ...browser(), ...(by.sent && { sent: true }), ...(by.via && { via: by.via }), ...(by.friend && { friend: true }), ...(by.left && { left: by.app }), ...(prior && { prior }) });
     if (killed) this.note('killed', killed);
     this.alive();
     addEventListener('error', (e) => this.fault('page', `${e.message} ${e.filename?.split('?')[0].split('/').pop() || ''}:${e.lineno}:${e.colno}`));
@@ -196,7 +196,7 @@ export class Record {
     this.session = again ? before?.session : undefined;
     for (const pause of this.session ? [] : [1000, 3000, 0]) {
       try {
-        this.session = (await send('start', { ...data, ...(!allowed() && { quality: '', loadMs: 0 }), ...this.place, city: CITY.id, visit: this.visit, by: came() })).session;
+        this.session = (await send('start', { ...data, ...(!allowed() && { quality: '', loadMs: 0 }), ...this.place, city: CITY.id, visit: this.visit, by: { ...came(), friend: friend() || undefined } })).session;
         arrived();
         break;
       } catch (e) {

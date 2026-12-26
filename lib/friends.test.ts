@@ -24,7 +24,7 @@ async function comes(code: string, ip: string, { ua = 'Phone 1', ...how } = {} a
   const who = id();
   assert.equal(await F.bind(who, code, 'link', at(ip, ua)), 'ok');
   await drives(who, ip, how);
-  await F.check(who);
+  await F.check(who, at(ip, ua));
   return who;
 }
 const sender = async (ip: string, ua?: string) => { const who = id(); return { who, ...(await F.invite(who, at(ip, ua)))! }; };
@@ -40,7 +40,7 @@ test('each has one link, and its code is not taken for that of a pass', async ()
   assert.match(s.code, /^[AEHKMNPTXYZ34679]{5}$/);
   assert.equal((await F.invite(s.who, at('1.0.0.1')))!.code, s.code);
   assert.deepEqual([F.friendly(` ${s.code.toLowerCase()} `), F.friendly('ΑΕΗΚΜ'), F.friendly('AEHK-MNPT'), F.friendly('AEHK')], [s.code, 'AEHKM', null, null]);
-  assert.deepEqual(await F.state({ key: s.key }), { code: s.code, link: F.linkOf(s.code), key: s.key, opened: 0, friends: [], pass: null, late: false, fresh: false });
+  assert.deepEqual(await F.state({ key: s.key }), { code: s.code, link: F.linkOf(s.code), key: s.key, opened: 0, knew: 0, friends: [], pass: null, late: false, fresh: false });
   assert.deepEqual([await F.state({ key: 'no' }), await F.state({ player: id() })], [null, null]);
 });
 test('a friend is whoever has not finished a ride yet, and stays with the first who sent them', async () => {
@@ -58,7 +58,7 @@ test('three who drive for more than ten minutes and finish a ride bring a pass f
   assert.deepEqual(await F.state({ player: s.who }).then((v) => [v!.friends, v!.pass]), [[{ minutes: 11, counts: true }, { minutes: 120, counts: true }, { minutes: 60, counts: null }, { minutes: 10, counts: null }], null]);
   assert.deepEqual([await F.news(s.who), await F.news(s.who), await F.waiting(s.who)], [{ counted: 2 }, null, false]);
   await rows(sql`update sessions set seconds = 601 where player_id = ${slow}::uuid`);
-  await Promise.all([F.check(slow), F.check(slow)]); // two pages of theirs in the same moment
+  await Promise.all([F.check(slow, at('2.0.0.4')), F.check(slow, at('2.0.0.4'))]); // two pages of theirs in the same moment
   const { pass } = (await F.state({ player: s.who }))!;
   assert.equal(pass?.is, 'new');
   assert.deepEqual([await F.news(s.who), await F.news(s.who), await F.waiting(s.who)], [{ counted: 3, pass: true }, null, true]);
@@ -66,7 +66,7 @@ test('three who drive for more than ten minutes and finish a ride bring a pass f
   const has = (await hold([s.who])).get(s.who)!;
   assert.ok(Math.abs(has.until - Date.now() - 72 * 3600e3) < 60e3 && has.free && !has.fine);
   assert.deepEqual([(await F.state({ player: s.who }))!.pass?.is, await F.waiting(s.who)], ['good', false]);
-  await drives(idle, '2.0.0.5'), await F.check(idle);
+  await drives(idle, '2.0.0.5'), await F.check(idle, at('2.0.0.5'));
   assert.deepEqual([(await seats(s.who)).filter(Boolean).length, (await (await db()).select().from(passes)).filter((p) => p.name === s.code).length], [4, 1]);
   assert.equal(await F.news(s.who), null); // a fourth one is no news to them
 });
@@ -125,6 +125,9 @@ test('a friend goes in front of the queue on the first visit, and no private win
   assert.equal(await F.first(f, h), false); // once
   await drives(f, '5.0.0.2');
   assert.equal(await F.greeting(f, s.code, h), null); // no news to them any more
+  const old = id();
+  await drives(old, '5.0.0.3');
+  assert.deepEqual([await F.greeting(old, s.code, at('5.0.0.3')), await F.greeting(old, null, at('5.0.0.3'))], [{ is: 'old' }, null]); // sent by nobody, because they were here before
 });
 test('there are so many passes in a day, and whoever comes later gets one the next', async () => {
   const s = await sender('6.0.0.1'), had = (await rows<{ n: number }>(sql`select count(*)::int as n from passes where kind = 'referral' and created_at > now() - interval '1 day'`))[0].n;
@@ -156,6 +159,14 @@ test('a friend who has everything deleted has counted all the same, and nothing 
   await forget(s.who);
   assert.equal((await (await db()).select().from(invites)).filter((i) => i.playerId === s.who).length + (await (await db()).select().from(invited)).filter((i) => i.code === s.code).length, 0);
 });
+test('the sender who looks at their own link has not opened it, and whoever plays already is told apart', async () => {
+  const s = await sender('8.1.0.1'), old = id(), before = (await F.numbers(7)).at(-1)!;
+  await drives(old, '8.1.0.2'), await drives(s.who, '8.1.0.1');
+  for (const who of [null, id(), old, s.who]) await F.opened(s.code, who);
+  await F.opened('AAAAA', null);
+  const now = (await F.numbers(7)).at(-1)!, is = (await F.state({ player: s.who }))!;
+  assert.deepEqual([is.opened, is.knew, now.open - before.open, now['open:old'] - before['open:old'], Object.values(now).every((n) => n !== null && !Number.isNaN(n))], [3, 1, 3, 1, true]);
+});
 test('others learn how long somebody has driven in minutes, and after an hour in half hours', () => {
   assert.deepEqual([0, 59, 60, 659, 3599, 3600, 5399, 5400, 9000].map(F.about), [0, 0, 1, 10, 59, 60, 60, 90, 150]);
 });
@@ -175,6 +186,18 @@ test('the page says early who will not count, and whether anybody has ever drive
   await drives(s.who, '9.0.0.1', { secs: 0, paid: false }), assert.equal((await F.state({ player: s.who }))!.fresh, true);
   await drives(s.who, '9.0.0.1', { secs: 40, paid: false }), assert.equal((await F.state({ player: s.who }))!.fresh, false);
 });
+test('whoever sends reports without ever going to the city has played where these come from', async () => {
+  const s = await sender('9.1.0.1'), d = await db();
+  const reports = async (ip: string) => {
+    const who = id();
+    await F.bind(who, s.code, 'link', at(ip)), await d.insert(players).values({ id: who });
+    const [shift] = await d.insert(sessions).values({ playerId: who, seconds: 700 } as never).returning();
+    await d.insert(rides).values({ id: id(), sessionId: shift.id, playerId: who, outcome: 'paid' } as never);
+    await F.check(who, at(ip));
+  };
+  for (const ip of ['9.1.0.1', '9.1.0.2', '9.1.0.2', '9.1.0.2']) await reports(ip);
+  assert.deepEqual((await reasons(s.who)).sort(), ['home', 'network', true, true]);
+});
 test('an admin can stop new links, or all of it', async () => {
   const s = await sender('8.0.0.1'), now = Date.now;
   try {
@@ -183,6 +206,20 @@ test('an admin can stop new links, or all of it', async () => {
     await comes(s.code, '8.0.0.5');
     await settle({ friends: 'off' }), (Date.now = () => now() + 20e3);
     assert.deepEqual([await F.bind(id(), s.code, 'link', at('8.0.0.4')), await F.greeting(null, s.code, at('8.0.0.4')), await F.news(s.who)], ['unknown', null, null]);
+  } finally {
+    Date.now = now;
+  }
+});
+test('what was earned before an admin closed it still comes, and whoever has earned nothing reads that it is over', async () => {
+  const now = Date.now;
+  try {
+    await settle({ friends: 'on', rewards: 0 }), (Date.now = () => now() + 60e3);
+    const s = await sender('9.2.0.1'), t = await sender('9.2.0.9');
+    for (const n of [2, 3, 4]) await comes(s.code, `9.2.0.${n}`);
+    await comes(t.code, '9.2.0.5');
+    await settle({ friends: 'off', rewards: 200 }), (Date.now = () => now() + 90e3);
+    await F.due(now() + 1e9);
+    assert.deepEqual([(await F.state({ player: s.who }))?.pass?.is, await F.state({ player: t.who }), await F.state({ key: t.key })], ['new', null, null]);
   } finally {
     Date.now = now;
   }

@@ -47,10 +47,13 @@ export async function behind(receipt: string): Promise<string | null> {
   return r ? (await invite(r.player))?.code || null : null;
 }
 
-/** Somebody has come to the game by it. */
-export async function opened(code: string) {
-  const [is] = await rows(sql`update invites set opened = opened + 1 where code = ${code} returning code`);
-  if (is) await count({ 'friends:open': 1 });
+/** Somebody has come to the game by it. Not the sender, who only wants to see it. Of the others we know who plays already and cannot count: null is somebody who has never been here. */
+export async function opened(code: string, player: string | null) {
+  const knew = !!player && (await played(player));
+  const [is] = await rows<{ own: boolean }>(sql`
+    update invites set opened = opened + (player_id is distinct from ${player}::uuid)::int, knew = knew + (${knew}::boolean and player_id is distinct from ${player}::uuid)::int
+    where code = ${code} returning player_id is not distinct from ${player}::uuid as own`);
+  if (is) await count({ [is.own ? 'friends:open:own' : 'friends:open']: 1, ...(knew && !is.own && { 'friends:open:old': 1 }) });
 }
 
 export type Bound = 'ok' | 'own' | 'old' | 'unknown';
@@ -89,12 +92,13 @@ export async function first(player: string, h: Headers) {
   return !!code && ahead(player, code, h);
 }
 
-/** What the first page says to whoever has come by a link, or has typed a code: own, it is their own; new, somebody has sent them. first: and they do not wait. Null: nothing. */
-export async function greeting(player: string | null, code: string | null, h: Headers): Promise<{ is: 'own' | 'new'; first?: true } | null> {
+/** What the first page says to whoever has come by a link, or has typed a code: own, it is their own; new, somebody has sent them; old, the same, but they have played before and do not count. first: and they do not wait. Null: nothing. */
+export async function greeting(player: string | null, code: string | null, h: Headers): Promise<{ is: 'own' | 'new' | 'old'; first?: true } | null> {
   if ((await current()).friends === 'off') return null;
   const [r] = await rows<{ mine: string | null; sender: string | null }>(sql`select (select code from invited where player_id = ${player}::uuid) as mine, (select player_id from invites where code = ${code}) as sender`);
   if (!r.mine && r.sender && r.sender === player) return { is: 'own' };
-  if ((!r.mine && !r.sender) || (player && (await played(player)))) return null;
+  if (!r.mine && !r.sender) return null;
+  if (player && (await played(player))) return r.mine ? null : { is: 'old' };
   return { is: 'new', ...((await ahead(player, r.mine || code!, h)) && { first: true as const }) };
 }
 
@@ -109,9 +113,10 @@ const home = sql`exists (select 1 from addresses a join addresses b on b.ip = a.
 const network = sql`exists (select 1 from addresses a join addresses b on b.ip = a.ip and b.player_id <> a.player_id join invited o on o.player_id = b.player_id
   where a.player_id = i.player_id and o.counted_at is not null and (o.code = i.code or not ${shared(sql`a.ip`, sql`i.player_id`)}) group by a.ip having count(*) >= ${ROOM}::int)`;
 
-/** Something has been written down of this player's shift or ride: whether they count from now on for whoever has sent them, or never will. */
-export async function check(player: string) {
-  if ((await current()).friends === 'off') return;
+/** Something has been written down of this player's shift or ride: whether they count from now on for whoever has sent them, or never will. h: of whoever has told us. */
+export async function check(player: string, h: Headers) {
+  if ((await current()).friends === 'off' || !(await rows(sql`select 1 from invited where player_id = ${player}::uuid and counted_at is null and refused is null`)).length) return;
+  await seen(player, from(h)); // the city writes it down as well. But whoever only sends us reports and never goes there would have played nowhere, and count from anywhere
   const [is] = await rows<{ code: string; home: boolean; network: boolean }>(sql`
     select i.code, ${home} as home, ${network} as network from invited i join invites v on v.code = i.code
     where i.player_id = ${player}::uuid and i.counted_at is null and i.refused is null
@@ -124,10 +129,9 @@ export async function check(player: string) {
   if (!refused) await reward(is.code);
 }
 
-/** The pass for this link, if it has earned one and the day has one left. False: it has to wait until tomorrow. */
+/** The pass for this link, if it has earned one and the day has one left. False: it has to wait until tomorrow. Also when an admin has closed it since: nobody counts any more then, and what was earned before stays earned (/oroi). */
 export async function reward(code: string): Promise<boolean> {
-  const { friends, rewards, banned: out } = await settled();
-  if (friends === 'off') return false;
+  const { rewards, banned: out } = await settled();
   const is = await alone(async (t, now) => {
     const [r] = await rows<{ player: string; counted: number; day: number }>(sql`
       select v.player_id as player, (select count(*) from invited where code = v.code and counted_at is not null)::int as counted,
@@ -177,8 +181,8 @@ export const about = (seconds: number) => { const m = Math.floor(seconds / 60); 
 export type Why = 'home' | 'network';
 /** minutes: see about(). counts: null as long as it is open. why: they do not count: they play from the network of the sender, or two have counted from theirs already. It is said as soon as it shows, and not only once they have driven for long enough. */
 export type Friend = { minutes: number; counts: boolean | null; why?: Why };
-export type State = { code: string; link: string; key: string; opened: number; friends: Friend[]; pass: { code: string; link: string; is: 'new' | 'good' | 'over' } | null; late: boolean; fresh: boolean };
-/** What /filoi shows, to the player themselves or to whoever has the key of theirs. The friends who count first, then the others by how long they have driven. late: they have earned it, and it comes on one of the next days. fresh: nobody has ever driven in this browser, so they probably play somewhere else, and the pass should come there. */
+export type State = { code: string; link: string; key: string; opened: number; knew: number; friends: Friend[]; pass: { code: string; link: string; is: 'new' | 'good' | 'over' } | null; late: boolean; fresh: boolean };
+/** What /filoi shows, to the player themselves or to whoever has the key of theirs. The friends who count first, then the others by how long they have driven. late: they have earned it, and it comes on one of the next days. Null: there is no such link, or it is closed and they have earned nothing. knew: how many of the openings were by somebody who plays already. fresh: nobody has ever driven in this browser, so they probably play somewhere else, and the pass should come there. */
 export async function state(of: { player: string } | { key: string }): Promise<State | null> {
   const d = await db(), [v] = await d.select().from(invites).where('key' in of ? eq(invites.key, of.key) : eq(invites.playerId, of.player));
   if (!v) return null;
@@ -188,10 +192,11 @@ export async function state(of: { player: string } | { key: string }): Promise<S
       cross join lateral (select coalesce(i.refused, case when i.counted_at is not null then null when ${home} then 'home' when ${network} then 'network' end) as why) w
     where i.code = ${v.code} and (s.n > 0 or i.counted_at is not null) order by i.counted_at nulls last, w.why is not null, s.seconds desc nulls last limit 100`);
   const ripe = all.filter((f) => f.counted).length >= NEED;
+  if (!ripe && !v.passId && (await current()).friends === 'off') return null; // their link brings nobody any more
   if (ripe && !v.passId && (await reward(v.code))) [v.passId] = (await d.select({ id: invites.passId }).from(invites).where(eq(invites.code, v.code))).map((r) => r.id);
   const [p] = v.passId ? await d.select().from(passes).where(eq(passes.id, v.passId)) : [];
   return {
-    code: v.code, link: linkOf(v.code), key: v.key, opened: v.opened,
+    code: v.code, link: linkOf(v.code), key: v.key, opened: v.opened, knew: v.knew,
     friends: all.map((f) => ({ minutes: Math.max(about(f.seconds), f.counted ? LONG / 60 : 0), counts: f.counted || (f.why ? false : null), ...(f.why && { why: f.why }) })), // of whoever has had everything deleted only this is left
     pass: p?.code ? { code: shown(p.code), link: link(p.code), is: p.refundedAt || (p.until && +p.until <= Date.now()) ? 'over' : p.until ? 'good' : 'new' } : null,
     late: ripe && !v.passId,
@@ -207,15 +212,15 @@ export async function forget(player: string) {
   await d.delete(invited).where(eq(invited.playerId, player));
 }
 
-export const STEPS = ['page', 'link', 'sent', 'open', 'began', 'counted', 'no:home', 'no:network', 'pass'] as const;
+export const STEPS = ['page', 'link', 'sent', 'open', 'open:old', 'began', 'counted', 'no:home', 'no:network', 'pass'] as const;
 export type Step = (typeof STEPS)[number];
-/** Day by day: how often the page was opened, links made, sent or copied, and opened by somebody; the friends who began to drive, who count, and who do not; and the passes. fresh: all new players of that day. The first day first. The last 24 hours by the hour (lib/period.ts). */
+/** Day by day: how often the page was opened, links made, sent or copied, and opened by somebody, of these by who plays already; the friends who began to drive, who count, and who do not; and the passes. fresh: all new players of that day. The first day first. The last 24 hours by the hour (lib/period.ts). */
 export async function numbers(days: number): Promise<({ day: string; fresh: number } & Record<Step, number>)[]> {
   const { each, hourly, inside, name, of } = period(days), l = await rows<{ day: string; key: string; n: number }>(sql`
     select ${name('at')} as day, substr(key, 9) as key, n from ${hourly ? counted : sql`(select day as at, key, n from usage where day > ${today} - ${days}::int)`} u where key like 'friends:%'
     union all select ${name('at')}, 'fresh', n from (select ${of('created_at')} as at, count(*)::int as n from players where ${inside('created_at')} group by 1) p
     ${hourly ? sql`union all select ${name('at')}, 'fresh', 0 from ${each} e` : sql``}`); // every hour is there, also one in which nothing was
   const none = Object.fromEntries([...STEPS, 'fresh'].map((k) => [k, 0])) as Record<Step | 'fresh', number>, all = new Map<string, Record<string, number>>();
-  for (const { day, key, n } of l) (all.get(day) || all.set(day, { ...none }).get(day)!)[key] += n;
+  for (const { day, key, n } of l) if (key in none) (all.get(day) || all.set(day, { ...none }).get(day)!)[key] += n; // open:own is only in the counts by day
   return [...all].filter(([, v]) => hourly || STEPS.some((k) => v[k])).sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, v]) => ({ day, ...(v as Record<Step | 'fresh', number>) }));
 }

@@ -200,6 +200,21 @@ test('whoever has closed it can open it again, with thumbs too', () => {
   assert.deepEqual(look({}, true, false, 0), [true, true, null]);
   assert.deepEqual([look({}, false, true, 0)[0], look({}, false, true, 1)[0]], [false, true]); // before the first fare nothing of it is there
 });
+test('a second no to the rules at the wheel takes the button away from thumbs, and the first one does not', () => {
+  const real = globalThis.localStorage;
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: { setItem() {} } });
+  try {
+    for (const [touch, started, gone] of [[{}, true, true], [null, true, false], [{}, false, false]]) {
+      let answer;
+      const said = [], part = () => ({}), e = { dataset: {}, querySelector: part }, seat = { started, air() {}, line: { say() {} }, explain: (_, then) => (answer = then) };
+      const w = Object.setPrototypeOf({ e, on: false, asked: true, agreed: false, refused: false, away: false, seat, key: { querySelector: part }, hush() {}, stop() {}, mark() {}, g: { touch, record: { use() {} }, hud: { toast: (t) => said.push(t) }, fares: { done: 1 } } }, Wireless.prototype);
+      w.turn(true), answer(false), assert.deepEqual([e.hidden, said], [!touch, []]);
+      w.turn(true), w.turn(true), answer(false), assert.deepEqual([w.away, e.hidden, said.length], [gone, gone || !touch, gone ? 2 : 1]);
+    }
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: real });
+  }
+});
 test('no key does two things: the wireless listens for its own, beside those of the game', () => {
   const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8'), codes = (text) => new Set([...text.matchAll(/code === '(\w+)'/g)].map((m) => m[1]));
   const game = codes(read('../main.js')), ours = codes(read('./wireless.js'));

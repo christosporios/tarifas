@@ -44,9 +44,9 @@ export function Copy() {
 
 export function Forget() {
   const [state, set] = useState<State>('');
-  // what was said is on this device as well: in the last ride in each city and in the best stories
+  // what was said is on this device as well: in the last ride in each city and in the best stories. And who has sent them, until they drive (src/ui/where.js)
   const forget = () => ask('forget', set, () => {
-    for (const key of [...Object.keys(SIGNS).map((id) => kept('tarifas-last', id)), 'tarifas-tales']) localStorage.removeItem(key);
+    for (const key of [...Object.keys(SIGNS).map((id) => kept('tarifas-last', id)), 'tarifas-tales', 'tarifas-friend']) localStorage.removeItem(key);
   });
   return (
     <>

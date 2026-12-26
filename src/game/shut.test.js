@@ -10,17 +10,17 @@ import { agenda } from './agenda.js';
 import { CROWD, MARCHES, MARKETS, plan, Shut } from './shut.js';
 import { Way } from './way.js';
 
-const nav = streets(), TODAY = dayAt(Date.UTC(2026, 0, 2)), DAYS = Array.from({ length: 60 }, (_, i) => TODAY + i);
+const nav = streets(), TODAY = dayAt(Date.UTC(2027, 0, 1, 23, 40)), DAYS = Array.from({ length: 60 }, (_, i) => TODAY + i);
 const on = (day, hour, n = nav) => (n.shut.set(momentOf(day, hour)), n.shut);
 /** Every street that ever closes, on the first day that it does. */
 const all = [...new Map(DAYS.flatMap((day) => { on(day, 12); return nav.shut.today.map((o) => [o.kind + o.n, o]); })).values()].sort((a, b) => (a.kind + a.n < b.kind + b.n ? -1 : 1));
 
-test('every day a market, always in another street than the day before, and a march on most days but not on all', () => {
-  const days = DAYS.map((d) => Object.fromEntries(plan(d).map(([kind, n, cause]) => [kind, { n, cause }])));
-  assert.ok(days.every((d) => d.market));
-  const without = days.filter((d) => !d.march).length, marches = days.filter((d) => d.march).map((d) => d.march);
-  assert.ok(without > 10 && without < 30, `${without} days of 60 without`);
-  for (let k = 1; k < days.length; k++) assert.notEqual(days[k].market.n, days[k - 1].market.n);
+test('every day a market, always in another street than the day before, and two marches on most days but not on all', () => {
+  const days = DAYS.map((d) => plan(d).map(([kind, n, cause]) => ({ kind, n, cause }))), of = (kind) => days.map((l) => l.filter((o) => o.kind === kind)), markets = of('market').flat(), marches = of('march').flat();
+  assert.equal(markets.length, days.length);
+  const many = of('march').map((l) => l.length), without = many.filter((n) => !n).length;
+  assert.ok(without > 10 && without < 30 && many.every((n) => !n || n === 2), `${without} days of 60 without`);
+  for (let k = 1; k < markets.length; k++) assert.notEqual(markets[k].n, markets[k - 1].n);
   for (let k = 1; k < marches.length; k++) assert.ok(marches[k].n !== marches[k - 1].n && marches[k].cause !== marches[k - 1].cause);
   assert.equal(all.length, MARKETS.length + MARCHES.length, 'some street never has its turn');
   assert.deepEqual(plan(-5).map((p) => p.every((v) => v !== undefined)), plan(-5).map(() => true));
@@ -32,6 +32,14 @@ test('all of it while the sun is up', () => {
   for (const o of all) for (const k of ['shut', 'set', 'open', 'clean']) { const h = hourAt(o[k]); assert.ok(h > 7.2 && h < 19 && dayAt(o[k]) === o.day, `${o.title} ${o.where}, ${k} at ${h}`); }
   for (const h of [0, 5, 7, 17, 19.5, 23]) assert.equal(on(TODAY, h).on.length, 0, `something is closed at ${h}`);
   for (const o of all.filter((o) => o.kind === 'market')) assert.ok(hourAt(o.pack) > 14 && hourAt(o.open) < 15.5 && on(o.day, 11).on.includes(nav.shut.today[0]));
+});
+test('a march is no longer because the day is, and the next one begins when it is over', () => {
+  for (const [ms, many] of [[Date.UTC(2026, 11, 20), 1], [Date.UTC(2027, 0, 1, 23, 40), 2]]) for (let day = dayAt(ms); day < dayAt(ms) + 6; day++) {
+    const l = on(day, 3).today.filter((o) => o.kind === 'march');
+    assert.ok(!l.length || l.length === many, `${l.length} on a day`);
+    for (const [k, o] of l.entries()) assert.ok(Math.abs(o.open - o.shut - 335_000) < 1 && Math.abs(o.done - o.go - 150_000) < 1 && (!k || o.shut > l[k - 1].open - 1), `${o.where}: ${(o.open - o.shut) / 1000} s`);
+    assert.equal(new Set(nav.shut.today.map((o) => o.id)).size, nav.shut.today.length);
+  }
 });
 test('the streets are in the map, in one piece, and of the right kind', () => {
   for (const o of all) {

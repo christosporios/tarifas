@@ -6,7 +6,7 @@ import { Checks, plan, SAY, SPOTS, takes } from './check.js';
 import { dayAt, hourAt, momentOf } from './clock.js';
 import { BUS, Flow, HALF, LENS, MOTO, USUAL } from './flow.js';
 
-const nav = streets(), TODAY = dayAt(Date.UTC(2026, 11, 24)), flow = new Flow(nav, USUAL);
+const nav = streets(), TODAY = dayAt(Date.UTC(2027, 0, 1, 23, 40)), flow = new Flow(nav, USUAL);
 const all = SPOTS.map((_, n) => nav.checks.place(n, n, 0, 1));
 
 test('every place is in the map, and there is room for a queue, for the police, and for whoever has just been let go', () => {
@@ -22,9 +22,9 @@ test('every place is in the map, and there is room for a queue, for the police, 
   });
 });
 test('only at night, never two close together, and every place has its turn', () => {
-  const seen = new Set(), checks = new Checks(nav), nights = 40;
-  for (let k = 0; k < nights * 3; k++) {
-    const list = plan(TODAY * 3 + k);
+  const seen = new Set(), checks = new Checks(nav), nights = 20;
+  for (let k = 0; k < nights * 6; k++) {
+    const list = plan(TODAY * 6 + k);
     assert.ok(list.length > 5 && new Set(list).size === list.length, `${list.length} of them`);
     for (const a of list) for (const b of list) assert.ok(a === b || Math.hypot(SPOTS[a][1] - SPOTS[b][1], SPOTS[a][2] - SPOTS[b][2]) >= 350);
     list.forEach((n) => seen.add(n));
@@ -35,6 +35,14 @@ test('only at night, never two close together, and every place has its turn', ()
     const h = hourAt(t), night = h >= 20 || h < 5;
     assert.equal(checks.on.length > 5, night, `${h}`);
     if (!night) assert.equal(checks.lines.size, 0);
+  }
+});
+test('they stay in one place for two and a half minutes, however long the night is', () => {
+  for (const [ms, places] of [[Date.UTC(2026, 11, 20), 3], [Date.UTC(2027, 0, 1, 23, 40), 6]]) {
+    const checks = new Checks(nav), day = dayAt(ms), seen = new Map();
+    for (let t = momentOf(day, 19); t < momentOf(day + 1, 6); t += 1000) { checks.set(t); for (const o of checks.on) seen.set(checks.spell, o); }
+    assert.equal(seen.size, places);
+    for (const o of seen.values()) assert.ok(Math.abs(o.to - o.from - 132_500) < 1, `${(o.to - o.from) / 1000} s`);
   }
 });
 test('it does not matter when somebody has come: everybody has the same ones', () => {
@@ -86,7 +94,7 @@ test('they queue, are let go one after another, and nobody is left when it is ov
       const behind = f.cars.filter((c) => there(o, c) && c.kind < BUS && c.s + c.len / 2 < f.before(o, lane(c)));
       if (now >= o.to && now < o.to + 100) behind.forEach((c) => last.add(c));
       const again = nav.checks.on.some((p) => p.id !== o.id && p.e === o.e); // the same place has its turn in the next round too
-      if (now > o.to + 4000 && !again) assert.ok(!f.cars.some((c) => c.why === 'police' && c.v < 0.5), `${o.name}: somebody is still held`);
+      if (now > o.to + 4000 && !again) assert.ok(!f.cars.some((c) => c.why === 'police' && c.v < 0.5 && Math.hypot(c.x - o.x, c.z - o.z) < 150), `${o.name}: somebody is still held`);
       if (now > o.to + 30_000 && !again) assert.ok(!behind.some((c) => last.has(c)), `${o.name}: somebody still stands there`);
     });
   }

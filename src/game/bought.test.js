@@ -215,6 +215,7 @@ test('whoever has money and has met nobody who sells hears once what it is for',
   const a = ride('hint', { money: 12 });
   a.go(60), a.f.workshop.end(a.f.ride);
   assert.deepEqual([a.said, a.f.ride.ask, a.notes, a.f.ride.repair, a.f.workshop.arrive(a.f.ride)], [[HINT[0]], undefined, [['hint']], null, null]);
+  assert.equal(deal(a.f.ride.repair), '', 'and whoever talks to them afterwards still gets an answer');
   assert.ok(!wonders({ money: 12, tourist: false }));
   bought.clear();
 });

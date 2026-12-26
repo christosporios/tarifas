@@ -1,6 +1,6 @@
 // The Presidential Guard and whoever else is on duty round the National Garden: who, where and when, and how they move. All of it follows from
 // the city's clock, so everybody sees the same step at the same moment. No picture in here: those are in evzones.js and guards.js.
-import { momentOf } from '../game/clock.js';
+import { dayAt, hourAt, momentOf } from '../game/clock.js';
 import { dayAt as dateAt } from '../game/season.js';
 
 // ---------------------------------------------------------------- the police, and the crews outside Maximos
@@ -17,9 +17,9 @@ export const STEPS = [[469.6, 210.1, 0.5]]; // what a photographer climbs on to 
 
 // ---------------------------------------------------------------- where the Evzones stand
 /** halt: the u on which the relief comes to a stand, if it is not that of the posts.
-    Each place has a frame of its own: u away from the street, v along it; `yaw` turns u out of the east. post: [u, v] of the guards, one at +v and one at -v. line: the u they march on. */
-export const TOMB = { x: 132.6, z: 15.6, yaw: 0.184, post: [-0.7, 6.1], line: 2.5, first: 3, heading: 0, floor: { front: -2.4, side: 11.4, top: 0.48, step: 0.6 } };
-export const GATE = { x: 478.4, z: 264, yaw: 0.132, post: [-0.95, 6.05], line: -1.75, first: 5, heading: Math.PI / 2, halt: -2.25 };
+    Each place has a frame of its own: u away from the street, v along it; `yaw` turns u out of the east. post: [u, v] of the guards, one at +v and one at -v. line: the u they march on. first: how many seconds after a real hour begins one of the changes comes. */
+export const TOMB = { x: 132.6, z: 15.6, yaw: 0.184, post: [-0.7, 6.1], line: 2.5, first: 100, heading: 0, floor: { front: -2.4, side: 11.4, top: 0.48, step: 0.6 } };
+export const GATE = { x: 478.4, z: 264, yaw: 0.132, post: [-0.95, 6.05], line: -1.75, first: 0, heading: Math.PI / 2, halt: -2.25 };
 /** One more stands alone at the gate of the barracks, before his box. */
 const LONE = { x: 495.5, z: 12.7, h: 0.12 };
 export const place = (site, u, v) => { const c = Math.cos(site.yaw), s = Math.sin(site.yaw); return [site.x + c * u - s * v, site.z + s * u + c * v]; };
@@ -44,25 +44,24 @@ export const VISIT = [8.5, 21.5]; // hours of the visitors
 export const PALMS = [['guest', 72.3, 166.4, 0.15], ['guest', 71.4, 167.2, 0.2, 'phone', 'hold'], ['guest', 70.9, 173.8, 0.05, 'zoom', 'hold'], ['guest', 63.4, 162.4, 0.9], ['guest', 64.1, 163.3, -2.3], ['guest', 78.6, 180.9, -0.9, 'phone', 'hold']];
 
 // ---------------------------------------------------------------- the clock of the guard
-const HOUR = 50_000;
-export const ROUND = 4; // hours in the city from one change to the next: 200 real seconds. An hour is over in fifty, and the walk from the barracks takes nearly seven minutes
+export const ROUND = 200; // real seconds from one change to the next, however long the day is: what they do meanwhile is written down to the second, and the walk from the barracks takes nearly seven minutes
 export const PACE = 1.5, STEP = 0.75; // the relief on its way: metres a second, and metres from one footprint to the next. In step: two a second
 export const SLOW = 1.45, LONG = 0.72; // the slow step: seconds and metres
-const BEGIN = -12, LEAVE = 215.5, QUIT = LEAVE - ROUND * 50; // seconds from the change: the relief halts, and the old guard is off again
+const BEGIN = -12, LEAVE = 215.5, QUIT = LEAVE - ROUND; // seconds from the change: the relief halts, and the old guard is off again
 export const BEHIND = 1.35, WIDE = 0.38; // the corporal behind the two, and those two beside each other
 
 /** Which change was the last one at a place, and how many seconds ago. */
 export function changed(site, ms) {
-  const t = ms - momentOf(0, site.first), n = Math.floor(t / (ROUND * HOUR));
-  return [n, (t - n * ROUND * HOUR) / 1000];
+  const t = ms / 1000 - site.first, n = Math.floor(t / ROUND);
+  return [n, t - n * ROUND];
 }
 /** The days of the city without a march are its Sundays (see `plan` in game/shut.js). */
 export const sunday = (day) => ((day % 3) + 3) % 3 === 0;
 const FEASTS = new Set(['1-1', '6-1', '25-3', '28-10', '25-12', '26-12']);
 /** What those wear who came with this change: the white foustanella on Sundays, the city's and the real ones, and on feast days; else the long coat, dark blue in winter and sand-coloured in summer. */
 export function dress(site, n) {
-  const at = momentOf(0, site.first) + n * ROUND * HOUR, { y, m, d } = dateAt(at), day = Math.floor((at - momentOf(0, 0)) / (24 * HOUR));
-  if (sunday(day) || FEASTS.has(`${d}-${m}`) || new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0) return 'white';
+  const at = (site.first + n * ROUND) * 1000, { y, m, d } = dateAt(at);
+  if (sunday(dayAt(at)) || FEASTS.has(`${d}-${m}`) || new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0) return 'white';
   return m > 4 && m < 10 ? 'summer' : 'winter';
 }
 
@@ -98,7 +97,7 @@ class Score {
   }
 }
 
-/** One guard's time from the arrival (seconds before the change) to the departure four hours later. s: at which side he stands. */
+/** One guard's time from the arrival (seconds before the change) to the departure after the next one. s: at which side he stands. */
 function guard(site, s) {
   const [u0, V] = site.post, along = site.heading, c = Math.cos(along), n = Math.sin(along), stand = site.halt ?? u0, more = site.halt ? 2 : 1, start = (d) => [stand - n * d, c * d]; // beside each other, seen along their way
   const near = 5.1, steps = Math.round((near - 0.42) / LONG), a = new Score(BEGIN, ...start(WIDE * (c ? s : -s)), along, 1);
@@ -156,15 +155,15 @@ export function along(line, s, d, back) {
 
 /** The way is longer than the time from one change to the next: those who go back meet the next ones, always at the same places, and walk to the right of them there. d: metres from the place where they stood. */
 export function aside(d) {
-  const lap = (ROUND * 50 * PACE) / 2, off = ((BEGIN - QUIT) / 2) * PACE, q = d - off - Math.round((d - off) / lap) * lap;
+  const lap = (ROUND * PACE) / 2, off = ((BEGIN - QUIT) / 2) * PACE, q = d - off - Math.round((d - off) / lap) * lap;
   return d < lap / 2 ? 0 : 1.5 * (1 - ease(clamp((Math.abs(q) - 4) / 6, 0, 1)));
 }
 /** Everybody of the guard of one place at a moment. Each: { id, dress, site, x, z, h, ... } as read() has it; those on the way have kind 'quick' and `way`. */
 export function parade(site, ms, out = []) {
   const [n, t] = changed(site, ms), D = site.line3.len / PACE, add = (id, m, at) => out.push(Object.assign(at, { id, m, site }));
   const at = (bars, sec) => { const q = read(bars, sec, {}); [q.x, q.z] = place(site, q.u, q.v); q.h += site.yaw; return q; };
-  for (let m = n - Math.ceil((D + QUIT) / 200); m <= n + Math.ceil((D - BEGIN) / 200); m++) {
-    const sec = t + (n - m) * 200; // since the change m
+  for (let m = n - Math.ceil((D + QUIT) / ROUND); m <= n + Math.ceil((D - BEGIN) / ROUND); m++) {
+    const sec = t + (n - m) * ROUND; // since the change m
     for (const s of [-1, 1]) if (sec >= BEGIN && sec < LEAVE) add(m * 3 + s, m, at(site.score[s], sec));
     if (sec >= BEGIN && sec < QUIT) add(m * 3, m, at(site.score[0], sec));
     const going = sec < BEGIN, s = going ? (sec - BEGIN) * PACE + site.line3.len : (sec - QUIT) * PACE;
@@ -175,7 +174,8 @@ export function parade(site, ms, out = []) {
       add(who * 3 + q, who, { x, z, h, gun: 1, kind: 'quick', k: Math.floor(all), f: all % 1, n: 1, far: STEP, way: true });
     }
   }
-  if (site === TOMB) { const day = Math.floor(n / 6); add(1e6 + day, day * 6 + 2, { ...LONE, u: 0, v: 0, gun: 0, kind: 'stand', k: 0, f: 0, n: 1, far: 0, lone: true }); }
+  // the one at the barracks is another one every day, from the middle of the night on, when nobody looks
+  if (site === TOMB) { const day = dayAt(ms) - (hourAt(ms) < 3 ? 1 : 0); add(1e6 + day, changed(site, momentOf(day, 11))[0], { ...LONE, u: 0, v: 0, gun: 0, kind: 'stand', k: 0, f: 0, n: 1, far: 0, lone: true }); }
   return out;
 }
 

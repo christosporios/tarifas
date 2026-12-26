@@ -14,9 +14,9 @@ const { Closed, Throng } = await import('./closed.js'), { Market, marketModels }
 
 const { far } = await import('../actors/body.js'), { look } = await import('../actors/people.js'), { dice, MARCH } = await import('./paper.js');
 
-const nav = streets(), TODAY = dayAt(Date.UTC(2026, 0, 2)), all = new Map();
+const nav = streets(), TODAY = dayAt(Date.UTC(2027, 0, 1, 23, 40)), all = new Map();
 for (let day = TODAY; day < TODAY + 60; day++) { nav.shut.set(momentOf(day, 12)); for (const o of nav.shut.today) if (!all.has(o.kind + o.n)) all.set(o.kind + o.n, o); }
-const markets = [...all.values()].filter((o) => o.kind === 'market'), marches = [...all.values()].filter((o) => o.kind === 'march');
+const markets = [...all.values()].filter((o) => o.kind === 'market').sort((a, b) => (a.len > 330) - (b.len > 330) || b.len - a.len), marches = [...all.values()].filter((o) => o.kind === 'march'); // the longest market first of which one sees both ends from its middle
 
 /** Everything that has a shape. What has none stops the picture. */
 const made = (g) => { for (;;) { const { done, value } = g.next(); if (done) return Object.keys(value); } }, shapes = new Set([...made(marketModels(1)), ...made(marchModels()), 'barrier0', 'barrier1']);
@@ -164,7 +164,7 @@ test('people get out of the way of a cab that drives slowly through the crowd', 
   assert.ok(n > 50_000 && bad / n < 0.002, `${bad} of ${n}`);
 });
 test('whoever walks there takes steps as long as the way they come, and looks where they go', () => {
-  for (const [o, from] of [[marches[0], marches[0].set + 500], [marches[0], marches[0].go + 40_000], [markets[0], markets[0].full + 20_000]]) {
+  for (const [o, from] of [[marches[0], marches[0].set + 500], [marches[0], marches[0].go + 40_000], [markets[0], markets[0].full + 70_000]]) { // by then all who shop have come
     const { car, drawn, at } = stage(), was = new Map(), sum = new Map();
     put(car, o, o.len / 2, 40);
     for (let t = from; t < from + 20_000; t += 33) {

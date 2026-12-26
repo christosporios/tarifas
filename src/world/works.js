@@ -7,8 +7,6 @@ import { type } from './letters.js';
 import { spray } from './quarters.js';
 import { GROUND } from '#ground';
 
-const { BOARDS, LINES, NAMES, RINGS, SPRAYS, THINGS, WORDS } = GROUND.works;
-
 const Q = 1 / 50, KERB = 0.14, HIGH = 2.5;
 const SHEET = 0xdcdedb, ORANGE = 0xdf7a1c, CONCRETE = 0xaaa79f, BACK = 0x8d9294, POST = 0xc3c6c4, YELLOW = 0xe0a81c, DARK = 0x2a2e31, STEEL = 0x8f9496;
 export const [GANTRY, SILOS, RIG, HUTS, BIG_HEAP] = [0, 1, 2, 3, 4];
@@ -16,19 +14,21 @@ export const [GANTRY, SILOS, RIG, HUTS, BIG_HEAP] = [0, 1, 2, 3, 4];
 export const SIZE = [[2.7, 7.6], [4.2, 1.4], [5.2, 1.7], AIR[AIR_HUTS], AIR[AIR_HEAP]];
 
 const here = (x, z, ox, oz) => x >= ox && x < ox + CHUNK && z >= oz && z < oz + CHUNK;
-const rings = RINGS.map((r) => ({ r, b: r.reduce((b, v, k) => { b[k % 2] = Math.min(b[k % 2], v), b[2 + (k % 2)] = Math.max(b[2 + (k % 2)], v); return b; }, [1e9, 1e9, -1e9, -1e9]) }));
+let laid = null;
+/** Asked when a piece comes in and not before: see here() in signs.js. */
+const rings = () => (laid ??= GROUND.works.RINGS.map((r) => ({ r, b: r.reduce((b, v, k) => { b[k % 2] = Math.min(b[k % 2], v), b[2 + (k % 2)] = Math.max(b[2 + (k % 2)], v); return b; }, [1e9, 1e9, -1e9, -1e9]) })));
 const meets = (b, ox, oz) => b[0] < ox + CHUNK && b[2] > ox && b[1] < oz + CHUNK && b[3] > oz;
 
 /** Changes a piece of the map as it comes in: what stood where the hoardings are now is gone. */
 export function tend(c, i, j) {
-  const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, own = rings.filter(({ b }) => meets(b, ox, oz));
+  const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, own = rings().filter(({ b }) => meets(b, ox, oz));
   if (own.length) for (const name of ['stuff', 'trees', 'lamps']) if (c.s[name]) c.s[name] = c.s[name].filter((_, k, S) => !own.some(({ r }) => inside(r, ox + S[k - (k % 4)] * Q, oz + S[k - (k % 4) + 1] * Q)));
 }
 
 /** The stretches of hoarding whose middle is in this piece. */
 function stretches(i, j, f) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
-  for (const [kind, ...line] of LINES) split(line, (a, e, ux, uz) => { if (here((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, ox, oz)) f(kind, a, e, ux, uz); });
+  for (const [kind, ...line] of GROUND.works.LINES) split(line, (a, e, ux, uz) => { if (here((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, ox, oz)) f(kind, a, e, ux, uz); });
 }
 /** What stops a cab: [ax, az, bx, bz]. */
 export function walls(i, j) {
@@ -53,7 +53,7 @@ export function draw(i, j, H, fine, quad) {
     front(0.03, 0.3, HIGH, SHEET), front(0.05, HIGH - 0.42, HIGH - 0.02, ORANGE), front(0.22, -0.4, 0.42, CONCRETE), front(0.22, 0.42, 0.6, CONCRETE, 0, 1, 0.19);
     if (fine) for (let k = 0, m = Math.max(1, Math.round(long / 2.4)); k < m; k++) front(0.075, 0.55, HIGH + 0.04, POST, (k + 0.5) / m - 0.035 / long, (k + 0.5) / m + 0.035 / long);
   });
-  for (const [sort, x, z, h] of THINGS) if (here(x, z, ox, oz)) tall(sort, x, H(x, z) + KERB, z, h / 100, rnd(x, z, 8), fine, quad);
+  for (const [sort, x, z, h] of GROUND.works.THINGS) if (here(x, z, ox, oz)) tall(sort, x, H(x, z) + KERB, z, h / 100, rnd(x, z, 8), fine, quad);
 }
 function tall(sort, x, y, z, h, q, fine, quad) {
   if (sort === HUTS || sort === BIG_HEAP) return thing(sort === HUTS ? AIR_HUTS : AIR_HEAP, x, y, z, h, q, fine, quad);
@@ -98,23 +98,23 @@ export function opening(now = Date.now()) {
 /** As `boards` in seafront.js. */
 export function boards(i, j, H) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
-  return BOARDS.filter(([, x, z]) => here(x, z, ox, oz)).map(([k, x, z, h]) => {
-    const n = [Math.cos(h / 1000), Math.sin(h / 1000)], [w, high, hw, hh, up, draw] = k > 99 ? [512, 256, 2.6, 1.3, 1.95, (g) => station(g, NAMES[k - 100])] : k === 99 ? [256, 128, 1.3, 0.65, 1.35, warning] : [512, 128, 3.4, 0.72, 1.32, (g) => promise(g, ...WORDS[k])];
+  return GROUND.works.BOARDS.filter(([, x, z]) => here(x, z, ox, oz)).map(([k, x, z, h]) => {
+    const n = [Math.cos(h / 1000), Math.sin(h / 1000)], [w, high, hw, hh, up, draw] = k > 99 ? [512, 256, 2.6, 1.3, 1.95, (g) => station(g, GROUND.works.NAMES[k - 100])] : k === 99 ? [256, 128, 1.3, 0.65, 1.35, warning] : [512, 128, 3.4, 0.72, 1.32, (g) => promise(g, ...GROUND.works.WORDS[k])];
     return { key: `works${k}`, w, h: high, draw, x: x - ox + n[0] * 0.13, y: H(x, z) + KERB + up, z: z - oz + n[1] * 0.13, r: [n[1], -n[0]], hw, hh, lit: k > 99 ? 0.3 : 0.12, gap: 0 };
   });
 }
 /** What others have written on the hoardings, and the light in front of the boards at night. As `build` in yards.js. */
 export function build(P, i, j, H, fine) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, glows = [];
-  for (const [k, x, z, h] of SPRAYS) if (here(x, z, ox, oz)) {
+  for (const [k, x, z, h] of GROUND.works.SPRAYS) if (here(x, z, ox, oz)) {
     const n = [Math.cos(h / 1000), 0, Math.sin(h / 1000)], w = 2.4 + 0.3 * rnd(x, z, 9), up = 0.75 + 0.35 * rnd(x, z, 10), at = (u, y) => { const q = [x + n[2] * u, z - n[0] * u]; return [q[0] - ox + n[0] * 0.09, H(...q) + KERB + up + y, q[1] - oz + n[2] * 0.09]; };
     spray(P, fine, k, [at(-w, 0), at(w, 0), at(w, w * 0.32), at(-w, w * 0.32)], n, rnd(x, z, 11));
   }
-  for (const [k, x, z, h] of BOARDS) if (k > 98 && here(x, z, ox, oz)) glows.push(x + Math.cos(h / 1000) * 1.6 - ox, H(x, z) + KERB, z + Math.sin(h / 1000) * 1.6 - oz, 4.2, 4.4, 3.4, 2.1);
+  for (const [k, x, z, h] of GROUND.works.BOARDS) if (k > 98 && here(x, z, ox, oz)) glows.push(x + Math.cos(h / 1000) * 1.6 - ox, H(x, z) + KERB, z + Math.sin(h / 1000) * 1.6 - oz, 4.2, 4.4, 3.4, 2.1);
   return { glows, spots: [] };
 }
 /** Is a place behind the hoardings, or within m metres of them? */
-export const taken = (x, z, m = 0) => rings.some(({ r, b }) => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && (inside(r, x, z) || (m > 0 && edge(r, x, z) < m)));
+export const taken = (x, z, m = 0) => rings().some(({ r, b }) => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && (inside(r, x, z) || (m > 0 && edge(r, x, z) < m)));
 function edge(r, x, z) {
   let d = 1e9;
   for (let k = 0; k < r.length; k += 2) { const [ax, az, bx, bz] = [r[k], r[k + 1], r[(k + 2) % r.length], r[(k + 3) % r.length]], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1))); d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t)); }

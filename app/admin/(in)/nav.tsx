@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Doors } from '@/lib/doors';
 import type { Town } from '@/lib/towns';
-import { hourAt, skyAt } from '@/src/game/clock.js';
+import { hourAt, minutesOf, skyAt } from '@/src/game/clock.js';
 import { leave } from '../actions';
 import { euro, n1 } from './say';
 
@@ -50,17 +50,17 @@ function To({ to, on, className, onClick, children }: { to: string; on?: boolean
 
 /** The sun is up for half of the day there. */
 const night = (hour: number) => hour < 6 || hour >= 18;
-/** The time in the game, running by itself. It is the same in every city, and a day there takes twenty minutes (src/game/clock.js). off: how many milliseconds the server's clock is ahead of this computer's. */
+/** The time in the game, running by itself. It is the same in every city, and src/game/clock.js says how long a day there takes. off: how many milliseconds the server's clock is ahead of this computer's. */
 function Hour({ off }: { off: number }) {
   const [minute, tick] = useState<number | null>(null); // of the day there. Nothing until it runs in the browser: what the server knew is old by then
   useEffect(() => {
-    const look = () => tick(Math.floor(hourAt(Date.now() + off) * 60)), t = setInterval(look, 200); // one of its minutes takes less than a second
+    const look = () => tick(Math.floor(hourAt(Date.now() + off) * 60)), t = setInterval(look, 200); // one of its minutes takes a second or two
     look();
     return () => clearInterval(t);
   }, [off]);
   if (minute === null) return <span className="hour" />;
   const rain = skyAt(Date.now() + off).rain > 0;
-  return <span className="hour" role="timer" title="Η ώρα στο παιχνίδι, ίδια σε όλες τις πόλεις. Μια μέρα εκεί κρατάει 20 λεπτά."><Icon of={night(minute / 60) ? 'night' : 'day'} /><b>{Math.floor(minute / 60)}:{String(minute % 60).padStart(2, '0')}</b><span>στο παιχνίδι{rain && ' · βρέχει'}</span></span>;
+  return <span className="hour" role="timer" title={`Η ώρα στο παιχνίδι, ίδια σε όλες τις πόλεις. Μια μέρα εκεί κρατάει ${minutesOf(Date.now() + off)} λεπτά.`}><Icon of={night(minute / 60) ? 'night' : 'day'} /><b>{Math.floor(minute / 60)}:{String(minute % 60).padStart(2, '0')}</b><span>στο παιχνίδι{rain && ' · βρέχει'}</span></span>;
 }
 
 /** The rail, the bar that a phone has in its place, and the five at its foot. Of those, «Πόλεις» and «Όλα» open the rail over the page. */

@@ -482,7 +482,7 @@ test('who brought whom', async () => {
   const d = await db(), F = await import('./friends'), [who, friend] = [3, 4].map((n) => `0000000${n}-0000-4000-8000-000000000000`), { code } = (await F.invite(who))!;
   assert.deepEqual((await good('list_referrals')).rows, []);
   await d.insert(s.players).values([{ id: who }, { id: friend }]);
-  await F.bind(friend, code, 'link', new Headers({ 'user-agent': 'x' })), await F.opened(code);
+  await F.bind(friend, code, 'link', new Headers({ 'user-agent': 'x' })), await F.opened(code, friend);
   await d.insert(s.sessions).values({ playerId: friend, seconds: 650, touch: true });
   const { of, columns, rows: [r] } = await good('list_referrals', { order: 'hours' }), one = await good('list_referrals', { code: code.toLowerCase() }), of1 = (c: string[], row: unknown[]) => Object.fromEntries(c.map((k, i) => [k, row[i]]));
   assert.deepEqual([of, r.length, r.slice(0, 5), one.rows], [1, columns.length, [code, '00000003', 1, 1, 0], [r]]);

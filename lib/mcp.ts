@@ -9,7 +9,7 @@ import { prompts } from '../db/schema';
 import { voices as whoSays } from '../src/game/cast.js';
 import { CITIES } from '../src/cities/all.js';
 import { agenda } from '../src/game/agenda.js';
-import { dayAt, hourAt, skyAt } from '../src/game/clock.js';
+import { dayAt, hourAt, minutesOf, skyAt } from '../src/game/clock.js';
 import { NAME as FINER } from '../src/game/fine.js';
 import { MOMENTS } from '../src/game/moments.js';
 import { EVERY, LIMIT as LOUD, LONGEST } from '../src/game/onair.js';
@@ -178,7 +178,7 @@ export const TOOLS: Record<string, Tool> = {
           queues: { columns: ['from', 'until'], rows: spans.slice(-300).map(([a, b]) => [when(a), when(b)]) },
         },
         friends: {
-          means: `Whoever brings ${NEED} new players who each drive for over ten minutes and finish a ride gets a pass for three days, once. page: /filoi was opened. link: somebody got a link of their own there, or by sending a receipt. sent: it was shared or copied there. open: the game was opened by one. began: friends who began their first shift. counted: friends who count for whoever has sent them. no:home, no:network: they drove long enough, but from the network of the sender, or from one from which two friends had counted already. pass: passes that were earned. fresh: all new players of that day, for comparison. all_together: what the answers on the passes earned in these days have cost so far, an estimate, and how many friends paid for a pass in these days and how much. Code by code, and friend by friend: list_referrals`,
+          means: `Whoever brings ${NEED} new players who each drive for over ten minutes and finish a ride gets a pass for three days, once. page: /filoi was opened. link: somebody got a link of their own there, or by sending a receipt. sent: it was shared or copied there. open: the game was opened by one, not counting the sender since 26 Dec 2026, 21:00. open:old: of these by somebody who plays already and so cannot count, since then. began: friends who began their first shift. counted: friends who count for whoever has sent them. no:home, no:network: they drove long enough, but from the network of the sender, or from one from which two friends had counted already. pass: passes that were earned. fresh: all new players of that day, for comparison. all_together: what the answers on the passes earned in these days have cost so far, an estimate, and how many friends paid for a pass in these days and how much. Code by code, and friend by friend: list_referrals`,
           all_together: { cost_euros: n1(gave.cost, 2), friends_who_paid: gave.bought, they_paid_euros: euro(gave.cents) },
           columns: ['day', ...STEPS, 'fresh'], rows: brought.map((d) => [d.day, ...STEPS.map((k) => d[k]), d.fresh]),
         },
@@ -248,7 +248,7 @@ export const TOOLS: Record<string, Tool> = {
         ...(row && { quarrel_on_the_radio: { city: row.city, strikes: row.strikes, drivers: row.drivers, from: when(row.from), until: when(row.to), means: 'The last one in 6 hours, in any city, with 3 strikes or more in 10 minutes. read_wireless says who and what' } }),
         ...(out.length && { kept_out: out.map((o) => ({ driver: o.player.slice(0, 8), until: ends(o.until) })) }),
         in_the_game: {
-          time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: 'A day there takes 20 real minutes. The streets are those of this day and the next. closed_from, until: in real time',
+          time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: `A day there takes ${minutesOf(now)} real minutes. The streets are those of this day and the next. closed_from, until: in real time`,
           closed_streets: [today, today + 1].flatMap((day) => agenda(day, CITIES[id].roads)).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
         },
         today: { players: day.players, new_players: day.fresh, ...(built().length > 1 && { also_drove_in_another_city: day.also }), hours: n1(day.hours), paid_rides: day.rides, median_minutes_of_a_shift: n1(day.shift), waited_in_the_queue: day.waited, median_minutes_waited: n1(day.wait), longest_minutes_waited: n1(day.longest), promised_waiting_time_was_right: day.right },
