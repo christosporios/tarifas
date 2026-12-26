@@ -8,9 +8,9 @@ const { Shop } = await import('./shop.js');
 /** It is open, as after a press on the button in the cab. */
 function open({ touch = false, kind = 'talk' } = {}) {
   const notes = [], g = { touch, hud: {}, fares: { ride: {}, talk: { price: '1,20 €' } }, record: { note: (...n) => notes.push(n) } }, shop = new Shop(g, { children: [] });
-  void shop.open([{}, 'cab']);
-  Object.assign(shop.sheets, { e: {}, kind, back: () => ((shop.sheets.e = null), shop.shut()) });
-  return { notes, g, drive: (is) => g.hud.card?.free(is) };
+  const again = () => (void shop.open([{}, 'cab']), Object.assign(shop.sheets, { e: {}, kind, back: () => ((shop.sheets.e = null), shop.shut()) }));
+  again();
+  return { notes, g, again, drive: (is) => g.hud.card?.free(is) };
 }
 test('a tap on a key to drive does not close it, staying on the gas does', (t) => {
   let now = 1000;
@@ -28,6 +28,18 @@ test('a tap on a key to drive does not close it, staying on the gas does', (t) =
     v.g.hud.card.close();
     assert.deepEqual([v.g.hud.card, v.notes.at(-1)[1].shut], [null, 'back']);
   }
+});
+test('on a phone it is counted how often it was shut before anybody could read it: the button says the price first then (hud.js)', (t) => {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  const after = (touch, ...looks) => {
+    const v = open({ touch });
+    looks.forEach((ms, n) => (n && v.again(), (now += ms), v.g.hud.card.close()));
+    return v.g.hud.glances;
+  };
+  assert.equal(after(true, 1200, 9000, 900), 2);
+  assert.equal(after(true, 9000), undefined, 'they have read it');
+  assert.equal(after(false, 1200, 900), undefined, 'Enter is not pressed by mistake');
 });
 test('a code from a friend can be typed in there, and with a good one the page is gone and the passenger hears them', async () => {
   const done = [], field = { value: 'ABCD-EFGH', select() {} }, form = { addEventListener() {}, querySelector: (s) => (s === 'input' ? field : {}) }, page = { append() {}, focus() {} };
