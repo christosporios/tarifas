@@ -42,6 +42,36 @@ test('the quay is paved from the kerb to the water, and nothing but benches and 
   }
   assert.ok(slabs > 100 && stands > 30, `${slabs} pieces of paving, ${stands} things`);
 });
+test('nothing stands on the bicycle path, nor along Νίκης between it and the kerb', only, () => {
+  const found = [];
+  let behind = 0;
+  for (const [c, i, j] of pieces(48)) {
+    const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, all = [...(c.traffic || []), ...(c.signs || []), ...(c.halts || []), ...(c.kiosks || [])].map(([x, z]) => [x, z]);
+    for (const [A, n] of [[c.s.stuff, 4], [c.s.lamps, 4], [c.s.signals, 5], [c.s.trees, 4]]) for (let k = 0; k < (A?.length || 0); k += n) all.push([A[k], A[k + 1]]);
+    for (const [u, v] of all) {
+      const x = ox + u * Q, z = oz + v * Q, p = front.beside(x, z), quay = p && p[0] > front.FROM + 2 && p[0] < front.TO - 20;
+      if (quay && Math.abs(p[1] - front.ROW) < 0.1) behind++;
+      if (quay ? p[1] > 4.5 && p[1] < 8.2 : front.PATH.some(({ a, l, d }) => { const t = (x - a[0]) * d[0] + (z - a[1]) * d[1]; return t > 0 && t < l && Math.abs((z - a[1]) * d[0] - (x - a[0]) * d[1]) < 1.6; })) found.push(`${Math.round(x)}, ${Math.round(z)}`);
+    }
+  }
+  assert.deepEqual(found, []), assert.ok(behind > 50, `${behind} posts, lights, signs and bins behind it`);
+});
+test('people walk between the benches and the water, and whoever waits for a cab stands at the kerb', only, async () => {
+  const { Nav } = await import('../../game/nav.js'), nav = new Nav().read(JSON.parse(readFileSync(inPublic('map/graph.json'), 'utf8')));
+  let streets = 0;
+  for (const e of nav.edges) for (const side of [1, -1]) {
+    const wide = plan.STROLL[nav.names[e.name]?.[0]]?.(e, side);
+    if (!wide) continue;
+    streets++;
+    for (let s = 3; s < e.len - 3; s += 5) for (const off of wide) { const [x, z, dx, dz] = nav.at(e, s, 1), p = front.beside(x - dz * (e.hw + off), z + dx * (e.hw + off)); assert.ok(!p || p[0] > 1072 || (p[1] > 8.5 && p[1] < 10.6), `${p}`); }
+  }
+  assert.ok(streets > 8, `${streets} streets`);
+});
+test('Νίκης and the promenade are level', only, () => {
+  const H = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE);
+  for (let s = 40; s < 1090; s += 5) for (const off of [-8, 0, 6.75, 12]) { const y = H(...front.at(s, off)); assert.ok(Math.abs(y - plan.LEVEL) < 0.03, `${y.toFixed(2)} m at ${s}, ${off}`); }
+  for (const { a, l, d } of front.PATH) for (let t = 0; t < l; t += 10) { const y = H(a[0] + d[0] * t, a[1] + d[1] * t); assert.ok(Math.abs(y - plan.LEVEL) < 0.03, `${y.toFixed(2)} m on the promenade at ${a}`); }
+});
 test('the lines of the bicycle path lie on paving, and neither sink into it nor float', only, () => {
   const H = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE), off = [];
   let lines = 0;

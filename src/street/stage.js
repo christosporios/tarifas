@@ -81,7 +81,7 @@ export class Stage {
         const [cx, cz, ux, uz] = nav.at(e, q, dir), lane = (dir > 0 ? e.fwd : e.bwd).at(-1) ?? 0;
         for (const k of [1, -1]) {
           if (side && k !== side) continue;
-          const b = back < 0 ? Math.max(0.7, e.walk + back) : Math.min(back, Math.max(0.65, e.walk - r)), o = k * (e.hw + b);
+          const b = back < 0 ? Math.max(0.7, e.walk + back) : Math.min(back, Math.max(0.65, e.walk - r)), o = k * (e.hw + b + (nav.beyond(e, k * dir)?.[0] || 0));
           list.push({ cx, cz, lane, x: cx - uz * o, z: cz + ux * o, h: Math.atan2(-ux * k, uz * k), f: Math.atan2(-ux * k - uz * 0.9, uz * k - ux * 0.9), ux, uz, d: run + q, e, side: k, rank: run + q + Math.random() * 30 + Math.abs(o - lane) * 5 });
         }
       }

@@ -1,6 +1,6 @@
 // Thessaloniki's map: that nothing which was drawn for it got lost on the way, and that what lies over the streets belongs to the streets as they are. Has the map been made anew? Then see README.md in this folder.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 process.env.CITY_ID = 'thessaloniki'; // before anything asks which city it is: every test file is a process of its own
@@ -26,6 +26,16 @@ test('guard rails, arrows and forbidden turns belong to the streets as they are'
   assert.deepEqual(ARROWS, arrows(nav), 'CITY_ID=thessaloniki node tools/avenues.mjs');
   assert.deepEqual(OVER, over(nav).out);
   for (const [st, at] of MARKS) assert.equal(mark(nav, st), at, 'CITY_ID=thessaloniki node tools/bans.mjs');
+});
+test('a cab gets through every street: no house stands in one', only, async () => {
+  const [{ narrow, LEAST }, { houses }, { Hash, pointInRing }] = await Promise.all(['passable', 'more', 'grid'].map((f) => import(`../../../tools/${f}.mjs`))), folder = inPublic('map/c'), hash = new Hash(25);
+  for (const f of readdirSync(folder)) for (const h of houses(`${folder}/${f}`, ...f.split(/[_.]/).map(Number))) { const [x, z] = [0, 1].map((k) => h.rings[0].map((p) => p[k])); (h.box = [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]), hash.insert(...h.box, h); }
+  const nav = everything(), blocked = (e) => {
+    const [x, z] = [0, 1].map((k) => e.pts.map((p) => p[k])), near = [...hash.query(Math.min(...x) - 5, Math.min(...z) - 5, Math.max(...x) + 5, Math.max(...z) + 5)].filter(({ box: [a, b, c, d] }) => c > Math.min(...x) - 5 && a < Math.max(...x) + 5 && d > Math.min(...z) - 5 && b < Math.max(...z) + 5);
+    return near.length && narrow(e, (x, z) => near.some(({ box, rings }) => x > box[0] && z > box[1] && x < box[2] && z < box[3] && pointInRing(x, z, rings[0])), LEAST - 0.7).length;
+  };
+  const shut = nav.edges.filter((e) => e.cls < 6 && e.main && !e.up && blocked(e)).map((e) => `${nav.names[e.name][0]} ${e.pts[0].map(Math.round)}`);
+  assert.deepEqual(shut, [], 'tools/passable.mjs, and `sunk` and `walled` in tools/cities/thessaloniki.mjs');
 });
 test('Olympus stands over the gulf in the south-west, and phones can draw it', async () => {
   const { unfold } = await import('../../world/hills-shape.js'), file = readFileSync(new URL('./hills/shape.bin', import.meta.url)), { points: p, sides } = unfold(Uint8Array.from(file).buffer), way = (k) => ((Math.atan2(p[k], -p[k + 2]) * 180) / Math.PI + 360) % 360;
