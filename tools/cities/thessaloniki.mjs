@@ -223,6 +223,9 @@ export default {
   poles: (x, z) => (upper(x, z) ? 0.6 : panorama(x, z) ? 0.75 : centre(x, z) ? 0 : z < -2000 || x > 4200 || z > 7600 ? 0.6 : 0.3),
   buses: 'ΟΑΣΘ',
   psv: true,
+  laned: true,
+  /** Buses have a lane of their own along the whole of Εγνατία, both ways (cameras watch it); the mappers have drawn it from Βενιζέλου on. */
+  shared: (t) => (t.name === 'Εγνατία' && t.lanes === '6' && t.oneway !== 'yes' ? 3 : 0),
   metro: {
     // One trunk, and since 27 August 2026 the branch to Καλαμαριά: line 2
     lines: Object.fromEntries([

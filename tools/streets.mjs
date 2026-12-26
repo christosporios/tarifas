@@ -27,12 +27,12 @@ export function treeKind(t, r) {
   return grown(SINGLE, r);
 }
 
-/** Bus lanes (PLACE.psv: also where the map only says how many): 1 along the right-hand kerb, 2 along the left-hand one, where the buses come the other way. */
+/** Bus lanes (PLACE.psv: also where the map only says how many; PLACE.shared: those the mappers have not drawn): 1 along the right-hand kerb, 2 along the left-hand one, where the buses come the other way. */
 export function busLanes(t) {
   const last = (v) => /(^|\|)designated$/.test(v || '');
   const right = /^(lane|right_lane)$/.test(t['busway:right'] || t.busway || '') || last(t['bus:lanes']) || last(t['bus:lanes:forward']) || last(t['psv:lanes']) || last(t['psv:lanes:forward']) || (PLACE.psv && t.oneway === 'yes' && +t['lanes:psv'] > 0);
   const left = /^(lane|opposite_lane|opposite_way)$/.test(t['busway:left'] || '') || t.busway === 'opposite_lane' || last(t['bus:lanes:backward']) || last(t['psv:lanes:backward']) || +t['lanes:bus:backward'] > 0 || +t['lanes:psv:backward'] > 0;
-  return (right ? 1 : 0) + (left ? 2 : 0);
+  return (right ? 1 : 0) | (left ? 2 : 0) | (PLACE.shared?.(t) || 0);
 }
 
 // Whose buses they are, painted in the lane: strokes in a box one wide and one high.

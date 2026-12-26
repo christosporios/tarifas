@@ -42,6 +42,8 @@ export default {
   start: { x: 520, z: 480, street: 'Νίκης' },
   spawns: SPAWNS,
   lifts: [], streets: 0, narrow: NARROW,
+  /** Three lanes each way on Εγνατία, the outer one for the buses. */
+  abreast: 3,
   level: null,
   /** Turns that a sign forbids (tools/bans.mjs). */
   bans: () => import('./bans.js'),

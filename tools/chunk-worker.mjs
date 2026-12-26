@@ -373,6 +373,11 @@ function build(c) {
         for (const s of [-0.13, 0.13]) runLine(e, shift + s, from, to, 6, 0, 0.1, 0);
       } else runLine(e, shift, from, to, 3, 3, 0.12, 0);
       if (e.cls <= 1) for (const s of [-1, 1]) runLine(e, s * (e.hw - 0.3), from, to, 6, 0, 0.12, 0);
+      // the lanes on either side of the double line, up to the bus lane if there is one
+      if (PLACE.laned && !e.one && e.cls <= 1) for (const s of [1, -1]) {
+        const bus = e.bus & (s > 0 ? 1 : 2) ? 1 : 0, n = (e.lanes >> 1) - bus, side = e.hw - 3.3 * bus;
+        for (let k = 1; k < n; k++) runLine(e, (s * side * k) / n, from, to, 3, 4.5, 0.12, 0);
+      }
       // a bus lane is parted from the others by a broken yellow line, and says whose it is
       for (const s of [1, -1]) {
         if (!(e.bus & (s > 0 ? 1 : 2)) || (e.one && e.lanes === 1)) continue;
