@@ -5,7 +5,7 @@ import { X0, Z0, CHUNK, CELL, SOUTH, central, makeHeight, pointInRing, rnd, TINT
 import { arriving, load as fetched } from '../files.js';
 import { FACES, openLetters, type } from './letters.js';
 import { held } from './plates.js';
-import { bayOf, trade, lookOf, pick, paintBoard, paintBlade, paintCross, paintPlate, paintWay, PLATES, lift, shine } from './signs.js';
+import { bayOf, trade, lookOf, pick, paintBoard, paintBlade, paintCross, paintEnd, paintPlate, paintWay, PLATES, lift, shine } from './signs.js';
 import { BAYS, known, SEATS } from './rooms.js';
 import { hatches, sells, spits } from './grills.js';
 import { cafes, pours } from './cafes.js';
@@ -20,7 +20,7 @@ import { aged, AWNINGS, CLOTH, dishes, EXARCHIA, HOMELY, KOLONAKI, KOUKAKI, loca
 import * as yards from './yards.js';
 import * as metro from './works.js';
 import * as greens from './greens.js';
-import { arrows, gantry, hangs, POINT, says } from './avenues.js';
+import { arrows, END, gantry, hangs, last, POINT, says } from './avenues.js';
 import { roofNames } from './roofnames.js';
 import { cinemasIn, marquee, stretch } from './cinema.js';
 import { shopIn } from './inside.js';
@@ -68,6 +68,7 @@ async function load(i, j, from = 'map') {
     metro.tend(c, i, j);
     greens.tend(c, i, j, FINE);
     arrows(c, c.ox, c.oz);
+    last(c, c.ox, c.oz);
   files.set(name, c);
   if (files.size > 120) files.delete(files.keys().next().value);
   return c;
@@ -1224,6 +1225,12 @@ function signsMesh(c, ox, oz, P, shops) {
       const lines = all, h = 0.2 + 0.62 * lines.length, hw = 1.1, rows = lines.length * 80 + 10;
       for (const s of [-0.8, 0.8]) P.box([x + r[0] * s, y - 0.1, z + r[1] * s], r, f, 0.038, 0.034, 2.5 + h, L.plain, 0x83888b);
       plate(want('w' + lines, 280, rows, (g) => paintWay(g, 280, rows, lines)), y + 2.4 + h / 2, hw, h / 2, SQUARE, SHEET), rear(y + 2.4 + h / 2, hw, h / 2, SQUARE);
+      continue;
+    }
+    if (on[0][0] === END) {
+      const hw = 1.5, hh = 0.85, h = y + 1.5 + hh;
+      for (const s of [-1.1, 1.1]) P.box([x + r[0] * s, y - 0.3, z + r[1] * s], r, f, 0.04, 0.034, 1.8 + 2 * hh, L.plain, 0x83888b);
+      plate(want('end', 300, 170, (g) => paintEnd(g, 300, 170)), h, hw, hh, SQUARE, SHEET), rear(h, hw, hh, SQUARE);
       continue;
     }
     let top = y + 2.95 + 0.08 * rnd(sx, sz, 3);
