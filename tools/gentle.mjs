@@ -27,6 +27,55 @@ function under(streets, { x0, z0, nx, nz }) {
 }
 const slope = (h, [a, b, c]) => Math.hypot(h[b] - h[a], h[c] - h[a]) / G.CELL;
 
+/** Metres from every cell to the nearest of the seed cells (8-way chamfer, 1 and √2 cells). */
+function apart(seeds, { nx, nz }) {
+  const d = new Float32Array(nx * nz).fill(Infinity), D = Math.SQRT2;
+  for (const k of seeds) d[k] = 0;
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const k = j * nx + i;
+      if (i) d[k] = Math.min(d[k], d[k - 1] + 1);
+      if (j) {
+        d[k] = Math.min(d[k], d[k - nx] + 1);
+        if (i) d[k] = Math.min(d[k], d[k - nx - 1] + D);
+        if (i < nx - 1) d[k] = Math.min(d[k], d[k - nx + 1] + D);
+      }
+    }
+  for (let j = nz - 1; j >= 0; j--)
+    for (let i = nx - 1; i >= 0; i--) {
+      const k = j * nx + i;
+      if (i < nx - 1) d[k] = Math.min(d[k], d[k + 1] + 1);
+      if (j < nz - 1) {
+        d[k] = Math.min(d[k], d[k + nx] + 1);
+        if (i) d[k] = Math.min(d[k], d[k + nx - 1] + D);
+        if (i < nx - 1) d[k] = Math.min(d[k], d[k + nx + 1] + D);
+      }
+    }
+  for (let k = 0; k < d.length; k++) d[k] *= G.CELL;
+  return d;
+}
+
+/** The surface model also sees roofs and trees, so on the hills its ground can be rough from one cell to the next and the streets come out bumpy.
+    `calm` lays the ground near the streets toward `target` (a land-only smoothing of the same heights, e.g. a Gaussian over a few hundred metres),
+    by at most `cap` metres at a point: it moves all the way at a street and fades out by `reach` metres from one (from `near` metres in); it keeps
+    off the water and fades in between one cell and `fade` metres from it. Only the cities that ask for it in PLACE.calm use it; `gentle` then takes
+    what is still too steep. Changes `heights` (rounded to 0.1 m); returns how many points moved. */
+export function calm(heights, streets, { sheet = G.CENTRE, target, wet = null, reach = 100, near = 15, fade = 80, cap = 6 } = {}) {
+  const { nx, nz } = sheet, N = nx * nz, seeds = new Set();
+  for (const id of under(streets, sheet)) seeds.add(id >> 1);
+  const dr = apart(seeds, sheet), sea = wet ? Array.from(wet, (w, k) => (w ? k : -1)).filter((k) => k >= 0) : null, dw = sea ? apart(sea, sheet) : null;
+  let moved = 0;
+  for (let k = 0; k < N; k++) {
+    if (wet && wet[k]) continue;
+    const near0 = Math.min(Math.max((reach - dr[k]) / (reach - near), 0), 1), coast = dw ? Math.min(Math.max((dw[k] - G.CELL) / Math.max(fade - G.CELL, 1), 0), 1) : 1;
+    const w = near0 * near0 * (3 - 2 * near0) * coast;
+    if (w <= 0) continue;
+    const h = Math.round((heights[k] + cap * Math.tanh(((target[k] - heights[k]) * w) / cap)) * 10) / 10;
+    if (Math.abs(h - heights[k]) > 0.02) (heights[k] = h), moved++;
+  }
+  return moved;
+}
+
 /** Lowers and raises the ground under the streets that are too steep, and lets the ground beside them follow; returns how many points moved. heights: metres, in whole decimetres, of a sheet (see geo.mjs). still: says which points stay as they are, because they belong to somebody else. */
 export function gentle(heights, streets, { sheet = G.CENTRE, still = () => false, most = STEEPEST } = {}) {
   const { nx, nz } = sheet, road = under(streets, sheet), h = Float64Array.from(heights), near = new Set(), all = [];

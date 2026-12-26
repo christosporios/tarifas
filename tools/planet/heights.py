@@ -87,8 +87,10 @@ built = nd.gaussian_filter(drawn.reshape(D.shape[0], FINE, D.shape[1], FINE).mea
 sea = D <= 0.01
 rough = lambda q: q - nd.gaussian_filter(q, 7)
 dense = (nd.gaussian_filter(built, 7) > 5) & ~sea
+if dense.sum() < 500: # a town of low houses adds no more than a few metres even in its densest quarter (Heraklion): fit on the built-up pixels from half a metre up
+    dense = (nd.gaussian_filter(built, 7) > 0.5) & ~sea
 under = (rough(built)[dense] ** 2).sum()
-share = float((rough(built)[dense] * rough(D)[dense]).sum() / under) if under > 0 else 0.8 # no dense quarter to compare with: a house stands about as high as the map says
+share = float((rough(built)[dense] * rough(D)[dense]).sum() / under) if under > 0 else 0.8 # no built-up pixel to compare with: a house stands about as high as the map says
 # a fitted factor outside this range is the fit going wrong, not the city
 share = min(max(share, 0.15), 1.25) if np.isfinite(share) else 0.8
 bare = D - share * built

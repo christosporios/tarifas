@@ -186,6 +186,8 @@ export default {
   trees: { avenue: [0.62, 0.99], main: [0.3, 0.85], small: [0.1, 0.7], single: [0.4, 0.9], grove: [0.33, 0.43, 0.48, 0.72, 0.77] },
   /** Rows of trees that OpenStreetMap has drawn as a line are planted too. */
   rows: true,
+  /** The surface model is rough on Heraklion's hills (tools/gentle.mjs, calm): the ground near the streets is laid toward a land-only Gaussian of the heights (sigma, in cells of 25 m: 200 m), fading out 100 m from the streets, never at the water and only in part within 80 m of it, and by no more than 8 m at a point. */
+  calm: { sigma: 8, reach: 100, fade: 80, cap: 8 },
   /** Houses give way where a street is too narrow for a cab to get through (tools/passable.mjs). */
   passable: true,
   poles: (x, z) => (z > 2500 || Math.hypot(x - 100, z - 400) > 1800 ? 0.5 : 0.15),

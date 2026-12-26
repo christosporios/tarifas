@@ -14,7 +14,7 @@ import pngjs from 'pngjs';
 import { Decks, liftAt, onLevel } from '../src/game/decks.js';
 import { crossings, floorOf, lift } from './bridges.mjs';
 import { lampsOf } from './decks.mjs';
-import { gentle, streetsOf } from './gentle.mjs';
+import { calm, gentle, streetsOf } from './gentle.mjs';
 import * as G from './geo.mjs';
 import { landmarks as modelled, MODELLED } from './landmarks.mjs';
 import { famous as recognisable } from './famous.mjs';
@@ -771,6 +771,10 @@ if (SEA) {
 log('parks', parks.length, 'trees', trees.length, 'pois', pois.length, 'fields', fields.length);
 
 // the streets as they are written below, in decimetres: that alone can take one over into the next cell
+if (PLACE.calm) {
+  const { sigma = 6, ...rest } = PLACE.calm;
+  log('ground calmed:', calm(heights, streetsOf(graph()), { sheet: GRID, target: blur(heights, sigma), wet, ...rest }), 'points moved,', sigma, 'cells smoothed');
+}
 log('streets that were too steep:', gentle(heights, streetsOf(graph()), { sheet: GRID, still: SOUTH ? S.ofCentre(GRID) : undefined }), 'points of the ground moved');
 
 // ---------------------------------------------------------------- write shared files
