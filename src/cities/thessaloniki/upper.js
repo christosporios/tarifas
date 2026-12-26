@@ -185,7 +185,7 @@ export function roofAt(b, x, z) {
 
 /** What has to be known before anything of it is drawn. */
 export const ready = (b, c, toKerb, Q) => (b.folk && bays(b, c, toKerb, Q), b.tiled && shape(b));
-/** Everything of such a house that is seen from afar as well: what stands out, and the roof. G.poly(corners, normal, uv or nothing, tint): tiles where it has uv. G.wall: a wall with windows.
+/** Everything of such a house that is seen from afar as well: what stands out, and the roof. G.poly(corners, normal, uv or nothing, tint): tiles where it has uv. G.wall: a wall with windows. G.fine: not on a phone.
     True if there is a roof now. */
 export function build(b, G) {
   const F = b.folk, y0 = b.y + b.gf - 0.02, up3 = (p, y) => [p[0], y, p[1]];
@@ -220,7 +220,7 @@ export function build(b, G) {
       if (on(w, w.e, p) && on(w, w.e, q)) {
         // the edge of the roof: a board before it, and boards under it as far as the wall
         const ye = T.top - s * w.e, wood = F ? F.wood : 0xe4dccb;
-        if (w.e < 0.1) continue;
+        if (w.e < 0.1 || (!G.fine && w.S?.sort !== 1)) continue; // on a phone only over a street
         G.poly([up3(p, ye - 0.1), up3(q, ye - 0.1), up3(q, ye + 0.03), up3(p, ye + 0.03)], [n[0], 0, n[1]], null, F ? F.trim : 0xf1eadb);
         G.poly([up3(p, ye - 0.1), up3(q, ye - 0.1), up3([q[0] - n[0] * w.e, q[1] - n[1] * w.e], ye - 0.1), up3([p[0] - n[0] * w.e, p[1] - n[1] * w.e], ye - 0.1)], [0, -1, 0], null, wood);
       }

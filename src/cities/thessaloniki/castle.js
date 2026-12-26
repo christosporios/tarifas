@@ -43,7 +43,7 @@ const VIEW = [1622.6, -907.6, 2.36], SWING = [833.4, -1044.6, 0.5], SLIDE = [829
 const at0 = (i, j) => [X0 + i * CHUNK, Z0 + j * CHUNK];
 const apart = (ox, oz) => ox > 1960 || ox + CHUNK < 300 || oz > -480 || oz + CHUNK < -1460;
 
-/** Before a piece is drawn: the trees that are missing, and the house that the map has for the tomb goes (its walls stay, to stop a car). */
+/** Before a piece is drawn: the trees that are missing, room before the fountains, and the house that the map has for the tomb goes (its walls stay, to stop a car). */
 export function tend(c, i, j) {
   const [ox, oz] = at0(i, j);
   if (apart(ox, oz)) return;
@@ -55,6 +55,9 @@ export function tend(c, i, j) {
     near < 0 ? more.push(Math.round((x - ox) / Q), Math.round((z - oz) / Q), kind, size) : ((T[near + 2] = kind), (T[near + 3] = size));
   }
   if (more.length) c.s.trees = Int16Array.from([...T, ...more]);
+  const S = c.s.stuff || [], stay = []; // nobody leaves a scooter before a fountain
+  for (let k = 0; k < S.length; k += 4) if (S[k + 3] > 1 || !FOUNTAINS.some(([x, z, h]) => Math.hypot(ox + S[k] * Q - x - 1.6 * Math.cos(h), oz + S[k + 1] * Q - z - 1.6 * Math.sin(h)) < 4)) stay.push(...S.subarray(k, k + 4));
+  if (stay.length < S.length) c.s.stuff = Int16Array.from(stay);
   if (![HEART, ...OLD].some(([x, z]) => here(x, z, ox, oz))) return;
   const B = c.s.bld;
   for (let p = 0; p < B.length; ) {
@@ -116,14 +119,14 @@ export function build(P, i, j, H, fine) {
     P.box(at(-0.1, 0, -0.3), r, f, W, D - 0.1, top + 0.3, pic, col);
     const face = (v0, v1, w0, w1) => quad(at(D, v1, w0), at(D, v0, w0), at(D, v0, w1), at(D, v1, w1), N, pic, col, (v1 - v0) * 0.8, (w1 - w0) * 0.8);
     face(-W, -a, -0.3, top), face(a, W, -0.3, top);
-    const n = fine ? 5 : 3, arch = (t) => foot + a * Math.sqrt(2.56 - (t + 0.6) ** 2);
+    const n = fine ? 5 : 3, arch = (t) => foot + a * 0.82 * Math.sqrt(2.56 - (t + 0.6) ** 2);
     for (const s of [-1, 1]) for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n, y0 = arch(t0), y1 = arch(t1), p = [at(D, s * a * t0, y0), at(D, s * a * t1, y1), at(D, s * a * t1, top), at(D, s * a * t0, top)];
       quad(...p, N, pic, col, 0.2, 1);
       quad(at(D, s * a * t0, y0), at(0.16, s * a * t0, y0), at(0.16, s * a * t1, y1), at(D, s * a * t1, y1), [0, -1, 0], PLAIN, kind === 1 ? 0x8d3526 : 0xbdb196);
     }
     for (const s of [-1, 1]) quad(at(0.16, s * a, 0), at(D, s * a, 0), at(D, s * a, foot), at(0.16, s * a, foot), s > 0 ? L : R, PLAIN, kind === 1 ? 0x8d3526 : 0xbdb196);
-    quad(at(0.165, a, 0), at(0.165, -a, 0), at(0.165, -a, foot + a * 1.5), at(0.165, a, foot + a * 1.5), N, PLAIN, kind === 1 ? 0x9a3b2c : 0xd6cbb2);
+    quad(at(0.165, a, 0), at(0.165, -a, 0), at(0.165, -a, foot + a * 1.5), at(0.165, a, foot + a * 1.5), N, PLAIN, kind === 1 ? 0x9a3b2c : 0xbfb296);
     // a slab with writing nobody can read any more, the pipe, and the trough
     if (kind < 2) quad(at(D + 0.02, 0.36, top - 0.62), at(D + 0.02, -0.36, top - 0.62), at(D + 0.02, -0.36, top - 0.26), at(D + 0.02, 0.36, top - 0.26), N, PLAIN, 0xf0ebde);
     if (kind < 2 && fine) for (let k = 0; k < 3; k++) quad(at(D + 0.025, 0.3, top - 0.56 + k * 0.1), at(D + 0.025, -0.3, top - 0.56 + k * 0.1), at(D + 0.025, -0.3, top - 0.52 + k * 0.1), at(D + 0.025, 0.3, top - 0.52 + k * 0.1), N, PLAIN, 0x9a917f);
@@ -145,7 +148,9 @@ export function build(P, i, j, H, fine) {
   for (const [x, z, h, , player] of inHere(BUSTS)) {
     const { at, r, f, y } = frame(x, z, h), [cx, , cz] = at(0, 0, 0), up = (k) => ball(cx + f[0] * k[0], y + k[1], cz + f[1] * k[0], k[2], k[3], -1.57, 1.57, fine ? 8 : 6, fine ? 5 : 3, BRONZE);
     P.box(at(0, 0, -0.1), r, f, 0.5, 0.5, 0.26, PLAIN, MARBLE), P.box(at(0, 0, 0.16), r, f, 0.3, 0.3, 1.3, PLAIN, MARBLE), P.box(at(0, 0, 1.46), r, f, 0.36, 0.36, 0.08, PLAIN, 0xf2ede1);
-    P.box(at(0, 0, 1.54), r, f, 0.25, 0.15, 0.24, PLAIN, BRONZE), P.box(at(0, 0, 1.76), r, f, 0.15, 0.11, 0.08, PLAIN, BRONZE), P.box(at(0, 0, 1.8), r, f, 0.065, 0.065, 0.12, PLAIN, BRONZE);
+    P.box(at(0, 0, 1.54), r, f, 0.17, 0.12, 0.06, PLAIN, BRONZE), P.box(at(0, 0, 1.78), r, f, 0.06, 0.06, 0.14, PLAIN, BRONZE);
+    ball(cx, y + 1.6, cz, 0.18, 0.25, -0.5, 1.57, fine ? 10 : 6, fine ? 4 : 2, BRONZE);
+    for (const v of [-0.17, 0.17]) { const [sx, , sz] = at(0, v, 0); ball(sx, y + 1.62, sz, 0.1, 0.14, -0.9, 1.57, fine ? 8 : 5, fine ? 4 : 2, BRONZE); }
     up([0.01, 2.03, 0.115, 0.165]), up([0.1, 2.0, 0.03, 0.04]);
     if (player) quad(at(0.31, 0.17, 0.5), at(0.31, 0.02, 0.44), at(0.31, -0.16, 1.24), at(0.31, -0.1, 1.27), [f[0], 0, f[1]], PLAIN, BRONZE), ball(...at(0.3, 0.12, 0.52), 0.1, 0.13, -1.57, 1.57, 8, 3, BRONZE);
     spots.push(x, z, 0.7);
@@ -197,9 +202,13 @@ export function build(P, i, j, H, fine) {
   if (here(VIEW[0], VIEW[1], ox, oz)) {
     // the telescope that takes coins
     const { at, r, f, N } = frame(...VIEW), blue = 0x2d5c7c;
-    P.box(at(0, 0, 0), r, f, 0.3, 0.3, 0.1, PLAIN, 0xb9b3a4), P.box(at(0, 0, 0.1), r, f, 0.06, 0.06, 1.1, PLAIN, blue), P.box(at(0, 0, 1.2), r, f, 0.13, 0.11, 0.14, PLAIN, blue);
-    P.box(at(0.02, 0, 1.34), r, f, 0.13, 0.26, 0.22, PLAIN, 0xc9ccca), P.box(at(0.02, 0, 1.4), r, f, 0.17, 0.12, 0.1, PLAIN, blue);
-    for (const v of [-0.06, 0.06]) quad(at(0.29, v + 0.045, 1.4), at(0.29, v - 0.045, 1.4), at(0.29, v - 0.045, 1.5), at(0.29, v + 0.045, 1.5), N, PLAIN, 0x15181a);
+    P.box(at(0, 0, -0.05), r, f, 0.24, 0.24, 0.13, PLAIN, 0xb9b3a4), P.box(at(0, 0, 0.08), r, f, 0.045, 0.045, 1.06, PLAIN, blue), P.box(at(0, 0, 0.7), r, f, 0.09, 0.075, 0.24, PLAIN, blue), P.box(at(0, 0, 1.14), r, f, 0.1, 0.06, 0.05, PLAIN, IRON);
+    for (const v of [-0.115, 0.115]) P.box(at(0, v, 1.16), r, f, 0.018, 0.05, 0.24, PLAIN, IRON); // the fork it turns in
+    P.box(at(0.03, 0, 1.24), r, f, 0.095, 0.2, 0.15, PLAIN, 0xc9ccca), P.box(at(0.03, 0, 1.39), r, f, 0.07, 0.18, 0.03, PLAIN, 0xb4b8b6);
+    for (const v of [-0.047, 0.047]) {
+      P.box(at(0.26, v, 1.27), r, f, 0.04, 0.05, 0.09, PLAIN, IRON), P.box(at(-0.19, v, 1.28), r, f, 0.025, 0.04, 0.06, PLAIN, IRON);
+      quad(at(0.315, v + 0.03, 1.285), at(0.315, v - 0.03, 1.285), at(0.315, v - 0.03, 1.345), at(0.315, v + 0.03, 1.345), N, PLAIN, 0x6f8fa3);
+    }
     spots.push(VIEW[0], VIEW[1], 0.6);
   }
   for (const [x, z, h] of inHere(SIGNS)) {

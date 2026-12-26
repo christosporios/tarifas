@@ -537,7 +537,7 @@ function buildings(c, ox, oz) {
         at.forEach((q, i) => tri(...q, ...n, ...(t ? t[i] : [i & 1, i >> 1]), seed, t ? b.style : 6, t ? 4 : 0, 1, t ? zero : blank, tint));
         for (let i = 2; i < at.length; i++) out ? idx.push(k, k + i - 1, k + i) : idx.push(k, k + i, k + i - 1);
       };
-      if (GROUND.folk.build(b, { poly, wall })) continue;
+      if (GROUND.folk.build(b, { poly, wall, fine: FINE })) continue;
     }
     // roof
     const R = b.rings[0];
