@@ -1,3 +1,4 @@
+'use client';
 // Who speaks on the wireless of a city at this moment, and how loud, for a page that shows it. It plays nothing: that is the bar's (../listen.tsx), which can be on another city.
 import type { Line } from '@/src/game/line.js';
 import { BASE } from '@/src/game/wire.js';

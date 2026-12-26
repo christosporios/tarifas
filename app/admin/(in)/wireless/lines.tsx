@@ -34,7 +34,7 @@ export function Line({ t, q = '', here, apart, all, brief, town, children }: { t
       {town && <span className="sign">{town}</span>}
       <Who id={t.player} licence={t.licence} />
       <div className="words">
-        {t.text ? found(t.text, q).map((s, i) => (i % 2 ? <mark key={i}>{s}</mark> : s)) : <span className="soft">{t.trouble ? `Δεν γράφτηκε: ${t.trouble}` : `Το κείμενο και η κουβέντα έχουν σβηστεί, κρατιούνται ${KEEP} ώρες.`}</span>}
+        {t.text ? <span className="text">{found(t.text, q).map((s, i) => (i % 2 ? <mark key={i}>{s}</mark> : s))}</span> : <span className="soft">{t.trouble ? `Δεν γράφτηκε: ${t.trouble}` : `Το κείμενο και η κουβέντα έχουν σβηστεί, κρατιούνται ${KEEP} ώρες.`}</span>}
         {t.text && t.trouble && <span className="soft"> Χωρίς απόφαση: {t.trouble}</span>}
         {t.strike && <span className="why"><b>{KIND[t.strike]}</b> {t.why}{!t.counts && ' Δεν μετράει.'}</span>}
         {brief ? t.thanks === 'sent' && <span className="role"><b>★ {CAME.sent}</b></span> : (t.thanks || t.amiss || (all && t.role !== null)) && <Role t={t} all={all} />}

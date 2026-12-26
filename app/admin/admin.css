@@ -533,7 +533,8 @@ a.plate { text-decoration: none; }
 .line .plate { width: 30px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 12.5px; }
 .line .why { display: block; font-size: 13px; }
 .line b { color: var(--bad); }
-.line .role { display: inline-flex; gap: 0 8px; margin-left: 10px; font-size: 13px; color: var(--soft); white-space: nowrap; }
+.line .text { margin-right: 10px; }
+.line .role { display: inline-flex; gap: 0 8px; font-size: 13px; color: var(--soft); white-space: nowrap; }
 .line .role > span[title] { color: var(--faint); cursor: help; }
 .line .role b { color: #1c7a3d; }
 .line .role button { border: 0; padding: 0; background: none; text-decoration: underline; cursor: pointer; }
@@ -580,10 +581,10 @@ a.plate { text-decoration: none; }
 .newer { position: sticky; z-index: 2; top: 14px; display: grid; justify-items: center; height: 0; }
 .newer button { padding: 7px 16px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; font-size: 13.5px; white-space: nowrap; box-shadow: 0 3px 14px rgb(0 0 0 / .3); cursor: pointer; }
 /* which city: each one is its sign, the one that is chosen all of it */
-.airs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.airs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
 .airs > div { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-content: space-between; padding: 15px 18px 14px; border: 3px solid #fff; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--rule); transition: box-shadow .2s; }
 .airs > div:hover { box-shadow: 0 0 0 1.5px var(--sign); }
-.airs a { justify-self: start; color: var(--sign); font-weight: 800; font-size: 25px; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; text-decoration: none; }
+.airs a { justify-self: start; color: var(--sign); font-weight: 800; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.3; letter-spacing: .02em; text-transform: uppercase; text-decoration: none; }
 .airs a::after { content: ""; position: absolute; inset: -3px; border-radius: 12px; }
 .airs a:focus-visible { outline: 0; } .airs a:focus-visible::after { outline: 3px solid var(--data); outline-offset: 3px; }
 .airs :is(p, .is) { grid-column: 1 / -1; font-size: 13px; color: var(--soft); }
@@ -632,7 +633,7 @@ a.plate { text-decoration: none; }
   .airs :is(p, .hear) { display: none; } .airs .is { gap: 7px; margin-top: 3px; } .airs [data-air] .is { margin-inline: -5px; padding: 0 6px 0 4px; }
   .airs .every { grid-column: 1 / -1; align-items: center; padding-block: 7px; } .airs .every .is { grid-area: 1 / 2; margin: 0; height: 26px; }
   .airs .every ~ div:last-child:nth-child(even) { grid-column: 1 / -1; }
-  #log > header .soft i, .airs .is i { display: none; }
+  #log > header :is(.sign, .soft i), .airs .is span:not(.wave) > i { display: none; }
   .tape { height: 58px; margin-bottom: 10px; } .tape svg { height: 38px; }
   .look :is(input, select) { flex: 1 1 170px; font-size: 16px; } .look select { flex: 0 1 124px; text-overflow: ellipsis; }
   .tape div span:not([data-day]) { display: none; }

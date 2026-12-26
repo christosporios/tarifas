@@ -48,7 +48,7 @@ export function Airs({ towns, here, all }: { towns: Town[]; here: string; all: s
         return (
           <div key={t.id} data-on={here === t.id ? '' : undefined} data-city={t.id} data-air={speaks ? '' : undefined}>
             <Link href={t.to} scroll={false} aria-current={here === t.id ? 'true' : undefined}>{t.name}</Link>
-            <p>{t.on !== null && `${n1(t.on)} ${t.on === 1 ? 'ακούει' : 'ακούν'} · `}{lines(t.hour)} την τελευταία ώρα</p>
+            <p>{t.on !== null && `${n1(t.on)} ${t.on === 1 ? 'ακούει' : 'ακούν'} · `}{lines(t.hour)} την ώρα</p>
             <div className="is">{speaks ? <><Plate of={turn} />μιλάει<Wave of={turn.voice} last={40} /><span className="long">{long(turn)}</span></> : turn ? <><Plate of={turn} />μόλις μίλησε</> : !t.last ? 'Κανείς δεν έχει μιλήσει' : now - t.last < 60e3 ? 'Μόλις μίλησαν' : <span>Ησυχία <i>εδώ και </i>{ago(now - t.last)}</span>}</div>
             <button type="button" className="hear" aria-pressed={on} title={on ? 'Σταματήστε τον ήχο' : 'Ακούστε τη ζωντανά'} aria-label={`${on ? 'Σταματήστε' : 'Ακούστε'} τον ασύρματο: ${t.name}`} onClick={() => hear(on ? '' : t.id)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />{on ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}</svg>
@@ -112,7 +112,7 @@ export function Stream({ day, city, town, children }: { day?: string; city?: str
         {day && <li className="day">{day}</li>}
         {turns.map((t) => (
           <li key={t.key} className="line now" data-city={t.city} data-wait={t.secs !== undefined ? '' : undefined}>
-            <span className="time"><i className="dot" />τώρα</span>
+            <span className="time"><i className="dot" />{t.secs === undefined ? 'τώρα' : 'μόλις'}</span>
             {town && <span className="sign">{town[t.city]}</span>}
             <Plate of={t} />
             <div className="words"><Wave of={t.voice} />{t.secs !== undefined && <span className="soft">γράφεται…</span>}</div>
