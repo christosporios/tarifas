@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
 import { PLACE } from './cities/index.mjs';
+import { rails } from './delta-signs.mjs';
 import { inCity, whole } from './whole.mjs';
 
 const STEP = 2, APART = 46; // metres: from one place that we look at to the next, and between the middles of the two sides at most
@@ -30,8 +31,8 @@ export function dividers(nav) {
     for (let k = 0; k < p.length; k += 2) tracks.insert(p[k] / 100, p[k + 1] / 100, p[k] / 100, p[k + 1] / 100, [p[k] / 100, p[k + 1] / 100]);
   }
   const opening = openings(nav);
-  for (const { name, kind } of PLACE.divided) {
-    const side = (e) => e.one && e.main && e.cls <= 2 && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
+  for (const { name, kind, ramps } of PLACE.divided) {
+    const side = (e) => e.one && (ramps ? e.cls === 0 && e.walk === 0.3 : e.main && e.cls <= 2) && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
     /** The other side beside x, z, to the left of who drives along dx, dz. */
     const across = (x, z, dx, dz) => {
       let best = null, d = APART;
@@ -81,6 +82,7 @@ export function dividers(nav) {
       finish();
     }
   }
+  runs.push(...rails(nav)); // and behind the noses where Συγγρού meets the coast road
   return { runs, into };
 }
 /** The sides of an avenue from one end to the other: streets that go on in one another. */
