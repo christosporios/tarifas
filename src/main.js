@@ -747,8 +747,9 @@ let warm = false; // nothing is drawn before the shaders are ready
 const worlds = () => [[view.current, scene, camera], [view.cab, cabin.scene, cabin.camera]];
 let bringRest; // brings what the first picture did without
 const mirror = {
-  beforeRear: () => cabin.hideRear.forEach((o) => (o.visible = false)),
-  afterRear: () => cabin.hideRear.forEach((o) => (o.visible = true)),
+  before: (front, rear) => city.eyes.look(front, rear),
+  beforeRear: () => (cabin.hideRear.forEach((o) => (o.visible = false)), city.eyes.mirror(true)),
+  afterRear: () => (cabin.hideRear.forEach((o) => (o.visible = true)), city.eyes.mirror(false)),
 };
 
 /** Nothing has got on for a while, with the page in sight. It would say 43% for ever: we write down where it stands, and tell them what they can do. */

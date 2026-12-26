@@ -556,6 +556,7 @@ export class View {
   render(dt, hooks, whole = true) {
     const r = this.renderer;
     this.frame++;
+    hooks.before?.(this.camera, this.rearCam);
     if (NEW) roads.draw(r, this.camera.position.x, this.camera.position.z);
     // the mirror, the wider rings of shadow and the cabin's own take turns, so that every picture costs about the same
     // spare: for a machine that cannot follow, half as often, and never two of them in the same picture
