@@ -42,6 +42,23 @@ test('the quay is paved from the kerb to the water, and nothing but benches and 
   }
   assert.ok(slabs > 100 && stands > 30, `${slabs} pieces of paving, ${stands} things`);
 });
+test('the bicycle path never runs over a lawn', only, () => {
+  const lawns = [];
+  for (let i = 19; i < 26; i++) for (let j = 26; j < 48; j++) {
+    const c = piece(i, j);
+    if (!c) continue;
+    front.tend(c, i, j);
+    const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, on = front.PATH.flatMap(({ a, l, d, from }) => (from < 1040 ? [] : Array.from({ length: Math.ceil(l) }, (_, k) => k + 0.5).flatMap((u) => (u < l ? [-1, 0, 1].map((v) => [(a[0] + d[0] * u - d[1] * v - ox) / Q, (a[1] + d[1] * u + d[0] * v - oz) / Q]) : [])))).filter(([x, z]) => x > 0 && z > 0 && x < CHUNK / Q && z < CHUNK / Q);
+    if (on.length) for (const name of ['grass', 'forest', 'ground']) {
+      const P = c.s[name + 'P'], I = c.s[name + 'I'] || [];
+      for (let k = 0; k < I.length; k += 3) {
+        const [p, q, r] = [0, 1, 2].map((e) => [P[I[k + e] * 2], P[I[k + e] * 2 + 1]]), side = (a, b, [x, z]) => (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
+        for (const at of on) { const t = [side(p, q, at), side(q, r, at), side(r, p, at)]; if (t.every((v) => v > 1) || t.every((v) => v < -1)) lawns.push([name, Math.round(ox + at[0] * Q), Math.round(oz + at[1] * Q)].join()); }
+      }
+    }
+  }
+  assert.deepEqual([...new Set(lawns)], []);
+});
 test('posts stand along the left lane, none of them across a street', only, () => {
   let posts = 0, stones = 0;
   for (const [c, i, j] of pieces()) {

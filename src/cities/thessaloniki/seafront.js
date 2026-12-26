@@ -7,7 +7,7 @@ import { type } from '../../world/letters.js';
 import { BENCHES, MIDDLE, ONWARD } from './seafront-plan.js';
 
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;
-const PLAIN = 0, SLATS = 13, WALK = 1, PED = 2, GROUND = 8, SCOOTER = 0, BENCH = 5, BIN = 7;
+const PLAIN = 0, SLATS = 13, WALK = 1, PED = 2, GRASS = 3, FOREST = 4, GROUND = 8, SCOOTER = 0, BENCH = 5, BIN = 7;
 const WHITE = 0xf2f1ea, STONE = 0xc2baa8, IRON = 0x1f2224, ORANGE = 0xd8541c, YELLOW = 0xf2b013;
 /** Metres from the line in the middle of the street: where the paving of the quay begins and ends (under the kerb, and past the edge), the bicycle path, the benches and the bins. */
 export const PAVED = [3.2, 14], CYCLE = 6.75, SEATS = 8.75, BINS = 5.35;
@@ -72,6 +72,11 @@ export function tend(c, i, j) {
     const e = T[k + 3] === BENCH && water(s.quay || [], x - ox, z - oz), to = e && e.far < 1.8 ? [x + e.d[1] * (1.8 - e.far), z - e.d[0] * (1.8 - e.far)] : aside(x, z);
     (T[k] = Math.round((to[0] - ox) / Q)), (T[k + 1] = Math.round((to[1] - oz) / Q));
     if (e) T[k + 2] = Math.round(Math.atan2(-e.d[1], -e.d[0]) * 1000);
+  }
+  // past the tower the bicycles have slabs under them all the way, also where the map has a lawn
+  for (const { a, l, d, from } of PATH) if (from > 1040 && l > 0.1) {
+    const p = (u, v) => [a[0] + d[0] * u - d[1] * v, a[1] + d[1] * u + d[0] * v];
+    lay(c, ox, oz, PED, [WALK, GRASS, FOREST, GROUND], [...p(-0.4, -1.3), ...p(l + 0.4, -1.3), ...p(l + 0.4, 1.3), ...p(-0.4, 1.3)]);
   }
   if (oz > 700) return;
   if (c.kiosks) c.kiosks = c.kiosks.filter((k) => !onQuay(ox + k[0] * Q, oz + k[1] * Q));
