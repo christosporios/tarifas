@@ -56,7 +56,7 @@ import { Updates } from './game/updates.js';
 import { Shop } from './game/shop.js';
 import { Streets } from './game/streets.js';
 import { Record } from './game/record.js';
-import { ahead, AWAY, BEHIND, done, handEarly, steps, warmUp } from './warm.js';
+import { ahead, AWAY, BEHIND, done, foremost, handEarly, steps, warmUp } from './warm.js';
 import { breathe, hushed, inSteps } from './breathe.js';
 import { arriving, early, load, sure } from './files.js';
 import { MBPS, PHOTOS } from './world/photo.js';
@@ -206,17 +206,21 @@ const view = new View(renderer, scene, camera, Q, mats.csm);
 if (view.eyes) view.eyes.onOdd = (all, at) => (record.fault('picture', all ? 'not a number' : 'not a number, for a moment'), at && record.note('dot', at)); // one such dot spreads: the picture stays black, or a part of it flashes
 const sky = new Sky(renderer, scene, mats.csm);
 view.sky = sky;
+sky.waits = true; // after the first light, until the shaders are there: whatever is drawn in between waits for all of them, and the page with it
 const headlights = new Headlights(scene);
 const cabin = new Cabin(view);
-await inSteps(cabin.build(HANDS && (await got(hand))));
+const behind = few && (was?.spot ? [] : BEHIND), later = behind && (was?.spot ? [] : [...BEHIND, ...AWAY]);
+await inSteps(cabin.build(HANDS && (await got(hand)), () => {
+  if (APPLE) return;
+  sky.set(clock.hour, 0), cabin.refreshEnv(sky); // the first light: no shader can be made without it, and later it would wait for all of them
+  void foremost(renderer, view.current, scene, camera, ['ground', 'building', 'prop', 'paint', 'litter'].filter((n) => !(later || []).includes(n)).map((n) => mats[n]));
+}));
 const lean = LEAN && lighter(cabin.scene, 0.0007); // less than a pixel, at arm's length
 hud.onDriver = (woman) => cabin.dress(woman);
 view.glass = cabin.glass;
 view.resize();
-if (!APPLE) sky.set(clock.hour, 0), cabin.refreshEnv(sky), await breathe(); // the first light: no shader can be made without it
 /** What is there by now goes to the card, which has the longest work of all, while the rest arrives.
     Not on iPhones: one after another lost its graphics half way, with the shaders and the map at the same time. Android phones save six seconds and more. */
-const behind = few && (was?.spot ? [] : BEHIND), later = behind && (was?.spot ? [] : [...BEHIND, ...AWAY]);
 const shaders = () => APPLE || (ahead(renderer, view.cab, cabin.scene, cabin.camera, later), ahead(renderer, view.current, scene, camera, later));
 shaders();
 
@@ -832,7 +836,7 @@ function look(dt, now, car, gaze) {
 }
 function sunlight() {
   mats.csm.update();
-  if (NEW && (warm || !ambient.laid)) ambient.update(camera.position.x, camera.position.z); // not while the card is busy with the shaders: the sun never stands still, so this never ends
+  if (NEW && warm) ambient.update(camera.position.x, camera.position.z); // not while the card is busy with the shaders: the sun never stands still, so this never ends
 }
 function tick(dt, now) {
   U.time.value = now / 1000;
@@ -952,6 +956,7 @@ if (lean) await Promise.race([lean, new Promise((go) => setTimeout(go, 3000))]);
 next('compile');
 bringRest = await warmUp(renderer, worlds(), (whole) => ((view.frame = 2), view.render(0.016, mirror, whole)), () => record.fault('picture', 'shaders take over a minute'), next, photos, behind);
 next('light');
+sky.waits = false, sky.set(clock.hour, weather.cover);
 if (NEW) await ambient.catchUp(camera.position.x, camera.position.z, () => done(renderer.getContext()));
 if (steps.deaf >= 3) record.fault('picture', 'the card never says that it is done');
 warm = true;
