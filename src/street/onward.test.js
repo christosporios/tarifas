@@ -1,18 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { BOARD, Onward } from './onward.js';
+import { angle } from '../angle.js';
+import { BOARD, Onward, sketch } from './onward.js';
 
 /** A cab in a straight street that runs the way it looks, with the kerb so many metres to its right, and the first page over it. */
-function street({ h = 0.7, kerb = 2.4, W = 1440, H = 900, to = [{ id: 'thessaloniki', km: 502 }], room = W > 720 ? 52 + 3.66 * Math.min(0.14 * W, 0.2 * H) : 0 } = {}) {
+function street({ h = 0.7, lean = [-0.06, 0], kerb = 2.4, W = 1440, H = 900, to = [{ id: 'thessaloniki', km: 502 }], room = W > 720 ? 52 + 3.66 * Math.min(0.14 * W, 0.2 * H) : 0 } = {}) {
   Object.assign(globalThis, { innerWidth: W, innerHeight: H });
-  const camera = new THREE.PerspectiveCamera(Math.min(90, Math.max(54, THREE.MathUtils.radToDeg(2 * Math.atan((0.74 * H) / W)))), W / H, 0.1, 500), car = { x: 100, z: -40, h }, r = [-Math.sin(h), Math.cos(h)];
+  const camera = new THREE.PerspectiveCamera(angle(W / H), W / H, 0.1, 500), car = { x: 100, z: -40, h }, r = [-Math.sin(h), Math.cos(h)];
   camera.position.set(car.x - 0.24 * Math.cos(h) + r[0] * -0.37, 1.2, car.z - 0.24 * Math.sin(h) + r[1] * -0.37);
-  camera.rotation.set(-0.06, -h - Math.PI / 2, 0, 'YXZ');
-  const all = new Set(), told = [], put = (name, x, y, z, turn, o) => { const it = { name, x, y, z, h: turn, ...o }; all.add(it); return it; };
+  camera.rotation.set(lean[0], -h - Math.PI / 2, lean[1], 'YXZ');
+  const all = new Set(), told = [], put = (name, x, y, z, turn, o) => { const it = { name, x, y, z, h: turn, on: true, ...o }; all.add(it); return it; };
   const nav = { under: ({ x, z }) => { const d = (x - car.x) * r[0] + (z - car.z) * r[1]; return { e: { hw: 5 }, x: x - r[0] * (d + 5 - kerb), z: z - r[1] * (d + 5 - kerb) }; } };
   const g = { car, camera, nav, city: { H: () => 0 }, hud: { mn: { room, signs: (at) => told.push(at) } } };
-  const o = new Onward({ g, things: { put, drop: (it) => all.delete(it), show() {} } }, to), right = (it) => (it.x - car.x) * r[0] + (it.z - car.z) * r[1];
+  const o = new Onward({ g, things: { put, drop: (it) => all.delete(it), show: (it, on) => (it.on = on) } }, to), right = (it) => (it.x - car.x) * r[0] + (it.z - car.z) * r[1];
   return { o, g, all, told, car, right, kerb };
 }
 const SCREENS = [[1440, 900], [1024, 768], [1920, 1080], [900, 800], [390, 844], [360, 640]];
@@ -39,6 +40,24 @@ test('the menu hears where the board is seen, once the street is there: beside t
     assert.ok(top > 0.03 * H && bottom < 0.19 * H && Math.abs((right - left) / (bottom - top) - 3) < 0.15 && Math.abs(turn) < 0.03, `${top} to ${bottom}`);
   }
 });
+test('before there is a street the menu knows where they will be, to the pixel, and the post beside them', () => {
+  for (const [W, H] of SCREENS) for (const lean of [[-0.0521, 0.0231], [-0.0814, -0.0238]]) for (const to of [[{ id: 'a' }], [{ id: 'a' }, { id: 'b' }]]) {
+    const { o, g, told } = street({ W, H, lean, to }), { boards, post } = sketch(to.length, g.hud.mn.room, lean);
+    o.open(), o.update(false);
+    boards.forEach((b, k) => Object.entries(b).forEach(([side, at]) => assert.ok(Math.abs(at - told.at(-1)[k][side]) < 0.5, `${W} x ${H}: ${side} ${at}, then ${told.at(-1)[k][side]}`)));
+    assert.equal(post.length, 2 * to.length + 2);
+    const [, [[left, top], , [, foot]]] = post.at(-1);
+    assert.ok(left > boards[0].right && left < boards[0].right + 0.03 * Math.max(W, H) && top < boards[0].top + 1 && foot > 0.8 * H, `${W} x ${H}: ${left} ${top} ${foot}`);
+  }
+});
+test('the link is all one sees of a board as long as the menu is there, and then the board is', () => {
+  const { o, g } = street();
+  o.open(), o.update(false);
+  assert.deepEqual(o.boards.map((b) => b.on), [false]);
+  g.hud.mn = null;
+  o.update(false);
+  assert.deepEqual(o.boards.map((b) => b.on), [true]);
+});
 test('several cities hang one below the other, and all of it goes once it is far behind', () => {
   const { o, all, told, car } = street({ to: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] });
   o.open(), o.update(false);
@@ -53,7 +72,7 @@ test('several cities hang one below the other, and all of it goes once it is far
 test('without another city there is nothing, nor where the poster covers the street', () => {
   for (const none of [{ to: [] }, { room: null }]) {
     const { o, all, told } = street(none);
-    o.open(), o.update(false), o.off(0), o.update(true);
+    o.open(), o.update(false), o.update(true);
     assert.deepEqual([all.size, told.flat().length], [0, 0]);
   }
 });
