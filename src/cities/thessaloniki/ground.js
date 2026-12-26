@@ -1,6 +1,7 @@
 // What the workers lay over the map of Thessaloniki. See ../athens/ground.js.
 import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
 import { RAILS } from './dividers.js';
+import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
 import * as seafront from './seafront.js';
 import * as works from './works-map.js';
@@ -20,5 +21,6 @@ export default {
   },
   sites: [
     seafront, // the quay along Νίκης and the new promenade
+    egnatia,
   ],
 };
