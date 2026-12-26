@@ -8,10 +8,10 @@ import { group, MARKED, ALWAYS } from '../version.js';
 
 if (!existsSync(new URL('../../public/pieces', import.meta.url))) execFileSync('node', ['tools/pieces.mjs', 'all'], { cwd: new URL('../..', import.meta.url) }); // the build makes them, and the tests run without one
 const config = (await import('../../next.config.ts')).default;
-const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'pieces', 'photo', 'voices', 'cars', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
+const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki', 'heraklion'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'pieces', 'photo', 'voices', 'cars', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
 /** Where the version of a file is, as src/files.js asks for it. */
 const its = (p) => { const town = towns.find((t) => p.startsWith(t + '/')); return town ? `${town}/${group(p.slice(town.length + 1))}` : group(p); };
-const paths = folders.flatMap((f) => readdirSync(new URL(f, at), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(fileURLToPath(at).length)}/${e.name}`));
+const paths = folders.flatMap((f) => readdirSync(new URL(f, at), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(fileURLToPath(at).length)}/${e.name}`.replaceAll('\\', '/'))); // always with /, as group() writes them
 
 test('what belongs together has one version, and what does not has its own', () => {
   assert.equal(group('map/graph.json'), 'map/graph.json');

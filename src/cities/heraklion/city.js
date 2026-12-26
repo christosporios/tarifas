@@ -29,5 +29,7 @@ export default {
   heart: { x: 60, z: 60, round: 900 },
   /** What its drivers name on their wireless, for whoever writes it down and whoever judges it (lib/talk/referee.ts): the city, where to meet, and streets and squares. */
   air: { city: 'Heraklion', meet: 'στα Λιοντάρια', names: ['Λιοντάρια', 'Καλοκαιρινού', 'Δικαιοσύνης', '25ης Αυγούστου', 'Ενετικό Λιμάνι', 'Κνωσός'] },
+  /** Names passengers and drivers use for places in town, for whoever writes a passenger's words down (src/game/scribe.js). */
+  heard: ['Λιοντάρια', 'Καλοκαιρινού', 'Δικαιοσύνης', '25ης Αυγούστου', 'Ενετικό Λιμάνι', 'Κνωσός', 'Κνωσό', 'Ελευθερίας', 'Κορνάρου', 'Άγιος Μηνάς', 'ΠΑΓΝΗ', 'Πανεπιστήμιο', 'Αεροδρόμιο', 'Μασταμπάς', 'Αμμουδάρα', 'Νέα Αλικαρνασσός'],
   files: 'heraklion/',
 };

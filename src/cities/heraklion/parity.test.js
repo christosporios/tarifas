@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import city from './city.js';
 import { SEA } from './coast.js';
 import { EXTRA, PLACES, TOWARDS } from './doors.js';
 import ground from './ground.js';
@@ -21,6 +22,13 @@ const CHUNK = 250, SHEET = 48 * CHUNK, X0 = -6000, Z0 = -1750;
 const inside = (x, z) => x >= X0 && x <= X0 + SHEET && z >= Z0 && z <= Z0 + SHEET;
 const wet = (x, z) => SEA.reduce((n, r) => { for (let i = 0; i < r.length - 2; i += 2) if (r[i + 1] > z !== r[i + 3] > z && x < r[i] + ((z - r[i + 1]) * (r[i + 2] - r[i])) / (r[i + 3] - r[i + 1])) n++; return n; }, 0) % 2 === 1;
 const source = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+
+test('Heraklion gives the scribe the names passengers say, with no place of Athens among them', () => {
+  assert.ok(Array.isArray(city.heard) && city.heard.length >= 6 && city.heard.length <= 40, `heard names: ${city.heard?.length}`);
+  assert.ok(city.heard.every((n) => typeof n === 'string' && n.trim() === n && GREEK.test(n)), 'heard names are Greek');
+  assert.equal(new Set(city.heard).size, city.heard.length, 'a heard name is listed twice');
+  for (const n of city.heard) assert.doesNotMatch(n, ATHENS, `Athens in heard name: ${n}`);
+});
 
 test('Heraklion has bells in its centre and a daily air for the mountains', () => {
   const named = new Map(places.churches.filter((c) => c[3]).map((c) => [`${c[0]},${c[1]}`, c[3]]));
