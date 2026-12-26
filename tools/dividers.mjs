@@ -153,7 +153,7 @@ function thin(run) {
 export const everything = () => { const w = whole(); return new Nav().read(w.graph, w.places); };
 
 const M = 100; // stored units per metre
-/** As the page reads them: by piece of the map, [kind + 2 if it runs over a bridge or down a ramp + 4 if it begins here + 8 if it ends here, x, z(, up), x, z(, up) ...] in cm from the corner of the piece. */
+/** As the page reads them: by piece of the map, [kind + 2 if it runs over a bridge or down a ramp + 4 if it begins here + 8 if it ends here + 16 for a hedge, x, z(, up), x, z(, up) ...] in cm from the corner of the piece. */
 export function pieces(runs) {
   const out = {};
   for (const { kind, pts } of runs) {
