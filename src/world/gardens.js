@@ -5,7 +5,7 @@ import { CHUNK, pointInRing, rnd } from '../../tools/grid.mjs';
 const Q = 1 / 50, ORANGE = 0, CYPRESS = 3, BUSH = 6, THICKET = 7; // kinds of trees: props.js
 const PATH = 1.6, DEEP = 9, APART = 2.6; // metres: left free for whoever walks along the kerb, how far from it somebody still sees into a yard, and from one plant to the next
 
-/** Everything that is planted in a piece: [x, z, kind, size, seed]. list: its houses (homely: flats without shops; own: with a yard of their own, see lowly.js). hedged: whether a front has a hedge of its own.
+/** Everything that is planted in a piece: [x, z, kind, size, seed]. list: its houses (homely: flats without shops; own: with a yard of their own, see lowly.js). hedged: whether a front (a house, and which of its walls) has a hedge of its own.
     door: how far along a front of that length its door is. toKerb: how far a place is from the nearest kerb, or the last number where that is further. taken: [x, z] of what stands there already. paved: whether people walk there. */
 export function gardens(list, { hedged, door, toKerb, taken, paved }) {
   const out = [], full = [...taken], boxes = list.map((b) => b.rings[0].reduce((m, q) => [Math.min(m[0], q[0]), Math.min(m[1], q[1]), Math.max(m[2], q[0]), Math.max(m[3], q[1])], [1e9, 1e9, -1e9, -1e9]));
@@ -13,7 +13,7 @@ export function gardens(list, { hedged, door, toKerb, taken, paved }) {
   const free = (x, z) => x > 1 && z > 1 && x < CHUNK - 1 && z < CHUNK - 1 && !built(x, z, 0.45) && !full.some((p) => Math.abs(p[0] - x) < APART && Math.abs(p[1] - z) < APART && Math.hypot(p[0] - x, p[1] - z) < APART) && !paved(x, z);
   for (const b of list) if (b.homely && b.style === 0 && !b.own) b.rings[0].forEach((A, i, ring) => {
     const B = ring[(i + 1) % ring.length], len = Math.hypot(B[0] - A[0], B[1] - A[1]), front = A[2] === 1;
-    if (len < 4 || (front && hedged(b))) return;
+    if (len < 4 || (front && hedged(b, i))) return;
     const r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len], n = [-r[1], r[0]], way = front ? door(b, len) : -9;
     for (let u = 1; u < len - 0.8; u += APART + 3 * rnd(b.seed, i, u * 7)) {
       const q = rnd(b.seed, i, u * 13 + 5), s = rnd(b.seed, i, u * 17 + 9), tree = !front && q < 0.14, o = front ? 0.75 : tree ? 2 : 1.1, at = (o) => [B[0] + r[0] * u + n[0] * o, B[1] + r[1] * u + n[1] * o], [x, z] = at(o);

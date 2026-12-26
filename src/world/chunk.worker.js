@@ -29,6 +29,7 @@ import { paving, turns } from './paving.js';
 import { bin, free, own } from './bins.js';
 import { lifted } from './free.js';
 import * as lowly from './lowly.js';
+import * as plots from './plots.js';
 import { waiting, waits } from './unfinished.js';
 import { poles, polesIn, ready } from './poles.js';
 import { leaning, RISE, up } from './halfup.js';
@@ -38,7 +39,7 @@ import { PICTURES, within, beside, kept, forsaken, homely, works, flats, lived, 
 const KERB = 0.14;
 const PARISH = [0xf0ebe0, 0xf0ebe0, 0xf0e6cd, 0xe9d8b4, 0xe6cfae, 0xe4c9b4]; // what churches are painted
 const Q = 1 / 50;
-let H, NEW = false, FINE = false; // FINE: a machine with room for more shapes
+let H, NEW = false, FINE = false, POOR = false; // FINE: a machine with room for more shapes. POOR: one that could not even draw what is left for the others in time
 let SUMMER = false; // whether the open-air cinemas play
 const { sites } = GROUND, MAST = 24; // metres
 const files = new Map(), levels = new Set(GROUND.levels.split(' ')); // those with bridges or underpasses have been made once more
@@ -68,10 +69,23 @@ async function load(i, j, from = 'map') {
     metro.tend(c, i, j);
     greens.tend(c, i, j, FINE);
     arrows(c, c.ox, c.oz);
+    front(c, i, j);
   files.set(name, c);
   if (files.size > 120) files.delete(files.keys().next().value);
   return c;
 }
+/** The front yards (plots.js). Last of all: they are only where everybody else has left bare ground. */
+function front(c, i, j) {
+  eachBuilding(c).forEach(kept);
+  const h = (p) => H(c.ox + p[0], c.oz + p[1]), level = (a, z) => [0.25, 0.5, 0.75].every((t) => Math.abs(h(a) + (h(z) - h(a)) * t - h([a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t])) < 0.1); // straight enough for one long wall
+  const own = (p) => p.map((v, k) => v - (k % 2 ? c.oz : c.ox)), blocks = [...c.kiosks.map(([x, z]) => [x * Q, z * Q, 3.4]), ...(c.halts || []).map(([x, z]) => [x * Q, z * Q, 2.6])];
+  c.plots = NEW ? plots.plots(c.s, eachBuilding(c), { door: doorAt, level, blocks, others: [...yards.walls(i, j), ...metro.walls(i, j), ...fromSites('walls').flatMap((f) => f(i, j))].map((w) => own(w.slice(0, 4))) }) : [];
+  c.homes = c.plots.homes;
+  c.walled = new Set(c.plots.map((p) => p.house * 64 + p.wall));
+  plots.tend(c, c.ox, c.oz, FINE);
+}
+/** How far along its front the door of a house is. */
+const doorAt = (b, len) => { const w = wallPlan(b, 1, len); return w.door ? ((w.door - 0.5) * len) / w.n : -9; };
 function unpack(buf) {
   const n = new DataView(buf).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
@@ -100,7 +114,7 @@ function surfaces(c, ox, oz, road) {
   for (const l of LAYERS) if (c.s[l + 'P']) (nv += c.s[l + 'P'].length / 2), (ni += c.s[l + 'I'].length);
   const K = c.s.kerb || NONE;
   const nk = K.length / 4, stone = nk - (c.soft || 0), tops = NEW ? stone : 0, // stone: how many are kerbs; after them come the banks of tracks
-    W = c.s.quay || NONE, slabs = NEW && c.s.walkP ? turns(c.s.walkP, c.s.walkI) : null, { guides, fronts } = slabs ? paving(c, ox, oz, slabs) : { guides: [], fronts: [] }, laid = guides.length + fronts.length;
+    W = c.s.quay || NONE, slabs = NEW && c.s.walkP ? turns(c.s.walkP, c.s.walkI) : null, { guides, fronts } = slabs ? paving(c, ox, oz, slabs, plots.yarded(c.plots)) : { guides: [], fronts: [] }, laid = guides.length + fronts.length;
   nv += (nk + tops) * 4 + laid * 4 + W.length + (road ? road.pos.length / 3 : 0);
   ni += (nk + tops) * 6 + laid * 6 + W.length * 1.5 + (road ? road.idx.length : 0);
   const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 4), lay = new Uint8Array(nv), turn = new Uint8Array(nv), idx = new Uint32Array(ni);
@@ -248,7 +262,7 @@ function* readBuildings(c) {
     GROUND.folk?.mark(b, works(b) || forsaken(b)); // houses that only this city has
     const taught = [0, 2, 5].includes(b.style) && c.taught?.includes(b.seed);
     if (taught) (b.style = 5), (b.kept = true), (b.paint = yards.painted(b.seed)); // a school has classrooms, not shops
-    b.homely = taught || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
+    b.homely = taught || !!c.homes?.has(b.seed) || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
     if (b.own) lowly.settle(b, kept(b));
     b.paint ??= paint(b);
     // where only the height was mapped, nobody has rooms of five metres and more
@@ -615,6 +629,7 @@ function fences(c, ox, oz, tri, idx, p, col) {
   const at = [(ox - X0) / CHUNK, (oz - Z0) / CHUNK];
   for (const [ax, az, bx, bz] of [...yards.walls(...at), ...metro.walls(...at), ...fromSites('walls').flatMap((f) => f(...at))]) col.push(ax, az, bx, bz, Math.max(H(ax, az), H(bx, bz)) + 2);
   for (const b of eachBuilding(c)) if (b.own) for (const [a, z] of lowly.walls(b)) col.push(ox + a[0], oz + a[1], ox + z[0], oz + z[1], b.y + 1.5);
+  for (const [ax, az, bx, bz, h] of plots.walls(c.plots)) col.push(ox + ax, oz + az, ox + bx, oz + bz, Math.max(H(ox + ax, oz + az), H(ox + bx, oz + bz)) + KERB + h);
   const W = c.s.quay || NONE; // nobody drives into the sea
   for (let k = 0; k < W.length; k += 4) { const [ax, az, bx, bz] = [W[k], W[k + 1], W[k + 2], W[k + 3]].map((v) => v * Q); col.push(ox + ax, oz + az, ox + bx, oz + bz, Math.max(H(ox + ax, oz + az), H(ox + bx, oz + bz)) + 0.6); }
   const F = c.s.fences || NONE, none = { flag: 0, n: 1, b0: 0, b1: 0, door: 0 };
@@ -678,6 +693,7 @@ function base(c, i, j) {
 
 /** Whether the front of a house is one of those with a hedge, where there is room for it. Weak machines have only every second one. */
 const hedged = (b) => rnd(b.seed, 98) >= 0.25 && (FINE || b.seed % 2 === 0);
+const walled = (c, b, i) => c.walled.has(b.seed * 64 + i);
 /** What grows round the flats of quiet streets (gardens.js). On good machines it joins the trees of the map; weak ones get the bushes alone, as flat as the pots by the doors, see `detail`. */
 function planted(c) {
   if (c.garden) return c.garden;
@@ -691,8 +707,7 @@ function planted(c) {
     }
   });
   const courts = eachBuilding(c).filter((b) => b.own?.back > 0).map((b) => { const [[a, z], [A], [, B]] = lowly.walls(b); return [A, a, z, B]; }); // they have pots of their own
-  const door = (b, len) => { const w = wallPlan(b, 1, len); return w.door ? ((w.door - 0.5) * len) / w.n : -9; };
-  const all = gardens(eachBuilding(c), { hedged, door, toKerb: (x, z, most) => toKerb(c, [x, 0, z], most), taken, paved: (x, z) => courts.some((r) => pointInRing(x, z, r)) || paved(x, z) });
+  const all = gardens(eachBuilding(c), { hedged: (b, i) => hedged(b) || walled(c, b, i), door: doorAt, toKerb: (x, z, most) => toKerb(c, [x, 0, z], most), taken, paved: (x, z) => courts.some((r) => pointInRing(x, z, r)) || paved(x, z) });
   if (FINE && all.length) c.s.trees = Int16Array.from([...T, ...asTrees(all)]);
   return (c.garden = FINE ? [] : all.filter(([, , kind]) => kind >= 6));
 }
@@ -951,7 +966,7 @@ function lit(P, back, b, bay, at, N3) {
 const BUSH = 0.55; // how far out a hedge has to reach at least
 /** Before flats on the ground floor: a low wall with a railing on it and a hedge behind, on either side of the front door, where the pavement is wide enough to spare it. */
 function hedge(P, b, w, i, len, at, { R, F, N3, R3, LL, UP }, c, ox, oz) {
-  if (w.flag !== 1 || len < 4 || !hedged(b)) return;
+  if (w.flag !== 1 || len < 4 || !hedged(b) || walled(c, b, i)) return;
   const GREEN = layer(HEDGE, FINE); // the picture of a clipped hedge
   const room = Math.min(...[0.1, 0.5, 0.9].map((q) => toKerb(c, at(len * q, 0, 0)))), D = Math.min(1.15, room - (room > 2.3 ? 1.75 : 1.4)), bay = len / w.n; // whoever walks by keeps the rest
   if (D < BUSH) return;
@@ -1586,6 +1601,7 @@ function detail(c, i, j) {
   }
   for (const b of c.list) if (b.style !== 6) sideWalls(P, b, c.list, FINE, b.q === EXARCHIA && roller);
   for (const [x, z, ang, wide] of c.kiosks) periptero(P, L, x * Q, H(ox + x * Q, oz + z * Q) + KERB, z * Q, ang / 1000, wide / 100, rnd(x, z, 7));
+  plots.build(P, c.plots, (x, z) => H(ox + x, oz + z) + KERB, FINE, POOR);
   const F = c.s.fences || NONE;
   for (let k = 0; k < F.length; k += 6) {
     // a gate between two posts: iron bars, shut
@@ -1696,6 +1712,7 @@ export async function work(data, post) {
     H = (x, z) => (!there || central(x, z) ? here(x, z) : there(x, z));
     NEW = data.look;
     FINE = !!data.fine;
+    POOR = !!data.poor;
     SQUARES = data.squares || 1;
     SUMMER = !!data.summer;
     if (data.letters) letters = new Promise((ok) => ((written = ok), setTimeout(ok, 6000)));

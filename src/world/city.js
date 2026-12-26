@@ -108,7 +108,7 @@ export class City {
     const here = makeHeight(this.grid);
     this.H = (x, z) => (!this.south || central(x, z) ? here(x, z) : this.south.H(x, z));
     this.exists = new Map(index.map(([i, j]) => [i + '_' + j, 'map'])); // and which sheet has it
-    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, letters: true, summer: hot(this.moment) };
+    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, poor: this.q.detail <= 80, letters: true, summer: hot(this.moment) };
     this.workers = [];
     for (const h of hands) this.hire(h);
     // for the shop signs. Without them there are signs too, so nobody hears of it if they do not come
