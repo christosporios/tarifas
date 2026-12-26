@@ -86,20 +86,20 @@ test('every machine begins with all of it, and goes without what it lost its gra
 });
 test('half of the players are in a trial, always the same ones, also where the browser keeps nothing', async () => {
   let n = 0, kept = {};
-  const calm = async (search = '') => {
+  const drawn = async (search = '') => {
     location.search = '?q=low' + search;
-    return (await import('../level.js?calm' + n++)).CALM;
+    return (await import('../level.js?half' + n++)).half('trial');
   };
   try {
     globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v) };
-    const first = await calm();
-    assert.equal(kept['tarifas-calm'], first ? '1' : '0');
-    for (let k = 0; k < 5; k++) assert.equal(await calm(), first);
-    assert.deepEqual([await calm('&calm'), await calm(), await calm('&calm=0'), await calm()], [true, true, false, false]);
+    const first = await drawn();
+    assert.equal(kept['tarifas-trial'], first ? '1' : '0');
+    for (let k = 0; k < 5; k++) assert.equal(await drawn(), first);
+    assert.deepEqual([await drawn('&trial'), await drawn(), await drawn('&trial=0'), await drawn()], [true, true, false, false]);
     for (const store of [globalThis.localStorage, { getItem: () => { throw new Error('not allowed'); } }]) {
       globalThis.localStorage = store;
       const seen = new Set();
-      for (let k = 0; k < 40; k++) (kept = {}), seen.add(await calm());
+      for (let k = 0; k < 40; k++) (kept = {}), seen.add(await drawn());
       assert.equal(seen.size, 2);
     }
   } finally {

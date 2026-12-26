@@ -95,16 +95,17 @@ export async function met(days: number): Promise<Met[]> {
   });
 }
 
-/** Who speaks on the wireless. people: different ones, times: how often somebody pressed the key, minutes: of the five-minute stretches in which two or more spoke, so that somebody was answered. since: when the first of all was noted. again: how many of `people` spoke on more than one day. */
-export type Talk = { since: number | null; people: number; heard: number; again: number; days: { day: string; people: number; times: number; minutes: number }[]; hours: { at: number; people: number; times: number }[] };
+/** Who speaks on the wireless. people: different ones, times: how often somebody pressed the key, minutes: of the five-minute stretches in which two or more spoke, so that somebody was answered. back: of the people of a day, those who had spoken on a day before it. since: when the first of all was noted. again: how many of `people` spoke on more than one day. */
+export type Talk = { since: number | null; people: number; heard: number; again: number; days: { day: string; people: number; back: number; times: number; minutes: number }[]; hours: { at: number; people: number; times: number }[] };
 /** The last days, today included, and the last 24 hours one by one. A report brings what was said in the half minute before it, so the times are that exact. */
 export async function talk(days: number): Promise<Talk> {
   const said = sql`select e.how, e.at, e.at at time zone 'Europe/Athens' as t, s.who from events e join lateral (select player_id as who from sessions where visit = e.visit limit 1) s on true where e.what = 'air'`, start = sql`((${today} - ${days - 1}::int)::timestamp at time zone 'Europe/Athens')`;
   const [byDay, hours, [all], [first]] = await Promise.all([
     rows<Talk['days'][number]>(sql`
-      with e as (${said} and e.how = 'spoke' and e.at >= ${start}), five as (select t::date as d, floor(extract(epoch from t) / 300) as n from e group by 1, 2 having count(distinct who) > 1)
-      select to_char(d, 'YYYY-MM-DD') as day, count(distinct who)::int as people, count(who)::int as times, (select count(*) * 5 from five where five.d = g.d::date)::int as minutes
-      from generate_series(${today} - ${days - 1}::int, ${today}, interval '1 day') g(d) left join e on e.t::date = g.d::date group by g.d order by g.d`),
+      with e as (${said} and e.how = 'spoke' and e.at >= ${start}), five as (select t::date as d, floor(extract(epoch from t) / 300) as n from e group by 1, 2 having count(distinct who) > 1),
+           f as (select who, min(t::date) as d from (${said} and e.how = 'spoke') a group by 1)
+      select to_char(g.d, 'YYYY-MM-DD') as day, count(distinct e.who)::int as people, count(distinct e.who) filter (where f.d < g.d::date)::int as back, count(e.who)::int as times, (select count(*) * 5 from five where five.d = g.d::date)::int as minutes
+      from generate_series(${today} - ${days - 1}::int, ${today}, interval '1 day') g(d) left join e on e.t::date = g.d::date left join f on f.who = e.who group by g.d order by g.d`),
     rows<Talk['hours'][number]>(sql`
       with e as (${said} and e.how = 'spoke' and e.at > now() - interval '25 hours')
       select (extract(epoch from h) * 1000)::float8 as at, count(distinct who)::int as people, count(who)::int as times

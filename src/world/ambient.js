@@ -161,11 +161,7 @@ export class Ambient {
           o0 = vec4(L0 / 32., 1.); o1.rgb = Lx * 3. / 32.; o2 = vec4(Ly * 3. / 32., open / 16.); vec4 here = city(p); o3 = vec4(Lz * 3. / 32., here.a > 0. ? 1. : 1. - here.r); // how much of a street there is below this one
         }`,
     }));
-  }
-
-  /** Lays the four finished parts out for the materials. */
-  lay() {
-    this.laid ??= new Quad(new THREE.ShaderMaterial({
+    this.laid = new Quad(new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: quad, uniforms: { a: { value: null }, b: { value: null }, c: { value: null }, d: { value: null } },
       fragmentShader: `precision highp float; uniform sampler2D a, b, c, d; out vec4 o;
         vec4 at(int k, ivec2 p){ return k == 0 ? texelFetch(a, p, 0) : k == 1 ? texelFetch(b, p, 0) : k == 2 ? texelFetch(c, p, 0) : texelFetch(d, p, 0); }
@@ -179,6 +175,10 @@ export class Ambient {
           if (n > 0.) { sum *= ${LENT} / n; o = k == 1 ? vec4(sum.rgb, o.a) : sum; }
         }`,
     }));
+  }
+
+  /** Lays the four finished parts out for the materials. */
+  lay() {
     this.now.textures.forEach((t, q) => (this.laid.material.uniforms['abcd'[q]].value = t));
     this.run(this.flat, this.laid);
   }

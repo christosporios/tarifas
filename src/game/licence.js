@@ -117,7 +117,7 @@ export class Licence {
   }
   /** For the notes: they have pressed the button, and it is not the queue that keeps them from the street. */
   kept(why) {
-    if (why !== this.why) this.g.record.note('kept out', { why: (this.why = why) });
+    if (why !== this.why) this.g.record.note('kept out', { why: (this.why = why), ...(why === 'line' && { at: this.line.known ? 'city' : 'web' }) });
   }
   take() {
     if (this.state !== 'offer') return;
