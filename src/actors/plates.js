@@ -22,6 +22,12 @@ export function read(no) {
   return `${sort === CAB ? 'TA' + CABS[h % CABS.length] : HERE[h % HERE.length] + LETTERS[(h >>> 5) % 14]}-${figures}`;
 }
 
+/** What a motorbike carries: its plate is nearly square, with the letters above and three figures below. */
+export function readBike(no) {
+  const h = mix(no);
+  return `${HERE[h % HERE.length]}${LETTERS[(h >>> 5) % 14]} ${100 + (h >>> 8) % 900}`;
+}
+
 /** The row of letters, in a canvas: from y on, so many pixels high, all across. */
 export function letters(x, y, high) {
   const w = x.canvas.width / GLYPHS.length;
@@ -79,4 +85,25 @@ export const PLATE_GLSL = /* glsl */ `
       if (x >= 0. && x < 7.) ink = glyph(map, rows, mark(h, sort, int(x)), vec2(fract(x), q.y / S.y + .5), dx / S, dy / S);
     }
     return mix(c, vec3(.015), smoothstep(.15, .75, ink));
+  }`;
+/** bikePlateOf: the same for a motorbike's. Needs PLATE_GLSL before it. */
+export const BIKE_PLATE_GLSL = /* glsl */ `
+  vec3 bikePlateOf(sampler2D map, float rows, float no, vec2 q, vec2 dx, vec2 dy){
+    uint h = uint(int(no + .5) + 1) * 0x9e3779b1u; h = (h ^ (h >> 15u)) * 0x85ebca6bu;
+    float w = max(length(dx), length(dy));
+    if (max(abs(q.x) - .0965, abs(q.y) - .0765) > 0.) return vec3(.05);
+    if (q.x < -.068) {
+      float ring = 1. - smoothstep(.0025, .0025 + w, abs(length(q - vec2(-.082, .05)) - .0085));
+      const vec2 G = vec2(.026, .026);
+      return mix(mix(vec3(.01, .06, .4), vec3(.75, .55, .02), ring), vec3(.8), glyph(map, rows, ${at('GR')}, (q - vec2(-.082, -.05)) / G + .5, dx / G, dy / G));
+    }
+    const vec2 S = vec2(.046, .062);
+    bool up = q.y > 0.;
+    float x = (q.x - .0145) / S.x + 1.5, ink = 0.;
+    if (x >= 0. && x < 3.) {
+      int k = int(x), n = 100 + int((h >> 8u) % 900u);
+      int c = up ? (k < 2 ? HERE[int(h % ${HERE.length}u) * 2 + k] : 10 + int((h >> 5u) % 14u)) : k == 0 ? n / 100 : k == 1 ? n / 10 % 10 : n % 10;
+      ink = glyph(map, rows, c, vec2(fract(x), (q.y - (up ? .036 : -.036)) / S.y + .5), dx / S, dy / S);
+    }
+    return mix(vec3(.74), vec3(.015), smoothstep(.15, .75, ink));
   }`;

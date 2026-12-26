@@ -608,7 +608,7 @@ export class City {
       mesh.computeBoundingSphere();
       mesh.receiveShadow = true; // near ones cast theirs from the shared pool
       d.group.add(mesh);
-      d.lod.push(this.scooterLod.add(mesh, ox, oz, { color: mesh.instanceColor.array }));
+      d.lod.push(this.parkedBikes ? this.parkedBikes(mesh, ox, oz) : this.scooterLod.add(mesh, ox, oz, { color: mesh.instanceColor.array }));
     }
     if (r.wires.length) {
       const g = new THREE.BufferGeometry().setAttribute('position', attr(r.wires, 3));
