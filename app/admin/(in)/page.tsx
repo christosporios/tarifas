@@ -8,12 +8,14 @@ import { history } from '@/lib/crowd';
 import type { Talk } from '@/lib/events';
 import { live } from '@/lib/live';
 import { settled } from '@/lib/settings';
+import { towns } from '@/lib/towns';
 import { type Given, KINDS, given } from '@/lib/strikes';
 import { Cash } from './cash';
 import { Columns } from './charts';
 import { Crowd } from './crowd';
 import { earned, played, spoke } from './kept';
 import { LiveMap } from './live';
+import { Towns } from './towns';
 import { CLOCK, DAY, at, dayName, euro, n1, pick } from './say';
 
 const DAYS = [14, 30, 90];
@@ -58,7 +60,7 @@ function Air({ t, g, days, on }: { t: Talk; g: Given; days: number; on: boolean 
 export default async function Page({ searchParams }: PageProps<'/admin'>) {
   await requireAdmin();
   const days = pick((await searchParams).days, DAYS, 14), id = await shown();
-  const [list, cash, t, g, playing, city, crowd, { radio }] = await Promise.all([played(days), earned(days), spoke(days), given(days), live(id), headcount(id), history(1, id), settled()]);
+  const many = built().length > 1, [list, cash, t, g, playing, city, crowd, { radio }, all] = await Promise.all([played(days), earned(days), spoke(days), given(days), live(id), headcount(id), history(1, id), settled(), many ? towns() : null]);
   const heard = (d: { day: string }) => !!t.since && d.day >= day(t.since);
   const [before, now] = list.slice(-2), [paidBefore, paid] = cash.list.slice(-2), [saidBefore, said] = t.days.slice(-2), ends = [dayName(list[0].day), dayName(now.day)];
   return (
@@ -68,7 +70,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
         <nav className="pick" aria-label="Διάστημα">{DAYS.map((d) => <Link key={d} href={`/admin?days=${d}`} aria-current={d === days ? 'true' : undefined}>{d} μέρες</Link>)}</nav>
       </div>
       <div className="now">
-        <LiveMap key={id} there={built().length > 1 ? ` στην ${SIGNS[id].is}` : ''} small={CITIES[id].small} first={{ ...playing, city }} />
+        <LiveMap key={id} there={many ? ` στην ${SIGNS[id].is}` : ''} small={CITIES[id].small} first={{ ...playing, city }} />
         <div className="tiles">
           <Tile name="Παίκτες σήμερα" now={now.players} was={before.players} to="/admin/players" />
           <Tile name="Ώρες παιχνιδιού" now={now.minutes / 60} was={before.minutes / 60} to="/admin/players" />
@@ -78,6 +80,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
           <Tile name="Κέρδος σήμερα, περίπου" now={paid.profit} was={paidBefore.profit} how={euro} to="/admin/money" />
         </div>
       </div>
+      {all && <Towns first={all} at={id} />}
       <section>
         <div className="head"><h2>Χρήματα</h2><Link href={`/admin/money?days=${days === 14 ? 30 : days}`}>Αναλυτικά, ανά ημέρα</Link></div>
         <Cash {...cash} />
