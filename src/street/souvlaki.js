@@ -214,6 +214,8 @@ export class Souvlaki extends Seller {
   say(what) { super.say(what === 'no' && this.late ? 'late' : what); }
   /** Nobody counts when he was last there: that depends on where the driver stops. */
   met() {}
+  /** Nor does a no to him keep the street seller away for longer. */
+  refused() {}
   /** It is in the cab now. */
   sold() {
     const [him] = this.who;

@@ -2,7 +2,7 @@
 // a street seller in seller.js, in washer.js the one who washes windscreens, in chestnuts.js and souvlaki.js those who leave their fire for a cab that has stopped beside it, and in coffee.js whoever makes the coffee. They belong to this cab alone, like the people who hail it.
 import { walk } from '../actors/gait.js';
 import { means } from '../game/answers.js';
-import { beware } from '../game/carols.js';
+import { ALONE, beware } from '../game/carols.js';
 
 const WINDOW = [[1.1, -1.45], [1.9, -1.5], [2.6, -1.85]]; // where they stand: metres ahead of the middle of the cab and to its right. They are seen past the wing mirror without turning the head
 const KERB = [[2.2, 0.1], [2.95, 0.2], [3.6, 0.35]]; // or on the pavement: the second number is how far from its edge
@@ -11,6 +11,8 @@ const OUT = [0.75, 1.1, 1.6]; // metres from the wall of a shop to where somebod
 const INSIDE = 0.45; // and how far behind that wall they begin, where nobody sees them
 const CLOSE = 3.6, SILL = [0.12, 0, -0.15, -0.3]; // metres from the cab to a shop out of whose window they can reach it, and from its wall to where they stand then, the first that is not under the cab
 const OVER = [2.4, 3.2, 0.8, 4.2, -0.4, -1.8, 5.4, -3.2, 6.8, -4.6, 8.2, -6]; // how far ahead of the middle of the cab such a one tries to get through between those who have parked
+
+const AGAIN = 40; // seconds until anybody may come to the window again when the last one did not get there; else as long as carols.js says (ALONE)
 
 export class Caller {
   from = [-10, -7, -5]; // how far ahead of the middle of the cab they begin, so behind it: what is tried first
@@ -23,11 +25,16 @@ export class Caller {
     const all = () => (this.who.length ? [...before.walkers, ...this.who] : before.walkers);
     traffic.people = { get walkers() { return all(); }, get others() { return before.others; } };
   }
-  /** The driver has something else to do: a question to answer, something to read or in the hand, somebody else at the window. Not that the passenger talks, that a turn is near or that there is a hint in the corner. */
+  /** What else the driver has to do, or '': a question to answer, something to read or in the hand, somebody else at the window. Not that the passenger talks, that a turn is near or that there is a hint in the corner. */
   get engaged() {
     const { car, fares, hud, map, cabin, nav } = this.g, { kalanta, seller, nuts, souvlaki, coffee, washer, police } = this.st;
-    return hud.full || map.open || fares.talk.busy || !!fares.asking || !!fares.ride?.waiting || !!cabin.smoker?.on || cabin.rightBusy || !!police?.holds || [kalanta, seller, nuts, souvlaki, coffee, washer].some((c) => c && c !== this && c.step)
-      || !!(nav.shut.on.length && nav.shut.has(nav.nearest(car.x, car.z, 20)?.e)); // nor against the drum of a march
+    if (hud.full || map.open) return 'reads';
+    if (fares.talk.busy) return 'talks';
+    if (fares.asking || fares.ride?.waiting) return 'is asked';
+    if (cabin.smoker?.on || cabin.rightBusy) return 'hand';
+    if (police?.holds) return 'police';
+    if ([kalanta, seller, nuts, souvlaki, coffee, washer].some((c) => c && c !== this && c.step)) return 'somebody there';
+    return nav.shut.on.length && nav.shut.has(nav.nearest(car.x, car.z, 20)?.e) ? 'march' : ''; // nor against its drum
   }
   /** What has to do with whether anybody may come now. */
   get facts() {
@@ -47,7 +54,10 @@ export class Caller {
     else if (playing && (this.wait -= dt) < 0 && this.still > 1 && this.may()) this.come();
     this.move(dt);
   }
-  go(step) { (this.step = step), (this.t = 0); }
+  go(step) {
+    if (step !== 'go') this.reached = step !== 'come';
+    (this.step = step), (this.t = 0);
+  }
   /** They ask the driver something, see game/answers.js. says: the two answers, first the yes. Then `answer(i, late)` gets the one that it is; late: there was none, which is a no. ask: they say it, and once more if they do not understand the driver. yes: words that are one, secs: how long they wait for it, if not as long as most. */
   asks(to, says, ask, yes, secs) {
     ask(), this.go('ask');
@@ -205,7 +215,7 @@ export class Caller {
   }
   clear() {
     const { people } = this.g;
-    if (this.who.length) this.came = this.st.visited = this.st.t; // now it is somebody else's turn
+    if (this.who.length) (this.came = this.st.t), (this.st.visited = this.st.t - (this.reached ? 0 : ALONE - AGAIN)); // now it is somebody else's turn
     for (const k of this.who) this.st.folk.hold.who.delete(k);
     people.actors = people.actors.filter((q) => !this.who.includes(q));
     (this.who = []), (this.step = null), (this.wait = 5);
