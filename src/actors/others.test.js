@@ -72,6 +72,15 @@ test('a horn is heard once, and somebody who leaves fades away', () => {
   o.update(0.3, US), (left = o.near.length), o.update(0.4, US), o.update(0.1, US);
   assert.deepEqual([left, o.near.length], [1, 0]);
 });
+test('an open palm is seen once, and not from somebody who has been muted', () => {
+  const seen = [], o = new Others(new Clock(() => 0, 1000), { len: 4.6 }), cab = (n, f) => [n, 0, 0, 0, 0, f, 0];
+  o.onPalm = (c) => seen.push(c.licence);
+  o.hear({ now: 1000, cabs: [cab(2, 0), cab(3, 0)] });
+  o.mute(3), o.mute(99);
+  for (const [t, f] of [[1100, 32], [1200, 33], [1300, 1], [1400, 32]]) o.hear({ now: t, cabs: [cab(2, f), cab(3, f)] });
+  assert.deepEqual(seen, [2, 2]);
+  assert.equal(FLAG.palm & (FLAG.fine - 1), FLAG.palm, 'the city passes it on');
+});
 test('a list of those nearby says nothing about the others, a whole one does', () => {
   const o = new Others(new Clock(() => 0, 1000), { len: 4.6 }), far = [3, 2000, 0, 0, 0, 0, 0], close = [2, 50, 0, 0, 0, 0, 0], there = () => (o.update(0.4, US), o.update(0.4, US), [...o.all.keys()]);
   o.hear({ now: 1000, cabs: [close, far] });

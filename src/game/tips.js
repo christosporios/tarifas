@@ -12,7 +12,7 @@ const TIPS = [
   { id: 'address', key: 'R', el: 'Ακούτε ξανά πού πάτε', touch: 'Πατήστε το χαρτάκι για να ακούσετε ξανά πού πάτε', pad: ['down', 'Ακούτε ξανά πού πάτε'], when: (g) => g.fares.ride?.t > 25 },
   { id: 'radio', key: 'N', el: 'Ραδιόφωνο', pad: ['l3', 'Ραδιόφωνο, πατήστε τον αριστερό μοχλό'] },
   { id: 'map', key: 'M', el: 'Χάρτης', pad: ['view', 'Χάρτης'] },
-  { id: 'gps', key: 'G', el: 'Σβήνει και ανοίγει το GPS', touch: 'Πατήστε το GPS για να σβήσει, και ξανά για να ανοίξει', pad: ['r3', 'Σβήνει και ανοίγει το GPS'], when: (g) => bought.guided && g.fares.ride?.t > 25 },
+  { id: 'gps', key: 'G', el: 'Σβήνει και ανοίγει το GPS', touch: 'Πατήστε το GPS για να σβήσει, και ξανά για να ανοίξει', pad: ['r3', 'Σβήνει και ανοίγει το GPS, κρατήστε πατημένο τον δεξιό μοχλό'], when: (g) => bought.guided && g.fares.ride?.t > 25 },
 ];
 const KEYS = { KeyN: 'radio', ShiftLeft: 'hand', ShiftRight: 'hand', KeyQ: 'glance', KeyE: 'glance', KeyB: 'glance', KeyR: 'address', KeyM: 'map', KeyH: 'horn', KeyZ: 'flash', KeyX: 'flash' }; // also those without a tip: the log counts them
 const COUNTED = [...new Set([...Object.values(KEYS), ...TIPS.map((t) => t.id), 'volume', 'smoke'])];

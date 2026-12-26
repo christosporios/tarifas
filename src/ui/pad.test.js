@@ -79,6 +79,12 @@ test('the left stick pushed in is the radio, held in the cigarette, and in a tur
   p.put(), assert.deepEqual(pad.step(), []);
   p.put({ l3: 1 }), pad.step(), (focus = false), assert.deepEqual(pad.step(), [], 'another window is not a press');
 });
+test('the right stick pushed in is the open palm, and held in the GPS', () => {
+  const p = hands(), pad = start(p);
+  p.put({ r3: 1 }), pad.step(), p.put(), assert.deepEqual(pad.step(), ['keydown Digit5', 'keyup Digit5']);
+  p.put({ r3: 1 }), pad.step(), assert.deepEqual([pad.step(600), pad.step(600)], [['keydown KeyG'], []]);
+  p.put(), assert.deepEqual(pad.step(), ['keyup KeyG']);
+});
 test('whoever looks at another window, or pulls the plug, lets go of everything', () => {
   const p = hands(), pad = start(p);
   p.put({ rt: 1, lb: 1 }, [1, 0, 1, 0]), pad.step();
@@ -157,5 +163,5 @@ test('everything in the list has a name on every make, and its key is one that t
   for (const id of ['', 'dualshock', 'switch']) for (const [b] of BUTTONS) for (const one of b.split(' ')) assert.ok(printed(id)[one], one);
   const codes = [...pad.matchAll(/const (?:KEYS|HELD|TAPPED) = {(.*?)}/g)].flatMap(([, one]) => one.match(/'\w+'/g)).map((c) => c.slice(1, -1));
   assert.ok(codes.length > 10);
-  for (const c of codes) assert.ok(game.includes(c.replace('Digit1', '(Digit|Numpad)[12]')), c);
+  for (const c of codes) assert.ok(game.includes(c.replace('Digit1', '(Digit|Numpad)[12]').replace('Digit5', '(Digit|Numpad)5')), c);
 });
