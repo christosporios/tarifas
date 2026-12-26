@@ -58,16 +58,17 @@ export type Kind = keyof typeof LIMITS;
 export type Pot = { id: string; day: string; free: boolean };
 /** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good. at: when the books said so. */
 export type Paid = { id: string; code: string | null; until: number; fine?: number; free: boolean; pots: Pot[]; at: number };
-/** What a pass is good for, in shares of one player for a day: one that was paid for altogether, a free one every day. Whoever has one can always play, so nobody is meant to get there:
+/** What a pass is good for, in shares of one player for a day: one that was paid for 20 altogether, a free one 10 every day. Whoever has one can always play, so nobody is meant to get there:
     3000 answers are a whole day of talking without a break. It is for a program that talks, or a pass that is passed around. What is counted is what they had, so a change here is for the passes that were sold before it as well. */
-const PAYER = 20;
-export const PAYING = LIMITS.turn[0] * PAYER;
+const share = (kind: Kind, free: boolean) => LIMITS[kind][0] * (free ? 10 : 20);
+/** How many answers there are for one that was paid for, and in a day for one that was given. */
+export const PAYING = share('turn', false), GIVEN = share('turn', true);
 
-/** Where the next answer is counted, and under which day: in the first of their passes that has some left, or else the last. */
+/** Where the next answer is counted, under which day, and how many there may be: in the first of their passes that has some left, or else the last. */
 async function purse(paid: Paid, kind: Kind) {
-  const all = paid.pots.map((p) => ({ key: `${p.free ? 'friend' : 'paid'}:${p.id}:${kind}`, day: p.free ? today : sql`${p.day}::date` }));
+  const all = paid.pots.map((p) => ({ key: `${p.free ? 'friend' : 'paid'}:${p.id}:${kind}`, day: p.free ? today : sql`${p.day}::date`, most: share(kind, p.free) }));
   if (all.length < 2) return all[0];
-  const full = await rows<{ key: string }>(sql`select key from usage where n >= ${LIMITS[kind][0] * PAYER}::int and (${or(...all.map((p) => sql`(day = ${p.day} and key = ${p.key})`))})`);
+  const full = await rows<{ key: string }>(sql`select key from usage where ${or(...all.map((p) => sql`(day = ${p.day} and key = ${p.key} and n >= ${p.most}::int)`))}`);
   return all.find((p) => !full.some((f) => f.key === p.key)) || all.at(-1)!;
 }
 
@@ -75,10 +76,10 @@ async function purse(paid: Paid, kind: Kind) {
     own: with keys of their own they may go on for ten times as long. paid: their pass, which has a share of its own. */
 export async function limited(kind: Kind, player: string, headers: Headers, { own = false, paid = null }: { own?: boolean; paid?: Paid | null }): Promise<'you' | 'off' | null> {
   if (!own && !paid && kind !== 'ride') return 'off';
-  const [one, address] = LIMITS[kind].map((n) => (own ? n * 10 : paid ? n * PAYER : n)), what = own ? `own-${kind}` : paid ? `paid-${kind}` : kind;
+  const [one, address] = LIMITS[kind].map((n) => (own || paid ? n * 10 : n)), what = own ? `own-${kind}` : paid ? `paid-${kind}` : kind;
   const each = paid && !own ? 2e9 : one; // their passes have limits of their own: whoever has used one up and pays again goes on at once
   let pot = `all:${what}`, most = 2e9, when = today; // these are only counted
-  if (paid && !own) ({ key: pot, day: when } = await purse(paid, kind)), (most = one); // for as long as it is good, also past midnight
+  if (paid && !own) ({ key: pot, day: when, most } = await purse(paid, kind)); // for as long as it is good, also past midnight
   const add = (k: string, max: number, after = sql`true`, day = today) => sql`insert into usage (day, key, n) select ${day}, ${k}, 1 where ${after} on conflict (day, key) do update set n = usage.n + 1 where usage.n < ${max}::int returning 1`;
   const [r] = await rows<{ you: number; pot: number }>(sql`
     with a as (${add(`player:${player}:${what}`, each)}), b as (${add(`ip:${where(headers)}:${what}`, address, sql`exists (select from a)`)}), c as (${add(pot, most, sql`exists (select from b)`, when)})
@@ -117,7 +118,7 @@ export async function closed(paid: Paid | null): Promise<'you' | 'dry' | 'off' |
   const pot = paid && (await purse(paid, 'turn'));
   const [r] = await rows<{ pass: number | null; dry: number | null }>(sql`
     select (select n from usage where day = ${pot ? pot.day : sql`null`} and key = ${pot && pot.key}) as pass, (select max(n) from usage where day >= ${today} - 1 and key like 'dry:%') as dry`);
-  if (paid) return (r.pass || 0) >= PAYING ? 'you' : empty(r.dry);
+  if (pot) return (r.pass || 0) >= pot.most ? 'you' : empty(r.dry);
   return empty(r.dry) || 'off';
 }
 const empty = (since: number | null) => (Date.now() / 60e3 - (since || 0) < REST ? 'dry' : null);
