@@ -137,7 +137,7 @@ export const TOOLS: Record<string, Tool> = {
         questions: top.map((q) => ({ id: q.id, question: names.get(q.id) || '(deleted)', ...did(q) })),
         today: { answers: s.today.answers, answers_of_friends: s.today.friends, answers_with_own_keys: s.today.own, claude_dollars: n1(s.today.claude, 2), voice_dollars: n1(s.today.voice, 2), dollars_per_answer: n1(s.today.each, 4) },
         money: {
-          means: `Euros. paid: by players, without what went back to them. vat: what is in the price. stripe: ${FEE.each} and ${FEE.part * 100}% of each payment. claude, voice: what was used, at list prices; voice is ElevenLabs, speaking and listening, and since ${PLAN.since} at least the day's part of its plan, $${PLAN.month} a month: the credits of the plan cost about as much as the list says, so the plan is not added to what was used. server: $${SERVER} a month, and since ${COPIES.since} $${COPIES.month} more for the nightly copies of the database at DigitalOcean Spaces. One euro counts as $${RATE}. Jev (TypeSafe), other subscriptions, advertising and income tax are not in it. An estimate, not the books. all_days_together: the same columns, without the day`,
+          means: `Euros. paid: by players, without what went back to them. vat: what is in the price. stripe: ${FEE.each} and ${FEE.part * 100}% of each payment. claude, voice: what was used, at list prices; voice is ElevenLabs, speaking and listening, and since ${PLAN.since} at least the day's part of its plan, $${PLAN.month} a month: the credits of the plan cost about as much as the list says, so the plan is not added to what was used. server: $${SERVER.month} a month ($${SERVER.was} before ${SERVER.since}), and since ${COPIES.since} $${COPIES.month} more for the nightly copies of the database at DigitalOcean Spaces. One euro counts as $${RATE}. Jev (TypeSafe), other subscriptions, advertising and income tax are not in it. An estimate, not the books. all_days_together: the same columns, without the day`,
           columns: ['day', 'payments', 'paid', 'vat', 'stripe', 'claude', 'voice', 'server', 'profit'],
           rows: known.map((d) => [d.day, ...sums(d)]), all_days_together: sums(total(known)),
         },
@@ -332,7 +332,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_updates: tool({
     title: 'What is new in the game', reads: true,
-    about: `The game's own news, as they stand at ${HOME}/nea: drafts first, then those that are out, the last one first. The start page names the last one, or the one that is pinned, and says how many more came out in the last 24 hours. Whoever is driving hears of a new one within half a minute, once the cab is empty. Today's headlines, which passengers talk about, are in get_news.`,
+    about: `The game's own news, as they stand at ${HOME}/nea: drafts first, then those that are out, the last one first. The start page names the last one, or the one that is pinned, and says how many more came out in the last 24 hours. Everybody who drives or waits in the queue, in every city, is told of a new one within seconds. Today's headlines, which passengers talk about, are in get_news.`,
     takes: z.strictObject({ page: Page }),
     async run({ page }) {
       const { list, ...rest } = part(await everyUpdate(), page, 30);
@@ -649,7 +649,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   save_update: tool({
     title: 'Tell players what is new', does: ['saveUpdate', 'sendUpdate'], ends: true,
-    about: `Writes a piece of the game's own news, or with an id changes one; what is left out stays as it is. A new one is a draft until out is true. Then it is at ${HOME}/nea and on the start page, and everybody who is driving is told its title: let it go only once the change itself is online. In Greek, formal plural, dry, and very short: this is no blog. The opening of the southern suburbs, for example, only says so and names the areas.`,
+    about: `Writes a piece of the game's own news, or with an id changes one; what is left out stays as it is. A new one is a draft until out is true. Then it is at ${HOME}/nea and on the start page, and everybody who drives or waits in the queue, in every city, is told its title within seconds, also with a passenger in the back; whoever comes within a week is told it then. News of a change goes out only once the change itself is online. A warning, such as that the game closes in five minutes, goes the same way, with all that matters in the title: take it back with out: false when it is over, and it goes from the screens at once. In Greek, formal plural, dry, and very short: this is no blog. The opening of the southern suburbs, for example, only says so and names the areas.`,
     takes: z.strictObject({
       id: Id.optional().describe('Of the one to change. Leave it out for a new one'), title: z.string().max(200).optional().describe(`What happened, in one line of up to ${LETTERS.title} letters. Needed for a new one`),
       text: z.string().max(5000).optional().describe(`Usually one to three short sentences, never more than ${LETTERS.text} letters. A link is [words](https://…), or [words](/odigos) for a page of our own`),

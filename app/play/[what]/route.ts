@@ -56,6 +56,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     if ((what === 'board' || what === 'ride') && (await limited('ride', player, req.headers, { paid: await held(player) }))) return Response.json({ error: 'enough' }, { status: 429 });
     if (what === 'beat') {
       const b = Beat.parse(q);
+      // the pages hear of what is new from the city by now, and those from before 26 Dec 2026 here: some stay open for days
       const [updates] = await Promise.all([told(), beat(player, b), b.log && keep(b.log, req.headers)]);
       return ok(updates.length ? { updates } : {});
     }

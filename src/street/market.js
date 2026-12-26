@@ -224,7 +224,7 @@ export class Market {
       for (const mesh of d.group.children) {
         const kind = mesh.isInstancedMesh ? V.material.indexOf(mesh.material) : -1;
         if (kind < 0) continue;
-        const M = mesh.instanceMatrix.array, blob = d.group.children[d.group.children.indexOf(mesh) + 1], lod = V.lods[kind], more = [...lod.groups].find((q) => q.mesh === mesh);
+        const M = mesh.instanceMatrix.array, blob = d.group.children[d.group.children.indexOf(mesh) + 1], lod = V.lods[kind] ?? V.lods[0] /* one for all kinds with the real cars */, more = [...lod.groups].find((q) => q.mesh === mesh);
         for (let i = 0; i < M.length; i += 16) {
           const x = M[i + 12] + ox, z = M[i + 14] + oz, hit = nav.nearest(x, z, 7, (e) => o.edges.has(e));
           if (hit && hit.d < hit.e.hw + 1.2) {
