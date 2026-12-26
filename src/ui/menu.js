@@ -1,14 +1,16 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { CITY } from '#here';
+import { LOOK } from '#look';
 import { FIRST, SIGNS, cameFrom, depart, onwards, passed, way } from '../cities/signs.js';
 import { called, driver } from '../game/driver.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
 import { fell, restarted } from '../level.js';
+import { sketch } from '../street/onward.js';
 import { CREST, bare, buttonList, cap, el, esc, euro, keyList } from './bits.js';
 import { put } from './cabs.js';
 import { codePage } from './code.js';
-import { buy, early, euros, till } from './pay.js';
+import { because, buy, early, euros, till } from './pay.js';
 import { Sheets } from './sheet.js';
 import { TOUCH } from './touch.js';
 import { DEAF, beforehand, chrome, elsewhere, leave, posted, sentWord } from './where.js';
@@ -60,7 +62,7 @@ function old({ money, stars, rank, spot }) {
     <p class="wipe">Ξεκινάτε από την αρχή. Η παλιά βάρδια σβήνεται μόλις πατήσετε το κουμπί.</p></div>`;
 }
 
-/** Where else one can drive: road signs over the street outside, one for each city. A link like any other: whoever wants it in a new tab gets it. The post, and the board behind it, stand in the street: street/onward.js. */
+/** Where else one can drive: road signs over the street outside, one for each city. A link like any other: whoever wants it in a new tab gets it. The post stands in the street: street/onward.js. */
 function signs() {
   const open = onwards(CITY.id, document.documentElement.dataset.cities);
   if (!open.length) return '';
@@ -97,13 +99,14 @@ export class Menu {
       <div class="city"><figure class="others" hidden><figcaption></figcaption><div class="athens"></div></figure></div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
     this.links = [...m.querySelectorAll('.signs a')];
-    this.links.forEach((a, k) => (a.onclick = (e) => {
+    this.links.forEach((a) => (a.onclick = (e) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;
       depart(CITY.id, a.dataset.city);
       a.classList.add('past'); // one drives under it, until the other page is there
-      hud.onAway?.(k), hud.onUse?.('to ' + a.dataset.city);
+      hud.onUse?.('to ' + a.dataset.city);
     }));
     hud.root.append(m);
+    if (this.links.length) this.sketch(), (this.sized = new ResizeObserver(() => this.sketch())), this.sized.observe(m), this.sized.observe(this.at('h1')); // the name grows when its letters have come
     this.sheets = new Sheets(hud.root, m, () => this.leave());
     this.need = this.at('.need');
     if (DEAF) this.at('.lead').after(this.need); // the first thing to know
@@ -212,8 +215,19 @@ export class Menu {
     if (matchMedia('(max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10)').matches) return null;
     return innerWidth > 720 ? Math.round(this.at('h1').getBoundingClientRect().right) : 0;
   }
-  /** Where the boards hang in the street, so that the links lie on them: { left, right, top, bottom, turn } in pixels of the picture, which is moved up on upright phones. */
+  /** The signs are there from the first moment, while the street is still a picture: where they will hang in it, and with their post drawn into it. */
+  sketch() {
+    const { room } = this, { boards, post } = room === null ? { boards: [], post: [] } : sketch(this.links.length, room, LOOK.lean), into = document.querySelector('#still .post');
+    this.hang(boards);
+    if (into) into.innerHTML = `<svg>${post.map(([dark, at]) => `<polygon${dark ? ' class="dark"' : ''} points="${at.map((p) => p.map((v) => v.toFixed(1)).join()).join(' ')}"/>`).join('')}</svg>`;
+  }
+  /** The street has come out, and says from now on where they are. */
   signs(at) {
+    this.sized?.disconnect();
+    this.hang(at);
+  }
+  /** at: { left, right, top, bottom, turn } for each, in pixels of the picture, which is moved up on upright phones. */
+  hang(at) {
     const up = matchMedia('(max-width: 720px) and (min-height: 521px)').matches ? innerHeight * 0.21 : 0, key = at.map((b) => Object.values(b).map((v) => v.toFixed(1))).join() + up;
     if (key === this.hung || this.links.some((a) => a.matches('.past'))) return;
     this.hung = key;
@@ -295,14 +309,15 @@ export class Menu {
     };
   }
   /** What one can buy from here, as tickets. Each grows into the page about it, which is fetched only now, with the one for paying behind it: whoever has nothing to buy never hears of them. */
-  offer({ passes, fine, paid, plain }) {
+  offer({ passes, fine, paid, plain, drove }) {
+    const shown = passes && (passes.find((p) => p.was) || passes[0]); // the page behind it has the other one too. Whoever has driven for two hours gets the month for less, and in the middle of a ride nobody reads of it
     const list = DEAF ? [] : [
-      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως.', price: passes[0].cents, hours: lasts(passes[0].hours) }, // the page behind it has the longer one
+      passes && { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: drove ? because(drove) : plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως.', price: shown.cents, was: shown.was, hours: lasts(shown.hours) },
       fine && { kind: 'fine', name: fine.name.replace(/^Ταρίφας /, ''), says: `${paid ? 'Από τώρα και' : passes ? 'Τα ίδια,' : 'Κουβέντα,'} ${fine.brief}.`, price: fine.cents, hours: `${paid ? '+' : ''}${lasts(fine.hours)}` },
     ].filter(Boolean), e = this.at('.offer'), into = e.lastChild;
     e.hidden = !list.length;
     into.className = 'tickets ' + (list.length === 1 ? 'one' : 'two');
-    into.innerHTML = list.map((t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${euros(t.price)}</strong><small>${t.hours}</small></em></button>`).join('');
+    into.innerHTML = list.map((t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${euros(t.price)}</strong><small>${t.was ? `<s>${euros(t.was)}</s>` : ''}${t.hours}</small></em></button>`).join('');
     if (!list.length) return;
     this.shop ??= import('./sale.js').catch(() => (this.shop = null)); // the next press tries again
     void this.shop.then(early);
