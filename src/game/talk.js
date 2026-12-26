@@ -285,7 +285,7 @@ export class Talk {
   async streets(who) {
     if (this.can.speak || this.named.has(who)) return;
     this.named.add(who);
-    const all = await fetch('prompts/streets?who=' + who).then((r) => r.json()).catch(() => (this.named.delete(who), []));
+    const all = await fetch(`prompts/streets?who=${who}&city=${CITY.id}`).then((r) => r.json()).catch(() => (this.named.delete(who), []));
     for (const [text, plain, id, secs] of all) this.g.sound.learn(who, text, { url: 'spoken/' + id, secs, raw: true, street: plain || true });
   }
   /** Somebody comes back from paying, or has opened the link of a code: from now on the pass is in this browser. */

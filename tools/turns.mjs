@@ -3,11 +3,13 @@
 // To be run again when the map gets new streets. What stays in the list keeps its recording.   usage: node tools/turns.mjs [how many] [shifts]
 // For the southern suburbs, lib/turns-south.json: what comes on top for whoever drives there.          node tools/turns.mjs south [how many] [shifts]
 // For the places where shifts start (server/spawns.ts), lib/turns-ring.json: what comes on top of both, the first ride before all others.   node tools/turns.mjs ring [how many] [shifts]
+// For another city, src/cities/<id>/turns.json: the one list that it has, and all of it comes with the game.                              CITY_ID=thessaloniki npx tsx tools/turns.mjs [how many] [shifts]
 import { readFileSync, writeFileSync } from 'node:fs';
+import { CITY } from '#here';
 import { SPAWNS } from '../server/spawns.ts';
 import { rnd } from './grid.mjs';
 
-const SOUTH = process.argv[2] === 'south', RING = process.argv[2] === 'ring', [MOST = RING ? 120 : 520, SHIFTS = SOUTH ? 1200 : RING ? 2000 : 6000] = process.argv.slice(SOUTH || RING ? 3 : 2).map(Number);
+const OWN = !!CITY.files, SOUTH = process.argv[2] === 'south', RING = process.argv[2] === 'ring', [MOST = RING ? 120 : 520, SHIFTS = SOUTH ? 1200 : RING ? 2000 : 6000] = process.argv.slice(SOUTH || RING ? 3 : 2).map(Number);
 const FIRST = 12; // so much more counts what is said on the first ride, with RING
 const RIDES = SOUTH ? [2, 3, 4, 5, 6] : [1, 1, 1, 1, 1, 3, 3, 3, 8, 8]; // on that many shifts. In the south the first is the way there
 Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') });
@@ -15,7 +17,7 @@ let n = 0;
 Math.random = () => rnd(++n, 7); // the same list every time
 const { Nav } = await import('../src/game/nav.js'), { Way } = await import('../src/game/way.js'), { Fares } = await import('../src/game/fares.js'), { unrecorded } = await import('../src/game/doors.js'), { both } = await import('../src/game/sheets.js'), { away } = await import('../src/game/south.js');
 const read = (f) => JSON.parse(readFileSync(new URL(`../${f}.json`, import.meta.url), 'utf8')), sheet = (n) => ({ graph: read(`public/${n}/graph`), places: read(`public/${n}/places`), stops: read(`public/${n}/stops`) });
-const { graph, places } = SOUTH || RING ? both(sheet('map'), sheet('south')) : sheet('map'), nav = new Nav().read(graph, places), had = new Set([...(SOUTH || RING ? read('lib/turns') : []), ...(RING ? read('lib/turns-south') : [])].map(([el]) => el));
+const { graph, places } = OWN ? (await import('./whole.mjs')).whole() : SOUTH || RING ? both(sheet('map'), sheet('south')) : sheet('map'), nav = new Nav().read(graph, places), had = new Set([...(SOUTH || RING ? read('lib/turns') : []), ...(RING ? read('lib/turns-south') : [])].map(([el]) => el));
 const known = nav.places.famous.filter((f) => !unrecorded(f[1])).map((f) => [f[0].split(',')[0], f[1], f[2] / 10, f[3] / 10]), ways = new Way(nav, known), count = new Map();
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -50,6 +52,6 @@ for (let k = 0; k < SHIFTS; k++) {
   }
 }
 const all = [...count].sort((a, b) => b[1][0] - a[1][0]), sum = (l) => l.reduce((s, [, [m]]) => s + m, 0), best = all.filter(([el]) => !had.has(el)).slice(0, MOST), lines = best.map(([el, [, en]]) => [el, en]);
-writeFileSync(new URL(`../lib/turns${SOUTH ? '-south' : RING ? '-ring' : ''}.json`, import.meta.url), `[\n${lines.map((l) => ' ' + JSON.stringify(l)).join(',\n')}\n]\n`);
+writeFileSync(new URL(OWN ? `../src/cities/${CITY.id}/turns.json` : `../lib/turns${SOUTH ? '-south' : RING ? '-ring' : ''}.json`, import.meta.url), `[\n${lines.map((l) => ' ' + JSON.stringify(l)).join(',\n')}\n]\n`);
 const before = sum(all.filter(([el]) => had.has(el)));
 console.log(`${best.length} of ${all.length} turns, ${Math.round(((before + sum(best)) / sum(all)) * 100)}% of what is said${SOUTH || RING ? `, ${Math.round((before / sum(all)) * 100)}% without them` : ''}, ${lines.reduce((s, [el, en]) => s + el.length * 4 + en.length, 0)} letters in all voices`);

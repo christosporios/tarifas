@@ -2,7 +2,7 @@ import { afar } from '@/lib/afar';
 import type { Range } from '@/lib/crowd';
 import { met, talk } from '@/lib/events';
 import { money } from '@/lib/money';
-import { daily, stats } from '@/lib/stats';
+import { byCity, daily, stats } from '@/lib/stats';
 import { FIRST } from '@/src/cities/signs.js';
 
 const FRESH = 60_000; // milliseconds
@@ -20,4 +20,4 @@ function kept<A extends (string | number | undefined)[], T>(ask: (...of: A) => P
   };
 }
 /** The sums over many days, which are much work and change little. Never what an admin can change. */
-export const sums = kept(stats), played = kept(daily), earned = kept(money), spoke = kept(talk), small = kept(met), spread = kept((days: Range, city: string = FIRST) => afar(days, city));
+export const sums = kept(stats), played = kept(daily), earned = kept(money), spoke = kept(talk), small = kept(met), apart = kept(byCity), spread = kept((days: Range, city: string = FIRST) => afar(days, city));

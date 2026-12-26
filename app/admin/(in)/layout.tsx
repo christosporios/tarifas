@@ -24,7 +24,7 @@ export default async function Inside({ children }: { children: React.ReactNode }
       </header>
       <Pages />
       <main className="page">{children}</main>
-      <Card />
+      <Card at={at} />
       {!!radio && <Listen city={at} />}
     </>
   );

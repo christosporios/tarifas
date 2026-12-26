@@ -130,15 +130,16 @@ test('the streets that come up most are recorded by name, and read the way peopl
   assert.deepEqual([(await streets('sloane'))[0].slice(0, 2), await streets('nobody')], [['Turn right onto 3rd of September.', 'turn right'], []]);
 });
 test('the streets of the southern suburbs came with the game, in every voice', async () => {
-  const { SOUTHERN, STREETS, streets } = await import('./streets'), { ways } = await import('./spoken'), { readdirSync, statSync } = await import('node:fs'), made: Record<string, number> = (await import('./turns-made.json')).default;
+  const { SOUTHERN, STREETS, streets } = await import('./streets'), { ways } = await import('./spoken'), { readdirSync, readFileSync, statSync } = await import('node:fs'), made: Record<string, number> = (await import('./turns-made.json')).default;
   const wanted = SOUTHERN.flatMap(ways), folder = new URL('../public/spoken/', import.meta.url), many = (who: string) => wanted.filter((w) => w.who === who).length;
   assert.deepEqual(SOUTHERN.map((l) => l.aloud ?? (l.el || l.en)).filter((t) => /[&΄'\d]|(^| )\p{Lu}\p{L}{0,2}\. |[α-ω][a-z]|[a-z][α-ω]/u.test(t)), []);
   assert.ok(SOUTHERN.length > 1000 && !SOUTHERN.some((l) => STREETS.some((s) => s.el === l.el && s.en === l.en))); // the server would pay for those
   // whoever adds a street brings its recordings along (tools/street-voices.ts), and leaves none that nobody hears
   const ids = wanted.map((w) => w.id).sort(), names = new Set(ids.map((id) => id + '.mp3')), places = Object.values(PLACES).flatMap((o) => Object.values(o).map(([id]) => id + '.mp3'));
   assert.deepEqual(Object.keys(made).sort(), ids);
-  const { BROUGHT } = await import('./spoken'), cities = Object.keys(BROUGHT).map((id) => id + '.mp3'); // tools/said.ts
-  assert.deepEqual(readdirSync(folder).sort(), [...names, ...places, ...cities].sort());
+  const { BROUGHT } = await import('./spoken'), { ELSEWHERE } = await import('./streets'), later = Object.keys(ELSEWHERE).flatMap((id) => Object.values(JSON.parse(readFileSync(new URL(`../src/cities/${id}/asked.json`, import.meta.url), 'utf8')) as typeof PLACES).flatMap((o) => Object.values(o).map(([clip]) => clip)));
+  const cities = [...Object.keys(BROUGHT), ...Object.values(ELSEWHERE).flatMap((c) => Object.keys(c.made)), ...later].map((id) => id + '.mp3'); // what the other cities say: tools/said.ts, and this same tool with their CITY_ID
+  assert.deepEqual(readdirSync(folder).sort(), [...new Set([...names, ...places, ...cities])].sort());
   assert.deepEqual(wanted.filter((w) => !(made[w.id] > 0.9 && made[w.id] < 1 + w.text.length * 0.09 && Math.abs(statSync(new URL(w.id + '.mp3', folder)).size / 5000 - made[w.id]) < 0.3)).map((w) => `${w.who}: ${w.text} ${made[w.id]}`), []); // 40 kbit/s
   for (const who of ['anna', 'sloane']) {
     const [first, ...more] = await streets(who); // the one that the test before this has recorded, and those of the south
