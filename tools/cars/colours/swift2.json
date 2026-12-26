@@ -1,0 +1,96 @@
+{
+ "id": "swift2",
+ "colours": [
+  {
+   "name": "Snow White",
+   "code": "ZTR",
+   "hex": "#eceeec",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.24,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2016-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Superior White",
+   "code": "26U",
+   "hex": "#eef0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.13,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Star Silver",
+   "code": "ZMU",
+   "hex": "#bbbec0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2016-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Premium Silver",
+   "code": "ZNC",
+   "hex": "#9ea3a5",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2016-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Super Black",
+   "code": "ZMV",
+   "hex": "#16171a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.14,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2016-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Mineral Grey",
+   "code": "ZMW",
+   "hex": "#5c5f60",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2016-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Bright Red",
+   "code": "ZCF",
+   "hex": "#b9141a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Ablaze Red",
+   "code": "ZRK",
+   "hex": "#96182a",
+   "finish": "pearl",
+   "years": "2011-2013",
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2016-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Boost Blue",
+   "code": "ZRZ",
+   "hex": "#1a5fae",
+   "finish": "pearl",
+   "years": "2011-2013",
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2023/07/2016-Suzuki-Swift-AUS.pdf; https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  },
+  {
+   "name": "Smoky Green",
+   "code": "ZRL",
+   "hex": "#93a89f",
+   "finish": "metallic",
+   "years": "2011-2013",
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/076/swift/2012.html"
+  }
+ ],
+ "note": "Names from the Australian brochure of 2016 and a European paint list for 2012, which gives the codes. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

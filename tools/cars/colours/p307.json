@@ -1,0 +1,114 @@
+{
+ "id": "p307",
+ "colours": [
+  {
+   "name": "Aluminium",
+   "code": "EZR",
+   "hex": "#c0c3c6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.36,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Bianca White",
+   "code": "EWP",
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Onyx Black",
+   "code": "EXY",
+   "hex": "#141517",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "China Blue",
+   "code": null,
+   "hex": "#1c3a72",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.11,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Mercury Grey",
+   "code": null,
+   "hex": "#8695a6",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Iron Grey",
+   "code": null,
+   "hex": "#525b64",
+   "finish": "metallic",
+   "years": "2005",
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Aegean Blue",
+   "code": null,
+   "hex": "#1a68ab",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Diablo Red",
+   "code": null,
+   "hex": "#a11b2a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Flamenco Red",
+   "code": null,
+   "hex": "#c5161f",
+   "finish": "solid",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Oakland Green",
+   "code": null,
+   "hex": "#1b6355",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Sahara Yellow",
+   "code": null,
+   "hex": "#bcaa42",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2003-Peugeot-307-UK.pdf"
+  },
+  {
+   "name": "Montebello Blue",
+   "code": null,
+   "hex": "#24498a",
+   "finish": "metallic",
+   "years": "2005",
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2005-Peugeot-307-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2003; the last two from that of 2005. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

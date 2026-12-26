@@ -1,0 +1,78 @@
+{
+ "id": "p208b",
+ "colours": [
+  {
+   "name": "Bianca White",
+   "code": "P0WP",
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.32,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  },
+  {
+   "name": "Cumulus Grey",
+   "code": "M0F4",
+   "hex": "#8b8f94",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  },
+  {
+   "name": "Nera Black",
+   "code": "M09V",
+   "hex": "#17181a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  },
+  {
+   "name": "Nimbus Grey",
+   "code": "M0VL",
+   "hex": "#5a5b5d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  },
+  {
+   "name": "Pearlescent White",
+   "code": "M6N9",
+   "hex": "#ededeb",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  },
+  {
+   "name": "Elixir Red",
+   "code": "M5VH",
+   "hex": "#a81420",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  },
+  {
+   "name": "Vertigo Blue",
+   "code": "M6SM",
+   "hex": "#1d66b0",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  },
+  {
+   "name": "Faro Yellow",
+   "code": "M02T",
+   "hex": "#e0ae1c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2020-Peugeot-208-Prices-Specs-UK.pdf"
+  }
+ ],
+ "note": "Colours and codes from the UK price list of 2020, confirmed by the guide of 2022. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

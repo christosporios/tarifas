@@ -1,0 +1,87 @@
+{
+ "id": "p208a",
+ "colours": [
+  {
+   "name": "Bianca White",
+   "code": "EWP",
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.36,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Aluminium",
+   "code": "EZR",
+   "hex": "#b7babe",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Shark Grey",
+   "code": null,
+   "hex": "#565b62",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Nera Black",
+   "code": null,
+   "hex": "#17181a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Rioja Red",
+   "code": null,
+   "hex": "#8d1d26",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Virtual Blue",
+   "code": null,
+   "hex": "#2a3f78",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Satin White",
+   "code": null,
+   "hex": "#ededea",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Spirit Grey",
+   "code": null,
+   "hex": "#9a9184",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  },
+  {
+   "name": "Rose Quartz",
+   "code": null,
+   "hex": "#a99597",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2014-Peugeot-208-Range-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK brochure of 2014. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

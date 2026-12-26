@@ -1,0 +1,105 @@
+{
+ "id": "qashqai1",
+ "colours": [
+  {
+   "name": "Blade Silver",
+   "code": "KY0",
+   "hex": "#c0c3c5",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.26,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Pearl Black",
+   "code": "Z11",
+   "hex": "#1a1b1d",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.2,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Urban Silver",
+   "code": "K54",
+   "hex": "#a6a9ab",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Arctic White",
+   "code": "326",
+   "hex": "#f0f1ef",
+   "finish": "solid",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Faded Denim",
+   "code": null,
+   "hex": "#5a6274",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Cayman Blue",
+   "code": "BW9",
+   "hex": "#1f2a48",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Caffe Latte",
+   "code": null,
+   "hex": "#b09c80",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Fired Iron",
+   "code": "A52",
+   "hex": "#a4422e",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Flame Red",
+   "code": "Z10",
+   "hex": "#b01f20",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Intense Blue",
+   "code": "BV4",
+   "hex": "#2453b8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf; https://xr793.com/wp-content/uploads/2022/10/2009-Nissan-Qashqai-UK.pdf"
+  },
+  {
+   "name": "Sandblast",
+   "code": null,
+   "hex": "#b9a878",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/10/2007-Nissan-QASHQAI-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK specification sheet of 2007 and the brochure of 2009. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

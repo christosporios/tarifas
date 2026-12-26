@@ -1,0 +1,105 @@
+{
+ "id": "astraj",
+ "colours": [
+  {
+   "name": "Sovereign Silver",
+   "code": null,
+   "hex": "#bcbec0",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.24,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Summit White",
+   "code": null,
+   "hex": "#f0f1ef",
+   "finish": "solid",
+   "years": "2012",
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Olympic White",
+   "code": null,
+   "hex": "#efefeb",
+   "finish": "solid",
+   "years": "2009-2011",
+   "share": 0.11,
+   "source": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/historical-brochures/discounted-models/astra-j/Astra_August_2010.pdf (search extract)"
+  },
+  {
+   "name": "Carbon Flash",
+   "code": null,
+   "hex": "#17181b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.16,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Technical Grey",
+   "code": null,
+   "hex": "#56585a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Silver Lake",
+   "code": null,
+   "hex": "#858d93",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.11,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Royal Blue",
+   "code": null,
+   "hex": "#1c2452",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Power Red",
+   "code": null,
+   "hex": "#b7141e",
+   "finish": "solid",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Waterworld",
+   "code": null,
+   "hex": "#1f4a6b",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Macadamia",
+   "code": null,
+   "hex": "#3f2a26",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  },
+  {
+   "name": "Seashell",
+   "code": null,
+   "hex": "#c5c2bd",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/11/2012-Vauxhall-Astra-Hatchback-Sports-Tourer-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK (Vauxhall) brochure of 2012; Olympic White, the earlier white, from an extract of the August 2010 brochure. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

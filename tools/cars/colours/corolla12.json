@@ -1,0 +1,105 @@
+{
+ "id": "corolla12",
+ "colours": [
+  {
+   "name": "Pure White",
+   "code": "040",
+   "hex": "#f1f2f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.27,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "White Pearl",
+   "code": "070",
+   "hex": "#ecece8",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Tyrol Silver",
+   "code": "1F7",
+   "hex": "#a9adb1",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Sterling Silver",
+   "code": "1J6",
+   "hex": "#a39f99",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Metal Stream",
+   "code": "1K0",
+   "hex": "#8f8c8a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Manhattan Grey",
+   "code": "1H5",
+   "hex": "#6a7076",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.08,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Satin Grey",
+   "code": "1K3",
+   "hex": "#55575d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf; photo"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "209",
+   "hex": "#16171a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.15,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Obsidian Blue",
+   "code": "8X8",
+   "hex": "#1a2236",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Denim Blue",
+   "code": "8U6",
+   "hex": "#2f6586",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  },
+  {
+   "name": "Scarlet Flare",
+   "code": "3U5",
+   "hex": "#a8161f",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2021-Toyota-Corolla-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2021; black roofs and the GR Sport grey left out. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

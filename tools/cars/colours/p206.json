@@ -1,0 +1,114 @@
+{
+ "id": "p206",
+ "colours": [
+  {
+   "name": "Aluminium",
+   "code": "EZR",
+   "hex": "#b2b6ba",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.34,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Bianca White",
+   "code": "EWP",
+   "hex": "#f0f0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.17,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Onyx Black",
+   "code": "EXY",
+   "hex": "#141517",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "China Blue",
+   "code": null,
+   "hex": "#1d2f5e",
+   "finish": "pearl",
+   "years": "2003-2005",
+   "share": 0.09,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Moonstone",
+   "code": null,
+   "hex": "#a9b6c4",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Iron Grey",
+   "code": null,
+   "hex": "#565c63",
+   "finish": "metallic",
+   "years": "2005-2009",
+   "share": 0.07,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Flamenco Red",
+   "code": null,
+   "hex": "#b9141d",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Aegean Blue",
+   "code": null,
+   "hex": "#1f66a8",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Montebello Blue",
+   "code": null,
+   "hex": "#2a4b86",
+   "finish": "metallic",
+   "years": "2005-2009",
+   "share": 0.02,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Diablo Red",
+   "code": null,
+   "hex": "#a01a28",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf; https://xr793.com/wp-content/uploads/2022/12/2006-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Amazon Green",
+   "code": null,
+   "hex": "#17584a",
+   "finish": "metallic",
+   "years": "2003-2005",
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf"
+  },
+  {
+   "name": "Sahara Yellow",
+   "code": null,
+   "hex": "#b4a83a",
+   "finish": "metallic",
+   "years": "2003-2005",
+   "share": 0.01,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2004-Peugeot-206-UK.pdf"
+  }
+ ],
+ "note": "Colours from the UK brochures of 2004 and 2006. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

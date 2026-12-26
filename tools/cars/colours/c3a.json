@@ -1,0 +1,105 @@
+{
+ "id": "c3a",
+ "colours": [
+  {
+   "name": "Aluminium Grey",
+   "code": "EZR",
+   "hex": "#b9bdc1",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.32,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Banquise White",
+   "code": "EWP",
+   "hex": "#eef0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.24,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Lucia Blue",
+   "code": "KMY",
+   "hex": "#8fb1b8",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Ardent Red",
+   "code": "KJF",
+   "hex": "#ad1218",
+   "finish": "solid",
+   "years": null,
+   "share": 0.08,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Black",
+   "code": "EXY",
+   "hex": "#16171a",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Iridis Grey",
+   "code": "KTC",
+   "hex": "#7b7f8c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html; photo"
+  },
+  {
+   "name": "Iron Grey",
+   "code": "EZW",
+   "hex": "#68747c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Lucifer Red",
+   "code": "EKQ",
+   "hex": "#8f1a28",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html; photo"
+  },
+  {
+   "name": "Bivouac Sand",
+   "code": "KDD",
+   "hex": "#a3947d",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Oriental Blue",
+   "code": "KPU",
+   "hex": "#16335c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  },
+  {
+   "name": "Lenz Green",
+   "code": "KSY",
+   "hex": "#a3a171",
+   "finish": "metallic",
+   "years": "2005-2007",
+   "share": 0.01,
+   "source": "https://www.paintcolourchart.com/cars/010/c3/2007.html"
+  }
+ ],
+ "note": "Names and codes from a European paint list for 2007; hex from its swatches and our photos. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

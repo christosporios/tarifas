@@ -1,0 +1,105 @@
+{
+ "id": "octavia4",
+ "colours": [
+  {
+   "name": "Candy White",
+   "code": "9P9P",
+   "hex": "#f1f1ec",
+   "finish": "solid",
+   "years": null,
+   "share": 0.3,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg"
+  },
+  {
+   "name": "Moon White",
+   "code": "2Y2Y",
+   "hex": "#e2e5e7",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg; https://xr793.com/wp-content/uploads/2021/12/2021-Skoda-Octavia.pdf"
+  },
+  {
+   "name": "Brilliant Silver",
+   "code": "8E8E",
+   "hex": "#b0b2b5",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg; https://xr793.com/wp-content/uploads/2021/12/2021-Skoda-Octavia.pdf"
+  },
+  {
+   "name": "Graphite Grey",
+   "code": null,
+   "hex": "#4d5155",
+   "finish": "metallic",
+   "years": "2021-",
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2021/12/2021-Skoda-Octavia.pdf"
+  },
+  {
+   "name": "Quartz Grey",
+   "code": null,
+   "hex": "#60676c",
+   "finish": "metallic",
+   "years": "2020-2021",
+   "share": 0.06,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg"
+  },
+  {
+   "name": "Black Magic",
+   "code": "1Z1Z",
+   "hex": "#17181a",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.13,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg; https://xr793.com/wp-content/uploads/2021/12/2021-Skoda-Octavia.pdf"
+  },
+  {
+   "name": "Race Blue",
+   "code": "8X8X",
+   "hex": "#1b57b4",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg; https://xr793.com/wp-content/uploads/2021/12/2021-Skoda-Octavia.pdf"
+  },
+  {
+   "name": "Energy Blue",
+   "code": "K4K4",
+   "hex": "#1c4596",
+   "finish": "solid",
+   "years": null,
+   "share": 0.03,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg; https://xr793.com/wp-content/uploads/2021/12/2021-Skoda-Octavia.pdf"
+  },
+  {
+   "name": "Lava Blue",
+   "code": null,
+   "hex": "#2c5478",
+   "finish": "metallic",
+   "years": "2020-2021",
+   "share": 0.02,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg"
+  },
+  {
+   "name": "Velvet Red",
+   "code": "K1K1",
+   "hex": "#961720",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg; https://xr793.com/wp-content/uploads/2021/12/2021-Skoda-Octavia.pdf"
+  },
+  {
+   "name": "Titan Blue",
+   "code": null,
+   "hex": "#5b8296",
+   "finish": "metallic",
+   "years": "2020-2021",
+   "share": 0.01,
+   "source": "https://cdn.skoda-storyboard.com/2020/03/OCTAVIA_EN_Body_colours.jpg"
+  }
+ ],
+ "note": "Colours from the maker's launch infographic (2020); Graphite Grey and Petrol Blue from the UK brochure of 2021. Taxi yellow and the vRS-only green left out. Codes are from memory where given. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

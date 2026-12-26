@@ -1,0 +1,87 @@
+{
+ "id": "yaris2",
+ "colours": [
+  {
+   "name": "Crystal Silver",
+   "code": "1E7",
+   "hex": "#b3b7ba",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.26,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Yaris-UK.pdf; https://www.paintcolourchart.com/cars/082/yaris/2010.html"
+  },
+  {
+   "name": "Polar White",
+   "code": "068",
+   "hex": "#eef0ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.21,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2010.html"
+  },
+  {
+   "name": "Eclipse Black",
+   "code": "209",
+   "hex": "#17181b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Yaris-UK.pdf; https://www.paintcolourchart.com/cars/082/yaris/2010.html"
+  },
+  {
+   "name": "Decuma Grey",
+   "code": "1G3",
+   "hex": "#55575b",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.12,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Yaris-UK.pdf; https://www.paintcolourchart.com/cars/082/yaris/2010.html"
+  },
+  {
+   "name": "Venetian Silver",
+   "code": "1F8",
+   "hex": "#94999c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Yaris-UK.pdf; https://www.paintcolourchart.com/cars/082/yaris/2010.html"
+  },
+  {
+   "name": "Chilli Red",
+   "code": "3P0",
+   "hex": "#bb151d",
+   "finish": "solid",
+   "years": null,
+   "share": 0.1,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Yaris-UK.pdf; https://www.paintcolourchart.com/cars/082/yaris/2010.html"
+  },
+  {
+   "name": "Carlo Blue",
+   "code": "8P4",
+   "hex": "#1c4a96",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Yaris-UK.pdf; https://www.paintcolourchart.com/cars/082/yaris/2010.html"
+  },
+  {
+   "name": "Light Blue",
+   "code": "8S9",
+   "hex": "#8fb0c4",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.04,
+   "source": "https://www.paintcolourchart.com/cars/082/yaris/2010.html; specs"
+  },
+  {
+   "name": "Twilight Blue",
+   "code": "8S5",
+   "hex": "#44586a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.03,
+   "source": "https://xr793.com/wp-content/uploads/2022/12/2010-Toyota-Yaris-UK.pdf"
+  }
+ ],
+ "note": "Names and codes from the UK brochure of 2010; Polar White from a European paint list for 2010. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

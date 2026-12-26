@@ -1,0 +1,60 @@
+{
+ "id": "c3d",
+ "colours": [
+  {
+   "name": "Polar White",
+   "code": null,
+   "hex": "#f0f1f0",
+   "finish": "solid",
+   "years": null,
+   "share": 0.38,
+   "source": "https://www.media.stellantis.com/uk-en/citroen/press/citroen-announces-pricing-and-specifications-for-new-c3"
+  },
+  {
+   "name": "Mercury Grey",
+   "code": null,
+   "hex": "#74787c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.2,
+   "source": "https://www.media.stellantis.com/uk-en/citroen/press/citroen-announces-pricing-and-specifications-for-new-c3; photo"
+  },
+  {
+   "name": "Perla Nera Black",
+   "code": null,
+   "hex": "#17181a",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.17,
+   "source": "https://www.media.stellantis.com/uk-en/citroen/press/citroen-announces-pricing-and-specifications-for-new-c3"
+  },
+  {
+   "name": "Monte Carlo Blue",
+   "code": null,
+   "hex": "#a9c2cf",
+   "finish": "solid",
+   "years": null,
+   "share": 0.09,
+   "source": "https://www.media.stellantis.com/uk-en/citroen/press/citroen-announces-pricing-and-specifications-for-new-c3"
+  },
+  {
+   "name": "Elixir Red",
+   "code": null,
+   "hex": "#a51522",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.1,
+   "source": "https://www.media.stellantis.com/uk-en/citroen/press/citroen-announces-pricing-and-specifications-for-new-c3"
+  },
+  {
+   "name": "Bright Blue",
+   "code": null,
+   "hex": "#2262ae",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.media.stellantis.com/uk-en/citroen/press/citroen-announces-pricing-and-specifications-for-new-c3"
+  }
+ ],
+ "note": "Six colours of the UK launch press release, also in our specs; the white or black roof left out. Hex estimated from photographs. Shares are an estimate; hex values are estimates from brochure swatches or photographs unless said otherwise."
+}

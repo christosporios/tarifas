@@ -10,7 +10,7 @@ import { LampLight } from './lamplight.js';
 import { Lod, STRIDE } from './lod.js';
 import { NEW } from '../look.js';
 import { LEAN, SMALL } from '../level.js';
-import { paintOf } from '../actors/vehicles.js';
+import { parkedPaint } from '../actors/vehicles.js';
 import { COP } from './grounds.js';
 import { ambient } from './ambient.js';
 import { arriving, load, whole } from '../files.js';
@@ -658,7 +658,7 @@ export class City {
     if (!n) return;
     const mesh = new THREE.InstancedMesh(this.box, this.m.gloss, 0), tint = new Float32Array(n * 3);
     let q = 0;
-    count.forEach((many, kind) => { for (let i = 0; i < many; i++) (AFAR[kind] ?? (ids[i] === COP ? WHITE : paintOf(ids[i]))).toArray(tint, q++ * 3); });
+    count.forEach((many, kind) => { for (let i = 0; i < many; i++) (AFAR[kind] ?? (ids[i] === COP ? WHITE : parkedPaint(ids[i]))).toArray(tint, q++ * 3); });
     const once = (a, n) => new THREE.InstancedBufferAttribute(a, n).onUpload(function () { this.array = null; });
     mesh.instanceMatrix = once(boxes, 16);
     mesh.instanceColor = once(tint, 3);
