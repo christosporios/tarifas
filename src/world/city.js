@@ -29,7 +29,8 @@ import { buildMaterial } from './build.js';
 
 /** Who builds the pieces. They are asked for as soon as the page runs, before the files: only the browser can fetch them, and where a connection falls silent it goes on waiting
     for half a minute, while files.js takes another one. */
-const hands = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 4)) }, () => {
+const hands = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 4)) }, start);
+function start() {
   const h = {};
   try {
     h.W = CITY.worker();
@@ -38,7 +39,7 @@ const hands = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareCo
     h.why = e.message;
   }
   return h;
-});
+}
 
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 /** The same, for what nobody reads again once the graphics card has it. */
@@ -183,41 +184,60 @@ export class City {
   }
 
   // ---------------------------------------------------------------- who builds the pieces
-  hire({ W, why }) {
+  /** again: in the place of one whose connection broke. It counts once it is there. */
+  hire({ W, why }, again) {
     const w = { W, asked: new Map(), most: 3 };
-    this.workers.push(w);
+    if (!again) this.workers.push(w);
     if (why) return this.fire(w, why);
     W.onmessage = (e) => this.hear(w, e.data);
-    W.onerror = (e) => (w.up ? this.onMissed?.(`worker: ${e.message}`) : this.fire(w, e.message || 'did not load'));
+    W.onerror = (e) => {
+      if (w.up) this.onMissed?.(`worker: ${e.message}`);
+      else if (this.workers.includes(w)) this.fire(w, e.message || 'did not load');
+      else if (!again) setTimeout(() => this.hire(start(), true), 5e3);
+    };
     w.say = (m) => W.postMessage(m);
     w.say(this.first);
     // the page may have been busy all this time, with the answer waiting: one more moment
     setTimeout(() => setTimeout(() => w.up || this.fire(w, 'silent'), 1000), 20e3);
   }
-  /** It never started: some blockers do not let a page have workers. What it was asked for goes to the others, and if there are none the page builds the city by itself. That is slower, but there is a city. */
+  /** It never started: some blockers do not let a page have workers. What it was asked for goes to the others, and if there are none the page builds the city by itself. That is slower, but there is a city.
+      One that is only silent may still be coming over a slow line: it is not stopped, or all that it has loaded is lost. */
   fire(w, why) {
     if (!this.workers.includes(w)) return;
-    this.workers.splice(this.workers.indexOf(w), 1);
-    w.W?.terminate();
+    if (why !== 'silent') w.W?.terminate();
     this.onMissed?.(`worker: ${why}`);
+    this.workers.splice(this.workers.indexOf(w), 1);
     for (const a of w.asked.values()) this.again(a);
+    w.asked.clear();
     if (!this.workers.length) this.self ??= this.alone();
   }
-  async alone() {
-    try {
-      const { work } = await CITY.alone(), w = { asked: new Map(), most: 1 };
-      w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
-      w.say(this.first);
-      if (this.south) w.say(this.south.message);
-      if (this.letters) w.say(this.letters);
-      this.workers.push(w);
-    } catch (e) {
-      this.onMissed?.(`no workers: ${e.message}`);
+  /** It has come after all, and hears what it has missed. The page finishes what it has begun, and has better things to do from then on. */
+  late(w) {
+    for (const o of this.workers) if (o.page) o.most = 0;
+    w.say(this.south?.message ?? { type: 'south' });
+    if (this.letters) w.say(this.letters);
+    this.workers.push(w);
+  }
+  /** Over and over: without anybody who builds it the start would never end. */
+  async alone(wait = 3e3) {
+    for (; !this.workers.length; wait = Math.min(2 * wait, 30e3)) {
+      try {
+        const { work } = await CITY.alone(), w = { page: true, asked: new Map(), most: 1 };
+        if (this.workers.length) return;
+        w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
+        w.say(this.first);
+        if (this.south) w.say(this.south.message);
+        if (this.letters) w.say(this.letters);
+        this.workers.push(w);
+      } catch (e) {
+        this.onMissed?.(`no workers: ${e.message}`);
+        await new Promise((ok) => setTimeout(ok, wait));
+      }
     }
   }
   hear(w, m) {
-    if (m.up) return (w.up = true);
-    w.asked.delete(m.type + m.i + '_' + m.j);
+    if (m.up) return (w.up = true), this.workers.includes(w) || this.late(w);
+    if (!w.asked.delete(m.type + m.i + '_' + m.j)) return; // somebody else was asked for it meanwhile
     if (m.from !== this.exists.get(m.i + '_' + m.j)) return; // from the other sheet
     if (m.error) this.missed(m);
     else this.ready.push(m);
@@ -381,8 +401,8 @@ export class City {
     if (c && this.chunks.get(k) === c && c[type] === 'loading') type === 'base' ? this.chunks.delete(k) : (c.detail = undefined);
   }
   request(i, j, type, c) {
-    const w = this.workers.reduce((a, b) => (a && a.asked.size <= b.asked.size ? a : b), null);
-    if (!w || w.asked.size >= w.most) return false;
+    const w = this.workers.reduce((a, b) => (b.asked.size >= b.most || (a && a.asked.size <= b.asked.size) ? a : b), null);
+    if (!w) return false;
     w.asked.set(type + i + '_' + j, { i, j, type, c });
     c[type] = 'loading';
     w.say({ type, i, j, from: this.exists.get(i + '_' + j), way: arriving.way });
