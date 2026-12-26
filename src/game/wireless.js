@@ -339,8 +339,7 @@ export default class Wireless {
       else if (this.theirs) this.click(0.18, this.left), this.heard();
       this.theirs = null;
       this.spoken(m.late || 0);
-    } else if (this.asking) {
-      if (m.licence !== this.seat.number) return this.drop(), (this.theirs = m.licence), this.show();
+    } else if (this.asking && m.licence === this.seat.number) {
       this.asking = false;
       this.mine = performance.now();
       this.fine = !!m.fine;
@@ -348,9 +347,10 @@ export default class Wireless {
       this.kept = [];
       if (this.gone) return void this.release(); // they had let go already
     } else if (m.licence !== this.seat.number || !this.seat.started) {
+      if (this.asking) this.drop(); // somebody was quicker: `busy` is on its way, and makes a noise of its own
+      else this.click(0.1);
       this.theirs = m.licence;
       this.speaker?.fresh(m.late);
-      this.click(0.1);
     }
     this.show();
   }

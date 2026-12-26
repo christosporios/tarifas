@@ -113,7 +113,7 @@ export class Queue {
   }
   /** Somebody comes on. What the ones before needed counts, but less each time. theirs: the longest pause between two pieces of this one lately, in milliseconds, says the city: a slow computer, or their own line. */
   fresh(theirs = 0) {
-    this.need *= 0.9;
+    this.need = Math.min(MOST, this.need) * 0.9; // a line that was gone for a minute says nothing about the next hour
     this.theirs = Math.max(0, theirs - 100) / 1000; // a piece is 100 long
     this.due = Infinity; // when the next piece would be here if all took as long as the quickest
     this.holes = this.silent = 0; // where nothing was left to play, and seconds of that
