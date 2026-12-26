@@ -174,6 +174,8 @@ test('the first page and what the new pages show: today beside yesterday, what h
   assert.deepEqual([sold.by_pass.rows, sold.buyers, sold.played_before_paying.payments, sold.payments.rows.map((r: unknown[]) => r.slice(1)), sold.while_somebody_queued.payments, sold.while_nobody_queued.payments, sold.queues.rows], [[['older', 1, 3]], { players_in_these_days: 1, players_ever: 1, of_them_more_than_once: 0 }, [0, 0, 1, 0], [[3, 'older', 30, false]], 0, 1, []]);
   assert.deepEqual([wireless.by_day.columns.length, wireless.by_day.rows[0].length, in_the_city.columns.length, in_the_city.rows[0].length], [5, 5, 5, 5]);
   assert.deepEqual([(await good('get_stats', { days: 7, players_city: 'thessaloniki' })).who_comes.these_days.players, (await good('get_stats', { days: 7, players_city: 'athens' })).who_comes.only_in], [0, 'athens']);
+  const first = (await good('get_stats', { days: 7, top_players_by: 'rides' })).top_players;
+  assert.deepEqual([first.by, first.columns.length, first.rows.map((r: unknown[]) => r.slice(0, 8)), (await good('get_stats', { days: 7 })).top_players.by], ['rides', 9, [['00000000', 1, 3, 3, 0.5, 3, [], 'bought']], 'hours']);
 
   const { today } = await good('get_city');
   assert.deepEqual(today, { players: 1, new_players: 1, also_drove_in_another_city: 0, hours: 0.5, paid_rides: 3, median_minutes_of_a_shift: 10, waited_in_the_queue: 0, median_minutes_waited: null, longest_minutes_waited: null, promised_waiting_time_was_right: 0 });
@@ -359,6 +361,7 @@ test('what drivers said on the radio, and what came of it', async () => {
   const { strikes_by_driver: by } = await good('read_wireless'), look = async (o: object) => (await good('search_wireless', o)).from_players.map((t: Got) => t.said);
   assert.deepEqual([by.drivers, by.got_another_one, by.list[0].driver, by.list[0].strikes.length, by.list[0].fine_lines_since_the_first], [1, 0, '11111111', 1, 0]);
   assert.deepEqual([await look({ text: 'ΚΑΚΟ' }), await look({ driver: '00000000' }), await look({ only: 'strikes' }), await look({ around: one.id }), await look({ at: one.at }), await look({ text: 'τίποτα' })], [['κάτι κακό'], [LINE], ['κάτι κακό'], ['κάτι κακό', LINE], ['κάτι κακό', LINE], []]);
+  assert.deepEqual([await look({ minutes: 90 }), await look({ minutes: 150 }), await look({ minutes: 90, text: 'κακό' })], [[LINE], [LINE, 'κάτι κακό'], []]);
   assert.equal((await good('search_wireless', { around: one.id })).from_players[0].this_is_the_strike, true);
   await bad('search_wireless', { at: '2020-01-01 10:00' }, /σβηστεί/), await bad('search_wireless', { at: 'χθες' }, /Η ώρα/), await bad('search_wireless', { around: ME }, /Δεν υπάρχει/);
   await good('forgive_strike', { id: one.id });
