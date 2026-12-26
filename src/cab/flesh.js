@@ -5,7 +5,7 @@ import { early, load, sure } from '../files.js';
 import { SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
 
-const SHAPE = new URL('./hand/shape.bin', import.meta.url);
+export const SHAPE = new URL('./hand/shape.bin', import.meta.url); // the cab is not built without it: it has to come before the cars and the photos, 20 MB on a computer
 const PICTURES = SMALL // the colours; and its slopes, with how rough it is
   ? { man: [new URL('./hand/man-1024.avif', import.meta.url), new URL('./hand/man-relief-1024.avif', import.meta.url)], woman: [new URL('./hand/woman-1024.avif', import.meta.url), new URL('./hand/woman-relief-1024.avif', import.meta.url)] }
   : { man: [new URL('./hand/man.avif', import.meta.url), new URL('./hand/man-relief.avif', import.meta.url)], woman: [new URL('./hand/woman.avif', import.meta.url), new URL('./hand/woman-relief.avif', import.meta.url)] };
@@ -83,8 +83,8 @@ export function skinned({ faces, uv, places, weights }) {
 }
 
 const pictures = (woman) => PICTURES[woman ? 'woman' : 'man'];
-/** To be asked for as soon as the page is there. woman: null for a driver who has the hands of before. */
-export const soon = (woman) => early([SHAPE, ...(woman === null ? [] : pictures(woman))]);
+/** To be asked for as soon as the page is there, after its shape. woman: null for a driver who has the hands of before. */
+export const soon = (woman) => early(woman === null ? [] : pictures(woman));
 /** The hand, for fingers.js: with where its nails are and where rings go. plain: a quarter of its triangles, for whoever is further off. */
 export const arrives = () => load(SHAPE, 'arrayBuffer', (b) => {
   const plain = unpack(b), { rest, nails, rings } = plain;

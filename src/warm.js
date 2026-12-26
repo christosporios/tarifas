@@ -3,7 +3,7 @@
 // And everything goes to the card in small lots, each finished before the next. The first full picture used to bring
 // every shape of the city at once, sixty megabytes, and a third of the iPads took their graphics back within a second of it.
 import * as THREE from 'three';
-import { SMALL } from './level.js';
+import { APPLE, SMALL } from './level.js';
 import { breathe } from './breathe.js';
 import { quads } from './picture/quad.js';
 
@@ -220,9 +220,41 @@ async function give(renderer, t) {
   if (owed > LOT) (owed = 0), await done(renderer.getContext());
 }
 
-/** Large pictures, as soon as they are finished: until the card has them they lie in the page's own memory, a hundred megabytes on a phone, and that while everything else is being made. */
+/** Until the card has taken what it was given last. Not `done`: here it may well say nothing for ten seconds, and that means no harm. */
+async function taken(gl) {
+  const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  for (const end = performance.now() + LONG; mark && !gl.isContextLost() && performance.now() < end; ) {
+    await breath(8);
+    if (gl.clientWaitSync(mark, 0, 0) !== gl.TIMEOUT_EXPIRED) break;
+  }
+  gl.deleteSync(mark);
+}
+
+/** Large pictures, as soon as they are finished: until the card has them they lie in the page's own memory, a hundred megabytes on a phone, and that while everything else is being made.
+    One layer after the other, and each only when the card has taken the one before: while it makes shaders it takes nothing, and the page would stand still until all of them are there. */
 export async function handEarly(renderer, large) {
-  for (const some of large) for (const t of (await some) ?? []) sent.add(t), await breathe(), renderer.initTexture(t), await breath(30);
+  const gl = renderer.getContext();
+  for (const some of large) for (const t of (await some) ?? []) {
+    sent.add(t);
+    await breathe();
+    if (APPLE || !t.isDataArrayTexture) { // there the shaders come afterwards
+      renderer.initTexture(t), await breath(30);
+      continue;
+    }
+    const { width, height, depth } = t.image, lot = Math.max(1, Math.floor(4e6 / (width * height * 4))), finished = t.onUpdate;
+    (t.onUpdate = null), (t.mipmapsAutoUpdate = false); // both once, at the end
+    for (let l = 0; l < depth; await taken(gl)) {
+      for (const end = Math.min(depth, l + lot); l < end; l++) t.addLayerUpdate(l);
+      t.needsUpdate = true;
+      renderer.initTexture(t);
+    }
+    renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    renderer.state.unbindTexture();
+    finished?.(t);
+    await taken(gl);
+  }
 }
 
 /** Shapes and pictures the card does not have yet, drawn where nobody sees them. */

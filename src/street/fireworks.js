@@ -48,7 +48,7 @@ export class Fireworks {
           } else if (F.w < 0.) { // on the way up: a spark with a short tail
             float t = 1. + (F.w - info.y * .3) / T.w; t = clamp(t, 0., 1.);
             p = mix(F.xyz, T.xyz, 1. - (1. - t) * (1. - t)) + d * .5;
-            lit = info.w < .05 && F.w > -T.w ? (1. - info.y) * 1.4 : 0.; size = 1.8;
+            lit = info.w < .05 && F.w > -T.w ? (1. - info.y) * .3 : 0.; size = 1.8; // a dozen of them lie on one another
             vC = vec4(vec3(1., .74, .4), 0.);
           } else {
             float speed = .86 + .14 * w, k = 1.5, g = 9.;
@@ -64,6 +64,8 @@ export class Fireworks {
             if (kind == 4.) c = mix(c, vec3(1., .95, .8), .8 * smoothstep(.7, 1.1, F.w) * step(.6, w));
             vC = vec4(mix(c, vec3(1.), .8 * smoothstep(.2, 0., F.w)), 0.);
             size = 1.9 + .8 * w + 5. * smoothstep(.12, 0., F.w);
+            // at first all of them are on one spot, a thousand lights in one: each is dimmer until they are apart, or the eye closes to that corner and a dark box stands round the burst (squint in view.js)
+            float apart = 1. - exp(-k * F.w); lit *= clamp(apart * apart * 6., .004, 1.);
           }
           vec4 v = viewMatrix * vec4(p, 1.);
           gl_Position = projectionMatrix * v;

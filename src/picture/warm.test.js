@@ -9,7 +9,7 @@ globalThis.MessageChannel = class {
   port1 = {};
   port2 = { postMessage: () => setImmediate(() => this.port1.onmessage()) };
 };
-const { ahead, foremost } = await import('../warm.js'), { Quad, quads } = await import('./quad.js');
+const { ahead, foremost, handEarly } = await import('../warm.js'), { Quad, quads } = await import('./quad.js');
 
 test('the shaders of a scene are asked for once, at the right target, and what comes later by itself', async () => {
   const scene = new THREE.Scene(), camera = new THREE.Camera(), target = {}, asked = [];
@@ -88,4 +88,21 @@ test('while nobody sees the picture there is nothing of it but a dot, whatever t
   v.rest(true), v.rest(true), v.resize();
   assert.deepEqual(made.splice(0), [[8, 8], [8, 8, 8, 8]]);
   v.rest(false), assert.deepEqual(made, whole, 'and then all of it again');
+});
+
+test('a large picture goes to the card layer by layer, the next one when the last was taken, and is let go at the end', async () => {
+  const N = 1024, t = new THREE.DataArrayTexture(new Uint8Array(N * N * 4 * 3), N, N, 3), did = [];
+  let busy = 3; // so many times the card says that it is not through
+  const gl = {
+    TIMEOUT_EXPIRED: 1, fenceSync: () => ({}), flush() {}, deleteSync() {}, isContextLost: () => false,
+    clientWaitSync: () => (busy-- > 0 ? 1 : (did.push('taken'), 0)), generateMipmap: () => did.push('smaller ones'),
+  };
+  const renderer = {
+    getContext: () => gl, state: { bindTexture: (kind, x) => did.push(x), unbindTexture() {} }, properties: { get: () => ({ __webglTexture: 'its own' }) },
+    initTexture(x) { did.push([...x.layerUpdates]), x.clearLayerUpdates(), x.onUpdate?.(x); },
+  };
+  t.generateMipmaps = true, t.onUpdate = () => did.push('let go');
+  await handEarly(renderer, [null, Promise.resolve([t])]);
+  assert.deepEqual(did, [[0], 'taken', [1], 'taken', [2], 'taken', 'its own', 'smaller ones', 'let go', 'taken']);
+  assert.equal(t.mipmapsAutoUpdate, false, 'or the smaller ones are made after every layer');
 });
