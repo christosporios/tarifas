@@ -3,7 +3,8 @@
 // Writes src/cities/<id>/avenues-map.js; src/world/avenues.js and cinema.js put it into the pieces of the map as they come in.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHUNK, toX, toZ, X0, Z0 } from './geo.mjs';
+import { CENTRE, CHUNK, SOUTH, toX, toZ, X0, Z0 } from './geo.mjs';
+import { CELL } from './grid.mjs';
 import { SHEETS } from '../src/game/sheets.js';
 import { liftAt } from '../src/game/decks.js';
 import { PLACE } from './cities/index.mjs';
@@ -108,6 +109,52 @@ export function ways(nav) {
   }
   return out;
 }
+// Where an avenue leaves the map: so many metres before that whoever drives there is told, on boards at the kerb. In the centre they stop a little before the edge.
+const TOLD = 110, NEAR = 260, STRAIGHT = 40; // NEAR: metres from there to the edge at most. STRAIGHT: degrees, what still is the same road behind a junction
+const SIDES = [CENTRE, SOUTH].filter(Boolean).map(({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL]), mapped = (x, z, by = 0) => SIDES.some(([w, n, e, s]) => x >= w + by && x <= e - by && z >= n + by && z <= s - by);
+/** [x, z of the board in dm, the way of those who read it in thousandths of a radian]. One at the right kerb, and where nobody comes the other way one at the left too. */
+export function ends(nav) {
+  const out = new Map(), streets = nav.edges.filter((e) => e && e.cls <= 5);
+  /** Is there room for two legs, on the ground and in no other street? */
+  const fits = (e, s, x, z) => (!e.up || abs(liftAt(e, s)) < 0.3) && !streets.some((q) => q !== e && q.pts.some(([a, b]) => hypot(a - x, b - z) < q.len + 20) && (({ d } = {}) => d < q.hw + 0.4)(nav.nearest(x, z, 12, (o) => o === q) || {}));
+  /** Back along the road from d metres on a street, as whoever drives there came. */
+  const back = (e, dir, d, left, seen) => {
+    if (d >= left) {
+      for (const side of e.one ? [1, -1] : [1]) for (const more of [0, 12, -12, 24, -24, 36, -36, 48]) {
+        const s = d - left - more;
+        if (s < 0 || s > e.len) continue;
+        const [x, z, u, v] = nav.at(e, s, dir), at = [x - v * (e.hw + 0.9) * side, z + u * (e.hw + 0.9) * side];
+        if (!fits(e, dir > 0 ? s : e.len - s, ...at)) continue;
+        out.set(spot(...at), [...at.map((q) => round(q * 10)), round(atan2(v, u) * 1000)]);
+        break;
+      }
+      return;
+    }
+    const [, , u, v] = nav.at(e, 1, dir), node = dir > 0 ? e.a : e.b;
+    if (seen.has(node)) return;
+    seen.add(node);
+    for (const q of nav.edges) {
+      if (!q || q === e || q.cls > 2) continue;
+      for (const way of q.one ? [1] : [1, -1]) {
+        if ((way > 0 ? q.b : q.a) !== node) continue;
+        const [, , p, w] = nav.at(q, q.len - 1, way);
+        if ((abs(atan2(p * v - w * u, p * u + w * v)) * 180) / Math.PI < STRAIGHT) back(q, way, q.len, left - d, seen);
+      }
+    }
+  };
+  for (const e of nav.edges) {
+    if (!e || e.cls > 2) continue;
+    for (const dir of e.one ? [1] : [1, -1]) {
+      for (let d = 2; d <= e.len; d += 2) {
+        const [x, z] = nav.at(e, d - 2, dir), [p, q] = nav.at(e, d, dir);
+        if (mapped(x, z) && !mapped(p, q)) back(e, dir, d - 1, TOLD, new Set());
+      }
+      const [x, z] = nav.at(e, e.len, dir);
+      if (nav.nodes[dir > 0 ? e.b : e.a].deg < 2 && mapped(x, z) && !mapped(x, z, NEAR)) back(e, dir, e.len, TOLD, new Set());
+    }
+  }
+  return [...out.values()].filter(([x, z]) => mapped(x / 10, z / 10));
+}
 /** Every cinema of the map: [x, z in dm, name, 1 if it is an open-air one]. Many are among the shops too, and those stand at the right wall. */
 export function cinemas() {
   const shops = [];
@@ -127,12 +174,13 @@ function* pieces() {
 export const spot = (x, z) => `${round(x)} ${round(z)}`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const nav = everything(), rows = arrows(nav), { out, boards } = over(nav), films = cinemas(), more = ways(nav);
+  const nav = everything(), rows = arrows(nav), { out, boards } = over(nav), films = cinemas(), more = ways(nav), last = ends(nav);
   fs.writeFileSync(inCity('avenues-map.js'), `// Written by tools/avenues.mjs, which says what the numbers mean.
 export const ARROWS = ${JSON.stringify(rows)};
 export const OVER = ${JSON.stringify(out)};
 export const CINEMAS = ${JSON.stringify(films)};
 export const WAYS = ${JSON.stringify(more)};
+export const ENDS = ${JSON.stringify(last)};
 `);
   console.log(rows.reduce((s, r) => s + r[4].length * (r[5] ? 2 : 1), 0), 'arrows in', rows.length, 'rows;', Object.keys(out).length, 'of', boards, 'boards hang over the lanes;', films.length, 'cinemas;', Object.keys(more).length, 'boards name a district');
 }

@@ -49,7 +49,7 @@ test('where only those with a pass drive for now, the page says so and not a pla
 test('what is new in the game stands first in the queue, and nothing in it is HTML', () => {
   const door = new Door(part()), news = { id: 'a', title: 'Σε 5 λεπτά <κλείνουμε>' };
   for (const [m, held] of [[{ place: 2, of: 5 }, false], [{ place: 2, of: 5 }, true], [{ place: 2, of: 5, pass: true }, false]]) {
-    door.waiting(m, undefined, undefined, held, news), assert.match(door.text.innerHTML, /^<p><b>Νέο:<\/b> <a href="\/nea" target="_blank">Σε 5 λεπτά &lt;κλείνουμε&gt;<\/a><\/p>/);
+    door.waiting(m, undefined, undefined, held, news), assert.match(door.text.innerHTML, /^<p><b>Νέο:<\/b> <a href="\/nea#a" target="_blank">Σε 5 λεπτά &lt;κλείνουμε&gt;<\/a><\/p>/);
     door.waiting(m, undefined, undefined, held), assert.doesNotMatch(door.text.innerHTML, /Νέο/);
   }
 });
@@ -73,6 +73,8 @@ test('whom an admin keeps out reads until when and where to write, and finds no 
   assert.deepEqual([door.head.textContent, door.go.hidden], ['Σας πήραν την άδεια.', false]);
   door.out('admin', at);
   assert.match(door.head.textContent, /αποκλείσει/), assert.match(door.text.innerHTML, /ξαναμπείτε τις .* στ(η|ις) \d+:\d\d\..*hello@/), assert.deepEqual([door.go.hidden, door.back.hidden], [true, false]);
+  door.out('near', at); // it is not them, but we have to be written to
+  assert.match(door.head.textContent, /δίκτυό/), assert.doesNotMatch(door.text.innerHTML, /ξαναμπείτε/), assert.match(door.text.innerHTML, /hello@/), assert.equal(door.go.hidden, true);
   door.out('admin', Date.UTC(2100, 0));
   assert.doesNotMatch(door.text.innerHTML, /ξαναμπείτε/), assert.match(door.text.innerHTML, /hello@/);
 });

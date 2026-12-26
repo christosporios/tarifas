@@ -14,7 +14,7 @@ class Shapes {
   }
 }
 const place = (x, z, a) => { const r = [Math.cos(a), Math.sin(a)], n = [-r[1], r[0]]; return [(u, v, h) => [x + r[0] * u + n[0] * v, h, z + r[1] * u + n[1] * v], r, n]; };
-const make = (x, z, a, sides, fine) => { const P = new Shapes(); bin(P, ...place(x, z, a), false, own(x, z), sides, fine); return P.quads; };
+const make = (x, z, a, sides, fine) => { const P = new Shapes(); bin(P, ...place(x, z, a), 0, own(x, z), sides, fine); return P.quads; };
 const sub = (a, b) => a.map((v, k) => v - b[k]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 test('every shape faces the way that its light says', () => {
