@@ -78,9 +78,11 @@ function first() {
   if (TOUCH || (navigator.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform))) return /Android/.test(navigator.userAgent) ? byChip(card()) : 'phone';
   return byCard(card());
 }
-const usual = LEVELS[asked] ? asked : known() || first();
+const kept = known(), usual = LEVELS[asked] ? asked : kept || first();
 export const LEVEL = asked ? usual : after(usual, killed);
 if (LEVEL !== usual) keep(LEVEL);
+/** What it was decided by, for ui/tech.js. */
+export const WHY = LEVEL !== usual ? 'fell' : LEVELS[asked] ? 'asked' : kept ? 'known' : 'guess';
 
 /** Phones get smaller pictures: a third of the download and a quarter of the memory. */
 export const LIGHT = LEVEL === 'light' || LEVEL === 'least';
