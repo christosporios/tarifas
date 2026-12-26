@@ -19,7 +19,7 @@ import { came, cohorts, reach, week, type Crowd } from './back';
 import { ails, copied, elsewhere, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries, type Lately } from './box';
 import { FIRST } from '../src/cities/signs.js';
 import { IDS, type Id, built, count as heads, everywhere, onAir, putOut, streets } from './city';
-import { SPANS, allow as allowPass, drop as dropPass, everyCode, holders, link, shown } from './codes';
+import { type Code, SPANS, allow as allowPass, drop as dropPass, everyCode, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
 import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
@@ -36,7 +36,7 @@ import { key } from './keys';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
 import { CUTS, DOUBT, KEEP, ONLY, SPAN, SURE, type Talk, forgive as takeBack, grave, quarrel, transcript, wireless } from './moderate';
-import { COPIES, type Day, FEE, PLAN, RATE, SERVER, money, spent, total } from './money';
+import { COPIES, type Day, FEE, LATELY, PLAN, RATE, SERVER, VAT, answer, money, spent, total } from './money';
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, openCity, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
 import { DEAL, DEAR, DRIVEN, PLAIN } from './passes';
 import { sales, sells, testing } from './pay';
@@ -337,13 +337,18 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_codes: tool({
     title: 'Codes', reads: true,
-    about: 'The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, and how many answers it had.',
+    about: 'The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, how many answers it had, about what these cost and what is left of its price (cost_euros, profit_euros), and the same for all of a kind together, on all pages (all_together).',
     takes: z.strictObject({ kind: z.enum(['paid', 'friend', 'press', 'gift', 'prize', 'test']).optional(), page: Page }),
     async run({ kind, page }) {
-      const { list, ...rest } = part(await everyCode(500, kind), page, 50);
+      const [all, each] = await Promise.all([everyCode(500, kind), answer()]), { list, ...rest } = part(all, page, 50);
+      const sum = (those: Code[]) => ({ codes: those.length, answers: those.reduce((n, c) => n + c.said, 0), cost_euros: n1(those.reduce((n, c) => n + c.cost, 0), 2), profit_euros: n1(those.reduce((n, c) => n + c.profit, 0), 2) });
       return {
         ...rest, link: `${link('')}`.replace(/-$/, '') + '<code>', payments: !sells() ? 'closed: the keys of Stripe are missing' : testing() ? 'open, with a test key' : 'open',
-        codes: list.map((c) => ({ ...(c.kind !== 'paid' && { id: c.id }), code: c.code && shown(c.code), kind: c.kind, ...brief({ finer: c.fine, for: c.name, driver: c.player?.slice(0, 8) }), ...(c.kind === 'paid' && { euros: euro(c.cents) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: `good until ${when(c.until)}`, over: `over since ${when(c.until)}`, gone: c.kind === 'paid' ? 'the money went back' : 'taken back' }[c.is], answers: c.said })),
+        cost_and_profit: {
+          means: `Estimates. cost_euros: the answers of a code times euros_per_answer, which is what Claude and ElevenLabs took in the last ${LATELY} days at list prices, by all answers of those days; null: nobody was answered then, and nothing is counted as cost. profit_euros: the price without ${VAT * 100}% VAT and what Stripe keeps (${FEE.each} and ${FEE.part * 100}%), without that cost. A code that nobody paid for, or whose money went back, has only its cost. The server is not in it. all_together: of the codes on all pages`,
+          euros_per_answer: n1(each, 4), all_together: kind ? sum(all) : { ...sum(all), by_kind: Object.fromEntries(Object.entries(Object.groupBy(all, (c) => c.kind)).map(([k, those]) => [k, sum(those!)])) },
+        },
+        codes: list.map((c) => ({ ...(c.kind !== 'paid' && { id: c.id }), code: c.code && shown(c.code), kind: c.kind, ...brief({ finer: c.fine, for: c.name, driver: c.player?.slice(0, 8) }), ...(c.kind === 'paid' && { euros: euro(c.cents) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: `good until ${when(c.until)}`, over: `over since ${when(c.until)}`, gone: c.kind === 'paid' ? 'the money went back' : 'taken back' }[c.is], answers: c.said, cost_euros: n1(c.cost, 2), profit_euros: n1(c.profit, 2) })),
       };
     },
   }),

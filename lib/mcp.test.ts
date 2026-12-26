@@ -259,6 +259,9 @@ test('codes', async () => {
   assert.deepEqual([made.codes.length, made.links[0]], [2, `${HOME}/?code=${made.codes[0]}`]);
   const all = await good('list_codes'), [mine] = all.codes.filter((c: Got) => c.kind === 'press'), paid = all.codes.find((c: Got) => c.kind === 'paid');
   assert.deepEqual([all.of, mine.for, mine.finer, paid.euros, paid.code, 'id' in paid, all.link], [3, 'Εφημερίδα', true, 3, shown('abcd2345'), false, `${HOME}/?code=<code>`]);
+  const sums = all.cost_and_profit, kept = +(3 / 1.24 - 0.25 - 0.15).toFixed(2); // of three euros, after VAT and Stripe
+  assert.deepEqual([paid.answers, paid.cost_euros, paid.profit_euros, mine.profit_euros, sums.all_together.codes, sums.all_together.by_kind.press.codes, sums.all_together.by_kind.paid.profit_euros], [0, 0, kept, 0, 3, 2, kept]);
+  assert.ok(!('by_kind' in (await good('list_codes', { kind: 'press' })).cost_and_profit.all_together), 'of one kind there is only one sum');
   await bad('switch_item', { what: 'code', ids: ['cs_test_payment'], on: false }, /Stripe/);
   await bad('delete_item', { what: 'code', id: 'cs_test_payment' }, /Δεν σβήστηκε/);
   await good('switch_item', { what: 'code', ids: [mine.id], on: false });
