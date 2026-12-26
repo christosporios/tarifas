@@ -838,10 +838,18 @@ function tick(dt, now) {
       hud.slow(false);
       const still = document.getElementById('still'); // the picture of a street has done its work
       still?.classList.add('off'), setTimeout(() => still?.remove(), 1300);
-      street.onward.open();
-      next('drive');
-      if (!door.open) hud.ready(), record.note('ready', { ...took, ...silent() });
-      licence.ready();
+      // This runs once for each place, and whoever the city has sent elsewhere waits for `licence.ready()`: no step may keep the next one from happening (25 Dec: an error in the road sign left them at 99 % for good)
+      const step = (does) => {
+        try {
+          does();
+        } catch (e) {
+          record.fault('start', e);
+        }
+      };
+      step(() => street.onward.open());
+      step(() => next('drive'));
+      step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent() })));
+      step(() => licence.ready());
       void bringRest?.(worlds, settled).then(() => record.note('whole', { ms: Math.round(performance.now() - now) })), (bringRest = null);
       pieces.calm = landmarks.calm = city.far.calm = true;
       city.sx = NaN; // what else one sees from here can come now
