@@ -1,4 +1,4 @@
-// What hangs in the bus shelters: the game's own twelve, drawn by src/world/posters.js, and pictures uploaded in /admin. Those live in the database, the only thing that outlasts a deployment.
+// What hangs in the bus shelters: the game's own, drawn by src/world/posters.js, and pictures uploaded in /admin. Those live in the database, the only thing that outlasts a deployment.
 import { createHash, randomBytes } from 'node:crypto';
 import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { ads } from '../db/schema';
@@ -31,10 +31,12 @@ export function wrong(b: Buffer): string | null {
   return !p ? 'Μόνο εικόνες PNG, JPEG ή WebP.' : p.w !== W || p.h !== H ? `Η εικόνα πρέπει να είναι ${W} × ${H}.` : null;
 }
 
-/** All of them, the game's first, then the others as they came. */
+/** All of them, the game's first, then the others as they came, and last the game's own with a percentage from the start:
+    `hang` cuts the percentages in this order and stops at MOST, so one that comes with a new version moves nobody and takes only what is free. */
 export async function adverts(): Promise<Ad[]> {
   const l = await (await db()).select({ id: ads.id, name: ads.name, on: ads.on, share: ads.share, hash: ads.hash }).from(ads).orderBy(asc(ads.createdAt), asc(ads.id)), kept = new Map(l.map((a) => [a.id, a]));
-  return [...POSTERS.map(({ id, name }) => ({ id, name, on: kept.get(id)?.on ?? true, share: kept.get(id)?.share ?? null, hash: null })), ...l.filter((a) => a.hash)];
+  const own = (rare: boolean) => POSTERS.filter((p) => !!p.share === rare).map(({ id, name, share = null }) => ({ id, on: true, share, ...kept.get(id), name, hash: null }));
+  return [...own(false), ...l.filter((a) => a.hash), ...own(true)];
 }
 /** What stands on one of the game's own. The player's browser draws those, so here is a canvas that only listens. */
 export function words(id: string): string[] {
@@ -70,7 +72,7 @@ export async function light(id: string, on: boolean): Promise<string | null> {
   const others = sum(all.filter((x) => x.on && x.id !== id));
   if (on && others + (a.share || 0) > 100) return `Έχει ${a.share}% και οι άλλες μαζί ${others}%. Λιγοστέψτε πρώτα κάποιο ποσοστό.`;
   const set = { on, updatedAt: sql`now()` };
-  await (await db()).insert(ads).values({ id, on }).onConflictDoUpdate({ target: ads.id, set });
+  await (await db()).insert(ads).values({ id, on, share: a.share }).onConflictDoUpdate({ target: ads.id, set });
   return null;
 }
 /** A new one, or with an id a new name and, if there is one, a new picture. A new one starts switched off when there is no room for it. */

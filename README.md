@@ -53,7 +53,7 @@ The city (`server/`, `docs/multiplayer.md`) gives out the licences and tells eve
 - Scooters are our own, modelled by `tools/scooters.py` into `src/world/bikes.js`: a tall one with big wheels and a round Italian one. `src/world/scooters.js` puts the rider, the helmet and the delivery box on.
 - Walls, roads and pavements are photographs from ambientCG and Poly Haven (CC0): `public/photo`, by `tools/photo-pack.py`. Strong computers also have houses faced with brick, mosaic, terrazzo and bare concrete: `src/world/walls`, by `tools/walls.py`.
 - Shop signs are painted with eleven free fonts, cut down to the letters that signs need by `tools/sign-fonts.py` and all in one file, `src/world/fonts/signs.bin`. Their licences lie beside it. `src/world/letters.js` says which is which, `src/world/signs.js` which trade writes with which.
-- The bus stops are the ones of OpenStreetMap (`data/raw/stops.json`, from `npm run fetch`). `tools/stops.mjs` finds each its place on the pavement, `src/world/stops.js` draws it, `src/world/posters.js` has the game's adverts and the rules for which hangs where.
+- The bus stops are the ones of OpenStreetMap (`data/raw/stops.json`, from `npm run fetch`). `tools/stops.mjs` finds each its place on the pavement, `src/world/stops.js` draws it, `src/world/posters.js` has the game's adverts and the rules for which hangs where. One with a `share` there hangs at that percentage of the shelters until `/admin` says otherwise.
 
 ## What it costs
 

@@ -150,7 +150,7 @@ test('the pages that only show something', async () => {
   assert.match(news.news[0].recorded_voices, /^0 of [1-9]/);
   assert.deepEqual([news.news[0].recordings, (await good('get_news', { listen: true })).news[0].recordings, (await good('get_news', { page: 1 })).news], [undefined, [], []]);
   const posters = await good('list_posters'), own = posters.posters[0];
-  assert.deepEqual([posters.on, own.drawn_by_the_game, posters.shelters, posters.posters.reduce((n: number, p: Got) => n + (p.shelters || 0), 0) > 1690], [12, true, 1701, true]);
+  assert.deepEqual([posters.on, own.drawn_by_the_game, posters.shelters, posters.posters.reduce((n: number, p: Got) => n + (p.shelters || 0), 0) > 1690], [13, true, 1701, true]);
   for (const p of posters.posters) assert.ok((await good('see_poster', { id: p.id })).says.length > 1, p.id);
   assert.ok((await good('see_poster', { id: 'metro' })).says.includes('ΜΕΤΡΟ'));
   await bad('see_poster', { id: 'nothing' }, /Δεν υπάρχει/);
@@ -360,7 +360,7 @@ test('a poster and the shares of the shelters', async () => {
   const { posters: [first] } = await good('list_posters');
   await bad('save_poster', { id: first.id, name: 'x' }, /ζωγραφίζει/);
   await good('switch_item', { what: 'poster', ids: [first.id, id], on: false });
-  assert.equal((await good('list_posters')).on, 11);
+  assert.equal((await good('list_posters')).on, 12);
   await good('switch_item', { what: 'poster', ids: [id], on: true });
   await good('share_shelters', { shares: { [id]: 40 } });
   assert.equal((await good('list_posters')).posters.find((p: Got) => p.id === id).share_percent, 40);

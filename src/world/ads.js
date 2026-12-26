@@ -1,11 +1,11 @@
 // What hangs in the bus shelters: one texture with a layer for each advert that is on in /admin. Nobody waits for it: until the list is here the panels
-// are blank, and when it does not come within a second and a half the game's own twelve go up. Uploaded pictures get a little longer, and until then the game's
+// are blank, and when it does not come within a second and a half the game's own go up. Uploaded pictures get a little longer, and until then the game's
 // own hang alone. The rules are in posters.js.
 import * as THREE from 'three';
 import { CITY } from '#here';
 import { SMALL } from '../level.js';
 import { free, once } from './free.js';
-import { H, MOST, POSTERS, W, hang, vacant } from './posters.js';
+import { H, MOST, PARTS, POSTERS, W, hang, vacant } from './posters.js';
 
 const w = SMALL ? W / 2 : W, h = SMALL ? Math.floor(H / 2) : H, OWN = POSTERS.map((p) => p.id);
 const wait = (ms) => new Promise((go) => setTimeout(go, ms));
@@ -53,7 +53,7 @@ async function hangList(on, parts) {
   const all = Promise.all(uploads.map(async (id) => { const b = await picture(id); if (b) files.set(id, b); })), there = () => on.filter((id) => OWN.includes(id) || files.has(id));
   if (uploads.length && (await Promise.race([all.then(() => true), wait(4000)])) !== true) {
     const own = there().filter((id) => OWN.includes(id));
-    await putUp(own.length ? own : OWN, own.length ? parts : {});
+    await putUp(own.length ? own : OWN, own.length ? parts : PARTS);
     await all;
   }
   await putUp(there(), parts, files);
@@ -63,7 +63,7 @@ async function hangList(on, parts) {
 export async function hangAdverts() {
   const asked = fetch('posters', { signal: AbortSignal.timeout(20000) }).then((r) => r.json()).then((v) => (Array.isArray(v.on) ? { on: v.on.filter((id) => typeof id === 'string'), parts: v.parts || {} } : null)).catch(() => null);
   const soon = await Promise.race([asked, wait(1500)]);
-  await hangList(soon?.on || OWN, soon?.parts || {});
+  await hangList(soon?.on || OWN, soon?.parts || PARTS);
   const late = !soon && (await asked);
-  if (late && (String(late.on) !== String(OWN) || Object.keys(late.parts).length)) await hangList(late.on, late.parts);
+  if (late && (String(late.on) !== String(OWN) || JSON.stringify(late.parts) !== JSON.stringify(PARTS))) await hangList(late.on, late.parts);
 }

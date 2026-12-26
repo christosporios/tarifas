@@ -294,7 +294,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   list_posters: tool({
     title: 'Adverts at the bus stops', reads: true,
-    about: `What hangs in the bus shelters: the game's own twelve and up to ${KEPT} pictures of the admin, which are on, and how the shelters are shared out, those of the southern suburbs included. A poster without a share takes turns with the others.`,
+    about: `What hangs in the bus shelters: the game's own and up to ${KEPT} pictures of the admin, which are on, and how the shelters are shared out, those of the southern suburbs included. A poster without a share takes turns with the others; a few of the game's own come with a share, which share_shelters changes like any other.`,
     takes: z.strictObject({}),
     async run() {
       const all = await adverts(), on = all.filter((a) => a.on), at: Record<string, number> = spread(on.map((a) => a.id), Object.fromEntries(on.flatMap((a) => (a.share ? [[a.id, a.share]] : []))));

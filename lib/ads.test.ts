@@ -30,7 +30,7 @@ test('only the size of the panel hangs, and nothing heavy', () => {
   assert.match(wrong(Buffer.concat([jpeg(), Buffer.alloc(LIMIT)]))!, /βαριά/);
 });
 test("the game's own can be switched off, and never deleted", async () => {
-  assert.equal((await showing()).on.length, 12);
+  assert.equal((await showing()).on.length, 13);
   assert.equal(await light('sheep', false), null);
   assert.equal((await showing()).on.includes('sheep'), false);
   await takeDown('sheep');
@@ -39,22 +39,35 @@ test("the game's own can be switched off, and never deleted", async () => {
   assert.equal(await light('nobody', true), 'Δεν υπάρχει πια.');
   assert.equal('error' in (await hangUp({ id: 'sheep', name: 'Άλλο', picture: png() })), true);
 });
+test('one that comes with a percentage has it until somebody sets another', async () => {
+  const rare = async () => (await adverts()).find((a) => a.id === 'opencouncil')!, give = (n: number | null) => divide(new Map([['opencouncil', n]]));
+  assert.deepEqual((await showing()).parts, { opencouncil: 3 });
+  await light('opencouncil', false);
+  assert.deepEqual([(await showing()).on.length, (await showing()).parts], [12, {}]);
+  await light('opencouncil', true);
+  assert.equal((await rare()).share, 3);
+  await give(8);
+  assert.equal((await rare()).share, 8);
+  await give(null);
+  assert.deepEqual([(await rare()).share, (await showing()).parts], [null, {}]);
+  await give(3);
+});
 test('an uploaded one has an address that changes with the picture', async () => {
   assert.partialDeepStrictEqual(await hangUp({ name: 'Μία', picture: png() }), { on: true });
-  const [a] = (await adverts()).slice(12);
-  assert.deepEqual([(await showing()).on.at(-1), (await picture(a.hash!))?.type], [a.hash, 'image/png']);
+  const [a] = (await adverts()).filter((x) => x.hash);
+  assert.deepEqual([(await showing()).on.at(-2), (await picture(a.hash!))?.type], [a.hash, 'image/png']);
   assert.deepEqual((await picture(a.hash!))?.picture, png());
   await hangUp({ id: a.id, name: 'Άλλο όνομα' });
-  assert.equal((await adverts())[12].hash, a.hash);
+  assert.equal((await adverts()).at(-2)!.hash, a.hash);
   await hangUp({ id: a.id, name: 'Άλλο όνομα', picture: jpeg() });
-  assert.notEqual((await adverts())[12].hash, a.hash);
+  assert.notEqual((await adverts()).at(-2)!.hash, a.hash);
   assert.equal(await picture(a.hash!), null);
   await takeDown(a.id);
-  assert.equal((await adverts()).length, 12);
+  assert.equal((await adverts()).length, 13);
   for (const no of [{ name: '', picture: png() }, { name: 'Χωρίς εικόνα' }, { name: 'Λάθος', picture: Buffer.from('όχι') }]) assert.equal('error' in (await hangUp(no)), true);
 });
 test('there is room for so many at once, and a new one waits, switched off', async () => {
-  for (let i = 12; i < MOST; i++) assert.partialDeepStrictEqual(await hangUp({ name: 'n' + i, picture: jpeg(W, H, [i, ...rest]) }), { on: true });
+  for (let i = 13; i < MOST; i++) assert.partialDeepStrictEqual(await hangUp({ name: 'n' + i, picture: jpeg(W, H, [i, ...rest]) }), { on: true });
   const more = await hangUp({ name: 'μία ακόμα', picture: jpeg(W, H, [99, ...rest]) });
   assert.partialDeepStrictEqual(more, { on: false });
   const last = (await adverts()).find((a) => 'id' in more && a.id === more.id)!; // not simply the last one: two that came in the same millisecond stand in any order
@@ -64,6 +77,7 @@ test('there is room for so many at once, and a new one waits, switched off', asy
   assert.deepEqual([(await showing()).on.length, (await showing()).on.includes(last.hash!)], [MOST, true]);
 });
 test('percentages of the shelters: all at once, never more than all of them', async () => {
+  await light('opencouncil', false);
   const [mine] = (await adverts()).filter((a) => a.hash && a.on), give = (o: Record<string, number | null>) => divide(new Map(Object.entries(o)));
   assert.equal(await give({ sheep: 20, [mine.id]: 40 }), null);
   assert.deepEqual((await showing()).parts, { sheep: 20, [mine.hash!]: 40 });

@@ -1,4 +1,4 @@
-// What the lit panels of the bus shelters advertise, unless /admin says otherwise. None of it exists. Each is drawn 512 wide and 789 high, the shape of the panel.
+// What the lit panels of the bus shelters advertise, unless /admin says otherwise. None of it exists, except opencouncil.gr. Each is drawn 512 wide and 789 high, the shape of the panel.
 export const W = 512, H = 789;
 const SANS = '"Helvetica Neue", Roboto, Arial, sans-serif', COND = '"Helvetica Neue", "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
 
@@ -335,6 +335,36 @@ function exarchiada(g) {
   put(g, 'Χωρίς συντηρητικούς.', 256, 750, 34, '#fff3dc');
 }
 
+/** opencouncil.gr, in its own words, colours and mark. The band is the one of its pages: a line for every speaker, in the colour of the subject. */
+function council(g) {
+  const ink = '#0c0a09', orange = '#ff6600';
+  box(g, 0, 0, W, H, '#ffffff');
+  g.save();
+  g.translate(66, 64);
+  g.scale(0.078, 0.078);
+  g.strokeStyle = ink;
+  g.lineWidth = 46;
+  for (const half of [1, -1]) {
+    g.scale(half, half);
+    g.beginPath();
+    g.moveTo(-277, 43), g.bezierCurveTo(-333, 102, -365, 165, -365, 211), g.bezierCurveTo(-365, 262, -333, 301, -271, 301), g.bezierCurveTo(-194, 301, 0, 204, 0, 0);
+    g.bezierCurveTo(0, -204, -194, -301, -271, -301), g.bezierCurveTo(-333, -301, -367, -261, -367, -210), g.bezierCurveTo(-367, -130, -230, 74, 0, 74), g.bezierCurveTo(80, 74, 150, 46, 210, 2);
+    g.stroke();
+  }
+  g.restore();
+  put(g, 'OpenCouncil', 112, 76, 35, ink, { weight: 500, align: 'left' });
+  put(g, 'Τι συζητά', 34, 192, 82, ink, { align: 'left', wide: 444 });
+  put(g, 'το δημοτικό', 34, 276, 82, ink, { align: 'left', wide: 444 });
+  put(g, 'συμβούλιο;', 34, 360, 82, orange, { align: 'left', wide: 444 });
+  let x = 0;
+  for (const [hue, ...lines] of [['#938bee', 20, 34, 8], ['#5f58e8', 30], ['#ffc061', 44, 6], ['#c4c4c4', 14, 5], ['#ffa41b', 62, 7, 12], ['#79bff9', 70, 10, 38], ['#3aa0f8', 22], ['#b3b3b3', 30, 9], ['#ee3a72', 10], ['#b9db8e', 18], ['#5cb565', 40, 6, 17]])
+    for (const wide of lines) box(g, x, 412, wide - 2, 158, hue), (x += wide);
+  put(g, 'Πολύωρες συνεδριάσεις,', 34, 616, 34, ink, { weight: 500, align: 'left', wide: 444 });
+  put(g, 'κατανοητές σε λίγα λεπτά.', 34, 656, 34, ink, { weight: 500, align: 'left', wide: 444 });
+  box(g, 0, 686, W, 103, orange);
+  put(g, 'opencouncil.gr', 256, 757, 66, ink, { wide: 444 });
+}
+
 /** What the panels say when no advert is on, or its picture does not come. */
 export function vacant(g) {
   shade(g, [0, '#f4f2ec'], [1, '#e2dfd6']);
@@ -345,12 +375,15 @@ export function vacant(g) {
   put(g, 'χώρος', 256, 452, 66, '#4a4840', { weight: 800 });
 }
 
-/** The game's own, by the name they have in the database and the one that /admin shows. of: whose they are, `of` in src/cities/<id>/city.js, or else those of Athens.
-    @type {{ id: string, name: string, draw: (g: any, of?: string) => void }[]} */
+/** The game's own, by the name they have in the database and the one that /admin shows. of: whose they are, `of` in src/cities/<id>/city.js, or else those of Athens. share: the percentage of the shelters it has until somebody sets another in /admin, for one that is to be seen only here and there.
+    @type {{ id: string, name: string, draw: (g: any, of?: string) => void, share?: number }[]} */
 export const POSTERS = [
   ['tzogo', 'Τζόγο-Pass', tzogo], ['exarchiada', 'Εξαρχειάδα', exarchiada], ['perama', 'Πέραμα', perama], ['listen', 'Γραμμή του πολίτη', listen], ['rent', 'Ενοικιάζεται', rent], ['sheep', 'Βοσκοτόπι', sheep],
   ['metro', 'Νέα γραμμή', metro], ['locals', 'Σαν ντόπιοι', locals], ['queue', 'Ψηφιακό κράτος', queue], ['university', 'Πανεπιστήμιο ταριφών', university], ['planter', 'Η ζαρντινιέρα', planter], ['bus', 'Έξυπνη στάση', bus],
-].map(([id, name, draw]) => ({ id, name, draw }));
+  ['opencouncil', 'OpenCouncil', council, 3],
+].map(([id, name, draw, share]) => ({ id, name, draw, ...(share && { share }) }));
+/** Those percentages, for as long as nobody has said otherwise. */
+export const PARTS = Object.fromEntries(POSTERS.flatMap((p) => (p.share ? [[p.id, p.share]] : [])));
 
 /** As many hang at once, one layer of the texture each: 52 MB of the card's memory on a computer, 13 on a phone, where they are half as large. */
 export const MOST = 24;
