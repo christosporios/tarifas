@@ -10,7 +10,7 @@ import { Acts, Who } from '../player';
 import { CLOCK, at } from '../say';
 import { KIND } from '../words';
 
-const CAME: Record<Outcome, string> = { sent: 'Πήρε ευχαριστώ', soon: 'Σαν ταρίφας, αλλά είχε πάρει ευχαριστώ πριν από λίγο', most: `Σαν ταρίφας, αλλά είχε πάρει ήδη ${DAILY} σήμερα` };
+const CAME: Record<Outcome, string> = { sent: 'Πήρε ευχαριστώ', soon: 'Σαν ταρίφας, αλλά είχε πάρει ευχαριστώ πριν από λίγο', most: `Σαν ταρίφας, αλλά είχε πάρει ήδη ${DAILY} σήμερα`, told: 'Είπε πρώτος τι γίνεται στον δρόμο, και πήρε ένα αστέρι' };
 export const when = (t: number) => at(t, { day: 'numeric', month: 'short', ...CLOCK }), one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || '';
 /** The page of all that was said, at what somebody looks for. */
 export const to = (o: Record<string, string | number>) => `/admin/wireless/said?${new URLSearchParams(Object.entries(o).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))}#${o.at ? 'here' : 'log'}`;
@@ -21,7 +21,7 @@ const around = (t: Talk) => to({ at: t.at, on: t.id, city: t.city });
 function Role({ t }: { t: Talk }) {
   return (
     <span className="role">
-      {t.thanks === 'sent' ? <b>{CAME[t.thanks]}</b> : t.thanks && CAME[t.thanks]}{t.amiss && <span>Σημειωμένο λάθος.</span>}
+      {t.thanks === 'sent' || t.thanks === 'told' ? <b>{CAME[t.thanks]}</b> : t.thanks && CAME[t.thanks]}{t.amiss && <span>Σημειωμένο λάθος.</span>}
       <form action={correct}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="to" value={t.amiss ? 'off' : 'on'} /><button>{t.amiss ? 'Τελικά σωστό' : t.thanks ? 'Λάθος' : 'Λάθος, μιλάει σαν ταρίφας'}</button></form>
     </span>
   );
@@ -37,7 +37,7 @@ export function Line({ t, q = '', here, apart, all, brief, town, children }: { t
         {t.text ? found(t.text, q).map((s, i) => (i % 2 ? <mark key={i}>{s}</mark> : s)) : <span className="soft">{t.trouble ? `Δεν γράφτηκε: ${t.trouble}` : `Το κείμενο και η κουβέντα έχουν σβηστεί, κρατιούνται ${KEEP} ώρες.`}</span>}
         {t.text && t.trouble && <span className="soft"> Χωρίς απόφαση: {t.trouble}</span>}
         {t.strike && <span className="why"><b>{KIND[t.strike]}</b> {t.why}{!t.counts && ' Δεν μετράει.'}</span>}
-        {brief ? t.thanks === 'sent' && <span className="role"><b>{CAME.sent}</b></span> : (t.thanks || t.amiss || (all && t.role !== null)) && <Role t={t} />}
+        {brief ? (t.thanks === 'sent' || t.thanks === 'told') && <span className="role"><b>{CAME[t.thanks]}</b></span> : (t.thanks || t.amiss || (all && t.role !== null)) && <Role t={t} />}
         {children}
       </div>
       {!brief && <span className="secs">{town && <span className="score">{town}</span>}{t.role !== null && <span className={t.thanks ? 'score yes' : 'score'} title={`Πόσο μιλάει σαν ταρίφας, από 0 ως 1. Μετράει από ${ENOUGH.toLocaleString('el')}`}>{t.role.toLocaleString('el', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>}<span className="long">{Math.max(1, Math.round(t.secs))}″</span></span>}

@@ -487,7 +487,7 @@ export const TOOLS: Record<string, Tool> = {
       finer_pass_for_sale: z.boolean().optional().describe(`Whether players can buy ${FINER}. Those who have it keep it`),
       driver_radio: z.boolean().optional().describe('Whether drivers can talk to each other. Off cuts it for all at once'),
       wireless_moderation: z.boolean().optional().describe(`Whether what drivers say to each other is written down and checked by AI: attacks on others, hatred and extreme obscenity are a strike, which takes the driver off the radio at once for ${CUT}. read_wireless shows what was said and what came of it`),
-      wireless_thanks: z.enum(['off', 'on']).optional().describe(`Whether drivers who talk to each other like real cabbies are thanked with a message and half a star, at most once in ${APART} minutes and ${DAILY} times a day. It only works while wireless_moderation is on`),
+      wireless_thanks: z.enum(['off', 'on']).optional().describe(`Whether drivers who talk to each other like real cabbies are thanked with a message and half a star, at most once in ${APART} minutes and ${DAILY} times a day, and whether the first to tell of a check, a closed street or a jam gets a star. It only works while wireless_moderation is on`),
       minutes_between_radio_breaks: z.number().int().min(EVERY[0]).max(EVERY[1]).optional().describe('Minutes of music between two breaks with adverts'),
     }),
     async run({ city, ...i }) {
@@ -521,7 +521,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   read_wireless: tool({
     title: 'What drivers said on the radio', reads: true,
-    about: `What drivers said to each other in the last ${KEEP} hours, word for word as speech recognition wrote it, the latest first and 100 at a time (search_wireless finds something in it); the strikes that AI gave in the last ${SPAN} days, with the reason, also by driver, and how many got another one after their first; who may not speak now; and who was thanked for talking like a real cabbie. in_role: how much a line sounds like one, from 0 to 1. thanks: what came of it from ${ENOUGH} on: sent, soon (thanked less than ${APART} minutes before) or most (${DAILY} times today already). Something is written down only while change_settings has wireless_moderation on, and after ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
+    about: `What drivers said to each other in the last ${KEEP} hours, word for word as speech recognition wrote it, the latest first and 100 at a time (search_wireless finds something in it); the strikes that AI gave in the last ${SPAN} days, with the reason, also by driver, and how many got another one after their first; who may not speak now; and who was thanked for talking like a real cabbie. in_role: how much a line sounds like one, from 0 to 1. thanks: what came of it from ${ENOUGH} on: sent, soon (thanked less than ${APART} minutes before) most (${DAILY} times today already) or told (a star instead, for being the first to tell of a check, a closed street or a jam). Something is written down only while change_settings has wireless_moderation on, and after ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
     takes: z.strictObject({ driver: Driver.optional().describe('Only this one, by the short name'), page: Page }),
     async run({ driver: name, page }) {
       const player = name && (await speaker(name)), [w, t, days] = await Promise.all([wireless(), transcript({ page, player }), thanked()]);
@@ -531,8 +531,8 @@ export const TOOLS: Record<string, Tool> = {
         strikes: w.strikes.map((t) => ({ id: t.id, at: when(t.at), ...cab(t), ...wrong(t), ...brief({ from_players: t.text }) })),
         strikes_by_driver: { drivers: w.drivers.length, got_another_one: w.drivers.filter((d) => d.at.length > 1).length, list: w.drivers.map((d) => ({ ...cab(d), strikes: d.at.map((at, i) => `${when(at)} ${d.kinds[i]}`), fine_lines_since_the_first: d.since })) },
         thanks: {
-          now: w.thanks, means: 'By day. lines: that were judged. in_role: of those. thanked: drivers were told so. drivers: different ones. wrongly_in_role, missed: marked with mark_thanks',
-          columns: ['day', 'lines', 'in_role', 'thanked', 'drivers', 'wrongly_in_role', 'missed'], rows: days.map((d) => [d.day, d.lines, d.role, d.sent, d.drivers, d.wrong, d.missed]),
+          now: w.thanks, means: 'By day. lines: that were judged. in_role: of those. thanked: drivers were told so. told_the_news: got a star instead, for being the first to tell of a check, a closed street or a jam that they had really come by. drivers: different ones. wrongly_in_role, missed: marked with mark_thanks',
+          columns: ['day', 'lines', 'in_role', 'thanked', 'told_the_news', 'drivers', 'wrongly_in_role', 'missed'], rows: days.map((d) => [d.day, d.lines, d.role, d.sent, d.told, d.drivers, d.wrong, d.missed]),
         },
         ...(t.sooner && { next_page: page + 1 }), from_players: t.talks.map(line),
       };
