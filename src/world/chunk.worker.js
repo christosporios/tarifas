@@ -12,7 +12,7 @@ import { cafes, pours } from './cafes.js';
 import { busStops } from './stops.js';
 import { asTrees, gardens } from './gardens.js';
 import { HEDGE, layer } from './grounds.js';
-import { bars, draw, palms } from './median.js';
+import { bars, clear, draw, hedges, palms } from './median.js';
 import { spans } from './spans.js';
 import { streetLight, WALL_LIGHT } from './lights.js';
 import { periptero } from './kiosk.js';
@@ -54,6 +54,7 @@ async function load(i, j, from = 'map') {
   (c.ox = X0 + i * CHUNK), (c.oz = Z0 + j * CHUNK);
     yards.tend(c, i, j, FINE);
     plant(c, c.ox, c.oz, Q);
+    clear(c, i, j);
     palms(c, i, j);
     for (const s of sites) s.tend?.(c, i, j, FINE);
     metro.tend(c, i, j);
@@ -1571,7 +1572,7 @@ function detail(c, i, j) {
     const [px, pz] = s.at((s.u0 + s.u1) / 2, 1.4);
     glows.push(px, H(ox + px, oz + pz) + KERB, pz, Math.min(3.4, 1.8 + (s.u1 - s.u0) / 5), ...(t < 0.3 ? [2.1, 1.55, 0.95] : [1.5, 1.7, 1.8]));
   }
-  for (const own of [yards.build, metro.build, ...fromSites('build')].map((f) => f(P, i, j, H, FINE, c.s.quay))) glows.push(...own.glows), spots.push(...own.spots);
+  for (const own of [yards.build, metro.build, hedges, ...fromSites('build')].map((f) => f(P, i, j, H, FINE, c.s.quay))) glows.push(...own.glows), spots.push(...own.spots);
   const WR = c.s.wires || NONE, more = poles(P, c.list, ox, oz, (x, z) => H(x, z) + KERB, FINE), wires = new Float32Array(WR.length + more.length);
   wires.set(more, WR.length);
   for (let k = 0; k < WR.length; k += 3) {

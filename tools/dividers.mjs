@@ -11,14 +11,16 @@ import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
 import { both } from '../src/game/sheets.js';
 
-/** Which avenues, by what the map calls them, and what stands there: red and white with palms, or plain steel. */
+const HEDGE = 16;
+/** Which avenues, by what the map calls them, and what stands there: red and white with palms (1), plain steel (0), or a hedge, where OpenStreetMap has one nearly all the way. */
 const AVENUES = [
   { name: /^Ανδρέα Συγγρού$/, kind: 1 },
   { name: /^(Λεωφόρος |Ακτή |Παλαιά |Παλαιά Λεωφόρος )?Ποσειδώνος$/, kind: 0 },
   { name: /^Βουλιαγμένης$/, kind: 0 },
   { name: /^Πειραιώς$/, kind: 0 },
-  { name: /^Αλίμου$/, kind: 0 },
-  { name: /^Αμφιθέας$/, kind: 0 },
+  { name: /^Αλίμου$/, kind: HEDGE },
+  { name: /^Αμφιθέας$/, kind: HEDGE },
+  { name: /^Ελευθερίας$/, kind: HEDGE },
 ];
 const STEP = 2, APART = 46; // metres: from one place that we look at to the next, and between the middles of the two sides at most
 const MERGED = -3.6; // metres between the kerbs: where they overlap more than this, the two sides are about to be one street
@@ -165,7 +167,7 @@ function thin(run) {
 export const everything = () => { const w = both(sheet('map'), sheet('south')); return new Nav().read(w.graph, w.places); };
 
 const M = 100; // stored units per metre
-/** As the page reads them: by piece of the map, [kind + 2 if it runs over a bridge or down a ramp + 4 if it begins here + 8 if it ends here, x, z(, up), x, z(, up) ...] in cm from the corner of the piece. */
+/** As the page reads them: by piece of the map, [kind + 2 if it runs over a bridge or down a ramp + 4 if it begins here + 8 if it ends here + 16 for a hedge, x, z(, up), x, z(, up) ...] in cm from the corner of the piece. */
 export function pieces(runs) {
   const out = {};
   for (const { kind, pts } of runs) {
