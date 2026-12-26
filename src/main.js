@@ -88,7 +88,7 @@ const root = document.getElementById('ui');
 let stage = 'pictures'; // what the start is waiting for ...
 const took = { ...(MBPS < 1e6 && { mbps: +MBPS.toFixed(1) }) }; // ... and how many ms each of them has taken
 let since = performance.now();
-const stood = observe();
+const stood = observe(), built = {};
 const next = (to) => ((took[stage] = Math.round(performance.now() - since)), (since = performance.now()), (stage = to), stood.next(to), record.alive());
 const silent = () => arriving.turns && { silent: arriving.turns };
 record.look = () => ({ stage, ...silent(), ...stood.tell() }); // whoever leaves before there is a game: where it stood
@@ -219,7 +219,8 @@ const behind = few && (was?.spot ? [] : BEHIND), later = behind && (was?.spot ? 
 await inSteps(cabin.build(HANDS && (await got(hand)), () => {
   if (APPLE) return;
   sky.set(clock.hour, 0), cabin.refreshEnv(sky); // the first light: no shader can be made without it, and later it would wait for all of them
-  void foremost(renderer, view.current, scene, camera, ['ground', 'building', 'prop', 'paint', 'litter'].filter((n) => !(later || []).includes(n)).map((n) => mats[n]));
+  const asked = performance.now();
+  void foremost(renderer, view.current, scene, camera, ['ground', 'building', 'prop', 'paint', 'litter'].filter((n) => !(later || []).includes(n)).map((n) => mats[n])).then(() => (built.shaders = Math.round(performance.now() - asked))); // whether a browser still has them on a later visit: Chrome on Android keeps 2 MB of them, and all of ours may be more
 }));
 const lean = LEAN && lighter(cabin.scene, 0.0007); // less than a pixel, at arm's length
 hud.onDriver = (woman) => cabin.dress(woman);
@@ -892,7 +893,7 @@ function tick(dt, now) {
       step(() => street.onward.open());
       step(() => next('drive'));
       step(() => stood.end());
-      step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent(), ...stood.tell(), built: city.when })));
+      step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent(), ...stood.tell(), built: { ...built, ...city.when } })));
       step(() => licence.ready());
       void bringRest?.(worlds, settled).then(() => record.note('whole', { ms: Math.round(performance.now() - now) })), (bringRest = null);
       pieces.calm = landmarks.calm = city.far.calm = true;
