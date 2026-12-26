@@ -38,7 +38,7 @@ const SIGNS = [
 /** The tomb: its eight corners. */
 const TOMB = [[818.2, -1072.1], [815, -1071], [813.6, -1068.2], [814.7, -1065], [817.3, -1063.6], [820.6, -1064.4], [822.1, -1067.5], [821.3, -1070.3]], HEART = [818, -1067.8];
 /** Old houses that the map took for kiosks of concrete: the café Τσινάρι and the one behind it. */
-const OLD = [[590.5, -1163.6], [588.4, -1183.7]];
+const OLD = [[590.5, -1165.1], [588.4, -1183.7]];
 const VIEW = [1622.6, -907.6, 2.36], SWING = [833.4, -1044.6, 0.5], SLIDE = [829.6, -1048.4, 0.5];
 
 const at0 = (i, j) => [X0 + i * CHUNK, Z0 + j * CHUNK];

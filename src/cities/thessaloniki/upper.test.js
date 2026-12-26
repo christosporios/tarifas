@@ -80,6 +80,14 @@ test('what stands there by hand is drawn once, and every shape shows its front',
   assert.ok(signs > 9 && spots > 40 && n > 5000, `${signs} signs, ${spots} shadows, ${n} shapes`);
 });
 
+test('the café Τσινάρι is an old house again, and the tomb takes the place of the house that the map has there', only, () => {
+  const café = open(...at(590.5, -1165)), before = Array.from(café.s.bld);
+  castle.tend(café, ...at(590.5, -1165));
+  assert.equal(Array.from(café.s.bld).filter((v, k) => v !== before[k]).length, 2, 'two houses change their kind, and nothing else');
+  const c = open(...at(818, -1068));
+  castle.tend(c, ...at(818, -1068)), assert.equal(c.gone?.length, 1);
+});
+
 test('the lanes with stones are the ones that have them', () => {
   assert.ok(laid(544, -1210), 'Αλεξάνδρας Παπαδοπούλου');
   assert.ok(!laid(649, 640), 'the seafront');
