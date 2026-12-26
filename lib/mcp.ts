@@ -35,7 +35,7 @@ import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
 import { CUTS, DOUBT, KEEP, ONLY, SPAN, SURE, type Talk, forgive as takeBack, grave, quarrel, transcript, wireless } from './moderate';
 import { COPIES, type Day, FEE, PLAN, RATE, SERVER, money, spent, total } from './money';
-import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, openCity, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
+import { DOORS, GONE, ban, breaks, change, doors, dropQuestion, eraseRide, everyQuestion, giveCodes, headlines, invent, license, newsroom, openCity, playNow, poster, radioAd, saveQuestion, shares, silence, stories, turnQuestion, type Told } from './panel';
 import { DEAL, DEAR, DRIVEN, PLAIN } from './passes';
 import { sales, sells, testing } from './pay';
 import { barred, named, player } from './player';
@@ -97,6 +97,8 @@ async function anybody(name: string) {
 }
 const For = z.enum(['day', 'week', 'ever']).default('day').describe('For how long, from now'), LONG_IS: Record<Term, string> = { day: 'για μία μέρα', week: 'για μία εβδομάδα', ever: 'για πάντα' };
 const ends = (t: number) => (t >= EVER ? 'for good' : when(t));
+/** Who may drive in a city, in the words of the tools. */
+const OPEN_TO = { off: 'nobody', pass: 'pass_holders', all: 'everybody' } as const;
 const Driver = z.string().regex(/^[\da-f]{8}$/), cab = (t: { player: string; licence: number | null }) => ({ driver: t.player.slice(0, 8), taxi: t.licence });
 const CUT = `${CUTS[0].mins} minutes, for the second one in ${SPAN} days ${CUTS[1].mins} minutes, for every later one ${CUTS[2].mins / 60} hours`;
 const wrong = (t: Talk) => (t.strike ? brief({ strike: t.strike, reason: t.why, does_not_count: !t.counts }) : {});
@@ -170,7 +172,7 @@ export const TOOLS: Record<string, Tool> = {
       const pass = (id: string) => { const h = has.get(id), now = h?.now; return { pass: now && (now.kind === 'paid' ? 'bought' : now.kind), finer: now?.fine, pass_until: when(now?.until), paid_euros: h?.bought ? euro(h.bought) : null }; };
       const now = Date.now(), hour = hourAt(now), today = dayAt(now), all = city && heads(city), moved = city?.handover;
       return {
-        ...(built().length > 1 && { this_city: id, cities: built().map((c) => ({ city: c, open_to_everybody: c === FIRST || s.open.includes(c), driving: run.find((r) => r.city === c)?.now.drivers.length ?? null })) }),
+        ...(built().length > 1 && { this_city: id, cities: await Promise.all(built().map(async (c) => ({ city: c, open_to: OPEN_TO[doors(c, await settled(c))], driving: run.find((r) => r.city === c)?.now.drivers.length ?? null }))) }),
         settings: { free_licences: s.licences, free_licences_at_most: MOST, finer_pass_for_sale: s.fine, prices: [...PLAIN, DEAR].map((p) => ({ pass: p.fine ? FINER : 'plain', euros: euro(p.cents), hours: p.hours })), once_for_who_has_driven: { hours_driven: DRIVEN / 3600, euros: euro(DEAL.cents), hours: DEAL.hours }, driver_radio: !!s.radio, wireless_moderation: s.moderate, wireless_thanks: s.thanks, minutes_between_radio_breaks: s.breaks },
         ...(city ? {
           waiting: city.waiting, getting_in: city.offered, driving: city.drivers.length, of_them: { for_nothing: all!.free, with_a_code: all!.paid, not_at_the_wheel_or_cut_off: all!.left },
@@ -427,8 +429,8 @@ export const TOOLS: Record<string, Tool> = {
     title: 'Settings of the city', does: ['license', 'opens', 'finer', 'wireless', 'breaks', 'moderate', 'thank'], ends: true, again: true,
     about: `Changes one or more settings, at once and for everybody; what is left out stays as it is. get_city shows how they are now.`,
     takes: z.strictObject({
-      city: Where.describe('For free_licences and open_to_everybody. All the other settings are for all cities'),
-      open_to_everybody: z.boolean().optional().describe('Whether players can drive in this city: then its road sign stands on everybody\'s start page. Until then only the admin gets there, with a button in the panel. Not for athens, which is always open'),
+      city: Where.describe('For free_licences and open_to. All the other settings are for all cities'),
+      open_to: z.enum(['nobody', 'pass_holders', 'everybody']).optional().describe('Who can drive in this city. nobody: only the admin gets there, with a button in the panel, and no player hears of it. pass_holders, for the first hours of a new city: its road sign stands on everybody\'s start page, but its city server lets in only whoever has a pass or a code that is good now; the others read at its door that it is only with a pass for now, with the buttons to buy one, and whoever is at the wheel when their pass ends drives on. everybody: the free licences count there as well. Not for athens, which is always open'),
       free_licences: z.number().int().min(1).max(MOST).optional().describe('How many play for nothing at the same time. Whoever is driving already goes on'),
       finer_pass_for_sale: z.boolean().optional().describe(`Whether players can buy ${FINER}. Those who have it keep it`),
       driver_radio: z.boolean().optional().describe('Whether drivers can talk to each other. Off cuts it for all at once'),
@@ -440,11 +442,11 @@ export const TOOLS: Record<string, Tool> = {
       const done: string[] = [], wrong: string[] = [], say = (t: Told) => void (t?.error ? wrong.push(t.error) : done.push(t?.ok || ''));
       if (!Object.keys(i).length) return { error: 'Δεν ζητήθηκε καμία αλλαγή.' };
       if (i.free_licences !== undefined) say(await license(i.free_licences, city));
-      if (i.open_to_everybody !== undefined) say(await openCity(city, i.open_to_everybody));
+      if (i.open_to !== undefined) say(await openCity(city, DOORS.find((d) => OPEN_TO[d] === i.open_to)!));
       if (i.finer_pass_for_sale !== undefined || i.driver_radio !== undefined || i.wireless_moderation !== undefined || i.wireless_thanks !== undefined) await change({ ...(i.finer_pass_for_sale !== undefined && { fine: i.finer_pass_for_sale }), ...(i.driver_radio !== undefined && { radio: i.driver_radio }), ...(i.wireless_moderation !== undefined && { moderate: i.wireless_moderation }), ...(i.wireless_thanks !== undefined && { thanks: i.wireless_thanks }) });
       if (i.minutes_between_radio_breaks !== undefined) say(await breaks(i.minutes_between_radio_breaks));
       const s = await settled(city);
-      return { ...(wrong.length ? { error: wrong.join(' ') } : { ok: done.filter((d, n) => d && done.indexOf(d) === n).join(' ') || 'Αποθηκεύτηκε.' }), now: { ...(city !== FIRST && { city, open_to_everybody: s.open.includes(city) }), free_licences: s.licences, finer_pass_for_sale: s.fine, driver_radio: !!s.radio, wireless_moderation: s.moderate, wireless_thanks: s.thanks, minutes_between_radio_breaks: s.breaks } };
+      return { ...(wrong.length ? { error: wrong.join(' ') } : { ok: done.filter((d, n) => d && done.indexOf(d) === n).join(' ') || 'Αποθηκεύτηκε.' }), now: { ...(city !== FIRST && { city, open_to: OPEN_TO[doors(city, s)] }), free_licences: s.licences, finer_pass_for_sale: s.fine, driver_radio: !!s.radio, wireless_moderation: s.moderate, wireless_thanks: s.thanks, minutes_between_radio_breaks: s.breaks } };
     },
   }),
   silence_driver: tool({

@@ -10,7 +10,7 @@ import { cityOf, putOut } from '@/lib/city';
 import { allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
-import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, openCity, DOORS, type Doors, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, turnQuestion, type Told } from '@/lib/panel';
 import { voiced } from '@/lib/prompts';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { type Term, isTerm, until } from '@/lib/terms';
@@ -132,7 +132,7 @@ export async function license(_: Told, f: FormData): Promise<Told> {
 }
 export async function opens(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const told = await openCity(cityOf(text(f, 'city')), text(f, 'to') === 'on');
+  const to = text(f, 'to') as Doors, told = DOORS.includes(to) ? await openCity(cityOf(text(f, 'city')), to) : { error: 'Κάτι δεν πάει καλά με τη φόρμα.' };
   revalidatePath('/admin/city');
   return told;
 }
