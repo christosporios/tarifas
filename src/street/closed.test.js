@@ -103,6 +103,16 @@ test('the parked cars are gone while the market is there, and back afterwards, a
   for (let t = o.set; t < o.clean + 3000; t += 100) at(t);
   for (const [i, a] of [M, S].entries()) assert.ok(a.every((v, k) => Math.abs(v - was[i][k]) < 1e-3), `${a}`);
 });
+test('with the real cars one Lod holds the parked cars of every kind, and they leave just the same', () => {
+  const o = markets[0], { cl, car, at } = stage(), q = o.at(o.len / 2), ox = Math.floor(q.x / 250) * 250, oz = Math.floor(q.z / 250) * 250, M = new Float32Array(16), material = [{}, {}, {}];
+  (M[12] = q.x - q.dz * 2 - ox), (M[14] = q.z + q.dx * 2 - oz);
+  const mesh = { isInstancedMesh: true, material: material[2], instanceMatrix: { array: M } }, src = M.slice(), lod = { groups: new Set([{ mesh, src }]) };
+  cl.city.chunks.set(13, { detail: 'on', group: { position: { x: ox, z: oz } }, d: { solid: new Float32Array([q.x - q.dz * 2, q.z + q.dx * 2, 0]), group: { children: [mesh] } } });
+  cl.g.vehicles = { material, lods: [lod] };
+  put(car, o, o.len / 2 + 20);
+  for (let t = o.shut; t < o.set; t += 100) at(t);
+  assert.ok(M[13] < -100 && src[13] < -100 && lod.dirty, 'it still stands there');
+});
 test('no stall appears before the parked cars around it are known', () => {
   const o = markets[0], { cl, car, items, at } = stage();
   put(car, o, o.len / 2);
