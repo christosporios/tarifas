@@ -4,12 +4,12 @@
 //   usage: [CITY_ID=thessaloniki] node tools/pieces.mjs [all: this city, and then every other one that has a map]
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') }); // some of what is read here thinks it is in a page
 const { Flow } = await import('../src/game/flow.js'), { LONG, square, toSteps } = await import('../src/game/pieces.js'), { Nav } = await import('../src/game/nav.js');
-const { inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { CENTRE, fromSteps, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [] } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
+const { FOLDERS, inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { CENTRE, fromSteps, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [] } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
 const { CITY } = await import('#here'), { border } = await import('../src/game/south.js');
 const { asksDoor, asksPlace, goes, named: words, town } = await import('../src/game/doors.js'), { called } = await import('../src/game/way.js');
 const { dressed } = await import('../src/street/xmas.js'), { closing } = await import('../src/game/shut.js'), { SPOTS } = await import('../src/game/check.js');
@@ -135,6 +135,8 @@ if (process.argv[1] === import.meta.filename) {
   if (SOUTH) for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
   const rim = own('rim.bin'); // houses that the map was made without: tools/rim.mjs
   for (const [k, [from, n]] of Object.entries(RIM)) files.set(`rim/${k}`, rim.subarray(from * 2, (from + n) * 2));
+  const { squares: wood } = await import('./poles.mjs'), rows = wood(numbers(own('poles.bin') || Buffer.alloc(0)));
+  for (const k of new Set(FOLDERS.flatMap((f) => readdirSync(inPublic(`${f}/c`))).map((f) => f.split(/[_.]/, 2).map((n) => n >> 3).join('_')))) files.set(`poles/${k}`, Buffer.from(Int16Array.from(rows.get(k) || []).buffer)); // also where there are none, or a page would ask for nothing
   rmSync(to, { recursive: true, force: true });
   let sum = 0;
   for (const [name, v] of files) {

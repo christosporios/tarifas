@@ -9,7 +9,7 @@ import { FRESH, U, lamplight } from './materials.js';
 import { LampLight } from './lamplight.js';
 import { Lod, STRIDE } from './lod.js';
 import { NEW } from '../look.js';
-import { LEAN, SMALL } from '../level.js';
+import { LEAN, LIGHT, SMALL } from '../level.js';
 import { parkedPaint } from '../actors/vehicles.js';
 import { COP } from './grounds.js';
 import { ambient } from './ambient.js';
@@ -53,7 +53,7 @@ const OPEN_SEA = 7; // in cover.bin
 const LATE = 30; // metres: so much nearer than the pieces come are the first trees seen. At 30 m/s a piece takes that long to be built
 const TRUNKS = LEAN ? 380 : 560; // metres: further away a trunk is thinner than a pixel
 const COMES = 0.8; // seconds: how long the details of a piece take to appear
-const AFAR = [null, 0x0b0c0e, 0x2b2e32, 0x5f6568, 0x16281f].map((c) => c && new THREE.Color(c)), WHITE = new THREE.Color(0xffffff); // cars have their own paint; then windows, scooters, posts, traffic lights
+const AFAR = [null, 0x0b0c0e, 0x2b2e32, 0x5f6568, 0x16281f, 0x33503a].map((c) => c && new THREE.Color(c)), WHITE = new THREE.Color(0xffffff); // cars have their own paint; then windows, scooters, posts, traffic lights, big bins
 
 export class City {
   constructor(scene, mats, quality, moment = Date.now()) {
@@ -108,7 +108,7 @@ export class City {
     const here = makeHeight(this.grid);
     this.H = (x, z) => (!this.south || central(x, z) ? here(x, z) : this.south.H(x, z));
     this.exists = new Map(index.map(([i, j]) => [i + '_' + j, 'map'])); // and which sheet has it
-    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, letters: true, summer: hot(this.moment) };
+    this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, fine: !SMALL, few: LIGHT, letters: true, summer: hot(this.moment) };
     this.workers = [];
     for (const h of hands) this.hire(h);
     // for the shop signs. Without them there are signs too, so nobody hears of it if they do not come

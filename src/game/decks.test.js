@@ -124,13 +124,14 @@ test('the traffic keeps to its level, and nobody waits for a cab above or below'
     for (const [mine, at, other] of [[e, d, f], [f, s, e]]) {
       const [x, z, dx, dz] = nav.at(mine, at), me = { x, z, h: Math.atan2(dz, dx), v: 0, fresh: true, deck: liftAt(mine, at) }, flow = new Flow(nav, 60);
       flow.cabs = [me];
+      const beside = (c) => flow.cars.some((o) => o !== c && o.halt && Math.hypot(o.x - c.x, o.z - c.z) < 60); // whoever slows down for one that stands at the kerb of the same road says 'cab' too
       let past = 0, wrong = 0, slowed = 0;
       for (let k = 0; k < 1200; k++) {
         (flow.time += 0.05), flow.fill([me], 17), flow.step(0.05, [me], 0), (me.fresh = false);
         for (const c of flow.cars) {
           const P = c.route[c.i];
           if (P.lane && !onLevel(P.e, c.x, c.z, c.deck)) wrong++;
-          if (Math.hypot(c.x - x, c.z - z) < 12 && P.e === other) past++, (slowed += c.why === 'cab'), assert.ok(apart(c, me), `${c.deck}`);
+          if (Math.hypot(c.x - x, c.z - z) < 12 && P.e === other) past++, (slowed += c.why === 'cab' && !beside(c)), assert.ok(apart(c, me), `${c.deck}`);
         }
       }
       assert.ok(past > 20, `${past} at ${X},${Z}`);
