@@ -252,8 +252,8 @@ export class Things {
     this.mesh = new THREE.BatchedMesh(max, sum((g) => g.attributes.position.count), sum((g) => g.index.count), mat);
     this.ids = Object.fromEntries(list.map(([k, g]) => [k, this.mesh.addGeometry(g)]));
     // cull() decides what is drawn; testing every copy again in each shadow and mirror pass costs more than it saves, except
-    // where the browser (Firefox) has to draw them one by one
-    Object.assign(this.mesh, { sortObjects: false, perObjectFrustumCulled: !document.createElement('canvas').getContext('webgl2')?.getExtension('WEBGL_multi_draw'), frustumCulled: false, receiveShadow: true });
+    // where the browser (Firefox) has to draw them one by one. The renderer has asked for that at the very start: a new canvas for the question waits until the card is through with all the shaders
+    Object.assign(this.mesh, { sortObjects: false, perObjectFrustumCulled: !city.sky?.renderer.extensions.has('WEBGL_multi_draw'), frustumCulled: false, receiveShadow: true });
     casts(this.mesh, CLOSE | MIDDLE);
     if (LEAN) void lighterBatch(this.mesh, models, this.ids, 0.003);
     this.items = new Set();
