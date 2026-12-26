@@ -12,7 +12,7 @@ class Socket {
 }
 Object.assign(globalThis, { location: { protocol: 'https:', host: 'x' }, addEventListener() {}, document: { addEventListener() {} }, WebSocket: Socket });
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-const { Line } = await import('./line.js');
+const { Line, identify } = await import('./line.js');
 const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 async function up(what) {
   calls.length = 0;
@@ -58,6 +58,82 @@ test('who only listens goes along, and still only listens', async () => {
   calls[0].cut(1012), await settle(), calls[1].open();
   mock.timers.tick(5000);
   assert.deepEqual([calls[1].said.map((m) => m.t), heard], [['listen'], ['up']]);
+});
+/** The web, which answers when it is told to. */
+function web() {
+  const asks = [];
+  globalThis.fetch = () => new Promise((ok, no) => asks.push({ says: (m, status = 200) => ok({ ok: status < 400, status, json: async () => m }), fails: () => no(new Error('silent')) }));
+  return asks;
+}
+function stranger() {
+  calls.length = 0;
+  const heard = [], line = new Line((m) => heard.push(m.why || m.t), () => {});
+  return { line, heard };
+}
+test('the city is called when the web has said who we are', async () => {
+  const asks = web(), { line } = stranger();
+  line.join(), await settle();
+  assert.deepEqual([asks.length, calls.length], [1, 0]);
+  asks[0].says({ paid: 'pass' }), await settle(), calls[0].open();
+  assert.equal(calls[0].said[0].paid, 'pass');
+  mock.timers.tick(20_000), await settle();
+  assert.deepEqual([asks.length, calls.length], [1, 1]);
+});
+test('if the web does not answer the city is called all the same, and hears of the pass later', async () => {
+  const asks = web(), { line, heard } = stranger();
+  line.join(), mock.timers.tick(2400);
+  assert.equal(calls.length, 0);
+  mock.timers.tick(200), calls[0].open();
+  assert.deepEqual([calls[0].said[0].t, calls[0].said[0].paid], ['join', undefined]);
+  asks[0].fails(), await settle(), mock.timers.tick(5100);
+  assert.deepEqual([asks.length, calls.length], [2, 1], 'asked again, and nobody has hung up');
+  asks[1].says({ paid: 'pass' }), await settle(), mock.timers.tick(1000);
+  calls[1].open();
+  assert.deepEqual([calls.length, calls[1].said[0].paid, heard], [2, 'pass', ['up', 'down', 'up']]);
+});
+test('and whoever has none notices nothing', async () => {
+  const asks = web(), { line, heard } = stranger();
+  line.join(), mock.timers.tick(2600), calls[0].open();
+  asks[0].says({}), await settle(), mock.timers.tick(20_000);
+  assert.deepEqual([asks.length, calls.length, heard], [1, 1, ['up']]);
+});
+test('somebody new is sent away by the city until the web has answered', async () => {
+  const asks = web(), { line } = stranger();
+  line.join(), mock.timers.tick(2600), calls[0].cut(1006);
+  mock.timers.tick(1000);
+  assert.deepEqual([asks.length, calls.length], [1, 1], 'the same question is still on its way');
+  asks[0].says({}), await settle();
+  assert.equal(calls.length, 2, 'and with the answer we call at once');
+});
+test('a button pressed early asks at once, and the answer is used one time only', async () => {
+  const asks = web(), { line } = stranger();
+  identify(), asks[0].says({ paid: 'pass' }), await settle();
+  line.join(), await settle(), calls[0].open();
+  assert.deepEqual([asks.length, calls[0].said[0].paid], [1, 'pass']);
+  line.leave(), (line.known = false), line.join();
+  assert.equal(asks.length, 2);
+  line.stop();
+});
+test('an early question that failed is asked again', async () => {
+  const asks = web(), { line } = stranger();
+  identify(), asks[0].fails(), await settle();
+  line.join(), await settle(), mock.timers.tick(1000);
+  assert.equal(asks.length, 2);
+  asks[1].says({}), await settle();
+  assert.equal(calls.length, 1);
+});
+test('a code that comes while we ask is asked about once more', async () => {
+  const asks = web(), { line } = stranger();
+  line.join(), line.renew();
+  asks[0].says({}), await settle();
+  assert.deepEqual([asks.length, calls.length], [2, 0]);
+  asks[1].says({ paid: 'pass' }), await settle(), calls[0].open();
+  assert.equal(calls[0].said[0].paid, 'pass');
+});
+test('too many new ones from one address: that is said, and nobody calls', async () => {
+  const asks = web(), { line, heard } = stranger();
+  line.join(), asks[0].says({}, 429), await settle(), mock.timers.tick(20_000);
+  assert.deepEqual([heard, asks.length, calls.length], [['crowd'], 1, 0]);
 });
 test('any other cut is one', async () => {
   const { heard } = await up();
