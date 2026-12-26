@@ -38,10 +38,13 @@ export class Weather {
           float w = max(.0032, -v.z * 1.1 / res);
           v.xy += vec2(-d.y, d.x) * position.x * w;
           float dist = length(a.xyz);
-          vA = step(seed.w, amt * 1.15) * smoothstep(1.9, 3.4, dist) * smoothstep(14., 7., dist) * min(1., .0032 * res / (-v.z * 1.1) + .25);
+          vA = step(seed.w, amt * 1.15) * smoothstep(1.9, 3.4, dist) * smoothstep(14., 7., dist);
+          // Hidden is a whole drop or none of it. Beside the eye one end is before us and the other behind: with only that one hidden, a broken line runs across the picture.
+          bool gone = vA < .01 || max(a.z, b.z) > -.1;
+          vA *= min(1., .0032 * res / (-v.z * 1.1) + .25);
           vU = vec2(position.x, position.y);
           gl_Position = projectionMatrix * v;
-          if (vA < .01) gl_Position = vec4(2., 2., 2., 1.);
+          if (gone) gl_Position = vec4(2., 2., 2., 1.);
         }`,
       fragmentShader: 'uniform vec3 col; varying float vA; varying vec2 vU; void main(){ gl_FragColor = vec4(col, vA * .34 * (1. - vU.x * vU.x) * smoothstep(0., .25, vU.y) * smoothstep(1., .7, vU.y)); }',
     }));

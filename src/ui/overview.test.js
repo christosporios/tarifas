@@ -71,3 +71,8 @@ test('only the map of somebody who drives says that they are not on it', () => {
   assert.equal(says({ x: 0, z: 0, h: 0 }), true);
   assert.equal(says(undefined), false, 'the one in /admin');
 });
+test('an alcohol test is on the map only while the police stop cars there', () => {
+  const m = map(), at = (ms) => (Object.defineProperty(m, 'now', { value: ms, configurable: true }), m.checks.map((c) => c.id));
+  m.nav.checks = { on: [{ id: 1, from: 100, to: 200 }, { id: 2, from: 150, to: 300 }] };
+  assert.deepEqual([99, 100, 199, 200, 300].map(at), [[], [1], [1, 2], [2], []]);
+});

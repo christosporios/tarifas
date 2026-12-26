@@ -4,6 +4,8 @@ import march from './march.js';
 import metro from './metro.js';
 
 export default {
+  /** How the slope turns the driver's view where a shift begins (`start` in roads.js), up and to the left, in radians: with it the post of the road signs is drawn into the picture of the street that is there first, see app/(game)/still.tsx. */
+  lean: [-0.0521, 0.0231],
   /** What stands and who is about in its streets (src/street). */
   life,
   /** The signs and entrances of its metro (src/world/metro.js). */

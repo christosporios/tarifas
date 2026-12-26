@@ -51,6 +51,7 @@ test('a no, no answer and driving off cost nothing, and each has its own word', 
   const no = street();
   no.go(12), no.f.answers.give(1, 'key'), no.go(1);
   assert.deepEqual([no.f.money, no.heard.at(-1), no.notes], [20, `Ψήστης: ${SAY.no[0]}`, [['seller', { ware: 'souvlaki', yes: false }]]]);
+  assert.deepEqual(bought.nos, { souvlaki: 1 }, 'and is none to the street seller');
   const late = street();
   late.go(30);
   assert.deepEqual([late.f.money, late.heard.at(-1), late.notes[0][1].late], [20, `Ψήστης: ${SAY.late[0]}`, true]);

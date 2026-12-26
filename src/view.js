@@ -1,6 +1,7 @@
 // Frame pipeline: city -> air -> put together over time, blurred by movement -> glass and cabin on top -> glow, film response and
 // grade -> enlarged and sharpened for the screen. Which of these a machine gets is in level.js.
 import * as THREE from 'three';
+import { angle } from './angle.js';
 import { U } from './world/materials.js';
 import { higher, lower, PLATES, settle, SMALL, TRIAL } from './level.js';
 import { Pace } from './picture/pace.js';
@@ -501,8 +502,7 @@ export class View {
     for (const cam of [this.camera, this.cabinCamera]) {
       if (!cam) continue;
       cam.aspect = w / h;
-      // narrow windows get a taller lens so the mirror and pillar stay in sight
-      cam.fov = Math.min(90, Math.max(54, THREE.MathUtils.radToDeg(2 * Math.atan(0.74 / cam.aspect))));
+      cam.fov = angle(cam.aspect);
       cam.updateProjectionMatrix();
     }
   }

@@ -106,7 +106,7 @@ test('the pages that only show something', async () => {
   await (await db()).insert(s.events).values([['coin', 1], ['coin', 2], ['no', 3]].map(([how, t]) => ({ visit: ride(101), what: 'kalanta', how: how as string, t: t as number })));
   await (await db()).insert(s.events).values([1, 2].map((t) => ({ visit: ride(101), what: 'air', how: 'spoke', t: 10 + t })));
   const later = await good('get_stats', { days: 7 }), { wireless } = later, [carols] = later.on_the_road.list.filter((e: Got) => e.what === 'carols');
-  assert.deepEqual([st.wireless.spoke, st.wireless.counted_since, st.wireless.by_day.rows, wireless.spoke, wireless.again, wireless.by_day.rows.map((r: unknown[]) => r.slice(1)), wireless.last_24_hours.rows.map((r: unknown[]) => r.slice(1))], [0, null, [], 1, 0, [[1, 2, 0]], [[1, 2]]]);
+  assert.deepEqual([st.wireless.spoke, st.wireless.counted_since, st.wireless.by_day.rows, wireless.spoke, wireless.again, wireless.by_day.rows.map((r: unknown[]) => r.slice(1)), wireless.last_24_hours.rows.map((r: unknown[]) => r.slice(1))], [0, null, [], 1, 0, [[1, 0, 2, 0]], [[1, 2]]]);
   assert.deepEqual([st.these_days.paid_rides, st.by_day.rows.reduce((n: number, r: unknown[]) => n + (r[3] as number), 0), st.by_day.rows.length, st.by_day.columns[3]], [3, 3, 7, 'paid_rides']);
   const [, payments, paid, ...rest] = st.money.rows.at(-1) as number[], profit = rest.pop()!;
   assert.deepEqual([rest.length + 4, payments, paid, Math.abs(rest.reduce((left, n) => left - n, paid) - profit) < 0.05], [st.money.columns.length, 1, 3, true]);
@@ -157,6 +157,29 @@ test('the pages that only show something', async () => {
   assert.ok((await good('see_poster', { id: 'metro' })).says.includes('ΜΕΤΡΟ'));
   await bad('see_poster', { id: 'nothing' }, /Δεν υπάρχει/);
   assert.deepEqual([(await good('list_radio_adverts')).adverts, (await good('list_radio_adverts')).now.radios_on], [[], 3]);
+});
+test('the first page and what the new pages show: today beside yesterday, what happened, who comes back, what sells', async () => {
+  const t = await good('get_today'), sum = (list: number[]) => list.reduce((n, v) => n + v, 0);
+  assert.deepEqual([t.today_so_far, t.yesterday_until_the_same_time.players, sum(t.first_shift_of_the_day_by_hour.today), t.first_shift_of_the_day_by_hour.yesterday.length], [{ players: 1, new_players: 1, hours: 0, paid_rides: 3, payments: 1, euros: 3, spoke_on_the_wireless: 1 }, 0, 1, 24]); // the shifts began seconds ago: of each only what fits until now
+  assert.deepEqual([t.cities[0].city, t.cities[0].driving_for_nothing, t.cities[0].waiting, t.cities[0].players_today, t.players_today], ['athens', 1, 2, 1, 1]);
+  assert.ok(t.look_at.some((h: Got) => h.what === 'voice_credits' && /^ElevenLabs has no credits left/.test(h.says[0])) && t.look_at.some((h: Got) => h.what === 'machine' && h.copy === -1), JSON.stringify(t.look_at)); // the test before left them empty, and nothing was ever copied
+  const { list } = t.what_happened, paid = list.find((i: Got) => i.what === 'payment'), told = list.find((i: Got) => i.what === 'story');
+  assert.deepEqual([paid.euros, paid.pass, paid.driver, paid.minutes_played_before, told.ride, told.title, told.driver, list.every((i: Got, n: number) => !n || i.at <= list[n - 1].at)], [3, 'older', '00000000', 30, ride(3), 'Τα φώτα', '00000000', true]);
+  assert.deepEqual([(await good('get_today', { hours: 1, page: 1 })).what_happened.list, list.filter((i: Got) => i.what === 'story').length], [[], 1]); // only the one with nearly full marks
+
+  const { who_comes: who, sold, wireless, in_the_city } = await good('get_stats', { days: 7 });
+  assert.deepEqual([who.these_days, who.the_same_time_before.players, who.by_day.rows.length, who.by_day.rows.at(-1).slice(1), who.first_days.rows], [{ players: 1, new_players: 1, percent_came_back_another_day: 0, hours: 0.5, median_minutes_each: 30, one_in_ten_over_minutes: 30 }, 0, 7, [1, 1], []]);
+  assert.deepEqual([who.shifts_by_weekday_and_hour.length, who.shifts_by_weekday_and_hour[0].length, sum(who.shifts_by_weekday_and_hour.flat())], [7, 24, 3]);
+  assert.deepEqual(who.of_those_who_drove, { page_opened: 0, shifts: 3, shifts_with_a_passenger: 3, shifts_with_a_paid_ride: 3, players: 1, spoke_on_the_wireless: 1, came_back_another_day: 0, answered_a_passenger: 1, bought_a_pass: 1, percent_back_of_those_who_spoke_on_the_wireless: 0, percent_back_of_the_others: null });
+  assert.deepEqual([sold.by_pass.rows, sold.buyers, sold.played_before_paying.payments, sold.payments.rows.map((r: unknown[]) => r.slice(1)), sold.while_somebody_queued.payments, sold.while_nobody_queued.payments, sold.queues.rows], [[['older', 1, 3]], { players_in_these_days: 1, players_ever: 1, of_them_more_than_once: 0 }, [0, 0, 1, 0], [[3, 'older', 30, false]], 0, 1, []]);
+  assert.deepEqual([wireless.by_day.columns.length, wireless.by_day.rows[0].length, in_the_city.columns.length, in_the_city.rows[0].length], [5, 5, 5, 5]);
+  assert.deepEqual([(await good('get_stats', { days: 7, players_city: 'thessaloniki' })).who_comes.these_days.players, (await good('get_stats', { days: 7, players_city: 'athens' })).who_comes.only_in], [0, 'athens']);
+
+  const { today } = await good('get_city');
+  assert.deepEqual(today, { players: 1, new_players: 1, also_drove_in_another_city: 0, hours: 0.5, paid_rides: 3, median_minutes_of_a_shift: 10, waited_in_the_queue: 0, median_minutes_waited: null, longest_minutes_waited: null, promised_waiting_time_was_right: 0 });
+  await (await db()).execute(sql`insert into usage (day, key, n) values ((now() at time zone 'Europe/Athens')::date - 2, 'credits:voice', 300), ((now() at time zone 'Europe/Athens')::date - 1, 'credits:voice', 700)`);
+  const box = await good('get_server');
+  assert.deepEqual([box.short_of.copy, box.elevenlabs_credits.used_by_the_end_of_each_day.map((d: unknown[]) => d[1]), box.elevenlabs_credits.used_by_the_end_of_each_day[0][0].length], [-1, [300, 700], 10]);
 });
 test('what players said comes marked as theirs, a page at a time', async () => {
   const l = await good('list_stories', { order: 'best', search: 'κωδικούς', question: 'lights' });

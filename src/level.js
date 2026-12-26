@@ -135,7 +135,7 @@ export function shed(early) {
 // To have an iPhone make the shaders of the cab while the map is on its way, two at a time, gained nothing either: 18.2 s and not 18.8 (96 and 92 first visits), and three lost their graphics later on, none without
 export const FEW = APPLE || /Mac/.test(globalThis.navigator?.platform);
 /** Which half of a trial somebody is in: the same every time, so that nobody's game is now this way and now the other. Each trial draws for itself, also where the browser keeps nothing. ?name and ?name=0 choose. */
-function half(name) {
+export function half(name) {
   const want = new URLSearchParams(globalThis.location?.search).get(name), KEY = 'tarifas-' + name;
   try {
     const was = localStorage.getItem(KEY) ?? (Math.random() < 0.5 ? '1' : '0'), now = want === null ? was : want === '0' ? '0' : '1';
@@ -145,12 +145,6 @@ function half(name) {
     return want === null ? Math.random() < 0.5 : want !== '0';
   }
 }
-/** Half of the players see how far the loading is only once they have pressed the button (ui/menu.js). It works from the first second, but a number above it says «wait»: on the
-    night of 25 Dec 2026, 89 of 90 iPhones on which somebody had pressed it early went on to drive, and of the other 128 only 52. The trial is to tell whether more of them press it like that. */
-export const CALM = half('calm');
-/** Half of the players get a film of every ride, of about ten seconds, and not only of a good talk (src/clip). 158 opened the receipt to send it and 26 did (25 Dec 2026): do more of them send a film? The owner
-    said yes to half of them first. */
-export const FILM = half('film');
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */
 export const LEAN = SMALL || LEVEL === 'low';
 
