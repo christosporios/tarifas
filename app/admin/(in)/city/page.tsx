@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/admin';
 import { shown } from '@/lib/cities';
 import { built, state } from '@/lib/city';
 import { KINDS, holders } from '@/lib/codes';
-import { doors } from '@/lib/panel';
+import { doors } from '@/lib/doors';
 import { barred } from '@/lib/player';
 import { MOST, settled } from '@/lib/settings';
 import { done, guesses } from '@/lib/stats';
