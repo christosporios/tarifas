@@ -19,7 +19,7 @@ import { SPOTS } from '../src/game/check.js';
 import { read as poles } from '../src/world/poles.js';
 import { walls as fences } from '../src/world/yards.js';
 import { GONE, HALF, LEFT, STANDS, UP, gaps, gone, half, up, wide } from '../src/world/halfup.js';
-import { FOLDERS, inPublic, whole as everything } from './whole.mjs';
+import { FOLDERS, inCity, inPublic, whole as everything } from './whole.mjs';
 
 const read = (f) => JSON.parse(fs.readFileSync(inPublic(f), 'utf8'));
 const Q = 50, LONG = 2.35; // stored units per metre, and half of a car's length
@@ -62,8 +62,8 @@ export function write(file, c) {
 export class Town {
   constructor() {
     this.files = new Map(), this.known = new Map();
-    const wood = ['south', 'map'].map((s) => inPublic(`${s}/poles.bin`)).find((f) => fs.existsSync(f)), buf = wood ? fs.readFileSync(wood) : Buffer.alloc(0);
-    this.poles = [...poles(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)).values()].flat();
+    const wood = inCity('poles.bin'), buf = fs.existsSync(wood) ? fs.readFileSync(wood) : Buffer.alloc(0);
+    this.poles = [...poles(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)).values()].flat().filter((p) => p.r);
     for (const name of FOLDERS) for (const f of fs.readdirSync(inPublic(`${name}/c`))) { const k = f.slice(0, -4); (this.files.get(k) || this.files.set(k, []).get(k)).push(inPublic(`${name}/c/${f}`)); } // the first is the one that the page loads
   }
   piece(i, j) {

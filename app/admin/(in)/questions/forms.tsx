@@ -5,7 +5,7 @@ import { MOMENTS } from '@/src/game/moments.js';
 import { add, change, invent, type Told } from '../../actions';
 
 type Prompt = typeof prompts.$inferSelect;
-/** The city that the panel is in, and whether there are others. */
+/** The city that the page is about, and whether there are others. */
 export type At = { id: string; is: string; many: boolean };
 const Says = ({ told }: { told: Told }) => <p className={'note' + (told?.error ? ' bad' : '')} role="status">{told?.error || told?.ok}</p>;
 
@@ -50,12 +50,13 @@ export function Edit({ p, at }: { p: Prompt; at: At }) {
     </form>
   );
 }
-export function Invent() {
+export function Invent({ at }: { at: At }) {
   const [told, act, busy] = useActionState(invent, null);
   return (
     <form className="form" action={act}>
       <h2>Ζητήστε από το AI</h2>
       <label>Θέμα <span>Ό,τι θέλετε, ή τίποτα.</span><textarea name="theme" maxLength={500} placeholder="Κάτι για τη ΔΕΗ, τις γειτονιές, τα πανηγύρια…" /></label>
+      <input type="hidden" name="city" value={at.id} />
       <div className="row">
         <label>Πόσες<select name="count" defaultValue="6">{[3, 6, 10, 15].map((n) => <option key={n}>{n}</option>)}</select></label>
         <label className="check"><input type="checkbox" name="tourist" />Από τουρίστες</label>

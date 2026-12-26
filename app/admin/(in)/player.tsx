@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { unstable_isUnrecognizedActionError as gone, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import type { Id } from '@/lib/city';
 import type { Player } from '@/lib/player';
 import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { EVER, TERMS, type Term, until } from '@/lib/terms';
@@ -11,19 +10,32 @@ import { NAME } from '@/src/game/fine.js';
 import { ban, expel, silence } from '../actions';
 import { CLOCK, at, euro, n1 } from './say';
 
-type Asked = { id?: string; licence?: number | null };
+type Asked = { id?: string; licence?: number | null; city?: string; sought?: boolean }; // sought: somebody typed it, so there may never have been such a player
 const OPEN = 'player', EVERY = 10_000; // milliseconds between two looks at somebody whose card is open
 const when = (t: number) => at(t, { day: 'numeric', month: 'short', ...CLOCK }), ends = (t: number) => (t >= EVER ? 'για πάντα' : `ως ${when(t)}`);
 const TASKS = ['quiet', 'banned', 'out'] as const;
 type Task = (typeof TASKS)[number];
 const ASK: Record<Task, string> = { quiet: 'Για πόσο να μη μιλάει στον ασύρματο;', banned: 'Για πόσο να μην μπαίνει στην πόλη;', out: 'Χάνει το ταξί τώρα. Μπορεί να ξαναμπεί από την ουρά.' };
 
-/** The number of a taxi, or with words in it a name: whoever presses it sees the player. id: who. Without it, whoever drives that taxi now. */
-export function Who({ id, licence, look = 'free', children }: Asked & { look?: string; children?: ReactNode }) {
+/** The number of a taxi, or with words in it a name: whoever presses it sees the player. id: who. Without it, whoever drives that taxi now in that city: each has a taxi 7. Without a city either, in the first city that has such a taxi. */
+export function Who({ id, licence, city, look = 'free', children }: Asked & { look?: string; children?: ReactNode }) {
   return (
-    <button type="button" className={children ? 'whom' : `plate ${look}`} title="Δείτε τον παίκτη" aria-haspopup="dialog" onClick={(e) => (e.preventDefault(), dispatchEvent(new CustomEvent(OPEN, { detail: { id, licence, from: e.currentTarget } })))}>
+    <button type="button" className={children ? 'whom' : `plate ${look}`} title="Δείτε τον παίκτη" aria-haspopup="dialog" onClick={(e) => (e.preventDefault(), dispatchEvent(new CustomEvent(OPEN, { detail: { id, licence, city, from: e.currentTarget } })))}>
       {children ?? licence ?? '–'}
     </button>
+  );
+}
+
+/** The box that finds somebody: by the number of a taxi that is being driven now, or by the first eight letters of a player's code, as the card and the lists show it. city: in which city the taxi drives. Without it, the first city in which somebody drives that number. */
+export function Find({ city }: { city?: string }) {
+  return (
+    <form className="find" role="search" onSubmit={(e) => {
+      e.preventDefault();
+      const box = e.currentTarget.elements.namedItem('who') as HTMLInputElement, said = box.value.trim().toLowerCase();
+      if (said) dispatchEvent(new CustomEvent(OPEN, { detail: { ...(/^\d{1,3}$/.test(said) ? { licence: +said, city } : { id: said }), sought: true, from: box } }));
+    }}>
+      <input name="who" placeholder="Βρείτε παίκτη: αριθμός ταξί ή κωδικός" aria-label="Βρείτε παίκτη με τον αριθμό του ταξί ή τον κωδικό του" autoComplete="off" enterKeyHint="search" />
+    </form>
   );
 }
 
@@ -67,16 +79,16 @@ function Buttons({ id, licence, only, done, ...said }: Done) {
   );
 }
 
-/** In the layout, once: it stays open from one page to the next, and what is behind it can still be used. at: the city that the panel is in. */
-export function Card({ at: town }: { at: Id }) {
+/** In the layout, once: it stays open from one page to the next, and what is behind it can still be used. many: there is more than one city, so it says in which one they drive. */
+export function Card({ many }: { many: boolean }) {
   const [who, set] = useState<Asked | null>(null), [p, tell] = useState<Player | null>(null), [none, miss] = useState(''), box = useRef<HTMLElement>(null), from = useRef<HTMLElement | null>(null), now = useRef(0);
   const close = useCallback(() => (set(null), from.current?.focus({ preventScroll: true })), []);
   /** The number goes on to somebody else when its driver leaves, so it is only asked for once. */
-  const look = useCallback(async ({ id, licence }: Asked) => {
-    const turn = ++now.current, r = await fetch(`/admin/player?${id ? `id=${id}` : `taxi=${licence}`}`, { cache: 'no-store' }).catch(() => null), found = r?.ok ? ((await r.json()) as Player) : null;
+  const look = useCallback(async ({ id, licence, city, sought }: Asked) => {
+    const turn = ++now.current, r = await fetch(`/admin/player?${id ? `id=${id}` : `taxi=${licence}${city ? `&city=${city}` : ''}`}`, { cache: 'no-store' }).catch(() => null), found = r?.ok ? ((await r.json()) as Player) : null;
     if (turn !== now.current) return; // another one has been opened meanwhile
     if (found) return tell(found), miss(''), id || set({ id: found.id, licence: found.taxi });
-    miss(r?.status === 404 ? (id ? 'Δεν υπάρχει πια.' : 'Δεν οδηγεί πια.') : r?.status === 401 ? 'Μπείτε ξανά με τον κωδικό σας.' : 'Δεν απαντάει ο διακομιστής.');
+    miss(r?.status === 404 ? (sought ? (id ? 'Δεν βρέθηκε παίκτης με αυτόν τον κωδικό.' : 'Κανείς δεν οδηγεί τώρα αυτό το ταξί.') : id ? 'Δεν υπάρχει πια.' : 'Δεν οδηγεί πια.') : r?.status === 401 ? 'Μπείτε ξανά με τον κωδικό σας.' : 'Δεν απαντάει ο διακομιστής.');
   }, []);
   useEffect(() => {
     const open = (e: Event) => {
@@ -105,7 +117,7 @@ export function Card({ at: town }: { at: Id }) {
         <button type="button" onClick={close} aria-label="Κλείσιμο">×</button>
       </div>
       {!p ? <p className="soft" role="status">{none || 'Φορτώνει…'}</p> : <>
-        <p className="soft">{p.here ? [p.here.away ? 'Χάθηκε η σύνδεση' : p.here.ride ? 'Οδηγεί τώρα, με πελάτη' : 'Οδηγεί τώρα', p.here.city !== town && SIGNS[p.here.city].is, p.here.street, `από τις ${at(p.here.since, CLOCK)}`].filter(Boolean).join(', ') : `Δεν οδηγεί τώρα${p.last ? `. Τελευταία φορά ${when(p.last)}` : ''}`}.{none && ` ${none}`}</p>
+        <p className="soft">{p.here ? [p.here.away ? 'Χάθηκε η σύνδεση' : p.here.ride ? 'Οδηγεί τώρα, με πελάτη' : 'Οδηγεί τώρα', many && SIGNS[p.here.city].is, p.here.street, `από τις ${at(p.here.since, CLOCK)}`].filter(Boolean).join(', ') : `Δεν οδηγεί τώρα${p.last ? `. Τελευταία φορά ${when(p.last)}` : ''}`}.{none && ` ${none}`}</p>
         <Acts id={p.id} licence={p.here && p.taxi} quiet={p.quiet} banned={p.banned} done={() => look(who)} />
         <dl>
           <dt>Κούρσες</dt><dd>{n1(p.rides)}{p.today > 0 && `, σήμερα ${n1(p.today)}`}</dd>
@@ -128,9 +140,9 @@ export function Card({ at: town }: { at: Id }) {
           <ul>{p.known.near.map((o) => <li key={o.id} className={o.banned ? 'bad' : undefined}><Who id={o.id}>Παίκτης {o.id.slice(0, 8)}</Who>, {o.banned ? 'έχει αποκλειστεί' : when(o.last)}</li>)}</ul>
         </section>}
         <p className="links">
-          {p.lines > 0 && <Link href={`/admin/wireless?player=${p.id}#log`} onClick={small}>Όλα στον ασύρματο ({n1(p.lines)})</Link>}
+          {p.lines > 0 && <Link href={`/admin/wireless/said?player=${p.id}#log`} onClick={small}>Όλα στον ασύρματο ({n1(p.lines)})</Link>}
           {p.rides > 0 && <Link href={`/admin/stories?player=${p.id}`} onClick={small}>Κουβέντες με πελάτες</Link>}
-          {p.here && (p.here.city === town ? <Link href={`/admin/city#taxi-${p.taxi}`} onClick={small}>Στον χάρτη</Link> : <a href={`/admin/in/${p.here.city}?to=/admin/city#taxi-${p.taxi}`}>Στον χάρτη</a>)}
+          {p.here && <Link href={`/admin/city/${p.here.city}#taxi-${p.taxi}`} onClick={small}>Στον χάρτη</Link>}
         </p>
       </>}
     </aside>

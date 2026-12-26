@@ -1,31 +1,23 @@
 import { requireAdmin } from '@/lib/admin';
-import { shown } from '@/lib/cities';
 import { built } from '@/lib/city';
 import { settled } from '@/lib/settings';
 import { SIGNS } from '@/src/cities/signs.js';
-import { leave } from '../actions';
 import { Listen } from './listen';
+import { glance } from './kept';
 import { Going } from './going';
+import { Frame } from './nav';
 import { Card } from './player';
-import { Pages, Tabs } from './tabs';
-import { Town } from './town';
 
 export default async function Inside({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const [{ radio }, at] = await Promise.all([settled(), shown()]), all = built();
+  const [{ radio }, first] = await Promise.all([settled(), glance()]), all = built();
   return (
-    <>
+    <div className="app">
       <Going />
-      <header className="bar">
-        <strong>ΤΑΡΙΦΑΣ</strong>
-        <Tabs />
-        {all.length > 1 && <Town at={at} all={all.map((id) => ({ id, name: SIGNS[id].is }))} />}
-        <form action={leave}><button>Έξοδος</button></form>
-      </header>
-      <Pages />
+      <Frame first={first} />
       <main className="page">{children}</main>
-      <Card at={at} />
-      {!!radio && <Listen city={at} />}
-    </>
+      <Card many={all.length > 1} />
+      {!!radio && <Listen cities={all.map((id) => ({ id, name: SIGNS[id].is }))} />}
+    </div>
   );
 }

@@ -36,7 +36,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, FEW, FILM, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, shed, SMALL, spent, without } from './level.js';
+import { APPLE, BELOW, FEW, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, shed, SMALL, spent, without } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -45,6 +45,7 @@ import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
 import { HINT } from './game/coffee.js';
 import { Licence } from './game/licence.js';
+import { identify } from './game/line.js';
 import { OnAir } from './game/onair.js';
 import { First } from './game/first.js';
 import { Flash } from './game/flash.js';
@@ -93,7 +94,10 @@ const hud = new Hud(root);
 const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()), first: (what) => record.note('pad', what) })); // it works in the menu already
 const was = recall(); // the shift to go back to, if there is one
 hud.onUse = (what) => (what === 'sale deal' ? record.note('less', { opened: true }) : record.use(what));
-hud.onPress = (fit) => record.note('press', { early: !fit });
+hud.onPress = (fit) => {
+  if (!fit && !ALONE) identify();
+  record.note('press', { early: !fit });
+};
 const follow = new Follow(record, (on) => hud.follow(on));
 hud.follows = !follow.opened;
 const updates = new Updates(record, (what) => hud.update(what), !!was);
@@ -372,10 +376,10 @@ game.ended = ended;
 /** Out of a place that the driver does not get out of (tips.js): onto the nearest road where nobody stands. by: what holds them. In the traffic they are on one, so a bit further on; and what holds without touching is a slope, and an avenue has none.
     Where the map has ended ('map') it is one of the last streets, on the way back into town. */
 game.free = (by) => {
-  const jam = by === 'car', out = by === 'map', all = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid], { h } = car, { x, z } = out ? inTown(car) : car, clear = (x, z) => !all.some((m) => Math.hypot(m.x - x, m.z - z) < 8 + m.len / 2), ok = (e) => (out ? homeward(e) : by ? e.cls < 5 : e.main) && !nav.shut.off(e);
+  const jam = by === 'car', out = by === 'map', all = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid], { h } = car, { x, z } = out ? inTown(car) : car, clear = (x, z) => !all.some((m) => Math.hypot(m.x - x, m.z - z) < 8 + m.len / 2), ok = (e) => (out ? homeward(e) : by ? e.cls < 5 : e.main) && !nav.shut.off(e), any = (e) => inTheTown(e) && !nav.shut.off(e);
   for (const R of jam ? [20, 35, 55, 80] : [0, 12, 25, 45, 70, 120])
     for (let k = 0; k < (R ? 8 : 1); k++) {
-      const a = h + (k * Math.PI) / 4, q = nav.nearest(x + Math.cos(a) * R, z + Math.sin(a) * R, out ? 1500 : R ? 30 : 60, ok);
+      const a = h + (k * Math.PI) / 4, near = (ok) => nav.nearest(x + Math.cos(a) * R, z + Math.sin(a) * R, out ? 1500 : R ? 30 : 60, ok), q = near(ok) || (out && near(any));
       if (q && !(jam && Math.hypot(q.x - x, q.z - z) < 12) && car.land(nav, q, clear)) return true;
     }
   return false;
@@ -384,22 +388,27 @@ game.free = (by) => {
 function atFirst() {
   onRoad(nav.nearest(FIRST.x, FIRST.z, 60, (q) => q.main && nav.names[q.name]?.[0] === FIRST.street && !nav.shut.off(q)) || nav.nearest(0, 0, 200, (q) => q.main && !nav.shut.off(q)));
 }
-/** Does a street lead back into town? */
+/** Is a street in town, and does it lead back to its middle? */
+function inTheTown(e) {
+  const [x, z] = nav.at(e, e.len / 2, 1);
+  return inside(x, z);
+}
 function homeward(e) {
   const [x, z, dx, dz] = nav.at(e, e.len / 2, 1);
-  return e.main && inside(x, z) && x * dx + z * dz < 0;
+  return e.main && inTheTown(e) && x * dx + z * dz < 0;
 }
-/** See `inTown`. */
+/** See `inTown`. By the edge there is not always a large street: then it is any. */
 function backInTown(x, z) {
   if (inside(x, z)) return false;
-  const from = inTown({ x, z }), road = nav.nearest(from.x, from.z, 1500, homeward);
+  const from = inTown({ x, z }), road = nav.nearest(from.x, from.z, 1500, homeward) || nav.nearest(from.x, from.z, 1500, inTheTown);
   if (road) onRoad(road);
   return !!road;
 }
-/** And an old one where it stopped, or on the nearest road if that was not a place for a car. */
+/** And an old one where it stopped, or on the nearest road if that was not a place for a car. Some streets go on where the map has ended: there nothing would ever load. */
 function asItWas({ x, z, h }) {
-  if (nav.offRoad(x, z) && backInTown(x, z)) return;
-  const road = (nav.offRoad(x, z) || nav.shut.has(nav.nearest(x, z, 20)?.e)) && nav.nearest(x, z, 600, (e) => e.main && !nav.shut.off(e));
+  const lost = nav.offRoad(x, z) || !city.knows(x, z);
+  if (lost && backInTown(x, z)) return;
+  const road = (lost || nav.shut.has(nav.nearest(x, z, 20)?.e)) && nav.nearest(x, z, 600, (e) => e.main && !nav.shut.off(e));
   if (road) onRoad(road);
   else car.place(x, z, h);
 }
@@ -411,9 +420,12 @@ async function toSouth(spot, gone) {
   if (heads({ x: spot.x, z: spot.z })) await south.stand(gone);
   else if (heads(spot)) await south.want();
 }
-if (was?.spot) await toSouth(was.spot);
+if (was?.spot) await toSouth({ ...start, ride: was.spot.ride }); // where it will stand: a cab that had left the map comes back into the south, and was itself not in it
 if (was?.spot) asItWas(was.spot);
-else atFirst();
+const nowhere = was?.spot && !city.knows(car.x, car.z); // and no street to go back to
+if (nowhere) await pieces.stand(inTown(FIRST));
+if (!was?.spot || nowhere) atFirst();
+if (nowhere) Object.assign(was.spot, { x: car.x, z: car.z, h: car.h });
 
 // ---- controls
 const keys = new Set();
@@ -766,7 +778,7 @@ const set = {
 };
 let film = false;
 // Where it cannot be made nobody hears of it. Whoever opens /?clip gets one of any talk, however dull
-if (params.get('clip') !== '0') able(...(DEBUG && params.get('clip') === 'test' ? [{ 360: ['vp09.00.31.08'] }] : [])).then((sizes) => Object.assign(fares.tape, { on: !!(set.sizes = sizes) && LEVEL !== 'least', flat: !!sizes && LEVEL === 'least', short: FILM }, params.has('clip') && { good: 0 }));
+if (params.get('clip') !== '0') able(...(DEBUG && params.get('clip') === 'test' ? [{ 360: ['vp09.00.31.08'] }] : [])).then((sizes) => Object.assign(fares.tape, { on: !!(set.sizes = sizes) && LEVEL !== 'least', flat: !!sizes && LEVEL === 'least', short: true }, params.has('clip') && { good: 0 }));
 function frame(now) {
   if (gone) return; // the card may be back before the page has started over, but what we have let go of cannot be sent to it again
   if (film) return licence.update(), readInput(0); // the city still hears where we stand, and whoever steps on the gas wants to drive

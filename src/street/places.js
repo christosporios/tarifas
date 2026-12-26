@@ -85,7 +85,7 @@ export class Places {
     for (const e of streets) {
       if (!e.main || e.cls > 5 || e.len < 14) continue;
       for (let s = 7; s < e.len - 6; s += 4) for (const sgn of [1, -1]) {
-        const [cx, cz, dx, dz] = this.nav.at(e, s, 1), o = sgn * (e.hw + back), x = cx - dz * o, z = cz + dx * o, d = Math.hypot(x - ax, z - az) + e.cls * 5;
+        const [cx, cz, dx, dz] = this.nav.at(e, s, 1), o = sgn * (e.hw + back + (this.nav.beyond(e, sgn)?.[0] || 0)), x = cx - dz * o, z = cz + dx * o, d = Math.hypot(x - ax, z - az) + e.cls * 5;
         if (d > R || d >= bd || taken?.some((t) => Math.hypot(t.x - x, t.z - z) < 14) || !this.clear(x, z, r, r + 0.15) || !this.nav.offRoad(x, z) || !this.paved(x, z)) continue;
         (bd = d), (best = { x, z, h: Math.atan2(-dx * sgn, dz * sgn), e, s, sgn });
       }

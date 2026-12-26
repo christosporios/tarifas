@@ -6,7 +6,7 @@ import type Stripe from 'stripe';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
 const { db } = await import('./db'), { passes, usage } = await import('../db/schema'), { claim, grant, revoke, sales } = await import('./pay'), { allow, everyCode, give } = await import('./codes'), { held } = await import('./hours');
-const { PAYING, closed, limited } = await import('./guard'), { forget } = await import('./play'), { everything } = await import('./log'), { books } = await import('../server/past'), { CENTS } = await import('../src/game/fine.js'), PLAIN = 270;
+const { GIVEN, PAYING, closed, limited } = await import('./guard'), { forget } = await import('./play'), { everything } = await import('./log'), { books } = await import('../server/past'), { CENTS } = await import('../src/game/fine.js'), PLAIN = 270;
 
 before(async () => {
   const { migrate } = await import('drizzle-orm/pglite/migrator');
@@ -120,7 +120,10 @@ test('each pass has answers of its own, and they are used up one after the other
   // a year, with new ones every day, and a plain one on top: when those of the year are used up for today there are still those that were paid for, and tomorrow there are new ones
   const A = player(), year = await given(A, YEAR), { code } = await buy(A), can = async () => { const paid = await held(A); return [await limited('turn', A, from, { paid }), await closed(paid)]; };
   assert.deepEqual((await held(A))!.pots.map((p) => p.free), [true, false]);
-  await say(year, PAYING);
+  await say(year, GIVEN);
+  assert.deepEqual(await can(), [null, null]);
+  assert.ok(GIVEN < PAYING);
+  await say(code, GIVEN); // there are more in one that was paid for
   assert.deepEqual(await can(), [null, null]);
   await say(code, PAYING);
   assert.deepEqual(await can(), ['you', 'you']);

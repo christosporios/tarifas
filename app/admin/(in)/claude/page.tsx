@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/admin';
 import { ADD, RESOURCE, connected, type Connection } from '@/lib/connect';
 import { unplug } from '../../actions';
 import { Copy } from '../codes/forms';
+import { Head } from '../head';
 import { Sure } from '../stories/sure';
 
 export const metadata: Metadata = { title: 'Claude' };
@@ -24,7 +25,8 @@ export default async function Page() {
   const all = await connected();
   return (
     <>
-      <div className="head"><h1>Claude</h1><p className="soft" style={{ maxWidth: '62ch' }}>Συνδέστε το και ζητήστε του με δικά σας λόγια ό,τι κάνετε εδώ: πώς πήγε η εβδομάδα, δέκα κωδικούς για δημοσιογράφους, ποιες ιστορίες άρεσαν, καινούργιες ερωτήσεις.</p></div>
+      <Head title="Σύστημα" />
+      <p className="soft" style={{ maxWidth: '86ch' }}>Το Claude κάνει ό,τι και ο πίνακας. Συνδέστε το και ζητήστε του με δικά σας λόγια ό,τι κάνετε εδώ: πώς πήγε η εβδομάδα, δέκα κωδικούς για δημοσιογράφους, ποιες ιστορίες άρεσαν, καινούργιες ερωτήσεις.</p>
       <div className="forms">
         <section className="form">
           <p className="take" style={{ marginTop: 0 }}><a className="go" href={ADD} target="_blank" rel="noreferrer">Προσθήκη στο Claude</a></p>

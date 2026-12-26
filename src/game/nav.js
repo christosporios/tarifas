@@ -114,6 +114,10 @@ export class Nav {
     this.lanesOf(e);
     return e;
   }
+  /** Where people walk on one side of a street that has something between them and the kerb, such as a bicycle path (`beyond` in the city's roads.js): nearest and furthest from the kerb. Whatever else stands on a pavement stands there too. */
+  beyond(e, sgn) {
+    return ROADS.beyond?.[this.names[e.name]?.[0]]?.(e, sgn) || null;
+  }
   /** Puts a street where it can be found: into the squares it runs through, and at the junctions it joins. */
   link(e) {
     const { a, b, pts } = e, A = this.nodes[a], B = this.nodes[b];
