@@ -35,9 +35,10 @@ export function turns(P, I) {
 
 /** What lies on the pavements. guides: the strip of ribbed tiles for the blind, along the kerb of every pavement that is wide enough; it minds nothing that stands in its way, as in Athens.
     fronts: the map ends a pavement two metres from the kerb, and leaves bare ground from there to the houses. The slabs go on over it, up to five metres and a half.
+    yarded: whether a place is behind the wall of a front yard, where nobody has laid any.
     Each is a list of [four corners, turn] for every stretch, in the units of the piece. turn: that of the paving, as `turns` has it. */
 const NEARER = 1.3, WIDTH = 0.4, REACH = 5.5;
-export function paving(c, ox, oz, turn) {
+export function paving(c, ox, oz, turn, yarded = () => false) {
   const { walkP: P, walkI: I, groundP: GP = [], groundI: GI = [], kerb: K = [] } = c.s, guides = [], fronts = [];
   const W = 500; // squares of ten metres, and the triangles in each
   const sorted = (P, I) => {
@@ -75,7 +76,8 @@ export function paving(c, ox, oz, turn) {
       const [f, g] = [ends[e - 1], ends[e]], [x, z] = [ox + line[e][0] * Q, oz + line[e][1] * Q];
       if (marble(x, z) || Math.hypot(line[e][0] - line[e - 1][0], line[e][1] - line[e - 1][1]) * Q < 0.1) continue;
       const lay = (into, o, O, p, q, t) => { const [A, B] = [f.at(o), g.at(p)]; if ((B[0] - A[0]) * -n[e - 1][1] + (B[1] - A[1]) * n[e - 1][0] > 0) into.push([A, B, g.at(q), f.at(O), t]); }; // round a tight corner it would run backwards
-      if (f.to > f.from && g.to > g.from) lay(fronts, f.from, f.to, g.from, g.to, f.turn);
+      const mid = (t) => { const [p, q] = [f.at(f.from + 0.7), g.at(g.from + 0.7)]; return yarded((p[0] + (q[0] - p[0]) * t) * Q, (p[1] + (q[1] - p[1]) * t) * Q); };
+      if (f.to > f.from && g.to > g.from && !(mid(0.5) && (mid(0.2) || mid(0.8)))) lay(fronts, f.from, f.to, g.from, g.to, f.turn);
       if (f.ok && g.ok && (avenue || rnd(Math.floor(x / 130), Math.floor(z / 130), 89) < 0.7)) lay(guides, NEARER, NEARER + WIDTH, NEARER, NEARER + WIDTH, Math.round((((Math.atan2(-n[e - 1][0], n[e - 1][1]) / Math.PI) % 1) + 1) % 1 * 255));
     }
     line = [];
