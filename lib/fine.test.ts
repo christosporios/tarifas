@@ -209,7 +209,7 @@ test('what Stripe is asked for: the price, our own name, and which of the two it
   const { port } = till.address() as { port: number };
   try {
     const at = new S('sk_test_none', { host: '127.0.0.1', port, protocol: 'http' });
-    await checkout(player(), DEAR, false, at), await checkout(player(), LENGTHS[0], false, at);
+    await checkout(player(), DEAR, false, undefined, at), await checkout(player(), LENGTHS[0], false, undefined, at);
   } finally {
     till.close();
   }

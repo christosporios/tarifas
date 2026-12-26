@@ -1,5 +1,7 @@
 // How somebody gets from the menu to the street: a licence from the city server, or a place in its queue until one is free. And how they lose it.
+import { CITY } from '#here';
 import { FLAG } from '../actors/others.js';
+import { SIGNS, depart } from '../cities/signs.js';
 import { BOTH } from './flow.js';
 import { Sheets } from '../ui/sheet.js';
 import { Line } from './line.js';
@@ -32,7 +34,12 @@ export class Licence {
     door.onGo = (also) => this.pressed(also);
     door.onBuy = (what) => this.state === 'wait' && this.pay(what);
     door.onCode = (text) => this.code(text);
-    door.onBack = () => (this.line.leave(), location.reload());
+    door.onBack = (to) => {
+      this.line.leave();
+      if (!to) return location.reload();
+      depart(CITY.id, to), game.hud.onUse?.('to ' + to);
+      location.href = SIGNS[to].path;
+    };
   }
   /** We have run into another cab, or it into us: its driver should feel it as well. */
   ran({ by, way, force }) {

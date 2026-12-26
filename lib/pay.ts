@@ -3,8 +3,10 @@
 import { and, desc, eq, getTableColumns, gt, isNull, or, sql } from 'drizzle-orm';
 import Stripe from 'stripe';
 import { passes, usage } from '../db/schema';
+import { FIRST, SIGNS } from '../src/cities/signs.js';
 import * as FINE from '../src/game/fine.js';
 import { lasts } from '../src/game/lasts.js';
+import type { Id } from './city';
 import { make, read } from './codes';
 import { db, rows } from './db';
 import { seal, today, type Paid } from './guard';
@@ -43,10 +45,10 @@ export async function soon(player: string): Promise<number | null> {
 
 /** Where to pay: url is a page at Stripe, id, secret and key are what its form needs on a page of ours (src/ui/till.js). */
 export type Till = { url: string } | { id: string; secret: string; key: string };
-/** Makes one for this player. here: on a page of ours, if that can be. Stripe is the seller («Sold through Link», Managed Payments): it charges and pays the VAT of every country,
+/** Makes one for this player. here: on a page of ours, if that can be. city: where they are, and come back to. Stripe is the seller («Sold through Link», Managed Payments): it charges and pays the VAT of every country,
     sends the receipt and answers for refunds, for 3.5% more. So it refuses custom_text and adaptive_pricing, and wants to know what kind of thing this is. */
-export async function checkout(player: string, { hours, cents, fine }: Pass, here = false, at = stripe()): Promise<Till> {
-  const metadata = { what: WHAT, hours: String(hours), ...(fine && { pass: PASS }) }, long = lasts(hours), back = `${SITE}/?pay={CHECKOUT_SESSION_ID}`, open = here && shown();
+export async function checkout(player: string, { hours, cents, fine }: Pass, here = false, city: Id = FIRST, at = stripe()): Promise<Till> {
+  const metadata = { what: WHAT, hours: String(hours), ...(fine && { pass: PASS }) }, long = lasts(hours), page = SITE + SIGNS[city].path, back = `${page}?pay={CHECKOUT_SESSION_ID}`, open = here && shown();
   const what: Stripe.Checkout.SessionCreateParams = {
     mode: 'payment',
     managed_payments: { enabled: true },
@@ -64,7 +66,7 @@ export async function checkout(player: string, { hours, cents, fine }: Pass, her
     submit_type: 'pay',
     expires_at: Math.floor(Date.now() / 1000) + 31 * 60, // half an hour is the least Stripe allows
   };
-  const away = { ...what, success_url: back, cancel_url: SITE }, ours = { ...what, ui_mode: 'embedded_page' as const, redirect_on_completion: 'if_required' as const, return_url: back }; // most cards need no other page: then ours stays where it is
+  const away = { ...what, success_url: back, cancel_url: page }, ours = { ...what, ui_mode: 'embedded_page' as const, redirect_on_completion: 'if_required' as const, return_url: back }; // most cards need no other page: then ours stays where it is
   // what Stripe does not take is left out, one thing after the other: a page that looks like anybody's is better than none, and one at Stripe better than none of ours
   const make = ([way, ...rest]: Stripe.Checkout.SessionCreateParams[]): Promise<Stripe.Checkout.Session> => at.checkout.sessions.create(way).catch((e) => {
     if (!(e instanceof Stripe.errors.StripeInvalidRequestError) || !rest.length) throw e;

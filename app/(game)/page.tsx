@@ -1,7 +1,6 @@
-import { type Asked, cities, last, leadTo } from '@/lib/cities';
+import { type Asked, goOn } from '@/lib/cities';
 import { ABOUT, NAME, SITE } from '@/lib/site';
 import { PAGE } from '@/src/game/follow.js';
-import { FIRST } from '@/src/cities/signs.js';
 import { christmas } from '@/src/game/season.js';
 import { Game } from './game';
 import tall from './street-tall.avif';
@@ -24,8 +23,7 @@ const CARD = {
 
 /** Whoever last drove in another city goes on there, with whatever the address says: a payment comes back to this one, and a letter with a code. */
 export default async function Page({ searchParams }: { searchParams: Asked }) {
-  const at = await last();
-  if (at !== FIRST && (await cities()).includes(at)) await leadTo(at, searchParams);
+  await goOn(searchParams);
   const feast = christmas(Date.now()); // the page is made at every visit: layout.tsx
   return (
     <>
