@@ -798,3 +798,13 @@ test('while it is checked, all that somebody says goes on to be written down, an
   c.wait(3), say('a', 3), c.city.change({ ...set, moderate: false }), c.city.over('a'); // or off
   assert.equal(c.spoken.length, 2);
 });
+test('something new in the game reaches everybody at once, at the wheel and in the queue, and whoever comes later when they come', () => {
+  const c = open(1), u = (id: string, at: number) => ({ id, title: id, reload: false, at }), news = (id: string) => c.got[id].flatMap((m) => (m.t === 'new' ? [m.list.map((n) => [n.id, n.ago])] : []));
+  c.drive('a'), c.city.join('b'), c.wait(5);
+  assert.deepEqual([c.state('a'), c.state('b'), news('a'), news('b')], ['drive', 'wait', [], []]);
+  const one = [u('x', c.t - 2000)];
+  c.city.tell(one), assert.deepEqual([news('a'), news('b')], [[[['x', 2000]]], [[['x', 2000]]]]);
+  c.city.tell([...one]), c.wait(3), assert.deepEqual([news('a').length, news('b').length], [1, 1]); // it looks every three seconds
+  c.city.join('c'), assert.deepEqual(news('c'), [[['x', 5000]]]);
+  c.city.tell([]), assert.deepEqual(['a', 'b', 'c'].map((id) => news(id).at(-1)), [[], [], []]); // taken back
+});

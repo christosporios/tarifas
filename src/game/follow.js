@@ -5,7 +5,7 @@ export const AFTER = 20 * 60, CALM = 4, SHOWN = 15; // seconds: of driving, over
 const EVERY = 10, STORE = 'tarifas-instagram'; // how often the driving is written down
 
 /** Whether there is a moment for a line that has nothing to do with the driving: the cab is empty and nobody says anything, and it never comes on top of an advert. */
-export const lull = ({ fares, first, hud, map, onair }) => fares.state === 'free' && fares.hush <= 0 && !fares.queue.length && !fares.talk.busy && !first.on && !hud.busy && !map.open && !onair.soon;
+const lull = ({ fares, first, hud, map, onair }) => fares.state === 'free' && fares.hush <= 0 && !fares.queue.length && !fares.talk.busy && !first.on && !hud.busy && !map.open && !onair.soon;
 
 export class Follow {
   /** show(on): the line over the street. */
@@ -27,9 +27,9 @@ export class Follow {
     this.save();
     this.hide();
   }
-  /** Every frame of a shift. taken: what is new in the game stands in its place (updates.js). */
+  /** Every frame of a shift. taken: what is new in the game stands in its place, and does not wait for it (updates.js). */
   update(dt, game, taken) {
-    if (this.on) return void (((this.left -= dt) <= 0 || game.onair.soon) && this.hide());
+    if (this.on) return void (((this.left -= dt) <= 0 || game.onair.soon || taken) && this.hide());
     if (this.told || this.opened) return;
     if (this.record.there) (this.secs += dt), (this.unsaved += dt);
     if (this.unsaved > EVERY) this.save();

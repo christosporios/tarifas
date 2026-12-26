@@ -177,7 +177,7 @@ export class Record {
   }
   pass(what, data, last) {
     if (last && navigator.sendBeacon?.('play/' + what, new Blob([JSON.stringify(data)], { type: 'application/json' }))) return;
-    quiet(send(what, data).then(({ updates }) => updates && this.onUpdates?.(updates)));
+    quiet(send(what, data));
   }
 
   // ---- a ride. R.key is its name on the server, R.talk what was said.

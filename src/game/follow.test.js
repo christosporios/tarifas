@@ -32,6 +32,11 @@ test('the minutes of all shifts count, but not those when nobody is there', () =
   b.drive(AFTER / 2 - 30), assert.deepEqual(b.shown, []);
   b.drive(45), assert.deepEqual(b.shown, [true]);
 });
+test('what is new in the game takes its place', () => {
+  const s = set();
+  s.drive(AFTER + CALM), assert.deepEqual(s.shown, [true]);
+  s.game.taken = true, s.drive(1), assert.deepEqual(s.shown, [true, false]);
+});
 test('it waits for the end of the ride and until nothing else is there to read or to hear', () => {
   const s = set(), { fares, hud, first, map, onair } = s.game;
   fares.state = 'ride', s.drive(AFTER + 60);
