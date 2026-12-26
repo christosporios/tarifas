@@ -9,7 +9,7 @@ globalThis.MessageChannel = class {
   port1 = {};
   port2 = { postMessage: () => setImmediate(() => this.port1.onmessage()) };
 };
-const { ahead } = await import('../warm.js');
+const { ahead, foremost } = await import('../warm.js'), { Quad, quads } = await import('./quad.js');
 
 test('the shaders of a scene are asked for once, at the right target, and what comes later by itself', async () => {
   const scene = new THREE.Scene(), camera = new THREE.Camera(), target = {}, asked = [];
@@ -25,6 +25,22 @@ test('the shaders of a scene are asked for once, at the right target, and what c
   const [more] = add(1);
   await ahead(renderer, target, scene, camera);
   assert.equal(asked.length, 15), assert.equal(asked[14][0], more);
+});
+
+test('the largest shaders of the street are asked for before it has any things, in its light, and then what is worked out on the picture', async () => {
+  const scene = new THREE.Scene(), camera = new THREE.Camera(), target = {}, asked = [], ground = new THREE.Material(), house = new THREE.Material();
+  let at;
+  const renderer = { setRenderTarget: (t) => (at = t), compile: (list, c, s) => list.traverse((o) => asked.push([o.material, at, s === scene, Object.keys(o.geometry.attributes).slice(0, 2)])) };
+  const glow = new Quad(new THREE.Material()), screen = new Quad(new THREE.Material(), true), late = new Quad(new THREE.Material());
+  try {
+    await foremost(renderer, target, scene, camera, [ground, house]);
+    const corners = ['position', 'normal'];
+    assert.deepEqual(asked.map((a) => a.slice(0, 3)), [[ground, target, true], [house, target, true], [glow.material, target, false], [late.material, target, false], [screen.material, null, false]]);
+    assert.ok(asked.slice(0, 2).every((a) => corners.every((n, i) => a[3][i] === n)), 'without a normal it would be another shader');
+    assert.equal(scene.children.length, 0), assert.equal(at, null);
+  } finally {
+    quads.length = 0;
+  }
 });
 
 test('the first picture does without what moves and what is out of sight, and it all comes afterwards', async () => {

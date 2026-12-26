@@ -107,8 +107,8 @@ export class Cabin {
   constructor(view) {
     this.view = view;
   }
-  /** Everything in it, in steps. Nothing else of it may be used before. hand: from flesh.js, or nothing for the hands of before (HANDS in level.js). */
-  *build(hand) {
+  /** Everything in it, in steps. Nothing else of it may be used before. hand: from flesh.js, or nothing for the hands of before (HANDS in level.js). lit(): its lights are there, and refreshEnv may be called. */
+  *build(hand, lit) {
     const { view } = this;
     const { buildHands, Sleeve, Watch } = (this.hold = hand ? FLESH : clay);
     const S = (this.scene = new THREE.Scene());
@@ -184,6 +184,7 @@ export class Cabin {
     this.street.position.set(0.6, 2.2, 0.9);
     S.add(this.sun, this.sun.target, this.hemi, this.dashGlow, this.street);
     this.buildEnv();
+    lit?.();
 
     yield;
     // ---------------------------------------------------------------- dashboard
