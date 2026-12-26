@@ -20,7 +20,7 @@ test('a page says which price it shows, for the finer pass as well', async () =>
   } finally {
     globalThis.fetch = was;
   }
-  assert.deepEqual(asked, [{ city: 'athens', fine: true, cents: 690 }, { city: 'athens', hours: 720, cents: 430, here: true }]);
+  assert.deepEqual(asked, [{ city: CITY.id, fine: true, cents: 690 }, { city: CITY.id, hours: 720, cents: 430, here: true }]);
 });
 test('a phone that has just closed the page over the form pays at Stripe', async () => {
   const gone = [], notes = [], sheets = { e: null, show: () => assert.fail('no form on top of the city') };
