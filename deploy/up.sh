@@ -253,6 +253,12 @@ nightly() {
   [ -z "$fresh" ] || { systemctl daemon-reload && systemctl enable tarifas-backup.timer && systemctl restart tarifas-backup.timer; }
 }
 
+# What `follow` needs besides what it got when the droplet was new. It counts from its next time on
+steady() {
+  local at=/etc/systemd/system/follow.service.d
+  cmp -s deploy/follow.conf "$at/steady.conf" || { mkdir -p "$at" && cp deploy/follow.conf "$at/steady.conf" && systemctl daemon-reload; }
+}
+
 deploy() {
   local web city stripe made hook
   web=$(git rev-parse --short=7 HEAD)
@@ -286,6 +292,7 @@ deploy() {
   change "$web" "$city"
   towns "$web"
   nightly || say "no copy of the database at night: its timer could not be set"
+  steady || say "follow stays as it was"
 
   # Old versions. What still has a container stays, and that is always the one online and the one before; and what `back` leads to
   docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city|-town)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
