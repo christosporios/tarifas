@@ -5,6 +5,7 @@ import { CLOSED, clean, ctDifference, ctIntersection, offset, op, ribbons, SC, t
 
 export const LEAST = 2.5; // metres from wall to wall: a cab is 1.8 wide
 const HALF = 1.5, ON = 3, SMALL = 14; // metres: from the middle of the lane to the wall that was cut back, how far it is cut beyond the narrow place, and m² of a house that is not worth keeping
+const LONG = [-1.5, 0, 1.5]; // metres along the street in which there has to be the same room: two houses can stand in the way together, one left and one right
 
 /** The stretches of a street with less room than LEAST, as [from, to] in metres. at: which house is at a place. */
 export function narrow({ pts, hw }, at) {
@@ -14,7 +15,7 @@ export function narrow({ pts, hw }, at) {
     for (let i = 0; i < n; i++) {
       const s = ((i + 0.5) / n) * l, x = ax + (dx / l) * s, z = az + (dz / l) * s;
       let room = 0, most = 0;
-      for (let t = -w; t <= w; t += 0.2) most = Math.max(most, (room = at(x - (dz / l) * t, z + (dx / l) * t) ? 0 : room + 0.2));
+      for (let t = -w; t <= w; t += 0.2) most = Math.max(most, (room = LONG.some((d) => at(x + (dx / l) * d - (dz / l) * t, z + (dz / l) * d + (dx / l) * t)) ? 0 : room + 0.2));
       if (most >= Math.min(LEAST, 2 * w - 0.2)) continue;
       const a = gone + (i / n) * l, b = gone + ((i + 1) / n) * l, last = out.at(-1);
       if (last && a - last[1] < 2 * ON) last[1] = b;

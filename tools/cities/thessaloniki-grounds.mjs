@@ -122,17 +122,17 @@ function charilaou(S, own) {
 // ---------------------------------------------------------------- the airport, the big shops
 /** Two halls of glass and what joins them. The roads to the departures run past them one floor up, half under roofs: those stand on posts between the road and the doors. */
 function airport(S, own) {
-  const [first, side, link, second, wide, ...roofs] = own.map((b) => b.rings[0]), INLAND = [0.86, 0.5], POSTS = -8.3, WHITISH = 0xf2f1ec;
+  const [first, side, link, second, wide, ...roofs] = own.map((b) => b.rings[0]), INLAND = [0.86, 0.5], WHITISH = 0xf2f1ec;
   const hall = (r, h) => (S.prism(r, 0, h - 0.8, 0x3d4d56, { pat: [GLASS, 1.8, 3.4], lit: 0.8, roof: 0xb9bcbc }), S.prism(grow(r, 0.3), 3.6, 4.3, 0xe4e2db, { roof: 0xb9bcbc }), S.prism(grow(r, 1.4), h - 1, h + 0.2, WHITISH, { roof: 0xc9cbca }));
-  const facing = (r) => S.around(r).filter((F) => F.L > 9).reduce((m, F) => (F.n[0] * INLAND[0] + F.n[1] * INLAND[1] > m.n[0] * INLAND[0] + m.n[1] * INLAND[1] ? F : m)), posts = (F, n) => F.columns(range(2, F.L - 2, n), POSTS, 0.32, 0, 11.1, WHITISH);
+  const facing = (r) => S.around(r).filter((F) => F.L > 9).reduce((m, F) => (F.n[0] * INLAND[0] + F.n[1] * INLAND[1] > m.n[0] * INLAND[0] + m.n[1] * INLAND[1] ? F : m)), posts = (F, n, v) => F.columns(range(2, F.L - 2, n), -v, 0.32, 0, 11.1, WHITISH);
   S.flood = 0.5;
   hall(first, 11.2), hall(side, 11.1), hall(link, 11.15), hall(second, 16);
   gabledGlass(S, rect(wide));
   const [front] = S.around(rect(wide)).sort((p, q) => q.L - p.L || q.n[0] - p.n[0]).slice(0, 2).sort((p, q) => q.n[0] - p.n[0]);
-  posts(front, Math.round(front.L / 14)), front.sign('THESSALONIKI', front.L / 2, 0.1, 13.1, 2, 0x274a86, { glow: 1 });
+  posts(front, Math.round(front.L / 14), 12), front.sign('THESSALONIKI', front.L / 2, 0.1, 13.1, 2, 0x274a86, { glow: 1 });
   for (const r of roofs) {
     if (Math.abs(ringArea(r)) < 200) S.prism(r, 10.7, 10.95, 0x8fa9b2, { roof: 0xbfd0d4 });
-    else S.prism(r, 10.4, 11.2, WHITISH, { roof: 0xd6d8d7 }), posts(facing(r), 2);
+    else S.prism(r, 10.4, 11.2, WHITISH, { roof: 0xd6d8d7 }), posts(facing(r), 2, 8.6);
   }
   for (const r of [first, second]) for (const F of S.around(r).filter((G) => G.L > 24)) {
     F.fins(2, F.L - 2, Math.round(F.L / 9), 0.5, 0.2, 0.9, 0, 10.4, WHITISH);
