@@ -36,7 +36,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, FEW, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without } from './level.js';
+import { APPLE, BELOW, earn, FEW, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -184,7 +184,7 @@ canvas.addEventListener('webglcontextlost', () => {
   const now = performance.now(), { textures, geometries } = renderer.info.memory;
   record.fault('picture', 'context lost');
   if (gone++) return;
-  // phones take it from a page left in the background. Otherwise this was too much for the machine: just after the start it goes without the next part from now on, and later on, or with none left, there is less of everything
+  // phones take it from a page left in the background. Otherwise this was too much for the machine: just after the start it goes without the next part from now on, and later on, or with none left, there is less of everything (level.js)
   const away = document.hidden || (front && now - front < 5000), less = away ? undefined : shed(began < Infinity && seen < EARLY && !TRIAL); // a level that is only tried is the likeliest to blame
   record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), seen: Math.round(seen), ...(less && { less }), textures, geometries });
   if (!away && !less && !lower(true) && now - began < 30_000) return hud.broken();
@@ -949,7 +949,10 @@ function tick(dt, now) {
   stats.draw += (performance.now() - from - stats.draw) * 0.05;
   stats.calls += (renderer.info.render.calls - stats.calls) * 0.05;
   stats.triangles += (renderer.info.render.triangles / 1000 - stats.triangles) * 0.05;
-  if (wasReady) seen += dt;
+  if (wasReady && (seen += dt) >= PROVED && seen - dt < PROVED) {
+    const back = earn();
+    if (back) record.note('earns', { back });
+  }
   if (playing && Math.abs(car.v) < 0.05) view.eyes?.check(renderer, now);
 }
 await breathe();
