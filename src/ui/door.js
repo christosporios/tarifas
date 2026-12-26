@@ -6,6 +6,7 @@ import { esc } from './bits.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
 import { lasts } from '../game/lasts.js';
+import { pageOf } from '../game/updates.js';
 import { TICKET, finer } from './finer.js';
 import { euros, till } from './pay.js';
 
@@ -116,7 +117,7 @@ export class Door {
   waiting({ place, soon, eta, pass }, extra, sale, held, news) {
     if (soon) return this.show('calling', { head: 'Η πόλη μόλις ξανάνοιξε.', says: ['Όσοι οδηγούσαν παίρνουν πρώτοι πίσω τα ταξί τους. Μπαίνετε σε λίγα δευτερόλεπτα.'], back: 'Πίσω στο μενού' });
     this.code.hidden = held;
-    const told = news && `<b>Νέο:</b> <a href="/nea" target="_blank">${esc(news.title)}</a>`;
+    const told = news && `<b>Νέο:</b> <a href="${pageOf(news)}" target="_blank">${esc(news.title)}</a>`;
     // a new city, in its first hours: the queue does not move, so there is no place in it to speak of
     if (pass) this.show('waiting', {
       head: 'Εδώ οδηγούν προς το παρόν μόνο όσοι έχουν πάσο.',

@@ -13,7 +13,7 @@ import { Moderator, prune } from '../lib/moderate';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
 import { settled } from '../lib/settings';
 import { services } from '../lib/talk/services';
-import { recent } from '../lib/updates';
+import { drove, isFor, recent } from '../lib/updates';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
@@ -341,7 +341,8 @@ if (key('DATABASE_URL')) {
   const look = () => (next ??= last = last.then(async () => {
     next = null;
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
-    if (!closing) city.books(back, of), city.change(now), city.tell(news); // who has handed over changes nothing any more
+    const been = await drove([...city.people.keys()], [...new Set(news.flatMap((n) => (n.city && (n.past || n.city !== CITY.id) ? [n.city] : [])))]);
+    if (!closing) city.books(back, of), city.change(now), city.tell(news, (id, n) => isFor(n, been.get(id), CITY.id)); // who has handed over changes nothing any more
     await plan(now.breaks);
   }).catch((e) => console.warn('[city] settings:', why(e))));
   const { default: postgres } = await import('postgres');

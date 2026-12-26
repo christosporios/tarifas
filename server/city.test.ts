@@ -822,3 +822,16 @@ test('something new in the game reaches everybody at once, at the wheel and in t
   c.city.join('c'), assert.deepEqual(news('c'), [[['x', 5000]]]);
   c.city.tell([]), assert.deepEqual(['a', 'b', 'c'].map((id) => news(id).at(-1)), [[], [], []]); // taken back
 });
+test('news for one city are heard only by those whom they concern, also when it turns out later that they do', () => {
+  const c = open(3), been = new Set(['a']), u = (id: string, city?: 'thessaloniki') => ({ id, title: id, reload: false, at: c.t, ...(city && { city }) }), news = (id: string) => c.got[id].flatMap((m) => (m.t === 'new' ? [m.list.map((n) => n.id)] : [])), theirs = () => { const now = new Set(been); return (id: string, n: { city?: string }) => n.city === 'thessaloniki' && now.has(id); };
+  c.drive('a', 'b');
+  const list = [u('s', 'thessaloniki'), u('x')];
+  c.city.tell([list[1]], theirs()), c.city.tell(list, theirs());
+  assert.deepEqual([news('a'), news('b')], [[['x'], ['s', 'x']], [['x']]]); // to the others nothing has happened
+  c.city.join('d'), assert.deepEqual(news('d'), [['x']]);
+  been.add('d'), c.city.tell(list, theirs()), c.city.tell(list, theirs());
+  assert.deepEqual([news('a').length, news('b').length, news('d')], [2, 1, [['x'], ['s', 'x']]]); // the books are asked every three seconds
+  c.city.tell([list[1]], theirs()), assert.deepEqual([news('a').at(-1), news('b').length], [['x'], 1]); // taken back
+  c.city.tell([list[0]], theirs()), c.city.join('e'), assert.equal(news('b').at(-1)!.length, 0);
+  assert.ok(!c.got.e.some((m) => m.t === 'new'));
+});
