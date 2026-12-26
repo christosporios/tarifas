@@ -7,8 +7,8 @@ const UP = 7; // the number of its look in src/world/quarters.js
 const PAINT = [0xf4efe3, 0xefe4cb, 0xf6f2ea, 0xe8c98c, 0xe3b56c, 0xf1e6d2, 0xd9a06a, 0xe6cfa6, 0xb9ccd6, 0x8fb0c4, 0xe2b3a0, 0xd8927a, 0xc4715a, 0xc9d2bb, 0xf4efe3, 0xeadbb8];
 const WOOD = [0x4a3222, 0x5b3d27, 0x3b2a1f, 0x6e6458, 0x4a3222], TRIM = [0x4a3222, 0x5b3d27, 0x2f4a3a, 0xe9e2d2, 0x3e5a70, 0x6e6458];
 const PLAIN = 0, CAP = 0xb4623f;
-/** Houses that people know, by their number on the map: how large, what stands out, which paint. Κρίσπου 7 with its two, the library in the house of Χιφζί Μπέη, the map collection in Δημητρίου Πολιορκητού, Επιμενίδου 19. */
-const KNOWN = { 30126: [96, 'two', 0xe3b56c], 666: [343, 'middle', 0xf1e6d2], 936: [224, 'middle', 0xe8c98c], 30774: [171, 'whole', 0xc4715a] };
+/** Houses that people know, by their number on the map: how large, what stands out, which paint. Κρίσπου 7 with its two, the library in the house of Χιφζί Μπέη, the map collection in Δημητρίου Πολιορκητού, Επιμενίδου 19, the café Τσινάρι. */
+const KNOWN = { 30126: [96, 'two', 0xe3b56c], 666: [343, 'middle', 0xf1e6d2], 936: [224, 'middle', 0xe8c98c], 30774: [171, 'whole', 0xc4715a], 7481: [55, '', 0xead9b4] };
 const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 
 /** Makes an old house of the quarter one of them, or leaves it one of the straight-faced ones that the merchants had; the tiles are on all. works: it stands behind scaffolding. */

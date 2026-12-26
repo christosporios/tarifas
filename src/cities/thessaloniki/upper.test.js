@@ -84,6 +84,7 @@ test('the café Τσινάρι is an old house again, and the tomb takes the pla
   const café = open(...at(590.5, -1165)), before = Array.from(café.s.bld);
   castle.tend(café, ...at(590.5, -1165));
   assert.equal(Array.from(café.s.bld).filter((v, k) => v !== before[k]).length, 2, 'two houses change their kind, and nothing else');
+  assert.ok(houses(café).find((b) => b.seed === 7481).folk, 'and the café gets the windows of one');
   const c = open(...at(818, -1068));
   castle.tend(c, ...at(818, -1068)), assert.equal(c.gone?.length, 1);
 });
