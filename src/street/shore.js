@@ -44,7 +44,7 @@ export const shoreModels = () => ({ pair: pair(), heater: heater(), rod: rod(), 
 export function* terrace(P, c, bag, [ax, az, h, n, rows], r) {
   const { st } = P, few = st.k < 0.45, cs = Math.cos(h), sn = Math.sin(h), cloth = CLOTH[Math.floor(r() * CLOTH.length)], seat = SEATS[Math.floor(r() * SEATS.length)], cold = st.month > 9 || st.month < 3, spots = [];
   let made = 0;
-  for (let i = 0; i < n; i++) for (let row = 0; row < rows; row++) {
+  for (let i = 0; i < n; i++) for (let row = 0; row < (few ? 1 : rows); row++) {
     const u = (i - (n - 1) / 2) * STEP + (row % 2) * 0.4, wall = P.wallNear(ax + cs * u, az + sn * u, 4), talk = 0.05 + r() * 0.08, who = [r(), r()], turn = (r() - 0.5) * 0.24;
     yield;
     if (!wall || (row && who[0] > 0.8)) continue; // the second row has gaps
@@ -57,7 +57,7 @@ export function* terrace(P, c, bag, [ax, az, h, n, rows], r) {
       P.person(bag, 'sit', px, y, pz, t - s * 0.95, { talk });
     }
     if (rows > 1 && row && i % 2 === 0) P.put(bag, 'parasol', x + Math.sin(a) * STEP * 0.5, y, z - Math.cos(a) * STEP * 0.5, t, { tint: cloth, blob: [0.7, 0.7], far: 170 });
-    else if (cold && !row && i % 3 === 1) P.put(bag, 'heater', x + Math.cos(a) * 0.15 - Math.sin(a) * STEP * 0.5, y, z + Math.sin(a) * 0.15 + Math.cos(a) * STEP * 0.5, a, { far: 120, blob: [0.5, 0.5] });
+    else if (cold && !row && i % (few ? 5 : 3) === 1) P.put(bag, 'heater', x + Math.cos(a) * 0.15 - Math.sin(a) * STEP * 0.5, y, z + Math.sin(a) * 0.15 + Math.cos(a) * STEP * 0.5, a, { far: 120, blob: [0.5, 0.5] });
     spots.push(x, z, 0.85), made++;
   }
   if (!made) return;
