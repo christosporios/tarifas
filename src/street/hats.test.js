@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, document: { createElement: () => ({ getContext: nothing }) }, window: globalThis });
 globalThis.location = { search: '?q=high', href: 'http://x/', protocol: 'http:', host: 'x' };
-const { far, near, skull } = await import('../actors/body.js'), { look } = await import('../actors/people.js'), { BROW } = await import('./kalanta.js'), { ornaments } = await import('./fir.js'), { cap } = await import('./march.js'), { guardModels } = await import('./guards.js'), { cook, papercap } = await import('./souvlaki.js'), { flatcap } = await import('./washer.js');
+const { far, near, skull } = await import('../actors/body.js'), { look } = await import('../actors/people.js'), { BROW } = await import('./kalanta.js'), { ornaments } = await import('./fir.js'), { cap, March } = await import('./march.js'), { guardModels } = await import('./guards.js'), { cook, papercap } = await import('./souvlaki.js'), { flatcap } = await import('./washer.js');
 
 const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 /** The head of somebody of this build, as people.js draws it. long: with long hair. */
@@ -42,4 +42,12 @@ for (const [name, g, builds, y, follows, [low, high]] of HATS) test(`${name}: it
       }
     }
   }
+});
+test('the cap of the traffic police goes where the head is, and what others carry stays where it was', () => {
+  const at = (thing) => {
+    const p = { thing, stride: 0, look: { size: 1.02, kind: [1.05] } }, march = { cl: { things: { put: (name, x, y, z, h) => ({ x, y, z, h }), set() {} }, city: { H: () => 0 } } };
+    for (let k = 0; k < 2; k++) March.prototype.hold.call(march, p, 5, 7, Math.PI / 2, 0, 100); // when it is made, and when it moves on
+    return [p.it.x, p.it.z].map((v) => +v.toFixed(4));
+  };
+  assert.deepEqual([at('cap'), at('drum')], [[5, +(7 + skull(1.05) * 1.02).toFixed(4)], [5, 7]]);
 });
