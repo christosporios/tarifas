@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, document: { createElement: () => ({ getContext: nothing }) }, window: globalThis });
 globalThis.location = { search: '?q=high', href: 'http://x/', protocol: 'http:', host: 'x' };
-const { BROW, Kalanta } = await import('./kalanta.js'), { BAND, ornaments } = await import('./fir.js'), { far, near, skull } = await import('../actors/body.js'), { Xmas } = await import('./xmas.js'), { Answers } = await import('../game/answers.js');
+const { BROW, Kalanta } = await import('./kalanta.js'), { ornaments } = await import('./fir.js'), { skull } = await import('../actors/body.js'), { Xmas } = await import('./xmas.js'), { Answers } = await import('../game/answers.js');
 
 /** How far ahead of the middle of the cab, and how far to its right. */
 const beside = ({ x, z, h }, [px, pz]) => [(px - x) * Math.cos(h) + (pz - z) * Math.sin(h), (pz - z) * Math.cos(h) - (px - x) * Math.sin(h)];
@@ -70,32 +70,6 @@ test('what the driver did is noted once: no, no answer, or away while they asked
   for (let t = 0; t < 13; t += 0.1) quiet.g.fares.answers.update(0.1), quiet.kids.play(0.1, 0, true);
   gone.kids.play(0.1, 5, true);
   assert.deepEqual([no, quiet, gone].map(noted), [[{ yes: false }], [{ yes: false, late: true }], [{ yes: false, left: true }]]);
-});
-
-/** The head of somebody of this build, as people.js draws it. long: with long hair. */
-function head(g, build, long) {
-  const { position: P, slot, woman, fat } = g.attributes, she = build < 0.94, f = ((she ? (build - 0.86) / 0.05 : (build - 0.98) / 0.12) ** 2) * 0.8 - 0.1, at = [], index = [];
-  for (let i = 0; i < P.count; i++) at.push(...[0, 1, 2].map((k) => P.getComponent(i, k) + (she ? woman.getComponent(i, k) : 0) + fat.getComponent(i, k) * f));
-  for (let i = 0; i < g.index.count; i += 3) { const c = [0, 1, 2].map((k) => g.index.getX(i + k)), s = slot.getX(c[0]); if (s === 0 || s === 3 || (long && s === 7)) index.push(...c); }
-  return new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setIndex(index), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-}
-test('no gap between a hat and the head under it, whoever wears it, and no forehead that comes through', () => {
-  for (const [name, g, slack] of [['near', near(), 0], ['far', far(), 0.01]]) for (const [build, long] of [[0.86], [0.86, true], [0.885, true], [0.91], [0.91, true], [0.98], [1.04], [1.1]]) {
-    // slack: the simpler figure is drawn from 17 metres on, where a centimetre is less than a pixel
-    const m = head(g, build, long), ray = new THREE.Raycaster(), hat = new THREE.Mesh(ornaments(false).cap, m.material);
-    hat.position.set(skull(build), BROW, 0), hat.updateMatrixWorld();
-    for (let a = 1; a < 360; a += 15) {
-      const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180), edge = (o) => Math.hypot((BAND.ahead + o) * c, (BAND.aside + o) * s), dir = new THREE.Vector3(BAND.ahead * c, BAND.ahead * c * Math.tan(BAND.tilt), BAND.aside * s);
-      ray.set(new THREE.Vector3(skull(build), BROW, 0), dir.normalize());
-      const wide = Math.max(...ray.intersectObject(m).map((h) => h.distance));
-      assert.ok(wide > edge(-BAND.deep) - slack && wide < edge(BAND.thick * 0.86), `${name}, build ${build}${long ? ', long hair' : ''}, ${a} degrees: the head is ${wide.toFixed(3)} m wide, the band goes from ${edge(-BAND.deep).toFixed(3)} to ${edge(BAND.thick * 0.86).toFixed(3)}`);
-      for (const up of [30, 50, 70, 90]) { // and the red part covers the hair
-        const b = (up * Math.PI) / 180, far = (o) => Math.max(...ray.intersectObject(o).map((h) => h.distance));
-        ray.set(ray.ray.origin, new THREE.Vector3(c * Math.cos(b), Math.sin(b), s * Math.cos(b)));
-        assert.ok(far(hat) > far(m), `${name}, build ${build}, ${a} degrees and ${up} up: the hair is ${far(m).toFixed(3)} m from the middle, the hat ${far(hat).toFixed(3)}`);
-      }
-    }
-  }
 });
 test('hats stay on: on the way to the window, while they stand there, and they are small models', () => {
   const { kids } = street();

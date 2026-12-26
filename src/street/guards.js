@@ -3,12 +3,14 @@
 // All by the city's clock, so that everybody sees the same.
 import { Color } from 'three';
 import { LOOK } from '#look';
+import { skull } from '../actors/body.js';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { Kit } from './kit.js';
 import { cap } from './march.js';
 import { dice } from './paper.js';
 
+const HATS = new Set(['copcap', 'beret']);
 const REACH = 150; // metres: further away nobody is there
 const FORCE = { top: 0x9db7d6, legs: 0x151c2e }, CAMO = { top: 0x5d6247, legs: 0x4d533c }, PRESS = [{ top: 0x22252b, legs: 0x35476a }, { top: 0x8e2f2a, legs: 0x1c1e22 }, { top: 0x37503f, legs: 0x44423e }];
 // ---------------------------------------------------------------- models
@@ -31,7 +33,8 @@ function steps() {
   for (const [x, y] of [[0.18, 0.24], [0.12, 0.48], [0.06, 0.72]]) k.box(0.09, 0.02, 0.4, x, y, 0, 0xaeb3b6, o);
   return k.box(0.2, 0.025, 0.38, 0, 0.97, 0, 0x2a2c30).done();
 }
-const beret = () => new Kit().at(-0.012, 1.715, 0.01, 0, 0.16, 0.14).ball(0, 0, 0, 0.128, 0.05, 0.118, 0x5f9ccb, { rough: 0.9 }, 14).tube([0, -0.035, 0], [0, -0.01, 0], 0.103, 0.107, 0x1f3550, {}, 14).at().done();
+/** Like cap() in march.js: the middle of the head is at x = 0. */
+const beret = () => new Kit().at(-0.006, 1.715, 0.01, 0, 0.13, 0.14).ball(0, 0, 0, 0.128, 0.05, 0.118, 0x5f9ccb, { rough: 0.9 }, 20).lathe([[0.06, -0.012], [0.104, -0.039], [0.113, -0.018]], 0x1f3550, {}, 20).at().done();
 const copcap = () => cap(0x1b2744);
 /** A suitcase on wheels with its handle pulled out, in a colour of its own. */
 function trolley() {
@@ -96,7 +99,9 @@ class Post {
     // those on their feet all day look up and down the street
     for (const { w, it, h, single } of this.staff) if (single) {
       w.h = h + 0.5 * Math.sin(clock.moment / 5300 + w.phase * 2);
-      if (it) (it.h = w.h), (it.y = w.y + sink(w) * w.look.size), this.st.things.set(it);
+      if (!it) continue;
+      const head = HATS.has(it.name) ? skull(w.look.kind[0]) * w.look.size : 0;
+      this.st.things.set(Object.assign(it, { x: w.x + Math.cos(w.h) * head, y: w.y + sink(w) * w.look.size, z: w.z + Math.sin(w.h) * head, h: w.h }));
     }
   }
   look(car) {
