@@ -82,12 +82,18 @@ function head(g, build, long) {
 test('no gap between a hat and the head under it, whoever wears it, and no forehead that comes through', () => {
   for (const [name, g, slack] of [['near', near(), 0], ['far', far(), 0.01]]) for (const [build, long] of [[0.86], [0.86, true], [0.885, true], [0.91], [0.91, true], [0.98], [1.04], [1.1]]) {
     // slack: the simpler figure is drawn from 17 metres on, where a centimetre is less than a pixel
-    const m = head(g, build, long), ray = new THREE.Raycaster();
-    for (let a = 0; a < 360; a += 15) {
+    const m = head(g, build, long), ray = new THREE.Raycaster(), hat = new THREE.Mesh(ornaments(false).cap, m.material);
+    hat.position.set(skull(build), BROW, 0), hat.updateMatrixWorld();
+    for (let a = 1; a < 360; a += 15) {
       const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180), edge = (o) => Math.hypot((BAND.ahead + o) * c, (BAND.aside + o) * s), dir = new THREE.Vector3(BAND.ahead * c, BAND.ahead * c * Math.tan(BAND.tilt), BAND.aside * s);
       ray.set(new THREE.Vector3(skull(build), BROW, 0), dir.normalize());
       const wide = Math.max(...ray.intersectObject(m).map((h) => h.distance));
       assert.ok(wide > edge(-BAND.deep) - slack && wide < edge(BAND.thick * 0.86), `${name}, build ${build}${long ? ', long hair' : ''}, ${a} degrees: the head is ${wide.toFixed(3)} m wide, the band goes from ${edge(-BAND.deep).toFixed(3)} to ${edge(BAND.thick * 0.86).toFixed(3)}`);
+      for (const up of [30, 50, 70, 90]) { // and the red part covers the hair
+        const b = (up * Math.PI) / 180, far = (o) => Math.max(...ray.intersectObject(o).map((h) => h.distance));
+        ray.set(ray.ray.origin, new THREE.Vector3(c * Math.cos(b), Math.sin(b), s * Math.cos(b)));
+        assert.ok(far(hat) > far(m), `${name}, build ${build}, ${a} degrees and ${up} up: the hair is ${far(m).toFixed(3)} m from the middle, the hat ${far(hat).toFixed(3)}`);
+      }
     }
   }
 });

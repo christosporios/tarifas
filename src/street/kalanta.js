@@ -34,7 +34,7 @@ export class Kalanta extends Caller {
     for (let i = 0; i < n; i++) {
       const slot = to[i], [x, z] = this.back(way, i * 1.1), l = look();
       l.size = 0.64 + 0.09 * Math.random() + (i === 1 ? 0.06 : 0), l.kind[3] = i === 2 ? 1 : pick([0, 0, 4]), l.kind[2] = 0, l.top.set(COATS[(i * 2 + Math.floor(Math.random() * 6)) % 6]);
-      const kid = { x, z, h: 0, look: l, phase: i * 2, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way: [...way.slice(1), slot], home: [...way].reverse(), first: i === 0, brow: skull(l.kind[0]) * l.size };
+      const kid = { x, z, h: 0, look: l, phase: i * 2, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way: [...way.slice(1), slot], home: [...way].reverse(), first: i === 0 };
       kid.cap = things.put(i % 2 ? 'cap1' : 'cap', x, -50, z, 0, { s: l.size, far: 60 });
       if (kid.first) kid.iron = things.put('triangle', x, -50, z, 0, { s: 1, far: 40 });
       this.who.push(kid), this.g.people.actors.push(kid);
@@ -91,8 +91,8 @@ export class Kalanta extends Caller {
     if (this.step === 'sing') (k.reach = 0), (k.phase += dt * 7.4), (k.stride += (0.3 - k.stride) * Math.min(1, dt * 8)); // from one foot to the other, it is cold
   }
   dress(k) {
-    const { things } = this.xmas, c = Math.cos(k.h), s = Math.sin(k.h), z = k.look.size;
-    if (k.cap) Object.assign(k.cap, { x: k.x + c * k.brow, y: k.y + (BROW + sink(k)) * z, z: k.z + s * k.brow, h: k.h }), things.set(k.cap);
+    const { things } = this.xmas, c = Math.cos(k.h), s = Math.sin(k.h), z = k.look.size, head = skull(k.look.kind[0]) * z;
+    if (k.cap) Object.assign(k.cap, { x: k.x + c * head, y: k.y + (BROW + sink(k)) * z, z: k.z + s * head, h: k.h }), things.set(k.cap);
     if (!k.iron) return;
     const [u, v, y] = k.held ? [0.45, -0.1, 1.24] : [0.06, -0.25, 0.8];
     Object.assign(k.iron, { x: k.x + (c * u - s * v) * z, y: k.y + (y + sink(k)) * z, z: k.z + (s * u + c * v) * z, h: k.h + 0.5, r: this.step === 'sing' ? 0.22 * Math.sin(this.t * 14) : 0 }), things.set(k.iron);
