@@ -3,11 +3,14 @@ import life from './life.js';
 import march from './march.js';
 import metro from './metro.js';
 import talk from './talk.js';
+import * as folk from './upper-look.js';
+import * as setts from './setts.js';
 
 const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from November to May there is snow on Olympus
 
 export default {
   life, march, metro,
+  folk, setts,
   /** Lines as they are since the metro; there are no trolleys. */
   heavy: {
     buses: ['5 Ν. ΚΡΗΝΗ - ΒΕΝΙΖΕΛΟΥ', '10 ΧΑΡΙΛΑΟΥ - Ν.Σ. ΣΤΑΘΜΟΣ', '11 ΠΥΛΑΙΑ - ΠΑΝΕΠΙΣΤΗΜΙΟ', '17 ΤΡΙΑΝΔΡΙΑ - ΑΓ. ΣΟΦΙΑΣ', '21 ΕΥΟΣΜΟΣ - ΕΡΜΟΥ', '33 ΑΓ. ΠΑΝΤΕΛΕΗΜΟΝΑΣ - ΒΕΝΙΖΕΛΟΥ', '39 ΚΗΦΙΣΙΑ - ΔΙΚΑΣΤΗΡΙΑ', '44 ΙΣΤΟΡΙΚΟ ΚΕΝΤΡΟ', '01Χ ΚΤΕΛ - ΑΕΡΟΔΡΟΜΙΟ'],

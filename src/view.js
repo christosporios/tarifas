@@ -2,7 +2,7 @@
 // grade -> enlarged and sharpened for the screen. Which of these a machine gets is in level.js.
 import * as THREE from 'three';
 import { U } from './world/materials.js';
-import { ELDER, lower, SMALL } from './level.js';
+import { lower, PLATES, SMALL } from './level.js';
 import { Pace } from './picture/pace.js';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
@@ -311,7 +311,7 @@ const SHARPEN = /* glsl */ `
     stopped at every number that was read back, until the card had done all it was given: one picture in six took three times as long. */
 class Eyes {
   constructor(r) {
-    const seek = !ELDER; // whether to look for dots that are not a number, see level.js. They are left out of the light either way
+    const seek = (this.seek = !SMALL && PLATES); // whether to look for dots that are not a number. It is for us and not for the driver, came with the number plates, and may be what cost some phones their graphics (level.js). Such dots are left out of the light either way
     const type = r.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType, near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
     [this.out, this.old] = [0, 1].map(() => new THREE.WebGLRenderTarget(seek ? 4 : 1, 1, { type, depthBuffer: false, ...near }));
     this.quad = pass({ t: { value: null }, tDepth: { value: null }, clip: U.clip, tEyes: U.eyes, night: U.night, dt: { value: 0 }, from: { value: new THREE.Vector3() }, tilt: { value: new THREE.Vector3() } }, /* glsl */ `uniform sampler2D t, tDepth; uniform float night, dt; uniform vec2 clip; uniform vec3 from, tilt; ${EYES} ${seek ? `${SANE} ${LIN}
@@ -374,7 +374,7 @@ class Eyes {
   }
   /** One dot of the picture that is not a number spreads, and all stays black, or a part of it flashes. Asking holds the card up, so it is done while the car stands, and not often. */
   check(r, now) {
-    if (ELDER || now < this.next) return;
+    if (!this.seek || now < this.next) return;
     this.next = now + 3e4;
     r.readRenderTargetPixelsAsync(this.out, 0, 0, 4, 1, this.buf).then((b) => {
       const all = b?.[2] === 1 || b?.[2] === 0x3c00; // nothing comes back if nothing was drawn yet

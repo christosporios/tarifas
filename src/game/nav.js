@@ -14,6 +14,7 @@ export const ZEBRA = 26; // metres: shorter streets have none painted at the lig
 // metres from the edge of the junction, or from the middle of a crossing, to the front of the first car that waits
 const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
 const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
+const ABREAST = ROADS.abreast || 2; // lanes each way, at most, where both directions share a street
 const EVEN = 0.05, LEAST = 10; // metres: a street so little above the ground is on it, and how long a pavement has to be
 
 /** The box round a stretch between two points of a street. */
@@ -157,8 +158,8 @@ export class Nav {
       const mid = (pl - pr) / 2;
       const room = (wide - pr - pl) / 2;
       const o = Math.max(room / 2, 0.9);
-      const n = e.lanes >= 4 && e.cls <= 2 ? 2 : 1;
-      const side = (sgn) => Array.from({ length: n }, (_, k) => (n === 1 ? o : room * (0.25 + 0.5 * k)) + sgn * mid);
+      const n = e.lanes >= 4 && e.cls <= 2 ? Math.min(ABREAST, e.lanes >> 1) : 1;
+      const side = (sgn) => Array.from({ length: n }, (_, k) => (n === 1 ? o : room * ((k + 0.5) / n)) + sgn * mid);
       e.fwd = side(1);
       e.bwd = side(-1);
     }

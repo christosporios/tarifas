@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { cities, opened } from '@/lib/cities';
+import { type Asked, cities, leadTo, opened } from '@/lib/cities';
 import { NAME, about, shared } from '@/lib/site';
 import { CITIES } from '@/src/cities/all.js';
-import { SIGNS } from '@/src/cities/signs.js';
+import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { Game } from '../game';
 
 const { is, path } = SIGNS.thessaloniki, ABOUT = about(is), COLOURS = Object.fromEntries(Object.entries(CITIES.thessaloniki.poster).map(([k, v]) => [`--${k}`, v])); // those of its cabs
@@ -13,9 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...shared(`${NAME}: οδηγείτε ταξί στην αληθινή ${is}`, ABOUT, path), title: `${NAME}: το παιχνίδι που σας κάνει ταξιτζή στη ${is}` };
 }
 
-/** Thessaloniki. Until it opens nobody else hears that there is one. */
-export default async function Page() {
-  if (!(await cities()).includes('thessaloniki')) notFound();
+/** Thessaloniki. While it is closed its address is the ordinary start page, as with the short one (app/to): a link from the hours in which it was open still leads somewhere. */
+export default async function Page({ searchParams }: { searchParams: Asked }) {
+  if (!(await cities()).includes('thessaloniki')) await leadTo(FIRST, searchParams);
   return (
     <>
       <canvas id="view" />

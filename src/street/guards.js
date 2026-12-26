@@ -1,5 +1,6 @@
 // Who is on duty in Irodou Attikou: the police at the two mansions, a soldier at the gate, and the crews with their cameras outside Maximos. And who
 // is about the Unknown Soldier, on duty or to look, who comes to see the palms of the National Garden, and who waits in the port for the ship to Crete.
+// And in Θεσσαλονίκη who stands in line for a bougatsa in the middle of the night.
 // All by the city's clock, so that everybody sees the same.
 import { Color } from 'three';
 import { LOOK } from '#look';
@@ -61,17 +62,19 @@ export class Guards {
 class Post {
   constructor(street, at, seed) { Object.assign(this, { st: street, g: street.g, at, seed, staff: [], frame: seed / 10 }); }
   ground(x, z) { return this.g.city.H(x, z) + (this.g.nav.offRoad(x, z) ? 0.14 : 0); }
-  open() { const { hour } = this.g.clock, [a, b] = this.at.hours; return hour > a && hour < b; }
+  /** Hours may go past midnight: [20, 15] is from the evening until the next afternoon. */
+  open() { const { hour } = this.g.clock, [a, b] = this.at.hours; return a < b ? hour > a && hour < b : hour > a || hour < b; }
   dress(who, n) {
     const l = look(dice((n + this.seed) * 37 + 11));
     if (who === 'guest') return l;
+    if (who === 'baker') return l.top.set(0xf2f0ea), l.legs.set(0xdedbd2), (l.kind = [l.kind[0], l.kind[1], 0, 0]), l;
     const { top, legs } = who === 'police' ? FORCE : who === 'soldier' ? CAMO : PRESS[n % 3];
     l.top.set(top), l.legs.set(legs);
     l.kind = who === 'press' ? [l.kind[0], l.kind[1], 0, 0] : [Math.max(1, l.kind[0]), 0, 0, 0];
     return l;
   }
   come() {
-    const { st, g, at } = this, press = this.open(), many = at.many[st.k < 0.45 ? 1 : 0], spare = (who) => who === 'press' || who === 'guest';
+    const { st, g, at } = this, press = this.open(), many = at.many[st.k < 0.45 ? 1 : 0], spare = (who) => who === 'press' || who === 'guest' || who === 'baker';
     let crew = 0;
     this.staff = at.list.filter(([who]) => !spare(who) || (press && crew++ < many)).map(([who, x, z, h, thing, pose], n) => {
       const y = this.ground(x, z), l = this.dress(who, n);

@@ -7,9 +7,10 @@ export const POINT = 2; // in the last number of a marking: it ends in a point
 /** The strokes of an arrow five metres long: from and to (metres along the lane, and to the right of it), how wide in cm, whether it ends in a point. */
 const AHEAD = [[-2.5, 0, 1, 0, 30, 0], [0.9, 0, 2.5, 0, 150, POINT]];
 const SIDE = (s) => [[-2.5, 0, 0.55, 0, 30, 0], [0.4, -0.02 * s, 1.05, 0.5 * s, 30, 0], [0.92, 0.42 * s, 1.05, 1.35 * s, 128, POINT]];
+const LEAN = (s) => [[-2.5, -0.35 * s, -0.4, -0.35 * s, 30, 0], [-0.55, -0.4 * s, 1.15, 0.3 * s, 30, 0], [0.85, 0.17 * s, 2.2, 0.75 * s, 140, POINT]]; // one keeps to that side
 const ALSO = (s) => [[-0.9, 0, -0.35, 0.45 * s, 30, 0], [-0.45, 0.36 * s, -0.3, 1.2 * s, 124, POINT]];
-/** By the figures of avenues-map.js: 1 left + 2 straight on + 4 right. */
-export const KINDS = [[], SIDE(-1), AHEAD, [...AHEAD, ...ALSO(-1)], SIDE(1), [...SIDE(1), ...SIDE(-1)], [...AHEAD, ...ALSO(1)], [...AHEAD, ...ALSO(1), ...ALSO(-1)]];
+/** By the figures of avenues-map.js: 1 left + 2 straight on + 4 right; 8 and 9 keep to the left and to the right. */
+export const KINDS = [[], SIDE(-1), AHEAD, [...AHEAD, ...ALSO(-1)], SIDE(1), [...SIDE(1), ...SIDE(-1)], [...AHEAD, ...ALSO(1)], [...AHEAD, ...ALSO(1), ...ALSO(-1)], LEAN(-1), LEAN(1)];
 
 let rows; // by piece of the map
 function sorted() {

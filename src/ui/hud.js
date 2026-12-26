@@ -11,7 +11,8 @@ export const FONT = 'Commissioner, "Helvetica Neue", Arial, sans-serif'; // --te
 const BROKEN = {
   much: 'Η συσκευή σας δεν τα βγάζει πέρα με τα γραφικά. Κλείστε άλλες καρτέλες και εφαρμογές και ξαναδοκιμάστε, ή παίξτε από υπολογιστή.',
   flat: 'Ο browser σας δεν δείχνει τρισδιάστατα γραφικά. Ανοίξτε την «επιτάχυνση υλικού» (hardware acceleration) στις ρυθμίσεις του και ξαναδοκιμάστε, ή παίξτε από άλλον browser.',
-  spent: 'Το κινητό σας κουράστηκε και πήρε πίσω τα γραφικά. Σε λίγα δευτερόλεπτα ξαναδοκιμάζουμε μόνοι μας.',
+  spent: 'Η συσκευή σας κουράστηκε και πήρε πίσω τα γραφικά. Σε λίγα δευτερόλεπτα ξαναδοκιμάζουμε μόνοι μας.',
+  lost: 'Η συσκευή σας κουράστηκε και πήρε πίσω τα γραφικά. Μείνετε εδώ: γυρίζουν μόνα τους σε λίγο, και κρατάμε τη θέση σας.',
   none: 'Το κινητό σας δεν δίνει γραφικά σε αυτή τη σελίδα. Κλείστε τελείως την εφαρμογή που τη δείχνει, και από τις πρόσφατες, και ξαναμπείτε.',
   shy: 'Ο browser κρύβει από τις σελίδες τι μπορεί η κάρτα γραφικών σας, για να μη σας αναγνωρίζουν. Με όσο μένει, η πόλη δεν ζωγραφίζεται. Παίξτε από άλλον browser, ή κλείστε το privacy.resistFingerprinting στη σελίδα about:config.',
   net: 'Η πόλη δεν φορτώνει. Δείτε αν έχετε σύνδεση και ξαναδοκιμάστε.',
@@ -32,8 +33,8 @@ export class Hud {
     this.pr = el('div', 'prompt');
     this.st = el('div', 'stats');
     this.rc = el('div', 'receipt');
-    this.kb = el('div', 'keys', `<button class="help" aria-expanded="false">${cap('menu', '?')}<span class="for-keys">Πλήκτρα</span><span class="for-pad">Κουμπιά</span></button><a class="onair" target="_blank" rel="noopener" hidden></a>` +
-      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><a class="onair insta update" target="_blank" hidden></a><div class="hint"></div>`);
+    this.kb = el('div', 'keys', `<button class="help" aria-expanded="false">${cap('menu', '?')}<span class="for-keys">Πλήκτρα</span><span class="for-pad">Κουμπιά</span></button><a class="onair insta update" target="_blank" hidden></a><a class="onair" target="_blank" rel="noopener" hidden></a>` +
+      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><div class="hint"></div>`);
     this.hint = this.kb.lastChild;
     this.hp = el('div', 'allkeys', `<div class="for-keys">${keyList()}</div><div class="for-pad">${buttonList()}</div>`);
     this.kb.firstChild.onclick = () => (this.kb.firstChild.blur(), this.help());
@@ -249,39 +250,46 @@ export class Hud {
   }
   /** Whose advert the car radio plays, for as long as it does: one line that opens their page. what: { name, link }, or nothing. */
   advert(what) {
-    const a = this.kb.children[1];
+    const a = this.kb.children[2];
     a.hidden = !what;
-    if (!what) return;
+    if (!what) return this.lines();
     const site = brief(what.link);
     a.href = what.link;
     a.innerHTML = `<kbd>O</kbd>${LOUD}${site === what.name ? '' : `<b>${esc(what.name)}</b>`}<span>${esc(site)}</span>`;
     a.setAttribute('aria-label', `Διαφήμιση: ${what.name}. Ανοίγει το ${site} σε νέα καρτέλα`);
+    this.lines();
     this.opens(a, () => this.onVisit?.());
   }
   /** Our Instagram, after a long drive: a line like that, and the same key. on: whether it stands there. */
   follow(on) {
-    const a = this.kb.children[2];
+    const a = this.kb.children[3];
     a.hidden = !on;
+    this.lines();
     this.opens(a, () => this.onFollow?.('drive'));
   }
-  /** What is new in the game, in the same place (game/updates.js). late: this page was open before that and has to be loaded again to have it, which is what one press does. Otherwise it opens the page about it. */
+  /** What is new in the game, in the same place, and above an advert that is on (game/updates.js). late: this page was open before that and has to be loaded again to have it, which is what one press does. Otherwise it opens the page about it. */
   update(what) {
-    const a = this.kb.children[3];
+    const a = this.kb.children[1];
     a.hidden = !what;
-    if (!what) return;
+    if (!what) return this.lines();
     a.classList.toggle('late', what.late);
     a.innerHTML = `<kbd>O</kbd><i><b>Νέο</b> ${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
+    this.lines();
     if (!what.late) return (a.href = '/nea'), this.opens(a, () => this.onUpdate?.());
     a.removeAttribute('href');
     a.onclick = () => this.onUpdate?.();
     a.onpointerup = (e) => e.isPrimary || this.onUpdate?.(); // see opens
+  }
+  /** How much room these lines take: on a phone a message stands below them (style.css). */
+  lines() {
+    this.root.style.setProperty('--said', `${[...this.kb.querySelectorAll('.onair:not([hidden])')].reduce((n, a) => n + a.offsetHeight + 8, 0)}px`);
   }
   opens(a, then) {
     a.onclick = () => (a.blur(), then());
     // with the other thumb on the wheel or the gas there is no click
     a.onpointerup = (e) => e.isPrimary || (then(), window.open(a.href, '_blank', 'noopener'));
   }
-  /** Its key. */
+  /** Their key: that of the first one, if there are two. */
   visit() {
     this.kb.querySelector('.onair:not([hidden])')?.click();
   }
@@ -367,12 +375,18 @@ export class Hud {
     this.root.append(this.df);
     return this.df.children[2];
   }
-  /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all (a phone may only want a moment: spent), or a browser that hides what the card can do, or no city. */
+  /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all or a browser that hides what the card can do, or no city. */
   broken(why = 'much') {
     // The page may be loaded again as often as one likes, it stays without the card until the whole browser starts anew: on 25 Dec 2026 somebody tried twelve times in ten minutes
-    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p>${why === 'spent' ? '' : '<button class="go">Ξανά</button>'}`), press = b.querySelector('button');
+    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p><button class="go">Ξανά</button>`), press = b.querySelector('button');
     if (press) press.onclick = how ? async () => (press.lastChild.textContent = (await navigator.clipboard?.writeText(how).then(() => true, () => false)) ? 'Αντιγράφηκε' : 'Γράψτε την εσείς') : () => location.reload();
     this.root.append(b);
+  }
+  /** The same for a while, and no button: it goes on by itself, and until then a new page would not have them either. why: spent while the page loads, lost in the middle of a shift, or nothing once that is over. */
+  waits(why) {
+    this.wt?.remove();
+    this.wt = why && el('div', 'broken', `<p>${BROKEN[why]}</p>`);
+    if (why) this.root.append(this.wt);
   }
 }
 
@@ -780,8 +794,8 @@ export class PaperMap {
       g.fillText(t, 16, low);
     };
     if (this.guide?.free && !this.guide.goal && !this.pinned) say('Πατήστε όπου θέλετε να σας πάει το GPS', touch ? 108 : H - 59, PEN);
-    // many wait for themselves to show up on it, because the others do
-    if (!this.guide && !this.here) say('Ο χάρτης δεν δείχνει πού είστε', touch ? 108 : H - 59, '#16150f');
+    // many wait for themselves to show up on it, because the others do. Whoever looks at the one in /admin is not on it
+    if (this.car && !this.guide && !this.here) say('Ο χάρτης δεν δείχνει πού είστε', touch ? 108 : H - 59, '#16150f');
     if (this.known.on.size && this.known.ready) {
       const { n, of } = this.known;
       const many = n === 1 ? 'ένας δρόμος' : `${n} δρόμοι`;

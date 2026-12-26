@@ -14,7 +14,8 @@ import { outline } from '../../tools/rail.mjs';
 
 const KERB = 0.14, WALL = 0.3, RISE = 0.16, RUN = 0.31, DEPTH = 4.4; // of the passage under the street
 const WHITE = 0xeceae3, SAND = 0xd9c9a6, GREY = 0x9a9a98, CHROME = 0xb4b7b8, GREEN = 0x16352a, TILE = 0x7fb8a2, BLACK = 0x101113, CONCRETE = 0xa9a69e;
-const { lines: LINE, ring: RING, field: FIELD, ink: INK, M, sea: SEA, map: MAP, ends: ENDS, build: BUILD, glass: GLASS, stars: STARS } = LOOK.metro;
+const { lines: LINE, ring: RING, field: FIELD, ink: INK, M, sea: SEA, map: MAP, ends: ENDS, build: BUILD, glass: GLASS, stars: STARS, behind: BEHIND = '#e9efe9', board: BOARD, sign: SIGN, roof: ROOF, posts: POSTS } = LOOK.metro;
+const SURFACES = { GRANITE, PLAIN, SHEET, STEEL };
 
 /** One picture with everything there is to read. Cells: [x, y, w, h] in it, of 1024 by 1024. */
 function sheet(stations) {
@@ -24,7 +25,7 @@ function sheet(stations) {
   g.textAlign = 'center', g.textBaseline = 'alphabetic';
   const write = (text, x, y, size, most, bold = 700) => ((g.font = `${bold} ${size}px "Helvetica Neue", Arial, sans-serif`), g.fillText(text, x, y, most));
   // the round sign: our own M in a ring
-  g.fillStyle = '#e9efe9', g.fillRect(0, 0, 256, 256);
+  g.fillStyle = BEHIND, g.fillRect(0, 0, 256, 256);
   g.fillStyle = RING, g.beginPath(), g.arc(128, 128, 126, 0, 7), g.fill();
   g.fillStyle = FIELD, g.beginPath(), g.arc(128, 128, 102, 0, 7), g.fill();
   g.save(), g.translate(128, 128), g.strokeStyle = INK, g.lineWidth = 25, g.lineJoin = 'miter', g.miterLimit = 8, g.beginPath();
@@ -56,12 +57,20 @@ function sheet(stations) {
   cells.set('down', [576, 0, 448, 64]);
   stations.forEach((s, k) => {
     const x = k < 32 ? (k % 4) * 256 : 576, y = k < 32 ? 256 + Math.floor(k / 4) * 96 : 64 + (k - 32) * 96, stripe = s.lines.map((l) => LINE[l]);
-    g.fillStyle = s.old ? '#f7f7f2' : '#e6ece4', g.fillRect(x, y, 256, 96);
+    g.fillStyle = s.old ? '#f7f7f2' : BOARD?.[0] || '#e6ece4', g.fillRect(x, y, 256, 96);
     if (s.old) g.strokeStyle = '#17191a', g.lineWidth = 6, g.strokeRect(x + 5, y + 5, 246, 86);
     else stripe.forEach((col, i) => ((g.fillStyle = col), g.fillRect(x + (256 * i) / stripe.length, y, 256 / stripe.length + 1, 11)));
-    g.fillStyle = '#15171a';
+    g.fillStyle = (!s.old && BOARD?.[1]) || '#15171a';
     write(s.old ? s.name.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '') : s.name, x + 128, y + 53, 40, 232), write(s.latin, x + 128, y + 80, 25, 232, 500);
     cells.set(s.name, [x, y, 256, 96]);
+  });
+  // the name once more in capitals, for the bands of the roofs: three to a row under the boards, room for 18, each as wide as it is
+  if (ROOF) stations.forEach((s, k) => {
+    const x = (k % 3) * 341, y = 736 + Math.floor(k / 3) * 48, name = s.name.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '');
+    g.fillStyle = BOARD[0], g.fillRect(x, y, 341, 48), g.fillStyle = BOARD[1];
+    g.font = '700 38px "Helvetica Neue", Arial, sans-serif';
+    const w = Math.min(330, g.measureText(name).width + 12);
+    write(name, x + w / 2, y + 38, 38, w - 8), cells.set('band ' + s.name, [x, y, w, 48]);
   });
   // where the trains go that run in the open
   ENDS.forEach((to, k) => { g.fillStyle = '#0b0a08', g.fillRect(832, 64 + k * 48, 192, 48), (g.fillStyle = '#ffb02e'), write(to, 928, 64 + k * 48 + 35, 31, 176), cells.set(to, [832, 64 + k * 48, 192, 48]); });
@@ -69,7 +78,10 @@ function sheet(stations) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   /** Corners of a cell, for a face whose corners run bottom left, bottom right, top right, top left. */
-  return { map: t, cell: (name) => { const [x, y, w, h] = cells.get(name), e = 1; return [[x + e, y + h - e], [x + w - e, y + h - e], [x + w - e, y + e], [x + e, y + e]].map(([u, v]) => [u / N, 1 - v / N]); } };
+  const cell = (name) => { const [x, y, w, h] = cells.get(name), e = 1; return [[x + e, y + h - e], [x + w - e, y + h - e], [x + w - e, y + e], [x + e, y + e]].map(([u, v]) => [u / N, 1 - v / N]); };
+  /** How many times as wide as high it is. */
+  cell.wide = (name) => cells.get(name)[2] / cells.get(name)[3];
+  return { map: t, cell };
 }
 
 /** A round sign with name and map between two steel posts, readable from both sides. */
@@ -275,11 +287,16 @@ function place(works, S, { stations, open, tracks = [] }, H, nav, { rocks, glows
       const F = frame(e), [, , , w, l] = e, [gx, gz] = F.world(l * 0.7, 0);
       block(F, -0.9, l + WALL, -w / 2 - WALL, w / 2 + WALL);
       glows.push(gx, H(gx, gz) + 0.3, gz, 2.6, 2.6, 2.2, 1.5);
+      if (ROOF && !s.old) { const [x, z] = F.world(-0.4, 0); glows.push(x, H(x, z) + 2.5, z, 6.5, 4.6, 4.4, 3.8); } // what is under it falls out on the pavement
     }
     for (const e of s.lifts) block(frame(e), -1.05, 1.05, -1.05, 1.05);
-    for (const e of s.signs) block(frame(e), -0.1, 0.1, -0.75, 0.75);
-    const make = (draw, r, rings) => works.add(s.x, s.z, draw, r, rings, [...s.ents, ...s.lifts, ...s.signs]);
-    make((B) => { for (const e of s.signs) { const F = frame(e); totem(B, S.cell, F, Math.max(H(...F.world(0, -0.7)), H(...F.world(0, 0.7))) + KERB, s.name); } }, REACH.signs, CLOSE);
+    const signs = POSTS?.[s.name] || s.signs;
+    for (const e of signs) block(frame(e), -0.1, 0.1, -0.75, 0.75);
+    const make = (draw, r, rings) => works.add(s.x, s.z, draw, r, rings, [...s.ents, ...s.lifts, ...signs]);
+    make((B, G) => {
+      for (const e of signs) { const F = frame(e); (SIGN || totem)(B, S.cell, F, Math.max(H(...F.world(0, -0.7)), H(...F.world(0, 0.7))) + KERB, s.name, SURFACES, s.lines.map((l) => LINE[l])); }
+      if (ROOF && !s.old) for (const e of s.ents) { const F = frame(e); ROOF(B, G, S.cell, F, e, (u, v) => H(...F.world(u, v)) + KERB, s.name, SURFACES); }
+    }, REACH.signs, CLOSE);
     if (s.ents.length || s.lifts.length) make((B, G) => {
       for (const e of s.ents) stairs(B, G, S.cell, frame(e), e, H, look, s.name);
       for (const e of s.lifts) lift(B, G, S.cell, frame(e), H);
