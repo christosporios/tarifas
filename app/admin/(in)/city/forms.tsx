@@ -22,13 +22,13 @@ const DOOR: Record<Doors, [is: string, means: string]> = {
   all: ['ανοιχτή', 'Στην αρχική σελίδα όλων υπάρχει η πινακίδα που οδηγεί εκεί. Αν την κλείσετε, όσοι οδηγούν ήδη εκεί συνεχίζουν ως το τέλος της βάρδιας.'],
 };
 const TO: Record<Doors, string> = { off: 'Κλείστε την', pass: 'Μόνο με πάσο', all: 'Ανοίξτε την σε όλους' };
-/** A city that not everybody may see yet, or drive in. The button that goes one step on comes first. */
-export function Opening({ id, doors }: { id: string; doors: Doors }) {
+/** A city that not everybody may see yet, or drive in. The button that goes one step on comes first. members: its city server gives no free licences, which stays so when it closes again. */
+export function Opening({ id, doors, members }: { id: string; doors: Doors; members: boolean }) {
   const [told, act, busy] = useActionState(opens, null), next: Doors[] = doors === 'off' ? ['pass', 'all'] : doors === 'pass' ? ['all', 'off'] : ['pass', 'off'];
   return (
     <form className="form" action={act}>
       <h2>Για τους παίκτες <span className="soft">{DOOR[doors][0]}</span></h2>
-      <p className="soft">{DOOR[doors][1]}</p>
+      <p className="soft">{DOOR[doors][1]}{doors === 'off' && members && ' Από τότε που έκλεισε δεν δίνει δωρεάν άδειες, για να μην μπει όποιος είχε ήδη τη σελίδα ανοιχτή: για να οδηγήσετε εκεί βάλτε κι εσείς έναν κωδικό.'}</p>
       <input type="hidden" name="city" value={id} />
       <div className="take">{next.map((to, i) => <button key={to} name="to" value={to} className={i || doors === 'all' ? 'plain' : 'go'} disabled={busy}>{TO[to]}</button>)}<a className="plain" href={`/admin/in/${id}?drive`} target="_blank">Οδηγήστε εκεί</a></div>
       <p className={'note' + (told?.error ? ' bad' : '')} role="status">{told?.error || told?.ok}</p>

@@ -32,7 +32,7 @@ export default async function Page() {
       </div>
       <City city={id} drivers={cabs} radio={!!radio} />
       <div className="forms">
-        {id !== FIRST && <Opening id={id} doors={doors(id, { open, members })} />}
+        {id !== FIRST && <Opening id={id} doors={doors(id, { open, members })} members={members} />}
         <Licences now={licences} most={MOST} right={eta} />
         <form className="form" action={wireless}>
           <h2>Ασύρματος <span className="soft">{radio ? 'ανοιχτός' : 'κλειστός'}{built().length > 1 && ' σε όλες τις πόλεις'}</span></h2>

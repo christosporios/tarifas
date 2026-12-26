@@ -18,6 +18,8 @@ import { addMetro } from './world/metro.js';
 import { Trams } from './actors/trams.js';
 import { View } from './view.js';
 import { Cabin, EYE } from './cab/cabin.js';
+import * as flesh from './cab/flesh.js';
+import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
 import { CELL, CENTRE, SOUTH } from '../tools/geo.mjs';
 import { heads, South } from './south.js';
@@ -34,7 +36,7 @@ import { Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, doubt, ELDER, FEW, FILM, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, SMALL, spent } from './level.js';
+import { APPLE, BELOW, FEW, FILM, goesOn, HANDS, LEAN, LEVEL, LEVELS, lower, REAL_CARS, restart, restarted, shed, SMALL, spent, without } from './level.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
 import { fill, listen, resume, settle } from './ui/whole.js';
@@ -62,6 +64,7 @@ import { Street } from './street/index.js';
 import { Smoke } from './cab/smoke.js'; // smoking
 import { Dial } from './cab/dial.js';
 import { Freddo } from './cab/freddo.js';
+import { Moutza } from './cab/moutza.js';
 import { Cross } from './cab/cross.js';
 import { Better } from './cab/better.js';
 import { Own } from './cab/own.js';
@@ -74,6 +77,9 @@ const Q = LEVELS[LEVEL];
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
 early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+flesh.soon(HANDS ? driver.woman : null);
+const hand = flesh.arrives(); // also for who drives with the hands of before: other drivers may put theirs out of the window
+hand.catch(() => {}); // heard further down
 
 const stats = { ms: 16, page: 0, draw: 0, calls: 0, triangles: 0 }, record = new Record(stats); // first of all, so that it hears of it when the rest does not start
 const root = document.getElementById('ui');
@@ -99,6 +105,8 @@ hud.onUpdate = () => {
 hud.onFollows = () => follow.seen('load');
 hud.onFollow = (at) => follow.open(at);
 hud.menu((again) => enter(again), was);
+if (goesOn) void hud.mn.press(true);
+let onWay = () => !!hud.mn?.going; // on the road or in the queue, or on the way there
 listen(() => record.use('full screen'));
 // what the menu says depends on whether they will talk, and the city takes a while to load. Whoever brings a pass will, and hands it in after that
 if (/[?&](k|pay|code)=/.test(location.search)) hud.talks({ think: true });
@@ -112,7 +120,7 @@ const share = () => 0.35 * arriving.share + 0.03 * Math.min(5, Object.keys(took)
 let nearby = 0;
 const meter = setInterval(() => hud.progress(Math.min(0.99, share())), 200);
 
-const canvas = document.getElementById('view');
+let canvas = document.getElementById('view');
 /** The page cannot become a game: it says so, and nothing further down runs. */
 const stuck = (why, where, e) => (record.fault(where, e), hud.broken(why), new Promise(() => {}));
 const got = (loading) => loading.catch((e) => stuck('net', 'loading', e));
@@ -130,15 +138,19 @@ const start = inTown(was?.spot || FIRST), streets = pieces.begin(start, was?.spo
 const sights = load('pieces/landmarks.json', 'json', (all) => new Landmarks(all)).then((l) => (l.ask(start, Q.skyline), l));
 for (const l of [streets, sights]) l.catch(() => {}); // heard further down
 let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-} catch (e) {
-  // A phone that has just taken the graphics back gives the next page none for a while. On 25 Dec 2026 an iPhone did so six times: nothing for 15 seconds, and something again from the 17th on. Whoever held
-  // it pressed «Ξανά» a dozen times, and read about a switch that no phone has. So one more try by itself, and after that what else may help
-  const soon = SMALL && (restarted === 'card' || (spent && restarted !== 'late')); // spent: whoever loaded the page again by hand
-  if (soon) setTimeout(restart, 18_000, 'late');
-  await stuck(!SMALL ? 'flat' : soon ? 'spent' : 'none', 'picture', e);
+// A machine that has just taken the graphics back gives the next page none for a while: on 25 Dec 2026 an iPhone gave nothing for 15 seconds, others for up to 75. The rest loads meanwhile, and we ask again
+for (const long = restarted === 'card' || restarted === 'late' || spent ? 100e3 : 0; !renderer; ) {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  } catch (e) {
+    if (performance.now() > long) hud.waits(), await stuck(SMALL ? 'none' : 'flat', 'picture', e);
+    if (!hud.wt) record.fault('picture', e), hud.waits('spent');
+    await new Promise((ok) => setTimeout(ok, 4000));
+    const fresh = canvas.cloneNode(); // the old one keeps what it was refused
+    canvas.replaceWith(fresh), (canvas = fresh);
+  }
 }
+hud.waits();
 // asked for now, while the card has nothing to do: later the page would stand still until it has finished what it has
 for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear']) renderer.extensions.has(n);
 // Firefox does not have it: there the page stands still for each shader, and what should come while one drives would stop the cab every time
@@ -147,7 +159,7 @@ renderer.toneMapping = THREE.AgXToneMapping;
 {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   const card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
-  record.note('picture', { level: LEVEL, ...(few && { few: true }), ...(ELDER && { spared: true }), card });
+  record.note('picture', { level: LEVEL, ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
   // Firefox can hide what the card can do, against sites that recognise people by it, and then lets no shader have more than 8 of these: ours take up to 13, and the cars, the people and the walls were all missing. No real card has fewer than 15
@@ -160,18 +172,24 @@ renderer.debug.onShaderError = (gl, program, ...shaders) => {
   const name = renderer.info.programs.find((p) => p.program === program)?.cacheKey.split(',').pop(); // as given to `lit`
   record.fault('picture', 'shader: ' + [/^[\w-]+$/.test(name) && name, gl.getProgramInfoLog(program), ...shaders.map((s) => gl.getShaderInfoLog(s))].map((s) => s?.replace(/\0/g, '').trim()).filter(Boolean).join(' / '));
 };
-// The graphics card can take everything back, and what it held cannot be sent to it twice: the page starts over, and the shift goes on from the menu.
-let front = 0, began = Infinity, gone = 0; // since when the page is in sight, and the game ready; and how many times that has happened: some never stop
+// The graphics card can take everything back, and what it held cannot be sent to it twice: the page starts over, and the shift goes on where it was.
+let front = 0, began = Infinity, seen = 0, gone = 0; // since when the page is in sight, and the game ready; how many seconds of it have been drawn; and how many times that has happened: some never stop
+const EARLY = 60, WAITS = 60e3; // of those seconds, and milliseconds until the page starts over without having heard that there are graphics again
 document.addEventListener('visibilitychange', () => (front = performance.now()));
 canvas.addEventListener('webglcontextlost', () => {
   const now = performance.now(), { textures, geometries } = renderer.info.memory;
   record.fault('picture', 'context lost');
-  if (!gone++) record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), textures, geometries });
-  if (!document.hidden && Math.abs(now - began) < 60_000) doubt(); // not while it loads
-  // phones take it from a page left in the background. Otherwise this was too much for the machine.
-  if (document.hidden) document.addEventListener('visibilitychange', () => restart(), { once: true });
-  else if ((front && now - front < 5000) || lower() || now - began > 30_000) restart();
-  else hud.broken();
+  if (gone++) return;
+  // phones take it from a page left in the background. Otherwise this was too much for the machine: just after the start it goes without the next part from now on, and later on, or with none left, there is less of everything
+  const away = document.hidden || (front && now - front < 5000), less = away ? undefined : shed(began < Infinity && seen < EARLY);
+  record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), seen: Math.round(seen), ...(less && { less }), textures, geometries });
+  if (!away && !less && !lower() && now - began < 30_000) return hud.broken();
+  const again = (why) => (document.hidden ? document.addEventListener('visibilitychange', () => restart(why, onWay()), { once: true }) : restart(why, onWay()));
+  if (away) return again('card');
+  // Until there are graphics again a new page would get none either. This one keeps the line to the city meanwhile, and with it the cab or the place in the queue
+  canvas.addEventListener('webglcontextrestored', () => again('card'), { once: true });
+  setTimeout(again, WAITS, 'late');
+  setTimeout(() => (hud.waits(onWay() ? 'lost' : 'spent'), began < Infinity && sound.pause(true)), 700); // a computer has them back at once
 });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -190,7 +208,7 @@ const sky = new Sky(renderer, scene, mats.csm);
 view.sky = sky;
 const headlights = new Headlights(scene);
 const cabin = new Cabin(view);
-await inSteps(cabin.build());
+await inSteps(cabin.build(HANDS && (await got(hand))));
 const lean = LEAN && lighter(cabin.scene, 0.0007); // less than a pixel, at arm's length
 hud.onDriver = (woman) => cabin.dress(woman);
 view.glass = cabin.glass;
@@ -273,7 +291,7 @@ record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silen
 next('life');
 const street = (game.street = new Street({ scene, camera, mats, vehicles, sky, ...game }, LEVEL));
 shaders();
-await inSteps(street.build());
+await inSteps(street.build(await got(hand)));
 hud.onAway = (k) => street.onward.off(k); // only now: on a phone one can press the signs before there is a street
 shaders();
 const smoke = (cabin.smoker = new Smoke(game)); // smoking: now and then the driver lights one, and on F
@@ -281,6 +299,7 @@ await breathe();
 const cross = (cabin.crosser = new Cross(game, smoke.fingers));
 const freddo = (cabin.drinker = new Freddo(game, cross.fingers)); // now and then a sip, and on J
 const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the radio
+const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const own = new Own(game, view); // and what the driver has bought for it
 hud.stats(fares);
@@ -337,6 +356,7 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
   b.addEventListener('click', open); // and with one, not before it: it would press whatever has opened under the finger
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+others.onPalm = (c) => street.palms.show(c);
 traffic.onHonk = others.onHorn = (c) => sound.toot(Math.hypot(c.x - car.x, c.z - car.z));
 people.onScare = (p) => sound.say('Έι! Πρόσεχε!', castFor(p), true);
 
@@ -492,7 +512,7 @@ function browse(from) {
   void shop.open(from);
 }
 hud.onShop = browse;
-const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, freddo: sip, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), tap: (e) => onGps(e, FINGER) && pressGps() });
+const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, freddo: sip, palm: () => moutza?.ask(), wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), tap: (e) => onGps(e, FINGER) && pressGps() });
 const first = (game.first = new First(game));
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
@@ -535,6 +555,7 @@ addEventListener('keydown', (e) => {
   if (/^(Digit|Numpad)0$/.test(e.code)) silence(); // beside the minus
   if (e.code === 'KeyF') light();
   if (e.code === 'KeyJ') sip();
+  if (/^(Digit|Numpad)5$/.test(e.code)) moutza?.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
   if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -1 : 1, keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');
   if (e.code === 'KeyP') void send();
@@ -632,6 +653,7 @@ const licence = (game.licence = new Licence(game, door, {
   buy: (what, from, sheets) => buy(hud, what, from, sheets, { on: 'Στην πόλη', renew: true }),
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
+onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
 function enter(again) {
   remember(CITY.id); // the page of the game opens here the next time
   sound.start();
@@ -896,6 +918,7 @@ function tick(dt, now) {
   cross.update(dt, playing);
   freddo.update(dt, playing);
   dial.update(dt, playing);
+  moutza.update(dt, playing);
   sound.update(car, input.gas, weather.felt, weather.wet);
 
   street.update(dt, playing);
@@ -907,6 +930,7 @@ function tick(dt, now) {
   stats.draw += (performance.now() - from - stats.draw) * 0.05;
   stats.calls += (renderer.info.render.calls - stats.calls) * 0.05;
   stats.triangles += (renderer.info.render.triangles / 1000 - stats.triangles) * 0.05;
+  if (wasReady) seen += dt;
   if (playing && Math.abs(car.v) < 0.05) view.eyes?.check(renderer, now);
 }
 await breathe();
@@ -917,7 +941,7 @@ next('street');
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { set, took, better, own, bought, shop, others, trams, metro, licence, door, first, follow, updates, last, was, smoke, freddo, dial, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { set, took, better, own, bought, shop, others, trams, metro, licence, door, first, follow, updates, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();

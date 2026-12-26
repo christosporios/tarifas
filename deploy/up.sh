@@ -197,7 +197,7 @@ made() { # <city> <the files of its map>
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
 # Each takes about a gigabyte, so on a machine with less than seven there is only Athens. Whoever is taken out of the line below is stopped with the next release.
-TOWNS='' # thessaloniki, once its map is in the repository and Athens has shown how it does on the larger machine
+TOWNS='thessaloniki'
 MORE=deploy/caddy/more
 towns() { # <version of the web>
   local id line old
@@ -253,6 +253,12 @@ nightly() {
   [ -z "$fresh" ] || { systemctl daemon-reload && systemctl enable tarifas-backup.timer && systemctl restart tarifas-backup.timer; }
 }
 
+# What `follow` needs besides what it got when the droplet was new. It counts from its next time on
+steady() {
+  local at=/etc/systemd/system/follow.service.d
+  cmp -s deploy/follow.conf "$at/steady.conf" || { mkdir -p "$at" && cp deploy/follow.conf "$at/steady.conf" && systemctl daemon-reload; }
+}
+
 deploy() {
   local web city stripe made hook
   web=$(git rev-parse --short=7 HEAD)
@@ -286,6 +292,7 @@ deploy() {
   change "$web" "$city"
   towns "$web"
   nightly || say "no copy of the database at night: its timer could not be set"
+  steady || say "follow stays as it was"
 
   # Old versions. What still has a container stays, and that is always the one online and the one before; and what `back` leads to
   docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city|-town)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'

@@ -125,10 +125,10 @@ export async function openCity(id: Id, to: Doors): Promise<Told> {
   const { open } = await settled(), { is } = SIGNS[id];
   if (id === FIRST) return { error: `Η ${is} είναι πάντα ανοιχτή.` };
   if (to !== 'off' && !(built().includes(id) && (await headcount(id)))) return { error: 'Ο διακομιστής της πόλης δεν απαντάει, οπότε δεν θα έμπαινε κανείς.' };
-  if (to === 'pass') await settle({ members: true }, id); // before anybody hears of the city: at no moment is it there for all
+  if (to !== 'all') await settle({ members: true }, id); // first: at no moment is it there for all. And a closed one gives no free licences either, or whoever stands at its door would get in the moment it closes
   await settle({ open: to === 'off' ? open.filter((o) => o !== id) : [...new Set([...open, id])] });
-  if (to !== 'pass') await settle({ members: false }, id);
-  return { ok: to === 'all' ? `Η ${is} άνοιξε για όλους.` : to === 'pass' ? `Η ${is} άνοιξε για όσους έχουν πάσο.` : `Η ${is} έκλεισε.` };
+  if (to === 'all') await settle({ members: false }, id);
+  return { ok: to === 'all' ? `Η ${is} άνοιξε για όλους.` : to === 'pass' ? `Η ${is} άνοιξε για όσους έχουν πάσο.` : `Η ${is} έκλεισε. Όσοι οδηγούν εκεί συνεχίζουν ως το τέλος της βάρδιας.` };
 }
 /** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). */
 export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; thanks?: Settings['thanks'] }) {
