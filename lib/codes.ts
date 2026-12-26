@@ -4,13 +4,11 @@ import { and, desc, eq, getTableColumns, gt, inArray, isNull, lt, ne, or, sql } 
 import { passes } from '../db/schema';
 import { db, rows } from './db';
 import { FINER, alone, lay, own, put, row } from './hours';
+import { KINDS, SPANS, type Kind } from './kinds';
 import { answer, kept } from './money';
 import { SITE } from './site';
 
-export const KINDS = { paid: 'Πληρωμένος', friend: 'Φίλος', press: 'Δημοσιογράφος', gift: 'Δώρο', prize: 'Για τον πρώτο', test: 'Δοκιμή' } as const; // prize: many see it, on a poster or on Instagram. It stays with the first who types it in
-export type Kind = keyof typeof KINDS;
-/** For how long one can be given, in hours. They count from when it is first typed in. */
-export const SPANS = { 4: '4 ώρες', 24: '24 ώρες', 48: '48 ώρες', 72: '3 μέρες', 168: '1 εβδομάδα', 720: '30 μέρες', 8760: '1 χρόνος' } as const;
+export { KINDS, SPANS, type Kind };
 
 const SIGNS = 'AEHKMNPTXYZ34679'; // sixteen that are not taken for each other, and whose letters a Greek keyboard has as well
 const LATIN: Record<string, string> = { Α: 'A', Ε: 'E', Η: 'H', Κ: 'K', Μ: 'M', Ν: 'N', Ρ: 'P', Π: 'P', Τ: 'T', Χ: 'X', Υ: 'Y', Ζ: 'Z' };
@@ -51,9 +49,15 @@ export type Code = { id: string; code: string | null; kind: Kind; fine: boolean;
 /** All that are good or could still be, and of the others the last ones. The newest first. said: answers of passengers so far. cost: what these answers took, in euros, at what an answer costs these days (lib/money.ts). profit: what is kept of the price after VAT and Stripe, without that cost; one that nobody paid for, or whose money went back, keeps nothing. Both are estimates. only: those of one kind alone, so that the last ones are the last of that kind, not what is left of the last of all. */
 export async function everyCode(most = 500, only?: Kind): Promise<Code[]> {
   const d = await db(), order = [desc(passes.createdAt), desc(passes.id)], those = only && eq(passes.kind, only), last = d.select({ id: passes.id }).from(passes).where(those).orderBy(...order).limit(most);
-  const list = await d.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(and(those, or(isNull(passes.until), gt(passes.until, sql`now()`), inArray(passes.id, last)))).orderBy(...order);
+  return priced(await d.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(and(those, or(isNull(passes.until), gt(passes.until, sql`now()`), inArray(passes.id, last)))).orderBy(...order), answer());
+}
+/** All that one player has or had, the newest first, also those that are over or went back. each: what an answer costs: whoever asks often keeps it for a while. */
+export const owned = async (player: string, each: Promise<number | null> = answer()): Promise<Code[]> =>
+  priced(await (await db()).select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(eq(passes.playerId, player)).orderBy(desc(passes.createdAt), desc(passes.id)), each);
+/** With the answers that each had, what these cost and what is left of its price. */
+async function priced(list: (Omit<typeof passes.$inferSelect, 'fine'> & { fine: boolean })[], price: Promise<number | null>): Promise<Code[]> {
   const pots = list.flatMap((p) => [`paid:${p.id}:turn`, `friend:${p.id}:turn`]);
-  const [used, each] = await Promise.all([pots.length ? rows<{ key: string; n: number }>(sql`select key, sum(n)::int as n from usage where ${inArray(sql`key`, pots)} group by key`) : [], answer()]), said = new Map(used.map((u) => [u.key.split(':')[1], u.n]));
+  const [used, each] = await Promise.all([pots.length ? rows<{ key: string; n: number }>(sql`select key, sum(n)::int as n from usage where ${inArray(sql`key`, pots)} group by key`) : [], price]), said = new Map(used.map((u) => [u.key.split(':')[1], u.n]));
   return list.map((p) => {
     const n = said.get(p.id) || 0, cost = n * (each || 0);
     return {

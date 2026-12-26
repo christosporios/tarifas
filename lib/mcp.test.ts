@@ -284,6 +284,9 @@ test('the city', async () => {
   const p = await good('get_player', { driver: '00000000' }), { drivers, kept_out } = await good('get_city');
   assert.deepEqual([await days('quiet'), await days('banned'), kept_out, p.kept_out_until, p.may_not_speak_until], [[[ME, 7]], [[ME, 366]], [{ driver: '00000000', until: 'for good' }], 'for good', p.may_not_speak_until]);
   assert.deepEqual([p.driver, p.taxi, p.driving_now.street, p.shifts, p.hours, p.rides_completed, p.paid_euros, p.pass.kind, drivers[0].driver], ['00000000', 7, 'Σταδίου', 3, 0.5, 3, 3, 'bought', '00000000']);
+  const [{ since, state, ...pass }] = p.passes, came = p.last_days.days as { minutes: number; shifts: number; rides_completed: number }[], sum = (of: (d: (typeof came)[number]) => number) => came.reduce((n, d) => n + of(d), 0); // what the card of a player shows, too
+  assert.deepEqual([p.days_played, sum((d) => d.minutes), sum((d) => d.shifts), sum((d) => d.rides_completed), p.last_shift_on, p.stars_on_average, p.answers_to_passengers, p.free_codes, p.cost_euros, p.profit_euros], [came.length, 30, 3, 3, 'a computer', 5, 3, undefined, 0, 2.02]);
+  assert.deepEqual([pass, /^20\d\d-/.test(since), /^good until 20/.test(state)], [{ kind: 'bought', euros: 3, hours: 24, answers: 0, cost_euros: 0, profit_euros: 2.02 }, true, true]); // nobody knows here what an answer costs
   assert.equal((await good('get_player', { taxi: 7 })).driver, '00000000');
   assert.deepEqual([p.same_address.players, p.same_address.last[0].driver, JSON.stringify(p).includes('1.2.3.4')], [1, '00000001', false]); // who, but not from where
   await bad('get_player', { taxi: 8 }, /αυτό το ταξί/), await bad('get_player', {}, /ταξί/), await bad('ban_player', { driver: 'ffffffff' }, /Δεν υπάρχει/);
