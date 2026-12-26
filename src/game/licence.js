@@ -157,6 +157,7 @@ export class Licence {
     }
     if (m.t === 'offer') return this.offer(m);
     if (m.t === 'ad') return g.onair.hear(m);
+    if (m.t === 'new') return g.updates.hear(m.list), this.queued();
     if (m.t === 'seat' || m.t === 'back') {
       (this.dial = false), (this.goal = null); // whoever has just let us in knows nothing of our radio, nor of our passenger
       if (g.fares.talk.can.paid) g.fares.talk.changed(); // or what they have
@@ -200,7 +201,7 @@ export class Licence {
   paint() {
     const { door, extra } = this, { talk } = this.g.fares, offer = this.state === 'offer';
     talk.check(offer && !this.knows ? door.ear : null); // time to see whether the microphone works
-    if (this.state === 'wait') return door.waiting(this.last, extra?.waiting, this.sale, !!talk.can.paid);
+    if (this.state === 'wait') return door.waiting(this.last, extra?.waiting, this.sale, !!talk.can.paid, this.g.updates.next);
     if (!offer || this.knows) return;
     door.offer(this.offered, this.paid, talk.can.paid?.code, talk.plain, !!read());
     if (!this.loaded) door.progress(this.done || 0);

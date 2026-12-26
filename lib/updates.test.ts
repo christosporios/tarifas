@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { everyUpdate, html, latest, out, pinUpdate, saveUpdate, shown, told, when } = await import('./updates');
+const { db } = await import('./db'), { everyUpdate, html, latest, out, pinUpdate, recent, saveUpdate, shown, told, when } = await import('./updates');
 before(async () => (await import('drizzle-orm/pglite/migrator')).migrate((await db()) as never, { migrationsFolder: 'db/migrations' }));
 after(async () => (await db() as unknown as { $client: { close(): Promise<void> } }).$client.close()); // it sets its timers by the clock, which the tests move on by days: they would keep this process
 
@@ -15,7 +15,9 @@ test('only what is out is told, the last one first, and after a week it is no lo
   assert.deepEqual([(await out())[3].at!.toISOString(), when((await out())[3])], ['2026-01-02T10:00:00.000Z', '2 Ιανουαρίου 2026, 12:00']); // Athens
   const [one, ...more] = await told();
   assert.deepEqual([more.map((u) => u.id), one.id, one.title, one.reload, one.ago >= 0 && one.ago < 60e3, await latest()], [[hours, day], now, 'Τώρα', true, true, { title: 'Τώρα', fresh: true, more: 1 }]);
+  assert.deepEqual((await recent()).map((u) => [u.id, u.title, u.reload, Date.now() - u.at < 26 * 36e5]), [[now, 'Τώρα', true, true], [hours, 'Πριν', false, true], [day, 'Χτες', false, true]]);
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 8 * 86400e3 });
+  assert.deepEqual(await recent(), []);
   await told(), await new Promise((r) => setImmediate(r)); // what was kept is old, so it asks again
   assert.deepEqual([await told(), await latest()], [[], { title: 'Τώρα', fresh: false, more: 0 }]);
 });

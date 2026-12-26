@@ -284,7 +284,10 @@ test('a new city is closed, then for those with a pass alone, then for everybody
   await to('everybody');
   assert.deepEqual(await is(), ['everybody', ['thessaloniki'], false, false]);
   await to('pass_holders'), await to('nobody');
-  assert.deepEqual(await is(), ['nobody', [], false, false]); // closed, and the next time it opens it is not by chance for some only
+  assert.deepEqual(await is(), ['nobody', [], true, false]); // closed, and nobody who has its page open gets a free licence now
+  await to('everybody');
+  assert.deepEqual(await is(), ['everybody', ['thessaloniki'], false, false]);
+  await to('nobody');
   town = false;
 });
 test('a player is one in all cities, and every city has a taxi 7', async () => {
