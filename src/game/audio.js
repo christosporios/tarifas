@@ -3,6 +3,7 @@ import { TALK } from '#talk';
 import { file, load, whole } from '../files.js';
 import { aloud } from './aloud.js';
 import { key, levelled } from './cast.js';
+import { Engine } from './engine.js';
 import { Relay } from './flash.js';
 import { Rain } from './rain.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
@@ -112,23 +113,9 @@ export class Sound {
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
-    // engine: harmonics through a low-pass, plus a rumble
-    this.eng = A.createGain();
-    this.eng.gain.value = 0;
-    this.engLp = A.createBiquadFilter();
-    this.engLp.type = 'lowpass';
-    this.engLp.Q.value = 0.8;
-    this.eng.connect(this.engLp).connect(this.out);
-    this.osc = [[0.5, 'triangle', 0.5], [1, 'sawtooth', 0.32], [1.5, 'triangle', 0.16], [2, 'sawtooth', 0.12]].map(([m, type, g]) => {
-      const o = A.createOscillator(), v = A.createGain();
-      o.type = type;
-      v.gain.value = g;
-      o.connect(v).connect(this.eng);
-      o.start();
-      return { o, m };
-    });
-    this.road = this.loop('bandpass', 420, 0.6);
-    this.wind = this.loop('lowpass', 500, 0.3);
+    this.engine = new Engine(A, this.out);
+    this.road = this.loop('lowpass', 300, 0.3);
+    this.wind = this.loop('lowpass', 300, 0.3);
     this.rain = new Rain(A, this.out);
     this.relay = new Relay(A, this.out);
     this.spray = this.loop('bandpass', 700, 0.4);
@@ -156,16 +143,14 @@ export class Sound {
   }
   update(car, gas, rain, wet) {
     if (!this.ctx) return;
-    const t = this.now, set = (p, v) => p.setTargetAtTime(v, t, 0.06);
-    const f = 26 + car.rpm * 21, sp = Math.abs(car.v);
-    for (const { o, m } of this.osc) set(o.frequency, f * m * 1.5);
-    set(this.eng.gain, (0.05 + 0.055 * gas + car.rpm * 0.009) * car.tune.noise);
-    set(this.engLp.frequency, (210 + car.rpm * 105 + gas * 260) * (0.5 + 0.5 * car.tune.noise));
+    const t = this.now, set = (p, v, slow = 0.06) => p.setTargetAtTime(v, t, slow);
+    const sp = Math.abs(car.v);
+    this.engine.update(set, car.rpm, gas, car.tune.noise);
     const air = this.open || 0; // the driver's window, from 0 to 1
     set(this.town.gain, 0.05 + air * 0.07);
-    set(this.road.gain, Math.min(0.11, sp * 0.0052) * (1 + air * 0.7));
-    set(this.road.filter.frequency, 280 + sp * 16 + wet * 160);
-    set(this.wind.gain, Math.min(0.1, sp * sp * 0.00016) * (1 + air * 0.9) + air * Math.min(0.03, sp * 0.002));
+    set(this.road.gain, Math.min(0.055, sp * 0.0026) * (1 + air * 0.7));
+    set(this.road.filter.frequency, 220 + sp * 4 + wet * 160);
+    set(this.wind.gain, Math.min(0.05, sp * sp * 0.00008) * (1 + air * 0.9) + air * Math.min(0.03, sp * 0.002));
     set(this.spray.gain, wet * Math.min(0.03, sp * 0.002) * (1 + air)); // tyres on a wet road
     this.rain.update(set, rain * (1 + air * 0.5), this.speaking || this.listening);
     set(this.skid.gain, Math.min(0.13, Math.max(0, (car.slip || 0) - 0.7) * 0.09) * (1 - wet * 0.6));
@@ -210,6 +195,10 @@ export class Sound {
   }
   kerb(f) {
     this.burst(120, 0.8, 0.14, 0.45 * f, 'lowpass', 50);
+  }
+  /** Once for every time the ABS lets go: a dull knock under the foot, never twice the same. */
+  abs() {
+    this.burst(110 + Math.random() * 50, 0.7, 0.07, 0.05 + Math.random() * 0.03, 'lowpass', 60);
   }
   meter() {
     this.tone(1720, 0.05, 0.03, 'square');

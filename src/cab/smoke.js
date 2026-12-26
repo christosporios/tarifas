@@ -262,10 +262,10 @@ export class Smoke extends Loose {
     if (what === 'tap') for (const w of [0.02, 0.27]) air('bandpass', 900, 500, 2, 0.045, 0.09, 0.003, w);
     if (what === 'flick') air('bandpass', 2100, 1200, 1.5, 0.05, 0.12, 0.003);
     if (what === 'draw') {
-      air('bandpass', 1500, 2500, 1.3, 1.5, 0.02, 0.5);
+      air('bandpass', 1300, 1100, 0.8, 1.5, 0.006, 0.5); // hardly more than the paper that burns: louder or rising, and it is a turbo
       for (let i = 0; i < 24; i++) air('highpass', 2500 + Math.random() * 4500, 5200, 0.8, 0.006 + Math.random() * 0.012, 0.015 + 0.045 * Math.random() ** 2, 0.001, 0.15 + Math.random() * 1.25);
     }
-    if (what === 'breath') air('bandpass', 1150, 520, 0.7, this.breath.of + 0.25, 0.08, 0.14), air('bandpass', 3400, 1900, 0.6, this.breath.of, 0.014, 0.12);
+    if (what === 'breath') air('bandpass', 700, 420, 0.6, this.breath.of + 0.25, 0.028, 0.3);
   }
   /** The window: glass, motor, and the street that comes in through the gap. */
   pane(dt) {
@@ -279,8 +279,8 @@ export class Smoke extends Loose {
     if (!want && !moving && !this.motor) this.want = undefined; // shut: nothing more to do until the next one
     if (!sound.ctx || sound.ctx.state !== 'running') return;
     if (moving && !this.motor) {
-      const A = sound.ctx, o = A.createOscillator(), f = A.createBiquadFilter(), g = A.createGain();
-      o.type = 'sawtooth', o.frequency.value = d > 0 ? 104 : 88, f.type = 'bandpass', f.frequency.value = 420, f.Q.value = 0.9, g.gain.value = 0;
+      const A = sound.ctx, o = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); // a soft whirr: a plain tone buzzes like a robot
+      o.buffer = sound.noise, o.loop = true, f.type = 'bandpass', f.frequency.value = d > 0 ? 340 : 290, f.Q.value = 2.5, g.gain.value = 0;
       o.connect(f).connect(g).connect(sound.out), o.start();
       this.motor = { o, g };
     }

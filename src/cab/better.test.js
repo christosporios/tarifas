@@ -27,13 +27,13 @@ test('the finer cab is a tenth better at everything, and no more than that', () 
   for (const wet of [0, 1]) {
     const a = drive('plain', wet), b = drive('fine', wet), more = { pull: a.pull / b.pull, top: b.top / a.top, stop: a.stop / b.stop, grip: b.grip / a.grip };
     for (const [what, k] of Object.entries(more)) assert.ok(k > 1.05 && k < 1.18, `${what}, wet ${wet}: ${k.toFixed(3)}`);
-    assert.ok(b.top < 45, 'far below what the city lets pass, 70 metres a second'); // FASTEST in server/city.ts
+    assert.ok(b.top < 63, 'far below what the city lets pass, 70 metres a second'); // FASTEST in server/city.ts
   }
 });
 
 test('everybody else drives what they have always driven', () => {
   assert.equal(new Car(FLAT, null).tune, TUNES.plain);
-  assert.deepEqual(TUNES.plain, { pull: 1, drag: 1, brake: 1, grip: 1, most: 41, revs: 1, noise: 1 });
+  assert.deepEqual(TUNES.plain, { pull: 1, drag: 1, brake: 1, grip: 1, most: 56, revs: 1, noise: 1 });
 });
 
 test('its engine turns slower at the same speed, and still changes up', () => {

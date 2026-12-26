@@ -4,7 +4,7 @@
 const G = 9.81;
 export const HALF = 1.35; // metres from the middle to an axle
 const STEP = 1 / 240; // seconds: the same small steps at any frame rate
-const HEAVE = [46, 5], NOD = [62, 8], SWAY = [80, 8]; // springs and dampers: up and down, nose and tail, side to side. The body would swing about once a second, and has settled after the second swing
+const HEAVE = [52, 8], NOD = [66, 10], SWAY = [100, 13]; // springs and dampers: up and down, nose and tail, side to side. The body gives way once and has settled: with less damping it floats like a boat
 const ROOM = 0.1, STOP = 400; // metres that the springs give way before the rubber stops, and how hard those are
 const FAST = { y: 2.4, p: 1, r: 0.8 }; // m/s and radians a second: no bump sets it going faster. That is half a second in the air at the most: nobody wants to fly for long
 const STEEP = 0.32; // no street is steeper, see tools/gentle.mjs
