@@ -182,7 +182,7 @@ for (let j = 0; j < HNZ; j++)
     heights[k] = Math.round((soft[k] * (1 - t) + fine[k] * t) * 10) / 10;
   }
 PLACE.land(heights, GRID);
-if (SEA) shore(heights, { grid: GRID, wet, coast, mounds: PLACE.mounds, ...(SOUTH && { inland: CEILING }) });
+if (SEA) shore(heights, { grid: GRID, wet, coast, mounds: PLACE.mounds, flats: PLACE.flats, ...(SOUTH && { inland: CEILING }) });
 if (SOUTH) S.meet(heights, GRID, new Int16Array(fs.readFileSync(path.join(MAP, 'height.bin')).buffer.slice(0)));
 else heights.forEach((h, k) => (heights[k] = Math.round(h * 10) / 10));
 if (SEA) sand(heights, { grid: GRID, wet, coast });

@@ -1,5 +1,6 @@
 // Thessaloniki, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 import * as G from '../geo.mjs';
+import { LEVEL, MIDDLE, ONWARD } from '../../src/cities/thessaloniki/seafront-plan.js';
 import { LANDMARKS } from './thessaloniki-landmarks.mjs';
 import { SPELT, latin } from './thessaloniki-names.mjs';
 
@@ -133,6 +134,8 @@ export default {
   levels,
   land() {},
   mounds: [],
+  /** The quay along Νίκης and the new promenade are level. The source has waves of 15 cm there every 25 m, and a street that leans to the water. */
+  flats: [[MIDDLE, 40, 120], [ONWARD, 35, 60]].map(([line, ...wide]) => [Array.from({ length: line.length / 2 }, (_, k) => line.slice(k * 2, k * 2 + 2)), LEVEL, ...wide]),
   /** Πλατεία Αριστοτέλους has its lawns and beds in the map, and the knee-high rails round them are no fences. */
   tended: (x, z) => x > -45 && x < 80 && z > -45 && z < 80,
   peaks: [['Επταπύργιο', ...at(1810, -1300)], ['Άγιος Δημήτριος', ...at(618, -681)], ['Τούμπα', ...at(3100, 2100)], ['Πανόραμα', ...at(7600, 4900)], ['Σέιχ Σου', ...at(3700, 0)]],

@@ -67,6 +67,11 @@ test('people walk between the benches and the water, and whoever waits for a cab
   }
   assert.ok(streets > 8, `${streets} streets`);
 });
+test('Νίκης and the promenade are level', only, () => {
+  const H = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE);
+  for (let s = 40; s < 1090; s += 5) for (const off of [-8, 0, 6.75, 12]) { const y = H(...front.at(s, off)); assert.ok(Math.abs(y - plan.LEVEL) < 0.03, `${y.toFixed(2)} m at ${s}, ${off}`); }
+  for (const { a, l, d } of front.PATH) for (let t = 0; t < l; t += 10) { const y = H(a[0] + d[0] * t, a[1] + d[1] * t); assert.ok(Math.abs(y - plan.LEVEL) < 0.03, `${y.toFixed(2)} m on the promenade at ${a}`); }
+});
 test('the lines of the bicycle path lie on paving, and neither sink into it nor float', only, () => {
   const H = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE), off = [];
   let lines = 0;
