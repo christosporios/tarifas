@@ -4,7 +4,7 @@ import { maybeDb } from '@/lib/db';
 import { shared } from '@/lib/site';
 import { html, shown, when } from '@/lib/updates';
 
-export const metadata: Metadata = shared('Ταρίφας: τα νέα του παιχνιδιού', 'Τι άλλαξε στο Ταρίφας, το παιχνίδι με ταξί στην αληθινή Αθήνα: νέες περιοχές, διορθώσεις και ό,τι άλλο βγήκε στον δρόμο.', '/nea');
+export const metadata: Metadata = shared('Ταρίφας: τα νέα του παιχνιδιού', 'Τι άλλαξε στο Ταρίφας, το παιχνίδι με ταξί στην αληθινή Αθήνα και στη Θεσσαλονίκη: νέες περιοχές, διορθώσεις και ό,τι άλλο βγήκε στον δρόμο.', '/nea');
 
 export default async function Page() {
   await connection(); // at every visit
