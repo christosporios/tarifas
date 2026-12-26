@@ -22,7 +22,7 @@ export default {
   rockets: [[430, 880, 2], [640, 1420, 2]], // from two rafts in the gulf, before the White Tower and before the new promenade
   december: null,
   xmas: {
-    trees: [[36.5, -8.2, 1]], known: 1, // on Αριστοτέλους between the two hotels
+    trees: [[36.5, -8.2, 1], ...KALAMARIA.trees], known: 1, // on Αριστοτέλους between the two hotels
     boat: null,
     nutcrackers: [[36.7, -16.6, 1], [44.3, -11.4, 1], [28.7, -5.0, 1], [36.3, 0.2, 1]],
     streets: [

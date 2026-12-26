@@ -53,6 +53,9 @@ export const TRACKS = [
 export const MEMORIAL = [691.4, 5538.2, -2.2], FLAGS = [[755.2, 5572], [752.9, 5573.9], [750.6, 5575.8]], POST = [762.5, 5567.4, 0.88];
 export const ROWS = [[737, 5601.5, 799, 5567], [758, 5615, 798, 5592.7]];
 
+/** Young trees there. */
+export const SHADE = [[741, 5607], [750, 5602], [759.5, 5596.5], [788, 5580.5], [797, 5575.5], [765, 5619], [775, 5613.5], [785, 5608]];
+
 /** Πλατεία Σκρα: the playground, and the stone for the fallen of Καλαμαριά above the sea. */
 export const PLAY = { swing: [661.5, 6228.5, 0.7], slide: [679, 6221, 0.7], springs: [[671, 6233.5], [674, 6231], [668.5, 6230.5]], pads: [[661.5, 6228.5, 0.7, 4, 2.6, 0x9c4f43], [679, 6221, 0.7, 4.4, 2.6, 0x3f6f92], [671.3, 6231.6, 0.7, 4, 2.2, 0x5f8a4e]], seats: [[656.5, 6223.6, 0.7], [688, 6227.5, 3.8]] };
 export const FALLEN = [603, 6300.4, 2.23];
@@ -65,5 +68,6 @@ export const LIFE = {
   dogs: [[1190, 7135], [772, 5600]],
   // whoever has nothing better to do fishes from the mole of Νέα Κρήνη, one or two between the nets
   posts: [{ list: [...RODS.map(([x, z, h]) => [x - 1.15 * Math.cos(h) - 0.35 * Math.sin(h), z - 1.15 * Math.sin(h) + 0.35 * Math.cos(h), h]), [1147.5, 7115.5, 0.3], [1170.4, 7146.3, 2.9]].map((p) => ['guest', ...p, null, 'hold']), x: 1120, from: [7060, 7150], hours: [7, 20.5], many: [7, 3], steps: [] }],
+  trees: [[775, 5587, 0.6]], // the fir before the town hall
   strolls: [[[757, 5493], [903, 5697], 'flake'], [[921, 5719.5], [1003, 5825], 'flake']], // over Κομνηνών
 };

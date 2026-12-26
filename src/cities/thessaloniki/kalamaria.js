@@ -48,7 +48,7 @@ export const FURNITURE = (() => {
   return s;
 })();
 /** x, z, kind, how large in tenths of what is usual. */
-export const TREES = places(K.KOMNINON, -3.3, 13.5).filter((p) => free(p[3])).map(([x, z], n) => [x, z, LINDEN, 62 + Math.round(22 * rnd(n, 3, 5))]);
+export const TREES = [...places(K.KOMNINON, -3.3, 13.5).filter((p) => free(p[3])), ...K.SHADE].map(([x, z], n) => [x, z, LINDEN, 62 + Math.round(22 * rnd(n, 3, 5))]);
 
 /** Changes a piece of the map as it comes in. */
 export function tend(c) {
@@ -253,6 +253,9 @@ export function build(P, i, j, H, fine, edge = []) {
     const { at, f, r, N } = frame(x, z, h), door = pick([0x2f6fa8, 0x2f7457, 0x8f3b34, 0x3f7f8c], rnd(n, 3));
     box(P, at(0, 0, -0.3), r, f, 1.6, 1.5, 2.6, PLAIN, pick([0xefeae0, 0xe6e0d2, 0xdfe4e2], rnd(n, 1))), box(P, at(0.1, 0, 2.3), r, f, 1.72, 1.75, 0.09, PLAIN, 0xb3aea2);
     P.quad(at(1.53, 0.35, 0.02), at(1.53, -0.95, 0.02), at(1.53, -0.95, 1.95), at(1.53, 0.35, 1.95), N, PAINT, door, 0.03, 0.03), P.quad(at(1.54, -0.28, 0.02), at(1.54, -0.32, 0.02), at(1.54, -0.32, 1.95), at(1.54, -0.28, 1.95), N, PLAIN, 0x20262a), tin(P, at(1.56, -0.2, 0.95), r, f, 0.02, 0.03, 0.14, 0xb9bcbd), P.quad(at(1.53, 1.3, 1.05), at(1.53, 0.65, 1.05), at(1.53, 0.65, 1.65), at(1.53, 1.3, 1.65), N, GLASS, 0x55656c);
+    // the side that the street sees: painted as high as an arm reaches, a hole for air
+    const back = [-N[0], 0, -N[2]];
+    P.quad(at(-1.52, -1.6, -0.1), at(-1.52, 1.6, -0.1), at(-1.52, 1.6, 0.95), at(-1.52, -1.6, 0.95), back, PAINT, 0x2f6fa8, 0.03, 0.03), P.quad(at(-1.52, 0.5, 1.75), at(-1.52, 1, 1.75), at(-1.52, 1, 2), at(-1.52, 0.5, 2), back, PLAIN, 0x2a3034);
     if (n % 3 === 0) shine(x + f[0] * 2.4, z + f[1] * 2.4, 2.8, 2.6, 1.9, 1.1);
   });
   on(K.HAULED, ([x, z, h, kind, long, col, under]) => (ashore(P, frame(x, z, h), kind, long, col, under, fine), spots.push(x, z, 1.8)));
@@ -313,6 +316,8 @@ export function boards(i, j, H) {
   const put = (x, z, h, up, o) => here(x, z, ox, oz) && out.push({ x: x - ox, y: H(x, z) + KERB + up, z: z - oz, r: [-Math.sin(h), Math.cos(h)], lit: 0, gap: 0, ...o });
   for (const [x, z, h, what] of K.BOARDS) put(x, z, h, 2.15, { key: `kal-${what}`, w: 320, h: what === 'plaz' ? 96 : 120, draw: SAID[what], hw: what === 'plaz' ? 1.84 : 1.54, hh: 0.56, lit: -0.4, gap: 0.1 });
   for (const [x, z, h, no] of K.PONTOONS) put(x, z, h, 2.45, { key: `kal-pier${no}`, w: 160, h: 40, draw: (g) => paint(g, 160, 40, '#17406e', [['ΠΡΟΒΛΗΤΑ ' + no, 26, 29]]), hw: 1.3, hh: 0.3, lit: 0.25, gap: 0.14 });
+  const [wx, wz, wh] = K.SHEDS[4];
+  put(wx - 1.56 * Math.cos(wh), wz - 1.56 * Math.sin(wh), wh + Math.PI, 1.35, { key: 'kal-fishers', w: 512, h: 64, draw: (g) => ((g.fillStyle = '#ece7da'), g.fillRect(0, 0, 512, 64), (g.fillStyle = '#2a5f92'), (g.textAlign = 'center'), (g.font = type('plain', 44)), g.fillText('ΨΑΡΑΔΕΣ ΝΕΑΣ ΚΡΗΝΗΣ', 256, 48, 496)), hw: 2.6, hh: 0.32 });
   const [sx, sz, sh] = K.FUNFAIR.sign; // it reads along the fence
   put(sx, sz, sh - Math.PI / 2, 3.95, { key: 'kal-luna', w: 512, h: 104, draw: funfair, hw: 2.55, hh: 0.52, gap: 0.14 });
   K.FLAGS.forEach(([x, z], n) => put(x - 0.77 * 0.86, z + 0.64 * 0.86, 0.692, 7.4, { key: `kal-flag${n}`, w: 96, h: 64, draw: FLAG[n], hw: 0.8, hh: 0.53, gap: 0.02 }));
