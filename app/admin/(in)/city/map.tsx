@@ -51,7 +51,7 @@ const Signs = ({ d: { bought, pass } }: { d: Cabbie }) => (
 const lasts = (pass: Cabbie['pass'], paid: boolean) => (pass ? [!pass.paid && `${pass.kind}${pass.name ? `: ${pass.name}` : ''}`, `πάσο ως ${at(pass.until, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}`] : [paid && 'με κωδικό']);
 
 const Rest = ({ children }: { children: (string | false | null | undefined)[] }) => { const all = children.filter(Boolean).join(' · '); return all && <p className="soft small">{all[0].toUpperCase() + all.slice(1)}</p>; };
-const Said = ({ id }: { id: string }) => <Link href={`/admin/wireless?player=${id}#log`}>Τι έχει πει στον ασύρματο</Link>;
+const Said = ({ id }: { id: string }) => <Link href={`/admin/wireless/said?player=${id}#log`}>Τι έχει πει στον ασύρματο</Link>;
 
 /** Everything that goes on in the city right now, on the map of the game, and beside it everybody who drives. What is picked, on either of them, is blue on both, and its line in the list opens: there is what one can do about it. drivers: who they are, as the server last said; the map asks more often where they are. */
 export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; radio: boolean }) {
@@ -65,7 +65,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
     let gone = false, t: ReturnType<typeof setInterval>;
     async function look() {
       if (document.hidden || !map.current) return;
-      const res = await fetch('/admin/cabs').catch(() => null); // no line for a moment: the last picture stays
+      const res = await fetch(`/admin/cabs?city=${city}`).catch(() => null); // no line for a moment: the last picture stays
       if (!res?.ok || gone) return;
       const news: { now: number; taxis: Driver[] | null } = await res.json(), first = !map.current.taxis.size;
       if (news.taxis) map.current.hear(news);
@@ -138,7 +138,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
   const shown = taxis.filter((t) => String(t.licence).startsWith(asked)).sort((a, b) => +(String(b.licence) === asked) - +(String(a.licence) === asked) || a.since - b.since), found = asked && shown[0]?.id; // whoever has been driving the longest first, and before them the one with just this number
   const m = map.current;
   if (m) (m.picked = picked), (m.mouse = mouse || found || null);
-  const time = m?.now || 0, events: Event[] = m?.events || [], info = new Map(drivers.map((d) => [d.id, d])), driving = taxis.filter((d) => !d.idle && !d.away).length, payers = drivers.filter((d) => d.bought).length;
+  const time = m?.now || 0, events: Event[] = m?.events || [], checks = m?.checks.length || 0, info = new Map(drivers.map((d) => [d.id, d])), driving = taxis.filter((d) => !d.idle && !d.away).length, payers = drivers.filter((d) => d.bought).length;
   const street = (t: Driver) => (!t.at ? 'Μόλις ξεκινάει' : (m && m.street(...t.at)) || 'Στον δρόμο');
   const taxi = on ? taxis.find((d) => d.id === on) : null, event = picked?.event !== undefined ? events.find((e) => e.id === picked.event) : null;
   const move = (e: KeyboardEvent) => { // up and down in the list
@@ -241,6 +241,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
           <li><i className="shut" />Κλειστός δρόμος</li>
           <li><i className="crowd" />Πορεία</li>
           <li><i className="tram" />Τραμ</li>
+          {checks > 0 && <li><i className="check" />Αλκοτέστ, {checks} τώρα</li>}
           {m && <li className="soft">Στην πόλη είναι {clock(m.hour)}{m.rains && ' και βρέχει'}. Πατήστε όπου θέλετε στον χάρτη για να οδηγήσετε από εκεί.</li>}
         </ul>
       </footer>

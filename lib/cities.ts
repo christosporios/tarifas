@@ -36,11 +36,3 @@ export async function goOn(asked: Asked) {
   if (at === FIRST || !(await cities()).includes(at)) return;
   if (await leads((await ways()).get(at) || 'off', await asked, () => held(signed(jar.get(PLAYER)?.value, 'player')))) await leadTo(at, asked);
 }
-
-// ---- the panel is in one city at a time
-const PANEL = 'tarifas_panel';
-export const show = async (id: Id) => void (await cookies()).set(PANEL, id, { ...cookie, path: '/admin', maxAge: 365 * 86400 });
-export async function shown(): Promise<Id> {
-  const id = cityOf((await cookies()).get(PANEL)?.value);
-  return built().includes(id) ? id : FIRST;
-}

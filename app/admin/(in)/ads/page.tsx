@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/admin';
 import { adverts, KEPT, type Ad } from '@/lib/ads';
 import { ALL, MOST } from '@/src/world/posters.js';
 import { unhang } from '../../actions';
+import { Head } from '../head';
 import { Sure } from '../stories/sure';
 import { Drawn, Shares, Switch, Upload } from './forms';
 
@@ -27,10 +28,8 @@ export default async function Page() {
   const all = await adverts(), own = all.filter((a) => a.hash), on = all.filter((a) => a.on).length;
   return (
     <>
-      <div className="head">
-        <h1>Διαφημίσεις στις στάσεις</h1>
-        <p className="soft" style={{ maxWidth: '62ch' }}>Στις φωτεινές πινακίδες των στάσεων. {on ? `Παίζουν ${on}, ως ${MOST} μαζί, σε ${ALL} στάσεις με στέγαστρο.` : 'Τώρα γράφουν όλες «Διαθέσιμος χώρος».'} Οι αλλαγές φτάνουν στους παίκτες σε ένα λεπτό, όταν ανοίξουν το παιχνίδι.</p>
-      </div>
+      <Head title="Περιεχόμενο" />
+      <p className="soft" style={{ maxWidth: '86ch' }}>Διαφημίσεις στις φωτεινές πινακίδες των στάσεων. {on ? `Παίζουν ${on}, ως ${MOST} μαζί, σε ${ALL} στάσεις με στέγαστρο.` : 'Τώρα γράφουν όλες «Διαθέσιμος χώρος».'} Οι αλλαγές φτάνουν στους παίκτες σε ένα λεπτό, όταν ανοίξουν το παιχνίδι.</p>
       {on > 0 && <Shares key={all.filter((a) => a.on).map((a) => a.id).join()} ads={all.filter((a) => a.on).map(({ id, name, share }) => ({ id, name, share }))} />}
       <section>
         <h2>Του παιχνιδιού</h2>
