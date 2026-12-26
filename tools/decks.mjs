@@ -45,7 +45,7 @@ function along(e, d) {
 function flare(e, edges) {
   e.flares = [];
   for (const [node, end, sign] of [[e.a, 0, 1], [e.b, e.len, -1]]) {
-    if (Math.abs(liftAt(e, end)) < LOW) continue;
+    if (Math.abs(liftAt(e, end)) < LOW || e.mates?.some((m) => m.end === +(end > 0))) continue; // or it lies where its lanes come from already: see delta.mjs
     const [, , dx, dz] = along(e, end);
     let more = 0.4, way;
     for (const f of edges) {
@@ -147,16 +147,23 @@ export function decksOf(c, ox, oz, H) {
     return q.e.a === node && q.a === 0 ? stub(0, far) : q.e.b === node && q.b === q.e.len ? stub(q.e.len, q.e.len - far) : [];
   }));
   const low = onGround(edges).filter((e) => !e.high && e.cls < 6), streets = low.length ? ribbons(low.map((e) => [toC(e.pts, ox, oz), e.hw])) : [], filled = [];
+  /** Does this gap lie between two ramps of the coast road (delta.mjs) of which one is further up already? They have a wall each. */
+  const steps = (r) => r.some((p) => {
+    const x = p.X / SC + ox, z = p.Y / SC + oz, by = lifted.filter((e) => e.verge && close(e, x, z)).map((e) => [e, ...onStreet(e, x, z)]).filter(([e, d]) => d < e.hw + EDGE + WEDGE).map(([e, , s]) => liftAt(e, s));
+    return Math.max(...by) - Math.min(...by) > 1;
+  });
   const area = BANDS.map((_, band) => {
     const all = parts.filter((p) => p.band === band).flatMap((p) => { const stubs = beyond(p); return stubs.length ? op(ctDifference, ribbons([p.path]), op(ctDifference, ribbons(stubs, BLUNT), ribbons([p.path], BLUNT))) : ribbons([p.path]); });
     const wider = parts.filter((p) => p.band === band).flatMap((p) => beside(p.e, p.a, p.b, EDGE)), free = band === CUT || band === RAMP ? op(ctDifference, wider, streets) : wider;
     all.push(...free), band !== PIT && (filled.push(...free), free.forEach(keepClear));
-    return all.length ? offset(offset(op(ctUnion, all, []), 0.4, CLOSED), -0.4, CLOSED) : [];
+    if (!all.length) return [];
+    const plain = op(ctUnion, all, []), closed = offset(offset(plain, 0.4, CLOSED), -0.4, CLOSED), wrong = op(ctDifference, closed, plain).filter(steps);
+    return wrong.length ? op(ctDifference, closed, wrong) : closed;
   });
   // Up there nobody leaves a small triangle open between two lanes that meet, or a narrow gap: that is road as well, as far as nothing else is there
   for (const band of [RAMP, ...DECKS]) if (area[band].length) {
     const whole = tree(ctUnion, offset(offset(area[band], WEDGE, CLOSED), -WEDGE, CLOSED), []).flatMap(({ outer, holes }) => [outer, ...holes.filter((h) => Math.abs(G.ringArea(h.map((p) => [p.X / SC, p.Y / SC]))) > ISLAND)]);
-    const more = op(ctDifference, whole, band === RAMP ? [...area.flat(), ...streets] : [...area[RAMP], ...DECKS.flatMap((k) => area[k])]);
+    const more = op(ctDifference, whole, band === RAMP ? [...area.flat(), ...streets] : [...area[RAMP], ...DECKS.flatMap((k) => area[k])]).filter((r) => !steps(r));
     if (!more.length) continue;
     filled.push(...more), more.forEach(keepClear), (area[band] = offset(offset(op(ctUnion, [...area[band], ...more], []), 0.05, CLOSED), -0.05, CLOSED));
   }

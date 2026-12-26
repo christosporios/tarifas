@@ -9,11 +9,16 @@ export const ORANGE = 0, MULBERRY = 1, PINE = 2, CYPRESS = 3, PALM = 4, PLANE = 
 const { avenue: AVENUE = [0.7, 1], main: MAIN = [0.3, 0.65], small: LITTLE = [0.08, 0.4], single: SINGLE = [0.4, 0.75] } = PLACE.trees || {};
 const grown = ([plane, mulberry], r) => (r < plane ? PLANE : r < mulberry ? MULBERRY : ORANGE);
 
+/** A number for the dice of a street that stays the same whatever other names come to the map or go. */
+const steady = (name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 32749, 7);
+/** The number that decides whether a street is leafy and has cars along it. Athens goes by the place of its name in the list (n), so that nothing there moves; with PLACE.steady a corrected name moves the trees of its own street only. */
+export const dieOf = (name, n, i) => (PLACE.steady && name ? steady(name) : n || i);
+
 /** One street has one kind of tree: tall ones on the avenues, bitter oranges in the small streets. Null: it has none. */
 export function treeOf(name, cls, i) {
   if (PLACE.tall.test(name)) return PLANE;
   if (PLACE.treeless?.test(name)) return null;
-  return grown(cls <= 2 ? AVENUE : cls === 3 ? MAIN : LITTLE, G.rnd(name ? [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 32749, 7) : i, 17));
+  return grown(cls <= 2 ? AVENUE : cls === 3 ? MAIN : LITTLE, G.rnd(name ? steady(name) : i, 17));
 }
 
 /** A single tree that somebody has mapped. */
@@ -27,12 +32,12 @@ export function treeKind(t, r) {
   return grown(SINGLE, r);
 }
 
-/** Bus lanes (PLACE.psv: also where the map only says how many): 1 along the right-hand kerb, 2 along the left-hand one, where the buses come the other way. */
+/** Bus lanes (PLACE.psv: also where the map only says how many; PLACE.shared: those the mappers have not drawn): 1 along the right-hand kerb, 2 along the left-hand one, where the buses come the other way. */
 export function busLanes(t) {
   const last = (v) => /(^|\|)designated$/.test(v || '');
   const right = /^(lane|right_lane)$/.test(t['busway:right'] || t.busway || '') || last(t['bus:lanes']) || last(t['bus:lanes:forward']) || last(t['psv:lanes']) || last(t['psv:lanes:forward']) || (PLACE.psv && t.oneway === 'yes' && +t['lanes:psv'] > 0);
   const left = /^(lane|opposite_lane|opposite_way)$/.test(t['busway:left'] || '') || t.busway === 'opposite_lane' || last(t['bus:lanes:backward']) || last(t['psv:lanes:backward']) || +t['lanes:bus:backward'] > 0 || +t['lanes:psv:backward'] > 0;
-  return (right ? 1 : 0) + (left ? 2 : 0);
+  return (right ? 1 : 0) | (left ? 2 : 0) | (PLACE.shared?.(t) || 0);
 }
 
 // Whose buses they are, painted in the lane: strokes in a box one wide and one high.

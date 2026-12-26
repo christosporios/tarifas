@@ -9,6 +9,7 @@ import { key, secret } from '@/lib/keys';
 import { about } from '@/lib/news';
 import { Keys, drop, own, put, wrong } from '@/lib/own';
 import { link, shown } from '@/lib/codes';
+import { cityOf } from '@/lib/city';
 import { held } from '@/lib/hours';
 import { DEAR, PLAIN, REDUCED, wanted } from '@/lib/passes';
 import { seat, sells, soon, testing } from '@/lib/pay';
@@ -129,7 +130,7 @@ async function hear(req: Request) {
   try {
     if (await crowded(req.headers, 'hear')) return json({ error: 'enough' }, 429);
     const came = await req.arrayBuffer(), pcm = fine ? Int16Array.from(decode(came), (v) => v * 32768) : came;
-    return json({ text: await scribe(new Blob([pcm]), { token, english: how.has('english'), signal: AbortSignal.timeout(8000) }) });
+    return json({ text: await scribe(new Blob([pcm]), { token, city: CITIES[cityOf(how.get('city'))], english: how.has('english'), signal: AbortSignal.timeout(8000) }) });
   } catch (e) {
     console.warn('[talk] hear:', why(e));
     return json({ error: 'failed' }, 502);

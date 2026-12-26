@@ -3,6 +3,7 @@
 // or kept: whoever drives on is only shouted at.
 import * as THREE from 'three';
 import { TALK } from '#talk';
+import { skull } from '../actors/body.js';
 import { sink, walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { U } from '../world/materials.js';
@@ -189,7 +190,7 @@ export class Police {
     walk(w, dt);
     w.y = city.H(w.x, w.z) + (nav.offRoad(w.x, w.z) ? 0.14 : 0);
     const k = w.look.size, y = w.y + sink(w) * k, hc = Math.cos(w.h), hs = Math.sin(w.h), put = (it, a, up, b, more) => { Object.assign(it, { x: w.x + (hc * a - hs * b) * k, y: y + up * k, z: w.z + (hs * a + hc * b) * k, h: w.h, ...more }), things.set(it); };
-    put(w.cap, 0, 0, 0);
+    put(w.cap, skull(w.look.kind[0]), 0, 0);
     if (!w.it) return;
     if (w.tool === 'meter') return put(w.it, 0.45, 1.23, 0);
     // the hand is where the shader of people.js swings it

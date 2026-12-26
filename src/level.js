@@ -109,8 +109,11 @@ const LOST = 'tarifas-lost', WITHOUT = 'tarifas-without', MONTH = 30 * 86400e3;
 const PARTS = ['plates', 'hands'];
 const gave = stored(WITHOUT) || { plates: stored('tarifas-elder') }; // that night's mark: whoever has it lost them with the plates, and before there were hands to lose them with
 const tried = search.get('without');
+/** Only for now, and against the rule above: iPhones from before iOS 27 begin without any of them. On the morning of 26 Dec 2026 they began with everything for two hours, and two of the eight that drove lost their graphics
+    within seconds of driving off, and their drivers did not come back to see that the game had put itself right. Of the nine with iOS 27 none did. */
+const dated = SMALL && APPLE && !/(Version\/|OS )(2[7-9]|[3-9]\d)[._]/.test(globalThis.navigator?.userAgent);
 /** Without which of them this page goes. ?without=plates,hands to see it, and ?without= for all of it. */
-export const without = tried === null ? PARTS.filter((k) => Date.now() - gave[k] < MONTH) : PARTS.filter((k) => tried.split(',').includes(k));
+export const without = PARTS.filter((k) => (tried === null ? dated || Date.now() - gave[k] < MONTH : tried.split(',').includes(k)));
 export const PLATES = !without.includes('plates'), HANDS = !without.includes('hands');
 /** The graphics went a moment ago, and a phone gives none for a while then, however often the page is loaded. */
 export const spent = Date.now() - stored(LOST) < 600e3;

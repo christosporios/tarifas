@@ -32,6 +32,8 @@ export default {
   heart: { x: 250, z: -900, round: 2400 },
   /** What its drivers name on their wireless, for whoever writes it down and whoever judges it (lib/talk/referee.ts): the city, where to meet, and streets and squares. */
   air: { city: 'Athens', meet: 'στο Σύνταγμα', names: ['Σύνταγμα', 'Ομόνοια', 'Συγγρού', 'Κηφισίας', 'Πανεπιστημίου', 'Κολωνάκι', 'Ακρόπολη'] },
+  /** And what they name to a passenger, for whoever writes that down (src/game/scribe.js). */
+  heard: ['Κολωνάκι', 'Σύνταγμα', 'Ομόνοια', 'Συγγρού', 'Πεντέλη', 'Νταβέλης', 'Ακρόπολη'],
   /** Its folder in public/. That of Athens has none: the first city, and whoever has its map already need not download it again. */
   files: '',
 };
