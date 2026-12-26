@@ -92,10 +92,11 @@ export class Hud {
     this.mic(price ? 'pass' : null, 'Enter');
     if (price) this.tk.querySelector('.hold b').innerHTML = `${asked ? 'Απαντήστε' : 'Μιλήστε'} με πάσο, από ${price}`;
   }
-  /** What there is to buy with the Enter key, and how it is counted: whatever says so on the page at this moment. Null for nothing. */
+  /** What there is to buy with the Enter key, and how it is counted: whatever says so on the page at this moment. Null for nothing.
+      Whoever has shut that page at once twice in this shift gets the price in the button first, and only the next press opens it: some opened it by mistake ten times. */
   get shop() {
     const { state } = this.tk.dataset;
-    if (this.micOn && (state === 'unpaid' || state === 'pass')) return [this.tk.firstChild, state === 'pass' ? 'cab' : 'button'];
+    if (this.micOn && (state === 'pass' || (state === 'unpaid' && !(this.glances >= 2)))) return [this.tk.firstChild, state === 'pass' ? 'cab' : 'button'];
     const b = this.rc.classList.contains('on') && this.rc.querySelector('.charge button');
     return b ? [b, 'receipt'] : null;
   }

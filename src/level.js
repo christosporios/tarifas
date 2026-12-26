@@ -113,6 +113,8 @@ export const LEVEL = asked ? usual : after(usual, killed);
 if (LEVEL !== usual) keep(LEVEL), choose(null); // it would be closed again and again
 /** Whether this level is only tried, because it had time to spare on the one below, or for the name of its card: one that turns out to be too much is left at once, see picture/pace.js. */
 export const TRIAL = !asked && !chosen && (!!known.trial || (LEVEL === 'ultra' && known.level !== LEVEL));
+/** What the level was decided by, unless it is `chosen`: for ui/tech.js. */
+export const WHY = LEVEL !== usual ? 'fell' : LEVELS[asked] ? 'asked' : known.level ? 'known' : 'guess';
 /** Whether this page is already what it would be if nothing had been chosen. */
 export const found = () => known.level === LEVEL;
 

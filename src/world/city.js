@@ -223,6 +223,10 @@ export class City {
     else this.ready.push(m);
   }
 
+  /** Is there a square of the map at this place? */
+  knows(x, z) {
+    return this.exists.has(Math.floor((x - X0) / CHUNK) + '_' + Math.floor((z - Z0) / CHUNK));
+  }
   /** Is there a street below the ground at this place, with a roof over it? */
   roofed(x, z) {
     const u = x - X0, v = z - Z0, c = this.chunks.get(Math.floor(u / CHUNK) + '_' + Math.floor(v / CHUNK));
