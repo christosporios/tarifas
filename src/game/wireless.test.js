@@ -45,6 +45,13 @@ test('how a voice got through is noted: by whoever spoke, and by whoever heard h
   used.length = 0, (w.g.sound.ctx.state = 'interrupted'), (w.theirs = 7), w.hear({ t: 'air', licence: null });
   assert.deepEqual(used, ['air unheard']); // a call came in: the phone keeps the page silent
 });
+test('how uneven somebody has been lately is known before their first word, at the wheel and on the menu', () => {
+  const waits = [], speaker = { fresh: (late) => waits.push(late) };
+  const w = { on: true, theirs: null, seat: { number: 3, started: true }, speaker, show() {}, click() {}, g: {} }, l = { on: true, theirs: null, speaker, show() {} };
+  Object.setPrototypeOf(w, Wireless.prototype), Object.setPrototypeOf(l, Listener.prototype);
+  for (const who of [w, l]) who.hear({ t: 'air', licence: 7, late: 700 }), who.hear({ t: 'air', licence: 8 });
+  assert.deepEqual(waits, [700, undefined, 700, undefined]);
+});
 test('what nobody can hear now is not kept, to be told all at once later', () => {
   const played = [], ctx = { state: 'interrupted' }, w = { on: true, theirs: 7, speaker: { play: (p) => played.push(p) }, g: { sound: { ctx } } };
   Object.setPrototypeOf(w, Wireless.prototype);
