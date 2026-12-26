@@ -1,7 +1,7 @@
 // Thessaloniki, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 import * as G from '../geo.mjs';
 import { LANDMARKS } from './thessaloniki-landmarks.mjs';
-import { SPELT } from './thessaloniki-names.mjs';
+import { SPELT, latin } from './thessaloniki-names.mjs';
 
 const inside = (ring) => (x, z) => G.pointInRing(x, z, ring);
 /** Inside the walls, above Ολυμπιάδος: what the fire of 1917 left. */
@@ -118,7 +118,7 @@ function levels(x, z) {
 const at = (x, z) => [G.toLat(z), G.toLon(x)];
 
 export default {
-  spelt: SPELT, // street names that the map data has wrong
+  spelt: SPELT, latin, // names that the map data has wrong, in Greek and in Latin letters
   unbuilt: /(?!)/, // all of them are in thessaloniki-landmarks.mjs, and need their walls
   old: (cx, cz) => upper(cx, cz) || ladadika(cx, cz),
   grand: (name, area, cx, cz, style, r) => (/Electra Palace|Ολύμπιον|Μέγαρο Λόγγου|Ιονική|Εθνική Τράπεζα|Τράπεζα της Ελλάδος/.test(name) && area > 150) || ((style === 0 || style === 2) && area > 240 && cz > -520 && cz < 420 && cx > -420 && cx < 760 && r > 0.84),

@@ -277,6 +277,7 @@ const CLASS = {
 };
 const ways = [];
 const peds = [];
+const spelt = (name = '') => PLACE.spelt?.[name.trim()] ?? name.trim(); // as it is written on the street
 const nodeUse = new Map();
 for (const e of els.values()) {
   const t = e.tags || {};
@@ -304,7 +305,7 @@ for (const e of els.values()) {
   if (/_link$/.test(t.highway)) hw = Math.min(hw, 3);
   ways.push({
     nodes, pts: p, cls: cls[0], speed: parseInt(t.maxspeed) || cls[2], hw, one, lanes,
-    name: PLACE.spelt?.[(t.name || '').trim()] ?? (t.name || '').trim(), en: (t['name:en'] || t.int_name || '').trim(),
+    name: spelt(t.name), en: PLACE.latin ? PLACE.latin(spelt(t.name), (t['name:en'] || t.int_name || '').trim()) : (t['name:en'] || t.int_name || '').trim(),
     tags: t,
     priv: /^(private|no)$/.test(t.access || t.motor_vehicle || ''), wire: t.trolley_wire === 'yes' ? 1 : 0, bus: t.oneway === '-1' ? 0 : busLanes(t),
   });
@@ -516,7 +517,7 @@ for (const el of els.values()) {
   if (!t?.['addr:housenumber'] || !t['addr:street']) continue;
   const num = t['addr:housenumber'].split(/[;,]/)[0].trim();
   if (!/^\d{1,3}[\p{L}]?$/u.test(num)) continue;
-  const si = streets.get(norm(t['addr:street']));
+  const si = streets.get(norm(spelt(t['addr:street'])));
   if (si === undefined) continue;
   const p = el.type === 'node' ? P(el) : el.geometry ? P(el.geometry[0]) : null;
   if (!p || !inTown(...p)) continue;
@@ -547,7 +548,7 @@ for (const el of els.values()) {
   const n = nearestEdge(p[0], p[1], 90, (e) => e.main && !e.fast && e.cls < 6 && e.name);
   if (!n) continue;
   seenName.add(t.name);
-  landmarks.push([t.name, t['name:en'] || '', kind, n.e.name, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, ...(SEA ? [townOf(p)] : [])]);
+  landmarks.push([spelt(t.name), t['name:en'] || '', kind, n.e.name, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, ...(SEA ? [townOf(p)] : [])]);
 }
 const famous = [], missing = [];
 for (const [name, kind, to, en, about, entrance] of SOUTH ? [] : PLACE.famous) {
