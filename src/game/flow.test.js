@@ -295,6 +295,23 @@ test('a car turns no faster than it drives, takes its time to change lanes, and 
   const before = until(flow, 20, () => quick.route[0] !== from, 'it stays behind'), took = until(flow, 20, () => quick.slope === 0 && Math.abs(quick.side) < 0.2, 'it does not get there', () => (tilt = Math.max(tilt, swing(quick.h - quick.way))));
   assert.ok(Math.abs(quick.z - x) > 2.5 && took > 2.4 && took < 8 && tilt < 0.25, `after ${before} s, in ${took} s, ${tilt.toFixed(2)} radians aslant`);
 });
+test('a motorcycle rides past those who have stopped at a zebra, but waits for whoever is on it', () => {
+  const road = new Nav().read({ names: [['', '']], boundary: [], nodes: [[0, 0], [6000, 0]], edges: [[0, 1, 1, 0, 0, 74, 50, 1, 4, [0, 0, 6000, 0], 15, 0, 0]] });
+  let between = 0;
+  for (let gap = 8; gap <= 30; gap++) {
+    const flow = new Flow(road, 0), L = flow.lane(road.edges[0], 1, 0), [car, bike] = [[150, 0], [150 - gap, MOTO]].map(([s, kind]) => Object.assign(flow.make(L, s, { kind, think: 0 }), { v: 9 }));
+    for (const c of [car, bike]) flow.plan(c), flow.add(c);
+    const [x, z] = flow.along(car, 24, [0, 0, 0, 0]);
+    flow.people = { walkers: [{ x, z, h: 0, v: 0, on: true }] };
+    for (let k = 0; k < 150; k++) {
+      flow.time += 0.1;
+      flow.step(0.1, [{ x: 150, z: 60, h: 0, has: 0, want: 0 }], 0);
+      if (bike.v > 1) assert.ok(Math.hypot(bike.x - x, bike.z - z) > 2.3, `the one from ${gap} m behind brushes past them`);
+    }
+    if (bike.x > car.x && bike.x < x) between++;
+  }
+  assert.ok(between > 0, 'none of them waits in front of the car');
+});
 test('no taxis drive by: every one in town is a player', () => {
   const flow = new Flow(nav, 0), e = nav.edges.find((e) => e.main && e.cls === 2 && !e.one), p = { x: 0, z: 0, long: 0, want: 80 }, looks = new Map();
   for (const hour of [1, 8, 13, 21]) for (let k = 0; k < 2000; k++) { const { look, taxi } = flow.kind(e, 1, hour, p); assert.ok(!taxi); looks.set(look, (looks.get(look) || 0) + 1); }

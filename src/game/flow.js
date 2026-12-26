@@ -1331,9 +1331,9 @@ export class Flow {
       // leave someone going round the cab enough space to get back in
       if (b && b.gap > -c.len) follow(Math.max(b.gap, 0.05), b.v, o.pass !== null && Math.cos(o.h - c.h) < -0.4 ? 11 : 2, 'loose');
     }
-    // somebody on the zebra
+    // somebody on the zebra. A motorcycle that rides past those who have stopped for them is back in its lane right after: it minds the whole way from here to there
     for (const w of walkers) if (Math.abs(w.x - c.x) < 26 + half && Math.abs(w.z - c.z) < 26 + half) {
-      const b = this.blockage(c, w, 0.7, Math.min(reach, 24), 0.25);
+      const b = this.blockage(c, w, 0.7, Math.min(reach, 24), 0.25 + (moto ? Math.abs(c.side) : 0));
       if (b && b.gap > -0.5) follow(Math.max(b.gap, 0.05), 0, 1.4, 'walker');
     }
     // half way into the next lane: mind whoever is still in front in this one
