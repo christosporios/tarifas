@@ -51,7 +51,7 @@ test('nothing stands on the bicycle path, nor along Νίκης between it and th
     for (const [u, v] of all) {
       const x = ox + u * Q, z = oz + v * Q, p = front.beside(x, z), quay = p && p[0] > front.FROM + 2 && p[0] < front.TO - 20;
       if (quay && Math.abs(p[1] - front.ROW) < 0.1) behind++;
-      if (quay ? p[1] > 4.5 && p[1] < 8.2 : front.PATH.some(({ a, l, d }) => { const t = (x - a[0]) * d[0] + (z - a[1]) * d[1]; return t > 0 && t < l && Math.abs((z - a[1]) * d[0] - (x - a[0]) * d[1]) < 1.4; })) found.push(`${Math.round(x)}, ${Math.round(z)}`);
+      if (quay ? p[1] > 4.5 && p[1] < 8.2 : front.PATH.some(({ a, l, d }) => { const t = (x - a[0]) * d[0] + (z - a[1]) * d[1]; return t > 0 && t < l && Math.abs((z - a[1]) * d[0] - (x - a[0]) * d[1]) < 1.6; })) found.push(`${Math.round(x)}, ${Math.round(z)}`);
     }
   }
   assert.deepEqual(found, []), assert.ok(behind > 50, `${behind} posts, lights, signs and bins behind it`);

@@ -59,11 +59,11 @@ function bends(a, b, l) {
   for (const t of T.sort((p, q) => p - q)) if ((t - cuts.at(-1)) * l > 0.2 && (1 - t) * l > 0.2) cuts.push(t);
   return [...cuts, 1];
 }
-/** Off the bicycle path: whatever would stand on it steps aside, to where it is nearer. */
+/** Off the bicycle path: whatever would stand on it steps aside, to where it is nearer, and a bench is two metres long. */
 function aside(x, z) {
   for (const { a, l, d } of PATH) {
-    const u = (x - a[0]) * d[0] + (z - a[1]) * d[1], v = (z - a[1]) * d[0] - (x - a[0]) * d[1], e = (v < 0 ? -1.75 : 1.75) - v;
-    if (u > -0.5 && u < l + 0.5 && Math.abs(v) < 1.6) return [x - d[1] * e, z + d[0] * e];
+    const u = (x - a[0]) * d[0] + (z - a[1]) * d[1], v = (z - a[1]) * d[0] - (x - a[0]) * d[1], e = (v < 0 ? -2.2 : 2.2) - v;
+    if (u > -0.5 && u < l + 0.5 && Math.abs(v) < 2.1) return [x - d[1] * e, z + d[0] * e];
   }
   return [x, z];
 }
