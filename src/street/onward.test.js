@@ -55,6 +55,15 @@ test('before there is a street the menu knows where they will be, to the pixel, 
     assert.ok(left > boards[0].right && left < boards[0].right + 0.03 * Math.max(W, H) && top < boards[0].top + 1 && foot > 0.8 * H, `${W} x ${H}: ${left} ${top} ${foot}`);
   }
 });
+test('so it does where a bicycle path keeps the post away', () => {
+  for (const [W, H] of SCREENS) for (const h of [0, 0.7, -2.5]) {
+    const { o, g, right } = street({ W, H, h, path: [3.9, 5.2] });
+    o.open(), o.update(false);
+    const { x, z } = o.post, { x: px } = new THREE.Vector3(x, 1.2, z).project(g.camera), [, [[l, y], [r], , [foot, low]]] = sketch(1, g.hud.mn.room, [-0.06, 0], 2.4 + 3.9 + 0.37).post.at(-1);
+    const at = ((px + 1) / 2) * W, eye = H / 2 - (Math.tan(0.06) * H) / 2 / Math.tan((g.camera.fov * Math.PI) / 360), middle = (l + r) / 2 + ((foot - l) * (eye - y)) / (low - y);
+    assert.ok(Math.abs(middle - at) < 0.01 * W && right(o.post) > 6.3, `${W} x ${H}: drawn at ${middle}, stands at ${at}`);
+  }
+});
 test('the link is all one sees of a board as long as the menu is there, and then the board is', () => {
   const { o, g } = street();
   o.open(), o.update(false);

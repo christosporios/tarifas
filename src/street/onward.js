@@ -33,12 +33,12 @@ const onScreen = (camera, boards) => boards.map(({ at: [x, z], y, half, tall }) 
   const see = seen(camera), [l, r] = [-1, 1].map((k) => [0, tall].map((up) => see(x + half[0] * k, y + up, z + half[1] * k)));
   return { left: (l[0][0] + l[1][0]) / 2, right: (r[0][0] + r[1][0]) / 2, top: (l[1][1] + r[1][1]) / 2, bottom: (l[0][1] + r[0][1]) / 2, turn: Math.atan2(r[0][1] - l[0][1], r[0][0] - l[0][0]) };
 });
-/** The same before there is a street, for the picture that is there until then (app/(game)/still.tsx). lean: how the driver's view is turned where a shift begins, up and to the side (LOOK.lean).
+/** The same before there is a street, for the picture that is there until then (app/(game)/still.tsx). lean: how the driver's view is turned where a shift begins, up and to the side (LOOK.lean). kerb: as for hang(), where something is between the street and the pavement (LOOK.kerb).
     post: what is to be drawn of the rest of it, [on its shady side?, its four corners], down to far below the ground: the picture says what stands before it. */
-export function sketch(cities, room, [pitch, roll]) {
+export function sketch(cities, room, [pitch, roll], kerb = KERB) {
   const camera = new THREE.PerspectiveCamera(angle(innerWidth / innerHeight), innerWidth / innerHeight, 0.1, 50);
   camera.rotation.set(pitch, -Math.PI / 2, roll, 'YXZ');
-  const { at, ahead, side, from, top, boards, arms } = hang(cities, room, { x: 0, z: 0, h: 0 }, camera, () => KERB), see = seen(camera);
+  const { at, ahead, side, from, top, boards, arms } = hang(cities, room, { x: 0, z: 0, h: 0 }, camera, () => kerb), see = seen(camera);
   const face = (dark, [a, r], [b, q], up, low) => [dark, [[a, r, up], [b, q, up], [b, q, low], [a, r, low]].map(([a, r, y]) => { const [x, z] = at(a, r); return see(x, y, z); })];
   return {
     boards: onScreen(camera, boards),
