@@ -279,11 +279,17 @@ const ways = [];
 const peds = [];
 const spelt = (name = '') => PLACE.spelt?.[name.trim()] ?? name.trim(); // as it is written on the street
 const nodeUse = new Map();
+// streets that were widened on one side only: their corners go so many metres to the right, and with them what meets them there
+const shifted = new Map();
+for (const [id, { aside }] of Object.entries(PLACE.newer || {})) {
+  const e = aside && els.get('w' + id), p = e && e.geometry.map(P);
+  p?.forEach(([x, z], i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; shifted.set(e.nodes[i], [x - ((b[1] - a[1]) / l) * aside, z + ((b[0] - a[0]) / l) * aside]); });
+}
 for (const e of els.values()) {
-  const t = e.tags || {};
+  const now = PLACE.newer?.[e.id], t = { ...e.tags, ...now?.tags };
   if (e.type !== 'way' || !t.highway || !e.geometry || !e.nodes) continue;
   const cls = CLASS[t.highway.replace(/_link$/, '')];
-  const pts = e.geometry.map(P);
+  const pts = e.geometry.map((g, i) => shifted.get(e.nodes[i]) || P(g));
   if (!cls) {
     if (/^(pedestrian|footway|path|steps|cycleway|track)$/.test(t.highway) && !/^(sidewalk|crossing)$/.test(t.footway || '') && t.tunnel !== 'yes' && t.indoor !== 'yes')
       peds.push({ pts, kind: t.highway, area: t.area === 'yes' && pts.length > 3, main: t.highway === 'pedestrian' || /asphalt|concrete|paving|paved/.test(t.surface || '') });
@@ -303,6 +309,7 @@ for (const e of els.values()) {
   if (lanes) hw = Math.max((lanes * 3.15 + (cls[0] >= 3 ? 2.2 : 0.8)) / 2, cls[0] >= 5 ? 2 : 2.9);
   else if (one && cls[0] <= 2) hw = 3.6;
   if (/_link$/.test(t.highway)) hw = Math.min(hw, 3);
+  if (now?.hw) ({ hw } = now);
   ways.push({
     nodes, pts: p, cls: cls[0], speed: parseInt(t.maxspeed) || cls[2], hw, one, lanes,
     name: spelt(t.name), en: PLACE.latin ? PLACE.latin(spelt(t.name), (t['name:en'] || t.int_name || '').trim()) : (t['name:en'] || t.int_name || '').trim(),

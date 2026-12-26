@@ -132,7 +132,7 @@ function niarchos(S, [b, cars]) {
 const HULL = [[0, 0.03], [0.03, 0.34], [0.09, 0.62], [0.19, 0.86], [0.34, 1], [0.67, 1], [0.8, 0.82], [0.9, 0.5], [0.975, 0.16], [1, 0.02]];
 const BROAD = [[0, 0.94], [0.08, 1], [0.7, 1], [0.82, 0.86], [0.92, 0.5], [0.98, 0.16], [1, 0.03]]; // a merchant ship is as wide behind as in the middle
 /** Everything on a ship is measured from the stern (u) and to starboard (v), and up from the water. */
-function ship(S, stern, bow, beam, y = 0.05, shape = HULL) {
+export function ship(S, stern, bow, beam, y = 0.05, shape = HULL) {
   const F = S.face(stern, bow, [stern[0] - (bow[1] - stern[1]), stern[1] + (bow[0] - stern[0])]);
   S.y = y;
   const hull = (d = 0, from = 0, to = 1) => {
@@ -201,7 +201,7 @@ function submarine(S) {
 // ---------------------------------------------------------------- the port of Piraeus. The ships have the shapes and sizes of those that lie there, but no company's colours or names
 const DECKS = { pat: [GLASS, 2.2, 2.9], lit: 0.7 };
 /** A room on deck from u0 to u1, as wide as the ship but for `less` on each side. */
-const cabin = ({ F }, u0, u1, half, y0, y1, col, o) => F.box(u0, u1, -half, half, y0, y1, col, { roof: 0xc9ccc9, from: y0, ...o });
+export const cabin = ({ F }, u0, u1, half, y0, y1, col, o) => F.box(u0, u1, -half, half, y0, y1, col, { roof: 0xc9ccc9, from: y0, ...o });
 /** A ferry to the islands, with her stern and her open doors to the quay. */
 const ferry = (stern, bow, beam, { hull: paint, stripe, funnel, twin }) => (S) => {
   const V = ship(S, stern, bow, beam, 0.05, BROAD), { F, L, hull, drum, line } = V, w = beam / 2;
@@ -238,7 +238,7 @@ const cruiser = (stern, bow, beam) => (S) => {
   for (let u = 0.2; u < 0.7; u += 0.07) for (const v of [-1, 1]) F.box(L * u, L * u + 9, v * (w + 0.2) - 1.4, v * (w + 0.2) + 1.4, 13.9, 16.4, 0xd9622b);
 };
 /** A bulk carrier at anchor in the roads, waiting. */
-const freighter = (stern, bow, beam, paint) => (S) => {
+export const freighter = (stern, bow, beam, paint) => (S) => {
   const V = ship(S, stern, bow, beam, 0.05, BROAD), { L, F, hull, drum } = V, w = beam / 2;
   S.prism(hull(0.1), 0, 5, 0x8a332b), S.prism(hull(), 5, 13, paint, { roof: 0x74493d }), S.prism(hull(0, 0.9), 13, 15, paint, { roof: 0x74493d });
   for (let u = 0.22; u < 0.86; u += 0.13) F.box(L * u, L * (u + 0.1), -w * 0.55, w * 0.55, 13, 15.2, 0x8f5b4a);
@@ -251,7 +251,7 @@ function berth([ax, az], [bx, bz], along, long, off = 5) {
   return [p(off), p(off + long)];
 }
 /** An outline for the list below. */
-const round = ([[ax, az], [bx, bz]], beam) => {
+export const round = ([[ax, az], [bx, bz]], beam) => {
   const l = Math.hypot(bx - ax, bz - az), u = ((bz - az) / l) * (beam / 2), v = ((bx - ax) / l) * (beam / 2);
   return [[ax + u, az - v], [bx + u, bz - v], [bx - u, bz + v], [ax - u, az + v]];
 };
