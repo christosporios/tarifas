@@ -608,9 +608,11 @@ export class Talk {
     localStorage.setItem('tarifas-opened', JSON.stringify(this.opened));
     return o;
   }
-  /** Nobody can answer them, or there is no microphone: they bring something up all the same. Only what is recorded: a live voice would cost money. */
+  /** Nobody can answer them, or there is no microphone: they bring something up all the same. Only what is recorded: a live voice would cost money.
+      A draft city has no recorded voice pack of its own yet: its own questions are read on the subtitle, as its talks already are. */
   bring(R) {
-    const o = this.choose(R, (o) => this.g.sound.recorded(R.tourist ? o.en : o.el, R.p.voice));
+    const own = TALK.draft && (R.tourist ? TALK.openersEn : TALK.openers);
+    const o = this.choose(R, own?.length ? (o) => own.includes(o) : (o) => this.g.sound.recorded(R.tourist ? o.en : o.el, R.p.voice));
     if (!o) return false;
     this.g.record.note('says', o.id);
     this.f.tell([[o.el, o.en, undefined, undefined, this.can.think ? o.id : undefined]]); // a question that nobody can answer does not count as one without an answer

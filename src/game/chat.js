@@ -83,13 +83,14 @@ export const HERS = {
   'Μόλις σχόλασα. Νοσοκόμος, διπλοβάρδια.': 'Μόλις σχόλασα. Νοσοκόμα, διπλοβάρδια.',
 };
 
-/** Picks a talk that fits the moment and has not been heard lately. */
+/** Picks a talk that fits the moment and has not been heard lately. A city's own talks are its voice: when they fit, most rides hear one of them before the shared lines every city says. Within either, what is happening right now beats small talk. */
+export const OWN = 0.8; // how often a city's own talk is picked over the shared ones, when both fit
+const pickTalk = (list) => { const special = list.filter((t) => t.when || t.near), from = special.length && Math.random() < 0.7 ? special : list; return from[Math.floor(Math.random() * from.length)]; };
 export function nextTalk(c, heard) {
-  const pool = c.tourist ? [...TOURIST, ...TALK.tourist] : [...TALKS, ...TALK.talks];
+  const own = (c.tourist ? TALK.tourist : TALK.talks) || [];
+  const pool = c.tourist ? [...TOURIST, ...own] : [...TALKS, ...own];
   const fits = pool.filter((t) => !heard.includes(t.id) && (!t.old || c.old) && now(t, c));
   if (!fits.length) return null;
-  // what is happening right now beats small talk
-  const special = fits.filter((t) => t.when || t.near);
-  const from = special.length && Math.random() < 0.7 ? special : fits;
-  return from[Math.floor(Math.random() * from.length)];
+  const here = fits.filter((t) => own.includes(t));
+  return pickTalk(here.length && Math.random() < OWN ? here : fits);
 }

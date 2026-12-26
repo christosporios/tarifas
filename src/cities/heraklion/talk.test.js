@@ -233,9 +233,13 @@ test('the Cretan forms are lines of the game, distinct from the other cities, an
   const code = ['game', 'street', 'cab'].flatMap((d) => readdirSync(new URL(`src/${d}/`, root)).filter((f) => /^[a-z-]+\.js$/.test(f)).map((f) => readFileSync(new URL(`src/${d}/${f}`, root), 'utf8'))).join('\n');
   const swaps = { ...talk.swap, ...talk.dialect };
   assert.ok(Object.keys(talk.dialect).length >= 10, `${Object.keys(talk.dialect).length} dialect lines`);
+  // the arrival line is written out from the side the cab stops on (src/game/fares.js riding): its four forms are still exact lines of the game
+  const SIDES = ['Ευθεία μπροστά σας', 'Πίσω σας', 'Στα δεξιά σας', 'Στα αριστερά σας'];
+  const arrival = (line) => /^Εδώ είμαστε! (Ευθεία μπροστά σας|Πίσω σας|Στα δεξιά σας|Στα αριστερά σας)\. Σταματήστε όπου μπορείτε\.$/.test(line);
+  assert.ok(code.includes('Εδώ είμαστε! ${side[0]}. Σταματήστε όπου μπορείτε.') && SIDES.every((s) => code.includes(`'${s}'`)), 'the arrival line is not built in fares.js as expected');
   for (const [from, to] of Object.entries(talk.swap)) assert.ok(!Object.hasOwn(talk.dialect, to), `swap then dialect: ${to}`);
   for (const [from, to] of Object.entries(talk.dialect)) {
-    assert.ok(code.includes(from), `not a line of the game: ${from}`);
+    assert.ok(code.includes(from) || arrival(from), `not a line of the game: ${from}`);
     assert.ok(!Object.hasOwn(talk.swap, from), `${from} is in both swap and dialect`);
     assert.ok(typeof to === 'string' && to && to !== from, from);
     assert.match(to, GREEK, from);

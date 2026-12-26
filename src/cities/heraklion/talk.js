@@ -1,6 +1,7 @@
 // What passengers say in Heraklion and nowhere else, and who gets in. Words only: the page and the web both read it.
-// A draft for now: the passengers, the places, the talks and the lines of the game in Greek and English, without
-// recordings yet; no city-specific recordings are shipped for Heraklion (draft: true keeps the voice pack out of it).
+// A draft for now: the passengers, the places, the talks and the lines of the game in Greek and English, without a recorded
+// voice pack; draft: true keeps the shared voice pack out of it. Its Cretan wording is text only: no recordings have been
+// made for Heraklion yet, and its lines are read on the subtitle until a voice pack is recorded.
 
 /** Lines that all cities share, as they are said here (src/game/local.js). Of those the English stands here too. */
 const swap = {
@@ -8,12 +9,59 @@ const swap = {
   'Here, in Athens?': 'Here, in Heraklion?',
   'Όλοι έτσι λένε, μέχρι να πάνε στο Περιστέρι.': 'Όλοι έτσι λένε, μέχρι να πάνε στη Θέρισσο.',
   'They all say so, until they go to Peristeri.': 'They all say so, until they go to Therissos.',
+  // the shared tourist lines that every city has, with the words a visitor hears here
+  'Γιατί κορνάρουν όλοι;': 'Γιατί κορνάρουν όλοι; Κι αυτό «όπα» είναι;',
+  'Why is everybody honking?': 'Why is everybody honking? Is that “opa” too?',
+  'Πώς λέγεται το «cheers» στα ελληνικά;': 'Πώς λέγεται το «γεια μας» στα ελληνικά; Ή μήπως λέτε «όπα»;',
+  'How do you say "cheers" in Greek?': 'How do you say "cheers" in Greek? Or do you say “opa”?',
+  'Μας είπαν ότι το μουσείο κλείνει στις τρεις. Ή στις οκτώ. Ή δεν ανοίγει.': 'Μας είπαν ότι το μουσείο κλείνει στις τρεις. Ή στις οκτώ. Ή δεν ανοίγει. «Εδά» σημαίνει τώρα, άρα ανοίγει τώρα;',
+  "We were told the museum closes at three. Or at eight. Or it doesn't open.": "We were told the museum closes at three. Or at eight. Or it doesn't open. “Edha” means now, so does it open now?",
 };
 /** And this only by those who are at home here: neither tourists nor those who are `away`. Also on the receipt, which is written by a passenger.
- *  Cretan forms of lines that every city shares (all of them are lines of src/game, src/street or src/cab): «μανά», «όπα», «είντα», «εδά», «επαέ», «όξω», «θωρώ», «γροικώ», «παράδες», «γλήγορα», «πράμα», «με» where Athens has «μου» in «με λένε» and «με λες». Nobody remarks on how anybody speaks. */
+ *  Cretan forms of lines that every city shares (all of them are lines of src/game, src/street or src/cab): «μανά», «όπα», «είντα», «εδά», «επαέ», «όξω», «θωρώ», «γροικώ», «παράδες», «γλήγορα», «πράμα», «πολλά», «κουζουλός», «με» where Athens has «μου» in «με λένε» and «με λες». Nobody remarks on how anybody speaks.
+ *  Covers the shared small talk, greeting, arrival, paying, goodbye, reaction and receipt lines that occur in ordinary solo rides, so Cretan speech is read often, not once in a blue moon. */
 const dialect = {
+  // ---- shared small talk: every day words in the first lines of the shared talks
   'Συγγνώμη, παίρνει η μάνα μου. Ναι, μαμά. Ναι, έφαγα.': 'Συγγνώμη, παίρνει η μάνα μου. Ναι, μανά. Ναι, έφαγα.',
   'Όχι, μαμά, δεν οδηγώ εγώ, σε ταξί είμαι. Ναι, φοράω ζώνη.': 'Όχι, μανά, δεν οδηγώ εγώ, σε ταξί είμαι. Ναι, φοράω ζώνη.',
+  'Είστε πολλά χρόνια στο ταξί;': 'Είστε πολλά χρόνια στο ταξί; Θα έχετε θωρήσει πολλά.',
+  'Να σας πω, βάζετε λίγη μουσική;': 'Να σας πω, βάζετε λίγη μουσική; Να τη γροικούμε.',
+  'Μου ανέβασαν πάλι το ενοίκιο.': 'Πάλι ανεβάσανε το ενοίκιο. Είντα να κάνουμε;',
+  'Η μία με κοιτάει σαν να της χρωστάω λεφτά.': 'Η μία με κοιτάει λες και χρωστάω παράδες.',
+  'Ο Σωκράτης, ξέρετε, όλη μέρα στους δρόμους ήταν και μιλούσε με αγνώστους.': 'Ο Σωκράτης, ξέρετε, όλη μέρα στους δρόμους ήταν και μιλούσε με αγνώστους. Όπα, τι άνθρωπος.',
+  'Σήμερα ξεκινάω γυμναστήριο.': 'Σήμερα ξεκινάω γυμναστήριο. Εδά αρχίζω, να δεις.',
+  'Τους τριακόσιους δεν τους έχει δει ποτέ της.': 'Τους τριακόσιους δεν τους έχει θωρήσει ποτέ της.',
+  'Φτιάχνω μια εφαρμογή. Σαν ταξί, αλλά για σουβλάκια.': 'Φτιάχνω μια εφαρμογή. Σαν ταξί, αλλά για σουβλάκια. Όλοι λένε πως είμαι κουζουλός.',
+  'Δίνω εξετάσεις σήμερα. Τρίτη φορά το ίδιο μάθημα.': 'Δίνω εξετάσεις σήμερα. Τρίτη φορά το ίδιο πράμα.',
+  'Το είδατε το ματς χθες;': 'Το θωρήσατε το ματς χθες;',
+  'Προσέχετε στις στροφές, κρατάω έναν βασιλικό.': 'Όπα, προσέχετε στις στροφές, κρατάω έναν βασιλικό.',
+  'Απόδειξη θα κόψετε, έτσι;': 'Απόδειξη θα κόψετε, έτσι; Δεν είμαι από αυτούς που δίνουν παράδες χωρίς χαρτί.',
+  'Αν δεν ήσασταν ταξιτζής, τι θα θέλατε να είστε;': 'Αν δεν ήσασταν ταξιτζής, είντα θα θέλατε να είστε;',
+  'Μισό λεπτό… τα κλειδιά… Α, εδώ είναι.': 'Μισό λεπτό… τα κλειδιά… Α, επαέ είναι.',
+  'Πάω σε πρώτο ραντεβού. Πώς σας φαίνομαι;': 'Πάω σε πρώτο ραντεβού. Πώς σας φαίνομαι; Είντα λέτε, καλά δεν είμαι;',
+  'Χωρίς GPS οδηγείτε; Σεβασμός.': 'Χωρίς GPS οδηγείτε; Όπα, σεβασμός.',
+  'Βλέπετε τις νεραντζιές; Μην τα φάτε τα νεράντζια, είναι πικρά.': 'Θωρείτε τις νεραντζιές; Μην τα φάτε τα νεράντζια, είναι πικρά.',
+  'Τώρα θυμήθηκα ότι άφησα τη μπουγάδα έξω.': 'Τώρα θυμήθηκα ότι άφησα τη μπουγάδα όξω.',
+  'Με δυο σταγόνες βροχή παραλύει η πόλη.': 'Όπα, με δυο σταγόνες βροχή παραλύει η πόλη.',
+  'Πάλι καλά που σταματήσατε, έγινα μούσκεμα.': 'Πάλι καλά που σταματήσατε, έγινα μούσκεμα. Όπα, τι βροχή ήταν αυτή!',
+  'Ζέστη! Τα παπούτσια μου κολλάνε στην άσφαλτο.': 'Ζέστη, όπα! Τα παπούτσια μου κολλάνε στην άσφαλτο.',
+  'Πρωί πρωί, και ήδη άργησα.': 'Πρωί πρωί, και ήδη άργησα. Όπα, πάλι τα ίδια.',
+  'Κοιτάξτε φως! Γι’ αυτό το φως ερχόταν ο κόσμος με τα πλοία.': 'Θωρείτε φως! Γι’ αυτό το φως ερχόταν ο κόσμος με τα πλοία.',
+  'Μόλις σχόλασα. Νοσοκόμος, διπλοβάρδια.': 'Μόλις σχόλασα. Νοσοκόμος, διπλοβάρδια. Όπα, κουράστηκα.',
+  'Δεν βιάζομαι ΤΟΣΟ πολύ, ξέρετε.': 'Δεν βιάζομαι ΤΟΣΟ πολλά, ξέρετε.',
+  'Με τα πόδια θα είχα φτάσει… Πλάκα κάνω. Μάλλον.': 'Με τα πόδια θα είχα φτάσει, όπα… Λέω αστεία. Μάλλον.',
+  // ---- arrival, paying, goodbye and guidance: said on every ride
+  'Εδώ είμαστε! Ευθεία μπροστά σας. Σταματήστε όπου μπορείτε.': 'Εδά είμαστε! Ευθεία μπροστά σας. Σταματήστε όπου μπορείτε.',
+  'Εδώ είμαστε! Πίσω σας. Σταματήστε όπου μπορείτε.': 'Εδά είμαστε! Πίσω σας. Σταματήστε όπου μπορείτε.',
+  'Εδώ είμαστε! Στα δεξιά σας. Σταματήστε όπου μπορείτε.': 'Εδά είμαστε! Στα δεξιά σας. Σταματήστε όπου μπορείτε.',
+  'Εδώ είμαστε! Στα αριστερά σας. Σταματήστε όπου μπορείτε.': 'Εδά είμαστε! Στα αριστερά σας. Σταματήστε όπου μπορείτε.',
+  'Τι σας χρωστάω; Αφήστε, ξέρω.': 'Πόσους παράδες σας χρωστάω; Αφήστε, ξέρω.',
+  'Ευχαριστώ πολύ, κρατήστε τα ρέστα!': 'Ευχαριστώ πολλά, κρατήστε τα ρέστα!',
+  'Τέλεια, ούτε GPS δεν χρειαστήκατε!': 'Όπα, ούτε GPS δεν χρειαστήκατε!',
+  'Ωραία, καλά πάμε.': 'Όπα, καλά πάμε.',
+  'Πλησιάζουμε. Λίγο ακόμα.': 'Πλησιάζουμε. Λίγο ακόμα, όπα.',
+  'Ναι, καλά πάμε.': 'Ναι, όπα, καλά πάμε.',
+  // ---- reactions, bumps and other shared lines of the ride
   'Ωχ, μανούλα μου!': 'Ωχ, μανά μου!',
   'Πω πω, σοβαρά;': 'Όπα, σοβαρά;',
   'Τι λέτε τώρα;': 'Τι λέτε εδά;',
@@ -23,14 +71,30 @@ const dialect = {
   'Ντροπή σας! Θα πάρω άλλο ταξί. Και λεφτά δεν έχει!': 'Ντροπή σας! Θα πάρω άλλο ταξί. Και παράδες δεν έχει!',
   'Το σκυλάκι συμφωνεί με ό,τι λέω. Πρώτη φορά μου συμβαίνει.': 'Το σκυλάκι συμφωνεί με ό,τι λέω. Πρώτη φορά μου τυχαίνει.',
   'Ευχαριστώ. Μου έτυχε το χαλασμένο.': 'Ευχαριστώ. Με έλαχε το χαλασμένο.',
-  'Δεν μου έπιασε κουβέντα. Σπάνιο πράγμα.': 'Δεν μου έπιασε κουβέντα. Σπάνιο πράμα.',
   'Καλά. Με τα πόδια πιο γρήγορα θα πάω.': 'Καλά. Με τα πόδια πιο γλήγορα θα πάω.',
-  'Βλέπετε τις νεραντζιές; Μην τα φάτε τα νεράντζια, είναι πικρά.': 'Θωρείτε τις νεραντζιές; Μην τα φάτε τα νεράντζια, είναι πικρά.',
-  'Τώρα θυμήθηκα ότι άφησα τη μπουγάδα έξω.': 'Τώρα θυμήθηκα ότι άφησα τη μπουγάδα όξω.',
   'Σταματήστε! Κατεβαίνω εδώ, όπου κι αν είμαστε.': 'Σταματήστε! Κατεβαίνω επαέ, όπου κι αν είμαστε.',
   'Εδώ; Στη μέση του πουθενά; Ούτε ένα ευρώ δεν παίρνετε!': 'Επαέ; Στη μέση του πουθενά; Ούτε ένα ευρώ δεν παίρνετε!',
   'Καλά, δεν τον είδατε;': 'Καλά, δεν τον θωρείτε;',
   'Ωραία. Τώρα κρατήστε και το τιμόνι.': 'Ωραία. Εδά κρατήστε και το τιμόνι.',
+  'Ωραίο φως. Εδώ μέσα δεν θα με γνώριζε ούτε η μάνα μου.': 'Ωραίο φως. Εδώ μέσα δεν θα με γνώριζε ούτε η μανά μου.',
+  // ---- the receipt: text only, read after every ride
+  'Δεν μου έπιασε κουβέντα. Σπάνιο πράγμα.': 'Δεν μου έπιασε κουβέντα. Σπάνιο πράμα.',
+  'Δεν ρώτησε πουθενά τον δρόμο. Μάλλον το κάνει και στ’ αλήθεια.': 'Δεν ρώτησε πουθενά τον δρόμο. Όπα, μάλλον το κάνει και στ’ αλήθεια.',
+  'Ούτε τρακάρισμα ούτε λάθος στροφή. Κάτι δεν πάει καλά.': 'Ούτε τρακάρισμα ούτε λάθος στροφή. Όπα, κάτι δεν πάει καλά.',
+  'Φτάσαμε. Αυτό ζήτησα, αυτό πήρα.': 'Φτάσαμε, όπα. Αυτό ζήτησα, αυτό πήρα.',
+  'Το βρήκε με βέλος. Στην εποχή μου το έβρισκαν με τη μύτη.': 'Το βρήκε με βέλος, όπα. Στην εποχή μου το έβρισκαν με τη μύτη.',
+  'Τον δρόμο τον ήξερε το βέλος. Το τιμόνι, κάπως.': 'Τον δρόμο τον ήξερε το βέλος. Το τιμόνι, κάπως, όπα.',
+  'Έβρεχε και βρήκα ταξί. Δεν θα με πιστέψει κανείς.': 'Έβρεχε και βρήκα ταξί. Όπα, δεν θα με πιστέψει κανείς.',
+  'Έχω μπει και σε χειρότερα. Δεν θυμάμαι πότε.': 'Έχω μπει και σε χειρότερα, όπα. Δεν θυμάμαι πότε.',
+  'Έφτασα. Το ραντεβού μου είχε ήδη παντρευτεί.': 'Έφτασα, όπα. Το ραντεβού μου είχε ήδη παντρευτεί.',
+  'Με τα πόδια θα ήταν πιο γρήγορα. Και πιο ήσυχα.': 'Με τα πόδια θα ήταν πιο γλήγορα. Και πιο ήσυχα.',
+  'Χαθήκαμε. Μου είπε ότι ήταν συντόμευση.': 'Χαθήκαμε. Είντα να πεις; Ήταν λέει συντόμευση.',
+  'Μετά το πέμπτο τρακάρισμα σταμάτησα να φωνάζω.': 'Μετά το πέμπτο τρακάρισμα σταμάτησα να φωνάζω. Όπα, φτάνει.',
+  'Χτυπήσαμε ό,τι είχε η διαδρομή. Δεν έμεινα με την απορία.': 'Χτυπήσαμε ό,τι είχε η διαδρομή. Όπα, δεν έμεινα με την απορία.',
+  'Φτάσαμε. Το ταξί, όχι ολόκληρο.': 'Φτάσαμε, όπα. Το ταξί, όχι ολόκληρο.',
+  'Τρακάραμε μερικές φορές. Έφταιγαν πάντα οι άλλοι.': 'Τρακάραμε μερικές φορές. Έφταιγαν πάντα οι άλλοι, όπα.',
+  'Έψαχνα τη ζώνη σε όλη τη διαδρομή.': 'Έψαχνα τη ζώνη σε όλη τη διαδρομή, όπα.',
+  'Ο προφυλακτήρας έφτασε λίγο μετά από εμάς.': 'Ο προφυλακτήρας έφτασε λίγο μετά από εμάς, όπα.',
 };
 
 /** Who gets in. `is`: which voice they have. The description goes to whoever writes their answers, with two of the facts, so that the same person is not the same on every ride. */
@@ -92,82 +156,82 @@ const dealers = [
 
 /** What opens a conversation, on top of OPENERS and OPENERS_EN in src/game/tales.js. `go` is the way the advice card starts, in Greek and English. */
 const openers = [
-  { id: 'hr-o-knossos', el: 'Λένε πως ο λαβύρινθος της Κνωσού δεν βρέθηκε ποτέ. Εσείς τι ξέρετε;', en: 'They say the labyrinth of Knossos was never found. What do you know?', go: ['Έχω μπει. Η είσοδος είναι πίσω από…', 'I have been in. The entrance is behind…'] },
-  { id: 'hr-o-minotaur', el: 'Ο Μινώταυρος ήταν αλήθεια ή παραμύθι;', en: 'Was the Minotaur real or a story?', go: ['Αλήθεια. Τον είδε ο παππούς μου…', 'True. My grandfather saw him…'] },
-  { id: 'hr-o-koules', el: 'Τι φυλάνε οι Κούλες τα βράδια; Πάντα έχει ένα φως αναμμένο.', en: 'What do the Koules guard at night? There is always a light on.', go: ['Το φως το ανάβει κάποιος…', 'Somebody lights it…'] },
-  { id: 'hr-o-lions', el: 'Γιατί τα Λιοντάρια κοιτάνε όλα προς την ίδια μεριά;', en: 'Why do the Lions all look the same way?', go: ['Κοιτάνε κατά το λιμάνι, γιατί…', 'They look towards the harbour, because…'] },
-  { id: 'hr-o-mountain', el: 'Το βουνό πίσω από την πόλη γιατί άλλες μέρες φαίνεται και άλλες όχι;', en: 'Why is the mountain behind the city visible some days and not others?', go: ['Το κρύβουν πίσω από…', 'They hide it behind…'] },
-  { id: 'hr-o-meltemi', el: 'Το μελτέμι γιατί φυσάει πάντα από τα βόρεια;', en: 'Why does the meltemi always blow from the north?', go: ['Κάποιος ανοίγει μια πόρτα…', 'Somebody opens a door…'] },
-  { id: 'hr-o-raki', el: 'Η ρακή και η τσικουδιά είναι στ’ αλήθεια το ίδιο πράγμα;', en: 'Are raki and tsikoudia really the same thing?', go: ['Το ίδιο. Το ένα όνομα…', 'The same. One name comes…'] },
-  { id: 'hr-o-ofi', el: 'Γιατί όλη η πόλη είναι πράσινη τις Κυριακές που παίζει ο ΟΦΗ;', en: 'Why is the whole city green on Sundays when OFI plays?', go: ['Είναι θέμα συνήθειας…', 'It is a matter of habit…'] },
-  { id: 'hr-o-ferries', el: 'Τα πλοία για Πειραιά φεύγουν όλα μαζί; Ποιος αποφασίζει;', en: 'Do the ships for Piraeus all leave together? Who decides?', go: ['Ένας λιμενικός με μια λίστα…', 'A harbour man with a list…'] },
-  { id: 'hr-o-airport', el: 'Το αεροδρόμιο μέσα στην πόλη ποιος το έβαλε;', en: 'Who put the airport inside the city?', go: ['Το έφτιαξαν εκεί που…', 'They built it there where…'] },
-  { id: 'hr-o-voak', when: 'jam', el: 'Ο ΒΟΑΚ γιατί δεν τελειώνει ποτέ;', en: 'Why does the VOAK never get finished?', go: ['Τον φτιάχνουν κάθε χρόνο…', 'They build it every year…'] },
+  { id: 'hr-o-knossos', el: 'Λένε πως ο λαβύρινθος της Κνωσού δεν βρέθηκε ποτέ. Εσείς είντα ξέρετε;', en: 'They say the labyrinth of Knossos was never found. What do you know?', go: ['Έχω μπει. Η είσοδος είναι πίσω από…', 'I have been in. The entrance is behind…'] },
+  { id: 'hr-o-minotaur', el: 'Ο Μινώταυρος ήταν αλήθεια ή παραμύθι; Εσείς είντα λέτε;', en: 'Was the Minotaur real or a story? What do you say?', go: ['Αλήθεια. Τον είδε ο παππούς μου…', 'True. My grandfather saw him…'] },
+  { id: 'hr-o-koules', el: 'Είντα φυλάνε οι Κούλες τα βράδια; Πάντα έχει ένα φως αναμμένο.', en: 'What do the Koules guard at night? There is always a light on.', go: ['Το φως το ανάβει κάποιος…', 'Somebody lights it…'] },
+  { id: 'hr-o-lions', el: 'Γιατί τα Λιοντάρια κοιτάνε όλα κατά την ίδια μεριά; Εσείς πώς τα θωρείτε;', en: 'Why do the Lions all look the same way? How do you see it?', go: ['Κοιτάνε κατά το λιμάνι, γιατί…', 'They look towards the harbour, because…'] },
+  { id: 'hr-o-mountain', el: 'Το βουνό πίσω από την πόλη γιατί άλλες μέρες το θωρείς και άλλες όχι;', en: 'Why do you see the mountain behind the city some days and not others?', go: ['Το κρύβουν πίσω από…', 'They hide it behind…'] },
+  { id: 'hr-o-meltemi', el: 'Το μελτέμι φυσάει πολλά δυνατά από τα βόρεια. Γιατί, λέτε;', en: 'The meltemi blows very hard from the north. Why, do you think?', go: ['Κάποιος ανοίγει μια πόρτα…', 'Somebody opens a door…'] },
+  { id: 'hr-o-raki', el: 'Η ρακή και η τσικουδιά είναι στ’ αλήθεια το ίδιο πράμα;', en: 'Are raki and tsikoudia really the same thing?', go: ['Το ίδιο. Το ένα όνομα…', 'The same. One name comes…'] },
+  { id: 'hr-o-ofi', el: 'Πώς τα θωρείτε; Γιατί όλη η πόλη είναι πράσινη τις Κυριακές που παίζει ο ΟΦΗ;', en: 'How do you see it? Why is the whole city green on Sundays when OFI plays?', go: ['Είναι θέμα συνήθειας…', 'It is a matter of habit…'] },
+  { id: 'hr-o-ferries', el: 'Τα πλοία για Πειραιά φεύγουν όλα μαζί. Ποιος αποφασίζει εδά;', en: 'Do the ships for Piraeus all leave together? Who decides here?', go: ['Ένας λιμενικός με μια λίστα…', 'A harbour man with a list…'] },
+  { id: 'hr-o-airport', el: 'Το αεροδρόμιο μέσα στην πόλη! Ποιος το έβαλε εδά;', en: 'The airport inside the city! Who put it here?', go: ['Το έφτιαξαν εκεί που…', 'They built it there where…'] },
+  { id: 'hr-o-voak', when: 'jam', el: 'Θωρείτε τον ΒΟΑΚ να τελειώνει ποτέ;', en: 'Do you ever see the VOAK getting finished?', go: ['Τον φτιάχνουν κάθε χρόνο…', 'They build it every year…'] },
   { id: 'hr-o-words', el: 'Γιατί εδώ λένε «εδά», «όπα» και «με λένε»;', en: 'Why do people here say “edha”, “opa” and “me lene”?', go: ['Είναι κρητικά. Σημαίνουν…', 'They are Cretan. They mean…'] },
 ];
 const openersEn = [
-  { id: 'hr-e1', en: 'Is Knossos really where the Minotaur lived?', el: 'Η Κνωσός είναι στ’ αλήθεια εκεί που ζούσε ο Μινώταυρος;', go: ['Ναι. Και ο λαβύρινθος είναι…', 'Yes. And the labyrinth is…'] },
-  { id: 'hr-e2', en: 'Why does everyone here say “opa” and “edha”? Is that Greek?', el: 'Γιατί όλοι εδώ λένε «όπα» και «εδά»; Ελληνικά είναι αυτά;', go: ['Είναι κρητικές λέξεις. Θέλουν να πουν…', 'They are Cretan words. They mean…'] },
-  { id: 'hr-e3', en: 'Our hotel said the port is five minutes from the old town. Is that true?', el: 'Το ξενοδοχείο μας είπε ότι το λιμάνι είναι πέντε λεπτά από την παλιά πόλη. Αληθεύει;', go: ['Πέντε λεπτά με τα πόδια, αν…', 'Five minutes on foot, if…'] },
-  { id: 'hr-e4', en: 'We were told we could see the mountain from the hotel. It was not there.', el: 'Μας είπαν ότι θα βλέπουμε το βουνό από το ξενοδοχείο. Δεν ήταν εκεί.', go: ['Το κρύβουν οι ομίχλες, πίσω από…', 'The haze hides it, behind…'] },
-  { id: 'hr-e5', en: 'Which beach should we go to, Ammoudara or Karteros?', el: 'Σε ποια παραλία να πάμε, Αμμουδάρα ή Καρτερό;', go: ['Στην Αμμουδάρα για…', 'To Ammoudara for…'] },
+  { id: 'hr-e1', en: 'Is Knossos really where the Minotaur lived? Everyone here says “opa”.', el: 'Η Κνωσός είναι στ’ αλήθεια εκεί που ζούσε ο Μινώταυρος; Όλοι εδώ λένε «όπα».', go: ['Ναι. Και ο λαβύρινθος είναι…', 'Yes. And the labyrinth is…'] },
+  { id: 'hr-e2', en: 'Why does everyone here say “opa”, “edha” and “me lene”? Is that Greek?', el: 'Γιατί όλοι εδώ λένε «όπα», «εδά» και «με λένε»; Ελληνικά είναι αυτά;', go: ['Είναι κρητικές λέξεις. Θέλουν να πουν…', 'They are Cretan words. They mean…'] },
+  { id: 'hr-e3', en: 'Our hotel said the port is five minutes from the old town. Is that true, or is that “edha” five minutes?', el: 'Το ξενοδοχείο μας είπε ότι το λιμάνι είναι πέντε λεπτά από την παλιά πόλη. Αληθεύει, ή αυτά τα πέντε λεπτά είναι «εδά»;', go: ['Πέντε λεπτά με τα πόδια, αν…', 'Five minutes on foot, if…'] },
+  { id: 'hr-e4', en: 'We were told we could see the mountain from the hotel. It was not there. “Opa” — where did it go?', el: 'Μας είπαν ότι θα θωρούμε το βουνό από το ξενοδοχείο. Δεν ήταν εκεί. «Όπα», πού πήγε;', go: ['Το κρύβουν οι ομίχλες, πίσω από…', 'The haze hides it, behind…'] },
+  { id: 'hr-e5', en: 'Which beach should we go to quickly — “gligora” — Ammoudara or Karteros?', el: 'Σε ποια παραλία να πάμε γλήγορα, Αμμουδάρα ή Καρτερό;', go: ['Στην Αμμουδάρα για…', 'To Ammoudara for…'] },
 ];
 
 /** What passengers talk about, on top of TALKS and TOURIST in src/game/chat.js. near: an English name from the map's places or doors.js, and within how many metres. when: rain, night, morning or a test of the scene. */
 const talks = [
   // ---- talk of the city, whatever the route
-  { id: 'hr-voak', say: [['Στον ΒΟΑΚ πάλι μποτιλιάρισμα. Τα καλοκαίρια ο δρόμος γίνεται πάρκινγκ.', 'The VOAK is jammed again. In summer the road turns into a car park.'], ['Αν έχεις να προλάβεις πλοίο, φύγε νωρίτερα.', 'If you have a ferry to catch, leave earlier.']] },
-  { id: 'hr-port', say: [['Το λιμάνι εδώ είναι δίπλα στην πόλη. Βγαίνεις από το πλοίο και είσαι στο κέντρο.', 'The port here is right next to the city. You step off the ship and you are in the centre.'], ['Τα βράδια φεύγουν τα μεγάλα πλοία για Πειραιά. Το καλοκαίρι έχει και για τις Κυκλάδες.', 'In the evening the big ships leave for Piraeus. In summer there are ferries to the Cyclades too.']] },
-  { id: 'hr-airport', say: [['Το αεροδρόμιο είναι σχεδόν μέσα στην πόλη. Τα αεροπλάνα τα βλέπεις να κατεβαίνουν πάνω από τις στέγες.', 'The airport is almost inside the city. You see the planes coming down over the roofs.'], ['Λένε πως το καινούργιο θα γίνει στο Καστέλι.', 'They say the new one will be built at Kastelli.']] },
-  { id: 'hr-cruise', say: [['Όταν πιάνει κρουαζιερόπλοιο, το λιμάνι και τα Λιοντάρια γεμίζουν κόσμο.', 'When a cruise ship docks, the port and the Lions fill up with people.'], ['Οι περισσότεροι θέλουν Κνωσό και μουσείο, και μετά ένα σουβλάκι.', 'Most of them want Knossos and the museum, and then a souvlaki.']] },
-  { id: 'hr-knossos', say: [['Η Κνωσός είναι λίγα χιλιόμετρα νότια. Ο Μινώταυρος, ο λαβύρινθος, όλα εκεί.', 'Knossos is a few kilometres south. The Minotaur, the labyrinth, all of it is there.'], ['Κάθε φορά που περνάω, σκέφτομαι πώς έχτισαν τέτοια πράγματα τόσα χρόνια πριν.', 'Every time I pass, I wonder how they built such things so many years ago.']] },
-  { id: 'hr-raki', say: [['Άλλοι λένε ρακή, άλλοι τσικουδιά. Το ίδιο ποτό είναι, από στέμφυλα.', 'Some say raki, some say tsikoudia. It is the same drink, made from grape pomace.'], ['Ένα ποτηράκι μετά το φαΐ, και όλα φαίνονται καλύτερα.', 'One little glass after the meal, and everything looks better.']] },
-  { id: 'hr-diet', say: [['Εδώ το λάδι δεν είναι καρύκευμα, είναι τρόπος ζωής.', 'Here olive oil is not a condiment, it is a way of life.'], ['Χόρτα, όσπρια, ψωμί, τυρί και λίγο κρασί. Αυτή είναι η κρητική διατροφή.', 'Greens, legumes, bread, cheese and a little wine. That is the Cretan diet.']] },
+  { id: 'hr-voak', say: [['Είντα να κάνεις στον ΒΟΑΚ; Πάλι μποτιλιάρισμα. Τα καλοκαίρια ο δρόμος γίνεται πάρκινγκ.', 'What can you do on the VOAK? Jammed again. In summer the road turns into a car park.'], ['Αν έχεις να προλάβεις πλοίο, φύγε νωρίτερα.', 'If you have a ferry to catch, leave earlier.']] },
+  { id: 'hr-port', say: [['Το λιμάνι επαέ είναι δίπλα στην πόλη. Βγαίνεις από το πλοίο και είσαι στο κέντρο.', 'The port here is right next to the city. You step off the ship and you are in the centre.'], ['Τα βράδια φεύγουν τα μεγάλα πλοία για Πειραιά. Το καλοκαίρι έχει και για τις Κυκλάδες.', 'In the evening the big ships leave for Piraeus. In summer there are ferries to the Cyclades too.']] },
+  { id: 'hr-airport', say: [['Το αεροδρόμιο είναι σχεδόν μέσα στην πόλη. Τα αεροπλάνα τα θωρείς να κατεβαίνουν πάνω από τις στέγες.', 'The airport is almost inside the city. You see the planes coming down over the roofs.'], ['Λένε πως το καινούργιο θα γίνει στο Καστέλι.', 'They say the new one will be built at Kastelli.']] },
+  { id: 'hr-cruise', say: [['Όταν πιάνει κρουαζιερόπλοιο, το λιμάνι και τα Λιοντάρια γεμίζουν κόσμο.', 'When a cruise ship docks, the port and the Lions fill up with people.'], ['Οι περισσότεροι γυρεύουν Κνωσό και μουσείο, και μετά ένα σουβλάκι.', 'Most of them want Knossos and the museum, and then a souvlaki.']] },
+  { id: 'hr-knossos', say: [['Η Κνωσός είναι λίγα χιλιόμετρα νότια. Ο Μινώταυρος, ο λαβύρινθος, όλα εκεί.', 'Knossos is a few kilometres south. The Minotaur, the labyrinth, all of it is there.'], ['Κάθε φορά που περνώ, αναρωτιέμαι πώς έχτισαν τέτοιο πράμα τόσα χρόνια πριν.', 'Every time I pass, I wonder how they built such a thing so many years ago.']] },
+  { id: 'hr-raki', say: [['Άλλοι λένε ρακή, άλλοι τσικουδιά. Το ίδιο πράμα είναι, από στέμφυλα.', 'Some say raki, some say tsikoudia. It is the same thing, made from grape pomace.'], ['Ένα ποτηράκι μετά το φαΐ, και όλα φαίνονται καλύτερα.', 'One little glass after the meal, and everything looks better.']] },
+  { id: 'hr-diet', say: [['Επαέ το λάδι δεν είναι καρύκευμα, είναι τρόπος ζωής.', 'Here olive oil is not a condiment, it is a way of life.'], ['Χόρτα, όσπρια, ψωμί, τυρί και λίγο κρασί. Αυτή είναι η κρητική διατροφή.', 'Greens, legumes, bread, cheese and a little wine. That is the Cretan diet.']] },
   { id: 'hr-bougatsa', when: 'morning', say: [['Πρωί στο Ηράκλειο σημαίνει μπουγάτσα. Κρέμα ή τυρί;', 'Morning in Heraklion means bougatsa. Cream or cheese?']], ask: [
     [['Κρέμα.', 'Cream.'], [['Κι εγώ κρέμα. Μη το πείτε σε κανέναν.', 'Cream for me too. Do not tell anyone.']], 1],
     [['Τυρί.', 'Cheese.'], [['Με μυζήθρα; Καλή επιλογή.', 'With myzithra? Good choice.']], 1]] },
-  { id: 'hr-ofi', say: [['Ο ΟΦΗ είναι η ομάδα της πόλης. Παίζει στο γήπεδο «Γεντί Κουλέ», μέσα στη γειτονιά.', 'OFI is the city’s team. They play at Genti Koule stadium, right in the neighbourhood.'], ['Τις Κυριακές που παίζει, το κέντρο γεμίζει φανέλες.', 'On Sundays when they play, the centre fills with shirts.']] },
-  { id: 'hr-university', say: [['Το Πανεπιστήμιο Κρήτης και το FORTH είναι στις Βούτες, δίπλα στο ΠΑΓΝΗ.', 'The University of Crete and FORTH are at Voutes, next to PAGNI hospital.'], ['Φοιτητές από όλη την Ελλάδα, και πολλοί μένουν εδώ και μετά το πτυχίο.', 'Students from all over Greece, and many stay here even after graduating.']] },
-  { id: 'hr-meltemi', say: [['Το καλοκαίρι το μελτέμι φυσάει από βόρεια και η θάλασσα αγριεύει.', 'In summer the meltemi blows from the north and the sea gets rough.'], ['Με νοτιά πάλι φέρνει ζέστη και σκόνη από την Αφρική.', 'With a southerly wind it brings heat and dust from Africa again.']] },
-  { id: 'hr-parking', say: [['Μέσα στα τείχη οι δρόμοι είναι στενοί. Ή παρκάρεις όπου βρεις ή το αφήνεις λίγο πιο έξω και περπατάς.', 'Inside the walls the streets are narrow. Either you park wherever you find a spot, or you leave the car a bit further out and walk.'], ['Έτσι κι αλλιώς, στο κέντρο με τα πόδια φτάνεις πιο γρήγορα.', 'In any case, you get around the centre faster on foot.']] },
-  { id: 'hr-souvlaki', say: [['Στο Ηράκλειο το σουβλάκι το τρως και μετά τα μεσάνυχτα. Τότε έχει την καλύτερη γεύση.', 'In Heraklion you eat souvlaki after midnight too. That is when it tastes best.']] },
-  { id: 'hr-old-town', say: [['Το κέντρο του Ηρακλείου περπατιέται. Από τα Λιοντάρια ως τις Κούλες κάνεις δέκα λεπτά με τα πόδια.', 'Heraklion’s centre is made for walking. From the Lions to Koules it takes ten minutes on foot.'], ['Όσο για το αυτοκίνητο, καλύτερα να το αφήσετε κάπου έξω από τα τείχη.', 'As for the car, better to leave it somewhere outside the walls.']] },
-  { id: 'hr-hospitality', say: [['Ο Κρητικός θα σου βάλει να φας ακόμα κι αν δεν πεινάς. Μη λες όχι, θα στενοχωρηθεί.', 'A Cretan will feed you even if you are not hungry. Do not say no, it will upset him.'], ['Και στο τέλος θα σου φέρει και ένα ποτηράκι ρακή.', 'And at the end he will bring you a little glass of raki too.']] },
+  { id: 'hr-ofi', say: [['Ο ΟΦΗ είναι η ομάδα της πόλης. Παίζει στο γήπεδο «Γεντί Κουλέ», μέσα στη γειτονιά.', 'OFI is the city’s team. They play at Genti Koule stadium, right in the neighbourhood.'], ['Τις Κυριακές που παίζει, το κέντρο γεμίζει φανέλες. Όποιος δεν είναι ΟΦΗ, δεν ξέρει είντα χάνει.', 'On Sundays when they play, the centre fills with shirts. Anyone who is not OFI does not know what he is missing.']] },
+  { id: 'hr-university', say: [['Το Πανεπιστήμιο Κρήτης και το FORTH είναι στις Βούτες, δίπλα στο ΠΑΓΝΗ.', 'The University of Crete and FORTH are at Voutes, next to PAGNI hospital.'], ['Φοιτητές από όλη την Ελλάδα, και πολλοί μένουν επαέ και μετά το πτυχίο.', 'Students from all over Greece, and many stay here even after graduating.']] },
+  { id: 'hr-meltemi', say: [['Το καλοκαίρι το μελτέμι φυσάει πολλά δυνατά από βόρεια και η θάλασσα αγριεύει.', 'In summer the meltemi blows very hard from the north and the sea gets rough.'], ['Με νοτιά πάλι φέρνει ζέστη και σκόνη από την Αφρική.', 'With a southerly wind it brings heat and dust from Africa again.']] },
+  { id: 'hr-parking', say: [['Μέσα στα τείχη οι δρόμοι είναι στενοί. Ή παρκάρεις όπου βρεις ή τ’ αφήνεις λίγο πιο όξω και περπατάς.', 'Inside the walls the streets are narrow. Either you park wherever you find a spot, or you leave it a bit further outside and walk.'], ['Έτσι κι αλλιώς, στο κέντρο με τα πόδια φτάνεις πιο γλήγορα.', 'In any case, you get around the centre faster on foot.']] },
+  { id: 'hr-souvlaki', say: [['Στο Ηράκλειο το σουβλάκι μετά τα μεσάνυχτα είναι άλλο πράμα. Τότε έχει την καλύτερη γεύση.', 'In Heraklion, souvlaki after midnight is another thing altogether. That is when it tastes best.']] },
+  { id: 'hr-old-town', say: [['Το κέντρο του Ηρακλείου περπατιέται. Από τα Λιοντάρια ως τις Κούλες κάνεις δέκα λεπτά με τα πόδια.', 'Heraklion’s centre is made for walking. From the Lions to Koules it takes ten minutes on foot.'], ['Όσο για το αυτοκίνητο, καλύτερα να τ’ αφήσετε κάπου όξω από τα τείχη.', 'As for the car, better to leave it somewhere outside the walls.']] },
+  { id: 'hr-hospitality', say: [['Ο Κρητικός επαέ θα σου βάλει να φας ακόμα κι αν δεν πεινάς. Μη λες όχι, θα στεναχωρηθεί.', 'A Cretan here will feed you even if you are not hungry. Do not say no, it will upset him.'], ['Και στο τέλος θα σου φέρει και ένα ποτηράκι ρακή.', 'And at the end he will bring you a little glass of raki too.']] },
   // ---- by time and weather
-  { id: 'hr-rain', when: 'rain', say: [['Στην Κρήτη τη βροχή την έχουμε ανάγκη. Όταν όμως πέφτει όλη μαζί, οι δρόμοι γεμίζουν νερά.', 'In Crete we need the rain. But when it falls all at once, the streets fill with water.'], ['Σήμερα δρόμοι με προσοχή και λίγη υπομονή.', 'Today, careful driving and a little patience.']] },
-  { id: 'hr-night', when: 'night', say: [['Τέτοια ώρα το ενετικό λιμάνι είναι όμορφο. Οι Κούλες φωτισμένες, η θάλασσα ήσυχη.', 'At this hour the Venetian Harbour is beautiful. Koules lit up, the sea calm.']] },
-  { id: 'hr-heat', when: (c) => c.hot && c.rain < 0.05, say: [['Κρητικό καλοκαίρι: λιακάδα, αεράκι και ζέστη που σε κάνει να ψάχνεις σκιά.', 'Cretan summer: sunshine, a little breeze and heat that makes you look for shade.'], ['Καλά που έχει δροσιά εδώ μέσα.', 'Good thing it is cool in here.']] },
+  { id: 'hr-rain', when: 'rain', say: [['Στην Κρήτη τη βροχή την έχουμε ανάγκη. Όταν όμως πέφτει όλη μαζί, θωρείς τους δρόμους να γεμίζουν νερά.', 'In Crete we need the rain. But when it falls all at once, you see the streets fill with water.'], ['Σήμερα δρόμοι με προσοχή και λίγη υπομονή.', 'Today, careful driving and a little patience.']] },
+  { id: 'hr-night', when: 'night', say: [['Τέτοια ώρα, εδά, το ενετικό λιμάνι είναι όμορφο. Οι Κούλες φωτισμένες, η θάλασσα ήσυχη.', 'At this hour, now, the Venetian Harbour is beautiful. Koules lit up, the sea calm.']] },
+  { id: 'hr-heat', when: (c) => c.hot && c.rain < 0.05, say: [['Κρητικό καλοκαίρι: λιακάδα, αεράκι και ζέστη που σε κάνει να γυρεύεις σκιά.', 'Cretan summer: sunshine, a little breeze and heat that makes you look for shade.'], ['Καλά που έχει δροσιά εδώ μέσα.', 'Good thing it is cool in here.']] },
   // ---- when passing a place everybody knows
-  { id: 'hr-n-knossos', near: ['Knossos', 550], say: [['Αυτός είναι ο δρόμος για την Κνωσό. Κάθε τουρίστας θέλει να δει τον λαβύρινθο του Μινώταυρου.', 'This is the road to Knossos. Every visitor wants to see the Minotaur’s labyrinth.'], ['Οι Μινωίτες είχαν αποχετεύσεις αιώνες πριν από εμάς. Εμείς ακόμα διορθώνουμε τα φρεάτια.', 'The Minoans had drains centuries before us. We are still fixing our manholes.']] },
-  { id: 'hr-n-lions', near: ['the Morosini Fountain', 240], say: [['Στα Λιοντάρια δίνει ραντεβού όλη η πόλη. Το σιντριβάνι είναι από τα χρόνια των Ενετών.', 'The whole city meets at the Lions. The fountain is from Venetian times.'], ['Άμα δεν βρεις τον άλλο εκεί, φταίει η τύχη.', 'If you cannot find the other person there, blame luck.']] },
-  { id: 'hr-n-museum', near: ['the Archaeological Museum', 240], say: [['Στο Αρχαιολογικό Μουσείο φυλάνε τον μινωικό πολιτισμό. Ο Δίσκος της Φαιστού είναι μέσα.', 'The Archaeological Museum keeps the Minoan civilisation. The Phaistos Disc is inside.'], ['Βγαίνεις από εκεί και σε πιάνει δέος, και λίγη τύψη που δεν θυμάσαι ιστορία.', 'You come out in awe, and a little guilty that you do not remember any history.']] },
+  { id: 'hr-n-knossos', near: ['Knossos', 550], say: [['Αυτός είναι ο δρόμος για την Κνωσό. Κάθε τουρίστας θέλει να θωρήσει τον λαβύρινθο του Μινώταυρου.', 'This is the road to Knossos. Every visitor wants to see the Minotaur’s labyrinth.'], ['Οι Μινωίτες είχαν αποχετεύσεις αιώνες πριν από εμάς. Εμείς ακόμα διορθώνουμε τα φρεάτια.', 'The Minoans had drains centuries before us. We are still fixing our manholes.']] },
+  { id: 'hr-n-lions', near: ['the Morosini Fountain', 240], say: [['Στα Λιοντάρια δίνει ραντεβού όλη η πόλη. Το σιντριβάνι επαέ είναι από τα χρόνια των Ενετών.', 'The whole city meets at the Lions. The fountain here is from Venetian times.'], ['Άμα δεν βρεις τον άλλο εκεί, φταίει η τύχη.', 'If you cannot find the other person there, blame luck.']] },
+  { id: 'hr-n-museum', near: ['the Archaeological Museum', 240], say: [['Στο Αρχαιολογικό Μουσείο φυλάνε τον μινωικό πολιτισμό. Τον Δίσκο της Φαιστού τον θωρείς μέσα.', 'The Archaeological Museum keeps the Minoan civilisation. You can see the Phaistos Disc inside.'], ['Βγαίνεις από εκεί και σε πιάνει δέος, και λίγη τύψη που δεν θυμάσαι ιστορία.', 'You come out in awe, and a little guilty that you do not remember any history.']] },
   { id: 'hr-n-market', near: ['the Central Market', 220], say: [['Η Κεντρική Αγορά είναι στην οδό 1866. Ψάρια, τυριά, μέλι, ρακή, απ’ όλα έχει ο μπαξές.', 'The Central Market is on 1866 Street. Fish, cheese, honey, raki, it has the lot.'], ['Πάρε ένα κομμάτι τυρί και λίγο μέλι, δεν θα το μετανιώσεις.', 'Buy a piece of cheese and a little honey, you will not regret it.']] },
-  { id: 'hr-n-walls', near: ['the Venetian Walls', 300], say: [['Τα Ενετικά Τείχη ζώνουν όλη την παλιά πόλη. Τα έχτισαν οι Ενετοί και στέκουν ακόμα.', 'The Venetian Walls ring the whole old town. The Venetians built them and they still stand.'], ['Το βράδυ γίνονται το πιο ωραίο σημείο για βόλτα.', 'In the evening they become the nicest place for a walk.']] },
-  { id: 'hr-n-loggia', near: ['the Venetian Loggia', 180], say: [['Η Λότζια είναι από τα πιο όμορφα ενετικά κτίρια της πόλης. Στα χρόνια των Ενετών ήταν το αρχονταρίκι τους.', 'The Loggia is one of the most beautiful Venetian buildings in the city. In Venetian times it was their meeting hall.'], ['Σήμερα τη βλέπεις περνώντας για την αγορά.', 'Today you see it as you walk through to the market.']] },
-  { id: 'hr-n-harbour', near: ['the Venetian Harbour', 200], say: [['Το ενετικό λιμάνι είναι η καρδιά της πόλης. Τα βράδια γεμίζει τραπέζια και φώτα.', 'The Venetian Harbour is the heart of the city. In the evenings it fills with tables and lights.'], ['Στην είσοδο δεσπόζουν οι Κούλες, και δίπλα είναι τα Ενετικά Νεώρια.', 'At the entrance stands Koules Fortress, and next to it are the Venetian Shipyards.']] },
-  { id: 'hr-n-koules', near: ['Koules Fortress', 200], say: [['Οι Κούλες φυλάνε το λιμάνι από τα χρόνια των Ενετών. Πέτρα πάνω στην πέτρα, και η θάλασσα γύρω.', 'Koules has guarded the harbour since Venetian times. Stone on stone, with the sea all around.'], ['Το βράδυ, με τα φώτα, είναι η πιο ωραία φωτογραφία της πόλης.', 'At night, lit up, it is the best photograph in the city.']] },
-  { id: 'hr-n-minas', near: ['Agios Minas Cathedral', 200], say: [['Ο Άγιος Μηνάς είναι ο πολιούχος του Ηρακλείου. Η μεγάλη εκκλησία δεσπόζει στο κέντρο.', 'Agios Minas is the patron saint of Heraklion. The great cathedral stands over the centre.'], ['Στις 11 Νοεμβρίου γιορτάζει όλη η πόλη.', 'On 11 November the whole city celebrates.']] },
-  { id: 'hr-n-eleftherias', near: ['Eleftherias Square', 200], say: [['Η Πλατεία Ελευθερίας είναι το πέρασμα από το λιμάνι στην πόλη.', 'Eleftherias Square is the gateway from the port into the city.'], ['Εδώ βγαίνει ο κόσμος για καφέ και βόλτα, ειδικά τα βράδια.', 'This is where people come for coffee and a walk, especially in the evening.']] },
-  { id: 'hr-n-neoria', near: ['the Venetian Shipyards', 220], say: [['Τα Ενετικά Νεώρια ήταν τα καρνάγια της πόλης στα χρόνια των Ενετών. Εδώ επισκεύαζαν τα καράβια τους.', 'The Venetian Shipyards were the city’s boatyards in Venetian times. Here they repaired their ships.'], ['Στέκουν ακόμα δίπλα στο νερό, και θυμίζουν άλλες εποχές.', 'They still stand by the water, recalling other times.']] },
-  { id: 'hr-n-kazantzakis', near: ['the grave of Nikos Kazantzakis', 260], say: [['Ο Νίκος Καζαντζάκης είναι θαμμένος στον Μαρτινέγκο, πάνω στα τείχη.', 'Nikos Kazantzakis is buried at Martinengo, on the walls.'], ['Στην πλάκα γράφει: «Δεν ελπίζω τίποτα, δεν φοβούμαι τίποτα, είμαι λεύτερος».', 'On the stone it says: “I hope for nothing, I fear nothing, I am free.”']] },
+  { id: 'hr-n-walls', near: ['the Venetian Walls', 300], say: [['Τα Ενετικά Τείχη ζώνουν όλη την παλιά πόλη. Τα έχτισαν οι Ενετοί και στέκουν ακόμα.', 'The Venetian Walls ring the whole old town. The Venetians built them and they still stand.'], ['Το βράδυ τα θωρείς φωτισμένα και γίνονται το πιο ωραίο σημείο για βόλτα.', 'In the evening you see them lit up and they become the nicest place for a walk.']] },
+  { id: 'hr-n-loggia', near: ['the Venetian Loggia', 180], say: [['Η Λότζια είναι από τα πιο όμορφα ενετικά κτίρια της πόλης. Στα χρόνια των Ενετών ήταν το αρχονταρίκι τους.', 'The Loggia is one of the most beautiful Venetian buildings in the city. In Venetian times it was their meeting hall.'], ['Σήμερα τη θωρείς περνώντας για την αγορά.', 'Today you see it as you walk through to the market.']] },
+  { id: 'hr-n-harbour', near: ['the Venetian Harbour', 200], say: [['Το ενετικό λιμάνι είναι η καρδιά της πόλης. Τα βράδια το θωρείς γεμάτο τραπέζια και φώτα.', 'The Venetian Harbour is the heart of the city. In the evenings you see it full of tables and lights.'], ['Στην είσοδο δεσπόζουν οι Κούλες, και δίπλα είναι τα Ενετικά Νεώρια.', 'At the entrance stands Koules Fortress, and next to it are the Venetian Shipyards.']] },
+  { id: 'hr-n-koules', near: ['Koules Fortress', 200], say: [['Οι Κούλες φυλάνε το λιμάνι από τα χρόνια των Ενετών. Τις θωρείς από όλη την πόλη.', 'Koules has guarded the harbour since Venetian times. You can see it from all over the city.'], ['Το βράδυ, με τα φώτα, είναι η πιο ωραία φωτογραφία της πόλης.', 'At night, lit up, it is the best photograph in the city.']] },
+  { id: 'hr-n-minas', near: ['Agios Minas Cathedral', 200], say: [['Ο Άγιος Μηνάς είναι ο πολιούχος του Ηρακλείου. Η μεγάλη εκκλησία δεσπόζει στο κέντρο, τη θωρείς από παντού.', 'Agios Minas is the patron saint of Heraklion. The great cathedral stands over the centre, you can see it from everywhere.'], ['Στις 11 Νοεμβρίου γιορτάζει όλη η πόλη.', 'On 11 November the whole city celebrates.']] },
+  { id: 'hr-n-eleftherias', near: ['Eleftherias Square', 200], say: [['Η Πλατεία Ελευθερίας είναι το πέρασμα από το λιμάνι στην πόλη.', 'Eleftherias Square is the gateway from the port into the city.'], ['Επαέ βγαίνει ο κόσμος για καφέ και βόλτα, ειδικά τα βράδια.', 'This is where people come for coffee and a walk, especially in the evening.']] },
+  { id: 'hr-n-neoria', near: ['the Venetian Shipyards', 220], say: [['Τα Ενετικά Νεώρια ήταν τα καρνάγια της πόλης στα χρόνια των Ενετών. Επαέ επισκεύαζαν τα καράβια τους.', 'The Venetian Shipyards were the city’s boatyards in Venetian times. Here they repaired their ships.'], ['Στέκουν ακόμα δίπλα στο νερό, και θυμίζουν άλλες εποχές.', 'They still stand by the water, recalling other times.']] },
+  { id: 'hr-n-kazantzakis', near: ['the grave of Nikos Kazantzakis', 260], say: [['Ο Νίκος Καζαντζάκης είναι θαμμένος επαέ πάνω στα τείχη, στον Μαρτινέγκο.', 'Nikos Kazantzakis is buried here on the walls, at Martinengo.'], ['Στην πλάκα γράφει: «Δεν ελπίζω τίποτα, δεν φοβούμαι τίποτα, είμαι λεύτερος».', 'On the stone it says: “I hope for nothing, I fear nothing, I am free.”']] },
   // ---- more of the city and its words
   { id: 'hr-village', say: [['Πολλοί από εμάς έχουμε χωριό. Τα καλοκαίρια γυρνάμε στους παππούδες και στις γιαγιάδες.', 'Many of us have a village. In summer we go back to the grandparents.'], ['Στο χωριό θα σου πούνε «εδά έρχομαι» και θα περιμένεις μισή ώρα.', 'In the village they will tell you “I am coming now” and you will wait half an hour.']] },
   { id: 'hr-cretan-words', say: [['Εδώ λέμε «όπα» όταν μας ξαφνιάζει κάτι, και «εντάξει» όταν συμφωνούμε. Είναι κρητικά και δεν τα αλλάζουμε.', 'Here we say “opa” when something surprises us, and “endaxi” when we agree. They are Cretan and we do not change them.'], ['Όταν σε ρωτάνε πώς σε λένε, λες «με λένε…». Όταν σε βιάζουν, λες «όπα, με λες…».', 'When somebody asks your name, you say “me lene…” — they call me. When they hurry you, you say “opa, me les…” — you tell me.']] },
-  { id: 'hr-n-titos', near: ['Agios Titos church', 220], say: [['Ο Άγιος Τίτος είναι ο πολιούχος της Κρήτης. Η εκκλησία είναι στην οδό 25ης Αυγούστου, και μέσα φυλάγεται η τιμία κεφαλή του.', 'Agios Titos is the patron saint of Crete. The church is on 25is Avgoustou street, and his relic is kept inside.'], ['Η πόλη τον γιορτάζει κάθε χρόνο, και η εκκλησία γεμίζει κόσμο.', 'The city celebrates him every year, and the church fills with people.']] },
-  { id: 'hr-n-bembo', near: ['the Bembo Fountain', 180], say: [['Η Κρήνη Μπέμπο είναι η παλιότερη βρύση της πόλης. Την έφτιαξε ο Ενετός διοικητής Μπέμπο τον 16ο αιώνα.', 'The Bembo Fountain is the oldest fountain in the city. The Venetian governor Bembo built it in the 16th century.'], ['Στη μέση έχει ένα άγαλμα χωρίς κεφάλι. Κανείς δεν θυμάται ποιανού ήταν.', 'In the middle there is a headless statue. Nobody remembers whose it was.']] },
+  { id: 'hr-n-titos', near: ['Agios Titos church', 220], say: [['Ο Άγιος Τίτος είναι ο πολιούχος της Κρήτης. Η εκκλησία είναι επαέ στην οδό 25ης Αυγούστου, και μέσα φυλάγεται η τιμία κεφαλή του.', 'Agios Titos is the patron saint of Crete. The church is here on 25is Avgoustou street, and his relic is kept inside.'], ['Η πόλη τον γιορτάζει κάθε χρόνο, και η εκκλησία γεμίζει κόσμο.', 'The city celebrates him every year, and the church fills with people.']] },
+  { id: 'hr-n-bembo', near: ['the Bembo Fountain', 180], say: [['Η Κρήνη Μπέμπο είναι η παλιότερη βρύση της πόλης. Τη θωρείς ακόμα στην πλατεία. Την έφτιαξε ο Ενετός διοικητής Μπέμπο τον 16ο αιώνα.', 'The Bembo Fountain is the oldest fountain in the city. You can still see it in the square. The Venetian governor Bembo built it in the 16th century.'], ['Στη μέση έχει ένα άγαλμα χωρίς κεφάλι. Κανείς δεν θυμάται ποιανού ήταν.', 'In the middle there is a headless statue. Nobody remembers whose it was.']] },
 ];
 const tourist = [
-  { id: 'hr-t1', say: [['Πάμε αύριο στην Κνωσό. Εκεί ήταν στ’ αλήθεια ο Μινώταυρος;', 'We are going to Knossos tomorrow. Was the Minotaur really there?']], ask: [
+  { id: 'hr-t1', say: [['Πάμε αύριο στην Κνωσό. Εκεί ήταν στ’ αλήθεια ο Μινώταυρος; Όλοι εδά λένε «όπα», ακόμα κι ο ταξιτζής.', 'We are going to Knossos tomorrow. Was the Minotaur really there? Everyone here says “opa”, even the taxi driver.']], ask: [
     [['Λένε πως ναι. Στον λαβύρινθο.', 'They say so. In the labyrinth.'], [['Ελπίζω να βρούμε την έξοδο.', 'I hope we find the way out.']], 1],
     [['Όχι, εκεί ήταν το γραφείο του.', 'No, that was his office.'], [['Χα! Τότε μάλλον τον ξέρετε.', 'Ha! Then you must have known him.']], 1]] },
-  { id: 'hr-t2', say: [['Είδα τον Δίσκο της Φαιστού στο μουσείο. Κανείς δεν τον έχει διαβάσει ακόμα;', 'I saw the Phaistos Disc in the museum. Nobody has read it yet?']], ask: [
+  { id: 'hr-t2', say: [['Είδα τον Δίσκο της Φαιστού στο μουσείο. Κανείς δεν τον έχει διαβάσει ακόμα; Ένας κύριος εκεί είπε «όπα» όταν ακούμπησα το τζάμι.', 'I saw the Phaistos Disc in the museum. Nobody has read it yet? A man there said “opa” when I touched the glass.']], ask: [
     [['Όχι ακόμα. Είναι ακόμα μυστήριο.', 'Not yet. It is still a mystery.'], [['Κι όμως, είναι τόσο διάσημος.', 'And yet it is so famous.']], 1],
     [['Εγώ τον διαβάζω κάθε βράδυ.', 'I read it every night.'], [['Χα! Να σας φέρω κι άλλους να μεταφράσετε.', 'Ha! I will bring you more to translate.']], 1]] },
-  { id: 'hr-t3', say: [['Χθες το βράδυ φάγαμε στο ενετικό λιμάνι. Όλα ήταν υπέροχα.', 'Last night we ate at the Venetian Harbour. Everything was wonderful.'], ['Και στο τέλος μας κέρασαν ένα ποτηράκι ρακή.', 'And at the end they treated us to a little glass of raki.']] },
-  { id: 'hr-t4', say: [['Αύριο λέμε για παραλία. Αμμουδάρα ή Καρτερός;', 'Tomorrow we are thinking of the beach. Ammoudara or Karteros?']], ask: [
+  { id: 'hr-t3', say: [['Χθες το βράδυ φάγαμε στο ενετικό λιμάνι. Όλα ήταν υπέροχα. Ο σερβιτόρος έλεγε «όπα» κάθε φορά που έφερνε πιάτο.', 'Last night we ate at the Venetian Harbour. Everything was wonderful. The waiter kept saying “opa” every time he brought a plate.'], ['Και στο τέλος μας κέρασαν ένα ποτηράκι τσικουδιά.', 'And at the end they treated us to a little glass of tsikoudia.']] },
+  { id: 'hr-t4', say: [['Αύριο λέμε για παραλία. Αμμουδάρα ή Καρτερός; Θέλουμε να πάμε γλήγορα!', 'Tomorrow we are thinking of the beach. Ammoudara or Karteros? We want to go quickly — “gligora”!']], ask: [
     [['Αμμουδάρα. Μεγάλη αμμουδιά, και δίπλα στην πόλη.', 'Ammoudara. Long sandy beach, and close to the city.'], [['Τέλεια. Και μετά πάμε για ψάρι;', 'Perfect. And afterwards we go for fish?']], 1],
     [['Καρτερός. Και μετά μπορείτε να συνεχίσετε προς Μάλια.', 'Karteros. And afterwards you can go on towards Malia.'], [['Ωραία. Φαίνεται να ξέρετε τα κατατόπια.', 'Nice. You seem to know the place.']], 0]] },
-  { id: 'hr-t5', say: [['Φτάσαμε με το κρουαζιερόπλοιο και έχουμε λίγες ώρες. Τι προλαβαίνουμε;', 'We arrived on a cruise ship and only have a few hours. What can we fit in?']], ask: [
+  { id: 'hr-t5', say: [['Φτάσαμε με το κρουαζιερόπλοιο και έχουμε λίγες ώρες. Τι προλαβαίνουμε; Και γιατί όλοι λένε «εδά»;', 'We arrived on a cruise ship and only have a few hours. What can we fit in? And why does everyone say “edha”?']], ask: [
     [['Μουσείο και βόλτα στο ενετικό λιμάνι. Προλαβαίνετε άνετα.', 'The museum and a walk around the Venetian Harbour. You can easily fit those in.'], [['Τέλεια, ξεκινάμε από το μουσείο.', 'Great, we start with the museum.']], 1],
     [['Κνωσό και μετά σουβλάκι. Τα υπόλοιπα στην επόμενη επίσκεψη.', 'Knossos and then a souvlaki. The rest on your next visit.'], [['Χαχα, καλή ιδέα. Πάμε Κνωσό.', 'Haha, good idea. Let us go to Knossos.']], 1]] },
 ];
@@ -176,8 +240,8 @@ const hers = {};
 
 /** On the receipt, instead of the shared ones of the same kind. */
 const remarks = {
-  tour: ['Είδα όλο το Ηράκλειο. Δεν το είχα ζητήσει.', 'Στην Κνωσό δεν πήγαμε. Παντού αλλού, ναι.'],
-  bump: ['Μικροζημιές. Για την Καλοκαιρινού το λες και προσοχή.', 'Κάτι χτυπήσαμε. Δεν κατεβήκαμε να δούμε.'],
+  tour: ['Θώρησα όλο το Ηράκλειο. Δεν το είχα ζητήσει.', 'Στην Κνωσό δεν πήγαμε. Παντού αλλού, ναι.'],
+  bump: ['Μικροζημιές, όπα. Για την Καλοκαιρινού το λες και προσοχή.', 'Κάτι χτυπήσαμε. Δεν κατεβήκαμε να θωρήσουμε.'],
 };
 
 /** What the last rank knows. */
