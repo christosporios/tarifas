@@ -4,8 +4,8 @@ import { sql } from 'drizzle-orm';
 import { FIRST } from '../src/cities/signs.js';
 import { rows } from './db';
 
-/** online, waiting: the most of each, not always in the same minute. full: both of them in the minute that had the most of the two together. */
-export type Moment = { from: number; to: number; online: number; waiting: number; full: { online: number; waiting: number } };
+/** online, waiting: the most of each, not always in the same minute. full: both of them in the minute that had the most of the two together, and paid: how many of those who drove then did so with a code. */
+export type Moment = { from: number; to: number; online: number; waiting: number; full: { online: number; waiting: number; paid: number } };
 export type Span = [from: number, to: number];
 const MIN = 60_000;
 /** Days to look back, and minutes to a column. */
@@ -44,9 +44,9 @@ export const about = (what: 'crowd' | 'afar' | 'box', city: string) => (city ===
 export async function history(days: Range, city: string = FIRST): Promise<{ list: Moment[]; since: number | null }> {
   const { start, step, n } = stretch(days), from = new Date(start).toISOString();
   const [noted, driving, waited, first] = await Promise.all([
-    rows<{ i: number; online: number; waiting: number; both: number; drove: number }>(sql`
+    rows<{ i: number; online: number; waiting: number; both: number; drove: number; paid: number }>(sql`
       select floor((extract(epoch from at) * 1000 - ${start}::float8) / ${step}::float8)::int as i, max(free + paid)::int as online, max(waiting)::int as waiting,
-        (max(array[free + paid + waiting, free + paid]))[1]::int as both, (max(array[free + paid + waiting, free + paid]))[2]::int as drove from ${about('crowd', city)} where at >= ${from}::timestamptz group by 1`),
+        (max(array[free + paid + waiting, free + paid, paid]))[1]::int as both, (max(array[free + paid + waiting, free + paid, paid]))[2]::int as drove, (max(array[free + paid + waiting, free + paid, paid]))[3]::int as paid from ${about('crowd', city)} where at >= ${from}::timestamptz group by 1`),
     rows<{ a: number; b: number }>(sql`
       select (extract(epoch from started_at) * 1000)::float8 as a, (extract(epoch from seen_at) * 1000)::float8 as b from sessions
       where city = ${city} and seen_at > ${from}::timestamptz and started_at < coalesce((select min(at) from ${about('crowd', city)}), now()) + interval '6 hours'`),
@@ -59,7 +59,7 @@ export async function history(days: Range, city: string = FIRST): Promise<{ list
     since: first[0]?.at ?? null,
     list: online.map((o, i) => {
       const s = seen.get(i), most = { online: s?.online ?? o, waiting: s?.waiting ?? waiting[i] };
-      return { from: start + i * step, to: start + (i + 1) * step, ...most, full: s ? { online: s.drove, waiting: s.both - s.drove } : most };
+      return { from: start + i * step, to: start + (i + 1) * step, ...most, full: s ? { online: s.drove, waiting: s.both - s.drove, paid: s.paid } : { ...most, paid: 0 } };
     }),
   };
 }

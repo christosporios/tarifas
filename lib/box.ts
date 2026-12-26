@@ -140,16 +140,26 @@ export type Copy = { at?: number; mb?: number; trouble?: string };
 export const copied = async (): Promise<Copy> => (await rows<{ value: Copy }>(sql`select value from settings where key = 'backup'`))[0]?.value ?? {};
 /** Percent. */
 export const full = (used: number, of: number) => (of ? Math.round((used / of) * 100) : 0);
-/** What somebody should look at, in words. Nothing to say: all is well. A new version that the machine has to build itself keeps both processors busy for a few minutes, which is no reason to worry. */
-export function worries(b: Box, { cpu, busy, late: stood }: Pick<Lately, 'cpu' | 'busy' | 'late'>, { at, trouble }: Copy): string[] {
-  const late = Date.now() - (at || 0) > 36 * 3600e3, memory = full(b.memory, b.memoryOf), disk = full(b.disk, b.diskOf);
+/** What is short, each only if it is: memory, swap and disk in percent, the processors and the city server in percent of the last 15 minutes, the longest standstill of that time in milliseconds, and how many hours old the last copy of the database is (-1: there is none). */
+export type Ails = Partial<Record<'memory' | 'swap' | 'disk' | 'cpu' | 'busy' | 'stood' | 'copy', number>>;
+export function ails(b: Box, { cpu, busy, late: stood }: Pick<Lately, 'cpu' | 'busy' | 'late'>, { at }: Copy): Ails {
+  const memory = full(b.memory, b.memoryOf), swap = full(b.swap, b.swapOf), disk = full(b.disk, b.diskOf), late = Date.now() - (at || 0) > 36 * 3600e3;
+  return {
+    ...(memory >= 85 && { memory }), ...(swap >= 50 && { swap }), ...(disk >= 80 && { disk }),
+    ...(cpu !== null && cpu >= 0.75 && { cpu: Math.round(cpu * 100) }), ...(busy !== null && busy >= 0.85 && { busy: Math.round(busy * 100) }), ...(stood !== null && stood >= 1000 && { stood }),
+    ...(late && { copy: at ? Math.round((Date.now() - at) / 3600e3) : -1 }),
+  };
+}
+/** The same in words. Nothing to say: all is well. A new version that the machine has to build itself keeps both processors busy for a few minutes, which is no reason to worry. */
+export function worries(b: Box, last: Pick<Lately, 'cpu' | 'busy' | 'late'>, copy: Copy): string[] {
+  const a = ails(b, last, copy);
   return [
-    ...(memory >= 85 ? [`memory is ${memory}% full`] : []),
-    ...(full(b.swap, b.swapOf) >= 50 ? [`${full(b.swap, b.swapOf)}% of the swap is in use: memory is short`] : []),
-    ...(disk >= 80 ? [`the disk is ${disk}% full`] : []),
-    ...(cpu !== null && cpu >= 0.75 ? [`the processors were ${Math.round(cpu * 100)}% busy over the last 15 minutes`] : []),
-    ...(busy !== null && busy >= 0.85 ? [`the city server was at work ${Math.round(busy * 100)}% of the last 15 minutes: at 100% it no longer keeps up`] : []),
-    ...(stood !== null && stood >= 1000 ? [`all other cabs and cars stood still for ${(stood / 1000).toFixed(1)} s at some moment of the last 15 minutes`] : []),
-    ...(late ? [`${at ? `the last copy of the database outside this machine is ${Math.round((Date.now() - at) / 3600e3)} hours old` : 'there is no copy of the database outside this machine'}${trouble ? `: ${trouble}` : ''}`] : []),
+    ...(a.memory ? [`memory is ${a.memory}% full`] : []),
+    ...(a.swap ? [`${a.swap}% of the swap is in use: memory is short`] : []),
+    ...(a.disk ? [`the disk is ${a.disk}% full`] : []),
+    ...(a.cpu ? [`the processors were ${a.cpu}% busy over the last 15 minutes`] : []),
+    ...(a.busy ? [`the city server was at work ${a.busy}% of the last 15 minutes: at 100% it no longer keeps up`] : []),
+    ...(a.stood ? [`all other cabs and cars stood still for ${(a.stood / 1000).toFixed(1)} s at some moment of the last 15 minutes`] : []),
+    ...(a.copy ? [`${a.copy > 0 ? `the last copy of the database outside this machine is ${a.copy} hours old` : 'there is no copy of the database outside this machine'}${copy.trouble ? `: ${copy.trouble}` : ''}`] : []),
   ];
 }
