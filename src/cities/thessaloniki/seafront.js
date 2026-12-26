@@ -8,7 +8,7 @@ import { BENCHES, MIDDLE, ONWARD } from './seafront-plan.js';
 
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;
 const PLAIN = 0, SLATS = 13, WALK = 1, PED = 2, GROUND = 8, SCOOTER = 0, BENCH = 5, BIN = 7;
-const WHITE = 0xf2f1ea, STONE = 0xc2baa8, IRON = 0x1f2224, ORANGE = 0xd8541c;
+const WHITE = 0xf2f1ea, STONE = 0xc2baa8, IRON = 0x1f2224, ORANGE = 0xd8541c, YELLOW = 0xf2b013;
 /** Metres from the line in the middle of the street: where the paving of the quay begins and ends (under the kerb, and past the edge), the bicycle path, the benches and the bins. */
 export const PAVED = [3.2, 14], CYCLE = 6.75, SEATS = 8.75, BINS = 5.35;
 /** How far along the street the quay goes, and the posts. */
@@ -113,20 +113,21 @@ export function build(P, i, j, H, fine, edge = []) {
   if (!near(ox, oz)) return { glows, spots };
   const spot = (x, z, up) => [x - ox, H(x, z) + KERB + up, z - oz];
   /** Paint from a to b, wide to both sides. */
-  const paint = ([ax, az], [bx, bz], wide, up = 0.014) => {
+  const paint = ([ax, az], [bx, bz], wide, up = 0.014, colour = WHITE) => {
     const l = hyp(bx - ax, bz - az) || 1, x = (-(bz - az) / l) * wide, z = ((bx - ax) / l) * wide;
-    P.quad(spot(ax + x, az + z, up), spot(bx + x, bz + z, up), spot(bx - x, bz - z, up), spot(ax - x, az - z, up), [0, 1, 0], PLAIN, WHITE);
+    P.quad(spot(ax + x, az + z, up), spot(bx + x, bz + z, up), spot(bx - x, bz - z, up), spot(ax - x, az - z, up), [0, 1, 0], PLAIN, colour);
   };
   for (const [q, { a, b, l, d, from }] of PATH.entries()) {
     const p = (u, v) => [a[0] + d[0] * u - d[1] * v, a[1] + d[1] * u + d[0] * v], mine = (u) => here(...p(u, 0), ox, oz);
+    const line = from < 1040 ? YELLOW : WHITE; // on the old quay as they were while the bicycles had a lane of the street
     /** Both sides of it meet at the corners. */
     const n = Math.ceil(l / 8), [m0, m1] = [q - 1, q + 1].map((k) => { const e = PATH[k]?.d || d, x = d[0] + e[0], y = d[1] + e[1], f = 2 / (x * x + y * y); return [-y * f, x * f]; });
     const side = (t, v) => [a[0] + (b[0] - a[0]) * t + (m0[0] * (1 - t) + m1[0] * t) * v, a[1] + (b[1] - a[1]) * t + (m0[1] * (1 - t) + m1[1] * t) * v];
-    for (let k = 0; k < n; k++) if (mine(((k + 0.5) * l) / n)) for (const v of [-HALF, HALF]) paint(side(k / n, v), side((k + 1) / n, v), 0.06);
-    for (let u = Math.ceil(from / 3) * 3 - from; u < l - 1; u += 3) if (mine(u)) paint(p(u, 0), p(u + 1, 0), 0.05);
+    for (let k = 0; k < n; k++) if (mine(((k + 0.5) * l) / n)) for (const v of [-HALF, HALF]) paint(side(k / n, v), side((k + 1) / n, v), 0.075, 0.014, line);
+    for (let u = Math.ceil(from / 3) * 3 - from; u < l - 1; u += 3) if (mine(u)) paint(p(u, 0), p(u + 1, 0), 0.06, 0.014, line);
     if (fine) for (let u = Math.ceil(from / 38) * 38 - from; u < l - 1; u += 38) if (mine(u)) for (const [half, way] of [[0.5, 1], [-0.5, -1]]) for (const stroke of BICYCLE) for (let k = 1; k < stroke.length; k++) {
       const [v0, u0] = stroke[k - 1], [v1, u1] = stroke[k];
-      paint(p(u + u0 * way, half + v0 * way), p(u + u1 * way, half + v1 * way), 0.032, 0.016);
+      paint(p(u + u0 * way, half + v0 * way), p(u + u1 * way, half + v1 * way), 0.036, 0.016);
     }
   }
   // the edge of the water: stone and bollards on the old quay, planks behind a lip of concrete on the new one
