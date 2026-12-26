@@ -28,7 +28,8 @@ import { middle, spared } from './middle.mjs';
 import { unmapped } from './unmapped.mjs';
 import { greenery, infill, kindAt } from './infill.mjs';
 import { churches } from './churches.mjs';
-import { signs } from './signs.mjs';
+import { signs, SPEED } from './signs.mjs';
+import { delta, forWorker, onRamp } from './delta.mjs';
 import { corners } from './kiosks.mjs';
 import { segDist, walls } from './cemetery.mjs';
 import { PLACE } from './cities/index.mjs';
@@ -476,6 +477,7 @@ if (SEA) {
   const tied = new Set(edges.filter((e) => e.i < old || e.cls <= 2 || near.has(e) || e.bus || e.wire || /^(?!no$)./.test(e.tags.bridge || e.tags.tunnel || '') || +e.tags.layer || (SOUTH && (!e.pts.every((p) => S.isOurs(...p)) || (e.cls === 6 && e.pts.every((p) => quarter(...p) === PORT))))));
   const moved = middle({ nodes: gNodes, edges, houses: buildings, inside: insideBuilding, lines, still: (e) => tied.has(e), held: (i) => SOUTH && i < base.nodes.length });
   for (const e of edges) if (!tied.has(e)) fit(e, true);
+  log('forks of the coast road', delta(edges, gNodes, (e) => names[e.name][0]).length);
   log('streets moved to the middle', moved.size, 'of', edges.length - old);
   const drawn = SOUTH ? S.drawn : (x, z) => made(...chunkOf(x, z));
   for (const e of edges) e.out = !e.wasMain && !e.pts.every((p) => drawn(...p));
@@ -544,7 +546,7 @@ for (const el of els.values()) {
   if (!kind || seenName.has(t.name)) continue;
   const p = el.type === 'node' ? P(el) : el.geometry ? P(el.geometry[0]) : null;
   if (!p || !inTown(...p)) continue;
-  const n = nearestEdge(p[0], p[1], 90, (e) => e.main && !e.fast && e.cls < 6 && e.name);
+  const street = (e) => e.main && !e.fast && e.cls < 6 && e.name, n = nearestEdge(p[0], p[1], 90, street) || (nearestEdge(p[0], p[1], 90, (e) => e.verge && e.name) && nearestEdge(p[0], p[1], 200, street)); // the Opera is beside a ramp of the coast road: nobody gets out there
   if (!n) continue;
   seenName.add(t.name);
   landmarks.push([t.name, t['name:en'] || '', kind, n.e.name, Math.round(n.x * 10), Math.round(n.z * 10), n.e.i, ...(SEA ? [townOf(p)] : [])]);
@@ -757,8 +759,8 @@ for (const e of edges) {
   const a = gNodes[e.a], b = gNodes[e.b];
   bin(...bbOf(e.pts), 'edges', {
     i: e.i, pts: e.pts, cls: e.cls, hw: e.hw, walk: e.walk, one: e.one, lanes: e.lanes, len: e.len, gap: e.gap, park: e.park,
-    ta: trim(a), tb: trim(b), sa: +(a.sig && a.deg > 2), sb: +(b.sig && b.deg > 2), name: e.name, da: a.deg, db: b.deg, bus: e.bus, wire: e.wire, tree: treeOf(names[e.name][0], e.cls, e.i),
-    ...(e.fast && { fast: true }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' }),
+    ta: e.opens?.[0] ? 0 : trim(a), tb: e.opens?.[1] ? 0 : trim(b), sa: +(a.sig && a.deg > 2), sb: +(b.sig && b.deg > 2), name: e.name, da: a.deg, db: b.deg, bus: e.bus, wire: e.wire, tree: treeOf(names[e.name][0], e.cls, e.i),
+    ...(e.fast && { fast: true }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' }), ...forWorker(e, edges),
   });
 }
 for (const b of buildings) bin(...b.bb, 'buildings', b);
@@ -770,7 +772,8 @@ for (const f of fences) bin(Math.min(f[0], f[2]), Math.min(f[1], f[3]), Math.max
 for (const p of pois) bin(p.x, p.z, p.x, p.z, 'pois', p);
 // on bridges and in underpasses there are no signs, no zebra crossings, and nobody on foot
 const decks = new Decks(nav), raisedAt = (p) => Math.abs(decks.find(p.x, p.z, Math.atan2(p.dz, p.dx))) > LEVEL, raisedNode = (n, id) => n.e.some((e) => Math.abs(liftAt(e, e.a === id ? 0 : e.len)) > LEVEL);
-for (const p of signposts) if (!raisedAt(p)) bin(p.x, p.z, p.x, p.z, 'signposts', p);
+const ramp = onRamp(edges); // these have signs of their own: delta-signs.mjs
+for (const p of signposts) if (!raisedAt(p) && (p.s[0][0] === SPEED || !ramp(p))) bin(p.x, p.z, p.x, p.z, 'signposts', p);
 for (const p of zebras) if (!raisedAt(p)) bin(p.x, p.z, p.x, p.z, 'crossings', p);
 gNodes.forEach((n, id) => {
   if (n.deg < 3 || raisedNode(n, id)) return;

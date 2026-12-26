@@ -11,7 +11,8 @@ export const FONT = 'Commissioner, "Helvetica Neue", Arial, sans-serif'; // --te
 const BROKEN = {
   much: 'Η συσκευή σας δεν τα βγάζει πέρα με τα γραφικά. Κλείστε άλλες καρτέλες και εφαρμογές και ξαναδοκιμάστε, ή παίξτε από υπολογιστή.',
   flat: 'Ο browser σας δεν δείχνει τρισδιάστατα γραφικά. Ανοίξτε την «επιτάχυνση υλικού» (hardware acceleration) στις ρυθμίσεις του και ξαναδοκιμάστε, ή παίξτε από άλλον browser.',
-  spent: 'Το κινητό σας κουράστηκε και πήρε πίσω τα γραφικά. Σε λίγα δευτερόλεπτα ξαναδοκιμάζουμε μόνοι μας.',
+  spent: 'Η συσκευή σας κουράστηκε και πήρε πίσω τα γραφικά. Σε λίγα δευτερόλεπτα ξαναδοκιμάζουμε μόνοι μας.',
+  lost: 'Η συσκευή σας κουράστηκε και πήρε πίσω τα γραφικά. Μείνετε εδώ: γυρίζουν μόνα τους σε λίγο, και κρατάμε τη θέση σας.',
   none: 'Το κινητό σας δεν δίνει γραφικά σε αυτή τη σελίδα. Κλείστε τελείως την εφαρμογή που τη δείχνει, και από τις πρόσφατες, και ξαναμπείτε.',
   shy: 'Ο browser κρύβει από τις σελίδες τι μπορεί η κάρτα γραφικών σας, για να μη σας αναγνωρίζουν. Με όσο μένει, η πόλη δεν ζωγραφίζεται. Παίξτε από άλλον browser, ή κλείστε το privacy.resistFingerprinting στη σελίδα about:config.',
   net: 'Η πόλη δεν φορτώνει. Δείτε αν έχετε σύνδεση και ξαναδοκιμάστε.',
@@ -374,12 +375,18 @@ export class Hud {
     this.root.append(this.df);
     return this.df.children[2];
   }
-  /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all (a phone may only want a moment: spent), or a browser that hides what the card can do, or no city. */
+  /** The game cannot go on. why: too much for the machine, not even the lightest way, or no 3D graphics at all or a browser that hides what the card can do, or no city. */
   broken(why = 'much') {
     // The page may be loaded again as often as one likes, it stays without the card until the whole browser starts anew: on 25 Dec 2026 somebody tried twelve times in ten minutes
-    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p>${why === 'spent' ? '' : '<button class="go">Ξανά</button>'}`), press = b.querySelector('button');
+    const how = why === 'flat' && SYSTEM, b = el('div', 'broken', how ? FLAT(how) : `<p>${BROKEN[why]}</p><button class="go">Ξανά</button>`), press = b.querySelector('button');
     if (press) press.onclick = how ? async () => (press.lastChild.textContent = (await navigator.clipboard?.writeText(how).then(() => true, () => false)) ? 'Αντιγράφηκε' : 'Γράψτε την εσείς') : () => location.reload();
     this.root.append(b);
+  }
+  /** The same for a while, and no button: it goes on by itself, and until then a new page would not have them either. why: spent while the page loads, lost in the middle of a shift, or nothing once that is over. */
+  waits(why) {
+    this.wt?.remove();
+    this.wt = why && el('div', 'broken', `<p>${BROKEN[why]}</p>`);
+    if (why) this.root.append(this.wt);
   }
 }
 
@@ -787,8 +794,8 @@ export class PaperMap {
       g.fillText(t, 16, low);
     };
     if (this.guide?.free && !this.guide.goal && !this.pinned) say('Πατήστε όπου θέλετε να σας πάει το GPS', touch ? 108 : H - 59, PEN);
-    // many wait for themselves to show up on it, because the others do
-    if (!this.guide && !this.here) say('Ο χάρτης δεν δείχνει πού είστε', touch ? 108 : H - 59, '#16150f');
+    // many wait for themselves to show up on it, because the others do. Whoever looks at the one in /admin is not on it
+    if (this.car && !this.guide && !this.here) say('Ο χάρτης δεν δείχνει πού είστε', touch ? 108 : H - 59, '#16150f');
     if (this.known.on.size && this.known.ready) {
       const { n, of } = this.known;
       const many = n === 1 ? 'ένας δρόμος' : `${n} δρόμοι`;
