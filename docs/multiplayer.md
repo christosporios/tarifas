@@ -280,6 +280,7 @@ On the droplet, as root:
 
 - `/srv/game/deploy/up.sh back` returns to the version before, in seconds and without building. Once more, and it is forward again. The next push goes online as usual, so put the mistake right there too. The database stays as it is.
 - `rm /srv/tried && systemctl start follow` tries the newest commit once more: after a failure, or when `/srv/env` changed.
+- `systemctl stop follow; rm -f /srv/game/.git/*.lock; systemctl start follow` if no new version comes at all. It happened on 26 December 2026, after the droplet was switched off to make it larger. Since then `follow` removes such locks by itself (`deploy/follow.conf`).
 - `/srv/game/deploy/up.sh tidy` stops the old web before its hour is over.
 
 `npm run watch -- --url https://www.tarifas.cab --drivers 0 --waiting 0 --secs 600` shows what visitors notice meanwhile: it asks for the page and its files all the time. Without the two zeros it also holds the lines of 20 people who drive and 8 who wait. That is for a copy on another machine: on the real site it would take everybody's licences.
