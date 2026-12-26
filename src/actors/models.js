@@ -16,30 +16,41 @@ export function share(g, to = new THREE.BufferGeometry()) {
   return to;
 }
 
+const BACK = [-0.25, 1.35], ray = new THREE.Raycaster(), both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+/** Where a cat can sleep on a car of this shape: [how far to the front, how high], on the roof and on the bonnet. */
+export const tops = (g) => BACK.map((x) => {
+  ray.set(new THREE.Vector3(x, 3, 0.12), new THREE.Vector3(0, -1, 0));
+  return [x, 3 - (ray.intersectObject(new THREE.Mesh(g, both))[0]?.distance ?? 1.6)];
+});
+
+const UNIT = 8192; // so many steps to a metre in the files
+/** What comes before anything else in the shader: a share of the largest number there is, back to metres; the kind of a part is a number and no share. */
+const READ = `vec3 hub = hubs * ${32767 / UNIT}, surf = vec3(surfs.xy, floor(surfs.z * 255. + .5)); vec2 lines = rows * ${32767 / UNIT};`;
 /** One of these files, read. */
 function open(buf) {
   const n = new DataView(buf).getUint32(0, true), v = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), g = new THREE.BufferGeometry();
   const at = (T, [o, count]) => new T(buf, 4 + n + o, count);
-  const real = (a, scale) => { const out = new Float32Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a[i] / scale; return out; };
+  // The card gets the numbers as small as they are in the file, and the shader makes metres of them (READ). Only the places are made whole here: what draws the shadows reads them as well.
+  // Four bytes, or eight, to a corner and no three or six: Apple's cards take nothing else, and then keep a second copy that fits.
+  const four = (a) => { const out = new a.constructor((a.length / 3) * 4); for (let i = 0, k = 0; i < a.length; k++) (out[k++] = a[i++]), (out[k++] = a[i++]), (out[k++] = a[i++]); return out; };
+  const set = (name, a, size, items = size) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, size), items, 0, true));
   g.setIndex(new THREE.BufferAttribute(at(v.n > 65535 ? Uint32Array : Uint16Array, v.index), 1));
-  // the shader reads metres
-  for (const k of ['position', 'hub']) g.setAttribute(k, new THREE.BufferAttribute(real(at(Int16Array, v[k]), 8192), 3));
-  g.setAttribute('lines', new THREE.BufferAttribute(real(at(Int16Array, v.lines), 8192), 2));
-  g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, v.normal), 3, true));
-  g.setAttribute('color', new THREE.BufferAttribute(at(Uint16Array, v.color), 3, true));
-  const surf = real(at(Uint8Array, v.surf), 255);
-  for (let i = 2; i < surf.length; i += 3) surf[i] = Math.round(surf[i] * 255); // the kind is a number and no share
-  g.setAttribute('surf', new THREE.BufferAttribute(surf, 3));
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(at(Int16Array, v.position), (n) => n / UNIT), 3));
+  set('hubs', four(at(Int16Array, v.hub)), 4, 3);
+  set('rows', at(Int16Array, v.lines).slice(), 2);
+  set('normal', four(at(Int8Array, v.normal)), 4, 3);
+  set('color', four(at(Uint16Array, v.color)), 4, 3);
+  set('surfs', four(at(Uint8Array, v.surf)), 4, 3);
   // once the card has it nobody reads it again, but for how large it is
   g.computeBoundingBox(), g.computeBoundingSphere();
-  for (const a of [g.index, ...Object.values(g.attributes)]) a.onUpload(function () { this.array = null; });
+  for (const a of [g.index, ...Object.values(g.attributes)]) (a.data ?? a).onUpload(function () { this.array = null; });
   return { g, colours: v.colours };
 }
 
 /** A real car as far as it has come. Every mesh of it wears the plainest shape until the one that it is meant to have is here. */
 export class Model {
   constructor(what, { g, colours }) {
-    Object.assign(this, what, { plain: g, paintOf: painter(colours), worn: [], asked: new Set([PLAIN]) });
+    Object.assign(this, what, { plain: g, tops: tops(g).map(([x, y]) => [x, y + 0.025]) /* close to it the finer shapes are a little higher */, paintOf: painter(colours), worn: [], asked: new Set([PLAIN]) });
   }
   /** The shape for a mesh that is to show this version. */
   wear(version) {
@@ -98,9 +109,9 @@ export function coat(mats, sign, SIGNS) {
     s.uniforms.tSign = { value: sign };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 surf; attribute vec3 hub; attribute vec2 lines; attribute vec3 iPaint; attribute vec4 iState;
+        attribute vec3 surfs; attribute vec3 hubs; attribute vec2 rows; attribute vec3 iPaint; attribute vec4 iState;
         varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying vec3 vLin;`)
-      .replace('#include <beginnormal_vertex>', TURNS.normal)
+      .replace('#include <beginnormal_vertex>', READ + TURNS.normal)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
         ${TURNS.wheels}
         if (abs(surf.z - ${KIND.sign}.) < .5) {
