@@ -1,6 +1,7 @@
 // What Christmas is made of: the tree, what hangs across the streets, and a triangle to go with a song. All of it is
 // painted with the material of street.things, so that nothing new has to be compiled.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from './kit.js';
 
 const WARM = 0xffc778, GOLD = 0xffa63a, WHITE = 0xfff1d6, BLUE = 0x7fb4ff, RED = 0xff5a3c, DEEP = 0x3d78ff;
@@ -113,6 +114,9 @@ const figures = {
   },
 };
 
+/** The arm of those that have one: from the post, over the figure, with a stay under it. They are drawn at 0.56 of their size. */
+const arm = (y) => new Kit().tube([0, y, -1.75], [0, y, 0.12], 0.055, 0.045, 0x22201d, { rough: 0.5 }, 6).tube([0, y - 0.62, -1.7], [0, y, -0.95], 0.036, 0.036, 0x22201d, { rough: 0.5 }, 5).box(0.16, 0.16, 0.05, 0, y - 0.08, -1.72, 0x22201d).box(0.13, 0.12, 0.05, 0, y - 0.68, -1.72, 0x22201d).done();
+
 /** What only some cities hang up, made for those that name it (LOOK.life.xmas). */
 const own = {
   /** A chandelier: three rings one below the other, and strings of glass from each to the next. */
@@ -141,6 +145,8 @@ const own = {
     }
     return hook(k, 1).done();
   },
+  /** A ship and a star that hang from an arm on the lamp post, 95 cm away from it: in the open by the sea one sees at once what holds them. */
+  postship: () => mergeGeometries([figures.ship(), arm(1.6)]), poststar: () => mergeGeometries([figures.star(), arm(1.25)]),
   blueshort: (few) => span(11, few, DEEP, [BLUE, DEEP]), bluewide: (few) => span(23, few, DEEP, [BLUE, DEEP]),
 };
 /** A wooden soldier four metres tall, who looks towards +x. */

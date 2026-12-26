@@ -1,4 +1,6 @@
 // What stands and who is about in the streets of Thessaloniki. See ../athens/life.js. No place in here lies on Πλατεία Ελευθερίας or on the grounds of the university: nothing is put up there.
+import { SHORE, TERRACES } from './seafront-plan.js';
+
 const TOWER = [649.8, 685.5]; // the Λευκός Πύργος
 /** Those who look up at it from the street side, most of them through a phone: [how far round, how many metres from its middle, what they hold, pose]. */
 const visitors = [[-2.35, 27, 'phone', 'hold'], [-2.28, 27.6, null], [-1.95, 25, 'phone', 'hold'], [-1.6, 28, 'zoom', 'hold'], [-1.52, 26.6, null], [-1.1, 25.5, 'phone', 'hold'], [-0.8, 26, 'phone', 'hold']]
@@ -8,6 +10,7 @@ export default {
   kept: [],
   cafes: [[-8, 48, 6], [28, 8, 5], [165, -205, 5], [-326, -320, 6], [-197, -387, 4], [735, 209, 6], [858, 150, 5], [1081, -26, 5], [608, 471, 5], [-292, -284, 5], [477, 49, 4], [994, -816, 4], [813, -1048, 4], [1058, -1076, 3],
     [2454, 3270, 5], [715, 6143, 6], [768, 5555, 4], [-1541, -2226, 5], [-2488, -3883, 6], [-3934, -3886, 5], [50, -2193, 4], [2659, 1843, 4], [889, -5406, 4]],
+  terraces: TERRACES, shore: SHORE, // along Νίκης and past the White Tower
   // κουλούρι Θεσσαλονίκης is sold where everybody passes in the morning
   hawkers: [[262, -345, 'koulouri'], [905, 70, 'koulouri'], [121, -496, 'koulouri'], [-890, -1160, 'koulouri'], [330, 62, 'koulouri'], [1031, 161, 'koulouri'], [-398, -803, 'koulouri'], [-60, 85, 'koulouri'], [368, -915, 'koulouri'], [1896, 2146, 'koulouri'], [660, 640, 'koulouri'], [2454, 3270, 'koulouri'], [-2488, -3883, 'koulouri'],
     [78, -62, 'brazier'], [292, 101, 'brazier'], [600, 560, 'brazier'], [950, 110, 'brazier'], [420, -230, 'brazier'], [700, 6120, 'brazier'], [20, 100, 'brazier'],
@@ -31,9 +34,9 @@ export default {
       ['Κομνηνών', 800, 6100, 900, 'bell', 44], ['Μεταμορφώσεως', 900, 5700, 1200, 'star', 44], ['Αιγαίου', 1100, 6200, 1500, 'flake', 55], ['Καραολή και Δημητρίου', -2300, -3800, 1700, 'star', 50], ['Μεγάλου Αλεξάνδρου', -2300, -3600, 1200, 'bell', 50], 
     ],
     southern: [],
-    own: ['lustre', 'bluestar', 'blueflake', 'blueshort', 'bluewide'], // made only here: `own` in src/street/fir.js
+    own: ['lustre', 'bluestar', 'blueflake', 'blueshort', 'bluewide', 'postship', 'poststar'], // made only here: `own` in src/street/fir.js
     strolls: [[[84, -78], [286, -380], 'star'], [[340, 45], [440, -85], 'bluestar', { side: 'blueflake', wire: 'blue' }], [[-330, -318], [-255, -250], 'bell'], [[620, 470], [745, 260], 'flake'], [[790, 235], [935, 60], 'flake'], [[400, 105], [555, -8], 'bell']],
-    lamps: { 'Εγνατία': 'star', 'Νίκης': 'ship', 'Μεγάλου Αλεξάνδρου': 'star', 'Βασιλέως Γεωργίου': 'flake', 'Στρατού': 'bell', 'Εθνικής Αντιστάσεως': 'star', 'Νικολάου Πλαστήρα': 'ship', 'Μοναστηρίου': 'flake', 'Λαγκαδά': 'star', 'Κωνσταντίνου Καραμανλή': 'flake', 'Νέα Εγνατία': 'flake' },
+    lamps: { 'Εγνατία': 'star', 'Νίκης': 'postship', 'Μεγάλου Αλεξάνδρου': 'poststar', 'Βασιλέως Γεωργίου': 'flake', 'Στρατού': 'bell', 'Εθνικής Αντιστάσεως': 'star', 'Νικολάου Πλαστήρα': 'ship', 'Μοναστηρίου': 'flake', 'Λαγκαδά': 'star', 'Κωνσταντίνου Καραμανλή': 'flake', 'Νέα Εγνατία': 'flake' },
     coast: {},
     wound: ['Μητροπόλεως', 'Ιωάννη Τσιμισκή', 'Παύλου Μελά', 'Αλεξάνδρου Σβώλου', 'Μεταμορφώσεως'],
     squares: [[735, 209], [608, 471], [1081, -26], [994, -816], [-326, -320], [547, 10], [552, -302], [2454, 3270], [715, 6143], [768, 5555], [-1541, -2226], [-2488, -3883], [-3934, -3886], [50, -2193], [2659, 1843], [889, -5406], [-1442, -2784], [1874, 3943], [-769, -1431]],
