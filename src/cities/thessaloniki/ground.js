@@ -1,8 +1,9 @@
 // What the workers lay over the map of Thessaloniki. See ../athens/ground.js.
 import * as castle from './castle.js';
 import * as folk from './upper.js';
-import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
+import { ARROWS, CINEMAS, ENDS, OVER, WAYS } from './avenues-map.js';
 import centre from './centre.js';
+import { MARCHES, MARKETS } from './closed.js';
 import { RAILS } from './dividers.js';
 import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
@@ -17,8 +18,9 @@ export default {
   stands: STANDS,
   gone: {}, known: {}, rim: {},
   levels: '',
+  shut: [...MARKETS, ...MARCHES],
   quarters: false, says: { 'Αθήνα · Μύκονος': 'Θεσσαλονίκη · Χαλκιδική', 'Acropolis view, almost': 'Sea view, almost', 'Πειραιάς · Λονδίνο': 'Θεσσαλονίκη · Λονδίνο' },
-  rails: RAILS, greens: GREENS, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, cinemas: CINEMAS,
+  rails: RAILS, greens: GREENS, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, ends: ENDS, cinemas: CINEMAS,
   works: {
     ...works,
     WORDS: [

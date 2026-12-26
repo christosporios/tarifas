@@ -340,6 +340,18 @@ export function paintPlate(g, S, kind, value) {
   } else if (kind === 9) fill(BLUE), (g.strokeStyle = PALE), (g.lineWidth = S * 0.03), g.beginPath(), g.arc(c, c, c * 0.95, 0, 7), g.stroke(), g.save(), g.translate(c, c), g.rotate(Math.PI * 0.75), shape(PALE, [0, -0.36], [0.23, -0.08], [0.085, -0.08], [0.085, 0.34], [-0.085, 0.34], [-0.085, -0.08], [-0.23, -0.08]), g.restore();
 }
 
+/** Where an avenue leaves the map: yellow, like all that is only there for the time being. */
+export function paintEnd(g, W, H) {
+  const low = H * 0.76;
+  (g.fillStyle = '#15171a'), g.fillRect(0, 0, W, H), (g.fillStyle = '#f2b91d'), g.fillRect(5, 5, W - 10, low - 5);
+  (g.fillStyle = '#15171a'), (g.textAlign = 'center');
+  line(g, 'ΤΕΛΟΣ ΔΡΟΜΟΥ', W / 2, H * 0.32, 38, W - 24, 'plain');
+  line(g, 'Η συνέχεια', W / 2, H * 0.51, 24, W - 24, 'plain', 500), line(g, 'σε επόμενη εργολαβία', W / 2, H * 0.68, 24, W - 24, 'plain', 500);
+  g.save(), g.beginPath(), g.rect(5, low + 4, W - 10, H - low - 9), g.clip(), (g.fillStyle = PALE), g.fillRect(0, low, W, H - low), (g.fillStyle = RED);
+  for (let x = -H; x < W; x += 44) g.beginPath(), g.moveTo(x, H), g.lineTo(x + 22, H), g.lineTo(x + 22 + H - low, low), g.lineTo(x + H - low, low), g.fill();
+  g.restore();
+}
+
 /** The big blue ones: an arrow and a place on each line, Greek above, Latin below. */
 export function paintWay(g, W, H, lines) {
   g.fillStyle = '#ffffff', g.fillRect(0, 0, W, H);

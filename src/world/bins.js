@@ -1,9 +1,9 @@
-// The big bins on wheels at the kerb: green for rubbish, blue for recycling. They widen towards the top and have a round lid, which
+// The big bins on wheels at the kerb: green, grey or bare metal for rubbish, blue for recycling, a few yellow ones. They widen towards the top and have a round lid, which
 // some people leave open. What did not fit stands beside them: tied bags and pressed cartons.
 import { rnd } from '../../tools/grid.mjs';
 
 const PLAIN = 0; // layer of the props without a picture
-const GREEN = [0x2f5a35, 0x274b2d], BLUE = [0x2c5c9a, 0x244d84], DARK = 0x17191b, CARTON = 0xa9835a;
+const LOOKS = [[0x2f5a35, 0x274b2d], [0x2c5c9a, 0x244d84], [0x3c4143, 0x25292b], [0xc9a224, 0xb28c1c], [0x7c8385, 0x666d70]], DARK = 0x17191b, CARTON = 0xa9835a;
 const BAGS = [0x17191c, 0x17191c, 0x1d2023, 0x24479a, 0xd2d2cc];
 const FOOT = [0.52, 0.33, 0.18], RIM = [0.63, 0.47, 1.02]; // half as wide, half as deep, how high
 const APART = 2.2; // nearer than this the next thing is a neighbour, and nothing is put down between the two
@@ -20,10 +20,10 @@ export function free(S, k) {
 
 /**
  * One bin. P: where the shapes go; at(u, v, h): a place, u to its right, v to the side with the pedal and h up; r, n: these two ways on the ground.
- * blue: for recycling. dice(k): numbers of its own from 0 to 1. sides: see free(). fine: a machine with room for more shapes.
+ * look: 0 green, 1 blue, 2 dark grey, 3 yellow, 4 bare metal. dice(k): numbers of its own from 0 to 1. sides: see free(). fine: a machine with room for more shapes.
  */
-export function bin(P, at, r, n, blue, dice, sides, fine) {
-  const [body, lid] = blue ? BLUE : GREEN, open = dice(1) < 0.28;
+export function bin(P, at, r, n, look, dice, sides, fine) {
+  const [body, lid] = LOOKS[look], open = dice(1) < 0.28;
   const way = (u, h, v) => [r[0] * u + n[0] * v, h, r[1] * u + n[1] * v], box = (u, v, h, hu, hv, hh, col) => P.box(at(u, v, h), r, n, hu, hv, hh, PLAIN, col);
   const [w0, d0, y0] = FOOT, [w1, d1, y1] = RIM;
   for (const s of [1, -1]) {
@@ -61,7 +61,10 @@ export function bin(P, at, r, n, blue, dice, sides, fine) {
   if (open) bag(0.24, 0.02, 0.92, 0.3, 20), bag(-0.27, 0.05, 0.9, 0.27, 21);
   const where = sides[0] && sides[1] ? (dice(4) < 0.5 ? -1 : 1) : sides[1] ? 1 : sides[0] ? -1 : 0;
   if (!where) return;
-  if (dice(14) < 0.45) P.quad(at(where * 0.98, where * 0.39, 0), at(where * 0.98, -where * 0.39, 0), at(where * 0.69, -where * 0.39, 0.85), at(where * 0.69, where * 0.39, 0.85), way(where, 0.3, 0), PLAIN, CARTON);
+  if (dice(14) < 0.45) { // whoever drives comes along the kerb and looks at this side: as wide as the bin, the carton would be all one sees of it
+    const w = where * (0.16 + 0.12 * dice(15)), v = 0.22 * (dice(16) - 0.5), h = 0.45 + 0.35 * dice(17), u = where * (0.55 + 0.1 * h);
+    P.quad(at(where * 0.9, v + w, 0), at(where * 0.9, v - w, 0), at(u, v - w, h), at(u, v + w, h), way(where, 0.3, 0), PLAIN, CARTON);
+  }
   const many = dice(2) < 0.7 ? 1 + Math.floor(dice(3) * (fine ? 3.4 : 2)) : 0;
   for (let k = 0; k < many; k++) bag(where * (1.02 + 0.36 * (k % 2)), -0.24 + 0.24 * k, 0, 0.22 + 0.08 * dice(6 + k), 30 + k);
 }
