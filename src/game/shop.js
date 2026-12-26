@@ -4,6 +4,7 @@ import { buy } from '../ui/pay.js';
 import { Sheets } from '../ui/sheet.js';
 
 const HELD = 1e3; // milliseconds on the gas or at full lock before that closes the page: whoever has just been driving still taps the keys, and one tap used to close what they had wanted to read
+const GLANCE = 2.5; // seconds: closed sooner than that nobody has read it
 const LONG = 10 * 60e3; // milliseconds: for as long as this whoever pays is there, however still. What they do in Stripe's form we do not see
 
 export class Shop {
@@ -60,8 +61,10 @@ export class Shop {
     return fares.talk.asks(fares.ride ? 'Ο πελάτης σάς ακούει. Πείτε του κάτι.' : 'Ο επόμενος πελάτης θα σας ακούει.');
   }
   shut() {
-    if (this.g.hud.card) this.g.record.note('shop', { shut: this.by, secs: Math.round((performance.now() - this.opened) / 100) / 10 });
-    this.g.hud.card = null;
+    const { hud, record, touch } = this.g, secs = Math.round((performance.now() - this.opened) / 100) / 10;
+    if (hud.card) record.note('shop', { shut: this.by, secs });
+    if (hud.card && touch && secs <= GLANCE) hud.glances = (hud.glances || 0) + 1; // what they wanted was to talk, not to read it again
+    hud.card = null;
     document.activeElement?.blur(); // the next press of the space bar is for the passenger, not for a button
   }
   /** Whether somebody is at the till. */
