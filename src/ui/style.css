@@ -40,6 +40,7 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .onair[hidden] { display: none; }
 .onair:hover { background: #000; }
 .onair kbd { flex: none; margin-right: 2px; }
+.onair:not([hidden]) ~ .onair kbd { display: none; } /* the key belongs to the first one */
 .onair b, .onair span { overflow: hidden; text-overflow: ellipsis; }
 .onair b { font-weight: 600; }
 /* it is what is being said on the radio right now */
@@ -53,7 +54,8 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .onair.insta { animation-name: slip; animation-duration: .4s; animation-delay: 0s; } /* nobody pays for this one: it does not blink */
 .insta i { font-style: normal; }
 .update b { margin-right: 3px; color: var(--cab); font-weight: 800; }
-.update.late { cursor: pointer; line-height: 1.45; white-space: normal; }
+.onair.update { line-height: 1.45; white-space: normal; }
+.update.late { cursor: pointer; }
 @keyframes slip { from { opacity: 0; translate: 10px 0; } }
 .help:hover, .help[aria-expanded="true"] { background: #000; }
 .hint { display: grid; gap: 6px; justify-items: end; opacity: 0; translate: 10px 0; transition: opacity .4s, translate .4s cubic-bezier(.2,.8,.2,1); }
@@ -508,7 +510,7 @@ body:not(.gps) .with-gps { display: none !important; }
 .touch .choices { bottom: 96px; width: calc(100% - 470px); min-width: 250px; }
 .touch #ui:not(:has(.map.on)) .choices { z-index: 1; } /* the thumb on the wheel has room up to there, and took every press on half of the first one */
 .touch .choices button { min-height: 48px; padding: 10px 18px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
-.touch .toast { bottom: auto; top: 66px; right: 14px; }
+.touch .toast { bottom: auto; top: calc(66px + var(--said, 0px)); right: 14px; }
 .touch .toast.tuner { min-height: 44px; box-sizing: border-box; }
 .touch .volume { margin: 0 -6px -6px 0; }
 .touch .volume p { height: 44px; padding-bottom: 9px; }
@@ -520,9 +522,7 @@ body:not(.gps) .with-gps { display: none !important; }
 .touch .onair { max-width: 240px; min-height: 40px; align-items: center; padding-inline: 13px; }
 .touch .onair kbd { display: none; }
 .touch .onair.insta { max-width: 172px; padding-left: 13px; line-height: 1.35; white-space: normal; text-wrap: balance; }
-.touch .playing:has(.onair:not([hidden])) .toast { top: 114px; }
 .touch .onair.update { max-width: 194px; padding-left: 13px; }
-.touch .playing:has(.update.late:not([hidden])) .toast { top: 152px; }
 .touch .credit { right: auto; left: 50%; bottom: 1px; translate: -50% 0; font-size: 9px; white-space: nowrap; }
 .touch .receipt { right: auto; left: 50%; translate: -50% 110vh; z-index: 2; font-size: 12px; padding: 12px 15px; line-height: 1.4; max-height: 96%; overflow: hidden auto; }
 .touch .receipt.on { translate: -50% -50%; }
@@ -572,24 +572,27 @@ body:not(.gps) .with-gps { display: none !important; }
   .touch .playing:has(.talkbar.on .off:not([hidden])) .sub { bottom: 280px !important; }
   .touch .choices { bottom: 320px; width: 92%; }
   .touch .playing:has(.talkbar.on .off:not([hidden])) .choices { bottom: 336px; }
-  .touch .advice { top: 194px; width: calc(100% - 28px); max-width: none; }
+  .touch .advice { top: calc(194px + var(--said, 0px)); width: calc(100% - 28px); max-width: none; }
   /* the stars under the money: beside it they would stand under the buttons */
   .touch .stats { flex-direction: column; gap: 4px; }
   /* one below the other: the buttons, the passenger's note, the sign, a message */
   .touch .job { top: 66px; }
-  .touch :is(.prompt, .plate) { top: 70px; }
+  .touch .prompt { top: 70px; }
+  .touch .plate { top: calc(70px + var(--said, 0px)); }
   .touch .prompt { left: 14px; right: 14px; }
-  .touch .playing:has(.job.on) :is(.prompt, .plate) { top: 168px; }
-  .touch .arrow { top: 212px; }
-  .touch .playing:has(.arrow.on) .advice { top: 312px; }
+  .touch .playing:has(.job.on) .prompt { top: 168px; }
+  .touch .playing:has(.job.on) .plate { top: calc(168px + var(--said, 0px)); }
+  .touch .arrow { top: calc(212px + var(--said, 0px)); }
+  .touch .playing:has(.arrow.on) .advice { top: calc(312px + var(--said, 0px)); }
   .touch .receipt { top: 42%; }
   .touch .onair { max-width: 172px; flex-direction: column; align-items: stretch; gap: 1px; position: relative; }
   .touch .onair { padding-left: 32px; }
   .touch .onair .loud { position: absolute; left: 9px; top: calc(50% - 7px); width: 17px; height: 14px; }
-  .touch .playing:has(.job.on, .prompt.on) .toast:not(.tuner) { top: 170px; }
+  .touch .playing:has(.job.on, .prompt.on) .toast:not(.tuner) { top: calc(170px + var(--said, 0px)); }
+  .touch .playing:has(.job.on, .prompt.on) .toast.tuner { top: 66px; }
   .touch .playing:has(.toast.on:not(.tuner)) .plate { opacity: 0; } /* they stand in the same place */
   .touch .playing:has(.job.on, .prompt.on) .keys { top: 170px; }
-  .touch .playing:has(.job.on):has(.prompt.on) .toast:not(.tuner) { top: 238px; }
+  .touch .playing:has(.job.on):has(.prompt.on) .toast:not(.tuner) { top: calc(238px + var(--said, 0px)); }
   .touch .playing:has(.job.on):has(.prompt.on) .keys { top: 238px; }
   /* side by side with the pedals, never under them: whoever pressed on the right end of the wheel used to brake */
   .touch .talkbar { bottom: 168px; } /* above the button of the wireless, which reaches this far to the right */

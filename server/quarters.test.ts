@@ -139,7 +139,8 @@ test('the black saloon follows across a border, and the page hears of it all the
   s.borders = [first ? 1e5 : -1e5], said.splice(0);
   for (let k = 0; k < 60 && !cars().some((c) => c.look === BLACK && c.at !== first); k++) await drive(0.5); // it goes as soon as it is out of the junction
   assert.deepEqual(black().map((c) => c.at), [1 - first]);
-  black()[0].hops += 5; // as if it had come into other streets
+  const [b] = black();
+  b.hops = (b.hops || 0) + 5; // as if it had come into other streets. It has no count yet if it is not on their trail at the moment
   await go(0.5);
   assert.ok(said.length && said.every(([, m]) => m.car === id && !m.gone), JSON.stringify(said));
   // it is still the same after a change of city, and goes when it is told to
