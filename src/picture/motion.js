@@ -60,10 +60,10 @@ export function followParts(n, now) {
 export class Motion {
   constructor() {
     this.out = half(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    // out.xy: distance moved, in widths and heights of the picture. out.z: metres from the lens
+    // out.xy: distance moved, in widths and heights of the picture. out.z: metres from the lens. out.a: 1 for what can move by itself
     this.still = pass({ tDepth, clip: U.clip, back: { value: new THREE.Matrix4() } }, /* glsl */ `
       uniform sampler2D tDepth; uniform vec2 clip; uniform mat4 back; varying vec2 u; ${LIN}
-      void main(){ float d = texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).r; vec4 b = back * vec4(vec3(u, d) * 2. - 1., 1.); gl_FragColor = vec4(u - (b.xy / b.w * .5 + .5), min(lin(d), 6e4), 1.); }`);
+      void main(){ float d = texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).r; vec4 b = back * vec4(vec3(u, d) * 2. - 1., 1.); gl_FragColor = vec4(u - (b.xy / b.w * .5 + .5), min(lin(d), 6e4), 0.); }`);
   }
   setSize(w, h) {
     this.out.setSize(w, h);
