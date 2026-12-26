@@ -199,7 +199,7 @@ async function told({ them, us, up, heard, english = false, page = Ear }) {
     AbortSignal.timeout = timeout;
   }
 }
-const OURS = ['talk/hear?fine', 'once', 1004, '0.3'];
+const OURS = ['talk/hear?fine&city=athens', 'once', 1004, '0.3'];
 test('where something keeps the browser from ElevenLabs the story goes by our own server, and from then on at once', async () => {
   const { Ear: page } = await import('./talk.js?shut');
   assert.deepEqual(await told({ page, them: { text: 'Γεια [γέλια]' } }), { text: 'Γεια', asked: ['them'], lines: ['open'], round: '', error: undefined });
@@ -209,7 +209,7 @@ test('where something keeps the browser from ElevenLabs the story goes by our ow
   assert.deepEqual([spare.text, spare.asked], ['Γεια σας', ['them']], 'they have been listening, so we have it already');
   assert.deepEqual((await told({ page })).error, 'NetworkError when attempting to fetch resource.', 'no network at all');
   assert.deepEqual(await told({ page, us: { text: 'Γεια' } }), { text: 'Γεια', asked: ['them', OURS], lines: ['open', 'close'], round: 'shut', error: undefined });
-  assert.deepEqual(await told({ page, us: { text: 'Hi' }, english: true }), { text: 'Hi', asked: [['talk/hear?fine&english', ...OURS.slice(1)]], lines: [], round: 'shut', error: undefined });
+  assert.deepEqual(await told({ page, us: { text: 'Hi' }, english: true }), { text: 'Hi', asked: [['talk/hear?fine&city=athens&english', ...OURS.slice(1)]], lines: [], round: 'shut', error: undefined });
 });
 test('a line too slow for all of it: what was heard meanwhile will do, or else a quarter of the size goes by our server, and from then on nothing else', async () => {
   const { Ear: page } = await import('./talk.js?slow'), { Ear: other } = await import('./talk.js?slower');
@@ -228,6 +228,7 @@ test('what is said to a tourist is Greek or English, and never taken for a third
     await ear.words();
   }
   assert.deepEqual(live.map((p) => [p.get('language_code'), p.getAll('secondary_languages')]), [['en', ['el']], ['el', []]]);
+  for (const said of [live[1], whole[1]]) assert.deepEqual(['ταρίφας', 'Ομόνοια', 'Τσιμισκή'].map((t) => said.getAll('keyterms').includes(t)), [true, true, false], 'the names of this city are expected, and of no other');
   assert.deepEqual(whole.map((f) => [f.get('language_code'), f.getAll('secondary_language_codes'), f.has('keyterms')]), [['en', ['el'], false], ['el', [], true]]);
 });
 

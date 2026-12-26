@@ -1,5 +1,6 @@
 // All textures are painted at start-up: nothing is downloaded.
 import * as THREE from 'three';
+import { LOOK } from '#look';
 import { LIGHT, SMALL } from '../level.js';
 import { housePictures } from './pictures.js';
 import { cold, press } from './kiosk.js';
@@ -571,9 +572,11 @@ function edged(dots) {
   for (let i = 0; i < dots.length; i++) if (!(dots[i] >>> 24)) dots[i] = mean;
 }
 
-/** Where the shops begin in the colours: they have no other picture. */
-export const SHOP = FACADE.length;
+/** Where the pictures begin that only this city has, for its own kind of houses (LOOK.folk), and after them the shops in the colours: they have no other picture. */
+export const FOLK = FACADE.length;
+export let SHOP = FOLK;
 export async function facadeTextures() {
+  if (LOOK.folk && SHOP === FOLK) SHOP = FACADE.push(...LOOK.folk.pictures({ Painter, glass, PL, N }));
   const L = FACADE.length, S = N * N * 4;
   const col = new Uint8Array((L + SHOPS) * S), mat = new Uint8Array(L * S);
   for (const [l, make] of FACADE.entries()) {

@@ -1,10 +1,8 @@
-import { redirect } from 'next/navigation';
-import { cities, last } from '@/lib/cities';
+import { type Asked, goOn } from '@/lib/cities';
 import { ABOUT, NAME, SITE } from '@/lib/site';
 import { PAGE } from '@/src/game/follow.js';
-import { FIRST, SIGNS } from '@/src/cities/signs.js';
-import { christmas } from '@/src/game/season.js';
 import { Game } from './game';
+import { Still } from './still';
 import tall from './street-tall.avif';
 import wide from './street-wide.avif';
 import festiveTall from './xmas-tall.avif';
@@ -24,20 +22,12 @@ const CARD = {
 };
 
 /** Whoever last drove in another city goes on there, with whatever the address says: a payment comes back to this one, and a letter with a code. */
-export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const at = await last();
-  if (at !== FIRST && (await cities()).includes(at)) {
-    const said = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => [v ?? []].flat().map((one) => [k, one]))).toString();
-    redirect(SIGNS[at].path + (said && `?${said}`));
-  }
-  const feast = christmas(Date.now()); // the page is made at every visit: layout.tsx
+export default async function Page({ searchParams }: { searchParams: Asked }) {
+  await goOn(searchParams);
   return (
     <>
       <canvas id="view" />
-      <picture id="still">
-        <source media="(orientation: portrait)" srcSet={(feast ? festiveTall : tall).src} />
-        <img src={(feast ? festiveWide : wide).src} alt="Ταρίφας: πίσω από το τιμόνι ενός ταξί, στο Σύνταγμα" />
-      </picture>
+      <Still street={{ wide, tall }} feast={{ wide: festiveWide, tall: festiveTall }} alt="Ταρίφας: πίσω από το τιμόνι ενός ταξί, στο Σύνταγμα" />
       <div id="ui">
         {/* until the menu takes its place: for whoever reads the page without running it, and for a line so slow that there is nothing else yet */}
         <main className="early">

@@ -95,7 +95,7 @@ export class Smoke extends Loose {
     return this.fingers.ready && !this.g.cabin.rightBusy && this.free();
   }
   start() {
-    if (this.on) return;
+    if (this.on || this.g.cabin.leftBusy) return;
     this.first = this.enough = false;
     this.wish = 0;
     this.begin();

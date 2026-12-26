@@ -34,13 +34,24 @@ test('whoever presses a price asks for just that, also if it has changed by then
   assert.match(door.now.innerHTML, /1,80\u00a0€.*Ανοίγει…/);
 });
 test('where only those with a pass drive for now, the page says so and not a place in a queue that does not move', () => {
-  const door = new Door(part()), sale = { passes: [{ hours: 168, cents: 290 }], plain: true };
+  const door = new Door(part()), sale = { passes: [{ hours: 168, cents: 290 }], plain: true }, led = [];
+  door.onBack = (to) => led.push(to);
   door.waiting({ place: 3, of: 7, pass: true }, undefined, sale, false);
-  assert.deepEqual([door.sign.textContent, door.head.textContent, door.back.textContent], ['', 'Εδώ οδηγούν προς το παρόν μόνο όσοι έχουν πάσο.', 'Πίσω στο μενού']);
+  assert.deepEqual([door.sign.textContent, door.head.textContent, door.back.textContent], ['', 'Εδώ οδηγούν προς το παρόν μόνο όσοι έχουν πάσο.', 'Οδηγήστε στην Αθήνα']);
   assert.match(door.text.innerHTML, /Σύντομα ανοίγει για όλους.*Με πάσο μπαίνετε τώρα<\/b> και μιλάτε με τους πελάτες/);
   assert.match(door.now.innerHTML, /2,90\u00a0€/); // and the way to one
+  door.back.onclick();
   door.waiting({ place: 3, of: 7 }, undefined, sale, false); // open for everybody
   assert.deepEqual([door.sign.textContent, door.head.textContent], [3, 'Είστε στη θέση 3 της ουράς.']);
+  door.back.onclick();
+  assert.deepEqual(led, ['athens', '']); // where they can drive now, and from a queue only back to the menu
+});
+test('what is new in the game stands first in the queue, and nothing in it is HTML', () => {
+  const door = new Door(part()), news = { id: 'a', title: 'Σε 5 λεπτά <κλείνουμε>' };
+  for (const [m, held] of [[{ place: 2, of: 5 }, false], [{ place: 2, of: 5 }, true], [{ place: 2, of: 5, pass: true }, false]]) {
+    door.waiting(m, undefined, undefined, held, news), assert.match(door.text.innerHTML, /^<p><b>Νέο:<\/b> <a href="\/nea" target="_blank">Σε 5 λεπτά &lt;κλείνουμε&gt;<\/a><\/p>/);
+    door.waiting(m, undefined, undefined, held), assert.doesNotMatch(door.text.innerHTML, /Νέο/);
+  }
 });
 test('what is on the wireless stands in its button, and nothing else on the page is touched when it changes', () => {
   const door = new Door(part()), on = [], look = () => [door.also.hidden, door.other.textContent, door.live.textContent, on.at(-1)], extra = { button: 'Κλείστε', live: 'Δεν μιλάει κανείς', on: false };

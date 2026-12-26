@@ -3,7 +3,7 @@
 import { BOTH } from '../game/flow.js';
 import { delay, easing, heard, settle, where } from './track.js';
 
-export const FLAG = { ride: 1, brake: 2, left: 4, right: 8, horn: 16, fine: 64, idle: 128 }; // as in server/city.ts
+export const FLAG = { ride: 1, brake: 2, left: 4, right: 8, horn: 16, palm: 32, fine: 64, idle: 128 }; // as in server/city.ts, which passes on the first six as they come
 const FADE = 0.6; // seconds
 const FAR = 30; // metres at once: put back on the road, not driven
 const SOFT = 5, LOCKED = 3, APART = 6; // seconds after starting, seconds of pushing each other, metres until they are solid again
@@ -35,6 +35,11 @@ export class Others {
       spin: 0, lights: 0, brake: 0, blink: 0, age: 0, locked: 0, through: false, ghost: false, idle: false, busy: false, gone: 0,
     };
   }
+  /** Our driver does not want to hear them any more, nor to see what they think of others. */
+  mute(licence) {
+    const c = this.all.get(licence);
+    if (c) c.muted = true;
+  }
   /** What the city has just said about everybody, or only about those nearby: then whoever is not in it may just be far away. */
   hear({ now, cabs, near }) {
     const here = new Set();
@@ -50,6 +55,8 @@ export class Others {
       c.late = Math.max(late, c.late - 1.5);
       if (flags & FLAG.horn && !c.horn) this.onHorn?.(c);
       c.horn = flags & FLAG.horn;
+      if (flags & FLAG.palm && !c.palm && !c.muted) this.onPalm?.(c);
+      c.palm = flags & FLAG.palm;
       c.busy = !!(flags & FLAG.ride);
       c.fine = !!(flags & FLAG.fine);
       c.brake = flags & FLAG.brake ? 1 : 0;

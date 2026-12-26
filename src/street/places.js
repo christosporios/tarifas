@@ -5,6 +5,7 @@ import { CITY } from '#here';
 import { LOOK } from '#look';
 import { SHOUTS } from './lines.js';
 import { LONG } from './rally.js';
+import { ashore, terrace } from './shore.js';
 
 const C = (h) => new THREE.Color(h);
 const FURS = [0xc98a4e, 0x2b2927, 0x9b958b, 0xefe8da, 0x7b6a58, 0xb9a58a, 0x4a4643].map(C), COATS = [0xc8a26a, 0x8a5f3a, 0xe3d2ae, 0x4b3a2c].map(C);
@@ -134,6 +135,8 @@ export class Places {
   *dress(c, bag) {
     const here = (x, z) => Math.floor((x - CITY.x0) / 250) === c.i && Math.floor((z - CITY.z0) / 250) === c.j, r = random(c.i * 977 + c.j * 31), k = this.st.k, has = LOOK.life;
     for (const [x, z, n] of has.cafes) if (here(x, z)) yield* this.cafe(c, bag, x, z, Math.max(2, Math.round(n * k)), r);
+    for (const at of has.terraces || []) if (here(at[0], at[1])) yield* terrace(this, c, bag, at, r);
+    for (const at of has.shore || []) if (here(at[0], at[1])) ashore(this, c, bag, at, r), yield;
     const taken = [];
     for (const [x, z, kind] of has.hawkers) if (here(x, z)) yield* this.hawker(c, bag, x, z, kind, taken, r);
     for (const [x, z, n] of has.flocks) if (here(x, z)) yield* this.flock(bag, x, z, n * k, r);
