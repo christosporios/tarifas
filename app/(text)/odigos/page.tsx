@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
+import { Fragment } from 'react';
+import { opened } from '@/lib/cities';
 import { PLAIN } from '@/lib/passes';
 import { sells } from '@/lib/pay';
 import { shared } from '@/lib/site';
+import { SIGNS } from '@/src/cities/signs.js';
 import { KEYS } from '@/src/ui/bits.js';
 import cabs from './cabs.avif';
 import rain from './rain.avif';
@@ -13,7 +16,7 @@ const FROM = (Math.min(...PLAIN.map((p) => p.cents)) / 100).toFixed(2).replace('
 
 export default async function Page() {
   await connection(); // the keys may have come after the last build
-  const pay = sells();
+  const pay = sells(), more = await opened();
   return (
     <main>
       <h1>Παιχνίδι με ταξί, στην αληθινή Αθήνα</h1>
@@ -34,6 +37,12 @@ export default async function Page() {
       <img src={rain.src} width={rain.width} height={rain.height} loading="lazy" alt="Βράδυ με βροχή στο Κολωνάκι, μέσα από το παρμπρίζ του ταξί" />
       <h2>Πάει και Πειραιά;</h2>
       <p>Πάει. Και Φάληρο, και Ελληνικό, και Γλυφάδα. Ως τη Γλυφάδα είναι δεκαπέντε χιλιόμετρα από το Σύνταγμα, και GPS δεν έχει ούτε στην παραλία.</p>
+      {more.map((id) => (
+        <Fragment key={id}>
+          <h2>Έχει και {SIGNS[id].is};</h2>
+          <p>Έχει. Στην αρχική σελίδα ακολουθείτε την πινακίδα, ή πάτε κατευθείαν στο <a href={SIGNS[id].path}>tarifas.cab{SIGNS[id].path}</a>. Τα λεφτά, τα αστέρια και το πάσο σας είναι ίδια σε όλες τις πόλεις. Τους δρόμους τους μαθαίνετε από την αρχή.</p>
+        </Fragment>
+      ))}
       <h2>Η κουβέντα</h2>
       <p>Ο πελάτης κάτι θα πει, συχνά για τις ειδήσεις της ημέρας. {pay ? `Χωρίς πάσο οδηγείτε και τον ακούτε. Με πάσο, από ${FROM} ευρώ, του μιλάτε από το μικρόφωνο και σας απαντάει.` : 'Του μιλάτε από το μικρόφωνο και σας απαντάει.'} Όσο πιο τρελή η ιστορία, τόσο μεγαλύτερο το τιπ. Αν έγινε στ’ αλήθεια, δεν το ελέγχει κανείς.</p>
       <h2>Είναι δωρεάν;</h2>
