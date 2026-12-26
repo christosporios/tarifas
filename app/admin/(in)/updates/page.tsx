@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/admin';
 import { everyUpdate, html, type Update } from '@/lib/updates';
 import { dropUpdate, pinUpdate, sendUpdate } from '../../actions';
+import { Head } from '../head';
 import { Sure } from '../stories/sure';
 import { Write } from './forms';
 
@@ -35,10 +36,8 @@ export default async function Page() {
   const all = await everyUpdate();
   return (
     <>
-      <div className="head">
-        <h1>Νέα του παιχνιδιού</h1>
-        <p className="soft" style={{ maxWidth: '66ch' }}>Μπαίνουν στη σελίδα <a href="/nea" target="_blank">/nea</a>, και το τελευταίο στην αρχική, ή αυτό που καρφιτσώσατε. Όποιος οδηγεί ή περιμένει στην ουρά, σε όλες τις πόλεις, βλέπει τον τίτλο μέσα σε δευτερόλεπτα, και με πελάτη στο ταξί. Όποιος λείπει τον βλέπει όταν ξαναπαίξει, ως μία εβδομάδα μετά. Αν είναι προειδοποίηση, π.χ. ότι κλείνουμε για λίγο, βγάλτε την μόλις περάσει.</p>
-      </div>
+      <Head title="Περιεχόμενο" />
+      <p className="soft" style={{ maxWidth: '86ch' }}>Μπαίνουν στη σελίδα <a href="/nea" target="_blank">/nea</a>, και το τελευταίο στην αρχική, ή αυτό που καρφιτσώσατε. Όποιος οδηγεί ή περιμένει στην ουρά, σε όλες τις πόλεις, βλέπει τον τίτλο μέσα σε δευτερόλεπτα, και με πελάτη στο ταξί. Όποιος λείπει τον βλέπει όταν ξαναπαίξει, ως μία εβδομάδα μετά. Αν είναι προειδοποίηση, π.χ. ότι κλείνουμε για λίγο, βγάλτε την μόλις περάσει.</p>
       <Write />
       {all.length > 0 && <section><ul className="list">{all.map((u) => <Item key={u.id} u={u} />)}</ul></section>}
     </>

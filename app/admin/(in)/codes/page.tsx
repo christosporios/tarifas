@@ -5,11 +5,12 @@ import { KINDS, SPANS, everyCode, link, shown, type Code, type Kind } from '@/li
 import { sells, testing } from '@/lib/pay';
 import { NAME } from '@/src/game/fine.js';
 import { allowCode, dropCode } from '../../actions';
+import { Head } from '../head';
 import { Who } from '../player';
 import { Sure } from '../stories/sure';
 import { Copy, Give } from './forms';
 
-export const metadata: Metadata = { title: 'Κωδικοί' };
+export const metadata: Metadata = { title: 'Πάσα και κωδικοί' };
 
 const MANY: Record<Kind, string> = { paid: 'Πληρωμένοι', friend: 'Φίλοι', press: 'Δημοσιογράφοι', gift: 'Δώρα', prize: 'Για τον πρώτο', test: 'Δοκιμές' };
 const euro = (cents: number) => (cents / 100).toLocaleString('el', { style: 'currency', currency: 'EUR' });
@@ -46,10 +47,11 @@ export default async function Page({ searchParams }: PageProps<'/admin/codes'>) 
   const only = kinds.find((k) => k === kind), list = only ? all.filter((c) => c.kind === only) : all;
   return (
     <>
-      <div className="head"><h1>Κωδικοί</h1><p className="soft" style={{ maxWidth: '64ch' }}>Όποιος γράψει έναν κωδικό μπαίνει αμέσως στην πόλη, χωρίς ουρά, και μιλάει με τους πελάτες και όταν οι υπόλοιποι δεν μπορούν. Κάθε κωδικός παίζει σε έναν browser τη φορά. Ο κωδικός για {NAME} δουλεύει και όσο δεν πουλιέται.</p></div>
+      <Head title="Χρήματα" />
+      <p className="soft" style={{ maxWidth: '86ch' }}>Όποιος γράψει έναν κωδικό μπαίνει αμέσως στην πόλη, χωρίς ουρά, και μιλάει με τους πελάτες και όταν οι υπόλοιποι δεν μπορούν. Κάθε κωδικός παίζει σε έναν browser τη φορά. Ο κωδικός για {NAME} δουλεύει και όσο δεν πουλιέται.</p>
       <Give />
       <section>
-        <h2>Όλοι οι κωδικοί</h2>
+        <h2>Πάσα και κωδικοί</h2>
         <p className="soft small" style={{ maxWidth: '64ch', margin: '4px 0 14px' }}>{sells() ? `Όσοι πληρώνουν στη Stripe παίρνουν τον δικό τους μόνοι τους${testing() ? '. Τώρα με δοκιμαστικό κλειδί, χωρίς αληθινά χρήματα' : ''}.` : 'Οι πληρωμές είναι κλειστές, επειδή λείπουν τα κλειδιά της Stripe. Οι δωρεάν κωδικοί δουλεύουν κανονικά.'}</p>
         {only === 'paid' && <p className="soft small" style={{ marginBottom: 10 }}>Για επιστροφή χρημάτων πηγαίνετε στη σελίδα της Stripe. Όταν επιστρέψετε όλο το ποσό, παύει να ισχύει και ο κωδικός.</p>}
         <nav className="sift">{[undefined, ...kinds].map((k) => {

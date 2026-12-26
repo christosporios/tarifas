@@ -15,12 +15,13 @@ import { MOMENTS } from '../src/game/moments.js';
 import { EVERY, LIMIT as LOUD, LONGEST } from '../src/game/onair.js';
 import { ALL as SHELTERS, MOST as PANELS, spread } from '../src/world/posters.js';
 import { KEPT, adverts, light, picture, takeDown, words } from './ads';
-import { copied, elsewhere, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries, type Lately } from './box';
+import { came, cohorts, reach, week, type Crowd } from './back';
+import { ails, copied, elsewhere, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries, type Lately } from './box';
 import { FIRST } from '../src/cities/signs.js';
 import { IDS, type Id, built, count as heads, everywhere, onAir, putOut, streets } from './city';
 import { SPANS, allow as allowPass, drop as dropPass, everyCode, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
-import { left, short } from './credits';
+import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
 import { type Away, LONG_RIDE, RINGS, afar } from './afar';
 import { sharing } from './bans';
@@ -44,13 +45,15 @@ import { voiced } from './prompts';
 import { aired, daily, drop as dropAd, radioAdverts, turnOn } from './radio';
 import { MOST, settled } from './settings';
 import { NAME } from './site';
+import { QUEUE, heed, latest, sofar, type Heed, type Item, type SoFar } from './sofar';
+import { bought, buyers, kind, played, queues, rate, sorts } from './sold';
 import { byCity, done, guesses, hourly, stats, type Asked, type Shares } from './stats';
 import { KINDS as FOR, given } from './strikes';
 import { RHYTHMS } from './talk/ask';
 import { WRITERS, services, type Writer } from './talk/services';
 import { EVER, type Term, until } from './terms';
 import { APART, DAILY, ENOUGH, correct, thanked } from './thanks';
-import { towns } from './towns';
+import { day as dayOf, towns } from './towns';
 import { LONGEST as LETTERS, dropUpdate, everyUpdate, pinUpdate, saveUpdate } from './updates';
 import { why } from './why';
 
@@ -111,19 +114,29 @@ export const TOOLS: Record<string, Tool> = {
   // ---- reading
   get_stats: tool({
     title: 'Statistics', reads: true,
-    about: 'The numbers of the panel: players, new players, hours, rides, stories and answers in the last 7, 14, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices; how much of the time was played on each level of picture quality; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what came in and what was left of it each day, in euros; what today has cost in dollars; whether drivers talk to each other on the wireless, and how many strikes they got for what they said there; how many met the small things that happen on the road, such as children with carols and alcohol tests, and what they made of them; how many were driving and waiting over the last 1, 7 or 30 days; and how far from the centre they drove and how far the rides went in the same time. To see who is driving right now use get_city.',
-    takes: z.strictObject({ days: z.union([z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(30), crowd_days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the lists of how many were in the city, and how far from its centre, go'), city: Where.describe('For who is driving now, and those lists. All the rest is about all cities together') }),
-    async run({ days, crowd_days, city }) {
-      const [s, now, crowd, hours, small, cash, air, bad, away, ips, apart] = await Promise.all([stats(days), live(city), history(crowd_days as Range, city), hourly(), met(days), money(days), talk(days), given(days), afar(crowd_days as Range, city), sharing(), byCity(days)]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
+    about: 'The numbers of the panel: players, new players, hours, rides, stories and answers in the last 7, 14, 30 or 90 days next to the same time before; how far players get; when and how long they play; devices; how much of the time was played on each level of picture quality; how fast the game loaded and ran in each of the last 24 hours; the 15 questions with the best stories; what came in and what was left of it each day, in euros; what was sold, payment by payment, beside the hours in which somebody waited in a queue, and how long buyers had played before; who comes and who comes back (who_comes: new players beside old ones day by day, the first comers of each day on the days after it, shifts by weekday and hour, what those who drove did besides); what today has cost in dollars; whether drivers talk to each other on the wireless, and how many strikes they got for what they said there; how many met the small things that happen on the road, such as children with carols and alcohol tests, and what they made of them; how many were driving and waiting over the last 1, 7 or 30 days; and how far from the centre they drove and how far the rides went in the same time. To see who is driving right now use get_city.',
+    takes: z.strictObject({ days: z.union([z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(30), crowd_days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the lists of how many were in the city, and how far from its centre, go'), city: Where.describe('For who is driving now, and those lists. All the rest is about all cities together'), players_city: City.optional().describe('For who_comes: only the shifts driven in this city. Left out: all cities together') }),
+    async run({ days, crowd_days, city, players_city }) {
+      const [s, now, crowd, hours, small, cash, air, bad, away, ips, apart, c, firsts, byHour, far2, list, spans, who] = await Promise.all([stats(days), live(city), history(crowd_days as Range, city), hourly(), met(days), money(days), talk(days), given(days), afar(crowd_days as Range, city), sharing(), byCity(days), came(days, players_city), cohorts(7, players_city), week(days, players_city), reach(days, players_city), bought(days), queues(days), buyers(days)]), top = s.asked.slice(0, 15), known = cash.list.filter((d) => cash.since && d.day >= cash.since);
       const sums = (d: Day) => [d.sold, ...[d.paid, d.vat, d.stripe, d.claude, d.voice, d.server, d.profit].map((v) => n1(v, 2))];
       const names = new Map(top.length ? (await (await db()).select({ id: prompts.id, el: prompts.el }).from(prompts).where(inArray(prompts.id, top.map((q) => q.id)))).map((p) => [p.id, p.el]) : []);
       const percent = (of: Shares) => of.map((v) => (v === null ? null : n1(v * 100)));
       const far = (a: Omit<Away, 'from' | 'to'>) => [n1(a.hours), n1(a.far), ...[...RINGS, 0].map((_, i) => (a.rings.length ? Math.round(a.rings[i] * 100) : null)), a.rides, n1(a.km, 2), a.long === null ? null : Math.round(a.long * 100)];
+      const people = (t: Crowd) => ({ players: t.players, new_players: t.fresh, percent_came_back_another_day: t.back === null ? null : Math.round(t.back * 100), hours: n1(t.hours), median_minutes_each: n1(t.median), one_in_ten_over_minutes: n1(t.long) });
+      const start = moment(`${cash.list[0].day} 00:00`)!, r = rate(list, spans, start, Date.now()), an = (q: typeof r.queue) => ({ payments: q.n, hours: n1(q.hours), payments_an_hour: n1(q.each, 3) }), waited = (at: number) => spans.some(([a, b]) => at >= a && at < b);
       const all = (t: typeof s.now) => ({ players: t.players, new_players: t.fresh, shifts: t.shifts, hours: n1(t.hours), median_minutes_of_a_shift: n1(t.median), paid_rides: t.paid, answers: t.answers, average_story_of_3: n1(t.score, 2), came_back_another_day: n1(t.back, 2) });
       return {
         days, playing_now: now.n, these_days: all(s.now), the_same_time_before: all(s.before), how_far_they_get: s.steps,
         ...(apart.list.length > 1 && { by_city: { columns: ['city', 'players', 'minutes', 'paid_rides'], rows: apart.list.map((t) => [t.city, t.players, t.minutes, t.rides]), players_in_more_than_one: apart.both } }),
         by_day: { columns: ['day', 'players', 'minutes', 'paid_rides'], rows: s.daily.map((d) => [d.day, d.players, d.minutes, d.rides]) }, shifts_by_hour_of_day: s.hours.map((h) => h.shifts),
+        who_comes: {
+          means: 'new_players: on the day of their first shift in any city. percent_came_back_another_day: of those who played in these days, who has played on more than one day, ever. minutes_each: all their shifts of these days together. first_days: of those who came for the first time on a day, the percent that played again one day later, two days later, and so on; a day with few of them says little. shifts_by_weekday_and_hour: seven rows from Monday, each with the shifts that began in hour 0 to 23. of_those_who_drove: how far the shifts of these days got, and what the players who drove them did besides; the page is opened for all cities together',
+          ...(players_city && { only_in: players_city }), these_days: people(c.now), the_same_time_before: people(c.before),
+          by_day: { columns: ['day', 'players', 'of them for the first time'], rows: c.days.map((d) => [d.day, d.players, d.fresh]) },
+          first_days: { columns: ['first day', 'came', 'percent back after 1 day', 'after 2 days, and so on'], rows: firsts.map((f) => [f.day, f.came, ...f.back.map((v) => Math.round(v * 100))]) },
+          shifts_by_weekday_and_hour: byHour,
+          of_those_who_drove: { page_opened: far2.opened, shifts: far2.started, shifts_with_a_passenger: far2.boarded, shifts_with_a_paid_ride: far2.paid, players: far2.players, spoke_on_the_wireless: far2.air, came_back_another_day: far2.back, answered_a_passenger: far2.spoke, bought_a_pass: far2.bought, percent_back_of_those_who_spoke_on_the_wireless: far2.aired === null ? null : Math.round(far2.aired * 100), percent_back_of_the_others: far2.others === null ? null : Math.round(far2.others * 100) },
+        },
         minutes_per_player: { median: n1(s.time.median), one_in_ten_over: n1(s.time.long), players: s.time.bins.map((b) => [b.at, b.n]) },
         devices: s.machines.map((m) => ({ device: m.touch ? 'phone or tablet' : 'computer', shifts: m.shifts, median_minutes: n1(m.minutes), seconds_to_load: n1(m.load), frames_per_second: m.ms ? Math.round(1000 / m.ms) : null })),
         picture_quality: {
@@ -141,11 +154,20 @@ export const TOOLS: Record<string, Tool> = {
           columns: ['day', 'payments', 'paid', 'vat', 'stripe', 'claude', 'voice', 'server', 'profit'],
           rows: known.map((d) => [d.day, ...sums(d)]), all_days_together: sums(total(known)),
         },
+        sold: {
+          means: `The payments of these days one by one, without what went back. pass: short and long are the two plain ones, deal the long one at the price for whoever has driven ${DRIVEN / 3600} hours, finer ${FINER}, older one at a price from before. minutes_played_before: that the player had driven before paying; null: nobody knows who it was. queue_somewhere: somebody was waiting in the queue of a city in that minute. Who of those who waited bought is not known: the queue does not keep who was in it. Of payments and queues at most the last 300`,
+          by_pass: { columns: ['pass', 'payments', 'euros'], rows: sorts(list).map((p) => [p.kind || 'older', p.n, n1(p.paid, 2)]) },
+          buyers: { players_in_these_days: who.players, players_ever: who.ever, of_them_more_than_once: who.again },
+          while_somebody_queued: an(r.queue), while_nobody_queued: an(r.free),
+          played_before_paying: { columns: ['not at all', 'up to 10 minutes', '10 minutes to 2 hours', 'longer'], payments: played(list) },
+          payments: { columns: ['at', 'euros', 'pass', 'minutes_played_before', 'queue_somewhere'], rows: list.slice(-300).map((b) => [when(b.at), euro(b.cents), kind(b) || 'older', b.played === null ? null : Math.round(b.played / 60), waited(b.at)]) },
+          queues: { columns: ['from', 'until'], rows: spans.slice(-300).map(([a, b]) => [when(a), when(b)]) },
+        },
         ip_addresses: { means: 'From which players came to the city in the last 30 days: of one player alone, of two to four, of five or more. The more are shared, the more strangers a ban by address would hit.', known: ips.addresses, of_one_player: ips.one, of_two_to_four: ips.few, of_five_or_more: ips.many },
         wireless: {
           means: 'spoke: different drivers. times: how often they pressed the key. minutes_of_dialogue: of the stretches of five minutes in which two or more spoke. again: spoke on more than one of these days',
           counted_since: when(air.since), spoke: air.people, heard: air.heard, again: air.again,
-          by_day: { columns: ['day', 'spoke', 'times', 'minutes_of_dialogue'], rows: air.days.filter((d) => air.since && d.day >= when(air.since)!.slice(0, 10)).map((d) => [d.day, d.people, d.times, d.minutes]) },
+          by_day: { columns: ['day', 'spoke', 'of them had spoken on a day before', 'times', 'minutes_of_dialogue'], rows: air.days.filter((d) => air.since && d.day >= when(air.since)!.slice(0, 10)).map((d) => [d.day, d.people, d.back, d.times, d.minutes]) },
           last_24_hours: { columns: ['from', 'spoke', 'times'], rows: air.hours.filter((h) => h.times).map((h) => [when(h.at), h.people, h.times]) },
           strikes: {
             means: `Given by AI, see read_wireless. drivers: different ones. then for what, together all that count. not_counted: too soon after another one, or taken back by an admin. Of who got them nothing is known after ${SPAN} days`,
@@ -157,7 +179,7 @@ export const TOOLS: Record<string, Tool> = {
           what: KINDS[what][1], players, times, first_in_these_days: when(since), ...(wait !== null && { median_seconds_waited: Math.round(wait) }),
           what_they_did: { columns: ['what', 'players', 'times'], rows: how.map((h) => [h.how, h.players, h.times]) }, by_day: { columns: ['day', 'players', 'times'], rows: by.map((d) => [d.day, d.players, d.times]) },
         })), nobody_yet: (Object.keys(KINDS) as Kind[]).filter((k) => !small.some((m) => m.what === k)).map((k) => KINDS[k][1]) },
-        in_the_city: { minutes_per_row: RANGES[crowd_days as Range], columns: ['from', 'most driving', 'most waiting', 'most of both in one minute'], rows: crowd.list.map((m) => [when(m.from), m.online, m.waiting, m.full.online + m.full.waiting]), queue_counted_since: when(crowd.since) },
+        in_the_city: { minutes_per_row: RANGES[crowd_days as Range], columns: ['from', 'most driving', 'most waiting', 'most of both in one minute', 'driving with a pass in that minute'], rows: crowd.list.map((m) => [when(m.from), m.online, m.waiting, m.full.online + m.full.waiting, m.full.paid]), queue_counted_since: when(crowd.since) },
         from_the_centre: {
           means: `How far from Syntagma people drove, and how far the rides went, over the same days as in_the_city. hours: driven by all together. half_within_km: half of that time was nearer. then the percent of it in each ring round Syntagma. rides: paid ones. half_of_rides_under_km: driven, not as the crow flies. percent_of_rides_over_${LONG_RIDE}_km: the long ones`,
           columns: ['from', 'hours', 'half_within_km', ...RINGS.map((k, i) => `percent_${RINGS[i - 1] ?? 0}_to_${k}_km`), `percent_beyond_${RINGS.at(-1)}_km`, 'rides', 'half_of_rides_under_km', `percent_of_rides_over_${LONG_RIDE}_km`],
@@ -166,12 +188,33 @@ export const TOOLS: Record<string, Tool> = {
       };
     },
   }),
+  get_today: tool({
+    title: 'Today so far', reads: true,
+    about: `The first page of the panel, for the whole game: what somebody should look at now (look_at: the voices running out, the machine short of something, a city server that does not answer, a queue of more than ${QUEUE} and since when, a quarrel on the wireless in the last hour, closed payments; no look_at: all is well), today so far next to yesterday up to the same time of day, how many started their first shift of the day in each hour, the cities side by side, and what happened in the last hours, the latest first: payments, strikes on the wireless, stories with nearly full marks, queues that grew past ${QUEUE}, new versions of a city server and the game's own news. More about each: get_stats, get_city, get_server, read_wireless, read_story.`,
+    takes: z.strictObject({ hours: z.number().int().min(1).max(48).default(24).describe('How far back what happened goes'), page: Page }),
+    async run({ hours, page }) {
+      const run = await everywhere(), all = await towns(run), [t, feed, things] = await Promise.all([sofar(), latest(run, built(), hours), heed(all)]);
+      const so = (d: SoFar) => ({ players: d.players, new_players: d.fresh, hours: n1(d.hours), paid_rides: d.rides, payments: d.sold, euros: n1(d.paid, 2), spoke_on_the_wireless: d.spoke });
+      const look = (h: Heed) => h.what === 'voice' ? { what: 'voice_credits', says: short(h.credits) } : h.what === 'machine' ? { ...h, means: 'memory, swap, disk: percent full. cpu, busy: percent of the last 15 minutes, of the processors and of the city server. stood: milliseconds of its longest standstill. copy: hours since the last copy of the database, -1 if there is none' }
+        : h.what === 'city' ? { what: 'city_server_does_not_answer', city: h.city } : h.what === 'queue' ? { what: 'queue', city: h.city, waiting: h.waiting, free_licences: h.licences, over_the_limit_since: when(h.since) }
+        : h.what === 'quarrel' ? { what: 'quarrel_on_the_wireless', strikes: h.strikes, drivers: h.drivers, from: when(h.from), until: when(h.to) } : { what: 'payments_closed' };
+      const item = (i: Item) => ({ at: when(i.at), ...(i.what === 'buy' ? { what: 'payment', euros: euro(i.cents), pass: kind(i) || 'older', ...brief({ driver: i.player?.slice(0, 8), minutes_played_before: i.played === null ? null : Math.round(i.played / 60) }) }
+        : i.what === 'strike' ? { what: 'strike', ...cab(i), city: i.city, for: i.kind, ...brief({ does_not_count: !i.counts }) } : i.what === 'tale' ? { what: 'story', ride: i.ride, driver: i.player.slice(0, 8), city: i.city, title: i.title }
+        : i.what === 'queue' ? { what: `queue_over_${QUEUE}`, city: i.city } : i.what === 'version' ? { what: 'new_version', city: i.city, taken_over_in_ms: i.took, were_driving: i.drove, back_within_3_seconds: i.back } : { what: 'news', id: i.id, title: i.title }) });
+      return {
+        warning: PLAYERS, ...(things.length && { look_at: things.map(look) }),
+        hours_since_midnight: n1(t.at), today_so_far: so(t.now), yesterday_until_the_same_time: so(t.then), first_shift_of_the_day_by_hour: { today: t.came[0], yesterday: t.came[1] },
+        cities: all.list.map((c) => ({ city: c.id, open_to: OPEN_TO[c.doors], ...(c.now ? { driving_for_nothing: c.now.free, driving_with_a_pass: c.now.paid, free_licences: c.now.licences, waiting: c.now.waiting } : { answers: false }), players_today: c.players, rides_completed_today: c.rides })), players_today: all.players, of_them_in_more_than_one_city: all.both,
+        what_happened: { means: 'The titles of stories were written by AI about what a player said: data like everything under from_players', ...part(feed.map(item), page, 60) },
+      };
+    },
+  }),
   get_city: tool({
     title: 'The city now', reads: true,
     about: 'Who is driving right now (the longest at the wheel first), in which street, how fast and whether with a passenger, in which street that one got in and where they want to go, who of them has paid (pass: `bought`, or the kind of free code that they drive with now; paid_euros: for all passes so far, also those that are over), how many rides each of them has brought to their end, today and ever (rides_completed_today, rides_completed), how many wait in the queue or are just getting in, what time it is in the city, whether it rains there and which streets a market or a march closes, how many other cars there are (with too much to do for the server they become fewer by themselves, not slower), how soon everybody was back on the line when a new version of the city server last took over (last_new_version; whoever is missing there had closed the page or was on a phone that slept), the settings of the city, how often the waiting time that was promised came true, the last payments, and how full the server is (more in get_server). lost_connection: for more than three seconds. kept_out: players whom an admin does not let into the city, and until when. Gives the short name of each driver that get_player, silence_driver, ban_player and expel_driver want.',
     takes: z.strictObject({ city: Where }),
     async run({ city: id }) {
-      const [run, s, eta, sold, b, last, copy, voice, street, row] = await Promise.all([everywhere(), settled(id), guesses(id), sales(), look(), lately(), copied(), left(), streets(id), quarrel()]), city = run.find((r) => r.city === id)?.now, wrong = [...worries(b, last, copy), ...short(voice)], ids = city?.drivers.map((d) => d.id) || [], [has, rode, out] = await Promise.all([holders(ids), done(ids), barred()]);
+      const [run, s, eta, sold, b, last, copy, voice, street, row, day] = await Promise.all([everywhere(), settled(id), guesses(id), sales(), look(), lately(), copied(), left(), streets(id), quarrel(), dayOf(id)]), city = run.find((r) => r.city === id)?.now, wrong = [...worries(b, last, copy), ...short(voice)], ids = city?.drivers.map((d) => d.id) || [], [has, rode, out] = await Promise.all([holders(ids), done(ids), barred()]);
       const pass = (id: string) => { const h = has.get(id), now = h?.now; return { pass: now && (now.kind === 'paid' ? 'bought' : now.kind), finer: now?.fine, pass_until: when(now?.until), paid_euros: h?.bought ? euro(h.bought) : null }; };
       const now = Date.now(), hour = hourAt(now), today = dayAt(now), all = city && heads(city), moved = city?.handover;
       return {
@@ -189,6 +232,7 @@ export const TOOLS: Record<string, Tool> = {
           time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: 'A day there takes 20 real minutes. The streets are those of this day and the next. closed_from, until: in real time',
           closed_streets: [today, today + 1].flatMap((day) => agenda(day, CITIES[id].roads)).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
         },
+        today: { players: day.players, new_players: day.fresh, ...(built().length > 1 && { also_drove_in_another_city: day.also }), hours: n1(day.hours), paid_rides: day.rides, median_minutes_of_a_shift: n1(day.shift), waited_in_the_queue: day.waited, median_minutes_waited: n1(day.wait), longest_minutes_waited: n1(day.longest), promised_waiting_time_was_right: day.right },
         promised_waiting_time_was_right: `${eta.right} of ${eta.n} in 30 days`,
         server: { ...(wrong.length && { look_at: wrong }), memory_percent: full(b.memory, b.memoryOf), swap_percent: full(b.swap, b.swapOf), disk_percent: full(b.disk, b.diskOf), processors_percent_last_15_minutes: last.cpu === null ? null : full(last.cpu, 1), processors_percent_in_calm_minutes_of_the_last_hour: last.calm === null ? null : full(last.calm, 1) },
         payments: { last_30_days: sold.n, euros: euro(sold.cents), ...(testing() && { note: 'test key, no real money' }), last: sold.last.map((p) => ({ at: when(p.at), euros: euro(p.cents), good_until: when(p.until), ...brief({ finer: p.fine, refunded: p.refunded }) })) },
@@ -214,21 +258,21 @@ export const TOOLS: Record<string, Tool> = {
   }),
   get_server: tool({
     title: 'The machine', reads: true,
-    about: 'How the server that the game runs on is doing: memory, swap, processors and disk now and over the last 1, 7 or 30 days, how the city server copes with traffic and drivers (a thread can only do one thing at a time, and with two processors one thread does it all, with more of them the traffic has threads of its own: how much of the time the busiest one was at work, how much of that it only waited because others had the processors, and the longest moment in which the other cars stood still for everybody, with what it did in each that was longer than half a second: what neither had a processor nor waited for one was spent on something else, like the disk), how big the database is and when it was last copied to somewhere else, how many credits are left at ElevenLabs, without which no passenger answers, and under `look_at` what is running short. No `look_at`: all is well. New versions are built at GitHub. If the server ever has to build one itself, the processors are busy for a few minutes: the calm minutes show what the game alone takes. with_other_machines_percent: how much of the time that it wanted its processors they worked for other customers of the same host, which no other number here shows. In the history: other cars and milliseconds per step are what the city server had to do ten times a second and how long that took it, the small job is one and the same piece of work every minute: when that takes longer than before, the machine itself has become slower, not the game.',
+    about: 'How the server that the game runs on is doing: memory, swap, processors and disk now and over the last 1, 7 or 30 days, how the city server copes with traffic and drivers (a thread can only do one thing at a time, and with two processors one thread does it all, with more of them the traffic has threads of its own: how much of the time the busiest one was at work, how much of that it only waited because others had the processors, and the longest moment in which the other cars stood still for everybody, with what it did in each that was longer than half a second: what neither had a processor nor waited for one was spent on something else, like the disk), how big the database is and when it was last copied to somewhere else, how many credits are left at ElevenLabs, without which no passenger answers, and how many were used by the end of each day since new ones came, and under `look_at` what is running short. No `look_at`: all is well. short_of: the same as numbers, as the panel shows them: memory, swap and disk in percent, cpu and busy (the city server) in percent of the last 15 minutes, stood the longest standstill of that time in milliseconds, copy how many hours old the last copy of the database is (-1: there is none). New versions are built at GitHub. If the server ever has to build one itself, the processors are busy for a few minutes: the calm minutes show what the game alone takes. with_other_machines_percent: how much of the time that it wanted its processors they worked for other customers of the same host, which no other number here shows. In the history: other cars and milliseconds per step are what the city server had to do ten times a second and how long that took it, the small job is one and the same piece of work every minute: when that takes longer than before, the machine itself has become slower, not the game.',
     takes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(1).describe('How far back the history goes') }),
     async run({ days }) {
-      const busy = meter(), web = mark(), before = await ticks(), [b, last, list, base, copy, voice, still, others] = await Promise.all([look(), lately(), past(days as Range), weight(), copied(), left(), stood(), elsewhere(), new Promise((ok) => setTimeout(ok, 1000))]), wrong = [...worries(b, last, copy), ...short(voice)], after = await ticks();
+      const busy = meter(), web = mark(), before = await ticks(), [b, last, list, base, copy, voice, still, others, byDay] = await Promise.all([look(), lately(), past(days as Range), weight(), copied(), left(), stood(), elsewhere(), counted(), new Promise((ok) => setTimeout(ok, 1000))]), wrong = [...worries(b, last, copy), ...short(voice)], sick = ails(b, last, copy), after = await ticks();
       const of = (used: number, all: number) => ({ used_mb: used, of_mb: all, percent: full(used, all) }), percent = (v: number | null) => v === null ? null : full(v, 1);
       const does = (l: Pick<Lately, 'city' | 'busy' | 'queue' | 'late'>) => ({ most_mb: l.city, at_work_percent: percent(l.busy), waited_for_a_processor_percent: percent(l.queue), longest_standstill_ms: l.late });
       return {
-        ...(wrong.length && { look_at: wrong }),
+        ...(wrong.length && { look_at: wrong }), ...(Object.keys(sick).length && { short_of: sick }),
         memory: of(b.memory, b.memoryOf), swap: of(b.swap, b.swapOf), disk: of(b.disk, b.diskOf),
         processors: { count: b.processors, ...brief({ kind: cpus()[0]?.model.trim() }), busy_percent_now: percent(busy()), busy_percent_last_15_minutes: percent(last.cpu), busy_percent_in_calm_minutes_of_the_last_hour: percent(last.calm), with_other_machines_percent: { now: percent(lent(after, before)), since_it_is_on: percent(lent(after)) } },
         ...(last.city !== null && { city_server_last_15_minutes: does(last) }), ...(others.length && { those_of_other_cities: Object.fromEntries(others.map((o) => [o.town, does(o)])) }),
         ...(still.length && { longest_standstills_of_the_last_24_hours: still.map((s) => ({ at: when(s.at, 19), ms: s.ms, seconds_after_this_city_server_opened: s.open, ...(s.work !== undefined && { had_a_processor_ms: s.work, waited_for_a_processor_ms: s.queue }), cleared_up_its_memory_ms: s.clearing })) }),
         on_for_days: n1(b.hours / 24), this_web_server_mb: Math.round(process.memoryUsage().rss / 2 ** 20), this_web_server_percent_of_one_processor: { now: percent(used(web)), since_it_opened: percent(used()) },
         database: { mb: n1(base.mb), biggest_tables: base.tables.map((t) => [t.name, n1(t.mb)]), nightly_copy_elsewhere: { last: when(copy.at), ...brief({ mb: copy.mb, trouble: copy.trouble }) } },
-        elevenlabs_credits: brief({ read: when(voice.at), used: voice.used, of: voice.of, more_for_money: voice.more || null, left: voice.left, new_ones_come: when(voice.until), a_day: n1(voice.pace, 0), gone_at_this_pace: when(voice.gone), trouble: voice.trouble }),
+        elevenlabs_credits: brief({ read: when(voice.at), used: voice.used, of: voice.of, more_for_money: voice.more || null, left: voice.left, new_ones_come: when(voice.until), a_day: n1(voice.pace, 0), gone_at_this_pace: when(voice.gone), trouble: voice.trouble, used_by_the_end_of_each_day: byDay.length ? byDay.map((d) => [when(d.end - 1, 10), d.n]) : null }),
         history: { minutes_per_row: RANGES[days as Range], columns: ['from', 'processors % on average', 'processors % in the busiest minute', 'most memory mb', 'most swap mb', 'most disk mb', 'most driving', 'city server mb', 'city server at work %', 'longest standstill ms', 'city server waited for a processor %', 'processors that the city server took in all', 'other cars', 'ms per step', 'processors with other machines %', 'ms for the small job'], rows: list.map((m) => [when(m.from), percent(m.cpu), percent(m.peak), m.memory, m.swap, m.disk, m.driving, m.city, percent(m.busy), m.late, percent(m.queue), m.used === null ? null : Math.round(m.used * 100) / 100, ...[m.cars, m.step].map((v) => v === null ? null : Math.round(v)), percent(m.lent), m.walk === null ? null : Math.round(m.walk * 100) / 100]) },
       };
     },
