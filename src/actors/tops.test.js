@@ -1,3 +1,4 @@
+// The shapes of the real cars, as they come out of their files.
 // Cats sleep on parked cars: on the roof and the bonnet of the car that really stands there, not of the shape in whose place it is.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ Object.assign(globalThis, {
 });
 globalThis.fetch = async (url) => new Response(readFileSync(new URL('../../public' + url, import.meta.url)));
 const { REAL } = await import('./makes.js');
-const { tops } = await import('./models.js');
+const { first, tops } = await import('./models.js');
 const { Vehicles } = await import('./vehicles.js');
 
 test('the height of the car that is parked there', async () => {
@@ -29,4 +30,24 @@ test('the height of the car that is parked there', async () => {
     met.add(roof.toFixed(3) + bonnet.toFixed(3));
   }
   assert.ok(met.size > REAL.length * 0.6, `${met.size} heights only`);
+});
+
+test('every corner takes four bytes or a multiple of it, or Apple keeps a second copy', async () => {
+  const [{ plain }] = await first(REAL.slice(0, 1)), box = plain.boundingBox;
+  let bytes = 0;
+  for (const [name, a] of Object.entries(plain.attributes)) {
+    const { array, stride = a.itemSize } = a.data ?? a, one = stride * array.BYTES_PER_ELEMENT;
+    assert.equal(one % 4, 0, name);
+    assert.equal(array.length / stride, plain.attributes.position.count, name);
+    bytes += one;
+  }
+  assert.ok(bytes <= 40, `${bytes} bytes to a corner`);
+  // the shader's metres: a wheel's middle lies inside the car, and the kinds are whole numbers
+  const { hubs, surfs } = plain.attributes, met = new Set();
+  for (let i = 0; i < hubs.count; i++) {
+    const [x, y, z] = [hubs.getX(i), hubs.getY(i), hubs.getZ(i)].map((v) => (v * 32767) / 8192), kind = surfs.getZ(i) * 255;
+    if (Math.abs(z) > 0.5) met.add([x > 0, z > 0].join()), assert.ok(x > box.min.x && x < box.max.x && y > 0.2 && y < 0.45 && Math.abs(z) < 1, `${x} ${y} ${z}`);
+    assert.ok(Math.abs(kind - Math.round(kind)) < 1e-3 && kind < 15, `${kind}`);
+  }
+  assert.equal(met.size, 4);
 });
