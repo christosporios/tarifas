@@ -2,6 +2,7 @@
 import * as airfield from './airfield.js';
 import * as delta from './delta.js';
 import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
+import { MARCHES, MARKETS } from './closed.js';
 import { RAILS } from './dividers.js';
 import * as garden from './garden.js';
 import { GONE } from './gone.js';
@@ -21,6 +22,8 @@ export default {
   quarters: true, says: {},
   /** Pieces that have been made once more, with their bridges and underpasses, and lie in levels/ (tools/levels.mjs). */
   levels: PIECES,
+  /** Streets that are closed at times: no bins stand down on the road there (src/world/kerbs.js). */
+  shut: [...MARKETS, ...MARCHES],
   /** Guard rails (tools/dividers.mjs), trees on open ground (tools/greens.mjs), schools, fences and groves (tools/yards.mjs), arrows, boards over the lanes, what else the boards say, and cinemas (tools/avenues.mjs), the building sites of the metro (tools/works.mjs). */
   rails: RAILS, greens: GREENS, yards: { GROVES, LINES, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, cinemas: CINEMAS,
   works: {
