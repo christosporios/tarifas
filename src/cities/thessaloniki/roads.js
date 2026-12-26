@@ -2,6 +2,7 @@
 import { CAUSES, MARCHES, MARKETS, WEEK } from './closed.js';
 import { NARROW } from './narrow.js';
 import { DOORS, EXTRA, GUARDED, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from './doors.js';
+import { STANDS } from './stands-map.js';
 
 /** Where a shift may start. As in Athens each has a main road right there and well-known places close by. */
 export const SPAWNS = [
@@ -49,6 +50,7 @@ export default {
   bans: () => import('./bans.js'),
   markets: MARKETS, week: WEEK, marches: MARCHES, causes: CAUSES,
   checks: SPOTS,
+  stands: STANDS,
   doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   middle: 1800,
   south: null,

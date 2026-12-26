@@ -63,8 +63,10 @@ const EARLY = { reach: 36, stray: 200, sure: 2.5, moan: 20, lead: 3, most: 2 }; 
 //   quiet       as in RANKS
 //   again       seconds until yet another one stands there, if that one was not seen either
 //   start       metres ahead of the cab where the first ones of a shift are
-const SPARSE = { free: 3, ride: 2, again: 8, start: [110, 220] }, FIRST = { free: 7, ride: 3, quiet: 3, again: 0, start: [45, 95] };
+// After three rides hardly anybody waits in the street any more, and it pays to know where the taxi ranks are (src/street/piatsa.js).
+const SPARSE = { free: 3, ride: 2, again: 8, start: [110, 220] }, FIRST = { free: 7, ride: 3, quiet: 3, again: 0, start: [45, 95] }, SCARCE = { ...SPARSE, free: 2, ride: 1, least: 90 }, EASY = 3; // least: seconds that `quiet` has at least. EASY: rides before that
 const GONE = 250; // metres: those further off have left when there are too many
+const DRIVE = 1200; // metres as the crow flies to a taxi rank that the dispatcher sends somebody to
 // Whoever likes to drive around does so in peace: a passenger says a few things, less and less often, and then looks out of the window.
 const SMALL = [17, 40, 80], MOANS = 2, MISSED = 3, TWICE = 25; // seconds before each bit of small talk, complaints about the way, turns not taken before they stop telling, seconds within which asking the way again means that the answer was no help
 
@@ -172,6 +174,7 @@ export class Fares {
   /** Does p come over if the cab stops here? Nobody knows at first how near that has to be: one newcomer in ten stopped 22 to 36 metres off and waited in vain. So the first passenger runs a little further,
       along the same street and not through the houses at its corner, and only once the cab has been driven at all. */
   comes(p, metres) {
+    if (p.rank) return this.g.street.piatsa.reaches(p);
     if (metres < this.level.reach) return true;
     const { car, nav } = this.g;
     return !this.done && car.travel > EARLY.reach && metres < EARLY.reach && nav.nearest(car.x, car.z, 20, (e) => e.name === p.street) !== null;
@@ -312,7 +315,7 @@ export class Fares {
         sgn = ex * Math.cos(car.h) + ez * Math.sin(car.h) > 0 ? 1 : -1;
       }
       const [x, z, dx, dz] = this.g.people.side(e, s, sgn, 0.38);
-      if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z)) continue;
+      if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z) || this.g.street?.piatsa?.near(x, z)) continue;
       const p = { x, z, h: Math.atan2(-dx * sgn, dz * sgn), look: dressed(look(), quarter(x, z), theirs(x, z).wear), wave: 0, phase: 0, stride: 0, umbrella: false, hail: true, street: e.name };
       this.hail.push(p);
       this.g.people.actors.push(p);
@@ -482,11 +485,11 @@ export class Fares {
     const wetNow = weather.rain > 0.12;
     if (this.bound && Math.hypot(this.bound.x - car.x, this.bound.z - car.z) > 2 * AROUND) this.bound = null;
 
-    const W = this.done ? SPARSE : FIRST, quiet = this.done ? this.level.quiet : FIRST.quiet, free = this.state === 'free', few = free ? W.free : W.ride;
+    const W = this.done >= EASY ? SCARCE : this.done ? SPARSE : FIRST, quiet = this.done ? Math.max(this.level.quiet, W.least || 0) : FIRST.quiet, rank = this.g.street?.piatsa, free = this.state === 'free', few = free ? W.free : W.ride;
     for (const p of [...this.hail]) {
       const d = Math.hypot(p.x - car.x, p.z - car.z);
       p.umbrella = wetNow;
-      p.wave += ((this.state === 'free' && d < 120 ? 1 : 0) - p.wave) * Math.min(1, dt * 4);
+      p.wave += ((this.state === 'free' && d < 120 && !rank?.mine ? 1 : 0) - p.wave) * Math.min(1, dt * 4);
       if (p.wave > 0.5) p.h += Math.atan2(Math.sin(Math.atan2(car.z - p.z, car.x - p.x) - p.h), Math.cos(Math.atan2(car.z - p.z, car.x - p.x) - p.h)) * Math.min(1, dt * 2);
       if (d > (!free && this.hail.length > few ? GONE : 560) || (p.away && (d > 90 || (p.x - car.x) * Math.cos(car.h) + (p.z - car.z) * Math.sin(car.h) < 0))) this.drop(p);
     }
@@ -497,19 +500,20 @@ export class Fares {
 
     if (this.state === 'free') {
       let near = null, bd = 130;
-      for (const p of this.hail) {
+      if (!rank?.mine) for (const p of rank ? [...this.hail, ...rank.waiting] : this.hail) {
         const d = Math.hypot(p.x - car.x, p.z - car.z);
         if (d < bd && !this.g.city?.barred(car.x, car.z, p.x, p.z)) (bd = d), (near = p); // nobody climbs over the rail of an avenue
       }
-      if (near && speed < 10 && bd < 70) void this.expect(near);
+      if (rank?.next || (near && speed < 10 && bd < 70)) void this.expect(rank?.next || near);
       const ahead = near && (near.x - car.x) * Math.cos(car.h) + (near.z - car.z) * Math.sin(car.h) > -5;
       this.waving(near, ahead, bd, dt);
       if (this.stopFor > 2.5 && this.stopFor - dt <= 2.5 && bd < 80) this.g.record.note('nobody', { metres: Math.round(bd) });
-      if (near && speed < 0.6 && this.comes(near, bd)) {
+      const comes = rank?.fare || (near && !near.rank && this.comes(near, bd) && near); // at a rank it is the queue that says whose turn it is
+      if (comes && speed < 0.6) {
         this.state = 'boarding';
-        this.p = near;
-        this.hail = this.hail.filter((q) => q !== near);
-        near.wave = 0;
+        this.p = comes;
+        this.hail = this.hail.filter((q) => q !== comes);
+        comes.wave = 0;
         this.wait = 0;
         hud.prompt('Περιμένετε, έρχεται');
       }
@@ -523,11 +527,12 @@ export class Fares {
       const [tx, tz] = [car.x - c * 0.75 - s * 1.35, car.z - s * 0.75 + c * 1.35];
       const p = this.p, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
       void this.expect(p);
+      if (p.rank && rank?.fare !== p) return void (this.state = 'free'); // took too long, and now it is the next cab's turn
       if (speed > 2.5) {
         p.stride = 0;
         if (this.nears(p)) return; // only wants to stop closer to them: they stand still until it has
         // drove off: they stay on the pavement
-        this.hail.push(p);
+        if (!p.rank) this.hail.push(p); // or by the sign of the rank
         this.state = 'free';
         this.g.record.note('drove off', { metres: Math.round(d) });
         return;
@@ -564,17 +569,25 @@ export class Fares {
 
   /** Where the raised hand is; and, after a while without one, a call from the dispatcher. */
   waving(p, ahead, d, dt) {
-    const { hud, car, first, nav } = this.g, here = p && this.comes(p, d);
+    const { hud, car, first, nav, street } = this.g, here = p && this.comes(p, d), rank = street?.piatsa;
     this.sees = p && (ahead || here) ? p : null;
+    if (rank?.mine) return (this.empty = 0), hud.prompt(rank.line);
     if (this.sees) {
       const at = -(p.x - car.x) * Math.sin(car.h) + (p.z - car.z) * Math.cos(car.h) > 0 ? 'δεξιά' : 'αριστερά';
       this.empty = 0;
-      return hud.prompt(first.on ? first.line(here ? 'here' : at) : here ? 'Σταματήστε εδώ. Θα έρθει ο πελάτης' : `Κάποιος κάνει νόημα ${at}`);
+      return hud.prompt(first.on ? first.line(here ? 'here' : at) : here ? 'Σταματήστε εδώ. Θα έρθει ο πελάτης' : `${p.rank ? 'Πελάτης στην πιάτσα' : 'Κάποιος κάνει νόημα'} ${at}`);
     }
     hud.prompt(first.on ? first.line('') : '');
     this.empty += dt;
     this.unseen += dt;
-    if (this.empty < this.level.call || !this.hail.length) return;
+    if (this.empty < this.level.call) return;
+    const next = this.done >= EASY && rank?.nearest; // now a rank, now somebody in the street
+    if (next && next.metres < DRIVE && (this.called = !this.called)) {
+      const { x, z } = next.stand, [k] = this.closest(x, z), rel = this.bearing(x, z);
+      this.empty = -this.level.call / 2;
+      return void this.say(`Κέντρο: πιάτσα κοντά ${k[0]}. ${rel[0]}.`, `Dispatch: taxi rank near ${k[1]}. ${rel[1]}.`, 'base');
+    }
+    if (!this.hail.length) return;
     this.empty = -this.level.call / 2;
     const h = [...this.hail].sort((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z))[0];
     const e = nav.nearest(h.x, h.z, 30, (q) => q.main && q.name)?.e, st = e && nav.names[e.name];
@@ -639,7 +652,7 @@ export class Fares {
     if (!this.ride.first && !was) this.refusal.begin(); // the first of all is a lesson
     if (this.tape.short && (this.tape.on || this.tape.flat)) hud.onSoon?.(true); // it has the whole ride to come
     this.g.record.board(this.ride);
-    this.g.record.note('board', { ride: this.ride.key, metres: Math.round(dist), rank: this.rank, tourist: !!p.tourist, alone: Math.round(this.t - this.freeAt), ...(was && { again: true }) });
+    this.g.record.note('board', { ride: this.ride.key, metres: Math.round(dist), rank: this.rank, tourist: !!p.tourist, alone: Math.round(this.t - this.freeAt), ...(was && { again: true }), ...(p.rank && { queue: Math.round((this.g.clock.frame - this.g.street.piatsa.since) / 1000) }) });
   }
 
   riding(dt, speed) {

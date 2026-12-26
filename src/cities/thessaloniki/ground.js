@@ -11,8 +11,10 @@ import * as seafront from './seafront.js';
 import * as works from './works-map.js';
 import yannis from './yannis.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
+import { STANDS } from './stands-map.js';
 
 export default {
+  stands: STANDS,
   gone: {}, known: {}, rim: {},
   levels: '',
   quarters: false, says: { 'Αθήνα · Μύκονος': 'Θεσσαλονίκη · Χαλκιδική', 'Acropolis view, almost': 'Sea view, almost', 'Πειραιάς · Λονδίνο': 'Θεσσαλονίκη · Λονδίνο' },

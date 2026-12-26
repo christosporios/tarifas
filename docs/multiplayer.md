@@ -62,6 +62,7 @@ One droplet, Docker Compose, four containers, and twice as many of `web` and `ci
 | `talk`, `over`, voice | `air {licence}`, voice; `mine {ears}` to an admin |
 | `radio on/off`, `mute licence` | `out {why}`, `settings` |
 | `dial on/off`, `heard at` | `ad {at, in, hash, secs, gain}` |
+| `stands` in `join`: this page knows of the taxi ranks | `stands [[which, cabs in line, who waits, who walks to which cab], …]` of those within 400 m, when something has changed |
 
 - **Who is who:** the signed `tarifas` cookie we already have. `/play/join` gives one to new players before the socket opens. The server checks `Origin`, the size of messages and how many arrive.
 - **One licence per player.** A second tab takes over from the first.
@@ -170,6 +171,17 @@ At first every page had its own traffic, and other cabs crashed into cars that o
 - **Pedestrians and passengers stay with each page.** But a page tells the city who is on a crossing, and cars stop for them. So another driver may see a car stop at an empty crossing.
 
 Measured between two browsers on one computer: the same cars at both, within 5 cm of each other 99% of the time while the computer keeps up, and back together a few tenths of a second after it stutters. With 20 drivers far apart there are up to 2,400 cars, and they need about a quarter of one processor: 15 to 20 ms for a tick, and up to 48 ms for the slowest in a hundred. With 40, half of them within 1.5 km of Syntagma, there are 3,600 cars, and it is about 40%, 30 to 38 ms and 55 to 80 ms.
+
+## Taxi ranks
+
+The real ones of each city (`stands-map.js`), as `stands` in the code, because `rank` is what a driver has earned. From the fourth ride of a shift on the street has fewer people who wave (`SCARCE` in `src/game/fares.js`), and a rank is the way round that: a short wait that one can foresee.
+
+- **The city keeps the queues** (`src/game/stands.js`, `queues()` in `server/city.ts`), twice a second and only at ranks with a driver within 400 m, so everybody there sees the same cabs in line and the same people. A page that is on its own keeps its own.
+- **Whoever stopped there first gets the next passenger,** wherever in the row they stand. Driving to the front gains nothing, and whoever leaves the row goes to the end of it. A line that is cut keeps its place for 15 seconds, and a new version of the city takes the queues over.
+- **Somebody is there already** at 3 to 6 ranks in 10, by how busy the rank is. Otherwise the next one comes 5 to 26 seconds after the first cab, sooner the more cabs wait: the second in line waits half as long again and not twice as long.
+- **A passenger who has been sent to a cab is nobody else's.** If it drives off, or they are not in it after 20 seconds, they go to the next one.
+- **Whoever waits there is at the wheel,** also if they touch nothing: they are not put out as somebody who is away.
+- The other cars do not stop at the kerb there, and nobody parks in it (`src/game/bays.js`).
 
 ## The radio
 

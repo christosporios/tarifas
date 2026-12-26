@@ -128,7 +128,7 @@ export class Line {
       this.heard = performance.now();
       this.tries = 0;
       this.shown = !!this.paid;
-      this.say({ t: this.what, ticket: this.ticket, paid: this.paid, near: true }); // near: we know that a list of cabs may be only those nearby
+      this.say({ t: this.what, ticket: this.ticket, paid: this.paid, near: true, stands: true }); // near: we know that a list of cabs may be only those nearby. stands: and what to do at a taxi rank
       const { kept } = this;
       this.kept = null;
       this.hear({ t: 'up' });

@@ -32,6 +32,7 @@ import * as lowly from './lowly.js';
 import { waiting, waits } from './unfinished.js';
 import { poles, polesIn, ready } from './poles.js';
 import { leaning, RISE, up } from './halfup.js';
+import { kept as reserved } from '../game/bays.js';
 import { aside } from '../street/late.js';
 import { PICTURES, within, beside, kept, forsaken, homely, works, flats, lived, rooftop, sideWalls, scaffold, recess, church } from './houses.js';
 
@@ -1462,12 +1463,12 @@ function furniture(P, type, x, y, z, a, q, ox, oz, sides) {
   }
 }
 
-/** Parked cars, less those that shut a bend: on opposite kerbs of a corner they left a gap no cab fits through. */
-function roomy(S) {
-  const out = [], turned = (a) => Math.abs(Math.sin(a));
+/** Parked cars, less those that shut a bend: on opposite kerbs of a corner they left a gap no cab fits through. And none stands in a taxi rank. */
+function roomy(S, ox, oz) {
+  const out = [], turned = (a) => Math.abs(Math.sin(a)), ranks = reserved(GROUND.stands, ox, oz, CHUNK);
   for (let k = 0; k < S.length; k += 4) {
     const x = S[k] * Q, z = S[k + 1] * Q, h = S[k + 2] / 1000;
-    let shut = false;
+    let shut = ranks(ox + x, oz + z);
     for (let j = 0; j < out.length && !shut; j += 4) {
       const X = out[j] * Q, Z = out[j + 1] * Q, H2 = out[j + 2] / 1000;
       if (Math.abs(X - x) > 8 || Math.abs(Z - z) > 8 || turned(h - H2) < 0.3) continue;
@@ -1531,7 +1532,7 @@ function afar(c, ox, oz) {
     for (let i = 0; i < 3; i++) (m[i] *= long), (m[4 + i] *= high), (m[8 + i] *= wide);
     groups[group].push(m);
   };
-  const S = roomy(c.s.cars || NONE);
+  const S = roomy(c.s.cars || NONE, ox, oz);
   for (let k = 0; k < S.length; k += 4) {
     const x = S[k] * Q, z = S[k + 1] * Q, a = S[k + 2] / 1000, kind = S[k + 3] % 10, van = kind > 8, long = van ? 5 : kind < 6 ? 4.6 : 4, [n, y] = stance(S, k, ox, oz), low = van ? 1.05 : 0.72;
     box('cars', x + n[0] * 0.25, y + 0.25, z + n[2] * 0.25, a, long, low, 1.78, n);
@@ -1638,7 +1639,7 @@ function detail(c, i, j) {
   }
   roofNames(P, c.list, L);
   const signs = signsMesh(c, ox, oz, P, shops);
-  const S = roomy(c.s.cars || NONE);
+  const S = roomy(c.s.cars || NONE, ox, oz);
   const kinds = [[], [], []];
   const solid = [];
   for (let k = 0; k < S.length; k += 4) {

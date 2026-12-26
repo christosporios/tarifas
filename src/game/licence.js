@@ -179,6 +179,7 @@ export class Licence {
       return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until);
     }
     if (m.t === 'tail') return g.street.wheels.hear(m);
+    if (m.t === 'stands') return g.street.piatsa.hear(m);
     if (m.t === 'bump') return this.bumped(m);
     this.extra?.hear(m);
   }
