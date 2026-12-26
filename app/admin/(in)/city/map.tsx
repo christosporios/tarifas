@@ -138,7 +138,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
   const shown = taxis.filter((t) => String(t.licence).startsWith(asked)).sort((a, b) => +(String(b.licence) === asked) - +(String(a.licence) === asked) || a.since - b.since), found = asked && shown[0]?.id; // whoever has been driving the longest first, and before them the one with just this number
   const m = map.current;
   if (m) (m.picked = picked), (m.mouse = mouse || found || null);
-  const time = m?.now || 0, events: Event[] = m?.events || [], info = new Map(drivers.map((d) => [d.id, d])), driving = taxis.filter((d) => !d.idle && !d.away).length, payers = drivers.filter((d) => d.bought).length;
+  const time = m?.now || 0, events: Event[] = m?.events || [], checks = m?.checks.length || 0, info = new Map(drivers.map((d) => [d.id, d])), driving = taxis.filter((d) => !d.idle && !d.away).length, payers = drivers.filter((d) => d.bought).length;
   const street = (t: Driver) => (!t.at ? 'Μόλις ξεκινάει' : (m && m.street(...t.at)) || 'Στον δρόμο');
   const taxi = on ? taxis.find((d) => d.id === on) : null, event = picked?.event !== undefined ? events.find((e) => e.id === picked.event) : null;
   const move = (e: KeyboardEvent) => { // up and down in the list
@@ -241,6 +241,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
           <li><i className="shut" />Κλειστός δρόμος</li>
           <li><i className="crowd" />Πορεία</li>
           <li><i className="tram" />Τραμ</li>
+          {checks > 0 && <li><i className="check" />Αλκοτέστ, {checks} τώρα</li>}
           {m && <li className="soft">Στην πόλη είναι {clock(m.hour)}{m.rains && ' και βρέχει'}. Πατήστε όπου θέλετε στον χάρτη για να οδηγήσετε από εκεί.</li>}
         </ul>
       </footer>

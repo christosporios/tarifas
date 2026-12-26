@@ -335,7 +335,7 @@ export const TOOLS: Record<string, Tool> = {
     about: 'The codes that let somebody into the city at once, given or paid for, 50 at a time: who each is for, who has it now (driver, for get_player), whether it is good and until when, and how many answers it had.',
     takes: z.strictObject({ kind: z.enum(['paid', 'friend', 'press', 'gift', 'prize', 'test']).optional(), page: Page }),
     async run({ kind, page }) {
-      const { list, ...rest } = part((await everyCode()).filter((c) => !kind || c.kind === kind), page, 50);
+      const { list, ...rest } = part(await everyCode(500, kind), page, 50);
       return {
         ...rest, link: `${link('')}`.replace(/-$/, '') + '<code>', payments: !sells() ? 'closed: the keys of Stripe are missing' : testing() ? 'open, with a test key' : 'open',
         codes: list.map((c) => ({ ...(c.kind !== 'paid' && { id: c.id }), code: c.code && shown(c.code), kind: c.kind, ...brief({ finer: c.fine, for: c.name, driver: c.player?.slice(0, 8) }), ...(c.kind === 'paid' && { euros: euro(c.cents) }), made: when(c.at), state: { new: `not used yet, good for ${c.hours} hours from the first time`, good: `good until ${when(c.until)}`, over: `over since ${when(c.until)}`, gone: c.kind === 'paid' ? 'the money went back' : 'taken back' }[c.is], answers: c.said })),

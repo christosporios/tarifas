@@ -85,3 +85,11 @@ test('who has paid, and who only has a code', async () => {
   assert.deepEqual([s.bought, s.now, all.has(R), all.has(T)], [270, null, false, false]);
   assert.equal((await holders([])).size, 0);
 });
+test('the last of one kind are the last of that kind, however many of the others came after them', async () => {
+  const old = (id: string, days: number, kind: string) => ({ id, kind, hours: 24, cents: kind === 'paid' ? 290 : 0, createdAt: new Date(Date.now() - days * 24 * HOUR), until: new Date(Date.now() - (days - 1) * 24 * HOUR) });
+  await (await db()).insert(passes).values([old('z-paid-1', 90, 'paid'), old('z-paid-2', 80, 'paid'), ...[70, 60, 50].map((d) => old(`z-gift-${d}`, d, 'gift'))]);
+  const paid = (await everyCode(1e6)).filter((c) => c.kind === 'paid').length, mine = await everyCode(paid, 'paid');
+  assert.ok(!(await everyCode(paid)).some((c) => c.id === 'z-paid-1'), 'among so many of every kind the oldest payment is not');
+  assert.deepEqual(mine.map((c) => c.id).slice(-2), ['z-paid-2', 'z-paid-1']);
+  assert.ok(mine.length === paid && mine.every((c) => c.kind === 'paid'));
+});

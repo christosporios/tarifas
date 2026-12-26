@@ -15,12 +15,12 @@ const state = (c: Code) => (c.is === 'gone' ? 'Τα χρήματα γύρισα�
 /** Every payment, the latest first: when, what was bought and for how much, who it was, and whether the pass is still good. */
 export default async function Page() {
   await requireAdmin();
-  const list = (await everyCode(MOST)).filter((c) => c.kind === 'paid'), kept = list.filter((c) => c.is !== 'gone'), sum = kept.reduce((n, c) => n + c.cents, 0) / 100;
+  const list = await everyCode(MOST, 'paid'), kept = list.filter((c) => c.is !== 'gone'), sum = kept.reduce((n, c) => n + c.cents, 0) / 100, more = list.length >= MOST; // more: there may be older ones, so the sum would not be that of all
   return (
     <>
       <Head title="Χρήματα" />
       <section>
-        <header><h2>Όλες οι αγορές</h2><span className="soft">{list.length ? `${n1(kept.length)} πληρωμές, ${cents(sum)}${list.length > kept.length ? `, και ${n1(list.length - kept.length)} που γύρισαν πίσω` : ''}` : ''}</span></header>
+        <header><h2>Όλες οι αγορές</h2><span className="soft">{more ? `οι τελευταίες ${n1(list.length)}` : list.length ? `${n1(kept.length)} πληρωμές, ${cents(sum)}${list.length > kept.length ? `, και ${n1(list.length - kept.length)} που γύρισαν πίσω` : ''}` : ''}</span></header>
         <p className="lead">{sells() ? `Όποιος πληρώνει στη Stripe παίρνει το πάσο του αμέσως${testing() ? '. Τώρα με δοκιμαστικό κλειδί, χωρίς αληθινά χρήματα' : ''}.` : 'Οι πληρωμές είναι κλειστές, επειδή λείπουν τα κλειδιά της Stripe.'} Για επιστροφή χρημάτων πηγαίνετε στη σελίδα της Stripe: όταν επιστρέψετε όλο το ποσό, παύει να ισχύει και το πάσο.</p>
         {list.length ? (
           <div className="wide"><table className="codes">
@@ -41,7 +41,7 @@ export default async function Page() {
             })}</tbody>
           </table></div>
         ) : <p className="soft">Καμία ακόμα.</p>}
-        {list.length >= MOST && <p className="under">Εδώ οι τελευταίες {MOST}.</p>}
+        {more && <p className="under">Εδώ οι τελευταίες {MOST} και όσες ισχύουν ακόμα. Το σύνολο όλων είναι στο «Έσοδα και κέρδος».</p>}
       </section>
     </>
   );

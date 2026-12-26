@@ -14,8 +14,8 @@ const CAME: Record<Outcome, string> = { sent: 'Πήρε ευχαριστώ', soo
 export const when = (t: number) => at(t, { day: 'numeric', month: 'short', ...CLOCK }), one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || '';
 /** The page of all that was said, at what somebody looks for. */
 export const to = (o: Record<string, string | number>) => `/admin/wireless/said?${new URLSearchParams(Object.entries(o).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))}#${o.at ? 'here' : 'log'}`;
-/** What everybody said before and after it. */
-const around = (t: Talk) => to({ at: t.at, on: t.id });
+/** What everybody said before and after it, in its city: each has a channel of its own. */
+const around = (t: Talk) => to({ at: t.at, on: t.id, city: t.city });
 
 /** What Jev made of a line, and a button for when it was wrong. */
 function Role({ t }: { t: Talk }) {
@@ -27,8 +27,8 @@ function Role({ t }: { t: Talk }) {
   );
 }
 
-/** Something that somebody said, on one line. The time leads to what was said around it, the number of the cab to the player, and from there to all that they said. brief: without what Jev made of it. */
-export function Line({ t, q = '', here, apart, all, brief, children }: { t: Talk; q?: string; here?: boolean; apart?: boolean; all?: boolean; brief?: boolean; children?: ReactNode }) {
+/** Something that somebody said, on one line. The time leads to what was said around it, the number of the cab to the player, and from there to all that they said. brief: without what Jev made of it. town: the city's name, where lines of several stand together. */
+export function Line({ t, q = '', here, apart, all, brief, town, children }: { t: Talk; q?: string; here?: boolean; apart?: boolean; all?: boolean; brief?: boolean; town?: string; children?: ReactNode }) {
   return (
     <li id={here ? 'here' : undefined} className={['line', t.strike && t.counts && 'struck', here && 'here', apart && 'apart'].filter(Boolean).join(' ')}>
       <Link className="time" href={around(t)} title="Τι ειπώθηκε πριν και μετά">{children ? when(t.at) : <>{at(t.at, CLOCK)}<span>{at(t.at, { second: 'numeric' }).padStart(3, ':0')}</span></>}</Link>
@@ -40,7 +40,7 @@ export function Line({ t, q = '', here, apart, all, brief, children }: { t: Talk
         {brief ? t.thanks === 'sent' && <span className="role"><b>{CAME.sent}</b></span> : (t.thanks || t.amiss || (all && t.role !== null)) && <Role t={t} />}
         {children}
       </div>
-      {!brief && <span className="secs">{t.role !== null && <span className={t.thanks ? 'score yes' : 'score'} title={`Πόσο μιλάει σαν ταρίφας, από 0 ως 1. Μετράει από ${ENOUGH.toLocaleString('el')}`}>{t.role.toLocaleString('el', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>}<span className="long">{Math.max(1, Math.round(t.secs))}″</span></span>}
+      {!brief && <span className="secs">{town && <span className="score">{town}</span>}{t.role !== null && <span className={t.thanks ? 'score yes' : 'score'} title={`Πόσο μιλάει σαν ταρίφας, από 0 ως 1. Μετράει από ${ENOUGH.toLocaleString('el')}`}>{t.role.toLocaleString('el', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>}<span className="long">{Math.max(1, Math.round(t.secs))}″</span></span>}
     </li>
   );
 }

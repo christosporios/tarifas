@@ -47,10 +47,10 @@ export async function allow(id: string, to: boolean): Promise<boolean> {
 export const drop = async (id: string) => (await (await db()).delete(passes).where(and(eq(passes.id, id), ne(passes.kind, 'paid'), or(isNull(passes.until), lt(passes.until, sql`now()`)))).returning({ id: passes.id })).length > 0;
 
 export type Code = { id: string; code: string | null; kind: Kind; fine: boolean; name: string | null; hours: number; cents: number; player: string | null; at: Date; until: Date | null; said: number; is: 'new' | 'good' | 'over' | 'gone' };
-/** All that are good or could still be, and of the others the last ones. The newest first. said: answers of passengers so far. */
-export async function everyCode(most = 500): Promise<Code[]> {
-  const d = await db(), order = [desc(passes.createdAt), desc(passes.id)], last = d.select({ id: passes.id }).from(passes).orderBy(...order).limit(most);
-  const list = await d.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(or(isNull(passes.until), gt(passes.until, sql`now()`), inArray(passes.id, last))).orderBy(...order);
+/** All that are good or could still be, and of the others the last ones. The newest first. said: answers of passengers so far. only: those of one kind alone, so that the last ones are the last of that kind, not what is left of the last of all. */
+export async function everyCode(most = 500, only?: Kind): Promise<Code[]> {
+  const d = await db(), order = [desc(passes.createdAt), desc(passes.id)], those = only && eq(passes.kind, only), last = d.select({ id: passes.id }).from(passes).where(those).orderBy(...order).limit(most);
+  const list = await d.select({ ...getTableColumns(passes), fine: FINER }).from(passes).where(and(those, or(isNull(passes.until), gt(passes.until, sql`now()`), inArray(passes.id, last)))).orderBy(...order);
   const pots = list.flatMap((p) => [`paid:${p.id}:turn`, `friend:${p.id}:turn`]);
   const used = pots.length ? await rows<{ key: string; n: number }>(sql`select key, sum(n)::int as n from usage where ${inArray(sql`key`, pots)} group by key`) : [], said = new Map(used.map((u) => [u.key.split(':')[1], u.n]));
   return list.map((p) => ({

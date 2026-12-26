@@ -199,9 +199,10 @@ section > header ~ header { margin-top: 22px; padding-top: 16px; border-top: 1px
 .signs i { flex: none; width: 26px; height: 18px; border: 2px solid #16150f; border-radius: 5px; background: #c9c5ba; font: 800 12px/14px var(--text); text-align: center; }
 .signs .free { background: #ffc400; }
 .signs .ride { background: #16150f; color: #ffc400; }
-.signs :is(.shut, .crowd, .tram) { height: 7px; border: 0; border-radius: 4px; background: #6a2c91; }
+.signs :is(.shut, .crowd, .tram, .check) { height: 7px; border: 0; border-radius: 4px; background: #6a2c91; }
 .signs .shut { border-radius: 0; background: repeating-linear-gradient(90deg, #b3261e 0 5px, #fff 5px 9px); box-shadow: 0 0 0 1px #b3261e; }
 .signs .tram { background: #0f6f5c; }
+.signs .check { background: #0b5a8f; }
 @media (max-width: 900px) { /* the map stays at the top while the list goes by under it, and what is picked comes first */
   .big .top input { font-size: 16px; } /* anything smaller and an iPhone zooms in */
   .big { --tall: 42dvh; display: block; }

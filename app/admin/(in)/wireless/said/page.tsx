@@ -54,7 +54,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
             <Fragment key={t.id}>
               {!next && <li className="day">{day(t.at)}</li>}
               {i === cut && mark}
-              <Line t={t} q={q} here={t.id === on} apart={next && !looking && Math.abs(t.at - last.at) > PAUSE} all={only === 'not_in_role'} />
+              <Line t={t} q={q} here={t.id === on} apart={next && !looking && Math.abs(t.at - last.at) > PAUSE} all={only === 'not_in_role'} town={ids.length > 1 && !city ? SIGNS[cityOf(t.city)].is : undefined} />
             </Fragment>
           );
         })}{said.length > 0 && cut === said.length && mark}</ul>
