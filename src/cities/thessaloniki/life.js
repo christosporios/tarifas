@@ -1,3 +1,5 @@
+import { crowd } from './yannis.js';
+
 // What stands and who is about in the streets of Thessaloniki. See ../athens/life.js. No place in here lies on Πλατεία Ελευθερίας or on the grounds of the university: nothing is put up there.
 const TOWER = [649.8, 685.5]; // the Λευκός Πύργος
 /** Those who look up at it from the street side, most of them through a phone: [how far round, how many metres from its middle, what they hold, pose]. */
@@ -15,7 +17,7 @@ export default {
   flocks: [[-10, 30, 34], [36, -8, 24], [547, -8, 22], [618, -660, 22], [700, 672, 24], [735, 209, 16], [330, -420, 28], [1090, -40, 20], [116, -1326, 30], [608, 471, 16], [-769, -1431, 20], [715, 6143, 18], [-2488, -3883, 18]],
   dogs: [[0, 70], [930, 40], [740, 220], [320, -390], [1100, -90], [-880, -1180], [994, -816]],
   sleep: [314, -396], // round the statue of Venizelos, where every march begins
-  posts: [{ list: visitors, x: TOWER[0], from: [TOWER[1], TOWER[1]], hours: [8.5, 21.5], many: [7, 3], steps: [] }],
+  posts: [{ list: visitors, x: TOWER[0], from: [TOWER[1], TOWER[1]], hours: [8.5, 21.5], many: [7, 3], steps: [] }, crowd],
   evzones: false,
   rockets: [[430, 880, 2], [640, 1420, 2]], // from two rafts in the gulf, before the White Tower and before the new promenade
   december: null,

@@ -402,6 +402,11 @@ export class Fares {
       const all = P.famous.filter((f) => Math.hypot(f[2], f[3]) / 10 > MIDDLE && !SIGHTS.includes(f[1]) && ok(f[2], f[3], f[4], 1, FAR));
       return [this.seldom(all, all, (f) => f[1]), known, 2];
     };
+    // to where a city goes at this hour, from a good way off too: ROADS.haunts, [english name, from, to, one ride in how many]
+    const haunt = () => {
+      const on = (ROADS.haunts || []).filter(([en, from, to, one]) => (this.g.clock.hour > from || this.g.clock.hour < to) && this.lately.at(-1) !== en && Math.random() * one < 1).map(([en]) => en);
+      return [on.length ? P.famous.filter((f) => on.includes(f[1]) && ok(f[2], f[3], f[4], 1, [span[0], Math.max(span[1] * 1.6, this.done && FAR[1])])) : [], known, 2];
+    };
     const landmark = () => {
       const all = P.landmarks.filter((f) => goes(f) && (!f[7] || f[7][voice]) && ok(f[4], f[5], f[6])), l = this.seldom(all, all, (f) => f[0]);
       return [l, ([name, en, kind, si, x, z, i, clips]) => {
@@ -425,7 +430,7 @@ export class Fares {
     const order = [[famous], q < 0.45 ? [famous, landmark] : [landmark, famous], q < 0.7 ? [BIG, landmark] : [landmark, famous], q < 0.8 ? [ANY] : [landmark]][r];
     const long = ROADS.south && nav.towns && Math.random() < (here ? HOMEWARD : r && SOUTHWARD);
     const out = this.done > 0 && Math.random() < this.level.out;
-    for (const f of [...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY]) { // tourists go where everybody goes: their voice has nothing else recorded
+    for (const f of [haunt, ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY]) { // tourists go where everybody goes: their voice has nothing else recorded
       const [l, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [];
       if (!l?.length) continue;
       const some = f === famous && !r ? [...l].sort(() => Math.random() - 0.5).slice(0, TRIES) : [pick(l)];

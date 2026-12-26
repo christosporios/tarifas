@@ -3,6 +3,7 @@ import { ARROWS, CINEMAS, OVER, WAYS } from './avenues-map.js';
 import { RAILS } from './dividers.js';
 import { GREENS } from './greens-map.js';
 import * as works from './works-map.js';
+import yannis from './yannis.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 
 export default {
@@ -17,5 +18,5 @@ export default {
       ['ΣΗΜΕΡΑ ΦΑΙΝΕΤΑΙ Ο ΟΛΥΜΠΟΣ', 'ΤΟ ΤΕΛΟΣ ΤΩΝ ΕΡΓΩΝ ΟΧΙ'],
     ],
   },
-  sites: [],
+  sites: [yannis],
 };
