@@ -1,7 +1,7 @@
 // The city: who holds a licence, who waits for one, and where the cabs are. All in memory, and with no sockets or clocks of its own, so that
 // a test can run a whole evening in a moment. server/index.ts connects it to the world.
 import { type Driver, EDGE, type Handover, type Place, type Trip } from '../lib/city';
-import { DEFAULTS, EXTRA, FREE, LAST, type Settings } from '../lib/settings';
+import { DEFAULTS, FREE, LAST, type Settings } from '../lib/settings';
 import type { Kind, Spoken } from '../lib/moderate';
 import type { News } from '../lib/updates';
 import { type Eta, etas } from './eta';
@@ -184,9 +184,9 @@ export class City {
   private get free() {
     return this.settings.members ? 0 : this.settings.licences;
   }
-  /** How many can drive with a code: the numbers that the free ones leave. */
+  /** How many can drive with a code: the numbers that the free ones leave, of whom there may soon be FREE again. All of them while there are no free ones. */
   private get places() {
-    return Math.min(EXTRA, LAST - Math.max(this.free, this.usual.length));
+    return LAST - Math.max(this.free && Math.max(this.free, FREE), this.usual.length);
   }
   /** Whether somebody who pays now would get in at once: not if all those places are taken, with some of those who are at the till. */
   get room() {
@@ -279,13 +279,16 @@ export class City {
     this.over(id);
     if (this.people.delete(id)) this.io.close(id), this.settle();
   }
+  /** Whether there was anybody to send away. */
   out(id: string, why: Out) {
     const until = this.barred(id);
     this.over(id);
-    if (!this.people.delete(id) && !until) return;
+    const was = this.people.delete(id);
+    if (!was && !until) return false;
     this.io.send(id, { t: 'out', why, ...(until && { until }) });
     this.io.close(id);
     this.settle();
+    return was;
   }
   lost(id: string) {
     const p = this.people.get(id);

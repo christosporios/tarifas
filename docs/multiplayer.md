@@ -278,7 +278,7 @@ Web and city have two places each, blue and green (`deploy/compose.yaml`). `depl
 
 On the droplet, as root:
 
-- `/srv/game/deploy/up.sh back` returns to the version before, in seconds and without building. Once more, and it is forward again. The next push goes online as usual, so put the mistake right there too. The database stays as it is.
+- `/srv/game/deploy/up.sh back` returns to the version before, in seconds and without building. The other cities go along, each to what it ran with that version. Once more, and it is forward again. The next push goes online as usual, so put the mistake right there too. The database stays as it is.
 - `rm /srv/tried && systemctl start follow` tries the newest commit once more: after a failure, or when `/srv/env` changed.
 - `systemctl stop follow; rm -f /srv/game/.git/*.lock; systemctl start follow` if no new version comes at all. It happened on 26 December 2026, after the droplet was switched off to make it larger. Since then `follow` removes such locks by itself (`deploy/follow.conf`).
 - `/srv/game/deploy/up.sh tidy` stops the old web before its hour is over.
@@ -291,7 +291,7 @@ On the droplet, as root:
 
 ## Tests
 
-`.github/workflows/tests.yml` runs all of `npm test` and a full build for every pull request, and once more for what came out of the merge. It takes about two minutes, and `passed` sums it up. The droplet waits for it (`tested` in `deploy/up.sh`): one whose tests failed does not go online, and the version before goes on. If GitHub does not say anything for ten minutes it goes online without.
+`.github/workflows/tests.yml` runs all of `npm test`, `npm run names` (does `src/`, whose types nobody checks, use a name that does not exist?) and a full build for every pull request, and once more for what came out of the merge. It takes about two minutes, and `passed` sums it up. The droplet waits for it (`tested` in `deploy/up.sh`): one whose tests failed does not go online, and the version before goes on. If GitHub does not say anything for ten minutes it goes online without.
 
 - **Building** takes both processors of the droplet for some minutes, and whoever was loading the game then often waited. So GitHub does it, in the same file (`image`), and the droplet fetches what has changed: mostly 20 MB. Whatever is in the image is public, like the repository, so the droplet first replaces the keys that `next build` made (`tools/keys.mjs`). If it does not come within some six minutes, the droplet builds it itself, as it did before. But if by then a newer commit is tested and has its image, the droplet leaves the one that is stuck and takes that one (`overtaken` in `deploy/up.sh`). At GitHub, fetching the code and building the image each have a time limit and a second try. On the disk stay the version that is online, the one before, and nothing of the others.
 - The next commit goes online as usual, so repair it there. When the commit was not to blame, run its failed tests again on GitHub: the droplet asks every few minutes, and puts it online once they have passed.
