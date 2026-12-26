@@ -19,6 +19,49 @@ test('a phone that closed the game for want of memory comes back with less, a co
   assert.equal(after('phone', null), 'phone');
   assert.equal(after('phone', { after: 137, ago: 9000 }), 'phone', 'the battery was empty, perhaps');
 });
+test('every machine begins with all of it, and goes without what it lost its graphics with', async () => {
+  let n = 0, kept = {}, once = {};
+  const opens = async (search = '', what) => ((location.search = '?q=phone' + search), Object.defineProperty(globalThis, 'navigator', { value: { vendor: 'Apple Computer, Inc.', platform: 'iPhone', userAgent: 'CPU iPhone OS 17_1 like Mac OS X Version/17.1', maxTouchPoints: 5, ...what }, configurable: true }), import('../level.js?without' + n++));
+  const store = (all) => ({ getItem: (k) => all[k] ?? null, setItem: (k, v) => void (all[k] = String(v)), removeItem: (k) => delete all[k] }), later = (days) => (kept = Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, v.replace(/\d{13}/g, (t) => t - days * 86400e3)])));
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  try {
+    globalThis.localStorage = { getItem: (k) => store(kept).getItem(k), setItem: (k, v) => store(kept).setItem(k, v) };
+    globalThis.sessionStorage = store(once);
+    let p = await opens();
+    assert.deepEqual([p.without, p.PLATES, p.HANDS, p.spent], [[], true, true, false], 'also the oldest iPhone');
+    assert.equal(p.shed(false), undefined, 'later on it was the memory');
+    p = await opens();
+    assert.deepEqual([p.without, p.spent], [[], true]);
+    assert.equal(p.shed(true), 'plates');
+    p = await opens();
+    assert.deepEqual([p.PLATES, p.HANDS], [false, true], 'and nothing else');
+    assert.equal(p.shed(true), 'hands');
+    p = await opens();
+    assert.deepEqual([p.PLATES, p.HANDS, p.shed(true)], [false, false, undefined], 'now it can only be drawn with less of everything');
+    assert.deepEqual([(await opens('&without=')).without, (await opens('&without=hands')).without], [[], ['hands']]);
+    later(1);
+    p = await opens();
+    assert.deepEqual([p.without, p.spent], [['plates', 'hands'], false]);
+    later(30);
+    assert.deepEqual((await opens()).without, [], 'after a month it may try again');
+    kept = { 'tarifas-elder': String(Date.now()) };
+    assert.deepEqual((await opens()).without, ['plates'], 'the mark of the evening of 25 Dec 2026');
+
+    globalThis.location.reload = () => {};
+    p.restart('card', true);
+    p = await opens();
+    assert.deepEqual([p.restarted, p.goesOn], ['card', true]);
+    p = await opens();
+    assert.deepEqual([p.restarted, p.goesOn], [null, false], 'once');
+    globalThis.localStorage = { getItem: () => { throw new Error('not allowed'); }, setItem: () => { throw new Error('not allowed'); } };
+    p = await opens();
+    assert.deepEqual([p.without, p.shed(true)], [[], undefined], 'where nothing can be kept it is no use to start over with less');
+  } finally {
+    delete globalThis.localStorage, delete globalThis.sessionStorage;
+    if (was) Object.defineProperty(globalThis, 'navigator', was);
+    location.search = '?q=low';
+  }
+});
 test('half of the players are in a trial, always the same ones, also where the browser keeps nothing', async () => {
   let n = 0, kept = {};
   const calm = async (search = '') => {
