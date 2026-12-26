@@ -27,6 +27,7 @@ import { shopIn } from './inside.js';
 import { arcades } from './arcades.js';
 import { paving, turns } from './paving.js';
 import { bin, free, own } from './bins.js';
+import * as kerbs from './kerbs.js';
 import { lifted } from './free.js';
 import * as lowly from './lowly.js';
 import { waiting, waits } from './unfinished.js';
@@ -68,6 +69,7 @@ async function load(i, j, from = 'map') {
     metro.tend(c, i, j);
     greens.tend(c, i, j, FINE);
     arrows(c, c.ox, c.oz);
+    kerbs.settle(c, GROUND.shut); // last: it takes the place of cars and bins that others may still have taken away
   files.set(name, c);
   if (files.size > 120) files.delete(files.keys().next().value);
   return c;
@@ -90,7 +92,7 @@ function groundNormal(x, z) {
 }
 
 // ------------------------------------------------------------------ base
-const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground', 'sand', 'site', 'track', 'tar', 'run'], SAND = 9, YARD = 10, STRIP = 12; // sand is drawn as the ground under trees is, and has a mark; a yard is the cracked asphalt of photo.js; the strip for the blind is drawn as a kerbstone is, and has a mark
+const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground', 'sand', 'site', 'track', 'tar', 'run'], SAND = 9, YARD = 10, STRIP = 12, YELLOW = 13; // sand is drawn as the ground under trees is, and has a mark; a yard is the cracked asphalt of photo.js; the strip for the blind is drawn as a kerbstone is, and has a mark, and so is a painted kerb
 /** Those of the old airport of Athens (airfield.js), each drawn as another one with a mark: which one, and the mark. */
 const AIRFIELD = { site: [4, 128], track: [4, 150], tar: [YARD, 0], run: [5, 255] };
 const BED = -1.6; // metres: a wall in the sea goes down to here
@@ -100,7 +102,7 @@ function surfaces(c, ox, oz, road) {
   for (const l of LAYERS) if (c.s[l + 'P']) (nv += c.s[l + 'P'].length / 2), (ni += c.s[l + 'I'].length);
   const K = c.s.kerb || NONE;
   const nk = K.length / 4, stone = nk - (c.soft || 0), tops = NEW ? stone : 0, // stone: how many are kerbs; after them come the banks of tracks
-    W = c.s.quay || NONE, slabs = NEW && c.s.walkP ? turns(c.s.walkP, c.s.walkI) : null, { guides, fronts } = slabs ? paving(c, ox, oz, slabs) : { guides: [], fronts: [] }, laid = guides.length + fronts.length;
+    W = c.s.quay || NONE, slabs = NEW && c.s.walkP ? turns(c.s.walkP, c.s.walkI) : null, { guides, fronts } = slabs ? paving(c, ox, oz, slabs) : { guides: [], fronts: [] }, laid = guides.length + fronts.length, painted = NEW ? kerbs.yellow(c) : NONE;
   nv += (nk + tops) * 4 + laid * 4 + W.length + (road ? road.pos.length / 3 : 0);
   ni += (nk + tops) * 6 + laid * 6 + W.length * 1.5 + (road ? road.idx.length : 0);
   const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 4), lay = new Uint8Array(nv), turn = new Uint8Array(nv), idx = new Uint32Array(ni);
@@ -138,7 +140,7 @@ function surfaces(c, ox, oz, road) {
       pos[v * 3 + 2] = z;
       nrm[v * 4] = (-dz / l) * 127;
       nrm[v * 4 + 2] = (dx / l) * 127;
-      if (k < stone * 4) lay[v++] = 9;
+      if (k < stone * 4) lay[v++] = painted[k / 4] ? YELLOW : 9;
       else (turn[v] = NEW ? AIRFIELD.site[1] : 0), (lay[v++] = AIRFIELD.site[0]); // the bank of a track
     }
     idx[q++] = base;
@@ -157,7 +159,7 @@ function surfaces(c, ox, oz, road) {
       pos[v * 3 + 2] = z;
       nrm[v * 4 + 1] = 127;
       turn[v] = a;
-      lay[v++] = 9;
+      lay[v++] = painted[k / 4] ? YELLOW : 9;
     }
     idx.set([top, top + 1, top + 2, top, top + 2, top + 3], q);
     q += 6;
@@ -1341,6 +1343,7 @@ function cafe(P, at, R, F, u, ground, q) {
   }
 }
 
+const GRIT = 0.72, WEEDS = [7.77, 7.995]; // how far down the sheet the grit goes, and where the weeds are: tools/photo-weeds.py put them below it
 /** What lies about: grit and leaves along the kerb, dirt at the foot of the walls, oil, spills, fallen oranges. */
 function streetLitter(c, ox, oz, P, cars, shops) {
   const p = [], n = [], uv = [], idx = [], K = c.s.kerb || NONE, T = c.s.trees || NONE;
@@ -1359,20 +1362,30 @@ function streetLitter(c, ox, oz, P, cars, shops) {
     lay([[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([u, v]) => [x + cs * u - sn * v, z + sn * u + cs * v]), lift, [cu + 0.01, cv + 0.01, cu + 0.99, cv + 0.99]);
   };
   /** A strip along a-b, `out` wide to the side (nx, nz); the picture repeats every `every` metres. */
-  const strip = (ax, az, bx, bz, nx, nz, out, lift, cu, cv, every, from) => {
+  const strip = (ax, az, bx, bz, nx, nz, out, lift, cu, cv, every, from, down = 0.98) => {
     const l = Math.hypot(bx - ax, bz - az);
     for (let t = 0; t < l - 0.01;) {
       const u = ((from + t) % every) / every, d = Math.min(l - t, (1 - u) * every + 1e-3), f = t / l, g = (t + d) / l;
       const a = [ax + (bx - ax) * f, az + (bz - az) * f], b = [ax + (bx - ax) * g, az + (bz - az) * g];
-      lay([a, b, [b[0] + nx * out, b[1] + nz * out], [a[0] + nx * out, a[1] + nz * out]], lift, [cu + 0.01 + u * 1.98, cv + 0.02, cu + 0.01 + Math.min(1, u + d / every) * 1.98, cv + 0.98]);
+      lay([a, b, [b[0] + nx * out, b[1] + nz * out], [a[0] + nx * out, a[1] + nz * out]], lift, [cu + 0.01 + u * 1.98, cv + 0.02, cu + 0.01 + Math.min(1, u + d / every) * 1.98, cv + down]);
       t += d;
     }
   };
+  // weeds, half leaning out over the road
+  for (const [x, z, dx, dz, nx, nz, long, high, from, up] of kerbs.weeds(c, FINE)) {
+    const k = p.length / 3, o = up ? -0.2 : 0.02, h = up ? KERB : 0, lean = up ? 0.15 : 0.55;
+    for (const [t, y] of [[0, 1], [long, 1], [long, 0], [0, 0]]) {
+      const w = o + y * high * lean, X = x + dx * t, Z = z + dz * t;
+      p.push(X + nx * w, H(ox + X, oz + Z) + h + y * high, Z + nz * w), n.push(nx * 40, 118, nz * 40, 0);
+    }
+    const u0 = 6.01 + from * 1.98, u1 = 6.01 + Math.min(1, from + long / kerbs.TILE) * 1.98;
+    uv.push(u0 / 8, WEEDS[0] / 8, u1 / 8, WEEDS[0] / 8, u1 / 8, WEEDS[1] / 8, u0 / 8, WEEDS[1] / 8), idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
+  }
   let run = 0;
   for (let k = 0; k < K.length; k += 4) {
     const ax = K[k] * Q, az = K[k + 1] * Q, bx = K[k + 2] * Q, bz = K[k + 3] * Q, l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l, nz = (bx - ax) / l;
     if (Math.min(ax, bx) < -2 || Math.max(ax, bx) > CHUNK + 2) continue;
-    strip(ax, az, bx, bz, nx, nz, 0.42 + 0.3 * rnd(K[k], K[k + 1], 5), 0.014, 6, 7, 2.6, run);
+    strip(ax, az, bx, bz, nx, nz, 0.42 + 0.3 * rnd(K[k], K[k + 1], 5), 0.014, 6, 7, 2.6, run, GRIT);
     run += l;
     for (let t = 4 * rnd(k, 1); t < l; t += 7) {
       const r = rnd(K[k] + t, K[k + 1], 9), x = ax + ((bx - ax) * t) / l, z = az + ((bz - az) * t) / l;
@@ -1433,7 +1446,7 @@ function furniture(P, type, x, y, z, a, q, ox, oz, sides) {
   const at = (u, v, h) => [x + r[0] * u + n[0] * v, y + h, z + r[1] * u + n[1] * v];
   const box = (u, v, h, hu, hv, hh, layer, col, fl, fc) => P.box(at(u, v, h), r, n, hu, hv, hh, layer, col, fl, fc);
   if (type === 1) {
-    bin(P, at, r, n, q >= 0.62, own(x, z), sides, FINE);
+    bin(P, at, r, n, q >= 1 ? q : +(q >= 0.62), own(x, z), sides, FINE);
   } else if (type === 2) {
     box(0, 0, 0, 0.55, 0.42, 0.55, L.plain, 0xbdb5a6), box(0, 0, 0.5, 0.48, 0.35, 0.06, L.plain, 0x3a2c1f);
     // a shrub: sprays leaning every way
@@ -1523,7 +1536,7 @@ function stance(S, k, ox, oz) {
     every arm. And where light comes from, which is seen from furthest of all.
     boxes: their matrices, in the order in which count says how many there are of each. ids: the cars, for their paint. */
 function afar(c, ox, oz) {
-  const groups = { cars: [], cabins: [], scooters: [], posts: [], heads: [] }, lights = [], ids = [];
+  const groups = { cars: [], cabins: [], scooters: [], posts: [], heads: [], bins: [] }, lights = [], ids = [];
   /** x, z: its middle. y: its foot. long: along the heading. */
   const box = (group, x, y, z, heading, long, high, wide, n) => {
     const m = new Float32Array(16);
@@ -1540,6 +1553,7 @@ function afar(c, ox, oz) {
   }
   const T = c.s.stuff || NONE;
   for (let k = 0; k < T.length; k += 4) if (T[k + 3] === 0) box('scooters', T[k] * Q, H(ox + T[k] * Q, oz + T[k + 1] * Q) + KERB + 0.15, T[k + 1] * Q, T[k + 2] / 1000, 1.6, 0.75, 0.35);
+  for (const [x, z, a] of c.bins) box('bins', x, H(ox + x, oz + z) + 0.1, z, a, 1.26, 1.1, 0.9);
   const { posts, arms } = lampsOf(c, ox, oz), A = c.s.lamps;
   for (const k of posts) {
     const x = A[k] * Q, z = A[k + 1] * Q, y = H(ox + x, oz + z) + (A[k + 3] > 9 ? (A[k + 3] - 10) * Q : KERB), a = A[k + 2] / 1000, s = A[k + 3] ? 1.25 : 1, cs = Math.cos(a), sn = Math.sin(a);
@@ -1607,6 +1621,10 @@ function detail(c, i, j) {
   const spots = [], girth = [0.45, 0.65, 0.65, 0.6, 1.0, 0.7, 0.12, 0.22, 0.2];
   for (let k = 0; k < S0.length; k += 4) spots.push(ox + S0[k] * Q, oz + S0[k + 1] * Q, girth[S0[k + 3]]);
   for (const k of c.kiosks) spots.push(ox + k[0] * Q, oz + k[1] * Q, 2.1);
+  for (const [x, z, a, look, ...sides] of c.bins) {
+    furniture(P, 1, x, H(ox + x, oz + z), z, a, look, ox, oz, sides);
+    spots.push(ox + x, oz + z, kerbs.GIRTH);
+  }
   // light spilling from kiosks and lit shops, and (stops.js) bus shelters: x, y, z, reach, colour
   const glows = [];
   for (const [x, z] of c.kiosks) glows.push(x * Q, H(ox + x * Q, oz + z * Q) + KERB, z * Q, 3.6, 4.6, 4.5, 3.9);
