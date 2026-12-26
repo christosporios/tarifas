@@ -23,6 +23,8 @@ import * as greens from './greens.js';
 import { arrows, gantry, hangs, POINT, says } from './avenues.js';
 import { roofNames } from './roofnames.js';
 import { cinemasIn, marquee, stretch } from './cinema.js';
+import { shopIn } from './inside.js';
+import { arcades } from './arcades.js';
 import { paving, turns } from './paving.js';
 import { bin, free, own } from './bins.js';
 import { lifted } from './free.js';
@@ -43,6 +45,12 @@ const files = new Map(), levels = new Set(GROUND.levels.split(' ')); // those wi
 
 /** What the parts drawn by hand have of a kind: see `sites` in src/cities/<id>/ground.js. */
 const fromSites = (kind) => sites.flatMap((s) => s[kind] || []);
+/** Shops that one sees right into: inside.js. */
+const ROOMS = fromSites('rooms');
+/** The shops under the arcades of modelled buildings: arcades.js. */
+const ARCADES = fromSites('arcades'), under = (c, ox, oz) => (c.under ??= ARCADES.length ? arcades(ARCADES, eachBuilding(c), ox, oz, CHUNK, H, KERB) : []);
+/** What is hollow behind wall i of a house on the ground floor: such a shop, or an arcade. ri: which of its outlines. */
+const behind = (b, ri, i, w, len, ox, oz) => (ri ? null : shopIn(ROOMS, b.rings[0], i, w, ox, oz) || (FINE ? recess(b, i, w, len, H, ox, oz) : null));
 
 /** from: the sheet that has it, map or south. */
 async function load(i, j, from = 'map') {
@@ -237,6 +245,7 @@ function* readBuildings(c) {
     const at = [c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]];
     (b.q = quarter(...at)), (b.theirs = theirs(...at)); // a part of town with a look of its own
     if (aged(b)) b.style = 1;
+    GROUND.folk?.mark(b, works(b) || forsaken(b)); // houses that only this city has
     const taught = [0, 2, 5].includes(b.style) && c.taught?.includes(b.seed);
     if (taught) (b.style = 5), (b.kept = true), (b.paint = yards.painted(b.seed)); // a school has classrooms, not shops
     b.homely = taught || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
@@ -258,11 +267,12 @@ function layout(b, ox, oz) {
   }
   b.y = sum / b.rings[0].length + KERB; // street level of the ground floor
   b.y0 = lo - 0.4;
-  b.gf = b.levels > 1 ? (b.style === 7 ? 4.9 : b.low ? 3.4 : 4.1) : b.height;
+  b.gf = b.levels > 1 ? (b.folk ? GROUND.folk.LOW : b.style === 7 ? 4.9 : b.low ? 3.4 : 4.1) : b.height;
   b.fh = b.levels > 1 ? (b.height - b.gf) / (b.levels - 1) : 0;
   b.top = b.y + b.height;
   b.parapet = b.style === 1 ? 0.25 : b.style === 3 ? 0.4 : b.style === 7 ? 1.15 : b.style === 4 ? 0.25 : 0.95;
   b.tint = b.paint ?? (b.style === 4 ? PARISH[Math.floor(rnd(b.seed, 45) * PARISH.length)] : TINTS[tintIndex(b.seed, b.style)]);
+  if (b.folk) b.parapet = 0.02;
   terraces(b);
 }
 
@@ -323,7 +333,8 @@ function terraces(b) {
 /** Bays and balcony span of one wall; shared by the facade shader and balcony builder. `up`: a wall that stands back, with doors to the terrace all along. */
 function wallPlan(b, w, len, up = false) {
   const flag = len < 1.7 ? 0 : w;
-  const n = Math.max(1, Math.round(len / 3.1));
+  const n = Math.max(1, Math.round(len / (b.folk ? GROUND.folk.BAY : 3.1)));
+  if (b.folk) return GROUND.folk.wall(b, flag, n);
   if (up) return { flag, n, b0: 0, b1: flag === 1 ? n : 0, door: 0 };
   let b0 = 0, b1 = 0;
   const r = rnd(b.seed, 50), r2 = rnd(b.seed, Math.round(len * 10), 51);
@@ -442,7 +453,7 @@ function buildings(c, ox, oz) {
     }
   };
   /** A ground floor behind columns: the wall of an arcade is the same wall with its shops, further in. */
-  const hollow = (b, A, B, len, w, { kind, k0, k1, deep, high }, seed, lv) => {
+  const hollow = (b, A, B, len, w, { kind, k0, k1, deep, high, room }, seed, lv) => {
     const r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len], n = [-r[1], r[0]], bay = len / w.n, at = (u, o) => [B[0] + r[0] * u + n[0] * o, B[1] + r[1] * u + n[1] * o], s = b.style;
     const quad = (c, y, N, u0, u1, plan, flag, t) => {
       const k = p.length / 3;
@@ -452,19 +463,23 @@ function buildings(c, ox, oz) {
     /** Upright, from u to v along the front, o out of it. */
     const strip = (u, v, o, y0, y1, plan = w, flag = plan.flag, t = b.tint) => quad([at(u, o), at(v, o), at(v, o), at(u, o)], [y0, y0, y1, y1], [n[0], 0, n[1]], u / bay, v / bay, plan, flag, t);
     const a = k0 * bay, z = k1 * bay, top = b.y + high, foot = b.y + 0.02, grey = 0xb3ada2, in3 = [n[0], 0, n[1]];
-    if (k0) strip(0, a, 0, b.y0, b.y + b.gf);
-    if (k1 < w.n) strip(z, len, 0, b.y0, b.y + b.gf);
+    /** The front beside the opening. Next to a room there are shops like everywhere, and what is in them goes along. */
+    const side = (u, v) => { for (const [from, to, plan] of room ? stretches(w) : [[0, w.n, w]]) if (Math.min(v, to * bay) > Math.max(u, from * bay)) strip(Math.max(u, from * bay), Math.min(v, to * bay), 0, b.y0, b.y + b.gf, plan); };
+    if (k0) side(0, a);
+    if (k1 < w.n) side(z, len);
     strip(a, z, 0, top, b.y + b.gf, kind === 'stoa' ? w : blank), strip(a, z, 0, b.y0, foot, blank, 0, grey);
     if (kind === 'stoa') for (const [from, to, plan] of stretches(w)) strip(Math.max(a, from * bay), Math.min(z, to * bay), -deep, foot, top, plan);
+    else if (room) strip(a, z, -deep, foot, top, blank, 0, room.wall);
     else {
       const d = Math.min(k1 - 1, Math.max(k0, w.door - 1));
       strip(a, d * bay, -deep, foot, top, blank), strip((d + 1) * bay, z, -deep, foot, top, blank);
       strip(d * bay, (d + 1) * bay, -deep, foot, top, { ...w, door: d + 1 });
     }
     // floor, ceiling and the two ends
-    quad([at(a, 0), at(z, 0), at(z, -deep), at(a, -deep)], [foot, foot, foot, foot], [0, 1, 0], 0, 0, blank, 0, kind === 'stoa' ? 0xc9c3b6 : 0x8f8a80);
+    quad([at(a, 0), at(z, 0), at(z, -deep), at(a, -deep)], [foot, foot, foot, foot], [0, 1, 0], 0, 0, blank, 0, room ? room.floor : kind === 'stoa' ? 0xc9c3b6 : 0x8f8a80);
     quad([at(a, -deep), at(z, -deep), at(z, 0), at(a, 0)], [top, top, top, top], [0, -1, 0], 0, 0, blank, 0, 0xdedad0);
-    quad([at(a, 0), at(a, -deep), at(a, -deep), at(a, 0)], [foot, foot, top, top], [r[0], 0, r[1]], 0, 1, blank, 0, b.tint), quad([at(z, -deep), at(z, 0), at(z, 0), at(z, -deep)], [foot, foot, top, top], [-r[0], 0, -r[1]], 0, 1, blank, 0, b.tint);
+    quad([at(a, 0), at(a, -deep), at(a, -deep), at(a, 0)], [foot, foot, top, top], [r[0], 0, r[1]], 0, 1, blank, 0, room ? room.wall : b.tint), quad([at(z, -deep), at(z, 0), at(z, 0), at(z, -deep)], [foot, foot, top, top], [-r[0], 0, -r[1]], 0, 1, blank, 0, room ? room.wall : b.tint);
+    if (room) return; // what stands in it: `furnish`
     const some = Math.max(1, Math.round((z - a) / (kind === 'stoa' ? 5.4 : 4.6))), hw = kind === 'stoa' ? 0.3 : 0.2;
     for (let k = 0; k <= some; k++) {
       const u = Math.min(z - hw, Math.max(a + hw, a + ((z - a) * k) / some));
@@ -474,7 +489,7 @@ function buildings(c, ox, oz) {
       }
     }
   };
-  for (const b of eachBuilding(c)) {
+  for (const b of [...eachBuilding(c), ...under(c, ox, oz)]) {
     layout(b, ox, oz);
     const seed = b.seed & 255, L = Math.min(b.levels, 250), left = forsaken(b), before = col.length;
     part = b.q || 255;
@@ -495,6 +510,12 @@ function buildings(c, ox, oz) {
         idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
       }
     };
+    GROUND.folk?.ready(b, c, (p) => toKerb(c, p), Q);
+    if (b.arcade) { // one wall, and that only where the shops are
+      const [A, B] = b.rings[0], w = wallPlan(b, 1, Math.hypot(B[0] - A[0], B[1] - A[1]));
+      (w.rooms = b.rooms?.[0]), (w.rooms ? shopping : wall)(A, B, w, b.y0, b.y + b.gf, (b.y0 - b.y) / b.gf, 1);
+      continue;
+    }
     for (const [ri, ring] of b.rings.entries())
       for (let i = 0; i < ring.length; i++) {
         const A = ring[i], B = ring[(i + 1) % ring.length];
@@ -502,10 +523,11 @@ function buildings(c, ox, oz) {
         if (len < 0.05) continue;
         const w = wallPlan(b, A[2], len);
         w.rooms = b.rooms?.[i + ri * 50];
-        if (b.style === 1) w.door = left ? 1 : w.door && b.levels < 2 ? 2 : 0; // an old house has its door in the middle, if it has an upper floor. So this tells the shader to brick up the windows, or that there is a door without one
+        if (b.folk) w.door = 4;
+        else if (b.style === 1) w.door = left ? 1 : w.door && b.levels < 2 ? 2 : 0; // an old house has its door in the middle, if it has an upper floor. So this tells the shader to brick up the windows, or that there is a door without one
         if (b.style !== 6) {
           // the ground floor, and the rest up to the edge of the roof in one piece, unless the top floors stand back
-          const whole = !b.up.length || (w.b0 === w.b1 && stays(b, i, A, B)), back = FINE && ring === b.rings[0] ? recess(b, i, w, len, H, ox, oz) : null;
+          const whole = !b.up.length || (w.b0 === w.b1 && stays(b, i, A, B)), back = behind(b, ri, i, w, len, ox, oz);
           if (back) hollow(b, A, B, len, w, back, seed, L);
           else (w.rooms ? shopping : wall)(A, B, w, b.y0, b.y + b.gf, (b.y0 - b.y) / b.gf, 1);
           if (whole) wall(A, B, w, b.y + b.gf, b.top + b.parapet, 1, b.levels + b.parapet / (b.fh || 3.1));
@@ -525,6 +547,15 @@ function buildings(c, ox, oz) {
       floor([below], y + 0.02, seed, b.style);
     });
     if (b.style === 6) continue; // modelled separately, see landmarks.js
+    if (b.tiled) {
+      const poly = (at, n, t, tint) => {
+        // which way round it goes, by all of its corners: three of them may be in one line
+        const k = p.length / 3, out = at.reduce((s, a, i) => { const e = at[(i + 1) % at.length]; return s + n[0] * (a[1] * e[2] - a[2] * e[1]) + n[1] * (a[2] * e[0] - a[0] * e[2]) + n[2] * (a[0] * e[1] - a[1] * e[0]); }, 0) > 0;
+        at.forEach((q, i) => tri(...q, ...n, ...(t ? t[i] : [i & 1, i >> 1]), seed, t ? b.style : 6, t ? 4 : 0, 1, t ? zero : blank, tint));
+        for (let i = 2; i < at.length; i++) out ? idx.push(k, k + i - 1, k + i) : idx.push(k, k + i, k + i - 1);
+      };
+      if (GROUND.folk.build(b, { poly, wall })) continue;
+    }
     // roof
     const R = b.rings[0];
     let convex = b.rings.length === 1 && R.length <= 8;
@@ -752,6 +783,7 @@ class Props {
 const AWN = [0x2f6b4a, 0xc9782f, 0xd8cbb0, 0x2f5c86, 0x8f3b34, 0xb9b39f, 0xd9b25c];
 
 function facadeProps(P, b, ox, oz, c) {
+  GROUND.folk?.ready(b, c, (p) => toKerb(c, p), Q);
   const wall = b.tint;
   const slab = 0xd9d5cb;
   const railKind = rnd(b.seed, 60);
@@ -769,7 +801,7 @@ function facadeProps(P, b, ox, oz, c) {
       const nx = dz / len, nz = -dx / len, rx = -dx / len, rz = -dz / len;
       const N3 = [nx, 0, nz], R3 = [rx, 0, rz], LL = [-rx, 0, -rz], UP = [0, 1, 0], DN = [0, -1, 0];
       const at = (u, o, y) => [B[0] + rx * u + nx * o, y, B[1] + rz * u + nz * o];
-      const bay = len / w.n, back = FINE && ring === b.rings[0] ? recess(b, i, w, len, H, ox, oz) : null;
+      const bay = len / w.n, back = behind(b, b.rings.indexOf(ring), i, w, len, ox, oz);
       const last = b.style === 1 ? Math.min(2, b.levels) : b.floors;
       // cornices, string courses and roof edges throw the long shadows that make a facade
       const ledge = (y, out, h, col) => {
@@ -782,7 +814,7 @@ function facadeProps(P, b, ox, oz, c) {
           ledge(b.top - 0.25, 0.62, 0.32, wall), ledge(b.top - 0.6, 0.36, 0.35, wall), ledge(b.top + b.parapet - 0.12, 0.12, 0.16, wall);
           ledge(b.y + b.gf - 0.2, 0.3, 0.26, wall);
           if (b.levels > 4) ledge(b.y + b.gf + (b.levels - 2) * b.fh - 0.12, 0.24, 0.2, wall);
-        } else if (b.style === 1) {
+        } else if (b.style === 1 && !b.folk) {
           ledge(b.top - 0.1, 0.42, 0.24, 0xf1eadb), ledge(b.top - 0.32, 0.22, 0.22, 0xf1eadb);
           // palmettes along the eaves; on the houses nobody looks after, bushes
           if (!empty && !b.own && rnd(b.seed, 67) < 0.6) P.quad(at(0, 0.34, b.top + 0.14), at(len, 0.34, b.top + 0.14), at(len, 0.34, b.top + 0.56), at(0, 0.34, b.top + 0.56), N3, PICTURES.crest, 0xe9d9bd, Math.max(1, Math.round(len / 1.7)), 1);
@@ -811,6 +843,7 @@ function facadeProps(P, b, ox, oz, c) {
         const foot = Math.min(H(ox + B[0], oz + B[1]), H(ox + A[0], oz + A[1])) + KERB;
         scaffold(P, at, len, foot, b.eave + 0.6, N3, R3, [0xffffff, 0xd8dce8, 0xffeed8][b.seed % 3], (u) => toKerb(c, at(u, 0, 0)));
       }
+      if (b.folk && !hidden && ring === b.rings[0]) GROUND.folk.timber(P, b, { i, len, flag: w.flag, at, R: [rx, rz], F: [nx, nz], N3, R3, LL, UP, DN, fine: FINE, ground: (u, o) => { const g = at(u, o, 0); return H(ox + g[0], oz + g[2]) + KERB; } });
       if (w.b1 > w.b0) {
         const u0 = w.b0 * bay + 0.12, u1 = w.b1 * bay - 0.12, D = b.style === 1 ? 0.85 : w.flag === 1 ? 1.25 : 1.0, homes = b.style === 1 ? [[w.b0, w.b1]] : flats(b, i, w);
         const S = { b, i, bay, at, N3, R3, D, awnings, awnLayer, awnCol, fine: FINE, u0, u1, last: w.b1 };
@@ -876,6 +909,7 @@ function facadeProps(P, b, ox, oz, c) {
         }
     }
   retire(P, b, { railLayer, railCol, awnLayer, awnCol });
+  if (b.tiled) GROUND.folk.above(P, b, FINE);
   if (NEW && waits(b, ox + b.rings[0][0][0], central(ox + b.rings[0][0][0], oz + b.rings[0][0][1]))) waiting(P, b, FINE);
   // rooftop: stair house, solar water heaters, aerials
   if (b.style === 0 && b.area > 75 && b.levels > 1) {
@@ -993,15 +1027,19 @@ function fronts(c, ox, oz) {
     b.rings.forEach((ring, ri) => ring.forEach((A, i) => {
       const B = ring[(i + 1) % ring.length], len = Math.hypot(B[0] - A[0], B[1] - A[1]);
       if (A[2] !== 1 || len < 2.4) return;
-      const w = wallPlan(b, 1, len), r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len], n = [-r[1], r[0]], back = FINE && !ri ? recess(b, i, w, len, H, ox, oz) : null;
-      walls.push({ b, i: i + ri * 50, B, len, w, bay: len / w.n, r, n, back, busy: A[3], rooms: [], bays: Array.from({ length: w.n }, (_, k) => (back?.kind === 'open' && k >= back.k0 && k < back.k1 ? '' : bayOf(b, w, k, NEW))), by: [] });
+      const w = wallPlan(b, 1, len), r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len], n = [-r[1], r[0]], back = behind(b, ri, i, w, len, ox, oz);
+      walls.push({ b, i: i + ri * 50, B, len, w, bay: len / w.n, r, n, back, busy: A[3], rooms: [], bays: Array.from({ length: w.n }, (_, k) => ((back?.kind === 'open' || back?.kind === 'room') && k >= back.k0 && k < back.k1 ? '' : bayOf(b, w, k, NEW))), by: [] });
     }));
+  }
+  for (const b of under(c, ox, oz)) {
+    const [A, B] = b.rings[0], len = Math.hypot(B[0] - A[0], B[1] - A[1]), w = wallPlan(b, 1, len), r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len];
+    walls.push({ b, i: 0, B, len, w, bay: len / w.n, r, n: [-r[1], r[0]], back: null, busy: A[3], rooms: [], bays: Array.from({ length: w.n }, (_, k) => bayOf(b, w, k, NEW)), by: [] });
   }
   const open = (W, from, to, more) => {
     const { b, bay, B, r, n } = W, u0 = from * bay + 0.07, u1 = to * bay - 0.07;
     const at = (u, o) => [B[0] + r[0] * u + n[0] * o, B[1] + r[1] * u + n[1] * o], [x, z] = at((u0 + u1) / 2, 0);
     // boards hang from the floor above, under its balconies; on a steep street some would be in people's faces
-    const y = b.levels < 2 ? b.y + Math.min(3.14, b.height - 0.85) : b.style === 7 ? b.y + b.gf - 0.95 : b.y + 3.14;
+    const y = b.levels < 2 ? b.y + Math.min(3.14, b.height - 0.85) : b.style === 7 ? b.y + b.gf - 0.95 : b.folk ? b.y + b.gf - 0.62 : b.y + 3.14;
     const low = y - Math.max(...[u0, u1].map((u) => { const [x, z] = at(u, 0.5); return H(ox + x, oz + z) + KERB; }));
     for (let k = from; k < to; k++) (W.by[k] = true), (W.rooms[k] = more.room);
     if (low < 2.25 || low > 5.5) return;
@@ -1016,13 +1054,22 @@ function fronts(c, ox, oz) {
     for (let k = from; k < to; k++) (W.by[k] = true), (W.b.shows ??= new Set()).add(W.i * 50 + k); // no awnings there
     shows.add(name), out.push({ W, from, to, u0, u1, at, y: Math.max(W.b.y + 3.15, street + 2.7), r: W.r, n: W.n, name, film, shut, cinema: true, lit: !shut, dice: (k) => rnd(Math.round(x), Math.round(z), 60 + k) });
   }
+  for (const W of walls) if (W.back?.room) {
+    const { back: { room, k0, k1 }, b, B, r, n, bay } = W, u0 = k0 * bay, u1 = k1 * bay;
+    for (let k = k0; k < k1; k++) (W.by[k] = true), (b.shows ??= new Set()).add(W.i * 50 + k);
+    shows.add(room.name), out.push({ W, from: k0, to: k1, u0, u1, at: (u, o) => [B[0] + r[0] * u + n[0] * o, B[1] + r[1] * u + n[1] * o], y: b.y, r, n, rise: (u, o) => H(ox + B[0] + r[0] * u + n[0] * o, oz + B[1] + r[1] * u + n[1] * o) + KERB - b.y, name: room.name, room, inside: true, lit: true, dice: (k) => rnd(b.seed, 60 + k) });
+  }
   for (const [sx, sz, , , name, kind] of c.shops) {
     if (shows.has(name)) continue;
     const x = sx * Q, z = sz * Q;
     let W = null, near = 0.6, u = 0;
-    for (const o of walls) {
+    for (const o of walls) if (!o.b.arcade) {
       const t = Math.max(0, Math.min(o.len, (x - o.B[0]) * o.r[0] + (z - o.B[1]) * o.r[1])), d = Math.hypot(o.B[0] + o.r[0] * t - x, o.B[1] + o.r[1] * t - z);
       if (d < near) (near = d), (W = o), (u = t);
+    }
+    if (!W) for (const o of walls) if (o.b.arcade) { // the map has it somewhere under the arcade
+      const t = Math.max(0, Math.min(o.len, (x - o.B[0]) * o.r[0] + (z - o.B[1]) * o.r[1])), d = Math.hypot(o.B[0] + o.r[0] * t - x, o.B[1] + o.r[1] * t - z);
+      if (d < Math.max(near, o.b.reach) && (!W || d < near)) (near = d), (W = o), (u = t);
     }
     if (!W) continue;
     const k0 = Math.min(W.w.n - 1, Math.floor(u / W.bay)), free = (k) => k >= 0 && k < W.w.n && !W.by[k] && W.bays[k] !== 'd';
@@ -1118,6 +1165,10 @@ function signsMesh(c, ox, oz, P, shops) {
   for (const s of shops) {
     if (s.cinema) {
       marquee(P, L, s, want, flat);
+      continue;
+    }
+    if (s.inside) {
+      s.room.furnish(P, L, s, want, flat, FINE);
       continue;
     }
     if (s.let) {
@@ -1565,6 +1616,11 @@ function detail(c, i, j) {
     if (s.cinema && s.lit) {
       const [px, pz] = s.at((s.u0 + s.u1) / 2, 1.6);
       glows.push(px, H(ox + px, oz + pz) + KERB, pz, 5.2, 4.6, 3.5, 2.1);
+      continue;
+    }
+    if (s.inside) {
+      for (const [u, o, v, ...light] of s.room.glows(s)) { const [px, pz] = s.at(u, o); glows.push(px, s.y + v, pz, ...light); }
+      for (const [u, o, wide] of s.room.spots || []) { const [px, pz] = s.at(u, o); spots.push(ox + px, oz + pz, wide); }
       continue;
     }
     const t = s.lit ? s.dice(31) : 1;

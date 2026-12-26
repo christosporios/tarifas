@@ -407,6 +407,11 @@ function build(c) {
         for (const s of [-0.13, 0.13]) runLine(e, shift + s, from, to, 6, 0, 0.1, 0);
       } else runLine(e, shift, from, to, 3, 3, 0.12, 0);
       if (e.cls <= 1) for (const s of [-1, 1]) partLine(e, s * (e.hw - 0.3), from, to, 6, 0, 0.12, true);
+      // the lanes on either side of the double line, up to the bus lane if there is one
+      if (PLACE.laned && !e.one && e.cls <= 1) for (const s of [1, -1]) {
+        const bus = e.bus & (s > 0 ? 1 : 2) ? 1 : 0, n = (e.lanes >> 1) - bus, side = e.hw - 3.3 * bus;
+        for (let k = 1; k < n; k++) runLine(e, (s * side * k) / n, from, to, 3, 4.5, 0.12, 0);
+      }
       // a bus lane is parted from the others by a broken yellow line, and says whose it is
       for (const s of [1, -1]) {
         if (!(e.bus & (s > 0 ? 1 : 2)) || (e.one && e.lanes === 1)) continue;
@@ -453,7 +458,7 @@ function build(c) {
     }
     // street trees: some streets are leafy, some bare
     if (e.walk >= 1.4 && e.cls <= 4 && e.tree !== null) {
-      const leafy = G.rnd(e.name || e.i, 11) * 0.6 + (e.cls <= 3 ? 0.35 : 0.12);
+      const leafy = G.rnd(e.die, 11) * 0.6 + (e.cls <= 3 ? 0.35 : 0.12);
       for (const s of [-1, 1])
         for (let d = Math.max(e.ta, 2) + 3, k = 0; d < e.len - Math.max(e.tb, 2) - 3; d += e.tree === ORANGE ? 7.5 : e.tree === PLANE ? 9.5 : 8.5, k++) {
           const r = G.rnd(e.i, k, s + 30);

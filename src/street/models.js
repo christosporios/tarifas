@@ -120,7 +120,7 @@ function freddo(k, x, y, z) {
   k.tube([x, y + 0.1, z], [x + 0.03, y + 0.2, z + 0.012], 0.0035, 0.0035, 0xd23a2e, {}, 5);
 }
 const water = (k, x, y, z) => k.tube([x, y, z], [x, y + 0.1, z], 0.024, 0.03, 0xb9c9cf, { rough: 0.06 }, 10);
-function tableOf(kind) {
+export function tableOf(kind) {
   const k = table();
   if (kind === 'tavli') {
     k.box(0.46, 0.03, 0.46, 0, 0.744, 0, 0x5c371c, { rough: 0.5 });
@@ -136,7 +136,7 @@ function tableOf(kind) {
   return k.done();
 }
 /** Bent-steel and slat chair of every second café. */
-function chair() {
+export function chair() {
   const k = new Kit(), t = { rough: 0.45, paint: 1 };
   for (const s of [-1, 1]) {
     k.rod([[0.2, 0, s * 0.2], [0.18, 0.43, s * 0.19]], 0.012, 0x55585a, METAL, 2);

@@ -1,7 +1,7 @@
 // Thessaloniki, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 import * as G from '../geo.mjs';
 import { LANDMARKS } from './thessaloniki-landmarks.mjs';
-import { SPELT } from './thessaloniki-names.mjs';
+import { SPELT, latin } from './thessaloniki-names.mjs';
 
 const inside = (ring) => (x, z) => G.pointInRing(x, z, ring);
 /** Inside the walls, above Ολυμπιάδος: what the fire of 1917 left. */
@@ -117,8 +117,14 @@ function levels(x, z) {
 /** Metres in the world as the latitude and longitude that `famous` takes. */
 const at = (x, z) => [G.toLat(z), G.toLon(x)];
 
+/** Νίκης has had three lanes since 11 February 2025, when the bicycles went back from its right-hand lane onto the quay; the map still has two. 8.6 m from kerb to kerb, and all of
+    what it gains towards the water: the other pavement has the tables of the cafés. */
+const NIKIS = { tags: { lanes: '3' }, hw: 4.3, aside: 0.7 };
+
 export default {
-  spelt: SPELT, // street names that the map data has wrong
+  spelt: SPELT, latin, // names that the map data has wrong, in Greek and in Latin letters
+  /** Streets that are not as the map data says any more, by their number there: what its tags say now, how far the kerb is from the middle, and how far the middle has moved to the right. */
+  newer: { 14781932: NIKIS, 145891769: NIKIS, 681830751: NIKIS, 412046197: NIKIS, 1085150641: NIKIS },
   unbuilt: /(?!)/, // all of them are in thessaloniki-landmarks.mjs, and need their walls
   old: (cx, cz) => upper(cx, cz) || ladadika(cx, cz),
   grand: (name, area, cx, cz, style, r) => (/Electra Palace|Ολύμπιον|Μέγαρο Λόγγου|Ιονική|Εθνική Τράπεζα|Τράπεζα της Ελλάδος/.test(name) && area > 150) || ((style === 0 || style === 2) && area > 240 && cz > -520 && cz < 420 && cx > -420 && cx < 760 && r > 0.84),
@@ -217,6 +223,10 @@ export default {
   poles: (x, z) => (upper(x, z) ? 0.6 : panorama(x, z) ? 0.75 : centre(x, z) ? 0 : z < -2000 || x > 4200 || z > 7600 ? 0.6 : 0.3),
   buses: 'ΟΑΣΘ',
   psv: true,
+  steady: true,
+  laned: true,
+  /** Buses have a lane of their own along the whole of Εγνατία, both ways (cameras watch it); the mappers have drawn it from Βενιζέλου on. */
+  shared: (t) => (t.name === 'Εγνατία' && t.lanes === '6' && t.oneway !== 'yes' ? 3 : 0),
   metro: {
     // One trunk, and since 27 August 2026 the branch to Καλαμαριά: line 2
     lines: Object.fromEntries([

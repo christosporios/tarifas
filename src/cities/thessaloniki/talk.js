@@ -173,6 +173,10 @@ const talks = [
   { id: 'th-walls', near: ['the old walls', 380], say: [['Στα Κάστρα η θέα είναι δωρεάν.', 'Up at the walls the view is free.'], ['Το γόνατο το πληρώνεις μετά.', 'The knee you pay for later.']] },
   { id: 'th-festival', near: ['the port', 420], say: [['Στο λιμάνι κάνουν κάθε Νοέμβριο το φεστιβάλ κινηματογράφου.', 'They hold the film festival here at the port every November.'], ['Είδα μια ταινία τέσσερις ώρες. Στο τέλος ο άνθρωπος έκλεισε την πόρτα.', 'I saw a film four hours long. At the end the man closed the door.']] },
   { id: 'th-tsimiski', near: ['Tsimiski', 200], say: [['Εδώ μπήκα να πάρω ένα πουκάμισο. Πέντε λεπτά.', 'I went in here for a shirt. Five minutes.'], ['Εγώ πήρα το πουκάμισο. Ο γερανός πήρε το αυτοκίνητο.', 'I took the shirt. The tow truck took the car.']] },
+  { id: 'th-giannis', near: ['Bougatsa Giannis', 320], when: 'night', say: [['Εδώ τελειώνουν όλα τα βράδια. Και τα καλά και τα άλλα.', 'Every night out ends here. The good ones and the others.']], ask: [
+    [['Κρέμα ή κιμά;', 'Cream or mince?'], [['Κρέμα. Μετά κιμά. Μετά σπίτι.', 'Cream. Then mince. Then home.']], 1],
+    [['Έχει ουρά ως έξω.', 'The queue is out the door.'], [['Δεν πειράζει. Κανείς δεν βιάζεται να πάει σπίτι.', 'Never mind. Nobody is in a hurry to go home.']], 1]] },
+  { id: 'th-reggae', near: ['Bougatsa Giannis', 320], say: [['Τριάντα χρόνια παίζει ρέγκε ο Γιάννης.', 'Giannis has played reggae for thirty years.'], ['Μπαίνεις για μία με κρέμα και βγαίνεις πιο ήρεμος.', 'You go in for one with cream and come out calmer.']] },
   { id: 'th-hospital', near: ['Ippokrateio Hospital', 260], say: [['Στο Ιπποκράτειο γεννήθηκα εγώ. Τον γιατρό ακόμα τον ψάχνουν.', 'I was born at Ippokrateio. They are still looking for the doctor.']] },
   { id: 'th-toumba', near: ['Toumba Stadium', 420], say: [['Την Κυριακή στην Τούμπα δεν βρίσκεις πού να παρκάρεις.', 'On Sundays you can’t find parking in Toumba.'], ['Τη Δευτέρα βρίσκεις. Το δικό σου δεν βρίσκεις.', 'On Mondays you can. It’s your own car you can’t find.']] },
 ];

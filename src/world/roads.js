@@ -1,6 +1,7 @@
 // The road map: for every spot near the car, where it lies in the street. The street network is drawn from above into
 // one small picture, and the asphalt and the paint read them to put wear where wheels, oil and rain put it.
 import * as THREE from 'three';
+import { LOOK } from '#look';
 import { SMALL } from '../level.js';
 
 const N = SMALL ? 512 : 1024, TEXEL = 0.4, SPAN = N * TEXEL;
@@ -58,7 +59,7 @@ export class Roads {
       return on && !greater ? -w : w;
     };
     for (const e of [...seen].sort((a, b) => b.cls - a.cls || a.i - b.i)) {
-      const p = e.pts, n = p.length, own = ((e.i * 0.61803) % 1) * 0.98 + 0.01, L = [...e.bwd.map((o) => -o), ...e.fwd].slice(0, 4), E = [e.len, end(e, e.a), end(e, e.b), Math.min(2, e.bwd.length)];
+      const p = e.pts, n = p.length, own = ((e.i * 0.61803) % 1) * 0.98 + 0.01 + 2 * (LOOK.setts?.kind(e) || 0), L = [...e.bwd.map((o) => -o), ...e.fwd].slice(0, 4), E = [e.len, end(e, e.a), end(e, e.b), Math.min(2, e.bwd.length)];
       while (L.length < 4) L.push(99);
       for (let k = 0; k < n; k++) {
         const a = p[Math.max(0, k - 1)], b = p[Math.min(n - 1, k + 1)], c = p[k];
