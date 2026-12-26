@@ -24,14 +24,29 @@ const ROUND = [
 const looking = (line, [x, z]) => { const [a, b] = [line[0], line.at(-1)]; return { line: (b[1] - a[1]) * x - (b[0] - a[0]) * z > 0 ? line : [...line].reverse() }; };
 const arcades = [...WEST.map((l) => looking(l, ACROSS)), ...EAST.map((l) => looking(l, ACROSS.map((v) => -v))), looking(ROUND[0], [0, 1]), looking(ROUND[1], [-1, 0])];
 
+/** Who keeps shop there: OpenStreetMap knows them, but the map leaves out what lies inside a modelled building. [x, z, name, 0 a shop, 1 pharmacy, 2 somewhere to eat or drink, 4 bank] */
+const KEEPERS = [
+  [-45.5, 13.1, 'Starbucks', 2], [-36.7, 2.8, 'TGI Fridays', 2], [-32, -4.3, 'Solomonidis', 2], [-24.3, -12.1, 'box', 2], [-10.9, -28.6, 'Ρεφανίδης', 0], [-4.1, -37.1, 'Crats Fried Chicken', 2], [2.7, -46.9, 'Mono', 0],
+  [38.2, 74.5, 'Mojo Cafe Bar', 2], [41.3, 70, 'Bufala Gelato', 2], [54.7, 53, 'KFC', 2], [64.4, 42, 'Εθνική Τράπεζα', 4], [74.6, 28.7, 'Σαββίκος', 2], [79.3, 21.8, 'Σουβλακια 22', 2], [86.9, 13.6, 'SAVVIDIS', 0],
+  [26, -62, 'Replay', 0], [58.7, -69.1, 'Gofas', 0], [61.9, -73.7, 'One exchange', 4], [78.6, -97.5, 'παραδοσιακό', 2], [98.9, -62.2, 'Μπαρμπουνάκης', 0], [108.5, -72.4, 'Τερκενλής', 0],
+  [97.4, -128.2, 'Cos', 0], [102.7, -133.7, 'Eyeart', 0], [112.5, -144, 'Ιανός', 0], [120.1, -157, 'Hondos Center', 0], [126.9, -166.7, 'Ζάννης', 0], [133.4, -178.5, 'Σπιτικό', 2], [148, -199.3, 'Τράπεζα Πειραιώς', 4], [186.1, -250.9, 'Εθνική Τράπεζα', 4],
+  [208.6, -284, 'Today’s Delicious', 2], [221.4, -300.7, 'BaristART', 2], [125.1, -99.9, 'Patafritas', 2], [133.7, -111.9, 'Dolce', 2], [139.5, -117.6, 'Cafe Palermo', 2], [143.5, -123.1, 'Το κατώι του Βιβλίου', 0], [166.1, -155.7, 'Toys Shop', 0],
+  [175.7, -174.1, 'Woods', 2], [179, -178.9, 'Αθανασιάδης', 0], [182.8, -181.6, 'Αγγελόπουλος', 0], [187.3, -188, 'Ήμαρ', 2], [196.4, -201.5, 'Fantom', 0], [214, -226.9, 'ΤΡΑΙΝΟΣΕ', 0], [233.5, -254.4, 'Olive Oil & Oregano', 2], [250, -278.1, 'EL GATO NEGRO', 2],
+  [255.4, -288.5, 'Ο Γύρος της Αριστοτέλους', 2], [259.1, -293.7, 'Ζορμπά', 2],
+];
+function tend(c) {
+  const here = KEEPERS.filter(([x, z, name]) => x >= c.ox && x < c.ox + CHUNK && z >= c.oz && z < c.oz + CHUNK && !c.shops.some((s) => s[4] === name && Math.hypot(c.ox + s[0] / 50 - x, c.oz + s[1] / 50 - z) < 20));
+  if (here.length) c.shops = [...c.shops, ...here.map(([x, z, name, kind]) => [(x - c.ox) * 50, (z - c.oz) * 50, 0, 180, name, kind])];
+}
+
 // ---------------------------------------------------------------- before the arcades
 const PLAIN = 0, PLANT = 7, GLOBE = 14; // see L in chunk.worker.js
 const OUT = 6.5, EVERY = 15, KERB = 0.14, IRON = 0x1d2624, LIGHT = [11, 5.6, 4.3, 2.6]; // metres from the front, and from one lamp to the next; how far one throws its light, and its colour
 /** Cast-iron lamps with two globes, in a row before every front: [x, z, along the front]. */
-export const LAMPS = arcades.flatMap(({ line }, which) => line.slice(1).flatMap(([bx, bz], k) => {
+export const LAMPS = arcades.flatMap(({ line }) => line.slice(1).flatMap(([bx, bz], k) => {
   const [ax, az] = line[k], l = Math.hypot(bx - ax, bz - az), r = [(bx - ax) / l, (bz - az) / l], n = Math.floor((l + 3) / EVERY) || +(l > 9);
-  return Array.from({ length: n }, (_, i) => { const u = (l * (i + 0.5)) / n, o = which === arcades.length - 1 ? 4 : OUT; return [ax + r[0] * u + r[1] * o, az + r[1] * u - r[0] * o, r]; }); // before the cinema a lane runs along the arcade
-}));
+  return Array.from({ length: n }, (_, i) => { const u = (l * (i + 0.5)) / n; return [ax + r[0] * u + r[1] * OUT, az + r[1] * u - r[0] * OUT, r]; });
+})).filter(([x, z]) => Math.hypot(x - 81.5, z + 39.1) > 2); // there a lane crosses
 
 /** The planted beds of the square, each within a low wall of stone on which people sit (OpenStreetMap: grass with barrier=wall). */
 const BEDS = [
@@ -103,4 +118,4 @@ export const shoppers = WINDOWS.map(([x, z, h], k) => {
   return { list: [at(0, 0.1), ...(k % 3 ? [at(0.75, -0.7)] : [at(0.9, 2.6, 'phone')]), ...(k % 2 ? [at(-1.6, 1.9, 'phone')] : [])], x, from: [z, z], hours: [9.5, 21.5], many: [3, 2], steps: [] };
 });
 
-export default { arcades, build, walls };
+export default { tend, arcades, build, walls };
