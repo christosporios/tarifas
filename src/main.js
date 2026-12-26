@@ -160,9 +160,10 @@ for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_
 // Firefox does not have it: there the page stands still for each shader, and what should come while one drives would stop the cab every time
 const few = FEW && renderer.extensions.has('KHR_parallel_shader_compile');
 renderer.toneMapping = THREE.AgXToneMapping;
+let card;
 {
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
-  const card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
+  card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
   record.note('picture', { level: LEVEL, ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
@@ -548,6 +549,7 @@ addEventListener('keydown', (e) => {
   if (louder && playing) return volume(louder);
   if (e.repeat) return;
   keys.add(e.code);
+  if (e.code === 'Backquote' || e.key === '`') return void technical();
   if (e.key === '?' || e.code === 'Slash') return record.use('help'), hud.help();
   if (!playing) return;
   if (hud.card && !/^(Key[WASD]|Arrow.*)$/.test(e.code)) return e.code === 'Escape' ? (e.preventDefault(), hud.card.close()) : undefined;
@@ -779,6 +781,13 @@ const set = {
 let film = false;
 // Where it cannot be made nobody hears of it. Whoever opens /?clip gets one of any talk, however dull
 if (params.get('clip') !== '0') able(...(DEBUG && params.get('clip') === 'test' ? [{ 360: ['vp09.00.31.08'] }] : [])).then((sizes) => Object.assign(fares.tape, { on: !!(set.sizes = sizes) && LEVEL !== 'least', flat: !!sizes && LEVEL === 'least', short: true }, params.has('clip') && { good: 0 }));
+let tech;
+/** Opens and closes what ui/tech.js shows. Hardly anybody ever asks for it, so it comes only then. */
+async function technical() {
+  const { Tech } = await import('./ui/tech.js').catch((e) => (console.warn('[tech]', e.message), {}));
+  if (Tech) (tech ??= new Tech(root, { view, stats, card, about: () => about })).toggle();
+}
+if (params.has('tech')) void technical();
 function frame(now) {
   if (gone) return; // the card may be back before the page has started over, but what we have let go of cannot be sent to it again
   if (film) return licence.update(), readInput(0); // the city still hears where we stand, and whoever steps on the gas wants to drive
@@ -789,6 +798,7 @@ function frame(now) {
   stats.scale = view.scale;
   stats.every = view.pace.every;
   if (wasReady) view.adapt(now - then);
+  tech?.frame(now, now - then);
   if (Q.radius > NEAR && view.scale < 0.8) sees(false);
   then = now;
   const from = performance.now();
