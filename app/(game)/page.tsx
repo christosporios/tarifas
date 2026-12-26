@@ -1,8 +1,7 @@
-import { redirect } from 'next/navigation';
-import { cities, last } from '@/lib/cities';
+import { type Asked, cities, last, leadTo } from '@/lib/cities';
 import { ABOUT, NAME, SITE } from '@/lib/site';
 import { PAGE } from '@/src/game/follow.js';
-import { FIRST, SIGNS } from '@/src/cities/signs.js';
+import { FIRST } from '@/src/cities/signs.js';
 import { christmas } from '@/src/game/season.js';
 import { Game } from './game';
 import tall from './street-tall.avif';
@@ -24,12 +23,9 @@ const CARD = {
 };
 
 /** Whoever last drove in another city goes on there, with whatever the address says: a payment comes back to this one, and a letter with a code. */
-export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function Page({ searchParams }: { searchParams: Asked }) {
   const at = await last();
-  if (at !== FIRST && (await cities()).includes(at)) {
-    const said = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => [v ?? []].flat().map((one) => [k, one]))).toString();
-    redirect(SIGNS[at].path + (said && `?${said}`));
-  }
+  if (at !== FIRST && (await cities()).includes(at)) await leadTo(at, searchParams);
   const feast = christmas(Date.now()); // the page is made at every visit: layout.tsx
   return (
     <>
