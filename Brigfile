@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/brig-sh/brig/main/api/project/v1alpha1/brigfile.schema.json
+#
+# Work on the game inside a Brig sandbox: Claude Code, Node 24, the game on
+# http://localhost:5180 and the city on port 5181. Start it with .brig/run.sh,
+# which publishes the two ports. See docs/brig.md.
+apiVersion: brig.sh/v1alpha1
+name: tarifas
+defaultTarget: dev
+profiles:
+  tarifas:
+    file: .brig/profile.yaml
+policies:
+  egress:
+    file: .brig/egress.yaml
+  claude:
+    file: .brig/claude.yaml
+  github:
+    file: .brig/github.yaml
+targets:
+  dev:
+    profile: tarifas
+    policies: [egress, claude, github]
+    overrides:
+      cpus: 2
+      mem: 8192
+    args: [.brig/dev.sh]

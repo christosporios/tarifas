@@ -1,0 +1,45 @@
+# The guest that the Brigfile's dev target boots. See docs/brig.md.
+#
+# Brig's stock Claude Code image: Ubuntu 24.04, root, git, gh, a C toolchain,
+# claude and Node 22. The game needs Node 24, which .brig/dev.sh installs on
+# the first run. Named by tag, so a newer Claude Code needs no change here.
+name: tarifas
+desc: Tarifas, with Claude Code, the game and the city server
+image: ghcr.io/brig-sh/claude-code-stock:root
+genericBoot: true
+network: isolated
+guestHome: /root
+
+# The program the target starts. The target's args name .brig/dev.sh,
+# relative to the project, where the agent starts.
+binary: bash
+headless: true
+
+# A profile must declare a size. The Brigfile's target sets the one it runs at.
+mem: 8192
+cpus: 2
+
+env:
+  # Claude Code refuses --dangerously-skip-permissions as root unless this
+  # says the boundary is the VM.
+  - { name: IS_SANDBOX, value: '1' }
+  - { name: NEXT_TELEMETRY_DISABLED, value: '1' }
+
+# Variables that Brig does not forward from the host.
+# - The Anthropic and cloud names would move Claude Code off its route and
+#   onto another bill. The game reads its own ANTHROPIC_API_KEY from
+#   .env.keys, and .brig/dev.sh keeps that key away from Claude Code.
+# - The GitHub names would put a real token in the guest beside the routes.
+# - DATABASE_URL would point the game at a database outside the sandbox. In
+#   the sandbox the database is a folder of its own.
+deny: [ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_CUSTOM_HEADERS,
+       CLAUDE_CODE_USE_BEDROCK, CLAUDE_CODE_USE_VERTEX,
+       GH_TOKEN, GITHUB_TOKEN, GITHUB_ENTERPRISE_TOKEN,
+       DATABASE_URL, DATABASE_URL_UNPOOLED]
+
+# A first-run screen the guest cannot complete: it opens a browser the
+# sandbox does not have. Not a credential.
+onboarding:
+  file: .claude.json
+  seed: { hasCompletedOnboarding: true, hasTrustDialogAccepted: true }
+  trustKey: [projects, hasTrustDialogAccepted]

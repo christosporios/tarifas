@@ -1,0 +1,45 @@
+# The hosts the sandbox reaches directly. Everything else is refused.
+#
+# Claude Code and GitHub are not here: they go through the routes in
+# claude.yaml and github.yaml, which keep their credentials on the host.
+#
+# The game's own keys are different. The game reads them from .env.keys in
+# the checkout, so they are inside the sandbox and the agent can read them.
+# A route cannot hold them: the game names these hosts in its code, and
+# ElevenLabs speaks over a WebSocket, which the broker does not forward.
+# Use keys with a spending limit.
+apiVersion: brig.sh/v1alpha1
+kind: Policy
+metadata:
+  name: tarifas-egress
+  description: The game's own APIs, the news feeds and the Node toolchain; everything else is refused
+spec:
+  egress:
+    default: deny
+    allow:
+      # Node 24 and the packages of package-lock.json (.brig/dev.sh).
+      - host: nodejs.org
+      - host: registry.npmjs.org
+
+      # Conversations with passengers (lib/talk/services.ts), each with its
+      # key from .env.keys: Claude, the voices and the ears, and Jev.
+      - host: api.anthropic.com
+      - host: api.elevenlabs.io
+      - host: api.typesafe.ai
+
+      # Optional: buying a code (lib/pay.ts) and the email with it
+      # (lib/mail.ts). Used only when .env.keys has their keys.
+      - host: api.stripe.com
+      - host: api.resend.com
+
+      # The feeds that the questions about the news are written from
+      # (lib/news.ts). Read without a key.
+      - host: www.efsyn.gr
+      - host: www.ertnews.gr
+      - host: www.iefimerida.gr
+      - host: www.in.gr
+      - host: www.lifo.gr
+      - host: www.naftemporiki.gr
+      - host: www.protothema.gr
+      - host: www.tanea.gr
+      - host: www.tovima.gr

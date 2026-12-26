@@ -40,6 +40,7 @@ export default function config(phase: string): NextConfig {
     reactStrictMode: true,
     devIndicators: false,
     turbopack: { root: import.meta.dirname },
+    ...(process.env.WATCH_POLL_MS && { watchOptions: { pollIntervalMs: +process.env.WATCH_POLL_MS } }), // in a Brig sandbox (.brig/dev.sh) a change made on the host sends no word of itself, so the files are looked at again every so often
     env: { FILE_VERSIONS: process.env.FILE_VERSIONS || '', BUILD: (process.env.BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'home').slice(0, 7) },
     serverExternalPackages: ['@electric-sql/pglite', 'mpg123-decoder'], // the database at home; on Vercel it is a real Postgres. And what opens an MP3 (lib/files.ts)
     outputFileTracingExcludes: { '/*': ['node_modules/@electric-sql/**', 'public/**', 'data/**', '.data/**', '.env*', 'tools/**'] },

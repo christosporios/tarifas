@@ -40,6 +40,7 @@
     "db": "node tools/db.mjs",
     "pieces": "node tools/pieces.mjs",
     "phone": "node tools/phone.mjs",
+    "brig": ".brig/run.sh",
     "fetch": "node tools/fetch-osm.mjs",
     "map": "node tools/build-map.mjs && node tools/more.mjs && node tools/known.mjs"
   },

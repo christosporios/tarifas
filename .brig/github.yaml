@@ -1,0 +1,61 @@
+# git and gh against GitHub, for this repository only. The token stays on
+# the host. Store one with: gh auth token | brig secret create gh-token
+#
+# github: git over HTTPS. git in the guest rewrites https://github.com/ and
+# git@github.com: to this route, so git fetch and git push work as they are,
+# on this repository and on a fork that keeps its name. Whether a push goes
+# through is up to the token.
+#
+# github-api: gh. It sees the route as an Enterprise host, so name the
+# repository:
+#   gh pr view 123 -R github-api.brig.internal/christosporios/tarifas
+#
+# What gh may do on that route:
+# - gh pr list, gh pr view, gh issue list, gh issue view
+# - gh run list and any other GET on this repository, such as
+#   gh api repos/christosporios/tarifas/actions/runs/<id>/jobs
+# - reply to a review thread and resolve it
+# gh pr checks and gh pr status are refused: their queries start outside a
+# repository, which a rule with repos cannot allow. gh run view fails too:
+# it follows links to api.github.com, which is not this route. Opening,
+# merging and closing a pull request, and a comment or a review in your
+# name, stay on the host. To allow one, add its mutation to mutations.
+#
+# REST is read-only on a route with a graphql rule, and paths keeps it to
+# this repository. A path glob does not cross a "/", so each depth has its
+# own line. Without paths, gh api could read every repository the token
+# reaches.
+apiVersion: brig.sh/v1alpha1
+kind: Policy
+metadata:
+  name: tarifas-github
+  description: git over HTTPS for christosporios/tarifas and its forks, and a read-mostly GitHub API for christosporios/tarifas
+spec:
+  routes:
+    - name: github
+      preset: github-token
+      credential: { secretRef: { name: gh-token } }
+      request:
+        allow:
+          repos: ['christosporios/tarifas', '*/tarifas']
+    - name: github-api
+      preset: github-api
+      credential: { secretRef: { name: gh-token } }
+      request:
+        allow:
+          graphql:
+            queries: [repository, rateLimit]
+            mutations: [addPullRequestReviewThreadReply, resolveReviewThread]
+            repos: ['christosporios/tarifas']
+          paths:
+            # What gh asks an Enterprise host about itself.
+            - /api/v3
+            - /api/v3/meta
+            - /api/v3/rate_limit
+            - /api/v3/repos/christosporios/tarifas
+            - /api/v3/repos/christosporios/tarifas/*
+            - /api/v3/repos/christosporios/tarifas/*/*
+            - /api/v3/repos/christosporios/tarifas/*/*/*
+            - /api/v3/repos/christosporios/tarifas/*/*/*/*
+            - /api/v3/repos/christosporios/tarifas/*/*/*/*/*
+            - /api/v3/repos/christosporios/tarifas/*/*/*/*/*/*

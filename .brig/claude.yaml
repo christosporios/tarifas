@@ -1,0 +1,19 @@
+# Claude Code on your subscription. The login stays on the host.
+#
+# The guest gets ANTHROPIC_BASE_URL and a session token for this route. The
+# broker adds the OAuth token on the host and refreshes it there. Store the
+# login once with: brig secret import claude-code
+#
+# This route is for Claude Code only. The game talks to api.anthropic.com
+# itself, with the key in .env.keys (egress.yaml), and .brig/dev.sh starts it
+# without ANTHROPIC_BASE_URL so its requests do not come here.
+apiVersion: brig.sh/v1alpha1
+kind: Policy
+metadata:
+  name: tarifas-claude
+  description: Claude Code on your subscription, with the login kept on the host
+spec:
+  routes:
+    - name: anthropic
+      preset: claude-code
+      credential: { secretRef: { name: claude-credentials } }
