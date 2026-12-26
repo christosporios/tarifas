@@ -15,7 +15,8 @@ import { Dirt } from './dirt.js';
 import * as clay from './clay/index.js';
 import { buildHands, clothe, Fingers } from './fingers.js';
 import { FOREARM, WRIST } from './hands.js';
-import { BARE, canvas, curve, felt, frame, hide, lerp, oval, pane, panel, puff, rbox, sheer, skin, sm, sown, stuff, sweep, textured, tube, V, weave } from './kit.js';
+import { BARE, canvas, compiled, curve, felt, frame, hide, lerp, oval, pane, panel, puff, rbox, sheer, skin, sm, sown, stuff, sweep, textured, tube, V, weave } from './kit.js';
+import { COAT, furs, SHIRT } from './fur.js';
 import { packing } from './pack.js';
 import { paintMaterial } from './paint.js';
 import { MERCEDES, SKODA, badge } from '../actors/makes.js';
@@ -140,7 +141,7 @@ export class Cabin {
       seatSide: std({ color: 0x262524, roughness: 0.62 }, { size: 0.04, amount: 0.4 }),
       thread: stuff({ color: 0x9b9488, roughness: 0.9 }),
       belt: std({ color: 0x1a1b1d, roughness: 0.7 }, { tex: T.weave, size: 0.028, amount: 0.4 }),
-      sleeve: std({ color: 0x5e6670, roughness: 0.96 }, { tex: T.weave, size: 0.03, amount: 0.5 }),
+      sleeve: std({ color: SHIRT, roughness: 0.96 }, { tex: T.weave, size: 0.03, amount: 0.5 }),
       jeans: std({ color: 0x262e3b, roughness: 0.98 }, { tex: T.weave, size: 0.03, amount: 0.6 }),
       paint: paintMaterial(view, this.camera),
       cowl: std({ color: 0x1b1c1e, roughness: 0.72 }, { tex: T.felt, size: 0.03, amount: 0.2 }),
@@ -589,6 +590,21 @@ export class Cabin {
   /** Whose hands are on the wheel. */
   dress(woman) {
     void this.hold.clothe(this.hands, woman);
+    this.mat.sleeve.color.set(woman ? COAT : SHIRT);
+    void this.trim(woman);
+  }
+
+  /** Fur on her coat. It has a shader of its own, so a man's cab never makes any, and those who go without the new hands (HANDS in level.js) without this too. */
+  async trim(woman) {
+    if (this.hold !== FLESH) return;
+    this.woman = woman;
+    if (woman && !this.furs) {
+      this.furs = furs();
+      await compiled(this.view, this, this.furs);
+      this.furs.forEach((f, k) => ((this.sleeves[k].fur = f), this.scene.add(f)));
+      this.poseArms();
+    }
+    for (const f of this.furs ?? []) f.visible = this.woman;
   }
 
   /** A line of short thread stitches lying on a surface; sewn all together at the end. */
