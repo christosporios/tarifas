@@ -8,7 +8,6 @@ import { Seller } from './seller.js';
 
 const PACE = 1.7, AWAY = 22; // m/s; metres from the fire until a driver who has had his answer may be asked there again
 const HANDS = [0.44, 1.335, 0.165]; // metres before him, above the ground and to either side: he has a cone in each hand
-const LEFT = [[1.1, -1.45], [1.9, -1.5], [0.3, -1.5]], RIGHT = [[1.9, 1.55], [2.5, 1.7], [0.6, 1.5]]; // where he stands: metres ahead of the middle of the cab, and to its right. Over there he is seen through the windscreen, past its pillar
 
 /** Brown paper, rolled, with six of them on top. */
 export function cone() {
@@ -35,19 +34,20 @@ export class Chestnuts extends Seller {
     this.fire = this.st.places.fires.find((f) => this.far(f) < NEAR);
     return !!this.fire && this.fire !== this.served && !fares.ride?.repair && !may({ ...this.facts, money: fares.money });
   }
-  /** From behind the fire round to the cab: [places], or null if there is no room. */
-  path({ x, z, h, man }) {
-    const { car } = this.g, c = Math.cos(h), s = Math.sin(h), right = (man.z - car.z) * Math.cos(car.h) > (man.x - car.x) * Math.sin(car.h);
-    for (const spot of right ? RIGHT : LEFT) {
-      const slot = this.at(...spot), round = [-1, 1].map((k) => [x - s * 1.6 * k, z + c * 1.6 * k]).sort((a, b) => Math.hypot(a[0] - slot[0], a[1] - slot[1]) - Math.hypot(b[0] - slot[0], b[1] - slot[1]));
-      if (this.free(...slot) && this.calm([slot])) for (const by of round) if (this.along(by, slot)) return [by, slot];
+  /** From behind the fire round it, and between those who have parked to the cab: [places], or null if there is no way. */
+  path({ x, z, h }) {
+    const { car } = this.g, c = Math.cos(h), s = Math.sin(h);
+    const round = [-1, 1].map((k) => [x - s * 1.6 * k, z + c * 1.6 * k]).sort((a, b) => Math.hypot(a[0] - car.x, a[1] - car.z) - Math.hypot(b[0] - car.x, b[1] - car.z));
+    for (const by of round) {
+      const over = this.across({ x: by[0], z: by[1] });
+      if (over && this.along(by, over[0])) return [by, ...over];
     }
     return null;
   }
   come() {
     const { man } = this.fire, path = this.path(this.fire);
-    if (!path) return;
-    const him = { x: man.x, z: man.z, h: man.h, look: man.look, phase: 0, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way: [...path], home: [path[0], [man.x, man.z]] };
+    if (!path) return void (this.wait = 1.2);
+    const him = { x: man.x, z: man.z, h: man.h, look: man.look, phase: 0, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way: [...path], home: [...path.slice(0, -1).reverse(), [man.x, man.z]] };
     man.off = true; // it is he who walks now
     him.cones = [-1, 1].map((side) => Object.assign(this.st.things.put('cone', him.x, -50, him.z, 0, { far: 50 }) || {}, { side }));
     this.voice = SHOUTS.chestnut[1];

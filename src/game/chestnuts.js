@@ -4,7 +4,7 @@ import { bought, PRICES } from './bought.js';
 import { quiet } from './carols.js';
 import { open, yesNo } from './workshop.js';
 
-export const NEAR = 8.5; // metres from the middle of the cab to the fire
+export const NEAR = 16; // metres from the middle of the cab to the fire
 const CALLED = 36; // metres from which somebody who hails walks up to a cab that stands: then it has stopped for them
 const OFTEN = 0.65, SOONEST = 16, END = 180; // how many passengers would like one, seconds into the ride, and metres before its end where nobody starts to eat
 
