@@ -43,7 +43,7 @@ export const FURNITURE = (() => {
   const s = [], seaward = (h) => h + Math.PI; // the back of a bench is to the right of its heading
   for (const [x, z, h, t] of places(K.PLASTIRA, 6.7, 12)) if (!open(x)) s.push([x, z, ...[[seaward(h), BENCH], [h, LAMP], [seaward(h), BENCH], [h, BIN]][Math.round(t / 12 - 0.5) % 4]]);
   for (const [from, to, d] of K.ROW) for (const [x, z, h, t] of places(K.KOMNINON, d, 9)) if (free(t) && t >= from && t < to) s.push([x, z, ...[[h, PLANTER], [h, BENCH], [h, LAMP], [h, BENCH]][Math.round(t / 9 - 0.5) % 4]]);
-  for (const row of K.ROWS) along(row, 6.2, (x, z, dx, dz) => s.push([x, z, Math.atan2(dz, dx) + (row === K.ROWS[0] ? Math.PI : 0), (s.length % 2 ? BENCH : PLANTER)]));
+  for (const row of K.ROWS) along(row, 6.2, (x, z, dx, dz) => s.push([x, z, Math.atan2(dz, dx) + (row === K.ROWS[0] ? Math.PI : 0), [BENCH, PLANTER, BENCH, LAMP][s.length % 4]]));
   for (const [x, z, h] of K.PLAY.seats) s.push([x, z, h, BENCH]);
   return s;
 })();
