@@ -3,6 +3,7 @@
 import { type Driver, EDGE, type Handover, type Place, type Trip } from '../lib/city';
 import { DEFAULTS, EXTRA, FREE, LAST, type Settings } from '../lib/settings';
 import type { Kind, Spoken } from '../lib/moderate';
+import type { News } from '../lib/updates';
 import { type Eta, etas } from './eta';
 import { type Spawn, spawn } from './spawns';
 import type { Driver as AtWheel } from './traffic';
@@ -62,6 +63,7 @@ export type ToPlayer =
   | { t: 'out'; why: Out; until?: number } // until: an admin keeps them out until then
   | { t: 'ticket'; ticket: string }
   | { t: 'set'; licences: number; radio?: number; ears?: number; thanks?: true } // since when. While the radio is off, not even its name goes out. ears: how many others would hear you on it, only to those who drive, and only when it has changed
+  | { t: 'new'; list: (Omit<News, 'at'> & { ago: number })[] } // what is new in the game, the last one first. ago: milliseconds since it went out, because no two clocks agree
   | { t: 'bump'; licence: number; way: [number, number]; force: number } // that cab has run into yours: which way you are pushed, and how fast it came, in metres a second
   | { t: 'air'; licence: Voice | null; late?: number; fine?: boolean } // who speaks on it, or nobody any more. late: the longest pause between two pieces of what they said, in milliseconds. A piece is 100 long. fine: whoever speaks sends a finer copy as well, which nobody hears (src/game/adpcm.js)
   | { t: 'busy' } // somebody else does
@@ -125,6 +127,7 @@ export class City {
   private back = new Set<string>(); // who has come back with a ticket since the restart: once is enough
   private tills = new Map<string, number>(); // who is about to pay, and since when
   private returned = new Set<string>(); // payments whose money went back
+  private news: News[] = [];
   private io: Io;
   settings: Rules;
   constructor(io: Io, settings: Rules = DEFAULTS) {
@@ -245,6 +248,7 @@ export class City {
       if (p.state === 'drive') this.io.send(id, { t: 'back', licence: p.licence, at: null });
     }
     this.io.send(id, this.set());
+    if (this.news.length) this.io.send(id, this.fresh());
     this.settle();
   }
   /** Somebody new. */
@@ -337,6 +341,16 @@ export class City {
   }
   set() {
     return { t: 'set' as const, licences: this.settings.licences, ...(this.settings.radio && { radio: this.settings.radio }) };
+  }
+
+  /** What is new in the game: everybody who is here hears of it at once, at the wheel and in the queue, and also when it was taken back. */
+  tell(news: News[]) {
+    if (JSON.stringify(news) === JSON.stringify(this.news)) return;
+    this.news = news;
+    for (const id of this.people.keys()) this.io.send(id, this.fresh());
+  }
+  private fresh() {
+    return { t: 'new' as const, list: this.news.map(({ at, ...n }) => ({ ...n, ago: this.io.now() - at })) };
   }
 
   /** Hands out what is free, and tells those who wait where they stand. That the queue has grown behind them they hear once a second: when hundreds come at a time, each of them would be news for all the others. */
