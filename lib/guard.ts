@@ -59,8 +59,8 @@ export type Pot = { id: string; day: string; free: boolean };
 /** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good. at: when the books said so. */
 export type Paid = { id: string; code: string | null; until: number; fine?: number; free: boolean; pots: Pot[]; at: number };
 /** What a pass is good for, in shares of one player for a day: one that was paid for altogether, a free one every day. Whoever has one can always play, so nobody is meant to get there:
-    1500 answers are twelve hours of talking without a break. It is for a program that talks, or a pass that is passed around. */
-const PAYER = 10;
+    3000 answers are a whole day of talking without a break. It is for a program that talks, or a pass that is passed around. What is counted is what they had, so a change here is for the passes that were sold before it as well. */
+const PAYER = 20;
 export const PAYING = LIMITS.turn[0] * PAYER;
 
 /** Where the next answer is counted, and under which day: in the first of their passes that has some left, or else the last. */
