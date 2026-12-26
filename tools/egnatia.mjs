@@ -9,11 +9,11 @@ import { inCity, whole } from './whole.mjs';
 
 const { Nav } = await import('../src/game/nav.js');
 const nav = new Nav().read(whole().graph, null), hyp = Math.hypot, cm = (v) => Math.round(v * 100) / 100;
-const WEST = -420, EAST = 1040; // from Πλατεία Δημοκρατίας to Σιντριβάνι: beyond that is the university
+const WEST = -420, EAST = 1040, NORTH = -1000, SOUTH = 300; // from Πλατεία Δημοκρατίας to Σιντριβάνι: beyond that is the university, and a suburb in the north has an Εγνατία of its own
 const REACH = 9, APART = 13, LOW = 5.4; // metres: how far behind the kerb a front may stand, between two signs, and their lower end
 const near = new Map();
 const about = (x, z) => { const key = `${Math.round(x / 60)} ${Math.round(z / 60)}`; if (!near.has(key)) near.set(key, around(x, z)); return near.get(key); };
-const street = nav.edges.filter((e) => nav.names[e.name]?.[0] === 'Εγνατία' && e.pts.every(([x]) => x > WEST && x < EAST)), ours = new Set(street);
+const street = nav.edges.filter((e) => nav.names[e.name]?.[0] === 'Εγνατία' && e.pts.every(([x, z]) => x > WEST && x < EAST && z > NORTH && z < SOUTH)), ours = new Set(street);
 
 // every front along it: from a to b, n away from the house, high, side (1: on the right for who drives east)
 const fronts = new Map();
