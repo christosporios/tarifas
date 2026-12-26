@@ -292,7 +292,6 @@ next('life');
 const street = (game.street = new Street({ scene, camera, mats, vehicles, sky, ...game }, LEVEL));
 shaders();
 await inSteps(street.build(await got(hand)));
-hud.onAway = (k) => street.onward.off(k); // only now: on a phone one can press the signs before there is a street
 shaders();
 const smoke = (cabin.smoker = new Smoke(game)); // smoking: now and then the driver lights one, and on F
 await breathe();
