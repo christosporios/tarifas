@@ -39,6 +39,8 @@ const ELSEWHERE: Record<string, { names: Record<string, string>; streets: Record
   },
 };
 const OWN = ELSEWHERE[CITY.id], [NAMED, STREET] = OWN ? [OWN.names, OWN.streets] : [NAMES, STREETS];
+/** Who has said it already, words and voice: with a few more addresses on the map every one after them would fall to another voice, and all of them would have to be recorded again. */
+const HAD = new Map(OWN ? Object.entries(JSON.parse(readFileSync(new URL(`../src/cities/${CITY.id}/asked.json`, import.meta.url), 'utf8'))).flatMap(([who, said]) => Object.keys(said as object).map((text) => [text, who] as const)) : []);
 const capital = (w: string) => w[0] + w.slice(1).toLowerCase(), greek = /^\p{Script=Greek}/u;
 const kind = (name: string, what: string) => { const [has, word] = OWN?.kinds[what] ?? []; return word && !has!.test(name) ? `${word} ${name}` : name; };
 const said = (name: string) => NAMED[name] ?? name.replace(/ \([^)]*\)$|, (Autograph|Curio) Collection.*$|["«»…]/g, '').replace(/ [–/] /g, ', ').replace(/ - /g, ' ').replace('&', greek.test(name) ? 'και' : 'and').replace(/(?<![\p{L}'])\p{Lu}{3,}(?!\p{L})/gu, capital);
@@ -100,7 +102,7 @@ export async function asked(): Promise<Line[]> {
   for (const south of [false, true]) {
     const here = all.filter((d) => d.south === south), [big, every] = DOORS[south ? 'south' : 'centre'];
     for (const [v, who] of VOICES.entries()) {
-      const mine = here.filter((_, i) => i % VOICES.length === v), first = mine.filter((d) => d.big).slice(0, big);
+      const mine = [...here.filter((d) => HAD.get(d.text) === who), ...here.filter((d, i) => !HAD.has(d.text) && i % VOICES.length === v)], first = mine.filter((d) => d.big).slice(0, big);
       for (const d of [...first, ...mine.filter((d) => !first.includes(d)).slice(0, every - big)]) some.set(d.text, who);
     }
   }
