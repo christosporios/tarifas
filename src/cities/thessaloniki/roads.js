@@ -1,6 +1,7 @@
 // What one needs to drive in Thessaloniki. See ../athens/roads.js.
 import { CAUSES, MARCHES, MARKETS, WEEK } from './closed.js';
 import { NARROW } from './narrow.js';
+import { STROLL } from './seafront-plan.js';
 import { DOORS, EXTRA, GUARDED, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from './doors.js';
 
 /** Where a shift may start. As in Athens each has a main road right there and well-known places close by. */
@@ -44,6 +45,7 @@ export default {
   lifts: [], streets: 0, narrow: NARROW,
   /** Three lanes each way on Εγνατία, the outer one for the buses. */
   abreast: 3,
+  beyond: STROLL, // along the water
   level: null,
   /** Turns that a sign forbids (tools/bans.mjs). */
   bans: () => import('./bans.js'),

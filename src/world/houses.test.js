@@ -154,19 +154,26 @@ test('a church builds upwards only: no arm, dome or tower hangs out over the str
   assert.deepEqual(built, { hall: true, cross: true, chapel: true, wedge: false, shed: false });
 });
 
-test('the lamps, cars and traffic lights that one sees from afar are those that stand there from close by', async () => {
+test('the lamps, cars, bins and traffic lights that one sees from afar are those that stand there from close by', async () => {
+  let stood = 0;
   for (const [i, j] of [[13, 27], [18, 26], [18, 17]]) {
-    const { base: { afar }, detail } = await piece(i, j), { boxes, count: [cars, cabins, scooters, posts, heads], ids, lights } = afar;
+    const { base: { afar }, detail } = await piece(i, j), { boxes, count: [cars, cabins, scooters, posts, heads, bins], ids, lights } = afar;
     const near = [...LampLight.ofChunk(detail.lamps, [], 0, 0), ...Array.from({ length: detail.brackets.length / 16 }, (_, k) => [...detail.brackets.subarray(k * 16 + 12, k * 16 + 15)]).flat()], n = detail.lamps.length / 16;
     assert.equal(lights.length / 7, n + detail.brackets.length / 16);
     for (let k = 0; k < n; k++) for (let q = 0; q < 7; q++) assert.ok(Math.abs(lights[k * 7 + q] - near[k * 7 + q]) < 0.1, `post ${k}: ${q}`);
     for (let k = n, q = n * 7; k < lights.length / 7; k++, q += 3) assert.ok(Math.abs(Math.hypot(lights[k * 7] - near[q], lights[k * 7 + 2] - near[q + 2]) - 1.75) < 0.01);
     assert.deepEqual(afar.signals, detail.signals);
-    assert.equal(boxes.length / 16, cars + cabins + scooters + posts + heads);
+    assert.equal(boxes.length / 16, cars + cabins + scooters + posts + heads + bins);
     assert.ok(boxes.every(Number.isFinite));
     assert.equal(scooters, detail.scooters.length / 16);
     const parked = detail.cars.flatMap(({ m, v }) => Array.from(v, (id, k) => [m[k * 16 + 12], m[k * 16 + 14], id]));
     assert.equal(parked.length, cars);
     for (let k = 0; k < cars; k++) assert.ok(parked.some(([x, z, id]) => id === ids[k] && Math.hypot(x - boxes[k * 16 + 12], z - boxes[k * 16 + 14]) < 0.15));
+    for (let k = boxes.length / 16 - bins; k < boxes.length / 16; k++) { // on the road, and solid
+      const x = X0 + i * CHUNK + boxes[k * 16 + 12], z = Z0 + j * CHUNK + boxes[k * 16 + 14];
+      assert.ok(Array.from({ length: detail.spots.length / 3 }, (_, q) => detail.spots.slice(q * 3, q * 3 + 3)).some(([X, Z, g]) => g > 0.9 && Math.hypot(X - x, Z - z) < 0.1));
+    }
+    stood += bins;
   }
+  assert.ok(stood > 10);
 });

@@ -13,10 +13,11 @@ import festiveTall from './xmas-tall.avif';
 import festiveWide from './xmas-wide.avif';
 
 const { is, path } = SIGNS.thessaloniki, ABOUT = about(is), COLOURS = Object.fromEntries(Object.entries(CITIES.thessaloniki.poster).map(([k, v]) => [`--${k}`, v])); // those of its cabs
+const SHARE = { url: '/icons/share-thessaloniki.jpg', width: 1200, height: 630, alt: 'Πίσω από το τιμόνι ενός ταξί στη Νίκης, μπροστά ο Λευκός Πύργος' };
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await opened()).includes('thessaloniki')) return { robots: { index: false, follow: false } };
-  return { ...shared(`${NAME}: οδηγείτε ταξί στην αληθινή ${is}`, ABOUT, path), title: `${NAME}: το παιχνίδι που σας κάνει ταξιτζή στη ${is}` };
+  return { ...shared(`${NAME}: οδηγείτε ταξί στην αληθινή ${is}`, ABOUT, path, SHARE), title: `${NAME}: το παιχνίδι που σας κάνει ταξιτζή στη ${is}` };
 }
 
 /** Thessaloniki. While it is closed its address is the ordinary start page, as with the short one (app/to): a link from the hours in which it was open still leads somewhere. */

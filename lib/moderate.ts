@@ -105,16 +105,19 @@ export class Moderator {
 /** When the strikes were that still count for somebody, the last one first. */
 export const strikes = async (player: string) => (await rows<{ at: number }>(sql`select (extract(epoch from at) * 1000)::float8 as at from talks where player_id = ${player} and strike is not null and counts and at > now() - make_interval(days => ${SPAN}) order by at desc`)).map((r) => r.at);
 
-/** The last quarrel: at least MANY strikes with not more than NEAR minutes from the first to the last of any MANY of them, whoever got them. Null: there was none in the last hours. */
+/** The last quarrel: at least MANY strikes with not more than NEAR minutes from the first to the last of any MANY of them, whoever got them, in the same city: each has a channel of its own. Null: there was none in the last hours. */
 const MANY = 3, NEAR = 10;
 export async function quarrel(hours = 6) {
-  const all = await rows<{ player: string; at: number }>(sql`select player_id as player, (extract(epoch from at) * 1000)::float8 as at from talks where strike is not null and counts and at > now() - make_interval(hours => ${hours}) order by at`);
+  const every = await rows<{ player: string; at: number; city: string }>(sql`select player_id as player, (extract(epoch from at) * 1000)::float8 as at, city from talks where strike is not null and counts and at > now() - make_interval(hours => ${hours}) order by at`);
+  return [...new Set(every.map((t) => t.city))].flatMap((city) => last(every.filter((t) => t.city === city)) ?? []).sort((a, b) => b.to - a.to)[0] ?? null;
+}
+function last(all: { player: string; at: number; city: string }[]) {
   const close = (i: number) => i >= MANY - 1 && all[i].at - all[i - MANY + 1].at <= NEAR * 60e3, end = all.findLastIndex((_, i) => close(i));
   if (end < 0) return null;
   let from = end;
   while (close(from - 1)) from--;
   const those = all.slice(from - MANY + 1, end + 1);
-  return { strikes: those.length, drivers: new Set(those.map((t) => t.player)).size, from: those[0].at, to: all[end].at };
+  return { city: those[0].city, strikes: those.length, drivers: new Set(those.map((t) => t.player)).size, from: those[0].at, to: all[end].at };
 }
 
 /** Off the air until then, or longer if they were already, or with 0 back on it. */
@@ -149,14 +152,14 @@ export type Talk = { id: string; city: string; player: string; licence: number; 
 /** in_role: also those that brought nothing, because the driver had been thanked shortly before, or often enough. */
 export const ONLY = ['strikes', 'unchecked', 'thanked', 'in_role', 'not_in_role', 'marked_wrong'] as const;
 const THOSE = { strikes: sql`t.strike is not null`, unchecked: sql`t.trouble is not null`, thanked: sql`t.thanks = 'sent'`, in_role: sql`t.thanks is not null`, not_in_role: sql`t.role is not null and t.thanks is null`, marked_wrong: sql`t.amiss` };
-/** What an admin looks for in what was said. at: around that moment. page: further back, from the last thing said. */
-export type Look = { city?: string; player?: string; text?: string; only?: (typeof ONLY)[number]; at?: number; page?: number };
+/** What an admin looks for in what was said. at: around that moment. minutes: only the last so many. page: further back, from the last thing said. */
+export type Look = { city?: string; player?: string; text?: string; only?: (typeof ONLY)[number]; at?: number; minutes?: number; page?: number };
 const PAGE = 100, AROUND = 40; // before that moment, and as many after it
 const talk = sql`t.id, t.city, t.player_id as player, t.licence, (extract(epoch from t.at) * 1000)::float8 as at, t.secs, t.strike, t.counts, t.role, t.thanks, t.amiss`, fresh = sql`t.at > now() - make_interval(hours => ${KEEP})`;
 
 /** What was said in the last 48 hours. The latest first, or around a moment in the order in which it was said. sooner, later: there is more on that side. of: how much there is, not known around a moment. */
-export async function transcript({ city, player, text = '', only, at, page = 0 }: Look = {}) {
-  const those = sql`from talks t where ${fresh} and ${holds(sql`t.text`, text)} ${city ? sql`and t.city = ${city}` : sql``} ${player ? sql`and t.player_id = ${player}` : sql``} ${only ? sql`and ${THOSE[only]}` : sql``}`, what = sql`${talk}, t.text, t.why, t.trouble`;
+export async function transcript({ city, player, text = '', only, at, minutes, page = 0 }: Look = {}) {
+  const those = sql`from talks t where ${fresh} and ${holds(sql`t.text`, text)} ${city ? sql`and t.city = ${city}` : sql``} ${player ? sql`and t.player_id = ${player}` : sql``} ${only ? sql`and ${THOSE[only]}` : sql``} ${minutes ? sql`and t.at > now() - make_interval(mins => ${minutes})` : sql``}`, what = sql`${talk}, t.text, t.why, t.trouble`;
   if (at !== undefined) {
     const then = sql`${new Date(at).toISOString()}::timestamptz`;
     const [past, next] = await Promise.all([rows<Talk>(sql`select ${what} ${those} and t.at <= ${then} order by t.at desc, t.id limit ${AROUND + 1}`), rows<Talk>(sql`select ${what} ${those} and t.at > ${then} order by t.at, t.id desc limit ${AROUND + 1}`)]);

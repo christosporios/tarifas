@@ -77,7 +77,7 @@ const DATE = (DEBUG && Date.parse(params.get('date') + '+02:00')) || undefined; 
 const Q = LEVELS[LEVEL];
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
-early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
+early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), flesh.SHAPE, ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
 flesh.soon(HANDS ? driver.woman : null);
 const hand = flesh.arrives(); // also for who drives with the hands of before: other drivers may put theirs out of the window
 hand.catch(() => {}); // heard further down

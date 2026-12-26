@@ -469,7 +469,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
           }
           vec3 tint = vTint.rgb;
           // street level is often clad in stone or painted darker
-          if (vB.y < 1. && flag == 1 && style != 1 && vInfo.w > 1.) tint *= mix(vec3(.62, .57, .52), vec3(.97), h21(vec2(seed, 21.)));
+          if (vB.y < 1. && flag == 1 && style != 1 && vInfo.w > 1.) tint *= mix(vec3(.74, .70, .66), vec3(1.), h21(vec2(seed, 21.)));
           float rough = vTint.w - float(part) * 4. - 1.; // how little money there is: from -.8 in Κολωνάκι to 1.2 in Εξάρχεια
           // a block is painted when all the owners pay. In this one only one did, and has a floor in the colour that he likes
           float alone = h21(vec2(seed, 37.)) / clamp(.07 + .07 * rough, .001, .13);
@@ -479,7 +479,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
           }
           vec3 col = t.rgb * mix(vec3(1.), tint, plaster);
           // most walls are only a little dirty; what is left to rot is mostly found where nobody has the money
-          float age = layer == 23 ? 1. : clamp(pow(h21(vec2(seed, 31.)), 1.4) * mix(.66, 1.18, rough), 0., 1.);
+          float age = layer == 23 ? 1. : clamp(pow(h21(vec2(seed, 31.)), 4.2 - 2.3 * rough) * mix(.66, 1.18, rough), 0., 1.);
           if (style == 1 && vBal.w > .5 && vBal.w < 1.5) age = 1.;
           if (style == 4) age *= .3; // the parish sees to it
           #ifdef PHOTO
@@ -491,7 +491,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
               if (plaster > .02) {
                 int face = style == 1 || style == 4 ? (pick < .6 ? 3 : 2) : style == 3 || style == 5 ? 6 : pick < .44 ? 0 : pick < .66 ? 1 : pick < .86 ? 2 : 3;
                 if (flag == 0 && style != 1 && style != 4 && h21(vec2(seed, 23.)) < .45) face = 6;
-                bool clad = style == 7 || vB.y < 1. && flag == 1 && style != 1 && style != 4 && vInfo.w > 1. && h21(vec2(seed, 22.)) < (part == 2 || part == 9 ? .95 : .66);
+                bool clad = style == 7 || vB.y < 1. && flag == 1 && style != 1 && style != 4 && vInfo.w > 1. && h21(vec2(seed, 22.)) < (part == 2 || part == 9 ? .95 : .42);
                 ${FACED ? `
                 // faced from the street up: offices in stone, blocks of the seventies in brick or mosaic, ministries in bare concrete. The numbers go on from WALL in photo.js
                 float z = h21(vec2(seed, 25.)); int faced = -1;
@@ -499,7 +499,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
                   if (style == 2) faced = z < .26 ? 7 : z < .36 ? 17 : z < .44 ? 15 : z < .54 ? 18 : -1;
                   else if (style == 5) faced = z < .35 ? 18 : z < .45 ? 16 : -1;
                   else if (style == 3) faced = z < .2 ? 16 : z < .35 ? 17 : -1;
-                  else if (style == 0) faced = clad ? (z < .16 ? 19 : z < .3 ? 15 : -1) : z < .05 ? 16 : z < .1 ? 17 : z < .14 ? 15 : z < .18 ? 7 : -1;
+                  else if (style == 0) faced = clad ? (z < .16 ? 19 : z < .3 ? 15 : -1) : z < .03 ? 16 : z < .06 ? 17 : z < .1 ? 15 : z < .14 ? 7 : -1;
                 }
                 if (face < 2 && pick < .2) face = 20;
                 if (faced >= 0) {
@@ -507,7 +507,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
                 } else` : ''}
                 if (clad) {
                   // entrance floors in sawn stone, each slab turned its own way
-                  float c = h21(vec2(seed, 24.)); int l = style == 7 ? 7 : c < .36 ? 9 : c < .6 ? 8 : c < .8 ? 10 : 7;
+                  float c = h21(vec2(seed, 24.)); int l = style == 7 ? 7 : c < .08 ? 9 : c < .52 ? 8 : c < .6 ? 10 : 7;
                   vec2 size = l == 7 ? vec2(1e4) : l == 10 ? vec2(.6, .4) : vec2(.62, .9), id = floor(q / size), e = (.5 - abs(fract(q / size) - .5)) * size;
                   float w = max(length(qx), length(qy)), joint = 1. - smoothstep(.0025, .0025 + max(w, .002), min(e.x, e.y)), h = h21(id + seed);
                   float sg = h < .5 ? 1. : -1.; vec2 o = q * sg + (l == 7 ? vec2(0.) : vec2(h21(id + 3.), h21(id + 7.)) * 5.);
@@ -521,13 +521,13 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
                   col = mix(col, base * mix(vec3(1.), ph, .92), plaster);
                   // old render: damp, bare patches, and brick showing on the ones nobody looks after
                   float n = texture2D(tNoise, q * .037 + seed * .31).g * .6 + texture2D(tNoise, q * .16 + seed).r * .4;
-                  float bad = plaster * smoothstep(.62 - .22 * age, .72 - .16 * age, n) * smoothstep(.25, .7, age);
+                  float bad = plaster * smoothstep(.62 - .22 * age, .72 - .16 * age, n) * smoothstep(.4, .85, age);
                   if (bad > .01) {
                     vec4 m2; vec3 w2 = style == 1 && age > .7 ? shot(5, q, qx, qy, m2) : tint * shot(4, q, qx, qy, m2) / .44;
                     col = mix(col, w2, bad * .85); wm = mix(wm, m2, bad);
                   }
                   // side walls that were never rendered, because the house next door was going to hide them: hollow bricks in a frame of concrete
-                  if (flag == 0 && (style == 0 || style == 2) && vB.y > 0. && h21(vec2(seed, 29.)) < .16 + .3 * clamp(rough, 0., 1.)) {
+                  if (flag == 0 && (style == 0 || style == 2) && vB.y > 0. && h21(vec2(seed, 29.)) < .44 * pow(clamp(rough, 0., 1.), 2.)) {
                     float w = max(length(qx), length(qy)), frame = max(step(abs(mod(vB.x * 3.1 + .16, 4.6) - .16), .17), step(.86, f.y));
                     vec2 br = q / vec2(.21, .115); br.x += .5 * mod(floor(br.y), 2.);
                     vec2 id = floor(br), e = (.5 - abs(fract(br) - .5)) * vec2(.21, .115);
@@ -571,17 +571,17 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
           // rain streaks, soot near the street and blank party walls
           float streak = texture2D(tNoise, vec2(vWP.x + vWP.z, vWP.y * .06) * .11 + seed).g;
           float old = age;
-          float grime = .76 + .3 * big.r - (.14 + .22 * old) * smoothstep(.5, .8, streak) * plaster;
+          float grime = 1. + .12 * big.r - .2 * old - (.02 + .3 * old) * smoothstep(.5, .8, streak) * plaster;
           // peeling and patched render, worst on neglected buildings
           float scab = smoothstep(.60, .64, texture2D(tNoise, vec2(vWP.x + vWP.z, vWP.y) * .043 + seed * .37).g) * step(.62, old) * plaster;
           grime *= 1. - .2 * scab;
-          if (flag == 0) grime *= .86 + .2 * big.g;
+          if (flag == 0) grime *= .94 + .1 * big.g;
           grime *= mix(.72, 1., smoothstep(-.02, .35, vB.y));
           #ifdef PHOTO
             {
               // what the rain washes down from every sill and slab, and the splashed foot of the wall
               float along = dot(vWP, T), run = texture2D(tNoise, vec2(along * .31, vWP.y * .011) + seed * .13).g * .65 + texture2D(tNoise, vec2(along * 1.1, vWP.y * .017) + seed * .7).r * .35;
-              float stone = plaster * (.5 + .5 * old);
+              float stone = plaster * (.1 + .8 * old);
               grime *= 1. - .34 * stone * smoothstep(.5, .72, run) * smoothstep(.0, .9, f.y);
               if (vB.y < 1.) { float hy = vB.y * 4.1; grime *= 1. - .42 * (1. - .5 * inky) * smoothstep(.75, -.05, hy - .7 * texture2D(tNoise, vec2(along * .17, vWP.y * .1)).b); }
             }
@@ -589,8 +589,8 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
           // soft occlusion under balconies and slabs
           bool balc = cell.x >= vBal.x && cell.x < vBal.y && cell.y >= 1.;
           bool below = cell.x >= vBal.x && cell.x < vBal.y && vBal.y > vBal.x && cell.y + 1. < vInfo.w;
-          if (below) grime *= 1. - .5 * smoothstep(.35, 1., f.y);
-          if (balc) grime *= .84;
+          if (below) grime *= 1. - .4 * smoothstep(.35, 1., f.y);
+          if (balc) grime *= .92;
           // rain soaks in from the top of blank walls and splashes up from the pavement
           float damp = uWet * clamp(.35 + .9 * streak - .5 * f.y + .5 * smoothstep(.3, 0., vB.y), 0., 1.) * plaster;
           if (layer == 8) { float hue = h21(cell + seed * 5.1); col = hue < .3 ? col : hue < .55 ? col.brg : hue < .8 ? col.gbr : col.bgr; }
@@ -674,7 +674,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
         attribute float layer; flat varying int vLayer; varying vec3 vWP; varying vec3 vWN;
         ${photo ? 'attribute float turn; flat varying float vTurn;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vLayer = int(layer + .5); vWP = (modelMatrix * vec4(position, 1.)).xyz; vWN = normal; ${photo ? 'vTurn = turn * 1.5708; if (vLayer == 12) { vLayer = 9; vTurn = 10. + turn * 3.14159; } // the strip for the blind: see paving.js' : ''}
+        vLayer = int(layer + .5); vWP = (modelMatrix * vec4(position, 1.)).xyz; vWN = normal; ${photo ? 'vTurn = turn * 1.5708; if (vLayer == 12) { vLayer = 9; vTurn = 10. + turn * 3.14159; } // the strip for the blind: see paving.js\n        if (vLayer == 13) { vLayer = 9; vTurn -= 12.56637; } // a painted kerb: see kerbs.js' : ''}
       `);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -845,6 +845,7 @@ export async function makeMaterials(scene, camera, shadowMapSize) {
               t.rgb *= (.8 + .3 * h21(vec2(floor(along), 3.))) * (1. - .55 * (1. - smoothstep(.004, .004 + w, .5 - j)));
               float soot = texture2D(tNoise, vec2(along * .19, vWP.y * .8 + dot(p, vec2(.03)))).g, scuff = texture2D(tNoise, vec2(along * .043, vWP.y * 2.1)).r;
               t.rgb *= top ? .86 + .14 * b.g - .16 * smoothstep(.5, .72, soot) : .74 - .26 * smoothstep(.42, .7, soot) - .22 * smoothstep(.56, .7, scuff); // splashed, and rubbed by tyres
+              if (vTurn < -9.) t.rgb = mix(t.rgb, vec3(.62, .40, .035) * (top ? 1. : .78) * (.72 + .5 * b.g) * (1. - .3 * smoothstep(.45, .72, soot)), .92 * smoothstep(.64, .52, scuff * .6 + soot * .4)); // yellow, where tyres have left any
             } else if (vLayer == 5 && vTurn > .5) {
               t.rgb = vec3(.40, .135, .085) * (.72 + 1.1 * dot(t.rgb, vec3(.333))) * (.9 + .2 * b.g); // a running track
             } else if (vLayer != 5 && vLayer != 6) {

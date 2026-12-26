@@ -1,5 +1,6 @@
 // Thessaloniki, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 import * as G from '../geo.mjs';
+import { LEVEL, MIDDLE, ONWARD } from '../../src/cities/thessaloniki/seafront-plan.js';
 import { LANDMARKS } from './thessaloniki-landmarks.mjs';
 import { SPELT, latin } from './thessaloniki-names.mjs';
 
@@ -124,7 +125,10 @@ const NIKIS = { tags: { lanes: '3' }, hw: 4.3, aside: 0.7 };
 export default {
   spelt: SPELT, latin, // names that the map data has wrong, in Greek and in Latin letters
   /** Streets that are not as the map data says any more, by their number there: what its tags say now, how far the kerb is from the middle, and how far the middle has moved to the right. */
-  newer: { 14781932: NIKIS, 145891769: NIKIS, 681830751: NIKIS, 412046197: NIKIS, 1085150641: NIKIS },
+  newer: {
+    14781932: NIKIS, 145891769: NIKIS, 681830751: NIKIS, 412046197: NIKIS, 1085150641: NIKIS,
+    132270812: { tags: { highway: 'living_street' }, hw: 2.4 }, // the lane beside Βασιλίσσης Όλγας is the only way to Αγλαΐας Σχινά and the ΙΚΑ there: as a service road no cab is led through it
+  },
   unbuilt: /(?!)/, // all of them are in thessaloniki-landmarks.mjs, and need their walls
   old: (cx, cz) => upper(cx, cz) || ladadika(cx, cz),
   grand: (name, area, cx, cz, style, r) => (/Electra Palace|Ολύμπιον|Μέγαρο Λόγγου|Ιονική|Εθνική Τράπεζα|Τράπεζα της Ελλάδος/.test(name) && area > 150) || ((style === 0 || style === 2) && area > 240 && cz > -520 && cz < 420 && cx > -420 && cx < 760 && r > 0.84),
@@ -133,6 +137,8 @@ export default {
   levels,
   land() {},
   mounds: [],
+  /** The quay along Νίκης and the new promenade are level. The source has waves of 15 cm there every 25 m, and a street that leans to the water. */
+  flats: [[MIDDLE, 40, 120], [ONWARD, 35, 60]].map(([line, ...wide]) => [Array.from({ length: line.length / 2 }, (_, k) => line.slice(k * 2, k * 2 + 2)), LEVEL, ...wide]),
   /** Πλατεία Αριστοτέλους has its lawns and beds in the map, and the knee-high rails round them are no fences. */
   tended: (x, z) => x > -45 && x < 80 && z > -45 && z < 80,
   peaks: [['Επταπύργιο', ...at(1810, -1300)], ['Άγιος Δημήτριος', ...at(618, -681)], ['Τούμπα', ...at(3100, 2100)], ['Πανόραμα', ...at(7600, 4900)], ['Σέιχ Σου', ...at(3700, 0)]],
@@ -282,5 +288,12 @@ export default {
     port: [-1500, -300, 1450],
   },
   round: true,
+  /** What the map has as a building and is below the ground: the halls of the metro, which are drawn across the streets above them, and the toilets under Αριστοτέλους. */
+  sunk: (t) => (t.location === 'underground' && +t.layer < -1) || (t.amenity === 'toilets' && t.level === '-1'),
+  /** The airport's terminal: its outline has the roofs over both roads to the departures in it. */
+  walled: { r18101730: ['w1317852977', 'w1319271186', 'w1319271187', 'w1317852976'] },
+  passable: true,
+  /** Εγνατία at Παναγίας Δεξιάς: OpenStreetMap has lights for people on the side street, and none on the avenue; drivers say that there are none. */
+  unlit: [[1004, 96.8]],
   landmarks: LANDMARKS,
 };

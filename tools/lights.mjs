@@ -7,8 +7,9 @@ const LIT = 45; // and this far before one that has lights anyway
 const BEHIND = 14; // a crossing just after a junction belongs to that junction
 
 /** Marks nodes of the graph with lights (sig), what they belong to (cl) and the way of the main road there (axis). May cut streets in two, so
-    `edges` and `nodes` can grow. graph: what graph.json will say, as far as it is known. Returns the finished street network. */
-export function lights({ els, nodes, edges, P, nearestEdge, graph, log }) {
+    `edges` and `nodes` can grow. graph: what graph.json will say, as far as it is known. unlit: places [x, z] where a crossing for people says that it
+    has lights, and drivers know of none. Returns the finished street network. */
+export function lights({ els, nodes, edges, P, nearestEdge, graph, unlit = [], log }) {
   const count = { signals: 0, paths: 0, junction: 0, near: 0, crossing: 0, service: 0, nowhere: 0 };
   const lit = (n) => (n.sig = 1);
   /** The next real junction down the street, however many bits it comes in. against: one-way signs do not matter. */
@@ -36,7 +37,7 @@ export function lights({ els, nodes, edges, P, nearestEdge, graph, log }) {
     const t = el.tags || {};
     if (t.highway === 'traffic_signals' || (t.crossing !== 'traffic_signals' && t['crossing:signals'] !== 'yes')) continue;
     for (const p of el.type === 'node' ? [P(el)] : (el.geometry || []).map(P)) {
-      if (!nearestEdge(...p, 0.6, (e) => e.cls < 6) || found.some((f) => Math.hypot(f.p[0] - p[0], f.p[1] - p[1]) < 25)) continue;
+      if (!nearestEdge(...p, 0.6, (e) => e.cls < 6) || found.some((f) => Math.hypot(f.p[0] - p[0], f.p[1] - p[1]) < 25) || unlit.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) < 10)) continue;
       found.push({ p, t: {} });
       count.paths++;
     }
