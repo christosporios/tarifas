@@ -790,7 +790,7 @@ function frame(now) {
   stats.ms += (now - then - stats.ms) * 0.05;
   stats.scale = view.scale;
   stats.every = view.pace.every;
-  if (wasReady) view.adapt(now - then, stats.page);
+  if (wasReady) view.adapt(now - then, stats.page, !!licence.started);
   if (Q.radius > NEAR && view.scale < 0.8) sees(false);
   then = now;
   const from = performance.now();

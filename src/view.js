@@ -546,10 +546,10 @@ export class View {
   due(now) {
     return this.pace.due(now);
   }
-  /** ms: since the last one, page: how many of them our own code takes. */
-  adapt(ms, page) {
+  /** ms: since the last one, page: how many of them our own code takes, drives: they are at the wheel. */
+  adapt(ms, page, drives) {
     if (document.hidden) this.pace.forget();
-    else this.pace.adapt(ms, page);
+    else this.pace.adapt(ms, page, drives);
   }
 
   /** whole: false leaves out all that is worked out on the finished picture (warm.js): what there is to draw has been drawn once, and that is enough there. */
