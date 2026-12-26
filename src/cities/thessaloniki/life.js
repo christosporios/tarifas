@@ -1,3 +1,6 @@
+import { shoppers, crowd as square } from './centre.js';
+import { crowd as queue } from './yannis.js';
+
 // What stands and who is about in the streets of Thessaloniki. See ../athens/life.js. No place in here lies on Πλατεία Ελευθερίας or on the grounds of the university: nothing is put up there.
 import { SHORE, TERRACES } from './seafront-plan.js';
 import { MEET } from './meet.js';
@@ -10,7 +13,7 @@ const visitors = [[-2.35, 27, 'phone', 'hold'], [-2.28, 27.6, null], [-1.95, 25,
 
 export default {
   kept: [],
-  cafes: [[-8, 48, 6], [28, 8, 5], [165, -205, 5], [-326, -320, 6], [-197, -387, 4], [735, 209, 6], [858, 150, 5], [1081, -26, 5], [608, 471, 5], [-292, -284, 5], [477, 49, 4], [994, -816, 4], [813, -1048, 4], [1058, -1076, 3],
+  cafes: [[-8, 48, 6], [28, 8, 5], [-32, 16, 5], [2, -30, 5], [42, -50, 7], [78, -28, 7], [70, 18, 5], [42, 52, 5], [128, -118, 4], [168, -192, 4], [165, -205, 5], [-326, -320, 6], [-197, -387, 4], [735, 209, 6], [858, 150, 5], [1081, -26, 5], [608, 471, 5], [-292, -284, 5], [477, 49, 4], [994, -816, 4], [813, -1048, 4], [1058, -1076, 3],
     [2454, 3270, 5], [715, 6143, 6], [768, 5555, 4], [-1541, -2226, 5], [-2488, -3883, 6], [-3934, -3886, 5], [50, -2193, 4], [2659, 1843, 4], [889, -5406, 4]],
   terraces: TERRACES, shore: SHORE, // along Νίκης and past the White Tower
     [2454, 3270, 5], [715, 6143, 6], [768, 5555, 4], [-1541, -2226, 5], [-2488, -3883, 6], [-3934, -3886, 5], [50, -2193, 4], [2659, 1843, 4], [889, -5406, 4], ...KALAMARIA.cafes],
@@ -23,6 +26,7 @@ export default {
   sleep: [314, -396], // round the statue of Venizelos, where every march begins
   posts: [{ list: visitors, x: TOWER[0], from: [TOWER[1], TOWER[1]], hours: [8.5, 21.5], many: [7, 3], steps: [] }, ...MEET],
   posts: [{ list: visitors, x: TOWER[0], from: [TOWER[1], TOWER[1]], hours: [8.5, 21.5], many: [7, 3], steps: [] }, ...KALAMARIA.posts],
+  posts: [{ list: visitors, x: TOWER[0], from: [TOWER[1], TOWER[1]], hours: [8.5, 21.5], many: [7, 3], steps: [] }, queue, square, ...shoppers],
   evzones: false,
   rockets: [[430, 880, 2], [640, 1420, 2]], // from two rafts in the gulf, before the White Tower and before the new promenade
   december: null,

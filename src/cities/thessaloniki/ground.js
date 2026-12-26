@@ -5,7 +5,9 @@ import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
 import * as seafront from './seafront.js';
 import * as kalamaria from './kalamaria.js';
+import centre from './centre.js';
 import * as works from './works-map.js';
+import yannis from './yannis.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 
 export default {
@@ -25,4 +27,5 @@ export default {
     egnatia,
   ],
   sites: [kalamaria],
+  sites: [centre, yannis],
 };
