@@ -8,7 +8,7 @@ import { floors, old, tall } from './floors.mjs';
 import * as G from './geo.mjs';
 
 const SMALL = 40, LEFT = 0.4; // square metres that a house has at least, and how much of it has to be left when it has given way
-const MISSING = [[120, 12, 0.35], [50, 4, 0.5]], AROUND = MISSING[0][0]; // where houses are missing: in a whole neighbourhood or in one block. Within how many metres, how many at least, and what share of all that stand there
+const MISSING = [[120, 12, 0.35], [50, 2, 0.5]], AROUND = MISSING[0][0]; // where houses are missing: in a whole neighbourhood, in one block, or two alone where half of what stands there is missing (outer settlements). Within how many metres, how many at least, and what share of all that stand there
 const SHALLOW = 3; // metres: thinner than that is no house
 const STREET = 45; // metres to the next street, at most
 const HALL = 1500; // square metres from which it is a workshop or a school rather than flats
@@ -40,7 +40,7 @@ export function unmapped(file, { houses, streets, ways, grounds, ours }) {
   for (const h of absent) {
     const { id, x, z, bb, on } = h, round = near(all, [x, z, x, z], AROUND).map((o) => [Math.hypot(o.x - x, o.z - z), o.id]);
     if (!MISSING.some(([m, some, share]) => { const here = round.filter((o) => o[0] < m), lost = here.filter((o) => o[1]).length; return lost >= some && lost >= share * here.length; })) { count.scattered++; continue; }
-    if (!near(streets, [x, z, x, z], STREET).some(({ e, k }) => e.cls <= 5 && e.name && segDist(x, z, e.pts[k - 1], e.pts[k]) < STREET) || near(shut, bb, 0).some((r) => G.pointInRing(x, z, r))) { count['off the streets']++; continue; }
+    if (!near(streets, [x, z, x, z], STREET).some(({ e, k }) => e.cls <= 5 && segDist(x, z, e.pts[k - 1], e.pts[k]) < STREET) || near(shut, bb, 0).some((r) => G.pointInRing(x, z, r))) { count['off the streets']++; continue; }
     const by = near(streets, bb, 12).map(({ e, k }) => [toC([e.pts[k - 1], e.pts[k]], x, z), e.hw + e.walk]), rest = near(lines, bb, 6).map(([l, r]) => [toC(l, x, z), r]);
     const cut = [...ribbons([...by, ...rest]), ...on, ...near(taken, bb, 0).map((b) => orient(toC(b.rings[0], x, z)))];
     const left = clean(op(ctDifference, h.shape, op(ctUnion, cut))).map((r) => [r, size([r])]).sort((a, b) => b[1] - a[1])[0];
