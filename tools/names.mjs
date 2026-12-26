@@ -2,7 +2,7 @@
 import ts from 'typescript';
 import { readdirSync } from 'node:fs';
 
-const NONE = new Set([2304, 2552, 18004]); // «Cannot find name», the same with a guess, and a short { name } of something that is not there
+const NONE = new Set([2304, 2552, 18004, 2580, 2581, 2582, 2583, 2584, 2591, 2592, 2593]); // «Cannot find name», the same with a guess, a short { name } of something that is not there, and the names for which it recommends a package or a library (process, $, test, Promise)
 const KNOWN = new Set(['dbg', 'WorkerGlobalScope']); // of the tests in the console, and of a worker, which has a world of its own
 const files = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => 'src/' + f);
 const program = ts.createProgram(files, { ...ts.convertCompilerOptionsFromJson(ts.readConfigFile('tsconfig.json', ts.sys.readFile).config.compilerOptions, '.').options, checkJs: true, incremental: false, plugins: [] });
