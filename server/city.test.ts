@@ -331,8 +331,12 @@ test('a pass that somebody has typed in elsewhere is good there, and lets nobody
   c.city.books([], word(c, 'p', 'elsewhere'));
   assert.deepEqual([c.last('p', 'out')?.why, c.state('q')], ['elsewhere', 'drive']);
   // one that is only over is no reason to stop: they are like everybody else from then on
-  c.city.books([], word(c, 'q', 'over'));
-  assert.deepEqual([c.state('q'), c.city.people.get('q')?.paid, c.last('q', 'out')], ['drive', null, undefined]);
+  const backs = () => c.got.q.filter((m) => m.t === 'back').length, before = backs();
+  c.wait(400); // has not touched the wheel for a long time, which was theirs to do
+  c.city.join('d'), c.city.books([], word(c, 'q', 'over'));
+  assert.deepEqual([c.state('q'), c.city.people.get('q')?.paid, c.last('q', 'out'), backs() - before], ['drive', null, undefined, 1]); // and the page is told, so that it can say so and sell another one
+  c.wait(60);
+  assert.equal(c.state('q'), 'drive', 'the minutes that they have to move begin now');
 });
 test('a phone that has slept does not take the pass back from the computer that it has moved to', () => {
   const c = open(1), pass = (at?: number) => ({ until: c.t + DAY, which: 'x', ...(at && { at }) }), asleep = pass(1000);
