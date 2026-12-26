@@ -5,11 +5,13 @@ import { LONG_RIDE, afar } from '@/lib/afar';
 import { shown } from '@/lib/cities';
 import { type Moment, RANGES, type Range, history } from '@/lib/crowd';
 import { KINDS, type Kind, type Met } from '@/lib/events';
+import { cityOf } from '@/lib/city';
 import type { Level } from '@/lib/levels';
-import { FIRST } from '@/src/cities/signs.js';
+import type { ByCity } from '@/lib/stats';
+import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { Columns, Steps } from '../charts';
 import { Crowd } from '../crowd';
-import { small, spread, sums } from '../kept';
+import { apart, small, spread, sums } from '../kept';
 import { CLOCK, DAY, at, dayName, n1, pick } from '../say';
 
 export const metadata: Metadata = { title: 'Παίκτες' };
@@ -77,6 +79,21 @@ function Road({ list, daily, all, days }: { list: Met[]; daily: { day: string; p
   );
 }
 
+/** City by city, once somebody has driven in a second one. All the rest on this page is about all of them, but for the two sections that have a city in the panel's sign. */
+function Apart({ list, players, both, days }: ByCity & { days: number }) {
+  if (list.length < 2) return null;
+  return (
+    <section>
+      <h2>Ανά πόλη</h2>
+      <div className="wide table"><table>
+        <thead><tr><th></th><th className="n">Παίκτες</th><th className="n">Ώρες παιχνιδιού</th><th className="n">Ολοκληρωμένες κούρσες</th></tr></thead>
+        <tbody>{list.map((t) => <tr key={t.city}><td>{SIGNS[cityOf(t.city)].is}</td><td className="n">{n1(t.players)}</td><td className="n">{n1(t.minutes / 60)}</td><td className="n">{n1(t.rides)}</td></tr>)}</tbody>
+        <tfoot><tr><td>Σε πάνω από μία, στις {days} μέρες</td><td className="n">{n1(both)}</td><td className="n soft" colSpan={2}>{both > 0 && `${Math.max(1, Math.round((both / players) * 100))}% των παικτών`}</td></tr></tfoot>
+      </table></div>
+    </section>
+  );
+}
+
 /** The levels of detail of src/level.js, and who gets them. */
 const LEVEL: Record<Level, [string, string]> = {
   high: ['Υψηλή', 'Mac και ξεχωριστές κάρτες γραφικών'], medium: ['Μεσαία', 'καινούργια γραφικά Intel'], low: ['Χαμηλή', 'παλιά ή ενσωματωμένα γραφικά'],
@@ -106,7 +123,7 @@ function Quality({ levels, fell, hours }: Awaited<ReturnType<typeof sums>>['qual
 export default async function Page({ searchParams }: PageProps<'/admin/players'>) {
   await requireAdmin();
   const query = await searchParams, days = pick(query.days, [7, 30, 90], 30), back = pick(query.crowd, Object.keys(RANGES).map(Number), 1) as Range, id = await shown();
-  const [s, crowd, away, road] = await Promise.all([sums(days), history(back, id), spread(back, id), small(days)]), { now, before } = s;
+  const [s, crowd, away, road, towns] = await Promise.all([sums(days), history(back, id), spread(back, id), small(days), apart(days)]), { now, before } = s;
   const ends = [dayName(s.daily[0].day), dayName(s.daily.at(-1)!.day)];
   const was = (v: number, f = n1) => <small>{before.shifts ? `πριν: ${f(v)}` : '\u00a0'}</small>;
   return (
@@ -127,6 +144,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players'>
           <div><dt>Μέση ιστορία</dt><dd>{now.score === null ? '–' : '×' + n1(now.score)}</dd><small>με άριστα το ×3</small></div>
         </dl>
       </section>
+      <Apart {...towns} days={days} />
       <div className="two">
         <Columns title="Παίκτες την ημέρα" data={s.daily.map((d) => ({ at: dayName(d.day), n: d.players }))} unit={['παίκτης', 'παίκτες']} ends={ends} />
         <Columns title="Λεπτά παιχνιδιού την ημέρα" sub="Μετράει μόνο όσο κάποιος οδηγεί" data={s.daily.map((d) => ({ at: dayName(d.day), n: d.minutes }))} unit={['λεπτό', 'λεπτά']} ends={ends} />

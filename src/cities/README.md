@@ -11,6 +11,8 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 | `quarters.js` | parts of the city with walls, shops, awnings and clothes of their own | everybody |
 | `talk.js` | what passengers say and where they go, what they know of the city, the radio stations, shop names. `swap` and `dialect`: how lines that all cities share are said here. `places`: where passengers want to go, for a city whose places did not come with the first recordings. `draft: true`: nothing of it is recorded yet | page and web: `TALK` from `#talk` |
 | `said.json` | the recordings of what is said here only, and their seconds. Made by `tools/said.ts`; the sounds are in `public/spoken` | the web: `lib/spoken.ts` |
+| `turns.json` | the turns into its streets that come up most, Greek and English: `tools/turns.mjs`, to be run when the map is final. How a date or an abbreviation in a street name is read: `SAID_IN` in `lib/streets.ts` | the web: `lib/streets.ts` |
+| `turns-made.json`, `asked.json` | the recordings of those turns, and of the landmarks and addresses that passengers ask for (which ones, and how a name is read: `ELSEWHERE` in `tools/asked.ts`), with their seconds. Made by `tools/street-voices.ts`. A landmark or an address without a recording is not asked for, and a renamed street needs a new one | the web, `tools/pieces.mjs` |
 | `coast.js` | the outline for the small maps, made by `tools/small-map.mjs` | the page |
 | `enter*.js`, `game.js`, `map.js`, `worker.js` | the ways in: copy them | the bundler |
 

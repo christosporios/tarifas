@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { unstable_isUnrecognizedActionError as gone, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import type { Id } from '@/lib/city';
 import type { Player } from '@/lib/player';
+import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { EVER, TERMS, type Term, until } from '@/lib/terms';
 import { NAME } from '@/src/game/fine.js';
 import { ban, expel, silence } from '../actions';
@@ -65,8 +67,8 @@ function Buttons({ id, licence, only, done, ...said }: Done) {
   );
 }
 
-/** In the layout, once: it stays open from one page to the next, and what is behind it can still be used. */
-export function Card() {
+/** In the layout, once: it stays open from one page to the next, and what is behind it can still be used. at: the city that the panel is in. */
+export function Card({ at: town }: { at: Id }) {
   const [who, set] = useState<Asked | null>(null), [p, tell] = useState<Player | null>(null), [none, miss] = useState(''), box = useRef<HTMLElement>(null), from = useRef<HTMLElement | null>(null), now = useRef(0);
   const close = useCallback(() => (set(null), from.current?.focus({ preventScroll: true })), []);
   /** The number goes on to somebody else when its driver leaves, so it is only asked for once. */
@@ -103,11 +105,12 @@ export function Card() {
         <button type="button" onClick={close} aria-label="Κλείσιμο">×</button>
       </div>
       {!p ? <p className="soft" role="status">{none || 'Φορτώνει…'}</p> : <>
-        <p className="soft">{p.here ? [p.here.away ? 'Χάθηκε η σύνδεση' : p.here.ride ? 'Οδηγεί τώρα, με πελάτη' : 'Οδηγεί τώρα', p.here.street, `από τις ${at(p.here.since, CLOCK)}`].filter(Boolean).join(', ') : `Δεν οδηγεί τώρα${p.last ? `. Τελευταία φορά ${when(p.last)}` : ''}`}.{none && ` ${none}`}</p>
+        <p className="soft">{p.here ? [p.here.away ? 'Χάθηκε η σύνδεση' : p.here.ride ? 'Οδηγεί τώρα, με πελάτη' : 'Οδηγεί τώρα', p.here.city !== town && SIGNS[p.here.city].is, p.here.street, `από τις ${at(p.here.since, CLOCK)}`].filter(Boolean).join(', ') : `Δεν οδηγεί τώρα${p.last ? `. Τελευταία φορά ${when(p.last)}` : ''}`}.{none && ` ${none}`}</p>
         <Acts id={p.id} licence={p.here && p.taxi} quiet={p.quiet} banned={p.banned} done={() => look(who)} />
         <dl>
           <dt>Κούρσες</dt><dd>{n1(p.rides)}{p.today > 0 && `, σήμερα ${n1(p.today)}`}</dd>
           <dt>Βάρδιες</dt><dd>{n1(p.shifts)}{p.seconds > 0 && `, ${p.seconds < 5400 ? `${Math.round(p.seconds / 60)} λεπτά` : `${n1(p.seconds / 3600)} ώρες`}`}</dd>
+          {p.cities.some((c) => c.city !== FIRST) && <><dt>{p.cities.length > 1 ? 'Πόλεις' : 'Πόλη'}</dt><dd>{p.cities.map((c) => `${SIGNS[c.city].is}${p.cities.length > 1 ? ` ${n1(c.shifts)}` : ''}`).join(', ')}</dd></>}
           {p.first && <><dt>Πρώτη φορά</dt><dd>{when(p.first)}</dd></>}
           <dt>Έχει πληρώσει</dt><dd>{p.bought ? euro(p.bought / 100) : 'Τίποτα'}</dd>
           {p.pass && <><dt>Πάσο</dt><dd>{p.pass.fine ? NAME : p.pass.kind === 'paid' ? 'Απλό' : `Δωρεάν${p.pass.name ? `, ${p.pass.name}` : ''}`}, ως {when(p.pass.until)}</dd></>}
@@ -127,7 +130,7 @@ export function Card() {
         <p className="links">
           {p.lines > 0 && <Link href={`/admin/wireless?player=${p.id}#log`} onClick={small}>Όλα στον ασύρματο ({n1(p.lines)})</Link>}
           {p.rides > 0 && <Link href={`/admin/stories?player=${p.id}`} onClick={small}>Κουβέντες με πελάτες</Link>}
-          {p.here && <Link href={`/admin/city#taxi-${p.taxi}`} onClick={small}>Στον χάρτη</Link>}
+          {p.here && (p.here.city === town ? <Link href={`/admin/city#taxi-${p.taxi}`} onClick={small}>Στον χάρτη</Link> : <a href={`/admin/in/${p.here.city}?to=/admin/city#taxi-${p.taxi}`}>Στον χάρτη</a>)}
         </p>
       </>}
     </aside>
