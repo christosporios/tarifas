@@ -56,7 +56,8 @@ export function tend(c) {
     const mine = list.filter(([x, z]) => here(x, z, ox, oz));
     if (mine.length) s[name] = Int16Array.of(...(s[name] || []), ...mine.flatMap(([x, z, a, b]) => [Math.round((x - ox) / Q), Math.round((z - oz) / Q), a, b]));
   };
-  add('stuff', FURNITURE.map(([x, z, h, kind]) => [x, z, Math.round((((h + Math.PI) % (2 * Math.PI)) - Math.PI) * 1000), kind]));
+  const T = s.trees || [], bare = (x, z) => { for (let k = 0; k < T.length; k += 4) if (hyp(ox + T[k] * Q - x, oz + T[k + 1] * Q - z) < 0.9) return false; return true; }; // the map has its own trees
+  add('stuff', FURNITURE.filter(([x, z]) => bare(x, z)).map(([x, z, h, kind]) => [x, z, Math.round((((h + Math.PI) % (2 * Math.PI)) - Math.PI) * 1000), kind]));
   add('trees', TREES);
 }
 
