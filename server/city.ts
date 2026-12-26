@@ -202,8 +202,10 @@ export class City {
       const p = this.people.get(id);
       if (!p || p.paid !== was) continue; // they have come in anew since then: the next time we know
       p.paid = typeof now === 'object' ? now : null;
-      if (typeof now !== 'object') now !== 'over' && p.state !== 'wait' && this.out(id, now);
-      else if (p.state === 'drive' && !p.lost && (now.until !== was.until || now.fine !== was.fine)) this.io.send(id, { t: 'back', licence: p.licence, at: p.at }); // the page asks what it has now
+      // over: the books say so within seconds, so tick() never got to tell them, and on 26 Dec 2026 a driver heard of it eight minutes late, at the next word to a passenger
+      if (now === 'over') p.touched = this.io.now();
+      else if (typeof now !== 'object') p.state !== 'wait' && this.out(id, now);
+      if (p.state === 'drive' && !p.lost && (now === 'over' || (typeof now === 'object' && (now.until !== was.until || now.fine !== was.fine)))) this.io.send(id, { t: 'back', licence: p.licence, at: p.at }); // the page asks what it has now
     }
   }
   /** Passengers answer again, and those with a pass who drive do not know it yet: their pages ask what they have now. */

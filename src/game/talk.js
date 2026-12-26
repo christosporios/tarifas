@@ -89,9 +89,9 @@ export class Mic {
   /** However often it is asked for, only one is opened. But one question that gets no answer must not swallow every press after it: a later one asks anew, and the first answer counts. */
   allow(ctx) {
     if (this.asked && performance.now() - this.since < STUCK) return this.asked;
-    this.since = performance.now();
+    const at = (this.since = performance.now());
     const asked = (this.asked = this.start(ctx).finally(() => this.asked === asked && ((this.asked = null), hears(!!this.node))));
-    asked.then(() => said(false), (e) => said(e.name === 'NotAllowedError'));
+    asked.then(() => said(false), (e) => said(e.name === 'NotAllowedError', performance.now() - at));
     return asked;
   }
   async start(ctx) {
@@ -480,7 +480,7 @@ export class Talk {
     if (this.asking) return;
     this.asking = true;
     while (this.busy) await wait(300);
-    const had = this.can.paid, { paid } = await this.look(true);
+    const had = this.can.paid && this.can.think, { paid } = await this.look(true); // think: or a passenger who fell silent has told them already
     this.asking = false;
     if (had && !paid && this.plain) this.over('off'), this.offers(AGAIN);
   }

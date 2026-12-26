@@ -37,8 +37,8 @@ export function outside(app, android = ANDROID, code) {
   if (android) return { plain, code, to: intent(u), name: 'στον Chrome' };
   return app === 'Instagram' ? { plain, code, to: `instagram://extbrowser/?url=${encodeURIComponent(plain)}`, name: 'στον browser' } : { plain, code, to: 'x-safari-' + plain, name: 'στο Safari' };
 }
-/** The same out of wherever the microphone does not work and another browser may have it, or nothing. */
-export const elsewhere = (code) => (APP ? !DEAF && outside(APP, ANDROID, code) : OTHER && outside(OTHER, false, code));
+/** The same out of wherever the microphone does not work and another browser may have it, or nothing. Whoever has only said no to the question needs no other browser. */
+export const elsewhere = (code) => (APP ? !DEAF && outside(APP, ANDROID, code) : OTHER && !asked && outside(OTHER, false, code));
 /** Goes there. Whoever still looks at this page some seconds later did not get out by it: then tell(how) says how to do it by hand. */
 export function leave({ to, code, name }, tell) {
   location.href = to;
@@ -74,16 +74,17 @@ export function beforehand(known) {
   if (APP && APPLE) return 'Παίζεται με τη φωνή σας. Αν δεν σας ζητηθεί το μικρόφωνο, ανοίξτε τη σελίδα στο Safari από το μενού της εφαρμογής.';
   return known ? 'Θα σας ζητηθεί το μικρόφωνο.' : 'Παίζεται με τη φωνή σας. Θα σας ζητηθεί το μικρόφωνο.';
 }
-let shut = false;
-/** Whether it was refused on this page. */
-export const said = (no) => void (shut = no);
+const ASKED = 600; // milliseconds: nobody reads a question and says no to it sooner
+let shut = false, asked = false;
+/** Whether it was refused on this page, and after how many milliseconds. A no that takes its time is the player's own, to a question that comes again with the page. One that comes at once is the phone's or the browser's, and no reload changes it. */
+export const said = (no, ms = 0) => void ((shut = no), (asked = no && (asked || ms > ASKED)));
 /** Whether there is no use in asking for the microphone. Nobody is asked anything for this, and some browsers do not know. */
 export const closed = async () => shut || (await navigator.permissions?.query({ name: 'microphone' }).catch(() => null))?.state === 'denied';
 /** What to do when the browser has said no. paying: they have not asked for it yet, and are about to pay for talking. */
 export function refused(paying) {
   if (APP && APPLE) return 'Αυτή η εφαρμογή δεν δίνει το μικρόφωνο. Ανοίξτε τη σελίδα στο Safari από το μενού της εφαρμογής.';
   if (DEAF) return 'Αυτή η εφαρμογή δεν δίνει το μικρόφωνο. Ανοίξτε τη σελίδα στον Chrome.';
-  if (OTHER) return `Το ${/iPhone/.test(ua) ? 'iPhone' : 'iPad'} δεν δίνει το μικρόφωνο στον ${OTHER}. Ανοίξτε το από τις Ρυθμίσεις του, εκεί που λέει ${OTHER}, ή παίξτε στο Safari.`;
+  if (OTHER && !asked) return `Το ${/iPhone/.test(ua) ? 'iPhone' : 'iPad'} δεν δίνει το μικρόφωνο στον ${OTHER}. Ανοίξτε το από τις Ρυθμίσεις του, εκεί που λέει ${OTHER}, ή παίξτε στο Safari.`;
   if (paying) return `Η κουβέντα θέλει μικρόφωνο, και εδώ είναι κλειστό. ${APPLE ? 'Ανανεώστε τη σελίδα και πατήστε «Να επιτρέπεται» όταν σας ζητηθεί.' : `Ανοίξτε το από το εικονίδιο ${ANDROID ? 'αριστερά από τη' : 'δίπλα στη'} διεύθυνση της σελίδας.`}`;
   if (APPLE) return 'Η κουβέντα θέλει μικρόφωνο. Ανανεώστε τη σελίδα, πατήστε ξανά το κουμπί και μετά «Να επιτρέπεται».';
   if (ANDROID) return 'Η κουβέντα θέλει μικρόφωνο. Πατήστε το εικονίδιο αριστερά από τη διεύθυνση της σελίδας, ανοίξτε το μικρόφωνο στις άδειες και πατήστε ξανά.';
