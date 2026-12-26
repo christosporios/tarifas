@@ -5,8 +5,7 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { onward, requireAdmin, signIn, signOut } from '@/lib/admin';
 import { light, takeDown } from '@/lib/ads';
-import { shown } from '@/lib/cities';
-import { cityOf, putOut } from '@/lib/city';
+import { built, cityOf, putOut } from '@/lib/city';
 import { allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
@@ -22,6 +21,8 @@ import { LIMIT } from '@/src/world/posters.js';
 
 export type { Told };
 const text = (f: FormData, name: string, max = 300) => String(f.get(name) || '').replace(/\s+/g, ' ').trim().slice(0, max);
+/** The city that a form is about: every page says which one it means. */
+const town = (f: FormData) => { const id = cityOf(text(f, 'city')); return built().includes(id) ? id : cityOf(null); };
 /** What was uploaded, or nothing. One byte more than allowed is enough to be refused. */
 async function sent(f: FormData, name: string, most: number) {
   const file = f.get(name);
@@ -80,7 +81,7 @@ export async function drop(f: FormData) {
 }
 export async function invent(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const { ok, error } = (await write({ n: +text(f, 'count'), theme: text(f, 'theme', 500), tourist: f.get('tourist') === 'on', city: await shown() }))!;
+  const { ok, error } = (await write({ n: +text(f, 'count'), theme: text(f, 'theme', 500), tourist: f.get('tourist') === 'on', city: town(f) }))!;
   revalidatePath('/admin/questions');
   return ok ? { ok } : { error };
 }
@@ -127,48 +128,48 @@ export async function expel(id: string): Promise<Told> {
 }
 export async function license(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
-  const told = await setLicences(Math.round(+text(f, 'licences')), await shown());
-  revalidatePath('/admin/city');
+  const told = await setLicences(Math.round(+text(f, 'licences')), town(f));
+  revalidatePath('/admin', 'layout');
   return told;
 }
 export async function opens(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const to = text(f, 'to') as Doors, told = DOORS.includes(to) ? await openCity(cityOf(text(f, 'city')), to) : { error: 'Κάτι δεν πάει καλά με τη φόρμα.' };
-  revalidatePath('/admin/city');
+  revalidatePath('/admin', 'layout');
   return told;
 }
 export async function finer(f: FormData) {
   await requireAdmin();
   await changeCity({ fine: text(f, 'to') === 'on' });
-  revalidatePath('/admin/money');
+  revalidatePath('/admin/money/prices');
 }
 export async function wireless(f: FormData) {
   await requireAdmin();
   await changeCity({ radio: text(f, 'to') === 'on' });
-  revalidatePath('/admin/city');
+  revalidatePath('/admin', 'layout'); // the bar that listens to it is on every page
 }
 export async function moderate(f: FormData) {
   await requireAdmin();
   await changeCity({ moderate: text(f, 'to') === 'on' });
-  revalidatePath('/admin/wireless');
+  revalidatePath('/admin/wireless/settings');
 }
 /** Whether drivers who talk like cabbies are thanked. */
 export async function thank(f: FormData) {
   await requireAdmin();
   await changeCity({ thanks: text(f, 'to') === 'on' ? 'on' : 'off' });
-  revalidatePath('/admin/wireless');
+  revalidatePath('/admin/wireless/settings');
 }
 /** What AI made of one line of theirs was wrong, or it was right after all. */
 export async function mark(f: FormData) {
   await requireAdmin();
   await correct(text(f, 'id', 36), text(f, 'to') === 'on');
-  revalidatePath('/admin/wireless');
+  revalidatePath('/admin/wireless/said');
 }
 /** A strike, given by AI. */
 export async function forgive(f: FormData) {
   await requireAdmin();
   await takeBack(text(f, 'id', 36));
-  revalidatePath('/admin/wireless');
+  for (const page of ['', '/said', '/strikes']) revalidatePath(`/admin/wireless${page}`);
 }
 
 /** to: on lets it go out, off keeps it as a draft. Without it only the words change. An empty time says nothing, also of one that has one already. */

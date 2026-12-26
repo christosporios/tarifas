@@ -1,0 +1,84 @@
+// Today so far beside yesterday up to the same time of day, and what happened last: the first page of /admin. Days are Athens days.
+import { sql } from 'drizzle-orm';
+import { FIRST } from '../src/cities/signs.js';
+import { type Ails, ails, copied, lately, look } from './box';
+import type { Handover, Id } from './city';
+import { type Left, left, short } from './credits';
+import { about } from './crowd';
+import { rows } from './db';
+import { today } from './guard';
+import { quarrel } from './moderate';
+import { sells } from './pay';
+import type { Towns } from './towns';
+
+const START = sql`(${today}::timestamp at time zone 'Europe/Athens')`; // when today began
+
+/** hours: of play. sold, paid: payments and what they brought in euros, without what went back. spoke: different drivers on the wireless. */
+export type SoFar = { players: number; fresh: number; hours: number; rides: number; sold: number; paid: number; spoke: number };
+async function until(back: 0 | 1): Promise<SoFar> {
+  const from = sql`(${START} - ${back}::int * interval '1 day')`, to = sql`(now() - ${back}::int * interval '1 day')`, within = (col: string) => sql`${sql.raw(col)} >= ${from} and ${sql.raw(col)} < ${to}`;
+  const [r] = await rows<SoFar>(sql`
+    select (select count(distinct player_id) from sessions where ${within('started_at')})::int as players,
+           (select count(*) from players p where ${within('p.created_at')} and exists (select 1 from sessions s where s.player_id = p.id))::int as fresh,
+           (select coalesce(sum(least(seconds, extract(epoch from ${to} - started_at))), 0) from sessions where ${within('started_at')})::float / 3600 as hours,
+           (select count(*) from rides where outcome = 'paid' and ${within('started_at')})::int as rides,
+           (select count(*) from passes where kind = 'paid' and refunded_at is null and ${within('created_at')})::int as sold,
+           (select coalesce(sum(cents), 0) from passes where kind = 'paid' and refunded_at is null and ${within('created_at')})::float / 100 as paid,
+           (select count(distinct s.player_id) from events e join sessions s on s.visit = e.visit where e.what = 'air' and e.how = 'spoke' and ${within('e.at')})::int as spoke`);
+  return r;
+}
+
+/** at: hours since midnight. then: yesterday until this time of day; of a shift that went on past it only what fits before it. came: in each hour of the day, how many started their first shift of that day, today and yesterday. */
+export type Today = { at: number; now: SoFar; then: SoFar; came: [now: number[], then: number[]] };
+export async function sofar(): Promise<Today> {
+  const [now, then, first, [{ at }]] = await Promise.all([
+    until(0), until(1),
+    rows<{ now: boolean; hour: number; n: number }>(sql`
+      with f as (select min(started_at) at time zone 'Europe/Athens' as t from sessions where started_at >= ${START} - interval '1 day' group by player_id, (started_at at time zone 'Europe/Athens')::date)
+      select t::date = ${today} as now, extract(hour from t)::int as hour, count(*)::int as n from f group by 1, 2`),
+    rows<{ at: number }>(sql`select (extract(epoch from now() - ${START}) / 3600)::float8 as at`),
+  ]);
+  const by = (is: boolean) => Array.from({ length: 24 }, (_, h) => first.find((r) => r.now === is && r.hour === h)?.n || 0);
+  return { at, now, then, came: [by(true), by(false)] };
+}
+
+export const QUEUE = 10; // waiting: from here on a queue is news
+/** A payment (played: seconds that they had driven before it, null if nobody knows who it was), a strike on the wireless, a story with full marks, a queue that grew past QUEUE, a new version of a city server, or news of ours that went out. */
+export type Item = { at: number } & (
+  | { what: 'buy'; cents: number; hours: number; fine: boolean; player: string | null; played: number | null }
+  | { what: 'strike'; player: string; licence: number; city: string; kind: string; counts: boolean }
+  | { what: 'tale'; ride: string; player: string; city: string; title: string }
+  | { what: 'queue'; city: string }
+  | { what: 'version'; city: string; took: number; drove: number; back: number }
+  | { what: 'news'; id: string; title: string });
+export const BEST = 2.75; // of 3: a story from here on is one to read
+
+/** What happened in the last hours, the latest first. run: what the city servers say of the last time a new version took over. */
+export async function latest(run: { city: string; now: { handover?: Handover | null } }[] = [], cities: string[] = [FIRST], hours = 24): Promise<Item[]> {
+  const since = sql`now() - ${hours}::int * interval '1 hour'`, ms = (col: string) => sql`(extract(epoch from ${sql.raw(col)}) * 1000)::float8 as at`;
+  const [buys, strikes, tales, news, ...queues] = await Promise.all([
+    rows<Item>(sql`select 'buy' as what, ${ms('p.created_at')}, cents, hours, fine, player_id as player, case when player_id is null then null else (select coalesce(sum(seconds), 0)::int from sessions s where s.player_id = p.player_id and s.started_at < p.created_at) end as played
+      from passes p where kind = 'paid' and refunded_at is null and created_at > ${since}`),
+    rows<Item>(sql`select 'strike' as what, ${ms('at')}, player_id as player, licence, city, strike as kind, counts from talks where strike is not null and at > ${since}`),
+    rows<Item>(sql`select 'tale' as what, ${ms('r.started_at')}, r.id as ride, r.player_id as player, s.city, r.title from rides r join sessions s on s.id = r.session_id where r.score >= ${BEST} and r.title is not null and r.started_at > ${since} order by r.started_at desc limit 12`),
+    rows<Item>(sql`select 'news' as what, ${ms('at')}, id, title from updates where at > ${since} and at <= now()`),
+    ...cities.map((city) => rows<Item>(sql`select 'queue' as what, ${ms('at')}, ${city}::text as city from (select at, waiting, lag(waiting) over (order by at) as was from ${about('crowd', city)} where at > ${since}) c where waiting > ${QUEUE} and was <= ${QUEUE}`)),
+  ]);
+  const versions = run.flatMap(({ city, now: { handover: h } }): Item[] => (h && h.at > Date.now() - hours * 3600e3 ? [{ what: 'version', at: h.at, city, took: h.took, drove: h.drove, back: h.back.filter((t) => t <= 3000).length }] : []));
+  return [...buys, ...strikes, ...tales, ...news, ...queues.flat(), ...versions].sort((a, b) => b.at - a.at);
+}
+
+/** What somebody should look at now: the voices running out, the machine short of something, a city server that does not answer, a queue over QUEUE and since when (null: for longer than a day), a quarrel on the wireless in the last hour, payments that are closed. */
+export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine' } & Ails) | { what: 'city'; city: Id } | { what: 'queue'; city: Id; waiting: number; licences: number; since: number | null } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' };
+export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
+  const [b, last, copy, credits, row] = await Promise.all([look(), lately(), copied(), left(), quarrel(1)]), wrong = ails(b, last, copy), long = list.filter((t) => t.now && t.now.waiting > QUEUE);
+  const since = await Promise.all(long.map(async (t) => (await rows<{ at: number | null }>(sql`select (extract(epoch from max(at)) * 1000 + 60000)::float8 as at from ${about('crowd', t.id)} where at > now() - interval '1 day' and waiting <= ${QUEUE}`))[0]?.at ?? null));
+  return [
+    ...(short(credits).length ? [{ what: 'voice' as const, credits }] : []),
+    ...(sells() ? [] : [{ what: 'payments' as const }]),
+    ...list.filter((t) => !t.now).map((t) => ({ what: 'city' as const, city: t.id })),
+    ...(Object.keys(wrong).length ? [{ what: 'machine' as const, ...wrong }] : []),
+    ...long.map((t, i) => ({ what: 'queue' as const, city: t.id, waiting: t.now!.waiting, licences: t.now!.licences, since: since[i] })),
+    ...(row ? [{ what: 'quarrel' as const, ...row }] : []),
+  ];
+}

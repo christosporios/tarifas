@@ -1,98 +1,139 @@
-import { CITIES } from '@/src/cities/all.js';
-import { SIGNS } from '@/src/cities/signs.js';
+import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
-import { shown } from '@/lib/cities';
-import { built, headcount } from '@/lib/city';
+import { full, lately, look } from '@/lib/box';
+import { type Id, built, everywhere } from '@/lib/city';
+import { type Left, left } from '@/lib/credits';
 import { history } from '@/lib/crowd';
-import type { Talk } from '@/lib/events';
-import { live } from '@/lib/live';
+import type { Doors } from '@/lib/doors';
+import { sells, testing } from '@/lib/pay';
 import { settled } from '@/lib/settings';
+import { type Heed, type Item, QUEUE, heed, latest } from '@/lib/sofar';
+import { kind } from '@/lib/sold';
 import { towns } from '@/lib/towns';
-import { type Given, KINDS, given } from '@/lib/strikes';
-import { Cash } from './cash';
-import { Columns } from './charts';
-import { Crowd } from './crowd';
-import { earned, played, spoke } from './kept';
-import { LiveMap } from './live';
-import { Towns } from './towns';
-import { CLOCK, DAY, at, dayName, euro, n1, pick } from './say';
+import { CITIES } from '@/src/cities/all.js';
+import { SIGNS } from '@/src/cities/signs.js';
+import { dots } from '@/src/ui/cabs.js';
+import { Change, Key, Sofar } from './charts';
+import { CROWD, Crowd, NAMES } from './crowd';
+import { Fresh } from './fresh';
+import { Head } from './head';
+import { earned, soon } from './kept';
+import { Who } from './player';
+import { CLOCK, at, cents, euro, n1 } from './say';
+import { KIND, PASSES, ago, long } from './words';
 
-const DAYS = [14, 30, 90];
-/** The date of a moment, as in the lists by day. */
-const day = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Athens' });
+const DAY = 86_400_000, clock = (t: number) => at(t, CLOCK), date = (t: number, how: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => at(t, how);
+const STATE: Record<Doors, [look: string, says: string]> = { off: ['pill off', 'Κλειστή'], pass: ['pill pass', 'Μόνο με πάσο'], all: ['pill', 'Ανοιχτή σε όλους'] };
+/** What the last hours brought, by the kind that somebody asks for. */
+const CHIPS: [key: string, name: string, of: Item['what'][]][] = [['', 'Όλα', []], ['buy', 'Αγορές', ['buy']], ['air', 'Ασύρματος', ['strike']], ['towns', 'Πόλεις', ['queue']], ['tales', 'Ιστορίες', ['tale']], ['new', 'Εκδόσεις και νέα', ['version', 'news']]];
+const SHOWN = 9;
 
-/** One number of today, and the same of yesterday. */
-const Tile = ({ name, now, was, how = n1, to }: { name: string; now: number; was: number | null; how?: (v: number) => string; to: string }) => (
-  <Link className="tile" href={to}><span>{name}</span><b className={now < 0 ? 'bad' : undefined}>{how(now)}</b><small>{was === null ? '\u00a0' : `χθες ${how(was)}`}</small></Link>
-);
-
-const FOR: Record<(typeof KINDS)[number], [string, string]> = { attack: ['επίθεση', 'επιθέσεις'], hate: ['μίσος', 'μίσος'], filth: ['χυδαιότητα', 'χυδαιότητες'], contact: ['στοιχεία', 'στοιχεία'] };
-const STRIKES: [string, string] = ['προειδοποίηση', 'προειδοποιήσεις'], drivers = (n: number) => `${n1(n)} ${n === 1 ? 'οδηγός' : 'οδηγοί'}`;
-/** What there is to say about the strikes of a day: who got them, and for what. */
-const what = (d: Given['days'][number]) => [d.drivers && drivers(d.drivers), ...KINDS.map((k) => d.of[k] && `${n1(d.of[k])} ${FOR[k][d.of[k] === 1 ? 0 : 1]}`), d.void && `${n1(d.void)} δεν ${d.void === 1 ? 'μετράει' : 'μετράνε'}`].filter(Boolean).join(', ') || undefined;
-
-/** Whether the drivers talk to each other: how many do, whether they come back to it, and whether somebody answers. And below, on the same days and hours, how often somebody had to be cut off. */
-function Air({ t, g, days, on }: { t: Talk; g: Given; days: number; on: boolean }) {
-  const first = t.since && day(t.since), counted = (d: string) => !!first && d >= first;
-  const times = (n: number) => (n ? (n === 1 ? 'μίλησαν 1 φορά' : `μίλησαν ${n1(n)} φορές`) : undefined), ends = [dayName(t.days[0].day), dayName(t.days.at(-1)!.day)];
-  const hour = (h: number) => `${at(h, CLOCK)}–${at(h + 3600e3, CLOCK)}`, hours = [0, 6, 12, 18, 23].map((i) => at(t.hours[i].at, CLOCK));
-  return (
-    <section>
-      <div className="head"><h2>Ασύρματος</h2>{!on && <p className="live none">Τώρα είναι κλειστός. <Link href="/admin/city">Ανοίξτε τον</Link></p>}</div>
-      <dl className="heads">
-        <div><dt>μίλησαν σε {days} μέρες</dt><dd>{n1(t.people)}</dd></div>
-        <div><dt>ξαναμίλησαν άλλη μέρα</dt><dd>{n1(t.again)}</dd></div>
-        <div><dt>άκουσαν άλλους οδηγούς</dt><dd>{n1(t.heard)}</dd></div>
-        <div><dt>λεπτά με διάλογο σήμερα*</dt><dd>{n1(t.days.at(-1)!.minutes)}</dd></div>
-      </dl>
-      <div className="two">
-        <Columns title="Οδηγοί που μίλησαν, ανά ημέρα" data={t.days.map((d) => ({ at: dayName(d.day), n: counted(d.day) ? d.people : null, more: d.times ? `${times(d.times)}, ${n1(d.minutes)} λεπτά με διάλογο` : undefined }))} unit={['οδηγός', 'οδηγοί']} ends={ends} last />
-        <Columns title="Τις τελευταίες 24 ώρες, ανά ώρα" data={t.hours.map((h) => ({ at: hour(h.at), n: t.since && h.at + 3600e3 > t.since ? h.people : null, more: times(h.times) }))} unit={['οδηγός', 'οδηγοί']} ends={hours} />
-        <Columns title="Προειδοποιήσεις, ανά ημέρα" data={g.days.map((d) => ({ at: dayName(d.day), n: g.since && d.day >= g.since ? d.n : null, more: what(d) }))} unit={STRIKES} ends={ends} last />
-        <Columns title="Προειδοποιήσεις, τις τελευταίες 24 ώρες" data={g.hours.map((h) => ({ at: hour(h.at), n: g.since && day(h.at) >= g.since ? h.n : null, more: h.n ? drivers(h.drivers) : undefined }))} unit={STRIKES} ends={hours} />
-      </div>
-      <p className="soft small">* Πεντάλεπτα όπου μίλησαν δύο ή περισσότεροι.{first && first > t.days[0].day && ` Μετράμε από ${at(t.since!, { ...DAY, ...CLOCK })}.`}</p>
-    </section>
-  );
+/** The voices of the passengers: how long the credits last, in a word and a line. */
+function voice(c: Left, now: number): { is: string; more: string; look?: 'amber' | 'bad' } {
+  if (c.at === undefined) return { is: '–', more: c.trouble ? 'οι μονάδες δεν διαβάζονται' : 'δεν έχουν μετρηθεί ακόμα' };
+  if (c.left === 0) return { is: 'Τελείωσαν', more: `καινούργιες μονάδες στις ${date(c.until!, { day: 'numeric', month: 'long' })}`, look: 'bad' };
+  if (c.gone && c.gone < c.until!) return { is: c.gone - now < DAY ? long((c.gone - now) / 1000) : `${n1(Math.round((c.gone - now) / DAY))} μέρες`, more: 'ως εκεί φτάνουν οι μονάδες', look: 'amber' };
+  return { is: c.left === null ? 'Όσες θέλει' : `${n1(Math.round(c.left / 1000))} χιλ.`, more: `μονάδες, καινούργιες στις ${date(c.until!, { day: 'numeric', month: 'long' })}` };
 }
 
+/** One thing that wants to be looked at: what it is, and where one sees more of it. */
+function Heeded({ h, now }: { h: Heed; now: number }) {
+  const line = (dot: string, to: string, name: string, head: ReactNode, rest?: ReactNode) => <li><i className={dot || undefined} /><p><b>{head}</b>{rest && <> {rest}</>}</p><Link className="onward" href={to}>{name} →</Link></li>;
+  if (h.what === 'voice') {
+    const c = h.credits, fresh = c.until ? `Οι καινούργιες μονάδες έρχονται στις ${date(c.until, { day: 'numeric', month: 'long' })}.` : '';
+    return line(c.left === 0 ? 'bad' : '', '/admin/system', 'Σύστημα',
+      c.left === 0 ? 'Οι μονάδες για τη φωνή των πελατών τελείωσαν.' : c.gone && c.until && c.gone < c.until ? `Η φωνή των πελατών τελειώνει περίπου ${date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.` : c.trouble ? 'Οι μονάδες της φωνής δεν διαβάζονται εδώ και πάνω από μία μέρα.' : `Από τις μονάδες της φωνής μένει το ${full(c.left || 0, c.of || 0)}%.`,
+      <>{fresh} Όταν τελειώσουν, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>);
+  }
+  if (h.what === 'payments') return line('bad', '/admin/money/prices', 'Τιμές', 'Οι πληρωμές είναι κλειστές.', 'Λείπουν τα κλειδιά του Stripe, οπότε κανένα πάσο δεν πουλιέται.');
+  if (h.what === 'city') return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `Ο διακομιστής της πόλης ${SIGNS[h.city].is} δεν απαντάει.`, 'Όσοι οδηγούν εκεί δεν βλέπουν ο ένας τον άλλον, και δεν ξέρουμε πόσοι περιμένουν.');
+  if (h.what === 'machine') {
+    const says = [h.memory && `η μνήμη είναι ${h.memory}% γεμάτη`, h.swap && `το ${h.swap}% του swap είναι σε χρήση`, h.disk && `ο δίσκος είναι ${h.disk}% γεμάτος`, h.cpu && `οι επεξεργαστές δούλευαν στο ${h.cpu}% το τελευταίο τέταρτο`, h.busy && `ο διακομιστής της πόλης δούλευε το ${h.busy}% του χρόνου`, h.stood && `τα άλλα αυτοκίνητα στάθηκαν για ${n1(h.stood / 1000)} δευτ.`, h.copy && (h.copy < 0 ? 'δεν υπάρχει αντίγραφο της βάσης' : `το τελευταίο αντίγραφο της βάσης είναι ${n1(h.copy)} ωρών`)].filter(Boolean) as string[];
+    return line('', '/admin/system', 'Σύστημα', 'Ο διακομιστής θέλει μια ματιά:', `${says.join(', ')}.`);
+  }
+  if (h.what === 'queue') return line('', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: η ουρά είναι πάνω από ${QUEUE} ${h.since ? `εδώ και ${long((now - h.since) / 1000)}` : 'εδώ και πάνω από μία μέρα'}.`, `Τώρα περιμένουν ${n1(h.waiting)}, με ${n1(h.licences)} δωρεάν άδειες.`);
+  return line('info', '/admin/wireless/strikes', 'Ασύρματος', `${n1(h.strikes)} προειδοποιήσεις στον ασύρματο μέσα σε ${long(Math.max(60, (h.to - h.from) / 1000))},`, `σε ${h.drivers === 1 ? 'έναν οδηγό' : `${n1(h.drivers)} οδηγούς`}, ως τις ${clock(h.to)}.`);
+}
+
+/** One line of what happened last. */
+function Happened({ i }: { i: Item }) {
+  const town = (id: string) => SIGNS[id as Id]?.is || id, row = (look: string, head: ReactNode, small?: ReactNode) => <li className={look}><time>{clock(i.at)}</time><i /><p>{head}{small && <small>{small}</small>}</p></li>;
+  if (i.what === 'buy') { const k = kind(i); return row('buy', <><b>Αγορά {cents(i.cents / 100)}</b>, {k ? PASSES[k] : `${n1(i.hours / 24)} μέρες${i.fine ? ', Excellence' : ''}`}</>, i.player && <><Who id={i.player}>Ο παίκτης</Who> {i.played ? `είχε οδηγήσει ${long(i.played)}` : 'δεν είχε οδηγήσει ακόμα'}</>); }
+  if (i.what === 'strike') return row('strike', <><b>Προειδοποίηση</b> στο <Who id={i.player}>ταξί {i.licence}</Who>{i.kind in KIND && `, ${KIND[i.kind as keyof typeof KIND].toLocaleLowerCase('el')}`}</>, <>{town(i.city)}{!i.counts && ' · δεν μετράει'}</>);
+  if (i.what === 'tale') return row('tale', <><b>Ιστορία με ×3</b>: <Link href={`/admin/stories?player=${i.player}`}>«{i.title}»</Link></>, town(i.city));
+  if (i.what === 'queue') return row('queue', <><b>{town(i.city)}:</b> η ουρά πέρασε τους {QUEUE}</>);
+  if (i.what === 'version') return row('version', <><b>Νέα έκδοση</b>, {town(i.city)}</>, i.drove ? `${n1(i.back)} από ${n1(i.drove)} οδηγούς πίσω στη γραμμή μέσα σε 3 δευτερόλεπτα` : 'Δεν οδηγούσε κανείς');
+  return row('news', <><b>Νέα του παιχνιδιού</b>: <Link href="/admin/updates">{i.title}</Link></>);
+}
+
+/** Today and this moment, of the whole game: how things are, what wants to be looked at, the day beside yesterday, what happened last, and the cities side by side. */
 export default async function Page({ searchParams }: PageProps<'/admin'>) {
   await requireAdmin();
-  const days = pick((await searchParams).days, DAYS, 14), id = await shown();
-  const many = built().length > 1, [list, cash, t, g, playing, city, crowd, { radio }, all] = await Promise.all([played(days), earned(days), spoke(days), given(days), live(id), headcount(id), history(1, id), settled(), many ? towns() : null]);
-  const heard = (d: { day: string }) => !!t.since && d.day >= day(t.since);
-  const [before, now] = list.slice(-2), [paidBefore, paid] = cash.list.slice(-2), [saidBefore, said] = t.days.slice(-2), ends = [dayName(list[0].day), dayName(now.day)];
+  const ids = built(), { feed: asked } = await searchParams, chip = CHIPS.find(([key]) => key === asked) || CHIPS[0], run = await everywhere(), all = await towns(run);
+  const [today, cash, feed, things, box, last, credits, { radio }, ...crowds] = await Promise.all([soon(), earned(14), latest(run, ids, 24), heed(all), look(), lately(), left(), settled(), ...ids.map((id) => history(1, id))]);
+  const now = Date.now(), { now: is, then: was } = today, [before, day] = cash.list.slice(-2), drive = (t: (typeof all.list)[number]) => (t.now ? t.now.free + t.now.paid : 0), sum = (of: (t: (typeof all.list)[number]) => number) => all.list.reduce((n, t) => n + of(t), 0);
+  const driving = sum(drive), waiting = sum((t) => t.now?.waiting || 0), queued = all.list.filter((t) => t.now && t.now.waiting > 0), v = voice(credits, now), sold = feed.find((i) => i.what === 'buy'), ill = things.some((h) => h.what === 'machine' || h.what === 'city');
+  const shown = feed.filter((i) => !chip[2].length || chip[2].includes(i.what)).slice(0, SHOWN);
+  const Tile = ({ name, now, was, how = n1, to, then = 'χθες' }: { name: string; now: number; was: number; how?: (v: number) => string; to: string; then?: string }) => <Link className="tile" href={to}><span>{name}</span><b className={now < 0 ? 'bad' : undefined}>{how(now)}</b><small><Change now={now} was={was} />{then} {how(was)}</small></Link>;
   return (
     <>
-      <div className="head">
-        <h1>Σύνοψη</h1>
-        <nav className="pick" aria-label="Διάστημα">{DAYS.map((d) => <Link key={d} href={`/admin?days=${d}`} aria-current={d === days ? 'true' : undefined}>{d} μέρες</Link>)}</nav>
-      </div>
-      <div className="now">
-        <LiveMap key={id} there={many ? ` στην ${SIGNS[id].is}` : ''} small={CITIES[id].small} first={{ ...playing, city }} />
-        <div className="tiles">
-          <Tile name="Παίκτες σήμερα" now={now.players} was={before.players} to="/admin/players" />
-          <Tile name="Ώρες παιχνιδιού" now={now.minutes / 60} was={before.minutes / 60} to="/admin/players" />
-          <Tile name="Ολοκληρωμένες κούρσες" now={now.rides} was={before.rides} to="/admin/players" />
-          <Tile name="Μίλησαν στον ασύρματο" now={said.people} was={heard(saidBefore) ? saidBefore.people : null} to="/admin/city" />
-          <Tile name="Έσοδα σήμερα" now={paid.paid} was={paidBefore.paid} how={euro} to="/admin/money" />
-          <Tile name="Κέρδος σήμερα, περίπου" now={paid.profit} was={paidBefore.profit} how={euro} to="/admin/money" />
+      <Fresh every={30} from={now} />
+      <Head title="Τώρα" when={<span className="when">{date(now)}, {clock(now)}</span>}>{ids.length > 1 && <span className="sign all">Όλες οι πόλεις</span>}</Head>
+      <div className="board">
+        <section className="state">
+          <div><span><i className={driving ? 'dot' : 'dot off'} />Οδηγούν</span><b>{n1(driving)}</b><small>{waiting ? `${n1(waiting)} στην ουρά${ids.length > 1 ? `: ${queued.map((t) => t.is).join(', ')}` : ''}` : 'κανείς στην ουρά'}</small></div>
+          <Link href="/admin/system"><span><i className={ill ? 'dot warn' : 'dot'} />Διακομιστής</span><b>{last.cpu === null ? '–' : `${Math.round(last.cpu * 100)}%`}</b><small>επεξεργαστές · μνήμη {full(box.memory, box.memoryOf)}%</small></Link>
+          <Link href="/admin/system" className={v.look === 'amber' ? 'amber' : undefined}><span><i className={v.look ? (v.look === 'bad' ? 'dot bad' : 'dot warn') : 'dot'} />Φωνή των πελατών</span><b>{v.is}</b><small>{v.more}</small></Link>
+          <Link href="/admin/money"><span><i className={sells() ? 'dot' : 'dot bad'} />Πληρωμές</span><b>{sells() ? (testing() ? 'Δοκιμαστικές' : 'Ανοιχτές') : 'Κλειστές'}</b><small>{sold ? `τελευταία αγορά πριν από ${ago(now - sold.at)}` : 'καμία αγορά το τελευταίο 24ωρο'}</small></Link>
+          <Link href="/admin/wireless"><span><i className={radio ? 'dot' : 'dot off'} />Ασύρματος</span><b>{radio ? 'Ανοιχτός' : 'Κλειστός'}</b><small>{is.spoke ? `${n1(is.spoke)} μίλησαν σήμερα` : 'κανείς δεν μίλησε σήμερα'}</small></Link>
+        </section>
+        {things.length ? <section className="heed" aria-label="Τι θέλει προσοχή"><ul>{things.map((h, i) => <Heeded key={i} h={h} now={now} />)}</ul></section> : <section className="heed calm">Τίποτα δεν θέλει προσοχή αυτή τη στιγμή.</section>}
+        <div className="c8 stack">
+          <section>
+            <header><h2>Σήμερα ως τώρα</h2><span className="soft">δίπλα στο χθες, ως την ίδια ώρα</span></header>
+            <p className="lead"><b className="big">{n1(is.players)} {is.players === 1 ? 'παίκτης' : 'παίκτες'}</b><Change now={is.players} was={was.players} /><span className="soft small">χθες ως τις {clock(now)} ήταν {n1(was.players)}</span></p>
+            <Key of={[['Σήμερα', 'var(--data)', 'line'], ['Χθες', 'var(--pale)', 'line']]} />
+            <Sofar at={today.at} came={today.came} now={is.players} then={was.players} hour={clock(now)} />
+          </section>
+          <div className="tiles t3">
+            <Tile name="Ώρες παιχνιδιού" now={Math.round(is.hours)} was={Math.round(was.hours)} to="/admin/players" />
+            <Tile name="Ολοκληρωμένες κούρσες" now={is.rides} was={was.rides} to="/admin/players/road" />
+            <Tile name="Έσοδα" now={is.paid} was={was.paid} how={cents} to="/admin/money" />
+            <Link className="tile" href="/admin/money"><span>Κέρδος, περίπου</span><b className={day.profit < 0 ? 'bad' : undefined}>{cents(day.profit)}</b><small>χθες όλη τη μέρα {cents(before.profit)}</small></Link>
+            <Link className="tile" href="/admin/players"><span>Καινούργιοι παίκτες</span><b>{n1(is.fresh)}</b><small>{is.players ? `${Math.round((is.fresh / is.players) * 100)}% των σημερινών` : '\u00a0'}</small></Link>
+            <Tile name="Μίλησαν στον ασύρματο" now={is.spoke} was={was.spoke} to="/admin/wireless" />
+          </div>
         </div>
+        <section className="c4 after">
+          <header><h2>Τι έγινε τελευταία</h2></header>
+          <nav className="chips" aria-label="Τι από αυτά">{CHIPS.map(([key, name]) => <Link key={key} href={key ? `/admin?feed=${key}` : '/admin'} scroll={false} aria-current={key === chip[0] ? 'true' : undefined}>{name}</Link>)}</nav>
+          {shown.length ? <ul className="feed">{shown.map((i, k) => <Happened key={k} i={i} />)}</ul> : <p className="soft">Τίποτα τέτοιο το τελευταίο 24ωρο.</p>}
+        </section>
+        <section>
+          <header><h2>Πόλεις</h2><span className="soft">τώρα και σήμερα</span><div className="right"><Key of={NAMES.map((name, i) => [name, CROWD[i]])} /></div></header>
+          <div className="towns">
+            <div className="names"><span /><span /><span>Οδηγούν</span><span>Στην ουρά</span><span>Δωρεάν άδειες</span><span>Με πάσο</span><span>Παίκτες σήμερα</span><span>Κούρσες σήμερα</span><span>Το τελευταίο 24ωρο</span></div>
+            {all.list.map((t, k) => {
+              const cabs = run.find((r) => r.city === t.id)?.now.drivers.filter((d) => d.at) || [], small = CITIES[t.id].small, list = crowds[k].list, [pill, says] = t.now ? STATE[t.doors] : ['pill bad', 'Δεν απαντάει'];
+              return (
+                <Link key={t.id} href={`/admin/city/${t.id}`}>
+                  <div className="mini" style={{ '--small': `url(${small.picture})` } as CSSProperties}>{[false, true].map((ride) => dots(cabs.filter((d) => d.ride === ride).map((d) => d.at!), small, 0).map((d, i) => <i key={`${ride} ${i}`} className={ride ? 'ride' : undefined} style={{ left: `${d.x}%`, top: `${d.y}%` }} />))}</div>
+                  <div className="who"><span className="sign">{t.is}</span><span className={pill}><i className={t.now ? (t.doors === 'all' ? 'dot' : `dot ${t.doors}`) : 'dot bad'} />{says}</span></div>
+                  <b data-l="Οδηγούν">{t.now ? n1(drive(t)) : '–'}</b><b data-l="Στην ουρά">{t.now ? n1(t.now.waiting) : '–'}</b><b data-l="Δωρεάν άδειες">{t.now && t.doors === 'all' ? n1(t.now.licences) : <span className="soft">–</span>}</b><b data-l="Με πάσο">{t.now ? n1(t.now.paid) : '–'}</b><b data-l="Παίκτες σήμερα">{n1(t.players)}</b><b data-l="Κούρσες σήμερα">{n1(t.rides)}</b>
+                  <Crowd small={`Πόσοι οδηγούσαν και περίμεναν το τελευταίο 24ωρο: ${t.is}`} list={list} when={(m) => clock(m.from)} ends={[0, 48, 95].map((i) => clock(list[i].from))} />
+                </Link>
+              );
+            })}
+            {all.list.length > 1 && (
+              <div className="sum">
+                <span /><div className="who"><b>Όλες μαζί</b>{all.both > 0 && <small>{all.both === 1 ? 'ένας έπαιξε' : `${n1(all.both)} έπαιξαν`} σήμερα σε πάνω από μία</small>}</div>
+                <b data-l="Οδηγούν">{n1(driving)}</b><b data-l="Στην ουρά">{n1(waiting)}</b><b data-l="Δωρεάν άδειες">{n1(sum((t) => (t.now && t.doors === 'all' ? t.now.licences : 0)))}</b><b data-l="Με πάσο">{n1(sum((t) => t.now?.paid || 0))}</b><b data-l="Παίκτες σήμερα">{n1(all.players)}</b><b data-l="Κούρσες σήμερα">{n1(sum((t) => t.rides))}</b><span />
+              </div>
+            )}
+          </div>
+        </section>
       </div>
-      {all && <Towns first={all} at={id} />}
-      <section>
-        <div className="head"><h2>Χρήματα</h2><Link href={`/admin/money?days=${days === 14 ? 30 : days}`}>Αναλυτικά, ανά ημέρα</Link></div>
-        <Cash {...cash} />
-      </section>
-      <Air t={t} g={g} days={days} on={!!radio} />
-      <section>
-        <div className="head"><h2>Παίκτες</h2><Link href="/admin/players">Όλα τα στατιστικά</Link></div>
-        <div className="two">
-          <Columns title="Παίκτες την ημέρα" data={list.map((d) => ({ at: dayName(d.day), n: d.players, more: d.minutes ? `${n1(d.minutes / 60)} ώρες παιχνιδιού, ${n1(d.rides)} ${d.rides === 1 ? 'ολοκληρωμένη κούρσα' : 'ολοκληρωμένες κούρσες'}` : undefined }))} unit={['παίκτης', 'παίκτες']} ends={ends} last />
-          <Crowd title="Οδηγούσαν και περίμεναν, τις τελευταίες 24 ώρες" list={crowd.list} when={(m) => `${at(m.from, CLOCK)}–${at(m.to, CLOCK)}`} ends={[0, 1, 2, 3, 4].map((i) => at(crowd.list[Math.round((i * (crowd.list.length - 1)) / 4)].from, CLOCK))} />
-        </div>
-      </section>
     </>
   );
 }
