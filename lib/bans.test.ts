@@ -3,7 +3,7 @@ import { before, beforeEach, test } from 'node:test';
 import { sql } from 'drizzle-orm';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
-const { db, rows } = await import('./db'), { DAYS, around, ban, banned, forget, seen, sharing, tidy } = await import('./bans');
+const { db, rows } = await import('./db'), { DAYS, around, ban, banned, forget, played, seen, sharing, shut, tidy } = await import('./bans');
 const { claim } = await import('./pay'), { give } = await import('./codes'), { held } = await import('./hours'), { settle } = await import('./settings'), { EVER } = await import('./terms');
 
 before(async () => {
@@ -35,7 +35,23 @@ test('who else came from there is known, and whether they are kept out', async (
 test('how many players stand behind one address', async () => {
   for (let n = 0; n < 5; n++) await seen(A.slice(0, -1) + n, '1.1.1.1');
   await seen(A, '2.2.2.2'), await seen(B, '2.2.2.2'), await seen(C, '3.3.3.3'), await seen(D, '4.4.4.4');
-  assert.deepEqual(await sharing(), { addresses: 4, one: 2, few: 1, many: 1 });
+  assert.deepEqual(await sharing(), { addresses: 4, one: 2, few: 1, many: 1, turned: 0 });
+});
+test('an address is shut to newcomers for 30 days after somebody who is kept out was there, but never one that strangers share', async () => {
+  const E = [0, 1, 2, 3, 4].map((n) => A.slice(0, -1) + n), now = Date.now(), days = async () => [...(await shut())].map(([ip, until]) => [ip, Math.round((until - now) / DAY)]).sort();
+  await seen(A, '1.1.1.1'), await seen(B, '2.2.2.2'), await seen(C, '3.3.3.3');
+  assert.deepEqual(await days(), []); // nobody is kept out
+  await ago(A, 10), await ban(A, EVER), await ban(B, now + 2 * DAY);
+  assert.deepEqual(await days(), [['1.1.1.1', 20], ['2.2.2.2', 2]]); // and never longer than the ban
+  for (const id of E) await rows(sql`insert into players (id) values (${id}) on conflict do nothing returning id`), await seen(id, '2.2.2.2');
+  assert.deepEqual([(await days()).length, await played(E[0])], [2, false]); // whoever has only looked in says nothing about the address
+  for (const id of E) {
+    await rows(sql`insert into sessions (id, player_id) values (${id}, ${id}) returning id`), await rows(sql`insert into rides (id, session_id, player_id, outcome) values (${id}, ${id}, ${id}, 'paid') returning id`);
+    assert.equal((await days()).length, id === E[4] ? 1 : 2);
+  }
+  assert.equal(await played(E[0]), true);
+  await ago(A, DAYS + 1), await ban(B, 0);
+  assert.deepEqual(await days(), []);
 });
 test('it is gone after 30 days, but of whoever is kept out only when that ends', async () => {
   for (const id of [A, B, C]) await seen(id, '1.2.3.4');
