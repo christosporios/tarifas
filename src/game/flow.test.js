@@ -94,6 +94,20 @@ test('at Κηφισίας and Αλεξάνδρας nobody waits all evening: who
   assert.equal(kept, 0);
   assert.ok(longest < 240, `somebody has waited for ${longest} s`);
 });
+test('round a full square somebody gives up and turns off, and who has waited for long gets into a stream that never ends', { timeout: 120_000 }, () => {
+  for (const [name, x, z, most] of [['Πλατεία Βαρνάβα', 756, 1099, 4], ['Συγγρού and Διάκου', -277, 744, 4]]) {
+    const since = new Map(), long = new Set();
+    stand(x, z, 18, 420, (flow, k) => {
+      if (k % 10) return;
+      for (const c of flow.cars) {
+        const was = since.get(c);
+        if (!was || c.halt || Math.hypot(c.x - was.x, c.z - was.z) > 6) since.set(c, { k, x: c.x, z: c.z });
+        else if (k - was.k > 1800) long.add(c);
+      }
+    });
+    assert.ok(long.size <= most, `${name}: ${long.size} have waited for three minutes`);
+  }
+});
 test('it flows at the busiest hour, where the queues are longest', { timeout: 240_000 }, () => {
   for (const [name, x, z] of [['Σύνταγμα', 66, 6], ['Πανεπιστημίου', -114, -483], ['Αλεξάνδρας', 1160, -1387], ['Περσεφόνης', -1838, -127]]) {
     let v = 0, n = 0, over = 0, touched = 0;
