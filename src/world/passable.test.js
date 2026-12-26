@@ -35,6 +35,10 @@ test('two houses that leave room each, but not together', () => {
   assert.equal(done.size, 2);
   assert.deepEqual(narrow(lane, at), []);
 });
+test('a lane may end at the door of a house', () => {
+  assert.deepEqual(narrow(lane, (x) => x > 60.2), []);
+  assert.equal(narrow(lane, (x) => x > 58).length, 1);
+});
 test('one of which nothing worth the name is left goes, and a famous one is not touched', () => {
   assert.deepEqual([...town([box(20, -3, 24, 2)]).done.values()], [null]);
   assert.equal(town([box(20, -3, 24, 2)], [lane], () => true).done.size, 0);

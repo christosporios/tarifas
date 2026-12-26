@@ -7,16 +7,16 @@ export const LEAST = 2.5; // metres from wall to wall: a cab is 1.8 wide
 const HALF = 1.5, ON = 3, SMALL = 14; // metres: from the middle of the lane to the wall that was cut back, how far it is cut beyond the narrow place, and m² of a house that is not worth keeping
 const LONG = [-1.5, 0, 1.5]; // metres along the street in which there has to be the same room: two houses can stand in the way together, one left and one right
 
-/** The stretches of a street with less room than LEAST, as [from, to] in metres. at: which house is at a place. */
-export function narrow({ pts, hw }, at) {
-  const out = [], w = hw + 0.6;
+/** The stretches of a street with less room than `least`, as [from, to] in metres. at: which house is at a place. */
+export function narrow({ pts, hw }, at, least = LEAST) {
+  const out = [], w = hw + 0.6, all = pts.reduce((m, p, k) => m + (k && Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1])), 0);
   for (let k = 1, gone = 0; k < pts.length; k++) {
     const [ax, az] = pts[k - 1], dx = pts[k][0] - ax, dz = pts[k][1] - az, l = Math.hypot(dx, dz) || 1e-6, n = Math.max(1, Math.round(l));
     for (let i = 0; i < n; i++) {
-      const s = ((i + 0.5) / n) * l, x = ax + (dx / l) * s, z = az + (dz / l) * s;
+      const s = ((i + 0.5) / n) * l, x = ax + (dx / l) * s, z = az + (dz / l) * s, there = LONG.filter((d) => gone + s + d >= 0 && gone + s + d <= all);
       let room = 0, most = 0;
-      for (let t = -w; t <= w; t += 0.2) most = Math.max(most, (room = LONG.some((d) => at(x + (dx / l) * d - (dz / l) * t, z + (dz / l) * d + (dx / l) * t)) ? 0 : room + 0.2));
-      if (most >= Math.min(LEAST, 2 * w - 0.2)) continue;
+      for (let t = -w; t <= w; t += 0.2) most = Math.max(most, (room = there.some((d) => at(x + (dx / l) * d - (dz / l) * t, z + (dz / l) * d + (dx / l) * t)) ? 0 : room + 0.2));
+      if (most >= Math.min(least, 2 * w - 0.2)) continue;
       const a = gone + (i / n) * l, b = gone + ((i + 1) / n) * l, last = out.at(-1);
       if (last && a - last[1] < 2 * ON) last[1] = b;
       else out.push([a, b]);
