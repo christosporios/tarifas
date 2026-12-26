@@ -24,6 +24,7 @@ import { arrows, gantry, hangs, POINT, says } from './avenues.js';
 import { roofNames } from './roofnames.js';
 import { cinemasIn, marquee, stretch } from './cinema.js';
 import { shopIn } from './inside.js';
+import { arcades } from './arcades.js';
 import { paving, turns } from './paving.js';
 import { bin, free, own } from './bins.js';
 import { lifted } from './free.js';
@@ -46,6 +47,8 @@ const files = new Map(), levels = new Set(GROUND.levels.split(' ')); // those wi
 const fromSites = (kind) => sites.flatMap((s) => s[kind] || []);
 /** Shops that one sees right into: inside.js. */
 const ROOMS = fromSites('rooms');
+/** The shops under the arcades of modelled buildings: arcades.js. */
+const ARCADES = fromSites('arcades'), under = (c, ox, oz) => (c.under ??= ARCADES.length ? arcades(ARCADES, eachBuilding(c), ox, oz, CHUNK, H, KERB) : []);
 /** What is hollow behind wall i of a house on the ground floor: such a shop, or an arcade. ri: which of its outlines. */
 const behind = (b, ri, i, w, len, ox, oz) => (ri ? null : shopIn(ROOMS, b.rings[0], i, w, ox, oz) || (FINE ? recess(b, i, w, len, H, ox, oz) : null));
 
@@ -483,7 +486,7 @@ function buildings(c, ox, oz) {
       }
     }
   };
-  for (const b of eachBuilding(c)) {
+  for (const b of [...eachBuilding(c), ...under(c, ox, oz)]) {
     layout(b, ox, oz);
     const seed = b.seed & 255, L = Math.min(b.levels, 250), left = forsaken(b), before = col.length;
     part = b.q || 255;
@@ -504,6 +507,11 @@ function buildings(c, ox, oz) {
         idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
       }
     };
+    if (b.arcade) { // one wall, and that only where the shops are
+      const [A, B] = b.rings[0], w = wallPlan(b, 1, Math.hypot(B[0] - A[0], B[1] - A[1]));
+      (w.rooms = b.rooms?.[0]), (w.rooms ? shopping : wall)(A, B, w, b.y0, b.y + b.gf, (b.y0 - b.y) / b.gf, 1);
+      continue;
+    }
     for (const [ri, ring] of b.rings.entries())
       for (let i = 0; i < ring.length; i++) {
         const A = ring[i], B = ring[(i + 1) % ring.length];
@@ -1006,6 +1014,10 @@ function fronts(c, ox, oz) {
       walls.push({ b, i: i + ri * 50, B, len, w, bay: len / w.n, r, n, back, busy: A[3], rooms: [], bays: Array.from({ length: w.n }, (_, k) => ((back?.kind === 'open' || back?.kind === 'room') && k >= back.k0 && k < back.k1 ? '' : bayOf(b, w, k, NEW))), by: [] });
     }));
   }
+  for (const b of under(c, ox, oz)) {
+    const [A, B] = b.rings[0], len = Math.hypot(B[0] - A[0], B[1] - A[1]), w = wallPlan(b, 1, len), r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len];
+    walls.push({ b, i: 0, B, len, w, bay: len / w.n, r, n: [-r[1], r[0]], back: null, busy: A[3], rooms: [], bays: Array.from({ length: w.n }, (_, k) => bayOf(b, w, k, NEW)), by: [] });
+  }
   const open = (W, from, to, more) => {
     const { b, bay, B, r, n } = W, u0 = from * bay + 0.07, u1 = to * bay - 0.07;
     const at = (u, o) => [B[0] + r[0] * u + n[0] * o, B[1] + r[1] * u + n[1] * o], [x, z] = at((u0 + u1) / 2, 0);
@@ -1034,9 +1046,13 @@ function fronts(c, ox, oz) {
     if (shows.has(name)) continue;
     const x = sx * Q, z = sz * Q;
     let W = null, near = 0.6, u = 0;
-    for (const o of walls) {
+    for (const o of walls) if (!o.b.arcade) {
       const t = Math.max(0, Math.min(o.len, (x - o.B[0]) * o.r[0] + (z - o.B[1]) * o.r[1])), d = Math.hypot(o.B[0] + o.r[0] * t - x, o.B[1] + o.r[1] * t - z);
       if (d < near) (near = d), (W = o), (u = t);
+    }
+    if (!W) for (const o of walls) if (o.b.arcade) { // the map has it somewhere under the arcade
+      const t = Math.max(0, Math.min(o.len, (x - o.B[0]) * o.r[0] + (z - o.B[1]) * o.r[1])), d = Math.hypot(o.B[0] + o.r[0] * t - x, o.B[1] + o.r[1] * t - z);
+      if (d < Math.max(near, o.b.reach) && (!W || d < near)) (near = d), (W = o), (u = t);
     }
     if (!W) continue;
     const k0 = Math.min(W.w.n - 1, Math.floor(u / W.bay)), free = (k) => k >= 0 && k < W.w.n && !W.by[k] && W.bays[k] !== 'd';
