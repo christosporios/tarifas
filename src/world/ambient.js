@@ -300,10 +300,9 @@ void ambientAt(vec3 p, vec3 n){
   if (ambK <= 0.) return;
   g = clamp(g, .5, ${N}. - .5);
   const vec2 S = 1. / vec2(${N * 4}., ${N * 2}.);
-  const float H[8] = float[8](${HEIGHTS.map((h) => h.toFixed(1)).join(',')});
-  float h = p.y - aRead(g * S, 1.).a + n.y * .5; int k = 0;
-  for (int i = 1; i < 7; i++) if (h > H[i]) k = i;
-  float f = clamp((h - H[k]) / (H[k + 1] - H[k]), 0., 1.);
+  float h = p.y - aRead(g * S, 1.).a + n.y * .5, a = ${HEIGHTS[0].toFixed(1)}, b = ${HEIGHTS[1].toFixed(1)}; int k = 0; // between which two heights. Without an array to look it up in: see table() in actors/plates.js
+  ${HEIGHTS.slice(1, -1).map((y, i) => `if (h > ${y.toFixed(1)}) k = ${i + 1}, a = ${y.toFixed(1)}, b = ${HEIGHTS[i + 2].toFixed(1)};`).join(' ')}
+  float f = clamp((h - a) / (b - a), 0., 1.);
   vec2 u = (g + vec2(k % 4, k / 4) * ${N}.) * S, v = (g + vec2((k + 1) % 4, (k + 1) / 4) * ${N}.) * S;
   vec4 c = mix(aRead(u, 0.), aRead(v, 0.), f);
   if (c.a < ${(LENT * 0.1).toFixed(4)}) { ambK = 0.; return; }
