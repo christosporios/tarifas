@@ -51,6 +51,13 @@ export async function left() {
   return { ...c, left: rest, pace: a, gone: rest !== null && a ? c.at + (rest / a) * DAY : null };
 }
 export type Left = Awaited<ReturnType<typeof left>>;
+/** How many were used by the end of each of the last days, the earliest first, as far back as it only grew: since new ones last came. */
+export async function counted(days = 35): Promise<{ end: number; n: number }[]> {
+  const list = await rows<{ end: number; n: number }>(sql`
+    select (extract(epoch from (day + 1)::timestamp at time zone 'Europe/Athens') * 1000)::float8 as end, n from usage where key = ${COUNT} and day < ${today} and day >= ${today} - ${days}::int order by day desc`);
+  const older = list.findIndex((d, i) => i > 0 && d.n > list[i - 1].n);
+  return (older < 0 ? list : list.slice(0, older)).reverse();
+}
 
 const on = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/Athens' });
 /** What somebody should look at, in words, as worries() in lib/box.ts. */
