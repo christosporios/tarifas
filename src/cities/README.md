@@ -13,6 +13,7 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 | `said.json` | the recordings of what is said here only, and their seconds. Made by `tools/said.ts`; the sounds are in `public/spoken` | the web: `lib/spoken.ts` |
 | `turns.json` | the turns into its streets that come up most, Greek and English: `tools/turns.mjs`, to be run when the map is final. How a date or an abbreviation in a street name is read: `SAID_IN` in `lib/streets.ts` | the web: `lib/streets.ts` |
 | `turns-made.json`, `asked.json` | the recordings of those turns, and of the landmarks and addresses that passengers ask for (which ones, and how a name is read: `ELSEWHERE` in `tools/asked.ts`), with their seconds. Made by `tools/street-voices.ts`. A landmark or an address without a recording is not asked for, and a renamed street needs a new one | the web, `tools/pieces.mjs` |
+| `errands.js` | shops that experienced drivers are sent to by their corner alone, «Στο φαρμακείο, Κυψέλης και Σκύρου», each with the voice that says it. May be left out | `tools/errands.mjs`, for `tools/asked.ts` and `tools/pieces.mjs` |
 | `coast.js` | the outline for the small maps, made by `tools/small-map.mjs` | the page |
 | `stands-map.js` | the taxi ranks: how busy, and a place at the kerb for each cab, made by `tools/stands.mjs` from the real ones in `tools/cities/<id>-stands.mjs` | `ROADS.stands` for pages and the city server, `GROUND.stands` for the workers |
 | `enter*.js`, `game.js`, `map.js`, `worker.js` | the ways in: copy them | the bundler |

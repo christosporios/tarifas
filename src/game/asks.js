@@ -14,7 +14,9 @@ export const beside = (to, en) => [[`Δίπλα ${to}`, `Right next to ${en}`], 
 const ON = [[/^Ιερά Οδός$/, 'στην Ιερά Οδό'], [/^Πλατεία /, 'στην πλατεία '], [/^Πάροδος /, 'στην πάροδο '], [/^Παράδρομος Λεωφόρου /, 'στον παράδρομο της '], [/^(?=Ακτή |Παλαιά )/, 'στην '], [/^/, 'στην οδό ']];
 export const asksPlace = (name, street) => { const [from, to] = ON.find(([like]) => like.test(street)); return `Καλησπέρα. ${name}, παρακαλώ. Είναι ${street.replace(from, to)}.`; };
 export const asksDoor = (street, no, at) => { const to = `${street} ${no}${at ? ', ' + at : ''}`; return [`Καλησπέρα. ${to}, παρακαλώ.`, `Καλησπέρα, ${to}.`, `Καλησπέρα! Πάμε ${to};`][parseInt(no) % 3 || 0]; };
+/** And for a shop that has no name they would know, by its corner. to: «στο φαρμακείο», at: «Κυψέλης και Σκύρου». */
+export const asksErrand = (to, at) => { const To = to[0].toUpperCase() + to.slice(1); return [`Καλησπέρα. ${To}, ${at}.`, `Καλησπέρα! Πάμε ${to}, ${at} γωνία;`, `Καλησπέρα. ${at} γωνία, ${to}.`, `Καλησπέρα. Θέλω να πάω ${to}, ${at}.`][(to + at).length % 4]; };
 /** Whether passengers ask for a place of places.json. Nobody takes a cab to the metro, or says a name that long. */
 export const goes = ([name, , kind]) => kind !== 'station' && name.length < 46;
-/** What is recorded of these two, once for each place: all but the greeting, which every voice has. Which of them there are: tools/asked.ts. */
+/** What is recorded of these three, once for each place: all but the greeting, which every voice has. Which of them there are: tools/asked.ts. */
 export const named = (ask) => ask.replace(/^Καλησπέρα[.,!] /, '');
