@@ -15,6 +15,7 @@ import { inCity, whole } from './whole.mjs';
 const STEP = 2, APART = 46; // metres: from one place that we look at to the next, and between the middles of the two sides at most
 const MERGED = -3.6; // metres between the kerbs: where they overlap more than this, the two sides are about to be one street
 const WIDE = 0.35; // half the island, metres
+const SPARE = 0.1; // metres that a side can lose without its lanes moving over
 const TURN = 2.2, WALK = 4.6; // metres that stay open beside a street that crosses, and along the avenue where people cross
 const TRAM = 2.1; // metres from the middle of its tracks
 const LONG = 60; // metres: the longest piece of it
@@ -31,7 +32,7 @@ export function dividers(nav) {
     for (let k = 0; k < p.length; k += 2) tracks.insert(p[k] / 100, p[k + 1] / 100, p[k] / 100, p[k + 1] / 100, [p[k] / 100, p[k + 1] / 100]);
   }
   const opening = openings(nav);
-  for (const { name, kind, ramps } of PLACE.divided) {
+  for (const { name, kind, ramps, fits, bare } of PLACE.divided) {
     const side = (e) => e.one && (ramps ? e.cls === 0 && e.walk === 0.3 : e.main && e.cls <= 2) && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
     /** The other side beside x, z, to the left of who drives along dx, dz. */
     const across = (x, z, dx, dz) => {
@@ -74,7 +75,7 @@ export function dividers(nav) {
       };
       for (const p of line) {
         const [x, z, up] = p?.at || [], last = run.at(-1);
-        if (!p || opening(x, z) || !free(nav, p.sides, x, z, p.dx, p.dz, up, tracks) || done.some((q) => Math.abs(q[0] - x) < 2.5 * STEP && Math.hypot(q[0] - x, q[1] - z) < 2.5 * STEP && Math.abs(q[2] - up) < LEVEL)) { finish(); continue; }
+        if (!p || (fits && WIDE - p.room > SPARE) || bare?.(x, z) || opening(x, z) || !free(nav, p.sides, x, z, p.dx, p.dz, up, tracks) || done.some((q) => Math.abs(q[0] - x) < 2.5 * STEP && Math.hypot(q[0] - x, q[1] - z) < 2.5 * STEP && Math.abs(q[2] - up) < LEVEL)) { finish(); continue; }
         if (last && Math.hypot(last[0] - x, last[1] - z) > 3 * STEP) finish();
         run.push(p.at);
         for (const e of p.sides) into.set(e.i, Math.max(into.get(e.i) || 0, WIDE - p.room));
@@ -182,7 +183,7 @@ export function pieces(runs) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { runs, into } = dividers(everything()), far = (p) => p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - p[k - 1][0], q[1] - p[k - 1][1]) : 0), 0);
-  const narrow = [...into].filter(([, m]) => m > 0.1).sort((a, b) => a[0] - b[0]).map(([i, m]) => [i, Math.round(m * M)]);
+  const narrow = [...into].filter(([, m]) => m > SPARE).sort((a, b) => a[0] - b[0]).map(([i, m]) => [i, Math.round(m * M)]);
   fs.writeFileSync(inCity('dividers.js'), `// Written by tools/dividers.mjs: the guard rails between the two directions of the wide avenues, by piece of the map. How to read them: src/world/median.js\nexport const RAILS = ${JSON.stringify(pieces(runs))};\n`);
   fs.writeFileSync(inCity('narrow.js'), `// Written by tools/dividers.mjs: one-way streets that a guard rail takes room from, on the left: [which, how many cm]\nexport const NARROW = ${JSON.stringify(narrow)};\n`);
   console.log(runs.length, 'rails,', Math.round(runs.reduce((s, r) => s + far(r.pts), 0)), 'metres;', narrow.length, 'streets are narrower for them');

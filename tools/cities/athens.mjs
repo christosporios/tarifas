@@ -81,7 +81,8 @@ export default {
   tall: /^(Αθηνάς|Σταδίου|Πανεπιστημίου|Ακαδημίας|Πατησίων|Βασιλίσσης (Σοφίας|Αμαλίας|Όλγας)|Βασιλέως Κωνσταντίνου|Αλεξάνδρας)$/,
   /** Roads whose two ways go up on the same bridge, with room between them on the map (tools/bridges.mjs). */
   joined: ['Περιφερειακή Δραπετσώνας'],
-  /** Avenues with a guard rail down the middle (tools/dividers.mjs), by what the map calls them, and what stands there: red and white with palms (1), plain steel (0), or a hedge (16), where OpenStreetMap has one nearly all the way. */
+  /** Avenues with a guard rail down the middle (tools/dividers.mjs), by what the map calls them, and what stands there: red and white with palms (1), plain steel (0), or a hedge (16), where OpenStreetMap or photographs have one nearly all the way.
+      fits: only where the island is wide enough, so that the lanes stay where they are. bare: where on it nothing grows. */
   divided: [
     { name: /^Ανδρέα Συγγρού$/, kind: 1 },
     { name: /^(Λεωφόρος |Ακτή |Παλαιά |Παλαιά Λεωφόρος )?Ποσειδώνος$/, kind: 0 },
@@ -91,6 +92,7 @@ export default {
     { name: /^Αλίμου$/, kind: 16 },
     { name: /^Αμφιθέας$/, kind: 16 },
     { name: /^Ελευθερίας$/, kind: 16 },
+    { name: /^Αλεξάνδρας$/, kind: 16, fits: true, bare: (x) => x > 850 && x < 1000 }, // tiles and lamps there, as photographs show
     { name: /^$/, kind: 0, ramps: true }, // those where Συγγρού meets Ποσειδώνος (tools/delta.mjs)
   ],
   /** Cinemas under the open sky: they play in summer only. The map does not say which ones these are. */

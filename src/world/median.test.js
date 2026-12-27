@@ -106,15 +106,26 @@ test('what a car runs into is what one sees', () => {
   }
 });
 
+const grown = keys.flatMap(([i, j]) => { const c = { s: {} }; palms(c, i, j); return Array.from({ length: (c.s.trees?.length || 0) / 4 }, (_, k) => [X0 + i * CHUNK + c.s.trees[k * 4] / 50, Z0 + j * CHUNK + c.s.trees[k * 4 + 1] / 50, c.s.trees[k * 4 + 2]]); });
 test('palms stand on Συγγρού from Πάντειο to the sea, in one row', () => {
-  let n = 0;
-  for (const [i, j] of keys) { const c = { s: {} }; palms(c, i, j); n += (c.s.trees?.length || 0) / 4; }
+  const n = grown.filter(([, z, kind]) => z > 2200 && kind === 4).length;
   assert.ok(n > 150 && n < 330, `${n} palms`);
 });
 
-test('a hedge grows on Αμφιθέας, Ελευθερίας and Αλίμου, and its leaves hide what is drawn from afar', () => {
+/** Is x, z between the two sides of Αλεξάνδρας? */
+const alexandras = ([x, z]) => [...nav.hash.query(x - 9, z - 9, x + 9, z + 9)].some(({ e }) => nav.names[e.name]?.[0] === 'Αλεξάνδρας');
+test('Αλεξάνδρας has its hedge from the park to Κηφισίας, with trees in it, and its lanes stay where they were', () => {
+  const run = all.filter((r) => r.green && r.pts.every(alexandras)), xs = run.flatMap((r) => r.pts.map(([x]) => x)), far = run.reduce((s, { pts }) => s + pts.slice(1).reduce((t, b, k) => t + Math.hypot(b[0] - pts[k][0], b[1] - pts[k][1]), 0), 0);
+  assert.ok(far > 1700 && far < 2100 && Math.min(...xs) < -90 && Math.max(...xs) > 2300, `${Math.round(far)} m from ${Math.min(...xs)} to ${Math.max(...xs)}`);
+  assert.deepEqual(NARROW.filter(([i]) => nav.names[nav.edges[i].name]?.[0] === 'Αλεξάνδρας'), []);
+  const trees = grown.filter(alexandras);
+  assert.ok(trees.filter((t) => t[2] === 4).length > 10 && trees.filter((t) => t[2] === 3).length > 10, `${trees.length} trees`);
+  for (const [x, z] of trees) for (const { e } of nav.hash.query(x - 9, z - 9, x + 9, z + 9)) assert.ok(e.cls > 5 || onStreet(e, x, z)[0] > e.hw - 0.1, `a tree on the road at ${Math.round(x)},${Math.round(z)}`);
+});
+
+test('a hedge grows on Αμφιθέας, Ελευθερίας, Αλίμου and Αλεξάνδρας, and its leaves hide what is drawn from afar', () => {
   const far = all.filter((r) => r.green).reduce((s, { pts }) => s + pts.slice(1).reduce((t, b, k) => t + Math.hypot(b[0] - pts[k][0], b[1] - pts[k][1]), 0), 0);
-  assert.ok(far > 4200 && far < 6500, `${Math.round(far)} m`);
+  assert.ok(far > 6000 && far < 8400, `${Math.round(far)} m`);
   const green = keys.filter((k) => rails(...k).some((r) => r.green));
   for (const [i, j] of green) for (const fine of [true, false]) {
     const leaves = [], body = [];

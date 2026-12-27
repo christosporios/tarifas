@@ -1,5 +1,5 @@
 // What stands between the two directions of the wide avenues: a guard rail on a low kerb, from one junction to the next (tools/dividers.mjs says where). On Συγγρού it is red and white,
-// with young palms in a row from Πάντειο down to the sea. On Αμφιθέας, Ελευθερίας and Αλίμου a clipped hedge grows there instead, as OpenStreetMap has it. A cab cannot get through either.
+// with young palms in a row from Πάντειο down to the sea. On Αμφιθέας, Ελευθερίας, Αλίμου and Αλεξάνδρας a clipped hedge grows there instead, as OpenStreetMap or photographs have it. A cab cannot get through either.
 import { CHUNK, X0, Z0, rnd } from '../../tools/geo.mjs';
 import { GROUND } from '#ground';
 import { HEDGE, layer } from './grounds.js';
@@ -44,16 +44,21 @@ export function clear(c, i, j) {
   if (stay.length < S.length) c.s.stuff = Int16Array.from(stay);
 }
 
-/** The palms on Συγγρού, among the trees of its piece of the map. */
+/** The palms on Συγγρού and what stands in the hedges of this city (`planted` in src/cities/<id>/ground.js), among the trees of its piece of the map. */
 export function palms(c, i, j) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, T = c.s.trees || [], more = [];
-  if (oz > PALMS[1] || oz + CHUNK < PALMS[0]) return;
-  for (const { red, pts } of rails(i, j)) if (red) walk(pts, APART, ([x, z, up]) => {
-    if (z < PALMS[0] || z > PALMS[1] || up || x < ox || z < oz || x >= ox + CHUNK || z >= oz + CHUNK) return;
+  const row = (pts, kind, apart, [least, spread], grows) => walk(pts, apart, ([x, z, up]) => {
+    if (!grows(x, z) || up || x < ox || z < oz || x >= ox + CHUNK || z >= oz + CHUNK) return;
     const at = [Math.round((x - ox) * 50), Math.round((z - oz) * 50)];
     for (let k = 0; k < T.length; k += 4) if (T[k + 2] < 6 && Math.hypot(T[k] - at[0], T[k + 1] - at[1]) < 3.5 * 50) return; // one is there already
-    more.push(...at, PALM, Math.round((YOUNG[0] + YOUNG[1] * rnd(at[0], at[1], 3)) * 100));
+    more.push(...at, kind, Math.round((least + spread * rnd(at[0], at[1], 3)) * 100));
   });
+  const beds = (GROUND.planted || []).filter(([[west, north, east, south]]) => ox < east && ox + CHUNK > west && oz < south && oz + CHUNK > north), sea = oz <= PALMS[1] && oz + CHUNK >= PALMS[0];
+  if (!sea && !beds.length) return;
+  for (const { red, green, pts } of rails(i, j)) {
+    if (red && sea) row(pts, PALM, APART, YOUNG, (x, z) => z >= PALMS[0] && z <= PALMS[1]);
+    if (green) for (const [[west, north, east, south], kind, apart, size] of beds) row(pts, kind, apart, size, (x, z) => x >= west && x < east && z >= north && z < south);
+  }
   if (more.length) c.s.trees = Int16Array.from([...T, ...more]);
 }
 /** Goes along a line and stops every `step` metres, at its beginning and at its end: more or less, so that it comes out even. */
