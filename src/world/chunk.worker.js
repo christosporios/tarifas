@@ -12,6 +12,7 @@ import { hatches, sells, spits } from './grills.js';
 import { cafes, pours } from './cafes.js';
 import { bakes, pies } from './pies.js';
 import { stock } from './stock.js';
+import * as keepers from './keepers.js';
 import { busStops } from './stops.js';
 import { aside as inVertex } from './seen.js';
 import * as portrait from './portrait.js';
@@ -71,10 +72,11 @@ const behind = (b, ri, i, w, len, ox, oz) => (ri ? null : shopIn(ROOMS, b.rings[
 async function load(i, j, from = 'map') {
   const k = i + '_' + j, name = `${from === 'map' && levels.has(k) ? 'levels' : from}/c/${k}.bin`;
   if (files.has(name)) return files.get(name);
-  const [c, more, portraits, , sells] = await Promise.all([fetched(name, 'arrayBuffer', unpack), GROUND.rim[k] && from === 'map' && fetched(`pieces/rim/${k}.bin`, 'arrayBuffer', (b) => new Int16Array(b)), GROUND.portraits?.(k), LIST || ready(fetched, i, j), sold(fetched, from, i, j)]);
+  const [c, more, portraits, , sells, real] = await Promise.all([fetched(name, 'arrayBuffer', unpack), GROUND.rim[k] && from === 'map' && fetched(`pieces/rim/${k}.bin`, 'arrayBuffer', (b) => new Int16Array(b)), GROUND.portraits?.(k), LIST || ready(fetched, i, j), sold(fetched, from, i, j), GROUND.shops?.(k)]);
   if (more) c.s.bld = Int16Array.of(...(c.s.bld || NONE), ...more); // houses that the map was made without: tools/rim.mjs
   (c.gone = GROUND.gone[k]), (c.known = GROUND.known[k]), (c.sold = sells), (c.portraits = portraits), (c.seen = GROUND.seen[k] && new Map(GROUND.seen[k].map(([seed, ...what]) => [seed, what])));
   (c.ox = X0 + i * CHUNK), (c.oz = Z0 + j * CHUNK);
+    if (real) keepers.tend(c, real);
     yards.tend(c, i, j, FINE);
     plant(c, c.ox, c.oz, Q);
     clear(c, i, j);
@@ -93,12 +95,18 @@ async function load(i, j, from = 'map') {
   if (files.size > 120) files.delete(files.keys().next().value);
   return c;
 }
+/** Makes houses with a real shop what they are without it, and back again. */
+const before = (list) => list.forEach((b) => Object.assign(b, { ...b.before, before: { seed: b.seed, homely: b.homely, kept: b.kept } }));
 /** The front yards (plots.js). After all that changes the ground: they are only where everybody else has left bare ground. */
 function front(c, i, j) {
+  keepers.settle(c);
   eachBuilding(c).forEach(kept);
   const h = (p) => H(c.ox + p[0], c.oz + p[1]), level = (a, z) => [0.25, 0.5, 0.75].every((t) => Math.abs(h(a) + (h(z) - h(a)) * t - h([a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t])) < 0.1); // straight enough for one long wall
   const own = (p) => p.map((v, k) => v - (k % 2 ? c.oz : c.ox)), blocks = [...c.kiosks.map(([x, z]) => [x * Q, z * Q, 3.4]), ...(c.halts || []).map(([x, z]) => [x * Q, z * Q, 2.6])];
-  c.plots = NEW && !(LIST && !plots.settled(eachBuilding(c))) ? plots.plots(c.s, eachBuilding(c), { door: doorAt, level, blocks, others: [...yards.walls(i, j), ...metro.walls(i, j), ...fromSites('walls').flatMap((f) => f(i, j))].map((w) => own(w.slice(0, 4))) }) : [];
+  const list = eachBuilding(c), touched = list.filter((b) => b.before);
+  const laid = () => NEW && !(LIST && !plots.settled(list)) ? plots.plots(c.s, list, { door: doorAt, level, blocks, others: [...yards.walls(i, j), ...metro.walls(i, j), ...fromSites('walls').flatMap((f) => f(i, j))].map((w) => own(w.slice(0, 4))) }) : [];
+  if (touched.length) before(touched), (c.homesOnce = laid().homes), before(touched); // who had a yard while the map alone said who has a shop: `fronts` needs it
+  c.plots = laid();
   c.homes = c.plots.homes;
   c.walled = new Set(c.plots.map((p) => p.house * 64 + p.wall));
   if (!LIST) plots.tend(c, c.ox, c.oz, FINE);
@@ -291,7 +299,13 @@ function* readBuildings(c) {
     GROUND.folk?.mark(b, works(b) || forsaken(b)); // houses that only this city has
     const taught = [0, 2, 5].includes(b.style) && c.taught?.includes(b.seed);
     if (taught) (b.style = 5), (b.kept = true), (b.paint = yards.painted(b.seed)); // a school has classrooms, not shops
-    b.homely = taught || !!c.homes?.has(b.seed) || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
+    const calm = (homes = c.homes) => taught || !!homes?.has(b.seed) || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
+    if (!sat && !b.quiet && keepers.touches(c, b.rings[0])) {
+      const { seed, kept: known } = b;
+      (b.shops = c.mapped.map(([x, z]) => [x * Q, z * Q])), (b.before = { seed, homely: calm(c.homesOnce), kept: kept(b) }), (b.shops = shops), (b.kept = known);
+      if (b.style === 0) while (((b.seed & 255) * 37) % 100 >= 76) b.seed++; // the shader draws flats down to the ground for these numbers, and here there is a shop
+    }
+    b.homely = calm();
     if (b.own) lowly.settle(b, kept(b));
     b.paint = b.look.wall ?? b.paint ?? paint(b);
     // where only the height was mapped, nobody has rooms of five metres and more
@@ -973,11 +987,12 @@ function facadeProps(P, b, ox, oz, c) {
           const menu = b.menus?.has(wall * 50 + k); // a board with the dishes stands there already: the table moves over, if there is room
           if (NEW && k + 1 !== w.door && SEATS.includes(b.rooms?.[wall]?.[k]) && !b.spits?.has(wall * 50 + k) && !(menu && bay < 2.6) && rnd(b.seed + k * 5, i, 72) < (b.q === PASALIMANI || b.q === KOUKAKI ? 0.8 : 0.5))
             cafe(P, at, [rx, rz], [nx, nz], Math.max((k + 0.5) * bay, menu ? k * bay + 1.8 : 0), (u, o) => { const g = at(u, o, 0); return H(ox + g[0], oz + g[2]) + KERB; }, rnd(b.seed, i, 73));
-          if (q > 0.24 || (over && !/[wtb]/.test(bayOf(b, w, k, NEW)))) continue;
-          const col = over ? over[1][Math.floor(rnd(b.seed, 71) * over[1].length)] : AWN[Math.floor(q * 4.1 * AWN.length) % AWN.length];
+          const real = b.cloths?.get(wall * 50 + k); // the shops of keepers.js have the awning that they have, or none
+          if (b.cloths?.has(wall * 50 + k) ? real === undefined : q > 0.24 || (over && !/[wtb]/.test(bayOf(b, w, k, NEW)))) continue;
+          const col = real ?? (over ? over[1][Math.floor(rnd(b.seed, 71) * over[1].length)] : AWN[Math.floor(q * 4.1 * AWN.length) % AWN.length]);
           const u0 = k * bay + 0.05, u1 = (k + 1) * bay - 0.05, yt = b.y + 3.05, out = 1.35, drop = 0.6;
           const s = Math.hypot(out, drop);
-          P.quad(at(u0, out, yt - drop), at(u1, out, yt - drop), at(u1, 0.02, yt), at(u0, 0.02, yt), [(nx * drop) / s, out / s, (nz * drop) / s], (over ? over[2] && b.seed % 2 : q < 0.12) ? L.stripes : L.canvas, col, 1.4, 1);
+          P.quad(at(u0, out, yt - drop), at(u1, out, yt - drop), at(u1, 0.02, yt), at(u0, 0.02, yt), [(nx * drop) / s, out / s, (nz * drop) / s], (real === undefined && (over ? over[2] && b.seed % 2 : q < 0.12)) ? L.stripes : L.canvas, col, 1.4, 1);
           P.quad(at(u0, out, yt - drop - 0.22), at(u1, out, yt - drop - 0.22), at(u1, out, yt - drop), at(u0, out, yt - drop), N3, L.canvas, col, 1.4, 0.2);
         }
     }
@@ -1094,6 +1109,17 @@ function retire(P, b, { railLayer, railCol, awnLayer, awnCol, none }) {
 /** The shops of a block. Those on the map get the bays next to the place where they stand on it, the other shop windows get a trade, the more of them
     the busier the street. `at` finds a place on the wall, u along it and o out of it. */
 function fronts(c, ox, oz) {
+  if (!c.mapped) return keep(c, ox, oz, c.shops);
+  // Real shops change their own house and no other. The made-up ones are dealt out one after the other, so one shop less would give all streets behind it something else: those are dealt as if nobody had looked
+  const list = eachBuilding(c), touched = list.filter((b) => b.before), bare = () => list.forEach((b) => (b.rooms = b.menus = b.shows = undefined));
+  bare();
+  const now = keep(c, ox, oz, c.shops).filter((s) => s.W.b.before), own = touched.map((b) => [b, { rooms: b.rooms, menus: b.menus, shows: b.shows }]);
+  bare(), before(touched);
+  const was = keep(c, ox, oz, c.mapped).filter((s) => !s.W.b.before);
+  before(touched), own.forEach(([b, has]) => Object.assign(b, has));
+  return [...was, ...now];
+}
+function keep(c, ox, oz, shops) {
   const walls = [], out = [];
   for (const b of eachBuilding(c)) {
     if (b.style === 4 || b.style === 6 || b.portrait) continue; // a modelled building has its own front, and nothing fits on it
@@ -1141,7 +1167,7 @@ function fronts(c, ox, oz) {
     for (let k = k0; k < k1; k++) (W.by[k] = true), (b.shows ??= new Set()).add(W.i * 50 + k);
     shows.add(room.name), out.push({ W, from: k0, to: k1, u0, u1, at: (u, o) => [B[0] + r[0] * u + n[0] * o, B[1] + r[1] * u + n[1] * o], y: b.y, r, n, rise: (u, o) => H(ox + B[0] + r[0] * u + n[0] * o, oz + B[1] + r[1] * u + n[1] * o) + KERB - b.y, name: room.name, room, inside: true, lit: true, dice: (k) => rnd(b.seed, 60 + k) });
   }
-  for (const [sx, sz, , , name, kind] of c.shops) {
+  for (const [sx, sz, , , name, kind, how] of shops) {
     if (shows.has(name)) continue;
     const x = sx * Q, z = sz * Q;
     let W = null, near = 0.6, u = 0;
@@ -1160,7 +1186,8 @@ function fronts(c, ox, oz) {
     let from = order[0], to = from + 1;
     const want = Math.min(8.4, name.length * 0.24 + 2.2 * rnd(sx, sz, 6));
     while ((to - from) * W.bay < want && to - from < 3) if (free(to) && W.bays[to]) to++; else if (free(from - 1) && W.bays[from - 1]) from--; else break;
-    open(W, from, to, { name, kind, room: known(name, kind, rnd(sx, sz, 10)), lit: rnd(sx, sz, 9) < 0.8, dice: (k) => rnd(sx, sz, 60 + k) });
+    open(W, from, to, { name, kind, room: known(name, kind, rnd(sx, sz, 10)), lit: rnd(sx, sz, 9) < 0.8, dice: (k) => rnd(sx, sz, 60 + k), ...how });
+    if (how) for (let k = from; k < to; k++) (W.b.cloths ??= new Map()).set(W.i * 50 + k, how.cloth);
   }
   const last = [];
   for (const W of walls) {
@@ -1266,10 +1293,11 @@ function signsMesh(c, ox, oz, P, shops) {
     }
     const { u0, u1, at, y, r, n, h, kind } = s, m = u1 - u0, hw = m / 2, [x, z] = at(u0 + hw, 0), named = s.name !== undefined, tall = named ? RH : 48;
     let col = s.col, look = s.look;
-    if (named) (col = kind === 1 ? 'green' : kind === 4 ? 'blue' : pick(PAINTS, s.dice(5))), (look = kind === 1 || kind === 4 ? s.dice(6) < 0.6 ? 0 : 1 : lookOf({ col }, s.dice));
+    if (s.paint) col = s.paint;
+    else if (named) (col = kind === 1 ? 'green' : kind === 4 ? 'blue' : pick(PAINTS, s.dice(5))), (look = kind === 1 || kind === 4 ? s.dice(6) < 0.6 ? 0 : 1 : lookOf({ col }, s.dice));
     const deep = look === 0 ? 0.17 : look === 2 ? 0.09 : 0.06, wide = Math.round((m / h) * tall), pw = named ? Math.min(560, wide) : s.pw, q = s.q ?? s.dice(12);
-    const face = named ? pick(ANY, s.dice(8)) : s.face, text = named ? { word: s.name, sub: '', col, look: look === 3 ? 1 : look, q, face } : { word: s.word, sub: s.sub, col, look, q, face };
-    const j = want(named ? 'n' + s.name + pw : [s.word, s.sub, col, look, pw, q, face].join(), pw, tall, (g) => (g.scale(pw / wide, 1), paintBoard(g, wide, tall, text)));
+    const face = named && !s.paint ? pick(ANY, s.dice(8)) : s.face, text = named ? { word: s.name, sub: '', col, look: look === 3 ? 1 : look, q, face } : { word: s.word, sub: s.sub, col, look, q, face };
+    const j = want(named ? 'n' + s.name + pw + (s.paint || '') : [s.word, s.sub, col, look, pw, q, face].join(), pw, tall, (g) => (g.scale(pw / wide, 1), paintBoard(g, wide, tall, text)));
     const p = (u, o, v) => { const [x, z] = at(u, o); return [x, y + v, z]; }, side = SIDES[look];
     P.quad(p(u0, 0, 0), p(u1, 0, 0), p(u1, deep, 0), p(u0, deep, 0), DOWN, L.plain, side);
     P.quad(p(u0, deep, h), p(u1, deep, h), p(u1, 0, h), p(u0, 0, h), ABOVE, L.plain, side);
@@ -1292,6 +1320,7 @@ function signsMesh(c, ox, oz, P, shops) {
     if (out === 'cross') for (const bar of CROSS) both(want('cross', 80, 80, (g) => paintCross(g, 80)), bx, by, bz, n, v, v, 1.6, bar, 0.05);
     else both(want('b' + s.word + s.col + out + s.face, 64, 64, (g) => paintBlade(g, 64, s)), bx, by, bz, n, v, v, s.lit ? shine(s.col) : 0, SQUARE, 0.05);
   }
+  if (c.upstairs) upstairs(c, want, flat);
   for (const b of eachBuilding(c)) if (b.q === EXARCHIA) sheets(b, c, want, flat);
   for (const b of eachBuilding(c)) if (b.portrait) portrait.write(b, want, flat);
   // traffic signs: on thin posts by the kerb, facing whoever comes along
@@ -1361,6 +1390,21 @@ export function sheet(jobs, w, most = 2 * w) {
       u += wide + 2;
     }
     if (v + row <= most) return [v + row, small];
+  }
+}
+/** The boards of firms on the floors above the shops (keepers.js): on the railing where there is a balcony, and otherwise on the wall under the windows. */
+function upstairs(c, want, flat) {
+  const used = new Set(), HIGH = 0.68;
+  for (const { x, z, name, storey: f, how } of c.upstairs) for (const b of eachBuilding(c)) {
+    const ring = b.rings[0], i = b.portrait ? -1 : ring.findIndex((A, i) => A[2] === 1 && beside([x, z], A, ring[(i + 1) % ring.length]) < 0.3);
+    if (i < 0) continue;
+    layout(b, c.ox, c.oz);
+    const A = ring[i], B = ring[(i + 1) % ring.length], len = Math.hypot(B[0] - A[0], B[1] - A[1]), w = wallPlan(b, 1, len, false, A), bay = len / w.n, r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len], wide = Math.min(len - 0.3, 8, 0.6 + name.length * 0.36), key = [b.seed, i, f].join();
+    if (f >= b.floors || used.has(key)) break;
+    used.add(key);
+    const u = Math.max(wide / 2 + 0.15, Math.min(len - wide / 2 - 0.15, (x - B[0]) * r[0] + (z - B[1]) * r[1])), out = w.b1 > w.b0 && u + wide / 2 > w.b0 * bay && u - wide / 2 < w.b1 * bay, o = out ? 1.27 : 0.06, px = Math.min(560, Math.round((wide / HIGH) * 64));
+    flat(want('n' + name + px + how.paint, px, 64, (g) => (g.scale(px / ((wide / HIGH) * 64), 1), paintBoard(g, (wide / HIGH) * 64, 64, { word: name, sub: '', col: how.paint, look: 1, face: how.face }))), B[0] + r[0] * u - r[1] * o, b.y + b.gf + (f - 1) * b.fh + (out ? 0.62 : 0.3), B[1] + r[1] * u + r[0] * o, r, wide / 2, HIGH / 2, 0.3);
+    break;
   }
 }
 /** Bed sheets with something written on them, tied to the rails of the first floors. */

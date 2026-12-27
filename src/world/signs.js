@@ -27,8 +27,10 @@ const COLOURS = {
   yellow: ['#f1c21b', '#20242a'], cream: ['#f1ead8', '#5a3a1e'], white: ['#f4f3ee', '#22252a'], rosso: ['#f8f6f0', '#b3202a'], azure: ['#f1f3f5', '#1c3f8f'], leaf: ['#f3f4ea', '#1d6b3a'],
   black: ['#1c1e21', '#f4efe2'], gold: ['#20242a', '#e6c26c'], brown: ['#4a2e1c', '#f0e3cc'], teal: ['#0d5f66', '#ffffff'], mint: ['#cfe3d8', '#14523c'], rose: ['#b44a74', '#ffffff'], grey: ['#5d6266', '#ffffff'],
 };
+/** By name, or as a real board has them. */
+const inks = (col) => COLOURS[col] ?? col;
 /** How strongly a lit board glows: pale plastic less than white letters on a dark one, or nothing on it could be read. */
-export const shine = (col) => (parseInt(COLOURS[col][0].slice(3, 5), 16) > 175 ? 0.42 : 1.05);
+export const shine = (col) => (parseInt(inks(col)[0].slice(3, 5), 16) > 175 ? 0.42 : 1.05);
 
 // words | second line | colours | fronts it suits | how common | what hangs out over the pavement | letters, see letters.js
 /** What a second line says elsewhere: GROUND.says of the city. Asked only when a board is made: the bundler may run this file before there is a city (on 26 Dec 2026 no street came up because of that). */
@@ -198,9 +200,9 @@ function line(g, text, x, y, size, wide, face, weight = 700) {
 
 /** Paints a board W by H (a pixel is as wide as it is high) at the origin. */
 export function paintBoard(g, W, H, { word, sub, col, look, q = 0.5, face = 'plain' }) {
-  let [back, ink] = COLOURS[col];
+  let [back, ink] = inks(col);
   const font = (look === 2 || look === 4) && LATER.test(face) ? (q < 0.5 ? 'didot' : 'slab') : face, small = CALM.test(font) ? font : 'plain';
-  if (look === 4) back = '#ddd5c2';
+  if (look === 4 && COLOURS[col]) back = '#ddd5c2';
   g.fillStyle = back;
   g.fillRect(0, 0, W, H);
   let x0 = 0;
@@ -226,7 +228,7 @@ export function paintBoard(g, W, H, { word, sub, col, look, q = 0.5, face = 'pla
     g.strokeRect(1.5, 1.5, W - 3, H - 3);
     if (q > 0.6 && !sub) (g.fillStyle = ink), g.fillRect(3, H - 9, W - 6, 5);
   }
-  g.fillStyle = look === 4 ? pick(['#7d2a24', '#27406f', '#2f2c28'], q) : ink;
+  g.fillStyle = look === 4 && COLOURS[col] ? pick(['#7d2a24', '#27406f', '#2f2c28'], q) : ink;
   const mid = x0 + (W - x0) / 2, wide = W - x0 - 18;
   if (sub && W > H * 5.2 && q < 0.65) {
     // the trade on the left, the family on the right
