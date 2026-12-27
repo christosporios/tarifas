@@ -46,6 +46,20 @@ export const SPOTS = [
   ['Υμηττού', 625, 1393, 144],
 ];
 
+/** Cameras at red lights: [name in the map, x, z, which way they drive in degrees], in metres: the line where cars wait. Each on a main street with a pavement for a sign 60 m before it, and none where a shift begins,
+    at an alcohol test, or by a bus stop: redlight.test.js says so. Only for whoever opens the page with ?cameras. */
+export const CAMERAS = [
+  ['Φιλελλήνων', -87, 214, 100],
+  ['Βασιλέως Κωνσταντίνου', 1047, 108, 139],
+  ['Καλλιρόης', -299, 992, 135],
+  ['Αρδηττού', 213, 819, -24],
+  ['Αλεξάνδρας', 420, -1653, 11],
+  ['3ης Σεπτεμβρίου', -501, -1440, -79],
+  ['Αχαρνών', -699, -1683, 94],
+  ['Καλλιρόης', -842, 1434, 135],
+  ['Μεσογείων', 3608, -1924, -39], // before Κατεχάκη, where there really are some since 2026
+];
+
 export default {
   /** What the page loads first, and where one stands who drives alone: on Amalias, the square to the left and Parliament to the right. The name is that of the street in the map. */
   start: { x: 73, z: 40, street: 'Βασιλίσσης Αμαλίας' },
@@ -59,6 +73,8 @@ export default {
   /** Closed streets: src/game/shut.js. */
   markets: MARKETS, week: WEEK, marches: MARCHES, causes: CAUSES,
   checks: SPOTS,
+  /** src/game/redlight.js. */
+  cameras: CAMERAS,
   /** Taxi ranks: src/game/stands.js. */
   stands: STANDS,
   /** Petrol stations: src/game/petrol.js. */

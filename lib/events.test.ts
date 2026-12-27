@@ -44,6 +44,9 @@ test('the notes of before say the same as those that come in', async () => {
   assert.deepEqual(found(NEW).map((e) => `${e.what} ${e.how}`), ['market near', 'market in', 'march near', 'omen aliens', 'omen other', 'fireworks saw', 'freddo sipped', 'palm given', 'kalanta gone', 'refuse left', 'refuse left', 'refuse star', 'refuse deal', 'putout star', 'putout out', 'seller tree', 'seller no', 'seller left', 'repair yes', 'repair brakes', 'repair no', 'seller other', 'washer paid', 'washer no', 'washer left', 'gps soon', 'gps yes', 'gps no', 'check fined', 'check ran', 'check left', 'check fined']);
   assert.deepEqual(found(NEW).filter((e) => e.what === 'check').map((e) => e.euros), [10, 4, undefined, undefined]);
 });
+test('a camera at a red light says what it cost, or that there was nothing to take', () => {
+  assert.deepEqual(found([[5, 'camera', { fine: 10 }], [6, 'camera', {}], [7, 'camera', { fine: 'all' }]]).map(({ what, how, euros }) => [what, how, euros]), [['camera', 'fined', 10], ['camera', 'broke', undefined], ['camera', 'broke', undefined]]);
+});
 test('the panel names every odd sight of the street', () => assert.deepEqual(Object.keys(KINDS.omen[2]).sort(), Object.keys(SIGHTS).sort()));
 test('one report is a few rows at the most, and twice the same is once', async () => {
   const many = Array.from({ length: 600 }, (_, i): Note => [i, 'check', {}]);
