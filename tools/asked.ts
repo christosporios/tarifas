@@ -1,6 +1,6 @@
 // Where passengers want to go besides the places that everybody knows: the hotels, theatres and museums of the map, and some of its addresses. All of it is recorded, name and all,
 // or whoever drives hears a «Καλησπέρα» and nothing else. The recordings come with the game (tools/street-voices.ts), and tools/pieces.mjs puts only what has one on the map.
-// A place is recorded in two of the four voices, a man's and a woman's, and an address in one: there are 55,000 of them, and nobody ever drives to all.
+// A place is recorded in two of the four voices, a man's and a woman's, and an address in one: there are 55,000 of them, and nobody ever drives to all. A shop at a corner (src/cities/<id>/errands.js) in one as well.
 // Which city: CITY_ID, as for every tool. One that came after Athens has its own names here, in ELSEWHERE.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -106,5 +106,6 @@ export async function asked(): Promise<Line[]> {
       for (const d of [...first, ...mine.filter((d) => !first.includes(d)).slice(0, every - big)]) some.set(d.text, who);
     }
   }
-  return [...names.values(), ...[...some].map(([text, who]) => line(text, read(text), [who]))];
+  const { errands } = await import('./errands.mjs');
+  return [...names.values(), ...[...some].map(([text, who]) => line(text, read(text), [who])), ...errands(nav).map(({ text, row }) => line(text, read(text), [row[7]]))];
 }

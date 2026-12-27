@@ -148,7 +148,11 @@ test('the streets of the southern suburbs came with the game, in every voice', a
   }
 });
 test('where passengers want to go is recorded: every landmark in two voices, and enough addresses in each', async () => {
-  const { asked: list } = await import('../tools/asked'), { ways } = await import('./spoken'), { statSync } = await import('node:fs'), wanted = (await list()).flatMap(ways), folder = new URL('../public/spoken/', import.meta.url);
+  const { asked: list } = await import('../tools/asked'), { ways } = await import('./spoken'), { statSync } = await import('node:fs'), all = (await list()).flatMap(ways), folder = new URL('../public/spoken/', import.meta.url);
+  const { errands } = await import('../tools/errands.mjs'), { Nav } = await import('../src/game/nav.js'), { whole } = await import('../tools/whole.mjs'), { graph, places } = whole(), corners = new Set(errands(new Nav().read(graph, places)).map((e) => `${e.row[7]}: ${e.text}`));
+  // a shop at a corner may wait for its recording: until then nobody asks for it (src/game/errands.test.js)
+  const wanted = all.filter((w) => PLACES[w.who]?.[w.text] || !corners.has(`${w.who}: ${w.text}`));
+  assert.ok(corners.size > 80 && [...corners].every((c) => all.some((w) => `${w.who}: ${w.text}` === c)));
   // whoever changes the map or the words brings its recordings along (tools/street-voices.ts): a place without one is not asked for any more
   assert.deepEqual(wanted.filter((w) => PLACES[w.who]?.[w.text]?.[0] !== w.id).map((w) => `${w.who}: ${w.text}`), []);
   const far = wanted.filter((w) => { const secs = PLACES[w.who][w.text][1]; return !(secs > 0.7 && secs < 1.6 + w.text.length * 0.09 && Math.abs(statSync(new URL(w.id + '.mp3', folder)).size / 5000 - secs) < 0.3); });
