@@ -41,6 +41,15 @@ export const SPOTS = [
   ['Επταπυργίου', 1120, -1121, -143],
 ];
 
+/** Cameras at red lights: [name in the map, x, z, which way they drive in degrees], in metres: the line where cars wait. Each on a main street with room for a sign 60 m before it, and none where a shift begins,
+    at an alcohol test, or by a bus stop: redlight.test.js says so. Only for whoever opens the page with ?cameras. */
+export const CAMERAS = [
+  ['Ναυάρχου Κουντουριώτου', -344, -187, 41],
+  ['Μοναστηρίου', -687, -1026, 33],
+  ['Μεγάλου Αλεξάνδρου', 957, 1175, 74],
+  ['Βασιλίσσης Όλγας', 1179, 1646, -91],
+];
+
 export default {
   /** The seafront, with the White Tower ahead. */
   start: { x: 520, z: 480, street: 'Νίκης' },
@@ -59,6 +68,8 @@ export default {
   bans: () => import('./bans.js'),
   markets: MARKETS, week: WEEK, marches: MARCHES, causes: CAUSES,
   checks: SPOTS,
+  /** src/game/redlight.js. */
+  cameras: CAMERAS,
   stands: STANDS,
   fuel: FUEL,
   doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,

@@ -16,7 +16,7 @@ const KEPT = 'var(--data)', SPENT = 'var(--queue)', LOST = 'var(--bad)'; // ever
 const SHELF: Record<Shelf, string> = { gps: 'GPS και χάρτης', garage: 'Συνεργείο', petrol: 'Βενζίνη', cab: 'Στολίδια', food: 'Φαγητό, καφές, πούρα', street: 'Κάλαντα, τζαμάς, πρόστιμα' };
 const LOSS: Record<Loss, string> = { crash: 'Τρακαρίσματα', arrow: 'Το βελάκι', asked: 'Ρωτούσαν τον δρόμο', swap: 'Πληρωμή σε είδος' };
 const LASTS: readonly Ware[] = [...SHELVES.gps, ...SHELVES.garage, ...SHELVES.cab]; // what stays in the cab: each is bought once
-const OTHER = { kalanta: 'Κάλαντα', washer: 'Τζαμάς', check: 'Πρόστιμο σε αλκοτέστ', petrol: 'Βενζίνη, απλή', premium: 'Βενζίνη, premium', can: 'Βενζίνη στον δρόμο' };
+const OTHER = { kalanta: 'Κάλαντα', washer: 'Τζαμάς', check: 'Πρόστιμο σε αλκοτέστ', camera: 'Πρόστιμο από κάμερα', petrol: 'Βενζίνη, απλή', premium: 'Βενζίνη, premium', can: 'Βενζίνη στον δρόμο' };
 const nameOf = (w: Ware) => (w in OTHER ? OTHER[w as keyof typeof OTHER] : NAMES[w as keyof typeof NAMES]), whole = (v: number) => euro(Math.round(v)), percent = (v: number) => `${n1(v < 0.0995 ? Math.round(v * 1000) / 10 : Math.round(v * 100))}%`;
 
 /** The money of the game, none of it real: what the rides bring, where it goes, what the drivers have in their pockets, what they buy and what an hour at the wheel is worth. */

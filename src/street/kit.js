@@ -15,7 +15,7 @@ const UP = V(0, 1, 0);
 
 // ---------------------------------------------------------------- printed matter
 const SIZE = 1024;
-const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192], away0: [2, 902, 336, 112], away1: [344, 902, 336, 112], away2: [686, 902, 336, 112] };
+const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192], camera: [8, 776, 180, 120], away0: [2, 902, 336, 112], away1: [344, 902, 336, 112], away2: [686, 902, 336, 112] };
 const box = (name) => SPOTS[name].map((v) => v / SIZE);
 
 /** away: the other cities whose road signs hang where a shift begins, see onward.js. */
@@ -122,6 +122,15 @@ export function printSheet(away = []) {
     g.beginPath(), g.arc(m, m, m - 10, 0, 7), g.stroke();
     g.fillStyle = '#16181c', g.fillRect(24, m - 5, w - 48, 10);
     text('ΑΣΤΥΝΟΜΙΑ', m, m - 20, 32, '#16181c', w - 46), text('ΕΛΕΓΧΟΣ', m, m + 44, 34, '#16181c', w - 58);
+  }
+  {
+    // before a camera at a red light (redlight.js)
+    const [w, h] = area('camera', '#123f94');
+    g.strokeStyle = '#ffffff', g.lineWidth = 4, g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = '#ffffff', g.fillRect(w / 2 - 34, 26, 68, 42), g.fillRect(w / 2 - 14, 18, 28, 10);
+    g.fillStyle = '#123f94', g.beginPath(), g.arc(w / 2, 47, 15, 0, 7), g.fill();
+    g.fillStyle = '#ffffff', g.beginPath(), g.arc(w / 2, 47, 8, 0, 7), g.fill();
+    text('ΚΑΜΕΡΑ', w / 2, 101, 30, '#ffffff', w - 24);
   }
   away.forEach(({ sign, latin, km }, k) => paintAway(g, ...area(`away${k}`, '#ffffff'), sign, latin, km));
   const t = spent(new THREE.CanvasTexture(c));

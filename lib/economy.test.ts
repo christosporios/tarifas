@@ -51,7 +51,7 @@ test('the map with every shop is bought on the map, by nobody else', () => {
   assert.deepEqual(found([[5, 'atlas', { yes: true }]]).map(({ t, what, how, euros }) => [t, what, how, euros]), [[5, 'atlas', 'yes', PRICES.atlas]]);
 });
 test('everything there is to buy lies on a shelf, and the ranks are those of the game', () => {
-  assert.deepEqual(Object.values(SHELVES).flat().filter((w) => !['kalanta', 'washer', 'check', 'petrol', 'premium', 'can'].includes(w)).sort(), Object.keys(PRICES).sort());
+  assert.deepEqual(Object.values(SHELVES).flat().filter((w) => !['kalanta', 'washer', 'check', 'camera', 'petrol', 'premium', 'can'].includes(w)).sort(), Object.keys(PRICES).sort());
   assert.deepEqual(Object.keys(NAMES).sort(), Object.keys(PRICES).sort());
   assert.deepEqual([...readFileSync('src/game/fares.js', 'utf8').matchAll(/^ {2}\{ from: (\d+), el: '([^']+)'/gm)].map(([, from, el]) => [+from, el]), RANKS);
   assert.deepEqual(EDGES, [...EDGES].sort((a, b) => a - b));
