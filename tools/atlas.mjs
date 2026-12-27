@@ -11,6 +11,7 @@ if (!isMainThread) {
   // without a page: the files come from the disk, and nothing is drawn
   globalThis.fetch = async (url) => new Response(readFileSync(new URL(`../public${new URL(url, 'http://localhost').pathname}`, import.meta.url)));
   globalThis.OffscreenCanvas ??= class { getContext() { return {}; } };
+  globalThis.Path2D ??= class { constructor() { return new Proxy({}, { get: () => () => {} }); } }; // some signs of the measured houses are drawn with it, and their words are read here
   const { work } = await import('../src/world/chunk.worker.js'), ask = (m) => new Promise((ok) => work(m, ok)), out = [];
   await ask({ type: 'init', height: buffer(readFileSync(inPublic('map/height.bin'))), look: true, list: true });
   if (existsSync(inPublic('south/height.bin'))) await work({ type: 'south', height: buffer(readFileSync(inPublic('south/height.bin'))) });

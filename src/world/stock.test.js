@@ -10,6 +10,7 @@ import { stock } from './stock.js';
 
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? (s) => ({ width: s.length * 12 }) : String(k).startsWith('create') ? () => ({ addColorStop() {} }) : (t[k] ?? (() => {}))), set: (t, k, v) => ((t[k] = v), true) });
 globalThis.ImageBitmap ??= class {};
+globalThis.Path2D ??= class { constructor() { return new Proxy({}, { get: () => () => {} }); } };
 globalThis.OffscreenCanvas ??= class { getContext() { return ctx; } transferToImageBitmap() { return new ImageBitmap(); } };
 globalThis.fetch = async (url) => new Response(readFileSync(new URL(`../../public${new URL(url, 'http://localhost').pathname}`, import.meta.url)));
 const { work } = await import('./chunk.worker.js'), ask = (m) => new Promise((ok) => work(m, ok));

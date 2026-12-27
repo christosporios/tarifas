@@ -1,6 +1,8 @@
 // Houses that have been measured on photographs, front by front: where the shops, the pillars, the balconies and the walls without windows are. A city keeps them in `portraits` of its ground.js.
 // Everything is in metres. A front is seen from the street: u to the right from its left end, o out of its wall, y up from the pavement.
+import { rnd } from '../../tools/grid.mjs';
 import { stones } from './kerbs.js';
+import { KAFE, PIE, PITA, ROOM } from './rooms.js';
 
 const DOWN = [0, -1, 0], UP = [0, 1, 0], RAW = 200, Q = 1 / 50;
 /** What the wall shader takes instead of throwing dice, in place of the number of a door: see pickLayer in materials.js. */
@@ -187,6 +189,25 @@ export function write(b, want, flat) {
     const [o1, back] = lean === 'cloth' ? on(b.portrait, f, u0, u1, y0, y1) : [o, lean], { at, r } = frames[f], [x, , z] = at((u0 + u1) / 2, o1 - back / 2), [w, h, draw] = pictures[pic];
     flat(want(`${name} ${pic}`, w, h, (g) => within(g, w, h, draw)), x, b.y + (y0 + y1) / 2, z, r, (u1 - u0) / 2, (y1 - y0) / 2, lit || UNLIT, undefined, back);
   }
+}
+const SAME = 6, LOW = 5; // metres: signs nearer to each other are those of one shop, and a board that begins higher up belongs to a firm upstairs
+/** What is written in a picture: it is drawn once on nothing. */
+function words([w, h, draw]) {
+  const said = [], area = () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4), addColorStop() {} });
+  const pen = new Proxy({}, { get: (t, k) => (k === 'fillText' || k === 'strokeText' ? (s) => void said.push(String(s)) : k === 'measureText' ? (s) => ({ width: s.length * 8 }) : k in t ? t[k] : /^(create|get)/.test(String(k)) ? area : () => {}) });
+  draw(pen, w, h);
+  return said;
+}
+const bare = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+/** Who sells what a driver can have at the cab: a shop for each word on its boards that promises some, as `fronts` in chunk.worker.js has the others. A shop with three signs is one. */
+export function sellers(b) {
+  const { frames, boards = [], pictures } = b.portrait, out = [], read = (b.portrait.words ??= {});
+  for (const [f, u0, u1, y0, , , pic] of boards) if (y0 < LOW && u1 - u0 > 1) for (const [sort, room] of [[KAFE, ROOM.cafe], [PITA, ROOM.grill], [PIE, ROOM.bakery]]) {
+    const name = (read[pic] ??= words(pictures[pic])).find((s) => sort.test(bare(s))), { at, n } = frames[f];
+    if (!name || out.some((s) => s.room === room && s.f === f && s.u0 < u1 + SAME && s.u1 > u0 - SAME)) continue;
+    out.push({ f, name, room, u0, u1, n, at: (u, o) => { const [x, , z] = at(u, o); return [x, z]; }, dice: (k) => rnd(b.seed, Math.round(u0 * 10), 60 + k) });
+  }
+  return out;
 }
 /** Light that falls out of its shops. */
 export const glows = (b) => (b.portrait.glows || []).map(([f, u, o, reach, ...colour]) => { const [x, , z] = b.portrait.frames[f].at(u, o); return [x, b.y, z, reach, ...colour]; });

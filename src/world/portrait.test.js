@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { CORNERS, portraitsOf } from '../cities/athens/portraits/index.js';
 import { nth } from './numbers.js';
-import { ashore, build, forced, glows, pose, tend, UNLIT, walls, write } from './portrait.js';
+import { ashore, build, forced, glows, pose, sellers, tend, UNLIT, walls, write } from './portrait.js';
 import { MOVED } from '../cities/athens/portraits/moved.js';
 import { strip } from '../../tools/aside.mjs';
 import { look, noted } from '../../tools/measured.mjs';
@@ -251,4 +251,12 @@ test('a phone paints the signs as small as it shows them, and never more than it
     globalThis.OffscreenCanvas = Real;
     await ask({ type: 'init', height: height(), look: true, squares: 3, fine: true, sheet: [2048, 4096] });
   }
+});
+test('a measured shop sells what its boards say, once for all of them, and not from upstairs', () => {
+  const says = (...lines) => [100, 20, (g) => lines.forEach((s) => g.fillText(s, 0, g.measureText(s).width))];
+  const p = { at: [0, 0], ring: [[20, 0, 1], [0, 0, 1], [0, -10, 0], [20, -10, 0]], frames: { S: { wall: 0 } }, storeys: {}, levels: 3, gf: 4, fh: 3, pictures: { a: says('Γρηγόρης'), b: says('φρέσκα', 'καφές'), c: says('ΣΟΥΒΛΑΚΙΑ'), d: says('ΖΑΧΑΡΟΠΛΑΣΤΕΙΟ') },
+    boards: [['S', 1, 4, 3, 3.6, 0.1, 'a'], ['S', 5, 6.5, 0, 2, 0.1, 'b'], ['S', 1, 8, 7, 8, 0.1, 'c'], ['S', 12, 16, 3, 3.6, 0.1, 'd']] };
+  const b = { rings: [[[20, 0], [0, 0], [0, -10], [20, -10]]], seed: 7 };
+  pose(b, p, 0, 0);
+  assert.deepEqual(sellers(b).map((s) => [s.name, s.u0]), [['Γρηγόρης', 1]]);
 });

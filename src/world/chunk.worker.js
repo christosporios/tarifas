@@ -1091,6 +1091,8 @@ function retire(P, b, { railLayer, railCol, awnLayer, awnCol, none }) {
   });
 }
 
+/** Who has something for a driver in the measured houses, which `fronts` passes by. */
+const measured = (c) => eachBuilding(c).flatMap((b) => (b.portrait ? portrait.sellers(b) : []));
 /** The shops of a block. Those on the map get the bays next to the place where they stand on it, the other shop windows get a trade, the more of them
     the busier the street. `at` finds a place on the wall, u along it and o out of it. */
 function fronts(c, ox, oz) {
@@ -1801,7 +1803,7 @@ function detail(c, i, j) {
     matrix(brackets, n * 16, x, H(ox + x, oz + z) + KERB - less, z, a, 1);
     glows.push(px, H(ox + px, oz + pz), pz, ...WALL_LIGHT);
   });
-  const places = (of) => Float32Array.from(NEW ? of(shops).flatMap(([x, z, ...n]) => [ox + x, oz + z, ...n]) : []);
+  const selling = [...shops, ...measured(c)], places = (of) => Float32Array.from(NEW ? of(selling).flatMap(([x, z, ...n]) => [ox + x, oz + z, ...n]) : []);
   const litter = NEW ? streetLitter(c, ox, oz, P, solid.map((v, k) => v - (k % 3 === 0 ? ox : k % 3 === 1 ? oz : 0)), shops) : null;
   return {
     litter,
@@ -1846,7 +1848,7 @@ export async function work(data, post) {
   if (way !== told) arriving.way = told = way;
   try {
     const c = await load(i, j, from);
-    if (type === 'stock') return post({ i, j, type, from, r: stock(fronts(c, c.ox, c.oz), c.kiosks.map(([x, z]) => [x * Q, z * Q]), c.ox, c.oz) }), void (c.list = null);
+    if (type === 'stock') return post({ i, j, type, from, r: stock([...fronts(c, c.ox, c.oz), ...measured(c)], c.kiosks.map(([x, z]) => [x * Q, z * Q]), c.ox, c.oz) }), void (c.list = null);
     if (type !== 'base') ([c.numbers] = await Promise.all([numbers(fetched, from, i, j), letters])), (c.list = null); // its houses have been read already, without their numbers
     const r = type === 'base' ? base(c, i, j) : detail(c, i, j);
     c.list = null;
