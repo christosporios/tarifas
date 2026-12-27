@@ -4,7 +4,7 @@
 //   wide/x_z      the avenues and through streets, and the longest of the others. With them alone one finds the way almost anywhere
 //   side/x_z      side streets and footpaths
 //   doors/voice   addresses that a passenger with this voice asks for: those that are recorded in it
-//   sights.json   all other places with a name, and who has them recorded, and the churches: needed only once somebody drives
+//   sights.json   all other places with a name, and who has them recorded, the shops that are asked for by their corner, and the churches: needed only once somebody drives
 // Every street, junction and name keeps the number that it has in graph.json, so a page and the city server mean the same one.
 // All but the first have a mark in their name that says what is in them (`put` in the tool): a page of yesterday cannot take a piece of today's map for its own.
 import { gently, inSteps } from '../breathe.js';
@@ -97,7 +97,7 @@ export class Pieces {
   async rest() {
     const { nav } = this, t = await this.get(`sights.${this.index.sights}`);
     names(nav, t.names);
-    (nav.places.landmarks = t.landmarks), (nav.churches = t.churches);
+    (nav.places.landmarks = t.landmarks), (nav.places.errands = t.errands), (nav.churches = t.churches);
   }
 
   /** The pieces that some places need. spots: each { x, z, wide, side } with how many metres around it, and { w, h } if it is no point but a box so many metres to each side. to: the box from the cab

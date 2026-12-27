@@ -99,6 +99,7 @@ const SOUTHWARD = 1 / 12; // one passenger in so many goes to the southern subur
 // For a beginner that would be too long a ride. They get there in steps, each at least STEP metres nearer.
 const OUTSKIRTS = 3000, CORE = 2500, HOMEWARD = [0.4, 0.6, 1], STEP = 600, WORTH = 1500; // WORTH: metres that a ride back has at least
 const NEXT = 1200; // metres: from so near the border they go across it like anywhere else
+const SEASONED = 10, ERRANDS = 1 / 8; // rides before anybody asks for a shop by nothing but its corner, «Στο φαρμακείο, Κυψέλης και Σκύρου», and so many who do from then on: one has to know both streets
 const VOYAGES = 0.4, VOYAGE = [[3000, 5000], [4500, 9000]]; // so many of those at a taxi rank go on a very long ride, and how far: metres as the crow flies, for beginners and for all others
 const TRIES = 6; // destinations looked at for a beginner
 const FAR = [2300, 3300]; // metres as the crow flies: such a ride is mostly three to five kilometres by road (of longer ones beginners finished one in three). Never the first ride of all
@@ -156,6 +157,7 @@ export class Fares {
   reset() {
     this.money = this.done = this.good = 0;
     this.stars = [];
+    this.bound = null; // it was meant for a driver who knows more
     this.talk.forget();
     this.rare.forget();
     bought.clear();
@@ -535,6 +537,11 @@ export class Fares {
         return { ...mk(x, z, i, name, en || name, 60, [asksPlace(name, street(st)[0]), `${en || name} (${what}), please. It's on ${st[1] || st[0]}.`]), seen: name, ...(clips && { clip: [voice, ...clips[voice]] }) };
       }, 4];
     };
+    // to a shop, by its corner
+    const errand = () => {
+      const all = (P.errands || []).filter((f) => f[7] === voice && ok(f[2], f[3], f[4]));
+      return [this.seldom(all, all, (f) => f[0]), ([el, en, x, z, i, px, pz, who, ask, ...clip]) => ({ ...mk(x, z, i, el, en, 40, [ask, asksEn(en)], px, pz), seen: el, clip: [who, ...clip] }), 2];
+    };
     const address = (all, max) => {
       for (let k = 0; k < 400 && all?.length; k++) {
         const a = pick(all);
@@ -555,7 +562,7 @@ export class Fares {
     const home = this.done > 0 && middle(car) > OUTSKIRTS && Math.random() < HOMEWARD[Math.min(this.outside, HOMEWARD.length - 1)];
     const long = ROADS.south && nav.towns && !here && r && Math.random() < SOUTHWARD;
     const out = Math.random() < outward.share;
-    for (const f of [haunt, ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near
+    for (const f of [haunt, ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < ERRANDS ? [errand] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near
       const [l, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [];
       if (!l?.length) continue;
       const some = !r && (f === famous || f === back) ? [...l].sort(() => Math.random() - 0.5).slice(0, TRIES) : [pick(l)];
