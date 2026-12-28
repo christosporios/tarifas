@@ -4,6 +4,7 @@ import { hand } from '../cab/gears.js';
 import { driver } from '../game/driver.js';
 import { el, keyList } from './bits.js';
 import { plainOne, ticket } from './pay.js';
+import { speed } from './speed.js';
 import { HOW, wheel } from './wheel.js';
 import { CAN, turn, whole } from './whole.js';
 
@@ -56,9 +57,9 @@ export class Options {
   /** sheets: where it opens (sheet.js), out of the button `from`. street: what there is only at the wheel (game/shop.js), or nothing on the first page: can: what the server says to whoever could have a pass, shop(from): the page about it, career(from): what they have done so far, news(from): what is new, unread: and they have not read it, top(from): the leaderboard, once the city has said who is on it, home(): back to the first page. */
   show(sheets, from, street, move = street?.move) {
     const { hud } = this, e = sheets.show('options', from, `<div class="page"><h2>${street ? 'Μενού' : 'Ρυθμίσεις'}</h2></div>`), page = e.querySelector('.page');
-    const full = CAN && { name: 'Πλήρης οθόνη', key: 'U', now: whole, turn: () => (hud.onUse?.('full screen'), void turn()) };
+    const full = CAN && { name: 'Πλήρης οθόνη', key: 'U', now: whole, turn: () => (hud.onUse?.('full screen'), void turn()) }, fast = { name: 'Ταχύτητα στην οθόνη', now: () => speed.on, turn: () => (speed.on = !speed.on) };
     const tell = () => (graphics.isConnected && hud.graphics.tell(graphics), all.forEach((b) => b.tell()));
-    const graphics = hud.graphics.part(!!street, () => sheets.back()), all = [full, ...(street ? this.switches() : [])].filter(Boolean).map((s) => toggle(s, tell)), [shift, by] = gears(hud, tell), { pad } = hud;
+    const graphics = hud.graphics.part(!!street, () => sheets.back()), all = [full, fast, ...(street ? this.switches() : [])].filter(Boolean).map((s) => toggle(s, tell)), [shift, by] = gears(hud, tell), { pad } = hud;
     page.append(graphics, ...all, shift, ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : []), ...(street?.career ? [leads('Η καριέρα σας', street.career)] : []), ...(street?.top ? [leads('Κατάταξη', street.top)] : []), ...(street ? [this.news(street)] : []), leads('Συνέχεια σε άλλη συσκευή', move), who(hud));
     if (street) this.road(e, page, street);
     all.push(by);
