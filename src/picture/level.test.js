@@ -57,30 +57,10 @@ test('every machine begins with all of it, and goes without what it lost its gra
     kept = { 'tarifas-elder': String(Date.now()) };
     assert.deepEqual((await opens()).without, ['plates'], 'the mark of the evening of 25 Dec 2026');
 
-    kept = {}; // for now older iPhones begin without
-    const now = async (userAgent, what) => (await opens('', { userAgent, ...what })).without.length;
-    for (const old of ['CPU iPhone OS 17_6 like Mac OS X CriOS/148.0', 'CPU iPhone OS 18_7 like Mac OS X Version/26.4', 'CPU iPhone OS 26_6 like Mac OS X CriOS/159.0']) assert.equal(await now(old), 2, old);
-    assert.equal(await now('Macintosh; Intel Mac OS X 10_15_7 Version/26.0', { platform: 'MacIntel' }), 2, 'an iPad');
-    assert.equal(await now('CPU iPhone OS 27_2 like Mac OS X CriOS/159.0'), 0);
-    assert.equal(await now('Linux; Android 14 Chrome/159.0', { vendor: 'Google Inc.', platform: 'Linux armv8l' }), 0);
-    assert.deepEqual((await opens('&without=', { userAgent: 'CPU iPhone OS 17_6' })).without, []);
-
-    kept = {}; // and earn them one at a time, by driving
-    const old = (search) => opens(search, { userAgent: 'CPU iPhone OS 26_6 like Mac OS X CriOS/159.0' });
-    p = await old();
-    assert.deepEqual([p.without, p.earn()], [['plates', 'hands'], 'plates']);
-    p = await old();
-    assert.deepEqual([p.without, p.earn()], [['hands'], 'hands']);
-    p = await old();
-    assert.deepEqual([p.without, p.earn(), p.shed(true)], [[], undefined, 'hands'], 'the one that came last is to blame');
-    p = await old();
-    assert.deepEqual([p.without, p.earn(), p.shed(true)], [['hands'], undefined, 'plates'], 'what it lost its graphics with is not tried again');
-    assert.deepEqual([(await old()).without, (await opens()).earn()], [['plates', 'hands'], undefined], 'everybody else began with all of it');
-    later(31);
-    assert.deepEqual((await old()).without, [], 'after a month');
-
     kept = {};
-    await opens(); // with the newest system again
+    for (const old of ['CPU iPhone OS 16_7 like Mac OS X CriOS/148.0', 'CPU iPhone OS 18_7 like Mac OS X Version/26.4']) assert.deepEqual((await opens('', { userAgent: old })).without, [], 'however old it is');
+
+    await opens();
     p = await import('../level.js?lowest');
     p.BELOW[p.LEVEL] = undefined;
     assert.equal(p.shed(false), 'plates', 'where there is no lower level a part goes, however late it was');

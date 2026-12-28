@@ -41,7 +41,7 @@ import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas } from './ui/atlas.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -1188,10 +1188,7 @@ function tick(dt, now, real = dt) {
     stats.calls += (renderer.info.render.calls - stats.calls) * 0.05;
     stats.triangles += (renderer.info.render.triangles / 1000 - stats.triangles) * 0.05;
   }
-  if (wasReady && (seen += dt) >= PROVED && seen - dt < PROVED) {
-    const back = earn();
-    if (back) record.note('earns', { back });
-  }
+  if (wasReady) seen += dt;
   if (playing && Math.abs(car.v) < 0.05) view.eyes?.check(renderer, now);
 }
 await breathe();
