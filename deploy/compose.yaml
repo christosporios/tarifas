@@ -11,7 +11,8 @@ x-app: &app
 x-web: &web
   <<: *app
   image: tarifas:${WEB:-none}
-  environment: { <<: *env, CITY_URL: "http://caddy:5181" } # Caddy knows which city is online
+  environment: { <<: *env, CITY_URL: "http://caddy:5181", FILMS: /films } # Caddy knows which city is online
+  volumes: ["films:/films"] # blue and green have the same one, so a new version loses none. No copy is made of it, on purpose
   command: node_modules/.bin/next start -H 0.0.0.0 -p 5180
   cpu_shares: 512 # until up.sh sends people to it: see `city`
   # Each look starts a whole Node, and only up.sh waits for the answer. So every 5 seconds (what Docker does during start_period) until it is healthy, and hardly ever from then on
@@ -65,4 +66,4 @@ services:
     command: tcp-listen:5432,fork,reuseaddr tcp:db:5432
     ports: ["${NEAR:-127.0.0.1}:5432:5432"]
     logging: *logging
-volumes: { db: {}, caddy: {} }
+volumes: { db: {}, caddy: {}, films: {} }

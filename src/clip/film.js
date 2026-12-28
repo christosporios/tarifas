@@ -4,7 +4,7 @@ import { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, Encode
 import { breathe } from '../breathe.js';
 import { Springs } from '../cab/springs.js';
 import { FPS } from './able.js';
-import { LOOKS, Road, lips } from './plan.js';
+import { LOOKS, Road, best, lips } from './plan.js';
 import { Paint, letters } from './paint.js';
 import { Route } from './route.js';
 
@@ -14,6 +14,7 @@ const AIM = 22; // milliseconds that the card may take for a picture of the stre
 const COARSER = [0.85, 0.7]; // how finely the street is drawn where even the smallest film takes longer
 const LETS_GO = 100; // milliseconds in which the card gives back what is no longer needed: an iPhone does that behind our back
 const TURNS = 6; // pictures until the mirror and all the shadows have had their turn (view.js)
+const STILL = 720; // how wide the picture is that stands for the film
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /** The same cab for the camera. Ours stays where it is. */
@@ -24,14 +25,15 @@ function double(car) {
 /**
  * The pictures of a film. set: the game's (main.js). film: see plan.js. clip: { road, way, mark, paper, who, mood, meter }. sizes: for the encoder, the largest first (able.js).
  * show(canvas) gets the canvas it is painted on, done(share) hears how far it is. rest: { on, over() }: once it is on, the game gets its cab back after the picture that is being drawn, and the film goes on
- * from there when over() is. Returns { packets, config, ms, ... }: config is the size that was taken, and ms is without the rests.
+ * from there when over() is. Returns { packets, config, ms, still, ... }: config is the size that was taken, ms is without the rests, and still will be one picture of it as a JPEG, or null.
  */
 export async function shoot(set, film, clip, { sizes, show, done, rest, signal }) {
   const { view, people, city, cabin, weather, sky, U } = set, { camera } = view, FINE = view.q.film ?? 1, passenger = people.passenger, gl = view.renderer.getContext();
   let from = performance.now(), there = false;
   const road = new Road(clip.road), open = lips(film), cab = double(set.car), page = document.createElement('canvas');
   const { nav, pieces } = set.fares.g, route = film.map !== null && new Route(clip), packets = [];
-  let broken = null, clock = from, shot = null, talks = null, waited = 0;
+  const small = document.createElement('canvas');
+  let still = null, broken = null, clock = from, shot = null, talks = null, waited = 0;
   const video = new VideoEncoder({ output: (chunk, meta) => packets.push([EncodedPacket.fromEncodedChunk(chunk), meta]), error: (e) => (broken = e) });
   const check = () => {
     signal.throwIfAborted();
@@ -176,6 +178,10 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
         if (route && !paint.map) paint.unfold(route, nav, (await Promise.race([streets, nap(LOADS)]))?.[1]?.SEA);
       }
       paint.over(g, t, film);
+      if (!still && t >= best(film)) {
+        Object.assign(small, { width: STILL, height: (STILL * 16) / 9 }).getContext('2d').drawImage(page, 0, 0, small.width, small.height);
+        still = new Promise((ok) => small.toBlob(ok, 'image/jpeg', 0.85));
+      }
       const frame = new VideoFrame(page, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       video.encode(frame, { keyFrame: i % KEY === 0 });
       frame.close();
@@ -188,7 +194,7 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
     }
     await Promise.race([video.flush(), new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason), { once: true }))]);
     check();
-    return { packets, config, fine, each: Math.round(each), waited: Math.round(waited), ms: Math.round(performance.now() - from), pictures: Math.round(film.secs * FPS), bare: paint.bare };
+    return { packets, config, still, fine, each: Math.round(each), waited: Math.round(waited), ms: Math.round(performance.now() - from), pictures: Math.round(film.secs * FPS), bare: paint.bare };
   } finally {
     if (video.state !== 'closed') video.close();
     leave();

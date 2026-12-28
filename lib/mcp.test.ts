@@ -663,6 +663,7 @@ test('a story is deleted with its whole ride', async () => {
   await good('delete_item', { what: 'story', id: ride(1) });
   await bad('delete_item', { what: 'story', id: ride(1) }, /Δεν υπάρχει/);
   await bad('delete_item', { what: 'story', id: 'nothing' }, /Δεν υπάρχει/);
+  await bad('delete_item', { what: 'film', id: 'abcd23456' }, /Δεν υπάρχει βίντεο/), await bad('delete_item', { what: 'film', id: 'nothing' }, /δεν είναι σύνδεσμος/); // lib/films.test.ts has the rest
   assert.equal((await good('list_stories')).from_players.length, 2);
 });
 test('no secret comes out, what was changed is written down without what was sent, and every tool was tried', async () => {

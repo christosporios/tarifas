@@ -4,7 +4,7 @@ import { test } from 'node:test';
 globalThis.location = new URL('http://localhost/?q=phone');
 globalThis.document = { createElement: () => ({ getContext: () => null }) };
 globalThis.innerWidth = 390, (globalThis.innerHeight = 844), (globalThis.matchMedia = () => ({ matches: false }));
-const { Road, around, lips, metres, pieces, plan } = await import('./plan.js'), { FPS } = await import('./able.js');
+const { Road, around, best, lips, metres, pieces, plan } = await import('./plan.js'), { FPS } = await import('./able.js');
 
 const p = (duration, text = 'Και τι έγινε;') => ({ who: 'p', text, gap: 0, sound: [{ duration, sampleRate: 1000, getChannelData: () => new Float32Array(duration * 1000).map((_, i) => Math.sin(i) * (i < 500 ? 0.4 : 0.02)) }] }), d = (secs, text = 'Τίποτα.') => ({ who: 'd', text, gap: 0, sound: [new Int16Array(secs * 16000)] });
 const drive = (secs, v = 10) => Array.from({ length: secs * 10 + 1 }, (_, i) => ({ t: i / 10, time: i / 10, x: i * 0.1 * v, z: 0, h: 0, v, steer: 0, accel: 0, lateral: 0, travel: i * 0.1 * v, rpm: 1, gear: 2, deck: i / 10, cars: [], moves: new Float32Array() }));
@@ -15,6 +15,11 @@ test('the driver looks at whoever speaks, and ahead while they speak themselves'
   assert.equal(f.shots[0].from, 0);
   assert.ok(f.shots.every((s, i) => !i || s.from > f.shots[i - 1].from + 1));
   assert.ok(f.paper > f.says.at(-1).to && f.end > f.paper && f.secs > f.end);
+});
+test('the picture that stands for a film shows the passenger speaking, or the way when nobody speaks', () => {
+  const f = plan({ lines: [p(1), d(9), p(3)], road: drive(40) }), at = best(f), silent = plan({ flat: true, road: drive(1) });
+  assert.ok(at > f.says[2].from && at < f.says[2].to && f.shots.findLast((s) => s.from <= at).is === 'face');
+  assert.ok(best(silent) < silent.paper && best(silent) > silent.map);
 });
 test('the cab arrives with the last word, and on a short road the talk ends standing', () => {
   const long = plan({ lines: [p(3), d(4)], road: drive(40) }), short = plan({ lines: [p(3), d(9), p(9)], road: drive(6) });

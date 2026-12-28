@@ -8,6 +8,7 @@ import { erase } from '../../actions';
 import { Head } from '../head';
 import { Who } from '../player';
 import { Only } from '../only';
+import { TakeDown } from './film';
 import { Sure } from './sure';
 
 export const metadata: Metadata = { title: 'Ιστορίες' };
@@ -55,6 +56,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/stories'>
           </details>
         ))}
       </section>}
+      {!page && <Only><TakeDown /></Only>}
       {(page > 0 || further) && <nav className="pick">{page > 0 && <Link href={to({ page: page > 1 ? String(page - 1) : '' })}>Προηγούμενες</Link>}{further && <Link href={to({ page: String(page + 1) })}>Επόμενες</Link>}</nav>}
     </>
   );

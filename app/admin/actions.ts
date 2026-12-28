@@ -13,7 +13,7 @@ import { allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropFilm as takeFilm, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
 import { type Plan, again, setPrices } from '@/lib/prices';
@@ -131,6 +131,11 @@ export async function erase(f: FormData) {
   await requireAdmin();
   await eraseRide(text(f, 'id'));
   revalidatePath('/admin/stories');
+}
+
+export async function dropFilm(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  return takeFilm(text(f, 'link'));
 }
 
 export async function giveCodes(_: Told, f: FormData): Promise<Told & { codes?: string[] }> {

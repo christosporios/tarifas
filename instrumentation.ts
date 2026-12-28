@@ -5,6 +5,7 @@ export async function register() {
   (await import('./lib/dry')).keepUp();
   (await import('./lib/refunds')).keepUp();
   (await import('./lib/rebates')).keepUp();
+  (await import('./lib/films')).keepUp();
   // another password in /admin, and what Claude was let in with is over, also if nobody asks
   await (await import('./lib/connect')).tidy().catch((e) => console.warn('[connect]', (e as Error).message));
 }

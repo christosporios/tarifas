@@ -487,6 +487,19 @@ On the droplet, as root:
 
 **What can still interrupt somebody:** a new version of Caddy or Postgres, and a new `SITE_HOST`, restart those two. A crash is a crash: the city comes back within seconds, by tickets. A page that was opened two versions ago gets the big pieces of the city (`public/map/c`) as they are today, and after a day it no longer finds its code. And should the droplet have to build a version itself (see «Tests»), that takes both processors for a while. What is online goes before it (`--cpu-shares` in `deploy/up.sh`), but some pages then load slower, or stand still. Whoever connects in the very few milliseconds in which Caddy reads its configuration again may have to try twice.
 
+## Films behind a link
+
+The film of a ride is made in the browser of its driver, and stays there. Only when they ask for a link does it come here: to `/r/<code>/film.mp4`, with a still picture in front, and from then on the page of that receipt shows it (`lib/films.ts`).
+
+- **Where:** the volume `films` of Docker (`/films` in both webs, and in nothing else), made by the first deploy that has it. Compose says so in `FILMS`. Not in the database, and in no copy of it: a film is to be gone once we have said so, and whoever restores the database gets none back. One whose ride is not in the restored copy is deleted.
+- **For how long:** 30 days (`DAYS`). From then on nobody sees it, and the web that runs deletes it within the hour (`keepUp`). It goes at once when its driver takes it back, deletes all that we have about them, or an admin deletes the ride.
+- **How much:** 20 GB in all (`MOST.all`): then the oldest go, before their 30 days. One film has at most 64 MB, a player may send 20 a day and an address 300. With less than 10 GB free on the disk none is taken, because `keep` in `deploy/up.sh` needs that room.
+- **Through Caddy** `film.mp4` may be 70 MB, and everything else as little as before. It is written down as it comes, and never as a whole in memory.
+- **Taking one down:** «Κουβέντες» in the panel, at the foot of the page, or `delete_item` with `film`. It cannot come back under that link.
+- **`up.sh back`** to a version from before all this shows the receipt alone, and deletes nothing until the next version is online.
+
+    docker run --rm -v tarifas_films:/films alpine du -sh /films
+
 ## Tests
 
 `.github/workflows/tests.yml` runs all of `npm test`, `npm run names` (does `src/`, whose types nobody checks, use a name that does not exist?) and a full build for every pull request, and once more for what came out of the merge. The build checks the types as well; at home `npm run types` does that in two seconds. It takes some four minutes, and `passed` sums it up. The droplet waits for it (`tested` in `deploy/up.sh`): one whose tests failed does not go online, and the version before goes on. If GitHub does not say anything for ten minutes it goes online without.
@@ -503,7 +516,7 @@ On the droplet, as root:
 
 Every night from 5:20 on `deploy/backup.sh` sends a copy to a bucket at DigitalOcean Spaces, in another city than the droplet. It then fetches it back, puts it into an empty Postgres and counts the rows of every table: only then it counts. One that failed is tried again every hour. The last 30 stay. `get_server` says when the last good one was, and both it and `get_city` speak up when that is more than 36 hours ago.
 
-- **Without** the diary of every visit (`logs`), the recordings of the passengers (`spoken`, which are made again by themselves, for some credits at ElevenLabs), `box`, and what drivers said on the radio (`talks`), which is deleted after 48 hours, with its recordings (`tapes`) and what is kept of both for the police (`held`, `held_lines`). What is left is a few MB.
+- **Without** the diary of every visit (`logs`), the recordings of the passengers (`spoken`, which are made again by themselves, for some credits at ElevenLabs), `box`, the films behind a link (they are files, see «Films behind a link»), and what drivers said on the radio (`talks`), which is deleted after 48 hours, with its recordings (`tapes`) and what is kept of both for the police (`held`, `held_lines`). What is left is a few MB.
 - **The key to the bucket** is in `/srv/backup/env`, which only `backup.sh` reads. Web and city know nothing of it.
 - **Back to an earlier day:** `/srv/game/deploy/backup.sh restore 2026-12-25`, or without a day for the last one. It fetches the copy, puts it next to the database, stops every web server and city on this machine for a few seconds, and the door to the database for the cities on other machines, and changes one for the other. What was there before is then `tarifas_before`. A city on another machine goes on meanwhile and still knows the players of before: start it again there afterwards (`docker restart` with its container). The script names them.
 - **If the droplet is gone:** a new one with `deploy/first-boot.sh` as its user data, its key for reading the repository at GitHub, `/srv/env` and `/srv/backup/env` as they were, and the A records to the new address. Once the game is online: `backup.sh restore`. `/srv/env` is in none of the copies, because it has all the passwords. Keep it in a safe place: with another `SESSION_SECRET` nobody's cookie is known any more, and whoever has a pass has to type in the code again.

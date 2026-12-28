@@ -628,7 +628,7 @@ async function send(paper) {
   const note = (what, more) => record.note(what, more), film = clip && (await comes(filmPage, end)), kit = film || (await comes(sharePage, end));
   if (fares.slip !== slip) return; // it took so long that they are on their way: once it came two minutes later, in the middle of a ride
   if (!kit) return hud.toast('Δεν έγινε. Δοκιμάστε ξανά σε λίγο.');
-  if (!hud.card) return film ? film.page(set, clip, { note, paper: () => send(true) }) : kit.receipt(hud, slip, note);
+  if (!hud.card) return film ? film.page(set, clip, { note, slip, paper: () => send(true) }) : kit.receipt(hud, slip, note);
 }
 const PATIENT = 12e3; // milliseconds that the code of those pages may take once somebody has pressed
 const filmPage = () => import('./clip/page.js'), sharePage = () => import('./ui/share.js');
