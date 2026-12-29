@@ -1,6 +1,6 @@
 // How our own apps do, by version: from what they note about themselves (src/native.js, docs/apps.md). A browser is not in here, that is lib/smooth.ts.
 import { type SQL, sql } from 'drizzle-orm';
-import { APPS } from '../src/apps.js';
+import { APPS, older } from '../src/apps.js';
 import { rows } from './db';
 
 export const FEW = 25; // pictures a second: a half minute with fewer counts as slow
@@ -70,4 +70,35 @@ export async function choices(days: number): Promise<Choices> {
     app, versions: [...new Set(all.map((r) => r.version))].sort(later),
     models: [...Map.groupBy(all.filter((r) => r.model), (r) => r.model!)].map(([model, l]) => ({ model, visits: l.reduce((n, r) => n + r.visits, 0) })).sort((a, b) => b.visits - a.visits || a.model.localeCompare(b.model)),
   }));
+}
+
+type On = { version: string; day: number; week: number };
+/** How far the newest version of an app has got. day, week: players of the last 24 hours and 7 days, by the version that each had the last time. days: since it was named, how many played on each and how many of them with it. saw, pressed: people who were told in an older one that it is there, and who pressed the button. */
+export type Spread = { app: string; version: string; on: On[]; day: number; week: number; newDay: number; newWeek: number; days: { day: string; players: number; new: number }[]; saw: number; pressed: number };
+const LONG = 30; // days of the curve
+/** Whose visit it was. Before a first shift the server does not know. */
+const WHO = sql`(select min(player_id::text) from sessions s where s.visit = a.visit)`;
+/** Which version players had the last time, in the last 7 days. */
+export const had = () => rows<On & { app: string }>(sql`
+  with l as (select distinct on (app, who) app, version, at from (select app, version, at, ${WHO} as who from apps a where at > now() - interval '7 days') a where who is not null order by app, who, at desc)
+  select app, version, count(*) filter (where at > now() - interval '1 day')::int as day, count(*)::int as week from l group by 1, 2`);
+/** out: the newest of each, from lib/releases.ts. */
+export async function reached(out: { app: string; version: string; since: number }[]): Promise<Spread[]> {
+  const [last, days, told] = await Promise.all([
+    had(),
+    rows<{ app: string; day: string; version: string; n: number }>(sql`
+      with l as (select distinct on (app, who, day) app, version, day from (select app, version, at, to_char(at at time zone 'Europe/Athens', 'YYYY-MM-DD') as day, ${WHO} as who from apps a where at > now() - ${LONG}::int * interval '1 day') a where who is not null order by app, who, day, at desc)
+      select app, day, version, count(*)::int as n from l group by 1, 2, 3 order by day`),
+    rows<{ app: string; to: string; saw: number; pressed: number }>(sql`
+      select app, m ->> 'to' as to, count(distinct who)::int as saw, count(distinct who) filter (where m -> 'opened' = 'true')::int as pressed
+      from (select a.app, a.m, coalesce(${WHO}, a.visit::text) as who from ${notes(sql`true`, sql`e ->> 1 = 'newer'`)} a) n group by 1, 2`),
+  ]);
+  return out.map(({ app, version, since }) => {
+    const on = last.filter((r) => r.app === app).map(({ version, day, week }) => ({ version, day, week })).sort((a, b) => later(a.version, b.version)), has = (v: string) => v === version || older(version, v); // whoever makes it has the next one already
+    const sum = (list: On[], k: 'day' | 'week') => list.reduce((n, r) => n + r[k], 0), mine = on.filter((r) => has(r.version)), first = new Date(since).toLocaleDateString('sv', { timeZone: 'Europe/Athens' }), t = told.find((r) => r.app === app && r.to === version);
+    return {
+      app, version, on, day: sum(on, 'day'), week: sum(on, 'week'), newDay: sum(mine, 'day'), newWeek: sum(mine, 'week'), saw: t?.saw || 0, pressed: t?.pressed || 0,
+      days: [...Map.groupBy(days.filter((r) => r.app === app && r.day >= first), (r) => r.day)].map(([day, l]) => ({ day, players: l.reduce((n, r) => n + r.n, 0), new: l.reduce((n, r) => n + (has(r.version) ? r.n : 0), 0) })),
+    };
+  });
 }

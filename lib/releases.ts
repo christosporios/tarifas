@@ -3,6 +3,7 @@
 import { desc } from 'drizzle-orm';
 import { releases } from '../db/schema';
 import { APPS, NAMES, NEWS, VERSION, older, secure } from '../src/apps.js';
+import { had } from './apps';
 import { db } from './db';
 import { handy } from './handy';
 
@@ -46,7 +47,10 @@ export async function bringOut(app: App, change: Partial<Release>, sure = false)
   if (to.lowest && older(to.version, to.lowest)) return { error: `Έτσι δεν θα έπαιζε κανείς: η ${to.lowest} είναι νεότερη από την ${to.version} που κατεβαίνει.` };
   if (to.unchecked && app !== 'mac') return { error: 'Μόνο στο Mac χρειάζεται να πούμε ότι δεν την έχει ελέγξει η Apple.' };
   if (was && (['version', 'url', 'news', 'lowest', 'unchecked'] as const).every((k) => was[k] === to[k])) return { ok: 'Δεν άλλαξε τίποτα.' };
-  if (to.lowest && (!was?.lowest || older(was.lowest, to.lowest)) && !sure) return { error: `Όποιος έχει ${name} παλιότερο από ${to.lowest} δεν θα παίζει μέχρι να κατεβάσει το νέο. Αν το θέλετε, επιβεβαιώστε το.` };
+  if (to.lowest && (!was?.lowest || older(was.lowest, to.lowest)) && !sure) {
+    const out = (await had()).reduce((n, r) => n + (r.app === app && older(r.version, to.lowest) ? r.week : 0), 0);
+    return { error: `Όποιος έχει ${name} παλιότερο από ${to.lowest} δεν θα παίζει μέχρι να κατεβάσει το νέο. Τις τελευταίες 7 μέρες ήταν ${out === 1 ? '1 παίκτης' : `${out} παίκτες`}. Αν το θέλετε, επιβεβαιώστε το.` };
+  }
   await (await db()).insert(releases).values({ app, ...to });
   return { ok: was && older(to.version, was.version) ? `Αποθηκεύτηκε. Η ${to.version} είναι παλιότερη από την ${was.version}: όποιος έχει ήδη εκείνη δεν βλέπει τίποτα.` : 'Αποθηκεύτηκε.' };
 }

@@ -3,13 +3,14 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { requireReader } from '@/lib/admin';
 import { type Crash, FEW, type Version } from '@/lib/apps';
+import { NAMES } from '@/src/apps.js';
 import { Back, Head } from '../../head';
 import { chosen, natives } from '../../kept';
 import { CLOCK, SPANS, at, long, n1, pick } from '../../say';
 import { tabs } from '../tabs';
 
 export const metadata: Metadata = { title: 'Εφαρμογές' };
-const NAME: Record<string, string> = { ios: 'iPhone', mac: 'Mac', windows: 'Windows', linux: 'Linux', android: 'Android' };
+const NAME: Record<string, string> = NAMES;
 const KIND: Record<string, string> = { signal: 'Σήμα του συστήματος', exception: 'Εξαίρεση', panic: 'Panic', memory: 'Την έκλεισε το σύστημα για τη μνήμη', hang: 'Κόλλησε', gpu: 'Χάθηκε η κάρτα γραφικών', js: 'Σφάλμα στην JavaScript', other: 'Άλλο' };
 const ROUTE: Record<string, string> = { speaker: 'Ηχείο', builtin: 'Ακουστικό της συσκευής', wired: 'Με καλώδιο', bluetooth: 'Bluetooth', other: 'Άλλο' };
 const LEAST = 1; // hour: with less than that, crashes in 100 hours say nothing
@@ -77,7 +78,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/a
           <button>Δείξε</button>
         </form>
         <section>
-          <header><h2>Εκδόσεις</h2><span className="soft">από κάθε μισό λεπτό οδήγησης, το μεσαίο</span></header>
+          <header><h2>Εκδόσεις</h2><span className="soft">από κάθε μισό λεπτό οδήγησης, το μεσαίο. <Link href="/admin/updates/apps">Ποια είναι η νεότερη</Link></span></header>
           <div className="wide"><table className="apps">
             <thead><tr><th>Έκδοση</th><th className="n">Παίκτες</th><th className="n">Ώρες</th><th className="n">Καρέ το δευτ.</th><th className="n">Αργό άκρο</th><th className="n">Κάτω από {FEW}</th><th className="n">Μνήμη</th><th className="n">Ζεστή</th><th className="n">Ασύρματος</th><th className="n">Έκλεισαν απότομα</th></tr></thead>
             <tbody>{now.versions.map((v) => <tr key={`${v.app} ${v.version}`}>

@@ -26,7 +26,7 @@ import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from 
 import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
 import { type Away, LONG_RIDE, RINGS, afar } from './afar';
-import { FEW as SLOWER, HOT, apps, choices } from './apps';
+import { FEW as SLOWER, HOT, apps, choices, reached } from './apps';
 import { HOT as CAUGHT, sharing } from './bans';
 import { db, rows } from './db';
 import { DOORS, doors } from './doors';
@@ -1116,11 +1116,14 @@ export const TOOLS: Record<string, Tool> = {
   }),
   get_app_releases: tool({
     title: 'Versions of our own apps', reads: true,
-    about: `The newest version of each of our own apps for computers and phones, where it is to be downloaded, what is said to be new in it, and the lowest version that may still play. An app that is older says so to its player, on the first page and after a ride, with a button to download it, once a day at most; one below the lowest shows that and nothing else. ${HOME}/app offers the same files. set_app_release changes it.`,
+    about: `The newest version of each of our own apps for computers and phones, where it is to be downloaded, what is said to be new in it, and the lowest version that may still play. An app that is older says so to its player, on the first page and after a ride, with a button to download it, once a day at most; one below the lowest shows that and nothing else. How far each has got, except among those who have switched the notes off: players of the last 24 hours and 7 days by version, by_day since it was named, and how many people were told of it in an older one and pressed the button. ${HOME}/app offers the same files. set_app_release changes it.`,
     takes: z.strictObject({}),
     async run() {
-      const all = await said(), row = ({ app, version, url, news, lowest, unchecked }: (typeof all)[number]) => ({ app, version, url, ...(news && { news }), ...(lowest && { lowest }), ...(unchecked && { unchecked }) });
-      return { newest: releasedNow(all).map((r) => ({ ...row(r), since: when(r.since) })), not_out_yet: APPS.filter((a) => !all.some((r) => r.app === a)), history: all.slice(0, 50).map((r) => ({ at: when(r.at), ...row(r) })) };
+      const all = await said(), out = releasedNow(all), far = await reached(out), part = (n: number, of: number) => (of ? n1((n / of) * 100) : null), row = ({ app, version, url, news, lowest, unchecked }: (typeof all)[number]) => ({ app, version, url, ...(news && { news }), ...(lowest && { lowest }), ...(unchecked && { unchecked }) });
+      return { newest: out.map((r, i) => {
+          const f = far[i];
+          return { ...row(r), since: when(r.since), players_24_hours: f.day, on_the_newest_24_hours_percent: part(f.newDay, f.day), players_7_days: f.week, on_the_newest_7_days_percent: part(f.newWeek, f.week), were_told: f.saw, pressed_the_button: f.pressed, by_version: { columns: ['version', 'players_24_hours', 'players_7_days'], rows: f.on.map((v) => [v.version, v.day, v.week]) }, by_day: { columns: ['day', 'players', 'on_the_newest'], rows: f.days.map((d) => [d.day, d.players, d.new]) } };
+        }), not_out_yet: APPS.filter((a) => !all.some((r) => r.app === a)), history: all.slice(0, 50).map((r) => ({ at: when(r.at), ...row(r) })) };
     },
   }),
   set_app_release: tool({

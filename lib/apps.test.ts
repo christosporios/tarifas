@@ -6,7 +6,7 @@ import type { Note } from '../db/schema';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', APP_SECRET: 'x'.repeat(40) });
-const { apps: table, logs, players, sessions } = await import('../db/schema'), { apps, choices } = await import('./apps'), { Log, keep } = await import('./log'), { forget, unlog, unvisit } = await import('./play'), { smooth } = await import('./smooth'), { rows } = await import('./db');
+const { apps: table, logs, players, sessions } = await import('../db/schema'), { apps, choices, had, reached } = await import('./apps'), { bringOut } = await import('./releases'), { Log, keep } = await import('./log'), { forget, unlog, unvisit } = await import('./play'), { smooth } = await import('./smooth'), { rows } = await import('./db');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, from = new Headers({ 'x-forwarded-for': '1.2.3.4' });
 const told = (visit: string, items: unknown, player: string | null = null) => keep(Log.parse({ visit, items }), from, player);
 const app = (more: object) => [0, 'app', { app: 'ios', version: '1.0', build: '1', model: 'iPhone17,1', system: 'iOS 27.2', ...more }], half = (more: object) => [30, 'app half', { secs: 30, fps: 60, ms: 16.7, end: 20, ...more }], air = (ms: number, more = {}) => [40, 'app air', { ms, route: 'speaker', gaps: 0, ...more }];
@@ -38,14 +38,14 @@ test('by version, the newest first: who, how long, how smooth, how hot, and the 
   assert.deepEqual(routes.map((r) => [r.route, r.uses, r.air]), [['speaker', 2, 150], ['bluetooth', 1, 300]]);
 });
 test('only the app, the version and the device that were asked for, and a crash belongs to the version that crashed', async () => {
-  assert.deepEqual((await apps(7)).versions.map((v) => `${v.app} ${v.version} ${v.crashes}`), ['ios 1.10 1', 'ios 1.0 1', 'android 1.2 0', 'android 1.1 1']);
+  assert.deepEqual((await apps(7)).versions.map((v) => `${v.app} ${v.version} ${v.crashes}`), ['android 1.2 0', 'android 1.1 1', 'ios 1.10 1', 'ios 1.0 1']);
   const old = await apps(7, 'ios', '1.0'), [c] = old.crashes;
   assert.deepEqual([old.versions.length, old.versions[0].crashes, old.crashes.length, c.times, c.versions, c.builds, c.name, c.place, c.frames.length, c.ran], [1, 1, 1, 1, ['1.0'], ['1'], 'SIGSEGV', 'tarifas+0x1', 2, 60]);
   const [both] = (await apps(7, 'ios')).crashes;
   assert.deepEqual([both.times, both.players, both.versions], [2, 2, ['1.10', '1.0']]);
   assert.deepEqual((await apps(7, undefined, undefined, 'SM-S918B')).versions.map((v) => v.app), ['android', 'android']);
   assert.deepEqual(await apps(7, 'mac'), { versions: [], crashes: [], places: 0, routes: [] });
-  assert.deepEqual(await choices(7), [{ app: 'ios', versions: ['1.10', '1.0'], models: [{ model: 'iPhone17,1', visits: 4 }] }, { app: 'android', versions: ['1.2'], models: [{ model: 'SM-S918B', visits: 1 }] }]);
+  assert.deepEqual(await choices(7), [{ app: 'android', versions: ['1.2'], models: [{ model: 'SM-S918B', visits: 1 }] }, { app: 'ios', versions: ['1.10', '1.0'], models: [{ model: 'iPhone17,1', visits: 4 }] }]);
 });
 test('what was long ago is not in the last days', async () => {
   const visit = await shift(5, 60, app({ app: 'linux', version: '0.1' }), half({}));
@@ -86,4 +86,18 @@ test('switched off: all of theirs goes, also of a visit without a shift, and nob
 test('the smoothness of the web is that of browsers: no app is in it, nor the first ones, which said 16 ms whatever it took', async () => {
   for (const build of ['app', 'trial', 'e313c7e0d']) await shift(1, 300, [0, 'open', { build, system: 'iPhone' }], [30, 'speed', { ms: 16 }]);
   assert.deepEqual((await smooth(60, 'build')).filter((r) => r.device === 'phones' && r.counted).map((r) => [r.group, r.counted]), [['e313c7e0d', 1]]);
+});
+test('how far a new version has got: each player counts once, with what they had last, and who was told and pressed', async () => {
+  const linux = (version: string) => app({ app: 'linux', version }), when = async (visit: string, ago: string) => void (await (await fresh_).execute(sql`update apps set at = now() - ${ago}::interval where visit = ${visit}`));
+  await when(await shift(1, 60, linux('0.9.0')), '50 hours'), await when(await shift(1, 60, linux('0.10.0')), '1 hour');
+  await when(await shift(2, 60, linux('0.9.0'), [9, 'newer', { to: '0.10.0', at: 'menu' }], [9, 'newer', { to: '0.10.0', at: 'menu', opened: true }]), '49 hours');
+  await when(await shift(2, 60, linux('0.9.0'), [9, 'newer', { to: '0.10.0', at: 'street' }]), '2 hours'), await when(await shift(3, 60, linux('0.11.0')), '3 hours'), await when(await shift(6, 60, linux('0.8.0')), '30 days');
+  await told(id(n++), [linux('0.9.0'), [1, 'newer', { to: '0.10.0', at: 'menu', must: true }]]); // shut out before a first shift
+  const [f, none] = await reached([{ app: 'linux', version: '0.10.0', since: Date.now() - 3 * 86400e3 }, { app: 'mac', version: '0.2.0', since: Date.now() }]);
+  assert.deepEqual([f.on, f.day, f.newDay, f.week, f.newWeek, f.saw, f.pressed], [[{ version: '0.11.0', day: 1, week: 1 }, { version: '0.10.0', day: 1, week: 1 }, { version: '0.9.0', day: 1, week: 1 }], 3, 2, 3, 2, 2, 1]);
+  assert.deepEqual([f.days[0].players, f.days[0].new, f.days.reduce((k, d) => k + d.new, 0)], [f.days[0].players, 0, 2]);
+  assert.deepEqual([none.on, none.week, none.days, none.saw], [[], 0, [], 0]);
+  assert.equal((await had()).filter((r) => r.app === 'linux').length, 3);
+  await bringOut('linux', { version: '0.11.0', url: 'https://example.com/a' });
+  assert.match(((await bringOut('linux', { lowest: '0.11.0' })) as { error: string }).error, /ήταν 2 παίκτες/);
 });
