@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { beforeEach, test } from 'node:test';
+import { beforeEach, mock, test } from 'node:test';
 import { older, secure } from '../apps.js';
-import { DAY, Newer, SOON, heard, quiet } from './newer.js';
+import { AGAIN, DAY, Newer, SOON, heard, quiet } from './newer.js';
 
+mock.timers.enable({ apis: ['setTimeout'] }); // for all of them: a question that failed would keep the tests waiting for the next one
 const kept = new Map();
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) };
 beforeEach(() => kept.clear());
@@ -75,6 +76,16 @@ test('whoever comes back to the app is told of what was set meanwhile, and a qui
   s.time += SOON - 1, s.newer.back(), await null, assert.equal(s.newer.asked, 1e12);
   s.time += 1, s.newer.back(), await new Promise(setImmediate);
   s.steps(2, MENU), assert.equal(s.shown[0].must, true);
+});
+test('a question without an answer is asked again soon, each time a little later and not by all at once, and then only every hour', async () => {
+  let asks = 0, all = null, chance = 0;
+  const newer = new Newer({ shell: { app: 'mac', version: '1.9.0' }, record: {}, where: () => null, show() {}, ask: async () => (asks++, all), chance: () => chance }), pass = async (ms) => { mock.timers.tick(ms); await new Promise(setImmediate); return asks; };
+  await newer.look();
+  for (const [k, wait] of AGAIN.entries()) assert.deepEqual([await pass(wait - 1), await pass(1)], [k + 1, k + 2]);
+  assert.equal(await pass(3000e3), 5);
+  all = { mac: { ...LAST, lowest: '1.10.0' } }, await newer.look(), assert.deepEqual([newer.last, await pass(3000e3)], [true, 6]);
+  all = null, chance = 1, await newer.look(); // from the beginning, and this one is among the last
+  assert.deepEqual([newer.last, await pass(AGAIN[0] * 1.5 - 1), await pass(1)], [true, 7, 8]); // what it knew still counts
 });
 test('without an answer, or with a wrong one, one plays on', async () => {
   for (const says of [new Error('no network'), null, 'x', { error: 'off' }, { mac: { version: 'x' } }]) { const s = await set(says); s.steps(9), assert.deepEqual([s.shown, s.notes], [[], []]); }

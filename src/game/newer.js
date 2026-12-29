@@ -4,6 +4,8 @@
 import { NEWS, older, secure } from '../apps.js';
 
 export const EVERY = 3600e3, SOON = 60e3, DAY = 86400e3; // milliseconds: between two questions, the least of it when somebody comes back to the app, and in which it is said once at most
+export const AGAIN = [30e3, 60e3, 120e3, 300e3]; // after a question without an answer, as while the server starts anew. Then the hour is soon enough
+const PATIENCE = 10e3; // milliseconds for an answer: a question that hangs would never be asked again
 const STEP = 1000, CALM = 2, STORE = 'tarifas-newer'; // CALM: so many steps in a row
 
 /** What the server's answer means for this app, or null: nothing to say. */
@@ -18,8 +20,8 @@ export const quiet = ({ fares, street }) => !fares.sees && fares.empty >= 0 && !
 
 export class Newer {
   /** where(): { at: 'menu' } if the first page has nothing else open, { at: 'street', still, calm, quiet, free, done } from there on (calm: lull() in follow.js, free: nobody is in the cab or getting in and nothing covers the street, done: rides so far), or null. show(what): the notice, or null. */
-  constructor({ record, where, show, shell = globalThis.shell, ask = () => fetch('/app/newest').then((r) => (r.ok ? r.json() : null)), now = Date.now }) {
-    Object.assign(this, { record, where, show, shell, ask, now, what: null, on: null, done: null, ended: false, calm: 0, asked: -Infinity });
+  constructor({ record, where, show, shell = globalThis.shell, ask = () => fetch('/app/newest', { signal: globalThis.AbortSignal?.timeout?.(PATIENCE) }).then((r) => (r.ok ? r.json() : null)), now = Date.now, chance = Math.random }) {
+    Object.assign(this, { record, where, show, shell, ask, now, chance, failed: 0, what: null, on: null, done: null, ended: false, calm: 0, asked: -Infinity });
   }
   start() {
     if (!this.shell) return;
@@ -37,8 +39,15 @@ export class Newer {
   }
   async look() {
     this.asked = this.now();
+    clearTimeout(this.again);
     const all = await Promise.resolve().then(this.ask).catch(() => null);
-    if (!all || typeof all !== 'object') return;
+    clearTimeout(this.again); // of another question that went out meanwhile
+    if (!all || typeof all !== 'object') {
+      const wait = AGAIN[this.failed++];
+      if (wait) this.again = setTimeout(() => void this.look(), wait * (1 + this.chance() / 2)); // all apps lose the server at the same moment, and should not come back to it at the same one
+      return;
+    }
+    this.failed = 0;
     this.what = heard(all, this.shell);
     if (this.on?.must && !this.what?.must) this.hide(); // an admin has taken it back
   }

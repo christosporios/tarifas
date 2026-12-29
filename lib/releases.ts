@@ -20,8 +20,10 @@ export const now = (all: Said[]): Newest[] => APPS.flatMap((app) => {
   const mine = all.filter((r) => r.app === app), [last] = mine;
   return last ? [{ ...last, since: mine.findLast((r) => r.version === last.version)!.at }] : [];
 });
-/** For the apps and for /app. An app from before a field was there goes on without it, so none is ever taken away. */
-export const newest = handy('releases', async (): Promise<Partial<Record<App, Release>>> => Object.fromEntries(now(await said()).map(({ app, version, url, news, lowest }) => [app, { version, url, news, lowest }])), {});
+/** For the apps, and null as long as the database has not answered: to them no versions at all would mean that everybody may play again. An app from before a field was there goes on without it, so none is ever taken away. */
+export const known = handy('releases', async (): Promise<Partial<Record<App, Release>> | null> => Object.fromEntries(now(await said()).map(({ app, version, url, news, lowest }) => [app, { version, url, news, lowest }])), null);
+/** For /app and the cities, which go on without. */
+export const newest = async () => (await known()) ?? {};
 
 /** Whether what a page says of itself is an app below the lowest version. A browser says nothing of the kind. */
 export function tooOld(all: Partial<Record<App, Release>>, is: unknown) {

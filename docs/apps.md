@@ -50,7 +50,7 @@ and into `shell`. The version in `Cargo.toml` is not the app's: do not take it f
 
 ## 3. A newer version
 
-The web's code (`src/game/newer.js`) asks `GET /app/newest` when the game opens, once an hour after that, and when somebody comes back to the app after a minute or more:
+The web's code (`src/game/newer.js`) asks `GET /app/newest` when the game opens, once an hour after that, and when somebody comes back to the app after a minute or more. Without an answer it asks again after about 30 seconds, then 1, 2 and 5 minutes:
 
 ```json
 { "mac": { "version": "0.3.0", "url": "https://…", "news": "Μία ή δύο γραμμές.", "lowest": null } }
