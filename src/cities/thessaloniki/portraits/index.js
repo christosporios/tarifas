@@ -139,5 +139,6 @@ export const CORNERS = {
   'nikis-ntil-vogatsikou-b-n': [['21_27'], () => import('./nikis-ntil-vogatsikou-b-n.js')],
   'nikis-vogatsikou-iosif-n': [['22_28'], () => import('./nikis-vogatsikou-iosif-n.js')],
   'nikis-iosif-morgentaou-n': [['22_28'], () => import('./nikis-iosif-morgentaou-n.js')],
+  'gounari-h39': [['24_27'], () => import('./gounari-h39.js')],
 };
 export const portraitsOf = portraits(CORNERS, MOVED);
