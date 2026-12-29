@@ -215,6 +215,8 @@ export class Flow {
     this.rush = 1e9; // how many tries at once for the cars around somebody who has just got here, and how many times
     this.turns = 4;
     this.until = Infinity; // not after this moment
+    this.every = 1; // the cars around each driver are looked after every so many steps, each driver at a step of their own: the server has many drivers and a tenth of a second for all of them
+    this.filled = 0;
     this.thrift = false; // whoever is far from every driver, or stands, is worked out less often
     this.beat = this.born = 0;
     this.cars = [];
@@ -962,12 +964,15 @@ export class Flow {
   fill(drivers, hour) {
     const share = this.usual * busy(hour) * this.thin;
     this.sort();
-    for (const p of drivers) {
+    const { every } = this, turn = this.filled++;
+    for (let i = 0; i < drivers.length; i++) {
+      const p = drivers[i];
+      if (every > 1 && !p.fresh && p.want !== undefined && (turn + i) % every) continue; // not their step, and half a second ago it was full around them
       const { sum, all } = this.survey(p);
       if (!sum && all) { p.want = p.has = 0, p.fresh = false; continue; } // others look after everything there
       p.want = Math.round(share * clamp(all / CENTRE, 0.4, 1.05) * this.nav.shut.share(p.x, p.z) * (1 - (p.jam || 0)) * (sum === all ? 1 : sum / all));
       if (p.fresh || !(p.due-- > 0)) {
-        (p.has = p.long = 0), (p.due = 5);
+        (p.has = p.long = 0), (p.due = Math.ceil(6 / every) - 1); // counted again about twice a second
         let fed = 0;
         this.eachNear(p.x, p.z, NEAR, (c) => {
           if (!c.guest && !c.lined && (c.x - p.x) ** 2 + (c.z - p.z) ** 2 < NEAR * NEAR) p.has++, long(c.kind) && p.long++, c.fed > 45 && fed++;

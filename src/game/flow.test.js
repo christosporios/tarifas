@@ -26,6 +26,22 @@ function stand(x, z, hour, secs, each, first = 7) {
   return flow;
 }
 
+test('with many drivers the cars around each are looked after at every second step, and there are as many', () => {
+  const run = (every) => {
+    seed = 7;
+    const flow = new Flow(nav, USUAL), all = [[-114, -483], [66, 6], [-1200, -3000]].map(([x, z]) => nav.nearest(x, z, 200, (e) => e.main && e.cls < 4)).map((at) => ({ x: at.x, z: at.z, h: 0, v: 0, fresh: true }));
+    flow.every = every;
+    let looked = 0;
+    const survey = flow.survey.bind(flow);
+    flow.survey = (p) => (looked++, survey(p));
+    for (let k = 1; k <= 600; k++) (flow.time = 1000 + k / 10), flow.fill(all, 12), flow.step(0.1, all, 0);
+    return { looked, near: all.map((p) => flow.cars.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) < 250).length), want: all.map((p) => p.want) };
+  };
+  const each = run(1), second = run(2);
+  assert.ok(second.looked < each.looked * 0.8, `${second.looked} looks instead of ${each.looked}`);
+  second.near.forEach((n, i) => assert.ok(n > each.near[i] * 0.9 && n > second.want[i] * 0.5, `around driver ${i}: ${n}, at every step ${each.near[i]}, wanted ${second.want[i]}`));
+});
+
 test('buses in a crossroads without lights: nobody runs into them, and nobody waits for ever', () => {
   // two streets with two lanes each way, and others that join their ends: a bus does not go where there is no way on
   const N = [[0, 0], [-160, 0], [160, 0], [0, -160], [0, 160], [-160, -160], [160, -160], [160, 160], [-160, 160]], town = new Nav().read({

@@ -144,6 +144,7 @@ export class Streets {
     this.flow = new Flow(nav, USUAL);
     this.flow.thrift = true;
     this.flow.rush = RUSH;
+    this.flow.every = 2;
     this.flow.onHonk = (c: Car) => (c.honk = this.last);
   }
 
