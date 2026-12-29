@@ -47,7 +47,7 @@ export default {
     ['Ομόνοια', 'station', 'στην Ομόνοια', 'Omonia'],
     ['Σύνταγμα', 'station', 'στο Σύνταγμα', 'Syntagma'],
     ['Μουσείο Ακρόπολης', 'museum', 'στο Μουσείο Ακρόπολης', 'the Acropolis Museum'],
-    ['Ευαγγελισμός', 'station', 'στον Ευαγγελισμό', 'Evangelismos'],
+    ['Νοσοκομείο Ευαγγελισμός', '', 'στον Ευαγγελισμό', 'Evangelismos', [37.977194, 23.747377]], // in front of the hospital, Υψηλάντου 45: whoever asks for it hardly wants the metro, which has its name too
     ['Μοναστηράκι', 'station', 'στο Μοναστηράκι', 'Monastiraki'],
     ['Εθνικό Αρχαιολογικό Μουσείο', 'museum', 'στο Αρχαιολογικό Μουσείο', 'the National Archaeological Museum'],
     ['Βικτώρια', 'station', 'στην πλατεία Βικτωρίας', 'Victoria Square'],
