@@ -35,29 +35,29 @@ export async function firsts(days: number): Promise<{ all: Firsts; phone: Firsts
   return { all: pick((r) => r.by === 3), phone: pick((r) => r.by === 1 && r.touch === true), computer: pick((r) => r.by === 1 && r.touch === false), days: names.map(({ day }) => ({ day, ...pick((r) => r.by === 2 && r.day === day) })) };
 }
 
-/** What is compared between the halves: how many did it, out of how many, and what that says. The first is what the trial is decided by, among those with whom a passenger has been, for until then both halves are alike. The others only help to understand it: of so many numbers one is always far apart by chance. */
-export const ASKED = ['again', 'paid', 'twice', 'long', 'spoke', 'next', 'bought'] as const;
+/** What is compared between the halves: how many did it, out of how many, and what that says. The first is what the trial is decided by, among those with whom a passenger has been, for until then both halves are alike, and who came HOURS ago or more. It is so since the evening of 28 December 2026, a few hours after the trial began, on the owner's word and with that number already ahead: before, it was the second passenger. So nothing may be said of it before all of `per` are there. The others only help to understand it: of so many numbers one is always far apart by chance. */
+export const ASKED = ['long', 'again', 'paid', 'twice', 'spoke', 'next', 'bought'] as const;
 export type Asked = (typeof ASKED)[number];
-export type Compared = { what: Asked; on: { n: number; of: number }; off: { n: number; of: number }; apart: Apart | null }; // apart: null while one of the halves has fewer than FEW
-/** since: when the first was drawn. per: how many of each half have to have had a passenger before it says anything. pace: how many of the smaller half had their first passenger in the last day, those of the last hour not yet. Null in the first day, when there is no whole one to count from. halves: those who are counted. drawn: all of them, also those of the last hour. lines: how many have heard each line. heard: out of how many whose passenger got in. */
+export type Compared = { what: Asked; on: { n: number; of: number }; off: { n: number; of: number }; apart: Apart | null; few: boolean }; // apart: null while one of the halves has nobody. few: one has fewer than FEW
+/** since: when the first was drawn. per: how many of each half have to count for the first line of `compared` before it says anything. pace: how many of the smaller half came to count for it in the last day. Null until there is a whole day to count from. halves: those who are counted. drawn: all of them, also those of the last hour. phone, computer: the first line of `compared`, by device. */
 export type Tried = { since: number; says: Says; per: number; pace: number | null; halves: Record<Arm, Firsts>; drawn: number; phone: Compared; computer: Compared; compared: Compared[]; till: Record<Arm, Till> };
 const SOON = 1; // hours after the draw in which nobody is counted: their first ride may not be over
 const compare = (what: Asked, on: Firsts, off: Firsts): Compared => {
   const of = (f: Firsts) => ({ n: f[what], of: what === 'next' ? f.due : what === 'long' ? f.ripe : what === 'bought' ? f.people : f.boarded }), [a, b] = [of(on), of(off)];
-  return { what, on: a, off: b, apart: Math.min(a.of, b.of) < FEW ? null : apart(a, b) };
+  return { what, on: a, off: b, apart: apart(a, b), few: Math.min(a.of, b.of) < FEW };
 };
 /** The trial so far, from its first day. Null: nobody has been drawn yet, or not for long enough. */
 export async function tried(): Promise<Tried | null> {
   const [list, money, [when]] = await Promise.all([
     rows<Firsts & { arm: Arm; touch: boolean | null; lately: boolean | null; by: number }>(sql`
-      with ${each(sql`select player_id as player, at as t0, arm, at > now() - interval '25 hours' as lately from trials where name = 'tutorial' and at < now() - ${SOON}::int * interval '1 hour'`)}
+      with ${each(sql`select player_id as player, at as t0, arm, at > now() - ${24 + HOURS}::int * interval '1 hour' as lately from trials where name = 'tutorial' and at < now() - ${SOON}::int * interval '1 hour'`)}
       select grouping(touch, lately)::int as by, arm, touch, lately, ${SUMS} from w group by grouping sets ((arm), (arm, touch), (arm, lately))`),
     till('tutorial'), rows<{ since: number | null }>(sql`select (extract(epoch from min(at)) * 1000)::float8 as since from trials where name = 'tutorial'`),
   ]);
   if (!list.length || !when.since) return null;
   const half = (by: number, ok: (r: (typeof list)[number]) => boolean = () => true) => Object.fromEntries((['on', 'off'] as const).map((arm) => { const r = list.find((r) => r.by === by && r.arm === arm && ok(r)); if (!r) return [arm, { ...NONE }]; const { by: _, arm: __, touch: ___, lately: ____, ...f } = r; return [arm, f]; })) as Record<Arm, Firsts>;
   const all = half(3), phone = half(1, (r) => r.touch === true), computer = half(1, (r) => r.touch === false), last = half(2, (r) => r.lately === true), compared = ASKED.map((what) => compare(what, all.on, all.off));
-  return { since: when.since, says: says('tutorial', compared[0].on, compared[0].off), per: TRIALS.tutorial.per, pace: Date.now() - when.since < (24 + SOON) * 3600_000 ? null : Math.min(last.on.boarded, last.off.boarded), halves: all, drawn: money.on.people + money.off.people, phone: compare('again', phone.on, phone.off), computer: compare('again', computer.on, computer.off), compared, till: money };
+  return { since: when.since, says: says('tutorial', compared[0].on, compared[0].off), per: TRIALS.tutorial.per, pace: Date.now() - when.since < (24 + HOURS) * 3600_000 ? null : Math.min(last.on.ripe, last.off.ripe), halves: all, drawn: money.on.people + money.off.people, phone: compare(ASKED[0], phone.on, phone.off), computer: compare(ASKED[0], computer.on, computer.off), compared, till: money };
 }
 
 /** What the passenger has said in these days, and what they were asked. rides: how many had them, and said: how many of those heard each line, in the order in which they come. `has` is said in place of `pass` to whoever has one, and is counted with it. asked: how many asked something, and answers: how often. today: answers of today, for all. talks: the last of them, word for word. */

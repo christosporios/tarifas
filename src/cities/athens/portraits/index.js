@@ -1,5 +1,5 @@
 // Corners that have been measured on photographs, a file for each. Together they are too much for everybody to wait for, so a piece of the map brings those that stand on it.
-import { brought } from './brought.js';
+import { portraits } from '../../../world/portraits/pieces.js';
 import { MOVED } from './moved.js';
 
 /** The pieces of the map that a corner has houses on, and its file. */
@@ -438,6 +438,8 @@ export const CORNERS = {
   'odos-pnykos': [['12_27', '12_28'], () => import('./odos-pnykos.js')],
   'odos-zografou': [['30_26', '31_27', '32_28'], () => import('./odos-zografou.js')],
   'odos-papagou': [['28_25', '29_25', '27_24'], () => import('./odos-papagou.js')],
+  'campus-row': [['31_25', '32_25', '32_26', '33_26', '33_27'], () => import('./campus-row.js')],
+  'campus-streets': [['28_28', '29_28', '30_28', '31_25', '31_31', '32_26', '33_29', '34_28', '34_29'], () => import('./campus-streets.js')],
   'odos-olof-palme': [['27_25', '27_26'], () => import('./odos-olof-palme.js')],
   'odos-pnytagora': [['18_33'], () => import('./odos-pnytagora.js')],
   'odos-lakonias': [['28_20', '28_19'], () => import('./odos-lakonias.js')],
@@ -454,6 +456,7 @@ export const CORNERS = {
   'odos-valaoritou': [['18_25', '18_26'], () => import('./odos-valaoritou.js')],
   'odos-smolensky': [['20_22', '19_22'], () => import('./odos-smolensky.js')],
   'syngrou-h1': [['13_33', '12_33'], () => import('./syngrou-h1.js')],
+  'syngrou-h10': [['12_34'], () => import('./syngrou-h10.js')],
   'pireos-h1': [['-3_35'], () => import('./pireos-h1.js')],
   'ermou-h1': [['13_26'], () => import('./ermou-h1.js')],
   'amerikis-h1': [['18_25'], () => import('./amerikis-h1.js')],
@@ -768,21 +771,4 @@ export const CORNERS = {
   'vouliagmenis-h8': [['18_35'], () => import('./vouliagmenis-h8.js')],
   'zografou-h6': [['30_26'], () => import('./zografou-h6.js')],
 };
-/** Where a house stands on the map today: it was measured before tools/aside.mjs took houses out of the lanes, and goes along with all that stands before it. */
-const today = (piece, of = {}) => Object.fromEntries(Object.entries(of).map(([seed, p]) => { const by = MOVED[piece]?.[seed]; return [seed, by ? { ...p, at: [p.at[0] + by[0], p.at[1] + by[1]] } : p]; }));
-/** A connection can go silent without breaking (src/files.js), and what one imports cannot be asked for a second time. */
-export const SILENCE = 8e3;
-/** What a file brings, or null if it does not come within `most` milliseconds. */
-export async function soon(load, most) {
-  let late;
-  try { return await Promise.race([load(), new Promise((ok) => (late = setTimeout(ok, most, null)))]); } catch { return null; } finally { clearTimeout(late); }
-}
-/** The portraits on a piece of the map, by the number that the map has for the house. Without them the street has the houses it had before, so nothing may stop here, and nothing may wait for long. */
-export async function portraitsOf(piece, corners = CORNERS, most = SILENCE) {
-  const here = Object.entries(corners).filter(([, [pieces]]) => pieces.includes(piece));
-  if (!here.length) return null;
-  const all = (await Promise.all(here.map(([name, [, load]]) => soon(brought ? () => brought(name) : load, most)))).map((m) => Object.fromEntries(Object.entries(m?.PORTRAITS || {}).map(([k, of]) => [k, today(k, of)])));
-  // what stands before a house may stand on the next piece already
-  const street = all.flatMap((m) => Object.values(m)).flatMap((of) => Object.values(of)).filter((p) => p.street);
-  return Object.assign({}, ...all.map((m) => m[piece]), street.length && { street });
-}
+export const portraitsOf = portraits(CORNERS, MOVED);

@@ -1,7 +1,7 @@
 // The page where whoever has a steering wheel shows us which pedal and which button is which: they choose a line and press the thing. What is pressed lights up here, so one sees at once that it works.
 import { cap, el } from './bits.js';
 
-const LINES = [['gas', 'Γκάζι'], ['brake', 'Φρένο'], ['up', 'Ταχύτητα πάνω'], ['down', 'Ταχύτητα κάτω'], ['horn', 'Κόρνα']];
+const LINES = [['gas', 'Γκάζι'], ['brake', 'Φρένο'], ['clutch', 'Συμπλέκτης'], ['up', 'Ταχύτητα πάνω'], ['down', 'Ταχύτητα κάτω'], ['horn', 'Κόρνα']];
 const PLACES = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['r', 'R']];
 const LEAST = 0.02;
 
@@ -46,5 +46,7 @@ export function wheel(sheets, from, pad, note) {
   sheets.gone = () => (cancelAnimationFrame(next), pad.learn(null));
   return e;
 }
+/** What the clutch does, under the switch for it. knows: whether we know which pedal it is. */
+export const CLUTCH = (knows) => (knows ? 'Καμία ταχύτητα δεν μπαίνει χωρίς συμπλέκτη. Ξεκινάτε με νεκρά: πατήστε τον, βάλτε πρώτη και αφήστε τον σιγά σιγά με λίγο γκάζι. Αν σβήσει η μηχανή, πατήστε τον και ξαναπαίρνει.' : 'Δεν ξέρουμε ακόμα ποιο πεντάλ είναι. Δείξτε μας το στα «Κουμπιά και πεντάλ της τιμονιέρας».');
 /** How one changes gears by hand, under the switch for it: with keys, with whatever they drive with, or with a thumb. */
 export const HOW = `<p class="gearing"><span class="for-keys">Με <kbd>,</kbd> κατεβάζετε και με <kbd>.</kbd> ανεβάζετε. </span><span class="for-pad">Με ${cap('gd')} κατεβάζετε και με ${cap('gu')} ανεβάζετε. </span><span class="for-touch">Τα κουμπιά είναι δίπλα στο φρένο. </span>Μετά την 1 έρχεται η νεκρά, N, και μετά η όπισθεν, R.</p>`;

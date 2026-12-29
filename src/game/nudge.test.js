@@ -55,6 +55,8 @@ test('it never talks over anybody, and only where it is of use', () => {
     const d = drive();
     set(d), d.wait(60, 10), assert.deepEqual(d.shown, [], why);
   }
+  const own = drive();
+  own.air.channel = 3, own.wait(60, 10), assert.ok(own.shown.includes('check'), 'on the third it is worth as much as on the first'), kept.clear();
   const d = drive();
   d.air.theirs = 7, d.wait(34, 10), (d.air.theirs = null), d.wait(8, 10), assert.deepEqual(d.shown, [], 'somebody has just spoken');
   d.wait(5, 10), assert.deepEqual(d.shown, ['check']);

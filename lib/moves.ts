@@ -8,8 +8,10 @@ import { purse, worth } from '../src/game/saved.js';
 import { make, read } from './codes';
 import { db, rows } from './db';
 import { count } from './guard';
+import { carry } from './mates';
 import { type Tx, alone, lay, put, row } from './hours';
 import { type Settings, hold, settled } from './settings';
+import { MINOR } from './terms';
 
 export const LIFE = 10; // minutes that a code is good for
 export const MOST = 3; // times in 24 hours that it goes to another device, as often as a pass does by its code (OFTEN in lib/pay.ts). src/ui/move.js says so too
@@ -106,16 +108,17 @@ export async function take(text: string, player: string): Promise<Taken> {
     const theirs = await row(t, from, now), mine = await row(t, player, now);
     await rows(sql`insert into players (id, created_at) select ${to}::uuid, created_at from players where id = ${from}`, t);
     await friends(t, from, player);
+    await carry(t, [from, player], to);
     for (const name of THEIRS) await rows(sql`update ${sql.identifier(name)} set player_id = ${to} where player_id = ${from}`, t);
     await rows(sql`update talks set player_id = ${to} where player_id = ${player} and strike is not null`, t); // whoever was cut off here does not get rid of that by bringing something from elsewhere
-    await rows(sql`insert into addresses (player_id, ip, first_at, last_at) select ${to}::uuid, ip, min(first_at), max(last_at) from addresses where player_id in (${from}, ${player}) group by ip`, t);
+    await rows(sql`insert into addresses (player_id, ip, first_at, last_at, cut_at) select ${to}::uuid, ip, min(first_at), max(last_at), min(cut_at) from addresses where player_id in (${from}, ${player}) group by ip`, t);
     await t.update(passes).set({ playerId: to }).where(or(eq(passes.playerId, from), eq(passes.playerId, player))); // also those that are over: the books say who has bought
     await lay(t, to, mine.reduce(put, theirs), now, theirs);
     await t.delete(saves).where(eq(saves.playerId, player));
     await t.update(saves).set({ playerId: to, v: randomUUID() }).where(eq(saves.playerId, from)); // no page from before knows this one, so nobody writes over it
     await t.insert(saves).values({ playerId: from, v: randomUUID(), moved: true });
     await t.update(moves).set({ to, gone: player, usedAt: new Date(now) }).where(eq(moves.id, is.move.id));
-    const until = Math.max(quiet[from] || 0, quiet[player] || 0);
+    const until = [quiet[from], quiet[player]].includes(MINOR) ? MINOR : Math.max(quiet[from] || 0, quiet[player] || 0); // that they are a child goes before everything else
     if (until > now) await hold('quiet', to, until, t), quiet[from] > now && (await hold('quiet', from, quiet[from], t)); // and where they were it is as before
     return { ...(await all(to)), new: true };
   });
@@ -136,6 +139,7 @@ export async function follows(t: Tx, from: string, to: string, { banned, quiet }
   for (const [list, on] of [['banned', banned], ['quiet', quiet]] as const) if (on[from] > Date.now()) await hold(list, to, Math.max(on[from], on[to] || 0), t);
   await rows(sql`update talks set player_id = ${to} where player_id = ${from} and strike is not null`, t);
   await t.update(moves).set({ to }).where(eq(moves.to, from));
+  await carry(t, [from], to);
 }
 /** The numbers that were given up when something came here from another device. No browser has them any more, and what stands under them is this player's. */
 export const former = async (player: string) => (await rows<{ id: string }>(sql`with recursive l (id) as (select gone_id from moves where to_id = ${player} and gone_id is not null union select gone_id from moves join l on to_id = l.id where gone_id is not null) select id from l`)).map((l) => l.id);

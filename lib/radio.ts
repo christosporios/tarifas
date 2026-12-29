@@ -1,5 +1,5 @@
 // Adverts on the cars' radios: what /admin/radio sets up, what the city server reads and writes down (server/adverts.ts), and how many heard them.
-import { FIRST, isCity } from '../src/cities/signs.js';
+import { FIRST, isCity, mapOf } from '../src/cities/signs.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { airings, radioAds } from '../db/schema';
@@ -93,7 +93,7 @@ export const drop = async (id: string) => (await (await db()).delete(radioAds).w
 export async function spots(city: string = FIRST): Promise<Spot[]> {
   const l = await rows<Spot>(sql`
     select id, name, link, hash, secs::float8 as secs, gain::float8 as gain, playing as on, coalesce((select extract(epoch from max(at)) * 1000 from airings where ad_id = a.id and city = ${city}), 0)::float8 as last
-    from radio_ads a where only_in is null or only_in = ${city} order by created_at, id`);
+    from radio_ads a where only_in is null or only_in in (${city}, ${mapOf(city)}) order by created_at, id`);
   return l.map((s) => ({ ...s, last: Math.round(s.last) }));
 }
 /** When the last break was over, without those that an admin has started. 0 if there was none. */

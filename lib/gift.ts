@@ -1,16 +1,19 @@
 // One of the rare passengers (GUESTS in src/game/guests.js, whoever has a `gift`) leaves a plain pass for two hours with the fare: to each player once, and only to somebody who has none just then.
 // The page asks for nothing: it says that the ride is over, as after any other, and we look in our own books whether it can have been one of those. Who sits in the cab is drawn by the page, so whoever writes a program can still say that it was this one.
 // That is why it takes a whole drive by our clock, a ride before it, and why there are only so many in a day, for all together and from one network.
-import { sql } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { passes } from '../db/schema';
 import { GUESTS } from '../src/game/guests.js';
 import { banned } from './bans';
-import { cityOf } from './city';
+import { type Id, cityOf } from './city';
+import { mapOf } from '../src/cities/signs.js';
 import { make } from './codes';
-import { rows } from './db';
+import { db, rows } from './db';
 import { count, sign, today } from './guard';
 import { HOUR, alone, row } from './hours';
 import { answer } from './money';
+import { went } from './moves';
 import { period } from './period';
 import { settled } from './settings';
 
@@ -33,7 +36,7 @@ export async function gift(player: string, ride: string): Promise<Given | null> 
   if (!from?.gift) return null;
   const { gifts } = await settled();
   if (!gifts) return 'off';
-  if (!from.goes[cityOf(r.city)] || !r.fresh || !r.before || r.secs < LEAST.secs || r.km < LEAST.km || r.drove < LEAST.drove || r.km / (r.secs / 3600) > FASTEST || (await banned(player))) return 'no';
+  if (!from.goes[mapOf(cityOf(r.city)) as Id] || !r.fresh || !r.before || r.secs < LEAST.secs || r.km < LEAST.km || r.drove < LEAST.drove || r.km / (r.secs / 3600) > FASTEST || (await banned(player))) return 'no';
   const id = 'g_' + sign('gift' + player).slice(0, 24);
   const is = await alone(async (t, now): Promise<Given> => {
     const [had] = await rows(sql`select 1 from passes where id = ${id} or (player_id = ${player}::uuid and kind = 'rider')`, t);
@@ -51,6 +54,23 @@ export async function gift(player: string, ride: string): Promise<Given | null> 
   return is;
 }
 
+/** An admin gives one player a plain pass for so many hours, straight into their cab and without a code to type. They count from now. Only to who has none: nothing that somebody has is touched. Returns until when it is good, or has: they have one already. gone: what they had is on another device now, under another number. banned: they are kept out, and it would run out meanwhile. */
+export async function hand(player: string, hours: number): Promise<number | 'has' | 'gone' | 'banned'> {
+  if (await banned(player)) return 'banned';
+  if (await went(player)) return 'gone';
+  return alone(async (t, now) => {
+    if ((await row(t, player, now)).length) return 'has';
+    const until = now + hours * HOUR;
+    await t.insert(passes).values({ id: `c_${randomBytes(12).toString('hex')}`, code: make(), kind: 'gift', name: 'Κατευθείαν στο ταξί', hours, cents: 0, playerId: player, until: new Date(until), untold: true });
+    return until;
+  });
+}
+const waits = (player: string) => and(eq(passes.playerId, player), eq(passes.untold, true), isNull(passes.refundedAt), gt(passes.until, sql`now()`));
+/** Whether they have such a one and no page of theirs has said so yet. */
+export const untold = async (player: string) => (await (await db()).select({ id: passes.id }).from(passes).where(waits(player)).limit(1)).length > 0;
+/** Now one has. */
+export const told = async (player: string) => void (await (await db()).update(passes).set({ untold: false }).where(waits(player)));
+
 /** How many were given: today, in these days and ever, and what the answers on them have cost so far, in euros, an estimate. The last two are of those given in these days, and of all. bought: how many of all who got one have paid for a pass since then, and cents how much, without what went back. */
 export async function riders(days = 1): Promise<{ today: number; these: number; all: number; cost: number; cost_all: number; bought: number; cents: number }> {
   const { inside } = period(days), [[r], [paid], each] = await Promise.all([
@@ -59,7 +79,7 @@ export async function riders(days = 1): Promise<{ today: number; these: number; 
       select (count(*) filter (where (created_at at time zone 'Europe/Athens')::date = ${today}))::int as today, (count(*) filter (where ${inside('created_at')}))::int as these, count(*)::int as all,
         (coalesce(sum(said) filter (where ${inside('created_at')}), 0))::int as said, coalesce(sum(said), 0)::int as said_all from g`),
     rows<{ bought: number; cents: number }>(sql`
-      select count(distinct b.player_id)::int as bought, coalesce(sum(b.cents), 0)::int as cents from passes g join passes b on b.player_id = g.player_id
+      select count(distinct b.player_id)::int as bought, coalesce(sum(b.cents - coalesce(b.back, 0)), 0)::int as cents from passes g join passes b on b.player_id = g.player_id
       where g.kind = 'rider' and b.kind = 'paid' and b.refunded_at is null and b.created_at > g.created_at`),
     answer(),
   ]);

@@ -7,6 +7,8 @@ import readline from 'node:readline';
 import { CITY } from '#here';
 import * as G from '../geo.mjs';
 
+/** The town that the middle of the map is in, if it leaves what was read: the smaller way round is the wrong one there. */
+const HOME = { patra: 'Δήμος Πατρέων' }[CITY.id];
 const OUT = path.resolve('data/raw', CITY.files), MARGIN = 400, ROOM = 9000; // metres beyond the map: what is in the files, and what is read for the sake of whatever reaches in
 const { x0, z0, nx, nz } = G.WHOLE, sides = (m) => [x0 - m, z0 - m, x0 + (nx - 1) * G.CELL + m, z0 + (nz - 1) * G.CELL + m];
 const degrees = ([a, b, c, d]) => ({ w: G.toLon(a), n: G.toLat(b), e: G.toLon(c), s: G.toLat(d) }), inside = (b) => (p) => p.lat >= b.s && p.lat <= b.n && p.lon >= b.w && p.lon <= b.e;
@@ -26,6 +28,7 @@ for await (const line of readline.createInterface({ input: fs.createReadStream(p
   } else if (!relations.has(o.rel)) relations.set(o.rel, { type: 'relation', id: o.rel, members: o.m.map(([kind, ref, role]) => ({ type: { n: 'node', w: 'way', r: 'relation' }[kind], ref, role, ...(kind === 'w' && ways.has(ref) && { geometry: ways.get(ref).geometry }), ...(kind === 'n' && at.get(ref)) })), tags: o.t });
 }
 const all = [...nodes.values(), ...ways.values(), ...relations.values()].filter((e) => e.tags);
+for (const e of all) if (e.tags.railway === 'narrow_gauge') e.tags.railway = 'rail'; // the metre-wide tracks of the Peloponnese
 const near = (e) => (e.type === 'node' ? here(e) : e.type === 'way' ? e.geometry.some(here) : e.members.some((m) => m.geometry?.some(here) || (m.lat && here(m))));
 const save = (file, elements) => {
   fs.writeFileSync(path.join(OUT, file), JSON.stringify({ generator: 'tools/planet, © OpenStreetMap contributors, ODbL', elements }));
@@ -65,7 +68,7 @@ save('boundary.json', all.filter((e) => e.type === 'relation' && e.tags.boundary
   const done = open.length ? [closed(open, e.tags.name)] : [];
   return { ...e, members: [...chains.filter((c) => !open.includes(c)), ...done].map((geometry, k) => ({ type: 'way', ref: -k - 1, role: 'outer', geometry })) };
 }));
-function closed(open) {
+function closed(open, name) {
   // one long line through all the pieces, each end to the nearest next beginning, by way of the corners between them
   const angle = (p) => Math.atan2(p.lat - (box.n + box.s) / 2, p.lon - (box.w + box.e) / 2), round = (a) => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), rings = [1, -1].map((way) => {
     const left = open.slice(1), out = open[0].slice();
@@ -77,5 +80,5 @@ function closed(open) {
     }
   });
   const size = (r) => Math.abs(r.reduce((s, p, i) => s + (i ? r[i - 1].lon * p.lat - p.lon * r[i - 1].lat : 0), 0));
-  return rings.sort((a, b) => size(a) - size(b))[0];
+  return rings.sort((a, b) => size(a) - size(b)).find((r) => name !== HOME || G.pointInRing(0, 0, r.map((p) => [G.toX(p.lon), G.toZ(p.lat)])));
 }

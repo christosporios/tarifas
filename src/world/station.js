@@ -16,21 +16,30 @@ const HALT = [5, 6]; // the signs that forbid to park and to stop, as in tools/s
 const STEEL = 0xb9bdbf, WHITE = 0xefece4, DARK = 0x24272a, STONE = 0xc9c5ba, GLASS = 0x2b3a42;
 const BRANDS = /(^|[^\p{L}])(bp|shell|eko|εκο|avin|aegean|revoil|jetoil|elin|ελιν|cyclon|eteka|silk ?oil|kaoil|argo|coral)([^\p{L}]|$)/iu;
 
+/** Whether a place is on the ground of one of them, or m metres from it. */
+export const within = (s, x, z, m = 0) => { const [u, v] = s.of(x, z); return Math.abs(u) < s.long / 2 + m && v > -s.kerb - m && v < s.back + m; };
+/** Those whose ground reaches into the piece of the map that starts at ox, oz. */
+export const near = (all, ox, oz) => all.filter((s) => meets(bound(s.clear), ox, oz));
+/** Nothing stands or grows on it, nor is a car parked before it, or forbidden to be. The garages (mechanic.js) want the same. */
+export function free(c, s) {
+  for (const [kind, m] of [['trees', s.front ? 2.5 : 1.6], ['stuff', s.front ? 0.3 : 0.8], ['lamps', 0], ['cars', 2.6]]) {
+    const S = c.s[kind];
+    if (S) c.s[kind] = S.filter((_, k) => { const q = k - (k % 4); return (kind === 'lamps' && S[q + 3] === 2) || !within(s, c.ox + S[q] / 50, c.oz + S[q + 1] / 50, m); });
+  }
+  c.traffic = c.traffic?.flatMap((p) => { const [x, z, a, on] = p, stay = on.filter(([kind]) => !HALT.includes(kind)); return stay.length === on.length || !within(s, c.ox + x / 50, c.oz + z / 50, 1.5) ? [p] : stay.length ? [[x, z, a, stay]] : []; });
+}
+/** What plan() says of each row, and its corners: `plot`, and `clear`, a little larger. */
+export const planned = (list = []) => list.map((row) => { const s = plan(row), o = s.long / 2, e = 2.6, k = -s.kerb; return Object.assign(s, { plot: [[-o, k], [o, k], [o, s.back], [-o, s.back]].flatMap(([u, v]) => s.at(u, v)), clear: [[-o - 1, k - e], [o + 1, k - e], [o + 1, s.back + 0.6], [-o - 1, s.back + 0.6]].flatMap(([u, v]) => s.at(u, v)) }); });
+
 /** One of the `sites` of a city, see src/cities/<id>/ground.js. */
 export function stations(list = []) {
-  const all = list.map((row) => { const s = plan(row), o = s.long / 2, e = 2.6, k = -s.kerb; return Object.assign(s, { plot: [[-o, k], [o, k], [o, s.back], [-o, s.back]].flatMap(([u, v]) => s.at(u, v)), clear: [[-o - 1, k - e], [o + 1, k - e], [o + 1, s.back + 0.6], [-o - 1, s.back + 0.6]].flatMap(([u, v]) => s.at(u, v)) }); });
-  const near = (ox, oz) => all.filter((s) => meets(bound(s.clear), ox, oz)), own = (i, j) => all.filter((s) => here(s.x, s.z, X0 + i * CHUNK, Z0 + j * CHUNK));
-  const within = (s, x, z, m = 0) => { const [u, v] = s.of(x, z); return Math.abs(u) < s.long / 2 + m && v > -s.kerb - m && v < s.back + m; };
+  const all = planned(list), own = (i, j) => all.filter((s) => here(s.x, s.z, X0 + i * CHUNK, Z0 + j * CHUNK));
 
   /** Asphalt from the kerb to the back, and nothing that stands or grows on it, nor a car parked before it. Those on the pavement leave it as it is. */
   function tend(c) {
-    for (const s of near(c.ox, c.oz)) {
+    for (const s of near(all, c.ox, c.oz)) {
       if (!s.front) lay(c, c.ox, c.oz, 'lot', ['walk', 'ped', 'grass', 'forest', 'ground', 'rock', 'pitch'], s.plot);
-      for (const [kind, m] of [['trees', s.front ? 2.5 : 1.6], ['stuff', s.front ? 0.3 : 0.8], ['lamps', 0], ['cars', 2.6]]) {
-        const S = c.s[kind];
-        if (S) c.s[kind] = S.filter((_, k) => { const q = k - (k % 4); return (kind === 'lamps' && S[q + 3] === 2) || !within(s, c.ox + S[q] / 50, c.oz + S[q + 1] / 50, m); });
-      }
-      c.traffic = c.traffic?.flatMap((p) => { const [x, z, a, on] = p, stay = on.filter(([kind]) => !HALT.includes(kind)); return stay.length === on.length || !within(s, c.ox + x / 50, c.oz + z / 50, 1.5) ? [p] : stay.length ? [[x, z, a, stay]] : []; });
+      free(c, s);
       c.shops = c.shops?.filter(([x, z, , , name]) => !BRANDS.test(name) || !within(s, c.ox + x / 50, c.oz + z / 50, 45)); // the shop of the real one, in the house next door
     }
   }

@@ -1,5 +1,5 @@
 // Christmas in the streets, from 24 December to 6 January: the tree of Syntagma and those of the southern suburbs, lights across
-// the streets that have them, figures on the lamps of the wide ones, small trees on squares and bulbs on balconies. Everything stands
+// the streets that have them, figures on the lamps of the wide ones, a village with a big wheel in a park, small trees on squares and bulbs on balconies. Everything stands
 // where walls, lamps and trees leave room for it, so everybody sees the same.
 // Nothing of it is on the map: when `christmas` in season.js says no, `clear` takes all of it down, also in pages that are open.
 import * as THREE from 'three';
@@ -8,14 +8,15 @@ import { LOOK } from '#look';
 import { christmas } from '../game/season.js';
 import { casts } from '../world/rings.js';
 import { LIGHT } from '../level.js';
-import { ornaments } from './fir.js';
+import { CABINS, HUB, RIM, ornaments } from './fir.js';
 import { Things } from './kit.js';
 
 /** What the city has of it: src/cities/<id>/life.js. */
-const HAS = LOOK.life.xmas, { trees: TREES, boat: BOAT, streets: STREETS } = HAS;
+const HAS = LOOK.life.xmas, { trees: TREES, boat: BOAT, streets: STREETS, village: VILLAGE } = HAS;
+const ROUND = 150; // seconds in which the wheel turns once
 const LOW = 7.7, FREE = 5.6; // nothing hangs lower than this where trolleys have their wires, at 6.6 m, and elsewhere: buses are 3.3 m
 const TRUNKS = { 0: 0.1, 1: 0.17, 4: 0.3, 5: 0.24, 8: 0.38 }; // how thick those are that one can wind something round, by their kind: treeKinds in props.js
-export { BOAT, TREES };
+export { BOAT, TREES, VILLAGE };
 export const ALL = [...STREETS, ...HAS.southern], LAMPS = { ...HAS.lamps, ...HAS.coast };
 /** What hangs over a street, or nothing. Other towns have streets of the same name. */
 const over = (nav, e) => e.main && !e.up && e.len >= 22 && (nav.towns ? ALL : STREETS).find((s) => s[0] === nav.names[e.name]?.[0] && Math.hypot(e.pts[0][0] - s[1], e.pts[0][1] - s[2]) <= s[3]);
@@ -25,7 +26,7 @@ export const dressed = (nav) => nav.edges.filter((e) => e && over(nav, e));
 export class Xmas {
   constructor(street) {
     const { g } = street, k = LIGHT ? 0.25 : street.k, few = k < 0.5;
-    Object.assign(this, { st: street, ...g, k, few, reach: 150 + 170 * k, sites: null, bags: new Map(), trees: [], jobs: [], stood: [], crowns: new WeakMap() });
+    Object.assign(this, { st: street, ...g, k, few, reach: 150 + 170 * k, sites: null, bags: new Map(), trees: [], jobs: [], stood: [], crowns: new WeakMap(), fair: null });
     this.things = new Things(g.scene, street.things.mesh.material, ornaments(few, HAS.own), Math.round(110 + 410 * k), g.vehicles.blobMat, g.city);
     casts(this.things.mesh, 0); // threads and bulbs: their shadow would be nothing, and cost as much as they do
     this.at = 0;
@@ -42,6 +43,7 @@ export class Xmas {
     if (on !== this.on && !TREES.some(([x, z]) => this.close(x, z, 12))) this.on = on, on || this.clear();
     if (!this.on) return;
     this.raise(frame), this.shine();
+    if (VILLAGE) this.village(frame);
     for (let n = playing ? 1 : 12; n--; ) this.hang();
     if (this.version !== this.city.version) this.version = this.city.version, this.follow();
     for (const until = performance.now() + (playing ? 0.3 : 3); this.jobs.length && performance.now() < until; ) if (this.jobs[0].next().done) this.jobs.shift();
@@ -59,6 +61,7 @@ export class Xmas {
     for (const bag of [...this.bags.values(), ...sites.map((s) => s.bag || [])]) for (const t of bag) this.things.drop(t);
     this.trees.forEach((t) => this.fell(t)), this.trees = [];
     for (const s of sites) this.light(s.glow, false), (s.bag = s.glow = null);
+    this.leave();
     for (const [d, x, z] of this.stood) for (let S = d.spots, k = 0; k < S.length; k += 3) if (Math.hypot(S[k] - x, S[k + 1] - z) < 0.01) S[k] = 1e6;
     Object.assign(this, { version: -1, jobs: [], stood: [] }), this.bags.clear();
   }
@@ -101,10 +104,42 @@ export class Xmas {
       if (beat) [tree.near, tree.away].forEach((l) => l.forEach((i, k) => i && ((i.lit = 0.72 + 0.4 * Math.sin(t * 1.7 + k * Math.PI)), i.on && this.things.paint(i))));
     }
   }
+  /** The village in the park, all of it at once: nobody sees its parts one by one. */
+  village(frame) {
+    const [x, z, h] = VILLAGE.wheel, d = Math.hypot(this.car.x - x, this.car.z - z), T = this.things, H = (x, z) => this.city.H(x, z) + 0.05;
+    if (this.fair && d > 1300) return this.leave();
+    if (!this.fair) {
+      if (d > 1000 || frame % 30 !== 11 || !this.built(x, z, 1)) return;
+      const y = H(x, z), far = { far: 1000 };
+      const frameOf = T.put('wheelframe', x, y, z, h, { ...far, blob: [13, 5.4] }), rim = T.put('wheelrim', x, y + HUB, z, h, far), cabins = Array.from({ length: CABINS }, () => T.put('gondola', x, y, z, h, { far: 600 }));
+      const stalls = VILLAGE.huts.map(([x, z, h], i) => T.put(`hut${i % 2}`, x, H(x, z), z, h, { far: 260, blob: [3, 4] })), arches = VILLAGE.arches.map(([x, z, h]) => T.put('arch', x, H(x, z), z, h, { far: 320 }));
+      this.fair = { y, rim, cabins, all: [frameOf, rim, ...cabins, ...stalls, ...arches], glows: [[x, y + 6, z, 16, 2.6, 3, 4], ...VILLAGE.huts.filter((_, i) => i % 3 === 0).map(([x, z]) => [x, H(x, z) + 2, z, 6, 2.6, 1.8, 0.9])] };
+      this.fair.glows.forEach((g) => this.light(g, true));
+      T.cull(this.car.x, this.car.z, 1);
+    }
+    // by the clock of the city, so that everybody sees it stand the same way
+    const { y, rim, cabins } = this.fair, turn = ((this.clock.now / 1000 / ROUND) % 1) * Math.PI * 2;
+    rim.p = turn, T.set(rim);
+    cabins.forEach((c, i) => {
+      const a = turn + (i / CABINS) * Math.PI * 2, u = Math.cos(a) * RIM;
+      (c.x = x + Math.cos(h) * u), (c.z = z + Math.sin(h) * u), (c.y = y + HUB + Math.sin(a) * RIM);
+      T.set(c);
+    });
+  }
+  leave() {
+    if (!this.fair) return;
+    this.fair.all.forEach((t) => this.things.drop(t)), this.fair.glows.forEach((g) => this.light(g, false));
+    this.fair = null;
+  }
   /** People walk round them and a cab bumps into them. */
   guard(c) {
     for (const [x, z, s] of TREES) if (this.within(c, x, z)) this.block(c, x, z, 3.7 * s);
     for (const [x, z, s] of HAS.nutcrackers) if (this.within(c, x, z)) this.block(c, x, z, 0.95 * s);
+    if (VILLAGE) {
+      const [x, z, h] = VILLAGE.wheel;
+      for (const u of [-4.5, 0, 4.5]) if (this.within(c, x + Math.cos(h) * u, z + Math.sin(h) * u)) this.block(c, x + Math.cos(h) * u, z + Math.sin(h) * u, 2.9);
+      for (const [x, z] of VILLAGE.huts) if (this.within(c, x, z)) this.block(c, x, z, 1.7);
+    }
     if (!BOAT) return;
     const [x, z, h, big] = BOAT;
     if (this.within(c, x, z)) for (const u of [-1.3, 1.3]) this.block(c, x + Math.cos(h) * u * big, z + Math.sin(h) * u * big, 1.6 * big);

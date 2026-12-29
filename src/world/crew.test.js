@@ -34,7 +34,7 @@ test('a worker that is only slow to come is not stopped, and builds once it is t
   assert.deepEqual([c.workers.length, A.over, c.faults], [0, undefined, ['worker: silent']]);
   assert.equal(c.chunks.has('1_2'), false, 'somebody else is asked for it');
   A.answers({ up: true });
-  assert.deepEqual([c.workers.length, A.heard], [1, ['init', 'base', 'south']]);
+  assert.deepEqual([c.workers.length, A.heard], [1, ['init', 'base', 'south', 'dytika']]);
   A.answers({ type: 'base', i: 1, j: 2, from: 'map' });
   assert.equal(c.ready.length, 0, 'nobody waits for that one any more');
   assert.ok(ask(c)), A.answers({ type: 'base', i: 1, j: 2, from: 'map' });
@@ -121,7 +121,7 @@ test('on an iPhone a worker that has built its share goes for a fresh one, once 
   assert.equal(sent.length, 1, 'and one at a time');
   const old = c.workers.find((w) => w.spent), last = [more(), more()].find(([, w]) => w === old);
   sent[0].answers({ up: true });
-  assert.deepEqual([c.workers.length, old.W.over, sent[0].heard], [3, undefined, ['init', 'south', 'letters']], 'it finishes what it has begun');
+  assert.deepEqual([c.workers.length, old.W.over, sent[0].heard], [3, undefined, ['init', 'south', 'dytika', 'letters']], 'it finishes what it has begun');
   for (let k = 0; k < 4; k++) assert.notEqual(more()[1], old, 'and gets nothing new');
   const ready = c.ready.length;
   built(last);

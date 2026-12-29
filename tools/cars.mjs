@@ -306,7 +306,7 @@ function bake(car) {
     car.plates.forEach((y, i) => sheet(i ? 'rear' : 'front', 0, y, 0.52, 0.112, { color: [1, 1, 1], paint: 0, rough: 0.5, kind: KIND.plate }, level < 2 ? 4 : plain ? 1 : 2));
     if (badges) {
       for (const [view, u, v, r] of car.badges) sheet(view, u, v, r * 2, r * 2, { color: [r, MAKES.indexOf(car.make) / 64, 0], paint: 1, rough: 0.22, kind: KIND.badge }, 3, level ? 3 : 6);
-      for (const [view, u, v, text, w] of car.words) { const word = CAR_WORDS.indexOf(text.toUpperCase()); if (word < 0) throw Error(`${car.id}: ${text} is not among the words of makes.js`); sheet(view, view === 'rear' ? -u : u, v, w, w * 0.2, { color: [w / 2, word / 256, 0], paint: 1, rough: 0.22, kind: KIND.name }, 1); }
+      for (const [view, u, v, text, w] of car.words) { const word = CAR_WORDS.findIndex((w) => w === text || w === text.toUpperCase()); if (word < 0) throw Error(`${car.id}: ${text} is not among the words of makes.js`); sheet(view, view === 'rear' ? -u : u, v, w, w * 0.2, { color: [w / 2, word / 256, 0], paint: 1, rough: 0.22, kind: KIND.name }, 1); }
     }
     put(flat, 0);
     // turned round: the drawing's nose points the other way

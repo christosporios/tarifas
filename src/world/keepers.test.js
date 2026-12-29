@@ -60,3 +60,17 @@ test('a real shop changes who sells what in its own house, and in no other', asy
   assert.deepEqual(c.mapped.map((s) => s[4]), ['Zara']);
   assert.deepEqual([box(5), box(48), box(80)].map((r) => touches(c, r)), [true, false, false]);
 });
+test('the houses of pedestrian streets have shops too: a wall with one of them is a front', async () => {
+  const { open, turn } = await import('./keepers.js'), c = { ox: 0, oz: 0, shops: [] }, ring = [[5, 10, 2, 0], [15, 10, 1, 0], [15, 0, 2, 0], [5, 0, 0, 0]], walls = () => ring.map((a) => a.slice(2).join('')).join(' ');
+  tend(c, [[12, 10, 'Zara', 0, 8, 0, 0xffffff, 'plain', 1, 0]]);
+  const opened = open(c, ring), seen = [walls()];
+  for (let k = 0; k < 2; k++) turn(opened), seen.push(walls());
+  assert.deepEqual(seen, ['12 10 20 00', '20 10 20 00', '12 10 20 00']);
+  const { SHOPS } = await import('../cities/athens/shops/walks.js'), [k, shops] = [...Map.groupBy(SHOPS, piece)].sort((a, b) => b[1].length - a[1].length)[0], [i, j] = k.split('_').map(Number);
+  drawn.length = 0;
+  const { error } = await ask({ type: 'detail', from: 'map', i, j });
+  assert.ok(!error, error);
+  const got = shops.filter(([, , name]) => drawn.some(([s]) => s === name));
+  if (process.env.SHOW) console.log(k, got.length, shops.length, shops.filter((s) => !got.includes(s)).map((s) => s[2]).join(', '));
+  assert.ok(got.length > shops.length * 0.75, `${got.length} of ${shops.length}`);
+});

@@ -5,6 +5,7 @@ import { ABROAD } from '../src/game/tales.js';
 import { answer, enough } from './talk/answer';
 import { court, judge, passenger, quickAsk, scene, type Question } from './talk/ask';
 import { host } from './talk/roles';
+import { KIN, SONNET } from './writer';
 import { services, type Quick, type Services, type Trial } from './talk/services';
 
 const said = (...lines: string[]) => lines.map((text, i) => ({ who: i % 2 ? ('p' as const) : ('d' as const), text }));
@@ -177,6 +178,10 @@ test('what is the same for every passenger stays in the cache for an hour, and t
   assert.equal(await line(), 'Ναι.');
   assert.deepEqual([asked[0].system[0].cache_control, asked[0].messages[0].content.map((c) => c.cache_control).filter(Boolean), asked[0].model], [{ type: 'ephemeral', ttl: '1h' }, [{ type: 'ephemeral' }], 'claude-opus-5-6']);
   assert.deepEqual({ ...used }, { 'claude-in': 100, 'claude-write': 100, 'claude-keep': 2400, 'claude-read': 0, 'claude-out': 9, 'for:line': 100 * 4 + 100 * 5 + 2400 * 8 + 9 * 20, 'asked:line': 1 });
+  await line(SONNET); // for one half of the players (lib/writer.ts): the same rules, one more at the very end, and counted by itself
+  assert.deepEqual([asked[1].model, asked[1].system[0].text === asked[0].system[0].text, asked[1].messages[0].content.at(-1)!.text.endsWith('\n' + KIN), used['sonnet-out'], used['claude-out']], ['claude-sonnet-5-5', true, true, 9, 9]);
+  assert.deepEqual([asked[0].thinking, asked[1].thinking], [undefined, { type: 'between_tools' }]);
+  asked.splice(1, 1);
   await line({ model: 'claude-haiku-5-5' });
   assert.deepEqual([asked[1].model, 'fallbacks' in asked[1], used['haiku-out']], ['claude-haiku-5-5', false, 9]); // the small one has nobody to stand in for it
   await line({ model: 'claude-haiku-5-5', rules: 'Be brief.', add: 'Now.', thinks: false });

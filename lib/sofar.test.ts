@@ -8,6 +8,7 @@ Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
 const s = await import('../db/schema'), { latest, sofar } = await import('./sofar'), { came, cohorts, reach, week } = await import('./back'), sold = await import('./sold'), { day } = await import('./towns'), { talk } = await import('./events'), { counted } = await import('./credits');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, [A, B, C, D] = [1, 2, 3, 4].map(id), DAY = 86400e3, MIN = 60e3, now = Date.now();
 const athens = (t: number) => new Date(t).toLocaleDateString('sv', { timeZone: 'Europe/Athens' }), since = now - new Date(new Date(now).toLocaleString('sv', { timeZone: 'Europe/Athens' }).replace(' ', 'T') + 'Z').getTime() % DAY; // midnight in Athens
+const { START } = await import('./passes');
 const euros = (k: keyof typeof sold.PASS) => sold.PASS[k].cents / 100;
 
 before(async () => {
@@ -29,7 +30,7 @@ before(async () => {
 
 test('today beside yesterday until the same time of day', async () => {
   const t = await sofar();
-  assert.deepEqual([t.now.players, t.now.fresh, t.now.rides, t.now.sold, t.now.paid, t.now.spoke], [3, 1, 1, 3, 1 + euros('deal') + euros('fine'), 2]);
+  assert.deepEqual([t.now.players, t.now.fresh, t.now.rides, t.now.sold, t.now.paid, t.now.spoke], [3, 1, 1, 3, (100 + sold.PASS.deal.cents + sold.PASS.fine.cents) / 100, 2]);
   assert.deepEqual([t.then.players, t.then.fresh, t.then.rides, t.then.sold, t.then.paid, t.then.spoke], [2, 1, 2, 1, euros('short'), 1]); // D came later in the day than it is now
   assert.ok(Math.abs(t.then.hours - (120 + 300) / 3600) < 0.01 && Math.abs(t.at - (now - since) / 3600e3) < 0.01); // of B's long shift only the five minutes until now
   assert.deepEqual([t.came[0].reduce((a, b) => a + b), t.came[1].reduce((a, b) => a + b), t.came[0].length], [3, 3, 24]);
@@ -57,8 +58,8 @@ test('how far the shifts got, and what else their players did', async () => {
 });
 test('what sells, and whether a queue sells', async () => {
   const list = await sold.bought(2), spans = await sold.queues(1), late = list.map((b) => ({ ...b, at: Date.parse('2027-01-01') })); // for what each is it matters when it was
-  assert.deepEqual(late.map((b) => sold.kind(b)), ['short', 'deal', 'fine', null]);
-  assert.deepEqual(sold.sorts(late).map((k) => [k.kind, k.n, k.paid]), [['fine', 1, euros('fine')], ['deal', 1, euros('deal')], ['short', 1, euros('short')], [null, 1, 1]]);
+  assert.deepEqual(late.map((b) => sold.kind(b, START)), ['short', 'deal', 'fine', null]);
+  assert.deepEqual(sold.sorts(late, START).map((k) => [k.kind, k.n, k.paid]), [['fine', 1, euros('fine')], ['deal', 1, euros('deal')], ['short', 1, euros('short')], [null, 1, 1]]);
   assert.deepEqual(sold.played(list), [0, 0, 2, 1]); // A after twelve minutes and after twelve and a half, B after two and a half hours, and one that is nobody's
   assert.deepEqual(spans.map(([a, b]) => Math.round((b - a) / MIN)), [5]); // the minute without one in the middle does not end it
   const r = sold.rate([{ ...list[0], at: spans[0][0] + MIN }, ...list.slice(1)], spans, now - 3600e3, now);

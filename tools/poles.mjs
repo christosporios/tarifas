@@ -93,7 +93,7 @@ export function bridged(nav, a, b) {
 /** The rows: { side, out, at: [[x, z], ...] } in metres, each pole tied to the one before it. side: 1 if the street is to the left of who goes along them (x east, z south), else -1. out: how far towards
     the street the cables hang, one of OUTS: in narrow streets they are held clear of the balconies. And the ties: { tie: true, at: [[x, z], [x, z]] }, a cable from the end of one row to a pole of another. */
 export function rows(nav, { things, houses, doors, here }) {
-  const out = [], fit = (e) => e?.main && e.cls <= 5 && !e.wire && e.walk >= 0.9 && e.len > 1, streets = new Map();
+  const out = [], fit = (e) => e?.main && e.cls <= 5 && !e.wire && !e.bare && e.walk >= 0.9 && e.len > 1, streets = new Map();
   for (const e of nav.edges) if (fit(e)) (streets.get(e.name) ?? streets.set(e.name, []).get(e.name)).push(e);
   /** How far a place is from the asphalt of the nearest street, and from any that is not `own`. */
   const near = (x, z, own) => {

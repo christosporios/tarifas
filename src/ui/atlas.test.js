@@ -65,6 +65,15 @@ test('the offer comes after the first ride, says what is missing, and makes room
   await a.fetch();
   assert.deepEqual([a.offer.hidden, a.legend.hidden, a.legend.children.map((b) => b.dataset.kind)], [true, false, ['coffee', 'kiosk']], 'and only what there is in this city');
 });
+test('the list says what the sign of a garage means, and that is no button', async () => {
+  const { a, map } = shown({ has: true });
+  map.garages = () => [{ x: 5, z: 5 }];
+  await a.fetch();
+  const key = a.legend.children.at(-1);
+  assert.match(key.innerHTML, /Γκαράζ/);
+  assert.deepEqual([key.onclick, key.dataset.kind, a.legend.children.length], [undefined, undefined, 3]);
+  a.pick('kiosk'), assert.equal(key['aria-pressed'], undefined);
+});
 test('whoever has it with the pass sees it at once, picks a kind, and gets all of them back', async () => {
   const { a, map } = shown({ has: true }), [coffee, kiosk] = (await a.fetch(), a.legend.children), press = (b) => b.onclick({ detail: 1 });
   assert.equal(a.offer.hidden, true);

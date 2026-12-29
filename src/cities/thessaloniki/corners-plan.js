@@ -26,6 +26,8 @@ export const ALONG = [
 export const SCULPTURE = [1057.7, 649];
 /** The wall round the building site before Χαμζά Μπέη, from the mosque along Εγνατία, up Δραγούμη and along Ρεμπέλου: a line of corners with the site on its right. Trees stand behind it and hang over it. */
 export const HOARDING = [71.2, -542.5, 59.5, -551.1, 33.8, -568, 32.4, -574.4, 46.1, -593.6, 50.4, -591.7, 64.5, -582];
+/** The fence of the building site at Τσιμισκή and Εθνικής Αμύνης, as in May and August 2026: from the end of the site on Τσιμισκή round the corner and down Εθνικής Αμύνης, with the site on its right. */
+export const SHEETS = [866.8, 531.9, 834.2, 505.4, 819, 532.5];
 /** Trees that the map does not have: x, z, kind, how large in hundredths. Behind that wall, and the pine that stands alone and very tall before the park at Βασιλίσσης Όλγας and 25ης Μαρτίου. */
 export const TREES = [
   [57.8, -553.8, 8, 118], [51.6, -558, 8, 125], [45.2, -562.3, 8, 112], [38.8, -566.5, 8, 124], [36, -575, 8, 116], [40, -581, 8, 126], [43.9, -586.8, 8, 114], [51.6, -588.6, 8, 120],

@@ -48,7 +48,7 @@ const SEEN = { leopard: 'a leopard cover on the steering wheel', fringe: 'a gold
 /** What can be seen now of all that the driver has bought. */
 const seen = (hour, has) => Object.keys(REMARKS).filter((id) => has.has(id) && (id !== 'lights' || (dark(hour) && !bought.dim)));
 /** For <ride>: '' in a cab like any other. */
-export function sight(hour, { has } = bought) {
+export function sight(hour, { seen: has } = bought) {
   const all = seen(hour, has).flatMap((id) => SEEN[id] || []);
   return all.length ? ` In the cab the passenger sees ${all.join(', ')}.` : '';
 }
@@ -61,7 +61,7 @@ export class Admire {
     this.told = [];
   }
   /** One of the lines that fit, not one of the last ones if there is another; null if none does. */
-  pick(R, has = bought.has, luck = Math.random) {
+  pick(R, has = bought.seen, luck = Math.random) {
     const { g } = this.f, ids = seen(g.clock.hour, has), one = (l) => l[Math.floor(luck() * l.length)], many = DRESS.filter((id) => ids.includes(id)).length >= MANY;
     const from = this.fresh ? [this.fresh] : many && luck() < 0.3 ? ['all'] : ids, fits = from.flatMap((id) => (TALK.admired?.[id] ?? REMARKS[id]).filter((l) => (!l.old || R.p.old) && (!l.when || l.when(g))).map((l) => ({ id, l }))), news = fits.filter(({ l }) => !this.told.includes(l));
     return one(news.length ? news : fits) || null;
@@ -69,9 +69,9 @@ export class Admire {
   /** d: metres to the destination. */
   update(R, d) {
     const { f } = this, { clock } = f.g;
-    if (this.fresh && (!bought.has.has(this.fresh) || this.fresh === 'lights' && !dark(clock.hour))) this.fresh = null;
+    if (this.fresh && (!bought.seen.has(this.fresh) || this.fresh === 'lights' && !dark(clock.hour))) this.fresh = null;
     if (R.t < (this.fresh ? NEW : SOONEST) || !this.fresh && (R.looked || R.smelled > 0) || d < END || f.workshop.waits(R, d) || !open(f, R)) return;
-    if (!seen(clock.hour, bought.has).length) return;
+    if (!seen(clock.hour, bought.seen).length) return;
     if (!this.fresh && Math.random() > OFTEN) return void (R.looked = true);
     const it = this.pick(R);
     if (!it) return; // it may fit later

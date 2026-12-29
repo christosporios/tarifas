@@ -1,10 +1,12 @@
 // The map with every place where a driver can buy something: whoever has it sees on the paper map (hud.js) where they are, and picks one kind of them below. It draws no way there.
 // The list is made with the site, out of the same code that puts the shops into the streets: tools/atlas.mjs.
 import { load } from '../files.js';
+import { WORKSHOP } from '../game/stations.js';
 import { el, FONT } from './bits.js';
 
-/** What there is on it, the rarest first: what one gets there (three drivers with the map wondered what a kiosk was for), its colour, and its sign on a page of 24 by 24. soon: nobody sells it yet, so the offer does not promise it. */
+/** What there is on it, the rarest first: what one gets there (three drivers with the map wondered what a kiosk was for), its colour, and its sign on a page of 24 by 24. soon: nobody sells it yet, so the offer does not promise it. free: it is on everybody's map (hud.js), so nobody pays for it. */
 export const KINDS = {
+  garage: { word: 'Γκαράζ', ink: '#17181b', free: true, sign: WORKSHOP.spanner },
   fuel: { word: 'Βενζίνη', ink: '#5a3d8f', sign: 'M6.4 6.2a1 1 0 0 1 1-1h5.2a1 1 0 0 1 1 1v4.3h.9a1.7 1.7 0 0 1 1.7 1.7v3.1a.5.5 0 0 0 1 0v-5L15.3 8.2l.9-.9 2.3 2.4v5.6a1.8 1.8 0 0 1-3.6 0v-3h-1.3v5.3h1v1.3H5.4v-1.3h1zM8 6.9v3h4v-3z' },
   pie: { word: 'Μπουγάτσα', ink: '#b5730b', sign: 'M5.5 9.3 9.2 5.8h9.6l-3.7 3.5zM5.5 10.6h9.6v2h-9.6zM5.5 13.7h9.6v2h-9.6zM16.3 10.3l3-2.9v2l-3 2.9zM16.3 13.4l3-2.9v2l-3 2.9zM5.5 16.8h9.6v1.5h-9.6zM16.3 16.5l3-2.9v1.5l-3 2.9z' },
   kiosk: { word: 'Πούρα', ink: '#17766b', sign: 'M7.2 5.2h9.6l2.4 4.6H4.8zM6.3 11h11.4v7.6H6.3zM8.2 12.6v2.6h7.6v-2.6z' },
@@ -100,7 +102,7 @@ export class Atlas {
     offer.hidden = shop.has || !shop.ready || !!map.here;
     const short = shop.price - shop.money;
     offer.disabled = short > 0;
-    if (!offer.hidden) offer.innerHTML = `<span>${Object.keys(KINDS).filter((kind) => !KINDS[kind].soon).reverse().map(picture).join('')}</span><b>Αναλυτικός χάρτης</b><i>Όλα τα μαγαζιά όπου ψωνίζετε. ${short > 0 ? `Σας λείπουν ${Math.ceil(short)} €.` : 'Πληρώνεται από τις κούρσες σας.'}</i><u>${shop.price} €</u>`;
+    if (!offer.hidden) offer.innerHTML = `<span>${Object.keys(KINDS).filter((kind) => !KINDS[kind].soon && !KINDS[kind].free).reverse().map(picture).join('')}</span><b>Αναλυτικός χάρτης</b><i>Όλα τα μαγαζιά όπου ψωνίζετε. ${short > 0 ? `Σας λείπουν ${Math.ceil(short)} €.` : 'Πληρώνεται από τις κούρσες σας.'}</i><u>${shop.price} €</u>`;
   }
   async fetch() {
     this.coming ??= load('pieces/atlas.json', 'json').then(unpack).catch(() => (this.coming = null)); // the next time it is opened it tries again
@@ -113,14 +115,14 @@ export class Atlas {
       b.onclick = (e) => { if (e.detail) b.blur(); this.shop.use(); this.pick(kind); }; // the keys belong to the cab: Space talks to the passenger
       b.dataset.kind = kind;
       return b;
-    }));
+    }), ...(this.map.garages?.().length ? [el('span', '', `${picture('garage')}<span>${KINDS.garage.word}</span>`)] : [])); // the map draws those for everybody, so here it only says what their sign means: no button (the owner, 29 Dec 2026)
     this.pick(null);
     this.show();
   }
   /** Only this kind, and at the second tap all of them again. */
   pick(kind) {
     this.only = this.only === kind ? null : kind;
-    for (const b of this.legend.children) b.setAttribute('aria-pressed', String(b.dataset.kind === this.only));
+    for (const b of this.legend.children) if (b.dataset.kind) b.setAttribute('aria-pressed', String(b.dataset.kind === this.only));
     if (!this.map.open) return;
     if (this.only) this.reach();
     this.map.draw();

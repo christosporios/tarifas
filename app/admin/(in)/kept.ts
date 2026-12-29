@@ -7,7 +7,7 @@ import { firsts, hostedTalk, tried } from '@/lib/firsttime';
 import { money } from '@/lib/money';
 import { heed, sofar } from '@/lib/sofar';
 import { bought, buyers, queues } from '@/lib/sold';
-import { byCity, stats } from '@/lib/stats';
+import { byCity, stats, wheel } from '@/lib/stats';
 import { given } from '@/lib/strikes';
 import { towns } from '@/lib/towns';
 import { FIRST } from '@/src/cities/signs.js';
@@ -28,7 +28,7 @@ function kept<A extends (string | number | undefined)[], T>(ask: (...of: A) => P
   };
 }
 /** The sums over many days, which are much work and change little. Never what an admin can change. */
-export const sums = kept(stats), earned = kept(money), spoke = kept(talk), struck = kept(given), small = kept(met), apart = kept(byCity), spread = kept((days: Range, city: string = FIRST) => afar(days, city));
+export const sums = kept(stats), earned = kept(money), spoke = kept(talk), struck = kept(given), small = kept(met), apart = kept(byCity), drove = kept(wheel), spread = kept((days: Range, city: string = FIRST) => afar(days, city));
 export const soon = kept(sofar), arrived = kept(came), again = kept(cohorts), weekly = kept(week), far = kept(reach), sales = kept(bought), waits = kept(queues), payers = kept(buyers), purses = kept(economy), newcomers = kept(firsts), trial = kept(tried), hosts = kept(hostedTalk);
 
 /** What the rail says beside its names. The cities are asked each time, the day's numbers at most once a minute. */

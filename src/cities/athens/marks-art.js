@@ -141,3 +141,30 @@ export function khachkar(F) {
   F.block([0, 0], [0.5, 0.85], [0.5, 0.85], -0.6, 0.75, RED), F.block([0, 0], [0.22, 0.62], [0.22, 0.6], 0.75, 3.35, RED), F.block([0, 0], [0.27, 0.65], [0.27, 0.65], 3.35, 3.5, RED);
   for (const [v, w, b, h] of [[0, 1.55, 0.07, 1.4], [0, 2.4, 0.34, 0.14], [0, 1, 0.24, 0.45]]) F.block([0.22, v], [0.035, b], [0.035, b], w, w + h, PALER);
 }
+/** What lights a square: a post with two round lamps; and a lamp in the ground that shines up a wall. */
+export function lantern(F, fine) {
+  F.drum([0, 0], [0.2, 0.2], [0.12, 0.12], -0.3, 0.5, 6, DARK), F.rod([0, 0, 0.5], [0, 0, 5], 0.07, 0.05, fine ? 6 : 4, DARK), F.rod([0, -0.6, 4.9], [0, 0.6, 4.9], 0.04, 0.04, 4, DARK);
+  for (const s of [-1, 1]) for (const [a, b, w, up] of [[0.12, 0.26, 4.95, 5.2], [0.26, 0.12, 5.2, 5.45]]) F.drum([0, s * 0.6], [a, a], [b, b], w, up, fine ? 8 : 5, 0xffe9c4, LIT);
+  return [[0, 0, 5, 8, 4.2, 3.4, 2.3]];
+}
+export function uplight(F) {
+  F.block([0, 0], [0.2, 0.3], [0.16, 0.26], -0.2, 0.3, DARK), F.block([0.03, 0], [0.12, 0.22], [0.1, 0.2], 0.3, 0.34, 0xffe9c4, LIT);
+  return [[0, 0, 5, 7, 3.4, 2.7, 1.8]];
+}
+/** «Γυάλινος Θόλος» of the square of Peristeri: panes between ribs of steel, on a low ring. What it is like is a guess, where it is and how wide are of the map. */
+export function dome(F, fine) {
+  const n = fine ? 16 : 10, m = fine ? 5 : 3, R = 7.4, at = (k, e) => { const t = (k / n) * 2 * Math.PI, a = (e / m) * Math.PI / 2; return [R * Math.cos(a) * Math.cos(t), R * Math.cos(a) * Math.sin(t), 1 + R * 0.72 * Math.sin(a)]; };
+  F.drum([0, 0], [R + 0.15, R + 0.15], [R, R], -0.6, 1, n, MARBLE);
+  for (let k = 0; k < n; k++) for (let e = 0; e < m; e++) {
+    const p = [at(k, e), at(k + 1, e), at(k + 1, e + 1), at(k, e + 1)], out = at(k + 0.5, e + 0.5);
+    F.face(p, [out[0], out[1], out[2] - 1], e ? 0xc3d4d2 : 0x5e5139, e ? GLASS : LIT);
+    if (fine || k % 2 === 0) F.rod(p[0], p[3], 0.06, 0.06, 3, STEEL);
+    F.rod(p[0], p[1], 0.05, 0.05, 3, STEEL);
+  }
+  return [[0, 0, 3, 8, 3.8, 3.3, 2.5]];
+}
+/** A bed of grass and low bushes behind a rim that one can sit on. */
+export function planter(F, fine) {
+  F.block([0, 0], [2.6, 5.2], [2.6, 5.2], -0.6, 0.45, MARBLE), F.block([0, 0], [2.3, 4.9], [2.3, 4.9], 0.45, 0.5, 0x5d7a3a);
+  for (const [u, v, r] of [[-1.2, -3.4, 0.7], [0.9, -2, 0.6], [-0.7, 0.2, 0.75], [1.1, 1.9, 0.65], [-1, 3.5, 0.7]]) F.drum([u, v], [r, r], [r * 0.55, r * 0.55], 0.4, 0.5 + r, fine ? 8 : 5, 0x47682f);
+}

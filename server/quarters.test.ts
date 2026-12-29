@@ -4,7 +4,7 @@ import { BLACK, MOTO } from '../src/game/flow.js';
 import { ready } from '../src/game/ready.js';
 import { unpack } from '../src/game/wire.js';
 import { Part } from './quarter';
-import { Quarters, quarters, threads, together } from './quarters';
+import { Quarters, quarters, steps, threads, together } from './quarters';
 import { type Driver, Streets, streets } from './traffic';
 
 const START = Date.UTC(2026, 0, 1, 19), json = <T>(o: T): T => JSON.parse(JSON.stringify(o));
@@ -34,8 +34,9 @@ function city(many: number, drivers: Driver[]) {
 }
 
 test('as many quarters as there are processors to spare, and one where there are only two', () => {
-  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, true)), [1, 1, 1, 2, 4, 4, 6, 8, 8]);
-  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, false)), [1, 1, 1, 1, 1, 2, 3, 4, 4], 'a further city');
+  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, true, false)), [1, 1, 1, 2, 4, 4, 6, 8, 8]);
+  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, false, false)), [1, 1, 1, 1, 1, 2, 3, 4, 4], 'a further city');
+  for (const first of [true, false]) assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, first, true)), [1, 1, 1, 2, 4, 6, 8, 8, 8], 'alone on its machine: all but two');
 });
 
 test('three quarters: every car is there once, goes over the borders without a jump and without waiting, and the pages notice nothing', { timeout: 180_000 }, async () => {
@@ -168,9 +169,34 @@ test('with a thread for each it is the same', { timeout: 120_000 }, async () => 
     assert.equal(await step, true);
     town.forEach((d, i) => pages[i].hear(s.frame(d.id)));
   }
-  assert.ok(s.state.cars > 150 && s.since().busy! > 0, `${s.state.cars} cars`);
+  const { busy, step, each, own, pace } = s.since();
+  assert.ok(pace! > 0 && pace! < 1000, `from one step to the next: ${pace} ms`);
+  assert.ok(s.state.cars > 150 && busy! > 0, `${s.state.cars} cars`);
+  assert.ok(each! > 0 && each! <= step! && own! > 0, `a step is as long as the slowest thread: ${step} ms, each of them ${each} on average, and we ourselves ${own}`);
   await assert.rejects(crews[0].ask('take', { was: null as never, borders: [] })); // what goes wrong over there is heard of here
   const was = await s.save();
   assert.equal(was.cars.length, s.state.cars);
   s.end();
+});
+
+test('a step that was due while the one before was still at work begins as soon as that one ends, and no step begins for nothing', async () => {
+  const began: number[] = [], ends: ((yes: boolean) => void)[] = [];
+  let at = 0, working = false, told = 0;
+  const tick = (now: number) => {
+    if (working) return Promise.resolve(false);
+    began.push(now), (working = true);
+    return new Promise<boolean>((yes) => ends.push(yes)).finally(() => (working = false));
+  };
+  const go = steps(tick, () => told++, () => at), turn = () => new Promise((r) => setImmediate(r)), end = async () => (ends.shift()!(true), await turn());
+  go((at = 0));
+  go((at = 100)), await turn(); // the first is still at work
+  assert.deepEqual([began, told], [[0], 0]);
+  (at = 105), await end(); // it ends: the pages hear of it, and the one that was due begins now and not at 200
+  assert.deepEqual([began, told], [[0, 105], 1]);
+  (at = 180), await end(); // this one was done in time, so nothing begins before the next beat
+  assert.deepEqual([began, told], [[0, 105], 2]);
+  go((at = 200)), await end();
+  assert.deepEqual([began, told], [[0, 105, 200], 3]);
+  steps(() => undefined, () => told++)(300); // streets without threads have done their step when they return
+  assert.equal(told, 4);
 });

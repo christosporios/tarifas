@@ -6,7 +6,9 @@ import { type Id, built, everywhere } from '@/lib/city';
 import { type Left, left } from '@/lib/credits';
 import { history } from '@/lib/crowd';
 import type { Doors } from '@/lib/doors';
+import type { Prices } from '@/lib/passes';
 import { sells, testing } from '@/lib/pay';
+import { onSale } from '@/lib/prices';
 import { settled } from '@/lib/settings';
 import { type Heed, type Item, QUEUE, heed, latest } from '@/lib/sofar';
 import { kind } from '@/lib/sold';
@@ -57,9 +59,9 @@ function Heeded({ h, now }: { h: Heed; now: number }) {
 }
 
 /** One line of what happened last. */
-function Happened({ i }: { i: Item }) {
+function Happened({ i, now }: { i: Item; now: Prices }) {
   const town = (id: string) => SIGNS[id as Id]?.is || id, row = (look: string, head: ReactNode, small?: ReactNode) => <li className={look}><time>{clock(i.at)}</time><i /><p>{head}{small && <small>{small}</small>}</p></li>;
-  if (i.what === 'buy') { const k = kind(i); return row('buy', <><b>Αγορά {cents(i.cents / 100)}</b>, {k ? PASSES[k] : `${n1(i.hours / 24)} μέρες${i.fine ? ', Excellence' : ''}`}</>, i.player && <><Who id={i.player}>Ο παίκτης</Who> {i.played ? `είχε οδηγήσει ${long(i.played)}` : 'δεν είχε οδηγήσει ακόμα'}</>); }
+  if (i.what === 'buy') { const k = kind(i, now); return row('buy', <><b>Αγορά {cents(i.cents / 100)}</b>, {k ? PASSES[k] : `${n1(i.hours / 24)} μέρες${i.fine ? ', Excellence' : ''}`}</>, i.player && <><Who id={i.player}>Ο παίκτης</Who> {i.played ? `είχε οδηγήσει ${long(i.played)}` : 'δεν είχε οδηγήσει ακόμα'}</>); }
   if (i.what === 'strike') return row('strike', <><b>Προειδοποίηση</b> στο <Who id={i.player}>ταξί {i.licence}</Who>{i.kind in KIND && `, ${KIND[i.kind as keyof typeof KIND].toLocaleLowerCase('el')}`}</>, <>{town(i.city)}{!i.counts && ' · δεν μετράει'}</>);
   if (i.what === 'tale') return row('tale', <><b>Ιστορία με ×3</b>: <Link href={`/admin/stories?player=${i.player}`}>«{i.title}»</Link></>, town(i.city));
   if (i.what === 'queue') return row('queue', <><b>{town(i.city)}:</b> η ουρά πέρασε τους {QUEUE}</>);
@@ -71,7 +73,7 @@ function Happened({ i }: { i: Item }) {
 export default async function Page({ searchParams }: PageProps<'/admin'>) {
   await requireReader();
   const ids = built(), { feed: asked } = await searchParams, chip = CHIPS.find(([key]) => key === asked) || CHIPS[0], run = await everywhere(), all = await towns(run);
-  const [today, cash, feed, things, box, last, credits, sets, ...crowds] = await Promise.all([soon(), earned(14), latest(run, ids, 24), heed(all), look(), lately(), left(), Promise.all(ids.map((id) => settled(id))), ...ids.map((id) => history(1, id))]);
+  const [today, cash, feed, things, box, last, credits, { now: prices }, sets, ...crowds] = await Promise.all([soon(), earned(14), latest(run, ids, 24), heed(all), look(), lately(), left(), onSale(), Promise.all(ids.map((id) => settled(id))), ...ids.map((id) => history(1, id))]);
   const { radio } = sets[0], held = sets.flatMap((s, i) => (radio && s.speak !== 'open' ? [`${SIGNS[ids[i]].is}: ${MODE[s.speak].toLowerCase()}`] : [])); // where not everybody may speak on the wireless
   const now = Date.now(), { now: is, then: was, minute: then } = today, [before, day] = cash.list.slice(-2), drive = (t: (typeof all.list)[number]) => (t.now ? t.now.free + t.now.paid : 0), sum = (of: (t: (typeof all.list)[number]) => number) => all.list.reduce((n, t) => n + of(t), 0);
   const limit = (t: (typeof all.list)[number]) => (t.now && t.doors === 'all' ? t.now.licences : 0); // how many may drive there in all, 0 where only a pass counts
@@ -110,7 +112,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
         <section className="c4 after">
           <header><h2>Τι έγινε τελευταία</h2></header>
           <nav className="chips" aria-label="Τι από αυτά">{CHIPS.map(([key, name]) => <Link key={key} href={key ? `/admin?feed=${key}` : '/admin'} scroll={false} aria-current={key === chip[0] ? 'true' : undefined}>{name}</Link>)}</nav>
-          {shown.length ? <ul className="feed">{shown.map((i, k) => <Happened key={k} i={i} />)}</ul> : <p className="soft">Τίποτα τέτοιο το τελευταίο 24ωρο.</p>}
+          {shown.length ? <ul className="feed">{shown.map((i, k) => <Happened key={k} i={i} now={prices} />)}</ul> : <p className="soft">Τίποτα τέτοιο το τελευταίο 24ωρο.</p>}
         </section>
         <section>
           <header><h2>Πόλεις</h2><span className="soft">τώρα και σήμερα</span><div className="right"><Key of={NAMES.map((name, i) => [name, CROWD[i]])} /></div></header>

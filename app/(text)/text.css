@@ -39,6 +39,13 @@ button.like[aria-pressed=true] { border-color: #1b1a17; background: #1b1a17; col
 .deal li { margin-bottom: 6px; }
 .deal a.go, .deal a.go:hover { background: #1b1a17; color: #fff; }
 .deal a:focus-visible { outline-color: #1b1a17; }
+button.erase { padding: 10px 18px; border: 2px solid; background: none; color: #a3231b; }
+.muted { margin: 0 0 18px; padding: 18px 20px 6px; border-radius: 3px; background: #f2b008; } /* before they delete everything while they may not speak */
+.muted h3 { margin: 0 0 8px; font-size: 21px; line-height: 1.25; text-wrap: balance; }
+.muted li { margin-bottom: 4px; }
+.muted p:last-child { display: flex; flex-wrap: wrap; gap: 10px; }
+.muted button.erase { color: inherit; }
+.muted button:focus-visible { outline-color: #1b1a17; }
 ol ul { margin: 4px 0 8px; }
 .sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 14px 16px; margin: 0 0 18px; }
 .sums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }

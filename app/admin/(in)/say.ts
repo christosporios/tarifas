@@ -35,4 +35,4 @@ export const ago = (ms: number) => (ms < 60_000 ? 'λίγα δευτερόλεπ
 /** Who may speak on the drivers' wireless in a city (lib/settings.ts), as its switch says it, from everybody to nobody. */
 export const MODE: Record<Mode, string> = { open: 'Ανοιχτός', paid: 'Μόνο όσοι πλήρωσαν', closed: 'Κλειστός' };
 /** What each channel of the wireless is for, in a word, as the drivers read it when they point at the switch (src/game/wireless.js). */
-export const CHANNEL = { 1: 'Δουλειά', 2: 'Κουβέντα' } as const;
+export const CHANNEL = { 1: 'Δουλειά', 2: 'Κουβέντα', 3: 'Ταρίφες' } as const;

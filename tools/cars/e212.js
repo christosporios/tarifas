@@ -12,7 +12,7 @@ export default {
   flank: [[0.17, 0.05], [0.3, 0.018], [0.42, 0.006], [0.6, 0.004], [0.8, 0], [0.9, 0.012], [0.98, 0.04], [1.08, 0.09]], tumble: [[0.95, -0.02], [1.03, 0.0], [1.2, 0.05], [1.35, 0.12], [1.47, 0.2]],
   sill: [[0, 0.2], [0.5, 0.19], [1.3, 0.2], [3.2, 0.21], [4.2, 0.25], [4.868, 0.32]], edge: 0.05, crown: 0.045, roofEdge: 0.1,
   mirror: { x: 1.82, y: 1.035, w: 0.2, h: 0.13, out: 0.09 }, handles: [[2.45, 0.867], [3.41, 0.933]], handleOf: 'body',
-  // the star that stands on the bonnet: half a ring, and its mirror image
+  // the star that stands on the bonnet
   star: [0.25, 0.83],
   // the second fold is the swelling over the rear wheel
   creases: [{ at: [[1.2, 0.74], [2.4, 0.885], [3.35, 0.965]], wide: 0.08, deep: 0.5 }, { at: [[3.33, 0.56], [3.42, 0.74], [3.65, 0.865], [4, 0.9], [4.34, 0.88]], wide: 0.09, deep: 0.55 }, { view: 'top', at: [[0.25, 0.42], [0.7, 0.5], [1.3, 0.6]], wide: 0.08, deep: 0.5 }], aerial: [3.52, 1.385, 0.06, 1],

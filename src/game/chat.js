@@ -2,6 +2,7 @@
 // `old` talks need a passenger who is not young. Those of one city are in src/cities/<id>/talk.js.
 // when(c): c = { hour, rain, hot, speed, stopped, tourist, gps, near(regex): metres to a famous place }, or a key of WHEN. near: a place by its English name, and within how many metres of it.
 import { TALK } from '#talk';
+import { MORE } from './more.js';
 
 const WHEN = { rain: (c) => c.rain > 0.1, night: (c) => c.hour > 22 || c.hour < 5, morning: (c) => c.hour > 5 && c.hour < 11 };
 const now = ({ when, near: [name, d] = [] }, c) => (!when || (WHEN[when] || when)(c)) && (!name || c.near(name.test ? name : { test: (at) => at === name }) < d);
@@ -83,9 +84,9 @@ export const HERS = {
   'Μόλις σχόλασα. Νοσοκόμος, διπλοβάρδια.': 'Μόλις σχόλασα. Νοσοκόμα, διπλοβάρδια.',
 };
 
-/** Picks a talk that fits the moment and has not been heard lately. */
-export function nextTalk(c, heard) {
-  const pool = c.tourist ? [...TOURIST, ...TALK.tourist] : [...TALKS, ...TALK.talks];
+/** Picks a talk that fits the moment and has not been heard lately. can: whether one of the newer ones is recorded in this voice, for the game did not come with them. */
+export function nextTalk(c, heard, can = () => true) {
+  const of = c.tourist ? 'tourist' : 'talks', pool = [...(c.tourist ? TOURIST : TALKS), ...TALK[of], ...[...MORE[of], ...TALK.more[of]].filter(can)];
   const fits = pool.filter((t) => !heard.includes(t.id) && (!t.old || c.old) && now(t, c));
   if (!fits.length) return null;
   // what is happening right now beats small talk

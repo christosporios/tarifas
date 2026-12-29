@@ -79,3 +79,18 @@ test('switched off it forgets the way, and on again it finds it', async () => {
   assert.equal(gps.shows, 'sky'), wait(4);
   assert.deepEqual([gps.shows, gps.plan.dest, gps.strays], ['way', game.fares.ride.dest, 0]);
 });
+test('in a hairpin it stays on its way, and nobody is told to turn back, whichever way the street is drawn', () => {
+  const ways = new Way(nav, known), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), way = ({ pts }, k) => Math.atan2(pts[k][1] - pts[k - 1][1], pts[k][0] - pts[k - 1][0]);
+  const bent = nav.edges.filter((e) => e?.main && !e.one && e.cls < 6 && e.len > 30 && e.pts.slice(2).reduce((sum, _, k) => sum + Math.abs(wrap(way(e, k + 2) - way(e, k + 1))), 0) > 1.8), wrong = [];
+  assert.ok(bent.length > 50, `${bent.length}`);
+  for (const e of bent) for (const dir of [1, -1]) {
+    const s = dir > 0 ? e.len - 1 : 1, [px, pz] = nav.at(e, s), dest = { e, s, x: px, z: pz, px, pz, en: '' }, old = { dest, legs: [{ e, dir }], turn: nav.shut.turn };
+    for (let d = 4; d < e.len - 8; d += 8) {
+      const [x, z, dx, dz] = nav.at(e, d, dir), car = { x, z, h: Math.atan2(dz, dx) };
+      nav.decks.follow(car);
+      const from = ways.here(car);
+      if (from.e === e && (!ways.keeps(old, from, car, dest) || ways.plan(car, dest).back)) wrong.push(`${e.i} ${dir} ${Math.round(d)}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});

@@ -211,7 +211,7 @@ function fan(top, count, seed) {
   return out.finish();
 }
 
-const DARK = [0.72, 0.8, 0.74]; // over the green of the picture of leaves, as the three below
+const DARK = [0.5, 0.57, 0.52]; // over the green of the picture of leaves, as the three below
 const BROWN = [1.35, 0.6, 0.75], OCHRE = [2.05, 0.98, 0.75], PALE = [1.15, 1, 0.8]; // over the green of the picture of leaves
 const TWIG = [0.11, 0.087, 0.061], LAST = [[0.1, 0.052, 0.02], [0.2, 0.12, 0.035], [0.14, 0.08, 0.025]];
 /** Nine species: bitter orange, mulberry, Aleppo pine, cypress, palm, the tall planes of the avenues, the oleanders on their medians, and what old gardens have. Each has its crown in two forms, `near` and `far`, see Both, and its trunk: `wood`, and `pole` with half of the triangles, for weak cards from afar. fine: see crown().
@@ -242,7 +242,7 @@ export function treeKinds(fine, bare = false, privet = false) {
     // laurel, holm oak and whatever else has grown together: leaves from the ground up, for the edges of old gardens
     { leaf: 1, ...crown(thick, [330, 40], [0.62, 1.58], 19, { pick: 0.7, pull: 0.8 }) },
     // privet: evergreen, dense and dark, cut so that one can walk below it
-    privet ? { leaf: 1, ...crown(green, [330, 38], [0.42, 0.92], 29, { pick: 0.4, pull: 0.9, hues: [[100, DARK]] }), wood: [limb(0, 0, 0, 0.05, 2.5, 0.03, 0.15, 0.11, 0x6a6156), limb(0.05, 2.4, 0.03, 0.8, 4, 0.4, 0.08, 0.03, 0x6a6156), limb(0.05, 2.4, 0.03, -0.75, 4.1, -0.4, 0.08, 0.03, 0x6a6156), limb(0.05, 2.4, 0.03, 0, 5, 0, 0.08, 0.03, 0x6a6156)] } :
+    privet ? { leaf: 1, ...crown(green, [250, 38], [0.45, 0.96], 29, { pick: 0.4, pull: 0.75, hues: [[100, DARK]] }), wood: [limb(0, 0, 0, 0.05, 2.5, 0.03, 0.15, 0.11, 0x6a6156), limb(0.05, 2.4, 0.03, 0.8, 4, 0.4, 0.08, 0.03, 0x6a6156), limb(0.05, 2.4, 0.03, -0.75, 4.1, -0.4, 0.08, 0.03, 0x6a6156), limb(0.05, 2.4, 0.03, 0, 5, 0, 0.08, 0.03, 0x6a6156)] } :
     // the Washington palms of the National Garden, planted in 1842 and over twenty metres tall by now
     { leaf: 2, ...fan(21, 46, 21), wood: [limb(0, 0, 0, 0.1, 9, 0.05, 0.38, 0.23, 0x6f5f4c), limb(0.1, 9, 0.05, 0, 20.6, 0, 0.23, 0.16, 0x75644f), limb(0, 18.3, 0, 0, 20.5, 0, 0.42, 0.6, 0x8a7550)] },
   ].map((t) => ({ ...t, wood: t.wood && joined(t.wood), pole: t.wood && joined(t.wood.map((g) => g.userData.poor).filter(Boolean)) }));

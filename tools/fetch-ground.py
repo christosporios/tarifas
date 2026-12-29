@@ -1,14 +1,16 @@
 # What the satellite sees on the ground of the south, in data/raw/south/satellite.png: tools/infill.mjs puts no house where something grows.
-#   pip install numpy pillow rasterio && python tools/fetch-ground.py       half a minute, and it needs no key
+# With `west` the same picture goes into data/raw/west/ (tools/west.mjs), with `dytika` one that begins at x = -12000 into data/raw/dytika/ (tools/dytika.mjs).
+#   pip install numpy pillow rasterio && python tools/fetch-ground.py [west|dytika]       half a minute, and it needs no key
 # ESA WorldCover 2021 (CC BY 4.0, https://esa-worldcover.org), as in fetch-hills.py. The page names it under the map.
 # A grey picture, 10 m to a pixel, the first one at x = -9500, z = -7000: 10 trees, 20 scrub, 30 grass, 40 fields, 50 built or paved, 60 bare, 80 water, 90 wet ground.
-import math
+import math, sys
 from pathlib import Path
 import numpy as np
 import rasterio
 from PIL import Image
 
-X0, Z0, W, H, STEP = -9500, -7000, 1500, 2450, 10
+PART = next((p for p in ('west', 'dytika') if p in sys.argv), 'south')
+X0, Z0, W, H, STEP = -12000 if PART == 'dytika' else -9500, -7000, 1500, 2450, 10
 LAT0, LON0 = 37.9755, 23.7348  # the same place and scale as in geo.mjs
 phi = math.radians(LAT0)
 M_LAT = 111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)
@@ -19,4 +21,4 @@ with rasterio.open('/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.co
     t = f.transform
     i, j = ((lon - t.c) / t.a).astype(int), ((lat - t.f) / t.e).astype(int)
     a = f.read(1, window=((j.min(), j.max() + 1), (i.min(), i.max() + 1)))
-Image.fromarray(a[np.ix_(j - j.min(), i - i.min())]).save(Path(__file__).parent.parent / 'data/raw/south/satellite.png')
+Image.fromarray(a[np.ix_(j - j.min(), i - i.min())]).save(Path(__file__).parent.parent / f'data/raw/{PART}/satellite.png')

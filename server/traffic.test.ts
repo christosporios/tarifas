@@ -63,14 +63,39 @@ test('rather fewer cars than late ones', () => {
   assert.ok(all(0.4) < all(1) * 0.7);
 });
 test('with many drivers all over the city each of them hears of every car around them', () => {
-  const all = [[73, 40], [130, 60], [-610, -984], [150, 2050], [-2000, -900], [900, -2500], [73, -1500]].map(([x, z], i) => driver('abcdefg'[i], x, z)), { s, pages } = run(all, 20), cars = s.flow.cars as any[];
-  const off = (c: any, d: Driver) => Math.hypot(c.x - d.x, c.z - d.z);
+  const all = [[73, 40], [130, 60], [-610, -984], [150, 2050], [-2000, -900], [900, -2500], [73, -1500]].map(([x, z], i) => driver('abcdefg'[i], x, z)), { s, pages, go } = run(all, 20), before = new Set((s.flow.cars as any[]).map((c) => c.id));
+  go(0.4);
+  const cars = s.flow.cars as any[], off = (c: any, d: Driver) => Math.hypot(c.x - d.x, c.z - d.z);
   for (const [i, d] of all.entries()) {
-    const near = cars.filter((c) => Math.max(Math.abs(c.x - d.x), Math.abs(c.z - d.z)) < REACH - 15);
+    // one that is far away is heard of when its turn comes, within four beats; one that is close at once
+    const near = cars.filter((c) => { const far = Math.max(Math.abs(c.x - d.x), Math.abs(c.z - d.z)); return far < 130 || (far < REACH - 15 && before.has(c.id)); });
+    assert.ok(cars.filter((c) => off(c, d) < 130).every((c) => before.has(c.id) || pages[i].cars.has(c.id)), 'a new one close by that the page has not heard of');
     assert.ok(near.length > 20 && near.every((c) => pages[i].cars.has(c.id)), `${d.id} does not hear of all ${near.length}`);
   }
   assert.ok(cars.every((c) => all.some((d) => off(c, d) < REACH)), 'a car that nobody is near');
 });
+test('a page that drives fast, and one that misses beats, lose no car that is still around them', () => {
+  const fast = driver('a', -610, -984), slow = driver('b', 73, 40), s = new Streets(nav), known = [new Set<number>(), new Set<number>()];
+  let now = Date.UTC(2026, 0, 1, 19), lost = 0, heard = 0;
+  for (let k = 0; k < 400; k++) {
+    if (k > 100) fast.x += 2.5, (fast.v = 25); // 90 km/h through whatever is there: only what it is told matters here
+    s.tick((now += 100), [fast, slow]);
+    const cars = new Map((s.flow.cars as any[]).map((c) => [c.id, c]));
+    for (const [i, d] of [fast, slow].entries()) {
+      if (i && k % 7 > 3) continue; // its line is slow: three beats in seven it hears nothing
+      const { gone, fresh } = unpack(s.frame(d.id)!.buffer as ArrayBuffer);
+      for (const f of fresh) known[i].add(f.id), heard++;
+      for (const id of gone) {
+        const c = cars.get(id);
+        known[i].delete(id);
+        if (c && Math.max(Math.abs(c.x - d.x), Math.abs(c.z - d.z)) < REACH - 30) lost++;
+      }
+    }
+    if (k % 50 === 49) for (const [i, d] of [fast, slow].entries()) for (const c of cars.values()) if (Math.max(Math.abs(c.x - d.x), Math.abs(c.z - d.z)) < 130) assert.ok(known[i].has(c.id) || i === 1, 'a car close by that the page does not know');
+  }
+  assert.ok(heard > 300 && lost === 0, `${lost} of ${heard} were taken away while they were still there`);
+});
+
 test('street pieces nobody drives on are thrown away, but not looked for at every step', () => {
   const { s, go } = run([driver('a', 73, 40)], 5), flow: any = s.flow, keep = new Set(flow.cars.flatMap((c: any) => c.route));
   let looked = 0;

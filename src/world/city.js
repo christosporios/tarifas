@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CITY } from '#here';
 import { LOOK } from '#look';
 import { beforeRings, casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WHOLE, central, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WEST, WHOLE, DYTIKA, central, dytika, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -127,7 +127,7 @@ export class City {
     const [hb, index, cover] = await Promise.all([get('height.bin'), get('index.json', 'json'), get('cover.bin')]);
     this.grid = Float32Array.from(new Int16Array(hb), (h) => h / 10);
     const here = makeHeight(this.grid);
-    this.H = (x, z) => (!this.south || central(x, z) ? here(x, z) : this.south.H(x, z));
+    this.H = (x, z) => (this.dytika && dytika(x, z) ? this.dytika.H(x, z) : !this.south || central(x, z) ? here(x, z) : this.south.H(x, z));
     this.exists = new Map(index.map(([i, j]) => [i + '_' + j, 'map'])); // and which sheet has it
     this.first = { type: 'init', height: hb, look: NEW, squares: this.q.squares, sheet: this.q.sheet && [this.q.sheet, this.q.signs ?? 2 * this.q.sheet], fine: !SMALL, few: LIGHT, poor: this.q.detail <= 80, letters: true, summer: hot(this.moment) };
     this.workers = [];
@@ -137,6 +137,7 @@ export class City {
     whole(new URL('./fonts/signs.bin', import.meta.url).href).then((b) => b.arrayBuffer()).catch(() => null).then((data) => { this.letters = { type: 'letters', data }; for (const w of this.workers) w.say(this.letters); });
     await breathe();
     await this.addTerrain(new Uint8Array(cover), this.grid, CENTRE);
+    if (WEST) await this.addTerrain(new Uint8Array(cover, CENTRE.nx * CENTRE.nz), this.grid.subarray(CENTRE.nx * CENTRE.nz), WEST);
     if (CITY.sea) {
       const boats = await get('boats.json', 'json');
       await this.flood(new Uint8Array(cover), boats);
@@ -169,14 +170,14 @@ export class City {
     const south = { grid, H: makeHeight(grid, SOUTH), meshes: [], was: [], message: { type: 'south', height } };
     for (const w of this.workers) w.say(south.message);
     this.south = south;
-    for (const [i, j] of index) this.sheet(i + '_' + j, 'south');
+    for (const [i, j] of index) this.sheet(i + '_' + j, 'south', south);
     await breathe();
     const had = this.scene.children.length;
-    await this.addTerrain(new Uint8Array(cover), grid, SOUTH);
+    await this.addTerrain(new Uint8Array(cover), grid, SOUTH, 'south');
     await this.flood(new Uint8Array(cover), boats);
-    south.meshes.push(...this.scene.children.slice(had).filter((o) => o.userData.south));
+    south.meshes.push(...this.scene.children.slice(had).filter((o) => o.userData.part === 'south'));
     south.houses = await this.far.begin(...houses);
-    await this.hills.settle(true);
+    await this.hills.settle({ south: true });
     this.coast.boats = new Boats(this.scene, this.m, boats);
     this.sx = undefined; // which of them are seen from here
   }
@@ -191,12 +192,37 @@ export class City {
     this.coast?.boats?.drop();
     this.coast?.sea.drop();
     this.coast = null;
-    void this.hills.settle(false);
+    void this.hills.settle({ south: false });
   }
-  /** From now on another sheet has this piece, or none. */
-  sheet(k, from) {
+  /** The same for the western suburbs, which have no sea: see ../dytika.js. */
+  async joinWest({ height, index, cover, houses }) {
+    const grid = await inSteps(metres(new Int16Array(height)));
+    const west = { grid, H: makeHeight(grid, DYTIKA), meshes: [], was: [], message: { type: 'dytika', height } };
+    for (const w of this.workers) w.say(west.message);
+    this.dytika = west;
+    for (const [i, j] of index) this.sheet(i + '_' + j, 'dytika', west);
+    await breathe();
+    const had = this.scene.children.length;
+    await this.addTerrain(new Uint8Array(cover), grid, DYTIKA, 'dytika');
+    west.meshes.push(...this.scene.children.slice(had).filter((o) => o.userData.part === 'dytika'));
+    west.houses = await this.far.begin(...houses);
+    await this.hills.settle({ dytika: true });
+    this.sx = undefined;
+  }
+  partWest() {
+    const west = this.dytika;
+    if (!west) return;
+    this.dytika = null;
+    for (const w of this.workers) w.say({ type: 'dytika' });
+    for (const [k, was] of west.was) this.sheet(k, was);
+    for (const m of west.meshes) this.scene.remove(m), m.geometry.dispose();
+    if (west.houses) this.far.leave(west.houses);
+    void this.hills.settle({ dytika: false });
+  }
+  /** From now on another sheet has this piece, or none. part: the one that remembers who had it. */
+  sheet(k, from, part) {
     const was = this.exists.get(k), c = this.chunks.get(k);
-    if (this.south) this.south.was.push([k, was]);
+    part?.was.push([k, was]);
     from ? this.exists.set(k, from) : this.exists.delete(k);
     if (!c || was === from) return;
     this.ready = this.ready.filter((m) => m.i + '_' + m.j !== k); // built from the other sheet, and not put up yet
@@ -251,7 +277,7 @@ export class City {
   /** It has come after all, and hears what it has missed. The page finishes what it has begun, and has better things to do from then on. */
   late(w) {
     for (const o of this.workers) if (o.page) o.most = 0;
-    w.say(this.south?.message ?? { type: 'south' });
+    w.say(this.south?.message ?? { type: 'south' }), w.say(this.dytika?.message ?? { type: 'dytika' });
     if (this.letters) w.say(this.letters);
     this.workers.push(w);
     const old = this.workers.find((o) => o.spent);
@@ -271,7 +297,7 @@ export class City {
         if (this.workers.length) return;
         w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
         w.say(this.first);
-        if (this.south) w.say(this.south.message);
+        for (const part of [this.south, this.dytika]) if (part) w.say(part.message);
         if (this.letters) w.say(this.letters);
         this.workers.push(w);
       } catch (e) {
@@ -316,8 +342,8 @@ export class City {
   }
 
   // ---------------------------------------------------------------- far scenery
-  async addTerrain(cover, grid, { x0, z0, nx, nz }) {
-    const n = nx * nz, south = grid !== this.grid, wet = south || CITY.sea;
+  async addTerrain(cover, grid, { x0, z0, nx, nz }, part) {
+    const n = nx * nz, wet = part === 'south' || CITY.sea, other = part === 'south' ? central : part ? (x, z) => !dytika(x, z) && x < CENTRE.x0 : null; // other: where another sheet has the ground
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
     const pal = { 0: 0x8d8678, 1: 0x6d7348, 2: 0x59643a, 3: 0x6f7a55, 4: 0x3d5a63, 5: 0x948b7a, 6: 0x737a55, 8: 0x8c7f66, 9: 0x7a7a52, [OPEN_SEA]: 0xa79c86 };
     const c = new THREE.Color();
@@ -339,7 +365,7 @@ export class City {
             const a = j * nx + i, b = a + s, d = a + s * nx;
             // nobody sees the bottom of the sea, nor the south under the centre
             if (wet && sea && [a, b, d, d + s].every((k) => cover[k] === OPEN_SEA)) continue;
-            if (south && central(x0 + i * CELL, z0 + j * CELL) && central(x0 + (i + s) * CELL, z0 + (j + s) * CELL)) { cut = true; continue; }
+            if (other?.(x0 + i * CELL, z0 + j * CELL) && other(x0 + (i + s) * CELL, z0 + (j + s) * CELL)) { cut = true; continue; }
             idx.set([a, d, b, b, d, d + s], q), (q += 6);
           }
         if (!q) continue;
@@ -374,7 +400,7 @@ export class City {
     }
     const m = new Runs(g.setIndex(attr(index, 1)), mat, parts);
     m.receiveShadow = true;
-    m.userData.south = south;
+    m.userData.part = part;
     this.scene.add(m);
   }
 
@@ -532,7 +558,7 @@ export class City {
     for (const f of U.fresh.value) f.z = Math.min(1, f.z + dt / COMES);
     if (U.night.value > 0.01) {
       const H = (this.high ??= (x, z) => this.H(x, z));
-      lamplight.update(x, z, [...this.around(x, z, 150), { d: this.dressing }, { d: this.south }], this.version, H);
+      lamplight.update(x, z, [...this.around(x, z, 150), { d: this.dressing }, { d: this.south }, { d: this.dytika }], this.version, H);
       lamplight.further(x, z, () => [...this.chunks.values()].map((c) => c.lights).filter(Boolean), this.pieces, H, this.sight - LATE);
     }
     this.pending = missing + this.ready.length + this.workers.reduce((s, w) => s + w.asked.size, 0);

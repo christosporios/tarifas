@@ -116,7 +116,7 @@ export function build(P, i, j, H, fine) {
     P.box(at(-0.1, 0, -0.3), r, f, W, D - 0.1, top + 0.3, pic, col);
     const face = (v0, v1, w0, w1) => quad(at(D, v1, w0), at(D, v0, w0), at(D, v0, w1), at(D, v1, w1), N, pic, col, (v1 - v0) * 0.8, (w1 - w0) * 0.8);
     face(-W, -a, -0.3, top), face(a, W, -0.3, top);
-    const n = fine ? 5 : 3, arch = (t) => foot + a * 0.82 * Math.sqrt(2.56 - (t + 0.6) ** 2);
+    const n = fine ? 5 : 3, arch = (t) => foot + a * 0.82 * Math.sqrt(Math.max(0, 2.56 - (t + 0.6) ** 2));
     for (const s of [-1, 1]) for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n, y0 = arch(t0), y1 = arch(t1), p = [at(D, s * a * t0, y0), at(D, s * a * t1, y1), at(D, s * a * t1, top), at(D, s * a * t0, top)];
       quad(...p, N, pic, col, 0.2, 1);
@@ -217,6 +217,7 @@ export function build(P, i, j, H, fine) {
   // the walls: the holes that the scaffolds of 390 left, capers and ivy in the joints, and weeds and fallen stones at their foot
   const vine = (a, b, c, d, n, k) => quad(a, b, c, d, n, layer(PIC.bits, fine), k % 3 ? 0xffffff : 0xdfe6c8).part((k % 2) / 2, 0, 0.5, 0.5), step = fine ? 2.6 : 5.2;
   WALLS.forEach(([ruin, ...line], w) => {
+    if (ruin < 0) return;
     let n = 0;
     along(line, step, (x, z, dx, dz) => {
       n++;

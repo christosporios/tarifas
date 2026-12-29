@@ -3,28 +3,30 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, houses, MORE, number, outlines, SOUTHERN, TWICE } from '../../tools/more.mjs';
-import { FAR, FAR_SOUTH, GONE } from '../cities/athens/gone.js';
+import { DYTIKA as WESTERN } from '../../tools/egaleo.mjs';
+import { FAR, FAR_DYTIKA, FAR_SOUTH, GONE } from '../cities/athens/gone.js';
 import { KNOWN, LOW } from '../cities/athens/known.js';
-import { fromSteps, SOUTH } from '../../tools/geo.mjs';
+import { DYTIKA, fromSteps, SOUTH } from '../../tools/geo.mjs';
 import { both } from '../game/sheets.js';
 import { Nav } from '../game/nav.js';
 
 const SKIN = 9, at = (f) => fileURLToPath(new URL(f, import.meta.url)), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
-const map = at('../../public/map'), south = at('../../public/south'), list = read('../cities/athens/more.json'), seaside = read('../cities/athens/more-south.json');
-for (const l of [...list, ...seaside]) for (const p of l.parts) p[8].forEach(fromSteps); // as landmarks.js does
+const map = at('../../public/map'), south = at('../../public/south'), west = at('../../public/dytika'), list = read('../cities/athens/more.json'), seaside = read('../cities/athens/more-south.json'), suburbs = read('../cities/athens/more-dytika.json');
+for (const l of [...list, ...seaside, ...suburbs]) for (const p of l.parts) p[8].forEach(fromSteps); // as landmarks.js does
 
 test('what the page loads is what the recipes make of the map as it is now', () => {
-  const now = build(map), there = build(south, SOUTHERN, [], SOUTH);
+  const now = build(map), there = build(south, SOUTHERN, [], SOUTH), beyond = build(west, WESTERN, [], DYTIKA);
   assert.deepEqual(JSON.parse(JSON.stringify(now.list)), list); // else: node tools/more.mjs
   assert.deepEqual(JSON.parse(JSON.stringify(there.list)), seaside);
-  assert.deepEqual({ ...now.gone, ...there.gone }, GONE);
-  assert.deepEqual(now.skyline, FAR), assert.deepEqual(there.skyline, FAR_SOUTH);
+  assert.deepEqual(JSON.parse(JSON.stringify(beyond.list)), suburbs);
+  assert.deepEqual({ ...now.gone, ...there.gone, ...beyond.gone }, GONE);
+  assert.deepEqual(now.skyline, FAR), assert.deepEqual(there.skyline, FAR_SOUTH), assert.deepEqual(beyond.skyline, FAR_DYTIKA);
 });
 
 test('every house that makes room is in its piece once, and nobody else has its number there', () => {
-  assert.equal(Object.values(GONE).flat().length, [...MORE, ...SOUTHERN].flatMap((m) => m[2]).length + TWICE.length);
+  assert.equal(Object.values(GONE).flat().length, [...MORE, ...SOUTHERN, ...WESTERN].flatMap((m) => m[2]).length + TWICE.length);
   for (const [piece, gone] of Object.entries(GONE)) {
-    const [i, j] = piece.split('_').map(Number), file = [south, map].map((m) => `${m}/c/${piece}.bin`).find((f) => fs.existsSync(f)), all = [...houses(file, i, j)];
+    const [i, j] = piece.split('_').map(Number), file = [west, south, map].map((m) => `${m}/c/${piece}.bin`).find((f) => fs.existsSync(f)), all = [...houses(file, i, j)];
     for (const [seed, high] of gone) {
       assert.equal(all.filter((h) => h.seed === seed).length, 1, `${piece} ${seed}`);
       assert.ok(high >= 1 && high < 130);
@@ -33,7 +35,7 @@ test('every house that makes room is in its piece once, and nobody else has its 
 });
 
 test('no famous building is there twice, and none has a part that floats, is hollow or stands in the road unseen', () => {
-  for (const [some, more, sheet] of [[list, MORE, map], [seaside, SOUTHERN, south]]) for (const l of some) {
+  for (const [some, more, sheet] of [[list, MORE, map], [seaside, SOUTHERN, south], [suburbs, WESTERN, west]]) for (const l of some) {
     const old = JSON.parse(fs.readFileSync(`${sheet}/landmarks.json`, 'utf8'));
     // one of the map's own is only left out for one of the same name
     assert.ok(!old.some((o) => o.name !== l.name && Math.hypot(o.x - l.x, o.z - l.z) < 12), l.name);

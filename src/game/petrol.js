@@ -7,7 +7,7 @@ import { plain } from './out.js';
 import { beside, nearest, plan } from './stations.js';
 
 export const TANK = 15; // litres. Full it costs 28.20 at the average price: a driver keeps 28.25 euros an hour (get_economy, 27 Dec 2026), so three hours are 85, and a third of that is 28
-export const LASTS = 109; // kilometres on one tank: 76 at first, and 30 % less is burnt on each now. 433 shifts of that day drove 25.7 in an hour of play, with all their red lights, so a tank is 4 hours and a quarter, and petrol costs 6.60 euros an hour. By the road and not by the clock, so that whoever waits at a rank burns nothing
+export const LASTS = 109; // kilometres on one tank: 76 at first, and 30 % less is burnt on each now. 433 shifts of that day drove 25.7 in an hour of play, with all their red lights, so a tank is 4 hours and a quarter, and petrol costs 6.60 euros an hour. For the first of the cabs: others need less or more (`thirst` in cars.js). By the road and not by the clock, so that whoever waits at a rank burns nothing
 export const AVERAGE = 1.881, LOWEST = 1.4, HIGHEST = 2.3; // euros a litre. The first: unleaded 95 in all of Greece, Ministry of Development, 16 Dec 2026
 export const FINER = 1.2; // the finer sort costs so many times as much
 export const LOW = 1 / 6, LAST = 1 / 25; // of a tank: the lamp comes on, with about 40 minutes to go; and one last word, with four kilometres
@@ -100,7 +100,7 @@ export class Petrol {
   /** dt: seconds, metres: so far has the cab gone. */
   update(dt, metres, playing) {
     const { car } = this.g;
-    if (playing) this.burn(metres / 1000 / LASTS);
+    if (playing) this.burn((metres / 1000 / LASTS) * (car.thirst ?? 1));
     (car.dry = this.dry), (car.finer = this.finer);
     this.shown = Math.min(bought.fuel, this.shown + dt / FILLS);
     if (playing && (this.wait -= dt) < 0) (this.wait = 0.5), this.tell();

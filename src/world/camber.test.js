@@ -33,7 +33,7 @@ test('the ring road goes through the hills of Κερατσίνι and Δραπε�
 });
 test('no column or mast of a famous building stands in a street', () => {
   const wrong = [];
-  for (const f of [inPublic('map/landmarks.json'), inPublic('south/landmarks.json'), inCity('more.json'), inCity('more-south.json')]) for (const l of JSON.parse(readFileSync(f, 'utf8'))) for (const [from, to, shape, , , , , , rings] of l.parts) {
+  for (const f of [inPublic('map/landmarks.json'), inPublic('south/landmarks.json'), inCity('more.json'), inCity('more-south.json'), inCity('more-dytika.json')]) for (const l of JSON.parse(readFileSync(f, 'utf8'))) for (const [from, to, shape, , , , , , rings] of l.parts) {
     if (shape === 9 || from > 200 || to < 200) continue;
     const [xs, zs] = [0, 1].map((k) => rings[0].filter((_, i) => i % 2 === k)), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     if (Math.max(x1 - x0, z1 - z0) > 300) continue;

@@ -8,6 +8,7 @@ import { NARROW } from './narrow.js';
 import { onQuay } from './port.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { GARAGES } from './garages-map.js';
 import { GREENS, LANES, PLANS, WALKS } from './lanes-map.js';
 
 /** Where a shift may start: in a ring round the centre, 800 to 2,500 metres from it, so that not everybody drives in the same few streets.
@@ -66,12 +67,16 @@ export default {
   stands: STANDS,
   /** Petrol stations: src/game/petrol.js. */
   fuel: FUEL,
+  /** Garages: src/game/garages.js. */
+  garages: GARAGES,
   /** src/game/doors.js. */
   doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */
   middle: 1800,
   /** Where the southern suburbs begin: from here on something is different when they are there (src/game/sheets.test.js). Metres: west of x and south of z, or south of `edge` anywhere. */
   south: { west: -4170, north: 750, edge: 2930 },
+  /** And the western ones: east of here there is only the centre, and south of it the others. */
+  dytika: { east: -4500, south: 750 },
   /** Buses that show where they go, there: src/game/lines.js. */
   lines: LINES,
 };

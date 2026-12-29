@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import * as G from './geo.mjs';
 import { MODELLED } from './landmarks.mjs';
+import { board, flags, roof, seats, spread } from './stadiums.mjs';
 import { ROCKS } from '../src/cities/athens/rocks.js';
 import { CENTRE, plaza } from './centre.mjs';
 import { CEMETERY } from './cemetery.mjs';
@@ -369,33 +370,33 @@ function larissa(S) {
   F.sign('ΑΘΗΝΑΙ', L / 2, 1.3, 10.4, 0.8, 0x3d362c, { serif: 1, glow: 0.4 });
 }
 
-/** The old ground of Panathinaikos on Alexandras: bare concrete stands, a green edge, white roofs, four light masts. */
+/** The old ground of ΠΑΝΑΘΗΝΑΪΚΟΣ on Alexandras, from photographs (Wikimedia Commons): white walls with green panels above them and green gates, roofs of light sheets on green steel, solid green walls round the ends, green seats with white blocks, four light masts. */
 function leoforos(S) {
-  const G1 = 0x1f7a45, wall = 0xd8d3c6;
+  const GREEN = 0x1a7440, DARK = 0x125a31, PALE = 0xf0eee6, h = 14.6, seat = (k) => (k % 4 === 1 ? PALE : GREEN);
   const N = S.face([1673, -1360.8], [1765.3, -1339.2], [1700, -1300]), Z = S.face([1645.5, -1253.6], [1737.6, -1231.9], [1700, -1300]);
+  S.flood = 0.5;
   for (const F of [N, Z]) {
-    F.box(0, F.L, -4, 0, 0, 14.6, wall, { pat: [SLABS, 4.7, 3.6] });
-    for (let k = 0; k < 6; k++) F.box(0, F.L, -4 - (k + 1) * 2.4, -4 - k * 2.4, 0, 12.6 - k * 1.9, 0xc9c4b7, { roof: k % 2 ? 0xe8e6df : 0x2f8a55 });
-    F.fins(0.6, F.L - 0.6, 18, 0.7, -0.5, 0.7, 0, 14.6, 0xe6e2d6);
-    F.box(0, F.L, -0.5, 0.75, 12.8, 14.8, G1, { flood: 0.6 });
+    F.box(0, F.L, -0.8, 0, 0, 8.4, PALE, { pat: [SLABS, 4.7, 4.2] }), F.box(0, F.L, -0.8, 0.1, 8.4, h, GREEN, { pat: [SLABS, 2.35, 3.1] });
+    F.box(0, F.L, -0.9, 0.2, 0, 1.1, DARK), F.box(0, F.L, -0.8, 0.3, 8.2, 8.6, PALE), F.box(0, F.L, -0.9, 0.3, h - 0.3, h + 0.2, PALE);
+    F.fins(0.6, F.L - 0.6, 18, 0.7, -0.5, 0.45, 0, h, PALE);
+    seats(S, F, -18, -0.8, 1.8, h - 1, seat);
     S.block([F.at(0, 0.7), F.at(F.L, 0.7)], false);
-    // the roof hangs over the seats
-    F.box(-1, F.L + 1, -19, 1.6, 19.2, 19.7, 0xf0efea, { flood: 0.5 });
-    F.fins(1, F.L - 1, 12, 0.35, -18.6, 1.3, 18.3, 19.2, 0xf0efea);
-    F.fins(1, F.L - 1, 12, 0.35, -0.4, 0.1, 14.6, 18.4, 0xf0efea);
-    F.fins(4, F.L - 4, 8, 3, 0, 0.12, 0, 3.6, 0x22543a); // turnstile doors
+    roof(S, F, -19, 0.75, 19.2, 21, GREEN, 0xe9e8e2, { n: 17 });
+    for (let k = 0; k < 17; k += 2) { const u = 0.6 + ((F.L - 1.2) * (k + 0.5)) / 17; F.box(u - 1.7, u + 1.7, 0, 0.14, 0, 3.6, DARK, { pat: [SLABS, 0.48, 3.4] }), F.box(u - 1.9, u + 1.9, 0, 0.6, 3.6, 4, GREEN); } // gates
+    board(F, 'ΠΑΝΑΘΗΝΑΪΚΟΣ', F.L / 2, 38, 9.4, 13.8, GREEN, PALE, 0.9);
   }
-  N.sign('ΓΗΠΕΔΟ ΑΠΟΣΤΟΛΟΣ ΝΙΚΟΛΑΪΔΗΣ', N.L / 2, 0.76, 13.8, 1.25, 0xf6f4ee, { glow: 1 });
-  N.box(N.L / 2 - 17, N.L / 2 + 17, 0, 0.78, 8.5, 10.9, 0xe9e6dd, { flood: 0.6 });
-  N.sign('ΠΑΝΑΘΗΝΑΪΚΟΣ ΑΘΛΗΤΙΚΟΣ ΟΜΙΛΟΣ', N.L / 2, 0.8, 9.7, 1.5, G1, { glow: 0.5 });
+  N.box(N.L / 2 - 16, N.L / 2 + 16, 0, 0.78, 6, 7.9, PALE, { flood: 0.6 }), N.sign('ΓΗΠΕΔΟ ΑΠΟΣΤΟΛΟΣ ΝΙΚΟΛΑΪΔΗΣ', N.L / 2, 0.8, 6.95, 1.2, GREEN, { glow: 0.6 });
   // curved ends
   const west = [[1672.8, -1359.2], [1648.3, -1364.2], [1636.9, -1360], [1625.5, -1350.1], [1618, -1332.8], [1612.9, -1314.3], [1610.5, -1295.2], [1611.1, -1281.9], [1613.7, -1272.6], [1623.8, -1263], [1646, -1255.6]], westIn = [[1669.5, -1345.3], [1657.4, -1344.3], [1649.6, -1332.8], [1644.4, -1323.4], [1641.1, -1312.3], [1638.5, -1300.1], [1637.4, -1289.9], [1638.2, -1282], [1640.2, -1273.5], [1644.5, -1270.9], [1649.5, -1270.3]];
   const east = [[1764.9, -1337.1], [1780.6, -1332.2], [1788.5, -1315.8], [1789.7, -1305.3], [1782.5, -1277], [1775.9, -1251.2], [1764.7, -1237], [1755.7, -1231.4], [1738.1, -1233.8]], eastIn = [[1761.9, -1324.5], [1766.7, -1320.5], [1769.7, -1315.2], [1771.1, -1306.7], [1764.7, -1281], [1758.3, -1256.4], [1755.9, -1251.6], [1749.6, -1249], [1741.6, -1248.5]];
-  for (const [out, inn, top] of [[west, westIn, 12.5], [east, eastIn, 13.5]]) {
+  // the eastern end has a wall of its own to the street, brick by brick (src/cities/athens/portraits/kyriakou-tsocha.js): ours stays behind that
+  for (const [out, inn, top, from] of [[west, westIn, 12.5, 0], [east, eastIn, 13.4, 0.06]]) {
     S.block(out, false);
-    const mid = (t) => out.map((p, i) => [p[0] + (inn[i][0] - p[0]) * t, p[1] + (inn[i][1] - p[1]) * t]);
-    for (let k = 0; k < 6; k++) S.prism([...mid(k / 6), ...mid((k + 1) / 6).reverse()], 0, top - k * 1.8, k ? 0xc9c4b7 : wall, { roof: k % 2 ? 0xe8e6df : 0x2f8a55, pat: k ? undefined : [SLABS, 4.7, 3.6] });
-    S.prism([...out.map((p, i) => [p[0] - (inn[i][0] - p[0]) * 0.03, p[1] - (inn[i][1] - p[1]) * 0.03]), ...mid(0.02).reverse()], top - 1.6, top + 0.5, G1, { flood: 0.6 });
+    const inwards = (t) => out.map((p, i) => [p[0] + (inn[i][0] - p[0]) * t, p[1] + (inn[i][1] - p[1]) * t]), wall = (a, b, y0, y1, col, o) => S.prism([...inwards(from + a), ...inwards(from + b).reverse()], y0, y1, col, o);
+    wall(0, 0.05, 0, top, GREEN, { pat: [SLABS, 4.7, 3.2] }), wall(-0.012, 0.06, 0, 1.1, DARK), wall(-0.02, 0.07, top, top + 0.5, 0x8a4a34); // the coping is the colour of brick
+    const n = 14, O = spread(inwards(from + 0.05), n + 1, false), I = spread(inn, n + 1, false), at = (p, y) => [p[0], y, p[1]];
+    for (let k = 0; k < n; k++) S.skin([[I, 1.8], [O, top - 1]].map(([r, y]) => [at(r[k], y), at(r[k + 1], y), at(r[k + 1], y - 1), at(r[k], y - 1)]), [seat(k), 0x9c968a, 0x9c968a, 0x9c968a]);
+    flags(S, inwards(from + 0.025), top + 0.5, 13, [GREEN, PALE], () => true, false);
   }
   // the four light masts, at the corners of the stands: none of them in a street (camber.test.js)
   for (const [x, z] of [[1640, -1366], [1777, -1330.5], [1762, -1228], [1621, -1269]]) {

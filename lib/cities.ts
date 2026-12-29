@@ -1,7 +1,7 @@
 // Which cities there are for whoever asks: the first one, those that an admin has opened, and for the admin also those that are still being built.
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { COOKIE, FIRST, SIGNS } from '../src/cities/signs.js';
+import { COOKIE, FIRST, SIGNS, mapOf } from '../src/cities/signs.js';
 import { type Me, bearer, lock, pass } from './admin';
 import { IDS, type Id, built, cityOf } from './city';
 import { type Doors, doors, leads } from './doors';
@@ -27,7 +27,11 @@ export async function cities(): Promise<Id[]> {
 /** Who may drive in each of the others. */
 const ways = handy('doors', async () => new Map(await Promise.all(built().filter((id) => id !== FIRST).map(async (id) => [id, doors(id, await settled(id))] as const))), new Map<Id, Doors>());
 /** Those in which everybody may drive, besides the first one: search engines and the guide (/odigos) speak of them. In its first hours, when it is only there for those with a pass, a city is not among them. */
-export const opened = async () => [...(await ways())].flatMap(([id, is]) => (is === 'all' ? [id] : []));
+export const opened = async () => (await running()).filter((id) => id !== FIRST && mapOf(id) === id);
+/** All city servers on which everybody may drive, the first one first: with a second Athens, of which those above need not know. */
+export const running = async (): Promise<Id[]> => [FIRST, ...[...(await ways())].flatMap(([id, is]) => (is === 'all' ? [id] : []))];
+/** Whether somebody may drive there who has a pass, or has none. For an admin: cities(). */
+export const lets = async (id: Id, paid: boolean) => { const is = id === FIRST ? 'all' : (await ways()).get(id); return is === 'all' || (is === 'pass' && paid); };
 export type Asked = Promise<Record<string, string | string[] | undefined>>;
 /** From the start page of one city to that of another, with whatever else the address says, such as a code. */
 export async function leadTo(id: Id, asked: Asked): Promise<never> {

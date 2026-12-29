@@ -13,11 +13,14 @@ import { allow as allowPass, drop as dropPass } from '@/lib/codes';
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
+import { type Plan, again, setPrices } from '@/lib/prices';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { UNGIVEN, give, restore } from '@/lib/saves';
-import { GIFTS, MODES, SECONDS, DAILY as MOST_REWARDS, type Mode, STANDS, TASTES, TUTORIALS } from '@/lib/settings';
+import { keepPass as holdPass } from '@/lib/refunds';
+import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, STANDS, TASTES, TUTORIALS } from '@/lib/settings';
 import { GUARDS } from '@/lib/shield';
 import { type Term, isTerm, until } from '@/lib/terms';
 import { hold as holdStretch, release as letGo } from '@/lib/tapes';
@@ -28,6 +31,7 @@ import { LIMIT as HEAVY } from '@/src/game/onair.js';
 import { LIMIT } from '@/src/world/posters.js';
 
 export type { Told };
+export type Priced = { ok?: string; error?: string; plan?: Plan; to?: Prices } | null;
 const text = (f: FormData, name: string, max = 300) => String(f.get(name) || '').replace(/\s+/g, ' ').trim().slice(0, max);
 /** The city that a form is about: every page says which one it means. */
 const town = (f: FormData) => { const id = cityOf(text(f, 'city')); return built().includes(id) ? id : cityOf(null); };
@@ -131,7 +135,7 @@ export async function erase(f: FormData) {
 
 export async function giveCodes(_: Told, f: FormData): Promise<Told & { codes?: string[] }> {
   await requireAdmin();
-  const made = await makeCodes({ kind: text(f, 'kind'), name: text(f, 'name', 60), hours: +text(f, 'hours'), fine: text(f, 'fine') === 'on', n: Math.floor(+text(f, 'n') || 1) });
+  const made = await makeCodes({ kind: text(f, 'kind'), name: text(f, 'name', 60), hours: +text(f, 'hours'), fine: text(f, 'fine') === 'on', skip: text(f, 'fine') === 'skip', n: Math.floor(+text(f, 'n') || 1) });
   revalidatePath('/admin/codes');
   return made;
 }
@@ -164,6 +168,11 @@ export async function bringBack(id: string): Promise<Told> {
   await requireAdmin();
   return player(id) && (await restore(id)) ? null : { error: GONE };
 }
+/** A pass, for nothing. */
+export async function givePass(id: string, hours: number): Promise<Told> {
+  await requireAdmin();
+  return typeof id === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id) ? handPass(id, hours) : { error: GONE };
+}
 /** Things for the cab, for nothing. */
 export async function giveThings(id: string, things: string[]): Promise<Told> {
   await requireAdmin();
@@ -190,6 +199,22 @@ export async function opens(_: Told, f: FormData): Promise<Told> {
 export async function finer(f: FormData) {
   await requireAdmin();
   await changeCity({ fine: text(f, 'to') === 'on' });
+  revalidatePath('/admin/money/prices');
+}
+/** What the passes cost. Without `seen` it only says what that would do, and with it whoever sends it has read how much money goes back (lib/prices.ts). */
+export async function changePrices(_: Priced, f: FormData): Promise<Priced> {
+  await requireAdmin();
+  const cents = (name: string) => Math.round(Number(text(f, name, 12).replace(',', '.') || NaN) * 100), to = Object.fromEntries(KINDS.map((k) => [k, cents(k)])) as Prices, seen = text(f, 'seen', 120);
+  const r = await setPrices(to, { refund: f.get('refund') === 'on', ...(seen && { seen }) });
+  if ('error' in r) return { error: r.error };
+  if (!r.set) return { plan: r.plan, to };
+  revalidatePath('/admin/money', 'layout');
+  return { ok: r.plan.all.passes ? 'Οι νέες τιμές ισχύουν. Οι επιστροφές φεύγουν σε δέκα λεπτά.' : 'Οι νέες τιμές ισχύουν.' };
+}
+/** Those that Stripe has refused for good, once more. */
+export async function retryRebates() {
+  await requireAdmin();
+  await again();
   revalidatePath('/admin/money/prices');
 }
 export async function wireless(f: FormData) {
@@ -256,6 +281,13 @@ export async function second(f: FormData) {
   if (to) await changeCity({ second: to });
   revalidatePath('/admin/wireless');
 }
+/** Whether those who have driven for long have a channel of their own: always, or never. */
+export async function third(f: FormData) {
+  await requireAdmin();
+  const to = THIRDS.find((s) => s === text(f, 'to'));
+  if (to) await changeCity({ third: to });
+  revalidatePath('/admin/wireless');
+}
 /** Whether players can bring three friends for a pass, and how many of these there are in a day. */
 export async function bring(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
@@ -281,6 +313,30 @@ export async function leavePasses(_: Told, f: FormData): Promise<Told> {
   const gifts = Number(text(f, 'gifts') || NaN);
   if (!Number.isInteger(gifts) || gifts < 0 || gifts > GIFTS) return { error: `Τα πάσα την ημέρα είναι από 0 ως ${GIFTS}.` };
   await changeCity({ gifts });
+  revalidatePath('/admin/codes');
+  return { ok: 'Αποθηκεύτηκε.' };
+}
+/** From how many days without the wireless or outside of the city the money goes back by itself (lib/owed.ts). */
+export async function refundMuted(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const refundDays = Number(text(f, 'days') || NaN);
+  if (!Number.isInteger(refundDays) || refundDays < 0 || refundDays > MONTHS || (refundDays && refundDays < LEAST)) return { error: `Οι μέρες είναι από ${LEAST} ως ${MONTHS}, ή 0.` };
+  await changeCity({ refundDays });
+  revalidatePath('/admin/money/sales');
+  return { ok: 'Αποθηκεύτηκε.' };
+}
+/** One of them keeps the pass, and gets no money. */
+export async function keepPass(f: FormData) {
+  await requireAdmin();
+  await holdPass(text(f, 'id', 36));
+  revalidatePath('/admin/money/sales');
+}
+/** With how many players holding a pass no more are sold (sold() in lib/pay.ts). */
+export async function capPasses(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const cap = Number(text(f, 'cap') || NaN);
+  if (!Number.isInteger(cap) || cap < 0 || cap > HOLDERS) return { error: `Το όριο είναι από 0 ως ${HOLDERS}.` };
+  await changeCity({ cap });
   revalidatePath('/admin/codes');
   return { ok: 'Αποθηκεύτηκε.' };
 }

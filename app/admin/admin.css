@@ -110,34 +110,58 @@ section > header ~ header { margin-top: 22px; padding-top: 16px; border-top: 1px
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* the drivers' wireless, on every page */
-.listen { position: fixed; z-index: 3; right: clamp(12px, 3vw, 32px); bottom: 16px; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 14px; padding: 9px 9px 9px 16px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 0 0 1px #fff; }
-.listen::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #8d8a82; }
-.listen[data-now=on]::before { background: #35b567; }
-.listen[data-now=theirs] { background: var(--cab); color: var(--ink); }
-.listen[data-now=theirs]::before { background: var(--bad); }
-.listen[data-now=mine] { background: var(--bad); }
-.listen[data-now=mine]::before { background: #fff; }
-.listen p { font-variant-numeric: tabular-nums; }
-.listen button { padding: 5px 11px; border: 1px solid currentColor; border-radius: 3px; background: none; cursor: pointer; }
-.listen .whom, .listen .whom:hover { padding: 0; border: 0; background: none; }
-.listen button:hover { background: rgb(128 128 128 / .3); }
-.listen button:disabled { opacity: .5; background: none; cursor: default; }
-.listen .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.listen[data-now=mine] .hold { background: #fff; color: var(--bad); }
-.listen .ways { display: flex; gap: 2px; padding: 2px; border: 1px solid currentColor; border-radius: 3px; }
-.listen .ways button { min-width: 30px; padding: 3px 9px; border: 0; border-radius: 2px; font-weight: 700; } .listen .ways button[aria-pressed=true] { background: #fff; color: var(--ink); opacity: 1; }
-.listen .ways [data-shut] { opacity: .45; text-decoration: line-through; }
-.listen kbd { margin-right: 8px; padding: 0 6px; border-radius: 3px; background: rgb(128 128 128 / .4); font: inherit; }
-.listen select { width: auto; padding: 5px 8px; border: 1px solid currentColor; border-radius: 3px; background: none; font-size: inherit; font-weight: inherit; cursor: pointer; }
+.listen { --lit: #59d185; position: fixed; z-index: 3; right: clamp(12px, 3vw, 32px); bottom: 16px; max-width: calc(100vw - 24px); display: flex; align-items: stretch; gap: 0; padding: 12px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; box-shadow: 0 0 0 1px #fff, 0 10px 30px rgb(27 26 23 / .28); }
+.listen button { border: 0; background: none; cursor: pointer; white-space: nowrap; } .listen button:disabled { cursor: default; }
+.listen :focus-visible { outline-color: #fff; }
+.listen svg { flex: none; width: 22px; height: 22px; }
+.listen h2 { font-size: 13px; font-weight: 600; color: #a6a298; }
+.listen .top { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+/* the display: who speaks. It lights up in yellow while a driver does */
+.listen .set { display: flex; gap: 8px; }
+.listen .power { display: grid; place-content: center; justify-items: center; gap: 3px; width: 66px; border-radius: 10px; background: #34312b; font-size: 12px; } .listen .power svg { fill: currentColor; } .listen .power:hover:enabled { background: #454138; }
+.listen[data-now=off] .power { background: var(--lit); color: var(--ink); }
+.listen .says { display: flex; align-items: center; gap: 12px; width: 216px; padding: 8px 14px; border-radius: 10px; background: #0c0b09; }
+.listen .says p { min-width: 0; line-height: 1.25; font-size: 15px; font-variant-numeric: tabular-nums; text-wrap: balance; } .listen .says small { display: block; font-size: 12.5px; opacity: .75; } .listen .says b { font-weight: 700; }
+.listen .says p:has(small) > b { font-size: 19px; }
+.listen .whom, .listen .whom:hover { padding: 0; font-weight: inherit; }
+.listen .waves { flex: none; display: flex; align-items: center; gap: 3px; height: 28px; color: var(--lit); } .listen .waves i { width: 4px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.15); }
+.listen[data-now=off] .waves { color: #6a675f; }
+.listen[data-now=theirs] .says { background: var(--cab); color: var(--ink); } .listen[data-now=theirs] .waves { color: var(--ink); }
+.listen[data-now=mine] .waves { color: #fff; }
+.listen:is([data-now=theirs], [data-now=mine]) .waves i { transform: scaleY(.6); animation: wave .7s ease-in-out infinite alternate; } .listen .waves i:nth-child(2) { animation-delay: -.45s !important; } .listen .waves i:nth-child(3) { animation-delay: -.2s !important; } .listen .waves i:nth-child(4) { animation-delay: -.6s !important; }
+@keyframes wave { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .listen .waves i { animation: none !important; } }
+/* somebody was taken off it: what the drivers read as well. Above the bar, so that nothing in it moves */
+.listen .lost { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: 100%; padding: 10px 16px; border-left: 5px solid var(--cab); border-radius: 12px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.35; box-shadow: 0 0 0 1px #fff, 0 10px 30px rgb(27 26 23 / .28); }
+/* what they hear, and beside it whom they speak to */
+.listen :is(.hears, .speaks) { display: grid; gap: 8px; align-content: space-between; margin-left: 14px; padding-left: 14px; border-left: 1px solid rgb(255 255 255 / .16); }
+.listen select { flex: 1; width: auto; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 8px; background: #34312b; font-size: inherit; font-weight: 700; cursor: pointer; }
 .listen option { background: #fff; color: var(--ink); }
-.listen button { white-space: nowrap; }
+.listen .ways { display: grid; grid-template-columns: repeat(3, 72px); gap: 4px; }
+.listen .ways button { display: grid; justify-items: center; align-content: center; min-height: 46px; padding: 3px 2px; border-radius: 8px; background: #34312b; line-height: 1.15; } .listen .ways b { font-size: 17px; font-weight: 800; } .listen .ways span { font-size: 12px; }
+.listen .ways button:hover:enabled:not([aria-pressed=true]) { background: #454138; }
+.listen .ways [data-shut] { background: none; box-shadow: inset 0 0 0 1px #45423a; color: #a6a298; }
+.listen .ways button[aria-pressed=true] { background: #fff; color: var(--ink); }
+.listen .either { display: flex; padding: 2px; border-radius: 8px; background: #34312b; } .listen .either button { flex: 1 1 auto; min-height: 26px; padding: 2px 9px; border-radius: 6px; color: #c9c5ba; }
+.listen .either button:hover:enabled:not([aria-pressed=true]) { color: #fff; } .listen .either button[aria-pressed=true] { background: #fff; color: var(--ink); } .listen .either .every[aria-pressed=true] { background: var(--cab); }
+.listen .hold { display: flex; align-items: center; justify-content: center; gap: 9px; width: 0; min-width: 100%; min-height: 46px; padding: 6px 14px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 14.5px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.listen .hold > span { white-space: normal; line-height: 1.2; text-wrap: balance; } .listen .speaks { min-width: 484px; } /* as wide as its longest words, so that nothing moves when they change */
+.listen .hold svg { fill: none; stroke: var(--bad); stroke-width: 2; stroke-linecap: round; } .listen .hold svg rect { fill: var(--bad); }
+.listen .hold b { font-weight: 800; } .listen .hold[data-far] { background: var(--cab); }
+.listen kbd { padding: 1px 8px; border-radius: 5px; background: rgb(27 26 23 / .12); font: inherit; font-weight: 700; }
+/* on the air: nobody may miss it */
+.listen[data-now=mine] { background: var(--bad); } .listen[data-now=mine] .says { background: #7d120c; } .listen[data-now=mine] h2 { color: #fff; }
+.listen[data-now=mine] :is(.power, .either, select, .ways button:not([aria-pressed=true])) { background: rgb(0 0 0 / .22); } .listen[data-now=mine] .hold { background: #fff; color: var(--bad); }
+.listen[data-now=mine] :is(.ways [data-shut], .either button:not([aria-pressed=true])) { color: #f3cfcc; }
 @media (hover: none) { .listen kbd { display: none; } }
+@media (max-width: 1440px) { .listen { flex-wrap: wrap; max-width: 640px; gap: 12px 0; } .listen .says { flex: 1; } .listen .set { flex: 1; } .listen .speaks { flex: 1 0 100%; min-width: 0; margin: 0; padding: 12px 0 0; border-left: 0; border-top: 1px solid rgb(255 255 255 / .16); } .app:has(.listen) .page { padding-bottom: 230px; } }
 @media (max-width: 560px) { /* the words above, so that the button does not move from under a thumb */
-  .listen { left: 12px; right: 12px; bottom: 12px; flex-wrap: wrap; gap: 8px 10px; padding: 9px; }
-  .listen:not(:has(p))::before { display: none; }
-  .listen p { flex: 1 0 calc(100% - 20px); }
-  .listen button { flex: 1 1 0; min-height: 48px; line-height: 1.2; white-space: normal; }
-  .listen select { min-height: 48px; } .listen button i { display: none; }
+  .listen { max-width: none; left: 12px; right: 12px; bottom: 12px; gap: 8px; padding: 8px; }
+  .listen .set { flex: 1 0 100%; } .listen .says { min-height: 56px; width: auto; padding: 6px 12px; }
+  .listen .hears { flex: 1 0 100%; display: flex; gap: 6px; margin: 0; padding: 0; border: 0; } .listen .hears .top { flex: 1; } .listen h2 { display: none; }
+  .listen select { width: 100%; height: 46px; padding: 3px 2px 3px 8px; font-size: 13px; } .listen .ways { flex: 0 0 60%; grid-template-columns: repeat(3, minmax(0, 1fr)); } .listen .hears:not(:has(select)) .ways { flex: 1; } .listen .hears:not(:has(select)) .top { display: none; }
+  .listen .speaks { padding-top: 8px; } .listen .speaks .top { gap: 6px; } .listen .either { flex: 1 1 0; } .listen .either button { flex: 1 1 0; min-height: 42px; padding: 2px 4px; font-size: 13px; line-height: 1.15; white-space: normal; }
+  .listen .hold { min-height: 52px; }
 }
 /* a player: whatever stands for them opens the panel at the side, which stays there from one page to the next (app/admin/(in)/player.tsx) */
 .whom { border: 0; padding: 0; background: none; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -512,9 +536,10 @@ figure details > div { max-height: 220px; overflow: auto; margin-top: 8px; }
 .halves > .h { padding: 4px 0 6px; border-top: 0; font-size: 12.5px; font-weight: 500; color: var(--soft); } .halves > .h i { font-style: normal; font-weight: 400; }
 .halves > .main { font-weight: 700; }
 .halves .one { display: flex; align-items: center; gap: 8px; height: 17px; }
-.halves .one i { min-width: 2px; height: 11px; border-radius: 0 4px 4px 0; background: var(--cost); } .halves .one i.on { background: var(--data); }
-.halves .one b { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.halves > div > span:nth-child(2) { padding-right: 52px; }
+.halves .one i { flex: none; min-width: 2px; height: 11px; border-radius: 0 4px 4px 0; background: var(--cost); } .halves .one i.on { background: var(--data); }
+.halves .one b { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .halves .one small { margin-left: 7px; font-size: 12px; font-weight: 400; color: var(--soft); }
+.halves .few .one i { opacity: .5; } .halves .few .reach :is(i, u) { background: var(--soft); } .halves .gap small { grid-column: 2; margin-top: -8px; text-align: center; font-size: 11.5px; font-weight: 400; color: var(--soft); } .halves .none, .halves .gap .soft { font-size: 12.5px; font-weight: 400; } .halves .gap .soft { text-align: center; }
+.halves > div > span:nth-child(2) { padding-right: 140px; }
 .halves .gap { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 10px; align-items: center; } .halves .gap b { text-align: right; font-variant-numeric: tabular-nums; }
 .reach { position: relative; display: block; height: 22px; background: linear-gradient(var(--faint), var(--faint)) 50% / 1px 100% no-repeat; }
 .reach i { position: absolute; top: 10px; left: var(--from); width: calc(var(--to) - var(--from)); height: 2px; background: var(--ink); }
@@ -590,6 +615,14 @@ h2 + .list { margin-top: 10px; }
 .item details[open] > .form { padding: 16px 0 8px; max-width: 640px; }
 .item summary { font-size: 14px; color: var(--soft); width: max-content; }
 @media (max-width: 620px) { .item { grid-template-columns: 1fr; } .item .act { justify-content: flex-start; } }
+
+/* who may not speak on the wireless: everybody on one line, in columns */
+.muted li { display: grid; grid-template-columns: 30px 64px 106px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; min-height: 38px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 13.5px; }
+.muted .plate { width: 30px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 12.5px; } .muted .plate.none { visibility: hidden; }
+.muted .whom { justify-self: start; font-variant-numeric: tabular-nums; } .muted .till { white-space: nowrap; } .muted .soft { font-size: 12.5px; }
+.muted .plain { padding: 4px 9px; font-size: 12.5px; white-space: nowrap; } .muted .acts:has(.note:not(:empty)) { grid-column: 1 / -1; justify-items: end; }
+section > .find:has(+ .muted) { margin: 10px 0; } .rest { margin: 6px 0 2px; } .muted ~ .fold { margin-top: 6px; border-top: 1px solid var(--rule); padding-top: 4px; }
+@media (max-width: 620px) { .muted li { grid-template-columns: 30px auto minmax(0, 1fr) auto; gap: 1px 10px; padding: 7px 0; } .muted .till { grid-area: 2 / 1 / 3 / 3; } .muted .soft { grid-area: 2 / 3 / 3 / 4; } .muted .acts { grid-area: 1 / 4 / 3 / 5; } .muted .plain { min-height: 36px; } .muted .acts:has(.note:not(:empty)) { grid-area: 3 / 1 / 4 / -1; } }
 
 /* the sign of a cab, as on the map */
 .plate { display: grid; place-content: center; width: 38px; height: 27px; padding: 0; border: 2px solid #16150f; border-radius: 6px; background: #c9c5ba; color: #16150f; font: 800 15px/1 var(--text); }
@@ -672,11 +705,13 @@ a.plate { text-decoration: none; }
 .talk .secs { text-align: right; }
 .talk .long { display: inline-block; min-width: 26px; }
 .line .sign { justify-self: start; padding: 2px 7px; border: 0; border-radius: 3px; box-shadow: none; font-size: 11px; line-height: 1.3; }
+[data-city=patra] .plate.free { background: #650c17; color: #fff; } /* burgundy */
 [data-city=thessaloniki] .plate.free { background: #0b2f78; color: #fff; } /* the cabs there are dark blue */
 /* a channel of the wireless is its number: the first pale, the second dark, and so are its bars in the strip of hours */
 .way { display: inline-grid; place-content: center; justify-self: start; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: #cdd9f4; color: var(--ink); font-weight: 800; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .way[data-n="2"] { background: var(--ink); color: #fff; }
-.way[data-n="0"] { background: linear-gradient(90deg, #cdd9f4 50%, var(--ink) 50%); word-spacing: .55em; color: transparent; }
+.way[data-n="3"] { background: var(--cab); }
+.way[data-n="0"] { background: linear-gradient(90deg, #cdd9f4 33%, var(--ink) 33% 67%, var(--cab) 67%); color: transparent; }
 .plate.base, .airs .plate.base { width: auto; padding: 0 6px; background: var(--bad); color: #fff; }
 .line.now { align-items: center; background: #fdf0c4; box-shadow: inset 3px 0 var(--cab); animation: now .32s cubic-bezier(.2, .8, .2, 1); }
 .line.now .time { font-weight: 700; color: var(--bad); }
@@ -718,7 +753,7 @@ a.plate { text-decoration: none; }
 .side .wave { flex: 1; }
 .side .long { font-variant-numeric: tabular-nums; }
 .side[data-shut] { min-height: 52px; background: none; box-shadow: inset 0 0 0 1px var(--rule); } .side[data-shut] .way { opacity: .35; } .side[data-shut] b { color: var(--soft); } .side[data-shut] .is { grid-area: 1 / 3 / 3 / 5; height: auto; white-space: normal; }
-/* who may speak in a city, and whether there is a second channel in all of them */
+/* who may speak in a city, and whether there is a second channel in all of them, and one for the experienced */
 .airs form, .second { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .airs form { margin-top: 6px; }
 .airs form b, .second b { font-size: 14px; }
@@ -899,9 +934,9 @@ section > .upload { margin-top: 30px; }
   .towns .chart { grid-column: span 6; }
   .towns .sum > span { display: none; } .towns .sum .who { grid-column: span 6; }
   .steps li { grid-template-columns: 112px minmax(0, 1fr) 92px; gap: 0 8px; font-size: 13px; }
-  .halves > div { grid-template-columns: minmax(0, 1fr); gap: 5px; } .halves > .h { display: none; } .halves > div > span:nth-child(2) { padding-right: 48px; }
+  .halves > div { grid-template-columns: minmax(0, 1fr); gap: 5px; } .halves > .h { display: none; } .halves > div > span:nth-child(2) { padding-right: 132px; }
   .spoken .steps li { grid-template-columns: minmax(0, 1fr) 44px 86px; }
-  .listen { bottom: 73px; }
+  .listen { bottom: 73px; } .app:has(.listen) .page { padding-bottom: 290px; }
   .player { bottom: 61px; }
 }
 @media (max-width: 360px) { .side .full > i { display: none; } .side .is { overflow: hidden; } .side { grid-template-columns: 28px minmax(76px, 1fr) minmax(0, 40%) 34px; } }

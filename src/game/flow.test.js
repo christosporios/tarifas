@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
-import { BUS, COACH, Flow, HALF, LENS, MOTO, POLICE, TROLLEY, USUAL } from './flow.js';
+import { BUS, COACH, Flow, HALF, LENS, LORRY, MOTO, POLICE, TROLLEY, USUAL } from './flow.js';
 import { Nav, lightState } from './nav.js';
 import { ready } from './ready.js';
 
@@ -888,5 +888,36 @@ test('they see a cab that comes round a bend, and on an avenue nobody turns left
       if (ahead && ahead.gap > -4 && close > 0) assert.ok(close ** 2 / (2 * Math.max(ahead.gap, 0.1)) < 5, `${says} has to brake for it: ${ahead.gap.toFixed(1)} m`);
     }
     assert.ok(out, `${says}: it never gets out`);
+  }
+});
+test('where a short street lies between two bends, one to each side, they drive through it in one go, stay in the road and do not jump aside when they change lanes or get another way', () => {
+  // an avenue that goes on six metres to the side, over a short street between two junctions
+  const N = [[0, 0], [1500, 0], [1600, 60], [3100, 60], [1500, -1500], [1600, 1500]], street = (a, b, lanes) => [a, b, 1, 0, 1, lanes * 34, 50, 1, lanes, [...N[a], ...N[b]], 15, 0, 0];
+  const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1, 2), street(1, 2, 2), street(2, 3, 2), street(1, 4, 1), street(2, 5, 1)] }), ways = [];
+  for (const even of [false, true]) for (const kind of [0, MOTO, COACH]) {
+    const flow = new Flow(town, 0);
+    if (!even) flow.evenly = () => 0;
+    const L = [0, 1, 2].map((i) => flow.lane(town.edges[i], 1, 1)), c = flow.make(L[0], 70, { kind, eager: 1, think: -1e9 });
+    c.route = [L[0], flow.turn(L[0], L[1]), L[1], flow.turn(L[1], L[2]), L[2]];
+    flow.plan(c), flow.pose(c, true), flow.add(c), (c.v = 6);
+    let turning = 0, most = 0;
+    for (let k = 0, was = { ...c }; k < 600 && c.x < 230; k++, was = { ...c }) {
+      flow.time += 0.1, flow.step(0.1, [{ x: 150, z: 60, h: 0, has: 0, want: 0 }], 0);
+      const by = Math.abs(Math.atan2(Math.sin(c.h - was.h), Math.cos(c.h - was.h)));
+      (turning += by), (most = Math.max(most, Math.abs((c.z - was.z) * Math.cos(was.h) - (c.x - was.x) * Math.sin(was.h)) - Math.hypot(c.x - was.x, c.z - was.z) * 0.45));
+      assert.ok(town.nearest(c.x, c.z, 3.4, () => true), `out of the road at ${c.x.toFixed()},${c.z.toFixed()}`);
+    }
+    assert.ok(c.x > 229 && most < 0.05, `at ${c.x.toFixed()}, ${most.toFixed(2)} m aside at once`);
+    ways.push(turning);
+  }
+  for (let k = 0; k < 3; k++) assert.ok(ways[k + 3] < ways[k] * 0.8, `${ways.map((w) => w.toFixed(2))} radians in all, first as the map has it and then evened out`);
+  // somebody in the middle of it gets another way: it stays where it is
+  for (const kind of [0, LORRY]) {
+    const flow = new Flow(town, 0), [A, B] = [0, 1].map((k) => flow.lane(town.edges[0], 1, k)), c = flow.make(B, B.len - 12, { kind });
+    flow.plan(c), flow.pose(c, true);
+    const { x, z } = c;
+    flow.reroute(c, () => { (c.route = [A]), (c.i = 0), (c.s = A.len - 12), (c.bends = null), flow.plan(c); });
+    flow.pose(c, true);
+    assert.ok(Math.abs(c.side) > 2 && Math.hypot(c.x - x, c.z - z) < 0.4, `${Math.hypot(c.x - x, c.z - z).toFixed(2)} m from where it was`);
   }
 });

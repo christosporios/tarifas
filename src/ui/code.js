@@ -1,13 +1,21 @@
 // «Έχω κωδικό»: a field for it. In the queue it is behind one line, in the menu it has a page.
 
+import { gain } from './pay.js';
 import { HIDE, SHOW } from './secret.js';
 
-/** A page for it, out of the button `from`. It closes once the code was good. The code may be one for a pass, of a friend, or for what they have on another device. */
-export function codePage(sheets, from, onCode, code) {
+/** A page for it, out of the button `from`. Once the code was good it says what that has brought, or closes if there is nothing to say. got(): what it was (gain() in pay.js). The code may be one for a pass, of a friend, or for what they have on another device. */
+export function codePage(sheets, from, onCode, code, got) {
   const e = sheets.show('code', from, `<div class="page"><h2>Έχω κωδικό</h2><p>${code ? 'Με το κουμπί έρχεται εδώ το πάσο σας. Αν παίζετε με αυτό αλλού, εκεί σταματάει.' : 'Σας τον έδωσε φίλος, ή τον βγάλατε σε άλλη συσκευή.'}</p></div>`);
   e.querySelector('.page').append(codeForm(async (text) => {
     const wrong = await onCode(text);
-    if (!wrong && sheets.e === e) sheets.back(); // it may have led on to another page
+    if (wrong || sheets.e !== e) return wrong; // it may have led on to another page
+    const is = got?.();
+    if (!is) return sheets.back(), wrong;
+    const page = e.querySelector('.page');
+    page.innerHTML = `<div role="status">${gain(is)}</div><button class="on">Εντάξει</button>`;
+    const on = page.querySelector('.on');
+    on.onclick = () => sheets.back();
+    on.focus({ preventScroll: true });
     return wrong;
   }, true, code));
   if (!code) e.querySelector('input').focus({ preventScroll: true });

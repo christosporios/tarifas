@@ -1,7 +1,7 @@
 // Turns chunk files into GPU-ready geometry off the main thread.
 import earcut from 'earcut';
 import { GROUND } from '#ground';
-import { X0, Z0, CHUNK, CELL, SOUTH, central, makeHeight, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, SOUTH, DYTIKA, central, dytika, makeHeight, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
 import { apace } from '../apace.js';
 import { arriving, load as fetched } from '../files.js';
 import { FACES, openLetters, type } from './letters.js';
@@ -20,6 +20,7 @@ import { asTrees, gardens } from './gardens.js';
 import { HEDGE, layer } from './grounds.js';
 import { bars, clear, draw, hedges, palms } from './median.js';
 import { spans } from './spans.js';
+import { workshops } from './mechanic.js';
 import { stations } from './station.js';
 import { streetLight, WALL_LIGHT } from './lights.js';
 import { periptero } from './kiosk.js';
@@ -51,6 +52,7 @@ import { gone, leaning, RISE, up } from './halfup.js';
 import { forecourt, front as garage, garagesIn, garaged } from './garage.js';
 import { fronts as doors, numbers, plate } from './numbers.js';
 import { skips } from './skips.js';
+import { renamed } from './renamed.js';
 import { trade as sold } from './trade.js';
 import { kept as reserved } from '../game/bays.js';
 import { aside } from '../street/late.js';
@@ -61,7 +63,7 @@ const PARISH = [0xf0ebe0, 0xf0ebe0, 0xf0e6cd, 0xe9d8b4, 0xe6cfae, 0xe4c9b4]; // 
 const Q = 1 / 50;
 let H, NEW = false, FINE = false, FEW = false, POOR = false, LIST = false; // LIST: nobody draws anything, a tool only asks who sells what (stock.js). FINE: a machine with room for more shapes, FEW: one with room for hardly any, POOR: one that could not even draw those in time
 let SUMMER = false; // whether the open-air cinemas play
-const sites = [...GROUND.sites, stations(GROUND.fuel), ...(GROUND.edge ? [edge(GROUND.edge)] : [])], MAST = 24; // metres
+const sites = [...GROUND.sites, stations(GROUND.fuel), workshops(GROUND.garages), ...(GROUND.edge ? [edge(GROUND.edge)] : [])], MAST = 24; // metres
 const files = new Map(), levels = new Set(GROUND.levels.split(' ')); // those with bridges or underpasses have been made once more
 
 /** What the parts drawn by hand have of a kind: see `sites` in src/cities/<id>/ground.js. */
@@ -105,7 +107,7 @@ async function load(i, j, from = 'map') {
   return c;
 }
 /** Makes houses with a real shop what they are without it, and back again. */
-const before = (list) => list.forEach((b) => Object.assign(b, { ...b.before, before: { seed: b.seed, homely: b.homely, kept: b.kept } }));
+const before = (list) => list.forEach((b) => keepers.turn(b.opened) || Object.assign(b, { ...b.before, before: { seed: b.seed, homely: b.homely, kept: b.kept } }));
 /** The front yards (plots.js). After all that changes the ground: they are only where everybody else has left bare ground. */
 function front(c, i, j) {
   keepers.settle(c);
@@ -128,7 +130,7 @@ function unpack(buf) {
   const s = {};
   const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
   for (const [name, [t, off, len]] of Object.entries(head.s)) s[name] = new T[t](buf, 4 + n + off, len);
-  return { ...head, s };
+  return { ...head, shops: head.shops && renamed(head.shops), s };
 }
 
 const NONE = new Int16Array(0);
@@ -140,9 +142,9 @@ function groundNormal(x, z) {
 }
 
 // ------------------------------------------------------------------ base
-const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground', 'sand', 'site', 'track', 'tar', 'run', 'lot', 'earth', 'wood'], SAND = 9, YARD = 10, STRIP = 12, YELLOW = 13; // sand is drawn as the ground under trees is, and has a mark; a yard is the cracked asphalt of photo.js; the strip for the blind is drawn as a kerbstone is, and has a mark, and so is a painted kerb
-/** Those of the old airport of Athens (airfield.js), each drawn as another one with a mark: which one, and the mark. Earth and wood are the ways and the floor of the woods on the hills (slopes.js), as high as the ground beside them. And the asphalt round the pumps of a petrol station (station.js), as high as the pavement. */
-const AIRFIELD = { site: [4, 128], track: [4, 150], earth: [4, 150], wood: [4, 134], tar: [YARD, 0], run: [5, 255], lot: [0, 0] };
+const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground', 'sand', 'site', 'track', 'tar', 'run', 'lot', 'earth', 'wood', 'scrub', 'pit', 'dell'], SAND = 9, YARD = 10, STRIP = 12, YELLOW = 13; // sand is drawn as the ground under trees is, and has a mark; a yard is the cracked asphalt of photo.js; the strip for the blind is drawn as a kerbstone is, and has a mark, and so is a painted kerb
+/** Those of the old airport of Athens (airfield.js), each drawn as another one with a mark: which one, and the mark. Earth and wood are the ways and the floor of the woods on the hills (slopes.js), as high as the ground beside them. And the asphalt round the pumps of a petrol station (station.js), as high as the pavement. And the floor of a wood with undergrowth (campus-grounds.js). And the floors of digs, bare and with grass (src/cities/thessaloniki/digs.js). */
+const AIRFIELD = { site: [4, 128], track: [4, 150], earth: [4, 150], wood: [4, 134], tar: [YARD, 0], run: [5, 255], lot: [0, 0], scrub: [4, 100], pit: [4, 0], dell: [3, 0] };
 const BED = -1.6; // metres: a wall in the sea goes down to here
 
 function surfaces(c, ox, oz, road) {
@@ -158,18 +160,19 @@ function surfaces(c, ox, oz, road) {
   LAYERS.forEach((l, li) => {
     const P = c.s[l + 'P'], I = c.s[l + 'I'], kinds = li === 1 && split;
     if (!P) return;
+    const sunk = c.sunk?.[l]; // the floor of a dig is level, and lies where its site says
     const lift = li === 0 || l === 'track' ? 0 : li === 6 ? -0.1 : KERB;
     const base = v;
     if (NEW && (li === 1 || li === 2 || li === 8)) turn.set(li === 1 ? slabs : turns(P, I), v);
-    if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = AIRFIELD[l][0] === YARD && !NEW ? 0 : AIRFIELD[l][0]);
+    if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
     else if (li === SAND) turn.fill(255, v, v + P.length / 2), (li = NEW ? 4 : 8);
     else if (li === 8 && NEW && yard(ox, oz)) li = YARD; // between the houses round the port nobody has laid slabs
     for (let k = 0; k < P.length; k += 2, v++) {
       const x = P[k] * Q, z = P[k + 1] * Q;
       pos[v * 3] = x;
-      pos[v * 3 + 1] = H(ox + x, oz + z) + lift;
+      pos[v * 3 + 1] = sunk ?? H(ox + x, oz + z) + lift;
       pos[v * 3 + 2] = z;
-      const n = groundNormal(ox + x, oz + z);
+      const n = sunk === undefined ? groundNormal(ox + x, oz + z) : [0, 1, 0];
       nrm[v * 4] = n[0] * 127;
       nrm[v * 4 + 1] = n[1] * 127;
       nrm[v * 4 + 2] = n[2] * 127;
@@ -268,7 +271,7 @@ function markings(c, ox, oz) {
 
 /** The buildings of a chunk with rings in metres relative to it. Kept only while one message is being answered. */
 const eachBuilding = (c) => (c.list ??= [...readBuildings(c)]);
-function* readBuildings(c) {
+export function* readBuildings(c) {
   const B = c.s.bld || NONE, shops = c.shops.map(([x, z]) => [x * Q, z * Q]);
   let p = 0, no = 0, front = 0;
   while (p < B.length) {
@@ -301,17 +304,18 @@ function* readBuildings(c) {
     }
     // a famous building stands here by now (more.json): of the house on the map only the walls that stop a car are left
     const g = c.gone?.find(([seed]) => seed === b.seed);
-    if (g) (b.style = 6), (b.height = g[1]);
+    if (g) (b.style = 6), (b.height = g[1]), (b.over = g[2]);
     const at = [c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]];
     (b.q = quarter(...at)), (b.theirs = theirs(...at)); // a part of town with a look of its own
     if (aged(b)) b.style = 1;
-    GROUND.folk?.mark(b, works(b) || forsaken(b)); // houses that only this city has
+    if (!sat) GROUND.folk?.mark(b, works(b) || forsaken(b)); // houses that only this city has; a measured one brings its own roof and oriels
     const taught = [0, 2, 5].includes(b.style) && c.taught?.includes(b.seed);
     if (taught) (b.style = 5), (b.kept = true), (b.paint = yards.painted(b.seed)); // a school has classrooms, not shops
     const calm = (homes = c.homes) => taught || !!homes?.has(b.seed) || homely(b, !central(c.ox + b.rings[0][0][0], c.oz + b.rings[0][0][1]));
     if (!sat && !b.quiet && keepers.touches(c, b.rings[0])) {
       const { seed, kept: known } = b;
       (b.shops = c.mapped.map(([x, z]) => [x * Q, z * Q])), (b.before = { seed, homely: calm(c.homesOnce), kept: kept(b) }), (b.shops = shops), (b.kept = known);
+      b.opened = keepers.open(c, b.rings[0]);
       if (b.style === 0) while (((b.seed & 255) * 37) % 100 >= 76) b.seed++; // the shader draws flats down to the ground for these numbers, and here there is a shop
     }
     b.homely = calm();
@@ -319,7 +323,7 @@ function* readBuildings(c) {
     b.paint = b.look.wall ?? b.paint ?? paint(b);
     // where only the height was mapped, nobody has rooms of five metres and more
     if ((b.style === 0 || b.style === 2) && b.levels > 1 && (b.height - 4.1) / (b.levels - 1) > 4.6) b.levels = Math.round((b.height - 4.1) / 3.2) + 1;
-    if (sat) portrait.pose(b, sat, c.ox, c.oz), (b.paint = sat.paint);
+    if (sat) portrait.pose(b, sat, c.ox, c.oz), (b.paint = sat.paint), sat.tiles && GROUND.folk && (b.tiled = {});
     yield b;
   }
 }
@@ -603,7 +607,7 @@ function buildings(c, ox, oz) {
           if (whole) wall(A, B, w, b.y + b.gf, b.top + b.parapet, 1, b.levels + b.parapet / (b.fh || 3.1));
           else wall(A, B, w, b.y + b.gf, b.eave, 1, b.floors);
         }
-        if (ring === b.rings[0]) col.push(ox + A[0], oz + A[1], ox + B[0], oz + B[1], A[2] === 1 ? b.eave : b.top);
+        if (ring === b.rings[0] && !b.over) col.push(ox + A[0], oz + A[1], ox + B[0], oz + B[1], A[2] === 1 ? b.eave : b.top);
       }
     if (b.portrait) portrait.walls(b, (four, n3, n, storey, layer, room, tint, old) => {
       const k = p.length / 3, bare = layer === null, plan = bare ? { ...blank, door: portrait.forced(0), ware: portrait.worn(old) } : { b0: 0, b1: 0, n, door: portrait.forced(layer), ware: [0, 0, 0, 0].fill(room * 17) };
@@ -691,6 +695,7 @@ function fences(c, ox, oz, tri, idx, p, col) {
   const at = [(ox - X0) / CHUNK, (oz - Z0) / CHUNK];
   for (const [ax, az, bx, bz] of [...yards.walls(...at), ...metro.walls(...at), ...fromSites('walls').flatMap((f) => f(...at))]) col.push(ax, az, bx, bz, Math.max(H(ax, az), H(bx, bz)) + 2);
   for (const b of eachBuilding(c)) if (b.own) for (const [a, z] of lowly.walls(b)) col.push(ox + a[0], oz + a[1], ox + z[0], oz + z[1], b.y + 1.5);
+  for (const b of c.list) if (b.portrait) for (const [a, z] of portrait.stops(b)) col.push(ox + a[0], oz + a[1], ox + z[0], oz + z[1], b.y + 3);
   for (const [ax, az, bx, bz, h] of plots.walls(c.plots)) col.push(ox + ax, oz + az, ox + bx, oz + bz, Math.max(H(ox + ax, oz + az), H(ox + bx, oz + bz)) + KERB + h);
   for (const [ax, az, bx, bz, h] of edges.walls(c)) col.push(ox + ax, oz + az, ox + bx, oz + bz, Math.max(H(ox + ax, oz + az), H(ox + bx, oz + bz)) + KERB + h);
   const W = c.s.quay || NONE; // nobody drives into the sea
@@ -1695,10 +1700,10 @@ function signalsOf(c, ox, oz) {
   return signals;
 }
 
-/** How the k-th of the parked cars stands: which way is up for it, and how high. */
-function stance(S, k, ox, oz) {
+/** How the k-th of the parked cars stands: which way is up for it, and how high. raised: those in a car park, which is as high as the pavements. */
+function stance(S, k, ox, oz, raised) {
   const x = ox + S[k] * Q, z = oz + S[k + 1] * Q, n = groundNormal(x, z), half = up(S[k + 3]);
-  return [half ? leaning(S[k + 2] / 1000, n, half) : n, H(x, z) + (half ? RISE : 0)];
+  return [half ? leaning(S[k + 2] / 1000, n, half) : n, H(x, z) + (half ? RISE : raised?.has(`${S[k]},${S[k + 1]}`) ? KERB : 0)];
 }
 
 /** What stands along a street as one sees it from further away than its details reach (city.js): a box for every car at the kerb, every post and
@@ -1715,7 +1720,7 @@ function afar(c, ox, oz) {
   };
   const S = roomy(c.s.cars || NONE, ox, oz);
   for (let k = 0; k < S.length; k += 4) {
-    const x = S[k] * Q, z = S[k + 1] * Q, a = S[k + 2] / 1000, kind = S[k + 3] % 10, van = kind > 8, long = van ? 5 : kind < 6 ? 4.6 : 4, [n, y] = stance(S, k, ox, oz), low = van ? 1.05 : 0.72;
+    const x = S[k] * Q, z = S[k + 1] * Q, a = S[k + 2] / 1000, kind = S[k + 3] % 10, van = kind > 8, long = van ? 5 : kind < 6 ? 4.6 : 4, [n, y] = stance(S, k, ox, oz, c.raised), low = van ? 1.05 : 0.72;
     box('cars', x + n[0] * 0.25, y + 0.25, z + n[2] * 0.25, a, long, low, 1.78, n);
     box('cabins', x - Math.cos(a) * 0.25, y + 0.25 + low, z - Math.sin(a) * 0.25, a, long * (van ? 0.8 : 0.52), van ? 0.75 : 0.5, 1.5, n);
     ids.push(S[k + 3]);
@@ -1847,7 +1852,7 @@ function detail(c, i, j) {
     const m = new Float32Array(list.length * 16), v = new Uint16Array(list.length);
     list.forEach((k, n) => {
       const x = S[k] * Q, z = S[k + 1] * Q;
-      const [lean, y] = stance(S, k, ox, oz);
+      const [lean, y] = stance(S, k, ox, oz, c.raised);
       matrix(m, n * 16, x, y, z, S[k + 2] / 1000, 1, lean);
       v[n] = S[k + 3];
     });
@@ -1884,14 +1889,14 @@ function transfers(o, out = []) {
 }
 
 const heights = (b) => Float32Array.from(new Int16Array(b), (h) => h / 10);
-let there = null; // how high the ground is in the south, while that is here
+let there = null, west = null; // how high the ground is in the south, and in the western suburbs, while they are here
 let told = 0; // which way to the server the page last told us of
 let letters = null, written; // when the letters for the signs are here, or nobody waits for them any longer
 /** What city.js asks for. post(message, what goes along instead of being copied): the answer. */
 export async function work(data, post) {
   if (data.type === 'init') {
     const here = makeHeight(heights(data.height));
-    H = (x, z) => (!there || central(x, z) ? here(x, z) : there(x, z));
+    H = (x, z) => (west && dytika(x, z) ? west(x, z) : !there || central(x, z) ? here(x, z) : there(x, z));
     NEW = data.look;
     FINE = !!data.fine;
     FEW = !!data.few;
@@ -1904,6 +1909,7 @@ export async function work(data, post) {
     return post({ up: true });
   }
   if (data.type === 'letters') return openLetters(data.data).catch(() => {}).then(written);
+  if (data.type === 'dytika') return void (west = data.height && makeHeight(heights(data.height), DYTIKA));
   if (data.type === 'south') return void (there = data.height && makeHeight(heights(data.height), SOUTH));
   const { i, j, type, from, way = 0 } = data;
   if (way !== told) arriving.way = told = way;

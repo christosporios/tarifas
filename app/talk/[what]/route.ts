@@ -5,15 +5,18 @@ import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { maybeDb, rows } from '@/lib/db';
-import { HOSTED, PLAYER, closed, cookie, count, crowded, dry, limited, ours, ranDry, seal, signed } from '@/lib/guard';
+import { HOSTED, PLAYER, closed, cookie, count, crowded, dry, heard as answered, limited, ours, ranDry, seal, signed } from '@/lib/guard';
 import { bind, first, friendly, greeting, waiting } from '@/lib/friends';
 import { key, secret } from '@/lib/keys';
 import { about } from '@/lib/news';
 import { Keys, drop, own, put, wrong } from '@/lib/own';
 import { link, shown } from '@/lib/codes';
-import { cityOf } from '@/lib/city';
+import { type Id, cityOf } from '@/lib/city';
+import { untold } from '@/lib/gift';
+import { shop } from '@/lib/prices';
 import { held } from '@/lib/hours';
-import { DEAR, PLAIN, REDUCED, wanted } from '@/lib/passes';
+import { priced, wanted } from '@/lib/passes';
+import { place as roomFor } from '@/lib/rooms';
 import { place, seat, sells, soon, testing, wallet } from '@/lib/pay';
 import { Turn, city, heard, judged, line, replied, said } from '@/lib/play';
 import { settled } from '@/lib/settings';
@@ -21,6 +24,7 @@ import { TRIES, trying } from '@/lib/trying';
 import { free } from '@/lib/tutorial';
 import { keep, named, take } from '@/lib/takes';
 import { CITIES } from '@/src/cities/all.js';
+import { isCity } from '@/src/cities/signs.js';
 import { decode } from '@/src/game/adpcm.js';
 import * as FINE from '@/src/game/fine.js';
 import { scribe } from '@/src/game/scribe.js';
@@ -28,6 +32,7 @@ import { answer, late } from '@/lib/talk/answer';
 import { ROLES, host } from '@/lib/talk/roles';
 import { DRY, services, type Quick } from '@/lib/talk/services';
 import { why } from '@/lib/why';
+import { LATE, writer } from '@/lib/writer';
 
 export const maxDuration = 60;
 
@@ -79,22 +84,23 @@ export async function GET(req: Request, { params }: RouteContext<'/talk/[what]'>
     if (!secret() || !(await maybeDb())) return json(OFF);
     const jar = await cookies(), only = trying(req.headers), S = only === undefined ? own(jar) : null, player = only === undefined ? signed(jar.get(PLAYER)?.value, 'player') : null, paid = await held(player); // whoever only tries the first ride is nobody, whatever their cookie says
     const code = friendly(new URL(req.url).searchParams.get('f') || ''), friends = await Promise.all([greeting(player, code, req.headers), player ? waiting(player) : false]).then(([sent, pass]) => ({ ...(sent && { sent }), ...(pass && { pass }) }), (e) => (console.warn('[talk] friends:', (e as Error).message), {}));
-    const { fine, radio, friends: brings } = await settled(), air = { ...(radio && { air: radio }), apart: true, ...(brings === 'on' && { brings: true }), ...(Object.keys(friends).length && { friends }) }; // no radio: not a word about it. brings: whether they can bring friends for a pass, and friends: what there is to say about that (lib/friends.ts). apart: only pages that were opened on 24 December 2026 or before still read it
-    const pass = paid && { until: paid.until, free: paid.free, ...(paid.fine && { fine: paid.fine, name: FINE.NAME }), ...(paid.code && { code: shown(paid.code), link: link(paid.code) }) };
-    const wait = !paid && player ? await soon(player) : null; // until they get the month for less
+    const { fine, radio, friends: brings } = await settled(), { plain, less, dear } = priced((await shop()).now), air = { ...(radio && { air: radio }), apart: true, ...(brings === 'on' && { brings: true }), ...(Object.keys(friends).length && { friends }) }; // no radio: not a word about it. brings: whether they can bring friends for a pass, and friends: what there is to say about that (lib/friends.ts). apart: only pages that were opened on 24 December 2026 or before still read it
+    const pass = paid && { until: paid.until, free: paid.free, ...(paid.talk !== undefined && { talk: paid.talk }), ...(paid.fine && { fine: paid.fine, name: FINE.NAME }), ...(paid.code && { code: shown(paid.code), link: link(paid.code) }) };
+    const gift = !!paid && !!player && (await untold(player).catch((e) => (console.warn('[talk] gift:', (e as Error).message), false))); // an admin has put it into their cab, and they do not know yet
+    const talks = answered(paid), wait = !talks && player ? await soon(player) : null; // until they get the month for less
     const drove = player && wait === 0 ? await driven(player) : 0; // and why they do, in hours
-    /** What is for sale. Whoever has a plain pass can still have the finer one; while an admin has it closed there is not a word about it. spent: they have said all that their pass is good for, which may be weeks before it is over. */
+    /** What is for sale. Whoever has a plain pass can still have the finer one, and whoever only gets past the queue all of them; while an admin has it closed there is not a word about it. spent: they have said all that their pass is good for, which may be weeks before it is over. */
     const till = (open: boolean, spent = false) => open && sells() ? {
-      ...((!paid || spent) && { passes: wait === 0 ? REDUCED : PLAIN, cents: wanted({})?.cents, ...(wait && { soon: wait }), ...(drove && { drove }) }), // cents: for pages that were opened before one could choose. soon: in so many seconds of driving there is something else here
-      ...(fine && !paid?.fine && { fine: { cents: DEAR.cents, hours: DEAR.hours, name: FINE.NAME, more: FINE.WITH, brief: FINE.BRIEF, adds: FINE.ADDS } }),
-      ...(!paid && wallet() && { apple: true }),
+      ...((!talks || spent) && { passes: wait === 0 ? less : plain, cents: wanted({})?.cents, ...(wait && { soon: wait }), ...(drove && { drove }) }), // cents: for pages that were opened before one could choose. soon: in so many seconds of driving there is something else here
+      ...(fine && !paid?.fine && { fine: { cents: dear.cents, hours: dear.hours, name: FINE.NAME, more: FINE.WITH, brief: FINE.BRIEF, adds: FINE.ADDS } }),
+      ...(!talks && wallet() && { apple: true }),
     } : {};
-    if (S) return json({ ...S.can(), ...air, own: true, paid: pass, ...till(true) });
+    if (S) return json({ ...S.can(), ...air, own: true, paid: pass, ...(gift && { gift }), ...till(true) });
     const why = await closed(paid), can = HOUSE.can();
     // nobody pays for passengers who do not answer, unless it is not real money
     const sale = till((can.think && why !== 'dry') || testing(), why === 'you');
     const some = why === 'off' && can.think && can.hear ? only === undefined ? await free(player) : only && { left: HOSTED.turn[0] } : null; // without a pass, but new
-    return json({ ...(why ? OFF : can), ...air, paid: pass, ...sale, ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
+    return json({ ...(why ? OFF : can), ...air, paid: pass, ...(gift && { gift }), ...sale, ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
   } catch (e) {
     console.warn('[talk] database:', why(e));
     return json(OFF, 503); // no answer: a page in the middle of a shift keeps what it has
@@ -120,7 +126,7 @@ async function bring(req: Request, jar: Awaited<ReturnType<typeof cookies>>) {
 /** Somebody is about to call the city (server/index.ts), which has to know who they are. Those with a pass get word of it that lets them in at once. */
 async function join(req: Request, jar: Awaited<ReturnType<typeof cookies>>) {
   if (!secret()) return json({ error: 'closed' }, 503);
-  const friend = friendly(String((await req.json().catch(() => null))?.friend || '')); // of whoever has sent them
+  const says = await req.json().catch(() => null), friend = friendly(String(says?.friend || '')); // of whoever has sent them
   let id = signed(jar.get(PLAYER)?.value, 'player'), paid: Awaited<ReturnType<typeof held>> = null;
   try {
     if (await maybeDb()) {
@@ -133,7 +139,8 @@ async function join(req: Request, jar: Awaited<ReturnType<typeof cookies>>) {
   }
   if (!id) jar.set(PLAYER, seal((id = randomUUID()), 'player'), { ...cookie, maxAge: 365 * 86400 });
   const early = !paid && (await (friend ? bind(id, friend, 'link', req.headers) : Promise.resolve()).then(() => first(id, req.headers)).catch((e) => void console.warn('[talk] friend:', why(e))));
-  return json({ ...(paid && { paid: seat(id, paid) }), ...(early && { first: place(id) }) });
+  const room = typeof says?.at === 'string' && isCity(says.at) ? await roomFor(id, { at: says.at as Id, was: String(says.room || ''), paid: !!paid, friend }).catch((e) => void console.warn('[talk] room:', why(e))) : undefined; // a page from before there was a second Athens does not say where it is, and could not go there
+  return json({ ...(paid && { paid: seat(id, paid) }), ...(early && { first: place(id) }), ...(room && { room }) });
 }
 const LONGEST = 2e6; // bytes, which is a minute. The page stops after 45 seconds
 /** What was said, from a browser that something keeps from ElevenLabs, or whose line is too slow for the size in which they take it: then it comes in a quarter of that (`fine`). It brings the one-time pass that it was given for this story (`ear`), so it has been counted, and we only pass it on. Nothing of it is kept. */
@@ -169,7 +176,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     const mine = only ? null : own(jar), S = mine || HOUSE, q = JSON.parse(raw), can = S.can();
     const parsed = ASK[what as keyof typeof ASK].safeParse(q);
     if (!parsed.success) return json({ error: 'not understood', at: parsed.error.issues[0].path.join('.') }, 400);
-    const paid = mine || only ? null : await held(player), some = only ? { most: TRIES, as: 'trying' as const } : mine || paid ? null : await free(player);
+    const paid = mine || only ? null : await held(player), some = only ? { most: TRIES, as: 'trying' as const } : mine || answered(paid) ? null : await free(player);
     const tired = !mine && dry() && what !== 'judge' ? 'dry' : await limited(what as keyof typeof ASK, player, req.headers, mine ? { own: true } : { paid, taste: some?.most, as: some?.as });
     if (tired) return json({ error: 'enough', who: tired }, 429);
     /** Whose account is empty, if that is what went wrong. */
@@ -215,15 +222,16 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     }
     const t = parsed.data as Turn;
     return lines(req, async (out, gone) => {
-      const voice = can.speak ? S.voice(t.who, t.english) : null, kept = only ? null : heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), news = await about(t.prompt).catch(() => undefined), city = t.host && (await settled(t.city).catch(() => null)), air = city && city.radio && city.speak === 'open' ? 'open' : 'shut';
+      const voice = can.speak ? S.voice(t.who, t.english) : null, kept = only ? null : heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), [news, { arm, how }] = await Promise.all([about(t.prompt).catch(() => undefined), mine || only || t.host ? { arm: null, how: undefined } : writer(player)]), city = t.host && (await settled(t.city).catch(() => null)), air = city && city.radio && city.speak === 'open' ? 'open' : 'shut';
       let quick: Quick = {}, reply = '', failed = '';
       await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : { role: ROLES[t.who] }), ride: t.scene, news }, (m) => {
         if (m.t === 'quick') quick = m as Quick;
         if (m.t === 'say') reply += m.text;
         if (m.t === 'words' && m.line) reply = m.line as string;
+        if (m.t === 'words' && arm) spend('writer55:' + arm, 1), Number(m.first) > LATE && spend(`writer55:${arm}:late`, 1);
         if (m.t === 'end' && m.error) failed = m.error as string;
         else out(m);
-      }, gone, voice).finally(() => voice?.close());
+      }, gone, voice, how).finally(() => voice?.close());
       // the page stops reading at the end
       const dried = await empty(failed, voice?.error === failed ? 'voice' : 'claude');
       if (dried) out({ t: 'enough', who: dried });

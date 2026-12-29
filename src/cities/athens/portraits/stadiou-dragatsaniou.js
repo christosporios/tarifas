@@ -84,7 +84,7 @@ const alpha = {
   ],
   floors: [['N', [[0, 0], [19.94, 0], [19.94, -3.52], [0, -3.52]], 5.28, false, 0x9b9184]],
   boards: [['A', 1.5, 16.85, 4.12, 4.5, 0.12, 'sd louvre', 0.3], ['A', 11.5, 14.3, 4.2, 4.85, 0.2, 'sd kotso', 0.8], ['N', 5.4, 13.6, 24.6, 26.2, 0.25, 'sd alpha', 0.1]],
-  pictures: { 'sd louvre': [256, 40, louvre], 'sd kotso': plate(340, 79, '#c1202f', [['ΚΩΤΣΟΒΟΛΟΣ', 0.54, 'plain', 50, '#ffffff']]), 'sd alpha': plate(560, 109, '#aaa093', [['ALPHA BANK', 0.54, 'plain', 86, '#31407c']]) },
+  pictures: { 'sd louvre': [256, 40, louvre], 'sd kotso': plate(340, 79, '#c1202f', [['ΚΩΤΟΒΟΛΟΣ', 0.54, 'plain', 50, '#ffffff']]), 'sd alpha': plate(560, 109, '#aaa093', [['ALPHA BANK', 0.54, 'plain', 86, '#31407c']]) },
   glows: [['A', 5.5, 1.3, 3, 3, 2.4, 1], ['A', 13, 1.3, 3, 3, 2.4, 1]],
   rails: [['N', 14, 25.5, -0.1, 0.95, 4.8, 'bars', 0x4a3a34]],
   street: [['clear', 'N', 11.7, 3.7, 1.5, 'tree'], ['clear', 'N', 21.1, 3.7, 1.5, 'tree'], ['kiosk', 'S', 2.6, 5.7, 3], ['bench', 'end', 1.6, 0.7], ['cabinet', 'N', 11.4, 4.2], ['cabinet', 'N', 12.8, 4.2]],

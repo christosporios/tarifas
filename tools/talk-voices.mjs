@@ -1,11 +1,14 @@
 // Records what passengers say in conversations (src/game/tales.js) and what is shouted in the street (src/street/lines.js) into public/voices and adds it to voices.json.
 // It spends ElevenLabs credits, about one per letter. usage: node tools/talk-voices.mjs          only counts
 //                                                            node tools/talk-voices.mjs --record  records what is missing
+//                                                            … --again           and what is said in another way than it is written, for when the rules of lib/talk/natural.ts have changed
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { keyring } from '../lib/keys.ts';
+import { natural } from '../lib/talk/natural.ts';
 import { VOICE } from '../lib/talk/voices.ts';
 import own from '../src/cities/athens/talk.js'; // those of the other cities are recorded by the server, once: lib/prompts.ts
 import { even } from '../src/game/cast.js';
@@ -24,24 +27,24 @@ const WHO = { stavros: 'tel', miltiadis: 'tel', anna: 'tel', chrysa: 'tel', sloa
 const TONE = [['[gasps] ', T.REACT.wow.slice(0, 2)]];
 const CRY = { under: '[calling a waiter] ', ghost: '[whispers] ' };
 const tone = new Map([...TONE.flatMap(([t, l]) => l.flatMap((x) => [[x[0], t], [x[1], t]])), ...cries.map(([id, [el]]) => [el, CRY[id] || '[shouting] '])]);
-const spoken = (t) => (tone.get(t) || '') + t;
+const spoken = (t, set) => (tone.get(t) || '') + (set === 'ten' ? t : natural(t)), again = process.argv.includes('--again');
 
 const book = JSON.parse(readFileSync(out + 'voices.json', 'utf8'));
 // a recording keeps its number when lines come and go, so that nothing is paid for twice
 const wanted = new Set(Object.values(SETS).flat());
 for (const set in SETS) SETS[set] = uniq([...(book.lines[set] || []), ...SETS[set]]);
-const jobs = [...Object.entries(WHO).flatMap(([who, set]) => SETS[set].map((text, i) => ({ who, set, i, text }))), ...cries.map(([, [text, who]]) => ({ who, set: 'out', i: SETS.out.indexOf(text), text }))].filter((j) => wanted.has(j.text) && !(book.lines[j.set]?.[j.i] === j.text && book.secs[j.who][j.set]?.[j.i]));
-console.log(jobs.length, 'clips to record,', jobs.reduce((s, j) => s + spoken(j.text).length, 0), 'letters');
+const jobs = [...Object.entries(WHO).flatMap(([who, set]) => SETS[set].map((text, i) => ({ who, set, i, text }))), ...cries.map(([, [text, who]]) => ({ who, set: 'out', i: SETS.out.indexOf(text), text }))].filter((j) => wanted.has(j.text) && ((again && j.set !== 'ten' && natural(j.text) !== j.text) || !(book.lines[j.set]?.[j.i] === j.text && book.secs[j.who][j.set]?.[j.i])));
+console.log(jobs.length, 'clips to record,', jobs.reduce((s, j) => s + spoken(j.text, j.set).length, 0), 'letters');
 if (!process.argv.includes('--record')) process.exit();
 
 const key = keyring(home)('ELEVENLABS_API_KEY'), rate = 44100;
 mkdirSync(raw, { recursive: true });
 async function speak(j) {
-  const file = `${raw}${j.who}-${Buffer.from(j.text).toString('base64url').slice(0, 120)}.mp3`;
+  const file = `${raw}${j.who}-${createHash('sha1').update(spoken(j.text, j.set)).digest('hex')}.mp3`;
   if (existsSync(file)) return file; // paid for already
   for (let k = 0; ; k++) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE[j.who]}?output_format=mp3_44100_128`, {
-      method: 'POST', headers: { 'xi-api-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ text: spoken(j.text), model_id: 'eleven_v4', language_code: j.set === 'ten' ? 'en' : 'el', voice_settings: { stability: 0.5 } }),
+      method: 'POST', headers: { 'xi-api-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ text: spoken(j.text, j.set), model_id: 'eleven_v4', language_code: j.set === 'ten' ? 'en' : 'el', voice_settings: { stability: 0.5 } }),
     });
     if (r.ok) return writeFileSync(file, Buffer.from(await r.arrayBuffer())), file;
     if (r.status !== 429 || k > 5) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);

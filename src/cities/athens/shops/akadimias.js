@@ -19,7 +19,6 @@ export const SHOPS = [
   [-216.8, -923.1, 'PHOTOAGORA.GR', 0, ROOM.office, 0xf4f3ee, 0x44484c, 'plain', 1, 0, 0x1c1e21],
   [-212.6, -916.2, 'ACADEMY 69', 2, ROOM.cafe, 0x1c1e21, 0xf4f3ee, 'tight', 1, 0, 0x1c1e21],
   [-189.4, -927.9, 'THOMAS', 2, ROOM.cafe, 0xf4f3ee, 0xc9a24b, 'didot', 1, 0, 0x777b7f],
-  [-184.0, -903.0, 'ΦΑΡΜΑΚΕΙΟ', 1, ROOM.pharmacy, 0xf4f3ee, 0x1a7a45, 'plain', 1, 0],
   [-182.8, -901.1, 'TELMARKET.GR', 0, ROOM.small, 0xdd6b1c, 0xf4f3ee, 'plain', 1, 0],
   [-159.5, -872.7, 'GrandOptical', 0, ROOM.small, 0x1c1e21, 0xf4f3ee, 'plain', 1, 0],
   [210.5, -267.7, 'NOTA', 0, ROOM.clothes, 0xe3d8bf, 0x1c1e21, 'didot', 1, 0],

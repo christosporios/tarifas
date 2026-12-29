@@ -105,14 +105,14 @@ export class Device {
     return x > Math.min(...xs) - u && x < Math.max(...xs) + u && y > Math.min(...ys) - v && y < Math.max(...ys) + v;
   }
   draw() {
-    const { way, screen, g: { nav, car, clock, petrol } } = this, { turn, dest } = way, shows = way.on ? way.shows : this.bye > 0 ? 'bye' : 'off', [w, h] = SIZE, night = clock.hour < 6.3 || clock.hour > 18.2 ? 1 : 0;
+    const { way, screen, g: { nav, car, clock, petrol, garages } } = this, { turn, dest } = way, shows = way.on ? way.shows : this.bye > 0 ? 'bye' : 'off', [w, h] = SIZE, night = clock.hour < 6.3 || clock.hour > 18.2 ? 1 : 0;
     // it stands at the light: the same picture once more would be for nothing
     const key = shows === 'off' ? shows : [shows, Math.round(car.x * 4), Math.round(car.z * 4), Math.round(car.h * 80), Math.round(this.near * 40), night, way.strays, dest?.x, turn?.x, nav.grown].join();
     if (key === this.drawn) return;
     this.drawn = key;
     const u = way.plan?.turns[1], on = way.here();
     paint(screen.g, w, h, {
-      fuel: petrol.all, next: petrol.next,
+      fuel: petrol.all, garages: garages?.all, next: petrol.next,
       nav, x: car.x, z: car.z, h: car.h, night, shows, turn, near: this.near,
       line: shows === 'way' ? way.line(700) : [], end: shows === 'way' ? [dest.px, dest.pz] : null, then: turn && u?.gap < 90 ? u : null, left: way.left, time: way.time, on,
       says: shows === 'calc' && way.again ? AGAIN[(way.strays - 1) % AGAIN.length] : shows === 'way' ? this.name(turn) : SAYS[shows], hint: shows === 'idle' && !TOUCH ? 'Χάρτης: M' : '',

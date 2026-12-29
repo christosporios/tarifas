@@ -97,45 +97,12 @@ export function narrow(nav, town, least = LEAST) {
   return [...by.values()];
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const nav = whole(), town = new Town(), wide = narrow(nav, town), by = new Map(wide.map((w) => [w.e, w]));
-  // ---------------------------------------------------------------- where the junctions go, and with them the ends of all streets there
-  const nodes = new Map(), old = new Map();
-  for (const n of new Set(wide.flatMap(({ e }) => [e.a, e.b]))) {
-    const N = nav.nodes[n], push = N.all.filter((e) => by.has(e)).map((e) => { const c = course(e.pts), [, , dx, dz] = c.at(e.a === n ? 0.1 : c.len - 0.1), { shift } = by.get(e); return [-dz * shift, dx * shift]; });
-    nodes.set(n, [sum(push.map((p) => p[0])) / push.length, sum(push.map((p) => p[1])) / push.length]);
-  }
-  const touched = new Set([...nodes.keys()].flatMap((n) => nav.nodes[n].all));
-  for (const e of touched) {
-    const c = course(e.pts), own = by.get(e), A = nodes.get(e.a) || [0, 0], B = nodes.get(e.b) || [0, 0];
-    old.set(e, { ...c, hw: e.hw, lines: lines(e), walk: e.walk, sides: e.sides });
-    if (hyp(...A) < 0.05 && hyp(...B) < 0.05 && !own) continue;
-    const stops = new Set(c.cum);
-    // it bends where it is back on its old line
-    if (!own) for (const s of [hyp(...A) >= 0.05 && RUN, hyp(...B) >= 0.05 && c.len - RUN]) if (s && s > 5 && s < c.len - 5 && c.cum.every((v) => Math.abs(v - s) > 3)) stops.add(s);
-    e.pts = [...stops].sort((a, b) => a - b).map((s) => {
-      const [x, z] = c.at(s), t = s / c.len, [u, v] = own || c.len < 2 * RUN ? [1 - t, t] : [Math.max(0, 1 - s / RUN), Math.max(0, 1 - (c.len - s) / RUN)];
-      return [x + A[0] * u + B[0] * v, z + A[1] * u + B[1] * v].map((w) => Math.round(w * 10) / 10);
-    });
-  }
-  for (const [n, [x, z]] of nodes) { const N = nav.nodes[n]; (N.x = Math.round((N.x + x) * 10) / 10), (N.z = Math.round((N.z + z) * 10) / 10); }
-  for (const e of touched) { // to the last digit where the junction is
-    const A = nav.nodes[e.a], B = nav.nodes[e.b];
-    if (nodes.has(e.a)) e.pts[0] = [A.x, A.z];
-    if (nodes.has(e.b)) e.pts[e.pts.length - 1] = [B.x, B.z];
-    const c = course(e.pts), own = by.get(e);
-    (e.cum = c.cum), (e.len = c.len);
-    if (own) (e.hw = own.hw), (e.laid = null);
-    e.ways = null, nav.lanesOf(e);
-    // people walk between the kerb and the houses, and the kerb is elsewhere now
-    if (own) {
-      const on = [own.right, own.left].map((v, k) => v + WALK + (k ? 1 : -1) * own.shift - e.hw);
-      e.walk = Math.round(Math.max(1.2, Math.min(e.walk, Math.max(...on))) * 10) / 10;
-      e.sides = e.sides.map((s, k) => { if (!s) return null; const far = Math.round(Math.min(s[3], on[k] - 0.4) * 10) / 10; return far < 0.7 ? null : [s[0], Math.min(s[1], Math.floor(e.len)), Math.min(s[2], far), far]; });
-    }
-  }
-  nav.hash = new Hash(40, (o) => o.e.i);
-  for (const e of nav.edges) for (let k = 1; k < e.pts.length; k++) { const [a, b] = [e.pts[k - 1], e.pts[k]]; nav.hash.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), { e, k }); }
+/** The line of a street, so many metres further to the right. */
+const beside = ({ pts }, o) => pts.map(([x, z], k) => { const [a, b] = [pts[Math.max(0, k - 1)], pts[Math.min(pts.length - 1, k + 1)]], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [x - ((b[1] - a[1]) / l) * o, z + ((b[0] - a[0]) / l) * o]; });
+/** Lays the asphalt, the pavement and the kerb of some streets anew in the pieces of the map, moves back or takes away what stood there, and paints their lines where the lanes are now.
+    nav: with the streets as they will be. by: how each of those that got wider is now, by street. walks: metres of pavement on its right and on its left, if that is not `walk` on both sides.
+    old: what they and those beside them were, `course` and { hw, lines, walk, sides }. nodes: junctions that have moved. touched: all streets that are different, paved: those to be laid. fill: m² of an island that becomes asphalt. */
+export function lay(nav, town, { by, old, nodes, touched, paved, fill = 0 }) {
   /** How far a place is from the nearest asphalt of a street, less than nothing on it. */
   const off = (x, z) => [...nav.hash.query(x - 14, z - 14, x + 14, z + 14)].reduce((d, { e, k }) => (e.cls > 5 ? d : Math.min(d, seg(x, z, e.pts[k - 1], e.pts[k]) - e.hw)), 14);
   const inside = (x, z) => town.gap(x, z) <= 0;
@@ -157,7 +124,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   // ---------------------------------------------------------------- the pieces
   const changed = new Set();
-  const paved = [...touched].filter((e) => e.cls < 6 && (by.has(e) || old.get(e).pts.length !== e.pts.length || e.pts.some((p, k) => hyp(p[0] - old.get(e).pts[k][0], p[1] - old.get(e).pts[k][1]) > 0.05)));
   for (const e of paved) { const xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]), m = e.hw + 8; for (let i = Math.floor((Math.min(...xs) - m - X0) / CHUNK); i <= Math.floor((Math.max(...xs) + m - X0) / CHUNK); i++) for (let j = Math.floor((Math.min(...zs) - m - Z0) / CHUNK); j <= Math.floor((Math.max(...zs) + m - Z0) / CHUNK); j++) changed.add(`${i}_${j}`); }
   let m2 = 0, moved = 0, away = 0, painted = 0;
   for (const key of changed) for (const file of town.files.get(key) || []) {
@@ -169,7 +135,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const road = ribbons(near.map((e) => [toC(e.pts, ox, oz), e.hw])), reach = box(road), hits = (t, m = 200) => { const b = box([t]); return b[0] < reach[2] + m && b[2] > reach[0] - m && b[1] < reach[3] + m && b[3] > reach[1] - m; };
     const before = op(ctUnion, offset(tris('asphalt').filter((t) => hits(t)).map((t) => orient(t)), 0.01, CLOSED));
     // no slits between the new asphalt and the old
-    const fresh = op(ctIntersection, op(ctDifference, offset(offset(op(ctUnion, road, before), NOTCH, CLOSED), -NOTCH, CLOSED), before), offset(road, 1.5, CLOSED)), A = op(ctIntersection, offset(offset([...road, ...fresh, ...before], 0.06, CLOSED), -0.06, CLOSED), offset(road, 1.5, CLOSED)), W = ribbons(near.map((e) => [toC(e.pts, ox, oz), e.hw + e.walk]));
+    const fresh = op(ctIntersection, op(ctDifference, offset(offset(op(ctUnion, road, before), NOTCH, CLOSED), -NOTCH, CLOSED), before), offset(road, 1.5, CLOSED));
+    if (fill) for (const { holes } of tree(ctUnion, [...road, ...fresh, ...before])) for (const r of holes) if (Math.abs(ClipperLib.Clipper.Area(r)) < fill * SC * SC) fresh.push(ClipperLib.Clipper.Orientation(r) ? r : r.toReversed());
+    const A = op(ctIntersection, offset(offset([...road, ...fresh, ...before], 0.06, CLOSED), -0.06, CLOSED), offset(road, 1.5, CLOSED)), W = ribbons(near.flatMap((e) => (by.get(e)?.walks ? by.get(e).walks.flatMap((w, k) => (w ? [[toC(beside(e, (k ? -1 : 1) * (e.hw + w) / 2), ox, oz), (e.hw + w) / 2]] : [])) : [[toC(e.pts, ox, oz), e.hw + e.walk]])));
     const add = { asphalt: [], walk: [] }, put = (list, polys) => { for (const { outer, holes } of polys) for (const t of triangles(outer.map((p) => [p.X, p.Y]), holes.map((h) => h.map((p) => [p.X, p.Y])))) list.push(t); };
     // every triangle and every bit of the kerb lies in one cell of the ground, so only the road in that cell matters
     const cells = (poly) => { const known = new Map(), C = CELL * SC; return (ps) => { const [x0, y0, x1, y1] = box([ps]), u = Math.floor((x0 + x1) / 2 / C), v = Math.floor((y0 + y1) / 2 / C), k = `${u}_${v}`; if (x0 < u * C - 3 || y0 < v * C - 3 || x1 > (u + 1) * C + 3 || y1 > (v + 1) * C + 3) return poly; if (!known.has(k)) { const [a, b, c, d] = [u * C - 9, v * C - 9, (u + 1) * C + 9, (v + 1) * C + 9]; known.set(k, op(ctIntersection, poly, [[{ X: a, Y: b }, { X: c, Y: b }, { X: c, Y: d }, { X: a, Y: d }]])); } return known.get(k); }; };
@@ -257,6 +225,50 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { e, c, q } = best, now = course(e.pts), s = Math.min(now.len, (q.s / c.len) * now.len), [mx, mz, dx, dz] = now.at(s), o = Math.sign(q.o) * (e.hw + Math.abs(q.o) - c.hw);
     return [mx - dz * o, mz + dx * o, s];
   }
+  return { m2, moved, away, painted, changed, halt };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const nav = whole(), town = new Town(), wide = narrow(nav, town), by = new Map(wide.map((w) => [w.e, w]));
+  // ---------------------------------------------------------------- where the junctions go, and with them the ends of all streets there
+  const nodes = new Map(), old = new Map();
+  for (const n of new Set(wide.flatMap(({ e }) => [e.a, e.b]))) {
+    const N = nav.nodes[n], push = N.all.filter((e) => by.has(e)).map((e) => { const c = course(e.pts), [, , dx, dz] = c.at(e.a === n ? 0.1 : c.len - 0.1), { shift } = by.get(e); return [-dz * shift, dx * shift]; });
+    nodes.set(n, [sum(push.map((p) => p[0])) / push.length, sum(push.map((p) => p[1])) / push.length]);
+  }
+  const touched = new Set([...nodes.keys()].flatMap((n) => nav.nodes[n].all));
+  for (const e of touched) {
+    const c = course(e.pts), own = by.get(e), A = nodes.get(e.a) || [0, 0], B = nodes.get(e.b) || [0, 0];
+    old.set(e, { ...c, hw: e.hw, lines: lines(e), walk: e.walk, sides: e.sides });
+    if (hyp(...A) < 0.05 && hyp(...B) < 0.05 && !own) continue;
+    const stops = new Set(c.cum);
+    // it bends where it is back on its old line
+    if (!own) for (const s of [hyp(...A) >= 0.05 && RUN, hyp(...B) >= 0.05 && c.len - RUN]) if (s && s > 5 && s < c.len - 5 && c.cum.every((v) => Math.abs(v - s) > 3)) stops.add(s);
+    e.pts = [...stops].sort((a, b) => a - b).map((s) => {
+      const [x, z] = c.at(s), t = s / c.len, [u, v] = own || c.len < 2 * RUN ? [1 - t, t] : [Math.max(0, 1 - s / RUN), Math.max(0, 1 - (c.len - s) / RUN)];
+      return [x + A[0] * u + B[0] * v, z + A[1] * u + B[1] * v].map((w) => Math.round(w * 10) / 10);
+    });
+  }
+  for (const [n, [x, z]] of nodes) { const N = nav.nodes[n]; (N.x = Math.round((N.x + x) * 10) / 10), (N.z = Math.round((N.z + z) * 10) / 10); }
+  for (const e of touched) { // to the last digit where the junction is
+    const A = nav.nodes[e.a], B = nav.nodes[e.b];
+    if (nodes.has(e.a)) e.pts[0] = [A.x, A.z];
+    if (nodes.has(e.b)) e.pts[e.pts.length - 1] = [B.x, B.z];
+    const c = course(e.pts), own = by.get(e);
+    (e.cum = c.cum), (e.len = c.len);
+    if (own) (e.hw = own.hw), (e.laid = null);
+    e.ways = null, nav.lanesOf(e);
+    // people walk between the kerb and the houses, and the kerb is elsewhere now
+    if (own) {
+      const on = [own.right, own.left].map((v, k) => v + WALK + (k ? 1 : -1) * own.shift - e.hw);
+      e.walk = Math.round(Math.max(1.2, Math.min(e.walk, Math.max(...on))) * 10) / 10;
+      e.sides = e.sides.map((s, k) => { if (!s) return null; const far = Math.round(Math.min(s[3], on[k] - 0.4) * 10) / 10; return far < 0.7 ? null : [s[0], Math.min(s[1], Math.floor(e.len)), Math.min(s[2], far), far]; });
+    }
+  }
+  nav.hash = new Hash(40, (o) => o.e.i);
+  for (const e of nav.edges) for (let k = 1; k < e.pts.length; k++) { const [a, b] = [e.pts[k - 1], e.pts[k]]; nav.hash.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), { e, k }); }
+  const paved = [...touched].filter((e) => e.cls < 6 && (by.has(e) || old.get(e).pts.length !== e.pts.length || e.pts.some((p, k) => hyp(p[0] - old.get(e).pts[k][0], p[1] - old.get(e).pts[k][1]) > 0.05)));
+  const { m2, moved, away, painted, changed, halt } = lay(nav, town, { by, old, nodes, touched, paved });
 
   // ---------------------------------------------------------------- the streets
   const dm = (v) => Math.round(v * 10), rows = (row, i) => {

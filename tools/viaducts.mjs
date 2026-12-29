@@ -6,12 +6,12 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CLEAR, ease, GRADE, STEP } from './bridges.mjs';
-import { readHeights } from './gentle.mjs';
-import { central, CENTRE, CHUNK, makeHeight, SOUTH, X0, Z0 } from './geo.mjs';
+import { CHUNK, X0, Z0 } from './geo.mjs';
 import { lines, open } from './halfup.mjs';
 import { patcher, piecesOf, write } from './patch.mjs';
 import { PLACE } from './cities/index.mjs';
-import { inPublic, whole } from './whole.mjs';
+import { ground, inPublic, whole } from './whole.mjs';
+import { SHEETS } from '../src/game/sheets.js';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
 
@@ -64,16 +64,17 @@ export function dashes(streets, nav, i, j, high = [], each) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { graph, places } = whole(), nav = new Nav().read(graph, places), streets = viaducts(nav), said = JSON.parse(fs.readFileSync(inPublic('south/graph.json'), 'utf8')), now = new Set();
+  const { graph, places } = whole(), nav = new Nav().read(graph, places), streets = viaducts(nav), parts = SHEETS.slice(1).map((name) => ({ name, said: JSON.parse(fs.readFileSync(inPublic(`${name}/graph.json`), 'utf8')) })), now = new Set();
   for (const [e, up] of raised(nav, streets)) if (up.length !== e.up?.length || up.some((v, k) => Math.abs(v - e.up[k]) > SEEN)) (e.up = up), now.add(e.i);
-  const lifts = new Map(said.lifts), changed = nav.edges.filter((e) => now.has(e.i)), first = graph.edges.length - said.edges.length, gone = {};
+  const changed = nav.edges.filter((e) => now.has(e.i)), gone = {};
   for (const e of changed) {
-    lifts.set(e.i, e.up.map((v) => Math.round(v * 100)));
-    const row = said.edges[e.i - first]; // without cars at the kerb, and its lanes as they are without those: see `street` in src/game/nav.js
+    const { said } = parts.findLast(({ said }) => e.i >= said.after[2] || said.now.edges.some(([i]) => i === e.i)); // the last of them that says something about it is the one that counts
+    const row = said.edges[e.i - said.after[2]] || said.now.edges.find(([i]) => i === e.i)[1]; // without cars at the kerb, and its lanes as they are without those: see `street` in src/game/nav.js
+    said.lifts = [...said.lifts.filter(([i]) => i !== e.i), [e.i, e.up.map((v) => Math.round(v * 100))]].sort((a, b) => a[0] - b[0]);
     (row[11] = 0), row.length > 14 && (row.length = 14), (e.kerbside = e.kerbleft = 0), (e.laid = undefined);
   }
-  if (changed.length) fs.writeFileSync(inPublic('south/graph.json'), JSON.stringify({ ...said, lifts: [...lifts].sort((a, b) => a[0] - b[0]) }));
-  const centre = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE), south = makeHeight(readHeights(inPublic('south/height.bin')), SOUTH), patch = patcher(nav, (x, z) => (central(x, z) ? centre : south)(x, z), (e) => now.has(e.i)), piece = (name) => inPublic(`south/c/${name}.bin`);
+  if (changed.length) for (const { name, said } of parts) fs.writeFileSync(inPublic(`${name}/graph.json`), JSON.stringify(said));
+  const patch = patcher(nav, ground(), (e) => now.has(e.i)), piece = (name) => inPublic(`${parts.findLast((p) => fs.existsSync(inPublic(`${p.name}/c/${name}.bin`)))?.name ?? 'south'}/c/${name}.bin`);
   let pieces = 0, moved = 0;
   for (const name of piecesOf(nav, changed)) {
     const r = fs.existsSync(piece(name)) && patch(name, piece(name));

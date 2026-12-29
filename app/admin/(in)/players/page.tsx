@@ -5,7 +5,7 @@ import { built, cityOf } from '@/lib/city';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Change, Columns, Key, Parts, Steps, shade } from '../charts';
 import { Back, Head } from '../head';
-import { again, arrived, far, sums, weekly } from '../kept';
+import { again, arrived, drove, far, sums, weekly } from '../kept';
 import { Find } from '../player';
 import { SPANS, along, dayName, n1, pick, prior, span } from '../say';
 
@@ -18,11 +18,12 @@ const percent = (v: number) => `${Math.round(v * 100)}%`, short = (iso: string) 
 export default async function Page({ searchParams }: PageProps<'/admin/players'>) {
   await requireReader();
   const q = await searchParams, days = pick(q.days, SPANS, 14), ids = built(), city = ids.length > 1 && typeof q.city === 'string' && ids.includes(cityOf(q.city)) && cityOf(q.city) === q.city ? cityOf(q.city) : undefined;
-  const [{ now, before, days: list }, firsts, week, r, s] = await Promise.all([arrived(days, city), again(WEEK, city), weekly(days, city), far(days, city), sums(days)]);
+  const [{ now, before, days: list }, firsts, week, r, s, wheel] = await Promise.all([arrived(days, city), again(WEEK, city), weekly(days, city), far(days, city), sums(days), drove(days, city)]);
   const to = (of: { days?: number; city?: string }) => { const at = { days, city, ...of }; return `/admin/players?days=${at.days}${at.city ? `&city=${at.city}` : ''}`; };
   const { at, ends } = along(list), was = before.players > 0, most = Math.max(0.2, ...firsts.flatMap((c) => c.back)), wide = Math.max(1, ...firsts.map((c) => c.back.length));
   const next = firsts.filter((c) => c.back.length && c.came >= FEW), best = next.length > 2 ? next.reduce((a, b) => (b.back[0] > a.back[0] ? b : a)) : null;
   const top = Math.max(1, ...week.flat()), [full, hour] = week.flatMap((row, d) => row.map((n, h) => [n, d, h])).reduce((a, b) => (b[0] > a[0] ? b : a)).slice(1);
+  const drivers = (n: number) => (n === 1 ? '1 παίκτης' : `${n1(n)} παίκτες`), all = wheel.her + wheel.him + wheel.unknown;
   return (
     <>
       <Head title="Παίκτες">
@@ -59,6 +60,9 @@ export default async function Page({ searchParams }: PageProps<'/admin/players'>
           <h3>Από τους {n1(r.players)} παίκτες που ξεκίνησαν βάρδια</h3>
           <Parts of={r.players} data={[['Μίλησαν στον ασύρματο', r.air], ['Ξανάρθαν άλλη μέρα', r.back], ['Μίλησαν σε πελάτη', r.spoke], ['Αγόρασαν πάσο', r.bought]]} />
           {r.aired !== null && r.others !== null && r.air >= FEW && <p className="lead">Από όσους μίλησαν στον ασύρματο ξανάρθαν <b>οι {percent(r.aired)}</b>. Από τους άλλους, οι {percent(r.others)}.</p>}
+          <header><h2>Ποιος οδηγεί</h2><span className="soft">ώρες παιχνιδιού{city && `, ${SIGNS[city].is}`}</span></header>
+          <Parts of={all} data={[[`Ταξιτζού · ${drivers(wheel.women)}`, wheel.her], [`Ταξιτζής · ${drivers(wheel.men)}`, wheel.him], ...(wheel.unknown > 0 ? [['Δεν ξέρουμε', wheel.unknown] as [string, number]] : [])].map(([name, h]) => [name as string, Math.round(+h * 10) / 10])} />
+          {wheel.guessed + wheel.unknown > 0 && <p className="under">Ποιος οδηγεί γράφεται από τις 29 Δεκεμβρίου 2026. Για όσες βάρδιες έγιναν πριν ({n1(Math.round(wheel.guessed + wheel.unknown))} ώρες) μετράει τι έχει διαλέξει τώρα ο παίκτης, όπου το ξέρουμε.</p>}
         </section>
         <section className="c6">
           {days > 1 && <>

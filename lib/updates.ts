@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { type SQL, and, desc, eq, inArray, isNotNull, isNull, max, min, or, sql } from 'drizzle-orm';
 import { likes, players, sessions, updates } from '../db/schema';
-import { SIGNS } from '../src/cities/signs.js';
+import { SIGNS, mapOf } from '../src/cities/signs.js';
 import { IDS, type Id } from './city';
 import { moment } from './crowd';
 import { db, rows } from './db';
@@ -53,7 +53,7 @@ export async function drove(people: string[], cities: Id[]): Promise<Map<string,
 export function isFor({ city, past, at }: { city?: string | null; past?: boolean; at: number }, been?: Been, here?: unknown) {
   if (!city) return true;
   const { first, last } = been?.[city as Id] || { first: Infinity, last: 0 };
-  return past ? first < at : city === here || last > Date.now() - NEW;
+  return past ? first < at : city === here || city === mapOf(here as string) || last > Date.now() - NEW;
 }
 /** What is for everybody, for pages from before the cities told them (app/play). ago: milliseconds since it went out. */
 export const told = async () => still((await last()).list.slice(0, LAST)).map(({ at, ...n }) => ({ ...n, ago: Date.now() - at }));

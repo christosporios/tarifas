@@ -179,7 +179,7 @@ export function part(v, { i0, j0, nx }) {
   return out;
 }
 
-const ATHENS = 1370736;
+export const ATHENS = 1370736;
 /** The municipalities, without Athens if this is its south: its addresses are in the centre's sheet. */
 export const towns = (raw, stitch) => JSON.parse(fs.readFileSync(path.join(raw, 'boundary.json'), 'utf8')).elements.filter((e) => e.type === 'relation' && e.id !== ATHENS)
   .map((e) => ({ name: (e.tags.name || '').replace(/^Δήμος /, ''), en: (e.tags['name:en'] || '').replace(/^Municipality of /, ''), rings: stitch(e.members.filter((m) => m.type === 'way' && m.role === 'outer' && m.geometry).map((m) => m.geometry)) }));

@@ -8,7 +8,7 @@ import { Head } from '../../head';
 import { Only } from '../../only';
 import { Acts, Who } from '../../player';
 import { CLOCK, at } from '../../say';
-import { Quiet } from '../../wireless/lines';
+import { Quiet } from '../../wireless/quiet';
 
 export const metadata: Metadata = { title: 'Αποκλεισμένοι' };
 
@@ -32,7 +32,7 @@ export default async function Page() {
         </section>
         <section className="c6">
           <header><h2>Δεν μιλάνε στον ασύρματο</h2><span className="soft">{off.length || 'κανείς'}</span><Link className="onward right" href="/admin/wireless/strikes">Προειδοποιήσεις →</Link></header>
-          {off.length ? <Quiet off={off} /> : <p className="soft">Όλοι μπορούν να μιλήσουν.</p>}
+          {off.length ? <Quiet off={off} all /> : <p className="soft">Όλοι μπορούν να μιλήσουν.</p>}
         </section>
       </div>
     </>

@@ -10,6 +10,7 @@ export default {
   x0: -5250, z0: -6750,
   centre: { sheet: [0, 0, 55, 82], far: [1625, 3500, 3] },
   south: null,
+  dytika: null,
   yard: () => false,
   sea: true,
   land: { half: 38000, net: 1024 }, // as far as Olympus, which stands nearer than it is: tools/fetch-hills.py

@@ -1,14 +1,23 @@
 // The menu of the game. In the street one button opens it, and Esc, and the cab stands meanwhile. On the first page it is behind «Ρυθμίσεις», with less in it.
 // Whatever one sets once and then forgets belongs here and not over the street: there stands only what one needs while driving.
+import { CITY } from '#here';
 import { hand } from '../cab/gears.js';
+import { where } from '../cities/signs.js';
+import { PRICES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
-import { el, keyList } from './bits.js';
+import { habit } from '../game/habit.js';
+import { here } from '../game/room.js';
+import { cap, el, keyList } from './bits.js';
+import { driving } from './driving.js';
+import { knob } from './knob.js';
 import { plainOne, ticket } from './pay.js';
 import { speed } from './speed.js';
-import { HOW, wheel } from './wheel.js';
+import { DOES } from './touch.js';
+import { CLUTCH, HOW, wheel } from './wheel.js';
 import { CAN, turn, whole } from './whole.js';
 
 const BEAT = 500; // milliseconds between two looks at what may have changed: the pictures a second, or a switch that has a key as well
+const AGAIN = 30_000; // the same between two questions how many drive
 
 /** Something that is on or off. key: does the same. now(): whether it is on. */
 function toggle({ name, key, now, turn }, tell) {
@@ -18,7 +27,20 @@ function toggle({ name, key, now, turn }, tell) {
   b.onclick = () => (turn(), tell());
   return b;
 }
-/** A line that leads to a page of its own: open(from). */
+/** How loud something is. With − and +, because a controller only goes from button to button (pad.js). there(): whether there is anything to hear. */
+function loudness({ name, key, least, most, there, now, set }, tell) {
+  const e = el('div', 'loudness', `<span>${name}${key ? ` <kbd class="for-keys">${key}</kbd>` : ''}</span>`), to = (v) => (set(Math.min(most, Math.max(least, v))), tell()), bars = knob({ name, least, most, scrolls: true, set: to });
+  const [less, more] = [['−', -1, 'Πιο σιγά'], ['+', 1, 'Πιο δυνατά']].map(([sign, by, says]) => {
+    const b = el('button', '', sign);
+    b.ariaLabel = `${name}: ${says}`;
+    b.onclick = () => to(now() + by);
+    return b;
+  });
+  e.append(less, bars, more);
+  e.tell = () => ((e.hidden = !there()), bars.tell(now()));
+  return e;
+}
+/** A line that leads to a page of its own: open(from). key: does the same. */
 function leads(name, open) {
   const b = el('button', 'switch', `<span>${name}</span><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M1.5 1.5 8 8l-6.5 6.5"/></svg>`);
   b.onclick = () => open(b);
@@ -41,8 +63,16 @@ function who(hud) {
 /** Whether they change gears by hand (cab/gears.js), with a line that says how, as soon as it is on. */
 function gears(hud, tell) {
   const e = el('div', 'gears-part'), b = toggle({ name: 'Χειροκίνητες ταχύτητες', now: () => hand.on, turn: () => hud.onGears?.((hand.on = !hand.on)) }, tell), how = el('div', '', HOW), was = b.tell;
-  b.tell = () => (was(), (how.hidden = !hand.on));
-  e.append(b, how);
+  const c = toggle({ name: 'Με συμπλέκτη', now: () => hand.clutch, turn: () => ((hand.clutch = !hand.clutch), hud.onGears?.(hand.on)) }, tell), says = el('p', 'gearing'), { pad } = hud, tells = c.tell;
+  b.tell = () => {
+    was(), tells();
+    how.hidden = !hand.on;
+    c.hidden = !hand.on || !(pad?.helm || pad?.knows('clutch')); // for steering wheels, or whoever has shown us a pedal for it
+    says.hidden = c.hidden || !hand.clutch;
+    const text = says.hidden ? '' : CLUTCH(pad.knows('clutch'));
+    if (says.textContent !== text) says.textContent = text;
+  };
+  e.append(b, how, c, says);
   return [e, b];
 }
 
@@ -50,23 +80,61 @@ export class Options {
   constructor(hud) {
     this.hud = hud;
   }
-  /** What the game can switch while one drives, as for toggle() (main.js). */
+  /** What the game can switch while one drives, as for toggle() or loudness() (main.js). */
   switches() {
     return [];
   }
-  /** sheets: where it opens (sheet.js), out of the button `from`. street: what there is only at the wheel (game/shop.js), or nothing on the first page: can: what the server says to whoever could have a pass, shop(from): the page about it, career(from): what they have done so far, news(from): what is new, unread: and they have not read it, top(from): the leaderboard, once the city has said who is on it, home(): back to the first page. */
-  show(sheets, from, street, move = street?.move) {
-    const { hud } = this, e = sheets.show('options', from, `<div class="page"><h2>${street ? 'Μενού' : 'Ρυθμίσεις'}</h2></div>`), page = e.querySelector('.page');
-    const full = CAN && { name: 'Πλήρης οθόνη', key: 'U', now: whole, turn: () => (hud.onUse?.('full screen'), void turn()) }, fast = { name: 'Ταχύτητα στην οθόνη', now: () => speed.on, turn: () => (speed.on = !speed.on) };
-    const tell = () => (graphics.isConnected && hud.graphics.tell(graphics), all.forEach((b) => b.tell()));
-    const graphics = hud.graphics.part(!!street, () => sheets.back()), all = [full, fast, ...(street ? this.switches() : [])].filter(Boolean).map((s) => toggle(s, tell)), [shift, by] = gears(hud, tell), { pad } = hud;
-    page.append(graphics, ...all, shift, ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : []), ...(street?.career ? [leads('Η καριέρα σας', street.career)] : []), ...(street?.top ? [leads('Κατάταξη', street.top)] : []), ...(street ? [this.news(street)] : []), leads('Συνέχεια σε άλλη συσκευή', move), who(hud));
-    if (street) this.road(e, page, street);
-    all.push(by);
-    tell();
-    const beat = setInterval(tell, BEAT), stop = new AbortController();
+  /** The switches and the rest of what one sets, in three parts. Each: { name, says: what is in it, in a few words, parts(tell): what stands on it, each with tell() if it changes }. */
+  groups(sheets, street) {
+    const { hud } = this, made = (list, tell) => list.filter(Boolean).map((s) => (s.set ? loudness : toggle)(s, tell));
+    const full = CAN && { name: 'Πλήρης οθόνη', key: 'U', now: whole, turn: () => (hud.onUse?.('full screen'), void turn()) };
+    const fast = { name: 'Ταχύτητα στην οθόνη', now: () => speed.on, turn: () => (speed.on = !speed.on) };
+    const smoking = { name: 'Αυτόματο άναμμα τσιγάρου', now: () => habit.on, turn: () => (habit.on = !habit.on) };
+    return {
+      sound: { name: 'Ήχος', says: 'Φωνές, ραδιόφωνο, ασύρματος', parts: (tell) => made(this.switches(), tell) },
+      picture: { name: 'Εικόνα', says: CAN ? 'Γραφικά, πλήρης οθόνη, ταχύτητα' : 'Γραφικά, ταχύτητα', parts: (tell) => {
+        const e = hud.graphics.part(!!street, () => sheets.back(true));
+        e.tell = () => hud.graphics.tell(e);
+        return [e, ...made([full, fast], tell)];
+      } },
+      cab: { name: 'Ταξί και οδηγός', says: 'Ταχύτητες, τσιγάρο, ποιος οδηγεί', parts: (tell) => {
+        const [shift, by] = gears(hud, tell), { pad } = hud;
+        shift.tell = () => by.tell();
+        return [who(hud), shift, ...made([smoking], tell), ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : [])];
+      } },
+    };
+  }
+  /** sheets: where it opens (sheet.js), out of the button `from`. street: what there is only at the wheel (game/shop.js), or nothing on the first page: can: what the server says to whoever could have a pass, shop(from): the page about it, map(): opens it, career(from): what they have done so far, rides: how many, news(from): what is new, unread: and they have not read it, top(from): the leaderboard, once the city has said who is on it, place: theirs by what they have taken, home(): back to the first page. mates: { open(from), asks: how many wait for an answer, here: how many friends drive }.
+      In the street it is a page with the ways to everything, and what one sets is a page further on, in the same sheet. On the first page of the game there is so little of it that it stands in one list. */
+  show(sheets, from, street, move = street?.move, mates = street?.mates) {
+    const e = sheets.show('options', from, '<div class="page"></div>'), page = e.querySelector('.page'), back = e.querySelector('.back').lastChild, groups = this.groups(sheets, street);
+    let all = [];
+    const tell = () => all.forEach((b) => b.tell?.());
+    const put = (name, parts, to) => {
+      page.replaceChildren(el('h2', '', name), ...parts);
+      page.scrollTop = 0;
+      e.setAttribute('aria-label', name);
+      if (street) back.textContent = to;
+      all = parts;
+      tell();
+    };
+    if (street) {
+      const front = () => put('Μενού', this.front(street, move, mates, groups, within), 'Πίσω στο ταξί');
+      const within = ({ name, parts }) => {
+        put(name, parts(tell), 'Πίσω στο μενού');
+        sheets.up = () => (front(), e.focus({ preventScroll: true }));
+        e.focus({ preventScroll: true }); // what they have pressed is gone. As in game/shop.js: the space bar is not for «Πίσω»
+      };
+      front();
+    } else put('Ρυθμίσεις', [...groups.picture.parts(tell), ...groups.cab.parts(tell), ...(mates ? [this.friends(mates)] : []), leads('Συνέχεια σε άλλη συσκευή', move)]);
+    this.tell = tell; // for a key that changes something meanwhile
+    const ask = async () => {
+      if (!document.hidden) this.crowd = (await fetch('/live/driving').then((r) => (r.ok ? r.json() : null)).catch(() => null)) ?? this.crowd;
+    };
+    if (street) ask();
+    const beat = setInterval(tell, BEAT), again = street && setInterval(ask, AGAIN), stop = new AbortController();
     document.addEventListener('fullscreenchange', tell, { signal: stop.signal });
-    sheets.gone = () => (clearInterval(beat), stop.abort());
+    sheets.gone = () => (clearInterval(beat), clearInterval(again), stop.abort(), (this.tell = null));
     return e;
   }
   /** Which pedal and which button is which, for whoever has a steering wheel, or wants something else on a controller. */
@@ -75,20 +143,44 @@ export class Options {
     if (street) e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
     e.tabIndex = -1, (e.style.outline = 'none'), e.focus({ preventScroll: true }); // as in game/shop.js: the space bar is not for «Πίσω»
   }
-  /** One line for what is new in the game, with a mark as long as they have not read it. */
-  news({ news, unread }) {
-    return leads(`Τα νέα${unread ? ' <b>Νέο</b>' : ''}`, news);
+  friends({ asks, open }) {
+    return leads(`Φίλοι${asks ? ` <b>${asks}</b>` : ''}`, open);
   }
-  road(e, page, { can, shop, home }) {
-    e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
-    page.append(keyList());
+  /** The menu itself: four large buttons for where one goes most, and a line for each of the others. within(group): opens a page within this one. */
+  front({ can, shop, home, map, career, rides, top, place, news, unread }, move, mates, groups, within) {
+    const tiles = el('div', 'tiles'), ends = el('div', 'ends'), tile = (name, says, open, more = '') => {
+      const b = el('button', 'tile', `<strong>${name}${more}</strong><small>${says}</small>`);
+      b.onclick = () => open(b);
+      tiles.append(b);
+    };
+    tile('Χάρτης', 'Δρόμοι και πιάτσες', map, ' <kbd class="for-keys">M</kbd>');
+    if (mates) tile('Φίλοι', mates.asks ? (mates.asks === 1 ? 'Ένα αίτημα' : `${mates.asks} αιτήματα`) : mates.here ? (mates.here === 1 ? 'Ένας οδηγεί εδώ τώρα' : `${mates.here} οδηγούν εδώ τώρα`) : 'Ποιοι οδηγούν τώρα', mates.open, mates.asks ? ` <b>${mates.asks}</b>` : '');
+    if (career) tile('Η καριέρα σας', rides ? (rides === 1 ? 'Μία κούρσα' : `${rides.toLocaleString('el-GR')} κούρσες`) : 'Κούρσες, επιβάτες, δρόμοι', career);
+    if (top) tile('Κατάταξη', place ? `${place}ος στις εισπράξεις` : 'Εισπράξεις και αστέρια', top);
+    const link = (name, open) => { const b = el('button', 'home', name); b.onclick = () => open(b); ends.append(b); };
+    link('Συνέχεια σε άλλη συσκευή', move);
+    link('Αρχική σελίδα', home);
+    const to = (group) => leads(`${group.name}<small>${group.says}</small>`, () => within(group)), parts = [tiles, leads(`Τα νέα${unread ? ' <b>Νέο</b>' : ''}`, news), to({ name: 'Πώς παίζεται', says: 'Κουμπιά, ραδιόφωνο, χάρτης, GPS, βενζίνη', parts: () => this.how(can) }), el('h3', 'over', 'Ρυθμίσεις'), ...Object.values(groups).map(to)];
     if (can) {
       const offer = el('div', 'tickets one', ticket(plainOne(can)));
       offer.firstChild.onclick = () => shop(offer.firstChild);
-      page.append(offer);
+      parts.push(offer);
     }
-    const b = el('button', 'home', 'Αρχική σελίδα');
-    b.onclick = home;
-    page.append(b, el('p', 'small', 'Η βάρδια, τα λεφτά και τα αστέρια σας μένουν. Αν αργήσετε, ίσως βρείτε ουρά.'));
+    const crowd = el('p', 'crowd');
+    let said;
+    crowd.tell = () => {
+      const says = driving(this.crowd);
+      if (says !== said) crowd.innerHTML = (said = says) && `${here() === CITY.id ? '' : `Είστε ${where(here())}. `}Οδηγούν: ${says}`;
+    };
+    return [...parts, ends, el('p', 'small', 'Στην αρχική σελίδα η βάρδια, τα λεφτά και τα αστέρια σας μένουν. Αν αργήσετε, ίσως βρείτε ουρά.'), crowd];
+  }
+  /** What it is all about, what every key and button does, and what drivers ask each other on the wireless. can: as in show(), for whoever has no pass and so cannot speak with passengers yet. */
+  how(can) {
+    const keys = keyList(), thumbs = el('ul', 'thumbs', DOES.map(([icon, does]) => `<li>${icon}${does}</li>`).join(''));
+    keys.classList.add('whole');
+    return [el('p', 'gist', `Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Γρήγορα και χωρίς τρακαρίσματα το τιπ μεγαλώνει. ${can ? 'Με πάσο του μιλάτε κιόλας: όσο' : 'Μιλήστε του: όσο'} πιο τρελή η ιστορία, τόσο περισσότερα πληρώνει.`), keys, thumbs, el('div', 'asked', `<h3>Ραδιόφωνο</h3><p><span class="for-keys">Με το <kbd>N</kbd> ανοίγει και αλλάζει σταθμό, με το <kbd>0</kbd> κλείνει.</span><span class="for-pad">Πατήστε το ${cap('l3')} και ανοίγει ή αλλάζει σταθμό.</span><span class="for-touch">Με το κουμπί του ανοίγει και αλλάζει σταθμό.</span> Ανοίγει και κλείνει και από το μενού, στον «Ήχο».</p>
+      <h3>Χάρτης</h3><p>Ανοίγει από το μενού<span class="for-keys"> ή με το <kbd>M</kbd></span><span class="for-pad"> ή με το ${cap('view')}</span><span class="for-touch"> ή από το κουμπί του</span>. Χωρίς GPS δείχνει μόνο περίπου πού είστε.</p>
+      <h3>GPS</h3><p>Το πουλάνε τα γκαράζ, και πότε πότε κάποιος επιβάτης, ${PRICES.gps} €. Το αγοράζετε μία φορά και μένει στο ταξί, όχι μόνο για μία κούρσα. <span class="for-keys">Με το <kbd>G</kbd> σβήνει και ανοίγει.</span><span class="for-pad">Κρατήστε το ${cap('r3')} και σβήνει ή ανοίγει.</span><span class="for-touch">Πατήστε το και σβήνει ή ανοίγει.</span></p>
+      <h3>Βενζίνη</h3><p>Είναι η μπάρα δίπλα στη μικρή αντλία, στο καντράν. Όταν πέσει χαμηλά γίνεται πορτοκαλί και σας λέμε πού είναι το πιο κοντινό βενζινάδικο. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.</p>`)];
   }
 }

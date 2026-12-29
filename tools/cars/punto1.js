@@ -48,8 +48,6 @@ export default {
     { view: 'side', of: 'black', r: 0.02, at: box(1.93, 0.828, 0.145, 0.052) }, { view: 'side', of: 'black', r: 0.02, at: box(2.8, 0.877, 0.145, 0.052) }, { view: 'side', of: 'gap', at: disc(1.985, 0.755, 0.013) },
     { view: 'side', of: 'amber', at: disc(0.9, 0.765, 0.038, 0.018) },
     { view: 'front', of: 'gap', line: [[0.6, 0.712], [0.63, 0.8], [0.655, 0.92]], wide: 0.005 }, { view: 'side', of: 'gap', line: [[0.29, 0.592], [0.4, 0.592], [0.46, 0.575]], wide: 0.005 },
-    // the bars of the old Fiat emblem
-    ...[-2, -1, 0, 1, 2].map((i) => ({ view: 'front', of: 'chrome', r: 0.002, one: 1, at: [[i * 0.017 - 0.011, 0.6], [i * 0.017 + 0.002, 0.6], [i * 0.017 + 0.011, 0.642], [i * 0.017 - 0.002, 0.642]] })),
     // Punto and FIAT in strokes: a flat plate from `words` sinks into the curved tailgate
     ...[[[-0.3602, 0.932, 1], [-0.3602, 0.968, 1], [-0.3746, 0.968, 1], [-0.3811, 0.9637, 1], [-0.3811, 0.9554, 1], [-0.3746, 0.95, 1], [-0.3602, 0.95, 1]],
       [[-0.3894, 0.9572, 1], [-0.3894, 0.9374, 1], [-0.3966, 0.932, 1], [-0.4074, 0.9363, 1]],
@@ -67,6 +65,6 @@ export default {
       [[0.4022, 0.948, 1], [0.3799, 0.948, 1]],
       [[0.391, 0.948, 1], [0.391, 0.912, 1]]].map((line) => ({ view: 'rear', of: 'silver', one: 1, line, wide: 0.0045 })),
   ],
-  badges: [], words: [], plates: [0.405, 0.84],
+  badges: [['front', 0, 0.621, 0.036]], words: [], plates: [0.405, 0.84],
   photos: { front: ['front2.jpg', 35, 1.3], side: ['any1.jpg', 92, 1.2], rear: ['rear3.jpg', 148, 1.4] }, colorOf: { side: 0x24386b },
 };

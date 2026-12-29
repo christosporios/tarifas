@@ -56,6 +56,16 @@ const MINUTE = sql`date_trunc('minute', now())`;
 /** Once a minute: how many are here, how far from the middle of the city each of them is, in metres, and how the machine and we were doing. While one city takes over from another both may say so: the last word counts.
     The first city has a table for each of the three, from before there were others. All the others are in one, and say nothing of the machine: it is the same. */
 export async function minute(now: { free: number; paid: number; waiting: number }, metres: number[], how: Minute | null) {
+  try {
+    await write(now, metres, how);
+  } catch (e) {
+    if (how?.each === undefined && how?.own === undefined && how?.pace === undefined) throw e;
+    // A city on a machine of its own may have the new version before the front has changed the database (deploy/up.sh): then once more without what the old tables do not know
+    const { each, own, pace, ...old } = how;
+    await write(now, metres, old);
+  }
+}
+async function write(now: { free: number; paid: number; waiting: number }, metres: number[], how: Minute | null) {
   const d = await db(), far = metres.map((m) => Math.min(Math.round(m / 100), 999));
   if (CITY.id !== FIRST) {
     const { cpu, memory, swap, disk, lent, walk, ...ours } = how || {}, all = { ...now, far, ...ours };

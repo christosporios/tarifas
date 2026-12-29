@@ -1,5 +1,6 @@
 // The other players' cabs. The city says ten times a second where they are; here they are drawn a moment late, on their way between two places we know.
 
+import { heard as worn } from '../game/cars.js';
 import { BOTH } from '../game/flow.js';
 import { delay, easing, heard, settle, where } from './track.js';
 
@@ -15,6 +16,7 @@ export class Others {
     this.clock = clock;
     this.looks = looks;
     this.all = new Map(); // by licence
+    this.fits = new Map(); // what their cabs look like, by licence as well: the city says that apart from where they are, and sooner or later
     this.near = []; // the ones to draw
     this.solid = []; // the ones to bump into
     this.soft = SOFT;
@@ -32,8 +34,14 @@ export class Others {
   fresh(licence, lag) {
     return {
       licence, track: [], lag, late: lag, ex: 0, ez: 0, eh: 0, x: 0, z: 0, h: 0, v: 0, vx: 0, vz: 0, hw: 0.9, kind: 0, taxi: true, ...this.looks,
-      lights: 0, brake: 0, blink: 0, age: 0, locked: 0, through: false, ghost: false, idle: false, busy: false, gone: 0,
+      lights: 0, brake: 0, blink: 0, age: 0, locked: 0, through: false, ghost: false, idle: false, busy: false, gone: 0, fit: this.fits.get(licence),
     };
+  }
+  /** What the city says their cabs look like. all: it knows of no others. Without a `fit` a cab is drawn as it was before there was a garage. */
+  dress({ of, all }) {
+    if (all) this.fits.clear();
+    for (const [licence, ...told] of of) { const fit = worn(told); fit ? this.fits.set(licence, fit) : this.fits.delete(licence); }
+    for (const c of this.all.values()) c.fit = this.fits.get(c.licence);
   }
   /** Our driver does not want to hear them any more, nor to see what they think of others. */
   mute(licence, on = true) {

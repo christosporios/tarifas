@@ -134,3 +134,56 @@ test('without any petrol it rolls to a stop, and the pedal does nothing', () => 
   for (let t = 0; t < 60 * 3; t++) back.update(1 / 60, { ...NONE, brake: 1 }, 0, []);
   assert.ok(Math.abs(back.v) < 0.1, 'nor does it go backwards');
 });
+
+const { Garage } = await import('../game/garage.js'), { CARS, carOf, GIFT } = await import('../game/cars.js'), { MAKES } = await import('../actors/makes.js');
+/** The same with a garage of their own. */
+function owner() {
+  const is = game(), garage = new Garage(), badges = [];
+  is.g.cabin.make = (n) => badges.push(MAKES[n]);
+  is.better.of = garage;
+  return { ...is, garage, badges, now: () => (is.better.update(0.016), soon()) };
+}
+test('another car is only driven once the cab stands and nobody sits in it, also after the page was loaded again in the middle of a ride', async () => {
+  const { g, better, garage, badges, now } = owner();
+  garage.buy('prius3'), (g.fares.ride = {}), (g.car.v = 14), await now();
+  assert.deepEqual([better.id, g.car.tune, g.car.thirst, badges], ['prius3', carOf('prius3').tune, 0.6, ['TOYOTA']]);
+  garage.buy('octavia'), await now();
+  g.fares.ride = null, await now();
+  assert.equal(better.id, 'prius3');
+  g.car.v = 0, await now(), await now();
+  assert.deepEqual([better.id, g.car.tune, badges], ['octavia', carOf('octavia').tune, ['TOYOTA', 'SKODA']]);
+});
+test('the pass makes only its own car better: every other one drives and burns by its own numbers, with it and without', async () => {
+  for (const { id, tune, thirst } of CARS) for (const fine of [0, 5000]) {
+    const { g, better, seen } = game();
+    better.of = { now: () => id, runs() {} }, (g.cabin.make = () => {}), (g.fares.talk.can = { paid: { until: 9e9, fine } });
+    better.update(0.016), await soon(), better.update(0.016);
+    assert.deepEqual([g.car.tune, g.car.thirst], id === GIFT ? [TUNES.fine, 1] : [tune, thirst], `${id}, ${fine ? 'with' : 'without'}`);
+    if (carOf(id).looks) assert.deepEqual([g.car.tune, g.car.thirst], [TUNES.plain, 1], id);
+    assert.equal(seen.includes(true), !!fine, 'what else it brings is in every cab');
+  }
+});
+test('the pass begins in its own car, one may drive another meanwhile, and afterwards everybody is in theirs', async () => {
+  const { g, better, garage, badges, now } = owner();
+  garage.buy('prius3'), await now();
+  g.fares.talk.can = { paid: { until: 9e9, fine: 5000 } };
+  await now(), await now();
+  assert.deepEqual([better.id, g.car.tune, badges.at(-1)], ['e213', TUNES.fine, 'MERCEDES']);
+  garage.take('prius3', 5000), await now();
+  assert.deepEqual([better.id, g.car.tune, g.car.thirst, better.on], ['prius3', carOf('prius3').tune, 0.6, true]);
+  garage.take('e213', 5000), await now();
+  assert.deepEqual([better.id, g.car.tune, g.car.thirst], ['e213', TUNES.fine, 1]);
+  g.clock.now = 5000, (g.fares.ride = {}), await now();
+  assert.deepEqual([better.id, g.car.tune], ['e213', TUNES.fine], 'not in the middle of a ride');
+  g.fares.ride = null, await now(), await now();
+  assert.deepEqual([better.id, g.car.tune, better.on, badges.at(-1)], ['prius3', carOf('prius3').tune, false, 'TOYOTA']);
+  garage.take('prius3', 0), (g.clock.now = 6000), (g.fares.talk.can.paid.fine = 9e3), await now();
+  assert.equal(better.id, 'e213', 'the next pass puts them into its own again');
+});
+test('a pass that ends in the middle of a ride leaves the sign of another cab on its wheel', async () => {
+  const { g, better, garage, badges, now } = owner();
+  g.fares.talk.can = { paid: { until: 9e9, fine: 5000 } };
+  garage.buy('prius3', 5000), await now(), await now();
+  g.clock.now = 5000, (g.fares.ride = {}), await now();
+  assert.deepEqual([better.on, badges.at(-1)], [true, 'TOYOTA']);
+});

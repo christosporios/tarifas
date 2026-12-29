@@ -7,7 +7,7 @@ import * as THREE from 'three';
 const nothing = () => null;
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: nothing, setItem() {} }, document: { createElement: () => ({ getContext: nothing }) } });
 globalThis.location = { search: '?q=high', href: 'http://x/', protocol: 'http:', host: 'x' };
-const { ALL, BOAT, dressed, LAMPS, TREES, Xmas } = await import('./xmas.js'), { both } = await import('../game/sheets.js'), { Nav } = await import('../game/nav.js'), { houses } = await import('../../tools/more.mjs');
+const { ALL, BOAT, dressed, LAMPS, TREES, VILLAGE, Xmas } = await import('./xmas.js'), { both } = await import('../game/sheets.js'), { Nav } = await import('../game/nav.js'), { houses } = await import('../../tools/more.mjs');
 const { CHUNK, X0, Z0 } = await import('../../tools/geo.mjs');
 
 const at = (name, file) => new URL(`../../public/${name}/${file}`, import.meta.url), read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -36,13 +36,19 @@ function town(car, now) {
   return { drive, g, xmas, left: () => ({ hung: xmas.things.items.size - 1, large: kept.length, glows: g.city.dressing.glows.length, inTheWay: spots.filter((v, k) => k % 3 === 0 && v < 1e6).length }) };
 }
 const NONE = { hung: 0, large: 0, glows: 0, inTheWay: 0 };
-const PLACES = { 'Σύνταγμα': [30, 20], 'Πανεπιστημίου': [-230, -560], 'the theatre of Piraeus': [-7700, 3590], 'Πασαλιμάνι': [-7490, 4040], 'Νέα Σμύρνη': [-1785, 3000], 'Γλυφάδα': [1757, 12633] };
+const PLACES = { 'Πεδίον του Άρεως': [-190, -1800], 'Σύνταγμα': [30, 20], 'Πανεπιστημίου': [-230, -560], 'the theatre of Piraeus': [-7700, 3590], 'Πασαλιμάνι': [-7490, 4040], 'Νέα Σμύρνη': [-1785, 3000], 'Γλυφάδα': [1757, 12633] };
 
 test('there are lights in the centre and in the south at Christmas, and nothing at all once it is over', () => {
   for (const [name, [x, z]] of Object.entries(PLACES)) {
     const t = town({ x, z, h: 0 }, day('2026-12-25T20:00:00'));
     t.drive();
     const up = t.left();
+    if (name === 'Πεδίον του Άρεως') {
+      const { rim, cabins } = t.xmas.fair, was = rim.p, high = Math.max(...cabins.map((c) => c.y)), low = Math.min(...cabins.map((c) => c.y)) - 2;
+      assert.ok(high > 32 && high < 34 && low > 0, `33 metres, and nothing drags on the ground: ${low} to ${high}`);
+      t.g.clock.now += 5000, t.drive();
+      assert.notEqual(rim.p, was, 'it turns');
+    }
     if (name === 'Γλυφάδα') assert.ok([...t.xmas.things.items].some((i) => i.name === 'coil' && i.s > 0.3), 'round the trunks');
     assert.ok(up.hung > 3 && up.large + up.hung > 5 && up.glows >= 7, `${name}: ${JSON.stringify(up)}`);
     // the page stays open over midnight, and the cab stands beside the tree
@@ -66,7 +72,7 @@ test('every street with lights over it or on its lamps is on the map', () => {
 });
 test('the large trees and the boat stand clear of streets and houses', () => {
   const near = (x, z, [a, b], [c, d]) => { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(a + vx * t - x, b + vz * t - z); };
-  for (const [x, z, r] of [...TREES.map(([x, z, s]) => [x, z, 4.3 * s]), [BOAT[0], BOAT[1], 3.2 * BOAT[3]]]) {
+  for (const [x, z, r] of [...TREES.map(([x, z, s]) => [x, z, 4.3 * s]), ...[-4.5, 0, 4.5].map((u) => [VILLAGE.wheel[0] + Math.cos(VILLAGE.wheel[2]) * u, VILLAGE.wheel[1] + Math.sin(VILLAGE.wheel[2]) * u, 2.9]), ...VILLAGE.huts.map(([x, z]) => [x, z, 1.9]), [BOAT[0], BOAT[1], 3.2 * BOAT[3]]]) {
     for (const e of nav.edges) for (let k = 1; k < e.pts.length; k++) assert.ok(near(x, z, e.pts[k - 1], e.pts[k]) > e.hw + r + 1.5, `${x} ${z}: ${nav.names[e.name]?.[0]}`);
     const i = Math.floor((x - X0) / CHUNK), j = Math.floor((z - Z0) / CHUNK), files = ['south', 'map'].map((n) => at(n, `c/${i}_${j}.bin`)).filter((f) => fs.existsSync(f));
     for (const h of files.length ? houses(files[0], i, j) : []) h.rings[0].forEach((a, k, l) => assert.ok(near(x, z, a, l[(k + 1) % l.length]) > r + 1, `${x} ${z}: house ${h.seed}`));

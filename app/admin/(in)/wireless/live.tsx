@@ -9,8 +9,8 @@ import { CHANNEL, CLOCK, ago, at, n1 } from '../say';
 import { type Turn, airOf, watch } from './air';
 import { Way } from './way';
 
-type Seen = { up: boolean; turns: Turn[]; two: string[]; from: number }; // two: the cities with a second channel now
-const Now = createContext<Seen>({ up: false, turns: [], two: [], from: 0 });
+type Seen = { up: boolean; turns: Turn[]; more: string[]; from: number }; // more: the cities with a second or a third channel now, as «athens 2»
+const Now = createContext<Seen>({ up: false, turns: [], more: [], from: 0 });
 
 /** cities: whose wireless is on. from: when the server began to make this page. What was ready before that is among its lines, or had not a word in it. written: whether anybody writes the words down. looks: whether new lines belong on this page. */
 export function Live({ cities, from, written, looks, children }: { cities: string[]; from: number; written: boolean; looks: boolean; children: ReactNode }) {
@@ -18,7 +18,7 @@ export function Live({ cities, from, written, looks, children }: { cities: strin
   useEffect(() => (come(true), watch(all.split(' ').filter(Boolean), changed)), [all]);
   const airs = here ? cities.flatMap((c) => airOf(c).all) : [], turns = airs.flatMap((a) => a.turns).filter((t) => t.secs === undefined || (written && !(t.said && t.said < from))).sort((a, b) => b.from - a.from), last = Math.max(0, ...airs.flatMap((a) => a.turns.map((t) => t.said || 0)));
   useEffect(() => { if (looks && last > from && !document.hidden) router.refresh(); }, [router, looks, last, from]);
-  return <Now value={{ up: !!airs.length && airs.every((a) => a.channel === 2 || a.up), turns, two: airs.flatMap((a) => (a.channel === 2 ? [a.city] : [])), from }}>{children}</Now>;
+  return <Now value={{ up: !!airs.length && airs.every((a) => a.channel > 1 || a.up), turns, more: airs.flatMap((a) => (a.channel > 1 ? [`${a.city} ${a.channel}`] : [])), from }}>{children}</Now>;
 }
 
 /** A voice, a tenth of a second in each stroke. last: only so many of them. */
@@ -31,21 +31,21 @@ const Plate = ({ of: { who, city } }: { of: Turn }) => (typeof who === 'number' 
 
 /** A channel as the server knows it. on: how many drivers have it on, or null if the city does not answer. hour: lines of the last hour. last: when somebody was last heard, or 0. full: which part of the last five minutes somebody was speaking there, if the city says so. */
 export type Side = { on: number | null; hour: number; last: number; full?: number };
-/** drive: how many drive there now, and how many of them have paid, or null if the city does not say so. second: since when there is a second channel, or 0. opens: how full the first has to be for that, 0 to 1, if it opens by itself. shut: why there is none, in a few words. */
-export type Town = { id: string; name: string; drive: { all: number; payers: number } | null; sides: Side[]; second: number; opens?: number; shut: string };
+/** drive: how many drive there now, and how many of them have paid, or null if the city does not say so. second: since when there is a second channel, or 0. third: whether whoever has driven for long has one. opens: how full the first has to be for that, 0 to 1, if it opens by itself. shut: why there is none, in a few words. */
+export type Town = { id: string; name: string; drive: { all: number; payers: number } | null; sides: Side[]; second: number; third: boolean; opens?: number; shut: string };
 const percent = (part: number) => `${Math.round(part * 100)}%`;
-/** What is on the air: the cities, and in each its two channels, also the one that is closed now. A press on a channel plays it. feet: what else belongs to a city, by its id. */
+/** What is on the air: the cities, and in each its channels, also one that is closed now. A press on a channel plays it. feet: what else belongs to a city, by its id. */
 export function Channels({ towns, feet }: { towns: Town[]; feet?: Record<string, ReactNode> }) {
-  const { turns, up, two, from } = useContext(Now), plays = useHears(), now = useClock(from);
+  const { turns, up, more, from } = useContext(Now), plays = useHears(), now = useClock(from);
   return (
     <div className="airs">
-      {towns.map(({ id, name, sides, second, opens, shut }) => (
+      {towns.map(({ id, name, sides, second, third, opens, shut }) => (
         <section key={id} data-city={id} aria-label={name}>
           <span className="sign">{name}</span>
-          {([1, 2] as const).map((n) => {
-            const { on, hour, last, full } = sides[n - 1], open = n === 1 || (up ? two.includes(id) : !!second);
-            if (!open) return <div key={n} className="side" data-shut=""><Way n={n} /><b>{CHANNEL[n]}</b><p>Κλειστό τώρα</p><p className="is">{shut}</p></div>;
-            const those = turns.filter((t) => t.city === id && (t.channel === n || t.who === BASE)), turn = those.find((t) => t.secs === undefined) ?? those[0], speaks = turn && turn.secs === undefined, mine = plays(id, n), press = () => (mine ? hear('') : hear(id, n));
+          {([1, 2, 3] as const).map((n) => {
+            const { on, hour, last, full } = sides[n - 1], open = n === 1 || (up ? more.includes(`${id} ${n}`) : n === 2 ? !!second : third);
+            if (!open) return <div key={n} className="side" data-shut=""><Way n={n} /><b>{CHANNEL[n]}</b><p>Κλειστό τώρα</p><p className="is">{n === 2 ? shut : third ? 'Η πόλη δεν απαντάει' : 'Το έχετε κλείσει'}</p></div>;
+            const those = turns.filter((t) => t.city === id && (t.channel === n || t.all)), turn = those.find((t) => t.secs === undefined) ?? those[0], speaks = turn && turn.secs === undefined, mine = plays(id, n), press = () => (mine ? hear('') : hear(id, n));
             return (
               <div key={n} className="side" data-air={speaks ? '' : undefined} data-on={mine ? '' : undefined}>
                 <Way n={n} /><b>{CHANNEL[n]}{n === 2 && second > 0 && <i> από τις {at(second, CLOCK)}</i>}</b>
@@ -83,8 +83,8 @@ export function Up() {
 
 const SLIDE = { duration: 380, easing: 'cubic-bezier(.2, .8, .2, 1)' }, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The lines, those that are being said above the others. day: today, which they stand under; not given where the latest is not what somebody looks at, and then they are left out. town: also says in which city each is. city, channel: only of this one. */
-export function Stream({ day, city, channel, town, children }: { day?: string; city?: string; channel?: 1 | 2; town?: Record<string, string>; children: ReactNode }) {
-  const seen = useContext(Now), turns = day ? seen.turns.filter((t) => (!city || t.city === city) && (!channel || t.channel === channel || t.who === BASE)) : [], box = useRef<HTMLUListElement>(null), were = useRef(new Map<Element, number>()), [missed, miss] = useState(0), said = turns.map((t) => t.key).join(' ');
+export function Stream({ day, city, channel, town, children }: { day?: string; city?: string; channel?: 1 | 2 | 3; town?: Record<string, string>; children: ReactNode }) {
+  const seen = useContext(Now), turns = day ? seen.turns.filter((t) => (!city || t.city === city) && (!channel || t.channel === channel || t.all)) : [], box = useRef<HTMLUListElement>(null), were = useRef(new Map<Element, number>()), [missed, miss] = useState(0), said = turns.map((t) => t.key).join(' ');
   useLayoutEffect(() => { // what is there already moves to its new place, and what is new is written into it
     const ul = box.current!, old = were.current, top = ul.getBoundingClientRect().top, seen = top >= 0, still = calm();
     let shift = 0, fresh = 0;
@@ -119,7 +119,7 @@ export function Stream({ day, city, channel, town, children }: { day?: string; c
           <li key={t.key} className="line now" data-city={t.city} data-wait={t.secs !== undefined ? '' : undefined}>
             <span className="time"><i className="dot" />{t.secs === undefined ? 'τώρα' : 'μόλις'}</span>
             {town && <span className="sign">{town[t.city]}</span>}
-            <Way n={t.who === BASE ? 0 : t.channel} />
+            <Way n={t.all ? 0 : t.channel} />
             <Plate of={t} />
             <div className="words"><Wave of={t.voice} />{t.secs !== undefined && <span className="soft">γράφεται…</span>}</div>
             <span className="secs"><span className="long">{long(t)}</span></span>

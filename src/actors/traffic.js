@@ -9,7 +9,7 @@ import { pack, SPRUNG, STIFF, sway, wheels } from './sway.js';
 import { delay, easing, heard, settle, turn, where } from './track.js';
 import { CAB, FORCE, POLICE as FORCED, PRIVATE, mount, plate } from './plates.js';
 import { paintOf } from './vehicles.js';
-import { PLATES } from '../level.js';
+import { LIGHT, PLATES } from '../level.js';
 
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _s = new THREE.Matrix4(), _f = new THREE.Vector3(), _u = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3();
 const SALOON = new THREE.Color(0x060607), WHITE = new THREE.Color(0xf0f0ec), PLAIN = [VAN, LORRY, REFUSE]; // those that are white as a rule
@@ -112,7 +112,7 @@ export class Traffic extends Flow {
     const k = all.reduce((b, l, i) => (Math.abs(l - off) < Math.abs(all[b] - off) ? i : b), 0), L = this.lane(e, dir, k), free = kind >= VAN || kind === MOTO || look >= BLACK;
     const c = this.make(L, Math.max(0, Math.min(L.len, (dir > 0 ? s : e.len - s) - this.trim(e, dir > 0 ? e.a : e.b))), { kind, look, v, free, side: Math.max(-2, Math.min(2, off - all[k])) });
     if (this.around(c.x, c.z).some((o) => Math.hypot(o.x - c.x, o.z - c.z) < (o.route[o.i] === L ? (o.len + c.len) / 2 : 2))) return;
-    this.plan(c);
+    this.reroute(c, () => this.plan(c));
     this.add(c);
     if (blink === BOTH && v < 1 && L.len - c.s > 5) this.halts.push(Object.assign(c, { halt: 2, spot: c.s, berth: c.side, left: 10 + Math.random() * 30 })); // stands at the kerb for a little longer
   }
@@ -201,7 +201,7 @@ export class Traffic extends Flow {
     let shades = 0;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
     for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
-      if (c.pool === undefined || c.finer !== c.fine) (c.finer = c.fine), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c)), (c.tint = undefined);
+      if (c.pool === undefined || c.finer !== c.fine || c.fitted !== c.fit) (c.finer = c.fine), (c.fitted = c.fit), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c)), (c.tint = undefined);
       const full = this.pools[c.pool], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;
       this.city.normal(c.x, c.z, _u);
@@ -244,6 +244,7 @@ export class Traffic extends Flow {
         continue;
       }
       if (PLATES) mount(p.paint.array, i * 3, c.plate || 0);
+      if (c.fit && !LIGHT) this.vehicles.fit(full, p, i, c); // a phone that has lost its graphics before is not asked for one more shader
       p.mesh.setMatrixAt(i, _m);
       p.mesh.before(i, c);
       if (on && c.blink === BOTH) this.hazards.add(c, _m);
@@ -264,6 +265,8 @@ export class Traffic extends Flow {
       p.mesh.visible = p.n > 0;
       p.send(p.n);
     }
+    // a browser that cannot make a shader on the side stops the picture for it, so our own cab has to stand
+    if (this.vehicles.wanted && this.city.prepare && Math.abs(eye?.v) < 1) void this.vehicles.tailor(this.vehicles.wanted, this.city.prepare);
     this.hazards.show();
     this.shade.count = shades;
     this.shade.visible = shades > 0;

@@ -7,7 +7,7 @@ import { HOTELS, TRADES } from './egnatia-words.js';
 import METRO from './metro-posts.js';
 
 process.env.CITY_ID = 'thessaloniki'; // before anything asks which city it is
-const { FOUNTAIN, POOL } = await import('./egnatia.js'), { inPublic } = await import('../../../tools/whole.mjs'), { around, off, within } = await import('../../../tools/around.mjs');
+const { FOUNTAIN, POOL, tend } = await import('./egnatia.js'), { inPublic } = await import('../../../tools/whole.mjs'), { around, off, within } = await import('../../../tools/around.mjs');
 const only = { skip: !existsSync(inPublic('map/graph.json')) && 'its map is not here yet' };
 const inRoad = (x, z) => around(x, z).road.some((t) => within(x, z, t)), inHouse = (x, z) => around(x, z).houses.some((r) => within(x, z, r));
 
@@ -19,6 +19,10 @@ test('every station of the metro has its tall sign, on the pavement', only, () =
     const [px, pz] = [x - Math.sin(a) * v, z + Math.cos(a) * v];
     assert.ok(!inRoad(px, pz) && !inHouse(px, pz), `${name}, ${x} ${z}`);
   }
+});
+test('the trees of Εγνατία are large privets, and nobody else gets them', only, () => {
+  const c = { ox: 0, oz: -500, s: { trees: Int16Array.of(119 * 50, 12 * 50, 1, 70, 119 * 50, 12 * 50, 5, 90, 200 * 50, 200 * 50, 1, 70) } };
+  tend(c), assert.deepEqual([c.s.trees[2], c.s.trees[6], c.s.trees[10], c.s.trees[11]], [8, 5, 1, 70]), assert.ok(c.s.trees[3] > 110);
 });
 test('the signs of Εγνατία hang on a wall and say something, and its posts leave the carriageway free', only, () => {
   for (const [x, z] of [...SIGNS, ...POSTS]) assert.ok(z > -1000 && z < 300, `${x} ${z} is in the Εγνατία of another municipality`);

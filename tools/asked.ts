@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { CITY } from '#here';
 import { type Line } from '../lib/spoken';
 import { aloud } from '../lib/streets';
+import { WEST } from './geo.mjs';
 import { asksDoor, asksPlace, goes, named, town } from '../src/game/doors.js';
 
 const DOORS = { centre: [60, 200], south: [40, 120] }; // for each voice: in through streets, and in all
@@ -76,6 +77,9 @@ function meant(nav: any): Set<number> {
   return out;
 }
 
+/** Is a place in the part that came to the map of Athens later (tools/west.mjs)? Nothing there is recorded yet, so nobody asks for it, and all others keep their voice. */
+const later = (x: number, z: number) => !!WEST && x / 10 >= WEST.x0 && x / 10 < WEST.x0 + (WEST.nx - 1) * 25 && z / 10 >= WEST.z0 && z / 10 < WEST.z0 + (WEST.nz - 1) * 25;
+
 /** What has to be there, each line with the voices that say it. */
 export async function asked(): Promise<Line[]> {
   Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') }); // some of what is read here thinks it is in a page
@@ -85,7 +89,7 @@ export async function asked(): Promise<Line[]> {
 
   const names = new Map<string, Line>();
   for (const l of nav.places.landmarks.filter(goes)) {
-    if (OWN?.skip.includes(l[0])) continue;
+    if (OWN?.skip.includes(l[0]) || later(l[4], l[5])) continue;
     const [street] = called(nav.names[l[3]]), text = named(asksPlace(l[0], street));
     names.set(text, line(text, read(named(asksPlace(kind(said(l[0]), l[2]), STREET[street] ?? street))), PAIRS[by(l[0]) % 2]));
   }
@@ -93,6 +97,7 @@ export async function asked(): Promise<Line[]> {
   type Door = { text: string; big: boolean; south: boolean };
   const doors = new Map<string, Door | null>();
   for (const [name, no, x, z, e, , , , t] of nav.places.addresses) {
+    if (later(x, z)) continue;
     const [street] = nav.names[name], at = town(nav.towns?.[t], x / 10, z / 10)?.[1], south = t !== undefined;
     if (!/^\d{1,3}$/.test(no) || !/^[Α-ΩΆΈΉΊΌΎΏα-ωάέήίόύώϊϋΐΰ ]{4,}$/.test(street) || !street.split(' ').every((w: string) => w.length < 4 || /[άέήίόύώΐΰΆΈΉΊΌΎΏ]/.test(w)) || /^(Πλατεία|Παράδρομος) /.test(street) || (south && !at) || (here && !(here.has(e) && nav.edges[e].name === name))) continue; // names that no voice reads right, and those that need another word before them
     const text = named(asksDoor(street, no, at));

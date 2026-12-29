@@ -3,15 +3,25 @@
 export const SIGNS = {
   athens: { sign: 'ΑΘΗΝΑ', latin: 'ATHINA', is: 'Αθήνα', path: '/', short: 'ath' },
   thessaloniki: { sign: 'ΘΕΣΣΑΛΟΝΙΚΗ', latin: 'THESSALONIKI', is: 'Θεσσαλονίκη', path: '/thessaloniki', short: 'skg' },
+  patra: { sign: 'ΠΑΤΡΑ', latin: 'PATRA', is: 'Πάτρα', path: '/patra', short: 'gpa' }, // the airport at Άραξος
+  athens2: { sign: 'ΔΕΥΤΕΡΗ ΑΘΗΝΑ', latin: 'DEFTERI ATHINA', is: 'Δεύτερη Αθήνα', path: '/', short: 'ath2', like: 'athens' }, // like: the same streets and the same page once more, with a city server, drivers, a queue and a wireless of its own (src/game/room.js)
 };
 export const FIRST = 'athens'; // the one at the address of the game itself
+/** «στην Αθήνα», «στη Θεσσαλονίκη». */
+export const where = (city) => { const { is } = SIGNS[city] || SIGNS.athens; return `στη${/^[ΑΕΗΙΟΥΩΚΠΤΞΨ]/.test(is) ? 'ν' : ''} ${is}`; };
 export const isCity = (id) => Object.hasOwn(SIGNS, id);
+/** Whose map, page, passengers and words a city has: its own, or for a second Athens those of Athens. */
+export const mapOf = (id) => SIGNS[id]?.like || id;
+/** All city servers with the streets of this one, the first one first: Athens and the second Athens. Mostly it is alone. */
+export const twins = (id) => Object.keys(SIGNS).filter((o) => mapOf(o) === mapOf(id));
 /** Where the city server of one listens: at which path, and at which port where everybody is at home on one machine. */
 export const doorOf = (id = FIRST) => ({ path: id === FIRST ? '/city' : `/city/${id}`, port: 5181 + 10 * Object.keys(SIGNS).indexOf(id) });
 
 /** The roads between two of them: kilometres, and the towns that one passes with how far they are from the first. */
 const ROADS = [
   { ends: ['athens', 'thessaloniki'], km: 502, past: [['Θήβα', 88], ['Λαμία', 214], ['Λάρισα', 355], ['Κατερίνη', 434]] },
+  { ends: ['athens', 'patra'], km: 212, past: [['Ελευσίνα', 21], ['Κόρινθος', 84], ['Ξυλόκαστρο', 118], ['Αίγιο', 178]] },
+  { ends: ['thessaloniki', 'patra'], km: 468, past: [['Κατερίνη', 68], ['Λάρισα', 147], ['Λαμία', 288], ['Ιτέα', 356], ['Ναύπακτος', 452]] },
 ];
 /** The way from one to the other, or null if there is no road yet: { km, past: [[town, how far it is from where one started]] }. */
 export function way(from, to) {

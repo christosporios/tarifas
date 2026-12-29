@@ -19,8 +19,10 @@ export function sign(B, cell, F, g, name, K, lines) {
   face('M', 0.68, 4.06, 5.42, LIT), face(name, 0.68, 3.46, 3.97, LIT), face('map', 0.46, 0.95, 2.18, 0.6);
 }
 
+const BARE = [[100.76, -534.46], [69.45, -495.18]]; // at Βενιζέλου there is none: the glass wedges of portraits/egnatia-venizelou.js stand there
 /** The roof over stairs of this width and length. ground(u, v): how high the pavement is there. */
-export function roof(B, G, cell, F, [, , , w, l], ground, name, K) {
+export function roof(B, G, cell, F, [x, z, , w, l], ground, name, K) {
+  if (BARE.some((p) => Math.hypot(p[0] - x, p[1] - z) < 1)) return;
   const h = w / 2 + 0.15, front = -0.75, back = l + 0.15, g = Math.max(ground(front, -h), ground(front, h), ground(back, -h), ground(back, h)), low = g + UNDER, top = low + BAND, n = Math.max(2, Math.round((back - front) / 2.8));
   const at = (k) => front + ((back - front) * k) / n;
   for (let k = 0; k <= n; k++) {

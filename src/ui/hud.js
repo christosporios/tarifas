@@ -1,6 +1,8 @@
 import { CITY } from '#here';
+import { sign } from './atlas.js';
 import { FONT, GAME, SIDES, around, bare, cap, el, esc, euro, partOf, sideOf } from './bits.js';
 import { Graphics } from './graphics.js';
+import { LOUD, knob } from './knob.js';
 import { Menu } from './menu.js';
 import { Options } from './options.js';
 import { speed } from './speed.js';
@@ -32,7 +34,6 @@ const FLAT = (to) => `<p>Ο browser σας δεν χρησιμοποιεί τη�
 
 /** What the receipt's button offers. A phone that keeps only the way draws a map of six seconds: «το βίντεο της κούρσας» on it was taken for one that did not come out (26 Dec 2026). */
 const SENDS = { clip: 'Στείλτε το βίντεο της κούρσας', way: 'Στείλτε τη διαδρομή στον χάρτη', slip: 'Στείλτε την σε φίλο' };
-const LOUD = '<svg class="loud" viewBox="0 0 20 16" aria-hidden="true"><path class="box" d="M1 5.5h3L8.5 1.5v13L4 10.5H1Z"/><path d="M11.5 5q2.2 3 0 6"/><path d="M14.5 2.7q4 5.3 0 10.6"/></svg>';
 const DOOR = 'M4 3h9v2H6v14h7v2H4zM15.6 7.4 20.2 12l-4.6 4.6-1.4-1.4 2.2-2.2H9v-2h7.4l-2.2-2.2z'; // the way out
 export class Hud {
   constructor(root) {
@@ -208,7 +209,7 @@ export class Hud {
   toast(text, secs = 2.6) {
     this.to ??= this.root.appendChild(el('div', 'toast', '<span></span>'));
     this.to.firstChild.textContent = text;
-    this.to.classList.remove('tuner', 'thanks', 'aside');
+    this.to.classList.remove('tuner', 'thanks', 'aside', 'lost');
     this.to.classList.add('on');
     clearTimeout(this.toT);
     this.toT = setTimeout(() => {
@@ -219,33 +220,22 @@ export class Hud {
   /** What the car's radio plays, and how loud: bars to slide over, with any finger or the mouse. onVolume gets where they stop. fixed: only the buttons of the device change that. And a button that switches it off, onSilence. */
   radio(text, volume, most, fixed) {
     this.toast(text, 4);
-    this.vo ??= this.to.appendChild(this.knob(most));
+    if (!this.vo) {
+      this.vo = this.to.appendChild(knob({ name: 'Ένταση ραδιοφώνου', most, set: (v) => this.onVolume?.(v) }));
+      this.vo.insertAdjacentHTML('beforeend', '<kbd class="for-keys">−</kbd><kbd class="for-keys">+</kbd>');
+    }
     if (!this.shut) {
       this.shut = this.to.appendChild(el('button', 'shut', `✕<kbd class="for-keys">0</kbd><span class="for-pad">${cap('b')}</span>`));
       this.shut.ariaLabel = 'Κλείστε το ραδιόφωνο';
       this.shut.onclick = () => (this.shut.blur(), this.onSilence?.()); // or Enter would press it again
     }
     this.vo.hidden = fixed;
-    this.vo.firstChild.setAttribute('aria-valuenow', volume);
-    this.vo.querySelectorAll('i').forEach((bar, i) => bar.classList.toggle('on', i < volume));
+    this.vo.tell(volume);
     this.to.classList.add('tuner');
   }
   /** Whether that is what stands there now. */
   get tuner() {
     return !!this.to && ['on', 'tuner'].every((c) => this.to.classList.contains(c));
-  }
-  knob(most) {
-    const e = el('div', 'volume', `<div role="slider" aria-label="Ένταση ραδιοφώνου" aria-valuemin="0" aria-valuemax="${most}">${LOUD}<p>${Array.from({ length: most }, (_, i) => `<i style="--n:${i}"></i>`).join('')}</p></div><kbd class="for-keys">−</kbd><kbd class="for-keys">+</kbd>`);
-    const slide = e.firstChild, bars = slide.lastChild;
-    let finger = null, at = null;
-    const to = (ev) => {
-      const { left, width } = bars.getBoundingClientRect(), v = Math.min(most, Math.max(0, Math.ceil(((ev.clientX - left) / width) * most))); // on the loudspeaker: nothing
-      if (v !== at) this.onVolume?.((at = v));
-    };
-    slide.addEventListener('pointerdown', (ev) => (ev.preventDefault(), hold(slide, ev), (finger = ev.pointerId), (at = null), to(ev)));
-    slide.addEventListener('pointermove', (ev) => ev.pointerId === finger && to(ev));
-    for (const n of ['pointerup', 'pointercancel']) slide.addEventListener(n, (ev) => ev.pointerId === finger && (finger = null));
-    return e;
   }
   /** Nobody has touched anything and others wait: secs until the licence is gone, or null. */
   warn(secs) {
@@ -774,14 +764,15 @@ export class PaperMap {
     g.font = `800 13px ${FONT}`;
     for (const c of this.cabs?.values() || []) {
       const a = (c.x - x) * k + W / 2, b = (c.z - z) * k + H / 2;
-      g.fillStyle = PLATE.cab;
-      g.strokeStyle = '#16150f';
+      const pal = this.pals?.has(c.licence); // a friend (game/mates.js)
+      g.fillStyle = pal ? '#16150f' : PLATE.cab;
+      g.strokeStyle = pal ? PLATE.cab : '#16150f';
       g.lineWidth = 2;
       g.beginPath();
       g.roundRect(a - 13, b - 10, 26, 20, 5);
       g.fill();
       g.stroke();
-      g.fillStyle = PLATE.ink;
+      g.fillStyle = pal ? PLATE.cab : PLATE.ink;
       g.fillText(c.licence, a, b + 1);
     }
     if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
@@ -825,8 +816,9 @@ export class PaperMap {
     }
     const ranks = this.ranks?.() || [], touch = document.body.classList.contains('touch'), [one, two] = touch ? [108, 84] : [H - 59, H - 37]; // where the map says something, twice at most: on a touch screen the pedals stand over the lower edge, so what the map says is under the button that closes it
     const tags = [[110, 45, 110, 30], [Math.min(W / 2, 240), (one + two) / 2, Math.min(W / 2, 240), 20]]; // where that button and something written stand already, as in words
-    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [170, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]) });
+    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [170, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: [...ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]), ...(this.garages?.() || []).map((s) => [X(s.x), Z(s.z), 12, 12])] });
     for (const s of ranks) rank(g, X(s.x), Z(s.z), k);
+    for (const s of this.garages?.() || []) sign(g, 'garage', X(s.x), Z(s.z)); // so few that everybody has to be told where
     for (const { mid, title } of this.nav.shut.on) this.label(g, title, X(mid.x), Z(mid.z) - 24, '#b3261e');
     this.led = this.guide?.routes;
     if (this.guide) this.way(g, X, Z);

@@ -141,6 +141,10 @@ export default {
   flats: [[MIDDLE, 40, 120], [ONWARD, 35, 60]].map(([line, ...wide]) => [Array.from({ length: line.length / 2 }, (_, k) => line.slice(k * 2, k * 2 + 2)), LEVEL, ...wide]),
   /** Πλατεία Αριστοτέλους has its lawns and beds in the map, and the knee-high rails round them are no fences. */
   tended: (x, z) => x > -45 && x < 80 && z > -45 && z < 80,
+  /** Fences of the source that are left out: one goes round the Red Cross and the gate of the port, where photographs of August 2026 show an open yard with parked cars. The bishop's palace on Μητροπόλεως has its own wall and railing in its portrait. */
+  open: (x, z) => (x > -341 && x < -319 && z > -170 && z < -150) || (x > 274.5 && x < 342 && z > 198 && z < 244) || (x > 311 && x < 342 && z > 174 && z < 244),
+  /** The number that says how the railings of a school look, where photographs show it: white wall and dark iron at the Ευκλείδης. */
+  looks: (x, z) => (x > 1645 && x < 1745 && z > 1670 && z < 1765 ? 632 : undefined),
   peaks: [['Επταπύργιο', ...at(1810, -1300)], ['Άγιος Δημήτριος', ...at(618, -681)], ['Τούμπα', ...at(3100, 2100)], ['Πανόραμα', ...at(7600, 4900)], ['Σέιχ Σου', ...at(3700, 0)]],
   /** Olympus stands far away, and everybody knows its outline: tools/hills.mjs. */
   ridges: 0.0025,

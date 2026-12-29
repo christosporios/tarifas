@@ -1,6 +1,7 @@
 // The famous buildings of the southern suburbs, and the ships that lie there for good. Written like those in famous.mjs: metres along (u) and out of (v) a wall.
 // The outlines are the map's. Heights come from the pages named here, or were measured on photographs (Wikimedia Commons and those pages) against people, doors and storeys.
 import { GLASS, GLASSY, LOUVRE, NEO, SLABS, SLOTS, WHITE, circle, grow, portico, range, rect } from './site.mjs';
+import { board } from './stadiums.mjs';
 
 const lerp = (a, b, t) => a + (b - a) * t, mix = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
 const middle = (r) => [0, 1].map((k) => r.reduce((s, p) => s + p[k], 0) / r.length);
@@ -56,8 +57,17 @@ function karaiskakis(S, [b]) {
     }
     S.block([P(-2.2, -3.8), P(-2.2, 3.8), P(2, 3.8), P(2, -3.8)]);
   }
-  const F = S.around(out).sort((a, b2) => b2.L - a.L)[0];
-  F.sign('ΣΤΑΔΙΟ ΓΕΩΡΓΙΟΣ ΚΑΡΑΪΣΚΑΚΗΣ', F.L / 2, 0.15, 14.4, 2, 0xf6f4ee, { glow: 1 });
+  // red and white on the grey: a band under the sheets, a stripe in every fourth, and the name of the club between two trusses on each side
+  S.prism(at(0.995), 6.9, 8.6, RED, { holes: [at(0.97)], flood: 0.6 }), S.prism(at(1), 8.6, 9, WHITE, { holes: [at(0.97)], flood: 0.6 }), S.prism(at(0.99), 16.9, 17.8, RED, { holes: [at(0.96)], flood: 0.6 });
+  for (let k = 0; k < N; k += 2) each(k, 0.96, 0.988, (q) => S.prism([mix(q[0], q[1], 0.42), mix(q[0], q[1], 0.58), mix(q[3], q[2], 0.58), mix(q[3], q[2], 0.42)], 9, 16.9, k % 4 ? WHITE : RED, { flood: 0.6 }));
+  const place = (s) => { const k = far.findIndex((f) => f > s) - 1; return mix(O[k], O[(k + 1) % N], (s - far[k]) / (far[k + 1] - far[k])); };
+  const gaps = range(0, 13, 14).map((m) => { const s = ((m || 14) / 14) * far[N] - 0.01, a = place(s - 10), e = place((s + 10) % far[N]), q = place(s); return { a, e, m, bent: Math.abs((e[0] - a[0]) * (q[1] - a[1]) - (e[1] - a[1]) * (q[0] - a[0])) / 20, side: Math.round(course(a, e) / 90) % 4 }; });
+  for (const side of range(0, 3, 4)) {
+    const g = gaps.filter((o) => o.side === side).sort((p, q) => p.bent - q.bent)[0];
+    if (!g || g.bent > 0.8) continue;
+    const F = S.face(g.a, g.e, c);
+    board(F, 'ΟΛΥΜΠΙΑΚΟΣ', F.L / 2, 25, 11.2, 16.2, RED, WHITE, 1), F.sign('ΣΤΑΔΙΟ ΓΕΩΡΓΙΟΣ ΚΑΡΑΪΣΚΑΚΗΣ', F.L / 2, 0.9, 7.75, 1.1, WHITE, { glow: 1 });
+  }
 }
 /** Peace and Friendship, 1985, by Thymios Papagiannis: a ring shaped like a saddle, on concrete ribs that lean outwards. */
 function friendship(S, [base, b]) {

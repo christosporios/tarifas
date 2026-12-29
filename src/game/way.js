@@ -154,7 +154,7 @@ export class Way {
         if ((!o.open && !(sent && shut.cut(o.e))) || o.e === q || ((o.e.cls > 5 || !o.e.main) && o.e !== goal) || banned(st, id(o.e, o.dir))) continue;
         const a = Math.abs(wrap(this.heading(o.e, o.dir)[0] - course)), turn = g + (a < 0.35 ? 0 : a * 38 + (a > 2.2 ? 60 : 0));
         if (o.e === goal) finish(turn + (o.dir > 0 ? dest.s : o.e.len - dest.s), st, o.dir);
-        push(o.e, o.dir, turn + o.e.len * (shut.has(o.e) ? ROUND : W[o.e.cls] ?? 1.6), st);
+        push(o.e, o.dir, turn + o.e.len * (shut.has(o.e) ? ROUND : (W[o.e.cls] ?? 1.6) * (o.e.quiet || 1)), st);
       }
     }
     if (!found) return bans && this.route(from, h, dest, null); // a mistake in the map must not leave anybody without a way
@@ -163,12 +163,17 @@ export class Way {
     return legs.reverse();
   }
 
+  /** How far the cab points along a street in direction dir, where it is in it: from 1 to -1, against it. from.s counts from the end where the street is drawn from, in either direction. */
+  along({ e, s }, dir, h) {
+    const [, , dx, dz] = this.nav.at(e, s, 1);
+    return (dx * Math.cos(h) + dz * Math.sin(h)) * dir;
+  }
   /** What is left of a way that was given before, for a cab that is on it still, or null. from: where it is, see `here`. */
   keeps(old, from, car, dest) {
     const { nav } = this, k = old?.dest === dest ? old.legs.findIndex((l) => l.e === from.e) : -1;
     if (k < 0 || old.legs.some((l, i) => i > k && nav.edges[l.e.i] !== l.e)) return null; // a page lets go of streets that are far away (pieces.js), and their junctions with them
-    const { e, dir } = old.legs[k], [, , dx, dz] = nav.at(e, from.s, dir), left = (dir > 0 ? dest.s - from.s : from.s - dest.s);
-    return dx * Math.cos(car.h) + dz * Math.sin(car.h) > -0.2 && (k < old.legs.length - 1 || left > -6) ? old.legs.slice(k) : null;
+    const { dir } = old.legs[k], left = (dir > 0 ? dest.s - from.s : from.s - dest.s);
+    return this.along(from, dir, car.h) > -0.2 && (k < old.legs.length - 1 || left > -6) ? old.legs.slice(k) : null;
   }
 
   /** The whole way from a cab to a place: { dist, turns, side, back, on, ahead }. old: the last answer, still good while the cab keeps to it. */
@@ -271,8 +276,8 @@ export class Way {
       } else for (const s of sides.keys()) count[s]++;
       if (a.at < 450 && turns.length < 2) for (const [s, o] of sides) if (nav.names[o.e.name]?.[0]) ahead.push({ at: Math.round(Math.max(0, a.at)), side: s, name: nav.names[o.e.name][0], open: free.includes(o) });
     }
-    const [ex, ez, dx, dz] = spot(dist), side = dx * (dest.pz - ez) - dz * (dest.px - ex) > 0 ? 1 : -1, [, , hx, hz] = nav.at(L.e, from.s, L.dir);
-    return { from, dest, legs, kept, turn, dist, turns, side, ahead, on: nameAt(0, 1, 30), back: hx * Math.cos(car.h) + hz * Math.sin(car.h) < -0.3 };
+    const [ex, ez, dx, dz] = spot(dist), side = dx * (dest.pz - ez) - dz * (dest.px - ex) > 0 ? 1 : -1;
+    return { from, dest, legs, kept, turn, dist, turns, side, ahead, on: nameAt(0, 1, 30), back: this.along(from, L.dir, car.h) < -0.3 };
   }
 
   /** Does this way soon go down (-1) or up (1), to another level than the ground? */

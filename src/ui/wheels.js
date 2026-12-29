@@ -1,7 +1,7 @@
 // Which pedal and which button of a steering wheel is which. Browsers know that of ordinary controllers only: a wheel is a row of axes and a row of buttons, in an order of its own maker's.
 // For the common ones we know the order. Everybody else, and whoever wants something else, shows us once: they press the thing, and this browser remembers it (wheel.js is the page for that).
 const STORE = 'tarifas-wheel';
-export const PEDALS = ['gas', 'brake'], STICK = ['1', '2', '3', '4', '5', '6', 'r']; // the sixth place of a stick is our fifth gear: the cab has no more
+export const PEDALS = ['gas', 'brake', 'clutch'], STICK = ['1', '2', '3', '4', '5', '6', 'r']; // the sixth place of a stick is our fifth gear: the cab has no more
 const SLACK = 0.04; // of a pedal, which shows a little at rest when it is worn
 const NEAR = 0.15; // so close to its rest a pedal has been seen there
 const REST = 0.9; // a pedal that nobody has shown us rests at one end of its axis, whichever that is
@@ -12,18 +12,18 @@ const CROSS = 9; // the axis that is a cross
 
 /** Logitech: the right paddle is 4, the left one 5, and the stick beside it is seven more buttons. */
 const LOGITECH = { up: { button: 4 }, down: { button: 5 }, ...Object.fromEntries(STICK.map((g, i) => [g, { button: 12 + i }])) };
-const pedals = (gas, brake) => ({ gas: { axis: gas }, brake: { axis: brake } });
+const pedals = (gas, brake, clutch) => ({ gas: { axis: gas }, brake: { axis: brake }, ...(clutch && { clutch: { axis: clutch } }) }); // no clutch: it has none, or not every one of them has, and whoever has one shows us
 const OLD = { up: { button: 4 }, down: { button: 5 } };
 /** The oldest have both pedals on one axis, which rests in the middle: the gas pulls it to one end, the brake to the other. */
 const ONE = { gas: { axis: 1, rest: 0, full: -0.95 }, brake: { axis: 1, rest: 0, full: 0.95 } };
 const USUAL = { up: { button: 5 }, down: { button: 4 } }; // the right and the left one on the shoulders of a controller, and the paddles of a wheel that calls itself one
 /** By the numbers of their makers. The axes are those that Chrome gives them on Windows and on a Mac, where there are always ten with a cross. */
 const KNOWN = {
-  '046d:c24f': { ...LOGITECH, ...pedals(2, 5) }, '046d:c266': { ...LOGITECH, ...pedals(2, 5) }, // G29, G923 for PlayStation
-  '046d:c262': { ...LOGITECH, ...pedals(1, 2) }, '046d:c26e': { ...LOGITECH, ...pedals(1, 2) }, // G920, G923 for Xbox
+  '046d:c24f': { ...LOGITECH, ...pedals(2, 5, 1) }, '046d:c266': { ...LOGITECH, ...pedals(2, 5, 1) }, // G29, G923 for PlayStation
+  '046d:c262': { ...LOGITECH, ...pedals(1, 2, 5) }, '046d:c26e': { ...LOGITECH, ...pedals(1, 2, 5) }, // G920, G923 for Xbox
   '046d:c294': { ...OLD, ...ONE }, '046d:c298': { ...OLD, ...ONE }, '046d:ca04': { ...USUAL, ...ONE }, // Driving Force, which is also what the G25, the G27 and the Driving Force GT say they are without the program of their maker, Driving Force Pro, Formula Vibration
   '046d:ca03': { up: { button: 9 }, down: { button: 8 }, ...ONE }, // MOMO Racing, as a driver has shown us
-  '046d:c299': { ...OLD, ...pedals(2, 5) }, '046d:c29b': { ...OLD, ...pedals(2, 5) }, '046d:c29a': { ...OLD, ...pedals(2, 5) }, // G25, G27, Driving Force GT: the last one a driver has shown us, the others are built alike
+  '046d:c299': { ...OLD, ...pedals(2, 5, 1) }, '046d:c29b': { ...OLD, ...pedals(2, 5, 1) }, '046d:c29a': { ...OLD, ...pedals(2, 5) }, // G25, G27, Driving Force GT: the last one a driver has shown us, the others are built alike
   ...Object.fromEntries(['b65e', 'b66e', 'b66f', 'b669', 'b677', 'b67f', 'b696'].map((id) => ['044f:' + id, { up: { button: 1 }, down: { button: 0 }, ...pedals(5, 1) }])), // Thrustmaster T500, T300, TX, T150, TMX, T248
   '2f24:010d': { ...USUAL, ...pedals(5, 2), ...Object.fromEntries(STICK.map((g, i) => [g, { button: 16 + i }])) }, // a «Wired Wheel», as a driver has shown us
   '044f:b66a': { up: { button: 5 }, down: { button: 4 }, ...pedals(4, 3) }, '044f:b668': { up: { button: 5 }, down: { button: 4 }, ...pedals(4, 3) }, // T80
@@ -46,7 +46,7 @@ export function wheeled({ id }, v = 0) {
 export function usual({ id, mapping, axes }) {
   const is = mapping !== 'standard' && KNOWN[numbers(id)];
   if (!is) return USUAL;
-  const { gas, brake, ...rest } = is;
+  const { gas, brake, clutch, ...rest } = is;
   return axes.length > CROSS && gas ? is : rest; // elsewhere the axes stand closer together
 }
 

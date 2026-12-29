@@ -78,7 +78,7 @@ const grey = {
 const SLATE = 0x3b3940, EARTH = 0x7d6457, BAND = 0xc6c2ba, YK = [1, 2, 3, 4].map((k) => 5.6 + 2.85 * k), IN = -4.9;
 const slats = (g, w, h) => { ground(g, w, h, '#4a4038'); (g.fillStyle = '#c2a37e'); for (let k = 0; k < 6; k++) g.fillRect(0, h * (0.05 + 0.16 * k), w, h * 0.085); for (let x = 0; x <= w; x += w / 4) g.fillRect(x - 2.5, 0, 5, h); };
 const electric = {
-  name: 'plateia-amerikis kotsovolos', at: AT, seed: 10315, levels: 6, gf: 5.6, fh: 2.85, back: 0, first: 9, sun: true, paint: EARTH,
+  name: 'plateia-amerikis electric', at: AT, seed: 10315, levels: 6, gf: 5.6, fh: 2.85, back: 0, first: 9, sun: true, paint: EARTH,
   ring: [[-26.2, 30.3, 2], [-25.8, 28.7, 2], [-28, 28.4, 2], [-28.5, 30, 0], [-35.4, 28.8, 2], [-35.3, 28, 2], [-36.9, 27.7, 2], [-34.9, 18.8, 2], [-45.5, 16.4, 0], [-44.2, 2.7, 1], [-14.2, 4.3, 1], [-15.4, 7.7, 1], [-10.2, 8.9, 1], [-16.3, 31.9, 0]],
   frames: { N: { wall: 9 }, V: { wall: 10 }, U: { wall: 11 }, E: { wall: 12 }, K: { wall: 12, from: [0, IN], to: [23.7, IN] }, end: { wall: 12, from: [0, 0], to: [0, IN] } },
   storeys: { 9: [[30.04, 'blind']], 10: [[3.61, 'blind']], 11: [[5.34, 'blind']], 12: [[23.8, 'blind']] },
@@ -105,8 +105,8 @@ const electric = {
   boards: [['E', 0.3, 5.4, 4.8, 5.68, 1.23, 'slats'], ['E', 5.8, 10.9, 4.8, 5.68, 1.23, 'slats'], ['E', 11.3, 16.5, 4.65, 5.95, 1.28, 'name', 0.5], ['E', 17, 22.9, 4.8, 5.68, 1.23, 'slats'], ['E', 23.3, 24.7, 4.75, 5.3, 1.23, 'number'], ['U', -1.05, -0.2, 4.75, 5.3, 1.23, 'number'], ['U', 0.2, 5.1, 4.8, 5.68, 1.23, 'slats'],
     ['K', 11.92, 14.58, 3.22, 3.68, 0.16, 'name', 0.5],
     ['U', 0.05, 0.65, 2, 4.4, 0.03, 'flag', 0.4], ['E', 11.85, 12.5, 2, 4.4, 0.03, 'flag', 0.4], ['N', 2.6, 3.7, 1.4, 3.3, 0.05, 'offer', 0.1], ['N', 5, 6.1, 1.4, 3.3, 0.05, 'offer', 0.1]],
-  pictures: kept({ slats: [300, 52, slats], number: plate(80, 38, '#4d4b55', [['181', 0.54, 'plain', 28, '#d8d6d2']]), name: [620, 150, (g, w, h) => { ground(g, w, h, '#c4182f'); says(g, 'ΚΩΤΣΟΒΟΛΟΣ', w / 2, h * 0.54, w * 0.88, 'slab', h * 0.74, '#dcdcdc'); }],
-    flag: [66, 260, (g, w, h) => { ground(g, w, h, '#c4182f'); g.translate(w / 2, h / 2), g.rotate(-Math.PI / 2), says(g, 'ΚΩΤΣΟΒΟΛΟΣ', 0, 3, h * 0.88, 'slab', w * 0.62, '#e4e2e0'); }],
+  pictures: kept({ slats: [300, 52, slats], number: plate(80, 38, '#4d4b55', [['181', 0.54, 'plain', 28, '#d8d6d2']]), name: [620, 150, (g, w, h) => { ground(g, w, h, '#c4182f'); says(g, 'ΚΩΤΟΒΟΛΟΣ', w / 2, h * 0.54, w * 0.88, 'slab', h * 0.74, '#dcdcdc'); }],
+    flag: [66, 260, (g, w, h) => { ground(g, w, h, '#c4182f'); g.translate(w / 2, h / 2), g.rotate(-Math.PI / 2), says(g, 'ΚΩΤΟΒΟΛΟΣ', 0, 3, h * 0.88, 'slab', w * 0.62, '#e4e2e0'); }],
     offer: [90, 150, (g, w, h) => { ground(g, w, h, '#b81c30'); (g.fillStyle = '#d9d6cc'), g.fillRect(8, 8, w - 16, h - 16), blob(g, w / 2, h * 0.42, 24, 24, '#e0a82c'), blob(g, w / 2, h * 0.42, 15, 15, '#3a8a9a'), (g.fillStyle = '#b81c30'), g.fillRect(16, h * 0.7, w - 32, 7), g.fillRect(22, h * 0.8, w - 44, 5); }] }),
   glows: [['K', 13.2, 2, 3.4, 2.4, 1.1, 1.2], ['E', 13.9, 1.8, 3, 2, 0.6, 0.7]],
 };

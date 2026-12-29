@@ -6,6 +6,7 @@ import { STROLL } from './seafront-plan.js';
 import { DOORS, EXTRA, GUARDED, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from './doors.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { GARAGES } from './garages-map.js';
 
 /** Where a shift may start. As in Athens each has a main road right there and well-known places close by. */
 export const SPAWNS = [
@@ -61,6 +62,8 @@ export default {
   checks: SPOTS,
   stands: STANDS,
   fuel: FUEL,
+  /** Garages: src/game/garages.js. */
+  garages: GARAGES,
   doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   middle: 1800,
   south: null,

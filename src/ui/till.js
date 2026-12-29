@@ -94,7 +94,7 @@ export async function till(what, from, sheets, { on = 'Εντάξει', then, no
     note('paid', { secs: secs(), px });
     clearTimeout(slow), tall.disconnect(), drop();
     page.innerHTML = '<h2>Πληρώθηκε.</h2><p role="status">Μια στιγμή, βγαίνει το πάσο σας…</p>';
-    const { is, says, can } = await fetched(AGAIN), { until: end, code } = can?.paid || {};
+    const { is, says, can } = await fetched(AGAIN), { until: all, talk, code } = can?.paid || {}, end = talk || all; // talk: a code that only leads past the queue comes after it
     note('pass', { is: is === 'ok' && !can ? 'unread' : is });
     if (!open) return can && late?.(can);
     has = can;

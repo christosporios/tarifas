@@ -19,7 +19,7 @@ const whole = (text) => (Array.isArray(text) ? text.map(([t]) => t).join('') : t
 test('every car says its own name and make', async () => {
   for (const { id } of REAL) {
     const car = (await import(`../../tools/cars/${id}.js`)).default, { words, makes } = written(id);
-    assert.deepEqual(words.map((k) => WORDS[k < SHIFT.from ? k : k + SHIFT.by]).sort(), [...new Set(car.words.map((w) => whole(w[3])))].sort(), id);
+    assert.deepEqual(words.map((k) => whole(WORDS[k < SHIFT.from ? k : k + SHIFT.by])).sort(), [...new Set(car.words.map((w) => whole(w[3])))].sort(), id);
     assert.ok(makes.every((k) => MAKES[k] === car.make), id);
   }
 });

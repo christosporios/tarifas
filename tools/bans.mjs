@@ -18,7 +18,7 @@ export const mark = (nav, st) => { const e = nav.edges[st >> 1]; return e && [e.
 
 /** bans: from fetch-bans.py. As [[from, (over,) into], ...], and how many of them found no place. */
 export function lay(nav, bans) {
-  const ways = new Way(nav, []), out = new Map(), lost = { junction: 0, street: 0, between: 0 };
+  const ways = new Way(nav, []), out = new Map(), lost = { junction: 0, street: 0, between: 0, closed: 0 };
   const spots = new Map();
   nav.nodes.forEach((n, i) => { if (n?.all?.some((e) => e.main && e.cls < 6)) { const k = `${Math.floor(n.x / 10)},${Math.floor(n.z / 10)}`; (spots.get(k) ?? spots.set(k, []).get(k)).push(i); } });
   /** Our junctions at a place, the nearest first. */
@@ -57,6 +57,13 @@ export function lay(nav, bans) {
     legs.push(to[1]);
     const key = legs.map(state);
     out.set(key.join(), key);
+  }
+  // A street that nobody could leave any more is a mistake in the map: of what closes it, the longest rules go
+  for (const st of new Set([...out.values()].map((b) => b[0]))) {
+    const rules = [...out.values()].filter((b) => b[0] === st), e = nav.edges[st >> 1], onto = (n, but) => ways.arms(n).filter((o) => o.open && o.e.main && o.e !== but).map(state), end = (s) => (s & 1 ? nav.edges[s >> 1].a : nav.edges[s >> 1].b);
+    const shut = (way) => out.has(way.join()) || (way.length < 3 && rules.some((b) => b.length > 2) && onto(end(way.at(-1)), nav.edges[way.at(-1) >> 1]).every((to) => out.has([...way, to].join())));
+    const exits = onto(end(st), e);
+    if (exits.length && exits.every((to) => shut([st, to]))) { const long = Math.max(...rules.map((b) => b.length)); for (const b of rules) if (b.length === long) out.delete(b.join()), lost.closed++; }
   }
   return { bans: [...out.values()].sort((a, b) => a[0] - b[0] || a.at(-1) - b.at(-1)), lost };
 }

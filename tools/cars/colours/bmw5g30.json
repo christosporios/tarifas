@@ -1,0 +1,96 @@
+{
+ "id": "bmw5g30",
+ "colours": [
+  {
+   "name": "Alpine White",
+   "code": "300",
+   "hex": "#f0f1ee",
+   "finish": "solid",
+   "years": null,
+   "share": 0.19,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series"
+  },
+  {
+   "name": "Black Sapphire",
+   "code": "475",
+   "hex": "#15181c",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.27,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series; https://commons.wikimedia.org (photographs of the G30 named after it)"
+  },
+  {
+   "name": "Jet Black",
+   "code": "668",
+   "hex": "#0f1012",
+   "finish": "solid",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series"
+  },
+  {
+   "name": "Glacier Silver",
+   "code": "A83",
+   "hex": "#a7abaf",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.1,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series"
+  },
+  {
+   "name": "Sophisto Grey",
+   "code": "A90",
+   "hex": "#4b4d50",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.13,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series; https://commons.wikimedia.org (photographs of the G30 named after it)"
+  },
+  {
+   "name": "Mediterranean Blue",
+   "code": "C10",
+   "hex": "#1c3a63",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.07,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series"
+  },
+  {
+   "name": "Imperial Blue",
+   "code": "A89",
+   "hex": "#1a2333",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.06,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series"
+  },
+  {
+   "name": "Bluestone",
+   "code": "C2Y",
+   "hex": "#6c7883",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series; https://commons.wikimedia.org (photographs of the G30 named after it)"
+  },
+  {
+   "name": "Mineral White",
+   "code": "A96",
+   "hex": "#e3e3de",
+   "finish": "pearl",
+   "years": null,
+   "share": 0.05,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series"
+  },
+  {
+   "name": "Carbon Black",
+   "code": "416",
+   "hex": "#14202f",
+   "finish": "metallic",
+   "years": null,
+   "share": 0.02,
+   "source": "https://www.automotivetouchup.com/touch-up-paint/bmw/2018/5-series; https://commons.wikimedia.org (photographs of the G30 named after it)"
+  }
+ ],
+ "note": "Names and codes from an American paint list for 2018, where Sophisto Grey is called Dark Graphite. Shares are an estimate; hex values are estimates from photographs."
+}

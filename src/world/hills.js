@@ -2,16 +2,16 @@
 // hills-shape.js, the colours and the folds of the slopes from two pictures that tools/fetch-hills.py has made out of what a satellite saw.
 import * as THREE from 'three';
 import { LOOK } from '#look';
-import { CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
+import { CELL, CENTRE, DYTIKA, SOUTH, WEST } from '../../tools/geo.mjs';
 import { SMALL } from '../level.js';
 import { sure, whole } from '../files.js';
 import { inSteps } from '../breathe.js';
 import { CLEAR } from './sky.js';
-import { brim, brimmed, ENDS, HALF, settle, squares, unfold } from './hills-shape.js';
+import { brim, brimmed, ENDS, WIDE, HALF, settle, squares, unfold } from './hills-shape.js';
 import { spent } from './photo.js';
 import { Runs } from './runs.js';
 
-const on = ({ x0, z0, nx, nz }) => (x, z) => x >= x0 && x <= x0 + (nx - 1) * CELL && z >= z0 && z <= z0 + (nz - 1) * CELL, FIRST = on(CENTRE), SECOND = SOUTH && on(SOUTH);
+const on = ({ x0, z0, nx, nz }) => (x, z) => x >= x0 && x <= x0 + (nx - 1) * CELL && z >= z0 && z <= z0 + (nz - 1) * CELL, MIDDLE = on(CENTRE), CORNER = WEST ? on(WEST) : () => false, FIRST = (x, z) => MIDDLE(x, z) || CORNER(x, z), SECOND = SOUTH && on(SOUTH), THIRD = DYTIKA && on(DYTIKA);
 
 /** The air between them and us is laid over the finished picture (view.js), where it knows how high something is. What three.js adds on a clear day would be the same haze
     a second time: it took all of Parnitha and half of Hymettus. In the rain it stays. */
@@ -36,7 +36,7 @@ async function picture(url, colour) {
 export class Hills {
   /** lit: from materials.js. H: how high the city's own ground is. missed: hears why something did not come. */
   constructor(scene, lit, H, missed) {
-    Object.assign(this, { scene, H, south: false });
+    Object.assign(this, { scene, H, more: { south: false, dytika: false } });
     this.colour = { value: dot(52, 56, 42) };
     this.relief = { value: dot(128, 128, 0) };
     this.material = lit('terrain', new THREE.MeshStandardMaterial({ roughness: 1 }), (s) => this.patch(s));
@@ -75,17 +75,17 @@ export class Hills {
       return new THREE.Mesh(g, this.material);
     });
     this.position = position;
-    await this.settle(this.south);
+    await this.settle();
     this.scene.add(...this.meshes);
   }
-  /** They go under the ground that the city has of its own. south: whether the southern suburbs are here. */
-  async settle(south) {
-    this.south = south;
+  /** They go under the ground that the city has of its own. change: whether the southern or the western suburbs are here from now on. */
+  async settle(change) {
+    const now = (this.more = { ...this.more, ...change }), { south, dytika } = now;
     if (!this.position) return; // it will be asked for once they are here
-    const { heights, position: p } = this, has = south ? (x, z) => FIRST(x, z) || SECOND(x, z) : FIRST, ends = ENDS[south ? 1 : 0];
-    await inSteps(sunk(p, heights, has, this.H, brimmed(ends), () => this.south === south));
+    const { heights, position: p } = this, has = (x, z) => FIRST(x, z) || (south && SECOND(x, z)) || (dytika && THIRD(x, z)), ends = (dytika ? WIDE : ENDS)[south ? 1 : 0];
+    await inSteps(sunk(p, heights, has, this.H, brimmed(ends), () => this.more === now));
     p.needsUpdate = true;
-    if (this.south === south) this.hem(ends);
+    if (this.more === now) this.hem(ends);
   }
   /** What lies right round the city: brim() says why. */
   hem(ends) {

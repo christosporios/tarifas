@@ -117,6 +117,26 @@ const figures = {
 /** The arm of those that have one: from the post, over the figure, with a stay under it. They are drawn at 0.56 of their size. */
 const arm = (y) => new Kit().tube([0, y, -1.75], [0, y, 0.12], 0.055, 0.045, 0x22201d, { rough: 0.5 }, 6).tube([0, y - 0.62, -1.7], [0, y, -0.95], 0.036, 0.036, 0x22201d, { rough: 0.5 }, 5).box(0.16, 0.16, 0.05, 0, y - 0.08, -1.72, 0x22201d).box(0.13, 0.12, 0.05, 0, y - 0.68, -1.72, 0x22201d).done();
 
+/** The big wheel: how high its axle is, how far from it the cabins hang, and how many. 33 metres in all, as that of the Πεδίον του Άρεως. */
+export const HUB = 17.4, RIM = 15.4, CABINS = 16;
+const neon3 = (k, a, b, c) => k.tube(a, b, 0.05, 0.05, c, NIGHT, 4);
+/** A wooden stall, open towards +x, with its light on. */
+function hut(few, cloth) {
+  const k = new Kit(), WOOD = 0x5f4a38, DARK = 0x3b2c21, O = { rough: 0.85 }, snow = 0xe9e6dc;
+  k.box(2, 0.5, 3, 0, -0.35, 0, DARK, O).box(0.08, 2.2, 3, -0.96, 0.1, 0, WOOD, O).box(0.08, 1, 3, 0.96, 0.1, 0, WOOD, O).box(0.42, 0.06, 3.1, 1.05, 1.08, 0, DARK, O).box(1.8, 0.05, 2.9, 0, 2.2, 0, WARM, { glow: 5, rough: 0.8 });
+  for (const s of [-1, 1]) k.box(2, 2.2, 0.08, 0, 0.1, s * 1.46, WOOD, O).box(0.1, 2.2, 0.1, 0.95, 0.1, s * 1.44, DARK, O);
+  for (const s of [-1, 1]) k.at(s * 0.66, 2.62, 0, 0, -s * 0.62).box(1.65, 0.08, 3.5, 0, 0, 0, DARK, O).box(1.5, 0.05, 3.3, 0, 0.08, 0, snow, O).at();
+  for (let y = 0.45; y < 2.2; y += 0.35) { // the boards
+    k.box(0.02, 0.03, 3, -1.01, y, 0, DARK, O);
+    for (const s of [-1, 1]) k.box(1.96, 0.03, 0.02, 0, y, s * 1.51, DARK, O);
+  }
+  for (let i = 0, n = few ? 6 : 11; i <= n; i++) bulb(k, -1.34, 2.12, -1.6 + (3.2 * i) / n, 0.05, WARM, NIGHT, true); // from the avenue one sees their backs
+  k.at(1.3, 2.02, 0, 0, -0.45).box(0.8, 0.04, 3.1, 0, 0, 0, cloth, O).at();
+  for (let i = 0; i < 4; i++) k.box(0.2, 0.16 + 0.06 * (i % 3), 0.34, 0.95, 1.14, -1.05 + i * 0.7, [0xb4231d, 0xd8b24a, 0xe2ddd0, 0x2c6b45][i], { rough: 0.6 });
+  for (let i = 0, n = few ? 8 : 14; i <= n; i++) bulb(k, 1.68, 1.8 - 0.07 * Math.abs(Math.sin(i * 0.9)), -1.6 + (3.2 * i) / n, 0.05, i % 3 ? WARM : RED, NIGHT, true);
+  return k.done();
+}
+
 /** What only some cities hang up, made for those that name it (LOOK.life.xmas). */
 const own = {
   /** A chandelier: three rings one below the other, and strings of glass from each to the next. */
@@ -147,6 +167,48 @@ const own = {
   },
   /** A ship and a star that hang from an arm on the lamp post, 95 cm away from it: in the open by the sea one sees at once what holds them. */
   postship: () => mergeGeometries([figures.ship(), arm(1.6)]), poststar: () => mergeGeometries([figures.star(), arm(1.25)]),
+  /** What carries the big wheel. Its rim turns in the plane of x and y, round HUB. */
+  wheelframe() {
+    const k = new Kit(), IRON = 0xe6e9ee, O = { rough: 0.45 };
+    k.box(13, 0.9, 5.4, 0, -0.5, 0, 0x3a3f47).box(13.1, 0.12, 5.5, 0, 0.38, 0, 0x8d949e, O);
+    for (const s of [-1, 1]) {
+      for (const u of [-1, 1]) k.tube([u * 5.6, 0.4, s * 2.3], [0, HUB, s * 1.35], 0.24, 0.17, IRON, O, 8), neon3(k, [u * 5.66, 0.6, s * 2.46], [u * 0.2, HUB - 0.5, s * 1.55], BLUE);
+      k.tube([-3.55, 6.6, s * 1.97], [3.55, 6.6, s * 1.97], 0.1, 0.1, IRON, O, 6);
+    }
+    return k.tube([0, HUB, -1.6], [0, HUB, 1.6], 0.42, 0.42, 0x8d949e, O, 14).done();
+  },
+  wheelrim(few) {
+    const k = new Kit(), n = CABINS, IRON = 0xe6e9ee, O = { rough: 0.45 };
+    for (const s of [-1, 1]) {
+      k.add(new THREE.TorusGeometry(RIM, 0.1, 5, few ? 40 : 72).translate(0, 0, s * 0.95), IRON, O).add(new THREE.TorusGeometry(RIM - 0.22, 0.11, 4, few ? 40 : 72).translate(0, 0, s * 1.02), WHITE, NIGHT);
+      k.add(new THREE.TorusGeometry(RIM * 0.55, 0.09, 4, few ? 28 : 48).translate(0, 0, s * 0.98), BLUE, NIGHT);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, c = Math.cos(a), b = Math.sin(a);
+        k.tube([c * 0.4, b * 0.4, s * 1.1], [c * RIM, b * RIM, s * 0.95], 0.05, 0.05, IRON, O, 4);
+        for (let d = 2; d < RIM - 0.5; d += few ? 1.6 : 0.9) bulb(k, c * d, b * d, s * 1.16, 0.17, i % 2 ? BLUE : WHITE, NIGHT, true);
+      }
+    }
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; k.tube([Math.cos(a) * RIM, Math.sin(a) * RIM, -0.95], [Math.cos(a) * RIM, Math.sin(a) * RIM, 0.95], 0.06, 0.06, IRON, O, 5); }
+    return k.done();
+  },
+  /** It hangs from its origin, and keeps hanging whichever way the wheel stands. */
+  gondola() {
+    const k = new Kit(), O = { rough: 0.35 };
+    k.box(0.08, 0.5, 1.5, 0, -0.45, 0, 0xc9ced6, O).box(1.5, 0.12, 1.5, 0, -0.55, 0, 0xf2f4f7, O).box(1.42, 0.8, 1.42, 0, -2.0, 0, 0xf2f4f7, O).box(1.44, 0.07, 1.44, 0, -1.3, 0, BLUE, NIGHT);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(0.07, 0.75, 0.07, x * 0.66, -1.25, z * 0.66, 0xc9ced6, O);
+    return k.box(1.3, 0.62, 1.3, 0, -1.2, 0, 0x2b3440, { rough: 0.12 }).done();
+  },
+  hut0: (few) => hut(few, 0x8c2a22), hut1: (few) => hut(few, 0x2f5a3c),
+  /** Over a path: metal, with strings of white bulbs that hang from it like a curtain drawn aside. */
+  arch(few) {
+    const k = new Kit(), W = 2.5, up = (t) => [0, 2.3 + Math.sin(t) * 1.6, -Math.cos(t) * W], pts = [[0, 0, -W], ...Array.from({ length: 11 }, (_, i) => up((i / 10) * Math.PI)), [0, 0, W]];
+    k.rod(pts, 0.045, 0x3a3f47, { rough: 0.5 }, 26, 5);
+    for (let i = 1, n = few ? 10 : 17; i < n; i++) {
+      const [, y, z] = up((i / n) * Math.PI), long = 0.35 + 1.9 * Math.abs(z / W) ** 2;
+      for (let d = 0; d < long; d += few ? 0.34 : 0.21) bulb(k, 0.05, y - d, z, 0.042, WHITE, NIGHT, true);
+    }
+    return k.done();
+  },
   blueshort: (few) => span(11, few, DEEP, [BLUE, DEEP]), bluewide: (few) => span(23, few, DEEP, [BLUE, DEEP]),
 };
 /** A wooden soldier four metres tall, who looks towards +x. */

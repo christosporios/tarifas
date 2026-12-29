@@ -15,6 +15,7 @@ const REACH = [3300, 5500], MORE = 150; // metres to where they go, as the crow 
 const FIRST = 13, LEAST = 15, MOST = 50, SEIZED = 8; // seconds until the first thing they say on the way, and between two: spread over the way that is left. What waits for its moment may follow sooner
 const NEAR = 200, PACE = 7; // metres before the end where they fall silent, and metres a second that a cab makes with lights and all
 const BEND = 0.9, AFTER = 5, SETTLES = 3; // radians: what counts as a turn, for so many seconds after it, and how fast the heading before it is forgotten
+const STRAY = 200; // metres of way that a wrong turn has cost, before it counts as one
 const AGAIN = 45; // seconds until the same is said to another crash
 const PURSE = 9; // seconds to choose how one is paid. Whoever says nothing gets money
 
@@ -93,9 +94,9 @@ export class Rare {
     S.h += bend * Math.min(1, dt / SETTLES);
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the two of them have something to talk about
     if (d < NEAR || !open(f, R)) return;
-    const hints = G.road.filter((l) => l.hint), hint = hints[Math.floor((S.hint ?? 0) * hints.length)];
-    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(l.ask ?? l.says ?? l) && (!l.in || l.in === CITY.id)), c = { ...f.scene(), turned: R.t - S.bend < AFTER };
-    const l = (S.said.length && R.t > S.last + SEIZED && left.find((q) => q.when?.(c))) || (R.t >= S.at && left.find((q) => !q.when));
+    const hints = G.road.filter((l) => l.hint), hint = hints[Math.floor((S.hint ?? 0) * hints.length)], last = G.road.find((l) => (l.ask ?? l.says ?? l) === S.said.at(-1))?.about;
+    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(l.ask ?? l.says ?? l) && (!l.in || l.in === CITY.id)), c = { ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY }, other = (q) => !last || q.about !== last;
+    const l = (S.said.length && R.t > S.last + SEIZED && left.find((q) => q.when?.(c) && other(q))) || (R.t >= S.at && (left.find((q) => !q.when && other(q)) || left.find((q) => !q.when)));
     if (!l) return;
     const text = l.ask ?? l.says ?? l;
     S.said.push(text);
@@ -114,7 +115,7 @@ export class Rare {
       const t = [plain(text), ...(text.match(/\d+/g) || [])].join(' ');
       return says.some((s) => plain(s) === t) ? plain(says[0]) === t : first.test(t) ? true : second.test(t) ? false : undefined;
     };
-    R.ask = Object.assign(answers.map(([mine, reply], i) => [[mine, ''], then ? [] : [[reply, '']], 0, () => then?.(i)]), { to: R.p.guest, hears, late: then ? 0 : 30, ...more });
+    R.ask = Object.assign(answers.map(([mine, reply], i) => [[mine, ''], then && !more.replies ? [] : [[reply, '']], 0, () => then?.(i)]), { to: R.p.guest, hears, late: then ? 0 : 30, ...more });
   }
   /** What they say to a crash, or nothing if they have just said it. */
   crash(R) {
@@ -131,7 +132,7 @@ export class Rare {
   /** The arrow has been asked for, which needs no words. They have some. */
   arrow(R) {
     const [before, after] = GUESTS[R.p.guest].way;
-    if (R.rare.way || !open(this.f, R)) return;
+    if (!(before || after) || R.rare.way || !open(this.f, R)) return;
     R.rare.way = true;
     this.say(R, before || after);
   }
@@ -146,7 +147,7 @@ export class Rare {
   // ---- at the end
   /** Whether they may pay with something else than money. */
   trades(R) {
-    return !!GUESTS[R.p.guest].pays;
+    return !!GUESTS[R.p.guest].pays?.swap;
   }
   /** The cab has arrived: is there still something to settle? They ask once, and wait for the answer. */
   settles(R) {
@@ -157,14 +158,14 @@ export class Rare {
       f.hold(false, true);
       f.queue.length = 0;
       this.say(R, pays.ask);
-      this.question(R, pays, (i) => (S.pays = i), { silent: 0, secs: PURSE });
+      this.question(R, pays, (i) => (S.pays = i), { silent: 0, secs: PURSE, replies: !!GUESTS[R.p.guest].bye });
     } else if (!R.ask && !f.asking) S.pays = 0; // they drove on, or the page was closed
     return S.pays === undefined;
   }
   /** What the receipt says of it. free: nothing was paid, in money. */
   ends(R) {
-    const { pays, bye, stars, tip, gift } = GUESTS[R.p.guest], i = R.rare.pays ?? 0;
-    return { bye: [pays ? pays.answers[i][1] : bye, ''], stars, tip: tip ?? 0, free: !!pays && i === 1, line: `${R.p.guest}${i}`, then: gift && ((is) => this.gives(R.p.guest, is?.gift)) };
+    const { pays, bye, stars, tip, gift } = GUESTS[R.p.guest], i = R.rare.pays ?? 0, free = !!pays?.swap && i === 1;
+    return { bye: [bye ?? pays.answers[i][1], ''], stars, tip: tip ?? 0, free, line: `${R.p.guest}${+free}`, then: gift && ((is) => this.gives(R.p.guest, is?.gift)) };
   }
   /** What the server says of the pass that this one leaves, a moment after the ride: see Given in lib/gift.ts. Only who gets it hears of it. */
   async gives(id, is) {

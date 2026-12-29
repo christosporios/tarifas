@@ -17,6 +17,8 @@ const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
 const DARK = new Set(ROADS.dark); // groups of lights that the map has and the streets do not: see tools/relight.mjs
 const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
 const ABREAST = ROADS.abreast || 2; // lanes each way, at most, where both directions share a street
+const MOVED = 1, QUIET = 2, BARE = 4; // what else the number of parked cars in graph.json says, in ten thousands: cars at the kerb made room for those half up (tools/halfup.mjs), and in the grounds of a university (tools/campus.mjs) hardly anybody drives, and nobody parks at the kerb
+const DETOUR = 1.35; // so much longer does a way through such grounds count: nobody takes them for a short cut
 const EVEN = 0.05, LEAST = 10; // metres: a street so little above the ground is on it, and how long a pavement has to be
 
 /** The box round a stretch between two points of a street. */
@@ -39,7 +41,8 @@ export const beside = (P) => P && P[3] >= FOOT - 0.2 ? [P[0], P[1], Math.max(P[2
 const OF = (o) => o.e.i, OWN = (e) => e.i;
 
 /** Metres of a street that cars take that are parked along the kerb because it is wide enough for them: on the right, and on the left. */
-export function kerbs({ cls, lanes, hw }) {
+export function kerbs({ cls, lanes, hw, bare }) {
+  if (bare) return [0, 0];
   const wide = hw * 2;
   return cls === 4 ? [wide >= 6.2 ? 2 : 0, wide >= 8.2 ? 2 : 0] : [cls === 3 && !lanes && wide >= 7.6 ? 2 : 0, 0];
 }
@@ -120,7 +123,10 @@ export class Nav {
     const e = { i, a, b, cls, name, one, hw: hw / 10, speed, main, lanes, pts, cum, walk: (walk ?? 15) / 10, kerbside: ((park || 0) % 100) / 10, kerbleft: (Math.floor((park || 0) / 100) % 100) / 10, sides: sides ? [0, 4].map((k) => (sides[k + 1] ? sides.slice(k, k + 4).map((v) => v / 10) : null)) : [null, null], bus: own & 3, wire: own >> 2, len: cum[cum.length - 1] };
     if (this.real) e.real = true;
     if (laid) e.laid = [Math.floor(laid / 1000) / 100 - 10, (laid % 1000) / 100]; // cm: 1000 times how far to the right of the middle, from ten metres to its left, and how wide a lane is
-    if (park >= 10000) e.moved = true; // for tools/halfup.mjs: cars at the kerb made room for those
+    const more = Math.floor((park || 0) / 10000);
+    if (more & MOVED) e.moved = true;
+    if (more & QUIET) e.quiet = DETOUR;
+    if (more & BARE) e.bare = true;
     if (half(e.kerbside)) e.sides[0] = beside(e.sides[0]);
     if (half(e.kerbleft)) e.sides[1] = beside(e.sides[1]);
     if (up) (e.up = up.map((v) => v / 100)), (e.sides = e.sides.map((s) => s && this.level(e, s)));
@@ -442,7 +448,7 @@ export class Nav {
       if (g > best.get(n)) continue;
       if (f >= bound) break;
       for (const [en, rest, dir] of ends) if (n === en && g + rest < bound) (bound = g + rest), (found = [n, dir]);
-      for (const o of this.nodes[n].out) if (o.e.cls < 6 || o.e === goal) push(o.to, g + o.e.len * (this.shut.has(o.e) ? ROUND : o.e.cls <= 3 ? 1 : 1.12) + 6, n, { e: o.e, dir: o.dir });
+      for (const o of this.nodes[n].out) if (o.e.cls < 6 || o.e === goal) push(o.to, g + o.e.len * (this.shut.has(o.e) ? ROUND : (o.e.cls <= 3 ? 1 : 1.12) * (o.e.quiet || 1)) + 6, n, { e: o.e, dir: o.dir });
     }
     if (!found) return null;
     const legs = [{ e: goal, dir: found[1] }];

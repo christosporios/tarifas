@@ -7,8 +7,7 @@ import { CITY } from '#here';
 import * as G from './geo.mjs';
 import { PLACE } from './cities/index.mjs';
 import { piece } from './greens.mjs';
-import { inCity, inPublic } from './whole.mjs';
-import { readHeights } from './gentle.mjs';
+import { ground, inCity, inPublic, says } from './whole.mjs';
 import { LEAST, STEEP } from '../src/world/stairs.js';
 import { taken } from '../src/world/works.js';
 
@@ -17,8 +16,8 @@ const MOST = 2.6, SMALLEST = 0.9, AIR = 0.35, STEP = 0.5; // metres: half as wid
 const SEEN = 70; // metres from a street: further away nobody sees them
 const WAIT = /^(yes|true|1|covered)$/;
 
-const sheet = (name, of) => G.makeHeight(readHeights(inPublic(`${name}/height.bin`)), of), centre = sheet('map', G.CENTRE), south = G.SOUTH && sheet('south', G.SOUTH), H = (x, z) => (south && !G.central(x, z) ? south : centre)(x, z);
-const files = [RAW, `${RAW}south/`].filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d).filter((f) => /^tile_.*\.json$/.test(f)).map((f) => d + f)), ways = new Map();
+const H = ground();
+const files = [RAW, `${RAW}south/`, `${RAW}dytika/`].filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d).filter((f) => /^tile_.*\.json$/.test(f)).map((f) => d + f)), ways = new Map();
 if (!files.length) throw new Error(`no raw map in ${RAW}`);
 for (const f of files) for (const { type, id, tags: t = {}, geometry: g } of JSON.parse(fs.readFileSync(f)).elements) {
   if (type !== 'way' || t.highway !== 'steps' || !g || t.conveying || t.indoor || t.level || WAIT.test(t.tunnel) || WAIT.test(t.bridge) || WAIT.test(t.covered) || +t.layer || /no|private/.test(t.access)) continue;
@@ -61,6 +60,13 @@ for (const [, { t, line }] of ways) {
     (out[`${i}_${j}`] ??= []).push([Math.round(half * 10), rail, ...pts.flatMap(([x, z]) => [Math.round((x - X0 - i * CHUNK) * 10), Math.round((z - Z0 - j * CHUNK) * 10)])]);
     count.stairs++, (count.metres += len), (count.steps += climb / 0.17);
   }
+}
+// Stairs of a part whose raw map isn't here stay as they were
+if (files.some((f) => !f.startsWith(`${RAW}tile_`)) && !files.some((f) => f.startsWith(`${RAW}tile_`))) {
+  const { STAIRS } = await says('stairs-map.js'), fresh = { ...out };
+  for (const k in out) delete out[k];
+  Object.assign(out, STAIRS);
+  for (const k in fresh) if (!STAIRS[k]) out[k] = fresh[k];
 }
 const text = `// Written by tools/stairs.mjs. The stairs of each piece of the map: half their width, whether they have a handrail, and then their line from the foot to the top, all in tenths of a metre from the corner of the piece.\n// © OpenStreetMap contributors, ODbL\nexport const STAIRS = ${JSON.stringify(out)};\n`;
 fs.writeFileSync(inCity('stairs-map.js'), text);

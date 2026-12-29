@@ -1,6 +1,7 @@
 // What the workers lay over the map of Thessaloniki. See ../athens/ground.js.
 import * as airport from './airport.js';
 import * as castle from './castle.js';
+import * as digs from './digs.js';
 import * as folk from './upper.js';
 import { ARROWS, CINEMAS, ENDS, GUIDES, OVER, WAYS } from './avenues-map.js';
 import centre from './centre.js';
@@ -11,18 +12,24 @@ import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
 import { stop } from './halts.js';
 import * as kalamaria from './kalamaria.js';
+import { portraitsOf } from './portraits/index.js';
+import * as sold from './portraits/sold.js';
 import * as seafront from './seafront.js';
 import * as works from './works-map.js';
 import yannis from './yannis.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
+import { GONE } from './gone.js';
+import * as olives from './olives.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { GARAGES } from './garages-map.js';
 import { STAIRS } from './stairs-map.js';
 import { BOLLARDS, FREE } from './bollards-map.js';
 
 export default {
-  stands: STANDS, stop, fuel: FUEL,
-  gone: {}, known: {}, rim: {}, seen: {},
+  stands: STANDS, stop, fuel: FUEL, garages: GARAGES,
+  gone: { ...GONE, '23_26': [[10446, 0]] }, // the last is a part of the grounds of Αγία Σοφία, which the map has as a house before the church
+  known: {}, rim: {}, seen: {}, portraits: portraitsOf,
   levels: '',
   shut: [...MARKETS, ...MARCHES],
   quarters: false, says: { 'Αθήνα · Μύκονος': 'Θεσσαλονίκη · Χαλκιδική', 'Acropolis view, almost': 'Sea view, almost', 'Πειραιάς · Λονδίνο': 'Θεσσαλονίκη · Λονδίνο' },
@@ -40,13 +47,16 @@ export default {
   },
   folk,
   sites: [
+    sold, // before the others: some move into what a shop leaves
     seafront, // the quay along Νίκης and the new promenade
     egnatia,
     corners, // railings, low walls, stone cubes and the like at the large junctions
+    olives, // the trees before the shop halls of the Fair
     centre, // Αριστοτέλους and its columns
     yannis, // the bougatsa shop
     kalamaria,
     castle, // fountains, the tomb and the terrace of the Άνω Πόλη
     airport, // boards over its roads
+    digs, // the floors of the palace of Galerius and of the Agora, below the streets
   ],
 };

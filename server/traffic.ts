@@ -21,11 +21,12 @@ export type Car = { id: number; n: number; beat: number; deck?: number; kind: nu
 type Told = { id: number; x: number; z: number; h: number; v: number; lit: number; turn: number };
 type Walker = { x: number; z: number; h: number; v: number; on: true };
 /** A page, as far as it is only told where the cars are. */
-export type Ear = { x: number; z: number; told: Map<number, Told> | null; turn: number };
+export type Ear = { x: number; z: number; told: Map<number, Told> | null; turn: number; beat?: number };
 export type Page = Driver & Ear & { fresh: boolean; begun: boolean; has: number; trail: Trail; round: Round; tail: { n: number; c: Car; said: string } | null; walkers: Walker[]; walked: number };
 
 const JUMP = 150; // metres at once: somewhere else altogether
 const CLOSE = 140; // metres: every piece of news about these cars, and every fourth about the rest
+const LATER = 3, EDGE = 25; // beats until a far one is looked at again, and metres that a car and a cab come apart in one beat at the most, with some to spare
 const WIDE = 3, SQUARE = (REACH + 10) / WIDE; // squares on either side that anybody hears of, and the size of one in metres
 const TOUCH = 12; // metres: nobody runs into a car whose end is further away
 const CROSSING = 700; // milliseconds that we believe in somebody on a zebra without hearing of them again
@@ -67,39 +68,52 @@ export class Numbers {
 
 /** Tells every page about the cars around it. */
 export class Telling {
-  private squares = Object.assign(new Squares(SQUARE), { beat: -1, cars: 0 }); // which cars are where, for this beat
+  private squares = [0, 1, 2, 3].map(() => new Squares(SQUARE)); // which cars are where, for this beat: those whose turn it is at the same beat together
+  private sorted = { beat: -1, cars: -1 };
+  private list: Car[] = [];
 
-  /** The cars in the squares around a place: all that a page there may hear of, and with a hundred pages all over the city few of the others. */
-  private near(cars: Car[], beat: number, x: number, z: number): Car[] {
-    const { squares } = this;
-    if (squares.beat !== beat || squares.cars !== cars.length) {
-      Object.assign(squares, { beat, cars: cars.length }).clear();
-      for (const c of cars) squares.put(c);
+  /** The cars that a page there may hear of at this beat: all in its square and the eight around it, and of those further away the ones whose turn it is, see `frame`. whole: all of them.
+      With a hundred pages in the middle of the city, even looking at where a car is, for every page ten times a second, was most of what this thread did (29 Dec 2026). */
+  private near(cars: Car[], beat: number, x: number, z: number, whole: boolean): Car[] {
+    const { squares, sorted, list } = this;
+    if (sorted.beat !== beat || sorted.cars !== cars.length) {
+      Object.assign(sorted, { beat, cars: cars.length });
+      for (const q of squares) q.clear();
+      for (const c of cars) squares[c.n & 3].put(c);
     }
-    const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE);
-    const near: Car[] = [];
+    const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE), due = (4 - (beat & 3)) & 3;
+    list.length = 0;
     for (let a = i - WIDE; a <= i + WIDE; a++) for (let b = j - WIDE; b <= j + WIDE; b++) {
-      const there = squares.get(a, b);
-      if (there) for (const c of there) near.push(c);
+      const close = whole || (Math.abs(a - i) < 2 && Math.abs(b - j) < 2); // beyond these every car is further away than CLOSE
+      for (let k = 0; k < 4; k++) {
+        if (!close && k !== due) continue;
+        const there = squares[k].get(a, b);
+        if (there) for (const c of there) list.push(c);
+      }
     }
-    return near;
+    return list;
   }
   /** What this page has not heard yet. beat: of the flow, now: when the cars were where they are. */
   frame(p: Ear, cars: Car[], beat: number, now: number): Uint8Array {
-    const all = !p.told, told = (p.told ??= new Map()), turn = ++p.turn;
+    const all = !p.told, told = (p.told ??= new Map()), turn = ++p.turn, whole = all || p.beat !== beat - 1; // whole: it has missed a beat, and with it the turn of some
+    p.beat = beat;
     const gone: number[] = [], fresh: Car[] = [], moved: Told[] = [];
-    for (const c of this.near(cars, beat, p.x, p.z)) {
+    for (const c of this.near(cars, beat, p.x, p.z, whole)) {
       const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z));
       if (d > REACH + 5) continue;
+      // The flow moves the far ones at every second beat, or at every one: a page hears of each at every fourth, and until then we do not even look it up. With many pages in the
+      // middle of the city most of the cars are far from most of them, and looking them all up for every page ten times a second was most of what this thread did (29 Dec 2026)
+      const far = d > CLOSE, due = !((beat + c.n) & 3);
+      if (far && !due && !whole) continue;
       const was = told.get(c.id);
-      if (!was && d > REACH - 10) continue;
-      if (was) was.turn = turn;
+      if (!was && d > REACH) continue; // until 29 Dec 2026 ten metres further in, and at once: now it may be three beats until its turn, in which it comes no nearer than that
+      if (was) was.turn = far ? turn + LATER : turn;
       else fresh.push(c);
-      if (was && d > CLOSE && c.v && (beat + c.n) % 4) continue; // the flow moves the far ones at every second of these, or at every one
+      if (was && far && c.v && !due) continue;
       const lit = (c.brake && LIT.brake) | (c.blink === BOTH ? LIT.left | LIT.right : c.blink < 0 ? LIT.left : c.blink > 0 ? LIT.right : 0) | (c.honk && now - c.honk < HONK ? LIT.horn : 0) | (c.deck ? toBits(c.deck) << DECK : 0);
       if (was && was.x === c.x && was.z === c.z && was.v === c.v && was.lit === lit) continue; // still standing there
       if (!was) {
-        const news = { id: c.id, x: c.x, z: c.z, h: c.h, v: c.v, lit, turn };
+        const news = { id: c.id, x: c.x, z: c.z, h: c.h, v: c.v, lit, turn: far ? turn + LATER : turn };
         told.set(c.id, news), moved.push(news);
         continue;
       }
@@ -107,7 +121,8 @@ export class Telling {
       (was.x = c.x), (was.z = c.z), (was.h = c.h), (was.v = c.v), (was.lit = lit);
       moved.push(was);
     }
-    for (const c of told.values()) if (c.turn !== turn) told.delete(c.id), gone.push(c.id);
+    // Gone is who was not seen when it was their turn. One that was close a moment ago and is far now waits for its beat like the others
+    for (const c of told.values()) if (c.turn < turn && !(turn - c.turn <= LATER && Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) > CLOSE - EDGE)) told.delete(c.id), gone.push(c.id);
     return pack(now, p.x, p.z, gone, fresh, moved, all);
   }
 }
@@ -224,7 +239,7 @@ export class Streets {
   }
 
   /** How many cars there were since it was last asked, and how many milliseconds a step took with everything that was told about it, both on average. */
-  since(): { cars?: number; step?: number; busy?: number } {
+  since(): { cars?: number; step?: number; busy?: number; each?: number; own?: number; pace?: number } {
     const { steps, spent, cars } = this.minute;
     this.minute = { steps: 0, spent: 0, cars: 0 };
     return steps ? { cars: Math.round(cars / steps), step: spent / steps } : {};

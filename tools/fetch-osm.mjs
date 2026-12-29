@@ -1,11 +1,12 @@
 // Downloads raw OpenStreetMap data for the Municipality of Athens (relation 1370736)
 // into data/raw/. Responses are cached on disk: delete a file to refetch it.
 // With `south`: the southern suburbs, Piraeus to Glyfada, into data/raw/south/. The two overlap a little, so that the pieces along the seam are whole.
+// With `west`: the stretch of the Kifisos between those two, with what lies beside it, into data/raw/west/ (tools/west.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SOUTH = process.argv[2] === 'south';
-const RAW = path.resolve(SOUTH ? 'data/raw/south' : 'data/raw');
+const SOUTH = process.argv[2] === 'south', WEST = process.argv[2] === 'west';
+const RAW = path.resolve(SOUTH ? 'data/raw/south' : WEST ? 'data/raw/west' : 'data/raw');
 fs.mkdirSync(RAW, { recursive: true });
 
 // Tried in order. The last endpoint that answered is reused for the following tiles.
@@ -18,11 +19,11 @@ let preferred = 0;
 const UA = 'map-fetch/1.0';
 const RELATION = 1370736;
 // Bounding box of the municipality, padded by ~150 m.
-const BBOX = SOUTH ? { s: 37.8450, w: 23.6010, n: 37.9700, e: 23.7920 } : { s: 37.9475, w: 23.6855, n: 38.0342, e: 23.7920 };
+const BBOX = WEST ? { s: 37.9610, w: 23.6610, n: 37.9955, e: 23.6945 } : SOUTH ? { s: 37.8450, w: 23.6010, n: 37.9700, e: 23.7920 } : { s: 37.9475, w: 23.6855, n: 38.0342, e: 23.7920 };
 // [box, tiles across, tiles down]. In the south two of them: today's map fills the corner between.
 const PARTS = SOUTH
   ? [['w', { s: 37.9180, w: 23.6010, n: 37.9700, e: 23.6880 }, 3, 2], ['s', { s: 37.8450, w: 23.6880, n: 37.9500, e: 23.7920 }, 4, 5]]
-  : [['', BBOX, 4, 4]];
+  : [['', BBOX, ...(WEST ? [2, 2] : [4, 4])]];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -65,7 +66,7 @@ async function cached(file, query, label) {
   console.log(`${label}: ${json.elements.length} elements, ${(fs.statSync(p).size / 1e6).toFixed(1)} MB`);
 }
 
-if (SOUTH) {
+if (SOUTH || WEST) {
   const box = [BBOX.s, BBOX.w, BBOX.n, BBOX.e].join();
   // the municipalities, and the line between land and sea with what reaches out into it
   await cached('boundary.json', `[out:json][timeout:120][bbox:${box}];relation["boundary"="administrative"]["admin_level"="7"];out geom;`, 'boundaries');

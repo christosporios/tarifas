@@ -4,7 +4,7 @@
 //   node tools/street-photos.mjs get gyzi --n 30       downloads those that show the most houses; or the ones whose ids are given
 //   python3 tools/street-fronts.py DIR                cuts one picture per house out of those, with its number under it: that is what to look at
 //   node tools/street-photos.mjs facts                 street-facts.json -> src/cities/athens/street-facts.js, which the houses go by (src/world/seen.js)
-// A place is a name from HOODS, `athens`, or west,south,east,north in degrees. --street Ευριπίδου keeps to one street, --since 2023 leaves out older photos, --to DIR says where the downloads go (data/raw/streets), --fresh asks again.
+// A place is a name from HOODS, `athens`, or west,south,east,north in degrees. --street Ευριπίδου keeps to one street, --since 2023 leaves out older photos, --to DIR says where the downloads go (data/raw/streets), --fresh asks again. CITY_ID=thessaloniki for that city: there only degrees say where.
 // The photos come from Mapillary if ~/.mapillary-token has a token of its API, otherwise from Panoramax, which needs none (--panoramax: in any case).
 // No picture goes into the game or into git, only what somebody saw on it: colour, sort, how much. No people, faces, number plates or names.
 import fs from 'node:fs';
@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
 import { houses } from './more.mjs';
+import { inPublic } from './whole.mjs';
 import { lookOf, packed } from '../src/world/seen.js';
 
 const here = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url)), { PI, abs, cos, hypot, max, min, round, sin } = Math;
@@ -134,7 +135,7 @@ async function looked(p) {
 export function wallsIn(box, spare = SEES + 20) {
   const [x0, x1] = [G.toX(box[0]) - spare, G.toX(box[2]) + spare], [z0, z1] = [G.toZ(box[3]) - spare, G.toZ(box[1]) + spare], net = new G.Hash(20), seen = new Set();
   for (const map of ['map', 'south']) for (let i = Math.floor((x0 - G.X0) / G.CHUNK); i <= Math.floor((x1 - G.X0) / G.CHUNK); i++) for (let j = Math.floor((z0 - G.Z0) / G.CHUNK); j <= Math.floor((z1 - G.Z0) / G.CHUNK); j++) {
-    const piece = `${i}_${j}`, f = here(`public/${map}/c/${piece}.bin`);
+    const piece = `${i}_${j}`, f = inPublic(`${map}/c/${piece}.bin`);
     if (seen.has(piece) || !fs.existsSync(f)) continue;
     seen.add(piece);
     for (const h of houses(f, i, j)) h.rings[0].forEach((a, k) => {

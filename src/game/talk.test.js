@@ -41,12 +41,12 @@ test('with a pass but without a microphone it is a question like any other: they
   t.bring(rider('anna'));
   assert.ok(OPENERS.some((o) => o.id === said[0][4]));
 });
-test('a third of it is the news, once it is recorded in that voice', () => {
+test('one in six is the news, once it is recorded in that voice', () => {
   const news = Array.from({ length: 300 }, (_, i) => ({ id: 'n' + i, el: `Νέο ${i};`, en: '' })), recorded = (text, who) => !text.startsWith('Νέο') || who === 'anna';
   const { t, said } = set({ news, recorded }), of = (who) => { said.length = 0; for (let i = 0; i < 300; i++) t.bring(rider(who)); return said.filter((l) => l[0].startsWith('Νέο')).length; };
   assert.equal(of('stavros'), 0);
   const n = of('anna');
-  assert.ok(n > 60 && n < 140, `${n} of 300`);
+  assert.ok(n > 22 && n < 82, `${n} of 300`);
 });
 test('without a single recording there is nothing to bring up', () => {
   const { t, said } = set({ recorded: () => false });

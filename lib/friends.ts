@@ -1,4 +1,4 @@
-// Three friends, a pass: whoever brings three new players who drive for more than ten minutes and finish a ride gets one for three days (the owner's word of 26 Dec 2026). The page is /filoi, a link is /f/<code>.
+// Three friends, a pass: whoever brings three new players who drive for more than ten minutes and finish a ride gets one for 24 hours (the owner's word of 28 Dec 2026; those earned before are for three days, and stay so). The page is /filoi, a link is /f/<code>.
 // Each player gets it once. A friend is in front of the queue on their first visit. What the sender sees of them is how long they have driven, without a name and without a day.
 // A private window is a new player to us, so who counts goes by the network as well: nobody from that of the sender, and from any other two friends. Who else has played there does not matter, because phones share their address with strangers: on 26 Dec 2026, after one day of keeping them, one address in eight already had more than one player. Where a crowd is (CROWD in lib/bans.ts) the sender is told by the kind of browser too, and each sender has two of their own. /filoi and /oroi say so.
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -16,7 +16,7 @@ import { SITE } from './site';
 
 export const NEED = 3; // friends
 export const LONG = 600; // seconds that each has to drive for longer than
-export const HOURS = 72; // that the pass is good for
+export const HOURS = 24; // that the pass is good for. One that was made before has its own, so what is said of it goes by that
 export const ROOM = 2; // friends who count from one network
 const SIGNS = 5; // of a code. Those of a pass have eight, so one field takes both
 export const friendly = (text: string) => read(text, SIGNS);
@@ -158,21 +158,22 @@ export async function due(now = Date.now()) {
   for (const { code } of wait) if (!(await reward(code))) return;
 }
 
-export type News = { counted: number; pass?: true };
+/** hours: how long the pass is good for. */
+export type News = { counted: number; pass?: true; hours?: number };
 /** What the sender has not heard in their cab yet, each thing once: that a friend counts, with how many do by now, and then that the pass is there. With all of them and no pass the day has none left, which shows after a moment: until then the pass is being made. told_at is when the last thing that they know of happened. */
 export async function news(player: string): Promise<News | null> {
   const off = (await current()).friends === 'off';
-  const [is] = await rows<{ counted: number; pass: boolean }>(sql`
+  const [is] = await rows<{ counted: number; pass: boolean; hours: number | null }>(sql`
     with v as (
-      select i.code, f.counted, p.id is not null as pass, case when i.pass_id is null then f.last else p.created_at end as at
+      select i.code, f.counted, p.id is not null as pass, p.hours, case when i.pass_id is null then f.last else p.created_at end as at
       from invites i left join passes p on p.id = i.pass_id
         cross join lateral (select count(*)::int as counted, max(counted_at) as last from invited where code = i.code and counted_at is not null) f
       where i.player_id = ${player}::uuid
     )
     update invites i set told_at = v.at from v
     where i.code = v.code and v.at is not null and (i.told_at is null or i.told_at < v.at) and (v.pass or (not ${off}::boolean and (v.counted < ${NEED}::int or v.at < now() - interval '1 minute')))
-    returning v.counted, v.pass`);
-  return is ? { counted: is.counted, ...(is.pass && { pass: true as const }) } : null;
+    returning v.counted, v.pass, v.hours`);
+  return is ? { counted: is.counted, ...(is.pass && { pass: true as const, hours: is.hours! }) } : null;
 }
 /** Whether one that they have earned still waits for them to start it. */
 export const waiting = async (player: string) => (await rows(sql`select 1 from invites v join passes p on p.id = v.pass_id where v.player_id = ${player}::uuid and p.until is null and p.refunded_at is null`)).length > 0;
@@ -182,7 +183,7 @@ export const about = (seconds: number) => { const m = Math.floor(seconds / 60); 
 export type Why = 'home' | 'network';
 /** minutes: see about(). counts: null as long as it is open. why: they do not count: they play from the network of the sender, or two have counted from theirs already. It is said as soon as it shows, and not only once they have driven for long enough. */
 export type Friend = { minutes: number; counts: boolean | null; why?: Why };
-export type State = { code: string; link: string; key: string; opened: number; knew: number; friends: Friend[]; pass: { code: string; link: string; is: 'new' | 'good' | 'over' } | null; late: boolean; fresh: boolean };
+export type State = { code: string; link: string; key: string; opened: number; knew: number; friends: Friend[]; pass: { code: string; link: string; is: 'new' | 'good' | 'over'; hours: number } | null; late: boolean; fresh: boolean };
 /** What /filoi shows, to the player themselves or to whoever has the key of theirs. The friends who count first, then the others by how long they have driven. late: they have earned it, and it comes on one of the next days. Null: there is no such link, or it is closed and they have earned nothing. knew: how many of the openings were by somebody who plays already. fresh: nobody has ever driven in this browser, so they probably play somewhere else, and the pass should come there. */
 export async function state(of: { player: string } | { key: string }): Promise<State | null> {
   const d = await db(), [v] = await d.select().from(invites).where('key' in of ? eq(invites.key, of.key) : eq(invites.playerId, of.player));
@@ -199,7 +200,7 @@ export async function state(of: { player: string } | { key: string }): Promise<S
   return {
     code: v.code, link: linkOf(v.code), key: v.key, opened: v.opened, knew: v.knew,
     friends: all.map((f) => ({ minutes: Math.max(about(f.seconds), f.counted ? LONG / 60 : 0), counts: f.counted || (f.why ? false : null), ...(f.why && { why: f.why }) })), // of whoever has had everything deleted only this is left
-    pass: p?.code ? { code: shown(p.code), link: link(p.code), is: p.refundedAt || (p.until && +p.until <= Date.now()) ? 'over' : p.until ? 'good' : 'new' } : null,
+    pass: p?.code ? { code: shown(p.code), link: link(p.code), is: p.refundedAt || (p.until && +p.until <= Date.now()) ? 'over' : p.until ? 'good' : 'new', hours: p.hours } : null,
     late: ripe && !v.passId,
     fresh: 'player' in of && !(await rows(sql`select 1 from sessions where player_id = ${of.player}::uuid and seconds > 0 limit 1`)).length,
   };

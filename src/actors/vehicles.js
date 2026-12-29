@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CITY } from '#here';
 import { PEEL } from '../world/grain.js';
 import { follow } from '../picture/motion.js';
+import { dressed, SIZES } from './fits.js';
 import { BMW, MAKE_OF, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, file, rangeOf, realOf } from './makes.js';
 import { coat, first, improve, tops } from './models.js';
 import { Bikes } from './bikes.js';
@@ -191,6 +192,34 @@ export class Vehicles {
   improve(driving) {
     if (loaded.length || bikes) improve([...loaded, ...(bikes?.all || [])], driving, LEAN);
   }
+  /** One of the real cars as far as it has come, by its name in makes.js. */
+  modelOf(id) { return loaded[REALS.findIndex((m) => m.id === id)]; }
+  /** What such a car wears once somebody has been to the garage with it (finery.js): the same coat with more in it. Nobody fetches it, or has the card make it, before there is somebody to see. */
+  async finery(id) {
+    if (!this.coat || !SIZES[id]) return null;
+    const { refine } = await import('./finery.js');
+    return ((this.fine ??= {})[id] ??= coat(this.mats, this.sign, SIGNS, (s) => refine(s, SIZES[id])));
+  }
+  /** What c has on, for its place i in p, one of the meshes of a pool. The first one in a pool has to wait until all of that pool can wear the shader for it, and is a plain cab until then: see `tailor`. */
+  fit(pool, p, i, c) {
+    if (p.mesh.material === pool.fitted) dressed(p.paint.array, i * 3, c.fit);
+    else if (!pool.sent && pool.model) this.wanted ??= pool;
+  }
+  /** Has the card make that shader, and then puts it on. ready: a promise for when it is made, for something that wears it. There is one for all these cars, and only the first of them takes long. */
+  async tailor(pool, ready) {
+    (this.wanted = null), (pool.sent = true);
+    try {
+      const material = await this.finery(pool.model.id);
+      if (!material) return;
+      const own = pool.list.filter((p) => p.mesh.material === this.coat), o = new THREE.InstancedMesh(own[0].geo, material, 1);
+      o.receiveShadow = true;
+      await ready({ traverse: (f) => f(o), traverseVisible() {} });
+      for (const p of own) p.mesh.material = material;
+      pool.fitted = material;
+    } catch (e) {
+      console.warn(e), setTimeout(() => (pool.sent = false), 20e3);
+    }
+  }
   /** Where in the pools a car of the traffic is drawn. The police have no real one yet. */
   poolOf(c) {
     if (c.kind === MOTO) { const i = bikes ? bikes.of(c.plate || 0, c.look % 2) : -1; return i < 0 ? MOTO : BIKES + i; }
@@ -243,7 +272,7 @@ export class Vehicles {
     const sign = spent(new THREE.CanvasTexture(c));
     sign.anisotropy = 8;
     this.material = [...this.geo, this.goods[0]].map((g, k) => this.paint(k, g.userData.info, sign));
-    if (loaded.length) this.coat = coat(mats, sign, SIGNS);
+    if (loaded.length) (this.coat = coat(mats, sign, SIGNS)), (this.sign = sign);
     if (bikes) this.bikeCoat = bikes.coat(mats, sign, SIGNS);
     this.tops = this.geo.map(tops);
     // soft contact shadow under every car

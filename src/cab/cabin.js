@@ -15,36 +15,21 @@ import { drink } from './cup.js';
 import { Dirt } from './dirt.js';
 import { Drops } from './drops.js';
 import * as clay from './clay/index.js';
+import { apron, bend, DZ, ends, knob, lids, LOW, pad, printed, rails, rim, scale, sheet, shield, standing, stitch, taximeter, thick, top, tuners } from './front.js';
 import { buildHands, clothe, Fingers } from './fingers.js';
 import { FOREARM, WRIST } from './hands.js';
-import { BARE, canvas, compiled, curve, frame, grains, lerp, oval, pane, panel, PARTS, plain, puff, rbox, sheer, skin, sm, sown, stuff, sweep, textured, tube, V } from './kit.js';
+import { BARE, canvas, compiled, curve, frame, GRAIN, grains, lerp, oval, pane, panel, PARTS, plain, puff, rbox, sheer, skin, sm, sown, stuff, sweep, textured, tube, V } from './kit.js';
 import { COAT, furs, SHIRT } from './fur.js';
 import { joins } from './joined.js';
 import { again, packing } from './pack.js';
 import { paintMaterial } from './paint.js';
-import { MERCEDES, SKODA, badge } from '../actors/makes.js';
+import { SKODA, badge } from '../actors/makes.js';
 import { Sleeve, Watch } from './sleeve.js';
 import { Soap } from './soap.js';
 
 const FLESH = { buildHands, clothe, Fingers, Sleeve, Watch };
 export const EYE = new THREE.Vector3(-0.24, 1.2, -0.37);
 export const WING = 0.18; // where the outside mirrors look: so far outwards from straight behind (radians), the middle of what mirrorMaterial cuts out for them
-const DZ = -0.37; // the driver's centre line
-/** One stitch. At the resolution of a weak phone it is thinner than a dot, so three sides will do: a sixth of the triangles, of which the seams had more than the dashboard. */
-const stitch = (r, l) => (LIGHT ? new THREE.CylinderGeometry(r * 1.2, r * 1.2, l + r, 3, 1, true) : new THREE.CapsuleGeometry(r, l, 1, 5));
-
-// ---------------------------------------------------------------- shapes that dress.js needs as well
-const ends = (z) => 0.1 * sm(0.56, 0.78, Math.abs(z)) ** 1.5;
-const stackOut = (z) => sm(0.21, 0.12, Math.abs(z)) * 0.03;
-export const well = (z) => sm(0.208, 0.186, Math.abs(z - DZ)); // where the instruments sit
-const upper = new THREE.CatmullRomCurve3([[1.075, 0.9], [0.93, 0.906], [0.8, 0.913], [0.68, 0.915], [0.6, 0.911], [0.562, 0.899], [0.548, 0.882], [0.55, 0.868], [0.562, 0.861]].map((p) => V(...p, 0)), false, 'centripetal');
-/** A place on the top of the dashboard: t from the glass (0) over its front edge (1), z across the car. */
-export function onDash(t, z) {
-  const { x, y } = upper.getPoint(t), k = sm(0.2, 0.8, t), dip = well(z) * sm(0.7, 0.6, x);
-  // a shallow tray in front of the passenger and a crown across the car
-  const tray = 0.012 * sm(0.2, 0.26, z) * sm(0.62, 0.56, z) * sm(0.88, 0.84, x) * sm(0.63, 0.67, x);
-  return [x - z * z * 0.14 * (1 - k) - ends(z) * k - stackOut(z) * k + dip * 0.012, y - z * z * 0.035 - tray - dip * 0.082, z];
-}
 export const RIM = 0.183; // the steering wheel: from its middle to that of its rim ...
 /** ... and how thick that is, where the hands hold it a little more. a: round the wheel, from its right side. */
 const swell = (a) => Math.exp(-(((Math.abs(Math.atan2(Math.sin(a), Math.abs(Math.cos(a)))) - 0.62) / 0.2) ** 2)) * (Math.sin(a) > 0 ? 1 : 0.3);
@@ -54,6 +39,16 @@ export function onRim(a, b, out = 0) {
   return [Math.cos(a) * q, Math.sin(a) * q, Math.sin(b) * (0.0152 + grip * 0.001 + out)];
 }
 
+/** A spoke of the wheel. a: which way it goes, w0 and w1: half of its width at either end. */
+export const spoke = (a, w0, w1, r0 = 0.055, r1 = RIM - 0.008, n = 22) => skin(Array.from({ length: n }, (_, i) => {
+  const t = i / (n - 1), r = lerp(r0, r1, t), w = lerp(w0, w1, sm(0, 1, t)) + 0.012 * sm(0.75, 1, t), dip = Math.sin(t * Math.PI) * 0.007;
+  return [...oval(w, 0.0075, n, 0.6), oval(w, 0.0075, n, 0.6)[0]].map(([u, v]) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    return [c * r - s * u, s * r + c * u, v - 0.004 - dip];
+  });
+}));
+/** The seam of the airbag, where the middle of the wheel would open. */
+export const crease = (a, b, seg = 120) => tube(oval(a, b, 60, 0.6).map(([x, y]) => [x, y - 0.004, 0.0165 - x * x * 1.1]), 0.0008, seg, true, 6);
 /** Fore-and-aft slots in black plastic, one per tile. */
 const slats = () => {
   const { g, t } = canvas(64, 128);
@@ -109,6 +104,20 @@ function digits(g, text, right, y, h, color) {
   }
 }
 
+/** The instruments of a cab. x, y: where a dial is on the panel, and r: how large, all in metres; from: where its needle starts, clockwise from the right, and span: how far it goes. info: where the small screen is, and how large next to that of the first cab. lamps: the two that are painted, flash: the indicators, half of the distance between them and how high. */
+const HAND = { from: Math.PI * 0.75, span: Math.PI * 1.5 };
+/** The display of the radio: grey-green with dark letters, as in the plain cars. Off, it is only darker. */
+export const LCD = { ground: '#8ea08a', ink: '#0e1712', dim: '#71836f', off: '#5a6858' };
+export const FACE = {
+  dials: [{ ...HAND, what: 'revs', x: -0.0875, y: 0, r: 0.056, max: 7, step: 1, minor: 0.25, label: 'στροφές x1000', red: 6 }, { ...HAND, what: 'speed', x: 0.0875, y: 0, r: 0.056, max: 200, step: 20, minor: 10, label: 'χλμ/ώ' }],
+  info: [0, (-10 / 640) * 0.14, 1], lamps: [0, 0.0416], flash: [0.03, 0.0455],
+  radio: LCD,
+};
+const SHEET = [0.316, 0.1934, -0.0155]; // the print around the radio: how wide, how high, and how far its middle is above that of the radio's front
+const PLAIN = pad({ line: [[1.075, 0.9], [0.93, 0.907], [0.8, 0.914], [0.68, 0.916], [0.6, 0.913], [0.565, 0.904], [0.549, 0.887], [0.549, 0.869], [0.562, 0.861]], tray: 0.004 }); // the top of the dashboard: a little squarer than the one before it
+/** What the colours of a cabin hang on, and what another car may have differently (boards.js). */
+export const TONES = ['dash', 'lower', 'wood', 'cloth', 'seat', 'seatSide'];
+
 export class Cabin {
   constructor(view) {
     this.view = view;
@@ -131,22 +140,22 @@ export class Cabin {
     const phys = (o, tx) => textured(new THREE.MeshPhysicalMaterial({ clearcoat: BARE, ...o }), { grain: 'felt', size: 0.03, amount: 0, joins: true, ...tx });
     const smooth = (o) => std(o, { grain: 'felt', amount: 0, smudge: 0 }); // no grain: a small part that costs no call of its own
     const M = (this.mat = {
-      dash: std({ color: 0x2b2a29, roughness: 0.7 }, { size: 0.045, amount: 0.34, dust: 0.03 }),
-      lower: std({ color: 0x4b4842, roughness: 0.7 }, { size: 0.045, amount: 0.3 }),
-      plastic: std({ color: 0x242527, roughness: 0.5 }, { grain: 'felt', size: 0.02, amount: 0.1 }),
+      dash: std({ color: 0x4b4d50, roughness: 0.7 }, { size: 0.045, amount: 0.34, dust: 0.03 }),
+      lower: std({ color: 0x686b6e, roughness: 0.7 }, { size: 0.045, amount: 0.3 }),
+      plastic: std({ color: 0x34363a, roughness: 0.5 }, { grain: 'felt', size: 0.02, amount: 0.1 }),
       rubber: std({ color: 0x141414, roughness: 0.85 }, { grain: 'felt', size: 0.03, amount: 0.12 }),
       void: smooth({ color: 0x050505, roughness: 1 }),
       gloss: phys({ color: 0x08090a, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }, { smudge: 0.18 }),
       satin: std({ color: 0x9a9da0, roughness: 0.34, metalness: 0.92 }, { grain: 'felt', size: 0.012, amount: 0.05, smudge: 0.1 }),
       chrome: phys({ color: 0xd4d7da, roughness: 0.12, metalness: 1 }, { smudge: 0.08 }),
-      wood: phys({ color: 0x43301f, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 }, { smudge: 0, figure: 1 }),
+      wood: phys({ color: 0x8b8e92, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.08 }, { amount: 0.05, smudge: 0.1 }), // the strips across the dashboard and the doors: plastic painted silver in this one, and real wood in others (boards.js)
       leather: std({ color: 0x232222, roughness: 0.56 }, { size: 0.034, amount: 0.42, smudge: 0.4 }),
       pillar: std({ color: 0x9c988f, roughness: 0.95 }, { grain: 'felt', size: 0.03, amount: 0.3, joins: false }), // these two follow the light, see refreshEnv
       roof: std({ color: 0xaea89d, roughness: 1 }, { grain: 'felt', size: 0.03, amount: 0.34, joins: false }),
       carpet: std({ color: 0x201f1e, roughness: 1 }, { grain: 'felt', size: 0.06, amount: 0.9 }),
-      cloth: std({ color: 0x5a564f, roughness: 0.96 }, { grain: 'weave', size: 0.075, amount: 0.5 }),
-      seat: std({ color: 0x403f3e, roughness: 0.96 }, { grain: 'weave', size: 0.075, amount: 0.5 }),
-      seatSide: std({ color: 0x262524, roughness: 0.62 }, { size: 0.04, amount: 0.4 }),
+      cloth: std({ color: 0x505357, roughness: 0.96 }, { grain: 'weave', size: 0.075, amount: 0.5 }),
+      seat: std({ color: 0x14171c, roughness: 0.96 }, { grain: 'weave', size: 0.075, amount: 0.5 }),
+      seatSide: std({ color: 0x101216, roughness: 0.85 }, { size: 0.04, amount: 0.4 }),
       thread: plain({ color: 0x9b9488, roughness: 0.9 }),
       belt: std({ color: 0x1a1b1d, roughness: 0.7 }, { grain: 'weave', size: 0.028, amount: 0.4 }),
       sleeve: std({ color: SHIRT, roughness: 0.96 }, { grain: 'weave', size: 0.03, amount: 0.5 }),
@@ -157,6 +166,7 @@ export class Cabin {
       wiper: std({ color: 0x0c0c0d, roughness: 0.5 }, { grain: 'felt', size: 0.03, amount: 0.06 }),
       glassSeal: std({ color: 0x101011, roughness: 0.8 }, { grain: 'felt', size: 0.03, amount: 0.1 }),
     });
+    this.tones = Object.fromEntries(TONES.map((k) => [k, { color: M[k].color.getHex(), roughness: M[k].roughness, clearcoat: M[k].clearcoat, grain: { ...GRAIN.get(M[k]) } }]));
     const add = (geo, mat, x = 0, y = 0, z = 0, parent = S) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
@@ -195,61 +205,31 @@ export class Cabin {
     this.buildEnv();
     lit?.();
 
+    // what another car has differently (boards.js) stands in two groups, which can go: one of the dashboard and one of the wheel
+    const own = new THREE.Group(), middle = new THREE.Group();
+    S.add(own), this.hideRear.push(own);
+
     yield;
     // ---------------------------------------------------------------- dashboard
     const Z = Array.from({ length: 121 }, (_, i) => lerp(-0.765, 0.765, i / 120));
-    add(skin(Array.from({ length: 34 }, (_, r) => Z.map((z) => onDash(r / 33, z)))), M.dash);
-    // stitched seam along the pad, broken where the instruments sit
-    for (const s of [-1, 1]) this.stitch(Z.filter((z) => (z - DZ) * s > 0 && well(z) < 0.01 && Math.abs(z) < 0.73).map((z) => [0.588 - ends(z) - stackOut(z), 0.9125 - z * z * 0.035, z]));
+    // plain grained plastic without a seam, and a compartment on top of the middle, whose lid nobody has closed properly since 2009
+    this.pad = PLAIN, this.places = { meter: [0.66, 0.952, -0.055, 1] };
+    top(add, M, PLAIN, { lids: [[0.625, 0, 0.27, 0.085, 0.014]], says: { text: ['AIRBAG'], at: [0.5655, 0.905, 0.62], lean: 0.95 } }, own);
     const band = [[0.566, 0.862], [0.556, 0.858], [0.549, 0.846], [0.546, 0.826], [0.547, 0.808], [0.554, 0.799]];
-    const strip = (z0, z1, n = 50) => skin(curve(band, 14).map(([x, y]) => Array.from({ length: n }, (_, i) => {
+    const strip = (z0, z1, n, rows) => skin(curve(rows, 10).map(([x, y]) => Array.from({ length: n }, (_, i) => {
       const z = lerp(z0, z1, i / (n - 1));
-      return [x - ends(z) - stackOut(z), y - z * z * 0.035, z];
+      return [x - bend(z), y - z * z * 0.035, z];
     })));
-    add(strip(-0.765, -0.565), M.wood);
-    add(strip(-0.178, 0.765, 90), M.wood);
-    // bright line under the wood
-    add(tube(Z.filter((_, i) => i % 3 === 0).map((z) => [0.549 - ends(z) - stackOut(z), 0.7975 - z * z * 0.035, z]), 0.0022, 120, false, 6), M.satin);
-    const low = curve([[0.556, 0.799], [0.545, 0.786], [0.54, 0.76], [0.545, 0.7], [0.57, 0.63], [0.62, 0.56], [0.7, 0.48], [0.78, 0.4]], 24);
-    add(skin(low.map(([x, y]) => Z.map((z) => [x - ends(z) - stackOut(z) * sm(0.55, 0.7, y), y - z * z * 0.035 * sm(0.5, 0.75, y), z]))), M.lower);
-    // glovebox: its cut line and latch
-    const gx = (y) => curve(low, 60).reduce((a, q) => (Math.abs(q[1] - y) < Math.abs(a[1] - y) ? q : a))[0];
-    const rr = (cz, cy, w, h, r) => {
-      const s = frame(w, h, r, 0.0016), p = s.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const z = p.getX(i) + cz, y = p.getY(i) + cy;
-        p.setXYZ(i, gx(y) - ends(z) - 0.0005 + p.getZ(i), y - z * z * 0.035, z);
-      }
-      return s;
-    };
-    add(rr(0.45, 0.69, 0.44, 0.165, 0.02), M.void);
-    add(rbox(0.012, 0.018, 0.075, 0.005), M.plastic, gx(0.745) - 0.004, 0.738, 0.45);
-    add(rr(DZ, 0.68, 0.34, 0.15, 0.03), M.void);
-
-    // defroster vents along the foot of the glass, and the light sensor between them
-    for (const k of [-1, 1]) {
-      const g = skin([0.062, 0.078, 0.095].map((d) => Array.from({ length: 16 }, (_, i) => {
-        const z = k * lerp(0.035, 0.625, i / 15), x = 1.03 - z * z * 0.19 - d;
-        return [x, 0.908 - z * z * 0.035 + (d - 0.062) * 0.05, z];
-      })));
-      for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setX(i, g.attributes.uv.getX(i) * 46);
-      add(g, M.grille).castShadow = false;
-    }
-    add(puff(0.011, 0.005, 0.011, 0.7, 1, 20, 10), M.gloss, 0.94, 0.9085, 0);
-    const ab = canvas(256, 48);
-    ab.g.font = '600 32px Arial';
-    ab.g.textAlign = 'center';
-    ab.g.fillStyle = '#fff';
-    ab.g.fillText('ΑΕΡΟΣΑΚΟΣ', 128, 36);
-    const abm = add(new THREE.PlaneGeometry(0.062, 0.0116), pane({ color: 0x77777a, map: ab.t, roughness: 0.6 }), 0.5655, 0.905, 0.62);
-    abm.rotation.set(0, -Math.PI / 2 - 0.2, 0, 'YXZ');
-    abm.rotateX(-0.95);
-    abm.castShadow = false;
+    // a narrow band of silver between the dark upper half and the dark lower one, from door to door
+    for (const [a, b, n] of [[-0.765, -0.565, 24], [-0.178, 0.765, 90]]) add(strip(a, b, n, band.slice(0, 4)), M.dash, 0, 0, 0, own), add(strip(a, b, n, [[0.546, 0.826], [0.5435, 0.8253], [0.543, 0.812], [0.5455, 0.801], [0.554, 0.799]]), M.wood, 0, 0, 0, own);
+    // in the middle it stays behind the front of the radio, whose display it used to cover by three millimetres
+    add(skin(LOW.filter((_, i) => i % 3 === 0 || i === LOW.length - 1).map(([x, y]) => Z.map((z) => [x - ends(z) - (bend(z) - ends(z)) * sm(0.55, 0.7, y) * lerp(1, 0.7, sm(0.797, 0.775, y)), y - z * z * 0.035 * sm(0.5, 0.75, y), z]))), M.lower);
+    lids(add, M, [[0.45, 0.69, 0.44, 0.165, 0.02], [DZ, 0.68, 0.34, 0.15, 0.03]], [[0.31, 0.752, 0.085, 0.017, 'plastic']], own);
 
     yield;
     // ---------------------------------------------------------------- air vents
     const vent = (x, y, z, w, h, turn = 0) => {
-      const g = facing(x, y, z, 0.05, turn);
+      const g = facing(x, y, z, 0.05, turn, own);
       add(rbox(w + 0.012, h + 0.012, 0.03, 0.012, 4), M.plastic, 0, 0, -0.0125, g);
       add(panel(w - 0.002, h - 0.002, 0.009), M.void, 0, 0, 0.0031, g).castShadow = false;
       add(frame(w, h, 0.01, 0.0021), M.chrome, 0, 0, 0.0035, g);
@@ -261,8 +241,14 @@ export class Cabin {
     };
     vent(0.502, 0.814, -0.655, 0.1, 0.044, -0.34);
     vent(0.502, 0.814, 0.655, 0.1, 0.044, 0.34);
-    vent(0.512, 0.83, -0.066, 0.115, 0.046);
-    vent(0.512, 0.83, 0.066, 0.115, 0.046);
+    // those of the middle and the hazard button share a housing of their own
+    const housing = facing(0.514, 0.838, 0, 0.05, 0, own), round = shield(0.172, 0.166, 0.033, -0.034, 0.014);
+    add(thick(round, 0.05), M.dash, 0, 0, 0, housing), add(rim(round, 0.0016, 0.001), M.void, 0, 0, 0.0002, housing);
+    vent(0.512, 0.838, -0.088, 0.126, 0.044);
+    vent(0.512, 0.838, 0.088, 0.126, 0.044);
+    const hazard = facing(0.512, 0.838, 0, 0.05, 0, own);
+    add(rbox(0.03, 0.05, 0.026, 0.004), M.plastic, 0, 0, -0.0125, hazard);
+    add(rbox(0.023, 0.03, 0.008, 0.003), plain({ color: 0xc21a14, roughness: 0.35, clearcoat: 0.6 }), 0, 0.002, 0.0015, hazard);
 
     yield;
     // ---------------------------------------------------------------- instruments
@@ -270,12 +256,8 @@ export class Cabin {
     add(skin(curve(arch, 40).map(([x, w, h]) => Array.from({ length: 56 }, (_, i) => {
       const a = lerp(-0.06, Math.PI + 0.06, i / 55), c = Math.cos(a), s = Math.sin(a);
       return [x, 0.862 + h * Math.sign(s) * Math.abs(s) ** 0.62, DZ - w * Math.sign(c) * Math.abs(c) ** 0.72];
-    }))), M.dash);
-    this.stitch(Array.from({ length: 40 }, (_, i) => {
-      const a = lerp(0.12, Math.PI - 0.12, i / 39), c = Math.cos(a), s = Math.sin(a);
-      return [0.53, 0.8635 + 0.1135 * s ** 0.62, DZ - 0.2075 * Math.sign(c) * Math.abs(c) ** 0.72];
-    }));
-    const cl = facing(0.588, 0.884, DZ, 0.27);
+    }))), M.dash, 0, 0, 0, own);
+    const cl = facing(0.588, 0.884, DZ, 0.27, 0, own);
     add(panel(0.37, 0.17, 0.05), M.void, 0, -0.008, -0.004, cl);
     this.dial = canvas(1536, 640);
     this.dialMat = stuff({ color: 0x3a3a3a, roughness: 0.55, map: this.dial.t, emissive: 0xffffff, emissiveMap: this.dial.t, emissiveIntensity: 0.6 });
@@ -287,7 +269,8 @@ export class Cabin {
     add(panel((172 / 1536) * 0.336, (268 / 640) * 0.14, (12 / 1536) * 0.336), this.infoMat, 0, (-10 / 640) * 0.14, 0.0004, cl).castShadow = false;
     const needleMat = sheer({ color: 0xd22a10, roughness: 0.4, emissive: 0xff3a12, emissiveIntensity: 0.5 });
     this.needleMat = needleMat;
-    this.needles = [-0.0875, 0.0875].map((x) => {
+    this.face = FACE;
+    this.needles = FACE.dials.map(({ x }) => {
       const bez = add(new THREE.TorusGeometry(0.0615, 0.0026, 10, 72), M.chrome, x, 0, 0.004, cl);
       bez.scale.z = 1.6;
       const funnel = new THREE.CylinderGeometry(0.0612, 0.056, 0.006, 64, 1, true).rotateX(Math.PI / 2);
@@ -302,11 +285,11 @@ export class Cabin {
     });
     // the arrows of the indicators, drawn on their own: the dials are not sent again twice a second
     const arrow = new THREE.Shape([[-0.0085, 0], [0, 0.007], [0, 0.003], [0.0075, 0.003], [0.0075, -0.003], [0, -0.003], [0, -0.007]].map((p) => new THREE.Vector2(...p)));
-    const flashes = new THREE.Group(), green = stuff({ color: 0x04140a, roughness: 0.5, emissive: 0x18e858, emissiveIntensity: 1 });
+    const flashes = (this.flashes = new THREE.Group()), green = stuff({ color: 0x04140a, roughness: 0.5, emissive: 0x18e858, emissiveIntensity: 1 });
     cl.add(flashes);
     this.hideRear.push(flashes);
     this.arrows = [-1, 1].map((s) => {
-      const m = add(new THREE.ShapeGeometry(arrow), green, s * 0.03, 0.0455, 0.0008, flashes);
+      const m = add(new THREE.ShapeGeometry(arrow), green, s * FACE.flash[0], FACE.flash[1], 0.0008, flashes);
       if (s > 0) m.rotation.z = Math.PI;
       m.castShadow = m.visible = false;
       m.userData.loose = true;
@@ -320,7 +303,7 @@ export class Cabin {
     // ---------------------------------------------------------------- steering wheel
     const col = (this.column = facing(0.36, 0.855, DZ, 0.42));
     const wheel = (this.wheel = new THREE.Group());
-    col.add(wheel);
+    col.add(wheel), wheel.add(middle);
     const ring = Array.from({ length: 145 }, (_, i) => Array.from({ length: 21 }, (_, k) => onRim((i / 144) * Math.PI * 2, (k / 20) * Math.PI * 2)));
     add(skin(ring), M.leather, 0, 0, 0, wheel);
     for (const a of [0.98, Math.PI - 0.98, -0.42, Math.PI + 0.42]) {
@@ -338,48 +321,13 @@ export class Cabin {
       stitches.push(new THREE.Matrix4().compose(V(Math.cos(a) * r, Math.sin(a) * r, s ? 0.0016 : -0.0016), q0, V(1, 1, 1)));
     }
     add(sown(stitch(0.00055, 0.0042), stitches), M.thread, 0, 0, 0, wheel);
-    // spokes: a broad pair at the sides and a split one below
-    const spoke = (a, w0, w1, r0 = 0.055, r1 = RIM - 0.008) => skin(Array.from({ length: 22 }, (_, i) => {
-      const t = i / 21, r = lerp(r0, r1, t), w = lerp(w0, w1, sm(0, 1, t)) + 0.012 * sm(0.75, 1, t), dip = Math.sin(t * Math.PI) * 0.007;
-      return [...oval(w, 0.0075, 22, 0.6), oval(w, 0.0075, 22, 0.6)[0]].map(([u, v]) => {
-        const c = Math.cos(a), s = Math.sin(a);
-        return [c * r - s * u, s * r + c * u, v - 0.004 - dip];
-      });
-    }));
-    for (const a of [-0.06, Math.PI + 0.06]) add(spoke(a, 0.034, 0.02), M.plastic, 0, 0, 0, wheel);
-    for (const a of [-Math.PI / 2 - 0.3, -Math.PI / 2 + 0.3]) add(spoke(a, 0.013, 0.009), M.satin, 0, 0, -0.002, wheel);
-    const pod = canvas(256, 256);
-    pod.g.fillStyle = '#0a0b0c';
-    pod.g.fillRect(0, 0, 256, 256);
-    pod.g.strokeStyle = '#000';
-    pod.g.lineWidth = 5;
-    pod.g.beginPath();
-    pod.g.moveTo(0, 128);
-    pod.g.lineTo(256, 128);
-    pod.g.stroke();
-    pod.g.fillStyle = '#dfe3e6';
-    pod.g.font = '700 74px Arial';
-    pod.g.textAlign = 'center';
-    pod.g.fillText('+', 128, 90);
-    pod.g.fillText('–', 128, 214);
-    const keys = stuff({ map: pod.t, emissive: 0xffffff, emissiveMap: pod.t, emissiveIntensity: 0.15, roughness: 0.3, clearcoat: 0.6 });
-    for (const s of [-1, 1]) {
-      const g = new THREE.Group();
-      g.position.set(s * 0.108, -0.006, 0.0005);
-      g.rotation.set(0, s * -0.1, s * -0.06);
-      wheel.add(g);
-      add(rbox(0.044, 0.044, 0.008, 0.01, 4), M.satin, 0, 0, -0.0015, g);
-      add(panel(0.038, 0.038, 0.008), keys, 0, 0, 0.0029, g);
-    }
-    add(puff(0.079, 0.06, 0.026, 0.55, 0.62, 64, 36), M.dash, 0, -0.004, -0.004, wheel);
-    const crease = (a, b, z, r) => {
-      const pts = oval(a, b, 60, 0.6).map(([x, y]) => [x, y - 0.004, z - (x * x) * 1.1]);
-      return tube(pts, r, 120, true, 6);
-    };
-    add(crease(0.0655, 0.0475, 0.0165, 0.0008), M.void, 0, 0, 0, wheel);
-    add(new THREE.TorusGeometry(0.0135, 0.0015, 10, 40), M.chrome, 0, 0.001, 0.0222, wheel);
-    add(new THREE.CylinderGeometry(0.0125, 0.0125, 0.002, 36).rotateX(Math.PI / 2), M.gloss, 0, 0.001, 0.0212, wheel);
-    this.badge = add(new THREE.CircleGeometry(0.0125, 36), stuff({ map: this.paintBadge(SKODA), metalness: 0.6, roughness: 0.25 }), 0, 0.001, 0.0224, wheel);
+    // two broad spokes at the sides and two below: the plain wheel, without a button
+    for (const [a, w0, w1] of [[-0.1, 0.034, 0.021], [Math.PI + 0.1, 0.034, 0.021], [-Math.PI / 2 - 0.62, 0.026, 0.017], [-Math.PI / 2 + 0.62, 0.026, 0.017]]) add(spoke(a, w0, w1), M.plastic, 0, 0, 0, middle);
+    add(puff(0.079, 0.06, 0.026, 0.55, 0.62, 64, 36), M.dash, 0, -0.004, -0.004, middle);
+    add(crease(0.0655, 0.0475), M.void, 0, 0, 0, middle);
+    add(new THREE.TorusGeometry(0.0185, 0.0015, 10, 40), M.chrome, 0, 0.001, 0.0222, middle);
+    add(new THREE.CylinderGeometry(0.0175, 0.0175, 0.002, 36).rotateX(Math.PI / 2), M.gloss, 0, 0.001, 0.0212, middle);
+    this.badge = add(new THREE.CircleGeometry(0.0175, 36), stuff({ map: this.paintBadge(SKODA), metalness: 0.6, roughness: 0.25 }), 0, 0.001, 0.0224, middle);
     this.badge.castShadow = false;
     // column shroud, stalks, key
     add(puff(0.056, 0.05, 0.1, 0.5, 0.45), M.plastic, 0, -0.012, -0.12, col);
@@ -414,9 +362,11 @@ export class Cabin {
     this.watch = new Watch(M, (geo, mat, to) => add(geo, mat, 0, 0, 0, to));
     this.hands[0].add(this.watch.group);
     this.sleeves = [-1, 1].map((s) => new Sleeve(s, DZ, SMALL));
+    this.arms = [];
     for (const { geometry, still = [] } of this.sleeves) {
       for (const g of still) add(g, M.sleeve);
       const m = add(geometry, M.sleeve);
+      this.arms.push(m);
       m.frustumCulled = false;
       m.userData.loose = true; // bent around the elbow every time the wheel moves
     }
@@ -429,36 +379,20 @@ export class Cabin {
 
     yield;
     // ---------------------------------------------------------------- centre stack
-    const stack = facing(0.509, 0.712, 0, 0.1);
-    add(rbox(0.262, 0.182, 0.05, 0.016, 5), M.plastic, 0, 0, -0.026, stack);
-    add(frame(0.248, 0.168, 0.012, 0.0015), M.satin, 0, 0, 0.0002, stack);
-    const print = canvas(1024, 694);
-    this.paintStack(print.g), spent(print.t);
-    this.stackMat = stuff({ map: print.t, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.12, emissive: 0xffffff, emissiveMap: print.t, emissiveIntensity: 0.05 });
-    add(panel(0.246, 0.1667, 0.011), this.stackMat, 0, 0, 0.0004, stack);
+    const stack = facing(0.509, 0.712, 0, 0.1), front = facing(0.509, 0.712, 0, 0.1, 0, own); // the radio stays, in every car
+    // it gets narrower down to the lever, and a line of silver runs around it
+    const outer = shield(0.178, 0.126, 0.09, -0.155, 0.016), inner = shield(0.158, 0.119, 0.081, -0.112, 0.012);
+    add(thick(outer, 0.11), M.dash, 0, 0, 0, front), add(rim(inner, 0.0075, 0.0026), M.wood, 0, 0, 0, front);
+    this.stackMat = stuff({ ...sheet((p) => this.paintStack(p), ...SHEET, 1536), roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.05 });
+    add(printed(inner, ...SHEET), this.stackMat, 0, 0, 0.0004, front);
+    add(rbox(0.2, 0.042, 0.004, 0.003, 2), M.void, 0, -0.0095, 0, front), add(rbox(0.2, 0.0035, 0.008, 0.0015, 1), M.plastic, 0, -0.0315, 0.002, front); // a place for coins
     this.radio = canvas(640, 160);
     this.radioMat = stuff({ color: 0x050505, roughness: 0.12, clearcoat: 1, emissive: 0xffffff, emissiveMap: this.radio.t, emissiveIntensity: 0.95 });
     add(panel(0.148, 0.037, 0.004), this.radioMat, 0, 0.054, 0.0012, stack);
-    const knob = (x, y, r, h) => {
-      const g = new THREE.Group();
-      g.position.set(x, y, 0);
-      stack.add(g);
-      const p = [];
-      for (let i = 0; i <= 64; i++) p.push(i);
-      add(skin([[r * 1.02, 0], [r, h * 0.2], [r * 0.95, h * 0.8], [r * 0.88, h], [0.0001, h]].map(([q, z]) => p.map((i) => {
-        const a = (i / 64) * Math.PI * 2, k = q > r * 0.9 ? 1 + 0.018 * Math.cos(a * 32) : 1;
-        return [Math.cos(a) * q * k, Math.sin(a) * q * k, z];
-      }))), M.plastic, 0, 0, 0, g);
-      add(new THREE.TorusGeometry(r * 0.93, r * 0.055, 8, 48), M.chrome, 0, 0, h * 0.9, g);
-      add(rbox(r * 0.1, r * 0.55, 0.0008, 0.0003), M.thread, 0, r * 0.5, h + 0.0003, g);
-      g.rotation.z = Math.sin(x * 90 + y * 40) * 0.9;
-      return g;
-    };
-    this.volume = knob(-0.099, 0.054, 0.0115, 0.013);
-    this.tuner = knob(0.099, 0.054, 0.0115, 0.013);
-    for (let i = 0; i < 6; i++) add(rbox(0.0205, 0.0125, 0.006, 0.0022), M.plastic, -0.0615 + i * 0.0246, 0.0195, 0.0008, stack);
-    for (const x of [-0.078, 0, 0.078]) knob(x, -0.041, 0.0195, 0.017);
-    add(rbox(0.019, 0.015, 0.006, 0.003), plain({ color: 0x8c0f0a, roughness: 0.35, clearcoat: 0.6 }), 0.0985, 0.0195, 0.0008, stack);
+    // where the fingers find them (dial.js), also in a car that has only glass there
+    [this.volume, this.tuner] = [-0.099, 0.099].map((x) => { const at = new THREE.Object3D(); return at.position.set(x, 0.054, 0), stack.add(at), at; });
+    tuners(add, M, front);
+    for (const x of [-0.076, 0, 0.076]) knob(add, M, x, -0.064, 0.0215, 0.019, front);
 
     yield;
     // ---------------------------------------------------------------- tunnel, gear lever, coffee
@@ -468,7 +402,9 @@ export class Cabin {
     const gear = new THREE.Group();
     gear.position.set(0.24, 0.515, 0);
     gear.rotation.z = 0.12;
-    S.add(gear);
+    own.add(gear);
+    add(skin(apron([0.108, 0.082])), M.wood, 0, 0, 0, own), add(rbox(0.165, 0.007, 0.166, 0.003), M.wood, 0.248, 0.516, 0, own); // silver from the foot of the radio to behind the lever
+    rails(add, M.dash, [[0.5, 0.6, 0.142], [0.42, 0.565, 0.13], [0.3, 0.535, 0.116], [0.16, 0.525, 0.112], [0.02, 0.535, 0.112], [-0.09, 0.52, 0.108]], 0.036, 0.034, own);
     add(skin(Array.from({ length: 20 }, (_, i) => {
       const t = i / 19, r = lerp(0.052, 0.012, t ** 0.7) + Math.sin(t * 26) * 0.0022 * (1 - t);
       return Array.from({ length: 33 }, (_, k) => [Math.cos((k / 32) * 6.2832) * r * 1.15, t * 0.1, Math.sin((k / 32) * 6.2832) * r]);
@@ -477,7 +413,7 @@ export class Cabin {
     add(puff(0.022, 0.029, 0.021, 0.8, 0.9), M.leather, 0, 0.17, 0, gear);
     add(new THREE.CylinderGeometry(0.0125, 0.0135, 0.004, 28), M.chrome, 0, 0.197, 0, gear);
     const cup = (this.cup = new THREE.Group());
-    cup.position.set(0.4, 0.522, 0.045);
+    cup.position.copy((this.stand = V(0.4, 0.522, 0.045))); // where it stands between two sips
     S.add(cup);
     const freddo = canvas(8, 256);
     const gr = freddo.g.createLinearGradient(0, 0, 0, 256);
@@ -498,34 +434,16 @@ export class Cabin {
     yield;
     // ---------------------------------------------------------------- taxi fittings
     this.meter = canvas(1024, 352);
-    const box = facing(0.66, 0.952, -0.055, 0.12, 0.34);
-    add(rbox(0.176, 0.066, 0.046, 0.009, 4), M.plastic, 0, 0, 0, box);
-    add(rbox(0.05, 0.03, 0.03, 0.006), M.plastic, 0, -0.042, -0.004, box);
     this.meterMat = stuff({ color: 0x060404, roughness: 0.1, clearcoat: 1, emissive: 0xffffff, emissiveMap: this.meter.t, emissiveIntensity: 1.35 });
-    add(panel(0.134, 0.046, 0.004), this.meterMat, -0.0145, 0.003, 0.0232, box).castShadow = false;
-    [0x1f8a45, 0xa31d14, 0xc9ccd0, 0xc9ccd0].forEach((c0, i) => add(rbox(0.018, 0.0085, 0.005, 0.0025), smooth({ color: c0, roughness: 0.45 }), 0.0705, 0.019 - i * 0.0115, 0.0235, box));
+    taximeter(add, M, this.meterMat, facing(0.66, 0.952, -0.055, 0.12, 0.34, own));
     this.drawMeter(0, 1, false);
     this.drawRadio(null);
 
-    // a small gilded icon, as in every other Athens cab
-    const icon = canvas(256, 330);
-    this.paintIcon(icon.g), spent(icon.t);
-    const ic = facing(0.72, 0.946, 0.155, 0.2, 0.42);
-    add(rbox(0.052, 0.066, 0.007, 0.002), M.wood, 0, 0, 0, ic);
-    add(panel(0.044, 0.0567, 0.001), stuff({ map: icon.t, roughness: 0.32, metalness: 0.35 }), 0, 0, 0.0038, ic);
-    add(frame(0.0455, 0.058, 0.001, 0.0011), smooth({ color: 0xc9983c, metalness: 1, roughness: 0.3 }), 0, 0, 0.004, ic);
-    // licence card
-    const card = (this.card = canvas(512, 330));
-    this.paintCard(card.g), spent(card.t);
-    const cd = facing(0.553, 0.873, 0.36, 0.5, 0.12);
-    add(panel(0.074, 0.0477, 0.003), sheer({ map: card.t, roughness: 0.4, clearcoat: 0.9 }), 0, 0.02, 0.012, cd);
-
-    // a notice for the passengers, faded by many summers, right where the driver holds his cigarette
-    const ban = canvas(768, 256);
-    this.paintBan(ban.g), spent(ban.t);
-    const bn = facing(0.655, 0.937, -0.612, 0.3, -0.1);
-    add(rbox(0.128, 0.0445, 0.0026, 0.0012), M.plastic, 0, 0, -0.0017, bn);
-    add(panel(0.125, 0.0417, 0.004), stuff({ map: ban.t, roughness: 0.55 }), 0, 0, 0, bn).castShadow = false;
+    const icon = canvas(256, 330), card = (this.card = canvas(512, 330)), ban = canvas(768, 256);
+    this.paintIcon(icon.g), this.paintCard(card.g), this.paintBan(ban.g);
+    for (const { t } of [icon, card, ban]) spent(t);
+    this.prints = { icon: stuff({ map: icon.t, roughness: 0.32, metalness: 0.35 }), card: sheer({ map: card.t, roughness: 0.4, clearcoat: 0.9 }), ban: stuff({ map: ban.t, roughness: 0.55 }) };
+    standing(add, facing, M, this.prints, PLAIN, {}, own);
 
     yield;
     // ---------------------------------------------------------------- glass, pillars, doors, roof, bonnet
@@ -586,13 +504,13 @@ export class Cabin {
       add(disc(r, r, 0.0012, 0.9, 1, ...rough), glaze({ color: c0, roughness: 0.06 }), 0, 0, z, eye));
     this.swing = { a: 0, va: 0, b: 0, vb: 0 };
 
-    this.sew(M);
     S.traverse((m) => (m.material === M.chrome || m.material === M.thread) && (m.castShadow = false)); // too thin for a shadow anyone sees
-    yield* packing([S, col, wheel, grip, cup, ...this.hands, ...this.needles, mir, this.charm, ...this.hideRear.filter((o) => o.isGroup && o !== mir && o !== this.charm)], LIGHT);
+    yield* packing([S, col, wheel, middle, grip, cup, ...this.hands, ...this.needles, mir, this.charm, ...this.hideRear.filter((o) => o.isGroup && o !== mir && o !== this.charm)], LIGHT);
     if (SMALL) joins(S);
     // half of the dashboard's corners were worked out for the mirror, which looks the other way
     const room = new THREE.Box3();
     for (const m of S.children) if (m.isMesh && !this.hideRear.includes(m) && room.setFromObject(m).min.x > -0.04) this.hideRear.push(m);
+    this.stock = { dash: own, wheel: middle, needles: this.needles, needleMat, stackMat: this.stackMat, face: FACE, pad: PLAIN, places: this.places }; // what boards.js takes out, and brings back
     this.dress(driver.woman);
     this.wipePhase = this.first = 0; // first: for how long it had rained when they began, until their first stroke is over
     this.drops = new Drops();
@@ -618,17 +536,6 @@ export class Cabin {
       this.poseArms();
     }
     for (const f of this.furs ?? []) f.visible = this.woman;
-  }
-
-  /** A line of short thread stitches lying on a surface; sewn all together at the end. */
-  stitch(pts, step = 0.0085) {
-    const c = new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'centripetal'), n = Math.floor(c.getLength() / step), up = V(0, 1, 0), q = new THREE.Quaternion();
-    for (let i = 0; i < n; i++) (this.thread ??= []).push(new THREE.Matrix4().compose(c.getPointAt((i + 0.5) / n), q.setFromUnitVectors(up, c.getTangentAt((i + 0.5) / n)), V(1, 1, 1)));
-  }
-  sew(M) {
-    const m = new THREE.Mesh(sown(stitch(0.0007, 0.00425), this.thread), M.thread);
-    m.receiveShadow = true;
-    this.scene.add(m);
   }
 
   /** Bolstered seat: cushion and back with piped seams. */
@@ -717,46 +624,17 @@ export class Cabin {
   }
 
   // ---------------------------------------------------------------- printed and lit surfaces
-  paintStack(g) {
-    g.fillStyle = '#0b0c0d';
-    g.fillRect(0, 0, 1024, 694);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const X = (x) => 512 + (x / 0.246) * 1024, Y = (y) => 347 - (y / 0.1667) * 694;
-    g.fillStyle = '#d6dade';
-    g.font = '600 22px Arial';
-    for (let i = 0; i < 6; i++) g.fillText(String(i + 1), X(-0.0615 + i * 0.0246), Y(0.0085));
-    g.font = '600 20px Arial';
-    g.fillText('ΕΝΤΑΣΗ', X(-0.099), Y(0.036));
-    g.fillText('ΣΤΑΘΜΟΣ', X(0.099), Y(0.036));
-    g.strokeStyle = '#25282b';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(30, Y(-0.004));
-    g.lineTo(994, Y(-0.004));
-    g.stroke();
-    const arc = (cx, a, b, col, w = 9) => {
-      g.strokeStyle = col;
-      g.lineWidth = w;
-      g.beginPath();
-      g.arc(X(cx), Y(-0.041), 104, a, b);
-      g.stroke();
-    };
-    for (let i = 0; i < 14; i++) arc(-0.078, 2.5 + i * 0.29, 2.5 + i * 0.29 + 0.27, `hsl(${i < 7 ? 208 : 6} ${30 + Math.abs(i - 6.5) * 9}% ${52}%)`);
-    g.fillStyle = '#d6dade';
-    for (let i = 0; i <= 4; i++) {
-      const a = 2.5 + i * 0.98;
-      g.font = '600 25px Arial';
-      g.fillText(String(i), X(0) + Math.cos(a) * 108, Y(-0.041) + Math.sin(a) * 108);
-    }
-    ['↑', '↗', '→', '↘', '↓'].forEach((q, i) => {
-      const a = 2.5 + i * 0.98;
-      g.font = '700 30px Arial';
-      g.fillText(q, X(0.078) + Math.cos(a) * 108, Y(-0.041) + Math.sin(a) * 108);
-    });
-    g.font = '700 21px Arial';
-    g.fillText('ΨΥΞΗ', X(-0.039), Y(-0.074));
-    g.fillText('ΠΙΣΩ', X(0.039), Y(-0.074));
+  paintStack(p) {
+    const { box, key, says } = p;
+    // the radio, with a slot for the discs that nobody has any more
+    box(0, 0.027, 0.296, 0.1, '#1a1c1e', 0.004), key(0, 0.0775, 0.16, 0.0042, '');
+    for (const s of [-1, 1]) ['1 2 3', '4 5 6'].forEach((t, i) => key(s * 0.129, 0.063 - i * 0.017, 0.027, 0.0145, s < 0 ? t : ['SCAN', 'AS'][i], 0.0062));
+    says('ΕΝΤΑΣΗ', -0.099, 0.0355, 0.005), says('ΣΤΑΘΜΟΣ', 0.099, 0.0355, 0.005);
+    ['CD', 'FM', 'AM', 'TP', 'MENU', 'AUX'].forEach((t, i) => key(-0.0625 + i * 0.025, 0.0238, 0.0235, 0.0125, t, 0.0062));
+    // the air
+    box(0, -0.066, 0.244, 0.062, '#1f2123', 0.006);
+    for (const x of [-0.076, 0, 0.076]) scale(p, x, -0.064, 0.0268, x < 0);
+    ['A/C', '', 'ΠΙΣΩ', '', 'ESP'].forEach((t, i) => t && key((i - 2) * 0.034, -0.1035, 0.032, 0.0115, t, 0.0062));
   }
 
   paintIcon(g) {
@@ -805,10 +683,10 @@ export class Cabin {
     badge(g, make, 64, 64, 54);
     return spent(t);
   }
-  /** Which car this is: the finer cab is of another make. */
-  make(fine) {
+  /** Who made this car: a place in MAKES. */
+  make(make) {
     const { material: m } = this.badge, old = m.map;
-    m.map = this.paintBadge(fine ? MERCEDES : SKODA);
+    m.map = this.paintBadge(make);
     old.dispose();
   }
   /** The number that the others see on the roof: «Ποιο ταξί είμαι;» is what drivers asked each other. On the meter while nobody is in the back, and on the card. */
@@ -905,10 +783,11 @@ export class Cabin {
   /** st: { name, fm }, for the cassette and what has no frequency { name, by }, or null; state 'tuning' while the stream is on its way, 'ad' during an advert. volume: from 0 to 10, on the display and on its knob. */
   drawRadio(st, state, volume = 7) {
     this.volume.rotation.z = 2.4 - volume * 0.48;
-    const { g, t } = this.radio;
-    g.fillStyle = st ? '#061019' : '#030506';
+    this.radioSays = [st, state, volume];
+    const { g, t } = this.radio, { ground, ink, dim, off } = this.face.radio;
+    g.fillStyle = st ? ground : off;
     g.fillRect(0, 0, 640, 160);
-    g.fillStyle = st ? '#8fd8ff' : '#24343e';
+    g.fillStyle = st ? ink : dim;
     g.textAlign = 'left';
     g.font = '600 58px Arial';
     g.fillText(!st ? 'ΚΛΕΙΣΤΟ' : state === 'ad' ? 'ΔΙΑΦΗΜΙΣΗ' : st.name, 28, 72);
@@ -920,7 +799,7 @@ export class Cabin {
       if (state === 'tuning') g.fillText('ΣΥΝΤΟΝΙΣΜΟΣ…', 612, 128);
       else for (let i = 0; i < 10; i++) {
         const h = 10 + i * 4.6;
-        g.fillStyle = i < volume ? '#8fd8ff' : '#1c3442';
+        g.fillStyle = i < volume ? ink : dim;
         g.fillRect(452 + i * 16, 130 - h, 10, h);
       }
       g.textAlign = 'left';
@@ -930,12 +809,14 @@ export class Cabin {
 
   /** The needles move every frame; the printed face is redrawn only when its text changes. */
   drawDials(speed, rpm, tank, flags) {
-    const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
-    this.needles[0].rotation.z = -(a0 + span * Math.min(rpm / 7, 1));
-    this.needles[1].rotation.z = -(a0 + span * Math.min(speed / 200, 1));
-    const { shown, low, finer } = tank, info = [flags.gear, flags.clock, Math.round(shown * 40), low, finer].join();
-    if (info !== this.infoKey) (this.infoKey = info), this.drawInfo(flags, shown, low, finer), this.watch.set(flags.clock);
-    const key = '' + flags.lights + flags.brake;
+    const { shown, low, finer } = tank, { dials, lamps, paint, more } = this.face, [h, m] = flags.clock.split(':').map(Number);
+    if (flags.clock !== this.watched) this.watch.set((this.watched = flags.clock));
+    if (paint) return paint(speed, rpm, tank, flags); // a car that has no dials
+    const says = { revs: rpm, speed, fuel: shown, hour: (h % 12) + m / 60, minute: m };
+    this.needles.forEach((needle, i) => { const { what, from, span, max } = dials[i]; needle.rotation.z = -(from + span * Math.min(says[what] / max, 1)); });
+    const info = [flags.gear, flags.clock, Math.round(shown * 40), low, finer].join();
+    if (info !== this.infoKey) (this.infoKey = info), this.drawInfo(flags, shown, low, finer);
+    const key = [flags.lights, flags.brake, more && Math.round(shown * 10)].join();
     if (key === this.dialKey) return;
     this.dialKey = key;
     const { g, t } = this.dial, W = 1536, H = 640, px = W / 0.336;
@@ -943,58 +824,59 @@ export class Cabin {
     g.fillRect(0, 0, W, H);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const face = (cx, max, step, minor, label, red) => {
-      const R = 0.056 * px, bg = g.createRadialGradient(cx, H / 2, R * 0.15, cx, H / 2, R * 1.05);
-      bg.addColorStop(0, '#1d2023');
-      bg.addColorStop(0.62, '#0c0d0f');
-      bg.addColorStop(1, '#16181a');
+    // hidden: a second hand on a dial that is there already. inks: of its ground, from the middle out
+    const face = ({ x, y, r, from, span, max, step, minor, label = '', red, reads = String, hidden, inks = ['#1d2023', '#0c0d0f', '#16181a'] }) => {
+      if (hidden) return;
+      const cx = W / 2 + x * px, cy = H / 2 - y * px, R = r * px, k = r / 0.056, bg = g.createRadialGradient(cx, cy, R * 0.15, cx, cy, R * 1.05);
+      inks.forEach((c, i) => bg.addColorStop([0, 0.62, 1][i], c));
       g.fillStyle = bg;
       g.beginPath();
-      g.arc(cx, H / 2, R * 1.08, 0, 7);
+      g.arc(cx, cy, R * 1.08, 0, 7);
       g.fill();
       if (red) {
         g.strokeStyle = '#c2281a';
-        g.lineWidth = 13;
+        g.lineWidth = 13 * k;
         g.beginPath();
-        g.arc(cx, H / 2, R - 9, a0 + span * (red / max), a0 + span);
+        g.arc(cx, cy, R - 9 * k, from + span * (red / max), from + span);
         g.stroke();
       }
-      for (let k = 0; k <= max + 1e-6; k += minor) {
-        const a = a0 + (span * k) / max, big = Math.abs(k / step - Math.round(k / step)) < 1e-6, l = big ? 34 : 18;
+      for (let v = 0; v <= max + 1e-6; v += minor) {
+        const a = from + (span * v) / max, big = Math.abs(v / step - Math.round(v / step)) < 1e-6, l = (big ? 34 : 18) * k;
         g.strokeStyle = big ? '#f2f4f5' : '#9aa2a7';
-        g.lineWidth = big ? 6 : 3;
+        g.lineWidth = (big ? 6 : 3) * k;
         g.beginPath();
-        g.moveTo(cx + Math.cos(a) * (R - 3), H / 2 + Math.sin(a) * (R - 3));
-        g.lineTo(cx + Math.cos(a) * (R - 3 - l), H / 2 + Math.sin(a) * (R - 3 - l));
+        g.moveTo(cx + Math.cos(a) * (R - 3), cy + Math.sin(a) * (R - 3));
+        g.lineTo(cx + Math.cos(a) * (R - 3 - l), cy + Math.sin(a) * (R - 3 - l));
         g.stroke();
         if (!big) continue;
         g.fillStyle = '#f2f4f5';
-        g.font = `600 ${max > 20 ? 34 : 42}px "Helvetica Neue", Arial`;
-        g.fillText(String(k), cx + Math.cos(a) * (R - 66), H / 2 + Math.sin(a) * (R - 66));
+        g.font = `600 ${(max > 20 ? 34 : 42) * k}px "Helvetica Neue", Arial`;
+        g.fillText(reads(v), cx + Math.cos(a) * (R - 66 * k), cy + Math.sin(a) * (R - 66 * k));
       }
       g.fillStyle = '#9aa2a7';
-      g.font = '500 24px "Helvetica Neue", Arial';
-      g.fillText(label, cx, H / 2 + R * 0.62);
+      g.font = `500 ${24 * k}px "Helvetica Neue", Arial`;
+      g.fillText(label, cx, cy + R * 0.62);
     };
-    face(W / 2 - 0.0875 * px, 7, 1, 0.25, 'στροφές x1000', 6);
-    face(W / 2 + 0.0875 * px, 200, 20, 10, 'χλμ/ώ');
+    dials.forEach(face);
+    more?.(g, W / 2, H / 2, px, shown); // what this car has besides
+    const lx = W / 2 + lamps[0] * px, ly = H / 2 - lamps[1] * px;
     if (flags.lights) {
       g.fillStyle = '#36d67c';
       g.strokeStyle = '#36d67c';
       g.lineWidth = 6;
       g.beginPath();
-      g.arc(W / 2 - 34, 130, 19, -1.57, 1.57);
+      g.arc(lx - 34, ly, 19, -1.57, 1.57);
       g.fill();
-      for (const y of [-14, 0, 14]) g.beginPath(), g.moveTo(W / 2 - 46, 130 + y), g.lineTo(W / 2 - 74, 130 + y + 5), g.stroke();
+      for (const y of [-14, 0, 14]) g.beginPath(), g.moveTo(lx - 46, ly + y), g.lineTo(lx - 74, ly + y + 5), g.stroke();
     }
     if (flags.brake) {
       g.strokeStyle = g.fillStyle = '#ff3a28';
       g.lineWidth = 6;
       g.beginPath();
-      g.arc(W / 2 + 42, 130, 24, 0, 7);
+      g.arc(lx + 42, ly, 24, 0, 7);
       g.stroke();
       g.font = '700 32px Arial';
-      g.fillText('P', W / 2 + 43, 132);
+      g.fillText('P', lx + 43, ly + 2);
     }
     t.needsUpdate = true;
   }
@@ -1032,6 +914,12 @@ export class Cabin {
   }
   get leftBusy() {
     return !!(this.smoker?.on || this.palms?.[0].on);
+  }
+  /** The right arm lies right across the seat beside the driver, and whoever chooses a cover for it wants to see it. */
+  tuck(away) {
+    if (this.arms[1].visible === !away) return;
+    this.arms[1].visible = this.hands[1].visible = !away;
+    if (this.furs) this.furs[1].visible = !away && this.woman;
   }
   /** After a hand has moved. */
   poseArms(from = 0, to = 2) {

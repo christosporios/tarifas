@@ -56,8 +56,21 @@ export const PLACES = [
   ['στην Πάντειο, στη Συγγρού', 'Panteion University', 'Ανδρέα Συγγρού', -1335, 1820, -1365, 1789],
   ['στα ΚΤΕΛ της Λιοσίων', 'the Liosion bus station', 'Ρικάκη', -1079, -3885, -1081, -3846],
   ['στη Γκράβα', 'the Grava schools', 'Ταϋγέτου', 375, -4175, 400, -4175],
+  ['στο Μπουρνάζι', 'Bournazi', 'Πλατεία 28ης Οκτωβρίου', -2479, -4164, -2478, -4146],
+  ['στην πλατεία Δημαρχείου, στο Περιστέρι', 'Peristeri Town Hall', 'Παναγή Τσαλδάρη', -3437, -4209, -3445, -4185],
+  // the roads of the campus in Zografou have no names
+  ['στην Κεντρική Βιβλιοθήκη, στην Πολυτεχνειούπολη', 'the Central Library, on the Polytechnic campus', '', 4148, -274, 4150, -292],
+  ['στη Σχολή Ηλεκτρολόγων, στην Πολυτεχνειούπολη', 'the School of Electrical Engineering, on the Polytechnic campus', '', 4295, -392, 4282, -392],
+  ['στη Σχολή Μηχανολόγων, στην Πολυτεχνειούπολη', 'the School of Mechanical Engineering, on the Polytechnic campus', '', 4294, -447, 4337, -448],
+  ['στη Σχολή Πολιτικών Μηχανικών, στην Πολυτεχνειούπολη', 'the School of Civil Engineering, on the Polytechnic campus', '', 3814, -100, 3837, -130],
+  ['στις Φοιτητικές Εστίες, στην Πολυτεχνειούπολη', 'the student residences, on the Polytechnic campus', '', 3837, -604, 3845, -588],
+  ['στη Φιλοσοφική, στην Πανεπιστημιούπολη', 'the School of Philosophy', '', 3933, 659, 3943, 702],
+  ['στη Θεολογική, στην Πανεπιστημιούπολη', 'the School of Theology', 'Χρήστου Ανδρούτσου', 3683, 671, 3676, 708],
+  ['στη Σχολή Θετικών Επιστημών, στην Πανεπιστημιούπολη', 'the School of Science', 'Αναστασίου Χρηστομάνου', 4279, 744, 4270, 770],
+  ['στην Πληροφορική, στα Ιλίσια', 'the Department of Informatics', '', 2791, 801, 2812, 790],
+  ['στη ΦΕΠΑ, στα Ιλίσια', 'the student residences in Ilisia', '', 2709, 436, 2714, 439],
 ];
-/** The same in the southern suburbs, on the map that has them (sheets.js). */
+/** The same in the southern suburbs and in the western ones, on the map that has them (sheets.js). */
 export const SOUTHERN = [
   ['στο λιμάνι του Πειραιά', 'the port of Piraeus', 'Ακτή Ποσειδώνος', -8121, 3113, -8190, 3110],
   ['στον ηλεκτρικό, στον Πειραιά', 'Piraeus station', 'Ακτή Καλιμασσιώτη', -8120, 3008, -8083, 3008],
@@ -91,6 +104,16 @@ export const SOUTHERN = [
   ['στη Μαρίνα Γλυφάδας', 'Glyfada Marina', 'Ποσειδώνος', 1329, 12741, 1280, 12800],
   ['στην πλατεία Εσπερίδων, στη Γλυφάδα', 'Esperidon Square', 'Πλατεία Εσπερίδων', 1712, 12628, 1727, 12650],
   ['στο Ασκληπιείο της Βούλας', 'Asklipieio Hospital', 'Βασιλέως Παύλου', 1731, 14184, 1730, 14158],
+  // the west
+  ['στην πλατεία Εσταυρωμένου, στο Αιγάλεω', 'Estavromenos Square', 'Ιερά Οδός', -4656, -1770, -4650, -1790],
+  ['στο Πανεπιστήμιο Δυτικής Αττικής, στο Αιγάλεω', 'the University of West Attica', 'Αγίου Σπυρίδωνος', -5205, -3273, -5199, -3262],
+  ['στο γήπεδο του Αιγάλεω', 'the Egaleo stadium', 'Θηβών', -5239, -1324, -5230, -1323],
+  ['στο River West, στον Κηφισό', 'the River West mall', 'Κηφισού', -4880, -486, -4905, -500],
+  ['στο Village, στου Ρέντη', 'the Village cinemas in Rentis', 'Θηβών', -5945, 9, -5915, 30],
+  ['στο μετρό, στην Αγία Μαρίνα', 'Agia Marina metro', 'Ιερά Οδός', -5900, -2422, -5930, -2390],
+  ['στο μετρό, στην Αγία Βαρβάρα', 'Agia Varvara metro', 'Ελευθερίου Βενιζέλου', -6631, -1606, -6640, -1606],
+  ['στο μετρό, στον Κορυδαλλό', 'Korydallos metro', 'Πλατεία Ελευθερίας', -7367, -174, -7385, -173],
+  ['στο Κατράκειο, στη Νίκαια', 'the Katrakeio Theatre', 'Μάνου Κατράκη', -9118, 632, -9105, 600],
 ];
 /** The towns down there: as the map writes them, as they stand in an address, and as a passenger says it. Where two are one municipality, which of them: x or z in metres, and from where on it is the second. */
 export const TOWNS = {
@@ -99,6 +122,8 @@ export const TOWNS = {
   'Γλυφάδας': ['Γλυφάδα', 'στη Γλυφάδα', 'Glyfada'], 'Ηλιούπολης': ['Ηλιούπολη', 'στην Ηλιούπολη', 'Ilioupoli'], 'Βύρωνα': ['Βύρωνας', 'στον Βύρωνα', 'Vyronas'], 'Καισαριανής': ['Καισαριανή', 'στην Καισαριανή', 'Kaisariani'],
   'Ελληνικού - Αργυρούπολης': [['Ελληνικό', 'στο Ελληνικό', 'Elliniko'], ['Αργυρούπολη', 'στην Αργυρούπολη', 'Argyroupoli'], 'x', 1000], 'Βάρης - Βούλας - Βουλιαγμένης': ['Βούλα', 'στη Βούλα', 'Voula'],
   'Νίκαιας - Αγίου Ιωάννη Ρέντη': [['Νίκαια', 'στη Νίκαια', 'Nikaia'], ['Ρέντης', 'στου Ρέντη', 'Rentis'], 'x', -6500], 'Κερατσινίου - Δραπετσώνας': [['Κερατσίνι', 'στο Κερατσίνι', 'Keratsini'], ['Δραπετσώνα', 'στη Δραπετσώνα', 'Drapetsona'], 'z', 2900],
+  'Αιγάλεω': ['Αιγάλεω', 'στο Αιγάλεω', 'Egaleo'], 'Περιστερίου': ['Περιστέρι', 'στο Περιστέρι', 'Peristeri'], 'Κορυδαλλού': ['Κορυδαλλός', 'στον Κορυδαλλό', 'Korydallos'], 'Αγίας Βαρβάρας': ['Αγία Βαρβάρα', 'στην Αγία Βαρβάρα', 'Agia Varvara'],
+  'Χαϊδαρίου': ['Χαϊδάρι', 'στο Χαϊδάρι', 'Chaidari'], 'Πετρούπολης': ['Πετρούπολη', 'στην Πετρούπολη', 'Petroupoli'], 'Ιλίου': ['Ίλιον', 'στο Ίλιον', 'Ilion'], 'Περάματος': ['Πέραμα', 'στο Πέραμα', 'Perama'],
   'Δάφνης - Υμηττού': ['Δάφνη', 'στη Δάφνη', 'Dafni'], 'Μοσχάτου-Ταύρου': [['Ταύρος', 'στον Ταύρο', 'Tavros'], ['Μοσχάτο', 'στο Μοσχάτο', 'Moschato'], 'z', 1900],
 };
 /** On the map and good for directions, but no cars go there, so nobody asks for them. */

@@ -5,18 +5,19 @@ import { fresh as database } from './fresh';
 
 const FIRST = 'IGAAfirst', DAY = 86400e3, now = Date.UTC(2026, 11, 27, 10);
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'geheim'.repeat(8), INSTAGRAM_TOKEN: FIRST });
-const { rows } = await import('./db'), { conversations, messages } = await import('./insta'), { seal, unseal } = await import('./seal'), { sql } = await import('drizzle-orm');
+const { rows } = await import('./db'), { conversations, messages, reply } = await import('./insta'), { seal, unseal } = await import('./seal'), { sql } = await import('drizzle-orm');
 
 const us = { id: '777', username: 'tarifas.cab' }, them = { id: '42', username: 'maria' };
 const THREAD = { id: 'aWdfZAG06', updated_time: '2026-12-27T08:15:00+0000', participants: { data: [us, them] } };
 const wrote = (from: object, time: string, more: object) => ({ id: time, created_time: `2026-12-27T${time}+0000`, from, ...more });
 type Says = (url: URL) => object | undefined;
-let asked: URL[] = [], says: Says = () => undefined;
+let asked: URL[] = [], sent: { path: string; key: string | null; body: unknown }[] = [], says: Says = () => undefined;
 const no = (code: number, message = 'no', status = 400) => ({ status, error: { code, message, type: 'OAuthException' } });
-globalThis.fetch = async (to) => {
+globalThis.fetch = async (to, init) => {
   const u = new URL(String(to));
   asked.push(u);
-  assert.equal(u.origin, 'https://graph.instagram.com');
+  if (init?.method === 'POST') sent.push({ path: u.pathname + u.search, key: new Headers(init.headers).get('authorization'), body: JSON.parse(String(init.body)) });
+  assert.equal(u.origin, (u.searchParams.get('access_token') ?? new Headers(init?.headers).get('authorization')!.slice(7)).startsWith('IG') ? 'https://graph.instagram.com' : 'https://graph.facebook.com');
   const { status = 200, ...is } = (says(u) ?? (u.pathname.endsWith('/me') ? { id: '1', user_id: '777', username: 'tarifas.cab' } : u.pathname === '/refresh_access_token' ? no(10, 'too young') : no(1))) as { status?: number };
   return Response.json(is, { status });
 };
@@ -27,7 +28,7 @@ before(async () => {
   await database();
 });
 beforeEach(async () => {
-  (asked = []), (says = list), (process.env.INSTAGRAM_TOKEN = FIRST);
+  (asked = []), (sent = []), (says = list), (process.env.INSTAGRAM_TOKEN = FIRST);
   await rows(sql`delete from settings returning key`);
 });
 
@@ -97,6 +98,45 @@ test('what is wrong is said, and never with the key in it', async () => {
   asked = [];
   await fails(/λείπει το INSTAGRAM_TOKEN/);
   assert.equal(asked.length, 0);
+});
+const talk = (...data: object[]): Says => (u) => (u.pathname === '/v26.0/aWdfZAG06' ? { ...THREAD, messages: { data } } : /^\/v26\.0\/(me|900)\/messages$/.test(u.pathname) ? { recipient_id: '42', message_id: 'm' } : undefined);
+test('an answer goes to whoever wrote to us, with the key in the header and not in the address', async () => {
+  says = talk(wrote(us, '08:20:00', { message: 'Ένα λεπτό' }), wrote(them, '08:15:00', { message: 'Καλησπέρα' }));
+  assert.deepEqual(await reply('aWdfZAG06', ' Γεια σας! ', now), { who: 'maria' });
+  assert.deepEqual(sent, [{ path: '/v26.0/me/messages', key: `Bearer ${FIRST}`, body: { recipient: { id: '42' }, message: { text: 'Γεια σας!' } } }]);
+});
+test('a key of the newer kind goes to the other address, finds our account by its name and is never exchanged', async () => {
+  process.env.INSTAGRAM_TOKEN = 'EAAnew';
+  const at = talk(wrote(them, '08:15:00', { message: 'Καλησπέρα' })), accounts = (...data: object[]): Says => (u) => (u.pathname === '/v26.0/me/assigned_instagram_accounts' ? { data } : u.pathname === '/v26.0/900/conversations' ? { data: [THREAD] } : at(u));
+  says = accounts({ id: '800', username: 'another' }, { id: '900', username: 'tarifas.cab' });
+  const r = await conversations(undefined, now);
+  assert.deepEqual([r.us, r.until, r.list.map((c) => c.who), fresh()], ['tarifas.cab', undefined, ['maria'], 0]);
+  assert.equal((await messages('aWdfZAG06', now)).who, 'maria');
+  await reply('aWdfZAG06', 'Γεια', now);
+  assert.deepEqual(sent.map((m) => [m.path, m.key]), [['/v26.0/900/messages', 'Bearer EAAnew']]);
+  says = accounts({ id: '800', username: 'another' });
+  await assert.rejects(conversations(undefined, now), /δεν είναι για το @tarifas\.cab/);
+});
+test('no answer after a day, to nobody, twice, or too long', async () => {
+  const fails = async (text: string, why: RegExp, at = now) => { await assert.rejects(reply('aWdfZAG06', text, at), why); assert.equal(sent.length, 0); };
+  says = talk(wrote(them, '08:15:00', { message: 'Καλησπέρα' }));
+  await fails('Γεια', /24 ώρες/, Date.UTC(2026, 11, 28, 8, 15));
+  await fails('α'.repeat(501), /1002 byte/);
+  await fails('  ', /άδειο/);
+  says = talk(wrote(us, '08:15:00', { message: 'Γεια' })); // they never wrote, or longer ago than Instagram gives out
+  await fails('Τι κάνετε;', /24 ώρες/);
+  says = talk(wrote(us, '08:20:00', { message: 'Γεια' }), wrote(them, '08:15:00', { message: 'Καλησπέρα' }));
+  await fails('Γεια', /ήδη/);
+  says = (u) => (u.pathname === '/v26.0/aWdfZAG06' ? { ...THREAD, participants: { data: [us, them, { id: '43', username: 'nikos' }] }, messages: { data: [wrote(them, '08:15:00', {})] } } : undefined);
+  await fails('Γεια', /σε ποιον/);
+});
+test('an answer that did not go out, or perhaps did, is said to be so, without the key', async () => {
+  const at = talk(wrote(them, '08:15:00', { message: 'Καλησπέρα' })), post = (what: () => object): Says => (u) => (u.pathname.endsWith('/messages') ? what() : at(u));
+  const fails = (why: RegExp) => assert.rejects(reply('aWdfZAG06', 'Γεια', now), (e: Error) => { assert.match(e.message, why); assert.ok(!e.message.includes(FIRST)); return true; });
+  says = post(() => no(10, `outside of allowed window ${FIRST}`, 403));
+  await fails(/δεν το έστειλε \(403, 10\): outside of allowed window …/);
+  says = post(() => { throw new Error(`timeout ${FIRST}`); });
+  await fails(/ίσως έφυγε/);
 });
 test('what is sealed for one thing opens for that one only', () => {
   const it = seal({ a: 1 }, 'one');

@@ -50,3 +50,8 @@ test('every real car can be met, the common ones more often, and every cab is an
 test('all versions of every real car are there, and under the names that the page asks for', () => {
   for (const { id } of REAL) for (const v of [0, 1, 2, 3]) assert.ok(existsSync(`public/${file(id, v)}`), `${id} ${v}: node tools/cars.mjs ${id}`);
 });
+test('a cab that somebody has chosen is that one, whatever its number and with the pass or without', () => {
+  for (const id of ['prius3', 'e211', 'e214']) for (const fine of [true, false]) assert.equal(REAL[realOf(REAL, 0, 7, { taxi: true, fine, fit: { car: id } })].id, id);
+  const some = REAL.filter((m) => m.id !== 'prius3'); // it did not come
+  assert.equal(realOf(some, 0, 7, { taxi: true, fit: { car: 'prius3' } }), realOf(some, 0, 7, { taxi: true }));
+});

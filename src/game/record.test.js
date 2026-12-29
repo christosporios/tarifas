@@ -13,7 +13,7 @@ Object.assign(globalThis, {
   fetch: async (url, { body }) => (sent.push({ url, ...JSON.parse(body) }), { ok: true, json: async () => ({}) }),
 });
 store.set('tarifas-open', JSON.stringify({ since: Date.now() - 200e3, at: Date.now() - 7e3, build: 'abc', level: 'phone', rides: 2, last: 'turned', textures: 103 }));
-const { allow } = await import('../allow.js'), { OPEN } = await import('../level.js'), { Record } = await import('./record.js');
+const { allow } = await import('../allow.js'), { OPEN } = await import('../level.js'), { Record } = await import('./record.js'), { driver } = await import('./driver.js');
 const mark = () => JSON.parse(store.get(OPEN) ?? 'null');
 const tell = (what) => heard[what].forEach((f) => f());
 
@@ -87,6 +87,20 @@ test('a report says how long there was less in the picture than the shift began 
   assert.deepEqual(log.items.filter(([, what]) => what === 'thin').map(([, , more]) => more), [{ to: 'light', scale: 0.67 }, { to: 'least', scale: 0.5 }]);
   play(5);
   assert.deepEqual(last().thinned, { least: 5 });
+});
+
+test('a report says how many of its seconds a ταξιτζού was at the wheel, also when they change over in between', async (t) => {
+  t.after(() => (driver.woman = false));
+  const r = new Record({ ms: 50 });
+  await r.start({ hour: 1, weather: 'dry' }, { x: 0, z: 0, v: 0 });
+  r.session = 'x', r.at = performance.now();
+  const play = (secs) => { for (let i = 0; i < secs; i++) r.tick(1, 0); }, last = () => { r.beat(); const { seconds, her } = sent.findLast((b) => 'seconds' in b); return [seconds, her]; };
+  play(4), driver.woman = true, play(6);
+  assert.deepEqual(last(), [10, 6]);
+  play(5);
+  assert.deepEqual(last(), [5, 5]);
+  driver.woman = false, play(3);
+  assert.deepEqual(last(), [3, 0]);
 });
 
 test('a page that starts over for other graphics is still the same visit and the same shift', async () => {

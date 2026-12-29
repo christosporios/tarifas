@@ -11,6 +11,10 @@ export default {
   x0: -4500, z0: -6750,
   centre: { sheet: [0, 0, 39, 40], far: [0, 0, 5] },
   south: { sheet: [-28, 30, 67, 54], far: [-3125, 7500, 3.9] },
+  /** What was added to the centre later, in the corner between the two (tools/west.mjs): the Kifisos from Ιερά Οδός to Ρέντης. Its ground is at the end of the centre's own files. */
+  west: [-5, 20, 5, 10],
+  /** The third sheet, the western suburbs (tools/dytika.mjs): Αιγάλεω, Κορυδαλλός and what lies round them, down to where the south begins. */
+  dytika: { sheet: [-24, 0, 24, 30], far: [-7500, -3000, 5] },
   /** Where land with nothing on it is a yard and not a square: west of the Kifisos, but not in Piraeus itself, where people stroll. On the edges of pieces. */
   yard: (x, z) => x < -4750 && (z < 2750 || x < -9000),
   /** Is the sea on the first sheet, with boats on it (map/boats.json)? Off Athens it is on the second. */

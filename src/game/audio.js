@@ -3,9 +3,11 @@ import { DriverWindow } from './window.js';
 import { TALK } from '#talk';
 import { file, load, whole } from '../files.js';
 import { aloud } from './aloud.js';
+import { bought } from './bought.js';
 import { key, levelled } from './cast.js';
 import { Engine } from './engine.js';
 import { Relay } from './flash.js';
+import { sound } from './horns.js';
 import { Rain } from './rain.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
 /** What can be heard in every city. */
@@ -79,6 +81,7 @@ function kept() {
   }
 }
 
+const EARSHOT = 120, HOARSE = 6, TAKEN = 1.5; // metres in which one hears which horn another player has; seconds until the same cab, and until any cab, is heard with it again
 export class Sound {
   cast = {}; // for each voice, what there is of it: words to { url, secs }
   low = 0; // how far the station is turned down for an advert, 0 to 1
@@ -198,6 +201,11 @@ export class Sound {
     if (went) return this.burst(150, 0.8, 0.09, 0.2, 'lowpass', 60), this.burst(1500, 2, 0.03, 0.03);
     for (let k = 0; k < 5; k++) setTimeout(() => this.burst(700 + Math.random() * 500, 3, 0.05, 0.13), k * 38);
   }
+  /** The engine dies, with a jolt, or the starter brings it back. */
+  stall(died) {
+    if (died) return [0, 90, 170].forEach((ms, k) => setTimeout(() => this.burst(120 - k * 20, 0.8, 0.1, 0.32 - k * 0.07, 'lowpass', 45), ms));
+    for (let k = 0; k < 4; k++) setTimeout(() => this.burst(420 + (k % 2) * 90, 2, 0.07, 0.1), k * 75);
+  }
   door() {
     this.burst(260, 1, 0.13, 0.5, 'lowpass', 80);
     setTimeout(() => this.burst(1900, 3, 0.04, 0.16), 60);
@@ -220,28 +228,31 @@ export class Sound {
   }
   horn(on) {
     if (!this.ctx) return;
-    if (on && !this.h) {
-      const A = this.ctx, g = A.createGain();
-      g.gain.setTargetAtTime(0.13, A.currentTime, 0.01);
-      const os = [408, 512].map((f) => {
-        const o = A.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = f;
-        o.connect(g);
-        o.start();
-        return o;
-      });
-      const b = A.createBiquadFilter();
-      b.type = 'lowpass';
-      b.frequency.value = 1900;
-      g.connect(b).connect(this.exterior);
-      this.h = { g, os };
-    } else if (!on && this.h) {
-      const { g, os } = this.h, t = this.ctx.currentTime;
-      g.gain.setTargetAtTime(0, t, 0.02);
-      os.forEach((o) => o.stop(t + 0.15));
-      this.h = null;
-    }
+    if (on && !this.h) this.h = this.blow();
+    else if (!on && this.h) this.h.end(), (this.h = null);
+  }
+  /** The horn that is in the cab. What is left of a tune makes room for it. */
+  blow() {
+    this.blown?.cut?.();
+    return (this.blown = sound(this.ctx, this.exterior, this.noise, bought.horn));
+  }
+  /** What one of them sounds like, for whoever chooses in the garage. It goes past everything else, which is silent as long as that is open, like its music (tune.js). */
+  sample(id) {
+    if (!this.ctx) return;
+    this.blown?.cut?.();
+    if (!this.aside) (this.aside = this.ctx.createGain()), (this.aside.gain.value = MASTER), this.aside.connect(this.ctx.destination);
+    const h = (this.blown = sound(this.ctx, this.aside, this.noise, id));
+    setTimeout(() => h.end(), 500);
+  }
+  /** The horn of another player, c, dist metres away: the one that they have bought, no louder than any other (toot). Nobody is to be pestered with it: from one cab it comes once in a while and not from everybody at once, and from afar, in between and from whoever is muted it is the one that all cabs have. */
+  honks(c, dist) {
+    const { ctx } = this, id = dist < EARSHOT && !c.muted && c.fit?.horn, now = ctx?.currentTime;
+    if (!ctx || !id || now < c.hoarse || now < this.taken) return this.toot(dist);
+    (c.hoarse = now + HOARSE), (this.taken = now + TAKEN);
+    const g = ctx.createGain();
+    (g.gain.value = 0.7 / (1 + dist * 0.09)), g.connect(this.exterior);
+    const h = sound(ctx, g, this.noise, id);
+    setTimeout(() => h.end(), 450);
   }
   /** Somebody else's horn. dist in metres. */
   toot(dist) {

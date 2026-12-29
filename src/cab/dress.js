@@ -9,7 +9,8 @@ import { SMALL } from '../level.js';
 import { U } from '../world/materials.js';
 import { spent } from '../world/photo.js';
 import { wt } from './body.js';
-import { onDash, onRim, RIM } from './cabin.js';
+import { onRim, RIM } from './cabin.js';
+import { onDash, relaid } from './front.js';
 import { crochet } from './crochet.js';
 import { compiled, lerp, mesh, pane, skin, sm, stuff, tube, V } from './kit.js';
 
@@ -233,8 +234,14 @@ export class Dress {
     this.made[id] = g;
   }
   update(dt, car, has) {
-    const { fringe, lights } = this.made, { cabin } = this, d = Math.min(dt, 0.033), night = U.night.value;
+    const { fringe, lights, doily } = this.made, { cabin } = this, d = Math.min(dt, 0.033), night = U.night.value;
     for (const [id, g] of Object.entries(this.made)) g.children[0].visible = has.has(id);
+    if (doily && doily.userData.on !== cabin.pad) {
+      // in some cars something stands on the edge of the dashboard (boards.js). Behind that it only lies: it is pushed ahead, and what would hang is inside the dashboard
+      const [lies] = doily.children, dx = (lies.position.x = cabin.places.doily ?? 0);
+      doily.userData.on = cabin.pad;
+      for (const m of lies.children) relaid(m, cabin.pad, dx);
+    }
     const on = !!lights && has.has('lights') && !bought.dim;
     cabin.glow = on ? GLOW : null;
     if (lights) lights.children[0].userData.blue.emissiveIntensity = on ? 0.55 + 0.75 * night : 0;

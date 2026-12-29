@@ -8,7 +8,10 @@ import { about } from './crowd';
 import { rows } from './db';
 import { today } from './guard';
 import { quarrel } from './moderate';
+import { OURS } from './money';
+import type { Kind } from './passes';
 import { sells } from './pay';
+import { SORT } from './prices';
 import type { Towns } from './towns';
 
 const START = sql`(${today}::timestamp at time zone 'Europe/Athens')`; // when today began
@@ -23,7 +26,7 @@ async function until(back: 0 | 1): Promise<SoFar> {
            (select coalesce(sum(least(seconds, extract(epoch from ${to} - started_at))), 0) from sessions where ${within('started_at')})::float / 3600 as hours,
            (select count(*) from rides where outcome = 'paid' and ${within('started_at')})::int as rides,
            (select count(*) from passes where kind = 'paid' and refunded_at is null and ${within('created_at')})::int as sold,
-           (select coalesce(sum(cents), 0) from passes where kind = 'paid' and refunded_at is null and ${within('created_at')})::float / 100 as paid,
+           (select coalesce(sum(${OURS}), 0) from passes where kind = 'paid' and ${within('created_at')})::float / 100 as paid,
            (select count(distinct s.player_id) from events e join sessions s on s.visit = e.visit where e.what = 'air' and e.how = 'spoke' and ${within('e.at')})::int as spoke`);
   return r;
 }
@@ -55,7 +58,7 @@ export async function sofar(): Promise<Today> {
 export const QUEUE = 10; // waiting: from here on a queue is news
 /** A payment (played: seconds that they had driven before it, null if nobody knows who it was), a strike on the wireless, a story with full marks, a queue that grew past QUEUE, a new version of a city server, or news of ours that went out. */
 export type Item = { at: number } & (
-  | { what: 'buy'; cents: number; hours: number; fine: boolean; player: string | null; played: number | null }
+  | { what: 'buy'; cents: number; hours: number; fine: boolean; sort: Kind | null; player: string | null; played: number | null }
   | { what: 'strike'; player: string; licence: number; city: string; kind: string; counts: boolean }
   | { what: 'tale'; ride: string; player: string; city: string; title: string }
   | { what: 'queue'; city: string }
@@ -67,7 +70,7 @@ export const BEST = 2.75; // of 3: a story from here on is one to read
 export async function latest(run: { city: string; now: { handover?: Handover | null } }[] = [], cities: string[] = [FIRST], hours = 24): Promise<Item[]> {
   const since = sql`now() - ${hours}::int * interval '1 hour'`, ms = (col: string) => sql`(extract(epoch from ${sql.raw(col)}) * 1000)::float8 as at`;
   const [buys, strikes, tales, news, ...queues] = await Promise.all([
-    rows<Item>(sql`select 'buy' as what, ${ms('p.created_at')}, cents, hours, fine, player_id as player, case when player_id is null then null else (select coalesce(sum(seconds), 0)::int from sessions s where s.player_id = p.player_id and s.started_at < p.created_at) end as played
+    rows<Item>(sql`select 'buy' as what, ${ms('p.created_at')}, cents, hours, fine, (${SORT}) as sort, player_id as player, case when player_id is null then null else (select coalesce(sum(seconds), 0)::int from sessions s where s.player_id = p.player_id and s.started_at < p.created_at) end as played
       from passes p where kind = 'paid' and refunded_at is null and created_at > ${since}`),
     rows<Item>(sql`select 'strike' as what, ${ms('at')}, player_id as player, licence, city, strike as kind, counts from talks where strike is not null and at > ${since}`),
     rows<Item>(sql`select 'tale' as what, ${ms('r.started_at')}, r.id as ride, r.player_id as player, s.city, r.title from rides r join sessions s on s.id = r.session_id where r.score >= ${BEST} and r.title is not null and r.started_at > ${since} order by r.started_at desc limit 12`),

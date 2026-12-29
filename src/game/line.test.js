@@ -140,3 +140,21 @@ test('any other cut is one', async () => {
   calls[0].cut(1006);
   assert.deepEqual([heard, calls.length], [['down'], 1]);
 });
+test('the web says on which server of the city there is room, and there we call', async () => {
+  const asks = web(), { line } = stranger();
+  line.join(), asks[0].says({ room: 'athens2' }), await settle();
+  assert.deepEqual([calls.length, calls[0].at, line.city], [1, 'wss://x/city/athens2', 'athens2']);
+  line.leave(), (line.known = false);
+});
+test('from one queue into the other: out of this one first, and without its ticket', async () => {
+  const { line } = await up();
+  calls[0].onmessage({ data: JSON.stringify({ t: 'ticket', ticket: 'T' }) });
+  line.over('athens2'), await settle();
+  assert.deepEqual([calls[0].said.at(-1).t, calls.length, calls[1].at, line.ticket], ['leave', 2, 'wss://x/city/athens2', undefined]);
+  line.leave();
+});
+test('a listener stays with the city that it was made for', async () => {
+  const { line } = await up('listen');
+  assert.equal(line.city, 'athens');
+  line.stop();
+});

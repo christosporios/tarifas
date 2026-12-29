@@ -19,7 +19,7 @@ const PAGES = {
   talk: ({ passes, plain, drove, brings }) => `<div class="page">
     <h2>${plain ? 'Με κουβέντα' : 'Χωρίς ουρά'}</h2>
     ${gets(plain ? [TALK, QUEUE] : [QUEUE])}${drove ? `<p>${because(drove)}</p>` : ''}</div>
-    ${foot(passes, small('', ' <a href="/aporrito" target="_blank">Τι κρατάμε</a>'), TICKET + (brings ? '<p class="friends">Δωρεάν για 3 μέρες, αν <a href="/filoi" target="_blank">φέρετε τρεις φίλους</a>.</p>' : ''))}`,
+    ${foot(passes, small('', ' <a href="/aporrito" target="_blank">Τι κρατάμε</a>'), TICKET + (brings ? '<p class="friends">Δωρεάν για 24 ώρες, αν <a href="/filoi" target="_blank">φέρετε τρεις φίλους</a>.</p>' : ''))}`,
   fine: ({ fine, paid, passes }) => `<img class="beads" src="/cab/beads.webp" alt="Χρυσό κομπολόι με μπλε φούντα" width="394" height="1718">
     <div class="page">
     <h2 aria-label="${fine.name}"><span>ΤΑΡΙ</span><span>ΦΑΣ</span><em>${fine.name.replace(/^Ταρίφας /, '')}</em></h2>

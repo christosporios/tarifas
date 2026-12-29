@@ -19,6 +19,6 @@ export function apace(worker, fetched = load) {
       } finally {
         URL.revokeObjectURL(here);
       }
-    }).catch((e) => console.warn('[apace]', url, e.message)); // whoever asked has a limit of its own (`soon` in portraits/index.js)
+    }).catch((e) => console.warn('[apace]', url, e.message)); // whoever asked has a limit of its own (`soon` in world/portraits/pieces.js)
   };
 }

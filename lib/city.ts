@@ -1,6 +1,6 @@
 // What the web asks of the city servers (server/index.ts), for /admin: there is one for each city. A city believes a request that is signed and a few seconds old at most.
 import { existsSync } from 'node:fs';
-import { FIRST, SIGNS, doorOf, isCity } from '../src/cities/signs.js';
+import { FIRST, SIGNS, doorOf, isCity, mapOf } from '../src/cities/signs.js';
 import { seal } from './guard';
 
 export type Id = keyof typeof SIGNS;
@@ -8,10 +8,12 @@ export const IDS = Object.keys(SIGNS) as Id[];
 /** Where somebody says that they are. Anything else is the first city: so is a page from before there were others. */
 export const cityOf = (said: unknown): Id => (typeof said === 'string' && isCity(said) ? (said as Id) : FIRST);
 /** The cities that there is a map of. */
-export const built = (): Id[] => IDS.filter((id) => id === FIRST || existsSync(`${process.cwd()}/public/${id}/map/graph.json`));
+export const built = (): Id[] => IDS.filter((id) => mapOf(id) === FIRST || existsSync(`${process.cwd()}/public/${mapOf(id)}/map/graph.json`));
+/** Of those with the same streets only the first one: for what passengers say, and whatever else belongs to the map and not to the server. */
+export const maps = (): Id[] => built().filter((id) => mapOf(id) === id);
 
-/** h, v: which way it drives, and how fast, in metres a second. ride: somebody is in the back. trip: from where to where, if the page has said it: one that was opened before 25 Dec 2026 does not. away: cut off for more than three seconds. A new version of the city cuts everybody off for less than one. quiet: until when an admin, or the third strike, has taken them off the radio, or 0. paid: has a pass. payer: at least one that was paid for with money. channel: of the wireless, while there are two. */
-export type Driver = { id: string; licence: number; since: number; at: Place | null; h: number; v: number; ride: boolean; trip: Trip | null; idle: boolean; away: boolean; paid: boolean; payer?: boolean; radio: boolean; quiet: number; channel?: number };
+/** h, v: which way it drives, and how fast, in metres a second. ride: somebody is in the back. trip: from where to where, if the page has said it: one that was opened before 25 Dec 2026 does not. away: cut off for more than three seconds. A new version of the city cuts everybody off for less than one. quiet: until when an admin, or the third strike, has taken them off the radio, or 0. paid: has a pass. payer: at least one that was paid for with money. channel: of the wireless, while there are two, or if it is the third. veteran: has the third (lib/veterans.ts). */
+export type Driver = { id: string; licence: number; since: number; at: Place | null; h: number; v: number; ride: boolean; trip: Trip | null; idle: boolean; away: boolean; paid: boolean; payer?: boolean; radio: boolean; quiet: number; channel?: number; veteran?: true };
 export type Place = [x: number, z: number];
 /** street: where the passenger got in. name: where they want to go, in the words of our map, or empty if it is not on it. */
 export type Trip = { from: Place; to: Place; street: string; name: string };
@@ -61,6 +63,15 @@ export async function reserve(id: string, city: string = FIRST): Promise<boolean
   try {
     const r = await ask(city, '/city/till', { method: 'POST', body: JSON.stringify({ id }) });
     return r.ok ? (await r.json()).room : null;
+  } catch {
+    return null;
+  }
+}
+/** Which driver of a city a player means by the number of a taxi, and which one they drive themselves (`whom` in server/city.ts). is: null if they do not drive there. Null when the city does not answer. */
+export async function whom(id: string, licence: number, ago: number, city: string = FIRST): Promise<{ is: { cab: number; mum?: boolean; whom: { id: string; licence: number; deaf: boolean } | null } | null } | null> {
+  try {
+    const r = await ask(city, '/city/whom', { method: 'POST', body: JSON.stringify({ id, licence, ago }) });
+    return r.ok ? await r.json() : null;
   } catch {
     return null;
   }

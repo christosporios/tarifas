@@ -1,6 +1,8 @@
 // What is new in the game (lib/updates.ts), said once to whoever is in the city, in one line and at once, whatever they are doing: it may be that we close in five minutes.
 // The city server tells every page the moment it goes out, and again whoever comes in later (licence.js). In the queue it stands on the black screen (ui/door.js).
 // What is for one city only (city) comes just to those whom it concerns, and is said by itself: behind something newer for everybody nobody would hear of it.
+import { till } from '../ui/pay.js';
+
 export const SHOWN = 20; // seconds that it stays over the street
 const STORE = 'tarifas-updates', READ = 'tarifas-read', KEPT = 20;
 /** What this browser has under it. Null: nothing. */
@@ -23,8 +25,27 @@ const put = (key, ids, was) => {
 export const pageOf = ({ id, city, page }) => page || `/nea${city ? `?city=${city}` : ''}#${id}`;
 
 const COUNT = ['Ένας φίλος σας μετράει. Άλλοι δύο και παίρνετε πάσο.', 'Δύο φίλοι σας μετράνε. Άλλος ένας και παίρνετε πάσο.', 'Οδήγησαν και οι τρεις φίλοι σας. Το πάσο έρχεται τις επόμενες μέρες.'];
-/** What has become of the friends whom this driver has sent, as news() in lib/friends.ts has it. counted: so many count. pass: it is theirs. All three and no pass: those of the day are gone. */
-export const brought = ({ counted, pass }) => ({ id: pass ? 'friends' : 'friend', title: pass ? 'Οδήγησαν και οι τρεις φίλοι σας. Έχετε πάσο για 3 μέρες.' : COUNT[Math.min(counted, COUNT.length) - 1], page: '/filoi' });
+/** What has become of the friends whom this driver has sent, as news() in lib/friends.ts has it. counted: so many count. pass: it is theirs, for so many hours: 24, or 72 if it was earned before 28 December 2026. All three and no pass: those of the day are gone. */
+export const brought = ({ counted, pass, hours }) => ({ id: pass ? 'friends' : 'friend', title: pass ? `Οδήγησαν και οι τρεις φίλοι σας. Έχετε πάσο για ${hours > 24 ? '3 μέρες' : '24 ώρες'}.` : COUNT[Math.min(counted, COUNT.length) - 1], page: '/filoi' });
+
+/** What a driver reads who was given a pass from /admin (hand() in lib/gift.ts), or null. can: what the server says of them now. */
+export const given = ({ gift, paid, think }) => (gift && paid ? { id: 'gift', title: `Δώρο από τον Χρήστο: έχετε πάσο ως ${till(paid.until)}.${think ? ' Οι πελάτες σάς απαντούν.' : ''}`, page: '/odigos' } : null);
+/** The server says at every report that there is such a gift, until we say that it was read. ready(): nobody is in the middle of a word. look(): what the server says of them now, which starts it, or null if nobody answers. tell: shows it. read: says so. Whoever has read it already only says so again. */
+export function gifts({ ready, look, tell, read, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)) }) {
+  let busy = false, told = false;
+  return async () => {
+    if (told) return read();
+    if (busy) return;
+    busy = true;
+    try {
+      while (!ready()) await wait(300);
+      const what = given((await look()) || {});
+      if (what) (told = true), tell(what), read();
+    } finally {
+      busy = false;
+    }
+  };
+}
 
 export class Updates {
   /** show(what): the line over the street, or null. known: they have driven before. age(): for how many milliseconds the page has been open. */

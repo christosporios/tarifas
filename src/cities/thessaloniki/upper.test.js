@@ -64,7 +64,7 @@ test('what stands there by hand is drawn once, and every shape shows its front',
   const sub = (a, b) => a.map((v, k) => v - b[k]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   class Shapes {
     n = 0; wrong = [];
-    quad(a, b, c, d, n) { this.n++; const w = cross(sub(c, a), sub(d, b)); if (dot(w, n) < 0) this.wrong.push([a, n].map((p) => p.map((v) => +v.toFixed(2))).join(' | ')); return this; }
+    quad(a, b, c, d, n) { this.n++; const w = cross(sub(c, a), sub(d, b)); if (!(dot(w, n) >= 0)) this.wrong.push([a, n].map((p) => p.map((v) => +v.toFixed(2))).join(' | ')); return this; }
     part() { return this; }
     thin() { this.n++; }
     box(o, r, n) { this.n++; assert.ok(Math.abs(n[0] + r[1]) < 1e-6 && Math.abs(n[1] - r[0]) < 1e-6, `a box inside out at ${o}`); }

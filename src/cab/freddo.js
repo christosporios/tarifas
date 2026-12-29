@@ -25,7 +25,7 @@ export class Freddo extends Loose {
   constructor(game, right) {
     super(game, 1, null, right);
     this.cup = game.cabin.cup;
-    this.stand = this.cup.position.clone(); // where it stands between two sips
+    this.stand = game.cabin.stand;
     // in the space of a left hand, as everything in loose.js: the cup in the palm, the fingers around one side and the thumb around the other
     const up = V(0, 0.76, 0.65), on = V(0, 0.65, -0.76);
     this.has = frame(V(0.015, 0, 0).addScaledVector(on, 0.004).addScaledVector(up, -HELD), up, on);

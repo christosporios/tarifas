@@ -224,3 +224,19 @@ test('what has come from another device is there without pressing again, if only
   await (await b.open()).set('tarifas', state(95, 10)).bring();
   assert.deepEqual([b.money, await money(b.who!)], [95, 95], 'and what they earn from then on counts');
 });
+test('the cabs they own go along, and a page from before there was a garage does not lose them', async () => {
+  const mine = '{"cars":["prius3"],"car":"prius3","own":["wheels:gold"],"on":{}}';
+  const a = await new Browser().set('tarifas', state(80, 12)).set('tarifas-car', mine).open(), who = a.who!;
+  assert.equal((await kept(who)).items['tarifas-car'], mine);
+  const b = await new Browser(who).set('tarifas', state(10, 2)).open(); // the same driver, elsewhere
+  assert.equal(b.all.get('tarifas-car'), mine);
+  // as an old page leaves it: it has heard of the item and kept nothing of it, and has not said how many it knows
+  const { n, ...mark } = JSON.parse(b.all.get('tarifas-save')!);
+  assert.ok(n > 0);
+  b.set('tarifas-save', JSON.stringify(mark)).set('tarifas-car', null).line = false;
+  await b.open(), assert.equal((await kept(who)).items['tarifas-car'], mine); // the answer never came
+  b.line = true;
+  await b.open(), assert.deepEqual([b.all.get('tarifas-car'), (await kept(who)).items['tarifas-car'], b.money], [mine, mine, 80]);
+  await b.set('tarifas', state(0, 0)).set('tarifas-car', null).bring();
+  assert.equal((await kept(who)).items['tarifas-car'], undefined, 'a new game is without it');
+});

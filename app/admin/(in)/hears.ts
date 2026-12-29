@@ -1,7 +1,7 @@
 // Which channel of which city's wireless the bar at the foot plays (listen.tsx), for buttons elsewhere on the page that switch it on or off.
 import { useSyncExternalStore } from 'react';
 
-export type N = 1 | 2;
+export type N = 1 | 2 | 3;
 const ASK = 'hear', key = (city: string, n: N) => (city ? `${city} ${n}` : '');
 let now = ''; // the city and the channel, or nothing while it is off
 const all = new Set<() => void>(), join = (f: () => void) => (all.add(f), () => void all.delete(f));

@@ -1,6 +1,6 @@
 import { box, disc } from './carbody.js';
-// the star of light in the tail lamps
-const star = (x, y, r) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 3, q = i % 2 ? r * 0.42 : r; return [x + Math.cos(a) * q * 1.25, y - r * 0.15 + Math.sin(a) * q]; });
+// the star of light in the tail lamps, with five points like the badge
+const star = (x, y, r) => Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.52 : r; return [x + Math.cos(a) * q * 1.25, y - r * 0.08 + Math.sin(a) * q]; });
 export default {
   id: 'e214', name: 'Mercedes E-Class W214', years: '2023–2026', make: 'MERCEDES', color: 0xb4b8bd, taxi: 0xf3c012,
   length: 4.949, width: 1.88, height: 1.468, axle: [0.85, 3.811], track: [1.634, 1.648], arch: 0.4,

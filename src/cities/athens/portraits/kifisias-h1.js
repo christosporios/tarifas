@@ -18,7 +18,7 @@ function marble(g, w, h) {
   (g.fillStyle = 'rgba(60,50,45,.25)'), g.fillRect(0, h - 3, w, 3);
 }
 function sign(g, w, h) {
-  ground(g, w, h, '#c4122f'); g.save(), g.translate(w / 2, h * 0.53), g.scale(1, 1.35), says(g, 'ΚΩΤΣΟΒΟΛΟΣ', 0, 0, w * 0.9, 'plain', h * 0.62, '#f6f3f1', 900), g.restore();
+  ground(g, w, h, '#c4122f'); g.save(), g.translate(w / 2, h * 0.53), g.scale(1, 1.35), says(g, 'ΚΩΤΟΒΟΛΟΣ', 0, 0, w * 0.9, 'plain', h * 0.62, '#f6f3f1', 900), g.restore();
 }
 function strip(g, w, h) { // its line of small print cannot be read
   ground(g, w, h, '#b3132c'); const r = dice(5); (g.fillStyle = 'rgba(245,235,235,.8)'); for (let x = w * 0.06; x < w * 0.93;) { const a = 6 + 20 * r(); g.fillRect(x, h * 0.4, a, h * 0.24), (x += a + 5); }

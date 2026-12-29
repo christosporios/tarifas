@@ -5,7 +5,8 @@ import { built } from '@/lib/city';
 import { moment } from '@/lib/crowd';
 import { RATE, total, type Day } from '@/lib/money';
 import { testing } from '@/lib/pay';
-import { type Kind, PASS, kind, played, rate, sorts } from '@/lib/sold';
+import { onSale } from '@/lib/prices';
+import { type Kind, kind, played, rate, sorts } from '@/lib/sold';
 import { answered } from '@/lib/stats';
 import { Columns, Flow, Key, type Mark, Strip } from '../charts';
 import { Back, Head } from '../head';
@@ -15,7 +16,7 @@ import { PASSES } from '../words';
 
 export const metadata: Metadata = { title: 'Έσοδα και κέρδος' };
 const ROWS = 14, HOUR = 3600e3; // so many days have a row of their own where every payment is a mark
-const COSTS = [['vat', 'ΦΠΑ'], ['stripe', 'Stripe'], ['claude', 'Claude'], ['voice', 'Φωνή'], ['server', 'Διακομιστής']] as const, TAKES: Record<(typeof COSTS)[number][0], string> = { vat: 'ο ΦΠΑ', stripe: 'η Stripe', claude: 'η Claude', voice: 'η φωνή', server: 'ο διακομιστής' };
+const COSTS = [['vat', 'ΦΠΑ'], ['stripe', 'Stripe'], ['claude', 'Claude'], ['voice', 'Φωνή'], ['server', 'Διακομιστής'], ['refunds', 'Επιστροφές']] as const, TAKES: Record<(typeof COSTS)[number][0], string> = { vat: 'ο ΦΠΑ', stripe: 'η Stripe', claude: 'η Claude', voice: 'η φωνή', server: 'ο διακομιστής', refunds: 'οι επιστροφές' };
 const COLOR: Record<Kind, string> = { short: 'var(--p7)', long: 'var(--p30)', deal: 'var(--p30)', fine: 'var(--pfine)' }, BEFORE = ['Καθόλου', 'Ως 10 λεπτά', '10 λεπτά ως 2 ώρες', 'Πάνω από 2 ώρες'];
 const percent = (v: number) => `${n1(v * 100)}%`, times = (n: number) => (n === 1 ? '1 αγορά' : `${n1(n)} αγορές`), hours = (h: number) => (h < 1 ? `${n1(Math.round(h * 60))} λεπτά` : `${n1(Math.round(h))} ώρες`);
 
@@ -30,15 +31,15 @@ const Row = ({ d, name }: { d: Day; name: string }) => (
 /** What the players paid and what is left of it: where it goes, what sells, when they buy, and whether a queue makes them. */
 export default async function Page({ searchParams }: PageProps<'/admin/money'>) {
   await requireReader();
-  const days = pick((await searchParams).days, SPANS, 14), now = Date.now(), [cash, today, list, spans, who, came] = await Promise.all([earned(days), answered(), sales(days), waits(days), payers(days), arrived(days)]);
+  const days = pick((await searchParams).days, SPANS, 14), now = Date.now(), [prices, cash, today, list, spans, who, came] = await Promise.all([onSale(), earned(days), answered(), sales(days), waits(days), payers(days), arrived(days)]);
   const sum = total(cash.list), known = cash.list.filter((d) => cash.since && d.day >= cash.since), of = (d: Day, n: number) => (cash.since && d.day >= cash.since ? Math.round(n * 100) / 100 : null), most = [...COSTS].sort((a, b) => sum[b[0]] - sum[a[0]])[0][0];
-  const sold = sorts(list), best = Math.max(...sold.map((s) => s.paid), 0.01), hourly = days === 1, names = along(cash.list), starts = [...new Set(cash.list.map((d) => d.day.slice(0, 10)))].map((d) => moment(`${d} 00:00`)!), r = rate(list, spans, hourly ? now - 24 * HOUR : starts[0], now), bins = played(list), top = Math.max(...bins, 1);
+  const sold = sorts(list, prices.now), best = Math.max(...sold.map((s) => s.paid), 0.01), hourly = days === 1, names = along(cash.list), starts = [...new Set(cash.list.map((d) => d.day.slice(0, 10)))].map((d) => moment(`${d} 00:00`)!), r = rate(list, spans, hourly ? now - 24 * HOUR : starts[0], now), bins = played(list), top = Math.max(...bins, 1);
   const strip = starts.slice(-ROWS).map((from, i, shown) => {
     const to = Math.min(from + 24 * HOUR, now);
     return {
       name: at(from + 12 * HOUR, { weekday: 'short', day: 'numeric' }), today: i === shown.length - 1,
       bands: spans.flatMap(([a, b]): [number, number][] => (a < to && b > from ? [[(Math.max(a, from) - from) / HOUR, (Math.min(b, to) - from) / HOUR]] : [])),
-      marks: list.filter((b) => b.at >= from && b.at < to).map((b): Mark => { const k = kind(b); return { t: (b.at - from) / HOUR, kind: k || 'old', say: `${at(b.at, CLOCK)}, ${cents(b.cents / 100)}, ${k ? PASSES[k] : 'παλιότερο πάσο'}` }; }),
+      marks: list.filter((b) => b.at >= from && b.at < to).map((b): Mark => { const k = kind(b, prices.now); return { t: (b.at - from) / HOUR, kind: k || 'old', say: `${at(b.at, CLOCK)}, ${cents(b.cents / 100)}, ${k ? PASSES[k] : 'παλιότερο πάσο'}` }; }),
     };
   });
   const inQueue = r.queue.n, all = r.queue.n + r.free.n, more = r.queue.each !== null && r.free.each ? r.queue.each / r.free.each : null;
@@ -51,7 +52,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/money'>) 
       {testing() && <p className="note bad">Η Stripe έχει δοκιμαστικό κλειδί: τα έσοδα δεν είναι αληθινά.</p>}
       <div className="board">
         <div className="tiles t4">
-          <Link className="tile" href="/admin/money/sales"><span>Έσοδα</span><b>{cents(sum.paid)}</b><small>{sum.sold === 1 ? '1 πληρωμή' : `${n1(sum.sold)} πληρωμές`}{sum.sold > 0 && ` · ${cents(sum.paid / sum.sold)} η καθεμία`}</small></Link>
+          <Link className="tile" href="/admin/money/sales"><span>Έσοδα</span><b>{cents(sum.paid)}</b><small>{sum.sold === 1 ? '1 πληρωμή' : `${n1(sum.sold)} πληρωμές`}{list.length > 0 && ` · ${cents(list.reduce((n, b) => n + b.cents - b.back, 0) / 100 / list.length)} η καθεμία`}</small></Link>
           <div className="tile"><span>Κέρδος, περίπου</span><b className={sum.profit < 0 ? 'bad' : 'good'}>{cents(sum.profit)}</b><small>{sum.paid > 0 ? `${percent(sum.profit / sum.paid)} των εσόδων` : `σε ${hourly ? span(1) : known.length === 1 ? '1 μέρα' : `${known.length} μέρες`}`}</small></div>
           <div className="tile"><span>Πλήρωσαν</span><b>{came.now.players ? percent(who.players / came.now.players) : '–'}</b><small>{n1(who.players)} από {n1(came.now.players)} παίκτες</small></div>
           <div className="tile"><span>Μια απάντηση πελάτη κοστίζει</span><b>{today.each === null ? '–' : `${n1((today.each * 100) / RATE)} λεπτά`}</b><small>{n1(today.answers)} απαντήσεις σήμερα</small></div>
@@ -67,12 +68,12 @@ export default async function Page({ searchParams }: PageProps<'/admin/money'>) 
           <header><h2>Τι πουλάει</h2><Link className="onward right" href="/admin/money/sales">Όλες οι αγορές →</Link></header>
           {sold.length ? <table className="bars">
             <thead><tr><th>Πάσο</th><th /><th className="n">Αγορές</th><th className="n">Έσοδα</th></tr></thead>
-            <tbody>{sold.map((s) => <tr key={s.kind || 'old'}><td>{s.kind ? PASSES[s.kind] : 'Παλιότερα πάσα'}{s.kind && <><br /><span className="soft small">{cents(PASS[s.kind].cents / 100)}</span></>}</td><td><i className="meter" style={{ width: `${(s.paid / best) * 100}%`, background: s.kind ? COLOR[s.kind] : 'var(--pale)' }} /></td><td className="n">{n1(s.n)}</td><td className="n"><b>{cents(s.paid)}</b></td></tr>)}</tbody>
+            <tbody>{sold.map((s) => <tr key={s.kind || 'old'}><td>{s.kind ? PASSES[s.kind] : 'Παλιότερα πάσα'}{s.kind && <><br /><span className="soft small">{cents(prices.now[s.kind] / 100)}</span></>}</td><td><i className="meter" style={{ width: `${(s.paid / best) * 100}%`, background: s.kind ? COLOR[s.kind] : 'var(--pale)' }} /></td><td className="n">{n1(s.n)}</td><td className="n"><b>{cents(s.paid)}</b></td></tr>)}</tbody>
           </table> : <p className="soft">Καμία αγορά σε αυτό το διάστημα.</p>}
           <p className="under">{who.ever ? `Από τους ${n1(who.ever)} που έχουν πληρώσει ως τώρα, ${who.again === 1 ? 'ένας πλήρωσε' : `${n1(who.again)} πλήρωσαν`} πάνω από μία φορά.` : 'Κανείς δεν έχει πληρώσει ακόμα.'}</p>
         </section>
         <section>
-          <header><h2>Έσοδα και κέρδος {hourly ? 'ανά ώρα' : 'την ημέρα'}</h2><span className="soft">το κέρδος χωρίς ΦΠΑ, Stripe, Claude, φωνή και διακομιστή</span></header>
+          <header><h2>Έσοδα και κέρδος {hourly ? 'ανά ώρα' : 'την ημέρα'}</h2><span className="soft">το κέρδος χωρίς ΦΠΑ, Stripe, Claude, φωνή, διακομιστή και επιστροφές</span></header>
           <Key of={[['Έσοδα', 'var(--data)'], ['Κέρδος', 'var(--ok)'], ['Ζημιά', 'var(--bad)']]} />
           <Columns tall={230} wide={20} side colors={['var(--data)', 'var(--ok)']} unit={euro} top={(v) => n1(Math.round(v))} tops={[cash.list.length - 1]} lines={5} ends={names.ends}
             data={cash.list.map((d, i) => ({ at: names.at[i], n: [of(d, d.paid), of(d, d.profit)], more: cash.since && d.day >= cash.since ? `${d.profit < 0 ? 'Ζημιά' : 'Κέρδος'} ${cents(Math.abs(d.profit))}, ${d.sold === 1 ? '1 πληρωμή' : `${d.sold} πληρωμές`}` : undefined }))} />
@@ -102,6 +103,8 @@ export default async function Page({ searchParams }: PageProps<'/admin/money'>) 
             <tbody>{cash.list.map((d, i) => known.includes(d) && <Row key={d.day} d={d} name={names.at[i]} />).reverse()}</tbody>
             {known.length > 1 && <tfoot><Row d={sum} name="Σύνολο" /></tfoot>}
           </table></div>
+          {sum.undone > 0 && <p className="under">{sum.undone === 1 ? 'Από 1 πληρωμή' : `Από ${n1(sum.undone)} πληρωμές`} γύρισαν πίσω {cents(sum.back - sum.less)}, που δεν μετράνε στα έσοδα. Στις επιστροφές είναι τα {cents(sum.refunds)} που κράτησε η Stripe από αυτές και δεν τα δίνει πίσω. Μετράνε την {hourly ? 'ώρα' : 'ημέρα'} της πληρωμής. Όσα κόστισαν οι απαντήσεις αυτών των παικτών είναι ήδη στην Claude και στη φωνή.</p>}
+          {sum.less > 0 && <p className="under">Άλλα {cents(sum.less)} γύρισαν σε παίκτες που κράτησαν το πάσο τους, επειδή έπεσε η τιμή του. Ούτε αυτά μετράνε στα έσοδα.</p>}
           <p className="under">{hourly && 'Πόσο κοστίζουν η Claude και η φωνή το ξέρουμε μόνο ανά ημέρα: εδώ μοιράζεται στις ώρες όπως οι απαντήσεις των πελατών. '}Σήμερα οι πελάτες άκουσαν {n1(today.answers)} απαντήσεις.{today.friends > 0 && ` Οι ${n1(today.friends)} ήταν με δωρεάν κωδικό.`}{today.own > 0 && ` Άλλες ${n1(today.own)} άκουσαν με δικά τους κλειδιά, χωρίς κόστος για εμάς.`}</p>
         </section>
       </div>

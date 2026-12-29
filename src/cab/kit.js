@@ -310,9 +310,10 @@ export async function compiled({ renderer, cab }, cabin, parts) {
 // the trim band and the buttons wear one shader
 const FIGURE = `
         if (vMore.z > 0.) {
-          float w = texture2D(tNoise, vec2(vOP.z * .55, vOP.y * 2.6)).r, k = texture2D(tNoise, vec2(vOP.z * 1.3 + .3, vOP.y * 9.)).g;
-          float ring = .5 + .5 * sin((vOP.y * 420. + w * 46.) + k * 5.);
-          diffuseColor.rgb *= mix(vec3(.42, .36, .32), vec3(1.7, 1.45, 1.2), ring * .7 + k * .35) * (.8 + .5 * w);
+          vec2 gL = gW.y > .5 ? vOP.xz : vOP.zy; // along the grain and across it: on what lies flat, up is the same everywhere
+          float w = texture2D(tNoise, vec2(gL.x * .55, gL.y * 2.6)).r, k = texture2D(tNoise, vec2(gL.x * 1.3 + .3, gL.y * 9.)).g;
+          float ring = .5 + .5 * sin((gL.y * 420. + w * 46.) + k * 5.);
+          diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.42, .36, .32), vec3(1.7, 1.45, 1.2), ring * .7 + k * .35) * (.8 + .5 * w), vMore.z);
         }`;
 const FINEST = 0.01; // metres: no grain repeats sooner
 /** Where the parts are that are drawn together though each moves on its own (joined.js), from 1 on. on: whether it is done here at all. */

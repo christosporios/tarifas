@@ -43,7 +43,7 @@ export function where(headers: Headers) {
   return sign('ip' + new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Athens' }) + home(ip)).slice(0, 16);
 }
 
-const HOURLY = /^(open$|friends:)/;
+const HOURLY = /^(open$|friends:|mates:)/;
 /** Adds to today's counts. What nothing else in the database has the time of is counted by the hour as well, as hour:19:open, for the last 24 hours in /admin (lib/period.ts). */
 export async function count(entries: Record<string, number>) {
   const some = Object.entries(entries).filter(([, n]) => n > 0).map(([key, n]) => ({ day: today as never, key, n: Math.round(n) }));
@@ -72,15 +72,19 @@ const POTS = { taste: TASTE, tutorial: HOSTED, trying: HOSTED }; // trying: the 
 /** Which of the two somebody new has. */
 export type Free = keyof typeof POTS;
 const tasted = (kind: Kind, as: Free) => (kind in POTS[as] ? POTS[as][kind as keyof typeof TASTE] : null);
-/** Where the answers of one pass are counted. day: when it was made. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. once: but not those of one that friends have brought (lib/friends.ts): it is for three days, and what it costs is known. */
+/** Where the answers of one pass are counted. day: when it was made. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. once: but not those of one that friends have brought (lib/friends.ts): it is for a day or a few, and what it costs is known. */
 export type Pot = { id: string; day: string; free: boolean; once?: true };
-/** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good. at: when the books said so. */
-export type Paid = { id: string; code: string | null; until: number; fine?: number; free: boolean; pots: Pot[]; at: number };
+/** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good. at: when the books said so.
+    talk: until when passengers answer, if that is not for all of it: 0 with nothing but codes that only lead past the queue. Those have no pot. */
+export type Paid = { id: string; code: string | null; until: number; talk?: number; fine?: number; free: boolean; pots: Pot[]; at: number };
 /** What a pass is good for, in shares of one player for a day: one that was paid for 20 altogether, a free one 10 every day, and one that friends have brought 10 altogether. Whoever has one can always play, so nobody is meant to get there:
     3000 answers are a whole day of talking without a break. It is for a program that talks, or a pass that is passed around. What is counted is what they had, so a change here is for the passes that were sold before it as well. */
 const share = (kind: Kind, free: boolean) => LIMITS[kind][0] * (free ? 10 : 20);
 /** How many answers there are for one that was paid for, and in a day for one that was given. */
 export const PAYING = share('turn', false), GIVEN = share('turn', true);
+
+/** The same pass, if passengers answer for it. Whoever only gets past the queue talks as somebody without one. */
+export const heard = (paid: Paid | null) => (paid?.pots.length ? paid : null);
 
 /** Where the next answer is counted, under which day, and how many there may be: in the first of their passes that has some left, or else the last. */
 async function purse(paid: Paid, kind: Kind) {
@@ -93,6 +97,7 @@ async function purse(paid: Paid, kind: Kind) {
 /** Counts one more. 'you': this player has had enough. 'off': passengers only talk to those with a pass or keys of their own. What is refused is not counted. A ride is written down for anybody.
     own: with keys of their own they may go on for ten times as long. paid: their pass, which has a share of its own. taste: without either of them, how many answers there are in a day for all who are new. as: from which of their passengers. */
 export async function limited(kind: Kind, player: string, headers: Headers, { own = false, paid = null, taste = 0, as = 'taste' }: { own?: boolean; paid?: Paid | null; taste?: number; as?: Free }): Promise<'you' | 'off' | null> {
+  paid = heard(paid);
   const some = !own && !paid && taste ? tasted(kind, as) : null;
   if (!own && !paid && !some && kind !== 'ride') return 'off';
   const [one, address] = some || LIMITS[kind].map((n) => (own || paid ? n * 10 : n)), what = own ? `own-${kind}` : paid ? `paid-${kind}` : some ? `${as}-${kind}` : kind;
@@ -134,6 +139,7 @@ export async function ranDry(account: 'claude' | 'voice', now = Date.now()) {
 }
 /** Why somebody cannot talk now, if that is so, without counting: they have used up their pass, an account of ours is empty, or they have no pass. */
 export async function closed(paid: Paid | null): Promise<'you' | 'dry' | 'off' | null> {
+  paid = heard(paid);
   const pot = paid && (await purse(paid, 'turn'));
   const [r] = await rows<{ pass: number | null; dry: number | null }>(sql`
     select (select n from usage where day = ${pot ? pot.day : sql`null`} and key = ${pot && pot.key}) as pass, (select max(n) from usage where day >= ${today} - 1 and key like 'dry:%') as dry`);
@@ -141,8 +147,8 @@ export async function closed(paid: Paid | null): Promise<'you' | 'dry' | 'off' |
   return empty(r.dry) || 'off';
 }
 const empty = (since: number | null) => (Date.now() / 60e3 - (since || 0) < REST ? 'dry' : null);
-/** Too much from one address in a day to be people: shifts, new players on their way to the city, letters of notes, visits to the till, tills opened there, codes that do not exist, stories that we pass on to be written down, copies of all that we have about somebody, programs that want to be let into /admin or register for it (lib/connect.ts), likes, and looks at «Η καριέρα σας». */
-const CROWD = { start: 3000, join: 3000, log: 8e6, keys: 60, pay: 3000, till: 150, code: 150, hear: 3000, connect: 200, register: 30, copy: 60, like: 3000, career: 3000 };
+/** Too much from one address in a day to be people: shifts, new players on their way to the city, letters of notes, visits to the till, tills opened there, codes that do not exist, stories that we pass on to be written down, copies of all that we have about somebody, programs that want to be let into /admin or register for it (lib/connect.ts), likes, looks at «Η καριέρα σας», and requests to be friends. */
+const CROWD = { start: 3000, join: 3000, log: 8e6, keys: 60, pay: 3000, till: 150, code: 150, hear: 3000, connect: 200, register: 30, copy: 60, like: 3000, career: 3000, mates: 600 };
 export async function crowded(headers: Headers, what: keyof typeof CROWD = 'start', n = 1) {
   const [r] = await rows<{ n: number }>(sql`insert into usage (day, key, n) values (${today}, ${`ip:${where(headers)}:${what}`}, ${n}) on conflict (day, key) do update set n = usage.n + excluded.n returning n`);
   return r.n > CROWD[what];

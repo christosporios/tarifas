@@ -14,7 +14,7 @@ const file = fs.readFileSync(new URL('../cities/athens/poles.bin', import.meta.u
 test('the poles belong to the map as it is: if not, run tools/poles.mjs again', () => {
   const list = new Int16Array(buf);
   assert.ok(Buffer.from(Int16Array.from(rows(nav, stand).flatMap(packed)).buffer).equals(file), 'run node tools/poles.mjs');
-  assert.ok(wood.length > 40000 && wood.length < 60000, `${wood.length}`);
+  assert.ok(wood.length > 50000 && wood.length < 75000, `${wood.length}`);
   assert.equal(wood.filter(({ x, z }) => Math.hypot(x, z) < 1000 || [KOLONAKI, PLAKA].includes(quarter(x, z))).length, 0, 'none where the cables lie under the street');
   const own = [...squares(list)].flatMap(([k, row]) => [...read(Int16Array.from(row).buffer).values()].flat().filter((p) => p.r && block(p.x, p.z) === k));
   assert.equal(own.length, wood.length, 'each in the square that it stands in, once');

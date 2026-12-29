@@ -113,9 +113,11 @@ restore() {
   sql tarifas-db-1 -d tarifas_new <<< "select '$day: ' || (select count(*) from players) || ' players, ' || (select count(*) from passes) || ' passes, the last shift at ' || (select max(started_at) from sessions)"
 
   doing='changing one for the other: see which of tarifas, tarifas_new and tarifas_before there are'
-  mapfile -t names < <(docker ps --format '{{.Names}}' | grep -E '^tarifas-(web|city)-(blue|green)-1$')
+  # all that holds the database open: every web server and city here, and the door for the cities on other machines (`gate-db`), which come back by themselves once it opens again
+  mapfile -t names < <(docker ps --format '{{.Names}}' | { grep -E '^tarifas-((web|city|city-[a-z]+)-(blue|green)|gate-db)-[0-9]+$' || true; })
   stopped=("${names[@]}")
   [ ${#names[@]} = 0 ] || docker stop "${names[@]}" > /dev/null
+  sql tarifas-db-1 -d postgres <<< "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('tarifas', 'tarifas_new', 'tarifas_before')" > /dev/null # whoever is left, like somebody with psql
   sql tarifas-db-1 -d postgres <<< 'drop database if exists tarifas_before'
   sql tarifas-db-1 -d postgres <<< 'alter database tarifas rename to tarifas_before'
   sql tarifas-db-1 -d postgres <<< 'alter database tarifas_new rename to tarifas'
@@ -124,6 +126,7 @@ restore() {
   web=$(printf '%s\n' "${names[@]}" | sed -n '/-web-/{p;q}')
   [ -z "$web" ] || docker exec "$web" node tools/db.mjs # what has changed in the database since that copy was made
   echo 'done. What was there before is tarifas_before, until the next time'
+  if [ -s "${SRV:-/srv}/far" ]; then echo "Now start these cities again, each on its own machine, because they still know the players of before: $(cut -d' ' -f1 "${SRV:-/srv}/far" | tr '\n' ' ')"; fi
 }
 
 case ${1:-} in

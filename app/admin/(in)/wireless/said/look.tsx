@@ -22,13 +22,13 @@ export function Look({ look, kinds }: { look: Asked; kinds: [key: string, name: 
   );
 }
 
-/** The hours that are kept, as high as so much was said: a press goes there. since: when the first piece of it began, each is so many milliseconds long. two: how many of the lines were said on the second channel, which stand on top of the others. look: what is shown now, and so what these are counts of. */
-export function Tape({ since, each, lines, two, look }: { since: number; each: number; lines: number[]; two: number[]; look: Asked }) {
+/** The hours that are kept, as high as so much was said: a press goes there. since: when the first piece of it began, each is so many milliseconds long. two, three: how many of the lines were said on the second channel and on the third, which stand on top of the others. look: what is shown now, and so what these are counts of. */
+export function Tape({ since, each, lines, two, three, look }: { since: number; each: number; lines: number[]; two: number[]; three: number[]; look: Asked }) {
   const router = useRouter(), [over, point] = useState<number | null>(null), [busy, go] = useTransition(), n = lines.length, top = Math.max(...lines, 1), then = +look.at ? Math.floor((+look.at - since) / each) : -1;
   const spot = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n))); };
   const open = (i: number) => go(() => router.push(to({ ...look, at: i === n - 1 ? 0 : since + i * each }), { scroll: false })), from = (i: number) => since + i * each, hour = (i: number) => say(from(i), CLOCK);
-  const says = (i: number) => (i === n - 1 ? 'Τώρα' : `${say(from(i), { weekday: 'long', ...CLOCK })} · ${lines[i] === 1 ? '1 γραμμή' : `${n1(lines[i])} γραμμές`}${two[i] && two[i] < lines[i] ? `, ${n1(two[i])} στο 2` : ''}`), shape = (list: [number, number][]) => list.map(([v, i]) => (v ? `M${i + 0.12} 40v-${(2 + (v / top) * 38).toFixed(1)}h.76V40z` : '')).join('');
-  const above = two.map((v, i) => (v ? `M${i + 0.12} ${(38 - (lines[i] / top) * 38).toFixed(1)}h.76v${((v / top) * 38 + (v === lines[i] ? 2 : 0)).toFixed(1)}h-.76z` : '')).join('');
+  const says = (i: number) => (i === n - 1 ? 'Τώρα' : `${say(from(i), { weekday: 'long', ...CLOCK })} · ${lines[i] === 1 ? '1 γραμμή' : `${n1(lines[i])} γραμμές`}${[two, three].map((l, k) => (l[i] && l[i] < lines[i] ? `, ${n1(l[i])} στο ${k + 2}` : '')).join('')}`), shape = (list: [number, number][]) => list.map(([v, i]) => (v ? `M${i + 0.12} 40v-${(2 + (v / top) * 38).toFixed(1)}h.76V40z` : '')).join('');
+  const above = two.map((v, i) => v + three[i]).map((v, i) => (v ? `M${i + 0.12} ${(38 - (lines[i] / top) * 38).toFixed(1)}h.76v${((v / top) * 38 + (v === lines[i] ? 2 : 0)).toFixed(1)}h-.76z` : '')).join('');
   const at = over ?? (then >= 0 ? then : n - 1), ends = lines.flatMap((_, i) => (/^(00|06|12|18):00$/.test(hour(i)) ? [i] : []));
   return (
     <div

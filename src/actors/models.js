@@ -164,9 +164,9 @@ const SEATS_GLSL = /* glsl */ `
   }`;
 
 const f = (v) => v.toFixed(3);
-/** SIGNS: rows and width of the picture with all that is written on cars. */
-export function coat(mats, sign, SIGNS) {
-  return mats.lit('carmodel', new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.85 }), (s) => {
+/** SIGNS: rows and width of the picture with all that is written on cars. more: what is still done to the shader for those who have been to the garage (finery.js). */
+export function coat(mats, sign, SIGNS, more) {
+  return mats.lit(more ? 'carfinery' : 'carmodel', new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.85 }), (s) => {
     s.uniforms.tSign = { value: sign }; s.uniforms.uTall = U.tall;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
@@ -267,5 +267,6 @@ export function coat(mats, sign, SIGNS) {
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat; if (vSurf.z > ${KIND.glass - 0.5} && vSurf.z < ${KIND.glass + 0.5}) material.clearcoatRoughness = .05; ${RUBBER}`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fE;');
     s.grainLess = '1. - .9 * vSurf.x';
+    more?.(s);
   }, { relief: [PEEL, 0.3, 0.05, 0.25], moves: true });
 }

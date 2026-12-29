@@ -23,3 +23,9 @@ export function tend(c, rows) {
 export const settle = (c) => void (c.mapped &&= c.mapped.filter((s) => c.shops.includes(s) || c.twins.includes(s)));
 /** Whether a house has one of them in its walls, or had one of the map that is another's now. */
 export const touches = (c, ring) => !!c.touched?.some(([x, z, d]) => ring.some((a, i) => beside([x, z], a, ring[(i + 1) % ring.length]) < d));
+const FRONT = 1, SOLD = 2; // the sort of a wall on a street, and how much is sold there: shop by shop (trade.js)
+/** Makes fronts of the walls that have one of them. The map calls those of pedestrian streets open sides, as no car drives by, and knows of nothing sold there: the signs would hang over the windows of flats.
+    ring: the corners of a house, [x, z, sort of the wall that begins there, how much is sold before it]. What comes back is for `turn`. */
+export const open = (c, ring) => ring.filter((a, i) => a[2] && c.touched.some(([x, z, d]) => d < 0.5 && beside([x, z], a, ring[(i + 1) % ring.length]) < d)).map((a) => { const was = [a[2], a[3]]; (a[2] = FRONT), (a[3] ||= SOLD); return [a, was]; });
+/** Those walls as they were, and at the next call as `open` left them. */
+export const turn = (opened) => opened.forEach((o) => { const [a, was] = o; (o[1] = [a[2], a[3]]), ([a[2], a[3]] = was); });

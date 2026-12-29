@@ -45,6 +45,14 @@ test('they are the same for everybody, and keep away from each other and from st
   assert.ok(kept > 0, 'the rule keeps nothing away');
 });
 
+test('none stands on an island between two roads', () => {
+  // beside Βουλιαγμένης, Γεωργίου Παπανικολάου and Ποσειδώνος, where some did
+  for (const [x, z] of [[2006, 11379], [2526, 609], [-757, 9825]]) {
+    const { c } = piece(`${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`);
+    assert.ok(c.bins.every(([X, Z]) => Math.hypot(c.ox + X - x, c.oz + Z - z) > 4), `a bin at ${x}, ${z}`);
+  }
+});
+
 test('as much of it as in the photographs: bins every now and then, few kerbs yellow, weeds in some streets', () => {
   let cars = 0, now = 0, long = 0, paint = 0, tiles = 0, less = 0;
   for (const { c, was } of some) {

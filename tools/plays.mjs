@@ -1,4 +1,4 @@
-// Plays the built game by itself, some rides in each city, as fast as it goes:  NEXT_PUBLIC_DEBUG=1 npm run build && CHROME=... node tools/plays.mjs [both | athens | thessaloniki] [seconds for each game]
+// Plays the built game by itself, some rides in each city, as fast as it goes:  NEXT_PUBLIC_DEBUG=1 npm run build && CHROME=... node tools/plays.mjs [both | athens | thessaloniki | patra] [seconds for each game]
 // tools/opens.mjs only sees whether the cab drives off. On 28 December 2026 every picture stopped for whoever had driven until the dispatcher spoke of the metro strike: two features had the same name for something, and no test had let time go on.
 // So here is somebody who knows no fear: they fetch passengers, bring them along the way that is given, answer or do not, buy, run into things, press every key there is, and it gets night and day meanwhile. Nothing may go wrong in the page.
 // No picture is drawn and no city server asked (?alone), and what is heard is over at once: a ride takes some seconds. What only a picture or another player can break, this does not find.

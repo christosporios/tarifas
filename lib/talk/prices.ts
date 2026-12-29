@@ -1,6 +1,6 @@
 // What Claude costs. Not in lib/money.ts, because the city server needs it too, and that file brings the whole till with it.
 
-/** Dollars per million tokens. claude is Opus 5.6, sonnet is Sonnet 5.6 (only tried so far), haiku is Haiku 5.5; write and keep are what goes into the cache, for five minutes or for an hour, and read is what comes out of it. */
+/** Dollars per million tokens. claude is Opus 5.6, sonnet is Sonnet 5.5 and 5.6 (lib/writer.ts), haiku is Haiku 5.5; write and keep are what goes into the cache, for five minutes or for an hour, and read is what comes out of it. */
 export const PRICE = {
   'claude-in': 4, 'claude-write': 5, 'claude-keep': 8, 'claude-read': 0.2, 'claude-out': 20,
   'sonnet-in': 2, 'sonnet-write': 2.5, 'sonnet-keep': 4, 'sonnet-read': 0.1, 'sonnet-out': 10,

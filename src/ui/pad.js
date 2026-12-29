@@ -54,6 +54,7 @@ export class Pad {
   gas = 0;
   brake = 0;
   steer = 0;
+  clutch = null; // how far that pedal is down. null: there is none that we know
   look = null; // [x, y] of the right stick, unless it is at rest
   on = false; // it is what the driver has touched last: the page speaks of its buttons, and not of keys
   names = XBOX;
@@ -99,13 +100,13 @@ export class Pad {
     for (const p of all) {
       const down = p.buttons.map((b) => b.pressed), was = this.was.get(p.index), fresh = down.map((d, i) => d && (was ? !was[i] : this.index === undefined)), main = p.index === this.index;
       const { up, down: low, ...has } = this.wheels.of(p, main), gears = [up, low, ...[...STICK, ...PEDALS, 'horn'].map((k) => has[k])].map((b) => b?.button);
-      // a stick or pedals of their own, beside the wheel, do not take the wheel's place. And whoever has a wheel may begin with the gas
-      if (!main && (fresh.some((d, i) => d && (this.index === undefined || !gears.includes(i))) || (this.index === undefined && this.wheels.of(p, true).gas && this.wheels.down(p, this.wheels.of(p, true).gas) > PUSHED))) this.take(p);
+      // a stick or pedals of their own, beside the wheel, do not take the wheel's place. And whoever has a wheel may begin with the gas, or with the clutch
+      if (!main && (fresh.some((d, i) => d && (this.index === undefined || !gears.includes(i))) || (this.index === undefined && ['gas', 'clutch'].some((k) => this.wheels.of(p, true)[k] && this.wheels.down(p, this.wheels.of(p, true)[k]) > PUSHED)))) this.take(p);
       if (this.hand && !page()) for (const [b, code] of [[up, 'Period'], [low, 'Comma']]) if (b && was && fresh[b.button]) this.used(), this.send('keydown', code), this.send('keyup', code);
       this.was.set(p.index, down);
     }
     const p = all.find((p) => p.index === this.index);
-    if (!p) return this.rest(), (this.index = undefined), all.length > 0;
+    if (!p) return this.rest(), (this.index = undefined), (this.clutch = null), all.length > 0;
     this.read(p, now, dt, all);
     return true;
   }
@@ -141,7 +142,7 @@ export class Pad {
       if (b) return { p, button: b.button };
     }
   }
-  /** They show us which pedal or button is which. what: 'gas', 'brake', 'up', 'down', 'horn', or a place of the stick. done(is): what it was. null: they do not want to any more. */
+  /** They show us which pedal or button is which. what: 'gas', 'brake', 'clutch', 'up', 'down', 'horn', or a place of the stick. done(is): what it was. null: they do not want to any more. */
   learn(what, done) {
     this.rest();
     this.watch = what && { what, done, is: new Watch(what) };
@@ -171,7 +172,7 @@ export class Pad {
       const b = this.wheels.of(p, p === main)[name];
       if (b) (own = true), (far = Math.max(far, this.wheels.down(p, b)));
     }
-    return own ? far : trigger(main.buttons[i]);
+    return own ? far : i === undefined ? null : trigger(main.buttons[i]);
   }
   /** Which gear the stick is in. */
   leverAt(main, all) {
@@ -184,16 +185,20 @@ export class Pad {
   /** What is pressed at this moment, by the names that `learn` has for it: for the page where one sees that it works. */
   get pressed() {
     const all = [...navigator.getGamepads()].filter((p) => p?.connected), main = all.find((p) => p.index === this.index), on = {};
-    if (main) for (const [k, i] of [['gas', 7], ['brake', 6]]) on[k] = this.pedal(k, main, all, i);
+    if (main) for (const [k, i] of [['gas', 7], ['brake', 6], ['clutch']]) on[k] = this.pedal(k, main, all, i);
     for (const p of all) for (const [k, b] of Object.entries(this.wheels.of(p, p === main))) if (!PEDALS.includes(k)) on[k] ||= +!!p.buttons[b.button]?.pressed;
     if (main && !this.horn(all) && !this.busy.includes(HORN)) on.horn = +!!main.buttons[HORN]?.pressed;
     return on;
   }
-  /** Whether we know which one that is. */
+  /** Whether we know which one that is. Of a steering wheel also before they have touched it. */
   knows(what) {
-    const all = [...navigator.getGamepads()].filter((p) => p?.connected), main = all.find((p) => p.index === this.index);
+    const all = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected), main = all.find((p) => (this.index === undefined ? steers(p) : p.index === this.index));
     if (what === 'horn') return !!this.horn(all) || (!!main && !this.busy.includes(HORN));
-    return all.some((p) => this.wheels.of(p, p === main)[what]) || (PEDALS.includes(what) && main?.mapping === 'standard');
+    return all.some((p) => this.wheels.of(p, p === main)[what]) || (what !== 'clutch' && PEDALS.includes(what) && main?.mapping === 'standard');
+  }
+  /** Whether there is a steering wheel, touched or not. */
+  get helm() {
+    return [...(navigator.getGamepads?.() || [])].some((p) => p?.connected && steers(p));
   }
   /** Whether there is anything to press at all. */
   get any() {
@@ -216,12 +221,13 @@ export class Pad {
     });
     this.gas = this.pedal('gas', p, all, 7);
     this.brake = this.pedal('brake', p, all, 6);
+    this.clutch = this.pedal('clutch', p, all);
     const horn = this.horn(all);
     this.honk(!at && !!horn?.p.buttons[horn.button]?.pressed);
     const lever = this.hand ? this.leverAt(p, all) : null;
     if (lever !== this.lever) (this.lever = lever), lever !== null && (this.used(), this.put(lever));
     this.holds &&= !!this.wheel;
-    if (this.wheel && (this.gas || this.brake)) this.holds = true;
+    if (this.wheel && (this.gas || this.brake || this.clutch)) this.holds = true;
     this.steer = at || map ? 0 : this.holds ? wheeled(p, p.axes[0]) : x;
     this.look = std && !at && !map && (u || v) ? [u, v] : null;
     if (at) {
@@ -230,7 +236,7 @@ export class Pad {
     }
     if (map && (x || y || (std && v))) map.push(x * PAN * dt, y * PAN * dt, std ? ZOOM ** (-v * dt) : 1);
     const moved = p.axes.slice(0, std ? 4 : this.wheel ? 1 : 2).some((v) => Math.abs(v) > PUSHED); // a worn one that lies on the table is nobody at the wheel
-    if (this.gas || this.brake || moved) this.used();
+    if (this.gas || this.brake || this.clutch || moved) this.used();
     if (Object.keys(this.held).length || moved) this.show(true);
   }
   honk(on) {

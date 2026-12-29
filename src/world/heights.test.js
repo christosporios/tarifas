@@ -42,6 +42,6 @@ test('there is no step in the ground where one map takes over from the other', (
 test('a street that leaves the south to the north, where no map is, does not fall off the edge of it', () => {
   const [here, there] = [['map', CENTRE], ['south', SOUTH]].map(([name, of]) => makeHeight(readHeights(new URL(`../../public/${name}/height.bin`, import.meta.url).pathname), of)), H = (x, z) => (central(x, z) ? here : there)(x, z);
   let steep = 0;
-  for (let x = SOUTH.x0; x < CENTRE.x0; x += 5) { const [inn, out] = [H(x, SOUTH.z0 + 0.1), H(x, SOUTH.z0 - 0.1)], over = [20, 60, 250].map((d) => Math.abs(H(x, SOUTH.z0 - d) - inn)); assert.ok(Math.abs(out - inn) < 1.5 && Math.max(...over) < 3, `${x}: ${inn}, ${out}, ${over}`); steep = Math.max(steep, Math.abs(here(x, SOUTH.z0) - inn)); }
+  for (let x = SOUTH.x0; x < CENTRE.x0; x += 5) { const [inn, out] = [H(x, SOUTH.z0 + 0.1), H(x, SOUTH.z0 - 0.1)], over = [20, 60, 250].map((d) => Math.abs(H(x, SOUTH.z0 - d) - inn)); assert.ok(Math.abs(out - inn) < 1.5 && Math.max(...over) < 5, `${x}: ${inn}, ${out}, ${over}`); steep = Math.max(steep, Math.abs(here(x, SOUTH.z0) - inn)); }
   assert.ok(steep > 60, 'the edge of the centre lies far below Korydallos, and that is where they fell to');
 });

@@ -3,6 +3,7 @@ import { ROADS } from '#here';
 import { TALK } from '#talk';
 import { Answers } from './answers.js';
 import { bought } from './bought.js';
+import { garage } from './garage.js';
 import { deeds } from './deeds.js';
 import { called } from './driver.js';
 import { walk } from '../actors/gait.js';
@@ -28,7 +29,7 @@ import { above } from './haggle.js';
 import { PARTING, PAYING, worth } from './tales.js';
 import { raised } from './decks.js';
 import { half as drawn } from '../level.js';
-import { away, border } from './south.js';
+import { edge as border, outward as away } from './south.js';
 import { HOURS, walkout, word } from './walkout.js';
 import { FINE, PASSED, WRONG, Way, bare, bareEn, called as street, metres } from './way.js';
 import { FAR as HOSTS, Host } from './host.js';
@@ -63,6 +64,7 @@ export const RANKS = [
 ];
 /** What a rank is called. */
 export const title = (r) => called(r.el, r.her ?? r.el);
+const HEARD = 60; // how much small talk they remember
 const MOST = 0.6; // of the tip, however much was asked
 const ARROW = 0.5; // of the fare, for the arrow that shows the way
 // The first ride of all is a lesson: the arrow is free and comes by itself, the passenger gives the first turn unasked, and a wrong way is put right early and costs no stars.
@@ -135,7 +137,7 @@ export class Fares {
     this.stopFor = 0;
     this.queue = [];
     this.hush = 0;
-    this.heard = [];
+    this.heard = JSON.parse(localStorage.getItem('tarifas-heard') || '[]'); // the small talk of late, on earlier shifts too
     this.empty = this.unseen = 0; // seconds without anybody in sight: lately, and since the last passenger got out
     this.detour = new Detour(this);
     this.sure = null; // the question whether the passenger is to get out, while it is there: see kick.js
@@ -174,6 +176,7 @@ export class Fares {
     this.talk.forget();
     this.rare.forget();
     bought.clear();
+    garage.clear();
     deeds.forget();
     this.save();
   }
@@ -351,10 +354,13 @@ export class Fares {
     return !!R && (!!R.hurry || (!R.tourist && hurried(R.dest.ask?.[0])));
   }
   startTalk() {
-    const R = this.ride, talk = nextTalk(this.scene(), this.heard);
+    const R = this.ride, c = this.scene(), can = (t) => [...t.say, ...(t.ask || []).flatMap((a) => a[1])].every((l) => this.g.sound.recorded(told(l, R)[R.tourist ? 1 : 0], R.p.voice));
+    let lately = this.heard, talk;
+    // they have heard all that fits: then what they heard longest ago
+    while (!(talk = nextTalk(c, lately, can)) && lately.length) lately = lately.slice(Math.ceil(lately.length / 2));
     if (!talk) return;
-    this.heard.push(talk.id);
-    if (this.heard.length > 26) this.heard.shift();
+    this.heard = [...this.heard.filter((id) => id !== talk.id), talk.id].slice(-HEARD);
+    localStorage.setItem('tarifas-heard', JSON.stringify(this.heard));
     this.tell(talk.say);
     R.ask = (!this.talk.plain && talk.ask) || null;
   }

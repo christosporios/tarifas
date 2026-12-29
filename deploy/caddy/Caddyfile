@@ -32,18 +32,91 @@ http://localhost:5999 {
 		}
 	}
 }
+# A city that runs on a machine of its own, or is on its way there (`far` in deploy/up.sh, which writes its file in more/). The arguments after the name are all the places where it may be,
+# the one on this machine first while there still is one. Caddy asks each of them twice a second whether it is the city (/city/open in server/index.ts) and sends people to the one that says yes.
+# So nobody here has to be told when a city moves: the new one takes over from the old one, and the answers change. While none says yes, for the second that this takes, whoever calls waits.
+(far) {
+	lb_policy first
+	lb_try_duration 4s
+	lb_try_interval 200ms
+	health_uri /city/open
+	health_interval 500ms
+	health_timeout 2s
+}
+(page-far) {
+	handle /city/{args[0]} {
+		reverse_proxy {args[1:]} {
+			import far
+			stream_close_delay 48h
+		}
+	}
+}
+(desk-far) {
+	handle_path /{args[0]}/* {
+		reverse_proxy {args[1:]} {
+			import far
+			import brief
+		}
+	}
+}
+# The same for the first city, whose address has no name in it
+(page-first) {
+	handle /city {
+		reverse_proxy {args[:]} {
+			import far
+			stream_close_delay 48h
+		}
+	}
+}
+(desk-first) {
+	handle {
+		reverse_proxy {args[:]} {
+			import far
+			import brief
+		}
+	}
+}
 (files) {
 	# A page that was opened before the last change still wants its own files. The web before this one has them, for an hour.
 	# After that, or two versions later, it gets what there is: see `today`.
-	@files path /_next/static/* /map/* /levels/* /south/* /pieces/* /photo/* /voices/* /cars/* /thessaloniki/map/* /thessaloniki/pieces/*
+	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/*
+	# Whatever is named after what is in it (code, pieces of the map, cars, recordings) lies in kept/ before a web goes online, and comes from there: Node had most of its work with that, five hundred files for every new visitor,
+	# and it does one thing at a time, the queue and the payments among them. What is not there, or not yet, comes from the web as ever.
+	# Recordings without .mp3 are in the database: only the web has those.
 	handle @files {
-		reverse_proxy {args[0]}:5180 {
-			@none status 404
-			handle_response @none {
-				reverse_proxy {args[1]}:5180 {
-					@neither status 404
-					handle_response @neither {
-						import today {args[0]}
+		@here file {
+			root /etc/caddy/kept
+		}
+		handle @here {
+			header Cache-Control "public, max-age=31536000, immutable"
+			header X-Content-Type-Options nosniff
+			@part header Range *
+			# a sound, on an iPhone
+			handle @part {
+				file_server {
+					root /etc/caddy/kept
+				}
+			}
+			handle {
+				request_header -If-None-Match
+				request_header -If-Modified-Since
+				header -Content-Range
+				file_server {
+					root /etc/caddy/kept
+					precompressed br
+					status 200 # Caddy says 206 to whoever gets the packed one, though it is all of it
+				}
+			}
+		}
+		handle {
+			reverse_proxy {args[0]}:5180 {
+				@none status 404
+				handle_response @none {
+					reverse_proxy {args[1]}:5180 {
+						@neither status 404
+						handle_response @neither {
+							import today {args[0]}
+						}
 					}
 				}
 			}
@@ -66,20 +139,35 @@ http://localhost:5999 {
 	request_body {
 		max_size 3MiB
 	}
+	import more/* page # before the first city's own: where that one is far away, what stands in more/ counts
 	handle /city {
 		reverse_proxy {args[2]}:5181 {
 			stream_close_delay 48h # who is in the city stays there when only the web changes. Without this every change here would cut them off
 		}
 	}
-	import more/* page
 	import files {args[:]}
+	import many/* {args[0]} # only where the web has copies: «import several {args[0]}», by deploy/up.sh. It stands before the one below, so it is the one that answers
 	handle {
 		reverse_proxy {args[0]}:5180 {
 			import brief
 		}
 	}
 }
-# What no web has any more: a piece of the map, or of the code, of the last day as it was (`keep` in deploy/up.sh). Otherwise the map of today, and no longer to be kept under the name of the old one.
+# The web in several copies (`copies` in deploy/up.sh). They share a name, and asked for it once Caddy would stay with the first one it was told. So it asks again every few seconds for all
+# of them, and gives each visitor to any. One that has just been stopped may still be on its list: then the next one is tried, which happens before anything has been sent.
+(several) {
+	handle {
+		reverse_proxy {
+			dynamic a {args[0]} 5180 {
+				refresh 5s
+			}
+			lb_try_duration 2s
+			lb_try_interval 100ms
+			import brief
+		}
+	}
+}
+# What no web has any more: a piece of the map, or of the code, or a recording, of the last day as it was (`keep` in deploy/up.sh). Otherwise the map of today, and no longer to be kept under the name of the old one.
 (today) {
 	@kept file {
 		root /etc/caddy/kept
@@ -128,6 +216,11 @@ http://localhost:5999 {
 	# for the web, which talks to whichever city is online. Nobody outside gets here: the port is not open
 	http://:5181 {
 		import more/* desk
+		# where each city may run on another machine, for those machines themselves: they begin only once they stand here (`outpost` in deploy/up.sh)
+		handle /far/* {
+			root * /etc/caddy
+			file_server
+		}
 		handle {
 			reverse_proxy {args[2]}:5181 {
 				import brief

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 process.env.CITY_ID = 'thessaloniki'; // before anything asks which city it is: every test file is a process of its own
-const [{ around, off, within }, { CHUNK, X0, Z0 }, { build, tend, walls }, { FOUND }, { HOARDING, RIMS, SCULPTURE, TREES }, { default: SIGNS }] = await Promise.all(['../../../tools/around.mjs', '../../../tools/geo.mjs', './corners.js', './corners-map.js', './corners-plan.js', './metro-posts.js'].map((f) => import(f)));
+const [{ around, off, within }, { CHUNK, X0, Z0 }, { build, tend, walls }, { FOUND }, { HOARDING, RIMS, SCULPTURE, SHEETS, TREES }, { default: SIGNS }] = await Promise.all(['../../../tools/around.mjs', '../../../tools/geo.mjs', './corners.js', './corners-map.js', './corners-plan.js', './metro-posts.js'].map((f) => import(f)));
 
 const near = new Map(), about = (x, z) => { const key = `${Math.round(x / 60)} ${Math.round(z / 60)}`; if (!near.has(key)) near.set(key, around(x, z)); return near.get(key); };
 const middle = (o) => (o.length > 2 ? [(o[0] + o[2]) / 2, (o[1] + o[3]) / 2] : o), lines = (r) => Array.from({ length: Math.max(0, r.length / 2 - 1) }, (_, k) => r.slice(2 * k, 2 * k + 4));
 /** What stops a cab or stands in its way. */
-const SOLID = [...['rail', 'wall', 'hedge', 'bed', 'post', 'stub', 'cube'].flatMap((k) => FOUND[k]), ...[HOARDING, ...RIMS.map((r) => r.ring)].flatMap(lines), SCULPTURE];
+const SOLID = [...['rail', 'wall', 'hedge', 'bed', 'post', 'stub', 'cube'].flatMap((k) => FOUND[k]), ...[HOARDING, SHEETS, ...RIMS.map((r) => r.ring)].flatMap(lines), SCULPTURE];
 const PIECES = [...new Set([...SOLID, ...FOUND.lane].map((o) => { const [x, z] = middle(o); return `${Math.floor((x - X0) / CHUNK)},${Math.floor((z - Z0) / CHUNK)}`; }))].map((k) => k.split(',').map(Number));
 
 test('it stands on the pavement: not in a street, a house or a crossing', () => {

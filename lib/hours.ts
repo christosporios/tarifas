@@ -10,13 +10,13 @@ export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 export const HOUR = 3600e3;
 const LOCK = 270550; // a number of our own, for the database
 
-/** Whether one is of the finer kind. A web from before there were two leaves that out when somebody pays, but not how much it was. */
-export const FINER = sql<boolean>`(${passes.fine} or (${passes.kind} = 'paid' and ${passes.cents} = ${CENTS}))`;
+/** Whether one is of the finer kind. A web from before there were two leaves that out when somebody pays, but not how much it was. Where it is written down what was bought, the price says nothing: any pass may cost that one day. */
+export const FINER = sql<boolean>`(${passes.fine} or (${passes.kind} = 'paid' and ${passes.sort} is null and ${passes.cents} = ${CENTS}))`;
 
-/** A pass that somebody has. once: nobody paid for it, and its answers are counted in all and not by the day. code: the one that takes it to another browser. left: how many milliseconds of its own. until: when those are over, with all that comes before them. */
-export type Own = { id: string; code: string | null; paid: boolean; once?: true; fine: boolean; day: string; left: number; until: number };
+/** A pass that somebody has. skip: it only leads past the queue. once: nobody paid for it, and its answers are counted in all and not by the day. code: the one that takes it to another browser. left: how many milliseconds of its own. until: when those are over, with all that comes before them. */
+export type Own = { id: string; code: string | null; paid: boolean; once?: true; fine: boolean; skip: boolean; day: string; left: number; until: number };
 export const own = (p: Omit<typeof passes.$inferSelect, 'fine'> & { fine: boolean }, left: number): Own => // where an older version moved or took back what stood before it, there may seem to be more
-  ({ id: p.id, code: p.kind === 'prize' ? p.mine : p.code, paid: p.kind === 'paid', ...((p.kind === 'referral' || p.kind === 'rider') && { once: true as const }), fine: p.fine, day: p.createdAt.toISOString().slice(0, 10), left: Math.min(left, p.hours * HOUR), until: +(p.until || 0) });
+  ({ id: p.id, code: p.kind === 'prize' ? p.mine : p.code, paid: p.kind === 'paid', ...((p.kind === 'referral' || p.kind === 'rider') && { once: true as const }), fine: p.fine, skip: p.skip, day: p.createdAt.toISOString().slice(0, 10), left: Math.min(left, p.hours * HOUR), until: +(p.until || 0) });
 
 /** Whatever changes a pass does it in here, one after the other for everybody: what one is good for depends on the others, and somebody may pay twice in the same second. The city looks at once. now: by the clock of the database. */
 export async function alone<T>(work: (t: Tx, now: number) => Promise<T>): Promise<T> {
@@ -43,8 +43,9 @@ async function each(on: Pick<Db, 'select'>, players: string[], now: number) {
 /** What this player has that is not over, the one they are using now first. */
 export const row = async (t: Tx, player: string | null, now: number) => (player && (await each(t, [player], now)).get(player)) || [];
 
-/** Where a new one goes. The extras are there at once, also for what is left of those that were paid for, and a plain one that somebody was given waits meanwhile: it may be good for a year, and they are not. Everything else comes last. */
-export const put = (all: Own[], p: Own) => (p.fine ? [...all.filter((o) => o.fine || o.paid), p, ...all.filter((o) => !o.fine && !o.paid)] : [...all, p]);
+/** Where a new one goes. The extras are there at once, also for what is left of those that were paid for, and a plain one that somebody was given waits meanwhile: it may be good for a year, and they are not. Everything else comes last, and behind all of it what only leads past the queue: the others do that too. */
+export const put = (all: Own[], p: Own): Own[] => (p.skip ? [...all, p] : [...before(all.filter((o) => !o.skip), p), ...all.filter((o) => o.skip)]);
+const before = (all: Own[], p: Own) => (p.fine ? [...all.filter((o) => o.fine || o.paid), p, ...all.filter((o) => !o.fine && !o.paid)] : [...all, p]);
 
 /** Makes this what the player has from now on, in this order. had: when somebody gets more. What an older version left may say more hours than there were, and it does not end sooner because of that. */
 export async function lay(t: Tx, player: string | null, all: Own[], now: number, had: Own[] = []) {
@@ -68,7 +69,7 @@ export const main = (all: Own[]) => all.findLast((p) => p.paid) || all.at(-1)!;
 export async function hold(players: string[]) {
   const now = Date.now();
   return new Map([...(await each(await db(), players, now))].map(([player, all]): [string, Paid] => [player, {
-    id: main(all).id, code: main(all).code, until: all.at(-1)!.until, fine: all.findLast((p) => p.fine)?.until || 0, free: !all.some((p) => p.paid), pots: all.map((p) => ({ id: p.id, day: p.day, free: !p.paid, ...(p.once && { once: p.once }) })), at: now,
+    id: main(all).id, code: main(all).code, until: all.at(-1)!.until, fine: all.findLast((p) => p.fine)?.until || 0, free: !all.some((p) => p.paid), ...(all.some((p) => p.skip) && { talk: all.findLast((p) => !p.skip)?.until || 0 }), pots: all.filter((p) => !p.skip).map((p) => ({ id: p.id, day: p.day, free: !p.paid, ...(p.once && { once: p.once }) })), at: now,
   }]));
 }
 /** The same for one of them, or null. */

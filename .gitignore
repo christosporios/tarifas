@@ -12,6 +12,8 @@ data
 # who is online on this server: deploy/up.sh
 deploy/caddy/now
 deploy/caddy/more
+deploy/caddy/far
+deploy/caddy/many
 # files of the versions before: the same
 deploy/caddy/kept*
 public/packed

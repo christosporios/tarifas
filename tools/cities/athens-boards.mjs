@@ -4,6 +4,9 @@
 // A panel: its ground (b blue, g green, w white, n brown, y yellow), then its lines, `arrow|Greek|Latin|what is beside it`. Arrows: l, r, u, L and R half left and half right, d the lane below, - none that one could make out.
 // Latin that nobody could read is left out: the tool takes it from another sign with the same name, if there is one.
 export const READ = [
+  // Εθνικής Αντίστασης before Καραθεοδωρή, and Κοκκινοπούλου before Κατεχάκη, where the first word of the Greek could not be read
+  [3665, 1124, 263, 's', 'b l|Άλιμος|Alimos; l|Ηλιούπολη|Ilioupoli'],
+  [4070, -836, 230, 's', 'b r|Γουδή|Goudi'],
   // Αχαρνών
   [-355, -5718, 165, 'p', 'b l|Ελ. Βενιζέλος|El. Venizelos|air'],
   [-318, -5600, 170, 'p', 'b u|Αγ. Αναργύρων'],

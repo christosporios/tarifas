@@ -3,7 +3,7 @@
 // one after the other whether it is cut (a bit), and of each new corner how much higher it lies than the middle of the line that it cuts (a byte, or three).
 
 import { CITY } from '#here';
-import { BRIM, CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
+import { BRIM, CELL, CENTRE, DYTIKA, SOUTH, WEST as CORNER } from '../../tools/geo.mjs';
 export { BRIM };
 
 export const { half: HALF, net: NET } = CITY.land; // metres from the middle of the city to each side, and how many steps the finest net has from side to side
@@ -91,35 +91,46 @@ export function settle(x, h, z, has, H, brimmed = () => false) {
 /** Some streets go on for a few hundred metres where the map has ended, as high as they were there. So round the city lies a brim of just that height, and the land begins behind it.
     ENDS: the corners of the city's edge, one after the other with the city on the right: of the first sheet, and of both. One sheet alone has it all round, from the middle of its west side on; the centre of Athens has nothing in the south, for one would see it from the suburbs. BRIM: how wide it is. */
 const side = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], [W, N, E, S] = side(CENTRE), [WEST, NORTH, , SOUTHERN] = SOUTH ? side(SOUTH) : [];
+const START = CORNER ? [[CORNER.x0, NORTH - 1], [CORNER.x0, CORNER.z0], [W, CORNER.z0]] : [[W, NORTH - 1]]; // round what was added to the centre of Athens in the west
 export const ENDS = SOUTH
-  ? [[[W, NORTH - 1], [W, N], [E, N], [E, S]], [[W, NORTH - 1], [W, N], [E, N], [E, SOUTHERN], [WEST, SOUTHERN], [WEST, NORTH + 1]]]
+  ? [[...START, [W, N], [E, N], [E, S]], [...START, [W, N], [E, N], [E, SOUTHERN], [WEST, SOUTHERN], [WEST, NORTH + 1]]]
   : [[[W, (N + S) / 2], [W, N], [E, N], [E, S], [W, S], [W, (N + S) / 2]]];
+/** The same with the western suburbs: beside the centre alone, and beside both. */
+const [OUTER] = DYTIKA ? side(DYTIKA) : [];
+export const WIDE = DYTIKA && [[[OUTER, NORTH - 1], [OUTER, N], [E, N], [E, S]], [[OUTER, NORTH - 1], [OUTER, N], [E, N], [E, SOUTHERN], [WEST, SOUTHERN], [WEST, NORTH + 1]]];
+// What was added in the west begins right at the southern suburbs, whose own streets end there a few steps to the north: up to a slant from that corner on the land is theirs (`central` in tools/geo.mjs), so there the brim starts with no width at all.
 const BANK = 60, WET = 0.6; // metres: how far and how deep it goes down outside, and what is the sea
 /** Whether the brim lies at a place: beside one of these edges, or round a corner of them. */
 export const brimmed = (ends) => (x, z) => ends.some(([ax, az], k) => {
   if (!ends[k + 1]) return false;
   const [bx, bz] = ends[k + 1], along = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), t = Math.max(0, Math.min(1, along));
   if ((!k && along < 0) || (k === ends.length - 2 && along > 1)) return false;
-  return Math.max(Math.abs(x - ax - (bx - ax) * t), Math.abs(z - az - (bz - az) * t)) <= BRIM;
+  return Math.max(Math.abs(x - ax - (bx - ax) * t), Math.abs(z - az - (bz - az) * t)) <= (CORNER && !k ? Math.min(BRIM, Math.hypot(bx - ax, bz - az) * along) : BRIM);
 });
 const OVER = 12; // metres: a cab may stick its nose out
-const within = (x, z, by) => [CENTRE, SOUTH].filter(Boolean).map(side).some(([w, n, e, s]) => x >= w - by && x <= e + by && z >= n - by && z <= s + by), flat = brimmed(ENDS.at(-1));
+const within = (x, z, by) => [CENTRE, SOUTH, CORNER, DYTIKA].filter(Boolean).map(side).some(([w, n, e, s]) => x >= w - by && x <= e + by && z >= n - by && z <= s + by), flat = brimmed((WIDE || ENDS).at(-1));
 /** Is there no ground any more for a cab: neither the city's own nor the brim? North of Nikaia and Korydallos that is right behind the last houses, elsewhere half a kilometre further. */
 export const ended = (x, z) => !within(x, z, OVER) && !flat(x, z);
 /** Its corners, x, height and z after each other, and its triangles, seen from above. */
 export function brim(ends, H, step = 25) {
-  const line = []; // where on the edge, which way is out, how high
+  const line = []; // where on the edge, which way is out, how high, and how wide it is if not as wide as everywhere
+  let inner = false;
   for (let k = 1; k < ends.length; k++) {
-    const [a, b] = [ends[k - 1], ends[k]], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step), out = [Math.sign(b[1] - a[1]), -Math.sign(b[0] - a[0])], own = [];
+    const [a, b] = [ends[k - 1], ends[k]], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step), out = [Math.sign(b[1] - a[1]), -Math.sign(b[0] - a[0])], own = [], next = ends[k + 1], into = next && (b[0] - a[0]) * (next[1] - b[1]) - (b[1] - a[1]) * (next[0] - b[0]) < 0; // does the city's edge turn outwards after it?
     for (let i = 0; i <= n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n; own.push([x, z, ...out, H(x + out[0], z + out[1])]); }
-    if (k > 1) line.push([...a, line.at(-1)[2] + out[0], line.at(-1)[3] + out[1], own[0][4]]);
-    line.push(...few(own));
+    if (k > 1 && !inner) line.push([...a, line.at(-1)[2] + out[0], line.at(-1)[3] + out[1], own[0][4]]);
+    const wide = BRIM / step, from = line.length;
+    if (CORNER && k === 1) line.push(...few(own.slice(0, wide + 1)).map((p) => [...p, Math.hypot(p[0] - a[0], p[1] - a[1])]), ...few(own.slice(wide)).slice(1));
+    else if (into) { const l = few(own.slice(0, -wide)), [x, z, u, v, h] = l.at(-1); line.push(...l, [x - v * BANK, z + u * BANK, u, v, h - BANK]); } // there the next one's brim takes over, and this one goes down under it
+    else line.push(...few(own));
+    if (inner) line[from].first = true;
+    inner = into;
   }
   const at = [], index = [], wet = (p) => p[4] <= WET;
   line.forEach((p, k) => {
-    const [x, z, u, v, h] = p, l = line[k - 1];
-    at.push(x - u, h - 0.05, z - v, x + u * BRIM, h - 0.05, z + v * BRIM, x + u * (BRIM + BANK), h - BANK, z + v * (BRIM + BANK));
-    if (!l || (wet(l) && wet(p))) return;
+    const [x, z, u, v, h, wide = BRIM] = p, l = line[k - 1];
+    at.push(x - u, h - 0.05, z - v, x + u * wide, h - 0.05, z + v * wide, x + u * (wide + BANK), h - BANK, z + v * (wide + BANK));
+    if (!l || p.first || (wet(l) && wet(p))) return;
     const [a, b] = [k * 3 - 3, k * 3];
     for (const q of [0, 1]) index.push(a + q, b + q, a + q + 1, a + q + 1, b + q, b + q + 1);
   });

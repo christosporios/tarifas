@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CENTRE, CHUNK, SOUTH, X0, Z0 } from '../../tools/geo.mjs';
+import { CENTRE, CHUNK, SOUTH, WEST, X0, Z0 } from '../../tools/geo.mjs';
 import { arrows as rows, ends, guides, over, ways } from '../../tools/avenues.mjs';
 import { everything } from '../../tools/dividers.mjs';
 import { arrows, arrowsIn, BOARD, END, gantry, hangs, KINDS, last, says } from './avenues.js';
@@ -39,20 +39,18 @@ test('they join the markings of their piece, and nothing is lost', () => {
 });
 
 test('where an avenue leaves the map a board says so in time, at the kerb and for those who drive out', () => {
-  assert.ok(ENDS.length > 50 && ENDS.length < 90, `${ENDS.length}`);
+  assert.ok(ENDS.length > 30 && ENDS.length < 90, `${ENDS.length}`);
   for (const [X, Z, a] of ENDS) {
     const x = X / 10, z = Z / 10, u = Math.cos(a / 1000), v = Math.sin(a / 1000), n = nav.nearest(x, z, 25, (e) => {
       const me = e.cls <= 2 && nav.nearest(x, z, 25, (o) => o === e), [, , p, q] = me ? nav.at(e, me.s, 1) : [];
       return me && Math.abs(p * u + q * v) > 0.95 && me.d > e.hw + 0.3 && me.d < e.hw + 1.6;
     });
     assert.ok(n, `${x} ${z}`);
-    const further = (m) => [CENTRE, SOUTH].every((s) => x + u * m < s.x0 + 200 || x + u * m > s.x0 + (s.ni * CHUNK) - 200 || z + v * m < s.z0 + 200 || z + v * m > s.z0 + (s.nj * CHUNK) - 200);
+    const further = (m) => [CENTRE, SOUTH, WEST].every((s) => x + u * m < s.x0 + 200 || x + u * m > s.x0 + (s.ni * CHUNK) - 200 || z + v * m < s.z0 + 200 || z + v * m > s.z0 + (s.nj * CHUNK) - 200);
     assert.ok([90, 110, 130, 160, 200, 300, 400, 500].some((m) => further(m) || !nav.nearest(x + u * m, z + v * m, 25, (e) => e.cls <= 2)), `the road goes on behind ${x} ${z}`);
   }
-  // north on Κηφισού, where most of those who left the map did (26 Dec 2026)
-  assert.ok(ENDS.some(([x, z]) => Math.hypot(x / 10 + 5012, z / 10 - 843) < 30));
-  // and where it ends up on a bridge, half a kilometre later: they are told at the foot of the ramp, for up there it is a wall
-  assert.equal(ENDS.filter(([x, z]) => Math.hypot(x / 10 + 4006, z / 10 + 1805) < 10).length, 2);
+  // the Kifisos goes on where it once ended, north of Ρέντης and south of Ιερά Οδός (tools/west.mjs)
+  for (const [a, b] of [[-5012, 843], [-4006, -1805]]) assert.ok(!ENDS.some(([x, z]) => Math.hypot(x / 10 - a, z / 10 - b) < 60));
 });
 test('it joins the traffic signs of its piece of the map, also where there are none', () => {
   const [X, Z, a] = ENDS[0], ox = X0 + Math.floor((X / 10 - X0) / CHUNK) * CHUNK, oz = Z0 + Math.floor((Z / 10 - Z0) / CHUNK) * CHUNK, c = {}, had = { traffic: [[1, 2, 3, [[4]]]] };

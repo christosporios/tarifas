@@ -7,6 +7,7 @@ import { across, light } from '../more.mjs';
 import { BRONZE, limb, person, plinth, rider, turn } from './statues.mjs';
 import { ringArea } from '../geo.mjs';
 import { corner, dice, gabled, lerp, mid, uv } from './shapes.mjs';
+import { board, flags, rim, roof, seats, terraces } from '../stadiums.mjs';
 
 const IRON = 0x33363a, RUBBLE = 0xc2ae8c, TILE = 0xbd8a70, MARBLED = 0xe9e2d2;
 
@@ -22,6 +23,7 @@ function wall(S, lines) {
   const r = dice(17 + lines.length);
   S.flood = 0.7;
   for (const [ruins, pts] of lines) {
+    if (ruins < 0) continue; // a tower that is a portrait by now (eptapyrgiou-venizelou)
     let wave = r() * 6;
     S.block(pts, false);
     for (let k = 1; k < pts.length; k++) {
@@ -97,26 +99,51 @@ function bowl(S, outer, inner, h, { seats, ribs = 7, wall: col = CONCRETE, strip
   for (let k = 0; k < steps; k++) S.prism(grow(inner, ((k + 1) / steps) * wide), 0, 1.2 + ((h - 2) * (k + 1)) / steps, 0x9c968a, { roof: seats[k % seats.length], holes: [grow(inner, (k / steps) * wide)] });
   for (const F of S.around(outer)) { const n = Math.max(1, Math.round(F.L / ribs)); for (let k = 0; k < n; k++) { const u = (F.L * (k + 0.5)) / n, P = (v, y) => [-0.22, 0.22].map((e) => { const p = F.at(u + e, v); return [p[0], y, p[1]]; }); S.skin([[P(-3.2, 0), P(-2, 0)], [P(-0.9, h - 3.2), P(0.1, h - 3.2)]].map(([a, b]) => [a[0], a[1], b[1], b[0]]), col); } }
 }
+/** The ground of ΠΑΟΚ, 1959, from photographs (Wikimedia Commons): white walls between black ribs, a dark rim with flags all round, seats in black and white stripes, and over the western stand a roof of grey steel (2004), whose outline is the map's. */
 function toumba(S, [b]) {
-  const [R, I] = b.rings; bowl(S, R, I, 13, { seats: [0x2a2a2c, 0xe8e6e0, 0x2a2a2c], stripe: 0x26262a, wall: 0xdedad0 });
-  const c = mid(I); masts(S, [[2598, 2068], [2650, 1966], [2764, 2070], [2706, 2174]], c);
+  const [R, I] = b.rings, c = mid(I), BLACK = 0x222326, PALE = 0xf1efe9, STEEL = 0x66727a, h = 13;
+  S.flood = 0.55;
+  terraces(S, I, h - 1, (k) => (k % 2 ? BLACK : PALE), 44, R);
+  rim(S, R, I, h, { wall: PALE, rib: BLACK, band: BLACK, line: PALE, ribs: 6, gate: BLACK });
+  flags(S, grow(R, -0.6), h, 13, [BLACK, PALE], (p) => apart(p, WEST) > 3);
+  // the western stand: offices and boxes in four floors behind it, and the roof
+  const F = S.face([2622, 1998.2], [2587, 2078.1], c), v = 2.4;
+  F.box(6, F.L - 6, -3, v - 0.2, 0, 16.8, 0xe4e2dc, { roof: 0x8f9290 }), F.box(5.9, F.L - 5.9, -3.1, v - 0.05, 0, 1.1, BLACK), F.box(5.8, F.L - 5.8, -3.1, v + 0.1, 15, 17, BLACK);
+  for (let k = 0; k < 4; k++) F.box(6.8, F.L - 6.8, 0, v - 0.08, 1.5 + k * 3.5, 4.1 + k * 3.5, 0x2a333a, { pat: [GLASS, 2.7, 2.6], from: 1.5 + k * 3.5, lit: 0.6 });
+  S.block([F.at(6, v), F.at(F.L - 6, v)], false);
+  board(F, 'ΠΑΟΚ', F.L / 2, 22, 12.4, 18.2, BLACK, PALE, v + 0.9);
+  roof(S, F, -27, v + 0.5, 19.6, 22.6, STEEL, 0x8b969c);
+  for (const [a, e, text, w] of [[[2736.3, 2136.6], [2720.9, 2157.9], 'ΠΑΟΚ', 14], [[2666.5, 1964.3], [2688.3, 1959.7], 'ΓΗΠΕΔΟ ΤΟΥΜΠΑΣ', 22], [[2610.4, 2149], [2587.4, 2116], 'ΠΑΟΚ', 14], [[2760, 2089.1], [2769.5, 2063.7], 'ΓΗΠΕΔΟ ΤΟΥΜΠΑΣ', 22]]) { const E = S.face(a, e, c); board(E, text, E.L / 2, w, h - 3.6, h + 0.4, BLACK, PALE, 0.9); }
+  masts(S, [[2598, 2068], [2650, 1966], [2764, 2070], [2706, 2174]], c, 42);
 }
+const WEST = [[2583.5, 2094.5], [2634.2, 1981.1], [2654.6, 1990], [2652.3, 2010.2], [2613.2, 2096.2]];
 /** The Kaftanzoglio, 1960: a wide low bowl with a running track, arches of thin concrete towards the street. */
 function kaftanzoglio(S, [b]) {
   const [R, I] = b.rings; bowl(S, R, I, 9, { seats: [0x4a6fa5, 0x4a6fa5, 0xc9c6bd], wall: 0xe6e0d2, ribs: 6.5, steps: 5 }); masts(S, [[2140, 700], [2282, 684], [2325, 806], [2190, 876]], mid(I), 34);
 }
-/** The stadium of Charilaou: four stands apart from each other, the eastern one with a roof. */
-function charilaou(S, own) {
-  const c = [2436, 3600];
-  S.flood = 0.4;
-  own.slice(1).forEach((b, i) => {
-    const q = rect(b.rings[0]), F = S.faces(q).reduce((x, y) => { const d = (f) => far(f.at(f.L / 2, 0), c); return y.L > 20 && d(y) > d(x) ? y : x; }), D = S.faces(q).find((f) => Math.abs(f.d[0] * F.d[0] + f.d[1] * F.d[1]) < 0.3).L, h = D > 15 ? 13 : 9;
-    for (let k = 0; k < 6; k++) S.prism(F.quad(0.2, F.L - 0.2, (-D * (k + 1)) / 6, (-D * k) / 6), 0, 1.4 + ((h - 1.4) * (5 - k)) / 5, 0xa39c8e, { roof: k % 2 ? 0xe3c04a : 0xd8b23c });
-    F.box(0, F.L, -0.4, 0.2, h - 3.4, h + 1.1, 0xe4dfd2, { pat: [SLABS, 2.6, 1.5] }), F.box(0, F.L, 0.18, 0.26, h - 1.4, h - 0.4, 0xd8b23c), F.box(1, F.L - 1, -0.2, 0.06, 0.4, 4, 0x3a3c3c, { pat: [GLASS, 3.4, 3.4], lit: 0.4 });
-    F.fins(0.4, F.L - 0.4, Math.round(F.L / 6), 0.45, 0, 0.8, 0, h - 3.2, CONCRETE);
-    if (i === 0) F.slope(0, F.L, -D * 0.8, 1, h + 5, h + 5.6, h + 5.6, 0xd6d9da), F.fins(1, F.L - 1, 9, 0.3, -1.4, -1, h, h + 5.4, 0xb9bcbc);
+/** «Κλεάνθης Βικελίδης» in Χαριλάου, the ground of ΑΡΗΣ, from photographs (Wikimedia Commons) and its outlines in OpenStreetMap: four straight stands, yellow seats with black stripes, yellow walls. The western one, on Αλκμήνης, has two tiers with boxes between them and a dark roof that curves up over the seats (1972); the other three are open. */
+function charilaou(S) {
+  const c = [2436, 3600], YELLOW = 0xf2c21b, BLACK = 0x222326, seat = (k, n) => (k < 2 || k > n - 3 ? BLACK : YELLOW);
+  S.flood = 0.55;
+  // [from, to, how deep, how high, what is written on it]
+  const stands = [[[2475.8, 3522.8], [2508.9, 3628.4], 21, 13, 'ΑΡΗΣ'], [[2370.5, 3530.6], [2462.5, 3499.5], 26, 13, 'ΑΡΗΣ'], [[2405.8, 3702.5], [2517.1, 3655.8], 26, 13, 'ΑΡΗΣ'], [[2362, 3575.5], [2391.9, 3662.3], 21, 21, 'ΑΡΗΣ']];
+  stands.forEach(([a, e, D, h, text], i) => {
+    const F = S.face(a, e, c), west = i === 3, tier = (...o) => seats(S, F, ...o, seat);
+    if (west) {
+      tier(-D, -9, 1.6, 7.4), tier(-10, -0.6, 11.6, 19);
+      F.box(0.4, F.L - 0.4, -9.4, -0.5, 7.4, 11, 0x2a333a, { pat: [GLASS, 2.8, 3.6], from: 7.4, lit: 0.7 }), F.box(0, F.L, -10.4, -0.5, 10.9, 11.5, 0xd8d5cc);
+    } else tier(-D, -0.6, 1.6, h);
+    // the wall to the street: yellow over a black foot, with black ribs
+    F.box(0, F.L, -0.6, 0.1, 0, h + 1.1, YELLOW, { pat: [SLABS, 2.6, 1.5] }), F.box(-0.1, F.L + 0.1, -0.7, 0.2, 0, 1.2, BLACK), F.box(-0.1, F.L + 0.1, -0.7, 0.24, h - 0.2, h + 1.3, BLACK);
+    F.fins(0.4, F.L - 0.4, Math.round(F.L / 6), 0.5, 0, 0.5, 0, h + 1.1, BLACK);
+    for (let k = 1, m = Math.round(F.L / 6); k < m; k += 3) { const u = 0.4 + ((F.L - 0.8) * (k + 0.5)) / m; F.box(u - 1.6, u + 1.6, 0.08, 0.26, 0, 3.3, 0x3a3c3e, { pat: [SLABS, 0.48, 3.1] }), F.box(u - 1.8, u + 1.8, 0.08, 0.7, 3.3, 3.7, BLACK); }
+    // ends of the stands
+    for (const u of [0, F.L]) S.skin([-0.15, 0.15].map((d) => (west ? [[0, 0], [0, h], [-10, 11], [-D, 1.5], [-D, 0]] : [[0, 0], [0, h], [-D, 1.5], [-D, 0]]).map(([v, y]) => { const [x, z] = F.at(u + d, v); return [x, y, z]; })), YELLOW);
+    west ? board(F, text, F.L / 2, 25, h - 8, h - 0.4, BLACK, YELLOW, 0.8) : board(F, text, F.L / 2, 16, h - 5.2, h - 0.4, BLACK, YELLOW, 0.6);
+    if (west) roof(S, F, -D + 1, 0.8, 24, 26.5, 0x3d4347, 0x4a5054, { n: Math.round(F.L / 6) - 1 });
+    else flags(S, [F.at(1, -0.3), F.at(F.L - 1, -0.3)], h + 1.1, 13, [YELLOW, BLACK], () => true, false);
   });
-  masts(S, [[2363.5, 3533.5], [2469.5, 3498.5], [2518, 3664], [2396, 3706]], c, 36); // inside the streets round it
+  masts(S, [[2363.5, 3533.5], [2469.5, 3498.5], [2518, 3664], [2396, 3706]], c, 40); // inside the streets round it
 }
 
 // ---------------------------------------------------------------- the airport, the big shops
@@ -183,7 +210,7 @@ export const GROUNDS = [
   ['Επταπύργιο', ['w978511541'], heptapyrgion, 2500],
   ['Γήπεδο Τούμπας', ['r1626844', 'w117889579'], toumba, 2500],
   ['Καυτανζόγλειο Στάδιο', ['r549039', 'r3290224'], kaftanzoglio, 2000],
-  ['Γήπεδο Χαριλάου', ['w14805722', 'w423237077', 'w423237078', 'w423237080', 'w423237083'], charilaou, 2500],
+  ['Γήπεδο Χαριλάου', ['w423237077', 'w423237078', 'w423237080', 'w423237083'], charilaou, 2500],
   ['Αεροδρόμιο Μακεδονία', ['w1317852977', 'w1319271186', 'w1319271187', 'w1317852976', 'w1319271188', 'w1317851054', 'w1317851055', 'w1317851056', 'w1317851057', 'w1317852973', 'w1317852974', 'w1317852975'], airport, 2500],
   ['Πύργος Ελέγχου', ['w163193737'], control, 3000],
   ['Mediterranean Cosmos', ['w162295435'], mall, 1200],

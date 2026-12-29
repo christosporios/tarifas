@@ -33,7 +33,7 @@ export function write() {
     for (const l of GREEN) for (const t of map.tris(l)) green.insert(...boxOf(t), t);
   }
   const lines = (list, m) => { for (const pts of list) for (let k = 1; k < pts.length; k++) full.insert(...boxOf([pts[k - 1], pts[k]]), [[pts[k - 1], pts[k]], m]); };
-  for (const m of ['map', 'south']) lines(read(`public/${m}/rail.json`).tracks.map((s) => { let x = 0, z = 0; return Array.from({ length: s.length / 2 }, (_, k) => [(x += s[k * 2]) / 10, (z += s[k * 2 + 1]) / 10]); }), FREE.tram);
+  for (const m of ['map', 'south', 'dytika']) lines(read(`public/${m}/rail.json`).tracks.map((s) => { let x = 0, z = 0; return Array.from({ length: s.length / 2 }, (_, k) => [(x += s[k * 2]) / 10, (z += s[k * 2 + 1]) / 10]); }), FREE.tram);
   for (const l of [...read('public/map/landmarks.json'), ...read('src/cities/athens/more.json')]) lines((l.solid || []).map(([a, b, c, d]) => [[a, b], [c, d]]), FREE.solid);
   const nav = new Nav().read(read('public/map/graph.json'), read('public/map/places.json'));
   for (const e of nav.edges) for (let k = 1; k < e.pts.length; k++) streets.insert(...boxOf([e.pts[k - 1], e.pts[k]]), { e, a: e.pts[k - 1], b: e.pts[k] });

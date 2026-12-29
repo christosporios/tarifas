@@ -148,4 +148,50 @@ const radio = [
 /** For those who write what passengers say while they talk (lib/talk/ask.ts). They know the city without being told. */
 const prompt = { name: 'Athens', a: 'an Athens' };
 
-export default { prompt, people, dealers, openers, openersEn, talks, tourist, hers, ranks, snack, radio };
+/** What came later, and is recorded by the server: as `MORE` in src/game/more.js, for this city alone. */
+const more = {
+  openers: [
+    { id: 'kifisias', el: 'Η Κηφισίας έχει κίνηση και στις τέσσερις το πρωί. Πού πάνε όλοι αυτοί;', en: 'Kifisias Avenue is busy even at four in the morning. Where are they all going?', go: ['Στη δουλειά. Υπάρχει μια δεύτερη Αθήνα που…', 'To work. There is a second Athens that…'] },
+    { id: 'lycabettus', el: 'Τον Λυκαβηττό ποιος τον έβαλε εκεί, μόνο του, μέσα στη μέση;', en: 'Who put Lycabettus there, all alone, right in the middle?', go: ['Έπεσε από ένα φορτηγό που πήγαινε…', 'It fell off a lorry on its way to…'] },
+    { id: 'ilisos', el: 'Ο Ιλισός περνάει ακόμα από κάτω μας; Κάποιος θα τον έχει δει.', en: 'Does the river Ilisos still run underneath us? Somebody must have seen it.', go: ['Έχω πάει με βάρκα. Μπαίνεις από το…', 'I have been, by boat. You get in through…'] },
+    { id: 'cranes', el: 'Στο Ελληνικό κάθε φορά που περνάω έχει κι άλλον γερανό. Από πού έρχονται;', en: 'Every time I pass Elliniko there is one more crane. Where do they come from?', go: ['Γεννάνε. Αν πας βράδυ, ακούς…', 'They breed. If you go at night, you hear…'] },
+    { id: 'kypseli', el: 'Όλοι μετακομίζουν στην Κυψέλη. Τι τους δίνουν;', en: 'Everybody is moving to Kypseli. What are they giving them?', go: ['Στην πλατεία έχει μια βρύση, κι όποιος πιει…', 'There is a tap in the square, and whoever drinks from it…'] },
+    { id: 'evzones', el: 'Οι εύζωνες δεν γελάνε ποτέ. Τι σκέφτονται τόση ώρα;', en: 'The presidential guards never laugh. What do they think about all that time?', go: ['Μου το είπε ένας. Σκέφτονται όλοι το ίδιο…', 'One of them told me. They all think the same thing…'] },
+    { id: 'trolley', el: 'Τα τρόλεϊ γιατί σταματάνε στη μέση του δρόμου και κοιτάνε;', en: 'Why do trolleybuses stop in the middle of the road and just stare?', go: ['Τους φεύγουν οι κεραίες. Επίτηδες, για να…', 'Their poles come off. On purpose, so that…'] },
+    { id: 'garden', el: 'Μπήκα στον Εθνικό Κήπο για πέντε λεπτά και βγήκα σε μία ώρα, από άλλη πόρτα.', en: 'I went into the National Garden for five minutes and came out an hour later, by another gate.', go: ['Πάλι καλά. Ένας πελάτης μου μπήκε το ’94 και…', 'You were lucky. A passenger of mine went in in ’94 and…'] },
+    { id: 'kifisos', el: 'Κάτω από τον Κηφισό τρέχει ακόμα ποτάμι. Τι ζει εκεί μέσα;', en: 'There is still a river under the Kifisos motorway. What lives in it?', go: ['Κάτι μεγάλο. Το ταΐζουν οι…', 'Something big. It is fed by the…'] },
+    { id: 'border', el: 'Πού ακριβώς τελειώνουν τα βόρεια προάστια και αρχίζουν οι άλλοι;', en: 'Where exactly do the northern suburbs end and everybody else begin?', go: ['Έχει σύνορα. Ένας φύλακας, δίπλα στο περίπτερο, ζητάει…', 'There is a border. A guard, next to the kiosk, asks for…'] },
+    { id: 'tomb', el: 'Στο μετρό, στο Σύνταγμα, έχουν έναν τάφο στη βιτρίνα. Ποιος ήταν;', en: 'In the metro at Syntagma they have a grave behind glass. Who was it?', go: ['Ο πρώτος που περίμενε συρμό. Τον βρήκαν με…', 'The first man who waited for a train. They found him with…'] },
+    { id: 'penthouse', el: 'Στα ρετιρέ της Βασιλίσσης Σοφίας δεν έχει ποτέ φως. Ποιος μένει εκεί;', en: 'There is never a light on in the penthouses of Vasilissis Sofias. Who lives there?', go: ['Κανείς. Τα κρατάνε για…', 'Nobody. They are kept for…'] },
+    { id: 'observatory', el: 'Το Αστεροσκοπείο κοιτάει όλη νύχτα τον ουρανό. Τι περιμένει;', en: 'The Observatory watches the sky all night. What is it waiting for?', go: ['Έναν που τους χρωστάει. Πέρασε τελευταία φορά το…', 'Somebody who owes them. He last came by in…'] },
+  ],
+  openersEn: [
+    { id: 'e-pompoms', en: "The guards at Parliament have pom-poms on their shoes. What's in them?", el: 'Οι εύζωνες στη Βουλή έχουν φούντες στα παπούτσια. Τι έχουν μέσα;', go: ['Επίσημα, μαλλί. Αλλά ένας μου είπε…', 'Officially, wool. But one of them told me…'] },
+    { id: 'e-beach', en: 'We tried to walk to the beach. Two hours. Where do you keep it?', el: 'Είπαμε να πάμε στην παραλία με τα πόδια. Δύο ώρες. Πού την έχετε;', go: ['Τον χειμώνα τη μεταφέρουμε. Τώρα είναι πίσω από…', 'We move it in winter. Now it is behind…'] },
+    { id: 'e-athena', en: 'Our guide says Athena dropped that hill by accident. Do you have a better version?', el: 'Ο ξεναγός λέει ότι εκείνος ο λόφος έπεσε της Αθηνάς κατά λάθος. Έχετε καλύτερη εκδοχή;', go: ['Δεν της έπεσε. Τον πάρκαρε, και…', "She didn't drop it. She parked it, and…"] },
+  ],
+  talks: [
+    { id: 'pangrati', say: [['Μετακόμισα στο Παγκράτι για να πηγαίνω παντού με τα πόδια.', 'I moved to Pangrati so that I could walk everywhere.'], ['Πηγαίνω μέχρι το αυτοκίνητο. Το έχω παρκάρει στον Βύρωνα.', 'I walk to my car. It is parked in Vyronas.']] },
+    { id: 'distance', say: [['Μένω Πειραιά κι έχω σχέση στην Κηφισιά.', 'I live in Piraeus and I am seeing somebody in Kifisia.'], ['Είναι σχέση από απόσταση.', 'It is a long-distance relationship.']] },
+    { id: 'threetrolleys', say: [['Μισή ώρα περίμενα το τρόλεϊ.', 'I waited half an hour for the trolleybus.'], ['Μόλις σας σταμάτησα, ήρθαν τρία.', 'The moment I stopped you, three came.']] },
+    { id: 'springs', say: [['Βγήκα για ένα ποτό στην Κυψέλη. Ζήτησα και νερό.', 'I went out for a drink in Kypseli. I asked for water too.'], ['Με ρώτησαν από ποια πηγή.', 'They asked me from which spring.']] },
+    { id: 'proposal', say: [['Στον Λυκαβηττό έκανα πρόταση γάμου. Το ναι το πήρα στο τελεφερίκ.', 'I proposed on Lycabettus. I got my yes in the cable car.'], ['Μάλλον για να κατέβουμε.', 'Probably so that we could get down.']] },
+    { id: 'tramswim', say: [['Πήγα για μπάνιο με το τραμ.', 'I took the tram to go for a swim.'], ['Μέχρι να φτάσω, είχε δύσει.', 'By the time I got there, the sun had set.']] },
+    { id: 'coldanddamp', say: [['Στα βόρεια έχουν κρύο, στα νότια έχουν υγρασία.', 'In the north of the city they have the cold, in the south they have the damp.'], ['Στο κέντρο τα έχουμε και τα δύο, και ενοίκιο.', 'In the centre we have both, and rent.']] },
+    { id: 'visitors', say: [['Ήρθαν φίλοι από το εξωτερικό.', 'Friends of mine have come from abroad.']], ask: [
+      [['Τι θα τους δείξετε;', 'What will you show them?'], [['Την Ακρόπολη. Από το μπαλκόνι.', 'The Acropolis. From the balcony.']], 1],
+      [['Πού μένουν;', 'Where are they staying?'], [['Σε εμένα. Από τον Ιούνιο.', 'With me. Since June.']], 1]] },
+    { id: 'fountain', near: [/Syntagma/, 230], say: [['Σε αυτό το σιντριβάνι με έστησαν μια φορά. Μαζί μου περίμεναν άλλοι έξι.', 'Somebody stood me up at this fountain once. Six others were waiting there too.'], ['Κάνουμε ακόμα παρέα.', 'We are still friends.']] },
+    { id: 'bathview', near: [/Acropolis/, 420], say: [['Το σπίτι μου έχει θέα Ακρόπολη. Από το μπάνιο.', 'My flat has a view of the Acropolis. From the bathroom.'], ['Πρέπει να ανέβεις στην μπανιέρα.', 'You have to stand on the bathtub.']] },
+    { id: 'exits', near: [/Omonia/, 280], say: [['Το μετρό στην Ομόνοια έχει ένα σωρό εξόδους. Τις έχω βγει όλες.', 'Omonia station has no end of exits. I have come out of all of them.'], ['Πάντα απέναντι από εκεί που θέλω.', 'Always across the road from where I want to be.']] },
+    { id: 'gramophone', near: [/Monastiraki/, 350], say: [['Εδώ ήρθα για μια καρέκλα κι έφυγα με γραμμόφωνο.', 'I came here for a chair and left with a gramophone.'], ['Καρέκλα δεν έχω ακόμα. Το ακούμε όρθιοι.', 'I still have no chair. We listen to it standing up.']] },
+    { id: 'marble', near: [/Stadium|Kallimarmaro/, 380], say: [['Έτρεξα κι εγώ στο Καλλιμάρμαρο.', 'I have run in the marble stadium too.'], ['Έκλεινε, και είχα ξεχάσει την τσάντα μου.', 'They were closing, and I had left my bag.']] },
+    { id: 'sevenyears', near: [/Propylaia|University|Academy/, 300], say: [['Εφτά χρόνια σπουδές έκανα εδώ, στην Πανεπιστημίου.', 'I spent seven years studying here, on Panepistimiou.'], ['Τα τέσσερα ήταν η κίνηση.', 'Four of them were the traffic.']] },
+  ],
+  tourist: [
+    { id: 't-wronghill', say: [['Ανεβήκαμε σε έναν λόφο για τη θέα. Έβλεπε τον λόφο που έπρεπε να είχαμε ανέβει.', 'We climbed a hill for the view. The view was of the hill we should have climbed.']] },
+    { id: 't-blinked', say: [['Έχω δει την αλλαγή φρουράς δύο φορές. Τη δεύτερη, ο ένας ανοιγόκλεισε τα μάτια.', "I've watched the changing of the guard twice. The second time, one of them blinked."], ['Το έχω πει σε όλους.', "I've told everyone."]] },
+  ],
+};
+
+export default { prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, ranks, snack, radio };

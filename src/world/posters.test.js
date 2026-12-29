@@ -55,13 +55,13 @@ test('in the southern suburbs a percentage is as much as in the centre', () => {
 function onMap(map) {
   const dir = new URL(`../../public/${map}/c/`, import.meta.url), found = new Map();
   for (const f of fs.readdirSync(dir)) {
-    const text = fs.readFileSync(new URL(f, dir)), n = text.readUInt32LE(0), { halts } = JSON.parse(text.subarray(4, 4 + n)).d ?? JSON.parse(text.subarray(4, 4 + n)), [i, j] = f.match(/\d+/g).map(Number);
+    const text = fs.readFileSync(new URL(f, dir)), n = text.readUInt32LE(0), { halts } = JSON.parse(text.subarray(4, 4 + n)).d ?? JSON.parse(text.subarray(4, 4 + n)), [i, j] = f.match(/-?\d+/g).map(Number);
     for (const [x, z, , s] of halts || []) if (s >= 0) found.set(s, [0, 1].map((side) => quarter(X0 + i * CHUNK + x / 50, Z0 + j * CHUNK + z / 50, side)));
   }
   return found;
 }
 test('the shelters are those of the map', () => {
-  const found = onMap('map'), south = onMap('south');
+  const all = new Map([...onMap('map'), ...onMap('south'), ...onMap('dytika')]), [found, south] = [(s) => s < SOUTHERN[0], (s) => s >= SOUTHERN[0]].map((is) => new Map([...all].filter(([s]) => is(s))));
   assert.equal(found.size, SHELTERS);
   assert.deepEqual([Math.min(...south.keys()), Math.max(...south.keys()) - SOUTHERN[0] + 1, south.size, [...south.values()].flat().some(Boolean)], [...SOUTHERN, SOUTHERN[1], false]);
   assert.equal(new Set([...found.keys()].map((s) => (s * STEP) % SHELTERS)).size, SHELTERS);

@@ -12,10 +12,12 @@ import { KINDS, SPANS, give, shown, type Kind } from './codes';
 import { db } from './db';
 import type { Doors } from './doors';
 import { generate } from './generate';
+import { hand } from './gift';
 import { count } from './guard';
 import { key } from './keys';
 import { EVERY as FRESH, latest, refresh, state, wanted } from './news';
 import { pardon } from './moderate';
+import { owe } from './owed';
 import { keep, type Change } from './radio';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
 import { MOST, hold, settle, settled, type Mode, type Settings } from './settings';
@@ -107,12 +109,19 @@ export async function stories({ best = false, q = '', prompt = '', player = '', 
 export const eraseRide = async (id: string) => (await (await db()).delete(rides).where(eq(rides.id, id)).returning({ id: rides.id })).length > 0;
 
 // ---- who gets in for nothing
-/** Codes that let somebody in at once, for nothing. */
-export async function giveCodes({ kind, name, hours, fine, n }: { kind: string; name: string; hours: number; fine: boolean; n: number }): Promise<Told & { codes?: string[] }> {
+/** Codes that let somebody in at once, for nothing. skip: and no more than that. */
+export async function giveCodes({ kind, name, hours, fine, skip = false, n }: { kind: string; name: string; hours: number; fine: boolean; skip?: boolean; n: number }): Promise<Told & { codes?: string[] }> {
   if (!name) return { error: 'Γράψτε για ποιον είναι.' };
-  if (!Object.hasOwn(KINDS, kind) || kind === 'paid' || kind === 'referral' || kind === 'rider' || !Object.hasOwn(SPANS, hours) || !(n >= 1 && n <= 50)) return { error: 'Κάτι δεν πάει καλά με τη φόρμα. Από 1 ως 50 κωδικούς τη φορά.' };
-  const codes = await give({ kind: kind as Exclude<Kind, 'paid'>, name, hours, fine, n });
+  if (!Object.hasOwn(KINDS, kind) || kind === 'paid' || kind === 'referral' || kind === 'rider' || !Object.hasOwn(SPANS, hours) || !(n >= 1 && n <= 50) || (fine && skip)) return { error: 'Κάτι δεν πάει καλά με τη φόρμα. Από 1 ως 50 κωδικούς τη φορά.' };
+  const codes = await give({ kind: kind as Exclude<Kind, 'paid'>, name, hours, fine, skip, n });
   return { ok: n === 1 ? `Έτοιμο, για: ${name}.` : `Έτοιμοι ${n}, για: ${name}.`, codes: codes.map(shown) };
+}
+/** A plain pass, straight into the cab of one player, who reads in the game that they have it. */
+export async function givePass(player: string, hours: number): Promise<Told> {
+  if (!Object.hasOwn(SPANS, hours)) return { error: 'Δεν δίνεται για τόσες ώρες.' };
+  const is = await hand(player, hours);
+  if (typeof is === 'string') return { error: { has: 'Έχει ήδη πάσο. Δεν άλλαξε τίποτα.', gone: 'Έχει πάει σε άλλη συσκευή, με άλλον κωδικό παίκτη.', banned: 'Δεν μπαίνει στην πόλη, οπότε το πάσο θα πήγαινε χαμένο.' }[is] };
+  return { ok: `Έχει πάσο ως ${new Date(is).toLocaleString('el', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })}.` };
 }
 
 // ---- the city
@@ -137,14 +146,18 @@ export async function speaks(to: Mode, city: string = FIRST): Promise<Told> {
   await settle({ speak: to }, city);
   return { ok: `${SIGNS[cityOf(city)].is}: ${{ open: 'στον ασύρματο μιλάει όποιος οδηγεί', paid: 'στον ασύρματο μιλάει μόνο όποιος έχει πάσο που αγόρασε', closed: 'στον ασύρματο δεν μιλάει κανένας οδηγός' }[to]}. Τον ακούν όλοι.` };
 }
-/** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). tape: whether its sound is kept as long as the words (lib/tapes.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). guard: whether it looks after children and after one whom several go for (lib/shield.ts). second: whether there is a second channel (server/turns.ts). friends, rewards: whether players can bring three friends for a pass, and how many of these there are in a day (lib/friends.ts). tastes: how many answers in a day those who are new get without a pass (lib/taste.ts). tutorial, tutorialShare, tutorialAnswers: the passenger who says how things are done (lib/tutorial.ts). gifts: how many passes for two hours a passenger leaves in a day (lib/gift.ts). */
-export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'first' | 'second' | 'friends' | 'rewards' | 'tastes' | 'gifts' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'pick'>>) {
+/** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). tape: whether its sound is kept as long as the words (lib/tapes.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). guard: whether it looks after children and after one whom several go for (lib/shield.ts). second: whether there is a second channel (server/turns.ts). third: whether those who have driven for long have one of their own (lib/veterans.ts). friends, rewards: whether players can bring three friends for a pass, and how many of these there are in a day (lib/friends.ts). tastes: how many answers in a day those who are new get without a pass (lib/taste.ts). tutorial, tutorialShare, tutorialAnswers: the passenger who says how things are done (lib/tutorial.ts). gifts: how many passes for two hours a passenger leaves in a day (lib/gift.ts). refundDays: from how long without the wireless or outside of the city the money goes back (lib/owed.ts). */
+export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'first' | 'second' | 'third' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'pick'>>) {
   const set: Partial<Settings> = rest;
   if (radio !== undefined && radio !== !!(await settled()).radio) set.radio = radio ? Date.now() : 0; // the time says since when: another one, and everybody is asked again
   if (Object.keys(set).length) await settle(set);
 }
 /** Takes one player off the air until then, or with 0 lets them speak again, with no strikes left. */
-export const silence = (who: string, until: number) => (until ? hold('quiet', who, until) : pardon(who));
+export async function silence(who: string, until: number) {
+  if (!until) return pardon(who);
+  await hold('quiet', who, until);
+  await owe('quiet', [who], until);
+}
 export { ban } from './bans';
 
 // ---- adverts

@@ -1,14 +1,13 @@
 // Streets that are stairs: their steps go up, lie on the ground, leave the houses and the streets alone, and cost a phone little.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CENTRE, SOUTH, central, makeHeight, pointInRing } from '../../tools/geo.mjs';
-import { readHeights } from '../../tools/gentle.mjs';
+import { pointInRing } from '../../tools/geo.mjs';
 import { piece } from '../../tools/greens.mjs';
-import { inPublic } from '../../tools/whole.mjs';
+import { ground } from '../../tools/whole.mjs';
 import { STAIRS } from '../cities/athens/stairs-map.js';
 import { build, stairs, tend } from './stairs.js';
 
-const NAMES = Object.keys(STAIRS).map((k) => k.split('_').map(Number)), [a, b] = [['map', CENTRE], ['south', SOUTH]].map(([name, of]) => makeHeight(readHeights(inPublic(`${name}/height.bin`)), of)), H = (x, z) => (central(x, z) ? a : b)(x, z);
+const NAMES = Object.keys(STAIRS).map((k) => k.split('_').map(Number)), H = ground();
 /** What is built in a piece: [corners, normal] of every quad. */
 function built(i, j, fine) {
   const out = [];

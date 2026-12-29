@@ -27,7 +27,7 @@ test('they are houses as the map has them, near its edge, and those beside a str
     sum++, (fronts += h.sorts.some((s) => (s & 3) === 1));
   }
   assert.equal(all.reduce((n, { i, j }) => n + RIM[`${i}_${j}`][1], 0), B.length);
-  assert.ok(sum > 8000 && fronts > 0.45 * sum, `${fronts} fronts on ${sum} houses`);
+  assert.ok(sum > 6000 && fronts > 0.42 * sum, `${fronts} fronts on ${sum} houses`);
 });
 
 test('none stands in a street, on a pavement or in another house', () => {

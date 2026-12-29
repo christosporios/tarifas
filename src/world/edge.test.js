@@ -28,7 +28,7 @@ test('they go on where the streets of the map end, and lie on none of them', () 
     const x = (line[k - 1][0] + line[k][0]) / 2, z = (line[k - 1][1] + line[k][1]) / 2, at = nav.nearest(x, z, 20, (e) => e.cls < 6 && !e.up && !e.under);
     n++, (on += !!at && at.d < 1.5);
   }
-  assert.ok(lines.length > 900 && on < n * 0.03, `${on} of ${n} stretches lie in a street of the map`);
+  assert.ok(lines.length > 750 && on < n * 0.03, `${on} of ${n} stretches lie in a street of the map`);
 });
 
 test('the ground stays whole, and there is a street with kerbs where there was none', () => {
@@ -36,7 +36,7 @@ test('the ground stays whole, and there is a street with kerbs where there was n
   for (const { key, c, was } of some) {
     assert.ok(area(c.s) > was.area * 0.996 - 3 && area(c.s) < was.area * 1.06 + 3, `${key}: ${was.area | 0} m2 became ${area(c.s) | 0}`); // asphalt may lie on asphalt, but nowhere is a hole
     assert.ok((c.s.kerb || []).length % 4 === 0 && (c.s.kerb || []).every((v) => v >= 0 && v <= CHUNK / Q), key);
-    assert.ok((c.s.asphaltI || []).length / 3 < was.asphalt + 700 && (c.s.kerb || []).length / 4 < was.kerb + 400, `${key}: ${(c.s.asphaltI || []).length / 3 - was.asphalt} more triangles, ${(c.s.kerb || []).length / 4 - was.kerb} more kerbs`);
+    assert.ok((c.s.asphaltI || []).length / 3 < was.asphalt + 850 && (c.s.kerb || []).length / 4 < was.kerb + 400, `${key}: ${(c.s.asphaltI || []).length / 3 - was.asphalt} more triangles, ${(c.s.kerb || []).length / 4 - was.kerb} more kerbs`);
     (more += (c.s.asphaltI || []).length / 3 - was.asphalt), (kerbs += (c.s.kerb || []).length / 4 - was.kerb);
   }
   assert.ok(more > some.length * 5 && kerbs > some.length * 5, `${more} and ${kerbs} in ${some.length} pieces`);

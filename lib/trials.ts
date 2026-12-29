@@ -4,12 +4,14 @@ import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { trials } from '../db/schema';
 import { db, rows } from './db';
+import { OURS } from './money';
 
 export type Arm = 'on' | 'off';
 /** per: how many are needed in each half before anything is said about it. That is decided before the trial begins: whoever looks every day and stops when it looks good finds something in every second trial of nothing. */
 export const TRIALS = {
-  tutorial: { per: 1600 }, // enough to see 5 in a hundred more or fewer who take a second passenger, four times out of five, where about six in ten do
+  tutorial: { per: 1500 }, // enough to see 5 in a hundred more or fewer who drive for half an hour, four times out of five, where a bit more than one in three do. Until the evening of its first day it was decided by the second passenger, with 1600
   pick: { per: 3800 }, // the passes in the queue as a choice (lib/pick.ts): enough to see half as many buyers again, four times out of five
+  sonnet55: { per: 600 }, // who writes for the passengers (lib/writer.ts): enough to see 8 in a hundred more or fewer who drive again the next day, four times out of five, if about four in ten do
 } satisfies Record<string, { per: number }>;
 export type Trial = keyof typeof TRIALS;
 
@@ -30,18 +32,18 @@ export async function enrol(name: Trial, player: string, share: number): Promise
   return to && arm(name, player);
 }
 
-/** What each half has paid since it was drawn: how many are in it, how many of them bought a pass, how many passes, and cents before tax and fees. Refunds are not in it, nor passes that were given. days: only those drawn in the last so many. */
+/** What each half has paid since it was drawn: how many are in it, how many of them bought a pass, how many passes, and cents before tax and fees. Without what went back, also when it was only the difference to a lower price: whoever got that stays a buyer. Passes that were given are not in it. days: only those drawn in the last so many. */
 export type Till = { people: number; buyers: number; passes: number; cents: number };
 export async function till(name: Trial, days = 365): Promise<Record<Arm, Till>> {
   const list = await rows<Till & { arm: Arm }>(sql`
-    select t.arm, count(distinct t.player_id)::int as people, count(distinct p.player_id)::int as buyers, count(p.id)::int as passes, coalesce(sum(p.cents), 0)::int as cents
+    select t.arm, count(distinct t.player_id)::int as people, count(distinct p.player_id)::int as buyers, count(p.id)::int as passes, coalesce(sum(${OURS}), 0)::int as cents
     from trials t left join passes p on p.player_id = t.player_id and p.kind = 'paid' and p.refunded_at is null and p.created_at >= t.at
     where t.name = ${name} and t.at >= now() - ${days}::int * interval '1 day' group by 1`);
   const of = (arm: Arm) => { const { people = 0, buyers = 0, passes = 0, cents = 0 } = list.find((r) => r.arm === arm) || {}; return { people, buyers, passes, cents }; };
   return { on: of('on'), off: of('off') };
 }
 
-/** With fewer than this in one of the halves there are no percentages and no difference, only how many: one of one is 100%, and says nothing. */
+/** With fewer than this in one of the halves it is always said out of how many, and that they are few: one of one is 100%, and says nothing. */
 export const FEW = 30;
 
 const Z = 1.96; // for 95 in a hundred

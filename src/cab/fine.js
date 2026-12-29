@@ -1,4 +1,4 @@
-// What comes with the finer pass, seen from the driver's seat: a packet on the dash, golden beads at the mirror, a star at the end of the bonnet, leather and a gold line.
+// What comes with the finer pass, seen from the driver's seat: a packet on the dash, golden beads at the mirror, leather and a gold line. The star at the end of the bonnet comes with the car (star.js).
 // Fetched by src/cab/better.js for those who have it. It wears the shaders the cab has already, so nothing has to be compiled for it.
 import * as THREE from 'three';
 import { bought } from '../game/bought.js';
@@ -6,22 +6,15 @@ import { NAME, PICTURE } from '../game/fine.js';
 import { SMALL } from '../level.js';
 import { TOUCH } from '../ui/touch.js';
 import { U } from '../world/materials.js';
-import { deck } from './body.js';
+import { rise } from './front.js';
 import { compiled, lerp, mesh, skin, sm, stuff, tube, V } from './kit.js';
 import { again, pack } from './pack.js';
+import { lathe, like, mirrored } from './star.js';
 
 const W = 0.0857, H = 0.086, D = 0.017; // the packet, in metres: a flat, wide case for two rows of ten. The picture is as wide as it is high, almost
 const LID = 0.0057; // the whole wide face is its lid, this thick. It opens like a book, so the seam runs round the narrow sides and never over the picture
 const LEAN = 0.72; // how far it lies back
 const NAVY = '#17185a', GOLD = '#b9975a', CREAM = '#e9dfbd'; // as on the picture, and the card underneath
-/** Of the same shader as m, and another colour. */
-function like(m, more) {
-  const c = new m.constructor().copy(m);
-  c.onBeforeCompile = m.onBeforeCompile;
-  c.setValues(more);
-  return c;
-}
-const lathe = (points, n) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), n);
 
 // ---------------------------------------------------------------- the packet
 const AXES = ['x', 'y', 'z'];
@@ -89,33 +82,6 @@ function packet(cabin, map) {
 }
 
 // ---------------------------------------------------------------- the beads
-/** What polished gold sees in here, made once: by day the windows between their pillars, by night a street with its lamps, all the way round, so that they can stream past. x: ahead, y: up, z: right. */
-function mirrored(cabin, night) {
-  const scene = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(5, 48, 32), new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 d;
-      float in2(float x, float a, float b, float s){ return smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x); }
-      void main(){
-        vec3 n = normalize(d), c; ${night ? `
-        float a = atan(n.y, n.x) * 4. / 3.14159, k = abs(fract(a) - .5), side = abs(n.z); // eight pairs of lamps
-        c = vec3(.008, .009, .016) + vec3(.035, .021, .01) * in2(side, .35, .9, .2);
-        c += vec3(9., 5.2, 2.1) * smoothstep(.13, .03, length(vec2(k, (side - .42 - .1 * sin(floor(a) * 2.4)) * 1.9)));
-        c += vec3(1.5, 1.1, .7) * in2(side, .72, .8, .015) * in2(k, .1, .3, .02) * step(.4, fract(sin(floor(a) * 12.98) * 43.7)); // and a lit window here and there` : `
-        float az = atan(n.z, n.x), side = abs(az), up = n.y; // 0: ahead, a half turn: behind
-        float glass = in2(up, -.12 - .1 * cos(side), .5, .025) * (1. - in2(side, .92, 1.12, .02)) * (1. - in2(side, 1.82, 1.96, .02)) * (1. - in2(side, 2.42, 2.72, .02));
-        vec3 out_ = mix(vec3(1.05, .9, .72), vec3(1.75, 1.9, 2.1), smoothstep(.0, .34, up)); // houses, then sky
-        out_ = mix(vec3(.4, .37, .33), out_, smoothstep(-.06, .03, up)); // and the street
-        c = mix(vec3(.05, .036, .026) + vec3(.2, .185, .165) * smoothstep(.35, .8, up), out_, glass);
-        c += vec3(1.1, .62, .08) * in2(up, -.34, -.2, .02) * smoothstep(.75, .5, side); // its own yellow, ahead`}
-        gl_FragColor = vec4(c, 1.);
-      }`,
-  }));
-  scene.add(ball);
-  const { texture } = cabin.pmrem.fromScene(scene, 0, 0.1, 20, { size: 128 }); // as large as the cabin's own: of the same shader
-  ball.geometry.dispose(), ball.material.dispose();
-  return texture;
-}
 const N = 9, R = 0.0051, PITCH = 0.0102; // on either side
 /** Two strands of silk from the mirror, golden beads on both, and where they meet a shield and a tassel. x: to the driver's right, z: towards the driver. */
 function beads(cabin) {
@@ -179,26 +145,6 @@ function beads(cabin) {
   return { all, tail, gold, enamel, silk };
 }
 
-// ---------------------------------------------------------------- the star at the end of the bonnet
-/** Three points in a ring, upright on a small foot. x: ahead, y: up from the paint, z: right. It is seen from behind, two metres and a half away. */
-function star(cabin) {
-  const g = new THREE.Group(), few = SMALL, R = 0.046, FOOT = 0.013, mid = FOOT + R, mat = like(cabin.mat.chrome, { roughness: 0.07 });
-  // an arm is a ridge that falls off to both sides and runs out in the ring; between two of them it goes in almost to the middle
-  const at = (r, a) => V(0, mid + Math.cos(a) * r, Math.sin(a) * r), p = [], turn = Math.PI / 3;
-  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) {
-    const three = [V(s * 0.0068, mid, 0), at(k % 2 ? R * 0.2 : R, k * turn), at(k % 2 ? R : R * 0.2, (k + 1) * turn)];
-    for (const q of s < 0 ? three : three.reverse()) p.push(q.x, q.y, q.z);
-  }
-  const arms = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2));
-  arms.computeVertexNormals(); // no corner is shared, so every face stays flat
-  mesh(arms, mat, g, false);
-  mesh(new THREE.TorusGeometry(R, 0.0031, few ? 6 : 12, few ? 32 : 72).rotateY(Math.PI / 2).translate(0, mid, 0), mat, g, false);
-  mesh(lathe([[0.0001, -0.003], [0.0135, -0.003], [0.0135, 0.0012], [0.0125, 0.0024], [0.0075, 0.0042], [0.005, 0.0075], [0.0046, FOOT]], few ? 12 : 28), mat, g, false);
-  pack([g]);
-  g.position.set(2.06, deck(2.06, 0), 0);
-  return { star: g, chrome: mat };
-}
-
 // ---------------------------------------------------------------- all of it
 const FACE = -Math.PI / 2 - 0.42; // the shield looks at the driver
 const hold = (v, most) => Math.max(-most, Math.min(most, v));
@@ -209,7 +155,7 @@ export class Extras {
     this.cabin = cabin;
     const M = cabin.mat;
     // what is there already gets another colour: leather on the dash, golden seams, and the bright line under the wood in gold
-    this.dyed = [[M.dash, 0x43271a, 0.52], [M.thread, 0xd2a552, 0.6], [M.satin, 0xbfa06c, 0.3]].map(([m, color, roughness]) => [m, { color: new THREE.Color(color), roughness }, { color: m.color.clone(), roughness: m.roughness }]);
+    this.dyed = [[M.dash, 0x43271a, 0.52], [M.thread, 0xd2a552, 0.6], [M.satin, 0xbfa06c, 0.3]].map(([m, color, roughness]) => [m, { color: new THREE.Color(color), roughness }, { color: (m.userData.stock ?? m).color.clone(), roughness: (m.userData.stock ?? m).roughness }]); // stock: trim.js may have been at it
     this.at = { z: 0, a: 0, va: 0, b: 0, vb: 0, w: 0, vw: 0 };
   }
   /** Everything made and handed to the card, out of sight. */
@@ -220,30 +166,28 @@ export class Extras {
     const map = sheet(img);
     renderer.initTexture(map);
     const hung = beads(cabin), { all } = hung, seat = new THREE.Group(), box = packet(cabin, map);
-    Object.assign(this, hung, star(cabin), { box, seat, day: mirrored(cabin, false), night: mirrored(cabin, true) });
+    Object.assign(this, hung, { box, seat, day: mirrored(cabin, false), night: mirrored(cabin, true) });
     seat.add(box);
-    seat.visible = all.visible = this.star.visible = false;
-    this.chrome.envMap = cabin.mat.paint.envMap;
+    seat.visible = all.visible = false;
     this.old = [...cabin.charm.children];
-    cabin.scene.add(seat, this.star);
+    cabin.scene.add(seat);
     cabin.charm.add(all);
-    await compiled({ renderer, cab }, cabin, [seat, all, this.star]);
+    await compiled({ renderer, cab }, cabin, [seat, all]);
     return this;
   }
   show(on) {
-    this.cabin.make(on);
     for (const o of this.old) o.visible = !on;
-    this.seat.visible = this.all.visible = this.star.visible = on;
+    this.seat.visible = this.all.visible = on;
     for (const [m, to, was] of this.dyed) m.color.copy((on ? to : was).color), (m.roughness = (on ? to : was).roughness), again(m);
   }
   update(dt, { lateral, accel, travel }) {
     const { at, box, seat, cabin } = this, d = Math.min(dt, 0.033), slip = Math.sign(lateral) * Math.max(0, Math.abs(lateral) - 2);
-    const left = TOUCH || cabin.camera.aspect < 1, dog = !left && (bought.has.has('dog') || bought.has.has('potato'));
-    if (left !== this.left || dog !== this.dog) {
+    const left = TOUCH || cabin.camera.aspect < 1, dog = !left && (bought.seen.has('dog') || bought.seen.has('potato'));
+    if (left !== this.left || dog !== this.dog || this.lies !== cabin.pad) {
       // it lies in the tray to the right of the icon. A phone held upright does not see that far, and on its side the pedals are there: then it leans against the notice that nobody smokes here
-      this.dog = dog;
+      (this.dog = dog), (this.lies = cabin.pad);
       const [x, y, z, turn] = (this.left = left) ? [0.616, 0.901, -0.615, 0.02] : [0.72, 0.9, dog ? 0.355 : 0.3, -0.26]; // and makes room for the dog of trinkets.js, or the potato
-      seat.position.set(x, y, z);
+      seat.position.set(x, y + rise(x, z, cabin.pad), z);
       seat.rotation.y = turn - Math.PI / 2;
     }
     // it slides a little in a bend, and turns with it
@@ -258,10 +202,6 @@ export class Extras {
       m.envMapIntensity = dark ? n : light * (1 - 1.7 * n);
       m.envMapRotation.z = dark ? (travel * 0.045) % (Math.PI * 2) : 0;
     }
-    // the star stands outside, in the same light as the paint around it, and at night under the same lamps
-    this.chrome.envMap = dark ? this.night : cabin.mat.paint.envMap;
-    this.chrome.envMapIntensity = dark ? n * 3 : 2.2;
-    this.chrome.envMapRotation.z = dark ? this.gold.envMapRotation.z : 0;
     this.enamel.emissiveIntensity = this.silk.emissiveIntensity = 0.12 + light * (1 - n);
     // what hangs from the beads comes after them, and all of it turns on its silk
     const { a, b } = cabin.swing;

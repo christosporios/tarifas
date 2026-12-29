@@ -6,7 +6,7 @@ import type Stripe from 'stripe';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
-const { db, rows } = await import('./db'), { gets, grant, revoke, soon } = await import('./pay'), { held } = await import('./hours'), { DEAL, DEAR, DRIVEN, PLAIN, REDUCED, reduced, since, wanted } = await import('./passes'), { kind } = await import('./sold');
+const { db, rows } = await import('./db'), { gets, grant, revoke, soon } = await import('./pay'), { held } = await import('./hours'), { DEAL, DEAR, DRIVEN, PLAIN, START, priced, reduced, since, wanted } = await import('./passes'), { kind } = await import('./sold');
 const { PAYING, closed, limited } = await import('./guard'), { lasts } = await import('../src/game/lasts.js');
 
 before(async () => {
@@ -25,7 +25,7 @@ const say = async (id: string, m: number) => void (await (await db()).execute(sq
 const next = async (by: string) => limited('turn', by, from, { paid: await held(by) });
 
 test('a week or a month of the plain one, and a month of the finer one', async () => {
-  assert.deepEqual([...PLAIN, DEAL, DEAR].map((p) => [p.hours, p.cents]), [[168, 490], [720, 890], [720, 690], [720, 990]]);
+  assert.deepEqual([...PLAIN, DEAL, DEAR].map((p) => [p.hours, p.cents]), [[168, 690], [720, 1490], [720, 1190], [720, 1690]]);
   assert.deepEqual([...PLAIN, DEAR, { hours: 48 }, { hours: 4 }].map((p) => lasts(p.hours)), ['7 μέρες', '30 μέρες', '30 μέρες', '48 ώρες', '4 ώρες']);
   for (const [more, cents, hours] of [[{ hours: '168' }, PLAIN[0].cents, 168], [{ hours: '720' }, PLAIN[1].cents, 720], [{ hours: '720', pass: 'excellence' }, DEAR.cents, 720]] as const) {
     const A = player();
@@ -42,10 +42,10 @@ test('a page gets what it showed, and nothing that is not for sale', () => {
     for (const no of [{ hours: 168, cents: 1 }, { hours: 720, cents: 290 }, { hours: 48, cents: 190 }, { hours: 24 }, { hours: 168 }, { hours: 720, cents: DEAR.cents }, { hours: 720, cents: 350 }, { hours: 720, cents: 450 }, { fine: true, cents: 550 }, { fine: true, cents: 430 }, { hours: NaN }, { cents: 290 }] as const) assert.equal(gets(no, now), null);
   }
   // opened before the prices of a week and a month went up, each time they did
-  for (const p of [{ hours: 168, cents: 390 }, { hours: 720, cents: 690 }, { hours: 168, cents: 290 }, { hours: 720, cents: 430 }, { fine: true, cents: 690 }, { hours: 720, cents: 550 }, { fine: true, cents: 790 }]) assert.deepEqual([gets(p, then), gets(p, later)], [[p.hours || 720, p.cents], null]);
-  for (const [cents, was] of [[350, 430], [450, 550], [550, 690]]) assert.deepEqual([reduced({ hours: 720, cents }, then), reduced({ hours: 720, cents }, later)], [{ hours: 720, cents, was }, null]);
+  for (const p of [{ hours: 168, cents: 490 }, { hours: 720, cents: 890 }, { fine: true, cents: 990 }, { hours: 168, cents: 390 }, { hours: 720, cents: 690 }, { hours: 168, cents: 290 }, { hours: 720, cents: 430 }, { fine: true, cents: 690 }, { hours: 720, cents: 550 }, { fine: true, cents: 790 }]) assert.deepEqual([gets(p, then), gets(p, later)], [[p.hours || 720, p.cents], null]);
+  for (const [cents, was] of [[350, 430], [450, 550], [550, 690], [690, 890]]) assert.deepEqual([reduced({ hours: 720, cents }, then), reduced({ hours: 720, cents }, later)], [{ hours: 720, cents, was, sort: 'deal' }, null]);
   assert.equal(reduced({ ...DEAL, fine: true }, then), null);
-  for (const now of [then, later]) assert.equal(reduced(DEAL, now), DEAL);
+  for (const now of [then, later]) assert.deepEqual(reduced(DEAL, now), { hours: 720, cents: DEAL.cents, was: DEAL.was, sort: 'deal' });
   // while the short one was hours long, and before one could choose
   for (const [what, cents, hours] of [[{ hours: 4 }, 120, 4], [{ hours: 48 }, 270, 48], [{ hours: 4, cents: 120 }, 120, 4], [{ hours: 4, cents: 180 }, 180, 4], [{ hours: 48, cents: 350 }, 350, 48], [{ hours: 4, cents: 190 }, 190, 4], [{ hours: 48, cents: 320 }, 320, 48], [{ hours: 8 }, 120, 8], [{}, 270, 48]] as const) assert.deepEqual([gets(what, then), gets(what, later)], [[hours, cents], null]);
 });
@@ -72,8 +72,8 @@ test('whoever has driven for two hours gets the month for less, once', async () 
   assert.ok((await soon(A))! >= DRIVEN - 3600 - 66);
   await shift(9000, 3600);
   assert.equal(await soon(A), 0);
-  assert.deepEqual([reduced(DEAL), reduced(PLAIN[0]), reduced(PLAIN[1]), wanted(DEAL, later)], [{ ...PLAIN[1], cents: DEAL.cents, was: PLAIN[1].cents }, null, null, null], 'only by way of soon()');
-  assert.deepEqual(REDUCED, [PLAIN[0], DEAL], 'the week costs less still');
+  assert.deepEqual([reduced(DEAL), reduced(PLAIN[0]), reduced(PLAIN[1]), wanted(DEAL, later)], [{ ...PLAIN[1], cents: DEAL.cents, was: PLAIN[1].cents, sort: 'deal' }, null, null, null], 'only by way of soon()');
+  assert.deepEqual(priced(START).less, [PLAIN[0], DEAL], 'the week costs less still');
   const at = (id: string, ms: number) => d.execute(sql`update passes set created_at = ${new Date(ms).toISOString()}::timestamptz where id = ${id}`);
   const id = await buy(A, { hours: '720' }, DEAL.cents);
   assert.equal(await left(A), 720);
@@ -81,23 +81,26 @@ test('whoever has driven for two hours gets the month for less, once', async () 
   assert.equal(await soon(A), null);
   await revoke((await rows<{ payment: string }>(sql`select payment from passes where id = ${id}`))[0].payment);
   assert.equal(await soon(A), 0, 'their money went back, and so they have not had it');
-  for (const [more, cents] of [[{ hours: '168' }, 290], [{ hours: '720' }, 430], [{ hours: '720' }, PLAIN[1].cents], [{ hours: '720', pass: 'excellence' }, DEAL.cents]] as const) await buy(A, more, cents);
+  for (const [more, cents] of [[{ hours: '168' }, 290], [{ hours: '720' }, 430], [{ hours: '720' }, 890], [{ hours: '720' }, PLAIN[1].cents], [{ hours: '720', pass: 'excellence' }, DEAL.cents]] as const) await buy(A, more, cents);
   for (const cents of [550, 690]) await at(await buy(A, { hours: '720' }, cents), since(cents) - 1);
   assert.equal(await soon(A), 0, 'the others are something else, whatever they cost, and so is the month from when it cost everybody that');
   await buy(A, { hours: '720' }, 350);
   assert.equal(await soon(A), null, 'they had it when it cost less');
 });
-test('what the month costs for less it cost everybody before: whoever still sees that gets it, and it is not taken for the other one', async () => {
-  const A = player(), then = since(DEAL.cents) + 1, later = Date.parse('2026-12-31T12:00:00+02:00'), b = { hours: DEAL.hours, cents: DEAL.cents, fine: false }, before = { ...b, cents: 550 };
-  assert.deepEqual([await gets(A, b, then), await gets(A, b, later), await gets(A, { ...b, cents: 450 }, then), await gets(A, PLAIN[1], later)], [{ hours: 720, cents: 690 }, null, null, PLAIN[1]]);
-  assert.deepEqual([await gets(A, before, then), await gets(A, before, later)], [{ hours: 720, cents: 550 }, null], 'and so with the one before');
+test('what the month cost for less it had cost everybody before: whoever still sees that gets it, and it is not taken for the other one', async () => {
+  const A = player(), then = since(690) + 1, later = Date.parse('2026-12-31T12:00:00+02:00'), b = { hours: DEAL.hours, cents: 690, fine: false }, before = { ...b, cents: 550 };
+  assert.deepEqual([await gets(A, b, then), await gets(A, b, later), await gets(A, { ...b, cents: 450 }, then), await gets(A, PLAIN[1], later)], [{ hours: 720, cents: 690, sort: 'long' }, null, null, { ...PLAIN[1], sort: 'long' }]);
+  assert.deepEqual([await gets(A, before, then), await gets(A, before, later)], [{ hours: 720, cents: 550, sort: 'long' }, null], 'and so with the one before');
   await rows(sql`with p as (insert into players (id) values (${A}) returning id) insert into sessions (player_id, seconds) select id, ${DRIVEN} from p`);
-  assert.deepEqual([await gets(A, b, then), await gets(A, b, later), await gets(A, before, then), await gets(A, before, later)], [DEAL, DEAL, { ...DEAL, cents: 550, was: 690 }, null]);
-  const at = since(DEAL.cents);
-  assert.deepEqual([kind({ ...b, at: at - 1 }), kind({ ...b, at }), kind({ ...before, at })], [null, 'deal', null]);
+  assert.deepEqual([await gets(A, b, then), await gets(A, b, later), await gets(A, before, then), await gets(A, before, later)], [{ ...DEAL, cents: 690, was: 890, sort: 'deal' }, null, { ...DEAL, cents: 550, was: 690, sort: 'deal' }, null]);
+  assert.deepEqual([await gets(A, DEAL, then), await gets(A, DEAL, later), await gets(player(), DEAL, then)], [{ ...DEAL, sort: 'deal' }, { ...DEAL, sort: 'deal' }, null], 'what it costs now, nobody else ever paid');
+  assert.deepEqual([DEAL.cents, 690, 550].map((cents) => kind({ sort: 'deal', cents }, START)), ['deal', null, null], 'at a price from before they are among the older ones');
   const B = player(), id = await buy(B, { hours: '720' }, 550);
   await rows(sql`update passes set created_at = ${new Date(since(550) + 1).toISOString()}::timestamptz where id = ${id}`);
-  assert.equal(await soon(B), null, 'whoever took it yesterday, for 5.50, has had it');
+  assert.equal(await soon(B), null, 'whoever took it for 5.50 has had it');
+  const C = player(), last = await buy(C, { hours: '720' }, 690);
+  await rows(sql`update passes set created_at = ${new Date(then).toISOString()}::timestamptz where id = ${last}`);
+  assert.equal(await soon(C), null, 'and so has whoever took it for 6.90');
 });
 test('what was sold before keeps its hours', async () => {
   for (const [more, cents, hours] of [[{}, 270, 24], [{ hours: '8' }, 120, 8], [{ hours: '4' }, 120, 4], [{ hours: '48' }, 270, 48], [{ hours: '4' }, 190, 4], [{ hours: '48' }, 320, 48], [{ pass: 'excellence' }, 550, 48], [{ hours: '168', pass: 'excellence' }, 550, 168]] as const) {

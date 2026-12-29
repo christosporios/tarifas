@@ -12,7 +12,7 @@ const HOW = { rail: { from: 1.2, to: 17.2, step: 2, long: 2 }, hoops: { from: 1,
 const IRON = 0x1f2321, PIPE = 0x4a4f50, HIGH = { rail: 0.92, hoops: 0.8 };
 const BOLLARD = 6, REACH = [0.95, 0.95, 0.7, 0.6, 0.4, 0.9, 0.7, 0.35, 0.4]; // by the numbers of `stuff` in tools/chunk-worker.mjs: how much room each needs
 const OPEN = 4; // metres: so much stays free on each side of the middle of a block, for whoever wants a cab in a short one
-const STATION = 26, RANK = 7, HALT = 9; // metres: where cars drive in, and where people get in
+const STATION = 26, RANK = 7, HALT = 9, SHUTTER = 8; // metres: where cars drive in, also under a shutter, and where people get in
 
 /** Everything that something at the kerb would stand in the way of, or in: [x, z, how far round it]. */
 function taken(c) {
@@ -22,6 +22,7 @@ function taken(c) {
   for (const [list, r] of [[c.kiosks, 2.8], [c.halts, HALT]]) for (const [x, z] of list || NONE) out.push([x * Q, z * Q, r]);
   const near = (x, z, r) => x > c.ox - r && z > c.oz - r && x < c.ox + CHUNK + r && z < c.oz + CHUNK + r && out.push([x - c.ox, z - c.oz, r]);
   for (const [x, z] of GROUND.fuel || NONE) near(x, z, STATION);
+  for (const [x, z] of GROUND.garages || NONE) near(x, z, SHUTTER);
   for (const [, ...cabs] of GROUND.stands || NONE) for (let k = 0; k < cabs.length; k += 3) near(cabs[k], cabs[k + 1], RANK);
   return out;
 }

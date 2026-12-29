@@ -3,6 +3,9 @@
 #   deploy/up.sh        fetches it, or builds it, starts it, and sends everybody there once it is healthy. Until then, and if it never is, the old one goes on
 #   deploy/up.sh back   goes back to what was online before. Once more, and it is forward again
 #   deploy/up.sh tidy   stops what is not online. Comes by itself an hour after a change: until then open pages still get their files from it, and for a day those that `keep` puts aside
+#   deploy/up.sh far    reads $SRV/far again: the cities that run on machines of their own. Every release does it too
+#   deploy/up.sh copies reads $SRV/copies again: of how many the web that is online consists
+# On a machine whose $SRV/role says «city <id>» all of this is `outpost`: that city alone, and nothing else.
 # A version whose tests fail does not go online. If it has to: UNTESTED=1 deploy/up.sh
 # How it went: http://<address>/ until the game has port 80, and always `journalctl -u follow`.
 set -Eeuo pipefail
@@ -50,14 +53,14 @@ begin() { dc exec -T "$1" node -e "fetch('http://localhost:5181/city/begin${2:-}
 tidy() {
   local web city name
   read -r _ _ web _ city < <(online)
-  for name in $(docker ps --format '{{.Names}}' | grep -E '^tarifas-(web|city)-((blue|green)-)?1$'); do
-    [ "$name" = "tarifas-$web-1" ] || [ "$name" = "tarifas-$city-1" ] || docker stop -t 60 "$name" > /dev/null # whoever is still fetching something from it gets the rest
+  for name in $(docker ps --format '{{.Names}}' | grep -E '^tarifas-(web|city)-((blue|green)-)?[0-9]+$' || true); do # none: on a machine where nothing has run yet
+    [ "${name%-*}" = "tarifas-$web" ] || [ "$name" = "tarifas-$city-1" ] || docker stop -t 60 "$name" > /dev/null # whoever is still fetching something from it gets the rest
   done
   docker rm tarifas-web-1 tarifas-city-1 > /dev/null 2>&1 || true # from before there were two of each. What runs stays
 }
 
-# What an open page asks for late, for a day after its version went: the pieces of the map, the cars, and the code that comes only when somebody needs it. Their names say what is in them, so what did not change
-# is there once, however many versions had it. Caddy looks here when neither web has something (caddy/Caddyfile), and may read this folder already. All of it is copied before any of it counts.
+# What an open page asks for late, for a day after its version went: the pieces of the map, the cars, the recordings, and the code that comes only when somebody needs it. Their names say what is in them, so what did not change
+# is there once, however many versions had it. Caddy looks here first (caddy/Caddyfile), so those of the web that is online are here as well, and may read this folder already. All of it is copied before any of it counts.
 # The other cities have pieces of their own, and a web from before they had a map has none of them, nor one from before the real cars any of those.
 KEPT=deploy/caddy/kept
 keep() { # <web>
@@ -66,6 +69,7 @@ keep() { # <web>
   if [ "$(df --output=avail -m . | tail -n 1)" -lt "${ROOM:-10000}" ]; then rm -rf "$KEPT"; return 1; fi # the disk is getting full
   if ! { mkdir -p "$new/_next" "$KEPT" && docker cp "$app/public/pieces" "$new/" && docker cp "$app/public/packed/pieces/." "$new/pieces/" && docker cp "$app/.next/static" "$new/_next/"; }; then rm -rf "$new"; return 1; fi
   if ! { docker cp "$app/public/cars" "$new/" && docker cp "$app/public/packed/cars/." "$new/cars/"; } 2> /dev/null; then rm -rf "$new/cars"; fi
+  docker cp "$app/public/spoken" "$new/" 2> /dev/null || rm -rf "$new/spoken" # what passengers say. A page has learned the names of all of it when it was opened
   for map in public/*/map/graph.json; do
     id=${map#public/} id=${id%%/*}
     if [ -f "$map" ] && mkdir "$new/$id" && ! { docker cp "$app/public/$id/pieces" "$new/$id/" && docker cp "$app/public/packed/$id/pieces/." "$new/$id/pieces/"; } 2> /dev/null; then rm -rf "${new:?}/$id"; fi
@@ -90,12 +94,12 @@ undo() {
 
 # Starts another web, and another city if that is not the same, and moves everybody over.
 change() { # <version of the web> <version of the city>
-  local web=$1 city=$2 new line is from=''
+  local web=$1 city=$2 new line is all from=''
   read -r _ _ web0 _ city0 < <(online)
   was='' moved=''
   if [ "$web0" != web ]; then caddy; begin "$city0" || true; fi # the last run may have been cut short: first what it had decided
   web1=$(other "$web0" web) city1=$city0
-  if [ "$(version "$city0")" != "$city" ] || ! runs "$city0"; then city1=$(other "$city0" city); fi
+  if afar athens; then :; elif [ "$(version "$city0")" != "$city" ] || ! runs "$city0"; then city1=$(other "$city0" city); fi # one that is far away changes there, by itself
   tidy
   trap undo EXIT
 
@@ -103,14 +107,19 @@ change() { # <version of the web> <version of the city>
   new=("$web1")
   if [ "$city1" != "$city0" ]; then new+=("$city1"); fi
   if runs "$city0"; then from=http://$city0:5181; fi
+  if [ "$COPIES" -gt 1 ]; then new=(--scale "$web1=$COPIES" "${new[@]}"); fi
   WEB=$web CITY=$city CITY_FROM=$from dc up -d --no-deps --force-recreate --wait --wait-timeout 300 "${new[@]}"
   # They start with little of the processors, so that whoever is playing notices nothing (compose.yaml). From here on it is they who are waited for. It stays with them when they are started again
-  docker update --cpu-shares 4096 "tarifas-$web1-1" tarifas-caddy-1 tarifas-db-1 > /dev/null
-  docker update --cpu-shares 10240 "tarifas-$city1-1" > /dev/null
+  mapfile -t all < <(each "$web1")
+  docker update --cpu-shares 4096 "${all[@]}" tarifas-caddy-1 tarifas-db-1 > /dev/null
+  afar athens || docker update --cpu-shares 10240 "tarifas-$city1-1" > /dev/null
+
+  keep "$web1" || say "no files put aside of the new web: it hands them out itself" # before anybody is sent to it, so that Caddy has them from the first visitor on
 
   systemctl disable --now hello 2> /dev/null || true # it has port 80
   was=$(online)
   write "import online $web1 $web0 $city1"
+  spread
   caddy
   if [ "$city1" != "$city0" ]; then
     moved=1
@@ -162,9 +171,8 @@ overtaken() {
   local this new
   this=$(git rev-parse HEAD)
   if [ -n "${UNTESTED:-}" ] || [ "$this" != "$(cat "$SRV/tried" 2> /dev/null)" ]; then return 1; fi # `follow` writes down which one it has given us
-  timeout 60 git fetch -q --depth 1 origin "$(cat "$SRV/branch")" 2> /dev/null || return 1
-  new=$(git rev-parse FETCH_HEAD)
-  [ "$new" != "$this" ] || return 1
+  new=$(timeout 60 git ls-remote origin "refs/heads/$(cat "$SRV/branch")" 2> /dev/null | cut -f 1) # only its name: with `fetch` comes all of it, half a gigabyte
+  [ -n "$new" ] && [ "$new" != "$this" ] || return 1
   timeout 60 docker manifest inspect "$IMAGE:$new" > /dev/null 2>&1 || return 1 # asks where the image is, and not GitHub, which counts our questions
   [ "$(github passed "$new")" = success ]
 }
@@ -195,7 +203,7 @@ USER node" || return 1
 # A city server has a version of its own: whatever it is made of, and what it is told
 made() { # <city> <the files of its map>
   { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,check,clock,decks,doors,errands,fine,flow,lens,lines,nav,onair,out,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; cat "$SRV/env"; } | sha256sum | cut -c1-12
+    src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lens,lines,nav,onair,out,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; cat "$SRV/env"; } | sha256sum | cut -c1-12
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
@@ -207,14 +215,14 @@ towns() { # <version of the web>
   for line in "$MORE"/*; do
     [ -f "$line" ] || break
     id=${line##*/} old=$(cut -d' ' -f4 "$line")
-    if [[ " $TOWNS " == *" $id "* ]]; then continue; fi
-    rm "$line"
+    if [[ " $TOWNS " == *" $id "* ]] || afar "$id"; then continue; fi
+    rm -f "$line" "deploy/caddy/far/$id" # also one that was far away and is no longer in $SRV/far: over there it stops when it sees that
     caddy
     if runs "$old"; then docker stop "tarifas-$old-1" > /dev/null; fi
     say "stopped: $id"
   done
   [ "$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo)" -ge "${ENOUGH:-7000}" ] || return 0
-  for id in $TOWNS; do deploy/up.sh town "$id" "$1" || say "$id: not changed"; done # by itself, because Bash forgets about -e in front of a ||
+  for id in $TOWNS; do afar "$id" || deploy/up.sh town "$id" "$1" || say "$id: not changed"; done # by itself, because Bash forgets about -e in front of a ||. One that is far away changes there
 }
 town() { # <city> <version of the web> [version of the city, if not the one of this checkout]
   local id=$1 name=city-$1 new from=''
@@ -247,6 +255,144 @@ untown() {
   caddy
 }
 
+# The web in several copies, because one of them does one thing at a time: $SRV/copies has the number, and without that file it is one, as ever. They share a name, and Docker gives
+# Caddy another one of them each time it asks. What they have to agree on is in the database: for an hour after every release there have always been two.
+COPIES=$(cat "$SRV/copies" 2> /dev/null || echo 1)
+each() { local n; for n in $(seq 1 "$COPIES"); do echo "tarifas-$1-$n"; done; }
+spread() { mkdir -p deploy/caddy/many; if [ "$COPIES" -gt 1 ]; then echo 'import several {args[0]}' > deploy/caddy/many/web; else rm -f deploy/caddy/many/web; fi; } # `several` in the Caddyfile
+copies() {
+  local web all
+  read -r _ _ web _ < <(online)
+  spread
+  if [ "$COPIES" = 1 ]; then caddy; sleep 6; fi # fewer: first nobody is sent to those that go
+  WEB=$(version "$web") dc up -d --no-deps --no-recreate --wait --wait-timeout 300 --scale "$web=$COPIES" "$web"
+  mapfile -t all < <(each "$web")
+  docker update --cpu-shares 4096 "${all[@]}" > /dev/null
+  caddy
+  say "the web is $COPIES now"
+}
+
+# Cities on machines of their own. On this machine, the front, $SRV/far has a line for each of them: «<city> <address:port> <address:port> …», every place in our private network where it
+# may be the city. An outpost has two, blue and green. The file is not in the repository: it has addresses. Caddy asks all of them, and sends people to the one that is the city (`far` in the
+# Caddyfile), so a city moves from one machine to another by taking over there, and nothing here has to change at that moment. The one on this machine goes on until then, and is stopped after.
+FAR=$SRV/far
+afar() { [ -f "$FAR" ] && grep -q "^$1 " "$FAR"; }
+near() { cat "$SRV/near" 2> /dev/null || curl -fsS -m 2 http://169.254.169.254/metadata/v1/interfaces/private/0/ipv4/address; } # this machine's address there: DigitalOcean tells
+is_city() { curl -fsS -m 3 -o /dev/null "http://$1/city/open" 2> /dev/null; }
+knock() { curl -s -m 6 -o /dev/null -w '%{http_code}' "$1/city/open" || true; } # what a door says: 200 somebody is the city, 502 or 503 nobody is, 000 it did not answer
+far() {
+  local id places name here place gone
+  local back='' line was at=''
+  # Without our address the doors would open on 127.0.0.1, where no other machine finds them: a city that is away would lose the database. Asked first, so that nothing is half done
+  if [ -f "$FAR" ] && ! { at=$(near) && [ -n "$at" ]; }; then say "this machine's private address is not known: write it to $SRV/near. Nothing changed"; return 1; fi
+  for name in deploy/caddy/far/*; do
+    if ! [ -f "$name" ] || afar "${name##*/}"; then continue; fi # no longer far away: over there it stops when it sees that it is not on the list
+    rm "$name"
+    # And Caddy is told at once, not by the next release: what `far` wrote names the city that was here then, and the next one has another colour
+    id=${name##*/} back=1
+    line=$(cat "$MORE/$id" 2> /dev/null || true) was=$(awk '{ print $4 }' <<< "$line")
+    if [ "$id" != athens ] && [[ $line == *-far\ * && $was == city-* ]]; then echo "import {args[0]} $id ${was%:5181}" > "$MORE.new" && mv "$MORE.new" "$MORE/$id" # the one that is here
+    elif [ "$id" = athens ] || [[ $line == *-far\ * ]]; then rm -f "$MORE/$id"; fi # none is here: the next release starts one, and writes this again
+  done
+  if [ ! -f "$FAR" ]; then [ -z "$back" ] || caddy; return 0; fi
+  NEAR=$at dc up -d gate gate-db
+  mkdir -p "$MORE" deploy/caddy/far
+  while read -r id places <&3; do # not from where the commands in here read
+    [ -n "$places" ] || continue
+    here=''
+    for name in $(docker ps --format '{{.Names}}' | grep -E "^tarifas-city-$([ "$id" = athens ] || echo "$id-")(blue|green)-1$" || true); do
+      name=${name#tarifas-} name=${name%-1}
+      if dc exec -T "$name" node -e "fetch('http://localhost:5181/city/open').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"; then here="$name:5181"; continue; fi
+      gone=''
+      for place in $places; do if is_city "$place"; then gone=$place; fi; done
+      if [ -n "$gone" ]; then docker stop -t 60 "tarifas-$name-1" > /dev/null; say "$id is at $gone now: stopped here"; else here="$name:5181"; fi # not the city, and nobody else is: it may just be starting again
+    done
+    echo "$places" > "deploy/caddy/far/$id.new" && mv "deploy/caddy/far/$id.new" "deploy/caddy/far/$id"
+    if [ "$id" = athens ]; then echo "import {args[0]}-first $here $places"; else echo "import {args[0]}-far $id $here $places"; fi > "$MORE.new" && mv "$MORE.new" "$MORE/$id"
+  done 3< "$FAR"
+  caddy
+}
+
+# An outpost: a machine with one city and nothing else (deploy/city.yaml). $SRV/role says «city <id>», $SRV/front where the front's door is, http://<its address>:5181, and $SRV/env is the
+# front's with a DATABASE_URL that leads to the database. A new version takes over from the one before it here, as on the front. The first one on a new machine takes over from whoever the
+# front says is the city, on whichever machine, once the front has this one in its $SRV/far: that is how a city moves, and how it gets a bigger machine or a smaller one.
+oc() { docker compose -p "${PROJECT:-tarifas}" --env-file "$SRV/env" -f deploy/city.yaml "$@"; }
+obox() { docker inspect -f "{{.$2}}" "${PROJECT:-tarifas}-city-$1-1" 2> /dev/null || true; }
+port() { if [ "$1" = green ]; then echo "${PORT_GREEN:-5182}"; else echo "${PORT_BLUE:-5181}"; fi; }
+obegin() { oc exec -T "city-$1" node -e "fetch('http://localhost:5181/city/begin${2:-}', { method: 'POST', signal: AbortSignal.timeout(20000) }).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"; }
+outpost() { # <city>
+  local id=$1 web tag gate door near old new from='' n maps listed
+  grep -q '^DATABASE_URL=' "$SRV/env" || { say "no DATABASE_URL in $SRV/env: a city here would know nobody"; return 1; }
+  gate=$(cat "$SRV/front") near=$(near) old=$(cat "$SRV/colour" 2> /dev/null || true)
+  door=$gate; [ "$id" = athens ] || door=$gate/$id
+  export NEAR=$near CITY_ID=$id
+  if [ -f "$SRV/retired" ]; then say "$id has gone to another machine. To bring it back here: rm $SRV/retired"; return 0; fi
+  # Ours is no longer the city, and somebody else's is: it has moved. Without this the next release would take it back
+  if [ -n "$old" ] && [ "$(obox "$old" State.Running)" = true ] && ! is_city "$near:$(port "$old")" && curl -fsS -m 5 -o /dev/null "$door/city/open"; then
+    docker stop -t 60 "${PROJECT:-tarifas}-city-$old-1" > /dev/null
+    touch "$SRV/retired"
+    say "$id has gone to another machine: stopped here"
+    return 0
+  fi
+  # The front's list says where people are sent. Ours is running and is not in it: nobody can get here, and whoever the front has started instead has the same database
+  if [ -n "$old" ] && [ "$(obox "$old" State.Running)" = true ] && listed=$(curl -sS -m 5 -w '\n%{http_code}' "$gate/far/$id") && [[ $listed == *$'\n'200 || $listed == *$'\n'404 ]] &&
+    [[ " $(tr '\n' ' ' <<< "${listed%$'\n'*}") " != *" $near:$(port "$old") "* ]]; then
+    docker stop -t 60 "${PROJECT:-tarifas}-city-$old-1" > /dev/null
+    touch "$SRV/retired"
+    say "the front no longer has this machine in its list for $id: stopped here"
+    return 0
+  fi
+  web=$(git rev-parse --short=7 HEAD)
+  say "waiting for the tests of $web"
+  tested
+  if ! fetch "$web"; then
+    say "building $web here"
+    docker build -q -f deploy/Dockerfile --cache-from "$IMAGE:cache" --build-arg SITE_URL="$SITE_URL" --build-arg BUILD_SHA="$web" -t "tarifas:$web" .
+  fi
+  like=${id%%[0-9]*} # athens2 is a second server with the streets of athens (`like` in src/cities/signs.js)
+  maps=(public/"$like"/map/{graph,places,stops}.json)
+  [ "$like" != athens ] || maps=(public/{map,south,dytika}/{graph,places,stops}.json)
+  tag=$(made "$like" "${maps[@]}" deploy/city.yaml)
+  docker image inspect "tarifas-city:$tag" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$tag"
+  if [ -n "$old" ] && [ "$(obox "$old" Config.Image | cut -d: -f2)" = "$tag" ] && [ "$(obox "$old" State.Running)" = true ]; then say "still $tag"; return 0; fi
+  new=blue; [ "$old" != blue ] || new=green
+  if [ -n "$old" ] && is_city "$near:$(port "$old")"; then from=http://city-$old:5181
+  # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database
+  elif ! curl -sS -m 5 -o /dev/null "$door/city/open"; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
+  elif curl -fs -m 5 -o /dev/null "$door/city/open"; then from=$door; fi
+  say "starting $id, city $tag${from:+, to take over from $from}"
+  TAG=$tag CITY_FROM=$from oc up -d --no-deps --force-recreate --wait --wait-timeout 300 "city-$new"
+  docker update --cpu-shares 10240 "${PROJECT:-tarifas}-city-$new-1" > /dev/null
+  if [ "$from" = "$door" ]; then
+    # Nobody is sent here before the front has this place in its list. Somebody has to write it there, so that may take a while. Until then this one waits, and the city is where it was
+    for n in $(seq 1 "${PATIENCE:-180}"); do
+      if [[ " $(curl -fsS -m 5 "$gate/far/$id" 2> /dev/null | tr '\n' ' ') " == *" $near:$(port "$new") "* ]]; then n=0; break; fi
+      sleep 10
+    done
+    [ "$n" = 0 ] || { docker stop "${PROJECT:-tarifas}-city-$new-1" > /dev/null; say "the front does not have $near:$(port "$new") in its list for $id: not begun. Once it has: rm $SRV/tried"; return 1; }
+  fi
+  if [ -n "$from" ] && ! obegin "$new"; then
+    if [ "$from" != "$door" ]; then docker stop "${PROJECT:-tarifas}-city-$old-1" > /dev/null; obegin "$new" /alone # ours: people come back with their tickets
+    # From another machine. Its answer may have been lost on the way, and it is the city: then all is well
+    elif is_city "$near:$(port "$new")"; then say "$id has taken over, though the answer did not arrive"
+    # Or the one there closed for good before the line broke, and nobody is the city. Only the door's own word counts for that, twice: no answer at all
+    # says nothing about who is behind it, and a city that began then might be the second one
+    elif sleep 3 && [[ $(knock "$door") == 50[23] ]] && sleep 2 && [[ $(knock "$door") == 50[23] ]]; then
+      say "could not take over from $from, and nobody is the city any more: $id begins here, and people come back with their tickets"
+      obegin "$new" /alone
+    elif [[ $(knock "$door") != 200 ]]; then
+      docker stop "${PROJECT:-tarifas}-city-$new-1" > /dev/null
+      say "could not take over from $from, and its door does not answer: $id not begun here. Look whether the city is open where it was"; return 1
+    else docker stop "${PROJECT:-tarifas}-city-$new-1" > /dev/null; say "could not take over from $from: the city stays where it is"; return 1; fi
+  fi
+  echo "$new" > "$SRV/colour"
+  if [ -n "$old" ] && [ "$(obox "$old" State.Running)" = true ]; then docker stop -t 60 "${PROJECT:-tarifas}-city-$old-1" > /dev/null; fi
+  say "online: $id, city $tag"
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city)?:' | grep -vxF "$(docker ps -aq | xargs -r docker inspect -f '{{.Config.Image}}')" | xargs -r docker rmi > /dev/null || true
+  docker image prune -f > /dev/null
+  docker builder prune -af > /dev/null
+}
+
 # Every night a copy of the database goes elsewhere: deploy/backup.sh
 nightly() {
   local unit fresh=''
@@ -260,6 +406,55 @@ nightly() {
 steady() {
   local at=/etc/systemd/system/follow.service.d
   cmp -s deploy/follow.conf "$at/steady.conf" || { mkdir -p "$at" && cp deploy/follow.conf "$at/steady.conf" && systemctl daemon-reload; }
+}
+
+# Old versions. What still has a container stays, and that is always the one online and the one before; and what `back` leads to. After every release, and with `tidy` an hour later. If one of them
+# does not work the others still do, and what it said stands in the note
+sweep() {
+  local was trouble
+  was=$(taken)
+  trouble=$({
+    docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city|-town)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
+      if [ -f "$SRV/before" ]; then sed '1 { s/^/tarifas:/; s/ /\ntarifas-city:/; b }; s/.* /tarifas-town:/' "$SRV/before"; fi)" | xargs -r docker rmi > /dev/null || true
+    docker image prune -f > /dev/null || true
+    docker builder prune -af > /dev/null || true # all of it: what `fetch` builds holds on to every layer of the image it began with, packed and unpacked, long after that image is gone
+    packs || true
+  } 2>&1 | tail -c 600) || true
+  weigh "$was" "$trouble" || say "what is on the disk: not written down"
+}
+# `follow` fetches every version whole, half a gigabyte each, and git keeps them all. Its own clean-up starts with a fetch and ends with `follow`, in the middle, which leaves behind what it had written and a
+# lock that stops the next one: by 29 December 2026 that was 103 GB. So we do it, and only what this version needs stays. Nobody fetches meanwhile: we have $SRV/.lock
+packs() {
+  local pid='' group=''
+  works() { ps -C git -o stat= | awk '!/^Z/ { n = 1 } END { exit !n }'; } # somebody by hand
+  [ -d .git ] || return 0
+  git config gc.auto 0
+  if [ -f .git/gc.pid ]; then read -r pid _ < .git/gc.pid || true; fi
+  if [ -n "$pid" ] && [ "$(ps -o comm= -p "$pid")" = git ]; then # its own may have begun with the fetch of this version. It runs in a group for itself
+    group=$(ps -o pgid= -p "$pid" | tr -d ' ')
+    [ "$group" = "$(ps -o pgid= -p $$ | tr -d ' ')" ] || { kill -- "-$group" && sleep 2; }
+  fi
+  works || rm -f .git/*.lock .git/gc.log .git/gc.pid .git/objects/pack/tmp_*
+  git reflog expire --expire=now --all
+  timeout 900 nice -n 19 git repack -adq || return 1 # first the new one, and only then the old ones go
+  timeout 300 git prune --expire=now
+}
+taken() { df --output=used -m . | tail -n 1 | tr -d ' '; } # megabytes
+# What takes up the disk, for get_server, one of the tools for Claude: nobody has to come here to see it. lib/box.ts reads it
+weigh() { # <megabytes before the sweep> <what went wrong>
+  local gone text
+  gone=$(find /proc/[0-9]*/fd -lname '*(deleted)' -printf '%p\n' 2> /dev/null | xargs -r stat -L -c '%D:%i %s' 2> /dev/null | sort -u | awk '{ n += $2 } END { print int(n / 1048576) }' || true)
+  text=$(
+    echo "$1 MB before the sweep, $(taken) MB after it"
+    echo "deleted files that something still holds open: ${gone:-0} MB"
+    [ -z "$2" ] || echo "the sweep said: $2"
+    docker system df 2>&1 || true
+    docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' 2>&1 || true
+    docker ps -as --format '{{.Names}} {{.Image}} {{.Status}} {{.Size}}' 2>&1 || true
+    echo 'the largest folders, in MB:'
+    { timeout 300 nice -n 19 ionice -c 3 du -xm --max-depth=6 / 2> /dev/null || true; } | sort -rn | head -n 45
+  )
+  docker exec -i tarifas-db-1 psql -qX -v ON_ERROR_STOP=1 -v v="$text" -U tarifas -d tarifas > /dev/null <<< "insert into settings (key, value) values ('disk', jsonb_build_object('at', $(date +%s)000, 'says', :'v')) on conflict (key) do update set value = excluded.value, updated_at = now()"
 }
 
 deploy() {
@@ -285,7 +480,7 @@ deploy() {
       say "payments are on"
     else say "Stripe did not accept the key: payments stay as they were"; fi
   fi
-  city=$(made athens public/{map,south}/{graph,places,stops}.json)
+  city=$(made athens public/{map,south,dytika}/{graph,places,stops}.json)
   docker image inspect "tarifas-city:$city" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$city"
 
   # The database first, while the old version is still online: see «Zero downtime» in docs/multiplayer.md. If this fails nothing has changed.
@@ -294,24 +489,23 @@ deploy() {
   WEB=$web dc run --rm --no-deps -T web-green node tools/db.mjs
   change "$web" "$city"
   towns "$web"
+  far || say "the cities on other machines: not looked at"
   nightly || say "no copy of the database at night: its timer could not be set"
   steady || say "follow stays as it was"
 
-  # Old versions. What still has a container stays, and that is always the one online and the one before; and what `back` leads to
-  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^tarifas(-city|-town)?:' | grep -vxF "$(docker ps -aq | xargs docker inspect -f '{{.Config.Image}}'
-    if [ -f "$SRV/before" ]; then sed '1 { s/^/tarifas:/; s/ /\ntarifas-city:/; b }; s/.* /tarifas-town:/' "$SRV/before"; fi)" | xargs -r docker rmi > /dev/null || true
-  docker image prune -f > /dev/null
-  docker builder prune -af > /dev/null # all of it: what `fetch` builds holds on to every layer of the image it began with, packed and unpacked, long after that image is gone
+  sweep
 }
 
 case ${1:-} in
-  '') deploy ;;
-  tidy) tidy ;;
+  '') if [[ $(cat "$SRV/role" 2> /dev/null) == city\ * ]]; then role=$(cat "$SRV/role"); outpost "${role#city }"; else deploy; fi ;;
+  tidy) tidy; sweep ;;
+  far) far ;;
+  copies) copies ;;
   town) town "$2" "$3" "${4:-}" ;; # only from up here
   back)
     { read -r web city; mapfile -t rest; } < "$SRV/before" # `change` writes it anew
     say "back to $web, city $city"
     change "$web" "$city"
     for line in "${rest[@]}"; do deploy/up.sh town "${line% *}" "$web" "${line#* }" || say "${line% *}: not changed"; done ;;
-  *) echo "deploy/up.sh [back | tidy]"; exit 1 ;;
+  *) echo "deploy/up.sh [back | tidy | far | copies]"; exit 1 ;;
 esac

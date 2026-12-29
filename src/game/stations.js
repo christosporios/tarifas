@@ -4,6 +4,8 @@ export const PUMPS = 6, PAVED = 0.95; // metres from the middle of the pumps to 
 const LANE = 4.8, SHOP = 4, HUT = 2.3; // metres from the middle of the pumps to the shop: a cab fits between; how deep that is at most; and how large a hut is, where there is no room for one
 /** What they are called, all of them, what they promise, and their colour. Nobody's brand. */
 export const BRAND = { name: 'ΓΚΑΖ', says: 'ΤΩΡΑ ΜΕ ΛΙΓΟΤΕΡΟ ΝΕΡΟ', paint: 0x11515a };
+/** The garages (garages.js here, mechanic.js in world/): their name, their two colours and their sign, a spanner on a page of 24 by 24 made of straight lines only, so that whoever paints without a Path2D can follow it. */
+export const WORKSHOP = { name: 'ΓΚΑΡΑΖ', yellow: 0xf3b010, black: 0x17181b, spanner: 'M16.3 9.5L18.5 7.3L18.7 8.3L18.6 9.3L18.1 10.2L17.4 10.9L16.5 11.4L15.5 11.5L14.5 11.3L11.3 14.5L11.5 15.5L11.4 16.5L10.9 17.4L10.2 18.1L9.3 18.6L8.3 18.7L7.3 18.5L9.5 16.3L7.7 14.5L5.5 16.7L5.3 15.7L5.4 14.7L5.9 13.8L6.6 13.1L7.5 12.6L8.5 12.5L9.5 12.7L12.7 9.5L12.5 8.5L12.6 7.5L13.1 6.6L13.8 5.9L14.7 5.4L15.7 5.3L16.7 5.5L14.5 7.7z' };
 const NARROW = 4.6, LONG = 7; // metres from the middle of the pumps, across and along the street, within which a cab stands at them
 const PULLED = 2.9, ALONG = 7; // the same for those on the pavement: from the kerb to the middle of a cab that has pulled in, not of one that drives past. Whoever drives up to the pumps on the pavement stands at them as well, as far as the house
 

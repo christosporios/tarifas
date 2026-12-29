@@ -4,6 +4,7 @@ import { CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
 import { type } from '../../world/letters.js';
 import { POSTS, SIGNS } from './egnatia-map.js';
 import { HOTELS, TRADES } from './egnatia-words.js';
+import { measured } from './portraits/sold.js';
 
 const KERB = 0.14, PLAIN = 0, STEEL = 0x4a4f53, MARBLE = 0xe9e7e0, WORN = 0xcfccc2, WATER = 0x7fa9b3, FOAM = 0xe6f1f3;
 const LOW = 5.4, IN = 1.3, WIDE = 1.05; // metres: the lower end of a sign, how far from the wall it begins (past the balconies), and how wide it is
@@ -11,6 +12,19 @@ export const FOUNTAIN = [1067.3, 176.4], POOL = 3.15; // as the map has it
 
 const mine = (list) => { const at = new Map(); for (const o of list) { const key = `${Math.floor((o[0] - X0) / CHUNK)} ${Math.floor((o[1] - Z0) / CHUNK)}`; at.has(key) ? at.get(key).push(o) : at.set(key, [o]); } return (i, j) => at.get(`${i} ${j}`) || []; };
 const signs = mine(SIGNS), posts = mine(POSTS), fountain = mine([FOUNTAIN]);
+/** The hotels are real ones, the other words are made up: none of those on a front that the photographs show. */
+const hung = (i, j) => signs(i, j).filter(([x, z, , , n]) => n < 100 || !measured(x, z));
+
+// ------------------------------------------------------------------ its trees
+/** The middle of the street, and how far from it the trees of its pavements stand, in metres. */
+const MIDDLE = [[-488, -899], [-309, -788], [-172, -692], [-39, -602], [108, -500], [312, -363], [527, -214], [725, -81], [913, 44], [1070, 158]], PAVEMENT = 19;
+const PRIVET = 8, SMALL_ONES = [0, 1, PRIVET]; // kinds of trees: props.js. The map calls most of them mulberries
+export const along = (x, z) => MIDDLE.slice(1).some(([bx, bz], k) => { const [ax, az] = MIDDLE[k], u = bx - ax, v = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * u + (z - az) * v) / (u * u + v * v))); return Math.hypot(ax + t * u - x, az + t * v - z) < PAVEMENT; });
+/** The photographs show old evergreens all along it, dense and dark, that close over the pavement and leave the shops free below: the largest privets there are, not the light mulberries and bitter oranges of other streets. */
+export function tend(c) {
+  const T = c.s.trees;
+  for (let k = 0; k < (T?.length || 0); k += 4) if (SMALL_ONES.includes(T[k + 2]) && along(c.ox + T[k] / 50, c.oz + T[k + 1] / 50)) (T[k + 2] = PRIVET), (T[k + 3] = 118 + ((T[k] + T[k + 1]) & 15) * 2);
+}
 
 // ------------------------------------------------------------------ the signs
 /** back, letters, and how strongly it glows: pale plastic less than letters on a dark one. */
@@ -44,7 +58,7 @@ function paint(g, w, h, n) {
 
 export function boards(i, j, H) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
-  return signs(i, j).map(([x, z, a, high, n]) => {
+  return hung(i, j).map(([x, z, a, high, n]) => {
     const f = [Math.cos(a), Math.sin(a)], out = IN + WIDE / 2, h = Math.round((64 * high) / WIDE), hotel = n < 100, pale = !hotel && parseInt(BOXES[(n * 7) % BOXES.length][0].slice(3, 5), 16) > 175;
     return { key: `upright${n} ${h}`, w: 64, h, draw: (g) => paint(g, 64, h, n), x: x - ox + f[0] * out, y: H(x, z) + KERB + LOW + high / 2, z: z - oz + f[1] * out, r: f, hw: WIDE / 2, hh: high / 2, lit: hotel ? 1.5 : pale ? 0.45 : 1.05, gap: 0.1 };
   });
@@ -53,7 +67,7 @@ export function boards(i, j, H) {
 // ------------------------------------------------------------------ what is built
 export function build(P, i, j, H, fine) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, glows = [], spots = [];
-  for (const [x, z, a, high, n] of signs(i, j)) {
+  for (const [x, z, a, high, n] of hung(i, j)) {
     // a flat case, its two arms to the wall
     const f = [Math.cos(a), Math.sin(a)], r = [-f[1], f[0]], y = H(x, z) + KERB + LOW, at = (u, up) => [x - ox + f[0] * u, y + up, z - oz + f[1] * u];
     P.box(at(IN + WIDE / 2, -0.04), f, r, WIDE / 2 + 0.03, 0.085, high + 0.08, PLAIN, STEEL);

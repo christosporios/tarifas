@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { prompts } from '@/db/schema';
 import { requireReader } from '@/lib/admin';
-import { built } from '@/lib/city';
+import { maps } from '@/lib/city';
 import { everyQuestion, newsroom } from '@/lib/panel';
 import type { heard } from '@/lib/spoken';
 import type { Asked } from '@/lib/stats';
@@ -48,7 +48,7 @@ function Item({ p, at, s, voices }: { p: Prompt; at: At; s?: Asked; voices: Awai
 /** ?city: whose questions, where there is more than one city: those of every city and its own. */
 export default async function Page({ searchParams }: PageProps<'/admin/questions'>) {
   await requireReader();
-  const ids = built(), said = (await searchParams).city, id = ids.find((i) => i === said) || ids[0], at: At = { id, is: SIGNS[id].is, many: ids.length > 1 };
+  const ids = maps(), said = (await searchParams).city, id = ids.find((i) => i === said) || ids[0], at: At = { id, is: SIGNS[id].is, many: ids.length > 1 };
   const [{ all, does, voices, bad }, news] = await Promise.all([everyQuestion(id), newsroom()]), of = (f: (p: Prompt) => boolean) => all.filter(f), score = (p: Prompt) => does.get(p.id)?.score ?? -1;
   const group = (name: string, list: Prompt[], sub?: string) => list.length > 0 && (
     <section>

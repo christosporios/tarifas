@@ -1,11 +1,12 @@
 // What the page says about paying, in the menu, on the black screen and in the street, and the way to Stripe's page. The one of ours is till.js.
-import { CITY } from '#here';
+import { here as room } from '../game/room.js';
 import { lasts } from '../game/lasts.js';
 import { CREST, esc } from './bits.js';
 
 const WRONG = {
   try: 'Εδώ μόνο δοκιμάζετε, δεν πληρώνει κανείς.', // src/trying.js
   full: 'Αυτή τη στιγμή δεν χωράει κανέναν άλλο η πόλη, ούτε όποιον πληρώνει. Δοκιμάστε σε λίγο.',
+  sold: 'Τα πάσα εξαντλήθηκαν για την ώρα: κρατάμε θέση στην πόλη για όσους έχουν ήδη. Σύντομα θα βγουν κι άλλα.', // `cap` in lib/settings.ts
   enough: 'Πολλές προσπάθειες για σήμερα. Ξαναδοκιμάστε αύριο.',
   gone: 'Αυτό το πάσο δεν πουλιέται πια.', // taken out of sale while the page was open
 };
@@ -28,11 +29,25 @@ const CODE = {
   enough: WRONG.enough,
   failed: 'Δεν μπορέσαμε να δούμε τον κωδικό. Δοκιμάστε ξανά σε λίγο.',
 };
-/** Brings a pass to this browser, by the payment or by its code. The code of a friend is good too, and brings none: is 'friend'. is: how it went. says: what is wrong, or nothing. */
+/** Brings a pass to this browser, by the payment or by its code. The code of a friend is good too, and brings none: is 'friend'. is: how it went. says: what is wrong, or nothing. got: what a good code has brought (Got in lib/pay.ts). */
 export async function fetchPass(what, code) {
   const r = await fetch('pay/back', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: what }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
   const is = r?.ok && v.is ? v.is : v.error === 'enough' ? 'enough' : 'failed';
-  return { is, says: is === 'ok' || is === 'friend' ? '' : (code ? CODE : BACK)[is] || BACK.failed };
+  return { is, says: is === 'ok' || is === 'friend' ? '' : (code ? CODE : BACK)[is] || BACK.failed, ...(v.got && { got: v.got }) };
+}
+/** What a code has brought, in one line: for the first page, and the black screen. */
+export function gained({ skip, fine, hours }) {
+  const long = hours ? ` για ${lasts(hours)}` : '';
+  return skip ? `Ο κωδικός σάς βάζει στην πόλη χωρίς ουρά${long}. Δεν έχει κουβέντα: οι πελάτες δεν σας απαντούν.` : fine ? `Ο κωδικός σάς δίνει ${esc(fine.name)}${long}: χωρίς ουρά, με κουβέντα, ${esc(fine.brief)}.` : `Με τον κωδικό μπαίνετε χωρίς ουρά και οι πελάτες σάς απαντούν${long}.`;
+}
+/** The same as a page: what it is called, what one gets, what one does not, and for how long. */
+export function gain({ skip, fine, hours, from, until }) {
+  const long = hours && lasts(hours);
+  return `<h2>${skip ? 'Χωρίς ουρά' : fine ? esc(fine.name) : 'Με κουβέντα'}</h2>
+    <p><b>Μπαίνετε αμέσως στην πόλη</b>, όσοι κι αν περιμένουν.</p>
+    <p>${skip ? '<b>Δεν έχει κουβέντα.</b> Οι πελάτες δεν απαντούν σε όσα τους λέτε.' : '<b>Μιλάτε στους πελάτες</b> με το μικρόφωνο, και σας απαντούν.'}</p>
+    ${fine ? `<p>Οδηγείτε ${esc(fine.brief)}.</p>` : ''}
+    <p>${from ? `${long ? `<b>Ισχύει για ${long}.</b> ` : ''}Αρχίζει ${till(from)}, όταν τελειώσει αυτό που έχετε ήδη.` : `<b>Ισχύει ${long ? `για ${long}, ` : ''}ως ${till(until)}.</b>${long ? ' Ο χρόνος μετράει από τώρα, και όταν δεν παίζετε.' : ''}`}</p>`;
 }
 
 export const euros = (cents) => `${cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : cents / 100}\u00a0€`;
@@ -56,7 +71,7 @@ export function till(at, now = Date.now()) {
 
 /** Asks for a till. what: { fine: true, cents } for the dearer pass, or which of the plain ones, { hours, cents }: they pay what this page has shown them, also if the price has changed since. here: for one on a page of ours. Gets { url }, a page at Stripe, or { id, secret, key } for its form, or { wrong }: why there is none. */
 export async function start(what, here) {
-  const r = await fetch('pay/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ city: CITY.id, ...(what.fine ? { fine: true, cents: what.cents } : { hours: what.hours, cents: what.cents }), ...(here && { here }) }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
+  const r = await fetch('pay/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ city: room(), ...(what.fine ? { fine: true, cents: what.cents } : { hours: what.hours, cents: what.cents }), ...(here && { here }) }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
   return v.url || v.secret ? v : { wrong: WRONG[v.error] || 'Η πληρωμή δεν άνοιξε. Δοκιμάστε ξανά σε λίγο.' };
 }
 /** Leaves for Stripe's page. If that cannot be: says why. still(): whether they want to, by the time we know where it is. */

@@ -26,6 +26,8 @@ export async function db() {
   if (!d) throw new Error('DATABASE_URL is not set');
   return d;
 }
+/** Whether a query failed because the database does not have a column yet. The main machine brings its changes along, and a city on a machine of its own may start with the same release before that. */
+export const early = (e: unknown): boolean => !!e && ((e as { code?: string }).code === '42703' || early((e as Error).cause));
 /** Runs a query of our own, in a transaction if there is one. The two drivers hand the rows over differently. */
 export async function rows<T>(q: SQL, on?: Pick<Db, 'execute'>): Promise<T[]> {
   const r = (await (on || (await db())).execute(q)) as unknown as T[] | { rows: T[] };

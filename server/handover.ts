@@ -35,7 +35,7 @@ export function unload(flow: any, cars: any[], cabs: Map<string, object>) {
     const route = was.route.map(find), c = flow.make(route[0], 0, { kind: was.kind });
     for (const k in was) if (plain(was[k])) c[k] = was[k];
     c.route = route;
-    c.softly = find(was.softly ?? null); // where it is depends on it
+    (c.softly = find(was.softly ?? null)), (c.bends = find(was.bends ?? null)); // where it is depends on them
     flow.pose(c);
     const dx = was.x - c.x, dz = was.z - c.z, on = dx * Math.cos(c.h) + dz * Math.sin(c.h), side = dz * Math.cos(c.h) - dx * Math.sin(c.h);
     if (Math.abs(on) > HERE || Math.abs(side) > ASIDE) continue;
@@ -53,6 +53,6 @@ export function unload(flow: any, cars: any[], cabs: Map<string, object>) {
     if (c.halt) flow.stands(c);
     flow.add(c);
   }
-  for (const c of here.values()) flow.plan(c);
+  for (const c of here.values()) flow.reroute(c, () => flow.plan(c)); // where it was until now is where it stays, also if the city before drove it a little differently
   return find;
 }

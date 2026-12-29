@@ -75,3 +75,20 @@ test('nobody walks through a cab that stands on the pavement, as at a petrol sta
   });
   assert.ok(near > 300 && through === 0, `${near} near it, ${through} inside`);
 });
+
+test('whoever walks in a street that is put away goes with it', () => {
+  seed = 5;
+  const P = crowd(-700, -600, { secs: 2 }, () => {}), taken = new Set(P.walkers.slice(0, 20).flatMap((p) => [p.e, p.link?.e]).filter(Boolean));
+  const doomed = P.walkers.filter((p) => taken.has(p.e) || taken.has(p.link?.e));
+  assert.ok(doomed.length >= 20 && taken.size > 1);
+  const kept = { ...nav.nodes };
+  for (const e of taken) nav.unlink(e);
+  try {
+    const { cab } = P;
+    for (let t = 0; t < 30; t += 1 / 20) (P.traffic.time += 1 / 20), P.update(1 / 20, cab, 0);
+    assert.ok(P.walkers.length && !P.walkers.some((p) => doomed.includes(p) || taken.has(p.e) || taken.has(p.link?.e)));
+  } finally {
+    for (const e of taken) for (const n of [e.a, e.b]) nav.nodes[n] ??= kept[n]; // a junction that lost its last street comes back with it
+    for (const e of taken) nav.link(e);
+  }
+});

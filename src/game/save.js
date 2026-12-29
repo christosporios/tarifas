@@ -3,11 +3,12 @@
 import { uuid } from '../uuid.js';
 import { ITEMS, LAST, STREETS, worth } from './saved.js';
 
-const MARK = 'tarifas-save'; // { v: the pages that have written, as far as this browser knows, sent: a sum of each text as we have it, life: another one whenever something else has come over what was here }
+const MARK = 'tarifas-save'; // { v: the pages that have written, as far as this browser knows, sent: a sum of each text as we have it, n: how many ITEMS the page knew that wrote this, life: another one whenever something else has come over what was here }
 const BEFORE = 'tarifas-before', KEEP = 14 * 86400e3; // what was here before ours came over it, and for how long: if something goes wrong nobody has lost anything
 const EVERY = 15e3, SELDOM = 180e3, STILL = 90e3; // milliseconds: between two looks at what is new, the same for the streets, and after which we ask whether it is still ours
 const LIGHT = 50e3; // letters that a page can still send while it goes away
 const PAGES = 10;
+const KNEW = ITEMS.indexOf('tarifas-car'); // of ITEMS, by a page from before it wrote that down
 
 const read = (key) => {
   try {
@@ -52,7 +53,7 @@ export class Save {
     return this.bring();
   }
   mark(v, sent) {
-    const text = JSON.stringify({ v: [...new Set(v)].slice(-PAGES), sent, life: this.life });
+    const text = JSON.stringify({ v: [...new Set(v)].slice(-PAGES), sent, n: ITEMS.length, life: this.life });
     try {
       localStorage.setItem(MARK, text);
     } catch {}
@@ -83,10 +84,12 @@ export class Save {
     return !!this.well && !this.off;
   }
   async go({ leaves, now, ask }, all = false) {
-    const { v = [], sent = {}, life } = parse(read(MARK));
+    let { v = [], sent = {}, n = KNEW, life } = parse(read(MARK));
     if (life !== this.life) return (this.life = life), this.mark([], {}), this.stale(); // it may have written already: ours counts
     const open = !this.asked, whole = all || !Object.keys(sent).length, at = Date.now();
     if (open && leaves) return; // it was only looked at
+    const lost = open && ITEMS.slice(n).some((k) => sent[k] !== undefined && read(k) === null);
+    if (lost) v = []; // an older page has got this from us and did not know what to do with it. It is not gone, as it looks from here: we take ours once more
     const items = this.fresh(ITEMS, whole ? {} : sent);
     const long = open || whole || now || leaves || at - this.streetsAt > SELDOM;
     let streets = long ? this.fresh(STREETS, whole ? {} : sent) : {};
@@ -96,7 +99,7 @@ export class Save {
     if (whole && !worth({ ...items, ...streets }) && !open) return;
     if (!open && !news.length && (leaves || (!ask && at - this.at < STILL))) return;
     const pages = news.length && !v.includes(this.me) ? [...v, this.me] : v;
-    if (pages !== v && !this.mark(pages, sent)) return void (this.off = true); // written down first: whoever closes the page now never hears the answer
+    if (pages !== v && !lost && !this.mark(pages, sent)) return void (this.off = true); // written down first: whoever closes the page now never hears the answer
     this.at = at;
     const is = await this.post({ me: this.me, v: pages, ...(open && { open }), ...(whole && { all: true }), items, streets }, leaves);
     if (is.off) return void (this.off = true);

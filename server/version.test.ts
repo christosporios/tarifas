@@ -19,18 +19,24 @@ function needs(file: string, all = new Set<string>(), web = false) {
   if (/^import .* from '#ground'/m.test(text)) needs(web ? 'src/here/web.js' : 'src/here/ground-node.js', all, web);
   if (!web) for (const [, name] of text.matchAll(/`\.\.\/cities\/\$\{id\}\/(\w+)\.js`/g)) needs(`src/cities/athens/${name}.js`, all, web); // the city that CITY_ID names
   for (const [, name] of text.matchAll(/\bpart\('(\w+)'\)/g)) needs(`src/cities/athens/${name}.js`, all, web); // ... and it reads these
-  for (const [, name] of text.matchAll(/\bread\('(\w+)', of\)/g)) for (const of of ['map', 'south']) all.add(`public/${of}/${name}.json`); // server/traffic.ts
+  for (const [, name] of text.matchAll(/\bread\('(\w+)', of\)/g)) for (const of of ['map', 'south', 'dytika']) all.add(`public/${of}/${name}.json`); // server/traffic.ts
   return all;
 }
 /** a/{b,c}.js as the shell reads it. */
 const spread = (s: string): string[] => { const m = /^(.*?)\{([^}]+)\}(.*)$/.exec(s); return m ? m[2].split(',').flatMap((x) => spread(m[1] + x + m[3])) : [s]; };
 
 test('all that the city server is made of decides whether it gets a new version', () => {
-  const script = readFileSync('deploy/up.sh', 'utf8').replace(/\\\n/g, ' '), [, list] = /git ls-tree -r HEAD ([^;]+) "\$\{@:2\}";/.exec(script)!, [, maps] = /made athens ([^)]+)\)/.exec(script)!;
+  const script = readFileSync('deploy/up.sh', 'utf8').replace(/\\\n/g, ' '), [, list] = /git ls-tree -r HEAD ([^;]+) "\$\{@:2\}";/.exec(script)!, [, maps] = /made athens ([^)]+)\)/.exec(script)!; // on this machine
+  const [, away] = /\[ "\$like" != athens \] \|\| maps=\(([^)]+)\)/.exec(script)!; // and on one of its own
+  assert.equal(away, maps.trim());
   const known = `${list.replace('"$1"', 'athens')} ${maps}`.trim().split(/\s+/).flatMap(spread), all = needs('server/index.ts');
   for (const f of known) assert.ok(existsSync(f), `${f} is in deploy/up.sh, and nowhere else`);
   assert.ok(all.size > 20 && all.has('src/game/nav.js') && all.has('public/map/graph.json'), [...all].join(' '));
   assert.deepEqual([...all].filter((f) => !known.some((k) => f === k || f.startsWith(k + '/'))), []);
+});
+
+test('no merge has left its marks in what the servers run on: nothing else reads it before a release', () => {
+  for (const f of readdirSync('deploy', { recursive: true, encoding: 'utf8' }).map((f) => join('deploy', f)).filter((f) => /(file|\.(sh|ya?ml|service|timer|conf))$/.test(f))) assert.doesNotMatch(readFileSync(f, 'utf8'), /^(<{7}|={7}|>{7})( |$)/m, f);
 });
 
 test('an open page still gets the files of its own version, whichever folder they are in', () => {

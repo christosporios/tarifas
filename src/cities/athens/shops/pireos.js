@@ -27,7 +27,7 @@ export const SHOPS = [
   [-5307.6, 2249.5, 'Γρηγόρης', 2, ROOM.cafe, 0x69713a, 0x8fc27c, 'brush', 1, 0, 0x12492f],
   [-5278.9, 2249.2, 'STELPET', 0, ROOM.tools, 0xb3202a, 0xf4f3ee, 'plain', 1, 0],
   [-5520.1, 2327.8, 'LEROY MERLIN', 0, ROOM.office, 0xf4f3ee, 0x1c1e21, 'plain', 1, 0],
-  [-5609.2, 2365.6, 'ΚΩΤΣΟΒΟΛΟΣ', 0, ROOM.tools, 0xb3202a, 0xf4f3ee, 'plain', 1, 1],
+  [-5609.2, 2365.6, 'ΚΩΤΟΒΟΛΟΣ', 0, ROOM.tools, 0xb3202a, 0xf4f3ee, 'plain', 1, 1],
   [-5602.1, 2362.8, 'JUMBO', 0, ROOM.market, 0xf4f3ee, 0x22252a, 'comic', 1, 0],
   [-5731.8, 2440.4, 'AMOUR', 2, ROOM.bakery, 0x1c1e21, 0xf4f3ee, 'didot', 1, 0, 0x1c1e21],
   [-5724.7, 2432.0, 'MOLOSSOS', 0, ROOM.clothes, 0x1c1e21, 0xf4f3ee, 'plain', 1, 0],

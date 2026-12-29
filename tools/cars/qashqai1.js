@@ -38,8 +38,6 @@ export default {
     { view: 'front', of: 'gap', r: 0.025, one: 1, at: [[-0.35, 0.905], [-0.37, 0.86], [-0.3, 0.785], [0.3, 0.785], [0.37, 0.86], [0.35, 0.905], [0.12, 0.93], [-0.12, 0.93]] },
     ...[0.813, 0.85, 0.887].map((y) => ({ view: 'front', of: 'silver', one: 1, line: [[-0.345, y], [0.345, y]], wide: 0.02 })),
     { view: 'front', of: 'gap', r: 0.02, one: 1, at: [[-0.1, 0.94], [-0.075, 0.775], [0.075, 0.775], [0.1, 0.94]] }, { view: 'front', of: 'chrome', one: 1, line: [[-0.105, 0.935], [-0.085, 0.8], [-0.055, 0.768], [0, 0.762], [0.055, 0.768], [0.085, 0.8], [0.105, 0.935]], wide: 0.022 },
-    // the emblem of those years, a ring with a bar
-    ...[['front', 0.86, 1], ['rear', 1.06, 0.8]].flatMap(([view, y, k]) => [{ view, of: 'chrome', one: 1, at: disc(0, y, 0.062 * k) }, { view, of: view === 'front' ? 'gap' : 'body', one: 1, at: disc(0, y, 0.047 * k) }, { view, of: 'chrome', r: 0.004, one: 1, at: box(0, y, 0.15 * k, 0.032 * k) }]),
     { view: 'side', of: 'gap', line: [[0.36, 0.83], [0.5, 0.77]], wide: 0.005 }, { view: 'side', of: 'clear', r: 0.013, at: box(1.29, 0.9, 0.06, 0.028) },
     // tail lamps: the outer part long over the wing, the inner one on the hatch with the round reversing light
     { view: 'rear', of: 'gap', r: 0.02, at: [[0.4, 0.93, 0.03], [0.55, 0.91], [0.73, 0.912, 0], [0.73, 1.11, 0], [0.58, 1.065], [0.42, 0.995, 0.03]] }, { view: 'side', of: 'gap', r: 0.02, at: [[4.075, 0.918], [3.96, 1.05], [3.87, 1.135], [4.078, 1.11, 0], [4.096, 1.06, 0], [4.116, 1.011, 0], [4.128, 0.962, 0], [4.13, 0.912, 0]] },
@@ -55,6 +53,6 @@ export default {
     { view: 'side', of: 'gap', line: [[4.1, 0.91], [4.08, 0.8], [3.95, 0.785]], wide: 0.004 },
     { view: 'top', of: 'gap', line: [[0.2, 0.42], [0.35, 0.56], [0.7, 0.68], [1.22, 0.74]], wide: 0.006 },
   ],
-  badges: [], words: [['front', 0, 0.86, 'NISSAN', 0.12], ['rear', 0, 1.06, 'NISSAN', 0.095], ['rear', -0.4, 0.835, 'QASHQAI', 0.22]], plates: [0.69, 0.87],
+  badges: [['front', 0, 0.86, 0.062], ['rear', 0, 1.06, 0.05]], words: [['rear', -0.4, 0.835, 'QASHQAI', 0.22]], plates: [0.69, 0.87],
   photos: { front: ['front2.jpg', -40, 1.7], rear: ['rear2.jpg', -150, 1.7] },
 };

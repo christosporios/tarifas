@@ -291,3 +291,18 @@ test('everything in the list has a name on every make, and its key is one that t
   assert.ok(codes.length > 10);
   for (const c of codes) assert.ok(game.includes(c.replace('Digit1', '(Digit|Numpad)[12]').replace('Digit5', '(Digit|Numpad)5')), c);
 });
+test('the clutch: known on a G29, shown to us on others, and without one there is none', () => {
+  const x = hands(), none = start(x);
+  x.put({ a: 1 }), none.step(), assert.deepEqual([none.clutch, none.knows('clutch')], [null, false]);
+  const p = G29(), pad = start(p), at = (v) => (p.put(), (p.axes[1] = 1 - v * 2), pad.step(), pad.clutch);
+  assert.ok(pad.helm && pad.knows('clutch') && !none.wheel, 'also before anything was touched');
+  assert.deepEqual([at(0), at(0.6), at(0.5), at(1)], [null, 0.6, 0.5, 1], 'whoever begins with it drives with that wheel');
+  assert.ok(pad.holds && pad.knows('clutch') && pad.pressed.clutch === 1 && !pad.gas && !pad.brake);
+  focus = false, pad.step(), assert.equal(pad.clutch, 1, 'the engine does not die because they look at another window'), focus = true;
+  p.id = 'Some Racing Wheel (Vendor: 1234 Product: 9999)', at(0), assert.equal(pad.clutch, null);
+  const got = [];
+  pad.learn('clutch', (is) => got.push(is.axis));
+  for (const v of [0, 0.4, 1, 0.6, 0]) at(v);
+  assert.deepEqual(got, [1]), pad.step(2000), assert.deepEqual([at(0), at(1)], [0, 1]);
+  pad.forget(), connected = [], pad.step(), assert.equal(pad.clutch, null);
+});

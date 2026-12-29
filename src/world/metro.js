@@ -323,23 +323,24 @@ export async function addMetro(scene, city, mats, nav) {
   place(works, S, rail, H, nav, { rocks: city.rocks, glows: city.dressing.glows });
   works.trains = new Trains(scene, buildMaterial(mats, S.map, true), S.cell, rail.open, H);
   const middle = (works.stations = rail.stations); // for the strike (src/street/walkout.js)
-  let south = null;
-  /** The southern suburbs are here (../south.js), and the tracks of the tram there: their stations. */
-  works.join = (rail) => {
-    if (!south) {
-      const S = sheet(rail.stations);
-      place((south = new Works(scene, buildMaterial(mats, S.map), glass)), S, rail, H, nav, city.south);
+  const parts = new Map(); // of each part of the map that comes and goes: its stations, and their names
+  const named = () => (works.stations = [...middle, ...[...parts.values()].filter((p) => city.lods.includes(p.works)).flatMap((p) => p.stations)]);
+  /** The southern or the western suburbs are here (../south.js, ../dytika.js): their stations. In the south the tracks of the tram as well. */
+  works.join = (rail, of = 'south') => {
+    if (!parts.has(of)) {
+      const S = sheet(rail.stations), own = new Works(scene, buildMaterial(mats, S.map), glass);
+      parts.set(of, { works: own, stations: rail.stations });
+      place(own, S, rail, H, nav, city[of]);
       city.version++;
     }
-    works.stations = [...middle, ...rail.stations];
-    city.lods.push(south);
+    city.lods.push(parts.get(of).works), named();
   };
   /** And they are gone. */
-  works.part = () => {
-    if (!city.lods.includes(south)) return;
-    city.lods.splice(city.lods.indexOf(south), 1);
-    south.clear();
-    works.stations = middle;
+  works.part = (of = 'south') => {
+    const own = parts.get(of)?.works;
+    if (!city.lods.includes(own)) return;
+    city.lods.splice(city.lods.indexOf(own), 1);
+    own.clear(), named();
   };
   return works;
 }

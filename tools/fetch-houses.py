@@ -1,15 +1,17 @@
 # Downloads the houses that Microsoft found on aerial pictures into data/raw/south/houses.json, for tools/unmapped.mjs: in parts of the suburbs OpenStreetMap has streets but hardly any houses.
 # They come from Overture Maps (ODbL, like OpenStreetMap), which leaves out those that OpenStreetMap has as well. It reads only the few parts of the worldwide files that are about here.
-#   pip install pyarrow && python tools/fetch-houses.py        half a minute
-import http.client, io, json, re, struct, time, urllib.parse, urllib.request
+# With `west` the same round the Kifisos north of there, into data/raw/west/ (tools/west.mjs), with `dytika` in the western suburbs, into data/raw/dytika/ (tools/dytika.mjs).
+#   pip install pyarrow && python tools/fetch-houses.py [west|dytika]        half a minute
+import http.client, io, json, re, struct, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import pyarrow.parquet as pq
 
 RELEASE = '2026-12-16.0' # Overture keeps the last few: https://docs.overturemaps.org/release/
-WEST, SOUTH, EAST, NORTH = 23.56, 37.84, 23.78, 37.98 # all of public/south
+PART = next((p for p in ('west', 'dytika') if p in sys.argv), 'south')
+WEST, SOUTH, EAST, NORTH = dict(south=(23.56, 37.84, 23.78, 37.98), west=(23.66, 37.96, 23.70, 37.997), dytika=(23.60, 37.96, 23.70, 38.041))[PART] # all of public/south, of tools/west.mjs, or of public/dytika
 HOST, FOLDER = 'https://overturemaps-us-west-2.s3.amazonaws.com/', f'release/{RELEASE}/theme=buildings/type=building/'
-OUT = Path(__file__).parent.parent / 'data/raw/south/houses.json'
+OUT = Path(__file__).parent.parent / f'data/raw/{PART}/houses.json'
 
 def get(url, headers={}):
     for again in range(4):

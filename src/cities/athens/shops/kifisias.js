@@ -20,7 +20,7 @@ export const SHOPS = [
   [2996.4, -2513.6, 'bébé-jou', 0, ROOM.market, 0xf4f3ee, 0x6b3f93, 'plain', 1, 0],
   [2873.4, -2176.4, 'My market', 3, ROOM.market, 0x1c1e21, 0xb3202a, 'fat', 1, 0],
   [2866.8, -2141.1, 'PARKING', 0, ROOM.tools, 0x1c4fa0, 0xf1c21b, 'plain', 1, 0],
-  [2948.0, -2220.0, 'Κωτσόβολος', 0, ROOM.tools, 0xb3202a, 0xf4f3ee, 'fat', 1, 0],
+  [2948.0, -2220.0, 'Κωτόβολος', 0, ROOM.tools, 0xb3202a, 0xf4f3ee, 'fat', 1, 0],
   [2909.4, -2122.7, 'ΠΟΔΗΛΑΤΑ', 0, ROOM.tools, 0xf4f3ee, 0x1c1e21, 'didot', 1, 0],
   [2777.6, -1801.2, 'ΚΑΦΕ', 2, ROOM.cafe, 0x1c1e21, 0xb3202a, 'plain', 1, 0],
   [2780.3, -1808.9, 'PIZZA', 2, ROOM.grill, 0x1a7a45, 0xf4f3ee, 'soft', 1, 0],

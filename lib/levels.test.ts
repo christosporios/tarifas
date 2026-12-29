@@ -23,8 +23,8 @@ before(async () => {
   const book = join(old, 'meta/_journal.json'), all = JSON.parse(readFileSync(book, 'utf8'));
   writeFileSync(book, JSON.stringify({ ...all, entries: all.entries.slice(0, all.entries.findIndex((e: { tag: string }) => e.tag === FIRST)) }));
   await migrate(d as never, { migrationsFolder: old });
-  await d.insert(players).values({ id: A });
-  // by hand: the table does not have the new column yet
+  // by hand: the tables do not have the new columns yet
+  await d.execute(sql`insert into players (id) values (${A})`);
   for (const [n, touch, quality, seconds] of [[11, true, 'phone', 200], [12, false, 'high', 300], [13, true, 'phone', 60], [14, false, 'huge', 60]] as const)
     await d.execute(sql`insert into sessions (id, player_id, visit, touch, quality, seconds, started_at) values (${id(n)}, ${A}, ${id(n)}, ${touch}, ${quality}, ${seconds}, now() - interval '1 hour')`);
   await d.insert(logs).values([

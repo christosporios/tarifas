@@ -1,7 +1,8 @@
-// The driver smokes: now and then by himself, and whenever the player asks for it. His left hand does it all; it means nothing for the game. Cigarettes, or cigars for as long as there are any of those that have been bought (game/cigars.js).
+// The driver smokes: now and then by himself, unless the player has switched that off (game/habit.js), and whenever the player asks for it. His left hand does it all; it means nothing for the game. Cigarettes, or cigars for as long as there are any of those that have been bought (game/cigars.js).
 import * as THREE from 'three';
 import { bought } from '../game/bought.js';
 import { HINT } from '../game/cigars.js';
+import { habit } from '../game/habit.js';
 import { U } from '../world/materials.js';
 import { joints } from './fingers.js';
 import { Fumes } from './fumes.js';
@@ -317,6 +318,7 @@ export class Smoke extends Loose {
     if (!this.on) {
       if (this.fumes.places.length || this.fumes.puffs.length || this.fumes.sparks.length) this.smoulder(dt);
       if ((this.wish -= dt) > 0) return this.can() ? this.start() : undefined;
+      if (!habit.on) return void (this.still = 0);
       if ((this.wait -= dt) > 0 || !this.fingers.ready) return;
       this.still = (this.first ? this.greeted() : this.calm()) ? this.still + dt : 0;
       if (this.still < (this.first ? 1 : 2.5)) return;

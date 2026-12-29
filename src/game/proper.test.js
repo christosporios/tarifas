@@ -37,7 +37,7 @@ test('whoever goes the way that a cab goes is a proper driver, in every part of 
 });
 test('the same way back is against the traffic wherever it was one-way, and on the pavement is never proper', () => {
   for (const way of trips) {
-    const all = way.reduce((n, { e }) => n + e.len, 0), one = way.reduce((n, { e }) => n + (e.one && e.contra === null ? Math.max(0, e.len - 24) : 0), 0) / all, R = drive(way, { back: true });
+    const all = way.reduce((n, { e }) => n + e.len, 0), one = way.reduce((n, { e }) => n + (e.one && e.contra === null && !e.up ? Math.max(0, e.len - 24) : 0), 0) / all, R = drive(way, { back: true }); // on a bridge nothing is held against anybody here: `drive` does not say on which level it is
     assert.ok(Math.abs(share(R, 'against') - one) < 0.12, `${share(R, 'against').toFixed(2)}, and ${one.toFixed(2)} of it is one-way`);
   }
   const L = trips.map((way) => drive(way, { aside: (e) => e.hw + 1.5 }));

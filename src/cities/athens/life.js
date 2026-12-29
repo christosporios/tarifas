@@ -36,9 +36,9 @@ export default {
   /** Christmas (xmas.js), from 24 December to 6 January. */
   xmas: {
     // The large trees: x, z, how large (1 is eighteen metres). The first is that of Syntagma, on the axis of the fountain, in the ring of garlands.
-    // In the south: the one before the theatre of Piraeus, which is fifteen metres high there too, and those on the main square of Nea Smyrni and on Esperidon in Glyfada
-    trees: [[46, -6, 1], [-7713, 3576, 0.85], [-1777, 3017, 0.7], [1751, 12649, 0.72]],
-    known: 1, // so many of them stand on the map that everybody has
+    // The next is on the first round square of the Πεδίον του Άρεως, where the Christmas village of the region is. In the south: the one before the theatre of Piraeus, which is fifteen metres high there too, and those on the main square of Nea Smyrni and on Esperidon in Glyfada
+    trees: [[46, -6, 1], [83, -1929, 0.9], [-7713, 3576, 0.85], [-1777, 3017, 0.7], [1751, 12649, 0.72]],
+    known: 2, // so many of them stand on the map that everybody has
     nutcrackers: [], // x, z, how large: they stand about the first tree, with their backs to it
     boat: [-7497, 4030, -0.8, 2.1], // Piraeus lights up a sailing boat by the water of Pasalimani: x, z, heading, how large
     // [name, x, z, how far around there it is this street, figure, metres from one to the next, { side: which hang to either side of it, wire: 'blue' for blue bulbs }]
@@ -49,7 +49,14 @@ export default {
       ['Φωκίωνος Νέγρη', 98, -2814, 500, 'star', 36], ['Κυψέλης', 250, -2500, 900, 'bell', 50], ['Αγίου Μελετίου', -900, -2500, 1300, 'flake', 60], ['Υμηττού', 1500, 900, 1300, 'star', 50], ['Ευφρονίου', 1500, 0, 700, 'bell', 50], ['Πανόρμου', 2400, -1700, 900, 'star', 50], ['Βεΐκου', -300, 1500, 900, 'bell', 50],
     ],
     // the same in the southern suburbs, on the map that has them: Piraeus, Nea Smyrni, Kallithea, Palaio Faliro, Alimos, Glyfada
-    own: [], // figures and wires that are made for this city alone: `own` in src/street/fir.js
+    // The village in the Πεδίον του Άρεως: its big wheel where Μαυροματαίων meets Αλεξάνδρας, before the king on his horse (x, z, and which way its axle does not point), wooden stalls along the paths behind it,
+    // and arches of light over the one to the tree. Where in the park each thing is: what the papers wrote of it in December 2026. The rest is put where the trees of the map leave room
+    village: {
+      wheel: [-163.5, -1809.5, 0.995],
+      arches: [[-97.8, -1844.6, -0.41], [-89.5, -1848.2, -0.41], [-80.3, -1852.2, -0.41], [-71.2, -1856.2, -0.41], [-62.9, -1859.8, -0.41], [-53.8, -1863.8, -0.41], [-45.5, -1867.5, -0.41], [-36.4, -1871.5, -0.41], [-28.1, -1875.1, -0.41], [-19, -1879.1, -0.41], [-8.9, -1883.5, -0.41], [-0.6, -1887.1, -0.41], [8.5, -1891.1, -0.41], [16.8, -1894.7, -0.41], [25.9, -1898.7, -0.41]],
+      huts: [[-146.5, -1804, -1.97], [-149.1, -1812.8, 1.17], [-141.9, -1805.9, -1.97], [-144.8, -1815.5, 1.17], [-137.3, -1807.8, -1.97], [-139.9, -1816.7, 1.17], [-132.6, -1809.8, -1.97], [-133.8, -1820.2, 1.17], [-127.7, -1811, -1.97], [-120.4, -1814.1, -1.97], [-111.4, -1818.7, -1.97], [-96.8, -1840, -1.98], [-99.9, -1849.6, 1.16], [-91.9, -1841.3, -1.98], [-95, -1850.8, 1.16], [-87.7, -1844, -1.98], [-90.8, -1853.6, 1.16], [-83.1, -1846, -1.98], [-85.9, -1854.8, 1.16], [-78.5, -1848, -1.98], [-81.3, -1856.8, 1.16], [-73.6, -1849.3, -1.98], [-76.7, -1858.8, 1.16], [-72.1, -1860.8, 1.16], [-65.7, -1853.6, -1.98], [-64.8, -1864.1, 1.16], [-61.1, -1855.6, -1.98], [-60.5, -1866.8, 1.16], [-56.5, -1857.6, -1.98], [-55.6, -1868.1, 1.16], [-48.3, -1861.2, -1.98], [-51.4, -1870.8, 1.16], [-43.7, -1863.2, -1.98], [-46.5, -1872.1, 1.16], [-41.9, -1874.1, 1.16]], // x, z, where they look
+    },
+    own: ['wheelframe', 'wheelrim', 'gondola', 'hut0', 'hut1', 'arch'], // figures and wires that are made for this city alone: `own` in src/street/fir.js
     southern: [
       ['Ηρώων Πολυτεχνείου', -7860, 3820, 700, 'ship', 50], ["Βασιλέως Γεωργίου Α'", -7650, 3640, 500, 'star', 44], ['Δευτέρας Μεραρχίας', -7930, 3910, 400, 'bell', 44], ['Χαριλάου Τρικούπη', -7850, 4080, 600, 'flake', 48], ['Γρηγορίου Λαμπράκη', -7200, 3470, 900, 'star', 50], ['Σωτήρος Διός', -7500, 3910, 500, 'bell', 30],
       ['Αγίας Φωτεινής', -1600, 3180, 300, 'star', 32], ['Δαβάκη', -2460, 3820, 300, 'bell', 40], ['Αγίου Αλεξάνδρου', -3600, 5200, 800, 'star', 48], ['Καλαμακίου', -1570, 6600, 900, 'flake', 60],

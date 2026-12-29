@@ -21,7 +21,7 @@ const SKIN = [0xd0a07e, 0xbf8a66, 0xa87251, 0xdcae90, 0x7d5139, 0xc79473];
 /** Somebody. r: where chance comes from; what everybody should see alike brings its own (src/street/paper.js). */
 export function look(r = Math.random) {
   const f = r() < 0.5, skirt = f && r() < 0.28;
-  // build: who is below 0.94 is a woman, and within each the higher the heavier; long hair; 1 a skirt, 2 a long coat; what they carry (0 nothing, 1 rucksack, 2 bag), 4 more for a striped jumper, 8 for the jacket of the police
+  // build: who is below 0.94 is a woman, and within each the higher the heavier; long hair; 1 a skirt, 2 a long coat; what they carry (0 nothing, 1 rucksack, 2 bag), 4 more for a striped jumper, 8 for the jacket of the police. 19 has a beard, an open half zip over a black T-shirt, a dark hem, and boots the colour of wheat
   const who = {
     top: new THREE.Color(pick(TOPS, r)), legs: new THREE.Color(pick(LEGS, r)), hair: new THREE.Color(pick(HAIR, r)), skin: new THREE.Color(pick(SKIN, r)),
     size: (f ? 0.9 : 0.96) + r() * 0.1,
@@ -40,6 +40,7 @@ const POSED = `
       vec3 objectNormal = normal, stood = position + woman.xyz * isWoman + fat.xyz * (pow(abs(mix((iKind.x - .98) / .12, (iKind.x - .86) / .05, isWoman)), 2.) * .8 - .1), q = stood;
       bool gone = (slot > 6.5 && slot < 7.5 && iKind.y < .5) || (slot > 7.5 && slot < 8.5 && iKind.z < .5) || (slot > 8.5 && slot < 9.5 && abs(carry - 1.) > .5) || (slot > 10.5 && slot < 11.5 && abs(carry - 2.) > .5);
       if (slot > 1.5 && slot < 2.5 && iKind.z > .5) q.xz = mix(q.xz, vec2(0., .09 * sign(q.z)), (iKind.z > 1.5 ? .36 * smoothstep(.4, .55, q.y) : .26) * smoothstep(1., .85, q.y)); // tights under a skirt, and nothing thick under a coat
+      if (iKind.w > 15.5 && slot > 1.5 && slot < 2.5) { float low = smoothstep(.16, .08, q.y); q.y -= .035 * low, q.z = mix(q.z, sign(q.z) * .09, .22 * smoothstep(.20, .13, q.y)); } // the legs of the boots reach down into the shoes
       // iStep: thigh and knee, left and right. iFeet: both ankles, and how much lower than standing the body is. See gait.js
       if (limb > .5 && limb < 2.5) {
         vec2 bent = limb < 1.5 ? iStep.xy : iStep.zw;
@@ -83,11 +84,16 @@ const shader = (s) => {
       vec3 col = vCol, b = vBody; float part = vPart.x, z = abs(b.z);
       if (part > .5 && part < 1.5) {
         float front = step(.02, b.x);
-        if (vPart.y > 7.5) col = mix(col, vec3(.86, .88, .87), max(step(abs(abs(b.y - 1.1) - .09), .024), step(1.1, b.y) * step(abs(z - .095), .022))); // the police: bright bands round it and over the shoulders
+        if (vPart.y > 15.5) {
+          float open = clamp((b.y - 1.32) * 10., 0., 1.), gape = .0535 * pow(open, 2.6); // the numbers of the one in the cab (guests.js), whose eyes are 1.572 m up
+          col = mix(col, vec3(.011, .015, .024), max(front * max(step(z, gape + .0055 + .016 * smoothstep(.8, 1., open)) * step(1.255, b.y), step(abs(b.z + .034 - .08 * max(0., 1.385 - b.y)), .006) * step(1.255, b.y) * step(b.y, 1.385)), step(b.y, z > .185 ? .888 : .858)));
+          col = mix(col, vec3(.004), front * step(z, gape));
+        }
+        else if (vPart.y > 7.5) col = mix(col, vec3(.86, .88, .87), max(step(abs(abs(b.y - 1.1) - .09), .024), step(1.1, b.y) * step(abs(z - .095), .022))); // the police: bright bands round it and over the shoulders
         else if (vPart.y > 3.5) col *= mix(1., .5, step(.5, fract(b.y * 13.))); // a striped jumper
         else if (vPart.y > 1.5) { float open = .012 + max(b.y - 1.16, 0.) * .2; col = mix(col, vIn, front * step(z, open)), col *= 1. - .45 * front * smoothstep(.012, .004, abs(z - open)); } // an open jacket
         else col *= 1. - .55 * front * step(z, .005); // a zip
-        col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14); // pockets
+        col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14) * step(vPart.y, 15.5); // pockets
       }
       if (part > 7.5 && part < 8.5) col *= 1. - .5 * step(z, .005) * step(0., b.x);
       if (part < .5 && b.y > 1.5) {
@@ -98,10 +104,15 @@ const shader = (s) => {
         col *= 1. - .5 * ahead * smoothstep(.016, .009, length(e * vec2(.75, 1.4)));
         float lips = ahead * smoothstep(.0105, .008, abs(e.y + .0765) + z * .14) * step(z, .026);
         col = mix(col, col * mix(vec3(.9, .66, .62), vec3(.85, .4, .4), vPart.w), lips), col *= 1. - .4 * lips * smoothstep(.0025, .001, abs(e.y + .0755));
-        if (vPart.y > 2.5 && vPart.y < 3.5) col = mix(col, vec3(.05, .035, .03), .7 * smoothstep(-.03, -.045, e.y - z * .35) * step(.03, b.x) * (1. - lips)); // beard
+        if (vPart.y > 2.5 && vPart.y < 3.5 || vPart.y > 15.5) col = mix(col, vec3(.05, .035, .03), (vPart.y > 15.5 ? .85 : .7) * smoothstep(-.03, -.045, e.y - z * .35) * step(.03, b.x) * (1. - lips)); // beard
       }
       if (part > 2.5 && part < 3.5 || part > 6.5 && part < 7.5) col *= .92 + .16 * sin(b.z * 420. + 3. * sin(b.y * 23.) + b.x * 60.); // strands
-      if (part > 3.5 && part < 4.5) col = mix(col, vec3(.35), step(b.y, .02)); // soles
+      if (vPart.y > 15.5 && (part > 3.5 && part < 4.5 || part > 1.5 && part < 2.5 && b.y < .17)) { // boots, laced up over the end of the trousers
+        col = vec3(.50, .27, .085);
+        col = mix(col, vec3(.10, .055, .03), step(.147, b.y)); // the padded collar
+        col *= 1. - .6 * step(.06, b.y) * step(b.y, .147) * step(.5, fract(b.y * 62.)) * step(.03, b.x) * step(abs(z - .1), .022); // laces
+        col = mix(col, vec3(.09, .05, .03), step(b.y, .028) * step(.35, fract(b.x * 42.) + step(.012, b.y))); // lugs
+      } else if (part > 3.5 && part < 4.5) col = mix(col, vec3(.35), step(b.y, .02)); // soles
       if (part > 11.5) col = mix(col, vec3(.02, .012, .008), step(length(vec2(z - .029, b.y - 1.6355)), .0062));
       diffuseColor.rgb = col * mix(.25, 1., vPart.z);`)
     // skin, cloth, hair and shoe leather each shine in their own way
@@ -239,6 +250,10 @@ export class People {
     Object.assign(p, { e, sgn, s, dir, mode: 'walk', wait: 0, ax: 0, az: 0, slow: p.slow ?? 1 });
     p.link = this.onward(p, dir, crossNow);
     p.stop = p.link ? p.link.s : this.path(e, sgn)[dir > 0 ? 1 : 0];
+  }
+  /** Whether a street has been put away since (game/pieces.js): nothing is known any more of where it leads. */
+  gone(e) {
+    return !!e && this.nav.edges[e.i] !== e;
   }
   /** Where the zebra crosses a street at one of its ends, if it has one there. */
   zebra(e, end) {
@@ -382,7 +397,7 @@ export class People {
     for (let i = W.length - 1; i >= 0; i--) {
       const p = W[i];
       const dx = p.x - player.x, dz = p.z - player.z, d = Math.hypot(dx, dz);
-      if (d > 215 || (W.length > want && d > 80)) {
+      if (d > 215 || (W.length > want && d > 80) || this.gone(p.e) || this.gone(p.link?.e)) {
         W.splice(i, 1);
         continue;
       }

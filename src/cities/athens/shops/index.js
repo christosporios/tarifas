@@ -1,5 +1,5 @@
 // The shops that photographs show along the great roads, a file for each road. A piece of the map brings those of the roads that pass through it (src/world/keepers.js).
-import { SILENCE, soon } from '../portraits/index.js';
+import { SILENCE, soon } from '../../../world/portraits/pieces.js';
 
 // [x, z, the name on the board, or the plain word for the trade where nobody could read it, 0 a shop, 1 pharmacy, 2 somewhere to eat or drink, 3 supermarket, 4 bank, 5 hotel; what its window shows, colour of the board, of the letters,
 //  the letters (src/world/letters.js), how the board is made (`lookOf` in src/world/signs.js), storey, colour of the awning if it has one]
@@ -45,6 +45,7 @@ export const ROADS = {
   'vas-konstantinou': [['21_28'], () => import('./vas-konstantinou.js')],
   'vas-sofias': [['24_25', '26_23', '27_22'], () => import('./vas-sofias.js')],
   'vouliagmenis': [['17_30', '17_31', '17_32', '17_33', '17_34', '18_34', '18_35', '18_36', '18_37'], () => import('./vouliagmenis.js')],
+  'walks': [['12_22', '12_23', '12_27', '13_17', '13_25', '13_26', '13_32', '14_23', '14_24', '14_25', '14_26', '14_31', '15_10', '15_15', '15_22', '15_23', '15_24', '15_25', '15_26', '15_27', '15_31', '15_35', '16_12', '16_18', '16_19', '16_22', '16_23', '16_25', '16_26', '16_27', '16_29', '16_30', '17_15', '17_22', '17_23', '17_26', '17_27', '17_28', '18_15', '18_21', '18_22', '18_24', '18_25', '18_26', '19_13', '19_14', '19_23', '19_25', '19_26', '20_15', '20_25', '20_29', '25_25', '27_34', '28_18', '28_19', '3_10', '8_30', '9_25'], () => import('./walks.js')],
   'zografou': [['30_26', '31_26', '31_27', '32_28'], () => import('./zografou.js')],
 };
 /** Those on a piece of the map. Where a file does not come, its street has the shops it had before: as with the portraits, nothing may stop here. */

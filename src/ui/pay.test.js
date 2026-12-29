@@ -34,3 +34,12 @@ test('a phone that has just closed the page over the form pays at Stripe', async
   assert.deepEqual([gone, notes], [['https://stripe.example/'], [['away', { why: 'killed' }]]]);
   assert.ok((await import('../level.js')).fell, 'and the menu says so');
 });
+test('a code says what it brings, what it does not, and for how long', async () => {
+  const { gain, gained } = await import('./pay.js'), until = new Date().setHours(23, 30, 0, 0);
+  assert.match(gain({ skip: true, hours: 4, until }), /Χωρίς ουρά.*Δεν έχει κουβέντα.*για 4 ώρες, ως σήμερα στις 23:30/s);
+  assert.match(gain({ hours: 24, until }), /Με κουβέντα.*σας απαντούν.*για 24 ώρες/s);
+  assert.match(gain({ skip: true, hours: 2, from: until, until: until + 72e5 }), /για 2 ώρες.*Αρχίζει σήμερα στις 23:30, όταν τελειώσει/s);
+  assert.match(gain({ until }), /Ισχύει ως σήμερα/);
+  assert.match(gained({ skip: true, hours: 2 }), /χωρίς ουρά για 2 ώρες. Δεν έχει κουβέντα/);
+  assert.doesNotMatch(gained({ hours: 24 }), /Δεν έχει/);
+});

@@ -2,27 +2,28 @@
 import { sql } from 'drizzle-orm';
 import type { Span } from './crowd';
 import { rows } from './db';
-import { DEAL, DEAR, PLAIN, since } from './passes';
+import { DEAL, DEAR, KINDS, type Kind, PLAIN, type Prices } from './passes';
+import { OURS } from './money';
 import { period } from './period';
+import { SORT } from './prices';
 
-/** One payment that did not go back. played: seconds that its player had driven before it. Null: nobody knows who it was. */
-export type Bought = { at: number; hours: number; cents: number; fine: boolean; played: number | null };
+export { KINDS, type Kind };
+
+/** One payment that did not go back. back: how many of the cents did, because the pass costs less now. sort: which of those on sale it was. played: seconds that its player had driven before it. Null: nobody knows who it was. */
+export type Bought = { at: number; hours: number; cents: number; back: number; fine: boolean; sort: Kind | null; played: number | null };
 export const bought = (days: number) => rows<Bought>(sql`
-  select (extract(epoch from p.created_at) * 1000)::float8 as at, hours, cents, fine,
+  select (extract(epoch from p.created_at) * 1000)::float8 as at, hours, cents, cents - ${OURS} as back, fine, (${SORT}) as sort,
          case when player_id is null then null else (select coalesce(sum(seconds), 0)::int from sessions s where s.player_id = p.player_id and s.started_at < p.created_at) end as played
   from passes p where kind = 'paid' and refunded_at is null and created_at >= ${period(days).start} order by created_at`);
 
-/** Which of the passes on sale one was: the short one, the long one, the long one at the price for whoever has driven enough, the finer one. Null: at a price from before. */
-export const KINDS = ['short', 'long', 'deal', 'fine'] as const;
-export type Kind = (typeof KINDS)[number];
+/** How long each lasts, and what it cost at first. What it costs now: onSale() in lib/prices.ts. */
 export const PASS: Record<Kind, { hours: number; cents: number }> = { short: PLAIN[0], long: PLAIN[1], deal: DEAL, fine: DEAR };
-export function kind(b: Pick<Bought, 'hours' | 'cents' | 'fine'> & { at: number | Date }): Kind | null {
-  return KINDS.find((k) => (k === 'fine') === b.fine && PASS[k].hours === b.hours && PASS[k].cents === b.cents && (k !== 'deal' || +b.at >= since(b.cents))) || null;
-}
-/** How many of each, and what they brought in euros. The most first, those from before last. */
-export function sorts(list: Bought[]) {
-  const by = Map.groupBy(list, kind);
-  return [...KINDS, null].map((k) => ({ kind: k, n: by.get(k)?.length || 0, paid: (by.get(k) || []).reduce((sum, b) => sum + b.cents, 0) / 100 })).filter((s) => s.n).sort((a, b) => +!a.kind - +!b.kind || b.paid - a.paid);
+/** Which of the passes on sale one was, if it was bought at the price of now. Null: at another one. */
+export const kind = (b: Pick<Bought, 'cents' | 'sort'>, now: Prices): Kind | null => (b.sort && now[b.sort] === b.cents ? b.sort : null);
+/** How many of each, and what they brought in euros, without what went back. The most first, those from before last. */
+export function sorts(list: Bought[], now: Prices) {
+  const by = Map.groupBy(list, (b) => kind(b, now));
+  return [...KINDS, null].map((k) => ({ kind: k, n: by.get(k)?.length || 0, paid: (by.get(k) || []).reduce((sum, b) => sum + b.cents - b.back, 0) / 100 })).filter((s) => s.n).sort((a, b) => +!a.kind - +!b.kind || b.paid - a.paid);
 }
 
 const GAP = 5 * 60e3; // a queue that is empty for less than this is still the same queue

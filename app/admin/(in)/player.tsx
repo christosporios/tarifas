@@ -9,7 +9,7 @@ import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { EVER, EXTREME, MINOR, TERMS, type Term, until } from '@/lib/terms';
 import { NAME } from '@/src/game/fine.js';
 import { GIVES, called } from '@/src/game/bought.js';
-import { ban, bringBack, expel, giveThings, silence } from '../actions';
+import { ban, bringBack, expel, givePass, giveThings, silence } from '../actions';
 import { Columns, Gauge } from './charts';
 import { useEdits } from './only';
 import { CLOCK, at, cents, dayName, n1 } from './say';
@@ -52,11 +52,11 @@ export function Find({ city }: { city?: string }) {
 }
 
 const failed = (e: unknown) => (gone(e) ? 'Δεν έγινε: βγήκε νέα έκδοση. Ανανεώστε τη σελίδα.' : 'Δεν έγινε. Δοκιμάστε ξανά.');
-/** What can be done to a player, in a row or on a card. licence: the taxi that they drive now, if they do. quiet, banned: until when they may not speak or come in, or 0. cab: what is in it for good, for a card that can also give them the rest; null: we do not know. only: one thing alone, for a list of those to whom it has been done. done: is called afterwards; the page is asked for anew in any case. */
-type Done = { id: string; licence?: number | null; quiet?: number; banned?: number; cab?: string[] | null; only?: 'quiet' | 'banned'; done?: () => void };
+/** What can be done to a player, in a row or on a card. licence: the taxi that they drive now, if they do. quiet, banned: until when they may not speak or come in, or 0. cab: what is in it for good, for a card that can also give them the rest; null: we do not know. pass: whether they have one that is good, for a card that can also give them one. only: one thing alone, for a list of those to whom it has been done. done: is called afterwards; the page is asked for anew in any case. */
+type Done = { id: string; licence?: number | null; quiet?: number; banned?: number; cab?: string[] | null; pass?: boolean; only?: 'quiet' | 'banned'; done?: () => void };
 export const Acts = (p: Done) => <Buttons key={p.id} {...p} />;
-function Buttons({ id, licence, cab, only, done, ...said }: Done) {
-  const edits = useEdits(), router = useRouter(), [asks, ask] = useState<Task | null>(null), [over, set] = useState<{ quiet?: number; banned?: number; out?: boolean }>({}), [wrong, tell] = useState(''), [gives, pick] = useState<string[] | null>(null), [gave, thank] = useState(false);
+function Buttons({ id, licence, cab, pass, only, done, ...said }: Done) {
+  const edits = useEdits(), router = useRouter(), [asks, ask] = useState<Task | null>(null), [over, set] = useState<{ quiet?: number; banned?: number; out?: boolean }>({}), [wrong, tell] = useState(''), [gives, pick] = useState<string[] | null>(null), [gave, thank] = useState(false), [spans, choose] = useState(false), [ok, say] = useState('');
   const server = `${said.quiet || 0} ${said.banned || 0} ${licence}`, [was, see] = useState(server);
   if (was !== server) see(server), set({}); // it knows by now, and better
   const quiet = over.quiet ?? said.quiet ?? 0, banned = over.banned ?? said.banned ?? 0, drives = !!licence && !over.out && !banned;
@@ -75,6 +75,14 @@ function Buttons({ id, licence, cab, only, done, ...said }: Done) {
     if (r?.error) return thank(false), tell(r.error);
     done?.();
   }
+  async function hand(hours: number) {
+    choose(false), tell(''), say('Μια στιγμή…');
+    const r = await givePass(id, hours).catch((e) => ({ ok: '', error: failed(e) }));
+    if (r?.error) return say(''), tell(r.error);
+    say(`${r?.ok} Θα το διαβάσει στο παιχνίδι.`);
+    router.refresh();
+    done?.();
+  }
   return (
     <div className="acts">
       {!only && !!quiet && <p className="mute">Δεν μιλάει στον ασύρματο {ends(quiet)}.</p>}
@@ -86,6 +94,12 @@ function Buttons({ id, licence, cab, only, done, ...said }: Done) {
             : (Object.keys(TERMS) as Term[]).map((t, i) => <button key={t} type="button" className="plain danger" autoFocus={!i} onClick={() => act(asks, t)}>{TERMS[t]}</button>)}
           <button type="button" className="plain" autoFocus={asks === 'out'} onClick={() => ask(null)}>Άκυρο</button>
         </fieldset>
+      ) : spans ? (
+        <fieldset className="act">
+          <legend>Απλό πάσο δώρο, από τώρα και για πόσο;</legend>
+          {Object.entries(SPANS).map(([h, name], i) => <button key={h} type="button" className="plain" autoFocus={!i} onClick={() => hand(+h)}>{name}</button>)}
+          <button type="button" className="plain" onClick={() => choose(false)}>Άκυρο</button>
+        </fieldset>
       ) : gives ? (
         <fieldset className="act gives" aria-label="Τι να μπει στο ταξί">
           {GIVES.map((t) => { const has = !!cab?.includes(t); return <label key={t}><input type="checkbox" checked={has || gives.includes(t)} disabled={has} onChange={() => pick(gives.includes(t) ? gives.filter((g) => g !== t) : [...gives, t])} /> {called(t)}</label>; })}
@@ -96,9 +110,11 @@ function Buttons({ id, licence, cab, only, done, ...said }: Done) {
           {only !== 'banned' && (quiet ? <button type="button" className="plain" onClick={() => act('quiet', null)}>Να ξαναμιλάει</button> : <button type="button" className="plain" onClick={() => ask('quiet')}>Κόψτε τον ασύρματο</button>)}
           {only !== 'quiet' && (banned ? <button type="button" className="plain" onClick={() => act('banned', null)}>Να ξαναμπαίνει</button> : <button type="button" className="plain danger" onClick={() => ask('banned')}>Αποκλείστε</button>)}
           {!only && drives && <button type="button" className="plain" onClick={() => ask('out')}>Πάρτε την άδεια</button>}
+          {!only && pass === false && !banned && <button type="button" className="plain" onClick={() => (say(''), choose(true))}>Χαρίστε πάσο</button>}
           {!only && cab !== undefined && <button type="button" className="plain" onClick={() => (thank(false), pick([]))}>{gave ? 'Δόθηκαν ✓' : 'Δώστε…'}</button>}
         </div>
       ))}
+      {ok && <p className="soft small" role="status">{ok}</p>}
       <p className="note bad" role="status">{wrong}</p>
     </div>
   );
@@ -184,7 +200,7 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
       </section>}
       {p.said.length > 0 && <section className="said">
         <h3>Τελευταία στον ασύρματο</h3>
-        <ul>{p.said.map((l) => <li key={l.id} className={l.strike ? 'bad' : undefined}><Link href={around(l)} onClick={small} title="Τι ειπώθηκε πριν και μετά"><span className="soft">{at(l.at, CLOCK)}</span> {l.channel === 2 && <><Way n={2} /> </>}{l.text || (l.trouble ? 'Δεν γράφτηκε.' : 'Χωρίς λόγια.')}</Link></li>)}</ul>
+        <ul>{p.said.map((l) => <li key={l.id} className={l.strike ? 'bad' : undefined}><Link href={around(l)} onClick={small} title="Τι ειπώθηκε πριν και μετά"><span className="soft">{at(l.at, CLOCK)}</span> {l.channel > 1 && <><Way n={l.channel} /> </>}{l.text || (l.trouble ? 'Δεν γράφτηκε.' : 'Χωρίς λόγια.')}</Link></li>)}</ul>
       </section>}
       {p.known.near.length > 0 && <section>
         <h3>Από την ίδια διεύθυνση ({n1(p.known.of)})</h3>
@@ -198,6 +214,13 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
         {p.answers > 0 && <><dt>Κουβέντες</dt><dd>{many(p.answers, 'απάντηση', 'απαντήσεις')} σε πελάτες</dd></>}
         {p.friends.brought && <><dt>Έφερε</dt><dd><Link href={`/admin/players/friends?open=${p.friends.brought.code}`} onClick={small}>{many(p.friends.brought.came, 'φίλο', 'φίλους')}</Link>, {p.friends.brought.counted === 1 ? 'μετράει ο ένας' : `μετράνε ${n1(p.friends.brought.counted)}`}</dd></>}
         {p.friends.by && <><dt>Τον έφερε</dt><dd><Who id={p.friends.by.player}>{p.friends.by.player.slice(0, 8)}</Who></dd></>}
+        {p.ties && <>
+          {p.ties.friends.length > 0 && <><dt>Φίλοι στο παιχνίδι</dt><dd>{p.ties.friends.map((f, i) => <Fragment key={f.id}>{i > 0 && ', '}<Who id={f.id}>{f.id.slice(0, 8)}</Who> από {date(f.since)}</Fragment>)}</dd></>}
+          {p.ties.asked > 0 && <><dt>Ζήτησε φίλους</dt><dd>{many(p.ties.asked, 'φορά', 'φορές')}{p.ties.refused > 0 && `, δεν τον δέχονται ${n1(p.ties.refused)}`}</dd></>}
+          {p.ties.by.length > 0 && <><dt>Τον απέκλεισαν</dt><dd>{p.ties.by.map((id, i) => <Fragment key={id}>{i > 0 && ', '}<Who id={id}>{id.slice(0, 8)}</Who></Fragment>)}</dd></>}
+          {p.ties.blocks.length > 0 && <><dt>Απέκλεισε</dt><dd>{p.ties.blocks.map((id, i) => <Fragment key={id}>{i > 0 && ', '}<Who id={id}>{id.slice(0, 8)}</Who></Fragment>)}</dd></>}
+          {p.ties.shy && <><dt>Αιτήματα φίλων</dt><dd>δεν δέχεται</dd></>}
+        </>}
         {p.moves.map((m) => <Fragment key={m.at}><dt>{m.from ? 'Ήρθε από' : m.gone ? 'Σβήστηκε' : 'Πήγε σε'}</dt><dd>{m.gone ? 'για όσα έφερε ο ' : 'άλλη συσκευή, '}<Who id={(m.from || m.to)!}>{(m.from || m.to)!.slice(0, 8)}</Who>, {when(m.at)}</dd></Fragment>)}
         {p.before && <><dt>Πριν το νέο παιχνίδι</dt><dd><span className="coins">{cents(p.before.money)}</span>, {many(p.before.done, 'κούρσα', 'κούρσες')}, ως {when(p.before.at)} <Before id={p.id} done={again} /></dd></>}
         <dt>Κωδικός παίκτη</dt><dd>{p.id.slice(0, 8)}</dd>
@@ -208,7 +231,7 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
         {p.rides > 0 && <Link href={`/admin/stories?player=${p.id}`} onClick={small}>Κουβέντες με πελάτες</Link>}
         {p.here && <Link href={`/admin/city/${p.here.city}#taxi-${p.taxi}`} onClick={small}>Στον χάρτη</Link>}
       </p>
-      <Acts id={p.id} licence={p.here && p.taxi} quiet={p.quiet} banned={p.banned} cab={p.cab} done={again} />
+      <Acts id={p.id} licence={p.here && p.taxi} quiet={p.quiet} banned={p.banned} cab={p.cab} pass={!!p.pass} done={again} />
     </>
   );
 }
@@ -226,12 +249,12 @@ function Before({ id, done }: { id: string; done: () => void }) {
 }
 /** One of their passes: what it is, what it left, since when and until when, and how much of its time is still to come. Its own hours begin when those before it are over (lib/hours.ts), so what is left of a month can be two. */
 function Owned({ c, all, now }: { c: Pass; all: Pass[]; now: number }) {
-  const good = c.is === 'good' && c.until !== null, first = good ? all.filter((o) => o.is === 'good' && o.until! < c.until!) : [], what = [c.kind === 'paid' ? cents(c.cents / 100) : KINDS[c.kind], c.fine ? NAME : c.kind === 'paid' && 'Απλό', SPANS[c.hours as keyof typeof SPANS] || `${c.hours} ώρες`].filter(Boolean).join(' · ');
+  const good = c.is === 'good' && c.until !== null, first = good ? all.filter((o) => o.is === 'good' && o.until! < c.until!) : [], what = [c.kind === 'paid' ? cents(c.cents / 100) + (c.is !== 'gone' && c.back > 0 ? `, πήρε πίσω ${cents(c.back / 100)}` : '') : KINDS[c.kind], c.fine ? NAME : c.skip ? 'Μόνο χωρίς ουρά' : c.kind === 'paid' && 'Απλό', SPANS[c.hours as keyof typeof SPANS] || `${c.hours} ώρες`].filter(Boolean).join(' · ');
   const is = c.is === 'gone' ? (c.kind === 'paid' ? 'τα χρήματα γύρισαν πίσω' : 'τον πήρατε πίσω') : c.is === 'new' ? 'δεν έχει χρησιμοποιηθεί' : good ? `ως ${when(c.until!)}` : `έληξε ${when(c.until!)}`;
   return (
     <li className={good ? undefined : 'off'}>
       <b>{what}</b>{Math.abs(c.profit) >= 0.005 && <i className={c.profit < 0 ? 'minus' : undefined}>{signed(c.profit)}</i>}
-      <small>{c.kind === 'paid' ? 'αγορά ' : c.name ? `${c.name}, ` : ''}{when(c.at)} · {is}{c.said > 0 && ` · ${many(c.said, 'απάντηση', 'απαντήσεις')}, κόστος ${cents(c.cost)}`}</small>
+      <small>{c.kind === 'paid' ? 'αγορά ' : c.name ? `${c.name}, ` : ''}{when(c.at)} · {is}{c.untold && c.is === 'good' && ' · δεν το έχει διαβάσει ακόμα'}{c.said > 0 && ` · ${many(c.said, 'απάντηση', 'απαντήσεις')}, κόστος ${cents(c.cost)}`}</small>
       {good && <><Gauge part={(c.until! - now) / (c.hours * 3600e3)} /><small>Μένουν {lasts(c.until! - now)}{first.length > 0 && `, μαζί με ${lasts(Math.max(...first.map((o) => o.until!)) - now)} από ${first.length > 1 ? 'τα προηγούμενα πάσα' : 'το προηγούμενο πάσο'}`}.</small></>}
     </li>
   );

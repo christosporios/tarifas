@@ -1,55 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
-import { CORNERS, portraitsOf } from '../cities/athens/portraits/index.js';
+import { readFileSync } from 'node:fs';
+import * as athens from '../cities/athens/portraits/index.js';
+import { MOVED } from '../cities/athens/portraits/moved.js';
 import { nth } from './numbers.js';
 import { ashore, build, forced, glows, pose, sellers, tend, UNLIT, walls, write } from './portrait.js';
-import { MOVED } from '../cities/athens/portraits/moved.js';
-import { strip } from '../../tools/aside.mjs';
-import { look, noted } from '../../tools/measured.mjs';
-import { open, whole } from '../../tools/halfup.mjs';
-import { onStreet } from '../game/decks.js';
+import { inOrder } from './portraits/checks.js';
 
-const files = await Promise.all(Object.entries(CORNERS).map(async ([name, [pieces, load]]) => [name, pieces, (await load()).PORTRAITS])), all = files.flatMap(([, , of]) => Object.values(of)).flatMap((piece) => Object.entries(piece)), sit = (seed, p) => { const b = { seed: +seed, rings: [] }; pose(b, p, 2500, -500); b.y = 60; return b; };
-/** A piece as the map has it. */
-const mapOf = (key) => open(['south', 'levels', 'map'].map((d) => new URL(`../../public/${d}/c/${key}.bin`, import.meta.url)).find((f) => existsSync(f)));
-const area = (r) => r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
-
-test('a corner is asked for by the pieces of the map that its houses stand on, and no house has two portraits', () => {
-  for (const [name, pieces, of] of files) assert.deepEqual([...pieces].sort(), Object.keys(of).sort(), name);
-  const houses = files.flatMap(([, , of]) => Object.entries(of).flatMap(([k, l]) => Object.keys(l).map((seed) => `${k}/${seed}`)));
-  assert.equal(new Set(houses).size, houses.length);
-  assert.equal(new Set(all.map(([, p]) => p.name)).size, all.length); // their pictures are kept by name
-});
-test('a portrait goes round the way houses of the map do, and its parts fill each front from end to end', () => {
-  for (const [seed, p] of all) {
-    assert.equal(+seed, p.seed);
-    const b = sit(seed, p), ring = b.rings[0];
-    assert.ok(area(ring) > 0, p.name);
-    assert.ok(Math.abs(area(ring) - area(p.ring)) < 1.5, `${p.name}: parts in one line leave the house as large as it was`);
-    for (const [i, parts] of Object.entries(p.storeys)) {
-      const A = p.ring[i], B = p.ring[(+i + 1) % p.ring.length], long = Math.hypot(A[0] - B[0], A[1] - B[1]);
-      parts.forEach(([to], k) => assert.ok(to > (k ? parts[k - 1][0] : 0), p.name));
-      assert.ok(Math.abs(parts.at(-1)[0] - long) < 0.1, `${p.name}, front ${i}: ${parts.at(-1)[0]} of ${long.toFixed(2)}`);
-    }
-  }
-});
-/** Those with more to them than the walls of their ring: a glass tower that stands back on the roof, a low wing that the map has as one with the tower, and the bare wall of the neighbour over a car park. */
-const MORE = ['mesogion-h10 lidl', 'liosion-h5 white', 'amalias-filellinon-h3 carpark'];
-/** How far p is from the wall between a and b: a big building has a lot of front that is far from every corner. */
-const away = ([x, z], a, b) => { const u = b[0] - a[0], v = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(a[0] + t * u - x, a[1] + t * v - z); };
-test('everything in it can be built: no number is missing, every picture is there, and nothing floats away from the house', () => {
-  const near = (b, [x, y, z], more = MORE.includes(b.portrait.name)) => assert.ok([x, y, z].every(Number.isFinite) && Math.min(...b.rings[0].map((q, k, all) => away([x, z], q, all[(k + 1) % all.length]))) < (more ? 30 : 20) && y > 58 && y < 60 + b.height + (more ? 18 : 5), `${b.portrait.name}: ${[x, y, z]}`);
-  for (const [seed, p] of all) {
-    const b = sit(seed, p), used = new Set(), L = new Proxy({}, { get: (_, k) => { assert.ok(['plain', 'bars', 'ornate', 'canvas', 'plant', 'glass', 'net'].includes(k), k); return 0; } });
-    walls(b, (four, n, bays, storey, layer, room) => { four.forEach((q) => near(b, q)); assert.ok(bays > 0 && room < 16 && (layer === null || (Number.isInteger(layer) && forced(layer) < 256))); });
-    build({ quad: (...q) => (q.slice(0, 5).forEach((v, k) => (k < 4 ? near(b, v) : assert.ok(v.every(Number.isFinite)))), { bend: (...n) => n.flat().forEach((v) => assert.ok(Number.isFinite(v))) }), box: (o, r, n, hr, hn, h) => { near(b, o); assert.ok(hr > 0 && hn > 0 && h > 0, p.name); } }, L, b);
-    write(b, (key, w, h, draw) => { assert.ok(w > 0 && w <= 2048 && h > 0 && typeof draw === 'function', key); used.add(key.slice(p.name.length + 1)); }, (_, x, y, z) => near(b, [x, y, z]));
-    assert.deepEqual([...used].sort(), Object.keys(p.pictures).sort(), p.name);
-    for (const g of glows(b)) assert.ok(g.length === 7 && g.every(Number.isFinite));
-  }
-});
 test('the wall shader does as it is told where a portrait says what is in a bay', () => {
   const glsl = readFileSync(new URL('./materials.js', import.meta.url), 'utf8');
   assert.equal(forced(0), 200);
@@ -73,7 +30,6 @@ test('a board can lean, and lie on the awning under it', () => {
   const out = (a) => a[1] * n[0] + a[3] * n[1] - (b.portrait.frames.N.at(0)[0] * n[0] + b.portrait.frames.N.at(0)[2] * n[1]);
   assert.ok(Math.abs(cloth[9] - 0.8) < 1e-9 && Math.abs(out(cloth) - (0.02 + 0.6 + 0.045)) < 0.01, `${cloth[9]} ${out(cloth)}`); // the middle of it is 0.3 below the edge at the wall
   assert.ok(own[9] === 0.4 && Math.abs(out(own) - 0.6) < 1e-9);
-  for (const [, p] of all) for (const [f, u0, u1, , , , pic, , lean] of p.boards || []) if (lean === 'cloth') assert.ok((p.cloths || []).some(([g, a, z]) => g === f && a < (u0 + u1) / 2 && z > (u0 + u1) / 2), `${p.name} ${pic}: no awning there`);
 });
 
 // the worker without a page, as in houses.test.js
@@ -86,8 +42,10 @@ globalThis.fetch = async (u) => new Response(readFileSync(new URL(`../../public$
 const { sheet, work } = await import('./chunk.worker.js'), ask = (m) => new Promise((ok) => work(m, ok));
 const start = (fine) => ask({ type: 'init', height: new Uint8Array(readFileSync(new URL('../../public/map/height.bin', import.meta.url))).buffer, look: true, squares: 3, fine });
 await start(true);
+/** Those with more to them than the walls of their ring: a glass tower that stands back on the roof, a low wing that the map has as one with the tower, and the bare wall of the neighbour over a car park. */
+await inOrder(athens, MOVED, ask, { more: ['mesogion-h10 lidl', 'liosion-h5 white', 'amalias-filellinon-h3 carpark'], least: 5500 });
 /** The piece of a corner while something of the portraits on it is changed. */
-const PLACE = [16, 21], sits = Object.values((await portraitsOf(PLACE.join('_'))));
+const PLACE = [16, 21], sits = Object.values((await athens.portraitsOf(PLACE.join('_'))));
 const piece = async (type, change = {}) => {
   const old = sits.map((p) => ({ ...p })); sits.forEach((p) => Object.assign(p, change));
   const { r, error } = await ask({ type, i: PLACE[0], j: PLACE[1] }); sits.forEach((p, k) => { for (const key in change) old[k][key] === undefined ? delete p[key] : (p[key] = old[k][key]); });
@@ -119,17 +77,6 @@ test('and it can put there what the photographs show: a kiosk, trees, a bench', 
   assert.deepEqual([[...c.s.trees], [...c.s.stuff], c.kiosks], [[5250, 4850, 4, 80], [5200, 4950, -1571, 5], [[5400, 4800, 3142, 300]]]);
   assert.ok(c.rooted.has('5250,4850'), 'the map may turn its own mulberries into other trees, not these');
   tend({ ...c, portraits: { street: c.portraits.street.map((p) => ({ ...p, at: [300, 100] })) } }, 250, () => {}), assert.equal(c.kiosks.length, 1);
-  const known = ['clear', 'kiosk', 'orange', 'mulberry', 'pine', 'cypress', 'palm', 'plane', 'bush', 'thicket', 'fan', 'scooter', 'planter', 'cabinet', 'bench', 'bollard', 'basket', 'lamp'];
-  for (const [seed, p] of all) for (const [what, f, u, o] of p.street || []) assert.ok(known.includes(what) && p.frames[f] && u > -40 && u < 60 && (what === 'clear' || o > 0.2 || u < 0 || u > sit(seed, p).portrait.frames[f].len) && o < 30, `${p.name}: ${what} ${f} ${u} ${o}`);
-});
-
-test('a piece of the map with a planted tree can be built, and a mulberry stays a mulberry', async () => {
-  const has = (piece) => Object.values(piece).some((p) => p.street?.some(([what]) => what === 'mulberry')), [key, piece] = files.flatMap(([, , of]) => Object.entries(of)).find(([, piece]) => has(piece)) || [];
-  if (!key) return;
-  const [i, j] = key.split('_').map(Number), c = { ox: X0 + i * CHUNK, oz: Z0 + j * CHUNK, kiosks: [], s: { kerb: mapOf(key).s.kerb }, portraits: await portraitsOf(key) };
-  tend(c, CHUNK, () => {});
-  const { r, error } = await ask({ type: 'base', i, j }); assert.ok(!error, error);
-  for (let k = 0; k < c.s.trees.length; k += 4) if (c.s.trees[k + 2] === 1) assert.ok(Array.from({ length: r.trees[1].length / 16 }, (_, n) => n * 16).some((n) => Math.hypot(r.trees[1][n + 12] - c.s.trees[k] / 50, r.trees[1][n + 14] - c.s.trees[k + 1] / 50) < 0.1), key);
 });
 
 test('a house may have no plain walls, or no windows', () => {
@@ -175,6 +122,21 @@ test('the walls of a measured house are drawn by its own plan', async () => {
   assert.ok(ware.some((v, k) => k % 4 === 3 && v === 128 && !ware[k - 3]));
 });
 
+test('plain walls reach the ground where it lies lower than when they were measured, and only those that stood on it', () => {
+  const b = house({ plain: [['N', 0, 4, -0.8, 4, 0, 1], ['N', 4, 8, -2, 4, 0, 1], ['N', 0, 8, 4, 5, 0, 1]] }), low = [];
+  b.y0 = b.y - 1.3, walls(b, ([p]) => low.push(+(p[1] - b.y).toFixed(3)));
+  assert.deepEqual(low, [-1.3, -2, 4]);
+});
+
+test('a front that stands beyond the outline of the map stops a cab', async () => {
+  const p = sits[0], [front] = Object.keys(p.frames).filter((f) => !p.frames[f].from), long = ({ bld: { col } }) => { const out = []; for (let k = 0; k < col.length; k += 5) out.push(Math.hypot(col[k + 2] - col[k], col[k + 3] - col[k + 1])); return out; };
+  const without = long(await piece('base'));
+  p.stops = [[front, 1, 4.25, 2]];
+  const got = long(await piece('base')); delete p.stops;
+  assert.equal(got.length, without.length + 1);
+  assert.ok(got.some((l) => Math.abs(l - 3.25) < 1e-3));
+});
+
 test('how worn a front is reaches its walls and nothing else', async () => {
   const p = sits[0], [front] = Object.keys(p.frames).filter((f) => !p.frames[f].from && p.storeys[p.frames[f].wall]), b = house({ plain: [['N', 0, 4, 0, 4, 0, 1], ['N', 4, 8, 0, 4, 0, 1, 0.2]], panes: [['N', 1, 2, 1, 2, 0.1, 7, 15]], worn: { N: 0.6 } }), got = [];
   walls(b, (...q) => got.push(q[7])); assert.deepEqual([got, b.rings[0][0][5].ware], [[0.6, 0.2, undefined], [0, 0, 0, 153]]);
@@ -200,33 +162,9 @@ test('what stands before the houses comes up to the kerb of the map at most, and
   assert.deepEqual(ashore([], 5, 12, 0.5, front(7)), [5, 12]);
 });
 
-test('no tree, post or kiosk of a corner stands in a street', async () => {
-  const nav = whole(), wrong = [];
-  let n = 0;
-  for (const key of new Set(files.flatMap(([, pieces]) => pieces))) {
-    const [i, j] = key.split('_').map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, c = { ox, oz, kiosks: [], s: { kerb: mapOf(key).s.kerb }, portraits: await portraitsOf(key) };
-    tend(c, CHUNK, () => {});
-    const things = [...c.kiosks.map(([x, z]) => [x, z]), ...[c.s.trees, c.s.stuff].flatMap((l) => Array.from({ length: (l?.length || 0) / 4 }, (_, k) => [l[k * 4], l[k * 4 + 1]]))].map(([x, z]) => [ox + x / 50, oz + z / 50]);
-    for (const [x, z] of things) {
-      n++;
-      for (const { e } of nav.hash.query(x - 12, z - 12, x + 12, z + 12)) if (e && e.cls < 5 && !e.up && Math.max(...strip(e)) > onStreet(e, x, z)[0]) wrong.push(`${key}: ${Math.round(x)}, ${Math.round(z)}, ${nav.names[e.name]?.[0]}`);
-    }
-  }
-  assert.deepEqual(wrong, []);
-  assert.ok(n > 5500, `${n} things`);
-});
-
-test('a measured house goes along when the map moves its house (node tools/measured.mjs)', async () => {
-  const { at, moved } = await look(noted());
-  assert.deepEqual(at, noted(), 'a new corner is not in tools/measured-at.json');
-  assert.deepEqual(MOVED, moved);
-  const [key, of] = Object.entries(MOVED)[0], [seed, by] = Object.entries(of)[0], [, , all] = files.find(([, , l]) => l[key]?.[seed]), was = all[key][seed].at, is = (await portraitsOf(key))[seed].at;
-  assert.deepEqual(is, [was[0] + by[0], was[1] + by[1]]);
-});
-
 test('the street comes with the houses that it had before if the file of a corner does not come, or never ends', async () => {
   const a = { PORTRAITS: { '1_1': { 7: { name: 'a', at: [0, 0] } } } }, corners = { a: [['1_1'], async () => a], silent: [['1_1'], () => new Promise(() => {})], broken: [['1_1'], async () => { throw new Error('404'); }] };
-  assert.deepEqual(Object.keys(await portraitsOf('1_1', corners, 30)), ['7']);
+  assert.deepEqual(Object.keys(await athens.portraitsOf('1_1', corners, 30)), ['7']);
 });
 
 test('the signs of a piece find room on one sheet, however many there are', () => {

@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { GIFTS, settled } from '@/lib/settings';
+import { GIFTS, HOLDERS, settled } from '@/lib/settings';
 import { requireReader } from '@/lib/admin';
 import { KINDS, SPANS, everyCode, link, shown, type Code, type Kind } from '@/lib/codes';
 import { riders } from '@/lib/gift';
 import { LATELY, answer } from '@/lib/money';
-import { sells, testing } from '@/lib/pay';
+import { holding, sells, testing } from '@/lib/pay';
 import { NAME } from '@/src/game/fine.js';
 import { allowCode, dropCode } from '../../actions';
 import { Head } from '../head';
 import { Who } from '../player';
 import { Sure } from '../stories/sure';
-import { Copy, Give, Leave } from './forms';
+import { Cap, Copy, Give, Leave } from './forms';
 
 export const metadata: Metadata = { title: 'Πάσα και κωδικοί' };
 
@@ -37,7 +37,7 @@ function Row({ c, edits }: { c: Code; edits: boolean }) {
   return (
     <tr className={c.is === 'gone' || c.is === 'over' ? 'off' : undefined}>
       <td><b className="key">{!c.code ? 'Χωρίς κωδικό' : edits ? shown(c.code) : HIDDEN}</b></td>
-      <td><span className={`kind ${c.kind}`}>{KINDS[c.kind] || c.kind}</span>{c.fine && <span className="kind fine">{NAME}</span>}</td>
+      <td><span className={`kind ${c.kind}`}>{KINDS[c.kind] || c.kind}</span>{c.fine && <span className="kind fine">{NAME}</span>}{c.skip && <span className="kind">Μόνο χωρίς ουρά</span>}</td>
       <td>{name}<span className="soft small">{time(c.at)}</span>{c.player && <span className="small"><Who id={c.player}>Ο παίκτης</Who></span>}</td>
       <td>{state(c)}{c.moved > 0 && <span className="soft small">Άλλαξε συσκευή {c.moved === 1 ? 'μία φορά' : `${c.moved} φορές${c.most > 1 ? `, ως ${c.most} τη μέρα` : ''}`}</span>}</td>
       <td className="n">{c.said}</td>
@@ -59,9 +59,10 @@ export default async function Page({ searchParams }: PageProps<'/admin/codes'>) 
   return (
     <>
       <Head title="Χρήματα" />
-      <p className="soft" style={{ maxWidth: '86ch' }}>Όποιος γράψει έναν κωδικό μπαίνει αμέσως στην πόλη, χωρίς ουρά, και μιλάει με τους πελάτες και όταν οι υπόλοιποι δεν μπορούν. Κάθε κωδικός παίζει σε έναν browser τη φορά. Ο κωδικός για {NAME} δουλεύει και όσο δεν πουλιέται.</p>
+      <p className="soft" style={{ maxWidth: '86ch' }}>Όποιος γράψει έναν κωδικό μπαίνει αμέσως στην πόλη, χωρίς ουρά, και μιλάει με τους πελάτες και όταν οι υπόλοιποι δεν μπορούν. Με κωδικό «μόνο χωρίς ουρά» μπαίνει αμέσως, αλλά οι πελάτες δεν του απαντούν, οπότε δεν κοστίζει τίποτα σε AI και φωνές. Κάθε κωδικός παίζει σε έναν browser τη φορά. Ο κωδικός για {NAME} δουλεύει και όσο δεν πουλιέται.</p>
       {edits && <Give />}
       {edits && <Leave gifts={(await settled()).gifts} most={GIFTS} />}
+      {edits && <Cap cap={(await settled()).cap} most={HOLDERS} now={(await holding()).all} />}
       <p className="soft small">Ο Χρήστος έχει δώσει {gave.all.toLocaleString('el')} πάσα, σήμερα {gave.today.toLocaleString('el')}. Οι απαντήσεις τους κόστισαν ως τώρα περίπου {gave.cost_all.toLocaleString('el', { style: 'currency', currency: 'EUR' })}. {gave.bought === 1 ? 'Ένας από όσους πήραν αγόρασε' : `${gave.bought.toLocaleString('el')} από όσους πήραν αγόρασαν`} πάσο αργότερα{gave.cents > 0 && `, ${euro(gave.cents)} συνολικά`}.</p>
       <section>
         <h2>Πάσα και κωδικοί</h2>

@@ -50,7 +50,7 @@ export function arrow(g, turn, x, y, s, ink) {
 
 /** s: { nav, x, z, h where the cab is and which way it points, line: the way as [x, z, ...], end: [x, z] of the pin or null, near: 0 to 1, how close the next turn is, night: 0 or 1,
     shows: see Gps, turn, then: the turn right after it, left: metres, time: seconds, says: a line instead of the street, on: the street one is in, hint,
-    fuel: the petrol stations of the city, each with its x and z, and next: the nearest one, as { s, metres } }. */
+    fuel: the petrol stations of the city, each with its x and z, garages: the garages, and next: the nearest one, as { s, metres } }. */
 export function paint(g, W, H, s, small) {
   const C = s.night ? NIGHT : DAY;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -144,8 +144,8 @@ function eye(W, H, s, box, top, small) {
   return { mid: box + (W - box) / 2, hor, c: Math.cos(s.h), n: Math.sin(s.h), deep: (foot - hor) * BACK, wide: zoom * BACK, reach: small ? 190 : 300 };
 }
 /** The pump of the paper map, but on a white plate and as large as it can be there: on the windscreen the whole screen is no wider than a thumb. r: from its middle to its edge. */
-function pump(g, x, y, r) {
-  const { ink, sign } = KINDS.fuel;
+function pump(g, x, y, r, kind = 'fuel') {
+  const { ink, sign } = KINDS[kind];
   g.save();
   g.translate(x, y);
   g.fillStyle = ink, g.fillRect(-r, -r, r * 2, r * 2);
@@ -155,19 +155,19 @@ function pump(g, x, y, r) {
   g.fill(new Path2D(sign), 'evenodd');
   g.restore();
 }
-/** The petrol stations in sight, each on a post where it stands. Returns how many there are. */
+/** The petrol stations and the garages in sight, each on a post where it stands. Returns how many of the first there are. */
 function pumps(g, W, H, s, box, top, small) {
   const { mid, hor, c, n, deep, wide, reach } = eye(W, H, s, box, top, small), r = H * (small ? 0.125 : 0.085), seen = [];
-  for (const { x, z } of s.fuel || []) {
+  for (const [kind, all] of [['fuel', s.fuel], ['garage', s.garages]]) for (const { x, z } of all || []) {
     const d = (x - s.x) * c + (z - s.z) * n + BACK, a = mid + (((z - s.z) * c - (x - s.x) * n) * wide) / d;
-    if (d > BACK * 0.8 && Math.hypot(x - s.x, z - s.z) < reach * 1.3 && a > box + r && a < W - r) seen.push([d, a, hor + deep / d]);
+    if (d > BACK * 0.8 && Math.hypot(x - s.x, z - s.z) < reach * 1.3 && a > box + r && a < W - r) seen.push([d, a, hor + deep / d, kind]);
   }
-  for (const [, a, b] of seen.sort((p, q) => q[0] - p[0])) { // the near ones last, before the others
+  for (const [, a, b, kind] of seen.sort((p, q) => q[0] - p[0])) { // the near ones last, before the others
     g.strokeStyle = '#2b1c49', g.lineWidth = Math.max(2, H * 0.012);
     g.beginPath(), g.moveTo(a, b), g.lineTo(a, b - r), g.stroke();
-    pump(g, a, Math.max(b - r * 1.7, top + r + 2), r); // whole, also right under the bar
+    pump(g, a, Math.max(b - r * 1.7, top + r + 2), r, kind); // whole, also right under the bar
   }
-  return seen.length;
+  return seen.filter(([, , , kind]) => kind === 'fuel').length;
 }
 /** None in sight, which is so most of the time: in the corner stands how far the nearest one is, and on which side. */
 function nearest(g, W, H, s, C, box, top, small) {

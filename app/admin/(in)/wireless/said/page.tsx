@@ -20,11 +20,11 @@ export const metadata: Metadata = { title: 'Τι ειπώθηκε στον ασ�
 const WHICH: Record<NonNullable<Asked['only']>, string> = { strikes: 'Με προειδοποίηση', guarded: 'Παιδιά, και πολλοί εναντίον ενός', unchecked: 'Χωρίς έλεγχο', thanked: 'Με ευχαριστώ', in_role: 'Σαν ταρίφες', not_in_role: 'Όχι σαν ταρίφες', marked_wrong: 'Σημειωμένα λάθος' };
 const day = (t: number) => at(t, { weekday: 'long', day: 'numeric', month: 'long' }), PAUSE = 5 * 60e3; // after so long it is another conversation
 
-/** All that the drivers said in the last 48 hours, in every city or in one, on both channels or on one, as they say it: by word, by kind, by player, from a moment on (at), or around a line (at and on). */
+/** All that the drivers said in the last 48 hours, in every city or in one, on all channels or on one, as they say it: by word, by kind, by player, from a moment on (at), or around a line (at and on). */
 export default async function Page({ searchParams }: PageProps<'/admin/wireless/said'>) {
   await requireReader();
   const p = await searchParams, from = Date.now(), asked = one(p.player), player = /^[\da-f-]{36}$/.test(asked) ? asked : '', page = Math.max(0, Math.floor(+one(p.page)) || 0), q = one(p.q).trim().slice(0, 80), on = one(p.on);
-  const ids = built(), many = ids.length > 1, city = many && one(p.city) && ids.includes(cityOf(one(p.city))) ? cityOf(one(p.city)) : '', channel = ([1, 2] as const).find((n) => String(n) === one(p.channel)), only = ONLY.find((o) => o === one(p.only)), look = { q, only: only || '', player, city, channel: channel || 0 };
+  const ids = built(), many = ids.length > 1, city = many && one(p.city) && ids.includes(cityOf(one(p.city))) ? cityOf(one(p.city)) : '', channel = ([1, 2, 3] as const).find((n) => String(n) === one(p.channel)), only = ONLY.find((o) => o === one(p.only)), look = { q, only: only || '', player, city, channel: channel || 0 };
   const then = +one(p.at) > 0 && +one(p.at) < 1e14 ? +one(p.at) : undefined, gone = then !== undefined && then < from - KEEP * 3600e3, those = { city: city || undefined, channel, player, text: q, only };
   const [w, log, tape, towns] = await Promise.all([wireless(), transcript({ ...those, at: then, page }), quarters(those), airs()]), first = then && !on ? log.talks.findIndex((t) => t.at >= then) : 0, said = first < 0 ? [] : log.talks.slice(first), looking = !!(q || only || player), latest = !page && !then;
   const cut = !then || !on || gone || said.some((t) => t.id === on) ? -1 : said.filter((t) => t.at <= then).length, mark = then && <li id="here" className="day here">{when(then)}</li>; // where that moment lies between the lines
@@ -42,9 +42,9 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
         </header>
         <div className="which">
           {many && <nav className="pick" aria-label="Πόλη">{['' as const, ...ids].map((id) => <Link key={id} href={to({ ...look, city: id, at: then || 0 })} scroll={false} aria-current={id === city ? 'true' : undefined}>{id ? SIGNS[id].is : 'Όλες οι πόλεις'}</Link>)}</nav>}
-          <nav className="pick" aria-label="Κανάλι">{([undefined, 1, 2] as const).map((n) => <Link key={n || 0} href={to({ ...look, channel: n || 0, at: then || 0, on })} scroll={false} aria-current={n === channel ? 'true' : undefined}>{n ? <><Way n={n} />{CHANNEL[n]}</> : 'Και τα δύο'}</Link>)}</nav>
+          <nav className="pick" aria-label="Κανάλι">{([undefined, 1, 2, 3] as const).map((n) => <Link key={n || 0} href={to({ ...look, channel: n || 0, at: then || 0, on })} scroll={false} aria-current={n === channel ? 'true' : undefined}>{n ? <><Way n={n} />{CHANNEL[n]}</> : 'Όλα'}</Link>)}</nav>
         </div>
-        <Tape since={tape.since} each={QUARTER} lines={tape.lines} two={tape.two} look={{ ...look, at: then || 0 }} />
+        <Tape since={tape.since} each={QUARTER} lines={tape.lines} two={tape.two} three={tape.three} look={{ ...look, at: then || 0 }} />
         <Look look={{ ...look, at: then || 0 }} kinds={ONLY.map((o) => [o, WHICH[o]])} />
         {!w.on && <p className="soft">{w.radio ? 'Γράφεται μόνο όσο ο έλεγχος με AI είναι ενεργός, και τώρα δεν είναι.' : 'Ο ασύρματος είναι κλειστός.'}</p>}
         {gone && <p id="here">Το κείμενο από τότε έχει σβηστεί. Κρατιέται {KEEP} ώρες.</p>}

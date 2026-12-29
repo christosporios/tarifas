@@ -52,6 +52,11 @@ export function extremist(text: string, at: number, before: { text: string; at: 
   return names(text) || before.slice(-LATELY).some((b) => at - b.at < AFTER && names(b.text));
 }
 
+// Killing and weapons (29 Dec 2026: a driver told the others with which gun they would kill the one who had left them. The strike came at once, and no admin heard of it). Nearly always it is swearing, and Claude lets that pass (`grim` in lib/talk/referee.ts).
+const DEADLY = said('(?<!\\p{L})(?:(?:ξε)?σκοτω[νσ]|(?:εσφα|σφα)[ξζ]|(?:ξε)?μαχαιρ|οπλ(?:ο|α|ων)(?!\\p{L})|καραμπιν|κυνηγετικ|πιστολ|σφαιρα|σφαιρεσ|πυροβολ|δολοφον|ξεκαν|καθαρισω|(?:να|θα) τ(?:ον|ην?|ουσ) (?:τελειωσω|καψω|πνιξω|φαω|κανω κομματ)|τ(?:ον|ην?) (?:επνιξα|εκαψα|εφαγα|χτυπησα|σκοτωσα)|(?:δεν|δε) (?:ξυπνα|αναπνε|κουνιεται)|αιμορραγ|kill|murder|shoot|stab)');
+/** Whether somebody may have said that they will kill or badly hurt a person, or have. */
+export const deadly = (text: string) => DEADLY.test(bare(text).replace(/\s+/g, ' ').trim());
+
 // Advances to another driver. One is none, and many of them to one who does not want them are (28 Dec 2026: about eight in seven minutes, each of them mild, and others on the channel had asked for it to stop). Songs and friends are full of these words, so they only find what the large Claude then reads together (`presses` in lib/talk/referee.ts).
 const any = (...parts: string[]) => said(`(?<!\\p{L})(?:${parts.join('|')})(?!\\p{L})`), MAY = (n: number) => `(?: \\S+){0,${n}}?`; // so many words between
 const COURTS = any(
@@ -59,13 +64,14 @@ const COURTS = any(
   '(?:ωραια|αντρικη|ζεστη|τι) φωνη', `(?:αρεσει|εφτιαξε)${MAY(3)} (?:φωνη|γελιο|στυλ) σου`, "[μσ](?:ου|ε|['’])? ?αρεσ(?:εισ|ω)", "σ(?:ου|['’])? ?αρεσ(?:ει|ουν)", "σ(?:ε|['’])? ?(?:αγαπ(?:ω|αω)|λατρευω|θελω|γουσταρω|ποθω|σκεφτομαι)", '[μσ]ου (?:λειπ(?:εισ|ω)|ελειψ(?:εσ|α))', 'ερωτευ\\S*', 'love you|i love', // that they like them
   'φιλ(?:ι|ακι|ακια|ησ\\S*)', 'αγκαλι\\S*', 'χαδι\\S*|χαιδ\\S*', 'μασαζ', 'κρεβατι\\S*', 'σεξ', 'kiss\\S*', 'γδυ\\S*', 'τι φορασ', // what they want of them
   'ραντεβου\\S*|date', 'φλερτ\\S*', 'tinder|swipe', '(?:μαζι|διπλα|κοντα) σου', 'για σενα', '(?:οι δυο|μονοι) μασ', `(?:το κανουμε|(?:να|θελεισ|θεσ)${MAY(1)} παμε)${MAY(1)} μαζι`, '(?:στο|απο το) σπιτι [μσ]ου', `παμε${MAY(3)} (?:καφε|ποτο|τσαι|φαγητο|σινεμα)`, 'εναν? (?:καφε|ποτο|τσαι)', 'παντρ(?:εψου|ευτουμε)', // where to
+  `(?:δωσ|δωστ)\\S*${MAY(4)} ευκαιρια`, 'συστησ\\S*|γνωρισ(?:ε|τε|εισ)', `(?:πεσ|δωσ)\\S*${MAY(3)} (?:ονομα|ονοματακι|διευθυνση) σου`, `(?:θα|να) (?:κατσεισ|τα φτιαξ\\S*|τα βρειτε)`, 'ταιριαζ\\S*', // that they should have another one
   `εχ(?:εισ|ει)${MAY(2)} (?:αγορι|κοπελα|γκομεν\\S*|σχεση|αντρα)`, `ε(?:ισαι|ιναι)${MAY(2)} (?:ελευθερ(?:η|οσ)|παντρεμεν\\S*|δεσμευμεν\\S*|μον(?:η|οσ)|single)`, // whether they may
 );
 /** Whether a line may be one. */
 export const courts = (text: string) => COURTS.test(bare(text).replace(/\s+/g, ' '));
 const REFUSES = any(
   "ασ(?:ε|['’])? ?(?:με|μασ|την?|τον?)", 'αστην', 'αφησε', 'παρατα\\S*', 'ησυχ\\S*', 'κοψ\\S*|κοφ\\S*', 'σταματ\\S*', 'φτανει|αρκετα', 'ξεκολλα\\S*', `μην? μου${MAY(1)} μιλασ`, 'φυγε', 'stop', // enough
-  "δεν? (?:θελ\\S*|ενδιαφερ\\S*|(?:μ(?:ε|ου|['’]) ?)(?:αρεσ|ενδιαφερ)\\S*|σε ξερω|θα παρω)", 'οχι,? ευχαριστω', 'εχω (?:αγορι|κοπελα|αντρα|γυναικα|σχεση)', 'ειμαι (?:παντρεμεν|δεσμευμεν|αντρασ|στρειτ|γκει|λεσβια)\\S*', // no
+  "δεν? (?:θελ\\S*|ενδιαφερ\\S*|(?:μ(?:ε|ου|['’]) ?)(?:αρεσ|ενδιαφερ)\\S*|σε ξερω|θα παρω)", 'οχι,? ευχαριστω', "θα ['’]?θελεσ", 'δεν? (?:μπορω|δινω)', "στ(?:ον|α) (?:υπνο|ονειρα) σου", 'εχω (?:αγορι|κοπελα|αντρα|γυναικα|σχεση)', 'ειμαι (?:παντρεμεν|δεσμευμεν|αντρασ|στρειτ|γκει|λεσβια)\\S*', // no
   'ενοχλ\\S*', 'πεσιμο|καμακι|σαλια|χυλοπιτα', // what others call it
 ), NO_MORE = 4; // words of an answer that begins with «όχι»
 /** Whether somebody may have said no to them, or another one that it is enough. */

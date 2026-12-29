@@ -1,8 +1,8 @@
-// What a driver has bought with what the passengers paid. There is no shop: somebody comes to the window at a red light (seller.js), or sits in the back and
-// owns a workshop (workshop.js), or one stops beside somebody who roasts chestnuts (chestnuts.js), or beside a grill (souvlaki.js), or a shop with bougatsa (bougatsa.js), or a café (coffee.js), or a kiosk (cigars.js). Only the map with every shop is bought on the map itself (ui/atlas.js). Like the money it is kept in the browser, goes to our server from there (save.js), and is gone when somebody starts all over.
+// What a driver has bought with what the passengers paid. The cabs and what is on them are in garage.js. Of the rest little comes from a shop: somebody comes to the window at a red light (seller.js), or sits in the back and
+// owns a workshop (workshop.js), or one stops beside somebody who roasts chestnuts (chestnuts.js), or beside a grill (souvlaki.js), or a shop with bougatsa (bougatsa.js), or a café (coffee.js), or a kiosk (cigars.js). The garages have brakes, tyres, the GPS and horns (ui/bench.js). Only the map with every shop is bought on the map itself (ui/atlas.js). Like the money it is kept in the browser, goes to our server from there (save.js), and is gone when somebody starts all over.
 const STORE = 'tarifas-bought';
 /** In euros of the game. */
-export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15 };
+export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35 };
 const DEAREST = 7; // coffee: each costs a euro more than the one before, until it costs this
 export const PIECES = 6; // chestnuts in a paper cone, and one of them is bad
 export const CIGARS = 3; // in a box, and until the last of them is lit the driver smokes no cigarettes
@@ -10,14 +10,20 @@ export const BITES = 8, RIDES = 3; // in a souvlaki, and for how many rides the 
 export const INSIDE = ['cream', 'cheese', 'mince']; // what there is in a bougatsa
 export const SLICES = 8; // of a bougatsa, and its icing sugar lies about for as many rides as a souvlaki smells
 const HEARD = 12; // remarks about either that are kept, so that none of them comes twice in a row
+/** The horns among them (horns.js), and what the garage calls each. The first is the one that the cab came with. */
+export const HORNS = { '': 'Του ταξί', wheezy: 'Βραχνή', limo: 'Λιμουζίνας', truck: 'Νταλίκας', melody: 'Κουκαράτσα' };
 /** What it is called where the money is taken. */
-export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης' };
+export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης', wheezy: 'Βραχνή κόρνα', limo: 'Παλιά κόρνα', truck: 'Κόρνα νταλίκας', melody: 'Κόρνα με σκοπό' };
 /** What nobody sells: it comes from us alone (give_things in lib/mcp.ts), and only who has it hears that there is such a thing. */
-export const GIFTS = { potato: 'Πατατούλα' };
+export const GIFTS = { potato: 'Πατατούλα', patatoulis: 'Αυτοκόλλητο Πατατούλης' };
+/** Those of them that the garage sells to everybody else, as garage.js calls it. Whoever has one from us need not pay for it. */
+export const FREE = { patatoulis: ['sticker', 'potato'] };
 const GONE = new Set(['nuts', 'souvlaki', 'coffee', 'cigar', 'bougatsa']); // before long
 export const called = (id) => NAMES[id] ?? GIFTS[id];
 /** What stays in a cab. */
 export const STAYS = Object.keys(PRICES).filter((id) => !GONE.has(id));
+/** What only decorates it. Each of these comes out in the garage and goes back in, for nothing (ui/bench.js), and is theirs meanwhile: nobody sells it to them again. */
+export const DECOR = ['tree', 'magnet', 'dog', 'fringe', 'leopard', 'lights', 'doily', 'potato'];
 /** And all that we can put into one. */
 export const GIVES = [...STAYS, ...Object.keys(GIFTS)];
 
@@ -26,6 +32,8 @@ const share = (v, other) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : oth
 export class Bought {
   constructor() {
     this.has = new Set();
+    this.away = new Set(); // those of DECOR that they have taken out of the cab
+    this.seen = { has: (id) => this.has.has(id) && !this.away.has(id) }; // what is in the cab: for whoever shows it or speaks of it. What they have is `has`
     this.nos = {}; // how often each was refused
     this.called = {}; // when the seller was last there, the mechanic and who washes windscreens, by the city's clock
     this.nuts = 0; // how many chestnuts are left
@@ -44,9 +52,11 @@ export class Bought {
     this.finer = 0; // and how much of it is of the finer sort
     this.off = false; // whether the driver has switched the GPS off
     this.dim = false; // and the blue lights
+    this.horn = ''; // which of HORNS is in the cab
     try {
-      const { has = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, fuel = 1, begun = false, finer = 0 } = JSON.parse(localStorage.getItem(STORE)) || {};
-      Object.assign(this, { has: new Set(has.filter((id) => (PRICES[id] || GIFTS[id]) && (id !== 'nuts' || nuts > 0) && (id !== 'cigar' || cigars > 0) && (id !== 'souvlaki' || bites > 0) && (id !== 'bougatsa' || slices > 0))), nos, called, nuts, bad, cigars, bites, smell, slices, sugar, inside: INSIDE.includes(inside) ? inside : INSIDE[0], said, cups, off, dim, fuel: share(fuel, 1), begun: begun === true, finer: Math.min(share(finer, 0), share(fuel, 1)), dirt: Math.min(1, Math.max(0, +dirt || 0)) });
+      const { has = [], away = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, horn = '', fuel = 1, begun = false, finer = 0 } = JSON.parse(localStorage.getItem(STORE)) || {};
+      Object.assign(this, { has: new Set(has.filter((id) => (PRICES[id] || GIFTS[id]) && (id !== 'nuts' || nuts > 0) && (id !== 'cigar' || cigars > 0) && (id !== 'souvlaki' || bites > 0) && (id !== 'bougatsa' || slices > 0))), nos, called, nuts, bad, cigars, bites, smell, slices, sugar, inside: INSIDE.includes(inside) ? inside : INSIDE[0], said, cups, off, dim, fuel: share(fuel, 1), begun: begun === true, horn: HORNS[horn] && has.includes(horn) ? horn : '', finer: Math.min(share(finer, 0), share(fuel, 1)), dirt: Math.min(1, Math.max(0, +dirt || 0)) });
+      this.away = new Set(away.filter((id) => DECOR.includes(id) && this.has.has(id)));
     } catch {}
   }
   /** What somebody who sells these would offer now, or undefined: only what the driver can pay and does not have. First what was refused least, of those the cheapest. */
@@ -72,14 +82,31 @@ export class Bought {
   add(id) {
     if (id === 'coffee') this.cups++; // nothing that one has: it is drunk (cab/freddo.js)
     else this.has.add(id);
+    this.away.delete(id);
     if (id === 'gps') this.off = false;
     if (id === 'lights') this.dim = false;
+    if (HORNS[id]) this.horn = id;
     if (id === 'nuts') (this.nuts = PIECES), (this.bad = true);
     if (id === 'cigar') this.cigars = CIGARS;
     if (id === 'souvlaki') (this.bites = BITES), (this.smell = RIDES);
     if (id === 'bougatsa') (this.slices = SLICES), (this.sugar = this.inside === 'cream' ? RIDES : 1); // only that one has sugar on it
     delete this.nos[id];
     this.save();
+  }
+  /** Another horn, out of those that they have. '': the one that the cab came with. */
+  fit(id) {
+    if (id && !(HORNS[id] && this.has.has(id))) return;
+    this.horn = id;
+    this.save();
+  }
+  /** Out of the cab, or back into it. Says whether anything has changed. */
+  stow(id, away) {
+    if (!DECOR.includes(id) || !this.has.has(id) || away === this.away.has(id)) return false;
+    if (away) this.away.add(id);
+    else this.away.delete(id);
+    if (id === 'lights') this.dim = false; // whoever puts them back wants to see them
+    this.save();
+    return true;
   }
   /** These are from us (give() in lib/saves.ts). Says which of them are new here. Written down in any case: by that our server knows that they have arrived. */
   given(ids) {
@@ -158,6 +185,7 @@ export class Bought {
   /** A new game: the cab as it was on the first day. */
   clear() {
     this.has.clear();
+    this.away.clear();
     this.nos = {};
     this.called = {};
     this.nuts = 0;
@@ -169,13 +197,14 @@ export class Bought {
     this.dirt = 0;
     (this.fuel = 1), (this.begun = true), (this.finer = 0);
     this.off = this.dim = false;
+    this.horn = '';
     try {
       localStorage.removeItem(STORE);
     } catch {}
   }
   save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), dirt: Math.round(this.dirt * 100) / 100 }));
+      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], away: [...this.away], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, horn: this.horn, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), dirt: Math.round(this.dirt * 100) / 100 }));
     } catch {}
   }
 }

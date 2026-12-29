@@ -92,6 +92,19 @@ export async function byCity(days: number): Promise<ByCity> {
   return { list, ...all };
 }
 
+/** How long each of the two drivers of src/game/driver.js was at the wheel, in hours, and how many players drove as one or the other: whoever changed over is in both.
+    Shifts from before 29 Dec 2026 do not say who drove. They count for whom the player has chosen by now, as far as we have what they have (lib/saves.ts): guessed is the hours of those, and unknown the hours of the others, which are in neither. */
+export type Wheel = { her: number; him: number; unknown: number; guessed: number; women: number; men: number };
+export async function wheel(days: number, city?: string): Promise<Wheel> {
+  const [r] = await rows<Wheel>(sql`
+    with s as (select s.player_id, seconds, her is null as old, case when her is not null then least(her, seconds) when v.player_id is null or v.moved then null when v.items->>'tarifas-driver' = 'woman' then seconds else 0 end as hers
+               from sessions s left join saves v on v.player_id = s.player_id where ${period(days).inside('started_at')} ${city ? sql`and city = ${city}` : sql``})
+    select coalesce(sum(hers), 0)::float / 3600 as her, coalesce(sum(seconds - hers), 0)::float / 3600 as him,
+           coalesce(sum(seconds) filter (where hers is null), 0)::float / 3600 as unknown, coalesce(sum(seconds) filter (where old and hers is not null), 0)::float / 3600 as guessed,
+           count(distinct player_id) filter (where hers > 0)::int as women, count(distinct player_id) filter (where seconds > hers)::int as men from s`);
+  return r;
+}
+
 export async function stats(days: number) {
   const { inside: recent } = period(days);
   const [now, before, byDay, steps, hours, machines, asked, talks, played, quality] = await Promise.all([

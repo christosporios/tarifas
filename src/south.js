@@ -3,25 +3,26 @@
 // all others, see game/pieces.js.
 import { load } from './files.js';
 import { inSteps } from './breathe.js';
-import { away } from './game/south.js';
+import { away, westward } from './game/south.js';
 import { letter } from './actors/heavy.js';
 import { ambient } from './world/ambient.js';
+import { Hash } from '../tools/geo.mjs';
 
 const AHEAD = 800, LEAVE = 2200; // metres further than one can see: they come at the one distance and go at the other
 const AGAIN = 20; // seconds until the next try, if they did not come
 
 /** Is a shift there, or its passenger on the way there? */
-export const heads = (spot) => [spot, spot?.ride?.dest].some((p) => p && !away(p));
+export const heads = (spot, far = away) => [spot, spot?.ride?.dest].some((p) => p && !far(p));
 
 export class South {
   /** sight: how far one sees houses, in metres. */
-  constructor(game, sight) {
-    Object.assign(this, { g: game, sight, wait: 0, here: false, coming: null });
+  constructor(game, sight, far = away) {
+    Object.assign(this, { g: game, sight, far, wait: 0, here: false, coming: null });
   }
   /** Brings them, whoever asks and however often. Never fails: without them there are only the streets. */
   want() {
     return (this.coming ??= this.bring().catch((e) => {
-      this.g.record.fault('loading', `south: ${e.message}`);
+      this.g.record.fault('loading', `${this.far === away ? 'south' : 'dytika'}: ${e.message}`);
       this.leave(); // half of it is no use to anybody
       this.wait = AGAIN;
     }));
@@ -55,9 +56,34 @@ export class South {
   /** Every frame. fares: is somebody on the way there, or going to be? */
   update(dt, car, { ride, bound }) {
     if ((this.wait -= dt) > 0) return;
-    const d = Math.min(...[car, ride?.dest, bound?.to].map((p) => (p ? away(p) : Infinity))) - this.sight;
+    const d = Math.min(...[car, ride?.dest, bound?.to].map((p) => (p ? this.far(p) : Infinity))) - this.sight;
     if (d < AHEAD) void this.want();
     else if (this.here && d > LEAVE) this.leave();
     else this.wait = 1;
+  }
+}
+/** The same for the western suburbs, public/dytika: Αιγάλεω, Κορυδαλλός and what lies round them. There is no sea and no tram. */
+export class Dytika extends South {
+  constructor(game, sight) {
+    super(game, sight, westward);
+  }
+  async bring() {
+    const { city, metro, record } = this.g, from = performance.now(), get = (f, as) => load(`dytika/${f}`, as), far = (f, as) => load(`pieces/dytika/far.${f}`, as);
+    const [height, index, cover, rail, squares, houses] = await Promise.all([get('height.bin'), get('index.json', 'json'), get('cover.bin'), get('rail.json', 'json'), far('json', 'json'), far('bin')]);
+    const came = performance.now();
+    await city.joinWest({ height, index, cover, houses: [squares, houses] });
+    await ambient.joinWest(city.dytika.grid);
+    Object.assign(city.dytika, { rocks: new Hash(12), glows: [] });
+    metro.join(rail, 'dytika');
+    this.here = true;
+    record.note('dytika', { came: Math.round(came - from), stood: Math.round(performance.now() - came) });
+  }
+  leave() {
+    const { city, metro } = this.g;
+    this.here = false;
+    this.coming = null;
+    ambient.partWest();
+    metro.part('dytika');
+    city.partWest();
   }
 }

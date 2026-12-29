@@ -1,4 +1,4 @@
-// Who made the cars: a badge on the grille and on the boot, and the name of the car behind. As with the number plates (plates.js) there is no attribute, no picture and no draw call
+// Who made the cars: a badge on the grille and on the boot, which is one of ours, and the name of the car behind. As with the number plates (plates.js) there is no attribute, no picture and no draw call
 // of their own: the make follows from the number, and the badges and names stand in rows that the picture of the roof signs has to spare.
 
 import * as THREE from 'three';
@@ -22,7 +22,7 @@ export const KIND = { plain: 0, sign: 3, glass: 7, tail: 8, head: 9, day: 10, bo
 export const REAL = [
   // saloons and liftbacks
   ...Object.entries({ octavia: 3, octavia2: 3, octavia4: 2, prius3: 1, e210: 0.5, e211: 0.7, e212: 1, e213: 1, e214: 0.3 }).map(([id, often]) => ({ id, often, as: 0, body: 0 })),
-  ...Object.entries({ corolla8: 1, corolla9: 2, corolla10: 2, corolla11: 1, corolla12: 1.5, accent1: 0.7, accent2: 1 }).map(([id, often]) => ({ id, often, as: 0, body: 0 })),
+  ...Object.entries({ corolla8: 1, corolla9: 2, corolla10: 2, corolla11: 1, corolla12: 1.5, accent1: 0.7, accent2: 1, bmw5g30: 1 }).map(([id, often]) => ({ id, often, as: 0, body: 0 })),
   // longer than a small car
   ...Object.entries({
     golf4: 2, golf5: 2, golf6: 2, golf7: 2, golf8: 1, astrag: 2, astrah: 3, astraj: 2, astrak: 1.5, astral: 0.7, focus1: 1.5, focus2: 2, focus3: 1.5, focus4: 1, p307: 1.5, xsara: 1,
@@ -41,7 +41,9 @@ export const PLAIN = 3;
 const CABS = { plain: /^octavia/, fine: /^e2/ };
 /** Which of these drives in place of this shape, by its place among them, the common ones more often. -1: none.
     It follows from the number alone and never from the day, the device or what has been downloaded: players who meet must see the same cab, and the same cars parked. */
-export function realOf(all, kind, no, { taxi, fine } = {}) {
+export function realOf(all, kind, no, { taxi, fine, fit } = {}) {
+  const own = taxi && fit ? all.findIndex((m) => m.id === fit.car) : -1; // somebody has chosen it (game/garage.js)
+  if (own >= 0) return own;
   const fits = (m) => (taxi ? (fine ? CABS.fine : CABS.plain).test(m.id) : m.as === kind);
   let sum = 0;
   for (const m of all) if (fits(m)) sum += m.often;
@@ -75,7 +77,9 @@ export const MORE = [
 const BIKES = [
   'GS', 'R 1200', 'MT', 'CFMOTO', 'CARGO 125', 'ECO', 'DAYTONA', 'DY125RS', 'RS', 'ADV', '350', 'HONDA', 'ASTREA', 'GRAND', 'CB500X', 'INNOVA', 'PCX', 'SH MODE', 'ESP', 'SH', '150I', 'ESP+', 'SH300I', 'PGM-FI', 'TRANSALP', 'RALLYTOURING', 'VISION', 'P', 'BEVERLY', 'S', 'LIBERTY', 'PIAGGIO', 'MEDLEY', 'V-STROM', 'CITYCOM.300I', 'SYM', 'JET 14 EVO', 'SYMPHONY SR', 'SYMPHONY ST', '125', 'VESPA', 'GTS SUPER', 'CRYPTON', 'YAMAHA', 'CRYPTON X', '135', 'MT-07', 'NMAX', 'TMAX', '530', 'XMAX', 'ZONTES', '368G',
 ];
-export const WORDS = [...new Set([...MAKES, ...MODELS.flat().map((m) => m.model), ...MORE, ...BIKES])];
+/** The files of the cars and of the motorbikes count the names, so what comes after both can only go here, to the end. */
+const LATER = ['520d'];
+export const WORDS = [...new Set([...MAKES, ...MODELS.flat().map((m) => m.model), ...MORE, ...BIKES, ...LATER])];
 /** The names as the files of the cars count them. Those were made (tools/cars.mjs) before there were motorbikes, whose four makes have stood in the way since: from `from` on a name is `by` places further back in WORDS. */
 export const SHIFT = { from: MAKES.indexOf('HONDA'), by: 4 };
 export const CAR_WORDS = WORDS.filter((_, i) => i < SHIFT.from || i >= SHIFT.from + SHIFT.by);
@@ -84,36 +88,15 @@ const WIDE = 11, LOW = 36, SIDE = 72; // names in a row, how high they are, and 
 const NAMES = Math.ceil(WORDS.length / WIDE / 2);
 export const ROWS = NAMES + 1;
 
-/** Colours of those that are not plain chrome: of the mark, and of what lies under it out to so much of the radius. In the marks of Ford and Fiat the letters are holes. */
-const COLOURS = { FORD: ['#1238a0', '#fff', 0.99, 0.37], FIAT: ['#b00f28', '#fff', 0.97, 0.97], BMW: ['#fff', '#1f7fd0', 0.56, 0.56] };
-function star(x) {
-  x.lineWidth = 0.1, x.beginPath(), x.arc(0, 0, 0.94, 0, 7), x.stroke();
-  x.beginPath();
-  for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3, q = k % 2 ? 0.15 : 0.94; x.lineTo(Math.sin(a) * q, -Math.cos(a) * q); }
-  x.fill();
-}
-/** The wing on the motorcycles of Honda, whose cars have an H. */
-function wing(x) {
-  for (let i = 0; i < 5; i++) {
-    x.beginPath(), x.moveTo(-0.92 + i * 0.09, -0.8 + i * 0.2);
-    x.quadraticCurveTo(0, -0.72 + i * 0.2, 0.9 - i * 0.06, -0.28 + i * 0.12), x.quadraticCurveTo(0, -0.52 + i * 0.19, -0.86 + i * 0.09, -0.66 + i * 0.2), x.fill();
-  }
-}
 function text(x, s, wide, high) {
   x.fillStyle = '#fff', x.textAlign = 'center', x.textBaseline = 'middle', x.font = `700 ${high}px "Arial Narrow", Arial`;
   x.fillText(s, 0, high * 0.05, wide);
 }
-/** One badge, r in radius round a place in a canvas. */
+/** One badge, r in radius round a place in a canvas: ours, not the mark of the make (logos.js). */
 export function badge(x, make, cx, cy, r) {
   x.save();
   x.translate(cx, cy), x.scale(r, r), (x.fillStyle = x.strokeStyle = '#fff');
-  const name = MAKES[make], [mark, under, a, b] = COLOURS[name] || ['#fff'];
-  if (under) (x.fillStyle = under), x.beginPath(), x.ellipse(0, 0, a, b, 0, 0, 7), x.fill();
-  x.fillStyle = mark;
-  if (make === MERCEDES) star(x);
-  else if (name === 'HONDA') wing(x);
-  else if (name === 'SYM') x.lineWidth = 0.1, x.beginPath(), x.arc(0, 0, 0.92, 0, 7), x.stroke(), text(x, 'SYM', 1.5, 0.8);
-  else x.scale(1 / 12, 1 / 12), x.translate(-12, -12), x.fill(new Path2D(LOGOS[name]));
+  LOGOS[MAKES[make]](x);
   x.restore();
 }
 /** The names and the badges, in a canvas from y on. */

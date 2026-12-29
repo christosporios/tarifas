@@ -1,6 +1,6 @@
 import { ABROAD } from '../../src/game/tales.js';
 import { LOST, astray, type Question } from './ask';
-import type { Quick, Services, Voice } from './services';
+import type { Quick, Services, Trial, Voice } from './services';
 
 /** For races. unref: whoever has lost one should not keep a process that has nothing else to do. */
 export const late = <T,>(ms: number, v?: T) => new Promise<T | undefined>((ok) => void setTimeout(ok, ms, v).unref());
@@ -26,8 +26,8 @@ export function enough(q: Question, quick: Quick) {
   return quick.reply === false || (!asks && q.asked.length * 5 < drivers);
 }
 
-/** One answer: a quick reaction first, then, if it is due, a line of the passenger's own, as text and as sound. */
-export async function answer(S: Services, q: Question, out: (m: Record<string, unknown>) => void, signal: AbortSignal, voice: Voice | null) {
+/** One answer: a quick reaction first, then, if it is due, a line of the passenger's own, as text and as sound. how: who writes it, if not as always (lib/writer.ts). */
+export async function answer(S: Services, q: Question, out: (m: Record<string, unknown>) => void, signal: AbortSignal, voice: Voice | null, how?: Trial) {
   const t0 = performance.now(), ms = () => Math.round(performance.now() - t0), can = S.can();
   let pieces: string[] = [], wake = () => {}, over = false, begun = 0, failed: Error | null = null, stop = () => {};
   signal.addEventListener('abort', () => stop());
@@ -37,7 +37,7 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
     stop = () => mine.abort();
     if (signal.aborted) stop();
     return (async () => {
-      for await (const p of S.think({ ...q, map }, mine.signal, () => now() && (begun = ms()))) into.push(p), now() && wake();
+      for await (const p of S.think({ ...q, map }, mine.signal, () => now() && (begun = ms()), how)) into.push(p), now() && wake();
     })().catch((e) => now() && (failed = e)).finally(() => now() && ((over = true), wake()));
   };
   // Claude starts at once, without the map, which few answers need. If Jev finds that a quick reaction will do, the unfinished line is dropped.

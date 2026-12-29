@@ -1,0 +1,17 @@
+# One city on a machine of its own, an outpost: `outpost` in deploy/up.sh starts it where /srv/role says «city <id>». It has no web, no Caddy and no database here:
+# /srv/env leads to the database with DATABASE_URL, and the front, the machine with Caddy, sends this city's people to the port below over our private network.
+# Blue and green as on the front: one is the city and the other one is the next, or the one before. Each has a port of its own, because the front has to find both.
+name: ${PROJECT:-tarifas}
+x-city: &city
+  restart: unless-stopped
+  env_file: ${SRV:-/srv}/env
+  image: tarifas-city:${TAG:-none}
+  command: node --heap-growing-percent=120 --no-memory-reducer --import tsx server/index.ts
+  # CITY_ALONE: the processors are all its own (server/quarters.ts). CITY_FROM: from whom it takes over, the other one here or whoever the front says is the city
+  environment: { CITY_HOST: 0.0.0.0, CITY_PORT: 5181, CITY_ID: "${CITY_ID:-athens}", CITY_ALONE: 1, CITY_FROM: "${CITY_FROM:-}" }
+  healthcheck: { test: ["CMD", "node", "-e", "fetch('http://localhost:5181/city').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"], start_period: 120s, interval: 60s, timeout: 5s, retries: 3 }
+  logging: { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+services:
+  # NEAR: this machine's address in the private network. Nobody outside gets to these ports
+  city-blue: { <<: *city, ports: ["${NEAR:-127.0.0.1}:${PORT_BLUE:-5181}:5181"] }
+  city-green: { <<: *city, ports: ["${NEAR:-127.0.0.1}:${PORT_GREEN:-5182}:5181"] }

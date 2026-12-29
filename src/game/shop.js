@@ -3,12 +3,14 @@ import { CITY } from '#here';
 import { career } from '../ui/career.js';
 import { codePage } from '../ui/code.js';
 import { gives } from '../ui/move.js';
+import { mates } from '../ui/mates.js';
 import { news } from '../ui/news.js';
 import { top } from '../ui/top.js';
 import { buy } from '../ui/pay.js';
 import { Sheets } from '../ui/sheet.js';
 import { SIGNS } from '../cities/signs.js';
 import { STAYS, bought, called } from './bought.js';
+import { here } from './room.js';
 import { ODD, deeds } from './deeds.js';
 import { AWAY, GUESTS, NAMES } from './guests.js';
 
@@ -17,9 +19,9 @@ const GLANCE = 2.5; // seconds: closed sooner than that nobody has read it
 const LONG = 10 * 60e3; // milliseconds: for as long as this whoever pays is there, however still. What they do in Stripe's form we do not see
 
 export class Shop {
-  /** root: where the pages go, over everything in it. */
-  constructor(game, root) {
-    this.g = game;
+  /** root: where the pages go, over everything in it. draws: { renderer, vehicles }, for the cab in the garage, or nothing on machines without real cars. */
+  constructor(game, root, draws) {
+    Object.assign(this, { g: game, draws });
     this.sheets = new Sheets(root, { set inert(on) { for (const e of root.children) if (!e.matches('.sheet, .veil')) e.inert = on; } }, () => this.shut());
   }
   /** Nothing goes on in the cab until the page is closed. */
@@ -28,13 +30,13 @@ export class Shop {
     this.by = 'back';
     const card = (this.g.hud.card = {
       holds: true,
-      close: () => (this.sheets.e ? this.sheets.back() : this.shut()), // the page may still be on its way
+      close: (all) => (this.sheets.e ? this.sheets.back(all) : this.shut()), // the page may still be on its way
       /** Whoever steps on the gas and stays on it has seen enough, but not of a payment. What was held down when it opened does not count, and on a phone the pedals are under the page: what is left there is a thumb on the wheel. */
       free: (driving) => {
         if (!driving) return void ([rested, since] = [true, 0]);
         if (!rested || this.g.touch || /till|helm/.test(this.sheets.kind)) return; // and where one shows which pedal is the gas, that is pressed too
         since ||= performance.now();
-        if (performance.now() - since > HELD) (this.by = 'gas'), card.close();
+        if (performance.now() - since > HELD) (this.by = 'gas'), card.close(true);
       },
     });
     return card;
@@ -43,7 +45,60 @@ export class Shop {
   menu(from, { can, home, secs }) {
     this.hold();
     this.opened = null;
-    this.quiet(this.g.hud.options.show(this.sheets, from, { can, home, shop: (b) => void this.open([b, 'menu']), news: (b) => this.news(b), unread: this.g.updates.unread, career: (b) => this.career(b, secs), top: this.g.top.last && ((b) => this.top(b)), move: (b) => this.move(b) }));
+    const { hud, licence, mates, top, fares } = this.g;
+    this.then = null;
+    this.quiet(hud.options.show(this.sheets, from, { can, home, map: () => this.map(), rides: fares.done, place: top.last?.euros?.me?.[0], shop: (b) => void this.open([b, 'menu']), news: (b) => this.news(b), unread: this.g.updates.unread, career: (b) => this.career(b, secs), top: top.last && ((b) => this.top(b)), mates: licence.state === 'drive' && { open: (b) => this.mates(b), asks: mates.asks, here: mates.here.size }, move: (b) => this.move(b) }));
+  }
+  /** The map, out of the menu: it opens once the menu is gone. */
+  map() {
+    const { map, tips, hud } = this.g;
+    hud.onUse?.('menu map');
+    tips?.used('map');
+    this.then = () => map.toggle(true);
+    this.sheets.back(true);
+  }
+  /** Their cabs, from the street. from: the button that it grows out of. */
+  async garage(from) {
+    const { hud, fares, record, clock } = this.g, card = this.hold();
+    this.opened = null;
+    const [{ GaragePage }, music] = await Promise.all([import('../ui/garage.js'), import('./tune.js')]).catch(() => [{}]);
+    if (hud.card !== card) return; // and they have not waited for it
+    if (!GaragePage) return (hud.card = null), hud.toast('Το γκαράζ δεν άνοιξε. Δοκιμάστε σε λίγο.');
+    const { talk } = fares, { fine } = talk.can;
+    hud.onUse?.('garage');
+    this.music = music;
+    this.room = new GaragePage(this.sheets, from, {
+      fares, pass: () => { const until = talk.can.paid?.fine || 0; return until > clock.now ? until : 0; }, busy: () => !!fares.ride || /boarding|paying/.test(fares.state), note: (what) => record.note('garage', what), sample: (id) => this.g.sound.sample(id),
+      finer: talk.price && fine && { name: fine.name, open: (b) => void this.open([b, 'garage'], 'fine') },
+      music: { get on() { return music.wanted.on; }, turn: () => ((music.wanted.on = !music.wanted.on), this.tunes(true), record.note('garage', { music: music.wanted.on })) },
+      stage: this.draws ? async (box) => new (await import('../ui/stage.js')).Stage(this.draws, box, this.g.others?.mine) : null,
+    });
+    this.room.e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
+    this.quiet(this.room.e);
+  }
+  /** Whether they are in the garage. The street stands still for as long. */
+  get garaged() {
+    return !!this.room && !this.room.shut;
+  }
+  /** What plays there, unless they have switched it off. */
+  tunes(on) {
+    const { ctx } = this.g.sound, plays = on && this.music.wanted.on && !!ctx;
+    if (plays === !!this.tune) return;
+    if (plays) (this.tune = new this.music.Tune(ctx)).start();
+    else this.tune.stop(), (this.tune = null);
+  }
+  /** The stage in the garage, as long as it is there in place of the street. */
+  get stage() {
+    const { stage } = this.room || {};
+    return stage?.on ? stage : null;
+  }
+  /** The workshop round the cab, for whoever looks out of its windows: see `hall` in stage.js. Nothing on machines without a stage: they see the street, which stands still. */
+  hall(car, sky) {
+    return this.room?.within ? this.room.stage?.hall(car, sky) ?? null : null;
+  }
+  /** Where the driver looks while they choose seats or a dashboard: { yaw, pitch, look }, or nothing. */
+  get indoors() {
+    return this.room?.within ?? null;
   }
   /** What is new in the game, out of the menu. The ride waits for this as well. */
   news(from) {
@@ -79,6 +134,15 @@ export class Shop {
     e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
     this.quiet(e);
   }
+  /** Their friends, out of the menu, and the taxis that they could ask. */
+  mates(from) {
+    const { hud, licence, mates: is, others, car } = this.g, muted = licence.extra?.muted;
+    const e = mates(this.sheets, from, { get city() { return here(); }, own: licence.number, around: () => is.around(others.near, car, (n) => n !== licence.number && !muted?.has(n)), onUse: (what) => hud.onUse?.(what) });
+    hud.onUse?.('menu mates');
+    is.read();
+    e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
+    this.quiet(e);
+  }
   /** On to another device, out of the menu. */
   move(from) {
     const { hud } = this.g, e = gives(this.sheets, from, hud.moves, (what) => hud.onUse?.(what));
@@ -92,9 +156,9 @@ export class Shop {
     e.style.outline = 'none';
     e.focus({ preventScroll: true });
   }
-  /** The page about the pass. at: what they have pressed, which is also what it grows out of. */
-  async open([from, at]) {
-    const { hud, fares, record, tips } = this.g, { talk } = fares, menu = this.sheets.kind === 'options';
+  /** The page about the pass. at: what they have pressed, which is also what it grows out of. kind: 'fine' for the dearer one at once. */
+  async open([from, at], kind = 'talk') {
+    const { hud, fares, record, tips } = this.g, { talk } = fares, menu = /^(options|garage)$/.test(this.sheets.kind);
     if ((hud.card && !menu) || !talk.price) return;
     const card = this.hold();
     this.opened = performance.now();
@@ -103,7 +167,7 @@ export class Shop {
     const { sale } = await import('../ui/sale.js').catch(() => ({}));
     if (hud.card !== card) return; // and they have not waited for it
     if (!sale) return menu || (hud.card = null), hud.toast('Δεν άνοιξε. Δοκιμάστε ξανά σε λίγο.');
-    sale('talk', from, this.sheets, talk.can, (id) => hud.onUse?.(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
+    sale(kind, from, this.sheets, talk.can, (id) => hud.onUse?.(id), (what, b) => ((this.since = performance.now()), buy(hud, what, b, this.sheets, { on: 'Πίσω στο ταξί', then: () => this.hears(), late: () => this.hears(), renew: true })));
     const { e } = this.sheets, code = Object.assign(document.createElement('button'), { className: 'to', textContent: 'Έχω κωδικό' });
     code.onclick = () => this.code(code);
     e.querySelector('footer .small').before(code);
@@ -113,11 +177,15 @@ export class Shop {
   code(from) {
     const { hud, record } = this.g;
     record.use('sale code');
+    let got;
     codePage(this.sheets, from, async (text) => {
-      const wrong = await hud.onCode(text, true);
-      if (!wrong) (this.by = 'code'), void this.hears();
-      return wrong;
-    });
+      const wrong = await hud.onCode(text, true), { talk } = this.g.fares || {};
+      if (wrong) return wrong;
+      this.by = 'code';
+      if (talk) (got = talk.got), (talk.got = null);
+      if (got && this.sheets.e) this.then = () => void (got.skip || this.hears()); // they read first what it has brought
+      else if (!got?.skip) void this.hears();
+    }, undefined, () => got);
   }
   /** They have a pass now: time for the microphone. */
   hears() {
@@ -131,6 +199,9 @@ export class Shop {
     if (read && touch && secs <= GLANCE) hud.glances = (hud.glances || 0) + 1; // what they wanted was to talk, not to read it again
     hud.card = null;
     document.activeElement?.blur(); // the next press of the space bar is for the passenger, not for a button
+    const { then } = this;
+    this.then = null;
+    then?.();
   }
   /** Whether somebody is at the till. */
   get paying() {

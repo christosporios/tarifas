@@ -160,6 +160,7 @@ test('two city servers: the page is told to call again, and the new one has ever
   };
   const old = createServer((req, res) => { if (deaf) return; res.writeHead(req.url === '/city' ? 200 : 404).end(); }); // a city from before all this
   let deaf = false;
+  const door = createServer((_, res) => void setTimeout(() => res.writeHead(503).end(), 4000)); // Caddy, when none of the cities it knows is open: it says so after trying for 4 s (lb_try_duration)
   const call = (port: number, path: string) => fetch(`http://127.0.0.1:${port}/city${path}`, { method: path ? 'POST' : 'GET', headers: { authorization: stamp() } });
   const page = async (port: number, id: string, what = 'join') => {
     const ws = new WebSocket(`ws://127.0.0.1:${port}/city`, { origin: 'http://127.0.0.1', headers: { cookie: `${PLAYER}=${seal(id, 'player')}` } }), got: any[] = [];
@@ -180,6 +181,7 @@ test('two city servers: the page is told to call again, and the new one has ever
     a.say({ t: 'take' }); // the grace after a start still lasts: this only shows that nobody gets around it
     assert.match(await start(green, `http://127.0.0.1:${blue}`), /waits/);
     assert.equal((await (await call(green, '')).json()).open, false); // healthy, but not the city yet
+    assert.deepEqual([(await fetch(`http://127.0.0.1:${blue}/city/open`)).status, (await fetch(`http://127.0.0.1:${green}/city/open`)).status], [200, 503]); // what a door on another machine asks: only one of them is the city
     assert.equal((await fetch(`http://127.0.0.1:${green}/city/look`, { method: 'POST' })).status, 404); // not for everybody
     assert.equal((await call(green, '/begin')).status, 200);
     assert.equal(await a.closed, 1012);
@@ -187,6 +189,7 @@ test('two city servers: the page is told to call again, and the new one has ever
     const now = await (await call(green, '')).json();
     assert.deepEqual([now.open, now.waiting + now.offered + now.driving], [true, 1]);
     assert.equal((await (await call(blue, '')).json()).open, false); // never two
+    assert.deepEqual([(await fetch(`http://127.0.0.1:${blue}/city/open`)).status, (await fetch(`http://127.0.0.1:${green}/city/open`)).status], [503, 200]);
     const b = await page(green, 'a');
     assert.equal((await b.hears('wait')).place, 1);
     assert.equal((await (await page(green, 'c', 'listen')).hears('set')).radio, 1); // hears it there as well. Without the word «radio» the page would take the button away
@@ -202,7 +205,11 @@ test('two city servers: the page is told to call again, and the new one has ever
     assert.ok(Date.now() - from < 2000);
     await asks;
     assert.equal((await (await call(base + 3, '')).json()).open, true);
+    // and behind a door on another machine that has nobody behind it: it opens by itself, as after a crash
+    door.listen(base + 4, '127.0.0.1');
+    assert.match(await start(base + 5, `http://127.0.0.1:${base + 4}`), /is open/);
   } finally {
+    door.close(), door.closeAllConnections();
     old.close(), old.closeAllConnections();
     for (const p of all) p.kill();
   }

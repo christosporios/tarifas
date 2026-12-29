@@ -9,14 +9,14 @@ import { Nav } from '../src/game/nav.js';
 import { closing } from '../src/game/shut.js';
 import { STANDS } from '../src/game/stands.js';
 import { PAVED, PUMPS } from '../src/game/stations.js';
-import { readHeights } from './gentle.mjs';
-import { CENTRE, central, CHUNK, makeHeight, pointInRing, SOUTH, toX, toZ, X0, Z0 } from './geo.mjs';
+import { CHUNK, pointInRing, toX, toZ, X0, Z0 } from './geo.mjs';
 import { open, Town } from './halfup.mjs';
 import { wall } from '../src/world/lowly.js';
 import { tend } from '../src/world/portrait.js';
-import { inCity, inPublic, whole } from './whole.mjs';
+import { ground, inCity, inPublic, whole } from './whole.mjs';
 
 export const LONG = [26, 22, 19], DEEP = [16, 14.5, 13, 11.5, 10.5]; // metres: a plot along its street and away from it, the first that fits
+const SHOP = 4; // metres at the back of a plot that the shop takes, as in src/game/stations.js
 const FAR = 42; // metres from the middle of the plot to the real station
 const APART = 9, CORNER = 6; // metres from a stop line and from a junction
 const BLOCK = 60, WIDE = [3.3, 7.5], ALONG = 10, WALL = 6.4; // metres, for those on the pavement: from the real station, how wide the pavement is, how much of it is theirs along the street, and how long the wall is
@@ -27,8 +27,7 @@ const { graph, places, stops } = whole();
 export const nav = new Nav().read(graph, places).serve(stops);
 export const town = new Town();
 const shuts = new Set(closing(nav).map((e) => e.i));
-const centre = makeHeight(readHeights(inPublic('map/height.bin')), CENTRE), south = SOUTH && makeHeight(readHeights(inPublic('south/height.bin')), SOUTH);
-const H = (x, z) => (south && !central(x, z) ? south : centre)(x, z);
+const H = ground();
 
 const RANKS = STANDS.flatMap((s) => s.places.map((p) => [p.x, p.z]));
 
@@ -69,11 +68,13 @@ function free(x, z, dx, dz, long, deep, e) {
   if (town.poles.some((p) => u(p.x, p.z) > -0.4 && u(p.x, p.z) < long + 0.4 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep + 0.3)) return false; // the wooden ones, with their wires
   // no other street runs through it
   for (const { e: o, k } of nav.hash.query(x0 - 12, z0 - 12, x1 + 12, z1 + 12)) if (o !== e && !(o.up && Math.abs(liftAt(o, o.len / 2)) > 4)) { const A = o.pts[k - 1], B = o.pts[k], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1])); for (let t = 0; t <= n; t++) { const a = A[0] + ((B[0] - A[0]) * t) / n, c = A[1] + ((B[1] - A[1]) * t) / n, U = u(a, c), V = v(a, c); if (U > -o.hw - 1 && U < long + o.hw + 1 && V > -0.5 && V < deep + o.hw + 0.4) return false; } }
-  for (const k of pieces) {
+  const around = new Set([...pieces].flatMap((k) => { const [i, j] = k.split('_').map(Number); return [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => `${i + a}_${j + b}`)); })); // a house belongs to the piece that its middle is in, and may reach into this one
+  for (const k of around) {
     const [i, j] = k.split('_').map(Number), p = fixed(i, j), w = town.piece(i, j);
-    if (!p || !w) return false;
+    if (!p || !w) { if (pieces.has(k)) return false; continue; }
     for (const [a, c, r] of p.posts) if (u(a, c) > -r && u(a, c) < long + r && v(a, c) > -r && v(a, c) < deep + r) return false;
-    for (const [a, c, d, f] of w.walls.query(x0, z0, x1, z1)) { const n = Math.ceil(Math.hypot(d - a, f - c) / 0.25); for (let t = 0; t <= n; t++) { const X = a + ((d - a) * t) / n, Z = c + ((f - c) * t) / n; if (u(X, Z) > -0.2 && u(X, Z) < long + 0.2 && v(X, Z) > -0.3 && v(X, Z) < deep + 0.2) return false; } }
+    const back = pieces.has(k) ? deep + 0.2 : deep - SHOP; // behind the shop a corner of the next piece's houses does no harm
+    for (const [a, c, d, f] of w.walls.query(x0, z0, x1, z1)) { const n = Math.ceil(Math.hypot(d - a, f - c) / 0.25); for (let t = 0; t <= n; t++) { const X = a + ((d - a) * t) / n, Z = c + ((f - c) * t) / n; if (u(X, Z) > -0.2 && u(X, Z) < long + 0.2 && v(X, Z) > -0.3 && v(X, Z) < back) return false; } }
     for (const [a, c] of spots) if (p.houses.some((h) => pointInRing(a, c, h)) || p.wet.some((h) => pointInRing(a, c, h))) return false;
   }
   return true;
@@ -106,12 +107,13 @@ export function plot(x, z, far = FAR, hilly = 1) {
   return best;
 }
 
-/** Two pumps on the pavement near a place, before a house whose ground floor has the rest: { e, dir, x, z: the kerb before their middle, dx, dz, deep: from there to the wall, off }. */
-export function paved(x, z, far = BLOCK, hilly = 1) {
+/** Two pumps on the pavement near a place, before a house whose ground floor has the rest: { e, dir, x, z: the kerb before their middle, dx, dz, deep: from there to the wall, off }.
+    Workshops ask for the same without pumps (garages.mjs): narrow, how wide the pavement is at least; corner, metres from a junction to the middle; halt, from a bus stop to either end; fits(p), what else there has to be. */
+export function paved(x, z, far = BLOCK, { narrow = WIDE[0], corner = [CORNER + 6, APART + 6], halt = 0, hilly = 1, fits } = {}) {
   let best = null;
   for (const e of [...new Set([...nav.hash.query(x - far - 20, z - far - 20, x + far + 20, z + far + 20)].map((o) => o.e))].sort((a, b) => a.i - b.i)) for (const dir of [1, -1]) {
     if (e.cls > 4 || e.up || shuts.has(e.i)) continue;
-    const A = nav.nodes[dir > 0 ? e.a : e.b], B = nav.nodes[dir > 0 ? e.b : e.a], from = A.deg > 2 ? A.hw + CORNER + 6 : 7, to = e.len - (B.deg > 2 ? B.hw + APART + 6 : 7); // clear of those who wait at a light
+    const A = nav.nodes[dir > 0 ? e.a : e.b], B = nav.nodes[dir > 0 ? e.b : e.a], from = A.deg > 2 ? A.hw + corner[0] : 7, to = e.len - (B.deg > 2 ? B.hw + corner[1] : 7); // clear of those who wait at a light
     for (let s = from; s <= to; s += 1) {
       const [mx, mz, dx, dz] = nav.at(e, s, dir), px = mx - dz * e.hw, pz = mz + dx * e.hw, off = Math.hypot(px - x, pz - z);
       if (off > far || (best && off >= best.cost)) continue;
@@ -121,15 +123,16 @@ export function paved(x, z, far = BLOCK, hilly = 1) {
       const u = (a, c) => (a - px) * dx + (c - pz) * dz, v = (a, c) => (c - pz) * dx - (a - px) * dz, near = new Set([[-8, 0], [8, 0], [-8, 9], [8, 9]].map(([a, b]) => `${Math.floor((px + dx * a - dz * b - X0) / CHUNK)}_${Math.floor((pz + dz * a + dx * b - Z0) / CHUNK)}`)), bits = [...near].map((k) => fixed(...k.split('_').map(Number)));
       if (bits.some((p) => !p)) continue;
       // a wall that runs along the street right behind, long enough for the front
-      const w = bits.flatMap((p) => p.walls).map((q) => [u(q[0], q[1]), v(q[0], q[1]), u(q[2], q[3]), v(q[2], q[3])]).find(([a, b, c, d]) => Math.min(a, c) < -WALL / 2 && Math.max(a, c) > WALL / 2 && Math.abs(b - d) / Math.abs(a - c) < 0.03 && Math.max(b, d) < WIDE[1] + 1 && Math.min(b, d) > WIDE[0]);
+      const w = bits.flatMap((p) => p.walls).map((q) => [u(q[0], q[1]), v(q[0], q[1]), u(q[2], q[3]), v(q[2], q[3])]).find(([a, b, c, d]) => Math.min(a, c) < -WALL / 2 && Math.max(a, c) > WALL / 2 && Math.abs(b - d) / Math.abs(a - c) < 0.03 && Math.max(b, d) < WIDE[1] + 1 && Math.min(b, d) > narrow);
       if (!w) continue;
       const deep = w[1] + ((w[3] - w[1]) * (0 - w[0])) / (w[2] - w[0]);
       if (deep > WIDE[1]) continue;
-      if (bits.some((p) => p.posts.some(([a, c, r]) => Math.abs(u(a, c)) < ALONG / 2 + r && v(a, c) > -2.5 - r && v(a, c) < deep + r))) continue; // stops, kiosks, lights
+      if (bits.some((p) => p.posts.some(([a, c, r]) => Math.abs(u(a, c)) < ALONG / 2 + r + (r > 1 ? halt : 0) && v(a, c) > -2.5 - r && v(a, c) < deep + r))) continue; // stops, kiosks, lights
       if (town.poles.some((p) => Math.abs(u(p.x, p.z)) < ALONG / 2 + 0.5 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep)) continue;
       if (bits.some((p) => p.houses.some((h) => h.some((a, k) => { const b = h[(k + 1) % h.length]; for (let t = 0; t <= 1; t += 0.05) { const X = a[0] + (b[0] - a[0]) * t, Z = a[1] + (b[1] - a[1]) * t; if (Math.abs(u(X, Z)) < ALONG / 2 && v(X, Z) > -1 && v(X, Z) < Math.min(deep - 0.4, 3.4)) return true; } return false; })))) continue; // a house that comes out further
       if (RANKS.some(([a, c]) => Math.abs(u(a, c)) < ALONG / 2 + 8 && Math.abs(v(a, c)) < 4)) continue;
-      best = { cost: off + (e.cls > 3 ? 10 : 0), e, dir, x: px, z: pz, dx, dz, deep, off };
+      const p = { cost: off + (e.cls > 3 ? 10 : 0), e, dir, x: px, z: pz, dx, dz, deep, off };
+      if (!fits || fits(p, bits)) best = p;
     }
   }
   return best;
@@ -144,7 +147,7 @@ if (process.argv[1] === import.meta.filename) {
     if (p) put(p, p.long / 2, PUMPS, p.long, p.deep);
   }
   for (const [lat, lon] of PAVEMENT) {
-    const p = paved(toX(lon), toZ(lat)) || paved(toX(lon), toZ(lat), BLOCK, HILLY);
+    const p = paved(toX(lon), toZ(lat)) || paved(toX(lon), toZ(lat), BLOCK, { hilly: HILLY });
     console.log(p ? `${called(p)}: on the pavement, ${p.deep.toFixed(1)} m wide, ${Math.round(p.off)} m from the real one` : `no pavement for ${lat}, ${lon}`);
     if (p) put(p, 0, PAVED, ALONG, dm(p.deep), 1);
   }

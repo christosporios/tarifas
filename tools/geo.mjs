@@ -24,6 +24,12 @@ export const Z0 = CITY.z0;
 export const sheet = ([i0, j0, ni, nj], far) => ({ i0, j0, ni, nj, x0: X0 + i0 * CHUNK, z0: Z0 + j0 * CHUNK, nx: (ni * CHUNK) / CELL + 1, nz: (nj * CHUNK) / CELL + 1, at: far });
 export const CENTRE = sheet(CITY.centre.sheet, CITY.centre.far);
 export const SOUTH = CITY.south ? sheet(CITY.south.sheet, CITY.south.far) : null;
+/** The ground that was added to the centre later, west of it and as far south as where the south begins: its heights and what grows there follow after the centre's own in height.bin and cover.bin. See west.mjs. */
+export const WEST = CITY.west ? sheet(CITY.west) : null;
+/** The third sheet, west of the centre and north of the south: see dytika.mjs. */
+export const DYTIKA = CITY.dytika ? sheet(CITY.dytika.sheet, CITY.dytika.far) : null;
+/** Where one goes by its ground, while it is there, before anybody asks `central`: all that lies between the other two, but for what was added to the centre. */
+export const dytika = (x, z) => !!DYTIKA && x < CENTRE.x0 && z < SOUTH.z0 && z >= Z0 - BRIM && !(x >= WEST.x0 && z >= WEST.z0);
 /** The one that the sea is on. */
 export const COAST = SOUTH || CENTRE;
 export const NCX = CENTRE.ni; // chunks in x
@@ -37,16 +43,18 @@ export const WHOLE = SOUTH ? sheet([SOUTH.i0, CENTRE.j0, SOUTH.ni, SOUTH.j0 + SO
 /** How far the ground goes on round the city, in metres, as high as it is at its edge: see brim() in src/world/hills-shape.js. */
 export const BRIM = 500;
 /** Where one goes by the centre: outside it by the south, if that is there. Where they overlap both say the same. West of the centre and north of
-    the south there is no map, and many a street ends a few steps into it: there the ground goes on as it is at the nearer edge. As far as the brim of the centre goes, that one. */
+    the south there is no map, and many a street ends a few steps into it: there the ground goes on as it is at the nearer edge. As far as the brim of the centre goes, that one; beside WEST there is a slant from its corner on. */
 export const central = (x, z) => {
   if (!SOUTH) return true;
-  const west = CENTRE.x0 - x;
-  return z <= CENTRE.z0 + (CENTRE.nz - 1) * CELL && (west <= 0 || (z < SOUTH.z0 && (west <= BRIM || west <= SOUTH.z0 - z)));
+  const west = (WEST && z >= WEST.z0 && z < SOUTH.z0 ? WEST : CENTRE).x0 - x;
+  return z <= CENTRE.z0 + (CENTRE.nz - 1) * CELL && (west <= 0 || (z < SOUTH.z0 && ((west <= BRIM && !(WEST && z >= WEST.z0)) || west <= SOUTH.z0 - z)));
 };
 
 /** Piecewise-linear terrain height: every cell is split along its x+z diagonal. */
-export function makeHeight(grid, { x0, z0, nx, nz } = CENTRE) {
+export function makeHeight(grid, sheet = CENTRE) {
+  const { x0, z0, nx, nz } = sheet, more = sheet === CENTRE && WEST && grid.length > nx * nz ? makeHeight(grid.slice(nx * nz), WEST) : null;
   return (x, z) => {
+    if (more && x < x0 && z < SOUTH.z0 && (z >= WEST.z0 || x < x0 - BRIM)) return more(x, z); // round it the ground goes on as it is at its edge, but the brim of the centre comes first
     let fx = (x - x0) / CELL;
     let fz = (z - z0) / CELL;
     fx = Math.min(Math.max(fx, 0), nx - 1.0001);

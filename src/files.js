@@ -3,7 +3,7 @@ import { group } from './version.js';
 
 /** The address of a file in public/: the map, the pictures, the voices. When the game is built each of them gets a version (next.config.ts), so that
     browsers can keep them for good. NEXT_PUBLIC_FILES can point to a copy of the three folders somewhere else. */
-const versions = JSON.parse(process.env.FILE_VERSIONS || '{}'), OWN = ['map', 'levels', 'south', 'pieces']; // folders that each city has for itself
+const versions = JSON.parse(process.env.FILE_VERSIONS || '{}'), OWN = ['map', 'levels', 'south', 'dytika', 'pieces']; // folders that each city has for itself
 export const file = (path) => {
   if (path instanceof URL) return path.href; // it lies beside the code that wants it, and has its version already
   const folder = path.split('/')[0], city = OWN.includes(folder) ? CITY.files : '', v = versions[city + group(path)];
@@ -14,7 +14,7 @@ export const file = (path) => {
     asking over it for half a minute and more, so that a second try gets no further than the first. Then we take the other way, with all that comes after.
     With HTTP/3 both can be silent for minutes while the line itself is well (26 Dec 2026: no street for 2:40, and the wireless as clear as ever). So at www there is a third way:
     the name without it. It has the same files, and never offers HTTP/3 (deploy/caddy/Caddyfile). */
-const HERE = globalThis.location?.origin || '', BARE = HERE.replace('//www.', '//'), SHARED = /^\/(_next\/static|map|levels|south|pieces|photo|voices|cars|thessaloniki)\//; // the same list as there
+const HERE = globalThis.location?.origin || '', BARE = HERE.replace('//www.', '//'), SHARED = /^\/(_next\/static|map|levels|south|pieces|photo|voices|cars|thessaloniki|patra)\//; // the same list as there
 const WAYS = [{}, { credentials: 'omit' }, ...(BARE === HERE ? [] : [{ credentials: 'omit', from: BARE }])], heard = WAYS.map(() => 0); // and when a byte last came over each, of anything
 const under = new Set(); // what is on its way
 let way = 0, turns = 0;

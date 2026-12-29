@@ -1,7 +1,8 @@
 // Arcade-real driving: a bicycle model with grip limits, plus body movement and collisions.
 import * as THREE from 'three';
+import { CARS } from '../game/cars.js';
 import { apart, liftAt, onStreet, ROOM } from '../game/decks.js';
-import { automatic, geared, revved } from './gears.js';
+import { HELD as DEAD, automatic, clutched, geared, grips, loose as outOfGear, revved } from './gears.js';
 import { HALF, Springs } from './springs.js';
 
 const G = 9.81;
@@ -28,7 +29,7 @@ const { smoothstep } = THREE.MathUtils;
 /** What a cab can do: how hard it pulls, how much the air holds it back, how it brakes and holds the road, where it stops pulling (metres a second), how fast its engine turns and how loud it is.
     fine: the one that comes with the finer pass, about a tenth better at everything, and quieter. */
 export const TUNES = {
-  plain: { pull: 1, drag: 1, brake: 1, grip: 1, most: 41, revs: 1, noise: 1 },
+  plain: CARS[0].tune,
   fine: { pull: 1.14, drag: 0.8, brake: 1.12, grip: 1.1, most: 46, revs: 0.88, noise: 0.72 },
 };
 
@@ -52,6 +53,7 @@ export class Car {
     this.city = city;
     this.nav = nav;
     this.tune = TUNES.plain;
+    this.thirst = 1; // how much petrol it needs next to the first of game/cars.js
     this.brakes = this.tyres = false; // from the workshop
     this.finer = this.dry = false; // what is in the tank: something better, or nothing (game/petrol.js)
     this.x = this.z = 0;
@@ -79,6 +81,11 @@ export class Car {
     this.gear = 1; // by hand also 0, the neutral, and -1, the reverse
     this.manual = false; // whether the driver changes gears, see gears.js
     this.lever = null; // where the stick of a steering wheel is, once somebody has touched it
+    this.clutch = null; // how far the clutch pedal is down, from 0 to 1, for whoever drives with one
+    this.wants = null; // the gear that the stick is in and the cab is not yet, for want of the clutch
+    this.engine = 0.82; // how fast that turns then, in thousands: with a clutch it goes its own way
+    this.stalled = false; // whether it has died,
+    this.told = null; // and 'died' or 'runs' when it just has, or runs again: main.js lets it be heard
     this.changing = 0; // seconds that a change of gear still takes
     this.rpm = 0.8;
     this.loose = 0; // how much the ground gives way under it: 0 on a street, 1 on a steep hillside
@@ -90,7 +97,7 @@ export class Car {
 
   place(x, z, h) {
     Object.assign(this, { x, z, h, v: 0, side: 0, yaw: 0, steer: 0, wheeling: 0, drift: 0, deck: undefined });
-    if (this.manual) this.gear = this.lever ?? 1;
+    if (this.manual) this.clutch === null ? (this.gear = this.lever ?? 1) : outOfGear(this);
     this.settle(1);
   }
   /** Would it stand there without touching anything, and not behind the wall of a house? It is put there to see. */
@@ -147,7 +154,7 @@ export class Car {
     const grade = (this.road(this.x + c, this.z + s) - this.road(this.x - c, this.z - s)) / 2;
     let a = -G * grade * 0.85 - 0.0011 * T.drag * this.v * speed - Math.sign(this.v) * 0.14;
     const full = gas * T.pull * kick * Math.min(3.7, 46 / (speed + 3)) * (this.v > T.most ? 0 : 1);
-    let push = this.manual ? (this.dry ? 0 : geared(this, dt, gas, full)) : gas > 0 ? (this.v < -0.4 ? 7 : full) : 0;
+    let push = this.manual ? (this.dry ? 0 : (this.clutch === null ? geared : clutched)(this, dt, gas, full)) : gas > 0 ? (this.v < -0.4 ? 7 : full) : 0;
     let brake = 0, abs = false;
     if (input.brake > 0) {
       // whoever brakes to a stop wants to stand there: it takes a second press, or patience, to go backwards
@@ -168,7 +175,9 @@ export class Car {
     a += this.bite(push, grade, mu);
     if (input.hand) brake = Math.max(brake, 5.2 * mu * (1 - 0.8 * Math.abs(input.steer)));
     if (this.dry) brake = Math.max(brake, 1); // an engine that turns without burning anything
-    if (!gas && !input.brake && speed < 0.35) brake = Math.max(brake, 2.5);
+    if (this.stalled && this.gear) brake = Math.max(brake, DEAD * grips(this));
+    const hill = G * grade * 0.85, rests = this.manual && this.clutch !== null ? Math.sign(push) * (push - hill) < 0.2 : !gas; // with a clutch it is held until that pulls: nobody rolls into whoever stands behind
+    if (rests && !input.brake && speed < 0.35) brake = Math.max(brake, 2.5);
     if (brake) {
       const dv = brake * dt;
       if (speed <= dv) (this.v = 0), (a = 0);
@@ -191,7 +200,7 @@ export class Car {
     this.go(dt, a, brake, speed, c, s, movers);
 
     // the gearbox, for the engine note and rev counter
-    const target = this.manual ? revved(this, gas) : automatic(this, dt, gas);
+    const target = this.manual ? (this.clutch === null ? revved(this, gas) : this.engine) : automatic(this, dt, gas);
     this.rpm += (Math.min(this.dry ? 0 : target + this.spin * 2.4, 6.2) - this.rpm) * Math.min(1, dt * 8);
   }
 
@@ -283,7 +292,7 @@ export class Car {
       };
       // walls belong to the square their building's middle is in, and a stadium reaches far out of it
       const walls = [this.city.rocks];
-      if (this.city.south?.rocks) walls.push(this.city.south.rocks);
+      for (const part of [this.city.south, this.city.dytika]) if (part?.rocks) walls.push(part.rocks);
       for (const ch of this.city.around(px, pz, 170)) walls.push(ch.walls), ch.rails && walls.push(ch.rails);
       for (const W of walls)
         for (const w of W?.query(px - R, pz - R, px + R, pz + R) || []) {

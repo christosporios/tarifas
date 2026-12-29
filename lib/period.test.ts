@@ -6,7 +6,7 @@ import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40) });
 const { db, rows } = await import('./db'), { answers, events, passes, players, rides, sessions, usage } = await import('../db/schema'), { byCity, stats } = await import('./stats'), { came, reach } = await import('./back'), { count, sweep } = await import('./guard'), { TODAY } = await import('./period');
-const { machine, money, total, voiced } = await import('./money'), { bought, buyers } = await import('./sold'), { met, talk } = await import('./events'), { given } = await import('./strikes'), { numbers } = await import('./friends'), { counts } = await import('./log'), { economy } = await import('./economy');
+const { machine, money, subscribed, total, voiced } = await import('./money'), { bought, buyers } = await import('./sold'), { met, talk } = await import('./events'), { given } = await import('./strikes'), { numbers } = await import('./friends'), { counts } = await import('./log'), { economy } = await import('./economy');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, [A, B, C] = [1, 2, 3].map(id), HOUR = 3600e3, now = Date.now(), ago = (hours: number) => new Date(now - hours * HOUR);
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.005, `${a} is not ${b}`), sum = <T,>(list: T[], of: (d: T) => number) => list.reduce((n, d) => n + of(d), 0);
 const hour = (t: Date) => t.toLocaleString('sv', { timeZone: 'Europe/Athens' }).slice(0, 13); // 2026-12-26 19
@@ -55,8 +55,9 @@ test('what came in, and a part of what each of the two days has cost', async () 
   const { list } = await money(1), all = total(list), today = hour(new Date()).slice(0, 10), mine = list.filter((h) => h.day.startsWith(today));
   assert.deepEqual([list.length, all.sold, (await bought(1)).length, (await buyers(1)).players], [25, 2, 2, 2]);
   near(all.paid, 7.8);
-  near(sum(mine, (h) => h.claude), 4 / 1.07); // all of today is in it
-  near(all.claude, 4 / 1.07);
+  const ours = (h: { day: string; server: number }) => (subscribed(h.day.slice(0, 10)) * h.server) / machine(h.day.slice(0, 10)); // of the subscription as much as of the machine
+  near(sum(mine, (h) => h.claude), 4 / 1.07 + sum(mine, ours)); // all of today is in it
+  near(all.claude, 4 / 1.07 + sum(list, ours));
   assert.ok(all.voice >= voiced(today, 0) - 0.005 && all.voice <= 40 / 1.07 + 0.005, `${all.voice}`); // of yesterday only a part, and at least the plan for a day
   assert.ok(all.server > 0 && all.server <= machine(today) + 0.005);
   near(all.profit, all.paid - all.vat - all.stripe - all.claude - all.voice - all.server);

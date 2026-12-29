@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Fragment } from 'react';
 import { opened } from '@/lib/cities';
-import { PLAIN } from '@/lib/passes';
 import { sells } from '@/lib/pay';
+import { shop } from '@/lib/prices';
 import { shared } from '@/app/shared';
 import { SIGNS } from '@/src/cities/signs.js';
 import { KEYS, MORE } from '@/src/ui/bits.js';
@@ -12,11 +12,9 @@ import rain from './rain.avif';
 
 export const metadata: Metadata = shared('Παιχνίδι με ταξί στην Αθήνα: πώς παίζεται το Ταρίφας', 'Παίζεται και στο κινητό, σε iPhone και σε Android, στον browser και χωρίς εφαρμογή. Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Τι είναι και με ποια πλήκτρα.', '/odigos');
 
-const FROM = (Math.min(...PLAIN.map((p) => p.cents)) / 100).toFixed(2).replace('.', ',');
-
 export default async function Page() {
   await connection(); // the keys may have come after the last build
-  const pay = sells(), more = await opened();
+  const pay = sells(), more = await opened(), from = ((await shop()).now.short / 100).toFixed(2).replace('.', ',');
   return (
     <main>
       <h1>Παιχνίδι με ταξί, στην αληθινή Αθήνα</h1>
@@ -44,7 +42,7 @@ export default async function Page() {
         </Fragment>
       ))}
       <h2>Η κουβέντα</h2>
-      <p>Ο πελάτης κάτι θα πει, συχνά για τις ειδήσεις της ημέρας. {pay ? `Χωρίς πάσο οδηγείτε και τον ακούτε. Με πάσο, από ${FROM} ευρώ, του μιλάτε από το μικρόφωνο και σας απαντάει.` : 'Του μιλάτε από το μικρόφωνο και σας απαντάει.'} Όσο πιο τρελή η ιστορία, τόσο μεγαλύτερο το τιπ. Αν έγινε στ’ αλήθεια, δεν το ελέγχει κανείς.</p>
+      <p>Ο πελάτης κάτι θα πει, συχνά για τις ειδήσεις της ημέρας. {pay ? `Χωρίς πάσο οδηγείτε και τον ακούτε. Με πάσο, από ${from} ευρώ, του μιλάτε από το μικρόφωνο και σας απαντάει.` : 'Του μιλάτε από το μικρόφωνο και σας απαντάει.'} Όσο πιο τρελή η ιστορία, τόσο μεγαλύτερο το τιπ. Αν έγινε στ’ αλήθεια, δεν το ελέγχει κανείς.</p>
       <h2>Είναι δωρεάν;</h2>
       <p>Η οδήγηση ναι. Οι άδειες είναι μετρημένες, και όταν τις έχουν όλες άλλοι περιμένετε στην ουρά, όπως σε κάθε πιάτσα.{pay && <> Με πάσο μπαίνετε πάντα χωρίς ουρά. <a href="/oroi">Τι παίρνετε με το πάσο</a></>}</p>
       <h2>Παίζεται στο κινητό;</h2>
@@ -55,7 +53,7 @@ export default async function Page() {
       <p>Γράφετε tarifas.cab, με λατινικά. Στο κινητό μπαίνει και στην αρχική οθόνη, από το μενού του browser.</p>
       <h2>Με ποια πλήκτρα παίζεται;</h2>
       <p>Στο κινητό με τα κουμπιά της οθόνης. Στον υπολογιστή με αυτά:</p>
-      <ul className="keys">{[...KEYS, ...MORE, ['Esc', 'Μενού: γραφικά, πλήρης οθόνη, φωνές']].map(([key, does]) => <li key={key}><kbd>{key}</kbd> {does}</li>)}</ul>
+      <ul className="keys">{[...KEYS, ...MORE, ['Esc', 'Μενού: χάρτης, φίλοι, ρυθμίσεις']].map(([key, does]) => <li key={key}><kbd>{key}</kbd> {does}</li>)}</ul>
       <h2>Παίζεται με χειριστήριο;</h2>
       <p>Ναι, με αυτά του Xbox και του PlayStation και με όσα δουλεύουν όπως εκείνα, σε υπολογιστή και σε κινητό. Το συνδέετε και πατάτε ένα κουμπί του. Γκάζι και φρένο είναι οι δύο σκανδάλες, τιμόνι ο αριστερός μοχλός, και ο δεξιός για να κοιτάτε γύρω. Τα υπόλοιπα τα δείχνει στο παιχνίδι το κουμπί Menu, στο PlayStation το Options.</p>
       <h2>Τι θα πει «ταρίφας»;</h2>

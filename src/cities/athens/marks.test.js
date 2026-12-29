@@ -12,17 +12,17 @@ import * as greens from '../../world/greens.js';
 import { boards, build, draw, FAR, feet, GONE, MARKS, put, SORTS, standing, tend, walls } from './marks.js';
 
 const at = (f) => new URL(`../../../public/${f}`, import.meta.url), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
-const sheet = (n) => ({ graph: read(`${n}/graph.json`), places: read(`${n}/places.json`), stops: read(`${n}/stops.json`) }), { graph, places } = both(sheet('map'), sheet('south')), nav = new Nav().read(graph, places);
+const sheet = (n) => ({ graph: read(`${n}/graph.json`), places: read(`${n}/places.json`), stops: read(`${n}/stops.json`) }), { graph, places } = both(sheet('map'), sheet('south'), sheet('dytika')), nav = new Nav().read(graph, places);
 const away = (x, z, [a, b], [c, d]) => { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(a + vx * t - x, b + vz * t - z); };
 /** Metres from the edge of the nearest carriageway; less than nothing: on it. Not nav.nearest, which goes by the middle of the street. */
 const nearby = (x, z) => nav.edges.filter((e) => e.main && e.cls < 6 && e.pts.some((p, k) => k && away(x, z, e.pts[k - 1], p) < 90));
 const street = (x, z, edges) => { let d = 40; for (const e of edges) for (let k = 1; k < e.pts.length; k++) { const [p, q] = [e.pts[k - 1], e.pts[k]], m = d + e.hw; if (Math.min(p[0], q[0]) < x + m && Math.max(p[0], q[0]) > x - m && Math.min(p[1], q[1]) < z + m && Math.max(p[1], q[1]) > z - m) d = Math.min(d, away(x, z, p, q) - e.hw); } return d; };
 const pieceOf = ([, x, z]) => [Math.floor((x - X0) / CHUNK), Math.floor((z - Z0) / CHUNK)], PIECES = [...new Set(MARKS.map((m) => pieceOf(m).join()))].map((k) => k.split(',').map(Number));
-const file = (i, j) => ['levels', 'map', 'south'].map((d) => at(`${d}/c/${i}_${j}.bin`)).find((f) => fs.existsSync(f));
+const file = (i, j) => ['levels', 'map', 'south', 'dytika'].map((d) => at(`${d}/c/${i}_${j}.bin`)).find((f) => fs.existsSync(f));
 const round = (r) => r.flatMap((a, k) => { const b = r[(k + 1) % r.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); return Array.from({ length: n }, (_, q) => [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n]); });
 const inside = ([x, z], r) => r.reduce((odd, a, i) => { const b = r[(i + 1) % r.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false);
 /** The famous buildings, and the outline of a part of one. */
-const FAMOUS = ['../../../public/map/landmarks.json', '../../../public/south/landmarks.json', './more.json', './more-south.json'].flatMap((f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')));
+const FAMOUS = ['../../../public/map/landmarks.json', '../../../public/south/landmarks.json', './more.json', './more-south.json', './more-dytika.json'].flatMap((f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8')));
 const corners = (l, r) => Array.from({ length: r.length / 2 }, (_, k) => [l.x + r[2 * k] / 100, l.z + r[2 * k + 1] / 100]);
 /** A piece of the map as the worker has it. */
 function piece(i, j) {

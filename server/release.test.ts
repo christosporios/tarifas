@@ -13,7 +13,7 @@ function droplet(room = false) {
   for (const d of [repo, srv, join(srv, 'hello'), bin, said]) mkdirSync(d);
   const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@x', '-C', repo, ...a], { encoding: 'utf8' }).trim();
   const tool = (name: string, text: string) => writeFileSync(join(bin, name), `#!/bin/bash\n${text}\n`, { mode: 0o755 });
-  for (const name of ['systemctl', 'systemd-run', 'nsenter', 'getent', 'cmp']) tool(name, 'exit 0'); // with cmp the timer for the backups is there already: nothing is written to the real /etc
+  for (const name of ['systemctl', 'systemd-run', 'nsenter', 'getent', 'cmp', 'du']) tool(name, 'exit 0'); // with cmp the timer for the backups is there already: nothing is written to the real /etc
   tool('docker', `echo "$*" >> ${log}
 case "$1 $2" in
   'pull -q' | 'manifest inspect') grep -qsx success "${said}/\${3##*:}-${MADE}"; exit ;;
@@ -72,12 +72,29 @@ test('a commit whose image is there goes online, and nothing is built', only, ()
   assert.deepEqual([d.online, d.built], [short(a), []]);
 });
 
+test('of what git has fetched only the version online stays', only, () => {
+  using d = droplet();
+  const go = () => { const a = d.commit(); return d.says(a, PASSED, 'success'), d.says(a, MADE, 'success'), a; }, dir = join(d.srv, 'game/.git'), packs = join(dir, 'objects/pack');
+  const has = (commit: string) => spawnSync('git', ['-C', join(d.srv, 'game'), 'cat-file', '-e', commit]).status === 0;
+  go(), d.look(); // the one it was cloned with stays: a branch leads to it
+  const a = go();
+  assert.equal(d.look(), 0);
+  writeFileSync(join(packs, 'tmp_pack_x'), 'cut short'), writeFileSync(join(dir, 'gc.log'), 'failed'); // as git leaves it when it is stopped in the middle
+  const b = go();
+  assert.equal(d.look(), 0); // so it can still fetch the next
+  assert.equal(d.online, short(b));
+  assert.deepEqual([has(a), has(b)], [false, true]);
+  assert.deepEqual(readdirSync(packs).filter((f) => !/\.(idx|rev)$/.test(f)).map((f) => f.replace(/-.*\./, '.')), ['pack.pack']);
+  assert.ok(!existsSync(join(dir, 'gc.log')));
+});
+
 test('what building leaves behind goes with every release, and not after a day', only, () => {
   using d = droplet();
   const a = d.commit();
   d.says(a, PASSED, 'success'), d.says(a, MADE, 'success'), d.look();
   assert.ok(d.docker.some((l) => l.startsWith('build ')));
-  assert.equal(d.docker.at(-1), 'builder prune -af');
+  assert.ok(d.docker.indexOf('builder prune -af') > d.docker.findLastIndex((l) => / up /.test(l)));
+  assert.ok(d.docker.some((l) => /^exec -i tarifas-db-1 psql .* v=\d* MB before the sweep/.test(l)), 'and what is on the disk is written down');
 });
 
 test('a new version gets its share of the processors once it is well, and before anybody is sent to it', only, () => {
@@ -115,6 +132,17 @@ test('the pieces of the map stay for a day, those of every city that the web bef
     }
     assert.deepEqual(d.kept.filter((f) => f.includes('pieces')), web ? [...athens, ...athens.map((f) => 'thessaloniki/' + f)] : athens);
   }
+});
+
+test('what Caddy hands out by itself is there before anybody is sent to a new web, and what is missing does not stop it', only, () => {
+  using d = droplet();
+  const a = d.commit();
+  d.says(a, PASSED, 'success'), d.says(a, MADE, 'success');
+  assert.equal(d.look(), 0);
+  const started = d.docker.findIndex((l) => / up .*--wait .*web-\w+ city-\w+$/.test(l)), web = /web-\w+/.exec(d.docker[started])![0], code = d.docker.findIndex((l, i) => i > started && l.startsWith(`cp tarifas-${web}-1:/app/.next/static `)), sent = d.docker.findIndex((l, i) => i > started && l.includes('caddy reload'));
+  assert.ok(started >= 0 && code > started && sent > code, `${started} ${code} ${sent}`);
+  assert.ok(d.kept.includes('_next/static/a.0123ab.bin'));
+  assert.ok(d.kept.includes('spoken/a.0123ab.bin'));
 });
 
 test('a newer one that is not ready either changes nothing: after the usual wait the droplet builds', only, () => {

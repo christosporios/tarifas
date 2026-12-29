@@ -1,5 +1,6 @@
 // Turns the drawing of a car into a body. The drawing (cars/*.js) is made the way one sees it in photographs: metres, x from the front bumper backwards, y up from the road, z from the middle outwards.
 // Two hulls, one for the body and one for the cabin; all that is flush with them (glass, lamps, grille, gaps) is a flat shape in the view where it is seen, thrown onto the hull.
+import { LOGOS, STAR } from '../../src/actors/logos.js';
 import * as THREE from 'three';
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -297,9 +298,10 @@ export function build(car, color = car.color, bare = false) {
   M.crease = PAINT({ ...metallic(color), color });
   if (car.aerial) { const [x, y, l = 0.2, lean = 0.6, z = 0] = car.aerial; add(new THREE.CylinderGeometry(0.003, 0.005, l, 6).translate(0, l / 2, 0).rotateZ(-lean).translate(x, y, z), 'black'); }
   if (car.fin) { const [x, y] = car.fin, f = new THREE.ConeGeometry(0.055, 0.062, 12).translate(0, 0.031, 0), p = f.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 1.6 + p.getY(i) * 1.1, p.getY(i), p.getZ(i) * 0.42); f.computeVertexNormals(), add(f.translate(x, y - 0.006, 0), 'body'); }
-  if (car.star) { // the one that stands on the bonnet
-    const [x, y] = car.star, q = 0.036, c = y + q + 0.014, bar = (a) => new THREE.CylinderGeometry(0.0008, 0.0042, q, 6).translate(0, q / 2, 0).rotateX(a).translate(x, c, 0);
-    add(new THREE.TorusGeometry(q, 0.0026, 8, 32).rotateY(Math.PI / 2).translate(x, c, 0), 'chrome'), [0, 2.0944, -2.0944].forEach((a) => add(bar(a), 'chrome')), add(new THREE.CylinderGeometry(0.004, 0.011, 0.022, 10).translate(x, y + 0.004, 0), 'chrome');
+  if (car.star) { // the one that stands on the bonnet, with five points (src/actors/logos.js)
+    const [x, y] = car.star, R = 0.04, c = y + R * 0.72 + 0.014, n = STAR.points * 2, at = (k) => { const a = (k * 2 * Math.PI) / n, r = R * (k % 2 ? STAR.in : STAR.out); return [x, c + Math.cos(a) * r, Math.sin(a) * r]; }, P = [];
+    for (const s of [-1, 1]) for (let k = 0; k < n; k++) { const three = [[x + s * 0.007, c, 0], at(k), at(k + 1)]; P.push(...(s < 0 ? three : three.reverse()).flat()); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), g.computeVertexNormals(), add(g, 'chrome'), add(new THREE.CylinderGeometry(0.004, 0.011, 0.022, 10).translate(x, y + 0.004, 0), 'chrome');
   }
   M.plastic = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.8, side: THREE.DoubleSide });
   wheels(car, add);
@@ -358,18 +360,9 @@ export function build(car, color = car.color, bare = false) {
   return all;
 }
 
-let marks = {};
-/** Paths of the makes' badges, in a square of 24. */
-export const badges = (all) => (marks = all);
+/** The badge of a make: the game's own (src/actors/logos.js). */
 export function BADGE(x, w, make) {
-  x.fillStyle = '#b4babf', x.shadowColor = '#000a', x.shadowBlur = w / 40, x.save(), x.scale(w / 24, w / 24);
-  if (make === 'FORD') { x.fillStyle = '#dfe3e6', x.beginPath(), x.ellipse(12, 12, 11.9, 4.9, 0, 0, 7), x.fill(), x.fillStyle = '#12337f', x.beginPath(), x.ellipse(12, 12, 11.3, 4.4, 0, 0, 7), x.fill(), x.fillStyle = '#fff', x.font = 'italic 600 7px "Snell Roundhand", "Brush Script MT", cursive', x.textAlign = 'center', x.textBaseline = 'middle', x.fillText('Ford', 12, 12.2); return x.restore(); }
-  if (make === 'FIAT') { x.fillStyle = '#d5d9dc', x.beginPath(), x.arc(12, 12, 11.9, 0, 7), x.fill(), x.fillStyle = '#8f1220', x.beginPath(), x.arc(12, 12, 10.2, 0, 7), x.fill(), x.fillStyle = '#fff', x.font = '700 7.5px "Arial Narrow", Arial', x.textAlign = 'center', x.textBaseline = 'middle', x.fillText('FIAT', 12, 12.4); return x.restore(); }
-  const disc = { SKODA: '#1a1d1f', VOLKSWAGEN: '#0d1a2e', FORD: null }[make];
-  if (disc) x.fillStyle = disc, x.beginPath(), x.arc(12, 12, 11.9, 0, 7), x.fill(), (x.fillStyle = '#dfe3e6');
-  if (make === 'TESLA') { x.beginPath(), x.moveTo(12, 23), x.lineTo(9, 6.2), x.quadraticCurveTo(5, 6.3, 3.4, 7.6), x.quadraticCurveTo(2.2, 6.6, 1.4, 5), x.quadraticCurveTo(12, 0.6, 22.6, 5), x.quadraticCurveTo(21.8, 6.6, 20.6, 7.6), x.quadraticCurveTo(19, 6.3, 15, 6.2), x.closePath(); return x.fill(), x.restore(); }
-  if (make === 'MERCEDES') { x.strokeStyle = '#c9ced3', x.lineWidth = 1.3, x.beginPath(), x.arc(12, 12, 11.2, 0, 7), x.stroke(), x.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * Math.PI - Math.PI / 2, q = i % 2 ? 1.7 : 11.2; x[i ? 'lineTo' : 'moveTo'](12 + Math.cos(a) * q, 12 + Math.sin(a) * q); } return x.fill(), x.restore(); }
-  x.fill(new Path2D(marks[make])), x.restore();
+  x.save(), x.scale(w / 2, w / 2), x.translate(1, 1), (x.fillStyle = x.strokeStyle = '#dfe3e6'), LOGOS[make](x), x.restore();
 }
 export function PLATE(x, W, H, car) {
   x.fillStyle = '#111', x.fillRect(0, 0, W, H), x.fillStyle = car.yellow ? '#f2c21a' : '#f3f3ef', x.fillRect(5, 5, W - 10, H - 10), x.fillStyle = '#14409a', x.fillRect(5, 5, W * 0.085, H - 10);

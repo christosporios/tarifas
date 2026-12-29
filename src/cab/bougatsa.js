@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bought, RIDES, SLICES } from '../game/bought.js';
-import { onDash } from './cabin.js';
+import { onDash, relaid, rise } from './front.js';
 import { between, Eater } from './eater.js';
 import { joints, PIVOT } from './fingers.js';
 import { compiled, lerp, mesh, pane, skin, sm, stuff, V } from './kit.js';
@@ -169,8 +169,9 @@ export class Pie extends Eater {
   }
   /** After the cabin has set itself up for this picture. */
   update(dt, playing) {
-    const { pie, sugar } = this, { slices, sugary } = bought;
+    const { pie, sugar } = this, { slices, sugary } = bought, pad = this.g?.cabin.pad;
     if (!pie) return;
+    if (pad && this.lies !== pad) (this.lies = pad), relaid(sugar, pad), (pie.position.y = under(LIES.x, LIES.z) + UP + rise(LIES.x, LIES.z, pad)); // another car
     pie.visible = this.on || sugary > 0; // the paper lies about for as long as the sugar
     sugar.visible = pie.visible;
     if (slices > this.left) this.wait = between(FIRST); // a new one

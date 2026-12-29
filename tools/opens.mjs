@@ -1,4 +1,4 @@
-// Opens the built game as a player would, in each city, on a phone and on a computer, waits until there is a street round the cab, and drives off:  npm run build && node tools/opens.mjs [phone | computer | finest] [athens | thessaloniki]
+// Opens the built game as a player would, in each city, on a phone and on a computer, waits until there is a street round the cab, and drives off:  npm run build && node tools/opens.mjs [phone | computer | finest] [athens | thessaloniki | patra]
 // On 26 December 2026 every test was green and no street came up in any city: only the bundler had put two files into another order. So this looks at what it has made, in Chrome.
 // The night after that nothing moved on computers: every picture ended in an error, in a line that is not there for phones. This had only been a phone, and had left as soon as there was a street.
 // And a shader that the card refuses is no error of the page: what it draws is just not there (all motorbikes, before they came out, on 27 December).
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { SIGNS, doorOf } from '../src/cities/signs.js';
+import { SIGNS, doorOf, mapOf } from '../src/cities/signs.js';
 
 const CHROME = process.env.CHROME || 'google-chrome', PORT = 5189, TALKS = 9333;
 const LONG = 600e3; // ms until the cab drives. Without a graphics card it takes one or two minutes, and up to four on GitHub's machines. Once it took seven, on 27 December, and nothing was wrong
@@ -17,7 +17,7 @@ const LOOKS = [
   { name: 'computer', width: 320, height: 180, mobile: false, q: 'medium', pad: true }, // the lowest that has nothing of what is made for phones and weak cards (SMALL and LEAN in src/level.js)
   { name: 'finest', width: 320, height: 180, mobile: false, q: 'ultra', asked: true }, // only when it is asked for: before a release with new shaders, as nobody else opens what only strong cards draw
 ]; // small, as every dot is worked out by the processor
-const [, , only, where] = process.argv, CITIES = Object.keys(SIGNS).filter((id) => !where || id === where);
+const [, , only, where] = process.argv, CITIES = Object.keys(SIGNS).filter((id) => mapOf(id) === id && (!where || id === where)); // the second Athens has the page of the first
 // src/apace.js steps in where the bundler's own code asks for a file inside a worker. If that code is another one some day, the workers wait again for one file after another, or for good
 const asks = fs.readdirSync('.next/static/chunks').filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(join('.next/static/chunks', f), 'utf8')).filter((s) => s.includes('NEXT_CHUNK_URLS.pop('));
 if (!asks.length || !asks.every((s) => /TURBOPACK_NEXT_CHUNK_URLS\.push\((\w+)\);try\{importScripts\(\1\)/.test(s))) throw new Error('src/apace.js does not fit the bundler any more');

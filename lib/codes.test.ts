@@ -4,7 +4,7 @@ import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
 const { db } = await import('./db'), { passes } = await import('../db/schema'), { allow, drop, everyCode, give, holders, make, read, shown } = await import('./codes');
-const { claim, grant, sales } = await import('./pay'), { held } = await import('./hours'), { GIVEN, closed, limited } = await import('./guard');
+const { brought, claim, grant, sales } = await import('./pay'), { held } = await import('./hours'), { GIVEN, closed, limited } = await import('./guard');
 
 before(async () => {
   await fresh();
@@ -70,6 +70,24 @@ test('with a free code one is answered, up to so many times a day', async () => 
   let n = 5; // one after the other, two players use up what the code is good for in a day
   for (const who of [B, C, D]) while (n < GIVEN + 9 && (await limited('turn', who, from(3), { paid: pass })) === null) n++;
   assert.equal(n, GIVEN);
+});
+test('a code for the queue alone lets them in and no more, and waits behind whatever talks', async () => {
+  const E = '00000000-0000-4000-8000-0000000000e1', F = '00000000-0000-4000-8000-0000000000e2', from = new Headers({ 'x-forwarded-for': '1.2.4.1' });
+  const [two, four] = await give({ kind: 'prize', name: 'Stream', hours: 4, skip: true, n: 2 });
+  assert.equal(await claim(two, E), 'ok');
+  const alone = (await held(E))!;
+  assert.deepEqual([await left(E), alone.talk, alone.pots, await closed(alone), await limited('turn', E, from, { paid: alone }), await limited('ride', E, from, { paid: alone })], [4, 0, [], 'off', 'off', null]);
+  assert.deepEqual(await brought(two, E, false).then((g) => [g!.skip, g!.hours, g!.from, g!.until]), [true, 4, undefined, alone.until]);
+  assert.equal(await claim(two, F), 'taken', 'it stays with the first');
+  const [talks] = await give({ kind: 'friend', name: 'φίλος', hours: 24 });
+  await claim(talks, E); // it is good at once, and the hours of the queue wait
+  const both = (await held(E))!, hours = (t?: number) => Math.round((t! - Date.now()) / HOUR);
+  assert.deepEqual([hours(both.talk), hours(both.until), both.pots.length, await closed(both)], [24, 28, 1, null]);
+  assert.deepEqual(await brought(talks, E, true).then((g) => [g!.skip, g!.hours, g!.from]), [undefined, 24, undefined]);
+  await claim(four, E); // and another one goes to the very end
+  assert.deepEqual([hours((await held(E))!.talk), await left(E)], [24, 32]);
+  assert.deepEqual(await brought(four, E, true).then((g) => [g!.skip, g!.hours, hours(g!.from)]), [true, 4, 28]);
+  assert.equal((await everyCode()).filter((c) => c.skip).length, 2);
 });
 test('who has paid, and who only has a code', async () => {
   const [P, Q, R, S, T] = [1, 2, 3, 4, 5].map((n) => `00000000-0000-4000-8000-0000000001${n}0`), soon = (hours: number) => new Date(Date.now() + hours * HOUR), pass = (id: string, playerId: string, until: Date, more: object = {}) => ({ id, playerId, until, cents: 270, ...more });

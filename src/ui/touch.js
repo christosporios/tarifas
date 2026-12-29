@@ -33,6 +33,9 @@ const WINDOW = 'M2 19V9l6-5h14v15H2zm2-2h16V6H9l-5 4v7zm1-2v-3l14-4v7H5z';
 const FREDDO = 'M5.6 8.6h10.8l-1.3 12.9H6.9zM5 5.9h12v1.8H5zM10.6 5V3.4L15.8 1l.7 1.5-4.3 2V5z';
 const PALM = 'M10.9 13.7A1.35 1.35 0 0 1 8.3 14.3L5.9 4.9A1.35 1.35 0 0 1 8.5 4.3zM13.3 13.4A1.35 1.35 0 0 1 10.7 13.4L10.4 2.8A1.35 1.35 0 0 1 13 2.8zM15.6 14.3A1.35 1.35 0 0 1 13 13.7L15 3.9A1.35 1.35 0 0 1 17.6 4.5zM17.1 16.2A1.25 1.25 0 0 1 14.9 15L19.4 7A1.25 1.25 0 0 1 21.6 8.2zM10.5 17.1A1.4 1.4 0 0 1 8.7 19.3L2.3 13.9A1.4 1.4 0 0 1 4.1 11.7zM8.2 13.6h9.2l-.7 5.4a4 4 0 0 1-4 3.5h-.6a4.6 4.6 0 0 1-4.3-3.1z';
 
+/** What the small buttons do, for the page that says how one plays (options.js). */
+export const DOES = [[HORN, 'Κόρνα'], [MAP, 'Χάρτης'], [RADIO, 'Ραδιόφωνο, σταθμός και ένταση'], [SMOKE, 'Τσιγάρο'], [FREDDO, 'Φρέντο, μια γουλιά'], [PALM, 'Μούντζα'], [WINDOW, 'Παράθυρο']].map(([d, does]) => [icon(d), does]);
+
 const MENU = 'M4 6h16v2.4H4zm0 4.8h16v2.4H4zm0 4.8h16V18H4z';
 
 const PLUS = 'M10.6 4h2.8v6.6H20v2.8h-6.6V20h-2.8v-6.6H4v-2.8h6.6z', MINUS = 'M4 10.6h16v2.8H4z';

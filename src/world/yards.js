@@ -18,8 +18,9 @@ const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 const PLASTER = [0xe4dbc8, 0xd9cdb4, 0xcfc8ba, 0xe9e3d6, 0xd2bf9c, 0xbdb7ab], STONE = [0xb9ab90, 0xa89c86, 0xc4b79d];
 const SCHOOLS_IN = [0xe8dcb8, 0xe6c98e, 0xf0ebe0, 0xd9a47c, 0xb9cdd6, 0xe9e0c9, 0xcfd8c0]; // ochre, cream, pale blue: what is left over at the municipality
 const IRON = [0x2c4a3a, 0x3a3f42, 0x24435e, 0x5a4636, 0x8a8f90], RAILS = [0x1f4f7a, 0x2f5a45, 0x1f4f7a, 0x7d2f28, 0x4a4f52, 0xc79a2a];
-/** How a line looks: base: the wall below; rail: how high the railings are above it; posts: metres between them. */
+/** How a line looks: base: the wall below; rail: how high the railings are above it; posts: metres between them. What a city knows of a line for certain is in its LOOKS. */
 function look(kind, seed) {
+  if (kind === FENCE && GROUND.yards.LOOKS?.[seed]) return GROUND.yards.LOOKS[seed]; // read off a photograph
   const r = (k) => rnd(seed, k, 5);
   if (kind === WALL) return r(1) < 0.4 ? { base: 1.1 + 0.8 * r(2), pic: ASHLAR, wall: pick(STONE, r(3)), cap: 0xcfc6b2 } : r(1) < 0.7 ? { base: 1.5 + 0.8 * r(2), wall: pick(PLASTER, r(3)), cap: 0xc9c2b2 } : { base: 0.7 + 0.4 * r(2), wall: pick(PLASTER, r(3)), cap: 0xd9d2c2, rail: 1.1, iron: pick(IRON, r(4)) };
   if (kind === FENCE) return { base: r(1) < 0.7 ? 0.35 : 0.08, wall: 0xb8b2a4, cap: 0xb8b2a4, rail: 1.45 + 0.4 * r(2), iron: pick(IRON, r(4)), posts: 3 };
@@ -118,6 +119,7 @@ export function build(P, i, j, H, fine) {
     if (K.foot && fine) strip(0.135, -0.3, 0.135, 0.3, n, PLAIN, K.iron), strip(-0.135, 0.3, -0.135, -0.3, back, PLAIN, K.iron); // the lowest part in the colour of the railings, where it gets dirty
     if (!K.rail) continue;
     strip(0, K.base + 0.07, 0, K.base + 0.07 + K.rail, n, BARS, K.iron, l / 1.55);
+    if (K.pillars) P.box([a[0] - ox, ya - 0.3, a[1] - oz], d, [n[0], n[2]], 0.26, 0.2, K.pillars + 0.3, layer(pic, fine), K.wall), P.box([a[0] - ox, ya + K.pillars, a[1] - oz], d, [n[0], n[2]], 0.31, 0.25, 0.12, PLAIN, K.cap);
     if (K.posts && fine) for (let k = 0, m = Math.max(1, Math.round(l / K.posts)); k < m; k++) { const t = k / m, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; P.box([x - ox, ground(x, z), z - oz], d, [n[0], n[2]], 0.035, 0.035, K.base + K.rail + 0.12, PLAIN, K.iron); }
   }
   for (const { seed, x, z, h, name, hoop } of own.schools) {

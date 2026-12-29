@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ClipperLib from 'clipper-lib';
 import * as G from './geo.mjs';
+import { CITY } from '#here';
 
 /** The sea, as one ring round all of it and the islands in it. The coast is one long line from Keratsini to Voula; it is closed far away. */
 export function sea(raw, P) {
@@ -20,7 +21,9 @@ export function sea(raw, P) {
     }
     chains.push(c);
   }
-  const closed = (c) => key(c[0]) === key(c.at(-1)), main = chains.filter((c) => !closed(c)).sort((a, b) => b.length - a.length)[0], FAR = 60000;
+  const closed = (c) => key(c[0]) === key(c.at(-1)), FAR = 60000, long = (c) => Math.hypot(c[0][0] - c.at(-1)[0], c[0][1] - c.at(-1)[1]) > 6000, open = chains.filter((c) => !closed(c)).sort((a, b) => b.length - a.length);
+  // Patra lies on a strait: there is a second coast across it, which comes from the west and leaves in the east, where the first one begins
+  const across = CITY.strait && open.slice(1).find(long), main = across ? [...across, ...open[0]] : open[0];
   const ways = (test) => elements.filter((e) => e.type === 'way' && e.geometry && test(e.tags || {})).map((e) => ({ pts: e.geometry.map(P), area: e.nodes[0] === e.nodes.at(-1) && e.geometry.length > 3 }));
   return {
     ring: [...main, [main.at(-1)[0], FAR], [-FAR, FAR], [-FAR, main[0][1]]],

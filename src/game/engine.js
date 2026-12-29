@@ -20,10 +20,10 @@ export class Engine {
     this.o.connect(this.low).connect(filter('highpass', 50, 1)).connect(filter('peaking', 200, 0.6, 6)).connect(this.loud).connect(out); // what a laptop or a phone plays begins at about 200 Hz
     this.o.start();
   }
-  /** set: how a value gets where it should be, and how slowly. gas: 0 to 1. Of the cab it needs: rpm, in thousands; manual: whether the driver changes gears; dry: without petrol it is silent; and of its tune how much of it comes in. */
-  update(set, { rpm, manual, dry, tune: { noise } }, gas) {
+  /** set: how a value gets where it should be, and how slowly. gas: 0 to 1. Of the cab it needs: rpm, in thousands; manual: whether the driver changes gears; dry, stalled: without petrol, or when it has died, it is silent; and of its tune how much of it comes in. */
+  update(set, { rpm, manual, dry, stalled, tune: { noise } }, gas) {
     set(this.o.frequency, heard(rpm, manual) * FIRES, manual ? BY_HAND.slowly : SLOWLY);
-    set(this.loud.gain, dry ? 0 : (0.42 + 0.14 * gas + 0.06 * rpm) * 0.07 * noise);
+    set(this.loud.gain, dry || stalled ? 0 : (0.42 + 0.14 * gas + 0.06 * rpm) * 0.07 * noise);
     set(this.low.frequency, (650 + rpm * 60 + gas * 150) * noise);
   }
 }

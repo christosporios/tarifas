@@ -3,12 +3,11 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { found } from '@/lib/find';
 import { KEEP, type Talk } from '@/lib/moderate';
-import { EVER } from '@/lib/terms';
 import { DAILY, ENOUGH, type Outcome } from '@/lib/thanks';
 import { BASE } from '@/src/game/wire.js';
 import { forgive, mark as correct } from '../../actions';
 import { Only } from '../only';
-import { Acts, Who } from '../player';
+import { Who } from '../player';
 import { CLOCK, at } from '../say';
 import { KIND } from '../words';
 import { Play } from './play';
@@ -59,15 +58,5 @@ export const Strikes = ({ list, town }: { list: (Talk & { nth: number; off: stri
         {t.counts && <Only><form action={forgive}><input type="hidden" name="id" value={t.id} /><button>Πάρτε την πίσω</button></form></Only>}
       </span>
     </Line>
-  ))}</ul>
-);
-
-/** Who may not speak on the wireless now, until when and why, each with the button that lets them speak again. */
-export const Quiet = ({ off }: { off: { player: string; licence: number | null; until: number; ai: boolean; young: boolean; extreme: boolean; strikes: number }[] }) => (
-  <ul className="list">{off.map((o) => (
-    <li key={o.player} className="item">
-      <p>{o.licence ? <Who id={o.player} licence={o.licence} look="" /> : <Who id={o.player}>Παίκτης {o.player.slice(0, 8)}</Who>} {o.until >= EVER ? 'Για πάντα' : `Ως ${when(o.until)}`}<span className="soft small"> {o.young ? 'είπε ότι είναι παιδί' : o.extreme ? 'για εξτρεμισμό' : o.ai ? `για την ${o.strikes}η προειδοποίηση` : 'από διαχειριστή'}</span></p>
-      <Acts id={o.player} quiet={o.until} only="quiet" />
-    </li>
   ))}</ul>
 );

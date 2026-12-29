@@ -5,19 +5,20 @@
 
 /**
  * person: as PEOPLE in tales.js. goes: where they go in each city, as its places.json has it. to: how they ask for one, if not like everybody. before, after: what else they say as they get in.
- * road: what they say on the way, in this order. Those with a `when` wait for their moment: a function of Fares.scene(), where turned is true just after a corner. in: only in this city.
+ * road: what they say on the way, in this order. Those with a `when` wait for their moment: a function of Fares.scene(), where turned is true just after a corner, and astray once they are getting further away. in: only in this city.
  * ask, among those: a question with two answers, the one on key 1 first: [what the button says, what they reply]. How a driver may say it (without accents, as plain() in out.js): first, second, or yes, where the first is a yes: what else is one.
  * hint: of all lines with this, one is said in a ride, and which one is chance.
+ * about: two lines about the same are not said one after the other.
  * gift: said after that, if the server has given the driver a pass for two hours (lib/gift.ts).
  * doors: places among those of `goes` that nobody else asks for, in each city: [as in goes, in English, its street as the map has it, x and z there, x and z of the door], in metres. quiet: «Η καριέρα σας» does not count this one among those still to be met.
- * pays: the same, once the cab has arrived. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it.
+ * pays: the same, once the cab has arrived; swap: whoever takes the second gets no money. Those who have a bye besides say it after that. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it.
  * stars: always so many. tip: euros at the least. What they write at the foot of the receipt is in remarks.js.
  */
 export const GUESTS = {
   frapes: {
     person: { name: 'Φραπές', about: 'a stock farmer of about sixty from a village in Crete, black shirt, crook, a magnificent moustache, holds a glass of frappé and says that it is something else', woman: false, old: true,
       facts: ['combs his moustache with a comb made of horn', 'says that rain is on its way whenever his moustache curls', 'has never been in a lift that he liked', 'greets every tree in the city, there are so few of them'] },
-    goes: { athens: ['στη Βουλή', 'στο Πεδίον του Άρεως', 'στον Εθνικό Κήπο', 'στο λιμάνι του Πειραιά', 'στο Νιάρχος'], thessaloniki: ['στη ΔΕΘ', 'στο Διοικητήριο', 'στον Κήπο του Πασά'] },
+    goes: { athens: ['στη Βουλή', 'στο Πεδίον του Άρεως', 'στον Εθνικό Κήπο', 'στο λιμάνι του Πειραιά', 'στο Νιάρχος'], thessaloniki: ['στη ΔΕΘ', 'στο Διοικητήριο', 'στον Κήπο του Πασά'], patra: ['στην πλατεία Γεωργίου', 'στα Δικαστήρια', 'στα ΚΤΕΛ'] },
     after: 'Από πού έρχομαι; Επικαλούμαι το δικαίωμα της σιωπής.',
     road: [
       'Αυτό που κρατάω; Φρέντο είναι. Φραπέ δεν ξέρω κανέναν.',
@@ -35,7 +36,7 @@ export const GUESTS = {
   influencer: {
     person: { name: 'Ρενάτα', about: 'an influencer of twenty-eight in a pale coat with a fur collar, who films everything she does and talks to her phone more than to whoever is there', woman: true, old: false,
       facts: ['has eaten cold food since she began to photograph it', 'owns a lamp that is brighter than her flat', 'has said good morning four times today, for the light', 'practises being surprised'] },
-    goes: { athens: ['στο Θησείο', 'στο Μοναστηράκι', 'στο τελεφερίκ του Λυκαβηττού', 'στην πλατεία Κολωνακίου', 'στο Μικρολίμανο', 'στη Μαρίνα Φλοίσβου', 'στη Μαρίνα Γλυφάδας'], thessaloniki: ['στον Λευκό Πύργο', 'στις Ομπρέλες, στην παραλία', 'στα Λαδάδικα', 'στα Κάστρα', 'στην Αρετσού'] },
+    goes: { athens: ['στο Θησείο', 'στο Μοναστηράκι', 'στο τελεφερίκ του Λυκαβηττού', 'στην πλατεία Κολωνακίου', 'στο Μικρολίμανο', 'στη Μαρίνα Φλοίσβου', 'στη Μαρίνα Γλυφάδας'], thessaloniki: ['στον Λευκό Πύργο', 'στις Ομπρέλες, στην παραλία', 'στα Λαδάδικα', 'στα Κάστρα', 'στην Αρετσού'], patra: ['στον Φάρο', 'στις σκάλες του Αγίου Νικολάου', 'στο Κάστρο', 'στη Μαρίνα', 'στο κάστρο του Ρίου'] },
     before: 'Γεια σας, αγάπες μου! Όχι εσείς.', to: (to) => `Εσείς, ${to}, παρακαλώ.`,
     road: [
       'Παιδιά, είμαι σε αυθεντικό ταξί. Μυρίζει κανονικά!',
@@ -46,19 +47,20 @@ export const GUESTS = {
     way: ['', 'Από εκεί με παίρνει καλύτερα το φως.'],
     crash: 'Το πήρα! Το ξανακάνουμε λίγο πιο αργά;',
     here: 'Φτάσαμε! Σταματήστε όπου έχει καλό φως.',
-    pays: { ask: 'Να σας πληρώσω με μετρητά ή με στόρι;', answers: [['Με μετρητά.', 'Εντάξει. Αλλά θα σας κόψω από το βίντεο.'], ['Με στόρι.', 'Σας έβαλα. Το είδαν τρεις. Ο ένας είναι η μαμά μου.']], first: /μετρητ|λεφτα|ευρω|καρτα|χρηματα/, second: /στορι|story|ινστα|βιντεο/ },
+    pays: { swap: true, ask: 'Να σας πληρώσω με μετρητά ή με στόρι;', answers: [['Με μετρητά.', 'Εντάξει. Αλλά θα σας κόψω από το βίντεο.'], ['Με στόρι.', 'Σας έβαλα. Το είδαν τρεις. Ο ένας είναι η μαμά μου.']], first: /μετρητ|λεφτα|ευρω|καρτα|χρηματα/, second: /στορι|story|ινστα|βιντεο/ },
     stars: 5,
     mum: 'Αυτό θα το κόψω στο μοντάζ.',
   },
   airbnb: {
     person: { name: 'κύριος Μάκης', about: 'a man of forty-seven in a quilted gilet, sunglasses on his head and fourteen keys in his hand, who lets fourteen flats by the night and lives with his mother', woman: false, old: false,
       facts: ['knows which key is which by the sound', 'has written «ησυχία» about a flat above a bar', 'owns forty-two identical grey cushions', 'leaves a bottle of water as a welcome present, a small one'] },
-    goes: { athens: ['στην Πλάκα', 'στο Κουκάκι', 'στην πλατεία Εξαρχείων', 'στην πλατεία Κυψέλης', 'στο Πασαλιμάνι', 'στο Έδεμ'], thessaloniki: ['στα Λαδάδικα', 'στη Ναυαρίνου', 'στην Αριστοτέλους', 'στο Μπιτ Παζάρ', 'στα Κάστρα', 'στη Νέα Κρήνη'] },
+    goes: { athens: ['στην Πλάκα', 'στο Κουκάκι', 'στην πλατεία Εξαρχείων', 'στην πλατεία Κυψέλης', 'στο Πασαλιμάνι', 'στο Έδεμ'], thessaloniki: ['στα Λαδάδικα', 'στη Ναυαρίνου', 'στην Αριστοτέλους', 'στο Μπιτ Παζάρ', 'στα Κάστρα', 'στη Νέα Κρήνη'], patra: ['στα Ψηλαλώνια', 'στην πλατεία Όλγας', 'στην Τερψιθέα, στην πλαζ', 'στο Κάστρο', 'στην Αγυιά'] },
     after: 'Έχω τσεκ ιν σε δέκα λεπτά και δεν έχω βάλει κρεβάτι.',
     road: [
       'Υπόγειο δεν το λέμε. Το λέμε φωτεινό ημιυπόγειο με χαρακτήρα. Ο χαρακτήρας είναι η υγρασία.',
       { says: 'Θέα Ακρόπολη. Αν βγείτε, στρίψετε δεξιά και περπατήσετε είκοσι λεπτά.', in: 'athens' },
       { says: 'Θέα θάλασσα. Αν βγείτε, στρίψετε δεξιά και περπατήσετε είκοσι λεπτά.', in: 'thessaloniki' },
+      { says: 'Θέα γέφυρα. Αν βγείτε, στρίψετε δεξιά και περπατήσετε είκοσι λεπτά.', in: 'patra' },
       { ask: 'Αυτό το ταξί πόσα άτομα κοιμίζει;', answers: [['Κανένα.', 'Κρίμα. Εγώ βλέπω στούντιο για τέσσερις.'], ['Τέσσερα.', 'Εγώ θα έγραφα έξι. Το πορτμπαγκάζ έχει ησυχία.']], first: /(^| )(καν(εναν?|ενασ)|μηδεν|δεν κοιμ\S*)( |$)/, second: /(^| )(τεσσερ\S*|τρια|τρεισ|πεντε|δυο|ενα|ενασ|εξι|[1-9])( |$)/ },
       'Αυθεντική γειτονιά. Παλιά έμενε και κόσμος.',
       'Εγώ μένω στη μάνα μου. Το δικό μου το έχει ένας Δανός ως την Κυριακή.',
@@ -184,7 +186,35 @@ export const GUESTS = {
     here: 'Εδώ είμαστε, στο 22. Ήσυχος δρόμος, δεν ενοχλείτε κανέναν.',
     bye: 'Ευχαριστώ. Και ρίξτε μια ματιά τι συζητάνε στον δήμο σας.', tip: 1,
     gift: 'Α, και κάτι ακόμα. Για δύο ώρες μιλάτε με όλους, κερνάω εγώ.',
-    mum: 'Αυτό δεν το ξέρω. Θα το ψάξω.',
+    mum: 'Συγγνώμη, δεν σας άκουσα.',
+  },
+  // He is early. He has been early since 2012. recorded: his voice is a real person's, so he says these lines and nothing that somebody else writes (lib/talk/voices.ts)
+  dionysis: {
+    recorded: true,
+    person: { name: 'Διονύσης', about: 'a man of about forty with short brown hair and a short beard, in a rust-coloured fleece, its half zip open over a black T-shirt, jeans and wheat-coloured boots, who believes in everything that is on a blockchain and laughs at himself for it, on his way to the corner of Amerikis and Valaoritou', woman: false, old: false,
+      facts: ['says that it is early, about anything', 'has a picture of a monkey that used to be worth a flat', 'knows on which slip of paper his password is, but not where the slip is', 'once paid for a pizza with Bitcoin that would buy a flat today', 'tells his mother every Sunday that it is technology and no gambling', 'teaches a course on blockchains', 'sails', 'plays jazz on the piano'] },
+    goes: { athens: ['στην Αμερικής και Βαλαωρίτου'] },
+    // The door is the one under the colonnade of the corner house. Βαλαωρίτου itself is for people on foot, so the cab stops in Αμερικής
+    doors: { athens: [['στην Αμερικής και Βαλαωρίτου', 'Amerikis and Valaoritou', 'Αμερικής', 91, -343.2, 91.5, -334.3]] }, quiet: true,
+    before: 'Καλησπέρα. Το ταξί σας είναι αποκεντρωμένο;',
+    road: [
+      'Αυτή η κούρσα έπρεπε να είναι στο blockchain. Να μην μπορεί να την αλλάξει κανείς. Ούτε εσείς.',
+      { ask: 'Bitcoin έχετε;', answers: [['Έχω.', 'Μη μου πείτε πόσα. Πείτε μου μόνο ότι δεν τα πουλήσατε.'], ['Δεν έχω.', 'Είναι νωρίς ακόμα. Είναι νωρίς από το 2012.']], yes: /^(?!(.* )?(δεν|οχι|ουτε) )(.* )?(εχω|ειχα|εχουμε|λιγα|λιγο|μισο|ενα|αγορασα)( |$)/, about: 'bitcoin' },
+      'Έχω έναν πίθηκο που κάνει όσο ένα διαμέρισμα. Έκανε. Τώρα κάνει όσο η κούρσα.',
+      { ask: 'Θέλετε μια συμβουλή για τα κρύπτο;', answers: [['Θέλω.', 'Μην ακούτε συμβουλές μέσα σε ταξί.'], ['Δεν θέλω.', 'Σοφό. Έτσι έχει ακόμα τα λεφτά του ο πεθερός μου.']], yes: /^(?!(.* )?(δεν|οχι|ουτε) )(.* )?(θελω|θα ηθελα|πειτε|πες|ακουω|αμε|γιατι οχι)( |$)/ },
+      { says: 'Μια φορά πλήρωσα μια πίτσα με Bitcoin. Σήμερα θα ήταν τριάρι.', about: 'bitcoin' },
+      'Τον κωδικό μου τον έχω σε χαρτάκι. Το χαρτάκι δεν ξέρω πού το έχω.',
+      'Δεν είναι τζόγος, είναι τεχνολογία. Το λέω κάθε Κυριακή και στη μάνα μου.',
+      { says: 'Στο κόκκινο δεν πουλάμε. Περιμένουμε.', when: (c) => c.stopped > 3 },
+      { says: 'Δεν πειράζει. Κι εγώ λάθος πήγα στην αρχή, και τώρα το διδάσκω.', when: (c) => c.astray },
+      { says: 'Έτσι ανέβαινε και το Bitcoin. Μετά φρέναρε.', when: (c) => c.speed > 15, about: 'bitcoin' },
+    ],
+    way: [],
+    crash: 'Μην πουλάτε! Ψυχραιμία!',
+    here: 'Εδώ, στη γωνία. Το μπλοκ ολοκληρώθηκε.',
+    pays: { ask: 'Μετρητά ή Bitcoin;', answers: [['Μετρητά.', 'Χαρτί; Και ποιος το εγγυάται αυτό;'], ['Bitcoin.', 'Ωραία. Θέλει έξι επιβεβαιώσεις, καμιά ώρα. Περιμένουμε;']], first: /^(?!(.* )?(οχι|δεν) (\S+ )?(μετρητ|λεφτα|χαρτι)).*(μετρητ|λεφτα|ευρω|καρτα|χρηματα|χαρτι)|(οχι|δεν) (\S+ )?(κρυπτο|crypto|bitcoin|μπιτκοιν)/, second: /κρυπτο|crypto|bitcoin|μπιτκοιν|ψηφιακ|(οχι|δεν) (\S+ )?(μετρητ|λεφτα|χαρτι)/ },
+    bye: 'Σας έστειλα ένα NFT αυτής της κούρσας. Μοναδικό. Έχω άλλα εννιά χιλιάδες.', stars: 5, tip: 1,
+    mum: 'Αυτό δεν αποτελεί επενδυτική συμβουλή.',
   },
 };
 /** @type {string[]} */

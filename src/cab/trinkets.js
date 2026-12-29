@@ -8,6 +8,7 @@ import { bought, PIECES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
 import { SMALL } from '../level.js';
 import { TOUCH } from '../ui/touch.js';
+import { rise } from './front.js';
 import { carve, compiled, mesh, panel, puff, rbox, stuff } from './kit.js';
 
 const FACE = -Math.PI / 2; // towards the back of the cab
@@ -210,7 +211,7 @@ const PLACE = {
 
 export class Trinkets {
   constructor(cabin, view) {
-    Object.assign(this, { cabin, view, made: {}, up: cabin.camera.aspect < 1, dog: bought.has.has('dog') });
+    Object.assign(this, { cabin, view, made: {}, up: cabin.camera.aspect < 1, dog: bought.seen.has('dog') });
     this.swing = { a: 0, va: 0, b: 0, vb: 0, w: 0, vw: 0 }; // the tree: forward, sideways, and round its string
     this.nod = { a: 0, va: 0, b: 0, vb: 0 }; // the head: up and down, and to the sides
     this.rock = { a: 0, va: 0, b: 0, vb: 0 }; // the potato, on its round foot: forward, and sideways
@@ -228,15 +229,18 @@ export class Trinkets {
   }
   /** Where it is seen: that depends on how the picture is held. */
   put(id, g) {
-    const place = PLACE[id === 'potato' && this.dog ? 'beside' : id], { at, turn, lean = 0 } = (this.up && place.up) || place;
-    g.position.set(...at);
+    const is = PLACE[id === 'potato' && this.dog ? 'beside' : id], place = (this.up && is.up) || is, { turn, lean = 0 } = place, [x, y, z] = place.at, { places, pad } = this.cabin, [mx, my, mz, size] = places.meter;
+    // the taximeter is not in the same place in every car, and neither are the vents
+    if (id === 'magnet') g.position.set(mx + 0.0065 * size, my + 0.0555 * size, mz);
+    else if (id === 'nuts') g.position.set(...(place === BEHIND ? [mx + 0.045, my + 0.078 * size, mz + 0.08] : places.nuts ?? place.at));
+    else g.position.set(x, y + (id === 'dog' || id === 'potato' ? rise(x, z, pad) : 0), z);
     g.userData.turn = FACE - turn + (id === 'dog' ? -Math.PI / 2 : 0); // it looks where the others have their right side
     g.children[0].rotation.set(-lean, g.userData.turn, 0, 'YXZ');
   }
   update(dt, car, has) {
     const { tree, magnet, dog, nuts, potato } = this.made, d = Math.min(dt, 0.033), { swing: S, nod: N, cabin } = this, { accel, lateral } = car;
-    const up = cabin.camera.aspect < 1, pet = has.has('dog'), turned = up !== this.up || pet !== this.dog;
-    (this.up = up), (this.dog = pet);
+    const up = cabin.camera.aspect < 1, pet = has.has('dog'), turned = up !== this.up || pet !== this.dog || this.pad !== cabin.pad;
+    (this.up = up), (this.dog = pet), (this.pad = cabin.pad);
     for (const [id, g] of Object.entries(this.made)) (g.children[0].visible = has.has(id)), turned && this.put(id, g);
     if (tree) {
       // lighter than the beads next to it: it swings faster, and turns on its string

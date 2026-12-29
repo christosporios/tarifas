@@ -5,7 +5,7 @@ import { CHUNK, rnd, X0, Z0 } from '../../../tools/geo.mjs';
 import { here, HEDGE, layer, PIC } from '../../world/grounds.js';
 import { spray } from '../../world/quarters.js';
 import { FOUND } from './corners-map.js';
-import { HOARDING, RIMS, SCULPTURE, TREES } from './corners-plan.js';
+import { HOARDING, RIMS, SCULPTURE, SHEETS, TREES } from './corners-plan.js';
 import SIGNS from './metro-posts.js';
 
 const KERB = 0.14, hyp = Math.hypot, PLAIN = 0, BARS = 1, PAINT = 4;
@@ -24,13 +24,13 @@ const pieces = (line, most) => {
   for (let k = 0; k + 3 < line.length; k += 2) { const [ax, az, bx, bz] = line.slice(k, k + 4), n = Math.max(1, Math.ceil(hyp(bx - ax, bz - az) / most)), at = (q) => [ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n]; for (let q = 0; q < n; q++) out.push([...at(q), ...at(q + 1)]); }
   return out;
 };
-const S = Object.fromEntries(Object.entries({ ...FOUND, rim: RIMS.flatMap(({ ring }) => pieces([...ring, ring[0], ring[1]], 6)), board: pieces(HOARDING, 2.4), sculpture: [SCULPTURE] }).map(([k, list]) => [k, sorted(list)]));
+const S = Object.fromEntries(Object.entries({ ...FOUND, rim: RIMS.flatMap(({ ring }) => pieces([...ring, ring[0], ring[1]], 6)), board: pieces(HOARDING, 2.4), sheet: pieces(SHEETS, 3), sculpture: [SCULPTURE] }).map(([k, list]) => [k, sorted(list)]));
 
 const GROWN = sorted(TREES, false);
 
 /** What stops a cab. Cubes stand too close to each other for it: a line from one to the next. */
 const ROWS = sorted(FOUND.cube.flatMap((a, k, all) => { const b = all[k + 1]; return b && hyp(a[0] - b[0], a[1] - b[1]) < 3 ? [[...a, ...b]] : []; }));
-export const walls = (i, j) => [...S.rail(i, j), ...S.wall(i, j), ...S.hedge(i, j), ...S.bed(i, j), ...S.rim(i, j), ...S.board(i, j), ...ROWS(i, j)];
+export const walls = (i, j) => [...S.rail(i, j), ...S.wall(i, j), ...S.hedge(i, j), ...S.bed(i, j), ...S.rim(i, j), ...S.board(i, j), ...S.sheet(i, j), ...ROWS(i, j)];
 
 const POSTS = Object.values(SIGNS).flat(), BARE = 16; // metres
 /** Changes a piece of the map as it comes in: more trees, and none that hides the sign of a metro station. */
@@ -93,6 +93,14 @@ export function build(P, i, j, H, fine) {
     const w = way(o), n = rnd(Math.round(o[0] * 5), Math.round(o[1] * 5), 6);
     block(w, -0.09, 0.09, -0.3, HIGH, n < 0.3 ? 0xa9a498 : PLASTER);
     if (n < 0.75) spray(P, fine, Math.floor(n * 97), [w.p(w.l - 0.1, -0.1, 0.35), w.p(0.1, -0.1, 0.35), w.p(0.1, -0.1, 1.5), w.p(w.l - 0.1, -0.1, 1.5)], w.L, rnd(o[0], o[1], 8));
+  }
+  // white sheets of steel on posts, painted over by others, and a blue one now and then
+  for (const o of S.sheet(i, j)) {
+    const w = way(o), n = rnd(Math.round(o[0] * 5), Math.round(o[1] * 5), 7), col = n < 0.2 ? 0x2c3f86 : 0xdadbd8;
+    block(w, -0.03, 0.03, -0.3, HIGH, col);
+    if (fine) for (let y = 0.1; y < HIGH - 0.1; y += 0.28) block(w, -0.055, -0.03, y, y + 0.1, col);
+    block(w, 0.03, 0.1, HIGH - 0.12, HIGH + 0.04, STEEL);
+    if (n > 0.3) spray(P, fine, Math.floor(n * 97), [w.p(w.l - 0.1, -0.07, 0.25), w.p(0.1, -0.07, 0.25), w.p(0.1, -0.07, 1.7), w.p(w.l - 0.1, -0.07, 1.7)], w.L, rnd(o[0], o[1], 9));
   }
   for (const [x, z] of S.sculpture(i, j)) {
     // a cube of 1.6 metres on one of its corners: three faces lean out over the ground, three look up. It stands on three legs, red and white

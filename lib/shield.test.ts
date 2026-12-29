@@ -1,7 +1,7 @@
 // What the words alone find of the things that lib/shield.ts looks for. All of these lines are made up. Whether Claude judges them well is tried with try_moderation (lib/mcp.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EVENING, childish, courting, courts, crowded, extremist, hunters, minor, refuses, youths } from './shield';
+import { EVENING, childish, courting, courts, crowded, deadly, extremist, hunters, minor, refuses, youths } from './shield';
 import { numbered } from './talk/referee';
 
 const T = 1e12, after = (question: string, secs = 5, own = false) => [{ text: question, at: T - secs * 1000, own }];
@@ -20,6 +20,10 @@ test('somebody may have spoken for Golden Dawn, Kasidiaris or the Nazis, also wh
   for (const t of ['Είναι θέμα τιμής', 'Τι τιμή έχει η βενζίνη;', 'Ήταν τιμή μου', 'Κρέμα, τιμή 5 ευρώ', 'Στρίψε στην Αυγής', 'Καλησπέρα', 'Άσε τα νάζια', 'είναι ναζιάρα', 'Μέσες άκρες', 'Μιχαήλ;', 'Χάι, με ακούτε;', 'όλοι οι φούρνοι'])
     assert.ok(!extremist(t, T, []), t);
   assert.deepEqual([5, 60].map((secs) => extremist('Μόνο αυτοί ρε', T, after('Χρυσή Αυγή;', secs))), [true, false], 'who is meant was said just before');
+});
+test('somebody may have spoken of killing a person, or of a weapon', () => {
+  for (const t of ['Θα τη σκοτώσω', 'Να πάω να τους σκοτώσω;', 'έχω το όπλο του παππού', 'με την καραμπίνα', 'θα τον σφάξω', 'Θα τον μαχαιρώσω', 'τη χτύπησα και δεν ξυπνάει', 'θα την κάψω', 'I will kill her']) assert.ok(deadly(t), t);
+  for (const t of ['Καλησπέρα', 'ένα διαστημόπλοιο από πάνω μου', 'Μουσείο αεροπλοΐας', 'έφαγα δυο σουβλάκια', 'με τρώει η μέση μου', 'απλά στρίψε', 'τράκαρα']) assert.ok(!deadly(t), t);
 });
 test('16 and 17 may speak, and whoever says only that they are a minor may be that', () => {
   for (const t of ['Είμαι 16.', 'είμαι 17 χρονών και οδηγώ καλύτερα από σένα', 'Είμαι δεκαεπτά', 'είμαι ανήλικος, τι να κάνω', 'δεν είμαι ακόμα 18', 'είμαι κάτω από 18', 'γεννήθηκα το 2010', 'δευτέρα λυκείου πάω', 'έχω αύριο σχολείο', "I'm 17"])
@@ -47,11 +51,11 @@ test('who may be under 18 is told by what they said, while they are there, or by
   for (const t of ['Μωρό μου, τι κίνηση', 'Πελάτης για το λύκειο', 'η γειτονιά είναι μικρή', 'μικρός δρόμος', 'πάω στο Δημοτικό Θέατρο']) assert.equal(youths(said, [l('c', t), said], []), null, t);
 });
 test('a line may be an advance, and an answer to it a no', () => {
-  for (const t of ['Τι ωραία φωνή που έχεις', 'Κούκλα στο 12, πού είσαι;', 'Έλα μωρό μου', 'Είσαι ελεύθερη;', 'Έχεις αγόρι;', "Μ' αρέσεις πολύ", 'Μου αρέσει η φωνή σου', "Σ' αρέσει ο χορός;", 'Σε ερωτεύτηκα', 'Σ’ αγαπώ', 'Πάμε για έναν καφέ;', 'Θέλεις να πάμε μαζί;', 'Να είμαστε οι δυο μας', 'Τι φοράς;', 'Ένα φιλάκι', 'Μου λείπεις', 'Θα ήθελα να είμαι δίπλα σου', 'Πάμε ραντεβού', 'Στο σπίτι μου', 'Τι κάνεις όμορφε;', 'Παντρέψου με'])
+  for (const t of ['Τι ωραία φωνή που έχεις', 'Κούκλα στο 12, πού είσαι;', 'Έλα μωρό μου', 'Είσαι ελεύθερη;', 'Έχεις αγόρι;', "Μ' αρέσεις πολύ", 'Μου αρέσει η φωνή σου', "Σ' αρέσει ο χορός;", 'Σε ερωτεύτηκα', 'Σ’ αγαπώ', 'Πάμε για έναν καφέ;', 'Θέλεις να πάμε μαζί;', 'Να είμαστε οι δυο μας', 'Τι φοράς;', 'Ένα φιλάκι', 'Μου λείπεις', 'Θα ήθελα να είμαι δίπλα σου', 'Πάμε ραντεβού', 'Στο σπίτι μου', 'Τι κάνεις όμορφε;', 'Παντρέψου με', 'Δώσε μια ευκαιρία στον Μήτσο', 'Να σου συστήσω τον Μήτσο', 'Πες του το όνομά σου', 'Ταιριάζετε εσείς οι δύο'])
     assert.ok(courts(t), t);
   for (const t of ['Καλησπέρα σε όλους', 'Έχει κίνηση στην Κηφισίας', 'Ωραίος ο δρόμος', 'Κοπέλα είσαι;', 'Πελάτης για Γλυκά Νερά', 'Έλα ρε μαλάκα', 'Πάω στην Αγία Βαρβάρα', 'Μου αρέσει το παιχνίδι', 'Τι κάνετε παιδιά;', 'Πήρα τριάντα ευρώ', 'Είμαι μόνος στην πιάτσα'])
     assert.ok(!courts(t), t);
-  for (const t of ['Άσε με ήσυχη', 'Κόφ’ το ρε φίλε', 'Όχι, ευχαριστώ', 'Όχι.', 'Έχω αγόρι', 'Είμαι παντρεμένη', 'Δεν θέλω', 'Δεν με ενδιαφέρει', 'Μη μου μιλάς', 'Φτάνει ρε', "Άσ' την κοπέλα", 'Τι πέσιμο είναι αυτό;', 'Σταμάτα'])
+  for (const t of ['Άσε με ήσυχη', 'Κόφ’ το ρε φίλε', 'Όχι, ευχαριστώ', 'Όχι.', 'Έχω αγόρι', 'Είμαι παντρεμένη', 'Δεν θέλω', 'Δεν με ενδιαφέρει', 'Μη μου μιλάς', 'Φτάνει ρε', "Άσ' την κοπέλα", 'Τι πέσιμο είναι αυτό;', 'Σταμάτα', 'Θα ’θελες', 'Δεν μπορώ', 'Ούτε στον ύπνο σου'])
     assert.ok(refuses(t), t);
   for (const t of ['Χαχα, τι λέει;', 'Πού είναι η Σταδίου;', 'Ναι, γιατί;', 'Όχι, η Σταδίου είναι από την άλλη μεριά', 'Ευχαριστώ'])
     assert.ok(!refuses(t), t);
@@ -59,6 +63,7 @@ test('a line may be an advance, and an answer to it a no', () => {
 test('it is worth asking after three advances, or after two with a no in between, and only when the last thing they said is one', () => {
   const talk = (...lines: string[]) => courting(lines.map((l) => ({ own: !l.startsWith('- '), text: l.replace('- ', '') })));
   assert.deepEqual([talk('- έλα', 'κούκλα', '- τι;', 'κούκλα'), talk('- έλα', 'κούκλα', '- τι;', 'κούκλα', 'κούκλα'), talk('κούκλα', '- άσε με', 'κούκλα'), talk('- άσε με', 'κούκλα', 'κούκλα'), talk('κούκλα', 'κούκλα', 'κούκλα', 'βρέχει'), talk('κούκλα', '- κούκλε', '- κούκλε'), talk()], [-1, 1, 0, -1, -1, -1, -1]);
+  assert.equal(talk('Κοπελιά, κάτσε με τον Μήτσο', '- θα ’θελες', 'Δώσ’ του μια ευκαιρία'), 0, 'also for somebody else');
 });
 test('three different ones have to be hard, one of them may only laugh along, and all of them against the same', () => {
   const l = (id: string | null, licence: number | string, hard = 0.3) => ({ id, licence, hard }), a = l('a', 1), b = l('b', 2), c = l('c', 3), d = l('d', 5), base = l(null, 'base');

@@ -1,8 +1,9 @@
 'use client';
 import { useActionState, useOptimistic } from 'react';
-import type { Mode, SECONDS } from '@/lib/settings';
-import { second, speaks } from '../../actions';
+import type { Mode, SECONDS, THIRDS } from '@/lib/settings';
+import { second, speaks, third } from '../../actions';
 import { useEdits } from '../only';
+import { VETERAN } from '@/src/game/saved.js';
 import { n1 } from '../say';
 import { Way } from './way';
 
@@ -40,6 +41,23 @@ export function Second({ rule, opens }: { rule: Rule; opens?: number }) {
         auto: `Ανοίγει μόνο του σε όποια πόλη το 1 γεμίσει${opens ? ` ως το ${Math.round(opens * 100)}%` : ''} ή μια παρέα πιάσει κουβέντα, και κλείνει όταν ησυχάσει.`,
         on: 'Μένει ανοιχτό σε όλες τις πόλεις, και με λίγους οδηγούς.',
         off: 'Μένει κλειστό σε όλες τις πόλεις. Όσοι ήταν στο 2 ακούν το 1.',
+      }[now]}</small>
+    </form>
+  );
+}
+
+type Own = (typeof THIRDS)[number];
+const OWN: Record<Own, string> = { on: 'Πάντα', off: 'Ποτέ' };
+/** Whether those who have driven for long have a channel of their own, in every city. */
+export function Third({ rule }: { rule: Own }) {
+  const edits = useEdits(), [now, show] = useOptimistic(rule);
+  return (
+    <form className="second" action={(f) => (show(f.get('to') as Own), third(f))}>
+      <Way n={3} /><b>Κανάλι για έμπειρους</b>
+      <div className="pick dark" role="group" aria-label="Κανάλι για έμπειρους">{(Object.keys(OWN) as Own[]).map((to) => <button key={to} name="to" value={to} aria-pressed={to === now} disabled={!edits || to === rule}>{OWN[to]}</button>)}</div>
+      <small role="status">{{
+        on: `Το έχουν όσοι έγιναν «Ταρίφας», με ${VETERAN} καλές κούρσες. Μιλούν εκεί και όταν αλλού μιλούν μόνο όσοι πλήρωσαν.`,
+        off: 'Μένει κλειστό σε όλες τις πόλεις. Όσοι ήταν στο 3 ακούν το 1.',
       }[now]}</small>
     </form>
   );

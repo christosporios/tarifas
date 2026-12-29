@@ -53,9 +53,7 @@ export default {
     { view: 'side', of: 'gap', line: [[2.49, 1.135], [2.44, 0.95], [2.435, 0.7], [2.47, 0.42], [2.5, 0.355]], wide: 0.006 },
     { view: 'side', of: 'gap', line: [[3.52, 1.115, 1], [3.7, 1.115, 1], [3.73, 1.08], [3.72, 0.975], [3.69, 0.955, 1], [3.52, 0.955, 1], [3.5, 0.98], [3.5, 1.09], [3.52, 1.115]], wide: 0.004, one: -1 },
     { view: 'top', of: 'gap', line: [[0.2, 0.44], [0.36, 0.58], [0.72, 0.7], [1.24, 0.755]], wide: 0.006 },
-    // the emblem of those years, a ring with a bar
-    ...[['front', 0.862, 1], ['rear', 1.055, 0.8]].flatMap(([view, y, k]) => [{ view, of: 'chrome', one: 1, at: disc(0, y, 0.064 * k) }, { view, of: view === 'front' ? 'gap' : 'body', one: 1, at: disc(0, y, 0.049 * k) }, { view, of: 'chrome', r: 0.004, one: 1, at: box(0, y, 0.155 * k, 0.033 * k) }]),
   ],
-  badges: [], words: [['front', 0, 0.862, 'NISSAN', 0.12], ['rear', 0, 1.055, 'NISSAN', 0.095], ['rear', -0.42, 0.84, 'QASHQAI', 0.22]], plates: [0.625, 0.885],
+  badges: [['front', 0, 0.862, 0.064], ['rear', 0, 1.055, 0.051]], words: [['rear', -0.42, 0.84, 'QASHQAI', 0.22]], plates: [0.625, 0.885],
   photos: { front: ['side1.jpg', -50, 1.6], rear: ['rear1.jpg', -155, 1.6] },
 };

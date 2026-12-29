@@ -43,8 +43,8 @@ export function pose(b, p, ox, oz) {
 }
 
 const near = (l, x, z, r) => (l.x - x) ** 2 + (l.z - z) ** 2 < r * r;
-/** What else can stand there: trees by their number in props.js, and small things by theirs in tools/chunk-worker.mjs. */
-const TREES = { orange: 0, mulberry: 1, pine: 2, cypress: 3, palm: 4, plane: 5, bush: 6, thicket: 7, fan: 8 }, THINGS = { scooter: 0, planter: 2, cabinet: 3, bench: 5, bollard: 6, basket: 7, lamp: 8 };
+/** What else can stand there: trees by their number in props.js (8 is a fan palm in Athens and a privet elsewhere), and small things by theirs in tools/chunk-worker.mjs. */
+const TREES = { orange: 0, mulberry: 1, pine: 2, cypress: 3, palm: 4, plane: 5, bush: 6, thicket: 7, fan: 8, privet: 8 }, THINGS = { scooter: 0, planter: 2, cabinet: 3, bench: 5, bollard: 6, basket: 7, lamp: 8 };
 /** How far the middle of each of them stays from the kerb, in metres; of a kiosk half its width and a hand. */
 const KERBSIDE = { bush: 0.6, thicket: 0.6, fan: 0.6, scooter: 0.6, planter: 0.5, cabinet: 0.45, bench: 0.5, bollard: 0.25, basket: 0.3, lamp: 0.3 }, TREE = 0.45;
 const AWAY = 4; // metres that something is moved at most. What would have to go further stood on an island that the map does not have
@@ -115,7 +115,8 @@ function round({ at, r: R, n }, [, u, o, r, , , , a = 0, z = 360, , pieces]) {
 export function walls(b, quad) {
   const { frames, plain = [], panes = [], rounds = [] } = b.portrait;
   const four = (f, u0, u1, y0, y1, o) => [f.at(u0, o, b.y + y0), f.at(u1, o, b.y + y0), f.at(u1, o, b.y + y1), f.at(u0, o, b.y + y1)];
-  for (const [f, u0, u1, y0, y1, o, col, much] of plain) quad(four(frames[f], u0, u1 ?? frames[f].len, y0, y1, o), frames[f].N3, ((u1 ?? frames[f].len) - u0) / 3.1, 1, null, 0, col, much ?? wornOf(b.portrait, f));
+  const foot = (y) => (y < 0 ? Math.min(y, (b.y0 ?? b.y) - b.y) : y); // the ground of the map may be made anew after a house was measured, and then lies lower at one end
+  for (const [f, u0, u1, y0, y1, o, col, much] of plain) quad(four(frames[f], u0, u1 ?? frames[f].len, foot(y0), y1, o), frames[f].N3, ((u1 ?? frames[f].len) - u0) / 3.1, 1, null, 0, col, much ?? wornOf(b.portrait, f));
   for (const [f, u0, u1, y0, y1, o, layer, room = 0, n = 1, storey = 0] of panes) quad(four(frames[f], u0, u1, y0, y1, o), frames[f].N3, n, storey, layer, room, b.tint);
   for (const it of rounds) {
     const [f, , , , y0, y1, col, , , layer, , room = 0, storey = 0] = it;
@@ -192,13 +193,13 @@ export function write(b, want, flat) {
 }
 const SAME = 6, LOW = 5; // metres: signs nearer to each other are those of one shop, and a board that begins higher up belongs to a firm upstairs
 /** What is written in a picture: it is drawn once on nothing. */
-function words([w, h, draw]) {
+export function words([w, h, draw]) {
   const said = [], area = () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4), addColorStop() {} });
   const pen = new Proxy({}, { get: (t, k) => (k === 'fillText' || k === 'strokeText' ? (s) => void said.push(String(s)) : k === 'measureText' ? (s) => ({ width: s.length * 8 }) : k in t ? t[k] : /^(create|get)/.test(String(k)) ? area : () => {}) });
   draw(pen, w, h);
   return said;
 }
-const bare = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+export const bare = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 /** Who sells what a driver can have at the cab: a shop for each word on its boards that promises some, as `fronts` in chunk.worker.js has the others. A shop with three signs is one. */
 export function sellers(b) {
   const { frames, boards = [], pictures } = b.portrait, out = [], read = (b.portrait.words ??= {});
@@ -209,5 +210,7 @@ export function sellers(b) {
   }
   return out;
 }
+/** Fronts made of `boxes` beyond the outline that the map has, `stops: [[front, from, to, how far out]]`: a cab would drive through them. */
+export const stops = (b) => (b.portrait.stops || []).map(([f, u0, u1, o = 0]) => [u0, u1].map((u) => { const [x, , z] = b.portrait.frames[f].at(u, o); return [x, z]; }));
 /** Light that falls out of its shops. */
 export const glows = (b) => (b.portrait.glows || []).map(([f, u, o, reach, ...colour]) => { const [x, , z] = b.portrait.frames[f].at(u, o); return [x, b.y, z, reach, ...colour]; });

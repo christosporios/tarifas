@@ -85,7 +85,7 @@ float sunContact(vec3 p, vec3 n){
 
 // Asphalt: how bright it is, of its photographs (with less, side streets at night are a black hole), and how much of the sun and the sky it throws back while it is dry.
 // With all of it a road towards the sun is as pale as the pavement beside it.
-const TAR = 0.56, GLARE = 0.35;
+const TAR = 0.56, GLARE = 0.35, CLOTHED = 0.15;
 
 /** How far a tree has gone over into its form from afar, 0 to 1: see Both in props.js. By where the cab is and not the lens, so that shadows and the mirror agree. */
 const NEARER = 'attribute vec4 aFar; uniform vec4 uCrown;\nfloat faraway() { return smoothstep(uCrown.z, uCrown.w, distance((modelMatrix * instanceMatrix[3]).xz, uCrown.xy)); }';
@@ -921,6 +921,10 @@ export async function makeMaterials(csm) {
                 float green = .92 * smoothstep(.43, .63, wide * .55 + a.r * .3 + b.g * .15 + (m.w - .5) * .22 - works * .16 + wood * .09) * (1. - way), straw = smoothstep(.40, .52, wide * .5 + a.b * .3 + b.r * .2) * (1. - way);
                 vec3 soil = mix(vec3(.36, .275, .18), vec3(.47, .385, .28), smoothstep(.35, .65, a.g * .6 + b.b * .4)); soil = mix(mix(soil, vec3(.50, .43, .335), way * .8), vec3(.235, .165, .095), wood * .6);
                 soil = mix(soil, vec3(.41, .36, .20), straw * .6); soil = mix(soil, vec3(.155, .195, .065), green * .9);
+                if (vTurn < .7) { // under pines, never mown: needles, ivy and low scrub, and earth only where it is worn
+                  float low = smoothstep(.36, .56, a.r * .4 + b.g * .35 + wide * .25 + (m.w - .5) * .2), dry = smoothstep(.5, .66, a.b * .5 + b.r * .5);
+                  soil = mix(mix(vec3(.058, .036, .017), vec3(.115, .088, .034), dry), mix(vec3(.011, .024, .005), vec3(.030, .050, .009), b.b), .2 + .7 * low) * (.2 + 1.6 * m.w);
+                }
                 t.rgb = soil * (.70 + .85 * lum) * (.9 + .2 * b.g); m = vec4(mix(vec2(.5), m.xy, .8), .96, m.a);
               }
               if (vLayer == 4 && vTurn > 1.) t.rgb = vec3(.50, .42, .30) * (.82 + .5 * dot(t.rgb, vec3(1.))), m = vec4(mix(vec2(.5), m.xy, .5), .95, m.a); // a beach
@@ -1147,6 +1151,8 @@ export async function makeMaterials(csm) {
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\nif (vLayer == 7 || vLayer == ${layer(PIC.bits, !SMALL)}) normal *= faceDirection; // two sheets make a tree, and it is as light from behind as from the front`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLayer == 5 || vLayer == 8 || vLayer == 10 || vLayer == 12 ? .12 : roughness;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * step(8.5, float(vLayer)) * uNight * (vLayer == 14 ? (ceiling ? 1.6 * pow(max(0., 1. - length(vB.xy)), 1.7) : 4.) * vec3(1., .78, .5) : vec3(vLayer == 10 || vLayer == 12 ? .75 : vLayer == 9 ? .35 : 0.)); if (vLayer == 12) diffuseColor.rgb *= 1. - .85 * uNight;'); // the panels are lit from behind: lamps in front of them would wash them out
+    // cloth does not shine: seen flat against the sun a black awning came out cream
+    s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>\nif (vLayer == 3 || vLayer == 4) reflectedLight.directSpecular *= ${CLOTHED}, reflectedLight.indirectSpecular *= ${CLOTHED};`);
     s.grainLess = 'vLayer == 0 ? 1. : .22'; // cast concrete is rough, cloth, tin and print are not
   }, { relief: [CAST, 0.6, 0.26, 0.3] });
 
@@ -1160,6 +1166,8 @@ export async function makeMaterials(csm) {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vGlow;')
         .replace('#include <alphatest_fragment>', DOTS('vGlow.y'))
+        // the only signs that face up are the ones on awnings
+        .replace('#include <aomap_fragment>', `#include <aomap_fragment>\nfloat cloth = mix(1., ${CLOTHED}, smoothstep(.2, .4, (vec4(normal, 0.) * viewMatrix).y)); reflectedLight.directSpecular *= cloth, reflectedLight.indirectSpecular *= cloth;`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * uNight * ((abs(vGlow.x - ${UNLIT.toFixed(2)}) < .005 ? 0. : .16) + max(vGlow.x, 0.) * 1.25);
           #if NUM_SPOT_LIGHTS > 0
             fThrown = 1. + max(-vGlow.x, 0.); // the sheet of a traffic sign throws the headlights back

@@ -5,12 +5,12 @@ import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
 const { rows } = await import('./db'), { DAYS, around, ban, banned, forget, newcomers, played, seen, sharing, shut, tidy } = await import('./bans');
-const { claim } = await import('./pay'), { give } = await import('./codes'), { held } = await import('./hours'), { settle } = await import('./settings'), { EVER } = await import('./terms');
+const { claim } = await import('./pay'), { give } = await import('./codes'), { held } = await import('./hours'), { hold: quieten, settle, settled } = await import('./settings'), { EVER } = await import('./terms');
 
 before(async () => {
   await fresh();
 });
-beforeEach(async () => (await settle({ banned: {} }), void (await rows(sql`delete from addresses returning ip`))));
+beforeEach(async () => (await settle({ banned: {}, quiet: {} }), void (await rows(sql`delete from addresses returning ip`))));
 const [A, B, C, D] = ['a', 'b', 'c', 'd'].map((x) => `00000000-0000-4000-8000-00000000000${x}`), DAY = 86400e3;
 const ago = (id: string, days: number) => rows(sql`update addresses set last_at = now() - ${days}::int * interval '1 day' where player_id = ${id} returning ip`);
 const known = async () => (await rows<{ id: string; ip: string }>(sql`select player_id as id, ip from addresses order by player_id, ip`)).map((r) => `${r.id.at(-1)} ${r.ip}`);
@@ -53,10 +53,10 @@ test('an address is shut to newcomers for 30 days after somebody who is kept out
   await ago(A, DAYS + 1), await ban(B, 0);
   assert.deepEqual(await days(), []);
 });
-test('who comes for the first time after somebody at the same address was cut off waits with them, an hour at most, and nobody else does', async () => {
-  const now = Date.now(), MIN = 60e3, at = (min: number) => new Date(now + min * MIN).toISOString(), quiet = { [A]: now + 1440 * MIN }, E = '00000000-0000-4000-8000-00000000000e';
+test('who comes for the first time after somebody at the same address was cut off waits with them, a week at most, and nobody else does', async () => {
+  const now = Date.now(), MIN = 60e3, at = (min: number) => new Date(now + min * MIN).toISOString(), quiet: Record<string, number> = {}, E = '00000000-0000-4000-8000-00000000000e';
   const first = (id: string, ip: string, min: number) => rows(sql`insert into addresses (player_id, ip, first_at, last_at) values (${id}, ${ip}, ${at(min)}::timestamptz, ${at(min)}::timestamptz) returning ip`);
-  const cut = async (back: number, strike: string | null = 'attack') => (await rows(sql`delete from talks returning id`), await rows(sql`insert into talks (player_id, at, secs, strike, back) values (${A}, ${at(-20)}::timestamptz, 2, ${strike}, ${at(back)}::timestamptz) returning id`));
+  const cut = async (back: number) => void (quiet[A] = now + back * MIN, await rows(sql`update addresses set cut_at = ${at(-20)}::timestamptz where player_id = ${A} and first_at < ${at(-20)}::timestamptz returning ip`));
   const wait = async (q: Record<string, number> = quiet) => [...(await newcomers(q))].map(([id, until]) => `${id.at(-1)} ${Math.round((until - now) / MIN)}`).sort();
   await rows(sql`insert into players (id) values (${A}) on conflict do nothing returning id`), await rows(sql`update players set created_at = ${at(-9000)}::timestamptz returning id`);
   await first(A, '1.1.1.1', -300), await first(B, '1.1.1.1', -10), await first(C, '1.1.1.1', -30), await first(D, '2.2.2.2', -10);
@@ -64,10 +64,10 @@ test('who comes for the first time after somebody at the same address was cut of
   await cut(40);
   assert.deepEqual(await wait(), ['b 40'], 'not who was here before, and not who is somewhere else');
   await cut(1420);
-  assert.deepEqual(await wait(), ['b 50'], 'an hour from when they came');
+  assert.deepEqual(await wait(), ['b 1420'], 'for as long as that lasts');
+  await cut(400 * 1440);
+  assert.deepEqual(await wait(), ['b 10070'], 'but a week from when they came at most, and not for good');
   assert.deepEqual([await wait({}), await wait({ [A]: now - 1 }), await wait({ [C]: now + MIN })], [[], [], []], 'they may speak again, or it is somebody else who may not');
-  await rows(sql`update talks set counts = false returning id`);
-  assert.deepEqual(await wait(), [], 'the strike was taken back');
   await cut(-1);
   assert.deepEqual(await wait(), [], 'it is over');
   await cut(40), await first(B, '3.3.3.3', -500);
@@ -90,7 +90,6 @@ test('who comes for the first time after somebody at the same address was cut of
     await rows(sql`insert into rides (id, session_id, player_id, outcome) values (${id}, ${id}, ${id}, 'paid') returning id`);
   }
   assert.deepEqual(await wait(), [], 'five others play there: strangers share it');
-  await rows(sql`delete from talks returning id`);
 });
 test('it is gone after 30 days, but of whoever is kept out only when that ends', async () => {
   for (const id of [A, B, C]) await seen(id, '1.2.3.4');
@@ -105,6 +104,50 @@ test('whoever has everything about them deleted takes the address along, but not
   await forget(A), await forget(B);
   assert.deepEqual(await known(), ['b 1.2.3.4']);
 });
+test('to have everything deleted again and again opens nothing, neither after a ban nor after a silence', async () => {
+  for (const list of ['banned', 'quiet'] as const) {
+    await settle({ banned: {}, quiet: {} }), await rows(sql`delete from addresses returning ip`);
+    for (const id of [A, B, C, D]) await rows(sql`delete from players where id = ${id} returning id`), await rows(sql`delete from saves where player_id = ${id} returning v`);
+    await seen(A, '5.5.5.5'), await quieten(list, A, Date.now() + DAY), await forget(A), await tidy();
+    for (const id of [B, C, D]) {
+      await seen(id, '5.5.5.5');
+      if (list === 'banned') assert.deepEqual([[...(await shut()).keys()], await played(id)], [['5.5.5.5'], false], id);
+      else assert.deepEqual([...(await newcomers((await settled()).quiet)).keys()], [id]);
+      await forget(id), await tidy();
+      assert.deepEqual(await known(), ['a 5.5.5.5'], 'of the one in between nothing stays, and nothing has to');
+    }
+  }
+});
+test('since when somebody is off the air is written down, also by hand: where they were that day, and once for all of it', async () => {
+  const cut = async () => (await rows<{ ip: string; at: number | null }>(sql`select ip, (extract(epoch from cut_at) * 1000)::float8 as at from addresses where player_id = ${A} order by ip`)).map((r) => [r.ip, r.at] as const), far = Date.now() + DAY;
+  await seen(A, '1.1.1.1'), await seen(A, '2.2.2.2');
+  await rows(sql`update addresses set last_at = now() - interval '2 days' where ip = '2.2.2.2' returning ip`);
+  await quieten('quiet', A, far);
+  const [[, since], [, old]] = await cut();
+  assert.ok(since && Math.abs(+since - Date.now()) < 60e3 && old === null);
+  await quieten('quiet', A, far + DAY);
+  assert.equal((await cut())[0][1], since, 'longer, but no later');
+  await quieten('quiet', A, 0), await quieten('quiet', A, far);
+  assert.ok((await cut())[0][1]! > since, 'and another time is another one');
+});
+test('whoever is off the air and has everything about them deleted waits on under the next number, and the address goes when that ends', async () => {
+  const who = async () => [...(await newcomers((await settled()).quiet)).keys()].map((id) => id.at(-1));
+  for (const id of [A, B, C]) await rows(sql`delete from players where id = ${id} returning id`), await rows(sql`delete from saves where player_id = ${id} returning v`);
+  await seen(A, '7.7.7.7'), await seen(D, '8.8.8.8'), await quieten('quiet', A, Date.now() + DAY);
+  await seen(A, '6.6.6.6'); // only after they were cut off
+  await forget(A), await forget(D);
+  assert.deepEqual(await known(), ['a 6.6.6.6', 'a 7.7.7.7'], 'of whoever may speak nothing stays');
+  await seen(B, '7.7.7.7'), await seen(C, '6.6.6.6');
+  assert.deepEqual((await who()).sort(), ['b', 'c']);
+  await tidy();
+  assert.equal((await known()).length, 4);
+  await tidy(Date.now() + 2 * DAY);
+  assert.deepEqual(await known(), ['b 7.7.7.7', 'c 6.6.6.6'], 'it is over');
+  await quieten('quiet', B, EVER), await forget(B), await ago(B, DAYS + 1), await tidy();
+  assert.deepEqual(await known(), ['c 6.6.6.6'], 'and for good is 30 days here');
+  await quieten('quiet', C, Date.now() + DAY), await forget(C), await quieten('quiet', C, 0), await tidy();
+  assert.deepEqual(await known(), [], 'an admin lets them speak');
+});
 test('the pass of somebody who is kept out is good for nobody, until they may come in again', async () => {
   const [code] = await give({ kind: 'friend', name: 'x', hours: 24 });
   assert.deepEqual([await claim(code, A), await claim(code, B)], ['ok', 'ok']);
@@ -114,4 +157,20 @@ test('the pass of somebody who is kept out is good for nobody, until they may co
   assert.equal(await claim(code, C), 'over', 'nor when they have had everything about them deleted');
   await ban(B, 0);
   assert.deepEqual([await claim(code, C), !!(await held(C))], ['ok', true]);
+});
+test('a city that has this release before the database has the column takes people off the air as ever, and only nobody new waits', async () => {
+  await seen(A, '9.9.9.9');
+  await rows(sql`alter table addresses drop column cut_at`), await rows(sql`alter table addresses drop column erased`);
+  try {
+    await quieten('quiet', A, Date.now() + DAY), await quieten('banned', C, Date.now() + DAY);
+    const { quiet, banned: out } = await settled();
+    assert.deepEqual([quiet[A] > Date.now(), out[C] > Date.now(), (await newcomers(quiet)).size], [true, true, 0]);
+    await seen(B, '9.9.9.9'), assert.equal((await shut()).size, 0);
+    await assert.rejects((await import('./db')).rows(sql`select nothing from nowhere`), 'any other trouble is still one');
+  } finally {
+    await rows(sql`alter table addresses add column cut_at timestamptz`), await rows(sql`alter table addresses add column erased boolean default false not null`);
+  }
+  await quieten('quiet', A, 0), await quieten('quiet', A, Date.now() + DAY), await rows(sql`delete from addresses where player_id = ${B} returning ip`);
+  await rows(sql`delete from players where id = ${B} returning id`), await seen(B, '9.9.9.9');
+  assert.deepEqual([...(await newcomers((await settled()).quiet)).keys()], [B], 'and once it is there they wait');
 });

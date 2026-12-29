@@ -109,7 +109,7 @@ export class Smell {
     if (!rides) return this.tip(R, d);
     if (R.smelled || R.t < SOONEST || d < END || (bought.nuts && !R.nut) || f.workshop.waits(R, d) || !open(f, R)) return;
     if (R.nut > 0 || R.admired || Math.random() > OFTEN[Math.min(rides, OFTEN.length - 1)]) return void (R.smelled = -1); // one thing in the cab is enough for a ride
-    const r = this.pick({ tourist: R.tourist, away: R.person?.away, old: R.p.old, woman: R.p.woman, left: this.left, tree: bought.has.has('tree'), luck: Math.random() });
+    const r = this.pick({ tourist: R.tourist, away: R.person?.away, old: R.p.old, woman: R.p.woman, left: this.left, tree: bought.seen.has('tree'), luck: Math.random() });
     if (!r) return void (R.smelled = -1);
     R.smelled = R.t;
     bought.heard(r.id);

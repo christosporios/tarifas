@@ -13,7 +13,7 @@ const MB = 2 ** 20;
 /** Megabytes, and hours since it was switched on. */
 export type Box = { memory: number; memoryOf: number; swap: number; swapOf: number; disk: number; diskOf: number; processors: number; hours: number };
 /** From city on: what only the city server knows, as in db/schema.ts. */
-export type Minute = { cpu: number; memory: number; swap: number; disk: number; city?: number; busy?: number; queue?: number | null; late?: number; stood?: Stood | null; used?: number; cars?: number; step?: number; lent?: number | null; walk?: number };
+export type Minute = { cpu: number; memory: number; swap: number; disk: number; city?: number; busy?: number; queue?: number | null; late?: number; stood?: Stood | null; used?: number; cars?: number; step?: number; each?: number; own?: number; pace?: number; lent?: number | null; walk?: number };
 
 /** Used and in all, from /proc/meminfo. Where there is no such file, as on a Mac, none. */
 export function swapped(info: string): [used: number, of: number] {
@@ -102,13 +102,13 @@ export function pulse(every: number, now = () => performance.now(), had = turns)
 export async function note(m: Minute) {
   await (await db()).insert(box).values({ at: sql`date_trunc('minute', now())`, ...m }).onConflictDoUpdate({ target: box.at, set: m });
 }
-/** cpu, busy, queue, used, cars, step, lent, walk: the mean, and peak the busiest minute. The others: the most. driving: the most at any one moment. */
-export type Stretch = { from: number; cpu: number; peak: number; memory: number; swap: number; disk: number; driving: number | null; city: number | null; busy: number | null; queue: number | null; late: number | null; used: number | null; cars: number | null; step: number | null; lent: number | null; walk: number | null };
+/** cpu, busy, queue, used, cars, step, each, own, pace, lent, walk: the mean, and peak the busiest minute. The others: the most. driving: the most at any one moment. */
+export type Stretch = { from: number; cpu: number; peak: number; memory: number; swap: number; disk: number; driving: number | null; city: number | null; busy: number | null; queue: number | null; late: number | null; used: number | null; cars: number | null; step: number | null; each: number | null; own: number | null; pace: number | null; lent: number | null; walk: number | null };
 /** Only the stretches in which something was noted. */
 export async function past(days: Range): Promise<Stretch[]> {
   const { start, step } = stretch(days), from = new Date(start).toISOString();
   const list = await rows<Omit<Stretch, 'from'> & { i: number }>(sql`
-    select floor((extract(epoch from b.at) * 1000 - ${start}::float8) / ${step}::float8)::int as i, avg(cpu)::float8 as cpu, max(cpu)::float8 as peak, max(memory)::int as memory, max(swap)::int as swap, max(disk)::int as disk, max(free + paid)::int as driving, max(city)::int as city, avg(busy)::float8 as busy, avg(queue)::float8 as queue, max(late)::int as late, avg(used)::float8 as used, avg(cars)::float8 as cars, avg(step)::float8 as step, avg(lent)::float8 as lent, avg(walk)::float8 as walk
+    select floor((extract(epoch from b.at) * 1000 - ${start}::float8) / ${step}::float8)::int as i, avg(cpu)::float8 as cpu, max(cpu)::float8 as peak, max(memory)::int as memory, max(swap)::int as swap, max(disk)::int as disk, max(free + paid)::int as driving, max(city)::int as city, avg(busy)::float8 as busy, avg(queue)::float8 as queue, max(late)::int as late, avg(used)::float8 as used, avg(cars)::float8 as cars, avg(step)::float8 as step, avg("each")::float8 as each, avg(own)::float8 as own, avg(pace)::float8 as pace, avg(lent)::float8 as lent, avg(walk)::float8 as walk
     from box b left join crowd c on c.at = b.at where b.at >= ${from}::timestamptz group by 1 order by 1`);
   return list.map(({ i, ...m }) => ({ from: start + i * step, ...m }));
 }
@@ -138,6 +138,8 @@ export const elsewhere = () => rows<Pick<Lately, 'busy' | 'queue' | 'late' | 'ci
 /** The nightly copy of the database outside this machine, in the words of deploy/backup.sh, which makes it: when the last good one was sent and how big it is, and what went wrong since. */
 export type Copy = { at?: number; mb?: number; trouble?: string };
 export const copied = async (): Promise<Copy> => (await rows<{ value: Copy }>(sql`select value from settings where key = 'backup'`))[0]?.value ?? {};
+/** What takes up the disk of the machine with the web and the database, as deploy/up.sh wrote it down after the last release, or an hour after it. */
+export const filled = async (): Promise<{ at?: number; says?: string }> => (await rows<{ value: { at?: number; says?: string } }>(sql`select value from settings where key = 'disk'`))[0]?.value ?? {};
 /** Percent. */
 export const full = (used: number, of: number) => (of ? Math.round((used / of) * 100) : 0);
 /** What is short, each only if it is: memory, swap and disk in percent, the processors and the city server in percent of the last 15 minutes, the longest standstill of that time in milliseconds, and how many hours old the last copy of the database is (-1: there is none). */

@@ -1,5 +1,5 @@
 // The streets, by name, in directions: the turns that come up most are recorded whole, «Δεξιά στη Σταδίου», in every voice. Of the others only the turn is heard, and the name is read.
-import { FIRST } from '../src/cities/signs.js';
+import { FIRST, mapOf } from '../src/cities/signs.js';
 import THESSALONIKI_MADE from '../src/cities/thessaloniki/turns-made.json';
 import THESSALONIKI from '../src/cities/thessaloniki/turns.json';
 import { voices } from '../src/game/cast.js';
@@ -18,12 +18,16 @@ const SAID: [RegExp, string][] = [
 ];
 /** The same for the cities that came later, each with what its own map writes: Greek, English. Another list than that of Athens, whose recordings are named after what was read. */
 const SAID_IN: Record<string, [RegExp, string][][]> = {
+  patra: [
+    [[/25ης/, 'Εικοστής Πέμπτης'], [/28ης/, 'Εικοστής Ογδόης'], [/21ης/, 'Εικοστής Πρώτης'], [/&/, 'και'], [/ - /, ' ']],
+    [[/25is|25th/, 'Twenty-fifth'], [/28is|28th/, 'Twenty-eighth'], [/21is|21st/, 'Twenty-first'], [/&/, 'and'], [/ - /, ' ']],
+  ],
   thessaloniki: [
     [[/25ης/, 'Εικοστής Πέμπτης'], [/26ης/, 'Εικοστής Έκτης'], [/28ης/, 'Εικοστής Ογδόης'], [/30ής/, 'Τριακοστής'], [/17ης/, 'Δεκάτης Εβδόμης'], [/19ης/, 'Δεκάτης Ενάτης'], [/στη Γ['΄](?= Σεπτ)/, 'στην Τρίτης'], [/3ης|Γ['΄](?= Σεπτ)/, 'Τρίτης'], [/&/, 'και'], [/ - /, ' ']],
     [[/25th of March|25is Martiou/, 'Twenty-fifth of March'], [/G' Septemvriou|3rd Septemvríou/, 'Third of September'], [/26 Oktovriou/, 'Twenty-sixth of October'], [/28is Oktovriou/, 'Twenty-eighth of October'], [/30is Oktovriou/, 'Thirtieth of October'], [/&/, 'and'], [/ - /, ' '], [/[íï]/g, 'i'], [/á/g, 'a'], [/é/g, 'e'], [/ó/g, 'o'], [/ú/g, 'ou']],
   ],
 };
-export const aloud = (text: string, tourist = false, city: string = FIRST) => (city === FIRST ? [SAID, SAID_EN] : SAID_IN[city])[+tourist].reduce((t, [from, to]) => t.replace(from, to), text);
+export const aloud = (text: string, tourist = false, city: string = FIRST) => (mapOf(city) === FIRST ? [SAID, SAID_EN] : SAID_IN[city])[+tourist].reduce((t, [from, to]) => t.replace(from, to), text);
 const line = (text: string, tourist: boolean, city?: string): Line => {
   const read = aloud(text, tourist, city);
   return { el: tourist ? '' : text, en: tourist ? text : '', tourist, old: false, ...(read !== text && { aloud: read }) };
@@ -42,7 +46,7 @@ type Heard = [words: string, plain: string, recording: string, secs: number];
 /** What a voice has recorded of them: words, words without the name, recording, seconds. */
 export async function streets(who: string, city: string = FIRST): Promise<Heard[]> {
   const brought = (all: Line[], secs: Record<string, number>) => all.flatMap(ways).flatMap((w): Heard[] => (w.who === who && secs[w.id] ? [[w.text, plain(w.text), w.id + '.mp3', secs[w.id]]] : []));
-  if (city !== FIRST) return ELSEWHERE[city] ? brought(ELSEWHERE[city].lines, ELSEWHERE[city].made) : [];
+  if (mapOf(city) !== FIRST) return ELSEWHERE[city] ? brought(ELSEWHERE[city].lines, ELSEWHERE[city].made) : [];
   const mine = STREETS.filter((l) => voices(l).includes(who)).map((l) => ({ ...l, by: [who] })), made = await recordings(mine), secs: Record<string, number> = MADE;
   return [
     ...mine.flatMap((l, i) => (made[i][who] ? [[l.el || l.en, plain(l.el || l.en), ...made[i][who]] as Heard] : [])),

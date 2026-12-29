@@ -6,8 +6,9 @@ export default [
   [40.597023, 22.971651], [40.609548, 22.957445],
 ];
 
-/** Real ones as well, in the middle of the city, where there is no plot for a roof: two pumps on the pavement, the rest on the ground floor of the house behind. Those that most of us drive past. */
+/** Real ones as well, in the middle of the city, where there is no plot for a roof: two pumps on the pavement, the rest on the ground floor of the house behind. Those that most of us drive past.
+    The one on Μοναστηρίου beside Άγιοι Πάντες is not among them: our kerb runs two metres from its wall, so it is only to be seen, as a house (thessaloniki-more.mjs). */
 export const PAVEMENT = [
-  [40.630277, 22.952778], [40.614592, 22.953965], [40.64092, 22.942934], [40.600005, 22.954449], [40.645852, 22.925084], [40.64772, 22.921677], [40.636873, 22.950681], [40.654398, 22.95228],
+  [40.630277, 22.952778], [40.614592, 22.953965], [40.64092, 22.942934], [40.600005, 22.954449], [40.64772, 22.921677], [40.636873, 22.950681], [40.654398, 22.95228],
   [40.616095, 22.959647], [40.641419, 22.928582], [40.59536, 22.957069],
 ];

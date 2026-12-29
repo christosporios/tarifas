@@ -1,4 +1,4 @@
-import { boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const bytes = customType<{ data: Buffer; driverData: Uint8Array }>({ dataType: () => 'bytea', fromDriver: (b) => Buffer.from(b) });
 /** One of src/cities. What is older than the second city was in the first. */
@@ -12,7 +12,31 @@ export const players = pgTable('players', {
   country: text(), // nothing is written here any more: the server does not know it
   createdAt: now('created_at'),
   seenAt: now('seen_at'),
-});
+  shy: boolean().notNull().default(false), // nobody can ask them to be friends (lib/mates.ts)
+  went: uuid('went_id').references((): AnyPgColumn => players.id, { onDelete: 'set null' }), // under which number they go on since they went to another device. This one is still good in the browser where it was, and whoever is refused or blocked there is so here (lib/mates.ts)
+}, (t) => [index('players_went').on(t.went)]);
+
+/** Who is friends with whom in the game, who has asked, and who may not ask again. Not the friends that somebody brings by a link: those are `invites`. See lib/mates.ts. */
+export const mates = pgTable('mates', {
+  id: uuid().primaryKey().defaultRandom(), // what a page calls it: no page ever gets the number of another player
+  from: uuid('from_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+  to: uuid('to_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+  state: text({ enum: ['asked', 'friends', 'no', 'blocked'] }).notNull(), // no: `from` may not ask `to` again. blocked: nor does `to` hear them on the wireless
+  city: text().notNull(), // where they met, and as which taxis: it is all they know of each other
+  fromCab: integer('from_cab').notNull(),
+  toCab: integer('to_cab').notNull(),
+  fromSays: text('from_says'), toSays: text('to_says'), // what `from` calls `to`, and the other way round, once they are friends. Only whoever wrote it sees it
+  at: now('at'), // when they asked
+  since: timestamp({ withTimezone: true }), // when they became friends
+}, (t) => [uniqueIndex('mates_pair').on(t.from, t.to), index('mates_to').on(t.to)]);
+/** Every time that somebody asks, whatever comes of it: how many that are in a day, and what stands about it in their own copy. The taxi that they meant, and not who was in it. */
+export const mateAsks = pgTable('mate_asks', {
+  id: uuid().primaryKey().defaultRandom(),
+  from: uuid('from_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+  cab: integer().notNull(),
+  city: text().notNull(),
+  at: now('at'),
+}, (t) => [index('mate_asks_from').on(t.from, t.at)]);
 
 /** One shift: from the start button until the page is closed. */
 export const sessions = pgTable('sessions', {
@@ -21,6 +45,7 @@ export const sessions = pgTable('sessions', {
   startedAt: now('started_at'),
   seenAt: now('seen_at'),
   seconds: integer().notNull().default(0), // of actual play: the page in view and somebody driving
+  her: integer(), // of those, how many with a ταξιτζού at the wheel (src/game/driver.js). null: from before 29 Dec 2026, when nobody asked
   km: real().notNull().default(0),
   touch: boolean().notNull().default(false),
   quality: text(), // of the picture when the shift began, one of LEVELS in src/level.js
@@ -169,6 +194,7 @@ export const passes = pgTable('passes', {
   mine: text().unique(), // of a prize, whose code many have seen: another one, for whoever was the first to type that in. Only they see it
   kind: text().notNull().default('paid'), // or friend, press, gift, prize, referral, rider, test
   fine: boolean().notNull().default(false), // the finer of the two passes (src/game/fine.js). A version from before there were two leaves it out, and gives a plain one
+  skip: boolean().notNull().default(false), // only past the queue: the passengers do not answer for it. Never bought, only given (lib/codes.ts)
   name: text(), // who it is for, if an admin gave it
   hours: integer().notNull().default(24), // how long it is good for, from when it is first used
   playerId: uuid('player_id'), // who has it now. Not tied to `players`: the payment stays on the books also after they have had everything else deleted, under a number that is nobody's
@@ -177,7 +203,50 @@ export const passes = pgTable('passes', {
   cents: integer().notNull(),
   payment: text(), // finds it again when Stripe says that the money went back
   refundedAt: timestamp('refunded_at', { withTimezone: true }), // the money went back, or an admin took the code back
+  back: integer(), // how many of the cents went back, if it was not all. null: all of them, or nobody wrote it down (before 29 December 2026). Without refundedAt: the pass goes on, and they got the difference to a lower price (lib/rebates.ts)
+  untold: boolean().notNull().default(false), // an admin has put it straight into their cab, and no page of theirs has said so yet (hand() in lib/gift.ts)
+  sort: text({ enum: ['short', 'long', 'deal', 'fine'] }), // which of the passes on sale it was, as the payment says. null: nobody wrote it down, which was so for all until 29 December 2026 (SORT in lib/prices.ts), or it was not bought
 }, (t) => [index('passes_player').on(t.playerId), index('passes_payment').on(t.payment)]);
+
+/** Money that goes back by itself, because whoever has the pass may not speak on the wireless, or not come in, for long (lib/owed.ts writes it down, lib/refunds.ts does it). Whose pass it is stands in `passes` alone. */
+export const refunds = pgTable('refunds', {
+  id: uuid().primaryKey().defaultRandom(), // for the panel: the id of the pass opens it
+  passId: text('pass_id').notNull().unique(),
+  why: text({ enum: ['quiet', 'banned'] }).notNull(),
+  at: now('at'), // when they were cut off
+  least: timestamp({ withTimezone: true }).notNull(), // so long it has to last for the money to go back: if an admin ends it sooner, it does not
+  due: timestamp({ withTimezone: true }).notNull(), // when the money goes, or when we try again
+  cents: integer().notNull(), // how much of the price
+  state: text({ enum: ['waits', 'done', 'kept', 'failed'] }).notNull().default('waits'), // kept: the pass goes on, because it was taken back or an admin said so
+  told: timestamp({ withTimezone: true }), // when we wrote to them
+  tries: integer().notNull().default(0),
+  trouble: text(), // what Stripe said the last time it refused
+}, (t) => [index('refunds_state').on(t.state)]);
+
+/** What the passes cost, one row each time an admin sets one of them (lib/prices.ts). Those from before the first row stand in lib/passes.ts. */
+export const prices = pgTable('prices', {
+  id: serial().primaryKey(),
+  sort: text({ enum: ['short', 'long', 'deal', 'fine'] }).notNull(),
+  cents: integer().notNull(),
+  was: integer().notNull(), // what it cost until then
+  at: now('at'), // the same for all that were set together
+  refund: boolean().notNull(), // whether whoever had paid more gets the difference. Not for a rise, nor for an offer for a few days if the admin says so
+  undone: boolean().notNull().default(false), // another one followed before any money had gone: so this one was a mistake, and nobody gets anything because of it
+}, (t) => [index('prices_sort').on(t.sort, t.at)]);
+
+/** The difference to a lower price, for whoever had paid more for a pass that was still running (lib/rebates.ts). The pass goes on. For each pass once for each time that its price was set. */
+export const rebates = pgTable('rebates', {
+  id: uuid().primaryKey().defaultRandom(),
+  priceId: integer('price_id').notNull().references(() => prices.id),
+  passId: text('pass_id').notNull(),
+  cents: integer().notNull(),
+  at: now('at'),
+  due: timestamp({ withTimezone: true }).notNull(), // when the money goes, or when we try again
+  state: text({ enum: ['waits', 'going', 'done', 'failed', 'void'] }).notNull().default('waits'), // going: Stripe has been asked, and may have done it. void: all their money went back meanwhile
+  told: timestamp({ withTimezone: true }), // when we wrote to them, which is after the money has gone
+  tries: integer().notNull().default(0),
+  trouble: text(), // what Stripe said the last time it refused
+}, (t) => [uniqueIndex('rebates_once').on(t.priceId, t.passId), index('rebates_pass').on(t.passId), index('rebates_state').on(t.state)]);
 
 /** What is new in the game, in our own words: /nea and the menu show it, and whoever is driving hears of it. What is for one city only does not stand in the menu. Not the news of the day: those are in `prompts`. See lib/updates.ts. */
 export const updates = pgTable('updates', {
@@ -265,6 +334,9 @@ export const box = pgTable('box', {
   used: real(), // how many processors it kept busy in all, with the helpers that Node has for clearing up: more than busy, which is its one main thread
   cars: integer(), // the other cars, on average
   step: real(), // milliseconds of work in each of its steps, on average: to move those cars and to tell every driver about them
+  each: real(), // of those, what a step took one of the threads for the traffic on average (server/quarters.ts): `step` is the slowest of them at every step. Null with one thread
+  own: real(), // and what it took the main thread itself, which has to be done before the next one
+  pace: real(), // milliseconds from the beginning of one step to the beginning of the next, on average: 100 while all is done in time. Null with one thread
   lent: real(), // how much of the minute's work of this machine had to wait because the host gave its processors to other customers, from 0 to 1
   walk: real(), // milliseconds that the same small piece of work took (stroll() in lib/box.ts): how fast the machine was in that minute
 });
@@ -285,6 +357,9 @@ export const towns = pgTable('towns', {
   used: real(),
   cars: integer(),
   step: real(),
+  each: real(),
+  own: real(),
+  pace: real(),
 }, (t) => [primaryKey({ columns: [t.town, t.at] })]);
 
 /** Adverts in the bus shelters. The game's own are here only once somebody has switched them: they have no picture and no hash. See lib/ads.ts. */
@@ -393,6 +468,8 @@ export const addresses = pgTable('addresses', {
   ip: text().notNull(), // of the long ones the first half
   firstAt: now('first_at'),
   lastAt: now('last_at'),
+  cutAt: timestamp('cut_at', { withTimezone: true }), // when they were taken off the wireless, by a strike or by hand, if they were here within the day before: whoever comes here for the first time after that waits as well
+  erased: boolean().notNull().default(false), // they have had everything about them deleted while they were off the air or kept out. This goes as well when that ends
 }, (t) => [primaryKey({ columns: [t.playerId, t.ip] }), index('addresses_ip').on(t.ip), index('addresses_last').on(t.lastAt)]);
 
 /** Somebody who brings friends: the code of their link, /f/<code>. See lib/friends.ts. Not tied to `players`: whoever has never driven may have one. */

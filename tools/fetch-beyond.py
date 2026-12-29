@@ -10,7 +10,14 @@ CITY = os.environ.get('CITY_ID') or 'athens'
 LAT0, LON0, SHEETS = dict(
     athens=(37.9755, 23.7348, ((-4500, -6750, 5250, 3250), (-11500, 750, 5250, 14250))),
     thessaloniki=(40.6325, 22.9407, ((-5250, -6750, 8500, 13750),)),
+    patra=(38.24625, 21.73508, ((-3250, -10250, 6250, 5000),)),
 )[CITY]
+CORNER = dict(athens=(-5750, -1750, -4500, 750)).get(CITY) # what was added to the centre later (tools/west.mjs): it came with its houses
+FIRST = (-1, -2, -2, -3, -3, -4, -4, -5, -5, -5) # but not all of it is drawn: ROWS in tools/west.mjs
+WEST = dict(athens=(-10500, -6750, -4500, 750)).get(CITY) # and the western suburbs (tools/dytika.mjs), of which not all is drawn either: what has no piece
+PIECES = Path(__file__).parent.parent / 'public'
+def bare(x, z): return bool(WEST) and WEST[0] <= x < WEST[2] and WEST[1] <= z < WEST[3] and not any((PIECES / of / 'c' / f'{int((x + 4500) // 250)}_{int((z + 6750) // 250)}.bin').exists() for of in ('map', 'dytika'))
+def blank(x, z): return bare(x, z) or bool(CORNER) and CORNER[0] <= x < CORNER[2] and CORNER[1] <= z < CORNER[3] and (x + 4500) // 250 < FIRST[int((z - CORNER[1]) // 250)]
 phi = math.radians(LAT0)
 M_LAT = 111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)
 M_LON = 111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)
@@ -39,14 +46,15 @@ def middle(ring): return sum(ring[::2]) / len(ring[::2]), sum(ring[1::2]) / len(
 def beyond(ring):
     """Outside the map, but not far."""
     x, z = middle(ring)
-    return 0 < min(math.hypot(max(w - x, 0, x - e), max(n - z, 0, z - s)) for w, n, e, s in SHEETS) < RING
+    return blank(x, z) or 0 < min(math.hypot(max(w - x, 0, x - e), max(n - z, 0, z - s)) for w, n, e, s in (*SHEETS, *([CORNER] if CORNER else []), *([WEST] if WEST else []))) < RING
 def inside(ring):
     """In the centre, at its edge."""
     (x, z), (w, n, e, s) = middle(ring), SHEETS[0]
-    return min(x - w, e - x, z - n) >= 0 and z <= s and min(x - w, e - x, z - n) < RIM
+    west = 1e9 if (CORNER and CORNER[1] <= z <= CORNER[3]) or (WEST and WEST[1] <= z <= WEST[3]) else x - w # there it goes on
+    return min(x - w, e - x, z - n) >= 0 and z <= s and min(west, e - x, z - n) < RIM
 
 (cw, cn, ce, cs), (sw, sn, se, ss) = SHEETS[0], SHEETS[-1]
-if len(SHEETS) > 1: strips = [(cw - RING, cn - RING, ce + RING, cn), (cw - RING, cn, cw, sn), (sw - RING, sn - RING, cw, sn), (ce, cn, ce + RING, ss + RING), (sw - RING, sn, sw, ss + RING), (sw, ss, se, ss + RING)]
+if len(SHEETS) > 1: strips = [(cw - RING, cn - RING, ce + RING, cn), (min(cw, CORNER[0]) - RING, cn, cw, sn), (WEST[0] - RING, WEST[1] - RING, cw, WEST[3]), (sw - RING, sn - RING, cw, sn), (ce, cn, ce + RING, ss + RING), (sw - RING, sn, sw, ss + RING), (sw, ss, se, ss + RING)]
 else: strips = [(cw - RING, cn - RING, ce + RING, cn), (cw - RING, cn, cw, cs + RING), (ce, cn, ce + RING, cs + RING), (cw, cs, ce, cs + RING)]
 def gather(strips, wanted, name):
     found = {}

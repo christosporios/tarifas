@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
+import { CELL, CENTRE, DYTIKA, SOUTH, WEST } from '../../tools/geo.mjs';
 import { BRIM, ENDS, HALF, NET, brim, brimmed, ended, fold, place, settle, squares, unfold } from './hills-shape.js';
 
 const { points, sides } = unfold(Uint8Array.from(readFileSync(new URL('../cities/athens/hills/shape.bin', import.meta.url))).buffer), corners = (t, k) => [0, 1, 2].map((e) => [0, 1, 2].map((q) => points[t[k + e] * 3 + q]));
@@ -63,13 +63,16 @@ test('they lie under the ground that the city has of its own, and come out right
 });
 
 test('no ditch full of water runs along the edge of the city', () => {
-  const box = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], sheets = [CENTRE, SOUTH].map(box), has = (x, z) => sheets.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d), HIGH = 20;
-  const at = (k) => [points[k * 3], settle(points[k * 3], HIGH, points[k * 3 + 2], has, () => HIGH), points[k * 3 + 2]];
-  for (const t of sides) for (let k = 0; k < t.length; k += 3) {
-    const [a, b, c] = [t[k], t[k + 1], t[k + 2]].map(at);
-    if (Math.min(a[1], b[1], c[1]) > 0) continue;
-    // whatever of a triangle that goes deep is above the ground of the city lies outside it
-    for (let u = 0; u <= 8; u++) for (let v = 0; u + v <= 8; v++) { const p = [0, 1, 2].map((q) => (a[q] * (8 - u - v) + b[q] * u + c[q] * v) / 8); assert.ok(p[1] > 0 || has(p[0], p[2]), `${p.map(Math.round)}`); }
+  const box = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], HIGH = 20;
+  for (const more of [[], [SOUTH], [DYTIKA], [SOUTH, DYTIKA]]) { // whichever suburbs are there
+    const sheets = [CENTRE, WEST, ...more].map(box), has = (x, z) => sheets.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d);
+    const at = (k) => [points[k * 3], settle(points[k * 3], HIGH, points[k * 3 + 2], has, () => HIGH), points[k * 3 + 2]];
+    for (const t of sides) for (let k = 0; k < t.length; k += 3) {
+      const [a, b, c] = [t[k], t[k + 1], t[k + 2]].map(at);
+      if (Math.min(a[1], b[1], c[1]) > 0) continue;
+      // whatever of a triangle that goes deep is above the ground of the city lies outside it
+      for (let u = 0; u <= 8; u++) for (let v = 0; u + v <= 8; v++) { const p = [0, 1, 2].map((q) => (a[q] * (8 - u - v) + b[q] * u + c[q] * v) / 8); assert.ok(p[1] > 0 || has(p[0], p[2]), `${p.map(Math.round)} with ${more.length}`); }
+    }
   }
 });
 
@@ -81,12 +84,13 @@ test('where a street leaves the city there is flat ground for it, seen from abov
     assert.ok((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > -1.1 * BRIM); // but for a seam of a metre at each corner
     assert.ok(Math.min(a[2], b[2], c[2]) < 14250);
   }
-  assert.ok(there(CENTRE.x0 - 100, 0) && there(0, CENTRE.z0 - BRIM + 1) && !there(0, CENTRE.z0 - BRIM - 1) && there(0, 14300) && !there(-9000, 700));
+  assert.ok(there(WEST.x0 - 100, 0) && there(CENTRE.x0 - 100, -3000) && !there(WEST.x0 - 100, 700) && there(0, CENTRE.z0 - BRIM + 1) && !there(0, CENTRE.z0 - BRIM - 1) && there(0, 14300) && !there(-9000, 700));
   assert.ok(settle(0, 200, CENTRE.z0 - 200, () => false, () => 80, there) < 80); // the land stays under it
 });
 
 test('the map ends right behind the last houses of Nikaia, and half a kilometre outside the others', () => {
   const { x0, z0 } = CENTRE;
-  for (const [x, z] of [[0, 0], [-8600, 800], [-8600, SOUTH.z0 - 5], [x0 - 5, 300], [x0 - BRIM + 5, 0], [0, z0 - BRIM + 5], [0, 14300], [-11900, 5000]]) assert.ok(!ended(x, z), `${x}, ${z}`);
-  for (const [x, z] of [[-8600, SOUTH.z0 - 15], [-8780, -364], [x0 - BRIM - 5, 0], [0, z0 - BRIM - 5], [-12100, 5000]]) assert.ok(ended(x, z), `${x}, ${z}`);
+  for (const [x, z] of [[0, 0], [-8600, 800], [-8600, SOUTH.z0 - 5], [x0 - 5, 300], [x0 - BRIM + 5, -3000], [WEST.x0 + 5, 0], [WEST.x0 - BRIM + 5, 0], [0, z0 - BRIM + 5], [0, 14300], [-11900, 5000]]) assert.ok(!ended(x, z), `${x}, ${z}`);
+  for (const [x, z] of [[-9000, -3000], [DYTIKA.x0 - BRIM + 5, -3000], [-11300, SOUTH.z0 + 5]]) assert.ok(!ended(x, z), `${x}, ${z}`); // the western suburbs
+  for (const [x, z] of [[DYTIKA.x0 - BRIM - 5, -3000], [0, z0 - BRIM - 5], [-12100, 5000]]) assert.ok(ended(x, z), `${x}, ${z}`);
 });

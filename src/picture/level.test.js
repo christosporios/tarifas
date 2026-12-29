@@ -69,7 +69,7 @@ test('every machine begins with all of it, and goes without what it lost its gra
     const old = (search) => opens(search, { userAgent: 'CPU iPhone OS 26_6 like Mac OS X CriOS/159.0' });
     p = await old();
     assert.deepEqual([p.without, p.earn()], [['plates', 'hands'], 'plates']);
-    p = await old();
+    later(1 / 24), p = await old(); // an hour later: within one millisecond neither of the two would have come last
     assert.deepEqual([p.without, p.earn()], [['hands'], 'hands']);
     p = await old();
     assert.deepEqual([p.without, p.earn(), p.shed(true)], [[], undefined, 'hands'], 'the one that came last is to blame');

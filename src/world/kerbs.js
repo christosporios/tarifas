@@ -9,6 +9,7 @@ const SETS = 0.95; // so many of the places that this leaves have one
 const END = 7.6; // metres to the next parked car: if there is none, this one is the last of its row. That is where the bins are, near the corner, more often than not
 export const WIDE = 1.44; // metres from one bin to the next
 const OUT = 0.6; // metres from the kerb to their middle: no further out than the car that they stand in for
+const ISLAND = 8; // metres: no pavement with houses is so narrow that the next road begins there
 const TIDY = 24; // metres from a set within which nobody needs the smaller ones up on the pavement
 export const GIRTH = 0.95; // as `girth` in chunk.worker.js: how much of the road one takes for whoever drives
 
@@ -36,6 +37,12 @@ function nearest(list, x, z, most) {
 }
 /** Does the kerb go on straight for 2.1 m to both sides of what `nearest` found? It is laid of short stones. */
 const straight = (all, [s, u]) => [-2.1, 2.1].every((t) => { const o = nearest(all, s.ax + s.dx * (u + t), s.az + s.dz * (u + t), 0.15); return o && o[0].dx * s.dx + o[0].dz * s.dz > 0.98; });
+/** Is there road again within ISLAND metres behind the kerb, u metres along the stone s? What lies between is an island in the road, and nobody carries rubbish there. */
+const island = (all, s, u) => all.some((o) => {
+  if (o.nx * s.nx + o.nz * s.nz > -0.6) return false;
+  const [w, v] = beside(o, s.ax + s.dx * u, s.az + s.dz * u); // v below 0: we are behind that one
+  return w > -1 && w < o.l + 1 && v < 0 && v > -ISLAND;
+});
 /** How far x, z is from the line from a to b. */
 const off = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
 
@@ -52,6 +59,7 @@ export function settle(c, shut = NONE, known = null) {
     if (S[k + 3] >= PARKED || shut.some(([, , ...l]) => off(c.ox + x, c.oz + z, ...l) < 28)) continue;
     const at = nearest(all, x, z, 1.6);
     if (!at || at[2] < 0 || Math.abs(at[0].dx * sn - at[0].dz * cs) > 0.12 || !straight(all, at)) continue; // it is not at a straight kerb
+    if (island(all, at[0], at[1])) continue;
     let front = false, rear = false;
     for (let o = 0; o < S.length; o += 4) {
       const u = (S[o] * Q - x) * cs + (S[o + 1] * Q - z) * sn, v = (S[o + 1] * Q - z) * cs - (S[o] * Q - x) * sn;
@@ -86,7 +94,7 @@ function real(c, bins, places, gone, all) {
   const things = [c.s.stuff, c.s.trees, c.s.lamps].filter(Boolean), taken = c.bins, free = (x, z) => taken.every(([X, Z]) => Math.hypot(X - x, Z - z) > WIDE - 0.05);
   for (const [bx, bz, look] of bins) {
     const p = places.map((p) => [Math.hypot(p.x - bx, p.z - bz), p]).filter(([d]) => d < REACH).sort((a, b) => a[0] - b[0])[0]?.[1], hit = p ? p.at : nearest(all, bx, bz, 5);
-    if (!hit) continue;
+    if (!hit || (!p && island(all, hit[0], hit[1]))) continue;
     const s = hit[0], want = (bx - s.ax) * s.dx + (bz - s.az) * s.dz, dice = (j) => rnd(Math.round((c.ox + bx) * 4), Math.round((c.oz + bz) * 4), 340 + j);
     // in the place of the car as near as may be to where it really stands
     const middle = p ? p.at[1] : want, most = p ? SPAN / 2 - ROOM / 2 : 3;

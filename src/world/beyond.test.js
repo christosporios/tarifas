@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
+import { CELL, CENTRE, DYTIKA, SOUTH, WEST } from '../../tools/geo.mjs';
 import { land } from '../../tools/beyond.mjs';
 import { round } from '../../tools/pieces.mjs';
+import { drawn } from '../../tools/dytika.mjs';
 import { Far } from './far.js';
 
 const read = (f) => readFileSync(new URL(f, import.meta.url)), raw = read('../cities/athens/beyond.bin'), all = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), squares = JSON.parse(read('../cities/athens/beyond.json'));
@@ -15,7 +16,7 @@ test('each stands outside the map, or just inside its edge, and on the ground', 
   let at = 0, wrong = 0;
   for (const [, x0, z0, n] of squares) for (const end = at + n * 8; at < end; at += 8) {
     const x = (all[at] + x0) / 5, z = (all[at + 1] + z0) / 5, [w, d, turn, , low] = all.subarray(at + 2, at + 7), c = Math.cos(turn / 1000), s = Math.sin(turn / 1000);
-    assert.ok((!inside(CENTRE, x, z) && !inside(SOUTH, x, z)) || Math.min(x - CENTRE.x0, z - CENTRE.z0, CENTRE.x0 + (CENTRE.nx - 1) * CELL - x) < 300, `${x} ${z}`);
+    assert.ok((![CENTRE, SOUTH].some((s) => inside(s, x, z)) && !([WEST, DYTIKA].some((s) => inside(s, x, z)) && drawn(x, z))) || Math.min(x - CENTRE.x0, z - CENTRE.z0, CENTRE.x0 + (CENTRE.nx - 1) * CELL - x) < 300, `${x} ${z}`);
     const under = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => H(x + (p * w * c - q * d * s) / 20, z + (p * w * s + q * d * c) / 20)));
     if (Math.abs(under - low / 10) > 0.6) wrong++;
   }

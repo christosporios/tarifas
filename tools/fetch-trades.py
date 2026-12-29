@@ -7,7 +7,7 @@ from overture import rows
 
 CITY = os.environ.get('CITY_ID') or 'athens'
 # the same place and scale as in geo.mjs, and what the map covers: west, north, east, south in metres
-LAT0, LON0, (WEST, NORTH, EAST, SOUTH) = dict(athens=(37.9755, 23.7348, (-11600, -6850, 5350, 14350)), thessaloniki=(40.6325, 22.9407, (-5350, -6850, 8600, 13850)))[CITY]
+LAT0, LON0, (WEST, NORTH, EAST, SOUTH) = dict(athens=(37.9755, 23.7348, (-11600, -6850, 5350, 14350)), thessaloniki=(40.6325, 22.9407, (-5350, -6850, 8600, 13850)), patra=(38.24625, 21.73508, (-3350, -10350, 6350, 5100)))[CITY]
 phi = math.radians(LAT0)
 M_LAT = 111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)
 M_LON = 111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)

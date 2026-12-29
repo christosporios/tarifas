@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { atOnce, inSteps } from '../breathe.js';
 import { Quad } from '../picture/quad.js';
 import { once } from './free.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, SOUTH } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, makeHeight, sheet, SOUTH, WEST, DYTIKA, dytika } from '../../tools/geo.mjs';
 
 const N = 160, STEP = 2; // points across, metres between them
 const LENT = 0.03; // the weight of a point inside a house, beside one in the street that has 1
@@ -68,6 +68,16 @@ export class Ambient {
     this.south.g.dispose();
     this.south = null;
   }
+  /** The same of the western suburbs. */
+  async joinWest(grid) {
+    this.west = await inSteps(this.ground(grid, DYTIKA));
+  }
+  partWest() {
+    if (!this.west) return;
+    this.stand(this.centre);
+    this.west.g.dispose();
+    this.west = null;
+  }
   stand(on) {
     (this.tGround.value = on.g), (this.uGround.value = on.box);
   }
@@ -77,7 +87,9 @@ export class Ambient {
     this.r = renderer;
     this.sky = sky;
     this.H = H;
-    this.centre = atOnce(this.ground(grid, CENTRE));
+    // with what was added to it in the west, or a shadow there would fall on the ground of its edge
+    const all = WEST ? sheet([WEST.i0, CENTRE.j0, CENTRE.ni - WEST.i0, CENTRE.nj]) : CENTRE, at = WEST && makeHeight(grid);
+    this.centre = atOnce(this.ground(WEST ? Float32Array.from({ length: all.nx * all.nz }, (_, k) => at(all.x0 + (k % all.nx) * CELL, all.z0 + Math.floor(k / all.nx) * CELL)) : grid, all));
     (this.tGround = {}), (this.uGround = {});
     this.stand(this.centre);
     const common = { tCity: { value: this.tCity }, tGround: this.tGround, uGround: this.uGround, tShade: { value: this.shade.texture }, uSunDir: { value: this.sun } };
@@ -236,7 +248,7 @@ export class Ambient {
     if (!this.r) return;
     const s = this.sky, l = s.csm.lights[0], U = this.quad.material.uniforms;
     if (this.slice < 0) {
-      if (this.south) this.stand(z > 2550 || (x < -3800 && z > 1100) ? this.south : this.centre); // where both have heights they are the same
+      if (this.south || this.west) this.stand(this.south && (z > 2550 || (x < -3800 && z > 1100)) ? this.south : this.west && dytika(x + 150, z) ? this.west : this.centre); // where both have heights they are the same
       const lit = l.intensity * (l.color.r + l.color.g + l.color.b);
       const built = this.wait > 0 ? (this.wait--, false) : this.compose(x, z);
       if (built) this.wait = 6;

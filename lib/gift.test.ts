@@ -4,8 +4,8 @@ import { fresh } from './fresh';
 
 // a database of its own, in memory
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'for the tests' });
-const { sql } = await import('drizzle-orm'), { db, rows } = await import('./db'), { gift, riders } = await import('./gift'), { held } = await import('./hours'), { settle } = await import('./settings'), { owned } = await import('./codes');
-const { addresses, passes, players, rides, sessions } = await import('../db/schema');
+const { sql } = await import('drizzle-orm'), { db, rows } = await import('./db'), { gift, hand, riders, told, untold } = await import('./gift'), { held } = await import('./hours'), { settle } = await import('./settings'), { owned } = await import('./codes');
+const { addresses, moves, passes, players, rides, sessions } = await import('../db/schema');
 let last = 0;
 const id = () => `00000000-0000-4000-8000-${String(++last).padStart(12, '0')}`;
 type How = { voice?: string; city?: string; secs?: number; km?: number; outcome?: string; ago?: number };
@@ -94,4 +94,35 @@ test('the panel says how many there were, apart from all other passes', async ()
   assert.deepEqual([then.bought - was.bought, then.cents - was.cents], [1, 600]);
   await rows(sql`update passes set refunded_at = now() where id in ('after', 'again')`);
   assert.equal((await riders(7)).bought, was.bought, 'it went back');
+});
+test('an admin gives one player a pass, which is good at once and is no sale, and they are told once', async () => {
+  const who = await driver(), other = await driver(), until = await hand(who, 168);
+  assert.ok(typeof until === 'number' && Math.abs(until - Date.now() - 168 * 3600e3) < 60e3);
+  assert.deepEqual((await of(who)).map(({ kind, cents, hours }) => [kind, cents, hours]), [['gift', 0, 168]]);
+  const has = await held(who);
+  assert.deepEqual([has?.until, has?.free, has?.pots.length], [until, true, 1]);
+  assert.deepEqual([await untold(who), await untold(other)], [true, false]);
+  assert.equal((await owned(who))[0].untold, true);
+  await told(other), assert.equal(await untold(who), true, 'not by somebody else');
+  await told(who), assert.deepEqual([await untold(who), (await owned(who))[0].untold], [false, false]);
+});
+test('it touches nothing that somebody has, and two at once make one', async () => {
+  const who = await driver(), until = new Date(Date.now() + 3600e3);
+  await (await db()).insert(passes).values({ id: 'bought', kind: 'paid', hours: 24, playerId: who, until, cents: 300 });
+  assert.equal(await hand(who, 168), 'has');
+  assert.deepEqual((await rows<{ id: string; until: string }>(sql`select id, until from passes where player_id = ${who}::uuid`)).map((p) => [p.id, +new Date(p.until)]), [['bought', +until]]);
+  const two = await driver(), is = await Promise.all([hand(two, 24), hand(two, 24)]);
+  assert.deepEqual([is.filter((i) => i === 'has').length, (await of(two)).length], [1, 1]);
+});
+test('nobody is told of one that was taken back or is over, nor given one while they are kept out or have gone to another device', async () => {
+  const who = await driver();
+  await hand(who, 24);
+  await rows(sql`update passes set refunded_at = now() where player_id = ${who}::uuid`);
+  assert.equal(await untold(who), false);
+  await rows(sql`update passes set refunded_at = null, until = now() - interval '1 minute' where player_id = ${who}::uuid`);
+  assert.equal(await untold(who), false);
+  const out = await driver(), moved = await driver();
+  await settle({ banned: { [out]: Date.now() + 3600e3 } });
+  await (await db()).insert(moves).values({ hash: 'x', from: moved, to: id(), usedAt: new Date(), until: new Date() } as never);
+  assert.deepEqual([await hand(out, 24), await hand(moved, 24), (await of(out)).length], ['banned', 'gone', 0]);
 });

@@ -4,7 +4,7 @@ import { built, cityOf, onAir, type OnAir } from '@/lib/city';
 import { aired, daily, KEPT, radioAdverts, type RadioAd } from '@/lib/radio';
 import { brief } from '@/src/game/onair.js';
 import { settled } from '@/lib/settings';
-import { SIGNS } from '@/src/cities/signs.js';
+import { SIGNS, mapOf } from '@/src/cities/signs.js';
 import { dropRadio } from '../../actions';
 import { Fresh } from '../city/forms';
 import { Head } from '../head';
@@ -46,7 +46,7 @@ const Item = ({ a, towns }: { a: RadioAd; towns: Towns }) => (
 export default async function Page() {
   await requireReader();
   const ids = built(), [all, last, days, airs, { breaks }] = await Promise.all([radioAdverts(), aired(), daily(), Promise.all(ids.map(onAir)), settled()]), on = all.filter((a) => a.on), name = (id: string) => all.find((a) => a.id === id)?.name;
-  const towns = ids.map((id) => ({ id, is: SIGNS[id].is })), long = ids.map((id) => Math.round(on.reduce((n, a) => n + (a.city && a.city !== id ? 0 : a.secs + 0.5), 0))), [least, most] = [Math.min(...long), Math.max(...long)]; // the break of each city
+  const towns = ids.map((id) => ({ id, is: SIGNS[id].is })), long = ids.map((id) => Math.round(on.reduce((n, a) => n + (a.city && a.city !== id && a.city !== mapOf(id) ? 0 : a.secs + 0.5), 0))), [least, most] = [Math.min(...long), Math.max(...long)]; // the break of each city
   return (
     <>
       <Head title="Περιεχόμενο" />

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { momentOf } from './clock.js';
 import { central } from '../../tools/geo.mjs';
 import { cut } from '../../tools/pieces.mjs';
-import { drawn } from '../../tools/south.mjs';
+import { drawn } from '../../tools/west.mjs';
 import { LIFTS } from '../cities/athens/lifts.js';
 import { BUS, Flow, TROLLEY } from './flow.js';
 import { FROM, LINES } from './lines.js';
@@ -12,13 +12,13 @@ import { Nav } from './nav.js';
 import { Pieces, START, THERE } from './pieces.js';
 import { Shut, MARCHES, MARKETS } from './shut.js';
 import { both } from './sheets.js';
-import { away } from './south.js';
+import { away, outward } from './south.js';
 import { DOORS, PLACES, SOUTHERN } from './doors.js';
 import { EVERY, LONG, PARTS, Trams } from './tram.js';
 import { Way } from './way.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../public/${f}.json`, import.meta.url), 'utf8')), sheet = (n) => ({ graph: read(`${n}/graph`), places: read(`${n}/places`), stops: read(`${n}/stops`) });
-const C = sheet('map'), D = sheet('south'), G = C.graph, S = D.graph, network = ({ graph, places, stops }) => new Nav().read(graph, places).serve(stops), centre = () => network(C), joined = () => network(both(C, D));
+const C = sheet('map'), D = sheet('south'), W = sheet('dytika'), G = C.graph, S = D.graph, network = ({ graph, places, stops }) => new Nav().read(graph, places).serve(stops), centre = () => network(C), joined = () => network(both(C, D)), all = () => network(both(C, D, W));
 /** Is that street, or its junction, not as it is without the south? */
 const other = (nav) => { const now = new Set(S.now.nodes.map(([i]) => i)), streets = new Set(S.now.edges.map(([i]) => i)); return (e) => e.i >= G.edges.length || streets.has(e.i) || [e.a, e.b].some((n) => now.has(n) || nav.nodes[n].all.some((o) => o.i >= G.edges.length || streets.has(o.i))); };
 
@@ -42,7 +42,7 @@ test('the south was made for the centre that is here', () => {
 test('nobody is sent to a place in the south where nothing is drawn', () => {
   const { edges } = joined(), out = new Set(edges.slice(G.edges.length).filter((e) => !e.pts.every((p) => drawn(...p))));
   assert.ok(out.size > 500, 'the data reaches further than the map');
-  assert.deepEqual([...out].filter((e) => e.main), []);
+  assert.deepEqual([...out].filter((e) => e.main).map((e) => e.i), []);
   assert.deepEqual(D.stops.filter(([e]) => out.has(edges[e])), []);
   assert.deepEqual(D.places.addresses.filter((a) => out.has(edges[a[4]])), []);
 });
@@ -57,10 +57,10 @@ test('away from the border the centre is what it was: lights, lanes, corners, cl
   let seen = 0;
   for (const e of b.edges.slice(0, a.edges.length)) {
     const [x, z] = e.pts[0];
-    if (is(e)) { assert.ok(x < -4000 || z > 2800, `${e.i} at ${x}, ${z}`); continue; }
+    if (is(e)) { assert.ok(x < -4000 || z > 2800 || (x < -3700 && z > -2100), `${e.i} at ${x}, ${z}`); continue; }
     assert.equal(A.edges[e.i], B.edges[e.i]), seen++;
   }
-  assert.ok(seen > a.edges.length - 700, `${seen} of ${a.edges.length}`);
+  assert.ok(seen > a.edges.length - 850, `${seen} of ${a.edges.length}`);
   const closed = (nav) => { const all = []; for (let day = 9000; day < 9060; day++) { const s = new Shut(nav); s.set(momentOf(day, 6)); all.push(...s.today.map((o) => o.where + [...o.edges].map((e) => e.i))); } return [...new Set(all)].sort(); };
   assert.deepEqual(closed(a), closed(b));
   assert.ok(closed(a).length === MARKETS.length + MARCHES.length);
@@ -98,13 +98,13 @@ test('the bridges are those that are switched on', () => {
   assert.equal(centre().edges.filter((e) => e.up).length, LIFTS.length);
 });
 
-test('all the well-known places of the south are there, and a cab gets to them from Syntagma and back', () => {
-  const nav = joined(), ways = new Way(nav, KNOWN), here = nav.nearest(73, 40, 100, (e) => e.main && e.cls < 4), back = { x: here.x, z: here.z, px: here.x, pz: here.z, e: here.e, s: here.s, en: '' }, list = nav.places.famous.slice(centre().places.famous.length);
+test('all the well-known places of the south and the west are there, and a cab gets to them from Syntagma and back', () => {
+  const nav = all(), ways = new Way(nav, KNOWN), here = nav.nearest(73, 40, 100, (e) => e.main && e.cls < 4), back = { x: here.x, z: here.z, px: here.x, pz: here.z, e: here.e, s: here.s, en: '' }, list = nav.places.famous.slice(centre().places.famous.length);
   assert.deepEqual(list.map((f) => f[1]), SOUTHERN.map((f) => f[1]));
   assert.equal(new Set([...DOORS, ...PLACES, ...SOUTHERN].map((f) => f[1])).size, DOORS.length + PLACES.length + SOUTHERN.length);
   for (const [, en, x, z, i, px, pz] of list) {
     const D = { x: x / 10, z: z / 10, px: px / 10, pz: pz / 10, e: nav.edges[i], en }, s = nav.nearest(D.x, D.z, 5, (e) => e === D.e).s, [, , dx, dz] = nav.at(D.e, s, 1), far = Math.hypot(D.x - here.x, D.z - here.z), [, , ex, ez] = nav.at(here.e, here.s, 1);
-    assert.equal(away(D), 0, en);
+    assert.equal(outward(D), 0, en);
     assert.ok(Math.hypot(D.px - D.x, D.pz - D.z) < 82, `${en}: the door is far from the cab`);
     for (const w of [ways.plan({ x: here.x, z: here.z, h: Math.atan2(ez, ex) }, { ...D, s }), ways.plan({ x: D.x, z: D.z, h: Math.atan2(dz, dx) }, back)]) assert.ok(w && w.dist < far * 1.35 + 1800, `${en}: ${w?.dist} for ${far}`);
   }

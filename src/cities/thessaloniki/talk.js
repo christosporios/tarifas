@@ -368,4 +368,67 @@ const towns = {
   'Μενεμένης': ['Μενεμένη', 'στη Μενεμένη', 'Menemeni'], 'Ευόσμου': ['Εύοσμος', 'στον Εύοσμο', 'Evosmos'], 'Ελευθερίου - Κορδελιού': ['Κορδελιό', 'στο Κορδελιό', 'Kordelio'],
 };
 
-export default { swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };
+/** What came later, and is recorded by the server: as `MORE` in src/game/more.js, for this city alone. dialect: as above, of the lines there. */
+const more = {
+  dialect: {
+    'Μου ζήτησαν βεβαίωση ότι ζω. Εμένα, αυτοπροσώπως. Πού τη βγάζουν;': 'Με ζήτησαν βεβαίωση ότι ζω. Εμένα, αυτοπροσώπως. Πού τη βγάζουν;',
+    'Πώς καταλαβαίνει κανείς ότι του λένε ψέματα; Εσείς θα το ’χετε σπουδάσει.': 'Πώς καταλαβαίνει κανείς ότι τον λένε ψέματα; Εσείς θα το ’χετε σπουδάσει.',
+    'Μου έστειλε «οκ», με τελεία. Τι εννοεί;': 'Με έστειλε «οκ», με τελεία. Τι εννοεί;',
+    'Ευχαριστώ. Μέχρι τώρα μου ευχήθηκε μόνο η τράπεζα.': 'Ευχαριστώ. Μέχρι τώρα με ευχήθηκε μόνο η τράπεζα.',
+    'Πάω για κούρεμα. Πείτε μου αλήθεια, να τα κόψω;': 'Πάω για κούρεμα. Πείτε με αλήθεια, να τα κόψω;',
+    'Τότε κλείνω τα μάτια. Πείτε μου όταν φτάσουμε.': 'Τότε κλείνω τα μάτια. Πείτε με όταν φτάσουμε.',
+    'Χθες μου διόρθωσε την ορθογραφία.': 'Χθες με διόρθωσε την ορθογραφία.',
+    'Ο κλειδαράς μού έστειλε κάρτα για τη γιορτή μου.': 'Ο κλειδαράς με έστειλε κάρτα για τη γιορτή μου.',
+    'Η γιαγιά τού έβαλε κοτόπουλο, να μην πεινάσει.': 'Η γιαγιά τον έβαλε κοτόπουλο, να μην πεινάσει.',
+    'Ένας καθηγητής μου έλεγε ότι θα καταλήξω σε ταξί.': 'Ένας καθηγητής με έλεγε ότι θα καταλήξω σε ταξί.',
+    'Μη μου μιλήσετε ακόμα, δεν ήπια καφέ.': 'Μη με μιλήσετε ακόμα, δεν ήπια καφέ.',
+    'Τα εγγόνια μού έβαλαν ίντερνετ. Από τότε δεν έρχονται.': 'Τα εγγόνια με έβαλαν ίντερνετ. Από τότε δεν έρχονται.',
+    'Μου στέλνουν καρδούλες.': 'Με στέλνουν καρδούλες.',
+  },
+  openers: [
+    { id: 'th-modiano', el: 'Μπήκα στο Μοδιάνο για ελιές και βγήκα με κρασί. Πώς το κάνουν;', en: 'I went into the Modiano market for olives and came out with wine. How do they do it?', go: ['Έχει ρεύμα εκεί μέσα. Σε τραβάει προς…', 'There is a current in there. It pulls you towards…'] },
+    { id: 'th-otetower', el: 'Ο Πύργος του ΟΤΕ γυρνάει ή γυρνάμε εμείς;', en: 'Does the OTE Tower turn, or is it us?', go: ['Εμείς. Το κατάλαβε ένας σερβιτόρος, όταν…', 'It is us. A waiter worked it out, when…'] },
+    { id: 'th-cousin', el: 'Όπου και να πάω εδώ, όλοι ξέρουν τον ξάδερφό μου. Πώς γίνεται;', en: 'Wherever I go here, everybody knows my cousin. How can that be?', go: ['Τον ψηλό; Τον είχα χθες μέσα και…', 'The tall one? I drove him yesterday and…'] },
+    { id: 'th-tomorrow', el: '«Αύριο», με είπε ο υδραυλικός. Τον Οκτώβριο. Το «αύριο» εδώ πότε είναι;', en: '"Tomorrow", the plumber told me. In October. When is "tomorrow" here?', go: ['Υπάρχει επίσημος ορισμός. Τον έχουν στο Δημαρχείο και λέει…', 'There is an official definition. They keep it at the town hall, and it says…'] },
+    { id: 'th-boats', el: 'Τα καραβάκια για την Περαία τον χειμώνα πού πάνε;', en: 'Where do the little boats to Peraia go in winter?', go: ['Μέχρι τη μέση. Εκεί δένουν και παίζουν…', 'Halfway. They tie up there and play…'] },
+    { id: 'th-sykies', el: 'Στις Συκιές όλοι οι δρόμοι ανεβαίνουν. Πώς γυρνάει ο κόσμος;', en: 'In Sykies every street goes up. How do people get back?', go: ['Δεν γυρνάει. Γι’ αυτό είναι τόσοι εκεί πάνω. Μόνο ένας…', 'They do not. That is why there are so many up there. Only one man…'] },
+    { id: 'th-degrees', el: 'Στο Πανόραμα έχει πάντα τρεις βαθμούς λιγότερο. Πού πάνε οι τρεις βαθμοί;', en: 'It is always three degrees colder in Panorama. Where do the three degrees go?', go: ['Τους κατεβάζουν το βράδυ, με ένα φορτηγάκι, στο…', 'They bring them down at night, in a van, to…'] },
+    { id: 'th-loststreet', el: 'Στην Άνω Πόλη βρήκα έναν δρόμο, και την άλλη μέρα δεν ήταν εκεί.', en: 'I found a street in the Upper Town, and the next day it was not there.', go: ['Τον έχω ψάξει κι εγώ. Βγαίνει μόνο όταν…', 'I have looked for it too. It only comes out when…'] },
+    { id: 'th-koulouri', el: 'Το κουλούρι Θεσσαλονίκης εδώ πώς το λένε;', en: 'What do they call a Thessaloniki koulouri here?', go: ['Κουλούρι. Αλλά στα χαρτιά, στο Δημαρχείο, γράφει…', 'A koulouri. But on paper, at the town hall, it says…'] },
+    { id: 'th-kamara', el: 'Αυτοί στην Καμάρα περιμένουν κάποιον ή μένουν εκεί;', en: 'Those people at Kamara, are they waiting for somebody or do they live there?', go: ['Ο ένας είναι από το ’98. Έδωσε ραντεβού με…', 'One of them has been there since ’98. He had a date with…'] },
+    { id: 'th-ships', el: 'Τα πλοία στον Θερμαϊκό στέκονται μέρες ακίνητα. Τι περιμένουν;', en: 'The ships in the gulf lie still for days. What are they waiting for?', go: ['Μπουγάτσα. Στέλνουν μια βάρκα κάθε…', 'Bougatsa. They send a boat every…'] },
+    { id: 'th-flowers', el: 'Στα Λουλουδάδικα τι έχουν πίσω από τα λουλούδια;', en: 'What do they keep behind the flowers at the flower market?', go: ['Τα καλά λουλούδια. Τα μπροστά είναι…', 'The good flowers. The ones in front are…'] },
+    { id: 'th-tuesday', el: 'Τρίτη πρωί, και οι καφετέριες στην παραλία γεμάτες. Δεν δουλεύει κανείς;', en: 'Tuesday morning, and the cafés on the seafront are full. Does nobody work?', go: ['Δουλεύουν. Αυτή είναι η δουλειά, και πληρώνει…', 'They do. This is the work, and it is paid by…'] },
+  ],
+  openersEn: [
+    { id: 'th-e-sea', en: 'Why does every street here end in the sea?', el: 'Γιατί κάθε δρόμος εδώ καταλήγει στη θάλασσα;', go: ['Παλιά συνέχιζαν. Και μια νύχτα…', 'They used to go on. Then one night…'] },
+    { id: 'th-e-second', en: 'They told me this is the second city. Second to what?', el: 'Μου είπαν ότι αυτή είναι η δεύτερη πόλη. Δεύτερη μετά από ποια;', go: ['Προσοχή. Ο τελευταίος που το ρώτησε…', 'Careful. The last one who asked that…'] },
+    { id: 'th-e-coffee', en: 'I ordered a coffee. It came with cake, water and questions about my parents.', el: 'Παρήγγειλα έναν καφέ. Ήρθε με κέικ, νερό και ερωτήσεις για τους γονείς μου.', go: ['Αυτός είναι ο μικρός. Ο μεγάλος έρχεται με…', 'That is the small one. The large one comes with…'] },
+  ],
+  talks: [
+    { id: 'th-fiveminutes', say: [['«Έλα για έναν καφέ», με είπαν, «πέντε λεπτά».', '"Come for a coffee", they told me, "five minutes".'], ['Ήταν Τρίτη.', 'That was on Tuesday.']] },
+    { id: 'th-seaview', say: [['Πήρα διαμέρισμα με θέα θάλασσα.', 'I bought a flat with a view of the sea.'], ['Την είδα μία φορά, όταν μάζεψε ο απέναντι την τέντα.', 'I saw it once, when they rolled up the awning across the street.']] },
+    { id: 'th-tsoureki', say: [['Η γιαγιά με έδωσε τσουρέκι για τον δρόμο.', 'Grandma gave me a sweet loaf for the journey.']], ask: [
+      [['Μακριά πάτε;', 'Are you going far?'], [['Τούμπα. Αλλά δεν ξέρεις ποτέ.', 'Toumba. But you never know.']], 1],
+      [['Μυρίζει ωραία.', 'It smells good.'], [['Πάρτε. Έχει άλλα τέσσερα στην τσάντα.', 'Have some. There are four more in the bag.']], 1]] },
+    { id: 'th-hundredsteps', say: [['Μένω στην Άνω Πόλη. Εκατό σκαλιά.', 'I live in the Upper Town. A hundred steps.'], ['Ό,τι ξεχάσω από τα ψώνια, το ξεχνάω.', 'Whatever I forget at the shops stays forgotten.']] },
+    { id: 'th-germany', say: [['Δύο χρόνια έλειψα στη Γερμανία.', 'I was away in Germany for two years.']], ask: [
+      [['Τι σας έλειψε;', 'What did you miss?'], [['Η φασαρία. Εκεί ακούς τη σκέψη σου, και δεν λέει τίποτα.', 'The noise. Over there you can hear yourself think, and there is nothing to hear.']], 1],
+      [['Καλώς ήρθατε!', 'Welcome back!'], [['Ευχαριστώ. Με κέρασαν ήδη τρεις καφέδες. Τρέμω.', 'Thank you. I have been treated to three coffees already. I am shaking.']], 1]] },
+    { id: 'th-slowly', say: [['Οι Αθηναίοι λένε ότι μιλάμε αργά.', 'Athenians say that we talk slowly.'], ['…Το σκέφτομαι από το πρωί.', "…I've been thinking about it since this morning."]] },
+    { id: 'th-shifts', say: [['Έχουμε εξοχικό στη Χαλκιδική. Τον Αύγουστο είμαστε δεκαεννιά.', 'We have a summer house in Halkidiki. In August there are nineteen of us.'], ['Κοιμόμαστε με βάρδιες.', 'We sleep in shifts.']] },
+    { id: 'th-walking', say: [['Ο γιατρός με είπε να περπατάω. Κάνω όλη την παραλία, Πύργο με Μέγαρο.', 'The doctor told me to walk. I do the whole seafront, from the Tower to the Concert Hall.'], ['Με τρεις στάσεις για καφέ.', 'With three stops for coffee.']] },
+    { id: 'th-oncall', when: 'night', say: [['Το πατσατζίδικο στο σπίτι μας το λέμε «εφημερία».', 'In our family we call the tripe soup place "the emergency ward".'], ['Στις πέντε το πρωί όλο και κάποιον θα βρεις.', 'At five in the morning there is always somebody in.']] },
+    { id: 'th-trousers', near: ['the White Tower', 300], say: [['Φωτογραφία με τον Πύργο έχει όλο το σόι. Στην ίδια θέση, εκατό χρόνια.', 'The whole family has a picture with the Tower. In the same spot, for a hundred years.'], ['Μόνο τα παντελόνια αλλάζουν.', 'Only the trousers change.']] },
+    { id: 'th-pigeons', near: ['Aristotelous Square', 260], say: [['Στην Αριστοτέλους τα περιστέρια με γνωρίζουν.', 'The pigeons in Aristotelous Square know me.'], ['Μία φορά έφαγα κουλούρι. Το 2014.', 'I ate a koulouri there once. In 2014.']] },
+    { id: 'th-table', near: ['Ladadika', 260], say: [['Εδώ χόρεψα κάποτε πάνω σε τραπέζι.', 'I once danced on a table here.'], ['Το τραπέζι το έχουν βγάλει. Για το καλό του.', 'They have retired the table. For its own good.']] },
+    { id: 'th-peraia', near: ['the port', 420], say: [['Από μικρή ηλικία έβλεπα εδώ τα καράβια και ήθελα να φύγω.', 'Ever since I was little I watched the ships here and wanted to leave.'], ['Έφτασα μέχρι την Περαία. Ωραία ήταν.', 'I got as far as Peraia. It was nice.']] },
+    { id: 'th-card', near: ['Tsimiski', 200], say: [['Κατέβηκα στην Τσιμισκή μόνο για μια βόλτα.', 'I went down to Tsimiski just for a walk.'], ['Η κάρτα μου ακόμα αναρρώνει.', 'My card is still recovering.']] },
+  ],
+  tourist: [
+    { id: 'th-t-directions', say: [['Ρώτησα για τον δρόμο και μου έδωσαν μια βόλτα, έναν καφέ και ένα τηλέφωνο.', 'I asked for directions and got a walk, a coffee and a phone number.'], ['Ακόμα δεν ξέρω πού είναι το μουσείο.', "I still don't know where the museum is."]] },
+    { id: 'th-t-bougatsa', say: [['Έφαγα μπουγάτσα για πρωινό. Κάποιος μου είπε ότι την παρήγγειλα λάθος και μου πήρε άλλη μία.', "I had bougatsa for breakfast. A man told me I'd ordered it wrong and bought me another one."]] },
+  ],
+};
+
+export default { swap, dialect, prompt, people, dealers, openers, openersEn, talks, tourist, more, hers, remarks, ranks, shouts, wares, admired, causes, snack, police, walls, shops, posters, radio, places, sights, towns };

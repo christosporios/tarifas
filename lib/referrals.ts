@@ -3,7 +3,7 @@
 import { sql } from 'drizzle-orm';
 import { rows } from './db';
 import type { Why } from './friends';
-import { answer } from './money';
+import { OURS, answer } from './money';
 import { period } from './period';
 
 /** By what the codes can stand in order. */
@@ -23,7 +23,7 @@ const FRIENDS = sql`(
       max(seen_at) as last, (array_agg(city order by started_at) filter (where ${SINCE}))[1] as city, (array_agg(touch order by started_at) filter (where ${SINCE}))[1] as touch
     from sessions s where player_id = i.player_id) s on true
   left join lateral (select count(*)::int as rides from rides where player_id = i.player_id and outcome = 'paid') r on true
-  left join lateral (select coalesce(sum(cents), 0)::int as cents from passes where player_id = i.player_id and kind = 'paid' and refunded_at is null and created_at > i.at) p on true
+  left join lateral (select coalesce(sum(${OURS}), 0)::int as cents from passes where player_id = i.player_id and kind = 'paid' and refunded_at is null and created_at > i.at) p on true
   where s.shifts > 0 or i.counted_at is not null)`;
 const ms = (t: ReturnType<typeof sql>) => sql`(extract(epoch from ${t}) * 1000)::float8`;
 /** Answers of passengers on the pass p. */
@@ -59,7 +59,7 @@ export async function worth(days: number): Promise<{ cost: number; bought: numbe
   const { inside } = period(days), [[{ said }], [paid], each] = await Promise.all([
     rows<{ said: number }>(sql`select coalesce(sum(${SAID}), 0)::int as said from passes p where kind = 'referral' and ${inside('created_at')}`),
     rows<{ bought: number; cents: number }>(sql`
-      select count(distinct i.player_id)::int as bought, coalesce(sum(p.cents), 0)::int as cents from invited i join passes p on p.player_id = i.player_id
+      select count(distinct i.player_id)::int as bought, coalesce(sum(${OURS}), 0)::int as cents from invited i join passes p on p.player_id = i.player_id
       where p.kind = 'paid' and p.refunded_at is null and p.created_at > i.at and ${inside('p.created_at')}`),
     answer(),
   ]);

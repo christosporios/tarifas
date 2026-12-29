@@ -515,6 +515,17 @@ export class View {
     this.resize();
   }
 
+  /** Another place than the street outside the windows of the cab: { scene, sky }, or null for the street again. Its light is always the same, so the card of the street's hour does not count for it. */
+  over(place) {
+    if (place === (this.place ?? null)) return;
+    const { renderer: r } = this;
+    this.street ??= { scene: this.scene, sky: this.sky, exposure: r.toneMappingExposure };
+    const { scene, sky, exposure } = place ? { ...place, exposure: 1 } : this.street;
+    Object.assign(this, { scene, sky }), (r.toneMappingExposure = exposure);
+    if (this.round) this.round.scene = scene;
+    this.place = place;
+    if (!place) this.street = null;
+  }
   /** film: the size of its pictures, or nothing for the size of the page (src/clip). fine: how finely the street in them is drawn, 1 is every pixel, or as many as there is memory for. */
   shoot(film, fine = 1) {
     this.film = film && [...film, fine];
