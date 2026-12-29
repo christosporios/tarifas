@@ -16,5 +16,8 @@ test('it idles at 27 beats a second, climbs little when it is driven, and the fi
   assert.ok(e.loud.gain.value < loud);
   drives(0, 0, { dry: true });
   assert.equal(e.loud.gain.value, 0, 'without petrol it is silent');
+  drives(0.8, 0), assert.ok(e.loud.gain.value > 0);
+  drives(0.8, 0, { off: true });
+  assert.equal(e.loud.gain.value, 0, 'and when somebody has switched it off');
   assert.ok(heard(4.5, true) / heard(2.7, true) > 1.3 && heard(4.5) / heard(2.7) < 1.25, 'whoever changes gears hears that they have');
 });

@@ -206,6 +206,12 @@ export class Sound {
     if (died) return [0, 90, 170].forEach((ms, k) => setTimeout(() => this.burst(120 - k * 20, 0.8, 0.1, 0.32 - k * 0.07, 'lowpass', 45), ms));
     for (let k = 0; k < 4; k++) setTimeout(() => this.burst(420 + (k % 2) * 90, 2, 0.07, 0.1), k * 75);
   }
+  /** The starter, for so many seconds, and then the engine takes over. */
+  starter(secs) {
+    const n = Math.round(secs / 0.085);
+    for (let k = 0; k < n; k++) setTimeout(() => this.burst(400 + (k % 2) * 90, 2, 0.08, 0.12), k * 85);
+    setTimeout(() => this.burst(170, 0.7, 0.35, 0.28, 'lowpass', 70), secs * 1000);
+  }
   door() {
     this.burst(260, 1, 0.13, 0.5, 'lowpass', 80);
     setTimeout(() => this.burst(1900, 3, 0.04, 0.16), 60);

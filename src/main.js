@@ -55,6 +55,7 @@ import { Clock } from './game/clock.js';
 import { HINT } from './game/coffee.js';
 import { Garages, WAY } from './game/garages.js';
 import { Petrol } from './game/petrol.js';
+import { Ignition } from './game/ignition.js';
 import { Licence } from './game/licence.js';
 import { CABS } from './game/wire.js';
 import { identify } from './game/line.js';
@@ -705,6 +706,7 @@ const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound
 const first = (game.first = new First(game));
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
+const ignition = (game.ignition = new Ignition(game));
 /** Both indicators, with one press: a thumb has no two keys to press at once. */
 const hazard = () => (flash.set(flash.side === BOTH ? 0 : BOTH), flash.side === BOTH && record.use('hazard'));
 const last = new Last(game);
@@ -789,6 +791,7 @@ addEventListener('keydown', (e) => {
   if (/^(Digit|Numpad)4$/.test(e.code)) hud.toast(WAY, 6);
   if (/^(Digit|Numpad)5$/.test(e.code)) moutza?.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
+  if (e.code === 'KeyI') ignition.press();
   if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -1 : 1, keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');
   if (e.code === 'Period' || e.code === 'Comma') change(e.code === 'Period' ? 1 : -1);
   if (e.code === 'KeyP') void send();
@@ -900,7 +903,7 @@ const licence = (game.licence = new Licence(game, door, {
   },
   on: () => (record.car ? (playing = true) : begin(picked)),
   buy: (what, from, sheets) => buy(hud, what, from, sheets, { on: 'Στην πόλη', renew: true }),
-  off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
+  off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), ignition.runs(), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
 function enter(again) {
@@ -1236,6 +1239,7 @@ function tick(dt, now, real = dt) {
   if (playing && !hud.card?.holds) spared('fares', rides, dt);
   if (playing) last.update(dt), known.update(dt), record.tick(real, Math.abs(car.v) * dt);
   petrol.update(dt, Math.abs(car.v) * dt, playing);
+  if (playing) ignition.update(dt, Math.max(input.gas, input.brake));
   garages.update(dt, playing);
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);
