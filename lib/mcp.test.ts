@@ -572,10 +572,10 @@ test('the newest version of an app is named, and older ones are shut out only by
   const url = 'https://example.com/a.dmg', first = await good('get_app_releases');
   assert.deepEqual([first.newest, first.not_out_yet[0], first.not_out_yet.length], [[], 'mac', 5]);
   await bad('set_app_release', { app: 'mac', version: '0.2.0' }, /https/), await bad('set_app_release', { app: 'beos', version: '0.2.0', url }, /nvalid/);
-  await good('set_app_release', { app: 'mac', version: '0.2.0', url }), await good('set_app_release', { app: 'mac', version: '0.3.0', news: 'Νέο γκαράζ' });
+  await good('set_app_release', { app: 'mac', version: '0.2.0', url }), await good('set_app_release', { app: 'mac', version: '0.3.0', news: 'Νέο γκαράζ', unchecked: true });
   await bad('set_app_release', { app: 'mac', lowest: '0.3.0' }, /επιβεβαιώστε/), await good('set_app_release', { app: 'mac', lowest: '0.3.0', shut_out: true });
   const { newest: [mac], history } = await good('get_app_releases');
-  assert.deepEqual([mac.version, mac.url, mac.news, mac.lowest, history.map((r: Got) => r.version)], ['0.3.0', url, 'Νέο γκαράζ', '0.3.0', ['0.3.0', '0.3.0', '0.2.0']]);
+  assert.deepEqual([mac.version, mac.url, mac.news, mac.lowest, mac.unchecked, history.map((r: Got) => r.version)], ['0.3.0', url, 'Νέο γκαράζ', '0.3.0', true, ['0.3.0', '0.3.0', '0.2.0']]);
 });
 test('news of the game wait as a draft, go out, are corrected and taken back', async () => {
   const { id, ok } = await good('save_update', { title: ' Άνοιξε  ο Πειραιάς ', text: 'Από [εδώ](/odigos).' }), list = async () => (await good('list_updates')).updates;

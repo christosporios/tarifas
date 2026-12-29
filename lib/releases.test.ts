@@ -26,6 +26,13 @@ test('what is left out stays, the same again is no change, and what was said bef
   await bringOut('ios', { version: '1.0.0', url: 'https://apps.apple.com/app/id1' });
   assert.deepEqual(now(await said()).map((r) => r.app), ['mac', 'ios']);
 });
+test('that Apple has not checked a file is said of the Mac only, and stays until it is taken back', async () => {
+  const is = async () => now(await said())[0].unchecked;
+  assert.equal(await is(), false);
+  await bringOut('mac', { unchecked: true }), await bringOut('mac', { version: '0.2.1' }), assert.equal(await is(), true);
+  await bringOut('mac', { unchecked: false }), assert.equal(await is(), false);
+  assert.match(((await bringOut('ios', { unchecked: true })) as { error: string }).error, /Mac/);
+});
 test('to shut players out one has to say so twice, and to let them in again once', async () => {
   await bringOut('mac', { version: '0.10.0' });
   await no({ lowest: '0.9.0' }, /επιβεβαιώστε/);
@@ -34,7 +41,7 @@ test('to shut players out one has to say so twice, and to let them in again once
   await no({ lowest: '0.9.1' }, /επιβεβαιώστε/);
   await no({ version: '0.8.0' }, /δεν θα έπαιζε/);
   const all = await newest();
-  assert.deepEqual(all.mac, { version: '0.10.0', url, news: '', lowest: '0.9.0' });
+  assert.deepEqual(all.mac, { version: '0.10.0', url, news: '', lowest: '0.9.0', unchecked: false });
   assert.deepEqual(['0.2.0', '0.9.0', '0.10.0'].map((version) => heard(all, { app: 'mac', version })?.must), [true, false, undefined]); // what the app makes of it
   assert.deepEqual([{ app: 'mac', version: '0.2.0' }, { app: 'mac', version: '0.9.0' }, { app: 'ios', version: '0.0.1' }, { app: 'mac', version: 'trial' }, { app: 'toString' }, undefined, null, 'mac'].map((is) => tooOld(all, is)), [true, false, false, false, false, false, false, false]); // and what a city does
   await bringOut('mac', { lowest: '' }), assert.equal(now(await said())[0].lowest, null);

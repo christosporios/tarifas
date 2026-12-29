@@ -1100,7 +1100,7 @@ export const TOOLS: Record<string, Tool> = {
     about: `The newest version of each of our own apps for computers and phones, where it is to be downloaded, what is said to be new in it, and the lowest version that may still play. An app that is older says so to its player, on the first page and after a ride, with a button to download it, once a day at most; one below the lowest shows that and nothing else. ${HOME}/app offers the same files. set_app_release changes it.`,
     takes: z.strictObject({}),
     async run() {
-      const all = await said(), row = ({ app, version, url, news, lowest }: (typeof all)[number]) => ({ app, version, url, ...(news && { news }), ...(lowest && { lowest }) });
+      const all = await said(), row = ({ app, version, url, news, lowest, unchecked }: (typeof all)[number]) => ({ app, version, url, ...(news && { news }), ...(lowest && { lowest }), ...(unchecked && { unchecked }) });
       return { newest: releasedNow(all).map((r) => ({ ...row(r), since: when(r.since) })), not_out_yet: APPS.filter((a) => !all.some((r) => r.app === a)), history: all.slice(0, 50).map((r) => ({ at: when(r.at), ...row(r) })) };
     },
   }),
@@ -1110,7 +1110,7 @@ export const TOOLS: Record<string, Tool> = {
     takes: z.strictObject({
       app: z.enum(APPS as ['mac', 'windows', 'linux', 'android', 'ios']).describe('ios: the iPhone'), version: z.string().max(20).optional().describe('Three numbers, such as 1.2.0, the same as in the package. Needed the first time'),
       url: z.string().max(1000).optional().describe('Where to download it, https only: the file, or its page in a store. Needed the first time'), news: z.string().max(1000).optional().describe(`What is new, in Greek, for the players: one or two lines, ${NEWS} letters together. Empty: nothing is said. With a new version write new ones, or those of the last one stay`),
-      lowest: z.string().max(20).optional().describe('Whoever has an older version than this does not play until they have the new one. Only for when the server no longer understands it. Empty: all may play'), shut_out: z.boolean().optional().describe('Has to be true to raise lowest, and only after the admin has said so: it keeps players out of the game'),
+      lowest: z.string().max(20).optional().describe('Whoever has an older version than this does not play until they have the new one. Only for when the server no longer understands it. Empty: all may play'), unchecked: z.boolean().optional().describe(`Only for the Mac: Apple has not checked (notarised) this file, so macOS does not open it at once and ${HOME}/app explains the way round. Stays until it is set to false`), shut_out: z.boolean().optional().describe('Has to be true to raise lowest, and only after the admin has said so: it keeps players out of the game'),
     }),
     async run({ app, shut_out, ...change }) {
       return bringOut(app, change, shut_out);

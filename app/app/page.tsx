@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import { shared } from '@/app/shared';
 import { newest } from '@/lib/releases';
 import { MAIL } from '@/lib/site';
 import cabs from '../(text)/odigos/cabs.avif';
 import { LOGOS } from './logos';
-import { CALL, FAULTS, rank } from './rank';
+import { CALL, FAULTS, rank, system } from './rank';
 
-export const metadata: Metadata = shared('Η εφαρμογή του Ταρίφα (beta)', 'Ο Ταρίφας σε εφαρμογή, πρώτα για Mac. Είναι beta και ζητάμε τη γνώμη των έμπειρων ταρίφων.', '/app');
+export const metadata: Metadata = shared('Η εφαρμογή του Ταρίφα, δοκιμαστικά', 'Ο Ταρίφας σε εφαρμογή, πρώτα για Mac. Είναι δοκιμαστική και ζητάμε τη γνώμη των έμπειρων ταρίφων.', '/app');
 export const viewport: Viewport = { themeColor: '#f2b008' };
 
 /** lit: there is something to download, so the sign on the roof is on, as on a cab that is free. */
@@ -26,16 +27,19 @@ const Cab = ({ lit }: { lit: boolean }) => (
 
 export default async function Page() {
   await connection(); // an admin changes the versions while this runs
-  const all = rank(await newest()), [first] = all;
+  const agent = (await headers()).get('user-agent'), all = rank(await newest()), here = all.find((s) => s.id === system(agent)), out = all.filter((s) => s.file);
+  const [first] = all, its = here || first, waits = !!out.length && !its.file; // waits: something is out, but not what they could open here
+  const phone = here?.id === 'android' || here?.id === 'ios';
   return (
     <main>
       <header>
         <div>
           <a className="name" href="/">Ταρίφας</a>
-          <h1>Ο Ταρίφας {first.file ? 'έγινε' : 'γίνεται'} εφαρμογή</h1>
-          <p>{first.file ? 'Είναι beta, οπότε θα βρείτε βλάβες. Αν έχετε κάνει κάμποσες κούρσες, δοκιμάστε την και πείτε μας τι φταίει.' : 'Θα βγει πρώτα σε beta, με τις βλάβες της. Αν έχετε κάνει κάμποσες κούρσες, θέλουμε να τη δοκιμάσετε και να μας πείτε τι φταίει.'}</p>
-          {first.file ? <a className="go" href={first.file}>Κατεβάστε την για Mac</a> : <a className="go" href={CALL}>Ειδοποιήστε με όταν βγει για Mac</a>}
-          <p className="needs">{first.version && `Έκδοση ${first.version}. `}{first.needs}</p>
+          <h1>Ο Ταρίφας {out.length ? 'έγινε' : 'γίνεται'} εφαρμογή{out.length === 1 && ` για ${out[0].name}`}</h1>
+          {waits && <p><b>Για {its.name} δεν έχει βγει ακόμα.</b> Ως τότε παίζετε στον browser, χωρίς να κατεβάσετε τίποτα.</p>}
+          {!waits && <p>{out.length ? 'Είναι δοκιμαστική έκδοση, οπότε θα βρείτε βλάβες. Αν έχετε κάνει κάμποσες κούρσες, δοκιμάστε την και πείτε μας τι φταίει.' : 'Θα βγει πρώτα δοκιμαστικά, με τις βλάβες της. Αν έχετε κάνει κάμποσες κούρσες, θέλουμε να τη δοκιμάσετε και να μας πείτε τι φταίει.'}</p>}
+          {waits ? <a className="go" href="/">Παίξτε στον browser</a> : its.file ? <a className="go" href={its.file}>Κατεβάστε την για {its.name}</a> : <a className="go" href={CALL}>Ειδοποιήστε με όταν βγει για Mac</a>}
+          {!waits && <p className="needs">{its.version && `Έκδοση ${its.version}. `}{(its.file ? its : first).needs}{its.unchecked && <> <a href="#opens">Δείτε πώς ανοίγει την πρώτη φορά.</a></>}</p>}
         </div>
         <figure><i /><i /><i /><img src={cabs.src} width={cabs.width} height={cabs.height} alt="Ο Ταρίφας σε παράθυρο: μέσα από το ταξί, με τρία κίτρινα ταξί μπροστά" /></figure>
       </header>
@@ -46,12 +50,23 @@ export default async function Page() {
             <li key={id}>
               <svg className="logo" viewBox="0 0 24 24" aria-hidden="true"><path d={LOGOS[id]} /></svg>
               <b>{name}</b>
-              {file ? <a href={file} aria-label={`Κατεβάστε την εφαρμογή για ${name}`}>Κατεβάστε{version && <small>{version}</small>}</a> : <span>{says}</span>}
+              {file && (!phone || id === here?.id) ? <a href={file} aria-label={`Κατεβάστε την εφαρμογή για ${name}`}>Κατεβάστε{version && <small>{version}</small>}</a> : <span>{file ? `Βγήκε, έκδοση ${version}` : says}</span>}
               <Cab lit={!!file} />
             </li>
           ))}
         </ol>
       </section>
+
+      {its.unchecked && <section className="opens" id="opens">
+        <h2>Πώς ανοίγει την πρώτη φορά</h2>
+        <p>Η Apple δεν την έχει ελέγξει ακόμα, γι’ αυτό το Mac δεν την ανοίγει αμέσως. Αυτά γίνονται μία φορά, μετά ανοίγει κανονικά.</p>
+        <ol>
+          <li>Ανοίξτε το αρχείο που κατέβηκε και σύρετε το Tarifas στις «Εφαρμογές».</li>
+          <li>Ανοίξτε το από εκεί. Το Mac θα πει ότι δεν μπορεί να το ελέγξει. Πατήστε «Τέλος».</li>
+          <li>Στο μενού της Apple, πάνω αριστερά, διαλέξτε «Ρυθμίσεις συστήματος» και μετά «Απόρρητο και ασφάλεια».</li>
+          <li>Πιο κάτω, στην «Ασφάλεια», γράφει για το Tarifas. Πατήστε «Άνοιγμα οπωσδήποτε» και βάλτε τον κωδικό του Mac σας.</li>
+        </ol>
+      </section>}
 
       <section className="faults">
         <h2>Βρήκατε βλάβη;</h2>

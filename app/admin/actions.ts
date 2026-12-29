@@ -391,7 +391,7 @@ export async function nameRelease(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const app = text(f, 'app', 10);
   if (!isApp(app)) return { error: 'Διαλέξτε εφαρμογή.' };
-  const told = await bringOut(app, { version: text(f, 'version', 20), url: text(f, 'url', 1000), news: String(f.get('news') || '').slice(0, 1000), lowest: text(f, 'lowest', 20) }, f.get('sure') === 'on');
+  const told = await bringOut(app, { version: text(f, 'version', 20), url: text(f, 'url', 1000), news: String(f.get('news') || '').slice(0, 1000), lowest: text(f, 'lowest', 20), unchecked: f.get('unchecked') === 'on' }, f.get('sure') === 'on');
   revalidatePath('/admin/updates/apps');
   return told;
 }

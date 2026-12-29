@@ -21,8 +21,8 @@ export default async function Page() {
       <div className="board">{(APPS as App[]).map((app) => { const is = out.find((r) => r.app === app); return (
         <section key={app} className="c6">
           <header><h2>{NAMES[app]}</h2><span className="soft">{is ? `${is.version}, από ${when(is.since)}` : 'δεν έχει βγει'}</span></header>
-          {is && <p><a href={is.url} rel="noreferrer">{is.url}</a>{is.news && <><br /><span style={{ whiteSpace: 'pre-line' }}>{is.news}</span></>}{is.lowest && <><br /><b>Δεν παίζουν όσες είναι πριν από την {is.lowest}.</b></>}</p>}
-          <Only><details open={!is && app === APPS[0]}><summary>{is ? 'Αλλάξτε τη' : 'Βγάλτε την πρώτη'}</summary><Name key={is?.id || 0} app={app} is={is && { version: is.version, url: is.url, news: is.news, lowest: is.lowest }} /></details></Only>
+          {is && <p><a href={is.url} rel="noreferrer">{is.url}</a>{is.news && <><br /><span style={{ whiteSpace: 'pre-line' }}>{is.news}</span></>}{is.lowest && <><br /><b>Δεν παίζουν όσες είναι πριν από την {is.lowest}.</b></>}{is.unchecked && <><br />Δεν την έχει ελέγξει η Apple. Το /app εξηγεί πώς ανοίγει.</>}</p>}
+          <Only><details open={!is && app === APPS[0]}><summary>{is ? 'Αλλάξτε τη' : 'Βγάλτε την πρώτη'}</summary><Name key={is?.id || 0} app={app} is={is && { version: is.version, url: is.url, news: is.news, lowest: is.lowest, unchecked: is.unchecked }} /></details></Only>
         </section>
       ); })}</div>
       {all.length > 0 && <section>
