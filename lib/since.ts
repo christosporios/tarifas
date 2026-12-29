@@ -93,8 +93,23 @@ export async function make(start: string, news: Update[], pin?: string, by = wri
 /** All that there are, for the panel too. */
 export const summaries = async () => (await db()).select().from(digests).orderBy(desc(digests.madeAt));
 const written = handy('since', summaries, [] as Row[]);
+const FROM = ['την Κυριακή', 'τη Δευτέρα', 'την Τρίτη', 'την Τετάρτη', 'την Πέμπτη', 'την Παρασκευή', 'το Σάββατο'];
+/** Since when they have been away, as one says it and as Athens has it: «από χθες στις 7». The hour is the nearest one, and only one of the morning says so. After two days it is the day, after a week the date. */
+export function away(seen: number, now = Date.now()): string {
+  const days = Math.round((Date.parse(day(now)) - Date.parse(day(seen))) / DAY), near = new Date(seen + HOUR / 2), h = +near.toLocaleString('en-GB', { timeZone: 'Europe/Athens', hour: '2-digit', hour12: false }) % 24;
+  if (days > 6) {
+    const [n, month] = new Date(seen).toLocaleDateString('el', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long' }).split(' ');
+    return n === '1' ? `από την 1η ${month}` : `από τις ${n} ${month}`;
+  }
+  if (days > 1) return `από ${FROM[new Date(day(seen)).getUTCDay()]}`;
+  const late = !h && day(+near) > day(seen), at = `${h % 12 === 1 ? 'τη' : 'τις'} ${h % 12 || 12}${h < 12 ? ' το πρωί' : ''}`; // late: nearly midnight
+  if (!days) return !h ? 'από τα μεσάνυχτα' : `από ${at}`;
+  return late ? 'από χθες αργά το βράδυ' : !h ? 'από χθες τα μεσάνυχτα' : `από χθες σ${at}`;
+}
+/** What a page needs to say it. from: since when, in words, and at: in milliseconds, for the page with all the news. */
+export type Back = { text: string; from: string; at: number };
 /** What this player reads as they come back, or nothing. later: does something once the page is out. */
-export async function since(player: string, later: (job: () => Promise<void>) => void, by?: typeof write): Promise<string | undefined> {
+export async function since(player: string, later: (job: () => Promise<void>) => void, by?: typeof write): Promise<Back | undefined> {
   const look = async () => {
     if ((await current()).since === 'off') return;
     const [{ list, pin }, [{ seen }]] = await Promise.all([board(), rows<{ seen: number | null }>(sql`select (extract(epoch from max(seen_at)) * 1000)::float8 as seen from sessions where player_id = ${player}::uuid`)]);
@@ -102,7 +117,7 @@ export async function since(player: string, later: (job: () => Promise<void>) =>
     if (!is) return;
     const row = (await written()).find((r) => r.start === is.start), how = stands(row, is.news, pin?.id);
     if (how !== 'good' && (by || key('ANTHROPIC_API_KEY'))) later(() => make(is.start, is.news, pin?.id, by));
-    return how === 'gone' ? undefined : row!.text!;
+    return how === 'gone' ? undefined : { text: row!.text!, from: away(seen), at: Math.floor(seen) };
   };
   return Promise.race([look().catch((e) => void console.warn('[since]', (e as Error).message)), new Promise<undefined>((ok) => void setTimeout(() => ok(undefined), PATIENCE).unref())]);
 }

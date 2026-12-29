@@ -91,11 +91,12 @@ export class Menu {
     const from = cameFrom(); // on the way here from another city: then the page counts the kilometres that are left
     this.trip = from && way(from, CITY.id);
     const last = JSON.parse(document.documentElement.dataset.news || 'null'); // what is new in the game: app/(game)/layout.tsx
+    this.back = last?.since; // and since when, for whoever comes back: lib/since.ts
     const m = (this.e = el('div', 'menu', `
       <div class="panel">
         <div class="about"><h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
         <p class="lead"><span>Οδηγείτε ταξί στην αληθινή ${SIGNS[CITY.id].is}, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
-        ${last?.since ? `<a class="since" href="/nea" data-page="news"><b>Όσο λείπατε</b> ${esc(last.since)}</a>` : last?.fresh ? `<a class="fresh" href="/nea" data-page="news"><b>Νέο</b><span>${esc(last.title)}</span>${last.more ? ` <em><span>+ ${last.more} <i>${last.more > 1 ? 'αλλαγές' : 'αλλαγή'} </i>ακόμα<i> το τελευταίο 24ωρο</i></span></em>` : ''}</a>` : ''}</div>
+        ${last?.since ? `<div class="since"><b>Όσο λείπατε, ${esc(last.since.from)}</b><p>${esc(last.since.text)}</p><a href="/nea" data-page="news">Όλα τα νέα αναλυτικά</a></div>` : last?.fresh ? `<a class="fresh" href="/nea" data-page="news"><b>Νέο</b><span>${esc(last.title)}</span>${last.more ? ` <em><span>+ ${last.more} <i>${last.more > 1 ? 'αλλαγές' : 'αλλαγή'} </i>ακόμα<i> το τελευταίο 24ωρο</i></span></em>` : ''}</a>` : ''}</div>
         <div class="set">
         <p class="pal" role="status"></p>
         <section class="pass" hidden></section>
@@ -336,7 +337,7 @@ export class Menu {
     hud.onUse?.(code ? 'code from a letter' : 'menu ' + kind);
     if (kind === 'how') return void this.sheets.show('how', from, HOW).querySelector('ol').after(keyList());
     if (kind === 'options') return this.options(from);
-    if (kind === 'news') return void news(this.sheets, from, (ids) => hud.onRead?.(ids));
+    if (kind === 'news') return void news(this.sheets, from, (ids) => hud.onRead?.(ids), this.back);
     if (kind === 'move') return void gives(this.sheets, from, hud.moves, (what) => hud.onUse?.(what), DEAF ? null : (b) => this.page('code', b));
     if (kind === 'mates') return void mates(this.sheets, from);
     if (kind === 'own') return this.own(this.sheets.show('own', from, OWN));

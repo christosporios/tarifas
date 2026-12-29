@@ -3,20 +3,21 @@ import { cookies } from 'next/headers';
 import { maybeDb } from '@/lib/db';
 import { PLAYER, cookie, crowded, ours, seal, signed } from '@/lib/guard';
 import { secret } from '@/lib/keys';
-import { html, like, liked, shown, when } from '@/lib/updates';
+import { html, like, liked, out, shown, when } from '@/lib/updates';
 import { why } from '@/lib/why';
 
-const MOST = 8; // the page /nea has all of them
+const MOST = 8, LONG = 40; // the page /nea has all of them
 const says = (v: unknown, status = 200) => Response.json(v, { status, headers: { 'cache-control': 'no-store' } });
 const who = async () => signed((await cookies()).get(PLAYER)?.value, 'player');
 
-/** What is new in the game, for the page about it in the menu (src/ui/menu.js). */
-export async function GET() {
+/** What is new in the game, for the page about it in the menu (src/ui/menu.js). since: when whoever asks last drove, in milliseconds. Then it is all from after that, in its order, and never fewer than without it. */
+export async function GET(req: Request) {
   try {
     const player = await who(); // so it is asked at every request
     if (!(await maybeDb())) return says(null);
-    const [list, likes] = await Promise.all([shown(MOST), liked(player)]);
-    return says(list.map((u) => ({ id: u.id, title: u.title, day: when(u), pinned: u.pinned, html: html(u.text), likes: 0, mine: false, ...likes.get(u.id) })));
+    const since = Number(new URL(req.url).searchParams.get('since')) || 0;
+    const [all, likes] = await Promise.all([since ? out(LONG) : shown(MOST), liked(player)]), list = since ? all.filter((u, i) => i < MOST || +u.at! > since) : all;
+    return says(list.map((u) => ({ id: u.id, title: u.title, day: when(u), at: +u.at!, pinned: u.pinned, html: html(u.text), likes: 0, mine: false, ...likes.get(u.id) })));
   } catch (e) {
     console.warn('[updates]', why(e));
     return says(null);
