@@ -1,6 +1,7 @@
 // The menu of the game. In the street one button opens it, and Esc, and the cab stands meanwhile. On the first page it is behind «Ρυθμίσεις», with less in it.
 // Whatever one sets once and then forgets belongs here and not over the street: there stands only what one needs while driving.
 import { CITY } from '#here';
+import { allow, allowed } from '../allow.js';
 import { hand } from '../cab/gears.js';
 import { twins } from '../cities/signs.js';
 import { PRICES } from '../game/bought.js';
@@ -86,6 +87,11 @@ function gears(hud, tell) {
   return [e, b];
 }
 
+/** What /aporrito has a button for. That page opens in the browser beside our own app, and there it is about somebody else: whoever plays in that browser. */
+function notes(tell) {
+  return [toggle({ name: 'Στοιχεία για τη συσκευή και το πώς παίζετε', now: allowed, turn: () => allow(!allowed()) }, tell), el('p', 'small', 'Μας δείχνουν πόσο ομαλά τρέχει η εφαρμογή και πού κλείνει απότομα. Αν τα κλείσετε, σβήνονται και όσα έχουμε ήδη. <a href="/aporrito" target="_blank">Τι κρατάμε</a>')];
+}
+
 export class Options {
   constructor(hud) {
     this.hud = hud;
@@ -135,7 +141,7 @@ export class Options {
         e.focus({ preventScroll: true }); // what they have pressed is gone. As in game/shop.js: the space bar is not for «Πίσω»
       };
       front();
-    } else put('Ρυθμίσεις', [...groups.picture.parts(tell), ...groups.cab.parts(tell), ...(mates ? [this.friends(mates)] : []), leads('Συνέχεια σε άλλη συσκευή', move)]);
+    } else put('Ρυθμίσεις', [...groups.picture.parts(tell), ...groups.cab.parts(tell), ...(mates ? [this.friends(mates)] : []), leads('Συνέχεια σε άλλη συσκευή', move), ...(globalThis.shell ? notes(tell) : [])]);
     this.tell = tell; // for a key that changes something meanwhile
     const ask = async () => {
       if (document.hidden) return;
