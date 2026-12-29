@@ -3,7 +3,7 @@
 // What an app has to give for it: docs/apps.md.
 import { NEWS, older, secure } from '../apps.js';
 
-export const EVERY = 3600e3, DAY = 86400e3; // milliseconds: between two questions, and in which it is said once at most
+export const EVERY = 3600e3, SOON = 60e3, DAY = 86400e3; // milliseconds: between two questions, the least of it when somebody comes back to the app, and in which it is said once at most
 const STEP = 1000, CALM = 2, STORE = 'tarifas-newer'; // CALM: so many steps in a row
 
 /** What the server's answer means for this app, or null: nothing to say. */
@@ -17,17 +17,26 @@ export function heard(all, { app, version } = {}) {
 export const quiet = ({ fares, street }) => !fares.sees && fares.empty >= 0 && !street?.piatsa?.mine;
 
 export class Newer {
-  /** where(): { at: 'menu' } if the first page has nothing else open, { at: 'street', still, calm, quiet, done } during a shift (calm: lull() in follow.js, done: rides so far), or null. show(what): the notice, or null. */
+  /** where(): { at: 'menu' } if the first page has nothing else open, { at: 'street', still, calm, quiet, free, done } from there on (calm: lull() in follow.js, free: nobody is in the cab or getting in and nothing covers the street, done: rides so far), or null. show(what): the notice, or null. */
   constructor({ record, where, show, shell = globalThis.shell, ask = () => fetch('/app/newest').then((r) => (r.ok ? r.json() : null)), now = Date.now }) {
-    Object.assign(this, { record, where, show, shell, ask, now, what: null, on: null, done: null, ended: false, calm: 0 });
+    Object.assign(this, { record, where, show, shell, ask, now, what: null, on: null, done: null, ended: false, calm: 0, asked: -Infinity });
   }
   start() {
     if (!this.shell) return;
     void this.look();
     setInterval(() => void this.look(), EVERY);
+    document.addEventListener('visibilitychange', () => document.hidden || this.back()); // a phone runs no clocks while the app is away, and that can be for days
     setInterval(() => this.step(), STEP);
   }
+  back() {
+    if (this.now() - this.asked >= SOON) void this.look();
+  }
+  /** Nobody gets in any more: a ride under way is driven to its end and paid, and then the page comes. */
+  get last() {
+    return !!this.what?.must;
+  }
   async look() {
+    this.asked = this.now();
     const all = await Promise.resolve().then(this.ask).catch(() => null);
     if (!all || typeof all !== 'object') return;
     this.what = heard(all, this.shell);
@@ -48,7 +57,7 @@ export class Newer {
       if (!is.still) this.ended = false; // they are on their way again
       this.done = is.done;
     }
-    const { what } = this, fits = !this.on && what && is && (is.at === 'menu' || (is.still && is.calm && (what.must || (this.ended && is.quiet)))) && (what.must || this.due);
+    const { what } = this, fits = !this.on && what && is && (is.at === 'menu' || (what.must ? is.free : is.still && is.calm && this.ended && is.quiet)) && (what.must || this.due);
     this.calm = fits ? this.calm + 1 : 0;
     if (this.calm < CALM) return;
     this.calm = 0;

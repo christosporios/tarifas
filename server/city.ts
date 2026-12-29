@@ -85,7 +85,7 @@ export type Saved = ReturnType<City['save']>;
 type Voice = number | typeof BASE;
 /** Who alone may speak on it for now: those who have paid for their pass, or an admin (`speak` in lib/settings.ts). */
 export type Only = Exclude<Mode, 'open'>;
-export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near'; // near: somebody new, from the address of somebody who is kept out
+export type Out = 'idle' | 'late' | 'elsewhere' | 'admin' | 'refund' | 'near' | 'old'; // near: somebody new, from the address of somebody who is kept out. old: from an app below the lowest version that an admin has set
 export type ToPlayer =
   | { t: 'wait'; place: number; of: number; soon?: true; eta?: Eta; pass?: true } // soon: the city was just restarted and does not know yet how many are free. pass: waiting does not help, for now only whoever has a pass drives here
   | { t: 'offer'; licence: number; secs: number | null; spawn: Spawn; until?: number } // null: nobody is waiting, take your time. spawn: so that the page can load the place meanwhile. until: when what they have paid for ends
@@ -317,9 +317,14 @@ export class City {
     const until = this.settings.banned?.[id] || 0;
     return until > this.io.now() ? until : 0;
   }
-  /** stands: their page knows what to do at a taxi rank. top: and with the leaderboard. first: the web says that they need not queue this once. */
-  join(id: string, ticket?: string, paid: Bought | null = null, stands = false, first = false, top = false, mates = false, garage = false) {
+  /** past: they come with an app that is too old. stands: their page knows what to do at a taxi rank. top: and with the leaderboard. first: the web says that they need not queue this once. */
+  join(id: string, ticket?: string, paid: Bought | null = null, stands = false, first = false, top = false, mates = false, garage = false, past = false) {
     if (this.barred(id)) return this.out(id, 'admin');
+    const here = this.people.get(id);
+    if (past && !(here ? here.state === 'drive' : ticket && this.io.open(ticket, id)?.startsWith('drive '))) { // whoever has only lost the line drives their passenger to the end: the page sees to it that nobody gets in after that
+      if (!here || !this.out(id, 'old')) this.io.send(id, { t: 'out', why: 'old' }), this.io.close(id);
+      return;
+    }
     const now = this.io.now(), old = this.people.get(id);
     if (paid && this.returned.has(paid.which)) paid = null; // the page has not heard of it yet
     if (old && this.vip(old) && (!paid || (old.paid!.at || 0) > (paid.at || 0))) paid = old.paid; // from a page that was opened before they had it, or before it changed

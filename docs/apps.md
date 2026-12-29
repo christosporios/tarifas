@@ -50,21 +50,24 @@ and into `shell`. The version in `Cargo.toml` is not the app's: do not take it f
 
 ## 3. A newer version
 
-The web's code (`src/game/newer.js`) asks `GET /app/newest` when the game opens and once an hour after that:
+The web's code (`src/game/newer.js`) asks `GET /app/newest` when the game opens, once an hour after that, and when somebody comes back to the app after a minute or more:
 
 ```json
 { "mac": { "version": "0.3.0", "url": "https://…", "news": "Μία ή δύο γραμμές.", "lowest": null } }
 ```
 
-An app that is not out has no entry. There may be more fields one day. If the app is older than `version`, the page says so by itself, with «Κατεβάστε τη νέα έκδοση» and «Αργότερα»: on the first page when nothing else is open, or in the street when a ride is over, the receipt is gone, nobody waves, the dispatcher has not called and the cab has not driven off yet. Once in 24 hours at most. If it is older than `lowest`, a page without «Αργότερα» stands in place of the game. No network, an answer that makes no sense, or an address that is not https: nothing happens and one plays on.
+An app that is not out has no entry. There may be more fields one day. If the app is older than `version`, the page says so by itself, with «Κατεβάστε τη νέα έκδοση» and «Αργότερα»: on the first page when nothing else is open, or in the street when a ride is over, the receipt is gone, nobody waves, the dispatcher has not called and the cab has not driven off yet. Once in 24 hours at most. If it is older than `lowest`, a page without «Αργότερα» stands in place of the game. Whoever is driving when an admin raises it finishes the ride and is paid, nobody else gets in, and then the page comes, also while the cab moves. It comes again after a reload, in the other cities and in the queue. No network, an answer that makes no sense, or an address that is not https: nothing happens and one plays on.
+
+The city server refuses such an app too: `join` over the WebSocket carries `app: { app, version }` out of `shell`, and the answer is `{ t: 'out', why: 'old' }`, after which it hangs up. Who is in a ride and has only lost the line is let back. An app that lies about its version, or says none, is not found out, and whoever is in the city already is not sent away by the server.
 
 What an app has to do:
 
 - `fetch('/app/newest')` has to reach the server, as `fetch('/updates')` does. Send nothing along.
+- `document.hidden` and the event `visibilitychange` have to be right: hidden when the app goes to the background or its window is minimised, and not hidden when it is back. The line to the city needs them as well.
 - `localStorage` has to last from one start to the next (`tarifas-newer`), or it is said at every start.
 - The button is a link, `<a target="_blank">`. With `shell.open` the page calls that and stops the link. Without it the link is followed as any other, so leave `open` out only if links to other hosts, and to `tarifas.cab` too, open outside of the app already.
 - Mac, Windows, Linux, Android: nothing more, the notice is part of the page that you show.
-- iPhone: the engine with the rules has no page. There make a `Newer` as `src/main.js` does, with the same `where` (`lull` and `quiet`) and with `show: (what) => tell('newer', what)`. In the engine that draws call `hud.newer(what)`, and send `hud.onNewer`, which is given `open` or `later`, back to the method of that name. `shell.open` is needed in the engine that draws.
+- iPhone: the engine with the rules has no page. There make a `Newer` as `src/main.js` does, keep it as `game.newer` (`fares.js` and `licence.js` ask it), with the same `where` (`lull`, `quiet` and `free`) and with `show: (what) => tell('newer', what)`. In the engine that draws call `hud.newer(what)`, and send `hud.onNewer`, which is given `open` or `later`, back to the method of that name. `shell.open` is needed in the engine that draws.
 
 Try it with a server of your own: name a version above yours in `/admin/updates/apps`, and open the app. Then set the lowest above yours as well.
 

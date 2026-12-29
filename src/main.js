@@ -913,10 +913,10 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
-const newer = new Newer({
+const newer = (game.newer = new Newer({
   record, show: (what) => hud.newer(what),
-  where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : playing && !door.open ? { at: 'street', still: Math.abs(car.v) < 0.5, calm: lull(game), quiet: quiet(game), done: fares.done } : null),
-});
+  where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done }),
+}));
 hud.onNewer = (what) => newer[what]();
 newer.start();
 function enter(again) {

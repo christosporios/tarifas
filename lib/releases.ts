@@ -23,6 +23,12 @@ export const now = (all: Said[]): Newest[] => APPS.flatMap((app) => {
 /** For the apps and for /app. An app from before a field was there goes on without it, so none is ever taken away. */
 export const newest = handy('releases', async (): Promise<Partial<Record<App, Release>>> => Object.fromEntries(now(await said()).map(({ app, version, url, news, lowest }) => [app, { version, url, news, lowest }])), {});
 
+/** Whether what a page says of itself is an app below the lowest version. A browser says nothing of the kind. */
+export function tooOld(all: Partial<Record<App, Release>>, is: unknown) {
+  const { app, version } = (is && typeof is === 'object' ? is : {}) as Record<string, unknown>;
+  return isApp(app) && older(version, all[app]?.lowest);
+}
+
 /** What is left out stays as it is. An empty `lowest`: everybody may play. sure: whoever says it has read that this shuts players out. */
 export async function bringOut(app: App, change: Partial<Release>, sure = false): Promise<{ ok: string } | { error: string }> {
   const was = now(await said()).find((r) => r.app === app), name = NAMES[app], to = { version: (change.version ?? was?.version ?? '').trim(), url: (change.url ?? was?.url ?? '').trim(), news: (change.news ?? was?.news ?? '').replace(/\s*[\r\n]\s*/g, '\n').trim(), lowest: (change.lowest === undefined ? was?.lowest : change.lowest)?.trim() || null };

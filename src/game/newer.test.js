@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { older, secure } from '../apps.js';
-import { DAY, Newer, heard, quiet } from './newer.js';
+import { DAY, Newer, SOON, heard, quiet } from './newer.js';
 
 const kept = new Map();
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) };
 beforeEach(() => kept.clear());
-const FROM = 'https://example.com/a.dmg', LAST = { version: '1.10.0', url: FROM, news: 'Νέο γκαράζ', lowest: null }, MENU = { at: 'menu' }, STREET = { at: 'street', still: true, calm: true, quiet: true, done: 3 };
+const FROM = 'https://example.com/a.dmg', LAST = { version: '1.10.0', url: FROM, news: 'Νέο γκαράζ', lowest: null }, MENU = { at: 'menu' }, STREET = { at: 'street', still: true, calm: true, quiet: true, free: true, done: 3 };
 
 /** An app of this version. says: what the server answers. steps(n, is): so many seconds there. */
 async function set(says = { mac: LAST }, version = '1.9.0') {
@@ -60,14 +60,21 @@ test('whoever waves, and a call from the dispatcher, come first: it waits for a 
 });
 test('below the lowest version nobody plays on, until an admin takes it back', async () => {
   const s = await set({ mac: { ...LAST, lowest: '1.10.0' } });
-  s.steps(9, { ...STREET, still: false }), s.steps(9, { ...STREET, calm: false }), assert.deepEqual(s.shown, []);
-  s.steps(2, STREET), assert.equal(s.shown[0].must, true);
+  s.steps(9, { ...STREET, free: false }), assert.deepEqual([s.shown, s.newer.last], [[], true]); // the ride under way is driven to its end, and nobody else gets in
+  s.steps(2, { ...STREET, still: false, calm: false, quiet: false }), assert.equal(s.shown[0].must, true); // driving on is no way round it
   s.newer.later(), s.newer.open(), assert.equal(s.shown.length, 1);
   assert.deepEqual(s.notes.at(-1)[1], { to: '1.10.0', at: 'street', must: true, opened: true });
   s.says = new Error('no network'), await s.newer.look(), assert.equal(s.shown.length, 1);
-  s.says = { mac: LAST }, await s.newer.look(), assert.deepEqual(s.shown.slice(1), [null]);
+  s.says = { mac: LAST }, await s.newer.look(), assert.deepEqual([s.shown.slice(1), s.newer.last], [[null], false]);
   const next = await set({ mac: { ...LAST, lowest: '1.10.0' } });
   next.steps(2, MENU), assert.equal(next.shown.length, 1); // and every time, not once a day
+});
+test('whoever comes back to the app is told of what was set meanwhile, and a quick look elsewhere asks nothing', async () => {
+  const s = await set({ mac: { ...LAST, version: '1.9.0' } });
+  s.says = { mac: { ...LAST, lowest: '1.10.0' } };
+  s.time += SOON - 1, s.newer.back(), await null, assert.equal(s.newer.asked, 1e12);
+  s.time += 1, s.newer.back(), await new Promise(setImmediate);
+  s.steps(2, MENU), assert.equal(s.shown[0].must, true);
 });
 test('without an answer, or with a wrong one, one plays on', async () => {
   for (const says of [new Error('no network'), null, 'x', { error: 'off' }, { mac: { version: 'x' } }]) { const s = await set(says); s.steps(9), assert.deepEqual([s.shown, s.notes], [[], []]); }

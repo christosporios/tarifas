@@ -39,6 +39,14 @@ test('whoever comes to a full city waits, and gets the first licence that comes 
   c.city.take('c');
   assert.equal(c.last('c', 'seat')?.licence, 1);
 });
+test('an app that is too old gets no licence and no place in the queue, and whoever has a passenger is let back', () => {
+  const c = open(), old = (id: string, ticket?: string) => c.city.join(id, ticket, null, false, false, false, false, false, true);
+  old('a'), assert.deepEqual([c.last('a', 'out'), c.state('a'), c.hung], [{ t: 'out', why: 'old' }, undefined, ['a']]);
+  c.drive('b'), c.city.lost('b'), old('b'), assert.deepEqual([c.state('b'), c.last('b', 'out')], ['drive', undefined]);
+  c.drive('d'), c.city.join('e'), c.wait(1), old('e'), assert.deepEqual([c.last('e', 'out')?.why, c.state('e')], ['old', undefined]);
+  const next = open(2, c.t, false), ticket = c.last('b', 'ticket')!.ticket; // the city was started anew in the middle of the ride
+  next.city.join('b', ticket, null, false, false, false, false, false, true), assert.equal(next.state('b'), 'drive');
+});
 test('a friend whom somebody has sent goes in front of those who wait, and behind whoever has a pass', () => {
   const c = open(1);
   c.drive('a');
