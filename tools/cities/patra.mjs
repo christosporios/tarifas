@@ -112,7 +112,8 @@ export default {
   ],
   levels,
   land() {},
-  mounds: [],
+  /** The ground round the underpass before the tolls in Αντίρριο. The slip road there is 5 m under the motorway, the land is only 3 m above the sea, and so the sea stood on the road. */
+  mounds: [[[[2590, -9862], [2640, -9885]], 6.8, 70, 330]],
   peaks: [['Κάστρο', ...at(667, 150)], ['Ψηλαλώνια', ...at(-60, 560)], ['Γηροκομειό', ...at(2587, 1100)], ['Αρόη', ...at(1477, 419)], ['Πανεπιστήμιο', ...at(4528, -4403)]],
   // the same places, said the same way, as `places` in src/cities/patra/talk.js
   famous: [

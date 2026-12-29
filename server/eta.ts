@@ -36,5 +36,47 @@ function range(a: number, b: number): Eta | null {
   if (to <= 2 * STEP && from === 0) return [0, to];
   return from === 0 || b > WIDE * a ? null : [from, to];
 }
+
+// Where many drive with a pass that is not how it goes: they get in past the queue, and the next licence that comes free is one that they have taken. On 29 Dec 2026 the first Athens, where six in ten had one, kept 30 % of what it promised, and half of its queue waited for over 28 minutes.
+// So once a queue has moved for a while we go by how it moves, whatever the reason, and by the rest above only until then.
+const SPAN = 40; // minutes that we look back
+const SEEN = 10, TAKEN = 8; // minutes with a queue, and how many of it have got in: with less we do not know how it moves
+const DRIFT = 0.15; // the next hour is not like the last one: so much more may go wrong
+const Z = 0.84; // a fifth of a bell curve is further out than this on either side, as with SURE
+/** What happened in one minute: for how much of it there was a queue, how many of it got in, how many went away without (less those who came back to a place ahead of others), and how long all of it waited together, in minutes. */
+export type Minute = { at: number; open: number; in: number; left: number; waited: number };
+
+/** How the queue moves. */
+export class Pace {
+  private list: Minute[] = [];
+  add(now: number, what: Omit<Minute, 'at'>) {
+    const at = Math.floor(now / 60_000), last = this.list.at(-1);
+    if (last?.at === at) (last.open += what.open), (last.in += what.in), (last.left += what.left), (last.waited += what.waited);
+    else this.list = [...this.list.filter((m) => m.at > at - SPAN), { at, ...what }];
+  }
+  /** From here on it moves differently: an admin has changed the number of licences. */
+  clear() {
+    this.list = [];
+  }
+  save = () => this.list;
+  load(list: Minute[] = []) {
+    this.list = list;
+  }
+  /** For each place in the queue, or null as long as we do not know enough. */
+  etas(now: number, places: number): (Eta | null)[] | null {
+    const sum = { open: 0, in: 0, left: 0, waited: 0 };
+    for (const m of this.list) if (m.at > now / 60_000 - SPAN) (sum.open += m.open), (sum.in += m.in), (sum.left += m.left), (sum.waited += m.waited);
+    if (sum.open < SEEN || sum.in < TAKEN) return null;
+    const rate = sum.in / sum.open, tired = Math.max(0, sum.left) / Math.max(1, sum.waited), all: (Eta | null)[] = [];
+    // whoever stands at place p has p steps to go, and the more there are ahead the more of them give up
+    for (let p = 1, mean = 0, spread = 0; p <= places; p++) {
+      const step = 1 / (rate + tired * (p - 1));
+      (mean += step), (spread += step ** 2);
+      const off = Math.exp(Z * Math.sqrt(Math.log(1 + spread / mean ** 2 + 1 / sum.in + DRIFT ** 2)));
+      all.push(range(mean / off, mean * off));
+    }
+    return all;
+  }
+}
 /** Was it right? */
 export const kept = ([from, to]: Eta, minutes: number) => minutes >= from && minutes <= to;

@@ -10,6 +10,7 @@ import { bayOf, trade, lookOf, pick, paintBoard, paintBlade, paintCross, paintEn
 import { BAYS, known, SEATS } from './rooms.js';
 import { hatches, sells, spits } from './grills.js';
 import { cafes, pours } from './cafes.js';
+import { rivals } from './brands.js';
 import { bakes, pies } from './pies.js';
 import { stock } from './stock.js';
 import * as keepers from './keepers.js';
@@ -1878,6 +1879,7 @@ function detail(c, i, j) {
     litter,
     props: P.mesh(),
     glows, spots: Float32Array.from(spots), scooters, wires, signs, stops, cars, lamps, brackets, signals: signalsOf(c, ox, oz), solid: Float32Array.from(solid), doors: Float32Array.from(P.doors), seats: Float32Array.from(P.seats), grills: Float32Array.from(grills), cafes: places(cafes), hatches: places(hatches), pies: places(pies),
+    fuels: places((all) => [...rivals(all), ...eachBuilding(c).flatMap((b) => (b.portrait ? portrait.pumps(b) : []))]), // signs of petrol stations that sell nothing
     kiosks: Float32Array.from(c.kiosks.flatMap(([x, z, a]) => [ox + x * Q, oz + z * Q, -Math.sin(a / 1000), Math.cos(a / 1000)])), // their middle, and which way the hatch looks
   };
 }

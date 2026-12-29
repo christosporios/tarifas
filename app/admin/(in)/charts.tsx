@@ -169,6 +169,19 @@ export function Rest({ points, to, until, say, notes }: { points: [at: number, l
   );
 }
 
+/** Something that goes up and down between two numbers and never comes near nothing, such as a price: the scale begins at the lowest that it can be. ticks: the numbers at the left, the lowest first. usual: a dashed line across. label: all of it in a sentence, for a screen reader. */
+export function Swing({ points, ticks, usual, say, ends, label }: { points: { at: string; n: number }[]; ticks: number[]; usual: number; say: (v: number) => string; ends: ReactNode[]; label: string }) {
+  const low = ticks[0], top = ticks.at(-1)!, tall = top - low, s: Scale = { top, tall, ticks, up: (v) => `${((v - low) / tall) * 100}%`, part: (v) => `${(v / tall) * 100}%` }, last = points.at(-1)!, count = points.length;
+  return (
+    <Plot s={s} say={say} tall={130} kind="swing" ends={ends} label={label}>
+      <u className="limit" style={{ bottom: s.up(usual) }} />
+      <svg className="lines" viewBox={`0 0 ${count} ${tall}`} preserveAspectRatio="none" aria-hidden="true"><path className="is" d={path(points.map((p, i) => [i + 0.5, top - p.n]))} /></svg>
+      {points.map((p, i) => <div key={i} className={`col${i < count / 3 ? ' early' : i > (count * 2) / 3 ? ' late' : ''}`}><i style={{ bottom: s.up(p.n) }} /><span className="tip"><b>{say(p.n)}</b>{p.at}</span></div>)}
+      <i className="spot" style={{ left: `${((count - 0.5) / count) * 100}%`, bottom: s.up(last.n) }} />
+    </Plot>
+  );
+}
+
 /** How far people get, from one step to the next, each as wide as those who got there, and between two of them how many did not go on. worst: where the most are lost. */
 export function Steps({ data }: { data: [name: string, n: number][] }) {
   const first = data[0][1], lost = data.map(([, n], i) => (i && data[i - 1][1] ? 1 - n / data[i - 1][1] : 0)), worst = lost.indexOf(Math.max(...lost));

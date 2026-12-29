@@ -215,6 +215,18 @@ test('a wheel steers from its first degrees once somebody drives with its pedals
   heard.keydown({ isTrusted: true, code: 'KeyA' }), assert.equal(turn(0.05), 0);
   p.id = 'Thrustmaster T80 (Vendor: 044f Product: b66a)', assert.ok(Math.abs(wheeled(p, 0.5) - 0.495) < 0.01);
 });
+test('a PXN V99 is a steering wheel: it steers from the first degrees, with its pedals and gears where they are', () => {
+  const p = hands(0, 'PXN-V99 (Vendor: 11ff Product: 3245)', ''), pad = start(p), at = (turn, gas = -1, brake = -1, clutch = -1) => (p.put({}, [turn, 0, gas, 0, 0, brake, clutch, 0, 0, 3.3]), pad.step(), pad.steer);
+  p.buttons = Array.from({ length: 24 }, () => ({ pressed: false, value: 0 }));
+  at(0), at(0, 1);
+  assert.deepEqual([pad.wheel, pad.gas, pad.brake, pad.clutch], [true, 1, 0, 0]);
+  const quarter = at(90 / 450), half = at(180 / 450); // of the 450° that it goes to each side
+  assert.ok(quarter > 0.25 && Math.abs(half / quarter - 2) < 0.15, `${quarter} after 90°, ${half} after 180°`);
+  at(0, -1, 0), assert.deepEqual([pad.gas, pad.brake], [0, 0.5]);
+  const has = pad.wheels.of(p, true);
+  assert.deepEqual([has.up, has.down, has['1'], has.r].map((b) => b.button), [5, 4, 16, 22]);
+  assert.ok(start(hands(0, 'PXN-V9 (Vendor: 11ff Product: 0001)', '')).helm && !start(hands(0, 'PXN-P50 (Vendor: 11ff Product: 0002)', '')).helm);
+});
 test('whoever shows us their horn has it there for as long as they press it, and no longer where it was', () => {
   const p = G29(), pad = start(p), say = (b) => (p.put({}, b), pad.step());
   say(3), say(), assert.equal(names['--pad-x'], '"○"');

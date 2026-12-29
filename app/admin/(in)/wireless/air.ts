@@ -20,8 +20,8 @@ export class Air {
   private others: Partial<Record<N, Air>> = {};
   /** changed: is called each time anything here has. */
   constructor(readonly city: string, private changed: () => void, readonly channel: N = 1) {
-    this.line = Promise.all([import('@/src/game/line.js'), import('@/src/game/adpcm.js')]).then(([{ Line }, { decode }]) => // not above: it wants the address of the page, and the server has none
-      new Line((m: Word) => this.hear(m), (b: ArrayBuffer) => this.loud(decode(b.slice(1))), 'watch', city, channel));
+    this.line = Promise.all([import('@/src/game/line.js'), import('@/src/game/adpcm.js'), import('@/src/game/desk.js')]).then(([{ Line }, { decode }, { badged }]) => // not above: it wants the address of the page, and the server has none
+      badged(new Line((m: Word) => this.hear(m), (b: ArrayBuffer) => this.loud(decode(b.slice(1))), 'watch', city, channel)));
   }
   /** The line itself is never thrown away: it looks after itself for as long as the page is there, so there is one for each city (airOf). */
   turn(on: boolean) {

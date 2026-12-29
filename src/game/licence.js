@@ -232,7 +232,7 @@ export class Licence {
     if (m.t === 'stands') return g.street.piatsa.hear(m);
     if (m.t === 'top') return g.top.hear(m);
     if (m.t === 'fits') return g.others.dress(m);
-    if (m.t === 'mates') return g.mates.hear(m);
+    if (m.t === 'mates') return g.mates.hear(m), this.extra?.show(); // the friend who speaks may have a name now
     if (m.t === 'bump') return this.bumped(m);
     if (m.t === 'fault') return g.fares.blamed(m);
     this.extra?.hear(m);

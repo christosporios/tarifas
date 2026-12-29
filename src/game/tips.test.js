@@ -18,7 +18,7 @@ test('without a pass the talk key shows the way to one, where there is one, and 
   new Tips(g, {}).unheard(talk(true));
   assert.deepEqual(g.notes.at(-1), ['pass', { at: 'button' }], 'on a phone');
 });
-test('with a keyboard the button to talk comes with the first three passengers, or until they have opened the page about it', () => {
+test('the button says in words that one can talk with the first three passengers, or until they have opened the page about it', () => {
   const tips = new Tips(game(), null), ride = {}, rides = (n) => Array.from({ length: n }, () => tips.shows({}));
   for (let n = 0; n < 9; n++) assert.equal(tips.shows(ride), true, 'one passenger, however often we ask');
   assert.deepEqual(rides(3), [true, true, false]);

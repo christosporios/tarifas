@@ -10,6 +10,7 @@ import { NAME } from '@/src/game/fine.js';
 import { FIRST, remember } from '@/src/cities/signs.js';
 import { send, stand } from '@/src/game/sent.js';
 import type { Overview } from '@/src/ui/overview.js';
+import { speaking } from '../hears';
 import { Only, useEdits } from '../only';
 import { Acts, Who } from '../player';
 import { at, euro, n1 } from '../say';
@@ -76,7 +77,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
       if (news.taxis) map.current.hear(news);
       if (first && !map.current.picked) map.current.everybody();
       setSaid(news.taxis);
-      const fresh = news.taxis?.filter((d) => !known.current.has(d.id)) || [];
+      const fresh = (!speaking() && news.taxis?.filter((d) => !known.current.has(d.id))) || []; // or the next time
       for (const d of fresh) known.current.add(d.id);
       if (fresh.length) router.refresh(); // what they have paid and driven so far only the server knows
     }

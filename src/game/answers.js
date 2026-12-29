@@ -38,6 +38,7 @@ export class Answers {
    * late: seconds after the end for which that still counts.
    * minds(text): whether these words are a yes to this and to nothing else. They count until the passenger has got out, also after a no.
    * own: the driver has brought it up. There is nothing to hear first, and a no does not interrupt what the passenger is saying.
+   * big: the first of the two is large and yellow, for what most who are asked have come for.
    * window: they stand outside, so nobody else has to be there to be talked to. again(): they ask once more, because that was no answer.
    */
   ask(q) {
@@ -66,7 +67,7 @@ export class Answers {
   }
   show() {
     const { now, f: { g: { hud }, talk } } = this, window = !!now?.window;
-    hud.choices(now?.says ?? null, now?.silent);
+    hud.choices(now?.says ?? null, now?.silent, now?.big);
     if (window !== !!this.window) (this.window = window), talk.window?.(window);
   }
   /** The driver answers, with 0 or 1. False if nobody has asked anything. */

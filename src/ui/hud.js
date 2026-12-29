@@ -34,6 +34,7 @@ const FLAT = (to) => `<p>Ο browser σας δεν χρησιμοποιεί τη�
 
 /** What the receipt's button offers. A phone that keeps only the way draws a map of six seconds: «το βίντεο της κούρσας» on it was taken for one that did not come out (26 Dec 2026). */
 const SENDS = { clip: 'Στείλτε το βίντεο της κούρσας', way: 'Στείλτε τη διαδρομή στον χάρτη', slip: 'Στείλτε την σε φίλο' };
+const BUBBLE = 'M12 3C6.5 3 2 6.6 2 11c0 2.5 1.4 4.7 3.7 6.2L5 21.6l4.4-2.9c.8.2 1.7.3 2.6.3 5.5 0 10-3.6 10-8s-4.5-8-10-8z'; // somebody to talk to
 const DOOR = 'M4 3h9v2H6v14h7v2H4zM15.6 7.4 20.2 12l-4.6 4.6-1.4-1.4 2.2-2.2H9v-2h7.4l-2.2-2.2z'; // the way out
 const NEAR = 45; // metres to a turn, from where on the sign is yellow
 const ARROW = 'M12 98V54Q12 32 34 32H56V8L94 42 56 76V54H38Q36 54 36 58V98Z'; // round the corner
@@ -102,9 +103,11 @@ export class Hud {
     if (this.micOn === state + key) return;
     this.micOn = state + key;
     this.tk.dataset.state = state;
+    const small = state === 'small', hold = this.tk.firstChild; // without words, for whoever has read them
+    hold.title = small ? 'Μιλήστε στον πελάτη, με πάσο' : '', hold.ariaLabel = small ? hold.title : null;
     const tap = key === 'Tap', new_ = !this.spoken; // spelled out until it has been done once
     this.spoken ||= state === 'answering';
-    const say = { unpaid: 'Μιλήστε στον πελάτη <i>με πάσο</i>', new: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', asked: tap ? 'Απαντήστε στον πελάτη' : 'Κρατήστε και απαντήστε', invited: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε');
+    const say = { unpaid: 'Μιλήστε στον πελάτη <i>με πάσο</i>', small: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${BUBBLE}"/></svg>`, new: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', asked: tap ? 'Απαντήστε στον πελάτη' : 'Κρατήστε και απαντήστε', invited: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε');
     this.tk.querySelector('kbd').textContent = key;
     this.tk.querySelector('.hold b').innerHTML = say;
   }
@@ -114,10 +117,10 @@ export class Hud {
     if (price) this.tk.querySelector('.hold b').innerHTML = `${asked ? 'Απαντήστε' : 'Μιλήστε'} με πάσο, από ${price}`;
   }
   /** What there is to buy with the Enter key, and how it is counted: whatever says so on the page at this moment. Null for nothing.
-      Whoever has shut that page at once twice in this shift gets the price in the button first, and only the next press opens it: some opened it by mistake ten times. */
+      Whoever has shut that page at once twice in this shift gets the price in the button first, and only the next press opens it: some opened it by mistake ten times. The small button on a phone does the same, since it has no words of its own. */
   get shop() {
     const { state } = this.tk.dataset;
-    if (this.micOn && (state === 'pass' || (state === 'unpaid' && !(this.glances >= 2)))) return [this.tk.firstChild, state === 'pass' ? 'cab' : 'button'];
+    if (this.micOn && (state === 'pass' || (state === 'unpaid' && !(this.glances >= 2)) || (state === 'small' && !document.body.classList.contains('touch')))) return [this.tk.firstChild, state === 'pass' ? 'cab' : 'button'];
     const b = this.rc.classList.contains('on') && this.rc.querySelector('.charge button');
     return b ? [b, 'receipt'] : null;
   }
@@ -183,9 +186,10 @@ export class Hud {
     this.fl.style.transform = `translate(${((k + 1) * 50).toFixed(2)}vw, ${((1 - j) * 50).toFixed(2)}vh)`;
   }
   /** The two things the driver could answer, or null: see game/answers.js. silent: which of them it is if they say nothing, 0 or 1, if either. */
-  choices(says, silent) {
+  choices(says, silent, big) {
     this.ch.classList.toggle('on', !!says);
     if (!says) return;
+    this.ch.classList.toggle('big', !!big);
     this.ch.innerHTML = '';
     this.runs(0);
     says.forEach((text, i) => {
@@ -757,6 +761,8 @@ export class PaperMap {
     if (!this.open || now - this.cabsAt < 300) return;
     this.cabsAt = now;
     this.cabs = cabs;
+    const some = !!this.mates?.().length;
+    if (some !== this.some) (this.some = some), this.atlas?.list(), this.draw(); // the first friend is here, or the last one has gone, and their button with them
     const { ring } = this;
     if (this.turned !== this.nav.shut.turn || this.led !== this.guide?.routes || (this.where() && this.ring !== ring)) this.draw(); // a street has closed or opened meanwhile, the GPS has another way, or the cab has rolled out of its circle
     this.over();
@@ -769,9 +775,9 @@ export class PaperMap {
     g.textBaseline = 'middle';
     for (const m of this.marks || []) if (m.what !== 'closed') this.tells(m, (m.x - x) * k + W / 2, (m.z - z) * k + H / 2); // a closed street is on it already
     g.font = `800 13px ${FONT}`;
-    for (const c of this.cabs?.values() || []) {
-      const a = (c.x - x) * k + W / 2, b = (c.z - z) * k + H / 2;
-      const pal = this.pals?.has(c.licence); // a friend (game/mates.js)
+    const all = [...(this.cabs?.values() || [])], at = (c) => [(c.x - x) * k + W / 2, (c.z - z) * k + H / 2];
+    const plate = (c, pal) => {
+      const [a, b] = at(c);
       g.fillStyle = pal ? '#16150f' : PLATE.cab;
       g.strokeStyle = pal ? PLATE.cab : '#16150f';
       g.lineWidth = 2;
@@ -781,7 +787,15 @@ export class PaperMap {
       g.stroke();
       g.fillStyle = pal ? PLATE.cab : PLATE.ink;
       g.fillText(c.licence, a, b + 1);
+    };
+    const pals = all.filter((c) => this.pals?.has(c.licence)); // friends (game/mates.js), over the others
+    if (this.atlas?.only !== 'mate') for (const c of all) if (!pals.includes(c)) plate(c);
+    for (const c of pals) { // what we call them, under every number
+      const says = this.names?.get(c.licence), [a, b] = at(c);
+      if (says) this.label(g, says, a, b + 25, '#16150f');
     }
+    g.font = `800 13px ${FONT}`;
+    for (const c of pals) plate(c, true);
     if (this.guide && !this.here) cab(g, (this.car.x - x) * k + W / 2, (this.car.z - z) * k + H / 2, this.car.h, 0.7); // it knows where it is
   }
   /** What the GPS has in mind, in pen: the way, and the pin that the driver has put there. */
@@ -822,9 +836,9 @@ export class PaperMap {
       g.setLineDash([]);
     }
     const only = this.atlas?.only, own = (kind, list) => (!only || only === kind ? list?.() || [] : []), ranks = own('rank', this.ranks), garages = own('garage', this.garages); // only: what they have picked below
-    const touch = document.body.classList.contains('touch'), [one, two] = touch ? [108, 84] : [H - 59, H - 37]; // where the map says something, twice at most: on a touch screen the pedals stand over the lower edge, so what the map says is under the button that closes it
-    const tags = [[110, 45, 110, 30], [Math.min(W / 2, 240), (one + two) / 2, Math.min(W / 2, 240), 20]]; // where that button and something written stand already, as in words
-    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [170, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: [...ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]), ...garages.map((s) => [X(s.x), Z(s.z), 17, 17])] });
+    const touch = document.body.classList.contains('touch'), flat = touch && W > 620, [one, two] = flat ? [32, 55] : touch ? [108, 84] : [H - 59, H - 37], from = flat ? 158 : 16; // where the map says something, twice at most: on a touch screen the pedals stand over the lower edge, so what the map says is beside the button that closes it, and upright under it
+    const tags = [[110, 45, 110, 30], [from - 16 + Math.min(W / 2, 240), (one + two) / 2, Math.min(W / 2, 240), 20]]; // where that button and something written stand already, as in words
+    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [from + 154, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: [...ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]), ...garages.map((s) => [X(s.x), Z(s.z), 17, 17])] });
     for (const s of ranks) rank(g, X(s.x), Z(s.z), k);
     for (const s of garages) sign(g, 'garage', X(s.x), Z(s.z)); // so few that everybody has to be told where
     for (const { mid, title } of this.nav.shut.on) this.label(g, title, X(mid.x), Z(mid.z) - 24, '#b3261e');
@@ -875,15 +889,16 @@ export class PaperMap {
       g.font = `700 14px ${GAME}${FONT}`;
       g.lineWidth = 6;
       g.strokeStyle = '#f7f1e1';
-      g.strokeText(t, 16, low);
+      g.strokeText(t, from, low);
       g.fillStyle = colour;
-      g.fillText(t, 16, low);
+      g.fillText(t, from, low);
     };
     if (this.guide?.free && !this.guide.goal && !this.pinned) say('Πατήστε όπου θέλετε να σας πάει το GPS', one, PEN);
     // the circle is only roughly where they are, while the others show up with a number. Whoever looks at the one in /admin is not on it
     // and how one gets a GPS is what drivers ask each other most of all. Upright, a phone has room for the short of it
-    if (this.car && !this.guide && !this.here) say(W > 620 ? `Πού ακριβώς είστε το δείχνει το GPS. Το πουλάνε τα γκαράζ, ${PRICES.gps} €` : `Το GPS δείχνει πού ακριβώς: ${PRICES.gps} €, στα γκαράζ`, one, '#16150f');
-    if (this.known.on.size && this.known.ready) {
+    // With only one kind of place on the map neither is said: the signs would lie on the words
+    if (!only && this.car && !this.guide && !this.here) say(W > 620 ? `Πού ακριβώς είστε το δείχνει το GPS. Το πουλάνε τα γκαράζ, ${PRICES.gps} €` : `Το GPS δείχνει πού ακριβώς: ${PRICES.gps} €, στα γκαράζ`, one, '#16150f');
+    if (!only && this.known.on.size && this.known.ready) {
       const { n, of } = this.known;
       const many = n === 1 ? 'ένας δρόμος' : `${n} δρόμοι`;
       const says = touch ? `Με κόκκινο, όσα ξέρετε: ${many}` : `Με κόκκινο, όπου έχετε οδηγήσει: ${many} από τους ${of.toLocaleString('el')}`;

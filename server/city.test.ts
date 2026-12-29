@@ -736,6 +736,20 @@ test('the queue is told how long it will take, and afterwards we know whether it
   c.city.take('b'), c.city.leave('b'), c.city.join('e');
   assert.equal(waited.length, 1); // walked straight in
 });
+test('the city notes who of the queue gets in and who gives up, and a new version of it knows that', () => {
+  const c = open(1), noted = () => (c.city.save().pace as { in: number; left: number }[]).reduce((s, m) => [s[0] + m.in, s[1] + m.left], [0, 0]);
+  c.drive('a');
+  for (const id of ['b', 'd', 'e']) c.wait(1), c.city.join(id);
+  c.wait(5), c.city.leave('d'), c.wait(1);
+  assert.deepEqual(noted(), [0, 1]);
+  c.city.leave('a'), c.wait(1);
+  assert.deepEqual(noted(), [1, 1]);
+  const next = open(1);
+  next.city.load(JSON.parse(JSON.stringify(c.city.save())));
+  assert.deepEqual(next.city.save().pace, c.city.save().pace);
+  c.city.change({ licences: 2, radio: 0, moderate: false, quiet: {} } as never);
+  assert.deepEqual(noted(), [0, 0]);
+});
 
 /** a and b drive, d waits, and all three want to hear the radio. */
 function radio() {

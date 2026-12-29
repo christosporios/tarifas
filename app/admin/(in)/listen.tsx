@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Desk } from '@/src/game/desk.js';
 import type { BASE } from '@/src/game/wire.js';
-import { type N, onAsked, plays } from './hears';
+import { type N, onAsked, plays, talks } from './hears';
 import { useEdits } from './only';
 import { Who } from './player';
 import { CHANNEL } from './say';
@@ -36,7 +36,7 @@ function Air({ city, cities, go, children }: { city: string; cities: Town[]; go:
     void import('@/src/game/desk.js').then(({ Desk }) => { // not above: it wants the address of the page, and the server has none
       if (left) return;
       const l = (set.current ??= new Desk(voice, city, towns.current.filter((c) => c.id !== city))) as Desk & Now;
-      l.show = () => (tell({ on: l.on, up: l.up, silent: l.silent, opening: l.opening, asking: l.asking, theirs: l.theirs, channel: l.channel || 1, two: !!l.two, three: !!l.three, why: l.why, mine: l.mine, all: l.all, wide: l.wide, far: l.far.map(({ name, mine, ears, deaf }) => ({ name, mine, ears, deaf })), ears: l.ears, note: l.note, lost: l.on ? l.lost : '' }), typeof l.theirs === 'number' && keep(l.theirs), plays(l.on ? city : '', l.channel || 1));
+      l.show = () => (tell({ on: l.on, up: l.up, silent: l.silent, opening: l.opening, asking: l.asking, theirs: l.theirs, channel: l.channel || 1, two: !!l.two, three: !!l.three, why: l.why, mine: l.mine, all: l.all, wide: l.wide, far: l.far.map(({ name, mine, ears, deaf }) => ({ name, mine, ears, deaf })), ears: l.ears, note: l.note, lost: l.on ? l.lost : '' }), typeof l.theirs === 'number' && keep(l.theirs), plays(l.on ? city : '', l.channel || 1), talks(!!l.mine || l.asking || l.opening));
       l.gone = () => router.refresh(); // somebody has switched it off
       if (go.current) l.to(go.current), (go.current = 0);
       else l.back();
@@ -65,6 +65,7 @@ function Air({ city, cities, go, children }: { city: string; cities: Town[]; go:
       removeEventListener('click', wake, true), removeEventListener('keydown', wake, true);
       removeEventListener('pagehide', leave);
       set.current?.turn(false);
+      talks(false);
     };
   }, [router, city, go]);
   useEffect(() => {

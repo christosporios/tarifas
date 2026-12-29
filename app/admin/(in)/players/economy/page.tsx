@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireReader } from '@/lib/admin';
-import { built, cityOf } from '@/lib/city';
+import { type Id, built, cityOf, maps } from '@/lib/city';
 import { EDGES, type Loss, SHELVES, type Shelf, type Ware } from '@/lib/economy';
-import { SIGNS } from '@/src/cities/signs.js';
+import { SIGNS, mapOf } from '@/src/cities/signs.js';
 import { NAMES, PRICES } from '@/src/game/bought.js';
-import { Change, Columns, Key, type Stream, Streams } from '../../charts';
+import { AVERAGE, HIGHEST, LOWEST, price } from '@/src/game/petrol.js';
+import { Change, Columns, Key, type Stream, Streams, Swing } from '../../charts';
 import { Back, Head } from '../../head';
 import { purses } from '../../kept';
-import { SPANS, along, cents, euro, long, n1, pick, prior, span } from '../../say';
+import { CLOCK, SPANS, along, at as moment, cents, euro, long, n1, pick, prior, span } from '../../say';
 import { tabs } from '../tabs';
 
 export const metadata: Metadata = { title: 'Οικονομία του παιχνιδιού' };
@@ -18,6 +19,22 @@ const LOSS: Record<Loss, string> = { crash: 'Τρακαρίσματα', arrow: '
 const LASTS: readonly Ware[] = [...SHELVES.gps, ...SHELVES.garage, ...SHELVES.cab].filter((w) => w in NAMES); // what stays in the cab: each is bought once
 const OTHER = { car: 'Άλλο ταξί', looks: 'Εμφάνιση του ταξί', kalanta: 'Κάλαντα', washer: 'Τζαμάς', check: 'Πρόστιμο σε αλκοτέστ', petrol: 'Βενζίνη, απλή', premium: 'Βενζίνη, premium', can: 'Βενζίνη στον δρόμο' };
 const nameOf = (w: Ware) => (w in OTHER ? OTHER[w as keyof typeof OTHER] : NAMES[w as keyof typeof NAMES]), whole = (v: number) => euro(Math.round(v)), percent = (v: number) => `${n1(v < 0.0995 ? Math.round(v * 1000) / 10 : Math.round(v * 100))}%`;
+
+const TEN = 600_000, litre = (v: number) => v.toLocaleString('el', { style: 'currency', currency: 'EUR', minimumFractionDigits: 3 }), clock = (t: number) => moment(t, CLOCK);
+/** What a litre of the plain petrol cost in each city in the last 24 hours. Nobody writes it down: it is worked out from the time, as the pumps in the game do. Cities with the same streets have the same price. */
+function Pumps({ ids, now }: { ids: Id[]; now: number }) {
+  const times = Array.from({ length: 145 }, (_, i) => (Math.floor(now / TEN) - 144 + i) * TEN), ends = [0, 36, 72, 108].map((i) => clock(times[i])).concat('τώρα');
+  return (
+    <section>
+      <header><h2>Τιμή της βενζίνης</h2><span className="soft">απλή, ευρώ το λίτρο, τελευταίες 24 ώρες</span><div className="right"><Key of={[[`Μέση τιμή ${litre(AVERAGE)}`, 'var(--soft)', 'dash']]} /></div></header>
+      <p className="lead">Είναι του παιχνιδιού, όχι η πραγματική: αλλάζει κάθε 10 λεπτά, από {cents(LOWEST)} ως {cents(HIGHEST)}.</p>
+      <div className="pumps">{ids.map((id) => {
+        const points = times.map((t) => ({ at: clock(t), n: price(t, id) })), all = points.map((p) => p.n), is = all.at(-1)!, from = litre(Math.min(...all)), to = litre(Math.max(...all));
+        return <div key={id}><h3>{SIGNS[id].is} <b>{litre(is)}</b><small>από {from} ως {to}</small></h3><Swing points={points} ticks={[LOWEST, 1.7, 2, HIGHEST]} usual={AVERAGE} say={(v) => (Number.isInteger(Math.round(v * 1000) / 10) ? cents(v) : litre(v))} ends={ends} label={`${SIGNS[id].is}: τώρα ${litre(is)}, τις τελευταίες 24 ώρες από ${from} ως ${to}`} /></div>;
+      })}</div>
+    </section>
+  );
+}
 
 /** The money of the game, none of it real: what the rides bring, where it goes, what the drivers have in their pockets, what they buy and what an hour at the wheel is worth. */
 export default async function Page({ searchParams }: PageProps<'/admin/players/economy'>) {
@@ -49,6 +66,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/e
           <div className="tile"><span>Μια ώρα στο τιμόνι</span><b>{now.each === null ? '–' : cents(now.each)}</b><small>{was && now.each !== null && before.each !== null ? <Was is={now.each} then={before.each} say={cents} /> : 'καθαρά'}</small></div>
           <div className="tile"><span>Στην τσέπη, ο μεσαίος</span><b>{pockets.drivers ? whole(pockets.median) : '–'}</b><small>1 στους 10 πάνω από {whole(pockets.long)}</small></div>
         </div>
+        <Pumps ids={city ? [cityOf(mapOf(city))] : maps()} now={Date.now()} />
         {now.brought > 0 ? <>
           <section>
             <header><h2>Από πού έρχονται, πού πάνε</h2><span className="soft">ευρώ του παιχνιδιού, {span(days)}{city && `, ${SIGNS[city].is}`}</span><div className="right"><Key of={[['Μένουν', KEPT], ['Τα ξοδεύουν', SPENT], ['Τα χάνουν στην κούρσα', LOST]]} /></div></header>

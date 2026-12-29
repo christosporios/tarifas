@@ -138,7 +138,7 @@ export class Petrol {
    *  what it costs to run dry, which many only learnt when it had happened. And once more how, when they come to a station with the lamp on: by then the first time is long ago. */
   tell() {
     if (this.news?.after < 0 && this.taste()) return;
-    const { hud, fares, nav, record, car } = this.g, step = bought.fuel <= LAST ? 2 : this.low ? 1 : 0;
+    const { hud, fares, record, car } = this.g, step = bought.fuel <= LAST ? 2 : this.low ? 1 : 0;
     if (step < this.told) this.told = step;
     if (!step) this.shownHow = false;
     if (!step || this.dry || hud.busy || fares.hush > 0.6 || fares.talk.busy || /boarding|paying/.test(fares.state)) return;
@@ -150,9 +150,13 @@ export class Petrol {
     }
     this.told = step;
     if (far <= HERE) this.shownHow = true; // it is said now
-    const street = nav.called(s.x, s.z);
-    hud.toast(`${step > 1 ? 'Τελειώνει η βενζίνη' : 'Άναψε το λαμπάκι της βενζίνης'}. Βενζινάδικο: ${street ? `${street}, ` : ''}${metres(far * 1.2)} ${side(car, s)}${bought.guided ? ', το δείχνει και το GPS' : ''}. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.${step > 1 ? ' Αν μείνετε στον δρόμο, πληρώνετε τα διπλά.' : ''}`, step > 1 ? 11 : 10);
+    hud.toast(`${step > 1 ? 'Τελειώνει η βενζίνη' : 'Άναψε το λαμπάκι της βενζίνης'}. Βενζινάδικο: ${this.where}${bought.guided ? ', το δείχνει και το GPS' : ''}. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.${step > 1 ? ' Αν μείνετε στον δρόμο, πληρώνετε τα διπλά.' : ''}`, step > 1 ? 11 : 10);
     record.note('petrol', { low: step, away: Math.round(far) });
+  }
+  /** The nearest station in words. */
+  get where() {
+    const { nav, car } = this.g, { s, metres: far } = this.next, street = nav.called(s.x, s.z);
+    return `${street ? `${street}, ` : ''}${metres(far * 1.2)} ${side(car, s)}`;
   }
   /** The driver notices what the last batch was like, when nothing else is going on. The per cent are those of the whole tank, for there was something in it before. Returns whether it has been said. */
   taste() {

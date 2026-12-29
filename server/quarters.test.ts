@@ -215,7 +215,7 @@ test('a step that was due while the one before was still at work begins as soon 
   go((at = 0));
   go((at = 100)), await turn(); // the first is still at work
   assert.deepEqual([began, told], [[0], 0]);
-  (at = 105), await end(); // it ends: the pages hear of it, and the one that was due begins now and not at 200
+  (at = 105), await end(); // it ends: the one that was due begins now and not at 200, and the pages hear of it
   assert.deepEqual([began, told], [[0, 105], 1]);
   (at = 180), await end(); // this one was done in time, so nothing begins before the next beat
   assert.deepEqual([began, told], [[0, 105], 2]);
@@ -223,4 +223,33 @@ test('a step that was due while the one before was still at work begins as soon 
   assert.deepEqual([began, told], [[0, 105, 200], 3]);
   steps(() => undefined, () => told++)(300); // streets without threads have done their step when they return
   assert.equal(told, 4);
+});
+
+test('the streets become emptier when a step as a whole no longer fits into a beat, and not as long as it does', () => {
+  /** How full the streets are after five minutes, if the slowest quarter takes so long and this thread so long before it, after it, and for the pages. */
+  const full = (quarter: number, before: number, after: number, told: number) => {
+    const s = new Quarters(nav, [{} as never, {} as never], []) as any, done = [quarter, quarter - 10].map((spent) => ({ spent }));
+    for (let k = 0; k < 3000; k++) (s.told = told), s.balance(done, before, after);
+    return s.thin;
+  };
+  assert.equal(full(76, 0, 10, 29), 1, 'Athens in the rush hour of 29 December 2026: what the pages are told goes on beside it');
+  assert.equal(full(76, 0, 25, 29), 0.45, 'each of the two is done in time, and one after the other they are not');
+  assert.equal(full(40, 2, 20, 60), 0.45, 'and this thread alone can have too much to do as well');
+  assert.equal(full(80, 0, 0, 0), 0.45, 'or a quarter, as before');
+});
+
+test('the pages may be told of a step while the next one is at work, and hear of every car where it was', async () => {
+  const { s, pages } = city(3, town);
+  let now = START, doing = s.tick(now, town);
+  for (let k = 0; k < 300; k++) {
+    await doing;
+    const were = ((s as any).cars as any[]).map(({ id, x, z }) => ({ id, x, z }));
+    doing = s.tick((now += 100), town);
+    town.forEach((d, i) => pages[i].hear(s.frame(d.id)));
+    if (k > 20) for (const { id, x, z } of were) for (const [i, d] of town.entries()) if (Math.max(Math.abs(x - d.x), Math.abs(z - d.z)) < 130) {
+      const c = pages[i].cars.get(id);
+      assert.ok(c && Math.hypot(c.x - x, c.z - z) < 0.3, `${id} is at ${x}, ${z}, and the page has ${JSON.stringify(c)}`);
+    }
+  }
+  await doing;
 });

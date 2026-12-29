@@ -10,7 +10,7 @@ export async function GET(req: Request, { params }: RouteContext<'/r/[code]/pict
   const key = `${code}${tall ? ' tall' : ''}`;
   let made = kept.get(key);
   if (!made) {
-    kept.set(key, (made = picture(s, tall).arrayBuffer()));
+    kept.set(key, (made = picture(s, tall)));
     made.catch(() => kept.delete(key));
     if (kept.size > MOST) kept.delete(kept.keys().next().value!);
   }

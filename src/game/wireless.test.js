@@ -149,6 +149,14 @@ test('an admin is «Κέντρο» wherever the number of a cab would be, and ca
   assert.deepEqual(look(7), ['Ταξί 7', false, 'Μιλάει το ταξί 7']);
   assert.deepEqual(look(BASE), ['Κέντρο', true, 'Μιλάει το κέντρο']);
 });
+test('a friend who speaks has the name that we gave them, and the number after it', () => {
+  const names = new Map([[7, 'Νίκος']]), parts = {}, part = (q) => (parts[q] ??= {}), w = { e: { dataset: {}, querySelector: part }, on: true, key: { querySelector: part }, hush() {}, seat: { number: 23, air() {} }, g: { mates: { names }, fares: { done: 1 } } };
+  Object.setPrototypeOf(w, Wireless.prototype);
+  const look = (more) => (Object.assign(w, more).show(), [parts.span.textContent, parts.small.textContent]);
+  assert.deepEqual([look({ theirs: 7 }), look({ theirs: 8 }), look({ theirs: BASE })], [['Νίκος', 'ταξί 7'], ['Ταξί 8', ''], ['Κέντρο', '']]);
+  names.set(8, 'Μαρία'), assert.deepEqual(look({ theirs: 8 }), ['Μαρία', 'ταξί 8']);
+  assert.deepEqual(look({ theirs: null, mine: 1 }), ['Είστε το ταξί 23', 'στον αέρα']);
+});
 test('whoever was muted stands in the menu, and one press there lets them be heard again', () => {
   const said = [], heard = [], used = [], toasts = [], g = { hud: { toast: (t) => toasts.push(t) }, others: { mute: (...a) => heard.push(a) }, record: { use: (u) => used.push(u) } };
   const w = Object.setPrototypeOf({ on: true, theirs: 21, muted: new Set(), show() {}, seat: { line: { say: (m) => said.push(m) } }, g }, Wireless.prototype);

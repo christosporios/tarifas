@@ -13,6 +13,7 @@ import type { Fault, Step } from './city';
 import { answers, type Asks, type Call, type Done, look, type Order, Quarter, type Saved, Sheet, strip, aims } from './quarter';
 import { type Car, closed, crossing, type Driver, type Ear, Numbers, standing, type Streets, Telling, there, thinner, touches } from './traffic';
 
+const ROOM = 0.82; // what FULL in server/traffic.ts means for a step from its beginning to when the next one can begin: 95 ms, a little less than a beat
 const MOVE = 3, EVEN = 0.06; // metres that a border moves in one step, and how much of their work together may be the difference between two neighbours
 type Page = Ear & { here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
 type Seen = Car & { turn: number };
@@ -57,6 +58,7 @@ export class Quarters {
   private telling = new Telling();
   private last = 0;
   private beat = 0;
+  private shown = 0; // the beat of these cars: the next one may have begun when the pages hear of them
   private thin = 1;
   private late: Order['late'] = { clock: -1e9, late: [] };
   private come: object[][];
@@ -111,12 +113,15 @@ export class Quarters {
     });
     for (const [n, c] of seen) if (c.turn !== beat) seen.delete(n);
     ids.give(cars);
+    this.shown = beat;
   }
   /** Rather fewer cars than late ones, see `spare` in server/traffic.ts, and the borders a little towards whoever has more to do. */
   private balance(done: Done[], before: number, after: number) {
     const { work, borders, minute } = this, told = this.told, spent = Math.max(before + Math.max(...done.map((d) => d.spent)), before + after + told); // while we tell the pages of one step the quarters may be at the next
+    // This thread, the quarters and this thread again work one after the other, and that has to fit into a beat. Until 29 December 2026 only the longer of `spent` counted: Athens made eight steps a second and kept all its cars
+    const whole = before + Math.max(...done.map((d) => d.spent)) + after;
     this.told = 0;
-    this.cost += (spent - this.cost) * 0.03;
+    this.cost += (Math.max(spent, whole * ROOM) - this.cost) * 0.03;
     this.thin = thinner(this.thin, this.cost);
     minute.steps++, (minute.spent += spent), (minute.cars += this.cars.length), (minute.each += done.reduce((all, d) => all + d.spent, 0) / done.length), (minute.own += before + after + told);
     done.forEach((d, k) => (work[k] += (d.spent - work[k]) * 0.03));
@@ -135,7 +140,7 @@ export class Quarters {
   frame(id: string): Uint8Array | null {
     const p = this.pages.get(id), from = performance.now();
     if (!p) return null;
-    const said = this.telling.frame(p, this.cars, this.beat, this.last);
+    const said = this.telling.frame(p, this.cars, this.shown, this.last);
     this.told += performance.now() - from;
     return said;
   }
@@ -209,7 +214,7 @@ export class Quarters {
     await this.empty();
     this.nav.tell(was.last);
     this.cut(was.cars);
-    (this.last = was.last), (this.beat = was.flow.beat), (this.thin = was.flow.thin), (this.telling = new Telling());
+    (this.last = was.last), (this.beat = this.shown = was.flow.beat), (this.thin = was.flow.thin), (this.telling = new Telling());
     if (was.trams) this.late = was.trams;
     for (const c of was.cars) this.seen.set(c.n, { ...c, turn: 0 });
     this.cars = [...this.seen.values()];
@@ -227,7 +232,8 @@ export class Quarters {
 /**
  * What begins a step of the traffic at each beat. A step that was due while the one before was still at work begins as soon as
  * that one ends: left to the next beat, a step that took a little more than one beat cost two, and a city in its rush hour made
- * seven steps a second where it could make nine.
+ * seven steps a second where it could make nine. And it begins before the pages are told of the one that has ended: the quarters
+ * work meanwhile, and this thread has nothing else to do.
  */
 export function steps(tick: (now: number) => Promise<boolean> | void, then: () => void, clock: () => number = Date.now) {
   let due = false;
@@ -236,8 +242,8 @@ export function steps(tick: (now: number) => Promise<boolean> | void, then: () =
     if (!done) return then();
     void done.then((yes) => {
       if (!yes) return void (due = true);
-      then();
       if (due) (due = false), go(clock());
+      then();
     });
   };
   return go;

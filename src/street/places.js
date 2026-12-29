@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { CITY } from '#here';
 import { LOOK } from '#look';
+import { dayAt } from '../game/clock.js';
 import { flee, home, leap, low, pose, SHADE } from './cats.js';
+import { out } from './hawkers.js';
 import { SHOUTS } from './lines.js';
 import { LONG } from './rally.js';
 import { ashore, terrace } from './shore.js';
@@ -222,6 +224,7 @@ export class Places {
 
   *hawker(c, bag, ax, az, kind, taken, r) {
     if (kind === 'brazier' && this.st.month > 1 && this.st.month < 9) return; // chestnuts are for the cold months
+    if (!out(kind, ax, az, dayAt(this.st.clock.now))) return;
     const at = yield* this.kerb(ax, az, 60, kind === 'lottery' ? 0.6 : 1.0, 1.25, taken);
     if (!at) return;
     taken.push(at);

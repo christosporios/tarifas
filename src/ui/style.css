@@ -637,6 +637,8 @@ body:not(.touch) .thumbs { display: none; }
 .choices button:hover { background: #000; }
 .choices b { display: block; font-size: 15px; font-weight: 600; }
 .choices kbd { margin-right: 12px; }
+.choices.big button:first-child { padding: 16px 26px 16px 18px; color: #17181b; background: var(--cab); }
+.choices.big button:first-child b { font-size: 21px; font-weight: 700; }
 /* whoever says nothing gets this one, as soon as the line has run along its foot */
 .choices i { position: absolute; inset: auto 0 0; height: 3px; background: var(--cab); transform-origin: 0 0; transform: scaleX(var(--gone, 0)); }
 .note i { font: 700 15px/1.3 var(--game); color: #a02c22; white-space: nowrap; margin-left: auto; }
@@ -713,6 +715,8 @@ body:not(.touch) .thumbs { display: none; }
 .hold { display: flex; align-items: center; border: 0; border-radius: 4px; padding: 9px 16px 9px 11px; background: var(--panel); color: #fff; text-align: left; font: 500 14px/1.25 var(--text); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hold b { display: block; font-size: 15px; font-weight: 600; }
 [data-state="unpaid"] .hold i { font-style: normal; color: var(--cab); }
+[data-state="small"] .hold svg { display: block; width: 22px; fill: #fff; }
+[data-state="small"] .hold { padding: 7px 11px; }
 [data-state="listening"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; box-shadow: 0 0 0 calc(2px + var(--loud, 0) * 11px) rgba(242,176,8,.38); transition: box-shadow .09s linear; }
 [data-state="pass"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; } /* like the ticket in the menu, and to be seen on any street */
 .hold b { white-space: nowrap; }
@@ -803,7 +807,8 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch [data-state="unpaid"] .hold i { display: block; margin-top: 1px; font-size: 13px; }
 .touch .talkbar { left: auto; right: 18px; bottom: 154px; translate: 0 0; flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
 .touch .hold { padding: 12px 18px; min-height: 52px; }
-.touch :is([data-state="unpaid"], [data-state="new"], [data-state="asked"], [data-state="invited"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
+.touch [data-state="small"] .hold { justify-content: center; width: 52px; padding: 0; }
+.touch :is([data-state="unpaid"], [data-state="small"], [data-state="new"], [data-state="asked"], [data-state="invited"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
 .touch .sub { bottom: 16px !important; width: calc(100% - 470px); min-width: 250px; }
 .touch .sub { font-size: 18px; }
 .touch .job { top: 46px; left: 14px; max-width: 210px; }
@@ -890,6 +895,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .set .need, .set .nokeys { margin-top: 7px; font-size: 12.5px; }
   .offer { margin-top: 9px; }
   .tick { --tear: 36px; }
+  .two:has(.fine) .tick { --tear: 48px; } /* two lines beside the price, and they stay off its gold border */
   .tick > span { padding: 9px 13px 7px; }
   .tick b { font-size: 17px; }
   .tick i { margin-top: 2px; font-size: 12.5px; }
@@ -1083,17 +1089,13 @@ body:not(.geared) .with-gears { display: none !important; }
 .signs a:active { scale: .96; filter: brightness(.9); transition-duration: .06s; }
 .signs .past { animation: past .75s cubic-bezier(.7,0,.9,.5) forwards; }
 @keyframes past { 80% { opacity: 1; } to { transform: translate(calc(var(--x, 0px) * 6), calc(var(--y, 0px) * 6)) scale(7); opacity: 0; } }
-@media (max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10) { /* the poster covers the street, or nearly: they stand by the road that the small cab takes, above the start button */
+@media (min-height: 521px) and (min-width: 721px) and (max-aspect-ratio: 11/10) { /* the poster covers the street, or nearly: they stand by the road that the small cab takes, above the start button */
   .signs { position: absolute; left: 12px; bottom: 100%; display: flex; gap: 14px; }
   .signs a { position: relative; width: 33.6em; height: 11.2em; margin-bottom: 6em; font-size: 7px; visibility: visible; opacity: 1; --in: .2em; --down: 0em; }
   .signs a::before { content: ''; position: absolute; top: 100%; left: 20%; right: 20%; height: 6em; border: solid #9a9fa1; border-width: 0 1.1em; }
 }
 @media (min-width: 721px) and (max-aspect-ratio: 11/10) and (min-height: 521px) { .begin:has(.signs) { margin-top: 130px; } }
-@media (max-height: 520px) { /* with little room: at its foot, across from how many are driving */
-  .signs { position: fixed; left: auto; right: calc(16vw + 44px); bottom: 10px; }
-  .signs a { margin: 0; font-size: 5.2px; --in: 0em; }
-  .signs a::before { display: none; }
-}
+@media (max-height: 520px) { .signs { display: none; } } /* nor is there any room on a phone held sideways: at the foot they lay on all the small links (29 Dec 2026). The line under the start button leads to the same cities */
 @media (max-width: 720px) and (min-height: 521px) and (max-height: 700px) { .signs { display: none; } } /* on a small phone it would hang over the name of the game: the line under the start button says the same */
 @media (max-width: 720px) and (min-height: 521px) { .signs:has(a + a) { display: none; } } /* and two of them hang over it on every phone */
 .menu.off .signs a { visibility: hidden; opacity: 0; transition: none; } /* the board in the street is what stays */

@@ -189,3 +189,14 @@ test('a city without one is called by the front, also when another one has it', 
   assert.equal(line.ws.at, 'wss://x/city');
   line.stop();
 });
+test('a line of the panel says that it is somebody of its own, and asks for another word once that one is no good any more', async () => {
+  const asks = web(), { line } = stranger(), words = ['one', 'two'];
+  line.asks = async () => ({ badge: words.shift() });
+  line.join(), await settle();
+  assert.deepEqual([asks.length, line.ws.at], [0, 'wss://x/city?who=one']);
+  line.ws.open(), line.ws.cut(1012), await settle();
+  assert.equal(line.ws.at, 'wss://x/city?who=one', 'a new city server knows it as well');
+  for (let i = 0; i < 3; i++) line.ws.cut(1006), mock.timers.tick(6000), await settle();
+  assert.equal(line.ws.at, 'wss://x/city?who=two');
+  line.stop();
+});

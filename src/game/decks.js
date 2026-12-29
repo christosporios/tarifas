@@ -73,8 +73,14 @@ export class Decks {
   /** Keeps up with somebody who moves. hint: how high they are said to be, if anybody has said so. */
   follow(o, hint) {
     if (!this.near(o.x, o.z)) return (o.deck = 0);
-    const was = o.deck ?? hint ?? this.find(o.x, o.z, o.h);
-    return (o.deck = this.at(o.x, o.z, hint !== undefined && Math.abs(was - hint) > ROOM ? hint : was));
+    const top = hint === TOP, said = top && !(o.deck > hint - ROOM) ? this.above(o.x, o.z, hint) : hint, was = o.deck ?? said ?? this.find(o.x, o.z, o.h);
+    return (o.deck = this.at(o.x, o.z, hint !== undefined && (top ? said - was : Math.abs(was - hint)) > ROOM ? said : was));
+  }
+  /** The highest road there: the most that can be said on the wire is `least`, and the bridge to Αντίρριο is four times as high. Everybody on it was drawn under its deck. */
+  above(x, z, least) {
+    let up = least;
+    for (const e of this.near(x, z)) { const [d, s] = onStreet(e, x, z); if (d < e.hw + RIM) up = Math.max(up, liftAt(e, s)); }
+    return up;
   }
   /** For somebody who has just appeared, of whom only the direction is known: on the street that runs that way. */
   find(x, z, h) {
@@ -94,3 +100,4 @@ export class Decks {
 const LOW = 6, EACH = 1.2;
 export const toBits = (up) => (Math.abs(up) < 0.6 ? 0 : Math.min(15, Math.max(1, 1 + Math.round((up + LOW) / EACH))));
 export const fromBits = (b) => (b ? (b - 1) * EACH - LOW : 0);
+const TOP = fromBits(15); // this high or higher

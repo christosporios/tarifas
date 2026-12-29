@@ -15,11 +15,11 @@ const all = (l) => { const s = l.map(({ licence, says }) => (says ? `${says} (τ
 
 export class Mates {
   constructor(record, say) {
-    Object.assign(this, { record, say, pals: new Set(), here: new Map(), seen: new Set(), came: new Map(), news: new Map(), asks: 0, last: null, told: 0, calm: 0, wait: 0, quiet: 0, heard: new Map() }); // pals: the numbers of friends who drive here. seen: friends of whom they know that they do. told: of how many requests they know
+    Object.assign(this, { record, say, pals: new Set(), names: new Map(), here: new Map(), seen: new Set(), came: new Map(), news: new Map(), asks: 0, last: null, told: 0, calm: 0, wait: 0, quiet: 0, heard: new Map() }); // pals: the numbers of friends who drive here. names: what we call those of them who have a name from us, by number. seen: friends of whom they know that they do. told: of how many requests they know
   }
   /** We are at the wheel, or back: the city says anew who is here. anew: a new shift, and what was told in the last one may be told again. */
   begin(anew) {
-    this.pals.clear(), this.here.clear(), this.came.clear(), this.news.clear();
+    this.pals.clear(), this.names.clear(), this.here.clear(), this.came.clear(), this.news.clear();
     this.asks = 0;
     if (anew) this.seen.clear(), (this.told = this.quiet = 0);
   }
@@ -27,6 +27,8 @@ export class Mates {
     this.here = new Map(here.map(([id, licence]) => [id, licence]));
     this.pals.clear();
     for (const licence of this.here.values()) this.pals.add(licence);
+    this.names.clear();
+    for (const [, licence, , says] of here) if (says) this.names.set(licence, says);
     for (const list of [this.came, this.news]) for (const id of list.keys()) if (!this.here.has(id)) list.delete(id);
     for (const [id, licence, fresh, says] of here) {
       if (!this.seen.has(id)) this.seen.add(id), (fresh ? this.news : this.came).set(id, { licence, says });

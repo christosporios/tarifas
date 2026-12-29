@@ -84,6 +84,17 @@ test('whoever picks the garages sees all of them, and no shop with them', async 
   for (const [x, z] of at) assert.ok(Math.abs(x - map.view.x) * map.view.k <= 200 && Math.abs(z - map.view.z) * map.view.k <= 300);
   a.draw(new Proxy({}, { get: () => assert.fail('a shop') }), map.view, [400, 600], { words: [], posts: [] });
 });
+test('friends who drive here are a button for everybody, and all of them are shown, no nearer than before', async () => {
+  const { a, map } = shown({}), k = map.view.k;
+  map.garages = some([5, 5]), map.mates = some([300, 40]), a.show();
+  assert.deepEqual(a.legend.children.map((b) => b.dataset.kind), ['garage', 'mate']);
+  a.legend.children[1].onclick({ detail: 1 });
+  assert.deepEqual([a.only, map.view.k], ['mate', k]);
+  assert.ok(Math.abs(300 - map.view.x) * k <= 200 && Math.abs(40 - map.view.z) * k <= 300);
+  map.mates = some([-4000, 0], [4000, 0]), a.pick('mate'), a.pick('mate'), assert.ok(map.view.k < k);
+  map.mates = some(), a.list();
+  assert.deepEqual([a.only, a.legend.children.map((b) => b.dataset.kind)], [null, ['garage']], 'the last one has gone home');
+});
 test('whoever has it with the pass sees it at once, picks a kind, and gets all of them back', async () => {
   const { a, map } = shown({ has: true }), [coffee, kiosk] = (await a.fetch(), a.legend.children), press = (b) => b.onclick({ detail: 1 });
   assert.equal(a.offer.hidden, true);

@@ -403,6 +403,8 @@ const map = new PaperMap(root, nav, pieces, car);
 
 const game = { record, updates, top, mates, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
 map.pals = mates.pals; // on the map they stand out
+map.names = mates.names;
+map.mates = () => [...others.all.values()].filter((c) => mates.pals.has(c.licence));
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));

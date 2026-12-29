@@ -97,7 +97,7 @@ export class Sound {
     const wake = () => !document.hidden && A.state !== 'running' && A.resume().catch(() => {});
     A.addEventListener('statechange', wake);
     document.addEventListener('visibilitychange', wake);
-    for (const what of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(what, wake); // an iPhone takes only the end of a touch for a wish
+    for (const what of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(what, () => (wake(), this.held?.())); // an iPhone takes only the end of a touch for a wish
     // on iPhones only the buttons at the side change the volume of the radio. It looks changed at first
     const a = new Audio();
     a.volume = 0.5;
@@ -260,14 +260,16 @@ export class Sound {
     for (const k of [0, 0.26]) this.tone(f, k ? 0.42 : 0.16, v, 'sawtooth', k, this.exterior), this.tone(f * 1.25, k ? 0.42 : 0.16, v * 0.8, 'sawtooth', k, this.exterior);
   }
 
-  /** Turns the dial: next station, or off after the last one. tell(station, state) updates the display. */
+  /** Turns the dial: next station, or off after the last one. tell(station, state) updates the display.
+   *  All stations come out of one player. Safari lets a player make a sound once a finger or a key has started it, and that holds for whatever it plays later. With a new one for each station,
+   *  the first that did not answer took all the others with it: the next one started by itself, was refused, and so on to the end of the dial, and the radio was off (29 Dec 2026). */
   dial(tell, to = (this.dialAt ?? -1) + 1) {
     if (!this.ctx) return;
     this.live?.pause();
     if (this.live?.loop) this.wound = this.live.currentTime; // a cassette goes on where it was stopped
     this.live?.removeAttribute('src');
     this.live?.load();
-    this.live = null;
+    this.live = this.held = null;
     clearTimeout(this.lateT);
     this.burst(2400, 0.7, 0.22, 0.05, 'bandpass', 900); // static between stations
     const st = STATIONS[to];
@@ -275,17 +277,24 @@ export class Sound {
     aloud('radio', !!st);
     if (!st) return tell(null);
     tell(st, 'tuning');
-    const a = (this.live = new Audio());
+    const a = (this.live = this.player ??= new Audio()), set = (this.set = {}), mine = () => set === this.set && a === this.live;
     a.preload = 'none';
     a.src = st.url;
-    if (st.tape) (a.loop = true), (a.currentTime = this.wound || 0);
+    a.loop = !!st.tape;
+    if (st.tape) a.currentTime = this.wound || 0;
     a.volume = this.level();
     a.muted = this.silent;
-    const fail = () => a === this.live && this.dial(tell);
-    a.onplaying = () => a === this.live && (clearTimeout(this.lateT), a.loop && (a.onplaying = null), tell(st, 'on')); // a cassette says so again whenever it starts over
-    a.onerror = fail;
-    this.lateT = setTimeout(fail, 12000);
-    a.play().catch((e) => e.name !== 'AbortError' && fail());
+    const fail = (why) => mine() && (this.report('fault', { where: 'radio', why: `${st.name}: ${why}` }), this.dial(tell));
+    a.onplaying = () => mine() && (clearTimeout(this.lateT), a.loop && (a.onplaying = null), tell(st, 'on')); // a cassette says so again whenever it starts over
+    a.onerror = () => fail('error');
+    this.lateT = setTimeout(fail, 12000, 'late');
+    const play = () => a.play().catch((e) => {
+      if (!mine() || e.name === 'AbortError') return;
+      if (e.name !== 'NotAllowedError') return fail(e.name);
+      clearTimeout(this.lateT); // nothing is wrong with the station: the browser wants a finger or a key first, and the next one will do (start)
+      this.held = () => ((this.held = null), (this.lateT = setTimeout(fail, 12000, 'late')), play());
+    });
+    play();
   }
   /** Whether the car's radio can be heard: it is on, and not turned all the way down. */
   get tuned() {

@@ -6,7 +6,7 @@ import type { Kind, Spoken } from '../lib/moderate';
 import type { Circle } from '../lib/mates';
 import { EVER, EXTREME, MINOR, sheltered } from '../lib/terms';
 import type { News } from '../lib/updates';
-import { type Eta, etas } from './eta';
+import { type Eta, etas, Pace } from './eta';
 import { type Around, type AtRank, type Mark, Reports, type What, atRank } from './reports';
 import { type Spawn, spawn } from './spawns';
 import { type Board, type Ride, type Says, board, stars, taken } from './top';
@@ -176,6 +176,8 @@ export class City {
   people = new Map<string, Person>();
   shifts: number[] = []; // how long past ones were, in minutes: for the ETA
   private guessed = 0;
+  private pace = new Pace(); // how the queue has moved of late
+  private stood: { at: number; ids: string[] } = { at: 0, ids: [] }; // those without a pass who stood in it when we last looked
   private trails = new WeakMap<Person, Step[]>(); // where everybody was in the last seconds
   private faults = new Map<string, { at: number; by: string } & Fault>(); // of the crashes a moment ago, by who has met whom. by: whose share it is
   private airs: Air[] = []; // who speaks: one on each channel, or an admin on all of them
@@ -226,11 +228,11 @@ export class City {
     return {
       born: this.born, shut: [...this.shut].map(([id, who]) => [id, [...who]] as const), back: [...this.back], tills: [...this.tills], missed: [...this.missed], quiet: [...this.quiet], ai: [...this.ai], enough: [...this.enough].map(([id, who]) => [id, [...who]] as const),
       people: [...this.people.values()].map((p) => ({ ...p, muted: [...p.muted], ...(p.channel === 3 && { channel: 1 as Channel, away: true as const }) })), // away: on the third. A version that knows only two would leave them on one that nobody hears
-      reports: this.reports.save(), stands: this.stands.save(), second: this.second, airtime: this.airtime.save(),
+      reports: this.reports.save(), stands: this.stands.save(), second: this.second, airtime: this.airtime.save(), pace: this.pace.save(),
     };
   }
   /** Goes on from there. Everybody has just been cut off, and calls again in a moment. */
-  load(was: Omit<Saved, 'reports' | 'shut' | 'ai' | 'second' | 'airtime' | 'missed'> & Partial<Saved>) {
+  load(was: Omit<Saved, 'reports' | 'shut' | 'ai' | 'second' | 'airtime' | 'missed' | 'pace'> & Partial<Saved>) {
     const now = this.io.now();
     this.born = was.born;
     this.moved = now;
@@ -238,7 +240,7 @@ export class City {
     this.opens = Math.max(was.born + T.grace, now + T.pause);
     this.back = new Set(was.back), this.tills = new Map(was.tills), this.missed = new Map(was.missed), this.quiet = new Map(was.quiet), this.ai = new Map(was.ai), this.enough = new Map(was.enough.map(([id, who]) => [id, new Set(who)]));
     this.people = new Map(was.people.map(({ away, ...p }) => [p.id, { ...this.person(p.id), ...p, muted: new Set(p.muted), lost: p.lost || now, ...(away && { channel: 3 }) }]));
-    this.second = was.second || 0, this.airtime.load(was.airtime);
+    this.second = was.second || 0, this.airtime.load(was.airtime), this.pace.load(was.pace);
     if (!this.second) for (const p of this.people.values()) if (p.channel === 2) p.channel = 1; // a version that knew only one has kept that word of ours, and nothing else about it
     this.reports.load(was.reports);
     this.shut = new Map((was.shut || []).map(([id, who]) => [id, new Set(who)]));
@@ -457,6 +459,7 @@ export class City {
   }
   change(settings: Rules) {
     const same = JSON.stringify(settings) === JSON.stringify(this.settings);
+    if (settings.licences !== this.settings.licences || !!settings.members !== !!this.settings.members) this.pace.clear(), (this.stood = { at: 0, ids: [] });
     for (const { id } of [...this.airs]) if (!settings.radio || settings.quiet[id] > this.io.now()) this.over(id);
     if (!settings.radio) for (const p of this.people.values()) p.radio = false;
     this.settings = settings;
@@ -507,7 +510,7 @@ export class City {
       while (this.left > 0 && hand((p) => this.ready(p) && !this.vip(p), 1));
     }
     const line = queue.filter(this.near);
-    if (open) this.guess(now, line);
+    if (open) this.watch(now, line), this.guess(now, line);
     // an offer runs out only while somebody else wants the licence
     for (const p of this.all('offer')) {
       p.hurry = this.wanted(p, queue) ? p.hurry || now : 0;
@@ -525,13 +528,29 @@ export class City {
     });
     for (const p of this.people.values()) if (!p.lost && (!p.ticketAt || now - p.ticketAt > T.ticket / 3)) (p.ticketAt = now), this.ticket(p);
   }
+  /** Who of the queue has got in since we last looked, and who has given up. */
+  private watch(now: number, line: Person[]) {
+    const { at, ids } = this.stood, here = line.filter((p) => !this.vip(p)).map((p) => p.id), is = new Set(here), was = new Set(ids);
+    this.stood = { at: now, ids: here };
+    if (!ids.length || this.settings.members) return;
+    let got = 0, left = 0;
+    for (const id of ids) if (!is.has(id)) {
+      const p = this.people.get(id);
+      if (p && p.state !== 'wait' && !this.vip(p)) got++;
+      else left++;
+    }
+    const last = here.findLastIndex((id) => was.has(id));
+    for (let i = 0; i < last; i++) if (!was.has(here[i])) left--; // back at the place that was kept for them, ahead of others
+    const minutes = (now - at) / 60_000;
+    this.pace.add(now, { open: minutes, in: got, left, waited: minutes * ids.length });
+  }
   /** Every fifteen seconds: how long everybody in the queue will wait. Whoever is new hears it a little sooner, but not each on their own: it is the most expensive thing the city does. */
   private guess(now: number, queue: Person[]) {
     const ago = now - this.guessed, due = ago >= T.guess;
     if (this.settings.members) return; // nobody gets in by waiting
     if (!queue.length || (!due && (ago < T.soon || queue.every((p) => p.eta !== undefined)))) return;
     this.guessed = now;
-    const told = etas(this.all('drive', 'offer').map((p) => (p.state === 'drive' ? (now - p.started) / 60_000 : 0)), queue.length, this.settings.licences, this.shifts, this.io.chance); // whoever leaves makes room, with a pass or without
+    const told = this.pace.etas(now, queue.length) || etas(this.all('drive', 'offer').map((p) => (p.state === 'drive' ? (now - p.started) / 60_000 : 0)), queue.length, this.settings.licences, this.shifts, this.io.chance); // whoever leaves makes room, with a pass or without
     queue.forEach((p, i) => {
       if (!due && p.eta !== undefined) return;
       p.eta = told[i] || null;

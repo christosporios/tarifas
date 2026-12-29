@@ -1,6 +1,7 @@
 // Houses that have been measured on photographs, front by front: where the shops, the pillars, the balconies and the walls without windows are. A city keeps them in `portraits` of its ground.js.
 // Everything is in metres. A front is seen from the street: u to the right from its left end, o out of its wall, y up from the pavement.
 import { rnd } from '../../tools/grid.mjs';
+import { promises } from './brands.js';
 import { stones } from './kerbs.js';
 import { KAFE, PIE, PITA, ROOM } from './rooms.js';
 
@@ -209,6 +210,16 @@ export function sellers(b) {
     out.push({ f, name, room, u0, u1, n, at: (u, o) => { const [x, , z] = at(u, o); return [x, z]; }, dice: (k) => rnd(b.seed, Math.round(u0 * 10), 60 + k) });
   }
   return out;
+}
+/** The boards on it that promise petrol, as `rivals` in brands.js has those of the shops. Two pictures of one station are one. */
+export function pumps(b) {
+  const { frames, boards = [], pictures } = b.portrait, out = [], read = (b.portrait.words ??= {});
+  for (const [f, u0, u1, , , , pic] of boards) {
+    if (out.some((s) => s.f === f) || !(read[pic] ??= words(pictures[pic])).some((s) => promises(s))) continue;
+    const { at, n } = frames[f], [x, , z] = at((u0 + u1) / 2, 0);
+    out.push({ f, place: [x, z, ...n] });
+  }
+  return out.map((s) => s.place);
 }
 /** Fronts made of `boxes` beyond the outline that the map has, `stops: [[front, from, to, how far out]]`: a cab would drive through them. */
 export const stops = (b) => (b.portrait.stops || []).map(([f, u0, u1, o = 0]) => [u0, u1].map((u) => { const [x, , z] = b.portrait.frames[f].at(u, o); return [x, z]; }));

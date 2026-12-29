@@ -103,9 +103,10 @@ export function cut(g, p, halts, made = MADE) {
   return files;
 }
 
+const same = (a, b) => a.name === b.name && Math.hypot(a.x - b.x, a.z - b.z) < 60;
 /** The famous buildings: those of the map, those that came after it (tools/more.mjs) in place of one of the same name, and those of the southern suburbs. */
 export function famous(old, more, south = [], west = []) {
-  const near = (a, b) => a.name === b.name && Math.hypot(a.x - b.x, a.z - b.z) < 60, all = [...old.filter((l) => !more.some((m) => near(m, l))), ...more, ...south.map((l) => there(l, border(l))), ...west.map((l) => there(l, CENTRE.x0 - l.x))], files = new Map();
+  const all = [...old.filter((l) => !more.some((m) => same(m, l))), ...more, ...south.map((l) => there(l, border(l))), ...west.map((l) => there(l, CENTRE.x0 - l.x))], files = new Map();
   return files.set('landmarks', all.map((l, k) => [l.name, l.x, l.y, l.z, l.win, l.seen || (l.y > 140 || l.name === 'Χίλτον' ? 9999 : 0), l.solid, l.signs, put(files, `landmarks/${k}`, l.parts)]));
 }
 const WITH = 1200; // metres from the border within which the ground, the houses and the sea of the south are there on any computer: src/south.js
@@ -147,7 +148,7 @@ if (watched && process.argv[1] === import.meta.filename) {
   const numbers = (b) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), beyond = squares.length ? numbers(own('beyond.bin')) : [], { graph, places, stops } = whole();
   const empty = EMPTY.map((r) => { fromSteps(r); return Array.from({ length: r.length / 2 }, (_, k) => [r[k * 2] / 10, r[k * 2 + 1] / 10]); });
   const far = (name, sheet) => round(houses(numbers(raw('far.bin', name)), read('far', name), sheet), beyond, squares, sheet === SOUTH ? 1 : sheet === CENTRE ? 0 : 2, empty);
-  const files = new Map([...cut(graph, places, stops), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south'), ...moreSouth] : [], moreWest), ...far('map', CENTRE)]);
+  const files = new Map([...cut(graph, places, stops), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south').filter((l) => !moreSouth.some((m) => same(m, l))), ...moreSouth] : [], moreWest), ...far('map', CENTRE)]);
   if (SOUTH) for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
   if (DYTIKA) for (const [k, v] of far('dytika', DYTIKA)) files.set(/^far(\.bin)?$/.test(k) ? `dytika/${k}` : k, v);
   const rim = own('rim.bin'); // houses that the map was made without: tools/rim.mjs

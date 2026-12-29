@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
+import { Round } from './errands.js';
 import { BUS, COACH, Flow, HALF, LENS, LORRY, MOTO, POLICE, TROLLEY, USUAL } from './flow.js';
 import { Nav, lightState } from './nav.js';
 import { ready } from './ready.js';
@@ -952,4 +953,24 @@ test('where a short street lies between two bends, one to each side, they drive 
     flow.pose(c, true);
     assert.ok(Math.abs(c.side) > 2 && Math.hypot(c.x - x, c.z - z) < 0.4, `${Math.hypot(c.x - x, c.z - z).toFixed(2)} m from where it was`);
   }
+});
+
+test('the scrap collector never drives into a dead end', () => {
+  const flow = new Flow(nav, 0), dead = nav.edges.filter((e) => e.main && (e.cls === 3 || e.cls === 4) && e.len > 30 && !e.one && flow.leads(e, 1) !== flow.leads(e, -1)); // one way out, the other way nowhere
+  assert.ok(dead.length > 100, `${dead.length} dead ends`);
+  seed = 3;
+  let came = 0;
+  for (const e of dead.slice(0, 150)) {
+    const [x, z] = nav.at(e, e.len / 2, 1), round = new Round(flow, 0);
+    for (let k = 0; k < 40; k++) {
+      round.wait = 0;
+      round.update(0.1, { x, z }, 12, []);
+      const c = round.truck;
+      if (!c) continue;
+      const L = c.route[c.i];
+      came++, assert.ok(flow.leads(L.e, L.dir), `${nav.names[L.e.name]?.[0]} #${L.e.i} leads nowhere`);
+      flow.remove(c), (round.truck = null);
+    }
+  }
+  assert.ok(came > 60, `it came ${came} times`);
 });

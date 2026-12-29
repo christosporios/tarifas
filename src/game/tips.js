@@ -21,7 +21,7 @@ const KEYS = { KeyN: 'radio', ShiftLeft: 'hand', ShiftRight: 'hand', KeyQ: 'glan
 const COUNTED = [...new Set([...Object.values(KEYS), ...TIPS.map((t) => t.id), 'volume', 'smoke'])];
 const FIRST = 40, SOON = 6, EVERY = 80, STORE = 'tarifas-tips';
 const PRESSED = 9; // seconds that the way to a pass stands there
-const RIDES = 3; // with a keyboard the button for it is there for so many passengers, and then only when they bring something up or the space bar is pressed
+const RIDES = 3; // the button for it says so in words with so many passengers. After them a phone has only the small one, and with a keyboard there is none until they bring something up or the space bar is pressed
 const PUSHED = 1.4, BACK = 3; // seconds of gas that lead nowhere before we say how to back out, and how many times we say it
 const PUSHES = 8, HELP = 25, JAM = 75, ATHWART = 4, ROOM = 8; // seconds of trying to get out of one place, and seconds since the first touch, before somebody helps. In a queue it may just be a red light, but not behind somebody who has stood across our way for ATHWART seconds. Metres: as far as that is one place, for between a tree and a lorry there is room to go back and forth
 const INSIDE = 3; // seconds in a house
@@ -142,7 +142,7 @@ export class Tips {
     this.told.add('pass');
     record.note('pass', { at: this.touch ? 'button' : 'key' }); // once a shift
   }
-  /** Without a pass, with a keyboard: whether this passenger has the button that says one can talk to them. On a phone they all do. */
+  /** Without a pass: whether this passenger is one of the first few, with whom the button says in words that one can talk to them. */
   shows(R) {
     if (R.button === undefined && (R.button = !(this.seen.pass >= RIDES))) {
       this.seen.pass = (this.seen.pass || 0) + 1;

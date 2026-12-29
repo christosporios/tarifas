@@ -16,6 +16,17 @@ const SIDES = [
 export const APRON = SIDES.flatMap(({ across, out, line }) => Array.from({ length: line.length / 2 - 1 }, (_, k) => { const [ax, az, bx, bz] = line.slice(k * 2, k * 2 + 4); return across ? [ax, az, bx, bz, bx, out, ax, out] : [ax, az, bx, bz, out, bz, out, az]; }));
 /** Before the terminal, and where people walk on the other side of the street: the map calls it land with nothing on it, but somebody laid slabs there. */
 export const PAVED = [[-8688, 2922, -8606, 2922, -8606, 3125, -8688, 3125], [-8200, 2925, -8136, 2925, -8136, 3195, -8200, 3195], [-8290.2, 3190, -8136, 3190, -8136, 3218, -8290.2, 3218]];
+/** The other quays, from Κερατσίνι to the cruise ships: the map calls them land with nothing on it, but it is all concrete. Convex pieces; what is grass there stays grass. */
+export const YARDS = [
+  [-9945, 3590, -9600, 3490, -9180, 3400, -9080, 3420, -9060, 3520, -9480, 3780, -9850, 3930, -9945, 3930], // Ακτή Βασιλειάδη
+  [-9165, 3740, -9110, 3520, -8930, 3410, -8700, 3335, -8640, 3390, -8840, 3800, -9100, 3815], // Ηετιώνεια
+  [-9230, 3985, -8990, 4005, -8780, 4120, -8770, 4215, -9230, 4092], // Ακτή Ξαβερίου
+  [-9600, 4300, -9500, 4080, -9230, 3985, -9230, 4092, -9380, 4250, -9480, 4310],
+  [-8745, 3930, -8620, 3930, -8620, 4230, -8745, 4200],
+  [-11245, 2890, -11225, 2650, -11060, 2560, -11010, 2650, -11010, 2870, -11110, 2890], // Κερατσίνι
+];
+/** The lion of Ακτή Ξαβερίου (tools/port.mjs), and how near it no tree stands: the map has one on its pedestal. */
+export const LION = [-9209, 4050, 9];
 /** Where the asphalt ends and the paving goes on, with a kerb between them. */
 export const ENDS = [[-8650.5, 3216, -8560, 3216], [-8290.2, 3195.8, -8290.2, 3160]];
 

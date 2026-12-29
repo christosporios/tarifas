@@ -53,6 +53,8 @@ body:not(.touch) .playing:has(> .air:not([hidden])) > .toast { bottom: 84px; } /
 .air[data-only] kbd { opacity: .5; }
 .air[data-now=theirs] .key { background: #ffc400; color: #16150f; }
 .air[data-now=theirs] .key::before { background: #16150f; }
+.air[data-now=theirs] small { color: #16150f; font-weight: 500; }
+.air[data-now=theirs] .key span { overflow: hidden; max-width: 20em; text-overflow: ellipsis; } /* what we call a friend may have 24 letters */
 .air[data-now=mine] .key { background: #c8261b; }
 .air[data-now=mine] .key::before { background: #fff; }
 .air[data-now=mine] small { color: #fff; font-weight: 500; }
@@ -67,7 +69,9 @@ body:not(.touch) .playing:has(> .air:not([hidden])) > .toast { bottom: 84px; } /
 .air .ways kbd { margin: 0 5px 0 3px; }
 .air .ways b { min-width: 27px; padding: 4px 0; border-radius: 3px; color: #b9bec7; line-height: 1.15; text-align: center; }
 .air .ways b.on { background: #ffc400; color: #16150f; }
-.air .ways small { margin-left: 3px; color: #ffc400; font-size: 11px; vertical-align: 3px; } /* so many are there */
+.air .ways small { margin-left: 4px; color: #ffc400; font-size: 12px; } /* so many are there */
+.air .ways b:has(small:not(:empty)) { padding-inline: 6px; white-space: nowrap; }
+.air .ways small:not(:empty)::before { content: ''; display: inline-block; width: 9px; height: 10px; margin-right: 2px; background: currentColor; clip-path: path('M4.5 0a2.4 2.4 0 0 1 0 4.8a2.4 2.4 0 0 1 0-4.8zM0 10c0-2.7 1.6-4.3 4.5-4.3s4.5 1.6 4.5 4.3z'); } /* somebody: the number alone was read as a power, 2² */
 .air .ways em { display: none; margin-left: 6px; font-style: normal; }
 @media (hover: hover) { .air .ways:hover em { display: inline; } .air .ways:hover b { padding: 4px 8px; } } /* what each is for, for whoever points at it. It is no rule: nobody is sent away */
 body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132px; }
@@ -98,6 +102,7 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
 .touch .air .key { padding-block: 5px; }
 .touch .air p { flex-direction: column; gap: 1px; align-items: flex-start; line-height: 1.15; } /* one below the other: beside it is the brake */
 .touch .air small { font-size: 13px; }
+.touch .air[data-now=theirs] .key span { max-width: 8.2em; } /* no wider than it is while nobody speaks: the brake is beside it */
 .touch .air[data-now=lit] small { font-size: 16px; }
 .touch .air[data-now=lit] .key { padding-block: 3px; } /* no higher than before: above it is the button for the passenger */
 .door[data-look=choice] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
@@ -889,10 +894,10 @@ export default class Wireless {
     else sound.wireless(false);
   }
 
-  /** What the button says. In the queue a button of the black screen says it. «Ποιο ταξί είμαι;» is what they asked on it: whoever speaks reads there what the others read. */
+  /** What the button says. In the queue a button of the black screen says it. «Ποιο ταξί είμαι;» is what they asked on it: whoever speaks reads there what the others read. A friend has the name that we gave them (mates.js), and the number after it. */
   show() {
     this.hush();
-    const shut = !this.on && !this.asked, { ears, number, only, there, elders } = this.seat, lit = this.nudge?.lit, now = shut ? 'shut' : this.mine ? 'mine' : this.theirs ? 'theirs' : lit ? 'lit' : 'free', { e } = this, was = e.dataset.now, mute = e.querySelector('.mute'), off = e.querySelector('.off'), ways = e.querySelector('.ways'), { channel, open, next } = this;
+    const shut = !this.on && !this.asked, { ears, number, only, there, elders } = this.seat, lit = this.nudge?.lit, says = this.g.mates?.names.get(this.theirs), now = shut ? 'shut' : this.mine ? 'mine' : this.theirs ? 'theirs' : lit ? 'lit' : 'free', { e } = this, was = e.dataset.now, mute = e.querySelector('.mute'), off = e.querySelector('.off'), ways = e.querySelector('.ways'), { channel, open, next } = this;
     // One thing at a time: somebody new first learns to drive. From then on it says that it is off: with only a number and «12 ακούν» on it they took it for on, and heard nothing.
     // Whoever has closed it finds it with the L key, and with thumbs there is only this button to open it again: it goes away only for whoever has refused the rules twice
     const met = this.met || this.g.fares.ride?.host?.said.includes('radio'); // also after the page was loaded again in the middle of that ride
@@ -904,8 +909,8 @@ export default class Wireless {
     e.dataset.now = now;
     if (only && this.on && now !== 'mine') e.dataset.only = only;
     else delete e.dataset.only;
-    this.key.querySelector('span').textContent = { mine: `Είστε το ταξί ${number}`, theirs: this.theirs === BASE ? BASE : `Ταξί ${this.theirs}`, free: 'Ασύρματος', shut: 'Ασύρματος', lit: lit && asks(lit, this.g.touch) }[now];
-    this.key.querySelector('small').textContent = now === 'lit' ? (this.g.fares.lacks ? 'Πείτε το: +1 αστέρι' : 'Πείτε το στους άλλους') : now === 'free' ? [this.on ? number && `ταξί ${number}` : 'κλειστός', only ? this.on && 'μόνο ακούτε' : (this.on || ears) && hearing(ears)].filter(Boolean).join(' · ') : now === 'mine' ? (ears ? `σας ${ears === 1 ? 'ακούει' : 'ακούν'} ${ears}` : 'στον αέρα') : '';
+    this.key.querySelector('span').textContent = { mine: `Είστε το ταξί ${number}`, theirs: this.theirs === BASE ? BASE : says || `Ταξί ${this.theirs}`, free: 'Ασύρματος', shut: 'Ασύρματος', lit: lit && asks(lit, this.g.touch) }[now];
+    this.key.querySelector('small').textContent = now === 'lit' ? (this.g.fares.lacks ? 'Πείτε το: +1 αστέρι' : 'Πείτε το στους άλλους') : now === 'free' ? [this.on ? number && `ταξί ${number}` : 'κλειστός', only ? this.on && 'μόνο ακούτε' : (this.on || ears) && hearing(ears)].filter(Boolean).join(' · ') : now === 'theirs' ? (says ? `ταξί ${this.theirs}` : '') : now === 'mine' ? (ears ? `σας ${ears === 1 ? 'ακούει' : 'ακούν'} ${ears}` : 'στον αέρα') : '';
     if (this.fresh && (now === 'free' || now === 'shut')) (this.key.querySelector('small').textContent = this.on ? 'κρατήστε το' : 'πατήστε το'), (e.dataset.fresh = '');
     else delete e.dataset.fresh;
     this.key.ariaLabel = shut ? 'Ανοίξτε τον ασύρματο' : null;

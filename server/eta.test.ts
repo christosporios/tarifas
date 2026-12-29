@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ENOUGH, etas, kept } from './eta';
+import { ENOUGH, etas, kept, Pace } from './eta';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -40,4 +40,45 @@ test('nobody further back is told less than somebody in front, and fewer licence
   const many = etas(Array(20).fill(12), 30, 20, past(15), rnd), few = etas(Array(20).fill(12), 30, 10, past(15), rnd);
   many.reduce((was, e) => (e && was && assert.ok(e[1] >= was[1]), e || was));
   assert.ok(few[19]![0] > many[19]![1]);
+});
+
+test('where many get in past the queue with a pass, what it is told still comes true', () => {
+  seed = 1077; // whatever ran before
+  const LICENCES = 60, STEP = 1 / 6, known = past(24), pace = new Pace(), all: { was: ReturnType<typeof etas>[number]; is: ReturnType<typeof etas>[number]; minutes: number }[] = [];
+  let seats = Array.from({ length: LICENCES }, () => ({ from: -rnd() * 24, to: shift(24) })), line: { at: number; quits: number; told?: Pick<(typeof all)[number], 'was' | 'is'> }[] = [];
+  for (let t = 0; t < 40 * 60; t += STEP) {
+    const stood = line.length;
+    seats = seats.filter((s) => s.to > t);
+    if (rnd() < 0.5 * STEP) seats.push({ from: t, to: t + shift(40) }); // somebody with a pass, whether there is room or not
+    line = line.filter((p) => p.quits > t);
+    const left = stood - line.length;
+    let got = 0;
+    for (; seats.length < LICENCES && line.length; got++) {
+      const { at, told } = line.shift()!;
+      seats.push({ from: t, to: t + shift(24) });
+      if (told && at > 120) all.push({ ...told, minutes: t - at });
+    }
+    if (stood) pace.add(t * 60_000, { open: STEP, in: got, left, waited: STEP * stood });
+    if (line.length >= 50 || rnd() > 2.5 * STEP) continue;
+    const ask = rnd() < 0.15, places = line.length + 1, was = ask ? etas(seats.map((s) => t - s.from), places, LICENCES, known, rnd).at(-1)! : null;
+    line.push({ at: t, quits: t - Math.log(1 - rnd()) / 0.02, ...(ask && { told: { was, is: pace.etas(t * 60_000, places)?.at(-1) ?? null } }) });
+  }
+  const right = (k: 'was' | 'is') => { const told = all.filter((a) => a[k]); return told.filter((a) => kept(a[k]!, a.minutes)).length / told.length; };
+  assert.ok(all.length > 40 && all.filter((a) => a.is).length > all.length * 0.8, `${all.length} asked`);
+  assert.ok(right('is') > 0.58 && right('is') > right('was') + 0.15, `right ${Math.round(right('is') * 100)}%, and ${Math.round(right('was') * 100)}% by the shifts alone`);
+});
+test('how a queue moves is only said once it has moved for a while, and forgotten when the licences change', () => {
+  const p = new Pace(), minute = (at: number) => p.add(at * 60_000, { open: 1, in: 1, left: 0, waited: 10 });
+  for (let m = 0; m < 9; m++) minute(m);
+  assert.equal(p.etas(9 * 60_000, 3), null);
+  for (let m = 9; m < 30; m++) minute(m);
+  const all = p.etas(30 * 60_000, 40)!;
+  assert.ok(kept(all[19]!, 20) && kept(all[39]!, 40), JSON.stringify([all[19], all[39]]));
+  all.reduce((was, e) => (e && was && assert.ok(e[1] >= was[1]), e || was));
+  const next = new Pace();
+  next.load(JSON.parse(JSON.stringify(p.save())));
+  assert.deepEqual(next.etas(30 * 60_000, 40), all); // a new version of the city goes on from there
+  assert.equal(p.etas(80 * 60_000, 3), null); // too long ago
+  p.clear();
+  assert.equal(p.etas(30 * 60_000, 3), null);
 });

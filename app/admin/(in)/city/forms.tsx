@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 import { DOORS, type Doors } from '@/lib/doors';
 import { license, opens } from '../../actions';
+import { speaking } from '../hears';
 import { useEdits } from '../only';
 
 /** How many drive at the same time in a city, with and without a pass: one more or one fewer with a press, and it counts once it is saved. says: what stands under it as long as nothing is being changed. */
@@ -45,7 +46,7 @@ export function Opening({ id, name, doors, members }: { id: string; name: string
 export function Fresh() {
   const router = useRouter();
   useEffect(() => {
-    const t = setInterval(() => document.hidden || document.activeElement?.tagName === 'INPUT' || router.refresh(), 15_000);
+    const t = setInterval(() => document.hidden || speaking() || document.activeElement?.tagName === 'INPUT' || router.refresh(), 15_000);
     return () => clearInterval(t);
   }, [router]);
   return null;
