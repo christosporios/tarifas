@@ -196,6 +196,20 @@ export const INSIDER = [
   ['στο Ιντερκοντινένταλ, το ξενοδοχείο στη Συγγρού', 'the Athenaeum InterContinental', 'Ανδρέα Συγγρού', -1221, 1725, -1206, 1740],
   ['στο Εφετείο, στη Λουκάρεως', 'the Court of Appeal', 'Κυρίλλου Λουκάρεως', 1505, -1488, 1519, -1484, OFFICE],
   ['στην πλατεία Αβησσυνίας, στο Μοναστηράκι', 'Avissinias Square', 'Ερμού', -870, -152, -883, -75],
+  // Piraeus
+  ['στο Public, στον Πειραιά', 'Public in Piraeus', 'Γρηγορίου Λαμπράκη', -7538, 3962, -7561, 3945, SHOP],
+  ['στο Notos, το πολυκατάστημα στον Πειραιά', 'Notos Galleries in Piraeus', 'Ηρώων Πολυτεχνείου', -7636, 3501, -7613, 3517, SHOP],
+  ['στο Hondos Center, στον Πειραιά', 'Hondos Center in Piraeus', 'Μπουμπουλίνας', -7887, 3783, -7893, 3791, SHOP],
+  ['στο Jumbo, στον Πειραιά', 'Jumbo in Piraeus', 'Αγίου Διονυσίου', -8045, 2893, -8045, 2860, SHOP],
+  ['στη Στάνη, το γαλακτοπωλείο στον Πειραιά', 'Stani in Piraeus', 'Ηρώων Πολυτεχνείου', -7759, 3678, -7725, 3701, CAFE],
+  ['στον Μπαρμπαδήμο, την ταβέρνα στον Πειραιά', 'Barbadimos taverna', 'Σαχτούρη', -8190, 4489, -8204, 4492, FOOD],
+  ['στη Μαργαρώ, για ψάρι στην Πειραϊκή', 'Margaro fish taverna', 'Χατζηκυριάκου', -9265, 4530, -9255, 4530, FOOD],
+  ['στο Δουράμπεη, την ψαροταβέρνα στην Καστέλλα', 'Dourambeis fish restaurant', 'Ακτή Αθηνάς Δηλαβέρη', -6388, 3593, -6395, 3585, FOOD],
+  ['στην Πισίνα, το εστιατόριο στη Μαρίνα Ζέας', 'Pisina in Zea Marina', 'Ακτή Θεμιστοκλέους', -7787, 4909, -7761, 4893, FOOD],
+  ['στο Ζέφυρο, για ψάρι στο Μικρολίμανο', 'Zefyros in Mikrolimano', 'Ακτή Αλέξανδρου Κουμουνδούρου', -6688, 4213, -6698, 4210, FOOD],
+  ['στην Ψαρόσκαλα, την ψαροταβέρνα στην Πειραϊκή', 'Psaroskala fish taverna', 'Ακτή Θεμιστοκλέους', -8886, 5390, -8886, 5377, FOOD],
+  ['στον Πύργο του Πειραιά', 'the Piraeus Tower', 'Ιπποκράτους', -7963, 3356, -7963, 3381],
+  ['στην πλατεία Τερψιθέας, στον Πειραιά', 'Terpsithea Square', 'Ηρώων Πολυτεχνείου', -7918, 3908, -7918, 3908],
 ];
 /** The towns down there: as the map writes them, as they stand in an address, and as a passenger says it. Where two are one municipality, which of them: x or z in metres, and from where on it is the second. */
 export const TOWNS = {
