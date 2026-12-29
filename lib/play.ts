@@ -8,6 +8,7 @@ import { forget as forgetAddresses } from './bans';
 import { forget as forgetFriends } from './friends';
 import { EDGE, cityOf } from './city';
 import { db } from './db';
+import { tidy as films } from './films';
 import { alone } from './hours';
 import { LEVELS } from './levels';
 import { Log } from './log';
@@ -123,6 +124,7 @@ export async function unlog(player: string) {
 /** Everything about this player is to go, also what stands under the numbers that they gave up when something came here from another device. */
 export async function forget(player: string) {
   for (const one of [player, ...(await former(player))]) await drop(one);
+  await films();
 }
 async function drop(player: string) {
   const d = await db();

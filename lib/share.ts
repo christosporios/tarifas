@@ -35,6 +35,11 @@ export async function slip(code: string): Promise<Slip | null> {
   return { city, to: known(r.to) ? r.to : '', fare, tip, story, cut, total: Math.max(0, fare + tip + story - cut), stars: r.stars || 0, times: r.times || 0, title: told ? r.title! : '', remark: own || (told && r.remark) || words(r.line, CITIES[city].talk), ...(r.line === 'influencer1' && { swap: SWAP.what }) };
 }
 /** Somebody has come to the game by it. */
+/** Whether this receipt has an address still, and with a player whether it is of a ride of theirs. */
+export async function stands(code: string, player?: string) {
+  return (await rows(sql`select 1 from shares s join rides r on r.id = s.ride_id where s.code = ${code} and r.outcome = 'paid' and ${player ? sql`r.player_id = ${player}::uuid` : sql`true`}`)).length > 0;
+}
+
 export async function came(code: string) {
   return (await rows(sql`update shares set opened = opened + 1 where code = ${code} returning code`)).length > 0;
 }

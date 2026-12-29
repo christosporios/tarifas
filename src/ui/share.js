@@ -27,7 +27,7 @@ const LOOKS = `
 `;
 const TURNS = 300, STUCK = 600; // milliseconds that a phone gets to turn back upright once the page no longer fills the screen, and after which nobody waits for it to say so
 const MEANT = 700; // milliseconds on the gas that close a page which is still busy
-class Again extends Error {} // the same tap once more will do
+class Again extends Error { again = true; } // the same tap once more will do
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
 let looks, now = null; // the page that is there
 /** The phone's own way back closes the page, and not the game. The step in the history stays for the next page: to take it out would come too late for one that opens at once. */
@@ -118,7 +118,7 @@ export const copy = (text) => navigator.clipboard?.writeText(text).then(() => tr
 const get = (url) => fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status))));
 
 /** Where a receipt can be seen from now on. The ride may be on its way to the server still. */
-async function address(ride, line) {
+export async function address(ride, line) {
   for (const pause of [0, 700, 2000]) {
     await new Promise((ok) => setTimeout(ok, pause));
     const { code } = await fetch('play/share', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ride, line }) }).then((r) => r.json()).catch(() => ({}));

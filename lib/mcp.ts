@@ -48,7 +48,7 @@ import { GUIDE, counts, shifts, visits } from './log';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, ONLY, RUDE, SOON, SPAN, SURE, type Talk, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { COPIES, type Day, EMAILS, FEE, MAKING, PLAN, RATE, SERVER, money, spent, total } from './money';
 import { LATELY, VAT, answer } from './money'; // a line of its own for now: the one above stands beside a line that another change touches
-import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, giveCodes, givePass, headlines, invent, license, newsroom, openCity, playNow, poster, radioAd, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
+import { GONE, ban, breaks, change, dropFilm, dropQuestion, eraseRide, everyQuestion, giveCodes, givePass, headlines, invent, license, newsroom, openCity, playNow, poster, radioAd, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
 import { DEAL, DEAR, DRIVEN, PLAIN } from './passes';
 import { holding, sales, sells, testing } from './pay';
 import { LAST24 } from './period';
@@ -1043,13 +1043,14 @@ export const TOOLS: Record<string, Tool> = {
     run: async ({ id }) => ((await dropUpdate(id)) ? { ok: 'Σβήστηκε οριστικά.' } : { error: GONE }),
   }),
   delete_item: tool({
-    title: 'Delete for good', does: ['drop', 'erase', 'dropCode', 'unhang', 'dropRadio'], ends: true, again: true,
-    about: 'Deletes one thing for good: a question that is not in the game and did not come with it, a story (the whole ride with its conversation; give the ride), a code that nobody has used or that is over, a poster of the admin, or a radio advert together with what was counted for it. It cannot be undone.',
-    takes: z.strictObject({ what: z.enum(['question', 'story', 'code', 'poster', 'radio_advert']), id: Id }),
+    title: 'Delete for good', does: ['drop', 'erase', 'dropFilm', 'dropCode', 'unhang', 'dropRadio'], ends: true, again: true,
+    about: 'Deletes one thing for good: a question that is not in the game and did not come with it, a story (the whole ride with its conversation; give the ride), the film of a ride that its driver has put behind a link (give the nine letters after /r/; the receipt there stays, and the film cannot be put there again), a code that nobody has used or that is over, a poster of the admin, or a radio advert together with what was counted for it. It cannot be undone.',
+    takes: z.strictObject({ what: z.enum(['question', 'story', 'film', 'code', 'poster', 'radio_advert']), id: Id }),
     async run({ what, id }) {
       const [gone, why] = await {
         question: async () => [await dropQuestion(id), 'Δεν σβήστηκε. Ή δεν υπάρχει, ή είναι ακόμα στο παιχνίδι, ή ήρθε μαζί του: αυτές μόνο βγαίνουν.'] as const,
         story: async () => [z.uuid().safeParse(id).success && (await eraseRide(id)), GONE] as const,
+        film: async () => { const { ok, error } = (await dropFilm(id))!; return [!!ok, error || GONE] as const; },
         code: async () => [await dropPass(id), 'Δεν σβήστηκε. Ή δεν υπάρχει, ή ισχύει ακόμα, ή είναι πληρωμένος.'] as const,
         poster: async () => [await takeDown(id), 'Δεν σβήστηκε. Ή δεν υπάρχει, ή τη ζωγραφίζει το παιχνίδι: αυτές μόνο σβήνουν και ανάβουν.'] as const,
         radio_advert: async () => [await dropAd(id), GONE] as const,

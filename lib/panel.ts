@@ -10,6 +10,7 @@ import { divide, hangUp } from './ads';
 import { type Id, broadcast, built, cityOf, headcount } from './city';
 import { KINDS, SPANS, give, shown, type Kind } from './codes';
 import { db } from './db';
+import { away, tidy as films } from './films';
 import type { Doors } from './doors';
 import { generate } from './generate';
 import { hand } from './gift';
@@ -20,6 +21,7 @@ import { pardon } from './moderate';
 import { owe } from './owed';
 import { keep, type Change } from './radio';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
+import { Code } from './share';
 import { MOST, hold, settle, settled, type Mode, type Settings } from './settings';
 import { heard, trouble } from './spoken';
 import { questions } from './stats';
@@ -106,7 +108,18 @@ export async function stories({ best = false, q = '', prompt = '', player = '', 
     }),
   };
 }
-export const eraseRide = async (id: string) => (await (await db()).delete(rides).where(eq(rides.id, id)).returning({ id: rides.id })).length > 0;
+export async function eraseRide(id: string) {
+  const gone = (await (await db()).delete(rides).where(eq(rides.id, id)).returning({ id: rides.id })).length > 0;
+  if (gone) await films();
+  return gone;
+}
+/** Takes the film behind the link of a receipt down for good. link: the whole address, or only its code. The receipt stays. */
+export async function dropFilm(link: string): Promise<Told> {
+  const code = Code.safeParse(link.trim().replace(/[?#].*$/, '').replace(/\/$/, '').split('/').at(-1)).data;
+  if (!code) return { error: 'Αυτός δεν είναι σύνδεσμος βίντεο. Μοιάζει με tarifas.cab/r/abcd23456.' };
+  if (!(await away(code, true))) return { error: 'Δεν υπάρχει βίντεο εκεί. Ίσως έληξε ή το πήρε πίσω ο παίκτης.' };
+  return { ok: 'Κατέβηκε, και δεν ξανανεβαίνει. Η απόδειξη μένει.' };
+}
 
 // ---- who gets in for nothing
 /** Codes that let somebody in at once, for nothing. */

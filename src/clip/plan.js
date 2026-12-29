@@ -46,6 +46,11 @@ function talk({ lines, road, way = [] }) {
   const first = road[0].t, last = road.at(-1).t, start = Math.max(first, last - (map ?? paper));
   return { says, shots, subs: says.flatMap(written), hits: [], map, paper, end, secs: end + END, at: (t) => Math.min(last, start + t) };
 }
+/** The second that stands for the whole film where only a picture of it is seen: the passenger in the middle of their longest line, or, if nobody speaks, the way on the map just before the receipt covers it. */
+export const best = ({ says, paper }) => {
+  const [line] = says.filter((s) => s.who === 'p').sort((a, b) => b.to - b.from - (a.to - a.from));
+  return line ? (line.from + Math.min(line.to, line.from + 4)) / 2 : paper - 0.1;
+};
 /** How far it is from the first place to each of them. */
 export const metres = (way) => {
   let n = 0;

@@ -3,6 +3,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.VERCEL || process.env.NEXT_PHASE === 'phase-production-build') return;
   (await import('./lib/prompts')).keepUp();
   (await import('./lib/dry')).keepUp();
+  (await import('./lib/films')).keepUp();
   (await import('./lib/refunds')).keepUp();
   // another password in /admin, and what Claude was let in with is over, also if nobody asks
   await (await import('./lib/connect')).tidy().catch((e) => console.warn('[connect]', (e as Error).message));

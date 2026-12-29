@@ -61,7 +61,7 @@ export const enough = async (name: string, most: number) => (await tally(name)) 
 
 // per day: one player, and one address (a family, a café, and on mobile networks a few hundred strangers)
 const LIMITS = {
-  turn: [150, 900], ear: [250, 1500], speak: [150, 900], judge: [100, 600], ride: [400, 2400],
+  turn: [150, 900], ear: [250, 1500], speak: [150, 900], judge: [100, 600], ride: [400, 2400], film: [20, 300], // films put behind a link (lib/films.ts)
 } as const;
 export type Kind = keyof typeof LIMITS;
 /** The same for somebody new, whom their first passenger answers without a pass (lib/taste.ts). More passes for the microphone than answers: some of what is said nobody understands. Nothing else is read out for them live. */
@@ -90,11 +90,11 @@ async function purse(paid: Paid, kind: Kind) {
   return all.find((p) => !full.some((f) => f.key === p.key)) || all.at(-1)!;
 }
 
-/** Counts one more. 'you': this player has had enough. 'off': passengers only talk to those with a pass or keys of their own. What is refused is not counted. A ride is written down for anybody.
+/** Counts one more. 'you': this player has had enough. 'off': passengers only talk to those with a pass or keys of their own. What is refused is not counted. A ride is written down for anybody, and its film taken.
     own: with keys of their own they may go on for ten times as long. paid: their pass, which has a share of its own. taste: without either of them, how many answers there are in a day for all who are new. as: from which of their passengers. */
 export async function limited(kind: Kind, player: string, headers: Headers, { own = false, paid = null, taste = 0, as = 'taste' }: { own?: boolean; paid?: Paid | null; taste?: number; as?: Free }): Promise<'you' | 'off' | null> {
   const some = !own && !paid && taste ? tasted(kind, as) : null;
-  if (!own && !paid && !some && kind !== 'ride') return 'off';
+  if (!own && !paid && !some && kind !== 'ride' && kind !== 'film') return 'off';
   const [one, address] = some || LIMITS[kind].map((n) => (own || paid ? n * 10 : n)), what = own ? `own-${kind}` : paid ? `paid-${kind}` : some ? `${as}-${kind}` : kind;
   const each = paid && !own ? 2e9 : one; // their passes have limits of their own: whoever has used one up and pays again goes on at once
   let pot = `all:${what}`, most = some && kind === 'turn' ? taste : 2e9, when = today; // the others are only counted

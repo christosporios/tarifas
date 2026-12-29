@@ -11,6 +11,10 @@ h1 { margin: 0 0 8px; font: 400 40px/.95 Oi, sans-serif; color: var(--red); }
 p { margin: 0; text-wrap: pretty; }
 .paper { font-family: 'Game euro', Commissioner, "Helvetica Neue", Arial, sans-serif; } /* its € is upside down: the money of the game */
 blockquote { margin: 0; }
+figure { width: 100%; margin: 0; }
+video { display: block; width: auto; max-width: 100%; height: min(66dvh, 620px); margin: 0 auto; aspect-ratio: 9 / 16; background: #17181c; object-fit: contain; box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+figcaption { margin-top: 8px; text-align: center; font-size: 13px; }
+figcaption a { color: inherit; }
 blockquote b { display: block; margin: 3px 0 0; font-size: 25px; font-weight: 900; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
 blockquote p + b + p { margin-top: 8px; }
 /* always in sight, also under a long story */
@@ -29,10 +33,18 @@ blockquote p + b + p { margin-top: 8px; }
   .go { grid-area: 4 / 1; width: 100%; max-width: 460px; padding: 0 0 6px; text-align: left; }
   .go a { width: fit-content; padding: 17px 34px; }
 }
+@media (min-width: 821px), (orientation: landscape) and (min-width: 640px) {
+  /* the film stands where the receipt is without one, and that comes under what was said */
+  .filmed { grid-template: 1fr auto auto auto auto 1fr / minmax(0, 1fr) auto; }
+  .filmed figure { grid-area: 1 / 2 / -1 / 2; align-self: center; width: min-content; }
+  .filmed video { height: min(84dvh, 760px); max-width: none; }
+  .filmed figcaption { color: #fff; }
+  .filmed .paper { grid-area: 5 / 1; align-self: start; justify-self: start; margin-top: 10px; }
+}
 @media (min-width: 1000px) and (min-height: 640px) {
   h1 { font-size: 62px; }
   body { font-size: 19px; }
   blockquote b { font-size: 34px; }
-  .paper { zoom: 1.3; }
+  :not(.filmed) > .paper { zoom: 1.3; }
 }
 @media (orientation: landscape) and (max-height: 500px) { main { gap: 12px 6vw; padding: 14px 40px; } h1 { font-size: 32px; } body { font-size: 15px; } blockquote b { font-size: 21px; } .paper { zoom: .9; } .go { font-size: 13px; } .go a { padding: 13px 30px; } }

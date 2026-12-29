@@ -2,6 +2,7 @@
 import { and, asc, eq, getTableColumns, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { addresses, answers, hearings, invited, invites, likes, logs, moves, openings, passes, players, rides, saves, sessions, shares, talks, trials } from '../db/schema';
 import { db, rows } from './db';
+import { having, tidy } from './films';
 import { former } from './moves';
 
 /** Days: for the notes on how the game went for them (lib/log.ts), for everything else after they were last here, and for what they had before a new game (lib/saves.ts). */
@@ -18,6 +19,7 @@ export async function prune(now = Date.now()) {
   await rows(sql`update saves set before = null, before_at = null where before_at < ${before(BACK)}`);
   await rows(sql`delete from moves where created_at < ${before(GONE)} or (used_at is null and until < ${before(1)})`);
   await rows(sql`delete from players where seen_at < ${before(GONE)}`); // their shifts, rides, words and what they have go with them
+  await tidy();
   await rows(sql`delete from invites v where created_at < ${before(GONE)} and not exists (select 1 from players where id = v.player_id)`);
   await rows(sql`delete from trials t where at < ${before(GONE)} and not exists (select 1 from players where id = t.player_id)`);
   await rows(sql`delete from invited i where at < ${before(GONE)} and counted_at is null and not exists (select 1 from players where id = i.player_id)`);
@@ -46,5 +48,6 @@ export async function copy(player: string) {
     d.select({ at: moves.usedAt }).from(moves).where(and(isNotNull(moves.usedAt), or(eq(moves.from, player), eq(moves.to, player)))).orderBy(asc(moves.usedAt)),
     d.select({ name: trials.name, half: trials.arm, at: trials.at }).from(trials).where(inArray(trials.playerId, all)),
   ]);
-  return { player: who[0] ?? null, progress: has[0] ?? null, moved: moved.map((m) => m.at), shifts, rides: trips, answers: said, receipts, adverts: { heard, opened }, wireless, liked, addresses: ips, passes: paid, friends: { link: link[0] ?? null, cameBy: friend[0] ?? null }, trials: drawn, notes };
+  const films = await having(receipts.map((r) => r.code));
+  return { player: who[0] ?? null, progress: has[0] ?? null, moved: moved.map((m) => m.at), shifts, rides: trips, answers: said, receipts, films, adverts: { heard, opened }, wireless, liked, addresses: ips, passes: paid, friends: { link: link[0] ?? null, cameBy: friend[0] ?? null }, trials: drawn, notes };
 }

@@ -12,6 +12,7 @@ class Work {
   made = null; // the pictures, once there are all of them
   file = null; // and with their sound. mine: whether their own voice is in it (page.js)
   mine = false;
+  link = null; // where it can be seen, if they have asked for that (link.js)
   rests = 0;
   rest = { on: false, over: () => this.over() };
   off = new AbortController();
