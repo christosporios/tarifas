@@ -2,7 +2,7 @@
 import { CAUSES, MARCHES, MARKETS, WEEK } from './closed.js';
 import { DARK } from './dark.js';
 import { NARROW } from './narrow.js';
-import { DOORS, EXTRA, GUARDED, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from './doors.js';
+import { DOORS, EXTRA, GUARDED, INSIDER, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from './doors.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
 import { GARAGES } from './garages-map.js';
@@ -53,7 +53,7 @@ export default {
   stands: STANDS,
   fuel: FUEL,
   garages: GARAGES,
-  doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
+  doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, insider: INSIDER, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   middle: 1300,
   south: null,
   lines: [],

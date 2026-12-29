@@ -46,7 +46,7 @@ export function known(to: string) {
   if (!places) { // of a city that is still being built there may be no map yet
     const all = Object.values(CITIES).filter(({ files }) => existsSync(`${process.cwd()}/public/${files}map/graph.json`)), read = (f: string) => all.flatMap(({ files, south, dytika }) => ['map', ...(south ? ['south'] : []), ...(dytika ? ['dytika'] : [])].map((of) => JSON.parse(readFileSync(`${process.cwd()}/public/${files}${of}/${f}.json`, 'utf8'))));
     streets = new Set((read('graph') as { names: [string][] }[]).flatMap((g) => g.names.map((n) => n[0])));
-    places = new Set([...(read('places') as Record<string, [string][]>[]).flatMap((p) => [...(p.famous || []), ...p.landmarks]), ...all.flatMap(({ roads }) => [...roads.doors, ...roads.places, ...roads.southern]), ...Object.values(ERRANDS).flat().map((e) => [titled(e)])].map((p) => String(p[0])));
+    places = new Set([...(read('places') as Record<string, [string][]>[]).flatMap((p) => [...(p.famous || []), ...p.landmarks]), ...all.flatMap(({ roads }) => [...roads.doors, ...roads.places, ...roads.southern, ...roads.insider]), ...Object.values(ERRANDS).flat().map((e) => [titled(e)])].map((p) => String(p[0])));
     towns = new Set(all.flatMap(({ roads }) => (Object.values(roads.towns) as (string | string[])[][]).flatMap((t) => (Array.isArray(t[0]) ? [t[0][0], t[1][0]] : [t[0] as string])))); // as they stand in an address
   }
   const house = / \d{1,4}[^\s\d]{0,2}$/, [at, town, more] = to.split(', '); // in the south with its town

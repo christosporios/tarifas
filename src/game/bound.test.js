@@ -13,7 +13,7 @@ const pieces = new Pieces(new Nav(), async (k) => JSON.parse(JSON.stringify(file
 await pieces.begin({ x: 73, z: 40, ...ROUND }), await pieces.rest(), await pieces.hold('cab', [{ x: 73, z: 40, ...ROUND }]);
 const known = nav.places.famous.map((f) => [f[0], f[1], f[2] / 10, f[3] / 10]);
 /** A cab at Syntagma. good: rides so far that went well. */
-const cab = (good) => Object.assign(Object.create(Fares.prototype), { good, done: good, t: 100, lately: [], bound: null, known, ways: new Way(nav, known), g: { car: { x: 73, z: 40, h: 0, v: 0 }, nav, pieces, sound: { recorded: () => true, learn: (...clip) => learned.push(clip), preload() {} } } });
+const cab = (good) => Object.assign(Object.create(Fares.prototype), { good, done: good, t: 100, lately: [], bound: null, known, ways: new Way(nav, known), g: { car: { x: 73, z: 40, h: 0, v: 0 }, nav, pieces, clock: { hour: 12 }, sound: { recorded: () => true, learn: (...clip) => learned.push(clip), preload() {} } } });
 const learned = [], far = ({ x, z }, car) => Math.hypot(x - car.x, z - car.z);
 
 test('a driver of the third rank is sent to numbers in through streets only, also where no streets are yet', async () => {
