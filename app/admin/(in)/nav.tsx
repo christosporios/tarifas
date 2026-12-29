@@ -19,7 +19,7 @@ const PARTS: Part[] = [
   { key: 'money', name: 'Χρήματα', pages: [['/admin/money', 'Έσοδα και κέρδος'], ['/admin/money/sales', 'Όλες οι αγορές'], ['/admin/codes', 'Πάσα και κωδικοί'], ['/admin/money/prices', 'Τιμές']] },
   { key: 'talk', name: 'Κουβέντες', pages: [['/admin/stories', 'Ιστορίες'], ['/admin/questions', 'Ερωτήσεις']] },
   { key: 'wireless', name: 'Ασύρματος', pages: [['/admin/wireless', 'Κοινότητα'], ['/admin/wireless/said', 'Τι ειπώθηκε'], ['/admin/wireless/strikes', 'Προειδοποιήσεις'], ['/admin/wireless/held', 'Φυλαγμένα', true], ['/admin/wireless/settings', 'Ρυθμίσεις']] },
-  { key: 'content', name: 'Περιεχόμενο', pages: [['/admin/updates', 'Νέα του παιχνιδιού'], ['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']] },
+  { key: 'content', name: 'Περιεχόμενο', pages: [['/admin/updates', 'Νέα του παιχνιδιού'], ['/admin/updates/apps', 'Εκδόσεις εφαρμογών'], ['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']] },
   { key: 'system', name: 'Σύστημα', pages: [['/admin/system', 'Υγεία'], ['/admin/claude', 'Claude και άλλα προγράμματα'], ['/admin/people', 'Πρόσβαση', true]] },
 ];
 const ICONS: Record<string, string> = {

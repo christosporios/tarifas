@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { connection } from 'next/server';
 import { shared } from '@/app/shared';
+import { newest } from '@/lib/releases';
 import { MAIL } from '@/lib/site';
 import cabs from '../(text)/odigos/cabs.avif';
 import { LOGOS } from './logos';
@@ -22,8 +24,9 @@ const Cab = ({ lit }: { lit: boolean }) => (
   </svg>
 );
 
-export default function Page() {
-  const all = rank(), [first] = all;
+export default async function Page() {
+  await connection(); // an admin changes the versions while this runs
+  const all = rank(await newest()), [first] = all;
   return (
     <main>
       <header>
@@ -32,18 +35,18 @@ export default function Page() {
           <h1>Ο Ταρίφας {first.file ? 'έγινε' : 'γίνεται'} εφαρμογή</h1>
           <p>{first.file ? 'Είναι beta, οπότε θα βρείτε βλάβες. Αν έχετε κάνει κάμποσες κούρσες, δοκιμάστε την και πείτε μας τι φταίει.' : 'Θα βγει πρώτα σε beta, με τις βλάβες της. Αν έχετε κάνει κάμποσες κούρσες, θέλουμε να τη δοκιμάσετε και να μας πείτε τι φταίει.'}</p>
           {first.file ? <a className="go" href={first.file}>Κατεβάστε την για Mac</a> : <a className="go" href={CALL}>Ειδοποιήστε με όταν βγει για Mac</a>}
-          <p className="needs">{first.needs}</p>
+          <p className="needs">{first.version && `Έκδοση ${first.version}. `}{first.needs}</p>
         </div>
         <figure><i /><i /><i /><img src={cabs.src} width={cabs.width} height={cabs.height} alt="Ο Ταρίφας σε παράθυρο: μέσα από το ταξί, με τρία κίτρινα ταξί μπροστά" /></figure>
       </header>
 
       <section className="rank" aria-label="Για ποια συστήματα">
         <ol>
-          {all.map(({ id, name, says, file }) => (
+          {all.map(({ id, name, says, file, version }) => (
             <li key={id}>
               <svg className="logo" viewBox="0 0 24 24" aria-hidden="true"><path d={LOGOS[id]} /></svg>
               <b>{name}</b>
-              {file ? <a href={file} aria-label={`Κατεβάστε την εφαρμογή για ${name}`}>Κατεβάστε</a> : <span>{says}</span>}
+              {file ? <a href={file} aria-label={`Κατεβάστε την εφαρμογή για ${name}`}>Κατεβάστε{version && <small>{version}</small>}</a> : <span>{says}</span>}
               <Cab lit={!!file} />
             </li>
           ))}

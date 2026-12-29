@@ -29,6 +29,7 @@ h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 900; line-height: 1.1; lett
 .rank li b { margin-bottom: 4px; font-size: 22px; font-weight: 900; }
 .rank li span { padding: 6px 0; color: #c9c3b0; text-wrap: balance; }
 .rank li a { padding: 6px 14px; background: var(--cab); color: var(--ink); font-weight: 800; text-decoration: none; }
+.rank li small { margin-left: 8px; font-weight: 500; }
 .rank li a:hover { background: #ffc528; }
 .rank svg:last-child { width: 150px; margin-top: auto; padding: 22px 0 6px; overflow: visible; }
 .rank .lit { filter: drop-shadow(0 0 7px #ffe58a); }

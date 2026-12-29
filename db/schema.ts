@@ -264,6 +264,18 @@ export const updates = pgTable('updates', {
   updatedAt: now('updated_at'),
 }, (t) => [index('updates_at').on(t.at)]);
 
+/** What an admin has said about the newest version of each of our own apps: one row for each time, and the last one of an app counts. See lib/releases.ts. */
+export const releases = pgTable('releases', {
+  id: serial().primaryKey(),
+  app: text({ enum: ['mac', 'windows', 'linux', 'android', 'ios'] }).notNull(),
+  version: text().notNull(),
+  url: text().notNull(), // of the file, or of its page in a store
+  news: text().notNull().default(''),
+  lowest: text(), // an older one than this does not play any more. Null: all of them do
+  unchecked: boolean().notNull().default(false), // Apple has not looked at this file, so a Mac opens it only by a way round, which /app then explains
+  at: now('at'),
+});
+
 /** Who likes which of those. */
 export const likes = pgTable('likes', {
   updateId: text('update_id').notNull().references(() => updates.id, { onDelete: 'cascade' }),

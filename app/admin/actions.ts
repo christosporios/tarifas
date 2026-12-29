@@ -18,6 +18,7 @@ import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
 import { type Plan, again, setPrices } from '@/lib/prices';
 import { drop as dropAd, turnOn } from '@/lib/radio';
+import { bringOut, isApp } from '@/lib/releases';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
 import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, STANDS, TASTES, TUTORIALS } from '@/lib/settings';
@@ -383,6 +384,16 @@ export async function dropUpdate(f: FormData) {
   await requireAdmin();
   await eraseUpdate(text(f, 'id', 20));
   revalidatePath('/admin/updates');
+}
+
+/** The newest version of one of our own apps. sure: they have ticked that older ones may be shut out. */
+export async function nameRelease(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const app = text(f, 'app', 10);
+  if (!isApp(app)) return { error: 'Διαλέξτε εφαρμογή.' };
+  const told = await bringOut(app, { version: text(f, 'version', 20), url: text(f, 'url', 1000), news: String(f.get('news') || '').slice(0, 1000), lowest: text(f, 'lowest', 20) }, f.get('sure') === 'on');
+  revalidatePath('/admin/updates/apps');
+  return told;
 }
 
 export async function advertise(_: Told, f: FormData): Promise<Told> {

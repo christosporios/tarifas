@@ -470,6 +470,13 @@
       "when": 1798614445967,
       "tag": "0066_spent",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798620325083,
+      "tag": "0067_releases",
+      "breakpoints": true
     }
   ]
 }
