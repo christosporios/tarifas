@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 import { CITY } from '#here';
 import { LOOK } from '#look';
-import { SMALL } from '../level.js';
+import { TIGHT } from '../level.js';
 import { free, once } from './free.js';
 import { H, MOST, POSTERS, W, hang, vacant } from './posters.js';
 
-const w = SMALL ? W / 2 : W, h = SMALL ? Math.floor(H / 2) : H, OWN = POSTERS.map((p) => p.id);
+const w = TIGHT ? W / 2 : W, h = TIGHT ? Math.floor(H / 2) : H, OWN = POSTERS.map((p) => p.id);
 const wait = (ms) => new Promise((go) => setTimeout(go, ms));
 
 function sheet(data, wide, high, layers) {

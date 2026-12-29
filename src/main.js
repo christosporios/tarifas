@@ -42,7 +42,7 @@ import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas } from './ui/atlas.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDHELD, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -203,10 +203,10 @@ for (let tries = 0, since = performance.now(); !renderer; tries++) {
 terse(renderer);
 hud.waits();
 // asked for now, while the card has nothing to do: later the page would stand still until it has finished what it has
-for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', ...(SMALL ? [] : ['EXT_disjoint_timer_query_webgl2'])]) renderer.extensions.has(n);
+for (const n of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', ...(HANDHELD ? [] : ['EXT_disjoint_timer_query_webgl2'])]) renderer.extensions.has(n);
 renderer.capabilities.getMaxAnisotropy();
 // Up to eight looks at a picture for one dot of a road that runs away from the eye. A weak card has better things to do, and with so few dots nobody sees it
-if (LEVEL === 'least' || LEVEL === 'bare') renderer.capabilities.getMaxAnisotropy = () => 2;
+if (LEVEL === 'least' || LEVEL === 'bare') renderer.capabilities.getMaxAnisotropy = () => (HANDHELD ? 2 : 4);
 // Android and Firefox do not have it: there the picture stops for each shader, and what comes later has to wait until the cab stands. So the start does without more than elsewhere (FEW in level.js, SLOWLY in warm.js)
 const says = renderer.extensions.has('KHR_parallel_shader_compile'), few = says ? FEW : !APPLE;
 const made = says && !APPLE && timed(renderer);

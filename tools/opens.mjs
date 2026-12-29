@@ -1,4 +1,4 @@
-// Opens the built game as a player would, in each city, on a phone and on a computer, waits until there is a street round the cab, and drives off:  npm run build && node tools/opens.mjs [phone | computer | finest] [athens | thessaloniki]
+// Opens the built game as a player would, in each city, on a phone and on a computer, waits until there is a street round the cab, and drives off:  npm run build && node tools/opens.mjs [phone | computer | weak | finest] [athens | thessaloniki]
 // On 26 December 2026 every test was green and no street came up in any city: only the bundler had put two files into another order. So this looks at what it has made, in Chrome.
 // The night after that nothing moved on computers: every picture ended in an error, in a line that is not there for phones. This had only been a phone, and had left as soon as there was a street.
 // And a shader that the card refuses is no error of the page: what it draws is just not there (all motorbikes, before they came out, on 27 December).
@@ -15,6 +15,7 @@ const FAR = 0.1; // metres. A picture takes a second here and moves the cab for 
 const LOOKS = [
   { name: 'phone', width: 195, height: 422, mobile: true, q: 'least' },
   { name: 'computer', width: 320, height: 180, mobile: false, q: 'medium', pad: true }, // the lowest that has nothing of what is made for phones and weak cards (SMALL and LEAN in src/level.js)
+  { name: 'weak', width: 320, height: 180, mobile: false, q: 'light', asked: true }, // a computer on a level of the phones (DESK in src/level.js): also only when it is asked for
   { name: 'finest', width: 320, height: 180, mobile: false, q: 'ultra', asked: true }, // only when it is asked for: before a release with new shaders, as nobody else opens what only strong cards draw
 ]; // small, as every dot is worked out by the processor
 const [, , only, where] = process.argv, CITIES = Object.keys(SIGNS).filter((id) => !where || id === where);

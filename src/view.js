@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { angle } from './angle.js';
 import { U } from './world/materials.js';
-import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SMALL, TRIAL } from './level.js';
+import { chosen, HANDHELD, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SMALL, TRIAL } from './level.js';
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
 import { ALONE, APART, layerOf, sendings, single, sort } from './picture/costs.js';
@@ -436,11 +436,11 @@ const GRADED = /* glsl */ `
   }`;
 
 /** How finely the street was drawn when it last ran smoothly here; a first visit starts a little below full and climbs. */
-function keptScale() {
+function keptScale({ deep = 0.5 } = {}) {
   if (chosen && !SMALL) return 1; // all that belongs to the level
   try {
     const k = +localStorage.getItem(SCALE);
-    if (k >= 0.5 && k <= 2) return TRIAL ? Math.min(k, 1) : k; // the level before had fewer to begin with
+    if (k >= deep && k <= 2) return TRIAL ? Math.min(k, 1) : k; // the level before had fewer to begin with
   } catch {} // storage may be switched off
   return innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2 > 3.4e6 ? 0.85 : 1;
 }
@@ -509,9 +509,9 @@ export class View {
       const to = change();
       if (to) this.onLevel?.(to, why);
     };
-    this.pace = new Pace(q, keptScale(), { rescale: () => this.resize(), keep: keepScale, lower: level('slow', () => lower()), higher: level('spare', higher), settle: level('fits', settle), thin: () => this.thin(), warn: () => this.onSlow?.(), yields: () => this.onHeavy?.() }, TRIAL);
+    this.pace = new Pace(q, keptScale(q), { rescale: () => this.resize(), keep: keepScale, lower: level('slow', () => lower()), higher: level('spare', higher), settle: level('fits', settle), thin: () => this.thin(), warn: () => this.onSlow?.(), yields: () => this.onHeavy?.() }, TRIAL);
     if (holds()) this.pace.hold(true, meant());
-    this.timer = SMALL ? null : new Timer(gl); // phones have enough to do
+    this.timer = HANDHELD ? null : new Timer(gl); // phones have enough to do
     this.resize();
   }
 
@@ -535,7 +535,7 @@ export class View {
     const base = Math.min(full, upTo(this.q.most), film ? 1 : Math.max(this.q.pixelRatio, Math.sqrt((this.q.pixels || 0) / (w * h))));
     if (!film) this.pace.upTo(this.q.sharp ? Math.min(full, upTo(this.q.sharp)) / base : 1);
     const pr = film ? Math.min(base, scale) : base * scale, sharp = scale > 1;
-    const out = scale < 0.79 && !film ? Math.min(full, pr * 1.3) : full; // a slow card is spared the last enlargement as well
+    const out = scale < 0.79 && !film ? Math.min(full, pr * (HANDHELD ? 1.3 : 2)) : full; // a slow card is spared the last enlargement as well, or a part of it: the browser's own is a blur, and on a screen on a desk one sees that
     this.renderer.setPixelRatio(out);
     this.renderer.setSize(w, h, false);
     // the more it is enlarged, the less, or edges break into dashes; edges put together from many pictures hold
@@ -571,7 +571,7 @@ export class View {
     this.compose.setSize(W, H);
     this.flat.setSize(W, H);
     this.exact = W === this.renderer.domElement.width && H === this.renderer.domElement.height;
-    this.once = !!this.both && !this.exact && (LEVEL === 'bare' || this.scale < 0.79); // a slow card is spared the pictures in between
+    this.once = !!this.both && !this.exact && (LEVEL === 'bare' || (HANDHELD && this.scale < 0.79)); // a slow card is spared the pictures in between, which cost a phone's most: how small they are hardly matters there
     const now = this.once ? [1, 1] : [W, H]; // the short way needs neither
     this.whole.setSize(...now);
     this.glow.setSize(...now);
@@ -587,10 +587,10 @@ export class View {
     this.onThin?.();
   }
   /** Another level's pixels, edges and shadows, for one that was built for more: what is drawn less of is main.js's. As finely as this machine had it before. */
-  take({ pixelRatio, pixels, most, screen, sharp, msaa, fine, shadow }) {
-    Object.assign(this.q, { pixelRatio, pixels, most, screen, sharp, msaa, shadow, fine: this.q.fine && (fine || LEVELS.high.fine) });
+  take({ pixelRatio, pixels, most, screen, sharp, msaa, fine, shadow, deep }) {
+    Object.assign(this.q, { pixelRatio, pixels, most, screen, sharp, msaa, shadow, deep, fine: this.q.fine && (fine || LEVELS.high.fine) });
     for (const { shadow: s } of this.csm.lights) if (s.mapSize.x > shadow) s.mapSize.setScalar(shadow), s.map?.dispose(), (s.map = null);
-    this.pace.rescale(Math.min(1, keptScale()));
+    this.pace.rescale(Math.min(1, keptScale(this.q)));
   }
   /** How finely the street is drawn, times what the level says: see picture/pace.js. */
   get scale() {

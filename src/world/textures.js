@@ -1,7 +1,7 @@
 // All textures are painted at start-up: nothing is downloaded.
 import * as THREE from 'three';
 import { LOOK } from '#look';
-import { LIGHT, SMALL } from '../level.js';
+import { LIGHT, SMALL, TIGHT } from '../level.js';
 import { housePictures } from './pictures.js';
 import { cold, press } from './kiosk.js';
 import { groundPictures } from './grounds.js';
@@ -611,7 +611,7 @@ export async function facadeTextures() {
     free(g, c);
     if (l >= SHOPS / 2) edged(out);
   }
-  return { map: arrayTex(col, L + SHOPS, true, SMALL), mat: arrayTex(mat, L, false, SMALL) };
+  return { map: arrayTex(col, L + SHOPS, true, TIGHT), mat: arrayTex(mat, L, false, TIGHT) };
 }
 
 export const SURF = { asphalt: 0, walk: 1, ped: 2, grass: 3, forest: 4, pitch: 5, water: 6, rock: 7, ground: 8, kerb: 9 };
@@ -888,7 +888,7 @@ export async function propTextures() {
     for (let y = 0; y < N; y++) data.set(d.subarray(y * N * 4, (y + 1) * N * 4), l * S + (N - 1 - y) * N * 4);
     free(g, d);
   }
-  return arrayTex(data, make.length, true, LIGHT);
+  return arrayTex(data, make.length, true, LIGHT && TIGHT);
 }
 
 /** Leaf clusters for trees: 0 nerantzia (bitter orange), 1 broadleaf, 2 pine. A corner is kept white for bark-less bits such as fruit. */

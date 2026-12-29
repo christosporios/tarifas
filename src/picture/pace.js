@@ -39,6 +39,11 @@ const OURS = 0.5, SURE = 0.7;
 const STUCK = 67, ENOUGH = 30e3;
 /** ms for a picture above which a phone gives up pixels for a level that somebody has chosen. On 27 Dec 2026 a quarter of the phones had one, and six of these eight took 50 to 121 ms for a picture, some for ten minutes, with every pixel of it. */
 const HELD = 44;
+/** The same on a computer, so 20 a second. On 27 Dec 2026 36 of those with graphics built into the processor had chosen «Χαμηλά», half of them with 46 ms or more for a picture and some with 150, and every pixel of it. Most would rather have the pixels than 30 a second, but nobody 7. */
+const LAGS = 50;
+/** Down to this share of its width and height a computer gives up pixels for 60 pictures a second, or near it. From there on it does so only for 30, FAIRLY: what is left has to be seen as well. Until 28 Dec 2026 it went on, to a quarter of the pixels, for 60 that
+    built-in graphics never reach: half of those on `low` were there, at 31 ms for a picture, and a third of the time at less than 28. On AMD's a million pixels more take 17 ms, so with twice as many as before it is 30 a second still. */
+const FAIR = 0.67, FAIRLY = 34;
 /** A phone that takes so many ms for a picture is not to wait for its turn, and from TWO on it goes down two levels at once. On 26 Dec 2026 every phone with the commonest cheap card (Mali-G52) began at 150 to 300 ms, was on the
     lowest level, where it takes half of that, after 35 to 60 seconds, and began at the top again the next time. Half of these players were gone within two minutes. */
 const LAME = 80, TWO = 130;
@@ -63,23 +68,23 @@ export class Pace {
     // good ones before the next step up, how large it is, where the last one came from, what share of the pictures was late there, and where the way down began
     Object.assign(this, { wait: 6, step: 1.16, tried: 0, before: 0, from: null });
     Object.assign(this, { calm: 3, trial: 0, miss: 0 }); // the same for every picture the screen could show, instead of every second
-    Object.assign(this, { last: [], ours: [], least: q.least || 0.67 }); // up to eight judgements at this scale, how much of each was our own code, and how far down it may go
+    Object.assign(this, { last: [], ours: [], least: q.least || FAIR }); // up to eight judgements at this scale, how much of each was our own code, and how far down it may go
     Object.assign(this, { doubt: 0, doubts: 40, proved: false }); // judgements during which it is not our own code after all, see OWN, and how many the last time. And a computer that has shown that it is
     Object.assign(this, { tired: -4, heavy: 0, lame: -5 }); // slow ones in a row: for a phone, see cools(), for less in the picture, and for that at once. The first seconds are slow for other reasons
   }
 
-  /** Somebody has chosen this level, and gets all that belongs to it: not less in the picture, and on a computer not fewer pixels either. A phone gives up some where it is slow. on: false when it is ours to find again. meant: however slowly, as they know that already. */
+  /** Somebody has chosen this level, and gets all that belongs to it: not less in the picture. Pixels it gives up where it is slow, a phone sooner than a computer, and that no more than a third of the width and height. on: false when it is ours to find again. meant: however slowly, as they know that already. */
   hold(on, meant = false) {
     Object.assign(this, { held: on, meant, stuck: 0, hard: 0, from: null, check: null, tried: 0 });
-    if (on && this.q.slow) this.least = Math.min(this.least, 0.5);
-    else if (on && this.scale < 1) this.rescale(1);
+    this.least = on ? (this.q.slow ? Math.min(this.least, 0.5) : FAIR) : Math.min(this.least, this.q.least || FAIR);
+    if (on && !this.q.slow && this.scale < 1) this.rescale(1);
   }
   /** Whether what somebody has chosen is to be given up. The slower it is the sooner, down to half of the time: at five pictures a second half a minute is long. */
   yields(mean, ms) {
     this.stuck = this.held && !this.meant && Math.max(0, this.stuck + (mean > STUCK ? ms * Math.min(2, mean / STUCK) : -ms));
     if (!(this.stuck > ENOUGH)) return false;
     this.hold(false);
-    Object.assign(this, { least: Math.min(this.least, 0.5), spare: NaN });
+    Object.assign(this, { least: Math.min(this.least, this.deep), spare: NaN });
     this.on.yields?.();
     return true;
   }
@@ -121,7 +126,7 @@ export class Pace {
     // twice as long, to see what it did. An even 30 a second is 33 ms, and one that now makes it and now misses it is at 40 or so and never slow for long
     this.heavy += this.held ? -this.heavy : mean > 38 ? 1 : this.heavy > 0 ? -1 : 0;
     // and half the width and height is better than ten pictures a second, see coarser()
-    if (this.heavy === 15) this.on.thin?.(), (this.heavy = -15), (this.least = Math.min(this.least, 0.5)), this.gives();
+    if (this.heavy === 15) this.on.thin?.(), (this.heavy = -15), (this.least = Math.min(this.least, this.deep)), this.gives();
     this.lame = this.q.slow && !this.held && (mean > LAME || this.lame < 0) ? this.lame + 1 : 0;
     if (this.lame === 3) this.falls(mean > TWO ? 2 : 1);
     if (this.check) this.recheck(mean, page);
@@ -146,7 +151,7 @@ export class Pace {
     }
     const waits = !slow && cheap && (this.proved ? page > mean * OURS : dots > 0 && page > mean * SURE); // the card does, for our own code: fewer pixels would gain nothing
     // finer than the level asks for only while hardly any picture comes late, and no step up may make more of them late than before
-    if (!waits && (mean > this.goal(this.scale) || late > (this.scale > 1 ? 0.07 : this.tried ? this.before + 0.07 : 1))) this.coarser(mean);
+    if (!waits && (mean > this.goal(this.scale) || late > (this.scale > 1 ? 0.07 : this.tried && !this.fair(this.scale) ? this.before + 0.07 : 1))) this.coarser(mean);
     else this.finer(mean, late);
   }
   /** Is this level the right one? Only the next visit gets another: to change all that stands in the streets takes as long as to load the page. */
@@ -172,7 +177,7 @@ export class Pace {
   /** So many levels down, now and for the next visit too. */
   falls(n) {
     for (; n > 0; n--) this.on.thin?.(), this.on.lower();
-    Object.assign(this, { lame: -2, heavy: -15, least: Math.min(this.least, 0.5), proves: false, spare: NaN });
+    Object.assign(this, { lame: -2, heavy: -15, least: Math.min(this.least, this.deep), proves: false, spare: NaN });
   }
   /** Too much after all: back to the level before, and no more trying today. */
   gives() {
@@ -224,7 +229,16 @@ export class Pace {
   goal(scale) {
     const beat = this.screen * this.every * 1.12;
     if (this.q.slow) return Math.max(this.held ? HELD : this.q.slow, this.every > 1 ? beat : 0);
+    if (this.fair(scale)) return Math.max(beat, this.held ? LAGS : FAIRLY);
     return this.choice ? beat : Math.max(beat, scale > 0.8 ? 14.5 : 18.6);
+  }
+  /** How far down it may go where all else has been given up already. */
+  get deep() {
+    return this.q.deep || 0.5;
+  }
+  /** Whether a computer has so few pixels that no more go for 60 pictures a second, or somebody has chosen what there is to see. Then most of them are late by the screen's time, and that says nothing. */
+  fair(scale) {
+    return !this.q.slow && scale <= (this.held ? 1 : FAIR + 0.01);
   }
   rescale(scale) {
     Object.assign(this, { scale, good: 0, bad: 0, rest: 1, last: [], ours: [] });
@@ -232,7 +246,6 @@ export class Pace {
   }
   coarser(mean) {
     this.good = 0;
-    if (this.held && !this.q.slow && this.scale <= 1) return;
     if (++this.bad < 2) return;
     const back = this.tried || (this.scale > 1 && Math.max(1, this.scale / 1.16));
     if (back) {
@@ -242,24 +255,27 @@ export class Pace {
       this.tried = 0;
       return this.rescale(back);
     }
-    const usual = this.last.reduce((a, b) => a + b, 0) / this.last.length; // one alone says little: from one street to the next it can be half or double
-    if (!this.from) this.from = { scale: this.scale, mean: usual };
-    else if (!this.sure && !this.from.judged && this.scale < this.from.scale * 0.85 && this.last.length === 8) {
-      this.from.judged = true;
-      if (usual > this.from.mean * 0.95) {
-        // it is not the picture that holds things up, or so it seems
-        this.check = { scale: this.scale, mean: usual, sum: 0, n: 0 };
-        this.rescale(this.from.scale);
-        this.from = null;
-        this.rest = 90;
-        this.slowest = 40;
-        return;
-      }
-    }
+    if (!this.from) this.from = { scale: this.scale, mean: this.usual };
+    else if (this.vain()) return;
     // Less than two thirds only where that is still far too slow. From 0.806 it is no step to 0.8, so that has to count as 0.8: on 27 Dec 2026 two phones sat there, at 60 and 80 ms for a picture, one of them for more than an hour.
-    const goal = this.goal(this.scale), least = this.scale > 0.811 || this.own ? Math.min(this.scale, 0.8) : mean > (this.held ? this.q.slow : goal) * 1.4 ? this.least : this.q.least || 0.67, step = Math.min(0.95, Math.max(0.8, Math.sqrt(goal / mean)));
+    const goal = this.goal(this.scale), { slow, least: usually = FAIR } = this.q, far = mean > (this.held && slow ? slow : goal) * (slow ? 1.4 : 1.1);
+    const least = this.scale > 0.811 || this.own ? Math.min(this.scale, 0.8) : !slow && this.scale > FAIR + 0.01 ? FAIR : far || this.held ? this.least : usually, step = Math.min(0.95, Math.max(0.8, Math.sqrt(goal / mean)));
     const next = Math.max(least, this.scale * step);
     if (next < this.scale - 0.01) this.rescale(next);
+  }
+  /** The last judgements together. One alone says little: from one street to the next it can be half or double. */
+  get usual() {
+    return this.last.reduce((a, b) => a + b, 0) / this.last.length;
+  }
+  /** Whether it is not the picture that holds things up, or so it seems: fewer pixels and no quicker for it. Then all of them again, see recheck(). */
+  vain() {
+    const { from, scale, usual } = this;
+    if (this.sure || !from || from.judged || scale >= from.scale * 0.85 || this.last.length < 8) return false;
+    from.judged = true;
+    if (usual <= from.mean * 0.95) return false;
+    this.rescale(from.scale);
+    Object.assign(this, { check: { scale, mean: usual, sum: 0, n: 0 }, from: null, rest: 90, slowest: 40 });
+    return true;
   }
   /** Back at all the pixels, because fewer did not help. But a street that fills up, or a phone that gets hot, looks just the same: on 24 Dec 2026 14 of 16
       slow machines took a fifth longer or more for a picture with all the pixels than with fewer. So: is it as fast as it was before? */
@@ -278,16 +294,18 @@ export class Pace {
   }
   finer(mean, late) {
     this.bad = 0;
-    if (++this.good === 6) {
+    const fair = this.fair(this.scale);
+    if (fair && mean > 18.6 && this.vain()) return; // good enough with so few, but would it be so with all of them?
+    if (++this.good === (fair ? 8 : 6)) this.from = null;
+    if (this.good === 6) {
       if (this.q.slow && this.tried) this.wait = Math.max(6, this.wait / 2); // that went well
       this.tried = 0;
-      this.from = null;
       if (!this.held || this.q.slow) this.on.keep(this.scale); // the next visit starts from here
     }
     if (this.every > 1 && !this.q.slow && this.scale >= 1 && this.good >= this.calm) return (this.every = 1), (this.trial = 2);
     const was = this.scale, sharp = this.q.sharp;
     let up = was * (sharp ? this.step : 1.08);
-    for (const to of [1, this.most]) if (was < to && up > to * (sharp ? 0.96 : 1)) up = to;
+    for (const to of [...(this.q.slow ? [] : [FAIR]), 1, this.most]) if (was < to && up > to * (sharp ? 0.96 : 1)) up = to;
     if (was >= this.most || this.good < this.wait || mean > this.goal(up) * 0.93 || (up > 1 && late > 0.05)) return;
     this.rescale(up);
     this.tried = was;

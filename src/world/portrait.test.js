@@ -181,7 +181,10 @@ test('the signs of a piece find room on one sheet, however many there are', () =
 test('a phone paints the signs as small as it shows them, and never more than it has room for', async () => {
   const Real = globalThis.OffscreenCanvas, made = [], height = () => new Uint8Array(readFileSync(new URL('../../public/map/height.bin', import.meta.url))).buffer;
   globalThis.OffscreenCanvas = class { constructor(w, h) { made.push([w, h]); } getContext() { return ctx; } transferToImageBitmap() { return new ImageBitmap(); } };
-  const { phone, least } = (await import('../level.js')).LEVELS;
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: { platform: 'iPad', userAgent: '', maxTouchPoints: 5 }, configurable: true }); // a computer has room for all of them on every level
+  const { phone, least } = (await import('../level.js?handheld')).LEVELS;
+  was ? Object.defineProperty(globalThis, 'navigator', was) : delete globalThis.navigator;
   try {
     for (const [paper, wide, high] of [[undefined, 2048, 4096], [[phone.sheet, phone.signs], 1024, 1024], [[least.sheet, 2 * least.sheet], 512, 1024]]) {
       await ask({ type: 'init', height: height(), look: true, squares: 3, fine: !paper, sheet: paper }), (made.length = 0);

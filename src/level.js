@@ -18,7 +18,7 @@ export const LEVELS = {
   ultra: { squares: 2, sea: 20, walls: 1, fine: 1, blur: 1, contact: 16, round: 1, beams: 24, mirror: [1280, 387], keen: 1.8, full: 0.95, pixelRatio: 1.5, pixels: 3.3e6, sharp: 8.3e6, msaa: 4, shadow: 4096, radius: 900, further: 1300, skyline: 2200, detail: 430, traffic: 90, cars: 170, people: 100 },
   high: { squares: 2, sea: 12, walls: 1, fine: 0.8, blur: 1, contact: 8, round: 1, beams: 12, pixelRatio: 1.5, pixels: 3.3e6, sharp: 8.3e6, msaa: 4, shadow: 2048, radius: 900, further: 1300, skyline: 2200, detail: 330, traffic: 90, cars: 170, people: 60 },
   medium: { squares: 3, sea: 10, fine: 0.82, blur: 1, contact: 6, round: 1, beams: 8, pixelRatio: 1.0, sharp: 3.3e6, msaa: 4, shadow: 2048, radius: 700, further: 1000, skyline: 2200, detail: 250, traffic: 70, cars: 130, people: 44 },
-  low: { squares: 5, sea: 6, mirror: [512, 155], pixelRatio: 0.8, sharp: 2.1e6, msaa: 2, shadow: 1024, radius: 520, detail: 180, traffic: 46, cars: 84, people: 26, near: 32, close: 46, skyline: 1500, tile: 512 },
+  low: { squares: 5, sea: 6, mirror: [512, 155], pixelRatio: 0.8, least: 0.5, sharp: 2.1e6, msaa: 2, shadow: 1024, radius: 520, detail: 180, traffic: 46, cars: 84, people: 26, near: 32, close: 46, skyline: 1500, tile: 512 },
   phone: { squares: 5, sea: 6, mirror: [448, 135], pixelRatio: 1.25, most: 0.95e6, film: 0.74, screen: 2.2e6, msaa: 2, shadow: 1024, radius: 440, detail: 150, traffic: 34, cars: 48, people: 18, near: 24, close: 36, skyline: 900, slow: 34, tile: 512, sheet: 1024, signs: 1024 },
   // for a phone that has already lost the picture once
   light: { squares: 5, mirror: [448, 135], pixelRatio: 1, most: 0.6e6, film: 0.6, screen: 1.4e6, msaa: 0, shadow: 512, radius: 340, detail: 115, traffic: 24, cars: 40, people: 10, near: 20, close: 28, skyline: 700, slow: 34, tile: 256, sheet: 512 },
@@ -89,7 +89,17 @@ export const fell = /^till (open|ready|slow)$/.test(killed?.last);
 /** What was too much a moment ago is too much again: a phone begins with less then, from now on. On a computer that was closed with the browser open, the mark says nothing. */
 export const after = (level, killed) => (killed?.ago < 120 && !killed.film && /phone|light/.test(level) && BELOW[level]) || level; // over a film it was that, and the film goes (FILMS)
 // an iPad with a keyboard says that it is a Mac with a mouse, but no Mac can be touched
-const HANDHELD = TOUCH || (globalThis.navigator?.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform));
+export const HANDHELD = TOUCH || (globalThis.navigator?.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform));
+/** The same levels on a computer that cannot follow: as little in the street, but the pixels and pictures of a screen that stands on a desk. From 26 to 28 Dec 2026 half of the 231 players with graphics built into the processor saw a sixth
+    of what their screen has, or less. On the lowest levels they had an even 30 a second and every pixel of a phone's: it was these numbers that held them back, and not the card. How many it can do pace.js finds out.
+    deep: how far down the scale may go where all else has gone already. */
+const DESK = {
+  light: { pixelRatio: 0.8, most: 1.1e6, least: 0.5, deep: 0.37, screen: 2.6e6, tile: 512, sheet: undefined },
+  least: { pixelRatio: 0.8, most: 0.9e6, least: 0.5, deep: 0.37, screen: 2.6e6, tile: 512, sheet: undefined },
+  bare: { pixelRatio: 0.8, most: 0.7e6, least: 0.5, deep: 0.37, screen: 1.4e6, tile: 512, sheet: undefined },
+};
+// where the card lost its graphics, memory may have been what it lacked, and there the pictures stay small
+if (!HANDHELD) for (const [level, { tile, sheet, ...pixels }] of Object.entries(DESK)) Object.assign(LEVELS[level], pixels, known.lost ? null : { tile, sheet });
 /** name: what the card calls itself, for whoever has asked it already. */
 function first(name) {
   // An iPhone does not say which one it is, and is not to be bothered for nothing while it loads
@@ -173,6 +183,8 @@ export function strains(level, { now = LEVEL, name, short = false }) {
 /** Phones get smaller pictures: a third of the download and a quarter of the memory. */
 export const LIGHT = LEVEL === 'light' || LEVEL === 'least' || LEVEL === 'bare';
 export const SMALL = LEVEL === 'phone' || LIGHT;
+/** And smaller ones of what the page paints for itself, to save memory. */
+export const TIGHT = SMALL && (HANDHELD || !!known.lost);
 /** Safari, and every browser on iPhones and iPads: shaders that are asked for while the rest still loads cost it its graphics. On 24 Dec 2026 a Mac lost them
     that way half a minute into the loading, at every level it tried, as iPhones had. And a page on an iPhone gets little memory, and loses them too when it wants much at once. */
 export const APPLE = /^Apple/.test(globalThis.navigator?.vendor) || (SMALL && /iP(hone|ad|od)|Mac/.test(globalThis.navigator?.platform));
