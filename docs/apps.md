@@ -8,14 +8,23 @@ Put this object into the engine that runs the game's code (on the iPhone the one
 
 ```js
 globalThis.shell = {
-  app: 'mac',            // mac, windows, linux, android, ios
-  version: '0.2.0',      // x.y.z, the same as in the package
+  app: 'mac',            // mac, windows, linux, android, ios. Needed
+  version: '0.2.0',      // x.y.z, the same as in the package. Needed
   build: '1',            // the same as in the package
+  web: 'e313c7e0d',      // the commit of the web's code inside. Left out: process.env.BUILD of the bundle
+  system: 'macOS 27.3',  // name and version, 40 at most, Latin letters, digits, space and . _ , ( ) + -
+  model: 'Mac16,1',      // same letters
+  crash: { … },          // only if the last run ended badly, see 7
+  half: () => ({ … }),   // see 5
   open: (url) => { … },  // opens an https address in the system's browser or store, never inside the app. May be left out, see 3
 };
 ```
 
 A browser has no `shell`, and nothing of what follows happens there.
+
+`web` has to change with every build that anybody gets, as `version` and `build` do (see 2). Today the bundles say `app` and `trial` for `process.env.BUILD`: put the commit there.
+
+`model` is the kind of device: `hw.machine` on an iPhone, `hw.model` on a Mac, `Build.MODEL` on Android, maker and product name from the firmware on Windows and Linux (`/sys/class/dmi/id/product_name`). Never `UIDevice.name`, a computer's host name or anything else that its owner has typed.
 
 ## 2. Version and build
 
@@ -72,3 +81,82 @@ What an app has to do:
 Try it with a server of your own: name a version above yours in `/admin/updates/apps`, and open the app. Then set the lowest above yours as well.
 
 **The first package that anybody gets has to have this in it.** One without it can never be told of an update.
+
+## 4. What the app notes about itself
+
+The game's own code already notes how a shift goes and sends it every half minute (`src/game/record.js`). An app adds a few things that only it knows. It hands them to that code and sends nothing itself: no request, no timer, no switch of its own.
+
+The fields and their limits are in `src/native.js`. The page checks them before it sends and the server again before it writes. A field that is wrong, too long or unknown is dropped and the rest is kept, so an older or newer app breaks nothing.
+
+## 5. Every half minute: `shell.half()`
+
+The page calls it by itself while somebody drives, only if the notes are switched on. It gives back what has happened **since the last call** and begins to count anew. An object, or the same as JSON text. It must be quick: no waiting for the graphics card or the disk. All fields may be missing.
+
+| field | what | limits |
+|---|---|---|
+| `fps` | pictures shown in a second, mean | 0–500 |
+| `ms` | from one shown picture to the next, mean | 0–10000 |
+| `end` | the same, slow end: 95 of 100 were faster | 0–60000 |
+| `gpu` | ms of the graphics card for a picture, mean | 0–10000 |
+| `memory` | MB of the whole program, as the system counts it against it (`phys_footprint`, PSS, private working set) | 1–1000000 |
+| `heat` | 0 cool, 1 warm, 2 hot: the system slows things down, 3 critical | 0–3 |
+| `saver` | battery saver is on | true, false |
+| `battery` | it runs on battery | true, false |
+| `scale` | how finely it draws, 1 is what the level says | 0.05–9 |
+| `late` | squares of the city that came after they should have been seen | count |
+| `missed` | squares that did not come at all | count |
+| `sound` | gaps in the sound: times the sound thread had nothing to play | count |
+
+Heat: iPhone and Mac `thermalState` as it is. Android `getCurrentThermalStatus`: 0 → 0, 1 → 1, 2 and 3 → 2, 4 and more → 3. Where the system does not say, leave it out.
+
+Leave out what you do not know. Do not send 0 for it: 0 counts as a number.
+
+Without `fps`, `ms` and `end` the page takes the steps of its own loop, and without `scale` its own. On Mac, Windows, Linux and Android that is right, so there these four can stay out. **On the iPhone the app has to give `fps`, `ms`, `end` and `scale` itself.** There the page gets a constant (`new Record({ ms: 16, … scale: 1 })` in `ios/shared/shift.js`), and until now every iPhone has therefore reported a smooth 16 ms, whatever it did. As soon as `ms` comes from `half()` the game's older figures (`speed`, `frame_ms`) are right too.
+
+## 6. After each use of the wireless: `shell.air?.({ … })`
+
+The page adds this function when the game starts. Call it once, when the button is let go:
+
+```js
+globalThis.shell.air?.({ ms: 180, route: 'bluetooth', gaps: 0 });
+```
+
+`ms` (needed): from the press until the first piece of sound was sent. `route`: `speaker`, `builtin` (the earpiece), `wired`, `bluetooth` or `other`: the class, never the name of the headset. `gaps`: times the microphone or the line had a hole while they spoke. Not what was said, not how loud, not where.
+
+## 7. After a crash: `shell.crash`
+
+The app keeps a small file while it runs, or asks the system (iPhone: MetricKit or its own handler. Android: `getHistoricalProcessExitReasons`). At the next start it puts this into `shell`, **only into the first engine of that start**, and deletes the file, so that no crash counts twice. The page sends it at once and not after half a minute: whoever crashes at every start would otherwise never tell. If the notes are switched off the page drops it. Delete the file all the same.
+
+```js
+crash: {
+  kind: 'signal',        // signal, exception, panic, memory (the system closed it), hang, gpu (the card was lost), js, other. Needed
+  name: 'SIGSEGV',       // its short name, 40 at most. Never the message: that may hold anything
+  place: 'tarifas+0x1a2b3c',             // the top frame of ours, 120 at most
+  frames: ['tarifas+0x1a2b3c', '…'],     // up to 8, the top one first
+  ran: 812, ago: 95,     // seconds that it had run, and since then
+  version: '1.1.0', build: '44', web: '…', // of the run that crashed: there may have been an update in between
+}
+```
+
+A frame is `function file:line` where the names are there, and otherwise `image+0xoffset` from the start of the image, which can be looked up in the symbols of that build: **keep the symbols of every build that goes out.** Folders are cut off here and on the server, because a user's name is in them. Send file names without folders anyway.
+
+A run that the player ended, or that the system closed while it was in the background, is no crash.
+
+## 8. The switch
+
+`tarifas-log` in `localStorage` is `no` once somebody has switched the notes off (`src/allow.js`). The page then asks for nothing, sends nothing, and the server deletes what it has.
+
+- iPhone: «Τι κρατάμε» at the foot of the first page opens `/aporrito` inside the app with the app's own cookie, and the choice comes back. Nothing to do.
+- Mac, Windows, Linux, Android: `/aporrito` opens in the browser, which is another player to us, so the button there does not reach the app. Whoever has `shell` therefore gets the same switch in «Ρυθμίσεις» on the first page of the game. Nothing to do, except that `fetch('/play/allow')` has to work.
+
+## Not telemetry, but in the way of it
+
+`navigator.sendBeacon` in `native/web/browser.js` (Mac, Windows, Linux, Android) answers `true` and sends nothing, so the last report of every run is lost: up to half a minute of notes and driven time, and a ride that was not finished. Send it before the program ends, or answer `false`: then the page uses `fetch`, and the program must wait for that a moment, a second at most.
+
+## Never
+
+Voice or anything the microphone hears, where somebody is, names, a number or name of the device, advertising numbers, names of headsets, IP addresses, folders. No field takes free text on purpose. Do not use one for it.
+
+## To try it
+
+With `SERVER` at a `npm run dev` of your own, never the live game: drive for a minute, then open `/admin/players/apps` there.
