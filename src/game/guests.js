@@ -5,12 +5,13 @@
 
 /**
  * person: as PEOPLE in tales.js. goes: where they go in each city, as its places.json has it. to: how they ask for one, if not like everybody. before, after: what else they say as they get in.
- * road: what they say on the way, in this order. Those with a `when` wait for their moment: a function of Fares.scene(), where turned is true just after a corner. in: only in this city.
+ * road: what they say on the way, in this order. Those with a `when` wait for their moment: a function of Fares.scene(), where turned is true just after a corner, and astray once they are getting further away. in: only in this city.
  * ask, among those: a question with two answers, the one on key 1 first: [what the button says, what they reply]. How a driver may say it (without accents, as plain() in out.js): first, second, or yes, where the first is a yes: what else is one.
  * hint: of all lines with this, one is said in a ride, and which one is chance.
+ * about: two lines about the same are not said one after the other.
  * gift: said after that, if the server has given the driver a pass for two hours (lib/gift.ts).
  * doors: places among those of `goes` that nobody else asks for, in each city: [as in goes, in English, its street as the map has it, x and z there, x and z of the door], in metres. quiet: «Η καριέρα σας» does not count this one among those still to be met.
- * pays: the same, once the cab has arrived. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it.
+ * pays: the same, once the cab has arrived; swap: whoever takes the second gets no money. Those who have a bye besides say it after that. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it.
  * stars: always so many. tip: euros at the least. What they write at the foot of the receipt is in remarks.js.
  */
 export const GUESTS = {
@@ -46,7 +47,7 @@ export const GUESTS = {
     way: ['', 'Από εκεί με παίρνει καλύτερα το φως.'],
     crash: 'Το πήρα! Το ξανακάνουμε λίγο πιο αργά;',
     here: 'Φτάσαμε! Σταματήστε όπου έχει καλό φως.',
-    pays: { ask: 'Να σας πληρώσω με μετρητά ή με στόρι;', answers: [['Με μετρητά.', 'Εντάξει. Αλλά θα σας κόψω από το βίντεο.'], ['Με στόρι.', 'Σας έβαλα. Το είδαν τρεις. Ο ένας είναι η μαμά μου.']], first: /μετρητ|λεφτα|ευρω|καρτα|χρηματα/, second: /στορι|story|ινστα|βιντεο/ },
+    pays: { swap: true, ask: 'Να σας πληρώσω με μετρητά ή με στόρι;', answers: [['Με μετρητά.', 'Εντάξει. Αλλά θα σας κόψω από το βίντεο.'], ['Με στόρι.', 'Σας έβαλα. Το είδαν τρεις. Ο ένας είναι η μαμά μου.']], first: /μετρητ|λεφτα|ευρω|καρτα|χρηματα/, second: /στορι|story|ινστα|βιντεο/ },
     stars: 5,
     mum: 'Αυτό θα το κόψω στο μοντάζ.',
   },
@@ -185,6 +186,34 @@ export const GUESTS = {
     bye: 'Ευχαριστώ. Και ρίξτε μια ματιά τι συζητάνε στον δήμο σας.', tip: 1,
     gift: 'Α, και κάτι ακόμα. Για δύο ώρες μιλάτε με όλους, κερνάω εγώ.',
     mum: 'Συγγνώμη, δεν σας άκουσα.',
+  },
+  // He is early. He has been early since 2012. recorded: his voice is a real person's, so he says these lines and nothing that somebody else writes (lib/talk/voices.ts)
+  dionysis: {
+    recorded: true,
+    person: { name: 'Διονύσης', about: 'a man of about forty with short brown hair and a short beard, in a rust-coloured fleece, its half zip open over a black T-shirt, jeans and wheat-coloured boots, who believes in everything that is on a blockchain and laughs at himself for it, on his way to the corner of Amerikis and Valaoritou', woman: false, old: false,
+      facts: ['says that it is early, about anything', 'has a picture of a monkey that used to be worth a flat', 'knows on which slip of paper his password is, but not where the slip is', 'once paid for a pizza with Bitcoin that would buy a flat today', 'tells his mother every Sunday that it is technology and no gambling', 'teaches a course on blockchains', 'sails', 'plays jazz on the piano'] },
+    goes: { athens: ['στην Αμερικής και Βαλαωρίτου'] },
+    // The door is the one under the colonnade of the corner house. Βαλαωρίτου itself is for people on foot, so the cab stops in Αμερικής
+    doors: { athens: [['στην Αμερικής και Βαλαωρίτου', 'Amerikis and Valaoritou', 'Αμερικής', 91, -343.2, 91.5, -334.3]] }, quiet: true,
+    before: 'Καλησπέρα. Το ταξί σας είναι αποκεντρωμένο;',
+    road: [
+      'Αυτή η κούρσα έπρεπε να είναι στο blockchain. Να μην μπορεί να την αλλάξει κανείς. Ούτε εσείς.',
+      { ask: 'Bitcoin έχετε;', answers: [['Έχω.', 'Μη μου πείτε πόσα. Πείτε μου μόνο ότι δεν τα πουλήσατε.'], ['Δεν έχω.', 'Είναι νωρίς ακόμα. Είναι νωρίς από το 2012.']], yes: /^(?!(.* )?(δεν|οχι|ουτε) )(.* )?(εχω|ειχα|εχουμε|λιγα|λιγο|μισο|ενα|αγορασα)( |$)/, about: 'bitcoin' },
+      'Έχω έναν πίθηκο που κάνει όσο ένα διαμέρισμα. Έκανε. Τώρα κάνει όσο η κούρσα.',
+      { ask: 'Θέλετε μια συμβουλή για τα κρύπτο;', answers: [['Θέλω.', 'Μην ακούτε συμβουλές μέσα σε ταξί.'], ['Δεν θέλω.', 'Σοφό. Έτσι έχει ακόμα τα λεφτά του ο πεθερός μου.']], yes: /^(?!(.* )?(δεν|οχι|ουτε) )(.* )?(θελω|θα ηθελα|πειτε|πες|ακουω|αμε|γιατι οχι)( |$)/ },
+      { says: 'Μια φορά πλήρωσα μια πίτσα με Bitcoin. Σήμερα θα ήταν τριάρι.', about: 'bitcoin' },
+      'Τον κωδικό μου τον έχω σε χαρτάκι. Το χαρτάκι δεν ξέρω πού το έχω.',
+      'Δεν είναι τζόγος, είναι τεχνολογία. Το λέω κάθε Κυριακή και στη μάνα μου.',
+      { says: 'Στο κόκκινο δεν πουλάμε. Περιμένουμε.', when: (c) => c.stopped > 3 },
+      { says: 'Δεν πειράζει. Κι εγώ λάθος πήγα στην αρχή, και τώρα το διδάσκω.', when: (c) => c.astray },
+      { says: 'Έτσι ανέβαινε και το Bitcoin. Μετά φρέναρε.', when: (c) => c.speed > 15, about: 'bitcoin' },
+    ],
+    way: [],
+    crash: 'Μην πουλάτε! Ψυχραιμία!',
+    here: 'Εδώ, στη γωνία. Το μπλοκ ολοκληρώθηκε.',
+    pays: { ask: 'Μετρητά ή Bitcoin;', answers: [['Μετρητά.', 'Χαρτί; Και ποιος το εγγυάται αυτό;'], ['Bitcoin.', 'Ωραία. Θέλει έξι επιβεβαιώσεις, καμιά ώρα. Περιμένουμε;']], first: /^(?!(.* )?(οχι|δεν) (\S+ )?(μετρητ|λεφτα|χαρτι)).*(μετρητ|λεφτα|ευρω|καρτα|χρηματα|χαρτι)|(οχι|δεν) (\S+ )?(κρυπτο|crypto|bitcoin|μπιτκοιν)/, second: /κρυπτο|crypto|bitcoin|μπιτκοιν|ψηφιακ|(οχι|δεν) (\S+ )?(μετρητ|λεφτα|χαρτι)/ },
+    bye: 'Σας έστειλα ένα NFT αυτής της κούρσας. Μοναδικό. Έχω άλλα εννιά χιλιάδες.', stars: 5, tip: 1,
+    mum: 'Αυτό δεν αποτελεί επενδυτική συμβουλή.',
   },
 };
 /** @type {string[]} */

@@ -59,6 +59,12 @@ export const THINGS = {
     stars.forEach(([u, v], i) => on([[u - 0.0045, v], [u + 0.0045, v]], 0.0045, C([0xfff2c0, 0xff8a3a, 0xf7e04a, 0xb69cff, 0x7fe0ff, 0xff6a6a][i])));
     on([[-0.055, -0.072], [0.055, -0.072]], 0.0034, C(0xffffff)), on([[-0.038, -0.085], [0.038, -0.085]], 0.0022, C(0xb9b2e6));
   },
+  /** The price of everything, face down since this morning. */
+  mobile(out, G) {
+    const m = place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0])), back = C(0x1b1c20), flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+    slab(out, m, [0.0365, 0.077, 0.0085], 0.010, BLACK, back, [0.05, 0.4]);
+    for (const y of [0.060, 0.042]) lathe(out, move(m, 0.022, y, -0.005).multiply(flat), [[0, 0.0075, back, 0.2], [0.0022, 0.0072, back, 0.2], [0.0023, 0.0056, BLACK, 0.03], [0.0018, 0.0001, BLACK, 0.03]], 14);
+  },
   /** One for the players, one for the referees' committee. */
   phones(out, G) {
     const m = place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0]));
@@ -243,6 +249,50 @@ function print(out, chest) {
   const f = (z, y) => [-1, 0, 1].reduce((sum, a) => sum + [-1, 0, 1].reduce((x, b) => x + chest(z + a * 0.012, y + b * 0.012, 0.016).x, 0), 0) / 9, on = (u, v) => [V(f(-u, v) + 0.006, v, -u), V(1, 0.15, -u * 3).normalize()], wide = 0.112, y = -0.275;
   for (const s of [1, -1]) ink(out, through(MARK.map(([u, v]) => V(u * s * wide, y + v * s * wide, 0))).getPoints(60).map((p) => [p.x, p.y]), 0.0272 * wide, on, BLACK, 0.85);
 }
+/** The same place on the chest without the small hollows of the net under it. */
+const even = (chest, off) => { const W = [-2, -1, 0, 1, 2], f = (z, y) => W.reduce((sum, a) => sum + W.reduce((x, b) => x + chest(z + a * 0.011, y + b * 0.011, 0.016).x, 0), 0) / 25; return chestOf((z, y) => ({ x: f(z, y) }), off); };
+/** How far to each side a half zip stands open, at this height: as in the shader in passenger.js. */
+export const gape = (y) => 0.0535 * Math.min(1, Math.max(0, (y + 0.252) * 10)) ** 2.6;
+/** What one pulls the zips by, and the edges of the one that is open. The rest of them is painted (passenger.js), and the cloth is bound in something dark wherever it ends. */
+function zipper(out, chest, P, N, cloth, thick, { under, zip: { pocket: [z, y] } }) {
+  const o = { lift: 0 }, on = even(chest, 0.0035), pull = (u, v, long) => {
+    const [p, n] = on(u, v), m = place(p, V(0, 0, -1), V(0, 1, -0.10).addScaledVector(n, -n.y));
+    slab(out, m, [0.0042, long, 0.0026], 0.0016, STEEL, STEEL, [0.3, 0.3], [PROP, PROP], o), slab(out, move(m, 0, -0.15 * long, 0.0012), [0.0025, long * 0.62, 0.0012], 0.001, under, under, [0.6, 0.6], [PROP, PROP], o);
+  };
+  pull(-z, y - 0.011, 0.0095), pull(0, -0.262, 0.0115);
+  for (const s of [-1, 1]) pipe(out, at0, Array.from({ length: 16 }, (_, i) => { const v = lerp(-0.256, -0.156, i / 15); return on(s * gape(v), v)[0].toArray(); }), 0.0022, under, 6, 0.8, PROP, o); // the zip, where it is open
+  const sides = new Map();
+  for (const t of cloth) for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3], key = a < b ? `${a} ${b}` : `${b} ${a}`; sides.set(key, sides.has(key) ? null : [a, b]); }
+  const next = new Map([...sides.values()].filter(Boolean));
+  while (next.size) {
+    const loop = [];
+    for (let i = next.keys().next().value; next.has(i); ) { const to = next.get(i); next.delete(i), loop.push(i), (i = to); }
+    const at = loop.map((i) => V(P[i * 3] + N[i * 3] * thick, P[i * 3 + 1] + N[i * 3 + 1] * thick, P[i * 3 + 2] + N[i * 3 + 2] * thick)), mid = at.reduce((sum, q) => sum.add(q), V(0, 0, 0)).divideScalar(at.length);
+    if (loop.length < 8 || mid.y > -0.3 || mid.z < -0.1) continue; // the neck has a collar, and the left sleeve a cuff of its own: cuff() in guests.js
+    const line = through([...at, at[0]]), L = at.length * 3;
+    pipe(out, at0, Array.from({ length: L + 1 }, (_, i) => line.getPoint(i / L).toArray()), 0.0048, under, 7, 0.9, PROP, o);
+    if (mid.z > 0.1) out.grid([1, 0.02].map((k) => at.concat([at[0]]).map((q) => ({ p: mid.clone().lerp(q, k).toArray(), n: [0, -1, 0], part: [PROP + 0.9, ...paint(under, 0.25)] }))), false, 0, 0); // one does not look into the sleeve
+  }
+}
+/** Sewn on in white thread: three rings in a row, each with a chain of blocks in it. u goes to the left of whoever wears it, so that others read it from left to right. at: [to the right of whoever wears it, up, radius of a ring]. */
+function badge(out, chest, { badge: [z, y, R] }) {
+  const on = even(chest, 0.0062), white = C(0xf0e6dc), sew = (pts, half) => ink(out, pts.map(([u, v]) => [-z + u * R, y + v * R]), half * R, on, white, 0.8, { step: 0.004 });
+  const A = 0.17, T = 0.05, full = (u, v) => sew([[u - A - T, v], [u + A + T, v]], A + T), line = (...pts) => sew(pts, T);
+  const block = (u, v) => { for (const s of [-1, 1]) line([u - A - T, v + s * A], [u + A + T, v + s * A]), line([u + s * A, v - A], [u + s * A, v + A]); };
+  for (const u of [-2.26, 0, 2.26]) sew(Array.from({ length: 41 }, (_, i) => [u + Math.cos((i / 40) * TAU) * 0.95, Math.sin((i / 40) * TAU) * 0.95]), 0.06);
+  block(-2.84, 0), line([-2.62, 0], [-2.48, 0]), full(-2.26, 0), line([-2.04, 0], [-1.90, 0]), block(-1.68, 0);
+  full(-0.40, 0), block(0.36, 0.29), block(0.36, -0.29);
+  for (const s of [-1, 1]) line([-0.18, 0], [0.14, s * 0.24]);
+  block(1.72, 0), line([1.94, 0], [2.10, 0]), block(2.32, 0), line([2.54, 0], [2.80, 0]);
+  for (let i = 0; i < 4; i++) sew([[2.72 + i * 0.07, 0], [2.80 + i * 0.07, 0]], 0.21 - i * 0.055); // the head of an arrow
+}
+/** The maker's own, where it sits on every one of them: a black label with mountains before a blue evening. */
+function label(out, chest, { label: [z, y] }) {
+  const [p, n] = even(chest, 0.0062)(-z, y), m = place(p, V(0, 0, -1).addScaledVector(n, n.z), V(0, 1, 0).addScaledVector(n, -n.y)), flat = (h) => (u, v) => [V(u, v, h).applyMatrix4(m), n], on = flat(0), up = flat(0.0005), top = flat(0.001), w = 0.0170, o = { step: 0.008 }, bar = (at, u0, u1, v, half, c) => ink(out, [[u0 * w, v], [u1 * w, v]], half, at, c, 0.6, o);
+  bar(on, -1, 1, 0, 0.0082, C(0x101116)), bar(up, -0.93, 0.93, 0.0030, 0.0036, C(0x2f4682)), bar(up, -0.93, 0.93, 0.0056, 0.0010, C(0x66508a));
+  ink(out, [[-0.93, -0.0006], [-0.45, 0.0016], [-0.22, 0.0006], [0.06, 0.0042], [0.2, 0.0024], [0.34, 0.0032], [0.93, -0.0006]].map(([u, v]) => [u * w, v]), 0.0009, top, C(0x101116), 0.6, o);
+  for (let i = 0; i < 9; i++) bar(top, -0.86 + i * 0.195, -0.86 + i * 0.195 + 0.125, -0.0044 + (i % 4 === 0 ? -0.0004 : 0), 0.0014, C(0xf2f0ea)); // its name, too small to be read
+}
 /** Something that stands round the neck. at: what is round it, rows: [up, out], shade by row. */
 function round(out, collar, above, rows, part) {
   const n = collar[0].length, ring = Array.from({ length: n + 1 }, (_, c) => { const q = collar.map((row) => row[c % n]).find((q) => above(q.p) < 0) || collar.at(-1)[c % n]; return [V(...q.p), V(...q.n).setY(0).normalize()]; });
@@ -261,7 +311,7 @@ export function* costume(out, who, { P, N, front: face, cloth, thick, fit, left,
   const near = skinAt(P, [...new Set(cloth.flat())].filter((i) => P[i * 3] > -0.12)), chest = (z, y, w) => { const q = near(z, y, w); return { x: q.near < 0 ? -0.05 : q.x + thick * fit(q.x, y) }; }, skin = skinAt(P, face);
   const DO = {
     cap: () => cap(out, reach), turban: () => turban(out, reach), band: () => band(out, reach), hood: () => ((out.coat = who.coat), hood(out)), hoops: () => hoops(out, 0.030), sweat: () => sweat(out, skin, who.drop), cigar: () => cigar(out, skin),
-    tie: () => tie(out, chest), tin: () => tin(out), bib: () => bib(out, chest), foil: () => foil(out, P, N, cloth, left, above, METAL(who.foil)), watch: () => watch(out, arm), stars: () => stars(out, P, N, cloth, left, thick, above, r), amulet: () => amulet(out, chest), chain: () => chain(out, chest), print: () => print(out, chest), rings: () => rings(out, arm),
+    tie: () => tie(out, chest), tin: () => tin(out), bib: () => bib(out, chest), foil: () => foil(out, P, N, cloth, left, above, METAL(who.foil)), watch: () => watch(out, arm), stars: () => stars(out, P, N, cloth, left, thick, above, r), amulet: () => amulet(out, chest), chain: () => chain(out, chest), print: () => print(out, chest), zipper: () => zipper(out, chest, P, N, cloth, thick, who), badge: () => badge(out, chest, who), label: () => label(out, chest, who), rings: () => rings(out, arm),
     neck: () => round(out, collar, above, [[-0.030, 0.014], [-0.012, 0.021], [0.008, 0.025], [0.030, 0.027], [0.038, 0.026], [0.040, 0.023], [0.036, 0.020], [0.010, 0.016]], (r) => [CUFF, r > 5 ? 0.4 : 1, 0, 0]),
     roll: () => round(out, collar, above, [[-0.030, 0.004], [-0.004, 0.006], [0.004, 0.011], [0.020, 0.012], [0.034, 0.010], [0.037, 0.006], [0.030, 0.003]], (r) => [CUFF, 0.7 + 0.3 * (r % 2), 1, 0]),
   };

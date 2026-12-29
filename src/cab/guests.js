@@ -91,6 +91,16 @@ export const LOOKS = {
       mop: { n: 1150, long: 0.064, high: 0.030, wide: 0.0065, front: 420 }, thickBrows: true, wears: ['print'], smile: 0.12, wide: 0.15,
     },
   },
+  // It is still early.
+  dionysis: {
+    look: { top: C(0x642c1f), legs: C(0x2d3648), hair: C(0x3b2b20), skin: C(0xd09a78), size: 1.01, kind: [1.05, 0, 0, 19] },
+    who: {
+      shape: { woman: -0.95, oldMan: 0.1, long: 0.55, round: 0.35, fat: 0.18, forehead: 0.45, hump: 0.1, noseLong: 0.35, noseWide: 0.3, noseTip: 0, noseBig: 0.25, cheekBones: 0, cheeks: 0.35, jaw: 0.2, chinWide: 0.4, chinLong: 0.3, eyesBig: 0.9, eyeFold: 0, eyeBags: 0.15, browsOut: 0.3, browsTilt: 0.1, mouthWide: 0, lips: -0.05, ears: 0.3 },
+      age: 0.2, woman: false, hair: 'crop', recede: 0.7, bald: 0, beard: 0, stubble: [0.85, 0.3], wear: 'zip', thick: 0.012, scarf: null, under: C(0x1b202b), tee: C(0x0b0c0f), eyes: [0.055, 0.026, 0.013], glasses: null, makeup: 0, lipstick: C(0xa9705f), brows: 0.6, seed: 29.6, bristles: true,
+      ruffled: { n: 820, long: 0.030, high: 0.017, wide: 0.0034, side: 0.7, tuft: 14 },
+      zip: { collar: 0.048, falls: 1.6, pocket: [-0.034, -0.187] }, badge: [0.062, -0.187, 0.0095], label: [-0.074, -0.182], wears: ['zipper', 'badge', 'label'], holds: 'mobile', smile: -0.26, shut: 0.04, wide: 0.05,
+    },
+  },
 };
 
 // ---------------------------------------------------------------- the arm that holds it: the left one, which the headrest does not hide
@@ -104,10 +114,11 @@ const GRIPS = {
   banana: { arm: V(0.50, 0.83, 0.20), fingers: V(0.50, 0, 0.86), thumb: V(0.03, 1, 0.02), bend: [0.052, 0.040], up: V(0.02, 0, -0.040) },
   sheet: { arm: V(0.60, 0.77, 0.20), fingers: V(0.10, 0.42, 0.90), thumb: V(0.10, 0.90, -0.42), bend: [0.118, 0.016], up: V(0.02, 0.02, -0.030) },
   phone: { arm: V(0.60, 0.77, 0.20), fingers: V(0.10, 0.42, 0.90), thumb: V(0.10, 0.90, -0.42), bend: [0.118, 0.016], up: V(0.02, 0.02, 0) },
+  lap: { arm: V(0.92, 0.16, 0.16), fingers: V(0.42, 0.30, 0.86), thumb: V(0.30, 0.84, -0.42), bend: [0.118, 0.016], up: V(0, 0, 0) },
   keys: { arm: V(0.40, 0.90, 0.16), fingers: V(0.40, 0.22, 0.89), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0.05, 0.10, -0.075) },
 };
 /** What else is held in one of these ways. */
-const LIKE = { mic: 'glass', cv: 'sheet', chart: 'sheet', phones: 'phone' };
+const LIKE = { mic: 'glass', cv: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
 const turnOf = (q) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), s = Math.sin(a / 2) || 1, k = (q.w < 0 ? -1 : 1) * (a / s); return V(q.x * k, q.y * k, q.z * k); };
 
 /** Closes the hand and turns it, as it lies in the lap, so that it is right once the arm is up. first: the first point of the hands. Gives back how to build into it, and how the arm moves. */
@@ -152,13 +163,13 @@ export function sleeve(P, tris, side) {
 }
 /** How far a point of the sleeve goes along with the forearm, by how far it is from the cuff. */
 export const goes = (g) => (g === undefined ? 0 : sm(0.29, 0.15, g));
-/** The end of the left sleeve fits round the wrist, and inside the cuff that cuff() puts there. */
-export function tuck(P, left, { wrist }) {
+/** The end of the left sleeve fits round the wrist, and inside the cuff that cuff() puts there. end: how far along the arm it may reach, from the wrist: a thick one would show beyond the cuff. */
+export function tuck(P, left, { wrist }, end = 1) {
   const p = V(), q = V();
   for (const [i, g] of left) if (g < 0.09) {
     p.fromArray(P, i * 3).sub(wrist);
     const s = p.dot(REST), r = q.copy(REST).multiplyScalar(s).sub(p).length(), k = Math.min(1, lerp(0.031, 0.043, sm(0, 0.09, g)) / r);
-    p.lerp(q, 1 - k).add(wrist).toArray(P, i * 3);
+    p.lerp(q, 1 - k).addScaledVector(REST, Math.min(0, end - s)).add(wrist).toArray(P, i * 3);
   }
 }
 /** A head of its own, where the shapes that everybody shares are not enough. at: a row of places on the right half, [forward, up, aside, and how far it moves in each of these], in tenths of a millimetre. wide: how far round it each of them reaches. The left half is the same. */
@@ -198,10 +209,10 @@ const CUFF = 9;
 const HAND_A = V().setFromMatrixColumn(HAND, 1).projectOnPlane(REST).normalize(), HAND_N = REST.clone().cross(HAND_A);
 /** skin: where in the picture of the face the hands have their colour from. */
 export function cuff(out, who, { wrist }, skin) {
-  const a = V(0, 1, 0).cross(REST).normalize(), b = REST.clone().cross(a), wide = who.fur ? 1.25 : 1, long = who.cuffs || 0, shirt = who.wear === 'vest' || long;
+  const a = V(0, 1, 0).cross(REST).normalize(), b = REST.clone().cross(a), wide = who.fur ? 1.25 : who.wear === 'zip' ? 1.12 : 1, long = who.cuffs || 0, shirt = who.wear === 'vest' || long;
   out.grid(out.smooth([[-0.100, 0.041], [-0.064, 0.0405], [-0.061, 0.0385], [-0.035, 0.0355], [-0.010, 0.0330], [-0.006, 0.0317], [-0.008, 0.0295], [-0.020, 0.024]].map(([s, r], i) => Array.from({ length: 21 }, (_, k) => {
     const w = (k / 20) * Math.PI * 2;
-    return { p: wrist.clone().addScaledVector(REST, i > 2 ? s + long : s).addScaledVector(a, Math.cos(w) * r * wide).addScaledVector(b, Math.sin(w) * r * wide * 0.92).toArray(), part: [CUFF, i > 5 ? 0.3 : 1, shirt ? 1 : 0, 0.02 * k] };
+    return { p: wrist.clone().addScaledVector(REST, i > 2 ? s + long : s).addScaledVector(a, Math.cos(w) * r * wide).addScaledVector(b, Math.sin(w) * r * wide * 0.92).toArray(), part: [CUFF, i > 5 ? 0.3 : 1, shirt || (who.wear === 'zip' && i > 3) ? 1 : 0, 0.02 * k] };
   }))), false, 0, 1);
   out.grid(out.smooth([[-0.06, 1], [-0.03, 1], [-0.008, 1.02], [0.008, 1], [0.019, 0.82], [0.026, 0.5], [0.028, 0.02]].map(([s, r]) => Array.from({ length: 15 }, (_, k) => { // the wrist, which bends further than the hand reaches
     const w = (k / 14) * Math.PI * 2;
@@ -300,6 +311,21 @@ function thickBrows(out, skin, r) {
     lock(out, [0, 0.35, 0.7, 1].map((k) => c.clone().addScaledVector(way, l * k).add(V(0.0010 * Math.sin(k * 3) - 0.0022 * k * k * side, 0, 0))), [V(1, 0.3, 0.3 * s).normalize()], (k) => 0.0008 * (1 - 0.7 * k), { kind: TASH, tone: 0.5 * r(), shade: 0.75, seed: r(), from: near });
   }
 }
+/** Of a beard of a few days the hairs that stand out from the rest, on the upper lip and under the lower one, and brows without an edge. The rest of it is painted (uStubble in passenger.js). */
+function bristles(out, skin, r) {
+  const hair = (z, y, way, l, w, tone) => {
+    const { x, near } = skin(z, y, 0.006), c = V(x + 0.0004, y, z), o = V(1, 0.1, z * 12).normalize();
+    lock(out, [0, 0.35, 0.7, 1].map((k) => c.clone().addScaledVector(way, l * k).addScaledVector(o, 0.0011 * Math.sin(k * 2.4))), [o], (k) => w * (1 - 0.7 * k), { kind: HEAD, tone, shade: 0.85, seed: r(), from: near });
+  };
+  for (const s of [-1, 1]) {
+    for (let i = 0, N = few(110); i < N; i++) { const z = 0.028 * ((i + r()) / N), y = -0.0495 - 9 * z * z - 0.0055 * r() ** 1.5; hair(s * z, y, V(0.12, -0.95, s * (0.15 + z * 14)).normalize(), lerp(0.0035, 0.0055, r()), 0.00034, r()); }
+    for (let i = 0, N = few(40); i < N; i++) hair(s * 0.013 * r(), lerp(-0.0845, -0.096, r()), V(0.2, -0.95, s * 0.2 * r()).normalize(), lerp(0.003, 0.005, r()), 0.00032, r());
+    for (let i = 0, N = few(260); i < N; i++) {
+      const u = (i + r()) / N, z = lerp(0.0150, 0.0570, u), thick = 0.0052 * sm(0, 0.18, u) * (1 - 0.92 * sm(0.45, 1, u)), y = line([[0.015, 0.0105], [0.030, 0.0138], [0.044, 0.0158], [0.057, 0.0110]], z) + (r() - 0.5) * 2 * thick;
+      hair(s * z, y, V(0.1, 0.55 - 0.75 * sm(0, 0.6, u), s * (0.35 + 0.6 * sm(0, 0.3, u))).normalize(), lerp(0.005, 0.008, r()), 0.00028, 0.1 + 0.5 * r());
+    }
+  }
+}
 /** Hair combed straight back from the forehead. thick: how high it lies, front: how much higher at the front. */
 function* combed(out, { thick, front, wide, n }, reach, edge, r) {
   for (let i = 0, N = few(n); i < N; i++) {
@@ -332,6 +358,27 @@ function* mop(out, { n, long, high, wide, front: more }, reach, edge, r) {
     }
     if (pts.some((p) => p.y < 0.012 && Math.abs(p.z) > 0.064 && p.x > -0.128 && p.x < -0.044)) continue; // the ear is there
     lock(out, pts, away, (k) => w * (0.35 + 0.65 * sm(0, 0.3, k)) * (1 - 0.6 * k * k), { kind: HEAD, tone: r(), shade: (k) => 0.45 + 0.55 * sm(0, 0.5, k), seed: r() });
+  }
+}
+/** Short hair that a hand has gone through: it stands up from the forehead and leans to one side, and lies close above the ears. long: each lock, high: how far off the head on top, side: how much of it leans to the right. tuft: so many in front, on the right, that stand up by themselves. */
+function* ruffled(out, { n, long, high, wide, side, tuft = 0 }, reach, edge, r) {
+  for (let i = 0, N = few(tuft); i < N; i++) {
+    const d = V(0.62 + 0.16 * r(), 0.72, 0.30 + 0.20 * r()).normalize(), root = d.clone().multiplyScalar(reach(d)).add(MIDDLE), l = 0.030 * lerp(0.6, 1.1, r()), way = V(0.10 + 0.3 * (r() - 0.5), 1.0, 0.55 + 0.5 * r()).normalize();
+    lock(out, [0, 0.25, 0.5, 0.75, 1].map((k) => root.clone().addScaledVector(way, l * k).add(V(0, -0.010 * k * k, 0.012 * k * k))), [V(1, 0.4, 0.3).normalize()], (k) => wide * 0.6 * (1 - 0.75 * k), { kind: HEAD, tone: r(), shade: (k) => 0.6 + 0.4 * k, seed: r() });
+  }
+  for (let i = 0, N = few(n); i < N; i++) {
+    if (i % 25 === 24) yield;
+    const up = lerp(-0.45, 1, ((i + r()) / N) ** 0.75), a = i * 2.39996, flat = Math.sqrt(1 - up * up), d = V(Math.cos(a) * flat, up, Math.sin(a) * flat), root = d.clone().multiplyScalar(reach(d)).add(MIDDLE), in_ = edge(root);
+    if (in_ < 0.008) continue;
+    const top = sm(0.035, 0.085, root.y), front = sm(0.45, 0.85, d.x) * top, way = V(lerp(-0.35, 0.45, front), lerp(-0.9, 0.35, top), top * side).add(V((r() - 0.5) * 1.1, (r() - 0.5) * 0.4, (r() - 0.5) * 1.1));
+    way.addScaledVector(d, -way.dot(d)).normalize();
+    const l = long * lerp(0.42, 1, top) * lerp(0.7, 1.2, r()), H = lerp(0.0035, high, top) * lerp(0.6, 1.15, r()) * lerp(0.55, 1, sm(0, 0.02, in_)) * (1 + 0.25 * front), n1 = SMALL ? 5 : 8, w = wide * lerp(0.6, 1.2, r()), pts = [], away = [];
+    for (let k = 0; k <= n1; k++) {
+      const q = k / n1, o = root.clone().addScaledVector(way, l * q).sub(MIDDLE).normalize();
+      pts.push(o.clone().multiplyScalar(reach(o) + 0.001 + H * Math.sin(q * lerp(1.9, 1.45, top))).add(MIDDLE)), away.push(o.addScaledVector(way, -0.5 * top).normalize());
+    }
+    if (pts.some((p) => p.y < 0.030 && Math.abs(p.z) > 0.064 && p.x > -0.128 && p.x < -0.044)) continue; // the ear is there
+    lock(out, pts, away, (k) => w * (0.3 + 0.7 * sm(0, 0.3, k)) * (1 - 0.7 * k * k), { kind: HEAD, tone: r(), shade: (k) => 0.5 + 0.5 * sm(0, 0.4, k), seed: r() });
   }
 }
 /** Hair with a middle parting that has been to the hairdresser this morning, for the video. */
@@ -404,8 +451,10 @@ function crook(out) {
 export function* grow(out, who, { P, N, front, cloth, thick, fit, left, r, skull, collar, edge, open, above, arm }) {
   if (who.tash) { const skin = skinAt(P, front); yield* tash(out, skin, r); brows(out, skin, r); }
   if (who.thickBrows) thickBrows(out, skinAt(P, front), r);
+  if (who.bristles) bristles(out, skinAt(P, front), r);
   yield;
   if (who.comb) yield* combed(out, who.comb, scalp(skull), edge, r);
+  if (who.ruffled) yield* ruffled(out, who.ruffled, scalp(skull), edge, r);
   if (who.mop) yield* mop(out, who.mop, scalp(skull), edge, r);
   if (who.waves) { const on = [...new Set(cloth.flat())].filter((i) => P[i * 3] > -0.1), C = skinAt(P, on); yield* waves(out, who.waves, scalp(skull), (z, y) => C(z, y, 0.012).x + thick, r); }
   if (who.fur || who.ruff) yield* fur(out, P, N, cloth, thick, r, left, collar, open, above, arm, who.fur);

@@ -6,6 +6,8 @@ import { load } from '../files.js';
 import { SMALL } from '../level.js';
 import { free } from '../world/free.js';
 import { U } from '../world/materials.js';
+import { METAL, pipe } from './shapes.js';
+import { gape } from './costumes.js';
 import { LOOKS, cuff, goes, grip, grow, hold, sleeve, sculpt, slimmer, strip, tuck } from './guests.js';
 
 const SKIN = 0, TOP = 1, HAIR = 3, EYE = 4, FRAME = 7, LENS = 8, CUFF = 9; // and 2 trousers, 5 mouth, 6 lashes
@@ -99,7 +101,7 @@ const MOVED = `
   q = turned(q - uNeck, uTurn * along) + uNeck;
   if (open.w > .004) { q = lifted(q - uElbow, uArm * open.w) + uElbow + uRaise * open.w; objectNormal = lifted(objectNormal, uArm * open.w); } // the arm that holds something`;
 const FRAGMENT = `#include <common>
-  uniform sampler2D tFace, tNoise; uniform vec3 uSkin, uTop, uLegs, uHair, uIris, uUnder, uScarf, uFrames, uLips, uGaze; uniform vec4 uFace, uCut, uCloth; uniform float uSeed, uNight, uFoam; uniform vec4 uShine;
+  uniform sampler2D tFace, tNoise; uniform vec3 uSkin, uTop, uLegs, uHair, uIris, uUnder, uScarf, uFrames, uLips, uGaze; uniform vec4 uFace, uCut, uCloth; uniform vec2 uStubble; uniform float uSeed, uNight, uFoam; uniform vec4 uShine;
   varying vec4 vPart; varying vec3 vP, vE, vN;
   float slotOf(){ return floor(vPart.x + .01); }`;
 const COLOUR = `
@@ -116,6 +118,14 @@ const COLOUR = `
     col *= 1. - vec3(.20, .27, .29) * m.a * uFace.x;
     col *= 1. - uFace.x * .22 * smoothstep(.62, .8, texture2D(tNoise, vP.zy * 9. + uSeed * .7).r);
     col = mix(col, mix(col * vec3(.62, .60, .64), uHair * .8, .45), m.b * min(1., uFace.y * 1.15) * (.55 + .45 * fine));
+    if (uStubble.x > 0.) { // a few days old, and the skin shows between the hairs: most of it on the upper lip, at the corners of the mouth, under the lip and on the chin
+      float z = abs(vP.z), y = vP.y, across = vP.z - vP.x * sign(vP.z), hairs = texture2D(tNoise, vec2(across * 131. + y * 23., y * 37. - across * 9.) + uSeed).g * .5 + texture2D(tNoise, vec2(across * 97. - y * 31., y * 29. + across * 13.)).g * .5, some = texture2D(tNoise, vec2(across * 61., y * 19.)).g;
+      float lip = smoothstep(.0120, .0025, abs(y + .0545 + 9. * z * z)) * smoothstep(.040, .026, z), tail = smoothstep(.0090, .0010, abs(z - .034)) * smoothstep(-.056, -.063, y) * smoothstep(-.094, -.078, y);
+      float under = smoothstep(.015, .008, z) * smoothstep(-.0815, -.0850, y), chin = smoothstep(-.086, -.097, y) * smoothstep(.050, .030, z), side = max(smoothstep(0., .022, z - .045 - (y + .060)), smoothstep(.078, .088, z)) * max(smoothstep(-.066, -.056, vP.x), smoothstep(-.052, -.064, y)); // not on the ears
+      float much = smoothstep(.15, .6, m.b) * max(max(lip * 1.25, tail), max(max(under * .95, chin * .86), .74 * side)) * (.75 + .5 * some);
+      col *= 1. - .22 * much;
+      col = mix(col, mix(uHair * .7, vec3(.15, .135, .12), uStubble.y * smoothstep(.42, .62, some)), clamp(much + (hairs - .5) * 3.4, 0., 1.) * smoothstep(0., .25, much) * uStubble.x);
+    }
     col = mix(col, uLips * (.85 + .3 * spots), m.g * .85);
     col = mix(col, uHair * .55, m.r * uFace.z);
     float lid = smoothstep(.0215, .0165, length(vE * vec3(.7, 1., .8))) * smoothstep(-.004, .008, vE.y); // the upper lids
@@ -126,11 +136,24 @@ const COLOUR = `
   } else if (slot < 1.5 || slot > 8.5 && slot < 9.5) {
     float weave = texture2D(tNoise, vP.zy * 38. + vP.x * 21.).g, slow = texture2D(tNoise, vP.zy * vec2(2.2, 1.3) + vP.x + uSeed).r, mid = texture2D(tNoise, vec2(vP.z * 5. + vP.y * 3.4, vP.y * 2.1 - vP.x * 2.) + uSeed).r;
     float over = vP.y - uCut.x - (uCut.y - vP.x) * uCut.z + uCut.w * max(0., .055 - abs(vP.z)) * step(-.12, vP.x); // above the neckline
+    float fleece = step(4.5, uCloth.x);
     col = uTop;
     height = (slow * .010 + mid * .0045) * uCloth.y;
     if (slot < 1.5) {
       if (over > .003) discard;
-      if (uCloth.x > 3.5 && vPart.z < .80) { col = uUnder * (.9 + .1 * smoothstep(.80, .76, vPart.z)); height = slow * .006 + mid * .003; } // sleeves of the shirt under it
+      if (uCloth.x > 4.5) { // a half zip, open to the breast, with a T-shirt under it, that of the pocket beside it, and the seams from the neck to under the arms, measured on photographs of a real one
+        float z = abs(vP.z), y = vP.y, k = clamp((-.187 - y) / .128, 0., 1.), front = step(-.1, vP.x), t = clamp((y + .252) * 10., 0., 1.), gape = .0535 * pow(t, 2.6); // as gape() in costumes.js
+        float tape = min(z - gape - .0055, length(vec2(vP.z + .034 - .010 * k, y + .187 + .128 * k)) - .0062), dark = smoothstep(.0003, -.0003, tape) * front, shirt = smoothstep(-.0003, .0003, gape - z) * front;
+        float bow = (y + .285) / .13, seam = abs(z - .155 + .09 * bow * bow), sewn = step(-.36, y) * step(.5, vPart.z) * (1. - dark) * (1. - shirt), stitch = mix(step(.4, fract(y * 330. + seam * 160.)), .6, smoothstep(.4, 1.2, fwidth(y * 330.)));
+        col *= 1. - .30 * front * smoothstep(.0045, .0, tape);
+        col = mix(col, uUnder * (.75 + .5 * smoothstep(.0004, .0010, z + gape)), dark);
+        col = mix(col, vec3(.020, .021, .027), .8 * sewn * stitch * smoothstep(.0044, .0036, seam));
+        col = mix(col, uScarf * (.35 + .65 * smoothstep(0., .014, gape - z)), shirt);
+        height += .0014 * smoothstep(.0006, -.0010, tape) * front * (1. - shirt) - .0012 * sewn * smoothstep(.0050, .0030, seam) - .004 * shirt;
+        if (dark + shirt > .5) fleece = 0.;
+        height += .016 * smoothstep(.22, .38, vPart.z) * smoothstep(.70, .50, vPart.z) * texture2D(tNoise, vec2(vPart.z * 3.1, (vP.y + vP.x) * .7) + uSeed).r; // the sleeves are thick, and gather at the elbows
+      }
+      else if (uCloth.x > 3.5 && vPart.z < .80) { col = uUnder * (.9 + .1 * smoothstep(.80, .76, vPart.z)); height = slow * .006 + mid * .003; } // sleeves of the shirt under it
       else if (uCloth.x > 2.5) { // open at the front, with something lighter underneath
         float w = .012 + max(0., over + .16) * .34, z = abs(vP.z) - w;
         if (vP.x > -.1 && z < 0.) { col = uUnder; height = slow * .004; float b = abs(vP.z); col *= 1. - .35 * smoothstep(.0016, .0006, abs(b - .008)); col *= .55 + .45 * smoothstep(0., .02, -z); }
@@ -144,6 +167,18 @@ const COLOUR = `
       if (vPart.z > .5) { col = vPart.z > 1.5 ? uScarf : uUnder; }
       height += (vPart.z > 1.5 ? .0016 * sin(vPart.w * 560.) + slow * .006 : uCloth.x < 1.5 && vPart.z < .5 ? .0009 * sin(vPart.w * 900.) : 0.);
       col *= .82 + .18 * shade;
+    }
+    if (slot > 1.5) {
+      if (vPart.z > .5) fleece = 0.;
+    }
+    if (fleece > .5) { // knitted of a dark, a red and here and there a light yarn, and brushed
+      vec2 on = vec2(vP.z, vP.y - vP.x);
+      float yarn = texture2D(tNoise, mat2(.81, .59, -.59, .81) * on * 118.).r * .4 + texture2D(tNoise, mat2(.92, -.39, .39, .92) * on * 67.).g * .35 + texture2D(tNoise, mat2(.34, .94, -.94, .34) * on * 41.).r * .25;
+      col *= mix(.46, 1.10, smoothstep(.38, .54, yarn));
+      col = mix(col, col * 1.4 + vec3(.030, .016, .012), smoothstep(.55, .64, yarn));
+      float rib = sin(vP.z * 2900.) * (1. - smoothstep(.8, 2.4, fwidth(vP.z * 2900.)));
+      col *= 1. + .13 * rib;
+      height += yarn * .0004 + rib * .00012;
     }
     float end = slot < 1.5 && uCloth.w > 1.1 ? uCloth.w - 1. : -1.; // where a short sleeve ends
     if (vPart.z < end) { col = uSkin * (.92 + .16 * mid) * (.95 + .1 * weave) * (.6 + .4 * smoothstep(end, end - .05, vPart.z)); height = 0.; rough = .5; }
@@ -164,6 +199,7 @@ const COLOUR = `
     float ring = (smoothstep(.34, .0, abs(n.y - .55 + (thin - .5) * .5)) + .4 * smoothstep(.3, .0, abs(n.y - .06 + (thin - .5) * .5))) * (.4 + 1.2 * thin);
     col = (uHair + .004) * (.35 + .95 * thin) * (.55 + .65 * level) * (1. + 1.2 * ring) + ring * .009;
     height = thin * .0016 + lock * .003;
+    col = mix(col, vec3(.13, .12, .11) * (.5 + thin), uStubble.y * .8 * smoothstep(.052, .066, abs(vP.z)) * smoothstep(.075, .045, vP.y) * step(-.09, vP.x));
     shade = .45 + .55 * level;
     rough = .5;
   } else if (slot < 4.5) {
@@ -239,6 +275,7 @@ function surface() {
     uFace: { value: new THREE.Vector4() }, // years, beard, brows, make-up
     uCut: { value: new THREE.Vector4() }, // the neckline: height, where that is measured, how it climbs to the back, how deep a V
     uCloth: { value: new THREE.Vector4() }, // 0 plain 1 stripes 2 buttons 3 open; folds; how much it shines; 1 if the fur on it has a colour of its own, more if the sleeves are short: 1 and how far from the wrist they end
+    uStubble: { value: new THREE.Vector2() }, // how strong a beard of a few days is, and how grey that and the temples are
     uSeed: { value: 0 }, uArm: { value: new THREE.Vector3() }, uElbow: { value: new THREE.Vector3() }, uRaise: { value: new THREE.Vector3() }, // how the arm that holds something is turned, and about where
     uFoam: { value: 0 }, uShine: { value: new THREE.Vector4() }, // on a moustache; and a light: where, and how bright
   };
@@ -305,7 +342,7 @@ export function* build(M, who, face) {
   const hands = 1 + Math.max(...M.shapes.woman.ids); // the last points of the body, which keep their shape whoever it is
   const N = new Float32Array(P.length), ix = M.index, F = M.from, of = (slot) => { const T = []; for (let i = 0; i < ix.length; i += 3) if (M.slot[ix[i]] === slot) T.push([F[ix[i]], F[ix[i + 1]], F[ix[i + 2]]]); return T; };
   const isLeft = (f) => f >= hands && M.at[f * 3 + 2] < 0, arm = who.holds && grip(who, P, hands, isLeft), guest = arm || who.wears, tris = guest && of(TOP), left = arm ? sleeve(P, tris, -1) : new Map(); // one of the rare guests: src/cab/guests.js
-  if (arm) tuck(P, left, arm);
+  if (arm) tuck(P, left, arm, who.thick ? -0.02 : 1);
   const bare = who.short && [-1, 1].map((side) => sleeve(P, tris, side));
   if (bare) bare.forEach((all, i) => strip(P, all, i * 2 - 1));
   if (who.slim) bare?.forEach((all) => slimmer(P, all, who.arms));
@@ -336,7 +373,7 @@ export function* build(M, who, face) {
   yield;
   const skull = net(M.skull, M.skullAt, M.skullGrid), collar = net(M.collar, M.collarAt, M.collarGrid);
   if (guest) {
-    const r = dice({ size: who.seed / 100 }), right = who.wear === 'vest' && sleeve(P, tris, 1), front = [...new Set(of(SKIN).flat())].filter((i) => i < hands && P[i * 3] > -0.03 && P[i * 3 + 1] > -0.13);
+    const r = dice({ size: who.seed / 100 }), right = (who.wear === 'vest' || who.wear === 'zip') && sleeve(P, tris, 1), front = [...new Set(of(SKIN).flat())].filter((i) => i < hands && P[i * 3] > -0.03 && P[i * 3 + 1] > -0.13);
     for (let i = 0; i < F.length; i++) {
       const f = F[i];
       if (bare && M.slot[i] === TOP) out.part[i * 4 + 2] = Math.min(1, (bare[0].get(f) ?? bare[1].get(f) ?? 1) / 0.6);
@@ -468,7 +505,7 @@ function* beard(out, M, P, N, face, trim = 1) {
 }
 
 // ---------------------------------------------------------------- clothes and glasses
-const CUT = { tee: [-0.150, 0], jumper: [-0.143, 0], shirt: [-0.140, 0.55], vest: [-0.140, 0.55], jacket: [-0.138, 0.5], coat: [-0.138, 0.5], hood: [-0.146, 0] };
+const CUT = { tee: [-0.150, 0], jumper: [-0.143, 0], shirt: [-0.140, 0.55], vest: [-0.140, 0.55], jacket: [-0.138, 0.5], zip: [-0.150, 0], coat: [-0.138, 0.5], hood: [-0.146, 0] };
 const FRONT = -0.055, CLIMB = 0.34;
 export const cutOf = (who) => [CUT[who.wear][0], FRONT, CLIMB, CUT[who.wear][1]];
 function dress(out, net, who, thick) {
@@ -500,6 +537,25 @@ function dress(out, net, who, thick) {
   if ((who.wear === 'jacket' || who.wear === 'coat') && !who.fur && !who.ruff) {
     split(gap(9), 9, (l, s) => collarSide(l, s, 0.028, 0.032, 0.044, 1));
     split(gap(24), 24, (l, s) => collarSide(l, s, who.wear === 'coat' ? 0.040 : 0.026, who.wear === 'coat' ? 0.058 : 0.046, who.wear === 'coat' ? 0.085 : 0.07, 0, 0.010));
+  }
+  if (who.wear === 'zip') { // it stands at the back, falls open to both sides at the front, and is dark inside
+    strip(at, roll(0.0022, 0), 2);
+    const middle = at.reduce((sum, q) => sum + q.p[0], 0) / at.length, EDGE = 0.006;
+    split(at, 0, (all) => {
+      const past = (q, more) => Math.abs(q.p[2]) - gape(q.p[1]) - more, l = [], from = all.findIndex((q) => past(q, EDGE) > 0);
+      for (const more of [0, EDGE * 0.9, EDGE]) { // the front edge, where the zip is sewn on
+        const i = Math.max(1, all.findIndex((q) => past(q, more) > 0)), a = all[i - 1], b = all[i], k = Math.min(1, Math.max(0, past(a, more) / (past(a, more) - past(b, more) || 1)));
+        l.push({ p: a.p.map((v, c) => lerp(v, b.p[c], k)), a: lerp(a.a, b.a, k), zip: more < EDGE });
+      }
+      l.push(...all.slice(from));
+      const side = Math.sign(l[0].a), start = Math.abs(l[0].a);
+      if (side < 0) l.reverse();
+      out.grid(out.smooth([[-0.20, 0.000, 0], [0.10, 0.0030, 0], [0.42, 0.0050, 0], [0.78, 0.0045, 0], [0.96, 0.0032, 0], [1, 0.0015, 0], [0.96, -0.0010, 1], [0.6, -0.0010, 1], [0, -0.0030, 1]].map(([up, far, kind]) => l.map((q, i) => {
+        const f = sm(start + 75, start, Math.abs(q.a)), w = lerp(0.08, who.zip.falls, f * f), o = unit([q.p[0] - middle, 0, q.p[2]]), u = [0.10, 0.995, 0], h = up * who.zip.collar * (1 + 0.3 * f ** 6);
+        const along = u.map((v, c) => v * Math.cos(w) + o[c] * Math.sin(w)), off = u.map((v, c) => o[c] * Math.cos(w) - v * Math.sin(w));
+        return { p: add(add(q.p, along, h), off, (Math.abs(q.a) === start ? 0.001 : far) + thick), part: [CUFF, kind ? 0.7 : 1, kind || q.zip ? 1 : 0, i / l.length] };
+      }))), false, 0.12);
+    });
   }
   /** Left and right apart, each from the front to the middle of the back. */
   function split(all, open, each) {
@@ -609,13 +665,14 @@ export class Passenger {
     u.uEye.value.set(...eye);
     for (const [k, c] of [['uSkin', look.skin], ['uTop', look.top], ['uLegs', look.legs], ['uHair', look.hair], ['uUnder', who.under], ['uFrames', who.frames]]) u[k].value.copy(c);
     grey(u.uSkin.value, 0.14);
-    if (who.scarf || who.wrap) u.uScarf.value.copy(who.scarf || who.wrap);
+    if (who.scarf || who.wrap || who.tee) u.uScarf.value.copy(who.scarf || who.wrap || who.tee);
     u.uIris.value.setRGB(...who.eyes);
     u.uLips.value.setRGB(0.88, 0.52, 0.5).multiply(look.skin);
     if (who.lipstick) u.uLips.value.lerp(who.lipstick, 0.75);
     u.uFace.value.set(who.age, who.beard, who.brows, who.makeup);
     u.uCut.value.set(...cutOf(who));
-    u.uCloth.value.set({ jumper: look.kind[3] > 3.5 ? 1 : 0, shirt: 2, jacket: 3, coat: 3, vest: 4 }[who.wear] ?? 0, { coat: 1.5, jacket: 1.2, hood: 1.3 }[who.wear] ?? 1, who.wet || 0, who.ruff ? 1 : who.short ? 1 + who.short / 0.6 : 0);
+    u.uCloth.value.set({ jumper: look.kind[3] > 3.5 ? 1 : 0, shirt: 2, jacket: 3, coat: 3, vest: 4, zip: 5 }[who.wear] ?? 0, { coat: 1.5, jacket: 1.2, hood: 1.3, zip: 2.1 }[who.wear] ?? 1, who.wet || 0, who.ruff ? 1 : who.short ? 1 + who.short / 0.6 : 0);
+    u.uStubble.value.set(who.stubble?.[0] ?? 0, who.stubble?.[1] ?? 0);
     u.uSeed.value = who.seed;
     this.arm = arm;
     u.uFoam.value = 0;
@@ -652,7 +709,7 @@ export class Passenger {
     n.open += (voice * 0.36 - n.open) * to(24);
     n.smile += (Math.max(-0.35, Math.min(0.85, 0.16 + mood * 0.22 + (this.who.smile || 0))) * (1 - 0.5 * n.fright) - n.smile) * to(2);
     n.raise += (Math.max(n.fright, voice > 0.75 ? 0.6 : 0.05, this.who.wide || 0) - n.raise) * to(n.fright ? 14 : 3);
-    u.uMoves.value.set(Math.min(1, shut + Math.max(0, -n.eyes[1]) * 0.9 + Math.max(0, n.smile - 0.3) * 0.2) - 0.14 * Math.max(n.fright, this.who.wide || 0), n.open + 0.12 * n.fright, n.smile, n.raise);
+    u.uMoves.value.set(Math.min(1, shut + Math.max(0, -n.eyes[1]) * 0.9 + Math.max(0, n.smile - 0.3) * 0.2) - 0.14 * Math.max(n.fright, this.who.wide || 0), n.open + 0.12 * n.fright - (this.who.shut || 0), n.smile, n.raise);
     // the body goes with the bends and the brakes, and the head stays upright
     n.lean += (Math.max(-7, Math.min(7, -lateral)) * 0.016 - n.lean) * to(5);
     n.bow += (Math.max(-8, Math.min(5, accel)) * -0.011 - n.bow) * to(5);

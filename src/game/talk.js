@@ -8,6 +8,7 @@ import { sight } from './admire.js';
 import { NOTHING, hears } from './aloud.js';
 import { TRACES } from './bougatsa.js';
 import { bought } from './bought.js';
+import { GUESTS } from './guests.js';
 import { deals, purse } from './haggle.js';
 import { told } from './local.js';
 import { MOMENTS } from './moments.js';
@@ -792,6 +793,7 @@ export class Talk {
     answers.gone = null; // from here on a yes may be one to something else
     if (sends(text, this.f.here)) return this.f.out('voice');
     if (doubts(text, this.f.stopFor > 0) && !this.f.refusal.on && this.f.kick('voice')) return;
+    if (GUESTS[R.p.guest]?.recorded) return nodding(text) || this.f.say(...this.f.rare.mum(R)), tape.done(tape.heard(text, sound));
     const asks = /[;?]\s*$/.test(text);
     if (nodding(text) && !asks && !R.waiting && !R.p.guest && !this.f.refusal.on) return this.nods(R, tape.heard(text, sound));
     const my = (this.abort = new AbortController());
@@ -953,7 +955,7 @@ export class Talk {
   /** Lines with street names in them, which nobody could record beforehand, in the passenger's voice. False if there is no such voice. */
   speak(lines) {
     const { sound } = this.g;
-    if (!this.can.speak || !sound.ctx || sound.mute) return false;
+    if (!this.can.speak || !sound.ctx || sound.mute || GUESTS[this.f.ride?.p.guest]?.recorded) return false;
     this.read(lines);
     return true;
   }

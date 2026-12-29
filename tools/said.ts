@@ -17,7 +17,8 @@ import { FIRST } from '../src/cities/signs.js';
 import { packAll } from './pack';
 
 /** What a voice would spell letter by letter, or say as a number. */
-const READ: [RegExp, string][] = [[/ΔΕΘ/, 'Δεθ'], [/ 22/, ' είκοσι δύο'], [/ΧΑΝΘ/, 'Χανθ'], [/ΑΧΕΠΑ/, 'Αχέπα'], [/ΦΙΞ/, 'Φιξ'], [/ΚΤΕΛ/, 'Κτελ'], [/ΠΑΟΚ/, 'Πάοκ'], [/ΤΑΞΙ/, 'ταξί'], [/the 424/, 'the four twenty-four'], [/424/, 'τετρακόσια είκοσι τέσσερα'], [/FIX/, 'Fix'], [/AHEPA/, 'Ahepa']];
+const READ: [RegExp, string][] = [[/ΔΕΘ/, 'Δεθ'], [/ 22/, ' είκοσι δύο'], [/ΧΑΝΘ/, 'Χανθ'], [/ΑΧΕΠΑ/, 'Αχέπα'], [/ΦΙΞ/, 'Φιξ'], [/ΚΤΕΛ/, 'Κτελ'], [/ΠΑΟΚ/, 'Πάοκ'], [/ΤΑΞΙ/, 'ταξί'], [/the 424/, 'the four twenty-four'], [/424/, 'τετρακόσια είκοσι τέσσερα'], [/FIX/, 'Fix'], [/AHEPA/, 'Ahepa'],
+  [/blockchain/, 'μπλόκτσεϊν'], [/Bitcoin/, 'Μπιτκόιν'], [/NFT/, 'εν εφ τι'], [/2012/, 'δύο χιλιάδες δώδεκα']]; // the voice is told to read Greek
 /** How a few are said, where the words alone do not tell: eleven_v4 follows a word in brackets. */
 const TONES: Record<string, string[]> = {
   deadpan: ['Ανησυχώ.', 'Από Αθήνα είστε;', 'Μάλιστα. Δεν θα το πω πουθενά.', 'Το ξέρω. Δεν το συζητάμε στο σπίτι.', 'Τις Κυριακές τρώμε σε τρία δωμάτια.', 'Γι’ αυτό δεν βρίσκεται κανείς.', 'Ήταν από την άλλη μεριά.', 'Χωρίς λακκούβα.', 'Μόνο πάρκινγκ δεν την έκαναν.', 'Έχετε μουστάρδα στο μάγουλο.', 'Εγώ πήρα το πουκάμισο. Ο γερανός πήρε το αυτοκίνητο.', 'Φωνάζεις έναν, δεν έρχεται κανείς.', 'Μάλιστα. Στη μάνα μου δεν θα το πω.', 'Το κίτρινο, τους λέω.', 'Τον ήπια σκέτο. Το κρέας ήταν καλό.'],
@@ -26,6 +27,9 @@ const TONES: Record<string, string[]> = {
 };
 /** The rare passengers play more: how each of their lines is read, where not as it stands. */
 const PLAYED = [
+  'Μια φορά πλήρωσα μια πίτσα με Bitcoin. [sighs] Σήμερα θα ήταν τριάρι.', '[calmly] Δεν είναι τζόγος, είναι τεχνολογία. [deadpan] Το λέω κάθε Κυριακή και στη μάνα μου.', 'Έτσι ανέβαινε και το Bitcoin. [deadpan] Μετά φρέναρε.',
+  '[calmly] Στο κόκκινο δεν πουλάμε. [deadpan] Περιμένουμε.', '[reassuring] Δεν πειράζει. [deadpan] Κι εγώ λάθος πήγα στην αρχή, και τώρα το διδάσκω.', '[curious] Θέλετε μια συμβουλή για τα κρύπτο;', '[deadpan] Μην ακούτε συμβουλές μέσα σε ταξί.', '[pleased] Σοφό. [deadpan] Έτσι έχει ακόμα τα λεφτά του ο πεθερός μου.', '[deadpan] Αυτό δεν αποτελεί επενδυτική συμβουλή.',
+  '[curious] Καλησπέρα. Το ταξί σας είναι αποκεντρωμένο;', '[proudly] Έχω έναν πίθηκο που κάνει όσο ένα διαμέρισμα. [quietly] Έκανε. [deadpan] Τώρα κάνει όσο η κούρσα.', '[curious] Bitcoin έχετε;', 'Τον κωδικό μου τον έχω σε χαρτάκι. [sighs] Το χαρτάκι δεν ξέρω πού το έχω.', '[panicked] Μην πουλάτε! [calmly] Ψυχραιμία!', '[surprised] Χαρτί; [deadpan] Και ποιος το εγγυάται αυτό;', '[pleased] Ωραία. Θέλει έξι επιβεβαιώσεις, καμιά ώρα. [deadpan] Περιμένουμε;', '[proudly] Σας έστειλα ένα NFT αυτής της κούρσας. Μοναδικό. [deadpan] Έχω άλλα εννιά χιλιάδες.',
   'Α, και κάτι ακόμα. [warmly] Για δύο ώρες μιλάτε με όλους, κερνάω εγώ.', '[curious] Εσείς πώς ενημερώνεστε για τον δήμο σας;', '[deadpan] Αυτή τη στροφή την έχω κάνει πολλές φορές. Μία φορά έλειπε ο δρόμος.', '[softly] Ωραία πόλη βγήκε τελικά.', '[surprised] Ωχ. [concerned] Είστε καλά;', '[curious] Αν είχατε τρία λεπτά στο δημοτικό συμβούλιο, τι θα λέγατε;', '[deadpan] Αυτό το φανάρι αργεί. Το έχω χρονομετρήσει.',
   '[deadpan] Αυτό που κρατάω; Φρέντο είναι. Φραπέ δεν ξέρω κανέναν.', 'Από πού έρχομαι; [deadpan] Επικαλούμαι το δικαίωμα της σιωπής.', 'Πρόβατα έχω, ναι. Πόσα; [deadpan] Επικαλούμαι το δικαίωμα της σιωπής.', '[curious] Πού; Πείτε μου, τα ψάχνω.', '[deadpan] Δεν είδα τίποτα. Ούτε εσείς.', '[whispers] Δεν το είπα εγώ.', '[deadpan] Επικαλούμαι το δικαίωμα της σιωπής.',
   '[excited] Γεια σας, αγάπες μου! [deadpan] Όχι εσείς.', '[excited] Παιδιά, είμαι σε αυθεντικό ταξί. Μυρίζει κανονικά!', '[softly] Μη μιλάτε για λίγο. Κάνω στιγμή χαλάρωσης.', '[excited] Το πήρα! Το ξανακάνουμε λίγο πιο αργά;', '[excited] Φτάσαμε! Σταματήστε όπου έχει καλό φως.', '[disappointed] Εντάξει. Αλλά θα σας κόψω από το βίντεο.', '[cheerfully] Σας έβαλα. Το είδαν τρεις. Ο ένας είναι η μαμά μου.',
@@ -40,8 +44,9 @@ const PLAYED = [
 const played = new Map(PLAYED.map((l) => [l.replace(/\[[a-z ]+\] /g, ''), l]));
 const tone = new Map(Object.entries(TONES).flatMap(([how, lines]) => lines.map((l) => [l, how])));
 const SLOW = 'frapes'; // left alone, his voice is faster than any other in the game
-const read = (text: string, who?: string) => (who === SLOW ? '[slowly] ' : '') + (played.get(text) ?? plain(text));
-const plain = (text: string) => (tone.has(text) ? `[${tone.get(text)}] ` : '') + READ.reduce((t, [from, to]) => t.replace(from, to), text[0].toUpperCase() + text.slice(1));
+const read = (text: string, who?: string) => (who === SLOW ? '[slowly] ' : '') + (played.has(text) ? sayable(played.get(text)!) : plain(text));
+const sayable = (text: string) => READ.reduce((t, [from, to]) => t.replace(from, to), text);
+const plain = (text: string) => (tone.has(text) ? `[${tone.get(text)}] ` : '') + sayable(text[0].toUpperCase() + text.slice(1));
 
 const [id, from] = process.argv.slice(2) as [Id | 'guests' | 'again', string?], path = (p: string) => fileURLToPath(new URL('../' + p, import.meta.url)), list = path(id === 'guests' ? 'src/game/guests-said.json' : id === 'again' ? 'lib/again-said.json' : `src/cities/${id}/said.json`);
 const made: Record<string, number> = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : {}, line = (o: { el: string; en: string; old?: boolean }, tourist: boolean): Line => ({ el: o.el, en: o.en, tourist, old: !!o.old });
