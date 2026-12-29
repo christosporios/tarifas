@@ -30,6 +30,8 @@ export const out = (most?: number) => gone(FOR_ALL, most);
 export const shown = (most?: number, cities: Id[] = []) => gone(cities.length ? or(FOR_ALL, inArray(updates.city, cities)) : FOR_ALL, most, desc(updates.pinned));
 
 const last = handy('updates', async () => ({ list: await out(MANY), pin: (await shown(1)).find((u) => u.pinned) }), { list: [], pin: undefined });
+/** Those for everybody that are out, the last one first and no more than MANY, and the pinned one. A few seconds old at most. */
+export const board = () => last();
 /** The one that the menu names: the pinned one for as long as it is pinned, otherwise the last one. fresh: it is still new, or pinned. more: how many others came out in the last 24 hours. Null: there has never been one. */
 export async function latest(): Promise<{ title: string; fresh: boolean; more: number } | null> {
   const { list, pin } = await last(), u = pin || list[0];

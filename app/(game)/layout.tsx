@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { connection } from 'next/server';
+import { cookies } from 'next/headers';
+import { after, connection } from 'next/server';
 import { ABOUT, NAME } from '@/lib/site';
 import { shared } from '@/app/shared';
 import { cities } from '@/lib/cities';
+import { PLAYER, signed } from '@/lib/guard';
+import { since } from '@/lib/since';
 import { latest } from '@/lib/updates';
 import '../../src/ui/style.css';
 
@@ -15,12 +18,13 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, viewportFit: 'cover', themeColor: '#0d1016' };
 
-/** For the menu, and in the page so that it does not wait for an answer. data-news: the last thing that is new in the game. data-cities: where one can drive, if there is more than one city. */
+/** For the menu, and in the page so that it does not wait for an answer. data-news: the last thing that is new in the game, and for whoever has driven before what has changed since then (since). data-cities: where one can drive, if there is more than one city. */
 export default async function GameLayout({ children }: { children: React.ReactNode }) {
   await connection(); // at every visit, and not once when the page is built
-  const [news, open] = await Promise.all([latest(), cities()]);
+  const player = signed((await cookies()).get(PLAYER)?.value, 'player');
+  const [news, open, back] = await Promise.all([latest(), cities(), player ? since(player, after) : undefined]);
   return (
-    <html lang="el" data-news={news ? JSON.stringify(news) : undefined} data-cities={open.length > 1 ? open.join(' ') : undefined}>
+    <html lang="el" data-news={news ? JSON.stringify({ ...news, since: back }) : undefined} data-cities={open.length > 1 ? open.join(' ') : undefined}>
       <body>{children}</body>
     </html>
   );

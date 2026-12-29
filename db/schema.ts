@@ -262,6 +262,16 @@ export const updates = pgTable('updates', {
   updatedAt: now('updated_at'),
 }, (t) => [index('updates_at').on(t.at)]);
 
+/** What those who come back read of all that, in a few sentences (lib/since.ts). One for everybody who last drove before the same piece of news. */
+export const digests = pgTable('digests', {
+  start: text().primaryKey(), // the first piece of news in it, or «all»: as many as the menu knows of
+  text: text(), // null: none has worked yet
+  of: jsonb().$type<{ id: string; at: number; updated: number }[]>().notNull().default([]), // what it was written from, and which words that had
+  pin: text(), // which of these was pinned
+  madeAt: timestamp('made_at', { withTimezone: true }),
+  triedAt: now('tried_at'),
+});
+
 /** Who likes which of those. */
 export const likes = pgTable('likes', {
   updateId: text('update_id').notNull().references(() => updates.id, { onDelete: 'cascade' }),

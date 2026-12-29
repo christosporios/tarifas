@@ -148,13 +148,16 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
   .fresh em::before { content: '\200b'; }
   .fresh i { display: none; }
 }
+.since { display: block; width: calc(100% + 3vh); margin: 16px 0 0; color: inherit; font-size: 16px; line-height: 1.42; font-weight: 500; text-decoration: none; text-wrap: pretty; } /* what is new since they last drove: lib/since.ts */
+.since b { display: block; width: max-content; margin-bottom: 6px; padding: 1px 7px 2px; background: var(--red); color: #fff; font-weight: 800; }
+@media (max-width: 720px), (max-height: 520px) { .since { width: 100%; margin-top: 12px; font-size: 14.5px; line-height: 1.36; } }
 .set { width: calc(100% + 7vh); } /* the shape is wider down there */
 .set p { margin: 0; }
 .pal { padding-bottom: 12px; font-size: 15px; line-height: 1.4; font-weight: 700; text-wrap: pretty; }
 .pal:empty, .need:empty { display: none; }
 /* the poster in the colours of another city's cabs: CITY.poster. What is of paper on it stays paper */
 .painted :is(.tick, .pass, .need, .held) { --ink: #1b1a17; --red: #d8301a; }
-.painted .fresh b { background: var(--warm); color: var(--cab); }
+.painted :is(.fresh, .since) b { background: var(--warm); color: var(--cab); }
 .painted .road:has(~ .fit) .lamp { fill: var(--warm); stroke: none; }
 @media (hover: hover) { .painted .start:hover { background: var(--warm); color: var(--cab); } }
 /* the way in. It works from the first moment; a thin line and a small cab say how far the city has loaded */
