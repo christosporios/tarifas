@@ -62,9 +62,10 @@ import { OnAir } from './game/onair.js';
 import { First } from './game/first.js';
 import { Flash } from './game/flash.js';
 import { BOTH } from './game/flow.js';
-import { Follow } from './game/follow.js';
+import { Follow, lull } from './game/follow.js';
 import { Last, recall, revive } from './game/last.js';
 import { Tips } from './game/tips.js';
+import { Newer, quiet } from './game/newer.js';
 import { Updates, brought, gifts } from './game/updates.js';
 import { Top } from './game/top.js';
 import { Mates } from './game/mates.js';
@@ -912,6 +913,12 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
+const newer = new Newer({
+  record, show: (what) => hud.newer(what),
+  where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : playing && !door.open ? { at: 'street', still: Math.abs(car.v) < 0.5, calm: lull(game), quiet: quiet(game), done: fares.done } : null),
+});
+hud.onNewer = (what) => newer[what]();
+newer.start();
 function enter(again) {
   remember(CITY.id); // the page of the game opens here the next time
   sound.start();

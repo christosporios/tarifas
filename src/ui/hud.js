@@ -5,6 +5,7 @@ import { arrow, far } from './turn.js';
 import { Graphics } from './graphics.js';
 import { LOUD, knob } from './knob.js';
 import { Menu } from './menu.js';
+import { newer } from './newer.js';
 import { Options } from './options.js';
 import { TOUCH, hold } from './touch.js';
 import { SYSTEM, leave } from './where.js';
@@ -308,6 +309,11 @@ export class Hud {
     a.removeAttribute('href');
     a.onclick = () => this.onUpdate?.();
     a.onpointerup = (e) => e.isPrimary || this.onUpdate?.(); // see opens
+  }
+  /** There is a newer version of our own app (game/newer.js), over the first page or over the street. Null: it goes. */
+  newer(what) {
+    this.nw?.shut();
+    this.nw = what && newer(this, what, { open: () => this.onNewer?.('open'), later: () => this.onNewer?.('later') });
   }
   /** How much room these lines take: on a phone a message stands below them (style.css). */
   lines() {
