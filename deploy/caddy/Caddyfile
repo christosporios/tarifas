@@ -3,6 +3,10 @@
 	on_demand_tls {
 		ask http://localhost:5999/ # Caddy wants somebody to ask. Only the two names below are asked for, so the answer is yes
 	}
+	# No HTTP/3: for the same files it costs Caddy about 40 percent more of a processor, and on some lines it goes silent for minutes (src/files.js)
+	servers {
+		protocols h1 h2
+	}
 }
 http://localhost:5999 {
 	respond 200
@@ -198,6 +202,7 @@ http://localhost:5999 {
 		tls {
 			on_demand
 		}
+		header Alt-Svc clear # a browser remembers for 30 days that there was HTTP/3 here
 		import game {args[:]}
 	}
 	# Money, stars and rank are in the browser, and belong to www. But the files of the game are here too, for a page there whose line has gone silent (WAYS in src/files.js).
