@@ -17,7 +17,7 @@ import { held } from '@/lib/hours';
 import { copy, prune } from '@/lib/kept';
 import { type Asked, DOES, answer, ask as befriend, call, hide, list as mates } from '@/lib/mates';
 import { ask, look, take } from '@/lib/moves';
-import { Beat, Board, Ride, Start, beat, board, finish, forget, start, unlog } from '@/lib/play';
+import { Beat, Board, Ride, Start, beat, board, finish, forget, start, unlog, unvisit } from '@/lib/play';
 import { Save, save } from '@/lib/saves';
 import { settled } from '@/lib/settings';
 import { Code, Sent, came, share, slip } from '@/lib/share';
@@ -55,12 +55,14 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       return ok();
     }
     if (what === 'allow') { // the notes switched off or on again on /aporrito, src/allow.js. Off: those from before go as well
+      const visit = z.uuid().safeParse(q.visit).data; // from an app, beside the other
+      if (visit) return await unvisit(visit), ok();
       const yes = q.yes === true;
       if (player && !yes) await unlog(player);
       return await count({ [`log:${yes ? 'yes' : 'no'}`]: 1 }), ok();
     }
     if (what === 'queue') return ok({ pick: 'on' }); // a page from before 30 December 2026 asks how it shows the passes in the queue
-    if (what === 'log') return await keep(Log.parse(q), req.headers), ok(); // from people who have no cookie yet
+    if (what === 'log') return await keep(Log.parse(q), req.headers, player), ok(); // from people who have no cookie yet
     if (what === 'friends') { // the page /filoi. key: of somebody who opens it in another browser. first: they have just come to it
       if (q.first) await count({ 'friends:page': 1 });
       if (typeof q.key === 'string' && q.key) return ok({ state: await state({ key: q.key.slice(0, 40) }) });
@@ -131,7 +133,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     if (what === 'beat') {
       const b = Beat.parse(q);
       // the pages hear of what is new from the city by now, and those from before 26 Dec 2026 here: some stay open for days
-      const [updates] = await Promise.all([told(), beat(player, b), b.log && keep(b.log, req.headers)]);
+      const [updates] = await Promise.all([told(), beat(player, b), b.log && keep(b.log, req.headers, player)]);
       const friends = await check(player, req.headers).then(() => (b.hear ? news(player) : null)).catch((e) => void console.warn('[play] friends:', why(e))); // what has become of those whom they have sent. Told once, so not to a page that is just going away
       const given = b.hear && (await untold(player).catch((e) => void console.warn('[play] gift:', why(e)))); // an admin has put a pass into their cab. The page says so, and then tells us (gifted)
       return ok({ ...(updates.length && { updates }), ...(friends && { friends }), ...(given && { gift: true }) });
