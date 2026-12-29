@@ -7,6 +7,7 @@ import { hear, useHears } from '../hears';
 import { Who } from '../player';
 import { CHANNEL, CLOCK, ago, at, n1 } from '../say';
 import { type Turn, airOf, watch } from './air';
+import { WHILE, heat, redness } from './heat';
 import { Way } from './way';
 
 type Seen = { up: boolean; turns: Turn[]; more: string[]; from: number }; // more: the cities with a second or a third channel now, as «athens 2»
@@ -34,8 +35,8 @@ export type Side = { on: number | null; hour: number; last: number; full?: numbe
 /** drive: how many drive there now, and how many of them have paid, or null if the city does not say so. second: since when there is a second channel, or 0. third: whether whoever has driven for long has one. opens: how full the first has to be for that, 0 to 1, if it opens by itself. shut: why there is none, in a few words. */
 export type Town = { id: string; name: string; drive: { all: number; payers: number } | null; sides: Side[]; second: number; third: boolean; opens?: number; shut: string };
 const percent = (part: number) => `${Math.round(part * 100)}%`;
-/** What is on the air: the cities, and in each its channels, also one that is closed now. A press on a channel plays it. feet: what else belongs to a city, by its id. */
-export function Channels({ towns, feet }: { towns: Town[]; feet?: Record<string, ReactNode> }) {
+/** What is on the air: the cities, and in each its channels, also one that is closed now. A press on a channel plays it. struck: when the strikes of the last minutes were (recent in heat.ts). feet: what else belongs to a city, by its id. */
+export function Channels({ towns, struck, feet }: { towns: Town[]; struck: Record<string, number[]>; feet?: Record<string, ReactNode> }) {
   const { turns, up, more, from } = useContext(Now), plays = useHears(), now = useClock(from);
   return (
     <div className="airs">
@@ -43,15 +44,15 @@ export function Channels({ towns, feet }: { towns: Town[]; feet?: Record<string,
         <section key={id} data-city={id} aria-label={name}>
           <span className="sign">{name}</span>
           {([1, 2, 3] as const).map((n) => {
-            const { on, hour, last, full } = sides[n - 1], open = n === 1 || (up ? more.includes(`${id} ${n}`) : n === 2 ? !!second : third);
+            const { on, hour, last, full } = sides[n - 1], strikes = struck[`${id} ${n}`] || [], open = n === 1 || (up ? more.includes(`${id} ${n}`) : n === 2 ? !!second : third);
             if (!open) return <div key={n} className="side" data-shut=""><Way n={n} /><b>{CHANNEL[n]}</b><p>Κλειστό τώρα</p><p className="is">{n === 2 ? shut : third ? 'Η πόλη δεν απαντάει' : 'Το έχετε κλείσει'}</p></div>;
-            const those = turns.filter((t) => t.city === id && (t.channel === n || t.all)), turn = those.find((t) => t.secs === undefined) ?? those[0], speaks = turn && turn.secs === undefined, mine = plays(id, n), press = () => (mine ? hear('') : hear(id, n));
+            const those = turns.filter((t) => t.city === id && (t.channel === n || t.all)), turn = those.find((t) => t.secs === undefined) ?? those[0], speaks = turn && turn.secs === undefined, mine = plays(id, n), press = () => (mine ? hear('') : hear(id, n)), bad = strikes.filter((at) => now - at < WHILE).length;
             return (
-              <div key={n} className="side" data-air={speaks ? '' : undefined} data-on={mine ? '' : undefined}>
+              <div key={n} className="side" data-air={speaks ? '' : undefined} data-on={mine ? '' : undefined} style={{ '--red': percent(redness(heat(strikes, now))) } as React.CSSProperties}>
                 <Way n={n} /><b>{CHANNEL[n]}{n === 2 && second > 0 && <i> από τις {at(second, CLOCK)}</i>}</b>
                 <p>{on !== null && <>{n1(on)} {on === 1 ? 'ακούει' : 'ακούν'}<i> · </i></>}<i>{n1(hour)} {hour === 1 ? 'γραμμή' : 'γραμμές'} την ώρα</i></p>
                 <div className="is">{speaks ? <><Plate of={turn} /><Wave of={turn.voice} last={36} /><span className="long">{long(turn)}</span></> : turn ? <><Plate of={turn} />μόλις μίλησε</> : !last ? 'Κανείς δεν έχει μιλήσει' : now - last < 60e3 ? 'Μόλις μίλησαν' : `Ησυχία εδώ και ${ago(now - last)}`}</div>
-                {full !== undefined && <div className="full" onClick={press} title={`Τα τελευταία 5 λεπτά κάποιος μιλούσε το ${percent(full)} του χρόνου.${n === 1 && opens ? ` Στο ${percent(opens)} ανοίγει και το 2.` : ''}`}><span><i style={{ width: percent(Math.min(1, full)) }} />{n === 1 && opens && <em style={{ left: percent(opens) }} />}</span>{percent(full)}<i> γεμάτο</i></div>}
+                {full !== undefined && <div className="full" onClick={press} title={`Τα τελευταία 5 λεπτά κάποιος μιλούσε το ${percent(full)} του χρόνου.${n === 1 && opens ? ` Στο ${percent(opens)} ανοίγει και το 2.` : ''}${bad ? ` Στο ίδιο διάστημα ${bad === 1 ? 'δόθηκε 1 προειδοποίηση' : `δόθηκαν ${bad} προειδοποιήσεις`}.` : ''}`}><span><i style={{ width: percent(Math.min(1, full)) }} />{n === 1 && opens && <em style={{ left: percent(opens) }} />}</span>{percent(full)}<i> γεμάτο</i></div>}
                 <button type="button" className="hear" aria-pressed={mine} title={mine ? 'Σταματήστε τον ήχο' : 'Ακούστε το ζωντανά'} aria-label={`${mine ? 'Σταματήστε' : 'Ακούστε'} το κανάλι ${n}: ${name}`} onClick={press}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />{mine ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}</svg>
                 </button>

@@ -53,6 +53,8 @@ export function gain({ skip, fine, hours, from, until }) {
 export const euros = (cents) => `${cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : cents / 100}\u00a0€`;
 /** Beside the price of the finer pass: the game has euros of its own, and drivers asked which of the two these were. */
 export const REAL = 'αληθινά λεφτά';
+/** Beside every price: drivers asked each other whether one pays every month (the owner's word of 29 December 2026). It is true of all of them: `mode: 'payment'` in lib/pay.ts. ONE is for where there is only room for a word. */
+export const ONCE = 'Πληρώνετε μία φορά. Δεν είναι συνδρομή και δεν ανανεώνεται μόνο του.', ONE = 'εφάπαξ';
 /** Why the month costs somebody less: so many hours at the wheel, which the server has counted. */
 export const because = (hours) => `Έχετε έκπτωση, γιατί παίξατε ${hours} ώρες.`;
 /** The plain pass as it stands on the first page and in the menu of the street. The page behind it has the other one too. Whoever has driven for two hours gets the month for less. */
@@ -61,7 +63,7 @@ export function plainOne({ passes, plain, drove }) {
   return { kind: 'talk', name: plain ? 'Με κουβέντα' : 'Χωρίς ουρά', says: drove ? because(drove) : plain ? 'Τους μιλάτε, σας απαντούν.' : 'Μπαίνετε αμέσως.', price: shown.cents, was: shown.was, hours: lasts(shown.hours) };
 }
 /** What one can buy, as a ticket: one press opens the page about it. */
-export const ticket = (t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${euros(t.price)}</strong><small>${t.was ? `<s>${euros(t.was)}</s>` : ''}${t.hours}${t.kind === 'fine' ? `<br>${REAL}` : ''}</small></em></button>`;
+export const ticket = (t) => `<button class="tick ${t.kind}"><span><b>${t.kind === 'fine' ? CREST : ''}${esc(t.name)}</b><i>${esc(t.says)}</i></span><em><strong>${euros(t.price)}</strong><small>${t.was ? `<s>${euros(t.was)}</s>` : ''}${t.hours}, ${ONE}${t.kind === 'fine' ? `<br>${REAL}` : ''}</small></em></button>`;
 /** «σήμερα στις 23:10», «αύριο στις 9:05», «μεθαύριο στη 1:20». Further away than that: the date. */
 export function till(at, now = Date.now()) {
   const t = new Date(at), midnight = (d) => new Date(d).setHours(0, 0, 0, 0), days = Math.round((midnight(at) - midnight(now)) / 86400e3);

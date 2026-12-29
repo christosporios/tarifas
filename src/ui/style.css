@@ -1165,7 +1165,8 @@ body:not(.geared) .with-gears { display: none !important; }
 .door .pick p { color: #cfc9b8; line-height: 1.4; }
 .door .pick p:empty { display: none; }
 .door .pick p a { color: inherit; }
-.door .pick .small { margin-top: 8px; font-size: 13.5px; }
+.door .pick .once { margin-top: 10px; color: #fff; font-size: 15.5px; font-weight: 700; text-wrap: balance; }
+.door .pick .small { margin-top: 4px; font-size: 13.5px; }
 .door .pick .wrong { margin-bottom: 12px; color: #fff; font-size: 17px; font-weight: 800; }
 .door .pick .friends { margin-top: 16px; font-size: 17px; }
 .door .pick + .also { margin-top: 18px; }

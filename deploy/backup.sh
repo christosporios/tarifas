@@ -1,9 +1,10 @@
 #!/bin/bash
-# A copy of the database every night, somewhere other than this machine: in a bucket at DigitalOcean Spaces, one file for each day.
-#   deploy/backup.sh                makes today's copy, if there is none yet. The droplet asks every hour (backup.timer), so one that failed is tried again
-#   deploy/backup.sh now            makes it once more
-#   deploy/backup.sh restore [day]  puts the copy of that day, like 2026-12-25, or else the last one, in the place of the database. Whoever plays is out for a moment
-# Every copy is fetched back and put into an empty Postgres, to see that all of it is there. Only then it counts.
+# Copies of the database, somewhere other than this machine: in a bucket at DigitalOcean Spaces. One every hour, kept for two days, and one every night, kept for thirty.
+#   deploy/backup.sh                what the droplet does every hour (backup.timer): `hour`, and from five in the morning on today's copy, if there is none yet. So one that failed is tried again
+#   deploy/backup.sh hour           makes the copy of this hour
+#   deploy/backup.sh now            makes today's once more
+#   deploy/backup.sh restore [when] puts the copy of that day, like 2026-12-25, or of that hour, like 2026-12-25-17, or else the last one of all, in the place of the database. Whoever plays is out for a moment
+# The one of the night is fetched back and put into an empty Postgres, to see that all of it is there. Only then it counts. That is work for the processors, so one of an hour is only read from end to end.
 # How it went: get_server, one of the tools for Claude, and `journalctl -u tarifas-backup`.
 #
 # The bucket stands in /srv/backup/env, which nothing else reads. The key is best a limited one, for this bucket alone:
@@ -14,11 +15,12 @@ set -Eeuo pipefail
 cd "$(dirname "$0")"
 AT=${SRV:-/srv}/backup
 KEEP=30                   # days. The privacy page says so too
+HOURS=48                  # copies, of which there is one an hour
 WITHOUT=(logs spoken takes box talks tapes held held_lines addresses) # the diary of every visit, recordings that are made again by themselves, and how the machine was doing: nine tenths of the whole. And what drivers said to each other: that is deleted after 48 hours, and a copy is not. Nor how it sounded, nor what an admin keeps of it for longer. Nor the addresses of the players, for the same reason
 export LC_ALL=C
 umask 077
 mkdir -p "$AT"
-stopped=() sent=''
+stopped=() sent='' trouble=trouble
 trap failed ERR
 doing='reading /srv/backup/env'
 
@@ -31,18 +33,23 @@ s3() { # <path> <what curl should do>…
   region=$(sed -n 's#.*\.\([a-z0-9]*\)\.digitaloceanspaces\.com$#\1#p' <<< "$BUCKET")
   curl -fsS --retry 3 --connect-timeout 20 -m 900 --aws-sigv4 "aws:amz:${region:-us-east-1}:s3" -K <(printf 'user = "%s:%s"\n' "$KEY" "$SECRET") "${@:2}" "$BUCKET/$1"
 }
-days() { s3 '?list-type=2&prefix=tarifas-' | { grep -o '<Key>tarifas-[0-9-]*\.dump</Key>' || true; } | sed 's/<Key>tarifas-//; s/\.dump.*//' | sort; }
+list() { s3 "?list-type=2&prefix=$1-" | { grep -o "<Key>$1-[0-9-]*\.dump</Key>" || true; } | sed "s/<Key>$1-//; s/\.dump.*//" | sort; }
+days() { list tarifas; }
+hours() { list hour; }
+file() { if [[ $1 == ????-??-??-?? ]]; then echo "hour-$1.dump"; else echo "tarifas-$1.dump"; fi; }
+last() { { days; hours; } | sort | tail -1; } # 2026-12-25 comes before 2026-12-25-05, and was made before it was six
+size() { s3 "?list-type=2&prefix=$1" | grep -o '<Size>[0-9]*' | head -1 | tr -dc 0-9; }
 
 sql() { docker exec -i "$1" psql -qAtX -v ON_ERROR_STOP=1 -U tarifas "${@:2}"; }
-# lib/box.ts reads how it went. What is not said again stays as it was
+# lib/box.ts reads how it went. What is not said again stays as it was. `at` is the last copy of either kind, `tried` the last one of a night: until there is one, the last from before there were any by the hour
 note() { # <json>
-  sql tarifas-db-1 -d tarifas -v v="$1" <<< "insert into settings (key, value) values ('backup', :'v') on conflict (key) do update set value = settings.value || excluded.value, updated_at = now()"
+  sql tarifas-db-1 -d tarifas -v v="$1" <<< "insert into settings (key, value) values ('backup', :'v') on conflict (key) do update set value = jsonb_strip_nulls(jsonb_build_object('tried', settings.value -> 'at')) || settings.value || excluded.value, updated_at = now()"
 }
 failed() {
   trap - ERR
   echo "it went wrong while $doing"
-  if [ "${1:-}" != quietly ]; then note "{\"trouble\": \"it went wrong while $doing\"}" || true; fi
-  if [ -n "$sent" ]; then s3 "tarifas-$sent.dump" -X DELETE || true; fi
+  if [ "${1:-}" != quietly ]; then note "{\"$trouble\": \"it went wrong while $doing\"}" || true; fi
+  if [ -n "$sent" ]; then s3 "$(file "$sent")" -X DELETE || true; fi
   if [ ${#stopped[@]} != 0 ]; then docker start "${stopped[@]}"; fi
   exit 1
 }
@@ -51,6 +58,50 @@ count() { # <container>
   sql "$1" -d tarifas <<< "select relname, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I', relname), false, true, '')))[1]::text from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace and not relname = any (string_to_array('${WITHOUT[*]}', ' ')) order by 1"
 }
 tidy() { rm -rf "$work"; docker rm -fv tarifas-proof > /dev/null 2>&1 || true; }
+
+# A release changes tables, and gives up after five seconds if somebody holds one (tools/db.mjs), and pg_dump holds all of them. So never both at once: this is the lock of `follow` and up.sh.
+# Both ends of it get little of the processors when others want them, and zstd takes a fraction of what gzip does
+dump() { # <file>
+  doing='waiting for a release to end'
+  exec 8> "${SRV:-/srv}/.lock"
+  flock -w 2400 8
+  doing='copying the database'
+  docker exec tarifas-db-1 nice -n 19 pg_dump -U tarifas -Fc --compress=zstd:3 "${WITHOUT[@]/#/--exclude-table-data=}" tarifas > "$1"
+  exec 8>&-
+}
+
+hour() {
+  local now old before began
+  trouble=hour_trouble
+  if [ -z "$BUCKET" ] || [ -z "$KEY" ] || [ -z "$SECRET" ]; then return; fi # `copy` says so
+  now=$(TZ=Europe/Athens date +%F-%H)
+  work=$(mktemp -d)
+  trap tidy EXIT
+  doing='asking the bucket what it has'
+  before=$(last)
+  [ -z "$before" ] || before=$(size "$(file "$before")")
+
+  dump "$work/dump"
+  began=$(stat -c %W "$work/dump")
+  began=$(($(date +%s) - began))
+  doing='reading the copy from end to end'
+  docker exec -i tarifas-db-1 nice -n 19 pg_restore -f /dev/null < "$work/dump"
+  # A new machine has an empty database until somebody restores the old one. Its copies must not push out those that are needed for it, nor be the last one
+  doing='comparing it with the last copy, which is more than twice as big'
+  [ "$(($(stat -c %s "$work/dump") * 2))" -ge "${before:-0}" ]
+
+  doing='sending the copy of this hour'
+  s3 "$(file "$now")" -T "$work/dump"
+  sent=$now
+  [ "$(size "$(file "$now")")" = "$(stat -c %s "$work/dump")" ]
+  sent=''
+  note "{\"at\": $(date +%s)000, \"mb\": $(mb "$work/dump"), \"seconds\": $began, \"hour_trouble\": \"\"}"
+  echo "$now: $(stat -c %s "$work/dump") bytes in $began s, sent"
+
+  doing='deleting old copies of an hour'
+  for old in $(hours | head -n -$HOURS); do s3 "$(file "$old")" -X DELETE; echo "$old: deleted"; done
+}
+mb() { awk "BEGIN { printf \"%.1f\", $(stat -c %s "$1") / 1048576 }"; }
 
 copy() {
   local day old there
@@ -68,9 +119,9 @@ copy() {
   there=$(days)
   if [ "${1:-}" != now ] && grep -qx "$day" <<< "$there"; then echo "$day" > "$AT/last"; return; fi # from the server before this one. What is here now may still be empty
 
-  doing='copying the database'
+  doing='counting what there is'
   count tarifas-db-1 > "$work/before"
-  docker exec tarifas-db-1 pg_dump -U tarifas -Fc "${WITHOUT[@]/#/--exclude-table-data=}" tarifas > "$work/dump"
+  dump "$work/dump"
 
   doing='sending the copy'
   s3 "tarifas-$day.dump" -T "$work/dump"
@@ -90,7 +141,7 @@ copy() {
 
   sent=''
   echo "$day" > "$AT/last"
-  note "{\"at\": $(date +%s)000, \"mb\": $(awk "BEGIN { printf \"%.1f\", $(stat -c %s "$work/dump") / 1048576 }"), \"trouble\": \"\"}"
+  note "{\"at\": $(date +%s)000, \"tried\": $(date +%s)000, \"mb\": $(mb "$work/dump"), \"trouble\": \"\"}"
   echo "$day: $(stat -c %s "$work/dump") bytes, sent, fetched back and tried"
 
   doing='deleting old copies'
@@ -104,8 +155,8 @@ restore() {
   work=$(mktemp -d)
   trap tidy EXIT
   doing='looking for the copy'
-  day=${day:-$(days | tail -1)}
-  s3 "tarifas-$day.dump" -o "$work/back"
+  day=${day:-$(last)}
+  s3 "$(file "$day")" -o "$work/back"
   doing='putting it next to the database of now'
   sql tarifas-db-1 -d postgres <<< 'drop database if exists tarifas_new'
   sql tarifas-db-1 -d postgres <<< 'create database tarifas_new'
@@ -130,7 +181,13 @@ restore() {
 }
 
 case ${1:-} in
-  '' | now) copy "$@" ;;
+  '')
+    went=0
+    ./backup.sh hour || went=1 # by itself, because Bash forgets about -e in front of a ||
+    if [ "$(TZ=Europe/Athens date +%-H)" -ge 5 ]; then copy; fi
+    exit $went ;;
+  hour) hour ;;
+  now) copy now ;;
   restore) restore "${2:-}" ;;
-  *) echo "deploy/backup.sh [now | restore [day]]"; exit 1 ;;
+  *) echo "deploy/backup.sh [hour | now | restore [when]]"; exit 1 ;;
 esac

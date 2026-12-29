@@ -12,6 +12,7 @@ import { Fresh } from '../fresh';
 import { Back, Head } from '../head';
 import { arrived, spoke, struck } from '../kept';
 import { CLOCK, SPANS, along, at, n1, pick, upTo } from '../say';
+import { recent } from './heat';
 import { Line } from './lines';
 import { Channels, Live } from './live';
 import { Second, Speaking, Third } from './modes';
@@ -48,7 +49,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless'
         {ids.length > 1 && <span className="sign all">Όλες οι πόλεις</span>}
         <Back days={days} to={(d) => to({ days: d })} />
       </Head>
-      {!!w.radio && <><Channels towns={towns} feet={who} /><Second rule={w.second} opens={towns.find((t) => t.opens)?.opens} /><Third rule={w.third} /></>}
+      {!!w.radio && <><Channels towns={towns} struck={recent(w.strikes, from)} feet={who} /><Second rule={w.second} opens={towns.find((t) => t.opens)?.opens} /><Third rule={w.third} /></>}
       <div className="board">
         <div className="tiles t5">
           <div className="tile"><span>Μίλησαν</span><b>{n1(t.people)}</b><small>{part(t.people, players)} των παικτών</small></div>

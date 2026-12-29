@@ -1,6 +1,6 @@
 [Unit]
-Description=Ask every hour whether there is a copy of the database from today, beginning when the fewest people play
+Description=Ask every hour for a copy of the database, in the minutes in which the fewest cars drive
 [Timer]
-OnCalendar=*-*-* 05..23:20:00 Europe/Athens
+OnCalendar=*-*-* *:07:00 Europe/Athens
 [Install]
 WantedBy=timers.target

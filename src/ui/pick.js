@@ -2,7 +2,7 @@
 import { lasts } from '../game/lasts.js';
 import { esc } from './bits.js';
 import { TICKET, write } from './finer.js';
-import { euros, REAL } from './pay.js';
+import { euros, ONCE, REAL } from './pay.js';
 
 /** Whether this browser can pay with Apple Pay in Stripe's form, which stands in a frame there: that takes Safari 17, the first one that knows a popover. */
 const apple = () => {
@@ -33,7 +33,7 @@ export class Pick {
   /** onBuy(what): as in pay.js. */
   constructor(onBuy) {
     this.e = Object.assign(document.createElement('div'), { className: 'pick', hidden: true });
-    this.e.innerHTML = '<h3>Με κάθε πάσο</h3><ul></ul><p class="wrong" role="alert"></p><div class="of" role="radiogroup" aria-label="Πάσο"></div><button class="pay"><b></b><span></span></button><p class="small"></p><p class="friends"></p>';
+    this.e.innerHTML = `<h3>Με κάθε πάσο</h3><ul></ul><p class="wrong" role="alert"></p><div class="of" role="radiogroup" aria-label="Πάσο"></div><button class="pay"><b></b><span></span></button><p class="once">${ONCE}</p><p class="small"></p><p class="friends"></p>`;
     [this.gets, this.wrong, this.of, this.pay, this.small, this.friends] = ['ul', '.wrong', '.of', '.pay', '.small', '.friends'].map((s) => this.e.querySelector(s));
     this.pay.onclick = () => this.is && onBuy(this.is.fine ? { fine: true, cents: this.is.cents } : this.is);
   }
@@ -58,7 +58,7 @@ export class Pick {
     put(this.friends, friends || '');
     for (const b of [...this.of.children, this.pay]) b.disabled = !!busy;
     this.pay.lastChild.textContent = busy ? 'Ανοίγει…' : euros(this.is.cents);
-    const says = `${sale.apple && apple() ? 'Με Apple Pay ή κάρτα. ' : ''}${REAL[0].toUpperCase()}${REAL.slice(1)}, μία πληρωμή, όχι συνδρομή. <a href="/oroi" target="_blank">Όροι</a>`;
+    const says = `${sale.apple && apple() ? 'Με Apple Pay ή κάρτα. ' : ''}${REAL[0].toUpperCase()}${REAL.slice(1)}. <a href="/oroi" target="_blank">Όροι</a>`;
     put(this.small, says);
   }
   /** itself: nobody has touched it. */

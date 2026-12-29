@@ -9,6 +9,7 @@ import { Fresh } from '../../fresh';
 import { Head } from '../../head';
 import { Only } from '../../only';
 import { CHANNEL, at, n1 } from '../../say';
+import { recent } from '../heat';
 import { Line, when } from '../lines';
 import { Channels, Live, Stream, Up } from '../live';
 import { one, to } from '../to';
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
     <Live cities={w.radio ? ids : []} from={from} written={w.on} looks={latest}>
       {w.on && latest && <Fresh every={20} from={from} />}
       <Head title="Ασύρματος" />
-      {!!w.radio && <Channels towns={towns} />}
+      {!!w.radio && <Channels towns={towns} struck={recent(w.strikes, from)} />}
       <section id="log">
         <header>
           <h2>Τι ειπώθηκε</h2>

@@ -402,7 +402,7 @@ outpost() { # <city>
   docker builder prune -af > /dev/null
 }
 
-# Every night a copy of the database goes elsewhere: deploy/backup.sh
+# Every hour, and every night, a copy of the database goes elsewhere: deploy/backup.sh
 nightly() {
   local unit fresh=''
   for unit in service timer; do
@@ -499,7 +499,7 @@ deploy() {
   change "$web" "$city"
   towns "$web"
   far || say "the cities on other machines: not looked at"
-  nightly || say "no copy of the database at night: its timer could not be set"
+  nightly || say "no new times for the copies of the database: their timer could not be set"
   steady || say "follow stays as it was"
 
   sweep

@@ -1,13 +1,13 @@
 // The two pages about what one can buy: the pass with which the passengers answer, and the one with the better cab as well. Only downloaded where something is for sale, with their looks and their pictures.
 import { lasts } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
-import { REAL, because, euros } from './pay.js';
+import { ONCE, REAL, because, euros } from './pay.js';
 import { closed, refused } from './where.js';
 
 /** What people ask themselves before they press it, and nothing else. The next page has Stripe's form, and shows whichever ways to pay the browser has. */
-const small = (says = '', more = '') => `<p class="small">Μία πληρωμή, όχι συνδρομή. Οι πελάτες είναι AI.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
+const small = (says = '', more = '') => `<p class="small">Οι πελάτες είναι AI.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
 /** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. The longest is the one that we suggest, and the others are quiet. also: what stands under them. */
-const foot = (passes, print, also = '', real = '') => `<footer>${passes.map((p, i) => `<button class="pay${passes[i + 1] ? ' quiet' : ''}" data-hours="${p.hours}"><b>${lasts(p.hours)}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}${real && `<small>${real}</small>`}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
+const foot = (passes, print, also = '', real = '') => `<footer><p class="once">${ONCE}</p>${passes.map((p, i) => `<button class="pay${passes[i + 1] ? ' quiet' : ''}" data-hours="${p.hours}"><b>${lasts(p.hours)}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}${real && `<small>${real}</small>`}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
 
 /** What one gets for the money, one thing to a line. The numbers behind the cab are TUNES in cab/drive.js, and what is on the map are KINDS in ui/atlas.js. */
 const TALK = '<b>Μιλάτε στους πελάτες</b> με το μικρόφωνο, και σας απαντούν.', QUEUE = '<b>Χωρίς ουρά.</b> Μπαίνετε αμέσως.';
@@ -39,6 +39,7 @@ const LOOKS = `
 .sheet .ticket { margin-top: 3px; }
 .sheet .pay:disabled { cursor: default; opacity: .7; }
 .sheet .wrong { margin: 0; font-size: 15px; font-weight: 700; }
+.sheet .once { margin: 0 0 3px; font-size: 15px; line-height: 1.35; font-weight: 700; text-wrap: balance; }
 .sheet .friends { margin: 3px 0 0; font-size: 15px; line-height: 1.35; }
 .sheet .friends a { color: inherit; font-weight: 700; }
 .sheet .small { font-size: 12.5px; line-height: 1.45; }
@@ -93,6 +94,7 @@ const LOOKS = `
   .sheet .dash { margin-top: 12px; }
 }
 @media (max-width: 720px) and (max-height: 650px) { .sheet .dash { display: none; } }
+@media (max-width: 720px) and (max-height: 690px) { .sheet .once { font-size: 14px; } .sheet.fine .gets { gap: 4px; margin-top: 10px; font-size: 14.5px; line-height: 1.3; } } /* all of it stands over the price without scrolling */
 @media (prefers-reduced-motion: reduce) { .sheet .beads { animation: none; } }
 `;
 let looks;
