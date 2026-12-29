@@ -4,13 +4,13 @@ import { beforeEach, test } from 'node:test';
 
 const kept = {};
 globalThis.localStorage ??= { getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v), removeItem: (k) => void delete kept[k] };
-const { AVERAGE, CAN, FINER, fill, first, full, HIGHEST, LASTS, LOW, LOWEST, metres, Petrol, price, REFUSED, rescue, side, TANK, worded } = await import('./petrol.js'), { Bought, bought } = await import('./bought.js'), { FUEL } = await import('../cities/athens/fuel-map.js');
+const { AVERAGE, batch, blend, CAN, FINER, fill, first, full, HIGHEST, LASTS, LOW, LOWEST, metres, Petrol, price, REFUSED, rescue, side, TANK, worded } = await import('./petrol.js'), { Bought, bought } = await import('./bought.js'), { FUEL } = await import('../cities/athens/fuel-map.js');
 
 const START = Date.UTC(2026, 11, 27), HOUR = 3600e3, EARNS = 28.25, DRIVES = 25.7; // euros and kilometres in an hour of play (get_economy and the shifts, 27 Dec 2026)
 const euros = (v) => Math.round(v * 100) / 100;
 /** A cab with so much in its tank, and what is kept of it. */
 function cab(fuel = 1, { finer = 0, money = 100, ...more } = {}) {
-  Object.assign(bought, { fuel, finer });
+  Object.assign(bought, { fuel, finer, mix: more.mix ?? 1 });
   const toasts = [], notes = [], paid = [], fares = { money, hush: -5, talk: {}, state: 'free', spend: (v) => (paid.push(v), (fares.money = euros(fares.money - v))), ...more };
   const g = { car: { x: FUEL[0][0] + 300, z: FUEL[0][1], h: 0, v: 0 }, clock: { now: START }, hud: { toast: (t) => toasts.push(t) }, fares, nav: { called: () => 'Λιοσίων' }, record: { note: (...n) => notes.push(n) } };
   const p = new Petrol(g, FUEL, 'athens');
@@ -120,4 +120,40 @@ test('the first tank is full, or half full for whoever has driven for more than 
   const again = new Bought(), had = again.fuel;
   first(again, 9e4), assert.ok(again.begun && had > 0.4 && again.fuel === had, 'the next page takes nothing');
   bought.clear(), first(bought, 9e4), assert.equal(bought.fuel, 1, 'a new game is a new driver');
+});
+test('one delivery in ten is watered down and one in five is good, the same for everybody, and another one before long', () => {
+  for (const city of ['athens', 'thessaloniki', 'patra']) {
+    const all = Array.from({ length: 40 }, (_, n) => Array.from({ length: 500 }, (_, k) => batch(START + k * 1800e3, city, n))), flat = all.flat(), part = (f) => flat.filter(f).length / flat.length;
+    assert.ok(Math.abs(part((q) => q < 1) - 0.1) < 0.02 && Math.abs(part((q) => q > 1) - 0.2) < 0.02, `${city}: ${part((q) => q < 1)}, ${part((q) => q > 1)}`);
+    assert.deepEqual([...new Set(flat)].sort(), [0.7, 0.75, 0.8, 0.85, 1, 1.1]);
+    for (const one of all) assert.ok(one.some((q) => q < 1) && one.some((q) => q > 1), 'no station is always the good one');
+    assert.ok(new Set(all.map((one) => one.slice(0, 20).join())).size > 35, 'each has its own');
+  }
+  assert.equal(batch(START, 'athens', 3), batch(START, 'athens', 3));
+});
+test('with a bad batch one gets as much less far as they are told, and with a good one further', () => {
+  for (const [is, far] of [[0.7, 0.7], [1.1, 1.1]]) {
+    const { p, drive } = cab(0);
+    p.take({ part: 1, euros: 28 }, false, 'filled', is);
+    drive(LASTS * far - 0.5), assert.ok(!p.dry, `${is}`), drive(1), assert.ok(p.dry, `${is}`);
+  }
+  assert.ok(Math.abs(blend(0.5, 1, 0.5, 0.8) - 0.9) < 1e-9 && blend(0, 0.7, 1, 1) === 1 && blend(0, 1, 0, 1) === 1, 'it mixes with what was there');
+});
+test('the driver notices it on the way, once, and not while somebody talks', () => {
+  const bad = cab(0.5), good = cab(0.5), usual = cab(0.5);
+  Object.assign(bought, { fuel: 0.5, mix: 1 }), bad.p.take({ part: 0.5, euros: 14 }, false, 'filled', 0.8);
+  assert.deepEqual([bad.notes[0][1].batch, bad.toasts.length], [80, 0]);
+  bad.fares.talk.busy = true, bad.drive(1), assert.equal(bad.toasts.length, 0);
+  bad.fares.talk.busy = false, bad.drive(3), assert.equal(bad.toasts.length, 1), assert.match(bad.toasts[0], /νοθευμένη παρτίδα.* 10% λιγότερα/);
+  assert.ok(Math.abs(new Bought().mix - 0.9) < 1e-3, 'it is still in there on the next page');
+  const next = new Petrol(bad.g, FUEL, 'athens');
+  for (let m = 0; m < 2000; m += 10) next.update(0.7, 10, true);
+  assert.equal(bad.toasts.length, 2), assert.match(bad.toasts[1], /^Έχετε ακόμα νοθευμένη/);
+  Object.assign(bought, { fuel: 0.5, mix: 1 }), good.p.take({ part: 0.5, euros: 14 }, false, 'filled', 1.1), good.drive(1), assert.match(good.toasts[0], /καλή παρτίδα/);
+  Object.assign(bought, { fuel: 0.5, mix: 1 }), usual.p.take({ part: 0.5, euros: 14 }, false, 'filled'), usual.drive(3), assert.deepEqual([usual.toasts, 'batch' in usual.notes[0][1]], [[], false]);
+});
+test('whoever fills up hears a hint of it, and an odd number in the browser is no mix', () => {
+  const { p } = cab(0.5);
+  assert.deepEqual([p.word({}, false, 0.8), p.word({}, false, 1.1), p.word({}, true, 0.8), p.word({ short: true }, false, 0.8)], ['cut', 'good', 'finer', 'short']);
+  for (const mix of [0, 9, 'x', null]) localStorage.setItem('tarifas-bought', JSON.stringify({ has: [], mix })), assert.equal(new Bought().mix, 1, String(mix));
 });

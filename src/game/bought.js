@@ -49,13 +49,14 @@ export class Bought {
     this.dirt = 0; // how dirty the windscreen is, from 0 to 1 (cab/dirt.js)
     this.fuel = 1; // how full the tank is (petrol.js)
     this.begun = false; // whether they have had their first tank, which is not full for everybody (`first` in petrol.js)
+    this.mix = 1; // how far one gets with what is in it, next to the usual petrol (`batch` in petrol.js)
     this.finer = 0; // and how much of it is of the finer sort
     this.off = false; // whether the driver has switched the GPS off
     this.dim = false; // and the blue lights
     this.horn = ''; // which of HORNS is in the cab
     try {
-      const { has = [], away = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, horn = '', fuel = 1, begun = false, finer = 0 } = JSON.parse(localStorage.getItem(STORE)) || {};
-      Object.assign(this, { has: new Set(has.filter((id) => (PRICES[id] || GIFTS[id]) && (id !== 'nuts' || nuts > 0) && (id !== 'cigar' || cigars > 0) && (id !== 'souvlaki' || bites > 0) && (id !== 'bougatsa' || slices > 0))), nos, called, nuts, bad, cigars, bites, smell, slices, sugar, inside: INSIDE.includes(inside) ? inside : INSIDE[0], said, cups, off, dim, fuel: share(fuel, 1), begun: begun === true, horn: HORNS[horn] && has.includes(horn) ? horn : '', finer: Math.min(share(finer, 0), share(fuel, 1)), dirt: Math.min(1, Math.max(0, +dirt || 0)) });
+      const { has = [], away = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, horn = '', fuel = 1, begun = false, finer = 0, mix = 1 } = JSON.parse(localStorage.getItem(STORE)) || {};
+      Object.assign(this, { has: new Set(has.filter((id) => (PRICES[id] || GIFTS[id]) && (id !== 'nuts' || nuts > 0) && (id !== 'cigar' || cigars > 0) && (id !== 'souvlaki' || bites > 0) && (id !== 'bougatsa' || slices > 0))), nos, called, nuts, bad, cigars, bites, smell, slices, sugar, inside: INSIDE.includes(inside) ? inside : INSIDE[0], said, cups, off, dim, fuel: share(fuel, 1), begun: begun === true, mix: mix >= 0.5 && mix <= 1.5 ? mix : 1, horn: HORNS[horn] && has.includes(horn) ? horn : '', finer: Math.min(share(finer, 0), share(fuel, 1)), dirt: Math.min(1, Math.max(0, +dirt || 0)) });
       this.away = new Set(away.filter((id) => DECOR.includes(id) && this.has.has(id)));
     } catch {}
   }
@@ -195,7 +196,7 @@ export class Bought {
     this.said = [];
     this.cups = 0;
     this.dirt = 0;
-    (this.fuel = 1), (this.begun = true), (this.finer = 0);
+    (this.fuel = 1), (this.begun = true), (this.finer = 0), (this.mix = 1);
     this.off = this.dim = false;
     this.horn = '';
     try {
@@ -204,7 +205,7 @@ export class Bought {
   }
   save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], away: [...this.away], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, horn: this.horn, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), dirt: Math.round(this.dirt * 100) / 100 }));
+      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], away: [...this.away], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, horn: this.horn, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), mix: round(this.mix), dirt: Math.round(this.dirt * 100) / 100 }));
     } catch {}
   }
 }

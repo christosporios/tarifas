@@ -206,17 +206,17 @@ export class Attendant extends Hand {
     (this.served = this.pump), (this.since = 0), (this.unheard = false), (this.put = true);
     if (no) return this.say(no), this.note({ no }), this.go('bye');
     this.offers = [false, true].map((finer) => fill(bought.fuel, fares.money, petrol.price(finer)));
-    this.g.sound.preload(['cheap', 'plain', 'dear', 'finer', 'short'].flatMap((k) => SAY[k]), this.voice);
+    this.g.sound.preload(['cheap', 'plain', 'dear', 'cut', 'good', 'finer', 'short'].flatMap((k) => SAY[k]), this.voice);
     this.say('ask'), this.go('ask');
     this.asked = fares.answers.ask({ to: 'petrol', says: ['Απλή', 'Premium'].map((n, i) => `${n}${this.offers[i].short ? ' με όσα έχω' : ''}, ${euro(this.offers[i].euros)}`), silent: null, secs: PATIENCE, window: true, again: () => this.say('ask'), hears: worded, give: (i) => this.answer(i) });
   }
   /** 0: the plain one, 1: the finer one, anything else: neither. */
   answer(i) {
     if (i !== 0 && i !== 1) return (this.unheard = i !== REFUSED), this.note({ no: this.unheard ? 'silence' : 'no' }), this.leave();
-    const { petrol } = this.g, sold = this.offers[i];
+    const { petrol } = this.g, sold = this.offers[i], is = petrol.sells(this.pump);
     this.clink();
-    this.last = petrol.word(sold, !!i);
-    petrol.take(sold, !!i, 'filled');
+    this.last = petrol.word(sold, !!i, is);
+    petrol.take(sold, !!i, 'filled', is);
     const [him] = this.who, side = him && Math.sign(this.beside(him)) || 1, back = this.at(-1.7, side * 1.5);
     if (him && this.free(...back) && this.along([him.x, him.z], back)) him.way = [back], him.home.unshift(this.at(1.1, side * 1.5)); // to the filler cap: one sees him in the mirror
     this.go('fill');

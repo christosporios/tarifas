@@ -188,3 +188,12 @@ test('its models are small', () => {
   assert.equal(Object.keys(m).length, 12);
   for (const [name, g] of Object.entries(m)) assert.ok(g.index.count / 3 < (name === 'can' ? 600 : 15), `${name}: ${g.index.count / 3} triangles`);
 });
+test('what the station sells at that moment is what goes into the tank', () => {
+  for (const [is, word] of [[0.7, 'cut'], [1.1, 'good']]) {
+    const s = stop();
+    s.p.sells = (at) => (assert.equal(at, s.s), is);
+    s.go(14), s.f.answers.give(0, 'key'), s.go(7);
+    assert.ok(SAY[word].includes(last(s.heard)[1]), last(s.heard)[1]);
+    assert.ok(Math.abs(bought.mix - (0.2 + 0.8 * is)) < 1e-9 && s.notes[0].batch === Math.round(is * 100), `${bought.mix}`);
+  }
+});

@@ -24,6 +24,24 @@ export function price(ms, city, finer = false) {
   const p = k < 0.5 ? LOWEST + (AVERAGE - LOWEST) * k * 2 : AVERAGE + (HIGHEST - AVERAGE) * (k * 2 - 1);
   return Math.round(p * (finer ? FINER : 1) * 100) / 100 - 0.001;
 }
+const LASTING = 1800e3, CUT = 0.1, GOOD = 0.2; // milliseconds that a station sells one delivery, and how many of them are watered down (νοθευμένες παρτίδες) or better than usual
+const WORSE = [0.7, 0.75, 0.8, 0.85], BETTER = 1.1; // how far one gets with those, next to the usual petrol
+const NOTICED = 600, SOONER = 150; // metres after which the driver notices a bad one, and a good one
+const STILL = 0.97; // a tank below this is still spoilt for whoever comes back to it
+/** The same number between 0 and 1 for the same three, on every computer. */
+function chance(a, b, c) {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 1, 0xc2b2ae35) ^ Math.imul(c + 1, 0x27d4eb2f);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+/** What the n-th station of a city sells at a moment: how far one gets with it, 1 as a rule. It follows from the city's clock like the price, so all drivers find the same there and can warn each other. Not all stations change at the same time. */
+export function batch(ms, city, n) {
+  const own = [...city].reduce((k, c) => (Math.imul(k, 31) + c.charCodeAt(0)) | 0, 7), turn = Math.floor(ms / LASTING + chance(own, n, 1)), luck = chance(own ^ turn, n, 2);
+  return luck < CUT ? WORSE[Math.floor((luck / CUT) * WORSE.length)] : luck > 1 - GOOD ? BETTER : 1;
+}
+/** How far one gets with what is in the tank after more has gone in. fuel, part: of a tank; mix, is: how good each of the two is. */
+export const blend = (fuel, mix, part, is) => (fuel + part > 0 ? (fuel * mix + part * is) / (fuel + part) : 1);
 const cents = (v) => Math.round(v * 100) / 100;
 /** What somebody gets who says «fill it up»: as much as fits, or as much as they have money for. fuel: what is in the tank, from 0 to 1. { part: of a tank, euros, short: it was all they had }. */
 export function fill(fuel, money, litre) {
@@ -52,6 +70,8 @@ export const SAY = {
   cheap: ['Έτοιμος. Σήμερα τη χαρίζουν, αύριο θα τη ζητάνε πίσω.'],
   plain: ['Γεμάτο. Καλή δύναμη στα φανάρια.', 'Έτοιμος. Αν βρείτε πιο φτηνά, πείτε το και σ’ εμένα.'],
   dear: ['Γεμάτο. Μη με κοιτάτε, κι εγώ με τα πόδια έρχομαι.'],
+  cut: ['Γεμάτο. Αν ακούσετε γλου γλου, είναι η ιδέα σας.', 'Έτοιμος. Αν ρωτήσουν, δεν με ξέρετε.'], // a batch that is watered down: whoever listens is warned
+  good: ['Γεμάτο. Μόλις ήρθε το βυτίο, καθαρή σαν δάκρυ.'],
   finer: ['Αυτή είναι χωρίς νερό. Στο πρώτο φανάρι θα το καταλάβετε.'],
   short: ['Τόσα έβαλα. Μην κορνάρετε, καίει κι αυτό.'],
   full: ['Γεμάτο είναι. Να σας βάλω αέρα;'],
@@ -88,6 +108,7 @@ export class Petrol {
     first(bought, secs);
     Object.assign(this, { g, city, all: list.map(plan) });
     this.wait = 0;
+    this.news = bought.mix < STILL ? { old: true, after: NOTICED } : null; // what the driver has yet to notice about what is in the tank, and after how many metres
     this.shown = this.kept = bought.fuel; // on the dial, and as it was written down last
     this.told = bought.fuel <= LAST ? 2 : bought.fuel <= LOW ? 1 : 0; // how much of it the driver has heard: that it runs low, and that this is the last of it
   }
@@ -100,7 +121,8 @@ export class Petrol {
   /** dt: seconds, metres: so far has the cab gone. */
   update(dt, metres, playing) {
     const { car } = this.g;
-    if (playing) this.burn((metres / 1000 / LASTS) * (car.thirst ?? 1));
+    if (playing) this.burn(((metres / 1000 / LASTS) * (car.thirst ?? 1)) / bought.mix);
+    if (playing && this.news) this.news.after -= metres;
     (car.dry = this.dry), (car.finer = this.finer);
     this.shown = Math.min(bought.fuel, this.shown + dt / FILLS);
     if (playing && (this.wait -= dt) < 0) (this.wait = 0.5), this.tell();
@@ -115,6 +137,7 @@ export class Petrol {
   /** Twice in a tank, when nothing else is going on: a needle that nobody looks at is no warning. Each time where the nearest station is and how one fills up there, which drivers kept asking each other on 28 Dec 2026; the second time also
    *  what it costs to run dry, which many only learnt when it had happened. And once more how, when they come to a station with the lamp on: by then the first time is long ago. */
   tell() {
+    if (this.news?.after < 0 && this.taste()) return;
     const { hud, fares, nav, record, car } = this.g, step = bought.fuel <= LAST ? 2 : this.low ? 1 : 0;
     if (step < this.told) this.told = step;
     if (!step) this.shownHow = false;
@@ -131,15 +154,29 @@ export class Petrol {
     hud.toast(`${step > 1 ? 'Τελειώνει η βενζίνη' : 'Άναψε το λαμπάκι της βενζίνης'}. Βενζινάδικο: ${street ? `${street}, ` : ''}${metres(far * 1.2)} ${side(car, s)}${bought.guided ? ', το δείχνει και το GPS' : ''}. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.${step > 1 ? ' Αν μείνετε στον δρόμο, πληρώνετε τα διπλά.' : ''}`, step > 1 ? 11 : 10);
     record.note('petrol', { low: step, away: Math.round(far) });
   }
-  /** What is said when it is done. */
-  word({ short }, finer) { const p = this.price(); return short ? 'short' : finer ? 'finer' : p < CHEAP ? 'cheap' : p > DEAR ? 'dear' : 'plain'; }
-  /** It goes into the tank, and the money out of the pocket. */
-  take({ part, euros }, finer, why) {
+  /** The driver notices what the last batch was like, when nothing else is going on. The per cent are those of the whole tank, for there was something in it before. Returns whether it has been said. */
+  taste() {
+    const { hud, fares } = this.g, { good, old } = this.news, less = Math.max(1, Math.round((1 - bought.mix) * 100));
+    if (this.dry || hud.busy || fares.hush > 0.6 || fares.talk.busy || /boarding|paying/.test(fares.state)) return false;
+    this.news = null;
+    if (good) hud.toast('Η μηχανή γουργουρίζει: σας έβαλαν καλή παρτίδα βενζίνης. Κάθε λίτρο της πάει 10% πιο μακριά.', 7);
+    else if (old) hud.toast(`Έχετε ακόμα νοθευμένη βενζίνη: με αυτό το ρεζερβουάρ κάνετε ${less}% λιγότερα χιλιόμετρα.`, 7);
+    else hud.toast(`Η μηχανή ρετάρει: σας έβαλαν νοθευμένη παρτίδα. Με αυτό το ρεζερβουάρ κάνετε ${less}% λιγότερα χιλιόμετρα.`, 9);
+    return true;
+  }
+  /** How good the petrol is that a station, one of `all`, sells now. */
+  sells(s) { return batch(this.g.clock.now, this.city, this.all.indexOf(s)); }
+  /** What is said when it is done. is: how good the batch was. */
+  word({ short }, finer, is = 1) { const p = this.price(); return short ? 'short' : finer ? 'finer' : is < 1 ? 'cut' : is > 1 ? 'good' : p < CHEAP ? 'cheap' : p > DEAR ? 'dear' : 'plain'; }
+  /** It goes into the tank, and the money out of the pocket. is: how good it is. */
+  take({ part, euros }, finer, why, is = 1) {
     const { fares, record } = this.g, was = bought.fuel;
+    bought.mix = blend(was, bought.mix, part, is);
+    this.news = is === 1 ? null : { good: is > 1, after: is > 1 ? SOONER : NOTICED };
     bought.fuel = Math.min(1, was + part);
     if (finer) bought.finer = Math.min(bought.fuel, bought.finer + part);
     this.keep();
     fares.spend(euros, `${why === 'dry' ? 'Βενζίνη στον δρόμο, διπλή' : finer ? 'Premium' : 'Βενζίνη'}: −${euros.toFixed(2).replace('.', ',')} €`);
-    record.note('petrol', { [why]: true, euros, litres: Math.round(part * TANK * 10) / 10, had: Math.round(was * 100), ...(finer && { finer: true }) });
+    record.note('petrol', { [why]: true, euros, litres: Math.round(part * TANK * 10) / 10, had: Math.round(was * 100), ...(finer && { finer: true }), ...(is !== 1 && { batch: Math.round(is * 100) }) });
   }
 }
