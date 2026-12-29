@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { ABROAD, ASK, OPENERS, OPENERS_EN, REACT } from '../src/game/tales.js';
 import { fresh } from './fresh';
+import { asksInsider } from '../src/game/asks.js';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', ELEVENLABS_API_KEY: '' });
 const { db, rows } = await import('./db'), { LATER, aloud, own, playing, voiced } = await import('./prompts'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
@@ -165,8 +166,9 @@ test('what is said in Thessaloniki only came with the game: nobody pays for it, 
   const { BROUGHT, ways } = await import('./spoken'), { CITIES } = await import('../src/cities/all.js'), { statSync } = await import('node:fs'), folder = new URL('../public/spoken/', import.meta.url), { talk } = CITIES.thessaloniki;
   const line = (o: { el: string; en: string; old?: boolean }, tourist: boolean) => ({ el: o.el, en: o.en, tourist, old: !!o.old }), said = [...own('thessaloniki'), ...talk.openers.map((o) => line(o, false)), ...talk.openersEn.map((o) => line(o, true))];
   const theirs = new Set([...LATER, ...own('athens')].flatMap(ways).map((w) => w.id)), here = said.flatMap(ways).filter((w) => !theirs.has(w.id));
+  const later = new Set(CITIES.thessaloniki.roads.insider.map(([to]) => asksInsider(to as string))); // nobody asks for one of these before the server has recorded it
   // whoever adds a line brings its recordings along
-  assert.deepEqual(here.filter((w) => !w.file).map((w) => `${w.who}: ${w.text}`), []);
+  assert.deepEqual(here.filter((w) => !w.file && !later.has(w.text)).map((w) => `${w.who}: ${w.text}`), []);
   assert.ok(here.length > 1900 && Object.keys(BROUGHT).every((id) => !theirs.has(id) || id in AGAIN));
   const brought = here.filter((w) => BROUGHT[w.id]), far = brought.filter((w) => !(BROUGHT[w.id] > 0.4 && BROUGHT[w.id] < 1.6 + w.text.length * 0.09 && Math.abs(statSync(new URL(w.id + '.mp3', folder)).size / 5000 - BROUGHT[w.id]) < 0.3));
   assert.deepEqual(far.map((w) => `${w.who}: ${w.text} ${BROUGHT[w.id]}`), []);
