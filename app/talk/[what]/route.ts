@@ -32,8 +32,11 @@ import { decode } from '@/src/game/adpcm.js';
 import * as FINE from '@/src/game/fine.js';
 import { scribe } from '@/src/game/scribe.js';
 import { answer, late } from '@/lib/talk/answer';
+import { directs } from '@/lib/talk/directions';
+import { heeding, lends, refuse } from '@/lib/talk/lent';
 import { ROLES, host } from '@/lib/talk/roles';
 import { DRY, services, type Quick } from '@/lib/talk/services';
+import { LENT } from '@/lib/talk/voices';
 import { why } from '@/lib/why';
 import { LATE, writer } from '@/lib/writer';
 
@@ -51,7 +54,7 @@ const json = (v: object, status = 200) => Response.json(v, { status, headers: { 
 const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
-const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) });
+const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) }).refine((s) => !LENT.has(s.who) || (!s.english && directs(s.text)), { path: ['text'] });
 const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
 
 /** Whether the driver has said something here, and not only the passenger to themselves. */
@@ -107,7 +110,7 @@ export async function GET(req: Request, { params }: RouteContext<'/talk/[what]'>
     const sale = till((can.think && why !== 'dry') || testing(), why === 'you');
     const some = why === 'off' && can.think && can.hear ? only === undefined ? await free(player) : only && { left: HOSTED.turn[0] } : null; // without a pass, but new
     const full = 'passes' in sale && !!player && (await sold(player).catch(() => false)); // as many have one as an admin allows: nobody new gets one just now
-    return json({ ...(why ? OFF : can), ...air, paid: pass, ...(gift && { gift }), ...sale, ...(full && { full }), ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
+    return json({ ...(why ? OFF : { ...can, ...(can.speak && [...LENT].every((who) => lends(who)) && { lent: true }) }), ...air, paid: pass, ...(gift && { gift }), ...sale, ...(full && { full }), ...(some?.left && { taste: { left: some.left, hear: true, think: true, quick: can.quick } }) }); // whoever cannot talk drives all the same
   } catch (e) {
     console.warn('[talk] database:', why(e));
     return json(OFF, 503); // no answer: a page in the middle of a shift keeps what it has
@@ -214,7 +217,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
     }
     if (what === 'speak') {
       const { who, english, text } = parsed.data as z.infer<typeof Speak>;
-      if (!can.speak) return json({ error: 'no voice' }, 501);
+      if (!can.speak || (LENT.has(who) && (mine || !lends(who)))) return json({ error: 'no voice' }, 501);
       return lines(req, async (out, gone) => {
         const id = named(who, english, text), had = await take(id), sound: string[] = [];
         if (had) return spend('letters:again', text.length), had.forEach((a) => out({ t: 'pcm', a })); // for nothing
@@ -226,21 +229,27 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
         await Promise.race([voice.over, late(15_000)]);
         voice.close();
         if (voice.whole && !mine) await keep(id, sound, text.length); // what somebody has read with keys of their own is theirs
+        if (LENT.has(who)) return void (voice.whole || refuse(voice.error));
         const dried = await empty(voice.error, 'voice');
         if (dried) out({ t: 'enough', who: dried });
       });
     }
     const t = parsed.data as Turn;
     return lines(req, async (out, gone) => {
+      if (LENT.has(t.who) && (mine || !can.speak || !lends(t.who))) return out({ t: 'mute' }), out({ t: 'end' }); // mine: somebody else's account has no right to that voice, and ours does not pay for theirs
       const voice = can.speak ? S.voice(t.who, t.english) : null, kept = only ? null : heard(player, t).catch((e) => (console.warn('[talk] not kept:', why(e)), null)), [news, { arm, how }] = await Promise.all([about(t.prompt).catch(() => undefined), mine || only || t.host ? { arm: null, how: undefined } : writer(player)]), city = t.host && (await settled(t.city).catch(() => null)), air = city && city.radio && city.speak === 'open' ? 'open' : 'shut';
       let quick: Quick = {}, reply = '', failed = '';
+      const pass = heeding(t.who, voice, (m) => {
+        if (m.t === 'mute') reply = '';
+        if (m.t === 'end' && m.error) failed = m.error as string;
+        else out(m);
+      });
       await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : { role: ROLES[t.who] }), ride: t.scene, news }, (m) => {
         if (m.t === 'quick') quick = m as Quick;
         if (m.t === 'say') reply += m.text;
         if (m.t === 'words' && m.line) reply = m.line as string;
         if (m.t === 'words' && arm) spend('writer55:' + arm, 1), Number(m.first) > LATE && spend(`writer55:${arm}:late`, 1);
-        if (m.t === 'end' && m.error) failed = m.error as string;
-        else out(m);
+        pass(m);
       }, gone, voice, how).finally(() => voice?.close());
       // the page stops reading at the end
       const dried = await empty(failed, voice?.error === failed ? 'voice' : 'claude');

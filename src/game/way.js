@@ -24,7 +24,7 @@ const full = (n) => n.replace(/(^| )Αγ\. /, '$1Αγίου ').replace(/(^| )Ag\
 export const called = (st) => [full(bare(st[0])), full(bareEn(st[1] || st[0]))];
 // στη Βουλής, but στην Πανεπιστημίου. Most names are in the genitive already; a few are roads themselves: στην Ιερά Οδό, στον Περιφερειακό
 const MAN = /^(Περιφερειακό|Πεζόδρομο|Παράδρομο)ς(?= |$)/, to = (n) => n.replace(MAN, '$1').replace(/(^| )(Οδό|Πάροδο)ς(?= |$)/, '$1$2');
-const an = (n) => (MAN.test(n) ? 'τον ' : /^([αεηιουωάέήίόύώκπτξψ]|γκ|μπ|ντ|τσ|τζ|(?!2ας|1[02-9])\d)/i.test(n) ? 'την ' : 'τη ') + to(n);
+export const an = (n) => (MAN.test(n) ? 'τον ' : /^([αεηιουωάέήίόύώκπτξψ]|γκ|μπ|ντ|τσ|τζ|(?!2ας|1[02-9])\d)/i.test(n) ? 'την ' : 'τη ') + to(n);
 const the = (n) => (MAN.test(n) ? 'ο ' : 'η ') + n;
 
 // ---------------------------------------------------------------- numbers, spelled out because they are spoken
