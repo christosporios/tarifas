@@ -2,7 +2,7 @@
 // Nobody is ever cut off for it, and nobody reads anything about it: server/city.ts asks in here when somebody presses the key, and once a second whether a second channel is needed.
 
 const S = 1000;
-/** 1 is for work, 2 for chat and only there while the first is full, 3 only for whoever has driven for long, and always there for them (lib/veterans.ts). 0 is all of them: an admin speaks on all there are. */
+/** 1 is for work, 2 for chat and only there while the first is full, 3 only for whoever has driven for long, and always there for them (lib/veterans.ts). An admin speaks on any one of them. In the books 0 is all three: until 29 Dec 2026 an admin was heard on every one. */
 export type Channel = 1 | 2 | 3;
 export const CHANNELS = [1, 2, 3] as const;
 export const TURN = {

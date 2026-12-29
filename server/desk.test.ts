@@ -34,6 +34,13 @@ test('only whom the web has signed it for speaks as the base, and everybody hear
     assert.deepEqual([await ear.heard(), await desk.heard()], [[{ t: 'busy' }], []]);
     desk.say({ t: 'over' });
     assert.deepEqual([await ear.heard(), await desk.heard()], [[{ t: 'air', licence: null }], [{ t: 'air', licence: null }]]);
+    const veteran = await page('veteran'); // the third channel is there from the start
+    veteran.say({ t: 'channel', n: 3 }), desk.say({ t: 'channel', n: 3 }), await veteran.heard(), await desk.heard();
+    desk.say(talk(stamp(DESK))), desk.ws.send(Buffer.from([5]));
+    assert.deepEqual([await desk.heard(), await veteran.heard(), await ear.heard()], [[air, { t: 'mine', ears: 1 }], [air, [SOUND, 5]], []], 'only on the channel that was chosen');
+    desk.say({ t: 'over' }), desk.say({ t: 'channel', n: 2 }), desk.say(talk(stamp(DESK))), desk.ws.send(Buffer.from([6]));
+    assert.deepEqual((await desk.heard()).filter((m) => m.t === 'mine'), [{ t: 'mine', ears: 1 }], 'one that is closed is not taken, and the page is told so: it is on the first');
+    desk.say({ t: 'over' }), veteran.ws.close(), await ear.heard(), await desk.heard();
     const eye = await page('eye', 'watch'); // the panel's page of what was said: it is told all that is, and is nobody who listens
     await eye.heard(), desk.say(talk(stamp(DESK))), desk.ws.send(Buffer.from([4]));
     assert.deepEqual([await desk.heard(), await eye.heard()], [[air, { t: 'mine', ears: 1 }], [air, [SOUND, 4]]]);

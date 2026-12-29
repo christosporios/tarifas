@@ -47,7 +47,7 @@ export const NOISE = 2; // seconds: what is longer and has no word in it is writ
 export type Kind = Exclude<Ruling['verdict'], 'none'> | 'extreme';
 /** What stands beside a line. young: no strike, but they said that they are a child. */
 export type Mark = Kind | 'young';
-/** What somebody has just said, as it came from their page: a tenth of a second in each piece, all of them as the others heard it or all of them finer. licence: BASE if it was an admin. channel: on which one, the first if it does not say so, and 0 is all of them. agreed: it is recorded, and to these rules they have said yes. */
+/** What somebody has just said, as it came from their page: a tenth of a second in each piece, all of them as the others heard it or all of them finer. licence: BASE if it was an admin. channel: on which one, the first if it does not say so. 0 is all of them, as an admin had it until 29 Dec 2026. agreed: it is recorded, and to these rules they have said yes. */
 export type Spoken = { id: string; licence: Heard['licence']; channel?: Channel | 0; at: number; pieces: Uint8Array[]; agreed?: number };
 /** secs: so long they are off the air. next: and so long the next time. soon: and so long if that comes within so many seconds (within) of when they are back, if it is longer still. again: this one did. twice: for a second insult, and not for what they have just said alone. pack: with others against one driver. press: they do not let go of one whom they court. */
 export type Strike = { secs: number; next: number; soon?: number; within?: number; again?: true; kind: Exclude<Kind, 'extreme'>; twice?: true; pack?: true; press?: true };
@@ -67,7 +67,7 @@ type Ruled = Ruling & { role: number | null; twice?: true; press?: true };
 /** Whether Claude has to say the last word. doubt: the highest of Jev's, or null if it did not answer. small: what the small one thinks, who is not asked when Jev is as good as sure. */
 export const grave = (doubt: number | null, small: Ruling['verdict'] | null) => (doubt !== null && doubt >= SURE) || (small !== null && small !== 'none');
 
-/** Whether whoever is on a channel has heard this. What is said on another one is no part of a talk. What somebody has said themselves counts wherever it was, and the base is heard on all. */
+/** Whether whoever is on a channel has heard this. What is said on another one is no part of a talk. What somebody has said themselves counts wherever it was, and 0 was heard on all. */
 const near = (l: Line, channel: Channel | 0) => !channel || !l.channel || l.channel === channel;
 
 /** Whether these are enough of somebody's n lines. */
@@ -350,7 +350,7 @@ export async function prune() {
   await rows(sql`update talks set text = '', why = '', trouble = null where ${old} and (text <> '' or why <> '' or trouble is not null) returning id`);
 }
 
-/** channel: 0 is all of them, from the base. player, licence: null if it was an admin. taped: one can hear it as well. */
+/** channel: 0 is all of them, from the base until 29 Dec 2026. player, licence: null if it was an admin. taped: one can hear it as well. */
 export type Talk = { id: string; city: string; channel: Channel | 0; player: string | null; licence: number | null; at: number; secs: number; text: string; strike: Mark | null; why: string; counts: boolean; trouble: string | null; role: number | null; thanks: Outcome | null; amiss: boolean; taped: boolean };
 /** guarded: a child, support for Golden Dawn, Kasidiaris or the Nazis, several against one, one who does not let go of another, and what would have been one while that only watches. in_role: also those that brought nothing, because the driver had been thanked shortly before, or often enough. */
 export const ONLY = ['strikes', 'guarded', 'unchecked', 'thanked', 'in_role', 'not_in_role', 'marked_wrong'] as const;
@@ -382,7 +382,7 @@ export async function quarters(look: Look = {}) {
   return { since: (now - n + 1) * QUARTER, lines, two, three };
 }
 const hour = sql`t.at > now() - interval '1 hour'`, end = sql`(extract(epoch from t.at + make_interval(secs => t.secs)) * 1000)::float8`, each = (f: (n: Channel) => SQL) => sql.join(CHANNELS.map(f), sql`, `);
-/** How much is said in each city: lines that are kept, those of the last hour, and when somebody was last heard, or 0. on: the same for each channel, the first one first. An admin is on all of them. */
+/** How much is said in each city: lines that are kept, those of the last hour, and when somebody was last heard, or 0. on: the same for each channel, the first one first. 0 counts for all of them. */
 export const chatter = async () => (await rows<{ city: string; lines: number; hour: number; last: number; hours: number[]; lasts: number[] }>(sql`
   select t.city, count(*)::int as lines, (count(*) filter (where ${hour}))::int as hour, max(${end}) as last,
     json_build_array(${each((n) => sql`count(*) filter (where ${hour} and t.channel in (0, ${n}::int))`)}) as hours,

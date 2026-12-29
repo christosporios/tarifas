@@ -4,7 +4,7 @@ import type { Line } from '@/src/game/line.js';
 import type { BASE } from '@/src/game/wire.js';
 import type { N } from '../hears';
 
-/** One press of the key. channel: an admin is on all, and counts as on the first. voice: how loud each tenth of a second was, 0 to 1. secs: how long it was, once they have let go. said: when their words were ready to be read, by the server's clock. */
+/** One press of the key. voice: how loud each tenth of a second was, 0 to 1. secs: how long it was, once they have let go. said: when their words were ready to be read, by the server's clock. */
 export type Turn = { key: number; city: string; channel: N; who: number | typeof BASE; from: number; voice: number[]; secs?: number; said?: number };
 type Word = { t: string; licence?: number | typeof BASE | null; radio?: number; channel?: number; third?: number; now?: number };
 const LOST = 40_000; // milliseconds after which nobody waits for the words any more. A strike takes the longest, and is there within half of that
@@ -42,7 +42,7 @@ export class Air {
   }
   private hear(m: Word) {
     if (['up', 'down', 'out'].includes(m.t)) (this.up = m.t === 'up'), (this.turns = []); // another city server does not know what this one was about to say
-    else if (m.t === 'air') this.over(), m.licence && !(this.channel > 1 && typeof m.licence === 'string') && this.turns.push({ key: ++turns, city: this.city, channel: this.channel, who: m.licence, from: performance.now(), voice: [] });
+    else if (m.t === 'air') this.over(), m.licence && this.turns.push({ key: ++turns, city: this.city, channel: this.channel, who: m.licence, from: performance.now(), voice: [] });
     else if (m.t === 'said') {
       const t = this.turns.find((t) => t.who === m.licence && t.secs !== undefined && !t.said);
       if (t) t.said = m.now;

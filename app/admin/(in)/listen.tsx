@@ -19,7 +19,7 @@ const voice = async () => {
   return r.ok ? r.text() : null;
 };
 
-/** What the drivers of one city say to each other, live, and it goes on from one page of /admin to the next, also where the browser loads that one anew. Nothing of it is kept. An admin who holds the button, or C as in the game, speaks to all of them.
+/** What the drivers of one city say to each other, live, and it goes on from one page of /admin to the next, also where the browser loads that one anew. Nothing of it is kept. An admin who holds the button, or C as in the game, speaks to those on the channel that is chosen here.
     Every city has channels of its own, of which the second is only there while the first is full. Which one this is on does not follow the page: it is chosen here, or on the page of the wireless, and stays. */
 export function Listen({ cities }: { cities: { id: string; name: string }[] }) {
   const [city, be] = useState<string | null>(null), go = useRef<N | 0>(0); // go: the channel to begin with, because it was on in the city before, or 0
@@ -79,7 +79,7 @@ function Air({ city, go, children }: { city: string; go: { current: N | 0 }; chi
   }, [note]);
   if (fell) return <div className="listen" data-now="off"><p role="alert">Ο ασύρματος δεν φόρτωσε</p><button type="button" onClick={() => location.reload()}>Φορτώστε ξανά τη σελίδα</button></div>;
   const { on, up, silent, opening, asking, channel, two, three, why, mine, ears } = now || FIRST, speak = asking && up, press = () => void set.current?.press(), release = () => void set.current?.release();
-  const says = !now ? 'Φορτώνει…' : mine ? (ears ? `Σας ακούν ${ears}` : 'Δεν σας ακούει κανείς') : speak ? 'Μιλήστε' : opening ? 'Ανοίγει το μικρόφωνο…' : note || (!on ? why : !up ? 'Συνδεόμαστε…' : silent ? 'Πατήστε οπουδήποτε για να ακούσετε' : typeof theirs === 'string' ? 'Μιλάει το κέντρο' : last ? <>{theirs ? 'Μιλάει' : 'Τελευταίο μίλησε'} το <Who licence={last} city={city}>ταξί {last}</Who></> : 'Τώρα δεν μιλάει κανείς');
+  const says = !now ? 'Φορτώνει…' : mine ? (ears ? `Σας ακούν ${ears} στο κανάλι ${channel}` : `Δεν σας ακούει κανείς στο κανάλι ${channel}`) : speak ? 'Μιλήστε' : opening ? 'Ανοίγει το μικρόφωνο…' : note || (!on ? why : !up ? 'Συνδεόμαστε…' : silent ? 'Πατήστε οπουδήποτε για να ακούσετε' : typeof theirs === 'string' ? 'Μιλάει το κέντρο' : last ? <>{theirs ? 'Μιλάει' : 'Τελευταίο μίλησε'} το <Who licence={last} city={city}>ταξί {last}</Who></> : 'Τώρα δεν μιλάει κανείς');
   const shut = (n: N) => (n === 2 && !two) || (n === 3 && !three);
   return (
     <div className="listen" data-now={mine || speak ? 'mine' : !on ? 'off' : theirs ? 'theirs' : 'on'}>
@@ -88,7 +88,7 @@ function Air({ city, go, children }: { city: string; go: { current: N | 0 }; chi
       <span className="ways" role="group" aria-label="Κανάλι">{([1, 2, 3] as const).map((n) => <button key={n} type="button" aria-pressed={on && n === channel} data-shut={on && shut(n) ? '' : undefined} aria-label={`Κανάλι ${n}, ${CHANNEL[n]}`} title={on && shut(n) ? 'Κλειστό τώρα' : CHANNEL[n]} disabled={!now || asking || !!mine} onClick={() => set.current?.to(n)}>{n}</button>)}</span>
       <button type="button" disabled={!now} onClick={() => set.current?.turn(!on)}>{on ? 'Σταματήστε' : <>Ακούστε<i> τον ασύρματο</i></>}</button>
       {edits && <button
-        type="button" className="hold" disabled={!now} aria-keyshortcuts="C" title="Σας ακούν όλοι οι οδηγοί με ανοιχτό ασύρματο, σε όλα τα κανάλια. Στο παιχνίδι γράφει «Κέντρο»."
+        type="button" className="hold" disabled={!now} aria-keyshortcuts="C" title="Σας ακούν μόνο οι οδηγοί στο κανάλι που έχετε διαλέξει. Στο παιχνίδι γράφει «Κέντρο»."
         onPointerDown={(e) => e.button || (e.currentTarget.setPointerCapture(e.pointerId), press())} onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
         onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), e.repeat || press())} onKeyUp={(e) => (e.key === ' ' || e.key === 'Enter') && release()} onBlur={release}
       ><kbd>C</kbd>Κρατήστε και μιλήστε</button>}

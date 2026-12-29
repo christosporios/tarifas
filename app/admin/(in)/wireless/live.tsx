@@ -45,7 +45,7 @@ export function Channels({ towns, feet }: { towns: Town[]; feet?: Record<string,
           {([1, 2, 3] as const).map((n) => {
             const { on, hour, last, full } = sides[n - 1], open = n === 1 || (up ? more.includes(`${id} ${n}`) : n === 2 ? !!second : third);
             if (!open) return <div key={n} className="side" data-shut=""><Way n={n} /><b>{CHANNEL[n]}</b><p>Κλειστό τώρα</p><p className="is">{n === 2 ? shut : third ? 'Η πόλη δεν απαντάει' : 'Το έχετε κλείσει'}</p></div>;
-            const those = turns.filter((t) => t.city === id && (t.channel === n || t.who === BASE)), turn = those.find((t) => t.secs === undefined) ?? those[0], speaks = turn && turn.secs === undefined, mine = plays(id, n), press = () => (mine ? hear('') : hear(id, n));
+            const those = turns.filter((t) => t.city === id && t.channel === n), turn = those.find((t) => t.secs === undefined) ?? those[0], speaks = turn && turn.secs === undefined, mine = plays(id, n), press = () => (mine ? hear('') : hear(id, n));
             return (
               <div key={n} className="side" data-air={speaks ? '' : undefined} data-on={mine ? '' : undefined}>
                 <Way n={n} /><b>{CHANNEL[n]}{n === 2 && second > 0 && <i> από τις {at(second, CLOCK)}</i>}</b>
@@ -84,7 +84,7 @@ export function Up() {
 const SLIDE = { duration: 380, easing: 'cubic-bezier(.2, .8, .2, 1)' }, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The lines, those that are being said above the others. day: today, which they stand under; not given where the latest is not what somebody looks at, and then they are left out. town: also says in which city each is. city, channel: only of this one. */
 export function Stream({ day, city, channel, town, children }: { day?: string; city?: string; channel?: 1 | 2 | 3; town?: Record<string, string>; children: ReactNode }) {
-  const seen = useContext(Now), turns = day ? seen.turns.filter((t) => (!city || t.city === city) && (!channel || t.channel === channel || t.who === BASE)) : [], box = useRef<HTMLUListElement>(null), were = useRef(new Map<Element, number>()), [missed, miss] = useState(0), said = turns.map((t) => t.key).join(' ');
+  const seen = useContext(Now), turns = day ? seen.turns.filter((t) => (!city || t.city === city) && (!channel || t.channel === channel)) : [], box = useRef<HTMLUListElement>(null), were = useRef(new Map<Element, number>()), [missed, miss] = useState(0), said = turns.map((t) => t.key).join(' ');
   useLayoutEffect(() => { // what is there already moves to its new place, and what is new is written into it
     const ul = box.current!, old = were.current, top = ul.getBoundingClientRect().top, seen = top >= 0, still = calm();
     let shift = 0, fresh = 0;
@@ -119,7 +119,7 @@ export function Stream({ day, city, channel, town, children }: { day?: string; c
           <li key={t.key} className="line now" data-city={t.city} data-wait={t.secs !== undefined ? '' : undefined}>
             <span className="time"><i className="dot" />{t.secs === undefined ? 'τώρα' : 'μόλις'}</span>
             {town && <span className="sign">{town[t.city]}</span>}
-            <Way n={t.who === BASE ? 0 : t.channel} />
+            <Way n={t.channel} />
             <Plate of={t} />
             <div className="words"><Wave of={t.voice} />{t.secs !== undefined && <span className="soft">γράφεται…</span>}</div>
             <span className="secs"><span className="long">{long(t)}</span></span>

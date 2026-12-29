@@ -1,4 +1,4 @@
-// The base of the wireless: an admin speaks to all drivers, over the line on which they listen to them (app/admin/(in)/listen.tsx). No player downloads this.
+// The base of the wireless: an admin speaks to the drivers on one channel, over the line on which they listen to them (app/admin/(in)/listen.tsx). No player downloads this.
 import { Coder } from './adpcm.js';
 import { Mic } from './talk.js';
 import { Listener } from './wireless.js';
@@ -53,7 +53,7 @@ export class Desk extends Listener {
     if (m.t === 'mine') return this.go(m.ears, m.fine);
     if (m.t === 'down' && (this.mine || this.asking)) this.drop('Η γραμμή κόπηκε. Πατήστε ξανά');
     if (m.t === 'air' && m.licence === null && this.mine) this.drop(performance.now() - this.mine > LONGEST ? 'Ως ένα λεπτό τη φορά. Πατήστε ξανά' : 'Η γραμμή κόπηκε. Πατήστε ξανά'); // the city has ended it
-    if (m.t === 'set' && m.radio && ((this.line.n === 2 && !m.channel) || (this.line.n === 3 && !m.third))) this.note = SHUT[this.line.n]; // it has closed, or was not there
+    if (m.t === 'set' && m.radio && ((this.line.n === 2 && !m.channel) || (this.line.n === 3 && !m.third))) this.mine || this.asking ? this.drop(SHUT[this.line.n]) : (this.note = SHUT[this.line.n]); // it has closed, or was not there. What they say was not meant for the first
     super.hear(m);
     if (m.t === 'up' && this.mine) (this.mine = false), (this.asking = true), (this.kept = []); // a new city has taken over, and does not know that we speak
     if (m.t === 'up' && this.asking) void this.ask();
@@ -104,7 +104,7 @@ export class Desk extends Listener {
     if (!voice) return this.drop('Δεν γίνεται τώρα. Φορτώστε ξανά τη σελίδα');
     this.line.say({ t: 'talk', voice });
   }
-  /** Everybody hears us from here on, and what was said while we asked. */
+  /** Everybody on the channel hears us from here on, and what was said while we asked. */
   go(ears, fine) {
     if (!this.asking) return this.line.say({ t: 'over' });
     clearTimeout(this.late);

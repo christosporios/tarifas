@@ -138,6 +138,15 @@ test('a channel is chosen by its number, also while the wireless is off, and a c
   d.hear({ t: 'set', radio: 1, third: 3 }), assert.deepEqual(now(), [3, 3, SHUT]);
   d.hear({ t: 'set', radio: 1 }), assert.deepEqual(now(), [0, 1, 'Το 3 είναι κλειστό. Ακούτε το 1']);
 });
+test('a channel that closes before or while we speak on it ends it, and nothing goes out on the first', async () => {
+  for (const spoke of [false, true]) {
+    const { d, said, speak } = desk();
+    d.line.n = 2, void d.press(), await soon();
+    if (spoke) d.hear({ t: 'mine', ears: 1 });
+    said.length = 0, d.hear({ t: 'set', radio: 1 }), speak();
+    assert.deepEqual([d.asking, d.mine, d.note, said], [false, false, 'Το 2 είναι κλειστό τώρα. Ακούτε το 1', []]);
+  }
+});
 test('the page that comes next goes on with the same channel', () => {
   const kept = {}, { d } = desk(), next = desk().d;
   globalThis.sessionStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = String(v)) };
