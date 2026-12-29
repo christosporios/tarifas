@@ -14,6 +14,7 @@ export const DOORS = [
 
 /** Places that everybody knows and the map's own list lacks. [to, name, street, x and z where the cab stops, x and z of the door] */
 export const PLACES = [
+  ['στην Ακρόπολη', 'the Acropolis', 'Ροβέρτου Γκάλλι', -1098, 608, -1086, 586], // cabs set people down at the foot of the path to the upper entrance: the street before that gate is for walkers
   ['στη Νομική', 'the Law School', 'Σόλωνος', 131, -613, 95, -650],
   ['στο Εθνικό Θέατρο', 'the National Theatre', 'Αγίου Κωνσταντίνου', -777, -996, -805, -1035],
   ['στο Χίλτον', 'the old Hilton', 'Βασιλίσσης Σοφίας', 1350, -133, 1396, -78],
