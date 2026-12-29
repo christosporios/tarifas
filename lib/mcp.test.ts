@@ -317,6 +317,14 @@ test('codes', async () => {
   await bad('set_code_things', { ids: ['c_none'], things: ['potato'] }, /Δεν υπάρχει/), await bad('give_codes', { for: 'x', things: ['yacht'] }, /nvalid/);
   for (const wrong of [{ kind: 'paid' }, { hours: 25 }, { count: 51 }, { for: '' }]) await bad('give_codes', { for: 'x', ...wrong }, /nvalid/);
 });
+test('our own apps, by version', async () => {
+  const visit = ride(300);
+  await (await db()).insert(s.apps).values({ visit, app: 'ios', version: '1.2' });
+  await (await db()).insert(s.logs).values({ visit, items: [[30, 'app half', { secs: 30, fps: 60 }], [31, 'app crash', { kind: 'signal', name: 'SIGSEGV' }]] as never });
+  const a = await good('get_apps', { days: 7, app: 'ios' });
+  assert.ok(a.versions.rows.length === 1 && a.versions.rows[0].length === a.versions.columns.length);
+  assert.deepEqual([a.crashes[0].name, a.choices[0].versions, (await good('get_apps', { app: 'ios', version: '9' })).versions.rows], ['SIGSEGV', ['1.2'], []]);
+});
 test('the first day of new players', async () => {
   const g = await good('get_first_time', { days: 7 });
   assert.match(g.tutorial_passenger.try_it, /^https:\/\/game\.example\/\?try=/);

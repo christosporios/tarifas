@@ -26,7 +26,8 @@ import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from 
 import { counted, left, short } from './credits';
 import { RANGES, history, moment, type Range } from './crowd';
 import { type Away, LONG_RIDE, RINGS, afar } from './afar';
-import { HOT, sharing } from './bans';
+import { FEW as SLOWER, HOT, apps, choices } from './apps';
+import { HOT as CAUGHT, sharing } from './bans';
 import { db, rows } from './db';
 import { DOORS, doors } from './doors';
 import { EDGES, LOSSES, RANKS, SHELVES, economy, type Sums } from './economy';
@@ -281,6 +282,24 @@ export const TOOLS: Record<string, Tool> = {
         bought: { columns: ['what', 'euros', 'times', 'drivers'], rows: e.sales.map((s) => [s.ware, n1(s.euros), s.times, s.drivers]) },
         pockets: { drivers: e.pockets.drivers, median: n1(e.pockets.median), one_in_ten_over: n1(e.pockets.long), columns: ['from', 'to', 'drivers'], rows: e.pockets.bins.map((n, i) => [EDGES[i - 1] ?? 0, EDGES[i] ?? null, n]) },
         by_rank: { columns: ['rank', 'from_good_rides', 'drivers', 'hours', 'into_the_pocket_per_hour'], rows: e.ranks.map((r, i) => [RANKS[i][1], r.from, r.drivers, n1(r.hours), n1(r.each, 2)]) },
+      };
+    },
+  }),
+  get_apps: tool({
+    title: 'Our own apps, by version', reads: true,
+    about: 'How the apps of the game for iPhone, Mac, Windows, Linux and Android do: a row for each version with players, hours, pictures a second, memory, heat, the delay of the wireless and crashes, then the crashes by their place in the code. To compare two versions read their rows. Browsers are not in here: read_log with what: smooth has those.',
+    takes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(7), app: z.enum(['ios', 'mac', 'windows', 'linux', 'android']).optional(), version: z.string().max(20).optional().describe('As in choices, such as 1.2.0'), model: z.string().max(40).optional().describe('The kind of device, as in choices') }),
+    async run({ days, app, version, model }) {
+      const [a, all] = await Promise.all([apps(days, app, version, model), choices(days)]), percent = (v: number | null) => v === null ? null : n1(v * 100);
+      return {
+        means: `From what the apps note every half minute of driving, except of whoever has switched the notes off. Every half minute counts the same, and of each number it is the middle one: half were better. slow_percent: of these half minutes, with under ${SLOWER} pictures a second. slow_end_ms: 95 of 100 pictures were faster. hot_percent: the system had slowed the device down for its heat (${HOT} or 3 of 3). late and missed squares and sound_gaps: in an hour of driving. wireless_ms: from the press until the first piece was sent; wireless_ms_90: nine in ten were faster. crashes: of that version, told at the next start, so whoever never came back is missing. null: the app does not say, or it has not happened. What an app says anybody could have made up.`,
+        choices: all,
+        versions: {
+          columns: ['app', 'version', 'builds', 'players', 'visits', 'hours', 'pictures_a_second', 'ms', 'slow_end_ms', 'slow_percent', 'graphics_card_ms', 'memory_mb', 'memory_mb_most', 'hot_percent', 'battery_saver_percent', 'fineness', 'late_squares', 'missed_squares', 'sound_gaps', 'wireless_uses', 'wireless_ms', 'wireless_ms_90', 'wireless_gaps_each', 'crashes', 'crashes_in_100_hours'],
+          rows: a.versions.map((v) => [v.app, v.version, v.builds.join(' '), v.players, v.visits, n1(v.hours), n1(v.fps), n1(v.ms), n1(v.end), percent(v.slow), n1(v.gpu), n1(v.memory, 0), n1(v.most, 0), percent(v.hot), percent(v.saver), n1(v.scale, 2), n1(v.late), n1(v.missed), n1(v.sound), v.uses, n1(v.air, 0), n1(v.air90, 0), n1(v.gaps, 2), v.crashes, v.hours >= 1 ? n1((v.crashes / v.hours) * 100) : null]),
+        },
+        wireless_by_route: a.routes.map((r) => brief({ route: r.route, uses: r.uses, ms: n1(r.air, 0), ms_90: n1(r.air90, 0), gaps_each: n1(r.gaps, 2) })),
+        crashes: a.crashes.map(({ last, ran, ...c }) => ({ ...c, seconds_it_had_run: n1(ran, 0), last_told: when(last) })), ...(a.places > a.crashes.length && { more_places: a.places - a.crashes.length }),
       };
     },
   }),
@@ -875,7 +894,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   search_wireless: tool({
     title: 'Search what drivers said on the radio', reads: true,
-    about: `Looks for something in what drivers said to each other in the last ${KEEP} hours, and an admin to them (speaker: admin): by words, driver or time, or all that was said around a strike. With around or at the lines come in the order in which they were said, 40 before that moment and 40 after it, those of all channels together unless one is asked for (channel: 2 for the second, 3 for that of the experienced drivers, friends for those that a few friends have for themselves). Otherwise the latest first, 100 at a time. same_address_as: they said it within ${HOT} minutes after this other player, who came from an address of theirs, was taken off the radio, and who still is. It may be the same person in a browser that they had before, but also somebody else in the house: nothing happens to them by itself, and it is no proof. link: opens that line in the panel, where an admin hears it, with what was said before and after it; give it to the owner with every line that you tell them of. After ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
+    about: `Looks for something in what drivers said to each other in the last ${KEEP} hours, and an admin to them (speaker: admin): by words, driver or time, or all that was said around a strike. With around or at the lines come in the order in which they were said, 40 before that moment and 40 after it, those of all channels together unless one is asked for (channel: 2 for the second, 3 for that of the experienced drivers, friends for those that a few friends have for themselves). Otherwise the latest first, 100 at a time. same_address_as: they said it within ${CAUGHT} minutes after this other player, who came from an address of theirs, was taken off the radio, and who still is. It may be the same person in a browser that they had before, but also somebody else in the house: nothing happens to them by itself, and it is no proof. link: opens that line in the panel, where an admin hears it, with what was said before and after it; give it to the owner with every line that you tell them of. After ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
     takes: z.strictObject({
       text: z.string().max(80).optional().describe('Every one of these words, whatever their accents and capitals'), driver: Driver.optional().describe('Only this one, by the short name'), city: In, channel: On,
       only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. unchecked: what could not be written down or checked, the likeliest attacks first and not the latest: looks_like_an_attack is what Jev alone made of it, from 0 to 1, and it is often wrong, so read the line. in_role: talk of a real cabbie, thanked or not'),
