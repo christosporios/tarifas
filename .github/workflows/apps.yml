@@ -1,0 +1,29 @@
+# Can our own app on a computer still be made of the game, and does it know all that the game asks a browser for? Only a word of warning: the apps stay with the version before until somebody has looked (docs/apps.md).
+# Not one of the jobs of tests.yml, because a release asks how that run ended (`known`): while this one was at work, or had failed, everything would be tested a second time.
+name: apps
+on: pull_request
+concurrency: { group: "apps-${{ github.event.pull_request.number }}", cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - { id: code, uses: actions/checkout@v7, with: { persist-credentials: false }, timeout-minutes: 3, continue-on-error: true }
+      - { id: node, if: steps.code.outcome == 'success', uses: actions/setup-node@v7, with: { node-version: 24, cache: npm }, timeout-minutes: 2, continue-on-error: true }
+      - if: steps.node.outcome == 'success'
+        run: npm ci --no-audit --no-fund && node native/web/bundle.mjs "$RUNNER_TEMP/app" && node native/tools/lacks.mjs "$RUNNER_TEMP/app" || echo '::warning::Our own apps cannot play this as it is'
+        timeout-minutes: 5
+        continue-on-error: true
+  # Would Caddy take its file, with the part for the apps (deploy/apps.caddy) and without? On the droplet a copy is tried once more before anything is changed
+  caddy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - { uses: actions/checkout@v7, with: { persist-credentials: false } }
+      - run: |
+          echo 'import online web-blue web-green city-blue' > deploy/caddy/now
+          look() { docker run --rm -e SITE_HOST=http://new.tarifas.cab -v "$PWD/deploy/caddy:/etc/caddy:ro" caddy:2 caddy "$1" --adapter caddyfile --config /etc/caddy/Caddyfile; }
+          look validate; if look adapt | grep -q native; then echo '::error::Without the file of the switch there is something for the apps'; exit 1; fi
+          mkdir deploy/caddy/ours; cp deploy/apps.caddy deploy/caddy/ours/apps
+          look validate; look adapt | grep -q native

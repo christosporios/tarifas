@@ -1,0 +1,20 @@
+# What our own apps on a computer fetch. deploy/apps.sh puts this into caddy/ours/, once Caddy has read a copy of everything with it in it and found no fault. All but the list is named after what is in it
+handle /native.json {
+	header Cache-Control no-cache
+	file_server {
+		root /etc/caddy/apps
+	}
+}
+handle /native/* {
+	header Content-Encoding br
+	header Cache-Control "public, max-age=31536000, immutable"
+	file_server {
+		root /etc/caddy/apps
+	}
+}
+handle /native-pics/* {
+	header Cache-Control "public, max-age=86400"
+	file_server {
+		root /etc/caddy/apps
+	}
+}
