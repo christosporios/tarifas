@@ -8,6 +8,7 @@ import { lightState } from './nav.js';
 import { CAB, takes } from './check.js';
 import { BEHIND, stays } from './rubbish.js';
 import { Squares } from './squares.js';
+import { BACK as RUNS, pops } from './minute.js';
 import { STANDS } from './stands.js';
 import { ASKED } from './tram.js';
 import { AHEAD as ON, BUSES as KEPT, exits, lanesOf, SHORT } from './turns.js';
@@ -1724,7 +1725,7 @@ export class Flow {
     c.left -= dt;
     c.blink = c.halt === OUT ? (bins ? 0 : -1) : bus ? 0 : BOTH;
     if (c.left > 0) return;
-    if (c.halt === REST) (c.halt = OUT), (c.left = bus ? 2 : bins ? 0.3 : 1.2), (c.wait = 0); // the indicator first
+    if (c.halt === REST) (c.halt = OUT), (c.left = bus ? 2 : bins ? 0.3 : pops(c.look) ? RUNS : 1.2), (c.wait = 0); // the indicator first
     else if (bins && (c.wait > 8 || !this.around(c.x, c.z).some((o) => o.round === c && o.pass !== null))) this.served(c); // it has never left its lane: it only waits for those who are beside it just now
     else if (this.free(c, c.wait > 6)) bus || bins ? this.served(c) : (c.halt = 0); // a refuse lorry that did not know it had been there emptied the same bins again
     else (c.left = 0.3), (c.wait += 0.3);

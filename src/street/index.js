@@ -38,6 +38,7 @@ import { Piatsa, piatsaModels } from './piatsa.js';
 import { petrolModels, Pumps } from './petrol.js';
 import { Walkout, walkoutModels } from './walkout.js';
 import { binModels, Rubbish } from './rubbish.js';
+import { Minute } from './minute.js';
 import { Onward } from './onward.js';
 import { CITY } from '#here';
 import { onwards, SIGNS } from '../cities/signs.js';
@@ -98,6 +99,7 @@ export class Street {
     this.pumps = new Pumps(this);
     this.walkout = new Walkout(this);
     this.rubbish = new Rubbish(this);
+    this.minute = new Minute(this);
     yield;
     if (LOOK.life.evzones) this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
     yield;
@@ -147,6 +149,7 @@ export class Street {
     this.fireworks?.update(playing);
     this.wheels.update(playing ? dt : 0);
     this.rubbish.update(playing ? dt : 0);
+    this.minute.update(playing ? dt : 0);
     this.palms.update(playing ? dt : 0);
     this.omens.update(dt, playing);
     this.omens.trails.update(dt);

@@ -497,7 +497,7 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
 }
 others.onPalm = (c) => street.palms.show(c);
 const away = (c) => Math.hypot(c.x - car.x, c.z - car.z);
-(traffic.onHonk = (c) => sound.toot(away(c))), (others.onHorn = (c) => sound.honks(c, away(c)));
+(traffic.onHonk = (c) => street.minute.hears(c) || sound.toot(away(c))), (others.onHorn = (c) => sound.honks(c, away(c)));
 people.onScare = (p) => sound.say('Έι! Πρόσεχε!', castFor(p), true);
 
 function onRoad({ e, s }) {
