@@ -19,7 +19,7 @@ import { COP } from '../world/grounds.js';
 import { scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
 import { CABS } from '../game/wire.js';
-import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
+import { BRIDE, BUS, COACH, HEARSE, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
 import { AMBER, dress, rail } from './coat.js';
 import { shell } from './shell.js';
 import { heavyMaterial, SHAPES as HEAVY } from './heavy.js';
@@ -33,7 +33,7 @@ const CELLS = Math.ceil((CABS + 2) / 11); // rows of roof signs: the word, a num
 const SIGNS = { rows: PLATES ? CELLS + ROWS + 1 : CELLS, width: 11 * 192 }; // of the picture with all that is written on cars
 const NO = PLATES ? { type: 'vec3', take: UNMOUNT, give: 'vec3(lines, plateNo)' } : { type: 'vec2', take: 'vPaint = iPaint;', give: 'lines' }; // how the number of a car gets to its plates
 
-const SHAPES = {
+export const SHAPES = {
   sedan: {
     len: 4.68, wf: 1.42, wr: -1.36,
     deck: [[2.34, 0.6], [2.3, 0.68], [2.16, 0.752], [1.8, 0.83], [1.4, 0.89], [1.05, 0.935], [0.4, 0.955], [-0.6, 0.975], [-1.4, 1.0], [-1.8, 1.02], [-2.14, 1.015], [-2.28, 0.97], [-2.33, 0.86]],
@@ -59,6 +59,13 @@ const GOODS = {
   deck: [[2.85, 0.78], [2.81, 0.94], [2.66, 1.06], [2.35, 1.16], [2.0, 1.24], [1.2, 1.27], [-1, 1.28], [-2.7, 1.28], [-2.84, 1.27], [-2.85, 1.24]],
   half: [[2.85, 0.68], [2.79, 0.82], [2.62, 0.92], [2.3, 0.97], [1.7, 0.99], [0, 0.995], [-2.6, 0.995], [-2.8, 0.985], [-2.85, 0.965]],
   roof: [[2.2, 1.2], [1.86, 1.56], [1.5, 1.93], [1.2, 2.19], [0.8, 2.33], [0.2, 2.38], [-2.4, 2.38], [-2.7, 2.36], [-2.8, 2.27], [-2.845, 1.95], [-2.87, 1.2]],
+};
+// the hearse: a saloon drawn out, with glass all along its side
+const ESTATE = {
+  len: 5.7, wf: 1.88, wr: -1.7,
+  deck: [[2.85, 0.6], [2.81, 0.68], [2.66, 0.755], [2.3, 0.835], [1.9, 0.89], [1.5, 0.93], [0.6, 0.95], [-1, 0.96], [-2.4, 0.965], [-2.7, 0.955], [-2.81, 0.93], [-2.85, 0.86]],
+  half: [[2.85, 0.6], [2.79, 0.71], [2.62, 0.81], [2.3, 0.88], [1.8, 0.915], [0.3, 0.925], [-1.6, 0.925], [-2.3, 0.91], [-2.65, 0.86], [-2.8, 0.79], [-2.85, 0.7]],
+  roof: [[1.5, 0.95], [1.22, 1.12], [0.88, 1.315], [0.55, 1.46], [0.15, 1.54], [-0.6, 1.57], [-1.8, 1.565], [-2.35, 1.53], [-2.6, 1.42], [-2.74, 1.2], [-2.82, 0.96]],
 };
 const WR = 0.385, WY = 0.325;
 
@@ -173,6 +180,7 @@ export const FIRST_CARS = [...REALS, ...(REAL_CARS ? MOTOS : [])].map((m) => fil
 let loaded = []; // as in REALS, with a gap for each one that did not come
 let bikes = null;
 const FIRST = 16, BIKES = FIRST + REAL.length; // the pools of the real cars come after those of all kinds in flow.js, and then the motorbikes
+const LONG = FIRST - 1; // the pool of the hearse, which is a VAN to the traffic: about as long
 /** Which of them stands parked here. By its id and not by its number, which follows from where exactly it stands: city.js, that draws it as a box from afar, must come to the same colour. */
 const standing = (kind, id) => { const i = realOf(REALS, kind, Math.floor(id / 10)); return loaded[i] ? i : -1; };
 export const parkedPaint = (id) => { const i = standing([0, 0, 0, 0, 0, 0, 1, 1, 1, 2][id % 10], id); return i < 0 ? paintOf(id) : loaded[i].paintOf(id); };
@@ -220,10 +228,11 @@ export class Vehicles {
       console.warn(e), setTimeout(() => (pool.sent = false), 20e3);
     }
   }
-  /** Where in the pools a car of the traffic is drawn. The police have no real one yet. */
+  /** Where in the pools a car of the traffic is drawn. The police have no real one yet, and the ribbons of a bride's car (street/wedding.js) are cut for ours. */
   poolOf(c) {
     if (c.kind === MOTO) { const i = bikes ? bikes.of(c.plate || 0, c.look % 2) : -1; return i < 0 ? MOTO : BIKES + i; }
-    const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : realOf(REALS, c.kind, c.plate || 0, c);
+    if (c.look === HEARSE) return LONG;
+    const i = c.kind >= KINDS.length || c.look === POLICE || c.look === BRIDE ? -1 : realOf(REALS, c.kind, c.plate || 0, c);
     return !loaded[i] ? c.kind : FIRST + i;
   }
   /** The colour of a car whose pool is known. */
@@ -247,6 +256,7 @@ export class Vehicles {
     for (const level of LEAN ? [2, 1] : [3, 2]) this.still.push(yield* each(KINDS, (k) => body(SHAPES[k], level, true)));
     this.still.push(yield* each(KINDS, (k) => shell(SHAPES[k], { lower: LOWER, cabin: CABIN })));
     this.goods = yield* each([3, 2, 1], (level) => body(GOODS, level));
+    this.long = yield* each([3, 2, 1], (level) => body(ESTATE, level));
     this.big = {};
     for (const [k, make] of Object.entries(HEAVY)) this.big[k] = yield* each([2, 1, 0], make);
     this.steel = heavyMaterial(mats);
@@ -272,6 +282,7 @@ export class Vehicles {
     const sign = spent(new THREE.CanvasTexture(c));
     sign.anisotropy = 8;
     this.material = [...this.geo, this.goods[0]].map((g, k) => this.paint(k, g.userData.info, sign));
+    this.dark = this.paint(0, this.long[0].userData.info, sign);
     if (loaded.length) (this.coat = coat(mats, sign, SIGNS)), (this.sign = sign);
     if (bikes) this.bikeCoat = bikes.coat(mats, sign, SIGNS);
     this.tops = this.geo.map(tops);
@@ -581,6 +592,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
       pools[FIRST + i] = { model: m, list: [...list, pools[m.body].list.at(-1)], to: LEAN ? [19, 40] : [14 * KEEN, 38 * KEEN, 90 * KEEN] };
     });
     pools[VAN] = set(this.goods, this.material[3], Math.ceil(max / 2), [38, 80]);
+    pools[LONG] = set(this.long, this.dark, 2, [38, 80]);
     const few = Math.ceil(max / 3);
     pools[BUS] = pools[TROLLEY] = pools[COACH] = set(this.big.bus, this.steel, few, [34, 90], true);
     pools[LORRY] = set(this.big.lorry, this.steel, few, [34, 90], true);

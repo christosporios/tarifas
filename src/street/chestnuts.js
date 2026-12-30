@@ -49,7 +49,7 @@ export class Chestnuts extends Seller {
     if (!path) return void (this.wait = 1.2);
     const him = { x: man.x, z: man.z, h: man.h, look: man.look, phase: 0, stride: 0, wave: 0, umbrella: false, v: 0, on: false, way: [...path], home: [...path.slice(0, -1).reverse(), [man.x, man.z]] };
     man.away = true; // it is he who walks now
-    him.cones = [-1, 1].map((side) => Object.assign(this.st.things.put('cone', him.x, -50, him.z, 0, { far: 50 }) || {}, { side }));
+    him.cones = [-1, 1].map((side) => Object.assign(this.st.things.put('twist', him.x, -50, him.z, 0, { far: 50 }) || {}, { side }));
     this.voice = SHOUTS.chestnut[1];
     this.g.sound.preload([...SAY.nuts, ...SAY.nuts_sold], this.voice);
     this.who.push(him), this.g.people.actors.push(him);

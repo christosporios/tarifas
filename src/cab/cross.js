@@ -1,4 +1,4 @@
-// The driver crosses themself whenever the cab passes a church, as many in Athens do: forehead, belly, right shoulder, left shoulder. It is only for the eye.
+// The driver crosses themself whenever the cab passes a church, as many in Athens do, and once when a funeral comes by: forehead, belly, right shoulder, left shoulder. It is only for the eye.
 import { joints, PIVOT } from './fingers.js';
 import { V } from './kit.js';
 import { CROSS_LINES } from './lines.js';
@@ -62,16 +62,17 @@ export class Cross extends Loose {
       if (this.t < this.end) return;
       this.back();
       this.wait = 5;
-      this.word = Math.random() < 0.4 ? 1.2 : 0;
+      this.word = !this.quiet && Math.random() < 0.4 ? 1.2 : 0;
       return;
     }
     if (this.word > 0 && (this.word -= dt) <= 0 && this.g.fares.ride !== this.heard && this.remark(CROSS_LINES)) this.heard = this.g.fares.ride; // once a ride is enough
     if ((this.wait -= dt) > 0 || !this.fingers.twin.ready) return;
     this.wait = 0.2;
-    const q = this.church(), { car, cabin, record } = this.g;
+    const late = this.g.street?.hearses?.by(NEAR), q = late && !this.done.has(late) ? late : this.church(), { car, cabin, record } = this.g;
     if (!q || Math.abs(car.steer) > 0.2 || Math.abs(car.lateral) > 2.6 || !this.steady(3.6) || cabin.rightBusy) return;
     this.done.add(q);
-    this.times = cabin.smoker.on ? 1 : TIMES;
+    this.times = cabin.smoker.on || q === late ? 1 : TIMES;
+    this.quiet = q === late;
     record.use('cross');
     this.begin();
   }
