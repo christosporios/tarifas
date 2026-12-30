@@ -68,7 +68,6 @@ export const LATER: Line[] = [
   ...Object.values(BREWED).flat().map((el) => greek(el, ['anna'])), // and she who comes out of a café with a freddo
   ...Object.values(PUMPED).flat().map((el) => greek(el, HIS)), // whoever works at a petrol station, or comes with a can: with the voice that the passenger does not have
   ...Object.values(TANKED).flat().flatMap(([el, en]) => [greek(el), english(en)]), // and what the passenger says to that
-  ...Object.values(DOUBLE).flat().map(([el]) => ({ ...greek(el, DRIVERS.flat()), aloud: '[shouting] ' + el })), // whoever has left a car in everybody's way, out of the door of a shop
   ...Object.values(ROLLED).flat().map((el) => greek(el, ['miltiadis'])), // and whoever sits in a kiosk and has cigars
   ...MOUTZA_LINES.map((l) => ({ ...greek(l.el), old: 'old' in l })), ...MOUTZA_ABROAD.map(({ en }) => english(en)), // a passenger whose driver gives somebody the open palm
   ...chat(MORE), // the newer small talk
@@ -103,6 +102,7 @@ export const rare = (city?: Id): Line[] => NAMES.flatMap((id) => [...new Set((ci
 
 /** What is said in the rare scenes of the street (src/game/seldom.js), in every city. The game brings the recordings, tools/said.ts scenes, so it is not among what `voiced` records either. */
 export const SCENES: Line[] = [
+  ...Object.values(DOUBLE).flat().map(([el]) => ({ ...greek(el, DRIVERS.flat()), aloud: '[shouting] ' + el })), // whoever has left a car in everybody's way, out of the door of a shop
 ];
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
