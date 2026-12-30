@@ -10,6 +10,7 @@ import { BEHIND, stays } from './rubbish.js';
 import { Squares } from './squares.js';
 import { BACK as RUNS, pops } from './minute.js';
 import { STANDS } from './stands.js';
+import { Tours } from './tourists.js';
 import { ASKED } from './tram.js';
 import { AHEAD as ON, BUSES as KEPT, exits, lanesOf, SHORT } from './turns.js';
 import { atOnce } from '../breathe.js';
@@ -239,6 +240,7 @@ export class Flow {
     this.touched = [];
     this.onHonk = null;
     this.people = null; // { walkers }: those who are `on` a crossing
+    this.tours = new Tours(nav);
     this.cells = new Squares(CELL); // which cars are in which square of the city
     this.sorted = false; // is that so at this moment?
     this.nine = new Squares(CELL); // the same for a square and the eight around it, as far as anybody has asked
@@ -1875,6 +1877,7 @@ export class Flow {
     this.halting(tick, drivers);
     this.nav.trams?.drive(this.time, this);
     const walkers = this.people ? [...this.people.walkers, ...(this.people.others || [])].filter((w) => w.on) : [];
+    this.tours.mind(this.time, walkers);
     this.afoot.spread(walkers);
 
     this.eyes.spread(drivers);

@@ -42,6 +42,7 @@ import { Minute } from './minute.js';
 import { Lift, liftModels } from './lift.js';
 import { Onward } from './onward.js';
 import { Weddings, weddingModels } from './wedding.js';
+import { brolly, Tourists } from './tourists.js';
 import { CITY } from '#here';
 import { onwards, SIGNS } from '../cities/signs.js';
 export { STREET_LINES } from './lines.js';
@@ -63,7 +64,7 @@ export class Street {
     this.today();
     const to = onwards(CITY.id, document.documentElement.dataset.cities), print = printSheet(to.map(({ id, km }) => ({ ...SIGNS[id], km })), LOOK.metro?.strike);
     yield;
-    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(LOOK.life.xmas.nutcrackers.length && { nutcracker: nutcracker() }), ...(LOOK.life.shore && shoreModels()), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), ...binModels(), twist: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...bougatsaModels(), ...coffeeModels(), cigarbox: cigarbox(), ...onwardModels(to), ...piatsaModels(), ...walkoutModels(), ...petrolModels(), ...liftModels(), ...weddingModels(), palm: palmModel(hand) }, Math.round((LOOK.life.terraces ? 1500 : 1100) * this.k), g.vehicles.blobMat, g.city);
+    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(LOOK.life.xmas.nutcrackers.length && { nutcracker: nutcracker() }), ...(LOOK.life.shore && shoreModels()), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), ...binModels(), twist: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...bougatsaModels(), ...coffeeModels(), cigarbox: cigarbox(), ...onwardModels(to), ...piatsaModels(), ...walkoutModels(), ...petrolModels(), ...liftModels(), ...weddingModels(), brolly: brolly(), palm: palmModel(hand) }, Math.round((LOOK.life.terraces ? 1500 : 1100) * this.k), g.vehicles.blobMat, g.city);
     yield;
     this.puffs = new Puffs(g.scene, g.sky, 190);
     this.folk = new Folk(g.scene, g.people, this.k);
@@ -104,6 +105,7 @@ export class Street {
     this.minute = new Minute(this);
     this.lift = new Lift(this);
     this.weddings = new Weddings(this);
+    this.tourists = new Tourists(this);
     yield;
     if (LOOK.life.evzones) this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
     yield;
@@ -156,6 +158,7 @@ export class Street {
     this.minute.update(playing ? dt : 0);
     this.lift.update(playing ? dt : 0);
     this.weddings.update(playing ? dt : 0);
+    this.tourists.update(playing ? dt : 0);
     this.palms.update(playing ? dt : 0);
     this.omens.update(dt, playing);
     this.omens.trails.update(dt);

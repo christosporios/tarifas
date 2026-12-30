@@ -24,6 +24,7 @@ import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/so
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
 import { SAY as DOUBLE, VOICES as DRIVERS } from '../src/game/minute.js';
 import { SAY as HOIST, VOICES as MOVERS } from '../src/game/lift.js';
+import { SAY as GUIDED } from '../src/game/tourists.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
 import { ABROAD, REACT } from '../src/game/tales.js';
 import { REMARKS } from '../src/game/remarks.js';
@@ -105,6 +106,7 @@ export const rare = (city?: Id): Line[] => NAMES.flatMap((id) => [...new Set((ci
 export const SCENES: Line[] = [
   ...Object.values(DOUBLE).flat().map(([el]) => ({ ...greek(el, DRIVERS.flat()), aloud: '[shouting] ' + el })), // whoever has left a car in everybody's way, out of the door of a shop
   ...HOIST.map(([el]) => ({ ...greek(el, MOVERS), aloud: '[shouting] ' + el })), // whoever stands below when a sofa goes up to the fourth floor
+  ...Object.values(GUIDED).flat().map(([en]) => ({ ...english(en), aloud: '[shouting] ' + en })), // a guide in the middle of the road, to those who follow her umbrella
 ];
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
