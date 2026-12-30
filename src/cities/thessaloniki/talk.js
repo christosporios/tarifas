@@ -272,10 +272,10 @@ const posters = [
 const radio = [
   { name: 'ΕΡΤ3 95.8', fm: '95.8', url: 'https://radiostreaming.ert.gr/ert-958fm' },
   { name: 'ΕΡΤ3 102', fm: '102', url: 'https://radiostreaming.ert.gr/ert-102fm' },
-  { name: 'FM 100', fm: '100', url: 'https://live.fm100.gr/shoutcast/fm100' },
+  { name: 'FM 100', fm: '100', url: 'https://panel.gwebstream.com/stream/fm100skg/stream' },
   { name: 'COSMORADIO', fm: '95.1', url: 'https://eco.onestreaming.com:18812/stream' },
   { name: 'PLUS RADIO', fm: '102.6', url: 'https://eco.onestreaming.com:18814/stream' },
-  { name: 'ROCK RADIO', fm: '104.7', url: 'https://s9.yesstreaming.net:2199/proxy/anyhowmo/stream' },
+  { name: 'ROCK RADIO', fm: '104.7', url: 'https://solid1.streamupsolutions.com/proxy/yhxdauqu/stream' },
   { name: 'IMAGINE', fm: '89.7', url: 'https://imagine897.radioca.st/stream' },
   { name: 'LIBERO', fm: '107.4', url: 'https://radio.libero.fm:10750/live' },
   'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΚΑΣΕΤΑ',
