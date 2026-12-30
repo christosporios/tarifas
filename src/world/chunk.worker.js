@@ -296,7 +296,7 @@ export function* readBuildings(c) {
       }
       b.rings.push(ring);
     }
-    const sat = c.portraits?.[b.seed];
+    const [x0, z0] = b.rings[0][0], its = c.portraits?.[b.seed], sat = its && portrait.stands(its, c.ox + x0, c.oz + z0) ? its : undefined;
     [b.seen = 0, b.look = {}] = c.seen?.get(b.seed) || []; // by the number that the map gives: some change it below
     // what the map's tags say it is, where the map took it for flats
     const w = c.known?.find(([seed]) => seed === b.seed);

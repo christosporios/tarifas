@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { build as bundle } from 'esbuild';
 import * as athens from '../cities/athens/portraits/index.js';
 import { MOVED } from '../cities/athens/portraits/moved.js';
+import { houses } from '../../tools/more.mjs';
 import { nth } from './numbers.js';
-import { ashore, build, forced, glows, pose, sellers, tend, UNLIT, walls, write } from './portrait.js';
+import { ashore, build, forced, glows, pose, sellers, stands, tend, UNLIT, walls, write } from './portrait.js';
 import { listed } from './portraits/brought.js';
 import { inOrder } from './portraits/checks.js';
 import { measured } from './portraits/pieces.js';
@@ -21,6 +22,11 @@ test('the wall shader does as it is told where a portrait says what is in a bay'
 const house = (more = {}) => { const b = { seed: 1, rings: [] }; pose(b, { name: 'x', at: [0, 0], seed: 1, levels: 3, gf: 4, fh: 3, back: 0, first: 1, paint: 0xffffff, ring: [[0, 0, 1], [10, 0, 0], [10, 10, 0], [0, 10, 0]], frames: { N: { wall: 0 } }, storeys: { 0: [[10, 'flats']] }, plain: [], panes: [], boards: [], pictures: {}, ...more }, 0, 0); b.y = 0; return b; };
 /** What it has written on it: the arguments of every call of flat. */
 const written = (b) => { const out = []; write(b, (key, w, h, draw) => ({ key, w, h, draw }), (...a) => out.push(a)); return out; };
+
+test('of two houses with one number on a piece of the map only the one that was measured gets the portrait', async () => {
+  const p = (await athens.portraitsOf('-14_42'))[4321], twins = [...houses(fileURLToPath(new URL('../../public/south/c/-14_42.bin', import.meta.url)), -14, 42)].filter((h) => h.seed === 4321);
+  assert.deepEqual(twins.map((h) => stands(p, ...h.rings[0][0])).sort(), [false, true]);
+});
 
 test('a board without light is told apart from the signs that shine a little by themselves', () => {
   const b = house({ boards: [['N', 1, 3, 1, 2, 0.1, 'a'], ['N', 1, 3, 1, 2, 0.1, 'a', 0], ['N', 1, 3, 1, 2, 0.1, 'a', 0.4]], pictures: { a: [10, 10, () => {}] } });
