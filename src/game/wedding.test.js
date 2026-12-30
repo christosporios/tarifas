@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { names, unload } from '../../server/handover.ts';
-import { Flow } from './flow.js';
+import { BRIDE, Flow, GUESTS, weds } from './flow.js';
 import { Nav } from './nav.js';
 import { ready } from './ready.js';
 import { call } from './seldom.js';
-import { BRIDE, GUESTS, Wedding, weds } from './wedding.js';
+import { Wedding } from './wedding.js';
 import { pack, unpack } from './wire.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../../public/map/${f}.json`, import.meta.url), 'utf8')), nav = ready(new Nav().read(read('graph'), null).serve(read('stops')));

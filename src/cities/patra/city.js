@@ -23,6 +23,8 @@ export default {
   quarters,
   small: { x: -9500, z: -11000, size: 22000, picture: '/icons/patra.svg' },
   heart: { x: 100, z: 0, round: 1400 },
+  /** Its cemeteries, by the bus stops at their gates: where a funeral goes (src/game/hearse.js). In metres. */
+  cemeteries: [[1494, -1591], [1260, 811]],
   air: { city: 'Patras', meet: 'στην πλατεία Γεωργίου', names: ['Πλατεία Γεωργίου', 'Ψηλαλώνια', 'Κορίνθου', 'Αγίου Ανδρέα', 'Γούναρη', 'Ρίο', 'Κάστρο', 'Αγυιά'] },
   heard: ['Πλατεία Γεωργίου', 'Ψηλαλώνια', 'Κορίνθου', 'Αγίου Ανδρέα', 'Γούναρη', 'Γεροκωστοπούλου', 'Ρίο', 'Κάστρο', 'Αγυιά', 'Ζαρουχλέικα'],
   files: 'patra/',

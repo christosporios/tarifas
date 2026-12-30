@@ -2,7 +2,7 @@
 // Nobody is told when they hoot. Each page lets them, by the looks of the cars that it sees, and whoever drives behind them for long hears less and less of it.
 import * as THREE from 'three';
 import { SHAPES } from '../actors/vehicles.js';
-import { BRIDE, weds } from '../game/wedding.js';
+import { BRIDE, weds } from '../game/flow.js';
 import { Kit } from './kit.js';
 
 const FAR = 130, HEARD = 110; // metres

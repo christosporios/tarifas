@@ -5,7 +5,7 @@ import { test } from 'node:test';
 globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { Weddings, weddingModels } = await import('./wedding.js'), { SHAPES } = await import('../actors/vehicles.js'), { BRIDE } = await import('../game/wedding.js');
+const { Weddings, weddingModels } = await import('./wedding.js'), { SHAPES } = await import('../actors/vehicles.js'), { BRIDE } = await import('../game/flow.js');
 
 function street(n = 5) {
   const cars = Array.from({ length: n }, (_, k) => ({ look: BRIDE + k, x: -k * 9, z: 0, h: 0, v: 5 })), put = new Set(), tones = [], where = new Map(), sound = { exterior: {}, tone: (...a) => tones.push(a) };

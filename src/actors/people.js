@@ -35,8 +35,8 @@ const PARTS = `#include <common>
       mat2 rot2(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
       vec3 dye(float f){ vec3 c = mod(floor(f / vec3(65536., 256., 1.)), 256.) / 255.; return c * c; }`;
 const POSED = `
-      float isWoman = step(iKind.x, .94), carry = mod(iKind.w, 4.), bond = slot > .5 && slot < 1.5 && limb < 2.5 && iKind.z > .5 ? 0. : woman.w; // a jacket goes along with the legs, unless there is a skirt under it
-      vec3 objectNormal = normal, stood = position + woman.xyz * isWoman + fat.xyz * (pow(abs(mix((iKind.x - .98) / .12, (iKind.x - .86) / .05, isWoman)), 2.) * .8 - .1), q = stood;
+      float isWoman = step(iKind.x, .94), heavy = pow(abs(mix((iKind.x - .98) / .12, (iKind.x - .86) / .05, isWoman)), 2.), carry = mod(iKind.w, 4.), bond = slot > .5 && slot < 1.5 && limb < 2.5 && iKind.z > .5 ? 0. : woman.w; // a jacket goes along with the legs, unless there is a skirt under it
+      vec3 objectNormal = normal, stood = position + woman.xyz * isWoman + fat.xyz * (heavy * .8 - .1), q = stood;
       bool gone = (slot > 6.5 && slot < 7.5 && iKind.y < .5) || (slot > 7.5 && slot < 8.5 && iKind.z < .5) || (slot > 8.5 && slot < 9.5 && abs(carry - 1.) > .5) || (slot > 10.5 && slot < 11.5 && abs(carry - 2.) > .5);
       if (slot > 1.5 && slot < 2.5 && iKind.z > .5) q.xz = mix(q.xz, vec2(0., .09 * sign(q.z)), (iKind.z > 1.5 ? .36 * smoothstep(.4, .55, q.y) : .26) * smoothstep(1., .85, q.y)); // tights under a skirt, and nothing thick under a coat
       if (iKind.w > 15.5 && slot > 1.5 && slot < 2.5) { float low = smoothstep(.16, .08, q.y); q.y -= .035 * low, q.z = mix(q.z, sign(q.z) * .09, .22 * smoothstep(.20, .13, q.y)); } // the legs of the boots reach down into the shoes
@@ -61,6 +61,15 @@ const POSED = `
         q.xy = rot2(bend * elbow) * (q.xy - vec2(0., 1.11)) + vec2(0., 1.11);
         q.xy = rot2(a * bond) * (q.xy - vec2(0., 1.38)) + vec2(0., 1.38);
         objectNormal.xy = rot2(a * bond + bend * elbow) * objectNormal.xy;
+        if (right && iPose.z < 0.) { // the sign of the cross, and how much of it is done: how far the arm is raised, the elbow bent, and the whole of it turned inwards, at the brow, the belly, the right shoulder and the left one. Whoever is heavier has to reach around more, or the hand is inside the jacket
+          float u = -iPose.z, big = min(heavy, 1.); vec3 k = mix(vec3(0., .12, 0.), vec3(1.27, 1.69, .81) + big * vec3(.07, .02, .05), smoothstep(0., .2, u));
+          k = mix(k, vec3(-.32, 1.68, .53) + big * vec3(.43, -.31, -.25), smoothstep(.27, .42, u)), k = mix(k, vec3(-.11, 2.47, .09) + big * vec3(.41, -.18, -.06), smoothstep(.48, .61, u));
+          k = mix(k, vec3(.51, 1.72, .98) + big * vec3(.27, -.22, -.11), smoothstep(.65, .77, u)), k = mix(k, vec3(0., .12, 0.), smoothstep(.83, 1., u)) * bond;
+          float low = smoothstep(1.16, 1.06, position.y), turn = k.x + k.y * low;
+          q = stood, q.xy = rot2(k.y * low) * (q.xy - vec2(0., 1.11)) + vec2(0., 1.11), q.xy = rot2(k.x) * (q.xy - vec2(0., 1.38)) + vec2(0., 1.38);
+          q.xz = rot2(-k.z) * (q.xz - vec2(0., .18)) + vec2(0., .18), q.x += .07 * low * bond * smoothstep(.27, .42, u) * smoothstep(1., .83, u); // below the brow the forearm is a little further out, or the sleeve sinks into the jacket
+          objectNormal = normal, objectNormal.xy = rot2(turn) * objectNormal.xy, objectNormal.xz = rot2(-k.z) * objectNormal.xz;
+        }
         if (right && iPose.z > .01) {
           float w = iPose.z * (2.45 + .28 * sin(uTime * 7.)) * bond;
           vec2 r = rot2(w) * vec2(1.4 - stood.y, stood.z - .18);
@@ -392,6 +401,7 @@ export class People {
         W.splice(i, 1);
         continue;
       }
+      if (p.still) { walk(p, dt), (p.on = false); continue; } // something holds them: src/street/hearse.js
       const v = p.v * (rain > 0.3 && !p.brolly ? 1.9 : 1) * p.slow;
       let tx, tz, fx, fz, going = 1, slow = 1;
       if (p.mode === 'cross') {

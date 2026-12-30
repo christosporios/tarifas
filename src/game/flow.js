@@ -158,7 +158,9 @@ const CORNER = 200, AROUND = [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]]; // 
 const FAST = 6, RIM = 372, STEP = 10; // metres a second from which on the street ahead is filled before one gets there, as far as that, looked at in bits of so many metres
 const CLOSE = 45, FARTHER = 120; // metres: beyond that nobody sees whether somebody moves ten times a second or five, or whether it is only every fourth time, which is how often the page hears of them
 const TURN = 0.5; // seconds: whoever is next at a junction and has not said so for longer has gone. Longer than from one turn of a far one to the next
-export const BLACK = 1001, POLICE = 1002; // looks besides the thousand ordinary ones. None of them is a taxi: every one in town is driven by a player
+export const BLACK = 1001, POLICE = 1002, BRIDE = 1003, GUESTS = 5, HEARSE = 1009, MOURNERS = 4; // looks besides the thousand ordinary ones. None of them is a taxi: every one in town is driven by a player
+/** Whoever goes to a wedding, and to a funeral: the first car and those that follow it. A look has ten bits on its way to a page (wire.js). */
+export const weds = (look) => look >= BRIDE && look <= BRIDE + GUESTS, mourns = (look) => look >= HEARSE && look <= HEARSE + MOURNERS;
 // Kinds. 0 to 2 are the cars of actors/vehicles.js. TRUCK is the scrap collector's, VAN brings parcels, LORRY has a box behind the cab, REFUSE empties the bins: see `Rubbish` in errands.js.
 export const MOTO = 3, TRUCK = 4, VAN = 5, LORRY = 6, REFUSE = 7, BUS = 8, TROLLEY = 9, COACH = 10;
 export { LENS };
@@ -1745,6 +1747,8 @@ export class Flow {
     };
     return this.around(c.x, c.z).every(clear) && this.cabs.every(clear);
   }
+  /** Is there a funeral here? Then nobody honks. */
+  solemn(c) { return mourns(c.look) || this.around(c.x, c.z).some((o) => mourns(o.look)); }
   /** A driver honks: whoever stands at the kerb in front of them hears it. */
   honk(o) {
     const cs = Math.cos(o.h), sn = Math.sin(o.h);
@@ -2117,7 +2121,7 @@ export class Flow {
       }
     } else c.wait = 0;
     // no room to go round for so long: honk until it goes
-    if (mine && cab.halt && !long(cab.kind) && mine.gap < 8 && c.stuck > 20 && (c.temper -= dt) < 0) (c.temper = 1.6 + Math.random()), this.onHonk?.(c), this.hears(cab);
+    if (mine && cab.halt && !long(cab.kind) && mine.gap < 8 && c.stuck > 20 && (c.temper -= dt) < 0) (c.temper = 1.6 + Math.random()), this.solemn(c) || this.onHonk?.(c), this.hears(cab);
     if (c.quay && !c.halt) wish = Math.min(wish, this.nears(c, P));
     if (c.halt) {
       const to = c.spot - c.s, bins = c.kind === REFUSE, bus = long(c.kind) || bins;
@@ -2175,7 +2179,7 @@ export class Flow {
     if (c.balk && waited > c.enough) this.rethink(c), (c.enough = waited + ENOUGH);
     else if (!c.stood) c.enough = ENOUGH + (c.n % 10);
     c.balk = null;
-    if (mine && mine.gap < 6 && c.stuck > 4 && !c.honked && Math.random() < dt * 0.35) (c.honked = true), this.onHonk?.(c);
+    if (mine && mine.gap < 6 && c.stuck > 4 && !c.honked && Math.random() < dt * 0.35) (c.honked = true), this.solemn(c) || this.onHonk?.(c);
     if (c.v > 2) c.honked = false;
 
     // slow car ahead: try the next lane

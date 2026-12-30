@@ -21,6 +21,8 @@ export default {
   quarters,
   small: { x: -11325, z: -8235, size: 25200, picture: '/icons/thessaloniki.svg' },
   heart: { x: 300, z: -500, round: 2000 },
+  /** Its cemeteries, by the bus stops at their gates: where a funeral goes (src/game/hearse.js). In metres. */
+  cemeteries: [[1970, 6166], [3626, 5702], [4632, 3646], [4064, -3669]],
   air: { city: 'Thessaloniki', meet: 'στην Καμάρα', names: ['Εγνατία', 'Τσιμισκή', 'Καμάρα', 'Αριστοτέλους', 'Λευκός Πύργος', 'Τούμπα', 'Καλαμαριά', 'Λαδάδικα'] },
   heard: ['Εγνατία', 'Τσιμισκή', 'Νίκης', 'Καμάρα', 'Αριστοτέλους', 'Λευκός Πύργος', 'Ροτόντα', 'Άνω Πόλη', 'Τούμπα', 'Καλαμαριά', 'Λαδάδικα'],
   files: 'thessaloniki/',

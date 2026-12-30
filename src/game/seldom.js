@@ -1,10 +1,11 @@
 // How seldom the odd scenes of the street are: all of them share one budget, so that a driver meets one or two in an hour, whichever they are, and each stays a surprise.
 // The city server reads this as well.
 
-/** How often a driver meets each of them in a real hour at the wheel. Together 1.3: whoever adds one takes it from the others. */
+/** How often a driver meets each of them in a real hour at the wheel. Together 1.45: whoever adds one takes it from the others. */
 export const SELDOM = {
   witnesses: 0.2, laterna: 0.2, chair: 0.2,
   minute: 0.2, lift: 0.2, tourists: 0.15, wedding: 0.15,
+  hearse: 0.15,
 };
 
 const asked = () => {

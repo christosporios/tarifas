@@ -1,6 +1,6 @@
 // The glow of hazard lights, of the blue ones on a police car, and of the red ones at the back of everybody. The lamps themselves are a few centimetres large, and somebody who stands at the kerb has to be understood from down the street.
 import * as THREE from 'three';
-import { MOTO, VAN } from '../game/flow.js';
+import { HEARSE, MOTO, VAN } from '../game/flow.js';
 
 const MOST = 24; // cars at once. Those of the traffic are 250 metres apart from each other, but drivers put theirs on where they like
 const TAILS = 160, ALL = MOST * 4 + TAILS; // red lamps at once, and all of them together
@@ -10,7 +10,7 @@ const BLUE = [[0, 0.1], [0.15, 0.25], [0.5, 0.6], [0.65, 0.75]]; // when they fl
 const _p = new THREE.Vector3();
 
 /** Where the red lamps are on a shape that does not say (models.js): how far back, how high, and how far to the side, 0 for the one of a motorbike. */
-const usual = (c) => [0.05 - c.len / 2, c.kind === MOTO ? 0.78 : c.kind < 2 ? 0.81 : c.kind === VAN ? 1.05 : 0.95, c.kind === MOTO ? 0 : c.hw * 0.84];
+const usual = (c) => [0.05 - c.len / 2, c.kind === MOTO ? 0.78 : c.kind < 2 || c.look === HEARSE ? 0.81 : c.kind === VAN ? 1.05 : 0.95, c.kind === MOTO ? 0 : c.hw * 0.84];
 
 export class Hazards {
   constructor(scene) {
@@ -46,7 +46,7 @@ export class Hazards {
   /** One car whose lamps are lit just now, and where it stands. */
   add(c, matrix) {
     if (this.n + 4 > ALL) return;
-    const low = c.kind < 2; // a saloon or a small car: round at the corners, with the front lamps under the bonnet
+    const low = c.kind < 2 || c.look === HEARSE; // a saloon or a small car: round at the corners, with the front lamps under the bonnet
     for (const end of [-1, 1]) for (const side of [-1, 1]) {
       _p.set(end * (c.len / 2 - (low ? 0.16 : 0)), end > 0 ? (low ? 0.65 : 0.8) : c.kind === VAN ? 1.55 : low ? 0.81 : 0.9, side * c.hw * 0.87).applyMatrix4(matrix);
       this.at.setXYZW(this.n++, _p.x, _p.y, _p.z, 1);

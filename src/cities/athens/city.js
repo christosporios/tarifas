@@ -34,6 +34,8 @@ export default {
   /** The square that its small map shows (public/icons, made by tools/small-map.mjs), and the middle of the city as somebody means it who says «the centre», with how far it goes to each side. In metres. */
   small: { x: -13950, z: -7300, size: 22600, picture: '/icons/south.svg' },
   heart: { x: 250, z: -900, round: 2400 },
+  /** Its cemeteries, by the bus stops at their gates: where a funeral goes (src/game/hearse.js). In metres. */
+  cemeteries: [[566, 1427], [3631, 1186], [4135, 518], [3113, 1998], [-1640, 5062], [-1790, 4800], [-504, 4012], [1759, 8755], [2188, 10095], [-3487, -5367], [-5951, 26], [-8426, -684], [-9650, 2422]],
   /** What its drivers name on their wireless, for whoever writes it down and whoever judges it (lib/talk/referee.ts): the city, where to meet, and streets and squares. */
   air: { city: 'Athens', meet: 'στο Σύνταγμα', names: ['Σύνταγμα', 'Ομόνοια', 'Συγγρού', 'Κηφισίας', 'Πανεπιστημίου', 'Κολωνάκι', 'Ακρόπολη'] },
   /** And what they name to a passenger, for whoever writes that down (src/game/scribe.js). */
