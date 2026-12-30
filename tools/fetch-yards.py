@@ -7,7 +7,7 @@ import shapely.wkb
 from overture import rows
 
 CITY = os.environ.get('CITY_ID') or 'athens'
-AREA = dict(athens=(23.683, 37.945, 23.796, 38.037), thessaloniki=(22.878, 40.508, 23.042, 40.694), patra=(21.697, 38.200, 21.808, 38.340), larissa=(22.3685, 39.5925, 22.4585, 39.6801))[CITY] # all of public/map
+AREA = dict(athens=(23.683, 37.945, 23.796, 38.037), thessaloniki=(22.878, 40.508, 23.042, 40.694), patra=(21.697, 38.200, 21.808, 38.340), larissa=(22.3685, 39.5925, 22.4585, 39.6801), katerini=(22.4706, 40.2285, 22.6117, 40.3028))[CITY] # all of public/map
 OUT = Path(__file__).parent.parent / 'data/raw' / ('' if CITY == 'athens' else CITY) / 'yards.json'
 COLUMNS = ['id', 'geometry', 'subtype', 'class', 'names', 'source_tags']
 

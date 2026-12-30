@@ -93,7 +93,9 @@ drawn = features.rasterize([({'type': 'Polygon', 'coordinates': [h[0].tolist()]}
 built = nd.gaussian_filter(drawn.reshape(D.shape[0], FINE, D.shape[1], FINE).mean((1, 3)), 0.9) # metres that houses add, on average over a pixel
 sea = D <= 0.01
 rough = lambda q: q - nd.gaussian_filter(q, 7)
-dense = (nd.gaussian_filter(built, 7) > 5) & ~sea
+packed = np.where(sea, 0, nd.gaussian_filter(built, 7))
+dense = packed > 5
+if not dense.any(): dense = packed > packed.max() * 0.6 # a low town such as Katerini has no quarter like that: then what is densest there
 share = (rough(built)[dense] * rough(D)[dense]).sum() / (rough(built)[dense] ** 2).sum()
 bare = D - share * built
 trust = np.where(sea, 0, 1 / (1 + (0.45 * built) ** 2)) # a square or a wide street is worth more than a block of flats

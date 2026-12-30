@@ -8,7 +8,7 @@ import { CITY } from '#here';
 import * as G from '../geo.mjs';
 
 /** The town that the middle of the map is in, if it leaves what was read: the smaller way round is the wrong one there. */
-const HOME = { patra: 'Δήμος Πατρέων' }[CITY.id];
+const HOME = { patra: 'Δήμος Πατρέων', katerini: 'Δήμος Κατερίνης' }[CITY.id];
 const OUT = path.resolve('data/raw', CITY.files), MARGIN = 400, ROOM = 9000; // metres beyond the map: what is in the files, and what is read for the sake of whatever reaches in
 const { x0, z0, nx, nz } = G.WHOLE, sides = (m) => [x0 - m, z0 - m, x0 + (nx - 1) * G.CELL + m, z0 + (nz - 1) * G.CELL + m];
 const degrees = ([a, b, c, d]) => ({ w: G.toLon(a), n: G.toLat(b), e: G.toLon(c), s: G.toLat(d) }), inside = (b) => (p) => p.lat >= b.s && p.lat <= b.n && p.lon >= b.w && p.lon <= b.e;

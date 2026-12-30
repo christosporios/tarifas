@@ -1,0 +1,21 @@
+// Written by tools/fuel.mjs. Petrol stations: x and z of the middle of the pumps, which way the street goes there in thousandths (the kerb is 6 m to the left of that), and how long and deep the plot is, in metres. A 1 behind that: on the pavement before a house, the kerb is 0.95 m away and the wall as far from it as the plot is deep.
+export const FUEL = [
+  [-1700.3, -145.4, -408, 19, 10.5],
+  [-79.3, 1175.1, -207, 22, 16],
+  [1468.7, 1630, 1033, 26, 10.5],
+  [-793.5, -248.5, 1599, 26, 16],
+  [-1416, -166.7, 823, 26, 16],
+  [-304, -1307.5, 3005, 19, 10.5],
+  [-959.6, 377.4, -2480, 26, 10.5],
+  [-687.2, -956.2, -1204, 19, 10.5],
+  [-387.3, -854.3, -2136, 26, 16],
+  [-241.6, -694.1, 907, 26, 10.5],
+  [470.3, -536.2, -1022, 19, 16],
+  [2551.7, -190.1, -580, 26, 16],
+  [690.3, -933.8, -1187, 10, 5.4, 1],
+  [540.5, -654.5, -1034, 10, 5.2, 1],
+  [-518.7, -363.8, 378, 10, 7.4, 1],
+  [984.6, 364.7, -1256, 10, 6.3, 1],
+  [921.4, 296.4, 2287, 10, 5.6, 1],
+  [1598.5, 139.3, 2914, 10, 3.6, 1],
+];

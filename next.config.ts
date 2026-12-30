@@ -5,7 +5,7 @@ import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { SIGNS } from './src/cities/signs.js';
 import { ALWAYS, group, MARKED } from './src/version.js';
 
-const TOWNS = ['thessaloniki/map', 'thessaloniki/pieces', 'patra/map', 'patra/pieces', 'larissa/map', 'larissa/pieces'].filter((f) => existsSync(`${import.meta.dirname}/public/${f.split('/')[0]}/map/graph.json`)); // the other cities, once their map is there
+const TOWNS = ['thessaloniki/map', 'thessaloniki/pieces', 'patra/map', 'patra/pieces', 'larissa/map', 'larissa/pieces', 'katerini/map', 'katerini/pieces'].filter((f) => existsSync(`${import.meta.dirname}/public/${f.split('/')[0]}/map/graph.json`)); // the other cities, once their map is there
 const FOLDERS = ['map', 'levels', 'south', 'dytika', 'pieces', 'photo', 'voices', 'cars', ...TOWNS], PACKED = ['map', 'levels', 'south', 'dytika', 'pieces', 'cars', ...TOWNS]; // these as tools/pack.mjs has compressed them, where it has been
 /** By group (src/version.js), what changes whenever anything in that group does. */
 function versions(folder: string) {

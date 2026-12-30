@@ -12,6 +12,7 @@ LAT0, LON0, SHEETS = dict(
     thessaloniki=(40.6325, 22.9407, ((-5250, -6750, 8500, 13750),)),
     patra=(38.24625, 21.73508, ((-3250, -10250, 6250, 5000),)),
     larissa=(39.6385, 22.4165, ((-4000, -4500, 3500, 5000),)),
+    katerini=(40.2713, 22.5088, ((-3250, -3500, 8750, 4750),)),
 )[CITY]
 CORNER = dict(athens=(-5750, -1750, -4500, 750)).get(CITY) # what was added to the centre later (tools/west.mjs): it came with its houses
 FIRST = (-1, -2, -2, -3, -3, -4, -4, -5, -5, -5) # but not all of it is drawn: ROWS in tools/west.mjs
