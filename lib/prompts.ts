@@ -99,6 +99,10 @@ export const newer = (id: Id): Line[] => {
 /** What the rare passengers say. The game brings all of it, so it is not among what `voiced` records with the players' credits. Without a city: in all whose words are final. */
 export const rare = (city?: Id): Line[] => NAMES.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => greek(el, [id])));
 
+/** What is said in the rare scenes of the street (src/game/seldom.js), in every city. The game brings the recordings, tools/said.ts scenes, so it is not among what `voiced` records either. */
+export const SCENES: Line[] = [
+];
+
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
 async function on(cities: Id[]) {
   const list = await (await db()).select().from(prompts).where(and(eq(prompts.status, 'on'), ne(prompts.source, 'news'), or(isNull(prompts.city), inArray(prompts.city, cities))));
@@ -106,7 +110,7 @@ async function on(cities: Id[]) {
 }
 /** The same for the game in one city, the way src/game/tales.js writes them. say: the recordings that the game did not come with. */
 export async function playing(city: Id = FIRST) {
-  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...rare(city)], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
+  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...rare(city), ...SCENES], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
   const as = (f: (p: (typeof list)[number]) => boolean) => list.flatMap((p, i) => (!f(p) ? [] : [{
     id: p.id, el: p.el, en: p.en, ...(p.startEl && { go: [p.startEl, p.startEn] }), ...(p.moment !== 'any' && { when: p.moment }), ...(p.old && { old: true }), ...(Object.keys(said[i]).length && { say: said[i] }),
   }]));
