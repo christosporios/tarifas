@@ -57,6 +57,10 @@ function Heeded({ h, now }: { h: Heed; now: number }) {
     return line('', '/admin/system', 'Σύστημα', 'Ο διακομιστής θέλει μια ματιά:', `${says.join(', ')}.`);
   }
   if (h.what === 'queue') return line('', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: η ουρά είναι πάνω από ${QUEUE} ${h.since ? `εδώ και ${long((now - h.since) / 1000)}` : 'εδώ και πάνω από μία μέρα'}.`, `Τώρα περιμένουν ${n1(h.waiting)}, με ${n1(h.licences)} άδειες συνολικά.`);
+  if (h.what === 'jam') {
+    const [j, ...more] = h.jams, taxis = [...new Set(h.jams.flatMap((o) => o.taxis))];
+    return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: ${j.street || 'ένας δρόμος'}, μποτιλιάρισμα εδώ και ${long((now - j.since) / 1000)}.`, `Στέκονται ${n1(j.cars)} αυτοκίνητα${more.length ? `, και άλλα σε ${more.length === 1 ? 'ένα σημείο' : `${more.length} σημεία`}: ${more.map((o) => o.street).filter(Boolean).join(', ')}` : ''}.${taxis.length ? ` Κολλημένα ταξί: ${taxis.join(', ')}.` : ''}`);
+  }
   return line('info', '/admin/wireless/strikes', 'Ασύρματος', `${n1(h.strikes)} προειδοποιήσεις στον ασύρματο μέσα σε ${long(Math.max(60, (h.to - h.from) / 1000))},`, `σε ${h.drivers === 1 ? 'έναν οδηγό' : `${n1(h.drivers)} οδηγούς`}, ως τις ${clock(h.to)}.`);
 }
 

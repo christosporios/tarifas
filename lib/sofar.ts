@@ -1,6 +1,7 @@
 // Today so far beside yesterday up to the same time of day, and what happened last: the first page of /admin. Days are Athens days.
 import { sql } from 'drizzle-orm';
 import { FIRST } from '../src/cities/signs.js';
+import type { Jam } from '../server/jam';
 import { type Ails, ails, copied, lately, look } from './box';
 import type { Handover, Id } from './city';
 import { type Left, left, short } from './credits';
@@ -82,8 +83,8 @@ export async function latest(run: { city: string; now: { handover?: Handover | n
   return [...buys, ...strikes, ...tales, ...news, ...queues.flat(), ...versions].sort((a, b) => b.at - a.at);
 }
 
-/** What somebody should look at now: an account for the AI that is empty, the voices running out, the machine short of something, a city server that does not answer though players may drive there, a queue over QUEUE and since when (null: for longer than a day), a quarrel on the wireless in the last hour, payments that are closed. */
-export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine' } & Ails) | { what: 'city'; city: Id } | { what: 'queue'; city: Id; waiting: number; licences: number; since: number | null } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | ({ what: 'spent' } & Spent);
+/** What somebody should look at now: an account for the AI that is empty, the voices running out, the machine short of something, a city server that does not answer though players may drive there, a queue over QUEUE and since when (null: for longer than a day), a quarrel on the wireless in the last hour, payments that are closed, and streets in which the cars have stood still for five minutes or more. */
+export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine' } & Ails) | { what: 'city'; city: Id } | { what: 'queue'; city: Id; waiting: number; licences: number; since: number | null } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | ({ what: 'spent' } & Spent);
 export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
   const [b, last, copy, credits, row, empty] = await Promise.all([look(), lately(), copied(), left(), quarrel(1), spent()]), wrong = ails(b, last, copy), long = list.filter((t) => t.now && t.now.waiting > QUEUE);
   const since = await Promise.all(long.map(async (t) => (await rows<{ at: number | null }>(sql`select (extract(epoch from max(at)) * 1000 + 60000)::float8 as at from ${about('crowd', t.id)} where at > now() - interval '1 day' and waiting <= ${QUEUE}`))[0]?.at ?? null));
@@ -94,6 +95,7 @@ export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
     ...list.filter((t) => !t.now && t.doors !== 'off').map((t) => ({ what: 'city' as const, city: t.id })),
     ...(Object.keys(wrong).length ? [{ what: 'machine' as const, ...wrong }] : []),
     ...long.map((t, i) => ({ what: 'queue' as const, city: t.id, waiting: t.now!.waiting, licences: t.now!.licences, since: since[i] })),
+    ...list.flatMap((t) => (t.now?.jams?.length ? [{ what: 'jam' as const, city: t.id, jams: t.now.jams }] : [])),
     ...(row ? [{ what: 'quarrel' as const, ...row }] : []),
   ];
 }

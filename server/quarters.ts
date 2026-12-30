@@ -11,13 +11,13 @@ import { LENS } from '../src/game/flow.js';
 import type { Nav } from '../src/game/nav.js';
 import type { Fault, Step } from './city';
 import { began, spent, took } from './parts';
-import { answers, type Asks, type Call, type Done, look, type Order, Quarter, type Saved, Sheet, strip, aims } from './quarter';
+import { answers, type Asks, type Call, type Done, look, wayOf, type Order, Quarter, type Saved, Sheet, strip, aims } from './quarter';
 import { type Car, closed, crossing, type Driver, type Ear, Numbers, standing, type Streets, Telling, there, thinner, touches } from './traffic';
 
 const ROOM = 0.82; // what FULL in server/traffic.ts means for a step from its beginning to when the next one can begin: 95 ms, a little less than a beat
 const MOVE = 3, EVEN = 0.06; // metres that a border moves in one step, and how much of their work together may be the difference between two neighbours
 type Page = Ear & { here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
-type Seen = Car & { turn: number };
+type Seen = Car & { turn: number; way: number };
 /** Somebody who looks after a quarter. busy: what share of the time they have worked since that was last asked. */
 export type Crew = { ask<W extends keyof Asks>(what: W, arg: Asks[W][0]): Promise<Asks[W][1]>; busy(): number; end(): void };
 
@@ -70,7 +70,7 @@ export class Quarters {
   private work: number[];
   private minute = { steps: 0, spent: 0, cars: 0, each: 0, own: 0, pace: 0, paces: 0 };
   private began = 0; // when the last step did, by this machine's clock
-  constructor(private nav: Nav, private crews: Crew[], private sheets: Sheet[], private say: (id: string, m: object) => void = () => {}) {
+  constructor(readonly nav: Nav, private crews: Crew[], private sheets: Sheet[], private say: (id: string, m: object) => void = () => {}) {
     (this.come = crews.map(() => [])), (this.work = crews.map(() => 0));
   }
 
@@ -114,7 +114,7 @@ export class Quarters {
     for (const sheet of sheets) sheet.read(beat, (a, o) => {
       let c = seen.get(a[o]);
       if (!c) seen.set(a[o], (c = { id: undefined, n: a[o], beat: 0, x: 0, z: 0, h: 0, v: 0, kind: a[o + 5], look: 0, deck: 0, brake: 0, blink: 0, honk: 0, len: LENS[a[o + 5]], hw: 0, struck: 0, turn: 0 } as unknown as Seen));
-      (c.turn = beat), look(c, a, o), cars.push(c);
+      (c.turn = beat), (c.way = wayOf(a, o)), look(c, a, o), cars.push(c);
     });
     for (const [n, c] of seen) if (c.turn !== beat) seen.delete(n);
     ids.give(cars);
@@ -170,6 +170,10 @@ export class Quarters {
   }
   standing(x: number, z: number) {
     return standing(this.cars, x, z);
+  }
+  /** As in server/traffic.ts. */
+  *streetsOf(): Iterable<[Car, number]> {
+    for (const c of this.cars as Seen[]) if (c.way !== undefined) yield [c, c.way]; // of those that the city before left behind only once they have driven here
   }
   get state() {
     return { cars: this.cars.length, thin: this.thin };

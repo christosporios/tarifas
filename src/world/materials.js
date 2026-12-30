@@ -13,6 +13,7 @@ import { layer } from './grounds.js';
 import { loadPhotos, photographed, streetSheet, leafPhotos, FACED, GROUND_SIZE, WALL_SIZE } from './photo.js';
 import { LEVEL, LEVELS, LIGHT, SMALL } from '../level.js';
 import { ambient, AMBIENT_GLSL } from './ambient.js';
+import { settle, snow } from './snow.js';
 import { roads, ROAD_GLSL } from './roads.js';
 import { SHELTERS, STEP } from './posters.js';
 import { FRONTS, HOMELY, OLD, PIC } from './quarters.js';
@@ -233,6 +234,7 @@ export async function makeMaterials(csm) {
           }
           #endif`);
       }
+      if (snow.on) settle(name, shader);
       if (MANY) finer(shader);
     };
     material.customProgramCacheKey = () => name;

@@ -5,6 +5,7 @@ import * as squares from './squares.js';
 import { MARCHES, MARKETS } from './closed.js';
 import { RAILS } from './dividers.js';
 import { GREENS } from './greens-map.js';
+import { POSTS } from './lanes-map.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
@@ -16,6 +17,8 @@ export default {
   gone: { '16_17': [[24118, 0]] }, known: {}, // the lifts of the car park under Πλατεία Μπλάνα, one storey high, which the map takes for a block of flats: they are in squares-plan.js
   rim: {}, seen: {},
   levels: '',
+  /** The lights of junctions with greens of their own (tools/lanes.mjs), in place of those in the pieces of the map. */
+  posts: POSTS,
   shut: [...MARKETS, ...MARCHES],
   quarters: false, trades: TRADES, local: LOCAL,
   says: { 'Αθήνα · Μύκονος': 'Λάρισα · Αγιόκαμπος', 'Acropolis view, almost': 'Olympus view, almost', 'Πειραιάς · Λονδίνο': 'Λάρισα · Λονδίνο' },

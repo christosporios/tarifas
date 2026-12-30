@@ -6,7 +6,7 @@ globalThis.matchMedia ??= () => ({ matches: false }); // what touch.js asks of a
 globalThis.location ??= { search: '?q=light' };
 globalThis.devicePixelRatio ??= 1;
 globalThis.document ??= { body: { classList: { add() {}, contains: () => false } }, createElement: () => ({ getContext: () => null, style: {} }), addEventListener() {} };
-const { Overview, waiting } = await import('./overview.js'), { PaperMap } = await import('./hud.js');
+const { Overview, aside, waiting } = await import('./overview.js'), { PaperMap } = await import('./hud.js');
 
 const W = 800, H = 600;
 /** A map of 800 by 600 pixels, one to a metre, with these cabs on it. */
@@ -98,4 +98,13 @@ test('a taxi rank says who waits there', () => {
   m.hear({ now: 0, taxis: [], ranks: [{ key: 'a', cabs: [4], folk: 0 }] });
   assert.equal(m.queues.length, 1);
   m.hear({ now: 0, taxis: [] }), assert.deepEqual(m.queues, [], 'a city server that does not know them yet');
+});
+test('a jam is picked where it stands, and a cab that is caught in it before it', () => {
+  const m = map(['a', 100, 100]);
+  m.traffic = { jams: [{ id: 4, x: 104, z: 100 }, { id: 5, x: -200, z: 0 }] };
+  assert.deepEqual([press(m, -200, 0), press(m, 101, 100)], [{ jam: 5 }, { taxi: 'a' }]);
+});
+test('a slow street is drawn on the side on which they drive', () => {
+  assert.deepEqual(aside([[0, 0], [10, 0]], 2), [[0, 2], [10, 2]]); // to the east: the south is on the right
+  assert.deepEqual(aside([[10, 0], [0, 0]], 2).map((p) => p.map((v) => v + 0)), [[10, -2], [0, -2]]);
 });

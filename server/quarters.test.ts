@@ -67,6 +67,27 @@ test('three quarters: every car is there once, goes over the borders without a j
   for (const [i, p] of pages.entries()) assert.ok([...p.cars.values()].filter((c) => Math.hypot(c.x - town[i].x, c.z - town[i].z) < 250).length > 15);
 });
 
+test('a quarter tidies its cars, and nobody notices: each is there as before, where it was, and none leaves the street for it', { timeout: 180_000 }, async () => {
+  const { s, all, go, cars, pages } = city(3, town), state = () => new Map(cars().map(({ n, x, z, v, kind, halt, stuck, clear, at, end }) => [n, { x, z, v, kind, halt, stuck, clear, at, end }]));
+  await go(20);
+  for (let k = 0; k < 5; k++) {
+    const was = state(), sheets = (s as any).sheets.map((q: any) => { const l: number[] = []; q.read((s as any).beat, (a: Float64Array, o: number) => l.push(...a.slice(o, o + 27))); return l; }), trails = all.map((q) => [...q.pages].map(([id, p]: any) => [id, p.trail.taken.length, p.trail.tails.size, p.round.wait, !!p.round.truck])), told = pages.map((p) => p.cars.size), { born, many, beat } = all[1].flow as any;
+    for (const q of all) q.tidy();
+    const is = state();
+    assert.equal(is.size, was.size, 'one has got lost');
+    for (const [n, c] of is) {
+      const o = was.get(n)!, { x, z, ...rest } = c, { x: a, z: b, ...before } = o;
+      assert.ok(Math.hypot(x - a, z - b) < 0.05, `it has moved by ${Math.hypot(x - a, z - b)}`), assert.deepEqual(rest, before);
+    }
+    assert.deepEqual(all.map((q) => [...q.pages].map(([id, p]: any) => [id, p.trail.taken.length, p.trail.tails.size, p.round.wait, !!p.round.truck])), trails);
+    assert.deepEqual((s as any).sheets.map((q: any) => { const l: number[] = []; q.read((s as any).beat, (a: Float64Array, o: number) => l.push(...a.slice(o, o + 27))); return l; }), sheets, 'the others may be reading it');
+    assert.deepEqual([(all[1].flow as any).born, (all[1].flow as any).many, (all[1].flow as any).beat], [born, many, beat]);
+    await go(0.1);
+    pages.forEach((p, i) => assert.ok(p.cars.size > told[i] * 0.8, 'a page has to hear of all of them again'));
+    await go(3);
+  }
+});
+
 test('the border moves to whoever has less to do, and takes the cars along', async () => {
   const { s, all, go } = city(2, town), [z] = [s.borders];
   assert.deepEqual(z, []);

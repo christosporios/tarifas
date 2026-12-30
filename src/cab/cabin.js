@@ -14,6 +14,7 @@ import { BOTH } from '../game/flow.js';
 import { drink } from './cup.js';
 import { Dirt } from './dirt.js';
 import { Drops } from './drops.js';
+import { snow } from '../world/snow.js';
 import * as clay from './clay/index.js';
 import { apron, bend, DZ, ends, knob, lids, LOW, pad, printed, rails, rim, scale, sheet, shield, standing, stitch, taximeter, thick, top, tuners } from './front.js';
 import { buildHands, clothe, Fingers } from './fingers.js';
@@ -448,7 +449,7 @@ export class Cabin {
     yield;
     // ---------------------------------------------------------------- glass, pillars, doors, roof, bonnet
     this.glass = {
-      tWorld: { value: null }, time: U.time, rain: U.rain, wet: U.wet, night: U.night, wiper: { value: new THREE.Vector4(0, 1, 0, 0) },
+      tWorld: { value: null }, time: U.time, rain: U.rain, snow: snow.felt, wet: U.wet, night: U.night, wiper: { value: new THREE.Vector4(0, 1, 0, 0) },
       sunView: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() }, dashLit: { value: new THREE.Color() }, speed: { value: 0 }, tNoise: U.noise,
       tDirt: { value: null }, dirt: { value: 0 }, dirtLit: { value: new THREE.Color() },
     };

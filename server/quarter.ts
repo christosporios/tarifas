@@ -132,6 +132,8 @@ export class Sheet {
     for (let q = 0, o = 1; q < a[0]; q++, o += WIDTH) f(a, o);
   }
 }
+/** The street that it is in, or is turning into, as `streetOf` in traffic.ts says it: the one in the middle of the five. */
+export const wayOf = (a: Float64Array, o: number) => a[o + 23] >> 3;
 /** What a page has to hear of a car, from its line on the sheet. */
 export function look(c: Car, a: Float64Array, o: number) {
   (c.x = a[o + 1]), (c.z = a[o + 2]), (c.h = a[o + 3]), (c.v = a[o + 4]), (c.look = a[o + 6]), (c.deck = a[o + 7]), (c.brake = a[o + 8]), (c.blink = a[o + 9]), (c.honk = a[o + 10]);
@@ -139,6 +141,7 @@ export function look(c: Car, a: Float64Array, o: number) {
 
 // ---------------------------------------------------------------- the quarter itself
 const BLOCK = 200, SIDE = 256; // metres: whoever is in such a square, or next to one, in which there is a car of ours is near enough to be a guest. As many squares as fit into the city, either way
+export const TIDY = 600; // beats from one tidying to the next: a minute
 const RANGE = 2 ** 28; // every quarter counts its cars from another number, so that none is there twice
 
 export class Quarter extends Streets {
@@ -171,7 +174,20 @@ export class Quarter extends Streets {
     this.tick(now, drivers);
     this.sheets[this.at].write(beat, cars);
     const gone = this.leave();
+    if ((beat + this.at * TIDY / this.sheets.length | 0) % TIDY === 0) this.tidy();
     return { spent: performance.now() - from, gone, late: this.behind(), said: this.heard.splice(0), tails };
+  }
+  /**
+   * Makes all our cars anew, those that are near each other one after the other. Every number of a car has a place of its own in memory, and as
+   * the cars come and go those places get further and further apart, so that a processor waits for memory instead of working: after an hour the
+   * same step took an eighth longer than right after a release, and after three hours a fifth (Athens, 29 and 30 December 2026). In this order
+   * it takes even less than after a release. They go through the same door as when one city takes over from another, so nothing about
+   * them changes. It takes as long as one step or two, and each quarter does it at another time.
+   */
+  tidy() {
+    const was = this.save(), { flow, known } = this, { many } = flow, row = (c: { x: number }) => Math.floor(c.x / BLOCK);
+    super.load({ ...was, cars: was.cars.sort((a: Car, b: Car) => row(a) - row(b) || a.z - b.z) });
+    known.clear(), (flow.many = many);
   }
   private call(c: Call): boolean {
     if (c.what === 'hit') { const o = (this.flow.cars as Own[]).find((o) => o.n === c.car); if (o) o.struck = 2.5; }
@@ -288,6 +304,7 @@ export class Quarter extends Streets {
   load(was: Saved) {
     const { flow, part } = this, whose = (c: { route: { $piece: string }[]; i: number }) => { const [i, dir] = c.route[c.i].$piece.split('>')[0].split(':').map(Number), e = this.nav.edges![i]; return !!e && part.mine(e, dir); };
     const cars = was.cars.filter(whose as never), here = new Set(cars.map((c: Own) => c.n)), ours = (v: { $car: number } | null) => !!v && here.has(v.$car);
+    this.empty();
     const some = super.load({ ...was, cars, pages: was.pages.map((p) => ({ ...p, tail: ours(p.tail?.c) ? p.tail : null, trail: { ...p.trail, tails: p.trail.tails.filter(ours) }, round: { ...p.round, truck: ours(p.round.truck) ? p.round.truck : null } })) });
     flow.born = this.at * RANGE + was.cars.reduce((most: number, c: Own) => Math.max(most, c.n % RANGE), was.flow.born % RANGE) + 1;
     this.sheets[this.at].write(was.flow.beat, flow.cars as Own[]);

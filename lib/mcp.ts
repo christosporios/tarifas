@@ -20,7 +20,7 @@ import { KEPT, adverts, light, picture, takeDown, words } from './ads';
 import { came, cohorts, reach, week, type Crowd } from './back';
 import { ails, copied, elsewhere, filled, full, lately, lent, look, mark, meter, past, stood, ticks, used, weight, worries, type Lately } from './box';
 import { FIRST, mapOf } from '../src/cities/signs.js';
-import { IDS, type Id, built, count as heads, everywhere, onAir, putOut, room, streets } from './city';
+import { IDS, type Id, built, count as heads, everywhere, onAir, putOut, room, streets, traffic } from './city';
 import { type Code, SPANS, allow as allowPass, bring as bringThings, drop as dropPass, everyCode, holders, link, shown } from './codes';
 import { CLAUDE, HOME, connected, disconnect, holder, stranger, type Who } from './connect';
 import { counted, left, short } from './credits';
@@ -46,6 +46,7 @@ import { key } from './keys';
 import { live } from './live';
 import { GUIDE, counts, shifts, visits } from './log';
 import { around } from '../app/admin/(in)/wireless/to';
+import { FEW, type Jam, LASTS, SLOW as CRAWL, STUCK } from '../server/jam';
 import { ROOM, ROOMS } from '../server/turns';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, ONLY, RUDE, SOON, SPAN, SURE, type Talk, WORST, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { kept } from './minute';
@@ -57,6 +58,8 @@ import { CALM, again as retry, changes, onSale, setPrices } from './prices';
 import { holding, sales, sells, testing } from './pay';
 import { LAST24 } from './period';
 import { BACK } from './kept';
+import { bringOut, now as releasedNow, said } from './releases';
+import { APPS, NEWS } from '../src/apps.js';
 import { UNGIVEN, give, restore } from './saves';
 import { GIVES, called } from '../src/game/bought.js';
 import { DAYS, ORDERS, barred, droveIn, named, player, top as ranked } from './player';
@@ -114,6 +117,8 @@ const when = (t: Date | number | null | undefined, letters = 16) => (t ? new Dat
 const n1 = (v: number | null | undefined, by = 1) => (v == null ? null : +v.toFixed(by)), euro = (cents: number) => cents / 100;
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 const part = <T>(list: T[], page: number, most: number) => ({ of: list.length, ...(list.length > (page + 1) * most && { next_page: page + 1 }), list: list.slice(page * most, (page + 1) * most) });
+/** Cars that stand still, for get_traffic and get_today. */
+const jammed = (j: Jam, now: number, place: string) => ({ street: j.street, [place]: [j.x, j.z], stands_since: when(j.since), minutes: Math.round((now - j.since) / 60_000), cars: j.cars, cars_at_most: j.most, buses: j.big, taxis_caught: j.taxis });
 /** Leaves out what says nothing. */
 const brief = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false)) as Partial<T>;
 const did = (s?: Asked) => s && { said_times: s.asked, answered: s.answered, average_story: n1(s.score) };
@@ -314,7 +319,7 @@ export const TOOLS: Record<string, Tool> = {
   }),
   get_today: tool({
     title: 'Today so far', reads: true,
-    about: `The first page of the panel, for the whole game: what somebody should look at now (look_at: an account from which the AI is paid that is empty, the voices running out, the machine short of something, a city server that does not answer, a queue of more than ${QUEUE} and since when, a quarrel on the wireless in the last hour, closed payments; no look_at: all is well), today so far next to yesterday up to the same time of day, how many drive and wait now in all cities together next to yesterday in the same minute (now_and_yesterday_at_this_minute), how many started their first shift of the day in each hour, the cities side by side, and what happened in the last hours, the latest first: payments, strikes on the wireless, stories with nearly full marks, queues that grew past ${QUEUE}, new versions of a city server and the game's own news. More about each: get_stats, get_city, get_server, read_wireless, read_story.`,
+    about: `The first page of the panel, for the whole game: what somebody should look at now (look_at: an account from which the AI is paid that is empty, the voices running out, the machine short of something, a city server that does not answer, a queue of more than ${QUEUE} and since when, a quarrel on the wireless in the last hour, streets in which the traffic has stood still for ${LASTS / 60_000} minutes or more, closed payments; no look_at: all is well), today so far next to yesterday up to the same time of day, how many drive and wait now in all cities together next to yesterday in the same minute (now_and_yesterday_at_this_minute), how many started their first shift of the day in each hour, the cities side by side, and what happened in the last hours, the latest first: payments, strikes on the wireless, stories with nearly full marks, queues that grew past ${QUEUE}, new versions of a city server and the game's own news. More about each: get_stats, get_city, get_server, read_wireless, read_story.`,
     takes: z.strictObject({ hours: z.number().int().min(1).max(48).default(24).describe('How far back what happened goes'), page: Page }),
     async run({ hours, page }) {
       const priceNow = (await onSale()).now;
@@ -323,7 +328,7 @@ export const TOOLS: Record<string, Tool> = {
       const sum = (of: (c: NonNullable<Town['now']>) => number) => all.list.reduce((n, c) => n + (c.now ? of(c.now) : 0), 0);
       const look = (h: Heed) => h.what === 'spent' ? { what: 'ai_account_is_empty', at: AT[h.of], since: when(h.since), last_refusal: when(h.last), means: h.of === 'claude' ? 'No passenger answers, and nobody checks what drivers say on the radio: search_wireless with only: unchecked has the likeliest attacks first' : 'As long as Claude answers, the radio is checked by it alone, which costs more, and passengers answer without the quick reactions' } : h.what === 'voice' ? { what: 'voice_credits', says: short(h.credits) } : h.what === 'machine' ? { ...h, means: 'memory, swap, disk: percent full. cpu, busy: percent of the last 15 minutes, of the processors and of the city server. stood: milliseconds of its longest standstill. copy: hours since the last copy of the database, -1 if there is none' }
         : h.what === 'city' ? { what: 'city_server_does_not_answer', city: h.city } : h.what === 'queue' ? { what: 'queue', city: h.city, waiting: h.waiting, licences: h.licences, over_the_limit_since: when(h.since) }
-        : h.what === 'quarrel' ? { what: 'quarrel_on_the_wireless', strikes: h.strikes, drivers: h.drivers, from: when(h.from), until: when(h.to) } : { what: 'payments_closed' };
+        : h.what === 'quarrel' ? { what: 'quarrel_on_the_wireless', strikes: h.strikes, drivers: h.drivers, from: when(h.from), until: when(h.to) } : h.what === 'jam' ? { what: 'traffic_stands_still', city: h.city, jams: h.jams.map((j) => jammed(j, Date.now(), 'at_metres_east_and_south')), means: 'get_traffic says more' } : { what: 'payments_closed' };
       const item = (i: Item) => ({ at: when(i.at), ...(i.what === 'buy' ? { what: 'payment', euros: euro(i.cents), pass: kind(i, priceNow) || 'older', ...brief({ driver: i.player?.slice(0, 8), minutes_played_before: i.played === null ? null : Math.round(i.played / 60) }) }
         : i.what === 'strike' ? { what: 'strike', ...cab(i), city: i.city, for: i.kind, ...brief({ does_not_count: !i.counts }) } : i.what === 'tale' ? { what: 'story', ride: i.ride, driver: i.player.slice(0, 8), city: i.city, title: i.title }
         : i.what === 'queue' ? { what: `queue_over_${QUEUE}`, city: i.city } : i.what === 'version' ? { what: 'new_version', city: i.city, taken_over_in_ms: i.took, were_driving: i.drove, back_within_3_seconds: i.back } : { what: 'news', id: i.id, title: i.title }) });
@@ -364,7 +369,7 @@ export const TOOLS: Record<string, Tool> = {
         ...(row && { quarrel_on_the_radio: { city: row.city, strikes: row.strikes, drivers: row.drivers, from: when(row.from), until: when(row.to), means: 'The last one in 6 hours, in any city, with 3 strikes or more in 10 minutes. read_wireless says who and what' } }),
         ...(out.length && { kept_out: out.map((o) => ({ driver: o.player.slice(0, 8), until: ends(o.until) })) }),
         in_the_game: {
-          time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, means: `A day there takes ${minutesOf(now)} real minutes. The streets are those of this day and the next. closed_from, until: in real time`,
+          time: `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`, raining: skyAt(now).rain > 0, snowing: skyAt(now).snow > 0, means: `A day there takes ${minutesOf(now)} real minutes. The streets are those of this day and the next. closed_from, until: in real time`,
           closed_streets: [today, today + 1].flatMap((day) => agenda(day, CITIES[id].roads)).filter((o) => o.open > now).sort((x, y) => x.shut - y.shut).map((o) => ({ what: o.title, where: o.where, closed_from: when(o.shut), until: when(o.open), closed_now: now >= o.shut })),
         },
         today: { players: day.players, new_players: day.fresh, ...(built().length > 1 && { also_drove_in_another_city: day.also }), hours: n1(day.hours), paid_rides: day.rides, median_minutes_of_a_shift: n1(day.shift), waited_in_the_queue: day.waited, median_minutes_waited: n1(day.wait), longest_minutes_waited: n1(day.longest), promised_waiting_time_was_right: day.right },
@@ -377,6 +382,23 @@ export const TOOLS: Record<string, Tool> = {
         promised_waiting_time_was_right: `${eta.right} of ${eta.n} in 30 days`,
         server: { ...(wrong.length && { look_at: wrong }), memory_percent: full(b.memory, b.memoryOf), swap_percent: full(b.swap, b.swapOf), disk_percent: full(b.disk, b.diskOf), processors_percent_last_15_minutes: last.cpu === null ? null : full(last.cpu, 1), processors_percent_in_calm_minutes_of_the_last_hour: last.calm === null ? null : full(last.calm, 1) },
         payments: { last_30_days: sold.n, euros: euro(sold.cents), ...(testing() && { note: 'test key, no real money' }), last: sold.last.map((p) => ({ at: when(p.at), euros: euro(p.cents), good_until: when(p.until), ...brief({ finer: p.fine, refunded: p.refunded }) })) },
+      };
+    },
+  }),
+  get_traffic: tool({
+    title: 'The traffic of a city', reads: true,
+    about: `How the other cars get on, and where the trams are, right now. jams: where at least ${FEW} cars close to each other have not moved for ${STUCK / 60_000} minutes or more, the oldest first (stands_since: when the first of them stopped, buses: how many of the cars are buses, trolleys or coaches, taxis_caught: the drivers who stand there as well, at_metres…: where the car stands that has been there the longest, so look there for what holds them up). jams_that_are_over: those of the last 24 hours that lasted ${LASTS / 60_000} minutes or more. slow_streets: each direction of a street in which they made less than ${CRAWL * 3.6} km/h over the last minute; hardly_moves: next to nothing, or one lane of it stands. trams: all of them with where they are; late_seconds, and held_up_seconds: for how long one has stood because somebody is in its way, which is not a stop. A stop or the end of the line is under stop. A city has cars only near those who drive: where nobody does there is no traffic to see, and a jam also ends when the last driver leaves. get_today names the jams that last under look_at`,
+    takes: z.strictObject({ city: Where }),
+    async run({ city: id }) {
+      const t = await traffic(id);
+      if (t === null) throw new Refused(CITY);
+      if (!t) throw new Refused('Ο διακομιστής της πόλης είναι από πριν μετράει την κίνηση. Θα τη δείχνει μετά την επόμενη έκδοση.');
+      const place = `at_metres_east_and_south_of_${mapOf(id) === FIRST ? 'syntagma' : 'the_middle'}`;
+      return {
+        city: id, looked_at: when(t.at, 19), other_cars: t.cars, km_per_hour_on_average: t.kmh, cars_that_have_not_moved_for_2_minutes: t.stuck,
+        jams: t.jams.map((j) => jammed(j, t.at, place)), jams_that_are_over: t.past.map((j) => ({ street: j.street, [place]: [j.x, j.z], from: when(j.since), until: when(j.until), cars_at_most: j.most })),
+        slow_streets: { of: t.slow.length, columns: ['street', 'cars', 'km_per_hour', 'hardly_moves', place], rows: t.slow.slice(0, 60).map((o) => [o.street, o.cars, o.kmh, o.level === 2, o.way[o.way.length >> 1]]) },
+        trams: { on_the_road: t.trams.length, late_by_a_minute_or_more: t.trams.filter((o) => o.late >= 60).length, list: [...t.trams].sort((a, b) => b.held - a.held || b.late - a.late).map((o) => ({ line: o.no, to: o.to, street: o.street, [place]: [o.x, o.z], km_per_hour: o.kmh, ...brief({ stop: o.stop, late_seconds: o.late || null, held_up_seconds: o.held || null }) })) },
       };
     },
   }),
@@ -1091,6 +1113,27 @@ export const TOOLS: Record<string, Tool> = {
       }
       if (what === 'question') later(voiced);
       return { ...(Object.keys(wrong).length < ids.length ? { ok: on ? 'Μπήκε.' : 'Βγήκε.', changed: ids.filter((id) => !wrong[id]) } : { error: 'Δεν άλλαξε τίποτα.' }), ...(Object.keys(wrong).length && { not_changed: wrong }) };
+    },
+  }),
+  get_app_releases: tool({
+    title: 'Versions of our own apps', reads: true,
+    about: `The newest version of each of our own apps for computers and phones, where it is to be downloaded, what is said to be new in it, and the lowest version that may still play. An app that is older says so to its player, on the first page and after a ride, with a button to download it, once a day at most; one below the lowest shows that and nothing else. ${HOME}/app offers the same files. set_app_release changes it.`,
+    takes: z.strictObject({}),
+    async run() {
+      const all = await said(), row = ({ app, version, url, news, lowest, unchecked }: (typeof all)[number]) => ({ app, version, url, ...(news && { news }), ...(lowest && { lowest }), ...(unchecked && { unchecked }) });
+      return { newest: releasedNow(all).map((r) => ({ ...row(r), since: when(r.since) })), not_out_yet: APPS.filter((a) => !all.some((r) => r.app === a)), history: all.slice(0, 50).map((r) => ({ at: when(r.at), ...row(r) })) };
+    },
+  }),
+  set_app_release: tool({
+    title: 'Name the newest version of an app', does: ['nameRelease'], ends: true,
+    about: `Says which version of one of our own apps is the newest. It counts at once: every older app tells its player within the hour, and ${HOME}/app offers the file. Put the file or the store page there first. What is left out stays as it is.`,
+    takes: z.strictObject({
+      app: z.enum(APPS as ['mac', 'windows', 'linux', 'android', 'ios']).describe('ios: the iPhone'), version: z.string().max(20).optional().describe('Three numbers, such as 1.2.0, the same as in the package. Needed the first time'),
+      url: z.string().max(1000).optional().describe('Where to download it, https only: the file, or its page in a store. Needed the first time'), news: z.string().max(1000).optional().describe(`What is new, in Greek, for the players: one or two lines, ${NEWS} letters together. Empty: nothing is said. With a new version write new ones, or those of the last one stay`),
+      lowest: z.string().max(20).optional().describe('Whoever has an older version than this does not play until they have the new one. Only for when the server no longer understands it. Empty: all may play'), unchecked: z.boolean().optional().describe(`Only for the Mac: Apple has not checked (notarised) this file, so macOS does not open it at once and ${HOME}/app explains the way round. Stays until it is set to false`), shut_out: z.boolean().optional().describe('Has to be true to raise lowest, and only after the admin has said so: it keeps players out of the game'),
+    }),
+    async run({ app, shut_out, ...change }) {
+      return bringOut(app, change, shut_out);
     },
   }),
   save_update: tool({

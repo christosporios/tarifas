@@ -153,13 +153,14 @@ export class Sound {
     g.filter = b;
     return g;
   }
-  update(car, gas, rain, wet) {
+  /** hush: how much snow lies, which swallows the noise of the streets. */
+  update(car, gas, rain, wet, hush = 0) {
     if (!this.ctx) return;
     const t = this.now, set = (p, v, slow = 0.06) => p.setTargetAtTime(v, t, slow), sp = Math.abs(car.v);
     this.engine.update(set, car, gas);
     const air = this.open || 0; // the driver's window, from 0 to 1
     this.window?.update(air, this.town, this.wind, t);
-    set(this.town.gain, 0.05 + air * 0.07);
+    set(this.town.gain, (0.05 + air * 0.07) * (1 - 0.45 * hush));
     set(this.road.gain, Math.min(0.055, sp * 0.0026) * (1 + air * 0.7));
     set(this.road.filter.frequency, 220 + sp * 4 + wet * 160);
     set(this.wind.gain, Math.min(0.05, sp * sp * 0.00008) * (1 + air * 0.9) + air * Math.min(0.03, sp * 0.002));

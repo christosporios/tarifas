@@ -131,6 +131,7 @@ export class Sky {
     this.envDome = new THREE.Mesh(this.dome.geometry, mat);
     this.envDome.frustumCulled = false;
     this.envScene.add(this.envDome);
+    this.snow = this.lie = 0; // how hard it snows and how much of it lies: weather.js
     this.air = 1; // how thick it is today: airAt in weather.js
     this.lastElev = 999;
     this.lastCover = 0;
@@ -155,6 +156,11 @@ export class Sky {
     u.zenith.value.lerpColors(A[1], B[1], t);
     u.horizon.value.lerpColors(A[2], B[2], t);
     u.sunCol.value.lerpColors(A[3], B[3], t);
+    if (this.lie || this.snow) {
+      // clouds full of snow are pale and not grey as before rain, and at night they and the white ground throw the lamps of the city to and fro
+      const k = 1 + Math.max(this.lie, this.snow) * cover * (0.7 + 1.15 * (1 - THREE.MathUtils.smoothstep(elev, -6, 6)));
+      u.zenith.value.multiplyScalar(k), u.horizon.value.multiplyScalar(k);
+    }
     u.glow.value = THREE.MathUtils.smoothstep(elev, -7, 1) * (1 - 0.97 * cover);
     u.cover.value = cover;
     this.dusk.value = THREE.MathUtils.smoothstep(elev, -10, -3) * (1 - THREE.MathUtils.smoothstep(elev, 3, 14)) * (1 - cover);
@@ -182,9 +188,10 @@ export class Sky {
     fog.color.copy(u.horizon.value).lerp(u.zenith.value, 0.25);
     const lum = fog.color.r * 0.3 + fog.color.g * 0.5 + fog.color.b * 0.2;
     fog.color.lerp(this.tmp.a.setRGB(0.74, 0.78, 0.84).multiplyScalar(lum * 0.92), cover);
-    fog.density = CLEAR + 0.0011 * cover * cover;
+    fog.density = CLEAR + 0.0011 * cover * cover + 0.0011 * this.snow;
     this.haze = (0.00016 + 0.0003 * (1 - THREE.MathUtils.smoothstep(elev, 4, 30))) * (1 - 0.4 * cover) * this.air;
     this.exposure = lerp(6) * (1 + 0.62 * day) * (1 + 0.1 * cover);
+    if (this.lie) this.exposure *= 1 + 0.4 * this.lie * day; // whoever takes a picture of snow gives it more light, or it comes out grey
     this.renderer.toneMappingExposure = this.exposure;
     // waits: the light that is there will do for now
     if (!(this.waits && this.env) && (Math.abs(elev - this.lastElev) > Math.max(1.2, Math.abs(elev) / 10) || // high up, or deep in the night, it changes little

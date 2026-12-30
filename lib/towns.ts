@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
 import { type Headcount, type Id, built, count, everywhere } from './city';
 import { rows } from './db';
+import type { Jam } from '../server/jam';
 import { type Doors, doors } from './doors';
 import { today } from './guard';
 import { TODAY } from './period';
@@ -10,8 +11,8 @@ import { settled } from './settings';
 import { shifts } from './shifts';
 import { byCity } from './stats';
 
-/** now: null when its city server does not answer, or there is none yet. players, rides: of today. */
-export type Town = { id: Id; is: string; doors: Doors; now: Pick<Headcount, 'free' | 'paid' | 'licences' | 'waiting'> | null; players: number; rides: number };
+/** now: null when its city server does not answer, or there is none yet. jams: only if there are any. players, rides: of today. */
+export type Town = { id: Id; is: string; doors: Doors; now: (Pick<Headcount, 'free' | 'paid' | 'licences' | 'waiting'> & { jams?: Jam[] }) | null; players: number; rides: number };
 /** players: of today in all of them, everybody once. both: of those, in more than one. */
 export type Towns = { list: Town[]; players: number; both: number };
 
@@ -22,7 +23,7 @@ export async function towns(running?: Awaited<ReturnType<typeof everywhere>>): P
     players: today.players, both: today.both,
     list: ids.map((id, i) => {
       const s = run.find((r) => r.city === id)?.now, { free, paid, licences, waiting } = s ? count(s) : ({} as Headcount), day = today.list.find((d) => d.city === id);
-      return { id, is: SIGNS[id].is, doors: doors(id, set[i]), now: s ? { free, paid, licences, waiting } : null, players: day?.players || 0, rides: day?.rides || 0 };
+      return { id, is: SIGNS[id].is, doors: doors(id, set[i]), now: s ? { free, paid, licences, waiting, ...(s.traffic?.jams?.length && { jams: s.traffic.jams }) } : null, players: day?.players || 0, rides: day?.rides || 0 };
     }),
   };
 }

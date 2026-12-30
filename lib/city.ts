@@ -1,6 +1,7 @@
 // What the web asks of the city servers (server/index.ts), for /admin: there is one for each city. A city believes a request that is signed and a few seconds old at most.
 import { existsSync } from 'node:fs';
 import { FIRST, SIGNS, doorOf, isCity, mapOf } from '../src/cities/signs.js';
+import type { Jam, Traffic } from '../server/jam';
 import { seal } from './guard';
 
 export type Id = keyof typeof SIGNS;
@@ -21,8 +22,8 @@ export type Trip = { from: Place; to: Place; street: string; name: string };
 export const EDGE = 20_000;
 /** A taxi rank where a cab or a passenger waits. key: which one (lib/ranks.ts). cabs: their numbers, the first in line first. folk: how many passengers stand there. */
 export type AtRank = { key: string; cabs: number[]; folk: number };
-/** licences: how many drive there at the same time, all together. ranks: not from a city server of before 26 Dec 2026, 18:00. traffic: the other cars, and thin: which part of the usual number the city can keep up with, 1 unless it has too much to do (server/traffic.ts). second: since when the wireless has a second channel, or 0. fill: not from a city server of before 27 Dec 2026, 21:00. */
-export type State = { licences: number; offered: number; waiting: number; drivers: Driver[]; ranks?: AtRank[]; second?: number; fill?: Fill; traffic?: { cars: number; thin: number }; handover?: Handover | null };
+/** licences: how many drive there at the same time, all together. ranks: not from a city server of before 26 Dec 2026, 18:00. traffic: the other cars, and thin: which part of the usual number the city can keep up with, 1 unless it has too much to do (server/traffic.ts), and jams: where they have stood still for so long that somebody should look (server/jams.ts), not from a city server of before 30 Dec 2026. second: since when the wireless has a second channel, or 0. fill: not from a city server of before 27 Dec 2026, 21:00. */
+export type State = { licences: number; offered: number; waiting: number; drivers: Driver[]; ranks?: AtRank[]; second?: number; fill?: Fill; traffic?: { cars: number; thin: number; jams?: Jam[] }; handover?: Handover | null };
 /** The channels of the wireless, the first one first. full: which part of the last five minutes somebody was speaking there, 0 to 1. voices: how many different ones did. opens: from where on the first is too full, and there is a second one (server/turns.ts). */
 export type Fill = { of: { full: number; voices: number }[]; opens: { full: number; voices: number } };
 /** The last time that a new version of the city took over: how many drove, and after how many milliseconds each of them was back, the quickest first. */
@@ -53,6 +54,16 @@ export const everywhere = async () => (await Promise.all(built().map(async (city
 export async function streets(city: string = FIRST): Promise<Record<number, string> | null> {
   try {
     const r = await ask(city, '/city/streets');
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+/** Where the other cars are slow or stand still, and where the trams are. Null when the city does not answer, undefined when it is one from before 30 Dec 2026, which cannot tell. */
+export async function traffic(city: string = FIRST): Promise<Traffic | null | undefined> {
+  try {
+    const r = await ask(city, '/city/traffic');
+    if (r.status === 404) return;
     return r.ok ? await r.json() : null;
   } catch {
     return null;
