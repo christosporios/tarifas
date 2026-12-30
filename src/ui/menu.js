@@ -2,6 +2,7 @@
 import { CITY } from '#here';
 import { LOOK } from '#look';
 import { FIRST, SIGNS, cameFrom, depart, mapOf, onwards, passed, way, where } from '../cities/signs.js';
+import { discord } from '../game/discord.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
 import { tell, watch } from '../game/streams.js';
@@ -119,7 +120,7 @@ export class Menu {
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
-        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
+        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> ${discord()}<a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
       <div class="city">${DISC}${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
@@ -149,6 +150,7 @@ export class Menu {
       this.page(b.dataset.page, b);
     };
     this.at('.insta').onclick = () => hud.onFollow?.('foot');
+    if (this.at('.discord')) this.at('.discord').onclick = () => hud.onUse?.('discord menu');
     this.streams = m.querySelectorAll('.tv'); // over the name, by the blue disc and at the foot: style.css shows one of them
     for (const a of this.streams) a.onclick = () => hud.onUse?.('twitch menu');
     if (this.at('a.tow')) this.at('a.tow').onclick = () => hud.onFollow?.('load');

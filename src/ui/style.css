@@ -273,6 +273,7 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .foot { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 12.5px; line-height: 1.6; font-weight: 500; }
 .foot a { color: inherit; white-space: nowrap; }
 .foot [hidden], .fresh[hidden] { display: none; }
+.discord svg { width: 1.25em; height: 1.25em; margin-right: .35em; vertical-align: -.27em; fill: currentColor; }
 
 /* a page that has grown out of a button until it covers the menu: the same shape, only wider. --in: from its side to the text */
 .veil { position: fixed; inset: 0; pointer-events: auto; background: rgba(13,12,9,.28); animation: dim .5s; }

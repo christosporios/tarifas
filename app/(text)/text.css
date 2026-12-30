@@ -58,3 +58,4 @@ ol ul { margin: 4px 0 8px; }
 .bars i { display: block; min-width: 2px; height: 16px; border-radius: 0 3px 3px 0; background: #f2b008; }
 .small { font-size: 15px; color: #6a675d; }
 footer { display: flex; flex-wrap: wrap; gap: 4px 20px; max-width: 640px; margin: 0 auto; padding: 0 22px 40px; font-size: 15px; }
+footer svg { width: 1.25em; height: 1.25em; margin-right: .35em; vertical-align: -.27em; fill: currentColor; }
