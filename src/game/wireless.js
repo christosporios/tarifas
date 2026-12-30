@@ -198,18 +198,26 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
 @media (max-height: 350px) { .scold { padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom)); } .scold > div { gap: 8px; padding-block: 12px; } .scold h2 { font-size: 34px; } } /* a small phone on its side: all of it has to fit, down to the button */
 @keyframes scold { from { transform: scale(.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scold > div { animation: none; } }
-.menu .ear-to button { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 13px 8px 11px; border: 0; background: rgba(10,14,22,.84); color: #fff; font-size: 14px; line-height: 1.15; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
-.menu .ear-to button::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #8a919d; }
-.menu .ear-to button::after { content: ''; position: absolute; inset: -9px; } /* small to look at, not for a thumb */
-@media (hover: hover) { .menu .ear-to button:hover { background: #0a0e16; } }
+.menu .ear-to button { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 260px; height: 44px; padding: 0 14px 0 44px; border: 0; border-radius: 4px; background: var(--panel); color: #fff; font-size: 16px; line-height: 1.15; font-weight: 800; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+.menu .ear-to button::before { content: ''; position: absolute; left: 0; top: 0; width: 44px; height: 44px; background: #ffc400; -webkit-mask: var(--set) center / 24px no-repeat; mask: var(--set) center / 24px no-repeat; --set: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 0h2.2v6H17a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm1 9v4h8V9zm0 6.5V17h8v-1.5zm0 3.5v1.5h8V19z'/%3E%3C/svg%3E"); } /* a walkie-talkie */
+.menu .ear-to button::after { content: ''; position: absolute; inset: -6px; } /* a little more for a thumb */
+@media (hover: hover) { .menu .ear-to button:hover { background: #000; } }
 .menu .ear-to button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.menu .ear-to:not([data-now=off]) span::after { content: '✕'; margin-left: 9px; opacity: .8; } /* pressed again it is off */
+.menu .ear-to span { flex: 1; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.menu .ear-to i { display: flex; align-items: center; gap: 2px; height: 18px; margin-left: 8px; } /* how loud it is: flat while nobody speaks */
+.menu .ear-to i b { width: 3px; height: 3px; border-radius: 2px; background: currentColor; opacity: .55; }
+.menu .ear-to:not([data-now=off]) button { font-size: 14.5px; }
+.menu .ear-to[data-now=on] i b { display: none; } /* «Τώρα δεν μιλάει κανείς» needs the room */
+.menu .ear-to:not([data-now=off]) i::after { content: '✕'; margin-left: 7px; font-style: normal; opacity: .8; } /* pressed again it is off */
 @media (max-width: 720px), (max-height: 520px) { .menu .ear-to { display: none; } } /* where there is no room for it. In the queue one can listen all the same */
-.menu .ear-to[data-now=on] button::before { background: #ffc400; }
 .menu .ear-to[data-now=theirs] button { background: #ffc400; color: #16150f; }
-.menu .ear-to[data-now=theirs] button::before { background: #d3281c; animation: on-air .7s ease-in-out infinite alternate; }
-@keyframes on-air { to { transform: scale(1.5); } }
-@media (prefers-reduced-motion: reduce) { .menu .ear-to button::before { animation: none !important; } }
+.menu .ear-to[data-now=theirs] button::before { background: #16150f; }
+.menu .ear-to[data-now=theirs] i b { height: 100%; opacity: 1; animation: on-air .5s ease-in-out infinite alternate; }
+.menu .ear-to i b:nth-child(2) { animation-delay: -.35s !important; }
+.menu .ear-to i b:nth-child(3) { animation-delay: -.8s !important; }
+.menu .ear-to i b:nth-child(4) { animation-delay: -.15s !important; }
+@keyframes on-air { from { transform: scaleY(.2); } }
+@media (prefers-reduced-motion: reduce) { .menu .ear-to i b { animation: none !important; } }
 `;
 const FRESH = 16000; // milliseconds that the button stands out for somebody new
 const ANEW = 5; // seconds in which whoever has refused the rules can press again to read them
@@ -415,7 +423,7 @@ export class Ear extends Listener {
     this.agreed = was.since === since && was.rules === RULES;
     this.gone = () => (this.close(), gone());
     this.css = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LOOKS }));
-    this.e = Object.assign(document.createElement('div'), { className: 'ear-to', innerHTML: '<button><span aria-live="polite"></span></button>' });
+    this.e = Object.assign(document.createElement('div'), { className: 'ear-to', innerHTML: '<button><span aria-live="polite"></span><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>' });
     menu.querySelector('.city').append(this.e);
     this.e.querySelector('button').onclick = () => this.turn(!this.on);
     this.show();

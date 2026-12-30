@@ -1103,7 +1103,10 @@ body:not(.geared) .with-gears { display: none !important; }
 /* who else is driving: a blue disc with Athens on it, or just the number where there is no room for one. The radio between them, while it is on, stands beside it (wireless.js) */
 .city { position: fixed; display: flex; gap: 12px; }
 .others { position: relative; margin: 0; background: var(--plate); color: #fff; }
-.others figcaption { font-size: 16px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+.others figcaption { font-size: 16px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+.others figcaption b { margin-right: .5em; color: #ffd21f; font-weight: 850; }
+.others small { display: block; font-size: .87em; font-weight: 600; }
+.others small:empty, .rim { display: none; }
 @media (max-width: 1079px), (max-height: 520px) { .others figcaption { white-space: nowrap; } }
 .others .athens { display: none; position: relative; aspect-ratio: 1; }
 .athens::before { content: ''; position: absolute; inset: 0; background: #a9c6ff; -webkit-mask: var(--small, url(/icons/south.svg)) center / contain; mask: var(--small, url(/icons/south.svg)) center / contain; }
@@ -1112,9 +1115,18 @@ body:not(.geared) .with-gears { display: none !important; }
 .athens i:not(:empty) { min-width: 22px; height: 22px; padding: 0 5px; }
 @media (min-width: 1080px) and (min-height: 521px) {
   .city { right: clamp(20px, 3vw, 48px); bottom: clamp(34px, 5vh, 56px); flex-direction: column-reverse; align-items: center; }
-  .others { display: grid; justify-items: center; align-content: center; width: min(290px, 36vh); aspect-ratio: 1; border-radius: 50%; animation: pop .5s cubic-bezier(.2,1.4,.4,1) backwards; }
-  .others .athens { display: block; order: -1; width: 74%; } /* there is only sea at its corners */
-  .others figcaption { max-width: 9em; margin-top: 2px; text-align: center; text-wrap: balance; }
+  .others { display: grid; justify-items: center; align-content: center; width: clamp(250px, 38vh, 330px); aspect-ratio: 1; border-radius: 50%; container-type: inline-size; box-shadow: inset 0 0 0 5px var(--plate), inset 0 0 0 7.5px var(--ring, #fff), 0 10px 30px rgba(0,0,0,.35); transition: box-shadow .25s; animation: pop .5s cubic-bezier(.2,1.4,.4,1) backwards; }
+  .city:has([data-now=theirs]) .others { --ring: #ffc400; } /* somebody speaks on the wireless */
+  .others .athens { display: block; order: -1; width: 58%; margin-top: 6cqw; } /* there is only sea at its corners */
+  .others .athens i { display: grid; place-content: center; box-sizing: border-box; width: var(--d); height: var(--d); min-width: 0; padding: 0; border-radius: 50%; font-size: 3.9cqw; line-height: 1; }
+  .others .athens i:not(:empty) { min-width: 0; height: var(--d); padding: 0; }
+  .others figcaption { margin-bottom: 9cqw; font-size: 4.5cqw; line-height: 1.05; text-align: center; }
+  .others strong { display: block; font-size: 1.55em; font-weight: 900; }
+  .others figcaption :is(b, small) { position: absolute; clip-path: inset(50%); } /* they stand on the rim, and are here for those who listen to the page */
+  .rim { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .rim path { fill: none; }
+  .rim text { fill: #ffd21f; font: 850 24px var(--text); letter-spacing: .1em; text-anchor: middle; }
+  .rim .far { fill: #fff; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
 }
 /* somebody streams the game: it comes when the page is there already, and moves nothing. Over the blue disc, over the name on upright phones (Menu.high), and where neither has room among the small links at the foot */
 .tv { --twitch: #7c35ea; background: var(--twitch); color: #fff; text-decoration: none; }
@@ -1124,7 +1136,9 @@ body:not(.geared) .with-gears { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .tv b::before { animation: none; } }
 @media (hover: hover) { .tv:hover { background: #5c16c5; } }
 .menu .tv:focus-visible { outline-color: #fff; }
-.city .tv { order: 1; padding: 12px 18px; font-size: 18px; line-height: 1.15; white-space: nowrap; }
+.city .tv { order: 1; position: relative; box-sizing: border-box; width: 260px; padding: 0 34px 0 44px; border-radius: 4px; font-size: 16px; line-height: 44px; white-space: nowrap; } /* the same shape as the wireless under it (wireless.js) */
+.city .tv::before { content: ''; position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 4px 0 0 4px; background: #fff; -webkit-mask: var(--glitch) center / 22px no-repeat; mask: var(--glitch) center / 22px no-repeat; --glitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M6 0 1.7 4.3v15.4h5.200V24l4.200-4.300h3.500L22.300 12V0zm14.600 11.100-3.400 3.500h-3.500l-3 3v-3H6.900V1.700h13.700zM11.100 4.700h1.800v5.200h-1.800zm4.800 0h1.700v5.200h-1.700z'/%3E%3C/svg%3E"); }
+.city .tv b::before { position: absolute; right: 14px; top: calc(50% - .3em); margin: 0; }
 .foot .tv { padding: 0 6px; color: #fff; }
 .about .tv { display: none; }
 @keyframes pop { from { transform: scale(0); } }
@@ -1140,6 +1154,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .high .about .tv:not([hidden]) { display: block; position: absolute; left: 0; bottom: calc(100% + 16px); padding: 10px 15px; font-size: 17px; line-height: 1.2; }
   .high .foot .tv { display: none; }
 }
+@media (min-width: 721px) and (max-width: 1079px) and (min-height: 521px) { .city { flex-direction: column; align-items: flex-end; } } /* side by side they reach over the name of the game */
 @media (max-width: 720px) and (min-height: 521px) { .city { position: absolute; left: 14px; right: 14px; justify-content: space-between; } }
 @media (max-width: 359px) and (min-height: 521px) { .others { padding-inline: 9px; } .others figcaption { font-size: 12.5px; } }
 @media (max-height: 520px) {

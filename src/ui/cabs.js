@@ -16,8 +16,26 @@ export function dots(cabs, box, near = 6) {
   }
   return out;
 }
-/** Puts them on the map of a page of the game. */
-export function put(map, cabs, small) {
+/** How wide a dot is where they grow with their cabs, in percent of the picture. */
+const wide = (n) => (n > 1 ? 11.5 + 5.5 * Math.min(1, n / 80) : 7);
+/** Moves them apart until none covers the number of another: the small ones give way to the big ones. */
+export function apart(all) {
+  const out = all.map((d) => ({ ...d, d: wide(d.n) }));
+  for (let round = 0, met = true; met && round < 200; round++) {
+    met = false;
+    for (const [i, a] of out.entries()) for (const b of out.slice(i + 1)) {
+      const x = b.x - a.x, y = b.y - a.y, far = Math.hypot(x, y), short = (a.d + b.d) / 2 - far;
+      if (short < 0.1) continue;
+      met = true;
+      const [u, v] = far ? [x / far, y / far] : [1, 0], part = b.n / (a.n + b.n);
+      for (const [o, by] of [[a, -short * part], [b, short * (1 - part)]]) (o.x = Math.min(99, Math.max(1, o.x + u * by))), (o.y = Math.min(99, Math.max(1, o.y + v * by)));
+    }
+  }
+  return out;
+}
+/** Puts them on the map of a page of the game. grown: the more cabs, the bigger the dot, and none lies on another. */
+export function put(map, cabs, small, grown) {
   map.style.setProperty('--small', `url(${small.picture})`);
-  map.innerHTML = dots(cabs, small).map((d) => `<i style="left:${d.x}%;top:${d.y}%">${d.n > 1 ? d.n : ''}</i>`).join('');
+  const all = dots(cabs, small);
+  map.innerHTML = (grown ? apart(all) : all).map((d) => `<i style="left:${d.x}%;top:${d.y}%${d.d ? `;--d:${d.d}%` : ''}">${d.n > 1 ? d.n : ''}</i>`).join('');
 }
