@@ -36,15 +36,20 @@ export class Places {
   }
 
   // ---------------------------------------------------------------- is there room?
-  clear(x, z, r, wall = r) {
+  clear(x, z, r, wall = r, map = false) {
     for (const c of this.city.around(x, z, r + 3)) {
-      for (const S of [c.solid, c.d?.spots, c.d?.soft]) if (S) for (let k = 0; k < S.length; k += 3) if (Math.hypot(S[k] - x, S[k + 1] - z) < S[k + 2] + r) return false;
+      for (const S of map ? [c.solid, c.d?.mapped] : [c.solid, c.d?.spots, c.d?.soft]) if (S) for (let k = 0; k < S.length; k += 3) if (Math.hypot(S[k] - x, S[k + 1] - z) < S[k + 2] + r) return false;
       for (const w of c.walls.query(x - wall, z - wall, x + wall, z + wall)) {
         const dx = w[2] - w[0], dz = w[3] - w[1], t = Math.min(Math.max(((x - w[0]) * dx + (z - w[1]) * dz) / (dx * dx + dz * dz || 1), 0), 1);
         if (Math.hypot(w[0] + dx * t - x, w[1] + dz * t - z) < wall) return false;
       }
     }
     return !LOOK.life.kept.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) <= kr + r);
+  }
+  /** The same of the map alone, in which all pages agree, and of its motorbikes: not of what street life has put there since. */
+  vacant(x, z, r, wall = r) {
+    for (const c of this.city.around(x, z, r + 3)) for (let k = 12, S = c.d?.scooters || [], { x: ox, z: oz } = c.group.position; k < S.length; k += 16) if (Math.hypot(ox + S[k] - x, oz + S[k + 2] - z) < 0.6 + r) return false;
+    return this.clear(x, z, r, wall, true);
   }
   /** Which ground is here: 0 carriageway, 1 pavement, 2 paved square, 3 grass, 6 water, 8 the slabs of everything else. */
   floor(x, z) {
