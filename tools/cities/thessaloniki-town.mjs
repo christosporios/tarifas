@@ -239,11 +239,75 @@ function royal(S, [b]) {
   for (const G of E.slice(0, 4)) { const n = Math.round(G.L / 4.6); G.box(2, G.L - 2, 0, 0.7, 9.6, 10.4, 0xf2ead8), G.fins(2.4, G.L - 2.4, n, 0.75, 0, 0.6, 0.9, 9.6, 0xf2ead8), G.box(2.6, G.L - 2.6, -0.1, 0.08, 1.2, 9, 0x303c42, { pat: [GLASS, 1.55, 2.6], lit: 0.7 }); }
   E[0].sign('ΒΑΣΙΛΙΚΟ ΘΕΑΤΡΟ', E[0].L / 2, 0.72, 10, 0.72, 0x5a4a34, { serif: true, glow: 0.5 }), void F;
 }
-/** The officers' club at the top of the square of the White Tower. */
+/** The officers' club at the top of the square of the White Tower, Εθνικής Αμύνης 1. The entrance is measured on a photograph of November 2026 that shows it and a few metres of wall on both sides: a brown recess over two storeys, up seven steps of marble,
+ *  with a blank wall and a ramp on its right. How far along the front it lies, and what the other sides are like, the photograph does not show: the middle, and a guess. */
 function officers(S, [b]) {
-  const R = b.rings[0];
-  modern(S, R, { h: 15.5, floors: 4, wall: 0xe9dfc9, bay: 2.8, base: 0.9, slab: 0.4 });
-  for (const F of S.around(R)) if (F.L > 14) F.box(1, F.L - 1, -0.1, 0.12, 0.6, 3.9, SHADE, { pat: [GLASS, 1.6, 3.2], lit: 0.9 }), F.box(1, F.L - 1, 0, 2, 4, 4.4, 0x7a2e2a);
+  const R = b.rings[0], a = R[corner(R, [731.6, 618.8])], e = R[corner(R, [763.6, 573.6])], F = S.face(a, e, mid(R)), L = F.L, m = L / 2, half = 4.2, l = m - half, r = m + half, deep = -3, blank = r + 9.5;
+  const wall = 0xe9dfc9, white = 0xf0ede5, brown = 0x46302c, gold = 0xc9a24e, marble = 0xdedcd5, stone = 0xa99b88, dark = 0x20262a, floor = 0.6, H = 3.65, y1 = 0.9 + H, y2 = y1 + H, h = 15.5;
+  // the house, with the recess cut out of its two lower storeys
+  const i = R.indexOf(a), j = R.indexOf(e), cut = [F.at(l, 0), F.at(l, deep), F.at(r, deep), F.at(r, 0)], N = (i + 1) % R.length === j ? R.flatMap((p) => (p === a ? [p, ...cut] : [p])) : R.flatMap((p) => (p === e ? [p, ...cut.reverse()] : [p]));
+  S.prism(N, 0, 0.9, 0xb9b2a4, { pat: [SLABS, 1.4, 0.6] }), S.prism(N, 0.9, y2, wall, { pat: [OFFICE, 2.8, H], from: 0.9, lit: 0.35 }), S.prism(R, y2, h, wall, { pat: [OFFICE, 2.8, H], from: 0.9, lit: 0.35, roof: 0xb4aca0 });
+  S.prism(grow(R, 0.12), h - 0.2, h + 0.8, wall, { holes: [grow(R, -0.35)] }), S.prism(grow(R, 0.4), h - 0.18, h + 0.18, wall, { holes: [grow(R, -0.35)] });
+  for (const E of S.around(R)) {
+    if (Math.abs(E.L - L) < 0.1 && E.n[0] * F.n[0] + E.n[1] * F.n[1] > 0.9) continue;
+    E.slabs(-0.4, E.L + 0.4, [0.72, y1 - 0.18, y2 - 0.18, y2 + H - 0.18], 0.36, -0.1, 0.4, wall);
+    if (E.L > 14) E.box(1, E.L - 1, -0.1, 0.12, 0.6, 3.9, SHADE, { pat: [GLASS, 1.6, 3.2], lit: 0.9 }), E.box(1, E.L - 1, 0, 2, 4, 4.4, 0x7a2e2a);
+  }
+  // the front: rough stone below, a white storey that stands out over it, and on the right of the entrance a wall without windows up to the roof
+  for (const [p, q] of [[-0.1, l], [blank, L + 0.1]]) {
+    const n = Math.round((q - p) / 2.8), w = (q - p) / n;
+    F.box(p, q, -0.1, 0.12, 0, y1, 0xe2dccf, { pat: [SLABS, 0.5, 0.25] }), F.box(p, q, -0.1, 0.4, y1, y2, white), F.box(p, q, 0, 0.55, y1, y1 + 1.05, white), F.slabs(p, q, [y2 - 0.18, y2 + H - 0.18], 0.36, -0.1, 0.55, white);
+    for (let k = 0; k < n; k++) {
+      const u = p + (k + 0.5) * w;
+      light(F, u, 1.25, y1 + 1.25, y2 - 0.45, { v: 0.4, frame: white, flat: true, rim: 0.1, bars: [0.62, 1.95] });
+      if (k % 2 === 0) light(F, u, 2.1, 1.5, 3.5, { v: 0.12, frame: white, flat: true, rim: 0.1, bars: [1.05, 2] }), F.box(u - 1.05, u + 1.05, 0.1, 0.26, 2.6, 3.5, 0xc9c8c3);
+    }
+  }
+  F.box(r, r + 1.5, deep, 0.5, 0, h, white), F.box(r + 1.4, blank, -0.1, 0.3, 0, h, white), F.box(l - 0.12, l, deep, 0.4, 0, y2, white);
+  F.box(r + 0.75, r + 1, 0.5, 0.53, floor + 1.45, floor + 1.7, 0x24357a), F.sign('1', r + 0.875, 0.53, floor + 1.57, 0.15, 0xffffff);
+  F.box(l - 0.1, r, -0.1, 0.1, y2, h - 0.2, white);
+  for (const y of [y2, y2 + H]) for (const u of [-2.8, 0, 2.8]) light(F, m + u, 1.6, y + 1.1, y + 2.8, { v: 0.1, frame: white, flat: true, rim: 0.1, bars: [0.8, 1.7] });
+  // the recess: brown walls and ceiling, with small lamps
+  F.box(l, r, deep - 0.1, deep + 0.06, floor, y2, brown), F.box(l, r, deep, 0.05, y2 - 0.22, y2 + 0.02, brown);
+  for (const [u, v] of [[-3, -1.8], [-1, -1.8], [1, -1.8], [3, -1.8], [-2, -0.8], [2, -0.8]]) F.box(m + u - 0.06, m + u + 0.06, v - 0.06, v + 0.06, y2 - 0.5, y2 - 0.2, 0x1c1a1a);
+  const at = deep + 0.06, pane = (u0, u1, p, q, w, t, v = at) => F.box(m + u0, m + u1, v - 0.02, v + 0.06, p, q, dark, { pat: [GLASS, w, t], from: p, lit: 1 });
+  // tall windows over the name
+  for (const [p, q, n] of [[-3.8, -2.6, 1], [-2.2, 1.9, 4], [2.3, 3.8, 2]]) pane(p, q, 5.85, 7.75, (q - p) / n, 0.64), F.slabs(m + p, m + q, [6.45, 7.08], 0.05, at, at + 0.1, brown);
+  // the doors in their frame of stone, a dark window on each side
+  for (const s of [-1, 1]) {
+    pane(Math.min(s * 2.8, s * 4), Math.max(s * 2.8, s * 4), floor + 0.45, 3.75, 0.4, 3.2);
+    F.box(m + Math.min(s * 2.05, s * 2.6), m + Math.max(s * 2.05, s * 2.6), at, at + 0.4, floor, 4.2, stone);
+  }
+  F.box(m - 2.6, m + 2.6, at, at + 0.4, 3.75, 4.2, stone), F.box(m - 2.05, m + 2.05, at, at + 0.22, 3.2, 3.75, 0x3a2a26, { pat: [SLABS, 8, 0.11] });
+  pane(-2.05, 2.05, floor, 3.2, 1.025, 2.6, at + 0.04), F.box(m - 2.05, m + 2.05, at + 0.09, at + 0.11, floor + 0.75, floor + 1.2, 0x9aa3a5);
+  for (const u of [-0.1, 0.1]) F.box(m + u - 0.02, m + u + 0.02, at + 0.1, at + 0.18, floor + 0.7, floor + 1.5, 0xd5d7d8);
+  // its name in an arch, letter by letter, the two crests, and the staffs that have their seat here
+  const name = [...'ΛΕΣΧΗ ΑΞΙΩΜΑΤΙΚΩΝ ΦΡΟΥΡΑΣ ΘΕΣΣΑΛΟΝΙΚΗΣ'], wide = (c) => ({ Ι: 0.5, ' ': 0.75, Μ: 1.2, Ω: 1.1, Φ: 1.1 })[c] ?? 1, all = name.reduce((s, c) => s + wide(c), 0);
+  let run = 0;
+  for (const c of name) { const t = ((run + wide(c) / 2) / all) * 2 - 1; run += wide(c); if (c !== ' ') F.sign(c, m + t * 3.75, at, 5.5 - 0.85 * t * t, 0.27, gold, { glow: 0.4 }); }
+  const plate = (points, v, col) => S.skin([at, at + v].map((d) => points.map(([u, y]) => { const [x, z] = F.at(m + u, d); return [x, y, z]; })), col, { flood: 0.5 });
+  const shield = (u, y, w, v, col) => plate([[-1, 1.1], [1, 1.1], [1, -0.2], [0.6, -0.85], [0, -1.2], [-0.6, -0.85], [-1, -0.2]].map(([p, q]) => [u + p * w, y + q * w]), v, col);
+  for (const [u, col, inner] of [[-0.65, 0x2f62a8, gold], [0.65, 0x9cc3dc, 0x2f62a8]]) shield(u, 4.98, 0.24, 0.04, 0xe9e6da), shield(u, 4.98, 0.2, 0.06, col), F.box(m + u - 0.1, m + u + 0.1, at, at + 0.08, 4.9, 5.1, inner);
+  F.sign('ΑΣΔΗΜ • NRDC-GR', m, at, 4.42, 0.25, gold, { glow: 0.4, serif: true });
+  // on both sides of that a slim dart, its point away from the letters
+  for (const s of [-1, 1]) { const dart = [[1.45, 4.44], [1.6, 4.47], [2.15, 4.425], [1.6, 4.38], [1.45, 4.41]].map(([u, y]) => [s * u, y]); plate(s > 0 ? dart : dart.reverse(), 0.03, gold); }
+  // the steps, an olive in a pot on each side of the doors, and the ramp with its rail of brass
+  F.box(l, r, deep, -0.4, -1, floor, marble);
+  for (let k = 1; k < 8; k++) F.box(l, r, -0.45, -0.4 + k * 0.3, -1, floor - k * 0.155, k % 2 ? marble : 0xd6d4cd);
+  for (const s of [-1, 1]) {
+    const [x, z] = F.at(m + s * 3.4, deep + 0.75);
+    S.prism(circle(x, z, 0.2, 8), floor, floor + 0.6, 0xb9ab8c), S.prism(circle(x, z, 0.03, 4), floor + 0.6, floor + 1.25, 0x6a5a45);
+    S.skin([[1.1, 0.08], [1.3, 0.3], [1.6, 0.36], [1.85, 0.22], [2, 0.04]].map(([y, w], n) => Array.from({ length: 7 }, (_, k) => { const t = (k / 7) * 6.2832 + n * 0.5, q = w * (0.8 + ((k * 3 + n) % 4) * 0.12); return [x + Math.cos(t) * q, floor + y, z + Math.sin(t) * q]; })), 0x66735a, { smooth: true });
+  }
+  const end = blank - 0.3, foot = 0.05, out = 1.75, up = (u) => floor + ((foot - floor) * (u - r)) / (end - r);
+  F.slope(r, end, 0.2, out, -1, floor, foot, marble, { pat: [SLABS, 0.9, 0.6] });
+  for (let k = 0; k <= 5; k++) { const u = r + 0.06 + ((end - r - 0.12) * k) / 5; F.box(u - 0.035, u + 0.035, out - 0.12, out - 0.05, up(u) - 0.1, up(u) + 1, gold), F.box(u - 0.05, u + 0.05, out - 0.135, out - 0.035, up(u) + 1, up(u) + 1.08, gold); }
+  for (const y of [0.45, 0.9]) F.beam(r, floor + y, end, foot + y, 0.05, out - 0.11, out - 0.06, gold);
+  // the rail down the left side of the steps
+  for (const [v, y] of [[-0.4, floor], [out - 0.1, floor - 1.08]]) F.box(l + 0.08, l + 0.14, v - 0.03, v + 0.03, y - 0.1, y + 0.95, gold);
+  const G = S.face(F.at(l + 0.11, -0.4), F.at(l + 0.11, out - 0.1), F.at(l - 1, 0));
+  G.beam(0, floor + 0.9, G.L, floor - 0.18, 0.05, -0.025, 0.025, gold);
+  S.block(F.quad(l, end, 0, out));
 }
 /** The old school of philosophy, 1888, Vitaliano Poselli, the first house of the university: pale yellow, a long front with a gable. */
 function philosophy(S, [b]) {
