@@ -15,7 +15,7 @@ const UP = V(0, 1, 0);
 
 // ---------------------------------------------------------------- printed matter
 const SIZE = 1024;
-const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], walkout: [2, 778, 528, 116], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192], mover: [820, 782, 200, 112], away0: [2, 902, 336, 112], away1: [344, 902, 336, 112], away2: [686, 902, 336, 112] };
+const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], walkout: [2, 778, 528, 116], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192], mover: [820, 782, 200, 112], married: [536, 877, 280, 22], away0: [2, 902, 336, 112], away1: [344, 902, 336, 112], away2: [686, 902, 336, 112] };
 const box = (name) => SPOTS[name].map((v) => v / SIZE);
 
 /** away: the other cities whose road signs hang where a shift begins, see onward.js. strike: what the banner of the metro's says, in two lines (walkout.js). */
@@ -131,6 +131,10 @@ export function printSheet(away = [], strike = ['', '']) {
   {
     const [w] = area('mover', '#e9e6dc');
     text('Η ΜΕΣΟΥΛΑ ΜΟΥ', w / 2, 38, 32, '#8e1a14', w - 14, 900), text('ΜΕΤΑΚΟΜΙΣΕΙΣ', w / 2, 72, 26, '#1b1b1d', w - 24), text('ΜΕ ΑΝΥΨΩΤΙΚΟ', w / 2, 98, 20, '#1b1b1d', w - 50);
+  }
+  {
+    const [w] = area('married', '#fbf8f0');
+    text('ΜΟΛΙΣ ΠΑΝΤΡΕΥΤΗΚΑΜΕ', w / 2, 18, 20, '#a3161a', w - 8, 900);
   }
   away.forEach(({ sign, latin, km }, k) => paintAway(g, ...area(`away${k}`, '#ffffff'), sign, latin, km));
   const t = spent(new THREE.CanvasTexture(c));

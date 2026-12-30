@@ -151,7 +151,7 @@ export class Rubbish {
 }
 
 /** Null if somebody is already standing there. */
-function place(flow, L, s, o) {
+export function place(flow, L, s, o) {
   const c = flow.make(L, s, { v: L.v * 0.6, ...o });
   if (flow.around(c.x, c.z).some((q) => Math.hypot(q.x - c.x, q.z - c.z) < (c.len + q.len) / 2 + 4.4)) return null;
   flow.plan(c);
