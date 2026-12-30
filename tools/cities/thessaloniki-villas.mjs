@@ -226,13 +226,47 @@ const hamza = (S, [b]) => {
 function bank(S, [b]) {
   const R = b.rings[0], c = mid(R);
   S.flood = 0.55;
-  palace(S, R, { h: 19, floors: 4, wall: 0xeee6d2, trim: MARBLE, bay: 3.7, cornice: 1.1, ground: 1, attic: 3 });
+  palace(S, R, { h: 19, floors: 4, wall: 0xeee6d2, trim: MARBLE, bay: 3.7, cornice: 1.1, ground: 1, attic: 3, shade: null });
   // [the ends of the wall, how much of the porch there is room for: Μητροπόλεως runs right behind the block]
   for (const [a, e, deep] of [[[-214, -307], [-187, -288], 1], [[-245, -261], [-219, -243], 0]]) {
     const E = S.face(R[corner(R, a)], R[corner(R, e)], c), v = Math.max(...R.map((p) => uv(E, p)[1])), F = S.face(E.at(0, v), E.at(E.L, v), c), m = F.L / 2, out = deep ? 2.6 : 1.6;
     F.box(m - 8, m + 8, 0, out, 0, 1.4, MARBLE), F.columns(range(m - 6.6, m + 6.6, 6), out - 0.8, 0.55, 1.4, 14.2, MARBLE, 14), F.box(m - 7.8, m + 7.8, -0.5, out + 0.1, 14.2, 15.8, MARBLE), F.sign('ΤΡΑΠΕΖΑ ΤΗΣ ΕΛΛΑΔΟΣ', m, out + 0.15, 15, 0.8, 0x5a4a34, { serif: true }), light(F, m, 2.6, 1.5, 6, { frame: MARBLE, door: true, glass: WOOD });
     if (deep) F.steps(m - 8, m + 8, out, 7, MARBLE, 0.2);
   }
+  nationalBank(S, S.face(R[corner(R, [-219, -243])], R[corner(R, [-187, -288])], c));
+}
+/** The door of the National Bank, Ίωνος Δραγούμη 11, in the long side of the same block: marble, a tall door of black iron with scales, and a plate on each side of it, one in French and one in English. Its sizes are estimated on a photograph of 2026 that
+ *  shows no more than the door up to a man's height and a half and the two plates: what is over them is a guess. It stands in the third bay from Μητροπόλεως, where OpenStreetMap has the bank. */
+function nationalBank(S, F) {
+  const w = F.L / Math.round(F.L / 3.7), m = w * 2.5, l = -0.15, r = m + w * 1.5, sill = -0.15, top = 4.25, half = 1.05, white = 0xf1ece0, shade = 0xe2dbcb, iron = 0x1b1d20, brass = 0xa58a4e;
+  const both = (p, q, ...o) => { for (const s of [-1, 1]) F.box(m + Math.min(s * p, s * q), m + Math.max(s * p, s * q), ...o); };
+  // bare marble on a plinth, from the corner of Μητροπόλεως to one bay past the door: there is no window on its left
+  for (const [a, b] of [[l, m - half], [m + half, r]]) F.box(a, b, 0, 0.32, -1, 5.32, white, { pat: [SLABS, 1.85, 1.6] }), F.box(a, b, 0, 0.42, -1, sill + 0.6, shade);
+  F.box(m - half, m + half, 0, 0.32, top, 5.32, white);
+  // the frame with its rosettes, and a cornice
+  both(half, half + 0.5, 0, 0.44, -1, top + 0.45, white), both(half + 0.02, half + 0.1, 0, 0.48, sill + 0.6, top, shade), both(half + 0.4, half + 0.48, 0, 0.48, sill + 0.6, top, shade), both(half - 0.05, half + 0.56, 0, 0.5, -1, sill + 0.6, shade);
+  F.box(m - half, m + half, 0, 0.44, top, top + 0.45, white), F.box(m - half - 0.65, m + half + 0.65, 0, 0.7, top + 0.45, top + 0.68, white);
+  for (const s of [-1, 1]) for (let y = sill + 1.05; y < top + 0.3; y += 0.85) S.skin([0.4, 0.49].map((v) => Array.from({ length: 8 }, (_, k) => { const [x, z] = F.at(m + s * (half + 0.25) + Math.cos((k * Math.PI) / 4) * 0.09, v); return [x, y + Math.sin((k * Math.PI) / 4) * 0.09, z]; })), 0xd2c3a4);
+  // two leaves of iron, a lattice of steep crossing bars before the panes: from the street its meshes look like the scales that they are
+  F.box(m - half, m + half, 0, 0.18, sill, top, iron);
+  const low = sill + 0.75, high = top - 0.15, wide = 0.79, rise = 2.1, step = 0.42;
+  for (const a of [m - 0.92, m + 0.13]) {
+    F.box(a, a + wide, 0.1, 0.19, low, high, 0x59624f);
+    for (let y = low - rise + step / 2; y < high; y += step) {
+      const t0 = Math.max(0, (low - y) / rise), t1 = Math.min(1, (high - 0.05 - y) / rise); // the part of the bar that lies on the pane
+      if (t1 - t0 > 0.03) for (const flip of [false, true]) { const at = (t) => a + wide * (flip ? 1 - t : t); flip ? F.beam(at(t1), y + rise * t1, at(t0), y + rise * t0, 0.05, 0.18, 0.21, iron) : F.beam(at(t0), y + rise * t0, at(t1), y + rise * t1, 0.05, 0.18, 0.21, iron); }
+    }
+  }
+  F.box(m - 0.05, m + 0.05, 0.1, 0.24, sill + 0.01, top - 0.01, iron), F.box(m - half + 0.01, m + half - 0.01, 0.1, 0.22, sill + 0.62, low, iron);
+  // the plates
+  for (const [s, lines] of [[-1, ['BANQUE', 'NATIONALE', 'DE GRECE']], [1, ['NATIONAL', 'BANK', 'OF GREECE']]]) {
+    const u = m + s * 2.45;
+    F.box(u - 0.6, u + 0.6, 0.3, 0.37, sill + 0.95, sill + 2.6, brass), F.box(u - 0.56, u + 0.56, 0.3, 0.385, sill + 0.99, sill + 2.56, 0xaeb3b8);
+    lines.forEach((t, k) => F.sign(t, u, 0.385, sill + 2.1 - k * 0.3, 0.15, 0x24282b));
+  }
+  F.box(m + half + 0.14, m + half + 0.36, 0.44, 0.5, sill + 2.4, sill + 2.58, 0x2f5f94), F.sign('11', m + half + 0.25, 0.5, sill + 2.49, 0.13, 0xffffff);
+  // the pavement is narrow here: two steps, hardly deeper than a foot each
+  F.box(m - half - 0.6, m + half + 0.6, 0, 0.56, -1, sill, white), F.box(m - half - 0.75, m + half + 0.75, 0, 0.76, -1, sill - 0.2, shade);
 }
 export const VILLAS = [
   ['Casa Bianca', ['w195271899'], casaBianca, 700],
