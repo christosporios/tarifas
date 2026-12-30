@@ -240,7 +240,7 @@ test('what is asked for about the town hall is understood', () => {
   const ask = (text) => { const r = cab().with('dimotis'); r.f.ride.dest.x = r.f.ride.dest.px = 1e5, (r.f.ride.left = 3000); for (let i = 0; i < 300 && !r.f.asking; i++) r.go(1); assert.ok(r.f.answers.hears(text), text); r.go(4); return r.said.at(-1); }, [reads, not] = GUESTS.dimotis.road[0].answers.map((a) => a[1]);
   for (const [text, reply] of [['Από το ίντερνετ.', reads], ['Διαβάζω εφημερίδες.', reads], ['Δεν ενημερώνομαι.', not], ['Από πουθενά.', not], ['Δεν διαβάζω νέα.', not]]) assert.equal(ask(text), reply, text);
 });
-test('one whose voice is a real person\'s says what was recorded, and nothing that is written on the way', async () => {
+test('one whose voice is lent says what was recorded for as long as the server does not lend it', async () => {
   const { mum, recorded, road } = GUESTS.dionysis, asked = [], was = globalThis.fetch;
   globalThis.fetch = async (url) => (asked.push(url), new Response('{}', { status: 500 }));
   try {
@@ -254,6 +254,17 @@ test('one whose voice is a real person\'s says what was recorded, and nothing th
     assert.ok(road.some((l) => l.ask === r.said.at(-1))), await say('Δεν έχω.'), r.go(4);
     assert.ok(road.some((l) => l.answers?.[1][1] === r.said.at(-1)), 'what he has asked can be answered by voice');
     assert.deepEqual(asked, []);
+    // and once it does
+    let rows = [{ t: 'words', line: 'Νωρίς είναι ακόμα.' }, { t: 'mute' }, { t: 'end' }];
+    globalThis.fetch = async (url, { body }) => (asked.push([url, JSON.parse(body).who]), new Response(rows.map((m) => JSON.stringify(m)).join('\n') + '\n'));
+    talk.answer = async (R) => void asked.push(['answers', R.p.voice]), talk.can.lent = true;
+    Object.assign(r.f.ride, { asked: [], turns: 0, run: 0 }), Object.assign(r.f.g.record, { session: '', fault() {} }), (talk.log = []), (talk.ride = () => ''), (r.f.facts = () => ''), (r.f.workshop.sells = () => false);
+    assert.deepEqual([await say('Πες μου ένα ανέκδοτο για τον καιρό.'), asked.splice(0)], [[], [['answers', 'dionysis']]], 'he answers for himself');
+    delete talk.answer;
+    assert.deepEqual([await say('Και για την πίτσα;'), asked, talk.can.lent, talk.state], [[mum], [['talk/turn', 'dionysis']], false, 'idle'], 'refused: the recording at once, and not a word that nobody has said');
+    const read = [];
+    talk.read = (lines) => read.push(...lines);
+    assert.deepEqual([talk.speak([['Δεξιά στη Σταδίου.', '']]), (talk.can.lent = true, talk.speak([['Δεξιά στη Σταδίου.', '']])), read.length], [false, true, 1], 'the same goes for directions');
   } finally {
     globalThis.fetch = was;
   }

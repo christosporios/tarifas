@@ -583,6 +583,7 @@ export class Talk {
     R.person = { ...who, woman: R.p.woman, facts: [...who.facts].sort(() => Math.random() - 0.5).slice(0, 2) };
     Object.assign(R, { talk: [], asked: [], used: new Set(), worth: 0, turns: 0, openAt: this.tales.length ? 14 + Math.random() * 7 : 11, still: 0, run: 0, shy: 0 });
     this.taste();
+    if (GUESTS[R.p.guest]?.recorded && this.on) void this.look(true); // whether that voice may answer changes, and the page may have been open for hours
     if (this.can.paid?.waits && this.on && !was && !R.p.guest) this.g.hud.toast('Μιλήστε στον πελάτη: με την πρώτη κουβέντα αρχίζουν οι 2 ώρες που σας άφησε ο Χρήστος.', 9);
     if (was) {
       Object.assign(R, was, { openAt: was.t + 12 });
@@ -826,7 +827,7 @@ export class Talk {
     answers.gone = null; // from here on a yes may be one to something else
     if (sends(text, this.f.here)) return this.f.out('voice');
     if (doubts(text, this.f.stopFor > 0) && !this.f.refusal.on && this.f.kick('voice')) return;
-    if (GUESTS[R.p.guest]?.recorded) return nodding(text) || this.f.say(...this.f.rare.mum(R)), tape.done(tape.heard(text, sound));
+    if (GUESTS[R.p.guest]?.recorded && !this.can.lent) return nodding(text) || this.f.say(...this.f.rare.mum(R)), tape.done(tape.heard(text, sound));
     const asks = /[;?]\s*$/.test(text);
     if (nodding(text) && !asks && !R.waiting && !R.p.guest && !this.f.refusal.on) return this.nods(R, tape.heard(text, sound));
     const my = (this.abort = new AbortController());
@@ -942,7 +943,8 @@ export class Talk {
           else if (spent) continue;
           else if (m.firm && LOUD.includes(m.mood) && m.marks?.absurd > 3.5 && !astray && !log.asks) react(fits); // it is worth two. Anything else gets the answer alone
           else sound.say(pick(NODS)[R.tourist ? 1 : 0], R.p.voice, 'soft');
-        } else if (m.t === 'pays') deals(this.f, m.sum);
+        } else if (m.t === 'mute') (line = other = ''), (this.can.lent = false); // a voice that is lent was refused: they say what was recorded, and no words without a voice
+        else if (m.t === 'pays') deals(this.f, m.sum);
         else if (m.t === 'say') {
           line += m.text;
           if (showAt) show();
@@ -995,7 +997,7 @@ export class Talk {
   /** Lines with street names in them, which nobody could record beforehand, in the passenger's voice. False if there is no such voice. */
   speak(lines) {
     const { sound } = this.g;
-    if (!this.can.speak || !sound.ctx || sound.mute || GUESTS[this.f.ride?.p.guest]?.recorded) return false;
+    if (!this.can.speak || !sound.ctx || sound.mute || (GUESTS[this.f.ride?.p.guest]?.recorded && !this.can.lent)) return false;
     this.read(lines);
     return true;
   }

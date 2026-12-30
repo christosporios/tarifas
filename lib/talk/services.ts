@@ -16,7 +16,7 @@ import { GANGS, type Gangs, SORTED, type Sorted, aimed, ganging, gangs, sorts, s
 import { naturally } from './natural';
 import { type Used, type Who, bill as billed } from './prices';
 import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SONGS, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
-import { CAREFUL, RATE, SPEAKS, VOICE } from './voices';
+import { CAREFUL, LENT, RATE, SPEAKS, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
 /** Forty times cheaper, and good enough to give marks. */
@@ -253,7 +253,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       const id = VOICE[who], ws = new WebSocket(`wss://api.elevenlabs.io/v1/text-to-dialogue/stream-input?model_id=${SPEAKS}&output_format=${format}&language_code=${english ? 'en' : 'el'}`);
       const send = (m: object) => void (ws.readyState === 1 && ws.send(JSON.stringify(m)));
       const open = new Promise<void>((ok) => {
-        ws.onopen = () => (send({ voices: [id], xi_api_key: key('ELEVENLABS_API_KEY'), voice_settings: { stability: 0.45 } }), ok());
+        ws.onopen = () => (send({ voices: [id], xi_api_key: (LENT.has(who) && key('DIONYSIS_VOICE_KEY')) || key('ELEVENLABS_API_KEY'), voice_settings: { stability: 0.45 } }), ok());
         ws.addEventListener('error', () => ok());
       });
       const say = (text: string) => void (text && (spent('voice-letters', text.length), spent('letters:' + what, text.length), send({ inputs: [{ text, voice_id: id }] }))), greek = english ? null : naturally(CAREFUL.has(who));

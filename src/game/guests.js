@@ -1,6 +1,6 @@
 // The rare passengers: made-up people whom everybody in Greece has read about, three in every city and some more in Athens. One ride in ten may be one of them, each comes once to a player, and never on the first ride (rare.js).
 // What they look like is in src/cab/guests.js. Each has a voice of their own, which goes by the same name as they do (lib/talk/voices.ts), and everything they say is recorded, so that it is heard without a pass too.
-// It is satire of what people do in public. They are nobody in particular: no real name, no real voice, nothing about anybody's guilt, family or health, and no parties. lib/talk/roles.ts tells the live voice the same.
+// It is satire of what people do in public. They are nobody in particular: no real name, no real voice (but for one that is lent, see `recorded`), nothing about anybody's guilt, family or health, and no parties. lib/talk/roles.ts tells the live voice the same.
 // No tourist is among them, so all of it is in Greek.
 
 /**
@@ -188,7 +188,7 @@ export const GUESTS = {
     gift: 'Α, και κάτι ακόμα. Για δύο ώρες μιλάτε με όλους, κερνάω εγώ.',
     mum: 'Συγγνώμη, δεν σας άκουσα.',
   },
-  // He is early. He has been early since 2012. recorded: his voice is a real person's, so he says these lines and nothing that somebody else writes (lib/talk/voices.ts)
+  // He is early. He has been early since 2012. recorded: the voice is a real person's (LENT in lib/talk/voices.ts), so it answers and gives directions only while the server says that it may (`lent` in talk.js)
   dionysis: {
     recorded: true,
     person: { name: 'Διονύσης', about: 'a man of about forty with short brown hair and a short beard, in a rust-coloured fleece, its half zip open over a black T-shirt, jeans and wheat-coloured boots, who believes in everything that is on a blockchain and laughs at himself for it, on his way to the corner of Amerikis and Valaoritou', woman: false, old: false,
