@@ -6,7 +6,7 @@ import talk from './talk.js';
 const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from November to May there is snow on Olympus
 
 export default {
-  lean: [0, 0],
+  lean: [-0.0496, 0.0418],
   seen: ['terrain-near', 'terrain', 'skyline'], // Olympus stands over a flat town from the start. See BEHIND in src/warm.js
   life, march,
   metro: null,

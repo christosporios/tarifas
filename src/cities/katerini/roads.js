@@ -22,7 +22,7 @@ export const SPOTS = [
 ];
 
 export default {
-  /** On Αγίας Παρασκευής, which leads west, with Olympus over the roofs. */
+  /** On Αγίας Παρασκευής, which leads west through the centre. */
   start: { x: -200, z: 336, street: 'Αγίας Παρασκευής' },
   spawns: SPAWNS,
   lifts: [], streets: 0, narrow: NARROW, dark: DARK,
