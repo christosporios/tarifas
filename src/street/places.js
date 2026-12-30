@@ -8,6 +8,7 @@ import { flee, home, leap, low, pose, SHADE } from './cats.js';
 import { out } from './hawkers.js';
 import { SHOUTS } from './lines.js';
 import { LONG } from './rally.js';
+import { middles } from './room.js';
 import { ashore, terrace } from './shore.js';
 import { FIRST } from '../world/slabs.js';
 
@@ -377,6 +378,7 @@ export class Places {
       const a = v * 3, b = a + 3, d = a + 6;
       if (Math.abs(P[d + 1] - P[b + 1] - 1.02) < 0.004 && Math.abs(P[a + 1] - P[b + 1]) < 0.004 && Math.hypot(P[b] - P[a], P[b + 2] - P[a + 2]) > 2.1) rails.push(v);
     }
+    c.d.rails = middles(P, rails, ox, oz);
     yield;
     // picked at random over the whole chunk, and only where a street can see them
     const W = Math.round(18 * k), D = Math.round(14 * k), G = Math.round(4 * k);

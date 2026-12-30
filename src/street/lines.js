@@ -9,6 +9,18 @@ export const SHOUTS = {
   under: ['Κι άλλον έναν φρέντο, παρακαλώ!', 'miltiadis'],
   ghost: ['Μπου.', 'chrysa'],
 };
+/** She who keeps a parking place with a chair or a crate, from her balcony, to the cab that has knocked it over: [Greek, English, what it was that fell if it matters]. */
+export const PLACE = [
+  ['Την καρέκλα μου! Την καρέκλα μου, βρε παιδί μου!', 'My chair! My chair, for heaven’s sake!', 'chair'],
+  ['Τη θέση την κρατάω για το γιο μου! Έρχεται από τη Λαμία!', 'I’m keeping that place for my son! He’s coming from Lamia!'],
+  ['Σε είδα! Από το πρωί εδώ κάθομαι και σε περίμενα!', 'I saw you! I’ve been sitting here since morning, waiting for you!'],
+  ['Αυτή είναι της τραπεζαρίας! Τώρα μας μένουν πέντε!', 'That one’s from the dining room! Now we’re down to five!', 'chair'],
+  ['Το τελάρο το έχω από τη λαϊκή! Πού θα ξαναβρώ τέτοιο;', 'I got that crate at the street market! Where will I find another like it?', 'crate'],
+  ['Καλά, όλη μέρα οδηγάς και δεν βλέπεις τι έχει μπροστά σου;', 'You drive all day, and you can’t see what’s in front of you?'],
+];
+const HER = 'chrysa';
+/** What she says, in her voice, as the other cries of the street are recorded: tools/talk-voices.mjs. */
+export const SCOLDS = Object.fromEntries(PLACE.map(([el], k) => [`place${k}`, [el, HER]]));
 
 /** One remark per theme and level: [Greek, English for the tourist who says it aloud]. `day` and `night` where they differ. */
 export const SIGHTS = {
@@ -90,4 +102,4 @@ export const SIGHTS = {
 
 const sights = Object.values(SIGHTS).flatMap((s) => (Array.isArray(s) ? s : [...s.day, ...s.night]));
 /** Everything there is to record. `who` is a street voice; lines without one belong to whoever sits in the back. */
-export const STREET_LINES = [...Object.values(SHOUTS).map(([el, who]) => ({ el, who })), ...sights.map(([el, en]) => ({ el, en }))];
+export const STREET_LINES = [...Object.values({ ...SHOUTS, ...SCOLDS }).map(([el, who]) => ({ el, who })), ...sights.map(([el, en]) => ({ el, en }))];

@@ -17,7 +17,7 @@ globalThis.window ??= globalThis;
 globalThis.location ??= new URL('http://localhost/?q=high');
 globalThis.fetch = async (url) => { const f = new URL(`../public${new URL(url, 'http://localhost').pathname}`, import.meta.url); return existsSync(f) ? new Response(readFileSync(f)) : new Response(null, { status: 404 }); };
 
-const { Nav } = await import('../src/game/nav.js'), { Places } = await import('../src/street/places.js'), { work } = await import('../src/world/chunk.worker.js');
+const { Nav } = await import('../src/game/nav.js'), { Places } = await import('../src/street/places.js'), { middles } = await import('../src/street/room.js'), { work } = await import('../src/world/chunk.worker.js');
 const ask = (m) => new Promise((ok) => work(m, ok)), bytes = (f) => { const b = readFileSync(inPublic(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 
 /** The finished city as src/street/places.js looks at it, a piece at a time. */
@@ -36,7 +36,7 @@ export async function town() {
     const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, taken = []; // the game asks nobody to keep off these, for they came before whoever stands in the street
     for (let q = 0; q < d.bins.length; q += 5) taken.push(d.bins[q], d.bins[q + 2], 0.8);
     for (let q = 0; q < d.scooters.length; q += 16) taken.push(ox + d.scooters[q + 12], oz + d.scooters[q + 14], 0.6);
-    const c = { i, j, walls, solid: Float32Array.of(...base.r.solid, ...taken), group: { position: { x: X0 + i * CHUNK, z: Z0 + j * CHUNK }, children: [{ geometry: { index: { array: surf.idx }, attributes: { position: { array: surf.pos }, layer: { array: surf.lay } } } }] }, d: { solid: d.solid, bins: d.bins, scooters: d.scooters, spots: d.spots, mapped: d.spots, built: { pos: d.props.pos, nrm: d.props.nrm, lay: d.props.lay } } };
+    const c = { i, j, walls, solid: Float32Array.of(...base.r.solid, ...taken), group: { position: { x: X0 + i * CHUNK, z: Z0 + j * CHUNK }, children: [{ geometry: { index: { array: surf.idx }, attributes: { position: { array: surf.pos }, layer: { array: surf.lay } } } }] }, d: { solid: d.solid, bins: d.bins, scooters: d.scooters, spots: d.spots, mapped: d.spots, built: { pos: d.props.pos, nrm: d.props.nrm, lay: d.props.lay }, get rails() { return middles(d.props.pos, rails(d.props.pos), ox, oz); } } };
     chunks.set(k, c);
     return c;
   };
@@ -135,6 +135,8 @@ async function witnesses(t) {
   return out.map((p) => [r1(p.x), r1(p.z), r1(p.h)]);
 }
 
+const CENTRE = CITY.id === 'athens' ? [-200, -700, 3300] : [0, 0, 1e9]; // x, z and metres round it: further out hardly anybody passes
+
 /** Corners of Plaka and round Ermou where people stroll and a cab gets near: x, z. */
 const STROLLS = CITY.id === 'athens' ? { 'Ερμού, κάτω από το Σύνταγμα': [-84, -20], 'Ερμού, Καπνικαρέα': [-440, -85], 'Ερμού, προς Θησείο': [-1000, -170], 'Μητροπόλεως': [-420, 25], 'Μοναστηράκι': [-770, -110], 'Κυδαθηναίων': [-190, 330], 'Λυσικράτους': [-330, 520], 'Διονυσίου Αρεοπαγίτου': [-480, 640], 'Μακρυγιάννη': [-440, 720], 'Αδριανού': [-560, 130], 'Φιλελλήνων': [-120, 190], 'Αποστόλου Παύλου': [-1190, -60], 'Αιόλου': [-600, -160] } : {};
 /** The barrel organ, at the kerb. */
@@ -149,6 +151,66 @@ async function laterna(t) {
     t.forget();
   }
   return out.map((p) => [r1(p.x), r1(p.z), r1(p.h)]);
+}
+
+const GAP = [8.4, 13], BLOCKS = 120, ROWS = 90; // metres from the middle of one parked car to the next with a place free between them; metres between two chairs, and how many of them
+const FLAT = [2.4, 9.5], NIGH = [2.5, 13]; // metres: how high above the street the balcony is, and how far from the chair
+/** A free place in a row of parked cars of a street where people live, with a balcony over it: [x, z, which way the street goes, and she at her rail: x, metres above the street, z, which way she looks]. */
+async function chair(t) {
+  const { nav, city } = t, all = [];
+  for (const e of nav.edges) if (e?.main && e.cls === 4 && !e.up && e.name && !e.bare && e.len > 50 && Math.hypot(e.pts[0][0] - CENTRE[0], e.pts[0][1] - CENTRE[1]) < CENTRE[2]) all.push({ e, k: rnd(Math.round(e.pts[0][0]), Math.round(e.pts[0][1]), 9) });
+  const out = [];
+  for (const { e } of all.sort((a, b) => a.k - b.k)) {
+    if (out.length >= ROWS) break;
+    const [mx, mz] = nav.at(e, e.len / 2, 1);
+    if (out.some((o) => Math.hypot(o[0] - mx, o[1] - mz) < BLOCKS) || !(await t.ready(mx, mz, e.len / 2 + 20))) continue;
+    const near = city.around(mx, mz, e.len / 2 + 10), rows = { 1: [], '-1': [] };
+    for (const { d } of near) for (let k = 0; k < d.solid.length; k += 3) {
+      const [x, z, h] = [d.solid[k], d.solid[k + 1], d.solid[k + 2]], hit = nav.nearest(x, z, e.hw + 1, (q) => q === e);
+      if (!hit) continue;
+      const [cx, cz, dx, dz] = nav.at(e, hit.s, 1), o = (x - cx) * -dz + (z - cz) * dx;
+      if (Math.abs(Math.cos(h) * dx + Math.sin(h) * dz) > 0.98 && Math.abs(o) > e.hw - 1.5) rows[o > 0 ? 1 : -1].push({ s: hit.s, o });
+    }
+    let best = null;
+    for (const row of Object.values(rows)) {
+      row.sort((a, b) => a.s - b.s);
+      for (let i = 1; i < row.length; i++) {
+        const [a, b] = [row[i - 1], row[i]], s = (a.s + b.s) / 2, o = (a.o + b.o) / 2;
+        if (b.s - a.s < GAP[0] || b.s - a.s > GAP[1] || Math.abs(a.o - b.o) > 0.25 || s < 10 || s > e.len - 10) continue;
+        const [cx, cz, dx, dz] = nav.at(e, s, 1), x = cx - dz * o, z = cz + dx * o;
+        if (nav.offRoad(x, z) || !t.at.clear(x, z, 0.8, 1.2)) continue;
+        const her = rail(t, near, x, z);
+        if (her && (!best || her.d < best.d)) best = { d: her.d, at: [r1(x), r1(z), r1(Math.atan2(dz, dx)), ...her.at] };
+      }
+    }
+    if (best) out.push(best.at), console.log(' ', name(nav, e), ...best.at);
+    t.forget();
+  }
+  return out;
+}
+/** The rails of balconies, each by its first corner, found as `balconies` in src/street/places.js does. */
+function rails(P) {
+  const out = [];
+  for (let v = 0, n = P.length / 3 - 3; v < n; v += 4) {
+    const a = v * 3, b = a + 3, d = a + 6;
+    if (Math.abs(P[d + 1] - P[b + 1] - 1.02) < 0.004 && Math.abs(P[a + 1] - P[b + 1]) < 0.004 && Math.hypot(P[b] - P[a], P[b + 2] - P[a + 2]) > 2.1) out.push(v);
+  }
+  return out;
+}
+/** The nearest balcony that looks at x, z. */
+function rail({ city }, near, x, z) {
+  let best = null;
+  for (const c of near) {
+    const { pos: P, nrm: N } = c.d.built, ox = c.group.position.x, oz = c.group.position.z;
+    for (const v of rails(P)) {
+      const a = v * 3, b = a + 3;
+      const nx = N[v * 4] / 127, nz = N[v * 4 + 2] / 127, px = ox + (P[a] + P[b]) / 2, pz = oz + (P[a + 2] + P[b + 2]) / 2, dx = x - px, dz = z - pz, far = Math.hypot(dx, dz), up = P[a + 1] - city.H(px, pz);
+      if (far < NIGH[0] || far > NIGH[1] || up < FLAT[0] || up > FLAT[1] || (dx * nx + dz * nz) / far < 0.5) continue;
+      const score = far + up * 0.8;
+      if (!best || score < best.d) best = { d: score, at: [r1(px - nx * 0.46), r1(up), r1(pz - nz * 0.46), r1(Math.atan2(nz, nx))] };
+    }
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------- how often one drives past
@@ -173,8 +235,8 @@ export function passes(nav, spots, near = 28) {
   return n / HOURS;
 }
 
-export const NEAR = { laterna: 45 }; // metres from which it is met, where that is not the usual: this one is heard
-const KINDS = { witnesses, laterna };
+export const NEAR = { laterna: 45, chair: 16 }; // metres from which it is met, where that is not the usual: an organ is heard, and a chair is only met in its own street
+const KINDS = { witnesses, laterna, chair };
 if (process.argv[1]?.endsWith('seldom-places.mjs')) {
   const file = inCity('seldom-map.js'), was = existsSync(file) ? (await import(file)).default : {}, only = process.argv.slice(2), t = await town(), now = {};
   for (const [kind, find] of Object.entries(KINDS)) {
