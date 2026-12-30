@@ -24,7 +24,7 @@ import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/so
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
 import { SAY as DOUBLE, VOICES as DRIVERS } from '../src/game/minute.js';
 import { SAY as HOIST, VOICES as MOVERS } from '../src/game/lift.js';
-import { SAY as GUIDED } from '../src/game/tourists.js';
+import { SAY as GUIDED } from '../src/game/guide.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
 import { ABROAD, REACT } from '../src/game/tales.js';
 import { REMARKS } from '../src/game/remarks.js';
