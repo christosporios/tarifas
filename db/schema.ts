@@ -167,6 +167,18 @@ export const logs = pgTable('logs', {
   items: jsonb().$type<Note[]>().notNull(),
 }, (t) => [index('logs_visit').on(t.visit), index('logs_created').on(t.createdAt)]);
 
+/** Which of those visits were in one of our own apps, and in which version of it, so that the panel finds their notes without reading everybody's. See lib/apps.ts. */
+export const apps = pgTable('apps', {
+  visit: uuid().primaryKey(),
+  at: now('at'),
+  app: text().notNull(), // one of APPS in src/native.js
+  version: text().notNull(),
+  build: text(),
+  web: text(), // which version of the game's own code is in it
+  system: text(),
+  model: text(), // the kind of device, never what its owner calls it
+}, (t) => [index('apps_at').on(t.at)]);
+
 /** Small things that happened on the road, out of the notes above: what it was, and what the driver made of it. See lib/events.ts. */
 export const events = pgTable('events', {
   visit: uuid().notNull(),
@@ -263,6 +275,18 @@ export const updates = pgTable('updates', {
   createdAt: now('created_at'),
   updatedAt: now('updated_at'),
 }, (t) => [index('updates_at').on(t.at)]);
+
+/** What an admin has said about the newest version of each of our own apps: one row for each time, and the last one of an app counts. See lib/releases.ts. */
+export const releases = pgTable('releases', {
+  id: serial().primaryKey(),
+  app: text({ enum: ['mac', 'windows', 'linux', 'android', 'ios'] }).notNull(),
+  version: text().notNull(),
+  url: text().notNull(), // of the file, or of its page in a store
+  news: text().notNull().default(''),
+  lowest: text(), // an older one than this does not play any more. Null: all of them do
+  unchecked: boolean().notNull().default(false), // Apple has not looked at this file, so a Mac opens it only by a way round, which /app then explains
+  at: now('at'),
+});
 
 /** Who likes which of those. */
 export const likes = pgTable('likes', {

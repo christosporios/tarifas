@@ -695,7 +695,7 @@ export class Fares {
       if (rank?.next || (near && speed < 10 && bd < 70)) void this.expect(rank?.next || near);
       if (this.stopFor > 2.5 && this.stopFor - dt <= 2.5 && bd < 80) this.g.record.note('nobody', { metres: Math.round(bd) });
       const comes = rank?.fare || (near && !near.rank && this.comes(near, bd) && near); // at a rank it is the queue that says whose turn it is
-      if (comes && speed < 0.6) {
+      if (comes && speed < 0.6 && !this.g.newer?.last) {
         this.state = 'boarding';
         this.p = comes;
         this.hail = this.hail.filter((q) => q !== comes);

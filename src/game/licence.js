@@ -227,6 +227,7 @@ export class Licence {
       else this.kept(m.why);
       this.state = 'out';
       g.fares.talk.check(null);
+      if (m.why === 'old') void g.newer?.look(); // its page says more, and has the button
       return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept);
     }
     if (m.t === 'map') return this.streets(m.streets);

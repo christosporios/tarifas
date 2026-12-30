@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { answers, events, logs, moves, passes, players, prompts, rides, sessions, trials } from '../db/schema';
+import { answers, apps, events, logs, moves, passes, players, prompts, rides, sessions, trials } from '../db/schema';
 import { worth } from '../src/game/tales.js';
 import { forget as forgetAddresses } from './bans';
 import { forget as forgetFriends } from './friends';
@@ -119,8 +119,14 @@ export async function judged(player: string, ride: string, v: Verdict) {
 /** The notes on how it went for them: once they have switched those off (src/allow.js), or with all the rest. */
 export async function unlog(player: string) {
   const d = await db();
-  for (const t of [logs, events]) await d.delete(t).where(inArray(t.visit, d.select({ visit: sql<string>`${sessions.visit}` }).from(sessions).where(and(eq(sessions.playerId, player), isNotNull(sessions.visit)))));
+  for (const t of [logs, events, apps]) await d.delete(t).where(inArray(t.visit, d.select({ visit: sql<string>`${sessions.visit}` }).from(sessions).where(and(eq(sessions.playerId, player), isNotNull(sessions.visit)))));
   await d.update(sessions).set({ quality: null, frameMs: null, loadMs: null, thinned: null }).where(eq(sessions.playerId, player));
+}
+/** The same for a visit of an app that has no shift yet: nothing says whose it was but its own number, which only that page knows. */
+export async function unvisit(visit: string) {
+  const d = await db();
+  if ((await d.select({ id: sessions.id }).from(sessions).where(eq(sessions.visit, visit)).limit(1)).length) return; // then the cookie decides
+  for (const t of [logs, events, apps]) await d.delete(t).where(eq(t.visit, visit));
 }
 /** Everything about this player is to go, also what stands under the numbers that they gave up when something came here from another device. */
 export async function forget(player: string) {

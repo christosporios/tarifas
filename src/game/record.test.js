@@ -214,3 +214,25 @@ test('whom our server has refused a shift does not ask for one again', async (t)
   await r.again();
   assert.deepEqual([n, await r.ready], [1, false]);
 });
+
+test('an app says which one it is, and a crash at once; every half minute it is asked, and with the switch off it is not', () => {
+  allow(true), (sent.length = 0);
+  let asked = 0;
+  globalThis.shell = { app: 'ios', version: '1.2', model: 'iPhone17,1', crash: { kind: 'signal', name: 'SIGSEGV', place: '/Users/maria/a.swift:1' }, half: () => (asked++, JSON.stringify({ ms: 21, memory: 700, name: 'Maria' })) };
+  const r = new Record({ ms: 16, scale: 1, page: 0, draw: 0, calls: 0, triangles: 0 }), first = sent.find((s) => s.url === 'play/log'), of = (what, items) => items.find((i) => i[1] === what)?.[2];
+  assert.deepEqual([of('app', first.items).app, of('app crash', first.items)], ['ios', { kind: 'signal', name: 'SIGSEGV', place: 'a.swift:1' }]);
+  globalThis.shell.air({ ms: 180, route: 'bluetooth', gaps: 0, who: 'Maria' });
+  (r.session = 's'), (r.car = { x: 0, z: 0, v: 0 });
+  for (let i = 0; i < 600; i++) r.tick(0.02, 0);
+  r.beat();
+  const beat = sent.findLast((s) => s.url === 'play/beat'), { items } = beat.log;
+  assert.deepEqual(of('app half', items), { secs: 12, fps: 50, ms: 21, end: 20, memory: 700, scale: 1 });
+  assert.deepEqual([of('app air', items), of('speed', items).ms, beat.frameMs, asked], [{ ms: 180, route: 'bluetooth', gaps: 0 }, 21, 21, 1]);
+  (sent.length = 0), allow(false);
+  assert.ok(sent.some((s) => s.url === 'play/allow' && s.visit === r.visit));
+  globalThis.shell.air({ ms: 180 });
+  for (let i = 0; i < 600; i++) r.tick(0.02, 0);
+  r.beat();
+  assert.deepEqual([sent.at(-1).log, sent.at(-1).frameMs, asked], [undefined, 0, 1]);
+  allow(true), delete globalThis.shell;
+});

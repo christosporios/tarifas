@@ -317,6 +317,14 @@ test('codes', async () => {
   await bad('set_code_things', { ids: ['c_none'], things: ['potato'] }, /Δεν υπάρχει/), await bad('give_codes', { for: 'x', things: ['yacht'] }, /nvalid/);
   for (const wrong of [{ kind: 'paid' }, { hours: 25 }, { count: 51 }, { for: '' }]) await bad('give_codes', { for: 'x', ...wrong }, /nvalid/);
 });
+test('our own apps, by version', async () => {
+  const visit = ride(300);
+  await (await db()).insert(s.apps).values({ visit, app: 'ios', version: '1.2' });
+  await (await db()).insert(s.logs).values({ visit, items: [[30, 'app half', { secs: 30, fps: 60 }], [31, 'app crash', { kind: 'signal', name: 'SIGSEGV' }]] as never });
+  const a = await good('get_apps', { days: 7, app: 'ios' });
+  assert.ok(a.versions.rows.length === 1 && a.versions.rows[0].length === a.versions.columns.length);
+  assert.deepEqual([a.crashes[0].name, a.choices[0].versions, (await good('get_apps', { app: 'ios', version: '9' })).versions.rows], ['SIGSEGV', ['1.2'], []]);
+});
 test('the first day of new players', async () => {
   const g = await good('get_first_time', { days: 7 });
   assert.match(g.tutorial_passenger.try_it, /^https:\/\/game\.example\/\?try=/);
@@ -567,6 +575,15 @@ test('a passenger answers in a made-up conversation, once for each model, and it
   assert.deepEqual(Object.values(tried[1]).slice(1).map((l) => (l as Got).dollars), [0.008, 0.004, 0.004, 0.0002]); // 1000 tokens in and 200 out
   assert.equal((await good('try_passenger', { scenes: [scene], models: ['claude-haiku-5-5'], thinks: false, add: 'Σύντομα.', mark: 'SAY:' })).tried[0]['claude-haiku-5-5'].dollars, 0.0002);
   await bad('try_passenger', { scenes: [] }, /mall/), await bad('try_passenger', { scenes: [scene], models: ['gpt'] }, /nvalid/);
+});
+test('the newest version of an app is named, and older ones are shut out only by who says so', async () => {
+  const url = 'https://example.com/a.dmg', first = await good('get_app_releases');
+  assert.deepEqual([first.newest, first.not_out_yet[0], first.not_out_yet.length], [[], 'mac', 5]);
+  await bad('set_app_release', { app: 'mac', version: '0.2.0' }, /https/), await bad('set_app_release', { app: 'beos', version: '0.2.0', url }, /nvalid/);
+  await good('set_app_release', { app: 'mac', version: '0.2.0', url }), await good('set_app_release', { app: 'mac', version: '0.3.0', news: 'Νέο γκαράζ', unchecked: true });
+  await bad('set_app_release', { app: 'mac', lowest: '0.3.0' }, /επιβεβαιώστε/), await good('set_app_release', { app: 'mac', lowest: '0.3.0', shut_out: true });
+  const { newest: [mac], history } = await good('get_app_releases');
+  assert.deepEqual([mac.version, mac.url, mac.news, mac.lowest, mac.unchecked, history.map((r: Got) => r.version)], ['0.3.0', url, 'Νέο γκαράζ', '0.3.0', true, ['0.3.0', '0.3.0', '0.2.0']]);
 });
 test('news of the game wait as a draft, go out, are corrected and taken back', async () => {
   const { id, ok } = await good('save_update', { title: ' Άνοιξε  ο Πειραιάς ', text: 'Από [εδώ](/odigos).' }), list = async () => (await good('list_updates')).updates;

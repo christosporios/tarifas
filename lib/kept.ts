@@ -15,6 +15,7 @@ export async function prune(now = Date.now()) {
   last = now;
   const before = (days: number) => sql`now() - ${days}::int * interval '1 day'`;
   await rows(sql`delete from logs where created_at < ${before(NOTES)}`);
+  await rows(sql`delete from apps where at < ${before(NOTES)}`);
   await rows(sql`delete from events where at < ${before(NOTES)}`);
   await rows(sql`update saves set before = null, before_at = null where before_at < ${before(BACK)}`);
   await rows(sql`delete from moves where created_at < ${before(GONE)} or (used_at is null and until < ${before(1)})`);
