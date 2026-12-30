@@ -19,6 +19,7 @@ import { RIDER as TANKED, SAY as PUMPED } from '../src/game/petrol.js';
 import { LINES as SALES } from '../src/game/dealer.js';
 import { HALT, PUTOUT } from '../src/game/out.js';
 import { LINES } from '../src/game/refuse.js';
+import { SAY as FUNERAL } from '../src/game/respects.js';
 import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
 import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/souvlaki.js';
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
@@ -107,6 +108,7 @@ export const SCENES: Line[] = [
   ...Object.values(DOUBLE).flat().map(([el]) => ({ ...greek(el, DRIVERS.flat()), aloud: '[shouting] ' + el })), // whoever has left a car in everybody's way, out of the door of a shop
   ...HOIST.map(([el]) => ({ ...greek(el, MOVERS), aloud: '[shouting] ' + el })), // whoever stands below when a sofa goes up to the fourth floor
   ...Object.values(GUIDED).flat().map(([en]) => ({ ...english(en), aloud: '[shouting] ' + en })), // a guide in the middle of the road, to those who follow her umbrella
+  ...Object.values(FUNERAL).flat().map(([el, , by]) => greek(el, by ?? [...HIS, ...HER])), // a passenger, when a funeral comes by
 ];
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
