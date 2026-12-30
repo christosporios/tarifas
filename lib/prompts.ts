@@ -23,6 +23,7 @@ import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
 import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/souvlaki.js';
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
 import { SAY as DOUBLE, VOICES as DRIVERS } from '../src/game/minute.js';
+import { SAY as HOIST, VOICES as MOVERS } from '../src/game/lift.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
 import { ABROAD, REACT } from '../src/game/tales.js';
 import { REMARKS } from '../src/game/remarks.js';
@@ -103,6 +104,7 @@ export const rare = (city?: Id): Line[] => NAMES.flatMap((id) => [...new Set((ci
 /** What is said in the rare scenes of the street (src/game/seldom.js), in every city. The game brings the recordings, tools/said.ts scenes, so it is not among what `voiced` records either. */
 export const SCENES: Line[] = [
   ...Object.values(DOUBLE).flat().map(([el]) => ({ ...greek(el, DRIVERS.flat()), aloud: '[shouting] ' + el })), // whoever has left a car in everybody's way, out of the door of a shop
+  ...HOIST.map(([el]) => ({ ...greek(el, MOVERS), aloud: '[shouting] ' + el })), // whoever stands below when a sofa goes up to the fourth floor
 ];
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
