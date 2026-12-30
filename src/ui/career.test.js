@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 
 globalThis.location = new URL('https://www.tarifas.cab/');
-const { best, cab, clock, did, figures, first, guests, rank, sums } = await import('./career.js'), { GUESTS, NAMES } = await import('../game/guests.js');
+const { best, cab, clock, did, figures, first, guests, rank, sums, visits } = await import('./career.js'), { GUESTS, NAMES } = await import('../game/guests.js');
 const text = (html) => html.replace(/<br>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), names = (id) => GUESTS[id].person.name;
 
 test('the clock shows what a clock would: a tenth only once it is full, and it begins again', () => {
@@ -30,6 +30,14 @@ test('who has not been met is a shadow without a name, and each has a picture', 
   assert.match(text(guests({ guests: { met: NAMES, left: [] } }, names)), /Τους γνωρίσατε όλους\.$/);
   assert.match(text(guests({ guests: { met: NAMES.slice(1), left: [{ id: NAMES[0] }] } }, names)), /Μένει ένας\.$/);
   for (const id of NAMES) assert.ok(fs.existsSync(`public/photo/guests/${id}.webp`), `${id} has no picture: node tools/portraits.mjs ${id}`);
+});
+test('the places of the city: a clue behind each that has not been found, and its name only after that', () => {
+  const list = [{ id: 'a', name: 'Καμάρα', says: 'Όρθια.' }, { id: 'b', says: 'Ένα <b> αίνιγμα' }], html = visits({ visits: list });
+  assert.equal(text(html.replace(/<em.*?<\/em>/g, '')), 'Τα μέρη της πόλης 1 από 2 Καμάρα Γρίφος Διαβάστε έναν γρίφο, βρείτε το μέρος και κοιτάξτε το. Όποιος τα βρει όλα παίρνει κάτι για το ταξί.');
+  assert.deepEqual([...html.matchAll(/<em hidden>(.*?)<\/em>/g)].map((m) => m[1]), ['Όρθια.', 'Ένα &lt;b&gt; αίνιγμα'], 'only a tap shows it');
+  assert.deepEqual([...html.matchAll(/visits\/([\w-]+)\.webp/g)].map((m) => m[1]), ['a', 'b-shadow'], 'and only its shadow is there before that');
+  assert.match(text(visits({ visits: list.slice(0, 1) })), /1 από 1 .*Τα βρήκατε όλα\.$/);
+  assert.equal(visits({ visits: [] }), '', 'a city without any');
 });
 test('what they have done, and how much there is besides, without a word about what', () => {
   assert.equal(text(did({ did: { done: [['Κάστανα', 1], ['Μούντζα', 1330]], left: 9 }, odd: [4, 12] })), 'Στον δρόμο Κάστανα Μούντζα ×1.330 Παράξενα που είδατε 4 από 12 Μένουν άλλα 9 που δεν έχετε κάνει.');

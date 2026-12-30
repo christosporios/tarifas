@@ -36,6 +36,29 @@ export function guests({ guests: { met, left } }, names) {
   return `<h3>«Ιδιαίτεροι» επιβάτες <b>${n} από ${n + left.length}</b></h3><ul>${met.map((id) => tile(id, '', esc(cap(names(id))))).join('')}${left.map(({ id, at }) => tile(id, ' class="dark"', at ? esc(at) : '')).join('')}</ul>
     <p>${left.length ? some(left.length, 'Μένει ένας.', 'Μένουν #.') : 'Τους γνωρίσατε όλους.'}</p>`;
 }
+/** The places of this city that one finds by a clue. One that has not been found is a shadow without a name, like the guests. A tap on it opens its clue, and one that has been found has a word about it. */
+export function visits({ visits: list }) {
+  if (!list.length) return '';
+  const n = list.filter((v) => v.name).length;
+  const tile = ({ id, name, says }) => `<li${name ? '' : ' class="dark"'}><button type="button" aria-haspopup="dialog"><i><img src="${file(`photo/visits/${id}${name ? '' : '-shadow'}.webp`)}" alt="" width="384" height="384" decoding="async"></i><span>${name ? esc(name) : 'Γρίφος'}</span></button><em hidden>${esc(says)}</em></li>`;
+  return `<h3>Τα μέρη της πόλης <b>${n} από ${list.length}</b></h3><ul>${list.map(tile).join('')}</ul>
+    <p>${n < list.length ? 'Διαβάστε έναν γρίφο, βρείτε το μέρος και κοιτάξτε το. Όποιος τα βρει όλα παίρνει κάτι για το ταξί.' : 'Τα βρήκατε όλα.'}</p>`;
+}
+/** What belongs to the one whose button this is, on a card over the page. Esc and the browser's own way back close only the card (sheet.js). */
+function riddle(sheets, page, button) {
+  const dark = !!button.closest('.dark'), card = el('dialog', dark ? 'riddle dark' : 'riddle', `<div>${button.querySelector('i').outerHTML}<h3 id="riddle">${button.querySelector('span').innerHTML}</h3><p>${button.nextElementSibling.innerHTML}</p><button type="button">${dark ? 'Θα το βρω' : 'Κλείσιμο'}</button></div>`);
+  const shut = (sheets.up = () => {
+    sheets.up = null;
+    card.close();
+    card.remove();
+    button.focus({ preventScroll: true });
+  });
+  card.setAttribute('aria-labelledby', 'riddle');
+  card.addEventListener('cancel', (e) => (e.preventDefault(), shut()));
+  card.addEventListener('click', (e) => (e.target === card || e.target.closest('button')) && shut());
+  page.append(card);
+  card.showModal();
+}
 const chips = (list) => `<ul>${list.map(([name, n]) => `<li>${name}${n === 1 ? '' : ` <b>${n}</b>`}</li>`).join('')}</ul>`;
 /** What they have done on the road. */
 export function did({ did: { done, left }, odd: [seen, of] }) {
@@ -57,7 +80,7 @@ export function best({ streets }, more) {
 /** sheets: where it opens (sheet.js), out of the button `from`. look(): what the page knows now. ask(): what our server knows, or null. names(id): what a guest is called. onMail(): they are about to write to us. */
 export function career(sheets, from, { look, ask, names, onMail }) {
   const e = sheets.show('career', from, `<div class="page"><h2>Η καριέρα σας</h2>${clock()}<p class="slow" role="status" hidden>Τα χιλιόμετρα και οι εισπράξεις δεν ήρθαν. Δοκιμάστε ξανά σε λίγο.</p></div>`), page = e.querySelector('.page');
-  const parts = [['sums', sums], ['first', (_, more) => first(more)], ['rank', rank], ['guests', (is) => guests(is, names)], ['did', did], ['best', best], ['cab', cab]].map(([cls, html]) => [page.appendChild(el('section', cls)), html]);
+  const parts = [['sums', sums], ['first', (_, more) => first(more)], ['rank', rank], ['guests', (is) => guests(is, names)], ['visits', visits], ['did', did], ['best', best], ['cab', cab]].map(([cls, html]) => [page.appendChild(el('section', cls)), html]);
   const draw = (more) => {
     const is = look();
     for (const [part, html] of parts) {
@@ -68,6 +91,7 @@ export function career(sheets, from, { look, ask, names, onMail }) {
   };
   draw(null);
   page.addEventListener('click', (c) => c.target.closest?.('a[href^="mailto:"]') && onMail?.());
+  page.addEventListener('click', (c) => { const button = c.target.closest?.('.visits button'); if (button) riddle(sheets, e, button); });
   void ask().then((more) => {
     if (!e.isConnected) return;
     draw(more || false);

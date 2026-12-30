@@ -476,6 +476,22 @@ body:not(.touch) .thumbs { display: none; }
 .guests .dark img { filter: brightness(0) opacity(.62); }
 .guests span { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.2; font-weight: 700; }
 .guests .dark span { font-weight: 500; opacity: .75; }
+.career .visits ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.visits button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.visits i { display: block; position: relative; overflow: hidden; background: #0b0a09; }
+.visits img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.visits .dark i, .riddle.dark i { background: rgba(243,238,224,.17); }
+.visits .dark img, .riddle.dark img { filter: brightness(0) opacity(.62); }
+.visits span { display: block; min-height: 38px; padding: 9px 10px 10px; background: rgba(243,238,224,.14); font-size: 14px; line-height: 1.3; font-weight: 700; text-align: center; }
+@media (hover: hover) { .visits button:hover span { background: rgba(243,238,224,.28); } }
+.sheet .riddle { width: auto; max-width: min(400px, calc(100vw - 40px)); margin: auto; max-height: calc(100dvh - 32px); padding: 0; border: 0; background: #2b2924; color: var(--paper); font-family: var(--text); text-align: center; overflow-y: auto; }
+.riddle::backdrop { background: rgba(0,0,0,.72); }
+.riddle i { display: block; background: #0b0a09; }
+.riddle img { display: block; width: auto; max-width: 100%; height: min(384px, 44dvh); margin: 0 auto; }
+.career .riddle h3 { display: block; margin: 18px 20px 0; color: var(--cab); font-size: 24px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
+.riddle p { margin: 9px 22px 0; font-size: 18px; line-height: 1.4; font-weight: 600; text-wrap: balance; }
+.riddle button { min-width: 150px; min-height: 48px; margin: 20px 20px 22px; padding: 0 22px; border: 0; background: var(--cab); color: var(--ink); font: 900 17px var(--text); cursor: pointer; }
+@media (max-height: 520px) { .sheet .riddle { max-width: min(620px, calc(100vw - 40px)); } .riddle > div { display: grid; grid-template-columns: auto 1fr; align-content: center; } .riddle i { grid-row: 1 / 4; } .riddle img { height: min(250px, calc(100dvh - 32px)); } .riddle button { justify-self: center; } }
 .career :is(.did, .cab) ul { display: flex; flex-wrap: wrap; gap: 6px; }
 .career :is(.did, .cab) li { padding: 7px 11px 8px; background: rgba(243,238,224,.14); font-size: 15px; line-height: 1.2; font-weight: 600; }
 .career :is(.did, .cab) li b { margin-left: 3px; color: var(--cab); font-weight: 800; white-space: nowrap; }
@@ -632,7 +648,7 @@ body:not(.touch) .thumbs { display: none; }
 .spot button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .error { position: absolute; inset: 0; display: grid; place-content: center; background: #0d1016; padding: 40px; max-width: none; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .onair, .loud path { animation: none !important; } .onair:not(.insta) { box-shadow: 0 0 0 2px var(--cab); } }
-@media (prefers-reduced-motion: reduce) { .receipt, .map, .spot, .fold, .prompt, .hint { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .receipt, .map, .spot, .fold, .prompt, .hint, .visited { transition: none; } }
 
 /* talking */
 .sub small { display: block; margin-top: .15em; font-size: .72em; font-weight: 500; opacity: .85; }
@@ -689,6 +705,12 @@ body:not(.touch) .thumbs { display: none; }
 @media (max-width: 720px) { .choices { bottom: calc(7vh + 120px); } }
 .toast { font-family: var(--game); position: absolute; right: 22px; bottom: 34px; max-width: 340px; background: var(--panel); border-radius: 4px; padding: 11px 16px; font-size: 15px; line-height: 1.35; font-weight: 600; opacity: 0; transition: opacity .25s; }
 .toast.on { opacity: 1; }
+.visited { font-family: var(--game); position: absolute; right: 22px; bottom: calc(7vh + 170px); /* above what is said, and above the answers to whoever is at the window */ display: flex; align-items: center; gap: 14px; width: min(350px, calc(100vw - 28px)); box-sizing: border-box; padding: 10px 16px 10px 10px; border-radius: 4px; background: var(--panel); opacity: 0; translate: 24px 0; transition: opacity .3s, translate .45s cubic-bezier(.2,.8,.2,1); }
+.visited.on { opacity: 1; translate: 0 0; }
+.visited.gift { box-shadow: inset 0 0 0 2px var(--cab); }
+.visited img { flex: none; width: 88px; height: 88px; border-radius: 3px; }
+.visited span { font-size: 14px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
+.visited b { display: block; margin: 1px 0 3px; color: var(--cab); font-size: 20px; line-height: 1.15; font-weight: 800; }
 .volume { display: none; align-items: center; margin: 5px -6px -4px 0; }
 .toast.tuner { padding-right: 68px; }
 .toast.tuner .volume:not([hidden]) { display: flex; }
@@ -841,6 +863,8 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch #ui:not(:has(.map.on)) .choices { z-index: 1; } /* the thumb on the wheel has room up to there, and took every press on half of the first one */
 .touch .choices button { min-height: 48px; padding: 10px 18px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
 .touch .toast { bottom: auto; top: calc(66px + var(--said, 0px)); right: 14px; }
+.touch .visited { bottom: auto; top: calc(66px + var(--said, 0px)); right: 14px; }
+.touch :has(> .visited.on) > .toast { bottom: auto; top: calc(184px + var(--said, 0px)); }
 .touch .toast.tuner { min-height: 44px; box-sizing: border-box; }
 .touch .volume { margin: 0 -6px -6px 0; }
 .touch .volume p { height: 44px; padding-bottom: 9px; }
@@ -959,6 +983,10 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .playing:has(.job.on) .toast { top: calc(170px + var(--said, 0px)); }
   .touch .playing:has(.job.on):has(.prompt.on) .keys { top: 238px; }
   .touch .playing:has(.job.on):has(.prompt.on) .toast { top: calc(238px + var(--said, 0px)); }
+  .touch .visited { top: calc(190px + var(--said, 0px)); } /* below the note with where they go */
+  .touch .playing:has(.prompt.on) .visited { top: calc(248px + var(--said, 0px)); }
+  .touch .playing:has(.visited.on) .toast { top: calc(308px + var(--said, 0px)) !important; }
+  .touch .playing:has(.visited.on):has(.prompt.on) .toast { top: calc(366px + var(--said, 0px)) !important; }
   .touch .toast.tuner { z-index: 1; } /* over the arrow, for as long as somebody turns it */
   .touch .playing:has(.toast.on, .hint.on) .plate { opacity: 0; } /* they stand in the same place */
   /* side by side with the pedals, never under them: whoever pressed on the right end of the wheel used to brake */

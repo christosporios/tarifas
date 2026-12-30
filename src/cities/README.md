@@ -42,6 +42,7 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `LOOK.setts`: which streets are laid with stones and not with asphalt, and how those look (Thessaloniki: `setts.js`).
 - `GROUND.sites[].rooms`: a real shop drawn by hand in a wall of the map, open to the street (`src/world/inside.js`, example `thessaloniki/yannis.js`).
 - `GROUND.sites[].arcades`: shops at the back of the arcades of landmarks (`src/world/arcades.js`, example `thessaloniki/centre.js`).
+- `ROADS.visits`: places that a driver finds by a clue in «Η καριέρα σας», and what whoever has found them all gets for the cab (`src/game/visits.js`, example `thessaloniki/visits.js`). `null`: none.
 - `ROADS.haunts`: places that passengers ask for more often than others: `[name, from hour, to hour, one ride in how many]`.
 - `LOOK.lean`: how the slope turns the view where a shift begins; `LOOK.kerb`, which may be left out: how many metres to the right of the driver people walk there, if a bicycle path comes first. The start page needs it for the post of its road signs, and four pictures of that view next to its page, with where the post is seen in them (`app/(game)/still.tsx`).
 - `CITY.late`: whether late.js knows its nights.

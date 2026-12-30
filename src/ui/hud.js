@@ -15,6 +15,7 @@ import { PAGE } from '../game/follow.js';
 import { brief } from '../game/onair.js';
 import { SWAP } from '../game/remarks.js';
 import { pageOf } from '../game/updates.js';
+import { file } from '../files.js';
 import { APPLE } from '../level.js';
 
 export { FONT };
@@ -228,6 +229,23 @@ export class Hud {
       this.to.classList.remove('on');
       this.toT = setTimeout(() => (this.to.firstChild.textContent = ''), 600);
     }, secs * 1000);
+  }
+  /** They have found one of the places of the city (game/visits.js): its picture, its name and how many that makes. */
+  visited({ id, name, n, of }) {
+    this.praise(id, 'Βρήκατε ένα μέρος', name, n < of ? `${n} από ${of}. Βρείτε τα όλα για ένα δώρο.` : `${n} από ${of}. Τα βρήκατε όλα!`, n < of ? 8 : 6);
+  }
+  /** And what they get for all of them. It is in the cab already. */
+  rewarded({ id, name }) {
+    this.praise(id, 'Ολοκληρώσατε την πρόκληση!', name, 'Το δώρο σας είναι ήδη στο ταξί.', 10, true);
+  }
+  praise(picture, over, name, under, secs, gift = false) {
+    this.vi ??= this.root.appendChild(el('div', 'visited'));
+    this.vi.setAttribute('role', 'status');
+    this.vi.innerHTML = `<img src="${file(`photo/visits/${picture}.webp`)}" alt="" width="88" height="88"><span>${over}<b>${esc(name)}</b>${under}</span>`;
+    this.vi.classList.toggle('gift', gift);
+    this.vi.classList.add('on');
+    clearTimeout(this.viT);
+    this.viT = setTimeout(() => this.vi.classList.remove('on'), secs * 1000);
   }
   /** What the car's radio plays, and how loud: bars to slide over, with any finger or the mouse. onVolume gets where they stop. fixed: only the buttons of the device change that. And a button that switches it off, onSilence. */
   radio(text, volume, most, fixed) {

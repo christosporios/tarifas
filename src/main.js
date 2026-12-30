@@ -59,6 +59,7 @@ import { snowy } from './game/season.js';
 import { HINT } from './game/coffee.js';
 import { Garages, WAY } from './game/garages.js';
 import { Petrol } from './game/petrol.js';
+import { Visits } from './game/visits.js';
 import { Licence } from './game/licence.js';
 import { CABS } from './game/wire.js';
 import { identify } from './game/line.js';
@@ -417,6 +418,7 @@ const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
 const garages = (game.garages = new Garages(game, ROADS.garages || [], () => drivesIn()));
+const visits = (game.visits = new Visits(game, ROADS.visits));
 map.garages = () => garages.all;
 map.ranks = () => (fares.done ? STANDS : []); // for whoever is new to it the map is full enough
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
@@ -1262,6 +1264,7 @@ function tick(dt, now, real = dt) {
   if (playing) last.update(dt), known.update(dt), record.tick(real, Math.abs(car.v) * dt);
   petrol.update(dt, Math.abs(car.v) * dt, playing);
   garages.update(dt, playing);
+  if (playing) spared('visits', (secs) => visits.update(secs), Math.min(real, 0.25)); // by the clock on the wall: on a slow machine one has to look no longer than on others
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);
   flash.update(dt, now, car);

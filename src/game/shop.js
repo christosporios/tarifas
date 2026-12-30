@@ -109,13 +109,13 @@ export class Shop {
   }
   /** What they have done so far, out of the menu. */
   career(from, secs) {
-    const { hud, fares, record, streets } = this.g, { met } = fares.rare;
+    const { hud, fares, record, streets, visits } = this.g, { met } = fares.rare;
     const look = () => {
       const { rank, next, good, level } = fares, has = bought.lasting, { from: here } = level;
       return {
         secs: secs(), rides: fares.done, rating: fares.stars.length ? fares.rating : 0, rank: { el: fares.titled, next, share: next && ((good - here) / (next.fares + good - here)).toFixed(3) },
         guests: { met, left: NAMES.filter((id) => !met.includes(id) && !AWAY.includes(id) && !GUESTS[id].quiet && !GUESTS[id].sponsor).map((id) => ({ id, at: !GUESTS[id].goes[CITY.id]?.length && `Στην ${SIGNS[Object.keys(GUESTS[id].goes)[0]].is}` })) },
-        did: deeds.list, odd: [deeds.odd, ODD.length], cab: { has: has.map(called), left: STAYS.filter((id) => !has.includes(id)).length }, streets: streets.ready && streets.n > 0 && { n: streets.n, of: streets.of, city: SIGNS[CITY.id].is },
+        visits: visits?.list ?? [], did: deeds.list, odd: [deeds.odd, ODD.length], cab: { has: has.map(called), left: STAYS.filter((id) => !has.includes(id)).length }, streets: streets.ready && streets.n > 0 && { n: streets.n, of: streets.of, city: SIGNS[CITY.id].is },
       };
     };
     const e = career(this.sheets, from, { look, names: (id) => GUESTS[id].person.name, onMail: () => hud.onUse?.('career mail'), ask: async () => {

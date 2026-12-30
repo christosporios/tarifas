@@ -69,6 +69,8 @@ export default {
   fuel: FUEL,
   /** Garages: src/game/garages.js. */
   garages: GARAGES,
+  /** Places that a driver finds by a clue: src/game/visits.js. None yet. */
+  visits: null,
   /** src/game/doors.js. */
   doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */

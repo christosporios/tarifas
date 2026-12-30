@@ -181,6 +181,7 @@ export class Fares {
     bought.clear();
     garage.clear();
     deeds.forget();
+    this.g.visits?.forget();
     this.save();
   }
   /** Pays for something out of what has been earned. The city's books hold rides only, so nothing there has to be put right. False if there is not enough. */

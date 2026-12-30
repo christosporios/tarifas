@@ -1,5 +1,5 @@
 // What a street seller has at a red light, as it is once it is in the cab: a scented tree at the mirror, a magnet on the taximeter, and company for the dog under the rear window (back.js).
-// And a paper cone of chestnuts from the street, which gets emptier with every passenger who takes one. The potato is from us, for whoever we give it to.
+// And a paper cone of chestnuts from the street, which gets emptier with every passenger who takes one. The potato is from us, for whoever we give it to, and the koulouri for whoever has found the places of Thessaloniki (game/visits.js).
 // Fetched by own.js for those who have bought any of it. All of it wears the shaders the cab has already, so nothing has to be compiled for it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -197,11 +197,70 @@ function potato() {
   return all;
 }
 
+// ---------------------------------------------------------------- the koulouri
+const RING = { r: 0.0235, thick: 0.0074, string: 0.026, seeds: SMALL ? 380 : 820 };
+const TURN = Math.PI * 2;
+const colors = (...all) => all.map((c) => new THREE.Color(c));
+const CRUST = colors(0xe3a550, 0xc47a2a, 0x8f4d1a), SESAME = colors(0xfff1cd, 0xf3d9a0, 0xd9a75f); // from pale to well baked
+
+/** How uneven the dough is, from -1 to 1. a: round the ring, b: round the dough itself. It is the same again after a full round. */
+const uneven = (a, b) => Math.sin(a * 3 + 0.8) * 0.5 + Math.sin(a * 5 - b * 2) * 0.3 + Math.sin(a * 11 + b * 3) * 0.2;
+/** A place on the crust. It was rolled by hand: thicker here than there, and not quite round. */
+function onCrust(a, b, out) {
+  const thick = RING.thick * (1 + uneven(a, 0) * 0.13 + uneven(a, b) * 0.05);
+  const far = RING.r * (1 + Math.cos(a * 2 + 0.6) * 0.035) + Math.cos(b) * thick;
+  return out.set(Math.cos(a) * far, Math.sin(a) * far, Math.sin(b) * thick * 0.9);
+}
+/** How well it is baked there, from 0 to 1: most on the outside, least in the hole. */
+const baked = (a, b) => clamp(0.5 + Math.cos(b) * 0.28 + uneven(a + 2, b) * 0.34, 0, 1);
+const shade = ([pale, middle, dark], k, out) => (k < 0.5 ? out.lerpColors(pale, middle, k * 2) : out.lerpColors(middle, dark, k * 2 - 1));
+/** Gives every point of a shape its colour: color(i). */
+function tint(geo, color) {
+  const all = new Float32Array(geo.attributes.position.count * 3);
+  for (let i = 0; i < all.length; i += 3) color(i / 3).toArray(all, i);
+  return geo.setAttribute('color', new THREE.BufferAttribute(all, 3));
+}
+
+function dough() {
+  const geo = new THREE.TorusGeometry(RING.r, RING.thick, SMALL ? 12 : 18, SMALL ? 48 : 80), { position, uv } = geo.attributes;
+  const p = new THREE.Vector3(), color = new THREE.Color();
+  for (let i = 0; i < position.count; i++) position.setXYZ(i, ...onCrust(uv.getX(i) * TURN, uv.getY(i) * TURN, p));
+  geo.computeVertexNormals();
+  return tint(geo, (i) => shade(CRUST, baked(uv.getX(i) * TURN, uv.getY(i) * TURN), color));
+}
+
+/** One seed, lying flat on the crust and pointing where it fell. */
+function seed(i) {
+  const any = (k) => (Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1; // from -1 to 1, and the same every time
+  const a = i * 0.7548777 * TURN + any(1) * 0.1, b = i * 0.5698403 * TURN + any(2) * 0.35; // steps that leave no part of the ring bare
+  const geo = new THREE.SphereGeometry(1, 6, 3), { position } = geo.attributes, size = 1 + any(3) * 0.18;
+  for (let k = 0; k < position.count; k++) {
+    const x = position.getX(k), narrow = 0.72 - x * 0.28; // a drop, pointed at one end
+    position.setXYZ(k, x * 0.0017 * size, position.getY(k) * 0.0006, position.getZ(k) * 0.0014 * narrow * size);
+  }
+  const at = onCrust(a, b, new THREE.Vector3()), core = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(RING.r);
+  const up = at.clone().sub(core).normalize(), along = new THREE.Vector3(any(4), any(5), any(6)).cross(up).normalize();
+  const lies = new THREE.Matrix4().makeBasis(along, up, along.clone().cross(up)).setPosition(at.addScaledVector(up, 0.0002));
+  geo.applyMatrix4(lies).computeVertexNormals();
+  const color = shade(SESAME, clamp(baked(a, b) * 0.7 + any(7) * 0.35, 0, 1), new THREE.Color());
+  return tint(geo, () => color);
+}
+
+/** A ring of bread with sesame all over, on a string at the mirror. */
+function koulouri(M) {
+  const { r, thick, string, seeds } = RING, all = new THREE.Group(), middle = -string - r - thick;
+  mesh(dough().translate(0, middle, 0), stuff({ vertexColors: true, roughness: 0.62 }), all);
+  mesh(mergeGeometries(Array.from({ length: seeds }, (_, i) => seed(i))).translate(0, middle, 0), stuff({ vertexColors: true, roughness: 0.5 }), all, false);
+  mesh(new THREE.CylinderGeometry(0.0006, 0.0006, string + thick, 5).translate(0, -(string + thick) / 2, 0), M.thread, all, false);
+  return all;
+}
+
 // ---------------------------------------------------------------- where it goes
 /** x: ahead, y: up, z: to the right of the middle of the cab; turn: towards the driver, lean: back. up: on a phone held upright, which sees less to the right. */
 const BEHIND = { at: [0.705, 1.03, 0.025], turn: 0.2, lean: 0.05 }; // stuck behind the taximeter, next to the magnet
 const PLACE = {
   tree: { at: [0.342, 1.3, 0.006], turn: 0.42, up: { at: [0.335, 1.3, -0.142], turn: 0.3 } },
+  koulouri: { at: [0.342, 1.3, -0.114], turn: 0.42, up: { at: [0.335, 1.3, -0.206], turn: 0.3 } }, // to the left of the beads and of the tree, and so far that they do not touch when all of them swing
   magnet: { at: [0.6665, 1.0075, -0.055], turn: 0.34, lean: 0.12 }, // on top of the taximeter
   dog: { at: [0.742, 0.905, 0.25], turn: 0.55, up: { at: [0.635, 0.906, -0.183], turn: 0.2 } }, // to the right of the icon, or between the dials and the taximeter
   nuts: TOUCH ? BEHIND : { at: [0.476, 0.868, 0.062], turn: 0.3, lean: -0.25, up: BEHIND }, // its tip between the slats of a vent, to the right of the driver's arm. On a phone the pedals are there
@@ -212,13 +271,13 @@ const PLACE = {
 export class Trinkets {
   constructor(cabin, view) {
     Object.assign(this, { cabin, view, made: {}, up: cabin.camera.aspect < 1, dog: bought.seen.has('dog') });
-    this.swing = { a: 0, va: 0, b: 0, vb: 0, w: 0, vw: 0 }; // the tree: forward, sideways, and round its string
+    this.swing = { a: 0, va: 0, b: 0, vb: 0, w: 0, vw: 0 }; // the tree and the koulouri: forward, sideways, and round its string
     this.nod = { a: 0, va: 0, b: 0, vb: 0 }; // the head: up and down, and to the sides
     this.rock = { a: 0, va: 0, b: 0, vb: 0 }; // the potato, on its round foot: forward, and sideways
   }
   /** Makes one of them and hands it to the card. It is seen once `update` says so. */
   async make(id) {
-    const { cabin } = this, thing = id === 'dog' ? await inSteps(dog()) : { tree, magnet, nuts, potato }[id](cabin.mat), g = new THREE.Group();
+    const { cabin } = this, thing = id === 'dog' ? await inSteps(dog()) : { tree, magnet, nuts, potato, koulouri }[id](cabin.mat), g = new THREE.Group();
     g.add(thing);
     this.put(id, g);
     thing.visible = false;
@@ -238,18 +297,18 @@ export class Trinkets {
     g.children[0].rotation.set(-lean, g.userData.turn, 0, 'YXZ');
   }
   update(dt, car, has) {
-    const { tree, magnet, dog, nuts, potato } = this.made, d = Math.min(dt, 0.033), { swing: S, nod: N, cabin } = this, { accel, lateral } = car;
+    const { tree, koulouri, magnet, dog, nuts, potato } = this.made, d = Math.min(dt, 0.033), { swing: S, nod: N, cabin } = this, { accel, lateral } = car;
     const up = cabin.camera.aspect < 1, pet = has.has('dog'), turned = up !== this.up || pet !== this.dog || this.pad !== cabin.pad;
     (this.up = up), (this.dog = pet), (this.pad = cabin.pad);
     for (const [id, g] of Object.entries(this.made)) (g.children[0].visible = has.has(id)), turned && this.put(id, g);
-    if (tree) {
-      // lighter than the beads next to it: it swings faster, and turns on its string
+    const hang = [tree, koulouri].filter(Boolean);
+    if (hang.length) {
+      // lighter than the beads next to them: they swing faster, and turn on their strings
       const { a, b } = cabin.swing;
       S.va += ((a - S.a) * 120 - S.va * 3) * d, (S.a += S.va * d);
       S.vb += ((b - S.b) * 120 - S.vb * 3) * d, (S.b += S.vb * d);
       S.vw += (-S.w * 7 - S.vw * 0.7 + lateral * 0.8 - accel * 0.5) * d, (S.w = clamp(S.w + S.vw * d, -0.9, 0.9));
-      tree.rotation.set(S.b, 0, S.a);
-      tree.children[0].rotation.y = tree.userData.turn + S.w;
+      for (const g of hang) g.rotation.set(S.b, 0, S.a), (g.children[0].rotation.y = g.userData.turn + S.w);
     }
     if (magnet && magnet.children[0].userData.woman !== driver.woman) {
       const { face } = Object.assign(magnet.children[0].userData, { woman: driver.woman });
