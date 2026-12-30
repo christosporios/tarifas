@@ -7,7 +7,7 @@ import shapely.wkb
 from overture import rows
 
 CITY = os.environ.get('CITY_ID') or 'athens'
-AREA = dict(athens=(23.605, 37.835, 23.80, 38.04), thessaloniki=(22.875, 40.505, 23.045, 40.697), patra=(21.695, 38.198, 21.810, 38.342), larissa=(22.3685, 39.5925, 22.4585, 39.6801))[CITY] # all of its map
+AREA = dict(athens=(23.605, 37.835, 23.80, 38.04), thessaloniki=(22.875, 40.505, 23.045, 40.697), patra=(21.695, 38.198, 21.810, 38.342), larissa=(22.3685, 39.5925, 22.4585, 39.6801), katerini=(22.4706, 40.2285, 22.6117, 40.3028))[CITY] # all of its map
 OUT = Path(__file__).parent.parent / 'data/raw' / ('' if CITY == 'athens' else CITY) / 'bans.json'
 NEAR = 0.00012 # degrees, a dozen metres: how far from the junction we look which way a street runs
 

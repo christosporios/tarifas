@@ -7,8 +7,8 @@ import { CELL, COAST } from './geo.mjs';
 import { inPublic, whole } from './whole.mjs';
 
 const { small: BOX } = CITY;
-/** How the coast goes on beyond the last square, on the map: metres to the south for each to the west, and [x, z] from the southern edge. */
-const { west, south } = { athens: { west: -0.1, south: [33_000, 60_000] }, thessaloniki: { west: 0.35, south: [0, 700] }, patra: { west: 0.6, south: [0, 0] } }[CITY.id] || {}; // nothing for a city without a sea
+/** How the coast goes on beyond the last square, on the map: metres to the south for each to the west, and [x, z] from the southern edge. north: the same from the northern one, where the sea lies in the east. */
+const { west, south, north } = { athens: { west: -0.1, south: [33_000, 60_000] }, thessaloniki: { west: 0.35, south: [0, 700] }, patra: { west: 0.6, south: [0, 0] }, katerini: { south: [-20_000, 60_000], north: [9_000, -60_000] } }[CITY.id] || {}; // nothing for a city without a sea
 const LINE = 9; // where a street keeps its points
 const SEA = 7; // in cover.bin
 const metres = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2] / 10, flat[i * 2 + 1] / 10]);
@@ -72,7 +72,7 @@ const shore = Array.from({ length: NZ }, (_, j) => wet(0, j)).indexOf(true);
 /** The sea for the maps in the game and in /admin, in metres: [x, z, x, z, ...] for each ring, and the holes in it are islands and moles. */
 function sea() {
   const OUT = 60_000; // one more square all around, and that one is large
-  const place = ([i, j]) => { const x = WEST + (i - 1.5) * CELL, z = NORTH + (j - 1.5) * CELL; return i < 0.5 ? [x - OUT, z + OUT * west] : j > NZ + 1.5 ? [x + south[0], z + south[1]] : [x, z]; };
+  const place = ([i, j]) => { const x = WEST + (i - 1.5) * CELL, z = NORTH + (j - 1.5) * CELL; return CITY.east && i > NX + 1.5 ? [x + OUT, z + (j < 0.5 ? north[1] : j > NZ + 1.5 ? south[1] : 0)] : i < 0.5 ? [x - OUT, z + OUT * west] : north && j < 0.5 ? [x + north[0], z + north[1]] : j > NZ + 1.5 ? [x + south[0], z + south[1]] : [x, z]; };
   return rings((i, j) => wet(i - 1, j - 1), NX + 2, NZ + 2, 6).map(({ ring }) => thin(ring.map(place), 7).flat().map(Math.round));
 }
 /** The land that the game knows, as rings of metres: wherever there is a street nearby, down to the sea. What is empty inside, such as the old airport, belongs to it. */

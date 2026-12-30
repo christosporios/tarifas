@@ -1,5 +1,7 @@
 // The streets, by name, in directions: the turns that come up most are recorded whole, «Δεξιά στη Σταδίου», in every voice. Of the others only the turn is heard, and the name is read.
 import { FIRST, mapOf } from '../src/cities/signs.js';
+import KATERINI_MADE from '../src/cities/katerini/turns-made.json';
+import KATERINI from '../src/cities/katerini/turns.json';
 import LARISSA_MADE from '../src/cities/larissa/turns-made.json';
 import LARISSA from '../src/cities/larissa/turns.json';
 import THESSALONIKI_MADE from '../src/cities/thessaloniki/turns-made.json';
@@ -30,6 +32,10 @@ const SAID_IN: Record<string, [RegExp, string][][]> = {
     [[/25ης/, 'Εικοστής Πέμπτης'], [/26ης/, 'Εικοστής Έκτης'], [/28ης/, 'Εικοστής Ογδόης'], [/30ής/, 'Τριακοστής'], [/17ης/, 'Δεκάτης Εβδόμης'], [/19ης/, 'Δεκάτης Ενάτης'], [/στη Γ['΄](?= Σεπτ)/, 'στην Τρίτης'], [/3ης|Γ['΄](?= Σεπτ)/, 'Τρίτης'], [/&/, 'και'], [/ - /, ' ']],
     [[/25th of March|25is Martiou/, 'Twenty-fifth of March'], [/G' Septemvriou|3rd Septemvríou/, 'Third of September'], [/26 Oktovriou/, 'Twenty-sixth of October'], [/28is Oktovriou/, 'Twenty-eighth of October'], [/30is Oktovriou/, 'Thirtieth of October'], [/&/, 'and'], [/ - /, ' '], [/[íï]/g, 'i'], [/á/g, 'a'], [/é/g, 'e'], [/ó/g, 'o'], [/ú/g, 'ou']],
   ],
+  katerini: [
+    [[/16ης/, 'Δεκάτης Έκτης'], [/19ης/, 'Δεκάτης Ενάτης'], [/25ης/, 'Εικοστής Πέμπτης'], [/28ης/, 'Εικοστής Ογδόης'], [/3ης/, 'Τρίτης'], [/7ης/, 'Εβδόμης'], [/Α΄(?= Πάροδο)/, 'πρώτη'], [/Β΄(?= Πάροδο)/, 'δεύτερη'], [/Γ΄(?= Πάροδο)/, 'τρίτη'], [/Δ΄(?= Πάροδο)/, 'τέταρτη'], [/Ε΄(?= Πάροδο)/, 'πέμπτη'], [/ Β΄/, ' Δευτέρου'], [/ - /, ' ']],
+    [[/16is Oktovriou/, 'Sixteenth of October'], [/19is Maiou/, 'Nineteenth of May'], [/25is Martiou/, 'Twenty-fifth of March'], [/28is Oktovriou/, 'Twenty-eighth of October'], [/3is Septemvriou/, 'Third of September'], [/7is Merarchias/, 'Seventh Division Street'], [/ - /, ' ']],
+  ],
   larissa: [
     [[/1ης(?= Μεραρχίας)/, 'Πρώτης'], [/23ης/, 'Εικοστής Τρίτης'], [/25ης/, 'Εικοστής Πέμπτης'], [/28ης/, 'Εικοστής Ογδόης'], [/31ης/, 'Τριακοστής Πρώτης'], [/4ου/, 'Τετάρτου'], [/ Ε΄/, ' Πέμπτου'], [/Ογλ(?=[ ,.]|$)/, 'Όγλ'], [/1η(?= Πάροδο)/, 'πρώτη'], [/2η(?= Πάροδο)/, 'δεύτερη'], [/3η(?= Πάροδο)/, 'τρίτη'], [/4η(?= Πάροδο)/, 'τέταρτη'], [/5η(?= Πάροδο)/, 'πέμπτη'], [/6η(?= Πάροδο)/, 'έκτη'], [/7η(?= Πάροδο)/, 'έβδομη'], [/ - /, ' ']],
     [[/1is Merarchias/, 'First Division Street'], [/23(is)? Noemvriou/, 'Twenty-third of November'], [/23(is)? Oktovriou/, 'Twenty-third of October'], [/25is Martiou/, 'Twenty-fifth of March'], [/28(is)? Oktovriou/, 'Twenty-eighth of October'], [/31(is)? Avgoustou/, 'Thirty-first of August'], [/ E['΄]/, ' the Fifth'], [/ - /, ' ']],
@@ -46,7 +52,7 @@ export const STREETS: Line[] = lines(TURNS).map((l) => [Math.random(), l] as con
 /** Nobody records these on the server: whoever adds to them brings the recordings along. */
 export const SOUTHERN: Line[] = [...new Map(lines([...SOUTH, ...RING]).map((l) => [l.el || l.en, l])).values()].filter((l) => !STREETS.some((s) => s.el === l.el && s.en === l.en));
 /** A city that came later has one list, and all of it came with the game: src/cities/<id>/turns.json (tools/turns.mjs), and the seconds of each recording in turns-made.json (tools/street-voices.ts). */
-export const ELSEWHERE: Record<string, { lines: Line[]; made: Record<string, number> }> = { thessaloniki: { lines: lines(THESSALONIKI, 'thessaloniki'), made: THESSALONIKI_MADE }, patra: { lines: lines(PATRA, 'patra'), made: PATRA_MADE }, larissa: { lines: lines(LARISSA, 'larissa'), made: LARISSA_MADE } };
+export const ELSEWHERE: Record<string, { lines: Line[]; made: Record<string, number> }> = { thessaloniki: { lines: lines(THESSALONIKI, 'thessaloniki'), made: THESSALONIKI_MADE }, patra: { lines: lines(PATRA, 'patra'), made: PATRA_MADE }, larissa: { lines: lines(LARISSA, 'larissa'), made: LARISSA_MADE }, katerini: { lines: lines(KATERINI, 'katerini'), made: KATERINI_MADE } };
 /** The same turn without the name, for when that comes too late. Of «Συνεχίζει η Σταδίου» nothing would be left. */
 const plain = (text: string) => text.toLowerCase().match(/^(.+?) (στ[ηο]ν?|onto|along) /)?.[1] || '';
 

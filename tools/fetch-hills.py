@@ -1,4 +1,4 @@
-# What the mountains round a city look like, for Athens from Parnitha to Aegina, for Thessaloniki from Kerkini to Olympus, for Larissa from Olympus to Pelion: their heights in data/raw/hills.f32 for tools/hills.mjs, what grows in the city
+# What the mountains round a city look like, for Athens from Parnitha to Aegina, for Thessaloniki from Kerkini to Olympus, for Larissa from Olympus to Pelion, for Katerini from the Pierian mountains to Olympus: their heights in data/raw/hills.f32 for tools/hills.mjs, what grows in the city
 # in data/raw/cover.png for tools/greens.mjs, and the two pictures that src/world/hills.js lays over them. What is of another city than Athens lies in data/raw/<city>/.
 #   pip install numpy scipy pillow rasterio && [CITY_ID=thessaloniki] python tools/fetch-hills.py       a minute, and it needs no key
 # Heights: Terrarium tiles (Mapzen, AWS Open Data), as in fetch-dem.mjs. What grows or stands there: ESA WorldCover 2021, made from the pictures of Sentinel-1 and Sentinel-2
@@ -24,6 +24,7 @@ P = dict(
     thessaloniki=dict(half=38000, net=1024, lat=40.6325, lon=22.9407, highest=3000, cover=[('N39E021', 21), ('N39E024', 24)], ground=(-5250, -6750, 1375, 2050), near=18000, far=95000, snow=1750),
     patra=dict(half=30000, net=512, lat=38.24625, lon=21.73508, highest=2500, cover=[('N36E021', 21)], ground=(-3250, -10500, 950, 1550), snow=1300),
     larissa=dict(half=38000, net=1024, lat=39.6385, lon=22.4165, highest=3000, cover=[('N39E021', 21)], ground=(-4000, -4500, 750, 950), near=18000, far=68000, snow=1600, river=(68.2, 1.1, 2.2)),
+    katerini=dict(half=38000, net=1024, lat=40.2713, lon=22.5088, highest=3000, cover=[('N39E021', 21)], ground=(-3250, -3500, 1200, 825), near=18000, far=68000, snow=1600),
 )[CITY]
 RAW, OUT = ROOT / 'data/raw' / ('' if CITY == 'athens' else CITY), ROOT / f'src/cities/{CITY}/hills'
 HALF, LAT0, LON0, NEAR = P['half'], P['lat'], P['lon'], P.get('near')
