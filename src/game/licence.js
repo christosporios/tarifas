@@ -19,6 +19,7 @@ const PATIENCE = 4000; // before we admit that nobody answers
 const AWAY = 170_000; // without touching anything: a little sooner than the city's own three minutes
 const APART = 300_000; // with other streets than the city. After a release its server changes a minute or two later than the site, and two servers of one city not at the same time: that is none of our business
 const OLD = 60_000; // after this long we ask again what pass they have
+const GAP = 400, SELDOM = 30_000; // milliseconds without news of the other cars that the log should know of, usually it comes every 100, and between two notes of it
 const STORE = 'tarifas-city'; // has read what the black screen says
 
 const read = () => {
@@ -39,6 +40,8 @@ export class Licence {
     this.there = 0; // and how many are on the second, while we are on the first
     this.elders = 0; // and on the third, if we have it and are elsewhere
     this.only = null; // who alone may speak on it for now, if we are not one of them: 'paid' or 'closed'
+    this.news = this.newsOf = NaN; // when we last heard of the other cars, and how it stood by the city's clock
+    this.gapped = -Infinity;
     this.felt = new Map(); // other cabs, and when we last felt them
     this.line = new Line((m) => this.hear(m), (b) => this.bytes(b));
     game.traffic.tell = (m) => this.line.say(m);
@@ -105,9 +108,19 @@ export class Licence {
     this.felt.set(licence, now);
     car.bumped(way, force);
   }
+  /** The other cars had to do without news for a while: then they roll on, stop, and have to catch up. For the log. now: when what has just come was true, by the city's clock. */
+  gap(now) {
+    const { traffic, clock, record } = this.g, at = performance.now(), ms = at - this.news, city = now - this.newsOf;
+    (this.news = at), (this.newsOf = now);
+    if (!(ms > GAP) || this.state !== 'drive' || !traffic.shared || document.hidden || at - this.gapped < SELDOM) return;
+    this.gapped = at;
+    record.note('gap', { ms: Math.round(ms), city: Math.round(city), page: Math.round(clock.now - clock.frame) });
+  }
   bytes(b) {
     if (new Uint8Array(b, 0, 1)[0] !== CARS) return this.extra?.sound(b.slice(1));
-    if (this.state === 'offer' || this.state === 'drive') this.g.traffic.hear(unpack(b));
+    if (this.state !== 'offer' && this.state !== 'drive') return;
+    const news = unpack(b);
+    this.gap(news.now), this.g.traffic.hear(news);
   }
   /** From the menu. at: where an old shift stopped, or nothing: then the city says where to begin. */
   open(at = this.at) {
