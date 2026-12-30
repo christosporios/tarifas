@@ -135,6 +135,22 @@ async function witnesses(t) {
   return out.map((p) => [r1(p.x), r1(p.z), r1(p.h)]);
 }
 
+/** Corners of Plaka and round Ermou where people stroll and a cab gets near: x, z. */
+const STROLLS = CITY.id === 'athens' ? { 'Ερμού, κάτω από το Σύνταγμα': [-84, -20], 'Ερμού, Καπνικαρέα': [-440, -85], 'Ερμού, προς Θησείο': [-1000, -170], 'Μητροπόλεως': [-420, 25], 'Μοναστηράκι': [-770, -110], 'Κυδαθηναίων': [-190, 330], 'Λυσικράτους': [-330, 520], 'Διονυσίου Αρεοπαγίτου': [-480, 640], 'Μακρυγιάννη': [-440, 720], 'Αδριανού': [-560, 130], 'Φιλελλήνων': [-120, 190], 'Αποστόλου Παύλου': [-1190, -60], 'Αιόλου': [-600, -160] } : {};
+/** The barrel organ, at the kerb. */
+async function laterna(t) {
+  const out = [];
+  for (const [at, [x, z]] of Object.entries(STROLLS)) {
+    await t.ready(x, z, 80);
+    let best = null;
+    for (const back of [1.5, 1.1, 2.2]) { best = run(t.at.kerb(x, z, 70, 1.05, back, out)); if (best) break; }
+    if (best && out.every((o) => Math.hypot(o.x - best.x, o.z - best.z) > 45)) out.push(best), console.log(' ', at, '->', name(t.nav, best.e), r1(best.x), r1(best.z));
+    else console.log('  none at', at);
+    t.forget();
+  }
+  return out.map((p) => [r1(p.x), r1(p.z), r1(p.h)]);
+}
+
 // ---------------------------------------------------------------- how often one drives past
 const PACE = 7, HOURS = 400, TRIP = [900, 5500]; // m/s that a cab makes with lights and all (rare.js), hours that are driven here, metres of a fare
 /** How many different ones of these places a driver passes in an hour within `near` metres, if every one of them has its scene. */
@@ -157,13 +173,14 @@ export function passes(nav, spots, near = 28) {
   return n / HOURS;
 }
 
-const KINDS = { witnesses };
+export const NEAR = { laterna: 45 }; // metres from which it is met, where that is not the usual: this one is heard
+const KINDS = { witnesses, laterna };
 if (process.argv[1]?.endsWith('seldom-places.mjs')) {
   const file = inCity('seldom-map.js'), was = existsSync(file) ? (await import(file)).default : {}, only = process.argv.slice(2), t = await town(), now = {};
   for (const [kind, find] of Object.entries(KINDS)) {
     if (only.length && !only.includes(kind)) { if (was[kind]) now[kind] = was[kind]; continue; }
     console.log(kind);
-    const at = await find(t), met = Math.round(passes(t.nav, at) * 100) / 100;
+    const at = await find(t), met = Math.round(passes(t.nav, at, NEAR[kind]) * 100) / 100;
     now[kind] = { met, at };
     console.log(' ', at.length, 'places,', met, 'of them passed in an hour; wanted', SELDOM[kind]);
   }
