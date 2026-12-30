@@ -8,6 +8,7 @@ import { key, levelled } from './cast.js';
 import { Engine } from './engine.js';
 import { Relay } from './flash.js';
 import { sound } from './horns.js';
+import { able, live } from './live.js';
 import { Rain } from './rain.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
 /** What can be heard in every city. */
@@ -33,6 +34,7 @@ const SAID = 1.6; // how loud the passenger is
 export const LOUDEST = 10, USUAL_VOLUME = 7; // the radio's own volume: from 0 to LOUDEST, and where it stands until somebody touches it
 const VOLUME = 'tarifas-volume'; // kept in the browser
 const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compressor adds, and how much hiss there is
+const LATE = 12e3, HELP = 2e3; // milliseconds that a station has to start, and after which the page fetches it itself, where that may help (live.js)
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const NAME = /^(στ[ηο]ν?|συνεχίζει [ηο]|along|onto|staying on) [^,]+, /; // of a street, in the middle of a sentence
 const PATIENCE = 800; // milliseconds that a direction waits for the name of the street. Then it is said without
@@ -97,7 +99,7 @@ export class Sound {
     const wake = () => !document.hidden && A.state !== 'running' && A.resume().catch(() => {});
     A.addEventListener('statechange', wake);
     document.addEventListener('visibilitychange', wake);
-    for (const what of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(what, wake); // an iPhone takes only the end of a touch for a wish
+    for (const what of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(what, () => (wake(), this.held?.())); // an iPhone takes only the end of a touch for a wish
     // on iPhones only the buttons at the side change the volume of the radio. It looks changed at first
     const a = new Audio();
     a.volume = 0.5;
@@ -151,13 +153,14 @@ export class Sound {
     g.filter = b;
     return g;
   }
-  update(car, gas, rain, wet) {
+  /** hush: how much snow lies, which swallows the noise of the streets. */
+  update(car, gas, rain, wet, hush = 0) {
     if (!this.ctx) return;
     const t = this.now, set = (p, v, slow = 0.06) => p.setTargetAtTime(v, t, slow), sp = Math.abs(car.v);
     this.engine.update(set, car, gas);
     const air = this.open || 0; // the driver's window, from 0 to 1
     this.window?.update(air, this.town, this.wind, t);
-    set(this.town.gain, 0.05 + air * 0.07);
+    set(this.town.gain, (0.05 + air * 0.07) * (1 - 0.45 * hush));
     set(this.road.gain, Math.min(0.055, sp * 0.0026) * (1 + air * 0.7));
     set(this.road.filter.frequency, 220 + sp * 4 + wet * 160);
     set(this.wind.gain, Math.min(0.05, sp * sp * 0.00008) * (1 + air * 0.9) + air * Math.min(0.03, sp * 0.002));
@@ -260,32 +263,69 @@ export class Sound {
     for (const k of [0, 0.26]) this.tone(f, k ? 0.42 : 0.16, v, 'sawtooth', k, this.exterior), this.tone(f * 1.25, k ? 0.42 : 0.16, v * 0.8, 'sawtooth', k, this.exterior);
   }
 
-  /** Turns the dial: next station, or off after the last one. tell(station, state) updates the display. */
+  /** Turns the dial: next station, or off after the last one. tell(station, state) updates the display.
+   *  All stations come out of one player. Safari lets a player make a sound once a finger or a key has started it, and that holds for whatever it plays later. With a new one for each station,
+   *  the first that did not answer took all the others with it: the next one started by itself, was refused, and so on to the end of the dial, and the radio was off (29 Dec 2026). */
   dial(tell, to = (this.dialAt ?? -1) + 1) {
     if (!this.ctx) return;
     this.live?.pause();
     if (this.live?.loop) this.wound = this.live.currentTime; // a cassette goes on where it was stopped
     this.live?.removeAttribute('src');
     this.live?.load();
-    this.live = null;
-    clearTimeout(this.lateT);
+    this.live = this.held = null;
+    clearTimeout(this.lateT), clearTimeout(this.helpT);
+    this.quit?.abort();
     this.burst(2400, 0.7, 0.22, 0.05, 'bandpass', 900); // static between stations
     const st = STATIONS[to];
     this.dialAt = st ? to : -1;
     aloud('radio', !!st);
     if (!st) return tell(null);
     tell(st, 'tuning');
-    const a = (this.live = new Audio());
+    const a = (this.live = this.player ??= new Audio()), set = (this.set = {}), mine = () => set === this.set && a === this.live;
     a.preload = 'none';
-    a.src = st.url;
-    if (st.tape) (a.loop = true), (a.currentTime = this.wound || 0);
+    a.loop = !!st.tape;
     a.volume = this.level();
     a.muted = this.silent;
-    const fail = () => a === this.live && this.dial(tell);
-    a.onplaying = () => a === this.live && (clearTimeout(this.lateT), a.loop && (a.onplaying = null), tell(st, 'on')); // a cassette says so again whenever it starts over
-    a.onerror = fail;
-    this.lateT = setTimeout(fail, 12000);
-    a.play().catch((e) => e.name !== 'AbortError' && fail());
+    const fail = (why) => mine() && (this.report('fault', { where: 'radio', why: `${st.name}: ${why}` }), this.dial(tell));
+    let on = 0, fed = false; // on: since when it plays
+    a.onplaying = () => {
+      if (!mine()) return;
+      clearTimeout(this.lateT), clearTimeout(this.helpT);
+      if (!fed) quit.abort();
+      on ||= performance.now();
+      this.feeds ||= fed; // this browser needs it: from the next station on at once
+      if (a.loop) a.onplaying = null; // a cassette says so again whenever it starts over
+      tell(st, 'on');
+    };
+    a.onerror = () => fail('error');
+    a.onended = () => (on && performance.now() - on > LATE ? mine() && this.dial(tell, to) : fail('ended')); // a station has no end: the line was cut, and the display went on saying that it plays
+    const quit = (this.quit = new AbortController()), help = !st.tape && able();
+    const play = () => {
+      clearTimeout(this.lateT);
+      this.lateT = setTimeout(fail, LATE, 'late');
+      a.play().catch((e) => {
+        if (!mine() || e.name === 'AbortError') return;
+        if (e.name !== 'NotAllowedError') return fail(e.name);
+        clearTimeout(this.lateT); // nothing is wrong with the station: the browser wants a finger or a key first, and the next one will do (start)
+        this.held = () => ((this.held = null), play());
+      });
+    };
+    const plain = () => {
+      a.src = st.url;
+      if (st.tape) a.currentTime = this.wound || 0;
+      play();
+    };
+    /** By way of the page. Meanwhile the player goes on trying, and whoever is first plays. */
+    const feed = async () => {
+      const from = await live(st.url, quit.signal).catch(() => null);
+      if (!mine() || on) return quit.abort();
+      if (!from) return void (a.src || plain());
+      fed = true;
+      from.into(a), play();
+    };
+    if (help && this.feeds) return (this.lateT = setTimeout(fail, LATE, 'late')), void feed();
+    plain();
+    if (help) this.helpT = setTimeout(feed, HELP);
   }
   /** Whether the car's radio can be heard: it is on, and not turned all the way down. */
   get tuned() {

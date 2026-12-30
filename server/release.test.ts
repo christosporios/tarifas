@@ -17,6 +17,7 @@ function droplet(room = false) {
   tool('docker', `echo "$*" >> ${log}
 case "$1 $2" in
   'pull -q' | 'manifest inspect') grep -qsx success "${said}/\${3##*:}-${MADE}"; exit ;;
+  compose*) [[ "$*" != *tools/settled.mjs* ]] || [ ! -f ${at}/unsettled ] || exit 1 ;; # the front has not changed the database yet
   cp*/thessaloniki/*) [ -f ${at}/further ] || exit 1 ;; # a web from before that city had a map
 esac
 if [ -d ${at}/box ]; then # what runs, and which image it was started with
@@ -47,6 +48,9 @@ echo x > "$to/a.0123ab.bin$([[ $2 != *packed* ]] || echo .br)"; echo x > "$to/in
     /** The droplet looks for a new commit, as it does every minute. */
     look: () => spawnSync('follow', { env }).status,
     byHand: (...what: string[]) => spawnSync(join(srv, 'game/deploy/up.sh'), what, { env }).status,
+    /** It is no front, but a machine with this city alone. settled: the database is as this version wants it. */
+    outpost: (id: string) => Object.entries({ role: `city ${id}`, front: 'http://10.0.0.1:5181', near: '10.0.0.2', env: 'SITE_URL=https://www.tarifas.cab\nDATABASE_URL=x\n' }).forEach(([f, text]) => writeFileSync(join(srv, f), text)),
+    settled: (yes: boolean) => (yes ? rmSync(join(at, 'unsettled'), { force: true }) : writeFileSync(join(at, 'unsettled'), '')),
     /** From now on Docker remembers what it has started. */
     remember: () => mkdirSync(join(at, 'box')),
     /** The version of a server that Docker has started last. */
@@ -204,4 +208,16 @@ test('the way back takes every city along that has changed, and leaves the other
   assert.deepEqual(now(), same);
   assert.equal(d.byHand('back'), 0);
   assert.deepEqual(now(), changed, 'and forward again');
+});
+
+test('a city on a machine of its own does not begin before the front has changed the database, and comes back to it by itself', only, () => {
+  using d = droplet();
+  d.outpost('thessaloniki2'), d.further(false);
+  const a = d.commit(), began = () => d.docker.filter((l) => / up .*city-(blue|green)$/.test(l)).length;
+  d.says(a, PASSED, 'success'), d.says(a, MADE, 'success'), d.settled(false);
+  assert.notEqual(d.look(), 0);
+  assert.deepEqual([began(), d.built], [0, []]);
+  assert.ok(!existsSync(join(d.srv, 'tried')), 'so the next look tries it once more');
+  d.settled(true), d.look();
+  assert.equal(began(), 1, d.docker.join('\n'));
 });

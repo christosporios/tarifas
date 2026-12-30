@@ -12,7 +12,7 @@ import * as egnatia from './egnatia.js';
 import { GREENS } from './greens-map.js';
 import { stop } from './halts.js';
 import * as kalamaria from './kalamaria.js';
-import { portraitsOf } from './portraits/index.js';
+import { measured } from '../../world/portraits/pieces.js';
 import * as sold from './portraits/sold.js';
 import * as seafront from './seafront.js';
 import * as works from './works-map.js';
@@ -29,7 +29,7 @@ import { BOLLARDS, FREE } from './bollards-map.js';
 export default {
   stands: STANDS, stop, fuel: FUEL, garages: GARAGES,
   gone: { ...GONE, '23_26': [[10446, 0]] }, // the last is a part of the grounds of Αγία Σοφία, which the map has as a house before the church
-  known: {}, rim: {}, seen: {}, portraits: portraitsOf,
+  known: {}, rim: {}, seen: {}, portraits: measured(() => import('./portraits/index.js')),
   levels: '',
   shut: [...MARKETS, ...MARCHES],
   quarters: false, says: { 'Αθήνα · Μύκονος': 'Θεσσαλονίκη · Χαλκιδική', 'Acropolis view, almost': 'Sea view, almost', 'Πειραιάς · Λονδίνο': 'Θεσσαλονίκη · Λονδίνο' },

@@ -10,6 +10,7 @@ import { City } from './world/city.js';
 import { ended } from './world/hills-shape.js';
 import { Headlights } from './world/headlights.js';
 import { Weather } from './world/weather.js';
+import { snow } from './world/snow.js';
 import { Signals } from './world/signals.js';
 import { Gleam } from './world/gleam.js';
 import { Glints } from './world/glints.js';
@@ -19,6 +20,7 @@ import { Trams } from './actors/trams.js';
 import { View } from './view.js';
 import { Handbrake, Pedal } from './cab/brakes.js';
 import { Cabin, EYE } from './cab/cabin.js';
+import { MELTS } from './cab/glass.js';
 import * as flesh from './cab/flesh.js';
 import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
@@ -43,7 +45,7 @@ import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas, KINDS } from './ui/atlas.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -52,6 +54,7 @@ import * as gears from './cab/gears.js';
 import { Pad } from './ui/pad.js';
 import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
+import { snowy } from './game/season.js';
 import { HINT } from './game/coffee.js';
 import { Garages, WAY } from './game/garages.js';
 import { Petrol } from './game/petrol.js';
@@ -62,9 +65,10 @@ import { OnAir } from './game/onair.js';
 import { First } from './game/first.js';
 import { Flash } from './game/flash.js';
 import { BOTH } from './game/flow.js';
-import { Follow } from './game/follow.js';
+import { Follow, lull } from './game/follow.js';
 import { Last, recall, revive } from './game/last.js';
 import { Tips } from './game/tips.js';
+import { Newer, quiet } from './game/newer.js';
 import { Updates, brought, gifts } from './game/updates.js';
 import { Top } from './game/top.js';
 import { Mates } from './game/mates.js';
@@ -74,6 +78,7 @@ import { allowed } from './allow.js';
 import { Record } from './game/record.js';
 import { Moves } from './game/moves.js';
 import { Save } from './game/save.js';
+import { steering } from './game/steering.js';
 import { terse } from './picture/terse.js';
 import { OURS, Soon } from './picture/soon.js';
 import { Ahead, ENOUGH, MOST } from './picture/ahead.js';
@@ -169,6 +174,7 @@ else void status().then((v) => v && hud.talks(v));
 
 const clock = new Clock(undefined, DATE); // the city's: the hour, the weather, the traffic lights and the date
 hud.onTime = (now) => DATE || clock.heard(now);
+snow.on = snowy(clock.now);
 
 /** How much of the start is behind us: what has come down, the streets nearby, and the graphics card. Each by about as long as it takes. */
 const share = () => 0.35 * arriving.share + 0.03 * Math.min(5, Object.keys(took).length) + 0.1 * nearby + 0.4 * steps.share;
@@ -254,7 +260,7 @@ canvas.addEventListener('webglcontextlost', () => {
   if (gone++) return;
   // phones take it from a page left in the background. Otherwise this was too much for the machine: just after the start it goes without the next part from now on, and later on, or with none left, there is less of everything
   const away = document.hidden || (front && now - front < 5000), less = away ? undefined : film ? noFilm() : shed(began < Infinity && seen < EARLY && !TRIAL && (!chosen || found())); // a level that is only tried, or that somebody has chosen, is the likeliest to blame
-  record.note('lost', { stage, ready: began < Infinity && Math.round((now - began) / 1000), seen: Math.round(seen), ...(less && { less }), textures, geometries });
+  record.note('lost', { stage, ...(began < Infinity && queues() && { queue: true }), ready: began < Infinity && Math.round((now - began) / 1000), seen: Math.round(seen), ...(less && { less }), textures, geometries });
   if (!away && !less && !lower(true) && now - began < 30_000) return hud.broken();
   const again = (why) => (document.hidden ? document.addEventListener('visibilitychange', () => restart(why, onWay()), { once: true }) : restart(why, onWay()));
   if (away) return again('card');
@@ -340,6 +346,7 @@ view.onThin = () => {
   if (about === 'light') void lighter(cabin.scene, FEWER).then(() => (oneCab(), view.hole?.again(view))); // the levels below have the same cab
 };
 view.onLevel = (to, why) => record.note('level', { to, why });
+view.onTired = (secs) => record.note('sixty', { secs }); // so long it was at 60 a second before it went back to 30
 /** A phone that is slow on the lowest level finds out what its time goes into and tells us, each thing once: picture/costs.js. */
 const costs = !SMALL ? null : (view.costs = new Costs({
   known: APPLE ? [...told(), ...BEFORE] : told(), // an iPhone is never that far behind
@@ -403,6 +410,8 @@ const map = new PaperMap(root, nav, pieces, car);
 
 const game = { record, updates, top, mates, city, nav, pieces, car, traffic, others, people, weather, cabin, sound, hud, clock, map, metro, touch: TOUCH, pad };
 map.pals = mates.pals; // on the map they stand out
+map.names = mates.names;
+map.mates = () => [...others.all.values()].filter((c) => mates.pals.has(c.licence));
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
@@ -658,6 +667,10 @@ const paying = () => TOUCH && [shop.sheets, hud.mn?.sheets, licence.sheets].some
     Nor does it while the page is out of sight: there an iPhone makes no shaders (mend in warm.js). */
 const GROWN = 900; // ms
 let formed = 0; // since when it is there
+/** They wait in the queue, and its page lies over the street. Until 29 Dec 2026 the light of the street was worked out for them all the same, picture after picture that nobody saw, and all that a picture is made in was kept:
+    of 306 waiting phones in a part of that day's log 15 lost their graphics there, most of them with old Adrenos. Now the card has nothing to do until it is their turn. */
+const queues = () => wasReady && door.open && licence.state === 'wait';
+let entire = false; // the shaders that the start did without are there: they are tried out in what a picture is made in
 const cramped = (now) => !!(formed = paying() ? formed || now : 0) && now - formed > GROWN;
 const settled = async () => { while (paying() || document.hidden) await new Promise((go) => setTimeout(go, 300)); };
 /** And until the cab stands, or for twenty seconds: what comes next stops the picture for a moment. again: it does not. */
@@ -872,6 +885,7 @@ function readInput(dt) {
   if (input.brake < 0.02) input.brake = 0;
   if (input.gas < 0.02) input.gas = 0;
   input.steer = steer;
+  input.soft = steering.soft;
   input.by = pad.holds ? 'wheel' : pad.steer || touch?.steer ? 'thumb' : 'keys';
   gears.foot(car, withClutch ? pad.clutch : null);
   if (gears.slidesIn(car)) sound.gear(true), record.use('gear');
@@ -903,6 +917,12 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
+const newer = (game.newer = new Newer({
+  show: (what) => hud.newer(what),
+  where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done }),
+}));
+hud.onNewer = (what) => newer[what]();
+newer.start();
 function enter(again) {
   remember(CITY.id); // the page of the game opens here the next time
   sound.start();
@@ -957,6 +977,7 @@ function begin(again) {
     aid = on ? new Aid(car, record) : null;
     record.note('brakes', { on });
   }
+  if (SMALL) record.note('sixty', { on: SIXTY });
   playing = true;
   if (!touch) void sound.relay?.load(); // the indicators have keys only
   if (again && was.spot) goOn();
@@ -1111,9 +1132,9 @@ function look(dt, now, car, gaze) {
   view.rearCabCam.quaternion.copy(back);
 
   if (now - sunAt > 90) (sunAt = now), (sunlit = car.checkSun(csm.lightDirection.clone().negate()));
-  const lights = U.night.value > 0.2 || weather.rain > 0.1;
+  const lights = U.night.value > 0.2 || weather.rain > 0.1 || weather.snow > 0.1;
   cabin.update(dt, {
-    wheelAngle: car.steer * 5.2 * (1 + Math.abs(car.v) * 0.05), accel: car.accel, lateral: car.lateral, push: car.springs.push, rain: hall ? 0 : weather.felt, quat: car.quat,
+    wheelAngle: car.steer * 5.2 * (1 + Math.abs(car.v) * 0.05), accel: car.accel, lateral: car.lateral, push: car.springs.push, rain: hall ? 0 : Math.max(weather.felt, snow.felt.value * MELTS), quat: car.quat,
     sunlit: hall ? 0 : sunlit, flash: flash.lit && !film && !hall ? flash.side : 0, travel: car.travel, speed: Math.abs(car.v), film: !!film || !!hall, onWipe: () => playing && !film && sound.wipe(),
   }, hall?.sky ?? sky);
   if (now - dialAt > 50) {
@@ -1132,13 +1153,13 @@ function sunlight() {
   if (NEW && warm) ambient.update(camera.position.x, camera.position.z); // not while the card is busy with the shaders: the sun never stands still, so this never ends
 }
 let parked = false; // they are in the garage
-let dry = [0, 0];
+let dry = [0, 0, 0, 0];
 let hall = null; // the workshop, while one looks at it out of the cab
 /** The garage is another place: nothing of the street goes on or is heard until they come back. Its cars and people go by the city's own clock, and are where they have to be then. */
 function parks(on) {
   parked = on;
-  if (on) (dry = [U.rain.value, U.wet.value]), (U.rain.value = U.wet.value = 0);
-  else [U.rain.value, U.wet.value] = dry; // the shaders of the cab's own glass ask for it, and it does not rain in there
+  if (on) (dry = [U.rain.value, U.wet.value, snow.felt.value, snow.lie.value]), (U.rain.value = U.wet.value = snow.felt.value = snow.lie.value = 0);
+  else [U.rain.value, U.wet.value, snow.felt.value, snow.lie.value] = dry; // the shaders of the cab's own glass ask for it, and it does not rain in there
   sound.pause(on);
   shop.tunes(on);
   if (on) return void Object.assign(car, { v: 0, side: 0, yaw: 0 });
@@ -1187,8 +1208,10 @@ function tick(dt, now, real = dt) {
     car.told = null;
   }
   if (car.kerb) sound.kerb(car.kerb), pad.shake(car.kerb * 0.3, 70), (car.kerb = 0);
-  view.rest(wasReady && cramped(now));
-  if (!view.rests) city.update(car.x, car.z, dt, playing ? 1 : 3);
+  const queued = queues(), tight = wasReady && cramped(now);
+  if (wasReady) sky.waits = queued;
+  view.rest(tight || (queued && entire));
+  if (!tight) city.update(car.x, car.z, dt, playing ? 1 : 3);
   if (wasReady && playing) south.update(dt, car, fares), dytika.update(dt, car, fares);
   if (wasReady) pieces.update(car, !playing || fares.ride || fares.bound);
   else if (!going) {
@@ -1216,7 +1239,7 @@ function tick(dt, now, real = dt) {
       step(() => (stood.end(), made && made.end()));
       step(() => door.open || (hud.ready(), record.note('ready', { ...took, ...silent(), ...stood.tell(), ...(made && made.tell()), built: { ...built, ...city.when } })));
       step(() => licence.ready());
-      through(bringRest?.(worlds, says ? settled : stands).then((more) => record.note('whole', { ms: Math.round(performance.now() - now), ...more }))), (bringRest = null);
+      through(bringRest?.(worlds, says ? settled : stands).then((more) => (entire = true, record.note('whole', { ms: Math.round(performance.now() - now), ...more })))), (bringRest = null);
       pieces.calm = landmarks.calm = city.far.calm = true;
       city.sx = NaN; // what else one sees from here can come now
       sees(true);
@@ -1266,9 +1289,10 @@ function tick(dt, now, real = dt) {
   freddo.update(dt, playing);
   dial.update(dt, playing);
   moutza.update(dt, playing);
-  sound.update(car, input.gas, weather.felt, weather.wet);
+  sound.update(car, input.gas, weather.felt, weather.wet, weather.lie);
 
   spared('street', kerb, dt);
+  if (queued) return;
   sunlight();
   if (!warm || ((door.open || covered()) && wasReady)) return; // nobody sees it
   renderer.info.reset();

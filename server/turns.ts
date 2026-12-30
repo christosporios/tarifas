@@ -2,8 +2,9 @@
 // Nobody is ever cut off for it, and nobody reads anything about it: server/city.ts asks in here when somebody presses the key, and once a second whether a second channel is needed.
 
 const S = 1000;
-/** 1 is for work, 2 for chat and only there while the first is full, 3 only for whoever has driven for long, and always there for them (lib/veterans.ts). 0 is all of them: an admin speaks on all there are. */
-export type Channel = 1 | 2 | 3;
+/** 1 is for work, 2 for chat and only there while the first is full, 3 only for whoever has driven for long, and always there for them (lib/veterans.ts). 0 is all of them: an admin speaks on all there are. From ROOM on each is one that a few friends have opened for themselves, with a code (`rooms` in server/city.ts). */
+export type Channel = number;
+export const ROOM = 1000, ROOMS = 30_000; // the database keeps them as small numbers
 export const CHANNELS = [1, 2, 3] as const;
 export const TURN = {
   span: 300 * S, // how far back we look
@@ -34,8 +35,8 @@ export class Airtime {
   }
   /** Milliseconds that somebody has spoken for, on any channel. */
   of = (id: string, now: number) => this.sum(now, (s) => s[0] === id);
-  /** Which part of the time somebody was speaking: 1 is all of it. Without a channel: what is said on the first and the second, one after the other. The third is no part of that: whoever is on it would not fit into the first any better if the second closed. */
-  share = (now: number, channel?: Channel) => this.sum(now, (s) => (channel ? s[1] === channel : s[1] !== 3)) / TURN.span;
+  /** Which part of the time somebody was speaking: 1 is all of it. Without a channel: what is said on the first and the second, one after the other. The third and the rooms are no part of that: whoever is there would not fit into the first any better if the second closed. */
+  share = (now: number, channel?: Channel) => this.sum(now, (s) => (channel ? s[1] === channel : s[1] < 3)) / TURN.span;
   /** How many different ones have. */
   voices = (now: number, channel: Channel) => new Set(this.list.flatMap((s) => (s[1] === channel && s[3] > now - TURN.span ? [s[0]] : []))).size;
   /** When somebody was last heard there, if that was in the last minutes. */

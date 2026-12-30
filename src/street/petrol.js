@@ -20,6 +20,7 @@ const PATIENCE = 30; // seconds that he waits for an answer
 const LEFT = [[1.1, -1.45], [1.9, -1.5], [0.3, -1.5], [1.1, -1.35]], RIGHT = [[1.9, 1.55], [2.5, 1.65], [0.9, 1.55], [1.9, 1.35]]; // where he stands to be seen from the wheel: metres ahead of the middle of the cab and to its right
 const ALONE = 5, LATE = 14; // seconds: after that he does without somebody for whom there is no way to the cab, at the pumps and on the road
 const STOPS = 2, PLENTY = 0.9, WAITS = 6; // seconds that a cab stands by the pumps on the pavement before he comes; from this much in the tank on it was hardly for him that it stopped, so only after more of them
+const SIGN = 20, BY = 22, LOST = 5, WANTS = 0.75, TIMES = 3; // metres to a sign of somebody else's station, and from our pumps, at which a driver may think that this is the place; seconds that they stand there until they are told; from so much in the tank on they want none; and how often each of the two is said
 const LIT = 130, SEEN = 150; // metres from the cab within which a post has its digits
 
 /** A can of petrol, carried in both hands: red plastic with a cross pressed into it, a handle and a black cap. Its middle is the origin. */
@@ -106,13 +107,25 @@ export class Attendant extends Hand {
     super(street, 'Βενζινάς');
     this.pump = this.served = null; // the station where the cab stands, and the one where it has been served
     this.stands = 0;
+    this.told = { sign: 0, near: 0 }, this.hinted = false;
   }
   get lines() { return ['ask', 'full', 'broke'].flatMap((k) => SAY[k]); }
   update(dt, playing) {
     const { car, petrol } = this.g;
     if (this.served && ((this.since += dt), !beside(this.served, car.x, car.z) || (this.since > AGAIN && (this.unheard || petrol.dry)))) this.served = null;
     this.stands = this.still > 0.7 ? this.stands + dt : 0;
+    if (!this.stands) this.hinted = false;
+    else if (this.stands > LOST && !this.hinted) this.hint();
     super.update(dt, playing);
+  }
+  /** They stand where nobody will come, and cannot know why: before the sign of a real station, which sells nothing here, or beside ours but not at its pumps. On 29 Dec 2026 drivers went from one such sign to the next. */
+  hint() {
+    const { car, petrol, hud, fares } = this.g, { s, metres } = petrol.next;
+    if (bought.fuel > WANTS || petrol.dry || beside(s, car.x, car.z) || fares.state === 'boarding' || fares.state === 'paying' || hud.busy || fares.hush > 0.6 || fares.talk.busy || fares.stuck()) return;
+    const what = metres < BY ? 'near' : metres > 45 && this.doors('fuels', SIGN).length ? 'sign' : null;
+    this.hinted = true;
+    if (!what || ++this.told[what] > TIMES) return;
+    hud.toast(what === 'near' ? 'Για βενζίνη σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.' : `Εδώ δεν έχει βενζίνη. Βενζίνη βάζουν μόνο τα «${BRAND.name}». Το πιο κοντινό: ${petrol.where}.`, 8);
   }
   /** Is the cab at pumps where nobody has come to it yet? Then no one else does either. With a full tank it stands on that pavement for another reason. */
   get due() {

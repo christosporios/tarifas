@@ -264,3 +264,20 @@ test('a code puts its things into the cab of whoever comes with it, once for eac
   assert.deepEqual([c.told, d.told], [['potato'], []]);
   await forget(c.who!), assert.equal((await (await db()).select().from(passes).where(eq(passes.id, p.id)))[0].thingsTo, null);
 });
+test('what was bought for the cab goes along when a pass goes to another browser by its code, and stays where it was', async () => {
+  const { give } = await import('./codes'), { claim, brought } = await import('./pay'), has = (b: Browser) => cab(b.all.get('tarifas-bought')).has ?? [];
+  const [code] = await give({ kind: 'gift', name: 'x', hours: 168 }), a = await new Browser().set('tarifas', state(30, 9)).set('tarifas-bought', '{"has":["brakes","gps","potato","nuts"],"nuts":3}').open(), b = await new Browser().open();
+  a.playing = b.playing = true;
+  assert.equal(await claim(code, a.who!), 'ok');
+  assert.equal((await brought(code, a.who!, false))!.things, undefined, 'the first who types it in brings nothing from anywhere');
+  // to a phone of which we have nothing yet: it waits there for the first ride
+  assert.equal(await claim(code, b.who!), 'ok');
+  assert.deepEqual((await brought(code, b.who!, false))!.things, ['brakes', 'gps'], 'neither what is eaten nor what only we give');
+  await b.set('tarifas', state(8, 1)).bring(), await b.set('tarifas', state(9, 2)).bring();
+  assert.deepEqual([b.told, has(b), await money(b.who!), await S.things(a.who!), await money(a.who!)], [['brakes', 'gps'], ['brakes', 'gps'], 9, ['brakes', 'gps', 'potato'], 30]);
+  // and back, with what was bought on the phone meanwhile
+  await b.set('tarifas-bought', '{"has":["brakes","gps","dog"]}').bring();
+  assert.equal(await claim(code, a.who!), 'ok');
+  await a.set('tarifas', state(31, 10)).bring();
+  assert.deepEqual([a.told, (await S.things(a.who!))!.toSorted(), await money(a.who!)], [['dog'], ['brakes', 'dog', 'gps', 'potato'], 31]);
+});

@@ -179,6 +179,7 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
         <li className={fresh && p.days < 2 ? 'pill warn' : 'pill off'}>{comes}</li>
         {p.strikes > 0 && <li className="pill bad">{many(p.strikes, 'προειδοποίηση', 'προειδοποιήσεις')}</li>}
         {p.banned > 0 && <li className="pill bad">Αποκλεισμένος</li>}
+        {p.parked > 0 && <li className="pill warn">Χωρίς ταξί, έπεφτε πάνω σε άλλους</li>}
         {p.quiet > 0 && <li className="pill warn">Χωρίς ασύρματο</li>}
       </ul>
       <dl className="nums">

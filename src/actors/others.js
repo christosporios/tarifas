@@ -19,7 +19,12 @@ export class Others {
     this.fits = new Map(); // what their cabs look like, by licence as well: the city says that apart from where they are, and sooner or later
     this.near = []; // the ones to draw
     this.solid = []; // the ones to bump into
+    this.apart = new Map(); // cabs that we drive through because we have crashed with them too often, by licence, and until when
     this.soft = SOFT;
+  }
+  /** The city says who those are, all of them each time: [licence, seconds]. */
+  part(list) {
+    this.apart = new Map(list.map(([licence, secs]) => [licence, this.clock.now + secs * 1000]));
   }
   /** We have just set off, or come back: nobody is in anybody's way for a moment. */
   start(licence) {
@@ -100,6 +105,7 @@ export class Others {
       c.struck = 0;
       if (c.locked > LOCKED) c.through = true;
       if (c.through && d > APART) (c.through = false), (c.locked = 0);
+      if (this.apart.get(licence) > this.clock.now) c.through = true; // and once that is over, not before they are out of each other
       c.ghost = c.idle || c.through || c.gone > 0 || (d < APART && (this.soft > 0 || c.age < SOFT)) || (away && d < APART);
       if (d < NEAR) this.near.push(c);
       if (!c.ghost && d < 30) this.solid.push(c);

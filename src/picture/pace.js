@@ -45,11 +45,14 @@ const LAME = 80, TWO = 130;
 
 /** ms from one picture to the next for a phone that is held to an even 30 a second, a hair more than two turns of its screen: where both would do it is the screen that begins. */
 export const EVEN = 33.4;
+/** Judgements (0.7 s each) of an even 30, with little for our own code to do, after which a phone may show again what it can: a minute, and twice as long after each time. And ms of our own code for a picture that still count as little. */
+const RESTED = 90, LITTLE = 8;
 
 export class Pace {
   /** q: the level, see level.js. scale: how fine to begin with; 1 is what the level says. on: rescale() after the scale has changed,
       keep(scale) for the next visit, lower() when this level is too much for the machine, thin() when there should be less in the picture right now, and then less again,
       higher() when it could do with more, from the next visit on. tried: this visit is to show whether it can, and settle() says that it does.
+      tires(secs): it was let go up to 60 a second again, see cools(), and that is how long it kept it. Without it no phone is let.
       warn(): it is slow, and somebody has chosen the level, see hold(). yields(): and it is so slow that nobody can drive like that. */
   constructor(q, scale, on, tried = false) {
     Object.assign(this, { q, scale, on });
@@ -65,6 +68,7 @@ export class Pace {
     Object.assign(this, { calm: 3, trial: 0, miss: 0 }); // the same for every picture the screen could show, instead of every second
     Object.assign(this, { last: [], ours: [], least: q.least || 0.67 }); // up to eight judgements at this scale, how much of each was our own code, and how far down it may go
     Object.assign(this, { doubt: 0, doubts: 40, proved: false }); // judgements during which it is not our own code after all, see OWN, and how many the last time. And a computer that has shown that it is
+    Object.assign(this, { rested: 0, wants: RESTED, quick: 0 }); // for a phone that is held to 30: even ones, how many it takes, and since how many it is up at 60 again
     Object.assign(this, { tired: -4, heavy: 0, lame: -5 }); // slow ones in a row: for a phone, see cools(), for less in the picture, and for that at once. The first seconds are slow for other reasons
   }
 
@@ -116,7 +120,7 @@ export class Pace {
       if (beat < 17.5) this.slowest = 16.7;
       this.screen = Math.min(beat, this.slowest);
     }
-    if (this.q.slow) this.cools(mean);
+    if (this.q.slow) this.cools(mean, page, drives);
     // ten seconds more of this than of anything better, with all that was tried meanwhile, and the next visit is too far away: people leave. After that
     // twice as long, to see what it did. An even 30 a second is 33 ms, and one that now makes it and now misses it is at 40 or so and never slow for long
     this.heavy += this.held ? -this.heavy : mean > 38 ? 1 : this.heavy > 0 ? -1 : 0;
@@ -208,15 +212,23 @@ export class Pace {
 
   /** A phone that draws as fast as it can does not keep that up. On 24 Dec 2026 iPhones went from 60 pictures a second to between 15 and 25 within a
       minute, wherever they were, most likely from the heat, and those that never show more than 30 kept their 30 for the whole shift. So at the first
-      sign of it an even 30 or so until the page closes, which leaves time to rest in between. To begin with 30 did them no more good: half of the iPhones tried it that night. */
-  cools(mean) {
+      sign of it an even 30 or so, which leaves time to rest in between. To begin with 30 did them no more good: half of the iPhones tried it that night.
+      Until 29 Dec 2026 that was until the page closed. But of 121 phones that afternoon 101 were held to 30 from the first half minute on, when they still had things to load, and only 4 never: hardly one of them had been hot.
+      So whoever has kept an even 30 for a minute gets another try, at 60 or so and not at 120. It goes back within three seconds if that is too much, and waits twice as long for the next. */
+  cools(mean, page, drives) {
     const n = Math.floor(34 / this.screen);
-    if (this.every === 1) {
+    if (this.every === 1 || this.quick) {
       this.tired = mean > 19 ? this.tired + 1 : 0;
-      if (n > 1 && this.tired === 4) Object.assign(this, { every: n, good: 0, bad: 0, tried: 0 });
-      return;
+      if (this.quick) this.quick++;
+      if (n < 2 || this.tired !== 4) return;
+      if (this.quick) this.on.tires((this.quick * 0.7) | 0);
+      return void Object.assign(this, { every: n, quick: 0, rested: 0, good: 0, bad: 0, tried: 0 });
     }
     this.every = Math.max(2, n); // the screen may have been taken for a slower one
+    if (!this.on.tires || n < 2 || !drives || this.check) return;
+    this.rested = Math.max(0, this.rested + (mean < this.screen * this.every * 1.07 && page < LITTLE ? 1 : -2));
+    if (this.rested < this.wants) return;
+    Object.assign(this, { every: even(this.screen), quick: 1, tired: -1, rested: 0, wants: Math.min(1440, this.wants * 2), good: 0, bad: 0, tried: 0 });
   }
 
   /** Milliseconds a picture may take. Down to four fifths nobody misses the pixels, so there the aim is 70 pictures a second, or all that

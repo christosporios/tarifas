@@ -1,5 +1,5 @@
 import { ABROAD } from '../../src/game/tales.js';
-import { LOST, astray, type Question } from './ask';
+import { LOST, astray, brings, type Question } from './ask';
 import type { Quick, Services, Trial, Voice } from './services';
 
 /** For races. unref: whoever has lost one should not keep a process that has nothing else to do. */
@@ -12,6 +12,7 @@ const DULL = ['agree', 'bored']; // moods
 export function enough(q: Question, quick: Quick) {
   if (quick.way) return quick.way !== 'other' && quick.way !== 'again'; // the map answers the rest, in the game
   if (q.money) return false; // «για φαντάσου» is no answer to «δεκαεφτά ευρώ»
+  if (q.story?.now && q.rhythm !== 'alone') return false; // they have something to say
   if (q.role || q.guide) return false; // the recorded reactions are in none of these voices
   const said = q.talk.at(-1)?.text || '', asks = /[;?]\s*$/.test(said), drivers = q.talk.filter((l) => l.who === 'd').length;
   if (astray(q)) return !q.talk.some((l) => l.who === 'p' && ABROAD.some(([, en]) => en === l.text)); // «sorry, I don't speak Greek», once. After that they do their best
@@ -55,6 +56,7 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
     writing = write(map);
     await first;
   }
+  const tells = brings({ ...q, map: map ?? (deaf ? guess : undefined) }); // whether this was the line for it
   let heard = 0;
   if (voice) voice.onaudio = (a) => (heard++ || out({ t: 'voice', ms: ms() }), out({ t: 'pcm', a }));
   let text = '', sent = 0, first = 0, ended = false;
@@ -84,7 +86,7 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
   const m = text.match(mark);
   if (signal.aborted) return;
   if (failed && !text) return out({ t: 'end', error: (failed as Error).message, ms: ms() });
-  out({ t: 'words', line: (m ? text.slice(0, m.index) : text).trim(), other: m ? text.slice(m.index! + m[0].length).trim() : '', begun, first, ms: ms() });
+  out({ t: 'words', line: (m ? text.slice(0, m.index) : text).trim(), other: m ? text.slice(m.index! + m[0].length).trim() : '', begun, first, ms: ms(), ...(tells && { story: true }) });
   if (voice) await Promise.race([voice.over, late(5000).then(() => heard && late(10_000))]); // silent for so long, it will not come: the words are shown
   out({ t: 'end', ms: ms(), error: voice?.error });
 }

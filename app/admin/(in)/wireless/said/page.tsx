@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 import { requireReader } from '@/lib/admin';
-import { built, cityOf } from '@/lib/city';
+import { cityOf } from '@/lib/city';
 import { KEEP, ONLY, type Look as Asked, QUARTER, quarters, transcript, wireless } from '@/lib/moderate';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Fresh } from '../../fresh';
 import { Head } from '../../head';
 import { Only } from '../../only';
 import { CHANNEL, at, n1 } from '../../say';
+import { airing } from '../airing';
 import { recent } from '../heat';
 import { Line, when } from '../lines';
 import { Channels, Live, Stream, Up } from '../live';
@@ -25,9 +26,9 @@ const day = (t: number) => at(t, { weekday: 'long', day: 'numeric', month: 'long
 export default async function Page({ searchParams }: PageProps<'/admin/wireless/said'>) {
   await requireReader();
   const p = await searchParams, from = Date.now(), asked = one(p.player), player = /^[\da-f-]{36}$/.test(asked) ? asked : '', page = Math.max(0, Math.floor(+one(p.page)) || 0), q = one(p.q).trim().slice(0, 80), on = one(p.on);
-  const ids = built(), many = ids.length > 1, city = many && one(p.city) && ids.includes(cityOf(one(p.city))) ? cityOf(one(p.city)) : '', channel = ([1, 2, 3] as const).find((n) => String(n) === one(p.channel)), only = ONLY.find((o) => o === one(p.only)), look = { q, only: only || '', player, city, channel: channel || 0 };
+  const ids = await airing(), many = ids.length > 1, city = many && one(p.city) && ids.includes(cityOf(one(p.city))) ? cityOf(one(p.city)) : '', channel = ([1, 2, 3] as const).find((n) => String(n) === one(p.channel)), only = ONLY.find((o) => o === one(p.only)), look = { q, only: only || '', player, city, channel: channel || 0 };
   const then = +one(p.at) > 0 && +one(p.at) < 1e14 ? +one(p.at) : undefined, gone = then !== undefined && then < from - KEEP * 3600e3, those = { city: city || undefined, channel, player, text: q, only };
-  const [w, log, tape, towns] = await Promise.all([wireless(), transcript({ ...those, at: then, page }), quarters(those), airs()]), first = then && !on ? log.talks.findIndex((t) => t.at >= then) : 0, said = first < 0 ? [] : log.talks.slice(first), looking = !!(q || only || player), latest = !page && !then;
+  const [w, log, tape, towns] = await Promise.all([wireless(), transcript({ ...those, at: then, page }), quarters(those), airs(ids)]), first = then && !on ? log.talks.findIndex((t) => t.at >= then) : 0, said = first < 0 ? [] : log.talks.slice(first), looking = !!(q || only || player), latest = !page && !then, surest = only === 'unchecked' && !then; // the likeliest attacks first
   const cut = !then || !on || gone || said.some((t) => t.id === on) ? -1 : said.filter((t) => t.at <= then).length, mark = then && <li id="here" className="day here">{when(then)}</li>; // where that moment lies between the lines
   const taxi = player && said.find((t) => t.player === player)?.licence, live = latest && !looking, today = day(from), names = many && !city ? Object.fromEntries(ids.map((id) => [id, SIGNS[id].is])) : undefined;
   return (
@@ -38,7 +39,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
       <section id="log">
         <header>
           <h2>Τι ειπώθηκε</h2>
-          <span className="soft" role="status">{then ? `${on ? 'γύρω από' : 'από'} ${when(then)}${on ? '' : ' και μετά'}, με τη σειρά που ειπώθηκαν` : log.of === 1 ? 'μία γραμμή' : <>{n1(log.of!)} γραμμές<i>, οι τελευταίες πρώτες</i></>}{player && `, μόνο ${taxi ? `το ταξί ${taxi}` : 'ένας παίκτης'}`}</span>
+          <span className="soft" role="status">{then ? `${on ? 'γύρω από' : 'από'} ${when(then)}${on ? '' : ' και μετά'}, με τη σειρά που ειπώθηκαν` : log.of === 1 ? 'μία γραμμή' : <>{n1(log.of!)} γραμμές<i>, {surest ? 'πρώτα όσες μοιάζουν πιο πολύ με επίθεση' : 'οι τελευταίες πρώτες'}</i></>}{player && `, μόνο ${taxi ? `το ταξί ${taxi}` : 'ένας παίκτης'}`}</span>
           <span className="right">{(looking || !latest) && <Link className="plain" href={to({ city, channel: channel || 0 })} scroll={false}>{latest ? 'Δείξτε τα όλα' : 'Πίσω στο τώρα'}</Link>}{then && !gone && <Only><Link className="plain" href={`/admin/wireless/held?${new URLSearchParams({ at: String(then), ...(city && { city }) })}`}>Φυλάξτε αυτό το κομμάτι</Link></Only>}{live && w.radio && <Up />}</span>
         </header>
         <div className="which">
@@ -55,14 +56,14 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
           const last = said[i - 1], next = last ? day(last.at) === day(t.at) : live && day(t.at) === today;
           return (
             <Fragment key={t.id}>
-              {!next && <li className="day">{day(t.at)}</li>}
+              {!next && !surest && <li className="day">{day(t.at)}</li>}
               {i === cut && mark}
-              <Line t={t} q={q} here={t.id === on} apart={!!last && next && !looking && Math.abs(t.at - last.at) > PAUSE} all={only === 'not_in_role'} town={names?.[t.city]} />
+              <Line t={t} q={q} here={t.id === on} dated={surest} apart={!surest && !!last && next && !looking && Math.abs(t.at - last.at) > PAUSE} all={only === 'not_in_role'} town={names?.[t.city]} />
             </Fragment>
           );
         })}{said.length > 0 && cut === said.length && mark}</Stream>
         {then ? log.later && <p className="more"><Link href={to({ ...look, at: said[said.length - 1].at })}>Πιο μετά</Link></p>
-          : (log.later || log.sooner) && <nav className="pick">{log.later && <Link href={to({ ...look, page: page - 1 })}>Νεότερα</Link>}{log.sooner && <Link href={to({ ...look, page: page + 1 })}>Παλιότερα</Link>}</nav>}
+          : (log.later || log.sooner) && <nav className="pick">{log.later && <Link href={to({ ...look, page: page - 1 })}>{surest ? 'Προηγούμενες' : 'Νεότερα'}</Link>}{log.sooner && <Link href={to({ ...look, page: page + 1 })}>{surest ? 'Επόμενες' : 'Παλιότερα'}</Link>}</nav>}
         <Land />
       </section>
     </Live>

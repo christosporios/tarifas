@@ -17,7 +17,9 @@ const LOOKS = 1000; // whether the cab looks any different: it seldom does
 const ALIVE = 10_000; // and that somebody is at the wheel
 const PATIENCE = 4000; // before we admit that nobody answers
 const AWAY = 170_000; // without touching anything: a little sooner than the city's own three minutes
+const APART = 300_000; // with other streets than the city. After a release its server changes a minute or two later than the site, and two servers of one city not at the same time: that is none of our business
 const OLD = 60_000; // after this long we ask again what pass they have
+const GAP = 400, SELDOM = 30_000; // milliseconds without news of the other cars that the log should know of, usually it comes every 100, and between two notes of it
 const STORE = 'tarifas-city'; // has read what the black screen says
 
 const read = () => {
@@ -38,6 +40,8 @@ export class Licence {
     this.there = 0; // and how many are on the second, while we are on the first
     this.elders = 0; // and on the third, if we have it and are elsewhere
     this.only = null; // who alone may speak on it for now, if we are not one of them: 'paid' or 'closed'
+    this.news = this.newsOf = NaN; // when we last heard of the other cars, and how it stood by the city's clock
+    this.gapped = -Infinity;
     this.felt = new Map(); // other cabs, and when we last felt them
     this.line = new Line((m) => this.hear(m), (b) => this.bytes(b));
     game.traffic.tell = (m) => this.line.say(m);
@@ -97,16 +101,26 @@ export class Licence {
     this.struck = now;
     this.line.say({ t: 'bump', licence: by.licence, way: way.map((w) => +w.toFixed(2)), force: +force.toFixed(1), seen: Math.round(this.g.clock.frame - by.lag) });
   }
-  bumped({ licence, way, force, share, why }) {
+  bumped({ licence, way, force, share, why, last, apart }) {
     const { others, car } = this.g, now = performance.now();
-    if (Number.isFinite(share)) this.g.fares.blamed({ licence, force, share, why }); // a city from before does not say whose fault it was
+    if (Number.isFinite(share)) this.g.fares.blamed({ licence, force, share, why, last, apart }); // a city from before does not say whose fault it was
     if (!this.started || others.all.get(licence)?.ghost !== false || now - (this.felt.get(licence) || -1e9) < 500) return; // we drive through each other, or have felt this one already
     this.felt.set(licence, now);
     car.bumped(way, force);
   }
+  /** The other cars had to do without news for a while: then they roll on, stop, and have to catch up. For the log. now: when what has just come was true, by the city's clock. */
+  gap(now) {
+    const { traffic, clock, record } = this.g, at = performance.now(), ms = at - this.news, city = now - this.newsOf;
+    (this.news = at), (this.newsOf = now);
+    if (!(ms > GAP) || this.state !== 'drive' || !traffic.shared || document.hidden || at - this.gapped < SELDOM) return;
+    this.gapped = at;
+    record.note('gap', { ms: Math.round(ms), city: Math.round(city), page: Math.round(clock.now - clock.frame) });
+  }
   bytes(b) {
     if (new Uint8Array(b, 0, 1)[0] !== CARS) return this.extra?.sound(b.slice(1));
-    if (this.state === 'offer' || this.state === 'drive') this.g.traffic.hear(unpack(b));
+    if (this.state !== 'offer' && this.state !== 'drive') return;
+    const news = unpack(b);
+    this.gap(news.now), this.g.traffic.hear(news);
   }
   /** From the menu. at: where an old shift stopped, or nothing: then the city says where to begin. */
   open(at = this.at) {
@@ -196,7 +210,7 @@ export class Licence {
       if (g.traffic.shared) trams()?.told(m.trams, m.now / 1000); // as long as the cars are our own, so are the trams
       return g.clock.heard(m.now), g.others.hear(m), door.cabs(m.cabs);
     }
-    if (m.t === 'set') return (this.ears = m.ears ?? this.ears), (this.only = m.listen), (this.channel = m.third ?? m.channel), (this.third = !!m.third), (this.there = m.channel && this.channel === 1 ? m.there ?? this.there : 0), (this.elders = this.third && this.channel !== 3 ? m.elders ?? this.elders : 0), this.more(m.radio || 0), this.extra?.band(this.channel, this.third, !!m.channel), this.extra?.show(), m.marks !== undefined && this.extra?.mark(m.marks, m.ranks), m.thanks && this.extra?.thanks(), m.swap && this.extra?.swap(m.swap), m.told && this.extra?.told(m.told), m.cut && this.extra?.cut(m.cut), m.cuts && this.extra?.cuts(m.cuts), m.roomy && this.extra?.roomy(m.roomy); // in here, not as word of its own: a page from before would take that for somebody who speaks
+    if (m.t === 'set') return (this.ears = m.ears ?? this.ears), (this.only = m.listen), (this.channel = m.inside ? 4 : m.third ?? m.channel ?? (m.room ? 1 : undefined)), (this.third = !!m.third), (this.there = m.channel && this.channel === 1 ? m.there ?? this.there : 0), (this.elders = this.third && this.channel !== 3 ? m.elders ?? this.elders : 0), this.more(m.radio || 0), this.extra?.band(this.channel, this.third, !!m.channel, m.room), this.extra?.rooms(!!m.rooms, m.wrong), this.extra?.show(), m.marks !== undefined && this.extra?.mark(m.marks, m.ranks), m.thanks && this.extra?.thanks(), m.swap && this.extra?.swap(m.swap), m.told && this.extra?.told(m.told), m.cut && this.extra?.cut(m.cut), m.cuts && this.extra?.cuts(m.cuts), m.roomy && this.extra?.roomy(m.roomy), m.apart && g.others.part(m.apart); // in here, not as word of its own: a page from before would take that for somebody who speaks
     if (m.t === 'up') return clearTimeout(this.cutT), clearTimeout(this.lateT), this.state === 'calling' && door.calling(), g.hud.cut(false), this.paying && this.line.say({ t: 'pay', on: true }), this.extra?.again();
     if (m.t === 'down') return this.down();
     if (m.t === 'warn') return g.hud.warn(m.secs);
@@ -226,16 +240,24 @@ export class Licence {
       else this.kept(m.why);
       this.state = 'out';
       g.fares.talk.check(null);
-      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept);
+      if (m.why === 'old') void g.newer?.look(); // its page says more, and has the button
+      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept, m.next);
     }
+    if (m.t === 'map') return this.streets(m.streets);
     if (m.t === 'tail') return g.street.wheels.hear(m);
     if (m.t === 'stands') return g.street.piatsa.hear(m);
     if (m.t === 'top') return g.top.hear(m);
     if (m.t === 'fits') return g.others.dress(m);
-    if (m.t === 'mates') return g.mates.hear(m);
+    if (m.t === 'mates') return g.mates.hear(m), this.extra?.show(); // the friend who speaks may have a name now
     if (m.t === 'bump') return this.bumped(m);
     if (m.t === 'fault') return g.fares.blamed(m);
     this.extra?.hear(m);
+  }
+  /** The city has said which streets it has. If they are not ours for a while, that is noted, once: nobody does anything about it yet. */
+  streets(theirs) {
+    const ours = this.g.nav?.map;
+    if (!ours || theirs === ours) return clearTimeout(this.apart), void (this.apart = null);
+    this.apart ??= setTimeout(() => this.g.record.note('map', { ours: ours.slice(0, 8), city: theirs.slice(0, 8) }), APART);
   }
   /** Something an admin can switch on while the city runs. Its code is only fetched then. since: when, or 0. */
   async more(since) {

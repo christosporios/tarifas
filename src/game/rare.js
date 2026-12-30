@@ -6,9 +6,12 @@ import { means } from './answers.js';
 import { AWAY, GUESTS, NAMES, opening, where } from './guests.js';
 import { plain } from './out.js';
 import { raised } from './decks.js';
+import { AIR, RULES } from './wire.js';
 import { open } from './workshop.js';
 
 export const OFTEN = 1 / 10; // of all who wait at the kerb, until this player has met them all. One in five while there were three of them; with eight in Athens the owner wants them rarer
+export const PAID = 1 / 5; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): each comes once, and their days are few
+const LINGERS = 20; // seconds that the link of such a one stays after the ride: at the wheel hardly anybody opens it
 const MET = 'tarifas-guests'; // kept in the browser, for all cities together: each comes once
 const GIFT = 'tarifas-gift', DAY = 86400e3, NEVER = 9e15; // from when on whoever leaves a pass may come again to a driver who has met them and got none, in ms since 1970
 const REACH = [3300, 5500], MORE = 150; // metres to where they go, as the crow flies, for a beginner and for the others; and what the cab may still come closer while they wait
@@ -25,17 +28,40 @@ const keep = (what, text) => {
   } catch {}
 };
 
+/** Whether they have said that they are 18: whoever has agreed to the rules of the wireless has (page() in wireless.js). */
+const adult = () => {
+  try {
+    return JSON.parse(localStorage.getItem(AIR))?.rules === RULES;
+  } catch {
+    return false;
+  }
+};
+
 export class Rare {
   constructor(fares) {
     this.f = fares;
     this.met = JSON.parse(localStorage.getItem(MET) || '[]');
+    this.gone = new Set(); // whose passengers have been here since the page was opened: `guest pack`
+  }
+  /** The passengers of advertisers who may come now. Our server knows who that is, whom they have met and until when (lib/packs.ts). */
+  get sponsors() {
+    return (this.f.g.record?.sponsors ?? []).filter((s) => GUESTS[s.guest]?.sponsor && !AWAY.includes(s.guest) && !this.gone.has(`${s.guest} ${s.pack}`) && !(s.until <= Date.now()) && (!s.adults || adult()));
   }
   /** Who of them stands there now, instead of anybody else: the start of a hailer, or nothing. at: where that is. */
   next(at, luck = Math.random()) {
     const { f } = this;
-    if (luck > OFTEN || !f.done || f.stranger) return;
-    const can = NAMES.filter((id) => !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / OFTEN) * can.length)];
-    if (!guest) return;
+    if (!f.done || f.stranger) return;
+    const paid = this.sponsors.filter(({ guest: id }) => !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length);
+    if (paid.length && Math.random() < PAID) {
+      const s = paid[Math.floor(Math.random() * paid.length)];
+      return { ...this.stands(s.guest), sponsor: s }; // goes along with them: when they get in, the package may be over
+    }
+    if (luck > OFTEN) return;
+    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / OFTEN) * can.length)];
+    return guest && this.stands(guest);
+  }
+  /** The start of a hailer. */
+  stands(guest) {
     const { woman, old } = GUESTS[guest].person;
     return { guest, voice: guest, woman, old, tourist: false, look: { ...LOOKS[guest].look, guest } };
   }
@@ -65,13 +91,34 @@ export class Rare {
   board(R, was) {
     const { f } = this, id = R.p.guest;
     R.rare = was?.rare ?? { said: [], at: FIRST, h: f.g.car.h, hint: Math.random() };
+    if (!was && GUESTS[id].sponsor) {
+      const { pack, name = '', link = '', small = '' } = R.p.sponsor ?? {};
+      R.rare.ad = { name, link, small }; // goes along when the page is opened anew: whoever sits there is still an advert
+      this.gone.add(`${id} ${pack}`);
+      const { record } = f.g;
+      if (record.sponsors) record.sponsors = record.sponsors.filter((s) => s.guest !== id || s.pack !== pack); // also for the page after this one, if they choose other graphics
+    }
+    this.sign(R);
     if (was) return;
-    this.met = [...new Set([...this.met, id])];
-    keep(MET, JSON.stringify(this.met));
+    if (!GUESTS[id].sponsor) {
+      this.met = [...new Set([...this.met, id])];
+      keep(MET, JSON.stringify(this.met));
+    }
     if (GUESTS[id].gift) keep(GIFT, Date.now() + DAY); // until the server has said more
     f.g.record.note('guest', { who: id });
     const { crash, road } = GUESTS[id];
     f.g.sound.preload([crash, road[0].ask ?? road[0].says ?? road[0]], id);
+  }
+  /** Says on the screen, from the door on, that this one is an advert, and whose. */
+  sign(R) {
+    clearTimeout(this.signs);
+    this.f.g.hud.sponsor?.(R.rare?.ad ?? null, () => this.f.g.record.visit(R));
+  }
+  /** They are out. Whoever wants to know more has a moment for it now. */
+  left(R) {
+    if (!R.rare?.ad) return;
+    clearTimeout(this.signs);
+    this.signs = setTimeout(() => this.f.g.hud.sponsor?.(null), LINGERS * 1000);
   }
   /** A new game. */
   forget() {

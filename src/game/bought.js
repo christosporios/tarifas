@@ -1,8 +1,10 @@
 // What a driver has bought with what the passengers paid. The cabs and what is on them are in garage.js. Of the rest little comes from a shop: somebody comes to the window at a red light (seller.js), or sits in the back and
-// owns a workshop (workshop.js), or one stops beside somebody who roasts chestnuts (chestnuts.js), or beside a grill (souvlaki.js), or a shop with bougatsa (bougatsa.js), or a café (coffee.js), or a kiosk (cigars.js). The garages have brakes, tyres, the GPS and horns (ui/bench.js). Only the map with every shop is bought on the map itself (ui/atlas.js). Like the money it is kept in the browser, goes to our server from there (save.js), and is gone when somebody starts all over.
+// owns a workshop (workshop.js), or one stops beside somebody who roasts chestnuts (chestnuts.js), or beside a grill (souvlaki.js), or a shop with bougatsa (bougatsa.js), or a café (coffee.js), or a kiosk (cigars.js). The garages have brakes, tyres, the GPS, a meter that runs too fast and horns (ui/bench.js). Only the map with every shop is bought on the map itself (ui/atlas.js). Like the money it is kept in the browser, goes to our server from there (save.js), and is gone when somebody starts all over.
 const STORE = 'tarifas-bought';
 /** In euros of the game. */
-export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35 };
+export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35, meter: 30 };
+/** What a meter that somebody has been at shows for every euro of the fare. The passenger pays it and tips as for the honest one. What the police make of it is in check.js. */
+export const RIGGED = 1.2;
 const DEAREST = 7; // coffee: each costs a euro more than the one before, until it costs this
 export const PIECES = 6; // chestnuts in a paper cone, and one of them is bad
 export const CIGARS = 3; // in a box, and until the last of them is lit the driver smokes no cigarettes
@@ -13,7 +15,7 @@ const HEARD = 12; // remarks about either that are kept, so that none of them co
 /** The horns among them (horns.js), and what the garage calls each. The first is the one that the cab came with. */
 export const HORNS = { '': 'Του ταξί', wheezy: 'Βραχνή', limo: 'Λιμουζίνας', truck: 'Νταλίκας', melody: 'Κουκαράτσα' };
 /** What it is called where the money is taken. */
-export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης', wheezy: 'Βραχνή κόρνα', limo: 'Παλιά κόρνα', truck: 'Κόρνα νταλίκας', melody: 'Κόρνα με σκοπό' };
+export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης', wheezy: 'Βραχνή κόρνα', limo: 'Παλιά κόρνα', truck: 'Κόρνα νταλίκας', melody: 'Κόρνα με σκοπό', meter: 'Πειραγμένο ταξίμετρο' };
 /** What nobody sells: it comes from us alone (give_things in lib/mcp.ts), and only who has it hears that there is such a thing. */
 export const GIFTS = { potato: 'Πατατούλα', patatoulis: 'Αυτοκόλλητο Πατατούλης' };
 /** Those of them that the garage sells to everybody else, as garage.js calls it. Whoever has one from us need not pay for it. */

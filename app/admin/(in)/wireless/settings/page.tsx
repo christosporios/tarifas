@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { requireReader } from '@/lib/admin';
 import { built } from '@/lib/city';
-import { CUTS, KEEP, SPAN, TWICE, wireless } from '@/lib/moderate';
+import { CUTS, KEEP, SPAN, TWICE, WORST, wireless } from '@/lib/moderate';
 import { CHILD, type Guard, PACK, WITHIN } from '@/lib/shield';
 import { taped } from '@/lib/tapes';
 import { APART, DAILY, ENOUGH, thanked } from '@/lib/thanks';
@@ -30,7 +30,7 @@ export default async function Page() {
         </form>
         <form className="form" action={moderate}>
           <h2>Έλεγχος με AI <span className="soft">{w.moderate ? 'ενεργός' : 'ανενεργός'}</span></h2>
-          <p className="soft">{w.moderate ? '' : 'Αν τον ενεργοποιήσετε: '}Ό,τι λένε οι οδηγοί γράφεται σε κείμενο και το ελέγχει AI. Οι βρισιές για την κίνηση ή μεταξύ φίλων περνάνε. Προειδοποίηση φέρνουν η προσβολή ή η επίθεση σε άλλον οδηγό, και με την πρώτη, το μίσος και οι ακραίες χυδαιότητες. Τότε ο οδηγός ακούει αλλά δεν μιλάει: {CUTS[0].is} την πρώτη φορά, {CUTS[1].is} τη δεύτερη μέσα σε {SPAN} μέρες, {CUTS[2].is} κάθε επόμενη. Ό,τι λέτε εσείς από το κέντρο γράφεται κι αυτό, αλλά δεν ελέγχεται. Το κείμενο σβήνεται σε {KEEP} ώρες.</p>
+          <p className="soft">{w.moderate ? '' : 'Αν τον ενεργοποιήσετε: '}Ό,τι λένε οι οδηγοί γράφεται σε κείμενο και το ελέγχει AI. Οι βρισιές για την κίνηση ή μεταξύ φίλων περνάνε. Προειδοποίηση φέρνουν η προσβολή ή η επίθεση σε άλλον οδηγό, και με την πρώτη, το μίσος και οι ακραίες χυδαιότητες. Τότε ο οδηγός ακούει αλλά δεν μιλάει: {CUTS[0].is} την πρώτη φορά, {CUTS[1].is} τη δεύτερη μέσα σε {SPAN} μέρες, {CUTS[2].is} κάθε επόμενη. Ρατσιστική ή ομοφοβική επίθεση σε οδηγό, απειλή, βρισιά για μάνα και επίθεση σε παιδί: τουλάχιστον {WORST.is} από την πρώτη. Ό,τι λέτε εσείς από το κέντρο γράφεται κι αυτό, αλλά δεν ελέγχεται. Το κείμενο σβήνεται σε {KEEP} ώρες.</p>
           <input type="hidden" name="to" value={w.moderate ? 'off' : 'on'} />
           <Only><button className={w.moderate ? 'plain' : 'go'}>{w.moderate ? 'Απενεργοποίηση ελέγχου' : 'Ενεργοποίηση ελέγχου'}</button></Only>
         </form>

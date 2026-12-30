@@ -19,6 +19,7 @@ import { key } from './keys';
 import { EVERY as FRESH, latest, refresh, state, wanted } from './news';
 import { pardon } from './moderate';
 import { owe } from './owed';
+import { type Change as Wrap, type What, instant, keepPack, putIn } from './packs';
 import { keep, type Change } from './radio';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
 import { MOST, hold, settle, settled, type Mode, type Settings } from './settings';
@@ -155,7 +156,7 @@ export async function speaks(to: Mode, city: string = FIRST): Promise<Told> {
   return { ok: `${SIGNS[cityOf(city)].is}: ${{ open: 'στον ασύρματο μιλάει όποιος οδηγεί', paid: 'στον ασύρματο μιλάει μόνο όποιος έχει πάσο που αγόρασε', closed: 'στον ασύρματο δεν μιλάει κανένας οδηγός' }[to]}. Τον ακούν όλοι.` };
 }
 /** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). tape: whether its sound is kept as long as the words (lib/tapes.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). guard: whether it looks after children and after one whom several go for (lib/shield.ts). second: whether there is a second channel (server/turns.ts). third: whether those who have driven for long have one of their own (lib/veterans.ts). friends, rewards: whether players can bring three friends for a pass, and how many of these there are in a day (lib/friends.ts). tastes: how many answers in a day those who are new get without a pass (lib/taste.ts). tutorial, tutorialShare, tutorialAnswers: the passenger who says how things are done (lib/tutorial.ts). gifts: how many passes for two hours a passenger leaves in a day (lib/gift.ts). refundDays: from how long without the wireless or outside of the city the money goes back (lib/owed.ts). */
-export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'first' | 'second' | 'third' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers'>>) {
+export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'ramming' | 'first' | 'second' | 'third' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'story' | 'storyFor' | 'storyReadings'>>) {
   const set: Partial<Settings> = rest;
   if (radio !== undefined && radio !== !!(await settled()).radio) set.radio = radio ? Date.now() : 0; // the time says since when: another one, and everybody is asked again
   if (Object.keys(set).length) await settle(set);
@@ -174,7 +175,7 @@ export { ban } from './bans';
 export async function poster(ad: Parameters<typeof hangUp>[0]): Promise<Told & { id?: string }> {
   const r = await hangUp(ad);
   if ('error' in r) return r;
-  return { ok: ad.id ? 'Αποθηκεύτηκε.' : r.on ? 'Μπήκε στις στάσεις.' : `Αποθηκεύτηκε σβηστή: ως ${PANELS} μαζί. Βγάλτε πρώτα μία.`, id: r.id };
+  return { ok: ad.id ? 'Αποθηκεύτηκε.' : ad.pack ? 'Μπήκε στο πακέτο.' : r.on ? 'Μπήκε στις στάσεις.' : `Αποθηκεύτηκε σβηστή: ως ${PANELS} μαζί. Βγάλτε πρώτα μία.`, id: r.id };
 }
 /** The percentages of the shelters. null: takes turns with the others. */
 export async function shares(parts: Parameters<typeof divide>[0]): Promise<Told> {
@@ -185,6 +186,18 @@ export async function shares(parts: Parameters<typeof divide>[0]): Promise<Told>
 export async function radioAd(ad: Change): Promise<Told> {
   const error = await keep(ad);
   return error ? { error } : { ok: ad.id ? 'Αποθηκεύτηκε.' : 'Ανέβηκε, και είναι σβηστή. Ακούστε την και ανάψτε την.' };
+}
+/** A package of adverts, new or changed. starts, ends: as somebody in Athens writes a moment, empty or null for none. */
+export async function savePack({ starts, ends, ...to }: Omit<Wrap, 'starts' | 'ends'> & { starts?: string | null; ends?: string | null }): Promise<Told & { id?: string }> {
+  const at = (s: string | null | undefined) => (s === undefined ? undefined : s ? instant(s) ?? NaN : null), [from, until] = [at(starts), at(ends)];
+  if (Number.isNaN(from) || Number.isNaN(until)) return { error: 'Γράψτε ημέρα και ώρα, π.χ. 2027-01-04 09:00.' };
+  const r = await keepPack({ ...to, ...(from !== undefined && { starts: from }), ...(until !== undefined && { ends: until }) });
+  return 'error' in r ? r : { ok: to.id ? 'Αποθηκεύτηκε.' : to.on ? 'Έτοιμο και αναμμένο. Βάλτε μέσα τις διαφημίσεις.' : 'Έτοιμο, και είναι σβηστό. Βάλτε μέσα τις διαφημίσεις και ανάψτε το.', id: r.id };
+}
+/** Puts something into a package, or with null takes it out of its own. */
+export async function fillPack(what: What, id: string, pack: string | null): Promise<Told> {
+  const error = await putIn(what, id, pack);
+  return error ? { error } : { ok: pack ? 'Μπήκε στο πακέτο.' : what === 'guest' ? 'Βγήκε από το πακέτο.' : 'Βγήκε από το πακέτο, και είναι σβηστή.' };
 }
 /** Minutes of music between two breaks. */
 export async function breaks(n: number): Promise<Told> {

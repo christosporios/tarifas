@@ -20,4 +20,6 @@ public/packed
 # cut from public/map: tools/pieces.mjs
 public/pieces
 public/*/pieces
+# which map this is: tools/mapver.mjs
+public/maps.json
 __pycache__

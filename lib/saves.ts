@@ -5,10 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { passes, players, saves } from '../db/schema';
-import { GIVES } from '../src/game/bought.js';
+import { GIVES, STAYS } from '../src/game/bought.js';
 import { ITEMS, LONGEST, STREETS, purse, worth } from '../src/game/saved.js';
 import { db, rows } from './db';
 import { count } from './guard';
+import type { Tx } from './hours';
 import { follows, instead, went } from './moves';
 import { settled } from './settings';
 
@@ -67,6 +68,13 @@ async function present(player: string) {
   if (!those.length || (await give(player, those.flatMap((p) => p.things!))) === 'none') return false;
   await d.update(passes).set({ thingsTo: player }).where(and(inArray(passes.id, those.map((p) => p.id)), eq(passes.playerId, player)));
   return true;
+}
+
+/** A pass goes from one browser to another by its code (claim() in lib/pay.ts), and what was bought for the cab there comes along: whoever plays on a phone and a computer has bought the GPS once. It stays where it was as well. From here on it goes the way of what a code brings, so it also waits for a browser of which we have nothing yet. */
+export async function along(t: Tx, pass: { id: string; things: string[] | null }, from: string) {
+  const [s] = await t.select({ items: saves.items, moved: saves.moved }).from(saves).where(eq(saves.playerId, from)), has = s && !s.moved ? cab(s.items[BOUGHT]).has : [];
+  const all = GIVES.filter((id) => pass.things?.includes(id) || (STAYS.includes(id) && has.includes(id))); // nothing that only we give, unless the code has it
+  if (all.length) await t.update(passes).set({ things: all, thingsTo: null }).where(eq(passes.id, pass.id));
 }
 
 /** A page brings what is new, or asks whether what it has is still good. */

@@ -14,10 +14,20 @@ export async function soon(load, most) {
 export const portraits = (all, moved) => async function portraitsOf(piece, corners = all, most = SILENCE) {
   const here = Object.entries(corners).filter(([, [pieces]]) => pieces.includes(piece));
   if (!here.length) return null;
-  const found = (await Promise.all(here.map(([name, [, load]]) => soon(brought ? () => brought(name) : load, most)))).map((m) => Object.fromEntries(Object.entries(m?.PORTRAITS || {}).map(([k, of]) => [k, today(moved, k, of)])));
+  const found = (await Promise.all(here.map(([, [, load]]) => soon(load, most)))).map((m) => Object.fromEntries(Object.entries(m?.PORTRAITS || {}).map(([k, of]) => [k, today(moved, k, of)])));
   // what stands before a house may stand on the next piece already
   const street = found.flatMap((m) => Object.values(m)).flatMap((of) => Object.values(of)).filter((p) => p.street);
   // and a front can end on the next piece, where others would hang their signs on it
   const beside = found.flatMap((m) => Object.entries(m)).filter(([k]) => k !== piece).flatMap(([, of]) => Object.values(of));
   return Object.assign({}, ...found.map((m) => m[piece]), street.length && { street }, beside.length && { beside });
 };
+/** The same for the ground of a city (ground.js), which must not import its list: the bundler would put it into the program, and that would be another one with every new corner.
+    own(): src/cities/<id>/portraits/index.js. list(): what the built game has in its place, or null. */
+export function measured(own, list = brought, most = SILENCE) {
+  let asked = null;
+  return async function portraitsOf(piece) {
+    if (!list) return (await own()).portraitsOf(piece);
+    const began = performance.now(), all = await soon(() => (asked ??= list().catch(() => (asked = null))), most); // if it does not come, the next piece asks again
+    return all && portraits(all.corners, all.moved)(piece, undefined, Math.max(0, most - (performance.now() - began)));
+  };
+}

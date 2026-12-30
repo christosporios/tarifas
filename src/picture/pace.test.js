@@ -8,10 +8,10 @@ const HIGH = { sharp: 8.3e6 }, PHONE = { slow: 34 }, PLAIN = {}; // the last ask
 const card = (always, street, all) => (scale) => always + street * scale ** 0.8 + all * scale * scale;
 const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-/** beat: ms between two pictures that the screen can show. page: ms that the page needs for one. shake: how wrong the times are that it is told. hot: how many times slower a card gets that is given no rest. fuller: the same for everybody, in the course of the first minute. jumpy: how much more or less it is from one second to the next, as streets go by, and uneven: the same for the page. built: ms more for the page in one of eight moments of three seconds, as when houses are built. dots: what the card says of itself, if it does. held: somebody has chosen the level. Gives the last minute of three, or of so many `minutes`. */
-function drive({ q = HIGH, scale = 1, most = 1.333, beat, page = 4, needs, shake = 0, hot = 1, fuller = 1, jumpy = 1, uneven = 1, built = 0, dots = () => 0, held, meant, seed = 1, tried, drives, minutes = 3 }) {
+/** beat: ms between two pictures that the screen can show. page: ms that the page needs for one. shake: how wrong the times are that it is told. hot: how many times slower a card gets that is given no rest. fuller: the same for everybody, in the course of the first minute. jumpy: how much more or less it is from one second to the next, as streets go by, and uneven: the same for the page. built: ms more for the page in one of eight moments of three seconds, as when houses are built. dots: what the card says of itself, if it does. held: somebody has chosen the level. early: ms more for the page in the first half minute, when much is still loading. again: whether a phone that is held to 30 may try more. Gives the last minute of three, or of so many `minutes`. */
+function drive({ q = HIGH, scale = 1, most = 1.333, beat, page = 4, needs, shake = 0, hot = 1, fuller = 1, jumpy = 1, uneven = 1, built = 0, dots = () => 0, held, meant, seed = 1, tried, drives, minutes = 3, early = 0, again }) {
   let own = page;
-  const kept = [], said = [], pace = new Pace(q, scale, { rescale: () => (extra = 60), keep: (k) => kept.push(k), lower: () => (said.push('lower'), (lowered = true)), thin: () => thinned++, higher: () => said.push('higher'), settle: () => said.push('settle'), warn: () => said.push('warn'), yields: () => said.push('yields ' + Math.round(t / 1000)) }, tried), rnd = dice(seed), quarter = dice(seed + 7), street = dice(seed + 99), site = dice(seed + 8), done = [0, 0], log = [];
+  const kept = [], said = [], pace = new Pace(q, scale, { rescale: () => (extra = 60), keep: (k) => kept.push(k), lower: () => (said.push('lower'), (lowered = true)), thin: () => thinned++, higher: () => said.push('higher'), settle: () => said.push('settle'), warn: () => said.push('warn'), yields: () => said.push('yields ' + Math.round(t / 1000)), tires: again && ((secs) => tired.push(secs)) }, tried), rnd = dice(seed), quarter = dice(seed + 7), street = dice(seed + 99), site = dice(seed + 8), done = [0, 0], log = [], tired = [];
   let t = 0, free = 0, ready = 0, then = 0, extra = 0, lowered = false, thinned = 0, heat = 0, turn = 0, much = 1, busy = 1, next = 0, more = 0;
   pace.upTo(most);
   if (held) pace.hold(true, meant);
@@ -22,7 +22,7 @@ function drive({ q = HIGH, scale = 1, most = 1.333, beat, page = 4, needs, shake
     if (!pace.due(now)) { free = t + 0.1; continue; }
     if (then) pace.adapt(now - then, (own += (page * busy + more - own) * 0.05), drives, dots(pace.scale) * much), log.push({ t, ms: now - then, scale: pace.scale });
     then = now;
-    if (t > next) (next = t + 3000), (more = site() < 0.125 ? built : 0);
+    if (t > next) (next = t + 3000), (more = (site() < 0.125 ? built : 0) + (t < 3e4 ? early : 0));
     const p = (page * busy + more) * (0.9 + 0.2 * rnd()) + extra;
     extra = 0;
     free = t + p;
@@ -35,7 +35,7 @@ function drive({ q = HIGH, scale = 1, most = 1.333, beat, page = 4, needs, shake
   const last = log.filter((l) => l.t > (minutes - 1) * 6e4), typical = pace.screen * pace.every;
   return {
     scale: last.reduce((a, l) => a + l.scale, 0) / last.length, fps: (last.length * 1000) / last.reduce((a, l) => a + l.ms, 0),
-    late: last.filter((l) => l.ms > typical * 1.4).length / last.length, every: pace.every, highest: Math.max(...log.map((l) => l.scale)), kept, said, lowered, thinned, sharp: log.filter((l) => l.t > 3e4 && l.scale > 0.9).length / log.filter((l) => l.t > 3e4).length,
+    late: last.filter((l) => l.ms > typical * 1.4).length / last.length, every: pace.every, highest: Math.max(...log.map((l) => l.scale)), kept, said, lowered, thinned, tired, slow: log.filter((l) => l.t > 6e4 && l.ms > 40).length / log.length, sharp: log.filter((l) => l.t > 3e4 && l.scale > 0.9).length / log.filter((l) => l.t > 3e4).length,
   };
 }
 const between = (x, a, b, what) => assert.ok(x >= a && x <= b, `${what}: ${x}, not from ${a} to ${b}`);
@@ -183,6 +183,22 @@ test('how often the screen takes a picture is read off the times between two', (
 test('a phone that gets hot is held to an even 30, and so it does not get as slow as one that goes on', () => {
   const r = drive({ q: PHONE, most: 1, beat: 16.67, needs: card(8, 3, 2), hot: 2.5 });
   assert.equal(r.every, 2), between(r.fps, 29, 31, 'fps'), between(r.late, 0, 0.05, 'late'), between(r.scale, 0.99, 1, 'scale'), assert.equal(r.thinned, 0);
+});
+test('one that was only slow while it was loading gets another try after a minute, and keeps its 60', () => {
+  const cool = { q: PHONE, most: 1, beat: 16.67, page: 3, early: 25, needs: card(4, 2, 2), drives: true };
+  between(drive(cool).fps, 29, 31, 'as it was');
+  for (const beat of [16.67, 8.33]) {
+    const r = drive({ ...cool, beat, again: true });
+    between(r.fps, 57, 61, `on a screen with ${Math.round(1000 / beat)}`), assert.deepEqual(r.tired, []), assert.equal(r.thinned, 0);
+  }
+});
+test('one that does get hot goes back to 30 each time, tries less and less often, and is hardly ever slower than without', () => {
+  const hot = { q: PHONE, most: 1, beat: 16.67, needs: card(8, 3, 2), hot: 2.5, minutes: 16, drives: true }, was = drive(hot), r = drive({ ...hot, again: true });
+  assert.ok(r.tired.length >= 2 && r.tired.length <= 4, `${r.tired}`), between(r.slow - was.slow, -0.01, 0.02, 'slow'), assert.equal(r.thinned, 0), between(r.scale, 0.99, 1, 'scale');
+});
+test('nobody tries whose own code takes long, nor who only sits behind the menu, nor on a screen that shows no more than 30', () => {
+  const slow = { q: PHONE, most: 1, beat: 16.67, page: 3, early: 25, needs: card(4, 2, 2), drives: true, again: true };
+  for (const other of [{ page: 14 }, { drives: false }, { beat: 33.3 }]) between(drive({ ...slow, ...other }).fps, 29, 31, JSON.stringify(other));
 });
 test('one that stays cool keeps its 60, or its 120', () => {
   for (const beat of [16.67, 8.33]) {

@@ -159,7 +159,7 @@ test('whoever drives up to it late at night finds somebody waiting in every lane
     for (let far = 365; far > 60; far -= 1.4) {
       Object.assign(me, { x: o.x - o.dx * far, z: o.z - o.dz * far }), (f.time += 0.1), (f.cabs = [me]);
       f.fill([me], 3);
-      for (const c of f.cars) if (!known.has(c)) known.add(c), assert.ok(!f.watched(c.x, c.z, [me]), `${o.name}: one appears before their eyes`);
+      for (const c of f.cars) if (!known.has(c)) known.add(c), assert.ok(!f.watched(c.x, c.z), `${o.name}: one appears before their eyes`);
       f.step(0.1, [me], 0);
     }
     for (let k = 0; k < f.lanes(e, dir).n; k++) {
@@ -175,5 +175,5 @@ test('the longer the queue the faster it goes, and what they say fits on the scr
   for (const l of Object.values(SAY).flat()) assert.ok(l.length < 75, l);
 });
 test('a fine takes whole euros, never more than half of what they have', () => {
-  assert.deepEqual([0, 0.9, 1.99, 2, 9, 19.99, 20, 500].map(fine), [0, 0, 0, 1, 4, 9, FINE, FINE]);
+  assert.deepEqual([0, 0.9, 1.99, 2, 9, 19.99, 20, 500].map((n) => fine(n)), [0, 0, 0, 1, 4, 9, FINE, FINE]);
 });

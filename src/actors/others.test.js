@@ -52,6 +52,15 @@ test('whoever has just started, or left the wheel, is in nobody\'s way', () => {
   ride({ secs: 9, speed: 0.001, me: { x: 40, z: 3 }, flags: (ms) => (ms > 8000 ? FLAG.idle : 0) }, (c, ms, _, o) => void (at[Math.round(ms / 16)] = [c?.ghost, o.solid.length]));
   assert.deepEqual([at[125], at[437], at[552]], [[true, 0], [false, 1], [true, 0]]); // after 2, 7 and 8.8 seconds
 });
+test('two whom the city keeps apart drive through each other from then on, and it ends by itself', () => {
+  const me = { x: 40, z: 3 }, seen = [];
+  ride({ secs: 17, speed: 0.001, me }, (c, ms, _, o) => {
+    if (Math.floor(ms / 16) === 500) o.part([[2, 5]]); // after 8 seconds, for 5
+    if (ms > 14_000) me.z = 9;
+    if (ms % 2000 === 0) seen.push([c?.ghost, o.solid.length]);
+  });
+  assert.deepEqual([seen[3], seen[5], seen[8]], [[false, 1], [true, 0], [false, 1]]);
+});
 test('two who push each other for long go through each other, until they are apart', () => {
   const me = { x: 40, z: 3 }, seen = [];
   ride({ secs: 17, speed: 0.001, me }, (c, ms) => {

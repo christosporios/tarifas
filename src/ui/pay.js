@@ -56,8 +56,13 @@ export function gain({ skip, fine, hours, from, until, things }) {
 export const euros = (cents) => `${cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : cents / 100}\u00a0€`;
 /** Beside the price of the finer pass: the game has euros of its own, and drivers asked which of the two these were. */
 export const REAL = 'αληθινά λεφτά';
-/** Beside every price: drivers asked each other whether one pays every month (the owner's word of 29 December 2026). It is true of all of them: `mode: 'payment'` in lib/pay.ts. ONE is for where there is only room for a word. */
-export const ONCE = 'Πληρώνετε μία φορά. Δεν είναι συνδρομή και δεν ανανεώνεται μόνο του.', ONE = 'εφάπαξ';
+/** Beside every price: drivers asked each other whether one pays every month (the owner's word of 29 December 2026). It is true of all of them: `mode: 'payment'` in lib/pay.ts. ONE is for where there is only room for a word.
+    On 30 December some took «μία φορά» for a pass that never ends: so it says as well that it does. */
+export const ONCE = 'Πληρώνετε μία φορά, για τις μέρες που γράφει το πάσο. Μετά τελειώνει. Δεν είναι συνδρομή.', ONE = 'εφάπαξ';
+/** The last day of a pass that begins now: «τις 29 Ιανουαρίου». One that is over within three days: with the hour. */
+export const last = (hours, now = Date.now()) => (hours < 72 ? till(now + hours * 3600e3, now) : `τις ${new Date(now + hours * 3600e3).toLocaleDateString('el', { day: 'numeric', month: 'long' })}`);
+/** ONCE for one pass, with its own days. more: they have one already, and the days of this one come on top, so we do not say here when they end. */
+export const once = ({ hours }, more, now) => `Πληρώνετε μία φορά και ισχύει για ${lasts(hours)}${more ? ' ακόμη' : `, ως ${last(hours, now)}`}. Μετά τελειώνει. Δεν είναι συνδρομή.`;
 /** Why the month costs somebody less: so many hours at the wheel, which the server has counted. */
 export const because = (hours) => `Έχετε έκπτωση, γιατί παίξατε ${hours} ώρες.`;
 /** The plain pass as it stands on the first page and in the menu of the street. The page behind it has the other one too. Whoever has driven for two hours gets the month for less. */

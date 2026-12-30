@@ -55,8 +55,9 @@ export class Nav {
     this.shut.set(ms), this.checks.set(ms);
   }
   /** A network without streets, which pieces.js fills. first: its first.json. */
-  begin({ edges, nodes, named, tram, boundary, famous, towns }) {
+  begin({ edges, nodes, named, tram, boundary, famous, towns, map }) {
     this.real = true;
+    this.map = map; // which streets these are (tools/mapver.mjs): the city server says which it has
     this.names = [];
     (this.nodes = Array(nodes).fill(null)), (this.edges = Array(edges).fill(null)); // null: not here
     this.hash = new Hash(40, OF), (this.decks = new Decks(this));

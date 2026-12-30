@@ -7,6 +7,7 @@ import { type SQL, eq, sql } from 'drizzle-orm';
 import { held, tapes } from '../db/schema';
 import { SIGNS } from '../src/cities/signs.js';
 import { FINE, RATE, decode, isFine } from '../src/game/adpcm.js';
+import { ROOM } from '../server/turns';
 import { BASE } from '../src/game/wire.js';
 import { db, rows } from './db';
 
@@ -130,7 +131,7 @@ export async function script(id: string) {
   const lines = await heldWords(id), { starts } = await reel(id), who = [...new Set(lines.flatMap((l) => l.player ?? []))];
   return [
     `Ασύρματος, ${SIGNS[h.city as keyof typeof SIGNS]?.is ?? h.city}, ${clock(h.since)} ως ${clock(h.till)} (ώρα Ελλάδας)`, `Λόγος: ${h.why}`, 'Το κείμενο το έγραψε αναγνώριση ομιλίας και μπορεί να έχει λάθη. Μπροστά είναι το σημείο στο αρχείο ήχου, αν υπάρχει ήχος.', '',
-    ...lines.map((l) => [(starts.has(l.id) ? short(starts.get(l.id)!) : '-').padStart(6), clock(l.at), `${l.player ? `ταξί ${l.licence} (παίκτης ${l.player.slice(0, 8)})` : BASE}${l.channel > 1 ? `, κανάλι ${l.channel}` : ''}`, l.text || '(χωρίς λόγια)'].join('  ')),
+    ...lines.map((l) => [(starts.has(l.id) ? short(starts.get(l.id)!) : '-').padStart(6), clock(l.at), `${l.player ? `ταξί ${l.licence} (παίκτης ${l.player.slice(0, 8)})` : BASE}${l.channel > 1 ? l.channel >= ROOM ? `, κανάλι παρέας ${l.channel}` : `, κανάλι ${l.channel}` : ''}`, l.text || '(χωρίς λόγια)'].join('  ')),
     '', 'Παίκτες:', ...who.map((p) => `${p.slice(0, 8)} = ${p}`), '',
   ].join('\n');
 }

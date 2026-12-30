@@ -19,7 +19,7 @@ export type Player = {
   id: string;
   /** taxi: the one they drive, or the last one we know of. */
   taxi: number | null; here: { city: Id; since: number; street: string; ride: boolean; away: boolean } | null;
-  quiet: number; banned: number; // until when they may not speak on the radio, and not come in, or 0
+  quiet: number; banned: number; parked: number; // until when they may not speak on the radio, not come in, and have no cab because they drove into others (lib/rams.ts), or 0
   first: number | null; last: number | null; shifts: number; seconds: number; km: number; rides: number; today: number;
   days: number; byDay: Day[]; // on how many different days they began a shift, by the calendar of Athens, and the last DAYS of them one by one, today last
   touch: boolean | null; stars: number | null; answers: number; // their last shift was on a phone or tablet, the stars of their rides on average, and how often they said something to a passenger
@@ -56,7 +56,7 @@ export async function named(name: string): Promise<string | null> {
 export async function player(who: string | number, at: Id = FIRST): Promise<Player | null> {
   const here = (await everywhere()).flatMap(({ city, now }) => now.drivers.map((d) => ({ ...d, city }))).find((d) => (typeof who === 'number' ? d.city === at && d.licence === who : d.id.startsWith(who))), id = here?.id || (typeof who === 'string' && (await named(who)));
   if (!id) return null;
-  const now = Date.now(), [[p], shifts, rode, has, mine, bad, talks, { quiet, banned }, street, known, friends, went, had, cab, tied] = await Promise.all([
+  const now = Date.now(), [[p], shifts, rode, has, mine, bad, talks, { quiet, banned, parked }, street, known, friends, went, had, cab, tied] = await Promise.all([
     rows<{ first: number; last: number; touch: boolean | null; answers: number }>(sql`
       select (extract(epoch from created_at) * 1000)::float8 as first, (extract(epoch from seen_at) * 1000)::float8 as last, (select touch from sessions where player_id = ${id} order by started_at desc limit 1) as touch, (select count(*)::int from answers where player_id = ${id}) as answers
       from players where id = ${id}`),
@@ -69,7 +69,7 @@ export async function player(who: string | number, at: Id = FIRST): Promise<Play
   const cities = [...Map.groupBy(shifts, (s) => s.city)].map(([city, on]) => ({ city: cityOf(city), shifts: sum(on, (s) => s.shifts) })).sort((a, b) => b.shifts - a.shifts || (a.city < b.city ? -1 : 1));
   return {
     id, taxi: here?.licence ?? talks.talks[0]?.licence ?? null, here: here ? { city: here.city, since: here.since, street: street?.[here.licence] || '', ride: here.ride, away: here.away } : null,
-    quiet: still(quiet[id]), banned: still(banned[id]),
+    quiet: still(quiet[id]), banned: still(banned[id]), parked: still(parked[id]),
     first: p?.first ?? null, last: p?.last ?? null, shifts: sum(shifts, (s) => s.shifts), seconds: sum(shifts, (s) => s.seconds), km: sum(shifts, (s) => s.km), cities, rides: sum(rode, (r) => r.rides), today: rode.find((r) => r.day === today)?.rides || 0,
     days: new Set(shifts.map((s) => s.day)).size, byDay: last.map((day) => { const on = shifts.filter((s) => s.day === day); return { day, seconds: sum(on, (s) => s.seconds), shifts: sum(on, (s) => s.shifts), rides: rode.find((r) => r.day === day)?.rides || 0 }; }),
     touch: p?.touch ?? null, stars: rated ? sum(rode, (r) => r.stars) / rated : null, answers: p?.answers || 0,

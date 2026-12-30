@@ -115,7 +115,7 @@ export class Petrol {
   /** Twice in a tank, when nothing else is going on: a needle that nobody looks at is no warning. Each time where the nearest station is and how one fills up there, which drivers kept asking each other on 28 Dec 2026; the second time also
    *  what it costs to run dry, which many only learnt when it had happened. And once more how, when they come to a station with the lamp on: by then the first time is long ago. */
   tell() {
-    const { hud, fares, nav, record, car } = this.g, step = bought.fuel <= LAST ? 2 : this.low ? 1 : 0;
+    const { hud, fares, record, car } = this.g, step = bought.fuel <= LAST ? 2 : this.low ? 1 : 0;
     if (step < this.told) this.told = step;
     if (!step) this.shownHow = false;
     if (!step || this.dry || hud.busy || fares.hush > 0.6 || fares.talk.busy || /boarding|paying/.test(fares.state)) return;
@@ -127,9 +127,13 @@ export class Petrol {
     }
     this.told = step;
     if (far <= HERE) this.shownHow = true; // it is said now
-    const street = nav.called(s.x, s.z);
-    hud.toast(`${step > 1 ? 'Τελειώνει η βενζίνη' : 'Άναψε το λαμπάκι της βενζίνης'}. Βενζινάδικο: ${street ? `${street}, ` : ''}${metres(far * 1.2)} ${side(car, s)}${bought.guided ? ', το δείχνει και το GPS' : ''}. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.${step > 1 ? ' Αν μείνετε στον δρόμο, πληρώνετε τα διπλά.' : ''}`, step > 1 ? 11 : 10);
+    hud.toast(`${step > 1 ? 'Τελειώνει η βενζίνη' : 'Άναψε το λαμπάκι της βενζίνης'}. Βενζινάδικο: ${this.where}${bought.guided ? ', το δείχνει και το GPS' : ''}. Σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.${step > 1 ? ' Αν μείνετε στον δρόμο, πληρώνετε τα διπλά.' : ''}`, step > 1 ? 11 : 10);
     record.note('petrol', { low: step, away: Math.round(far) });
+  }
+  /** The nearest station in words. */
+  get where() {
+    const { nav, car } = this.g, { s, metres: far } = this.next, street = nav.called(s.x, s.z);
+    return `${street ? `${street}, ` : ''}${metres(far * 1.2)} ${side(car, s)}`;
   }
   /** What is said when it is done. */
   word({ short }, finer) { const p = this.price(); return short ? 'short' : finer ? 'finer' : p < CHEAP ? 'cheap' : p > DEAR ? 'dear' : 'plain'; }

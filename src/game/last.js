@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SIGNS } from '../cities/signs.js';
 import { kept } from './kept.js';
 import { RANKS, title } from './fares.js';
+import { GUESTS } from './guests.js';
 import { sent } from './sent.js';
 
 const LAST = 'tarifas-last', STORE = kept(LAST);
@@ -30,10 +31,10 @@ export function recall() {
   return { money, stars, secs: played(done), get rank() { return title(RANKS.filter((r) => good >= r.from).at(-1)); }, spot: there ? spot : null };
 }
 
-/** The passenger and the ride as they were, or null if the map no longer has the destination. */
+/** The passenger and the ride as they were, or null if the map no longer has the destination, or the game no longer has this passenger: those of advertisers come and go. */
 export function revive({ p, dest, ...ride }, nav) {
   const on = nav.nearest(dest.x, dest.z, 60);
-  if (!on) return null;
+  if (!on || (p.guest && !GUESTS[p.guest])) return null;
   for (const k of COLOURS) p.look[k] = new THREE.Color(p.look[k]);
   return [p, { ...ride, dest: { ...dest, e: on.e, s: on.s } }];
 }

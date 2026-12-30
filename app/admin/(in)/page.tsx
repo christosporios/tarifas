@@ -14,6 +14,7 @@ import { type Heed, type Item, QUEUE, heed, latest } from '@/lib/sofar';
 import { kind } from '@/lib/sold';
 import { towns } from '@/lib/towns';
 import { CITIES } from '@/src/cities/all.js';
+import { AT, MEANS, WHERE } from '@/lib/spent';
 import { SIGNS } from '@/src/cities/signs.js';
 import { dots } from '@/src/ui/cabs.js';
 import { Change, Key, Sofar } from './charts';
@@ -42,6 +43,7 @@ function voice(c: Left, now: number): { is: string; more: string; look?: 'amber'
 /** One thing that wants to be looked at: what it is, and where one sees more of it. */
 function Heeded({ h, now }: { h: Heed; now: number }) {
   const line = (dot: string, to: string, name: string, head: ReactNode, rest?: ReactNode) => <li><i className={dot || undefined} /><p><b>{head}</b>{rest && <> {rest}</>}</p><Link className="onward" href={to}>{name} →</Link></li>;
+  if (h.what === 'spent') return line('bad', WHERE[h.of], h.of === 'claude' ? 'Χωρίς έλεγχο' : 'Ασύρματος', `Τελείωσαν τα χρήματα στην ${AT[h.of]}, από τις ${clock(h.since)}.`, `${MEANS[h.of]} Τελευταία άρνηση στις ${clock(h.last)}.`);
   if (h.what === 'voice') {
     const c = h.credits, fresh = c.until ? `Οι καινούργιες μονάδες έρχονται στις ${date(c.until, { day: 'numeric', month: 'long' })}.` : '';
     return line(c.left === 0 ? 'bad' : '', '/admin/system', 'Σύστημα',
@@ -55,6 +57,10 @@ function Heeded({ h, now }: { h: Heed; now: number }) {
     return line('', '/admin/system', 'Σύστημα', 'Ο διακομιστής θέλει μια ματιά:', `${says.join(', ')}.`);
   }
   if (h.what === 'queue') return line('', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: η ουρά είναι πάνω από ${QUEUE} ${h.since ? `εδώ και ${long((now - h.since) / 1000)}` : 'εδώ και πάνω από μία μέρα'}.`, `Τώρα περιμένουν ${n1(h.waiting)}, με ${n1(h.licences)} άδειες συνολικά.`);
+  if (h.what === 'jam') {
+    const [j, ...more] = h.jams, taxis = [...new Set(h.jams.flatMap((o) => o.taxis))];
+    return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: ${j.street || 'ένας δρόμος'}, μποτιλιάρισμα εδώ και ${long((now - j.since) / 1000)}.`, `Στέκονται ${n1(j.cars)} αυτοκίνητα${more.length ? `, και άλλα σε ${more.length === 1 ? 'ένα σημείο' : `${more.length} σημεία`}: ${more.map((o) => o.street).filter(Boolean).join(', ')}` : ''}.${taxis.length ? ` Κολλημένα ταξί: ${taxis.join(', ')}.` : ''}`);
+  }
   return line('info', '/admin/wireless/strikes', 'Ασύρματος', `${n1(h.strikes)} προειδοποιήσεις στον ασύρματο μέσα σε ${long(Math.max(60, (h.to - h.from) / 1000))},`, `σε ${h.drivers === 1 ? 'έναν οδηγό' : `${n1(h.drivers)} οδηγούς`}, ως τις ${clock(h.to)}.`);
 }
 

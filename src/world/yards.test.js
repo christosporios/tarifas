@@ -77,6 +77,20 @@ test('in a grove there is earth and no lawn, pines and no orange trees, and as m
   for (let k = 0; k < T.length; k += 4) if (pointInRing(ox + T[k] / 50, oz + T[k + 1] / 50, ring)) kinds[T[k + 2]] = (kinds[T[k + 2]] || 0) + 1;
   assert.ok(!kinds[0] && !kinds[1] && !kinds[5] && kinds[2] > 20 && kinds[6] > 5, JSON.stringify(kinds));
 });
+test('what seeds itself behind the wall of a grove stays off the street and its pavement, where the outline of the grove does not', () => {
+  let bushes = 0;
+  for (const [i, j] of ALL) {
+    const c = piece(i, j), was = new Set(), T = () => c.s.trees || [], key = (k) => T().slice(k, k + 4).join();
+    for (let k = 0; k < T().length; k += 4) was.add(key(k));
+    tend(c, i, j, true);
+    for (let k = 0; k < T().length; k += 4) {
+      if (T()[k + 2] !== 6 || was.has(key(k))) continue;
+      bushes++;
+      for (const l of ['asphalt', 'walk']) assert.ok(!over([T()[k], T()[k + 1]], c.s[l + 'P'], c.s[l + 'I']), `${l} ${(X0 + i * CHUNK + T()[k] / 50).toFixed(1)} ${(Z0 + j * CHUNK + T()[k + 1] / 50).toFixed(1)}`);
+    }
+  }
+  assert.ok(bushes > 300, `${bushes}`);
+});
 test('slabs go on to the houses, never over the street, and the strip for the blind stays on the pavement', () => {
   let long = 0, blind = 0;
   for (const [i, j] of [[22, 30], [15, 23], [19, 15], [23, 26]]) {

@@ -202,6 +202,14 @@ test('nothing goes from or to whoever is kept out of the city, until that is ove
   await ban(b.id, 0);
   assert.equal((await M.take(c, b.id)).is, 'ok');
 });
+test('whoever has no cab for a while because they drove into others has none on the new device either, and it goes on counting there', async () => {
+  const { park, times } = await import('./rams'), a = await driver(50), b = await driver(0, { ride: false }), c = await code(a.id);
+  await park({ id: a.id, licence: 3, kind: 'same', hits: [], mild: false }, 'athens');
+  const is = await M.take(c, b.id);
+  if (is.is !== 'ok') return void assert.ok((await settled()).parked[a.id] > Date.now()); // it does not go at all
+  assert.ok((await settled()).parked[(is as { to: string }).to] > Date.now());
+  assert.equal((await times()).get((is as { to: string }).to), 1);
+});
 test('what is decided right after they have gone is meant for them on the new device as well, and later it is not', async () => {
   const a = await driver(30), to = await moves_(a.id, randomUUID()), hour = Date.now() + 3600e3, is = async () => { const { banned, quiet } = await settled(); return [banned[to], quiet[to]].map((t) => t || 0); };
   await ban(a.id, hour), await quieten(a.id, hour);

@@ -1,11 +1,12 @@
 // Adverts on the cars' radios: what /admin/radio sets up, what the city server reads and writes down (server/adverts.ts), and how many heard them.
 import { FIRST, isCity, mapOf } from '../src/cities/signs.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
-import { airings, radioAds } from '../db/schema';
+import { type SQL, eq, sql } from 'drizzle-orm';
+import { airings, packs, radioAds } from '../db/schema';
 import type { Airing, Spot } from '../server/adverts';
 import { LIMIT, LONGEST } from '../src/game/onair.js';
-import { db, rows } from './db';
+import { db, early, rows } from './db';
+import { RUNS, type Span } from './runs';
 
 export const KEPT = 40;
 
@@ -30,10 +31,12 @@ export function length(b: Buffer): number | null {
   return secs > 0.2 && heard > (b.length - from) * 0.7 ? secs : null;
 }
 
-export type RadioAd = { id: string; name: string; link: string; city: string | null; on: boolean; secs: number; gain: number; hash: string; times: number; heard: number; people: number; opened: number; openers: number; last: number | null };
+export type RadioAd = { id: string; name: string; link: string; city: string | null; on: boolean; secs: number; gain: number; hash: string; times: number; heard: number; people: number; opened: number; openers: number; last: number | null; pack: (Span & { id: string; name: string }) | null }; // pack: the package of an advertiser that it belongs to (lib/packs.ts)
 /** All of them, with how often each went out, how often it was heard to the end, how often its link was opened, and by how many different people. */
 export const radioAdverts = () => rows<RadioAd>(sql`
-  select a.id, a.name, a.link, a.only_in as city, a.playing as on, a.secs::float8 as secs, a.gain::float8 as gain, a.hash, r.times, r.last, h.heard, h.people, o.opened, o.openers from radio_ads a
+  select a.id, a.name, a.link, a.only_in as city, a.playing as on, a.secs::float8 as secs, a.gain::float8 as gain, a.hash, r.times, r.last, h.heard, h.people, o.opened, o.openers,
+    case when p.id is not null then json_build_object('id', p.id, 'name', p.name, 'on', p.running, 'starts', extract(epoch from p.starts) * 1000, 'ends', extract(epoch from p.ends) * 1000) end as pack
+  from radio_ads a left join packs p on p.id = a.pack_id
   cross join lateral (select count(*)::int as times, (extract(epoch from max(at)) * 1000)::float8 as last from airings where ad_id = a.id) r
   cross join lateral (select count(*)::int as heard, count(distinct player_id)::int as people from hearings join airings using (at) where ad_id = a.id) h
   cross join lateral (select coalesce(sum(o.times), 0)::int as opened, count(distinct player_id)::int as openers from openings o join airings using (at) where ad_id = a.id) o
@@ -65,9 +68,9 @@ export function address(s: string): string | null {
     return null;
   }
 }
-export type Change = { id?: string; name: string; link?: string; city?: string | null; sound?: Buffer; gain?: number }; // city: the only one that hears it, null for all of them. Left out it stays as it is, and a new one is for all
+export type Change = { id?: string; name: string; link?: string; city?: string | null; sound?: Buffer; gain?: number; pack?: string | null }; // pack: where a new one belongs. city: the only one that hears it, null for all of them. Left out it stays as it is, and a new one is for all
 /** A new one, or with an id a new name, another link and, if there is one, another recording. A new one is switched off. Says what is wrong, or null. gain: measured by the page in /admin. */
-export async function keep({ id, name, link: typed = '', city, sound, gain = 1 }: Change): Promise<string | null> {
+export async function keep({ id, name, link: typed = '', city, sound, gain = 1, pack = null }: Change): Promise<string | null> {
   const link = address(typed);
   if (!name) return 'Γράψτε ένα όνομα.';
   if (city && !isCity(city)) return 'Δεν υπάρχει τέτοια πόλη.';
@@ -80,7 +83,8 @@ export async function keep({ id, name, link: typed = '', city, sound, gain = 1 }
   const d = await db(), file = sound && { sound, secs: secs!, gain: Math.min(8, Math.max(0.2, gain || 1)), hash: createHash('sha256').update(sound).digest('hex').slice(0, 24) };
   if (id) return (await d.update(radioAds).set({ name, link, city, ...file, updatedAt: sql`now()` }).where(eq(radioAds.id, id)).returning({ id: radioAds.id })).length ? null : 'Δεν υπάρχει πια.';
   if ((await d.$count(radioAds)) >= KEPT) return `Χωράνε ως ${KEPT}. Σβήστε πρώτα μία.`;
-  await d.insert(radioAds).values({ id: 'r' + randomBytes(6).toString('hex'), name, link, city, ...file! });
+  if (pack && !(await d.$count(packs, eq(packs.id, pack)))) return 'Δεν υπάρχει πια τέτοιο πακέτο.';
+  await d.insert(radioAds).values({ id: 'r' + randomBytes(6).toString('hex'), name, link, city, packId: pack, ...file! });
   return null;
 }
 /** These say whether there was one. */
@@ -89,11 +93,13 @@ export const turnOn = async (id: string, on: boolean) => (await (await db()).upd
 export const drop = async (id: string) => (await (await db()).delete(radioAds).where(eq(radioAds.id, id)).returning({ id: radioAds.id })).length > 0;
 
 // ---- for the city servers: each has breaks of its own
-/** Everything that can go out there, also what is switched off: an admin may play that by hand. */
+/** Everything that can go out there, also what is switched off: an admin may play that by hand. on: also that the package runs in which it is. */
 export async function spots(city: string = FIRST): Promise<Spot[]> {
-  const l = await rows<Spot>(sql`
-    select id, name, link, hash, secs::float8 as secs, gain::float8 as gain, playing as on, coalesce((select extract(epoch from max(at)) * 1000 from airings where ad_id = a.id and city = ${city}), 0)::float8 as last
-    from radio_ads a where only_in is null or only_in in (${city}, ${mapOf(city)}) order by created_at, id`);
+  const ask = (on: SQL, of: SQL, from: SQL) => rows<Spot>(sql`
+    select a.id, a.name, a.link, a.hash, a.secs::float8 as secs, a.gain::float8 as gain, ${on} as on, ${of} as pack, coalesce((select extract(epoch from max(at)) * 1000 from airings where ad_id = a.id and city = ${city}), 0)::float8 as last
+    from radio_ads a ${from} where a.only_in is null or a.only_in in (${city}, ${mapOf(city)}) order by a.created_at, a.id`);
+  const l = await ask(sql`(a.playing and (p.id is null or ${RUNS}))`, sql`p.id`, sql`left join packs p on p.id = a.pack_id`)
+    .catch((e) => (early(e) ? ask(sql`a.playing`, sql`null::text`, sql``) : Promise.reject(e))); // a city on a machine of its own can be there before the packages are in the database
   return l.map((s) => ({ ...s, last: Math.round(s.last) }));
 }
 /** When the last break was over, without those that an admin has started. 0 if there was none. */
@@ -102,7 +108,8 @@ export async function lastBreak(city: string = FIRST): Promise<number> {
   return Math.round(r.t || 0);
 }
 export async function wentOut({ id, at, byHand, radios }: Airing, city: string = FIRST) {
-  await (await db()).insert(airings).values({ at: new Date(at), adId: id, byHand, radios, city }).onConflictDoNothing();
+  const put = (what: SQL, pack: SQL) => rows(sql`insert into airings (at, ad_id, city, by_hand, radios${what}) select ${new Date(at).toISOString()}::timestamptz, a.id, ${city}, ${byHand}, ${radios}::int${pack} from radio_ads a where a.id = ${id} on conflict do nothing`);
+  await put(sql`, pack_id`, sql`, a.pack_id`).catch((e) => (early(e) ? put(sql``, sql``) : Promise.reject(e))); // see spots
 }
 /** Somebody heard it to the end. Once is enough, and somebody we do not know has no row to belong to. */
 export async function wasHeard(at: number, player: string) {

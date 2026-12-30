@@ -73,17 +73,17 @@ function turns(): [number, number] | null {
     return null;
   }
 }
-/** For the city server itself: step() at each of its steps, which should come every `every` milliseconds, and since() once a minute, which tells how it was doing since the last time. */
-export function pulse(every: number, now = () => performance.now(), had = turns) {
+/** For the city server itself: step() at each of its steps, which should come every `every` milliseconds, and since() once a minute, which tells how it was doing since the last time. did: what it has been doing since the step before, in milliseconds. */
+export function pulse(every: number, now = () => performance.now(), had = turns, did: () => Record<string, number> = () => ({})) {
   let first = 0, last = 0, late = 0, loop = performance.eventLoopUtilization(), was = had(), then = [now(), was?.[1]] as const, stood: (Stood & { from: number }) | null = null, began = mark(), cleared: { startTime: number; duration: number }[] = [];
   new PerformanceObserver((l) => void cleared.push(...l.getEntries().filter((e) => e.duration > 20))).observe({ entryTypes: ['gc'] }); // it only hears of them afterwards, so since() puts the two together
   return {
     step() {
-      const t = now(), is = had(), ms = t - last - every;
+      const t = now(), is = had(), ms = t - last - every, what = did();
       first ||= t;
       if (last && ms > late) {
         late = ms;
-        stood = ms < LONG ? null : { at: Date.now(), ms: Math.round(ms), open: Math.round((t - first) / 1000), ...(is && was && { work: Math.round(is[0] - was[0]), queue: Math.round(is[1] - was[1]) }), clearing: 0, from: last };
+        stood = ms < LONG ? null : { at: Date.now(), ms: Math.round(ms), open: Math.round((t - first) / 1000), ...(is && was && { work: Math.round(is[0] - was[0]), queue: Math.round(is[1] - was[1]) }), clearing: 0, what, from: last };
       }
       last = t, was = is;
     },

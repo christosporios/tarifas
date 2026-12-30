@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { BASE } from '@/src/game/wire.js';
-import { hear, useHears } from '../hears';
+import { hear, speaking, useHears } from '../hears';
 import { Who } from '../player';
 import { CHANNEL, CLOCK, ago, at, n1 } from '../say';
 import { type Turn, airOf, watch } from './air';
@@ -18,7 +18,7 @@ export function Live({ cities, from, written, looks, children }: { cities: strin
   const router = useRouter(), [, changed] = useReducer((n: number) => n + 1, 0), [here, come] = useState(false), all = cities.join(' ');
   useEffect(() => (come(true), watch(all.split(' ').filter(Boolean), changed)), [all]);
   const airs = here ? cities.flatMap((c) => airOf(c).all) : [], turns = airs.flatMap((a) => a.turns).filter((t) => t.secs === undefined || (written && !(t.said && t.said < from))).sort((a, b) => b.from - a.from), last = Math.max(0, ...airs.flatMap((a) => a.turns.map((t) => t.said || 0)));
-  useEffect(() => { if (looks && last > from && !document.hidden) router.refresh(); }, [router, looks, last, from]);
+  useEffect(() => { if (looks && last > from && !document.hidden && !speaking()) router.refresh(); }, [router, looks, last, from]);
   return <Now value={{ up: !!airs.length && airs.every((a) => a.channel > 1 || a.up), turns, more: airs.flatMap((a) => (a.channel > 1 ? [`${a.city} ${a.channel}`] : [])), from }}>{children}</Now>;
 }
 

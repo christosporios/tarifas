@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { WebSocket } from 'ws';
 import { ready } from '../src/game/ready.js';
+import { rounds, Sets } from '../src/game/rubbish.js';
 import { City, T, type ToPlayer } from './city';
 import { type Driver, Streets, streets } from './traffic';
 
@@ -135,6 +136,30 @@ test('a tram that is late stays late, and a bus at its stop stays there', () => 
   assert.ok(next.trams(START + k * 100)?.some(([id]) => id === a.id));
   delete old.trams, assert.ok(next.load(old)); // from a city that knew nothing of this
   assert.equal(next.trams(now), undefined);
+});
+test('a garbage truck at the bins goes on emptying them, and then to the next', () => {
+  const mine = ready(streets()), by = (e: any) => { const [x, z, dx, dz] = mine.at(e, e.len / 2, 1), o = e.hw - 0.6; return [x - dz * o, z + dx * o]; };
+  const near = mine.edges.filter((e: any) => e.main && e.cls > 1 && e.cls < 5 && e.len > 60 && !e.up && Math.hypot(by(e)[0] - drivers[0].x, by(e)[1] - drivers[0].z) < 200);
+  mine.bins = new Sets(rounds(mine, near.map(by)));
+  const s = new Streets(mine, () => {}), next = new Streets(mine, () => {}), kerb = (e: any) => s.flow.lane(e, 1, s.flow.lanes(e, 1).n - 1);
+  const L = near.filter((e: any) => s.flow.lanes(e, 1).n && s.flow.leads(e, 1)).map(kerb).find((L: any) => s.flow.skips(L).length), [q] = s.flow.skips(L);
+  s.tick(START + 100, drivers);
+  const c = s.flow.make(L, q.s, { kind: 7, halt: 2, quay: q, left: 6, shift: START / 1000 + 100 });
+  s.flow.plan(c), s.flow.add(c), s.flow.stands(c);
+  assert.ok(next.load(json(s.save())));
+  const its = (next.flow.cars as any[]).find((o) => o.kind === 7);
+  assert.deepEqual([its.halt, its.shift, its.quay.on === its.route[its.i]], [2, c.shift, true]);
+  for (let k = 2; k <= 40; k++) next.tick(START + k * 100, drivers), drivers.forEach((d) => next.frame(d.id));
+  assert.equal(its.halt, 2);
+  // six seconds, up to eleven more for those who are going round it just then, and it has to get going
+  const gone = () => Math.hypot(its.x - c.x, its.z - c.z) > 5;
+  let again = false;
+  for (let k = 41, left = false; k <= 300 && !gone(); k++) {
+    next.tick(START + k * 100, drivers), drivers.forEach((d) => next.frame(d.id));
+    if (!its.halt) left = true;
+    else if (left) again = true;
+  }
+  assert.ok(gone() && !again, `${its.halt}, ${its.why}, ${again ? 'the same bins again' : 'once'}`);
 });
 test('what no longer fits the streets stays behind, and new things about a car come along', () => {
   const { s } = traffic(), was = json(s.save()) as any, next = new Streets(nav, () => {}), n = was.cars.length;

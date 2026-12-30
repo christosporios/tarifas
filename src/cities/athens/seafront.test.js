@@ -8,7 +8,7 @@ import { both } from '../../game/sheets.js';
 import { Nav } from '../../game/nav.js';
 import { along } from '../../world/grounds.js';
 import { boards, build, FENCES, footprints, GATES, TABLES, walls } from './seafront.js';
-import { ENDS, LANES, LORRIES, MASTS, onQuay, PAVED, QUEUE } from './port.js';
+import { ENDS, LANES, LION, LORRIES, MASTS, onQuay, PAVED, QUEUE } from './port.js';
 import { MAST, masts, pave } from './quay.js';
 import { height } from '../../world/lights.js';
 
@@ -125,4 +125,20 @@ test('the light of a mast hangs where its lamps are', () => {
   const all = QUAYS.flatMap(([i, j]) => masts(X0 + i * CHUNK, Z0 + j * CHUNK, () => 2));
   assert.equal(all.length, MASTS.length);
   for (const m of all) assert.ok(m.length === 7 && Math.abs(height(m[3]) - MAST) < 1);
+});
+for (const [name, x, z] of [['Pasalimani clock', -7552.6, 4034.8], ['Papanikolis', -7809.2, 4770.1]]) test(`only the tree inside the ${name} is removed`, () => {
+  const [i, j] = pieceOf(x, z), { ox, oz, s } = piece(i, j), kept = [];
+  for (let k = 0; k < s.trees.length; k += 4) {
+    if (Math.hypot(ox + s.trees[k] / 50 - x, oz + s.trees[k + 1] / 50 - z) > 1) kept.push(...s.trees.slice(k, k + 4));
+  }
+  assert.equal(kept.length, s.trees.length - 4);
+  assert.deepEqual([...paved(i, j).s.trees], kept);
+});
+test('no tree stands on the lion, and the other quays are paved without a hole', () => {
+  const [x, z, r] = LION, [i, j] = pieceOf(x, z), trees = (c) => { const T = c.s.trees || []; let n = 0; for (let k = 0; k < T.length; k += 4) n += Math.hypot(c.ox + T[k] / 50 - x, c.oz + T[k + 1] / 50 - z) < r; return n; };
+  assert.equal(trees(paved(i, j)), 0);
+  assert.equal(paved(i, j).s.trees.length % 4, 0);
+  const sum = (c, l) => { let s = 0; for (const t of triangles(c, l)) s += size(t); return s; }, was = piece(i, j), now = paved(i, j);
+  assert.ok(sum(now, 'ped') > sum(was, 'ped') + 1000);
+  assert.ok(Math.abs(sum(now, 'ped') + sum(now, 'ground') - sum(was, 'ped') - sum(was, 'ground')) < 3);
 });

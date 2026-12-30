@@ -2,9 +2,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { CITY } from '#here';
 import { blame } from '../src/game/blame.js';
-import { hourAt, skyAt } from '../src/game/clock.js';
+import { hourAt, skyAt, slick } from '../src/game/clock.js';
 import { apart, toBits } from '../src/game/decks.js';
-import { Round, Trail } from '../src/game/errands.js';
+import { Round, Rubbish, Trail } from '../src/game/errands.js';
 import { BOTH, Flow, USUAL } from '../src/game/flow.js';
 import { Nav } from '../src/game/nav.js';
 import { both, SHEETS } from '../src/game/sheets.js';
@@ -12,6 +12,7 @@ import { Squares } from '../src/game/squares.js';
 import type { Fault, Step } from './city';
 import { names, unload } from './handover';
 import type { Thing } from './reports';
+import { Sets } from '../src/game/rubbish.js';
 import { Walls } from '../src/game/walls.js';
 import { DECK, LIT, pack, REACH } from '../src/game/wire.js';
 
@@ -34,8 +35,9 @@ const HONK = 300; // milliseconds that a horn is passed on
 // Milliseconds that a tick may take on average, with everything that is told about it. Above that there are fewer cars for everybody, and below the second number slowly more again.
 // Above OVER it is late at most of its steps, as when others on the same host want the processors all at once: then three times as quickly.
 const OVER = 92, FULL = 78, EASY = 72, FEWEST = 0.45;
+const HOUR = +(process.env.CITY_HOUR || 0); // for a trial: two of them can only be compared if both have the traffic of the same hour
 /** How full the streets may be from now on, if a tick has cost so much on average. */
-export const thinner = (thin: number, cost: number) => (cost > FULL ? Math.max(FEWEST, thin - (cost > OVER ? 0.003 : 0.001)) : cost < EASY ? Math.min(1, thin + 0.001) : thin);
+export const thinner = (thin: number, cost: number) => (process.env.CITY_FULL ? 1 : cost > FULL ? Math.max(FEWEST, thin - (cost > OVER ? 0.003 : 0.001)) : cost < EASY ? Math.min(1, thin + 0.001) : thin);
 const SEEN = { check: 45, closed: 32 }, AROUND = 40; // metres from which one sees that the police stop people, or that a street is closed, and within which other cars are the same queue
 const RUSH = 60; // tries at once to put a car around somebody who has just got here, four ticks long: more would keep the others waiting
 
@@ -43,8 +45,8 @@ export function streets() {
   const read = (f: string, of: string) => JSON.parse(readFileSync(new URL(`../public/${CITY.files}${of}/${f}.json`, import.meta.url), 'utf8'));
   // the whole of it: somebody is always somewhere
   const { graph, places, stops } = both(...SHEETS.map((of) => ({ graph: read('graph', of), places: read('places', of), stops: read('stops', of) })) as Parameters<typeof both>);
-  const walls = new URL(`../public/${CITY.files}pieces/walls.bin`, import.meta.url); // cut when the site is built
-  return Object.assign(new Nav().read(graph, places).serve(stops), existsSync(walls) && { walls: new Walls(readFileSync(walls)) });
+  const [walls, bins] = ['walls', 'rounds'].map((f) => new URL(`../public/${CITY.files}pieces/${f}.bin`, import.meta.url)); // cut when the site is built
+  return Object.assign(new Nav().read(graph, places).serve(stops), existsSync(walls) && { walls: new Walls(readFileSync(walls)) }, existsSync(bins) && { bins: new Sets(new Int32Array(new Uint8Array(readFileSync(bins)).buffer)) });
 }
 
 /** The numbers that the pages know the cars by. */
@@ -137,6 +139,9 @@ export const there = (nav: Nav, x: number, z: number): Thing[] => [
   ...[...nav.checks.lines.values()].filter((c) => Math.hypot(c.x - x, c.z - z) < SEEN.check).map((c) => ({ id: `check ${c.id}`, what: 'check' as const, x: Math.round(c.x), z: Math.round(c.z), until: c.to })),
   ...nav.shut.on.filter((o) => Math.hypot(o.mid.x - x, o.mid.z - z) < o.len / 2 + SEEN.closed && nav.nearest(x, z, SEEN.closed, (e: object) => o.edges.has(e))).map((o) => ({ id: `closed ${o.id}`, what: 'closed' as const, x: Math.round(o.mid.x), z: Math.round(o.mid.z), until: o.open })),
 ];
+type Way = { lane: boolean; e: { i: number }; dir: number; to: Way };
+/** The street that a car is in, or is turning into: twice its number, and one more for those who drive the way it is drawn. */
+export const streetOf = ({ route, i }: { route: Way[]; i: number }) => { const P = route[i], { e, dir } = P.lane ? P : P.to; return e.i * 2 + (dir > 0 ? 1 : 0); };
 /** How many of these cars stand still around a place. */
 export const standing = (cars: Car[], x: number, z: number) => cars.reduce((n, c) => n + +(c.v < 1 && Math.abs(c.x - x) < AROUND && Math.abs(c.z - z) < AROUND), 0);
 /** Those of them, as a page tells it, who are crossing the road there. */
@@ -149,15 +154,17 @@ export class Streets {
   pages = new Map<string, Page>();
   protected last = 0;
   private beat = 0;
+  private rubbish: Rubbish;
   protected ids = new Numbers();
   private telling = new Telling();
   private spent = 0;
   private cost = 0;
   private minute = { steps: 0, spent: 0, cars: 0 };
   /** say: for the few things that do not go with the rest. */
-  constructor(protected nav: Nav, protected say: (id: string, m: object) => void = () => {}) {
+  constructor(readonly nav: Nav, protected say: (id: string, m: object) => void = () => {}) {
     this.flow = new Flow(nav, USUAL);
     this.flow.thrift = true;
+    this.rubbish = new Rubbish(this.flow);
     this.flow.rush = RUSH;
     this.flow.onHonk = (c: Car) => (c.honk = this.last);
   }
@@ -172,7 +179,7 @@ export class Streets {
   }
   /** One step of the whole traffic, ten times a second. */
   tick(now: number, drivers: Driver[]): void | Promise<boolean> {
-    const from = performance.now(), { flow } = this, dt = Math.min(0.25, (now - this.last) / 1000), hour = hourAt(now), seen = new Set(drivers.map((d) => d.id));
+    const from = performance.now(), { flow } = this, dt = Math.min(0.25, (now - this.last) / 1000), hour = HOUR || hourAt(now), seen = new Set(drivers.map((d) => d.id));
     this.last = now;
     this.beat++;
     this.spare();
@@ -193,11 +200,12 @@ export class Streets {
     flow.cabs = all.filter((p) => p.here);
     flow.people = { walkers: all.flatMap((p) => (now - p.walked < CROSSING ? p.walkers : [])) };
     flow.fill(all, hour);
-    if (all.length) flow.step(dt, all, skyAt(now).rain);
+    if (all.length) flow.step(dt, all, slick(skyAt(now)));
     for (const p of all) {
       if (this.beat % 3 === 0) p.trail.update(p), this.report(p);
       if (flow.home(p)) p.round.update(dt, p, hour, all);
     }
+    this.rubbish.update(hour, all);
     this.number(flow.cars as Car[]);
     this.spent += performance.now() - from;
   }
@@ -207,6 +215,9 @@ export class Streets {
     return { last, next: this.ids.next, trams: this.nav.trams?.save(), flow: { born: flow.born, beat: flow.beat, thin: flow.thin }, cars: flow.cars.map(names), pages: [...this.pages.values()].map((p) => names({ ...p, told: null, streets: null, trail: { taken: p.trail.taken, tails: [...p.trail.tails] }, round: { wait: p.round.wait, truck: p.round.truck ?? null } })) };
   }
   empty() {
+    this.clean();
+  }
+  private clean() {
     this.flow.clear(), this.flow.boxes.clear(), this.pages.clear(), this.nav.trams?.load();
   }
   /** What the pages call them. */
@@ -216,7 +227,7 @@ export class Streets {
   /** Goes on from there. False if hardly any car has found its street again: then everybody gets new ones. */
   load(was: ReturnType<Streets['save']>) {
     const { flow } = this;
-    this.empty();
+    this.clean();
     this.nav.tell(was.last), flow.detour(); // which streets are closed, before anybody plans a way
     this.pages = new Map(was.pages.map((p) => [p.id, { ...p, told: null, streets: null, trail: new Trail(flow), round: new Round(flow, p.round.wait) }]));
     const find = unload(flow, was.cars, this.pages), some = flow.cars.length >= was.cars.length / 2;
@@ -277,6 +288,10 @@ export class Streets {
   }
   standing(x: number, z: number) {
     return standing(this.flow.cars as Car[], x, z);
+  }
+  /** Every car with its street, for server/jams.ts. */
+  *streetsOf(): Iterable<[Car, number]> {
+    for (const c of this.flow.cars as (Car & { route: Way[]; i: number })[]) yield [c, streetOf(c)];
   }
   /** How many cars there are, and how full the streets are. */
   get state() {

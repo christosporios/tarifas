@@ -3,17 +3,19 @@ import * as THREE from 'three';
 import { U } from './materials.js';
 import { roads } from './roads.js';
 import { LOOK } from '#look';
-import { airAt, skyAt } from '../game/clock.js';
+import { airAt, skyAt, SLUSH } from '../game/clock.js';
+import { Flakes } from './flakes.js';
+import { snow } from './snow.js';
 
 export class Weather {
   constructor(scene, city, nav, clock) {
     this.city = city;
     this.clock = clock;
     this.nav = roads.nav = nav; // wet and dry, the asphalt is worn along the lanes
-    this.mode = 'auto'; // the city's. The others, 'clear' and 'rain', are for tests
-    this.cover = this.rain = this.wet = 0;
+    this.mode = 'auto'; // the city's. The others, 'clear', 'rain' and 'snow', are for tests
+    this.cover = this.rain = this.wet = this.snow = this.lie = 0;
     this.felt = 0; // the rain on the cab itself: none under a roof
-    this.target = { cover: 0, rain: 0 };
+    this.target = { cover: 0, rain: 0, snow: 0, lie: 0 };
     this.snap();
 
     const N = 3200;
@@ -67,16 +69,18 @@ export class Weather {
     this.splash.frustumCulled = false;
     this.splash.renderOrder = 4;
     scene.add(this.drops, this.splash);
+    this.flakes = snow.on ? new Flakes(scene, snow.felt) : null;
   }
 
   set(mode) {
     this.mode = mode;
-    if (mode === 'clear') Object.assign(this.target, { cover: 0.05, rain: 0 });
-    if (mode === 'rain') Object.assign(this.target, { cover: 1, rain: 0.85 });
+    if (mode === 'clear') Object.assign(this.target, { cover: 0.05, rain: 0, snow: 0, lie: 0 });
+    if (mode === 'rain') Object.assign(this.target, { cover: 1, rain: 0.85, snow: 0, lie: 0 });
+    if (mode === 'snow') Object.assign(this.target, { cover: 1, rain: 0, snow: 0.9, lie: 1 });
   }
   /** As it is now, for somebody who was not here: the last minutes in a moment. The streets take that long to dry. */
   snap() {
-    if (this.mode !== 'auto') return void Object.assign(this, { cover: this.target.cover, rain: this.target.rain, wet: this.target.rain > 0 ? 1 : this.wet });
+    if (this.mode !== 'auto') return void Object.assign(this, { cover: this.target.cover, rain: this.target.rain, snow: this.target.snow, lie: this.target.lie, wet: this.target.rain > 0 ? 1 : this.target.lie > 0 ? SLUSH : this.wet });
     this.wet = 0;
     for (let s = 360; s >= 0; s--) this.follow(1, this.clock.frame - s * 1000);
   }
@@ -86,12 +90,18 @@ export class Weather {
     this.cover = go(this.cover, this.target.cover, 1 / 28);
     // rain waits for the clouds
     this.rain = go(this.rain, this.cover > 0.8 ? this.target.rain : 0, 1 / 14);
-    this.wet = go(this.wet, this.rain > 0.03 ? 1 : 0, this.rain > 0.03 ? this.rain / 22 : 1 / 150);
+    this.snow = go(this.snow, this.target.snow, 1 / 14);
+    this.lie = this.target.lie;
+    this.wet = go(this.wet, this.rain > 0.03 ? 1 : this.lie > 0 ? SLUSH : 0, this.rain > 0.03 ? this.rain / 22 : 1 / 150);
   }
 
   update(dt, car, sky) {
     this.follow(dt, this.clock.frame);
     sky.air = this.air ?? airAt(this.clock.frame, LOOK.airs); // air: for tests
+    sky.snow = this.snow, sky.lie = this.lie;
+    snow.lie.value = this.lie;
+    snow.felt.value += ((car.roofed ? 0 : this.snow) - snow.felt.value) * Math.min(1, dt * 6);
+    this.flakes?.update(car, sky, U.night.value);
     this.felt += ((car.roofed ? 0 : this.rain) - this.felt) * Math.min(1, dt * 6);
     U.rain.value = this.felt;
     U.wet.value = this.wet;

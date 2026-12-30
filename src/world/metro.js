@@ -9,6 +9,7 @@ import { fit, spent } from './photo.js';
 import { SMALL } from '../level.js';
 import { drawOpen } from './open.js';
 import { layRailway } from './rails.js';
+import { Ballast } from './ballast.js';
 import { Trains } from './trains.js';
 import { outline } from '../../tools/rail.mjs';
 
@@ -322,6 +323,7 @@ export async function addMetro(scene, city, mats, nav) {
   const rail = await load('map/rail.json', 'json'), S = sheet(rail.stations), { H } = city;
   const mat = buildMaterial(mats, S.map), glass = mats.thin({ color: 0xa9c9c2, opacity: 0.26, roughness: 0.06, metalness: 0.1 });
   const works = new Works(scene, mat, glass);
+  if (LOOK.ballast) (city.ballast = new Ballast()).add(rail.tracks || []);
   place(works, S, rail, H, nav, { rocks: city.rocks, glows: city.dressing.glows });
   works.trains = new Trains(scene, buildMaterial(mats, S.map, true), S.cell, rail.open, H);
   const middle = (works.stations = rail.stations); // for the strike (src/street/walkout.js)
@@ -333,6 +335,7 @@ export async function addMetro(scene, city, mats, nav) {
       const S = sheet(rail.stations), own = new Works(scene, buildMaterial(mats, S.map), glass);
       parts.set(of, { works: own, stations: rail.stations });
       place(own, S, rail, H, nav, city[of]);
+      city.ballast?.add(rail.tracks || []);
       city.version++;
     }
     city.lods.push(parts.get(of).works), named();

@@ -253,7 +253,7 @@ test('nothing comes out of thin air before the eyes of another driver', () => {
       known.add(c);
       if (now - Date.UTC(2026, 0, 1, 19) < 500) continue;
       n++;
-      assert.ok(!s.flow.watched(c.x, c.z, ds, null) || Math.min(...ds.map((d) => Math.hypot(d.x - c.x, d.z - c.z))) > 60, 'appeared in plain sight');
+      assert.ok(!s.flow.watched(c.x, c.z) || Math.min(...ds.map((d) => Math.hypot(d.x - c.x, d.z - c.z))) > 60, 'appeared in plain sight');
     }
   });
   assert.ok(n > 5);

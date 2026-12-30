@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 import { BLACK, MOTO } from '../src/game/flow.js';
 import { ready } from '../src/game/ready.js';
 import { unpack } from '../src/game/wire.js';
-import { Part } from './quarter';
+import { aims, Part } from './quarter';
 import { Quarters, quarters, steps, threads, together } from './quarters';
 import { type Driver, Streets, streets } from './traffic';
 
@@ -67,6 +67,27 @@ test('three quarters: every car is there once, goes over the borders without a j
   for (const [i, p] of pages.entries()) assert.ok([...p.cars.values()].filter((c) => Math.hypot(c.x - town[i].x, c.z - town[i].z) < 250).length > 15);
 });
 
+test('a quarter tidies its cars, and nobody notices: each is there as before, where it was, and none leaves the street for it', { timeout: 180_000 }, async () => {
+  const { s, all, go, cars, pages } = city(3, town), state = () => new Map(cars().map(({ n, x, z, v, kind, halt, stuck, clear, at, end }) => [n, { x, z, v, kind, halt, stuck, clear, at, end }]));
+  await go(20);
+  for (let k = 0; k < 5; k++) {
+    const was = state(), sheets = (s as any).sheets.map((q: any) => { const l: number[] = []; q.read((s as any).beat, (a: Float64Array, o: number) => l.push(...a.slice(o, o + 27))); return l; }), trails = all.map((q) => [...q.pages].map(([id, p]: any) => [id, p.trail.taken.length, p.trail.tails.size, p.round.wait, !!p.round.truck])), told = pages.map((p) => p.cars.size), { born, many, beat } = all[1].flow as any;
+    for (const q of all) q.tidy();
+    const is = state();
+    assert.equal(is.size, was.size, 'one has got lost');
+    for (const [n, c] of is) {
+      const o = was.get(n)!, { x, z, ...rest } = c, { x: a, z: b, ...before } = o;
+      assert.ok(Math.hypot(x - a, z - b) < 0.05, `it has moved by ${Math.hypot(x - a, z - b)}`), assert.deepEqual(rest, before);
+    }
+    assert.deepEqual(all.map((q) => [...q.pages].map(([id, p]: any) => [id, p.trail.taken.length, p.trail.tails.size, p.round.wait, !!p.round.truck])), trails);
+    assert.deepEqual((s as any).sheets.map((q: any) => { const l: number[] = []; q.read((s as any).beat, (a: Float64Array, o: number) => l.push(...a.slice(o, o + 27))); return l; }), sheets, 'the others may be reading it');
+    assert.deepEqual([(all[1].flow as any).born, (all[1].flow as any).many, (all[1].flow as any).beat], [born, many, beat]);
+    await go(0.1);
+    pages.forEach((p, i) => assert.ok(p.cars.size > told[i] * 0.8, 'a page has to hear of all of them again'));
+    await go(3);
+  }
+});
+
 test('the border moves to whoever has less to do, and takes the cars along', async () => {
   const { s, all, go } = city(2, town), [z] = [s.borders];
   assert.deepEqual(z, []);
@@ -101,6 +122,36 @@ test('whoever stands with the tail in a junction when the border moves past it, 
   await go(30);
   const now = it();
   assert.ok(!now || (now.at === 1 && on().e?.i !== next) || now.z < 930, `it still stands in quarter ${now?.at}, because of ${now?.why}`);
+});
+
+test('no car comes out of nothing in a street that belongs to another quarter by now, however far away its end is', async () => {
+  // Μικρή Περιμετρική in Patra, 29 December: the border moved past the end of a very long street, and the quarter that had had it went on putting cars there, on top of those that it did not see
+  const aim = aims(nav), end = (e: any, dir: number) => aim[e.i * 2 + (dir > 0 ? 1 : 0)], middle = (e: any) => nav.at(e, e.len / 2);
+  const [e, dir] = (nav.edges as any[]).filter((e) => e.main && e.cls < 5 && e.len > 100).flatMap((e) => (e.one ? [[e, 1]] : [[e, 1], [e, -1]])).find(([e, dir]) => Math.abs(end(e, dir) - middle(e)[1]) > 1000)!;
+  const [x, z] = middle(e), { s, all, go } = city(2, [{ id: 'a', x, z, h: 0, v: 0, here: false }]), who = () => all.map((q) => (q.flow as any).survey(q.pages.get('a')).list.some((o: any) => o.e.i === e.i && o.dir === dir));
+  const wants = (k: number) => (all[k].pages.get('a') as any).want > 0, far = 'whose street it is puts cars there, however far the driver is from all its others';
+  (s as any).balance = () => {};
+  let born = 0;
+  for (const q of all) {
+    const flow = q.flow as any, { spawn } = flow;
+    flow.spawn = (...a: unknown[]) => {
+      const came = spawn.apply(flow, a), P = came && flow.cars.at(-1).route[0];
+      if (came) born++, assert.ok(flow.mine(P.e, P.dir), `quarter ${q.at} has put a car into a street of the other`);
+      return came;
+    };
+  }
+  await go(0.1);
+  s.borders = [end(e, dir) - 20]; // it ends in the south
+  await go(5);
+  assert.deepEqual(who(), [false, true]);
+  assert.ok(wants(1), far);
+  s.borders = [end(e, dir) + 1]; // now in the north, by a metre
+  await go(20);
+  s.borders = [end(e, dir) + 40];
+  await go(20);
+  assert.deepEqual(who(), [true, false]);
+  assert.ok(wants(0), far);
+  assert.ok(born > 20, `${born} have come`);
 });
 
 test('what several quarters leave behind one can go on with, and the other way round', async () => {
@@ -215,7 +266,7 @@ test('a step that was due while the one before was still at work begins as soon 
   go((at = 0));
   go((at = 100)), await turn(); // the first is still at work
   assert.deepEqual([began, told], [[0], 0]);
-  (at = 105), await end(); // it ends: the pages hear of it, and the one that was due begins now and not at 200
+  (at = 105), await end(); // it ends: the one that was due begins now and not at 200, and the pages hear of it
   assert.deepEqual([began, told], [[0, 105], 1]);
   (at = 180), await end(); // this one was done in time, so nothing begins before the next beat
   assert.deepEqual([began, told], [[0, 105], 2]);
@@ -223,4 +274,50 @@ test('a step that was due while the one before was still at work begins as soon 
   assert.deepEqual([began, told], [[0, 105, 200], 3]);
   steps(() => undefined, () => told++)(300); // streets without threads have done their step when they return
   assert.equal(told, 4);
+});
+
+test('a step that will be due while the pages are told begins before that, and there are as many steps as beats', () => {
+  /** Milliseconds from one step to the next, if a step takes so long and telling the pages of it so long, in which this thread hears of nothing. */
+  const pace = (step: number, tell: number) => {
+    let at = 0, ends: { at: number; ok: () => void } | null = null, beat = 0;
+    const began: number[] = [], tick = () => (began.push(at), { finally: (f: () => void) => ({ then: (g: (yes: boolean) => void) => void (ends = { at: at + step, ok: () => (f(), g(true)) }) }) }) as unknown as Promise<boolean>;
+    const go = steps(tick, () => (at += tell), () => at);
+    while (at < 60_000) {
+      const end = ends as { at: number; ok: () => void } | null;
+      if (end && end.at <= beat) (at = Math.max(at, end.at)), (ends = null), end.ok();
+      else (at = Math.max(at, beat)), (beat = Math.max(beat + 100, at)), go(at); // as `beats` does it
+    }
+    return Math.round((began.at(-1)! - began[100]) / (began.length - 101));
+  };
+  assert.deepEqual([[82, 30], [92, 35], [82, 10], [50, 30], [10, 60], [30, 0]].map(([step, tell]) => pace(step, tell)), [100, 100, 100, 100, 100, 100]);
+  assert.equal(pace(120, 30), 120); // what takes longer than a beat follows at once
+});
+
+test('the streets become emptier when a step as a whole no longer fits into a beat, and not as long as it does', () => {
+  /** How full the streets are after five minutes, if the slowest quarter takes so long and this thread so long before it, after it, and for the pages. */
+  const full = (quarter: number, before: number, after: number, told: number) => {
+    const s = new Quarters(nav, [{} as never, {} as never], []) as any, done = [quarter, quarter - 10].map((spent) => ({ spent }));
+    for (let k = 0; k < 3000; k++) (s.told = told), s.balance(done, before, after);
+    return s.thin;
+  };
+  assert.equal(full(76, 0, 10, 29), 1, 'Athens in the rush hour of 29 December 2026: what the pages are told goes on beside it');
+  assert.equal(full(76, 0, 25, 29), 0.45, 'each of the two is done in time, and one after the other they are not');
+  assert.equal(full(40, 2, 20, 60), 0.45, 'and this thread alone can have too much to do as well');
+  assert.equal(full(80, 0, 0, 0), 0.45, 'or a quarter, as before');
+});
+
+test('the pages may be told of a step while the next one is at work, and hear of every car where it was', async () => {
+  const { s, pages } = city(3, town);
+  let now = START, doing = s.tick(now, town);
+  for (let k = 0; k < 300; k++) {
+    await doing;
+    const were = ((s as any).cars as any[]).map(({ id, x, z }) => ({ id, x, z }));
+    doing = s.tick((now += 100), town);
+    town.forEach((d, i) => pages[i].hear(s.frame(d.id)));
+    if (k > 20) for (const { id, x, z } of were) for (const [i, d] of town.entries()) if (Math.max(Math.abs(x - d.x), Math.abs(z - d.z)) < 130) {
+      const c = pages[i].cars.get(id);
+      assert.ok(c && Math.hypot(c.x - x, c.z - z) < 0.3, `${id} is at ${x}, ${z}, and the page has ${JSON.stringify(c)}`);
+    }
+  }
+  await doing;
 });

@@ -7,9 +7,10 @@ import { mapOf } from '../cities/signs.js';
 globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = String(v); }, removeItem(k) { delete this.kept[k]; } };
-const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { OFTEN, Rare } = await import('./rare.js');
+const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { OFTEN, PAID, Rare } = await import('./rare.js');
 const { AWAY, GUESTS, NAMES, lines, opening, where } = await import('./guests.js'), { words } = await import('./remarks.js'), { plain } = await import('./out.js'), { CITIES } = await import('../cities/all.js'), { Last, revive } = await import('./last.js');
 
+const { AIR, RULES } = await import('./wire.js');
 const KERB = { x: 0, z: 300 }; // far enough from the doors that only one of them asks for
 /** A cab in Athens with so many rides behind it. All that stands in the way of a ride is left out. */
 function cab({ done = 5, met = [], plain = true } = {}) {
@@ -32,7 +33,7 @@ function cab({ done = 5, met = [], plain = true } = {}) {
   f.workshop = { board: () => said.push('workshop'), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = { board() {}, update() {} }, f.treat = f.admire = { update() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v), (car.hits = []); };
   /** This one is in the back, and says where to. */
-  const with_ = (id) => { const p = { guest: id, voice: id, woman: false, tourist: false, look: {} }; f.board((f.p = p)); return r; };
+  const with_ = (id, more) => { const p = { ...more, guest: id, voice: id, woman: false, tourist: false, look: {} }; f.board((f.p = p)); return r; };
   const r = { f, car, said, notes, ends, seen, signs, go, with: with_, note: (what) => notes.filter(([n]) => n === what).map(([, m]) => m) };
   return r;
 }
@@ -291,4 +292,44 @@ test('one of them leaves a pass for two hours: only who gets it hears of it, and
   Date.now = now;
   const other = arrive(cab().with('pateras'));
   assert.ok(!other.ends[0][2], 'the others leave nothing');
+});
+
+const { LOOKS } = await import('../cab/guests.js');
+/** An advertiser's passenger, who is in no release: like one of the others, and with a `sponsor`. */
+const lent = (t) => { GUESTS.lent = { ...GUESTS.airbnb, sponsor: true }, LOOKS.lent = LOOKS.airbnb; NAMES.push('lent'); t.after(() => (delete GUESTS.lent, delete LOOKS.lent, NAMES.splice(NAMES.indexOf('lent'), 1))); return { guest: 'lent', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: 'Με σουσάμι' }; };
+test('the passenger of an advertiser comes only while our server says so, and once', (t) => {
+  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4000) => Array.from({ length: n }, () => f.rare.next(KERB)?.guest).filter((g) => g === 'lent').length / n;
+  assert.equal(share(), 0, 'by themselves they never do');
+  f.g.record.sponsors = [s];
+  assert.ok(Math.abs(share() - PAID) < 0.03);
+  f.done = 0, assert.equal(share(200), 0, 'not on the first ride'), (f.done = 5);
+  f.g.record.sponsors = [{ ...s, until: Date.now() - 1 }], assert.equal(share(200), 0, 'over');
+  f.g.record.sponsors = [{ ...s, guest: 'nobody' }], assert.equal(share(200), 0, 'one whom this page does not know');
+  f.g.record.sponsors = [{ ...s, adults: true }], assert.equal(share(200), 0, 'nobody knows how old they are');
+  localStorage.setItem(AIR, JSON.stringify({ rules: 0 })), assert.equal(share(200), 0);
+  localStorage.setItem(AIR, JSON.stringify({ rules: RULES })), assert.ok(share() > 0.1);
+  let p;
+  while (!p) p = f.rare.next(KERB)?.sponsor;
+  assert.equal(p.name, s.name, 'whose they are comes along from the kerb');
+  r.with('lent', { sponsor: p });
+  assert.deepEqual(f.g.record.sponsors, [], 'also for the page after this one');
+  f.g.record.sponsors = [p], assert.equal(share(200), 0, 'they have been here');
+  assert.ok(!f.rare.met.includes('lent'), 'and may come again with another package');
+  f.g.record.sponsors = [{ ...s, pack: 'p2' }], assert.ok(share() > 0.1);
+});
+test('for all of that ride the screen says that it is an advert and whose, also when the page was opened anew, and a little longer', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const s = lent(t), r = cab(), shown = [], visits = [];
+  Object.assign(r.f.g.hud, { sponsor: (what, then) => (shown.push(what), then && (r.open = then)) }), (r.f.g.record.sponsors = [s]), (r.f.g.record.visit = (R) => visits.push(R));
+  r.f.g.record.sponsors = []; // over since they waved
+  r.with('lent', { sponsor: s });
+  const { ride } = r.f, ad = { name: s.name, link: s.link, small: s.small };
+  assert.deepEqual([shown, ride.rare.ad], [[ad], ad]);
+  r.open(), assert.deepEqual(visits, [ride]);
+  shown.length = 0, r.f.rare.board({ ...ride }, { rare: JSON.parse(JSON.stringify(ride.rare)) });
+  assert.deepEqual(shown, [ad]);
+  r.f.rare.left(ride), assert.equal(shown.length, 1);
+  t.mock.timers.tick(20_001), assert.equal(shown.at(-1), null);
+  shown.length = 0, r.f.ride = null, r.with('frapes'), r.f.rare.left(r.f.ride);
+  assert.deepEqual(shown, [null], 'and nothing over the others');
 });

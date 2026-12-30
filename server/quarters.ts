@@ -10,12 +10,14 @@ import { blame } from '../src/game/blame.js';
 import { LENS } from '../src/game/flow.js';
 import type { Nav } from '../src/game/nav.js';
 import type { Fault, Step } from './city';
-import { answers, type Asks, type Call, type Done, look, type Order, Quarter, type Saved, Sheet, strip, aims } from './quarter';
+import { began, spent, took } from './parts';
+import { answers, type Asks, type Call, type Done, look, wayOf, type Order, Quarter, type Saved, Sheet, strip, aims } from './quarter';
 import { type Car, closed, crossing, type Driver, type Ear, Numbers, standing, type Streets, Telling, there, thinner, touches } from './traffic';
 
+const ROOM = 0.82; // what FULL in server/traffic.ts means for a step from its beginning to when the next one can begin: 95 ms, a little less than a beat
 const MOVE = 3, EVEN = 0.06; // metres that a border moves in one step, and how much of their work together may be the difference between two neighbours
 type Page = Ear & { here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
-type Seen = Car & { turn: number };
+type Seen = Car & { turn: number; way: number };
 /** Somebody who looks after a quarter. busy: what share of the time they have worked since that was last asked. */
 export type Crew = { ask<W extends keyof Asks>(what: W, arg: Asks[W][0]): Promise<Asks[W][1]>; busy(): number; end(): void };
 
@@ -57,6 +59,7 @@ export class Quarters {
   private telling = new Telling();
   private last = 0;
   private beat = 0;
+  private shown = 0; // the beat of these cars: the next one may have begun when the pages hear of them
   private thin = 1;
   private late: Order['late'] = { clock: -1e9, late: [] };
   private come: object[][];
@@ -67,7 +70,7 @@ export class Quarters {
   private work: number[];
   private minute = { steps: 0, spent: 0, cars: 0, each: 0, own: 0, pace: 0, paces: 0 };
   private began = 0; // when the last step did, by this machine's clock
-  constructor(private nav: Nav, private crews: Crew[], private sheets: Sheet[], private say: (id: string, m: object) => void = () => {}) {
+  constructor(readonly nav: Nav, private crews: Crew[], private sheets: Sheet[], private say: (id: string, m: object) => void = () => {}) {
     (this.come = crews.map(() => [])), (this.work = crews.map(() => 0));
   }
 
@@ -77,7 +80,7 @@ export class Quarters {
   }
   private async step(now: number, drivers: Driver[]) {
     if (this.began && performance.now() - this.began < 1000) (this.minute.pace += performance.now() - this.began), this.minute.paces++; // longer than that, and nobody was driving
-    this.began = performance.now();
+    this.began = performance.now(), began();
     const from = performance.now(), here = new Set(drivers.map((d) => d.id)), { pages, calls } = this;
     for (const id of pages.keys()) if (!here.has(id)) pages.delete(id);
     for (const { id, x, z, here } of drivers) Object.assign(pages.get(id) ?? pages.set(id, { told: null, turn: 0, walkers: [], walked: 0 } as unknown as Page).get(id)!, { x, z, here });
@@ -85,7 +88,10 @@ export class Quarters {
     this.nav.tell(now);
     this.beat++, (this.calls = []);
     const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls };
-    const before = performance.now() - from, done = await Promise.all(this.crews.map((c, k) => c.ask('go', { ...order, come: this.come[k] }))), then = performance.now();
+    const asked = this.crews.map((c, k) => c.ask('go', { ...order, come: this.come[k] })), before = performance.now() - from;
+    spent('order', from);
+    const done = await Promise.all(asked), then = performance.now();
+    spent('threads', from + before);
     this.last = now;
     this.late = { clock: now / 1000, late: done.flatMap((d) => d.late) };
     this.nav.trams?.load(this.late);
@@ -98,6 +104,7 @@ export class Quarters {
       else this.calls.push({ what: 'elsewhere', id: c.id, at }); // whoever followed them until now does no more
     });
     for (const [id, m] of done.flatMap((d) => d.said) as [string, { car?: number }][]) this.say(id, m.car === undefined ? m : { ...m, car: this.seen.get(m.car)?.id });
+    spent('read', then);
     this.balance(done, before, performance.now() - then);
     return true;
   }
@@ -107,19 +114,22 @@ export class Quarters {
     for (const sheet of sheets) sheet.read(beat, (a, o) => {
       let c = seen.get(a[o]);
       if (!c) seen.set(a[o], (c = { id: undefined, n: a[o], beat: 0, x: 0, z: 0, h: 0, v: 0, kind: a[o + 5], look: 0, deck: 0, brake: 0, blink: 0, honk: 0, len: LENS[a[o + 5]], hw: 0, struck: 0, turn: 0 } as unknown as Seen));
-      (c.turn = beat), look(c, a, o), cars.push(c);
+      (c.turn = beat), (c.way = wayOf(a, o)), look(c, a, o), cars.push(c);
     });
     for (const [n, c] of seen) if (c.turn !== beat) seen.delete(n);
     ids.give(cars);
+    this.shown = beat;
   }
   /** Rather fewer cars than late ones, see `spare` in server/traffic.ts, and the borders a little towards whoever has more to do. */
   private balance(done: Done[], before: number, after: number) {
     const { work, borders, minute } = this, told = this.told, spent = Math.max(before + Math.max(...done.map((d) => d.spent)), before + after + told); // while we tell the pages of one step the quarters may be at the next
+    // This thread, the quarters and this thread again work one after the other, and that has to fit into a beat. Until 29 December 2026 only the longer of `spent` counted: Athens made eight steps a second and kept all its cars
+    const whole = before + Math.max(...done.map((d) => d.spent)) + after;
     this.told = 0;
-    this.cost += (spent - this.cost) * 0.03;
+    this.cost += (Math.max(spent, whole * ROOM) - this.cost) * 0.03;
     this.thin = thinner(this.thin, this.cost);
     minute.steps++, (minute.spent += spent), (minute.cars += this.cars.length), (minute.each += done.reduce((all, d) => all + d.spent, 0) / done.length), (minute.own += before + after + told);
-    done.forEach((d, k) => (work[k] += (d.spent - work[k]) * 0.03));
+    done.forEach((d, k) => ((work[k] += (d.spent - work[k]) * 0.03), took(`thread ${k}`, d.spent)));
     borders.forEach((z, k) => {
       const off = work[k + 1] - work[k];
       if (Math.abs(off) > EVEN * (work[k] + work[k + 1])) borders[k] = Math.min(borders[k + 1] ?? Infinity, Math.max(borders[k - 1] ?? -Infinity, z + MOVE * Math.sign(off)));
@@ -135,8 +145,8 @@ export class Quarters {
   frame(id: string): Uint8Array | null {
     const p = this.pages.get(id), from = performance.now();
     if (!p) return null;
-    const said = this.telling.frame(p, this.cars, this.beat, this.last);
-    this.told += performance.now() - from;
+    const said = this.telling.frame(p, this.cars, this.shown, this.last);
+    this.told += performance.now() - from, spent('tell', from);
     return said;
   }
   trams(now: number): [number, number, number, number][] | undefined {
@@ -160,6 +170,10 @@ export class Quarters {
   }
   standing(x: number, z: number) {
     return standing(this.cars, x, z);
+  }
+  /** As in server/traffic.ts. */
+  *streetsOf(): Iterable<[Car, number]> {
+    for (const c of this.cars as Seen[]) if (c.way !== undefined) yield [c, c.way]; // of those that the city before left behind only once they have driven here
   }
   get state() {
     return { cars: this.cars.length, thin: this.thin };
@@ -209,7 +223,7 @@ export class Quarters {
     await this.empty();
     this.nav.tell(was.last);
     this.cut(was.cars);
-    (this.last = was.last), (this.beat = was.flow.beat), (this.thin = was.flow.thin), (this.telling = new Telling());
+    (this.last = was.last), (this.beat = this.shown = was.flow.beat), (this.thin = was.flow.thin), (this.telling = new Telling());
     if (was.trams) this.late = was.trams;
     for (const c of was.cars) this.seen.set(c.n, { ...c, turn: 0 });
     this.cars = [...this.seen.values()];
@@ -227,18 +241,44 @@ export class Quarters {
 /**
  * What begins a step of the traffic at each beat. A step that was due while the one before was still at work begins as soon as
  * that one ends: left to the next beat, a step that took a little more than one beat cost two, and a city in its rush hour made
- * seven steps a second where it could make nine.
+ * seven steps a second where it could make nine. And it begins before the pages are told of the one that has ended: the quarters
+ * work meanwhile, and this thread has nothing else to do. The same goes for a step that will be due while the pages are told:
+ * this thread hears no timer in that time. So Athens still took
+ * 125 ms from one step to the next on 30 December 2026, with 73 for the step and 39 on this thread.
+ * begin: what the timer calls at each beat, which is `every` milliseconds long.
  */
-export function steps(tick: (now: number) => Promise<boolean> | void, then: () => void, clock: () => number = Date.now) {
-  let due = false;
-  const go = (now: number): void => {
+export function steps(tick: (now: number) => Promise<boolean> | void, then: () => void, clock: () => number = Date.now, every = 100) {
+  const half = every / 2;
+  let busy = false, due = false, next = -Infinity, long = 0; // next: when the step after this one is due. long: what telling the pages takes, as of late
+  const tell = () => {
+    const from = clock();
+    then();
+    long += (Math.min(half, Math.max(0, clock() - from)) - long) * 0.1;
+  };
+  const begin = (now: number, beat = now) => {
+    (due = false), (next = beat + every);
     const done = tick(now);
-    if (!done) return then();
-    void done.then((yes) => {
-      if (!yes) return void (due = true);
-      then();
-      if (due) (due = false), go(clock());
+    if (!done) return tell();
+    busy = true;
+    void done.finally(() => (busy = false)).then((yes) => {
+      const at = clock();
+      if (due || at + long > next) begin(at, Math.max(at, Math.min(next, at + half))); // a little early, and the beats stay where they are
+      if (yes) tell();
     });
   };
-  return go;
+  return (now: number) => {
+    if (now < next - half && now > next - every - half) return; // the step of this beat has begun already, a little early
+    busy ? (due = true) : begin(now);
+  };
+}
+
+/** What happens every so many milliseconds. Unlike with setInterval, a beat that comes late because this thread was at work does not move those after it: Athens had nine in a second where ten were meant. Beats that are missed altogether do not come later. */
+export function beats(every: number, on: () => void, clock: () => number = () => performance.now()) {
+  let next = clock() + every;
+  const wait = () => setTimeout(() => {
+    next = Math.max(next + every, clock());
+    wait();
+    on();
+  }, Math.max(0, next - clock()));
+  wait();
 }

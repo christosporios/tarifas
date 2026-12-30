@@ -2,6 +2,7 @@
 // Whoever asks is not told of a no. So the page never says that a request has been refused or waits: only that they will see it here if the other one accepts.
 import { where } from '../cities/signs.js';
 import { el, esc } from './bits.js';
+import { company } from './company.js';
 
 const EVERY = 10_000; // milliseconds between two looks, for as long as the page is open
 const day = (at) => new Date(at).toLocaleDateString('el-GR', { day: 'numeric', month: 'long', timeZone: 'Europe/Athens' });
@@ -36,12 +37,13 @@ export const blocked = ({ blocked: l }) => (l.length ? `<h3>Αποκλεισμέ
 /** Null: it did not hear. */
 const tell = (what) => fetch('/play/mates', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(what), signal: AbortSignal.timeout?.(8000) }).then((r) => (r.ok ? r.json() : r.status === 403 ? { asks: [], friends: [], blocked: [], shy: false, nobody: true } : null)).catch(() => null);
 
-/** sheets: where it opens (sheet.js), out of the button `from`. street: only at the wheel: city, own (the number of their own taxi), around() (whom they may want to ask: game/mates.js) and onUse(what). */
+/** sheets: where it opens (sheet.js), out of the button `from`. street: only at the wheel: city, own (the number of their own taxi), around() (whom they may want to ask: game/mates.js), room() (the channel for their friends: company.js) and onUse(what). */
 export function mates(sheets, from, street) {
   const e = sheets.show('mates', from, '<div class="page"><h2>Φίλοι</h2><p>Οι φίλοι σας βλέπουν πότε οδηγείτε, σε ποια πόλη και σε ποιο ταξί. Τίποτα άλλο.</p></div>'), page = e.querySelector('.page');
   const slow = page.appendChild(el('p', 'slow', 'Μια στιγμή…')), parts = [asks, friends].map((html) => [page.appendChild(el('section', '')), html]);
   slow.setAttribute('role', 'status');
   const add = street && page.appendChild(el('section', 'add', `<h3>Νέος φίλος</h3><p>Στείλτε αίτημα σε ένα ταξί που οδηγεί τώρα εδώ.</p><div class="near"></div><form><input name="cab" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="Αριθμός ταξί" placeholder="Αριθμός"><button>Αίτημα</button></form><p role="status"></p>`));
+  const own = street?.room && page.appendChild(company(street.room, street.onUse));
   parts.push([page.appendChild(el('section', '')), blocked]);
   const shy = page.appendChild(el('button', 'switch', '<span>Χωρίς αιτήματα από άλλους</span><i></i>'));
   shy.setAttribute('role', 'switch');
@@ -138,6 +140,6 @@ export function mates(sheets, from, street) {
   draw();
   void ask();
   const beat = setInterval(() => document.hidden || busy || (void ask(), e.chips?.()), EVERY);
-  sheets.gone = () => clearInterval(beat);
+  sheets.gone = () => (clearInterval(beat), own?.stop());
   return e;
 }

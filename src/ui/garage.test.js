@@ -69,6 +69,12 @@ test('brakes, tyres and the GPS are sold there, once, and whoever has them from 
   fares.money = 90, assert.equal(bench.press(), 'gps');
   assert.deepEqual([[...goods.has], fares.money, notes], [['brakes', 'tyres', 'gps'], 0, [{ part: 'tyres', euros: PRICES.tyres }, { part: 'gps', euros: PRICES.gps }]]);
 });
+test('a meter that shows too much is sold there too, and one reads what it risks before one pays', () => {
+  const { bench, fares, notes } = open({ money: 31 }), goods = (bench.goods = new Bought());
+  bench.open('works'), bench.pick('meter');
+  assert.deepEqual([bench.offer.text, bench.offer.why], ['Αγορά, 30 €', 'Γράφει 20% παραπάνω. Αν το δουν σε μπλόκο, πρόστιμο ως 20 €.']);
+  assert.deepEqual([bench.press(), goods.has.has('meter'), fares.money, notes], ['meter', true, 1, [{ part: 'meter', euros: PRICES.meter }]]);
+});
 test('a horn is heard before it is paid for, and those that are theirs can be changed for nothing', () => {
   const { bench, spent } = open({ money: 30 }), goods = (bench.goods = new Bought()), heard = [];
   bench.sample = (id) => heard.push(id), bench.open('horn');

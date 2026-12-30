@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { requireReader } from '@/lib/admin';
 import type { Asked, Compared, Firsts, Tried } from '@/lib/firsttime';
-import { HOURS, LONG } from '@/lib/firsttime';
+import { HOURS, LONG, ready } from '@/lib/firsttime';
 import { TASTES, settled } from '@/lib/settings';
 import { ENDED } from '@/lib/trials';
 import { tryLink } from '@/lib/trying';
@@ -21,18 +21,15 @@ const TALKS = 12;
 const WITH = 'Με υποδοχή', WITHOUT = 'Όπως πριν';
 const DID: Record<Asked, string> = { again: 'Πήραν δεύτερο πελάτη', paid: 'Πληρώθηκαν για κούρσα', twice: 'Πληρώθηκαν για δύο', long: `Οδήγησαν ${LONG} λεπτά και πάνω`, spoke: 'Μίλησαν σε πελάτη', next: 'Ξανάπαιξαν την επομένη', bought: 'Αγόρασαν πάσο' };
 const players = (n: number) => (n === 1 ? '1 παίκτης' : `${n1(n)} παίκτες`), from = (n: number) => `από ${n === 1 ? '1 παίκτη' : `${n1(n)} παίκτες`}`;
-const part = (n: number, of: number) => (of ? `${n1((n / of) * 100)}%` : '–'), whole = (v: number) => `${Math.round(v * 100)}%`, points = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n1(Math.abs(v * 100))}`;
+const part = (n: number, of: number) => (of ? `${n1((n / of) * 100)}%` : '–'), points = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n1(Math.abs(v * 100))}`;
 const SAYS: Record<Tried['says'], [look: string, name: string]> = { early: ['pill pass', 'Νωρίς ακόμα'], uneven: ['pill bad', 'Κάτι δεν πάει καλά'], better: ['pill', 'Η υποδοχή βοηθάει'], worse: ['pill bad', 'Η υποδοχή κάνει κακό'], same: ['pill off', 'Καμία διαφορά'] };
 
 /** Who has bought, and for how much in all. */
 const bought = ({ buyers, cents: sum }: { buyers: number; cents: number }) => (buyers ? `${players(buyers)}, ${cents(sum / 100)}` : 'κανένας');
-/** What the trial says, in a sentence or two. */
-function verdict({ says, per, pace, compared: [{ on, off, apart, few }] }: Tried): string {
-  const least = Math.min(on.of, off.of), left = pace ? Math.ceil((per - least) / pace) : null, now = apart && `Οδήγησαν τουλάχιστον ${LONG} λεπτά οι ${whole(apart.on)} με υποδοχή και οι ${whole(apart.off)} όπως πριν${few ? ', αλλά είναι ακόμα πολύ λίγοι' : ''}.`;
-  if (says === 'early') return `${now ? `${now} ` : ''}Για να πει κάτι σίγουρο θέλει ${n1(per)} παίκτες σε κάθε μισό, και το μικρότερο έχει ${n1(least)}.${left ? ` Με τον τωρινό ρυθμό, ${left === 1 ? 'μία μέρα ακόμα' : `${n1(left)} μέρες ακόμα`}.` : pace === null ? ' Πόσες μέρες θέλει θα φανεί μετά την πρώτη.' : ''}`;
-  if (says === 'uneven') return `Τα δύο μισά έχουν ${n1(on.of)} και ${n1(off.of)} παίκτες, πολύ άνισα για κλήρωση. Κάπου χάνονται παίκτες από το ένα, και οι αριθμοί από κάτω δεν μετράνε ώσπου να βρεθεί πού.`;
-  if (says === 'same') return `${now} Η διαφορά μπορεί να είναι και τύχη: κάπου ανάμεσα σε ${points(apart!.from)} και ${points(apart!.to)} στους 100.`;
-  return `${now} Η διαφορά δεν είναι τύχη: είναι ανάμεσα σε ${points(apart!.from)} και ${points(apart!.to)} στους 100.`;
+/** What a trial with enough players says, in a sentence. */
+function verdict({ says, compared: [{ on, off, apart }] }: Tried): string {
+  if (says === 'uneven' || !apart) return `Τα δύο μισά έχουν ${n1(on.of)} και ${n1(off.of)} παίκτες, πολύ άνισα για κλήρωση, και οι αριθμοί από κάτω δεν μετράνε ώσπου να βρεθεί γιατί.`;
+  return `${says === 'same' ? 'Η υποδοχή δεν έκανε διαφορά που να φαίνεται' : says === 'worse' ? 'Με την υποδοχή οδηγούν λιγότερο' : 'Με την υποδοχή οδηγούν περισσότερο'}: ${LONG} λεπτά και πάνω οδήγησε το ${part(on.n, on.of)} με υποδοχή και το ${part(off.n, off.of)} όπως πριν.`;
 }
 /** The halves beside each other: a bar for each, and at the right how far apart they are, with a line over everything that this could still be. How many speak is far apart by design, for one half is asked to: it has that in words, or it would press all the others against the middle. Where there are few of them, the bars are pale and it says out of how many. */
 function Halves({ list }: { list: [name: string, c: Compared][] }) {
@@ -52,19 +49,26 @@ function Halves({ list }: { list: [name: string, c: Compared][] }) {
 }
 const Both = () => <Key of={[[WITH, 'var(--data)'], [WITHOUT, 'var(--cost)']]} />;
 const DAY = { day: 'numeric', month: 'long', ...CLOCK } as const;
-/** A trial with what it says, its halves and how they were counted. ended: the last one that ran to its end, below the one that runs now. */
+/** A trial that has enough players: what it says, its halves and how they were counted. ended: another version runs now. */
 function Trial({ t, ended }: { t: Tried; ended?: boolean }) {
   return (
     <section>
-      <header><h2>{ended ? 'Η προηγούμενη δοκιμή' : 'Η δοκιμή της υποδοχής'}</h2><span className={SAYS[t.says][0]}>{SAYS[t.says][1]}</span></header>
+      <header><h2>{ended ? 'Η τελευταία δοκιμή που τελείωσε' : 'Η δοκιμή της υποδοχής'}</h2><span className={SAYS[t.says][0]}>{SAYS[t.says][1]}</span></header>
       <p className="lead">{verdict(t)}</p>
-      {t.says === 'early' && <Gauge part={Math.min(t.compared[0].on.of, t.compared[0].off.of) / t.per} />}
       <Both />
       <Halves list={[...t.compared.map((c): [string, Compared] => [DID[c.what], c]), [`${LONG} λεπτά, σε κινητό`, t.phone], [`${LONG} λεπτά, σε υπολογιστή`, t.computer]]} />
-      {ended
-        ? <p className="under">Με πιο μακρινή πρώτη κούρσα, από {at(t.since, DAY)} έως {at(t.until, DAY)}. Κληρώθηκαν {players(t.drawn)}, {n1(t.till.on.people)} με υποδοχή και {n1(t.till.off.people)} όπως πριν. Στα {LONG} λεπτά μετράει μόνο ο χρόνος στο τιμόνι, σε όσους πήραν πελάτη. Την απόφαση την έδωσε μόνο η πρώτη γραμμή. Οι άλλες βοηθάνε να καταλάβουμε το γιατί, και κάποια διαφέρει πάντα από τύχη.</p>
-        : <p className="under">Από {at(t.since, DAY)} {t.drawn === 1 ? 'κληρώθηκε' : 'κληρώθηκαν'} {players(t.drawn)}. Μετράνε {n1(t.halves.on.people)} με υποδοχή και {n1(t.halves.off.people)} όπως πριν, γιατί όσοι κληρώθηκαν την τελευταία ώρα δεν έχουν προλάβει ακόμα. Στα {LONG} λεπτά μετράει ο χρόνος στο τιμόνι με το παιχνίδι μπροστά τους, όχι η ουρά ούτε μια σελίδα που έμεινε ανοιχτή, σε όσους κληρώθηκαν πριν από {HOURS} ώρες και πάνω και πήραν πελάτη. Την απόφαση τη δίνει μόνο η πρώτη γραμμή. Οι άλλες βοηθάνε να καταλάβουμε το γιατί, και κάποια θα διαφέρει πάντα από τύχη. Η γραμμή δίπλα στη διαφορά δείχνει πόση μπορεί να είναι: όσο περνάει πάνω από τη μέση, μπορεί και να μην υπάρχει.</p>}
+      <p className="under">{ended ? `Με πιο μακρινή πρώτη κούρσα, από ${at(t.since, DAY)} έως ${at(t.until, DAY)}.` : `Από ${at(t.since, DAY)}.`} Κληρώθηκαν {players(t.drawn)}, {n1(t.till.on.people)} με υποδοχή και {n1(t.till.off.people)} όπως πριν. Στα {LONG} λεπτά μετράει μόνο ο χρόνος στο τιμόνι, σε όσους κληρώθηκαν πριν από {HOURS} ώρες και πάνω και πήραν πελάτη. Την απόφαση τη δίνει μόνο η πρώτη γραμμή. Οι άλλες βοηθάνε να καταλάβουμε το γιατί, και κάποια διαφέρει πάντα από τύχη. Η γραμμή δίπλα στη διαφορά δείχνει πόση μπορεί να είναι: όσο περνάει πάνω από τη μέση, μπορεί και να μην υπάρχει.</p>
       <p className="under">Πάσο από τότε που κληρώθηκαν: με υποδοχή {bought(t.till.on)}, όπως πριν {bought(t.till.off)}.</p>
+    </section>
+  );
+}
+/** The one that runs, as long as it has too few: when it began and when it will say something, and no number that could be taken for a result (the owner took the first ones for a fault, 30 Dec 2026). dry: the answers of the day are used up, and nobody is drawn until midnight. */
+function Early({ t, last, dry }: { t: Tried | null; last: Tried | null; dry: boolean }) {
+  const when = t && ready(t, last);
+  return (
+    <section>
+      <header><h2>Η δοκιμή που τρέχει τώρα</h2><span className="pill pass">Μαζεύει παίκτες</span></header>
+      <p className="lead">{t ? `Ξεκίνησε στις ${at(t.since, DAY)}, με πιο κοντινή πρώτη κούρσα. ${when ? `Το αποτέλεσμα θα φανεί εδώ γύρω στις ${at(when, { day: 'numeric', month: 'long' })}` : 'Το αποτέλεσμα θα φανεί εδώ'}, όταν μαζευτούν ${n1(t.per)} παίκτες σε κάθε μισό.` : 'Μόλις ξεκίνησε, με πιο κοντινή πρώτη κούρσα. Το αποτέλεσμα θα φανεί εδώ όταν μαζευτούν αρκετοί παίκτες.'}{dry ? ' Οι απαντήσεις της ημέρας τελείωσαν, οπότε νέοι παίκτες μπαίνουν ξανά μετά τα μεσάνυχτα.' : ''}</p>
     </section>
   );
 }
@@ -74,6 +78,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/f
   await requireReader();
   const q = await searchParams, days = pick(q.days, SPANS, 7);
   const [f, t, last, h, s, { today }, more] = await Promise.all([newcomers(days), trial(), trial(ENDED), hosts(days, TALKS), settled(), sums(1), tabs()]);
+  const early = t ? t.says === 'early' : s.tutorial === 'trial';
   const { all } = f, { at: names, ends } = along(f.days), each = today.each ? `Κάθε απάντηση κοστίζει περίπου ${n1(today.each * 100)} σεντς του δολαρίου.` : '', full = s.tutorialAnswers ? h.today / s.tutorialAnswers : 1;
   const Device = ({ name, of }: { name: string; of: Firsts }) => <tr><td>{name}</td><td className="n">{n1(of.people)}</td><td className="n">{part(of.boarded, of.people)}</td><td className="n">{part(of.paid, of.people)}</td><td className="n">{part(of.again, of.people)}</td><td className="n">{part(of.next, of.due)}</td><td className="n">{part(of.bought, of.people)}</td></tr>;
   return (
@@ -90,11 +95,9 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/f
           <div className="tile"><span>Ξανάπαιξαν την επομένη</span><b>{part(all.next, all.due)}</b><small>{all.due ? `από ${n1(all.due)} που πέρασε η επομένη τους` : 'δεν έχει περάσει ακόμα'}</small></div>
           <div className="tile"><span>Λεπτά την πρώτη μέρα</span><b>{n1(all.minutes)}</b><small>ο μεσαίος παίκτης</small></div>
         </div>
-        {t ? <Trial t={t} /> : s.tutorial === 'trial' && <section>
-          <header><h2>Η δοκιμή της υποδοχής</h2><span className="pill pass">Μόλις άρχισε</span></header>
-          <p className="lead">Μετράει από την αρχή, με πιο κοντινή πρώτη κούρσα, και δεν έχει ακόμα κανέναν παίκτη να συγκρίνει. Οι πρώτοι αριθμοί φαίνονται μία ώρα αφού κληρωθεί ο πρώτος.{s.tutorialAnswers > 0 && h.today >= s.tutorialAnswers ? ` Οι ${n1(s.tutorialAnswers)} απαντήσεις της ημέρας τελείωσαν, οπότε κληρώνονται ξανά παίκτες μετά τα μεσάνυχτα.` : ''}</p>
-        </section>}
+        {t && !early && <Trial t={t} />}
         {last && <Trial t={last} ended />}
+        {early && <Early t={t} last={last} dry={s.tutorial === 'trial' && s.tutorialAnswers > 0 && h.today >= s.tutorialAnswers} />}
         <section className="c6">
           <header><h2>Πόσο μακριά φτάνουν</h2><span className="soft">στις πρώτες 24 ώρες</span></header>
           <Steps data={[['Ξεκίνησαν βάρδια', all.people], ['Πήραν πελάτη', all.boarded], ['Πληρώθηκαν', all.paid], ['Πήραν δεύτερο', all.again], ['Πληρώθηκαν ξανά', all.twice]]} />

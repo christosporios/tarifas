@@ -42,6 +42,16 @@ test('a break has every advert that is on, once, one after the other and the sam
   }
   assert.ok(orders.size > 10, `${orders.size} of 24 orders`);
 });
+test('of a package one plays in each break, the one that has waited the longest, beside those that are in none', () => {
+  const { a, out, pass } = set({}, { pack: 'p' }, { pack: 'p' }, { pack: 'p', on: false }, { pack: 'q' }), breaks: string[] = [];
+  a.dial('nikos', true);
+  for (let n = 0; n < 4; n++) {
+    out.length = 0;
+    while (!out.length) pass(1000);
+    pass(MIN), breaks.push(out.map((o) => o.id).sort().join(''));
+  }
+  assert.deepEqual(breaks, ['abe', 'ace', 'abe', 'ace']);
+});
 test('an admin plays one alone at once, also one that is switched off, and the next break keeps its distance', () => {
   const { a, out, pass, now, told } = set({}, { on: false });
   assert.deepEqual(a.play('a'), { radios: 0, secs: 0 }); // nobody is listening: it does not go out

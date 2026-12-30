@@ -1,7 +1,7 @@
-// Adverts on the cars' radios: everybody who has theirs on hears the same break at the same moment, all adverts that are switched on, one after the other. This says when; the pages turn the station down and play them (src/game/onair.js).
+// Adverts on the cars' radios: everybody who has theirs on hears the same break at the same moment, all adverts that are switched on, one after the other; of those in one package (lib/packs.ts) only the one whose turn it is. This says when; the pages turn the station down and play them (src/game/onair.js).
 // Set up in /admin/radio. What went out, and when, is in the database (lib/radio.ts), so a new city server goes on where the one before stopped.
 
-export type Spot = { id: string; name: string; link: string; hash: string; secs: number; gain: number; on: boolean; last: number }; // last: its last first word, 0 if it never went out
+export type Spot = { id: string; name: string; link: string; hash: string; secs: number; gain: number; on: boolean; pack?: string | null; last: number }; // last: its last first word, 0 if it never went out
 export type Airing = { id: string; at: number; byHand: boolean; radios: number };
 type Piece = { at: number; in: number; hash: string; secs: number; gain: number; name?: string; link?: string }; // in: milliseconds until the first word, less than nothing once it is over
 export type ToRadio = Piece & { t: 'ad'; then?: Piece[] }; // then: the rest of the break
@@ -61,6 +61,13 @@ export class Adverts {
     return this.spots.some((s) => s.on) ? { at: Math.max(this.o.now(), this.broke + this.every * 60_000 - LEAD, this.over + REST - LEAD) } : null;
   }
 
+  /** What the next break has: of each package the one that has not been heard for the longest time, so that it takes no longer however many there are, and everything that is in none. */
+  private get due(): Spot[] {
+    const on = this.spots.filter((s) => s.on), turn = new Map<string, Spot>();
+    for (const s of on) if (s.pack && !(turn.get(s.pack)?.last! <= s.last)) turn.set(s.pack, s);
+    return on.filter((s) => !s.pack || turn.get(s.pack) === s);
+  }
+
   /** Somebody has turned their radio on or off, or is gone. */
   dial(id: string, on: boolean) {
     if (!on) return void this.dials.delete(id);
@@ -90,7 +97,7 @@ export class Adverts {
       if (s) return this.start([s], true);
     }
     const { next } = this;
-    if (next && next.at <= t && [...this.dials.values()].some((since) => t - since >= SETTLED)) this.start(shuffled(this.spots.filter((s) => s.on)), false);
+    if (next && next.at <= t && [...this.dials.values()].some((since) => t - since >= SETTLED)) this.start(shuffled(this.due), false);
   }
   /** An admin wants it now. secs: until its first word; radios: how many will hear it, and if that is nobody it does not go out. Null: there is no such advert. */
   play(id: string): { radios: number; secs: number } | null {

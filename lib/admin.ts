@@ -7,7 +7,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { DESK, stamp } from './city';
 import { rows } from './db';
-import { cookie, enough, seal, sign, signed, where } from './guard';
+import { PLAYER, cookie, enough, seal, sign, signed, where } from './guard';
 import { key, secret } from './keys';
 
 const NAME = 'tarifas_admin', DAYS = 14, TRIES = 8, QUARTER = 900_000;
@@ -94,3 +94,5 @@ export const voice = () => stamp(DESK);
 export async function signOut() {
   (await cookies()).delete({ name: NAME, path: '/admin' });
 }
+/** Which player this very browser is in the game, for an admin who tries something alone. */
+export const plays = async () => signed((await cookies()).get(PLAYER)?.value, 'player');

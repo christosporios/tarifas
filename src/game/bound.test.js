@@ -69,6 +69,21 @@ test('nor does that passenger go far from where nothing well known is near, and 
   assert.ok(all[0] > FAR.least && all[30] < FAR.road[1] + 250, `${all}`);
 });
 
+test('that passenger goes where they should, also when the server says who they are only after somebody has waved', async () => {
+  const { FAR, Host } = await import('./host.js'), all = [];
+  for (let k = 0; k < 40; k++) {
+    const f = cab(0);
+    (f.g.record = {}), (f.host = new Host(f, null)), await f.expect(p);
+    const was = f.bound;
+    await f.expect(p), assert.equal(f.bound, was, 'nothing new, and it stays');
+    (f.g.record.tutorial = 'off'), await f.expect(p), assert.equal(f.bound, was, 'nor for the other half');
+    (f.g.record.tutorial = 'on'), await f.expect(p), assert.notEqual(f.bound, was);
+    all.push(Math.round(f.ways.plan(f.g.car, f.bound.to).dist));
+  }
+  all.sort((a, b) => a - b);
+  assert.ok(all[0] > FAR.least && all[4] > FAR.road[0] - 100 && all[35] < FAR.road[1] + 100, `${all}`);
+});
+
 test('nor to a street that has closed since they waved', async () => {
   const f = cab(0), off = nav.shut.off;
   await f.expect(p);

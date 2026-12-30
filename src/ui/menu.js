@@ -1,7 +1,7 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { CITY } from '#here';
 import { LOOK } from '#look';
-import { FIRST, SIGNS, cameFrom, depart, onwards, passed, way, where } from '../cities/signs.js';
+import { FIRST, SIGNS, cameFrom, depart, mapOf, onwards, passed, way, where } from '../cities/signs.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
 import { tell, watch } from '../game/streams.js';
@@ -85,6 +85,14 @@ function change() {
   return `<p class="change">Είστε ${where(CITY.id)}. ${open.length > 1 ? `Αλλαγή σε ${open.slice(0, -1).map((o) => link(o)).join(', ')} ή ${link(open.at(-1))}` : link(open[0], 'Αλλαγή σε ')}</p>`;
 }
 
+/** Who else is driving: the name of the city along the upper edge of the disc, those in the other cities along the lower one. Where there is no room for a disc all of it stands in two lines. */
+const DISC = `<figure class="others" hidden><figcaption><b>${SIGNS[CITY.id].is}</b><span>Παίζουν τώρα <strong></strong></span><small></small></figcaption><div class="athens"></div>
+  <svg class="rim" aria-hidden="true" viewBox="0 0 320 320"><path id="rim-up" d="M32 160a128 128 0 0 1 256 0"/><path id="rim-down" d="M14.5 160a145.5 145.5 0 0 0 291 0"/><text><textPath href="#rim-up" startOffset="50%">${SIGNS[CITY.id].sign}</textPath></text><text class="far"><textPath href="#rim-down" startOffset="50%"></textPath></text></svg></figure>`;
+/** Those in the other cities. towns: how many drive in each, this one among them. One other city is called by its name. */
+export function beyond(towns, here) {
+  const all = Object.entries(towns || {}).filter(([id, n]) => id !== mapOf(here) && n > 0), n = all.reduce((sum, [, k]) => sum + k, 0);
+  return !n ? '' : `και ${n} ${all.length > 1 ? 'σε άλλες πόλεις' : where(all[0][0])}`;
+}
 const HIGH = 110; // pixels over the name of the game that the way to the streams needs, with what stands at the top
 const READ = 1000; // milliseconds in which nobody has read why there is no microphone
 export class Menu {
@@ -113,7 +121,7 @@ export class Menu {
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
         <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
-      <div class="city"><figure class="others" hidden><figcaption></figcaption><div class="athens"></div></figure>${watch()}</div>`));
+      <div class="city">${DISC}${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
     this.links = [...m.querySelectorAll('.signs a')];
     [...this.links, ...m.querySelectorAll('.change a')].forEach((a) => (a.onclick = (e) => {
@@ -395,13 +403,15 @@ export class Menu {
   /** Who else is driving, as long as the menu is there. The server keeps it to itself while they are only one or two. */
   async others() {
     if (!document.hidden) {
-      const { n, cabs, now, streams } = await fetch(CITY.id === FIRST ? 'live' : `live?city=${CITY.id}`).then((r) => r.json()).catch(() => ({ n: 0, cabs: [] })), f = this.at('.others');
+      const { n, cabs, now, streams, towns } = await fetch(CITY.id === FIRST ? 'live' : `live?city=${CITY.id}`).then((r) => r.json()).catch(() => ({ n: 0, cabs: [] })), f = this.at('.others');
       if (now) this.hud.onTime?.(now);
       f.hidden = !n;
       for (const a of this.streams) tell(a, +streams || 0, a.parentElement.matches('.foot'));
       this.high();
-      f.firstChild.textContent = `Παίζουν τώρα ${n} ταρίφες`;
-      put(f.lastChild, cabs, CITY.small);
+      const far = beyond(towns, CITY.id);
+      this.at('.others strong').textContent = `${n} ταρίφες`;
+      for (const e of f.querySelectorAll('small, .far textPath')) e.textContent = far;
+      put(this.at('.others .athens'), cabs, CITY.small, true);
     }
     setTimeout(() => this.e.isConnected && this.others(), 30_000);
   }

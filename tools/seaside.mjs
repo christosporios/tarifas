@@ -213,7 +213,7 @@ const DECKS = { pat: [GLASS, 2.2, 2.9], lit: 0.7 };
 /** A room on deck from u0 to u1, as wide as the ship but for `less` on each side. */
 export const cabin = ({ F }, u0, u1, half, y0, y1, col, o) => F.box(u0, u1, -half, half, y0, y1, col, { roof: 0xc9ccc9, from: y0, ...o });
 /** A ferry to the islands, with her stern and her open doors to the quay. */
-const ferry = (stern, bow, beam, { hull: paint, stripe, funnel, twin }) => (S) => {
+export const ferry = (stern, bow, beam, { hull: paint, stripe, funnel, twin }) => (S) => {
   const V = ship(S, stern, bow, beam, 0.05, BROAD), { F, L, hull, drum, line } = V, w = beam / 2;
   S.flood = 0.3;
   S.prism(hull(0.2), 0, 1.1, 0x7a2c26), S.prism(hull(), 1, 9.4, paint, { roof: 0x7d9184 }), S.prism(hull(-0.1), 8, 8.8, stripe), S.prism(hull(0, 0.7), 9.4, 10.6, paint, { roof: 0x7d9184 });
@@ -237,7 +237,7 @@ const lander = (stern, bow, beam, paint) => (S) => {
   drum(L * 0.32, 0, 1.3, 10.6, 14.6, paint), drum(L * 0.6, 0, 0.15, 13.2, 18, WHITE, {}, 6);
 };
 /** A cruise ship along the quay, eight storeys of balconies. */
-const cruiser = (stern, bow, beam) => (S) => {
+export const cruiser = (stern, bow, beam) => (S) => {
   const V = ship(S, stern, bow, beam, 0.05, BROAD), { F, L, hull, drum } = V, w = beam / 2;
   S.flood = 0.4;
   S.prism(hull(0.2), 0, 1, 0x7a2c26), S.prism(hull(), 0.9, 10.5, WHITE, { roof: WOOD }), S.prism(hull(-0.08), 2.2, 3, 0x28466b), S.prism(hull(0.05, 0.03, 0.9), 10.5, 13.4, WHITE, { ...DECKS, from: 10.5 });

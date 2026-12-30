@@ -12,6 +12,7 @@
  * gift: said after that, if the server has given the driver a pass for two hours (lib/gift.ts).
  * doors: places among those of `goes` that nobody else asks for, in each city: [as in goes, in English, its street as the map has it, x and z there, x and z of the door], in metres. quiet: «Η καριέρα σας» does not count this one among those still to be met.
  * pays: the same, once the cab has arrived; swap: whoever takes the second gets no money. Those who have a bye besides say it after that. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it.
+ * sponsor: an advertiser's. Comes only while a package that names them runs (lib/packs.ts), once to each player in each of them, with a sign on the screen that it is an advert and whose. Not among those still to be met.
  * stars: always so many. tip: euros at the least. What they write at the foot of the receipt is in remarks.js.
  */
 export const GUESTS = {

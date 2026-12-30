@@ -18,7 +18,7 @@ const { work } = await import('./chunk.worker.js'), ask = (m) => new Promise((ok
 const PIECES = [[-300, -1000], [-900, -300], [100, -2600]].map(([x, z]) => ['map', Math.floor((x - X0) / CHUNK), Math.floor((z - Z0) / CHUNK)]);
 
 test('every place on the map is one in the street, and none is missing', async () => {
-  const quick = await new Promise((ok, no) => new Worker(new URL('../../tools/atlas.mjs', import.meta.url), { workerData: PIECES }).once('message', ok).once('error', no)), b = readFileSync(inPublic('map/height.bin'));
+  const quick = await new Promise((ok, no) => new Worker(new URL('../../tools/atlas.mjs', import.meta.url), { workerData: PIECES }).once('message', (l) => ok(l.map(([r]) => r))).once('error', no)), b = readFileSync(inPublic('map/height.bin'));
   await ask({ type: 'init', height: b.buffer.slice(b.byteOffset, b.byteOffset + b.length), look: true, squares: 3, fine: true });
   let n = 0;
   for (const [k, [from, i, j]] of PIECES.entries()) {

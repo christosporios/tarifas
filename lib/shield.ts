@@ -7,6 +7,7 @@ export type Guard = (typeof GUARDS)[number];
 export const lower = (a: Guard, b: Guard): Guard => (GUARDS.indexOf(a) < GUARDS.indexOf(b) ? a : b);
 
 export const CHILD = 15; // years, and younger: off the air for good. Whoever says that they are 16 or 17 stays on it since 27 Dec 2026, though the page before it asks for 18
+const CLASSED = 60_000; // milliseconds after a question about their class or their age in which a class alone is the answer: whoever fears for their place on the air thinks it over first
 const LEAST = 5; // years: below that it is a joke, or somebody's child
 const REPLY = 40_000; // milliseconds after a question about their age in which a number or a school alone is the answer
 const TEENS = 'δεκατρι\\S*|δεκατεσσ\\S*|δεκαπεντε|πεντε|εξι|ε[φπ]τα|ο[χκ]τω|εννια|εννεα|δεκα|ε[νι]τεκα|εντεκα|ενδεκα|δωδεκα|thirteen|fourteen|fifteen|twelve|eleven', SOON = `(?:${CHILD + 1}|δεκαεξι)`;
@@ -20,10 +21,13 @@ const OWN = [
   said('(?:παω|πηγαινω|ειμαι|τελειωνω|τελειωσα|εχω)(?: \\S+){0,4}? (?:δημοτικου|δημοτικο(?! (?:θεατρο|σταδιο|κολυμ|νοσοκ|παρκ))|γυμνασι|νηπιαγωγει)'), said('(?:πρωτη|δευτερα|τριτη|τεταρτη|πεμπτη|εκτη) (?:δημοτικου|γυμνασιου)'),
 ];
 const ASKS = said("ποσ(?:ο|ων|α)(?: \\S+){0,2}? (?:χρον|ετων)|ποσ(?:ο|ων) (?:ετων |χρονων )?εισαι|τι ηλικια|ηλικια εχ|how old"), ONE = said(`${WORD}(?:${AGE}${END}|δημοτικο|γυμνασιο)`);
+// Classes that only primary school has. One to three may be λύκειο. Without the question they are days of the week: «πάω Πέμπτη».
+const CLASS = said(`${WORD}(?:[456]ησ?|τεταρτη|πεμπτη|εκτη)${END}`), WHICH = said('ταξη (?:πασ|εισαι|πηγαιν)|(?:τι|ποια) ταξη');
 /** Whether somebody may have said that they are a child. before: what others said shortly before it, the last one last. */
 export function childish(text: string, at: number, before: { text: string; at: number; own: boolean }[]) {
   const t = bare(text).replace(/\s+/g, ' ').trim();
   if (OWN.some((r) => r.test(t))) return true;
+  if (CLASS.test(t) && before.some((b) => !b.own && at - b.at < CLASSED && ((q) => WHICH.test(q) || ASKS.test(q))(bare(b.text)))) return true;
   return ONE.test(t) && t.split(' ').length <= 5 && before.some((b) => !b.own && at - b.at < REPLY && ASKS.test(bare(b.text)));
 }
 

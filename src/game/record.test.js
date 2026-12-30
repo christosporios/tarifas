@@ -165,3 +165,52 @@ test('a bump says where it was, and how far the cab had turned away from its str
   assert.deepEqual(says({ h: Math.PI + 0.2 }), [12, -8, 11], 'the other way along a street is along it too');
   assert.deepEqual(says({ h: 0, nav: { under: () => null } }), [12, -8], 'no street near by');
 });
+
+test('a shift that our server did not write down when it began is written down later, with the ride they are on', async (t) => {
+  const { fetch } = globalThis, asked = [], car = { x: 3, z: 4, v: 0 };
+  let up = false, off = false;
+  t.after(() => (globalThis.fetch = fetch));
+  globalThis.fetch = async (url, { body }) => {
+    asked.push({ url, ...JSON.parse(body) });
+    if (!up) throw new Error('Failed to fetch');
+    return { ok: true, json: async () => (off ? { off: true } : url === 'play/start' ? { session: 'late' } : {}) };
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const of = (what) => asked.filter(({ url }) => url === 'play/' + what), turn = () => new Promise((ok) => setImmediate(ok));
+  const r = new Record({ ms: 30 }), begins = r.start({ touch: true, fresh: true }, car);
+  let heard = 0;
+  r.onLate = () => heard++;
+  await turn(), await r.again();
+  assert.equal(of('start').length, 1, 'not twice at once while it begins');
+  for (const ms of [1000, 3000, 0]) await turn(), t.mock.timers.tick(ms);
+  await begins;
+  assert.deepEqual([of('start').length, await r.ready], [3, false]);
+  const R = { t: 9, km: 1, talk: [], p: { voice: 'anna' }, person: { name: 'Άννα' }, dest: { el: 'στο Σύνταγμα' } };
+  r.board(R), await turn();
+  for (let i = 0; i < 300; i++) r.tick(1, 10);
+  r.beat(), await turn();
+  assert.deepEqual([r.session, of('board').length, heard], [undefined, 0, 0], 'still nobody there');
+  up = off = true;
+  await r.again();
+  assert.deepEqual([r.session, heard], [undefined, 0], 'it answers, but has no database');
+  off = false;
+  r.beat(), r.beat(), await turn();
+  assert.deepEqual([r.session, await r.ready, heard, of('start').length], ['late', true, 1, 6], 'once');
+  assert.equal(of('start').at(-1).fresh, false);
+  assert.deepEqual([of('board').length, of('board')[0].ride, of('board')[0].session], [1, R.key, 'late']);
+  r.tick(2, 10), r.beat(), await turn();
+  assert.deepEqual([of('beat').at(-1).seconds, r.driven], [2, 302], 'our server refuses a report of more than two minutes');
+  await r.again();
+  assert.equal(of('start').length, 6);
+});
+
+test('whom our server has refused a shift does not ask for one again', async (t) => {
+  const { fetch } = globalThis;
+  let n = 0;
+  t.after(() => (globalThis.fetch = fetch));
+  const r = new Record({ ms: 30 });
+  globalThis.fetch = async () => (n++, { ok: false, status: 429 });
+  await r.start({ touch: true }, { x: 0, z: 0, v: 0 });
+  await r.again();
+  assert.deepEqual([n, await r.ready], [1, false]);
+});

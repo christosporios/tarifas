@@ -1,4 +1,4 @@
-// The files of the measured corners (src/cities/<id>/portraits) as the built game loads them: pieces/corners/<name>.js, made with the other pieces (tools/pieces.mjs).
+// The files of the measured corners (src/cities/<id>/portraits) as the built game loads them: pieces/corners/<name>.<mark>.js, made with the other pieces (tools/pieces.mjs).
 // What a bundler loads with import() it keeps for good. Whoever drives through the centre passes hundreds of corners, each of them code that draws its signs, and two workers kept them all:
 // 40 MB in each after nine places, and iPhones closed the page twice as often in Athens as before (28 Dec 2026). These are run and forgotten: `run` in src/world/portraits/brought.js.
 import { build } from 'esbuild';

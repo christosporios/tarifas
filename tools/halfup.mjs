@@ -216,9 +216,9 @@ function along(nav, flow, town, rails, e, side, keep) {
   return out;
 }
 const box = (e, m) => { const xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]); return [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m]; };
-const far = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
+export const far = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
 /** Do they all come past a car at x, z with so much room? */
-const clear = (points, room, x, z, dx, dz) => points.every(([a, b]) => { const u = Math.max(0, Math.abs((a - x) * dx + (b - z) * dz) - LONG), v = Math.max(0, Math.abs((b - z) * dx - (a - x) * dz) - HALF); return u * u + v * v > room * room; });
+export const clear = (points, room, x, z, dx, dz) => points.every(([a, b]) => { const u = Math.max(0, Math.abs((a - x) * dx + (b - z) * dz) - LONG), v = Math.max(0, Math.abs((b - z) * dx - (a - x) * dz) - HALF); return u * u + v * v > room * room; });
 const all = (flow, e, dir) => Array.from({ length: flow.lanes(e, dir).n }, (_, k) => flow.lane(e, dir, k));
 /** Every half metre of a lane, or of the way round a corner. */
 const points = (P) => { const out = [], p = [0, 0, 0, 0]; for (let s = 0; s <= P.len; s += 0.5) P.at(s, p), out.push([p[0], p[1]]); return out; };

@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
-const { rows } = await import('./db'), { DAYS, around, ban, banned, forget, newcomers, played, seen, sharing, shut, tidy } = await import('./bans');
+const { rows } = await import('./db'), { DAYS, HOT, around, ban, banned, beside, forget, newcomers, played, seen, sharing, shut, tidy } = await import('./bans');
 const { claim } = await import('./pay'), { give } = await import('./codes'), { held } = await import('./hours'), { hold: quieten, settle, settled } = await import('./settings'), { EVER } = await import('./terms');
 
 before(async () => {
@@ -90,6 +90,25 @@ test('who comes for the first time after somebody at the same address was cut of
     await rows(sql`insert into rides (id, session_id, player_id, outcome) values (${id}, ${id}, ${id}, 'paid') returning id`);
   }
   assert.deepEqual(await wait(), [], 'five others play there: strangers share it');
+});
+test('what somebody says right after another one at their address was cut off is pointed out to an admin, and nothing else happens', async () => {
+  const now = Date.now(), MIN = 60e3, at = (min: number) => new Date(now + min * MIN).toISOString(), quiet: Record<string, number> = { [A]: now + 700 * MIN }, line = (n: number) => `00000000-0000-4000-a000-00000000000${n}`;
+  for (const id of [A, B, C]) await rows(sql`insert into players (id, created_at) values (${id}, ${at(-9000)}::timestamptz) on conflict (id) do update set created_at = excluded.created_at returning id`);
+  for (const [id, ip] of [[A, '7.7.7.7'], [B, '7.7.7.7'], [C, '8.8.8.8']]) await rows(sql`insert into addresses (player_id, ip, first_at, last_at) values (${id}, ${ip}, ${at(-5000)}::timestamptz, ${at(-60)}::timestamptz) returning ip`);
+  const say = (n: number, id: string, min: number, licence: number) => rows(sql`insert into talks (id, player_id, licence, city, at, secs, text) values (${line(n)}, ${id}, ${licence}, 'athens', ${at(min)}::timestamptz, 2, 'x') returning id`);
+  await say(1, A, -31, 3), await say(2, B, -31, 17), await say(3, B, -29, 17), await say(4, B, -30 + HOT + 1, 17), await say(5, C, -29, 9);
+  const seen = async (q = quiet) => [...(await beside([1, 2, 3, 4, 5].map(line), q))].map(([id, b]) => [+id.at(-1)!, b.player, b.licence, Math.round((b.at - now) / MIN)]);
+  assert.deepEqual(await seen(), [], 'nobody was cut off');
+  await rows(sql`update addresses set cut_at = ${at(-30)}::timestamptz where player_id = ${A} returning ip`);
+  assert.deepEqual(await seen(), [[3, A, 3, -30]], 'not before it, not long after it, and nobody from elsewhere');
+  assert.equal((await newcomers(quiet)).size, 0, 'they are not new, and go on speaking');
+  assert.deepEqual([await seen({}), await seen({ [A]: now - 1 })], [[], []], 'that one may speak again');
+  for (const n of [1, 2, 3, 4, 5]) {
+    const id = `00000000-0000-4000-b000-00000000000${n}`;
+    await rows(sql`insert into players (id) values (${id}) returning id`), await rows(sql`insert into addresses (player_id, ip) values (${id}, '7.7.7.7') returning ip`), await rows(sql`insert into sessions (id, player_id) values (${id}, ${id}) returning id`), await rows(sql`insert into rides (id, session_id, player_id, outcome) values (${id}, ${id}, ${id}, 'paid') returning id`);
+  }
+  assert.deepEqual(await seen(), [], 'strangers share it');
+  await rows(sql`delete from talks returning id`);
 });
 test('it is gone after 30 days, but of whoever is kept out only when that ends', async () => {
   for (const id of [A, B, C]) await seen(id, '1.2.3.4');

@@ -16,6 +16,7 @@ import { post, type Bought } from './mail';
 import { OURS } from './money';
 import { type Asked, DRIVEN, KINDS, OLD, type Pass, reduced, wanted } from './passes';
 import { SORT, onSale } from './prices';
+import { along } from './saves';
 import { GOOD, settled } from './settings';
 import { NAME, SITE } from './site';
 import { follow } from './strikes';
@@ -150,7 +151,7 @@ export async function revoke(payment: string, cents?: number) {
 }
 
 export const OFTEN = 3; // times a day that one pass goes to another browser by its code: enough for a phone and a computer, and too few for a pass that is shared (the coordinator's number of 27 Dec 2026, after the owner had asked whether one could buy a code and give it to others)
-/** Somebody comes back from Stripe, or types in a code: from now on the pass is in this browser and nowhere else. The code that the menu shows brings everything they have there, any other only its own hours.
+/** Somebody comes back from Stripe, or types in a code: from now on the pass is in this browser and nowhere else. The code that the menu shows brings everything they have there, any other only its own hours. What was bought for the cab comes along with either (along() in lib/saves.ts).
     ok: it is theirs. wait: Stripe does not have the money yet. over: it was good once. taken: a prize, and somebody else was first. often: it has been in too many browsers today. */
 export async function claim(what: string, player: string): Promise<'ok' | 'wait' | 'over' | 'taken' | 'often' | 'unknown'> {
   const id = /^cs_[a-z]+_\w{10,250}$/.test(what) ? what : null, code = id ? null : read(what);
@@ -184,6 +185,7 @@ export async function claim(what: string, player: string): Promise<'ok' | 'wait'
     if (p.until && p.playerId) await follow(come.map((o) => o.id), p.playerId, quiet[p.playerId] || 0, t); // who was off the air there is so here
     await lay(t, p.playerId, theirs.filter((o) => !come.includes(o)), now);
     await lay(t, player, come.reduce(put, has), now, has);
+    if (p.until && p.playerId) await along(t, p, p.playerId);
     return 'ok';
   });
 }

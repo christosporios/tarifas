@@ -13,6 +13,7 @@ import { CELL, CHUNK, Hash, X0, Z0 } from './geo.mjs';
 import { SHEETS } from '../src/game/sheets.js';
 import { gone, up } from '../src/world/halfup.js';
 import { kept, lines, open, Town, tracks, whole, write } from './halfup.mjs';
+import { PLACE } from './cities/index.mjs';
 import { inPublic } from './whole.mjs';
 
 const Q = 50;
@@ -75,7 +76,7 @@ export function narrow(nav, town, least = LEAST) {
   };
   for (const e of nav.edges) {
     const n = e.fwd.length, end = Math.min(STEP, e.len / 3);
-    if (!e.main || e.cls > 3 || n < 2 || (2 * e.hw - e.kerbside - e.kerbleft) / (e.one ? n : 2 * n) >= NARROW[+(e.one && n > 2)] || fixed(e)) continue;
+    if (!e.main || e.cls > 3 || (n < 2 && (!PLACE.both || e.one)) || (2 * e.hw - e.kerbside - e.kerbleft) / (e.one ? n : 2 * n) >= (n < 2 ? PLACE.both : NARROW[+(e.one && n > 2)]) || fixed(e)) continue;
     const [right, left] = room(e, end, e.len - end) || [0, 0], want = (e.one ? n / 2 : n) * GOOD + RIM + (e.kerbside + e.kerbleft) / 2;
     if (Math.min(want, (right + left) / 2) < e.hw + least) continue;
     // the street that it goes on into bends over to it, as far as it has room itself

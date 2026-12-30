@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { U } from './materials.js';
 import { SMALL } from '../level.js';
+import { ROAD_GLSL, roads } from './roads.js';
+import { snow } from './snow.js';
 import { carLights, height, LAMP, SHOWN } from './lights.js';
 
 const MOST = SMALL ? 36 : 80, FAR = SMALL ? 75 : 110, PARTS = 7;
@@ -27,7 +29,7 @@ export class Gleam {
     g.instanceCount = 0;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { tNoise: U.noise, uWet: U.wet, uRain: U.rain, uNight: U.night, uTime: U.time, prevDepth: U.prevDepth, prevVP: U.prevVP, clip: U.clip },
+      uniforms: { tNoise: U.noise, uWet: U.wet, uRain: U.rain, uNight: U.night, uTime: U.time, prevDepth: U.prevDepth, prevVP: U.prevVP, clip: U.clip, ...(snow.on && { ...roads.uniforms, uLie: snow.lie }) },
       vertexShader: /* glsl */ `
         attribute vec4 light, ground; attribute vec3 tone; varying vec3 vP, vL, vTone; varying vec2 vAt; flat varying float vWide;
         uniform highp sampler2D prevDepth; uniform mat4 prevVP; uniform vec2 clip; uniform float uWet, uNight;
@@ -58,7 +60,7 @@ export class Gleam {
           if (max(vTone.r, max(vTone.g, vTone.b)) < .01) gl_Position = vec4(2., 2., 2., 1.);
         }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D tNoise; uniform float uWet, uRain, uTime; varying vec3 vP, vL, vTone; varying vec2 vAt; flat varying float vWide;
+        uniform sampler2D tNoise; uniform float uWet, uRain, uTime; varying vec3 vP, vL, vTone; varying vec2 vAt; flat varying float vWide;${snow.on ? `uniform float uLie; ${ROAD_GLSL}` : ''}
         void main(){
           vec2 p = vP.xz; vec3 a = texture2D(tNoise, p * .0113).rgb, b = texture2D(tNoise, p * .047 + .3).rgb;
           // the same puddles as in the street itself
@@ -71,7 +73,7 @@ export class Gleam {
           float F = .03 + .97 * far * far * far * far * far, G = .5 / (nl * sqrt(nv * nv * (1. - r * r) + r * r) + nv * sqrt(nl * nl * (1. - r * r) + r * r));
           vec3 c = vTone * (.45 * D * F * G * nl / d2);
           float most = max(c.r, max(c.g, c.b)), side = 1. - vAt.x * vAt.x;
-          gl_FragColor = vec4(c / (1. + most * .4) * side * side * smoothstep(0., .12, vAt.y) * smoothstep(1., .9, vAt.y), 1.);
+          ${snow.on ? 'road(p); c *= mix(1., rOn, uLie); /* snow beside the street does not shine */' : ''}gl_FragColor = vec4(c / (1. + most * .4) * side * side * smoothstep(0., .12, vAt.y) * smoothstep(1., .9, vAt.y), 1.);
         }`,
     }));
     this.mesh.frustumCulled = false;

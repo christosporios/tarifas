@@ -23,6 +23,16 @@ async function up(what) {
   return { line, heard };
 }
 
+test('an app says which version it is, so that the city can refuse one that is too old, and a browser says nothing', async () => {
+  for (const shell of [undefined, { app: 'mac', version: '0.2.0', model: 'Mac16,1' }]) {
+    globalThis.shell = shell;
+    calls.length = 0;
+    const line = new Line(() => {}, () => {});
+    line.known = true, line.join(), await settle(), calls[0].open();
+    assert.deepEqual(calls[0].said[0].app, shell && { app: 'mac', version: '0.2.0' });
+  }
+  delete globalThis.shell;
+});
 test('each city has an address of its own, and a page that is in none calls the first', async () => {
   const { CITY } = await import('#here'), { id } = CITY;
   const at = async (...of) => { calls.length = 0; const line = new Line(() => {}, () => {}, 'listen', ...of); line.known = true, line.join(), await settle(); return calls[0].at; };
@@ -187,5 +197,16 @@ test('a city without one is called by the front, also when another one has it', 
   line.join(), await settle();
   asks[0].says({ doors: { athens2: 'athens2.city.x' }, me: 'me' }), await settle();
   assert.equal(line.ws.at, 'wss://x/city');
+  line.stop();
+});
+test('a line of the panel says that it is somebody of its own, and asks for another word once that one is no good any more', async () => {
+  const asks = web(), { line } = stranger(), words = ['one', 'two'];
+  line.asks = async () => ({ badge: words.shift() });
+  line.join(), await settle();
+  assert.deepEqual([asks.length, line.ws.at], [0, 'wss://x/city?who=one']);
+  line.ws.open(), line.ws.cut(1012), await settle();
+  assert.equal(line.ws.at, 'wss://x/city?who=one', 'a new city server knows it as well');
+  for (let i = 0; i < 3; i++) line.ws.cut(1006), mock.timers.tick(6000), await settle();
+  assert.equal(line.ws.at, 'wss://x/city?who=two');
   line.stop();
 });

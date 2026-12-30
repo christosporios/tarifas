@@ -10,6 +10,7 @@ import { bayOf, trade, lookOf, pick, paintBoard, paintBlade, paintCross, paintEn
 import { BAYS, known, SEATS } from './rooms.js';
 import { hatches, sells, spits } from './grills.js';
 import { cafes, pours } from './cafes.js';
+import { rivals } from './brands.js';
 import { bakes, pies } from './pies.js';
 import { stock } from './stock.js';
 import * as keepers from './keepers.js';
@@ -83,7 +84,7 @@ const behind = (b, ri, i, w, len, ox, oz) => (ri ? null : shopIn(ROOMS, b.rings[
 async function load(i, j, from = 'map') {
   const k = i + '_' + j, name = `${from === 'map' && levels.has(k) ? 'levels' : from}/c/${k}.bin`;
   if (files.has(name)) return files.get(name);
-  const [c, more, portraits, , sells, real, skipped] = await Promise.all([fetched(name, 'arrayBuffer', unpack), GROUND.rim[k] && from === 'map' && fetched(`pieces/rim/${k}.bin`, 'arrayBuffer', (b) => new Int16Array(b)), GROUND.portraits?.(k), LIST || ready(fetched, i, j), sold(fetched, from, i, j), GROUND.shops?.(k), LIST ? null : skips(fetched, i, j, (x, z) => central(X0 + i * CHUNK + x, Z0 + j * CHUNK + z) === (from === 'map'))]);
+  const [c, more, portraits, , sells, real, skipped] = await Promise.all([fetched(name, 'arrayBuffer', unpack), GROUND.rim[k] && from === 'map' && fetched(`pieces/rim/${k}.bin`, 'arrayBuffer', (b) => new Int16Array(b)), GROUND.portraits?.(k), LIST || ready(fetched, i, j), sold(fetched, from, i, j), GROUND.shops?.(k), skips(fetched, i, j, (x, z) => central(X0 + i * CHUNK + x, Z0 + j * CHUNK + z) === (from === 'map'))]);
   if (more) c.s.bld = Int16Array.of(...(c.s.bld || NONE), ...more); // houses that the map was made without: tools/rim.mjs
   (c.gone = GROUND.gone[k]), (c.known = GROUND.known[k]), (c.sold = sells), (c.portraits = portraits), (c.seen = GROUND.seen[k] && new Map(GROUND.seen[k].map(([seed, ...what]) => [seed, what])));
   (c.ox = X0 + i * CHUNK), (c.oz = Z0 + j * CHUNK);
@@ -103,7 +104,7 @@ async function load(i, j, from = 'map') {
     last(c, c.ox, c.oz);
     front(c, i, j);
     if (c.s.cars) c.s.cars = c.s.cars.constructor.from(roomy(c.s.cars, c.ox, c.oz)); // no bins either where a car would shut a bend
-    if (!LIST) kerbs.settle(c, GROUND.shut, skipped); // last: it takes the place of cars and bins that others may still have taken away
+    kerbs.settle(c, GROUND.shut, skipped); // last: it takes the place of cars and bins that others may still have taken away
   files.set(name, c);
   if (files.size > (FINE ? 120 : 24)) files.delete(files.keys().next().value);
   return c;
@@ -1877,7 +1878,8 @@ function detail(c, i, j) {
   return {
     litter,
     props: P.mesh(),
-    glows, spots: Float32Array.from(spots), scooters, wires, signs, stops, cars, lamps, brackets, signals: signalsOf(c, ox, oz), solid: Float32Array.from(solid), doors: Float32Array.from(P.doors), seats: Float32Array.from(P.seats), grills: Float32Array.from(grills), cafes: places(cafes), hatches: places(hatches), pies: places(pies),
+    glows, bins: Float32Array.from(c.bins.flatMap(([x, z, a, look, , , up]) => [ox + x, H(ox + x, oz + z) + (up ? KERB : 0), oz + z, a, look >= 1 ? look : +(look >= 0.62)])), spots: Float32Array.from(spots), scooters, wires, signs, stops, cars, lamps, brackets, signals: signalsOf(c, ox, oz), solid: Float32Array.from(solid), doors: Float32Array.from(P.doors), seats: Float32Array.from(P.seats), grills: Float32Array.from(grills), cafes: places(cafes), hatches: places(hatches), pies: places(pies),
+    fuels: places((all) => [...rivals(all), ...eachBuilding(c).flatMap((b) => (b.portrait ? portrait.pumps(b) : []))]), // signs of petrol stations that sell nothing
     kiosks: Float32Array.from(c.kiosks.flatMap(([x, z, a]) => [ox + x * Q, oz + z * Q, -Math.sin(a / 1000), Math.cos(a / 1000)])), // their middle, and which way the hatch looks
   };
 }
@@ -1920,7 +1922,7 @@ export async function work(data, post) {
   if (way !== told) arriving.way = told = way;
   try {
     const c = await load(i, j, from);
-    if (type === 'stock') return post({ i, j, type, from, r: stock([...fronts(c, c.ox, c.oz), ...measured(c)], c.kiosks.map(([x, z]) => [x * Q, z * Q]), c.ox, c.oz) }), void (c.list = null);
+    if (type === 'stock') return post({ i, j, type, from, r: stock([...fronts(c, c.ox, c.oz), ...measured(c)], c.kiosks.map(([x, z]) => [x * Q, z * Q]), c.ox, c.oz), bins: c.bins.map(([x, z]) => [c.ox + x, c.oz + z]) }), void (c.list = null);
     if (type !== 'base') ([c.numbers] = await Promise.all([numbers(fetched, from, i, j), letters])), (c.list = null); // its houses have been read already, without their numbers
     const r = type === 'base' ? base(c, i, j) : detail(c, i, j);
     c.list = null;

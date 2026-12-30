@@ -11,12 +11,14 @@ export type Arm = 'on' | 'off';
 export const TRIALS = {
   tutorial: { per: 1500 }, // the first ride with the passenger who says how things are done, of 1100 to 1700 metres. It ended on 29 December 2026 with no difference: 52.5 in a hundred drove for half an hour with that passenger, and 50.8 without (1618 and 1603 of them)
   shorter: { per: 1600 }, // the same for a few hours of that evening, with a ride that was to be a third shorter and was not where most shifts start. Nothing was read from it
-  near: { per: 1600 }, // the same passenger, and a ride of about 1100 metres wherever the shift starts (FAR in src/game/host.js): enough to see 5 in a hundred more or fewer who drive for half an hour, four times out of five, where about half do
+  near: { per: 1600 }, // the same, with that shorter ride wherever a shift starts. It ran for the night of 30 December, and outside Athens most of those rides were as long as before: somebody waves before the server has said which half it is. Nothing was read from it
+  close: { per: 1600 }, // the same passenger, and at last a ride of about 1100 metres wherever the shift starts (FAR in src/game/host.js): enough to see 5 in a hundred more or fewer who drive for half an hour, four times out of five, where about half do
   sonnet55: { per: 600 }, // who writes for the passengers (lib/writer.ts): enough to see 8 in a hundred more or fewer who drive again the next day, four times out of five, if about four in ten do
+  story: { per: 600 }, // whether passengers take up what the driver made up earlier (lib/story.ts): the same question and the same number
 } satisfies Record<string, { per: number }>;
 export type Trial = keyof typeof TRIALS;
 /** Which of them the first passenger is in now (lib/tutorial.ts), and which it was in before. Whoever tries another version of it takes another name here: then it counts from nothing, and nobody who had the last one is in it. */
-export const FIRST = 'near' satisfies Trial, BEFORE = ['shorter', 'tutorial'] as const satisfies Trial[];
+export const FIRST = 'close' satisfies Trial, BEFORE = ['near', 'shorter', 'tutorial'] as const satisfies Trial[];
 /** The last of them that ran to its end. It stays beside the one that runs now, which has nothing to show at first. */
 export const ENDED = 'tutorial' satisfies Trial;
 

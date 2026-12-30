@@ -73,8 +73,14 @@ export class Decks {
   /** Keeps up with somebody who moves. hint: how high they are said to be, if anybody has said so. */
   follow(o, hint) {
     if (!this.near(o.x, o.z)) return (o.deck = 0);
-    const was = o.deck ?? hint ?? this.find(o.x, o.z, o.h);
-    return (o.deck = this.at(o.x, o.z, hint !== undefined && Math.abs(was - hint) > ROOM ? hint : was));
+    const end = hint === TOP ? 1 : hint === LOW ? -1 : 0, said = end && !((o.deck - hint) * end > -ROOM) ? this.outer(o.x, o.z, hint, end) : hint, was = o.deck ?? said ?? this.find(o.x, o.z, o.h);
+    return (o.deck = this.at(o.x, o.z, hint !== undefined && (end ? (said - was) * end : Math.abs(was - hint)) > ROOM ? said : was));
+  }
+  /** The highest road there (end: 1), or the deepest (-1): `least` is only the most that can be said on the wire. The bridge to Αντίρριο is four times as high, and the tunnels of Patra are up to six times as deep: everybody there was drawn under the deck, or in the rock over the tunnel. */
+  outer(x, z, least, end) {
+    let up = least;
+    for (const e of this.near(x, z)) { const [d, s] = onStreet(e, x, z), h = liftAt(e, s); if (d < e.hw + RIM && (h - up) * end > 0) up = h; }
+    return up;
   }
   /** For somebody who has just appeared, of whom only the direction is known: on the street that runs that way. */
   find(x, z, h) {
@@ -91,6 +97,7 @@ export class Decks {
 }
 
 // On the wire there are four bits for it (wire.js): not how high exactly, which a page works out by itself, but which of the roads.
-const LOW = 6, EACH = 1.2;
-export const toBits = (up) => (Math.abs(up) < 0.6 ? 0 : Math.min(15, Math.max(1, 1 + Math.round((up + LOW) / EACH))));
-export const fromBits = (b) => (b ? (b - 1) * EACH - LOW : 0);
+const LOW = -6, EACH = 1.2; // LOW: this deep or deeper
+export const toBits = (up) => (Math.abs(up) < 0.6 ? 0 : Math.min(15, Math.max(1, 1 + Math.round((up - LOW) / EACH))));
+export const fromBits = (b) => (b ? (b - 1) * EACH + LOW : 0);
+const TOP = fromBits(15); // this high or higher

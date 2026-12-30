@@ -310,6 +310,24 @@ test('nearly there, or on the first ride, they stay in and pay', async () => {
     assert.ok(paid(r), `${x}`);
   }
 });
+test('a meter that somebody has been at shows a fifth more, the passenger pays that, and all else goes by the honest fare', async (t) => {
+  const { bought, RIGGED } = await import('./bought.js'), luck = Math.random;
+  t.after(() => (bought.has.delete('meter'), (Math.random = luck)));
+  Math.random = () => 0.5;
+  const drive = async (rigged, km = 6) => {
+    bought.has[rigged ? 'add' : 'delete']('meter');
+    const r = ride({ x: 0 }), papers = [];
+    Object.assign(r.f.ride, { km, dist: 20000, mood: 1 }), (r.f.g.hud.receipt = (p) => p && papers.push(p));
+    await r.go(10, { until: r.left });
+    return { ...papers[0], shown: r.f.ride?.shown, earned: r.f.money - 10, note: r.notes.find(([n]) => n === 'paid')[1] };
+  };
+  const plain = await drive(false), more = await drive(true);
+  assert.ok(plain.fare > 6 && Math.abs(more.fare - plain.fare * RIGGED) < 0.02, `${plain.fare} ${more.fare}`);
+  assert.deepEqual([more.tip, more.proper, more.half, plain.rig, plain.note.rig], [plain.tip, plain.proper, plain.half, 0, undefined]);
+  assert.ok(more.rig === more.note.rig && Math.abs(more.rig - (more.fare - plain.fare)) < 0.02 && Math.abs(more.earned - plain.earned - more.rig) < 0.02);
+  const short = await drive(true, 0.5);
+  assert.deepEqual([short.fare, short.rig], [4, 0], 'the least that a ride costs stays what it is');
+});
 test('every kilometre costs what its own hour does, also when the tariff changes on the way', () => {
   const meter = (...legs) => {
     const { f } = ride({ x: 5000 }), drawn = [];

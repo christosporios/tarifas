@@ -101,6 +101,55 @@ test('the cassette goes round, and on where it was stopped, however many station
     delete globalThis.Audio;
   }
 });
+/** Players as Safari has them: one makes no sound by itself until a finger has started it once. dead: addresses that do not answer. */
+async function safari(dead, run) {
+  const world = { finger: false }, settle = () => new Promise((ok) => setTimeout(ok));
+  globalThis.Audio = class {
+    play() {
+      if (!world.finger && !this.free) return Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' }));
+      this.free = true;
+      if (dead.includes(this.src)) return Promise.reject(Object.assign(new Error(), { name: 'NotSupportedError' }));
+      queueMicrotask(() => this.onplaying?.());
+      return Promise.resolve();
+    }
+    pause() {} load() {} removeAttribute() {}
+  };
+  const s = new Sound(), told = [], faults = [];
+  Object.assign(s, { ctx: { currentTime: 0 }, burst() {}, report: (_, { why }) => faults.push(why) });
+  const press = async (does) => { world.finger = true, does(), world.finger = false; await settle(); };
+  try {
+    await run({ s, told, faults, press, settle, dial: (to) => s.dial((st, state) => told.push(st ? `${st.name} ${state}` : 'off'), to) });
+  } finally {
+    clearTimeout(s.lateT);
+    delete globalThis.Audio;
+  }
+}
+test('a station that does not answer is passed over, and does not take the rest of the dial with it', () => safari([STATIONS[1].url, STATIONS[2].url], async ({ told, faults, press, dial }) => {
+  await press(() => dial(1));
+  assert.equal(told.at(-1), `${STATIONS[3].name} on`);
+  assert.deepEqual(faults, [1, 2].map((i) => `${STATIONS[i].name}: NotSupportedError`));
+}));
+test('where the browser wants a finger first the station waits for it, and the radio does not go off', () => safari([], async ({ s, told, faults, press, settle, dial }) => {
+  dial(0), await settle();
+  assert.deepEqual([told, faults], [[`${STATIONS[0].name} tuning`], []]);
+  s.held(), await settle(); // the beginning of a touch, which an iPhone does not take for one
+  await press(() => s.held());
+  assert.equal(told.at(-1), `${STATIONS[0].name} on`);
+  assert.equal(s.held, null);
+}));
+test('a station whose line is cut is asked for once more, and one that ends at once is passed over', () => safari([], async ({ s, told, faults, press, dial, settle }) => {
+  const { now } = performance;
+  try {
+    await press(() => dial(0));
+    performance.now = () => now.call(performance) + 60e3;
+    s.live.onended(), await settle();
+    assert.deepEqual([told.slice(-2), faults], [[`${STATIONS[0].name} tuning`, `${STATIONS[0].name} on`], []]);
+    s.live.onended(), await settle();
+    assert.deepEqual([told.at(-1), faults], [`${STATIONS[1].name} on`, [`${STATIONS[0].name}: ended`]]);
+  } finally {
+    performance.now = now;
+  }
+}));
 test('every station says where it comes from and what the display shows', () => {
   for (const st of STATIONS) assert.ok(st.name && st.url && !st.by === !!st.fm, st.name);
 });

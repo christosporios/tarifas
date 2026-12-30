@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CITIES } from '../src/cities/all.js';
 import { ABROAD } from '../src/game/tales.js';
 import { answer, enough } from './talk/answer';
-import { court, judge, passenger, quickAsk, scene, type Question } from './talk/ask';
+import { court, judge, passenger, quickAsk, scene, worn, type Question } from './talk/ask';
 import { host } from './talk/roles';
 import { KIN, SONNET } from './writer';
 import { services, type Quick, type Services, type Trial } from './talk/services';
@@ -46,6 +46,12 @@ test('what was read for the last answer comes first again, word for word', () =>
   assert.equal(b.kept.length, a.kept.length + 2);
   assert.ok(!b.kept.join('').includes('raining') && b.now.includes('raining') && b.now.includes('Next turns: left'));
   assert.ok(!scene(q({ map: undefined })).now.includes('<map>'));
+});
+test('they are told how they have begun too often, but not what the driver has said', () => {
+  const talk = said('Πάμε.', 'Με τόση κίνηση, θα αργήσουμε.', 'Με τι;', 'Εγώ θα περπατούσα.', 'Με τα πόδια;', 'Μ’ αυτή τη βροχή;'), now = (t: typeof talk) => scene(q({ talk: t })).now;
+  assert.deepEqual([worn(talk), worn(talk.slice(0, 5)), worn([])], [['με'], [], []]);
+  assert.ok(now(talk).includes('<worn>με</worn>') && !now(talk.slice(0, 5)).includes('<worn>'));
+  assert.deepEqual(worn([...talk, ...Array.from({ length: 12 }, (_, i) => ({ who: 'p' as const, text: `${'αβγδεζηθικλμ'[i]}` }))]), [], 'nobody remembers for that long');
 });
 test('two small things about the passenger are known all the way, and whoever gives the marks knows who it was', () => {
   const person = { name: 'Μαρίνα', about: 'a yoga teacher', woman: true, facts: ['has no car', 'has a clarinet'] }, talk = said('Πάμε.');

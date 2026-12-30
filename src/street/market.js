@@ -340,7 +340,7 @@ export class Market {
     const near = this.slots.filter((s) => s.it && s.man && Math.abs(s.s - this.by.s) < 32), s = near[Math.floor(r(1) * near.length)];
     if (!s) return;
     if (!s.man.hold) s.man.wave = 1;
-    if (r(2) < 0.1) cl.st.shout(r(3) < 0.6 ? 'koulouri' : 'lottery', 1 - 0.7 * Math.min(1, Math.hypot(s.x - car.x, s.z - car.z) / 32));
+    if (r(2) < 0.08) cl.st.shout(r(3) < 0.5 ? 'koulouri' : 'lottery', 1 - 0.7 * Math.min(1, Math.hypot(s.x - car.x, s.z - car.z) / 32));
     else if (r(2) < 0.3) sounds.rustle(s.x, s.z);
     else sounds.hawk(s.x, s.z, Math.floor(r(4) * 4), (s.man.look.kind[1] ? 1.5 : 0.8) + r(5) * 0.35);
   }

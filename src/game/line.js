@@ -20,7 +20,7 @@ const TWICE = 2, AVOID = 300_000; // so many calls there in a row that did not g
 const straight = (city, host, me) => `wss://${host}${doorOf(city).path}?who=${encodeURIComponent(me)}`;
 
 /** Only the web can say who we are, whether we have paid, on which server of this city there is room, and whether we go in front of those who wait because a friend has sent us. */
-async function ask() {
+export async function ask() {
   const r = await fetch('/talk/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ friend: friend() || undefined, at: CITY.id, room: wanted() }), signal: AbortSignal.timeout?.(RINGS) });
   if (r.status === 429) return { crowd: true };
   if (!r.ok) throw new Error('join ' + r.status);
@@ -44,6 +44,7 @@ export class Line {
     this.bytes = bytes;
     this.on = this.up = false;
     this.tries = 0;
+    this.asks = null; // who says who we are, if it is not the web's usual word: for the pages of /admin (badged in desk.js)
     this.kept = null; // what was said while we were on our way to the new server
     const look = () => this.look();
     setInterval(look, 1000);
@@ -112,9 +113,9 @@ export class Line {
   /** Asks who we are, once at a time. */
   who() {
     if (this.asking) return;
-    const early = asked && performance.now() - asked.at < FRESH, mine = (this.asking = early ? asked.answer : ask());
+    const early = asked && performance.now() - asked.at < FRESH, mine = (this.asking = this.asks ? this.asks() : early ? asked.answer : ask());
     asked = null;
-    mine.then(({ crowd, paid, first, room, doors, me }) => {
+    mine.then(({ crowd, paid, first, room, doors, me, badge }) => {
       if (this.asking !== mine) return; // something has changed, and we have asked again
       this.asking = null;
       if (crowd) return this.on && (this.stop(), this.hear({ t: 'out', why: 'crowd' }));
@@ -124,6 +125,7 @@ export class Line {
       this.first = first;
       this.doors = doors;
       this.me = me;
+      this.badge = badge;
       if (this.up && (paid || first) && !this.shown) this.ended(this.ws); // the city took us for somebody without either. It keeps the place
       else this.ring();
     }, (e) => {
@@ -147,7 +149,7 @@ export class Line {
     clearTimeout(this.hung);
     // to the city's own machine if it has a door there, and by the front, as everybody did until 29 Dec 2026, if nobody answers there
     const host = this.doors?.[this.city], own = !!(host && this.me && !(performance.now() < this.avoid));
-    const ws = (this.ws = new WebSocket(own ? straight(this.city, host, this.me) : address(this.city)));
+    const ws = (this.ws = new WebSocket(own ? straight(this.city, host, this.me) : address(this.city) + (this.badge ? `?who=${encodeURIComponent(this.badge)}` : '')));
     ws.binaryType = 'arraybuffer';
     this.heard = performance.now();
     this.own = own;
@@ -159,7 +161,7 @@ export class Line {
       this.heard = performance.now();
       this.tries = 0;
       this.shown = !!(this.paid || this.first);
-      this.say({ t: this.what, ...(this.n > 1 && { n: this.n }), ticket: this.ticket, paid: this.paid, first: this.first, near: true, stands: true, top: true, mates: true, garage: true }); // near: we know that a list of cabs may be only those nearby. stands: and what to do at a taxi rank. top: and with the leaderboard
+      this.say({ t: this.what, ...(this.n > 1 && { n: this.n }), ...(globalThis.shell && { app: { app: globalThis.shell.app, version: globalThis.shell.version } }), ticket: this.ticket, paid: this.paid, first: this.first, near: true, stands: true, top: true, mates: true, garage: true }); // near: we know that a list of cabs may be only those nearby. stands: and what to do at a taxi rank. top: and with the leaderboard
       const { kept } = this;
       this.kept = null;
       this.hear({ t: 'up' });

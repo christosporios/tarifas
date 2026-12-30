@@ -1,19 +1,20 @@
 // The receipt as a picture: 1200 × 630 for the preview of its link, 1080 × 1920 for a story. The game shows the driver the very same one before they send it.
 import { readFileSync } from 'node:fs';
+import { Worker } from 'node:worker_threads';
 import { ImageResponse } from 'next/og';
+import type { ReactElement, ReactNode } from 'react';
 import { CITIES } from '../src/cities/all.js';
 import { SIGNS } from '../src/cities/signs.js';
 import type { Slip } from './share';
 
-const font = (file: string) => readFileSync(`${process.cwd()}/lib/fonts/${file}.ttf`);
-let fonts: { name: string; data: Buffer; weight: 600 | 900 }[] | undefined;
+const font = (file: string) => `${process.cwd()}/lib/fonts/${file}.ttf`;
 /** Two files of the same name do not add up here: whatever the first one lacks is looked for under the next name. */
 const TEXT = 'Game euro, Greek, Latin'; // all money here is the game's, and its € is upside down (tools/game-euro.py)
-const all = () => (fonts ??= [
-  ...([600, 900] as const).flatMap((weight) => ['Greek', 'Latin'].map((name) => ({ name, data: font(`commissioner-${name.toLowerCase()}-${weight}`), weight }))),
-  ...([600, 900] as const).map((weight) => ({ name: 'Game euro', data: font(`game-euro-${weight}`), weight })),
-  { name: 'Oi', data: font('oi-greek'), weight: 900 as const },
-]);
+const FONTS = [
+  ...([600, 900] as const).flatMap((weight) => ['Greek', 'Latin'].map((name) => ({ name, path: font(`commissioner-${name.toLowerCase()}-${weight}`), weight }))),
+  ...([600, 900] as const).map((weight) => ({ name: 'Game euro', path: font(`game-euro-${weight}`), weight })),
+  { name: 'Oi', path: font('oi-greek'), weight: 900 as const },
+];
 
 const INK = '#1b1a17';
 /** What is round the paper has the colours of the cabs of that city, as its first page has. */
@@ -62,7 +63,45 @@ function Says({ s, size }: { s: Slip; size: number }) {
 }
 const Name = ({ s, size }: { s: Slip; size: number }) => <div style={{ display: 'flex', fontFamily: 'Oi', color: colours(s).red, fontSize: size, lineHeight: 0.9 }}>ΤΑΡΙΦΑΣ</div>;
 
-export function picture(s: Slip, tall: boolean) {
+/** The page without any functions in it, as another thread can be sent it. */
+function plain(node: ReactNode): unknown {
+  if (Array.isArray(node)) return node.map(plain);
+  if (!node || typeof node !== 'object') return node;
+  const { type, props } = node as ReactElement<{ children?: ReactNode }>;
+  return typeof type === 'function' ? plain((type as (p: object) => ReactNode)(props)) : { type, key: null, props: { ...props, children: plain(props.children) } };
+}
+type Job = { page: unknown; width: number; height: number };
+/** Here, where everybody waits meanwhile: only if the thread does not work. */
+const here = ({ page, ...size }: Job) => new ImageResponse(page as ReactElement, { ...size, fonts: FONTS.map(({ path, ...f }) => ({ ...f, data: readFileSync(path) })) }).arrayBuffer();
+
+let thread: Worker | undefined, last = 0;
+const waiting = new Map<number, { ok: (data: ArrayBuffer) => void; no: (e: Error) => void }>();
+/** On a thread of its own (paper.thread.mjs). Until 29 December 2026 it was drawn here, and at each receipt that somebody shared nobody got an answer from the web for one to two and a half seconds. */
+function apart(job: Job) {
+  if (!thread) {
+    const mine = (thread = new Worker(`${process.cwd()}/lib/paper.thread.mjs`));
+    const over = (e: Error) => {
+      if (thread !== mine) return;
+      thread = undefined; // the next picture starts another
+      for (const w of waiting.values()) w.no(e);
+      waiting.clear();
+    };
+    mine.on('message', ({ id, data, error }: { id: number; data?: ArrayBuffer; error?: string }) => {
+      const w = waiting.get(id);
+      waiting.delete(id);
+      if (data) w?.ok(data);
+      else w?.no(new Error(error));
+    }).on('error', over).on('exit', () => over(new Error('the thread has ended')));
+    mine.unref(); // it keeps nobody from closing
+  }
+  return new Promise<ArrayBuffer>((ok, no) => {
+    waiting.set(++last, { ok, no });
+    thread!.postMessage({ id: last, ...job, fonts: FONTS });
+  });
+}
+
+/** As a PNG. */
+export async function picture(s: Slip, tall: boolean): Promise<ArrayBuffer> {
   const { cab, ink } = colours(s);
   const page = tall ? (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '230px 84px 300px', alignItems: 'center', justifyContent: 'space-between', background: cab, fontFamily: TEXT, fontWeight: 600 }}>
@@ -80,5 +119,6 @@ export function picture(s: Slip, tall: boolean) {
       <Paper s={s} size={27} />
     </div>
   );
-  return new ImageResponse(page, { ...(tall ? { width: 1080, height: 1920 } : { width: 1200, height: 630 }), fonts: all() });
+  const job = { page: plain(page), ...(tall ? { width: 1080, height: 1920 } : { width: 1200, height: 630 }) };
+  return apart(job).catch((e) => (console.warn('[paper] drawn without its thread:', (e as Error).message), here(job)));
 }

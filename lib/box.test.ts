@@ -55,12 +55,12 @@ test('the slowest step of the city since it was last asked', () => {
 });
 test('of a long one it says what the city did meanwhile', async () => {
   let t = 5000, turns: [number, number] = [70, 7];
-  const p = pulse(100, () => t, () => turns), step = (ms: number, had: number, waited: number) => ((t += ms), (turns = [turns[0] + had, turns[1] + waited]), p.step());
+  const p = pulse(100, () => t, () => turns, () => ({ words: 240 })), step = (ms: number, had: number, waited: number) => ((t += ms), (turns = [turns[0] + had, turns[1] + waited]), p.step());
   step(0, 0, 0), step(100, 40, 1), step(1400, 300, 900), step(800, 700, 5), step(100, 30, 2);
   const { stood, queue } = p.since();
   assert.equal(queue!.toFixed(3), (908 / 2400).toFixed(3)); // of all the time since it was last asked
   assert.ok(Math.abs(Date.now() - stood!.at) < 5000);
-  assert.deepEqual({ ...stood, at: 0 }, { at: 0, ms: 1300, open: 2, work: 300, queue: 900, clearing: 0 });
+  assert.deepEqual({ ...stood, at: 0 }, { at: 0, ms: 1300, open: 2, work: 300, queue: 900, clearing: 0, what: { words: 240 } });
   step(300, 200, 0);
   assert.equal(p.since().stood, null); // a short one
 });

@@ -3,6 +3,7 @@ import { LENS } from './lens.js';
 
 export const SOUND = 1, CARS = 2; // the first byte of everything from the city that is not words
 export const RULES = 2; // which rules of the wireless a page shows (page() in wireless.js). With another number everybody is asked again. The page says it to the city when somebody has it on
+export const AIR = 'tarifas-air-2'; // what the browser remembers of the wireless: { since, on, rules }, what they chose, which time that it was switched on this was about, and which rules they have agreed to. With another number everybody is asked again
 export const TAPED = 2; // from these on they say that it is recorded: whoever has agreed to older ones is not (server/city.ts)
 export const BASE = 'Κέντρο'; // who speaks on the wireless when it is an admin, from /admin: in place of the number of a cab, and what the drivers read
 export const LIT = { brake: 1, left: 2, right: 4, horn: 8 }; // and in the four bits above them which road it is on, where one runs over another (decks.js)

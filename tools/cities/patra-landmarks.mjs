@@ -1,5 +1,5 @@
 // The buildings of Patra that everybody knows. Outlines are from OpenStreetMap; heights are from the map where it has them, or a guess from storeys and doors where no comment says otherwise.
-import { ARCHED, GLASS, NEO, ROUGH, SLABS, WHITE, circle, grow, range, rect } from '../site.mjs';
+import { ARCHED, GLASS, NEO, OFFICE, ROUGH, SLABS, WHITE, circle, grow, range, rect } from '../site.mjs';
 import { balcony, flag } from '../centre.mjs';
 import { dome, light } from '../more.mjs';
 import { arch, dice, gabled, lerp, mid, ring, row } from './shapes.mjs';
@@ -52,6 +52,26 @@ function bridge(S) {
   }
 }
 const BRIDGE = [[-30, -20], [-30, 20], [2870, 20], [2870, -20]].map(([u, v]) => { const l = far(SOUTH, NORTH), d = [(NORTH[0] - SOUTH[0]) / l, (NORTH[1] - SOUTH[1]) / l]; return [SOUTH[0] + d[0] * u - d[1] * v, SOUTH[1] + d[1] * u + d[0] * v]; });
+
+/** The tolls of the bridge, in Αντίρριο: one long roof over both carriageways. It stood there as a block of flats across the motorway. The legs and the booths are between the carriageways and beside them, so that all ten lanes stay free; lights over them say which are open. */
+const LANES = { over: 8.3, from: 5.4 }; // metres: a carriageway of five lanes, and where it begins from the middle of the roof
+function tolls(S, [b]) {
+  const q = rect(b.rings[0]), F = S.faces(q).find((f) => f.L > 40), W = far(F.at(0, 0), q.reduce((m, p) => (far(m, F.at(0, 0)) > 5 && far(m, F.at(0, 0)) < 40 ? m : p), q[0])), c = F.L / 2, white = 0xeceeec, grey = 0x9aa1a5, blue = 0x2f5f94;
+  const out = LANES.from + 2 * LANES.over + 1.6; // the outer row of legs
+  S.settle([F.at(c, -W / 2)], 0), (S.flood = 0.8);
+  F.box(0, F.L, -W, 0, 6.4, 7.5, white, { roof: 0xc9cccb }), F.box(-0.15, F.L + 0.15, -W - 0.15, 0.15, 6.75, 7.15, blue);
+  for (const v of [-2.2, -W + 2.2]) for (const u of [c - out, c, c + out]) F.box(u - 0.35, u + 0.35, v - 0.35, v + 0.35, 0, 6.4, grey), S.block(F.quad(u - 0.4, u + 0.4, v - 0.4, v + 0.4));
+  for (const u of [c - out - 0.4, c, c + out + 0.4]) { // booths
+    F.box(u - 0.75, u + 0.75, -W / 2 - 1.6, -W / 2 + 1.6, 0, 1.1, white), F.box(u - 0.7, u + 0.7, -W / 2 - 1.5, -W / 2 + 1.5, 1.1, 2.3, 0x2d3a42, { pat: [GLASS, 1, 1.2], from: 1.1, lit: 1 }), F.box(u - 0.95, u + 0.95, -W / 2 - 1.9, -W / 2 + 1.9, 2.3, 2.55, blue);
+    S.block(F.quad(u - 0.8, u + 0.8, -W / 2 - 1.7, -W / 2 + 1.7));
+  }
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { // over every lane a light, green for those who come and red over the lanes of the others
+    const u = c + s * (LANES.from + (2 * LANES.over * (k + 0.5)) / 5), right = s * (F.n[1] * F.d[0] - F.n[0] * F.d[1]) > 0;
+    for (const [v, open] of [[0.18, right], [-W - 0.38, !right]]) F.box(u - 0.55, u + 0.55, v, v + 0.2, 5.3, 6.35, 0x15191c), F.box(u - 0.3, u + 0.3, v - 0.03, v + 0.23, 5.55, 6.1, open ? 0x37c76a : 0xd8362f, { flood: 1 });
+  }
+  // the offices, at one end
+  F.box(0.3, c - out - 2.2, -W + 1, -1, 0, 6.4, 0xdfe1dd, { pat: [OFFICE, 3, 3.1], from: 0.1, lit: 0.6 }), S.block(F.quad(0.3, c - out - 2.2, -W + 1, -1));
+}
 
 // ---------------------------------------------------------------- churches
 /** Άγιος Ανδρέας, 1908-1974, the largest church in the country: a cross under a dome 46 m high, with a gold cross on it, and twelve small bell towers for the other apostles. */
@@ -251,6 +271,7 @@ function museum(S, [b]) {
 
 export const LANDMARKS = [
   ['Γέφυρα Χαρίλαος Τρικούπης', BRIDGE, bridge, 9999],
+  ['Διόδια Αντιρρίου', ['w142762033'], tolls, 1500],
   ['Άγιος Ανδρέας', ['w10933620'], andreas, 9999],
   ['Παλαιός Άγιος Ανδρέας', ['w50061840'], oldAndreas, 500],
   ['Κωδωνοστάσιο Αγίου Ανδρέα', ['w1300563537'], andreasBells, 700],

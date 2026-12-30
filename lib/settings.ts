@@ -20,6 +20,8 @@ export const DAILY = 200; // the most passes in a day that friends can bring
 export const TASTES = 20000; // the most answers in a day that an admin can give away to those who are new. Each costs about 0.6 cents
 export const TUTORIALS = ['off', 'trial', 'all'] as const;
 export const SONNETS = ['off', 'trial', 'all'] as const;
+export const STORIES = ['off', 'trial', 'all'] as const;
+export const READINGS = 20000; // the most readings of the storyteller in a day that an admin can allow. Each costs about 2 cents
 export const HOLDERS = 100000; // the most that an admin can say for `cap`
 export const GIFTS = 500; // the most passes in a day that a passenger can leave
 export const MONTHS = 365; // the most that an admin can say for `refundDays`
@@ -49,6 +51,9 @@ export const Settings = z.object({
   tutorialShare: z.number().int().min(1).max(100).catch(100), // how many in a hundred of the new ones are in that trial. With more of them everybody who was in it stays where they were
   tutorialAnswers: z.number().int().min(0).max(TASTES).catch(2000), // and how many answers there are in a day from all these passengers together. With none left nobody new gets one until the next day
   sonnet: z.enum(SONNETS).catch('off'), // whether Sonnet writes what the passengers say, in place of Opus (lib/writer.ts). off: for nobody. trial: for one half of those who talk to them, and it is counted how both go on. all: for everybody
+  story: z.enum(STORIES).catch('off'), // whether passengers take up what the driver made up on earlier rides (lib/story.ts). off: nobody's. trial: those of one half of the players who talk to them, and it is counted how both go on. all: everybody's
+  storyFor: z.array(z.string()).catch([]), // and players who have it in any case, to try it: they are in neither half
+  storyReadings: z.number().int().min(0).max(READINGS).catch(3000), // how often the storyteller reads in a day, for all together. After that nothing new is left until midnight
   gifts: z.number().int().min(0).max(GIFTS).catch(10), // how many passes for two hours one of the rare passengers leaves in a day, for all together (lib/gift.ts). 0: none, and he says nothing of it
   refundDays: z.number().int().min(0).max(MONTHS).catch(0), // from how many days without the wireless, or outside of the city, whoever has paid for a pass gets the money for what is left of it back, by itself (lib/owed.ts). 0: nobody does, until an admin says so
   cap: z.number().int().min(0).max(HOLDERS).catch(0), // with that many players holding a pass that is good, of any kind, no more are sold until there are fewer again (sold() in lib/pay.ts). Whoever has one keeps it, and can buy more hours. 0: no limit
@@ -58,6 +63,8 @@ export const Settings = z.object({
   breaks: z.number().int().min(EVERY[0]).max(EVERY[1]).catch(15), // minutes of music between two breaks on the cars' radios (server/adverts.ts)
   quiet: z.record(z.string(), z.number()).catch({}), // players that an admin, or a strike, has taken off the air, and until when. In the database there are passes among them, by their ids: see through()
   banned: z.record(z.string(), z.number()).catch({}), // and those that an admin keeps out of the city
+  parked: z.record(z.string(), z.number()).catch({}), // and those who have no cab for a while because they went on driving into others (lib/rams.ts). Not a ban: no money goes back for it
+  ramming: z.enum(GUARDS).catch('watch'), // whether the city does something about that (server/rams.ts). off: nothing. watch: two who keep crashing drive through each other, and it is only written down who would have been put out. on: they are warned and put out
 });
 export type Settings = z.infer<typeof Settings>;
 /** What each city has for itself. All the rest is the same everywhere: whoever is kept out of one is kept out of all of them. */
@@ -91,8 +98,8 @@ export async function settle(change: Partial<Settings>, city: string = FIRST) {
   }
   await rows(sql`select pg_notify('city', '')`);
 }
-/** Puts a player on one of the two lists until then, or with 0 takes them off it. Whose time is over goes with them, and so do the passes that this player has: what is said now replaces what came with those. on: in a transaction. */
-export async function hold(list: 'quiet' | 'banned', who: string, until: number, on?: Pick<Db, 'execute'>) {
+/** Puts a player on one of these lists until then, or with 0 takes them off it. Whose time is over goes with them, and so do the passes that this player has: what is said now replaces what came with those. on: in a transaction. */
+export async function hold(list: 'quiet' | 'banned' | 'parked', who: string, until: number, on?: Pick<Db, 'execute'>) {
   const now = Date.now(), one = JSON.stringify(until > now ? { [who]: until } : {});
   // since when, for whoever comes from the same address after that: see newcomers() in lib/bans.ts. If they are off the air already, it began then
   if (list === 'quiet' && until > now && PLAYER.test(who)) await rows(sql`

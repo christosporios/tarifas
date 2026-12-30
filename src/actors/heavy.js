@@ -99,6 +99,7 @@ function refuse(level) {
   const half = () => 1.2, top = rail([[2.25, 3.05], [2.1, 3.14], [0, 3.16], [-2, 3.14], [-2.6, 3.05], [-3.3, 2.7], [-3.95, 2.1]]);
   parts.push(...loft({ half, top, low: 1.02, from: 2.25, to: -3.95, arches: [], R: 0, WY: 0, tuck: 1, corner: 0.12 }, Math.min(level, 1), { paint: 0, color: [0.86, 0.86, 0.84], rough: 0.5, kind: HOPPER }));
   parts.push(box(7.6, 0.28, 0.95, 0, 0.82, 0, { color: DARK, rough: 0.9 }), box(0.12, 0.26, 2.2, -4.02, 0.82, 0, { color: GREY, rough: 0.7, kind: TAIL }));
+  parts.push(box(0.36, 0.05, 2.1, -4.24, 0.47, 0, { color: GREY, rough: 0.8 })); // the step for the crew
   if (level) parts.push(dress(puff(0.09, 0.07, 0.09, 0.8, 0.8, 10, 6).translate(3.4, 2.47, 0.55), { color: [0.9, 0.35, 0.02], rough: 0.3, kind: BEACON }));
   for (const s of [1, -1]) parts.push(...wheel(3.15, s * 1.1, 0.48, 0.3, level), ...wheel(-1.25, s * 1.14, 0.48, 0.5, level));
   return mergeGeometries(parts);
@@ -317,7 +318,7 @@ export function heavyMaterial(mats) {
           float stripe = fill(abs(p.y - 1.12) - .07) * rear; base = mix(base, mix(vec3(.7, .02, .01), vec3(.8), step(.5, fract((p.z + p.y) / .3))), stripe);
           fCoat = 0.;
         }
-        if (kind == 4) { float turn = smoothstep(.2, 1., sin(uTime * 7. + vMore.y)); fE += vec3(1., .32, .01) * lit * turn * 14.; }
+        if (kind == 4) { float turn = smoothstep(.2, 1., sin(uTime * 7. + vMore.y)); fE += vec3(1., .32, .01) * mix(.45, 1., lit) * turn * 14.; } // on by day as well: it is always at work
         fCoat = mix(fCoat, .6, glass);
         diffuseColor.rgb = base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')

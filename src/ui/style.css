@@ -63,6 +63,12 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .onair span { text-decoration: underline; text-underline-offset: 3px; }
 .onair.insta { animation-name: slip; animation-duration: .4s; animation-delay: 0s; } /* nobody pays for this one: it does not blink */
 .insta i { font-style: normal; }
+/* and this one of whoever sits in the back: it is there for the whole ride, so it keeps still */
+.onair.rider { animation-name: slip; animation-duration: .4s; animation-delay: 0s; animation-iteration-count: 1; animation-direction: normal; white-space: normal; }
+.rider i { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; font-style: normal; min-width: 0; }
+.rider em { padding: 0 5px 1px; border-radius: 2px; background: var(--cab); color: #1b1a17; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.rider small { flex-basis: 100%; font-size: 11.5px; opacity: .85; }
+@media (min-width: 1000px) { body:not(.touch) .onair.rider { position: absolute; right: calc(100% + 8px); top: 0; width: max-content; max-width: min(330px, calc(50vw - 290px)); } } /* beside the menu: below it hangs the mirror, and in that one sees who sits there */
 .update b { margin-right: 3px; color: var(--cab); font-weight: 800; }
 .onair.update { line-height: 1.45; white-space: normal; }
 .onair.update.big { max-width: 380px; padding: 11px 16px 12px 12px; background: #ffc400; color: #1b1a17; font-size: 16px; font-weight: 600; } /* what one of the passengers has left them: it is there once, and in small letters nobody saw it */
@@ -434,6 +440,7 @@ body:not(.touch) .thumbs { display: none; }
 .mates input { min-width: 0; height: 52px; padding: 0 14px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font: 800 20px var(--text); }
 .mates form button { height: 52px; padding: 0 20px; border: 0; background: var(--cab); color: var(--ink); font: 900 17px var(--text); cursor: pointer; }
 .mates .add > [role=status] { min-height: 1.4em; margin-top: 8px; font-size: 15px; font-weight: 700; opacity: 1; }
+.mates .room { margin: 6px 0 2px; color: var(--cab); font-size: 44px; line-height: 1.1; font-weight: 900; letter-spacing: .02em; opacity: 1; }
 .mates .switch { margin-top: 26px; border-top: 2px solid rgba(243,238,224,.3); }
 .mates [hidden] { display: none; }
 @media (hover: hover) { .mates :is(li, .near) button:not(.main):hover { background: rgba(243,238,224,.28); } }
@@ -637,6 +644,8 @@ body:not(.touch) .thumbs { display: none; }
 .choices button:hover { background: #000; }
 .choices b { display: block; font-size: 15px; font-weight: 600; }
 .choices kbd { margin-right: 12px; }
+.choices.big button:first-child { padding: 16px 26px 16px 18px; color: #17181b; background: var(--cab); }
+.choices.big button:first-child b { font-size: 21px; font-weight: 700; }
 /* whoever says nothing gets this one, as soon as the line has run along its foot */
 .choices i { position: absolute; inset: auto 0 0; height: 3px; background: var(--cab); transform-origin: 0 0; transform: scaleX(var(--gone, 0)); }
 .note i { font: 700 15px/1.3 var(--game); color: #a02c22; white-space: nowrap; margin-left: auto; }
@@ -713,6 +722,8 @@ body:not(.touch) .thumbs { display: none; }
 .hold { display: flex; align-items: center; border: 0; border-radius: 4px; padding: 9px 16px 9px 11px; background: var(--panel); color: #fff; text-align: left; font: 500 14px/1.25 var(--text); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hold b { display: block; font-size: 15px; font-weight: 600; }
 [data-state="unpaid"] .hold i { font-style: normal; color: var(--cab); }
+[data-state="small"] .hold svg { display: block; width: 22px; fill: #fff; }
+[data-state="small"] .hold { padding: 7px 11px; }
 [data-state="listening"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; box-shadow: 0 0 0 calc(2px + var(--loud, 0) * 11px) rgba(242,176,8,.38); transition: box-shadow .09s linear; }
 [data-state="pass"] .hold { background: var(--cab); color: var(--ink); text-shadow: none; } /* like the ticket in the menu, and to be seen on any street */
 .hold b { white-space: nowrap; }
@@ -803,7 +814,8 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch [data-state="unpaid"] .hold i { display: block; margin-top: 1px; font-size: 13px; }
 .touch .talkbar { left: auto; right: 18px; bottom: 154px; translate: 0 0; flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
 .touch .hold { padding: 12px 18px; min-height: 52px; }
-.touch :is([data-state="unpaid"], [data-state="new"], [data-state="asked"], [data-state="invited"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
+.touch [data-state="small"] .hold { justify-content: center; width: 52px; padding: 0; }
+.touch :is([data-state="unpaid"], [data-state="small"], [data-state="new"], [data-state="asked"], [data-state="invited"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
 .touch .sub { bottom: 16px !important; width: calc(100% - 470px); min-width: 250px; }
 .touch .sub { font-size: 18px; }
 .touch .job { top: 46px; left: 14px; max-width: 210px; }
@@ -890,6 +902,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .set .need, .set .nokeys { margin-top: 7px; font-size: 12.5px; }
   .offer { margin-top: 9px; }
   .tick { --tear: 36px; }
+  .two:has(.fine) .tick { --tear: 48px; } /* two lines beside the price, and they stay off its gold border */
   .tick > span { padding: 9px 13px 7px; }
   .tick b { font-size: 17px; }
   .tick i { margin-top: 2px; font-size: 12.5px; }
@@ -938,6 +951,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .receipt { top: 42%; }
   .touch .onair { max-width: 172px; flex-direction: column; align-items: stretch; gap: 1px; position: relative; }
   .touch .onair { padding-left: 32px; }
+  .touch .onair.rider { padding-left: 13px; }
   .touch .onair .loud { position: absolute; left: 9px; top: calc(50% - 7px); width: 17px; height: 14px; }
   .touch .playing:has(.prompt.on) .keys { top: 184px; }
   .touch .playing:has(.prompt.on) .toast { top: calc(184px + var(--said, 0px)); }
@@ -1083,24 +1097,23 @@ body:not(.geared) .with-gears { display: none !important; }
 .signs a:active { scale: .96; filter: brightness(.9); transition-duration: .06s; }
 .signs .past { animation: past .75s cubic-bezier(.7,0,.9,.5) forwards; }
 @keyframes past { 80% { opacity: 1; } to { transform: translate(calc(var(--x, 0px) * 6), calc(var(--y, 0px) * 6)) scale(7); opacity: 0; } }
-@media (max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10) { /* the poster covers the street, or nearly: they stand by the road that the small cab takes, above the start button */
+@media (min-height: 521px) and (min-width: 721px) and (max-aspect-ratio: 11/10) { /* the poster covers the street, or nearly: they stand by the road that the small cab takes, above the start button */
   .signs { position: absolute; left: 12px; bottom: 100%; display: flex; gap: 14px; }
   .signs a { position: relative; width: 33.6em; height: 11.2em; margin-bottom: 6em; font-size: 7px; visibility: visible; opacity: 1; --in: .2em; --down: 0em; }
   .signs a::before { content: ''; position: absolute; top: 100%; left: 20%; right: 20%; height: 6em; border: solid #9a9fa1; border-width: 0 1.1em; }
 }
 @media (min-width: 721px) and (max-aspect-ratio: 11/10) and (min-height: 521px) { .begin:has(.signs) { margin-top: 130px; } }
-@media (max-height: 520px) { /* with little room: at its foot, across from how many are driving */
-  .signs { position: fixed; left: auto; right: calc(16vw + 44px); bottom: 10px; }
-  .signs a { margin: 0; font-size: 5.2px; --in: 0em; }
-  .signs a::before { display: none; }
-}
+@media (max-height: 520px) { .signs { display: none; } } /* nor is there any room on a phone held sideways: at the foot they lay on all the small links (29 Dec 2026). The line under the start button leads to the same cities */
 @media (max-width: 720px) and (min-height: 521px) and (max-height: 700px) { .signs { display: none; } } /* on a small phone it would hang over the name of the game: the line under the start button says the same */
 @media (max-width: 720px) and (min-height: 521px) { .signs:has(a + a) { display: none; } } /* and two of them hang over it on every phone */
 .menu.off .signs a { visibility: hidden; opacity: 0; transition: none; } /* the board in the street is what stays */
 /* who else is driving: a blue disc with Athens on it, or just the number where there is no room for one. The radio between them, while it is on, stands beside it (wireless.js) */
 .city { position: fixed; display: flex; gap: 12px; }
 .others { position: relative; margin: 0; background: var(--plate); color: #fff; }
-.others figcaption { font-size: 16px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+.others figcaption { font-size: 16px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+.others figcaption b { margin-right: .5em; color: #ffd21f; font-weight: 850; }
+.others small { display: block; font-size: .87em; font-weight: 600; }
+.others small:empty, .rim { display: none; }
 @media (max-width: 1079px), (max-height: 520px) { .others figcaption { white-space: nowrap; } }
 .others .athens { display: none; position: relative; aspect-ratio: 1; }
 .athens::before { content: ''; position: absolute; inset: 0; background: #a9c6ff; -webkit-mask: var(--small, url(/icons/south.svg)) center / contain; mask: var(--small, url(/icons/south.svg)) center / contain; }
@@ -1109,9 +1122,18 @@ body:not(.geared) .with-gears { display: none !important; }
 .athens i:not(:empty) { min-width: 22px; height: 22px; padding: 0 5px; }
 @media (min-width: 1080px) and (min-height: 521px) {
   .city { right: clamp(20px, 3vw, 48px); bottom: clamp(34px, 5vh, 56px); flex-direction: column-reverse; align-items: center; }
-  .others { display: grid; justify-items: center; align-content: center; width: min(290px, 36vh); aspect-ratio: 1; border-radius: 50%; animation: pop .5s cubic-bezier(.2,1.4,.4,1) backwards; }
-  .others .athens { display: block; order: -1; width: 74%; } /* there is only sea at its corners */
-  .others figcaption { max-width: 9em; margin-top: 2px; text-align: center; text-wrap: balance; }
+  .others { display: grid; justify-items: center; align-content: center; width: clamp(250px, 38vh, 330px); aspect-ratio: 1; border-radius: 50%; container-type: inline-size; box-shadow: inset 0 0 0 5px var(--plate), inset 0 0 0 7.5px var(--ring, #fff), 0 10px 30px rgba(0,0,0,.35); transition: box-shadow .25s; animation: pop .5s cubic-bezier(.2,1.4,.4,1) backwards; }
+  .city:has([data-now=theirs]) .others { --ring: #ffc400; } /* somebody speaks on the wireless */
+  .others .athens { display: block; order: -1; width: 58%; margin-top: 6cqw; } /* there is only sea at its corners */
+  .others .athens i { display: grid; place-content: center; box-sizing: border-box; width: var(--d); height: var(--d); min-width: 0; padding: 0; border-radius: 50%; font-size: 3.9cqw; line-height: 1; }
+  .others .athens i:not(:empty) { min-width: 0; height: var(--d); padding: 0; }
+  .others figcaption { margin-bottom: 9cqw; font-size: 4.5cqw; line-height: 1.05; text-align: center; }
+  .others strong { display: block; font-size: 1.55em; font-weight: 900; }
+  .others figcaption :is(b, small) { position: absolute; clip-path: inset(50%); } /* they stand on the rim, and are here for those who listen to the page */
+  .rim { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .rim path { fill: none; }
+  .rim text { fill: #ffd21f; font: 850 24px var(--text); letter-spacing: .1em; text-anchor: middle; }
+  .rim .far { fill: #fff; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
 }
 /* somebody streams the game: it comes when the page is there already, and moves nothing. Over the blue disc, over the name on upright phones (Menu.high), and where neither has room among the small links at the foot */
 .tv { --twitch: #7c35ea; background: var(--twitch); color: #fff; text-decoration: none; }
@@ -1121,7 +1143,9 @@ body:not(.geared) .with-gears { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .tv b::before { animation: none; } }
 @media (hover: hover) { .tv:hover { background: #5c16c5; } }
 .menu .tv:focus-visible { outline-color: #fff; }
-.city .tv { order: 1; padding: 12px 18px; font-size: 18px; line-height: 1.15; white-space: nowrap; }
+.city .tv { order: 1; position: relative; box-sizing: border-box; width: 260px; padding: 0 34px 0 44px; border-radius: 4px; font-size: 16px; line-height: 44px; white-space: nowrap; } /* the same shape as the wireless under it (wireless.js) */
+.city .tv::before { content: ''; position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 4px 0 0 4px; background: #fff; -webkit-mask: var(--glitch) center / 22px no-repeat; mask: var(--glitch) center / 22px no-repeat; --glitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M6 0 1.7 4.3v15.4h5.200V24l4.200-4.300h3.500L22.300 12V0zm14.600 11.100-3.400 3.500h-3.500l-3 3v-3H6.900V1.700h13.700zM11.100 4.700h1.800v5.200h-1.800zm4.800 0h1.700v5.200h-1.700z'/%3E%3C/svg%3E"); }
+.city .tv b::before { position: absolute; right: 14px; top: calc(50% - .3em); margin: 0; }
 .foot .tv { padding: 0 6px; color: #fff; }
 .about .tv { display: none; }
 @keyframes pop { from { transform: scale(0); } }
@@ -1137,6 +1161,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .high .about .tv:not([hidden]) { display: block; position: absolute; left: 0; bottom: calc(100% + 16px); padding: 10px 15px; font-size: 17px; line-height: 1.2; }
   .high .foot .tv { display: none; }
 }
+@media (min-width: 721px) and (max-width: 1079px) and (min-height: 521px) { .city { flex-direction: column; align-items: flex-end; } } /* side by side they reach over the name of the game */
 @media (max-width: 720px) and (min-height: 521px) { .city { position: absolute; left: 14px; right: 14px; justify-content: space-between; } }
 @media (max-width: 359px) and (min-height: 521px) { .others { padding-inline: 9px; } .others figcaption { font-size: 12.5px; } }
 @media (max-height: 520px) {
@@ -1303,6 +1328,19 @@ body:not(.geared) .with-gears { display: none !important; }
 }
 
 /* others wait, and nobody seems to be at the wheel */
+/* a newer version of our own app: a card, or a page in place of the game (newer.js) */
+.newer { position: fixed; inset: 0; z-index: 17; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(10,12,18,.72); color: #f3eee0; font-family: var(--text); pointer-events: auto; }
+.newer.must { background: var(--ink); }
+.newer > div { width: min(480px, 100%); max-height: 100%; overflow-y: auto; padding: 30px 32px 24px; background: var(--ink); }
+.newer > div:focus { outline: none; }
+.newer h2 { margin: 0; color: var(--cab); font-size: 38px; line-height: 1; font-weight: 900; letter-spacing: -.04em; text-wrap: balance; }
+.newer p { margin: 14px 0 0; font-size: 16px; line-height: 1.42; font-weight: 500; text-wrap: pretty; }
+.newer .what { padding-left: 14px; border-left: 4px solid var(--cab); }
+.newer .go { display: block; margin-top: 22px; padding: 17px 20px; text-align: center; text-decoration: none; }
+.newer button { display: block; min-height: 44px; margin: 8px auto 0; padding: 0 20px; border: 0; background: none; color: inherit; font: 700 16px var(--text); cursor: pointer; }
+.newer button:hover { text-decoration: underline; }
+.newer :is(a, button):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+@media (max-height: 520px) { .newer > div { padding: 18px 22px 12px; } .newer h2 { font-size: 28px; } .newer p { margin-top: 9px; font-size: 14.5px; } .newer .go { margin-top: 14px; padding: 12px 20px; font-size: 18px; } }
 .warn { position: fixed; left: 50%; top: max(18px, env(safe-area-inset-top)); z-index: 17; width: max-content; max-width: min(92vw, 560px); padding: 14px 20px; background: #0b0b0a; color: #f3eee0; font-size: 17px; line-height: 1.4; font-variant-numeric: tabular-nums; transform: translate(-50%, -160%); transition: transform .4s; }
 .warn.on { transform: translate(-50%, 0); }
 .warn b { color: #ffc400; }

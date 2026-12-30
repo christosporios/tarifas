@@ -107,6 +107,18 @@ test('what is on the wireless stands in its button, and nothing else on the page
   door.e.dataset.look = 'choice', door.also.hidden = false, door.air(extra);
   assert.deepEqual(look(), [false, '', '', false]);
 });
+test('whoever has no cab because they drove into others reads for how long and what comes next, and the button is there when it is over', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.UTC(2026, 11, 30, 10) });
+  const door = new Door(part());
+  door.out('rammed', Date.now() + 600e3, undefined, 3600);
+  assert.match(door.head.textContent, /πινακίδες/), assert.match(door.text.innerHTML, /Τις παίρνετε πίσω .*\d:\d\d\..* για 1 ώρα\..*hello@/), assert.deepEqual([door.go.hidden, door.back.hidden], [true, false]);
+  t.mock.timers.tick(599e3);
+  assert.equal(door.go.hidden, true);
+  t.mock.timers.tick(3e3);
+  assert.deepEqual([door.go.hidden, door.go.textContent], [false, 'Ξανά στην πόλη']);
+  door.out('rammed', Date.now() + 600e3, undefined, 3600), door.close(), t.mock.timers.tick(700e3);
+  assert.equal(door.open, false, 'nothing opens by itself over something else');
+});
 test('whom an admin keeps out reads until when and where to write, and finds no button that leads nowhere', () => {
   const door = new Door(part()), at = Date.now() + 3 * 86400e3;
   door.out('admin');

@@ -1,6 +1,7 @@
 // Vehicles with a purpose, among the others in the street: a black saloon that happens to go your way, and the scrap collector on his round.
 // They drive wherever the traffic does: in the city server for everybody, or in the page.
-import { BLACK, TRUCK } from './flow.js';
+import { rnd } from '../../tools/grid.mjs';
+import { BLACK, REFUSE, TRUCK } from './flow.js';
 
 /** The streets one cab has taken, and whoever is behind it. */
 export class Trail {
@@ -83,13 +84,13 @@ export class Trail {
 
 /** «Παλιατζής»: now and then, by day, one passes near a cab. */
 export class Round {
-  constructor(flow, wait = 25) {
+  constructor(flow, wait = 60) {
     Object.assign(this, { flow, wait });
   }
   update(dt, car, hour, drivers) {
     const { flow } = this, { nav } = flow;
     if (this.truck) {
-      if (!flow.cars.includes(this.truck)) (this.truck = null), (this.wait = 60 + Math.random() * 90);
+      if (!flow.cars.includes(this.truck)) (this.truck = null), (this.wait = 120 + Math.random() * 150);
       return;
     }
     if ((this.wait -= dt) > 0 || hour < 8 || hour > 20) return;
@@ -100,9 +101,52 @@ export class Round {
     if (!hit) return;
     const e = hit.e, dir = e.one || Math.random() < 0.5 ? 1 : -1;
     const { n, lo } = flow.lanes(e, dir);
-    if (!n || !flow.mine(e, dir)) return;
+    if (!n || !flow.mine(e, dir) || !flow.leads(e, dir)) return; // at the end of a dead end it would stand across the street for good
     const L = flow.lane(e, dir, lo), [x, z] = L.at(L.len / 2, [0, 0, 0, 0]);
     if (!drivers.some((p) => flow.seen(x, z, p))) this.truck = place(flow, L, L.len / 2, { kind: TRUCK, look: Math.floor(Math.random() * 3), eager: 0.42 });
+  }
+}
+
+const SLOT = 150, EVERY = 900, DAY = 0.35, SETS_OUT = 60; // seconds: so often one may set out somewhere in the city, so long a driver on their own waits for the next, how much rarer they are by day, and for so long it looks for a place to begin
+const SHIFT = 200; // seconds that it goes from bin to bin; after that it is a slow lorry on its way home, and gone once nobody looks
+/** The refuse lorry: one or two in the whole city, however many are driving, most of them at night. When one sets out, and near whom, follows from the city's clock: each thread of the city (server/quarter.ts) comes to the same answer, and the one whose driver it is sends it. */
+export class Rubbish {
+  constructor(flow) {
+    Object.assign(this, { flow, slot: null, who: null, next: 0 });
+  }
+  update(hour, drivers) {
+    const { flow } = this, { nav, time } = flow, slot = Math.floor(time / SLOT);
+    if (!nav.bins) return; // a page on its own does not know them
+    if (slot !== this.slot) {
+      const all = drivers.filter((p) => p.here !== false).map((p) => p.id).sort();
+      (this.slot = slot), (this.next = 0);
+      this.who = rnd(slot, 1, 77) < Math.min(1, (all.length * SLOT) / EVERY) * (hour > 22 || hour < 7 ? 1 : DAY) ? all[Math.floor(rnd(slot, 2, 77) * all.length)] : null;
+    }
+    if (this.who === null || time < this.next || time - slot * SLOT > SETS_OUT) return;
+    this.next = time + 0.5;
+    const p = drivers.find((d) => d.id === this.who);
+    if (!p || !flow.home(p)) return;
+    let there = false;
+    flow.eachNear(p.x, p.z, 400, (c) => (there ||= c.kind === REFUSE));
+    if (there || this.send(p, drivers)) this.who = null;
+  }
+  /** Rather ahead of them than behind, before a set of bins, in a street that leads on. */
+  send(p, drivers) {
+    const { flow } = this, { nav } = flow;
+    for (let k = 0; k < 4; k++) {
+      const a = p.h + (Math.random() - 0.5) * 2.6, d = 90 + Math.random() * 170;
+      const e = nav.nearest(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, 40, (e) => e.main && e.cls > 1 && e.cls <= 4 && e.len > 30 && !nav.shut.has(e, 100))?.e;
+      if (!e) continue;
+      for (const dir of e.one ? [1] : Math.random() < 0.5 ? [1, -1] : [-1, 1]) {
+        const { n } = flow.lanes(e, dir);
+        if (!n || !flow.mine(e, dir) || !flow.leads(e, dir)) continue;
+        const L = flow.lane(e, dir, n - 1), [q] = flow.skips(L);
+        if (!q) continue;
+        const s = Math.max(5, q.s - 25), [x, z] = L.at(s, [0, 0, 0, 0]);
+        if (!flow.watched(x, z) && place(flow, L, s, { kind: REFUSE, v: 3, shift: flow.time + SHIFT, think: Math.random() })) return true;
+      }
+    }
+    return false;
   }
 }
 

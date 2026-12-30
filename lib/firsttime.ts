@@ -60,6 +60,13 @@ export async function tried(name: Trial = FIRST): Promise<Tried | null> {
   return { since: when.since, until: when.until, says: says(name, compared[0].on, compared[0].off), per: TRIALS[name].per, pace: Date.now() - when.since < (24 + HOURS) * 3600_000 ? null : Math.min(last.on.ripe, last.off.ripe), halves: all, drawn: money.on.people + money.off.people, phone: compare(ASKED[0], phone.on, phone.off), computer: compare(ASKED[0], computer.on, computer.off), compared, till: money };
 }
 
+/** When a trial that is early will probably have enough in both halves, in milliseconds: as fast as in its own last day or, before there is a whole one, as in the one that ended. Null: nothing to go by. */
+export function ready(t: Pick<Tried, 'per' | 'pace' | 'compared'>, ended: Pick<Tried, 'since' | 'until' | 'compared'> | null, now = Date.now()): number | null {
+  const least = ({ compared: [{ on, off }] }: Pick<Tried, 'compared'>) => Math.min(on.of, off.of), DAY = 24 * 3600_000;
+  const daily = t.pace ?? (ended && ended.until > ended.since ? (least(ended) / (ended.until - ended.since)) * DAY : 0);
+  return daily > 0 ? now + (Math.max(0, t.per - least(t)) / daily) * DAY + (least(t) ? 0 : HOURS * 3600_000) : null;
+}
+
 /** What the passenger has said in these days, and what they were asked. rides: how many had them, and said: how many of those heard each line, in the order in which they come. `has` is said in place of `pass` to whoever has one, and is counted with it. asked: how many asked something, and answers: how often. today: answers of today, for all. talks: the last of them, word for word. */
 export type Hosted = { rides: number; said: [line: keyof typeof LINES, n: number][]; asked: number; answers: number; today: number; talks: { at: number; ride: string; player: string; text: string; reply: string }[] };
 export async function hostedTalk(days: number, most = 20): Promise<Hosted> {

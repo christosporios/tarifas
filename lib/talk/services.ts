@@ -15,7 +15,8 @@ import { LOST, MARKS, OWN, WHICH, WHITHER, court, judge, noAsk, outAsk, passenge
 import { GANGS, type Gangs, SORTED, type Sorted, aimed, ganging, gangs, sorts, suspect } from './first';
 import { naturally } from './natural';
 import { type Used, type Who, bill as billed } from './prices';
-import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, PACKED, PRESSES, ROLE, RULING, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Ruling } from './referee';
+import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SONGS, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
+import { type Cast, type Read, TOLD, type Told, reads, teller } from './teller';
 import { CAREFUL, RATE, SPEAKS, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
@@ -46,22 +47,29 @@ export type Services = ReturnType<typeof services>;
 type Jev = Record<string, { choice: string; confidence: number; score: number; noul: number }>;
 
 /** key: where the keys are. spent: told how much was used, for the statistics. */
-/** air: of the city whose wireless it listens to. Whoever has nothing to do with that needs none. redo: only for trying it, changes what Claude is told (try_moderation in lib/mcp.ts). */
-export function services(key: (name: string) => string, spent: (what: string, n: number) => void = () => {}, air?: Air, redo = (rules: string) => rules) {
+/** air: of the city whose wireless it listens to. Whoever has nothing to do with that needs none. credit: told after each answer of Claude and Jev, and when one refuses because our account is empty (lib/spent.ts). Not for keys of the players' own. redo: only for trying it, changes what Claude is told (try_moderation in lib/mcp.ts). */
+export function services(key: (name: string) => string, spent: (what: string, n: number) => void = () => {}, air?: Air, redo = (rules: string) => rules, credit?: (of: 'claude' | 'jev', empty: boolean) => void) {
   const there = () => { if (!air) throw new Error('the wireless of which city?'); return air; };
   let claude: Anthropic | undefined, claudeKey = '';
+  /** Looks at every answer as it comes, also at those that are written piece by piece. A refusal for want of money is one of these numbers: in others may stand what somebody said. */
+  const asks = async (of: 'claude' | 'jev', ...ask: Parameters<typeof fetch>) => {
+    const r = await fetch(...ask);
+    if (r.ok) credit?.(of, false);
+    else if (credit && (r.status === 402 || ([400, 403, 429].includes(r.status) && DRY.test(await r.clone().text().catch(() => ''))))) credit(of, true);
+    return r;
+  };
   const client = async () => {
     const k = key('ANTHROPIC_API_KEY');
     if (!claude || k !== claudeKey) {
       const { default: Anthropic } = await import('@anthropic-ai/sdk');
-      claude = new Anthropic({ ...(k && { apiKey: k }), maxRetries: 1, timeout: 20_000 });
+      claude = new Anthropic({ ...(k && { apiKey: k }), maxRetries: 1, timeout: 20_000, fetch: (...ask) => asks('claude', ...ask) });
       claudeKey = k;
     }
     return claude;
   };
   const bill = (u: Used, who: Who, what: string) => { for (const [k, n] of Object.entries(billed(u, who, what))) spent(k, n); };
   const jev = async (state: object, questions: object, ms: number): Promise<Jev> => {
-    const r = await fetch('https://api.typesafe.ai/v1/systemone', {
+    const r = await asks('jev', 'https://api.typesafe.ai/v1/systemone', {
       method: 'POST', signal: AbortSignal.timeout(ms), headers: { authorization: 'Bearer ' + key('TYPESAFE_API_KEY'), 'content-type': 'application/json' }, body: JSON.stringify({ model: 'jev-latest', state, questions }),
     });
     if (!r.ok) throw new Error('Jev ' + r.status + ' ' + (await r.text()).slice(0, 300));
@@ -78,8 +86,8 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     return JSON.parse(r.content.map((b) => (b.type === 'text' ? b.text : '')).join('')) as T;
   };
   /** Answers in JSON: the large one. Its rules stay in the cache for an hour, as the passengers' do. That costs more at first, and less from two questions in two hours on. */
-  const large = async <T>(f: Form): Promise<T> => {
-    const { ask, format } = form(f, '1h'), r = await (await client()).beta.messages.create({ ...ask, ...ONCE, output_config: { effort: 'low', format } });
+  const large = async <T>(f: Form, effort: 'low' | 'medium' = 'low'): Promise<T> => {
+    const { ask, format } = form(f, '1h'), r = await (await client()).beta.messages.create({ ...ask, ...ONCE, output_config: { effort, format } });
     bill(r.usage, 'claude', f.what);
     return read(r, f.what);
   };
@@ -185,6 +193,8 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       for (const k of ['absurd', 'real', 'taxi', 'funny'] as const) m[k] = Math.min(10, Math.max(0, m[k]));
       return m;
     },
+    /** The storyteller reads the last rides of one driver, and says what later passengers may bring up (lib/story.ts). */
+    tell: (city: string, cast: Cast[], notebook: string, rides: Read[]) => large<Told>({ rules: teller(city, cast), content: reads(notebook, rides), schema: TOLD, what: 'story' }, 'medium'),
     /** What somebody said on the wireless. wav: all of it. terms: what they probably say, not more than 100, or each costs as much as 20 seconds. Nothing, if there was only noise. */
     async words(wav: Uint8Array<ArrayBuffer>, secs: number, { terms = often(there()), model = 'scribe_v3' }: { terms?: string[]; model?: string } = {}): Promise<string> {
       const f = new FormData();
@@ -203,14 +213,14 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     /** Whether it could be a strike. before: what was said just before it. youth: somebody else there may be under 18 (lib/shield.ts). */
     referee: (said: Heard, before: Heard[], youth = false) => (youth && spent('guard-youth', 1), small<Ruling>({ rules: sieve(there()), content: asked(said, before, undefined, false, youth), schema: RULING, what: 'ruling' })),
-    /** Whether it is one: the large one has the last word. again: the same recording, written down once more. If the large one does not answer the small one has to do. */
+    /** Whether it is one: the large one has the last word, and says whether it is one of the worst. again: the same recording, written down once more. If the large one does not answer the small one has to do, which is not sure enough for a day. */
     appeal(said: Heard, again: string, before: Heard[], hunted = false, youth = false) {
-      const f = { rules: appeal(there()), content: asked(said, before, again, hunted, youth), schema: RULING, what: 'appeal' };
-      return large<Ruling>(f).catch(() => small<Ruling>(f));
+      const f = { rules: appeal(there()), content: asked(said, before, again, hunted, youth), schema: JUDGED, what: 'appeal' };
+      return large<Judged>(f).catch(async (): Promise<Judged> => ({ ...(await small<Judged>(f)), worst: false }));
     },
     /** For the counts: the large one has let pass what looked bad. Would it have been a strike if the second writing had said the same as the first? missed: it would, so it passed because of what the second one heard. Nobody gets a strike for it and no words are kept. */
     async doubted(said: Heard, before: Heard[], hunted = false, youth = false) {
-      const { verdict } = await large<Ruling>({ rules: appeal(there()), content: asked(said, before, said.text, hunted, youth), schema: RULING, what: 'doubted' });
+      const { verdict } = await large<Judged>({ rules: appeal(there()), content: asked(said, before, said.text, hunted, youth), schema: JUDGED, what: 'doubted' });
       spent(`again:${verdict === 'none' ? 'none' : 'missed'}`, 1);
     },
     /** In which of their last lines somebody insults another driver: the large one only. talk, again: see `talked`. */
@@ -236,11 +246,11 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     swaps: (talk: Parameters<typeof talked>[0], again: string) => (spent('guard-swap', 1), large<{ friendly: boolean; why: string }>({ rules: swaps(there()), content: talked(talk, again), schema: SWAPS, what: 'swap' })),
     /** Whether several go for one: whom, and in which of these lines. */
     pack: (talk: Heard[]) => (spent('guard-pack', 1), large<{ target: number; lines: number[]; why: string }>({ rules: pack(there()), content: numbered(talk), schema: PACKED, what: 'pack' })),
-    /** Which of their last lines are songs or chatter, if somebody keeps at it on the first channel while there is a second one. The small one looks first: if it finds less than half of them there is nothing to say, and nobody comes to harm if that is wrong. */
-    async idle(talk: Parameters<typeof talked>[0]): Promise<{ lines: number[] }> {
-      const f = { rules: idle(there()), content: talked(talk), schema: IDLE, what: 'idle' };
+    /** Which of their last lines are songs or chatter, and which of those are songs, if somebody keeps at it on the first channel while there is a second one. The small one looks first: if it finds less than half of them there is nothing to say, and nobody comes to harm if that is wrong. */
+    async idle(talk: Parameters<typeof talked>[0]): Promise<{ lines: number[]; songs: number[] }> {
+      const f = { rules: idle(there()), content: talked(talk), schema: SONGS, what: 'idle' };
       spent('air-idle', 1);
-      return (await small<{ lines: number[] }>(f)).lines.length * 2 >= talk.filter((h) => h.mine).length ? large(f) : { lines: [] };
+      return (await small<{ lines: number[] }>(f)).lines.length * 2 >= talk.filter((h) => h.mine).length ? large(f) : { lines: [], songs: [] };
     },
     /** Which of these lines are the chatter of a few drivers among themselves. The small one says no nearly every time, for a twentieth of a cent. */
     async company(talk: Heard[]): Promise<{ lines: number[] }> {

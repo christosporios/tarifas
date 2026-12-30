@@ -34,3 +34,26 @@ test('parking is as before, and the handbrake still lets the tail go', () => {
   const c = bend(50, 1, 0, { hand: true });
   assert.ok(c.drift > 0.9 && Math.abs(c.side) > 2, `${c.drift.toFixed(2)}, ${c.side.toFixed(1)} m/s`);
 });
+
+/** How far the cab has turned, in degrees, once a key was pressed for so long at one speed and let go. */
+function tap(soft, secs, kmh = 40, by = 'keys', steer = 1) {
+  const c = new Car(FLAT, null);
+  c.place(0, 0, 0);
+  for (let t = 0; t < 150; t++) (c.v = kmh / 3.6), c.update(1 / 60, { gas: 0, brake: 0, steer: t / 60 < secs ? steer : 0, by, soft }, 0, []);
+  return c.h * 57.3;
+}
+test('whoever wants it softer turns less with the same press, and as tightly as ever if they keep on', () => {
+  for (const kmh of [20, 40, 60]) for (const secs of [0.1, 0.2, 0.4]) {
+    const [now, soft, softest] = [0, 1, 2].map((n) => tap(n, secs, kmh));
+    assert.ok(soft < now * 0.85 && softest < soft * 0.85 && softest > 0.2, `${kmh} km/h, ${secs} s: ${[now, soft, softest].map((d) => d.toFixed(1))}`);
+  }
+  for (const by of ['thumb', 'wheel']) {
+    const [now, soft, softest] = [0, 1, 2].map((n) => tap(n, 0.5, 40, by, 0.4));
+    assert.ok(soft < now * 0.8 && softest < soft * 0.8 && softest > 0.2, `${by}: ${[now, soft, softest].map((d) => d.toFixed(1))}`);
+    assert.equal(tap(2, 0.5, 40, by, -0.4), -softest, 'and the same to the left');
+  }
+  for (const by of ['keys', 'thumb', 'wheel']) for (const kmh of [10, 50, 90]) assert.ok(Math.abs(bend(kmh, 1, 0, { by, soft: 2 }).steer - bend(kmh, 1, 0, { by }).steer) < 0.012, `${by}, ${kmh} km/h: all the way is as far`);
+});
+test('nobody who has chosen nothing drives another cab than before', () => {
+  for (const by of ['keys', 'thumb', 'wheel']) assert.equal(tap(0, 0.4, 40, by, 0.7), tap(undefined, 0.4, 40, by, 0.7));
+});

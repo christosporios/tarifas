@@ -68,6 +68,11 @@ test('a passenger who has had enough still gets out when the page was loaded aga
   assert.deepEqual([more.f.state, more.f.ride, more.ends, more.f.money, more.f.stars, more.said, more.toasts], ['leaving', null, ['left'], 10, [1], [ENOUGH[0][0]], [UNPAID]]);
   assert.equal(more.notes.at(-1), 'had enough');
 });
+test('one who is no longer in the game is not there either when the page is opened again', () => {
+  const p = ride(), kept = JSON.parse(JSON.stringify(Last.prototype.ride(p.f.ride)));
+  kept.p.guest = 'frapes', assert.ok(revive(structuredClone(kept), p.f.g.nav));
+  kept.p.guest = 'whoever advertised last month', assert.equal(revive(kept, p.f.g.nav), null);
+});
 test('anybody else rides on', () => {
   const more = again(ride());
   more.go(3, 10), more.go(3);

@@ -199,6 +199,29 @@ test('no car comes into being in a closed street, also not in the strip that is 
   Math.random = chance;
   assert.ok(ahead > 1000 && born > 5000, `${ahead} lanes, ${born} cars: it does not test anything`);
 });
+test('when a street closes the city does not look up the streets of all drivers at once, and until it has nobody comes into being in there', { timeout: 120_000 }, () => {
+  seeded(5);
+  const o = all.find((o) => o.kind === 'march'), flow = new Flow(nav, USUAL);
+  nav.shut.set(o.shut - 60_000);
+  const drivers = Array.from({ length: 100 }, (_, k) => { const at = nav.nearest(o.mid.x + 280 * Math.cos(k / 16), o.mid.z + 280 * Math.sin(k / 16), 200, (e) => e.main); return { x: at.x, z: at.z, h: 0, v: 0 }; });
+  const looked = () => { const was = drivers.map((p) => p.streets); flow.time += 0.1, flow.fill(drivers, 13); return drivers.filter((p, k) => p.streets !== was[k]).length; };
+  (flow.thrift = true), (flow.time = 1000);
+  assert.equal(looked(), 100); // whoever is new is not made to wait
+  nav.shut.set((o.set + o.open) / 2);
+  let steps = 0, born = 0;
+  flow.clear();
+  for (let left = 100; left > 0; steps++) {
+    const n = looked();
+    assert.ok(n > 0 && n <= 5, `${n} in one step`);
+    left -= n, (born += flow.cars.length);
+    assert.ok(!flow.cars.some((c) => o.edges.has(c.route[c.i].e)), 'a car among the people');
+    flow.clear(); // for the next step to have cars to make as well
+    for (const p of drivers) p.due = 0;
+  }
+  assert.equal(steps, 20);
+  assert.ok(born > 1000, `${born} cars: it does not test anything`);
+  Math.random = chance;
+});
 test('a street that is closed stays closed when one city hands over to the next, and opens again', { timeout: 120_000 }, () => {
   seeded(11);
   const o = all.find((o) => o.kind === 'march' && o.n === 3), json = (v) => JSON.parse(JSON.stringify(v)), at = o.shut + 30_000;

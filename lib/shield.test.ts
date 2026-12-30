@@ -14,6 +14,11 @@ test('a number is an answer when somebody else has just asked for it', () => {
     assert.ok(childish(a, T, after(q)), `${q} ${a}`);
   assert.deepEqual([childish('13', T, []), childish('13', T, after('Πόσο χρονών είσαι;', 60)), childish('13', T, after('Πόσο χρονών είσαι;', 5, true)), childish('Πού είναι το 13;', T, after('Ποιος πάει Κηφισιά;')), childish('35', T, after('Πόσο χρονών είσαι;')), childish('Το 13 να πάει από την άλλη μεριά καλύτερα', T, after('Πόσο χρονών είσαι;'))], [false, false, false, false, false, false]);
 });
+test('a class that only primary school has is an answer when somebody else has just asked for it', () => {
+  for (const q of ['Πες απλά τι τάξη πας', 'Ποια τάξη είσαι;', 'Πόσων χρονών είσαι ρε;']) for (const a of ['πάω 5η', 'Κάτσε να σκεφτώ λίγο αν θα το πω. Λοιπόν, πάω πέμπτη.', 'Έκτη.', 'τετάρτη ρε'])
+    assert.ok(childish(a, T, after(q, 45)), `${q} ${a}`);
+  assert.deepEqual([childish('Πάω Πέμπτη', T, []), childish('Πάω πέμπτη', T, after('Τι τάξη πας;', 90)), childish('Πάω πέμπτη', T, after('Τι τάξη πας;', 5, true)), childish('Πάω δευτέρα', T, after('Τι τάξη πας;')), childish('15ης Μαρτίου έχει κίνηση', T, after('Τι τάξη πας;')), childish('Πάω πέμπτη', T, after('Πού πας;'))], [false, false, false, false, false, false]);
+});
 test('somebody may have spoken for Golden Dawn, Kasidiaris or the Nazis, also when the slogan was written down as something else', () => {
   for (const t of ['Αίμα, τιμή, Χρυσή Αυγή!', 'Αίμα και τιμή', 'Ε μα τιμή;', 'Έμα, τιμή.', 'έμα τη μη', 'Ρε μα τιμή ρε', 'της Χρυσής Αυγής', 'Χρυσαυγίτες', 'Ο Κασιδιάρης', 'στον κασιδιάρη', 'Χάιλ!', 'Ζικ χάι', 'Heil Hitler', 'τον Χίτλερ', 'νεοναζί είναι', 'του ναζισμού', 'ο φύρερ', 'μια σβάστικα', 'τα Ες Ες', 'στο Άουσβιτς', 'τους Εβραίους'])
     assert.ok(extremist(t, T, []), t);

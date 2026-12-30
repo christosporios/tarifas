@@ -12,3 +12,4 @@ deploy
 public/packed
 public/pieces
 public/*/pieces
+public/maps.json

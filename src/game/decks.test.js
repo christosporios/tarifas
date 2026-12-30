@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Car } from '../cab/drive.js';
-import { apart, fromBits, liftAt, onLevel, onStreet, ROOM, toBits } from './decks.js';
+import { apart, Decks, fromBits, liftAt, onLevel, onStreet, ROOM, toBits } from './decks.js';
 import { Flow } from './flow.js';
 import { Nav } from './nav.js';
 import { both } from './sheets.js';
@@ -40,6 +40,23 @@ test('roads that cross on two levels are far enough apart, and no ramp has a ste
 test('what the city says about the level is enough to know the road by', () => {
   for (let up = -5.2; up < 10.5; up += 0.1) assert.ok(Math.abs(fromBits(toBits(up)) - up) <= 0.61, `${up} m comes out as ${fromBits(toBits(up))}`);
   assert.equal(toBits(0), 0);
+});
+test('higher than the wire can say, a car is still on its bridge and not hidden under it', () => {
+  // the bridge to Αντίρριο: up from the shore, 40 m over the sea, and down again
+  const e = { pts: [[0, 0], [2000, 0]], cum: [0, 2000], len: 2000, hw: 5, main: true, up: Array.from({ length: 201 }, (_, k) => 44 * (1 - Math.abs(k / 100 - 1) ** 2)) }, decks = new Decks({});
+  decks.add(e);
+  const o = { x: 0, z: 0, h: 0 };
+  for (let x = 0; x <= 2000; x += 8) (o.x = x), assert.ok(Math.abs(decks.follow(o, fromBits(toBits(liftAt(e, x)))) - liftAt(e, x)) < 0.6, `${o.deck} m at ${x}`);
+  for (let x = 50; x < 2000; x += 50) { const late = { x, z: 0, h: 0 }; assert.ok(Math.abs(decks.follow(late, fromBits(toBits(liftAt(e, x)))) - liftAt(e, x)) < 0.7, `${late.deck} m at ${x} for one who has just come into sight`); }
+});
+
+test('deeper than the wire can say, a car is still in its tunnel and not in the rock over it', () => {
+  // as Σήραγγα Αγίας Βαρβάρας in Patra: down under the hill, 38 m at the most, and up again
+  const e = { pts: [[0, 0], [680, 0]], cum: [0, 680], len: 680, hw: 5, main: true, up: Array.from({ length: 69 }, (_, k) => -38 * (1 - Math.abs(k / 34 - 1) ** 2)) }, decks = new Decks({});
+  decks.add(e);
+  const o = { x: 0, z: 0, h: 0 };
+  for (let x = 0; x <= 680; x += 1) (o.x = x), assert.ok(Math.abs(decks.follow(o, fromBits(toBits(liftAt(e, x)))) - liftAt(e, x)) < 0.6, `${o.deck} m at ${x}`);
+  for (let x = 20; x < 680; x += 20) { const late = { x, z: 0, h: 0 }; assert.ok(Math.abs(decks.follow(late, fromBits(toBits(liftAt(e, x)))) - liftAt(e, x)) < 0.7, `${late.deck} m at ${x} for one who has just come into sight`); }
 });
 
 /** Drives a cab along a street by its middle line, 40 metres to either side of a place on it, and says how high the road was there. */

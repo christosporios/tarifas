@@ -56,3 +56,10 @@ test('a friend is called what they call them, also if they have only just writte
   mates.hear(says([['x', 45, 0, 'Νίκος'], ['y', 7, 0]])), mates.hear(says([['x', 45, 0, 'Νίκος Π.'], ['y', 7, 0]]));
   assert.deepEqual(wait(60), ['Οδηγούν τώρα 2 φίλοι σας: ταξί 7 και Νίκος Π. (ταξί 45).']);
 });
+test('what we call a friend goes with the number that they drive with now, and with them', () => {
+  const { mates } = open();
+  mates.hear(says([['x', 45, 0, 'Νίκος'], ['y', 7, 0]]));
+  assert.deepEqual([...mates.names], [[45, 'Νίκος']]);
+  mates.hear(says([['x', 12, 0, 'Νίκος']])), assert.deepEqual([...mates.names], [[12, 'Νίκος']]);
+  mates.begin(), assert.equal(mates.names.size, 0);
+});

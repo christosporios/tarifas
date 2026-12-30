@@ -5,6 +5,7 @@
 import { CHUNK, pointInRing, rnd, X0, Z0 } from '../../tools/geo.mjs';
 import { layer, put } from './grounds.js';
 import { type } from './letters.js';
+import { over } from './slopes.js';
 import { taken } from './works.js';
 import { GROUND } from '#ground';
 
@@ -78,14 +79,15 @@ export function tend(c, i, j, fine) {
     if (kind === ORANGE || kind === MULBERRY || kind === PLANE) T[k + 2] = r < 0.9 ? PINE : CYPRESS;
     if (T[k + 2] === PINE) T[k + 3] = Math.round((1.15 + 0.6 * rnd(T[k], T[k + 1], 42)) * 100); // they are old, and taller than the houses opposite were once
   }
-  // what has seeded itself behind the wall
+  // what has seeded itself behind the wall. The outline of a grove may reach into the street beside it
+  const street = over(c, ['asphalt', 'walk']);
   for (const [a, b, kind, seed] of own.lines) {
     if (kind !== GROVE) continue;
     const l = hyp(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], side = inside(m[0] - d[1] * 1.5, m[1] + d[0] * 1.5) ? 1 : -1;
     const n = fine ? 3 : 1;
     for (let q = 0; q < n; q++) {
       const r = rnd(a[0] * 10, a[1] * 10, q + 50), t = ((q + 0.2 + 0.6 * r) / n) * l, o = (0.9 + 1.6 * rnd(a[0] * 10, a[1] * 10, q + 60)) * side, x = a[0] + d[0] * t - d[1] * o, z = a[1] + d[1] * t + d[0] * o;
-      if (r < 0.3 || !inside(x, z) || x < ox || x >= ox + CHUNK || z < oz || z >= oz + CHUNK) continue;
+      if (r < 0.3 || !inside(x, z) || x < ox || x >= ox + CHUNK || z < oz || z >= oz + CHUNK || street((x - ox) / Q, (z - oz) / Q)) continue;
       T.push(Math.round((x - ox) / Q), Math.round((z - oz) / Q), BUSH, Math.round((0.8 + 0.9 * rnd(a[0] * 10, a[1] * 10, q + 70)) * 100));
     }
   }

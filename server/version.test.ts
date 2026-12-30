@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { test } from 'node:test';
+import { cityVersion, of, streetFiles } from '../tools/mapver.mjs';
 
 /** Every file of ours that a file needs, and all that those need. */
 function needs(file: string, all = new Set<string>(), web = false) {
@@ -51,4 +52,18 @@ test('the web is in no city, and nothing that it is made of asks for one', () =>
   const files = ['app', 'lib'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f)).map((f) => join(dir, f)));
   assert.ok(files.length > 50);
   assert.deepEqual(files.filter((f) => needs(f, new Set(), true).has('src/here/web.js')), []);
+});
+
+test('the streets that a city server says it has are of the files that decide whether it starts anew', () => {
+  const script = readFileSync('deploy/up.sh', 'utf8'), [, athens] = /made athens ([^)]+)\)/.exec(script)!, [, town] = /made "\$id" ([^)]+)\)/.exec(script)!;
+  const spreads = (s: string) => spread(s).flatMap(spread).map((f) => f.replace('public/', '')).sort();
+  assert.deepEqual(streetFiles('athens').sort(), spreads(athens));
+  assert.deepEqual(streetFiles('patra').sort(), spreads(town.replace('"$id"', 'patra')));
+});
+
+test('the hash of a map is the same in whatever order its files come', () => {
+  const a: [string, string][] = [['map/c/10_2.bin', of('x')], ['map/c/1_2.bin', of('y')], ['map/B.json', of('z')]];
+  assert.equal(cityVersion(a), cityVersion([...a].reverse()));
+  assert.notEqual(cityVersion(a), cityVersion([['map/c/10_2.bin', of('y')], ['map/c/1_2.bin', of('x')], a[2]]));
+  assert.equal(of('a'), 'ca978112ca1bbdcafac231b39a23dc4d'); // the apps have the same function
 });

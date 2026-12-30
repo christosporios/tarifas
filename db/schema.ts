@@ -264,6 +264,18 @@ export const updates = pgTable('updates', {
   updatedAt: now('updated_at'),
 }, (t) => [index('updates_at').on(t.at)]);
 
+/** What an admin has said about the newest version of each of our own apps: one row for each time, and the last one of an app counts. See lib/releases.ts. */
+export const releases = pgTable('releases', {
+  id: serial().primaryKey(),
+  app: text({ enum: ['mac', 'windows', 'linux', 'android', 'ios'] }).notNull(),
+  version: text().notNull(),
+  url: text().notNull(), // of the file, or of its page in a store
+  news: text().notNull().default(''),
+  lowest: text(), // an older one than this does not play any more. Null: all of them do
+  unchecked: boolean().notNull().default(false), // Apple has not looked at this file, so a Mac opens it only by a way round, which /app then explains
+  at: now('at'),
+});
+
 /** Who likes which of those. */
 export const likes = pgTable('likes', {
   updateId: text('update_id').notNull().references(() => updates.id, { onDelete: 'cascade' }),
@@ -278,6 +290,19 @@ export const trials = pgTable('trials', {
   arm: text().$type<'on' | 'off'>().notNull(),
   at: now('at'),
 }, (t) => [primaryKey({ columns: [t.name, t.playerId] }), index('trials_at').on(t.name, t.at), index('trials_player').on(t.playerId)]);
+
+/** Something that a passenger is to bring up. at: on which ride of theirs at the earliest, as `rides` counts them. told, ride: on which they had the chance. tries: in how many answers. */
+export type Beat = { at: number; who: string; what: string; city: string; told?: number; ride?: string; tries?: number };
+/** The story that goes on between the rides of one player (lib/story.ts): only what they made up, never anything about them. */
+export const stories = pgTable('stories', {
+  playerId: uuid('player_id').primaryKey().references(() => players.id, { onDelete: 'cascade' }),
+  notebook: text().notNull().default(''), // what the storyteller has written down for itself
+  beats: jsonb().$type<Beat[]>().notNull().default([]),
+  rides: integer().notNull().default(0), // since it began
+  readTo: timestamp('read_to', { withTimezone: true }), // when the last ride began that it has read
+  busy: timestamp({ withTimezone: true }), // it reads, since then
+  at: now('at'), // their last ride
+}, (t) => [index('stories_at').on(t.at)]);
 
 /** Counts by day: what the conversations used, for the limits, and how often the page was opened. */
 export const usage = pgTable('usage', {
@@ -304,6 +329,14 @@ export const waits = pgTable('waits', {
   city: city(),
 });
 
+/** Every map that has been online (tools/mapver.mjs), written by tools/db.mjs. n is for people to talk about: programs compare the hash. If an old map comes back, it is the old number again. */
+export const maps = pgTable('maps', {
+  city: text().notNull(),
+  hash: text().notNull(),
+  n: integer().notNull(),
+  createdAt: now('created_at'),
+}, (t) => [primaryKey({ columns: [t.city, t.hash] })]);
+
 /** How many were in the city, minute by minute: the city server notes it (server/past.ts), /admin draws it (lib/crowd.ts). */
 export const crowd = pgTable('crowd', {
   at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
@@ -318,8 +351,8 @@ export const afar = pgTable('afar', {
   far: smallint().array().notNull(),
 });
 
-/** A long moment in which the city stood still. All in milliseconds, but at (the clock when it was over) and open (how many seconds it had been the city by then). work: it had a processor. clearing: of that, about how long Node took to clear up its memory. queue: it was ready, but the processors had something else to do. What is left it waited for something, like the disk. Without work and queue the machine does not say. */
-export type Stood = { at: number; ms: number; open: number; work?: number; queue?: number; clearing: number };
+/** A long moment in which the city stood still. All in milliseconds, but at (the clock when it was over) and open (how many seconds it had been the city by then). work: it had a processor. clearing: of that, about how long Node took to clear up its memory. queue: it was ready, but the processors had something else to do. What is left it waited for something, like the disk. Without work and queue the machine does not say. what: the parts of the server that took the longest just then (server/parts.ts), threads being how long it waited for those of the traffic. */
+export type Stood = { at: number; ms: number; open: number; work?: number; queue?: number; clearing: number; what?: Record<string, number> };
 /** How the machine was doing, minute by minute, in megabytes: the city server notes it, get_server tells it (lib/box.ts). */
 export const box = pgTable('box', {
   at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
@@ -364,6 +397,41 @@ export const towns = pgTable('towns', {
   pace: real(),
 }, (t) => [primaryKey({ columns: [t.town, t.at] })]);
 
+/** Everything of one advertiser together: posters, radio adverts and passengers of theirs, from one moment to another. See lib/packs.ts. */
+export const packs = pgTable('packs', {
+  id: text().primaryKey(),
+  name: text().notNull(), // as drivers see it beside a passenger of theirs, and the advertiser over their numbers
+  link: text().notNull().default(''), // what a passenger of theirs opens. A radio advert has one of its own
+  small: text().notNull().default(''), // small print beside that, such as a warning that the law asks for
+  adults: boolean().notNull().default(false), // their passengers come only to who has said that they are 18
+  on: boolean('running').notNull().default(false),
+  starts: timestamp({ withTimezone: true }), // null: as soon as it is on
+  ends: timestamp({ withTimezone: true }), // null: until it is switched off
+  share: integer(), // percentage of the shelters, for all their posters together. Without one they take turns with the others
+  key: text().notNull(), // the end of the address where the advertiser sees their numbers. Another one, and the address of before is dead
+  shared: boolean().notNull().default(true), // whether that page opens
+  createdAt: now('created_at'),
+  updatedAt: now('updated_at'),
+}, (t) => [uniqueIndex('packs_key').on(t.key)]);
+
+/** Which passengers of those with a `sponsor` in src/game/guests.js belong to which: each to one at the most. */
+export const packGuests = pgTable('pack_guests', {
+  guest: text().primaryKey(),
+  packId: text('pack_id').notNull().references(() => packs.id, { onDelete: 'cascade' }),
+}, (t) => [index('pack_guests_pack').on(t.packId)]);
+
+/** Who has had one of these in their cab. Each player once in a package, however often the page is opened anew on the way. */
+export const meetings = pgTable('meetings', {
+  ride: uuid().notNull(), // the last part of that ride: a page that is opened anew gives it another name. No reference: a story that an admin deletes takes its ride along, and it was a meeting all the same
+  packId: text('pack_id').notNull().references(() => packs.id, { onDelete: 'cascade' }),
+  guest: text().notNull(),
+  playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+  city: city(),
+  at: now('at'),
+  done: boolean().notNull().default(false), // they were driven to where they wanted to go
+  opened: integer().notNull().default(0), // how often the driver opened the link
+}, (t) => [primaryKey({ columns: [t.packId, t.guest, t.playerId] }), index('meetings_ride').on(t.ride), index('meetings_player').on(t.playerId)]);
+
 /** Adverts in the bus shelters. The game's own are here only once somebody has switched them: they have no picture and no hash. See lib/ads.ts. */
 export const ads = pgTable('ads', {
   id: text().primaryKey(),
@@ -373,6 +441,7 @@ export const ads = pgTable('ads', {
   type: text(), // image/jpeg and so on
   hash: text(), // of the picture: its address changes with it
   picture: bytes(),
+  packId: text('pack_id').references(() => packs.id, { onDelete: 'set null' }), // hangs only while that runs, and has its part of what that has
   createdAt: now('created_at'),
   updatedAt: now('updated_at'),
 }, (t) => [index('ads_hash').on(t.hash)]);
@@ -388,6 +457,7 @@ export const radioAds = pgTable('radio_ads', {
   hash: text().notNull(), // of the recording: its address changes with it
   sound: bytes().notNull(),
   city: text('only_in'), // only heard there. Null: in every city. Not called `city` as in `airings`: the version before joins the two and asks for `city`, without saying whose
+  packId: text('pack_id').references(() => packs.id, { onDelete: 'set null' }), // plays only while that runs, and takes turns with the others of it
   createdAt: now('created_at'),
   updatedAt: now('updated_at'),
 }, (t) => [index('radio_ads_hash').on(t.hash)]);
@@ -399,7 +469,8 @@ export const airings = pgTable('airings', {
   city: city(), // each has breaks of its own
   byHand: boolean('by_hand').notNull().default(false),
   radios: integer().notNull(), // how many were on
-}, (t) => [index('airings_ad').on(t.adId)]);
+  packId: text('pack_id').references(() => packs.id, { onDelete: 'set null' }), // for which package: an advert may be in another one tomorrow, and what was counted stays with the one that it was for
+}, (t) => [index('airings_ad').on(t.adId), index('airings_pack').on(t.packId)]);
 
 /** And everybody who heard it from beginning to end. */
 export const hearings = pgTable('hearings', {
@@ -430,10 +501,19 @@ export const talks = pgTable('talks', {
   back: timestamp({ withTimezone: true }), // of a strike that took them off the air: until when. Whoever gets another one right after that is off it for longer. null: it did not, or it was before 27 Dec 2026
   carried: text().array().notNull().default([]), // of a strike: the passes that have gone to another browser since then, by their ids. It counts there as well: see follow() in lib/strikes.ts
   trouble: text(), // why it was not written down, or not checked
+  doubt: real(), // of a line that nobody could check: how much Jev alone took it for an attack, contempt or filth, from 0 to 1. null: it was checked, or not even Jev has said
   role: real(), // how much it sounds like a real cabbie, from 0 to 1: see lib/thanks.ts. null: nobody asked
   thanks: text({ enum: ['sent', 'soon', 'most', 'told'] }), // what came of it. null: it did not sound like one
   amiss: boolean().notNull().default(false), // an admin says that this was wrong
 }, (t) => [index('talks_at').on(t.at), index('talks_player').on(t.playerId, t.at)]);
+/** The accounts from which the AI is paid, once one of them was empty: see lib/spent.ts. */
+export const spent = pgTable('spent', {
+  account: text({ enum: ['claude', 'jev'] }).primaryKey(),
+  since: timestamp({ withTimezone: true }).notNull(), // of the first refusal
+  last: timestamp({ withTimezone: true }).notNull(),
+  told: timestamp({ withTimezone: true }), // when an admin was written to about it
+  over: timestamp({ withTimezone: true }), // null: it is still empty
+});
 /** How such a line sounded, while an admin has it recorded (lib/tapes.ts, which also deletes it after 48 hours). It goes with its line, and with the player. Only of drivers who have agreed to it. */
 export const tapes = pgTable('tapes', {
   talkId: uuid('talk_id').primaryKey().references(() => talks.id, { onDelete: 'cascade' }),
@@ -520,7 +600,20 @@ export const saves = pgTable('saves', {
   savedAt: now('saved_at'),
 }, (t) => [index('saves_v').on(t.v)]);
 
-/** The same on its way from one browser to another: a code, and once somebody has typed it in there, what came of it. See lib/moves.ts. Not tied to `players`: one of these numbers may be gone. */
+/** Who went on driving into others, and what came of it: see lib/rams.ts. Not tied to `players`, like `addresses`. They are deleted after 30 days. */
+export const rammings = pgTable('rammings', {
+  id: uuid().primaryKey().defaultRandom(),
+  city: text().notNull(),
+  playerId: uuid('player_id').notNull(),
+  licence: integer().notNull(), // their cab
+  at: now('at'),
+  kind: text({ enum: ['same', 'many'] }).notNull(), // into one cab, or into several
+  hits: jsonb().$type<{ at: number; licence: number; why: string; force: number }[]>().notNull(), // the crashes that it was for. licence: of the other cab. Whose that was is not kept
+  until: timestamp({ withTimezone: true }), // when they get a cab again. null: it was only being watched
+  counts: boolean().notNull().default(true), // false: only watched, or an admin has taken it back
+}, (t) => [index('rammings_player').on(t.playerId, t.at), index('rammings_at').on(t.at)]);
+
+/** What `saves` keeps, on its way from one browser to another: a code, and once somebody has typed it in there, what came of it. See lib/moves.ts. Not tied to `players`: one of these numbers may be gone. */
 export const moves = pgTable('moves', {
   id: uuid().primaryKey().defaultRandom(),
   hash: text().notNull().unique(), // of the code, which nobody can read back

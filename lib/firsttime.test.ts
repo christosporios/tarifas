@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { ENDED, FIRST } = await import('./trials'), { db } = await import('./db'), { firsts, hostedTalk, tried } = await import('./firsttime'), { count } = await import('./guard');
+const { ENDED, FIRST } = await import('./trials'), { db } = await import('./db'), { firsts, hostedTalk, ready, tried } = await import('./firsttime'), { count } = await import('./guard');
 let n = 0;
 type How = { ago: number; arm?: 'on' | 'off'; touch?: boolean; rides?: ('paid' | 'left' | 'riding')[]; late?: boolean; spoke?: string; next?: boolean; bought?: 'soon' | 'later' | 'back'; lines?: string[]; before?: number; drove?: number };
 /** Somebody who came so many hours ago. late: their second ride only after a day. next: drove the day after too. before: they had come, without being drawn, so many hours before that. */
@@ -95,4 +95,11 @@ test('the trial that ended keeps its numbers when another begins from nothing', 
   assert.deepEqual({ ...is, per: was.per }, was, 'and whoever is in the new one is not in the old');
   assert.ok(is.until > is.since);
   assert.equal((await tried())!.drawn, 1);
+});
+test('when there will be enough: by its own last day, or else as fast as the one before', () => {
+  const of = (on: number, off: number) => ({ compared: [{ on: { n: 0, of: on }, off: { n: 0, of: off } }] }) as unknown as Pick<NonNullable<Awaited<ReturnType<typeof tried>>>, 'compared'>, H = 3600_000, ended = { since: 0, until: 24 * H, ...of(2000, 1600) };
+  assert.equal(ready({ per: 1600, pace: null, ...of(0, 0) }, ended, 0), 26 * H, 'a day, and two hours before anybody counts');
+  assert.equal(ready({ per: 1600, pace: null, ...of(900, 800) }, ended, 0), 12 * H);
+  assert.equal(ready({ per: 1600, pace: 400, ...of(900, 800) }, ended, 0), 48 * H);
+  assert.deepEqual([ready({ per: 1600, pace: null, ...of(5, 5) }, null, 0), ready({ per: 1600, pace: 0, ...of(5, 5) }, ended, 0)], [null, null]);
 });

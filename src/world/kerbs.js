@@ -10,6 +10,7 @@ const END = 7.6; // metres to the next parked car: if there is none, this one is
 export const WIDE = 1.44; // metres from one bin to the next
 const OUT = 0.6; // metres from the kerb to their middle: no further out than the car that they stand in for
 const ISLAND = 8; // metres: no pavement with houses is so narrow that the next road begins there
+const ROUND = 13; // metres round a parked car within which `settle` looks at the stones: more than `island` needs
 const TIDY = 24; // metres from a set within which nobody needs the smaller ones up on the pavement
 export const GIRTH = 0.95; // as `girth` in chunk.worker.js: how much of the road one takes for whoever drives
 
@@ -57,9 +58,9 @@ export function settle(c, shut = NONE, known = null) {
   for (let k = 0; k < S.length; k += 4) {
     const x = S[k] * Q, z = S[k + 1] * Q, h = S[k + 2] / 1000, cs = Math.cos(h), sn = Math.sin(h);
     if (S[k + 3] >= PARKED || shut.some(([, , ...l]) => off(c.ox + x, c.oz + z, ...l) < 28)) continue;
-    const at = nearest(all, x, z, 1.6);
-    if (!at || at[2] < 0 || Math.abs(at[0].dx * sn - at[0].dz * cs) > 0.12 || !straight(all, at)) continue; // it is not at a straight kerb
-    if (island(all, at[0], at[1])) continue;
+    const near = all.filter((s) => Math.abs(x - s.ax - s.dx * s.l * 0.5) < s.l * 0.5 + ROUND && Math.abs(z - s.az - s.dz * s.l * 0.5) < s.l * 0.5 + ROUND), at = nearest(near, x, z, 1.6);
+    if (!at || at[2] < 0 || Math.abs(at[0].dx * sn - at[0].dz * cs) > 0.12 || !straight(near, at)) continue; // it is not at a straight kerb
+    if (island(near, at[0], at[1])) continue;
     let front = false, rear = false;
     for (let o = 0; o < S.length; o += 4) {
       const u = (S[o] * Q - x) * cs + (S[o + 1] * Q - z) * sn, v = (S[o + 1] * Q - z) * cs - (S[o] * Q - x) * sn;

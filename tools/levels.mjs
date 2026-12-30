@@ -1,13 +1,16 @@
 // The bridges and underpasses of the centre. The map was finished without them: its pieces have streets that cross in the plane where one of them really runs over the
 // other. This works out how high every street is (bridges.mjs, from what levels.json says), builds the bridges and the cuttings (decks.mjs) and puts them into those pieces (patch.mjs).
 // Run it again after `npm run map`:  node tools/levels.mjs
+// After a change of `meets` in tools/cities:  node tools/levels.mjs --again 13_34 12_34    those pieces alone, and how high the streets are. The others stay as they are
 //   src/cities/<id>/lifts.js  how high the streets are, for the page and the city server
 //   public/levels/c/*.bin    the pieces that are different now. public/map stays as it is, or everybody who comes back would download all of it again
 import fs from 'node:fs';
 import { CITY } from '#here';
 import * as G from './geo.mjs';
 import { lift } from './bridges.mjs';
+import { PLACE } from './cities/index.mjs';
 import { readHeights } from './gentle.mjs';
+import { meets } from './meets.mjs';
 import { patcher, piecesOf, write } from './patch.mjs';
 import { onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
@@ -28,6 +31,7 @@ for (const [x, z, layer] of read('tools/levels.json')) {
 const tracks = [...graph.tram.lines.map((l) => pairs(l.pts, 100)), ...read('public/map/rail.json').tracks.map((t) => pairs(t, 10))];
 if (process.argv.includes('--again') && fs.existsSync(at(`src/cities/${CITY.id}/lifts.js`))) for (const [i, up] of (await import(`../src/cities/${CITY.id}/lifts.js`)).LIFTS) nav.edges[i].up = up.map((v) => v / 100); // only the pieces
 else for (const [e, up] of lift(nav.edges, { fixed: () => false, tracks, names: nav.names, log: console.log })) e.up = up;
+meets(nav, PLACE.meets);
 const lifted = nav.edges.filter((e) => e.up);
 const save = (pieces) => fs.writeFileSync(at(`src/cities/${CITY.id}/lifts.js`), `// Written by tools/levels.mjs. The streets of the centre that run over or under others: [which, cm above the ground at so many places evenly from one end to the other]
 export const LIFTS = ${JSON.stringify(lifted.map((e) => [e.i, e.up.map((v) => Math.round(v * 100))]))};
@@ -38,11 +42,11 @@ export const PIECES = '${pieces.join(' ')}';
 `);
 
 // ---- and the pieces they run through
-const only = process.argv.find((a) => /^\d+_\d+$/.test(a)), patch = patcher(nav, H), out = at('public/levels/c/'), done = [], all = {}, there = new Set(read('public/map/index.json').map(([i, j]) => `${i}_${j}`));
-if (!only) fs.rmSync(out, { recursive: true, force: true });
+const only = process.argv.filter((a) => /^\d+_\d+$/.test(a)), patch = patcher(nav, H), out = at('public/levels/c/'), done = [], all = {}, there = new Set(read('public/map/index.json').map(([i, j]) => `${i}_${j}`));
+if (!only.length) fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 let tris = 0;
-for (const name of only ? [only] : [...piecesOf(nav, lifted)].filter((p) => there.has(p)).sort()) {
+for (const name of only.length ? only : [...piecesOf(nav, lifted)].filter((p) => there.has(p)).sort()) {
   const r = patch(name, at(`public/map/c/${name}.bin`));
   if (!r) continue;
   write(new URL(`${name}.bin`, out), r.c);
@@ -50,4 +54,4 @@ for (const name of only ? [only] : [...piecesOf(nav, lifted)].filter((p) => ther
   for (const [k, n] of Object.entries(r.gone)) all[k] = (all[k] || 0) + n;
 }
 console.log(done.length, 'pieces,', tris, 'triangles of bridges and tunnels. Gone from the streets that left the ground:', Object.entries(all).map(([k, n]) => `${n} ${k}`).join(', '));
-if (!only) save(done);
+save(only.length ? (await import(`../src/cities/${CITY.id}/lifts.js`)).PIECES.split(' ') : done);

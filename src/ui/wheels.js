@@ -26,6 +26,7 @@ const KNOWN = {
   '046d:c299': { ...OLD, ...pedals(2, 5, 1) }, '046d:c29b': { ...OLD, ...pedals(2, 5, 1) }, '046d:c29a': { ...OLD, ...pedals(2, 5) }, // G25, G27, Driving Force GT: the last one a driver has shown us, the others are built alike
   ...Object.fromEntries(['b65e', 'b66e', 'b66f', 'b669', 'b677', 'b67f', 'b696'].map((id) => ['044f:' + id, { up: { button: 1 }, down: { button: 0 }, ...pedals(5, 1) }])), // Thrustmaster T500, T300, TX, T150, TMX, T248
   '2f24:010d': { ...USUAL, ...pedals(5, 2), ...Object.fromEntries(STICK.map((g, i) => [g, { button: 16 + i }])) }, // a «Wired Wheel», as a driver has shown us
+  '11ff:3245': { ...USUAL, ...pedals(2, 5, 6), ...Object.fromEntries(STICK.map((g, i) => [g, { button: 16 + i }])) }, // PXN V99 and V10, by the presets of other games (docs.librecorsa.org/porting/wheel-hardware). Until 29 Dec 2026 its name told us nothing, so it steered like the stick of a controller: nothing for the first 54°, and then all the more
   '044f:b66a': { up: { button: 5 }, down: { button: 4 }, ...pedals(4, 3) }, '044f:b668': { up: { button: 5 }, down: { button: 4 }, ...pedals(4, 3) }, // T80
 };
 
@@ -35,7 +36,7 @@ export function numbers(id) {
   return m ? `${m[1]}:${m[2]}`.toLowerCase() : '';
 }
 /** Whether it is something to steer with, and not a controller or one of those keyboards that say they are one. */
-export const steers = ({ id, mapping }) => mapping !== 'standard' && (numbers(id) in KNOWN || /wheel|racing|driving force|fanatec|thrustmaster|moza|simagic|cammus/i.test(id) || /^(0eb7|346e|3670|044f)/.test(numbers(id)));
+export const steers = ({ id, mapping }) => mapping !== 'standard' && (numbers(id) in KNOWN || /wheel|racing|driving force|fanatec|thrustmaster|moza|simagic|cammus|pxn.?v\d/i.test(id) || /^(0eb7|346e|3670|044f)/.test(numbers(id)));
 const SHORT = /^(044f:b66[8a]|046d:(c294|ca0[34])|2f24:010d)$/, PLAY = 0.01, QUICK = 1.5; // the T80 and the oldest ones go round by 200 to 270° and not by 900°, and of the last one we do not know
 /** How far the cab's wheel is turned, from -1 to 1. v: how far theirs is. It counts from the first degree, and has no soft middle: that one is for thumbs. On those that go round two and a half times nobody has to turn all of it: a corner is about 220°, in a real cab a little more. */
 export function wheeled({ id }, v = 0) {

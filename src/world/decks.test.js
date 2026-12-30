@@ -137,3 +137,13 @@ test('whoever drives beside a ramp does not get over its edge, to go on in the a
   }
   assert.ok(tried > 500, `${tried}`);
 });
+
+test('a street that crosses an underpass does not sag into it: it would be taken for a ramp, and the tunnel would have no roof there', () => {
+  const sags = new Set();
+  for (const e of nav.edges) if (e.up && e.cls < 6) for (let s = 0; s <= e.len; s += 2) {
+    const u = liftAt(e, s), [x, z] = nav.at(e, s);
+    if (u > -0.06 || u < -2.4) continue;
+    for (const { e: f } of nav.hash.query(x - 1, z - 1, x + 1, z + 1)) if (f !== e && f.up) { const [d, t] = onStreet(f, x, z); if (d < f.hw && liftAt(f, t) < u - 2.5) sags.add(`${nav.names[e.name]?.[0]} ${e.i} at ${Math.round(x)},${Math.round(z)}: \`meets\` in tools/cities`); }
+  }
+  assert.deepEqual([...sags], []);
+});

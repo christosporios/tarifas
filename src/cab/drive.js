@@ -24,6 +24,7 @@ const lockAt = (v) => 0.6 / (1 + v * v * 0.011);
 const OVER = 1.05; // times the grip that full lock asks for: just enough to hear the tyres. With more the cab turns no tighter and only runs wide
 const THUMB = 30; // how fast the wheel goes after a thumb, on the glass or on a stick: that one turns it little by little by itself, and with the weight that a key needs the cab would answer a tenth of a second later
 const SHORT = 0.35; // seconds: whoever turns the wheel for less than that has only corrected the way, and has it back at once. Or the shortest press of a key turns the cab by ten degrees
+const BENDS = [1, 1.5, 2], EASES = [1, 0.55, 0.35]; // how much less there is in the middle of a stick, a thumb's way or a steering wheel, and how much slower a key turns it, for each softness of game/steering.js
 export const { clamp } = THREE.MathUtils;
 const { smoothstep } = THREE.MathUtils;
 /** What a cab can do: how hard it pulls, how much the air holds it back, how it brakes and holds the road, where it stops pulling (metres a second), how fast its engine turns and how loud it is.
@@ -45,6 +46,10 @@ const DRY = 0.95, WET = 0.34; // how well the tyres hold on to a dry road, and h
 const ASIDE = [3, 9], STEEPLY = [0.08, 0.2]; // metres from the nearest kerb, and how steep the ground is, whichever way it falls: from the first number on it begins to give way, and from the second all of it does. So a pavement, a petrol station and a flat park stay as they are
 const BITES = 1.9, SINKS = 0.16; // m/s²: the hardest the wheels push up such a slope, just enough for one of 20 %, and what the ground takes for every metre a second on the way up. Nothing of it on the way down,
 const DIGS = 0.35; // but for whoever slides back with the gas on: there the wheels dig in, and it stays a slow slide
+
+// The ballast of a railway, away from its crossings: the cab goes at the pace of a bicycle there, and one hears and feels every other sleeper.
+const DRAGS = 0.6, MOST = 5; // m/s² for every metre a second, and never more than that: whoever comes in fast is slowed as by a firm brake, not as by a wall. With all the gas it ends at some 22 km/h
+const SLEEPERS = 2.64, SHAKES = 8; // metres from one knock to the next, and how much rougher than a street
 
 const PITCH = [170, 21, 0.55], ROLL = [160, 20, 0.58]; // how the body leans when it brakes and turns: spring, damper, and how much of the push it gets. Under two degrees on the hardest brake and about two in a hard turn, and hardly any swing after it: softer than this it rocks like a boat
 
@@ -173,6 +178,7 @@ export class Car {
       else if (this.v > -7 && !this.dry) push -= input.brake * 2.6; // reverse
     } else this.hold = 0;
     a += this.bite(push, grade, mu);
+    if (this.rough) a -= Math.sign(this.v) * Math.min(MOST, DRAGS * speed) * this.rough;
     if (input.hand) brake = Math.max(brake, 5.2 * mu * (1 - 0.8 * Math.abs(input.steer)));
     if (this.dry) brake = Math.max(brake, 1); // an engine that turns without burning anything
     if (this.stalled && this.gear) brake = Math.max(brake, DEAD * grips(this));
@@ -219,8 +225,9 @@ export class Car {
     return by && by * smoothstep(nav.aside(x, z), ...ASIDE);
   }
 
-  /** How far the front wheels are turned. lock: how far they go at this speed. holds: how far before the tyres give way. */
-  wheel(dt, { steer, by }, speed, lock, holds) {
+  /** How far the front wheels are turned. lock: how far they go at this speed. holds: how far before the tyres give way. soft: how gently, as they have chosen (game/steering.js). All the way is as far as ever: with a stick, a thumb or a steering wheel there is less in the middle, and with keys it takes longer to get there. Back to straight, and against where it is, it goes as fast as ever, or nobody could catch the cab. */
+  wheel(dt, { steer: asked, by, soft = 0 }, speed, lock, holds) {
+    const steer = asked && Math.sign(asked) * Math.abs(asked) ** BENDS[soft];
     if (by === 'wheel') {
       // somebody's own steering wheel has its own weight: ours goes where that one is
       const want = clamp(steer * lock, -holds, holds), most = ((Math.abs(want) < Math.abs(this.steer) ? 3.4 : 2.1) / (1 + speed * 0.05)) * dt;
@@ -231,7 +238,7 @@ export class Car {
     if (steer) (this.held = this.turning ? this.held + dt : dt), (this.turning = true);
     else (this.held = Math.min(this.held, SHORT)), (this.turning = false);
     if (!steer && this.wheeling * this.steer > 0) this.wheeling = 0;
-    const want = steer * holds, against = want * this.steer < 0, pull = !steer ? 4.5 + Math.min(speed, 16) * 0.6 + 16 * (1 - this.held / SHORT) : by === 'thumb' ? THUMB : against ? 13 : 17, most = against ? 4.2 : 3;
+    const want = steer * holds, against = want * this.steer < 0, pull = !steer ? 4.5 + Math.min(speed, 16) * 0.6 + 16 * (1 - this.held / SHORT) : by === 'thumb' ? THUMB : against ? 13 : 17 * EASES[soft], most = against ? 4.2 : 3;
     this.wheeling = clamp(this.wheeling + ((want - this.steer) * pull ** 2 - this.wheeling * pull * (steer ? 2 : 1.7)) * dt, -most, most);
     this.steer += this.wheeling * dt;
   }
@@ -392,6 +399,7 @@ export class Car {
     });
     this.lift = (this.kerbs[0] + this.kerbs[1]) / 2;
     this.loose = this.softness();
+    this.rough = this.kerbs[0] && this.kerbs[1] && Math.abs(this.deck || 0) <= LEVEL && this.city.ballast ? this.city.ballast.at(this.x, this.z) : 0;
     const at = (f, r) => this.road(this.x + c * f - s * r, this.z + s * f + c * r);
     const f = at(HALF, 0), b = at(-HALF, 0), l = at(0, -0.8), r = at(0, 0.8);
     const ty = (f + b + l + r) / 4 + this.lift;
@@ -405,7 +413,8 @@ export class Car {
     // small constant chatter from the road surface
     if (v > 1) {
       const t = this.travel;
-      L.vy += (Math.sin(t * 2.7) * 0.5 + Math.sin(t * 6.1 + 1) * 0.3 + Math.sin(t * 0.9) * 0.7) * 0.016 * Math.min(v, 16) * dt * 6;
+      L.vy += (Math.sin(t * 2.7) * 0.5 + Math.sin(t * 6.1 + 1) * 0.3 + Math.sin(t * 0.9) * 0.7) * 0.016 * Math.min(v, 16) * dt * 6 * (1 + SHAKES * this.rough);
+      if (this.rough > 0.5 && Math.floor(t / SLEEPERS) !== this.knocked) (this.knocked = Math.floor(t / SLEEPERS)), (this.kerb = Math.max(this.kerb || 0, 0.12 + Math.min(v, 12) * 0.02));
     }
     const d = Math.min(dt, 0.033), [kp, dp, ap] = PITCH, [kr, dr, ar] = ROLL;
     L.vp += (-L.p * kp - L.vp * dp + this.accel * ap) * d;

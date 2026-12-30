@@ -13,6 +13,7 @@ import { layer } from './grounds.js';
 import { loadPhotos, photographed, streetSheet, leafPhotos, FACED, GROUND_SIZE, WALL_SIZE } from './photo.js';
 import { LEVEL, LEVELS, LIGHT, SMALL } from '../level.js';
 import { ambient, AMBIENT_GLSL } from './ambient.js';
+import { settle, snow } from './snow.js';
 import { roads, ROAD_GLSL } from './roads.js';
 import { SHELTERS, STEP } from './posters.js';
 import { FRONTS, HOMELY, OLD, PIC } from './quarters.js';
@@ -36,6 +37,8 @@ export const U = {
   noise: { value: null },
   wet: { value: 0 }, // how wet surfaces are, 0..1
   rain: { value: 0 }, // how hard it is raining now, 0..1
+  lifted: { value: [0, 1].map(() => new THREE.Vector4(1e6, 1e6, 1, 0)) }, // the bins that the refuse lorry has just now (street/rubbish.js), which are not in their place: where that is, and which way they stand there
+  liftedAt: { value: new THREE.Vector2() }, // and how high the ground is
   sun: { value: new THREE.Vector3(0, 1, 0) }, // towards the sun (or moon)
   day: { value: 1 },
   awake: { value: 0.4 }, // how many people at home have a light on, 0..1
@@ -231,6 +234,7 @@ export async function makeMaterials(csm) {
           }
           #endif`);
       }
+      if (snow.on) settle(name, shader);
       if (MANY) finer(shader);
     };
     material.customProgramCacheKey = () => name;
@@ -1124,12 +1128,16 @@ export async function makeMaterials(csm) {
 
   // ------------------------------------------------------------ balconies, awnings, clutter
   const prop = lit('prop', new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.75, alphaTest: 0.45 }), (s) => {
-    Object.assign(s.uniforms, { tProp: { value: props }, uFresh: U.fresh, uDark: U.night, uAwake: U.awake }, adverts);
+    Object.assign(s.uniforms, { tProp: { value: props }, uFresh: U.fresh, uDark: U.night, uAwake: U.awake, uLifted: U.lifted, uLiftedAt: U.liftedAt }, adverts);
     if (photo) Object.assign(s.uniforms, wallUniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float layer; attribute vec4 tint; uniform float uDark, uAwake; uniform vec3 uAds; uniform float uCut[24]; flat varying int vLayer, vAd; varying vec3 vTint, vB, vWP;\n' + FRESH)
+      .replace('#include <common>', '#include <common>\nattribute float layer; attribute vec4 tint; uniform float uDark, uAwake; uniform vec4 uLifted[2]; uniform vec2 uLiftedAt; uniform vec3 uAds; uniform float uCut[24]; flat varying int vLayer, vAd; varying vec3 vTint, vB, vWP;\n' + FRESH)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vLayer = int(layer + .5); vTint = pow(tint.rgb, vec3(2.2)); vB = vec3(uv, shown()); vWP = (modelMatrix * vec4(position, 1.)).xyz; vAd = 0;
+        if (vLayer == 0) for (int i = 0; i < 2; i++) {
+          vec2 b = vWP.xz - uLifted[i].xy, at = abs(vec2(dot(b, uLifted[i].zw), b.y * uLifted[i].z - b.x * uLifted[i].w)); float up = vWP.y - uLiftedAt[i];
+          if (at.x < .77 && at.y < .9 && up > -.3 && up < 2.2) transformed.y -= 99.; // out of sight, under the ground
+        }
         if (vLayer == 14 && tint.a < .99) { // a lamp of somebody who goes to bed at some time, or the ceiling round it: \`glow\` in chunk.worker.js
           int a = int(tint.a * 255. + .5); vAd = a & 1;
           if (uDark < .1 || float(a >> 1) > uAwake * 120.) transformed = vec3(0., -99., 0.);

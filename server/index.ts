@@ -1,6 +1,7 @@
 // The city server: one WebSocket for each player at /city. Next to it, not in it, runs the web: `npm run city`, port 5181.
 // There is one for each city, and it knows only its own: CITY_ID=thessaloniki npm run city, port 5191, and its pages call /city/thessaloniki. What they share is in the database.
 import { CITY } from '#here';
+import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { warn } from '../lib/alarm';
@@ -13,20 +14,25 @@ import { note as credits } from '../lib/credits';
 import { key, secret } from '../lib/keys';
 import { circle } from '../lib/mates';
 import { Moderator, prune } from '../lib/moderate';
+import { park, secs, times } from '../lib/rams';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
+import { newest, tooOld } from '../lib/releases';
 import { settled } from '../lib/settings';
+import { credit } from '../lib/spent';
 import { services } from '../lib/talk/services';
 import { drove, isFor, recent } from '../lib/updates';
 import { veterans } from '../lib/veterans';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
+import { EVERY as LOOKS, Jams, type SavedJams } from './jams';
 import { type Bought, City, type Saved, type ToPlayer, telling } from './city';
+import { lately, out, spent, tells, timed } from './parts';
 import { books, fares, minute, remember, returned, shifts } from './past';
-import { Quarters, quarters, steps, threads } from './quarters';
+import { beats, Quarters, quarters, steps, threads } from './quarters';
 import { says } from './top';
 import { Streets, streets } from './traffic';
 import type { Channel } from './turns';
-import { FIRST, SIGNS, doorOf } from '../src/cities/signs.js';
+import { FIRST, SIGNS, doorOf, mapOf } from '../src/cities/signs.js';
 import { isFine } from '../src/game/adpcm.js';
 import { BASE, SOUND } from '../src/game/wire.js';
 
@@ -40,6 +46,7 @@ const PIECE = 500, FINER = 900; // bytes: a tenth of a second of the radio is 40
 const SILENCE = 20_000;
 const TOP = 10_000; // milliseconds: how often the leaderboard is made up
 const VOICE = Buffer.from([SOUND]);
+process.env.DB_POOL ||= '4'; // connections to the database, and one more that listens (at the end of this file). The web has 5 in each copy. While six cities start anew both servers of each are connected: that took 86 of the 97 that there are, on 30 December 2026
 
 
 if (!secret()) throw new Error('SESSION_SECRET is not set: the city could not tell who anybody is');
@@ -48,16 +55,22 @@ type Line = { ws: WebSocket; player: string; joined: boolean; tokens: number; he
 let open = false, closing = false; // open: this is the city. There is never more than one: a new one waits until it has taken over from the one before
 const lines = new Map<WebSocket, Line>(), here = new Map<string, Line>(); // every connection, and the one each player is in the city with
 const ears = new Set<Line>(); // who only listens to the radio: no place in the queue, no licence, and nobody in the city knows of them
+let apps: Awaited<ReturnType<typeof newest>> = {}; // the lowest version of each of our own apps that gets in, among other things
 let doors = new Map<string, number>(); // the addresses from which nobody new gets in, and until when
 let desk: Line | null = null; // the one of them on which an admin speaks, or was the last to
 /** Which channel somebody on the menu or in /admin hears: the first as long as there is no other. Who only watches another sees nothing then, because they watch the first as well. */
-const chosen = (l: Line, n: unknown): Channel => ((n === 2 && (city.two || l.still)) || (n === 3 && (city.third || l.still)) ? n : 1), tuned = (l: Line) => chosen(l, l.channel);
+const chosen = (l: Line, n: unknown): Channel => ((n === 2 && (city.two || l.still)) || (n === 3 && (city.third || l.still)) ? (n as number) : 1), tuned = (l: Line) => chosen(l, l.channel);
 /** They have just come, or gone over to the other one: how things are there, and who speaks. That it is nobody only matters to whoever may have heard somebody on the one they left. */
 const onto = (l: Line, over = true) => [city.set(undefined, tuned(l)), city.speaks(tuned(l)) ?? (over && ({ t: 'air', licence: null } satisfies ToPlayer))].forEach((m) => m && post(l, JSON.stringify(m)));
 const post = (l: Line | undefined, text: string) => void (l?.ws.readyState === 1 && l.ws.send(text));
 
+/** Which streets these are, if the build has written it down. */
+const MAP = (() => { try { return JSON.parse(readFileSync(new URL('../public/maps.json', import.meta.url), 'utf8'))[mapOf(CITY.id)]?.streets as string | undefined; } catch {} })();
+
 /** What tickets are signed for: they are good in this city only. That of the first is as it was before there were others. */
 const HERE = CITY.id === FIRST ? 'city ' : `city ${CITY.id} `;
+let rammed = new Map<string, number>(); // how often somebody was put out in the last days for driving into others (lib/rams.ts)
+let look: (() => Promise<void>) | null = null; // into the settings, now
 const city = new City({
   now: Date.now,
   send: (id, m) => post(here.get(id), JSON.stringify(m)),
@@ -88,6 +101,16 @@ const city = new City({
   closed: (x, z) => traffic.closed(x, z),
   street: (x, z) => traffic.street(x, z),
   blame: (a, b) => traffic.blame(a, b),
+  tally: (what) => void (key('DATABASE_URL') && use({ [`rams:${what}`]: 1 }).catch(() => {})),
+  warned: (id) => secs((rammed.get(id) || 0) + 1),
+  rammed: (what) => {
+    if (!key('DATABASE_URL')) { // at home
+      const n = (rammed.get(what.id) || 0) + +!what.mild;
+      rammed.set(what.id, n);
+      return what.mild ? undefined : void setTimeout(() => city.change({ ...city.settings, parked: { ...city.settings.parked, [what.id]: Date.now() + secs(n) * 1000 } }));
+    }
+    void park(what, CITY.id).then((n) => (n && rammed.set(what.id, n), look?.())).catch((e) => console.warn('[city] rams:', why(e)));
+  },
   there: (x, z) => traffic.there(x, z),
   standing: (x, z) => traffic.standing(x, z),
   lost: (m) => { for (const l of ears) post(l, JSON.stringify({ ...city.set(undefined, tuned(l)), ...m } satisfies ToPlayer)); },
@@ -95,14 +118,14 @@ const city = new City({
 
 const moderator = new Moderator({
   city: CITY.id,
-  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air),
+  ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air, undefined, credit),
   alarm: (what, at) => void warn(what, CITY.id, at),
   told: (id, strike) => 'swap' in strike ? post(here.get(id), JSON.stringify({ ...city.set(id), swap: strike.next } satisfies ToPlayer)) : (city.struck(id, strike.secs, 'kind' in strike ? (strike.press ? 'press' : strike.kind) : 'extreme' in strike ? 'extreme' : undefined), post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer))),
   thank: (id) => post(here.get(id), JSON.stringify({ ...city.set(id), thanks: true } satisfies ToPlayer)),
   report: (said, text) => city.told(said, text),
   held: (id, nothing, secs) => city.held(id, nothing, secs),
   two: () => !!city.two,
-  roomy: (id) => city.roomy(id),
+  roomy: (id, again) => city.roomy(id, again),
   free: (ids) => city.free(ids),
   company: (ids) => city.company(ids),
 });
@@ -112,6 +135,7 @@ if (many > 1) {
   const starting = threads(many), nav = streets(), { crews, sheets } = await starting; // all of them read the map at the same time
   traffic = new Quarters(nav, crews, sheets, aside);
 } else traffic = new Streets(streets(), aside);
+const jams = new Jams(traffic.nav); // where the cars stand still
 const adverts = new Adverts({
   now: Date.now,
   tell: (id, m) => post(here.get(id), JSON.stringify(m)),
@@ -123,7 +147,7 @@ const adverts = new Adverts({
 const plan = async (every = adverts.every) => void (key('DATABASE_URL') && adverts.plan(...(await Promise.all([spots(CITY.id), lastBreak(CITY.id)])), every));
 
 // ---- from one city to the next. deploy/up.sh starts the new one next to the old one, sends the pages there from now on (Caddy), and tells it to begin.
-type Handed = { v: number; city: Saved; traffic: Awaited<ReturnType<typeof traffic.save>> };
+type Handed = { v: number; city: Saved; traffic: Awaited<ReturnType<typeof traffic.save>>; jams?: SavedJams };
 const HAND = 1; // one more when what is handed over no longer fits: then people come back with their tickets, as after a restart
 const KEPT = 10_000; // milliseconds that it can be asked for once more, by a new city that has stumbled. After that the tickets know better
 const BACK = 2000; // and that the cars wait at most for those who are on their way here: to work out where they drive would hold up the calls of everybody
@@ -132,7 +156,7 @@ let before = process.env.CITY_FROM, handed = ''; // before: the city that was on
 const gone = new AbortController(); // whoever has stopped it says so: from here one that has just been stopped looks like one that takes its time
 async function all() {
   const cars = await traffic.save();
-  return JSON.stringify({ v: HAND, city: city.save(), traffic: cars } satisfies Handed);
+  return JSON.stringify({ v: HAND, city: city.save(), traffic: cars, jams: jams.save() } satisfies Handed);
 }
 let handing: Promise<string> | null = null;
 const handOver = () => (handing ??= open ? leave() : null) ?? handed;
@@ -168,6 +192,7 @@ async function takeOver() {
   const from = performance.now(), was = copy && (await ask('hand'));
   if (!was || !people || !(await fine(() => city.load(was.city)))) city.begin();
   if (!was || !cars || !(await fine(() => traffic.load(was.traffic)))) await traffic.empty();
+  else await fine(() => jams.load(was.jams));
   open = true, city.took = performance.now() - from, away = Date.now() + BACK;
   console.log(was ? `Taken over in ${Math.round(performance.now() - from)} ms: ${JSON.stringify(city.counts)}, ${traffic.state.cars} cars.` : 'Open. Nobody was here before.');
 }
@@ -226,7 +251,8 @@ const server = createServer(async (req, res) => {
     return what ? void res.writeHead(200, { 'content-type': 'application/json' }).end(what) : void res.writeHead(204).end();
   }
   await ready();
-  if (req.url === '/city/drivers') return say(200, { ...city.counts, drivers: city.drivers, ranks: city.ranks, second: city.two, fill: city.fill, handover: city.handover, traffic: traffic.state });
+  if (req.url === '/city/drivers') return say(200, { ...city.counts, drivers: city.drivers, ranks: city.ranks, second: city.two, fill: city.fill, handover: city.handover, traffic: { ...traffic.state, jams: jams.lasting } });
+  if (req.url === '/city/traffic') return say(200, jams.state(Date.now()));
   if (req.url === '/city/streets') return say(200, Object.fromEntries(city.drivers.flatMap((d) => (d.at ? [[d.licence, traffic.street(...d.at)]] : []))));
   if (req.url === '/city/radio') return say(200, { radios: adverts.dials.size, air: adverts.air, next: adverts.next } satisfies OnAir);
   if (!['/city/out', '/city/till', '/city/ad', '/city/whom', '/city/holds'].includes(req.url || '') || req.method !== 'POST') return say(404);
@@ -276,7 +302,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
     adverts.dial(id, false);
     city.lost(id);
   });
-  ws.on('message', (data, binary) => {
+  ws.on('message', timed('words', (data, binary) => {
     l.heard = true;
     if (closing) return;
     if (l.tokens-- < 1) return ws.close(1008, 'too much');
@@ -287,17 +313,18 @@ function connected(ws: WebSocket, id: string, ip: string) {
       m = JSON.parse(String(data));
     } catch {}
     if (Array.isArray(m)) return void (here.get(id) === l && city.at(id, m)); // where the cab is: the only thing that comes often
-    const { t, ticket, paid, first, near, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'garage' | 'fit', unknown> & { t?: string };
+    const { t, ticket, paid, first, near, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'fit' | 'app', unknown> & { t?: string };
     if (t === 'join' && !l.joined) {
       const other = here.get(id);
       l.joined = true;
       l.near = near === true;
       here.set(id, l);
+      if (MAP) post(l, JSON.stringify({ t: 'map', streets: MAP } satisfies ToPlayer));
       traffic.forget(id);
       adverts.dial(id, false); // the other page's: this one says so itself
       if (other) post(other, JSON.stringify({ t: 'out', why: 'elsewhere' } satisfies ToPlayer)), other.ws.close(1000);
       if (key('DATABASE_URL')) void seen(id, ip).catch((e) => console.warn('[city] address:', why(e))); // also of whoever is kept out: that is how we know them again
-      const until = doors.get(came(ip)) || 0, pass = bought(paid, id), come = () => city.join(id, typeof ticket === 'string' ? ticket : undefined, pass, stands === true, early(first, id), top === true, mates === true, garage === true);
+      const until = doors.get(came(ip)) || 0, pass = bought(paid, id), come = () => city.join(id, typeof ticket === 'string' ? ticket : undefined, pass, stands === true, early(first, id), top === true, mates === true, garage === true, tooOld(apps, app));
       if (until < Date.now() || pass || city.barred(id) || city.people.has(id)) return come();
       return void played(id).catch(() => true).then((yes) => {
         if (closing || here.get(id) !== l) return;
@@ -331,7 +358,8 @@ function connected(ws: WebSocket, id: string, ip: string) {
     else if (t === 'again') city.again(id);
     else if (t === 'leave') city.leave(id);
     else if (t === 'pay') city.pay(id, typeof on === 'boolean' ? on : undefined);
-    else if (t === 'radio') city.radio(id, on === true, Number.isInteger(rules) && (rules as number) < 1000 ? (rules as number) : undefined, two === true, three === true);
+    else if (t === 'radio') city.radio(id, on === true, Number.isInteger(rules) && (rules as number) < 1000 ? (rules as number) : undefined, two === true, three === true, rooms === true);
+    else if (t === 'room') city.apart(id, { open: make === true, code });
     else if (t === 'talk') city.talk(id);
     else if (t === 'want') city.want(id);
     else if (t === 'channel') city.channel(id, n);
@@ -347,39 +375,45 @@ function connected(ws: WebSocket, id: string, ip: string) {
     else if (t === 'heard') adverts.heard(id, at as number);
     else if (t === 'opened') adverts.opened(id, at as number);
     else if (t === 'tail') Number.isFinite(back) && Number.isFinite(n) ? traffic.tail(id, n as number, back as number) : traffic.dismiss(id);
-  });
+  }));
 }
 
 // ten times a second to those who drive, once a second to those who wait. Who drives hears of the cabs far away once a second as well: they are only on the map
-const STEP = 100, health = pulse(STEP);
+const STEP = 100, health = pulse(STEP, undefined, undefined, lately);
 // the threads have to be done with a step before the pages hear of it
 const go = steps((now) => traffic.tick(now, city.wheels()), () => {
   if (!open) return;
   if (many > 1) health.step();
+  const from = performance.now();
   for (const [id, l] of here) {
     const cars = l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW && traffic.frame(id);
-    if (cars) l.ws.send(cars);
+    if (cars) l.ws.send(cars), out('cars', cars.length);
   }
+  spent('told', from);
 });
 let beat = 0, away = 0; // away: until when most of those who drive may still be on their way here from the city before
-setInterval(() => {
+beats(STEP, () => {
   if (!open) return;
   beat++;
   if (many < 2) health.step();
   for (const l of lines.values()) l.tokens = Math.min(BURST, l.tokens + RATE / 10);
   // first the cabs: they are never late because there are many cars
-  const now = Date.now(), cabs = city.cabs(), trams = traffic.trams(now), text = JSON.stringify({ t: 'cabs', now, cabs, trams }), on = [...here].filter(([, l]) => l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW);
+  const from = performance.now(), now = Date.now(), cabs = city.cabs(), trams = traffic.trams(now), text = JSON.stringify({ t: 'cabs', now, cabs, trams }), on = [...here].filter(([, l]) => l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW);
   const few = beat % 10 ? telling({ t: 'cabs', now, near: true, trams }, cabs) : null;
   for (const [id, l] of on) {
-    if (!few) post(l, text);
-    else if (city.people.get(id)?.state === 'drive') post(l, l.near ? few(city.nearby(id, cabs)) : text);
+    const said = !few ? text : city.people.get(id)?.state === 'drive' ? (l.near ? few(city.nearby(id, cabs)) : text) : '';
+    if (said) post(l, said), out('cabs', said.length);
   }
+  spent('cabs', from);
+  const then = performance.now();
   city.turns();
   if (beat % 5 === 0 && (now >= away || city.together)) city.queues();
+  spent('queue', then);
   if (now < away && !city.together) return;
   go(now);
-}, STEP);
-setInterval(() => open && (city.tick(), adverts.tick()), 1000);
+});
+setInterval(timed('jams', () => { if (open && Date.now() >= away) jams.look(Date.now(), traffic.streetsOf(), city.drivers.flatMap(({ id, licence, at, idle, away }) => (at && !idle && !away ? [{ id, licence, x: at[0], z: at[1] }] : []))); }), LOOKS);
+setInterval(timed('second', () => { if (open) city.tick(), adverts.tick(); }), 1000);
 setInterval(() => { // a word now and then, so that they know the line is good, and whether there still is a radio
   for (const l of ears) if (l.channel && l.channel !== tuned(l)) (l.channel = 1), onto(l); // it has closed. When there is one again they are not taken there without having asked
   for (const l of ears) if (post(l, JSON.stringify(city.set(undefined, tuned(l)))), !city.settings.radio) ears.delete(l), l.ws.close(1000);
@@ -392,9 +426,10 @@ setInterval(() => {
   }
 }, SILENCE);
 
-// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio. CITY_MEMBERS=1: only whoever has a pass drives. CITY_VETERANS=1: all who drive have the third channel of the radio.
-const { CITY_LICENCES, CITY_RADIO, CITY_MEMBERS, CITY_VETERANS } = process.env;
-if (CITY_LICENCES || CITY_RADIO || CITY_MEMBERS) city.change({ ...city.settings, licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0, members: !!CITY_MEMBERS });
+// Without a database, at home, the city runs as if nobody had ever changed anything. CITY_LICENCES=1 npm run city: to try the queue alone. CITY_RADIO=1: with the radio. CITY_MEMBERS=1: only whoever has a pass drives. CITY_RAMMING=1: with what comes of driving into others. CITY_VETERANS=1: all who drive have the third channel of the radio. CITY_RAMMING=1: whoever keeps driving into others is put out (server/rams.ts). CITY_TELLS=10: says every ten seconds how it is doing (server/parts.ts). CITY_HOUR=18.5, CITY_FULL=1: the traffic of that hour all the time, and none of it left out however late the city is (server/traffic.ts).
+tells(() => { const { each, step, cars, busy } = traffic.since(); return { driving: city.counts.driving, waiting: city.counts.waiting, cars, thin: Math.round(traffic.state.thin * 100) / 100, step, each, busy }; });
+const { CITY_LICENCES, CITY_RADIO, CITY_MEMBERS, CITY_VETERANS, CITY_RAMMING } = process.env;
+if (CITY_LICENCES || CITY_RADIO || CITY_MEMBERS || CITY_RAMMING) city.change({ ...city.settings, ...(CITY_RAMMING && { ramming: 'on' as const }), licences: +CITY_LICENCES! || city.settings.licences, radio: +CITY_RADIO! || 0, members: !!CITY_MEMBERS });
 if (CITY_VETERANS) setInterval(() => city.veterans(city.younger), 1000);
 if (key('DATABASE_URL')) {
   let last = Promise.resolve(), next: Promise<void> | null = null; // however many ask while one look goes on, one more is enough for all of them
@@ -404,29 +439,35 @@ if (key('DATABASE_URL')) {
   const meet = () => {
     if (closing || meeting) return;
     meeting = true;
-    void circle([...city.people.keys()]).then((c) => closing || city.mates(c)).catch((e) => console.warn('[city] friends:', why(e))).finally(() => (meeting = false));
+    void circle([...city.people.keys()]).then(timed('friends', (c) => { if (!closing) city.mates(c); })).catch((e) => console.warn('[city] friends:', why(e))).finally(() => (meeting = false));
   };
-  const look = () => (next ??= last = last.then(async () => {
+  const see = () => (next ??= last = last.then(async () => {
     next = null;
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
     const been = await drove([...city.people.keys()], [...new Set(news.flatMap((n) => (n.city && (n.past || n.city !== CITY.id) ? [n.city] : [])))]);
+    const from = performance.now();
     if (!closing) city.books(back, of), city.change(now), city.tell(news, (id, n) => isFor(n, been.get(id), CITY.id)); // who has handed over changes nothing any more
     if (silent && !closing) for (const [id, until] of Object.entries(now.quiet)) if (until > Date.now() && until > (silent[id] || 0)) city.silenced(id, until);
     silent = now.quiet;
+    spent('news', from);
     meet();
     await plan(now.breaks);
+    apps = await newest();
     doors = await shut();
     // every shift that is bought and every word of news calls all cities here, several times a second on a busy evening. Who is new changes with whoever comes, and nobody calls us for that: so every 3 seconds is as good as ever
     const off = JSON.stringify(now.quiet);
     if (off !== whose || Date.now() - asked > 2900) (city.waits = await newcomers(now.quiet)), (whose = off), (asked = Date.now());
   }).catch((e) => console.warn('[city] settings:', why(e))));
+  look = see;
   const { default: postgres } = await import('postgres');
   if (CITY.id !== FIRST) city.change({ ...city.settings, members: true }); // until the database has said whether it is open to everybody: it may be silent for a while
-  await look();
+  await see();
   const past = () => (void prune().catch((e) => console.warn('[city] wireless:', why(e))), shifts().then((l) => void (city.shifts = l)).catch((e) => console.warn('[city] shifts:', why(e))));
   void past();
   setInterval(past, 600_000);
   const busy = meter(), walk = stroll(), ours = () => { const all = health.since(), cars = traffic.since(); return { ...all, ...cars, busy: Math.max(all.busy, cars.busy ?? 0) }; }; // busy: the busiest thread, for that is the one which cannot do more
+  const again = () => times().then((all) => void (rammed = all)).catch((e) => console.warn('[city] rams:', why(e)));
+  await again();
   let minutes = 0, was = await ticks();
   setInterval(() => {
     if (!open || closing) return;
@@ -434,19 +475,20 @@ if (key('DATABASE_URL')) {
     const far = city.drivers.flatMap((d) => (d.at && !d.away ? [Math.hypot(...d.at)] : []));
     const how = Promise.all([machine(), ticks()]).then(([{ memory, swap, disk }, is]) => { const now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk() }; return (was = is), now; });
     void how.catch((e) => (console.warn('[city] machine:', why(e)), null)).then((how) => minute({ free: driving - paid, paid, waiting }, far, how)).catch((e) => console.warn('[city] minute:', why(e)));
+    void again();
     void reopened().then((yes) => yes && city.anew()).catch((e) => console.warn('[city] reopened:', why(e)));
     if (CITY.id === FIRST && minutes++ % 15 === 0) void credits().catch((e) => console.warn('[city] credits:', why(e)));
   }, 60_000);
-  setInterval(look, 3000); // word of a change can get lost
+  setInterval(see, 3000); // word of a change can get lost
   let ranking = false; // one after the other, however slow the database is
   setInterval(() => {
     if (!open || closing || ranking) return;
     ranking = true;
     const young = city.younger;
-    if (young.length) void veterans(young).then((those) => open && city.veterans(those)).catch((e) => console.warn('[city] veterans:', why(e)));
-    void fares(city.playing.map((p) => p.id)).then((all) => open && city.rank(all)).catch((e) => console.warn('[city] top:', why(e))).finally(() => (ranking = false));
+    if (young.length) void veterans(young).then(timed('veterans', (those) => { if (open) city.veterans(those); })).catch((e) => console.warn('[city] veterans:', why(e)));
+    void fares(city.playing.map((p) => p.id)).then(timed('ranks', (all) => { if (open) city.rank(all); })).catch((e) => console.warn('[city] top:', why(e))).finally(() => (ranking = false));
   }, TOP);
-  postgres(key('DATABASE_URL'), { max: 1 }).listen('city', look, look).catch((e) => console.warn('[city] listen:', why(e)));
+  postgres(key('DATABASE_URL'), { max: 1 }).listen('city', see, see).catch((e) => console.warn('[city] listen:', why(e)));
 }
 
 if (key('ANTHROPIC_API_KEY')) await import('@anthropic-ai/sdk'); // for the wireless. It takes a second to load, and all cabs and cars would stand still if that came with the first word somebody has to be asked about

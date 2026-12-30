@@ -1,6 +1,7 @@
 // The buildings a taxi passes all day in the middle of town, on Panepistimiou, Stadiou, Vasilissis Sofias and round
 // Kotzia square. Same table and same words as in famous.mjs, which adds these to its own.
 import { ARCADE, ARCHED, ARCHES, DARK, GLASS, LOUVRE, MARBLE, NEO, OFFICE, PUNCHED, ROUGH, SHUTTERS, SLABS, SLOTS, STONE, WHITE, circle, every, grow, portico, range } from './site.mjs';
+import { warMuseum } from './war-museum.mjs';
 
 const BRONZE = 0x3d3b33, IRON = 0x55544f, BLUE = 0x2f62ae;
 
@@ -837,49 +838,6 @@ function researchFoundation(S, own) {
   }
   F.box(0, L, 0, 0.08, 1.35, 1.5, 0xd9d6cc);
   F.sign('ΕΘΝΙΚΟΝ ΙΔΡΥΜΑ ΕΡΕΥΝΩΝ', L / 2, 0.02, 6.2, 0.85, 0xa8873f, { serif: 1, glow: 0.8 });
-}
-
-/** The War museum (Valentis, 1975): a great closed box of sandstone slabs that hangs over its glass ground floor. */
-function warMuseum(S, own) {
-  const [ring, court] = own[0].rings, c = [931, 9], F = S.face([961.3, 25.3], [948.9, -20], c), sand = 0xe6cda8, grey = 0xc9c1b1, low = 6.2, top = 14.6, holes = court ? [court] : undefined;
-  S.settle([F.at(4, 3), F.at(24, 3), F.at(43, 3)], 0.5);
-  S.prism(grow(ring, -5), 0, low, 0x35332f, { pat: [GLASS, 2.2, 3.1], from: 1.2, lit: 0.8, holes });
-  S.prism(grow(ring, -1.5), 0, 1.2, 0xd8d3c6, { holes });
-  S.prism(ring, low, top, sand, { pat: [SLABS, 1.12, 1.2], from: low, holes, roof: 0xd2ccbe, flood: 0.5 });
-  S.prism(grow(ring, -0.4), low - 0.5, low, 0x7d776a, { holes });
-  for (const E of S.around(ring)) {
-    const n = 7, w = E.L / n, entrance = E.n[0] > 0.9;
-    for (let k = 1; k < n; k++) {
-      E.box(w * k - 0.26, w * k + 0.26, -0.1, 0.55, low - 0.2, top + 0.25, grey, { flood: 0.5 });
-      if (entrance ? k > 1 && k < n - 1 : k % 2) E.box(w * k - 0.4, w * k + 0.4, -5.4, -4.4, 0, low, 0x5c5a55); // columns
-      E.box(w * k - 0.2, w * k + 0.2, -5, 0, low - 0.75, low, 0x8f8878);
-    }
-    if (!entrance) E.box(w * 1.5, w * 5.5, -5.1, -4.8, 1.2, 4.6, sand, { pat: [SLABS, 1.12, 1.2] });
-  }
-  F.box(3, 13.2, -5.2, -4.5, 1.2, low - 0.5, sand, { pat: [SLABS, 1.12, 1.2], flood: 0.6 });
-  F.box(38, 44, -5.2, -4.5, 1.2, low - 0.5, sand, { pat: [SLABS, 1.12, 1.2], flood: 0.6 });
-  F.box(33.6, 36, -5.1, -4.7, 1.2, low - 0.5, 0xb22a26, { flood: 0.6 });
-  F.sign('ΠΟΛΕΜΙΚΟ', 8, -4.5, 4.2, 0.5, 0x4a4238, { glow: 0.7 }), F.sign('ΜΟΥΣΕΙΟ', 9.4, -4.5, 3.4, 0.5, 0x4a4238, { glow: 0.7 });
-  F.steps(20, 34, -1.5, 7, 0xe6e1d6, 1.2 / 7, 0.45);
-  starfighter(S, S.face(F.at(0, 9.5), F.at(20, 9.5), c));
-}
-/** The F-104 on the grass in front of it, in green and sand. */
-function starfighter(S, F) {
-  const green = 0x68714a, tan = 0xb79468, pale = 0xc4c6bc, o = { flood: 0.4 }, hull = (u0, u1, w, y0, y1, col) => F.box(u0, u1, -w, w, y0, y1, col, { ...o, shape: 4, rh: (y1 - y0) * 0.55, dir: (F.along() + 90) % 360 }), plate = (pts, y0, y1, col) => S.prism(pts.map(([u, v]) => F.at(u, v)), y0, y1, col, o);
-  S.settle([F.at(4, 0), F.at(14, 0)], 0.5);
-  hull(1.6, 5, 0.6, 1.45, 2.75, green), hull(5, 8.4, 0.68, 1.4, 2.8, tan), hull(8.4, 11, 0.64, 1.4, 2.75, green), hull(11, 13.2, 0.5, 1.45, 2.6, tan);
-  F.box(1.8, 13, -0.55, 0.55, 1.3, 1.6, pale, o);
-  plate([[13.2, -0.48], [15.6, -0.2], [15.6, 0.2], [13.2, 0.48]], 1.5, 2.4, 0x3c4038), plate([[15.6, -0.12], [17.6, 0], [15.6, 0.12]], 1.8, 2.05, 0xd8d8d2);
-  hull(10.4, 12.4, 0.36, 2.5, 3.15, 0x20282e);
-  for (const s of [-1, 1]) {
-    plate([[6, s * 0.6], [9.2, s * 0.6], [8.2, s * 3.2], [6.6, s * 3.2]], 1.95, 2.06, s < 0 ? green : tan);
-    F.box(6.2, 9.4, s * 0.72 - 0.16, s * 0.72 + 0.16, 1.75, 2.5, green, o), F.box(7.1, 7.3, s * 1.1 - 0.12, s * 1.1 + 0.12, 0, 1.5, 0x3a3a38);
-    F.box(3, 3.5, s * 0.69 - 0.01, s * 0.69 + 0.01, 1.9, 2.4, 0xf0f0ea), F.box(3.12, 3.38, s * 0.7 - 0.01, s * 0.7 + 0.01, 2.02, 2.28, BLUE);
-  }
-  F.slope(1.2, 4.6, -0.08, 0.08, 2.4, 5.1, 3, green, o); // fin, with the tailplane on top of it
-  plate([[0.8, -1.9], [2, -1.9], [2.8, 0], [2, 1.9], [0.8, 1.9]], 4.75, 4.85, green);
-  F.box(12.1, 12.5, -0.1, 0.1, 0, 1.5, 0x3a3a38);
-  S.block(F.quad(1, 16, -1, 1));
 }
 
 /** The National Gallery (2021): the old concrete frame under a crown of blue glass, ramps behind a wall of glass. */

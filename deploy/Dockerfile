@@ -56,7 +56,8 @@ COPY --link public/spoken public/spoken
 COPY --link --exclude=map --exclude=levels --exclude=south --exclude=dytika --exclude=cars --exclude=thessaloniki/map --exclude=patra/map --exclude=larissa/map --exclude=voices --exclude=spoken public public
 COPY --exclude=public . .
 # the pieces of the map that a page loads. They depend on the code as well, so they are cut every time
-RUN node tools/pieces.mjs all && node tools/pack.mjs pieces && node tools/pack.mjs towns
+# mapver: which map this is, for the city servers and the database. Beside the packing, which takes longer, and no release fails with it
+RUN node tools/pieces.mjs all && { { node tools/mapver.mjs || rm -f public/maps.json; } & node tools/pack.mjs pieces && node tools/pack.mjs towns; ok=$?; wait; exit $ok; }
 ARG SITE_URL BUILD_SHA
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # Next names the actions behind the buttons of /admin after this key. With a new one for each version, no button worked any more on a page that had been opened before.

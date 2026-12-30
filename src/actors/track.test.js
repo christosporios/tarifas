@@ -34,3 +34,33 @@ test('one long step does not leave them behind for good', () => {
   const clock = { now: 10_000 };
   assert.deepEqual([delay(clock, 9950), delay(clock, 9950, 9850), delay(clock, 9950, 9750), delay(clock, 9950, 9000), delay(clock, 9950, 9940)], [110, 110, 210, 310, 110]);
 });
+
+/** A car ahead that drives at 50 km/h and may stop at a red light, while the line brings nothing for a while. stops: when it begins to brake, hard: how much slower it gets in a millisecond. lost: what was said meanwhile never comes, as when the city itself stood still or another one took over. How fast it is drawn, forwards and backwards, and how far from its place it is some seconds later. */
+function gap(silent, stops = Infinity, hard = 0.004, lost = false) {
+  let ms = 0, lag = 0, late = 0, last, x = 0, v = 14, drawn, most = 0, least = 0, wrong = 0;
+  const clock = new Clock(() => ms, 5000), c = { track: [], ex: 0, ez: 0, eh: 0 }, was = [], kept = [];
+  for (; ms < 14_000; ms++) {
+    if (ms > stops) v = Math.max(0, v - hard);
+    (x += v / 1000), was.push([x, v]);
+    if (ms >= 70 && (ms - 70) % 100 === 0) kept.push(ms - 70);
+    if (ms < 6000 || ms > 6000 + silent) while (kept.length) hear(kept.shift());
+    else if (lost) kept.length = 0; // if not, the line holds them back, and then all of them come at once
+    if (ms % 16 || last === undefined) continue;
+    clock.tick(0.016, ms), (lag = easing(lag, late, 0.016)), settle(c, where(c.track, clock.frame - lag), 0.016);
+    if (ms > 5000) (most = Math.max(most, (c.x - drawn) / 0.016)), (least = Math.min(least, (c.x - drawn) / 0.016));
+    (drawn = c.x), (wrong = Math.abs(c.x - was[Math.max(0, Math.round(clock.frame - lag - 5000))][0]));
+  }
+  return { most, least, wrong };
+  function hear(at) {
+    const t = at + 5000, l = delay(clock, t, last), [x, v] = was[at], p = { t, x, z: 0, h: 0, v };
+    if (last === undefined) (lag = l), c.track.push(p);
+    else heard(c, p, clock.frame - lag);
+    (late = Math.max(l, late - 1.5)), (last = t);
+  }
+}
+test('after a gap in the line the other cars drive to where they belong, and nobody is thrown back into the cab behind', () => {
+  for (const silent of [300, 600, 1000, 2000]) for (const stops of [Infinity, 5000, 5900, 6100, 6400]) for (const hard of [0.004, 0.012]) for (const lost of [false, true]) {
+    const { most, least, wrong } = gap(silent, stops, hard, lost), what = `${silent} ms${lost ? ', lost' : ''}, brakes at ${stops} by ${hard}: ${most.toFixed(1)} and ${least.toFixed(1)} m/s, ${wrong.toFixed(2)} m off`;
+    assert.ok(most < 14 + 8.5, what), assert.ok(least > -2.5, what), assert.ok(wrong < 0.3, what);
+  }
+});

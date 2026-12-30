@@ -3,56 +3,83 @@
 import { means } from './answers.js';
 import { beside, nearest, plan } from './stations.js';
 
-const STOPS = 1.2; // seconds that a cab stands there before it is asked: at a red light nobody wants to hear of it, but one does not wait for it either
-const SLOW = 0.4; // m/s
-const WAITS = 4; // seconds that one stands there with a passenger before it says why nobody asks: longer than most stop for a moment
-/** For who stands there with a passenger, and for who presses the key that led to one for an hour on 29 Dec 2026: drivers still tell each other of it. */
-const NEAR = 45, FAST = 14, TIMES = 3; // metres and m/s of a cab that is told how one gets in, and how often a driver is told who has never been inside: «Πώς μπαίνω μέσα;» was asked all day (29 Dec 2026)
-export const STOP = 'Για το γκαράζ σταματήστε μπροστά, στην κίτρινη θέση';
+// Until 29 Dec 2026 one had to stand still on the yellow place and answer within eleven seconds. «Πώς μπαίνω μέσα;» was asked all day, and a player filmed how it goes wrong: so anywhere near is enough now, and the question stays.
+const ALONG = 17, ACROSS = 16; // metres from the door, along the street and from the kerb over it: on either side of most streets
+const OFF = 7; // and so much further it is over: they have driven off
+const SLOW = 3, SURE = 0.5; // m/s, and for how many seconds: whoever drives past, or rolls up to a light, is not asked
+const HAIL = 14, LETS = 2.5; // metres to somebody who looks for a cab: they get in first, if that is what the driver has stopped for, which takes no more than so many seconds
+const PULLED = 3, LONG = 4; // at a light or in a queue nobody is asked who is not on the yellow place, or so near the kerb, in metres, for so many seconds: some garages are just before a light
+const FLEES = 6; // m/s at which one drives away from the question
+const DOOR = 3.4, SIDE = 4, INTO = 0.3; // the cab is in the door: its middle so near the wall, so far from the middle of it at most, nose or tail first, for so many seconds
+const HEARD = 11; // seconds for which it can be answered aloud. After that the microphone has nothing to do with it
+const WAITS = 4, SOON = 1.2; // seconds that one stands there with a passenger before it says why nobody asks: on the street, where most stop for a moment, and on the pavement
+const NEAR = 45, FAST = 14, TIMES = 3; // metres and m/s of a cab that is told that it can go in there, and how often a driver is told who has never been inside
+const BUSY = /boarding|paying|leaving/;
+export const STOP = 'Για το γκαράζ σταματήστε εδώ μπροστά';
 export const LATER = 'Στο γκαράζ μπαίνετε χωρίς πελάτη', WAY = 'Σταματήστε μπροστά σε γκαράζ, χωρίς πελάτη. Στον χάρτη είναι τα κίτρινα κλειδιά.';
 
 export class Garages {
   /** g: the game. list: the rows of garages-map.js. enter(): opens the page. */
   constructor(g, list, enter) {
     Object.assign(this, { g, enter, all: list.map(plan) });
-    this.stands = 0;
-    this.shown = null; // the garage where they have been told how one gets in
-    this.said = null; // the ride on which they have heard LATER
-    this.asked = this.told = null; // the question, and the garage where they have had it: not again until they have driven off
+    this.slow = this.stands = this.into = 0; // for how long they have been slow near one, have stood there, and have been in its door
+    this.shown = null; // the garage of which they have been told that one can go in
+    this.near = null; // the one that they are at, until they have driven off
+    this.asked = null; // the question, while it is on the screen
+    this.told = this.said = false; // whether they have had it there, or LATER
   }
-  /** The one before which the cab stands, or nothing. */
-  get here() {
+  /** The one that they are at: { s, u, v } as in stations.js, or nothing. more: metres further than it takes to get there. */
+  at(more = 0) {
     const { car } = this.g, { s } = nearest(this.all, car.x, car.z) || {};
-    return s && beside(s, car.x, car.z) ? s : null;
+    if (!s) return null;
+    const [u, v] = s.of(car.x, car.z);
+    return Math.abs(u) < ALONG + more && v < s.back && v > -s.kerb - ACROSS - more ? { s, u, v } : null;
   }
-  /** Whoever comes by one and has never been inside is told where to stop. */
+  /** Whoever comes by one and has never been inside is told that it is one. */
   shows(playing) {
     const { car, fares, hud, tips } = this.g, { s, metres } = nearest(this.all, car.x, car.z) || {};
     if (!s || metres > NEAR * 2) this.shown = null;
-    if (!playing || !tips || !s || metres > NEAR || s === this.shown || Math.abs(car.v) > FAST || fares.ride || hud.full || hud.busy || /boarding|paying|leaving/.test(fares.state)) return;
+    if (!playing || !tips || !s || metres > NEAR || s === this.shown || Math.abs(car.v) > FAST || fares.ride || hud.full || hud.busy || BUSY.test(fares.state)) return;
     this.shown = s;
     if ((tips.seen.garage || 0) >= TIMES) return;
     (tips.seen.garage = (tips.seen.garage || 0) + 1), tips.save();
     hud.toast(STOP, 5);
   }
-  /** They are inside, so they know. */
-  knows() {
+  goes() {
     const { tips } = this.g;
-    if (tips) (tips.seen.garage = TIMES), tips.save();
+    this.drop(), (this.told = true);
+    if (tips) (tips.seen.garage = TIMES), tips.save(); // they are inside, so they know
+    this.enter();
   }
   update(dt, playing) {
     this.shows(playing);
-    const { car, fares, hud } = this.g, s = this.here;
-    if (s !== this.told) this.told = null;
-    this.stands = s && Math.abs(car.v) < SLOW ? this.stands + dt : 0;
-    if (this.asked && !this.stands) this.drop();
-    const { ride } = fares;
-    if (playing && s && ride && ride !== this.said && this.stands >= WAITS && !hud.full && !/boarding|paying|leaving/.test(fares.state)) (this.said = ride), hud.toast(LATER, 4);
-    if (!playing || !s || this.told || this.stands < STOPS || hud.full || ride || /boarding|paying|leaving/.test(fares.state) || fares.answers.now) return;
-    this.told = s;
-    this.asked = fares.answers.ask({ to: 'garage', says: ['Μπαίνω στο γκαράζ', 'Όχι τώρα'], own: true, window: true, silent: 1, hears: means(), give: (i) => ((this.asked = null), i || (this.knows(), this.enter())) });
+    const { car, fares, hud } = this.g, v = Math.abs(car.v), { near } = this, here = this.at(near ? OFF : 0);
+    if (here?.s !== near) (this.near = here?.s ?? null), (this.told = this.said = false), (this.slow = this.stands = this.into = 0), this.drop();
+    if (!here) return;
+    const walk = here.v > -here.s.kerb, crosses = Math.abs(Math.sin(car.h - here.s.a)) > 0.5, door = crosses && here.v > here.s.back - DOOR && Math.abs(here.u) < SIDE;
+    this.slow = v < SLOW ? this.slow + dt : 0;
+    this.stands = v < SLOW / 6 ? this.stands + dt : 0;
+    const was = this.into;
+    this.into = door ? (v < SLOW / 2 || was >= INTO ? was + dt : was) : 0;
+    if (this.asked && (!playing || BUSY.test(fares.state) || fares.ride || v > FLEES)) this.drop(), (this.told = false); // when that is over it is asked again
+    if (!playing || BUSY.test(fares.state)) return;
+    if (fares.ride) {
+      if (this.said || hud.full || this.stands < (walk ? SOON : WAITS) || (!walk && fares.stuck())) return;
+      return (this.said = true), hud.toast(LATER, 4);
+    }
+    if (was < INTO && this.into >= INTO && (!hud.full || this.asked)) return this.goes(); // into the door: what else can they want
+    if (this.asked) return this.hears(dt);
+    if (fares.hail?.some((p) => Math.hypot(p.x - car.x, p.z - car.z) < HAIL) && this.stands < LETS) return; // they have slowed down for a passenger
+    if (this.told || this.slow < SURE || hud.full || fares.answers.now || (!beside(here.s, car.x, car.z) && this.stands < (here.v > -here.s.kerb - PULLED ? LONG : Infinity) && fares.stuck())) return;
+    (this.told = true), (this.heard = HEARD);
+    this.asked = fares.answers.ask({ to: 'garage', says: ['Μπαίνω στο γκαράζ', 'Όχι τώρα'], own: true, big: true, window: true, secs: Infinity, hears: means(), give: (i) => ((this.asked = null), i || this.goes()) });
+  }
+  /** The question stays while they are there, but is not listened to for all that time. */
+  hears(dt) {
+    if (!this.asked.window || (this.heard -= dt) > 0) return;
+    (this.asked.window = false), this.g.fares.answers.show();
   }
   drop() {
-    this.g.fares.answers.drop(this.asked), (this.asked = null);
+    if (this.asked) this.g.fares.answers.drop(this.asked), (this.asked = null);
   }
 }

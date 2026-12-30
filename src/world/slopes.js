@@ -71,7 +71,7 @@ function far(c) {
 /** Where in its square a bush stands. */
 const spot = (x, z) => [x + 1 + 8 * rnd(x, z, 15), z + 1 + 8 * rnd(x, z, 16)];
 /** Whether a place, in the units of the piece, lies on one of these layers. Each square of ten metres knows its triangles, for a hill has hundreds of trees. */
-function over(c, layers) {
+export function over(c, layers) {
   const by = Array.from({ length: SIDE * SIDE }, () => []), to = (v) => Math.max(0, Math.min(SIDE - 1, Math.floor((v * Q) / CELL)));
   for (const l of layers) {
     const P = c.s[l + 'P'], I = c.s[l + 'I'];

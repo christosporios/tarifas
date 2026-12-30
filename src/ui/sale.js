@@ -1,13 +1,13 @@
 // The two pages about what one can buy: the pass with which the passengers answer, and the one with the better cab as well. Only downloaded where something is for sale, with their looks and their pictures.
 import { lasts } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
-import { ONCE, REAL, because, euros } from './pay.js';
+import { ONCE, REAL, because, euros, last, once } from './pay.js';
 import { closed, refused } from './where.js';
 
 /** What people ask themselves before they press it, and nothing else. The next page has Stripe's form, and shows whichever ways to pay the browser has. */
 const small = (says = '', more = '') => `<p class="small">Οι πελάτες είναι AI.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
-/** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. The longest is the one that we suggest, and the others are quiet. also: what stands under them. */
-const foot = (passes, print, also = '', real = '') => `<footer><p class="once">${ONCE}</p>${passes.map((p, i) => `<button class="pay${passes[i + 1] ? ' quiet' : ''}" data-hours="${p.hours}"><b>${lasts(p.hours)}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}${real && `<small>${real}</small>`}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
+/** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. The longest is the one that we suggest, and the others are quiet. Until when each is good stands on it, or with only one over it. also: what stands under them. more: as in once(). */
+const foot = (passes, print, also = '', real = '', more = false) => `<footer><p class="once">${passes[1] ? ONCE : once(passes[0], more)}</p>${passes.map((p, i) => `<button class="pay${passes[i + 1] ? ' quiet' : ''}" data-hours="${p.hours}"><b>${lasts(p.hours)}${passes[1] ? `<small>ως ${last(p.hours)}</small>` : ''}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}${real && `<small>${real}</small>`}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
 
 /** What one gets for the money, one thing to a line. The numbers behind the cab are TUNES in cab/drive.js, and what is on the map are KINDS in ui/atlas.js. */
 const TALK = '<b>Μιλάτε στους πελάτες</b> με το μικρόφωνο, και σας απαντούν.', QUEUE = '<b>Χωρίς ουρά.</b> Μπαίνετε αμέσως.';
@@ -25,7 +25,7 @@ const PAGES = {
     <h2 aria-label="${fine.name}"><span>ΤΑΡΙ</span><span>ΦΑΣ</span><em>${fine.name.replace(/^Ταρίφας /, '')}</em></h2>
     ${gets(paid && !passes ? [...FINER, SAME] : [TALK, QUEUE, ...FINER])}
     <img class="dash" src="/cab/dash.webp" alt="Το ταμπλό από τη θέση του οδηγού: δέρμα με χρυσή ραφή, ταξίμετρο, και στην άκρη του καπό ένα όρθιο αστέρι" width="1100" height="630"></div>
-    ${foot([fine], small(paid ? ' Αρχίζει τώρα, και το πάσο που έχετε συνεχίζει μετά.' : ''), '', REAL)}`,
+    ${foot([fine], small(paid ? ' Αρχίζει τώρα, και το πάσο που έχετε συνεχίζει μετά.' : ''), '', REAL, !!paid)}`,
 };
 
 const LOOKS = `
@@ -34,7 +34,8 @@ const LOOKS = `
 .sheet .pay b { flex: 1; font-weight: inherit; text-align: left; white-space: nowrap; }
 .sheet .pay s { font-size: 17px; font-weight: 600; opacity: .7; }
 .sheet .pay:has(small) { align-items: center; }
-.sheet .pay span:has(small) { display: grid; line-height: 1; text-align: right; }
+.sheet .pay :is(b, span):has(small) { display: grid; line-height: 1; }
+.sheet .pay span { text-align: right; }
 .sheet .pay small { margin-top: 3px; font-size: 13px; line-height: 1.1; font-weight: 700; letter-spacing: 0; }
 .sheet .ticket { margin-top: 3px; }
 .sheet .pay:disabled { cursor: default; opacity: .7; }
@@ -110,7 +111,7 @@ export function sale(kind, from, sheets, can, use, buy) {
   if (!fine && can.passes.some((p) => p.was)) use('sale deal');
   if (fine || can.plain) void closed().then((no) => no && (use('sale no microphone'), (wrong.textContent ||= refused(true))));
   for (const b of all) b.onclick = async () => {
-    const { hours } = b.dataset, was = b.firstChild.textContent;
+    const { hours } = b.dataset, was = b.firstChild.innerHTML;
     use(`sale pay ${kind}${fine ? '' : ' ' + hours}`);
     for (const o of all) o.disabled = true;
     wrong.textContent = '';
@@ -118,7 +119,7 @@ export function sale(kind, from, sheets, can, use, buy) {
     wrong.textContent = await buy(fine ? { fine: true, cents: can.fine.cents } : can.passes.find((p) => p.hours === +hours), b);
     if (!wrong.textContent) return; // they have paid, or thought better of it, and this page is gone
     for (const o of all) o.disabled = false;
-    b.firstChild.textContent = was;
+    b.firstChild.innerHTML = was;
   };
   if (ticket) ticket.onclick = () => sale('fine', ticket, sheets, can, use, buy);
 }

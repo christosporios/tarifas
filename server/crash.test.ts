@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { blame } from '../src/game/blame.js';
 import { Nav } from '../src/game/nav.js';
-import { City, type ToPlayer } from './city';
+import { City, type Step, type ToPlayer } from './city';
+import { meant } from './rams';
 
 Object.assign(globalThis, { addEventListener() {}, document: { cookie: '', addEventListener() {} }, location: { protocol: 'https:', host: 'x' }, setInterval: () => 0 });
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: () => null, setItem() {} } });
@@ -19,11 +20,12 @@ type Input = { gas: number; brake: number; steer: number; hand: boolean };
 type Who = { s: number; o: number; v: number; back?: boolean; does?: (t: number, car: { v: number }) => Partial<Input> };
 /** Both drive for some seconds. road: milliseconds from a page to the city, and the same back. What each has lost of the tip, whether they were angry about it, and what the pages heard. */
 function meet(a: Who, b: Who, { road = 40, secs = 6, old = '' } = {}) {
+  const counts: boolean[] = [], count = (f: { share: number; why: string }, x: Step[], y: Step[]) => (counts.push(f.share !== 0.5 && meant(f.why, 7, ...((f.share ? [x, y] : [y, x]) as [Step[], Step[]]))), f);
   let ms = 1_000_000;
   const clockNow = performance.now, post: [number, () => void][] = [], later = (f: () => void) => post.push([ms + road, f]);
   performance.now = () => ms;
   const pages = new Map<string, ReturnType<typeof page>>();
-  const city = new City({ now: () => ms, send: (id, m) => void later(() => pages.get(id)?.hear(m)), close() {}, chance: () => 0, seal: () => '', open: () => null, blame: (x, y) => blame(nav, x, y) }, { licences: 2, radio: 0, moderate: false, quiet: {} });
+  const city = new City({ now: () => ms, send: (id, m) => void later(() => pages.get(id)?.hear(m)), close() {}, chance: () => 0, seal: () => '', open: () => null, blame: (x, y) => count(blame(nav, x, y), x, y) }, { licences: 2, radio: 0, moderate: false, quiet: {} });
   function page(id: string, n: number, { s, o, v, back, does }: Who) {
     const clock = { now: ms, frame: ms }, others = new Others(clock, { len: 4.6 }), car = new Car({ H: () => 0, around: () => [] }, null), R = { t: 0, hits: 0 } as { t: number; hits: number; hurt?: number; anger?: number }, heard: ToPlayer[] = [];
     const [x, z, dx, dz] = nav.at(street, s, back ? -1 : 1);
@@ -65,7 +67,7 @@ function meet(a: Who, b: Who, { road = 40, secs = 6, old = '' } = {}) {
   const lost = [...pages.values()].map(({ fares }) => +(5 - fares.rating).toFixed(3)), toasts = [...pages.values()].map((p) => p.toasts);
   assert.deepEqual(lost.map((n) => n > 0), [x > 0, y > 0], `stars go where the tip goes: ${lost}`);
   assert.ok(old || toasts.every((l) => l.length > 0), 'both read it');
-  return { a: x, b: y, lost, toasts, why: [...pages.values()].flatMap((p) => p.heard).map((m) => (m as { why?: string }).why).find(Boolean), heard: [...pages.values()].map((p) => p.heard.map((m) => m.t)) };
+  return { counts, a: x, b: y, lost, toasts, why: [...pages.values()].flatMap((p) => p.heard).map((m) => (m as { why?: string }).why).find(Boolean), heard: [...pages.values()].map((p) => p.heard.map((m) => m.t)) };
 }
 const [o, next] = street.fwd, gas = () => ({ gas: 0.5 });
 
@@ -87,6 +89,12 @@ for (const road of [15, 60, 150]) {
     assert.ok(r.a === 0 && r.b > 0, JSON.stringify(r)), assert.equal(r.why, 'cut');
   });
 }
+for (const road of [15, 60, 150]) test(`${road} ms: a ram counts for one, also into somebody who has stood there for long, and a crash on the brake does not`, () => {
+  assert.equal(meet({ s: 30, o, v: 14, does: () => ({ gas: 1 }) }, { s: 55, o, v: 7 }, { road }).counts[0], true);
+  assert.equal(meet({ s: 30, o, v: 8, does: () => ({ gas: 1 }) }, { s: 105, o, v: 0, does: () => ({ brake: 1, stay: true }) }, { road, secs: 9 }).counts[0], true);
+  assert.equal(meet({ s: 30, o, v: 16, does: (t) => ({ brake: t > 0.3 ? 1 : 0 }) }, { s: 46, o, v: 2 }, { road }).counts[0], false);
+  assert.equal(meet({ s: 30, o, v: 12, does: () => ({ gas: 1 }) }, { s: 50, o, v: 0, does: () => ({ brake: 1, stay: true }) }, { road }).counts[0], false); // stood there for a second: they may have been blocked
+});
 test('both read whose fault it was, and what it cost', () => {
   const r = meet({ s: 30, o, v: 14, does: gas }, { s: 55, o, v: 7 });
   assert.match(r.toasts[0][0], /^Φταίτε εσείς: πέσατε πάνω του από πίσω\. Χάνετε 0,\d\d αστέρια\.$/);

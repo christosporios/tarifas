@@ -46,6 +46,21 @@ test('wherever a cab stands at the pumps, and whichever way it looks, somebody c
     assert.deepEqual(last(s.seen), [`Απλή, ${euro(24)}`, `Premium, ${euro(28.8)}`]);
   }
 });
+test('whoever stands before the sign of a real station, or beside our pumps, is told where there is petrol', () => {
+  const sign = (at, more) => { const s = stop({ u: 200, v: -8, ...more }), [x, z] = s.s.at(200 + at, -2); s.f.stuck = () => !!more?.stuck; s.g.city.around = () => [{ detail: 'on', d: { fuels: [x, z, 0, 1] } }]; return s; };
+  const s = sign(5);
+  s.go(4), assert.equal(s.toasts.length, 0);
+  s.go(30), assert.equal(s.toasts.length, 1, 'once for each time that they stop');
+  assert.match(s.toasts[0], /^Εδώ δεν έχει βενζίνη\. Βενζίνη βάζουν μόνο τα «ΓΚΑΖ»\. Το πιο κοντινό: Λιοσίων, /);
+  for (let i = 0; i < 6; i++) s.go(0.5, 1), s.go(8);
+  assert.equal(s.toasts.length, 3, 'and three times at most');
+  for (const [at, more] of [[60], [5, { fuel: 0.9 }], [5, { stuck: true }]]) { const q = sign(at, more); q.go(12), assert.deepEqual(q.toasts, []); }
+  const near = stop({ v: -9 });
+  near.f.stuck = () => false, near.go(12);
+  assert.deepEqual(near.toasts, ['Για βενζίνη σταματήστε δίπλα στις αντλίες και έρχεται ο βενζινάς.']);
+  const there = stop();
+  there.go(12), assert.deepEqual([there.toasts, there.him.step], [[], 'ask']);
+});
 test('on the pavement he comes out of the house to whoever has pulled in, but not to whoever only waits there with a full tank', () => {
   for (const v of [-2.1, -2.7]) for (const u of [-3, 0, 3]) for (const turn of [0, 0.1]) {
     const s = stop({ row: PAVED, u, v, turn }), where = `at ${u}, ${v}, turned by ${turn}`;

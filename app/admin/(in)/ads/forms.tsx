@@ -31,17 +31,18 @@ function round(at: [string, number][], whole: number): Record<string, number> {
   for (const a of [...l].sort((a, b) => b.x - b.n - (a.x - a.n))) if (left-- > 0) a.n++;
   return Object.fromEntries(l.map((a) => [a.id, a.n]));
 }
-/** Who hangs at how many of the shelters. Every field says what is so: a number somebody has set, or what the others leave for this one. The numbers are counted here by the rule the street goes by, while one types. */
-export function Shares({ ads }: { ads: { id: string; name: string; share: number | null }[] }) {
+/** Who hangs at how many of the shelters. Every field says what is so: a number somebody has set, or what the others leave for this one. The numbers are counted here by the rule the street goes by, while one types. packs: the percentages of the packages that run now, which are set there. */
+export function Shares({ ads, packs = [] }: { ads: { id: string; name: string; share: number | null }[]; packs?: { id: string; name: string; share: number }[] }) {
   const edits = useEdits(), [told, act, busy] = useActionState(share, null), [now, set] = useState<Record<string, string>>(Object.fromEntries(ads.flatMap((a) => (a.share ? [[a.id, String(a.share)]] : [])))); // only those that are set
-  const parts = Object.fromEntries(Object.entries(now).flatMap(([id, n]) => (+n > 0 ? [[id, +n]] : []))), sum = Object.values(parts).reduce((a, b) => a + b, 0), free = ads.filter((a) => !(a.id in now)), much = sum > 100;
-  const at: Record<string, number> = spread(ads.map((a) => a.id), parts), rest = round(free.map((a) => [a.id, at[a.id]]), much ? 0 : 100 - sum), stops = round(Object.entries(at), ALL);
+  const parts = Object.fromEntries([...packs.map((p) => [p.id, p.share] as const), ...Object.entries(now).flatMap(([id, n]) => (+n > 0 ? [[id, +n] as const] : []))]), sum = Object.values(parts).reduce((a, b) => a + b, 0), free = ads.filter((a) => !(a.id in now)), much = sum > 100;
+  const at: Record<string, number> = spread([...packs, ...ads].map((a) => a.id), parts), rest = round(free.map((a) => [a.id, at[a.id]]), much ? 0 : 100 - sum), stops = round(Object.entries(at), ALL);
   const loose = (id: string) => set(({ [id]: _, ...others }) => others);
   return (
     <form className="form shares" onSubmit={(e) => { e.preventDefault(); const f = new FormData(); for (const a of ads) f.set(`share ${a.id}`, now[a.id] || ''); startTransition(() => act(f)); }}>
       <h2>Μοιρασιά στάσεων</h2>
       <p className="soft">{edits && 'Γράψτε ποσοστό σε όποια θέλετε. '}Όσες είναι στο «αυτόματα» μοιράζονται ό,τι μένει, μία σε κάθε όψη της στάσης: δύο όψεις μετράνε εδώ για μία στάση.</p>
       <ul>
+        {packs.map((p) => <li key={p.id}><span>Πακέτο «{p.name}»</span><span /><span className="pct">{p.share} %</span><span>{much ? '' : `${stops[p.id]} ${stops[p.id] === 1 ? 'στάση' : 'στάσεις'}`}</span></li>)}
         {ads.map((a) => {
           const own = a.id in now;
           return (
@@ -71,8 +72,8 @@ async function small(c: HTMLCanvasElement) {
   }
   return null;
 }
-/** A new advert, or another picture and name for one that is there. What the preview shows is what gets sent. */
-export function Upload({ ad }: { ad?: { id: string; name: string } }) {
+/** A new advert, or another picture and name for one that is there. What the preview shows is what gets sent. pack: where a new one belongs. */
+export function Upload({ ad, pack }: { ad?: { id: string; name: string }; pack?: string }) {
   const [told, act, busy] = useActionState(async (was: Told, f: FormData) => {
     const r = await advertise(was, f).catch((): Told => ({ error: 'Δεν έφτασε στον διακομιστή. Δοκιμάστε ξανά.' }));
     if (r?.ok) set(null), (file.current!.value = '');
@@ -106,6 +107,7 @@ export function Upload({ ad }: { ad?: { id: string; name: string } }) {
     const f = new FormData();
     f.set('name', name);
     if (ad) f.set('id', ad.id);
+    if (pack) f.set('pack', pack);
     if (picture) {
       const b = await small(c.current!);
       if (!b) return setBad('Η εικόνα δεν γίνεται αρκετά ελαφριά.');
@@ -115,7 +117,7 @@ export function Upload({ ad }: { ad?: { id: string; name: string } }) {
   }
   return (
     <form className={'form' + (ad && !picture ? '' : ' upload')} onSubmit={send}>
-      {!ad && <h2>Ανεβάστε μία</h2>}
+      {!ad && !pack && <h2>Ανεβάστε μία</h2>}
       <div className="form">
         <label>{ad ? 'Άλλη εικόνα' : 'Εικόνα'} <span>PNG, JPEG ή WebP, όρθια, από {W} × {H} και πάνω.</span><input ref={file} type="file" accept={TYPES.join()} required={!ad} onChange={(e) => pick(e.target.files?.[0])} /></label>
         {picture && (
@@ -126,7 +128,7 @@ export function Upload({ ad }: { ad?: { id: string; name: string } }) {
           </fieldset>
         )}
         <label>Όνομα<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required /></label>
-        <button className="go" disabled={busy || opening || !!bad}>{busy ? 'Ανεβαίνει…' : opening ? 'Ανοίγει…' : ad ? 'Αποθηκεύστε' : 'Βάλτε την στις στάσεις'}</button>
+        <button className="go" disabled={busy || opening || !!bad}>{busy ? 'Ανεβαίνει…' : opening ? 'Ανοίγει…' : ad ? 'Αποθηκεύστε' : pack ? 'Προσθέστε την αφίσα' : 'Βάλτε την στις στάσεις'}</button>
         <Says told={bad ? { error: bad } : told} />
       </div>
       {picture && <canvas className="panel" ref={c} width={W} height={H} role="img" aria-label="Έτσι θα φαίνεται" />}

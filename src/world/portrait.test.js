@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { build as bundle } from 'esbuild';
 import * as athens from '../cities/athens/portraits/index.js';
 import { MOVED } from '../cities/athens/portraits/moved.js';
 import { nth } from './numbers.js';
 import { ashore, build, forced, glows, pose, sellers, tend, UNLIT, walls, write } from './portrait.js';
+import { listed } from './portraits/brought.js';
 import { inOrder } from './portraits/checks.js';
+import { measured } from './portraits/pieces.js';
 
 test('the wall shader does as it is told where a portrait says what is in a bay', () => {
   const glsl = readFileSync(new URL('./materials.js', import.meta.url), 'utf8');
@@ -165,6 +169,31 @@ test('what stands before the houses comes up to the kerb of the map at most, and
 test('the street comes with the houses that it had before if the file of a corner does not come, or never ends', async () => {
   const a = { PORTRAITS: { '1_1': { 7: { name: 'a', at: [0, 0] } } } }, corners = { a: [['1_1'], async () => a], silent: [['1_1'], () => new Promise(() => {})], broken: [['1_1'], async () => { throw new Error('404'); }] };
   assert.deepEqual(Object.keys(await athens.portraitsOf('1_1', corners, 30)), ['7']);
+});
+
+test('the built game takes the corners from its list, moves the houses that have moved, and asks again if the list did not come', async () => {
+  const code = "exports.PORTRAITS={'1_1':{7:{name:'a',at:[1,2]}},'1_2':{8:{name:'b',at:[0,0]}}}", asked = [];
+  const get = async (path, as, open) => (asked.push(path), open(new TextEncoder().encode(code)));
+  let times = 0;
+  const of = measured(null, async () => { if (!times++) throw new Error('HTTP 502'); return listed({ corners: { 'a-b': [['1_1', '1_2'], 'abc123'] }, moved: { '1_1': { 7: [0.5, -1] } } }, get); });
+  assert.equal(await of('1_1'), null);
+  assert.deepEqual((await of('1_1'))[7].at, [1.5, 1]);
+  assert.equal(await of('9_9'), null);
+  assert.equal(times, 2, 'once it is here nobody asks for it again');
+  assert.deepEqual(asked, ['pieces/corners/a-b.abc123.js']);
+  assert.equal(await measured(null, () => new Promise(() => {}), 30)('1_1'), null, 'nor does a street wait for it for ever');
+});
+
+test('a corner more is no reason for another program: the workers do not have the list in them', async () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  for (const city of ['athens', 'thessaloniki']) {
+    const entry = `src/cities/${city}/worker.js`, { metafile: { outputs } } = await bundle({ absWorkingDir: root, entryPoints: [entry], bundle: true, write: false, splitting: true, format: 'esm', outdir: '/', metafile: true, logLevel: 'error', loader: Object.fromEntries(['.avif', '.webp', '.bin', '.png', '.jpg'].map((e) => [e, 'empty'])) });
+    const seen = new Set(), go = (k) => { if (!seen.has(k)) seen.add(k), outputs[k].imports.forEach((i) => i.kind !== 'dynamic-import' && outputs[i.path] && go(i.path)); };
+    go(Object.keys(outputs).find((k) => outputs[k].entryPoint === entry));
+    const files = [...seen].flatMap((k) => Object.keys(outputs[k].inputs));
+    assert.ok(files.includes('src/world/portraits/pieces.js'), city);
+    assert.deepEqual(files.filter((f) => /\/portraits\/(index|moved)\.js$/.test(f)), [], city);
+  }
 });
 
 test('the signs of a piece find room on one sheet, however many there are', () => {

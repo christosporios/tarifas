@@ -13,7 +13,7 @@ Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SE
 const { db, rows } = await import('./db'), { events, logs, players, rides, sessions } = await import('../db/schema'), { found, met } = await import('./events'), { EDGES, RANKS, SHELVES, economy } = await import('./economy'), { sql } = await import('drizzle-orm');
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, FIRST = '0045_euros', HOUR = 3600e3, ago = (hours: number) => new Date(Date.now() - hours * HOUR);
-const ELSEWHERE = ['brakes', 'tyres', 'wheezy', 'limo', 'truck', 'melody', 'gps', 'coffee', 'bougatsa', 'atlas']; // not from the seller at one price, or not sold yet when the notes of before were read once more
+const ELSEWHERE = ['brakes', 'tyres', 'meter', 'wheezy', 'limo', 'truck', 'melody', 'gps', 'coffee', 'bougatsa', 'atlas']; // not from the seller at one price, or not sold yet when the notes of before were read once more
 const NOTES: Note[] = [
   [10, 'kalanta', { yes: true, coin: 1 }], [11, 'kalanta', { yes: true, coin: 0 }], [12, 'kalanta', { yes: false }], [20, 'washer', { yes: true }], [21, 'washer', { yes: true, left: true }],
   ...Object.keys(PRICES).filter((w) => !ELSEWHERE.includes(w)).map((ware, i): Note => [30.1 + i, 'seller', { ware, yes: true }]), [50, 'seller', { ware: 'dog', yes: false }],

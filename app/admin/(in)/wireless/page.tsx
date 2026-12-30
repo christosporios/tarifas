@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireReader } from '@/lib/admin';
-import { built, cityOf } from '@/lib/city';
+import { cityOf } from '@/lib/city';
 import type { Given } from '@/lib/strikes';
 import { KINDS } from '@/lib/strikes';
 import { transcript, wireless } from '@/lib/moderate';
@@ -12,6 +12,7 @@ import { Fresh } from '../fresh';
 import { Back, Head } from '../head';
 import { arrived, spoke, struck } from '../kept';
 import { CLOCK, SPANS, along, at, n1, pick, upTo } from '../say';
+import { airing } from './airing';
 import { recent } from './heat';
 import { Line } from './lines';
 import { Channels, Live } from './live';
@@ -35,8 +36,8 @@ const together = (list: Given['days']) => list.reduce((a, b) => ({ n: a.n + b.n,
 /** The wireless as a whole: what is on the air in each city and channel, who may speak there, whether the drivers talk to each other and come back to it, and how often somebody had to be cut off. */
 export default async function Page({ searchParams }: PageProps<'/admin/wireless'>) {
   await requireReader();
-  const p = await searchParams, days = pick(p.days, SPANS, 14), ids = built(), city = ids.includes(cityOf(p.city)) ? cityOf(p.city) : ids[0];
-  const from = Date.now(), [t, g, came, w, log, towns, modes] = await Promise.all([spoke(days), struck(days), arrived(days), wireless(), transcript({ city }), channels(), Promise.all(ids.map(async (id) => (await settled(id)).speak))]), free = modes.every((m) => m === 'open');
+  const p = await searchParams, days = pick(p.days, SPANS, 14), ids = await airing(), city = ids.includes(cityOf(p.city)) ? cityOf(p.city) : ids[0];
+  const from = Date.now(), [t, g, came, w, log, towns, modes] = await Promise.all([spoke(days), struck(days), arrived(days), wireless(), transcript({ city }), channels(ids), Promise.all(ids.map(async (id) => (await settled(id)).speak))]), free = modes.every((m) => m === 'open');
   const who = Object.fromEntries(towns.map(({ id, name, drive }, i) => [id, <Speaking key={id} city={id} name={name} mode={modes[i]} of={drive} />]));
   const first = t.since && day(t.since), counted = (d: string) => !!first && d >= first, today = t.days.at(-1)!, { yesterday, week } = t, players = came.now.players;
   const hourly = days === 1, names = along(t.days), minutes = hourly ? t.days.reduce((n, d) => n + d.minutes, 0) : today.minutes, struckNow = hourly ? together(g.days) : g.days.at(-1)!;

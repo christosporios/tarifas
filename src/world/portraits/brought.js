@@ -12,5 +12,8 @@ export function run(code) {
   new Function('require', 'module', 'exports', code)((name) => SHARED[name], module, module.exports);
   return module.exports;
 }
-/** The file of a corner by its name. Only the built game has these files: at home and in tools and tests each comes with import(), so that a change in it is seen at once. */
-export const brought = process.env.NODE_ENV === 'production' && !globalThis.process?.versions?.node ? (name) => load(`pieces/corners/${name}.js`, 'arrayBuffer', (b) => run(new TextDecoder().decode(b))) : null;
+/** The corners of a city as `portraits` in pieces.js takes them, from the list that tools/pieces.mjs has made: { corners: { name: [pieces of the map, mark of its file] }, moved }. */
+export const listed = ({ corners, moved }, get = load) => ({ moved, corners: Object.fromEntries(Object.entries(corners).map(([name, [pieces, mark]]) => [name, [pieces, () => get(`pieces/corners/${name}.${mark}.js`, 'arrayBuffer', (b) => run(new TextDecoder().decode(b)))]])) });
+/** Asks for that list. Only the built game has it and these files: at home and in tools and tests each corner comes with import(), so that a change in it is seen at once.
+    A file and not a part of the code: a corner more, or a house that has moved, is no reason for a new program. */
+export const brought = process.env.NODE_ENV === 'production' && !globalThis.process?.versions?.node ? () => load('pieces/corners/list.json', 'json', listed) : null;
