@@ -384,12 +384,9 @@ const STEP = 100, health = pulse(STEP, undefined, undefined, lately);
 const go = steps((now) => traffic.tick(now, city.wheels()), () => {
   if (!open) return;
   if (many > 1) health.step();
-  const from = performance.now();
-  for (const [id, l] of here) {
-    const cars = l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW && traffic.frame(id);
-    if (cars) l.ws.send(cars), out('cars', cars.length);
-  }
-  spent('told', from);
+  const to = new Map([...here].filter(([, l]) => l.ws.readyState === 1 && l.ws.bufferedAmount <= SLOW));
+  // it comes a moment later: whoever is there from another page by then has heard nothing yet, and begins with the next one
+  void traffic.tell([...to.keys()], (id, cars) => { if (open && here.get(id) === to.get(id) && to.get(id)!.ws.readyState === 1) to.get(id)!.ws.send(cars), out('cars', cars.length); });
 });
 let beat = 0, away = 0; // away: until when most of those who drive may still be on their way here from the city before
 beats(STEP, () => {

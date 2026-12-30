@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { LASTS } from './jam';
 import { Jams } from './jams';
-import { Sheet, wayOf } from './quarter';
+import { Sheet, wayOf } from './sheet';
 import { type Car, Streets, streetOf, streets } from './traffic';
 import { ready } from '../src/game/ready.js';
 

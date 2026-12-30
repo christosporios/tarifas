@@ -5,12 +5,10 @@
 import { performance } from 'node:perf_hooks';
 import type { Nav } from '../src/game/nav.js';
 import { names, unload } from './handover';
+import { type Edge, type Errand, LANES, look, NONE, type Own, type Piece, type Sheet } from './sheet';
+import { type Tell, Teller, type Told } from './teller';
 import { type Car, type Driver, Streets } from './traffic';
 
-type Edge = { i: number; a: number; b: number; len: number; main: boolean; cls: number; one: number };
-type Piece = { lane: boolean; e: Edge; dir: number; k: number; key: string; node: number; from: Piece; to: Piece };
-type Own = Car & { route: Piece[]; i: number; s: number; side: number; halt: number; spot: number; stuck: number; pass: number | null; got: number; quay: { on: Piece; s: number } | null; boxes: [number, Piece][] | null; guest: boolean; errand?: Errand | null; no: string };
-type Errand = { id: string; n: number; said: string };
 type Late = [number, { u: number; rate: number; held: number; push: number }];
 /** What somebody wants of a car, wherever it is: every quarter hears of it. */
 export type Call = { what: 'hit'; car: number } | { what: 'tail'; id: string; n: number; back: number } | { what: 'dismiss'; id: string } | { what: 'elsewhere'; id: string; at: number };
@@ -95,50 +93,6 @@ export class Part {
 /** In which strip a place is. */
 export const strip = (borders: number[], z: number) => { let k = 0; while (k < borders.length && z >= borders[k]) k++; return k; };
 
-// ---------------------------------------------------------------- where everybody is, for the other threads
-const MOST = 9000, WIDTH = 28, LANES = 5; // cars, numbers for each, and streets of its way around the one it is in
-const NONE = -1;
-const code = (P: Piece | undefined) => (P ? (P.e.i * 2 + (P.dir > 0 ? 1 : 0)) * 8 + P.k : NONE);
-/** Two sheets of numbers, for the even and the odd steps: while one is written the others read what was before. */
-export class Sheet {
-  static bytes = (1 + MOST * WIDTH) * 8 * 2;
-  private sheets: Float64Array[];
-  constructor(memory: SharedArrayBuffer) {
-    const half = Sheet.bytes / 2;
-    this.sheets = [0, 1].map((k) => new Float64Array(memory, k * half, half / 8));
-  }
-  write(beat: number, cars: Own[]) {
-    const a = this.sheets[beat & 1], n = Math.min(cars.length, MOST);
-    for (let q = 0, o = 1; q < n; q++, o += WIDTH) {
-      const c = cars[q], P = c.route[c.i], first = c.i - (P.lane ? LANES - 1 : LANES - 2);
-      (a[o] = c.n), (a[o + 1] = c.x), (a[o + 2] = c.z), (a[o + 3] = c.h), (a[o + 4] = c.v), (a[o + 5] = c.kind), (a[o + 6] = c.look), (a[o + 7] = c.deck || 0);
-      (a[o + 8] = c.brake), (a[o + 9] = c.blink), (a[o + 10] = c.honk || 0), (a[o + 11] = c.s), (a[o + 12] = c.side), (a[o + 13] = c.halt), (a[o + 14] = c.spot), (a[o + 15] = c.stuck);
-      (a[o + 16] = c.pass ?? NaN), (a[o + 17] = c.got), (a[o + 18] = P.lane ? 1 : 0);
-      const on = c.quay && c.route.includes(c.quay.on);
-      (a[o + 19] = on ? code(c.quay!.on) : NONE), (a[o + 20] = on ? c.quay!.s : 0);
-      let boxes = 0;
-      for (let k = 0; k < LANES; k++) {
-        a[o + 21 + k] = code(c.route[first + 2 * k]);
-        const T = c.boxes?.length ? c.route[first + 2 * k + 1] : null;
-        if (T && c.boxes!.some((b) => b[1] === T)) boxes |= 1 << k;
-      }
-      a[o + 26] = boxes;
-    }
-    a[0] = n;
-  }
-  /** Calls f with where each of them begins. */
-  read(beat: number, f: (a: Float64Array, o: number) => void) {
-    const a = this.sheets[beat & 1];
-    for (let q = 0, o = 1; q < a[0]; q++, o += WIDTH) f(a, o);
-  }
-}
-/** The street that it is in, or is turning into, as `streetOf` in traffic.ts says it: the one in the middle of the five. */
-export const wayOf = (a: Float64Array, o: number) => a[o + 23] >> 3;
-/** What a page has to hear of a car, from its line on the sheet. */
-export function look(c: Car, a: Float64Array, o: number) {
-  (c.x = a[o + 1]), (c.z = a[o + 2]), (c.h = a[o + 3]), (c.v = a[o + 4]), (c.look = a[o + 6]), (c.deck = a[o + 7]), (c.brake = a[o + 8]), (c.blink = a[o + 9]), (c.honk = a[o + 10]);
-}
-
 // ---------------------------------------------------------------- the quarter itself
 const BLOCK = 200, SIDE = 256; // metres: whoever is in such a square, or next to one, in which there is a car of ours is near enough to be a guest. As many squares as fit into the city, either way
 export const TIDY = 600; // beats from one tidying to the next: a minute
@@ -150,11 +104,13 @@ export class Quarter extends Streets {
   private known = new Map<number, Own>(); // the guests, by number
   private sent = new Set<number>(); // those that went to another one in the last step
   private squares = new Uint8Array(SIDE * SIDE);
+  private teller: Teller;
   /** sheets: of all the quarters. at: which of them is ours. */
   constructor(nav: Nav, readonly at: number, private sheets: Sheet[], aim = aims(nav)) {
     super(nav, (id, m) => this.heard.push([id, m]));
     this.part = this.flow.part = new Part(at, aim, endless(nav, aim));
     this.flow.born = at * RANGE;
+    this.teller = new Teller(sheets);
   }
   /** The city tells the pages, and all of us, how full the streets may be. */
   protected spare() {}
@@ -175,7 +131,13 @@ export class Quarter extends Streets {
     this.sheets[this.at].write(beat, cars);
     const gone = this.leave();
     if ((beat + this.at * TIDY / this.sheets.length | 0) % TIDY === 0) this.tidy();
-    return { spent: performance.now() - from, gone, late: this.behind(), said: this.heard.splice(0), tails };
+    const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
+    this.teller.spent = 0;
+    return { spent: performance.now() - from + told, gone, late: this.behind(), said: this.heard.splice(0), tails };
+  }
+  /** Pages that hear about the cars from this thread, wherever they are. */
+  tells(what: Tell): Told {
+    return this.teller.tell(what);
   }
   /**
    * Makes all our cars anew, those that are near each other one after the other. Every number of a car has a place of its own in memory, and as
@@ -292,7 +254,7 @@ export class Quarter extends Streets {
 
   empty() {
     super.empty();
-    this.known.clear(), this.sent.clear();
+    this.known.clear(), this.sent.clear(), this.teller.empty();
     for (const beat of [0, 1]) this.sheets[this.at].write(beat, []);
   }
   /** Of what the city before has left behind only the cars that belong here. Gives how many have found their street. */
@@ -313,6 +275,6 @@ export class Quarter extends Streets {
 }
 
 /** All that a quarter can be asked for, by name: that is how the threads talk to each other. */
-export type Asks = { go: [Order, Done]; take: [{ was: Saved; borders: number[] }, number]; save: [null, Saved]; empty: [null, void] };
+export type Asks = { go: [Order, Done]; tell: [Tell, Told]; take: [{ was: Saved; borders: number[] }, number]; save: [null, Saved]; empty: [null, void] };
 export const answers = (q: Quarter) => <W extends keyof Asks>(what: W, arg: Asks[W][0]): Asks[W][1] =>
-  ({ go: () => q.go(arg as Order), take: () => { const { was, borders } = arg as Asks['take'][0]; return q.take(was, borders); }, save: () => q.save(), empty: () => q.empty() })[what]() as Asks[W][1];
+  ({ go: () => q.go(arg as Order), tell: () => q.tells(arg as Tell), take: () => { const { was, borders } = arg as Asks['take'][0]; return q.take(was, borders); }, save: () => q.save(), empty: () => q.empty() })[what]() as Asks[W][1];
