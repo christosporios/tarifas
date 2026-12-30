@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { build as bundle } from 'esbuild';
 import * as athens from '../cities/athens/portraits/index.js';
 import { MOVED } from '../cities/athens/portraits/moved.js';
-import { nth } from './numbers.js';
+import { nth, square } from './numbers.js';
 import { ashore, build, forced, glows, pose, sellers, tend, UNLIT, walls, write } from './portrait.js';
 import { listed } from './portraits/brought.js';
 import { inOrder } from './portraits/checks.js';
@@ -42,17 +42,28 @@ globalThis.ImageBitmap ??= class {};
 globalThis.location ??= { search: '?q=light' };
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.OffscreenCanvas ??= class { getContext() { return ctx; } transferToImageBitmap() { return new ImageBitmap(); } };
-globalThis.fetch = async (u) => new Response(readFileSync(new URL(`../../public${new URL(u, 'http://x').pathname}`, import.meta.url)));
+const PLACE = [16, 21], doors = `/pieces/${square('map', ...PLACE)}.bin`;
+globalThis.fetch = async (u) => {
+  const path = new URL(u, 'http://x').pathname;
+  // Keep the baseline free of cached door numbers, even when pieces have been built locally.
+  if (path === doors) return new Response(null, { status: 404 });
+  try {
+    return new Response(readFileSync(new URL(`../../public${path}`, import.meta.url)));
+  } catch (e) {
+    if (e.code === 'ENOENT') return new Response(null, { status: 404 });
+    throw e;
+  }
+};
 const { sheet, work } = await import('./chunk.worker.js'), ask = (m) => new Promise((ok) => work(m, ok));
 const start = (fine) => ask({ type: 'init', height: new Uint8Array(readFileSync(new URL('../../public/map/height.bin', import.meta.url))).buffer, look: true, squares: 3, fine });
 await start(true);
 /** Those with more to them than the walls of their ring: a glass tower that stands back on the roof, a low wing that the map has as one with the tower, and the bare wall of the neighbour over a car park. */
 await inOrder(athens, MOVED, ask, { more: ['mesogion-h10 lidl', 'liosion-h5 white', 'amalias-filellinon-h3 carpark'], least: 5500 });
 /** The piece of a corner while something of the portraits on it is changed. */
-const PLACE = [16, 21], sits = Object.values((await athens.portraitsOf(PLACE.join('_'))));
+const sits = Object.values((await athens.portraitsOf(PLACE.join('_'))));
 const piece = async (type, change = {}) => {
   const old = sits.map((p) => ({ ...p })); sits.forEach((p) => Object.assign(p, change));
-  const { r, error } = await ask({ type, i: PLACE[0], j: PLACE[1] }); sits.forEach((p, k) => { for (const key in change) old[k][key] === undefined ? delete p[key] : (p[key] = old[k][key]); });
+  const { r, error } = await ask({ type, from: 'map', i: PLACE[0], j: PLACE[1] }); sits.forEach((p, k) => { for (const key in change) old[k][key] === undefined ? delete p[key] : (p[key] = old[k][key]); });
   assert.ok(!error, error);
   return r;
 };
@@ -112,8 +123,9 @@ test('there is a net for scaffolds, and a machine without its picture gets cloth
 
 test('the numbers beside the doors take nothing from the houses round a measured one', async () => {
   const was = globalThis.fetch, without = await piece('detail'), of = nth(...PLACE), n = 3000;
-  globalThis.fetch = async (u) => (String(u).includes('numbers/') ? new Response(Uint16Array.of(of, n, ...Array(n).fill(7))) : was(u));
-  const got = await piece('detail'); globalThis.fetch = was;
+  globalThis.fetch = async (u) => (new URL(u, 'http://x').pathname === doors ? new Response(Uint16Array.of(of, n, ...Array(n).fill(7))) : was(u));
+  let got;
+  try { got = await piece('detail'); } finally { globalThis.fetch = was; }
   const corners = ({ props: { col } }) => col.length / 4, plates = corners(got) - corners(without);
   assert.ok(plates > 0 && plates % 4 === 0, `${plates}`);
   assert.ok(got.props.pos.every(Number.isFinite));

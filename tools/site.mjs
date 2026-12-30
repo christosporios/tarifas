@@ -186,7 +186,7 @@ export function palace(S, ring, { h, floors, wall, trim = WHITE, bay = 3.4, base
     const n = Math.max(1, Math.round(F.L / bay)), w = F.L / n;
     if (ground) for (let k = 0; k < n; k++) { // shop windows under awnings, or doors
       F.box(w * k + w * 0.18, w * (k + 1) - w * 0.18, 0, 0.16, 0.5, base + H * ground - 0.9, 0x20252a, { pat: [GLASS, 1.4, 3], lit: 0.9 });
-      if (F.L > 14 && k % 2) F.box(w * k + w * 0.12, w * (k + 1) - w * 0.12, 0, 1.3, base + H * ground - 1.25, base + H * ground - 1, shade);
+      if (shade !== null && F.L > 14 && k % 2) F.box(w * k + w * 0.12, w * (k + 1) - w * 0.12, 0, 1.3, base + H * ground - 1.25, base + H * ground - 1, shade);
     }
     if (F.L > 11) for (const f of balconies) for (let k = 0; k < n; k++) {
       F.box(w * (k + 0.2), w * (k + 0.8), 0, 0.95, base + H * f + 0.1, base + H * f + 0.28, trim);
