@@ -23,7 +23,11 @@ const drivers = (n: number) => {
 async function drive(quick: boolean, steps: number, each: (k: number, cars: any[]) => void) {
   Math.random = row(1);
   const { all, sheets, crews } = together(Array.from({ length: MANY }, () => ready(streets())) as never), s = new Quarters(nav, crews, sheets), who = drivers(24);
-  for (const q of all) q.flow.quick = quick;
+  for (const q of all) {
+    const flow = q.flow as any, { make } = flow;
+    flow.quick = quick;
+    flow.make = (L: any, at: number, o: any) => { const { born } = flow, c = make.call(flow, L, at, o); if (o.guest) flow.born = born; return c; }; // a guest uses up a number, though it has one of its own. The newer code has fewer guests, and how a car sways in its lane depends on its number
+  }
   (s as any).balance = () => {}; // it moves the borders by how long a step took
   for (let k = 1; k <= steps; k++) await s.tick(START + k * 100, who(k / 10)), each(k, all.flatMap((q) => q.flow.cars));
 }
