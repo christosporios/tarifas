@@ -1,0 +1,21 @@
+# The image of a version that only one city tries, on a machine of its own. `image` in tests.yml makes those of main, and this touches nothing of theirs: it reads what they have put aside, and writes only
+# the image named after its own commit. The tests come from the draft pull request of the branch, which is never merged.
+name: trial
+on: { push: { branches: [claude/project-thread-ou37lf] } }
+permissions: { contents: read, packages: write }
+jobs:
+  image: # up.sh asks for this name
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    steps:
+      - { uses: actions/checkout@v7, with: { persist-credentials: false } }
+      - run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+        env: { TOKEN: "${{ github.token }}" }
+      - run: |
+          go() {
+            timeout -k 10 480 docker build --push -f deploy/Dockerfile -t "$IMAGE:$GITHUB_SHA" --cache-from "$IMAGE:cache" \
+              --label org.opencontainers.image.source=https://github.com/christosporios/tarifas \
+              --build-arg SITE_URL=https://www.tarifas.cab --build-arg BUILD_SHA="${GITHUB_SHA::7}" .
+          }
+          go || { echo '::warning::No image: once more' && go; }
+        env: { IMAGE: ghcr.io/christosporios/tarifas }
