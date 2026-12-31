@@ -81,8 +81,12 @@ export class Telling {
     if (this.next.length < sheets.length * MOST) this.next = new Int32Array(sheets.length * MOST);
     first.fill(-1), (this.beat = beat);
     sheets.forEach((sheet, s) => {
-      const a = sheet.sheets[beat & 1], n = a[0];
-      for (let q = 0, o = 1, r = s * MOST; q < n; q++, o += WIDTH, r++) {
+      const a = sheet.sheets[beat & 1], n = a[0], spots = sheet.noted(beat);
+      if (spots) for (let q = 0, o = 1, r = s * MOST; q < n; q++, o += 3, r++) {
+        const k = (square(spots[o]) * ACROSS + square(spots[o + 1])) * 4 + (spots[o + 2] & 3);
+        (this.next[r] = first[k]), (first[k] = r);
+      }
+      else for (let q = 0, o = 1, r = s * MOST; q < n; q++, o += WIDTH, r++) {
         const k = (square(a[o + 1]) * ACROSS + square(a[o + 2])) * 4 + (a[o] & 3);
         (this.next[r] = first[k]), (first[k] = r);
       }

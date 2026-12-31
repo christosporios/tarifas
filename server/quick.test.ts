@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { ready } from '../src/game/ready.js';
 import { Quarters, together } from './quarters';
+import { Sheet } from './sheet';
 import { type Driver, streets } from './traffic';
 
 const START = Date.UTC(2026, 11, 29, 16, 30), MANY = 3, chance = Math.random; // half past six in the evening
@@ -57,4 +58,15 @@ for (const quick of [true, false]) test(`a city goes on with the same cars when 
   const later = b.cars(), left = [...is.keys()].filter((n) => later.has(n)).length;
   assert.ok(left > is.size / 2, `${left} of ${is.size} are still there ten seconds later`);
   assert.ok([...later.values()].filter((c) => { const o = was.get(c.n); return o && Math.hypot(o.x - c.x, o.z - c.z) > 5; }).length > 100, 'they drive on');
+});
+
+test('nobody takes the places of cars from before for those of now', () => {
+  const sheet = new Sheet(new SharedArrayBuffer(Sheet.bytes)), car = (x: number) => ({ n: 4, x, z: 2 * x, route: [{ lane: true, e: { i: 0 }, dir: 1, k: 0 }], i: 0 }) as never;
+  sheet.write(0, [car(7)]);
+  assert.equal(sheet.noted(0), null, 'only written, in the very first step');
+  sheet.note(0, [car(7)]);
+  assert.deepEqual([...sheet.noted(0)!.slice(1, 4)], [7, 14, 4]);
+  assert.equal(sheet.noted(2), null, 'of another step');
+  sheet.write(0, [car(9)]);
+  assert.equal(sheet.noted(0), null, 'written anew');
 });

@@ -133,6 +133,7 @@ export class Quarter extends Streets {
     calls.forEach((c, k) => this.call(c) && tails.push(k));
     this.tick(now, drivers);
     this.sheets[this.at].write(beat, cars);
+    if (flow.quick) this.sheets[this.at].note(beat, cars);
     const gone = this.leave();
     if (tidy) this.tidy();
     const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
@@ -233,12 +234,11 @@ export class Quarter extends Streets {
     for (const c of guests) if (c.boxes) for (const [node] of c.boxes) flow.boxes.get(node)?.delete(c);
     guests.length = 0;
     for (let k = 0; k < sheets.length; k++) {
-      const a = sheets[k].sheets[beat & 1], end = 1 + a[0] * WIDTH, own = k === this.at;
+      const a = sheets[k].sheets[beat & 1], spots = sheets[k].noted(beat), from = spots ?? a, wide = spots ? 3 : WIDTH, first = spots ? 0 : 1, end = 1 + a[0] * wide, own = k === this.at;
       if (own && !sent.size) continue;
-      for (let o = 1; o < end; o += WIDTH) {
-        const z = a[o + 2];
-        if (z < north || z > south) continue;
-        if (!close[row(a[o + 1]) * FINE + row(z)]) continue;
+      for (let s = 1, o = 1; s < end; s += wide, o += WIDTH) {
+        const z = from[s + first + 1];
+        if (z < north || z > south || !close[row(from[s + first]) * FINE + row(z)]) continue;
         const n = a[o];
         if ((own && !sent.has(n)) || but.has(n)) continue;
         guests.push(this.recognise(a, o));
