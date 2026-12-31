@@ -2,6 +2,7 @@
 // The station of line 1 was a yellow warehouse of two floors with shutters. Its platforms, canopies and colours are from photographs taken on them; heights were judged against people and trains.
 // The side of the hall towards the square is from photographs that the papers took there: the steps, the terrace under glass, the low building with the ochre band, the red frame. Its side towards Θεσσαλονίκης is a guess.
 import { GLASS, LOUVRE, circle, grow, range } from './site.mjs';
+import { light, mid } from './more.mjs';
 
 const RED = 0x86202a, WOOD = 0x93704c, SKY = 0x4d96c6, BLUE = 0x2c5a9e, CEMENT = 0xadada9, PALE = 0xc3c4c2, SHEET = 0x8d9296, ALU = 0xc3c7ca, TILE = 0x65686c, EDGE = 0xd8b766, LINE = 0xd9a637, BENCH = 0xd08a24, HEDGE = 0x4a6138, DARK = 0x24282c, IVORY = 0xf3f0e6;
 const PANE = 0x8db9c8, RUST = 0x77685a, NAVY = 0x26416e, SKYBLUE = 0x2f6fc0, SHUTTER = 0x8d9296, SAND = 0xb0ad9f, OCHRE = 0xc3955a;
@@ -119,4 +120,130 @@ function station(S, [{ rings: [R] }]) {
   S.face(F.at(-20.3, -22.7), F.at(-4.2, -22.7), F.at(-10, -10)).sign('ΜΟΣΧΑΤΟ', 11.6, 0.02, 6, 0.75, BLUE, { glow: 0.5 });
 }
 
-export const MOSCHATO = [['Σταθμός Μοσχάτου', [-4794, 2250], ['w217199180'], station, 900]];
+// ---------------------------------------------------------------- the church
+const CREAM = 0xeee4cc, CHALK = 0xf5f1e6, BRICK = 0xb57f68, TILE_RED = 0xa9563f, PLINTH = 0xaaa9a4, PORTAL = 0x7a221d, LATTICE = 0x77725f, PANES = 0x39444c, NIGHT = 0x1b1c1e;
+
+/** Along a face: a wall from y0 to y1 with round arches cut out of it, [middle, radius, where it springs] each, `foot` being how high the openings begin. One skin, so that the arches are round. */
+function arched(S, F, u0, u1, v0, v1, y1, foot, arches, col, o) {
+  const at = [[u0, foot]];
+  for (const [m, r, spring] of arches) {
+    at.push([m - r - 0.001, foot]);
+    for (let k = 0; k <= 10; k++) { const a = (Math.PI * k) / 10; at.push([m - r * Math.cos(a), spring + r * Math.sin(a)]); }
+    at.push([m + r + 0.001, foot]);
+  }
+  at.push([u1, foot]);
+  S.skin(at.map(([u, y]) => { const a = F.at(u, v0), b = F.at(u, v1); return [[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]]; }), col, o);
+}
+/** Part of a circle round (u, y) on a face, from the angle a on one side to the same on the other, t thick. */
+function band(S, F, u, y, r, t, a, v0, v1, col, n = 14) {
+  S.skin(Array.from({ length: n + 1 }, (_, k) => { const w = -a + (2 * a * k) / n, p = (q, v) => { const [x, z] = F.at(u + q * Math.sin(w), v); return [x, y + q * Math.cos(w), z]; }; return [p(r, v0), p(r, v1), p(r + t, v1), p(r + t, v0)]; }), col);
+}
+/** A vault over a wall, seen from the face at its end: half as wide as `half`, rising from `spring` to `crown`; from v0 back to v1. The end is plaster under a line of brick and a white rim, with a wide window. */
+function vault(S, F, u, half, y0, spring, crown, v0, v1, glass) {
+  const rise = crown - spring, r = (half * half + rise * rise) / (2 * rise), a = Math.asin(half / r), y = crown - r;
+  const ring = (q, v) => [[u - half * (q / r), y0], ...Array.from({ length: 15 }, (_, k) => { const w = -a + (2 * a * k) / 14; return [u + q * Math.sin(w), y + q * Math.cos(w)]; }), [u + half * (q / r), y0]].map(([m, h]) => { const [x, z] = F.at(m, v); return [x, h, z]; });
+  S.skin([ring(r - 0.3, v0), ring(r - 0.3, v1)], CREAM), S.skin([ring(r, v0 - 0.12), ring(r, v1)].map((q) => q.map(([x, h, z]) => [x, Math.max(h, spring - 0.25), z])), TILE_RED, { smooth: true });
+  band(S, F, u, y, r - 0.35, 0.4, a, v0 - 0.3, v0 + 0.28, CHALK), band(S, F, u, y, r - 0.95, 0.6, a, v0 - 0.2, v0 + 0.1, BRICK);
+  if (!glass) return;
+  const [base, w] = glass;
+  F.box(u - w, u + w, v0 - 0.1, v0 + 0.06, base, base + w, PANES, { shape: 4, rh: w, dir: F.along(), pat: [GLASS, 0.55, 0.6], from: base, lit: 0.6 });
+  band(S, F, u, base, w - 0.05, 0.45, Math.PI / 2, v0 - 0.1, v0 + 0.16, CHALK), F.box(u - w - 0.4, u + w + 0.4, v0 - 0.1, v0 + 0.2, base - 0.3, base, CHALK);
+  for (let k = 1; k < 7; k++) { const e = -w + (2 * w * k) / 7; F.box(u + e - 0.13, u + e + 0.13, v0, v0 + 0.14, base, base + Math.sqrt(w * w - e * e), CHALK); }
+}
+/** A cross of marble that looks the way the face does. */
+function cross(F, u, v, y, h = 1.2) {
+  F.box(u - 0.1, u + 0.1, v - 0.1, v + 0.1, y, y + h, CHALK), F.box(u - h * 0.34, u + h * 0.34, v - 0.08, v + 0.08, y + h * 0.55, y + h * 0.75, CHALK);
+}
+/** Windows side by side with round heads, behind a lattice. */
+const row = (F, u, n, step, w, y0, y1, o = {}) => { for (let k = 0; k < n; k++) light(F, u + (k - (n - 1) / 2) * step, w, y0, y1, { frame: CHALK, rim: 0.1, glass: LATTICE, bars: [0.22, 0.22], lit: 0.3, ...o }); };
+
+/** Μεταμόρφωση του Σωτήρος: a cross of four vaults under a wide dome, two bell towers before it, a porch of three arches up a flight of marble. From nine photographs, two of them from the air; heights were measured on them against the width of the front.
+    u runs along the front from south to north, v out towards Μακρυγιάννη; the back of the church is at -34.8. */
+function sotiros(S, [{ rings: [R] }]) {
+  const c = mid([R[0], R[1], R[2], R[3]]), F = S.face(R[1], R[2], c), L = F.L, m = L / 2, D = S.face(R[2], R[3], c).L, WALL = 8.7, FLOOR = 1.9, T = 4.7, MID = -19;
+  const north = S.face(F.at(L, 0), F.at(L, -D), c), south = S.face(F.at(0, -D), F.at(0, 0), c), east = S.face(R[3], R[0], c);
+  S.flood = 0.55;
+
+  // the walls all round, with a grey base, and a line of brick under the white edge of the roof
+  F.box(0, L, -D, -5, -1, WALL, CREAM, { roof: 0xd8d3c6 }), F.box(-0.08, L + 0.08, -D - 0.08, -4.9, -1, 1.45, CREAM), F.box(-0.12, L + 0.12, -D - 0.12, -4.9, 1.45, FLOOR, PLINTH);
+  F.box(-0.1, L + 0.1, -D - 0.1, -4.9, WALL - 0.75, WALL - 0.3, BRICK), F.box(-0.22, L + 0.22, -D - 0.22, -4.9, WALL - 0.3, WALL + 0.1, CHALK, { roof: 0xd8d3c6 });
+  for (const E of [north, south]) {
+    const at = (v) => (E === north ? -v : D + v); // how far along the wall a place at v is
+    for (const v of [-8.2, -12.2, -25.8, -30.6]) row(E, at(v), 3, 0.72, 0.46, 6, 7.4), row(E, at(v), 1, 1, 0.85, 2.9, 4.7);
+    for (const v of [-16, -22]) row(E, at(v), 3, 0.72, 0.46, 6, 7.4);
+    for (const v of [-8.2, -12.2, -25.8, -30.6]) light(E, at(v), 0.8, 0.4, 1.1, { frame: null, flat: true, glass: NIGHT });
+    // the door on this side, under a small roof of tiles
+    const u = at(MID);
+    E.box(u - 1.9, u + 1.9, 0, 1.7, -1, FLOOR, PLINTH), E.box(u - 1.7, u + 1.7, 0, 0.5, FLOOR, 5, CREAM), light(E, u, 1.7, FLOOR, 4.7, { v: 0.5, frame: CHALK, glass: PORTAL, door: true });
+    for (const s of [-1.45, 1.45]) E.box(u + s - 0.16, u + s + 0.16, 1.25, 1.57, FLOOR, 4.6, CHALK);
+    E.box(u - 2.1, u + 2.1, 0, 1.9, 4.6, 6, TILE_RED, { shape: 4, rh: 1.2, dir: E.along() });
+    for (let k = 0; k < 6; k++) E.box(u - 1.6, u + 1.6, 1.7 + k * 0.36, 2.06 + k * 0.36, -1, FLOOR - 0.3 * (k + 1), k % 2 ? 0xe2ddd0 : 0xebe7dc);
+    S.block(E.quad(u - 1.9, u + 1.9, 0, 3.7));
+  }
+
+  // the front: a wall between the towers, with the porch cut out of it
+  const a = T, z = L - T, P = 1.62, STEP = 3.42, open = [m - STEP, m, m + STEP], p0 = m - 1.5 * STEP - 0.1, p1 = m + 1.5 * STEP + 0.1, OUT = -0.3, TOP = 6, back = -3.9;
+  F.box(a, p0, -5, OUT, -1, WALL, CREAM), F.box(p1, z, -5, OUT, -1, WALL, CREAM), F.box(p0, p1, -5, OUT, TOP, WALL, CREAM), F.box(p0, p1, -5, OUT, -1, FLOOR, CHALK), F.box(p0, p1, -5, back, FLOOR, TOP, 0xe8dcc0);
+  arched(S, F, p0, p1, OUT - 0.5, OUT, TOP + 0.02, 4.1, open.map((u) => [u, P, 4.1]), CREAM);
+  for (const u of [m - 1.5 * STEP, m - 0.5 * STEP, m + 0.5 * STEP, m + 1.5 * STEP]) S.prism(circle(...F.at(u, OUT - 0.26), 0.2, 10), FLOOR, 3.75, CHALK), F.box(u - 0.33, u + 0.33, OUT - 0.55, OUT + 0.03, 3.75, 4.12, CHALK), F.box(u - 0.3, u + 0.3, OUT - 0.55, OUT + 0.02, FLOOR, FLOOR + 0.2, CHALK);
+  for (const u of [m - 4.2, m - 1.4, m + 1.4, m + 4.2]) light(F, u, 1.35, FLOOR, 4.9, { v: back, frame: CHALK, glass: NIGHT }), F.box(u - 0.66, u + 0.66, back, back + 0.13, FLOOR, 4.1, PORTAL);
+  for (const u of [m - 6.75, m + 6.75]) row(F, u, 1, 1, 0.9, 2.9, 4.9, { v: OUT });
+  row(F, m, 19, (z - a - 1.7) / 18, 0.46, 6.25, 7.5, { v: OUT });
+  F.box(a, z, -5, OUT + 0.08, WALL - 0.75, WALL - 0.3, BRICK), F.box(a, z, -5, OUT + 0.25, WALL - 0.3, WALL + 0.12, CHALK, { roof: 0x8f887c });
+  F.box(a, p0, -5, OUT + 0.06, 1.45, FLOOR, PLINTH), F.box(p1, z, -5, OUT + 0.06, 1.45, FLOOR, PLINTH);
+
+  // the flight of steps, its rails, the hut for candles and the two flags
+  const S0 = p0 + 0.35, S1 = p1 - 0.35, N = 11;
+  for (let k = 0; k < N; k++) F.box(S0, S1, OUT + (k ? 0.5 + k * 0.38 : 0), OUT + 0.88 + k * 0.38, -1, FLOOR - (k * FLOOR) / N, k % 2 ? 0xe1dcd0 : 0xece8de);
+  for (const u of [S0 - 0.35, S1]) F.box(u, u + 0.35, OUT, 1.6, -1, FLOOR + 0.1, CREAM);
+  for (const u of [S0 + 0.1, S1 - 0.1]) S.face(F.at(u, 0.4), F.at(u, 4.3), F.at(m, 2)).beam(0, FLOOR + 0.95, 3.9, 0.95, 0.06, -0.03, 0.03, NIGHT);
+  F.box(S1 + 0.5, S1 + 2.7, 0.7, 3.3, -1, 2.3, CREAM), F.box(S1 + 0.3, S1 + 2.9, 0.5, 3.5, 2.3, 3.1, CHALK, { shape: 1, rh: 0.7, dir: F.along() }), light(F, S1 + 1.6, 0.8, 0.1, 1.9, { v: 3.3, frame: CHALK, glass: NIGHT, door: true });
+  S.block(F.quad(S0 - 0.35, S1 + 2.9, 0, 4.6));
+  for (const [u, cols] of [[S1 + 0.2, [0x2a62b0, 0xf4f4f0, 0x2a62b0, 0xf4f4f0]], [S0 - 0.2, [0xe8b820]]]) { F.box(u - 0.04, u + 0.04, 1.7, 1.78, FLOOR, 7.2, 0xc9c9c4); cols.forEach((col, k) => F.box(u + 0.05, u + 1.3, 1.72, 1.76, 7.1 - ((k + 1) * 0.9) / cols.length, 7.1 - (k * 0.9) / cols.length, col)); }
+
+  // the bell towers
+  for (const [u0, u1] of [[0, T], [L - T, L]]) {
+    const q = F.quad(u0, u1, -4.9, 0), o = mid(q), HIGH = 12.3, EAVE = 15.7;
+    S.prism(q, -1, HIGH, CREAM), S.prism(grow(q, 0.1), 1.45, FLOOR, PLINTH), S.prism(grow(q, 0.14), HIGH - 0.75, HIGH - 0.4, CHALK), S.prism(grow(q, 0.3), HIGH - 0.4, HIGH, CHALK);
+    for (const E of S.faces(q)) { for (let k = 0; k < 9; k++) E.box(((k + 0.5) * E.L) / 9 - 0.12, ((k + 0.5) * E.L) / 9 + 0.12, 0, 0.13, HIGH - 1.1, HIGH - 0.75, CHALK); row(E, E.L / 2, 3, 0.78, 0.5, 9.4, 10.9), row(E, E.L / 2, 1, 1, 0.6, 5.6, 7.1), row(E, E.L / 2, 1, 1, 0.6, 2.7, 4.2); }
+    const bell = grow(q, -0.35), W = S.faces(bell);
+    for (const E of W) {
+      arched(S, E, 0, E.L, -0.55, 0, EAVE, HIGH, [[E.L / 2, 1.12, 14]], BRICK), band(S, E, E.L / 2, 14, 1.12, 0.3, Math.PI / 2, -0.2, 0.06, 0xa06a55, 10);
+      for (const u of [0.22, E.L - 0.22]) E.box(u - 0.2, u + 0.2, -0.2, 0.08, HIGH, 13.9, CHALK), E.box(u - 0.28, u + 0.28, -0.3, 0.14, 13.9, 14.15, CHALK);
+    }
+    S.prism(circle(...o, 0.62, 10), 13.5, 14.4, 0x3b362c), F.box((u0 + u1) / 2 - 1.8, (u0 + u1) / 2 + 1.8, -2.5, -2.4, 14.4, 14.5, NIGHT), S.prism(grow(bell, -0.1), EAVE - 0.15, EAVE, 0x6b4a3c);
+    S.prism(grow(bell, 0.32), EAVE, EAVE + 0.14, TILE_RED), S.prism(circle(...o, 2.62, 16), EAVE + 0.1, EAVE + 1.75, TILE_RED, { shape: 5, rh: 1.65 }), cross(F, (u0 + u1) / 2, -2.45, EAVE + 1.7, 1.15);
+  }
+
+  // four vaults that meet under the dome, each with its window
+  vault(S, F, m, 7.1, WALL, 11.6, 15.4, -5, MID, [9.7, 4.15]), cross(F, m, -5, 15.4);
+  for (const E of [north, south]) { const u = E === north ? -MID : D + MID; vault(S, E, u, 6.2, WALL, 11.4, 14.9, -1.4, -L / 2, [9.4, 3.8]); }
+  vault(S, east, m, 6.6, WALL, 11, 14.2, -0.6, -(D + MID), [10, 3]);
+  // walls that lean on them, with tiles on top
+  for (const v of [MID + 6.9, MID - 6.9]) for (const s of [0, 1]) {
+    const u0 = s ? L - 6 : 0.1, u1 = s ? L - 0.1 : 6;
+    F.box(u0, u1, v - 0.3, v + 0.3, WALL, 10.6, CREAM), F.box(u0 - 0.05, u1 + 0.05, v - 0.45, v + 0.45, 10.6, 11, TILE_RED, { shape: 1, rh: 0.3, dir: (F.along() + 90) % 360 });
+  }
+  for (const u of [1.1, L - 1.1]) { const t = circle(...F.at(u, MID - 8), 0.62, 8); S.prism(t, WALL, 11.4, CREAM), S.prism(t, 11.4, 12.5, BRICK), S.prism(grow(t, 0.2), 12.5, 13.2, TILE_RED, { shape: 5, rh: 0.65 }); }
+
+  // the dome, on a drum of sixteen windows under a waving edge of tiles
+  const o = F.at(m, MID), around = (r, n = 16) => { const w = Math.atan2(F.n[1], F.n[0]) + Math.PI / n; return Array.from({ length: n }, (_, k) => [o[0] + Math.cos(w + (k / n) * 2 * Math.PI) * r, o[1] + Math.sin(w + (k / n) * 2 * Math.PI) * r]); };
+  S.prism(around(8.4, 8), WALL, 13.9, CREAM), S.prism(grow(around(8.4, 8), 0.25), 13.9, 15.1, TILE_RED, { shape: 6, rh: 1.1 }), S.prism(around(7.2), 14, 16.2, CREAM), S.prism(around(7.5), 16.1, 16.4, CHALK);
+  const drum = around(6.75);
+  S.prism(drum, 16.4, 19.1, BRICK);
+  for (const E of S.faces(drum)) {
+    const u = E.L / 2;
+    light(E, u, 0.95, 16.7, 18.2, { frame: CHALK, rim: 0.12, glass: PANES, bars: [0.32, 0.4], lit: 0.7 });
+    band(S, E, u, 17.95, 0.78, 0.22, Math.PI / 2, -0.1, 0.1, 0xa06a55, 8), band(S, E, u, 17.95, 1.0, 0.34, Math.PI / 2, -0.3, 0.34, TILE_RED, 8), E.box(-0.14, 0.14, -0.2, 0.12, 16.4, 17.95, CHALK);
+  }
+  S.prism(circle(...o, 7, 32), 18.95, 23.1, TILE_RED, { shape: 5, rh: 4.05 }), S.prism(circle(...o, 0.35, 8), 22.9, 23.4, CHALK), cross(F, m, MID, 23.3, 1.5);
+
+  // the apse
+  const E = [R[4], R[5], R[6], R[7], R[8], R[9]], e = mid([R[4], R[9]]);
+  S.prism([...E, F.at(m - 4, -D + 1), F.at(m + 4, -D + 1)], -1, 7.6, CREAM), S.prism(circle(...e, 4.75, 20), 7.6, 10.4, TILE_RED, { shape: 5, rh: 2.6 }), S.prism(circle(...e, 4.65, 20), 7.2, 7.65, CHALK);
+}
+
+export const MOSCHATO = [
+  ['Σταθμός Μοσχάτου', [-4794, 2250], ['w217199180'], station, 900],
+  ['Μεταμόρφωση του Σωτήρος Μοσχάτου', [-4855, 2597], ['w82139872'], sotiros, 1500],
+];
