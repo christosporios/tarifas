@@ -1,7 +1,7 @@
 // Μοσχάτο: shapes for tools/more.mjs. The outlines are the map's.
 // The station of line 1 was a yellow warehouse of two floors with shutters. Its platforms, canopies and colours are from photographs taken on them; heights were judged against people and trains.
 // The side of the hall towards the square is from photographs that the papers took there: the steps, the terrace under glass, the low building with the ochre band, the red frame. Its side towards Θεσσαλονίκης is a guess.
-import { GLASS, LOUVRE, circle, grow, range } from './site.mjs';
+import { GLASS, LOUVRE, OFFICE, circle, grow, range } from './site.mjs';
 import { light, mid } from './more.mjs';
 
 const RED = 0x86202a, WOOD = 0x93704c, SKY = 0x4d96c6, BLUE = 0x2c5a9e, CEMENT = 0xadada9, PALE = 0xc3c4c2, SHEET = 0x8d9296, ALU = 0xc3c7ca, TILE = 0x65686c, EDGE = 0xd8b766, LINE = 0xd9a637, BENCH = 0xd08a24, HEDGE = 0x4a6138, DARK = 0x24282c, IVORY = 0xf3f0e6;
@@ -243,7 +243,75 @@ function sotiros(S, [{ rings: [R] }]) {
   S.prism([...E, F.at(m - 4, -D + 1), F.at(m + 4, -D + 1)], -1, 7.6, CREAM), S.prism(circle(...e, 4.75, 20), 7.6, 10.4, TILE_RED, { shape: 5, rh: 2.6 }), S.prism(circle(...e, 4.65, 20), 7.2, 7.65, CHALK);
 }
 
+/** A dish on a roof: its middle, which way it looks (from the north by the east, in degrees) and how far up, and its radius. drum: one of those that stand on masts, with a deep rim. */
+function dish(S, [x, z], y, way, up, r, drum) {
+  const w = (way * Math.PI) / 180, e = (up * Math.PI) / 180, a = [Math.sin(w) * Math.cos(e), Math.sin(e), -Math.cos(w) * Math.cos(e)], u = [Math.cos(w), 0, Math.sin(w)], v = [a[1] * u[2], a[2] * u[0] - a[0] * u[2], -a[1] * u[0]];
+  const ring = (q, d) => Array.from({ length: 12 }, (_, k) => { const c = Math.cos((k * Math.PI) / 6) * q, s = Math.sin((k * Math.PI) / 6) * q; return [x + u[0] * c + v[0] * s + a[0] * d, y + v[1] * s + a[1] * d, z + u[2] * c + v[2] * s + a[2] * d]; });
+  S.skin(drum ? [ring(r, r * 0.45), ring(r, 0), ring(r * 0.35, -r * 0.3)] : [ring(r, r * 0.05), ring(r, 0), ring(r * 0.65, -r * 0.2), ring(r * 0.12, -r * 0.32)], 0xe9e7e1);
+}
+/** ΣΚΑΪ, on the corner of Εθνάρχου Μακαρίου and Φαληρέως: a box of blue glass between white piers, two floors higher in the middle. From photographs of its two sides towards the streets; the side towards the Kifisos is a guess, and so is the back.
+    u runs along Μακαρίου from Φαληρέως to the Kifisos, v from the wall towards the street. What stands round it is src/cities/athens/skai.js. */
+function skai(S, [{ rings: [R] }]) {
+  const c = mid(R), F = S.face(R[13], R[8], c), L = F.L, W = S.face(R[0], R[13], c), E = S.face(R[7], R[8], c), A = 15.2, B = 41.25, OUT = 1.2, BACK = -9.8, PANEL = 0xf6faff, GLAZED = 0x1f4680, ROOF = 0xa9a59b;
+  const FOOT = 4.1, FLOOR = 3.25, TOP = FOOT + 5 * FLOOR, EDGE = TOP + 1.75, HIGH = 29;
+  S.flood = 0.2;
+
+  // the block, its wing towards the north a little lower, and what stands forward in the middle
+  S.prism([R[2], ...R.slice(4, 10), R[12], R[13], W.at(10.8, 0)], -1, EDGE, PANEL, { roof: ROOF }), S.prism([R[0], R[1], R[2], W.at(10.8, 0)], -1, EDGE - 0.9, PANEL, { roof: ROOF });
+  F.box(A, B, -1, OUT, -1, TOP + 0.6, PANEL);
+  for (const [G, u0, u1, y] of [[F, 0.1, A, EDGE], [F, B, L - 0.1, EDGE], [W, 11, W.L - 0.1, EDGE], [W, 0.1, 10.8, EDGE - 0.9], [E, 0.1, E.L - 0.1, EDGE]]) G.box(u0, u1, -0.4, 0.12, y, y + 0.35, PANEL);
+
+  /** Glass on a wall from u0 to u1 in n parts, a line of windows that light up in each floor, and the piers between them. */
+  const glazed = (G, u0, u1, n, v, high = EDGE) => {
+    const w = (u1 - u0) / n;
+    G.box(u0, u1, v - 0.2, v + 0.05, FOOT, TOP, GLAZED, { pat: [GLASS, w / 4, FLOOR / 2], from: FOOT, lit: 0 });
+    for (let k = 0; k < 5; k++) G.box(u0, u1, v - 0.2, v + 0.09, FOOT + k * FLOOR + FLOOR / 2, FOOT + (k + 1) * FLOOR, 0x24508f, { pat: [GLASS, w / 4, FLOOR / 2], from: FOOT + k * FLOOR + FLOOR / 2, lit: 0.5 });
+    G.box(u0, u1, v - 0.2, v + 0.06, 2.8, FOOT - 0.1, 0x4a4c4c, { pat: [LOUVRE, 1.3, 0.16], from: 2.8 });
+    for (let k = 0; k <= n; k++) for (const s of [-0.21, 0.21]) G.box(u0 + w * k + s - 0.16, u0 + w * k + s + 0.16, v - 0.1, v + 0.42, -1, high, PANEL);
+    // a ledge over the ground floor
+    G.box(u0, u1, v, v + 1, 1.8, 2.75, PANEL);
+  };
+  glazed(F, 0.4, A - 0.35, 3, 0), glazed(F, B + 0.35, L - 0.4, 3, 0), glazed(F, A + 0.35, B - 0.35, 5, OUT, TOP);
+  glazed(W, 10.9, W.L - 0.4, 4, 0), glazed(W, 0.4, 10.7, 2, 0, EDGE - 0.9), glazed(E, 0.4, E.L - 0.4, 3, 0);
+  // the back has windows in rows
+  for (const [a, b] of [[4, 5], [6, 7], [0, 1], [1, 2]]) { const G = S.face(R[a], R[b], a < 2 ? mid([R[0], R[1], R[2]]) : c); G.box(0.8, G.L - 0.8, 0, 0.06, 7.4, TOP, PANEL, { pat: [OFFICE, 3.2, FLOOR], from: 7.4, lit: 0.3 }); }
+
+  // the two floors on top: deep frames, and under them a ledge before every part
+  const w = (B - A - 0.7) / 5, deep = OUT - 0.95, BEAM = 25, SMALL = 25.9, HEAD = 27.9;
+  S.prism(F.quad(A, B, BACK, deep), EDGE - 2, HIGH, PANEL, { roof: ROOF });
+  F.box(A + 0.2, B - 0.2, deep, deep + 0.06, TOP + 0.6, BEAM, GLAZED, { pat: [GLASS, w / 4, 1.15], from: TOP + 0.6, lit: 0.45 }), F.box(A + 0.2, B - 0.2, deep, deep + 0.06, SMALL, HEAD, GLAZED, { pat: [GLASS, w / 4, 2], from: SMALL, lit: 0.4 });
+  F.box(A, B, deep - 0.1, OUT + 0.05, BEAM, SMALL, PANEL), F.box(A, B, deep - 0.1, OUT + 0.05, HEAD, HIGH, PANEL, { roof: ROOF });
+  for (let k = 0; k <= 5; k++) {
+    const u = A + 0.35 + w * k;
+    for (const s of [-0.21, 0.21]) F.box(u + s - 0.16, u + s + 0.16, deep - 0.1, OUT + 0.4, TOP, HIGH + 0.12, PANEL);
+    for (const s of [-1, 1]) if (k + s >= 0 && k + s <= 5) F.box(Math.min(u, u + s * 1.15), Math.max(u, u + s * 1.15), deep - 0.1, OUT, SMALL, HEAD, PANEL), F.box(Math.min(u, u + s * 0.7), Math.max(u, u + s * 0.7), deep - 0.1, OUT, TOP + 0.6, BEAM, PANEL);
+    if (k < 5) F.box(u + 0.12, u + w - 0.12, OUT, OUT + 1.15, TOP - 0.35, TOP + 0.6, PANEL);
+  }
+  // louvres on its side, the stairs behind it with a round one beside them, and tanks and fans
+  const T = S.face(F.at(A, BACK), F.at(A, deep), F.at(A + 5, -4));
+  for (const [y0, y1, u0] of [[EDGE + 0.4, 24.6, 5], [25.4, 28.2, 4]]) T.box(u0 - 0.1, u0 + 4.1, 0, 0.2, y0 - 0.1, y1 + 0.1, PANEL), T.box(u0, u0 + 4, 0.1, 0.26, y0, y1, 0xd5d3cb, { pat: [LOUVRE, 4, 0.3], from: y0 });
+  F.box(A + 1.5, A + 8, BACK - 5, BACK, EDGE - 1, 26.4, PANEL, { roof: ROOF });
+  const o = F.at(A - 0.6, BACK - 2.6);
+  S.prism(circle(...o, 0.35, 8), EDGE - 1, 26.2, PANEL);
+  for (const y of [EDGE + 1.2, EDGE + 3.2]) S.prism(circle(...o, 1.75, 14), y, y + 0.16, PANEL), S.prism(circle(...o, 1.75, 14), y + 0.35, y + 1.05, PANEL, { holes: [circle(...o, 1.68, 14)] });
+  for (const [u, v, a, b, h] of [[28, -6, 5, 2.6, 1.7], [35, -6.5, 3, 3, 2.1]]) F.box(u, u + a, v - b, v, HIGH - 0.1, HIGH + h, 0xc9c6bd);
+  for (const [u, v, a, b, h] of [[46, -9, 4, 3, 1.9], [52, -6, 2.5, 2.5, 1.5], [4, -9, 3.4, 2.4, 1.6]]) F.box(u, u + a, v - b, v, EDGE - 0.1, EDGE + h, 0xc9c6bd);
+
+  // the mast: four legs with bars across them, two floors, and dishes for the links
+  const M = F.quad(A + 2.4, A + 6, BACK - 4.3, BACK - 0.7), STEEL = 0x9da1a3, FEET = 26.3;
+  for (const [x, z] of M) S.prism(circle(x, z, 0.1, 6), FEET, 34.6, STEEL);
+  for (const G of S.faces(M)) for (const y of [FEET + 0.2, 30.2]) G.beam(0, y, G.L, y + 3.5, 0.1, -0.05, 0.05, STEEL), G.beam(G.L, y, 0, y + 3.5, 0.1, -0.05, 0.05, STEEL), G.box(0, G.L, -0.06, 0.06, y + 3.55, y + 3.68, STEEL);
+  S.prism(M, 30, 30.1, 0x8a8e90), S.prism(M, 33.8, 33.9, 0x8a8e90);
+  dish(S, F.at(A + 1.4, BACK - 3.4), 32.2, 285, 0, 1.25, true), dish(S, F.at(A + 7, BACK - 2), 33.4, 120, 0, 0.95, true), dish(S, F.at(A + 3.6, BACK - 0.2), 35, 190, 5, 0.75, true);
+  for (const u of [A + 3, A + 5.6]) S.prism(circle(...F.at(u, BACK - 2), 0.05, 5), 33.8, 38.5, STEEL);
+  // those that look at the satellites
+  for (const [u, v, y, r] of [[A + 14, -3, HIGH, 1.5], [A + 7, -6, HIGH, 1.1], [A + 21, -7, HIGH, 1]]) S.prism(circle(...F.at(u, v), 0.12, 6), y - 0.1, y + r * 0.9, STEEL), dish(S, F.at(u, v), y + r * 1.05, 165, 42, r);
+  S.block(F.quad(4.8, 12.6, 0, 3.4));
+  for (const u of [6, 11.4]) S.prism(circle(...F.at(u, 2.6), 0.14, 6), -1, 2.6, STEEL), dish(S, F.at(u, 2.6), 3.1, 165, 40, 1.35);
+}
+
 export const MOSCHATO = [
   ['Σταθμός Μοσχάτου', [-4794, 2250], ['w217199180'], station, 900],
   ['Μεταμόρφωση του Σωτήρος Μοσχάτου', [-4855, 2597], ['w82139872'], sotiros, 1500],
+  ['ΣΚΑΪ', [-5545, 3380], ['w377391534'], skai, 1500],
 ];
