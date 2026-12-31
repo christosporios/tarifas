@@ -289,7 +289,7 @@ export class Flow {
   quicken() {
     (this.cells = new Places(CELL, 4096)), (this.nine = null);
     for (const [k, size] of [['eyes', NEAR], ['wary', WARY], ['fast', REGARD], ['odd', CELL], ['still', CELL], ['afoot', AFOOT]]) this[k] = new Places(size);
-    (this.aside = []), (this.kerbs = []), (this.nav.quick = true);
+    (this.aside = []), (this.kerbs = []), (this.stopped = []), (this.nav.quick = true);
   }
   /** Calls f with every car that may be within r metres of a place, as they were noted last. */
   eachNear(x, z, r, f) {
@@ -1076,6 +1076,7 @@ export class Flow {
     this.sort();
     this.surveys = Math.max(4, drivers.length / 20); // so many again in this step: all within two seconds
     this.eyes.spread(drivers), this.wary.spread(this.cabs);
+    if (!this.nine) this.looked = drivers;
     for (const p of drivers) {
       if (this.part?.away(p)) { p.want = p.has = 0, p.fresh = false; continue; } // with a thousand drivers most are, for every quarter
       const { sum, all } = this.survey(p);
@@ -1786,7 +1787,7 @@ export class Flow {
   /** Every few minutes somebody ahead of a driver stops at the kerb. */
   halting(dt, drivers) {
     this.halts = this.halts.filter((c) => c.halt);
-    const { guests } = this, theirs = guests.filter((c) => c.halt && !long(c.kind)), near = (o, p) => Math.hypot(o.x - p.x, o.z - p.z) < APART;
+    const guests = this.nine ? this.guests : this.stopped, theirs = guests.filter((c) => c.halt && !long(c.kind)), near = (o, p) => Math.hypot(o.x - p.x, o.z - p.z) < APART;
     for (const p of drivers) {
       if (p.here === false || !this.home(p) || (p.rest = (p.rest ?? 15 + Math.random() * 45) - dt) > 0) continue;
       p.rest = 0.5;
@@ -1998,6 +1999,7 @@ export class Flow {
       }
       p.cars.push(c), p.on.push(s);
     };
+    if (!this.nine) this.stop();
     for (const all of [cars, guests]) for (const c of all) {
       put(c.route[c.i], c, c.s);
       for (let i = c.i - 1, s = c.s; i >= 0 && s < c.len / 2 + 0.5; i--) (s += c.route[i].len), put(c.route[i], c, s);
@@ -2010,9 +2012,10 @@ export class Flow {
     const walkers = this.people ? [...this.people.walkers, ...(this.people.others || [])].filter((w) => w.on) : [];
     this.afoot.spread(walkers);
 
-    this.eyes.spread(drivers);
+    if (this.nine || this.looked !== drivers) this.eyes.spread(drivers), this.wary.spread(this.cabs); // or fill() has just done it
+    this.looked = null;
     for (const o of this.cabs) (o.slows = tick > 0 && o.sped !== undefined ? clamp((o.v - o.sped) / tick, -9, 0) : 0), (o.sped = o.v); // the page says how fast they are, not how hard they brake
-    this.wary.spread(this.cabs), this.fast.spread(this.cabs);
+    this.fast.spread(this.cabs);
     if (!this.nine) this.strays();
     else {
     const some = (which) => (guests.length ? [...cars.filter(which), ...guests.filter(which)] : cars.filter(which));
@@ -2057,6 +2060,13 @@ export class Flow {
       for (const p of keep) p.hits?.clear(), p.over?.clear();
       this.many = Math.max(MANY, this.pieces.size * 1.5); // with a hundred drivers that many are in use, and to look through them at every step would double the work
     }
+  }
+  /** Those of the others who stop at the kerb: in this step they stay as they are, and `halting` goes through all of them three times. */
+  stop() {
+    const { guests, stopped } = this;
+    let n = 0;
+    for (let q = 0; q < guests.length; q++) if (guests[q].halt) stopped[n++] = guests[q];
+    stopped.length = n;
   }
   /** `odd` and `still` in one go, and without a new list of either at each step. */
   strays() {

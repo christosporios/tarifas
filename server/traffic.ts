@@ -200,7 +200,7 @@ export class Streets {
     flow.fill(all, hour);
     if (all.length) flow.step(dt, all, slick(skyAt(now)));
     for (const p of all) {
-      if (this.beat % 3 === 0) p.trail.update(p), this.report(p);
+      if (this.beat % 3 === 0) (flow.quick && !p.trail.tails.size && flow.part?.away(p)) || p.trail.update(p), this.report(p); // a black saloon only comes into being on streets of ours, and none is that far away
       if (flow.home(p)) p.round.update(dt, p, hour, all);
     }
     this.rubbish.update(hour, all);
