@@ -134,6 +134,8 @@ export class Sound {
     this.skid = this.loop('bandpass', 1050, 5);
     this.town = this.loop('lowpass', 190, 0.4);
     this.town.gain.value = 0.05;
+    this.breeze = 0; // how hard the air blows, from 0 to 1 (climate.js)
+    this.fan = this.loop('lowpass', 900, 0.3);
   }
   /** When whatever comes next is to be heard. at: set by a film, which knows all of it beforehand. */
   get now() {
@@ -164,6 +166,7 @@ export class Sound {
     set(this.road.gain, Math.min(0.055, sp * 0.0026) * (1 + air * 0.7));
     set(this.road.filter.frequency, 220 + sp * 4 + wet * 160);
     set(this.wind.gain, Math.min(0.05, sp * sp * 0.00008) * (1 + air * 0.9) + air * Math.min(0.03, sp * 0.002));
+    set(this.fan.gain, 0.02 * this.breeze), set(this.fan.filter.frequency, 300 + 700 * this.breeze);
     set(this.spray.gain, wet * Math.min(0.03, sp * 0.002) * (1 + air)); // tyres on a wet road
     this.rain.update(set, rain * (1 + air * 0.5), this.speaking || this.listening);
     set(this.skid.gain, Math.min(0.13, Math.max(0, (car.slip || 0) - 0.7) * 0.09) * (1 - wet * 0.6));
@@ -208,6 +211,10 @@ export class Sound {
   stall(died) {
     if (died) return [0, 90, 170].forEach((ms, k) => setTimeout(() => this.burst(120 - k * 20, 0.8, 0.1, 0.32 - k * 0.07, 'lowpass', 45), ms));
     for (let k = 0; k < 4; k++) setTimeout(() => this.burst(420 + (k % 2) * 90, 2, 0.07, 0.1), k * 75);
+  }
+  /** A key in the dashboard. */
+  click() {
+    this.burst(1900, 3, 0.025, 0.07), this.burst(320, 1, 0.04, 0.09, 'lowpass', 120);
   }
   door() {
     this.burst(260, 1, 0.13, 0.5, 'lowpass', 80);

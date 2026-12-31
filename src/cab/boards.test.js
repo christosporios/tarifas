@@ -8,7 +8,7 @@ globalThis.location = { search: '?q=light' }; // as on a phone, where most of th
 const pen = () => new Proxy({}, { get: (_, k) => (k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 1, actualBoundingBoxAscent: 1 }) : () => {}), set: () => true });
 globalThis.document = { body: { classList: { add() {} } }, createElement: () => ({ getContext: pen, style: {} }), addEventListener() {} };
 globalThis.Path2D ??= class {};
-const { Cabin, EYE } = await import('./cabin.js'), { rise, topAt } = await import('./front.js'), { Boards, BOARDS } = await import('./boards.js'), { joined } = await import('./joined.js'), { deck } = await import('./body.js'), { CARS } = await import('../game/cars.js'), { GRAIN } = await import('./kit.js'), { Inside } = await import('./inside.js');
+const { Cabin, EYE } = await import('./cabin.js'), { rise, topAt } = await import('./front.js'), { Boards, BOARDS } = await import('./boards.js'), { joined } = await import('./joined.js'), { deck } = await import('./body.js'), { CARS } = await import('../game/cars.js'), { GRAIN } = await import('./kit.js'), { Inside } = await import('./inside.js'), { KEYS, Vents } = await import('./vents.js');
 
 const view = { camera: new THREE.PerspectiveCamera(), rearCabCam: new THREE.PerspectiveCamera(), renderer: { compileAsync: async () => {}, getRenderTarget() {}, setRenderTarget() {} }, rear: { texture: null }, rearCab: { texture: null }, q: {}, scene: new THREE.Scene(), csm: {} };
 const cabin = new Cabin(view);
@@ -40,6 +40,20 @@ test('none takes more triangles or calls than that of the first car, but for the
   }
 });
 
+test('every car has the key of the air, and the light on it is seen from the seat', async () => {
+  const climate = { on: false, warms: false }, inside = { on: null }, vents = new Vents({ cabin, climate }, inside), ray = new THREE.Raycaster();
+  assert.deepEqual(Object.keys(KEYS).sort(), Object.keys(BOARDS).sort());
+  for (const id of ['octavia2', ...OTHERS]) {
+    await boards.turn(id);
+    (inside.on = id), (climate.on = false), vents.update(), assert.equal(vents.light.visible, false, 'it is not drawn while the air is off');
+    (climate.on = true), vents.update(), cabin.scene.updateMatrixWorld(true);
+    const at = vents.light.getWorldPosition(new THREE.Vector3()), way = at.clone().sub(EYE);
+    ray.set(EYE, way.clone().normalize());
+    const [hit] = ray.intersectObjects(meshes(boards.now.dash ?? cabin.stock.dash), false), before = hit ? hit.distance - way.length() : 1;
+    assert.ok(before > 0 && before < 0.02, `${id}: what is there is ${(before * 1000).toFixed(1)} mm behind it`);
+  }
+  vents.key.removeFromParent();
+});
 test('over all of them one sees the road as before', async () => {
   const hood = top(corners(cabin.stock.dash));
   let bonnet = -9;

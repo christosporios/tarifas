@@ -39,6 +39,7 @@ import { FINE, PASSED, WRONG, Way, bare, bareEn, called as street, metres } from
 import { FAR as HOSTS, Host } from './host.js';
 import { Workshop } from './workshop.js';
 import { Admire } from './admire.js';
+import { Comfort } from './climate.js';
 import { Treat } from './chestnuts.js';
 import { Sugar } from './bougatsa.js';
 import { Smell } from './souvlaki.js';
@@ -162,6 +163,7 @@ export class Fares {
     this.workshop = new Workshop(this);
     this.treat = new Treat(this);
     this.admire = new Admire(this);
+    this.comfort = new Comfort(this);
     this.smell = new Smell(this);
     this.sugar = new Sugar(this);
     this.rare = new Rare(this);
@@ -352,7 +354,7 @@ export class Fares {
   scene() {
     const { car, weather, clock } = this.g;
     return {
-      hour: clock.hour, rain: weather.rain, hot: hot(clock.now), speed: Math.abs(car.v), stopped: this.stopFor, tourist: this.ride?.tourist, old: this.ride?.p.old, gps: bought.has.has('gps'), hurry: this.hurry,
+      hour: clock.hour, rain: weather.rain, hot: hot(clock.now), speed: Math.abs(car.v), stopped: this.stopFor, tourist: this.ride?.tourist, old: this.ride?.p.old, gps: bought.has.has('gps'), hurry: this.hurry, air: !!this.g.climate?.on,
       near: (re) => Math.min(...this.known.filter((k) => re.test(k[1])).map((k) => Math.hypot(k[2] - car.x, k[3] - car.z)), 1e9),
     };
   }
@@ -377,7 +379,7 @@ export class Fares {
     const R = this.ride, { ask } = R;
     R.ask = null;
     const q = (this.asking = this.answers.ask({
-      to: ask.to || 'small talk', says: ask.map(([mine]) => mine[0]), hears: ask.hears, late: ask.late, minds: ask.minds, silent: ask.silent, secs: ask.secs,
+      to: ask.to || 'small talk', says: ask.map(([mine]) => mine[0]), hears: ask.hears, late: ask.late, minds: ask.minds, silent: ask.silent, secs: ask.secs, turns: ask.turns,
       give: (i, by) => {
         if (this.asking === q) this.asking = null; // they may have come back to something from before that
         if (i === null || this.ride !== R) return;
@@ -385,7 +387,7 @@ export class Fares {
         if (by !== 'voice' && by !== 'silence') this.say(...mine, 'me');
         this.tell(reply);
         R.mood += mood;
-        then?.();
+        then?.(this);
       },
     }));
   }
@@ -950,7 +952,7 @@ export class Fares {
     if (R.quits) return;
     if (R.p.guest) this.rare.update(R, d, dt); // they have their own things to say
     else if (R.host) this.host.update(R, d); // and nothing of what the others see or sell
-    else this.workshop.update(R, d), this.treat.update(R, d), this.smell.update(R, d), this.sugar.update(R, d), this.admire.update(R, d);
+    else this.workshop.update(R, d), this.treat.update(R, d), this.smell.update(R, d), this.sugar.update(R, d), this.admire.update(R, d), this.comfort.update(R, d);
     // the driver has nothing to say: first the passenger brings something up, after that it is only small talk
     if (!R.p.guest && !R.host && R.chats < SMALL.length && this.hush < -1.5 && !this.asking && !this.queue.length && !this.talk.on && (R.chat -= dt) < 0 && !this.turning && !this.refusal.step && !R.quits && !this.g.onair?.soon && !this.workshop.waits(R, d)) {
       if (d > 260) {
