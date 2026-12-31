@@ -40,7 +40,19 @@ test('the newer code of the traffic has every car in the same place as the older
   await drive(true, 400, (k, cars) => { const is = of(cars), at = is.findIndex((v, i) => !Object.is(v, was[k][i])); assert.ok(at < 0 && is.length === was[k].length, `step ${k}, car ${Math.floor(at / 9)} of ${cars.length}, number ${at % 9}: ${was[k][at]} is now ${is[at]}`); });
 });
 
-for (const quick of [true, false]) test(`a city goes on with the same cars when it starts again with the ${quick ? 'newer' : 'older'} code`, { timeout: 300_000 }, async () => {
+test('with the switch off nothing of the newer code runs, so that cars keep the numbers they would have', { timeout: 300_000 }, async () => {
+  const { all, sheets, crews } = together(Array.from({ length: MANY }, () => ready(streets())) as never), s = new Quarters(nav, crews, sheets), who = drivers(24), never = (k: string) => () => assert.fail(`${k} belongs to the newer code`);
+  for (const q of all as any[]) {
+    for (const k of ['welcome', 'recognise']) assert.equal(typeof q[k], 'function', k), (q[k] = never(k));
+    for (const k of ['quicken', 'stop', 'strays', 'ofStreets']) assert.equal(typeof q.flow[k], 'function', k), (q.flow[k] = never(k));
+  }
+  for (let k = 1; k <= 100; k++) await s.tick(START + k * 100, who(k / 10));
+  assert.ok(all.some((q) => (q.flow as any).guests.length > 20), 'there are guests');
+  for (const q of all) assert.ok((q.flow as any).nine && !(nav as any).quick);
+  for (const sheet of sheets) for (const beat of [(s as any).beat - 1, (s as any).beat]) assert.equal(sheet.noted(beat), null);
+});
+
+for (const [from, quick] of [[false, true], [true, false], [true, true]]) test(`a city goes on with the same cars when it starts again: ${from ? 'newer' : 'older'} code, then ${quick ? 'newer' : 'older'}`, { timeout: 300_000 }, async () => {
   const who = drivers(24), city = (quick: boolean) => {
     const { all, sheets, crews } = together(Array.from({ length: MANY }, () => ready(streets())) as never);
     for (const q of all) q.flow.quick = quick;
@@ -48,7 +60,7 @@ for (const quick of [true, false]) test(`a city goes on with the same cars when 
     return { s, cars: () => new Map([...all.flatMap((q) => q.flow.cars as any[]), ...((s as any).come.flat() as any[])].map((c) => [c.n, c])) }; // those that are just going over a border are in none of the quarters
   };
   Math.random = row(1);
-  const a = city(!quick), b = city(quick);
+  const a = city(from), b = city(quick);
   for (let k = 1; k <= 200; k++) await a.s.tick(START + k * 100, who(k / 10));
   assert.equal(await b.s.load(JSON.parse(JSON.stringify(await a.s.save()))), true);
   const was = a.cars(), is = b.cars();
