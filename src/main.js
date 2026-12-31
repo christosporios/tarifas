@@ -57,6 +57,7 @@ import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
 import { snowy } from './game/season.js';
 import { HINT } from './game/coffee.js';
+import { Climate } from './game/climate.js';
 import { Garages, WAY } from './game/garages.js';
 import { Petrol } from './game/petrol.js';
 import { Licence } from './game/licence.js';
@@ -92,6 +93,7 @@ import { MBPS, PHOTOS } from './world/photo.js';
 import { Street } from './street/index.js';
 import { STANDS } from './game/stands.js';
 import { Smoke } from './cab/smoke.js'; // smoking
+import { Vents } from './cab/vents.js';
 import { Dial } from './cab/dial.js';
 import { Freddo } from './cab/freddo.js';
 import { Moutza } from './cab/moutza.js';
@@ -416,6 +418,7 @@ map.mates = () => [...others.all.values()].filter((c) => mates.pals.has(c.licenc
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
+const climate = (game.climate = new Climate(game)); // the air, on 3
 const garages = (game.garages = new Garages(game, ROADS.garages || [], () => drivesIn()));
 map.garages = () => garages.all;
 map.ranks = () => (fares.done ? STANDS : []); // for whoever is new to it the map is full enough
@@ -435,6 +438,7 @@ const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the 
 const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const boards = new Inside(game, view, better), seated = boards.first(); // and the dashboard of the car they are in
+const vents = new Vents(game, boards);
 game.looks = () => garage.looks(better.id || garage.now(better.due));
 const own = Object.assign(new Own(game, view), { better }); // and what the driver has bought for it
 new Atlas(root, map, { // the map with every shop: for those who have bought it, and for as long as the finer pass runs
@@ -703,6 +707,7 @@ function drivesIn() {
   if (gaze.free) setLook(false); // the mouse is needed here
   void shop.garage(hud.kb.firstChild);
 }
+hud.options.air = { name: 'Κλιματισμός', key: '3', now: () => climate.on, turn: () => climate.press() };
 hud.options.switches = () => {
   const { extra } = licence;
   return [
@@ -800,6 +805,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleWindow();
   if (e.code === 'KeyF') light();
   if (e.code === 'KeyJ') sip();
+  if (/^(Digit|Numpad)3$/.test(e.code)) climate.press();
   if (/^(Digit|Numpad)4$/.test(e.code)) hud.toast(WAY, 6);
   if (/^(Digit|Numpad)5$/.test(e.code)) moutza?.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
@@ -1183,6 +1189,7 @@ function garaged(dt, now) {
   look(dt, now, car, indoors);
   better.update(dt, false);
   boards.update();
+  vents.update();
   own.update(dt, playing);
   if (!paying()) view.render(dt, mirror);
 }
@@ -1284,6 +1291,8 @@ function tick(dt, now, real = dt) {
   look(dt, now, car, gaze);
   better.update(dt, hud.mn?.shown === 'fine');
   boards.update();
+  if (playing) climate.update(dt);
+  vents.update();
   own.update(dt, playing);
   smoke.update(dt, playing); // smoking: after the cabin, before the sounds
   cross.update(dt, playing);

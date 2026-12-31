@@ -90,6 +90,8 @@ export class Options {
   constructor(hud) {
     this.hud = hud;
   }
+  /** The air of the cab, as for toggle(): there once the game is, and only at the wheel. */
+  air = null;
   /** What the game can switch while one drives, as for toggle() or loudness() (main.js). */
   switches() {
     return [];
@@ -106,10 +108,10 @@ export class Options {
         e.tell = () => hud.graphics.tell(e);
         return [e, ...made([full], tell)];
       } },
-      cab: { name: 'Ταξί και οδηγός', says: 'Τιμόνι, ταχύτητες, τσιγάρο, ποιος οδηγεί', parts: (tell) => {
+      cab: { name: 'Ταξί και οδηγός', says: 'Τιμόνι, ταχύτητες, αέρας, τσιγάρο, ποιος οδηγεί', parts: (tell) => {
         const [shift, by] = gears(hud, tell), { pad } = hud;
         shift.tell = () => by.tell();
-        return [who(hud), steers(), shift, ...made([smoking], tell), ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : [])];
+        return [who(hud), steers(), shift, ...made([street && this.air, smoking], tell), ...(pad?.any ? [leads('Κουμπιά και πεντάλ της τιμονιέρας', (b) => this.wheel(sheets, b, pad, street))] : [])];
       } },
     };
   }
