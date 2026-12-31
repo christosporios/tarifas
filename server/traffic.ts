@@ -191,7 +191,14 @@ export class Streets {
       const pressed = d.horn && p && !p.horn; // however long it is held down, that is one honk
       if (!p) this.pages.set(d.id, (p = { ...d, fresh: true, begun: false, has: 0, told: null, turn: 0, trail: new Trail(flow), round: new Round(flow), tail: null, walkers: [], walked: 0 }));
       else if (Math.hypot(d.x - p.x, d.z - p.z) > JUMP) p.fresh = true;
-      Object.assign(p, d);
+      if (!flow.quick) Object.assign(p, d);
+      else { // one after the other, for `assign` looks up every name anew, for every driver in every thread
+        (p.x = d.x), (p.z = d.z), (p.h = d.h), (p.v = d.v), (p.here = d.here);
+        if ('gaze' in d) p.gaze = d.gaze;
+        if ('horn' in d) p.horn = d.horn;
+        if ('deck' in d) p.deck = d.deck;
+        if ('walkers' in d) (p.walkers = (d as Page).walkers), (p.walked = (d as Page).walked);
+      }
       if (this.nav.decks) (p.deck = p.fresh ? undefined : p.deck), this.nav.decks.follow(p);
       if (d.here && !p.begun) (p.begun = true), this.clear(p);
       if (pressed) flow.honk(p);
