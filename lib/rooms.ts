@@ -1,7 +1,7 @@
 // On which server of a city somebody drives, where there is more than one with the same streets: Athens and the second Athens (`like` in src/cities/signs.js).
 // Nobody has to choose. The page asks before it calls the city (/talk/join), and goes on asking while it waits in a queue (src/game/towns.js).
 import { sql } from 'drizzle-orm';
-import { mapOf, twins } from '../src/cities/signs.js';
+import { twins } from '../src/cities/signs.js';
 import { cities, lets } from './cities';
 import { type Id, built, headcount, holds, room } from './city';
 import { rows } from './db';
@@ -22,14 +22,13 @@ export const seats = handy('seats', async (): Promise<Partial<Record<Id, Seats>>
   return c ? [[id, { free: room(c), waiting: c.waiting, driving: c.free + c.paid + c.offered, licences: c.licences }]] : [];
 }))).flat()), {});
 
-const TOGETHER = ['thessaloniki']; // cities whose larger server is filled first. With the same room on both, as elsewhere, the smaller one is all but empty at night: on 31 Dec 2026 at 03:55 it was 16 drivers there and 105 on the other
-const SPARE = 0.1; // of the licences of the larger one. From there on both fill: what is known of them is some seconds old, and nobody should get into a queue while there is room next door
+const SPARE = 0.1; // of the licences of the larger one, which is filled first: with the same room on both the smaller one is all but empty at night, 16 drivers there and 105 on the other in Thessaloniki on 31 Dec 2026 at 03:55. From there on both fill: what is known of them is some seconds old, and nobody should get into a queue while there is room next door
 /** Which of them. was: where they drive or wait already, or want to go. friends: how many of theirs drive on each. Those that do not answer are not among `all`. */
 export function choose(ids: Id[], all: Partial<Record<Id, Seats>>, { was, paid = false, friends = {} }: { was?: string; paid?: boolean; friends?: Record<string, number> } = {}): Id {
   if (was && ids.includes(was as Id) && (all[was as Id] || !ids.some((id) => all[id]))) return was as Id;
   const up = ids.filter((id) => all[id]), space = (id: Id) => { const { free, waiting, driving, licences } = all[id]!; return paid ? licences - driving : free || -waiting; }; // a pass gets in also above the licences. But whoever lowers them on one server, because its machine is too slow, wants fewer there, and until 30 Dec 2026 everybody who had just paid was sent to that one
   const open = (id: Id) => (paid ? all[id]!.driving < holdsAtMost(all[id]!.licences) : all[id]!.free > 0), some = up.some(open); // a friend is where one wants to be, unless there is a queue there and none next door
-  const large = up.filter((id) => TOGETHER.includes(mapOf(id))).sort((a, b) => all[b]!.licences - all[a]!.licences)[0], fills = (id: Id) => id === large && space(id) > SPARE * all[id]!.licences;
+  const large = [...up].sort((a, b) => all[b]!.licences - all[a]!.licences)[0], fills = (id: Id) => id === large && space(id) > SPARE * all[id]!.licences;
   return up.sort((a, b) => +(some && open(b)) - +(some && open(a)) || (friends[b] || 0) - (friends[a] || 0) || +fills(b) - +fills(a) || space(b) - space(a) || ids.indexOf(a) - ids.indexOf(b))[0] ?? ids[0];
 }
 
