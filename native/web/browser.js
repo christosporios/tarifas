@@ -182,19 +182,25 @@ const kept = (name) => {
 if (PAGE) localStorage.setItem('tarifas-log', 'no'); // the notes of src/allow.js stay off in our apps: their switch is on /aporrito, which opens in the browser, and there it is about another player
 globalThis.structuredClone ??= (v) => JSON.parse(JSON.stringify(v));
 globalThis.ResizeObserver = globalThis.IntersectionObserver = globalThis.MutationObserver = class { observe() {} disconnect() {} unobserve() {} };
-class Happening { constructor(type, more) { Object.assign(this, { type, isTrusted: true, defaultPrevented: false }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { this.over = true; } stopImmediatePropagation() { this.over = true; } }
-globalThis.Event = globalThis.CustomEvent = globalThis.KeyboardEvent = globalThis.PointerEvent = globalThis.MouseEvent = Happening;
+class Happening { constructor(type, more) { Object.assign(this, { type, isTrusted: true, defaultPrevented: false }, more); } preventDefault() { this.defaultPrevented = true; } stopPropagation() { this.over = true; } stopImmediatePropagation() { this.over = this.ends = true; } }
+globalThis.Event = globalThis.CustomEvent = globalThis.PointerEvent = globalThis.MouseEvent = Happening;
+// the ones that the game makes itself stand for buttons of a controller (src/ui/pad.js), and are no press of a finger. Those of a finger come from web/mirror.js
+globalThis.KeyboardEvent = class extends Happening { constructor(type, more) { super(type, { isTrusted: false, ...more }); } };
 class Heard {
-  addEventListener(k, f, how) { ((this.ears ??= {})[k] ??= []).push({ f, once: how?.once }); }
+  addEventListener(k, f, how) { ((this.ears ??= {})[k] ??= []).push({ f, once: how?.once, first: how === true || !!how?.capture }); }
   removeEventListener(k, f) { const l = this.ears?.[k]; if (l) this.ears[k] = l.filter((e) => e.f !== f); }
   dispatchEvent(e) {
     e.target ??= this;
-    for (let to = this; to && !e.over; to = to.parentNode ?? (to === document ? globalThis : PAGE && to === document.documentElement ? document : null)) {
+    const way = [];
+    for (let to = this; to; to = to.parentNode ?? (to === document ? globalThis : PAGE && to === document.documentElement ? document : null)) way.push(to);
+    const tell = (to, first) => {
       e.currentTarget = to;
-      if (typeof to['on' + e.type] === 'function') safe(() => to['on' + e.type](e));
-      const ears = to === globalThis ? page.ears : to.ears;
-      for (const l of [...(ears?.[e.type] ?? [])]) { if (l.once) (to === globalThis ? page : to).removeEventListener(e.type, l.f); safe(() => (l.f.handleEvent ? l.f.handleEvent(e) : l.f.call(to, e))); }
-    }
+      if (!first && typeof to['on' + e.type] === 'function') safe(() => to['on' + e.type](e));
+      const of = to === globalThis ? page : to;
+      for (const l of [...(of.ears?.[e.type] ?? [])]) { if (l.first !== first) continue; if (l.once) of.removeEventListener(e.type, l.f); safe(() => (l.f.handleEvent ? l.f.handleEvent(e) : l.f.call(to, e))); if (e.ends) return; }
+    };
+    for (let i = way.length; i-- && !e.over; ) tell(way[i], true);
+    for (const to of way) { if (e.over) break; tell(to, false); }
     return !e.defaultPrevented;
   }
 }
