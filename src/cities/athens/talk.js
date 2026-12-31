@@ -145,6 +145,9 @@ const radio = [
   { name: 'REBEL', fm: '105.2', url: 'https://netradio.live24.gr/rebel1052' },
   { name: 'ΡΑΔΙΟ ΠΡΩΤΟ', fm: '91.5', url: 'https://centova.gr-net.gr/proxy/radiokos/stream' }, // of Kos. Not the one of Cyprus, on 99.3, nor the Πρώτο of ΕΡΤ, which has been called ΕΡΤnews Radio since September 2025
   { name: 'PEPPER', fm: '96.6', url: 'https://stream.radiojar.com/pepper' },
+  // these two and REAL FM came a day later, in the same way
+  { name: 'ΝΟΤΕΣ', fm: '96', url: 'https://s1.parapolitikaradio.gr:8010/notes96' },
+  { name: 'ROCK FM', fm: '96.9', url: 'https://stream.rcs.revma.com/sm9b1svehkcwv' }, // from its own page: the address in the directories, on yesstreaming.net, plays an Irish station by now
   'ΤΡΙΤΟ',
   'ZEPPELIN',
   { name: 'ΣΠΟΡ FM', fm: '94.6', url: 'https://sportfm.live24.gr/sportfm7712' },
@@ -152,6 +155,7 @@ const radio = [
   { name: 'ΣΚΑΪ', fm: '100.3', url: 'https://skai.live24.gr/skai1003' },
   { name: 'ΕΡΤNEWS', fm: '105.8', url: 'https://radiostreaming.ert.gr/ert-proto' },
   { name: 'ΠΑΡΑΠΟΛΙΤΙΚΑ', fm: '90.1', url: 'https://netradio.live24.gr/athinaradio' },
+  { name: 'REAL FM', fm: '97.8', url: 'https://realfm.live24.gr/realfm' },
   'ME GUSTA',
   'LAKKA SOULI',
   'MUST X',
