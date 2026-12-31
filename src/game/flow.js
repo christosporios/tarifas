@@ -1003,7 +1003,7 @@ export class Flow {
           if (part) wide = Math.max(wide, Math.abs(part.end(e, dir) - p.z));
           if (part && !part.mine(e, dir)) theirs += o ? Math.max(o.s * crowd(e), DRAW) * W.many[k] : each;
           else if (o) list.push({ e, dir, long: o.s }), cum.push((sum += Math.max(o.s * crowd(e), DRAW) * W.many[k]));
-          else list.push(W.way(k)), cum.push((sum += each));
+          else list.push(k), cum.push((sum += each));
         }
       }
       return (p.streets = { x: p.x, z: p.z, turn, wide, mark: part?.mark(p, wide), list, cum, sum, all: sum + theirs });
@@ -1152,7 +1152,7 @@ export class Flow {
       const r = Math.random() * sum;
       let a = 0, b = cum.length - 1;
       while (a < b) cum[(a + b) >> 1] < r ? (a = ((a + b) >> 1) + 1) : (b = (a + b) >> 1);
-      const { e, dir, from = 0, long: bit = e.len } = list[a];
+      const way = list[a], { e, dir, from = 0, long: bit = e.len } = typeof way === 'number' ? { e: nav.edges[way >> 1], dir: way & 1 ? 1 : -1 } : way; // the newer code notes only its number, as in `Ways`: every driver has some hundreds of them, in every thread
       if (!this.mine(e, dir)) continue; // the border has moved a little since the streets were looked at: we do not see who stands there, and they came out of nothing on top of each other
       if ((!this.leads(e, dir) && !(dir < 0 && e.one)) || nav.shut.has(e)) continue;
       const l = from + Math.random() * bit, [x, z, ex, ez] = nav.at(e, l, dir), dx = player.x - x, dz = player.z - z, d2 = dx * dx + dz * dz;
