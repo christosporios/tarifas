@@ -76,7 +76,7 @@ export class Last {
   }
   ride(R) {
     if (!R) return null;
-    const { look, voice, tourist, woman, old, guest, pair, mate } = R.p, { e, s, ...dest } = R.dest;
-    return { p: { look, voice, tourist, woman, old, guest, ...(pair && { pair, mate: { look: mate.look, child: mate.child } }) }, dest, talk: R.talk.slice(-60), ...Object.fromEntries(RIDE.map((k) => [k, R[k]])) };
+    const { look, voice, tourist, woman, old, guest, pair, mate, pet } = R.p, { e, s, ...dest } = R.dest;
+    return { p: { look, voice, tourist, woman, old, guest, ...(pet && { pet }), ...(pair && { pair, mate: { look: mate.look, child: mate.child } }) }, dest, talk: R.talk.slice(-60), ...Object.fromEntries(RIDE.map((k) => [k, R[k]])) };
   }
 }

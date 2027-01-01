@@ -21,6 +21,7 @@ import { Trams } from './actors/trams.js';
 import { View } from './view.js';
 import { Handbrake, Pedal } from './cab/brakes.js';
 import { Cabin, EYE } from './cab/cabin.js';
+import { compiled } from './cab/kit.js';
 import { MELTS } from './cab/glass.js';
 import * as flesh from './cab/flesh.js';
 import { driver } from './game/driver.js';
@@ -348,6 +349,7 @@ const people = new People(scene, mats, city, nav, Q.people);
 people.traffic = traffic; // they look before they cross ...
 traffic.people = people; // ... and drivers stop for them
 people.seat(cabin.scene);
+people.ready = (mesh, inside) => compiled({ renderer, cab: inside ? view.cab : view.current }, inside ? cabin : { camera, scene }, [mesh]);
 // Who cannot keep up in the middle of a shift gets less round them from now on, a level at a time: what was built for this one stays, but there are fewer to draw and nothing new so far away
 let about = LEVEL;
 view.onThin = () => {
@@ -1088,6 +1090,7 @@ const set = {
 // Where it cannot be made nobody hears of it. Whoever opens /?clip gets one of any talk, however dull
 const redraws = FILMS && !/least|bare/.test(LEVEL); // a ride in its streets, for the film of it
 if (DEBUG && params.has('pair')) fares.pair.always = params.get('pair') || 'any'; // all who wait are two: ?pair=mama for those (pairs.js), ?pair for any
+if (DEBUG && params.has('pet')) fares.lap.always = params.get('pet') || 'any'; // and all others have a small animal in their arms: ?pet=dog, ?pet=cat
 if (params.get('clip') !== '0') able(...(DEBUG && params.get('clip') === 'test' ? [{ 360: ['vp09.00.31.08'] }] : [])).then((sizes) => Object.assign(fares.tape, { on: !!(set.sizes = sizes) && redraws, flat: !!sizes && !redraws && LEVEL !== 'bare', short: true }, params.has('clip') && { good: 0 }));
 let tech;
 /** Opens and closes what ui/tech.js shows. Hardly anybody ever asks for it, so it comes only then. */
@@ -1326,7 +1329,7 @@ function tick(dt, now, real = dt) {
 
   // driver's eyes: they drift back to the road once the car moves and the mouse rests
   if (gaze.free && (idle += dt) > 2.2 && Math.abs(car.v) > 4) (gaze.ty -= gaze.ty * Math.min(1, dt * 1.6)), (gaze.tp += (-0.06 - gaze.tp) * Math.min(1, dt * 1.6));
-  const byHand = drag || gaze.free || gaze.stick, want = gaze.glance ? gaze.glance : byHand ? gaze.ty : towards(street.shows);
+  const byHand = drag || gaze.free || gaze.stick, want = gaze.glance ? gaze.glance : byHand ? gaze.ty : towards(street.shows || fares.brought.shows);
   gaze.to += (want - gaze.to) * Math.min(1, dt * (gaze.free ? 22 : gaze.glance || drag || gaze.stick ? 9 : 4));
   gaze.yaw = gaze.to + turning.update(dt, car) * Math.max(0, 1 - Math.abs(gaze.to) * 3); // whoever looks to the side is not looking where the cab goes
   gaze.pitch += (gaze.tp - gaze.pitch) * Math.min(1, dt * (gaze.free ? 22 : 9));

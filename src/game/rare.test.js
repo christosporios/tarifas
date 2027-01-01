@@ -322,7 +322,7 @@ test('one whose voice is a real person\'s says what was recorded, and nothing th
 });
 test('what stands on a button fits on it, and what they say is short enough for a cab', () => {
   for (const id of NAMES) for (const l of lines(id)) assert.ok(l.length < 100, l);
-  for (const { road, pays } of Object.values(GUESTS)) for (const l of [...road, pays].filter((q) => q?.ask)) assert.ok(l.answers.length === 2 && l.answers.every(([mine]) => mine.length < 26));
+  for (const { road, pays, brings } of Object.values(GUESTS)) for (const l of [...road, pays, brings].filter((q) => q?.ask)) assert.ok(l.answers.length === 2 && l.answers.every(([mine]) => mine.length < 26));
 });
 test('one of them leaves a pass for two hours: only who gets it hears of it, and whoever got none may meet him again', async () => {
   const id = NAMES.find((n) => GUESTS[n].gift), { gift } = GUESTS[id], comes = (r) => r.f.rare.next({ x: 0, z: 0 }, 0.01)?.guest === id;
@@ -359,7 +359,7 @@ const { LOOKS } = await import('../cab/guests.js');
 /** An advertiser's passenger, who is in no release: like one of the others, and with a `sponsor`. */
 const lent = (t) => { GUESTS.lent = { ...GUESTS.airbnb, sponsor: true }, LOOKS.lent = LOOKS.airbnb; NAMES.push('lent'); t.after(() => (delete GUESTS.lent, delete LOOKS.lent, NAMES.splice(NAMES.indexOf('lent'), 1))); return { guest: 'lent', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: 'Με σουσάμι' }; };
 test('the passenger of an advertiser comes only while our server says so, and once', (t) => {
-  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4800) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
+  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 5200) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
   assert.equal(share(), PAID), assert.equal(1 / PAID, NAMES.filter((n) => n !== 'lent').length / OFTEN, 'as rare as each of the others');

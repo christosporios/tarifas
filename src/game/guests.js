@@ -1,4 +1,4 @@
-// The rare passengers: made-up people whom everybody in Greece has read about, three in every city and some more in Athens. One ride in ten may be one of them, each comes once to a player, and never on the first ride (rare.js).
+// The rare passengers: made-up people whom everybody in Greece has read about, five in every city and some more in Athens. One ride in ten may be one of them, each comes once to a player, and never on the first ride (rare.js).
 // What they look like is in src/cab/guests.js. Each has a voice of their own, which goes by the same name as they do (lib/talk/voices.ts), and everything they say is recorded, so that it is heard without a pass too.
 // It is satire of what people do in public. They are nobody in particular: no real name, no real voice, nothing about anybody's guilt, family or health, and no parties. lib/talk/roles.ts tells the live voice the same.
 // No tourist is among them, so all of it is in Greek.
@@ -8,7 +8,7 @@
  * road: what they say on the way, in this order. Those with a `when` wait for their moment: a function of Fares.scene(), where turned is true just after a corner, and astray once they are getting further away. in: only in this city.
  * ask, among those: a question with two answers, the one on key 1 first: [what the button says, what they reply]. How a driver may say it (without accents, as plain() in out.js): first, second, or yes, where the first is a yes: what else is one.
  * call: a talk on the telephone, on loudspeaker: [who, line], one after the other, with nobody for the passenger's own. The name stands before what the other one says.
- * braked: just after the cab has braked hard, and changes: when the red light ahead is about to go, so that they can say it before it does.
+ * braked: just after the cab has braked hard, honked: after the horn, and changes: when the red light ahead is about to go, so that they can say it before it does.
  * shows: whoever sits in front points at the road with it.
  * front: they sit beside the driver, and get in and out at that door.
  * hint: of all lines with this, one is said in a ride, and which one is chance.
@@ -16,6 +16,7 @@
  * gift: said after that, if the server has given the driver a pass for two hours (lib/gift.ts).
  * doors: places among those of `goes` that nobody else asks for, in each city: [as in goes, in English, its street as the map has it, x and z there, x and z of the door], in metres. quiet: «Η καριέρα σας» does not count this one among those still to be met.
  * pays: the same, once the cab has arrived; swap: whoever takes the second gets no money. Those who have a bye besides say it after that. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it; again: in its place every second time.
+ * brings: who else comes along, and is no passenger (brought.js). At the door they ask whether it may, offer `extra` euros for it, which are paid with the fare and called `for` on the receipt, and say `again` if the driver's words were no answer. answers: the yes first, and what they reply.
  * sponsor: an advertiser's. Comes only while a package that names them runs (lib/packs.ts), once to each player in each of them, with a sign on the screen that it is an advert and whose. Not among those still to be met.
  * stars: always so many. tip: euros at the least. What they write at the foot of the receipt is in remarks.js.
  */
@@ -295,6 +296,38 @@ export const GUESTS = {
     bye: 'Να ’σαι καλά, κουμπάρε! Άμα έρτεις Λεμεσό, ούλλα κερασμένα.', stars: 5, tip: 3,
     mum: 'Ίντα να σου πω, κουμπάρε;',
   },
+  // She goes nowhere without her dog, and asks first. The twenty euros are more than anybody else here offers on top (at the most fifteen, in refuse.js), but she comes only once.
+  efterpi: {
+    person: { name: 'κυρία Ευτέρπη', about: 'a retired piano teacher of sixty-two with a red scarf, warm and dry, on an outing with her dog Μπάμπης, a large shaggy mongrel who sits on the back seat beside her', woman: true, old: true,
+      facts: ['found Μπάμπης at a bus stop, where both of them were waiting', 'taught the piano for thirty years, and Μπάμπης is the only one who still listens', 'lets him choose the way when they walk', 'has a sofa that is his, and a chair that is hers'] },
+    goes: { athens: ['στον Εθνικό Κήπο', 'στο Πεδίον του Άρεως', 'στο Θησείο', 'στη Μαρίνα Φλοίσβου', 'στο Νιάρχος'], thessaloniki: ['στον Κήπο του Πασά', 'στον Λευκό Πύργο', 'στα Κάστρα', 'στη Νέα Κρήνη'], patra: ['στα Ψηλαλώνια', 'στον Φάρο', 'στη Μαρίνα'], larissa: ['στο Αλκαζάρ', 'στο Αρχαίο Θέατρο', 'στον Μύλο του Παππά'], volos: ['στην Αργώ, στην παραλία', 'στην πλαζ του Αναύρου', 'στον Άγιο Κωνσταντίνο, στην παραλία'] },
+    brings: {
+      extra: 20, for: 'Για τον Μπάμπη', ask: 'Γεια σας! Παίρνετε και τον Μπάμπη; Σκύλος είναι, δεν του το ’χουμε πει. Δίνω είκοσι ευρώ επιπλέον.', again: 'Ο Μπάμπης να έρθει; Είκοσι ευρώ παραπάνω, και τις τρίχες τις μαζεύω εγώ.',
+      answers: [['Ας έρθει, +20 €', 'Να είστε καλά! Μπάμπη, μέσα. Και σκούπισε πόδια.'], ['Δεν παίρνω σκύλο', 'Δεν πειράζει, ευχαριστώ. Έλα, Μπάμπη, πάμε με τα πόδια. Εσύ έχεις τέσσερα.']],
+    },
+    after: 'Εγώ κάθομαι όπου να ’ναι. Ο Μπάμπης διάλεξε πρώτος.',
+    road: [
+      'Τον βρήκα σε στάση λεωφορείου. Περιμέναμε και οι δύο. Ήρθε μόνο αυτός.',
+      { says: 'Στις στροφές γέρνει πάνω μου. Λέει ότι φταίει η φυγόκεντρος.', when: (c) => c.turned },
+      { ask: 'Εσείς έχετε ζώο στο σπίτι;', answers: [['Έχω.', 'Τότε ξέρετε ποιος έχει τον καναπέ.'], ['Δεν έχω.', 'Πάρτε. Στην αρχή λες ότι δεν θα ανεβαίνει στον καναπέ.']], yes: /^(εχω|ειχα|εχουμε|εναν? (σκυλ|γατ)\S*|μια (γατα|σκυλα)|σκυλ\S*|γατ\S*)( |$)/ },
+      { says: 'Κορνάρατε και σας απάντησε. Τώρα περιμένει να συνεχίσετε.', when: (c) => c.honked },
+      { says: 'Ξέρει τρεις εντολές: κάτσε, έλα και φαΐ. Τις δύο τις κάνει όποτε θέλει.', hint: true },
+      { says: 'Γαβγίζει σε μηχανάκια και σε όποιον χτυπάει κουδούνι. Και στην τηλεόραση, όταν χτυπάει κουδούνι.', hint: true },
+      { says: 'Έκανα μαθήματα πιάνου τριάντα χρόνια. Ο μόνος που έμεινε ως το τέλος είναι αυτός.', hint: true },
+      { says: 'Στο κόκκινο κάθεται. Μόνο στο κόκκινο. Δεν ξέρω ποιος του το έμαθε.', when: (c) => c.stopped > 3 },
+      { says: 'Πιο σιγά, αν γίνεται. Ο Μπάμπης ζαλίζεται, και μετά ζαλίζει εμάς.', when: (c) => c.speed > 15 },
+      { ask: 'Ο κτηνίατρος λέει ότι ο Μπάμπης πάχυνε. Εσείς τι λέτε;', answers: [['Μια χαρά είναι.', 'Τ’ άκουσες, Μπάμπη; Μίλησε ειδικός.'], ['Λίγο.', 'Σιγά, ακούει. Είναι το τρίχωμα.']], first: /(^| )(μια χαρα|ομορφ\S*|κουκλ\S*|αδυνατ\S*|(δεν|δε) παχυν\S*|οχι|καθολου|κανονικ\S*|τελει\S*)( |$)/, second: /(^| )(λιγο|λιγακι|ναι|παχυν\S*|παχ\S*|χοντρ\S*|δικιο|διαιτα)( |$)/ },
+      { says: 'Βρέχει. Σε λίγο θα μυρίσει σκύλος. Είναι ο σκύλος.', when: (c) => c.rain > 0.3 },
+      { says: 'Τον κρατάω, τον κρατάω! Εσάς ποιος σας κρατάει;', when: (c) => c.braked },
+      { says: 'Ο Μπάμπης γύρισε και με κοίταξε. Κάτι δεν του κάθεται με τον δρόμο.', when: (c) => c.astray },
+      'Το σκυλάκι στο πίσω τζάμι λέει σε όλα ναι. Εμένα μου έτυχε ο άλλος.',
+    ],
+    way: ['', 'Ο Μπάμπης θα το έβρισκε με τη μύτη.'],
+    crash: 'Μπάμπη! Καλά είναι. Σας κοιτάει όμως.',
+    here: 'Εδώ είμαστε. Σταματήστε όπου έχει δέντρο.',
+    bye: 'Ορίστε και τα είκοσι του Μπάμπη. Άφησε και τρίχες, για να τον θυμάστε.', tip: 2,
+    mum: 'Μισό λεπτό, κάτι θέλει ο Μπάμπης.',
+  },
 };
 /** Whoever may come by chance. @type {string[]} */
 export const NAMES = Object.keys(GUESTS).filter((id) => !GUESTS[id].sponsor);
@@ -320,5 +353,5 @@ const both = ({ ask, answers }) => [ask, ...answers.map((a) => a[1])];
 /** All that one of them says aloud, piece by piece, as it is recorded: in one city, or in all of them. */
 export function lines(id, city) {
   const G = GUESTS[id], to = city ? G.goes[city] ?? [] : Object.values(G.goes).flat(), road = G.road.filter((l) => !city || !l.in || l.in === city);
-  return [...new Set([TAXI, G.before, G.after, ...to.map((el) => where(id, el)), ...road.flatMap((l) => (l.ask ? both(l) : l.call ? l.call.map((c) => c[1]) : l.says ?? l)), ...G.way, G.crash, ...to.map((el) => arrived(id, el)), ...(G.pays ? both(G.pays) : []), G.bye, G.gift, G.mum, G.again].filter(Boolean))];
+  return [...new Set([TAXI, G.before, G.after, ...to.map((el) => where(id, el)), ...road.flatMap((l) => (l.ask ? both(l) : l.call ? l.call.map((c) => c[1]) : l.says ?? l)), ...G.way, G.crash, ...to.map((el) => arrived(id, el)), ...(G.pays ? both(G.pays) : []), ...(G.brings ? [...both(G.brings), G.brings.again] : []), G.bye, G.gift, G.mum, G.again].filter(Boolean))];
 }

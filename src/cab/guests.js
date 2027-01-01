@@ -118,6 +118,15 @@ export const LOOKS = {
       comb: { thick: 0.012, front: 0.008, wide: 0.0048, n: 270 }, holds: 'halloumi', smile: 0.5, wide: 0.3,
     },
   },
+  // She has asked him whether he wants to come. He did.
+  efterpi: {
+    look: { top: C(0x3c5a4a), legs: C(0x3a3733), hair: C(0xc9c3ba), skin: C(0xdca98a), size: 0.95, kind: [0.9, 0, 0, 0] },
+    who: {
+      shape: { woman: 1.0, oldWoman: 0.65, aged: 0.4, thin: 0.2, round: 0.25, noseLong: 0.25, noseTip: 0.2, cheekBones: 0.5, cheeks: 0.3, eyesBig: 0.5, eyeFold: 0.3, eyeBags: 0.3, browsUp: 0.5, browsTilt: 0.1, mouthWide: 0.5, lips: 0.2, chinWide: -0.05, jaw: 0 },
+      age: 0.6, woman: true, hair: 'set', recede: 0, bald: 0, beard: 0, wear: 'jumper', scarf: C(0xa3262a), under: C(0xe6ddcc), eyes: [0.075, 0.06, 0.03], glasses: 'round', frames: C(0x6b3a1e), makeup: 0.5, lipstick: C(0xa8484a), brows: 0.8, seed: 51.3,
+      hand: 0.042, smile: 0.45, wide: 0.35,
+    },
+  },
   // It is still early.
   dionysis: {
     look: { top: C(0x642c1f), legs: C(0x2d3648), hair: C(0x3b2b20), skin: C(0xd09a78), size: 1.01, kind: [1.05, 0, 0, 19] },
@@ -143,6 +152,7 @@ const GRIPS = {
   phone: { arm: V(0.60, 0.77, 0.20), fingers: V(0.10, 0.42, 0.90), thumb: V(0.10, 0.90, -0.42), bend: [0.118, 0.016], up: V(0.02, 0.02, 0) },
   lap: { arm: V(0.92, 0.16, 0.16), fingers: V(0.42, 0.30, 0.86), thumb: V(0.30, 0.84, -0.42), bend: [0.118, 0.016], up: V(0, 0, 0) },
   beads: { arm: V(0.90, 0.32, 0.20), fingers: V(0.45, 0.10, 0.88), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0, 0.015, 0) },
+  pet: { arm: V(0.92, 0.20, 0.25), fingers: V(0.05, -0.05, 1), thumb: V(0.10, 0.98, 0), bend: [0.066, 0.056], up: V(0.105, 0.118, -0.005) },
   keys: { arm: V(0.40, 0.90, 0.16), fingers: V(0.40, 0.22, 0.89), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0.05, 0.10, -0.075) },
 };
 /** Where the left arm of somebody beside the driver goes when it is to be seen by who looks ahead: arm as above, up: how far the elbow comes along, for the upper arm swings forward too. shows: towards the road. braces: against the dashboard. */
@@ -226,13 +236,13 @@ export function slimmer(P, all, much) {
     p.fromArray(P, i * 3).lerp(mid, (1 - much) * sm(0.04, 0.10, g) * sm(0.54, 0.40, g)).toArray(P, i * 3);
   }
 }
-/** Arms without sleeves: the cloth lies close to the forearm. all: how far up it each point is, side: as in sleeve(). */
-export function strip(P, all, side) {
+/** Arms without sleeves: the cloth lies close to the forearm. all: how far up it each point is, side: as in sleeve(). wide: how much wider than such an arm. */
+export function strip(P, all, side, wide = 1) {
   const from = V(ELBOW.x, ELBOW.y, ELBOW.z * -side), way = V(WRIST.x, WRIST.y, WRIST.z * -side).sub(from), long = way.length(), p = V(), q = V();
   way.normalize();
   for (const [i, g] of all) if (g < 0.24) {
     p.fromArray(P, i * 3).sub(from);
-    const s = p.dot(way), r = q.copy(way).multiplyScalar(s).sub(p).length(), k = Math.min(1, lerp(0.0255, 0.043, sm(0, 0.15, Math.max(0, long - s))) / r);
+    const past = wide > 1 ? Math.max(0, p.dot(way) - long) : 0, s = p.addScaledVector(way, -past).dot(way), r = q.copy(way).multiplyScalar(s).sub(p).length(), k = Math.min(1, (wide * lerp(0.0255, 0.043, sm(0, 0.15, Math.max(0, long - s)))) / r);
     p.lerp(q.copy(way).multiplyScalar(s), (1 - k) * sm(0.24, 0.16, g)).add(from).toArray(P, i * 3);
   }
 }
@@ -255,6 +265,8 @@ export function cuff(out, who, { wrist }, skin) {
 
 const STRAW = [[-0.012, 0.02, 0.006], [0.010, 0.150, -0.005], [0.015, 0.181, -0.008], [0.013, 0.194, -0.002], [0.004, 0.207, 0.016], [-0.004, 0.217, 0.034]];
 const THINGS = {
+  /** It is drawn by itself, for it moves: src/actors/pets.js */
+  pet() {},
   ...MORE,
   /** A frappé, whatever he says it is. */
   glass(out, G) {

@@ -7,6 +7,8 @@ import { bought } from './bought.js';
 import { key, levelled } from './cast.js';
 import { Engine } from './engine.js';
 import { Relay } from './flash.js';
+import { Hound } from './dog.js';
+import { Purrs } from './purrs.js';
 import { sound } from './horns.js';
 import { able, live } from './live.js';
 import { CHILDREN } from './pairs.js';
@@ -258,6 +260,25 @@ export class Sound {
   /** The POS has taken the card. */
   card() {
     [0, 0.16].forEach((at) => this.tone(2093, 0.1, 0.05, 'square', at));
+  }
+  /** The dog that a passenger brings. What: see play() in dog.js, and nothing for only getting it ready. */
+  dog(...what) {
+    if (!this.ctx || this.listening) return;
+    this.hound ??= new Hound(this);
+    what.length ? this.hound.play(...what) : this.hound.fetch();
+  }
+  /** The same for a small one in somebody's arms: purrs.js. */
+  pet(...what) {
+    if (!this.ctx || (what.length && this.listening)) return;
+    this.purrs ??= new Purrs(this);
+    what.length ? this.purrs.play(...what) : this.purrs.fetch();
+  }
+  purr(on) {
+    if (this.ctx) this.purrs?.purr(on);
+  }
+  /** There is none any more. */
+  petless() {
+    this.purrs?.purr(false), (this.purrs = null);
   }
   horn(on) {
     if (!this.ctx) return;

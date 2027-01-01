@@ -11,7 +11,7 @@ import { AIR, RULES } from './wire.js';
 import { open } from './workshop.js';
 
 export const OFTEN = 1 / 10; // of all who wait at the kerb, until this player has met them all. One in five while there were three of them; with eight in Athens the owner wants them rarer
-export const PAID = 1 / 120; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the twelve others is in Athens, for the owner wants few to meet them. Each comes once
+export const PAID = 1 / 130; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the thirteen others is in Athens, for the owner wants few to meet them. Each comes once
 const LINGERS = 20; // seconds that the link of such a one stays after the ride: at the wheel hardly anybody opens it
 const MET = 'tarifas-guests'; // kept in the browser, for all cities together: each comes once
 const GIFT = 'tarifas-gift', DAY = 86400e3, NEVER = 9e15; // from when on whoever leaves a pass may come again to a driver who has met them and got none, in ms since 1970
@@ -63,7 +63,7 @@ export class Rare {
     }
     const often = OFTEN * (lucky(f.g.clock.now) ? 2 : 1); // after the coin of a vasilopita. Those of advertisers, above, stay as rare as they are
     if (luck > often) return;
-    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / often) * can.length)];
+    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.brought?.refused.has(id) && !(f.state === 'boarding' && f.p?.guest === id) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / often) * can.length)];
     return guest && this.stands(guest);
   }
   /** Somebody tries one from /admin/packs (src/trying.js): of those who stood there before our server had said who may come, nobody stays, and that one waves a little further on. */
@@ -156,6 +156,7 @@ export class Rare {
     }
     S.h += bend * Math.min(1, dt / SETTLES);
     if (car.accel < HARD) S.brake = R.t;
+    if (sound.h) S.horn = R.t;
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the two of them have something to talk about
     if (S.call?.length) return this.phone(R);
     if (d < NEAR || !open(f, R)) return;
@@ -189,6 +190,7 @@ export class Rare {
     const { f } = this;
     return {
       ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY,
+      honked: R.t - S.horn < LATELY,
       braked: R.t - S.brake < LATELY && !(S.hit > S.brake - LATELY), // a wall brakes hard too, and has a line of its own
       get changes() { return f.stopFor > 1 && f.red() && !f.red(SOON); }, // looks for the light only for whoever has a line about it
     };
