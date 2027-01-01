@@ -26,7 +26,7 @@ test('every piece has as many squares as it has room for, and each of them is la
 test('nothing is planted in a street, on a pavement, in the water or in a house, and the ground has no holes', () => {
   let planted = 0;
   for (const [i, j] of SOME) {
-    const map = piece(i, j);
+    const map = piece(i, j, true, false);
     assert.ok(map, `${i}_${j} is not on the map any more: node tools/greens.mjs`);
     const c = ground(map), had = c.s.trees.length, was = area(c), ways = [...['asphalt', 'walk', 'ped', 'water', 'pitch'].flatMap(map.tris), ...map.house].map((r) => ({ r, w: Math.min(...r.map((p) => p[0])), e: Math.max(...r.map((p) => p[0])) }));
     tend(c, i, j, true);
@@ -38,7 +38,7 @@ test('nothing is planted in a street, on a pavement, in the water or in a house,
 
 test('phones get few of them, of one tall sort and one low one, and hardly more ground to draw', () => {
   for (const [i, j] of NAMES) { // all of them: of one in six it depended on luck whether the two dearest were among them
-    const map = piece(i, j), c = ground(map), had = c.s.trees.length, count = () => ['ground', 'wood', 'site'].reduce((n, l) => n + (c.s[l + 'I']?.length || 0) / 3, 0), was = count();
+    const map = piece(i, j, true, false), c = ground(map), had = c.s.trees.length, count = () => ['ground', 'wood', 'site'].reduce((n, l) => n + (c.s[l + 'I']?.length || 0) / 3, 0), was = count();
     tend(c, i, j, false);
     const more = c.s.trees.slice(had), sorts = new Set(more.filter((_, k) => k % 4 === 2));
     assert.ok(more.length / 4 <= 120 && sorts.size <= 2, `${i}_${j}: ${more.length / 4} trees of ${sorts.size} sorts`);

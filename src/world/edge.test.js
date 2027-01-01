@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { CHUNK, pointInRing, ringArea, X0, Z0 } from '../../tools/geo.mjs';
 import { everything } from '../../tools/dividers.mjs';
 import { piece } from '../../tools/greens.mjs';
+import { inPublic } from '../../tools/whole.mjs';
 import { open, Town } from '../../tools/halfup.mjs';
 import GROUND from '../cities/athens/ground.js';
 import { EMPTY, GRASS, LOTS, ROADS, ROWS } from '../cities/athens/edge-map.js';
@@ -12,12 +13,14 @@ import { RIM } from '../cities/athens/rim-map.js';
 import { edge } from './edge.js';
 
 const Q = 1 / 50, FLAT = ['ground', 'grass', 'forest', 'site', 'lot', 'walk', 'ped', 'asphalt'], nav = everything(), town = new Town(), { tend } = edge(GROUND.edge);
+/** They are drawn as long as what lies round Athens (public/attica) is not there: it has those streets itself. So all of this is about the map without it. */
+const before = (k) => town.files.get(k)?.find((f) => !f.includes('/attica/')), OLD = JSON.parse(readFileSync(inPublic('attica/graph.json'), 'utf8')).after[2];
 const lines = ROADS.map(([, w, ...s]) => { let x = 0, z = 0; return { w: w / 10, line: Array.from({ length: s.length / 2 }, (_, k) => [(x += s[k * 2]) / 10, (z += s[k * 2 + 1]) / 10]) }; });
-const keys = [...new Set(lines.flatMap(({ line }) => line.map(([x, z]) => `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`)))].filter((k) => town.files.has(k)).sort();
+const keys = [...new Set(lines.flatMap(({ line }) => line.map(([x, z]) => `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`)))].filter((k) => before(k)).sort();
 const area = (s) => FLAT.reduce((sum, l) => { const P = s[l + 'P'], I = s[l + 'I'] || []; for (let k = 0; k < I.length; k += 3) { const [a, b, c] = [I[k] * 2, I[k + 1] * 2, I[k + 2] * 2]; sum += Math.abs((P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a])) / 5000; } return sum; }, 0);
 /** Some of the pieces, before and after. */
 const some = keys.filter((_, k) => k % 5 === 0).map((key) => {
-  const [i, j] = key.split('_').map(Number), c = open(town.files.get(key)[0]), was = { area: area(c.s), kerb: (c.s.kerb || []).length / 4, asphalt: (c.s.asphaltI || []).length / 3 };
+  const [i, j] = key.split('_').map(Number), c = open(before(key)), was = { area: area(c.s), kerb: (c.s.kerb || []).length / 4, asphalt: (c.s.asphaltI || []).length / 3 };
   tend(c, i, j, false);
   return { key, c, was, ox: X0 + i * CHUNK, oz: Z0 + j * CHUNK };
 });
@@ -25,7 +28,7 @@ const some = keys.filter((_, k) => k % 5 === 0).map((key) => {
 test('they go on where the streets of the map end, and lie on none of them', () => {
   let on = 0, n = 0;
   for (const { line } of lines) for (let k = 1; k < line.length; k++) {
-    const x = (line[k - 1][0] + line[k][0]) / 2, z = (line[k - 1][1] + line[k][1]) / 2, at = nav.nearest(x, z, 20, (e) => e.cls < 6 && !e.up && !e.under);
+    const x = (line[k - 1][0] + line[k][0]) / 2, z = (line[k - 1][1] + line[k][1]) / 2, at = nav.nearest(x, z, 20, (e) => e.i < OLD && e.cls < 6 && !e.up && !e.under);
     n++, (on += !!at && at.d < 1.5);
   }
   assert.ok(lines.length > 750 && on < n * 0.03, `${on} of ${n} stretches lie in a street of the map`);
@@ -55,7 +58,7 @@ test('no kerb runs across one of them', () => {
 test('they go through no house of the map', () => {
   const wrong = [];
   for (const { key } of some) {
-    const [i, j] = key.split('_').map(Number), gone = (GROUND.edge.GONE[key] || []).length, house = piece(i, j).house;
+    const [i, j] = key.split('_').map(Number), gone = (GROUND.edge.GONE[key] || []).length, house = piece(i, j, true, false).house;
     let hit = 0;
     for (const h of house) if (lines.some(({ line }) => line.some((b, q) => q && [0.1, 0.3, 0.5, 0.7, 0.9].some((t) => pointInRing(line[q - 1][0] + (b[0] - line[q - 1][0]) * t, line[q - 1][1] + (b[1] - line[q - 1][1]) * t, h))))) hit++;
     if (hit > gone) wrong.push(`${key}: ${hit}`);

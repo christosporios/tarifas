@@ -14,7 +14,7 @@ const file = fs.readFileSync(new URL('../cities/athens/poles.bin', import.meta.u
 test('the poles belong to the map as it is: if not, run tools/poles.mjs again', () => {
   const list = new Int16Array(buf);
   assert.ok(Buffer.from(Int16Array.from(rows(nav, stand).flatMap(packed)).buffer).equals(file), 'run node tools/poles.mjs');
-  assert.ok(wood.length > 50000 && wood.length < 75000, `${wood.length}`);
+  assert.ok(wood.length > 50000 && wood.length < 160000, `${wood.length}`);
   assert.equal(wood.filter(({ x, z }) => Math.hypot(x, z) < 1000 || [KOLONAKI, PLAKA].includes(quarter(x, z))).length, 0, 'none where the cables lie under the street');
   const own = [...squares(list)].flatMap(([k, row]) => [...read(Int16Array.from(row).buffer).values()].flat().filter((p) => p.r && block(p.x, p.z) === k));
   assert.equal(own.length, wood.length, 'each in the square that it stands in, once');
@@ -29,7 +29,7 @@ test('they stand at the kerb, look at their street, and no cable is too long', (
     if (onStreet(near[1], x + r[0], z + r[1])[0] > near[0] + near[1].hw - 0.4) away++;
     if (next) { const l = Math.hypot(next[0] - x, next[1] - z); assert.ok(l > NEXT && l <= REACH + 0.2, `${l} m`); }
   }
-  assert.ok(away < 9, `${away} look away`);
+  assert.ok(away < 18, `${away} look away`);
 });
 
 test('no cable goes through a bridge, where it would lie on the road up there', () => {

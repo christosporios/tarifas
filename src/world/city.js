@@ -232,7 +232,8 @@ export class City {
   /** The same for a part of what lies round all of these: see Attica in ../south.js. sheet: of ATTICA. One that lies over ground that is there already brings only its pieces and its houses. */
   async joinPart(sheet, { height, index, cover, houses }) {
     const grid = height && (await inSteps(metres(new Int16Array(height)))), part = { ...sheet, grid, H: grid && makeHeight(grid, sheet), meshes: [], was: [], rocks: new Hash(12), glows: [], message: height && { type: 'attica', id: sheet.id, height } };
-    if (height) for (const w of this.workers) w.say(part.message);
+    part.greens = { type: 'greens', greens: Object.fromEntries(index.flatMap(([i, j, s]) => (s ? [[i + '_' + j, s]] : []))) };
+    for (const w of this.workers) w.say(part.greens), height && w.say(part.message);
     this.round.push(part);
     this.lies();
     for (const [i, j] of index) this.sheet(i + '_' + j, 'attica', part);
@@ -317,7 +318,7 @@ export class City {
   late(w) {
     for (const o of this.workers) if (o.page) o.most = 0;
     w.say(this.south?.message ?? { type: 'south' }), w.say(this.dytika?.message ?? { type: 'dytika' });
-    for (const part of this.round) if (part.message) w.say(part.message);
+    for (const part of this.round) w.say(part.greens), part.message && w.say(part.message);
     if (this.letters) w.say(this.letters);
     this.workers.push(w);
     const old = this.workers.find((o) => o.spent);
@@ -337,7 +338,7 @@ export class City {
         if (this.workers.length) return;
         w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
         w.say(this.first);
-        for (const part of [this.south, this.dytika, ...this.round]) if (part?.message) w.say(part.message);
+        for (const part of [this.south, this.dytika, ...this.round]) part?.greens && w.say(part.greens), part?.message && w.say(part.message);
         if (this.letters) w.say(this.letters);
         this.workers.push(w);
       } catch (e) {

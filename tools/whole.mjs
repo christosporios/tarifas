@@ -17,6 +17,8 @@ export const says = async (f) => (existsSync(inCity(f)) ? import(pathToFileURL(i
 export const sheet = (name) => ({ graph: read(`${name}/graph.json`), places: read(`${name}/places.json`), stops: read(`${name}/stops.json`) });
 /** The folders with pieces of the map, the one that people see first: where the centre of Athens meets the south both have a piece, and then come those with bridges made apart. */
 export const FOLDERS = ['attica', 'dytika', 'south', 'levels', 'map'].filter((name) => existsSync(inPublic(`${name}/c`)));
+/** What each of them says of its rails and stations. Round Athens that lies with the ground, part by part. */
+export const RAILS = FOLDERS.flatMap((name) => (name === 'attica' ? ATTICA.map((s) => `attica/${s.id}`) : [name])).map((name) => inPublic(`${name}/rail.json`)).filter((f) => existsSync(f));
 /** { graph, places, stops } of all there is. */
 export const whole = () => both(...SHEETS.map(sheet));
 /** How high the ground lies in all of the city, each sheet where one goes by it. wide: with the western suburbs. further: and with what lies round all of them. */

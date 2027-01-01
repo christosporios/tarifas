@@ -30,7 +30,8 @@ test('they cover all the land once, seen from above, and without cracks', () => 
 test('Parnitha, Penteli, Hymettus and Aigaleo are where they are, and phones can draw them', () => {
   const top = (x, z, r) => { let most = 0; for (let k = 0; k < points.length; k += 3) if (Math.hypot(points[k] - x, points[k + 2] - z) < r) most = Math.max(most, points[k + 1]); return most; };
   for (const [name, x, z, high] of [['Parnitha', -1500, -22000, 1413], ['Penteli', 14500, -12500, 1109], ['Hymettus', 7000, 3500, 1026], ['Aigaleo', -9500, -4500, 468]]) { const h = top(x, z, 6000); assert.ok(h > high * 0.93 && h < high * 1.03, `${name}: ${h}`); }
-  assert.ok(Math.max(...sides.map((t) => t.length / 3)) < 11000 && sides.reduce((n, t) => n + t.length / 3, 0) < 26000);
+  // twice as many as before the map went out to the airport: its outline is longer, and the land has to fit whichever of its parts are there. Less than half of them are drawn at a time, see below
+  assert.ok(Math.max(...sides.map((t) => t.length / 3)) < 21000 && sides.reduce((n, t) => n + t.length / 3, 0) < 53000);
 });
 
 test('by squares they are the same triangles, and whoever looks one way upright draws less than half of them', () => {

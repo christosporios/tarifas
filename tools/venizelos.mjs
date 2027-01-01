@@ -7,9 +7,9 @@ const PANEL = 0xe3e5e4, STEEL = 0xd4d7d8, PANE = 0x2f5568, ROOF = 0xb7bab9, BLUE
 /** The long front towards the city, and how deep the hall behind it is. */
 const A = [18730.7, 4203.4], B = [18470.1, 4547.1], DEEP = 87.4, L = Math.hypot(B[0] - A[0], B[1] - A[1]), N = [(B[1] - A[1]) / L, -(B[0] - A[0]) / L];
 const back = (p, d) => [p[0] + N[0] * d, p[1] + N[1] * d];
-const HALL = [A, back(A, DEEP), back(B, DEEP), B];
+const HALL = [A, back(A, DEEP), [18558.9, 4580], [18555, 4577.1], back(B, DEEP - 4.9), B];
 /** The gates on both sides of it, under lower roofs. */
-const WINGS = [[[18769, 4232], [18905.5, 4050.8], [18937.5, 4075.3], back(A, DEEP)], [back(B, DEEP), [18462.8, 4703.9], [18431.5, 4680.6], [18525.3, 4556.1]]];
+const WINGS = [[[18769, 4232], [18905.5, 4050.8], [18937.5, 4075.3], [18872.5, 4161.4], [18869.8, 4159.4], [18840.9, 4197.7], [18843.4, 4199.5], back(A, DEEP)], [back(B, DEEP - 4.9), [18527.2, 4613.9], [18530.5, 4616.4], [18462.8, 4703.9], [18431.5, 4680.6], [18525.3, 4556.1]]];
 /** Where one walks in from the road above, and the same again below: metres along the front. */
 const DOORS = [54, 126, 198, 270], UP = 6.4, EAVES = 19.5, WING = 13;
 

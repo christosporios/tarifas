@@ -65,7 +65,7 @@ function free(x, z, dx, dz, long, deep, e) {
   for (const a of [x0, x1]) for (const c of [z0, z1]) pieces.add(`${Math.floor((a - X0) / CHUNK)}_${Math.floor((c - Z0) / CHUNK)}`);
   const u = (a, c) => (a - x) * dx + (c - z) * dz, v = (a, c) => (a - x) * rx + (c - z) * rz, spots = [];
   for (let a = 1; a < long; a += 2) for (let c = 0.9; c < deep; c += 2) spots.push(at(a, c));
-  if (town.poles.some((p) => u(p.x, p.z) > -0.4 && u(p.x, p.z) < long + 0.4 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep + 0.3)) return false; // the wooden ones, with their wires
+  if ([...pieces].flatMap((k) => town.standing.get(k) || []).some((p) => u(p.x, p.z) > -0.4 && u(p.x, p.z) < long + 0.4 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep + 0.3)) return false; // the wooden ones, with their wires
   // no other street runs through it
   for (const { e: o, k } of nav.hash.query(x0 - 12, z0 - 12, x1 + 12, z1 + 12)) if (o !== e && !(o.up && Math.abs(liftAt(o, o.len / 2)) > 4)) { const A = o.pts[k - 1], B = o.pts[k], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1])); for (let t = 0; t <= n; t++) { const a = A[0] + ((B[0] - A[0]) * t) / n, c = A[1] + ((B[1] - A[1]) * t) / n, U = u(a, c), V = v(a, c); if (U > -o.hw - 1 && U < long + o.hw + 1 && V > -0.5 && V < deep + o.hw + 0.4) return false; } }
   const around = new Set([...pieces].flatMap((k) => { const [i, j] = k.split('_').map(Number); return [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => `${i + a}_${j + b}`)); })); // a house belongs to the piece that its middle is in, and may reach into this one
@@ -128,7 +128,7 @@ export function paved(x, z, far = BLOCK, { narrow = WIDE[0], corner = [CORNER + 
       const deep = w[1] + ((w[3] - w[1]) * (0 - w[0])) / (w[2] - w[0]);
       if (deep > WIDE[1]) continue;
       if (bits.some((p) => p.posts.some(([a, c, r]) => Math.abs(u(a, c)) < ALONG / 2 + r + (r > 1 ? halt : 0) && v(a, c) > -2.5 - r && v(a, c) < deep + r))) continue; // stops, kiosks, lights
-      if (town.poles.some((p) => Math.abs(u(p.x, p.z)) < ALONG / 2 + 0.5 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep)) continue;
+      if ([...near].flatMap((k) => town.standing.get(k) || []).some((p) => Math.abs(u(p.x, p.z)) < ALONG / 2 + 0.5 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep)) continue;
       if (bits.some((p) => p.houses.some((h) => h.some((a, k) => { const b = h[(k + 1) % h.length]; for (let t = 0; t <= 1; t += 0.05) { const X = a[0] + (b[0] - a[0]) * t, Z = a[1] + (b[1] - a[1]) * t; if (Math.abs(u(X, Z)) < ALONG / 2 && v(X, Z) > -1 && v(X, Z) < Math.min(deep - 0.4, 3.4)) return true; } return false; })))) continue; // a house that comes out further
       if (RANKS.some(([a, c]) => Math.abs(u(a, c)) < ALONG / 2 + 8 && Math.abs(v(a, c)) < 4)) continue;
       const p = { cost: off + (e.cls > 3 ? 10 : 0), e, dir, x: px, z: pz, dx, dz, deep, off };

@@ -10,13 +10,15 @@ import { inCity, inPublic, whole } from '../../tools/whole.mjs';
 import { liftAt, onStreet } from '../game/decks.js';
 import { Nav } from '../game/nav.js';
 
+// what lies round Athens has ground of its own, and was not laid level
+const OLD = JSON.parse(readFileSync(inPublic('attica/graph.json'), 'utf8')).after[2];
 const { graph, places } = whole(), nav = new Nav().read(graph, places), [centre, south] = [['map', CENTRE], ['south', SOUTH]].map(([name, of]) => makeHeight(readHeights(inPublic(`${name}/height.bin`)), of)), H = (x, z) => (central(x, z) ? centre : south)(x, z);
 const named = (name) => nav.edges.filter((e) => e.cls < 5 && nav.names[e.name]?.[0] === name);
 /** Which part of these streets leans more than that. */
 const share = (streets, most) => { let n = 0, over = 0; for (const e of streets) for (let s = 5; s < e.len; s += 10) n++, (over += Math.abs(leans(nav, H, e, s)) > most); return over / n; };
 
 test('streets do not lean as the hill does on which they lie: node tools/camber.mjs', () => {
-  const main = share(nav.edges.filter((e) => e.cls <= 3), 0.06), small = share(nav.edges.filter((e) => e.cls > 3 && e.cls < 6), 0.06), coast = share(named('Ακτή Θεμιστοκλέους'), 0.1);
+  const main = share(nav.edges.filter((e) => e.i < OLD && e.cls <= 3), 0.06), small = share(nav.edges.filter((e) => e.i < OLD && e.cls > 3 && e.cls < 6), 0.06), coast = share(named('Ακτή Θεμιστοκλέους'), 0.1);
   assert.ok(main < 0.04, `${(main * 100).toFixed(1)} % of the main streets lean more than 6 %: it was 13 before`);
   assert.ok(small < 0.1, `${(small * 100).toFixed(1)} % of the small ones: it was 18`);
   assert.ok(coast < 0.35, `${(coast * 100).toFixed(1)} % of Ακτή Θεμιστοκλέους lean more than 10 %: it was 77`);

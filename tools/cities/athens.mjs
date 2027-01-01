@@ -80,6 +80,8 @@ export default {
   ],
   /** Streets known for their tall trees. */
   tall: /^(Αθηνάς|Σταδίου|Πανεπιστημίου|Ακαδημίας|Πατησίων|Βασιλίσσης (Σοφίας|Αμαλίας|Όλγας)|Βασιλέως Κωνσταντίνου|Αλεξάνδρας)$/,
+  /** Signs that tools/turn-signs.mjs would put up where they help nobody: at the first whoever obeyed it could not drive on, the second stands beside a bridge. */
+  unsigned: [[8281.1, -4389.1], [-2167.5, -10612]],
   /** Roads whose two ways go up on the same bridge, with room between them on the map (tools/bridges.mjs). */
   joined: ['Περιφερειακή Δραπετσώνας'],
   /** Streets of the south that are bridges from one end to the other, though nothing passes under most of them (tools/viaducts.mjs), by the place halfway along each: Ηετιώνεια Ακτή above the port of Piraeus, with its slip roads. Photographs show it. */

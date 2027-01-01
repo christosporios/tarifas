@@ -653,7 +653,7 @@ export class Fares {
   /** Whether somebody who gets in now can still go there. The cab may have come closer since that was settled, and the street may have closed. */
   still({ x, z, e }) {
     const { car, nav } = this.g;
-    return Math.hypot(x - car.x, z - car.z) > this.least && !nav.shut.off(e, LATER);
+    return Math.hypot(x - car.x, z - car.z) > this.least && nav.edges[e.i] === e && !nav.shut.off(e, LATER); // the streets there may have been put away since
   }
   /** Somebody waves, and the cab slows down. Where they want to go is settled now, for the streets there have to come first. It holds for whoever gets in around here, unless only this voice can say it. */
   async expect(p) {

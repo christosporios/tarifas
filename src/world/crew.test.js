@@ -17,7 +17,7 @@ const { City } = await import('./city.js');
 
 /** A city of which there is nothing but who builds it. */
 function crew(n) {
-  const c = Object.assign(Object.create(City.prototype), { workers: [], ready: [], missed: () => {}, faults: [], first: { type: 'init' }, exists: new Map([['1_2', 'map']]), chunks: new Map() });
+  const c = Object.assign(Object.create(City.prototype), { workers: [], round: [], ready: [], missed: () => {}, faults: [], first: { type: 'init' }, exists: new Map([['1_2', 'map']]), chunks: new Map() });
   c.onMissed = (e) => c.faults.push(e);
   const all = Array.from({ length: n }, () => new FakeWorker());
   for (const W of all) c.hire({ W });

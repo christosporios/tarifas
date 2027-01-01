@@ -41,7 +41,7 @@ test('each is a line that a cab runs into, and a handful of flat shapes', () => 
 });
 
 test('none stands over an underpass or under a bridge, where it would stop whoever drives above or below it', () => {
-  const raised = nav.edges.filter((e) => e?.up).flatMap((e) => Array.from({ length: Math.ceil(e.len / 3) }, (_, k) => [...nav.at(e, k * 3, 1), e.hw]));
+  const raised = nav.edges.filter((e) => e?.up).flatMap((e) => Array.from({ length: Math.ceil(e.len / 3) }, (_, k) => [...nav.at(e, k * 3, 1), e.hw]).filter(([, , u, v]) => u || v)); // some begin with the same point twice, and look nowhere there
   const beside = [...town.files.keys()].filter((key) => { const [i, j] = key.split('_').map(Number), x = X0 + i * CHUNK, z = Z0 + j * CHUNK; return raised.some(([a, b]) => a > x && b > z && a < x + CHUNK && b < z + CHUNK); });
   let n = 0;
   for (const key of beside) {

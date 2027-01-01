@@ -51,6 +51,7 @@ export function edge({ ROADS, GRASS, LOTS, ROWS, GONE = {} }) {
   });
   /** Changes a piece of the map as it comes in. */
   function tend(c, i, j, fine) {
+    if (c.from === 'attica') return; // the map has all of that itself since it goes on there
     const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, { roads, grass, lots, rows } = ready(), near = roads.filter(({ b, w }) => meets(b, ox, oz, w)), { s } = c, own = GONE[`${i}_${j}`];
     if (own) c.gone = [...own, ...(c.gone || [])];
     for (const { p, b } of grass) if (meets(b, ox, oz)) spread(c, ox, oz, 'site', ['ground'], p);

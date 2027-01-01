@@ -1,6 +1,6 @@
 // The famous buildings of what lies round the older map of Athens, from Acharnes to the airport, for tools/more.mjs: as MORE there. The outlines are OpenStreetMap's. What was no house there
 // became a block of flats with windows: stadiums, tanks for oil. Heights and colours are from memory unless a comment says more.
-import { CONCRETE, GLASS, LOUVRE, PUNCHED, WHITE, grow } from './site.mjs';
+import { ARCHES, CONCRETE, GLASS, LOUVRE, PUNCHED, WHITE, grow } from './site.mjs';
 import { tank, vessels } from './more.mjs';
 import { VENIZELOS } from './venizelos.mjs';
 
@@ -15,21 +15,19 @@ function field([x, z], turn, a, b, r, n = 6) {
   return out;
 }
 /** Rows of seats round a pitch, the walls outside, and a roof over them that leaves the pitch open. */
-function arena({ at, turn, a, b, pitch: [p, q], high, wall, seats, roof, signs = [] }) {
+function arena({ at, turn, a, b, pitch: [p, q], high, wall, pat = [PUNCHED, 5, 5], seats, roof, signs = [] }) {
   return (S) => {
     const ring = (t, r = 0.5) => field(at, turn, p + (a - p) * t, q + (b - q) * t, (q + (b - q) * t) * r), N = high > 12 ? 8 : 4;
     S.flood = 0.35;
     S.prism(field(at, turn, p + 2, q + 2, 6), -3, 0.25, LAWN, { roof: LAWN });
     for (let k = 0; k < N; k++) S.prism(ring((k + 1) / N), -3, 1 + ((high - 2) * (k + 1)) / N, seats[k % seats.length], { holes: [ring(k / N)] });
-    S.prism(ring(1.0), -3, high, wall, { holes: [ring(0.97)], pat: [PUNCHED, 5, 5], from: 0.5, lit: 0.2 });
+    S.prism(ring(1.0), -3, high, wall, { holes: [ring(0.97)], pat, from: 0.5, lit: 0.2 });
     if (roof) S.prism(ring(1.02), high + 3.2, high + 4.4, roof, { holes: [ring(0.28)] }), S.prism(ring(0.99), high - 0.2, high + 3.3, BLACK, { holes: [ring(0.96)], pat: [LOUVRE, 2, 1] });
     for (const [text, side, size, col] of signs) { const c = Math.cos(turn), s = Math.sin(turn), P = (u) => [at[0] + u * c - side * b * s, at[1] + u * s + side * b * c]; S.face(P(-30), P(30), at).sign(text, 30, 0.6, high - 3, size, col, { glow: 1 }); }
   };
 }
 /** The stadium of AEK in Νέα Φιλαδέλφεια: brick like the towers of Constantinople, 32,500 seats in black and yellow. */
-const sofia = arena({ at: [596, -6840], turn: Math.atan2(-0.956, 0.293), a: 100, b: 61, pitch: [56, 37], high: 25, wall: BRICK, seats: [YELLOW, BLACK, BLACK], roof: STEEL, signs: [['ΑΓΙΑ ΣΟΦΙΑ', -1, 5, YELLOW], ['ΑΕΚ', 1, 6, YELLOW]] });
-/** A running track with low rows round it. */
-const track = arena({ at: [6500, -2957], turn: Math.atan2(1, 0.07), a: 97, b: 58, pitch: [84, 45], high: 4.5, wall: CONCRETE, seats: [0xc9c4b6] });
+const sofia = arena({ at: [594, -6845], turn: Math.atan2(-0.956, 0.293), a: 86, b: 59, pitch: [54, 37], high: 25, wall: BRICK, pat: [ARCHES, 6, 8], seats: [YELLOW, BLACK, BLACK], roof: STEEL, signs: [['ΑΓΙΑ ΣΟΦΙΑ', -1, 5, YELLOW], ['ΑΕΚ', 1, 6, YELLOW]] });
 /** A shopping centre: blank walls in two colours, and glass where one goes in. */
 const mall = (name, H) => (S, [b]) => {
   const R = b.rings[0];
@@ -42,7 +40,7 @@ const seats = (S, list) => { for (const { rings: [R] } of list) S.settle(R, 0.5)
 /** One long stand beside a pitch. */
 const stand = (S, [{ rings: [R] }]) => { S.prism(R, -2, 1.4, CONCRETE), S.prism(grow(R, -2.2), 1.3, 2.6, 0xc9c4b6), S.prism(grow(R, -4.2), 2.5, 3.6, 0xbdb7a8); };
 const THEATRES = [['Θέατρο Ορφέας', [-2848, -9084], 'w395543812'], ['Θέατρο Νταμάρι Αλίκη Βουγιουκλάκη', [9667, -8118], 'w300244086'], ['Θεατράκι Βορεινό', [-3006, -10304], 'w496408182'], ['Irene Bailey Open Theater', [8441, -3017], 'w219132255'],
-  ['Αρχαίο Θέατρο Αχαρνών', [-139, -11641], 'w1184734340'], ['Ανοιχτό θέατρο', [2159, -7104], 'w272785498'], ['Θεατράκι', [478, -9219], 'w1482006424'], ['Θεατράκι', [-4710, -7915], 'w1162380362']];
+  ['Αρχαίο Θέατρο Αχαρνών', [-139, -11641], 'w1184734340'], ['Ανοιχτό θέατρο', [2159, -7104], 'w272785498'], ['Θεατράκι 1', [478, -9219], 'w1482006424'], ['Θεατράκι 2', [-4710, -7915], 'w1162380362']];
 
 /** Tanks for oil behind Πέραμα and elsewhere, by where they stand together. */
 const TANKS = [
@@ -55,13 +53,11 @@ const TANKS = [
   [[-7394, -5007], ['w1348985971', 'w1348985972']],
   [[4513, -11274], ['w1101202544']],
   [[4923, -10330], ['w1066860296']],
-  [[9670, -14761], ['w1150761745', 'w1150761746']],
 ];
 
 export const ROUND = [
   ...VENIZELOS,
   ['Γήπεδο ΑΕΚ', [596, -6840], ['r13103279'], sofia, 4000],
-  ['Γήπεδο Νταμάρι', [6494, -2959], ['r930981'], track, 1200],
   ['Golden Hall', [5080, -6489], ['w82629270'], mall('GOLDEN HALL', 17), 2500],
   ['The Mall Athens', [4926, -7670], ['w44000881'], mall('THE MALL ATHENS', 19), 2500],
   ['Κερκίδα', [12071, -3390], ['w808921786'], stand, 900],

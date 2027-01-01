@@ -88,7 +88,7 @@ async function load(i, j, from = 'map') {
   const [c, more, portraits, , sells, real, skipped] = await Promise.all([fetched(name, 'arrayBuffer', unpack), GROUND.rim[k] && from === 'map' && fetched(`pieces/rim/${k}.bin`, 'arrayBuffer', (b) => new Int16Array(b)), GROUND.portraits?.(k), LIST || ready(fetched, i, j), sold(fetched, from, i, j), GROUND.shops?.(k), skips(fetched, i, j, (x, z) => central(X0 + i * CHUNK + x, Z0 + j * CHUNK + z) === (from === 'map'))]);
   if (more) c.s.bld = Int16Array.of(...(c.s.bld || NONE), ...more); // houses that the map was made without: tools/rim.mjs
   (c.gone = GROUND.gone[k]), (c.known = GROUND.known[k]), (c.sold = sells), (c.portraits = portraits), (c.seen = GROUND.seen[k] && new Map(GROUND.seen[k].map(([seed, ...what]) => [seed, what])));
-  (c.ox = X0 + i * CHUNK), (c.oz = Z0 + j * CHUNK);
+  (c.ox = X0 + i * CHUNK), (c.oz = Z0 + j * CHUNK), (c.from = from), from === 'attica' && (c.greens = grown);
     if (real) keepers.tend(c, real);
     yards.tend(c, i, j, FINE);
     plant(c, c.ox, c.oz, Q);
@@ -1906,6 +1906,7 @@ function transfers(o, out = []) {
 
 const heights = (b) => Float32Array.from(new Int16Array(b), (h) => h / 10);
 let there = null, west = null, round = []; // how high the ground is in the south, and in the western suburbs, while they are here, and in the parts round them
+const grown = {}; // what grows on the pieces round Athens, which the list of their pieces tells: see tools/greens.mjs
 let lies; // looks at both again
 let told = 0; // which way to the server the page last told us of
 let letters = null, written; // when the letters for the signs are here, or nobody waits for them any longer
@@ -1928,6 +1929,7 @@ export async function work(data, post) {
   }
   if (data.type === 'letters') return openLetters(data.data).catch(() => {}).then(written);
   if (data.type === 'dytika') return (west = data.height && makeHeight(heights(data.height), DYTIKA)), void lies();
+  if (data.type === 'greens') return void Object.assign(grown, data.greens);
   if (data.type === 'attica') return (round = [...round.filter((p) => p.id !== data.id), ...(data.height ? ATTICA.filter((s) => s.id === data.id).map((s) => ({ ...s, H: makeHeight(heights(data.height), s) })) : [])]), void lies();
   if (data.type === 'south') return (there = data.height && makeHeight(heights(data.height), SOUTH)), void lies();
   const { i, j, type, from, way = 0 } = data;

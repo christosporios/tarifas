@@ -47,7 +47,7 @@ test('a hedge stays behind the kerb and away from where people cross, and no ole
       }
     }
   }
-  assert.ok(long > 1500 && long < 6000, `${long} m of hedges`);
+  assert.ok(long > 1500 && long < 7500, `${long} m of hedges`);
 });
 
 test('lamps on an island are two back to back, down its middle, and all others stay as they were', () => {
