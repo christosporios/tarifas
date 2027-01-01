@@ -164,7 +164,7 @@ function surfaces(c, ox, oz, road) {
   const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 4), lay = new Uint8Array(nv), turn = new Uint8Array(nv), idx = new Uint32Array(ni);
   let v = 0, q = 0;
   const fast = NEW && c.s.swift && swift(c.s.swift);
-  if (road && fast) for (let k = 0; k < road.turn.length; k++) road.turn[k] = +fast(road.pos[k * 3] / Q, road.pos[k * 3 + 2] / Q);
+  if (road && fast) for (let k = 0; k < road.turn.length; k++) road.turn[k] = 255 * fast(road.pos[k * 3] / Q, road.pos[k * 3 + 2] / Q);
   LAYERS.forEach((l, li) => {
     const P = c.s[l + 'P'], I = c.s[l + 'I'], kinds = li === 1 && split;
     if (!P) return;
@@ -176,7 +176,7 @@ function surfaces(c, ox, oz, road) {
     else if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
     else if (li === SAND) turn.fill(255, v, v + P.length / 2), (li = NEW ? 4 : 8);
     else if (li === 8 && NEW && yard(ox, oz)) li = YARD; // between the houses round the port nobody has laid slabs
-    if (li === 0 && fast) for (let k = 0; k < P.length; k += 2) turn[v + k / 2] = +fast(P[k], P[k + 1]);
+    if (li === 0 && fast) for (let k = 0; k < P.length; k += 2) turn[v + k / 2] = 255 * fast(P[k], P[k + 1]);
     for (let k = 0; k < P.length; k += 2, v++) {
       const x = P[k] * Q, z = P[k + 1] * Q;
       pos[v * 3] = x;

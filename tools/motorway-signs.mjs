@@ -3,11 +3,12 @@
 import fs from 'node:fs';
 import { toX, toZ } from './geo.mjs';
 import { whole } from './halfup.mjs';
+import { room } from './graveside.mjs';
 import { fast, ROOM } from './motorway.mjs';
 import { inCity } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
 
-const APART = 220, LEGS = [0.8, 1.05], MOST = 2; // metres between two over the same lanes, from the asphalt to a leg on the left and on the right; lines on a panel
+const APART = 220, LEGS = [0.8, 1.05], MOST = 2, BEFORE = 60; // metres between two over the same lanes, from the asphalt to a leg on the left and on the right; lines on a panel
 const LATIN = { 'Μαρκόπουλο': 'Markopoulo', 'Λαμία': 'Lamia', 'Κόρινθος': 'Korinthos', 'Ελευσίνα': 'Elefsina', 'Ελευθέριος Βενιζέλος': 'Airport', 'Αεροδρόμιο': 'Airport', 'Πειραιάς': 'Pireas', 'Άνω Λιόσια': 'Ano Liosia', 'Λεωφόρος Φυλής': 'Filis Ave.', 'Λεωφόρος Δημοκρατίας': 'Dimokratias Ave.', 'Αχαρναί': 'Acharnes', 'Αθήνα': 'Athina', 'Κηφισιά': 'Kifisia', 'Μαρούσι': 'Marousi', 'Χαλάνδρι': 'Chalandri', 'Ραφήνα': 'Rafina', 'Σπάτα': 'Spata', 'Παιανία': 'Peania', 'Κορωπί': 'Koropi', 'Λαύριο': 'Lavrio', 'Παλλήνη': 'Pallini', 'Ηράκλειο': 'Iraklio', 'Μεταμόρφωση': 'Metamorfosi', 'Κατεχάκη': 'Katechaki', 'Γέρακας': 'Gerakas', 'Λεωφόρος Κηφισίας': 'Kifisias Ave.', 'Λεωφόρος Μεσογείων': 'Mesogion Ave.', 'Λεωφόρος Πεντέλης': 'Pentelis Ave.', 'Λεωφόρος Μαραθώνος': 'Marathonos Ave.', 'Μαραθώνας': 'Marathonas', 'Περιφεριακή Αιγάλεω': 'Aigaleo Ring Rd', 'Περιφερειακή Υμηττού': 'Imittos Ring Rd', 'Υμηττός': 'Imittos', 'Θεσσαλονίκη': 'Thessaloniki', 'Νέα Ιωνία': 'Nea Ionia', 'Λυκόβρυση': 'Lykovrysi', 'Πεντέλη': 'Penteli', 'Πάτρα': 'Patra', 'Ελευσίνα-Κόρινθος': 'Elefsina-Korinthos', 'Πάρνηθα': 'Parnitha', 'Λεωφόρος Ηρακλείου': 'Irakliou Ave.', 'Λεωφόρος Κύμης': 'Kimis Ave.', 'Ολυμπιακό Στάδιο': 'Olympic Stadium', 'Οδός Πλαπούτα': 'Plapouta St.', 'Παπάγου': 'Papagou', 'Οδός Αναστάσεως': 'Anastaseos St.', 'Λεωφόρος Δουκίσσης Πλακεντίας': 'D. Plakentias Ave.', 'Άνω Χαλάνδρι': 'Ano Chalandri', 'Χολαργός': 'Cholargos', 'Αγία Παρασκευή': 'Agia Paraskevi', 'Ανθούσα': 'Anthousa', 'Κάντζα': 'Kantza', 'Πικέρμι': 'Pikermi', 'Παιανία-Σπάτα': 'Peania-Spata', 'Βάρη-Κορωπί': 'Vari-Koropi', 'Αθήνα-Κέντρο': 'Athina-Centre', 'Αναχωρήσεις-Αφίξεις': 'Departures-Arrivals', 'Μακράς Διάρκειας': 'Long Term Parking', 'Μικρής Διάρκειας': 'Short Term Parking', 'Εμπορεύματα': 'Cargo', 'Σκαραμαγκάς': 'Skaramagas', 'Τοπικές Οδοί': 'Local Roads', 'Διόδια': 'Toll' };
 /** Names that are written in more ways than one there. */
 const SAME = { 'Αθήνα Κεντρο': 'Αθήνα-Κέντρο', 'Κατεχακη': 'Κατεχάκη', 'Αναστάσεως': 'Οδός Αναστάσεως', 'Βάρη-Κοροπί': 'Βάρη-Κορωπί', 'Τοπικές οδοί': 'Τοπικές Οδοί', 'Ε. Βενιζέλος': 'Ελευθέριος Βενιζέλος', 'Ελ. Βενιζέλος': 'Ελευθέριος Βενιζέλος', 'Ελευσίνα-Αθήνα': 'Ελευσίνα' };
@@ -23,13 +24,17 @@ for (const f of fs.readdirSync('data/raw/attica')) if (f.startsWith('tile_')) fo
   if (r && go.length && off.length && /right/.test(turn.at(-1))) found.push({ r, go, off, n: says.length });
 }
 const out = [];
+let none = 0;
 for (const { r: { e, s }, go, off } of found) {
-  const at = Math.min(Math.max(s, 6), e.len - 6), [x, z, dx, dz] = nav.at(e, at), up = liftAt(e, at);
+  // both legs stand beside the road: where a slip road is there already, the board hangs some metres before it
+  const from = Math.min(Math.max(s, 6), e.len - 6), free = (t) => { const [x, z, dx, dz] = nav.at(e, t); return [-e.hw - LEGS[0], e.hw + ROOM + LEGS[1]].every((o) => room(nav, x - dz * o, z + dx * o) > 0.35); };
+  const at = Array.from({ length: 1 + Math.max(0, Math.floor((from - 6) / 3)) }, (_, k) => from - k * 3).slice(0, BEFORE).find(free) ?? from, [x, z, dx, dz] = nav.at(e, at), up = liftAt(e, at);
+  if (!free(at)) { none++; continue; }
   if (e.len < 12 || up > 0.2 || up < -0.2 || out.some((o) => Math.hypot(o[0] / 10 - x, o[1] / 10 - z) < APART && Math.cos(o[2] / 1000 - Math.atan2(dz, dx)) > 0.5)) continue;
   const line = (v) => [short(v), LATIN[v] || ''].filter(Boolean), lane = e.fwd.length > 1 ? e.fwd[1] - e.fwd[0] : 3.3, left = e.fwd.slice(0, -1), mid = (left[0] + left.at(-1)) / 2, right = e.hw + ROOM + LEGS[1];
   if (!left.length) continue;
-  const wide = left.length * lane - 0.25, edge = mid + wide / 2, room = right - 0.4 - edge - 0.3;
-  out.push([Math.round(x * 10), Math.round(z * 10), Math.round(Math.atan2(dz, dx) * 1000), 0, cm(e.hw + LEGS[0]), cm(right), [[cm(mid), cm(wide), go.slice(0, MOST).map(line), left.map((v) => cm(v - mid))], [cm(edge + 0.3 + room / 2), cm(room), off.slice(0, MOST).map(line), 1]]]);
+  const wide = left.length * lane - 0.25, edge = mid + wide / 2, space = right - 0.4 - edge - 0.3;
+  out.push([Math.round(x * 10), Math.round(z * 10), Math.round(Math.atan2(dz, dx) * 1000), 0, cm(e.hw + LEGS[0]), cm(right), [[cm(mid), cm(wide), go.slice(0, MOST).map(line), left.map((v) => cm(v - mid))], [cm(edge + 0.3 + space / 2), cm(space), off.slice(0, MOST).map(line), 1]]]);
 }
 fs.writeFileSync(inCity('motorway-signs.js'), `// Written by tools/motorway-signs.mjs, after OpenStreetMap (ODbL): the boards over the lanes of the motorways. What the numbers mean: src/world/gantry.js.\nexport const GANTRIES = [\n${out.map((o) => `  ${JSON.stringify(o)},\n`).join('')}];\n`);
-console.log(found.length, 'places with a board,', out.length, 'gantries;', [...new Set(found.flatMap((f) => [...f.go, ...f.off]).filter((v) => !LATIN[v]))].join(', '));
+console.log(none, 'without room for legs,', found.length, 'places with a board,', out.length, 'gantries;', [...new Set(found.flatMap((f) => [...f.go, ...f.off]).filter((v) => !LATIN[v]))].join(', '));

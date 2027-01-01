@@ -5,12 +5,16 @@ import { GROUND } from '#ground';
 import { everything } from '../../tools/dividers.mjs';
 import { aside, inTheRoad } from '../../tools/graveside.mjs';
 import { Town } from '../../tools/halfup.mjs';
+import { ROADS } from '#here';
 import { Nav } from '../game/nav.js';
 import { edges } from './edges.js';
 import { walls } from './yards.js';
 
+/** Between two lanes of a barrier stands the island with its machine. */
+const between = (x, z) => [...(ROADS.gates || []), ...(ROADS.tolls || [])].some((g) => Math.hypot(x - g.at[0], z - g.at[1]) < 14);
+
 test('nothing stands in the road', () => {
-  const nav = everything(), found = inTheRoad(nav, new Town(), { yards: walls, corners: (i, j, c) => { edges(c); return c.edges.map(([ax, az, bx, bz]) => [ax + c.ox, az + c.oz, bx + c.ox, bz + c.oz]); }, sites: (i, j) => GROUND.sites.flatMap((s) => s.walls?.(i, j) || []) });
+  const nav = everything(), found = inTheRoad(nav, new Town(), { yards: walls, corners: (i, j, c) => { edges(c); return c.edges.map(([ax, az, bx, bz]) => [ax + c.ox, az + c.oz, bx + c.ox, bz + c.oz]); }, sites: (i, j) => GROUND.sites.flatMap((s) => s.walls?.(i, j) || []).filter(([x, z]) => !between(x, z)) });
   assert.deepEqual(found, [], 'a cemetery: node tools/graveside.mjs');
 });
 test('a wall along the middle of a street moves to the back of the pavement, on the side of the tombs', () => {

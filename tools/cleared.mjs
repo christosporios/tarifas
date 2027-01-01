@@ -1,10 +1,12 @@
 // Round Athens a few outlines of the map lie on a street where no house can be: over the way out of a tunnel of Αττική Οδός, or a house that OpenStreetMap has on the lanes. Whoever drove there ran into its wall. They are not built.
-//   node tools/cleared.mjs        takes them out of public/attica/c, and may run as often as one likes
+//   node tools/cleared.mjs        takes them out of public/attica/c, and may run as often as one likes: before forecourt.mjs, and once more after poles.mjs
+// The same goes for the few parked cars beside which no cab gets through, and those that a wooden pole stands in.
 // A house that a bridge goes over stays, and so does one over a closed tunnel, and one that is only grazed by a corner.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, Hash, pointInRing, X0, Z0 } from './geo.mjs';
 import { Town, whole } from './halfup.mjs';
+import { gone as left, HALF, up } from '../src/world/halfup.js';
 import { open, write } from './patch.mjs';
 import { inPublic, says } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
@@ -42,4 +44,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     (c.s.bld = c.s.bld.constructor.from(B)), write(f, c);
   }
   console.log([...pieces.values()].flat().length, 'houses stood on a street:', [...pieces.values()].flat().map((h) => h.rings[0][0].map(Math.round).join()).join(' '));
+  const parked = [], wood = new Hash(12);
+  for (const p of town.poles) wood.insert(p.x, p.z, p.x, p.z, p);
+  for (const [k, files] of town.files) for (const f of files.filter((f) => f.includes('/attica/'))) {
+    const [i, j] = k.split('_').map(Number), c = open(f), S = c.s.cars || [], stay = [];
+    for (let q = 0; q < S.length; q += 4) {
+      const x = X0 + i * CHUNK + S[q] / Q, z = Z0 + j * CHUNK + S[q + 1] / Q, h = S[q + 2] / 1000, C = Math.cos(h), N = Math.sin(h);
+      const pole = up(S[q + 3]) && [...wood.query(x - 4, z - 4, x + 4, z + 4)].some((p) => Math.hypot(Math.max(0, Math.abs((p.x - x) * C + (p.z - z) * N) - 2.35), Math.max(0, Math.abs((p.z - z) * C - (p.x - x) * N) - HALF)) < 0.1);
+      if (pole || (!left(S[q + 3]) && !town.passed(nav, x, z, h))) parked.push([Math.round(x), Math.round(z)].join()); else stay.push(...S.slice(q, q + 4));
+    }
+    if (stay.length < S.length) (c.s.cars = S.constructor.from(stay)), write(f, c);
+  }
+  console.log(parked.length, 'parked cars were in the way:', parked.join(' '));
 }

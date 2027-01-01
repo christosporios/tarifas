@@ -6,7 +6,8 @@ What was built after what. The road to the airport is the fourth part of the map
 
     node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs
     node tools/cleared.mjs && node tools/forecourt.mjs && node tools/apron.mjs && node tools/swift.mjs
-    node tools/more.mjs && node tools/poles.mjs && node tools/pieces.mjs
+    node tools/more.mjs && node tools/poles.mjs && node tools/cleared.mjs
+    node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/pieces.mjs
 
 `forecourt` works once on a map: for a second run take `public/attica` from before it. The others may run as often as one likes.
 

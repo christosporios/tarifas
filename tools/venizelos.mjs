@@ -20,19 +20,22 @@ function terminal(S) {
     S.prism(w, -4, 0.5, CONCRETE), S.prism(grow(w, -0.3), 0.4, WING - 1.2, PANE, { pat: [GLASS, 1.8, 4.1], from: 0.5, lit: 0.85 }), S.prism(grow(w, 0.3), WING - 1.3, WING, PANEL, { roof: ROOF });
     for (const F of S.faces(w)) if (F.L > 60) F.slabs(0, F.L, [4.4, 8.4], 0.9, -0.2, 0.12, PANEL), F.fins(1, F.L - 1, Math.round(F.L / 9), 0.9, -0.3, 0.4, 0.3, WING - 1.3, PANEL);
   }
-  const F = S.face(A, B, back([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], 20)), front = [A, back(A, SHED + 1), back(B, SHED + 1), B], END = 300; // u: from here on the newer hall
+  const F = S.face(A, B, back([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], 20)), along = (u) => [A[0] + ((B[0] - A[0]) * u) / L, A[1] + ((B[1] - A[1]) * u) / L], front = [A, back(A, SHED + 1), back(along(404), SHED + 1), back(along(416), 15.5), B], END = 300; // u: from here on the newer hall
   S.prism(HALL, -4, 0.5, CONCRETE);
   // below, where one comes out with one's bags: glass from pillar to pillar; above, light stone with a long strip of blue windows under the roof
   S.prism(front, 0.4, UP - 0.8, PANE, { pat: [GLASS, 2, 4.6], from: 0.5, lit: 1 }), S.prism(front, UP - 0.9, LOW, 0xcdd1d1, { roof: ROOF }), S.prism(grow(front, 0.2), LOW - 0.1, LOW + 0.45, PANEL, { roof: ROOF });
   F.slabs(0, END, [UP + 4.95], 0.07, -0.1, 0.04, SEAM), F.fins(2, END - 2, 75, 0.05, -0.1, 0.03, UP + 3.4, LOW, SEAM);
-  const hall = [back(A, SHED), HALL[1], HALL[2], HALL[3], HALL[4], back(B, SHED)];
+  const hall = [back(A, SHED), HALL[1], HALL[2], back(along(404), SHED)];
   S.prism(hall, 0.4, EAVES, PANEL, { roof: ROOF }), S.prism(grow(hall, 0.35), EAVES - 0.5, EAVES + 0.5, 0xc9cccb, { roof: ROOF });
   for (let u = 8; u < L - 12; u += 16.5) F.box(u, u + 9, -SHED, -SHED + 0.12, LOW + 0.8, EAVES - 1, PANE, { pat: [GLASS, 1.5, 2.7], from: LOW + 0.8, lit: 0.7 }), F.fins(u + 10, u + 15.5, 5, 0.25, -SHED, -SHED + 0.5, LOW, EAVES - 0.5, 0xb9bdbe);
   for (const [k, u] of range(30, L - 30, 9).entries()) F.box(u - 9, u + 9, -DEEP + 14, -SHED - 8, EAVES + 0.3, EAVES + 1.7, k % 2 ? 0xa9adae : 0xc4c8c8, { roof: k % 2 ? 0x9a9ea0 : 0xb9c6cc, pat: [LOUVRE, 2, 1] });
   // the pavement before the departures: a floor over that of the arrivals, as far as the kerb
   for (let u = -45; u < 395; u += 44) F.box(u, u + 44, u < -1 ? 2 : 0, 18.75, UP - 0.75, UP, 0xb4b1a8, { roof: TILE });
   for (const v of [4.5, 9, 13.5]) F.box(-20, 395, v - 0.04, v + 0.04, UP - 0.05, UP + 0.012, 0x8d8a82, { roof: 0x8d8a82 });
-  for (let u = -9; u < 395; u += 11) F.box(u - 0.45, u + 0.45, 14.9, 15.8, -1, UP - 0.7, CONCRETE);
+  for (let u = -9; u < 395; u += 11) {
+    F.box(u - 0.45, u + 0.45, 14.9, 15.8, -1, UP - 0.7, CONCRETE);
+    for (const d of [-0.45, 0.45]) S.solid.push([back(along(u + d), -14.9), back(along(u + d), -15.8)].flat().map((v) => Math.round(v * 10) / 10)); // nobody drives through a pillar
+  }
   // what is between the porches: blue windows, a canopy of glass in blue frames over the pavement, and cafés behind black fronts
   const gaps = [[2, 47], [88, 99], [116, 113 + 1.2], [154, 165], [182, 179.3], [220, 232], [249, 246.5], [286, END]].filter(([a, b]) => b - a > 3);
   for (const [a, b] of gaps) {
@@ -68,6 +71,7 @@ function terminal(S) {
   for (const [u, cols] of [[187, [0x2a62b4]], [190.5, [0x1f3f94]], [209, [0xe9a91c]], [253.5, [0x2a62b4]], [275.5, [0xe9a91c]]]) F.box(u - 0.05, u + 0.05, 13.4, 13.5, UP, UP + 5.6, STEEL), F.box(u + 0.05, u + 0.75, 13.43, 13.47, UP + 3.2, UP + 5.4, cols[0]), cols[0] === 0x2a62b4 && F.slabs(u + 0.06, u + 0.74, [3.6, 4.1, 4.6, 5.1].map((y) => UP + y), 0.2, 13.4, 13.5, WHITE);
   // the newer hall at the southern end: a dark wall of upright blades, a wall of glass at its foot, and a picture as large as a house where it begins
   const high = UP + 11;
+  S.block([back(along(END), -1.5), back(along(405), -1.5)], false);
   F.box(END, 405, -SHED, 1.5, 0.3, high, SLATE, { roof: ROOF }), F.fins(END + 12, 404, 42, 0.35, 1.4, 2.1, UP + 4.4, high, 0x8b949a), F.box(END, 405.2, -SHED, 1.8, high - 0.1, high + 0.3, 0x9aa2a6, { roof: ROOF });
   F.box(END + 0.5, 404, 1.45, 1.62, UP, UP + 4, PANE, { pat: [GLASS, 2, 4], from: UP, lit: 1 }), F.box(END + 0.4, END + 10.6, 1.4, 1.7, UP + 4.4, high - 0.5, 0x2e8fc4), F.sign('ΑΘΗΝΑ', END + 5.5, 1.72, UP + 8.4, 1.7, WHITE, { glow: 1 }), F.sign('ATHENS', END + 5.5, 1.72, UP + 6.6, 0.9, WHITE, { glow: 1 });
 }
@@ -93,6 +97,7 @@ function hotel(S, [b]) {
   S.prism(R, -2, 4.4, 0x3d4347, { pat: [GLASS, 2.2, 4.2], from: 0.2, lit: 1 }), S.prism(R, 4.3, H, 0xe9e8e4, { pat: [PUNCHED, 3.4, 3.1], from: 4.6, lit: 0.45 }), S.prism(grow(R, 0.25), 4.2, 5, 0x6a5b86), S.prism(grow(R, 0.3), H, H + 0.8, WHITE, { roof: ROOF });
   for (const F of S.around(R)) if (F.L > 40) F.box(4, 22, -0.4, 0.2, H, H + 3.4, 0xe9e8e4), F.sign('SOFITEL', 13, 0.25, H + 1.5, 2, 0x2b2e33, { glow: 1 });
   const D = S.face([18551, 4318], [18539.7, 4333], [18520, 4300]); D.box(0, D.L, 0, 9, 4.1, 4.9, WHITE), D.fins(1, D.L - 1, 3, 0.4, 8, 8.4, 0, 4.1, WHITE);
+  for (const t of [1, D.L / 2, D.L - 1]) { const [x, z] = [18551 - (11.3 * t) / D.L + (15 * 8.2) / D.L, 4318 + (15 * t) / D.L + (11.3 * 8.2) / D.L]; S.block([[x - 0.3, z - 0.3], [x + 0.3, z - 0.3], [x + 0.3, z + 0.3], [x - 0.3, z + 0.3]]); }
 }
 /** A white shaft that widens to a dark cabin on two floors, and beside it five floors of offices with windows in bands. */
 function tower(S, [b]) {
