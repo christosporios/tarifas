@@ -32,7 +32,7 @@ export function purse(f, R = f.ride) {
   if (!R.talk?.slice(-NEAR).some((l) => (l.who === 'd' ? MONEY : ASKS).test(l.text)) || (R.p.guest && f.rare.trades(R))) return;
   const due = owes(R), can = !R.p.guest && !R.host && !R.repair && !f.refusal.on; // the rare ones have ways of their own, the first of all is a lesson, and with a GPS or brakes for sale nobody could tell what the money is for
   if (can) R.gives ??= since(f.done) >= REST && Math.random() < CHANCE;
-  return { meter: cents(R.shown || 0), owes: due, ...(R.extra && { extra: R.extra }), ...(R.deal ? { deal: R.deal } : can && R.gives && due < TOP && { gives: TOP }) };
+  return { meter: cents(R.shown || 0), owes: due, ...(R.air === 'flat' && { fixed: true }), ...(R.extra && { extra: R.extra }), ...(R.deal ? { deal: R.deal } : can && R.gives && due < TOP && { gives: TOP }) };
 }
 /** The passenger has given in: they pay so much, fare included. Whether that is so. */
 export function deals(f, sum) {

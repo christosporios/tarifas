@@ -3,6 +3,7 @@ import { CAUSES, MARCHES, MARKETS, WEEK } from './closed.js';
 import { DOORS, EXTRA, GUARDED, PLACES, SIGHTS, SOUTHERN, TOWARDS, TOWNS } from './doors.js';
 import { LIFTS, STREETS } from './lifts.js';
 import { LINES } from './lines.js';
+import { AIR } from './air.js';
 import { DARK } from './dark.js';
 import { NARROW } from './narrow.js';
 import { onQuay } from './port.js';
@@ -72,7 +73,7 @@ export default {
   /** Garages: src/game/garages.js. */
   garages: GARAGES,
   /** src/game/doors.js. */
-  doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
+  air: AIR, doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */
   middle: 1800,
   /** Where the southern suburbs begin: from here on something is different when they are there (src/game/sheets.test.js). Metres: west of x and south of z, or south of `edge` anywhere. */
