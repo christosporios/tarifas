@@ -78,6 +78,7 @@ export class Sounds {
       }
       noise(3600, 0.7, 0.05);
     }
+    if (name === 'jet') noise(95, 0.5, 1.6, 'lowpass'), noise(420, 0.6, 0.55), noise(2300, 3, 0.05);
     if (name === 'scrap') {
       noise(3100, 2, 0.05); // the loudspeaker hums between the calls as well
       // only the next one is here: unpacked, all of them together would take a phone 12 MB

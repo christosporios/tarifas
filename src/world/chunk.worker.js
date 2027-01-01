@@ -164,7 +164,7 @@ function surfaces(c, ox, oz, road) {
   const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 4), lay = new Uint8Array(nv), turn = new Uint8Array(nv), idx = new Uint32Array(ni);
   let v = 0, q = 0;
   const fast = NEW && c.s.swift && swift(c.s.swift);
-  if (road && fast) for (let k = 0; k < road.turn.length; k++) road.turn[k] = 255 * fast(road.pos[k * 3] / Q, road.pos[k * 3 + 2] / Q);
+  if (road && fast) for (let k = 0; k < road.turn.length; k++) if (!road.turn[k] && fast(road.pos[k * 3] / Q, road.pos[k * 3 + 2] / Q)) road.turn[k] = SWIFT; // under a roof it keeps the number of its lamps
   LAYERS.forEach((l, li) => {
     const P = c.s[l + 'P'], I = c.s[l + 'I'], kinds = li === 1 && split;
     if (!P) return;
@@ -176,7 +176,7 @@ function surfaces(c, ox, oz, road) {
     else if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
     else if (li === SAND) turn.fill(255, v, v + P.length / 2), (li = NEW ? 4 : 8);
     else if (li === 8 && NEW && yard(ox, oz)) li = YARD; // between the houses round the port nobody has laid slabs
-    if (li === 0 && fast) for (let k = 0; k < P.length; k += 2) turn[v + k / 2] = 255 * fast(P[k], P[k + 1]);
+    if (li === 0 && fast) for (let k = 0; k < P.length; k += 2) turn[v + k / 2] = SWIFT * fast(P[k], P[k + 1]);
     for (let k = 0; k < P.length; k += 2, v++) {
       const x = P[k] * Q, z = P[k + 1] * Q;
       pos[v * 3] = x;
@@ -192,7 +192,14 @@ function surfaces(c, ox, oz, road) {
       const o = base + kinds.from[k];
       pos.copyWithin(v * 3, o * 3, o * 3 + 3), nrm.copyWithin(v * 4, o * 4, o * 4 + 4), (turn[v] = turn[o]), (lay[v] = streets.TINTED + kinds.kind[k]);
     }
-    for (let k = 0; k < I.length; k++) idx[q++] = (kinds ? kinds.index : I)[k] + base;
+    if (li === 0 && fast) { // the card asks the last corner of a triangle alone, and many reach from the road far into a yard: whoever has the road in it gets a corner that is on it
+      for (let k = 0; k < I.length; k += 3) {
+        let [a, b, d] = [I[k], I[k + 1], I[k + 2]];
+        const mid = (w) => P[a * 2 + w] + P[b * 2 + w] + P[d * 2 + w];
+        if (turn[base + d] !== SWIFT && (turn[base + a] === SWIFT || turn[base + b] === SWIFT || fast(mid(0) / 3, mid(1) / 3))) { if (turn[base + a] === SWIFT) [a, b, d] = [b, d, a]; else if (turn[base + b] === SWIFT) [a, b, d] = [d, a, b]; else turn[base + d] = SWIFT; }
+        (idx[q++] = a + base), (idx[q++] = b + base), (idx[q++] = d + base);
+      }
+    } else for (let k = 0; k < I.length; k++) idx[q++] = (kinds ? kinds.index : I)[k] + base;
   });
   for (let k = 0; k < K.length; k += 4) {
     const ax = K[k] * Q, az = K[k + 1] * Q, bx = K[k + 2] * Q, bz = K[k + 3] * Q;
@@ -279,6 +286,7 @@ function markings(c, ox, oz) {
   return { pos, typ, idx };
 }
 
+const SWIFT = 100; // in `turn`: asphalt() in materials.js knows it, and that it is neither a street (0) nor under a roof (from 115 on, spans.js)
 /** Whether a fast road runs over a place, in units of the file: its asphalt is looked after (tools/swift.mjs). */
 const swift = (W) => (x, z) => {
   for (let k = 0; k < W.length; k += 5) {
@@ -765,7 +773,7 @@ function base(c, i, j) {
   const solid = [];
   for (let k = 0; k < T.length; k += 4) {
     const x = T[k] * Q, z = T[k + 1] * Q;
-    byKind[T[k + 2]].push([x, H(ox + x, oz + z) + raised(ox + x, oz + z) + KERB - 0.05, z, T[k + 3] / 100, k]);
+    byKind[T[k + 2]].push([x, H(ox + x, oz + z) + (c.high?.get(`${T[k]},${T[k + 1]}`) ?? raised(ox + x, oz + z)) + KERB - 0.05, z, T[k + 3] / 100, k]);
     if (T[k + 2] < 6 || T[k + 2] === 8) solid.push(ox + x, oz + z, 0.22); // a bush gives way
   }
   for (const { x, z } of polesIn(ox, oz)) solid.push(x, z, 0.12);

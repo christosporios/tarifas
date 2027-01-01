@@ -28,6 +28,10 @@ const CROWD = 0.5; // how much sooner the next one comes for each cab more that 
 export const MANY = [0.1, 3, 4]; // now and then so many turn up together where no cab waits, and not one: how often, and from how many to how many. That is what drivers tell each other of
 export const THERE = [0.08, 0.1, 0.15]; // how often somebody waits there already when a cab comes near, by how busy it is. Drivers stop three times as often where they see somebody: with 0.15 to 0.3, and `quiet` 3 to 7 minutes, 28 of 57 who stopped had their passenger at once (26 Dec 2026). The owner: a wait of 4 seconds is «way too low»; half a minute or a little more is meant for whoever is in the middle
 
+const LONG = 8, FIRST = 5; // places: a rank with so many is one where everybody moves up, as at the airport, and there only the first few are served: nobody walks past twenty cabs
+/** Is this the front of its rank? In a short one every place is. */
+export const ahead = ({ places }, { x, z }) => places.length < LONG || places.slice(0, FIRST).some((p) => Math.hypot(x - p.x, z - p.z) < WIDE + 0.5);
+
 /** Does a cab stand at this rank? anyhow: whichever way it looks. */
 export function within({ places }, { x, z, h }, anyhow) {
   return places.some((p, i) => {
@@ -99,7 +103,7 @@ export class Stands {
       for (let k = 0; k < n; k++) this.come(L, now + k * 2 * S);
       L.next = 0;
     }
-    const first = L.cabs.find((q) => by.has(q.id)), c = first && by.get(first.id), f = L.folk.findIndex((o) => o.at <= now);
+    const first = L.cabs.find((q) => by.has(q.id) && ahead(s, by.get(q.id))), c = first && by.get(first.id), f = L.folk.findIndex((o) => o.at <= now);
     if (f < 0 || !c || now - first.since < T.settle || Math.abs(c.v) >= STILL) return;
     const [{ n, seed, at }] = L.folk.splice(f, 1);
     L.cabs = L.cabs.filter((q) => q !== first);

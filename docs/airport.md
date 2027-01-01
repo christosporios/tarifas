@@ -5,7 +5,7 @@ What was built after what. The road to the airport is the fourth part of the map
 ## In which order
 
     node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs
-    node tools/cleared.mjs && node tools/forecourt.mjs && node tools/apron.mjs && node tools/swift.mjs
+    node tools/cleared.mjs && node tools/forecourt.mjs && node tools/fields.mjs && node tools/apron.mjs && node tools/bare.mjs && node tools/swift.mjs
     node tools/more.mjs && node tools/poles.mjs && node tools/cleared.mjs
     node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/pieces.mjs
 
@@ -22,12 +22,25 @@ What was built after what. The road to the airport is the fourth part of the map
 | Arrivals: two rows of cabs, one lane to pass, the outer road with two lanes, pillars, the light under the deck | Photographs of 2018 and 2020 |
 | The porches of beige stone, the grey blocks over them, the tower's head | The same, and «New Athens International Airport (mars 2001)» for the roof |
 | The mark over the second entrance | «Athens International Airport in 2020.03.jpg» |
-| Station and footbridge to the hotel | «Athens airport Metro station.jpg», «Athens International Airport footbridge and hotel.jpg» |
-| Car parks, apron, taxiways | OpenStreetMap; which stand has an aeroplane and how full a car park is, is made up |
+| The barriers, with their price boards, cabinets and ticket columns; the white ceiling and the round columns below | [The airport's own page](https://www.aia.gr/el/traveler/access-and-transportation/pickup-dropoff/), photographs of 2026: looked at, not copied |
+| Station, with both tubes | OpenStreetMap for the platforms, the hall and the tubes; «Athens airport Metro station.jpg», «Athens airport control tower», «Athens International Airport footbridge and hotel.jpg» |
+| Car parks, apron, taxiways | OpenStreetMap; which stand has an aeroplane is made up. Car parks are 93 % full, after photographs from the air of 2013 to 2022 |
 
 The photographs are on Wikimedia Commons: «Athens International Airport in 2020.01.jpg», «.03» and «.05» (CC BY-SA 4.0), «20181017 athens airport» and others of July to October 2018 (CC0), «20140419 athens airport» (CC BY-SA 3.0), «Aéroport Athènes Elefthérios Venizélos - Spata-Artémis» of March 2022 (CC BY-SA 4.0). Along the motorways: Panoramax, 2020 to 2023 (CC BY-SA 4.0). Nothing of them is in the game, which only has shapes measured against them. The mark belongs to the airport.
 
-**Not seen on any photograph:** the barriers themselves. Where they stand is OpenStreetMap's, what they look like is the usual kind.
+## What is not there
+
+`tools/bare.mjs` takes out the plane trees and the cars at the kerb that every street of the map gets. On the grounds and along the road from Κορωπί only the trees and hedges of OpenStreetMap stay, and cars only in car parks and in the bays before the terminal.
+
+The map ends in the middle of runway 03R. `tools/fields.mjs` lays grass as far as the ground goes, and the runway on it; its last 1,200 m are not there.
+
+## The aeroplanes
+
+One lands and one takes off on 03R every 160 seconds, by the clock on the wall, so that all players see the same ones: src/game/flights.js says where each is, src/street/flights.js draws them. The place of the runway is that of [the chart](https://skyvector.com/airport/LGAV/Athens-Eleftherios-Venizelos-Airport). Two meshes and one batch of points, and nothing at all for whoever is more than 9 km away. The liveries are no company's.
+
+## The rank
+
+Arrivals have a road for cabs and buses alone, between two pavements. Players stand in the row by the kerb (`RANK` in forecourt-plan.js, a rank like any other; whoever is among the first five gets asked), the game's own cabs in the row beside it (`CABS`, src/street/ranks.js): the first leaves every half a minute, the others move up. Each floor has a bar for cabs alone, without a ticket.
 
 ## The barriers
 

@@ -37,7 +37,7 @@ export class Traffic extends Flow {
     this.pools = vehicles.pool(scene, most + 8 + others);
     this.shade = vehicles.shade(scene, most + 2 + others);
     this.hazards = new Hazards(scene);
-    this.coaches = []; // buses that stand at the terminal: src/street/travellers.js puts them there
+    this.coaches = []; // buses that stand at the terminal, and the cabs of its rank: src/street/index.js puts them there
     this.posts = []; // police cars at an alcohol test, half on the pavement: src/street/check.js puts them there
     this.me = {};
     this.shared = false;

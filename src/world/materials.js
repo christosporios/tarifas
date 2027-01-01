@@ -753,13 +753,14 @@ export async function makeMaterials(csm) {
           /** Asphalt as traffic, oil and road works leave it. a, b: slow noise at p. Returns its colour; mm: normal, roughness, height. */
           vec3 asphalt(vec2 p, vec2 gx, vec2 gy, vec3 a, vec3 b, out vec4 mm) {
             road(p);
+            float town = vTurn > .5 && vTurn < .7 ? 0. : 1.; // a motorway is looked after: no works, no covers and no drains (tools/swift.mjs)
             float away = length(vWP - cameraPosition), w = fwidth(rL), wd = min(fwidth(rD), 1.), px = max(length(gx), length(gy));
             vec3 n = texture2D(tNoise, p * .17).rgb;
             // wheels run three quarters of a metre either side of the lane's centre, engines drip in between
             track = rOn * mix(bell(rL - .78, .27), .34, smoothstep(.4, 1.3, w)); float drip = rOn * mix(bell(rL, .36), .2, smoothstep(.4, 1.3, w));
             vec3 c = loose(0, p, gx, gy, mm).rgb; vec4 m2;
             // older stretches are crazed, and give way along the wheel tracks first
-            float worn = smoothstep(.47, .56, texture2D(tNoise, p * .0171 + .21).g + (b.b - .5) * .25 + track * .05), split = smoothstep(.60, .64, texture2D(tNoise, p * .0093 + .6).r + (b.g - .5) * .2 + track * .07);
+            float worn = smoothstep(.47, .56, texture2D(tNoise, p * .0171 + .21).g + (b.b - .5) * .25 + track * .05), split = smoothstep(.60, .64, texture2D(tNoise, p * .0093 + .6).r + (b.g - .5) * .2 + track * .07) * town; worn *= mix(.4, 1., town);
             #ifndef LITE
               if (worn > .01) { vec4 c2 = loose(11, p, gx, gy, m2); c = mix(c, c2.rgb, worn); mm = mix(mm, m2, worn); }
             #endif
@@ -779,11 +780,11 @@ export async function makeMaterials(csm) {
             // road works: across the street, along it, and holes filled in; a new black, edges sealed
             float fresh = 0., shade = 1., e = 9.; vec2 i;
             i = vec2(floor(rS / 32.), rId); float h = h21(i + 1.);
-            if (h < .62) { float half_ = h21(i + 5.); e = max(abs(rS - (i.x + .2 + .6 * h21(i + 2.)) * 32.) - .28 - .3 * half_, half_ < .5 ? -9. : half_ < .75 ? rD : -rD); shade = .5 + .35 * h21(i + 8.); }
+            if (h < .62 * town) { float half_ = h21(i + 5.); e = max(abs(rS - (i.x + .2 + .6 * h21(i + 2.)) * 32.) - .28 - .3 * half_, half_ < .5 ? -9. : half_ < .75 ? rD : -rD); shade = .5 + .35 * h21(i + 8.); }
             i = vec2(floor(rS / 64.), rId + 90.); h = h21(i + 1.);
-            if (h < .5) { float u = max(abs(rD - (h21(i + 2.) - .5) * 1.3 * (rK + abs(rD))) - .3, abs(rS - (i.x + .5) * 64.) - 8. - 22. * h21(i + 3.)); if (u < e) { e = u; shade = .55 + .4 * h21(i + 8.); } }
+            if (h < .5 * town) { float u = max(abs(rD - (h21(i + 2.) - .5) * 1.3 * (rK + abs(rD))) - .3, abs(rS - (i.x + .5) * 64.) - 8. - 22. * h21(i + 3.)); if (u < e) { e = u; shade = .55 + .4 * h21(i + 8.); } }
             i = floor(vec2(rS / 8., rD / 2.4)) + vec2(0., rId * 3.); h = h21(i + 1.);
-            if (h < .13) { vec2 q = abs(vec2(rS, rD) - (vec2(floor(rS / 8.), floor(rD / 2.4)) + .5) * vec2(8., 2.4) - (vec2(h21(i + 2.), h21(i + 3.)) - .5) * vec2(3., .6)) - vec2(.35 + 1.6 * h21(i + 4.), .3 + .55 * h21(i + 6.)); float u = max(q.x, q.y); if (u < e) { e = u; shade = .5 + .5 * h21(i + 8.); } }
+            if (h < .13 * town) { vec2 q = abs(vec2(rS, rD) - (vec2(floor(rS / 8.), floor(rD / 2.4)) + .5) * vec2(8., 2.4) - (vec2(h21(i + 2.), h21(i + 3.)) - .5) * vec2(3., .6)) - vec2(.35 + 1.6 * h21(i + 4.), .3 + .55 * h21(i + 6.)); float u = max(q.x, q.y); if (u < e) { e = u; shade = .5 + .5 * h21(i + 8.); } }
             e += (n.b - .5) * .05; float soft = max(px, .006);
             fresh = rOn * smoothstep(soft, -soft, e);
             c = mix(c, vec3(.088, .088, .089) * shade * (.72 + .56 * mm.a), fresh * .85); rough = mix(rough, .84, fresh);
@@ -810,7 +811,7 @@ export async function makeMaterials(csm) {
             #ifndef BRIEF
             // covers and drains
             i = vec2(floor(rS / 32.), rId + 40.); h = h21(i + 1.); float half_ = rK + abs(rD);
-            if (rOn > .5 && px < .2) {
+            if (rOn * town > .5 && px < .2) {
               vec2 q = vec2(rS - (i.x + .15 + .7 * h21(i + 2.)) * 32., rD - (h21(i + 3.) - .5) * 1.2 * half_); float r = length(q), s = max(px * .7, .003);
               if (h < .55 && r < .52) {
                 float collar = smoothstep(.47 + s, .47 - s, r + (n.b - .5) * .06), iron = smoothstep(.335 + s, .335 - s, r), gap = smoothstep(.012 + s, .004, abs(r - .30)) + .8 * smoothstep(.012 + s, .004, abs(r - .345));
@@ -957,7 +958,7 @@ export async function makeMaterials(csm) {
         #else
         if (vLayer == 0) {
           // resurfaced patches and darker, polished wheel paths
-          float town = ${photo ? 'vTurn > .5 ? 0. : 1.' : '1.'}, patchy = town * smoothstep(.56, .6, texture2D(tNoise, floor(vWP.xz * .11) * .137).r);
+          float patchy = smoothstep(.56, .6, texture2D(tNoise, floor(vWP.xz * .11) * .137).r);
           wear *= mix(1., .8, patchy * .7);
           float stain = smoothstep(.62, .8, b.r);
           wear *= 1. - .28 * stain;
@@ -968,14 +969,13 @@ export async function makeMaterials(csm) {
         vec2 nn = m.xy * 2. - 1.;
         #ifndef PHOTO
         if (vLayer == 0) {
-          // trenches dug and refilled, each a slightly different black; not on a motorway (tools/swift.mjs)
-          float town = ${photo ? 'vTurn > .5 ? 0. : 1.' : '1.'};
+          // trenches dug and refilled, each a slightly different black
           for (int i = 0; i < 2; i++) {
             vec2 k = vWP.xz / (i == 0 ? 17. : 11.) + float(i) * 3.7, g = floor(k); float h = h21(g + 11.), an = h * 40.;
             vec2 q = (fract(k) - .5 - (vec2(h21(g + 2.), h21(g + 5.)) - .5) * .4) * (i == 0 ? 17. : 11.);
             q = mat2(cos(an), -sin(an), sin(an), cos(an)) * q;
             vec2 e = abs(q) - vec2(.5 + 2.6 * h21(g + 7.), .35 + .5 * h);
-            float d = max(e.x, e.y) + (b.g - .5) * .12, on = step(h, .5) * town;
+            float d = max(e.x, e.y) + (b.g - .5) * .12, on = step(h, .5);
             diffuseColor.rgb *= 1. - on * .24 * smoothstep(.03, -.03, d);
             diffuseColor.rgb *= 1. - on * .4 * smoothstep(.05, .015, abs(d));
           }
@@ -985,7 +985,7 @@ export async function makeMaterials(csm) {
           diffuseColor.rgb *= 1. - .5 * tar; fRough = mix(fRough, .45, tar);
           // manhole covers
           vec2 mg = floor(vWP.xz / 13.), mc = (mg + .2 + .6 * vec2(h21(mg + 21.), h21(mg + 23.))) * 13., mq = vWP.xz - mc; float md = length(mq);
-          if (town > .5 && h21(mg + 29.) < .34 && md < .42) {
+          if (h21(mg + 29.) < .34 && md < .42) {
             float disc = smoothstep(.34, .33, md), ring = smoothstep(.03, .012, abs(md - .35));
             vec2 st2 = step(.5, fract(mq * 11.)); float knob = abs(st2.x - st2.y) * step(md, .28);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .08, .074) * (1. + .7 * knob), disc) * (1. - .7 * ring);

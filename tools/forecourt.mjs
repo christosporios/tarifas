@@ -41,7 +41,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const to = pts.map((p) => shift(road, ...p)), along = e.pts.every(([x, z]) => share(uv(x, z)[0]) > 0.02), thin = [];
     to.forEach((p, k) => { const a = thin.at(-1), b = to[k + 1]; if (!k || !b || Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.04) thin.push(p); });
     row[9] = thin.flatMap(dm), moved.set(e.a, thin[0]), moved.set(e.b, thin.at(-1)), now.add(e.i);
-    if (!along) continue;
+    if (!along) { if (road.before && e.pts.some(([x, z]) => share(uv(x, z)[0]) > 0.9)) (row[5] = Math.round(road.hw * 10)), (row[14] = Math.round((road.before + 10) * 100) * 1000 + Math.round(road.drive[1] * 100)); continue; }
     (row[5] = Math.round(road.hw * 10)), (row[8] = road.lanes), (row[11] = 0), (row[12] = 0), (row[13] = row[13] || 0), (row[14] = Math.round((road.drive[0] + 10) * 100) * 1000 + Math.round(road.drive[1] * 100));
   }
   for (const [n, p] of moved) {

@@ -5,13 +5,14 @@ import { apart } from '../game/decks.js';
 import { euro } from '../ui/bits.js';
 import { Kit } from './kit.js';
 
-const NEAR = 260, SWIFT = 2.1, UPRIGHT = 1.45, HIGH = 0.95; // metres from the cab, how much of its way a bar makes in a second, how far it turns, and how high it lies
+const NEAR = 260, SWIFT = 2.1, UPRIGHT = 1.45, HIGH = 1.1; // metres from the cab, how much of its way a bar makes in a second, how far it turns, and how high it lies
 
-/** A bar of 2.7 metres from its pivot, white with red bands. It lies along +x. */
+/** A bar of 2.7 metres from its pivot, white with red fields. It lies along +x. */
 export function bar() {
   const k = new Kit();
-  k.box(0.5, 0.16, 0.1, -0.2, -0.08, 0, 0x3a3f43);
-  for (let n = 0; n < 6; n++) k.box(0.45, 0.1, 0.045, 0.28 + n * 0.45, -0.05, 0, n % 2 ? 0xc8231b : 0xf3f2ec, { rough: 0.5, glow: n % 2 ? 0.12 : 0 });
+  // as on the airport's own photographs: white, with red fields that end before its edges, and a line of red light under it
+  k.box(0.42, 0.2, 0.12, -0.1, -0.1, 0, 0x8b9196), k.box(2.6, 0.11, 0.05, 1.4, -0.055, 0, 0xf3f2ec, { rough: 0.5 }), k.box(0.03, 0.12, 0.06, 2.7, -0.06, 0, 0x23272a), k.box(2.56, 0.018, 0.04, 1.4, -0.075, 0, 0xff3b2e, { rough: 0.4, glow: 0.9 });
+  for (let n = 0; n < 4; n++) k.box(0.34, 0.068, 0.056, 0.5 + n * 0.62, -0.034, 0, 0xc8231b, { rough: 0.5, glow: 0.12 });
   return k.done();
 }
 export const barrierModels = () => ({ bar: bar() });
@@ -65,6 +66,7 @@ export class Barriers {
     const { fares, hud, clock, record } = this.g;
     b.paid = true;
     if (g.toll) return fares.toll(g.toll);
+    if (g.taxi) return hud.toast('Λωρίδα ταξί: περάστε χωρίς εισιτήριο', 3);
     if (!g.out) return (this.since = clock.now), hud.toast('Εισιτήριο πάρθηκε. Έως 10 λεπτά δωρεάν', 4);
     const euros = this.since === null ? 0 : stay(clock.now - this.since);
     record.note('gate', { euros, ...(this.since !== null && { secs: Math.round((clock.now - this.since) / 1000) }) });

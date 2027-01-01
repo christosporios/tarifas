@@ -33,7 +33,7 @@ function terminal(S) {
   for (let u = -45; u < 395; u += 44) F.box(u, u + 44, u < -1 ? 2 : 0, 18.75, UP - 0.75, UP, 0xb4b1a8, { roof: TILE });
   for (const v of [4.5, 9, 13.5]) F.box(-20, 395, v - 0.04, v + 0.04, UP - 0.05, UP + 0.012, 0x8d8a82, { roof: 0x8d8a82 });
   for (let u = -9; u < 395; u += 11) {
-    F.box(u - 0.45, u + 0.45, 14.9, 15.8, -1, UP - 0.7, CONCRETE);
+    S.prism(circle(...back(along(u), -15.35), 0.5, 12), -1, UP - 1.6, 0xf4f3ee), F.box(u - 0.62, u + 0.62, 14.75, 15.95, UP - 1.65, UP - 0.9, 0xf4f3ee);
     for (const d of [-0.45, 0.45]) S.solid.push([back(along(u + d), -14.9), back(along(u + d), -15.8)].flat().map((v) => Math.round(v * 10) / 10)); // nobody drives through a pillar
   }
   // what is between the porches: blue windows, a canopy of glass in blue frames over the pavement, and cafés behind black fronts
@@ -80,15 +80,65 @@ function satellite(S, [b]) {
   const R = b.rings[0];
   S.prism(grow(R, -0.3), -2, 11, PANE, { pat: [GLASS, 1.8, 4.2], from: 0.4, lit: 0.6 }), S.prism(grow(R, 0.3), 10.9, 12.2, PANEL, { roof: ROOF }), S.prism(grow(R, 0.1), 4.6, 5.3, PANEL);
 }
-/** Trains stop in the middle of the motorway, and one crosses over to the terminal in a tube of glass. The hall is of glass from top to bottom and comes down beside the road in one long slope. */
+/** Trains stop between the two directions of the motorway: two platforms 236 m long with three tracks (OpenStreetMap), flat white roofs over them, and across their middle a hall of glass that comes down towards both ends in one long
+    slope (photographs «Athens airport control tower» and «Athens airport Metro station», docs/airport.md). From its floor, which the platforms carry, a tube of glass on pillars goes to the car park and one to the terminal. */
 function station(S, [b]) {
-  const R = b.rings[0];
-  S.over = b; // one drives under it
-  S.prism(R, 6.2, 6.8, CONCRETE), S.prism(grow(R, -0.25), 6.8, 10.6, PANE, { pat: [GLASS, 1.8, 3.6], from: 6.9, lit: 0.9 }), S.prism(grow(R, 0.4), 10.5, 11.1, PANEL, { roof: ROOF });
-  // the two ends of the hall, over the platforms, and its middle that stands higher
-  const ends = [[[18511.8, 4213.9], [18496.1, 4202.3], [18459.6, 4250.9], [18475.2, 4262.7]], [[18380.7, 4356.1], [18396.2, 4368], [18432.6, 4319.5], [18417.1, 4307.6]]];
-  S.prism([[18475.2, 4262.7], [18457.3, 4254], [18431.5, 4258.8], [18417.9, 4275.8], [18423.1, 4299.6], [18439.3, 4310.5], [18459.9, 4307.9], [18473.8, 4289.1]], 11, 15.5, PANE, { pat: [GLASS, 1.8, 2.2], from: 11, lit: 0.9, roof: ROOF });
-  for (const q of ends) { const [p, , , o] = q, F = S.face(p, o, [(q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2]); for (const v of [0.1, -19.4]) F.beam(0, 11, F.L, 15, 0.35, v, v + 0.25, WHITE); F.slope(0, F.L, -19.2, 0, 11, 11.3, 15.2, PANE, { pat: [GLASS, 1.8, 2.2], from: 11, lit: 0.8, roof: 0x7fa0ab }); }
+  S.over = b; // one drives under the tubes
+  S.y = S.low = S.H(18452, 4272) - 0.3; // level with the tracks: the terminal, up to which the outline on the map goes, lies 3.5 m higher
+  const P = [18511.5, 4181.9], Q = [18369.5, 4370.9], F = S.face(P, Q, [18452, 4282]), LONG = 236.4, WIDE = 19.5, EDGE = 1.05, FLOOR = 5.2, FOOT = 5.5, TOP = 14.6; // v is negative over the platforms
+  const [H0, M0, M1, H1] = [25.5, 92, 152, 217.9], TUBE = 0x35596b, FRAMES = 0xe9ecec, SHEET = 0x9db4be, high = (u) => (u < M0 ? FOOT + ((u - H0) / (M0 - H0)) * (TOP - FOOT) : u > M1 ? FOOT + ((H1 - u) / (H1 - M1)) * (TOP - FOOT) : TOP);
+  S.flood = 0.5;
+  // the platforms with their yellow line, and roofs on a row of posts
+  const spot = (u, q) => [P[0] + ((Q[0] - P[0]) * u) / LONG + 0.7995 * q, P[1] + ((Q[1] - P[1]) * u) / LONG + 0.6007 * q];
+  for (const [a, z] of [[0, 7.4], [12.9, WIDE]]) {
+    S.block([spot(0, a), spot(LONG, a), spot(LONG, z), spot(0, z)]);
+    F.box(0, LONG, -z, -a, -2, EDGE, 0xb9b5aa, { roof: 0xc9c5ba });
+    for (const q of [a + 0.75, z - 0.75]) F.box(0, LONG, -q - 0.09, -q + 0.09, EDGE - 0.02, EDGE + 0.012, 0xe5b92a, { roof: 0xe5b92a });
+    const m = (a + z) / 2;
+    for (let u = 4; u < LONG; u += 8.5) {
+      F.box(u - 0.14, u + 0.14, -m - 0.14, -m + 0.14, EDGE, 4.75, FRAMES);
+      if (u < H0 || u > H1) F.box(u - 0.08, u + 0.08, -z - 0.9, -a + 0.9, 4.5, 4.72, FRAMES);
+    }
+    for (const [u0, u1] of [[0, H0], [H1, LONG]]) F.box(u0, u1, -z - 1, -a + 1, 4.72, 4.98, WHITE, { roof: 0xe4e6e5 });
+    for (const u of [34, 74, 170, 208]) F.box(u - 1.2, u + 1.2, -m - 0.45, -m + 0.05, EDGE, EDGE + 0.48, 0x7d868a); // benches
+    for (const u of [14, 52, 190, 224]) F.box(u - 1.5, u + 1.5, -m - 0.05, -m + 0.05, 3.3, 3.85, BLUE), F.sign('ΑΕΡΟΔΡΟΜΙΟ · AIRPORT', u, -m + 0.07, 3.58, 0.26, WHITE, { glow: 1 });
+    // down from the hall, towards both ends
+    for (const [u0, u1] of [[155, 171], [81, 65]]) F.beam(Math.min(u0, u1), u0 < u1 ? FLOOR : EDGE + 0.1, Math.max(u0, u1), u0 < u1 ? EDGE + 0.1 : FLOOR, 0.35, -m - 1.3, -m + 1.3, 0x8d9294);
+  }
+  // beside the hall the roof goes on over the outer tracks, on posts at the edge of the platforms
+  for (const [v0, v1, e] of [[-0.3, 3.3, -0.35], [-WIDE - 3.3, -WIDE + 0.3, -WIDE + 0.35]]) { F.box(H0 - 2, H1 + 2, v0, v1, 4.72, 4.95, WHITE, { roof: 0xe4e6e5 }); for (let u = H0; u <= H1 + 0.1; u += 9.62) F.box(u - 0.13, u + 0.13, e - 0.13, e + 0.13, EDGE, FLOOR, FRAMES); }
+  F.box(M0 - 10, M1 + 3, -WIDE, 0, 4.85, FLOOR + 0.1, CONCRETE);
+  // the glass: both slopes and the high middle, every sheet in a white frame
+  for (const [u0, u1] of [[H0, M0], [M0, M1], [M1, H1]]) {
+    F.slope(u0, u1, -WIDE, 0, FLOOR - 0.15, high(u0), high(u1), TUBE, { pat: [GLASS, 2.4, 2.35], from: FLOOR, lit: 0.9, roof: SHEET });
+    for (const [v0, v1] of [[-0.25, 0.18], [-WIDE - 0.18, -WIDE + 0.25]]) F.beam(u0, high(u0), u1, high(u1), 0.34, v0, v1, FRAMES);
+  }
+  for (const [v0, v1] of [[0, 0.12], [-WIDE - 0.12, -WIDE]]) {
+    F.box(H0, H1, v0, v1, FLOOR - 0.2, FLOOR + 0.12, FRAMES);
+    for (let u = H0; u <= H1 + 0.1; u += 4.81) F.box(u - 0.07, u + 0.07, v0, v1, FLOOR, high(u), FRAMES);
+    for (const y of [7.5, 9.9, 12.2]) { const r = (y - FOOT) / (TOP - FOOT); F.box(H0 + (M0 - H0) * r, H1 - (H1 - M1) * r, v0, v1, y - 0.05, y + 0.05, FRAMES); }
+  }
+  for (let v = -WIDE; v <= 0.1; v += 3.25) for (const [u0, u1] of [[H0, M0], [M1, H1]]) F.beam(u0, high(u0) + 0.08, u1, high(u1) + 0.08, 0.12, v - 0.06, v + 0.06, FRAMES);
+  F.box(M0 - 0.4, M1 + 0.4, -WIDE - 0.4, 0.4, TOP - 0.1, TOP + 0.5, PANEL, { roof: ROOF });
+  // the two tubes; the ground under the eastern one rises by 3.6 m to the terminal, and so does the tube
+  const tube = (p, q, bends, feet) => {
+    const T = S.face(p, q, [(p[0] + q[0]) / 2 + (q[1] - p[1]), (p[1] + q[1]) / 2 - (q[0] - p[0])]), rise = (s) => { const k = Math.max(1, bends.findIndex(([at]) => at >= s)), [a, b] = [bends[k - 1], bends[k]]; return a[1] + ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0]); };
+    for (let k = 1; k < bends.length; k++) {
+      const [[a, ya], [b, yb]] = [bends[k - 1], bends[k]], bar = (y, t, w, col) => T.beam(a, ya + y, b, yb + y, t, -w, w, col);
+      bar(4.95, 0.5, 2, WHITE), bar(5.4, 2.7, 1.85, TUBE), bar(8, 0.42, 2.05, WHITE), bar(6.6, 0.07, 1.9, FRAMES);
+    }
+    for (let s = 2.2; s < T.L; s += 4.4) T.box(s - 0.07, s + 0.07, -1.92, 1.92, rise(s) + 5.4, rise(s) + 8.05, FRAMES);
+    for (const s of feet) {
+      const c = [p[0] + ((q[0] - p[0]) * s) / T.L, p[1] + ((q[1] - p[1]) * s) / T.L];
+      S.prism(circle(...c, 0.5, 10), -1, rise(s) + 4.6, 0xdedbd2), T.box(s - 0.45, s + 0.45, -1.7, 1.7, rise(s) + 4.5, rise(s) + 5, 0xdedbd2), S.block([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => [c[0] + x, c[1] + z]));
+    }
+  };
+  tube([18390.7, 4241.1], [18441.5, 4281.2], [[0, 0], [65, 0]], [4, 18, 33, 54]), tube([18451.3, 4288.6], [18551.2, 4362.8], [[0, 0], [26, 0], [82, 3.6], [125, 3.6]], [26.5, 44, 62, 80, 95]);
+  // over the car park two flights of stairs and a lift, under one roof
+  const E = S.face([18382.5, 4243.2], [18389.2, 4234.3], [18388, 4240]), W = E.L;
+  E.box(-4, W + 4, -7, 1, 8, 8.4, WHITE, { roof: 0xdfe2e1 }), E.box(-4, W + 4, -7, 1, 4.95, 5.4, WHITE), E.box(W / 2 - 1.6, W / 2 + 1.6, -6, -3, -1, 8.1, TUBE, { pat: [GLASS, 1.6, 2.9], from: 0.2, lit: 0.9 });
+  for (const u of [-3.7, W / 2 - 2, W / 2 + 2, W + 3.7]) for (const v of [-6.7, 0.7]) E.box(u - 0.14, u + 0.14, v - 0.14, v + 0.14, -1, 8.1, FRAMES);
+  for (const v of [-7, 0.96]) E.box(-4, W + 4, v, v + 0.05, 5.4, 6.5, TUBE);
 }
 /** Nine floors round a corner: white, with small square windows, a dark floor of glass at the foot and a roof before the door. */
 function hotel(S, [b]) {
@@ -117,7 +167,7 @@ function offices(S, [b]) {
 export const VENIZELOS = [
   ['Αεροδρόμιο Ελευθέριος Βενιζέλος', [18658, 4347], ['w327797564'], terminal, 6000],
   ['Δορυφορικός Αεροσταθμός', [18316, 4949], ['w327742459'], satellite, 4000],
-  ['Σταθμός Αεροδρομίου', [18496, 4323], ['w32491055'], station, 3000],
+  ['Σταθμός Αεροδρομίου', [18496, 4323], ['w32491055', 'w307880012'], station, 3000],
   ['Sofitel Athens Airport', [18546, 4302], ['w174886450'], hotel, 4000],
   ['Πύργος Ελέγχου Αεροδρομίου', [18394, 4651], ['w328508812'], tower, 6000],
   ['Κτίριο Πύργου Ελέγχου', [18429, 4627], ['w328508813'], offices, 4000],

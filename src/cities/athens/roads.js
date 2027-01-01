@@ -4,7 +4,7 @@ import { DOORS, EXTRA, GUARDED, PLACES, SIGHTS, SOUTHERN, TOWARDS, TOWNS } from 
 import { LIFTS, STREETS } from './lifts.js';
 import { LINES } from './lines.js';
 import { AIR } from './air.js';
-import { BARRIERS, COACHES, QUEUE, WALKS as TRAVEL } from './forecourt-plan.js';
+import { BARRIERS, CABS, COACHES, QUEUE, RANK, WALKS as TRAVEL } from './forecourt-plan.js';
 import { TOLLS } from './tolls-map.js';
 import { DARK } from './dark.js';
 import { NARROW } from './narrow.js';
@@ -70,7 +70,7 @@ export default {
   markets: MARKETS, week: WEEK, marches: MARCHES, causes: CAUSES,
   checks: SPOTS,
   /** Taxi ranks: src/game/stands.js. */
-  stands: STANDS,
+  stands: [...STANDS, RANK],
   /** Petrol stations: src/game/petrol.js. */
   fuel: FUEL,
   /** Garages: src/game/garages.js. */
@@ -78,7 +78,9 @@ export default {
   /** Barriers before the terminal of the airport, and toll stations: src/game/barriers.js. */
   gates: BARRIERS, tolls: TOLLS,
   /** Ways of those who travel, and the buses that wait for them: src/street/travellers.js. */
-  travel: TRAVEL, coaches: COACHES, queue: QUEUE,
+  travel: TRAVEL, coaches: COACHES, queue: QUEUE, cabs: [CABS],
+  /** 03R of the airport: where the asphalt begins and ends, how far on the threshold is, and as far as the map has ground (Greek AIP, LGAV). src/game/flights.js. */
+  runway: { at: [18334.1, 5742], to: [20739.3, 2548.6], off: 300, lit: 2740 },
   /** Nail salons: src/game/salons.js. */
   salons: SALONS,
   /** src/game/doors.js. */

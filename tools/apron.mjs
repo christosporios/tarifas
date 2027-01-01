@@ -17,6 +17,7 @@ const Q = 50, TO = SC / Q, hyp = Math.hypot, W = JSON.parse(fs.readFileSync(new 
 const SOFT = ['walk', 'ped', 'grass', 'forest', 'pitch', 'rock', 'ground'].map((l) => LAYERS.indexOf(l));
 const TAXI = 12, RUNWAY = 30, LINE = 30, LEAST = 300; // metres: half of a taxiway and of a runway with its shoulders; cm: how wide a yellow line is; m² of a car park
 const LONG = 4.7, WIDE = 2.5, OFF = 0.35, CABS = 4.9; // metres of a bay, how far it keeps from the lane, and from one waiting cab to the one behind it
+const CROWDED = 0.93; // of the bays: on photographs from the air (2013 to 2022) hardly any is free
 const USED = 0.46; // of the stands at any time
 const YELLOW = 1, WHITE = 0;
 /** Whom the houses of the airport belong to: 3 is a shed, 2 offices. */
@@ -48,7 +49,7 @@ for (const { r } of cars) {
     }
   }
 }
-const site = carparks({ LOTS: cars.map((l) => l.r.flat()), BAYS });
+const site = carparks({ LOTS: cars.map((l) => l.r.flat()), BAYS, full: CROWDED });
 
 // ------------------------------------------------------------ cabs that wait, one behind the other
 const waiting = [];

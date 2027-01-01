@@ -39,9 +39,8 @@ export class Travellers {
   }
   /** The buses at their stops, and those in line for a cab. */
   stands() {
-    const { car, traffic } = this.g, { coaches: B, queue: Q } = ROADS, { folk, things } = this.st, is = (o, d) => o && Math.hypot(o.at[0] - car.x, o.at[1] - car.z) < d;
+    const { car } = this.g, { coaches: B, queue: Q } = ROADS, { folk, things } = this.st, is = (o, d) => o && Math.hypot(o.at[0] - car.x, o.at[1] - car.z) < d;
     if (is(B, 420) !== !!this.solid.length && B) this.solid = is(B, 420) ? B.all.map(([x, z], n) => ({ x, z, h: B.h, v: 0, kind: BUS, len: LENS[BUS], hw: HALF[BUS], look: n * 7 + 3, brake: 0, blink: 0, deck: 0, is: 'bus' })) : [];
-    traffic.coaches = this.solid;
     if (is(Q, 130) !== !!this.line && Q) {
       if (this.line) this.line.forEach((w) => (folk.drop(w), things.drop(w.bag))), (this.line = null);
       else this.line = Q.spots.slice(0, Math.max(2, Math.round(Q.spots.length * this.st.k))).map(([x, z, h], n) => {

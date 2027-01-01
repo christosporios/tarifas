@@ -30,6 +30,9 @@ export function fast(nav) {
   const all = nav.edges.filter((e) => e && e.i >= from && e.cls === 0 && e.one && (NAMES.test(name(e)) || !name(e)));
   return { from, all, main: new Set(all.filter((e) => name(e))) };
 }
+/** Before the station of the airport OpenStreetMap calls the same road a street of a town for 1.2 km. It has three lanes between a wall and a guard rail there as well (photograph «Athens airport control tower», docs/airport.md). */
+export const AIRPORT = 'Κορωπί - Αεροδρόμιο';
+export const late = (nav, from) => nav.edges.filter((e) => e && e.i >= from && e.cls > 0 && e.cls < 5 && e.one && (nav.names[e.name]?.[0] || '') === AIRPORT);
 const spot = (nav, e, s, o) => { const [x, z, dx, dz] = nav.at(e, s); return [x - dz * o, z + dx * o]; };
 const square = (v, o) => Math.floor((v - o) / CHUNK);
 const dist = (h, x, z, r) => { let d = r; for (const [a, b] of h.query(x - r, z - r, x + r, z + r)) d = Math.min(d, far(x, z, a, b)); return d; };
@@ -124,7 +127,7 @@ export function furniture(nav, { all, main }, walls, rail) {
 export function shrubs(nav, { all, main }, walls, rail) {
   const out = [], set = new Set(all), D = (e) => e.hw + (main.has(e) ? ROOM : 0), BUSH = 6, CYPRESS = 3, PINE = 2;
   const clear = (x, z) => { let d = 9; for (const { e: o, k } of nav.hash.query(x - 14, z - 14, x + 14, z + 14)) if (o.cls < 7) d = Math.min(d, far(x, z, o.pts[k - 1], o.pts[k]) - (set.has(o) ? D(o) : o.hw + o.walk)); return d; };
-  for (const e of main) for (const side of [1, -1]) for (let s = 3; s < e.len - 3; s += 3.4) {
+  for (const e of main) if (nav.names[e.name]?.[0] !== AIRPORT) for (const side of [1, -1]) for (let s = 3; s < e.len - 3; s += 3.4) {
     const r = (k) => rnd(e.i, Math.round(s * 10), k + side), patch = rnd(e.i, Math.floor(s / 45), 7 + side); // some stretches are bare
     if (Math.abs(liftAt(e, s)) > 0.1 || patch < (side > 0 ? 0.45 : 0.2)) continue;
     const tall = side > 0 && patch > 0.8, o = (side > 0 ? D(e) : e.hw) + (tall ? 4.5 : 1.9) + r(1) * 0.8, [x, z] = spot(nav, e, s + r(2), side * o);
@@ -141,7 +144,9 @@ export function ways() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const nav = whole(), town = new Town(), walls = houses(town), roads = fast(nav), { all, main, from } = roads, set = new Set(all), file = inPublic('attica/graph.json'), graph = JSON.parse(fs.readFileSync(file, 'utf8')), rail = tracks();
+  const nav = whole(), town = new Town(), walls = houses(town), file = inPublic('attica/graph.json'), graph = JSON.parse(fs.readFileSync(file, 'utf8')), rail = tracks(), now = late(nav, nav.edges.length - graph.edges.length);
+  for (const e of now) (e.cls = 0), (graph.edges[e.i - (nav.edges.length - graph.edges.length)][2] = 0);
+  const fresh2 = new Set(now), roads = fast(nav), { all, main, from } = roads, set = new Set(all);
   const things = furniture(nav, roads, walls, rail), by = Map.groupBy(things, ([, ax, az, bx, bz]) => `${square((ax + bx) / 2, X0)}_${square((az + bz) / 2, Z0)}`), pieces = new Set(by.keys()), green = Map.groupBy(shrubs(nav, roads, walls, rail), ([x, z]) => `${square(x, X0)}_${square(z, Z0)}`);
   for (const e of all) {
     const row = graph.edges[e.i - from];
@@ -157,15 +162,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const own = all.filter((e) => near(e)), others = nav.edges.filter((e) => e && e.cls < 6 && !set.has(e) && near(e)), rect = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
     /** A street without what of it is off the ground. */
     const flat = (e) => { const out = []; let run = []; const n = Math.max(1, Math.ceil(e.len / 3)); for (let k = 0; k <= n; k++) { const s = (k / n) * e.len; if (Math.abs(liftAt(e, s)) <= LEVEL) run.push([s, ...nav.at(e, s)]); else if (run.length) out.push(run), (run = []); } if (run.length) out.push(run); return out.filter((r) => r.length > 1); };
-    const lanes = own.filter((e) => main.has(e)).flatMap((e) => flat(e).map((r) => {
+    const again = c.verged && own.some((e) => fresh2.has(e)), part = again ? own.filter((e) => fresh2.has(e)) : own; // what was no fast road when this piece was worked on
+    const lanes = part.filter((e) => main.has(e)).flatMap((e) => flat(e).map((r) => {
       const a = r[0][0], b = r.at(-1)[0], from = a > 0.1 || !goesOn(e, 0), to = b < e.len - 0.1 || !goesOn(e, 1), side = (o) => r.map(([s, x, z, dx, dz]) => { const w = o(s); return [x - dz * w, z + dx * w]; });
       return orient(toC([...side(() => e.hw - 1), ...side((s) => e.hw + ROOM * Math.min(1, from ? (s - a) / TAPER : 1, to ? (b - s) / TAPER : 1)).reverse()], ox, oz));
     }));
     const strip = (list, w) => (list.length ? ribbons(list.map((e) => [toC(e.pts, ox, oz), w(e)])) : []);
     const walked = strip(others, (e) => e.hw + e.walk), paved = strip(others, (e) => e.hw);
-    const verge = op(ctDifference, strip(own, (e) => e.hw + REACH + (main.has(e) ? ROOM : 0)), walked), room = lanes.length ? op(ctUnion, lanes) : [];
+    const verge = op(ctDifference, strip(part, (e) => e.hw + REACH + (main.has(e) ? ROOM : 0)), walked), room = lanes.length ? op(ctUnion, lanes) : [];
     const R = op(ctIntersection, op(ctUnion, [...verge, ...room]), rect);
-    if (R.length && !c.verged) {
+    if (R.length && (!c.verged || again)) {
       const box = R.flat().reduce(([a, b, u, v], p) => [Math.min(a, p.X), Math.min(b, p.Y), Math.max(u, p.X), Math.max(v, p.Y)], [1e9, 1e9, -1e9, -1e9]), and = (a, b) => (a.length && b.length ? op(ctIntersection, a, b) : []), minus = (a, b) => (a.length && b.length ? op(ctDifference, a, b) : a);
       const was = LAYERS.map((l) => {
         const P = c.s[l + 'P'] || [], I = c.s[l + 'I'] || [], stay = { P: [], I: [] }, touch = [], to = new Map(), keep = (v) => { if (!to.has(v)) to.set(v, stay.P.push(P[v * 2], P[v * 2 + 1]) / 2 - 1); return to.get(v); };
@@ -203,6 +209,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       });
       c.s.kerb = Int16Array.from(kerb);
       c.verged = 1;
+      if (again) { // and its edge lines, of white as along every other motorway on the map
+        const M = [...(c.s.mark || [])], crowd = [...own, ...others];
+        for (const e of part) for (const o of [-1, 1]) for (let s = 0; s < e.len - 0.5; s += 6) {
+          const a = spot(nav, e, s, o * (e.hw - 0.3)), b = spot(nav, e, Math.min(e.len, s + 6), o * (e.hw - 0.3)), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          if (m[0] < ox || m[0] >= ox + S || m[1] < oz || m[1] >= oz + S || Math.abs(liftAt(e, s)) > LEVEL || crowd.some((q) => q !== e && q.pts.some((v, k) => k && far(...m, q.pts[k - 1], v) < q.hw - 0.6))) continue;
+          M.push(...[a, b].flatMap(([x, z]) => [Math.round((x - ox) * Q), Math.round((z - oz) * Q)]), 12, 0);
+        }
+        c.s.mark = Int16Array.from(M);
+      }
     }
     // what stood on the pavement
     const X = (v) => ox + v / Q, Z = (v) => oz + v / Q, hash = new Hash(25);
@@ -219,7 +234,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const room2 = (b) => (b[2] && main.has(b[0]) ? ROOM : 0), filter = (a, n, what, keep) => { if (!a) return a; const out = []; for (let k = 0; k < a.length; k += n) keep(a.subarray(k, k + n)) ? out.push(...a.subarray(k, k + n)) : sum[what]++; return a.constructor.from(out); };
     c.s.stuff = filter(c.s.stuff, 4, 'things', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > REACH + room2(b); });
     c.s.cars = filter(c.s.cars, 4, 'cars', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > 3 + room2(b); });
-    if (!c.moved) c.s.trees = filter(c.s.trees, 4, 'trees', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > 2.2 + room2(b); });
+    if (!c.moved || again) c.s.trees = filter(c.s.trees, 4, 'trees', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > 2.2 + room2(b); });
     if (!c.moved) c.s.trees = Int16Array.from([...(c.s.trees || []), ...(green.get(name) || []).flatMap(([x, z, kind, size]) => [Math.round((x - ox) * Q), Math.round((z - oz) * Q), kind, size])]);
     /** Out of the emergency lane, and behind the rail. */
     const over = (x, z, deep) => {
@@ -229,8 +244,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const to = [x - ((t[1][1] - t[0][1]) / l) * s, z + ((t[1][0] - t[0][0]) / l) * s];
       return to[0] > ox + 0.1 && to[1] > oz + 0.1 && to[0] < ox + S - 0.1 && to[1] < oz + S - 0.1 ? to : null;
     };
-    if (!c.moved && c.s.lamps) for (let k = 0, L = (c.s.lamps = c.s.lamps.slice()); k < L.length; k += 4) { if (L[k + 3] > 1) continue; const p = over(X(L[k]), Z(L[k + 1]), 0.85); if (p) (L[k] = Math.round((p[0] - ox) * Q)), (L[k + 1] = Math.round((p[1] - oz) * Q)), sum.lamps++; }
-    if (!c.moved) c.traffic = c.traffic.flatMap((t) => {
+    if ((!c.moved || again) && c.s.lamps) for (let k = 0, L = (c.s.lamps = c.s.lamps.slice()); k < L.length; k += 4) { if (L[k + 3] > 1) continue; const p = over(X(L[k]), Z(L[k + 1]), 0.85); if (p) (L[k] = Math.round((p[0] - ox) * Q)), (L[k + 1] = Math.round((p[1] - oz) * Q)), sum.lamps++; }
+    if (!c.moved || again) c.traffic = c.traffic.flatMap((t) => {
       const b = by2(X(t[0]), Z(t[1])), s = b ? t[3].filter(([kind]) => ![5, 6, 8].includes(kind)) : t[3]; // nobody parks there anyway, and no zebra
       if (!s.length) return sum.signs++, [];
       const p = over(X(t[0]), Z(t[1]), 0.9);

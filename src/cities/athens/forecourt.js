@@ -2,12 +2,11 @@
 // One of the `sites` (see ground.js). Where: forecourt-plan.js; the roads themselves are in the map (tools/forecourt.mjs), the terminal in tools/venizelos.mjs, and the barriers that move in src/game/barriers.js.
 import { CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
 import { shape } from '../../world/airport.js';
-import { CAB } from '../../world/grounds.js';
 import { type } from '../../world/letters.js';
-import { A, ALONG, ARRIVALS, blocks, CROSSINGS, CUBES, DEPARTURES, DOORS, ENDS, GATES, ISLAND, ISLE, LAMPS, PARKED, place, PLANTERS, UP, uv, WAITING } from './forecourt-plan.js';
+import { A, ALONG, ARRIVALS, blocks, CROSSINGS, CUBES, DEPARTURES, DOORS, ENDS, GATES, ISLAND, ISLE, LAMPS, PARKED, place, PLANTERS, UP, uv } from './forecourt-plan.js';
 
 const KERB = 0.14, H0 = Math.atan2(ALONG[1], ALONG[0]), LAMP = 9.5, Q = 50;
-const STONE = 0xb7b4ab, CAST = 0xc6c3ba, STEEL = 0xa9afb2, POST = 0xe8561c, BLUE = 0x17458f, LEAF = 0x5e6b45, DEEP = 0x49563a, OLEANDER = 0x3f5a2e, ROSE = 0xd98aa0, TRUNK = 0x6b5b48, WHITE = 0xf3f3ef, DARK = 0x2a2d30;
+const STONE = 0xb7b4ab, CAST = 0xc6c3ba, STEEL = 0xa9afb2, POST = 0xe8561c, BLUE = 0x17458f, OLEANDER = 0x3f5a2e, ROSE = 0xd98aa0, TRUNK = 0x6b5b48, WHITE = 0xf3f3ef, DARK = 0x2a2d30;
 const inner = DEPARTURES.inner, outer = DEPARTURES.outer, low = ARRIVALS.outer, EDGE = outer.mid + outer.hw, FOOT = low.mid + low.hw; // v where the last lane ends, above and below
 const HEAD = Math.round((Math.atan2(-ALONG[1], -ALONG[0]) + 2 * Math.PI) * 1000) % 6283; // where traffic goes
 const piece = (u, v) => { const [x, z] = place(u, v); return `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`; };
@@ -17,15 +16,6 @@ const jitter = (k) => (((k * 48271) % 2147483647) % 1000) / 1000;
 const THINGS = new Map(), put = (u, v, draw) => { const k = piece(u, v); THINGS.has(k) || THINGS.set(k, []), THINGS.get(k).push(draw); };
 const STEP = 11, along = (a, b, v, draw) => { for (let u = a; u < b - 0.1; u += STEP) { const e = Math.min(b, u + STEP); put((u + e) / 2, v, (s) => draw(s, u, e)); } };
 const gaps = (half) => { const out = []; let a = ENDS[0]; for (const c of CROSSINGS) out.push([a, c - half]), (a = c + half); return [...out, [a, ENDS[1]]]; };
-
-/** A round crown in two storeys of leaves; every one a little different. */
-function crown(s, u, v, y, r, k, col = LEAF) {
-  for (const [du, dv, up, m, c] of [[0, 0, 0, 1, col], [0.45, 0.25, 0.35, 0.7, DEEP], [-0.4, -0.3, 0.4, 0.72, col], [0.05, -0.1, 0.75, 0.6, col]]) {
-    const R = r * m * (0.9 + 0.25 * jitter(k * 7 + up * 100)), at = y + up * r, n = s.fine ? 7 : 5, ring = (q, h, t) => Array.from({ length: n }, (_, i) => { const w = ((i + t) / n) * 6.2832, b = q * (0.85 + 0.3 * jitter(k * 31 + i * 17 + h * 91)); return [u + du * r + Math.cos(w) * b, v + dv * r + Math.sin(w) * b, h]; });
-    const rings = [ring(R * 0.45, at - R * 0.55, 0), ring(R, at - R * 0.05, 0.5), ring(R * 0.62, at + R * 0.55, 0)], top = [u + du * r, v + dv * r, at + R * 0.78];
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, w = ((i + 0.5) / n) * 6.2832, o = [Math.cos(w), Math.sin(w)]; for (const [a, b, lift] of [[rings[0], rings[1], -0.3], [rings[1], rings[2], 0.6]]) s.face(a[i], a[j], b[j], b[i], c, [...o, lift]); s.face(rings[2][i], rings[2][j], top, top, c, [o[0] * 0.4, o[1] * 0.4, 1]); }
-  }
-}
 
 for (const up of [true, false]) {
   const [a, b] = up ? ISLAND.up : ISLAND.down, base = up ? UP : 0;
@@ -37,7 +27,7 @@ for (const up of [true, false]) {
     for (const e of [-4.3, 4.3]) for (const v of [r.mid - r.hw + 0.35, r.mid + r.hw - 0.35]) for (const d of [0, Math.sign(e) * 1.5, Math.sign(e) * 3]) put(c + e + d, v, (s) => { s.box(c + e + d - 0.05, c + e + d + 0.05, v - 0.05, v + 0.05, base, base + 0.95, POST); for (const h of [0.5, 0.75]) s.box(c + e + d - 0.056, c + e + d + 0.056, v - 0.056, v + 0.056, base + h, base + h + 0.1, WHITE); });
   }
 }
-for (const [k, u] of PLANTERS.entries()) put(u, ISLAND.up[2], (s) => { const v = ISLAND.up[2], y = UP + KERB; s.box(u - 0.72, u + 0.72, v - 0.72, v + 0.72, y, y + 0.95, CAST, 0x6d6353), s.box(u - 0.62, u + 0.62, v - 0.735, v + 0.735, y + 0.1, y + 0.82, 0xbdb9af), s.box(u - 0.07, u + 0.07, v - 0.07, v + 0.07, y + 0.9, y + 2.2, TRUNK), crown(s, u, v, y + 2.5, 0.95 + 0.25 * jitter(k + 1), k); });
+for (const u of PLANTERS) put(u, ISLAND.up[2], (s) => { const v = ISLAND.up[2], y = UP + KERB; s.box(u - 0.72, u + 0.72, v - 0.72, v + 0.72, y, y + 0.95, CAST, 0x6d6353), s.box(u - 0.62, u + 0.62, v - 0.735, v + 0.735, y + 0.1, y + 0.82, 0xbdb9af), s.box(u - 0.06, u + 0.06, v - 0.06, v + 0.06, y + 0.9, y + 2.1, TRUNK), s.box(u - 0.035, u + 0.25, v - 0.035, v + 0.035, y + 1.62, y + 1.7, TRUNK), s.box(u + 0.19, u + 0.25, v - 0.03, v + 0.03, y + 1.66, y + 2.3, TRUNK); }); // its crown is a tree of the map, see tend
 for (const u of LAMPS) put(u, ISLAND.up[2], (s) => {
   const v = ISLAND.up[2] , y = UP + KERB;
   s.box(u - 0.3, u + 0.3, v - 0.3, v + 0.3, y, y + 0.35, CAST), s.box(u - 0.09, u + 0.09, v - 0.09, v + 0.09, y, y + LAMP, STEEL), s.box(u - 0.06, u + 0.06, v - 1.9, v + 1.9, y + LAMP - 0.12, y + LAMP, STEEL);
@@ -53,8 +43,14 @@ along(ENDS[0], ENDS[1], EDGE + 1.6, (s, p, q) => {
   for (let u = p; u < q; u += s.fine ? 2.2 : 5.5) s.box(u - 0.03, u + 0.03, EDGE + 3.08, EDGE + 3.16, UP + KERB, UP + KERB + 1.1, STEEL);
 });
 for (const [a, b] of [[75, 126], [141, 192], [207, 258]]) along(a, b, EDGE + 1.6, (s, p, q) => { s.box(p, q, EDGE + 0.9, EDGE + 3.2, UP + 2.75, UP + 2.87, 0x6f8793, 0x8ba3ae), s.box(p, q, EDGE + 0.86, EDGE + 0.96, UP + 2.66, UP + 2.92, 0x3c4347), s.box(p + 1, p + 1.14, EDGE + 2.6, EDGE + 2.74, UP + KERB, UP + 2.8, 0x3c4347), s.box(p + 6.5, p + 6.64, EDGE + 2.6, EDGE + 2.74, UP + KERB, UP + 2.8, 0x3c4347); });
-// columns under the island of the upper road and its outer edge, on that of the lower one and beside its last lane
-for (let u = -40; u <= 392; u += 12) for (const v of [ISLAND.down[2], FOOT + 1.1]) put(u, v, (s) => { s.box(u - 0.4, u + 0.4, v - 0.4, v + 0.4, 0, UP - 0.7, CAST); });
+// Under the upper road, as on the airport's own photographs: a ceiling in off-white with a beam across it at every row of columns and short strips of light, and round white columns that widen to a square at the top
+const SOFFIT = UP - 0.94, PAINTED = 0xf4f3ee, TUBE = 0xffffff, ROW = 12;
+const pillar = (s, u, v, r, y0, y1, col) => { const n = s.fine ? 12 : 6, at = (k, q) => [u + Math.cos((k * 2 * Math.PI) / n) * r, v + Math.sin((k * 2 * Math.PI) / n) * r, q]; for (let k = 0; k < n; k++) { const m = ((k + 0.5) * 2 * Math.PI) / n; s.face(at(k, y0), at(k + 1, y0), at(k + 1, y1), at(k, y1), col, [Math.cos(m), Math.sin(m), 0]); } };
+for (let u = -40; u <= 392; u += ROW) for (const v of [ISLAND.down[2], FOOT + 1.1]) put(u, v, (s) => { pillar(s, u, v, 0.48, 0, SOFFIT - 0.75, PAINTED), s.box(u - 0.62, u + 0.62, v - 0.62, v + 0.62, SOFFIT - 0.78, SOFFIT - 0.3, PAINTED); });
+for (let u = -40; u < 392; u += ROW) for (const [v0, v1] of [[-0.6, ISLAND.down[2]], [ISLAND.down[2], EDGE + 3.2]]) put(u + ROW / 2, (v0 + v1) / 2, (s) => {
+  s.box(u, u + ROW, v0, v1, SOFFIT - 0.05, SOFFIT, PAINTED), s.box(u - 0.3, u + 0.3, v0, v1, SOFFIT - 0.34, SOFFIT, PAINTED);
+  for (let v = v0 + 3; v < v1 - 1; v += 6) s.box(u + ROW / 2 - 0.11, u + ROW / 2 + 0.11, v, v + 1.5, SOFFIT - 0.16, SOFFIT - 0.06, TUBE);
+});
 // below: the hedge of oleanders with a rail before the next street
 for (const [u0, u1] of gaps(3)) along(u0, u1, FOOT + 4, (s, p, q) => {
   s.box(p, q, FOOT + 2.6, FOOT + 5.2, 0, 1.0, OLEANDER, 0x4b6a36);
@@ -73,21 +69,23 @@ const STOPS = [[29, 'X97', 'Ελληνικό'], [46, 'X95', 'Σύνταγμα'],
 for (const [u] of STOPS) put(u, 15.6, (s) => { s.box(u - 0.04, u + 0.04, 15.56, 15.64, KERB, 3, STEEL); });
 put(212, 15.6, (s) => { s.box(211.95, 212.05, 15.55, 15.65, KERB, 3.4, STEEL); });
 
-/** Between both lanes of a barrier: an island with two yellow machines, a camera on a post, and a small roof. The bars themselves move (src/street/barriers.js). */
-const own2 = new Map();
+/** Between both lanes of a barrier, as on the airport's own photographs of 2026: a low island with a yellow kerb, a black column that gives tickets, the board with the prices, a white cabinet with a black head for each bar,
+    a hoop of steel before it and a camera on a post behind. The bars themselves move (src/street/barriers.js). */
+const own2 = new Map(), PRICES = [-4.3, 1.62]; // where the board with the prices is: metres past the bar, and how high its middle
 for (const g of GATES) { const k = `${Math.floor((g.at[0] - X0) / CHUNK)}_${Math.floor((g.at[1] - Z0) / CHUNK)}`; own2.set(k, [...(own2.get(k) || []), g]); }
 function gate(g, H, fine, quad) {
-  const { box } = shape(g.at[0], H(...g.at) + g.deck, g.at[1], Math.atan2(g.way[1], g.way[0]), quad), m = (g.lanes[0] + g.lanes[1]) / 2;
+  const { box } = shape(g.at[0], H(...g.at) + g.deck, g.at[1], Math.atan2(g.way[1], g.way[0]), quad), m = (g.lanes[0] + g.lanes[1]) / 2, KNOB = 0x23272a, CASE = 0xf1f1ee, HOOP = 0x8b9196;
   box(-6, 2.2, m - ISLE, m + ISLE, -0.1, 0.17, 0xe2b21e, STONE);
-  for (const e of [-6.05, 2]) for (let k = 0; k < 3; k++) box(e, e + 0.25, m - ISLE + 0.02, m + ISLE - 0.02, 0.15 + k * 0.28, 0.43 + k * 0.28, k % 2 ? DARK : 0xf2c11c);
-  box(-3.2, -2.75, m - 0.2, m + 0.2, 0.17, 1.35, 0xf2c11c), box(-3.24, -2.71, m - 0.23, m + 0.23, 1.35, 1.5, BLUE); // where the ticket comes out, or where one pays
-  for (const e of [-1, 1]) box(-3.1, -2.85, m + e * 0.205 - 0.01, m + e * 0.205 + 0.01, 0.85, 1.2, 0x10171d);
-  box(-0.22, 0.22, m - 0.2, m + 0.2, 0.17, 1.12, 0xe7e9e8, 0xd24a2a); // what moves both bars
-  box(1.2, 1.3, m - 0.05, m + 0.05, 0.17, 2.9, STEEL), box(1.05, 1.45, m - 0.09, m + 0.09, 2.75, 2.92, WHITE); // the camera that reads number plates
-  for (const e of [-3.9, 0.7]) box(e, e + 0.09, m - 0.045, m + 0.045, 0.17, 3.1, STEEL);
-  box(-4.6, 1.4, m - 2.9, m + 2.9, 3.05, 3.2, 0xdfe3e3, 0xc2c7c7), box(-4.66, 1.46, m - 2.94, m + 2.94, 3.08, 3.17, BLUE);
-  // nobody drives round them: low walls from the outer lane to the edge of the road
-  for (const [a, b] of [[-g.hw + 0.1, m - 3.3], [m + 3.3, g.hw - 0.1]]) if (b - a > 0.25) for (let u = -5.4; u < 2; u += 1.5) box(u, u + 1.4, a, b, 0, 0.62, fine && Math.round(u / 1.5) % 2 ? 0xd9482b : WHITE);
+  if (!g.taxi) {
+    box(-3.5, -3.05, m - 0.2, m + 0.2, 0.17, 1.75, KNOB, 0x2c3b52), box(-3.56, -3.5, m - 0.15, m + 0.15, 1.15, 1.6, 0x8fa6b8), box(-3.57, -3.5, m - 0.08, m + 0.08, 0.72, 0.84, 0xd9dcdd); // the screen, and the slot of the ticket
+    box(PRICES[0] - 0.03, PRICES[0] + 0.03, m - 0.03, m + 0.03, 0.17, 2.5, STEEL), box(PRICES[0] - 0.02, PRICES[0] + 0.02, m - 0.24, m + 0.24, 0.72, 2.52, WHITE);
+  }
+  box(-0.2, 0.2, m - 0.19, m + 0.19, 0.17, 0.92, CASE), box(-0.23, 0.23, m - 0.21, m + 0.21, 0.92, 1.3, KNOB, 0x33383c);
+  if (fine) for (const k of [0, 1, 2]) box(-0.215, -0.2, m - 0.05, m + 0.05, 0.45 + k * 0.14, 0.55 + k * 0.14, 0xc8231b);
+  for (const e of [-0.2, 0.2]) box(-0.75, -0.65, m + e - 0.05, m + e + 0.05, 0.17, 0.62, HOOP); box(-0.74, -0.66, m - 0.2, m + 0.2, 0.54, 0.62, HOOP);
+  box(0.72, 0.8, m - 0.04, m + 0.04, 0.17, 1.95, HOOP), box(0.55, 0.9, m - 0.07, m + 0.07, 1.02, 1.17, WHITE), box(0.5, 0.55, m - 0.06, m + 0.06, 1.03, 1.16, KNOB); // the camera that reads number plates
+  // nobody drives round them: kerbs from the outer lane to the edge of the road, with posts on them
+  for (const [a, b] of [[-g.hw + 0.1, m - 3.3], [m + 3.3, g.hw - 0.1]]) if (b - a > 0.25) { box(-5.4, 2, a, b, 0, 0.17, 0xe2b21e, STONE); for (let u = -5.2; u < 2; u += 1.75) box(u - 0.05, u + 0.05, (a + b) / 2 - 0.05, (a + b) / 2 + 0.05, 0.17, 1.1, POST), box(u - 0.055, u + 0.055, (a + b) / 2 - 0.055, (a + b) / 2 + 0.055, 0.8, 0.92, WHITE); }
 }
 
 const own = (i, j) => THINGS.get(`${i}_${j}`) || [];
@@ -134,17 +132,34 @@ function banner(g) { (g.fillStyle = '#e9ebe8'), g.fillRect(0, 0, 96, 264), logo(
 function stop(g, a, b) { (g.fillStyle = '#17458f'), g.fillRect(0, 0, 128, 96), (g.fillStyle = '#ffffff'), g.fillRect(5, 5, 118, 50), (g.fillStyle = '#17458f'), centre(g), (g.font = type('plain', 42, 800)), g.fillText(a, 64, 45, 112), (g.fillStyle = '#ffffff'), (g.font = type('plain', 18, 600)), g.fillText(b, 64, 80, 118); }
 function rank(g) { (g.fillStyle = '#f2c11c'), g.fillRect(0, 0, 160, 96), (g.fillStyle = '#15171a'), centre(g), (g.font = type('plain', 54, 900)), g.fillText('TAXI', 80, 52, 150), (g.font = type('plain', 17, 700)), g.fillText('ΑΘΗΝΑ 50 € · 00-05 65 €', 80, 80, 152); }
 
+/** The board with the prices, as on the photograph: what one does there, and what it costs in green, orange and red. */
+function prices(g, up) {
+  const box = (y, h, c) => { (g.strokeStyle = c), (g.lineWidth = 4), g.beginPath(), g.roundRect(6, y, 180, h, 9), g.stroke(); }, say = (t, x, y, px, c, w = 700, most = 170) => { (g.fillStyle = c), (g.font = type('plain', px, w)), g.fillText(t, x, y, most); }, NAVY = '#24409a', GREEN = '#2f8f5b', ORANGE = '#e08a3c', RED = '#c9252c';
+  (g.fillStyle = '#f4f5f5'), g.fillRect(0, 0, 192, 720), (g.textAlign = 'left');
+  box(8, 130, NAVY), (g.fillStyle = NAVY);
+  for (const [x, y, r] of [[104, 38, 14], [130, 34, 14]]) g.beginPath(), g.arc(x, y, r, 0, 7), g.fill();
+  g.beginPath(), g.roundRect(88, 54, 58, 48, 16), g.fill(), g.beginPath(), g.roundRect(28, 74, 46, 18, 6), g.fill(), g.beginPath(), g.roundRect(38, 62, 26, 16, 5), g.fill();
+  for (const x of [38, 64]) g.beginPath(), g.arc(x, 93, 6, 0, 7), g.fill();
+  say(up ? 'Αναχωρήσεις / Drop Off' : 'Αφίξεις / Pick Up', 16, 126, 16, NAVY, 700, 160);
+  box(150, 152, GREEN), (g.fillStyle = GREEN), g.fillRect(18, 180, 14, 104), say("0'-10'", 42, 186, 30, GREEN, 800), say('Δωρεάν/Free', 42, 220, 25, NAVY, 800, 138), say('2 διελεύσεις/ημέρα', 42, 244, 14, NAVY, 500, 138), say('5€ από την 3η', 42, 284, 17, NAVY, 700, 138);
+  box(314, 108, ORANGE), (g.fillStyle = ORANGE), g.fillRect(18, 332, 14, 74), say("10'-20'  5€", 42, 352, 26, ORANGE, 800, 138), say(">20'  1€/λεπτό", 42, 394, 24, ORANGE, 800, 138);
+  box(434, 96, RED), (g.fillStyle = RED), g.fillRect(18, 448, 14, 68), say(">60'", 42, 472, 30, RED, 800), say('Μέγιστη παραμονή', 42, 496, 14, NAVY, 500, 138), say("Maximum stay 60'", 42, 514, 14, NAVY, 500, 138);
+  box(542, 66, NAVY), say('Πληρωμή στην έξοδο', 16, 570, 17, NAVY, 700, 160), say('Pay on exit', 16, 594, 17, NAVY, 500, 160);
+  logo(g, 66, 618, 62);
+}
+
 const S = [-ALONG[0], -ALONG[1]], OUT = [-ALONG[1], ALONG[0]]; // towards larger u, seen from there; and away from the terminal
 const DISC = Array.from({ length: 18 }, (_, k) => [Math.cos((k / 18) * 6.2832), Math.sin((k / 18) * 6.2832)]);
 /** Signs lie across or along the road: r is to the right of whoever reads one. [u, v, y, key, w, h, draw, half wide, half high, faces, lit] */
 const BOARDS = [];
 const faces = { on: ALONG, back: S, out: OUT, home: [-OUT[0], -OUT[1]] }; // which way it looks
-const board = (u, v, y, key, w, h, draw, hw, hh, look, lit = 0.5, pts) => BOARDS.push({ pts, u, v, y, key: `airport ${key}`, w, h, draw, hw, hh, n: faces[look], lit, home: piece(u, v) });
+const board = (u, v, y, key, w, h, draw, hw, hh, look, lit = 0.5, pts) => BOARDS.push({ pts, u, v, y, key: `airport ${key}`, w, h, draw, hw, hh, n: faces[look] || look, lit, home: piece(u, v) });
 board(173.5, 1.42, UP + 10.1, 'logo', 300, 450, (g) => logo(g, 0, 0, 300), 1.5, 2.25, 'out', 0.9);
 board(394, 1.95, UP + 7.6, 'logo', 300, 450, (g) => logo(g, 0, 0, 300), 2, 3, 'out', 0.9);
 for (const [u, v, y, n, up] of TOTEMS) for (const e of [1, -1]) board(u + e * 0.11, v, y + 1.78, `door ${n} ${up}`, 128, 372, (g) => totem(g, n, up), 0.58, 1.69, e > 0 ? 'on' : 'back', 0.8);
 for (const u of LAMPS) for (const d of [-0.7, 0.7]) for (const e of [1, -1]) board(u + e * 0.02, ISLAND.up[2] + d, UP + KERB + 4.83, 'banner', 96, 264, banner, 0.55, 1.6, e > 0 ? 'on' : 'back', 0.15);
 for (const [u, v, y] of SIGNS) board(u + 0.05, v, y + 2.4, 'no stopping', 96, 96, forbidden, 0.3, 0.3, 'on', -8, DISC), board(u + 0.05, v, y + 1.93, 'except', 80, 46, except, 0.25, 0.144, 'on', -8);
+for (const g of GATES) if (!g.taxi) { const m = (g.lanes[0] + g.lanes[1]) / 2, [c, n] = g.way, d = PRICES[0] - 0.035; board(...uv(g.at[0] + c * d - n * m, g.at[1] + n * d + c * m), g.deck + PRICES[1], `prices ${g.deck > 0} ${g.out}`, 192, 720, (x) => prices(x, g.deck > 0), 0.24, 0.9, [-c, -n], -8); }
 for (const [u, a, b] of STOPS) for (const e of [1, -1]) board(u + e * 0.06, 15.6, 2.6, `bus ${a}`, 128, 96, (g) => stop(g, a, b), 0.5, 0.38, e > 0 ? 'on' : 'back', 0.5);
 for (const e of [1, -1]) board(212 + e * 0.07, 15.6, 3, 'rank', 160, 96, rank, 0.75, 0.45, e > 0 ? 'on' : 'back', 0.9);
 
@@ -163,16 +178,19 @@ export function build(P, i, j, H) {
   return { glows, spots: [] };
 }
 
-/** The cars at the kerb go into the piece like any others. */
+const OLIVE = 7; // the kind in `trees` of a piece whose crown has leaves from the bottom up
+/** The cars at the kerb go into the piece like any others, and so do the crowns in the planters. */
 export function tend(c, i, j) {
-  const name = `${i}_${j}`, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, more = [];
-  for (const [u, v, look, up] of [...PARKED, ...WAITING]) {
+  const name = `${i}_${j}`, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, more = [], green = [], spot = (u, v) => { const [x, z] = place(u, v); return [Math.round((x - ox) * Q), Math.round((z - oz) * Q)]; };
+  for (const [u, v, look, up] of PARKED) {
     if (piece(u, v) !== name) continue;
-    const [x, z] = place(u, v), a = Math.round((x - ox) * Q), b = Math.round((z - oz) * Q);
-    more.push(a, b, HEAD, WAITING.some((w) => w[0] === u && w[1] === v) ? CAB : look);
+    const [a, b] = spot(u, v);
+    more.push(a, b, HEAD, look);
     if (up) (c.high ??= new Map()).set(`${a},${b}`, UP);
   }
+  for (const [k, u] of PLANTERS.entries()) if (piece(u, ISLAND.up[2]) === name) { const [a, b] = spot(u, ISLAND.up[2]); green.push(a, b, OLIVE, 25 + Math.round(8 * jitter(k + 1))), (c.high ??= new Map()).set(`${a},${b}`, UP + KERB + 1.55); }
   if (more.length) c.s.cars = Uint16Array.from([...(c.s.cars || []), ...more]);
+  if (green.length) c.s.trees = Int16Array.from([...(c.s.trees || []), ...green]);
 }
 /** Whoever drives below runs into the islands of the barriers there; those on the deck are in src/street/barriers.js. */
 export const walls = (i, j) => (own2.get(`${i}_${j}`) || []).filter((g) => !g.deck).flatMap((g) => blocks(g));

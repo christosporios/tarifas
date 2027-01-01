@@ -5,18 +5,18 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, Hash, X0, Z0 } from './geo.mjs';
 import { far, whole } from './halfup.mjs';
-import { fast, ROOM } from './motorway.mjs';
+import { AIRPORT, fast, ROOM } from './motorway.mjs';
 import { open, write } from './patch.mjs';
 import { inPublic } from './whole.mjs';
 
-const Q = 50, ANEW = 12;
+const Q = 50, ANEW = 12, BESIDE = 4; // metres: before the station the asphalt goes on as far as the wall
 
 /** In parts of no more than 200 m: further out of a piece its numbers do not reach. */
 const short = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 200) || 1, at = (t) => a.map((v, q) => v + (b[q] - v) * t); return Array.from({ length: n }, (_, k) => [at(k / n), at((k + 1) / n)]); };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nav = whole(), { all, main } = fast(nav), hash = new Hash(25), sum = { pieces: 0, lines: 0 };
-  for (const e of all) for (let k = 1; k < e.pts.length; k++) for (const [a, b] of short(e.pts[k - 1], e.pts[k])) hash.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), { a, b, half: e.hw + (main.has(e) ? ROOM : 0) });
+  for (const e of all) for (let k = 1; k < e.pts.length; k++) for (const [a, b] of short(e.pts[k - 1], e.pts[k])) hash.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), { a, b, half: e.hw + (main.has(e) ? ROOM : 0) + (nav.names[e.name]?.[0] === AIRPORT ? BESIDE : 0) });
   const dir = inPublic('attica/c');
   for (const f of fs.readdirSync(dir)) {
     const [i, j] = f.split('.')[0].split('_').map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, here = [...new Set(hash.query(ox - 9, oz - 9, ox + CHUNK + 9, oz + CHUNK + 9))], file = `${dir}/${f}`;

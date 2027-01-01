@@ -46,7 +46,7 @@ export function shape(x, y, z, h, quad) {
 }
 
 /** x, z is the nose. */
-function plane(x, y, z, h, look, fine, quad) {
+export function aeroplane(x, y, z, h, look, fine, quad) {
   const { long: L, span, r, prop } = PLANES[Math.floor(look / 10)] || PLANES[0], [tail, pod] = LIVERIES[look % 10] || LIVERIES[0], { face, box, tube } = shape(x, y, z, h, quad), up = r + (prop ? 0.7 : 1.5), n = fine ? 10 : 6;
   tube([[0, 0.05, up - r * 0.25], [-r * 0.6, r * 0.5, up - r * 0.2], [-r * 1.7, r * 0.9, up - r * 0.05], [-r * 3, r, up], [-L * 0.68, r, up], [-L * 0.86, r * 0.62, up + r * 0.34], [-L, r * 0.12, up + r * 0.7]], n, 0, (w) => (Math.cos(w) < -0.55 ? BELLY : WHITE));
   // the windows: of those who fly it, and a row along each side
@@ -72,7 +72,7 @@ function plane(x, y, z, h, look, fine, quad) {
 export function draw(i, j, H, fine, quad) {
   for (const { kind, p, q, h, look } of at(i, j)) {
     const y = H(...p) + KERB;
-    if (kind === PLANE) plane(p[0], y, p[1], h, look, fine, quad);
+    if (kind === PLANE) aeroplane(p[0], y, p[1], h, look, fine, quad);
     else if (kind === BRIDGE) {
       // from the gate to a cabin at the door of the aeroplane, on legs with wheels
       const l = Math.hypot(q[0] - p[0], q[1] - p[1]), { box, face } = shape(p[0], y, p[1], Math.atan2(q[1] - p[1], q[0] - p[0]), quad), cut = Math.min(l * 0.45, 14);

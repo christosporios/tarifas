@@ -21,13 +21,13 @@ const hits = (P, I, x, z) => {
 };
 
 /** The car parks of a city, by the outlines and the bays of its carparks-map.js. */
-export function carparks({ LOTS, BAYS }) {
+export function carparks({ LOTS, BAYS, full = FULL }) {
   const lots = LOTS.map((l) => { const id = earcut(l); return { b: bound(l), ring: l.reduce((r, v, k) => (k % 2 ? r : [...r, [v, l[k + 1]]]), []), tris: id.reduce((t, v, k) => (k % 3 ? t : [...t, [v, id[k + 1], id[k + 2]].flatMap((i) => [l[i * 2], l[i * 2 + 1]])]), []) }; });
-  return { tend: (c, i, j, fine) => tend(lots, BAYS, c, i, j, fine) };
+  return { tend: (c, i, j, fine) => tend(lots, BAYS, c, i, j, fine, full) };
 }
 
 /** Changes a piece of the map as it comes in. */
-function tend(lots, BAYS, c, i, j, fine) {
+function tend(lots, BAYS, c, i, j, fine, full) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, { s } = c, near = lots.filter(({ b }) => meets(b, ox, oz));
   if (!near.length) return;
   const within = (x, z) => near.some(({ ring }) => inside(ring, x, z)), put = (...v) => v.map((x, k) => Math.round((x - (k % 2 ? oz : ox)) / Q));
@@ -59,7 +59,7 @@ function tend(lots, BAYS, c, i, j, fine) {
     const [x, z, h] = [BAYS[k], BAYS[k + 1], BAYS[k + 2]], f = [Math.cos(h), Math.sin(h)], q = rnd(x * 10, z * 10, 7);
     if (!here(x, z, ox, oz)) continue;
     for (const w of [-1.25, 1.25]) mark.push(...put(x - f[1] * w - f[0] * 2.3, z + f[0] * w - f[1] * 2.3, x - f[1] * w + f[0] * 2.3, z + f[0] * w + f[1] * 2.3), 10, WHITE);
-    if (q < (fine ? FULL : FULL / 2)) cars.push(...put(x + 0.3 * (q - 0.3), z), Math.round((h + (rnd(x, z, 8) < 0.3 ? Math.PI : 0)) * 1000), 10 * (3 + Math.floor(70 * rnd(x, z, 9))) + [0, 2, 7, 4, 1, 8, 5, 3][Math.floor(8 * rnd(x, z, 5))]);
+    if (q < (fine ? full : full / 2)) cars.push(...put(x + 0.3 * (q - 0.3), z), Math.round((h + (rnd(x, z, 8) < 0.3 ? Math.PI : 0)) * 1000), 10 * (3 + Math.floor(70 * rnd(x, z, 9))) + [0, 2, 7, 4, 1, 8, 5, 3][Math.floor(8 * rnd(x, z, 5))]);
   }
   (s.mark = Int16Array.from(mark)), (s.cars = Int32Array.from(cars));
 }
