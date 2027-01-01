@@ -20,7 +20,7 @@ function arena({ at, turn, a, b, pitch: [p, q], high, wall, pat = [PUNCHED, 5, 5
     const ring = (t, r = 0.5) => field(at, turn, p + (a - p) * t, q + (b - q) * t, (q + (b - q) * t) * r), N = high > 12 ? 8 : 4;
     S.flood = 0.35;
     S.prism(field(at, turn, p + 2, q + 2, 6), -3, 0.25, LAWN, { roof: LAWN });
-    for (let k = 0; k < N; k++) S.prism(ring((k + 1) / N), -3, 1 + ((high - 2) * (k + 1)) / N, seats[k % seats.length], { holes: [ring(k / N)] });
+    for (let k = 0; k < N; k++) S.prism(ring(k < N - 1 ? (k + 1) / N : 0.98), -3, 1 + ((high - 2) * (k + 1)) / N, seats[k % seats.length], { holes: [ring(k / N)] });
     S.prism(ring(1.0), -3, high, wall, { holes: [ring(0.97)], pat, from: 0.5, lit: 0.2 });
     if (roof) S.prism(ring(1.02), high + 3.2, high + 4.4, roof, { holes: [ring(0.28)] }), S.prism(ring(0.99), high - 0.2, high + 3.3, BLACK, { holes: [ring(0.96)], pat: [LOUVRE, 2, 1] });
     for (const [text, side, size, col] of signs) { const c = Math.cos(turn), s = Math.sin(turn), P = (u) => [at[0] + u * c - side * b * s, at[1] + u * s + side * b * c]; S.face(P(-30), P(30), at).sign(text, 30, 0.6, high - 3, size, col, { glow: 1 }); }
