@@ -3,7 +3,7 @@
 // Writes src/cities/<id>/avenues-map.js; src/world/avenues.js and cinema.js put it into the pieces of the map as they come in.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CENTRE, CHUNK, DYTIKA, SOUTH, toX, toZ, WEST, X0, Z0 } from './geo.mjs';
+import { ATTICA, CENTRE, CHUNK, DYTIKA, SOUTH, toX, toZ, WEST, X0, Z0 } from './geo.mjs';
 import { CELL, Hash, pointInRing } from './grid.mjs';
 import { SHEETS } from '../src/game/sheets.js';
 import { liftAt } from '../src/game/decks.js';
@@ -159,7 +159,9 @@ export async function guides(nav) {
 }
 // Where an avenue leaves the map: so many metres before that whoever drives there is told, on boards at the kerb. In the centre they stop a little before the edge.
 const TOLD = 110, NEAR = 260, STRAIGHT = 40; // NEAR: metres from there to the edge at most. STRAIGHT: degrees, what still is the same road behind a junction
-const SIDES = [CENTRE, SOUTH, WEST, DYTIKA].filter(Boolean).map(({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL]), mapped = (x, z, by = 0) => SIDES.some(([w, n, e, s]) => x >= w + by && x <= e - by && z >= n + by && z <= s - by);
+const SIDES = [CENTRE, SOUTH, WEST, DYTIKA].filter(Boolean).map(({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL]), inSide = (x, z, by) => SIDES.some(([w, n, e, s]) => x >= w + by && x <= e - by && z >= n + by && z <= s - by);
+const { drawn } = ATTICA.length ? await import('./attica.mjs') : {}; // what lies round all of Athens has no straight edges: there it is the pieces that count
+const mapped = (x, z, by = 0) => (drawn ? [[by, by], [-by, by], [by, -by], [-by, -by]].every(([a, b]) => inSide(x + a, z + b, 0) || drawn(x + a, z + b)) : inSide(x, z, by));
 /** [x, z of the board in dm, the way of those who read it in thousandths of a radian]. One at the right kerb, and where nobody comes the other way one at the left too. */
 export function ends(nav) {
   const out = new Map(), streets = nav.edges.filter((e) => e && e.cls <= 5);

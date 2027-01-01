@@ -724,7 +724,7 @@ if (SEA) {
   ];
   fields = wild({ x0: GX, z0: GZ, wide: (HNX - 1) * G.CELL, deep: (HNZ - 1) * G.CELL }, {
     lines, boxes: buildings.map((b) => b.bb), rings: [...parks.map((p) => p.ring), ...squares.map((p) => p.pts), ...coast.beaches],
-    wet: (x, z) => wet[Math.round((z - GZ) / G.CELL) * HNX + Math.round((x - GX) / G.CELL)] || (ATTICA && !W.near(x, z)), ...PLACE.wild,
+    wet: (x, z) => wet[Math.round((z - GZ) / G.CELL) * HNX + Math.round((x - GX) / G.CELL)] || (ATTICA && !W.near(x, z)), ...(ATTICA && { squared: made }), ...PLACE.wild,
   });
 }
 log('parks', parks.length, 'trees', trees.length, 'pois', pois.length, 'fields', fields.length);
@@ -807,7 +807,8 @@ fs.writeFileSync(path.join(OUT, 'places.json'), JSON.stringify({ ...(DYTIKA ? W.
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) if (G.pointInRing(GX + i * G.CELL, GZ + j * G.CELL, p.ring)) cover[j * HNX + i] = p.kind;
   }
-  for (const { kind, rings, bb } of fields)
+  const around = ({ bb, only }) => { const [i, j] = (only || '').split('_').map(Number), x = G.X0 + i * G.CHUNK, z = G.Z0 + j * G.CHUNK; return only ? [Math.max(bb[0], x), Math.max(bb[1], z), Math.min(bb[2], x + G.CHUNK), Math.min(bb[3], z + G.CHUNK)] : bb; };
+  for (const { kind, rings, bb } of fields.map((f) => ({ ...f, bb: around(f) })))
     for (let j = Math.ceil((bb[1] - GZ) / G.CELL); j <= (bb[3] - GZ) / G.CELL; j++)
       for (let i = Math.ceil((bb[0] - GX) / G.CELL); i <= (bb[2] - GX) / G.CELL; i++) if (within(rings, GX + i * G.CELL, GZ + j * G.CELL)) cover[j * HNX + i] = kind;
   if (ATTICA) W.land(cover, GRID, satellite);
@@ -851,7 +852,7 @@ for (const e of edges) {
 for (const b of buildings) bin(...b.bb, 'buildings', b);
 for (const p of peds) bin(...bbOf(p.pts), 'peds', p);
 for (const p of parks) bin(...bbOf(p.ring), 'parks', p);
-for (const p of fields) bin(...p.bb, 'fields', p);
+for (const p of fields) if (p.only) bins.get(p.only)?.fields.push(p); else bin(...p.bb, 'fields', p);
 for (const p of trees) bin(p[0], p[1], p[0], p[1], 'trees', p);
 for (const f of fences) bin(Math.min(f[0], f[2]), Math.min(f[1], f[3]), Math.max(f[0], f[2]), Math.max(f[1], f[3]), 'fences', f);
 for (const p of pois) bin(p.x, p.z, p.x, p.z, 'pois', p);

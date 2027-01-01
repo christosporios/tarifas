@@ -17,9 +17,12 @@ LAT0, LON0, SHEETS = dict(
 CORNER = dict(athens=(-5750, -1750, -4500, 750)).get(CITY) # what was added to the centre later (tools/west.mjs): it came with its houses
 FIRST = (-1, -2, -2, -3, -3, -4, -4, -5, -5, -5) # but not all of it is drawn: ROWS in tools/west.mjs
 WEST = dict(athens=(-10500, -6750, -4500, 750)).get(CITY) # and the western suburbs (tools/dytika.mjs), of which not all is drawn either: what has no piece
+PARTS = [(i * 250 - 4500, j * 250 - 6750, (i + n) * 250 - 4500, (j + m) * 250 - 6750) for i, j, n, m in dict(athens=((-8, -48, 35, 48), (27, -48, 44, 48), (39, 0, 41, 30), (62, 30, 34, 32), (24, 84, 30, 18), (-45, 28, 17, 8))).get(CITY, ())] # and what lies round all that, as `attica` in its city.js
+ROUND = {int(j): {i for k in range(0, len(r), 3) for i in range(r[k], r[k + 1] + 1)} for j, r in json.loads((Path(__file__).parent / 'attica.json').read_text()).items()} if PARTS else {} # the pieces there, by row
 PIECES = Path(__file__).parent.parent / 'public'
 def bare(x, z): return bool(WEST) and WEST[0] <= x < WEST[2] and WEST[1] <= z < WEST[3] and not any((PIECES / of / 'c' / f'{int((x + 4500) // 250)}_{int((z + 6750) // 250)}.bin').exists() for of in ('map', 'dytika'))
-def blank(x, z): return bare(x, z) or bool(CORNER) and CORNER[0] <= x < CORNER[2] and CORNER[1] <= z < CORNER[3] and (x + 4500) // 250 < FIRST[int((z - CORNER[1]) // 250)]
+def apart(x, z): return any(w <= x < e and n <= z < s for w, n, e, s in PARTS) and int((x + 4500) // 250) not in ROUND.get(int((z + 6750) // 250), ())
+def blank(x, z): return bare(x, z) or apart(x, z) or bool(CORNER) and CORNER[0] <= x < CORNER[2] and CORNER[1] <= z < CORNER[3] and (x + 4500) // 250 < FIRST[int((z - CORNER[1]) // 250)]
 phi = math.radians(LAT0)
 M_LAT = 111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)
 M_LON = 111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)
@@ -48,7 +51,7 @@ def middle(ring): return sum(ring[::2]) / len(ring[::2]), sum(ring[1::2]) / len(
 def beyond(ring):
     """Outside the map, but not far."""
     x, z = middle(ring)
-    return blank(x, z) or 0 < min(math.hypot(max(w - x, 0, x - e), max(n - z, 0, z - s)) for w, n, e, s in (*SHEETS, *([CORNER] if CORNER else []), *([WEST] if WEST else []))) < RING
+    return blank(x, z) or 0 < min(math.hypot(max(w - x, 0, x - e), max(n - z, 0, z - s)) for w, n, e, s in (*SHEETS, *([CORNER] if CORNER else []), *([WEST] if WEST else []), *PARTS)) < RING
 def inside(ring):
     """In the centre, at its edge."""
     (x, z), (w, n, e, s) = middle(ring), SHEETS[0]
@@ -68,4 +71,7 @@ def gather(strips, wanted, name):
     (OUT / name).write_text(json.dumps([found[k] for k in sorted(found)], separators=(',', ':')))
 OUT.mkdir(parents=True, exist_ok=True)
 if CITY == 'athens': gather([(cw, cn, ce, cn + RIM), (cw, cn, cw + RIM, cs), (ce - RIM, cn, ce, cs)], inside, 'rim.json')
+if PARTS: # all round, in strips of five kilometres
+    w, n, e, s = min(p[0] for p in PARTS) - RING, min(p[1] for p in PARTS) - RING, max(p[2] for p in PARTS) + RING, max(p[3] for p in PARTS) + RING
+    strips = [(w, z, e, min(s, z + 5000)) for z in range(n, s, 5000)]
 gather(strips, beyond, 'beyond.json')

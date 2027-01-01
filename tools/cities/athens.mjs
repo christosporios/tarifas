@@ -84,6 +84,8 @@ export default {
   joined: ['Περιφερειακή Δραπετσώνας'],
   /** Streets of the south that are bridges from one end to the other, though nothing passes under most of them (tools/viaducts.mjs), by the place halfway along each: Ηετιώνεια Ακτή above the port of Piraeus, with its slip roads. Photographs show it. */
   viaducts: [[-9500.6, 3489.3], [-9501.1, 3482], [-9863.4, 3578.1], [-9913.4, 3585], [-9847.8, 3584.4], [-9917.4, 3610.2], [-9912.8, 3592.6], [-9841.7, 3558.4]],
+  /** The road to the departures of the airport is a bridge along the whole terminal: it stays one floor up from its first door to its last, above the one to the arrivals beside it. */
+  level: ({ x, z }) => Math.hypot(x - 18600, z - 4340) < 270,
   /** Junctions that stay on the ground although a ramp begins there (tools/meets.mjs): Φιλινού and Ευρυδάμαντος with Λαγουμιτζή, above its underpass. */
   meets: [[-1158, 1865], [-1152, 1871], [-1172, 1878]],
   /** Tunnels that go through a hill (tools/tunnels.mjs), each way by itself: the places halfway along its streets, in the order in which one drives, and between which two places the road runs straight. Those of Κερατσίνι and Δραπετσώνα,

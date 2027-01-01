@@ -20,7 +20,7 @@ if (process.argv[1] === import.meta.filename && !watched) { // before anything o
 
 Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') }); // some of what is read here thinks it is in a page
 const { Flow } = await import('../src/game/flow.js'), { LONG, square, toSteps } = await import('../src/game/pieces.js'), { Nav } = await import('../src/game/nav.js');
-const { FOLDERS, inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { EMPTY = [] } = await says('edge-map.js'), { ATTICA, CENTRE, DYTIKA, fromSteps, pointInRing, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [], FAR_DYTIKA = [] } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
+const { FOLDERS, inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { EMPTY = [] } = await says('edge-map.js'), { ATTICA, CELL, CENTRE, DYTIKA, fromSteps, partAt, pointInRing, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [], FAR_DYTIKA = [], FAR_ATTICA = {} } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
 const { CITY } = await import('#here'), { border } = await import('../src/game/south.js');
 const { asksDoor, asksPlace, goes, named: words, town } = await import('../src/game/doors.js'), { called } = await import('../src/game/way.js');
 const { numbers: numbered, pieces: buildings } = await import('./numbers.mjs'), { mapped, trade } = await import('./trade.mjs'), { streets: streetsOf } = await import('./mapver.mjs'), { errands } = await import('./errands.mjs');
@@ -105,16 +105,18 @@ export function cut(g, p, halts, made = MADE) {
 
 const same = (a, b) => a.name === b.name && Math.hypot(a.x - b.x, a.z - b.z) < 60;
 /** The famous buildings: those of the map, those that came after it (tools/more.mjs) in place of one of the same name, and those of the southern suburbs. */
-export function famous(old, more, south = [], west = []) {
-  const all = [...old.filter((l) => !more.some((m) => same(m, l))), ...more, ...south.map((l) => there(l, border(l))), ...west.map((l) => there(l, CENTRE.x0 - l.x))], files = new Map();
+export function famous(old, more, south = [], west = [], round = []) {
+  const all = [...old.filter((l) => !more.some((m) => same(m, l))), ...more, ...south.map((l) => there(l, border(l))), ...west.map((l) => there(l, CENTRE.x0 - l.x)), ...round.map((l) => there(l, within(l)))], files = new Map();
   return files.set('landmarks', all.map((l, k) => [l.name, l.x, l.y, l.z, l.win, l.seen || (l.y > 140 || l.name === 'Χίλτον' ? 9999 : 0), l.solid, l.signs, put(files, `landmarks/${k}`, l.parts)]));
 }
 const WITH = 1200; // metres from the border within which the ground, the houses and the sea of the south are there on any computer: src/south.js
 /** A building of the south or the west is not seen from where nothing else is there. by: metres from the border. */
 const there = (l, by) => { const most = Math.round(by + WITH); return { ...l, seen: most < (l.seen || 2200) ? most : l.seen }; };
+/** How deep inside its part of Attica one stands. */
+const within = ({ x, z }) => { const { x0, z0, nx, nz } = partAt(x, z); return Math.min(x - x0, x0 + (nx - 1) * CELL - x, z - z0, z0 + (nz - 1) * CELL - z); };
 /** The houses far away: src/world/far.js. all, groups: far.bin and far.json. sheet: of the map, each counts in its own way. */
 export function houses(all, groups, sheet = CENTRE) {
-  const files = new Map(), first = [], index = [], high = new Map(), out = new Set(sheet === SOUTH ? FAR_SOUTH : sheet === CENTRE ? FAR : sheet === DYTIKA ? FAR_DYTIKA : []); // out: famous buildings stand there now
+  const files = new Map(), first = [], index = [], high = new Map(), out = new Set(sheet === SOUTH ? FAR_SOUTH : sheet === CENTRE ? FAR : sheet === DYTIKA ? FAR_DYTIKA : FAR_ATTICA[sheet.id] || []); // out: famous buildings stand there now
   if (sheet === CENTRE) for (let i = 0, k = 0; i < LOW.length; i += 2) high.set((k += LOW[i]), LOW[i + 1] * 10);
   const { at } = sheet; // to fifths of a metre from the middle of the city, as the centre of Athens has them
   if (at[0] || at[1] || at[2] !== 5) all = Float64Array.from(all, (v, i) => (i % 8 < 2 ? Math.round((v / at[2] + at[i % 8]) * 5) : v));
@@ -143,12 +145,12 @@ export function round(files, all, squares, sheet, empty = []) {
 }
 
 if (watched && process.argv[1] === import.meta.filename) {
-  const began = performance.now(), to = pathToFileURL(inPublic('pieces/')), [more, moreSouth, moreWest, squares] = ['more', 'more-south', 'more-dytika', 'beyond'].map((n) => JSON.parse(own(`${n}.json`) || '[]'));
-  for (const l of [...more, ...moreSouth, ...moreWest]) for (const p of l.parts) p[8].forEach(fromSteps);
+  const began = performance.now(), to = pathToFileURL(inPublic('pieces/')), [more, moreSouth, moreWest, moreRound, squares] = ['more', 'more-south', 'more-dytika', 'more-attica', 'beyond'].map((n) => JSON.parse(own(`${n}.json`) || '[]'));
+  for (const l of [...more, ...moreSouth, ...moreWest, ...moreRound]) for (const p of l.parts) p[8].forEach(fromSteps);
   const numbers = (b) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), beyond = squares.length ? numbers(own('beyond.bin')) : [], { graph, places, stops } = whole();
   const empty = EMPTY.map((r) => { fromSteps(r); return Array.from({ length: r.length / 2 }, (_, k) => [r[k * 2] / 10, r[k * 2 + 1] / 10]); });
   const far = (name, sheet) => round(houses(numbers(raw('far.bin', name)), read('far', name), sheet), beyond, squares, sheet === SOUTH ? 1 : sheet === CENTRE ? 0 : sheet === DYTIKA ? 2 : 3 + ATTICA.indexOf(sheet), empty);
-  const files = new Map([...cut(graph, places, stops), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south').filter((l) => !moreSouth.some((m) => same(m, l))), ...moreSouth] : [], moreWest), ...far('map', CENTRE)]);
+  const files = new Map([...cut(graph, places, stops), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south').filter((l) => !moreSouth.some((m) => same(m, l))), ...moreSouth] : [], moreWest, moreRound), ...far('map', CENTRE)]);
   if (SOUTH) for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
   if (DYTIKA) for (const [k, v] of far('dytika', DYTIKA)) files.set(/^far(\.bin)?$/.test(k) ? `dytika/${k}` : k, v);
   for (const s of ATTICA) for (const [k, v] of far(`attica/${s.id}`, s)) files.set(/^far(\.bin)?$/.test(k) ? `attica/${s.id}/${k}` : k, v);

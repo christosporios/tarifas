@@ -45,9 +45,23 @@ function patches(x, z, wide) {
 }
 const isEarth = (x, z) => 0.75 * patches(x, z, 80) + 0.25 * patches(x, z, 23) > 0.54;
 
+/** Land that goes on for kilometres, by the pieces of the map, each with what is a little beyond it, so that nobody has to follow the line round a whole mountain. */
+function apart(all, X, Z, wanted) {
+  const by = new Map(), PAST = 45;
+  for (const q of all) {
+    const x = X(q) - G.X0, z = Z(q) - G.Z0;
+    for (let i = Math.floor((x - PAST) / G.CHUNK); i <= Math.floor((x + PAST) / G.CHUNK); i++) for (let j = Math.floor((z - PAST) / G.CHUNK); j <= Math.floor((z + PAST) / G.CHUNK); j++) {
+      const k = `${i}_${j}`;
+      if (by.has(k)) by.get(k).push(q);
+      else if (wanted(i, j)) by.set(k, [q]);
+    }
+  }
+  return by;
+}
+
 /** Where to look, and what is there: lines [ax, az, bx, bz, how far from it nothing grows], boxes of houses, rings where the map does say what
-    there is, and whether a place is in the water. port: [x, z, how far around] where all of it is concrete. suburbs: a small empty place west of that is a yard. lawn: is a place looked after, so that no bare earth shows? Gives [{ kind, rings, bb }]. */
-export function wild({ x0, z0, wide, deep }, { lines, boxes, rings, wet, port = [], suburbs = -Infinity, lawn = () => false }) {
+    there is, and whether a place is in the water. port: [x, z, how far around] where all of it is concrete. suburbs: a small empty place west of that is a yard. lawn: is a place looked after, so that no bare earth shows? squared: says which pieces of the map are wanted, and each gets its own, with `only` as its name. Gives [{ kind, rings, bb }]. */
+export function wild({ x0, z0, wide, deep }, { lines, boxes, rings, wet, port = [], suburbs = -Infinity, lawn = () => false, squared }) {
   const nx = Math.ceil(wide / C), nz = Math.ceil(deep / C), free = new Uint8Array(nx * nz).fill(1), X = (q) => x0 + ((q % nx) + 0.5) * C, Z = (q) => z0 + (Math.floor(q / nx) + 0.5) * C;
   const clear = (ax, az, bx, bz, taken) => {
     const i0 = Math.max(0, Math.floor((ax - x0) / C)), i1 = Math.min(nx - 1, Math.floor((bx - x0) / C)), j0 = Math.max(0, Math.floor((az - z0) / C)), j1 = Math.min(nz - 1, Math.floor((bz - z0) / C));
@@ -74,9 +88,10 @@ export function wild({ x0, z0, wide, deep }, { lines, boxes, rings, wet, port = 
       for (const [r, there] of [[q - 1, i > 0], [q + 1, i < nx - 1], [q - nx, q >= nx], [q + nx, q + nx < free.length]]) if (there && free[r]) (free[r] = 0), piece.push(r);
     }
     if (piece.length * C * C < (X(k) > suburbs ? PLOT : LARGE)) continue;
-    for (const [kind, squares] of [[GRASS, piece], [EARTH, piece.filter((q) => isEarth(X(q), Z(q)) && !lawn(X(q), Z(q)))]]) {
-      const all = outlines(squares, nx).map((r) => soft(r).map(([i, j]) => [x0 + i * C, z0 + j * C]));
-      if (all.length) out.push({ kind, rings: all, bb: bounds(all.flat()) });
+    const earth = piece.filter((q) => isEarth(X(q), Z(q)) && !lawn(X(q), Z(q)));
+    for (const [kind, all] of [[GRASS, piece], [EARTH, earth]]) for (const [only, squares] of squared ? apart(all, X, Z, squared) : [[undefined, all]]) {
+      const rings = outlines(squares, nx).map((r) => soft(r).map(([i, j]) => [x0 + i * C, z0 + j * C]));
+      if (rings.length) out.push({ kind, rings, bb: bounds(rings.flat()), ...(only && { only }) });
     }
   }
   return out;
