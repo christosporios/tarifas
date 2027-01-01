@@ -231,9 +231,17 @@ export class Hud {
       this.toT = setTimeout(() => (this.to.firstChild.textContent = ''), 600);
     }, secs * 1000);
   }
-  /** What the car's radio plays, and how loud: bars to slide over, with any finger or the mouse. onVolume gets where they stop. fixed: only the buttons of the device change that. And a button that switches it off, onSilence. */
+  /** What the car's radio plays, and how loud: bars to slide over, with any finger or the mouse. onVolume gets where they stop. fixed: only the buttons of the device change that. Two buttons for the station before and the next one: onStation gets -1 or 1. And a button that switches it off, onSilence. */
   radio(text, volume, most, fixed) {
     this.toast(text, 4);
+    if (!this.seek) {
+      this.seek = this.to.appendChild(el('div', 'seek'));
+      for (const [way, sign, key, name] of [[-1, '‹', 8, 'Προηγούμενος σταθμός'], [1, '›', 9, 'Επόμενος σταθμός']]) {
+        const b = this.seek.appendChild(el('button', '', `<b>${sign}</b><kbd class="for-keys">${key}</kbd>`));
+        b.ariaLabel = name;
+        b.onclick = () => (b.blur(), this.onStation?.(way));
+      }
+    }
     if (!this.vo) {
       this.vo = this.to.appendChild(knob({ name: 'Ένταση ραδιοφώνου', most, set: (v) => this.onVolume?.(v) }));
       this.vo.insertAdjacentHTML('beforeend', '<kbd class="for-keys">−</kbd><kbd class="for-keys">+</kbd>');

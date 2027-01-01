@@ -170,6 +170,14 @@ test('a station that does not answer is passed over, and does not take the rest 
   assert.equal(told.at(-1), `${STATIONS[3].name} on`);
   assert.deepEqual(faults, [1, 2].map((i) => `${STATIONS[i].name}: NotSupportedError`));
 }));
+test('back goes to the station before, past one that does not answer, and off before the first', () => safari([STATIONS[2].url], async ({ s, told, press }) => {
+  const back = () => press(() => s.dial((st, state) => told.push(st ? `${st.name} ${state}` : 'off'), undefined, -1));
+  await press(() => s.dial(() => {}, 3));
+  await back(), assert.equal(told.at(-1), `${STATIONS[1].name} on`);
+  await back(), assert.equal(told.at(-1), `${STATIONS[0].name} on`);
+  await back(), assert.deepEqual([told.at(-1), s.dialAt], ['off', -1]);
+  await back(), assert.equal(told.at(-1), `${STATIONS.at(-1).name} on`); // round, as forwards
+}));
 test('where the browser wants a finger first the station waits for it, and the radio does not go off', () => safari([], async ({ s, told, faults, press, settle, dial }) => {
   dial(0), await settle();
   assert.deepEqual([told, faults], [[`${STATIONS[0].name} tuning`], []]);

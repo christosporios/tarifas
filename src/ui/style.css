@@ -736,11 +736,19 @@ body:not(.touch) .thumbs { display: none; }
 .toast { font-family: var(--game); position: absolute; right: 22px; bottom: 34px; max-width: 340px; background: var(--panel); border-radius: 4px; padding: 11px 16px; font-size: 15px; line-height: 1.35; font-weight: 600; opacity: 0; transition: opacity .25s; }
 .toast.on { opacity: 1; }
 .volume { display: none; align-items: center; margin: 5px -6px -4px 0; }
-.toast.tuner { padding-right: 68px; }
+.toast.tuner { display: flex; flex-wrap: wrap; align-items: center; padding-right: 68px; }
+.toast.tuner > span { flex: 1; }
+.toast.tuner .volume { flex-basis: 100%; }
+.seek { display: none; margin: -5px -10px -5px 14px; } /* at the right end: there they stay under the finger, however long the next name is */
+.toast.tuner .seek { display: flex; }
+.seek button { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.seek b { margin-top: -4px; font: 700 24px/20px var(--text); }
+.seek kbd { margin: 0; }
 .toast.tuner .volume:not([hidden]) { display: flex; }
 .toast .shut { display: none; position: absolute; right: 0; top: 0; bottom: 0; width: 52px; padding: 0; border: 0; border-left: 1px solid rgba(255,255,255,.16); background: none; color: inherit; font: inherit; cursor: pointer; }
 .toast.tuner .shut { display: grid; place-content: center; justify-items: center; gap: 7px; }
-.toast.tuner.on .shut { pointer-events: auto; }
+.toast :is(.seek, .shut) { visibility: hidden; transition: visibility .25s; } /* gone with the sign: they took presses where nobody saw them */
+.toast.on :is(.seek, .shut) { visibility: visible; }
 .volume [role=slider] { display: flex; align-items: center; gap: 9px; margin-right: 9px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .toast.on .volume [role=slider] { pointer-events: auto; }
 .volume .loud path:not(.box) { animation: none; }
@@ -890,6 +898,9 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch .toast { bottom: auto; top: calc(66px + var(--said, 0px)); right: 14px; }
 .touch .toast.tuner { min-height: 44px; box-sizing: border-box; }
 .touch .volume { margin: 0 -6px -6px 0; }
+.touch .seek { margin: -11px -16px 0 8px; }
+.touch .seek button { justify-content: center; width: 48px; height: 44px; padding: 0; }
+.touch .seek b { margin-top: 5px; }
 .touch .volume p { height: 44px; padding-bottom: 9px; }
 .touch .volume i { width: 8px; padding-inline: 4px; }
 .touch .help { display: none; }

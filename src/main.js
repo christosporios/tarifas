@@ -581,12 +581,12 @@ const keys = new Held();
 let station = null;
 const face = () => cabin.drawRadio(station?.st, onair.on ? 'ad' : station?.state, sound.volume);
 const onair = (game.onair = new OnAir(sound, { say: (m) => licence.line.say(m), show: (on, whose) => (face(), hud.advert(on && whose)), note: (...a) => record.note(...a) }));
-const tune = (to) => sound.dial((st, state) => {
+const tune = (to, way) => sound.dial((st, state) => {
   if (state !== 'tuning') record.note('radio', st ? st.name : 'off');
   station = { st, state };
   face();
   tuner();
-}, to);
+}, to, way);
 /** What the radio does now, with its volume, unless only the buttons of the device change that. */
 const tuner = () => {
   const { st, state } = station;
@@ -595,10 +595,11 @@ const tuner = () => {
   hud.radio(text, sound.volume, LOUDEST, sound.fixedVolume);
 };
 let leftAt; // the station that was on when somebody switched it off: it is the one that comes back
-const nextStation = () => {
-  dial.ask('tuner', 1, () => {
+/** way: 1 for the next one, -1 for the one before. */
+const nextStation = (way = 1) => {
+  dial.ask('tuner', way, () => {
     if (!sound.volume) sound.setVolume(USUAL_VOLUME); // who looks for a station wants to hear it
-    tune(leftAt);
+    tune(leftAt, way);
     leftAt = undefined;
   });
 };
@@ -613,6 +614,7 @@ const silence = () => {
   });
 };
 hud.onSilence = silence;
+hud.onStation = (way) => (tips.used('radio'), nextStation(way));
 /** The switch for it in the menu. At once: no hand has to reach for the knob there. */
 const radioSwitch = () => {
   if (station?.st) return record.use('radio off'), (leftAt = sound.dialAt), tune(-1);
@@ -806,6 +808,7 @@ addEventListener('keydown', (e) => {
     if (asks) hud.help();
   }
   if (e.code === 'KeyN') nextStation();
+  if (/^(Digit|Numpad)[89]$/.test(e.code)) hud.onStation(e.code.at(-1) === '8' ? -1 : 1); // both beside the 0 that switches it off
   if (/^(Digit|Numpad)0$/.test(e.code)) silence(); // beside the minus
   if (e.code === 'KeyV') toggleWindow();
   if (e.code === 'KeyF') light();

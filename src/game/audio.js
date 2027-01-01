@@ -277,11 +277,13 @@ export class Sound {
     for (const k of [0, 0.26]) this.tone(f, k ? 0.42 : 0.16, v, 'sawtooth', k, this.exterior), this.tone(f * 1.25, k ? 0.42 : 0.16, v * 0.8, 'sawtooth', k, this.exterior);
   }
 
-  /** Turns the dial: next station, or off after the last one. tell(station, state) updates the display.
+  /** Turns the dial: next station, or off after the last one. way: -1 for the one before, and off before the first. tell(station, state) updates the display.
    *  All stations come out of one player. Safari lets a player make a sound once a finger or a key has started it, and that holds for whatever it plays later. With a new one for each station,
    *  the first that did not answer took all the others with it: the next one started by itself, was refused, and so on to the end of the dial, and the radio was off (29 Dec 2026). */
-  dial(tell, to = (this.dialAt ?? -1) + 1) {
+  dial(tell, to, way = 1) {
     if (!this.ctx) return;
+    const at = this.dialAt ?? -1;
+    to ??= way > 0 ? at + 1 : (at < 0 ? STATIONS.length : at) - 1;
     this.live?.pause();
     if (this.live?.loop) this.wound = this.live.currentTime; // a cassette goes on where it was stopped
     this.live?.removeAttribute('src');
@@ -300,7 +302,7 @@ export class Sound {
     a.loop = !!st.tape;
     a.volume = this.level();
     a.muted = this.silent;
-    const fail = (why) => mine() && (this.report('fault', { where: 'radio', why: `${st.name}: ${why}` }), this.dial(tell));
+    const fail = (why) => mine() && (this.report('fault', { where: 'radio', why: `${st.name}: ${why}` }), this.dial(tell, undefined, way)); // on in the same direction, or nobody would get back past a station that is silent
     let on = 0, fed = false; // on: since when it plays
     a.onplaying = () => {
       if (!mine()) return;
@@ -312,7 +314,7 @@ export class Sound {
       tell(st, 'on');
     };
     a.onerror = () => fail('error');
-    a.onended = () => (on && performance.now() - on > LATE ? mine() && this.dial(tell, to) : fail('ended')); // a station has no end: the line was cut, and the display went on saying that it plays
+    a.onended = () => (on && performance.now() - on > LATE ? mine() && this.dial(tell, to, way) : fail('ended')); // a station has no end: the line was cut, and the display went on saying that it plays
     const quit = (this.quit = new AbortController()), help = !st.tape && able();
     const play = () => {
       clearTimeout(this.lateT);
