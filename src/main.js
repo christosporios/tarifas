@@ -1317,7 +1317,7 @@ function tick(dt, now, real = dt) {
 
   // driver's eyes: they drift back to the road once the car moves and the mouse rests
   if (gaze.free && (idle += dt) > 2.2 && Math.abs(car.v) > 4) (gaze.ty -= gaze.ty * Math.min(1, dt * 1.6)), (gaze.tp += (-0.06 - gaze.tp) * Math.min(1, dt * 1.6));
-  const byHand = drag || gaze.free || gaze.stick, want = gaze.glance ? gaze.glance : byHand ? gaze.ty : towards(street.shows);
+  const byHand = drag || gaze.free || gaze.stick, want = gaze.glance ? gaze.glance : byHand ? gaze.ty : towards(street.shows || fares.brought.shows);
   gaze.to += (want - gaze.to) * Math.min(1, dt * (gaze.free ? 22 : gaze.glance || drag || gaze.stick ? 9 : 4));
   gaze.yaw = gaze.to + turning.update(dt, car) * Math.max(0, 1 - Math.abs(gaze.to) * 3); // whoever looks to the side is not looking where the cab goes
   gaze.pitch += (gaze.tp - gaze.pitch) * Math.min(1, dt * (gaze.free ? 22 : 9));

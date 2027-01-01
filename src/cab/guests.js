@@ -118,6 +118,15 @@ export const LOOKS = {
       comb: { thick: 0.012, front: 0.008, wide: 0.0048, n: 270 }, holds: 'halloumi', smile: 0.5, wide: 0.3,
     },
   },
+  // She has asked him whether he wants to come. He did.
+  efterpi: {
+    look: { top: C(0x3c5a4a), legs: C(0x3a3733), hair: C(0xc9c3ba), skin: C(0xdca98a), size: 0.95, kind: [0.9, 0, 0, 0] },
+    who: {
+      shape: { woman: 1.0, oldWoman: 0.65, aged: 0.4, thin: 0.2, round: 0.25, noseLong: 0.25, noseTip: 0.2, cheekBones: 0.5, cheeks: 0.3, eyesBig: 0.5, eyeFold: 0.3, eyeBags: 0.3, browsUp: 0.5, browsTilt: 0.1, mouthWide: 0.5, lips: 0.2, chinWide: -0.05, jaw: 0 },
+      age: 0.6, woman: true, hair: 'set', recede: 0, bald: 0, beard: 0, wear: 'jumper', scarf: C(0xa3262a), under: C(0xe6ddcc), eyes: [0.075, 0.06, 0.03], glasses: 'round', frames: C(0x6b3a1e), makeup: 0.5, lipstick: C(0xa8484a), brows: 0.8, seed: 51.3,
+      hand: 0.042, smile: 0.45, wide: 0.35,
+    },
+  },
   // It is still early.
   dionysis: {
     look: { top: C(0x642c1f), legs: C(0x2d3648), hair: C(0x3b2b20), skin: C(0xd09a78), size: 1.01, kind: [1.05, 0, 0, 19] },
