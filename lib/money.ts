@@ -6,7 +6,7 @@ import { LAST24, period } from './period';
 import { PRICE } from './talk/prices';
 
 const VOICE = 40; // dollars per million letters, for eleven_v4_turbo
-/** Dollars for an hour of listening: every answer is written down twice, by scribe_v3_live and by scribe_v3, both with words to look out for. How long somebody spoke is only in the notes, so it follows from what they said: 14 letters for a second with the key down, measured on 24 December 2026. */
+/** Dollars for an hour of listening: on a phone every answer is written down twice, by scribe_v3_live and by scribe_v3, while desktop hold-to-talk is transcribed once and falls back through /talk/hear when its browser is slow or blocked. How long somebody spoke is only in the notes, so it follows from what they said: 14 letters for a second with the key down, measured on 24 December 2026. */
 const EAR = 0.22 + 0.2 + 2 * 0.05, PACE = 14;
 /** And for an hour of the drivers' wireless, written down once by scribe_v3, also with words to look out for, while it is being checked (lib/moderate.ts). */
 const AIR = 0.2 + 0.05;

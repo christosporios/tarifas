@@ -203,17 +203,25 @@ const patience = (secs) => Math.round(2000 + 50 * secs); // milliseconds for the
  * The passenger is silent meanwhile: the microphone would take a «ναι;» from the speakers for the driver's own.
  */
 export class Ear {
-  constructor(pass, { english, onText }) {
-    Object.assign(this, { pass, english, queue: [], all: [], sure: '', part: '' });
+  constructor(pass, { english, onText, live = true }) {
+    Object.assign(this, { pass, english, onText, queue: [], all: [], sure: '', part: '' });
     this.live = new Promise((ok) => (this.finish = ok));
     if ((this.round = round)) return void this.finish(); // there it would only be in the way of the whole story, at the end
-    pass.then(({ token }) => {
+    if (live) this.start();
+  }
+  /** Open the live line once the driver has chosen to keep talking. A desktop hold may finish without ever needing it. */
+  start() {
+    if (this.started || this.noLive) return;
+    if ((this.round = round)) return void this.finish();
+    this.started = true;
+    this.pass.then(({ token }) => {
+      if (this.noLive) return;
       const u = new URL('wss://api.elevenlabs.io/v1/speech-to-text/realtime');
       const set = { model_id: 'scribe_v3_live', token, audio_format: 'pcm_16000', commit_strategy: 'manual' };
       for (const k in set) u.searchParams.set(k, set[k]);
       // a tourist may be answered in either language, but in no third one
-      u.searchParams.set('language_code', english ? 'en' : 'el');
-      if (english) u.searchParams.append('secondary_languages', 'el');
+      u.searchParams.set('language_code', this.english ? 'en' : 'el');
+      if (this.english) u.searchParams.append('secondary_languages', 'el');
       else for (const t of terms(CITY)) u.searchParams.append('keyterms', t);
       const ws = (this.ws = new WebSocket(u));
       ws.onmessage = (e) => {
@@ -221,7 +229,7 @@ export class Ear {
         if (m.message_type === 'session_started') (this.up = true), this.drain();
         else if (m.message_type === 'partial_transcript') {
           // the same words come again and again while nobody speaks
-          if (m.text !== this.part) onText();
+          if (m.text !== this.part) this.onText();
           this.part = m.text;
         } else if (m.message_type === 'committed_transcript') {
           // a long story is written down in more than one go
@@ -253,20 +261,23 @@ export class Ear {
   async words() {
     const best = await this.whole().catch((e) => void (this.error = e.message));
     if (best) return best;
-    await Promise.race([this.live, wait(1500)]);
+    if (this.started) await Promise.race([this.live, wait(1500)]);
     return this.text;
   }
   async whole() {
     const { whole } = await this.pass, { all, english } = this, secs = all.reduce((n, pcm) => n + pcm.length, 0) / 16000;
     if (!whole) throw new Error('no pass for the whole story');
     let way = round;
-    const signal = AbortSignal.timeout(patience(secs));
-    if (!way) try {
-      return await scribe(new Blob(all), { token: whole, city: CITY, english, signal });
-    } catch (e) {
-      if (e.status) throw e; // they were reached
-      way = signal.aborted ? (round = 'slow') : 'shut';
-      if (this.done) throw e; // the spare one is ready, and nobody has to wait for the better one
+    if (!way) {
+      const cut = await import('./tape.js').then(({ trim }) => trim(all)).catch(() => null), signal = AbortSignal.timeout(patience(secs));
+      try {
+        const batch = cut?.length >= 16000 && cut.length >= secs * 16000 / 4 ? [cut] : all;
+        return await scribe(new Blob(batch), { token: whole, city: CITY, english, signal });
+      } catch (e) {
+        if (e.status) throw e; // they were reached
+        way = signal.aborted ? (round = 'slow') : 'shut';
+        if (this.done) throw e; // the spare one is ready, and nobody has to wait for the better one
+      }
     }
     this.ws?.close(); // it would share the line with what goes now
     // a quarter of the size: on 25 Dec 2026 a driver with a pass had to wait 6.5 seconds after everything they said, and every fourth time they were not understood
@@ -278,6 +289,7 @@ export class Ear {
     return (await r.json()).text;
   }
   close() {
+    this.noLive = true;
     this.finish();
     this.ws?.close();
   }
@@ -767,7 +779,7 @@ export class Talk {
     this.t = this.quietFor = this.loud = this.most = this.voice = 0;
     this.peak = 0.02;
     if (!this.next || performance.now() - this.passAt > 13 * 60e3) this.pass();
-    const ear = (this.ear = new Ear(this.next, { english: R?.tourist && !this.f.answers.now?.window, onText: () => this.ear === ear && (this.quietFor = 0) }));
+    const ear = (this.ear = new Ear(this.next, { english: R?.tourist && !this.f.answers.now?.window, live: !!this.g.touch, onText: () => this.ear === ear && (this.quietFor = 0) }));
     this.next = null;
     for (const pcm of just) ear.hear(pcm);
     this.mic.on = ({ pcm, level, last }) => {
@@ -782,7 +794,7 @@ export class Talk {
   /** tap: letting go at once means that it was a tap. */
   async release(tap) {
     if (this.state !== 'listening' || this.letGo) return;
-    if (tap && !this.latched && this.t < 0.45) return void (this.latched = true);
+    if (tap && !this.latched && this.t < 0.45) return void (this.latched = true, this.ear.start());
     const { ear } = this, R = this.f.ride, held = this.t;
     this.letGo = true;
     await wait(180); // the last syllable often comes after the finger
@@ -795,6 +807,7 @@ export class Talk {
     this.mic.on = null;
     this.g.sound.listen(false);
     this.state = 'thinking';
+    if (!ear.started) (ear.noLive = true), ear.finish();
     const dead = this.most < NOTHING, text = held < 0.35 || dead ? '' : await ear.words(); // a dead microphone: there is nothing to wait for
     if (this.ear !== ear || R !== this.f.ride) return;
     ear.close();
