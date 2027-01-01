@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { GIVEN } from '@/lib/guard';
-import { key } from '@/lib/keys';
 import { CUTS, GRAVE, HASTY, KEEP, SOON, SPAN, WORST } from '@/lib/moderate';
 import { MOST } from '@/lib/moves';
 import { priced } from '@/lib/passes';
 import { OFTEN, sells } from '@/lib/pay';
 import { STEPS, SPAN as WITHIN } from '@/lib/rams';
 import { shop as prices } from '@/lib/prices';
+import { COMPANY } from '@/lib/seller';
 import { settled } from '@/lib/settings';
 import { CHILD } from '@/lib/shield';
 import { MAIL } from '@/lib/site';
@@ -22,14 +22,14 @@ const price = (cents: number) => (cents / 100).toLocaleString('el', { minimumFra
 
 export default async function Page() {
   await connection(); // the keys may have come after the last build
-  const shop = sells() || key('SELLER'); // Stripe wants to read about the pass before it lets anybody pay
+  const shop = sells();
   const { fine, radio, moderate, guard, tape, friends, ramming, refundDays } = await settled().catch(() => ({ fine: false, radio: 0, moderate: false, guard: 'off', tape: false, friends: 'on', ramming: 'off', refundDays: 0 })); // while an admin has it closed there is not a word about it
   const { plain, dear } = priced((await prices()).now), MORE = price(dear.cents), PRICES = plain.map((p) => price(p.cents)).join(' ή ');
   const mail = <a href={`mailto:${MAIL}`}>{MAIL}</a>;
   return (
     <main>
       <h1>Όροι</h1>
-      <p>Ισχύουν για όποιον παίζει τον Ταρίφα στο tarifas.cab. Τι κρατάμε για εσάς το γράφει η σελίδα <a href="/aporrito">Τι κρατάμε</a>.</p>
+      <p>Ισχύουν για όποιον παίζει τον Ταρίφα στο tarifas.cab, και είναι η συμφωνία σας με την {COMPANY}, την εταιρεία του παιχνιδιού. Τι κρατάμε για εσάς το γράφει η σελίδα <a href="/aporrito">Τι κρατάμε</a>.</p>
       <h2>Το παιχνίδι</h2>
       <ul>
         <li>Η οδήγηση είναι δωρεάν. Όταν οι άδειες είναι όλες πιασμένες, περιμένετε στην ουρά{shop && ' ή μπαίνετε με πάσο'}.</li>
