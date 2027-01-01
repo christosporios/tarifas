@@ -9,7 +9,7 @@ import { ground as groundOf } from './whole.mjs';
 import { PLACE } from './cities/index.mjs';
 import { brimmed, ENDS, fold, outlines, HALF, NET, place, settle, unfold, walk, WIDE } from '../src/world/hills-shape.js';
 
-const { ridges: FINE = 0.0036 } = PLACE, LEAST = 11.5, UNSEEN = 0.06, ROUGH = 1.7; // so many metres wrong for each metre away, but always so many; and how much of a mistake counts where nobody looks; and how many times as much may be wrong where the map goes on round Athens, for its own ground is there for whoever comes near
+const { ridges: FINE = 0.0036 } = PLACE, LEAST = 11.5, UNSEEN = 0.06, ROUGH = 1.8; // so many metres wrong for each metre away, but always so many; and how much of a mistake counts where nobody looks; and how many times as much may be wrong where the map goes on round Athens, for its own ground is there for whoever comes near
 const at = (f) => new URL('../' + f, import.meta.url), N = NET + 1, raw = fs.readFileSync(at(`data/raw/${CITY.files}hills.f32`)), h = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + N * N * 4));
 const box = ({ x0, z0, nx, nz }) => [x0, z0, x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL], FIRST = [CENTRE, WEST].filter(Boolean).map(box), more = [SOUTH, DYTIKA].filter(Boolean).map(box), PARTS = ATTICA.filter((s) => !s.bare), SHEETS = [...FIRST, ...more, ...PARTS.map(box)];
 const outside = (sheets, x, z) => Math.min(...sheets.map(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))));

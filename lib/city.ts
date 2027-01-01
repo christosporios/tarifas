@@ -19,8 +19,8 @@ export type Driver = { id: string; licence: number; since: number; at: Place | n
 export type Place = [x: number, z: number];
 /** street: where the passenger got in. name: where they want to go, in the words of our map, or empty if it is not on it. */
 export type Trip = { from: Place; to: Place; street: string; name: string };
-/** Metres from the middle of the city, to the east or the south: nobody is further out than this. The last street of the southern suburbs is at 15,152, and that of Thessaloniki at 16,552. */
-export const EDGE = 20_000;
+/** Metres from the middle of the city, to the east or the south: nobody is further out than this. The last street of the southern suburbs is at 15,152, that of Thessaloniki at 16,552, and behind the airport of Athens at 20,056. */
+export const EDGE = 22_000;
 /** A taxi rank where a cab or a passenger waits. key: which one (lib/ranks.ts). cabs: their numbers, the first in line first. folk: how many passengers stand there. */
 export type AtRank = { key: string; cabs: number[]; folk: number };
 /** licences: how many drive there at the same time, all together. ranks: not from a city server of before 26 Dec 2026, 18:00. traffic: the other cars, and thin: which part of the usual number the city can keep up with, 1 unless it has too much to do (server/traffic.ts), and jams: where they have stood still for so long that somebody should look (server/jams.ts), not from a city server of before 30 Dec 2026. second: since when the wireless has a second channel, or 0. fill: not from a city server of before 27 Dec 2026, 21:00. */

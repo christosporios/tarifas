@@ -90,7 +90,12 @@ export default {
   level: ({ x, z }) => Math.hypot(x - 18600, z - 4340) < 270,
   /** Streets of the centre that run under others which came only with the west (tools/unders.mjs), by the place halfway along each: both ways of Αθηνών under Θηβών. levels.json has them from OpenStreetMap.
       How long the ramps are before and behind it, metres, if they may not be as long as those of bridges.mjs: towards the city the side road comes so close that the wall would stand in its left lane. */
-  unders: [[-4333.6, -2878.3], [-4340.2, -2865.4, [87, 67]]],
+  unders: [[-4333.6, -2878.3], [-4340.2, -2865.4, [87, 67]],
+    [-465.8, -6256.4], [-164.3, -6768.2, [110, 110]], [-171.6, -6798.2, [110, 110]]], // in the north: a slip road under the road to Λαμία, and both ways of that under Βρυούλων
+  /** The bridge of Κύμης over the junction of Γαλάτσι with Καποδιστρίου and Εθνικής Αντιστάσεως, towards the city, comes down in the centre. */
+  overs: [[3236.8, -6592.3]],
+  /** Out of the city it stays up until it is over Περγάμου, and its slip road climbs to it: [metres along the street, metres up], again and again. */
+  raised: [[3228.6, -6557.7, [0, 5.2, 93, 5.2]], [3269.9, -6619.4, [0, 5.2, 33, 5.2, 98.3, 0]], [3296.3, -6660.6, [-21.9, 5.2, 43.4, 0]], [3249, -6571, [-24.4, 0, 51.7, 5.2]], [3298.8, -6518.8, [73, 0, 149.1, 5.2]]],
   /** Junctions that stay on the ground although a ramp begins there (tools/meets.mjs): Φιλινού and Ευρυδάμαντος with Λαγουμιτζή, above its underpass. */
   meets: [[-1158, 1865], [-1152, 1871], [-1172, 1878]],
   /** Tunnels that go through a hill (tools/tunnels.mjs), each way by itself: the places halfway along its streets, in the order in which one drives, and between which two places the road runs straight. Those of Κερατσίνι and Δραπετσώνα,
