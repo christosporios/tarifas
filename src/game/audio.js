@@ -47,6 +47,10 @@ const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compre
 const LATE = 12e3, HELP = 2e3; // milliseconds that a station has to start, and after which the page fetches it itself, where that may help (live.js)
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const NAME = /^(στ[ηο]ν?|συνεχίζει [ηο]|along|onto|staying on) [^,]+, /; // of a street, in the middle of a sentence
+const RESERVE = 0.25; // seconds that a live voice is held back before it begins, so that a piece which comes a little late makes no hole
+/** And once it has run dry, seconds of sound that are gathered before it goes on: the first time, the second, and then all there is to come. One pause in place of many: a voice that is slow once stays slow to its end.
+ *  Until 1 January 2027 each piece was played 10 ms after it came, and a voice that came more slowly than it speaks was heard in shreds. */
+const GATHER = [1, 2, Infinity], HOLD = 6; // HOLD: for so many seconds at the most
 const BREATH = 0.3; // seconds between two who answer one after the other
 const PATIENCE = 800; // milliseconds that a direction waits for the name of the street. Then it is said without
 const SILENCE = 4e3; // milliseconds without a byte until a recording is asked for once more, by the other way
@@ -620,8 +624,8 @@ export class Sound {
     if (this.turn?.live) this.hushNow(); // what is left of the one before would take this one with it when it ends
     const A = this.ctx, turn = (this.turn ??= { on: [] });
     turn.live = true;
-    let finish, ended = false, left = 0, even, small;
-    const done = new Promise((ok) => (finish = turn.cut = ok));
+    let finish, ended = false, left = 0, even, small, fresh = true, held = null, timer; // fresh: nothing of whoever speaks now has come yet. held: what is gathered
+    const went = { secs: 0, from: 0, last: 0, holes: 0, dry: 0 }, done = new Promise((ok) => (finish = turn.cut = ok));
     const over = () => ended && !left && ((turn.whole ||= !turn.off), finish(), this.turn === turn && this.hushNow());
     const speaker = () => {
       const child = CHILDREN[who];
@@ -630,13 +634,35 @@ export class Sound {
     };
     /** When the next thing is heard, and whoever waits for that is told. */
     const starts = () => {
-      const first = !turn.spoke, t = Math.max(A.currentTime + (first ? 0.06 : 0.01), turn.end || 0);
+      const first = !turn.spoke, t = Math.max(A.currentTime + (fresh ? RESERVE : 0.01), turn.end || 0);
+      fresh = false;
       if (first) (turn.spoke = true), this.duck(true);
       onstart?.(t - A.currentTime), (onstart = null);
       return t;
     };
     const play = (d) => {
       if (!d.length) return;
+      const now = A.currentTime;
+      (went.from ||= now), (went.last = now), (went.secs += d.length / rate);
+      if (!held && !fresh && now > turn.end) { // what was there has been said, and the next piece only comes now
+        held = { all: [], secs: 0, until: GATHER[Math.min(went.holes++, GATHER.length - 1)] };
+        timer = setTimeout(pour, HOLD * 1000);
+      }
+      if (!held) return sound(d);
+      held.all.push(d);
+      if ((held.secs += d.length / rate) >= held.until) pour();
+    };
+    /** What was gathered is heard from now on. */
+    const pour = () => {
+      clearTimeout(timer);
+      const { all } = held || { all: [] }, was = turn.end;
+      held = null;
+      if (!all.length || turn.off || this.mute) return;
+      sound(all[0]);
+      went.dry += turn.end - all[0].length / rate - was;
+      for (const d of all.slice(1)) sound(d);
+    };
+    const sound = (d) => {
       even.run(d, rate);
       const b = A.createBuffer(1, d.length, rate), s = A.createBufferSource(), t = starts();
       b.getChannelData(0).set(d);
@@ -649,10 +675,10 @@ export class Sound {
       left++;
       s.onended = () => (left--, over());
     };
-    const rest = () => { if (small && !turn.off && !this.mute) play(small.end()); small = null; };
+    const rest = () => { if (small && !turn.off && !this.mute) play(small.end()); small = null, pour(); };
     speaker();
     return {
-      done,
+      done, went, // seconds: of sound in all, when the first piece came and the last, how often it stopped in the middle because the next one was late, and for how long in all
       get lost() { return !!turn.off && !turn.whole; },
       push: (b64) => {
         if (turn.off || this.mute) return;
@@ -665,11 +691,13 @@ export class Sound {
         rest();
         [who, onstart, keep] = to;
         if (turn.end) turn.end = Math.max(turn.end, A.currentTime) + BREATH;
+        fresh = true;
         speaker();
       },
       /** And nothing is heard of them: so many seconds to read it in. */
       dumb: (secs) => {
         if (turn.off) return;
+        pour();
         const t = starts();
         turn.end = t + secs;
         left++;

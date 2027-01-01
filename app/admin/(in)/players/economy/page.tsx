@@ -17,7 +17,7 @@ const KEPT = 'var(--data)', SPENT = 'var(--queue)', LOST = 'var(--bad)'; // ever
 const SHELF: Record<Shelf, string> = { gps: 'GPS και χάρτης', garage: 'Γκαράζ και συνεργείο', petrol: 'Βενζίνη', cab: 'Στολίδια', food: 'Φαγητό, καφές, πούρα', street: 'Κάλαντα, τζαμάς, πρόστιμα' };
 const LOSS: Record<Loss, string> = { crash: 'Τρακαρίσματα', dents: 'Χτυπημένο ταξί', arrow: 'Το βελάκι', asked: 'Ρωτούσαν τον δρόμο', swap: 'Πληρωμή σε είδος', nocard: 'Ήθελαν κάρτα, δεν έγινε', fee: 'Προμήθεια POS' };
 const LASTS: readonly Ware[] = [...SHELVES.gps, ...SHELVES.garage, ...SHELVES.cab].filter((w) => w in NAMES); // what stays in the cab: each is bought once
-const OTHER = { car: 'Άλλο ταξί', looks: 'Εμφάνιση του ταξί', panel: 'Φανοποιός', kalanta: 'Κάλαντα', washer: 'Τζαμάς', check: 'Πρόστιμα της Τροχαίας', petrol: 'Βενζίνη, απλή', premium: 'Βενζίνη, premium', can: 'Βενζίνη στον δρόμο' };
+const OTHER = { car: 'Άλλο ταξί', looks: 'Εμφάνιση του ταξί', panel: 'Φανοποιός', salon: 'Νυχάδικο', kalanta: 'Κάλαντα', washer: 'Τζαμάς', check: 'Πρόστιμα της Τροχαίας', petrol: 'Βενζίνη, απλή', premium: 'Βενζίνη, premium', can: 'Βενζίνη στον δρόμο' };
 const nameOf = (w: Ware) => (w in OTHER ? OTHER[w as keyof typeof OTHER] : NAMES[w as keyof typeof NAMES]), whole = (v: number) => euro(Math.round(v)), percent = (v: number) => `${n1(v < 0.0995 ? Math.round(v * 1000) / 10 : Math.round(v * 100))}%`;
 
 const TEN = 600_000, litre = (v: number) => v.toLocaleString('el', { style: 'currency', currency: 'EUR', minimumFractionDigits: 3 }), clock = (t: number) => moment(t, CLOCK);

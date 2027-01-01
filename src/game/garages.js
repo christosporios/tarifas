@@ -19,10 +19,13 @@ export const STOP = 'Για το γκαράζ σταματήστε εδώ μπρ
 export const UNCLEAR = 'Να μπείτε στο γκαράζ; Πείτε «ναι» ή «όχι»';
 export const LATER = 'Στο γκαράζ μπαίνετε χωρίς πελάτη', WAY = 'Σταματήστε μπροστά σε γκαράζ, χωρίς πελάτη. Στον χάρτη είναι τα κίτρινα κλειδιά.';
 
+/** What is said there. kind: what the question is called in the log, and in tips.js. gate: whether one can also drive into the door. */
+const WORDS = { kind: 'garage', stop: STOP, unclear: UNCLEAR, later: LATER, yes: 'Μπαίνω στο γκαράζ', gate: true };
+
 export class Garages {
-  /** g: the game. list: the rows of garages-map.js. enter(): opens the page. */
-  constructor(g, list, enter) {
-    Object.assign(this, { g, enter, all: list.map(plan) });
+  /** g: the game. list: the rows of garages-map.js. enter(): opens the page. words: see WORDS; the nail salons have others (salons.js). */
+  constructor(g, list, enter, words = WORDS) {
+    Object.assign(this, { g, enter, words, all: list.map(plan) });
     this.slow = this.stands = this.into = 0; // for how long they have been slow near one, have stood there, and have been in its door
     this.shown = null; // the garage of which they have been told that one can go in
     this.near = null; // the one that they are at, until they have driven off
@@ -42,14 +45,15 @@ export class Garages {
     if (!s || metres > NEAR * 2) this.shown = null;
     if (!playing || !tips || !s || metres > NEAR || s === this.shown || Math.abs(car.v) > FAST || fares.ride || hud.full || hud.busy || BUSY.test(fares.state)) return;
     this.shown = s;
-    if ((tips.seen.garage || 0) >= TIMES) return;
-    (tips.seen.garage = (tips.seen.garage || 0) + 1), tips.save();
-    hud.toast(STOP, 5);
+    const { kind, stop } = this.words;
+    if ((tips.seen[kind] || 0) >= TIMES) return;
+    (tips.seen[kind] = (tips.seen[kind] || 0) + 1), tips.save();
+    hud.toast(stop, 5);
   }
   goes() {
     const { tips } = this.g;
     this.drop(), (this.told = true);
-    if (tips) (tips.seen.garage = TIMES), tips.save(); // they are inside, so they know
+    if (tips) (tips.seen[this.words.kind] = TIMES), tips.save(); // they are inside, so they know
     this.enter();
   }
   update(dt, playing) {
@@ -57,7 +61,7 @@ export class Garages {
     const { car, fares, hud } = this.g, v = Math.abs(car.v), { near } = this, here = this.at(near ? OFF : 0);
     if (here?.s !== near) (this.near = here?.s ?? null), (this.told = this.said = false), (this.slow = this.stands = this.into = 0), this.drop();
     if (!here) return;
-    const walk = here.v > -here.s.kerb, crosses = Math.abs(Math.sin(car.h - here.s.a)) > 0.5, door = crosses && here.v > here.s.back - DOOR && Math.abs(here.u) < SIDE;
+    const walk = here.v > -here.s.kerb, crosses = Math.abs(Math.sin(car.h - here.s.a)) > 0.5, door = this.words.gate && crosses && here.v > here.s.back - DOOR && Math.abs(here.u) < SIDE;
     this.slow = v < SLOW ? this.slow + dt : 0;
     this.stands = v < SLOW / 6 ? this.stands + dt : 0;
     const was = this.into;
@@ -66,14 +70,14 @@ export class Garages {
     if (!playing || BUSY.test(fares.state)) return;
     if (fares.ride) {
       if (this.said || hud.full || this.stands < (walk ? SOON : WAITS) || (!walk && fares.stuck())) return;
-      return (this.said = true), hud.toast(LATER, 4);
+      return (this.said = true), hud.toast(this.words.later, 4);
     }
     if (was < INTO && this.into >= INTO && (!hud.full || this.asked)) return this.goes(); // into the door: what else can they want
     if (this.asked) return this.hears(dt);
     if (fares.hail?.some((p) => Math.hypot(p.x - car.x, p.z - car.z) < HAIL) && this.stands < LETS) return; // they have slowed down for a passenger
     if (this.told || this.slow < SURE || hud.full || fares.answers.now || (!beside(here.s, car.x, car.z) && this.stands < (here.v > -here.s.kerb - PULLED ? LONG : Infinity) && fares.stuck())) return;
     (this.told = true), (this.heard = HEARD);
-    this.asked = fares.answers.ask({ to: 'garage', says: ['Μπαίνω στο γκαράζ', 'Όχι τώρα'], own: true, big: true, window: true, secs: Infinity, hears: means(), again: () => this.again(), give: (i) => ((this.asked = null), i || this.goes()) });
+    this.asked = fares.answers.ask({ to: this.words.kind, says: [this.words.yes, 'Όχι τώρα'], own: true, big: true, window: true, secs: Infinity, hears: means(), again: () => this.again(), give: (i) => ((this.asked = null), i || this.goes()) });
   }
   /** The question stays while they are there, but is not listened to for all that time. */
   hears(dt) {
@@ -83,7 +87,7 @@ export class Garages {
   /** They have said something else than yes or no. Until 31 Dec 2026 nobody had thought of that here: the game broke at it, and the driver heard nothing. */
   again() {
     this.heard = HEARD;
-    this.g.hud.toast(UNCLEAR, 5);
+    this.g.hud.toast(this.words.unclear, 5);
   }
   drop() {
     if (this.asked) this.g.fares.answers.drop(this.asked), (this.asked = null);

@@ -22,6 +22,7 @@ import { HEDGE, layer } from './grounds.js';
 import { bars, clear, draw, hedges, palms } from './median.js';
 import { spans } from './spans.js';
 import { workshops } from './mechanic.js';
+import { salons } from './salon.js';
 import { stations } from './station.js';
 import { streetLight, WALL_LIGHT } from './lights.js';
 import { periptero } from './kiosk.js';
@@ -67,7 +68,7 @@ const PARISH = [0xf0ebe0, 0xf0ebe0, 0xf0e6cd, 0xe9d8b4, 0xe6cfae, 0xe4c9b4]; // 
 const Q = 1 / 50;
 let H, NEW = false, FINE = false, FEW = false, POOR = false, LIST = false; // LIST: nobody draws anything, a tool only asks who sells what (stock.js). FINE: a machine with room for more shapes, FEW: one with room for hardly any, POOR: one that could not even draw those in time
 let SUMMER = false; // whether the open-air cinemas play
-const sites = [...GROUND.sites, stations(GROUND.fuel), workshops(GROUND.garages), ...(GROUND.edge ? [edge(GROUND.edge)] : [])], MAST = 24; // metres
+const sites = [...GROUND.sites, stations(GROUND.fuel), workshops(GROUND.garages), salons(GROUND.salons), ...(GROUND.edge ? [edge(GROUND.edge)] : [])], MAST = 24; // metres
 const files = new Map(), levels = new Set(GROUND.levels.split(' ')); // those with bridges or underpasses have been made once more
 
 /** What the parts drawn by hand have of a kind: see `sites` in src/cities/<id>/ground.js. */

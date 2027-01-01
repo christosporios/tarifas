@@ -1,5 +1,7 @@
 // What a driver has bought with what the passengers paid. The cabs and what is on them are in garage.js. Of the rest little comes from a shop: somebody comes to the window at a red light (seller.js), or sits in the back and
 // owns a workshop (workshop.js), or one stops beside somebody who roasts chestnuts (chestnuts.js), or beside a grill (souvlaki.js), or a shop with bougatsa (bougatsa.js), or a café (coffee.js), or a kiosk (cigars.js). The garages have brakes, tyres, the GPS, a POS (pos.js), a meter that runs too fast and horns (ui/bench.js). Only the map with every shop is bought on the map itself (ui/atlas.js). Like the money it is kept in the browser, goes to our server from there (save.js), and is gone when somebody starts all over.
+import { painted } from './nails.js';
+
 const STORE = 'tarifas-bought';
 /** In euros of the game. */
 export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35, meter: 30, pos: 30 };
@@ -59,9 +61,11 @@ export class Bought {
     this.dim = false; // and the blue lights
     this.horn = ''; // which of HORNS is in the cab
     this.charm = 0; // for how many rides more there is luck, after the coin of a vasilopita (pita.js)
+    this.nails = null; // what a nail salon has done to the driver's nails, { colour, art } (nails.js), or nothing
     try {
-      const { has = [], away = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, horn = '', charm = 0, fuel = 1, begun = false, finer = 0 } = JSON.parse(localStorage.getItem(STORE)) || {};
+      const { has = [], away = [], nos = {}, called = {}, nuts = 0, bad = false, dirt = 0, cigars = 0, bites = 0, smell = 0, slices = 0, sugar = 0, inside, said = [], cups = 0, off = false, dim = false, horn = '', charm = 0, fuel = 1, begun = false, finer = 0, nails = null } = JSON.parse(localStorage.getItem(STORE)) || {};
       Object.assign(this, { has: new Set(has.filter((id) => (PRICES[id] || GIFTS[id]) && (id !== 'nuts' || nuts > 0) && (id !== 'cigar' || cigars > 0) && (id !== 'souvlaki' || bites > 0) && (id !== 'bougatsa' || slices > 0))), nos, called, nuts, bad, cigars, bites, smell, slices, sugar, inside: INSIDE.includes(inside) ? inside : INSIDE[0], said, cups, off, dim, fuel: share(fuel, 1), begun: begun === true, charm: Number.isInteger(charm) && charm > 0 ? Math.min(charm, LUCKY) : 0, horn: HORNS[horn] && has.includes(horn) ? horn : '', finer: Math.min(share(finer, 0), share(fuel, 1)), dirt: Math.min(1, Math.max(0, +dirt || 0)) });
+      this.nails = painted(nails);
       this.away = new Set(away.filter((id) => LOOSE.includes(id) && this.has.has(id)));
     } catch {}
   }
@@ -113,6 +117,11 @@ export class Bought {
     if (id === 'lights') this.dim = false; // whoever puts them back wants to see them
     this.save();
     return true;
+  }
+  /** Their nails, as they come out of the salon. null: as they were before the first one. */
+  paint(look) {
+    this.nails = painted(look);
+    this.save();
   }
   /** There is luck for so many rides from now on. */
   luck(n) {
@@ -210,13 +219,14 @@ export class Bought {
     this.off = this.dim = false;
     this.horn = '';
     this.charm = 0;
+    this.nails = null;
     try {
       localStorage.removeItem(STORE);
     } catch {}
   }
   save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], away: [...this.away], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, horn: this.horn, charm: this.charm, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), dirt: Math.round(this.dirt * 100) / 100 }));
+      localStorage.setItem(STORE, JSON.stringify({ has: [...this.has], away: [...this.away], nos: this.nos, called: this.called, nuts: this.nuts, bad: this.bad, cigars: this.cigars, bites: this.bites, smell: this.smell, slices: this.slices, sugar: this.sugar, inside: this.inside, said: this.said, cups: this.cups, off: this.off, dim: this.dim, horn: this.horn, charm: this.charm, fuel: round(this.fuel), begun: this.begun, finer: round(this.finer), dirt: Math.round(this.dirt * 100) / 100, ...(this.nails && { nails: this.nails }) }));
     } catch {}
   }
 }

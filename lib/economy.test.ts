@@ -57,7 +57,7 @@ test('what is bought in a garage is counted, also a cab that costs more than any
   assert.deepEqual(of([1, 'garage', { buy: 'octavia', euros: 1e9 }]), [['garage', 'car', 400]]);
 });
 test('everything there is to buy lies on a shelf, and the ranks are those of the game', () => {
-  assert.deepEqual(Object.values(SHELVES).flat().filter((w) => !['car', 'looks', 'kalanta', 'washer', 'check', 'petrol', 'premium', 'can', 'panel'].includes(w)).sort(), Object.keys(PRICES).sort());
+  assert.deepEqual(Object.values(SHELVES).flat().filter((w) => !['car', 'looks', 'kalanta', 'washer', 'check', 'petrol', 'premium', 'can', 'panel', 'salon'].includes(w)).sort(), Object.keys(PRICES).sort());
   assert.deepEqual(Object.keys(NAMES).sort(), Object.keys(PRICES).sort());
   assert.deepEqual([...readFileSync('src/game/fares.js', 'utf8').matchAll(/^ {2}\{ from: (\d+), el: '([^']+)'/gm)].map(([, from, el]) => [+from, el]), RANKS);
   assert.deepEqual(EDGES, [...EDGES].sort((a, b) => a - b));

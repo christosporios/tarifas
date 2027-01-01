@@ -16,6 +16,7 @@ export const KINDS = {
   gps: ['Πελάτης που πουλάει GPS', 'gps_dealer', { yes: 'το αγόρασαν', no: 'είπαν όχι ή τίποτα', soon: 'δεν είχαν αρκετά, το άκουσαν μόνο' }],
   atlas: ['Αναλυτικός χάρτης', 'detailed_map', { yes: 'τον αγόρασαν' }],
   garage: ['Γκαράζ', 'garage', { car: 'πήραν ταξί', looks: 'άλλαξαν κάτι στην εμφάνιση', brakes: 'έβαλαν φρένα', tyres: 'έβαλαν λάστιχα βροχής', gps: 'πήραν GPS', meter: 'πήραν πειραγμένο ταξίμετρο', pos: 'πήραν POS', wheezy: 'έβαλαν βραχνή κόρνα', limo: 'έβαλαν κόρνα λιμουζίνας', truck: 'έβαλαν κόρνα νταλίκας', melody: 'έβαλαν την Κουκαράτσα', panel: 'πήγαν στον φανοποιό' }],
+  salon: ['Νυχάδικο', 'nail_salon', { painted: 'έβαψαν τα νύχια τους', off: 'τα ξέβαψαν' }],
   petrol: ['Βενζινάδικο', 'petrol', { petrol: 'έβαλαν απλή', premium: 'έβαλαν premium', can: 'έμειναν στον δρόμο, πλήρωσαν διπλά', no: 'δεν έβαλαν', left: 'έφυγαν πριν απαντήσουν' }],
   check: ['Αλκοτέστ', 'alcohol_test', { blew: 'φύσηξαν', fined: 'φύσηξαν και πήραν πρόστιμο', meter: 'πρόστιμο για πειραγμένο ταξίμετρο', pos: 'πρόστιμο γιατί δεν είχαν POS', again: 'πέρασαν με ένα νεύμα', left: 'έφυγαν στη μέση', ran: 'δεν σταμάτησαν', crash: 'τράκαραν μπροστά σε περιπολικό' }],
   market: ['Λαϊκή', 'street_market', { in: 'μπήκαν μέσα' }],
@@ -87,6 +88,7 @@ export function found(items: Note[]): Row[] {
     else if (what === 'dealer') add('gps', m.soon ? 'soon' : m.yes ? 'yes' : 'no');
     else if (what === 'atlas') add('atlas', 'yes');
     else if (what === 'garage') typeof m.euros === 'number' && add('garage', m.buy ? 'car' : m.fit ? 'looks' : m.panel ? 'panel' : word(m.part), undefined, undefined, Math.min(Math.max(m.euros, 0), DEAREST) || undefined); // the other notes of that name are of somebody who has bought nothing
+    else if (what === 'salon') typeof m.euros === 'number' && add('salon', m.nails ? 'painted' : 'off', undefined, undefined, money(m.euros) || undefined);
     else if (what === 'paid') m.card && add('card', word(m.card)), typeof m.fare === 'number' && Object.entries(CUTS).forEach(([of, how]) => money(m[of]) && add('cut', how, undefined, undefined, money(m[of]))); // the till where a pass is paid has a note of that name as well
     else if (what === 'check') add('check', m.crash ? 'crash' : m.ran ? 'ran' : m.left ? 'left' : m.again ? 'again' : m.meter ? 'meter' : m.pos ? 'pos' : m.fine ? 'fined' : 'blew', took(m.secs), undefined, money(m.fine) || undefined);
     else if (what === 'closed') add(m.kind === 'march' ? 'march' : 'market', m.in ? 'in' : 'near');

@@ -31,7 +31,7 @@ class Within {
     (this.ty = kept(this.ty + yaw, NECK.yaw)), (this.tp = kept(this.tp + tip, NECK.pitch));
   }
 }
-const make = (tag, cls = '', text = '', more = {}) => {
+export const make = (tag, cls = '', text = '', more = {}) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text) e.textContent = text;
@@ -40,7 +40,7 @@ const make = (tag, cls = '', text = '', more = {}) => {
 };
 const arrow = (left) => { const b = make('button', 'next', '', { type: 'button', 'aria-label': left ? 'Το προηγούμενο ταξί' : 'Το επόμενο ταξί' }); b.innerHTML = `<svg viewBox="0 0 10 16" aria-hidden="true"><path d="${left ? 'M8.5 1.5 2 8l6.5 6.5' : 'M1.5 1.5 8 8l-6.5 6.5'}"/></svg>`; return b; };
 
-const LOOKS = `
+export const LOOKS = `
 .sheet.garage { --edge: clamp(370px, 35vw, 540px); --slant: 17vh; background: #1a1815; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
 .sheet.garage.lit { background: none; }
 .veil:has(+ .garage) { background: none; }
@@ -136,7 +136,7 @@ const LOOKS = `
 `;
 let looks;
 
-const FAKE = 'ψεύτικα λεφτά του παιχνιδιού'; // under every price that one is about to pay: nobody should think of their own money
+export const FAKE = 'ψεύτικα λεφτά του παιχνιδιού'; // under every price that one is about to pay: nobody should think of their own money
 export class GaragePage {
   /** sheets, from: as everywhere (sheet.js). fares, pass, busy, note, sample: for the bench. finer: { name, open(from) } where the finer pass is for sale. stage(box): brings the cab on its stage, or nothing on machines without. */
   constructor(sheets, from, { fares, pass, busy, note, sample, finer, stage, music }) {
@@ -324,8 +324,8 @@ export class GaragePage {
   owned() {
     const { bench } = this, { deed } = bench.own, box = make('div', 'own'), field = make('input', '', '', { id: 'garage-door', maxlength: LONG, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done' }), label = make('label', '', deed ? 'Τι θα γράφει η πόρτα' : 'Όνομα ή παρατσούκλι', { for: 'garage-door' });
     box.append(make('h3', '', deed ? 'Το ταξί σας' : 'Το δικό σας ταξί'));
-    if (deed) { const p = make('p', 'number'); p.append(make('b', '', deed.plate)), box.append(p, this.lists(deed.pick ? 'Διαλέγετε τα ψηφία της μία φορά. Ό,τι βάλετε μπαίνει και στις ' : 'Δική σας για πάντα, σε κάθε πόλη. Ό,τι γράφει η πόρτα μπαίνει και στις ')); }
-    else { const i = make('i', 'saved', '', { 'aria-hidden': 'true' }); box.append(this.lists('Με πινακίδα για πάντα δική σας, και το όνομα ή το παρατσούκλι σας στην πόρτα. Μπαίνουν και στις '), i), i.style.setProperty('--share', Math.min(1, bench.fares.money / PRICE).toFixed(3)); }
+    if (deed) { const p = make('p', 'number'); p.append(make('b', '', deed.plate)), box.append(p, this.lists(deed.pick ? 'Διαλέγετε τα ψηφία της μία φορά. Ό,τι βάλετε μπαίνει, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις ' : 'Δική σας για πάντα, σε κάθε πόλη. Ό,τι γράφει η πόρτα μπαίνει, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις ')); }
+    else { const i = make('i', 'saved', '', { 'aria-hidden': 'true' }); box.append(this.lists('Με πινακίδα για πάντα δική σας, και το όνομα ή το παρατσούκλι σας στην πόρτα. Μπαίνουν, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις '), i), i.style.setProperty('--share', Math.min(1, bench.fares.money / PRICE).toFixed(3)); }
     const types = (field, what, does) => {
       field.value = bench[what];
       field.oninput = () => ((bench[what] = field.value), (bench.no = ''), this.tell(), this.shows());

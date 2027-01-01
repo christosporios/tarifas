@@ -61,6 +61,7 @@ import { Clock } from './game/clock.js';
 import { snowy } from './game/season.js';
 import { HINT } from './game/coffee.js';
 import { Garages, WAY } from './game/garages.js';
+import { Salons } from './game/salons.js';
 import { Petrol } from './game/petrol.js';
 import { Licence } from './game/licence.js';
 import { identify } from './game/line.js';
@@ -425,6 +426,8 @@ const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
 const garages = (game.garages = new Garages(game, ROADS.garages || [], () => drivesIn()));
 map.garages = () => garages.all;
+const salons = (game.salons = new Salons(game, ROADS.salons || [], () => drivesIn('salon')));
+map.salons = () => salons.all;
 map.ranks = () => (fares.done ? STANDS : []); // for whoever is new to it the map is full enough
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
 record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silent(), ...stood.tell() }) });
@@ -446,6 +449,7 @@ const drives = () => better.id || garage.now(better.due);
 game.looks = () => garage.looks(drives());
 const dents = (game.dents = new Dents(game, drives, garage)); // what crashes leave on it
 const own = Object.assign(new Own(game, view), { better }); // and what the driver has bought for it
+game.own = own;
 new Atlas(root, map, { // the map with every shop: for those who have bought it, and for as long as the finer pass runs
   price: PRICES.atlas,
   get has() { return bought.has.has('atlas') || better.due; },
@@ -720,11 +724,11 @@ function menu(from) {
   shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: crossing, secs: () => last.before + record.driven });
 }
 hud.onMenu = menu;
-/** Into the garage before which they stand. */
-function drivesIn() {
+/** Into the garage before which they stand, or the nail salon. */
+function drivesIn(what = 'garage') {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
-  void shop.garage(hud.kb.firstChild);
+  void shop[what](hud.kb.firstChild);
 }
 hud.options.switches = () => {
   const { extra } = licence;
@@ -1298,7 +1302,7 @@ function tick(dt, now, real = dt) {
   if (blind) spared('blind', (dt) => blind.update(dt), dt);
   if (playing) last.update(dt), known.update(dt), record.tick(real, Math.abs(car.v) * dt);
   petrol.update(dt, Math.abs(car.v) * dt, playing);
-  garages.update(dt, playing);
+  garages.update(dt, playing), salons.update(dt, playing);
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);
   flash.update(dt, now, car);
@@ -1357,7 +1361,7 @@ clearInterval(paving); // from now on the pictures do it
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { get aid() { return aid; }, blind, set, took, petrol, better, inside: boards, own, bought, garage, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { get aid() { return aid; }, blind, set, took, petrol, better, inside: boards, own, bought, garage, salons, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();

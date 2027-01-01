@@ -35,7 +35,6 @@ import { Tape } from './tape.js';
 import { above } from './haggle.js';
 import { CHEERS, PARTING, PAYING, TOP, worth } from './tales.js';
 import { raised } from './decks.js';
-import { half as drawn } from '../level.js';
 import { edge as border, outward as away } from './south.js';
 import { HOURS, walkout, word } from './walkout.js';
 import { FINE, PASSED, WRONG, Way, bare, bareEn, called as street, metres } from './way.js';
@@ -170,8 +169,6 @@ export class Fares {
     this.ways = new Way(game.nav, this.known, game.city);
     this.signs();
     this.tape = new Tape();
-    this.led = drawn('onward'); // see `second`
-    this.pours = drawn('taste'); // see taste() in talk.js
     this.answers = new Answers(this);
     this.refusal = new Refusal(this);
     this.host = new Host(this);
@@ -274,9 +271,9 @@ export class Fares {
     return !this.done || (!this.shift && !this.lately.length);
   }
   /** Somebody new has been paid for the first time, and the next passenger has not paid yet. That one is as easy to find as the first, stands in sight at once, and does not go far. One new player in four on a phone never had
-      a second passenger, and half of those were gone within half a minute, with nothing before them but a receipt (26 and 27 Dec 2026). A trial, for half of them: ?onward. */
+      a second passenger, and half of those were gone within half a minute, with nothing before them but a receipt (26 and 27 Dec 2026). Half of them had it from then on: on phones 37 in a hundred of those came back the next day, and 29 of the others. So since 1 Jan 2027 everybody has it. */
   get second() {
-    return this.done === 1 && !!this.led;
+    return this.done === 1;
   }
   /** What is left until the next rank. */
   get next() {
@@ -1418,14 +1415,14 @@ export class Fares {
     const line = own ? own.line : remark({ hits: R.hits, tour, late, lost: R.lost, arrow: R.arrow, asks: R.asks, wet: R.wet, tourist: R.tourist, stars, talked: !!R.turns }, this.wrote);
     this.wrote = [...(this.wrote || []), line].slice(-6);
     this.paper = 0;
-    const deal = this.talk.tells(), pass = !deal && !this.second && (this.shift === 1 || (this.led && this.done === 2)) && this.talk.price; // on the first one of a shift. The first of all says where the next passenger is, and nothing else
+    const deal = this.talk.tells(), pass = !deal && !this.second && (this.shift === 1 || this.done === 2) && this.talk.price; // on the first one of a shift. The first of all says where the next passenger is, and nothing else
     if (pass) this.g.record.note('pass', { at: 'receipt' });
     if (verdict?.mean) this.tape.mark(0, true);
     const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line, TALK), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, rig, ...(R.air && { air: R.air }), ...(tolls && { tolls }), tour, tip, proper, extra, cut, bumps, worn, half, ...(swap && { swap }), ...(fee && { fee }), ...(short && { short, lied: card === 'caught' }), stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: own ? words(own.line) : verdict?.remark } : null };
     this.slip = this.g.record.session ? { ride: R.key, line, clip: film && { ...film, paper, mark: { x: R.dest.px, z: R.dest.pz }, meter: film.peak?.meter ?? [R.shown, R.tariff], who: R.p, mood: film.peak?.force ? Math.min(-1, R.mood) : R.mood } } : null;
     if (this.slip?.clip) this.g.record.note('film', { of: film.lines ? 'talk' : film.flat ? 'map' : film.peak.force ? 'crash' : 'speed' });
     const [who, seen] = this.second ? this.beckon() : [];
-    if (this.done === 1) this.g.record.note('onward', { on: !!this.second, ...(who && { metres: Math.round(Math.hypot(who.x - this.g.car.x, who.z - this.g.car.z)), seen }) });
+    if (this.done === 1) this.g.record.note('onward', { ...(who && { metres: Math.round(Math.hypot(who.x - this.g.car.x, who.z - this.g.car.z)), seen }) });
     hud.receipt({ ...paper, pass, tasted: this.talk.sipped, deal, onward: who && this.whereTo(who, seen), sends: this.slip && (film ? (film.flat ? 'way' : 'clip') : 'slip'), next: this.next, rank: this.rank > before ? { ...this.level, el: title(this.level) } : null });
     if (card === 'card') sound.card();
     else if (!swap) sound.cash();

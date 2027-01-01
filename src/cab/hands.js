@@ -18,14 +18,18 @@ export const THUMB = [[0.026, -0.018, 0.066], [0.008, 0.012, 0.0475], [-0.003, 0
 const of = (woman, m) => ((m.userData.woman = woman), m);
 
 // ---------------------------------------------------------------- a woman's hand: the same flesh, a little slimmer, with long painted nails and rings
-export const polish = () => of(true, stuff({ color: 0xb40d2a, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }));
+/** Every lacquer there is, for who paints them anew (nails.js): { m, woman, plain: of the hands of before, was: as it came }. */
+export const coats = [];
+export const coat = (m, woman, plain = false) => (coats.push({ m, woman, plain, was: { as: { map: m.map, roughness: m.roughness, metalness: m.metalness }, color: m.color.clone() } }), m);
+/** A man has none until he has been to a nail salon. apart: for hands that nobody else paints (ui/salon-stage.js). */
+export const polish = (woman = true, apart = false) => { const m = of(woman, stuff({ color: 0xb40d2a, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 })); if (!apart) coat(m, woman), (m.userData.none = !woman); return m; };
 const GOLD = 0, SILVER = 1, RUBY = 2, EMERALD = 3;
 const TINTS = new THREE.DataTexture(new Uint8Array([[242, 153, 56], [209, 212, 219], [191, 3, 15], [3, 128, 51]].flatMap((c) => [...c, 255])), 4, 1);
 TINTS.needsUpdate = true;
 /** One for all of them, coloured by a picture and not by their corners: that would take another shader. */
 export const jewels = () => of(true, stuff({ map: TINTS, metalness: 0.9, roughness: 0.2 }));
 /** Whether a part of a hand belongs to this driver. Flesh is on both. By material, because pack.js makes new meshes. */
-export const wears = (m, woman) => (m.material.userData.woman ?? woman) === woman;
+export const wears = (m, woman) => !m.material.userData.none && (m.material.userData.woman ?? woman) === woman;
 
 export const SLIM = 0.0015; // metres off every side of a finger
 /** Makes the flesh a woman's or a man's, as often as one likes. */
@@ -41,15 +45,25 @@ export function shape(g, woman) {
   }
   p.needsUpdate = true;
 }
-/** A long almond nail in the place of a short one: x across, y towards the tip, z off the finger. w, l: half of what grows on the finger. */
-export function talon(w, l, free = 0.0105) {
-  const R = w * 1.35, from = l * 0.3, ends = l + free;
+/** A long almond nail in the place of a short one: x across, y towards the tip, z off the finger. w, l: half of what grows on the finger. over(x, y): how high it lies there, where a finger is known (fingers.js). */
+export function talon(w, l, free = 0.0105, over = null) {
+  const R = w * 1.35, from = l * (over ? 0.75 : 0.3), ends = l + free;
   return skin(Array.from({ length: 25 }, (_, i) => {
-    const y = lerp(-l, ends, 0.5 - 0.5 * Math.cos((Math.PI * i) / 24)), root = Math.min(1, (y + l) / (w * 0.9)), q = Math.max(0, (y - from) / (ends - from));
-    const half = Math.max(w * Math.sqrt(1 - (1 - root) ** 2) * (1 - q ** 2.3) ** 0.75, 1e-5), at = (x, z) => [x, y, Math.sqrt(R * R - x * x) - R + 0.0012 - q * q * 0.0013 + z];
+    const y = lerp(-l, ends, 0.5 - 0.5 * Math.cos((Math.PI * i) / 24)), root = Math.min(1, (y + l) / (w * (over ? 0.75 : 0.9))), q = Math.max(0, (y - from) / (ends - from)), sunk = over ? 1 - sm(l * 0.4, l * 1.1, y) : 0;
+    const half = Math.max(w * Math.sqrt(1 - (1 - root) ** 2) * (over ? Math.sqrt(1 - q ** 2.4) : (1 - q ** 2.3) ** 0.75), 1e-5);
+    const at = (x, z) => over ? [x, y, over(x, y) + z * (1 + sunk) + 0.00022 * (1 - (x / half) ** 4) * root] : [x, y, Math.sqrt(R * R - x * x) - R + 0.0012 - q * q * 0.0013 + z];
     const top = Array.from({ length: 11 }, (_, k) => half * (k / 5 - 1)); // from left to right, and back underneath
     return [...top.map((x) => at(x, 0)), ...top.toReversed().map((x) => at(x, -0.0007)), at(-half, 0)];
   }));
+}
+const NAIL = [0.005, 0.0059], FREE = [0.0085, 0.0012]; // the usual one, half as wide and long, and how far a long and a short one come over the finger
+/** How high a picture for one is, if it is as wide as 1 (nails.js). */
+export const [LONG_NAIL, SHORT_NAIL] = FREE.map((f) => (NAIL[1] * 2 + f) / (NAIL[0] * 2));
+/** One with its place in the picture of all five: the i-th from the left. flip: for the other hand, where everything is the other way round. */
+export function nail(w, l, woman, i, flip, over) {
+  const free = FREE[woman ? 0 : 1], g = talon(w, l, free, over), { position: p, uv } = g.attributes;
+  for (let k = 0; k < p.count; k++) { const x = Math.min(0.985, Math.max(0.015, (p.getX(k) / w + 1) / 2)); uv.setXY(k, (i + (flip ? 1 - x : x)) / 5, (p.getY(k) + l) / (2 * l + free)); }
+  return g;
 }
 /** Which finger, metal, thickness and stone; for the left hand and the right. On the wheel one sees those of the first finger and of the thumb, 4; the others when a hand lets go. */
 const RINGS = [[[0, GOLD, 0.0014, RUBY], [2, GOLD, 0.0012], [4, SILVER, 0.0013]], [[0, GOLD, 0.0014, EMERALD], [2, GOLD, 0.0012], [4, SILVER, 0.0013]]];

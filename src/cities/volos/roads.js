@@ -6,6 +6,7 @@ import { DOORS, EXTRA, GUARDED, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 
 /** Where a shift may start. As in Athens each has a main road right there and well-known places close by. */
 export const SPAWNS = [
@@ -55,6 +56,8 @@ export default {
   fuel: FUEL,
   /** Garages: src/game/garages.js. */
   garages: GARAGES,
+  /** Nail salons: src/game/salons.js. */
+  salons: SALONS,
   doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   middle: 1300,
   south: null,

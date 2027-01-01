@@ -876,11 +876,12 @@ export class PaperMap {
       g.beginPath(), g.arc(X(round.x), Z(round.z), round.r * k, 0, 7), g.fill(), g.stroke();
       g.setLineDash([]);
     }
-    const only = this.atlas?.only, own = (kind, list) => (!only || only === kind ? list?.() || [] : []), ranks = own('rank', this.ranks), garages = own('garage', this.garages); // only: what they have picked below
+    const only = this.atlas?.only, own = (kind, list) => (!only || only === kind ? list?.() || [] : []), ranks = own('rank', this.ranks), garages = own('garage', this.garages), salons = own('salon', this.salons); // only: what they have picked below
     const touch = document.body.classList.contains('touch'), flat = touch && W > 620, [one, two] = flat ? [32, 55] : touch ? [108, 84] : [H - 59, H - 37], from = flat ? 158 : 16; // where the map says something, twice at most: on a touch screen the pedals stand over the lower edge, so what the map says is beside the button that closes it, and upright under it
     const tags = [[110, 45, 110, 30], [from - 16 + Math.min(W / 2, 240), (one + two) / 2, Math.min(W / 2, 240), 20]]; // where that button and something written stand already, as in words
-    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [from + 154, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: [...ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]), ...garages.map((s) => [X(s.x), Z(s.z), 17, 17])] });
+    this.atlas?.draw(g, this.view, [W, H], { words: [...words, [from + 154, (one + two) / 2, 170, 22], [105, H - 16, 100, 8]], posts: [...ranks.map((s) => [X(s.x), Z(s.z), k > 0.3 ? 19 : 7, 8]), ...[...garages, ...salons].map((s) => [X(s.x), Z(s.z), 17, 17])] });
     for (const s of ranks) rank(g, X(s.x), Z(s.z), k);
+    for (const s of salons) sign(g, 'salon', X(s.x), Z(s.z));
     for (const s of garages) sign(g, 'garage', X(s.x), Z(s.z)); // so few that everybody has to be told where
     for (const { mid, title } of this.nav.shut.on) this.label(g, title, X(mid.x), Z(mid.z) - 24, '#b3261e');
     this.led = this.guide?.routes;
@@ -946,7 +947,7 @@ export class PaperMap {
       const says = touch ? `Με κόκκινο, όσα ξέρετε: ${many}` : `Με κόκκινο, όπου έχετε οδηγήσει: ${many} από τους ${of.toLocaleString('el')}`;
       say(says, two, '#b3261e');
     }
-    if (only === 'garage') for (const s of garages) sign(g, 'garage', X(s.x), Z(s.z)); // once more, over every word: whoever has picked them wants to see all of them
+    if (only === 'garage' || only === 'salon') for (const s of [...garages, ...salons]) sign(g, only, X(s.x), Z(s.z)); // once more, over every word: whoever has picked them wants to see all of them
     // the map stays as it is until it is moved; the cabs on top of it do not
     const { paper } = (this.paper ??= document.createElement('canvas'), this);
     paper.width = this.c.width;

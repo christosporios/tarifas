@@ -1,5 +1,5 @@
 // Trials: something is done one way for one half of the players and as before for the other, until it is known which is better. A new one is a line in TRIALS, a call of enrol() where the two ways part, and arm() for whoever has to know later.
-// The draw is made here and not in the browser, and it is written down, so that whoever is counted is exactly who was drawn, and nobody changes sides. `onward`, `taste` and `brakes` are from before this and draw in the browser (half() in src/level.js).
+// The draw is made here and not in the browser, and it is written down, so that whoever is counted is exactly who was drawn, and nobody changes sides. `brakes` is from before this and draws in the browser (half() in src/level.js).
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { trials } from '../db/schema';

@@ -9,8 +9,8 @@ const LONG = 30e3; // and for how long nothing else is fetched meanwhile: a conn
 const TELL = 75e3; // after so long without what they have paid for a driver hears that a fresh page has it
 
 export class Own {
-  constructor(game, view, load = () => import('./trinkets.js'), guide = () => import('./gps.js'), food = () => import('./souvlaki.js'), sweet = () => import('./bougatsa.js'), wear = () => import('./dress.js'), line = () => import('./trim.js')) {
-    Object.assign(this, { g: game, view, load, guide, food, sweet, wear, line, better: null, trim: null, lined: 'stock stock false', trinkets: null, dress: null, gps: null, pita: null, pie: null, busy: false, later: {}, missed: {}, told: false });
+  constructor(game, view, load = () => import('./trinkets.js'), guide = () => import('./gps.js'), food = () => import('./souvlaki.js'), sweet = () => import('./bougatsa.js'), wear = () => import('./dress.js'), line = () => import('./trim.js'), lacquer = () => import('./nails.js')) {
+    Object.assign(this, { g: game, view, load, guide, food, sweet, wear, line, lacquer, painted: null, better: null, trim: null, lined: 'stock stock false', trinkets: null, dress: null, gps: null, pita: null, pie: null, busy: false, later: {}, missed: {}, told: false });
   }
   update(dt, playing) {
     const { car } = this.g, has = bought.seen;
@@ -24,6 +24,7 @@ export class Own {
     trinkets?.update(dt, car, has);
     dress?.update(dt, car, has);
     this.upholster();
+    if (bought.nails !== this.painted) this.lacks('nails');
     this.gps?.update(dt, has.has('gps'), playing);
     if (this.listed !== has.has('gps')) document.body.classList.toggle('gps', (this.listed = has.has('gps'))); // its key is in the list of keys
     this.pita?.update(dt, playing), this.pie?.update(dt, playing); // after the cabin and the other hand
@@ -86,6 +87,9 @@ export class Own {
       this.gps = gps;
     } else if (id === 'trim') {
       this.trim = new (await this.line()).Trim(this.g.cabin);
+    } else if (id === 'nails') {
+      const { varnish } = await this.lacquer();
+      varnish(this.g.cabin, (this.painted = bought.nails));
     } else if (id === 'pita' || id === 'pie') {
       const { cabin } = this.g, Kind = id === 'pie' ? (await this.sweet()).Pie : (await this.food()).Pita, it = new Kind(this.g, this.view, cabin.crosser.fingers);
       await it.make();

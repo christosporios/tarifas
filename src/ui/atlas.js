@@ -1,12 +1,13 @@
 // The map with every place where a driver can buy something: whoever has it sees on the paper map (hud.js) where they are, and picks one kind of them below. It draws no way there.
 // The list is made with the site, out of the same code that puts the shops into the streets: tools/atlas.mjs.
 import { load } from '../files.js';
-import { WORKSHOP } from '../game/stations.js';
+import { SALON, WORKSHOP } from '../game/stations.js';
 import { el, FONT } from './bits.js';
 
 /** What there is on it, the rarest first: what one gets there (three drivers with the map wondered what a kiosk was for), its colour, and its sign on a page of 24 by 24. soon: nobody sells it yet, so the offer does not promise it. free: it is on everybody's map (hud.js), so nobody pays for it, and everybody can have it alone on the map. disc: under a sign that is not white. */
 export const KINDS = {
   garage: { word: 'Γκαράζ', ink: '#17181b', disc: '#f3b010', free: true, sign: WORKSHOP.spanner },
+  salon: { word: 'Νυχάδικα', ink: '#3b1030', disc: '#f06ba8', free: true, sign: SALON.bottle },
   rank: { word: 'Πιάτσες', ink: '#1b4f9c', free: true, square: true, sign: 'M6 6.2h12v3h-4.4v9h-3.2v-9H6z' },
   mate: { word: 'Φίλοι', ink: '#16150f', disc: '#ffc400', free: true, square: true, sign: 'M9 5.4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM3.8 18.4v-1.6a4 4 0 0 1 4-4h2.4a4 4 0 0 1 4 4v1.6zM15.6 6.4a2.5 2.5 0 1 1 0 5 4.4 4.4 0 0 0 0-5zM15.7 18.4v-1.6a5.4 5.4 0 0 0-1.3-3.6h2.2a3.6 3.6 0 0 1 3.6 3.6v1.6z' }, // the friends who drive here now (game/mates.js). Alone on the map they are the only cabs
   fuel: { word: 'Βενζίνη', ink: '#5a3d8f', sign: 'M6.4 6.2a1 1 0 0 1 1-1h5.2a1 1 0 0 1 1 1v4.3h.9a1.7 1.7 0 0 1 1.7 1.7v3.1a.5.5 0 0 0 1 0v-5L15.3 8.2l.9-.9 2.3 2.4v5.6a1.8 1.8 0 0 1-3.6 0v-3h-1.3v5.3h1v1.3H5.4v-1.3h1zM8 6.9v3h4v-3z' },
@@ -111,7 +112,7 @@ export class Atlas {
   }
   /** Where all of a kind are. */
   of(kind) {
-    return kind === 'garage' ? this.map.garages?.() || [] : kind === 'rank' ? this.map.ranks?.() || [] : kind === 'mate' ? this.map.mates?.() || [] : (this.shop.has && this.places?.filter((p) => p.kind === kind)) || [];
+    return kind === 'garage' ? this.map.garages?.() || [] : kind === 'salon' ? this.map.salons?.() || [] : kind === 'rank' ? this.map.ranks?.() || [] : kind === 'mate' ? this.map.mates?.() || [] : (this.shop.has && this.places?.filter((p) => p.kind === kind)) || [];
   }
   /** The buttons: what everybody has on the map, and for whoever has all the shops those too. */
   list() {
@@ -150,7 +151,7 @@ export class Atlas {
   /** None of these in sight: the map goes as far away as it takes to see one. The garages are so few that all of them are shown, wherever the cab is, and so are the friends. */
   reach() {
     const { map: { view, c }, only } = this, w = c.clientWidth / 2 - 30, h = c.clientHeight / 2 - 90, all = this.of(only);
-    if (only === 'garage' || only === 'mate') {
+    if (only === 'garage' || only === 'salon' || only === 'mate') {
       const W = c.clientWidth, H = c.clientHeight, { offsetWidth: wide = 0, offsetHeight: high = 0 } = this.box, [[l, r], [t, b]] = ['x', 'z'].map((n) => [Math.min(...all.map((p) => p[n])), Math.max(...all.map((p) => p[n]))]);
       // the paper that is free: over these buttons, or beside them, where a phone on its side has more of it. [left, top, right, bottom]
       const [k, u, v] = [[30, 90, W - 30, H - high - 60], [30, 60, W - wide - 40, H - 25]].map(([x0, y0, x1, y1]) => [Math.min((x1 - x0) / (r - l || 1), (y1 - y0) / (b - t || 1)), (x0 + x1 - W) / 2, (y0 + y1 - H) / 2]).sort((p, q) => q[0] - p[0])[0];

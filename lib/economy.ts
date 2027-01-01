@@ -7,8 +7,8 @@ import { NOTES } from './kept';
 import { HERE } from './live';
 import { period } from './period';
 
-/** What money goes for, on six shelves. The names are those of PRICES, of the cabs and of all that one sees on them (src/game/cars.js), of what goes into the tank (can: on the road, at twice the price), of the children with carols and whoever washes the windscreen, who both get a euro, of the panel beater in the garage, and of the alcohol test with its fines. */
-export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'tyres', 'brakes', 'meter', 'pos', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check'] } as const;
+/** What money goes for, on six shelves. The names are those of PRICES, of the cabs and of all that one sees on them (src/game/cars.js), of what goes into the tank (can: on the road, at twice the price), of the children with carols and whoever washes the windscreen, who both get a euro, of the nail salons, of the panel beater in the garage, and of the alcohol test with its fines. */
+export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'tyres', 'brakes', 'meter', 'pos', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree', 'salon'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check'] } as const;
 export type Shelf = keyof typeof SHELVES;
 export type Ware = (typeof SHELVES)[Shelf][number];
 export const LOSSES = ['crash', 'dents', 'arrow', 'asked', 'swap', 'nocard', 'fee'] as const;
@@ -18,7 +18,7 @@ export const EDGES = [10, 20, PRICES.brakes, PRICES.tyres, PRICES.gps, 200];
 /** Good rides from which on a driver has each rank (RANKS in src/game/fares.js), and what it is called. */
 export const RANKS: [from: number, name: string][] = [[0, 'Πρωτάρης'], [4, 'Του κέντρου'], [9, 'Παλιός'], [15, 'Ταρίφας']];
 const PURSE = 100, SHORT = 15, SHIFT = 60; // euros and seconds: a page can say what it likes, and no ride brings more or is over sooner. Seconds that a shift has at least, to count for what an hour brings
-export const price = (ware: Exclude<Ware, 'car' | 'looks' | 'panel' | 'check' | 'petrol' | 'premium' | 'can'>) => (ware === 'kalanta' || ware === 'washer' ? 1 : PRICES[ware]);
+export const price = (ware: Exclude<Ware, 'car' | 'looks' | 'panel' | 'salon' | 'check' | 'petrol' | 'premium' | 'can'>) => (ware === 'kalanta' || ware === 'washer' ? 1 : PRICES[ware]);
 
 const there = (city?: string) => (city ? sql`and s.city = ${city}` : sql``);
 /** Rides that were paid: who, at, city, shift, stars, fare, tip, story, and cut, which is what the passenger kept. */

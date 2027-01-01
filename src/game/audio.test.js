@@ -39,6 +39,30 @@ test('what cuts a live voice off is told apart from its end, and so is why nothi
   s.quiet(false), (s.ctx.state = 'interrupted');
   assert.equal(s.deaf, 'interrupted');
 });
+test('a live voice has something in reserve, and once it has run dry it waits for more instead of stopping at every piece', async () => {
+  const { s, played } = set(), at = [], make = s.ctx.createBufferSource, piece = (ms) => btoa(String.fromCharCode(...new Uint8Array(ms * 48)));
+  s.ctx.createBufferSource = () => { const b = make(), { start } = b; return Object.assign(b, { start: (t) => (start(), at.push(+t.toFixed(2))) }); };
+  const v = s.stream(24000, 'anna'), push = (now, ms = 100) => { s.ctx.currentTime = now; v.push(piece(ms)); };
+  push(0), push(0.3); // it comes 200 ms late, and nobody hears that
+  assert.deepEqual([at, v.went.holes], [[0.25, 0.35], 0]);
+  push(0.6, 400), push(1, 400); // it had been said at 0.45
+  assert.deepEqual([at.length, v.went.holes], [2, 1]);
+  push(1.4, 400); // now there is more than a second of it
+  assert.deepEqual([at.slice(2), +v.went.dry.toFixed(2)], [[1.41, 1.81, 2.21], 0.96]);
+  push(3, 500);
+  assert.equal(at.length, 5);
+  v.end(); // no more will come, so nobody waits for it
+  assert.deepEqual([at.slice(5), v.went.holes, +v.went.dry.toFixed(2), +v.went.secs.toFixed(1), v.went.last], [[3.01], 2, 1.36, 1.9, 3]);
+  for (const b of played) b.end();
+  await v.done;
+  assert.equal(v.lost, false);
+});
+test('what is gathered of a live voice is never heard once something else has cut it off', async () => {
+  const { s, played } = set(), v = s.stream(24000, 'anna');
+  v.push(PIECE), (s.ctx.currentTime = 1), v.push(PIECE), s.hushNow(), v.end();
+  await v.done;
+  assert.deepEqual([played.length, v.lost], [1, true]);
+});
 const gauge = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; };
 test('while somebody is on the wireless the passenger is quieter, and the radio plays on as it was', () => {
   const s = new Sound(), spot = gauge();

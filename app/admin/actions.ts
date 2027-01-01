@@ -23,7 +23,7 @@ import { bringOut, isApp } from '@/lib/releases';
 import { wipe } from '@/lib/deeds';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
-import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, TASTES, TUTORIALS } from '@/lib/settings';
+import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, MOST_ANSWERS, TUTORIALS } from '@/lib/settings';
 import { unpark as giveBack } from '@/lib/rams';
 import { GUARDS } from '@/lib/shield';
 import { tries as tryStory } from '@/lib/story';
@@ -339,7 +339,7 @@ export async function greet(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const tutorial = TUTORIALS.find((s) => s === text(f, 'to')), share = Number(text(f, 'share')), answers = Number(text(f, 'answers'));
   if (!tutorial || !Number.isInteger(share) || share < 1 || share > 100) return { error: 'Στη δοκιμή μπαίνουν από 1 ως 100 στους 100.' };
-  if (!text(f, 'answers') || !Number.isInteger(answers) || answers < 0 || answers > TASTES) return { error: `Οι απαντήσεις την ημέρα είναι από 0 ως ${TASTES}.` };
+  if (!text(f, 'answers') || !Number.isInteger(answers) || answers < 0 || answers > MOST_ANSWERS) return { error: `Οι απαντήσεις την ημέρα είναι από 0 ως ${MOST_ANSWERS}.` };
   await changeCity({ tutorial, tutorialShare: share, tutorialAnswers: answers });
   revalidatePath('/admin/players/first');
   return { ok: 'Αποθηκεύτηκε.' };

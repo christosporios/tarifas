@@ -192,7 +192,16 @@ http://localhost:5999 {
 		}
 	}
 	import files {args[:]}
+	import pages
+	import come-back
 	import many/* {args[0]} # only where the web has copies: «import several {args[0]}», by deploy/up.sh. It stands before the one below, so it is the one that answers
+	handle @pages {
+		reverse_proxy {args[0]}:5180 {
+			import visitor
+			import crowded
+			import brief
+		}
+	}
 	handle {
 		reverse_proxy {args[0]}:5180 {
 			import visitor
@@ -200,9 +209,39 @@ http://localhost:5999 {
 		}
 	}
 }
+# The pages that a visitor opens, the same as in proxy.ts. When as many as this wait for an answer of one copy of the web, whatever they have asked for, it takes no more pages until there are fewer, and whoever
+# opens one reads that it is crowded, and the page comes by itself a little later. Whoever plays, talks or pays goes on to it as ever: for each call that waits Caddy holds a good deal of memory, and it has no end of its own
+(pages) {
+	@pages path / /thessaloniki /patra /larissa /volos /aporrito /apotelesmata /apotelesmata/* /diafimistite /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
+}
+(crowded) {
+	unhealthy_request_count 200
+}
+(come-back) {
+	handle_errors 503 {
+		handle @pages {
+			header Content-Type "text/html; charset=utf-8"
+			header Cache-Control no-store
+			header Retry-After 5
+			respond `<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="5"><title>Ταρίφας</title><body style="font:18px/1.5 sans-serif;max-width:32em;margin:20vh auto;padding:0 1em"><h1>Έχει πολύ κόσμο</h1><p>Ανοίγουν πάρα πολλοί το παιχνίδι μαζί. Η σελίδα θα ξαναδοκιμάσει μόνη της σε λίγα δευτερόλεπτα.</p>` 503
+		}
+	}
+}
 # The web in several copies (`copies` in deploy/up.sh). They share a name, and asked for it once Caddy would stay with the first one it was told. So it asks again every few seconds for all
 # of them, and gives each visitor to any. One that has just been stopped may still be on its list: then the next one is tried, which happens before anything has been sent.
 (several) {
+	handle @pages {
+		reverse_proxy {
+			import visitor
+			dynamic a {args[0]} 5180 {
+				refresh 5s
+			}
+			lb_retries 2 # not for two seconds as below: when all of them are full, whoever waits here is what fills the memory
+			lb_try_interval 100ms
+			import crowded
+			import brief
+		}
+	}
 	handle {
 		reverse_proxy {
 			import visitor

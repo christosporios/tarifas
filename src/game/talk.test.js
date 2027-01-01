@@ -415,27 +415,27 @@ test('whoever has driven long enough hears once that a pass costs them less, and
   }
 });
 
-/** Somebody new, with their first passenger in the cab. pours: which half of the trial they are in. */
-function newcomer({ pours = true, done = 0, left = 6 } = {}) {
+/** Somebody new, with their first passenger in the cab. host: whether it is the one who says how things are done (host.js). */
+function newcomer({ host = true, left = 6 } = {}) {
   const { t, notes } = set(), toasts = [], offers = [], plain = [], asked = [], mic = { node: null, open() {}, drop() { this.node = null; } };
   Object.assign(t.can, { taste: { left, hear: true, think: true, quick: true }, passes: [{ hours: 168, cents: 390 }] });
   Object.assign(t, { state: 'idle', chance: 0, tales: [], mic, answer: async (_, rhythm, log) => { asked.push(rhythm), (log.first = 1); } });
-  Object.assign(t.f, { pours, done, state: 'ride', answers: { hears: () => false }, refusal: {}, stopFor: 0, here: false, tape: { stop() {}, heard: () => ({}), done() {} }, shown: (n) => n, hold() {} });
+  Object.assign(t.f, { done: 0, state: 'ride', answers: { hears: () => false }, refusal: {}, stopFor: 0, here: false, tape: { stop() {}, heard: () => ({}), done() {} }, shown: (n) => n, hold() {} });
   Object.assign(t.g, { hud: { plain: (on) => plain.push(on), thirst() {}, advice() {}, mic() {}, deaf() {}, toast: (text) => toasts.push(text), offers: (price) => offers.push(price) }, tips: { unheard: () => toasts.push('price') } });
   Object.assign(t.g.sound, { listen() {}, preload() {}, ctx: {} }), Object.assign(t.g.record, { ready: Promise.resolve(true), use() {} });
-  const board = () => t.board((t.f.ride = { p: { voice: 'anna' }, t: 0, key: 'r', dist: 900, left: 900, said: new Set() }));
+  const board = () => t.board((t.f.ride = { p: { voice: 'anna' }, ...(host && { host: { said: [] } }), t: 0, key: 'r', dist: 900, left: 900, said: new Set() }));
   return { t, notes, toasts, offers, plain, asked, mic, board };
 }
-test('the first passenger of somebody new answers them without a pass, six times', async () => {
+test('the passenger who says how things are done answers without a pass, as often as the server says, and asks nothing back', async () => {
   const v = newcomer(), { t } = v;
   v.board();
-  assert.deepEqual([t.on, t.plain, t.can.speak, v.plain.at(-1), v.notes], [true, false, false, false, [['taste', { on: true }]]], 'directions stay recorded');
+  assert.deepEqual([t.on, t.plain, t.can.speak, v.plain.at(-1), v.notes], [true, false, false, false, []], 'directions stay recorded');
   assert.equal(t.price, '3,90\u00a0€', 'the menu still sells one');
-  for (let i = 0; i < 6; i++) await t.turn('Χθες είδα έναν πράκτορα στη Συγγρού.', 0, []);
-  assert.deepEqual([v.asked.length, v.asked.at(-1), t.plain, v.toasts], [6, 'rest', true, ['Η πρώτη κουβέντα ήταν κερασμένη. Για τις επόμενες υπάρχει το πάσο.']], 'the last answer asks nothing more');
+  for (let i = 0; i < 6; i++) await t.turn('Πώς βάζω βενζίνη;', 0, []);
+  assert.deepEqual([v.asked, t.plain, v.toasts], [['give', 'give', 'give', 'give', 'give', 'rest'], true, ['Η πρώτη κουβέντα ήταν κερασμένη. Για τις επόμενες υπάρχει το πάσο.']], 'the last answer asks nothing more');
   assert.deepEqual([v.offers, v.notes.at(-1)], [['3,90\u00a0€'], ['enough', 'taste']]);
   t.leave(), v.board();
-  assert.deepEqual([t.plain, v.notes.filter(([what]) => what === 'taste').length], [true, 1], 'and none for the next one');
+  assert.equal(t.plain, true, 'and none for the next one');
 });
 test('it is over with the ride, and what is left is for the next passenger only if this one has not paid', async () => {
   const v = newcomer(), { t } = v;
@@ -445,7 +445,7 @@ test('it is over with the ride, and what is left is for the next passenger only 
   assert.deepEqual([t.plain, t.can.taste.left, v.toasts], [true, 5, []]);
   v.board();
   assert.deepEqual([t.on, t.can.left], [true, 5]);
-  t.leave(), (t.f.done = 1), v.board();
+  t.leave(), t.board((t.f.ride = { p: { voice: 'anna' }, t: 0, key: 's', dist: 900, left: 900, said: new Set() }));
   assert.equal(t.plain, true);
 });
 test('when the day has no free answers left before they had one, nobody tells them that they had', () => {
@@ -453,10 +453,8 @@ test('when the day has no free answers left before they had one, nobody tells th
   v.board(), v.t.enough({ message: 'enough', who: 'off' });
   assert.deepEqual([v.t.plain, v.toasts, v.offers, v.notes.at(-1)], [true, [], ['3,90\u00a0€'], ['enough', 'taste']]);
 });
-test('the other half, and whoever has been paid before, meet what everybody without a pass does', () => {
-  const other = newcomer({ pours: false }), old = newcomer({ done: 3 }), none = newcomer({ left: 0 });
-  for (const v of [other, old, none]) v.board(), assert.equal(v.t.plain, true);
-  assert.deepEqual([other.notes, old.notes, none.notes], [[['taste', { on: false }]], [], []]);
+test('any other passenger, or one with no answers left, is what everybody without a pass meets', () => {
+  for (const v of [newcomer({ host: false }), newcomer({ left: 0 })]) v.board(), assert.deepEqual([v.t.plain, v.notes], [true, []]);
 });
 test('the microphone is asked for at the second press of the space bar, which many take for the brake, and is let go again', async () => {
   const v = newcomer(), { t } = v;
@@ -472,13 +470,6 @@ test('the microphone is asked for at the second press of the space bar, which ma
   w.mic.allow = async () => void (asks++, (w.mic.node = {})), (w.t.next = {}), (w.t.ready = Promise.resolve());
   w.board(), w.t.press(true), await soon();
   assert.equal(asks, 2);
-});
-test('the one who says how things are done answers out of answers of their own, asks nothing back, and is no part of that trial', async () => {
-  const v = newcomer({ pours: false }), { t } = v;
-  t.board((t.f.ride = { p: { voice: 'anna' }, host: { said: [] }, t: 0, key: 'r', dist: 900, left: 900, said: new Set() }));
-  assert.deepEqual([t.on, v.notes], [true, []]);
-  for (let i = 0; i < 6; i++) await t.turn('Πώς βάζω βενζίνη;', 0, []);
-  assert.deepEqual([v.asked, t.plain], [['give', 'give', 'give', 'give', 'give', 'rest'], true]);
 });
 test('the code of a link leaves the address before the server is asked, and is tried again if there was no answer', async () => {
   const { t, notes } = set(), tab = new Map(), asked = [];

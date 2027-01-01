@@ -31,6 +31,27 @@ test('a painted nail is long, closed, and looks outwards', () => {
   assert.ok(volume(g) > 0);
 });
 
+test('no skin comes through a painted nail, and it is not in the air either', async () => {
+  const { claws } = await import('./fingers.js'), ray = new THREE.Raycaster();
+  for (const woman of [true, false]) {
+    const m = model(), flesh = m.flesh.clone();
+    shape(flesh, woman);
+    const body = new THREE.Mesh(flesh, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), all = claws(m, 0, woman), p = all.attributes.position, each = p.count / 5;
+    m.nails.forEach(({ at, along, up, w, l }, i) => {
+      const o = V(...at), y = V(...along), z = V(...up), v = V();
+      for (let k = 0; k < each; k++) {
+        if (k % 23 > 10) continue; // what lies underneath
+        v.fromBufferAttribute(p, i * each + k);
+        const b = v.clone().sub(o).dot(y);
+        if (b > l * 0.7 || Math.abs(v.clone().sub(o).dot(V().crossVectors(y, z))) > w * 0.75) continue; // at its edges the finger falls away
+        ray.set(v.clone().addScaledVector(z, 0.01), z.clone().negate());
+        const over = (ray.intersectObject(body)[0]?.distance ?? 0.0105) - 0.01;
+        assert.ok(over > -0.0004 && over < 0.0022, `${woman ? 'hers' : 'his'}, finger ${i}: ${(over * 1000).toFixed(2)} mm over the skin`);
+      }
+    });
+  }
+});
+
 test('rings go around the first bone of a finger', () => {
   for (const k of [0, 1]) {
     const g = rings(k, Array.from({ length: 5 }, (_, i) => ({ at: [0, 0.02, i], along: [0, 1, 0], up: [0, 0, 1], wide: 0.01, high: 0.009 }))), p = g.attributes.position;

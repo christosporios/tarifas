@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SIGNS } from '../../src/cities/signs.js';
-import { GOOD, OLD, crowd, pages, plain } from './front';
+import { GOOD, OLD, crowd, lasting, pages, plain } from './front';
 
 const ask = (path: string, { query = '', headers = {}, cookies = {}, method = 'GET' }: { query?: string; headers?: Record<string, string>; cookies?: Record<string, string>; method?: string } = {}) =>
   plain({ method, path, query: new URLSearchParams(query), headers: new Headers(headers), cookie: (n) => cookies[n] });
@@ -14,6 +14,11 @@ test('and not for a friend, an admin, whoever drives elsewhere, or Next itself',
   assert.ok(!ask('/', { query: 'f=abc' }) && !ask('/', { cookies: { tarifas_scout: 'x' } }) && !ask('/', { cookies: { tarifas_city: 'patra' } }));
   assert.ok(!ask('/', { headers: { rsc: '1' } }) && !ask('/', { method: 'POST' }) && !ask('/nea') && !ask('/admin'));
   assert.ok(ask('/thessaloniki', { cookies: { tarifas_city: 'patra' } }), 'that page sends nobody on');
+});
+test('Cloudflare keeps only the bare address, for whoever has no cookie that changes the page', () => {
+  const may = (query: string, cookies: Record<string, string> = {}) => lasting({ query: new URLSearchParams(query), cookie: (n) => cookies[n] });
+  assert.ok(may('') && may('', { tarifas: 'abc' }));
+  assert.ok(!may('pay=cs_1') && !may('x=1') && !may('', { tarifas_scout: 'x' }) && !may('', { tarifas_city: 'athens' }) && !may('', { tarifas_city: 'patra' }));
 });
 test('a thousand visitors at once make one page, and an old one is good until the new one is there', async () => {
   let made = 0, at = 0, broken = false;
@@ -50,4 +55,9 @@ test('one address gets so many and no more, and the others notice nothing', () =
 test('the start page of every city goes past proxy.ts, the newest one too', () => {
   const past = readFileSync(new URL('../../proxy.ts', import.meta.url), 'utf8').match(/matcher: \[(.*)\]/)![1]; // Next wants them written out there
   for (const { path } of Object.values(SIGNS)) assert.ok(past.includes(`'${path}'`), path);
+});
+test('Caddy lets go of the same pages first when there are too many', () => {
+  const file = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), past = [...file('proxy.ts').match(/matcher: \[(.*)\]/)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const held = new Set(file('deploy/caddy/Caddyfile').match(/@pages path (.*)/)![1].split(' '));
+  for (const p of past) assert.ok(held.has(p.replace(':path*', '*')), p);
 });
