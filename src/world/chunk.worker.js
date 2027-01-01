@@ -162,6 +162,8 @@ function surfaces(c, ox, oz, road) {
   ni += (nk + tops) * 6 + laid * 6 + W.length * 1.5 + (road ? road.idx.length : 0);
   const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 4), lay = new Uint8Array(nv), turn = new Uint8Array(nv), idx = new Uint32Array(ni);
   let v = 0, q = 0;
+  const fast = NEW && c.s.swift && swift(c.s.swift);
+  if (road && fast) for (let k = 0; k < road.turn.length; k++) road.turn[k] = +fast(road.pos[k * 3] / Q, road.pos[k * 3 + 2] / Q);
   LAYERS.forEach((l, li) => {
     const P = c.s[l + 'P'], I = c.s[l + 'I'], kinds = li === 1 && split;
     if (!P) return;
@@ -173,6 +175,7 @@ function surfaces(c, ox, oz, road) {
     else if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
     else if (li === SAND) turn.fill(255, v, v + P.length / 2), (li = NEW ? 4 : 8);
     else if (li === 8 && NEW && yard(ox, oz)) li = YARD; // between the houses round the port nobody has laid slabs
+    if (li === 0 && fast) for (let k = 0; k < P.length; k += 2) turn[v + k / 2] = +fast(P[k], P[k + 1]);
     for (let k = 0; k < P.length; k += 2, v++) {
       const x = P[k] * Q, z = P[k + 1] * Q;
       pos[v * 3] = x;
@@ -274,6 +277,15 @@ function markings(c, ox, oz) {
   }
   return { pos, typ, idx };
 }
+
+/** Whether a fast road runs over a place, in units of the file: its asphalt is looked after (tools/swift.mjs). */
+const swift = (W) => (x, z) => {
+  for (let k = 0; k < W.length; k += 5) {
+    const dx = W[k + 2] - W[k], dz = W[k + 3] - W[k + 1], t = Math.max(0, Math.min(1, ((x - W[k]) * dx + (z - W[k + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - W[k] - t * dx, z - W[k + 1] - t * dz) * 2 < W[k + 4] + 30) return true;
+  }
+  return false;
+};
 
 /** The buildings of a chunk with rings in metres relative to it. Kept only while one message is being answered. */
 const eachBuilding = (c) => (c.list ??= [...readBuildings(c)]);
@@ -452,7 +464,7 @@ function open(below, ring) {
 
 /** Roof heights and wall colours on a one-metre grid, with 25 m to spare, for the light in the streets. */
 function raster(c, ox, oz) {
-  const S = 300, out = new Uint8Array(S * S * 4);
+  const S = 300, out = new Uint8Array(S * S * 4), i0 = Math.round((ox - X0) / CHUNK), j0 = Math.round((oz - Z0) / CHUNK);
   for (const b of eachBuilding(c)) {
     layout(b, ox, oz);
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -491,6 +503,11 @@ function raster(c, ox, oz) {
   // under a street there is no house: that tells how dark it is there
   const D = c.s.dark || NONE;
   for (let k = 0; k < D.length; k += 3) { const o = ((D[k + 1] + 25) * S + D[k] + 25) * 4; if (!out[o + 3]) out.fill(D[k + 2], o, o + 3); }
+  // under a road that stands on pillars: how dark it is there
+  for (const s of sites) if (s.roofs?.(i0, j0)) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const o = (j * S + i) * 4, dark = s.under(ox + i - 24.5, oz + j - 24.5);
+    if (dark > 0) (out[o] = out[o + 1] = out[o + 3] = 0), (out[o + 2] = Math.round(255 * dark)); // the map draws a house as far as its roof goes
+  }
   return out;
 }
 
@@ -1715,10 +1732,10 @@ function signalsOf(c, ox, oz) {
   return signals;
 }
 
-/** How the k-th of the parked cars stands: which way is up for it, and how high. raised: those in a car park, which is as high as the pavements. */
-function stance(S, k, ox, oz, raised) {
+/** How the k-th of the parked cars stands: which way is up for it, and how high. raised: those in a car park, which is as high as the pavements. high: how far over the ground those are that stand on a bridge. */
+function stance(S, k, ox, oz, { raised, high }) {
   const x = ox + S[k] * Q, z = oz + S[k + 1] * Q, n = groundNormal(x, z), half = up(S[k + 3]);
-  return [half ? leaning(S[k + 2] / 1000, n, half) : n, H(x, z) + (half ? RISE : raised?.has(`${S[k]},${S[k + 1]}`) ? KERB : 0)];
+  return [half ? leaning(S[k + 2] / 1000, n, half) : n, H(x, z) + (half ? RISE : raised?.has(`${S[k]},${S[k + 1]}`) ? KERB : high?.get(`${S[k]},${S[k + 1]}`) || 0)];
 }
 
 /** What stands along a street as one sees it from further away than its details reach (city.js): a box for every car at the kerb, every post and
@@ -1735,7 +1752,7 @@ function afar(c, ox, oz) {
   };
   const S = roomy(c.s.cars || NONE, ox, oz);
   for (let k = 0; k < S.length; k += 4) {
-    const x = S[k] * Q, z = S[k + 1] * Q, a = S[k + 2] / 1000, kind = S[k + 3] % 10, van = kind > 8, long = van ? 5 : kind < 6 ? 4.6 : 4, [n, y] = stance(S, k, ox, oz, c.raised), low = van ? 1.05 : 0.72;
+    const x = S[k] * Q, z = S[k + 1] * Q, a = S[k + 2] / 1000, kind = S[k + 3] % 10, van = kind > 8, long = van ? 5 : kind < 6 ? 4.6 : 4, [n, y] = stance(S, k, ox, oz, c), low = van ? 1.05 : 0.72;
     box('cars', x + n[0] * 0.25, y + 0.25, z + n[2] * 0.25, a, long, low, 1.78, n);
     box('cabins', x - Math.cos(a) * 0.25, y + 0.25 + low, z - Math.sin(a) * 0.25, a, long * (van ? 0.8 : 0.52), van ? 0.75 : 0.5, 1.5, n);
     ids.push(S[k + 3]);
@@ -1861,13 +1878,13 @@ function detail(c, i, j) {
   for (let k = 0; k < S.length; k += 4) {
     const v = S[k + 3];
     kinds[v % 10 < 6 ? 0 : v % 10 < 9 ? 1 : 2].push(k);
-    solid.push(ox + S[k] * Q, oz + S[k + 1] * Q, S[k + 2] / 1000);
+    if (!c.high?.has(`${S[k]},${S[k + 1]}`)) solid.push(ox + S[k] * Q, oz + S[k + 1] * Q, S[k + 2] / 1000); // whoever drives under a bridge does not run into those on it
   }
   const cars = kinds.map((list, kind) => {
     const m = new Float32Array(list.length * 16), v = new Uint16Array(list.length);
     list.forEach((k, n) => {
       const x = S[k] * Q, z = S[k + 1] * Q;
-      const [lean, y] = stance(S, k, ox, oz, c.raised);
+      const [lean, y] = stance(S, k, ox, oz, c);
       matrix(m, n * 16, x, y, z, S[k + 2] / 1000, 1, lean);
       v[n] = S[k + 3];
     });

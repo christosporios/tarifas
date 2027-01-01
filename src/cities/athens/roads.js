@@ -4,6 +4,8 @@ import { DOORS, EXTRA, GUARDED, PLACES, SIGHTS, SOUTHERN, TOWARDS, TOWNS } from 
 import { LIFTS, STREETS } from './lifts.js';
 import { LINES } from './lines.js';
 import { AIR } from './air.js';
+import { BARRIERS, COACHES, QUEUE, WALKS as TRAVEL } from './forecourt-plan.js';
+import { TOLLS } from './tolls-map.js';
 import { DARK } from './dark.js';
 import { NARROW } from './narrow.js';
 import { onQuay } from './port.js';
@@ -72,6 +74,10 @@ export default {
   fuel: FUEL,
   /** Garages: src/game/garages.js. */
   garages: GARAGES,
+  /** Barriers before the terminal of the airport, and toll stations: src/game/barriers.js. */
+  gates: BARRIERS, tolls: TOLLS,
+  /** Ways of those who travel, and the buses that wait for them: src/street/travellers.js. */
+  travel: TRAVEL, coaches: COACHES, queue: QUEUE,
   /** src/game/doors.js. */
   air: AIR, doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */

@@ -101,3 +101,14 @@ test('what is said', () => {
   assert.equal(junction({ options: o }, 61, name, 'Ακαδημίας'), 'Σε 60 μέτρα: αριστερά Σόλωνος, ευθεία, δεξιά.');
   assert.equal(junction({ options: { right: { e: 'Σόλωνος' } } }, 12, name, ''), 'Δεξιά Σόλωνος.');
 });
+test('it stands before the bar of a barrier, and drives on when that is up', () => {
+  const it = cab((o) => o.ahead, { least: 150 }), { car, pilot, e } = it, [bx, bz, dx, dz] = nav.at(e, 90);
+  pilot.going = true;
+  const bar = () => { const d = (bx - car.x) * dx + (bz - car.z) * dz; return d > 0 ? [{ x: bx, z: bz, h: Math.atan2(dx, -dz), len: 2.7, hw: 0.05, v: 0, deck: 0, is: 'wall', bar: d }] : []; };
+  let hits = 0, t = 0;
+  for (; t < 30; t += 1 / 30) { const m = bar(); car.update(1 / 30, pilot.drive(1 / 30, t, m), 0, m), (hits += car.hits.length); }
+  const left = bar()[0]?.bar;
+  assert.ok(left > 2.3 && left < 7 && Math.abs(car.v) < 0.3, `${left} m before it at ${car.v}`);
+  for (; t < 36; t += 1 / 30) car.update(1 / 30, pilot.drive(1 / 30, t, []), 0, []);
+  assert.ok(car.v > 2 && !hits);
+});

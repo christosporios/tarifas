@@ -222,6 +222,13 @@ export class Fares {
     this.g.hud.stats(this);
     this.g.hud.toast(text, 5);
   }
+  /** A toll station. The driver pays, and the passenger gives it back with the fare, except where one price by law has everything in it. */
+  toll(euros) {
+    const R = this.state === 'ride' ? this.ride : null, back = R && R.air !== 'flat' && !R.p.guest;
+    if (R) R.tolls = Math.round(((R.tolls || 0) + euros) * 100) / 100;
+    this.g.record.note('toll', { euros, ...(R && { back: !!back }) });
+    this.spend(euros, `Διόδια: −${euros.toFixed(2).replace('.', ',')} €${back ? '. Θα τα βάλετε στην απόδειξη' : R?.air === 'flat' ? '. Είναι μέσα στην ενιαία τιμή' : ''}`);
+  }
   /** Whether any of the rides that are kept has less than five stars. */
   get lacks() {
     return Math.min(...this.stars.slice(-30)) < 5;
@@ -1391,7 +1398,8 @@ export class Fares {
     if (R.turns) this.talk.keep(verdict, liked);
     const before = this.rank, extra = own?.free ? R.extra || 0 : above(R, fare), proper = own?.free ? 0 : adds(R, honest); // extra: promised when the driver would not go there, or agreed on later (haggle.js)
     const net = fare + given + proper + story + extra - worn - cut - bumps - half - swap, fee = card === 'card' ? Math.round(net * FEE * 100) / 100 : 0; // what the POS keeps of all that goes through it
-    this.money += net - fee;
+    const tolls = own?.free || R.air === 'flat' || R.p.guest ? 0 : R.tolls || 0; // what the driver has paid for them already: no part of what the ride has earned
+    this.money += net - fee + tolls;
     this.done++;
     if (stars >= 3) this.good++;
     this.g.record.note('paid', { ...this.progress(R), fare, ...(R.air && { air: R.air }), ...(rig && { rig }), tip, ...(proper && { proper }), story, cut, ...(R.hurt && { bumps, hurt: Math.round(R.hurt * 100) / 100 }), half, ...(worn && { dents: worn }), ...(extra && { extra }), ...(swap && { swap }), ...(card && { card }), ...(fee && { fee }), ...(short && { short }), tour, stars, times, ...(R.turns && !verdict && { unmarked: true }) });
@@ -1413,7 +1421,7 @@ export class Fares {
     const deal = this.talk.tells(), pass = !deal && !this.second && (this.shift === 1 || (this.led && this.done === 2)) && this.talk.price; // on the first one of a shift. The first of all says where the next passenger is, and nothing else
     if (pass) this.g.record.note('pass', { at: 'receipt' });
     if (verdict?.mean) this.tape.mark(0, true);
-    const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line, TALK), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, rig, ...(R.air && { air: R.air }), tour, tip, proper, extra, cut, bumps, worn, half, ...(swap && { swap }), ...(fee && { fee }), ...(short && { short, lied: card === 'caught' }), stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: own ? words(own.line) : verdict?.remark } : null };
+    const film = this.tape.cut() ?? this.tape.quick(last), paper = { remark: words(line, TALK), to: plain(R.dest.el.replace(/^(στ[ηο]ν?|στους|στις|στα) /, '')), fare, rig, ...(R.air && { air: R.air }), ...(tolls && { tolls }), tour, tip, proper, extra, cut, bumps, worn, half, ...(swap && { swap }), ...(fee && { fee }), ...(short && { short, lied: card === 'caught' }), stars, story: R.turns ? { sum: story, times, el: verdict?.title, remark: own ? words(own.line) : verdict?.remark } : null };
     this.slip = this.g.record.session ? { ride: R.key, line, clip: film && { ...film, paper, mark: { x: R.dest.px, z: R.dest.pz }, meter: film.peak?.meter ?? [R.shown, R.tariff], who: R.p, mood: film.peak?.force ? Math.min(-1, R.mood) : R.mood } } : null;
     if (this.slip?.clip) this.g.record.note('film', { of: film.lines ? 'talk' : film.flat ? 'map' : film.peak.force ? 'crash' : 'speed' });
     const [who, seen] = this.second ? this.beckon() : [];

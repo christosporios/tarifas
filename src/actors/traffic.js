@@ -34,9 +34,10 @@ export class Traffic extends Flow {
     super(nav, count);
     Object.assign(this, { city, clock, most, camera });
     this.vehicles = vehicles;
-    this.pools = vehicles.pool(scene, most + 2 + others);
+    this.pools = vehicles.pool(scene, most + 8 + others);
     this.shade = vehicles.shade(scene, most + 2 + others);
     this.hazards = new Hazards(scene);
+    this.waiting = []; // buses that stand at the terminal: src/street/travellers.js puts them there
     this.posts = []; // police cars at an alcohol test, half on the pavement: src/street/check.js puts them there
     this.me = {};
     this.shared = false;
@@ -145,7 +146,7 @@ export class Traffic extends Flow {
     }
     const lit = night > 0.25 || wet > 0.4 ? 1 : 0;
     for (const o of others) o.deck = this.nav.decks ? this.nav.decks.follow(o) : 0;
-    for (const list of [this.cars, others]) for (const c of list) (c.lights = lit), (c.paint ||= paint(c)), (c.plate ??= plate(c.licence || c.id || c.n || 0, c.taxi ? CAB : c.look === POLICE ? FORCED : PRIVATE));
+    for (const list of [this.cars, others, this.waiting]) for (const c of list) (c.lights = lit), (c.paint ||= paint(c)), (c.plate ??= plate(c.licence || c.id || c.n || 0, c.taxi ? CAB : c.look === POLICE ? FORCED : PRIVATE));
     this.draw(dt);
   }
 
@@ -201,7 +202,7 @@ export class Traffic extends Flow {
     let shades = 0;
     this.drawn = (this.drawn || 0) + 1;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
-    for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
+    for (const list of [this.choose(eye), this.others, this.posts, this.waiting]) for (const c of list) {
       if (c.pool === undefined || c.finer !== c.fine || c.fitted !== c.fit) (c.finer = c.fine), (c.fitted = c.fit), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c)), (c.tint = undefined);
       const full = this.pools[c.pool], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;

@@ -16,7 +16,7 @@ import { KEEN, LEAN, PLATES, REAL_CARS, SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lod, pooled, seen } from '../world/lod.js';
-import { COP } from '../world/grounds.js';
+import { CAB, COP } from '../world/grounds.js';
 import { scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
 import { cabPaint } from './cab-paint.js';
@@ -520,11 +520,11 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
     const own = [];
     cars.forEach(({ m, v }, k) => {
       if (!v.length) return;
-      const which = loaded.length ? v.map((q) => { const i = q === COP ? -1 : standing(k, q); return i < 0 ? k : KINDS.length + i; }) : null;
+      const which = loaded.length ? v.map((q) => { const i = q >= COP ? -1 : standing(k, q); return i < 0 ? k : KINDS.length + i; }) : null;
       const g = this.still[2][k].clone(); // light mesh for the thousands of parked cars
       const paint = new Float32Array(v.length * 3), state = new Float32Array(v.length * 4);
       v.forEach((q, i) => {
-        (q === COP ? ((state[i * 4 + 3] = 1 + 32 * FORCE), WHITE) : which?.[i] >= KINDS.length ? loaded[which[i] - KINDS.length].paintOf(q) : paintOf(q)).toArray(paint, i * 3);
+        (q === COP ? ((state[i * 4 + 3] = 1 + 32 * FORCE), WHITE) : q === CAB ? TAXI : which?.[i] >= KINDS.length ? loaded[which[i] - KINDS.length].paintOf(q) : paintOf(q)).toArray(paint, i * 3);
         if (PLATES) mount(paint, i * 3, plate((ox + m[i * 16 + 12]) * 50 + (oz + m[i * 16 + 14]) * 7919, q === COP ? FORCED : PRIVATE));
       });
       g.setAttribute('iPaint', new THREE.InstancedBufferAttribute(paint, 3));

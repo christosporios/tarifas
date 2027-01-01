@@ -957,7 +957,7 @@ export async function makeMaterials(csm) {
         #else
         if (vLayer == 0) {
           // resurfaced patches and darker, polished wheel paths
-          float patchy = smoothstep(.56, .6, texture2D(tNoise, floor(vWP.xz * .11) * .137).r);
+          float town = ${photo ? 'vTurn > .5 ? 0. : 1.' : '1.'}, patchy = town * smoothstep(.56, .6, texture2D(tNoise, floor(vWP.xz * .11) * .137).r);
           wear *= mix(1., .8, patchy * .7);
           float stain = smoothstep(.62, .8, b.r);
           wear *= 1. - .28 * stain;
@@ -968,13 +968,14 @@ export async function makeMaterials(csm) {
         vec2 nn = m.xy * 2. - 1.;
         #ifndef PHOTO
         if (vLayer == 0) {
-          // trenches dug and refilled, each a slightly different black
+          // trenches dug and refilled, each a slightly different black; not on a motorway (tools/swift.mjs)
+          float town = ${photo ? 'vTurn > .5 ? 0. : 1.' : '1.'};
           for (int i = 0; i < 2; i++) {
             vec2 k = vWP.xz / (i == 0 ? 17. : 11.) + float(i) * 3.7, g = floor(k); float h = h21(g + 11.), an = h * 40.;
             vec2 q = (fract(k) - .5 - (vec2(h21(g + 2.), h21(g + 5.)) - .5) * .4) * (i == 0 ? 17. : 11.);
             q = mat2(cos(an), -sin(an), sin(an), cos(an)) * q;
             vec2 e = abs(q) - vec2(.5 + 2.6 * h21(g + 7.), .35 + .5 * h);
-            float d = max(e.x, e.y) + (b.g - .5) * .12, on = step(h, .5);
+            float d = max(e.x, e.y) + (b.g - .5) * .12, on = step(h, .5) * town;
             diffuseColor.rgb *= 1. - on * .24 * smoothstep(.03, -.03, d);
             diffuseColor.rgb *= 1. - on * .4 * smoothstep(.05, .015, abs(d));
           }
@@ -984,7 +985,7 @@ export async function makeMaterials(csm) {
           diffuseColor.rgb *= 1. - .5 * tar; fRough = mix(fRough, .45, tar);
           // manhole covers
           vec2 mg = floor(vWP.xz / 13.), mc = (mg + .2 + .6 * vec2(h21(mg + 21.), h21(mg + 23.))) * 13., mq = vWP.xz - mc; float md = length(mq);
-          if (h21(mg + 29.) < .34 && md < .42) {
+          if (town > .5 && h21(mg + 29.) < .34 && md < .42) {
             float disc = smoothstep(.34, .33, md), ring = smoothstep(.03, .012, abs(md - .35));
             vec2 st2 = step(.5, fract(mq * 11.)); float knob = abs(st2.x - st2.y) * step(md, .28);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .08, .074) * (1. + .7 * knob), disc) * (1. - .7 * ring);
@@ -1100,13 +1101,13 @@ export async function makeMaterials(csm) {
         float x = (rL - .78) / .30, track = rOn * exp(-x * x), stone = texture(tSurfMat, vec3(p / ${GROUND_SIZE[0].toFixed(1)}, 0.), -.5).a;
         int k = int(vK + .5), old = k >> 2 & 3; bool arrow = (k & 64) > 0; // streets.js; 64 is ARROW in avenues.js, thicker paint: the point of one lies where the wheels run, and without it nobody knows which way it shows
         float wear = .20 + (arrow ? .22 : .34) * w2.r + (arrow ? .08 : .34) * track + .5 * (w1.b * .5 + w1.g * .5 - .3) + .6 * (stone - .5);
-        wear += old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;
+        wear += old == 3 ? -.24 : old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;
         diffuseColor.a = smoothstep(.62, .44, wear) * .94 * opacity;
         diffuseColor.rgb = ((k & 1) > 0 ? vec3(.70, .44, .05) : (k & 16) > 0 ? vec3(.055, .20, .10) : (k & 32) > 0 ? vec3(.05, .20, .50) : vec3(.60, .60, .58)) * (.80 + .28 * w1.g) * (1. - .22 * track) * (1. - .16 * smoothstep(.5, .75, w2.g)) * (1. - .4 * uWet);
         pRough = .62 + .2 * stone;` : `
         vec3 w1 = texture2D(tNoise, vWP.xz * .33).rgb, w2 = texture2D(tNoise, vWP.xz * .021).rgb;
         int k = int(vK + .5), old = k >> 2 & 3;
-        if (w1.b * .55 + w1.g * .6 < .36 + .22 * w2.r + (old == 1 || (k & 64) > 0 ? -.05 : old == 2 ? .08 : 0.)) discard;
+        if (w1.b * .55 + w1.g * .6 < .36 + .22 * w2.r + (old == 3 ? -.2 : old == 1 || (k & 64) > 0 ? -.05 : old == 2 ? .08 : 0.)) discard;
         diffuseColor.rgb = ((k & 1) > 0 ? vec3(.72, .47, .06) : (k & 16) > 0 ? vec3(.06, .21, .11) : (k & 32) > 0 ? vec3(.05, .21, .51) : vec3(.62, .62, .6)) * (.7 + .4 * w1.g) * (1. - .4 * uWet);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(pRough, .25, uWet);');
   });

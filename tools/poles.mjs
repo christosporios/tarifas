@@ -174,8 +174,11 @@ export function squares(list) {
   return out;
 }
 
+/** Around the terminal all cables are under the ground: x, z and how far from there, in metres. */
+const AIRPORT = [18450, 4400, 1100];
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const t0 = performance.now(), nav = everything(), all = rows(nav, standing(nav)), list = Int16Array.from(all.flatMap(packed)), ties = all.filter((r) => r.tie).length;
+  const t0 = performance.now(), nav = everything(), all = rows(nav, standing(nav)).filter(({ at }) => at.every(([x, z]) => hypot(x - AIRPORT[0], z - AIRPORT[1]) > AIRPORT[2])), list = Int16Array.from(all.flatMap(packed)), ties = all.filter((r) => r.tie).length;
   fs.writeFileSync(inCity('poles.bin'), Buffer.from(list.buffer));
   console.log(all.reduce((s, r) => s + (r.tie ? 0 : r.at.length), 0), 'poles in', all.length - ties, 'rows,', ties, 'ties;', round(list.byteLength / 1024), 'KB;', round((performance.now() - t0) / 1000), 's');
 }

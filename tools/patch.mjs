@@ -8,7 +8,7 @@ import { decksOf, DECK_WALL, lampsOf, onGround } from './decks.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
 
 const Q = 50, TO = SC / Q; // stored units per metre, and how many of clipper's go into one of them
-const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground'], [ASPHALT, WALK, , GRASS, , , , , GROUND] = LAYERS.keys();
+export const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground'], [ASPHALT, WALK, , GRASS, , , , , GROUND] = LAYERS.keys();
 const ROUND = 2.2; // metres: as far beside a street that has left the ground the kerbs of the others may be different ones
 const FLAT = 0.3; // metres up or down that whatever stands beside the street does not mind
 const FOOT = 25; // metres along the street from the foot of a ramp: nobody parks there
@@ -27,7 +27,7 @@ export function piecesOf(nav, lifted) {
 }
 
 const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
-function open(file) {
+export function open(file) {
   const buf = fs.readFileSync(file), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), n = new DataView(ab).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)));
   return { ...head, s: Object.fromEntries(Object.entries(head.s).map(([k, [t, off, len]]) => [k, new T[t](ab, 4 + n + off, len)])) };
 }
@@ -36,7 +36,7 @@ export function write(file, c) {
   const s = {}, parts = [];
   let off = 0;
   for (const [k, a] of Object.entries(c.s)) {
-    if (!a?.length) continue;
+    if (!a?.length || (k.endsWith('P') && c.s[`${k.slice(0, -1)}I`]?.length === 0)) continue; // corners without a face left would be half a layer
     s[k] = [a.BYTES_PER_ELEMENT === 4 ? 'u4' : a instanceof Uint16Array ? 'u2' : 'i2', off, a.length];
     const buf = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - (buf.length % 4)) % 4;
     parts.push(buf, Buffer.alloc(pad));
@@ -51,11 +51,11 @@ export function write(file, c) {
 
 const area = (r) => Math.abs(ClipperLib.Clipper.Area(r)) / SC / SC;
 /** Without what is thinner than twice d: seams, and slivers along a kerb. */
-const firm = (polys, d) => (polys.length ? offset(offset(polys, -d, CLOSED), d, CLOSED) : []);
-const within = (polys, x, z) => polys.reduce((n, r) => n + G.pointInRing(x, z, r.map((p) => [p.X, p.Y])), 0) % 2 === 1;
+export const firm = (polys, d) => (polys.length ? offset(offset(polys, -d, CLOSED), d, CLOSED) : []);
+export const within = (polys, x, z) => polys.reduce((n, r) => n + G.pointInRing(x, z, r.map((p) => [p.X, p.Y])), 0) % 2 === 1;
 
 /** Is x, z in one of these triangles, or on its edge? */
-function inTriangles(P, I, x, z) {
+export function inTriangles(P, I, x, z) {
   for (let k = 0; k < I.length; k += 3) {
     let more = 0, less = 0;
     for (let q = 0; q < 3; q++) { const a = I[k + q] * 2, b = I[k + ((q + 1) % 3)] * 2, turn = (P[b] - P[a]) * (z - P[a + 1]) - (P[b + 1] - P[a + 1]) * (x - P[a]); turn > 0 ? more++ : turn < 0 && less++; }
@@ -65,7 +65,8 @@ function inTriangles(P, I, x, z) {
 }
 
 /** One sort of ground, as triangles along the facets of the hills: more of them for what is there already. */
-function lay(c, l, polys, stay) {
+export function lay(c, l, polys, stay) {
+  const name = LAYERS[l] ?? l; // or one that only the worker knows, by its name
   const P = [...stay.P], I = [...stay.I], known = new Map();
   for (let v = 0; v < P.length; v += 2) known.set(P[v] * 65536 + P[v + 1], v / 2);
   const vert = (p) => { const x = Math.round(p[0] * Q), z = Math.round(p[1] * Q), k = x * 65536 + z; if (!known.has(k)) known.set(k, P.push(x, z) / 2 - 1); return known.get(k); };
@@ -79,8 +80,8 @@ function lay(c, l, polys, stay) {
       }
     }
   }
-  if (!I.length) return void (delete c.s[LAYERS[l] + 'P'], delete c.s[LAYERS[l] + 'I']);
-  (c.s[LAYERS[l] + 'P'] = Int16Array.from(P)), (c.s[LAYERS[l] + 'I'] = P.length / 2 > 65535 ? Uint32Array.from(I) : Uint16Array.from(I));
+  if (!I.length) return void (delete c.s[name + 'P'], delete c.s[name + 'I']);
+  (c.s[name + 'P'] = Int16Array.from(P)), (c.s[name + 'I'] = P.length / 2 > 65535 ? Uint32Array.from(I) : Uint16Array.from(I));
 }
 
 /** The asphalt of these streets, as chunk-worker.mjs has it. */
@@ -197,7 +198,7 @@ function cumOf(e) {
   return e.own;
 }
 /** A line cut where the facets of the ground meet, so that a kerb hugs it. In clipper's units. */
-function facets(a, b) {
+export function facets(a, b) {
   const ts = [0, 1], cell = G.CELL * SC;
   for (const f of [(p) => p[0], (p) => p[1], (p) => p[0] + p[1]]) { const u = f(a), v = f(b); for (let k = Math.floor(Math.min(u, v) / cell) + 1; k * cell < Math.max(u, v); k++) ts.push((k * cell - u) / (v - u)); }
   ts.sort((x, y) => x - y);

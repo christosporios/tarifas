@@ -367,6 +367,11 @@ export class Pilot {
     const stop = (d, reason) => { const w = d < 0.9 ? 0 : to(d - 0.8); if (w < want) (want = w), (why = reason); };
     if (this.wants || Math.abs(this.aside) > 2.5) want = Math.min(want, Math.abs(this.aside - this.wants) > 0.4 ? 1.6 : 3.5); // slowly round whoever stands there
     if (this.swing?.room < 0.1) want = Math.min(want, 1.7); // it touches something there, whatever it does: then gently
+    if (movers.some((m) => m.bar)) { // a barrier is nobody to go round: it stands at the one before it, until the bar goes up
+      const own = movers.find((m) => m.bar > 0);
+      if (own) stop(own.bar - NOSE, 'bar');
+      movers = movers.filter((m) => !m.bar);
+    }
     let run = -this.s;
     for (let n = this.i; n < legs.length && run < reach + 30; run += legs[n].len, n++) {
       const L = legs[n];

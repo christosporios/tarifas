@@ -182,7 +182,7 @@ export class Ambient {
               add(sky(vec3(dir.x * cos(m), sin(m), dir.y * cos(m))), a0, a1, dir);
             }
           }
-          o0 = vec4(L0 / 32., 1.); o1.rgb = Lx * 3. / 32.; o2 = vec4(Ly * 3. / 32., open / 16.); vec4 here = city(p); o3 = vec4(Lz * 3. / 32., here.a > 0. ? 1. : 1. - here.r); // how much of a street there is below this one
+          o0 = vec4(L0 / 32., 1.); o1.rgb = Lx * 3. / 32.; o2 = vec4(Ly * 3. / 32., open / 16.); vec4 here = city(p); o3 = vec4(Lz * 3. / 32., here.a > 0. ? 1. : here.r > 0. ? 1. - here.r : 1. + here.b); // how much of a street there is below this one
         }`,
     }));
     this.laid = new Quad(new THREE.ShaderMaterial({
@@ -338,7 +338,8 @@ void ambientAt(vec3 p, vec3 n){
   aX = mix(aRead(u, 1.).rgb, aRead(v, 1.).rgb, f) / c.a;
   vec4 z = mix(aRead(u, 3.), aRead(v, 3.), f) / c.a; aZ = z.rgb;
   // below the ground, where a street runs under another: no sky, but the lamps along its roof, day and night. At night the picture as a whole is darker, so there they count for more
-  aBore = (1. - z.a) * smoothstep(-.5, -1.2, h);
+  // and under a road on pillars (over 1, see raster() in chunk.worker.js), as before the terminal of an airport: up to there it is roofed as well
+  aBore = max(max(1. - z.a, 0.) * smoothstep(-.5, -1.2, h), clamp(z.a - 1., 0., 1.) * smoothstep(5.1, 4.7, h));
   if (aBore > 0.) {
     vec3 L = vec3(.30, .262, .205) * (1. + .8 * uLampOn); float sky = 1. - aBore;
     aL0 = mix(aL0, L, aBore); aX *= sky; aY = mix(aY, L * .5, aBore); aZ *= sky; aOpen = mix(aOpen, -.2, aBore);
