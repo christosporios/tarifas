@@ -50,6 +50,34 @@ export function kifisias(F, fine) {
   for (let k = 1; fine && k < 12; k++) { const u = -half + (2 * half * k) / 12; F.block([u, 0], [0.1, 1.9], [0.1, 1.9], floor(u) - 0.75, floor(u) - 0.45, 0xdfe1dc); }
   for (const u of [-21, 21]) F.block([u, 0], [1.4, 1.7], [1.4, 1.7], F.ground(u, 0) - 1, low - 0.1, CONCRETE), F.block([u, 0], [1.35, 1.65], [1.35, 1.65], low - 0.1, low + 3.2, 0x8fc4b2), F.block([u, 0], [1.5, 1.8], [1.5, 1.8], low + 3.2, low + 3.5, CONCRETE);
 }
+/** The footbridge of the port over Ακτή Καλλιμασιώτη, from the electric railway to the ships: ropes from one white mast hold the deck; a round balcony, a lift and two pairs of stairs on the quay, one flight and a lift at the station.
+    Where it runs is from OpenStreetMap (way 142266167 and its stairs), its shape by eye from Commons: Piraeus ISAP terminus from the port side.JPG, Piraeus port pedestrian bridge.jpg. */
+export function olp(F, fine) {
+  const half = 20.2, low = over(F, half), n = fine ? 10 : 6, floor = deck(F, half, n, 1.6, 0.4, low, 0.25, 0xd5d8d6, []), w = floor(-half), top = 22, foot = F.ground(-18.7, 0) - 0.5, RAIL = 0xc6cbcc;
+  const rail = (p, q, posts) => { F.rod([p[0], p[1], p[2] + 1.1], [q[0], q[1], q[2] + 1.1], 0.045, 0.045, 3, RAIL); if (fine) F.rod([p[0], p[1], p[2] + 0.55], [q[0], q[1], q[2] + 0.55], 0.025, 0.025, 3, RAIL); for (let k = 0; k <= posts; k++) { const m = [0, 1, 2].map((e) => p[e] + ((q[e] - p[e]) * k) / posts); F.rod(m, [m[0], m[1], m[2] + 1.1], 0.03, 0.03, 3, RAIL); } };
+  for (const v of [-1.55, 1.55]) for (let k = 0; k < n; k++) { const [a, b] = [k, k + 1].map((e) => -half + (2 * half * e) / n); if (a > -17) rail([a, v, floor(a)], [b, v, floor(b)], fine ? 2 : 1); }
+  // the round balcony on the quay
+  const R = 3.7, on = (t) => [-21 + R * Math.cos(t), R * Math.sin(t), w], sides = fine ? 14 : 8;
+  F.drum([-21, 0], [2.6, 2.6], [R, R], w - 0.5, w, sides, 0xd5d8d6, undefined);
+  for (const from of [0.62, 1.14]) for (let k = 0, m = fine ? 4 : 2; k < m; k++) { const t = (e) => Math.PI * (from + (0.24 * e) / m); rail(on(t(k)), on(t(k + 1)), 1); } // open where the lift is
+  // stairs and a moving one beside them, to the north and to the south
+  for (const [s, far] of [[-1, 16.3], [1, 21]]) for (const [u, moving] of [[-20.2, 0], [-17.2, 1]]) {
+    const end = far, b = 1.5, y = F.ground(u, s * end), wide = moving ? 0.75 : 1.05, col = moving ? 0x4d5357 : 0xbfc3c2, cut = (v, h) => [[u - wide, s * v, h - 0.4], [u + wide, s * v, h - 0.4], [u + wide, s * v, h], [u - wide, s * v, h]];
+    F.solid(cut(b, w), cut(end, y + 0.1), col, undefined, true);
+    if (fine && !moving) for (let k = 1; k < 11; k++) { const t = k / 11, v = b + (end - b) * t; F.block([u, s * v], [wide, 0.17], [wide, 0.17], w + (y - w) * t - 0.1, w + (y - w) * t + 0.1, 0xdadcd8); }
+    for (const e of [-wide, wide]) rail([u + e, s * b, w], [u + e, s * end, y], fine ? 4 : 2);
+  }
+  // the mast: thin at the foot, broad where the ropes begin, a point at the top
+  const cut = (y, a, b, u = 0) => [[a, b], [a, -b], [-a, -b], [-a, b]].map(([p, q]) => [-18.7 + u + p, q, y]);
+  for (const [p, q] of [[cut(foot, 0.4, 0.3), cut(w + 1, 0.55, 0.34)], [cut(w + 1, 0.55, 0.34), cut(16, 0.95, 0.38, -0.15)], [cut(16, 0.95, 0.38, -0.15), cut(top, 0.12, 0.12, 0.5)]]) F.solid(p, q, WHITE);
+  for (let k = 0; k < 6; k++) for (const v of [-1.5, 1.5]) { const u = -11 + k * 5; F.rod([-18.2, 0, 13.6 + k * 1.5], [u, v, floor(u)], 0.035, 0.035, 3, STEEL); }
+  for (const v of [-1.6, 1.6]) F.rod([-19.3, 0, 16.4], [-23.8, v, w], 0.09, 0.09, fine ? 5 : 3, WHITE);
+  // lifts of green glass, and what else carries the deck
+  const lift = (u, v, half) => { const y = F.ground(u, v); F.block([u, v], [half, half], [half, half], y - 0.6, w + 3.2, 0x6f9c98), F.block([u, v], [half + 0.1, half + 0.1], [half + 0.1, half + 0.1], w + 3.2, w + 3.4, STEEL); for (const a of [-1, 1]) for (const b of [-1, 1]) F.block([u + a * half, v + b * half], [0.08, 0.08], [0.08, 0.08], y - 0.6, w + 3.2, STEEL); };
+  lift(-23.6, 0, 1.1), lift(15.2, 2.9, 1.1);
+  for (const v of [-1, 1]) F.rod([18.6, v * 0.5, F.ground(18.6, 0) - 0.5], [18.6, v * 1.3, low], 0.2, 0.2, fine ? 6 : 4, WHITE);
+  stairs(F, [half, 0, floor(half) - 0.4], [31.2, 0, F.ground(31.2, 0) - 0.4], 1.5);
+}
 const GLOBE = 20.9, WIDE = 4.7;
 /** The old sign of Olympic Airways: a globe of white neon with the five rings and one more. */
 export function olympic(F, fine) {

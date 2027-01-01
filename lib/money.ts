@@ -44,6 +44,32 @@ export const spent = (used: Record<string, number>) => ({
   voice: ((used['used:voice-letters'] || 0) * VOICE) / 1e6 + ((used['said:letters'] || 0) / PACE / 3600) * EAR + ((used['used:air-ms'] || 0) / 3600e3) * AIR,
 });
 
+/** What the questions to Claude were for, and how many letters the voice service handled, over a period of days. `for` is already the Claude price in millionths of a dollar. `asked` and `letters` describe it and are not extra costs. `again` is a free replay from the cache. `since` is the first day these purpose rows were recorded. */
+export type Purpose = { since: string | null; claude: { what: string; cost_euros: number; asked: number }[]; voice: { what: string; letters: number }[] };
+export async function purposes(days: number): Promise<Purpose> {
+  const [all, first] = await Promise.all([
+    rows<{ what: string; kind: 'for' | 'asked' | 'letters'; n: number }>(sql`
+      select substr(key, 10) as what, 'for' as kind, sum(n)::float8 as n from usage where key like 'used:for:%' and day > ${today} - ${days}::int group by 1
+      union all select substr(key, 12), 'asked', sum(n)::float8 from usage where key like 'used:asked:%' and day > ${today} - ${days}::int group by 1
+      union all select substr(key, 14), 'letters', sum(n)::float8 from usage where key like 'used:letters:%' and day > ${today} - ${days}::int group by 1`),
+    rows<{ since: string | null }>(sql`select to_char(min(day), 'YYYY-MM-DD') as since from usage where key like 'used:for:%' or key like 'used:asked:%' or key like 'used:letters:%'`),
+  ]), claude = new Map<string, { what: string; cost_euros: number; asked: number }>(), voice = new Map<string, number>();
+  for (const { what, kind, n } of all) {
+    if (kind === 'letters') voice.set(what, (voice.get(what) || 0) + n);
+    else {
+      const p = claude.get(what) || { what, cost_euros: 0, asked: 0 };
+      if (kind === 'for') p.cost_euros += n / 1e6 / RATE;
+      else p.asked += n;
+      claude.set(what, p);
+    }
+  }
+  return {
+    since: first[0]?.since || null,
+    claude: [...claude.values()].sort((a, b) => b.cost_euros - a.cost_euros || b.asked - a.asked || a.what.localeCompare(b.what)),
+    voice: [...voice].map(([what, letters]) => ({ what, letters })).sort((a, b) => b.letters - a.letters || a.what.localeCompare(b.what)),
+  };
+}
+
 /** Over how many days, today included, the price of an answer is taken. */
 export const LATELY = 7;
 /** What one answer of a passenger costs, in euros: all that Claude and ElevenLabs took in the last days, at the prices above, by the answers of those days. The questions from the news and the wireless between drivers are in it as well: nobody counts them apart, and they are little. Null: nobody has been answered in those days. */

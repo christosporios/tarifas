@@ -109,6 +109,15 @@ export const LOOKS = {
       tash: 'short', comb: { thick: 0.014, front: 0.006, wide: 0.0048, n: 270 }, cuffs: 0.012, holds: 'beads', knees: 0.72, wears: ['belt'], reaches: true, smile: 0.3,
     },
   },
+  // Twenty-two degrees at home this morning. He has dressed for that.
+  kyprios: {
+    look: { top: C(0x8fc1d9), legs: C(0xb9a88a), hair: C(0x1c1410), skin: C(0xb97f58), size: 1.02, kind: [1.08, 0, 0, 0] },
+    who: {
+      shape: { woman: -1.0, oldMan: 0.15, heavy: 0.5, fat: 0.45, neckDouble: 0.25, round: 0.5, square: 0.3, noseWide: 0.35, noseLong: 0.15, noseBig: 0.4, cheeks: 0.55, cheekBones: 0.3, jaw: 0.35, chinWide: 0.35, eyesBig: 0.3, browsOut: 0.3, browsUp: 0.45, browsTilt: 0.2, mouthWide: 0.8, ears: 0.4, eyeBags: 0.3, eyeFold: 0.1, lips: 0.1 },
+      age: 0.32, woman: false, hair: 'under', recede: 0.2, bald: 0, beard: 0.55, trim: 0.5, wear: 'shirt', scarf: null, under: C(0x8fc1d9), eyes: [0.05, 0.026, 0.012], glasses: 'sun', perched: 0.86, frames: C(0x15151a), lenses: C(0x1d2a36), makeup: 0, lipstick: null, brows: 1.05, seed: 44.6,
+      comb: { thick: 0.012, front: 0.008, wide: 0.0048, n: 270 }, holds: 'halloumi', smile: 0.5, wide: 0.3,
+    },
+  },
   // It is still early.
   dionysis: {
     look: { top: C(0x642c1f), legs: C(0x2d3648), hair: C(0x3b2b20), skin: C(0xd09a78), size: 1.01, kind: [1.05, 0, 0, 19] },
@@ -139,7 +148,7 @@ const GRIPS = {
 /** Where the left arm of somebody beside the driver goes when it is to be seen by who looks ahead: arm as above, up: how far the elbow comes along, for the upper arm swings forward too. shows: towards the road. braces: against the dashboard. */
 const REACH = { shows: { arm: V(0.92, 0.42, -0.12), up: V(0.29, 0.17, -0.03) }, braces: { arm: V(0.95, 0.27, -0.10), up: V(0.29, 0.17, -0.02) } };
 /** What else is held in one of these ways. */
-const LIKE = { mic: 'glass', cv: 'sheet', folder: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
+const LIKE = { mic: 'glass', cv: 'sheet', folder: 'sheet', halloumi: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
 const turnOf = (q) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), s = Math.sin(a / 2) || 1, k = (q.w < 0 ? -1 : 1) * (a / s); return V(q.x * k, q.y * k, q.z * k); };
 
 /** Closes the hand and turns it, as it lies in the lap, so that it is right once the arm is up. first: the first point of the hands. Gives back how to build into it, and how the arm moves. */

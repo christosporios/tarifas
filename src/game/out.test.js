@@ -5,7 +5,7 @@ import { test } from 'node:test';
 globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { Fares } = await import('./fares.js'), { ENOUGH, STOP } = await import('./bumps.js'), { HALT, MAYBE, PUTOUT, doubts, sends } = await import('./out.js'), { PARTING, PAYING } = await import('./tales.js'), { Tape } = await import('./tape.js'), { Refusal } = await import('./refuse.js'), { Answers } = await import('./answers.js'), { yesNo } = await import('./workshop.js'), { Talk } = await import('./talk.js');
+const { Fares } = await import('./fares.js'), { ENOUGH, STOP } = await import('./bumps.js'), { HALT, MAYBE, PUTOUT, doubts, sends } = await import('./out.js'), { PARTING, PAYING } = await import('./tales.js'), { Tape } = await import('./tape.js'), { Refusal } = await import('./refuse.js'), { Answers } = await import('./answers.js'), { yesNo } = await import('./workshop.js'), { Talk } = await import('./talk.js'), { bought } = await import('./bought.js');
 
 test('a plain order to get out is understood, a story with the same words is not', () => {
   for (const t of ['Κατέβα!', 'Κατέβα κάτω.', 'Κατεβείτε, παρακαλώ.', 'Άντε, κατέβα τώρα.', 'Εδώ κατεβαίνετε.', 'Βγες έξω!', 'Έξω!', 'Έξω από το ταξί μου.', 'Κατέβα σου λέω!', 'Θέλω να κατέβεις.', 'Get out!', 'Please get out of my cab.', 'Out!', 'This is your stop.']) assert.ok(sends(t) && MAYBE.test(t.replace('Out!', 'get out')), t);
@@ -36,7 +36,7 @@ function ride({ x = 0, radius = 34, more, turns = 0, talk = 'idle', verdict = Pr
   const f = Object.create(Fares.prototype);
   Object.assign(f, {
     t: 100, state: 'ride', stopFor: 0, hush: 0, queue: [], stars: [], money: 10, done: 5, good: 0, shift: 0, empty: 0, signFor: 0, asking: null, hail: [], known: [['στο Σύνταγμα', 'Syntagma', 0, 0]], stuck: () => stuck,
-    detour: { update: none }, tape: new Tape(), refusal: { update: none, end: none, settle: none }, workshop: { update: none, waits: none, arrive: none, end: none }, treat: { update: none }, admire: { update: none }, sugar: { update: none }, smell: { update: none, board: none }, guide: none, save: none, converse(dt) { this.hush -= dt; },
+    detour: { update: none }, tape: new Tape(), refusal: { update: none, end: none, settle: none }, workshop: { update: none, waits: none, arrive: none, end: none }, treat: { update: none }, pita: { update: none, board: none, end: none }, admire: { update: none }, sugar: { update: none }, smell: { update: none, board: none }, guide: none, save: none, converse(dt) { this.hush -= dt; },
     say(...l) { said.push(l[0]); this.hush = 1; },
     g: {
       car, people, touch: false, nav: { nearest: () => null, under: () => null, offRoad: () => false }, map: { ride: none }, clock: { hour: 12 }, weather: { rain: 0 }, cabin: { drawMeter: none }, sound: { meter: none, cash: none, door: none, hushNow: none, say: none, left: 0 },
@@ -275,6 +275,20 @@ test('a ride on the road brings a quarter of the fare more, whatever they have r
   }
   assert.deepEqual(papers.map((p) => p.proper / (Math.round(p.fare * 2.5) / 10)), [1, 1, 0]);
   assert.ok(papers[1].bumps >= papers[1].tip * 0.99);
+});
+test('the luck of a vasilopita lasts for so many paid rides and changes nothing of what they bring', async () => {
+  const real = Math.random, papers = [];
+  try {
+    Math.random = () => 0.5;
+    for (const charm of [0, 2]) {
+      bought.luck(charm);
+      const r = ride({ x: 700 });
+      Object.assign(r.f.ride, { first: true, moan: 1e3, km: 0, most: 0 }), (r.f.g.hud.receipt = (p) => p && papers.push([p.fare, p.tip, r.f.money]));
+      (r.car.x = 10), await r.go(5, { until: r.left });
+      assert.equal(bought.charm, Math.max(0, charm - 1));
+    }
+  } finally { (Math.random = real), bought.luck(0); }
+  assert.ok(papers.length === 2 && papers[0][1] > 0), assert.deepEqual(papers[0], papers[1]);
 });
 test('after one crash too many they get out where the cab stands, pay nothing and leave one star', async () => {
   const r = ride({ x: 700 });

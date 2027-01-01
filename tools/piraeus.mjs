@@ -2,6 +2,7 @@
 // The outlines are the map's. Colours, storeys and openings are from the photographs of Wikimedia Commons named beside each; heights were estimated on them against doors, people and cars.
 // Walls are named by their number in the outline: the one from corner k to the next. The table at the end says how many corners each outline had then: when that changes, look at the building again.
 // This file and more.mjs need each other: only more.mjs may be imported first.
+import { BANDSTAND, FLAGS, GLOBES, LANTERNS, MARBLE_BEDS, RAILINGS, STATUE, STONE_BEDS } from '../src/cities/athens/korai.js';
 import { ARCHES, GLASS, LOUVRE, MARBLE, PUNCHED, ROUGH, SLABS, SLOTS, WHITE, circle, grow, range, rect } from './site.mjs';
 import { balcony, crown, gable } from './centre.mjs';
 import { dome, hoop, light, mid } from './more.mjs';
@@ -295,14 +296,194 @@ function nat(S, [b]) {
   E.columns(range(E.L * 0.12, E.L * 0.88, 12), 0.2, 0.42, 8.4, 18.2, trim, 10), F.columns(range(0.8, F.L - 0.8, 6), 0.2, 0.46, 8.4, 18.2, trim, 10);
   gable(F, -0.5, F.L + 0.5, -6, 0.6, 22, 2.8, trim), F.sign('ΜΕΓΑΡΟΝ', F.L / 2, 0.75, 21.3, 0.55, 0x6b6250, { serif: true }), F.sign('ΝΑΥΤΙΚΟΥ ΑΠΟΜΑΧΙΚΟΥ ΤΑΜΕΙΟΥ', F.L / 2, 0.75, 20.4, 0.6, 0x6b6250, { serif: true });
 }
-/** The offices over the terminus of the Ηλεκτρικός, 1928. Commons: Piraeus ISAP terminus from the port side.JPG, Piraeus metro station (outside view), Athens.jpg, Piraeus ISAP terminus entrance.JPG */
+/** The offices over the terminus of the Ηλεκτρικός, 1928: the corner towards the port is round, with a balcony of iron. The map has a slanting wall for it, so the curve is drawn here.
+    Commons: Piraeus ISAP terminus from the port side.JPG, Piraeus metro station (outside view), Athens.jpg, Piraeus ISAP terminus entrance.JPG, Pireas, Greece - panoramio (10).jpg, Station de métro du Pirée, septembre 2025.jpg */
 function terminus(S, [b]) {
-  const R = b.rings[0], F = wall(S, R, 0), P = wall(S, R, 13), col = 0xefe09a, trim = 0xa9bacb, ys = [0, 5.6, 9.2, 12.8, 16.4, 20.2];
-  house(S, R, { ys, on: { 0: 4, 16: 7, 15: 5, 13: 5, 11: 4, 9: 3, 7: 2, 6: 4 }, col, trim, w: 1.4, shut: 0x39424a, stone: 1, stony: 0xe8d98f, quoins: false, top: 'plain', eave: 0.8, balconies: [[16, 1, 0, 1], [15, 1, 1, 3]] });
-  // the hall: three great arches
-  F.box(1.2, F.L - 1.2, 0, 0.2, 0, 7.4, 0xeccf6c), F.box(0.9, F.L - 0.9, 0, 0.4, 7.4, 7.9, WHITE);
+  const c = [-8101.9, 3059.2], r = 8.6, on = (deg, q = r) => [c[0] + Math.cos((deg * Math.PI) / 180) * q, c[1] + Math.sin((deg * Math.PI) / 180) * q], sector = (q0, q1, d0, d1) => [...range(d0, d1, 13).map((d) => on(d, q1)), ...range(d1, d0, 13).map((d) => on(d, q0))];
+  const R = [...b.rings[0].slice(0, 16), ...range(90, 180, 11).map((d) => on(d))], col = 0xece5c8, blue = 0xb3c3d3, pale = 0xe6eaec, ys = [0, 5.6, 9.2, 12.8, 16.4, 20.2], h = 20.2;
+  S.flood = 0.5, S.prism(R, 0, h, col, { roof: ROOF }), S.prism(grow(R, 0.05), 2, 16.1, col, { pat: [SLABS, 2.4, 0.6], from: 2 }), S.prism(grow(R, 0.14), 0, 2, 0x7e92ab);
+  S.prism(grow(R, 0.22), 5.35, 5.75, blue), S.prism(grow(R, 0.12), 9, 9.2, blue), S.prism(grow(R, 0.14), 16.05, 16.75, blue), S.prism(grow(R, 0.3), 16.75, 16.9, pale);
+  S.prism(grow(R, 0.4), h - 0.95, h - 0.5, pale, { pat: [SLOTS, 0.55, 0.45], from: h - 0.95, lit: 0 }), S.prism(grow(R, 0.8), h - 0.5, h, pale, { roof: ROOF }), S.prism(grow(R, 0.05), h, h + 1, pale, { holes: [grow(R, -0.45)] });
+  S.block([...range(90, 180, 11).map((d) => on(d)), b.rings[0][0]], false); // the curve stands out from the wall of the map
+  /** The windows of all storeys over one another: dark, with a cross of iron; two narrow ones side by side under the roof. */
+  const row = (F, u, w, { v = 0.05, first = 0, round } = {}) => {
+    for (let f = first; f < 4; f++) {
+      const y0 = f ? ys[f] + 0.75 : 2.1, y1 = ys[f + 1] - (f ? 0.75 : 1), arch = round && f === 1;
+      if (!arch) F.box(u - w / 2 - 0.2, u + w / 2 + 0.2, v - 0.1, v + 0.16, y0 - 0.16, y0, pale);
+      light(F, u, w, y0, y1, { v, frame: arch ? pale : 0xdcd4b4, flat: !arch, rim: 0.12, bars: [w / 2, (y1 - y0) / 2], lit: 0.3 });
+    }
+    for (const d of [-0.42, 0.42]) light(F, u + d, 0.6, 17.3, 19, { v, frame: null, flat: true, bars: [0.6, 0.85], lit: 0.3 });
+  };
+  for (const [k, many] of [[26, 5], [15, 5], [11, 4], [9, 3], [7, 2], [6, 4], [0, 4]]) { const F = wall(S, R, k); for (let i = 0; i < many; i++) row(F, (F.L * (i + 0.5)) / many, 1.4, { first: k ? 0 : 2 }); }
+  for (const deg of [105, 135, 165]) {
+    const t = on(deg + 90, 1), p = on(deg), F = S.face([p[0] - (t[0] - c[0]), p[1] - (t[1] - c[1])], [p[0] + t[0] - c[0], p[1] + t[1] - c[1]], c);
+    row(F, F.L / 2, 1.5, { v: 0.06, round: true });
+  }
+  S.prism(sector(r - 0.2, r + 1.1, 88, 182), 5.7, 5.95, pale), S.prism(sector(r + 0.98, r + 1.04, 88, 182), 5.95, 6.95, 0xb4babd, { pat: [SLOTS, 0.17, 1], from: 5.95, lit: 0 });
+  // the parapet has a block at each end of the curve and of the longer walls
+  for (const [F, u] of [[wall(S, R, 15), 0.6], [wall(S, R, 15), wall(S, R, 15).L - 0.7], [wall(S, R, 26), 0.7], [wall(S, R, 26), wall(S, R, 26).L - 0.6], [wall(S, R, 0), wall(S, R, 0).L - 0.6], [wall(S, R, 11), 0.6], [wall(S, R, 6), 0.6]]) F.box(u - 0.6, u + 0.6, -0.6, 0.2, h, h + 1.5, pale);
+  // the hall towards the port: three great arches
+  const F = wall(S, R, 0), P = wall(S, R, 13);
+  F.box(1.2, F.L - 1.2, 0, 0.2, 0, 7.4, 0xe9dcae), F.box(0.9, F.L - 0.9, 0, 0.4, 7.4, 7.9, WHITE);
   for (const u of [0.24, 0.5, 0.76]) light(F, F.L * u, 3, 0.2, 5.8, { v: 0.2, frame: WHITE, rim: 0.3, lit: 0.9, bars: [0.75, 1.2] });
-  P.columns(range(P.L * 0.12, P.L * 0.88, 6), 0.1, 0.3, 9.2, 16.2, WHITE, 8);
+  // the middle of the long front: pilasters, columns between them, and the doors under a roof of glass
+  for (const u of [0.9, 4.1, P.L - 4.1, P.L - 0.9]) P.box(u - 0.55, u + 0.55, 0, 0.35, 6, 16, pale), P.box(u - 0.6, u + 0.6, -0.6, 0.3, h, h + 1.5, pale);
+  P.columns(range(6.4, P.L - 6.4, 4), 0.15, 0.32, 9.2, 16, WHITE, 8);
+  for (const i of range(5.4, P.L - 5.4, 3)) row(P, i, 1.3, { first: 1 });
+  for (const u of [2.5, P.L - 2.5]) row(P, u, 1.2, { first: 1 });
+  for (const u of range(P.L / 2 - 4.3, P.L / 2 + 4.3, 3)) light(P, u, 2.5, 0.3, 4.4, { v: 0.12, frame: pale, rim: 0.25, lit: 0.9, bars: [0.62, 1.2] });
+  P.box(1, P.L - 1, 0, 1.25, 5, 5.12, 0x8fa9b5), P.box(1, P.L - 1, 1.17, 1.25, 4.8, 5.2, IRON);
+}
+/** The hall of the trains behind it: ribs of iron under a roof that is glass in the middle, open to the east under a great window, and two lower sheds along its side. How high it is was estimated on the trains.
+    Commons: Athens Metro Piraeus station, Line 1.jpg, Piraeus, Metro station - panoramio.jpg, Pireas, Greece - panoramio (17).jpg, Piraeus metro station - 20251010 - 10.jpg; for the sheds 20080517-Piraeus-B032.jpg */
+function trainHall(S, [b, ...sheds]) {
+  const R = b.rings[0], N = S.face(R[1], R[2], mid(R)), E = S.face(R[2], R[3], mid(R)), L = N.L, W = E.L, col = 0xe6d9ae, GREY = 0x8b979c, STEEL = 0x34404a, RED = 0xb5432c;
+  // half of the roof from the eaves to the ridge, [in from the wall, up], the same on the other side
+  const half = [[0, 7.2], [0.9, 8.9], [2.6, 10.1], [4.6, 10.9], [W / 2, 12.6]], line = [...half, ...half.slice(0, -1).reverse().map(([v, y]) => [W - v, y])];
+  const at = (u, v, y) => { const p = N.at(u, -v); return [p[0], y, p[1]]; }, arch = (u0, u1, thick, up, paint) => line.slice(1).forEach(([v1, y1], k) => { const [v0, y0] = line[k]; S.skin([u0, u1].map((u) => [at(u, v0, y0 + up), at(u, v1, y1 + up), at(u, v1, y1 + up - thick), at(u, v0, y0 + up - thick)]), ...paint(k)); });
+  S.flood = 0.4;
+  arch(0, L, 0.14, 0, (k) => (k === 3 || k === 4 ? [0x8fa6b0, { pat: [GLASS, 1.2], windows: [0, 2], lit: 0.5 }] : [GREY]));
+  for (let u = 0; u < L; u += L / 14) arch(u, u + 0.3, 0.3, 0.12, () => [0x6d797f]);
+  for (const u of [L - 0.5, L - 9.4, L - 18.2]) arch(u, u + 0.45, 0.75, -0.14, () => [STEEL]);
+  // the long walls: arches between pilasters on a base of blue grey
+  const long = (F, from) => {
+    const n = Math.round((F.L - from) / 6.1), p = (F.L - from) / n;
+    F.box(0, F.L, -0.4, 0, 0, 7.3, col), F.box(0, F.L, -0.4, 0.08, 0, 1.5, 0x8d9cae), F.box(0, F.L, -0.4, 0.25, 7, 7.35, 0xd8c78c);
+    for (let i = 0; i < n; i++) F.box(from + p * i - 0.35, from + p * i + 0.35, 0, 0.18, 0, 7, col), light(F, from + p * (i + 0.5), 3.8, 1.7, 6, { v: 0.02, frame: 0xf0e2ae, rim: 0.22, lit: 0.6, bars: [0.63, 1.4] });
+  };
+  const O = S.face(R[0], R[3], mid(R)); long(O, 58), N.box(0, L, -0.4, 0, 0, 7.3, col);
+  // the west end is a gable against the offices; the east end is a window over the trains, between two piers
+  S.skin([0, 0.3].map((u) => [...line.map(([v, y]) => at(u, v, y - 0.05)), at(u, W, 0.5), at(u, 0, 0.5)]), col);
+  S.skin([L - 0.75, L - 0.65].map((u) => [at(u, 0.4, 5.9), ...line.map(([v, y]) => at(u, v, y - 0.1)), at(u, W - 0.4, 5.9)]), 0x9fb3b9);
+  const top = (v) => { const k = line.findIndex(([x], i) => i && v <= x), [a, ya] = line[k - 1], [z, yz] = line[k]; return ya + ((yz - ya) * (v - a)) / (z - a) - 0.2; };
+  for (const v of range(1, W - 1, 15)) E.box(v - 0.05, v + 0.05, -0.64, -0.52, 5.9, top(v), STEEL);
+  for (const [y, v] of [[7.4, 0.4], [8.9, 1.4], [10.4, 3.8]]) E.box(v, W - v, -0.64, -0.52, y, y + 0.09, STEEL);
+  E.box(0, W, -0.9, -0.4, 5.55, 5.95, STEEL);
+  for (const v of [0.6, W - 0.6]) E.box(v - 0.6, v + 0.6, -1.2, 0, 0, 7.3, col), E.box(v - 0.66, v + 0.66, -1.26, 0.06, 0, 1.5, 0x8d9cae);
+  // platforms, and a train on each track
+  const lie = (u0, u1, v0, v1) => [N.at(u0, -v0), N.at(u1, -v0), N.at(u1, -v1), N.at(u0, -v1)];
+  S.prism(lie(0.4, L - 1.5, 0.4, W - 0.4), 0, 0.12, 0x55524d), S.prism(lie(0.4, L - 1.5, W / 2 - 4.6, W / 2 + 4.6), 0, 1.1, 0xb9c4cb);
+  for (const [v0, v1] of [[0.4, 1.7], [W - 1.7, W - 0.4]]) S.prism(lie(0.4, L - 1.5, v0, v1), 0, 1.1, 0xb9c4cb);
+  for (const [v, end] of [[3.25, L - 7], [W - 3.25, L - 24]]) for (let k = 0; k < 5; k++) {
+    const u1 = end - k * 17.2, u0 = u1 - 16.8;
+    if (u0 < 1) break;
+    S.prism(lie(u0, u1, v - 1.35, v + 1.35), 0.5, 3.9, RED), S.prism(lie(u0 + 0.1, u1 - 0.1, v - 1.4, v + 1.4), 2, 3.05, 0x23282d, { pat: [GLASS, 1.6, 1.05], from: 2, lit: 0.8 }), S.prism(lie(u0 + 0.2, u1 - 0.2, v - 1.1, v + 1.1), 3.9, 4.15, 0xb9bdbd);
+    if (!k) S.prism(lie(u1, u1 + 0.06, v - 1.1, v + 1.1), 1.9, 3.3, 0x1c2227), S.prism(lie(u1, u1 + 0.08, v - 1, v + 1), 0.9, 1.25, 0xd9d6cd);
+  }
+  // the sheds: white walls and a low gable, with gates for the trains to the east
+  for (const s of sheds) {
+    const r = s.rings[0], q = rect(r), G = S.face(q[1], q[2], mid(q)).at(0, 0)[0] > mid(q)[0] ? S.face(q[1], q[2], mid(q)) : S.face(q[3], q[0], mid(q)), dir = G.along();
+    S.prism(r, 0, 4.9, 0xdedacd, { pat: [PUNCHED, 5.2, 4.9], lit: 0.2 }), S.prism(r, 4.85, 6.7, 0xdedacd, { shape: 1, rh: 1.8, dir, roof: 0xa9a79f });
+    for (const u of [0.28, 0.72]) G.box(G.L * u - 1.8, G.L * u + 1.8, -0.2, 0.06, 0, 4.3, 0x24282b);
+  }
+}
+/** Jumbo at Αγίου Διονυσίου and Ασκληπιού: an old factory of four storeys, ochre plaster, a wall of glass over the way in, the signs in the colours of the shop.
+    Drawn by eye. Commons: A@a pireas greece - panoramio (1).jpg (the letters on the roof); Mapillary 462686498357074 and the pictures after it (October 2018). The sides to Ασκληπιού and Κάστορος are a guess: the same windows. */
+function jumbo(S, [b]) {
+  const R = b.rings[0], h = 16.8, col = 0xd3c8a2, FRAME = 0x4b4a45, PANE = 0x46545e, HUES = [0x2f7fd0, 0x3f9e3a, 0xd9368b, 0xe2452b, 0x7a3fa0], F = S.face(R[1], R[3], mid(R)), m = F.L / 2;
+  S.flood = 0.4, S.prism(R, 0, h, col, { roof: ROOF }), S.prism(grow(R, 0.08), 0, 1.5, 0x9b9d9a), S.prism(grow(R, 0.05), h, h + 0.8, col, { holes: [grow(R, -0.35)] }), S.prism(grow(R, 0.14), h + 0.7, h + 0.85, 0xb3a989, { holes: [grow(R, -0.4)] }), S.prism(grow(R, 0.32), 9, 9.3, 0xa79870);
+  const front = (E, us) => us.forEach((u) => {
+    for (const [w, y0, y1, d] of [[2.9, 1.9, 4.7, 4], [2.9, 5.7, 8.5, 4], [1.5, 10.1, 12.3, 2], [1.5, 13.7, 15.6, 2]]) E.box(u - w / 2 - 0.1, u + w / 2 + 0.1, -0.1, 0.05, y0 - 0.1, y1 + 0.1, FRAME), E.box(u - w / 2, u + w / 2, -0.1, 0.09, y0, y1, PANE, { pat: [GLASS, w / d, (y1 - y0) / 3], from: y0, lit: 0.6 }), E.box(u - w / 2 - 0.2, u + w / 2 + 0.2, -0.1, 0.2, y0 - 0.22, y0 - 0.1, 0xb3a989);
+  });
+  const sides = range(3.1, m - 8.1, 6), all = [...sides, ...sides.map((u) => F.L - u)], [E, K] = [wall(S, R, 0), wall(S, R, 4)];
+  front(F, all), front(E, range(3.2, E.L - 3.2, 12)), front(K, range(3.2, K.L - 3.2, 13));
+  // the way in: five steps up into a dark hall, and over it panes in an iron frame up past the roof
+  F.box(m - 5.2, m + 5.2, -0.1, 0.1, 0, 5.4, 0x15181a), F.box(m - 3.4, m + 3.4, 0, 0.14, 0.8, 3.7, 0x20262a, { pat: [GLASS, 1.7, 2.9], from: 0.8, lit: 1 }), F.steps(m - 3.6, m + 3.6, 0.1, 5, 0x9a9890, 0.16, 0.22);
+  for (const u of [m - 5.35, m + 5.35]) F.box(u - 0.15, u + 0.15, -0.1, 0.3, 0, 5.5, col);
+  F.box(m - 5.2, m + 5.2, -0.6, 0.5, 5.4, 18.6, FRAME), F.box(m - 4.95, m + 4.95, 0, 0.56, 5.75, 18.3, 0x5b7282, { pat: [GLASS, 1.24, 1.26], from: 5.75, lit: 0.7 });
+  for (const u of [m - 5.9, m + 5.9]) F.box(u - 0.08, u + 0.08, 0, 0.18, 0, h, 0x4a352f);
+  // boards that stand out from the wall, with the name from top to bottom on both sides
+  for (const u of [2.2, m - 7, m + 7, F.L - 2.2]) {
+    F.box(u - 0.14, u + 0.14, 0.15, 1.25, 5.2, 10.6, 0xf3f1ec, { flood: 0.7 });
+    for (const s of [-1, 1]) { const B = S.face(F.at(u + s * 0.14, 0.15), F.at(u + s * 0.14, 1.25), F.at(u, 0.7)); [...'JUMBO'].forEach((c, k) => B.sign(c, 0.55, 0, 9.95 - k * 1.02, 0.85, HUES[k], { glow: 0.5 })); }
+  }
+  // the letters on the roof, at the corner towards the port
+  [...'JUMBO'].forEach((c, k) => { const u = F.L - 2.4 - k * 2.7; F.sign(c, u, -0.3, h + 2.2, 2.6, HUES[k], { glow: 0.8 }), F.box(u - 0.06, u + 0.06, -0.55, -0.45, h, h + 3.2, FRAME); });
+  F.box(F.L - 14.6, F.L - 1, -0.55, -0.45, h + 1.1, h + 1.2, FRAME);
+  // lamps in the old manner between the windows
+  for (const u of all.slice(1).filter((u, k) => k !== sides.length - 1).map((u) => u + (u < m ? -1 : 1) * 2.05)) F.box(u - 0.04, u + 0.04, 0, 0.75, 5.05, 5.13, IRON), S.prism(circle(...F.at(u, 0.75), 0.2, 6), 5.13, 5.6, 0xe9e2c8, { flood: 0.9 }), S.prism(circle(...F.at(u, 0.75), 0.27, 6), 5.6, 5.9, IRON, { shape: 6, rh: 0.25 }), F.box(u - 0.03, u + 0.03, 0, 0.06, 4.5, 5.1, IRON);
+  for (const [x, z, a, d] of [[-8030, 2850, 6, 4], [-8055, 2846, 4, 5]]) S.prism([[x - a, z - d], [x + a, z - d], [x + a, z + d], [x - a, z + d]], h, h + 2.6, 0xc9bd9c, { roof: ROOF });
+}
+/** The old station of the railway to the Peloponnese, now of the Προαστιακός: a cream hall with five arched windows under a clock, between two low wings.
+    Commons: 20090713-Piraeus Railway Station.jpg. The wing to the north and the side of the platforms are in no photograph: they repeat what is. */
+function railway(S, [b]) {
+  const col = 0xf4f0e3, pale = 0xfaf7ee, base = 0x8d949b, c = mid(b.rings[0]), h = 9.4, box4 = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], hall = box4(-8111.4, -8098, 2921.1, 2936), W = S.face([-8111.4, 2921.1], [-8111.4, 2936], c), m = W.L / 2;
+  S.flood = 0.55;
+  /** A window of small white panes, or a door of them. */
+  const grid = (F, u, w, y0, y1, n = 0.32) => (F.box(u - w / 2 - 0.12, u + w / 2 + 0.12, -0.1, 0.05, y0 - 0.12, y1 + 0.12, pale), F.box(u - w / 2, u + w / 2, -0.1, 0.09, y0, y1, 0x59656c, { pat: [GLASS, n, n], from: y0, lit: 0.5 }));
+  // the wings: a higher block at the end of each
+  for (const [z0, z1, e0, e1] of [[2911.3, 2921.1, 2911.3, 2915.6], [2936, 2948.2, 2941.8, 2948.2]]) {
+    const low = box4(-8110.4, -8099.5, z0, z1), end = box4(-8110.5, -8099.4, e0, e1);
+    S.prism(low, 0, 5.4, col, { roof: ROOF }), S.prism(end, 0, 6.5, col, { roof: ROOF }), S.prism(grow(low, 0.05), 0, 0.55, base), S.prism(grow(end, 0.05), 0, 0.55, base), S.prism(grow(end, 0.12), 6.35, 6.55, pale, { roof: ROOF });
+    const F = S.face([-8110.5, z0], [-8110.5, z1], c), B = S.face([-8099.4, z0], [-8099.4, z1], c), mid0 = (e0 + e1) / 2 - z0, o = e0 === z0 ? e1 - z0 : 0, l = e0 === z0 ? z1 - z0 : e0 - z0;
+    F.box(o, l, 0, 0.55, 4.5, 4.7, pale), grid(F, mid0, 1.35, 1.7, 5), F.box((o + l) / 2 - 0.6, (o + l) / 2 + 0.6, -0.1, 0.05, 0.3, 2.6, 0x4e4a45), grid(B, mid0, 1.35, 1.7, 4.4), grid(B, (o + l) / 2, 1.4, 0.3, 3);
+  }
+  for (const [p, q] of [[[-8110.5, 2948.2], [-8099.4, 2948.2]], [[-8110.5, 2911.3], [-8099.4, 2911.3]]]) { const F = S.face(p, q, c); for (const u of [3, F.L - 3]) F.box(u - 0.95, u + 0.95, -0.1, 0.1, 1.5, 4.3, pale), light(F, u, 1.4, 1.8, 4, { v: 0.06, frame: null, flat: true, bars: [0.7, 1.1] }); }
+  // the hall, its tiled roof low behind the cornice
+  S.prism(hall, 0, h, col, { roof: ROOF }), S.prism(grow(hall, 0.05), 0, 0.55, base), S.prism(grow(hall, 0.35), h - 0.2, h + 0.15, pale, { roof: ROOF }), S.prism(grow(hall, -0.9), h, h + 1.3, TILE, { shape: 2, rh: 1.25 });
+  for (const k of [-2, -1, 0, 1, 2]) { const u = m + k * 1.75; light(W, u, 0.95, 4.9, 7.1, { v: 0.02, frame: pale, rim: 0.16, glass: 0x7f8b90, bars: [0.95, 0.55], lit: 0.5 }), W.box(u - 0.5, u + 0.5, 0, 0.05, 3.3, 4.75, pale); }
+  for (const k of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) W.box(m + k * 1.75 - 0.09, m + k * 1.75 + 0.09, 0, 0.12, 3.2, 7.2, pale);
+  for (const y of [8, 8.18, 8.36]) W.box(0.8, m - 1.5, 0, 0.04, y, y + 0.05, 0xb3aa92), W.box(m + 1.5, W.L - 0.8, 0, 0.04, y, y + 0.05, 0xb3aa92);
+  const disc = (q, v0, v1, paint) => S.skin([v0, v1].map((v) => Array.from({ length: 16 }, (_, k) => { const [x, z] = W.at(m + Math.cos((k / 8) * Math.PI) * q, v); return [x, 8.42 + Math.sin((k / 8) * Math.PI) * q, z]; })), paint);
+  disc(0.62, 0, 0.1, 0x4a4a46), disc(0.52, 0.02, 0.14, 0xfaf7ee), W.box(m - 0.03, m + 0.03, 0.14, 0.17, 8.4, 8.8, 0x26272a), W.box(m, m + 0.28, 0.14, 0.17, 8.39, 8.45, 0x26272a);
+  W.sign('ΣΙΔΗΡΟΔΡΟΜΙΚΟΣ ΣΤΑΘΜΟΣ ΠΕΙΡΑΙΩΣ', m, 0.03, 7.62, 0.34, 0x55534c);
+  // three doors under a thin roof, a window on both sides
+  W.box(m - 3.9, m + 3.9, 0, 1.7, 2.95, 3.12, pale), W.box(m - 4.1, m + 4.1, 0, 1.1, 0, 0.16, 0xcfcabb);
+  for (const u of [m - 1.9, m, m + 1.9]) grid(W, u, 1.05, 0.25, 2.65, 0.26);
+  for (const u of [1.7, W.L - 1.7]) grid(W, u, 1.3, 0.95, 2.3), W.box(u - 0.95, u + 0.95, 0, 0.3, 2.85, 3, pale);
+  for (const x of [[-8111.4, -8098, 2936], [-8111.4, -8098, 2921.1]]) { const F = S.face([x[0], x[2]], [x[1], x[2]], c); for (const u of [3.4, 9]) light(F, u, 1.1, 6.6, 8.2, { v: 0.02, frame: pale, flat: true, bars: [0.55, 0.8] }); }
+}
+/** Its platforms: three of them under roofs of grey sheet on dark red iron, a hall of the same iron without a roof before them, a low grey building along the first, two trains.
+    Commons: Piraeus Railway Station 01.jpg to 04.jpg, 20070606-Piraeus-Desiro GTW.jpg, OSE Baureihe 660.jpg. Where the platforms and the tracks are is from OpenStreetMap (ways 203723566, 1329712178 to 1329712181 and 610019103). */
+function platforms(S, [b]) {
+  const RED = 0x57191c, SHEET = 0xb4b8b6, UNDER = 0x8a8d8e, STEEL = 0x858b8e, FLOOR = 0xaeb1ae, top = 0.35, box4 = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  const along = (z, x0, x1) => S.face([x0, z], [x1, z], [x0, z - 50]); // u goes east from x0, v south from z
+  S.flood = 0.4;
+  for (const [x0, x1, z0, z1] of [[-8086.8, -7971.2, 2911, 2916.4], [-8086.9, -7962, 2923, 2928.6], [-8087, -7962.2, 2935.3, 2941]]) {
+    const z = (z0 + z1) / 2, F = along(z, x0, x1), half = 3.5, ridge = 5.5, eave = 4.75, slab = [0, F.L];
+    S.prism(box4(x0, x1, z0, z1), 0, top, FLOOR), S.block(box4(x0, x1, z0, z1));
+    for (const v of [z0 + 0.75, z1 - 1.05]) S.prism(box4(x0, x1, v, v + 0.3), top, top + 0.02, 0xc9a24a);
+    // the roof in two slopes, and under it a rafter to each side of every other bay
+    for (const s of [-1, 1]) {
+      S.skin(slab.map((u) => [[x0 + u, ridge, z], [x0 + u, eave, z + s * half], [x0 + u, eave - 0.1, z + s * half], [x0 + u, ridge - 0.1, z]]), [SHEET, STEEL, UNDER, UNDER]);
+      for (const [v, y] of [[0.4, ridge - 0.28], [half - 0.3, eave - 0.18]]) F.box(0, F.L, s * v - 0.07, s * v + 0.07, y - 0.14, y + 0.03, RED);
+      for (let u = 1.5; u < F.L; u += 6) S.skin([x0 + u - 0.07, x0 + u + 0.07].map((x) => [[x, ridge - 0.12, z], [x, eave - 0.1, z + s * (half - 0.05)], [x, eave - 0.28, z + s * (half - 0.05)], [x, ridge - 0.5, z]]), RED);
+    }
+    for (let u = 4.5; u < F.L; u += 12) S.prism(circle(x0 + u, z, 0.2, 8), top, ridge - 0.4, RED), S.prism(circle(x0 + u, z, 0.42, 8), top, top + 0.3, 0x8f9290), S.prism(circle(x0 + u, z, 0.29, 8), top + 0.3, top + 0.55, RED), S.prism(circle(x0 + u, z, 0.23, 8), 3.3, 3.55, 0xc2c5c3);
+    for (let u = 10.5; u < F.L - 6; u += 24) F.box(u - 0.9, u + 0.9, 0.5, 0.95, top + 0.4, top + 0.48, STEEL), F.box(u - 0.9, u + 0.9, 0.45, 0.52, top + 0.48, top + 0.95, STEEL), F.box(u - 0.8, u - 0.7, 0.55, 0.9, top, top + 0.4, STEEL), F.box(u + 0.7, u + 0.8, 0.55, 0.9, top, top + 0.4, STEEL);
+    // the boards across the way, seen as one comes in
+    const N = S.face([x0 + 6, z - 1.3], [x0 + 6, z + 1.3], [x0 + 20, z]); N.box(0, 2.6, -0.06, 0.06, 3.1, 3.75, 0xf1f0ea, { flood: 0.8 }), N.box(0, 2.6, -0.07, 0.07, 3.62, 3.75, 0xd9a52c), N.sign('Επικύρωση εισιτηρίων', 1.3, 0.05, 3.4, 0.2, 0x2b2c2e);
+  }
+  // the hall before the platforms: beams crossing each other on two rows of pillars
+  const hall = box4(-8097.6, -8087, 2911, 2946), G = along(2911, -8097.6, -8087);
+  S.prism(hall, 0, top, 0xb9bab5), S.block(hall);
+  for (const u of [0.3, 3.6, 7, 10.3]) G.box(u - 0.13, u + 0.13, 0, 35, 5.3, 5.75, RED);
+  for (let v = 0.2; v < 35; v += 4.3) G.box(0, G.L, v - 0.1, v + 0.1, 5.4, 5.7, RED);
+  for (const u of [3.6, 10.3]) for (let v = 0.5; v < 35; v += 8.6) S.prism(circle(...G.at(u, v), 0.21, 8), top, 5.3, RED), S.prism(circle(...G.at(u, v), 0.34, 8), top, top + 0.28, RED);
+  // the building along the first platform
+  const R = b.rings[0], E = along(2910, -8087.4, -8036.9);
+  S.prism(R, 0, 4.1, 0x5b6167, { pat: [GLASS, 2.1, 2.6], from: 0.5, lit: 0.6, roof: ROOF }), S.prism(grow(R, 0.06), 0, 0.9, 0x6d7378), S.prism(grow(R, 0.1), 3.1, 4.3, 0x565c62, { roof: ROOF }), E.box(0, E.L, 0, 1.1, 3.75, 3.95, 0x7d8387), E.fins(0.5, E.L - 0.5, 20, 0.08, 0, 1.1, 3.55, 3.75, 0x6d7378);
+  // masts between the tracks, and the wires over them
+  for (const z of [2919.8, 2932.2, 2944.8]) for (let x = -8078; x < -7965; x += 28) { const q = 0.17; S.prism(box4(x - q, x + q, z - q, z + q), 0, 7.4, STEEL), S.prism(box4(x - 0.06, x + 0.06, z - 2.2, z + 2.2), 6.9, 7.02, STEEL); }
+  for (const z of [2918.2, 2921.7, 2930.7, 2933.8, 2943.6]) S.prism(box4(-8084, -7962, z - 0.02, z + 0.02), 6.3, 6.34, 0x3a3d3f);
+  /** A train of two cars, its ends drawn in; the stripe below, the band of windows and the roof each in their colour. */
+  const train = (x0, z, stripe, roof, face) => {
+    const cut = (x, w, high, low = 0.45) => { const y = (t) => low + (high - low) * t; return [[-0.97, 0], [-1, 0.13], [-1, 0.36], [-0.95, 0.72], [-0.62, 1], [0.62, 1], [0.95, 0.72], [1, 0.36], [1, 0.13], [0.97, 0]].map(([v, t]) => [x, y(t), z + v * w]); };
+    const cols = [stripe, 0xe9eaea, 0x23292e, 0xdfe1e1, roof, 0xdfe1e1, 0x23292e, 0xe9eaea, stripe, 0x2b2d2f];
+    for (const [a, e, s] of [[x0, x0 + 20.4, 1], [x0 + 20.9, x0 + 41.3, -1]]) {
+      const n = s > 0 ? a : e; // the end with the cab
+      S.skin([[n + s * 1.7, 1.4, 3.75], [s > 0 ? e : a, 1.4, 3.75]].map((q) => cut(...q)), cols, { pat: [GLASS, 1.5], windows: [2, 6], lit: 0.8 });
+      S.skin([[n, 0.95, 2.3, 0.6], [n + s * 0.75, 1.25, 3.2], [n + s * 1.7, 1.4, 3.75]].map((q) => cut(...q)), [stripe, face, 0x20262b, 0x20262b, roof, 0x20262b, 0x20262b, face, stripe, 0x2b2d2f]);
+      // the face of the cab: glass from side to side, a white panel under it with two lamps
+      const nose = (d, w) => box4(Math.min(n - s * d, n + s * 0.1), Math.max(n - s * d, n + s * 0.1), z - w, z + w);
+      S.skin([cut(n - s * 0.04, 0.93, 2.28, 0.62), cut(n, 0.95, 2.3, 0.6)], 0x20262b), S.prism(nose(0.07, 0.9), 0.7, 1.3, face), S.prism(nose(0.08, 0.35), 0.95, 1.12, 0xc23a34);
+      for (const v of [-0.68, 0.68]) S.prism(box4(Math.min(n - s * 0.09, n), Math.max(n - s * 0.09, n), z + v - 0.13, z + v + 0.13), 1.02, 1.2, 0xf6f2dc, { flood: 1 });
+      for (const u of [a + 4, a + 16.4]) S.prism(box4(u - 1.4, u + 1.4, z - 1.05, z + 1.05), 0.42, 0.62, 0x26282a);
+      for (const v of [-1.41, 1.41]) S.prism(box4((a + e) / 2 - 0.7, (a + e) / 2 + 0.7, z + v - 0.03, z + v + 0.03), 0.6, 2.95, 0xc7a23e);
+    }
+    S.prism(box4(x0 + 20.3, x0 + 21, z - 1.1, z + 1.1), 0.7, 3.4, 0x2b2d2f);
+  };
+  train(-8076, 2930.7, 0x5a3d8f, 0x83898c, 0xdfe1e1), train(-8040, 2921.7, 0x2f9fc4, 0xb9bfc1, 0x8fcbdc);
 }
 /** Χατζηκυριάκειο: a white orphanage round a court. Commons: Hatzikiriakio Child Care Institution (06-07-2023) (01).jpg and (06).jpg */
 function hatzikyriakeio(S, [b]) {
@@ -361,6 +542,72 @@ function maritime(S, [b]) {
   S.flood = 0.45, S.prism(grow(R, -0.8), 0, 3.6, 0xdedbd0, { pat: [GLASS, 2.4, 3.4], lit: 0.4 }), S.prism(R, 3.4, 4.6, 0xf0eee6, { roof: ROOF });
   for (let k = 26; k < 45; k++) S.prism(circle(...R[k], 0.2, 6), 0, 3.5, WHITE);
   F.sign('ΝΑΥΤΙΚΟΝ ΜΟΥΣΕΙΟΝ ΤΗΣ ΕΛΛΑΔΟΣ', F.L / 2, 0.1, 4, 0.45, 0x2f3f55);
+}
+/** Πλατεία Κοραή and the flower beds across the tram from it: the bandstand of cast iron, a statue, the walls round the lawns, lamps, railings and flags of the metro. What stands on it otherwise is in src/cities/athens/korai.js.
+    Drawn by eye. Commons: Pavillion (1).jpg, Statue (4).jpg; Mapillary 459337866124317, 1738445685923780 and 3298626527046407 (October 2022). The ground falls to the south: every piece stands on its own bit of it. */
+function korai(S) {
+  const GREEN = 0x33473c, BLACK = 0x202224, PALE = 0xe9e6de, BRICKS = 0xcdc3ae, LAMP = { shape: 5, rh: 0.2, flood: 1 }, plain = S.prism.bind(S);
+  let h = 0;
+  // everything is counted from well below the square: what lies lower than that gets foundations (landmarks.js), and a railing with foundations is a wall. Only what stands on the ground goes down into it
+  S.flood = 0.35, S.y -= 8;
+  S.prism = (ring, y0, y1, ...more) => plain(ring, h + (y0 || -0.5), h + y1, ...more);
+  const on = (x, z) => (h = S.H(x, z) + 0.14 - S.y);
+  /** A low wall round a lawn, in stretches short enough to go down with the ground. */
+  const bed = (ring, high, col, o, cap) => {
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)), at = (k) => [0, 1].map((q) => a[q] + ((b[q] - a[q]) * k) / n), c = [0, 1].map((q) => ring.reduce((t, p) => t + p[q], 0) / ring.length);
+      for (let k = 0; k < n; k++) {
+        const F = S.face(at(k), at(k + 1), c), m = at(k + 0.5);
+        on(...m), F.box(-0.15, F.L + 0.15, -0.35, 0, 0, high, col, o);
+        if (cap) F.box(-0.2, F.L + 0.2, -0.42, 0.07, high - 0.02, high + 0.08, cap);
+      }
+    });
+    S.block(ring);
+  };
+  for (const r of STONE_BEDS) bed(r, 0.5, BRICKS, { pat: [ROUGH, 0.36, 0.13] });
+  for (const r of MARBLE_BEDS) bed(r, 0.5, PALE, {}, 0xf2f0ea);
+  // the bandstand: eight iron posts on a base of marble, railings, a frieze and a roof with a crest
+  {
+    const [x, z] = BANDSTAND, ring = (r) => circle(x, z, r, 8), sides = S.faces(ring(3.5));
+    on(x, z), S.prism(ring(4), 0, 0.95, PALE), S.prism(ring(4.12), 0.85, 1, 0xd9d6cd), S.block(ring(4));
+    const E = sides[2], m = E.L / 2; // the steps, towards the trees
+    for (let k = 0; k < 5; k++) E.box(m - 1.4, m + 1.4, 0.2, 2 - k * 0.32, 0, 0.19 * (k + 1), PALE);
+    for (const [a, b] of ring(3.5)) S.prism(circle(a, b, 0.17, 8), 1, 1.35, BLACK), S.prism(circle(a, b, 0.09, 8), 1.35, 4.1, BLACK), S.prism(circle(a, b, 0.15, 8), 2.2, 2.32, BLACK), S.prism(circle(a, b, 0.16, 8), 4.05, 4.25, BLACK);
+    sides.forEach((F, k) => {
+      if (k !== 2) F.slabs(0.1, F.L - 0.1, [1.12, 1.95], 0.05, -0.03, 0.03, BLACK), F.fins(0.25, F.L - 0.25, 9, 0.03, -0.015, 0.015, 1.12, 1.95, BLACK), F.box(0.5, F.L - 0.5, -0.02, 0.02, 1.4, 1.65, BLACK, { pat: [SLOTS, 0.16, 0.25] });
+      F.box(0, F.L, -0.04, 0.04, 3.75, 4.3, BLACK, { pat: [SLOTS, 0.14, 0.5] }), F.fins(0, F.L, 14, 0.05, 0.72, 0.76, 4.42, 4.62, BLACK);
+      const [a, b] = F.at(0, 0.35); F.box(-0.03, 0.03, 0, 0.35, 3.3, 3.36, BLACK), S.prism(circle(a, b, 0.17, 8), 3.0, 3.32, WHITE, LAMP);
+    });
+    S.prism(ring(4.3), 4.28, 4.44, BLACK), S.prism(ring(4.25), 4.44, 5.75, 0x2b2e30, { shape: 6, rh: 1.25 }), S.prism(ring(0.35), 5.4, 5.95, BLACK), S.prism(circle(x, z, 0.12, 8), 5.95, 6.45, BLACK, { shape: 5, rh: 0.2 });
+  }
+  // a man of bronze in a long coat, one hand held out, on a block of grey marble
+  {
+    const [x, z] = STATUE, q = [[x - 0.9, z - 0.9], [x + 0.9, z - 0.9], [x + 0.9, z + 0.9], [x - 0.9, z + 0.9]], at = (dx, dz, r) => circle(x + dx, z + dz, r, 10), bronze = 0x3f3a31;
+    on(x, z), S.prism(grow(q, 0.7), 0, 0.25, PALE), S.prism(grow(q, 0.05), 0.25, 0.6, 0x85898c), S.prism(q, 0.6, 2.9, 0x8f9396), S.prism(grow(q, -0.12), 2.9, 3.05, 0x85898c), S.block(grow(q, 0.7));
+    for (const d of [-0.14, 0.14]) S.prism(at(d, 0, 0.12), 3.05, 3.95, bronze);
+    for (const [r, y0, y1] of [[0.34, 3.55, 4], [0.3, 4, 4.4], [0.33, 4.4, 4.75], [0.22, 4.75, 4.88], [0.09, 4.88, 5]]) S.prism(at(0, 0, r), y0, y1, bronze);
+    S.prism(at(0, 0, 0.14), 4.98, 5.32, bronze, { shape: 5, rh: 0.13 }), S.prism(at(0.38, 0, 0.09), 3.95, 4.7, bronze);
+    const F = S.face([x - 0.4, z], [x - 0.4, z - 0.8], [x + 1, z]); F.beam(0, 4.5, 0.75, 4.25, 0.15, -0.08, 0.08, bronze);
+  }
+  // white globes on iron at the way in to the flower beds, and on posts of marble along them
+  for (const [x, z] of GLOBES) {
+    on(x, z), S.prism([[x - 0.45, z - 0.45], [x + 0.45, z - 0.45], [x + 0.45, z + 0.45], [x - 0.45, z + 0.45]], 0, 0.95, PALE);
+    for (const [r, y0, y1] of [[0.24, 0.95, 1.25], [0.14, 1.25, 2], [0.07, 2, 4.3]]) S.prism(circle(x, z, r, 8), y0, y1, BLACK);
+    for (const d of [0, 1]) S.face([x - (d ? 0 : 0.7), z - (d ? 0.7 : 0)], [x + (d ? 0 : 0.7), z + (d ? 0.7 : 0)], [x + 5, z + 5]).box(0, 1.4, -0.035, 0.035, 3.5, 3.58, BLACK);
+    for (const [a, b, y] of [[0, 0, 4.3], [0.7, 0, 3.58], [-0.7, 0, 3.58], [0, 0.7, 3.58], [0, -0.7, 3.58]]) S.prism(circle(x + a, z + b, 0.2, 8), y, y + 0.38, WHITE, LAMP);
+  }
+  // along the avenue, t metres down its kerb: lanterns in pairs, railings with a cross in each field, and the red flags of the metro
+  const from = [-7727.9, 3648.9], K = S.face(from, [from[0] - 57, from[1] + 82], [-7600, 3700]);
+  for (const t of LANTERNS) {
+    on(...K.at(t, 0));
+    for (const [r, y0, y1] of [[0.26, 0, 0.35], [0.17, 0.35, 1.1], [0.09, 1.1, 3.7]]) S.prism(circle(...K.at(t, 0), r, 8), y0, y1, GREEN);
+    K.box(t - 0.55, t + 0.55, -0.035, 0.035, 3.45, 3.53, GREEN);
+    for (const d of [-0.55, 0.55]) S.prism(circle(...K.at(t + d, 0), 0.17, 6), 3.53, 3.98, 0xf1ead2, { flood: 1 }), S.prism(circle(...K.at(t + d, 0), 0.24, 6), 3.98, 4.22, GREEN, { shape: 6, rh: 0.2 });
+  }
+  for (const [a, z] of RAILINGS) for (let t = a; t < z - 0.1; t += 2) {
+    on(...K.at(t + 1, 0)), K.slabs(t, t + 2, [0.18, 0.95], 0.05, -0.025, 0.025, GREEN), K.fins(t, t + 2, 1, 0.07, -0.035, 0.035, 0, 1.08, GREEN), K.beam(t, 0.2, t + 2, 0.95, 0.04, -0.015, 0.015, GREEN), K.beam(t + 2, 0.2, t, 0.95, 0.04, -0.015, 0.015, GREEN);
+  }
+  for (const t of FLAGS) on(...K.at(t, -1.2)), S.prism(circle(...K.at(t, -1.2), 0.1, 8), 0, 9.5, GREEN), K.box(t + 0.12, t + 1.1, -1.22, -1.18, 1.6, 6, 0xc0283c, { flood: 0.5 });
 }
 /** The clock of Πασαλιμάνι, on its post of stone. Commons: Clock (1).jpg */
 function clock(S) {
@@ -698,6 +945,10 @@ const HOUSES = [
   ['Κονώνεια Τείχη στον όρμο της Αφροδίτης', [-9250, 5200], [], 0, konon, 600],
   ['Πύργος υποβρυχίου Παπανικολής', [-7809, 4773], [], 0, papanikolis, 450],
   ['Σταθμός Ηλεκτρικού Πειραιά', [-8064, 3048], ['w393031770'], 17, terminus, 1500],
+  ['Αποβάθρες Ηλεκτρικού Πειραιά', [-8033, 3040], ['r18305409', 'w203806207', 'w203806198'], 4, trainHall, 1200],
+  ['Σιδηροδρομικός Σταθμός Πειραιά', [-8105, 2930], ['w203723546'], 12, railway, 1300],
+  ['Αποβάθρες Προαστιακού Πειραιά', [-8062, 2906], ['w203723548'], 4, platforms, 1100],
+  ['Jumbo Πειραιά', [-8045, 2860], ['w203723551'], 5, jumbo, 1200],
   ['Ναυτικό Απομαχικό Ταμείο', [-7920, 3420], ['w204025403'], 12, nat, 1200],
   ['Δημοτική Πινακοθήκη Πειραιά', [-7712, 3361], ['r3585199'], 26, gallery, 700],
   ['Αρχαιολογικό Μουσείο Πειραιά', [-7949, 4256], ['w203229817'], 8, museum, 700],
@@ -705,6 +956,7 @@ const HOUSES = [
   ['Ναυτικό Μουσείο της Ελλάδος', [-7782, 4764], ['w388503977'], 45, maritime, 500],
   ['Εκθεσιακό Κέντρο ΟΛΠ', [-8466, 4126], ['w155603963'], 4, exhibition, 2000],
   ['Χατζηκυριάκειο', [-9029, 4320], ['r3614953'], 20, hatzikyriakeio, 1200],
+  ['Πλατεία Κοραή', [-7700, 3650], [], 0, korai, 500],
   ['Ρολόι Πασαλιμανιού', [-7553, 4035], [], 0, clock, 500],
   ['Καμινάδες Δηλαβέρη', [-7606, 2180], [], 0, dilaveris, 1500],
 

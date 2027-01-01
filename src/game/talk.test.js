@@ -6,7 +6,7 @@ import { CITIES } from '../cities/all.js';
 
 globalThis.location = new URL('http://localhost/');
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } };
-const { till, used } = await import('../ui/pay.js'), { decode } = await import('./adpcm.js'), { Ear, Talk, cut, status: ask } = await import('./talk.js'), { HEARD, HEAVY, LOUD, OPENERS, OPENERS_EN, REACT, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
+const { till, used } = await import('../ui/pay.js'), { decode } = await import('./adpcm.js'), { Ear, Talk, cut, status: ask } = await import('./talk.js'), { HEARD, HEAVY, HMM, LOUD, OPENERS, OPENERS_EN, REACT, WELL, nodding } = await import('./tales.js'), { even, key, voices } = await import('./cast.js');
 const BOOK = JSON.parse(readFileSync(new URL('../../public/voices/voices.json', import.meta.url), 'utf8'));
 const shipped = Object.fromEntries(Object.entries(BOOK.secs).map(([who, sets]) => [who, new Set(Object.entries(sets).flatMap(([set, secs]) => secs.flatMap((s, i) => (s ? [key(BOOK.lines[set][i])] : []))))]));
 
@@ -87,9 +87,20 @@ test('to one who gives sensible answers they say something odd, once, and not in
 test('a reaction is one that can be heard and has not been said yet, and else one that suits anything', () => {
   const { t } = set({ recorded: (text) => text !== 'Καλό αυτό.' }), R = { ...rider('anna'), used: new Set() };
   t.f.ride = R;
-  const got = Array.from({ length: 4 }, () => t.line(REACT.laugh)[0]);
-  assert.deepEqual([new Set(got).size, got.includes('Καλό αυτό.'), REACT.plain.some((l) => l[0] === got[2]), REACT.plain.some((l) => l[0] === got[3])], [4, false, true, true]);
+  const got = Array.from({ length: REACT.laugh.length + 1 }, () => t.line(REACT.laugh)[0]);
+  assert.deepEqual([new Set(got).size, got.includes('Καλό αυτό.'), ...got.slice(-2).map((g) => REACT.plain.some((l) => l[0] === g))], [got.length, false, true, true]);
   assert.ok([...HEAVY, ...LOUD].every((k) => REACT[k]));
+});
+test('before an answer there is a small sound that can be heard, never the one of last time, and never «ναι…»', () => {
+  const played = [], { t } = set({ recorded: (text) => text !== 'Αχά.' });
+  t.g.sound.say = (text, who, how) => played.push([text, how]);
+  t.f.ride = rider('anna');
+  for (let i = 0; i < 60; i++) t.small(i % 2 ? HMM : WELL);
+  for (let i = 0; i < 20; i++) t.small(HMM);
+  assert.ok(played.every(([text, how], i) => how === 'soft' && text !== played[i - 1]?.[0] && !/^Ναι|Αχά/.test(text)));
+  assert.equal(new Set(played.map(([text]) => text)).size, 6);
+  played.length = 0, (t.g.sound.recorded = () => false), t.small(HMM);
+  assert.deepEqual(played, [['Μμμ.', 'soft']], 'what the game came with, while the new ones are not there');
 });
 test('a driver who only nods along is not talked to: a word if they were asked something, or else a small sound', async () => {
   for (const yes of ['Ναι.', 'Ναι, ναι', 'ΝΑΙ!', 'Εεε, όχι.', 'Ακριβώς αυτό.', 'Πάλι καλά.', 'Μμμμ', 'Yeah, right.']) assert.ok(nodding(yes), yes);

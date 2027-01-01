@@ -10,6 +10,7 @@ import { U } from '../world/materials.js';
 import { beware } from '../game/carols.js';
 import { DEAR, FINE, fine, QUEUE, SAY, SEEN, SHARE, SPILL, VOICES } from '../game/check.js';
 import { BUS, HALF, LENS, POLICE } from '../game/flow.js';
+import { lucky } from '../game/pita.js';
 import { christmas } from '../game/season.js';
 import { Kit } from './kit.js';
 import { dice } from './paper.js';
@@ -77,11 +78,12 @@ export class Police {
     const { car, traffic } = this.g, far = (c) => Math.hypot(c.x - car.x, c.z - car.z);
     return [...traffic.cars, ...(traffic.posts ?? [])].filter((c) => c.look === POLICE && far(c) < EYES).sort((a, b) => far(a) - far(b))[0];
   }
-  /** Our cab has run into another car. hits: see drive.js. Whoever was run into pays nothing, and between two players the city says who that is: then `blamed` in fares.js calls `caught`. Whoever another player has just thrown into that car pays nothing either. */
+  /** Our cab has run into another car. hits: see drive.js. Whoever was run into pays nothing, nor whoever only rolled while the other one came at them faster, and between two players the city says who that is: then `blamed` in fares.js calls `caught`. Whoever another player has just thrown into that car pays nothing either. */
   witness(hits) {
     if (hits.some((h) => h.shoved)) this.shoved = 0;
     if (this.shoved < SHOVED) return;
-    const h = hits.find((h) => !h.by && h.own > HARD && (h.kind === 'car' || this.solid.includes(h.them)));
+    const came = ({ them, way }) => (way && them?.v ? -them.v * (Math.cos(them.h) * way[0] + Math.sin(them.h) * way[1]) : 0); // m/s at which the other one drove towards us
+    const h = hits.find((h) => !h.by && h.own > HARD && h.own >= came(h) && (h.kind === 'car' || this.solid.includes(h.them)));
     if (h) this.caught(h.them);
   }
   /** The crash was our fault. them: the other car, if it is one of the city's. */
@@ -327,8 +329,9 @@ export class Police {
     if (!V.quiet) fares.hush = Math.max(fares.hush, 0.6); // the passenger listens as well
     if (V.step === 'greet' && V.t > 0.2) return (V.step = 'blow'), (V.t = 0), this.blow(car);
     if (V.step === 'blow' && V.t > 2.6) {
-      V.meter ??= R?.rig > 1 && Math.random() < SEEN; // only while it runs, for a passenger (`rig` in fares.js): in an empty cab there is nothing to see. That comes first, and then nothing else is written down
-      V.caught ??= V.meter || Math.random() < SHARE;
+      const luck = lucky(clock.now) ? 0.5 : 1; // after the coin of a vasilopita. Whoever drives through pays all the same
+      V.meter ??= R?.rig > 1 && Math.random() < SEEN * luck; // only while it runs, for a passenger (`rig` in fares.js): in an empty cab there is nothing to see. That comes first, and then nothing else is written down
+      V.caught ??= V.meter || Math.random() < SHARE * luck;
       if (V.caught && V.quiet && others && V.t < 2.6 + LATE) return; // that they have to hear
       const more = V.meter ? this.charge('Πρόστιμο για το ταξίμετρο', DEAR) : V.caught ? this.charge('Πρόστιμο') : {}, dear = !V.caught ? '' : !more.fine ? 'broke' : V.meter ? 'meter' : this.reason(R);
       if (V.meter && more.fine) more.meter = true;

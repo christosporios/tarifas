@@ -5,6 +5,7 @@ import { arrow, far } from './turn.js';
 import { Graphics } from './graphics.js';
 import { LOUD, knob } from './knob.js';
 import { Menu } from './menu.js';
+import { livelier } from './livelier.js';
 import { newer } from './newer.js';
 import { Options } from './options.js';
 import { TOUCH, hold } from './touch.js';
@@ -328,6 +329,11 @@ export class Hud {
     this.nw?.shut();
     this.nw = what && newer(this, what, { open: () => this.onNewer?.('open'), later: () => this.onNewer?.('later') });
   }
+  /** Many more drive on the other server of this city (game/livelier.js). Null: it goes. */
+  livelier(to) {
+    this.lv?.shut();
+    this.lv = to && livelier(this, to, { yes: () => this.onLivelier?.('yes'), no: () => this.onLivelier?.('no') });
+  }
   /** How much room these lines take: on a phone a message stands below them (style.css). */
   lines() {
     this.root.style.setProperty('--said', `${[...this.kb.querySelectorAll('.onair:not([hidden])')].reduce((n, a) => n + a.offsetHeight + 8, 0)}px`);
@@ -404,6 +410,11 @@ export class Hud {
   slow(on) {
     this.mn?.slow(on);
   }
+  /** The way to another browser of this phone (where.js), with all that they have here if there is a code for it, and not only with their pass: whoever went there began from nothing. */
+  takes(out) {
+    const move = this.moves?.code;
+    return move ? out.all(move) : out;
+  }
   /** The microphone gives no sound: a card with room for the bar that shows it. Null when it is over. shut: they close it themselves. out: the way to another browser that may have it, and whether their pass goes along. no: why this one gives none at all. */
   deaf(shut, out, no) {
     this.df?.remove();
@@ -413,7 +424,11 @@ export class Hud {
     const says = this.df.lastChild;
     says.textContent = no || (document.body.classList.contains('touch') ? 'Αν έχετε ακουστικά ή αυτοκίνητο στο Bluetooth, αποσυνδέστε τα.' : 'Δείτε αν είναι κλειστό, στο ίδιο, στο πληκτρολόγιο ή στις ρυθμίσεις ήχου.');
     if (out && !no) says.append(` Αλλιώς ανοίξτε το παιχνίδι ${out.name}${out.code ? ', το πάσο σας έρχεται μαζί' : ''}.`);
-    if (out) (this.df.appendChild(el('button', 'chrome', `Άνοιγμα ${out.name}${no ? ', με το πάσο σας' : ''}`)).onclick = () => (this.onUse?.('to browser'), leave(out, (how) => (says.textContent = how))));
+    if (out) {
+      const name = `Άνοιγμα ${out.name}`, b = this.df.appendChild(el('button', 'chrome', name + (no ? ', με το πάσο σας' : '')));
+      b.onclick = () => (this.onUse?.('to browser'), leave(this.takes(out), (how) => (says.textContent = how)));
+      void this.moves?.early((all) => (b.textContent = name + (all ? ', με ό,τι έχετε' : no ? ', με το πάσο σας' : '')));
+    }
     this.df.firstChild.onclick = () => (shut(), this.deaf(null));
     document.pointerLockElement && document.exitPointerLock(); // the mouse is needed here
     this.root.append(this.df);

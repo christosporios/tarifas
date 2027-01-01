@@ -36,6 +36,7 @@ export const KINDS = {
   freddo: ['Φρέντο', 'freddo', {}],
   palm: ['Μούντζα', 'open_palm', {}],
   cross: ['Σταυρός έξω από εκκλησία', 'crossed_themselves', {}],
+  pita: ['Βασιλόπιτα στο ταξί', 'new_year_cake', { coin: 'βρήκαν το φλουρί', piece: 'πήραν κομμάτι χωρίς φλουρί', no: 'είπαν όχι ή τίποτα' }],
   fireworks: ['Πυροτεχνήματα της Πρωτοχρονιάς', 'fireworks', {}],
 } as const satisfies Record<string, readonly [string, string, Record<string, string>]>;
 export type Kind = keyof typeof KINDS;
@@ -49,6 +50,7 @@ export const DID = {
   garage: 'drove to a garage and bought something there, with the money of the game. car: another cab, looks: rims, a sign, stickers, seats or a dashboard. brakes, tyres (for the rain), gps: the GPS passengers sell too, the others they did until then. meter: one that shows a quarter more than the ride costs, for which the police may fine them. wheezy, limo (of an old limousine), truck, melody (La cucaracha): a horn, which players nearby hear too. panel: had scratches or dents put right',
   gps_dealer: 'a passenger who sells a GPS for 90 € of the game, to whoever has them. yes: bought it. no: said no, or nothing. soon: had less, and only heard that there is one',
   detailed_map: 'yes: bought the map with every shop, on the map itself (M), for 15 € of the game. Whoever has Ταρίφας Excellence has it from the start and is not counted here',
+  new_year_cake: 'in January a passenger with a vasilopita offers the driver a piece. coin: had one, and found the coin: for their next 10 rides, in January, the police fine them half as often at a check and the rare passengers come twice as often. piece: had one without it. no: said no, or nothing',
   ride_refused: 'left: the driver would not go there and the passenger got out. star: of those, everyone after the first in a row, who left one star, since the evening of 26 Dec 2026. deal: they promised more and the driver took them',
   put_out: 'told a passenger to get out far from where they wanted to go, with the key, the button or in words, and they did. star: and got one star for it, which is always so since the evening of 26 Dec 2026, except on the first ride of all',
   thanked_on_wireless: 'saw the message because they had talked like real cabbies. star: and got half a star on the worst of their last 30 rides. full: all of these had five already',
@@ -88,6 +90,7 @@ export function found(items: Note[]): Row[] {
     else if (what === 'closed') add(m.kind === 'march' ? 'march' : 'market', m.in ? 'in' : 'near');
     else if (what === 'omen') add('omen', word(m.theme));
     else if (what === 'tutorial') add('host', word(m.line), undefined, typeof m.ride === 'string' && /^[\da-f-]{36}$/.test(m.ride) ? m.ride : undefined); // what the first passenger has said of the game, only for lib/firsttime.ts
+    else if (what === 'pita') add('pita', !m.yes ? 'no' : m.coin ? 'coin' : 'piece');
     else if (what === 'fireworks') add('fireworks', 'saw');
     else if (what === 'air') add('air', 'spoke');
     else if (what === 'thanks') add('thanks', m.stars ? 'star' : 'full');

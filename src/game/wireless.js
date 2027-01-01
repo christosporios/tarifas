@@ -285,19 +285,14 @@ const volume = () => {
 };
 /** How much louder or softer than usual that is. */
 const level = (v = volume()) => 10 ** ((STEP * (v - USUAL)) / 20);
-/** What has to be read and ticked before it opens, also only to hear it: at the wheel, in the queue and on the menu. The rules are those that a strike is for (lib/talk/referee.ts), each of them in one of the lines. */
+/** What has to be read and ticked before it opens, also only to hear it: at the wheel, in the queue and on the menu. What a strike is for (lib/talk/referee.ts) is all in the sentence about the check. Since 1 Jan 2027 it is three sentences and no list, and names nobody for extremism (the owner). RULES stayed the same: whoever had agreed before is not asked again. */
 export const page = ({ touch, pad }) => ({
   sign: '18+', head: 'Ο ασύρματος είναι μόνο για ενήλικες.',
   says: [
-    `Όσο κρατάτε το ${pad?.on ? pad.names.y : touch ? 'κουμπί του' : 'C'}, <b>σας ακούνε ζωντανά αληθινοί άνθρωποι</b>: οδηγοί, όσοι περιμένουν στην ουρά και όποιος τον ανοίξει στο μενού.`,
-    'Παρακαλούμε να μιλάτε όπως ένας πραγματικός ταρίφας στη βάρδια του.',
-    [
-      'Μην απειλείτε, μη βρίζετε και μην ενοχλείτε τους άλλους παίκτες.',
-      'Μη λέτε ρατσιστικά, σεξιστικά, ομοφοβικά ή ακραία χυδαία σχόλια.',
-      'Μη δίνετε και μη ζητάτε τηλέφωνα, διευθύνσεις ή Instagram.',
-    ],
-    'Αλλιώς δεν μιλάτε, από 1 ώρα ως και για πάντα. <b>Υπέρ ναζί ή Χρυσής Αυγής: για πάντα.</b>',
-    '<b>Ο ασύρματος ηχογραφείται για λόγους ασφαλείας.</b> Ο ήχος σβήνεται σε 48 ώρες, εκτός αν χρειαστεί για καταγγελία.&ensp;<b>Όσα λέτε γράφονται σε κείμενο και τα διαβάζει AI,</b> για έλεγχο και βελτιώσεις. <a href="/aporrito" target="_blank">Απόρρητο</a>', // also while an admin has either of the two off: they can switch it on at any time, and nobody is asked again then
+    'Μιλάτε ζωντανά με αληθινούς ανθρώπους, σαν ταρίφες στη βάρδια: πλάκα και πειράγματα χωράνε, επιθέσεις όχι.',
+    'Ένα AI ελέγχει αυτόματα όσα λέτε, και για επίθεση σε παίκτη, ρατσισμό, σεξισμό, ομοφοβία, ακραίες χυδαιότητες ή στοιχεία επικοινωνίας <b>σας κόβει τον ασύρματο σε δευτερόλεπτα</b>, από 1 ώρα ως 1 εβδομάδα. Για υποστήριξη σε εξτρεμιστές <b>αποκλείεστε από το παιχνίδι για πάντα</b>.',
+    `Όσο κρατάτε το ${pad?.on ? pad.names.y : touch ? 'κουμπί του' : 'C'}, σας ακούνε οδηγοί, όσοι περιμένουν στην ουρά και όποιος τον ανοίξει στο μενού.`,
+    '<b>Ο ασύρματος ηχογραφείται για λόγους ασφαλείας.</b> Ο ήχος σβήνεται σε 48 ώρες, εκτός αν χρειαστεί να τον κρατήσουμε.&ensp;<b>Όσα λέτε γράφονται σε κείμενο και τα διαβάζει AI,</b> για έλεγχο και βελτιώσεις. <a href="/aporrito" target="_blank">Απόρρητο</a>', // also while an admin has either of the two off: they can switch it on at any time, and nobody is asked again then
   ],
   tick: 'Είμαι 18+, δέχομαι τους κανόνες και την ηχογράφηση', go: 'Με ασύρματο', also: 'Χωρίς ασύρματο',
 });

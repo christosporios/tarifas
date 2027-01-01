@@ -270,6 +270,31 @@ export const GUESTS = {
     bye: 'Άσ’ την απόδειξη, ξέρω τι γράφει. Καλή βάρδια, συνάδελφε.', stars: 5, tip: 2,
     mum: 'Εσύ κοίτα μπροστά. Εγώ έχω τον καθρέφτη.',
   },
+  // He is over from Limassol for the weekend, and has brought his own cheese. His lines stand as Cypriots write them among themselves. A Cypriot friend has listened to the voice.
+  kyprios: {
+    person: { name: 'Αντρέας', about: 'a cheerful man of forty-five from Limassol in Cyprus, in a light linen shirt whatever the weather, sunglasses on his head, a pack of halloumi in his hand, who speaks Cypriot Greek and calls everybody «κουμπάρε»', woman: false, old: false,
+      facts: ['looks to the wrong side first at every crossing, for at home they drive on the left', 'has halloumi with him for three days, and stays for two', 'finds every sea outside Cyprus a little cold', 'measures every distance in drives from Limassol to Nicosia'] },
+    goes: { athens: ['στο Σύνταγμα', 'στο Μοναστηράκι', 'στην Πλάκα', 'στο Μουσείο Ακρόπολης', 'στο Μικρολίμανο'], thessaloniki: ['στον Λευκό Πύργο', 'στα Λαδάδικα', 'στην Αριστοτέλους'], patra: ['στα Ψηλαλώνια', 'στον Φάρο', 'στην πλατεία Γεωργίου'], larissa: ['στο Αρχαίο Θέατρο', 'στην Κεντρική Πλατεία', 'στο Αλκαζάρ'], volos: ['στην Αργώ, στην παραλία', 'στα Παλαιά, στην πλατεία', 'στην πλατεία Ρήγα Φεραίου'] },
+    before: 'Ώπα ρε κουμπάρε! Ίντα που κάμνεις;', to: (to) => `Εν να με πάρεις ${to}.`, after: 'Τζιαι γλήορα, γιατί εν έσιει ώρα για χάσιμο.',
+    road: [
+      'Εσείς δαμέ οδηγάτε που τη λάθος μερκά! Στη Λεμεσό πάμε που τα αριστερά.',
+      { says: 'Παναΐα μου! Εν να φκω που το τζάμι!', when: (c) => c.braked },
+      { ask: 'Επήες ποττέ σου Κύπρο;', answers: [['Ναι, πήγα.', 'Τζιαι εν μου ετηλεφώνησες; Εν να σου έψηνα σούβλα.'], ['Όχι, ποτέ.', 'Να έρτεις. Έσιει θάλασσα, έσιει σούβλα, έσιει τζιαι τη μάνα μου.']], yes: /^(πηγα|εχω παει|παω|πηγαινω|μια φορα|πολλεσ φορεσ|βεβαια|φυσικα)( |$)/ },
+      { says: 'Εμείς εν έχουμε τόσα φανάρκα. Έχουμε κυκλικούς κόμβους, τζιαι ο Θεός βοηθός.', when: (c) => c.stopped > 15 },
+      'Εζήτησα κυπριακό καφέ τζιαι εφέραν μου ελληνικό. Ο ίδιος ένι, αλλά εν το λαλώ.',
+      { says: 'Σιγά σιγά, κουμπάρε. Εν μας κυνηγά κανένας.', when: (c) => c.speed > 15 },
+      { ask: 'Χαλλούμι έσιει δαμέ;', answers: [['Βέβαια, παντού.', 'Παντού; Τζιαι ίντα που εκουβάλησα πέντε κιλά;'], ['Έχουμε φέτα.', 'Η φέτα εν καλή. Αλλά βάλ’ την στα κάρβουνα, να δεις ίντα που εν να γίνει.']], yes: /^(βεβαια|φυσικα|παντου|εχει|εχουμε(?! φετα)|υπαρχει)( |$)/ },
+      { says: 'Βρέσιει! Να βκάλω φωτογραφία, να τη στείλω στη Λεμεσό.', when: (c) => c.rain > 0.3 },
+      'Σε μιαν ώρα πάω που τη Λεμεσό στη Λευκωσία. Δαμέ σε μιαν ώρα παρκάρεις.',
+      { says: 'Εχαθήκαμε, κουμπάρε; Εν πειράζει. Τζιαι τούτος ο δρόμος όμορφος ένι.', when: (c) => c.astray },
+      'Ήρτα για δκυο μέρες. Η μάνα μου έβαλέ μου φαΐ για έναν μήνα.',
+    ],
+    way: ['', 'Έτσι μου είπαν. Εγώ μόνο που τα αριστερά ξέρω.'],
+    crash: 'Όι ρε κουμπάρε! Το χαλλούμι!',
+    here: 'Δαμέ είμαστε. Σταμάτα όπου βολεύκει.',
+    bye: 'Να ’σαι καλά, κουμπάρε! Άμα έρτεις Λεμεσό, ούλλα κερασμένα.', stars: 5, tip: 3,
+    mum: 'Ίντα να σου πω, κουμπάρε;',
+  },
 };
 /** Whoever may come by chance. @type {string[]} */
 export const NAMES = Object.keys(GUESTS).filter((id) => !GUESTS[id].sponsor);

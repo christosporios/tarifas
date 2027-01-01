@@ -42,20 +42,20 @@ export const OPENERS_EN = [
 /** Quick recorded reactions, by what the story calls for. Nothing here depends on who is speaking, and nothing needs more than the mood to make sense.
  *  Those that the game has no recording of are in LATER in lib/prompts.ts. */
 export const REACT = {
-  wow: [['Πω πω, σοβαρά;', 'Wow, seriously?'], ['Μη μου το λέτε!', "You don't say!"], ['Τι λέτε τώρα;', 'What are you saying?'], ['Δεν το πιστεύω!', "I don't believe it!"]],
-  doubt: [['Λέτε, ε;', 'You think so, huh?'], ['Χμ… σίγουρα;', 'Hm… are you sure?'], ['Ελάτε τώρα.', 'Oh, come on.']],
-  agree: [['Ναι, ναι, ναι.', 'Yes, yes, yes.'], ['Έτσι ακριβώς!', 'Exactly!'], ['Εμ, βέβαια!', 'Well, of course!']],
-  laugh: [['Δεν υπάρχετε!', 'You are unreal!'], ['Καλό αυτό.', 'Good one.'], ['Αυτό δεν το περίμενα.', 'I was not expecting that.']],
-  fear: [['Ωχ. Μη με τρομάζετε.', "Oh. Don't scare me."]],
-  curious: [['Για πείτε, για πείτε.', 'Go on, go on.']],
+  wow: [['Πω πω, σοβαρά;', 'Wow, seriously?'], ['Μη μου το λέτε!', "You don't say!"], ['Τι λέτε τώρα;', 'What are you saying?'], ['Δεν το πιστεύω!', "I don't believe it!"], ['Αποκλείεται!', 'No way!']],
+  doubt: [['Λέτε, ε;', 'You think so, huh?'], ['Χμ… σίγουρα;', 'Hm… are you sure?'], ['Ελάτε τώρα.', 'Oh, come on.'], ['Αλήθεια τώρα;', 'Really, now?']],
+  agree: [['Έτσι ακριβώς!', 'Exactly!'], ['Εμ, βέβαια!', 'Well, of course!'], ['Πείτε τα!', 'You tell them!'], ['Αυτό λέω κι εγώ.', "That's what I always say."]],
+  laugh: [['Δεν υπάρχετε!', 'You are unreal!'], ['Καλό αυτό.', 'Good one.'], ['Αυτό δεν το περίμενα.', 'I was not expecting that.'], ['Τι ακούω σήμερα!', 'The things I hear today!']],
+  fear: [['Ωχ. Μη με τρομάζετε.', "Oh. Don't scare me."], ['Μη χειρότερα!', 'Heaven forbid!'], ['Ανατρίχιασα τώρα.', 'That gave me goosebumps.']],
+  curious: [['Για πείτε, για πείτε.', 'Go on, go on.'], ['Για συνεχίστε.', 'Do go on.'], ['Αυτό θέλω να το ακούσω.', 'This I want to hear.']],
   shame: [['Α πα πα πα.', 'Oh dear, oh dear.'], ['Πού φτάσαμε…', 'What have we come to…'], ['Ε, συμβαίνουν αυτά.', 'Well, these things happen.']],
-  bored: [['Μάλιστα.', 'Right.'], ['Μμμ.', 'Mmm.']],
-  cold: [['Ε, όχι κι έτσι.', "Hey, that's too much."], ['Αυτό δεν ήταν ωραίο.', "That wasn't nice."]],
+  bored: [['Μάλιστα.', 'Right.'], ['Μμμ.', 'Mmm.'], ['Σωστά.', 'True.'], ['Έτσι είναι.', "That's how it is."]],
+  cold: [['Ε, όχι κι έτσι.', "Hey, that's too much."], ['Αυτό δεν ήταν ωραίο.', "That wasn't nice."], ['Αυτό δεν χρειαζόταν.', 'There was no need for that.']],
   // these suit nearly anything: for when it is not certain what the story calls for
-  plain: [['Α, μάλιστα.', 'Ah, right.'], ['Α, ναι;', 'Oh, yes?'], ['Κατάλαβα.', 'I see.'], ['Για φαντάσου.', 'Fancy that.'], ['Λογικό.', 'Makes sense.'], ['Έτσι, ε;', 'Is that so?'], ['Τι μαθαίνει κανείς…', 'The things one learns…'], ['Δεν το ήξερα αυτό.', 'I did not know that.']],
+  plain: [['Α, μάλιστα.', 'Ah, right.'], ['Κατάλαβα.', 'I see.'], ['Για φαντάσου.', 'Fancy that.'], ['Λογικό.', 'Makes sense.'], ['Έτσι, ε;', 'Is that so?'], ['Τι μαθαίνει κανείς…', 'The things one learns…'], ['Δεν το ήξερα αυτό.', 'I did not know that.'], ['Για δες.', 'Well, look at that.'], ['Πού να το φανταστώ.', 'Who would have thought.'], ['Το κρατάω αυτό.', "I'll remember that."]],
 };
 /** For a driver who only nods along, see `nodding`. */
-export const HEARD = [REACT.bored[0], REACT.plain[0], REACT.plain[2]];
+export const HEARD = [REACT.bored[0], REACT.plain[0], REACT.plain[1], REACT.bored[2]];
 const LITTLE = new Set('ναι οχι ε α αχα χα χαχα χαχαχα μμμ χμ μπα οκ οκει ωραια ωραιο ετσι ακριβως αυτο μαλιστα ενταξει καλα παλι σωστα σωστος βεβαια βεβαιως φυσικα σιγουρα μπραβο ευχαριστω παρακαλω τιποτα λογικο δυστυχως ευτυχως ισως μπορει συμφωνω yes yeah yep no nope ok okay right exactly sure oh ah well nice great good thanks maybe indeed haha'.split(' '));
 /** Whether the driver only nods along: «ναι, ναι», «ακριβώς», «πάλι καλά». */
 export const nodding = (text) => {
@@ -69,17 +69,25 @@ export const LOUD = ['wow', 'laugh', 'fear', 'shame'];
 /** Follow-up questions, recorded too. They keep a story going when it does not need an answer of its own yet. */
 export const ASK = {
   source: [['Κι εσείς πού τα ξέρετε αυτά;', 'And how do you know all this?'], ['Ποιος σας τα είπε αυτά;', 'Who told you this?']],
-  then: [['Και μετά;', 'And then?'], ['Κι εσείς τι κάνατε;', 'And what did you do?']],
+  then: [['Και μετά;', 'And then?'], ['Κι εσείς τι κάνατε;', 'And what did you do?'], ['Και πώς τελείωσε;', 'And how did it end?']],
   behind: [['Και ποιος είναι από πίσω;', 'And who is behind it?'], ['Ποιος κερδίζει από αυτό;', 'Who gains from it?']],
   hushed: [['Και γιατί δεν το λένε στις ειδήσεις;', "And why isn't it on the news?"], ['Και η αστυνομία τι λέει;', 'And what do the police say?']],
   where: [['Πού έγινε αυτό;', 'Where did this happen?'], ['Εδώ, στην Αθήνα;', 'Here, in Athens?']],
-  when: [['Πότε έγινε αυτό;', 'When was this?']],
-  scared: [['Και δεν φοβηθήκατε;', "And weren't you scared?"]],
+  when: [['Πότε έγινε αυτό;', 'When was this?'], ['Έχει καιρό αυτό;', 'Was this long ago?']],
+  scared: [['Και δεν φοβηθήκατε;', "And weren't you scared?"], ['Και πώς κρατήσατε την ψυχραιμία σας;', 'And how did you keep calm?']],
   they: [['Κι εκείνος τι είπε;', 'And what did he say?'], ['Τι άνθρωπος ήταν αυτός;', 'What sort of person was that?']],
   do: [['Κι εμείς τι πρέπει να κάνουμε;', 'And what should we do about it?'], ['Να ανησυχώ;', 'Should I be worried?']],
 };
 /** Soft sounds that only say «σας ακούω». */
-export const NODS = [['Ναι…', 'Yes…'], ['Μμμ.', 'Mmm.']];
+export const NODS = [['Ναι…', 'Yes…'], ['Μμμ.', 'Mmm.'], ['Αχά.', 'Uh-huh.'], ['Α…', 'Ah…']];
+/** And those that come before an answer, while it is on its way: to something told, and to a question. No «ναι…» among them: until 1 Jan 2027 it stood before every second answer. */
+export const HMM = [NODS[1], NODS[2], NODS[3], ['Χμ…', 'Hm…']];
+export const WELL = [['Χμ…', 'Hm…'], ['Ε…', 'Er…'], ['Λοιπόν…', 'Well…'], ['Κοιτάξτε…', 'You see…']];
+/** What a beginner hears when they are on the right way: half of it done, and nearly there. The first of each came with the game. */
+export const CHEERS = {
+  half: [['Ωραία, καλά πάμε.', 'Good, we are on the right track.'], ['Μια χαρά πάμε.', 'We are doing just fine.'], ['Ωραία τον πάτε τον δρόμο.', 'You know your way.'], ['Καλά το πάμε ως εδώ.', 'So far, so good.']],
+  near: [['Πλησιάζουμε. Λίγο ακόμα.', "We're getting close. Just a bit more."], ['Κοντεύουμε.', 'Nearly there.'], ['Λίγο έμεινε.', 'Not far now.'], ['Όπου να ’ναι φτάνουμε.', "We'll be there any moment."]],
+};
 /** A tourist who has been spoken to in Greek, the first time. */
 export const ABROAD = [['Συγγνώμη, δεν μιλάω ελληνικά.', "Sorry, I don't speak Greek."], ['Τα ελληνικά μου σταματούν στο «καλημέρα».', 'My Greek stops at kalimera.'], ['Δεν κατάλαβα λέξη, αλλά ωραία ακούστηκε.', "I didn't get a word of that, but it sounded lovely."]];
 /** Whether most of it is Greek. A name or two in an English sentence do not make it so. */

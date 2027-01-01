@@ -5,12 +5,13 @@ import { LEFT } from './updates.js';
 import { means } from './answers.js';
 import { AWAY, GUESTS, NAMES, arrived, opening, says, where } from './guests.js';
 import { plain } from './out.js';
+import { lucky } from './pita.js';
 import { raised } from './decks.js';
 import { AIR, RULES } from './wire.js';
 import { open } from './workshop.js';
 
 export const OFTEN = 1 / 10; // of all who wait at the kerb, until this player has met them all. One in five while there were three of them; with eight in Athens the owner wants them rarer
-export const PAID = 1 / 110; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the eleven others is in Athens, for the owner wants few to meet them. Each comes once
+export const PAID = 1 / 120; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the twelve others is in Athens, for the owner wants few to meet them. Each comes once
 const LINGERS = 20; // seconds that the link of such a one stays after the ride: at the wheel hardly anybody opens it
 const MET = 'tarifas-guests'; // kept in the browser, for all cities together: each comes once
 const GIFT = 'tarifas-gift', DAY = 86400e3, NEVER = 9e15; // from when on whoever leaves a pass may come again to a driver who has met them and got none, in ms since 1970
@@ -60,8 +61,9 @@ export class Rare {
       const s = paid[Math.floor(Math.random() * paid.length)];
       return { ...this.stands(s.guest), sponsor: s }; // goes along with them: when they get in, the package may be over
     }
-    if (luck > OFTEN) return;
-    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / OFTEN) * can.length)];
+    const often = OFTEN * (lucky(f.g.clock.now) ? 2 : 1); // after the coin of a vasilopita. Those of advertisers, above, stay as rare as they are
+    if (luck > often) return;
+    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / often) * can.length)];
     return guest && this.stands(guest);
   }
   /** Somebody tries one from /admin/packs (src/trying.js): of those who stood there before our server had said who may come, nobody stays, and that one waves a little further on. */

@@ -85,7 +85,7 @@ test('the yellow «Ταξί!» stands over whoever waves, at every rank', () => 
   const camera = { position: { x: 0, y: 1.4, z: 0 }, matrixWorld: { elements: [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0] }, projectionMatrix: { elements: [1, 0, 0, 0, 0, 1] } }; // it looks along x, as the cab does
   for (const { from, el } of RANKS) {
     const f = cab(from), at = [];
-    Object.assign(f.g, { city: { H: () => 0 }, map: { open: false } });
+    Object.assign(f.g, { city: { H: () => 0, hides: () => false }, map: { open: false } });
     Object.assign(f.g.hud, { lead() {}, flag: (x) => at.push(x !== null) });
     f.sees = { x: 40, z: 3 };
     f.point(camera);
@@ -93,4 +93,16 @@ test('the yellow «Ταξί!» stands over whoever waves, at every rank', () => 
     f.g.map.open = false, f.state = 'ride', f.ride = {}, f.point(camera);
     assert.deepEqual(at, [true, false, false], el);
   }
+});
+test('but not through a house', () => {
+  const camera = { position: { x: 0, y: 1.4, z: 0 }, matrixWorld: { elements: [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0] }, projectionMatrix: { elements: [1, 0, 0, 0, 0, 1] } };
+  const f = cab(20), at = [], asked = [];
+  let house = true;
+  Object.assign(f.g, { city: { H: () => 0, hides: (...a) => (asked.push(a), house) }, map: { open: false } });
+  Object.assign(f.g.hud, { lead() {}, flag: (x) => at.push(x !== null) });
+  f.sees = { x: 40, z: 3 };
+  f.point(camera), f.point(camera), (house = false), f.point(camera), (f.t += 0.11), f.point(camera);
+  assert.deepEqual([at, asked], [[false, false, false, true], [[0, 1.4, 0, 40, 2.35, 3], [0, 1.4, 0, 40, 2.35, 3]]], 'and it is not asked for every picture');
+  house = true, (f.sees = { x: 50, z: 3 }), f.point(camera);
+  assert.equal(at.at(-1), false, 'somebody else: at once');
 });

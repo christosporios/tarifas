@@ -828,7 +828,7 @@ export async function makeMaterials(csm) {
             #endif
             mm.z = clamp(rough, .3, 1.); mm.xy *= 1. - .35 * track;
             return c;
-          }${LOOK.setts ? LOOK.setts.GLSL : ''}
+          }${LOOK.setts ? LOOK.setts.GLSL : ''}${LOOK.paving ? LOOK.paving.GLSL : ''}
         #endif
         /** Noise without clumps, which the eye takes for a soft blur once the picture is put together from many. Where it is not, half of all: the same dots would stand on the lens while the street goes by. */
         float even(float k) { return ${MANY ? 'fract(52.9829189 * fract(dot(gl_FragCoord.xy + k + uTurn, vec2(.06711056, .00583715))))' : '.5'}; }
@@ -1030,7 +1030,7 @@ export async function makeMaterials(csm) {
             if (!square) diffuseColor.rgb *= (.74 + .14 * h21(id + 13.) * fade + .05 * (1. - fade)) * mix(1. - .03, 1. - .34 * band, fade);
             diffuseColor.rgb *= .86 + .28 * smoothstep(.3, .7, texture2D(tNoise, vWP.xz * .0061 + .4).g);
           }
-          if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
+          ${LOOK.paving ? 'paving(vWP.xz, a, b, diffuseColor.rgb, fRough, nn);\n          ' : ''}if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
         #endif
         fWater = 0.; float wet = uWet;
         #ifdef PHOTO

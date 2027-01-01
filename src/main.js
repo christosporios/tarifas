@@ -70,6 +70,8 @@ import { Flash } from './game/flash.js';
 import { BOTH } from './game/flow.js';
 import { Follow, lull } from './game/follow.js';
 import { Last, recall, revive } from './game/last.js';
+import { Livelier } from './game/livelier.js';
+import { here } from './game/room.js';
 import { Tips } from './game/tips.js';
 import { Newer, quiet } from './game/newer.js';
 import { Updates, brought, gifts } from './game/updates.js';
@@ -698,6 +700,8 @@ function browse(from) {
   void shop.open(from);
 }
 hud.onShop = browse;
+/** To the other server of this city, with the shift, the money and the stars. */
+const crossing = (id) => (last.keep(), licence.cross(id));
 /** The menu, over the street, and away again with what has opened it. from: the button for it. */
 function menu(from) {
   if (hud.card) return void (shop.sheets.kind === 'options' && hud.card.close());
@@ -705,7 +709,7 @@ function menu(from) {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
   record.use('menu');
-  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: (id) => (last.keep(), licence.cross(id)), secs: () => last.before + record.driven });
+  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: crossing, secs: () => last.before + record.driven });
 }
 hud.onMenu = menu;
 /** Into the garage before which they stand. */
@@ -729,11 +733,13 @@ hud.options.switches = () => {
 const toggleWindow = () => (record.use('window'), smoke.toggleWindow(), true);
 const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side) : hazard()), tap: (e) => presses(e, FINGER) });
 const first = (game.first = new First(game));
+if (params.has('akouo')) first.line = () => ''; // it speaks of pedals and a wheel
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
 /** Both indicators, with one press: a thumb has no two keys to press at once. */
 const hazard = () => (flash.set(flash.side === BOTH ? 0 : BOTH), flash.side === BOTH && record.use('hazard'));
 const last = new Last(game);
+const blind = params.has('akouo') ? new (await import('./blind/guide.js')).Guide(game, root, () => playing && !door.open) : null; // a trial, for who does not see the road: the cab drives itself and says what there is. Nobody else loads it
 hud.onVisit = () => onair.opened();
 hud.onNote = () => (tips.used('address'), fares.repeat());
 hud.onKick = () => fares.kick('button');
@@ -932,12 +938,17 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
+/** What the driver is doing, for a card that should disturb nobody. */
+const moment = () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done });
 const newer = (game.newer = new Newer({
   show: (what) => hud.newer(what),
-  where: () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done }),
+  where: moment,
 }));
 hud.onNewer = (what) => newer[what]();
 newer.start();
+const livelier = (game.livelier = new Livelier({ where: moment, here: () => (licence.state === 'drive' && !window.trying ? here() : null), show: (to) => hud.livelier(to), go: crossing, note: (what) => record.note('other city', { from: here(), livelier: true, ...what }) }));
+hud.onLivelier = (what) => livelier[what]();
+livelier.start();
 function enter(again) {
   remember(CITY.id); // the page of the game opens here the next time
   sound.start();
@@ -1213,7 +1224,9 @@ function tick(dt, now, real = dt) {
   else input.gas = input.brake = input.steer = 0;
   if (car.clutch !== null && (!playing || door.open || licence.extra?.sign)) car.clutch = 1; // it does not die while they read
 
-  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid], does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
+  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
+  if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
+  const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
   if (playing) street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
@@ -1273,6 +1286,7 @@ function tick(dt, now, real = dt) {
   trams.update(dt, car, traffic.time, sound, traffic.shared ? traffic.lag / 1000 : 0);
   metro.trains.update(car.x, car.z, traffic.time);
   if (playing && !hud.card?.holds) spared('fares', rides, dt);
+  if (blind) spared('blind', (dt) => blind.update(dt), dt);
   if (playing) last.update(dt), known.update(dt), record.tick(real, Math.abs(car.v) * dt);
   petrol.update(dt, Math.abs(car.v) * dt, playing);
   garages.update(dt, playing);
@@ -1334,7 +1348,7 @@ clearInterval(paving); // from now on the pictures do it
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { get aid() { return aid; }, set, took, petrol, better, inside: boards, own, bought, garage, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { get aid() { return aid; }, blind, set, took, petrol, better, inside: boards, own, bought, garage, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();

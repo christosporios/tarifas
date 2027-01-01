@@ -54,8 +54,7 @@ import { FEW, type Jam, LASTS, MANY as CROWD, SLOW as CRAWL, STUCK } from '../se
 import { ROOM, ROOMS } from '../server/turns';
 import { CUTS, DOUBT, HASTY, KEEP, KNOWN, GRAVE, ONLY, RUDE, SOON, SPAN, SURE, type Talk, WORST, chatter, forgive as takeBack, grave, quarrel, quarters, transcript, wireless } from './moderate';
 import { kept } from './minute';
-import { COPIES, type Day, EMAILS, FEE, MAKING, PLAN, RATE, SERVER, money, spent, total } from './money';
-import { LATELY, VAT, answer } from './money'; // a line of its own for now: the one above stands beside a line that another change touches
+import { COPIES, type Day, EMAILS, FEE, LATELY, MAKING, PLAN, RATE, SERVER, VAT, answer, money, purposes, spent, total } from './money';
 import { GONE, ban, breaks, change, dropQuestion, eraseRide, everyQuestion, fillPack, giveCodes, givePass, headlines, invent, license, newsroom, openCity, ownDoor, quickTraffic, playNow, poster, radioAd, savePack, saveQuestion, shares, silence, speaks, stories, turnQuestion, type Told } from './panel';
 import { allPacks, called as rider, dropPack, newKey, sponsored, typed } from './packs';
 import { results } from './results';
@@ -294,6 +293,15 @@ export const TOOLS: Record<string, Tool> = {
           rows: away.list.filter((a) => a.hours || a.rides).map((a) => [when(a.from), ...far(a)]), all_together: far(away.all),
         },
       };
+    },
+  }),
+  get_costs: tool({
+    title: 'Claude and voice costs', reads: true,
+    about: 'The cost and use of Claude and the voice service, by what each question was for, today (days: 1) or the last 7, 14, 30 or 90 days. cost_euros is Claude alone, converted from recorded micro-dollars. asked is a count, and the voice list gives letter counts. Replayed letters come from the free cache and are never added to cost_euros. purpose_since is the first day these rows were recorded, so older Claude totals can be larger. The Claude subscription is not included. Keys mean line: passenger answer, dropped: unused passenger line, verdict: score of the driver talk, ruling or appeal: wireless strike decision, list: second-insult check, age: child claim, pack: several drivers against one, first-list or first-pack: the small model\'s first look at those two checks, press: unwanted courting, extreme: extremist support, idle: songs or chatter on the work channel, company: group chatter, news: questions from news, questions: new passenger questions, and fixed, recorded, answer or again: voice output.',
+    takes: z.strictObject({ days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).default(14).describe('How many recent Athens days to include. 1 is today') }),
+    async run({ days }) {
+      const purpose = await purposes(days);
+      return { days, purpose_since: purpose.since, subscription_included: false, purposes: purpose };
     },
   }),
   get_economy: tool({
@@ -1108,7 +1116,7 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
     about: `Looks for something in what drivers said to each other in the last ${KEEP} hours, and an admin to them (speaker: admin): by words, driver or time, or all that was said around a strike. With around or at the lines come in the order in which they were said, 40 before that moment and 40 after it, those of all channels together unless one is asked for (channel: 2 for the second, 3 for that of the experienced drivers, friends for those that a few friends have for themselves). Otherwise the latest first, 100 at a time. same_address_as: they said it within ${HOT} minutes after this other player, who came from an address of theirs, was taken off the radio, and who still is. It may be the same person in a browser that they had before, but also somebody else in the house: nothing happens to them by itself, and it is no proof. link: opens that line in the panel, where an admin hears it, with what was said before and after it; give it to the owner with every line that you tell them of. After ${KEEP} hours the words are deleted: do not keep them elsewhere.`,
     takes: z.strictObject({
       text: z.string().max(80).optional().describe('Every one of these words, whatever their accents and capitals'), driver: Driver.optional().describe('Only this one, by the short name'), city: In, channel: On,
-      only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. cries: long lines with several cries in them, such as «Αχ! Αχ! Αχ!», which may be somebody moaning on the radio: look here first on every round. It may as well be a song, a joke or a scare, the words do not tell, and nobody is taken off for it by itself: give the owner the link, a person has to listen. Moans of which no word was written down are not among them. unchecked: what could not be written down or checked, the likeliest attacks first and not the latest: looks_like_an_attack is what Jev alone made of it, from 0 to 1, and it is often wrong, so read the line. in_role: talk of a real cabbie, thanked or not'),
+      only: z.enum(ONLY).optional().describe('guarded: who said that they are a child, who spoke for Golden Dawn, Kasidiaris or the Nazis, who went for one driver together with others, who did not let go of somebody they courted, and, while wireless_guard or wireless_courting only watches, who would have been taken off for one of these. cries: long lines with several cries in them, such as «Αχ! Αχ! Αχ!», which may be somebody moaning on the radio: look here first on every round. It may as well be a song, a joke or a scare, the words do not tell, and nobody is taken off for it by itself: give the owner the link, a person has to listen. Plain shouting («Ααα! Ααα! Ααα!») is allowed and not among them, nor are moans of which no word was written down. unchecked: what could not be written down or checked, the likeliest attacks first and not the latest: looks_like_an_attack is what Jev alone made of it, from 0 to 1, and it is often wrong, so read the line. in_role: talk of a real cabbie, thanked or not'),
       at: z.string().max(19).optional().describe('What was said around this time of Athens, as 2026-12-25 01:20'), around: z.uuid().optional().describe('What was said around this strike, by its id from read_wireless'),
       minutes: z.number().int().min(1).max(KEEP * 60).optional().describe('Only what was said in the last so many minutes, for whoever looks again and again'), page: Page,
     }),

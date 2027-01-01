@@ -10,6 +10,7 @@ globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; 
 const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { OFTEN, PAID, Rare } = await import('./rare.js');
 const { ALL, AWAY, GUESTS, NAMES, lines, opening, where } = await import('./guests.js'), { words } = await import('./remarks.js'), { plain } = await import('./out.js'), { CITIES } = await import('../cities/all.js'), { Last, revive } = await import('./last.js');
 
+const { bought } = await import('./bought.js');
 const { AIR, RULES } = await import('./wire.js');
 const KERB = { x: 0, z: 300 }; // far enough from the doors that only one of them asks for
 /** A cab in Athens with so many rides behind it. All that stands in the way of a ride is left out. */
@@ -30,7 +31,7 @@ function cab({ done = 5, met = [], plain = true } = {}) {
   });
   f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, can: { plain }, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, streets: async () => {}, tells: none });
   f.answers = new Answers(f), f.refusal = new Refusal(f), f.rare = new Rare(f), f.host = { board() {}, greets: () => false };
-  f.workshop = { board: () => said.push('workshop'), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = { board() {}, update() {} }, f.treat = f.admire = { update() {} };
+  f.workshop = { board: () => said.push('workshop'), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = { board() {}, update() {} }, f.treat = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v), (car.hits = []); };
   /** This one is in the back, and says where to. */
   const with_ = (id, more) => { const p = { ...more, guest: id, voice: id, woman: false, tourist: false, look: {} }; f.board((f.p = p)); return r; };
@@ -49,6 +50,22 @@ test('one in ten who wait is one of them, but never on the first ride, and each 
   f.rare.met = [...NAMES];
   assert.deepEqual(Object.keys(count(200)), ['none']);
   assert.deepEqual(Object.keys((() => { const { f } = cab({ done: 0 }), c = {}; for (let i = 0; i < 200; i++) c[f.rare.next(KERB)?.guest ?? 'none'] = 1; return c; })()), ['none']);
+});
+test('with the coin of a vasilopita they come twice as often, each still once, and those of advertisers as rarely as ever', (t) => {
+  t.after(() => bought.luck(0));
+  const { f } = cab(), comes = (luck, paying = 1) => f.rare.next(KERB, luck, paying)?.guest, jan = Date.UTC(2027, 0, 5);
+  f.g.clock.now = jan;
+  assert.deepEqual([comes(OFTEN * 1.01), comes(OFTEN * 1.99)], [undefined, undefined]);
+  bought.luck(3);
+  assert.deepEqual([comes(OFTEN * 1.99), comes(OFTEN * 2.01)], [NAMES.at(-1), undefined]);
+  assert.deepEqual([...new Set(Array.from({ length: 400 }, (_, i) => comes((i / 400) * OFTEN * 2)))], NAMES);
+  const paid = Object.keys(GUESTS).find((id) => GUESTS[id].sponsor);
+  f.g.record.sponsors = [{ guest: paid, pack: 1 }], f.rare.places = () => [1];
+  assert.deepEqual([comes(1, PAID * 0.99), comes(1, PAID * 1.01)], [paid, undefined]);
+  f.g.record.sponsors = [], (f.rare.met = [...NAMES]);
+  assert.equal(comes(0), undefined, 'nobody twice');
+  (f.rare.met = []), (f.g.clock.now = Date.UTC(2027, 1, 1));
+  assert.equal(comes(OFTEN * 1.01), undefined, 'in February the luck is gone');
 });
 test('each of them can be told to stay away, and the others come all the same', () => {
   const { f } = cab(), come = () => [...new Set(Array.from({ length: 400 }, () => f.rare.next(KERB, Math.random() * OFTEN)?.guest))].sort();
@@ -342,7 +359,7 @@ const { LOOKS } = await import('../cab/guests.js');
 /** An advertiser's passenger, who is in no release: like one of the others, and with a `sponsor`. */
 const lent = (t) => { GUESTS.lent = { ...GUESTS.airbnb, sponsor: true }, LOOKS.lent = LOOKS.airbnb; NAMES.push('lent'); t.after(() => (delete GUESTS.lent, delete LOOKS.lent, NAMES.splice(NAMES.indexOf('lent'), 1))); return { guest: 'lent', pack: 'p1', name: 'Κουλούρια', link: 'https://koulouria.gr', small: 'Με σουσάμι' }; };
 test('the passenger of an advertiser comes only while our server says so, and once', (t) => {
-  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4400) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
+  const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4800) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
   assert.equal(share(), PAID), assert.equal(1 / PAID, NAMES.filter((n) => n !== 'lent').length / OFTEN, 'as rare as each of the others');

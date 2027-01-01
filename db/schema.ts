@@ -656,6 +656,8 @@ export const deeds = pgTable('deeds', {
   playerId: uuid('player_id').primaryKey().references(() => players.id, { onDelete: 'cascade' }),
   plate: text().notNull().unique(), // in Latin letters, TAE-1358. No two in all cities have the same
   city: city(), // where it was bought
+  picked: boolean().notNull().default(false), // they have chosen its figures, which everybody may do once. Not if it came by chance
+  listed: boolean().notNull().default(false), // it stands on /pinakides. Only since they have bought it or changed something on it in a garage that says so
   text: text().notNull().default(''), // on its doors, once it has been checked. What was refused is not kept
   shut: boolean().notNull().default(false), // an admin has taken a text off, and until they allow it again nothing new can be written
   tries: integer().notNull().default(0), // how many texts were handed in since then

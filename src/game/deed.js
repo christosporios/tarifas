@@ -25,6 +25,11 @@ export const WHY = {
   person: 'Ονοματεπώνυμα δεν μπαίνουν στην πόρτα. Μόνο το μικρό όνομα.',
   advert: 'Διαφημίσεις δεν μπαίνουν στην πόρτα.',
   signs: `Έως ${LONG} γράμματα, ελληνικά ή λατινικά, και το πολύ ${FIGURES} ψηφία.`,
+  digits: 'Τέσσερα ψηφία, και το πρώτο όχι 0.',
+  name: 'Γράψτε πρώτα το όνομα ή το παρατσούκλι σας για την πόρτα.',
+  barred: 'Αυτόν τον αριθμό δεν τον δίνουμε. Διαλέξτε άλλον.',
+  taken: 'Αυτόν τον αριθμό τον έχει άλλο ταξί. Διαλέξτε άλλον.',
+  picked: 'Την πινακίδα σας την έχετε διαλέξει ήδη.',
   many: 'Αρκετές δοκιμές για σήμερα. Ξαναδοκιμάστε αύριο.',
   shut: 'Δεν μπορείτε να γράψετε στην πόρτα. Ένα προηγούμενο κείμενο το έσβησε η διαχείριση.',
   late: 'Δεν μπορέσαμε να το ελέγξουμε. Δοκιμάστε ξανά σε λίγο.',
@@ -36,6 +41,8 @@ export const common = (letters) => Array.from({ length: MANY }, (_, i) => {
   const h = Math.imul(i + MANY + 1, 0x9e3779b1) >>> 0, m = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0;
   return `TA${letters[m % letters.length]}-${FIRST + (m >>> 8) % OF}`;
 });
-/** A plate for a cab that was bought in such a city. chance: from 0 to 1, as Math.random. In Latin letters, which look the same. */
-export const strike = (letters, chance = Math.random) => `TA${letters[Math.floor(chance() * letters.length)]}-${FIRST + Math.floor(chance() * OF)}`;
+/** The four figures that somebody wants on their plate: '' if there are none yet, null if no plate can have them. */
+export const figures = (said) => { const is = String(said ?? '').replace(/\s/g, ''); return !is || /^[1-9]\d{3}$/.test(is) ? is : null; };
+/** Numbers of the Nazis, which nobody gets. */
+export const barred = (is) => /88$|^8814$/.test(is);
 export const PLATE = /^TA[ABEHZIKMNOPTYX]-[1-9]\d{3}$/;

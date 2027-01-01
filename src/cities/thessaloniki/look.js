@@ -6,6 +6,7 @@ import { posters } from './posters.js';
 import talk from './talk.js';
 import * as folk from './upper-look.js';
 import * as setts from './setts.js';
+import * as paving from './square.js';
 
 const month = new Date().getMonth(), WINTER = month > 9 || month < 5; // from November to May there is snow on Olympus
 
@@ -14,7 +15,8 @@ export default {
   seen: ['terrain-near', 'terrain', 'skyline'], // the coast across the gulf, from the start: in Athens houses hide what is far away there. See BEHIND in src/warm.js
   kerb: 5.7, // people walk behind the bicycle path of Νίκης
   life, march, metro, posters,
-  folk, setts,
+  folk, setts, paving,
+  marble: false, // that of Syntagma
   /** Lines as they are since the metro; there are no trolleys. */
   heavy: {
     buses: ['5 Ν. ΚΡΗΝΗ - ΒΕΝΙΖΕΛΟΥ', '10 ΧΑΡΙΛΑΟΥ - Ν.Σ. ΣΤΑΘΜΟΣ', '11 ΠΥΛΑΙΑ - ΠΑΝΕΠΙΣΤΗΜΙΟ', '17 ΤΡΙΑΝΔΡΙΑ - ΑΓ. ΣΟΦΙΑΣ', '21 ΕΥΟΣΜΟΣ - ΕΡΜΟΥ', '33 ΑΓ. ΠΑΝΤΕΛΕΗΜΟΝΑΣ - ΒΕΝΙΖΕΛΟΥ', '39 ΚΗΦΙΣΙΑ - ΔΙΚΑΣΤΗΡΙΑ', '44 ΙΣΤΟΡΙΚΟ ΚΕΝΤΡΟ', '01Χ ΚΤΕΛ - ΑΕΡΟΔΡΟΜΙΟ'],

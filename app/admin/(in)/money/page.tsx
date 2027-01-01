@@ -4,7 +4,7 @@ import { requireReader } from '@/lib/admin';
 import { since } from '@/lib/changes';
 import { built } from '@/lib/city';
 import { moment } from '@/lib/crowd';
-import { RATE, total, type Day } from '@/lib/money';
+import { RATE, purposes, total, type Day } from '@/lib/money';
 import { testing } from '@/lib/pay';
 import { onSale } from '@/lib/prices';
 import { type Kind, kind, played, rate, sorts } from '@/lib/sold';
@@ -19,6 +19,8 @@ import { PASSES } from '../words';
 export const metadata: Metadata = { title: 'Έσοδα και κέρδος' };
 const ROWS = 14, WEEK = 7, HOUR = 3600e3; // so many days have a row of their own where every payment is a mark
 const COSTS = [['vat', 'ΦΠΑ'], ['stripe', 'Stripe'], ['claude', 'Claude'], ['voice', 'Φωνή'], ['server', 'Διακομιστής'], ['refunds', 'Επιστροφές']] as const, TAKES: Record<(typeof COSTS)[number][0], string> = { vat: 'ο ΦΠΑ', stripe: 'η Stripe', claude: 'η Claude', voice: 'η φωνή', server: 'ο διακομιστής', refunds: 'οι επιστροφές' };
+const PURPOSE_NAMES: Record<string, string> = { line: 'απάντηση επιβάτη', dropped: 'γραμμή επιβάτη που δεν χρειάστηκε', verdict: 'βαθμολόγηση κουβέντας με επιβάτη', ruling: 'έλεγχος παράβασης στον ασύρματο', appeal: 'δεύτερος έλεγχος παράβασης στον ασύρματο', list: 'δεύτερη προσβολή στον ασύρματο', age: 'δήλωση ότι είναι παιδί στον ασύρματο', pack: 'πολλοί εναντίον ενός στον ασύρματο', press: 'ανεπιθύμητο φλερτ στον ασύρματο', extreme: 'στήριξη εξτρεμισμού στον ασύρματο', idle: 'τραγούδια ή κουβεντούλα στον πρώτο ασύρματο', company: 'παρέα οδηγών στον ασύρματο', 'first-list': 'πρώτη ματιά: δεύτερη προσβολή', 'first-pack': 'πρώτη ματιά: πολλοί εναντίον ενός', news: 'ερωτήσεις από τα νέα', questions: 'νέες ερωτήσεις επιβατών', answer: 'απάντηση', fixed: 'διορθωμένη φωνή', recorded: 'ηχογραφημένη φωνή', again: 'επανάληψη' };
+const purposeName = (what: string) => PURPOSE_NAMES[what] || what;
 const COLOR: Record<Kind, string> = { short: 'var(--p7)', long: 'var(--p30)', deal: 'var(--p30)', fine: 'var(--pfine)' }, BEFORE = ['Καθόλου', 'Ως 10 λεπτά', '10 λεπτά ως 2 ώρες', 'Πάνω από 2 ώρες'];
 const percent = (v: number) => `${n1(v * 100)}%`, times = (n: number) => (n === 1 ? '1 αγορά' : `${n1(n)} αγορές`), hours = (h: number) => (h < 1 ? `${n1(Math.round(h * 60))} λεπτά` : `${n1(Math.round(h))} ώρες`);
 
@@ -33,9 +35,9 @@ const Row = ({ d, name }: { d: Day; name: string }) => (
 /** What the players paid and what is left of it: where it goes, what sells, when they buy, and whether a queue makes them. */
 export default async function Page({ searchParams }: PageProps<'/admin/money'>) {
   await requireReader();
-  const days = pick((await searchParams).days, SPANS, 14), now = Date.now(), near = Math.min(days, WEEK), [prices, cash, today, list, spans, who, came, by, changed] = await Promise.all([onSale(), earned(days), answered(), sales(days), waits(days), payers(days), arrived(days), byHour(near), since(near)]);
+  const days = pick((await searchParams).days, SPANS, 14), now = Date.now(), near = Math.min(days, WEEK), [prices, cash, today, list, spans, who, came, by, changed, purpose] = await Promise.all([onSale(), earned(days), answered(), sales(days), waits(days), payers(days), arrived(days), byHour(near), since(near), purposes(days)]);
   const sum = total(cash.list), known = cash.list.filter((d) => cash.since && d.day >= cash.since), of = (d: Day, n: number) => (cash.since && d.day >= cash.since ? Math.round(n * 100) / 100 : null), most = [...COSTS].sort((a, b) => sum[b[0]] - sum[a[0]])[0][0];
-  const sold = sorts(list, prices.now), best = Math.max(...sold.map((s) => s.paid), 0.01), hourly = days === 1, names = along(cash.list), starts = [...new Set(cash.list.map((d) => d.day.slice(0, 10)))].map((d) => moment(`${d} 00:00`)!), r = rate(list, spans, hourly ? now - 24 * HOUR : starts[0], now), bins = played(list), top = Math.max(...bins, 1);
+  const sold = sorts(list, prices.now), best = Math.max(...sold.map((s) => s.paid), 0.01), hourly = days === 1, names = along(cash.list), starts = [...new Set(cash.list.map((d) => d.day.slice(0, 10)))].map((d) => moment(`${d} 00:00`)!), r = rate(list, spans, hourly ? now - 24 * HOUR : starts[0], now), bins = played(list), top = Math.max(...bins, 1), purposeSince = purpose.since && new Date(`${purpose.since}T12:00:00Z`).toLocaleDateString('el', { day: 'numeric', month: 'short', year: 'numeric' });
   const strip = starts.slice(-ROWS).map((from, i, shown) => {
     const to = Math.min(from + 24 * HOUR, now);
     return {
@@ -118,6 +120,19 @@ export default async function Page({ searchParams }: PageProps<'/admin/money'>) 
           {sum.undone > 0 && <p className="under">{sum.undone === 1 ? 'Από 1 πληρωμή' : `Από ${n1(sum.undone)} πληρωμές`} γύρισαν πίσω {cents(sum.back - sum.less)}, που δεν μετράνε στα έσοδα. Στις επιστροφές είναι τα {cents(sum.refunds)} που κράτησε η Stripe από αυτές και δεν τα δίνει πίσω. Μετράνε την {hourly ? 'ώρα' : 'ημέρα'} της πληρωμής. Όσα κόστισαν οι απαντήσεις αυτών των παικτών είναι ήδη στην Claude και στη φωνή.</p>}
           {sum.less > 0 && <p className="under">Άλλα {cents(sum.less)} γύρισαν σε παίκτες που κράτησαν το πάσο τους, επειδή έπεσε η τιμή του. Ούτε αυτά μετράνε στα έσοδα.</p>}
           <p className="under">{hourly && 'Πόσο κοστίζουν η Claude και η φωνή το ξέρουμε μόνο ανά ημέρα: εδώ μοιράζεται στις ώρες όπως οι απαντήσεις των πελατών. '}Σήμερα οι πελάτες άκουσαν {n1(today.answers)} απαντήσεις.{today.friends > 0 && ` Οι ${n1(today.friends)} ήταν με δωρεάν κωδικό.`}{today.own > 0 && ` Άλλες ${n1(today.own)} άκουσαν με δικά τους κλειδιά, χωρίς κόστος για εμάς.`}</p>
+        </section>
+        <section>
+          <header><h2>Γιατί ξοδεύουμε</h2><span className="soft">Claude και φωνή, {hourly ? 'σήμερα' : span(days)}</span></header>
+          {purpose.claude.length ? <div className="wide"><table className="sums">
+            <thead><tr><th>Για την Claude</th><th className="n">Κόστος</th><th className="n">Ερωτήσεις</th></tr></thead>
+            <tbody>{purpose.claude.map((p) => <tr key={p.what}><td>{purposeName(p.what)}</td><td className="n">{cents(p.cost_euros)}</td><td className="n">{n1(p.asked)}</td></tr>)}</tbody>
+          </table></div> : null}
+          {purpose.voice.length ? <div className="wide"><table className="sums">
+            <thead><tr><th>Φωνή</th><th className="n">Γράμματα</th></tr></thead>
+            <tbody>{purpose.voice.map((p) => <tr key={p.what}><td>{purposeName(p.what)}{p.what === 'again' && <span className="soft small"> (δωρεάν)</span>}</td><td className="n">{n1(p.letters)}</td></tr>)}</tbody>
+          </table></div> : null}
+          {!purpose.claude.length && !purpose.voice.length && <p className="soft">Δεν έχει καταγραφεί χρήση σε αυτό το διάστημα.</p>}
+          <p className="under">Το κόστος της Claude είναι σε ευρώ. Οι ερωτήσεις και τα γράμματα είναι μετρήσεις. Η επανάληψη ήχου από την κρυφή μνήμη είναι δωρεάν. {purposeSince ? `Αυτές οι μετρήσεις υπάρχουν από ${purposeSince} και δεν περιλαμβάνουν τη συνδρομή της Claude.` : 'Η συνδρομή της Claude δεν περιλαμβάνεται.'}</p>
         </section>
       </div>
     </>

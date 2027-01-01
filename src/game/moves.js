@@ -6,6 +6,8 @@ const post = async (data) => {
 /** Six letters and digits: a code for this. Those of a friend and of a pass are shorter and longer. */
 export const moving = (text) => text.replace(/[^\p{L}\d]/gu, '').length === 6;
 
+const SPARE = 60e3; // milliseconds of the life of a code that are left for the other browser to open and for somebody to press there
+
 /** Each answer says how it went in `is`: ok, or why not (WHY in ui/move.js). */
 export class Moves {
   constructor(save, send = post) {
@@ -18,6 +20,20 @@ export class Moves {
   /** A code for all that they have: { code, left: milliseconds that it is good for }. Only once all of it is with us. */
   async ask() {
     return (await this.save.safe()) ? this.send({}) : { is: 'failed' };
+  }
+  /** The same ahead of time, for a button that leads to another browser of this phone: a page may only open that one at the press itself, and not once somebody has answered. tell(on): there is one, and later that it is over. */
+  async early(tell) {
+    if (!this.code) await (this.asking ??= this.ask().then(({ code, left }) => {
+      this.asking = null;
+      if (code) this.kept = { code: code.replace('-', ''), until: performance.now() + left - SPARE };
+    }));
+    if (!this.code) return;
+    tell(true);
+    setTimeout(() => tell(false), this.kept.until - performance.now());
+  }
+  /** That one, for as long as it is good. */
+  get code() {
+    return this.kept?.until > performance.now() ? this.kept.code : '';
   }
   /** Asks at once whether it has gone. Then the page starts over. */
   look() {

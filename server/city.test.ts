@@ -1041,7 +1041,7 @@ function rough(ramming: 'on' | 'watch' | 'off', more: Partial<ConstructorParamet
   const put: Rammed[] = [], counts: string[] = [], io = { blame: (a: Step[]) => ({ share: a.at(-1)!.v > 8 ? 1 : 0, why: 'behind' }), rammed: (r: Rammed) => void put.push(r), warned: () => 600, tally: (what: string) => void counts.push(what), ...more }, c = open(3, 0, true, io);
   c.city.change({ ...c.city.settings, ramming });
   const blow = (a: string, b: string, licence: number) => {
-    c.wait(14);
+    c.wait(39);
     for (let k = 10; k >= 0; k--) c.city.at(a, [-k, 0, 0, 10, 0, c.t]), c.city.at(b, [4.7 - k * 0.5, 0, 0, 5, 0, c.t]), k && c.skip(100);
     for (const id of ['a', 'b', 'c']) c.city.alive(id);
     c.city.bump(a, licence, [1, 0], 9, c.t);

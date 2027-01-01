@@ -18,7 +18,7 @@ import { naturally } from './natural';
 import { type Used, type Who, bill as billed } from './prices';
 import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SONGS, SWAPS, TELLS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
 import { type Cast, type Read, TOLD, type Told, reads, teller } from './teller';
-import { CAREFUL, RATE, SPEAKS, VOICE } from './voices';
+import { ACCENT, CAREFUL, RATE, SPEAKS, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
 /** Forty times cheaper, and good enough to give marks. */
@@ -272,7 +272,10 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         ws.onopen = () => (send({ voices: [id], xi_api_key: key('ELEVENLABS_API_KEY'), voice_settings: { stability: 0.45 } }), ok());
         ws.addEventListener('error', () => ok());
       });
-      const say = (text: string) => void (text && (spent('voice-letters', text.length), spent('letters:' + what, text.length), send({ inputs: [{ text, voice_id: id }] }))), greek = english ? null : naturally(CAREFUL.has(who));
+      let accent = (!english && ACCENT[who]) || '';
+      const speak = (text: string) => void (text && (spent('voice-letters', text.length), spent('letters:' + what, text.length), send({ inputs: [{ text, voice_id: id }] }))), greek = english ? null : naturally(CAREFUL.has(who));
+      const say = (text: string) => { if (text) speak(accent + text), (accent = ''); };
+      let ending = false;
       const v = {
         onaudio: null as ((base64: string) => void) | null,
         error: undefined as string | undefined,
@@ -282,14 +285,17 @@ export function services(key: (name: string) => string, spent: (what: string, n:
             const m = JSON.parse(e.data);
             if (m.audio) v.onaudio?.(m.audio);
             if (m.error) v.error = m.error;
-            if (m.is_final) v.whole = !m.error;
-            if (m.error || m.is_final) ok();
+            const last = m.is_final && ending; // the docs promise it only for the end, and not after what `now` asks for
+            if (last) v.whole = !m.error;
+            if (m.error || last) ok();
           };
           ws.onerror = () => ok();
           ws.onclose = (e) => ((v.error ??= e.reason || undefined), ok());
         }),
         write: async (text: string) => (await open, say(greek ? greek.more(text) : text)),
-        end: async () => (await open, say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
+        /** What has been written is to be said already: the service waits for 40 letters and 8 words, or for the end. */
+        now: async () => (await open, send({ flush: true })),
+        end: async () => (await open, (ending = true), say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
         close: () => ws.close(),
       };
       return v;

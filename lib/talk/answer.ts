@@ -8,6 +8,8 @@ export const late = <T,>(ms: number, v?: T) => new Promise<T | undefined>((ok) =
 
 /** How a passenger who gives in says what they pay, see `paying` in ask.ts. For the game, and never heard. */
 const PAYS = /\s*\[pays\s+(\d+(?:[.,]\d+)?)[^\]]*\]\s*/i;
+/** A whole sentence, with another one after it. */
+const FIRST = /^[^.!;?\u037e…]{12,}[.!;?\u037e…]+\s+(?=\S)/;
 const DULL = ['agree', 'bored']; // moods
 /** Whether a recorded word is all the answer that is needed. It costs next to nothing, and the driver can go on at once. */
 export function enough(q: Question, quick: Quick) {
@@ -62,14 +64,20 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
   const two = q.pair ? chorus(S, q, voice, out) : null;
   if (two) signal.addEventListener('abort', two.close);
   else if (voice) voice.onaudio = (a) => (heard++ || out({ t: 'voice', ms: ms() }), out({ t: 'pcm', a }));
-  let text = '', sent = 0, first = 0, ended = false;
+  let text = '', sent = 0, first = 0, ended = false, begins = false;
   const mark = /\n\s*---\s*(\n|$)/;
   const speak = (upto: number) => {
     if (two) return two.says(split(text.slice(0, upto), false));
     if (upto <= sent) return;
     const bit = text.slice(sent, upto);
     sent = upto;
-    voice?.write(bit);
+    // the first of two sentences is said while the second is being written
+    const end = begins ? null : FIRST.exec(text.slice(0, upto));
+    if (voice && end && end[0].length > upto - bit.length) {
+      const at = end[0].length - (upto - bit.length);
+      begins = true;
+      voice.write(bit.slice(0, at)), voice.now?.(), voice.write(bit.slice(at));
+    } else voice?.write(bit);
     out({ t: 'say', text: bit });
   };
   while (true) {

@@ -30,7 +30,17 @@ const OUT = {
 };
 
 /** eta: minutes, [from, to]. */
-const span = ([from, to]) => (from ? `σε ${from} με ${to} λεπτά` : `σε λιγότερο από ${to} λεπτά`);
+const span = ([from, to]) => {
+  if (to < 60) return from ? `σε ${from} με ${to} λεπτά` : `σε λιγότερο από ${to} λεπτά`;
+  const [a, b] = [from, to].map(long);
+  return !from ? `σε λιγότερο από ${b}` : a === b ? `σε περίπου ${b}` : `σε ${a} με ${b}`;
+};
+/** «45 λεπτά», «1 ώρα και 15 λεπτά». To the quarter from an hour up: the guess is no finer than that. */
+const long = (mins) => {
+  if (mins < 60) return spell(mins * 60);
+  const m = Math.round(mins / 15) * 15, hours = spell((m - (m % 60)) * 60);
+  return m % 60 ? `${hours} και ${m % 60} λεπτά` : hours;
+};
 
 export class Door {
   constructor(root) {

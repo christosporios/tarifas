@@ -43,6 +43,14 @@ export const THINGS = {
     slab(out, move(page, 0.086, 0, 0), [0.0035, 0.1505, 0.0085], 0.002, dark, dark, [0.5, 0.5]);
     slab(out, move(page, -0.012, 0.070, 0), [0.050, 0.022, 0.0075], 0.003, white, white, [0.7, 0.7]);
   },
+  /** Halloumi, folded over as it comes out of the whey, in a clear wrapping. The label is on the side that the driver sees in the mirror. */
+  halloumi(out, G) {
+    const m = roll(place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0])), 0.08), T = move(m, 0.016, 0.030, -0.006), cheese = C(0xefe3c2), green = C(0x1f6b3a), o = { lift: 1 };
+    for (const [y, z, tall] of [[0, 0.0100, 0.046], [-0.003, -0.0080, 0.043]]) slab(out, move(T, 0, y, z), [0.0400, tall, 0.0175], 0.017, cheese, cheese, [0.16, 0.16]);
+    slab(out, move(T, 0, -0.002, -0.0167), [0.0400, 0.0150, 0.0024], 0.002, green, green, [0.3, 0.3]);
+    const front = (u, v, k = 0) => [V(-u, v, -0.0183 - k * 0.0005).applyMatrix4(T), V(0, 0, -1).transformDirection(T)];
+    write(out, 'ΧΑΛΛΟΥΜΙ', [-0.0325, -0.0080], [0.0064, 0.0120, 0.0019], 0.00095, front, WHITE, 0.5, o);
+  },
   /** The son's life so far, in a plastic sleeve. There is room on the page. */
   cv(out, G) {
     const m = roll(place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0])), 0.10), page = move(m, -0.058, 0.066, 0), pen = C(0x23252b), grey = C(0x8d9097), o = { lift: 1 };

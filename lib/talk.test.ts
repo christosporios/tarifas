@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { CITIES } from '../src/cities/all.js';
 import { ABROAD } from '../src/game/tales.js';
 import { answer, enough } from './talk/answer';
-import { court, judge, passenger, quickAsk, scene, worn, type Question } from './talk/ask';
+import { court, judge, passenger, quickAsk, roomy, scene, worn, type Question } from './talk/ask';
 import { host } from './talk/roles';
 import { KIN, SONNET } from './writer';
-import { services, type Quick, type Services, type Trial } from './talk/services';
+import { services, type Quick, type Services, type Trial, type Voice } from './talk/services';
 
 const said = (...lines: string[]) => lines.map((text, i) => ({ who: i % 2 ? ('p' as const) : ('d' as const), text }));
 const athens = CITIES.athens.talk.prompt, thessaloniki = CITIES.thessaloniki.talk.prompt;
@@ -52,6 +52,20 @@ test('they are told how they have begun too often, but not what the driver has s
   assert.deepEqual([worn(talk), worn(talk.slice(0, 5)), worn([])], [['με'], [], []]);
   assert.ok(now(talk).includes('<worn>με</worn>') && !now(talk.slice(0, 5)).includes('<worn>'));
   assert.deepEqual(worn([...talk, ...Array.from({ length: 12 }, (_, i) => ({ who: 'p' as const, text: `${'αβγδεζηθικλμ'[i]}` }))]), [], 'nobody remembers for that long');
+});
+test('after a story or a question every second answer has room for two sentences, and no other', () => {
+  const long = said('Χθες το βράδυ είδα έναν πράκτορα να ποτίζει τις γλάστρες του υπουργείου.'), room = (more: Partial<Question>, dice = 0.1) => roomy(q({ map: undefined, rhythm: 'give', talk: long, ...more }), dice);
+  assert.deepEqual([room({}), room({}, 0.6), room({ talk: said('Εσείς τι δουλειά κάνετε;') }), room({ talk: said('Έχει κίνηση.') })], [true, false, true, false]);
+  assert.deepEqual([room({ rhythm: 'rest' }), room({ rhythm: 'back' }), room({ map: 'left' }), room({ english: true })], [false, false, false, false]);
+});
+test('the first of two sentences is said before the second is there, and a single one waits for its end', async () => {
+  const speaks = async (words: string[]) => {
+    const did: string[] = [], voice = { onaudio: null, error: undefined, whole: true, over: Promise.resolve(), write: async (t: string) => void (t && did.push(t)), now: async () => void did.push('now'), end: async () => void did.push('end'), close() {} } as unknown as Voice;
+    await answer(fake({ reply: true }, words).S, q({ map: undefined }), () => {}, new AbortController().signal, voice);
+    return did.join('|');
+  };
+  assert.equal(await speaks(['Θα έχει πιαστεί ', 'ο ώμος του. Πο', 'ιος τον βοηθάει; Κανείς.']), 'Θα έχει πιαστεί |ο ώμος του. |now|Πο|ιος τον βοηθάει; Κανείς.|end');
+  assert.equal(await speaks(['Και πλή', 'ρωσε;']), 'Και πλή|ρωσε;|end');
 });
 test('two small things about the passenger are known all the way, and whoever gives the marks knows who it was', () => {
   const person = { name: 'Μαρίνα', about: 'a yoga teacher', woman: true, facts: ['has no car', 'has a clarinet'] }, talk = said('Πάμε.');
@@ -323,4 +337,23 @@ test('«κατέβα» in a longer sentence: asked about only when there is such
   assert.equal((await S.quick(order)).way, null);
   assert.equal((await S.quick(q())).way, null);
   assert.deepEqual(asked.map((a) => a.includes('out')), [true, true, false]);
+});
+test('the accent stands once, before the first words, also when the first sentence is to be said early', async () => {
+  const sent: Record<string, unknown>[] = [], real = globalThis.WebSocket;
+  let ws: { onopen?: () => void; onmessage?: (e: { data: string }) => void } = {};
+  globalThis.WebSocket = class { readyState = 1; constructor() { ws = this as typeof ws; } addEventListener() {} close() {} send(m: string) { sent.push(JSON.parse(m)); } } as unknown as typeof WebSocket;
+  try {
+    const v = services(() => 'key', () => {}).voice('kyprios', false);
+    ws.onopen!();
+    await v.write('Πάμε στη θάλασσα. '), await v.now(), await v.write('Έχει ζέστη.'), ws.onmessage!({ data: '{"is_final":true}' });
+    assert.equal(v.whole, false, 'there is more to come');
+    await v.end();
+    ws.onmessage!({ data: '{"is_final":true}' });
+    await v.over;
+    assert.equal(v.whole, true);
+  } finally {
+    globalThis.WebSocket = real;
+  }
+  const said = sent.flatMap((m) => (m.inputs ? (m.inputs as { text: string }[]).map((i) => i.text) : m.flush ? ['now'] : [])), all = said.join('');
+  assert.ok(all.startsWith('[thick Cypriot Greek accent] ') && all.split('[').length === 2 && said.indexOf('now') < said.length - 2, all);
 });

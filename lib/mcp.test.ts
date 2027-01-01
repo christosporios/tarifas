@@ -128,6 +128,19 @@ test('where the traffic stands still, where the trams are, and that somebody sho
   jammed = false;
   assert.deepEqual([l.city, l.jams[0].street, l.jams[0].minutes], ['athens', JAM.street, 12]);
 });
+test('the cost tool exposes purpose rows without charging their counts or replays twice', async () => {
+  const d = await db();
+  await d.insert(s.usage).values([
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:for:line', n: 1_000_000 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:asked:line', n: 2 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:letters:answer', n: 80 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:letters:again', n: 40 },
+  ]);
+  const result = await good('get_costs', { days: 1 }), line = result.purposes.claude.find((p: Got) => p.what === 'line'), again = result.purposes.voice.find((p: Got) => p.what === 'again');
+  assert.match(result.purpose_since, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual([result.subscription_included, line.asked, line.cost_euros, result.purposes.voice.find((p: Got) => p.what === 'answer').letters, again.letters], [false, 2, 1 / 1.07, 80, 40]);
+  await d.execute(sql`delete from usage where key like 'used:%'`);
+});
 test('the pages that only show something', async () => {
   const st = await good('get_stats', { days: 7, crowd_days: 7 });
   assert.deepEqual([st.these_days.players, st.these_days.answers, st.questions[0].question, st.in_the_city.rows.length > 10], [1, 3, 'Γιατί δεν σβήνουν τα φώτα;', true]);

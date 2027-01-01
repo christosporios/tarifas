@@ -157,5 +157,7 @@ export async function crowded(headers: Headers, what: keyof typeof CROWD = 'star
   const [r] = await rows<{ n: number }>(sql`insert into usage (day, key, n) values (${today}, ${`ip:${where(headers)}:${what}`}, ${n}) on conflict (day, key) do update set n = usage.n + excluded.n returning n`);
   return r.n > CROWD[what];
 }
+/** One more try of a player at `what`, up to `most` in a day. False: they have had them all. */
+export const again = async (player: string, what: string, most: number) => !!(await rows(sql`insert into usage (day, key, n) values (${today}, ${`player:${player}:${what}`}, 1) on conflict (day, key) do update set n = usage.n + 1 where usage.n < ${most}::int returning 1`)).length;
 /** Drops what was only counted for the limits. */
 export const sweep = () => rows(sql`delete from usage where day < ${today} - 2 and (key like 'player:%' or key like 'ip:%' or key like 'login:%' or key like 'hour:%')`).then(() => {}, () => {});

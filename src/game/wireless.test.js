@@ -428,20 +428,22 @@ test('no key does two things: the wireless listens for its own, beside those of 
 test('the page before the first word says who hears it, and right above the mark that it is recorded, for what and for how long, and that an AI reads it, to check it and to make the game better', () => {
   for (const g of [{}, { touch: {} }, { pad: { on: true, names: { y: 'Y' } } }]) {
     const { says, tick } = page(g);
-    assert.match(says[0], /ζωντανά/);
+    assert.match(says[0], /ζωντανά με αληθινούς ανθρώπους/);
+    assert.match(says.at(-2), /σας ακούνε οδηγοί, όσοι περιμένουν στην ουρά και όποιος/);
     assert.match(says.at(-1), /γράφονται σε κείμενο.*διαβάζει AI.*έλεγχο και βελτιώσεις.*\/aporrito/);
     assert.match(says.at(-1), /ηχογραφείται για λόγους ασφαλείας.*σε (\d+) ώρες/);
     assert.equal(+says.at(-1).match(/σε (\d+) ώρες/)[1], +readFileSync(new URL('../../lib/tapes.ts', import.meta.url), 'utf8').match(/KEEP = (\d+)/)[1]);
     assert.match(tick, /18\+.*κανόνες.*ηχογράφηση/);
   }
 });
-test('every kind of strike is in one of the rules, and the shortest silence is the one that the page names', () => {
-  const read = (file) => readFileSync(new URL('../../lib/' + file, import.meta.url), 'utf8'), kinds = read('talk/referee.ts').match(/enum: \['none', ([^\]]+)\]/)[1].match(/\w+/g), { says } = page({}), at = says.findIndex(Array.isArray), rules = says[at];
-  const SAYS = { attack: /απειλείτε.*βρίζετε.*ενοχλείτε τους άλλους παίκτες/, hate: /ρατσιστικά, σεξιστικά, ομοφοβικά/, filth: /ακραία χυδαία/, contact: /τηλέφωνα, διευθύνσεις/ };
+test('every kind of strike is in the sentence about the check, with the shortest and the longest silence that it gives, and extremism has one of its own', () => {
+  const read = (file) => readFileSync(new URL('../../lib/' + file, import.meta.url), 'utf8'), kinds = read('talk/referee.ts').match(/enum: \['none', ([^\]]+)\]/)[1].match(/\w+/g), { says } = page({}), check = says.find((s) => /ελέγχει αυτόματα/.test(s));
+  const SAYS = { attack: /επίθεση σε παίκτη/, hate: /ρατσισμό, σεξισμό, ομοφοβία/, filth: /ακραίες χυδαιότητες/, contact: /στοιχεία επικοινωνίας/ }, cuts = [...read('moderate.ts').match(/CUTS = \[(.*?)\];/)[1].matchAll(/is: '([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(Object.keys(SAYS).sort(), [...kinds].sort());
-  for (const k of kinds) assert.equal(rules.filter((r) => SAYS[k].test(r)).length, 1, k);
-  assert.ok(rules.every((r) => kinds.some((k) => SAYS[k].test(r))), 'and there is no rule that nobody gets a strike for');
-  assert.ok(says[at + 1].includes(read('moderate.ts').match(/CUTS = \[\{ mins: \d+, is: '([^']+)'/)[1]));
+  for (const k of kinds) assert.match(check, SAYS[k], k);
+  assert.ok(check.includes(`από ${cuts[0]} ως ${cuts.at(-1)}`));
+  assert.match(check, /εξτρεμιστές.*αποκλείεστε από το παιχνίδι για πάντα/);
+  assert.doesNotMatch(says.join(' '), /ναζί|Χρυσή|Κασιδιάρη|καταγγελία/, 'the owner, 1 Jan 2027: the page names none of them');
 });
 test('nobody has the wireless on, or hears it in the queue or on the menu, before they have agreed to the rules', () => {
   const kept = {}, real = globalThis.localStorage, was = (v) => (kept['tarifas-air-2'] = JSON.stringify(v)), now = () => JSON.parse(kept['tarifas-air-2'] || '{}');
