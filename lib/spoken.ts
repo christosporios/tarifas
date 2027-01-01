@@ -5,6 +5,7 @@ import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { settings, spoken } from '../db/schema';
 import BOOK from '../public/voices/voices.json';
 import LARISSA from '../src/cities/larissa/said.json';
+import LONDON from '../src/cities/london/said.json';
 import VOLOS from '../src/cities/volos/said.json';
 import THESSALONIKI from '../src/cities/thessaloniki/said.json';
 import PATRA from '../src/cities/patra/said.json';
@@ -32,8 +33,10 @@ const shipped = new Map<string, string>();
 for (const [who, sets] of Object.entries(BOOK.secs)) for (const [set, secs] of Object.entries(sets as Record<string, number[]>)) secs.forEach((s, i) => s && shipped.set(`${who} ${same((BOOK.lines as Record<string, string[]>)[set][i])}`, `voices/${who}/${set}${i}.mp3`));
 /** Whether the game itself came with a line, in a passenger's voice. */
 export const came = (el: string) => shipped.has(`anna ${same(el)}`);
+/** What tourists say in the recordings that came with the game. */
+export const ENGLISH: string[] = [...BOOK.lines.en, ...BOOK.lines.ten];
 /** What is said in one city only, recorded before it opened, by the rare passengers and by two who get in together, and what the servers had recorded in another way before (tools/said.ts): the seconds of each, by its name in public/spoken. A page is told of those that it needs. */
-export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...VOLOS, ...GUESTS, ...PAIRS, ...SAID_AGAIN };
+export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...VOLOS, ...LONDON, ...GUESTS, ...PAIRS, ...SAID_AGAIN };
 /** What has been worked out once: how each line is said takes long rules, and there are thousands of them. Every copy of the web did it anew for all of them every ten minutes, and while it did nobody's passenger spoke. */
 const known = new Map<string, Way[]>();
 const MOST = 20_000; // lines. The game has about 6,000

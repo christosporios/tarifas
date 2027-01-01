@@ -5,13 +5,13 @@ const ACROSS = 11, WIDE = 192, HIGH = 72, PITCH = 0.25, TIGHT = 0.23; // cells i
 export const CELLS = 2; // rows: the figures, then the word, and in the last place of all what a police car says, where vehicles.js looks for it. The figures are not in the second, because what comes below that is black and from afar would run into them
 
 /** Into the first rows of the picture, which are white. */
-export function written(x) {
+export function written(x, police = 'ΑΣΤΥΝΟΜΙΑ') {
   const put = (s, col, row, down, wide) => x.fillText(s, (col + 0.5) * WIDE, row * HIGH + down, wide);
   x.fillStyle = '#111', x.textAlign = 'center';
   x.font = '900 84px Arial';
   for (let i = 0; i < 10; i++) put(i, i, 0, 66, PITCH * WIDE);
   x.font = '800 57px "Arial Narrow", Arial', put('ΤΑΞΙ', 0, 1, 56, 177);
-  x.font = '800 45px "Arial Narrow", Arial', put('ΑΣΤΥΝΟΜΙΑ', ACROSS - 1, 1, 52, 177);
+  x.font = '800 45px "Arial Narrow", Arial', put(police, ACROSS - 1, 1, 52, 177);
 }
 
 /** roofSign(map, rows, no, u): how white the sign is at u, from 0 to 1 across it and up. no: the number of the cab, 0 for the word. rows: of the picture.

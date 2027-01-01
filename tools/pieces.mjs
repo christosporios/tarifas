@@ -44,8 +44,10 @@ function put(files, name, v, end = '') {
 }
 
 /** The files, by name. nav: all of the map, as Nav reads it. g, p, halts: graph.json, places.json and stops.json. made: what is recorded of the places in it, by voice and words, as [recording, seconds]. */
-export function cut(g, p, halts, made = MADE) {
-  const nav = new Nav().read(g, p).serve(halts), flow = new Flow(nav, 0), files = new Map(), of = (n) => nav.names[n]?.[0];
+export function cut(g, p, halts, made = MADE, buses = null) {
+  const nav = new Nav().read(g, p).serve(halts);
+  if (buses) nav.ride(buses);
+  const flow = new Flow(nav, 0), files = new Map(), of = (n) => nav.names[n]?.[0];
   flow.leads(nav.edges[0], 1), flow.reach(nav.edges[0], 1); // works them out for all
   const numbers = (l) => [...new Set(l)].sort((a, b) => a - b), named = (l) => { const all = numbers(l); return [toSteps(all), all.map((n) => nav.names[n][0]), all.map((n) => nav.names[n][1])]; };
   const bits = (e, has) => (has(e.i) ? 1 : 0) + (has(-1 - e.i) ? 2 : 0);
@@ -71,6 +73,7 @@ export function cut(g, p, halts, made = MADE) {
       open: col((e) => bits(e, (k) => flow.open.has(k))),
       far: flow.far.map((far) => { const all = list.flatMap((e, k) => [e.i, -1 - e.i].flatMap((key, back) => (far.get(key) ? [[k, back, Math.ceil(far.get(key))]] : []))); return [toSteps(all.map((r) => r[0])), all.map((r) => r[1]), all.map((r) => r[2])]; }),
       halts: list.flatMap((e, k) => [e.i, -1 - e.i].flatMap((key, back) => (nav.halts.get(key) || []).map((h) => [k, back, dm(back ? e.len - h.s : h.s), dm(h.x), dm(h.z), (h.bus ? 1 : 0) + (h.wired ? 2 : 0)]))),
+      ...(nav.lined && { lined: list.flatMap((e, k) => [e.i, -1 - e.i].flatMap((key, back) => (nav.lined.has(key) ? [[k, back, ...nav.lined.get(key)]] : []))) }),
     };
   };
 
@@ -148,7 +151,7 @@ if (watched && process.argv[1] === import.meta.filename) {
   const numbers = (b) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), beyond = squares.length ? numbers(own('beyond.bin')) : [], { graph, places, stops } = whole();
   const empty = EMPTY.map((r) => { fromSteps(r); return Array.from({ length: r.length / 2 }, (_, k) => [r[k * 2] / 10, r[k * 2 + 1] / 10]); });
   const far = (name, sheet) => round(houses(numbers(raw('far.bin', name)), read('far', name), sheet), beyond, squares, sheet === SOUTH ? 1 : sheet === CENTRE ? 0 : 2, empty);
-  const files = new Map([...cut(graph, places, stops), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south').filter((l) => !moreSouth.some((m) => same(m, l))), ...moreSouth] : [], moreWest), ...far('map', CENTRE)]);
+  const files = new Map([...cut(graph, places, stops, MADE, existsSync(inPublic('map/buses.json')) ? read('buses') : null), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south').filter((l) => !moreSouth.some((m) => same(m, l))), ...moreSouth] : [], moreWest), ...far('map', CENTRE)]);
   if (SOUTH) for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
   if (DYTIKA) for (const [k, v] of far('dytika', DYTIKA)) files.set(/^far(\.bin)?$/.test(k) ? `dytika/${k}` : k, v);
   const rim = own('rim.bin'); // houses that the map was made without: tools/rim.mjs
@@ -161,7 +164,7 @@ if (watched && process.argv[1] === import.meta.filename) {
   files.set('walls.bin', drawn(SHEETS.flatMap((f) => readdirSync(inPublic(`${f}/c`)).flatMap((c) => [...standing(inPublic(`${f}/c/${c}`), ...c.split(/[_.]/, 2).map(Number))].map((h) => h.rings[0]))))); // for the city server alone
   const all = [...buildings({ inPublic, sheets: SHEETS, rim, RIM })], told = {}, sold = numbers(own('trades.bin') || Buffer.alloc(0));
   for (const [k, v] of numbered(new Nav().read(graph, places), all, told)) files.set(k, v);
-  if (sold.length) for (const [k, v] of trade(told, mapped(all), Array.from({ length: sold.length / 2 }, (_, k) => sold.subarray(k * 2, k * 2 + 2)))) files.set(k, v);
+  for (const [k, v] of trade(told, mapped(all), Array.from({ length: sold.length / 2 }, (_, k) => sold.subarray(k * 2, k * 2 + 2)))) files.set(k, v);
   const { CORNERS: measured } = await says('portraits/index.js'), { MOVED: moved = {} } = await says('portraits/moved.js');
   if (measured && Object.keys(measured).length) { // the houses measured on photographs
     const made = await (await import('./corner-files.mjs')).corners(Object.keys(measured));

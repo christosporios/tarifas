@@ -7,6 +7,7 @@ import { own } from '../game/own.js';
 import { NAME, says } from '../game/rena.js';
 import { bars, Bench, GOODS, TABS } from './bench.js';
 import { euro } from './bits.js';
+import { turn } from '../side.js';
 
 const GROWN = 560; // milliseconds until the sheet has grown (sheet.js): before that one would look through it at the menu
 /** Seats and dashboards are not to be seen from outside: a patch that comes close to what cab/trim.js makes of them. */
@@ -386,7 +387,7 @@ export class GaragePage {
     view.addEventListener('pointerdown', (p) => { (at = [p.clientX, p.clientY]), view.setPointerCapture?.(p.pointerId); });
     view.addEventListener('pointermove', (p) => {
       if (!at) return;
-      this.push((p.clientX - at[0]) * 0.009, (p.clientY - at[1]) * 0.004), (at = [p.clientX, p.clientY]);
+      this.push(turn() * (p.clientX - at[0]) * 0.009, (p.clientY - at[1]) * 0.004), (at = [p.clientX, p.clientY]);
     });
     for (const end of ['pointerup', 'pointercancel']) view.addEventListener(end, () => (at = null));
   }

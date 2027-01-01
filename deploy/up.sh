@@ -184,7 +184,7 @@ fetch() { # <version>
   local from
   from=$IMAGE:$(git rev-parse HEAD)
   [ "$SITE_URL" = https://www.tarifas.cab ] || return 1 # it is built for one address
-  for _ in {1..20}; do # ten minutes. If GitHub fails it says so before
+  for _ in {1..40}; do # twenty minutes: a new city is packed and sent whole the first time. If GitHub fails it says so before
     if docker pull -q "$from" > /dev/null 2>&1; then
       docker build -q --build-arg SEED="$(seed)" -t "tarifas:$1" - > /dev/null <<< "FROM $from
 USER root
@@ -295,7 +295,7 @@ webpost() {
 # A city server has a version of its own: whatever it is made of, and what it is told, but for what only the web reads
 made() { # <city> <the files of its map>
   { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
+    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bascule,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
@@ -475,8 +475,9 @@ outpost() { # <city>
     return 1
   fi
   if [ -n "$old" ] && is_city "$near:$(port "$old")"; then from=http://city-$old:5181
-  # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database
-  elif ! curl -sS -m 5 -o /dev/null "$door/city/open"; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
+  # Any answer will do, also that nobody is the city. None at all, and we would not know: one that began now might be the second, with the same database. Asked three times over nine seconds:
+  # the front starts its door anew when the settings of that have changed (`far` there), and that takes about a second
+  elif ! { curl -sS -m 5 -o /dev/null "$door/city/open" || { sleep 3; curl -sS -m 5 -o /dev/null "$door/city/open"; } || { sleep 6; curl -sS -m 5 -o /dev/null "$door/city/open"; }; }; then say "the front's door at $gate does not answer: $id not started. It opens with \`deploy/up.sh far\` there"; return 1
   elif curl -fs -m 5 -o /dev/null "$door/city/open"; then from=$door; fi
   say "starting $id, city $tag${from:+, to take over from $from}"
   TAG=$tag CITY_FROM=$from oc up -d --no-deps --force-recreate --wait --wait-timeout 300 "city-$new"

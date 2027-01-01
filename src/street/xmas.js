@@ -78,7 +78,9 @@ export class Xmas {
   // ---------------------------------------------------------------- the large trees, and the boat
   /** Puts up what the cab comes near, one look at a time. That of Syntagma is there from the first picture on. */
   raise(frame = 0) {
-    const n = frame % (TREES.length + (BOAT ? 1 : 0)), [x, z, s, big] = TREES[n] || [BOAT[0], BOAT[1], 0, BOAT[3]], old = this.trees[n], d = Math.hypot(this.car.x - x, this.car.z - z);
+    const all = TREES.length + (BOAT ? 1 : 0);
+    if (!all) return; // a city may have none
+    const n = frame % all, [x, z, s, big] = TREES[n] || [BOAT[0], BOAT[1], 0, BOAT[3]], old = this.trees[n], d = Math.hypot(this.car.x - x, this.car.z - z);
     if (old ? d < 1900 : d > 1600 || (n >= HAS.known && !(this.nav.towns && this.built(x, z, 1)))) return;
     this.trees[n] = null;
     if (old) return this.fell(old);

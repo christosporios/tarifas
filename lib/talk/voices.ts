@@ -1,4 +1,6 @@
 export const VOICE: Record<string, string> = { anna: 'SXis7Zh2pKqhz6qTddlt', chrysa: '4hx4668A4ljDTKS4m5oV', stavros: '3NIJOdpOh5ailCXf4Qmi', miltiadis: 'YjbHBTWH8WkGAhNrkp0i', sloane: 'lrfe24jkwfbITko9bwYN',
+  // those of London, for who is at home there: `english` in src/cities/london/talk.js
+  harriet: 'aAsWcN5jdLdiYG7Hq0YL', reece: 'usSww7z4IC5Q4S27jHMg', grant: 'JT6JlLsNCIFkPtexGwcM',
   // the rare passengers, each their own: src/game/guests.js. Voices of the library, like the others, and nobody's in particular
   frapes: 'yIu7mbQog7oMPZBvUQA2', influencer: 'ZvNtavtkYB5WSlSIOcoj', airbnb: 'BbaKfkUxNfvcfAmNo76e',
   pateras: 'QpnXVbX7RkmUGDwpJh5v', astrologos: 'T6NabghTdZ1K1TRF4KuA', marathonios: 'aiLoXPalsEy9XgwZza9g', reporter: '7smwXrU3C1PfaspIIUZB', proedros: 'ejJ1ETWS2ohLMMeCu1H3', dimotis: 'TN3alZndDSA8GYZSOf3r', veteranos: '6z1Ks05MOtac6wYNh9PJ', kyprios: '3NIJOdpOh5ailCXf4Qmi',

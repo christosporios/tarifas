@@ -142,12 +142,13 @@ export function rooftop(P, b, c, r, n, ring) {
 /** What there is to see on a wall without windows, where it stands higher than the house next door: a painting, an advert from fifty years ago,
     or the rooms of the house that stood there. roller: where people write on them, see quarters.js. */
 export function sideWalls(P, b, all, fine, roller) {
-  if (b.style > 2 || b.levels < 5) return;
+  const wild = b.theirs?.walls || 0; // how many of ten such walls have a painting, where a part of town is known for them (`theirs` in quarters.js)
+  if (b.style > 2 || b.levels < (wild ? 3 : 5)) return;
   const ring = b.rings[0];
   ring.forEach((A, i) => {
     if (A[2]) return;
     const B = ring[(i + 1) % ring.length], len = Math.hypot(B[0] - A[0], B[1] - A[1]), q = rnd(b.seed, i, 230);
-    if (len < 7.5 || q > (roller ? 0.92 : 0.6)) return;
+    if (len < (wild ? 6 : 7.5) || q > (roller ? 0.92 : Math.max(wild / 10, 0.6))) return;
     const r = [(A[0] - B[0]) / len, (A[1] - B[1]) / len], n = [-r[1], r[0]];
     let low = -1e9;
     for (const s of [0.12, 0.5, 0.88]) {
@@ -162,7 +163,7 @@ export function sideWalls(P, b, all, fine, roller) {
       P.quad(at(u, y), at(u + w, y), at(u + w, y + h), at(u, y + h), [n[0], 0, n[1]], layer, 0xffffff).part(...part);
     };
     const k = rnd(b.seed, i, 231);
-    if (q < (roller ? 0.44 : 0.24) && room > 8 && len > 8) {
+    if (q < (wild ? wild / 10 : roller ? 0.44 : 0.24) && room > (wild ? 4.5 : 8) && len > (wild ? 6 : 8)) {
       const h = Math.min(room, (len - 0.8) * 1.9, 21), w = Math.min(len - 0.8, h * 0.62), pick = Math.floor(k * (fine ? 4 : 2));
       picture(w, h, y0 + (room - h) * 0.6, pick < 2 ? X.mural : X.mural2, [(pick % 2) / 2, 0, 0.5, 1]);
     } else if (roller && q < 0.84) {

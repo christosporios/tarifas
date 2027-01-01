@@ -133,6 +133,7 @@ export class Traffic extends Flow {
     if (this.shared && (this.quiet += dt) > CUT) this.alone(true); // the city's numbers stay known, in case it was only us
     if (this.shared) this.glide(dt);
     else {
+      if (Math.hypot(player.x - this.me.x, player.z - this.me.z) > 200) this.started = false; // somebody was put down elsewhere, and finds the streets there as full
       const me = Object.assign(this.me, { x: player.x, z: player.z, h: player.h, gaze: player.gaze }), drivers = [me];
       if (!this.started) (me.fresh = true), (me.tried = 0), (this.early = 240);
       this.started = true;

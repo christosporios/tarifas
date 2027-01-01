@@ -36,7 +36,7 @@ export function dullBeam(text) {
     First comes what is behind the panes, and is forgotten again; then the wall; and the light from round here last.
     Two things that photographs say of a house (seen.js) are left to chance here, the colour of its shutters and what is sprayed on it, and whether a wall is a measured one (199.5: portrait.js) is asked anew each time:
     otherwise a Mali-G52 has 214 numbers to put away and to fetch for each dot, and not 158. */
-export const wall = (shops, own = '') => /* glsl */ `
+export const wall = (shops, own = '', folk = null) => /* glsl */ `
         fGlow = vec3(0.);
         int style = styleOf(vInfo), flag = flagOf(vInfo); ivec4 known = seenOf(vInfo); // seen.js
         float seed = vInfo.x;
@@ -93,7 +93,7 @@ export const wall = (shops, own = '') => /* glsl */ `
             t.rgb = mix(t.rgb, vec3(.004), clear * fPane);
           }
           // the wall in its own colour. Street level is often darker, and one owner has painted his floor as he likes
-          vec3 tint = vTint.rgb, T = vec3(vWN.z, 0., -vWN.x); float rough = fract(vTint.w * .25) * 4. - 1.; // how little money there is
+          vec3 tint = vTint.rgb, T = vec3(vWN.z, 0., -vWN.x); float rough = fract(vTint.w * .25) * 4. - 1.; // how little money there is${folk?.tint || ''}
           if (vB.y < 1. && flag == 1 && style != 1 && vInfo.w > 1.) tint *= mix(vec3(.74, .70, .66), vec3(1.), h21(vec2(seed, 21.)));
           float alone = h21(vec2(seed, 37.)) / clamp(.07 + .07 * rough, .001, .13);
           if (style == 0 && flag > 0 && alone < 1. && vInfo.w > 2. && cell.y == 1. + floor(alone * (vInfo.w - 1.))) {
@@ -120,6 +120,7 @@ export const wall = (shops, own = '') => /* glsl */ `
             // old render where nobody looks after it
             if (!clad) col = mix(col, tint * vec3(.80, .78, .75), .7 * plaster * smoothstep(.62 - .22 * age, .72 - .16 * age, big.g * .6 + streak * .4) * smoothstep(.4, .85, age));
           }
+${folk?.lay || ''}
           // streaks of rain, soot near the street, shade under balconies
           float grime = (1. + .12 * big.r - .2 * age - (.02 + .3 * age) * smoothstep(.5, .8, streak) * plaster) * (1. - .17 * plaster * (.1 + .8 * age)) * mix(.72, 1., smoothstep(-.02, .35, vB.y));
           if (flag == 0) grime *= .94 + .1 * big.g;

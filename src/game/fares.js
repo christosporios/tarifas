@@ -49,11 +49,13 @@ import { Smell } from './souvlaki.js';
 import { inFront } from './guests.js';
 import { gapBy, half } from '../world/halfup.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
+import { right, turn } from '../side.js';
 
 /** How far ahead of the middle of the cab the door is at which somebody gets in and out, in metres. */
 const door = (p) => (inFront(p) ? 0.15 : -0.75);
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const waves = (p) => (p?.tourist || TALK.english ? 'Taxi!' : 'Ταξί!'); // where most speak English a Greek calls like everybody: who is at the wheel they see only once they are in
 const cap = (s) => s[0].toUpperCase() + s.slice(1), side = (s) => s[0].toLowerCase() + s.slice(1);
 const plain = (s) => s.toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '').normalize('NFC');
 
@@ -475,7 +477,7 @@ export class Fares {
   /** On which side of the cab. */
   hand(p) {
     const { car } = this.g;
-    return -(p.x - car.x) * Math.sin(car.h) + (p.z - car.z) * Math.cos(car.h) > 0 ? 'δεξιά' : 'αριστερά';
+    return -(p.x - car.x) * Math.sin(car.h) + (p.z - car.z) * Math.cos(car.h) > 0 === right(1) ? 'δεξιά' : 'αριστερά';
   }
   drop(p) {
     this.pair?.drop(p);
@@ -726,7 +728,7 @@ export class Fares {
       if (!this.shout && near && bd < 34) {
         this.shout = near;
         const voice = voiceFor(near, this.fresh);
-        sound.say(near.tourist ? 'Taxi!' : 'Ταξί!', voice, true);
+        sound.say(waves(near), voice, true);
       } else if (this.shout && this.shout !== near) this.shout = null;
     } else if (this.state === 'boarding') {
       const c = Math.cos(car.h), s = Math.sin(car.h);
@@ -756,7 +758,7 @@ export class Fares {
     else if (this.state === 'leaving') {
       this.wait -= dt;
       if (this.wait <= 0) (this.state = 'free'), (this.paper = PAPER), this.strikes();
-      if (this.wait <= 0 && this.second && this.sees) sound.say(this.sees.tourist ? 'Taxi!' : 'Ταξί!', voiceFor(this.sees, this.fresh), 0.5); // from further down the road
+      if (this.wait <= 0 && this.second && this.sees) sound.say(waves(this.sees), voiceFor(this.sees, this.fresh), 0.5); // from further down the road
     }
     if (this.paper > 0 && ((this.paper -= hud.awaits ? 0 : dt) <= 0 || speed > 3 || !this.looks)) (this.paper = 0), (this.slip = null), hud.receipt(null);
 
@@ -838,7 +840,7 @@ export class Fares {
   }
   /** Ahead, behind, left or right of the driver, in words. */
   bearing(x, z) {
-    const { car } = this.g, a = Math.atan2(z - car.z, x - car.x) - car.h, u = Math.cos(a), v = Math.sin(a);
+    const { car } = this.g, a = Math.atan2(z - car.z, x - car.x) - car.h, u = Math.cos(a), v = turn() * Math.sin(a);
     return Math.abs(u) > Math.abs(v) ? (u > 0 ? ['Ευθεία μπροστά σας', 'Straight ahead of you'] : ['Πίσω σας', 'Behind you']) : v > 0 ? ['Στα δεξιά σας', 'To your right'] : ['Στα αριστερά σας', 'To your left'];
   }
 
@@ -872,6 +874,8 @@ export class Fares {
     this.queue.length = 0;
     this.tape.clear();
     this.hush = 0.7;
+    const finds = TALK.finds && !was && !p.tourist && !p.guest && !p.pair && (this.found = pick(TALK.finds.filter((l) => l !== this.found))); // abroad: one of their own at the wheel
+    if (finds) this.tell([[called(...finds) ?? finds[0], '']]);
     this.tell([dest.ask]);
     this.ride.first = !this.done;
     this.host.board(this.ride, was);
@@ -1203,11 +1207,12 @@ export class Fares {
   /** What is written over the road, once the camera has turned. */
   point(camera) {
     const R = this.ride;
-    this.flag(camera, this.looks && !this.g.map.open ? this.sees : null);
+    const greets = this.g.moutza?.greets?.says, who = this.looks && !this.g.map.open ? this.sees : null;
+    greets && !this.g.map.open ? this.flag(camera, greets.p, greets.says) : this.flag(camera, who, waves(who));
     this.g.hud.lead((this.state === 'ride' && R.arrow && !R.quits && this.lead?.sign) || null);
   }
   /** A «Ταξί!» over the head of whoever is waving, at every rank: a raised arm is easy to miss among the people walking by. Not through a house: whether one is in between we ask ten times a second, and not for every picture. */
-  flag(camera, p) {
+  flag(camera, p, says) {
     const { hud, city } = this.g;
     if (!p) return hud.flag(null);
     const m = camera.matrixWorld.elements, lens = camera.projectionMatrix.elements;
@@ -1216,7 +1221,7 @@ export class Fares {
     if (ahead < 1) return hud.flag(null);
     if (p !== this.flagged || !(this.t < this.peeks)) (this.flagged = p), (this.peeks = this.t + 0.1), (this.hidden = city.hides(camera.position.x, camera.position.y, camera.position.z, p.x, y + camera.position.y, p.z));
     if (this.hidden) return hud.flag(null);
-    hud.flag(((x * m[0] + y * m[1] + z * m[2]) / ahead) * lens[0], ((x * m[4] + y * m[5] + z * m[6]) / ahead) * lens[5]);
+    hud.flag((turn() * (x * m[0] + y * m[1] + z * m[2]) / ahead) * lens[0], ((x * m[4] + y * m[5] + z * m[6]) / ahead) * lens[5], says);
   }
   /** A question about the way. kind: place, turn, right (am I going right?) or far. */
   ask(kind) {

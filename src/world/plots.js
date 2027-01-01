@@ -4,12 +4,13 @@
 // Everything follows from the shapes of the piece itself, as it comes in: where its pavement ends, bare ground begins and such a home stands further back, there is a wall. A shop has none before it, nor
 // does a kiosk, a bus stop or the way down to the metro, and nobody who walks or waits on the pavement loses any of it: the wall stands behind its edge.
 // It goes into the ground, the props and the trees of the piece: no material, no picture and no draw call of its own.
+import { GROUND } from '#ground';
 import { CHUNK, rnd } from '../../tools/grid.mjs';
 import { EXARCHIA, PLAKA, PORT } from './quarters.js';
 import { HEDGE, lay, layer, PIC } from './grounds.js';
 
 const Q = 1 / 50, hyp = Math.hypot, PLAIN = 0, BARS = 1, PLANT = 7;
-const [ORANGE, MULBERRY, PINE, CYPRESS, BUSH, THICKET] = [0, 1, 2, 3, 6, 7]; // sorts of trees: props.js
+const [MULBERRY, PINE, CYPRESS, BUSH, THICKET] = [1, 2, 3, 6, 7], orange = () => (GROUND.abroad ? 1 : 0); // sorts of trees: props.js
 const LEAST = 1.1, DEEP = 14; // metres: a yard is at least so deep, and what stands further back than this has something else before it
 const STEP = 1.2, SHORT = 4; // metres between two looks at what is behind; shorter than this no wall is built
 const LOT = 45; // an empty plot is fenced in when it is no longer than this
@@ -215,7 +216,7 @@ export function tend(c, ox, oz, fine) {
     for (let u = 0.8 + 7 * rnd(house, a[0] * 9, 981); u < len - 0.6; u += 8 + 8 * rnd(house, u * 9 + a[0], 982)) {
       const g = far[0] + ((far[1] - far[0]) * u) / len, q = rnd(house, u * 11 + a[1], 983), s = rnd(house, u * 13, 984);
       // kind, metres behind the wall, size: the larger they get the further back they stand. Few oranges and oleanders, each of them costs as much as five others
-      const [kind, o, size] = q < 0.03 && g > 1.8 ? [ORANGE, 1.3, 0.75 + 0.35 * s] : q < 0.09 ? [BUSH, Math.min(1, g / 2), 0.9 + 0.35 * s] : q < 0.4 && g > 1.6 ? [CYPRESS, 1.1, 0.45 + 0.45 * s] : q < 0.56 && g > 3 ? [MULBERRY, 1.6, 0.65 + 0.3 * s] : q < 0.76 && g > 5 ? [PINE, 2.8, 0.7 + 0.35 * s] : q >= 0.78 && g > 4 ? [THICKET, 2.2, 0.42 + 0.2 * s] : [-1];
+      const [kind, o, size] = q < 0.03 && g > 1.8 ? [orange(), 1.3, 0.75 + 0.35 * s] : q < 0.09 ? [BUSH, Math.min(1, g / 2), 0.9 + 0.35 * s] : q < 0.4 && g > 1.6 ? [CYPRESS, 1.1, 0.45 + 0.45 * s] : q < 0.56 && g > 3 ? [MULBERRY, 1.6, 0.65 + 0.3 * s] : q < 0.76 && g > 5 ? [PINE, 2.8, 0.7 + 0.35 * s] : q >= 0.78 && g > 4 ? [THICKET, 2.2, 0.42 + 0.2 * s] : [-1];
       if (kind < 0) continue;
       const x = a[0] + ((z[0] - a[0]) * u) / len + n[0] * o, y = a[1] + ((z[1] - a[1]) * u) / len + n[1] * o;
       if (x > 0 && y > 0 && x < CHUNK && y < CHUNK) T.push(Math.round(x / Q), Math.round(y / Q), kind, Math.round(100 * size));

@@ -79,5 +79,6 @@ test('a plate is two triangles, with three digits four, and its picture is there
   assert.ok(Math.abs(wide(one) - wide(a) - wide(b)) < 1e-9 && Math.abs(a[1][0] - b[0][0]) < 1e-9, 'both are as wide, and there is no gap');
   assert.equal(one[5], layer(PIC.numbers, true)), assert.equal(a[5], layer(PIC.numbers, false));
   for (const q of P.quads) for (const v of [q.at(-1)[0], q.at(-1)[1], q.at(-1)[0] + q.at(-1)[2], q.at(-1)[1] + q.at(-1)[3]]) assert.ok(v >= -1e-9 && v <= 1 + 1e-9);
-  assert.equal(quarterPictures(() => 0.5)[PIC.words - PIC.numbers], plates, 'the third of those of quarters.js');
+  const painted = (paint) => { const said = [], g = new Proxy({}, { get: (_, k) => (...a) => said.push([k, ...a]), set: (_, k, v) => said.push([k, v]) }); paint(g); return said; };
+  assert.deepEqual(painted(quarterPictures(() => 0.5)[PIC.words - PIC.numbers]), painted(plates), 'the third of those of quarters.js');
 });

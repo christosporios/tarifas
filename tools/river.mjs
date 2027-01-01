@@ -4,24 +4,41 @@ import ClipperLib from 'clipper-lib';
 import * as G from './geo.mjs';
 import { STEP } from './bridges.mjs';
 
-const SC = 100, { ptSubject, ptClip } = ClipperLib.PolyType, { ctIntersection, ctUnion } = ClipperLib.ClipType, { pftNonZero: NZ, pftEvenOdd: EO } = ClipperLib.PolyFillType;
+const SC = 100, { ptSubject, ptClip } = ClipperLib.PolyType, { ctDifference, ctIntersection, ctUnion } = ClipperLib.ClipType, { pftNonZero: NZ, pftEvenOdd: EO } = ClipperLib.PolyFillType;
 const toC = (r) => { const c = r.map((p) => ({ X: Math.round(p[0] * SC), Y: Math.round(p[1] * SC) })); return ClipperLib.Clipper.Area(c) > 0 ? c : c.reverse(); }, fromC = (r) => r.map((p) => [p.X / SC, p.Y / SC]);
+/** The outlines that these lines make together. One that leaves what was read is closed straight across, out there. */
+function joined(lines) {
+  const key = (p) => p.map((v) => v.toFixed(2)).join(), left = lines.filter((l) => l.length > 1).map((l) => l.slice()), out = [];
+  while (left.length) {
+    let c = left.pop();
+    for (let k = 0; k < left.length; k++) {
+      const l = left[k], [a, b, p, q] = [c[0], c.at(-1), l[0], l.at(-1)].map(key), on = b === p ? [...c, ...l.slice(1)] : b === q ? [...c, ...l.slice(0, -1).reverse()] : a === q ? [...l, ...c.slice(1)] : a === p ? [...l.slice(1).reverse(), ...c] : null;
+      if (on) (c = on), left.splice(k, 1), (k = -1);
+    }
+    if (c.length > 3) out.push(c);
+  }
+  return out;
+}
 const run = (type, subj, clip, how) => { const c = new ClipperLib.Clipper(), out = new ClipperLib.Paths(); c.AddPaths(subj, ptSubject, true); if (clip.length) c.AddPaths(clip, ptClip, true); c.Execute(type, out, how, NZ); return out; };
 const boxOf = (x0, z0, x1, z1) => [toC([[x0, z0], [x1, z0], [x1, z1], [x0, z1]])];
 const BEYOND = 1500; // metres round the map for which its water is kept: the brim shows some of it
+const PIER = 3000; // square metres: smaller islands of a tidal river are what its bridges stand on, and those come with the bridges
 const ISLET = 60; // square metres: a smaller hole between two pieces of the river is none
 
+/** Is this water of the map that river? of: which ones are, where a city says so (`river` in tools/cities): a river that is drawn as a relation, the docks beside it. */
+export const isRiver = (e, of = (t) => t.water === 'river') => e.tags?.natural === 'water' && of(e.tags, e);
 /** The river as `sea` in coast.mjs gives the sea: its banks and islands are all in `islands`, outlines one way round and holes the other. */
-export function river(els, P) {
-  const rings = [...els.values()].filter((e) => e.type === 'way' && e.tags?.natural === 'water' && e.tags.water === 'river' && e.geometry?.length > 3).map((e) => toC(e.geometry.map(P))), { x0, z0, nx, nz } = G.CENTRE;
-  const whole = run(ctUnion, rings, [], NZ), near = run(ctIntersection, whole, boxOf(x0 - BEYOND, z0 - BEYOND, x0 + (nx - 1) * G.CELL + BEYOND, z0 + (nz - 1) * G.CELL + BEYOND), NZ);
+export function river(els, P, of) {
+  const all = [...els.values()].filter((e) => isRiver(e, of)), lines = (e, inner) => joined((e.members || []).filter((m) => m.type === 'way' && m.geometry && (m.role === 'inner') === inner).map((m) => m.geometry.map(P))).map(toC), { x0, z0, nx, nz } = G.CENTRE;
+  const rings = all.flatMap((e) => (e.type === 'way' ? (e.geometry?.length > 3 ? [toC(e.geometry.map(P))] : []) : of ? lines(e, false) : [])), holes = of ? all.flatMap((e) => (e.type === 'relation' ? lines(e, true) : [])).filter((r) => Math.abs(ClipperLib.Clipper.Area(r)) > PIER * SC * SC) : [];
+  const solid = run(ctUnion, rings, [], NZ), whole = holes.length ? run(ctDifference, solid, holes, EO) : solid, near = run(ctIntersection, whole, boxOf(x0 - BEYOND, z0 - BEYOND, x0 + (nx - 1) * G.CELL + BEYOND, z0 + (nz - 1) * G.CELL + BEYOND), holes.length ? EO : NZ);
   return { ring: [], islands: near.filter((r) => Math.abs(ClipperLib.Clipper.Area(r)) > ISLET * SC * SC).map(fromC), piers: [], marinas: [], beaches: [], river: true };
 }
 /** What it has in a box: see `water` in coast.mjs. */
 export const water = ({ islands }) => { const all = islands.map((r) => r.map((p) => ({ X: Math.round(p[0] * SC), Y: Math.round(p[1] * SC) }))); return (...box) => run(ctIntersection, all, boxOf(...box), EO).map(fromC); };
 
 /** For every row of a grid what lies in these rings, an odd number of times. */
-function fill(rings, { x0, z0, nx, nz }, each) {
+export function fill(rings, { x0, z0, nx, nz }, each) {
   for (let j = 0; j < nz; j++) {
     const z = z0 + j * G.CELL, xs = [];
     for (const r of rings) for (let a = r.length - 1, b = 0; b < r.length; a = b++) if (r[a][1] > z !== r[b][1] > z) xs.push(r[a][0] + ((r[b][0] - r[a][0]) * (z - r[a][1])) / (r[b][1] - r[a][1]));
@@ -70,6 +87,59 @@ export function settle(h, { x0, z0, nx }, raw, wet) {
   const c = [0, 1, 2].map((n) => det(A.map((row, i) => row.map((v, j) => (j === n ? b[i] : v)))) / D);
   for (let k = 0; k < h.length; k++) h[k] = Math.max(SHOW, h[k] - c[0] - (c[1] * (x0 + (k % nx) * G.CELL) + c[2] * (z0 + Math.floor(k / nx) * G.CELL)) / 1000);
   return c;
+}
+
+const BED = -2, CROWN = 2.2, SPAN = 90; // metres: how low the ground is out in the river, how much higher the middle of a bridge is than its ends, and how far from the bank it is that
+const DEEP = 9, DOWN = 0.055, PORTAL = 5.4; // metres that the road of a tunnel is under the water, how steeply it gets there, and how far down it is where its roof begins
+/** A tidal river between walls (London): the ground goes on as high as it is up to the wall, `high` metres above the water or more, and the river lies at the foot of that (the quays of chunk.worker.js). Instead of `settle`, for one that falls by nothing. */
+export function level(h, raw, wet, high) {
+  const seen = [...raw].filter((_, k) => wet[k]).sort((a, b) => a - b), y = seen[Math.round(seen.length * 0.25)] ?? 0;
+  for (let k = 0; k < h.length; k++) h[k] = Math.max(high, h[k] - y);
+  return y;
+}
+/** The ground with the river in it: what its bridges stand on. */
+export const bedOf = (h, bed) => (bed ? h.map((v, k) => (bed[k] ? BED : v)) : h);
+/** And instead of `dig`. Near its walls a bridge stands on solid ground, as an abutment; further out it is a slab on pillars, a little higher in the middle. The roads that `under` says go below the bed.
+ *  The ground of the map (`h`) stays level across the water: nothing of it is drawn there, and what drives over it drives evenly. Where the cliff of the bank was in it, every bridge had a kink of half a metre, since the height of a road is known
+ *  every five metres and that of the ground every 25. `bed` says which points of it lie out in the river, for what stands in the water (`bedOf`). */
+export function wall(h, { grid, wet, coast, edges, on, under, log }) {
+  const { x0, z0, nx, nz } = grid, was = h.slice(), far = fromBank(coast, grid), before = G.makeHeight(was, grid), edge = new Uint8Array(h.length), full = new Uint8Array(h.length);
+  fill(coast.islands, grid, (k) => (full[k] = 1));
+  for (const r of coast.islands) for (let a = r.length - 1, b = 0; b < r.length; a = b++) {
+    const [ax, az] = r[a], dx = r[b][0] - ax, dz = r[b][1] - az, n = Math.ceil(Math.hypot(dx, dz) / 4) || 1;
+    for (let s = 0; s <= n; s++) { const i = Math.floor((ax + (dx * s) / n - x0) / G.CELL), j = Math.floor((az + (dz * s) / n - z0) / G.CELL); for (const [p, q] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) if (p >= 0 && q >= 0 && p < nx && q < nz) edge[q * nx + p] = 1; }
+  }
+  let dug = 0;
+  const bed = new Uint8Array(h.length);
+  for (let k = 0; k < h.length; k++) if (full[k] && !edge[k]) (bed[k] = 1), dug++;
+  const out = G.makeHeight(Float32Array.from(far, (d, k) => (full[k] ? d : 0)), grid), ease = (t) => t * t * (3 - 2 * t), long = (e) => e.pts.reduce((s, p, k) => s + (k ? Math.hypot(p[0] - e.pts[k - 1][0], p[1] - e.pts[k - 1][1]) : 0), 0);
+  const at = (e, d) => { for (let k = 1; ; k++) { const [a, b] = [e.pts[k - 1], e.pts[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || k === e.pts.length - 1) { const t = Math.min(1, d / (l || 1)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; } d -= l; } };
+  let bridges = 0;
+  for (const e of edges) {
+    if (!on(e)) continue;
+    const len = long(e), n = e.up ? e.up.length - 1 : Math.max(1, Math.round(len / STEP));
+    const up = Array.from({ length: n + 1 }, (_, k) => { const p = at(e, (len * k) / n); return Math.round(((e.up?.[k] || 0) + CROWN * ease(Math.min(1, out(...p) / SPAN))) * 100) / 100; });
+    if (out(...at(e, len / 2)) > 0 || up.some((v) => Math.abs(v) > 0.3)) (e.up = up), bridges++;
+  }
+  // the tunnels: every street of one that has water over it, and from its two mouths out into the open as far as the road takes to come up
+  const by = new Map(), deep = new Set();
+  for (const e of edges) for (const n of [e.a, e.b]) by.has(n) ? by.get(n).push(e) : by.set(n, [e]);
+  const queue = edges.filter((e) => under(e) && e.pts.some((_, k) => k && out(...at(e, long(e) * (k / e.pts.length))) > 20));
+  for (const e of queue) if (!deep.has(e)) { deep.add(e); for (const n of [e.a, e.b]) for (const f of by.get(n)) if (under(f)) queue.push(f); }
+  const mouth = new Map(), spread = (from, over) => { const d = new Map(from.map((n) => [n, 0])), todo = [...from]; for (let n; (n = todo.shift()) !== undefined; ) for (const e of by.get(n)) if (over(e)) { const m = e.a === n ? e.b : e.a, v = d.get(n) + long(e); if (v < (d.get(m) ?? 1e9)) d.set(m, v), todo.push(m); } return d; };
+  for (const e of deep) for (const n of [e.a, e.b]) if (by.get(n).some((f) => !deep.has(f))) mouth.set(n, 0);
+  const inside = spread([...mouth.keys()], (e) => deep.has(e)), outside = spread([...mouth.keys()], (e) => !deep.has(e) && e.cls < 6), REACH = PORTAL / 0.08;
+  const sunk = (e, want) => { const len = long(e), n = e.up ? e.up.length - 1 : Math.max(1, Math.round(len / STEP)), up = Array.from({ length: n + 1 }, (_, k) => { const s = (len * k) / n, p = at(e, s), y = want(s, len, p); return Math.round(Math.min(e.up?.[k] || 0, y) * 100) / 100; }); if (up.some((v) => v < -0.3)) e.up = up; };
+  for (const e of deep) {
+    const a = inside.get(e.a) ?? 1e9, b = inside.get(e.b) ?? 1e9;
+    sunk(e, (s, len, p) => { const d = Math.min(a + s, b + len - s), land = before(...p); return Math.min(-PORTAL, Math.max(-DEEP, land - PORTAL - d * DOWN) - before(...p)); });
+  }
+  for (const e of edges) if (!deep.has(e) && e.cls < 6 && (outside.get(e.a) < REACH || outside.get(e.b) < REACH)) {
+    const a = outside.get(e.a) ?? 1e9, b = outside.get(e.b) ?? 1e9;
+    sunk(e, (s, len) => -PORTAL * ease(Math.max(0, 1 - Math.min(a + s, b + len - s) / REACH)));
+  }
+  log('the river between its walls:', dug, 'points of the ground out in it,', bridges, 'pieces of street on bridges,', deep.size, 'in tunnels under it');
+  return { deep, bed };
 }
 
 const BESIDE = 20; // metres from the water to a meadow that belongs to it

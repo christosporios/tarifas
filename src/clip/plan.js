@@ -1,6 +1,7 @@
 // What happens when in a film: who speaks, what is written under it, where the driver looks, and where on the road the cab is.
 import { PAUSE, seconds } from '../game/tape.js';
 import { FPS } from './able.js';
+import { turn } from '../side.js';
 
 const LEAD = 0.35, REST = 0.45, PAPER = 2.5, END = 2; // seconds: before the first word, after the last, for the receipt, and for the yellow card
 const MAP = 2.8, LONGER = 0.4, LONGEST = 4.4, SHORT = 150; // seconds that the way is drawn on the map, how many more for every kilometre, and how many at most. Below so many metres there is nothing to draw
@@ -59,7 +60,7 @@ export const metres = (way) => {
 export function around(way, [w, h], [top, right, low, left], most) {
   const [X, Z] = [0, 1].map((i) => way.map((p) => p[i])), [a, b, c, d] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
   const k = Math.min(most, (w - left - right) / Math.max(1, b - a), (h - top - low) / Math.max(1, d - c));
-  return { x: (a + b) / 2 + (right - left) / 2 / k, z: (c + d) / 2 + (low - top) / 2 / k, k };
+  return { x: (a + b) / 2 + (turn() * (right - left)) / 2 / k, z: (c + d) / 2 + (low - top) / 2 / k, k };
 }
 
 /** A long line comes in pieces, each for as long as it takes to say. */

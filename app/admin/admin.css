@@ -735,6 +735,7 @@ a.plate { text-decoration: none; }
 [data-city=patra] .plate.free { background: #650c17; color: #fff; } /* burgundy */
 [data-city=thessaloniki] .plate.free { background: #0b2f78; color: #fff; } /* the cabs there are dark blue */
 [data-city=larissa] .plate.free, [data-city=volos] .plate.free { background: #9a9da0; color: #16150f; } /* and there and in Volos grey */
+[data-city=london] .plate.free { background: #0b0c0f; color: #fff; } /* and in London black */
 /* a channel of the wireless is its number: the first pale, the second dark, and so are its bars in the strip of hours */
 .way { display: inline-grid; place-content: center; justify-self: start; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: #cdd9f4; color: var(--ink); font-weight: 800; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .way[data-n="2"] { background: var(--ink); color: #fff; }

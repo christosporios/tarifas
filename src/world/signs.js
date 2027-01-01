@@ -1,6 +1,7 @@
 // What is written over the shops, and the traffic signs. The map knows the names of some shops; for the rest there are only plain
 // words and invented families here, no real firms.
 import { GROUND } from '#ground';
+import { CITY } from '#here';
 import { forsaken } from './houses.js';
 import { type } from './letters.js';
 import { FRONTS, OLD } from './quarters.js';
@@ -12,6 +13,7 @@ const fract = (x) => x - Math.floor(x);
     w shop window, t timber front, b big panes, s shutter, d door, nothing for a flat. */
 export function bayOf(b, w, k, photo) {
   const seed = b.seed & 255, cell = ((k * 29 + seed * 17 + ((k * seed + 0.5) % 13) * 7) % 100) / 100, h = ((seed * 37 + 0.5) % 100) / 100, bld = photo && b.style === 0 && w.door ? Math.min(h, 0.7) : h;
+  if (b.folk && GROUND.folk.bay) return GROUND.folk.bay(b, w, k); // houses that only this city has, with shops of their own
   if (b.levels > 1 && b.style === 1 && OLD.in.includes(b.q) && !forsaken(b)) return k === Math.floor(w.n * 0.5) ? 'd' : (seed * 13) % 10 < OLD.houses ? (cell < OLD.timber ? 't' : cell < OLD.window ? 'w' : '') : '';
   if (b.levels < 2 || (b.style !== 0 && b.style !== 2 && b.style !== 5)) return '';
   if (b.style === 0 && (photo ? k + 1 === w.door : k === Math.floor(h * w.n))) return 'd';
@@ -178,11 +180,11 @@ export const pick = (a, q) => a[Math.min(a.length - 1, Math.floor(q * a.length))
 
 /** Somebody to keep shop behind a front of sort `on`; r(k) gives its own random numbers, `not` are the trades next door, part: of town. */
 export function trade(on, r, not, part) {
-  const fits = (t) => t.on.includes(on) && !not.includes(t), own = local(part)?.filter(fits), fit = own?.length && r(16) < 0.78 ? own : [...TRADES, ...city()].filter(fits);
+  const fits = (t) => t.on.includes(on) && !not.includes(t), own = local(part)?.filter(fits), fit = own?.length && r(16) < 0.78 ? own : [...(GROUND.abroad ? [] : TRADES), ...city()].filter(fits);
   let q = r(1) * fit.reduce((s, t) => s + t.often, 0);
   const t = fit.find((t) => (q -= t.often) < 0) || fit[0], who = pick(FAMILIES, r(2)), a = pick(LETTERS, r(3));
-  const word = pick(t.words, r(4)), firm = r(5) < 0.3 ? `Αφοί ${who.slice(0, -1)}` : r(5) < 0.45 ? `${a}. ${who} & Υιοί` : `${a}. ${who}`;
-  const sub = t.sub === '*' ? pick(GIRLS, r(6)) : r(6) < 0.4 ? here(t.sub) : r(6) < 0.85 ? firm : '';
+  const word = pick(t.words, r(4)), firm = GROUND.firm?.(r, part) ?? (r(5) < 0.3 ? `Αφοί ${who.slice(0, -1)}` : r(5) < 0.45 ? `${a}. ${who} & Υιοί` : `${a}. ${who}`);
+  const sub = t.sub === '*' ? pick(GROUND.girls ?? GIRLS, r(6)) : r(6) < 0.4 ? here(t.sub) : r(6) < 0.85 ? firm : '';
   return { t, word, sub, col: pick(t.cols, r(7)), face: pick(t.faces, r(8)), out: t.out, room: roomOf(word) };
 }
 
@@ -321,6 +323,7 @@ const BLUE = '#0b3f8c', RED = '#9a0d14', PALE = '#d3d4d1';
 
 /** One sign on S by S pixels. The colour goes on to the corners, which its outline cuts off. */
 export function paintPlate(g, S, kind, value) {
+  if (GROUND.sign?.(g, S, kind, value)) return; // another country has some of its own
   const c = S / 2, fill = (col) => ((g.fillStyle = col), g.fillRect(0, 0, S, S)), disc = (r, col) => ((g.fillStyle = col), g.beginPath(), g.arc(c, c, r * c, 0, 7), g.fill());
   const shape = (col, ...pts) => ((g.fillStyle = col), g.beginPath(), pts.forEach(([x, y]) => g.lineTo(x * S, y * S)), g.fill());
   g.textAlign = 'center';
@@ -336,7 +339,7 @@ export function paintPlate(g, S, kind, value) {
     g.save(), g.beginPath(), g.arc(c, c, c * 0.8, 0, 7), g.clip(), (g.strokeStyle = RED), (g.lineWidth = S * 0.095);
     for (const a of kind === 5 ? [1] : [1, -1]) g.beginPath(), g.moveTo(0, a > 0 ? 0 : S), g.lineTo(S, a > 0 ? S : 0), g.stroke();
     g.restore();
-  } else if (kind === 7) fill(RED), disc(0.74, PALE), (g.fillStyle = '#15171a'), (g.font = `700 ${S * 0.42}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`), g.fillText(value, c, S * 0.65, S * 0.6);
+  } else if (kind === 7) fill(RED), disc(0.74, PALE), (g.fillStyle = '#15171a'), (g.font = `700 ${S * 0.42}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`), g.fillText(CITY.miles ? Math.round(value / 16.09) * 10 : value, c, S * 0.65, S * 0.6);
   else if (kind === 8) {
     fill(PALE), (g.fillStyle = BLUE), g.fillRect(S * 0.04, S * 0.04, S * 0.92, S * 0.92), shape(PALE, [0.5, 0.14], [0.88, 0.82], [0.12, 0.82]);
     // somebody on the stripes
@@ -372,6 +375,7 @@ export function paintEnd(g, W, H) {
 
 /** The big blue ones: an arrow and a place on each line, Greek above, Latin below. */
 export function paintWay(g, W, H, lines) {
+  if (GROUND.way) return GROUND.way(g, W, H, lines);
   g.fillStyle = '#ffffff', g.fillRect(0, 0, W, H);
   g.fillStyle = BLUE, g.fillRect(5, 5, W - 10, H - 10);
   const row = (H - 10) / lines.length;

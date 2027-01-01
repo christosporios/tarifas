@@ -7,6 +7,7 @@
 //   sights.json   all other places with a name, and who has them recorded, the shops that are asked for by their corner, and the churches: needed only once somebody drives
 // Every street, junction and name keeps the number that it has in graph.json, so a page and the city server mean the same one.
 // All but the first have a mark in their name that says what is in them (`put` in the tool): a page of yesterday cannot take a piece of today's map for its own.
+import { claim } from './bascule.js';
 import { gently, inSteps } from '../breathe.js';
 import { load } from '../files.js';
 
@@ -44,6 +45,7 @@ function* enter(nav, t, all) {
   for (const [on, list] of [[after, t.after], [wary, t.wary]]) for (const [k, dir, ph] of list || []) (on.get(own[k]) ?? on.set(own[k], {}).get(own[k]))[dir] = ph; // a street between two lights can have one at each end
   const N = X.map((x, k) => ({ x: x / 10, z: Z[k] / 10, cl: 0, axis: 0, out: [], hw: t.w[k] / 10, all: [], ...(t.deg[k] && { deg: t.deg[k] }) }));
   for (const [k, cl, axis, cross, split] of t.lights) Object.assign(N[k], { cl, axis, cross: !!cross, ...(split && { split }) });
+  for (const [k] of t.lights) claim(N[k].x, N[k].z, N[k].cl);
   sums(t.n).forEach((n, k) => (nav.nodes[n] ??= N[k]));
   for (const [k, dir, s, cl, ph] of t.stops) (stops.get(own[k]) ?? stops.set(own[k], {}).get(own[k]))[dir] = { s, cl, ph };
   yield;
@@ -58,12 +60,13 @@ function* enter(nav, t, all) {
   t.open.forEach((bits, k) => { for (const back of [0, 1]) if (bits & (1 << back)) nav.open.add(key(k, back)); });
   t.far.forEach(([steps, back, metres], wired) => sums(steps).forEach((k, n) => nav.far[wired].set(key(k, back[n]), metres[n])));
   for (const [k, back, s, x, z, sort] of t.halts) (nav.halts.get(key(k, back)) ?? nav.halts.set(key(k, back), []).get(key(k, back))).push({ s: back ? nav.edges[own[k]].len - s / 10 : s / 10, x: x / 10, z: z / 10, bus: !!(sort & 1), wired: !!(sort & 2) });
+  for (const [k, back, ...lines] of t.lined || []) (nav.lined ??= new Map()).set(key(k, back), lines);
   nav.grown++;
 }
 function* leave(nav, all) {
   for (const e of all) {
     nav.unlink(e);
-    for (const key of [e.i, -1 - e.i]) for (const m of [nav.open, ...nav.far, nav.halts]) m.delete(key);
+    for (const key of [e.i, -1 - e.i]) { for (const m of [nav.open, ...nav.far, nav.halts]) m.delete(key); nav.lined?.delete(key); }
     yield;
   }
   nav.grown++;
