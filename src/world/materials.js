@@ -873,6 +873,7 @@ export async function makeMaterials(csm) {
         #endif
         vec3 a = texture2D(tNoise, vWP.xz * .0113).rgb, b = texture2D(tNoise, vWP.xz * .047 + .3).rgb;
         #ifdef PHOTO
+          if (vLayer == 6 && vTurn > .5) t.rgb = mix(vec3(.050, .056, .044), vec3(.105, .112, .070), smoothstep(.35, .7, b.g)), m.b = max(m.b, .34); // what runs down the bed of a river in the city
           {
             vec2 p = vWP.xz, gx = dFdx(p), gy = dFdy(p); vec4 mm;
             gx *= .8; gy *= .8; // a little sharper than the card would have it

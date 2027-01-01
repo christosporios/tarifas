@@ -145,9 +145,9 @@ function groundNormal(x, z) {
 }
 
 // ------------------------------------------------------------------ base
-const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground', 'sand', 'site', 'track', 'tar', 'run', 'lot', 'earth', 'wood', 'scrub', 'pit', 'dell', ...PAVED], SAND = 9, YARD = 10, STRIP = 12, YELLOW = 13; // sand is drawn as the ground under trees is, and has a mark; a yard is the cracked asphalt of photo.js; the strip for the blind is drawn as a kerbstone is, and has a mark, and so is a painted kerb
-/** Those of the old airport of Athens (airfield.js), each drawn as another one with a mark: which one, and the mark. Earth and wood are the ways and the floor of the woods on the hills (slopes.js), as high as the ground beside them. And the asphalt round the pumps of a petrol station (station.js), as high as the pavement. And the floor of a wood with undergrowth (campus-grounds.js). And the floors of digs, bare and with grass (src/cities/thessaloniki/digs.js). */
-const AIRFIELD = { site: [4, 128], track: [4, 150], earth: [4, 150], wood: [4, 134], tar: [YARD, 0], run: [5, 255], lot: [0, 0], scrub: [4, 100], pit: [4, 0], dell: [3, 0] };
+const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground', 'sand', 'site', 'track', 'tar', 'run', 'lot', 'earth', 'wood', 'scrub', 'pit', 'dell', ...PAVED, 'bed', 'brook'], SAND = 9, YARD = 10, STRIP = 12, YELLOW = 13; // sand is drawn as the ground under trees is, and has a mark; a yard is the cracked asphalt of photo.js; the strip for the blind is drawn as a kerbstone is, and has a mark, and so is a painted kerb
+/** Those of the old airport of Athens (airfield.js), each drawn as another one with a mark: which one, and the mark. Earth and wood are the ways and the floor of the woods on the hills (slopes.js), as high as the ground beside them. And the asphalt round the pumps of a petrol station (station.js), as high as the pavement. And the floor of a wood with undergrowth (campus-grounds.js). And the floors of digs, bare and with grass (src/cities/thessaloniki/digs.js). And the concrete bed of a river and the murky water in it (src/cities/athens/rivers.js). */
+const AIRFIELD = { site: [4, 128], track: [4, 150], earth: [4, 150], wood: [4, 134], tar: [YARD, 0], run: [5, 255], lot: [0, 0], scrub: [4, 100], pit: [4, 0], dell: [3, 0], bed: [8, 0], brook: [6, 255] };
 const BED = -1.6; // metres: a wall in the sea goes down to here
 
 function surfaces(c, ox, oz, road) {
@@ -163,18 +163,18 @@ function surfaces(c, ox, oz, road) {
   LAYERS.forEach((l, li) => {
     const P = c.s[l + 'P'], I = c.s[l + 'I'], kinds = li === 1 && split;
     if (!P) return;
-    const sunk = c.sunk?.[l]; // the floor of a dig is level, and lies where its site says
+    const sunk = c.sunk?.[l]; // the floor of a dig is level, and lies where its site says; that of a river falls towards the sea
     const lift = li === 0 || l === 'track' ? 0 : li === 6 ? -0.1 : KERB;
     const base = v;
-    if (NEW && (li === 1 || li === 2 || li === 8)) turn.set(li === 1 ? slabs : turns(P, I), v);
+    if (NEW && (li === 1 || li === 2 || li === 8 || l === 'bed')) turn.set(li === 1 ? slabs : turns(P, I), v);
     if (SLABS[l]) turn.fill(NEW ? SLABS[l][1] : 0, v, v + P.length / 2), (li = NEW ? SLABS[l][0] : 1); // without the photographs all pavements are alike
-    else if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
+    else if (AIRFIELD[l]) l !== 'bed' && turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : l === 'brook' || AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
     else if (li === SAND) turn.fill(255, v, v + P.length / 2), (li = NEW ? 4 : 8);
     else if (li === 8 && NEW && yard(ox, oz)) li = YARD; // between the houses round the port nobody has laid slabs
     for (let k = 0; k < P.length; k += 2, v++) {
       const x = P[k] * Q, z = P[k + 1] * Q;
       pos[v * 3] = x;
-      pos[v * 3 + 1] = sunk ?? H(ox + x, oz + z) + lift;
+      pos[v * 3 + 1] = (typeof sunk === 'function' ? sunk(ox + x, oz + z) : sunk) ?? H(ox + x, oz + z) + lift;
       pos[v * 3 + 2] = z;
       const n = sunk === undefined ? groundNormal(ox + x, oz + z) : [0, 1, 0];
       nrm[v * 4] = n[0] * 127;
