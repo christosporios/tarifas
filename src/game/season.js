@@ -61,6 +61,7 @@ export const KINDS = ['ball', 'willow', 'ring', 'palm', 'crackle'];
 const HUES = [[1, 0.24, 0.16], [1, 0.72, 0.28], [0.3, 1, 0.42], [0.32, 0.55, 1], [0.86, 0.36, 1], [1, 0.42, 0.68], [0.3, 0.95, 1]];
 /** Every shell of the night: when it leaves (seconds after midnight), how long it climbs, where it bursts, and what it becomes. Always the same list. hills: the two places they are shot from, as x, z and how high that is. */
 export const shells = (hills) => {
+  if (!hills.length) return [];
   const r = random(2412), out = [], add = (at, k, big = 1) => {
     const [x, z, top] = hills[k], up = 1.7 + r() * 0.9, kind = KINDS[Math.floor(r() * KINDS.length)], hue = HUES[Math.floor(r() * HUES.length)];
     const from = [x + (r() - 0.5) * 60, top, z + (r() - 0.5) * 60];

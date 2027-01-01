@@ -10,7 +10,7 @@ before(async () => void (await fresh()));
 
 test('an answer is counted under a name of ours, never under a code, an id or what somebody made up', () => {
   const as = (url: string, status = 200) => W.routeOf(url, status);
-  assert.deepEqual([as('/'), as('/?who=1'), as('/play/beat?x=1'), as('/f/GEHEIM'), as('/r/abc/picture'), as('/spoken/123'), as('/_next/static/x.js'), as('/admin/players/0000-1'), as('/admin/in')], ['/', '/', '/play/beat', '/f', '/r', '/spoken', '/_next', '/admin/players', '/admin/in']);
+  assert.deepEqual([as('/'), as('/?who=1'), as('/play/beat?x=1'), as('/f/GEHEIM'), as('/r/abc/picture'), as('/spoken/123'), as('/_next/static/x.js'), as('/admin/players/0000-1'), as('/admin/in'), as('/drama')], ['/', '/', '/play/beat', '/f', '/r', '/spoken', '/_next', '/admin/players', '/admin/in', '/drama']);
   assert.deepEqual([as('/maria.papadopoulou'), as('/play/ΜΑΡΙΑ'), as('/play/0000-1'), as('/play/nothere', 404)], ['other', '/play', '/play', '404']);
 });
 test('every folder of app has its name', () => {

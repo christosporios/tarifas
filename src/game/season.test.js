@@ -59,6 +59,9 @@ test('a first salvo at midnight, and the show in the same night of the city', ()
   for (const s of SHELLS) assert.ok((burst(s) >= -1e-6 && burst(s) + LIFE < a1 + 4) || (s.at >= b0 && burst(s) < b1), 'at ' + s.at);
   for (const k of [0, 1]) assert.ok(SHELLS.filter((s) => s.hill === k).length > 60, 'both hills');
 });
+test('a city without fireworks has no shells', () => {
+  assert.deepEqual(shells([]), []);
+});
 test('never more in the air than can be drawn, and nothing at any other time', () => {
   let most = 0;
   for (let t = -20; t < 400; t += 0.1) most = Math.max(most, aloft(SHELLS, t).length);

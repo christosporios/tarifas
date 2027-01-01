@@ -14,6 +14,9 @@ import volosTalk from './volos/talk.js';
 import thessaloniki from './thessaloniki/city.js';
 import thessalonikiRoads from './thessaloniki/roads.js';
 import thessalonikiTalk from './thessaloniki/talk.js';
+import drama from './drama/city.js';
+import dramaRoads from './drama/roads.js';
+import dramaTalk from './drama/talk.js';
 
 export const CITIES = {
   athens: { ...athens, roads: athensRoads, talk: athensTalk },
@@ -23,4 +26,5 @@ export const CITIES = {
   thessaloniki2: { ...thessaloniki, roads: thessalonikiRoads, talk: thessalonikiTalk },
   larissa: { ...larissa, roads: larissaRoads, talk: larissaTalk },
   volos: { ...volos, roads: volosRoads, talk: volosTalk },
+  drama: { ...drama, roads: dramaRoads, talk: dramaTalk },
 };

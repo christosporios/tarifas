@@ -8,6 +8,7 @@ export const SIGNS = {
   thessaloniki2: { sign: 'ΔΕΥΤΕΡΗ ΘΕΣΣΑΛΟΝΙΚΗ', latin: 'DEFTERI THESSALONIKI', is: 'Δεύτερη Θεσσαλονίκη', path: '/thessaloniki', short: 'skg2', like: 'thessaloniki' }, // new ones go to the end: the ports go by the order
   larissa: { sign: 'ΛΑΡΙΣΑ', latin: 'LARISA', is: 'Λάρισα', path: '/larissa', short: 'lra' },
   volos: { sign: 'ΒΟΛΟΣ', latin: 'VOLOS', is: 'Βόλος', him: 'Βόλο', path: '/volos', short: 'vol' },
+  drama: { sign: 'ΔΡΑΜΑ', latin: 'DRAMA', is: 'Δράμα', path: '/drama', short: 'dra' },
 };
 export const FIRST = 'athens'; // the one at the address of the game itself
 /** «στην Αθήνα», «στη Θεσσαλονίκη», «στον Βόλο». */
@@ -38,6 +39,12 @@ const ROADS = [
   { ends: ['volos', 'thessaloniki'], km: 210, past: [['Βελεστίνο', 18], ['Κατερίνη', 142]] },
   { ends: ['patra', 'volos'], km: 297, past: [['Ναύπακτος', 16], ['Ιτέα', 112], ['Λαμία', 180], ['Αλμυρός', 260]] },
   { ends: ['larissa', 'volos'], km: 62, past: [['Βελεστίνο', 44]] },
+  // Approximate highway distances; replace them when these inter-city routes are measured.
+  { ends: ['athens', 'drama'], km: 650, past: [] },
+  { ends: ['thessaloniki', 'drama'], km: 147, past: [] },
+  { ends: ['patra', 'drama'], km: 616, past: [] },
+  { ends: ['larissa', 'drama'], km: 294, past: [] },
+  { ends: ['volos', 'drama'], km: 357, past: [] },
 ];
 /** The way from one to the other, or null if there is no road yet: { km, past: [[town, how far it is from where one started]] }. */
 export function way(from, to) {

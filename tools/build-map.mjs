@@ -58,7 +58,7 @@ const SOUTH = process.argv.includes('--south'), GAPS = process.argv.includes('--
 const JOIN = SOUTH ? S : WEST ? W : null;
 if (SOUTH && !G.SOUTH) throw new Error(`${CITY.id} has no south`);
 /** Is there a sea on this sheet: then its small streets go down the middle, its bridges are up from the start, and empty land is a field. The centre of Athens is older than all that. */
-const SEA = !!JOIN || !G.SOUTH;
+const SEA = !!JOIN || !!CITY.sea || !!CITY.river;
 const OUT = path.resolve(process.env.MAP_OUT || (SOUTH ? 'public/south' : WEST ? W.OUT : `public/${CITY.files}map`));
 const MAP = path.resolve('public/map'), was = (f) => JSON.parse(fs.readFileSync(path.join(MAP, f), 'utf8')); // the centre, as players have it
 const t0 = Date.now();
@@ -113,7 +113,9 @@ function stitch(parts) {
   }
   return rings;
 }
-const boundaryRel = JSON.parse(fs.readFileSync(path.join(RAW, 'boundary.json'), 'utf8')).elements.find((e) => !WEST || e.id === S.ATHENS); // Athens itself, or the first town of several
+const boundaries = JSON.parse(fs.readFileSync(path.join(RAW, 'boundary.json'), 'utf8')).elements;
+const boundaryRel = boundaries.find((e) => CITY.boundary ? e.id === CITY.boundary : !WEST || e.id === S.ATHENS); // an explicitly selected municipality, Athens itself, or the first town of several
+if (!boundaryRel) throw new Error(`no municipality boundary for ${CITY.id}`);
 const boundary = stitch(boundaryRel.members.filter((m) => m.type === 'way' && m.role === 'outer').map((m) => m.geometry))
   .sort((a, b) => Math.abs(G.ringArea(b)) - Math.abs(G.ringArea(a)))[0];
 log('municipality area km2', (Math.abs(G.ringArea(boundary)) / 1e6).toFixed(2));
