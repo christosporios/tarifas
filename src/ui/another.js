@@ -1,4 +1,7 @@
 // «Στείλτε τον κωδικό σε άλλο email», under the code of a pass that was paid for: whoever has mistyped their address at Stripe never gets the letter with it. The server is in lib/mail.ts.
+import { HIDE, SHOW } from './secret.js';
+import { meant } from './typo.js';
+
 const SAYS = {
   sent: 'Στάλθηκε. Αν δεν το βρείτε σε λίγα λεπτά, κοιτάξτε και στα ανεπιθύμητα.',
   bad: 'Αυτό δεν μοιάζει με email. Δείτε το ξανά.',
@@ -11,6 +14,32 @@ export async function send(to) {
   const r = await fetch('pay/mail', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to }) }).catch(() => null), v = (await r?.json().catch(() => null)) || {};
   const is = v.is || v.error;
   return { ok: is === 'sent', says: SAYS[is] || SAYS.failed };
+}
+/** Where the letter with the code of this payment went, and with a slip in the end of the address (typo.js) what they probably meant: one press sends it there too. Nobody has to: the pass is theirs already.
+    What stands before the @ is covered until they press, as the code is (secret.js). Nothing is there before the server has answered, or if it does not know. */
+export function went(id) {
+  const e = document.createElement('div');
+  e.className = 'another went';
+  void (async () => {
+    const { to } = (await fetch('pay/went', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }).then((r) => r.json()).catch(() => null)) || {};
+    if (!to) return;
+    const right = meant(to), cover = (a) => '•••' + a.slice(a.lastIndexOf('@'));
+    e.innerHTML = `<p><span>Ο κωδικός στάλθηκε στο <b class="where"></b></span> <button type="button" class="eye">${SHOW}</button></p>${right ? '<div class="meant"><p>Μήπως εννοείτε <b class="right"></b>;</p><button type="button" class="yes">Ναι, στείλτε τον εκεί</button><p role="status"></p></div>' : ''}`;
+    const [was, eye, better, yes, says] = ['.where', '.eye', '.right', '.yes', '[role=status]'].map((s) => e.querySelector(s));
+    let on = false;
+    const show = () => ((was.textContent = on ? to : cover(to)), right && (better.textContent = on ? right : cover(right)), (eye.textContent = on ? HIDE : SHOW));
+    show();
+    eye.onclick = () => ((on = !on), show());
+    if (yes) yes.onclick = async () => {
+      yes.disabled = true;
+      says.textContent = 'Στέλνεται…';
+      const is = await send(right);
+      says.textContent = is.says;
+      yes.disabled = is.ok;
+      if (is.ok) yes.hidden = true;
+    };
+  })();
+  return e;
 }
 /** One line, and behind it a field for the address. */
 export function another() {

@@ -4,7 +4,7 @@ import { Worker } from 'node:worker_threads';
 import { ImageResponse } from 'next/og';
 import type { ReactElement, ReactNode } from 'react';
 import { CITIES } from '../src/cities/all.js';
-import { SIGNS } from '../src/cities/signs.js';
+import { real } from '../src/cities/signs.js';
 import type { Slip } from './share';
 
 const font = (file: string) => `${process.cwd()}/lib/fonts/${file}.ttf`;
@@ -37,7 +37,7 @@ export function Paper({ s, size }: { s: Slip; size: number }) {
       <Line />
       <Row a="Κούρσα" b={euro(s.fare)} />
       {s.tip ? <Row a="Τιπ" b={euro(s.tip)} /> : null}
-      {s.story ? <Row a={`Ιστορίες ×${s.times.toFixed(1).replace('.', ',')}`} b={euro(s.story)} /> : null}
+      {s.story ? <Row a={`Κουβέντα ×${s.times.toFixed(1).replace('.', ',')}`} b={euro(s.story)} /> : null}
       {s.cut ? <Row a={s.swap ?? 'Κρατήσεις'} b={`−${euro(s.cut)}`} /> : null}
       <Line />
       <Row a="ΣΥΝΟΛΟ" b={euro(s.total)} bold />
@@ -51,7 +51,7 @@ export function Paper({ s, size }: { s: Slip; size: number }) {
 function Says({ s, size }: { s: Slip; size: number }) {
   const { ink } = colours(s);
   const big = s.title || s.remark;
-  if (!big) return <div style={{ display: 'flex', fontWeight: 900, fontSize: size, lineHeight: 1.1, letterSpacing: '-.02em', color: ink }}>Οδηγείτε ταξί στην αληθινή {SIGNS[s.city].is}</div>;
+  if (!big) return <div style={{ display: 'flex', fontWeight: 900, fontSize: size, lineHeight: 1.1, letterSpacing: '-.02em', color: ink }}>Οδηγείτε ταξί {real(s.city)}</div>;
   const fit = size * (big.length > 60 ? 0.78 : big.length > 38 ? 0.9 : 1);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', color: ink }}>

@@ -60,8 +60,8 @@ function sunken(nav, e) {
   }
   return false;
 }
-/** Decimetres from the middle of an avenue with two directions to the line between the two lanes of each, for the map has none there. 0: there are no two, or a bus lane with a line of its own. */
-export const between = (e) => (!e.one && e.cls <= 1 && !e.bus && e.fwd.length === 2 ? round((e.fwd[0] + e.fwd[1]) * 5) : 0);
+/** Decimetres from the middle of an avenue with two directions to the line between the two lanes of each, for the map has none there. 0: there are no two, or the second is a bus lane, with a line of its own. */
+export const between = (e) => (!e.one && e.cls <= 1 && e.fwd.length === (e.bus ? 3 : 2) ? round((e.fwd[0] + e.fwd[1]) * 5) : 0);
 
 /** Points that a straight line does as well as. */
 function plain(pts) {

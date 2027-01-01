@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LOUDEST, STATIONS, Sound, USUAL_VOLUME } from './audio.js';
+import { FREE, LOUDEST, STATIONS, Sound, USUAL_VOLUME } from './audio.js';
 
 /** A Sound without a loudspeaker. played: what has been started, each to be ended by hand. */
 function set() {
@@ -39,25 +39,90 @@ test('what cuts a live voice off is told apart from its end, and so is why nothi
   s.quiet(false), (s.ctx.state = 'interrupted');
   assert.equal(s.deaf, 'interrupted');
 });
-test('while somebody is on the wireless the passenger and the radio are quieter, also when either begins or ends meanwhile', () => {
-  const s = new Sound(), gain = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; };
-  Object.assign(s, { ctx: { currentTime: 0 }, street: gain(), said: gain(), live: {} });
-  const now = () => [s.said.at, s.live.volume, s.live.muted];
+test('a live voice has something in reserve, and once it has run dry it waits for more instead of stopping at every piece', async () => {
+  const { s, played } = set(), at = [], make = s.ctx.createBufferSource, piece = (ms) => btoa(String.fromCharCode(...new Uint8Array(ms * 48)));
+  s.ctx.createBufferSource = () => { const b = make(), { start } = b; return Object.assign(b, { start: (t) => (start(), at.push(+t.toFixed(2))) }); };
+  const v = s.stream(24000, 'anna'), push = (now, ms = 100) => { s.ctx.currentTime = now; v.push(piece(ms)); };
+  push(0), push(0.3); // it comes 200 ms late, and nobody hears that
+  assert.deepEqual([at, v.went.holes], [[0.25, 0.35], 0]);
+  push(0.6, 400), push(1, 400); // it had been said at 0.45
+  assert.deepEqual([at.length, v.went.holes], [2, 1]);
+  push(1.4, 400); // now there is more than a second of it
+  assert.deepEqual([at.slice(2), +v.went.dry.toFixed(2)], [[1.41, 1.81, 2.21], 0.96]);
+  push(3, 500);
+  assert.equal(at.length, 5);
+  v.end(); // no more will come, so nobody waits for it
+  assert.deepEqual([at.slice(5), v.went.holes, +v.went.dry.toFixed(2), +v.went.secs.toFixed(1), v.went.last], [[3.01], 2, 1.36, 1.9, 3]);
+  for (const b of played) b.end();
+  await v.done;
+  assert.equal(v.lost, false);
+});
+test('what is gathered of a live voice is never heard once something else has cut it off', async () => {
+  const { s, played } = set(), v = s.stream(24000, 'anna');
+  v.push(PIECE), (s.ctx.currentTime = 1), v.push(PIECE), s.hushNow(), v.end();
+  await v.done;
+  assert.deepEqual([played.length, v.lost], [1, true]);
+});
+const gauge = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; };
+test('while somebody is on the wireless the passenger is quieter, and the radio plays on as it was', () => {
+  const s = new Sound(), spot = gauge();
+  Object.assign(s, { ctx: { currentTime: 0, state: 'running' }, street: gauge(), said: gauge(), live: {} }), s.spots.add(spot);
+  const radio = () => [s.live.volume, s.live.muted, spot.at];
   s.mix();
-  const usual = now();
+  const usual = radio(), [said, street] = [s.said.at, s.street.at];
   s.wireless(true);
-  const down = now();
-  assert.ok(down[0] < usual[0] / 3 && down[1] < usual[1] / 3, `${usual} ${down}`);
-  s.duck(true), s.duck(false); // a whole line of the passenger
-  assert.deepEqual(now(), down);
-  s.duck(true), s.wireless(false);
-  assert.deepEqual([s.said.at, s.live.volume], [usual[0], down[1]]); // the passenger still talks over the radio
-  s.duck(false);
-  assert.deepEqual(now(), usual);
-  s.fixedVolume = true, s.wireless(true); // an iPhone
-  assert.equal(s.live.muted, true);
-  s.wireless(false);
+  assert.deepEqual([s.yields, radio()], [false, usual]);
+  assert.ok(s.said.at < said / 3 && s.street.at < street);
+  assert.equal(s.clear, false); // an advert under their voice is not counted as heard
+  s.listen(true); // the driver answers, and the microphone must not hear the radio
+  assert.ok(s.live.volume < usual[0] / 3);
+  s.listen(false), assert.deepEqual(radio(), usual);
+  s.fixedVolume = true, s.mix(); // an iPhone
   assert.equal(s.live.muted, false);
+});
+test('whoever wants it has the radio go down for the wireless, also when either begins or ends meanwhile, and it stays so', () => {
+  const kept = {}, was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = String(v)) } });
+  try {
+    const s = new Sound();
+    Object.assign(s, { ctx: { currentTime: 0 }, street: gauge(), said: gauge(), live: {} });
+    const now = () => [s.said.at, s.live.volume, s.live.muted];
+    s.mix();
+    const usual = now();
+    s.wireless(true), s.setYields(true); // in the middle of somebody's words
+    const down = now();
+    assert.ok(down[0] < usual[0] / 3 && down[1] < usual[1] / 3, `${usual} ${down}`);
+    s.duck(true), s.duck(false); // a whole line of the passenger
+    assert.deepEqual(now(), down);
+    s.duck(true), s.wireless(false);
+    assert.deepEqual([s.said.at, s.live.volume], [usual[0], down[1]]); // the passenger still talks over the radio
+    s.duck(false);
+    assert.deepEqual(now(), usual);
+    s.fixedVolume = true, s.wireless(true); // an iPhone
+    assert.equal(s.live.muted, true);
+    s.wireless(false);
+    assert.equal(s.live.muted, false);
+    assert.equal(new Sound().yields, true);
+    s.setYields(false), assert.equal(new Sound().yields, false);
+  } finally {
+    if (was) Object.defineProperty(globalThis, 'localStorage', was);
+    else delete globalThis.localStorage;
+  }
+});
+test('who sits beside the driver is heard from the right, and until somebody does there is no panner', () => {
+  const s = new Sound(), was = [globalThis.GainNode, globalThis.StereoPannerNode], node = () => ({ to: null, pan: { value: 0 }, connect(n) { return (this.to = n); }, disconnect() { this.to = null; } });
+  let made = 0;
+  globalThis.GainNode = class { constructor(_, how) { Object.assign(this, node(), how); } }, globalThis.StereoPannerNode = class { constructor() { made++, Object.assign(this, node()); } };
+  try {
+    s.beside(true), assert.equal(made, 0, 'before the first touch there is no sound at all');
+    Object.assign(s, { ctx: {}, voice: node(), said: node(), master: node() }), s.said.connect(s.master);
+    s.beside(false), assert.deepEqual([made, s.said.to], [0, s.master]);
+    s.beside(true), s.beside(true);
+    assert.ok(made === 1 && s.side.pan.value > 0.1 && s.said.to.channelCount === 2 && s.said.to.to === s.side && s.side.to === s.master);
+    s.beside(false), assert.deepEqual([made, s.side.pan.value], [1, 0]);
+  } finally {
+    [globalThis.GainNode, globalThis.StereoPannerNode] = was;
+  }
 });
 test('the knob of the radio changes the radio alone, and a loud radio does not drown who speaks', () => {
   const s = new Sound(), gain = () => { const g = { at: null, gain: { setTargetAtTime: (v) => (g.at = v) } }; return g; }, spot = gain();
@@ -151,7 +216,7 @@ test('a station whose line is cut is asked for once more, and one that ends at o
   }
 }));
 test('every station says where it comes from and what the display shows', () => {
-  for (const st of STATIONS) assert.ok(st.name && st.url && !st.by === !!st.fm, st.name);
+  for (const st of STATIONS) assert.ok(st.name && (st.url || st.songs?.length) && !st.by === !!st.fm, st.name);
 });
 test('a line that is heard only in part says how many letters were left out', () => {
   const s = new Sound(), clip = (url) => ({ url, secs: 1 });
@@ -182,3 +247,49 @@ test('a recording that comes broken is asked for again, past what the browser ha
     [globalThis.fetch, performance.now] = was;
   }
 });
+
+test('two who answer one after the other are one live voice: a breath between them, a child higher than it came, and one without a sound has time to be read', async () => {
+  const { s, played } = set(), when = [], keep = [], sound = btoa(String.fromCharCode(...new Uint8Array(Int16Array.from({ length: 9600 }, (_, i) => 9000 * Math.sin(i / 19)).buffer)));
+  const v = s.stream(24000, 'anna', (t) => when.push(['anna', t]));
+  v.push(sound);
+  v.next('girl', (t) => when.push(['girl', t]), keep), v.push(sound);
+  v.next('anna', (t) => when.push(['read', t]), []), v.dumb(0.05);
+  v.end();
+  assert.deepEqual(when.map(([who]) => who), ['anna', 'girl', 'read']);
+  assert.ok(Math.abs(when[1][1] - when[0][1] - 0.7) < 0.02, 'as long as it takes, and a breath');
+  assert.ok(Math.abs(keep.reduce((a, b) => a + b.duration, 0) - 0.4) < 0.001, 'nothing of the child is lost');
+  for (const p of played) p.end();
+  await v.done;
+  assert.equal(v.lost, false);
+});
+test('the music for streamers: every song has a file and says where it is from', async () => {
+  const { existsSync } = await import('node:fs'), { songs } = STATIONS[FREE];
+  for (const { url, from, title } of songs) assert.ok(existsSync(new URL(`../../public${url}`, import.meta.url)) && from.startsWith('https://archive.org/details/') && title, url);
+  assert.equal(new Set(songs.map((s) => s.url)).size, songs.length);
+});
+test('the music for streamers goes from song to song and past one that does not come, is told once, and goes on where it was', () => {
+  const { songs } = STATIONS[FREE];
+  return safari([songs[2].url], async ({ s, told, faults, press, settle, dial }) => {
+    s.song = { n: 0 };
+    await press(() => dial(FREE));
+    assert.equal(s.live.src, songs[0].url);
+    s.live.onended(), await settle(), assert.equal(s.live.src, songs[1].url);
+    s.live.onended(), await settle(), await settle(), assert.equal(s.live.src, songs[3].url);
+    assert.deepEqual([told, faults], [[`${STATIONS[FREE].name} tuning`, `${STATIONS[FREE].name} on`], []]);
+    s.live.currentTime = 50;
+    dial(-1), await press(() => dial(FREE)), assert.deepEqual([s.live.src, s.live.currentTime], [songs[3].url, 50]);
+  });
+});
+test('when no song comes the radio goes on to the next station, but for a streamer it goes off', () => {
+  const dead = STATIONS[FREE].songs.map((song) => song.url), after = async () => { for (let i = 0; i < 40; i++) await new Promise((ok) => setTimeout(ok)); };
+  return safari(dead, async ({ s, told, press, dial }) => {
+    await press(() => dial(FREE)), await after(), assert.equal(told.at(-1), `${STATIONS[FREE + 1].name} on`);
+    s.streams = true;
+    await press(() => dial(FREE)), await after(), assert.equal(told.at(-1), 'off');
+  });
+});
+test('whoever streams gets the free music from the first press on, never another station, and then off', () => safari([], async ({ s, told, press, dial }) => {
+  s.streams = true;
+  for (const to of [undefined, 3]) await press(() => dial(to)), assert.equal(told.at(-1), `${STATIONS[FREE].name} on`), await press(() => dial()), assert.deepEqual([told.at(-1), s.dialAt], ['off', -1]);
+  assert.ok(told.every((t) => t === 'off' || t.startsWith(STATIONS[FREE].name)), `${told}`);
+}));

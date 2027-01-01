@@ -1,5 +1,6 @@
 // Window glass: shows the street behind it, bent through rain drops and cleared by the wipers.
 import * as THREE from 'three';
+import { snow } from '../world/snow.js';
 
 /** The wipers' path, in the shader's metres on the glass (1.36 across, .8 up): spindles, reach, offset of the blade from its arm, resting angle, stroke. */
 export const WIPE = { base: 0.022, sweep: 1.62, off: 0.062, blades: [{ at: [0.25, -0.044], r0: 0.07, r1: 0.7 }, { at: [0.76, -0.044], r0: 0.05, r1: 0.545 }] };
@@ -9,7 +10,25 @@ export function stroke({ at }, x, y) {
   return { r: Math.sqrt(l * l - WIPE.off ** 2), a: Math.atan2(dy, dx) - Math.asin(WIPE.off / l) - WIPE.base };
 }
 const f = (v) => v.toFixed(4);
+/** What has melted on the glass is a little rain, for which the wipers go now and then. */
+export const MELTS = 0.08;
 const swept = WIPE.blades.map((b) => `since(m, vec2(${b.at.map(f)}), ${f(b.r0)}, ${f(b.r1)})`).join(', ');
+
+/** Flakes on the windscreen: each lies for a moment, turns to glass from its rim and is gone, or the blade takes it. */
+const LANDS = /* glsl */ `
+            if (snow > .01) {
+              vec2 m = m0; float white = 0., age = min(${swept});
+              for (int i = 0; i < 2; i++) {
+                float cell = i == 0 ? .042 : .027; vec2 g = floor(m0 / cell); float h = h21(g + float(i) * 13.), pace = .16 + .2 * h, t = time * pace + h * 9., lies = fract(t) / pace, turn = floor(t);
+                if (h21(g + turn * 1.7 + 4.) > snow * .2 || lies > age) continue;
+                vec2 d = fract(m0 / cell) - .5 - (vec2(h21(g + turn), h21(g + turn + 7.)) - .5) * .5; float a = h21(g + turn + 11.) * 6.28; d *= cell;
+                float big = mix(.0024, .0060, h21(g + turn + 2.)) * mix(.6, 1., smoothstep(.12, .5, length(m0 - vec2(.42, .42)))); // three crystals that have caught each other; small where the driver looks through
+                float r = min(length(d), min(length(d - vec2(cos(a), sin(a)) * big * .8) * 1.35, length(d - vec2(cos(a + 2.3), sin(a + 2.3)) * big * .75) * 1.6));
+                float melt = smoothstep(.3, .95, fract(t));
+                white = max(white, smoothstep(big, big * .15, r + melt * big * .8) * (1. - .6 * melt) * smoothstep(0., .02, fract(t)));
+              }
+              c = mix(c, max(vec3(dot(dirtLit, vec3(.3, .5, .2))) * vec3(1.42, 1.46, 1.52), textureLod(tWorld, suv, 6.).rgb * 1.5 + .02), white * .88);
+            }`;
 
 export const glassMaterial = (uniforms, screen) =>
   new THREE.ShaderMaterial({
@@ -84,7 +103,7 @@ export const glassMaterial = (uniforms, screen) =>
           }
           vec2 uv = suv + off * vec2(-.055, -.07);
           vec3 c = textureLod(tWorld, clamp(uv, .002, .998), mask > .05 ? 1.2 : film * 2.4).rgb;
-          c = mix(c, c * vec3(.93, .97, .955), .8);
+          c = mix(c, c * vec3(.93, .97, .955), .8);LANDS
           if (mask > .05) c = c * (.72 + .5 * smoothstep(-.6, .8, off.y)) + sunCol * .015;
           // dust catching low sun
           float g = pow(max(dot(normalize(vP), sunView), 0.), 10.);
@@ -115,5 +134,5 @@ export const glassMaterial = (uniforms, screen) =>
             if (down > 0.) c = mix(c, c * vec3(.5, .75, .66) + .06 * max(c.g, .02) , smoothstep(.0045, .002, edge) * .85);
           #endif
           gl_FragColor = vec4(c, 1.);
-        }`,
+        }`.replace('LANDS', snow.on && screen ? LANDS : '').replace('uniform vec4 wiper;', snow.on ? `uniform vec4 wiper; uniform float snow;\n#define rain max(rain, snow * ${MELTS / 2})\n#define wet (wet * .12)\n` : 'uniform vec4 wiper;'),
   });

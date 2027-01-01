@@ -1,5 +1,7 @@
 // The taxi seen from the driver's seat. Car space: x forward, y up, z right; origin on the road under the car.
 import * as THREE from 'three';
+import { CITY } from '#here';
+import { cabPaint } from '../actors/cab-paint.js';
 import { LOOK } from '#look';
 import { LIGHT, SMALL } from '../level.js';
 import { coins } from '../world/letters.js';
@@ -7,13 +9,14 @@ import { spent } from '../world/photo.js';
 import { thrifty } from '../world/rings.js';
 import { U } from '../world/materials.js';
 import { buildBack } from './back.js';
-import { buildBody } from './body.js';
+import { buckle, buildBody } from './body.js';
 import { WIPE } from './glass.js';
 import { driver } from '../game/driver.js';
 import { BOTH } from '../game/flow.js';
 import { drink } from './cup.js';
 import { Dirt } from './dirt.js';
 import { Drops } from './drops.js';
+import { snow } from '../world/snow.js';
 import * as clay from './clay/index.js';
 import { apron, bend, DZ, ends, knob, lids, LOW, pad, printed, rails, rim, scale, sheet, shield, standing, stitch, taximeter, thick, top, tuners } from './front.js';
 import { buildHands, clothe, Fingers } from './fingers.js';
@@ -117,6 +120,18 @@ const SHEET = [0.316, 0.1934, -0.0155]; // the print around the radio: how wide,
 const PLAIN = pad({ line: [[1.075, 0.9], [0.93, 0.907], [0.8, 0.914], [0.68, 0.916], [0.6, 0.913], [0.565, 0.904], [0.549, 0.887], [0.549, 0.869], [0.562, 0.861]], tray: 0.004 }); // the top of the dashboard: a little squarer than the one before it
 /** What the colours of a cabin hang on, and what another car may have differently (boards.js). */
 export const TONES = ['dash', 'lower', 'wood', 'cloth', 'seat', 'seatSide'];
+
+/** What a seat is made of, the cushion and the back: how long and thick each is, and where its points are. at(t, u, v): t from the front edge, or from below, to the other end, u across from -1 to 1, v from the back (-1) to where one sits (1). */
+export const cushions = (x, z, H, bench) => [
+  { len: 0.52, thick: 0.15, bol: 0.028, place: (u, l, d) => [x + 0.27 - l, 0.475 + d + l * -0.09, z + u] },
+  { len: 0.64, thick: 0.13, bol: 0.04, place: (u, l, d) => [x - 0.24 - l * 0.3 + d * 0.95, 0.5 + l * 0.95 + d * 0.3, z + u * (1 - 0.12 * (bench ? 0 : l / 0.64))] },
+].map((s) => ({ ...s, at(t, u, v) {
+  const e = Math.min(t, 1 - t), k = Math.min(1, Math.sqrt(1 - (1 - Math.min(1, e / 0.12)) ** 2) + 0.02), front = v > 0 ? 1 : 0;
+  const roll = s.bol * sm(0.52, 0.8, Math.abs(u)) * sm(1.02, 0.86, Math.abs(u)) * front, flute = bench ? 0 : front * 0.0035 * Math.cos(t * Math.PI * 14) * sm(0.55, 0.48, Math.abs(u));
+  return s.place(u * H * (0.95 + 0.05 * k), t * s.len, (v * s.thick * 0.5 + roll + flute) * k);
+} }));
+/** The two in front: how far ahead and to the right each is, and how wide. The first is the driver's neighbour's. */
+export const FRONT = [[-0.13, 0.37, 0.5], [-0.13, DZ, 0.5]];
 
 export class Cabin {
   constructor(view) {
@@ -448,7 +463,7 @@ export class Cabin {
     yield;
     // ---------------------------------------------------------------- glass, pillars, doors, roof, bonnet
     this.glass = {
-      tWorld: { value: null }, time: U.time, rain: U.rain, wet: U.wet, night: U.night, wiper: { value: new THREE.Vector4(0, 1, 0, 0) },
+      tWorld: { value: null }, time: U.time, rain: U.rain, snow: snow.felt, wet: U.wet, night: U.night, wiper: { value: new THREE.Vector4(0, 1, 0, 0) },
       sunView: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() }, dashLit: { value: new THREE.Color() }, speed: { value: 0 }, tNoise: U.noise,
       tDirt: { value: null }, dirt: { value: 0 }, dirtLit: { value: new THREE.Color() },
     };
@@ -458,8 +473,7 @@ export class Cabin {
 
     yield;
     // ---------------------------------------------------------------- seats
-    this.seat(add, M, -0.13, 0.37, 0.5);
-    this.seat(add, M, -0.13, DZ, 0.5);
+    for (const at of FRONT) this.seat(add, M, ...at);
     this.seat(add, M, -1.02, 0, 1.24);
     this.nod = buildBack(this, add, M);
 
@@ -518,6 +532,12 @@ export class Cabin {
     this.tmp = { v: V(), q: new THREE.Quaternion(), c: new THREE.Color() };
   }
 
+  /** The front has run into something, or has been put right: what one sees of that from the seat. Worked out once, on what is there anyway, so it costs nothing afterwards. */
+  crumple(on) {
+    if (on === !!this.crumpled) return;
+    this.crumpled = on;
+    this.scene.traverse((m) => m.isMesh && m.material === this.mat.paint && buckle(m.geometry, on));
+  }
   /** Whose hands are on the wheel. */
   dress(woman) {
     void this.hold.clothe(this.hands, woman);
@@ -541,24 +561,19 @@ export class Cabin {
   /** Bolstered seat: cushion and back with piped seams. */
   seat(add, M, x, z, w) {
     const H = w / 2, bench = w > 1;
-    const slab = (len, thick, bol, place) => {
+    const slab = ({ len, thick, place, at }) => {
       const rows = Array.from({ length: 30 }, (_, i) => {
-        const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / 29), e = Math.min(t, 1 - t), k = Math.min(1, Math.sqrt(1 - (1 - Math.min(1, e / 0.12)) ** 2) + 0.02);
+        const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / 29);
         return Array.from({ length: 57 }, (_, j) => {
           const a = (j / 56) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-          const u = Math.sign(c) * Math.abs(c) ** 0.42, v = Math.sign(s) * Math.abs(s) ** 0.62;
-          const front = v > 0 ? 1 : 0;
-          const roll = bol * sm(0.52, 0.8, Math.abs(u)) * sm(1.02, 0.86, Math.abs(u)) * front;
-          const flute = bench ? 0 : front * 0.0035 * Math.cos(t * Math.PI * 14) * sm(0.55, 0.48, Math.abs(u));
-          return place(u * H * (0.95 + 0.05 * k), t * len, (v * thick * 0.5 + roll + flute) * k);
+          return at(t, Math.sign(c) * Math.abs(c) ** 0.42, Math.sign(s) * Math.abs(s) ** 0.62);
         });
       });
       const g = skin(rows);
       add(g, M.seat);
       for (const s of [-1, 1]) add(tube(Array.from({ length: 14 }, (_, i) => place(s * H * 0.53, len * (0.07 + (0.86 * i) / 13), thick * 0.5 + 0.002)), 0.0026, 40), M.seatSide);
     };
-    slab(0.52, 0.15, 0.028, (u, l, d) => [x + 0.27 - l, 0.475 + d + l * -0.09, z + u]);
-    slab(0.64, 0.13, 0.04, (u, l, d) => [x - 0.24 - l * 0.3 + d * 0.95, 0.5 + l * 0.95 + d * 0.3, z + u * (1 - 0.12 * (bench ? 0 : l / 0.64))]);
+    cushions(x, z, H, bench).forEach(slab);
   }
 
   mirrorMaterial(side) {
@@ -683,6 +698,11 @@ export class Cabin {
     badge(g, make, 64, 64, 54);
     return spent(t);
   }
+  /** Which car it is, as in makes.js: where cabs are not all alike, the bonnet has the colour that the others see. */
+  wears(car = this.car) {
+    this.car = car;
+    if (CITY.cab.dark) this.mat.paint.color.copy(cabPaint(car, this.licence));
+  }
   /** Who made this car: a place in MAKES. */
   make(make) {
     const { material: m } = this.badge, old = m.map;
@@ -693,6 +713,7 @@ export class Cabin {
   carry(licence) {
     if (!this.card || licence === this.licence) return;
     this.licence = licence;
+    this.wears();
     const { c, g, t } = this.card;
     (c.width = 512), (c.height = 330); // it was let go of when the graphics card had it
     this.paintCard(g, licence), (spent(t).needsUpdate = true);

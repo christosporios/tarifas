@@ -18,8 +18,9 @@ const CLICK = 5, NEAR = 17, BESIDE = 12, THUMB = 9; // pixels: a hand may shake 
 const GLIDE = 280; // milliseconds from one part of the map to another
 const PULSE = 1800; // and from one ring round the cab that is picked to the next
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const RED = '#b3261e', INK = '#16150f', TRAM = '#0f6f5c', PEOPLE = '#6a2c91', BLUE = '#1d3fae', POLICE = '#0b5a8f', RANK = '#1b4f9c';
+const RED = '#b3261e', INK = '#16150f', TRAM = '#0f6f5c', PEOPLE = '#6a2c91', BLUE = '#1d3fae', POLICE = '#0b5a8f', RANK = '#1b4f9c', TOUGH = '#e07b00', STUCK = '#c4161c';
 const NEARBY = 0.12; // pixels to a metre: from further away only the taxi ranks where a cab waits say so, not those with nothing but passengers
+const BY = 2.5, HELD = 60; // pixels to the right of the middle of a street, where those drive who are slow, and seconds from which a tram that somebody holds up says so
 const ACROSS = 8; // metres to each side of the middle of a street: the line where the police stop the cars
 
 let read = null; // it takes a second or two: whoever comes back to the page finds it as it was
@@ -37,7 +38,9 @@ export class Overview extends PaperMap {
   ranks = () => STANDS;
   /** @type {{ key: string, cabs: number[], folk: number }[]} the taxi ranks where a cab or a passenger waits now, as the city says */
   queues = [];
-  /** @type {{ taxi?: string, event?: number, x?: number, z?: number, spot?: { x: number, z: number, h: number, street: string } | null } | null} what somebody has picked */
+  /** @type {import('../../server/jam').Traffic | null} where the other cars are slow or stand still, and which trams are late, as the city says */
+  traffic = null;
+  /** @type {{ taxi?: string, event?: number, jam?: number, x?: number, z?: number, spot?: { x: number, z: number, h: number, street: string } | null } | null} what somebody has picked */
   picked = null;
   /** @type {string | null} the cab that the mouse is on, here or in the list */
   mouse = null;
@@ -101,9 +104,11 @@ export class Overview extends PaperMap {
     return this.nav.checks.on.filter((c) => now >= c.from && now < c.to);
   }
   /** What the city says.
-      @param {{ now: number, taxis: any, ranks?: Overview['queues'] }} said ranks: not from a city server of before 26 Dec 2026, 18:00 */
-  hear({ now, taxis, ranks = [] }) {
+      @param {{ now: number, taxis: any, ranks?: Overview['queues'], traffic?: Overview['traffic'] }} said ranks: not from a city server of before 26 Dec 2026, 18:00. traffic: not from one of before 30 Dec 2026 */
+  hear({ now, taxis, ranks = [], traffic = null }) {
     this.ahead = now - Date.now();
+    this.traffic = traffic;
+    this.nav.trams?.told(traffic?.told, now / 1000); // until 30 Dec 2026 this map showed all of them where the timetable has them, also one that had stood at Amalias for an hour
     this.queues = ranks;
     const here = new Set(taxis.map((t) => t.id));
     for (const n of this.taxis.keys()) if (!here.has(n)) this.taxis.delete(n);
@@ -209,12 +214,13 @@ export class Overview extends PaperMap {
     const { x, z, k } = this.view, px = (a - this.c.clientWidth / 2) / k + x, pz = (b - this.c.clientHeight / 2) / k + z;
     const within = (list, most) => list.filter(([, d]) => d * k < most + more).sort((p, q) => p[1] - q[1]).map(([what]) => what);
     const taxis = within([...this.taxis.values()].map((t) => [{ taxi: t.id }, Math.hypot(t.x - px, t.z - pz)]), NEAR);
-    return taxis.length ? taxis : within(this.events.map((o) => [{ event: o.id }, Math.min(...this.line(o).map(([ex, ez]) => Math.hypot(ex - px, ez - pz)))]), BESIDE);
+    const jams = within((this.traffic?.jams || []).map((j) => [{ jam: j.id }, Math.hypot(j.x - px, j.z - pz)]), NEAR);
+    return taxis.length ? taxis : jams.length ? jams : within(this.events.map((o) => [{ event: o.id }, Math.min(...this.line(o).map(([ex, ez]) => Math.hypot(ex - px, ez - pz)))]), BESIDE);
   }
   /** What somebody picks there. Of cabs that stand on top of each other the next one, each time. Where there is nothing, they let go of what they had, and only then pick the place. */
   find(a, b, more) {
     const { x, z, k } = this.view, on = this.near(a, b, more), { picked } = this;
-    if (on.length) return on[(on.findIndex((o) => o.taxi === picked?.taxi && o.event === picked?.event) + 1) % on.length];
+    if (on.length) return on[(on.findIndex((o) => o.taxi === picked?.taxi && o.event === picked?.event && o.jam === picked?.jam) + 1) % on.length];
     if (picked && picked.x === undefined) return null;
     const px = (a - this.c.clientWidth / 2) / k + x, pz = (b - this.c.clientHeight / 2) / k + z;
     return { x: px, z: pz, spot: stand(this.nav, px, pz) };
@@ -252,6 +258,12 @@ export class Overview extends PaperMap {
     };
     g.lineJoin = g.lineCap = 'round';
     const chosen = this.taxis.get(picked?.taxi), small = Math.min(1, 0.72 + k * 1.6); // from far away they would hide each other
+    const { slow = [], jams = [], trams = [] } = this.traffic || {};
+    for (const level of [1, 2]) for (const o of slow) if (o.level === level) { // under everything else, and those that stand still over those that are only slow
+      const way = aside(o.way, BY / k), wide = Math.max(3.5, 5 * k);
+      if (level > 1) path(way, '#fff', wide + 3);
+      path(way, level > 1 ? STUCK : TOUGH, wide);
+    }
     for (const o of this.events) {
       const on = picked?.event === o.id;
       g.globalAlpha = chosen ? 0.55 : 1;
@@ -272,6 +284,7 @@ export class Overview extends PaperMap {
       for (let u = 0; u <= LONG; u += 5) pts.push(rail.at(Math.max(0, s - u)));
       path(pts, '#fff', Math.max(8, 4.4 * k)), path(pts, TRAM, Math.max(5, 2.6 * k));
     }
+    for (const o of trams) if (o.held >= HELD) this.tag(g, `Τραμ, στέκεται ${minutes(o.held * 1000)}΄`, X(o.x), Z(o.z) - 16, TRAM);
     if (chosen?.trip && this.mark) {
       const { x, z, el } = this.mark;
       path([[chosen.x, chosen.z], [x, z]], BLUE, 2.5, [1, 8]), this.label(g, el, X(x), Z(z) - 42, BLUE); // the word once more, over the line
@@ -294,13 +307,19 @@ export class Overview extends PaperMap {
       if (!gone) { // which way it looks
         g.save(), g.rotate(t.h), g.beginPath(), g.moveTo(27, 0), g.lineTo(13, 9), g.lineTo(13, -9), g.closePath(), (g.strokeStyle = rim), (g.lineWidth = wide - 2), g.stroke(), (g.fillStyle = INK), g.fill(), g.restore();
       }
-      g.beginPath(), g.roundRect(-14, -10, 28, 20, 5);
+      const side = t.licence > 999 ? 18 : 14; g.beginPath(), g.roundRect(-side, -10, side * 2, 20, 5);
       (g.strokeStyle = rim), (g.lineWidth = wide), g.stroke();
       (g.strokeStyle = INK), (g.lineWidth = 2), g.stroke();
       (g.fillStyle = gone ? '#c9c5ba' : t.ride ? INK : '#ffc400'), g.fill();
       g.font = `800 13px ${FONT}`;
       (g.fillStyle = !gone && t.ride ? '#ffc400' : INK), g.fillText(t.licence, 0, 1);
       g.restore();
+    }
+    for (const j of jams) { // over the cabs: they gather just where it is
+      const on = picked?.jam === j.id;
+      if (on) g.beginPath(), g.arc(X(j.x), Z(j.z), 24, 0, 7), (g.fillStyle = 'rgba(29,63,174,.28)'), g.fill();
+      g.beginPath(), g.arc(X(j.x), Z(j.z), 8, 0, 7), (g.fillStyle = STUCK), (g.strokeStyle = '#fff'), (g.lineWidth = 3), g.fill(), g.stroke();
+      this.label(g, `Κολλημένα ${j.cars}, ${minutes(now - j.since)}΄`, X(j.x), Z(j.z) - 27, on ? BLUE : STUCK);
     }
     if (picked?.spot) { // a cab would stand here, and look that way
       const { spot } = picked;
@@ -311,6 +330,8 @@ export class Overview extends PaperMap {
     }
   }
 }
+/** The same line, so many metres further to the right as one drives along it. */
+export const aside = (way, by) => way.map(([x, z], i) => { const [a, b] = i ? [way[i - 1], [x, z]] : [[x, z], way[1]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [x - (dz / l) * by, z + (dx / l) * by]; });
 /** Who waits at a taxi rank, in words. */
 export const waiting = ({ cabs, folk }) => [cabs.length && `${cabs.length} ταξί`, folk && (folk === 1 ? '1 πελάτης' : `${folk} πελάτες`)].filter(Boolean).join(' · ');
 /** Of the real ones, of which a day in the city has twenty. */

@@ -4,6 +4,7 @@ import { maybeDb } from './db';
 import { REST, count, emptied, ranDry } from './guard';
 import { key } from './keys';
 import { late } from './talk/answer';
+import { credit } from './spent';
 import { DRY, services, type Services } from './talk/services';
 import { why } from './why';
 
@@ -39,6 +40,6 @@ export async function look(S: Asked, now = Date.now()) {
 }
 /** For as long as the web server runs. For an hour after an update there are two: the second finds that the first has just looked. */
 export function keepUp() {
-  const S = services(key, (what, n) => void count({ ['used:' + what]: n }).catch(() => {}));
+  const S = services(key, (what, n) => void count({ ['used:' + what]: n }).catch(() => {}), undefined, undefined, credit);
   setInterval(async () => { try { if (await maybeDb()) await look(S); } catch (e) { console.warn('[dry]', why(e)); } }, 60_000).unref();
 }

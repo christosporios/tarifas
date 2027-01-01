@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
+import { opened } from '@/lib/cities';
 import { maybeDb } from '@/lib/db';
 import { reach, type Reach } from '@/lib/reach';
 import { current } from '@/lib/settings';
 import { MAIL } from '@/lib/site';
 import { shared } from '@/app/shared';
-import { ALL, H, W } from '@/src/world/posters.js';
+import { FIRST, where } from '@/src/cities/signs.js';
+import { H, W, among } from '@/src/world/posters.js';
 import { HOURS, PRICE, SECS, SHARE } from './offer';
 import stop from './stop.avif';
 
@@ -18,6 +20,7 @@ const LETTER = `mailto:${MAIL}?${Object.entries({
   body: ['Επωνυμία:', 'ΑΦΜ:', 'ΔΟΥ:', 'Διεύθυνση:', '', 'Σύνδεσμος:', 'Ημερομηνία και ώρα έναρξης:', '', `Επισυνάπτω εικόνα (${W} × ${H}) και ηχητικό (MP3, έως ${SECS} δευτερόλεπτα).`].join('\r\n'),
 }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 
+const AND = new Intl.ListFormat('el'); // «στην Αθήνα, στη Θεσσαλονίκη και στην Πάτρα»
 const num = (n: number) => Math.round(n).toLocaleString('el'), athens = { timeZone: 'Europe/Athens' } as const;
 const weekday = (d: string) => new Date(d + 'T12:00Z').toLocaleDateString('el', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 
@@ -58,17 +61,17 @@ const Radio = ({ r: { ads, curious } }: { r: Reach }) => (
 
 export default async function Page() {
   await connection(); // the numbers are those of this minute
-  const { breaks } = await current(), r = (await maybeDb().catch(() => null)) && (await reach());
+  const cities = [FIRST, ...(await opened())], all = among(cities), { breaks } = await current(), r = (await maybeDb().catch(() => null)) && (await reach());
   return (
     <main>
       <h1>Διαφημιστείτε στο Ταρίφας</h1>
-      <p>Το Ταρίφας είναι online παιχνίδι με ταξί στην Αθήνα και στη Θεσσαλονίκη. Η διαφήμισή σας παίζει στο ραδιόφωνο των ταξί και εμφανίζεται στις στάσεις των λεωφορείων.</p>
+      <p>Το Ταρίφας είναι online παιχνίδι με ταξί {AND.format(cities.map(where))}. Η διαφήμισή σας παίζει στο ραδιόφωνο των ταξί και εμφανίζεται στις στάσεις των λεωφορείων.</p>
       <img src={stop.src} width={stop.width} height={stop.height} alt="Στάση λεωφορείου στο παιχνίδι, με πινακίδα για διαφήμιση" />
       <section className="deal">
         <h2>{COST} για {HOURS}{'\u00a0'}ώρες</h2>
         <ul>
           <li>Στο ραδιόφωνο κάθε {breaks} λεπτά, με το όνομα και τον σύνδεσμό σας στην οθόνη</li>
-          <li>Στο {SHARE}% των στάσεων ({num((ALL * SHARE) / 100)} από τις {num(ALL)})</li>
+          <li>Στο {SHARE}% των στάσεων ({num((all * SHARE) / 100)} από τις {num(all)}{cities.length > 1 && ', σε όλες τις πόλεις'})</li>
         </ul>
         <p><a className="go" href={LETTER}>Στείλτε email</a></p>
       </section>

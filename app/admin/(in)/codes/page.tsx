@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GIFTS, HOLDERS, settled } from '@/lib/settings';
 import { requireReader } from '@/lib/admin';
-import { KINDS, SPANS, everyCode, link, shown, type Code, type Kind } from '@/lib/codes';
+import { KINDS, SPANS, codeSums, codesOn, link, shown, type Code, type Kind } from '@/lib/codes';
 import { riders } from '@/lib/gift';
 import { LATELY, answer } from '@/lib/money';
 import { holding, sells, testing } from '@/lib/pay';
@@ -24,6 +24,7 @@ const span = (hours: number) => SPANS[hours as keyof typeof SPANS] || `${hours} 
 const HIDDEN = '••••-••••';
 /** Euros that came or went, with their sign. whole: without cents, where there is little room. */
 const signed = (v: number, whole = false) => v.toLocaleString('el', { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero', maximumFractionDigits: whole ? 0 : 2 });
+const ROWS = 50; // codes on a page
 const NEAR = 0.005; // euros: less than that is nothing
 
 function state(c: Code) {
@@ -57,8 +58,10 @@ function Row({ c, edits }: { c: Code; edits: boolean }) {
 
 export default async function Page({ searchParams }: PageProps<'/admin/codes'>) {
   const edits = (await requireReader()).role === 'admin';
-  const [all, each, { kind }, gave] = await Promise.all([everyCode(), answer(), searchParams, riders()]), kinds = Object.keys(KINDS) as Kind[];
-  const only = kinds.find((k) => k === kind), list = only ? all.filter((c) => c.kind === only) : all;
+  const price = answer(), [sums, each, q, gave] = await Promise.all([codeSums(price), price, searchParams, riders()]), kinds = Object.keys(KINDS) as Kind[];
+  const only = kinds.find((k) => k === q.kind), every = [...sums.values()], all = { n: every.reduce((n, s) => n + s.n, 0), profit: every.reduce((n, s) => n + s.profit, 0) }, of = only ? sums.get(only)?.n || 0 : all.n;
+  const last = Math.max(0, Math.ceil(of / ROWS) - 1), page = Math.min(last, Math.max(0, Math.floor(Number(q.page)) || 0)), list = await codesOn(page, ROWS, only, price); // past the end, as after the only one on the last page was deleted: the last page
+  const to = (k: Kind | undefined, p = 0) => { const s = new URLSearchParams({ ...(k && { kind: k }), ...(p > 0 && { page: String(p) }) }).toString(); return `/admin/codes${s && `?${s}`}`; };
   return (
     <>
       <Head title="Χρήματα" />
@@ -72,8 +75,8 @@ export default async function Page({ searchParams }: PageProps<'/admin/codes'>) 
         <p className="soft small" style={{ maxWidth: '64ch', margin: '4px 0 14px' }}>{sells() ? `Όσοι πληρώνουν στη Stripe παίρνουν τον δικό τους μόνοι τους${testing() ? '. Τώρα με δοκιμαστικό κλειδί, χωρίς αληθινά χρήματα' : ''}.` : 'Οι πληρωμές είναι κλειστές, επειδή λείπουν τα κλειδιά της Stripe. Οι δωρεάν κωδικοί δουλεύουν κανονικά.'}</p>
         {only === 'paid' && <p className="soft small" style={{ marginBottom: 10 }}>Για επιστροφή χρημάτων πηγαίνετε στη σελίδα της Stripe. Όταν επιστρέψετε όλο το ποσό, παύει να ισχύει και ο κωδικός.</p>}
         <nav className="sift">{[undefined, ...kinds].map((k) => {
-          const those = k ? all.filter((c) => c.kind === k) : all, n = those.length, profit = those.reduce((sum, c) => sum + c.profit, 0);
-          return (!k || n > 0) && <Link key={k || 'all'} href={k ? `/admin/codes?kind=${k}` : '/admin/codes'} aria-current={k === only ? 'page' : undefined}>{k ? MANY[k] : 'Όλοι'} <span>{n}</span>{Math.abs(profit) >= 0.5 && <i className={profit < 0 ? 'down' : 'up'} title="Κέρδος κατά προσέγγιση">{signed(profit, true)}</i>}</Link>;
+          const { n, profit } = k ? sums.get(k) || { n: 0, profit: 0 } : all;
+          return (!k || n > 0) && <Link key={k || 'all'} href={to(k)} aria-current={k === only ? 'page' : undefined}>{k ? MANY[k] : 'Όλοι'} <span>{n.toLocaleString('el')}</span>{Math.abs(profit) >= 0.5 && <i className={profit < 0 ? 'down' : 'up'} title="Κέρδος κατά προσέγγιση">{signed(profit, true)}</i>}</Link>;
         })}</nav>
         <p className="soft small" style={{ maxWidth: '86ch', marginBottom: 12 }}>{each
           ? `Κόστος και κέρδος είναι εκτίμηση. Κάθε απάντηση πελάτη μετράει ${each.toLocaleString('el', { style: 'currency', currency: 'EUR', minimumFractionDigits: 4 })}: τόσο κόστισε κατά μέσο όρο τις τελευταίες ${LATELY} μέρες στο Claude και στην ElevenLabs. Κέρδος είναι ό,τι μένει από την τιμή μετά τον ΦΠΑ και τη Stripe, χωρίς αυτό το κόστος. Ένας δωρεάν κωδικός έχει μόνο κόστος. Ο διακομιστής δεν μετράει εδώ.`
@@ -84,6 +87,10 @@ export default async function Page({ searchParams }: PageProps<'/admin/codes'>) 
             <tbody>{list.map((c, i) => <Row key={edits ? c.id : i} c={c} edits={edits} />)}</tbody>
           </table></div>
         ) : <p className="soft">Δεν υπάρχει κανένας ακόμη.</p>}
+        {last > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px', marginTop: 14 }}>
+          <nav className="pick" aria-label="Σελίδες">{page > 0 && <Link href={to(only, page - 1)}>Προηγούμενοι</Link>}{page < last && <Link href={to(only, page + 1)}>Επόμενοι</Link>}</nav>
+          <span className="soft small">{(page * ROWS + 1).toLocaleString('el')}–{(page * ROWS + list.length).toLocaleString('el')} από {of.toLocaleString('el')}</span>
+        </div>}
       </section>
     </>
   );

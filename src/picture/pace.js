@@ -217,6 +217,10 @@ export class Pace {
       So whoever has kept an even 30 for a minute gets another try, at 60 or so and not at 120. It goes back within three seconds if that is too much, and waits twice as long for the next. */
   cools(mean, page, drives) {
     const n = Math.floor(34 / this.screen);
+    if (this.saves) {
+      if (n > this.every) Object.assign(this, { freed: this.quick ? 0 : this.every, every: n, quick: 0, rested: 0, good: 0, bad: 0, tried: 0 });
+      return;
+    }
     if (this.every === 1 || this.quick) {
       this.tired = mean > 19 ? this.tired + 1 : 0;
       if (this.quick) this.quick++;
@@ -229,6 +233,13 @@ export class Pace {
     this.rested = Math.max(0, this.rested + (mean < this.screen * this.every * 1.07 && page < LITTLE ? 1 : -2));
     if (this.rested < this.wants) return;
     Object.assign(this, { every: even(this.screen), quick: 1, tired: -1, rested: 0, wants: Math.min(1440, this.wants * 2), good: 0, bad: 0, tried: 0 });
+  }
+
+  /** The battery of a phone is low, or no longer: an even 30 or so until then, and no tries. Afterwards it has again what it had. See battery.js. */
+  save(on) {
+    this.saves = on;
+    if (!on && this.freed) Object.assign(this, { every: this.freed, tired: -4, good: 0, bad: 0, tried: 0 });
+    if (!on) this.freed = 0;
   }
 
   /** Milliseconds a picture may take. Down to four fifths nobody misses the pixels, so there the aim is 70 pictures a second, or all that

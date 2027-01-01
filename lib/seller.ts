@@ -16,3 +16,5 @@ export async function moveTo(value: string) {
 }
 /** Line by line, and without the address when the database is silent. */
 export const seller = async () => [...key('SELLER').split('|'), await address().catch(() => '')].filter(Boolean);
+/** Is it the company that sells, and not one person? Its name says so. The terms and the privacy page tell of it only then, so that they stay right on the way there and on the way back. */
+export const company = () => /\bInc\.$/.test(key('SELLER').split('|')[0].trim());

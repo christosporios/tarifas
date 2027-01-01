@@ -1,5 +1,6 @@
 // What the page says about paying, in the menu, on the black screen and in the street, and the way to Stripe's page. The one of ours is till.js.
 import { here as room } from '../game/room.js';
+import { leaving } from '../going.js';
 import { called } from '../game/bought.js';
 import { lasts } from '../game/lasts.js';
 import { CREST, esc } from './bits.js';
@@ -56,8 +57,19 @@ export function gain({ skip, fine, hours, from, until, things }) {
 export const euros = (cents) => `${cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : cents / 100}\u00a0€`;
 /** Beside the price of the finer pass: the game has euros of its own, and drivers asked which of the two these were. */
 export const REAL = 'αληθινά λεφτά';
-/** Beside every price: drivers asked each other whether one pays every month (the owner's word of 29 December 2026). It is true of all of them: `mode: 'payment'` in lib/pay.ts. ONE is for where there is only room for a word. */
-export const ONCE = 'Πληρώνετε μία φορά. Δεν είναι συνδρομή και δεν ανανεώνεται μόνο του.', ONE = 'εφάπαξ';
+/** Beside every price: drivers asked each other whether one pays every month (the owner's word of 29 December 2026). It is true of all of them: `mode: 'payment'` in lib/pay.ts. ONE is for where there is only room for a word.
+    On 30 December some took «μία φορά» for a pass that never ends: so it says as well that it does. */
+export const ONCE = 'Πληρώνετε μία φορά, για τις μέρες που γράφει το πάσο. Μετά τελειώνει. Δεν είναι συνδρομή.', ONE = 'εφάπαξ';
+/** Where a pass is sold, and in the letter with its code (lib/mail.ts): on 30 December 2026 a buyer read of it only when it had moved for the third time, and could not play until midnight. OFTEN in lib/pay.ts. */
+export const MOVES = 'Το πάσο αλλάζει συσκευή ή browser ως 3 φορές τη μέρα.';
+/** Why nobody answers somebody whose pass is still good. spent: how many answers it had, or 'today' if there are more tomorrow. */
+export const used = (spent) => (spent === 'today' ? 'Πήρατε όλες τις απαντήσεις της ημέρας. Οι πελάτες σας απαντούν πάλι από αύριο.' : `Το πάσο σας έφτασε το όριο των ${spent.toLocaleString('el')} απαντήσεων, γι’ αυτό οι πελάτες δεν σας απαντούν πια.`);
+/** Where a pass is sold: on 30 December 2026 one buyer had expected a GPS. */
+export const WAY = 'Το πάσο δεν έχει GPS: το «Πού στρίβω;» κοστίζει μισή κούρσα και με πάσο.';
+/** The last day of a pass that begins now: «τις 29 Ιανουαρίου». One that is over within three days: with the hour. */
+export const last = (hours, now = Date.now()) => (hours < 72 ? till(now + hours * 3600e3, now) : `τις ${new Date(now + hours * 3600e3).toLocaleDateString('el', { day: 'numeric', month: 'long' })}`);
+/** ONCE for one pass, with its own days. more: they have one already, and the days of this one come on top, so we do not say here when they end. */
+export const once = ({ hours }, more, now) => `Πληρώνετε μία φορά και ισχύει για ${lasts(hours)}${more ? ' ακόμη' : `, ως ${last(hours, now)}`}. Μετά τελειώνει. Δεν είναι συνδρομή.`;
 /** Why the month costs somebody less: so many hours at the wheel, which the server has counted. */
 export const because = (hours) => `Έχετε έκπτωση, γιατί παίξατε ${hours} ώρες.`;
 /** The plain pass as it stands on the first page and in the menu of the street. The page behind it has the other one too. Whoever has driven for two hours gets the month for less. */
@@ -101,5 +113,6 @@ export async function buy(hud, what, from, sheets, { renew, ...more } = {}) {
 }
 export function go(url) {
   addEventListener('pageshow', (e) => e.persisted && location.reload()); // the browser's own way back shows this page as it was left
+  leaving();
   location.assign(url);
 }

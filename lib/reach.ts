@@ -3,7 +3,8 @@
 import { sql } from 'drizzle-orm';
 import { rows } from './db';
 import { handy } from './handy';
-import { live } from './live';
+import { HERE } from './live';
+import { drove } from './period';
 import { daily } from './stats';
 
 const DAYS = 7; // so many bars
@@ -14,7 +15,7 @@ const FRESH = 60_000;
 export type Heard = { n: number; heard: number; people: number; opened: number | null }; // n: what it is called there. people: who heard it to the end. opened: and how many opened its link, null if it has none
 export type Reach = {
   at: number; // when this was counted
-  now: number; // driving at that moment
+  now: number; // driving at that moment, in all cities together, as everything here
   day: { players: number; hours: number; most: number }; // the last 24 hours. most: at the same time
   days: { day: string; players: number }[]; // of Athens, from the first one on which somebody played
   ads: Heard[];
@@ -39,11 +40,11 @@ export async function radio(): Promise<Pick<Reach, 'ads' | 'curious'>> {
 }
 
 export async function measure(): Promise<Reach> {
-  const [{ n }, [day], days, ads] = await Promise.all([
-    live(),
+  const [[{ n }], [day], days, ads] = await Promise.all([
+    rows<{ n: number }>(sql`select count(distinct player_id)::int as n from sessions where ${HERE}`),
     rows<Reach['day']>(sql`
-      select count(distinct player_id)::int as players, coalesce(sum(seconds), 0)::float8 / 3600 as hours, coalesce((select max(free + paid) from crowd where at > now() - interval '24 hours'), 0)::int as most
-      from sessions where started_at > now() - interval '24 hours'`),
+      select count(distinct player_id)::int as players, coalesce(sum(seconds) filter (where started_at > now() - interval '24 hours'), 0)::float8 / 3600 as hours, coalesce((select max(n) from (select sum(free + paid) as n from (select at, free, paid from crowd union all select at, free, paid from towns) c where at > now() - interval '24 hours' group by at) m), 0)::int as most
+      from sessions where ${drove(sql`now() - interval '24 hours'`)}`),
     daily(DAYS),
     radio(),
   ]), first = days.findIndex((d) => d.players);

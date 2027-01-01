@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EYE, WING } from './cabin.js';
 import { glassMaterial } from './glass.js';
 import { curve, lerp, oval, panel, plain, puff, rbox, skin, sm, sweep, tube, V } from './kit.js';
+import { SIZE, ON as NOTICE } from '../actors/notice.js';
 import { buildWipers } from './wipers.js';
 
 const wb = (z) => [1.03 - z * z * 0.19, 0.905, z]; // base of the windscreen
@@ -63,6 +64,24 @@ function wing(s) {
     }), [x, 0.8, s * (W + 0.002)], [x, 0.62, s * (W + 0.002)]]);
   }
   return skin(rows);
+}
+
+/** Metres by which a bonnet has come up at a place, after the front has run into something: a fold across it, nearer on the right, and the lip behind the grille. */
+export const buckled = (x, z) => {
+  const at = 1.78 + 0.16 * z, side = Math.exp(-(((z - 0.22) / 0.42) ** 2)), d = (x - at) / (x < at ? 0.2 : 0.09);
+  return side * (0.05 * Math.exp(-d * d) + 0.014 * sm(1.9, 2.15, x)) * (1 + 0.22 * Math.sin(z * 23 + x * 9));
+};
+/** Bends what is there of the bonnet and the wings, or puts it back. */
+export function buckle(g, on) {
+  const { position: p, normal: n } = g.attributes, was = (g.userData.flat ??= { p: p.array.slice(), n: n.array.slice() }), E = 0.004;
+  p.array.set(was.p), n.array.set(was.n);
+  if (on) for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = was.p.subarray(i * 3, i * 3 + 3), [a, b, c] = was.n.subarray(i * 3, i * 3 + 3);
+    if (x < 1.12 || y < 0.6 || Math.abs(z) > 0.9) continue; // the mirrors and the doors
+    const h = buckled(x, z), u = a - b * ((buckled(x + E, z) - h) / E), w = c - b * ((buckled(x, z + E) - h) / E), l = Math.hypot(u, b, w) || 1;
+    p.setY(i, y + h), n.setXYZ(i, u / l, b / l, w / l);
+  }
+  p.needsUpdate = n.needsUpdate = true;
 }
 
 export function* buildBody(cab, { add, facing }) {
@@ -135,6 +154,11 @@ export function* buildBody(cab, { add, facing }) {
     const front = pane(skin(Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) => onSide(s, 0.88, -0.42, 0.185, -0.4, c / 8, r / 8)))), false, s < 0 ? cab.window : SHUT);
     if (s < 0) cab.pane = front; // the driver's
     pane(skin(Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) => onSide(s, -0.5, -1.32, -0.48, -1.05, c / 8, r / 8)))), false);
+    if (s > 0 && NOTICE) {
+      // the back of the notice, which is to be read from outside: plain film (actors/notice.js)
+      const at = (c, r) => onSide(s, -0.5, -1.32, -0.48, -1.05, 0.16 + (c / 4) * (SIZE[0] / 0.78), 0.19 + (r / 4) * (SIZE[1] / 0.51));
+      out(skin(Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c) => { const p = at(c, r); return [p[0], p[1], p[2] + 0.002]; }))), plain({ color: 0xb9bec8, roughness: 0.6, side: THREE.DoubleSide }));
+    }
 
     yield;
     // ---------------------------------------------------------------- windscreen pillar

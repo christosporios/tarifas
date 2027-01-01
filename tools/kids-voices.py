@@ -1,12 +1,16 @@
 """Makes the children of the κάλαντα (src/game/carols.js, SAY) out of recordings by two of the game's grown-up voices: a smaller mouth and a higher
 note, trimmed and as loud as the others (voice-pack.py), then adds them to voices.json. It spends nothing: the recordings are there already.
-usage: python3 tools/kids-voices.py <folder with ask0.mp3, thanks0.mp3 …>     needs numpy, pyworld and ffmpeg"""
-import json, os, subprocess, sys
+usage: python3 tools/kids-voices.py <folder with ask0.mp3, thanks0.mp3 …>     needs numpy, pyworld and ffmpeg
+       python3 tools/kids-voices.py pairs <list.json> <folder> <to>            the children among two who get in together (CHILDREN in src/game/pairs.js): list.json is what tools/said.ts pairs has printed,
+                                                                               folder has those recordings as they came, and <to> gets all of them, the children made and the others as they are"""
+import json, os, shutil, subprocess, sys
 import numpy as np, pyworld as pw
 
 RATE, OUT = 44100, os.path.join(os.path.dirname(__file__), '..', 'public', 'voices')
 raw = sys.argv[1]
-say = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import { SAY } from './src/game/carols.js'; console.log(JSON.stringify(SAY))"], cwd=os.path.join(OUT, '..', '..')))
+ROOT = os.path.join(OUT, '..', '..')
+heard = lambda f: np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(RATE), '-f', 'f64le', '-']), np.float64)
+say = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import { SAY } from './src/game/carols.js'; console.log(JSON.stringify(SAY))"], cwd=ROOT))
 
 def small(x, note, mouth, slow=1.0):
     """The same words from a child: note times higher, the mouth so much shorter."""
@@ -32,11 +36,23 @@ def pack(a):
     a[over] = np.sign(a[over]) * (0.7 + 0.25 * np.tanh((np.abs(a[over]) - 0.7) / 0.25))
     return a
 
+if raw == 'pairs':
+    lines, raw, to = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
+    made = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import { CHILDREN } from './src/game/pairs.js'; console.log(JSON.stringify(CHILDREN))"], cwd=ROOT))
+    os.makedirs(to, exist_ok=True)
+    for l in lines:
+        f, g = f"{raw}/{l['id']}.mp3", f"{to}/{l['id']}.mp3"
+        if not os.path.exists(f): continue
+        if 'child' not in l: shutil.copy(f, g); continue
+        _, note, mouth = made[l['child']]
+        a, _ = small(heard(f), note, mouth)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-b:a', '128k', g], input=(a * min(1, 0.9 / np.abs(a).max())).astype(np.float64).tobytes(), check=True)
+    sys.exit()
 os.makedirs(OUT + '/kids', exist_ok=True)
 lines, secs = [], []
 for what, texts in say.items():
     for i, text in enumerate(texts):
-        x = np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', f'{raw}/{what}{i}.mp3', '-ac', '1', '-ar', str(RATE), '-f', 'f64le', '-']), np.float64)
+        x = heard(f'{raw}/{what}{i}.mp3')
         a, f0 = small(x, 1.42 if i % 2 == 0 else 1.3, 1.2)
         if what in ('ask', 'thanks'):  # together, as far as children say anything together
             b, _ = small(x, 1.62, 1.26, 1.025)

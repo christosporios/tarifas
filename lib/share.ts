@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { rides, sessions, shares } from '../db/schema';
 import { CITIES } from '../src/cities/all.js';
 import { ERRANDS, titled } from '../src/cities/athens/errands.js';
-import { NAMES } from '../src/game/guests.js';
+import { ALL } from '../src/game/guests.js';
 import { SWAP, words } from '../src/game/remarks.js';
 import { type Id, cityOf } from './city';
 import { mapOf } from '../src/cities/signs.js';
@@ -32,7 +32,7 @@ export async function slip(code: string): Promise<Slip | null> {
   const [r] = await (await db()).select({ to: rides.destination, fare: rides.fare, tip: rides.tip, story: rides.story, cut: rides.cut, stars: rides.stars, times: rides.times, mean: rides.mean, title: rides.title, remark: rides.remark, line: shares.line, city: sessions.city })
     .from(shares).innerJoin(rides, eq(rides.id, shares.rideId)).innerJoin(sessions, eq(sessions.id, rides.sessionId)).where(eq(shares.code, code));
   if (!r) return null;
-  const [fare, tip, story, cut] = [r.fare, r.tip, r.story, r.cut].map((v) => v || 0), told = !!r.title && !r.mean, city = mapOf(cityOf(r.city)) as Id, own = NAMES.includes(r.line.replace(/\d$/, '')) && words(r.line); // an insult is not a story. own: a rare passenger has their own remark, whatever they heard
+  const [fare, tip, story, cut] = [r.fare, r.tip, r.story, r.cut].map((v) => v || 0), told = !!r.title && !r.mean, city = mapOf(cityOf(r.city)) as Id, own = ALL.includes(r.line.replace(/\d$/, '')) && words(r.line); // an insult is not a story. own: a rare passenger has their own remark, whatever they heard
   return { city, to: known(r.to) ? r.to : '', fare, tip, story, cut, total: Math.max(0, fare + tip + story - cut), stars: r.stars || 0, times: r.times || 0, title: told ? r.title! : '', remark: own || (told && r.remark) || words(r.line, CITIES[city].talk), ...(r.line === 'influencer1' && { swap: SWAP.what }) };
 }
 /** Somebody has come to the game by it. */

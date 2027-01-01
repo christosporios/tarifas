@@ -6,11 +6,11 @@ import { passes, refunds } from '../db/schema';
 import { db, maybeDb, rows } from './db';
 import { count, enough } from './guard';
 import { HOUR } from './hours';
-import { key } from './keys';
 import { type Letter, button, carry, mails, para, sheet } from './letters';
 import { revoke, sells } from './pay';
 import { settled } from './settings';
 import { SITE } from './site';
+import { stripes, whose } from './stripes';
 import { sheltered } from './terms';
 import { why } from './why';
 
@@ -37,20 +37,22 @@ export function letter(what: 'comes' | 'stays', { why, due, cents }: Pick<Row, '
   return { subject, text: ['Ταρίφας', ...lines].join('\n\n') + '\n', html: sheet(`<strong style="font-size:22px;line-height:1.25;font-weight:900">${subject}</strong>`, lines.map((l) => para(l)).join('\n')) };
 }
 
-export const stripe = () => new Stripe(key('STRIPE_SECRET_KEY'), { timeout: 10_000, maxNetworkRetries: 1 });
 type At = { checkout: { sessions: Pick<Stripe['checkout']['sessions'], 'retrieve'> }; refunds: Pick<Stripe['refunds'], 'create' | 'list'> };
 export type With = { at?: At; send?: typeof carry; now?: number };
 
 const NONE = 'pi_there_is_no_such_payment', TOLD = 3; // letters in a day to whoever runs the game
+/** The account that this pass was paid in: money goes back only from there. */
+export const home = async (passId: string, at?: At): Promise<At> => at ?? (await whose(passId)).at;
 let known = { is: null as boolean | null, till: 0 };
-/** Whether our key may give money back: a key at Stripe can have fewer rights than all. No money moves: it asks for the refund of a payment that does not exist, and Stripe says that it cannot find it, or that we may not ask. null: nobody knows, because Stripe does not answer or nothing is sold. */
+/** Whether our keys may give money back, each in its own account: a key at Stripe can have fewer rights than all. No money moves: it asks for the refund of a payment that does not exist, and Stripe says that it cannot find it, or that we may not ask. null: nobody knows, because Stripe does not answer or nothing is sold. */
 export async function allowed(at?: At): Promise<boolean | null> {
   if (!at && (!sells() || Date.now() < known.till)) return sells() ? known.is : null;
-  const S = at ?? stripe(), is = await S.refunds.list({ limit: 1 }).then(() => S.refunds.create({ payment_intent: NONE })).then(() => null, (e) =>
-    e instanceof Stripe.errors.StripePermissionError || e instanceof Stripe.errors.StripeAuthenticationError ? false : e instanceof Stripe.errors.StripeInvalidRequestError && e.code === 'resource_missing' ? true : (console.warn('[refunds] may we:', why(e)), null));
+  const each = await Promise.all((at ? [at] : stripes()).map(may)), is = each.includes(false) ? false : each.includes(null) ? null : true;
   if (!at) known = { is, till: Date.now() + (is ? HOUR : 60_000) };
   return is;
 }
+const may = (S: At) => S.refunds.list({ limit: 1 }).then(() => S.refunds.create({ payment_intent: NONE })).then(() => null, (e) =>
+    e instanceof Stripe.errors.StripePermissionError || e instanceof Stripe.errors.StripeAuthenticationError ? false : e instanceof Stripe.errors.StripeInvalidRequestError && e.code === 'resource_missing' ? true : (console.warn('[refunds] may we:', why(e)), null));
 /** Writes to whoever was the first to have an account, who runs the game, when somebody has to do something at Stripe. as: what it counts as. What is not about these refunds has a count of its own, one letter in a day, so that it leaves theirs alone. */
 export async function call(name: string, is: string, say: string, { send = carry }: With, page = '/admin/money/sales', as = 'refund-alarm') {
   const [to] = mails() ? await rows<{ email: string }>(sql`select email from accounts where role = 'admin' order by created_at limit 1`) : [], see = `${SITE}${page}`;
@@ -59,9 +61,9 @@ export async function call(name: string, is: string, say: string, { send = carry
 }
 
 /** The address is the one that they gave to Stripe, whatever address they write to us from. It is asked for each time and written down nowhere. */
-async function write(what: 'comes' | 'stays', { row, cents }: Its, { at = stripe(), send = carry }: With) {
+async function write(what: 'comes' | 'stays', { row, cents }: Its, { at, send = carry }: With) {
   if (!mails()) return;
-  const to = await at.checkout.sessions.retrieve(row.passId).then((s) => s.customer_details?.email, async (e) => {
+  const to = await whose(row.passId, at && [at]).then(({ session: s }) => s.customer_details?.email, async (e) => {
     if (what === 'comes') await set(row, { told: null }); // nothing has gone out: once more in a minute
     throw e;
   });
@@ -71,9 +73,10 @@ const set = async (row: Row, to: Partial<Row>, only = eq(refunds.state, 'waits')
 
 /** The money itself. Twice it cannot go: the same key is the same refund for Stripe, and before that we look whether there is one. */
 async function pay({ row, cents, had, payment }: Its, o: With) {
-  const { at = stripe(), now = Date.now() } = o;
+  const { now = Date.now() } = o;
   let back = row.cents;
   try {
+    const at = await home(row.passId, o.at);
     const { data } = await at.refunds.list({ payment_intent: payment!, limit: 100 });
     if (!(await (await db()).select({ id: refunds.id }).from(refunds).where(and(eq(refunds.id, row.id), eq(refunds.state, 'waits')))).length) return; // an admin has just said that they keep the pass
     const gone = data.filter((r) => r.status !== 'failed' && r.status !== 'canceled' && r.metadata?.rebate === undefined); // the difference to a lower price is something else (lib/rebates.ts)

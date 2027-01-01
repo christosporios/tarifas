@@ -6,7 +6,16 @@
 	# No HTTP/3: for the same files it costs Caddy about 40 percent more of a processor, and on some lines it goes silent for minutes (src/files.js)
 	servers {
 		protocols h1 h2
+		# Where Cloudflare calls for a visitor, it says who that is in CF-Connecting-IP. We believe that from its own addresses alone (https://www.cloudflare.com/ips/). From anybody else it is thrown away like
+		# X-Forwarded-For, and who calls is whoever the line comes from. If Cloudflare gets an address more that is not here, all who come through that one count as one visitor: look at the list now and then
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
 	}
+}
+# The visitor's address as the web and the cities read it: one, and the right one. Without this Caddy would hand on what Cloudflare sends in X-Forwarded-For, and that begins with whatever the visitor claims
+(visitor) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Forwarded-Host {host}
 }
 http://localhost:5999 {
 	respond 200
@@ -25,6 +34,7 @@ http://localhost:5999 {
 (page) {
 	handle /city/{args[0]} {
 		reverse_proxy {args[1]}:5181 {
+			import visitor
 			stream_close_delay 48h
 		}
 	}
@@ -50,6 +60,7 @@ http://localhost:5999 {
 (page-far) {
 	handle /city/{args[0]} {
 		reverse_proxy {args[1:]} {
+			import visitor
 			import far
 			stream_close_delay 48h
 		}
@@ -67,6 +78,7 @@ http://localhost:5999 {
 (page-first) {
 	handle /city {
 		reverse_proxy {args[:]} {
+			import visitor
 			import far
 			stream_close_delay 48h
 		}
@@ -83,7 +95,7 @@ http://localhost:5999 {
 (files) {
 	# A page that was opened before the last change still wants its own files. The web before this one has them, for an hour.
 	# After that, or two versions later, it gets what there is: see `today`.
-	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/*
+	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/* /volos/map/* /volos/pieces/*
 	# Whatever is named after what is in it (code, pieces of the map, cars, recordings) lies in kept/ before a web goes online, and comes from there: Node had most of its work with that, five hundred files for every new visitor,
 	# and it does one thing at a time, the queue and the payments among them. What is not there, or not yet, comes from the web as ever.
 	# Recordings without .mp3 are in the database: only the web has those.
@@ -114,9 +126,11 @@ http://localhost:5999 {
 		}
 		handle {
 			reverse_proxy {args[0]}:5180 {
+				import visitor
 				@none status 404
 				handle_response @none {
 					reverse_proxy {args[1]}:5180 {
+						import visitor
 						@neither status 404
 						handle_response @neither {
 							import today {args[0]}
@@ -173,22 +187,112 @@ http://localhost:5999 {
 	import more/* page # before the first city's own: where that one is far away, what stands in more/ counts
 	handle /city {
 		reverse_proxy {args[2]}:5181 {
+			import visitor
 			stream_close_delay 48h # who is in the city stays there when only the web changes. Without this every change here would cut them off
 		}
 	}
 	import files {args[:]}
+	import pages
+	import come-back
 	import many/* {args[0]} # only where the web has copies: «import several {args[0]}», by deploy/up.sh. It stands before the one below, so it is the one that answers
+	handle @pages {
+		reverse_proxy {args[0]}:5180 {
+			import visitor
+			import crowded
+			import brief
+		}
+	}
 	handle {
 		reverse_proxy {args[0]}:5180 {
+			import visitor
 			import brief
+		}
+	}
+}
+# The pages that a visitor opens, the same as in proxy.ts. When as many as this wait for an answer of one copy of the web, whatever they have asked for, it takes no more pages until there are fewer, and whoever
+# opens one reads that it is crowded, and the page comes by itself a little later. Whoever plays, talks or pays goes on to it as ever: for each call that waits Caddy holds a good deal of memory, and it has no end of its own
+(pages) {
+	@pages path / /thessaloniki /patra /larissa /volos /aporrito /apotelesmata /apotelesmata/* /diafimistite /goneis /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
+}
+(crowded) {
+	unhealthy_request_count 200
+}
+(come-back) {
+	handle_errors 503 {
+		handle @pages {
+			header Content-Type "text/html; charset=utf-8"
+			header Cache-Control no-store
+			header Retry-After 5
+			respond `<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="5"><title>Ταρίφας</title><body style="font:18px/1.5 sans-serif;max-width:32em;margin:20vh auto;padding:0 1em"><h1>Έχει πολύ κόσμο</h1><p>Ανοίγουν πάρα πολλοί το παιχνίδι μαζί. Η σελίδα θα ξαναδοκιμάσει μόνη της σε λίγα δευτερόλεπτα.</p>` 503
+		}
+	}
+}
+# The web on a machine of its own (`webpost` in deploy/up.sh, and $SRV/webs here): {args[1]} is its place in our private network, and {args[0]} the web here, which is online as well.
+# Everybody goes there first. When it cannot be reached, which is known within a second and before anything has been sent, the one here answers, and for ten seconds nobody is sent there.
+# When more than a thousand wait for it, the pages that come after them are for the one here too, and when that is full they read that it is crowded.
+# And when it can be reached but none of its copies can, it says 521 (`hall` in deploy/up.sh), which counts like not reaching it: ten seconds for the one here. Whoever got that answer and had
+# only asked for something gets it from the one here at once; whoever had sent something reads 503, because what was sent is gone by then, and the page sends it again or says so.
+(nearby) {
+	fail_duration 10s
+	unhealthy_status 521
+	transport http {
+		keepalive 3s
+		keepalive_idle_conns_per_host 32
+		dial_timeout 1s
+	}
+	@gone status 521
+	handle_response @gone {
+		@asked method GET HEAD
+		handle @asked {
+			reverse_proxy {args[0]}:5180 {
+				import visitor
+				import brief
+			}
+		}
+		handle {
+			respond 503
+		}
+	}
+}
+(away) {
+	handle @pages {
+		reverse_proxy {args[1]} {args[0]}:5180 {
+			import visitor
+			lb_policy first
+			lb_retries 2
+			lb_try_interval 100ms
+			unhealthy_request_count 1000
+			import nearby {args[0]}
+		}
+	}
+	handle {
+		reverse_proxy {args[1]} {args[0]}:5180 {
+			import visitor
+			lb_policy first
+			lb_try_duration 2s
+			lb_try_interval 100ms
+			import nearby {args[0]}
 		}
 	}
 }
 # The web in several copies (`copies` in deploy/up.sh). They share a name, and asked for it once Caddy would stay with the first one it was told. So it asks again every few seconds for all
 # of them, and gives each visitor to any. One that has just been stopped may still be on its list: then the next one is tried, which happens before anything has been sent.
 (several) {
+	handle @pages {
+		reverse_proxy {
+			import visitor
+			dynamic a {args[0]} 5180 {
+				refresh 5s
+			}
+			lb_retries 2 # not for two seconds as below: when all of them are full, whoever waits here is what fills the memory
+			lb_try_interval 100ms
+			import crowded
+			import brief
+		}
+	}
 	handle {
 		reverse_proxy {
+			import visitor
 			dynamic a {args[0]} 5180 {
 				refresh 5s
 			}
@@ -215,7 +319,9 @@ http://localhost:5999 {
 	}
 	handle {
 		uri query -v
-		reverse_proxy {args[0]}:5180
+		reverse_proxy {args[0]}:5180 {
+			import visitor
+		}
 	}
 }
 (online) {
@@ -252,6 +358,11 @@ http://localhost:5999 {
 		import more/* desk
 		# where each city may run on another machine, for those machines themselves: they begin only once they stand here (`outpost` in deploy/up.sh)
 		handle /far/* {
+			root * /etc/caddy
+			file_server
+		}
+		# which version of the web is online here, for the web on a machine of its own: it shows that one, and not before this machine does
+		handle /online/* {
 			root * /etc/caddy
 			file_server
 		}

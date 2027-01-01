@@ -5,7 +5,7 @@ import { passes } from '../db/schema';
 import { db, rows } from './db';
 import { FINER, MOVED, alone, lay, own, put, row, unbegun } from './hours';
 import { KINDS, SPANS, type Kind } from './kinds';
-import { answer, gone, kept } from './money';
+import { OURS, answer, gone, kept, keptOf } from './money';
 import type { Kind as Sort } from './passes';
 import { SORT } from './prices';
 import { SITE } from './site';
@@ -54,6 +54,20 @@ export type Code = { id: string; code: string | null; kind: Kind; fine: boolean;
 export async function everyCode(most = 500, only?: Kind): Promise<Code[]> {
   const d = await db(), order = [desc(passes.createdAt), desc(passes.id)], those = only && eq(passes.kind, only), last = d.select({ id: passes.id }).from(passes).where(those).orderBy(...order).limit(most);
   return priced(await d.select({ ...getTableColumns(passes), fine: FINER, sort: SORT }).from(passes).where(and(those, or(isNull(passes.until), gt(passes.until, sql`now()`), inArray(passes.id, last)))).orderBy(...order), answer());
+}
+/** One page of all there are, also of those that are long over, the newest first. page: 0 is the first. each: what an answer costs. */
+export async function codesOn(page: number, most: number, only: Kind | undefined, each: Promise<number | null> = answer()): Promise<Code[]> {
+  return priced(await (await db()).select({ ...getTableColumns(passes), fine: FINER, sort: SORT }).from(passes).where(only && eq(passes.kind, only)).orderBy(desc(passes.createdAt), desc(passes.id)).limit(most).offset(page * most), each);
+}
+/** How many there are of each kind, their answers, and what these cost and all leave together, as everyCode reckons it for each. A kind of which there is none is missing. */
+export async function codeSums(each: Promise<number | null> = answer()): Promise<Map<Kind, { n: number; said: number; cost: number; profit: number }>> {
+  const [list, cost] = await Promise.all([rows<{ kind: Kind; n: number; cents: number; ours: number; said: number }>(sql`
+    with s as (select split_part(key, ':', 2) as id, sum(n) as n from usage where key like 'paid:%:turn' or key like 'friend:%:turn' group by 1)
+    select kind, count(*)::int as n, sum(cents)::int as cents, sum(${OURS})::int as ours, coalesce(sum(s.n), 0)::int as said from passes left join s on s.id = passes.id group by kind`), each]);
+  return new Map(list.map((k) => {
+    const took = k.said * (cost || 0);
+    return [k.kind, { n: k.n, said: k.said, cost: took, profit: (k.kind === 'paid' ? keptOf(k.n, k.cents, k.cents - k.ours) : 0) - took }];
+  }));
 }
 /** All that one player has or had, the newest first, also those that are over or went back. each: what an answer costs: whoever asks often keeps it for a while. */
 export const owned = async (player: string, each: Promise<number | null> = answer()): Promise<Code[]> =>

@@ -1,6 +1,6 @@
 // The famous buildings of the southern suburbs, and the ships that lie there for good. Written like those in famous.mjs: metres along (u) and out of (v) a wall.
 // The outlines are the map's. Heights come from the pages named here, or were measured on photographs (Wikimedia Commons and those pages) against people, doors and storeys.
-import { GLASS, GLASSY, LOUVRE, NEO, SLABS, SLOTS, WHITE, circle, grow, portico, range, rect } from './site.mjs';
+import { GLASS, GLASSY, LOUVRE, SLABS, SLOTS, WHITE, circle, grow, portico, range, rect } from './site.mjs';
 import { board } from './stadiums.mjs';
 
 const lerp = (a, b, t) => a + (b - a) * t, mix = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
@@ -290,22 +290,86 @@ function piraeusTower(S, [podium, tower, plant]) {
   }
   S.prism(plant.rings[0], TOP, 88, 0x8f979c, { pat: [LOUVRE, 4, 0.5] });
 }
-/** The Municipal Theatre, 1895, by Ioannis Lazarimos. */
+/** The flag of Greece as the law has it (851/1978): two by three, nine equal stripes from blue to blue, and at the pole a blue square five stripes high with a white cross whose arms are one stripe wide. It flies from u towards smaller u; h: how high it is. */
+function greekFlag(F, u, v, y, h) {
+  const s = h / 9, sheet = (a, z, low, high, col, t) => F.box(u - z * s, u - a * s, v - t, v + t, y + low * s, y + high * s, col, { flood: 0.8 });
+  sheet(0, 13.5, 0, 9, 0x0d5eaf, 0.02);
+  for (const [from, k] of [[5, 7], [5, 5], [0, 3], [0, 1]]) sheet(from, 13.5, k, k + 1, 0xffffff, 0.03);
+  sheet(2, 3, 4, 9, 0xffffff, 0.03), sheet(0, 5, 6, 7, 0xffffff, 0.03);
+}
+/** The Municipal Theatre, 1895, by Ioannis Lazarimos. The front is measured on Δημοτικό Θέατρο Πειραιά 2351.jpg, the side to Βασιλέως Γεωργίου on The Municipal Theatre of Piraeus on May 17, 2021.jpg and
+    Dimotiko Theatro Piräus@20171021.JPG (all Commons). No photograph shows the back and the side to the south: they repeat the one that is known. What hangs between the pilasters says nothing. */
 function theatre(S) {
-  const A = [-7738.7, 3586.6], B = [-7778.2, 3560], C = [-7758, 3530.2], D = [-7718.5, 3556.9], q = [A, B, C, D], c = middle(q), wall = 0xeae3d3, trim = 0xf6f1e6, F = S.face(D, A, c), u = F.L / 2;
+  const A = [-7738.7, 3586.6], B = [-7778.2, 3560], C = [-7758, 3530.2], D = [-7718.5, 3556.9], q = [A, B, C, D], F = S.face(D, A, middle(q)), u = F.L / 2;
+  const wall = 0xe9e1cf, trim = 0xf4eee0, blind = 0xb2a48f, frieze = 0x87979a, plinth = 0xd3b9a5, stone = 0xe9e5dd, brown = 0x5a4334, iron = 0x24282b, SQUARE = 4.1; // metres from the lowest ground up to the square, which lies level with Ηρώων Πολυτεχνείου
   S.flood = 0.55;
-  S.prism(grow(q, 0.35), 0, 2.5, 0xd8d0bf, { pat: [SLABS, 1.8, 0.62] });
-  S.prism(q, 2.5, 13, wall, { pat: [NEO, 3.42, 5.2], from: 2.6, lit: 0.35 });
-  S.prism(grow(q, 0.12), 7.6, 7.95, trim), S.prism(grow(q, 0.3), 12.6, 14.4, trim), S.prism(grow(q, 0.95), 14.4, 15.1, trim, { roof: 0xb9b3a5 });
-  S.prism(grow(q, 0.35), 15.1, 16.4, trim, { roof: 0xb9b3a5, holes: [grow(q, -0.25)] });
-  for (const E of S.faces(q)) E.fins(0.55, E.L - 0.55, Math.round(E.L / 3.42), 0.75, -0.1, 0.38, 2.5, 12.7, trim);
+  // the storey under the square, which comes out of the ground as Βασιλέως Γεωργίου goes down to the port, and the square on its walls
+  S.prism(grow(q, 0.2), 0, SQUARE, 0xbcb0a0, { pat: [SLABS, 2.4, 0.8] });
+  const others = S.faces(q).slice(0, 3);
+  for (const E of others) E.fins(3, E.L - 3, Math.round((E.L - 6) / 3.4), 1.1, 0.2, 0.26, 0.3, SQUARE - 1.4, blind);
+  F.box(-0.3, F.L + 0.3, 0, 21, 0, SQUARE, 0xb5a999, { pat: [SLABS, 3, 1], roof: 0xd5d2cb });
+  S.block(F.quad(-0.3, F.L + 0.3, 0, 21));
+  S.up = SQUARE;
+  // its marble: white slabs with grey ones between them
+  for (let k = 0; k < 9; k++) for (let m = 0; m < 5; m++) F.box(0.6 + 4 * k + (m % 2) * 2, 2.6 + 4 * k + (m % 2) * 2, 10.6 + 2 * m, 12 + 2 * m, -0.05, 0.012, [0xa9acac, 0xbfc0bd, 0xe6e3dc][(k * 2 + m) % 3]);
+  for (const w of [-0.3, F.L]) F.box(w, w + 0.3, 0.3, 14, -0.1, 0.62, plinth);
+  for (let k = 0; k < 3; k++) F.box(0.9, F.L - 0.9, 0, 9.6 - k * 0.4, -0.1, 0.16 * (k + 1), stone);
+  // the walls, and what goes round them
+  S.prism(grow(q, 0.3), 0.41, 2.3, plinth, { pat: [SLABS, 3.4, 0.78] }), S.prism(grow(q, 0.42), 2.25, 2.55, trim);
+  S.prism(q, 2.5, 13, wall), S.prism(grow(q, 0.12), 7.25, 7.6, trim);
+  S.prism(grow(q, 0.3), 12.75, 13.35, trim), S.prism(grow(q, 0.26), 13.35, 13.95, frieze), S.prism(grow(q, 0.55), 13.95, 14.35, 0xd9cfba, { pat: [SLOTS, 0.36, 0.4] }), S.prism(grow(q, 1), 14.35, 14.95, trim, { roof: 0xb9b3a5 });
+  S.prism(grow(q, 0.3), 14.9, 15.25, trim, { roof: 0xb9b3a5 });
+  const pilaster = (E, a, w = 1) => (E.box(a - w / 2, a + w / 2, 0, 0.3, 2.5, 11.6, trim), E.box(a - w / 2 - 0.08, a + w / 2 + 0.08, 0, 0.4, 2.5, 2.85, trim), E.box(a - w / 2 - 0.04, a + w / 2 + 0.04, 0, 0.38, 11.6, 12.2, 0xddd2bb, { pat: [SLOTS, 0.2, 0.7] }), E.box(a - w / 2 - 0.2, a + w / 2 + 0.2, 0, 0.52, 12.2, 12.75, trim));
+  /** Balusters between solid posts, along the edge of the roof. */
+  const parapet = (E, a, z) => { const n = Math.max(1, Math.round((z - a) / 4.6)), w = (z - a) / n; E.box(a, z, -0.05, 0.12, 15.2, 16.2, 0xddd3bf, { pat: [SLOTS, 0.3, 1] }), E.box(a, z, -0.12, 0.22, 16.15, 16.4, trim), E.fins(a + 0.75, z - 0.75, n, w > 4 ? 1.9 : 1.5, -0.15, 0.25, 15.2, 16.5, trim); };
+  /** An opening of the lower storey and the one over it, between flat posts, w wide. */
+  const bay = (E, a, w, low, high) => {
+    for (const [y0, y1, y, col] of [[2.9, 6.5, 6.5, low], [7.75, 11.3, 11.3, high]]) {
+      E.box(a - w / 2, a + w / 2, 0, 0.04, y0 + 0.3, y1, ...col);
+      E.fins(a - w / 2 - 0.24, a + w / 2 + 0.24, 1, 0.42, 0, 0.17, y0 - 0.3, y1, trim), E.box(a - w / 2 - 0.5, a + w / 2 + 0.5, 0, 0.26, y, y + 0.3, trim);
+    }
+    E.box(a - w / 2, a + w / 2, 0, 0.2, 2.9, 3.25, trim), E.box(a - w / 2, a + w / 2, 0.02, 0.14, 7.75, 8.45, 0xddd3bf, { pat: [SLOTS, 0.24, 0.7] }), E.box(a - w / 2, a + w / 2, 0, 0.2, 8.42, 8.56, trim);
+  };
+  const shut = [blind], pane = [0x2b3238, { pat: [GLASS, 0.6, 1.1], lit: 0.35 }];
+  for (const s of [-1, 1]) {
+    const at = (d) => u + s * (u - d);
+    for (const d of [0.62, 1.98, 5.5, 6.95, 10.5]) pilaster(F, at(d));
+    for (const d of [3.75, 8.75]) bay(F, at(d), 1.25, shut, shut);
+    for (const d of [1.3, 6.22]) F.box(at(d) - 1.05, at(d) + 1.05, 0.55, 0.6, 5.4, 11.4, 0x7499c0), F.box(at(d) - 1.05, at(d) + 1.05, 0.55, 0.62, 9.3, 11.4, 0x36403f), F.box(at(d) - 1.05, at(d) + 1.05, 0.55, 0.62, 5.4, 5.7, WHITE);
+    parapet(F, Math.min(at(0), at(11)), Math.max(at(0), at(11)));
+  }
+  for (const E of others) {
+    const n = Math.round((E.L - 3.4) / 3.42), w = (E.L - 3.4) / n;
+    for (let k = 0; k <= n; k++) pilaster(E, 1.7 + k * w, 0.85);
+    for (const d of [0.6, E.L - 0.6]) pilaster(E, d);
+    for (let k = 0; k < n; k++) { const m = 1.7 + (k + 0.5) * w; E.box(m - 0.6, m + 0.6, 0, 0.05, 3.3, 6.2, ...pane), E.box(m - 0.6, m + 0.6, 0, 0.05, 8.2, 11.4, ...pane), E.pediment(m - 1, m + 1, 0, 0.3, 6.35, 0.85, trim); }
+    E.slabs(1, E.L - 1, [3, 7.95], 0.22, 0, 0.24, trim), parapet(E, 0, E.L);
+  }
   // the hall rises out of the middle like a temple of its own
-  const hall = F.quad(u - 11, u + 11, -44, -3.4);
-  S.prism(hall, 14.6, 20, wall, { pat: [SLABS, 2.4, 1.2], roof: 0x9c968a }), S.prism(grow(hall, 0.5), 19.4, 20.4, trim);
-  S.prism(grow(hall, 0.9), 20.4, 24.2, trim, { shape: 1, rh: 3.7, dir: F.along(), roof: 0x8f8a7f }), F.pediment(u - 11.9, u + 11.9, -3.6, -2.45, 20.4, 3.9, trim, wall);
-  F.box(u - 6.2, u + 6.2, 0, 0.12, 2.6, 11.6, 0xe0d6c1);
-  for (const w of [-3.9, 0, 3.9]) F.box(u + w - 0.95, u + w + 0.95, 0.1, 0.2, 2.6, 6.6, 0x4a3324), F.box(u + w - 0.95, u + w + 0.95, 0.1, 0.2, 7.6, 11, 0x2b3238, { pat: [GLASS, 0.95, 1.7], lit: 0.8 });
-  portico(F, u - 6.6, u + 6.6, 4, { v: 3.1, r: 0.62, y0: 2.6, y1: 12, gable: 1.9, steps: 14, col: trim, inner: wall });
+  const hall = F.quad(u - 11, u + 11, -44, -3.4), G = S.face(F.at(u - 11, -3.4), F.at(u + 11, -3.4), F.at(u, -20));
+  S.prism(hall, 14.6, 19.3, wall, { roof: 0x9c968a }), S.prism(grow(hall, 0.12), 18.6, 19.2, frieze), S.prism(grow(hall, 0.5), 19.2, 19.55, 0xd9cfba, { pat: [SLOTS, 0.36, 0.35] }), S.prism(grow(hall, 0.9), 19.55, 20.1, trim);
+  for (const E of S.faces(hall)) { const n = Math.round(E.L / 2.45), w = E.L / n; E.fins(w * 0.12, E.L - w * 0.12, n, 0.62, 0, 0.16, 15.2, 18, trim), E.box(0, E.L, 0, 0.24, 18, 18.6, trim), E.box(w * 0.3, E.L - w * 0.3, 0, 0.05, 16.5, 17.8, 0x2b3238, { pat: [GLASS, w, 1.3], lit: 0.2 }); }
+  S.prism(grow(hall, 0.9), 20.1, 24.2, trim, { shape: 1, rh: 3.9, dir: F.along(), roof: 0xb06a48 }), G.pediment(-0.9, G.L + 0.9, 0.3, 1, 20.1, 4.2, trim, blind);
+  // doors and windows behind the columns
+  for (const w of [-3.9, 0, 3.9]) {
+    F.box(u + w - 1.35, u + w + 1.35, 0, 0.22, 2.6, 6.9, 0xb9bdbf), F.box(u + w - 0.95, u + w + 0.95, 0.2, 0.3, 2.6, 6.6, 0x7f6b5b), F.box(u + w - 0.8, u + w + 0.8, 0.28, 0.33, 5.7, 6.45, 0x20262b, { pat: [GLASS, 1.6, 0.75], lit: 0.8 });
+    for (const d of [-0.45, 0.45]) F.box(u + w + d - 0.24, u + w + d + 0.24, 0.28, 0.33, 3.5, 5.3, 0x20262b, { pat: [GLASS, 0.48, 1.8], lit: 0.8 });
+    F.box(u + w - 1.3, u + w + 1.3, 0, 0.12, 7.7, 11.45, trim), F.box(u + w - 1.05, u + w + 1.05, 0.1, 0.18, 8.45, 11.3, brown), F.box(u + w - 0.95, u + w + 0.95, 0.17, 0.2, 8.55, 11.2, 0x39464e, { pat: [GLASS, 0.48, 0.66], lit: 0.8 }), F.box(u + w - 1.05, u + w + 1.05, 0.1, 0.24, 7.75, 8.4, 0xddd3bf, { pat: [SLOTS, 0.24, 0.65] });
+  }
+  portico(F, u - 6.6, u + 6.6, 4, { v: 3.1, r: 0.62, y0: 2.6, y1: 12.1, gable: 2.5, steps: 13, col: stone, inner: 0xdedad3 });
+  for (const w of [-7.75, 7.75]) F.box(u + w - 0.55, u + w + 0.55, 3, 6.2, 0, 2.6, stone), F.box(u + w - 0.55, u + w + 0.55, 6.2, 8, 0, 1.3, stone);
+  F.box(u - 6.95, u + 6.95, 0, 3.85, 12.9, 13.15, 0xd8d2c6, { pat: [SLOTS, 0.36, 0.25] });
+  for (const a of range(u - 6.6 + 0.868, u + 6.6 - 0.868, 4)) for (const [r, y0, y1] of [[0.62, 10.5, 10.95], [0.7, 10.95, 11.35], [0.8, 11.35, 11.7]]) S.prism(circle(...F.at(a, 2.9), r, 10), y0, y1, y0 > 11 ? stone : 0xd6cfc2);
+  F.sign('ΔΗΜΟΤΙΚΟΝ ΘΕΑΤΡΟΝ', u, 3.75, 12.5, 0.55, 0xb08a3e, { serif: true });
+  // on the steps: iron lamps with white globes, two busts, and a flag at the corner of the roof
+  for (const w of [-17, -8.7, 8.7, 17]) {
+    const [a, v] = [u + w, 9.9]; F.box(a - 0.45, a + 0.45, v - 0.45, v + 0.45, 0, 0.55, stone);
+    for (const [r, y0, y1] of [[0.28, 0.55, 0.9], [0.16, 0.9, 1.7], [0.07, 1.7, 4.2]]) S.prism(circle(...F.at(a, v), r, 8), y0, y1, iron);
+    F.box(a - 0.75, a + 0.75, v - 0.04, v + 0.04, 3.45, 3.53, iron), F.box(a - 0.04, a + 0.04, v - 0.75, v + 0.75, 3.45, 3.53, iron);
+    for (const [d, o, y] of [[0, 0, 4.2], [-0.75, 0, 3.53], [0.75, 0, 3.53], [0, -0.75, 3.53], [0, 0.75, 3.53]]) S.prism(circle(...F.at(a + d, v + o), 0.19, 8), y, y + 0.36, WHITE, { shape: 5, rh: 0.22, flood: 1 });
+  }
+  for (const w of [-12.6, 12.6]) F.box(u + w - 0.35, u + w + 0.35, 8, 8.7, 0.4, 2.3, 0xdcdcd8), F.box(u + w - 0.24, u + w + 0.24, 8.2, 8.5, 2.3, 2.6, 0x4a3b2e), S.prism(circle(...F.at(u + w, 8.35), 0.14, 8), 2.6, 2.98, 0x4a3b2e, { shape: 5, rh: 0.12 });
+  S.prism(circle(...F.at(F.L - 1.2, -1.4), 0.05, 6), 15, 21, WHITE), greekFlag(F, F.L - 1.25, -1.4, 19, 1.8);
 }
 
 // ---------------------------------------------------------------- Hellinikon

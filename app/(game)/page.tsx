@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { type Asked, goOn, opened } from '@/lib/cities';
 import { friendly } from '@/lib/friends';
-import { ABOUT, NAME, SITE } from '@/lib/site';
-import { PICTURES, shared } from '@/app/shared';
-import { SIGNS } from '@/src/cities/signs.js';
+import { NAME, SITE } from '@/lib/site';
+import { ABOUT, PICTURES, shared } from '@/app/shared';
+import { SIGNS, where } from '@/src/cities/signs.js';
 import { PAGE } from '@/src/game/follow.js';
 import { Game } from './game';
+import { Old } from './old';
 import { Still } from './still';
 import behindTall from './behind-tall.png';
 import behindWide from './behind-wide.png';
@@ -31,8 +32,8 @@ const CARD = {
 export async function generateMetadata({ searchParams }: { searchParams: Asked }): Promise<Metadata> {
   const { f } = await searchParams, code = typeof f === 'string' && friendly(f);
   if (!code) return {};
-  const where = ['Αθήνα', ...(await opened()).map((id) => SIGNS[id].is)].join(' ή ');
-  const { openGraph, twitter } = shared(`${NAME}: οδηγείτε ταξί στην αληθινή ${where}`, 'Ένας φίλος σάς περιμένει στην πιάτσα. Δωρεάν, χωρίς κατέβασμα και χωρίς λογαριασμό.', `/?f=${code}`, PICTURES.called);
+  const towns = ['Αθήνα', ...(await opened()).map((id) => ('him' in SIGNS[id] ? where(id) : SIGNS[id].is))].join(' ή ');
+  const { openGraph, twitter } = shared(`${NAME}: οδηγείτε ταξί στην αληθινή ${towns}`, 'Ένας φίλος σάς περιμένει στην πιάτσα. Δωρεάν, χωρίς κατέβασμα και χωρίς λογαριασμό.', `/?f=${code}`, PICTURES.called);
   return { openGraph, twitter };
 }
 
@@ -49,6 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Asked }) {
           <h1>{NAME}</h1>
           <p>{ABOUT}</p>
           <p><a href="/odigos">Πώς παίζεται</a> <a href="/nea">Τα νέα του παιχνιδιού</a></p>
+          <Old />
         </main>
       </div>
       <Game city="athens" />

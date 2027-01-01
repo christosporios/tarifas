@@ -9,6 +9,7 @@ import { Build, buildMaterial, Frame, IRON, PLAIN, SHEET, STEEL } from '../world
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { followParts } from '../picture/motion.js';
 import { Tracks } from '../world/tram.js';
+import { Rolling } from './rolling.js';
 
 const F = new Frame(0, 0, 0), HW = 1.2, SEEN = SMALL ? 260 : 620, SLIDE = 0.64;
 const YS = [0.22, 0.42, 0.68, 0.95, 1.3, 1.7, 2.1, 2.42, 2.62, 2.92, 3.14]; // from the skirt to the roof
@@ -113,7 +114,7 @@ export class Trams {
     this.solid = []; // what the cab bumps into
     this.T = trams();
     if (!this.T) return; // a map without one
-    Object.assign(this, { scene, city, mats, nav, pool: new Map(), kinds: new Map(), touch: 0, ghost: false, lag: 0, tracks: new Tracks(scene, city, mats, nav, [0, 1], { rocks: city.rocks, glows: city.dressing.glows }), south: null, more: null, rang: 0 });
+    Object.assign(this, { scene, city, mats, nav, pool: new Map(), kinds: new Map(), touch: 0, ghost: false, lag: 0, tracks: new Tracks(scene, city, mats, nav, [0, 1], { rocks: city.rocks, glows: city.dressing.glows }), south: null, more: null, rang: 0, rolling: new Rolling() });
     atOnce(this.tracks.plan());
     city.lods.push(this.tracks);
     this.mat = buildMaterial(mats, this.tracks.map, true);
@@ -161,7 +162,7 @@ export class Trams {
     if (!this.T) return;
     t -= this.lag += (lag - this.lag) * Math.min(1, dt * 2);
     const { T } = this, near = [];
-    let hit = false;
+    let hit = false, heard = null, close = Infinity;
     for (const o of this.pool.values()) o.seen = false;
     for (const a of T.at(t)) {
       if (a.line > 1 && !this.south) continue; // its tracks are not there yet
@@ -183,7 +184,9 @@ export class Trams {
         if (!this.ghost) near.push(...o.parts);
       }
       this.ring(a, car, far, t, sound, rail);
+      if (far < close) (close = far), (heard = { x: mx, z: mz, v: a.v });
     }
+    this.rolling.update(dt, car, heard, sound);
     // it is heavy, and once it pushes it does not stop: a cab with a wall behind it is let go after a moment
     this.touch = hit ? this.touch + dt : Math.max(0, this.touch - dt);
     if (this.touch > 2.2) (this.ghost = true), (this.touch = 0);

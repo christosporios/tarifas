@@ -16,7 +16,7 @@ export const DEEDS = {
   stand: ['Πελάτης από πιάτσα', ['stand got']],
   refuse: ['«Δεν πάω»', ['refuse left']],
   putout: ['Πελάτης που κατεβάσατε', ['putout out', 'putout star']],
-  check: ['Αλκοτέστ', ['check blew', 'check fined']],
+  check: ['Αλκοτέστ', ['check blew', 'check fined', 'check meter']],
   ran: ['Αλκοτέστ που αποφύγατε', ['check ran']],
   market: ['Μέσα στη λαϊκή', ['market in']],
   march: ['Μέσα στην πορεία', ['march in']],
@@ -25,6 +25,8 @@ export const DEEDS = {
   air: ['Κουβέντα στον ασύρματο', ['air spoke'], 'rare'], // only for adults
   told: ['Πρώτοι με τα νέα στον ασύρματο', ['told check', 'told closed', 'told jam', 'told rank'], 'rare'],
   carols: ['Κάλαντα', ['kalanta coin'], 'rare'],
+  pita: ['Βασιλόπιτα', ['pita piece', 'pita coin'], 'rare'],
+  coin: ['Φλουρί', ['pita coin'], 'rare'],
   fireworks: ['Πυροτεχνήματα Πρωτοχρονιάς', ['fireworks saw'], 'rare'],
 };
 /** The strange things that one may see, by their theme (street/omens.js). */
@@ -39,10 +41,11 @@ export function deed(what, m) {
     seller: () => m.yes && !m.left && m.ware,
     kalanta: () => m.yes && !m.left && m.coin > 0 && 'coin',
     washer: () => m.yes && !m.left && !m.missed && 'paid',
-    check: () => (m.ran ? 'ran' : !m.left && !m.again && (m.fine ? 'fined' : 'blew')),
+    check: () => (m.crash ? 'crash' : m.ran ? 'ran' : !m.left && !m.again && (m.meter ? 'meter' : m.fine ? 'fined' : 'blew')),
     closed: () => m.in && 'in',
     omen: () => m.theme,
     fireworks: () => 'saw',
+    pita: () => m.yes && (m.coin ? 'coin' : 'piece'),
     air: () => 'spoke',
     told: () => m.what,
     board: () => m.at && 'got',

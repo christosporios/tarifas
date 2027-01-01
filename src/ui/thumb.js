@@ -25,3 +25,20 @@ export const stalk = (x, y, boxes) => {
   const k = boxes.findIndex((b) => x >= b.left - NEAR && x <= b.right + NEAR && y >= b.top - NEAR && y <= b.bottom + NEAR);
   return k < 0 ? null : k - 1;
 };
+
+/** Which pedal each finger is on. With two on the same one it stays down until both have gone: until 30 Dec 2026 the cab lost its gas as soon as the second one was lifted, whatever the first one did. */
+export class Feet {
+  under = new Map();
+  put(finger, pedal) {
+    this.under.set(finger, pedal);
+  }
+  lift(finger) {
+    this.under.delete(finger);
+  }
+  at(finger) {
+    return this.under.get(finger);
+  }
+  on(pedal) {
+    return [...this.under.values()].includes(pedal);
+  }
+}

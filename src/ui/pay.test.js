@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CITY } from '#here';
-import { buy, euros, start, till } from './pay.js';
+import { buy, euros, last, once, start, till } from './pay.js';
 
 test('until when a pass is good, in words', () => {
   const now = new Date(2026, 11, 24, 23, 30), on = (day, h, m) => till(+new Date(2026, 11, day, h, m), +now);
@@ -10,6 +10,12 @@ test('until when a pass is good, in words', () => {
   assert.equal(on(26, 1, 20), 'μεθαύριο στη 1:20'); // the usual end of 48 hours
   assert.equal(on(27, 9, 0), 'τις 27 Δεκεμβρίου στις 9:00');
   assert.equal(till(+new Date(2027, 2, 29, 23, 0), +new Date(2027, 2, 27, 23, 0)), 'μεθαύριο στις 23:00'); // also over the night that is an hour shorter
+});
+test('beside the price stands for how long, and that it ends', () => {
+  const now = +new Date(2026, 11, 30, 2, 20);
+  assert.deepEqual([720, 168, 4].map((h) => last(h, now)), ['τις 29 Ιανουαρίου', 'τις 6 Ιανουαρίου', 'σήμερα στις 6:20']);
+  assert.equal(once({ hours: 720 }, false, now), 'Πληρώνετε μία φορά και ισχύει για 30 μέρες, ως τις 29 Ιανουαρίου. Μετά τελειώνει. Δεν είναι συνδρομή.');
+  assert.match(once({ hours: 720 }, true, now), /για 30 μέρες ακόμη\. Μετά τελειώνει/);
 });
 test('prices with cents and without', () => assert.deepEqual([270, 550, 300].map(euros), ['2,70\u00a0€', '5,50\u00a0€', '3\u00a0€']));
 test('a page says which price it shows, for the finer pass as well', async () => {

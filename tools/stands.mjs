@@ -9,6 +9,7 @@ import { SPOTS } from '../src/game/check.js';
 import { CHUNK, toX, toZ, X0, Z0 } from './geo.mjs';
 import { open, Town } from './halfup.mjs';
 import { inCity, whole } from './whole.mjs';
+import { half } from '../src/world/halfup.js';
 
 const CAB = 6.4, KERB = 1.02; // metres from the middle of one cab to that of the next, and from the kerb
 const MANY = [3, 4, 5]; // cabs, by how busy it is
@@ -16,6 +17,7 @@ const FAR = 95, FURTHER = 260; // metres from the real one, and for one that is 
 const APART = 130; // metres from one rank to the next
 const LIGHTS = 9, CORNER = 7, POLICE = 45; // metres from a stop line, from a junction, from where drivers are tested
 const PASS = 2.7; // metres that have to stay free beside a cab in a one-way street, and in one with two directions twice that
+const KNOWN = 0.2, ALLEY = 2.3; // metres less than that will do in a street that is known to have a rank, and what is enough where only cabs come through: a car park, the drive of a station
 
 const { graph, places, stops } = whole(), nav = new Nav().read(graph, places).serve(stops), town = new Town(), shuts = new Set(closing(nav).map((e) => e.i));
 const police = SPOTS.map((_, n) => nav.checks.place(0, n, 0, 0)).filter(Boolean);
@@ -65,15 +67,17 @@ function along(e, dir, x, z, many, far) {
   }
   return best;
 }
-export function place([lat, lon, busy], taken) {
-  const x = toX(lon), z = toZ(lat);
+/** street: [x, z] in the one street where the rank is, whatever its class, for one that would otherwise come to stand in another street nearby. */
+export function place([lat, lon, busy, street], taken) {
+  const x = toX(lon), z = toZ(lat), only = street && nav.nearest(...street, 12, (e) => e.main)?.e;
+  if (street && !only) return null;
   for (const far of [FAR, FURTHER]) {
     let best = null;
-    const streets = new Set([...nav.hash.query(x - far, z - far, x + far, z + far)].map((o) => o.e));
+    const streets = only ? new Set([only]) : new Set([...nav.hash.query(x - far, z - far, x + far, z + far)].map((o) => o.e));
     for (const e of [...streets].sort((a, b) => a.i - b.i)) for (const dir of e.one ? [1] : [1, -1]) {
-      if (e.cls > 4 || (!e.name && far === FAR) || e.len < 3 * CAB + 6 || !e.sides[dir > 0 ? 0 : 1]) continue;
-      const left = 2 * e.hw - 2 * KERB - (e.free[0] - 1 + e.hw);
-      if (left < PASS * (e.one ? 1 : 2) - (e.one ? 0 : 0.8)) continue;
+      if (!only && (e.cls > 4 || (!e.name && far === FAR) || e.len < 3 * CAB + 6 || !e.sides[dir > 0 ? 0 : 1])) continue;
+      const left = 2 * e.hw - 2 * KERB - (only && half(e.kerbleft) ? 0 : e.free[0] - 1 + e.hw); // tools/halfup.mjs, which has to run once more then, leaves nobody half up in the street of a rank
+      if (left < (only && e.cls > 5 ? ALLEY : (e.one ? PASS : 2 * PASS - 0.8) - (only ? KNOWN : 0))) continue;
       const got = along(e, dir, x, z, MANY[busy], far);
       if (!got) continue;
       const cost = got.d + (shuts.has(e.i) ? 35 : 0) + (e.kerbside === 1.3 ? 20 : 0) + (e.cls === 0 ? 25 : 0) + (e.one && (e.lanes || 1) < 2 && !e.kerbside ? 15 : 0);

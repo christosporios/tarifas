@@ -14,7 +14,7 @@ PARTS.value[AWAY].copy(NONE);
 function lots(scene) {
   const all = new Map();
   scene.traverse((m) => {
-    if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m.userData.loose || !m.visible || !m.material.userData?.moves) return;
+    if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m.userData.loose || !m.visible || !m.material.userData?.parts) return;
     const key = [m.material.uuid, m.castShadow, m.receiveShadow, m.renderOrder, Object.keys(m.geometry.attributes).sort(), !!m.geometry.index].join();
     all.has(key) ? all.get(key).push(m) : all.set(key, [m]);
   });

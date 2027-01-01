@@ -10,6 +10,7 @@ import { City } from './world/city.js';
 import { ended } from './world/hills-shape.js';
 import { Headlights } from './world/headlights.js';
 import { Weather } from './world/weather.js';
+import { snow } from './world/snow.js';
 import { Signals } from './world/signals.js';
 import { Gleam } from './world/gleam.js';
 import { Glints } from './world/glints.js';
@@ -19,10 +20,12 @@ import { Trams } from './actors/trams.js';
 import { View } from './view.js';
 import { Handbrake, Pedal } from './cab/brakes.js';
 import { Cabin, EYE } from './cab/cabin.js';
+import { MELTS } from './cab/glass.js';
 import * as flesh from './cab/flesh.js';
 import { driver } from './game/driver.js';
 import { Car } from './cab/drive.js';
 import { Aid, RIDES } from './cab/aid.js';
+import { Dents } from './game/dents.js';
 import { Turning } from './cab/turning.js';
 import { CELL, CENTRE, DYTIKA, SOUTH } from '../tools/geo.mjs';
 import { Dytika, heads, South } from './south.js';
@@ -34,16 +37,20 @@ import { garage } from './game/garage.js';
 import { Fares } from './game/fares.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
-import { LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
+import { FREE, LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
 import { FIRST_CARS, paintOf, TAXI, Vehicles } from './actors/vehicles.js';
 import { Traffic } from './actors/traffic.js';
-import { Others } from './actors/others.js';
+import { DRAWN, Others } from './actors/others.js';
 import { People } from './actors/people.js';
 import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas, KINDS } from './ui/atlas.js';
+import { Held } from './ui/held.js';
+import { stay } from './ui/stay.js';
+import { hear, keyFor, moved } from './ui/keys.js';
+import { leaving } from './going.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SIXTY, SMALL, spent, TRIAL, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, CONSOLE, earn, EDGES, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, WHY, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -52,19 +59,23 @@ import * as gears from './cab/gears.js';
 import { Pad } from './ui/pad.js';
 import { buy } from './ui/pay.js';
 import { Clock } from './game/clock.js';
+import { snowy } from './game/season.js';
 import { HINT } from './game/coffee.js';
 import { Garages, WAY } from './game/garages.js';
+import { Salons } from './game/salons.js';
 import { Petrol } from './game/petrol.js';
 import { Licence } from './game/licence.js';
-import { CABS } from './game/wire.js';
 import { identify } from './game/line.js';
 import { OnAir } from './game/onair.js';
 import { First } from './game/first.js';
 import { Flash } from './game/flash.js';
 import { BOTH } from './game/flow.js';
-import { Follow } from './game/follow.js';
+import { Follow, lull } from './game/follow.js';
 import { Last, recall, revive } from './game/last.js';
+import { Livelier } from './game/livelier.js';
+import { here } from './game/room.js';
 import { Tips } from './game/tips.js';
+import { Newer, quiet } from './game/newer.js';
 import { Updates, brought, gifts } from './game/updates.js';
 import { Top } from './game/top.js';
 import { Mates } from './game/mates.js';
@@ -72,8 +83,10 @@ import { Shop } from './game/shop.js';
 import { Streets } from './game/streets.js';
 import { allowed } from './allow.js';
 import { Record } from './game/record.js';
+import { inFront } from './game/guests.js';
 import { Moves } from './game/moves.js';
 import { Save } from './game/save.js';
+import { sight, WIDTHS } from './game/sight.js';
 import { steering } from './game/steering.js';
 import { terse } from './picture/terse.js';
 import { OURS, Soon } from './picture/soon.js';
@@ -102,6 +115,7 @@ const params = new URLSearchParams(location.search);
 const ALONE = (DEBUG && params.has('alone')) || !!window.trying; // for tests, and for who only tries the first ride (trying.js): no city server, no other players
 const DATE = (DEBUG && Date.parse(params.get('date') + '+02:00')) || undefined; // for tests, with ?alone: ?date=2026-12-31T23:59:40
 const Q = LEVELS[LEVEL];
+try { localStorage.removeItem('tarifas-helps'); } catch {} // how often they had asked «Πού στρίβω;», which was counted until 1 January 2027
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
 early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), flesh.SHAPE, ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
@@ -122,6 +136,7 @@ record.loads = () => ({ files: arriving.names });
 const looks = setInterval(() => record.step() || clearInterval(looks), 2e3);
 const hud = new Hud(root);
 let helm = () => {}; // until there is a shift nobody steers. Whoever presses a button of their controller while the page loads is heard before what this says further down
+hear();
 const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()), first: (what) => (record.note('pad', what), helm()) })); // it works in the menu already
 const was = recall(); // the shift to go back to, if there is one
 hud.onUse = (what) => (what === 'sale deal' ? record.note('less', { opened: true }) : record.use(what));
@@ -170,6 +185,7 @@ else void status().then((v) => v && hud.talks(v));
 
 const clock = new Clock(undefined, DATE); // the city's: the hour, the weather, the traffic lights and the date
 hud.onTime = (now) => DATE || clock.heard(now);
+snow.on = snowy(clock.now);
 
 /** How much of the start is behind us: what has come down, the streets nearby, and the graphics card. Each by about as long as it takes. */
 const share = () => 0.35 * arriving.share + 0.03 * Math.min(5, Object.keys(took).length) + 0.1 * nearby + 0.4 * steps.share;
@@ -226,9 +242,11 @@ let card;
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
   hud.graphics.card = card;
-  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
+  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(LIGHT && !APPLE && { edges: EDGES }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
+  // The browser of an Xbox says that it is Edge on Windows, and only the card gives it away. It closes a page that takes more memory than it allows, a few seconds after the start, each time again and with the fewest things as well (1 Jan 2027). Whoever asks for a level by name may still try
+  if (CONSOLE.test(card) && WHY !== 'asked') await stuck('console', 'picture', new Error('a console gives a page too little memory'));
   // Firefox can hide what the card can do, against sites that recognise people by it, and then lets no shader have more than 8 of these: ours take up to 13, and the cars, the people and the walls were all missing. No real card has fewer than 15
   if (gl.getParameter(gl.MAX_VARYING_VECTORS) < 15) await stuck('shy', 'picture', new Error('the browser hides the graphics card'));
 }
@@ -319,7 +337,7 @@ const bikes = vehicles.standing(scene, Q.near, city.scooter, city.m.gloss);
 if (bikes) city.lods.push(bikes), (city.parkedBikes = (...a) => vehicles.parkedBikes(...a));
 await breathe();
 shaders();
-const traffic = new Traffic(scene, city, nav, vehicles, clock, Q.traffic, Q.cars, CABS, camera);
+const traffic = new Traffic(scene, city, nav, vehicles, clock, Q.traffic, Q.cars, DRAWN, camera);
 await inSteps(traffic.opening());
 pieces.onGone = (gone) => traffic.forget(gone);
 const others = new Others(clock, { len: vehicles.len[0], paint: TAXI });
@@ -407,11 +425,14 @@ const game = { record, updates, top, mates, city, nav, pieces, car, traffic, oth
 map.pals = mates.pals; // on the map they stand out
 map.names = mates.names;
 map.mates = () => [...others.all.values()].filter((c) => mates.pals.has(c.licence));
+map.rest = () => [...others.all.values()].filter((c) => !mates.pals.has(c.licence));
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
 const garages = (game.garages = new Garages(game, ROADS.garages || [], () => drivesIn()));
 map.garages = () => garages.all;
+const salons = (game.salons = new Salons(game, ROADS.salons || [], () => drivesIn('salon')));
+map.salons = () => salons.all;
 map.ranks = () => (fares.done ? STANDS : []); // for whoever is new to it the map is full enough
 record.full = () => ({ ...onCard(), squares: city.chunks.size, cars: traffic.cars.length, others: others.near.length, x: Math.round(car.x), z: Math.round(car.z) });
 record.look = () => ({ ...fares.now, ...(began === Infinity && { stage, ...silent(), ...stood.tell() }) });
@@ -429,8 +450,11 @@ const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the 
 const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const boards = new Inside(game, view, better), seated = boards.first(); // and the dashboard of the car they are in
-game.looks = () => garage.looks(better.id || garage.now(better.due));
+const drives = () => better.id || garage.now(better.due);
+game.looks = () => garage.looks(drives());
+const dents = (game.dents = new Dents(game, drives, garage)); // what crashes leave on it
 const own = Object.assign(new Own(game, view), { better }); // and what the driver has bought for it
+game.own = own;
 new Atlas(root, map, { // the map with every shop: for those who have bought it, and for as long as the finer pass runs
   price: PRICES.atlas,
   get has() { return bought.has.has('atlas') || better.due; },
@@ -564,7 +588,7 @@ if (!was?.spot || nowhere) atFirst();
 if (nowhere) Object.assign(was.spot, { x: car.x, z: car.z, h: car.h });
 
 // ---- controls
-const keys = new Set();
+const keys = new Held();
 let station = null;
 const face = () => cabin.drawRadio(station?.st, onair.on ? 'ad' : station?.state, sound.volume);
 const onair = (game.onair = new OnAir(sound, { say: (m) => licence.line.say(m), show: (on, whose) => (face(), hud.advert(on && whose)), note: (...a) => record.note(...a) }));
@@ -591,7 +615,7 @@ const nextStation = () => {
 };
 /** Off at once. Before 25 Dec 2026 it was only behind the last of the twelve stations, and four in ten who had it on went through all of them for it. */
 const silence = () => {
-  if (!station?.st) return hud.toast('Το ραδιόφωνο είναι κλειστό. Με το N ανοίγει');
+  if (!station?.st) return hud.toast(`Το ραδιόφωνο είναι κλειστό. Με το ${keyFor('N')} ανοίγει`);
   dial.ask('volume', -1, () => {
     if (!station.st) return; // pressed twice, while the hand was on its way
     record.use('radio off');
@@ -607,10 +631,18 @@ const radioSwitch = () => {
   if (!sound.volume) sound.setVolume(USUAL_VOLUME);
   tune(leftAt), (leftAt = undefined);
 };
+/** Nothing on the dial but music that a streamer may show. It starts at once, so that they hear what it is, and when it is switched off the radio stays where it is. */
+const freely = () => {
+  sound.setStreams(!sound.streams);
+  record.use(sound.streams ? 'free music' : 'all music');
+  if (!sound.streams) return;
+  if (!sound.volume) sound.setVolume(USUAL_VOLUME);
+  if (sound.dialAt !== FREE) tune(FREE);
+};
 /** by: steps from where it is. Or to: where it should be. */
 const volume = (by, to) => {
   if (shop.sheets.kind === 'options' && !sound.fixedVolume) return sound.setVolume(to ?? sound.volume + by), face(), hud.options.tell?.(); // the menu shows it itself, no hand has to reach for the knob, and it can be set before the radio is on
-  if (!station?.st) return hud.toast('Το ραδιόφωνο είναι κλειστό. Με το N ανοίγει');
+  if (!station?.st) return hud.toast(`Το ραδιόφωνο είναι κλειστό. Με το ${keyFor('N')} ανοίγει`);
   if (sound.fixedVolume) return hud.toast('Εδώ η ένταση αλλάζει μόνο από τα κουμπιά της συσκευής');
   tips.used('volume');
   dial.ask('volume', Math.sign(to === undefined ? by : to - sound.volume), () => {
@@ -681,6 +713,8 @@ function browse(from) {
   void shop.open(from);
 }
 hud.onShop = browse;
+/** To the other server of this city, with the shift, the money and the stars. */
+const crossing = (id) => (last.keep(), licence.cross(id));
 /** The menu, over the street, and away again with what has opened it. from: the button for it. */
 function menu(from) {
   if (hud.card) return void (shop.sheets.kind === 'options' && hud.card.close());
@@ -688,14 +722,14 @@ function menu(from) {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
   record.use('menu');
-  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), location.reload()), over: (id) => (last.keep(), licence.cross(id)), secs: () => last.before + record.driven });
+  shop.menu(from, { can: fares.talk.price && fares.talk.can, home: () => (last.keep(), leaving(), location.reload()), over: crossing, secs: () => last.before + record.driven });
 }
 hud.onMenu = menu;
-/** Into the garage before which they stand. */
-function drivesIn() {
+/** Into the garage before which they stand, or the nail salon. */
+function drivesIn(what = 'garage') {
   map.toggle(false);
   if (gaze.free) setLook(false); // the mouse is needed here
-  void shop.garage(hud.kb.firstChild);
+  void shop[what](hud.kb.firstChild);
 }
 hud.options.switches = () => {
   const { extra } = licence;
@@ -703,19 +737,23 @@ hud.options.switches = () => {
     { name: 'Φωνές πελατών', key: 'K', now: () => !sound.mute, turn: voices },
     { name: 'Ραδιόφωνο', now: () => !!station?.st, turn: radioSwitch },
     { name: 'Ένταση ραδιοφώνου', key: '− +', least: 0, most: LOUDEST, there: () => !sound.fixedVolume, now: () => sound.volume, set: (v) => volume(0, v) },
+    FREE >= 0 && { name: 'Μόνο ελεύθερη μουσική, για streamers', now: () => sound.streams, turn: freely },
     extra && (extra.on || fares.done) && { name: 'Ασύρματος', key: 'L', now: () => extra.on, turn: () => (extra.turn(!extra.on), door.open && hud.card?.close(true)) }, // whoever has never had it on reads first who hears them, on the black screen
     extra?.knob,
+    extra && (extra.on || fares.done) && { name: 'Ο ασύρματος χαμηλώνει το ραδιόφωνο', now: () => sound.yields, turn: () => sound.setYields(!sound.yields) },
     ...(extra?.switches || []),
   ];
 };
 const toggleWindow = () => (record.use('window'), smoke.toggleWindow(), true);
 const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side) : hazard()), tap: (e) => presses(e, FINGER) });
 const first = (game.first = new First(game));
+if (params.has('akouo')) first.line = () => ''; // it speaks of pedals and a wheel
 const tips = (game.tips = new Tips(game, touch));
 const flash = (game.flash = new Flash(sound));
 /** Both indicators, with one press: a thumb has no two keys to press at once. */
 const hazard = () => (flash.set(flash.side === BOTH ? 0 : BOTH), flash.side === BOTH && record.use('hazard'));
 const last = new Last(game);
+const blind = params.has('akouo') ? new (await import('./blind/guide.js')).Guide(game, root, () => playing && !door.open) : null; // a trial, for who does not see the road: the cab drives itself and says what there is. Nobody else loads it
 hud.onVisit = () => onair.opened();
 hud.onNote = () => (tips.used('address'), fares.repeat());
 hud.onKick = () => fares.kick('button');
@@ -728,7 +766,7 @@ pad.map = map;
 // the one for talking opens the page about the pass when that is what stands there, as with thumbs: nobody brakes with it
 pad.now = (id) => (id === 'lb' && hud.shop ? 'Enter' : id === 'b' && !map.open ? (fares.answers.now ? 'Digit2' : hud.tuner ? 'Digit0' : null) : null);
 // while somebody changes gears, the two buttons that answer do other things too, but not then
-pad.asked = (id) => !!fares.answers.now || (id === 'b' && (map.open || !!hud.tuner));
+pad.asked = (id, geared) => !!fares.answers.now || (id === 'b' && (map.open || (!geared && !!hud.tuner))); // the radio's own button goes away by itself, and a gear does not wait for it
 /** Whether the driver changes gears by hand: what the menu says. The automatic one has two more. */
 let withClutch = false; // and with the pedal for it, if there is one
 const byHand = (on = gears.hand.on) => {
@@ -756,15 +794,17 @@ byHand();
 const OVER = -Math.PI; // over the right shoulder: the driver sits on the left
 const gaze = { yaw: 0, to: 0, pitch: -0.06, ty: 0, tp: -0.06, glance: 0 }, turning = new Turning(); // to: where the mouse, a key or somebody beside the cab has it, yaw: that and the turn
 let playing = false, wasReady = false;
+// Only at a computer: a phone has no such keys, and may close the page without asking anyway. Our own apps have a window without a question, which would just not close. The bank's page takes the place of ours while they pay
+if (!touch && !globalThis.shell) stay({ drives: () => playing && !document.querySelector('.sheet.till'), asked: () => keys.clear(), stayed: () => record.note('stayed') });
 picture.keep = () => playing && last.keep();
 hud.graphics.now = () => ({ level: about, share: view.scale / view.pace.most, short: view.scale < 0.95, fps: playing && 1000 / stats.ms });
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (/^(Arrow|Space)/.test(e.code) && playing && !hud.card) e.preventDefault();
+  if ((moved(e) || /^(Arrow|Space)/.test(e.code)) && playing && !hud.card) e.preventDefault();
   const louder = { '+': 1, '=': 1, '-': -1, _: -1 }[e.key]; // what is printed on it: these keys are not in the same place everywhere
   if (louder && playing) return volume(louder);
+  keys.hear(e);
   if (e.repeat) return;
-  keys.add(e.code);
   if (e.code === 'Backquote' || e.key === '`') return void technical();
   if (e.key === '?' || e.code === 'Slash') return e.preventDefault(), hud.help(); // in Firefox this key opens the search in the page, and every key after it is written there
   if (!playing) return;
@@ -803,11 +843,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyO') hud.visit();
 });
 addEventListener('keyup', (e) => {
-  keys.delete(e.code);
   if (e.code === 'KeyH') sound.horn(false);
   if (e.code === 'Space') fares.talk.release(true);
-});
-addEventListener('blur', () => (keys.clear(), sound.horn(false), fares.talk.release()));
+}, true); // also when it is let go in a text field, see ui/held.js
+addEventListener('blur', () => (sound.horn(false), fares.talk.release()));
 // Looking around: click once and the mouse turns your head, click again (or Esc) to let go. Dragging works too.
 let drag = null, idle = 0;
 const FINGER = 10; // pixels that a finger may miss by
@@ -839,10 +878,11 @@ const onPane = (e) => e.pointerType !== 'mouse' && onIt(smoke, e);
 const presses = (e, more) => (onGps(e, more) ? (pressGps(), true) : onLights(e, more) && own.dim());
 const pressGps = () => own.press() && (tips.used('gps'), canvas.title && over(true));
 const over = (on, strip) => {
-  const title = on ? `${bought.off ? 'Άνοιγμα' : 'Σβήσιμο'} (G)` : '', hand = on || strip ? 'pointer' : '';
+  const title = on ? `${bought.off ? 'Άνοιγμα' : 'Σβήσιμο'} (${keyFor('G')})` : '', hand = on || strip ? 'pointer' : '';
   if (title !== canvas.title) canvas.title = title;
   if (hand !== canvas.style.cursor) canvas.style.cursor = hand;
 };
+canvas.addEventListener('contextmenu', (e) => playing && e.preventDefault()); // nothing in it is for the street, and while it is open it has the keys
 canvas.addEventListener('pointerdown', (e) => {
   if (map.open) return map.toggle(false);
   drag = { x: e.clientX, y: e.clientY, far: 0 };
@@ -912,6 +952,17 @@ const licence = (game.licence = new Licence(game, door, {
   off: () => ((playing = false), last.keep(), map.toggle(false), sound.horn(false), flash.set(0), fares.talk.release()),
 }));
 onWay = () => (hud.mn ? hud.mn.going : licence.state !== 'out');
+/** What the driver is doing, for a card that should disturb nobody. */
+const moment = () => (hud.mn ? (hud.mn.going || hud.mn.sheets.e ? null : { at: 'menu' }) : { at: 'street', still: Math.abs(car.v) < 0.5, calm: playing && !door.open && lull(game), quiet: quiet(game), free: fares.state === 'free' && !(fares.paper > 0) && !hud.card, done: fares.done });
+const newer = (game.newer = new Newer({
+  show: (what) => hud.newer(what),
+  where: moment,
+}));
+hud.onNewer = (what) => newer[what]();
+newer.start();
+const livelier = (game.livelier = new Livelier({ where: moment, here: () => (licence.state === 'drive' && !window.trying ? here() : null), show: (to) => hud.livelier(to), go: crossing, note: (what) => record.note('other city', { from: here(), livelier: true, ...what }) }));
+hud.onLivelier = (what) => livelier[what]();
+livelier.start();
 function enter(again) {
   remember(CITY.id); // the page of the game opens here the next time
   sound.start();
@@ -960,13 +1011,12 @@ function begin(again) {
   if (!again && was) known.forget();
   if (fares.talk.things) gives(fares.talk.things), (fares.talk.things = null); // after that: a new game begins with an empty cab
   void record.start({ touch: !!TOUCH, fresh: !done, quality: LEVEL, hour: clock.hour, weather: weather.rain > 0.1 ? 'rain' : 'dry', loadMs: hud.readyAt || 0 }, car, again || !was, done); // with nothing to go back to there was nothing yet: they were still choosing their graphics, perhaps
-  void record.ready.then(() => record.tutorial === 'on' && fares.talk.look(true)); // the answers of that passenger are counted apart
+  void record.ready.then(() => record.tutorial === 'on' && fares.talk.look(true)).then(() => fares.rare.tried()); // the answers of that passenger are counted apart
   if (touch && done < RIDES) {
     const on = half('brakes');
     aid = on ? new Aid(car, record) : null;
     record.note('brakes', { on });
   }
-  if (SMALL) record.note('sixty', { on: SIXTY });
   playing = true;
   if (!touch) void sound.relay?.load(); // the indicators have keys only
   if (again && was.spot) goOn();
@@ -1032,6 +1082,7 @@ const set = {
 };
 // Where it cannot be made nobody hears of it. Whoever opens /?clip gets one of any talk, however dull
 const redraws = FILMS && !/least|bare/.test(LEVEL); // a ride in its streets, for the film of it
+if (DEBUG && params.has('pair')) fares.pair.always = params.get('pair') || 'any'; // all who wait are two: ?pair=mama for those (pairs.js), ?pair for any
 if (params.get('clip') !== '0') able(...(DEBUG && params.get('clip') === 'test' ? [{ 360: ['vp09.00.31.08'] }] : [])).then((sizes) => Object.assign(fares.tape, { on: !!(set.sizes = sizes) && redraws, flat: !!sizes && !redraws && LEVEL !== 'bare', short: true }, params.has('clip') && { good: 0 }));
 let tech;
 /** Opens and closes what ui/tech.js shows. Hardly anybody ever asks for it, so it comes only then. */
@@ -1121,9 +1172,9 @@ function look(dt, now, car, gaze) {
   view.rearCabCam.quaternion.copy(back);
 
   if (now - sunAt > 90) (sunAt = now), (sunlit = car.checkSun(csm.lightDirection.clone().negate()));
-  const lights = U.night.value > 0.2 || weather.rain > 0.1;
+  const lights = U.night.value > 0.2 || weather.rain > 0.1 || weather.snow > 0.1;
   cabin.update(dt, {
-    wheelAngle: car.steer * 5.2 * (1 + Math.abs(car.v) * 0.05), accel: car.accel, lateral: car.lateral, push: car.springs.push, rain: hall ? 0 : weather.felt, quat: car.quat,
+    wheelAngle: car.steer * 5.2 * (1 + Math.abs(car.v) * 0.05), accel: car.accel, lateral: car.lateral, push: car.springs.push, rain: hall ? 0 : Math.max(weather.felt, snow.felt.value * MELTS), quat: car.quat,
     sunlit: hall ? 0 : sunlit, flash: flash.lit && !film && !hall ? flash.side : 0, travel: car.travel, speed: Math.abs(car.v), film: !!film || !!hall, onWipe: () => playing && !film && sound.wipe(),
   }, hall?.sky ?? sky);
   if (now - dialAt > 50) {
@@ -1142,13 +1193,13 @@ function sunlight() {
   if (NEW && warm) ambient.update(camera.position.x, camera.position.z); // not while the card is busy with the shaders: the sun never stands still, so this never ends
 }
 let parked = false; // they are in the garage
-let dry = [0, 0];
+let dry = [0, 0, 0, 0];
 let hall = null; // the workshop, while one looks at it out of the cab
 /** The garage is another place: nothing of the street goes on or is heard until they come back. Its cars and people go by the city's own clock, and are where they have to be then. */
 function parks(on) {
   parked = on;
-  if (on) (dry = [U.rain.value, U.wet.value]), (U.rain.value = U.wet.value = 0);
-  else [U.rain.value, U.wet.value] = dry; // the shaders of the cab's own glass ask for it, and it does not rain in there
+  if (on) (dry = [U.rain.value, U.wet.value, snow.felt.value, snow.lie.value]), (U.rain.value = U.wet.value = snow.felt.value = snow.lie.value = 0);
+  else [U.rain.value, U.wet.value, snow.felt.value, snow.lie.value] = dry; // the shaders of the cab's own glass ask for it, and it does not rain in there
   sound.pause(on);
   shop.tunes(on);
   if (on) return void Object.assign(car, { v: 0, side: 0, yaw: 0 });
@@ -1187,9 +1238,12 @@ function tick(dt, now, real = dt) {
   else input.gas = input.brake = input.steer = 0;
   if (car.clutch !== null && (!playing || door.open || licence.extra?.sign)) car.clutch = 1; // it does not die while they read
 
-  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid], does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
+  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
+  if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
+  const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
   if (playing) for (const h of car.hits) sound.crash(h.force), pad.shake(h.force / 9), record.hit(h, car, does), h.by && licence.ran(h);
+  if (playing) street.police.witness(car.hits), dents.update(dt, car.hits, others.solid);
   if (car.pulse) playing && (sound.abs(), pad.shake(0.12, 50)), (car.pulse = false);
   if (car.told) {
     if (playing) sound.stall(car.told === 'died'), car.told === 'died' && (pad.shake(0.4, 160), hud.toast('Έσβησε. Πατήστε τον συμπλέκτη και ξαναπαίρνει', 4));
@@ -1246,9 +1300,10 @@ function tick(dt, now, real = dt) {
   trams.update(dt, car, traffic.time, sound, traffic.shared ? traffic.lag / 1000 : 0);
   metro.trains.update(car.x, car.z, traffic.time);
   if (playing && !hud.card?.holds) spared('fares', rides, dt);
+  if (blind) spared('blind', (dt) => blind.update(dt), dt);
   if (playing) last.update(dt), known.update(dt), record.tick(real, Math.abs(car.v) * dt);
   petrol.update(dt, Math.abs(car.v) * dt, playing);
-  garages.update(dt, playing);
+  garages.update(dt, playing), salons.update(dt, playing);
   if (shop.paying) record.input = performance.now();
   people.update(dt, car, weather.rain);
   flash.update(dt, now, car);
@@ -1257,7 +1312,8 @@ function tick(dt, now, real = dt) {
   map.update(others.all);
   if (fares.ride) {
     people.setRider(fares.ride.p, -car.lateral, winter);
-    people.passenger.update(dt, { voice: sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat });
+    sound.beside(inFront(fares.ride.p));
+    people.rides(dt, { voice: sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
   }
   weather.update(dt, car, sky);
   sky.set(clock.hour, weather.cover);
@@ -1268,16 +1324,17 @@ function tick(dt, now, real = dt) {
   gaze.to += (want - gaze.to) * Math.min(1, dt * (gaze.free ? 22 : gaze.glance || drag || gaze.stick ? 9 : 4));
   gaze.yaw = gaze.to + turning.update(dt, car) * Math.max(0, 1 - Math.abs(gaze.to) * 3); // whoever looks to the side is not looking where the cab goes
   gaze.pitch += (gaze.tp - gaze.pitch) * Math.min(1, dt * (gaze.free ? 22 : 9));
+  view.see(playing ? WIDTHS[sight.wide] : 1); // the first page shows the street as its own picture does, with the boards in their places
   look(dt, now, car, gaze);
   better.update(dt, hud.mn?.shown === 'fine');
   boards.update();
   own.update(dt, playing);
   smoke.update(dt, playing); // smoking: after the cabin, before the sounds
-  cross.update(dt, playing);
+  cross.update(dt, playing, does, weather.wet, movers);
   freddo.update(dt, playing);
   dial.update(dt, playing);
   moutza.update(dt, playing);
-  sound.update(car, input.gas, weather.felt, weather.wet);
+  sound.update(car, input.gas, weather.felt, weather.wet, weather.lie);
 
   spared('street', kerb, dt);
   if (queued) return;
@@ -1306,7 +1363,7 @@ clearInterval(paving); // from now on the pictures do it
 
 if (DEBUG) {
   // Debug handle for testing from the console.
-  window.dbg = { get aid() { return aid; }, set, took, petrol, better, inside: boards, own, bought, garage, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
+  window.dbg = { get aid() { return aid; }, blind, set, took, petrol, better, inside: boards, own, bought, garage, salons, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
 
 shaders();
@@ -1317,6 +1374,7 @@ while (![...city.chunks.values()].some((c) => c.detail === 'on')) {
 await Promise.race([seated, new Promise((go) => setTimeout(go, 3000))]); // a slow one gets it while it drives
 if (lean) await Promise.race([lean, new Promise((go) => setTimeout(go, 3000))]); // best before anything is made of it. A slow one gets them while it drives
 next('compile');
+look(0, performance.now(), car, gaze); // what the start may leave out is what is not in sight from there, and perhaps no picture has put the eyes there yet: without this most of the cab was missing at first
 bringRest = await warmUp(renderer, worlds(), (whole) => ((view.frame = 2), view.render(0.016, mirror, whole)), () => record.fault('picture', 'shaders take over a minute'), next, photos, behind);
 next('light');
 sky.waits = false, sky.set(clock.hour, weather.cover);

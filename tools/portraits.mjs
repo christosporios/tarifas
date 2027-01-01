@@ -35,13 +35,15 @@ eye.position.set(...AT);
 eye.lookAt(...TO);
 Math.random = () => 0.5; // the same picture every time
 window.sit = async (id) => {
-  const { look } = LOOKS[id], c = THREE.Color;
+  const { look, who } = LOOKS[id], c = THREE.Color;
+  who.wears = who.wears?.filter((k) => k !== 'belt'); // they stand in this picture
   if (!window.p) {
     await ready();
     window.p = new Passenger(scene);
     await p.load(async (path, kind, then) => then(await (await fetch('/public/' + path))[kind]()));
   }
   p.seat({ ...look, top: new c(look.top), legs: new c(look.legs), hair: new c(look.hair), skin: new c(look.skin), guest: id }, true);
+  p.sits(false); // all of them stand in the same light
   while (p.work && !p.work.next().done);
   p.work = null;
   p.mesh.visible = true;

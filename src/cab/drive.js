@@ -284,7 +284,7 @@ export class Car {
     const c = Math.cos(this.h), s = Math.sin(this.h), v = force * 0.55;
     this.v += (x * c + z * s) * v;
     this.side += (z * c - x * s) * v * 0.4;
-    this.blow = { force, own: 0, kind: 'car' };
+    this.blow = { force, own: 0, kind: 'car', shoved: true };
   }
 
   collide(movers) {

@@ -6,6 +6,7 @@
 //   c/<cx>_<cz>.bin   one 250 m chunk: surfaces, kerbs, buildings, trees, cars, signs
 // With --south the same for the southern suburbs, into public/south/: only what the centre does not have. See south.mjs.
 // With --dytika the western suburbs, into public/dytika/, which join on to both and are made in the same way as the next. See dytika.mjs.
+// With --gaps the three pieces that the first of those forgot, into data/gaps/: what gaps.mjs then puts into that sheet. See there.
 // With --west the stretch of the Kifisos between the two, into data/west/: what west.mjs then puts into both. See there.
 // With CITY_ID=thessaloniki another city, from data/raw/thessaloniki/ into public/thessaloniki/map/: one sheet, with the sea in it. What the tools know about a city: cities/.
 import fs from 'node:fs';
@@ -35,6 +36,7 @@ import { churches } from './churches.mjs';
 import { signs, SPEED } from './signs.mjs';
 import { delta, forWorker, onRamp } from './delta.mjs';
 import { corners } from './kiosks.mjs';
+import { LARGE } from './large-kiosks.mjs';
 import { segDist, walls } from './cemetery.mjs';
 import { PLACE } from './cities/index.mjs';
 import * as COAST from './coast.mjs';
@@ -45,11 +47,12 @@ import { lay } from '../src/game/tram.js';
 import { Nav, ZEBRA } from '../src/game/nav.js';
 import { beside, number, places, stops } from './stops.mjs';
 import * as S from './south.mjs';
+import * as shoulder from './shoulder.mjs';
 import { segments, wild, within } from './wild.mjs';
 import { PORT, quarter } from '../src/world/quarters.js';
 import { CITY } from '#here';
 
-const SOUTH = process.argv.includes('--south'), DYTIKA = process.argv.includes('--dytika'), WEST = DYTIKA || process.argv.includes('--west'), W = DYTIKA ? await import('./dytika.mjs') : WEST ? await import('./west.mjs') : null, // only Athens has these two, and they ask for its sheets 
+const SOUTH = process.argv.includes('--south'), GAPS = process.argv.includes('--gaps'), DYTIKA = GAPS || process.argv.includes('--dytika'), WEST = DYTIKA || process.argv.includes('--west'), W = GAPS ? await import('./gaps.mjs') : DYTIKA ? await import('./dytika.mjs') : WEST ? await import('./west.mjs') : null, // only Athens has these two, and they ask for its sheets 
   RAW = path.resolve('data/raw', CITY.files, DYTIKA ? 'dytika' : WEST ? 'west' : ''), RAWS = SOUTH ? [RAW, path.join(RAW, 'south')] : [RAW];
 /** The map that this part joins on to: which chunks it has, and which number each street gets. */
 const JOIN = SOUTH ? S : WEST ? W : null;
@@ -224,7 +227,7 @@ for (const e of [...els.values()].flatMap(walled)) {
   if (!rings.length) continue;
   const area = Math.abs(G.ringArea(rings[0]));
   if (area < 9 || rings[0].length > 400) continue;
-  if ((t.building === 'kiosk' || t.shop === 'kiosk') && area < 48) {
+  if ((t.building === 'kiosk' || t.shop === 'kiosk') && area < LARGE) {
     // a periptero, not a house: keep its place, size and direction
     const r = rings[0], cx = r.reduce((s, p) => s + p[0], 0) / r.length, cz = r.reduce((s, p) => s + p[1], 0) / r.length;
     let best = 0, a = 0;
@@ -258,7 +261,7 @@ for (const e of [...els.values()].flatMap(walled)) {
   let height = parseFloat(t.height);
   if (!(levels > 0 && levels < 40)) levels = floors({ cx, cz, area, seed, style, flats: /apartments|office|hotel/.test(b) });
   levels = Math.max(1, Math.round(levels));
-  if (PLACE.low(cx, cz)) (levels = 1), (height = NaN);
+  if (b === 'kiosk' || PLACE.low(cx, cz)) (levels = 1), (height = NaN);
   if (!(height > 2 && height < 130)) height = tall(levels, style);
   // what known.mjs corrects in the centre of Athens, whose map was out already
   const said = SEA && sort(t, area, seed);
@@ -324,6 +327,7 @@ for (const e of els.values()) {
   else if (one && cls[0] <= 2) hw = 3.6;
   if (/_link$/.test(t.highway)) hw = Math.min(hw, 3);
   if (now?.hw) ({ hw } = now);
+  if (now?.room) hw += now.room / 2; // an emergency lane on the right: `aside` moves the middle over by half of it, so that the left edge stays where it was
   const lined = lanes > 1 && cls[0] <= 2 && !!PLACE.lined?.test(spelt(t.name)); // as wide as two lanes, but cars stand along the kerb
   if (lined) lanes = one ? 1 : 2;
   ways.push({
@@ -481,12 +485,12 @@ const kerb = (x, z) => [...eHash.query(x - 12, z - 12, x + 12, z + 12)].reduce((
 
 // ---------------------------------------------------------------- traffic signals
 for (const n of gNodes) n.deg = n.e.filter((e) => e.cls < 6).length;
-const dm = (v) => Math.round(v * 10);
+const dm = (v) => Math.round(v * 10), spare = (e) => shoulder.room(e, names[e.name][0]), { packed } = shoulder;
 const graph = (sides) => ({
   names,
   nodes: gNodes.map((n) => (n.sig ? [dm(n.x), dm(n.z), n.cl, +n.axis.toFixed(2)] : [dm(n.x), dm(n.z)])),
   // a, b, class, name, oneway, half-width dm, speed, main, lanes, [x,z,...], pavement dm, parked cars dm, where people walk (see sides), bus lanes (see streets.mjs) plus 4 under trolley wires
-  edges: edges.map((e) => [e.a, e.b, e.cls, e.name, e.one, dm(e.hw), e.speed, e.main, e.lanes, e.pts.flatMap((p) => [dm(p[0]), dm(p[1])]), dm(e.walk), dm(e.park), e.keeps ?? (sides?.[e.i] || 0), ...(e.bus || e.wire ? [e.bus + 4 * e.wire] : [])]),
+  edges: edges.map((e) => [e.a, e.b, e.cls, e.name, e.one, dm(e.hw), e.speed, e.main, e.lanes, e.pts.flatMap((p) => [dm(p[0]), dm(p[1])]), dm(e.walk), dm(e.park), e.keeps ?? (sides?.[e.i] || 0), ...(e.bus || e.wire || spare(e) ? [e.bus + 4 * e.wire] : []), ...(spare(e) ? [packed(shoulder.lanes(e, spare(e)))] : [])]),
   boundary: boundary.flatMap((p) => [dm(p[0]), dm(p[1])]),
   ...(trams && { tram: trams.data }),
 });
@@ -680,7 +684,8 @@ for (const e of els.values()) {
   if (/^(bench|parking|bicycle_parking|post_box|atm|drinking_water|fountain|waste_basket|telephone|parking_entrance|artwork|information|attraction|viewpoint)$/.test(t.amenity || t.tourism || '')) continue;
   const p = P(e);
   const kind = t.amenity === 'pharmacy' ? 1 : /^(cafe|bar|pub|restaurant|fast_food)$/.test(t.amenity || '') ? 2 : t.shop === 'kiosk' ? 3 : t.amenity === 'bank' ? 4 : t.tourism === 'hotel' ? 5 : 0;
-  pois.push({ x: p[0], z: p[1], name: t.name.slice(0, 26), kind });
+  const name = PLACE.board ? PLACE.board(t.name, kind) : t.name;
+  if (name) pois.push({ x: p[0], z: p[1], name: name.slice(0, 26), kind });
 }
 if (PLACE.kiosks) kiosks.push(...corners({ edges, nodes: gNodes, along, inside: insideBuilding, kerb, known: [...kiosks, ...pois.filter((p) => p.kind === 3)], stops: asked('stops.json').map(P), ...PLACE.kiosks, log }));
 pois.push(...kiosks);
@@ -746,7 +751,7 @@ recognisable([...buildings, ...unhoused], { H, file: path.join(OUT, 'landmarks.j
 if (SOUTH) S.others(path.join(OUT, 'landmarks.json'), was('landmarks.json'), log);
 if (quick) process.exit(0);
 const fresh = JOIN ? ((there) => ([x, z]) => !there.some((c) => Math.hypot(c[0] - x, c[1] - z) < 60))([...was('places.json').churches, ...(WEST ? W.base().places.churches : [])]) : () => true;
-fs.writeFileSync(path.join(OUT, 'places.json'), JSON.stringify({ ...(DYTIKA ? W.here({ addresses, landmarks }) : { addresses, landmarks }), famous, churches: churches(els, P).filter((c) => fresh(c) && (!DYTIKA || D.isOurs(...c))), ...(SEA && { towns: towns.map((t) => [t.name, t.en]) }) }));
+fs.writeFileSync(path.join(OUT, 'places.json'), JSON.stringify({ ...(DYTIKA ? W.here({ addresses, landmarks }) : { addresses, landmarks }), famous, churches: churches(els, P).filter((c) => fresh(c) && (!DYTIKA || W.isOurs(...c))), ...(SEA && { towns: towns.map((t) => [t.name, t.en]) }) }));
 
 // Every building as a simple box for the distant skyline, grouped by square kilometre.
 {
@@ -832,7 +837,7 @@ for (const e of edges) {
   };
   const a = gNodes[e.a], b = gNodes[e.b];
   bin(...bbOf(e.pts), 'edges', {
-    i: e.i, pts: e.pts, cls: e.cls, hw: e.hw, walk: e.walk, one: e.one, lanes: e.lanes, len: e.len, gap: e.gap, park: e.park,
+    i: e.i, pts: e.pts, cls: e.cls, hw: e.hw, spare: spare(e), walk: e.walk, one: e.one, lanes: e.lanes, len: e.len, gap: e.gap, park: e.park,
     ta: e.opens?.[0] ? 0 : trim(a), tb: e.opens?.[1] ? 0 : trim(b), sa: +(a.sig && a.deg > 2), sb: +(b.sig && b.deg > 2), name: e.name, da: a.deg, db: b.deg, bus: e.bus, wire: e.wire, tree: treeOf(names[e.name][0], e.cls, e.i), treeless: e.one && !!PLACE.treeless?.test(names[e.name][0]), leafy: !!PLACE.leafy?.test(names[e.name][0]), die: dieOf(names[e.name][0], e.name, e.i),
     ...(e.fast && { fast: true }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' }), ...forWorker(e, edges),
   });

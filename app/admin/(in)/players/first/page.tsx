@@ -4,13 +4,13 @@ import type { CSSProperties } from 'react';
 import { requireReader } from '@/lib/admin';
 import type { Asked, Compared, Firsts, Tried } from '@/lib/firsttime';
 import { HOURS, LONG, ready } from '@/lib/firsttime';
-import { TASTES, settled } from '@/lib/settings';
+import { MOST_ANSWERS, settled } from '@/lib/settings';
 import { ENDED } from '@/lib/trials';
 import { tryLink } from '@/lib/trying';
 import { LINES } from '@/src/game/host.js';
 import { Columns, Gauge, Key, Parts, Steps } from '../../charts';
 import { Back, Head } from '../../head';
-import { hosts, newcomers, sums, trial } from '../../kept';
+import { asOf, hosts, newcomers, talks, trial } from '../../kept';
 import { Who } from '../../player';
 import { CLOCK, SPANS, along, at, cents, n1, pick, span } from '../../say';
 import { tabs } from '../tabs';
@@ -77,13 +77,13 @@ function Early({ t, last, dry }: { t: Tried | null; last: Tried | null; dry: boo
 export default async function Page({ searchParams }: PageProps<'/admin/players/first'>) {
   await requireReader();
   const q = await searchParams, days = pick(q.days, SPANS, 7);
-  const [f, t, last, h, s, { today }, more] = await Promise.all([newcomers(days), trial(), trial(ENDED), hosts(days, TALKS), settled(), sums(1), tabs()]);
+  const [f, t, last, h, s, today, more] = await Promise.all([newcomers(days), trial(), trial(ENDED), hosts(days, TALKS), settled(), talks(), tabs()]);
   const early = t ? t.says === 'early' : s.tutorial === 'trial';
   const { all } = f, { at: names, ends } = along(f.days), each = today.each ? `Κάθε απάντηση κοστίζει περίπου ${n1(today.each * 100)} σεντς του δολαρίου.` : '', full = s.tutorialAnswers ? h.today / s.tutorialAnswers : 1;
   const Device = ({ name, of }: { name: string; of: Firsts }) => <tr><td>{name}</td><td className="n">{n1(of.people)}</td><td className="n">{part(of.boarded, of.people)}</td><td className="n">{part(of.paid, of.people)}</td><td className="n">{part(of.again, of.people)}</td><td className="n">{part(of.next, of.due)}</td><td className="n">{part(of.bought, of.people)}</td></tr>;
   return (
     <>
-      <Head title="Παίκτες" more={more}>
+      <Head title="Παίκτες" from={asOf(f)} more={more}>
         <span className="sign all">Όλες οι πόλεις</span>
         <Back days={days} to={(d) => `/admin/players/first?days=${d}`} />
       </Head>
@@ -119,7 +119,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/f
           <header><h2>Τι προλαβαίνει να πει</h2><span className="soft">{h.rides ? `${from(h.rides)} που τον ${h.rides === 1 ? 'είχε' : 'είχαν'}` : 'ο πελάτης της υποδοχής'}</span></header>
           {h.rides ? <Lines of={h.rides} said={h.said} /> : <p className="soft">Δεν τον έχει δει κανείς σε {span(days)}.</p>}
         </section>
-        <Greet key={`${s.tutorial} ${s.tutorialShare} ${s.tutorialAnswers}`} now={s.tutorial} share={s.tutorialShare} answers={s.tutorialAnswers} most={TASTES} each={each} link={tryLink()} />
+        <Greet key={`${s.tutorial} ${s.tutorialShare} ${s.tutorialAnswers}`} now={s.tutorial} share={s.tutorialShare} answers={s.tutorialAnswers} most={MOST_ANSWERS} each={each} link={tryLink()} />
         <section>
           <header><h2>Τι τον ρωτάνε</h2><span className="soft">{h.asked ? `μίλησαν ${n1(h.asked)} από ${n1(h.rides)}, ${n1(h.answers / h.asked)} φορές ο καθένας` : 'οι τελευταίες κουβέντες'}</span></header>
           {s.tutorial !== 'off' && <><p className="lead">Σήμερα απάντησε {n1(h.today)} φορές, από {n1(s.tutorialAnswers)} το πολύ.{today.each ? ` Κόστισαν περίπου ${(h.today * today.each).toLocaleString('el', { style: 'currency', currency: 'USD' })}.` : ''}</p><Gauge part={full} warn={full > 0.8} /></>}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false }), location: { search: '?q=low' } });
-const { after, BELOW, byCard, byChip, LEVELS } = await import('../level.js');
+const { after, BELOW, byCard, byChip, CONSOLE, LEVELS } = await import('../level.js');
 
 test('weak phones begin with less to draw, the others do not', () => {
   for (const name of ['ANGLE (Qualcomm, Adreno (TM) 618, OpenGL ES 3.2)', 'Adreno (TM) 540, or similar', 'ANGLE (ARM, Mali-G68, OpenGL ES 3.2)', 'Mali-G57 MC2', 'Mali-G615 MC2', 'Mali-T880', 'PowerVR Rogue GE8320']) assert.equal(byChip(name), 'light', name);
@@ -28,6 +28,22 @@ test('a phone that closed the game for want of memory comes back with less, a co
   assert.deepEqual(['phone', 'light', 'least', 'high', 'low'].map((l) => after(l, now)), ['light', 'least', 'least', 'high', 'low']);
   assert.equal(after('phone', null), 'phone');
   assert.equal(after('phone', { after: 137, ago: 9000 }), 'phone', 'the battery was empty, perhaps');
+});
+test('an Xbox begins as a phone does, and with less each time it has closed the page', async () => {
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), kept = {}, once = {}, store = (all) => ({ getItem: (k) => all[k] ?? null, setItem: (k, v) => void (all[k] = String(v)), removeItem: (k) => delete all[k] });
+  const opens = (name, killed) => (killed && (once['tarifas-open'] = JSON.stringify({ since: Date.now() - 9000, at: Date.now() - 4000 })), (location.search = ''), Object.defineProperty(globalThis, 'navigator', { value: { vendor: 'Google Inc.', platform: 'Win32', userAgent: `Mozilla/5.0 (Windows NT 10.0; Win64; x64${name}) AppleWebKit/537.36 Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0` }, configurable: true }), import('../level.js?console' + Math.random()));
+  try {
+    globalThis.localStorage = store(kept), globalThis.sessionStorage = store(once);
+    kept['tarifas-level'] = JSON.stringify({ level: 'low', at: Date.now() });
+    assert.equal((await opens('')).LEVEL, 'low', 'any other computer keeps what it had');
+    const first = await opens('; Xbox; Xbox Series X');
+    assert.deepEqual([first.LEVEL, first.CHOICES[0]], ['phone', 'phone'], 'whatever it had before');
+    assert.deepEqual([(await opens('; Xbox; Xbox Series X', true)).LEVEL, (await opens('; Xbox; Xbox Series X', true)).LEVEL], ['light', 'least']);
+  } finally {
+    delete globalThis.localStorage, delete globalThis.sessionStorage;
+    was ? Object.defineProperty(globalThis, 'navigator', was) : delete globalThis.navigator;
+    location.search = '?q=low';
+  }
 });
 test('every machine begins with all of it, and goes without what it lost its graphics with', async () => {
   let n = 0, kept = {}, once = {};
@@ -332,4 +348,13 @@ test('a computer climbs back a level at a time, and one that it cannot take is l
     if (was) Object.defineProperty(globalThis, 'navigator', was);
     location.search = '?q=low';
   }
+});
+test('an Xbox is known by its card, as its browser does not say it, and no other computer is taken for one', () => {
+  for (const name of ['ANGLE (Microsoft, SraKmd (0x0000D000) Direct3D11 vs_4_1 ps_4_1, D3D11)', 'ANGLE (Microsoft, SraKmd_arden (0x0000D000) Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.match(name, CONSOLE);
+  for (const name of ['ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (AMD, AMD Radeon RX 7600 (0x00007480) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Microsoft, Virtual Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.doesNotMatch(name, CONSOLE);
+});
+
+test('the smoothed edges of the cab take no more than 15 MB on any level that has them', async () => {
+  const { edges, LEVELS } = await import('../level.js');
+  for (const { most } of [LEVELS.light, LEVELS.least, LEVELS.bare]) for (const scale of [0.5, 0.67, 0.8, 1]) assert.ok(edges(most * scale * scale) >= 2 && most * scale * scale * edges(most * scale * scale) * 12 < 15e6);
 });

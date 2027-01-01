@@ -2,6 +2,7 @@
 import { ARCHED, GLASS, NEO, OFFICE, ROUGH, SLABS, WHITE, circle, grow, range, rect } from '../site.mjs';
 import { balcony, flag } from '../centre.mjs';
 import { dome, light } from '../more.mjs';
+import { TOLLS } from '../../src/cities/patra/tolls.js';
 import { arch, dice, gabled, lerp, mid, ring, row } from './shapes.mjs';
 
 const far = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), TILE = 0xa9603f, STONE = 0xc9b893, RUBBLE = 0xb8a47f, LEAD = 0x98a2a6, BRICK = 0xa5684a, GOLD = 0xd9b24a;
@@ -53,25 +54,42 @@ function bridge(S) {
 }
 const BRIDGE = [[-30, -20], [-30, 20], [2870, 20], [2870, -20]].map(([u, v]) => { const l = far(SOUTH, NORTH), d = [(NORTH[0] - SOUTH[0]) / l, (NORTH[1] - SOUTH[1]) / l]; return [SOUTH[0] + d[0] * u - d[1] * v, SOUTH[1] + d[1] * u + d[0] * v]; });
 
-/** The tolls of the bridge, in Αντίρριο: one long roof over both carriageways. It stood there as a block of flats across the motorway. The legs and the booths are between the carriageways and beside them, so that all ten lanes stay free; lights over them say which are open. */
-const LANES = { over: 8.3, from: 5.4 }; // metres: a carriageway of five lanes, and where it begins from the middle of the roof
+/** The tolls of the bridge, in Αντίρριο: a player described a photograph of them. One long, thin, white roof with a railing on it stands on round white columns over both carriageways, with a square sign over each lane. Between the
+    lanes are narrow islands with striped noses, a small dark blue booth and a post with an arm. All ten lanes stay free. The lines on the ground before it are src/cities/patra/tolls.js. */
 function tolls(S, [b]) {
-  const q = rect(b.rings[0]), F = S.faces(q).find((f) => f.L > 40), W = far(F.at(0, 0), q.reduce((m, p) => (far(m, F.at(0, 0)) > 5 && far(m, F.at(0, 0)) < 40 ? m : p), q[0])), c = F.L / 2, white = 0xeceeec, grey = 0x9aa1a5, blue = 0x2f5f94;
-  const out = LANES.from + 2 * LANES.over + 1.6; // the outer row of legs
-  S.settle([F.at(c, -W / 2)], 0), (S.flood = 0.8);
-  F.box(0, F.L, -W, 0, 6.4, 7.5, white, { roof: 0xc9cccb }), F.box(-0.15, F.L + 0.15, -W - 0.15, 0.15, 6.75, 7.15, blue);
-  for (const v of [-2.2, -W + 2.2]) for (const u of [c - out, c, c + out]) F.box(u - 0.35, u + 0.35, v - 0.35, v + 0.35, 0, 6.4, grey), S.block(F.quad(u - 0.4, u + 0.4, v - 0.4, v + 0.4));
-  for (const u of [c - out - 0.4, c, c + out + 0.4]) { // booths
-    F.box(u - 0.75, u + 0.75, -W / 2 - 1.6, -W / 2 + 1.6, 0, 1.1, white), F.box(u - 0.7, u + 0.7, -W / 2 - 1.5, -W / 2 + 1.5, 1.1, 2.3, 0x2d3a42, { pat: [GLASS, 1, 1.2], from: 1.1, lit: 1 }), F.box(u - 0.95, u + 0.95, -W / 2 - 1.9, -W / 2 + 1.9, 2.3, 2.55, blue);
-    S.block(F.quad(u - 0.8, u + 0.8, -W / 2 - 1.7, -W / 2 + 1.7));
+  const q = rect(b.rings[0]), F = S.faces(q).find((f) => f.L > 40), W = far(F.at(0, 0), q.reduce((m, p) => (far(m, F.at(0, 0)) > 5 && far(m, F.at(0, 0)) < 40 ? m : p), q[0])), c = F.L / 2, m = -W / 2, t = F.d[0] > 0 ? 1 : -1, out = F.n[0] * 0.3899 + F.n[1] * 0.9209 > 0 ? 1 : -1;
+  const white = 0xeceeec, grey = 0x9aa1a5, navy = 0x22365c, yellow = 0xe8b820, y0 = 5.7, y1 = 6.35;
+  const at = (u, v) => [c + t * u, m + out * v]; // metres to the east of the middle, and to the north
+  const box = (u, v, w, l, ...o) => { const [p, r] = at(u, v); F.box(p - w / 2, p + w / 2, r - l / 2, r + l / 2, ...o); }, post = (u, v, r, a, z, col, o) => S.prism(circle(...F.at(...at(u, v)), r, 12), a, z, col, o);
+  S.settle([F.at(c, m)], 0), (S.flood = 0.8);
+  F.box(0, F.L, -W + 3, -3, y0, y1, white, { roof: 0xc9cccb }), F.box(-0.12, F.L + 0.12, -W + 2.88, -2.88, y0 + 0.12, y0 + 0.24, grey);
+  for (const v of [-W + 3.2, -3.2]) { F.fins(0.2, F.L - 0.2, 32, 0.05, v - 0.025, v + 0.025, y1, y1 + 0.95, grey), F.slabs(0.2, F.L - 0.2, [y1 + 0.45, y1 + 0.9], 0.05, v - 0.03, v + 0.03, grey); }
+  for (const u of TOLLS.columns) for (const v of [-4.6, 4.6]) { post(u, v, 0.2, 0, y0, white); if (!TOLLS.islands.includes(u)) S.block(circle(...F.at(...at(u, v)), 0.3, 6)); }
+  for (const u of TOLLS.islands) {
+    const w = TOLLS.wide, l = TOLLS.long, way = u < 0 ? 1 : -1; // way: they drive north on the west side
+    box(u, 0, w, 2 * l, 0, 0.2, 0xb9b8b2);
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { // the noses, in stripes that lie over each other
+      const col = k % 2 ? white : yellow, a = 0.27 * k, z = a + 0.27;
+      box(u, s * (l - 0.5), w, 1, a, z, col, { flood: 0.5 }), post(u, s * l, w / 2, a, z, col, { flood: 0.5 });
+    }
+    box(u, 0, w, 2, 0.2, 1.1, navy), box(u, 0, w - 0.06, 1.9, 1.1, 2.15, 0x2d3a42, { pat: [GLASS, 1, 1.2], from: 1.1, lit: 1 }), box(u, 0, w + 0.1, 2.2, 2.15, 2.35, navy);
+    post(u, way * 2.6, 0.06, 0.2, 4.35, grey), box(u - way * -0.85, way * 2.6, 1.7, 0.08, 4.25, 4.35, grey); // an arm over the lane on their right
+    S.block([[u - w / 2, -l], [u + w / 2, -l], [u + w / 2, l], [u - w / 2, l]].map((p) => F.at(...at(...p))));
   }
-  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { // over every lane a light, green for those who come and red over the lanes of the others
-    const u = c + s * (LANES.from + (2 * LANES.over * (k + 0.5)) / 5), right = s * (F.n[1] * F.d[0] - F.n[0] * F.d[1]) > 0;
-    for (const [v, open] of [[0.18, right], [-W - 0.38, !right]]) F.box(u - 0.55, u + 0.55, v, v + 0.2, 5.3, 6.35, 0x15191c), F.box(u - 0.3, u + 0.3, v - 0.03, v + 0.23, 5.55, 6.1, open ? 0x37c76a : 0xd8362f, { flood: 1 });
+  for (const side of [-1, 1]) TOLLS.lanes[side < 0 ? 0 : 1].forEach((u, k) => { // over every lane a sign: how one pays there, and for those on the other side a red cross
+    const come = side * (W / 2 - 2.85), leave = -come, face = (v, w, y, h, d, col, o) => box(u, v, w, d, y, y + h, col, o);
+    face(come, 1.5, 4.95, 1.5, 0.16, SIGNS[k][0], { flood: 1 }), face(come, ...SIGNS[k][1], 0.22, SIGNS[k][2], { flood: 1 });
+    face(leave, 1.5, 4.95, 1.5, 0.16, 0x15191c);
+    for (const s of [-1, 1]) { const [p] = at(u, 0), r = at(0, leave)[1]; F.beam(p - s * 0.5, 5.2, p + s * 0.5, 6.05, 0.16, r - 0.11, r + 0.11, 0xd8362f, { flood: 1 }); }
+  });
+  for (const v of TOLLS.masts) { // two masts between the carriageways
+    post(-0.5, v, 0.22, 0, 12, grey), post(-0.5, v, 0.15, 12, 22, grey), post(-0.5, v, 0.9, 22, 22.25, grey);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * 2 * Math.PI; box(-0.5 + 1.1 * Math.cos(a), v + 1.1 * Math.sin(a), 0.55, 0.55, 21.7, 22.1, 0xf3f1e4, { flood: 1 }); }
+    S.block(circle(...F.at(...at(-0.5, v)), 0.4, 6));
   }
-  // the offices, at one end
-  F.box(0.3, c - out - 2.2, -W + 1, -1, 0, 6.4, 0xdfe1dd, { pat: [OFFICE, 3, 3.1], from: 0.1, lit: 0.6 }), S.block(F.quad(0.3, c - out - 2.2, -W + 1, -1));
 }
+/** What a sign over a lane shows: its colour, [width, height above the road, height] of what is on it, and the colour of that: a coin, a card, a transponder. */
+const SIGNS = [[0x15191c, [0.3, 5.3, 0.8], 0x37c76a], [0xf0b21c, [0.95, 5.45, 0.5], 0x15191c], [0xe77a22, [0.7, 5.35, 0.7], 0xf4f4f0], [0x2660b0, [0.95, 5.45, 0.5], 0xf4f4f0], [0x2660b0, [0.7, 5.35, 0.7], 0xf0b21c]];
 
 // ---------------------------------------------------------------- churches
 /** Άγιος Ανδρέας, 1908-1974, the largest church in the country: a cross under a dome 46 m high, with a gold cross on it, and twelve small bell towers for the other apostles. */

@@ -1,6 +1,8 @@
 import { ABROAD } from '../../src/game/tales.js';
-import { LOST, astray, type Question } from './ask';
+import { WISHES } from '../../src/game/wishes.js';
+import { LOST, astray, brings, type Question } from './ask';
 import type { Quick, Services, Trial, Voice } from './services';
+import { chorus, noted, split, type Pair } from './two';
 
 /** For races. unref: whoever has lost one should not keep a process that has nothing else to do. */
 export const late = <T,>(ms: number, v?: T) => new Promise<T | undefined>((ok) => void setTimeout(ok, ms, v).unref());
@@ -12,8 +14,10 @@ const DULL = ['agree', 'bored']; // moods
 export function enough(q: Question, quick: Quick) {
   if (quick.way) return quick.way !== 'other' && quick.way !== 'again'; // the map answers the rest, in the game
   if (q.money) return false; // «για φαντάσου» is no answer to «δεκαεφτά ευρώ»
-  if (q.role || q.guide) return false; // the recorded reactions are in none of these voices
+  if (q.story?.now && q.rhythm !== 'alone') return false; // they have something to say
+  if (q.role || q.guide) return false; // the recorded reactions are in none of these voices, and of two who got in together both should have their say
   const said = q.talk.at(-1)?.text || '', asks = /[;?]\s*$/.test(said), drivers = q.talk.filter((l) => l.who === 'd').length;
+  if (WISHES.test(said)) return false; // «μάλιστα» is no answer to «καλή χρονιά»
   if (astray(q)) return !q.talk.some((l) => l.who === 'p' && ABROAD.some(([, en]) => en === l.text)); // «sorry, I don't speak Greek», once. After that they do their best
   if (quick.maybe || quick.mood === 'cold') return false; // they see for themselves what it was about, and an insult gets an answer of their own
   // To something sensible that asks for nothing a word is plenty. Until 27 Dec 2026, 97 of 100 answers were a line of their own, and passengers talked too much
@@ -55,11 +59,15 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
     writing = write(map);
     await first;
   }
+  const tells = brings({ ...q, map: map ?? (deaf ? guess : undefined) }); // whether this was the line for it
   let heard = 0;
-  if (voice) voice.onaudio = (a) => (heard++ || out({ t: 'voice', ms: ms() }), out({ t: 'pcm', a }));
+  const two = q.pair ? chorus(S, q, voice, out) : null;
+  if (two) signal.addEventListener('abort', two.close);
+  else if (voice) voice.onaudio = (a) => (heard++ || out({ t: 'voice', ms: ms() }), out({ t: 'pcm', a }));
   let text = '', sent = 0, first = 0, ended = false;
   const mark = /\n\s*---\s*(\n|$)/;
   const speak = (upto: number) => {
+    if (two) return two.says(split(text.slice(0, upto), false));
     if (upto <= sent) return;
     const bit = text.slice(sent, upto);
     sent = upto;
@@ -70,21 +78,30 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
     while (pieces.length) (text += pieces.shift()), (first ||= ms());
     const pays = PAYS.exec(text);
     if (pays && (over || pays.index + pays[0].length < text.length)) { // not before it is clear what comes after
+      const says = two && split(text.slice(0, pays.index), false).at(-1)?.who; // only the first of two pays
       text = text.replace(PAYS, pays.index ? ' ' : '');
-      if (q.money?.gives) out({ t: 'pays', sum: Number(pays[1].replace(',', '.')) });
+      if (q.money?.gives && !says) out({ t: 'pays', sum: Number(pays[1].replace(',', '.')) });
     }
     const m = text.match(mark), open = over ? -1 : text.search(/\s*\[(pays[^\]]*\]\s*|[^\]]*)$/i), tail = text.search(/\s*\n[\s-]*$/);
     // hold back a possible start of the divider, and what stands in brackets until it is whole
     speak(m ? m.index! : over ? text.length : Math.max(sent, Math.min(...[tail, open, text.length].filter((n) => n >= 0))));
-    if (m && !ended) (ended = true), voice?.end();
+    if (m && !ended) (ended = true), two || voice?.end();
     if (over && !pieces.length) break;
     await new Promise<void>((ok) => (wake = ok));
   }
-  if (!ended) voice?.end();
+  const lines = two && split(text);
+  if (two) two.says(lines!);
+  else if (!ended) voice?.end();
   const m = text.match(mark);
   if (signal.aborted) return;
   if (failed && !text) return out({ t: 'end', error: (failed as Error).message, ms: ms() });
-  out({ t: 'words', line: (m ? text.slice(0, m.index) : text).trim(), other: m ? text.slice(m.index! + m[0].length).trim() : '', begun, first, ms: ms() });
+  if (two) {
+    out({ t: 'words', line: noted(q.pair as Pair, lines!).map((l) => l.text.trim()).join('\n'), turns: lines, begun, first, ms: ms() });
+    await two.end();
+    two.close();
+    return out({ t: 'end', ms: ms(), error: two.error });
+  }
+  out({ t: 'words', line: (m ? text.slice(0, m.index) : text).trim(), other: m ? text.slice(m.index! + m[0].length).trim() : '', begun, first, ms: ms(), ...(tells && { story: true }) });
   if (voice) await Promise.race([voice.over, late(5000).then(() => heard && late(10_000))]); // silent for so long, it will not come: the words are shown
   out({ t: 'end', ms: ms(), error: voice?.error });
 }

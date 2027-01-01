@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LOOK } from '#look';
+import { wider } from '../angle.js';
 import { watchRings } from './rings.js';
 import { FIRST, oneSun, PER_DOT, RINGS } from './sun.js';
 import { dullBeam, lessLight, PANES, wall } from './brief.js';
@@ -13,6 +14,7 @@ import { layer } from './grounds.js';
 import { loadPhotos, photographed, streetSheet, leafPhotos, FACED, GROUND_SIZE, WALL_SIZE } from './photo.js';
 import { LEVEL, LEVELS, LIGHT, SMALL } from '../level.js';
 import { ambient, AMBIENT_GLSL } from './ambient.js';
+import { settle, snow } from './snow.js';
 import { roads, ROAD_GLSL } from './roads.js';
 import { SHELTERS, STEP } from './posters.js';
 import { FRONTS, HOMELY, OLD, PIC } from './quarters.js';
@@ -127,6 +129,7 @@ export function cascades(scene, camera, shadowMapSize) {
     lightDirection: new THREE.Vector3(-1, -1, 0).normalize(), lightMargin: 260, lightFar: 1200, shadowBias: -0.0002,
   });
   csm.fade = true;
+  csm.first = { fov: camera.fov, aspect: camera.aspect };
   THREE.ShaderChunk.lights_fragment_begin = oneSun(THREE.ShaderChunk.lights_fragment_begin, SMALL); // where CSM has put its own
   if (LIGHT) {
     THREE.ShaderChunk.lights_fragment_begin = dullBeam(THREE.ShaderChunk.lights_fragment_begin);
@@ -137,6 +140,14 @@ export function cascades(scene, camera, shadowMapSize) {
   watchRings(csm);
   for (const l of csm.lights) l.shadow.normalBias = 0.06;
   return csm;
+}
+
+/** Where the shadows fall is made once, for the camera as it was then (`first`), whatever shape the window has later. For a driver who sees `times` as much they have to reach as much further to the sides. */
+export function shade(csm, times) {
+  const { camera, first } = csm, { fov, aspect } = camera, as = (fov, aspect) => (Object.assign(camera, { fov, aspect }), camera.updateProjectionMatrix());
+  as(wider(first.fov, times), first.aspect);
+  csm.updateFrustums();
+  as(fov, aspect);
 }
 
 /** What everything out there is made of. It waits for the photographs, and until then the cab can be built. */
@@ -233,6 +244,7 @@ export async function makeMaterials(csm) {
           }
           #endif`);
       }
+      if (snow.on) settle(name, shader);
       if (MANY) finer(shader);
     };
     material.customProgramCacheKey = () => name;
@@ -826,7 +838,7 @@ export async function makeMaterials(csm) {
             #endif
             mm.z = clamp(rough, .3, 1.); mm.xy *= 1. - .35 * track;
             return c;
-          }${LOOK.setts ? LOOK.setts.GLSL : ''}
+          }${LOOK.setts ? LOOK.setts.GLSL : ''}${LOOK.paving ? LOOK.paving.GLSL : ''}
         #endif
         /** Noise without clumps, which the eye takes for a soft blur once the picture is put together from many. Where it is not, half of all: the same dots would stand on the lens while the street goes by. */
         float even(float k) { return ${MANY ? 'fract(52.9829189 * fract(dot(gl_FragCoord.xy + k + uTurn, vec2(.06711056, .00583715))))' : '.5'}; }
@@ -1028,7 +1040,7 @@ export async function makeMaterials(csm) {
             if (!square) diffuseColor.rgb *= (.74 + .14 * h21(id + 13.) * fade + .05 * (1. - fade)) * mix(1. - .03, 1. - .34 * band, fade);
             diffuseColor.rgb *= .86 + .28 * smoothstep(.3, .7, texture2D(tNoise, vWP.xz * .0061 + .4).g);
           }
-          if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
+          ${LOOK.paving ? 'paving(vWP.xz, a, b, diffuseColor.rgb, fRough, nn);\n          ' : ''}if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
         #endif
         fWater = 0.; float wet = uWet;
         #ifdef PHOTO

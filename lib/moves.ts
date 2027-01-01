@@ -92,12 +92,26 @@ export async function look(text: string, player: string): Promise<Seen> {
   return theirs ? { is: 'ok', has: theirs, mine } : { is: 'over' };
 }
 
+/** Somebody types the code of a pass into a browser that has nothing. If whoever holds that pass has something, this is a code for all of it, and what it would bring (the owner, 1 January 2027: a browser had been emptied, and the code of the pass was all that its driver had left). Nothing happens yet, and the code of the pass alone still brings only the pass (claim() in lib/pay.ts).
+ * unknown: there is no such pass. none: nothing but the pass would come. Not for a prize, whose code many have seen: only for the one that its holder alone sees. */
+export async function behind(text: string, player: string): Promise<{ is: 'unknown' | 'none' } | { is: 'ok'; code: string; has: Has; mine: null }> {
+  const code = read(text), d = await db();
+  if (!code) return { is: 'none' }; // of a friend, or whatever it is: pay/back says so
+  const [p] = await d.select().from(passes).where(or(eq(passes.code, code), eq(passes.mine, code)));
+  if (!p) return { is: 'unknown' };
+  if (!p.playerId || p.playerId === player || p.refundedAt || !p.until || +p.until <= Date.now() || (p.kind === 'prize' && p.code === code)) return { is: 'none' };
+  const [mine] = await d.select().from(saves).where(eq(saves.playerId, player));
+  if (has(mine)) return { is: 'none' };
+  const all = await ask(p.playerId), is = all.is === 'ok' && (await look(all.code, player));
+  return is && is.is === 'ok' ? { is: 'ok', code: (all as { code: string }).code, has: is.has, mine: null } : { is: 'none' };
+}
+
 /** What stands under the number of a player, and goes to the new one with them. */
-const THEIRS = ['sessions', 'rides', 'answers', 'talks', 'likes', 'hearings', 'openings', 'invites', 'invited', 'trials'];
+const THEIRS = ['sessions', 'rides', 'answers', 'talks', 'likes', 'hearings', 'openings', 'meetings', 'invites', 'invited', 'trials', 'stories', 'deeds'];
 export type Taken = No | { is: 'ok'; to: string; v: string; take: Record<string, string> };
 /** It goes to this player's browser, all in one step. Two who type it in at the same moment come one after the other, and the second is too late. Whoever did not hear the answer asks again and gets the same. */
 export async function take(text: string, player: string): Promise<Taken> {
-  const lists = await settled(), { quiet } = lists;
+  const lists = await settled(), { quiet, parked: cabless } = lists;
   const done = await alone(async (t, now): Promise<Taken & { new?: true }> => {
     const is = await good(text, player, now, lists, t);
     const all = async (id: string): Promise<Taken> => { const [s] = await t.select().from(saves).where(eq(saves.playerId, id)); return s && !s.moved ? { is: 'ok', to: id, v: s.v, take: { ...s.items, ...s.streets } } : { is: 'over' }; };
@@ -111,6 +125,9 @@ export async function take(text: string, player: string): Promise<Taken> {
     await carry(t, [from, player], to);
     for (const name of THEIRS) await rows(sql`update ${sql.identifier(name)} set player_id = ${to} where player_id = ${from}`, t);
     await rows(sql`update talks set player_id = ${to} where player_id = ${player} and strike is not null`, t); // whoever was cut off here does not get rid of that by bringing something from elsewhere
+    await rows(sql`update rammings set player_id = ${to} where player_id in (${from}, ${player})`, t);
+    const parked = Math.max(cabless[from] || 0, cabless[player] || 0);
+    if (parked > now) await hold('parked', to, parked, t);
     await rows(sql`insert into addresses (player_id, ip, first_at, last_at, cut_at) select ${to}::uuid, ip, min(first_at), max(last_at), min(cut_at) from addresses where player_id in (${from}, ${player}) group by ip`, t);
     await t.update(passes).set({ playerId: to }).where(or(eq(passes.playerId, from), eq(passes.playerId, player))); // also those that are over: the books say who has bought
     await lay(t, to, mine.reduce(put, theirs), now, theirs);
@@ -135,9 +152,11 @@ async function friends(t: Tx, from: string, player: string) {
   if (on?.player === player) await t.update(invites).set({ playerId: from }).where(eq(invites.code, on.code)); // from there it goes with the rest
 }
 /** The same player goes on under another number, because their cookie is gone: what they are kept out of, their strikes, and how often they have moved today go along. */
-export async function follows(t: Tx, from: string, to: string, { banned, quiet }: Settings) {
-  for (const [list, on] of [['banned', banned], ['quiet', quiet]] as const) if (on[from] > Date.now()) await hold(list, to, Math.max(on[from], on[to] || 0), t);
+export async function follows(t: Tx, from: string, to: string, { banned, parked, quiet }: Settings) {
+  for (const [list, on] of [['banned', banned], ['parked', parked], ['quiet', quiet]] as const) if (on[from] > Date.now()) await hold(list, to, Math.max(on[from], on[to] || 0), t);
   await rows(sql`update talks set player_id = ${to} where player_id = ${from} and strike is not null`, t);
+  await rows(sql`update rammings set player_id = ${to} where player_id = ${from}`, t);
+  await rows(sql`update deeds set player_id = ${to} where player_id = ${from} and not exists (select 1 from deeds where player_id = ${to})`, t);
   await t.update(moves).set({ to }).where(eq(moves.to, from));
   await carry(t, [from], to);
 }

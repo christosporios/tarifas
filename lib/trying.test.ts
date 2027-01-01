@@ -17,7 +17,7 @@ test('it is good for a week, only as we have signed it, and only until the panel
   assert.equal(trying(from(`${p}~${ID}`)), null);
 });
 test('every page has as many answers as somebody new, counted apart from theirs', async () => {
-  const ask = () => limited('turn', ID, new Headers({ 'x-forwarded-for': '1.2.3.4' }), { taste: TRIES, as: 'trying' });
+  const ask = () => limited('turn', ID, new Headers({ 'x-forwarded-for': '1.2.3.4' }), { free: TRIES, as: 'trying' });
   for (let i = 0; i < HOSTED.turn[0]; i++) assert.equal(await ask(), null);
   assert.equal(await ask(), 'you');
   assert.deepEqual((await rows<{ key: string; n: number }>(sql`select key, n from usage where key like 'all:%'`)), [{ key: 'all:trying-turn', n: HOSTED.turn[0] }]);

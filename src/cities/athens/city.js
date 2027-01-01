@@ -22,7 +22,7 @@ export default {
   /** The land that one sees from there, as the hills show it (src/world/hills-shape.js): metres from the middle to each side, and into how many steps that is cut from side to side, a power of two. */
   land: { half: 30000, net: 512 },
   /** Its cabs: their paint, a roof of another colour if they have one, the line along the finer ones, and what the driver sees of his own from the wheel, where the whole sky lies on it. */
-  cab: { paint: 0xeaa800, roof: null, line: [0.008, 0.014, 0.1], bonnet: 0xeaa800 },
+  cab: { paint: 0xeaa800, roof: null, line: [0.008, 0.014, 0.1], bonnet: 0xeaa800, notice: true },
   /** The first page of the game in other colours: those of its cabs. red: the name. warm: a button under the mouse, and the lamp on the roof. null: yellow, red and black. */
   poster: null,
   /** How number plates begin there (https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Greece), in Latin letters, and the one that comes after TA on those of the cabs. */

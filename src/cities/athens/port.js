@@ -27,6 +27,8 @@ export const YARDS = [
 ];
 /** The lion of Ακτή Ξαβερίου (tools/port.mjs), and how near it no tree stands: the map has one on its pedestal. */
 export const LION = [-9209, 4050, 9];
+/** Before the Municipal Theatre (tools/seaside.mjs), between its steps and the kerb, and how near no tree stands: photographs show none in front of its columns. */
+export const SQUARE = [-7711, 3582, 16];
 /** Where the asphalt ends and the paving goes on, with a kerb between them. */
 export const ENDS = [[-8650.5, 3216, -8560, 3216], [-8290.2, 3195.8, -8290.2, 3160]];
 

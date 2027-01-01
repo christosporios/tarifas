@@ -16,7 +16,7 @@ export default {
   /** The Πηνειός, in whose bed the water lies: tools/river.mjs. */
   river: true,
   land: { half: 38000, net: 1024 }, // as far as Olympus, which stands nearer than it is: tools/fetch-hills.py
-  cab: { paint: 0x9a9da0, roof: null, line: [0.05, 0.09, 0.22], bonnet: 0x9a9da0 }, // grey, as the cabs of most of the province
+  cab: { paint: 0xb3b8ba, roof: null, line: [0.05, 0.09, 0.22], bonnet: 0xb3b8ba, dark: 8, notice: true }, // silver, and one in so many a dark grey: src/actors/cab-paint.js
   poster: { cab: '#8f959b', ink: '#16150f', red: '#7a1526', warm: '#ffd34d' }, // and the crimson of its football club
   plates: { cars: 'PI PP', cabs: 'P' },
   late: false,

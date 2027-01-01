@@ -35,7 +35,7 @@ test('it crawls from set to set, stands there in its lane with its hazard lights
     let c = null, still = 0, was = 0, at = null;
     for (let k = 1; k <= 2400; k++) {
       (flow.time = NIGHT + k / 10), flow.fill([me], 18), flow.step(0.1, [me], 0);
-      if (k > 100 && !c && k < 900 && round.send(me, [me])) c = flow.cars.at(-1), trucks++, assert.ok(c.kind === REFUSE && !flow.watched(c.x, c.z, [me]), 'out of nothing');
+      if (k > 100 && !c && k < 900 && round.send(me, [me])) c = flow.cars.at(-1), trucks++, assert.ok(c.kind === REFUSE && !flow.watched(c.x, c.z), 'out of nothing');
       if (!c || !flow.cars.includes(c)) continue;
       const P = c.route[c.i];
       assert.ok(c.v < 8, `${c.v} m/s`);

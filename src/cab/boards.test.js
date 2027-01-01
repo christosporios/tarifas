@@ -72,6 +72,12 @@ test('what stands on the dashboard has its place in every car, and so have the c
   }
 });
 
+test('neither a dashboard nor what lies between the seats reaches the legs of somebody who sits beside the driver', async () => {
+  // how far ahead and to the left those legs may be: passenger.test.js
+  const free = (id, all) => { const near = all.filter(([, y, z]) => y < 1 && z < 0.68), knees = Math.min(...near.filter(([, , z]) => z > 0.155).map(([x]) => x)), side = Math.max(...near.filter(([x]) => x < 0.24).map(([, , z]) => z)); assert.ok(knees > 0.24 && side < 0.155, `${id}: ${knees} ahead, ${side} to the right`); };
+  free('the first car', corners(cabin.stock.dash));
+  for (const id of OTHERS.filter((id) => BOARDS[id].dash)) await boards.turn(id), free(id, corners(boards.now.dash));
+});
 test('a doily lies on every pad, neither in it nor above it, and nothing sticks out of it', async () => {
   const { relaid } = await import('./front.js'), { geometry } = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2, 12, 8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2)), { position: q } = geometry.attributes, off = 0.003;
   for (let i = 0; i < q.count; i++) q.setXYZ(i, q.getX(i) + 0.76, topAt(q.getX(i) + 0.76, q.getZ(i) + 0.108) + off, q.getZ(i) + 0.108);

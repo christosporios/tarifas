@@ -37,8 +37,9 @@ const oak = (leaf, dark, glass) => (g, w, h) => {
   (g.strokeStyle = dark), (g.lineWidth = 3); for (const x of [0.06, 0.54]) for (const [y, t] of [[0.04, 0.22], [0.3, 0.4], [0.74, 0.22]]) g.strokeRect(w * x, top + (h - top) * y, w * 0.4, (h - top) * t), g.strokeRect(w * (x + 0.06), top + (h - top) * (y + 0.03), w * 0.28, (h - top) * (t - 0.06));
   (g.fillStyle = dark), g.fillRect(w / 2 - 2, top, 4, h), g.fillRect(0, top, w, 5), g.fillRect(w * 0.44, h * 0.66, w * 0.03, w * 0.05), g.fillRect(w * 0.53, h * 0.66, w * 0.03, w * 0.05);
 };
-const greek = (g, w, h) => { ground(g, w, h, '#e9edf2'); (g.fillStyle = '#2a62a8'); for (let k = 0; k < 4; k++) g.fillRect(w * (0.07 + k * 0.26), 0, w * 0.12, h); g.fillRect(0, 0, w * 0.6, h * 0.3), (g.fillStyle = '#f2f4f6'), g.fillRect(w * 0.24, 0, w * 0.1, h * 0.3), g.fillRect(0, h * 0.12, w * 0.6, h * 0.05); };
-const europe = (g, w, h) => { shade(g, 0, 0, w, h, '#2f5fa6', '#183c78'); (g.fillStyle = '#f0d040'); for (let k = 0; k < 9; k++) g.fillRect(w * (0.5 + 0.28 * Math.cos(k * 0.7)), h * (0.5 + 0.2 * Math.sin(k * 0.7)), 4, 4); };
+/** Both hang straight down in folds: as the law has them, turned by a quarter and only narrower. The Greek one has nine equal stripes from blue to blue and the white cross in a blue square five stripes wide; that of Europe twelve gold stars in a ring, each with a point upwards. */
+const greek = (g, w, h) => { const s = w / 9, t = h / 13.5; ground(g, w, h, '#f4f6f8'), (g.fillStyle = '#0d5eaf'); for (let k = 0; k < 9; k += 2) g.fillRect(k * s, 0, s, h); g.fillRect(0, 0, 5 * s, 5 * t), (g.fillStyle = '#f4f6f8'), g.fillRect(2 * s, 0, s, 5 * t), g.fillRect(0, 2 * t, 5 * s, t); };
+const europe = (g, w, h) => { ground(g, w, h, '#003399'), (g.fillStyle = '#ffcc00'); const R = w * 0.4, r = w * 0.085; for (let k = 0; k < 12; k++) { const x = w / 2 + R * Math.sin((k * Math.PI) / 6), y = h / 2 - R * Math.cos((k * Math.PI) / 6); g.beginPath(); for (let j = 0; j < 10; j++) { const q = j % 2 ? r * 0.382 : r, a = (j * Math.PI) / 5; g[j ? 'lineTo' : 'moveTo'](x + q * Math.sin(a), y - q * Math.cos(a)); } g.closePath(), g.fill(); } };
 const banner = (g, w, h) => {
   ground(g, w, h, '#c9b6b0'); (g.fillStyle = '#7c4a4c'), g.beginPath(), g.moveTo(w * 0.44, 0), g.lineTo(w, 0), g.lineTo(w, h), g.lineTo(w * 0.34, h), g.fill();
   says(g, '100', w * 0.15, h * 0.45, w * 0.24, 'plain', h * 0.5, '#efe6e1'); ['ΔΙΚΗΓΟΡΙΚΟΣ', 'ΣΥΛΛΟΓΟΣ', 'ΠΕΙΡΑΙΑ'].forEach((t, k) => says(g, t, w * 0.72, h * (0.24 + 0.27 * k), w * 0.44, 'plain', h * 0.22, '#efe3dc'));
@@ -87,7 +88,7 @@ const bar = {
     'iroon-h1 intimissimi': [320, 485, lattice('intimissimi', 'plain', '#f6f3ea')], 'iroon-h1 calzedonia': [320, 485, lattice('CALZEDONIA', 'plain', '#f6f3ea')],
     'iroon-h1 dark': [64, 26, (g, w, h) => shade(g, 0, 0, w, h, '#34383a', '#1d2022')], 'iroon-h1 legs': [256, 100, panels(3, '#dccfca', '#a8656c')],
     'iroon-h1 forever': [335, 615, sport(false)], 'iroon-h1 adidas': [335, 615, sport(true)], 'iroon-h1 oak': [180, 500, oak('#69391f', '#3a1f11', true)],
-    'iroon-h1 shutter': [70, 160, slats('#5b433b', '#43302a', 5)], 'iroon-h1 banner': [356, 100, banner], 'iroon-h1 greek': [40, 240, greek], 'iroon-h1 europe': [40, 240, europe],
+    'iroon-h1 shutter': [70, 160, slats('#5b433b', '#43302a', 5)], 'iroon-h1 banner': [356, 100, banner], 'iroon-h1 greek': [72, 480, greek], 'iroon-h1 europe': [72, 480, europe],
   },
   street: [['clear', 'N', 4.2, 3, 2.8, 'tree'], ['clear', 'N', 17.3, 3, 2.8, 'tree'], ['orange', 'N', 2, 4, 1], ['orange', 'N', 6.2, 4, 1.05], ['orange', 'N', 15, 4, 1.15], ['mulberry', 'N', 22, 4, 0.5]],
   glows: [['N', 19.6, 1.3, 3, 2.6, 2.2, 1.2]],

@@ -3,7 +3,8 @@
 import { CHUNK, rnd } from '../../../tools/grid.mjs';
 import { lay } from '../../world/grounds.js';
 import { type } from '../../world/letters.js';
-import { APRON, ENDS, LANES, LION, MASTS, onQuay, PAVED, TO, YARDS } from './port.js';
+import { BANDSTAND, FELLED, square, STATUE } from './korai.js';
+import { APRON, ENDS, LANES, LION, MASTS, onQuay, PAVED, SQUARE, TO, YARDS } from './port.js';
 
 const Q = 1 / 50, KERB = 0.14, hyp = Math.hypot;
 const PLAIN = 0, GLOBE = 14;
@@ -17,8 +18,8 @@ const near = (ox, oz) => ox < -8171 && ox + CHUNK > -8651 && oz < 3216 && oz + C
 /** Changes a piece of the map as it comes in: asphalt from the street to the water, lines where the kerbs were, and the cars that wait. */
 export function pave(c, ox, oz, fine) {
   for (const poly of YARDS) lay(c, ox, oz, PED, [GROUND], poly);
-  // The map puts trees inside the Pasalimani clock and the conning tower of the Papanikolis.
-  for (const [x, z, r] of [LION, [-7552.6, 4034.8, 1], [-7809.2, 4770.1, 1]]) {
+  // The map puts trees inside the Pasalimani clock and the conning tower of the Papanikolis, one before the columns of the Municipal Theatre, and some where the bandstand of πλατεία Κοραή is.
+  for (const [x, z, r] of [LION, [-7552.6, 4034.8, 1], [-7809.2, 4770.1, 1], SQUARE, [...BANDSTAND, 6.4], [...STATUE, 2.5], FELLED]) {
     const T = c.s.trees;
     if (!T || !here(x, z, ox, oz)) continue;
     c.s.trees = T.filter((_, k) => {
@@ -26,6 +27,7 @@ export function pave(c, ox, oz, fine) {
       return hyp(ox + T[i] * Q - x, oz + T[i + 1] * Q - z) > r;
     });
   }
+  square(c, ox, oz);
   if (!near(ox, oz)) return;
   for (const poly of APRON) lay(c, ox, oz, 0, [WALK, PED, GROUND], poly);
   for (const poly of PAVED) lay(c, ox, oz, PED, [GROUND], poly);

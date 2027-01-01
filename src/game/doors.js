@@ -7,7 +7,7 @@ import { raised } from './decks.js';
 export { signed, asks, asksEn, asksPlace, asksDoor, asksErrand, asksInsider, beside, goes, hurried, named } from './asks.js';
 
 const { guarded: GUARDED, towns: TOWNS } = ROADS;
-export const { doors: DOORS, places: PLACES, southern: SOUTHERN, sights: SIGHTS, insider: INSIDER } = ROADS;
+export const { doors: DOORS, places: PLACES, southern: SOUTHERN, sights: SIGHTS, insider: INSIDER = [] } = ROADS;
 
 /** [name, 'in' it, latin], or nothing for a place in the middle of nowhere. */
 export function town(name, x, z) {

@@ -143,7 +143,7 @@ export class Rubbish {
         const L = flow.lane(e, dir, n - 1), [q] = flow.skips(L);
         if (!q) continue;
         const s = Math.max(5, q.s - 25), [x, z] = L.at(s, [0, 0, 0, 0]);
-        if (!flow.watched(x, z, drivers) && place(flow, L, s, { kind: REFUSE, v: 3, shift: flow.time + SHIFT, think: Math.random() })) return true;
+        if (!flow.watched(x, z) && place(flow, L, s, { kind: REFUSE, v: 3, shift: flow.time + SHIFT, think: Math.random() })) return true;
       }
     }
     return false;
