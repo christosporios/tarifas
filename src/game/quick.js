@@ -91,7 +91,7 @@ export class Ways {
     const all = (this.all = new Int32Array(size)); // for each square how many streets, and then their numbers. `m` says where that is: a list for each of the many squares would take a hundred bytes and more besides what is in it, in every thread
     size = 0;
     for (const [k, l] of grid.m) { this.m.set(k, size), (all[size++] = l.length); for (const e of l) all[size++] = e.i; }
-    (this.x = new Float64Array(n)), (this.z = new Float64Array(n)), (this.ax = new Float64Array(n)), (this.az = new Float64Array(n)), (this.len = new Float64Array(n)), (this.many = new Float64Array(2 * n)), (this.crowd = new Float64Array(n)), (this.one = new Uint8Array(n)), (this.ways = new Map());
+    (this.x = new Float64Array(n)), (this.z = new Float64Array(n)), (this.ax = new Float64Array(n)), (this.az = new Float64Array(n)), (this.len = new Float64Array(n)), (this.many = new Float64Array(2 * n)), (this.crowd = new Float64Array(n)), (this.one = new Uint8Array(n));
     const { nav } = grid;
     for (const l of grid.m.values()) for (const e of l) if (!this.len[e.i]) {
       const { i } = e;
@@ -100,12 +100,6 @@ export class Ways {
       (this.len[i] = e.len), (this.crowd[i] = crowd(e)), (this.one[i] = e.one ? 1 : 0);
       for (const dir of e.one ? [1] : [1, -1]) this.many[2 * i + (dir > 0 ? 1 : 0)] = lanes(e, dir).n;
     }
-  }
-  /** One direction of a street, k: twice its number, and one more for the way it is drawn. Always the same object: every driver's list has some hundreds of them. */
-  way(k) {
-    let w = this.ways.get(k);
-    if (!w) this.ways.set(k, (w = { e: this.edges[k >> 1], dir: k & 1 ? 1 : -1 }));
-    return w;
   }
   /** The numbers of the streets in a square of the city, in the order of `mains`. Gives how many, and they are in `out`. */
   mains(x0, z0, x1, z1) {

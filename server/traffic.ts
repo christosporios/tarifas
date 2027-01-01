@@ -81,8 +81,12 @@ export class Telling {
     if (this.next.length < sheets.length * MOST) this.next = new Int32Array(sheets.length * MOST);
     first.fill(-1), (this.beat = beat);
     sheets.forEach((sheet, s) => {
-      const a = sheet.sheets[beat & 1], n = a[0];
-      for (let q = 0, o = 1, r = s * MOST; q < n; q++, o += WIDTH, r++) {
+      const a = sheet.sheets[beat & 1], n = a[0], spots = sheet.noted(beat);
+      if (spots) for (let q = 0, o = 1, r = s * MOST; q < n; q++, o += 3, r++) {
+        const k = (square(spots[o]) * ACROSS + square(spots[o + 1])) * 4 + (spots[o + 2] & 3);
+        (this.next[r] = first[k]), (first[k] = r);
+      }
+      else for (let q = 0, o = 1, r = s * MOST; q < n; q++, o += WIDTH, r++) {
         const k = (square(a[o + 1]) * ACROSS + square(a[o + 2])) * 4 + (a[o] & 3);
         (this.next[r] = first[k]), (first[k] = r);
       }
@@ -187,7 +191,14 @@ export class Streets {
       const pressed = d.horn && p && !p.horn; // however long it is held down, that is one honk
       if (!p) this.pages.set(d.id, (p = { ...d, fresh: true, begun: false, has: 0, told: null, turn: 0, trail: new Trail(flow), round: new Round(flow), tail: null, walkers: [], walked: 0 }));
       else if (Math.hypot(d.x - p.x, d.z - p.z) > JUMP) p.fresh = true;
-      Object.assign(p, d);
+      if (!flow.quick) Object.assign(p, d);
+      else { // one after the other, for `assign` looks up every name anew, for every driver in every thread
+        (p.x = d.x), (p.z = d.z), (p.h = d.h), (p.v = d.v), (p.here = d.here);
+        if ('gaze' in d) p.gaze = d.gaze;
+        if ('horn' in d) p.horn = d.horn;
+        if ('deck' in d) p.deck = d.deck;
+        if ('walkers' in d) (p.walkers = (d as Page).walkers), (p.walked = (d as Page).walked);
+      }
       if (this.nav.decks) (p.deck = p.fresh ? undefined : p.deck), this.nav.decks.follow(p);
       if (d.here && !p.begun) (p.begun = true), this.clear(p);
       if (pressed) flow.honk(p);
@@ -200,7 +211,7 @@ export class Streets {
     flow.fill(all, hour);
     if (all.length) flow.step(dt, all, slick(skyAt(now)));
     for (const p of all) {
-      if (this.beat % 3 === 0) p.trail.update(p), this.report(p);
+      if (this.beat % 3 === 0) (flow.quick && !p.trail.tails.size && flow.part?.away(p)) || p.trail.update(p), this.report(p); // a black saloon only comes into being on streets of ours, and none is that far away
       if (flow.home(p)) p.round.update(dt, p, hour, all);
     }
     this.rubbish.update(hour, all);

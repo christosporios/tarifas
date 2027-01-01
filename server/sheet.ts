@@ -12,11 +12,13 @@ export const NONE = -1;
 const code = (P: Piece | undefined) => (P ? (P.e.i * 2 + (P.dir > 0 ? 1 : 0)) * 8 + P.k : NONE);
 /** Two sheets of numbers, for the even and the odd steps: while one is written the others read what was before. */
 export class Sheet {
-  static bytes = (1 + MOST * WIDTH) * 8 * 2;
+  static bytes = (1 + MOST * WIDTH + 1 + MOST * 3) * 8 * 2;
   readonly sheets: Float64Array[];
+  private spots: Float64Array[]; // of every car only x, z and its number, one right after the other, and before them the step they are from. Each thread looks through all cars of the city twice in a step, and most of them are too far away: from line to line it had to fetch as much memory for each of those as for eight here
   constructor(memory: SharedArrayBuffer | ArrayBuffer) {
     const half = Sheet.bytes / 2;
-    this.sheets = [0, 1].map((k) => new Float64Array(memory, k * half, half / 8));
+    this.sheets = [0, 1].map((k) => new Float64Array(memory, k * half, 1 + MOST * WIDTH));
+    this.spots = [0, 1].map((k) => new Float64Array(memory, k * half + (1 + MOST * WIDTH) * 8, 1 + MOST * 3));
   }
   write(beat: number, cars: Own[]) {
     const a = this.sheets[beat & 1], n = Math.min(cars.length, MOST);
@@ -36,6 +38,18 @@ export class Sheet {
       (a[o + 26] = boxes), (a[o + NUMBER] = c.id);
     }
     a[0] = n;
+    this.spots[beat & 1][0] = -1; // until they are noted as well: otherwise somebody would find the ones of before
+  }
+  /** The same cars in `spots`, which the newer code does (`quick` in src/game/flow.js). */
+  note(beat: number, cars: Own[]) {
+    const a = this.spots[beat & 1], n = Math.min(cars.length, MOST);
+    for (let q = 0, o = 1; q < n; q++, o += 3) { const c = cars[q]; (a[o] = c.x), (a[o + 1] = c.z), (a[o + 2] = c.n); }
+    a[0] = beat;
+  }
+  /** Those of this step, or null if whoever writes here does not note them. How many there are stands on the sheet. */
+  noted(beat: number) {
+    const a = this.spots[beat & 1];
+    return a[0] === beat ? a : null;
   }
   /** Calls f with where each of them begins. */
   read(beat: number, f: (a: Float64Array, o: number) => void) {

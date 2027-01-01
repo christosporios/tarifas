@@ -97,12 +97,14 @@ export const strip = (borders: number[], z: number) => { let k = 0; while (k < b
 
 // ---------------------------------------------------------------- the quarter itself
 const BLOCK = 200, SIDE = 256; // metres: whoever is in such a square, or next to one, in which there is a car of ours is near enough to be a guest. As many squares as fit into the city, either way
+const BIT = 100, RING = 2, FINE = 512; // the same for the newer code, and as far: whoever is within 200 metres of a car of ours is a guest in either. But here nobody is who is further than 300 from all of them, where it was up to 560, and a guest costs about as much as a car of our own that stands
 const RANGE = 2 ** 28; // every quarter counts its cars from another number, so that none is there twice
 
 export class Quarter extends Streets {
   private part: Part;
   private heard: [string, object][] = [];
   private known = new Map<number, Own>(); // the guests, by number
+  private close = new Uint8Array(FINE * FINE);
   private seen = new Map<number, Known>(); // the same for the newer code
   private sent = new Set<number>(); // those that went to another one in the last step
   private squares = new Uint8Array(SIDE * SIDE);
@@ -131,6 +133,7 @@ export class Quarter extends Streets {
     calls.forEach((c, k) => this.call(c) && tails.push(k));
     this.tick(now, drivers);
     this.sheets[this.at].write(beat, cars);
+    if (flow.quick) this.sheets[this.at].note(beat, cars);
     const gone = this.leave();
     if (tidy) this.tidy();
     const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
@@ -192,6 +195,7 @@ export class Quarter extends Streets {
   /** Looks up who of the others is near ours, and puts them into the street. but: those who are ours now. */
   private invite(beat: number, but: Set<number>) {
     const { flow, known, squares, sent } = this, guests = flow.guests as Own[], mid = SIDE / 2;
+    if (flow.quick) return this.welcome(beat, but);
     const square = (x: number, z: number) => Math.min(SIDE - 2, Math.max(1, Math.floor(x / BLOCK) + mid)) * SIDE + Math.min(SIDE - 2, Math.max(1, Math.floor(z / BLOCK) + mid));
     squares.fill(0);
     let north = Infinity, south = -Infinity;
@@ -202,7 +206,6 @@ export class Quarter extends Streets {
     (north -= 2 * BLOCK), (south += 2 * BLOCK);
     for (const c of guests) for (const [node] of c.boxes || []) flow.boxes.get(node)?.delete(c);
     guests.length = 0;
-    if (flow.quick) return this.welcome(beat, but, north, south);
     this.sheets.forEach((sheet, k) => sheet.read(beat, (a, o) => {
       const n = a[o], x = a[o + 1], z = a[o + 2];
       if ((k === this.at && !sent.has(n)) || z < north || z > south || but.has(n)) return;
@@ -214,16 +217,28 @@ export class Quarter extends Streets {
     (flow as { sorted: boolean }).sorted = false;
   }
   /** The rest of `invite`, as the newer code does it (`quick` in flow.js): the same guests in the same order. */
-  private welcome(beat: number, but: Set<number>, north: number, south: number) {
-    const { flow, seen, squares, sent, sheets } = this, guests = flow.guests as Own[], mid = SIDE / 2;
+  private welcome(beat: number, but: Set<number>) {
+    const { flow, seen, close, sent, sheets } = this, guests = flow.guests as Own[], cars = flow.cars as Own[], mid = FINE / 2;
+    const row = (x: number) => Math.min(FINE - 1 - RING, Math.max(RING, Math.floor(x / BIT) + mid));
+    let north = Infinity, south = -Infinity;
+    close.fill(0);
+    for (let q = 0; q < cars.length; q++) {
+      const { x, z } = cars[q], i = row(x), j = row(z);
+      if (z < north) north = z;
+      if (z > south) south = z;
+      if (close[i * FINE + j] === 2) continue; // somebody else in this square has done it already
+      for (let a = i - RING; a <= i + RING; a++) for (let b = a * FINE + j - RING, end = b + 2 * RING; b <= end; b++) close[b] ||= 1;
+      close[i * FINE + j] = 2;
+    }
+    (north -= (RING + 1) * BIT), (south += (RING + 1) * BIT);
+    for (const c of guests) if (c.boxes) for (const [node] of c.boxes) flow.boxes.get(node)?.delete(c);
+    guests.length = 0;
     for (let k = 0; k < sheets.length; k++) {
-      const a = sheets[k].sheets[beat & 1], end = 1 + a[0] * WIDTH, own = k === this.at;
+      const a = sheets[k].sheets[beat & 1], spots = sheets[k].noted(beat), from = spots ?? a, wide = spots ? 3 : WIDTH, first = spots ? 0 : 1, end = 1 + a[0] * wide, own = k === this.at;
       if (own && !sent.size) continue;
-      for (let o = 1; o < end; o += WIDTH) {
-        const z = a[o + 2];
-        if (z < north || z > south) continue;
-        const q = Math.min(SIDE - 2, Math.max(1, Math.floor(a[o + 1] / BLOCK) + mid)) * SIDE + Math.min(SIDE - 2, Math.max(1, Math.floor(z / BLOCK) + mid));
-        if (!(squares[q] | squares[q - 1] | squares[q + 1] | squares[q - SIDE] | squares[q + SIDE] | squares[q - SIDE - 1] | squares[q - SIDE + 1] | squares[q + SIDE - 1] | squares[q + SIDE + 1])) continue;
+      for (let s = 1, o = 1; s < end; s += wide, o += WIDTH) {
+        const z = from[s + first + 1];
+        if (z < north || z > south || !close[row(from[s + first]) * FINE + row(z)]) continue;
         const n = a[o];
         if ((own && !sent.has(n)) || but.has(n)) continue;
         guests.push(this.recognise(a, o));

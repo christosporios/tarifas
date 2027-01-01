@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { ready } from '../src/game/ready.js';
 import { Quarters, together } from './quarters';
+import { Sheet } from './sheet';
 import { type Driver, streets } from './traffic';
 
 const START = Date.UTC(2026, 11, 29, 16, 30), MANY = 3, chance = Math.random; // half past six in the evening
@@ -23,7 +24,11 @@ const drivers = (n: number) => {
 async function drive(quick: boolean, steps: number, each: (k: number, cars: any[]) => void) {
   Math.random = row(1);
   const { all, sheets, crews } = together(Array.from({ length: MANY }, () => ready(streets())) as never), s = new Quarters(nav, crews, sheets), who = drivers(24);
-  for (const q of all) q.flow.quick = quick;
+  for (const q of all) {
+    const flow = q.flow as any, { make } = flow;
+    flow.quick = quick;
+    flow.make = (L: any, at: number, o: any) => { const { born } = flow, c = make.call(flow, L, at, o); if (o.guest) flow.born = born; return c; }; // a guest uses up a number, though it has one of its own. The newer code has fewer guests, and how a car sways in its lane depends on its number
+  }
   (s as any).balance = () => {}; // it moves the borders by how long a step took
   for (let k = 1; k <= steps; k++) await s.tick(START + k * 100, who(k / 10)), each(k, all.flatMap((q) => q.flow.cars));
 }
@@ -35,7 +40,19 @@ test('the newer code of the traffic has every car in the same place as the older
   await drive(true, 400, (k, cars) => { const is = of(cars), at = is.findIndex((v, i) => !Object.is(v, was[k][i])); assert.ok(at < 0 && is.length === was[k].length, `step ${k}, car ${Math.floor(at / 9)} of ${cars.length}, number ${at % 9}: ${was[k][at]} is now ${is[at]}`); });
 });
 
-for (const quick of [true, false]) test(`a city goes on with the same cars when it starts again with the ${quick ? 'newer' : 'older'} code`, { timeout: 300_000 }, async () => {
+test('with the switch off nothing of the newer code runs, so that cars keep the numbers they would have', { timeout: 300_000 }, async () => {
+  const { all, sheets, crews } = together(Array.from({ length: MANY }, () => ready(streets())) as never), s = new Quarters(nav, crews, sheets), who = drivers(24), never = (k: string) => () => assert.fail(`${k} belongs to the newer code`);
+  for (const q of all as any[]) {
+    for (const k of ['welcome', 'recognise']) assert.equal(typeof q[k], 'function', k), (q[k] = never(k));
+    for (const k of ['quicken', 'stop', 'strays', 'ofStreets']) assert.equal(typeof q.flow[k], 'function', k), (q.flow[k] = never(k));
+  }
+  for (let k = 1; k <= 100; k++) await s.tick(START + k * 100, who(k / 10));
+  assert.ok(all.some((q) => (q.flow as any).guests.length > 20), 'there are guests');
+  for (const q of all) assert.ok((q.flow as any).nine && !(nav as any).quick);
+  for (const sheet of sheets) for (const beat of [(s as any).beat - 1, (s as any).beat]) assert.equal(sheet.noted(beat), null);
+});
+
+for (const [from, quick] of [[false, true], [true, false], [true, true]]) test(`a city goes on with the same cars when it starts again: ${from ? 'newer' : 'older'} code, then ${quick ? 'newer' : 'older'}`, { timeout: 300_000 }, async () => {
   const who = drivers(24), city = (quick: boolean) => {
     const { all, sheets, crews } = together(Array.from({ length: MANY }, () => ready(streets())) as never);
     for (const q of all) q.flow.quick = quick;
@@ -43,7 +60,7 @@ for (const quick of [true, false]) test(`a city goes on with the same cars when 
     return { s, cars: () => new Map([...all.flatMap((q) => q.flow.cars as any[]), ...((s as any).come.flat() as any[])].map((c) => [c.n, c])) }; // those that are just going over a border are in none of the quarters
   };
   Math.random = row(1);
-  const a = city(!quick), b = city(quick);
+  const a = city(from), b = city(quick);
   for (let k = 1; k <= 200; k++) await a.s.tick(START + k * 100, who(k / 10));
   assert.equal(await b.s.load(JSON.parse(JSON.stringify(await a.s.save()))), true);
   const was = a.cars(), is = b.cars();
@@ -53,4 +70,15 @@ for (const quick of [true, false]) test(`a city goes on with the same cars when 
   const later = b.cars(), left = [...is.keys()].filter((n) => later.has(n)).length;
   assert.ok(left > is.size / 2, `${left} of ${is.size} are still there ten seconds later`);
   assert.ok([...later.values()].filter((c) => { const o = was.get(c.n); return o && Math.hypot(o.x - c.x, o.z - c.z) > 5; }).length > 100, 'they drive on');
+});
+
+test('nobody takes the places of cars from before for those of now', () => {
+  const sheet = new Sheet(new SharedArrayBuffer(Sheet.bytes)), car = (x: number) => ({ n: 4, x, z: 2 * x, route: [{ lane: true, e: { i: 0 }, dir: 1, k: 0 }], i: 0 }) as never;
+  sheet.write(0, [car(7)]);
+  assert.equal(sheet.noted(0), null, 'only written, in the very first step');
+  sheet.note(0, [car(7)]);
+  assert.deepEqual([...sheet.noted(0)!.slice(1, 4)], [7, 14, 4]);
+  assert.equal(sheet.noted(2), null, 'of another step');
+  sheet.write(0, [car(9)]);
+  assert.equal(sheet.noted(0), null, 'written anew');
 });
