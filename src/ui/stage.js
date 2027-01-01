@@ -141,7 +141,7 @@ export class Stage {
     const mesh = await staged(this.fleet, id, { paint: cabPaint(id, this.licence), no: PLATES ? plate(7, CAB) : 0, licence: this.licence, version: FINE });
     if (!mesh) throw new Error(`${id} has nothing to wear`);
     await came?.catch(() => {}); // the plainest one is a car as well
-    if (carOf(id)?.pass) mesh.geometry.attributes.iState.array[2] = 32 * Math.PI + 0.001; // the finer cab and its line, see wheels() in sway.js
+    if (carOf(id)?.pass) mesh.geometry.attributes.iState.array[2] = 32 * Math.PI + 1e-4; // the finer cab and its line, see wheels() in sway.js, with nobody in it
     return mesh;
   }
   /** The street keeps its shapes. These are ours alone. */

@@ -130,7 +130,7 @@ export function improve(all, driving, lean) {
 }
 
 /** What is behind the windows: seats, whoever sits there, and through the windows on the other side the street. A colour without its light. p: a place on the glass, d: which way one looks from there.
-    top, low: the edges of its windows. who: from 0 to 1, another number for each car, and less than 0 where nobody is in it. taken: a passenger sits in the back of a cab. */
+    top, low: the edges of its windows. who: from 0 to 1, another number for each car, and less than 0 where nobody is in it. taken: a passenger sits in the back of a cab. cab: 1 for a cab, which is lighter inside than it would be: the garage sells dark glass for it, and one has to see a difference. */
 const SEATS_GLSL = /* glsl */ `
   float round_(vec3 p, vec3 d, vec3 c, vec3 size){ // how much of the line of sight a rounded thing stands in
     vec3 o = (c - p) / size, e = d / size; float t = dot(o, e) / dot(e, e);
@@ -141,16 +141,17 @@ const SEATS_GLSL = /* glsl */ `
     vec3 q = p + d * s; vec2 a = vec2(abs(q.z) - .35, q.y - top);
     return 1. - smoothstep(-.006, .012, min(rr(a - vec2(0., -.3), vec2(.105, .085), .05), rr(a - vec2(0., -.6), vec2(.25, .25), .12)));
   }
-  vec3 seats(vec3 p, vec3 d, float top, float low, float who, float taken){
+  vec3 seats(vec3 p, vec3 d, float top, float low, float who, float taken, float cab){
     d += vec3(equal(d, vec3(0.))) * 1e-4;
     vec3 end = (mix(vec3(-1.6, low, -.68), vec3(.95, top + .04, .68), step(0., d)) - p) / d;
     float t = min(end.x, min(end.y, end.z)); vec3 q = p + d * max(t, 0.);
     float out_ = smoothstep(low, low + .03, q.y) * (1. - smoothstep(top - .05, top - .02, q.y));
     if (end.z < end.x) out_ *= smoothstep(.04, .06, abs(q.x + .32)) * step(-1.35, q.x) * step(q.x, .6); // the posts between the doors
     out_ *= (1. - seat(p, d, -.24, top, t)) * (1. - seat(p, d, -1.2, top - .06, t));
-    vec3 c = mix(vec3(.007), vec3(.08, .084, .087), out_);
+    vec3 c = mix(mix(vec3(.007), vec3(.085, .082, .077), cab), mix(vec3(.08, .084, .087), vec3(.42, .435, .44), cab), out_);
     if (who < 0.) return c;
     vec3 cloth = mix(vec3(.02, .024, .035), vec3(.09, .07, .055), fract(who * 7.3)), skin = vec3(.05, .034, .027), hair = vec3(.014, .012, .011);
+    cloth *= 1. + cab; skin *= 1. + cab;
     for (int k = 0; k < 3; k++) {
       // the driver, now and then somebody next to them, and a passenger
       if (k == 1 && who < .7 || k == 2 && taken < .5) continue;
@@ -186,8 +187,8 @@ export function coat(mats, sign, SIGNS, more) {
         ${TURNS.body}
         vSurf = surf; vState = ${TURNS.state}; ${UNMOUNT} vLoc = position; vNor = normal; vLin = vec3(lines, plateNo);
         ${TURNS.told}
-        // glass has no paint and no number: it gets where the eye is, as seen from here, and which car it is
-        if (abs(surf.z - ${KIND.glass}.) < .5) { mat4 car = modelMatrix * instanceMatrix; vPaint = (cameraPosition - car[3].xyz) * mat3(car) - position; vLin.z = iState.z > 0. ? fract(plateNo * .618 + .1) : -1.; }`)
+        // glass has no paint and no number: it gets where the eye is, as seen from here, and which car it is. In the street wheels have always turned by .001 at least, see wheels() in sway.js: by less than that a car stands empty
+        if (abs(surf.z - ${KIND.glass}.) < .5) { mat4 car = modelMatrix * instanceMatrix; vPaint = (cameraPosition - car[3].xyz) * mat3(car) - position; vLin.z = mod(iState.z, 6.2831853) > .0005 ? fract(plateNo * .618 + .1) : -1.; }`)
       // the gaps between doors and lids, see across(): at least a good pixel wide, as much fainter, and a little nearer than they are, because in places they lie under the body
       .replace('#include <project_vertex>', `#include <project_vertex>
         if (!rolls && dot(hub, hub) > .01) {
@@ -220,8 +221,9 @@ export function coat(mats, sign, SIGNS, more) {
         fMetal = vSurf.x * .5 * smoothstep(.2, .04, max(vPaint.r, max(vPaint.g, vPaint.b)) - min(vPaint.r, min(vPaint.g, vPaint.b))) * smoothstep(.015, .07, vPaint.g) * smoothstep(.72, .5, vPaint.g);
         if (kind == ${WHEEL}) wheelOf(vLin.xy, vPaint.xy, vPaint.z, abs(n.z) > .9, texture2D(tNoise, vLin.xy * .9 + vState.w * .37).g, base, fR, fMetal);
         else if (kind == ${KIND.glass}) {
-          base = seats(p, -normalize(vPaint), vLin.x, vLin.y, vLin.z, mod(floor(says / 16.), 2.)) * (1. - .7 * uNight); // the lamps shine on the glass, and not on what is behind it
+          base = seats(p, -normalize(vPaint), vLin.x, vLin.y, vLin.z, mod(floor(says / 16.), 2.), mod(says, 2.)) * (1. - .7 * uNight); // the lamps shine on the glass, and not on what is behind it
           fR = .04; fCoat = .6;
+          fE = base * mod(says, 2.) * uNight * 1.2; // the lit street behind a cab: without it all glass is black by night, dark or not
         } else if (kind >= ${KIND.tail} && kind <= ${KIND.bowl}) {
           fCoat = 1.;
           if (kind == ${KIND.tail}) fE = vec3(1., .025, .012) * (vState.x * .5 + vState.y * 2.8);

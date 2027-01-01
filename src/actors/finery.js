@@ -397,7 +397,7 @@ export function refine(s, [front, long, rim, ahead, behind]) {
           else wheelOf(${all});
         }`],
     ['fR = .04; fCoat = .6;', `fR = .04; fCoat = .6;
-          if (tintNo > 0) base *= mix(tintNo == ${T.smoke} ? .38 : .07, 1., p.x > 0. && n.x > .25 ? .5 : 0.); // less in front: they still have to see the road`],
+          if (tintNo > 0) base *= mix(tintNo == ${T.smoke} ? .38 : .05, 1., p.x > 0. && n.x > .25 ? .35 : 0.); // less in front: they still have to see the road`],
     ['.05 * uNight : .12 + 1.5 * uNight);', `.05 * uNight : .12 + 1.5 * uNight);
           if (signNo > 0) fitSign(signNo, p, n, fitPx, vLin.x, t, licence > .5 ? (1. - taken) * (.3 + .3 * uNight) + .05 * uNight : .12 + 1.5 * uNight, licence > .5 ? taken : 0., licence > .5 ? mix(vec3(.9, .9, .86), vec3(.34, .34, .32), taken) : vec3(.95, .68, .04), vLin.z, base, fE);`],
     [`if (${FINER} && vSurf.x > .5)`, `if (${FINER} && vSurf.x > .5 && !fitOwned && (stickerNo == 0 || stickerNo == ${K.stripe} || stickerNo == ${K.eyes}))`], // the line of the finer cab runs where the other stickers are
