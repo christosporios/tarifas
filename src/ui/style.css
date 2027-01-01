@@ -43,6 +43,12 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .stats { position: absolute; left: 22px; top: 18px; display: flex; gap: 16px; align-items: baseline; font-size: 14px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.8); font-variant-numeric: tabular-nums; }
 .stats[hidden] { display: none; }
 .stats b { font: 700 25px/1 var(--game); font-variant-numeric: tabular-nums; }
+/* how fast the cab goes, for whoever has switched that on (speed.js). A message and the wireless have the same corner: they move up */
+.speed { position: absolute; right: 22px; bottom: 26px; visibility: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+.speed[hidden] { display: none; }
+.speed b { font: 700 44px/1 var(--text); font-variant-numeric: tabular-nums; }
+.playing > .speed { visibility: visible; }
+body:not(.touch) .playing:has(> .speed:not([hidden])) > :is(.toast, .air) { translate: 0 -52px; }
 .playing .credit { display: none; } /* it stands in the menu and on the map */
 .keys { position: absolute; right: 22px; top: 16px; display: grid; gap: 8px; justify-items: end; font-size: 14px; font-weight: 500; }
 .help, .hint span { background: var(--panel); border-radius: 4px; padding: 7px 13px 7px 9px; }
@@ -873,6 +879,16 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch .stats:not([hidden]) ~ .job .note { padding-right: 46px; }
 .kick svg { width: 20px; fill: var(--ink); opacity: .62; }
 .touch .stats { left: 14px; top: 12px; gap: 11px; font-size: 13px; }
+/* the pedals have that corner: here it stands over the wheel, and over the button of the wireless, which is there too */
+.touch .speed { right: auto; left: 24px; bottom: 98px; font-size: 13px; }
+.touch .speed b { font-size: 32px; }
+.touch .playing:has(> .air:not([hidden])) > .speed { bottom: 152px; }
+.touch .playing:has(> .air:not([hidden]) .ways:not([hidden])) > .speed { bottom: 200px; }
+@media (orientation: portrait) {
+  .touch .speed { left: 14px; }
+  .touch .playing:has(> .air:not([hidden])) > .speed { bottom: 170px; }
+  .touch .playing:has(> .air:not([hidden]) :is(.ways, .mute):not([hidden])) > .speed { visibility: hidden; } /* above these are the words of the passenger */
+}
 .touch .new b { font-size: 13.5px; }
 .touch .plate { top: 12px; padding: 7px 15px; }
 .touch .prompt { top: 12px; left: 236px; right: 266px; width: fit-content; margin: 0 auto; translate: 0 -6px; padding: 10px 18px; }

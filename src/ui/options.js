@@ -13,6 +13,7 @@ import { driving } from './driving.js';
 import { knob } from './knob.js';
 import { other } from './other.js';
 import { plainOne, ticket } from './pay.js';
+import { speed } from './speed.js';
 import { DOES } from './touch.js';
 import { CLUTCH, HOW, wheel } from './wheel.js';
 import { CAN, turn, whole } from './whole.js';
@@ -98,13 +99,14 @@ export class Options {
   groups(sheets, street) {
     const { hud } = this, made = (list, tell) => list.filter(Boolean).map((s) => (s.set ? loudness : toggle)(s, tell));
     const full = CAN && { name: 'Πλήρης οθόνη', key: 'U', now: whole, turn: () => (hud.onUse?.('full screen'), void turn()) };
+    const fast = { name: 'Ταχύτητα στην οθόνη', now: () => speed.on, turn: () => (speed.on = !speed.on) };
     const smoking = { name: 'Αυτόματο άναμμα τσιγάρου', now: () => habit.on, turn: () => (habit.on = !habit.on) };
     return {
       sound: { name: 'Ήχος', says: 'Φωνές, ραδιόφωνο, ασύρματος', parts: (tell) => made(this.switches(), tell) },
-      picture: { name: 'Εικόνα', says: CAN ? 'Γραφικά, πλήρης οθόνη' : 'Γραφικά', parts: (tell) => {
+      picture: { name: 'Εικόνα', says: CAN ? 'Γραφικά, πλήρης οθόνη, ταχύτητα' : 'Γραφικά, ταχύτητα', parts: (tell) => {
         const e = hud.graphics.part(!!street, () => sheets.back(true));
         e.tell = () => hud.graphics.tell(e);
-        return [e, ...made([full], tell)];
+        return [e, ...made([full, fast], tell)];
       } },
       cab: { name: 'Ταξί και οδηγός', says: 'Τιμόνι, ταχύτητες, τσιγάρο, ποιος οδηγεί', parts: (tell) => {
         const [shift, by] = gears(hud, tell), { pad } = hud;

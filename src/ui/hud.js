@@ -8,6 +8,7 @@ import { Menu } from './menu.js';
 import { livelier } from './livelier.js';
 import { newer } from './newer.js';
 import { Options } from './options.js';
+import { speed } from './speed.js';
 import { TOUCH, hold } from './touch.js';
 import { SYSTEM, leave } from './where.js';
 import { PRICES, bought } from '../game/bought.js';
@@ -57,6 +58,8 @@ export class Hud {
     this.sub = el('div', 'sub');
     this.pr = el('div', 'prompt');
     this.st = el('div', 'stats');
+    this.sp = el('div', 'speed', '<b></b> χλμ/ώρα');
+    this.sp.hidden = true;
     this.rc = el('div', 'receipt');
     this.graphics = new Graphics((level) => this.onGraphics?.(level));
     this.options = new Options(this);
@@ -78,11 +81,18 @@ export class Hud {
     this.tk = el('div', 'talkbar', `<button class="hold">${cap('lb')}<b></b><em aria-label="Τι αξίζει η κουβέντα ως τώρα"></em></button><button class="off" hidden>Οι φωνές είναι κλειστές. <u>Ανοίξτε τες</u></button>`);
     presses(this.tk.lastChild, () => this.onVoices?.());
     this.ad = el('div', 'advice');
-    root.append(this.fl, this.tk, this.ad, this.sub, this.pr, this.st, this.rc, this.kb, this.credit, this.jb, this.ar, this.ch, this.plate);
+    root.append(this.fl, this.tk, this.ad, this.sub, this.pr, this.st, this.sp, this.rc, this.kb, this.credit, this.jb, this.ar, this.ch, this.plate);
     this.kick = el('button', 'kick', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DOOR}"/></svg>`);
     this.kick.ariaLabel = 'Κατεβάστε τον πελάτη';
     presses(this.kick, () => this.onKick?.());
     this.jb.append(this.note, this.kick, this.new);
+  }
+  /** kmh: how fast the cab goes, for whoever wants to have it over the street (speed.js). */
+  speed(kmh) {
+    const says = speed.on ? String(Math.round(kmh)) : '';
+    if (says === this.fast) return;
+    this.sp.hidden = !(this.fast = says);
+    this.sp.firstChild.textContent = says;
   }
   /** under: the same in the player's language. */
   subtitle(text, who, secs, under) {

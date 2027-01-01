@@ -1176,6 +1176,7 @@ function look(dt, now, car, gaze) {
     }
     const h = Math.floor(clock.hour), m = Math.floor((clock.hour % 1) * 60);
     cabin.drawDials(Math.abs(car.v) * 3.6, car.rpm, petrol, { gear: gears.reads(car, input.gas), clock: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, lights, brake: input.hand });
+    hud.speed(Math.abs(car.v) * 3.6);
   }
   headlights.update(car, lights ? Math.max(U.night.value, 0.1) : 0);
 }
