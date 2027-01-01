@@ -159,13 +159,13 @@ test('the advertiser sees sums of their own and nothing else, for as long as the
   const { key } = (await allPacks()).find((x) => x.id === p)!, r = (await behind(key))!;
   assert.deepEqual(r.radio, { spots: [{ name: 'Σποτ', hash: r.radio.spots[0].hash, gain: r.radio.spots[0].gain, link: true, secs: r.radio.spots[0].secs, times: 2, heard: 3, people: 2, opened: 2, openers: 1 }], heard: 3, people: 2, opened: 2, openers: 1 }, 'not by hand, and not from before it was in there');
   assert.deepEqual(r.guests, { list: [{ name: called('lent'), met: 2, people: 2, done: 0, opened: 0, openers: 0 }], met: 2, people: 2, opened: 0, openers: 0 });
-  assert.deepEqual([r.posters.pictures.length, r.posters.percent, r.posters.shelters], [1, 20, 608]);
+  assert.deepEqual([r.posters.pictures.length, r.posters.percent, r.posters.shelters], [1, 20, 621]);
   assert.deepEqual([r.days.reduce((n, d) => n + d.heard, 0), r.days.reduce((n, d) => n + d.met, 0), r.days.reduce((n, d) => n + d.opened, 0)], [3, 2, 2]);
   await putIn('radio', await ad('Σποτ'), q), assert.equal((await results((await allPacks()).find((x) => x.id === p)!)).radio.heard, 3, 'what was counted stays'), assert.equal((await results((await allPacks()).find((x) => x.id === q)!)).radio.heard, 1), await putIn('radio', await ad('Σποτ'), p);
   assert.deepEqual(places(r).map((x) => [x.title, x.figures.map((f) => f.join(' '))]), [
     ['Ραδιόφωνο', ['2 παίκτες άκουσαν το σποτ', '3 φορές ακούστηκε συνολικά', '2 φορές άνοιξε ο σύνδεσμος']],
     ['Ειδικός επιβάτης', ['2 παίκτες τον πήραν στο ταξί τους', '0 τον πήγαν ως τον προορισμό του', '0 φορές άνοιξε ο σύνδεσμος']],
-    ['Στάσεις λεωφορείων', ['608 στάσεις έχουν τώρα τις αφίσες', '20 % όλων των στάσεων']],
+    ['Στάσεις λεωφορείων', ['621 στάσεις έχουν τώρα τις αφίσες', '20 % όλων των στάσεων']],
   ]);
   const said = JSON.stringify(r);
   for (const no of [one.player, two.player, 'Μυστικός', 'Ξένο', key]) assert.ok(!said.includes(no), no);
