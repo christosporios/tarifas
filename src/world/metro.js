@@ -330,11 +330,11 @@ export async function addMetro(scene, city, mats, nav) {
   const parts = new Map(); // of each part of the map that comes and goes: its stations, and their names
   const named = () => (works.stations = [...middle, ...[...parts.values()].filter((p) => city.lods.includes(p.works)).flatMap((p) => p.stations)]);
   /** The southern or the western suburbs are here (../south.js, ../dytika.js): their stations. In the south the tracks of the tram as well. */
-  works.join = (rail, of = 'south') => {
+  works.join = (rail, of = 'south', on = city[of]) => {
     if (!parts.has(of)) {
       const S = sheet(rail.stations), own = new Works(scene, buildMaterial(mats, S.map), glass);
       parts.set(of, { works: own, stations: rail.stations });
-      place(own, S, rail, H, nav, city[of]);
+      place(own, S, rail, H, nav, on);
       city.ballast?.add(rail.tracks || []);
       city.version++;
     }

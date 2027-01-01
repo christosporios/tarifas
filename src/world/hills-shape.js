@@ -3,7 +3,7 @@
 // one after the other whether it is cut (a bit), and of each new corner how much higher it lies than the middle of the line that it cuts (a byte, or three).
 
 import { CITY } from '#here';
-import { BRIM, CELL, CENTRE, DYTIKA, SOUTH, WEST as CORNER } from '../../tools/geo.mjs';
+import { ATTICA, BRIM, CELL, CENTRE, DYTIKA, SOUTH, WEST as CORNER } from '../../tools/geo.mjs';
 export { BRIM };
 
 export const { half: HALF, net: NET } = CITY.land; // metres from the middle of the city to each side, and how many steps the finest net has from side to side
@@ -98,6 +98,31 @@ export const ENDS = SOUTH
 /** The same with the western suburbs: beside the centre alone, and beside both. */
 const [OUTER] = DYTIKA ? side(DYTIKA) : [];
 export const WIDE = DYTIKA && [[[OUTER, NORTH - 1], [OUTER, N], [E, N], [E, S]], [[OUTER, NORTH - 1], [OUTER, N], [E, N], [E, SOUTHERN], [WEST, SOUTHERN], [WEST, NORTH + 1]]];
+/** The same for any of the sheets together, with parts of what lies round all of them: every line that runs round them or round a gap between them, each from the middle of a side on, with the city on the right. */
+export function outlines(sheets) {
+  const boxes = sheets.map(side), cuts = (a, b) => [...new Set(boxes.flatMap((q) => [q[a], q[b]]))].sort((p, q) => p - q), xs = cuts(0, 2), zs = cuts(1, 3);
+  const city = (i, j) => i >= 0 && j >= 0 && i < xs.length - 1 && j < zs.length - 1 && boxes.some(([w, n, e, s]) => xs[i] >= w && xs[i + 1] <= e && zs[j] >= n && zs[j + 1] <= s), next = new Map(), out = [];
+  const edge = (a, b) => { const k = a.join(); next.has(k) ? next.get(k).push(b) : next.set(k, [b]); };
+  for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) if (city(i, j)) {
+    const [w, e, n, s] = [xs[i], xs[i + 1], zs[j], zs[j + 1]];
+    if (!city(i, j - 1)) edge([w, n], [e, n]);
+    if (!city(i + 1, j)) edge([e, n], [e, s]);
+    if (!city(i, j + 1)) edge([e, s], [w, s]);
+    if (!city(i - 1, j)) edge([w, s], [w, n]);
+  }
+  for (const k of [...next.keys()]) while (next.get(k)?.length) {
+    const from = k.split(',').map(Number), ring = [from];
+    for (let at = from; ; ) {
+      const ways = next.get(at.join()), was = ring.at(-2), to = ways.length > 1 && was ? ways.splice(ways.findIndex((q) => (at[0] - was[0]) * (q[1] - at[1]) - (at[1] - was[1]) * (q[0] - at[0]) > 0), 1)[0] : ways.pop(); // where two corners touch it stays with its own
+      if (to[0] === from[0] && to[1] === from[1]) break;
+      ring.push((at = to));
+    }
+    const corners = ring.filter((p, n) => { const a = ring.at(n - 1), b = ring[(n + 1) % ring.length]; return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]); });
+    const long = corners.map((p, n) => [Math.hypot(p[0] - corners.at(n - 1)[0], p[1] - corners.at(n - 1)[1]), n]).sort((a, b) => b[0] - a[0])[0][1], a = corners.at(long - 1), b = corners[long], middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    out.push(Object.assign([middle, ...corners.slice(long), ...corners.slice(0, long), middle], { round: true }));
+  }
+  return out;
+}
 // What was added in the west begins right at the southern suburbs, whose own streets end there a few steps to the north: up to a slant from that corner on the land is theirs (`central` in tools/geo.mjs), so there the brim starts with no width at all.
 const BANK = 60, WET = 0.6; // metres: how far and how deep it goes down outside, and what is the sea
 /** Whether the brim lies at a place: beside one of these edges, or round a corner of them. */
@@ -105,10 +130,10 @@ export const brimmed = (ends) => (x, z) => ends.some(([ax, az], k) => {
   if (!ends[k + 1]) return false;
   const [bx, bz] = ends[k + 1], along = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), t = Math.max(0, Math.min(1, along));
   if ((!k && along < 0) || (k === ends.length - 2 && along > 1)) return false;
-  return Math.max(Math.abs(x - ax - (bx - ax) * t), Math.abs(z - az - (bz - az) * t)) <= (CORNER && !k ? Math.min(BRIM, Math.hypot(bx - ax, bz - az) * along) : BRIM);
+  return Math.max(Math.abs(x - ax - (bx - ax) * t), Math.abs(z - az - (bz - az) * t)) <= (CORNER && !k && !ends.round ? Math.min(BRIM, Math.hypot(bx - ax, bz - az) * along) : BRIM);
 });
 const OVER = 12; // metres: a cab may stick its nose out
-const within = (x, z, by) => [CENTRE, SOUTH, CORNER, DYTIKA].filter(Boolean).map(side).some(([w, n, e, s]) => x >= w - by && x <= e + by && z >= n - by && z <= s + by), flat = brimmed((WIDE || ENDS).at(-1));
+const within = (x, z, by) => [CENTRE, SOUTH, CORNER, DYTIKA, ...ATTICA].filter(Boolean).map(side).some(([w, n, e, s]) => x >= w - by && x <= e + by && z >= n - by && z <= s + by), ROUND_ALL = ATTICA.length ? outlines([CENTRE, SOUTH, CORNER, DYTIKA, ...ATTICA.filter((s) => !s.bare)]).map(brimmed) : [brimmed((WIDE || ENDS).at(-1))], flat = (x, z) => ROUND_ALL.some((on) => on(x, z));
 /** Is there no ground any more for a cab: neither the city's own nor the brim? North of Nikaia and Korydallos that is right behind the last houses, elsewhere half a kilometre further. */
 export const ended = (x, z) => !within(x, z, OVER) && !flat(x, z);
 /** Its corners, x, height and z after each other, and its triangles, seen from above. */
@@ -120,7 +145,7 @@ export function brim(ends, H, step = 25) {
     for (let i = 0; i <= n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n; own.push([x, z, ...out, H(x + out[0], z + out[1])]); }
     if (k > 1 && !inner) line.push([...a, line.at(-1)[2] + out[0], line.at(-1)[3] + out[1], own[0][4]]);
     const wide = BRIM / step, from = line.length;
-    if (CORNER && k === 1) line.push(...few(own.slice(0, wide + 1)).map((p) => [...p, Math.hypot(p[0] - a[0], p[1] - a[1])]), ...few(own.slice(wide)).slice(1));
+    if (CORNER && k === 1 && !ends.round) line.push(...few(own.slice(0, wide + 1)).map((p) => [...p, Math.hypot(p[0] - a[0], p[1] - a[1])]), ...few(own.slice(wide)).slice(1));
     else if (into) { const l = few(own.slice(0, -wide)), [x, z, u, v, h] = l.at(-1); line.push(...l, [x - v * BANK, z + u * BANK, u, v, h - BANK]); } // there the next one's brim takes over, and this one goes down under it
     else line.push(...few(own));
     if (inner) line[from].first = true;

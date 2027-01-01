@@ -19,6 +19,9 @@ RUN node tools/pack.mjs south
 FROM pack AS dytika
 COPY public/dytika public/dytika
 RUN node tools/pack.mjs dytika
+FROM pack AS attica
+COPY public/attica public/attica
+RUN node tools/pack.mjs attica
 FROM pack AS cars
 COPY public/cars public/cars
 RUN node tools/pack.mjs cars
@@ -50,6 +53,7 @@ COPY --link --from=map /app/public public
 COPY --link --from=levels /app/public public
 COPY --link --from=south /app/public public
 COPY --link --from=dytika /app/public public
+COPY --link --from=attica /app/public public
 COPY --link --from=cars /app/public public
 COPY --link --from=thessaloniki /app/public public
 COPY --link --from=patra /app/public public
@@ -58,7 +62,7 @@ COPY --link --from=volos /app/public public
 # and so does everything big. What the passengers say is by far the largest part of the rest, and seldom changes
 COPY --link public/voices public/voices
 COPY --link public/spoken public/spoken
-COPY --link --exclude=map --exclude=levels --exclude=south --exclude=dytika --exclude=cars --exclude=thessaloniki/map --exclude=patra/map --exclude=larissa/map --exclude=volos/map --exclude=voices --exclude=spoken public public
+COPY --link --exclude=map --exclude=levels --exclude=south --exclude=dytika --exclude=attica --exclude=cars --exclude=thessaloniki/map --exclude=patra/map --exclude=larissa/map --exclude=volos/map --exclude=voices --exclude=spoken public public
 COPY --exclude=public . .
 # the pieces of the map that a page loads. They depend on the code as well, so they are cut every time
 # mapver: which map this is, for the city servers and the database. Beside the packing, which takes longer, and no release fails with it

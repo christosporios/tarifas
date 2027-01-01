@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { atOnce, inSteps } from '../breathe.js';
 import { Quad } from '../picture/quad.js';
 import { once } from './free.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, makeHeight, sheet, SOUTH, WEST, DYTIKA, dytika } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, makeHeight, sheet, SOUTH, WEST, DYTIKA, dytika, outside, partAt } from '../../tools/geo.mjs';
 
 const N = 160, STEP = 2; // points across, metres between them
 const LENT = 0.03; // the weight of a point inside a house, beside one in the street that has 1
@@ -77,6 +77,18 @@ export class Ambient {
     this.stand(this.centre);
     this.west.g.dispose();
     this.west = null;
+  }
+  /** And of a part of what lies round all of them. */
+  async joinPart(sheet, grid) {
+    const on = await inSteps(this.ground(grid, sheet));
+    (this.round ??= []).push({ ...sheet, on });
+  }
+  partPart({ id }) {
+    const part = this.round?.find((p) => p.id === id);
+    if (!part) return;
+    this.stand(this.centre);
+    part.on.g.dispose();
+    this.round = this.round.filter((p) => p !== part);
   }
   stand(on) {
     (this.tGround.value = on.g), (this.uGround.value = on.box);
@@ -248,7 +260,9 @@ export class Ambient {
     if (!this.r) return;
     const s = this.sky, l = s.csm.lights[0], U = this.quad.material.uniforms;
     if (this.slice < 0) {
-      if (this.south || this.west) this.stand(this.south && (z > 2550 || (x < -3800 && z > 1100)) ? this.south : this.west && dytika(x + 150, z) ? this.west : this.centre); // where both have heights they are the same
+      const round = this.round?.length && outside(x, z) && partAt(x, z, this.round);
+      if (round) this.stand(round.on);
+      else if (this.south || this.west || this.round) this.stand(this.south && (z > 2550 || (x < -3800 && z > 1100)) ? this.south : this.west && dytika(x + 150, z) ? this.west : this.centre); // where both have heights they are the same
       const lit = l.intensity * (l.color.r + l.color.g + l.color.b);
       const built = this.wait > 0 ? (this.wait--, false) : this.compose(x, z);
       if (built) this.wait = 6;

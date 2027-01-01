@@ -30,6 +30,22 @@ export const WEST = CITY.west ? sheet(CITY.west) : null;
 export const DYTIKA = CITY.dytika ? sheet(CITY.dytika.sheet, CITY.dytika.far) : null;
 /** Where one goes by its ground, while it is there, before anybody asks `central`: all that lies between the other two, but for what was added to the centre. */
 export const dytika = (x, z) => !!DYTIKA && x < CENTRE.x0 && z < SOUTH.z0 && z >= Z0 - BRIM && !(x >= WEST.x0 && z >= WEST.z0);
+/** What lies round all of these in parts: see attica.mjs. Each: a sheet as the others, its id, and whether its ground is there already (bare). */
+export const ATTICA = (CITY.attica || []).map(({ id, sheet: of, far, bare }) => ({ id, bare, ...sheet(of, far) }));
+/** The corners of everything that there was before them. */
+const OLD = SOUTH ? [Math.min(SOUTH.x0, DYTIKA?.x0 ?? SOUTH.x0), CENTRE.z0, SOUTH.x0 + (SOUTH.nx - 1) * CELL, SOUTH.z0 + (SOUTH.nz - 1) * CELL] : [];
+/** Whether a place lies outside all that, where only ATTICA can have ground of its own. */
+export const outside = (x, z) => x < OLD[0] || x > OLD[2] || z < OLD[1] || z > OLD[3];
+const has = (s, x, z) => x >= s.x0 && z >= s.z0 && x <= s.x0 + (s.nx - 1) * CELL && z <= s.z0 + (s.nz - 1) * CELL;
+/** How far a place is from a sheet, 0 on it. */
+export const offSheet = (s, x, z) => Math.hypot(Math.max(0, s.x0 - x, x - s.x0 - (s.nx - 1) * CELL), Math.max(0, s.z0 - z, z - s.z0 - (s.nz - 1) * CELL));
+/** Which of ATTICA has the ground at a place, out of those that are `here`: the one that it lies on, or else the nearest within `by` metres, where the ground goes on as it is at the edge. */
+export const partAt = (x, z, here = ATTICA, by = BRIM) => {
+  if (!here.length || !outside(x, z)) return null;
+  let best = null, far = by;
+  for (const s of here) { if (s.bare) continue; if (has(s, x, z)) return s; const d = offSheet(s, x, z); if (d < far) (far = d), (best = s); }
+  return best;
+};
 /** The one that the sea is on. */
 export const COAST = SOUTH || CENTRE;
 export const NCX = CENTRE.ni; // chunks in x
@@ -40,6 +56,8 @@ export const HNZ = CENTRE.nz;
 export const { yard } = CITY;
 /** Both in one. */
 export const WHOLE = SOUTH ? sheet([SOUTH.i0, CENTRE.j0, SOUTH.ni, SOUTH.j0 + SOUTH.nj]) : CENTRE;
+/** And with all that lies round them. */
+export const ALL = (() => { const l = [WHOLE, DYTIKA, ...ATTICA].filter(Boolean), i = Math.min(...l.map((s) => s.i0)), j = Math.min(...l.map((s) => s.j0)); return sheet([i, j, Math.max(...l.map((s) => s.i0 + s.ni)) - i, Math.max(...l.map((s) => s.j0 + s.nj)) - j]); })();
 /** How far the ground goes on round the city, in metres, as high as it is at its edge: see brim() in src/world/hills-shape.js. */
 export const BRIM = 500;
 /** Where one goes by the centre: outside it by the south, if that is there. Where they overlap both say the same. West of the centre and north of

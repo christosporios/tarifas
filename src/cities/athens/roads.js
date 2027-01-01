@@ -79,6 +79,8 @@ export default {
   south: { west: -4170, north: 750, edge: 2930 },
   /** And the western ones: east of here there is only the centre, and south of it the others. */
   dytika: { east: -4500, south: 750 },
+  /** And everything further out than all these (tools/attica.mjs). centre: how far west the centre goes. */
+  attica: { west: -11500, north: -6750, east: 5250, south: 14250, centre: -4500 },
   /** Buses that show where they go, there: src/game/lines.js. */
   lines: LINES,
 };

@@ -6,7 +6,7 @@ import { SIGNS } from './src/cities/signs.js';
 import { ALWAYS, group, MARKED } from './src/version.js';
 
 const TOWNS = ['thessaloniki/map', 'thessaloniki/pieces', 'patra/map', 'patra/pieces', 'larissa/map', 'larissa/pieces', 'volos/map', 'volos/pieces'].filter((f) => existsSync(`${import.meta.dirname}/public/${f.split('/')[0]}/map/graph.json`)); // the other cities, once their map is there
-const FOLDERS = ['map', 'levels', 'south', 'dytika', 'pieces', 'photo', 'voices', 'cars', ...TOWNS], PACKED = ['map', 'levels', 'south', 'dytika', 'pieces', 'cars', ...TOWNS]; // these as tools/pack.mjs has compressed them, where it has been
+const FOLDERS = ['map', 'levels', 'south', 'dytika', 'attica', 'pieces', 'photo', 'voices', 'cars', ...TOWNS], PACKED = ['map', 'levels', 'south', 'dytika', 'attica', 'pieces', 'cars', ...TOWNS]; // these as tools/pack.mjs has compressed them, where it has been
 /** By group (src/version.js), what changes whenever anything in that group does. */
 function versions(folder: string) {
   const all: Record<string, Hash> = {}, dir = `${import.meta.dirname}/public/${folder}`, own = folder.split('/').at(-1)!, town = folder.slice(0, -own.length); // the groups are the same in every city

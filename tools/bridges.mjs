@@ -122,7 +122,7 @@ const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 90 || a.up === b.up ||
     joined: the names of roads whose two ways share a bridge although the map leaves room between them. */
 export function lift(streets, { fixed, tracks = [], names, level = () => false, joined = [], log = () => {} }) {
   const driven = (e) => e.main && e.cls < 6, laid = tracks.flatMap((line, l) => asStreets(line, l)), isFixed = (e) => !e.tags || fixed(e);
-  laid.forEach((e, k) => (e.i = streets.length + k));
+  laid.forEach((e, k) => (e.i = streets.at(-1).i + 1 + k));
   const edges = [...streets, ...laid];
   for (const e of edges) (e.floor = isFixed(e) ? 0 : floorOf(e.tags)), (e.joined = joined.includes(names[e.name]?.[0]));
   const wanted = crossings(edges).filter((c) => (driven(c.up) || driven(c.low)) && (c.up.floor > 0 || driven(c.low)));
@@ -156,6 +156,22 @@ export function lift(streets, { fixed, tracks = [], names, level = () => false, 
   log('streets that cross on two levels:', wanted.length - flat.length, 'of', wanted.length, 'crossings,', lifts.size, 'streets lifted or lowered by', Math.min(...most).toFixed(1), 'to', Math.max(...most).toFixed(1), 'm',
     flat.length ? 'still flat: ' + flat.map((c) => `${names[c.up.name]?.[0]} over ${names[c.low.name]?.[0]} ${Math.round(c.x)},${Math.round(c.z)}`).join('; ') : '');
   return lifts;
+}
+/** The same for a map so large that it is quicker by districts: every part of it with crossings, by squares of a kilometre that touch, with the streets for as far around as any ramp goes. */
+export function liftApart(streets, { tracks = [], fixed, ...how }) {
+  const KM = 1000, cell = (x, z) => `${Math.floor(x / KM)} ${Math.floor(z / KM)}`, around = (k, by = 1) => { const [i, j] = k.split(' ').map(Number), out = []; for (let a = -by; a <= by; a++) for (let b = -by; b <= by; b++) out.push(`${i + a} ${j + b}`); return out; };
+  for (const e of streets) e.floor = !e.tags || fixed(e) ? 0 : floorOf(e.tags);
+  const laid = tracks.flatMap((line, l) => asStreets(line, l)).map((e) => Object.assign(e, { floor: 0 }));
+  laid.forEach((e, k) => (e.i = streets.length + k));
+  const open = new Set(crossings([...streets, ...laid]).map((c) => cell(c.x, c.z))), all = new Map();
+  while (open.size) {
+    const [first] = open, group = [first];
+    open.delete(first);
+    for (const k of group) for (const n of around(k, 2)) if (open.delete(n)) group.push(n);
+    const here = new Set(group.flatMap((k) => around(k))), near = streets.filter((e) => e.pts.some((p) => here.has(cell(...p))));
+    for (const [e, up] of lift(near, { ...how, fixed, tracks: tracks.filter((l) => l.some((p) => here.has(cell(...p)))) })) all.set(e, up);
+  }
+  return all;
 }
 /** A track in pieces of about 60 m, each of them like a street. */
 function asStreets(line, l) {

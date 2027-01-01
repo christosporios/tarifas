@@ -17,7 +17,7 @@ const SEEN = 70; // metres from a street: further away nobody sees them
 const WAIT = /^(yes|true|1|covered)$/;
 
 const H = ground();
-const files = [RAW, `${RAW}south/`, `${RAW}dytika/`].filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d).filter((f) => /^tile_.*\.json$/.test(f)).map((f) => d + f)), ways = new Map();
+const files = [RAW, `${RAW}south/`, `${RAW}dytika/`, `${RAW}attica/`].filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d).filter((f) => /^tile_.*\.json$/.test(f)).map((f) => d + f)), ways = new Map();
 if (!files.length) throw new Error(`no raw map in ${RAW}`);
 for (const f of files) for (const { type, id, tags: t = {}, geometry: g } of JSON.parse(fs.readFileSync(f)).elements) {
   if (type !== 'way' || t.highway !== 'steps' || !g || t.conveying || t.indoor || t.level || WAIT.test(t.tunnel) || WAIT.test(t.bridge) || WAIT.test(t.covered) || +t.layer || /no|private/.test(t.access)) continue;

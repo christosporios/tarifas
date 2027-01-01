@@ -11,6 +11,7 @@ export default {
   centre: { sheet: [0, 0, 38, 62], far: [1500, -2750, 4] },
   south: null,
   dytika: null,
+  attica: null,
   yard: () => false,
   sea: true,
   /** There is a coast on both sides of that sea: tools/coast.mjs. */

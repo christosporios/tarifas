@@ -1,7 +1,7 @@
 // Turns chunk files into GPU-ready geometry off the main thread.
 import earcut from 'earcut';
 import { GROUND } from '#ground';
-import { X0, Z0, CHUNK, CELL, SOUTH, DYTIKA, central, makeHeight, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, SOUTH, DYTIKA, ATTICA, central, makeHeight, pointInRing, rnd, TINTS, tintIndex, yard } from '../../tools/geo.mjs';
 import { apace } from '../apace.js';
 import { arriving, load as fetched } from '../files.js';
 import { FACES, openLetters, type } from './letters.js';
@@ -1905,7 +1905,7 @@ function transfers(o, out = []) {
 }
 
 const heights = (b) => Float32Array.from(new Int16Array(b), (h) => h / 10);
-let there = null, west = null; // how high the ground is in the south, and in the western suburbs, while they are here
+let there = null, west = null, round = []; // how high the ground is in the south, and in the western suburbs, while they are here, and in the parts round them
 let lies; // looks at both again
 let told = 0; // which way to the server the page last told us of
 let letters = null, written; // when the letters for the signs are here, or nobody waits for them any longer
@@ -1913,7 +1913,7 @@ let letters = null, written; // when the letters for the signs are here, or nobo
 export async function work(data, post) {
   if (data.type === 'init') {
     const here = makeHeight(heights(data.height));
-    lies = () => (H = over(here, there, west));
+    lies = () => (H = over(here, there, west, round));
     lies();
     NEW = data.look;
     FINE = !!data.fine;
@@ -1928,6 +1928,7 @@ export async function work(data, post) {
   }
   if (data.type === 'letters') return openLetters(data.data).catch(() => {}).then(written);
   if (data.type === 'dytika') return (west = data.height && makeHeight(heights(data.height), DYTIKA)), void lies();
+  if (data.type === 'attica') return (round = [...round.filter((p) => p.id !== data.id), ...(data.height ? ATTICA.filter((s) => s.id === data.id).map((s) => ({ ...s, H: makeHeight(heights(data.height), s) })) : [])]), void lies();
   if (data.type === 'south') return (there = data.height && makeHeight(heights(data.height), SOUTH)), void lies();
   const { i, j, type, from, way = 0 } = data;
   if (way !== told) arriving.way = told = way;

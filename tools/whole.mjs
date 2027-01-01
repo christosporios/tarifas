@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CITY } from '#here';
 import { both, SHEETS } from '../src/game/sheets.js';
-import { CENTRE, DYTIKA, makeHeight, SOUTH } from './geo.mjs';
+import { ATTICA, CENTRE, DYTIKA, makeHeight, SOUTH } from './geo.mjs';
 import { over } from '../src/world/over.js';
 
 /** Where a file of the city is that players download: map/graph.json. */
@@ -16,14 +16,15 @@ export const says = async (f) => (existsSync(inCity(f)) ? import(pathToFileURL(i
 /** One sheet as it is. */
 export const sheet = (name) => ({ graph: read(`${name}/graph.json`), places: read(`${name}/places.json`), stops: read(`${name}/stops.json`) });
 /** The folders with pieces of the map, the one that people see first: where the centre of Athens meets the south both have a piece, and then come those with bridges made apart. */
-export const FOLDERS = ['dytika', 'south', 'levels', 'map'].filter((name) => existsSync(inPublic(`${name}/c`)));
+export const FOLDERS = ['attica', 'dytika', 'south', 'levels', 'map'].filter((name) => existsSync(inPublic(`${name}/c`)));
 /** { graph, places, stops } of all there is. */
 export const whole = () => both(...SHEETS.map(sheet));
-/** How high the ground lies in all of the city, each sheet where one goes by it. wide: with the western suburbs. */
-export function ground(wide = true) {
+/** How high the ground lies in all of the city, each sheet where one goes by it. wide: with the western suburbs. further: and with what lies round all of them. */
+export function ground(wide = true, further = wide) {
   const own = (name, sheet) => { const b = readFileSync(inPublic(`${name}/height.bin`)); return makeHeight(Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (v) => v / 10), sheet); };
   const centre = own('map', CENTRE), south = SOUTH && own('south', SOUTH), west = wide && DYTIKA && own('dytika', DYTIKA);
-  return over(centre, south, west);
+  const round = further ? ATTICA.filter((s) => !s.bare && existsSync(inPublic(`attica/${s.id}/height.bin`))).map((s) => ({ ...s, H: own(`attica/${s.id}`, s) })) : [];
+  return over(centre, south, west, round);
 }
 /** The groups of traffic lights that have a post somewhere, in the pieces of the map that people see. */
 export function lit() {

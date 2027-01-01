@@ -7,7 +7,7 @@ import { SMALL } from '../level.js';
 import { sure, whole } from '../files.js';
 import { inSteps } from '../breathe.js';
 import { CLEAR } from './sky.js';
-import { brim, brimmed, ENDS, WIDE, HALF, settle, squares, unfold } from './hills-shape.js';
+import { brim, brimmed, ENDS, outlines, WIDE, HALF, settle, squares, unfold } from './hills-shape.js';
 import { spent } from './photo.js';
 import { Runs } from './runs.js';
 
@@ -36,7 +36,7 @@ async function picture(url, colour) {
 export class Hills {
   /** lit: from materials.js. H: how high the city's own ground is. missed: hears why something did not come. */
   constructor(scene, lit, H, missed) {
-    Object.assign(this, { scene, H, more: { south: false, dytika: false } });
+    Object.assign(this, { scene, H, more: { south: false, dytika: false, round: [] } });
     this.colour = { value: dot(52, 56, 42) };
     this.relief = { value: dot(128, 128, 0) };
     this.material = lit('terrain', new THREE.MeshStandardMaterial({ roughness: 1 }), (s) => this.patch(s));
@@ -48,7 +48,7 @@ export class Hills {
   }
   async load() {
     const FILES = LOOK.hills;
-    if (!FILES) return this.hem(ENDS[0]); // nobody has made any yet
+    if (!FILES) return this.hem([ENDS[0]]); // nobody has made any yet
     const size = SMALL ? '512' : '', [shape, colour, relief] = await Promise.all([whole(FILES.shape.href).then((b) => b.arrayBuffer()), picture(FILES['colour' + size], true), picture(FILES['relief' + size], false)]);
     const { points, sides } = unfold(shape);
     this.heights = points.filter((_, k) => k % 3 === 1);
@@ -80,17 +80,19 @@ export class Hills {
   }
   /** They go under the ground that the city has of its own. change: whether the southern or the western suburbs are here from now on. */
   async settle(change) {
-    const now = (this.more = { ...this.more, ...change }), { south, dytika } = now;
+    const now = (this.more = { ...this.more, ...change }), { south, dytika, round } = now, parts = round.map(on);
     if (!this.position) return; // it will be asked for once they are here
-    const { heights, position: p } = this, has = (x, z) => FIRST(x, z) || (south && SECOND(x, z)) || (dytika && THIRD(x, z)), ends = (dytika ? WIDE : ENDS)[south ? 1 : 0];
-    await inSteps(sunk(p, heights, has, this.H, brimmed(ends), () => this.more === now));
+    const { heights, position: p } = this, has = (x, z) => FIRST(x, z) || (south && SECOND(x, z)) || (dytika && THIRD(x, z)) || parts.some((is) => is(x, z)), ends = round.length ? outlines([CENTRE, WEST, south && SOUTH, dytika && DYTIKA, ...round].filter(Boolean)) : [(dytika ? WIDE : ENDS)[south ? 1 : 0]], there = ends.map(brimmed);
+    await inSteps(sunk(p, heights, has, this.H, (x, z) => there.some((is) => is(x, z)), () => this.more === now));
     p.needsUpdate = true;
     if (this.more === now) this.hem(ends);
   }
   /** What lies right round the city: brim() says why. */
   hem(ends) {
     if (this.around) this.scene.remove(this.around), this.around.geometry.dispose();
-    const { points, index } = brim(ends, this.H), g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3)).setIndex(new THREE.BufferAttribute(index, 1));
+    const all = ends.map((e) => brim(e, this.H)), points = Float32Array.from(all.flatMap((b) => [...b.points])), index = [];
+    for (let k = 0, from = 0; k < all.length; from += all[k++].points.length / 3) for (const i of all[k].index) index.push(i + from);
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3)).setIndex(new THREE.BufferAttribute(Uint16Array.from(index), 1));
     g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array((points.length / 3) * 4).fill(127), 4, true));
     this.scene.add((this.around = new THREE.Mesh(g, this.material)));
   }
