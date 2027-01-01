@@ -56,13 +56,13 @@ async function mask(shape, foot) {
 for (const shape of ['wide', 'tall']) if (does(shape)) for (const day of does('xmas') ? ['street', 'xmas'] : ['street']) await take(shape, day);
 
 if (does('card')) {
-  const { CITIES } = await import('../src/cities/all.js'), { SIGNS } = await import('../src/cities/signs.js'), page = await browser.newPage({ viewport: { width: 1200, height: 630 } }), { cab, ink, warm } = CITIES[id].poster;
+  const { CITIES } = await import('../src/cities/all.js'), { real } = await import('../src/cities/signs.js'), page = await browser.newPage({ viewport: { width: 1200, height: 630 } }), { cab, ink, warm } = CITIES[id].poster;
   const at = async (shape) => 'data:image/png;base64,' + (await sharp(path.join(INTO, `street-${shape}.avif`)).png().toBuffer()).toString('base64');
   const face = (name, file, more = '') => `@font-face { font-family: ${name}; ${more} src: url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'src/ui/fonts', file + '.woff2')).toString('base64')}) }`;
   await page.setContent(`<style>${face('Oi', 'oi-greek')} ${face('Commissioner', 'commissioner-latin', 'font-weight: 100 900; unicode-range: U+0000-00FF;')} ${face('Commissioner', 'commissioner-greek', 'font-weight: 100 900; unicode-range: U+0370-03FF;')}
     html, body { margin: 0; background: ${cab} } main { position: relative; width: 1200px; height: 630px; overflow: hidden; background: ${cab}; color: ${ink} }
     h1 { position: absolute; left: 52px; top: 36px; margin: 0; font: 400 158px/1 Oi } p { position: absolute; left: 54px; margin: 0; font: 800 56px/1.2 Commissioner } img { position: absolute; display: block; border: 9px solid #6d6c6e; box-sizing: border-box; background: #222 }
-  </style><main><h1>ΤΑΡΙΦΑΣ</h1><p style="top:252px;color:${warm}">Οδηγείτε ταξί<br>στην αληθινή<br>${SIGNS[id].is}</p><p style="top:538px;font-size:30px;font-weight:700">www.tarifas.cab</p>
+  </style><main><h1>ΤΑΡΙΦΑΣ</h1><p style="top:252px;color:${warm}">Οδηγείτε ταξί<br>${real(id).replace(/ (?=\S+$)/, '<br>')}</p><p style="top:538px;font-size:30px;font-weight:700">www.tarifas.cab</p>
   <img src="${await at('wide')}" style="left:580px;top:216px;width:608px;height:392px;object-fit:cover;border-radius:22px"><img src="${await at('tall')}" style="left:508px;top:312px;width:166px;height:352px;object-fit:cover;border-radius:22px"></main>`);
   await page.waitForTimeout(1500);
   await sharp(await page.screenshot()).jpeg({ quality: 84, progressive: true }).toFile(path.join(ROOT, 'public/icons', `share-${id}.jpg`));

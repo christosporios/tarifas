@@ -268,17 +268,25 @@ const posters = [
   { id: 'th-school', big: 'ΣΧΟΛΗ ΔΙΠΛΟΠΑΡΚΑΡΙΣΜΑΤΟΣ', text: 'Μάθημα πρώτο: τα αλάρμ', small: 'Οι πτυχιούχοι μας βρίσκονται στην Τσιμισκή.' },
 ];
 
-/** The car radio: name, frequency, stream. None of these streams has been heard in the game yet. The names alone are those that every city has (STATE in src/game/audio.js): fm there, if it is another one here. */
+/** The car radio: name, frequency, stream. When one of them moves to another address nobody hears it any more: `fault` in the log, with where radio, says for how many (lib/log.ts). The names alone are those that every city has (STATE in src/game/audio.js): fm there, if it is another one here. */
 const radio = [
   { name: 'ΕΡΤ3 95.8', fm: '95.8', url: 'https://radiostreaming.ert.gr/ert-958fm' },
   { name: 'ΕΡΤ3 102', fm: '102', url: 'https://radiostreaming.ert.gr/ert-102fm' },
-  { name: 'FM 100', fm: '100', url: 'https://panel.gwebstream.com/stream/fm100skg/stream' },
+  { name: 'FM 100', fm: '100', url: 'https://panel.gwebstream.com:2020/stream/fm100skg' },
   { name: 'COSMORADIO', fm: '95.1', url: 'https://eco.onestreaming.com:18812/stream' },
-  { name: 'PLUS RADIO', fm: '102.6', url: 'https://eco.onestreaming.com:18814/stream' },
+  { name: 'PLUS RADIO', fm: '102.6', url: 'https://eco.onestreaming.com/proxy/plusradio/stream' },
   { name: 'ROCK RADIO', fm: '104.7', url: 'https://solid1.streamupsolutions.com/proxy/yhxdauqu/stream' },
   { name: 'IMAGINE', fm: '89.7', url: 'https://imagine897.radioca.st/stream' },
   { name: 'LIBERO', fm: '107.4', url: 'https://radio.libero.fm:10750/live' },
-  'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΚΑΣΕΤΑ',
+  { name: 'ZOO', fm: '90.8', url: 'https://netradio.live24.gr/zoo908thess' },
+  { name: 'ΤΡΑΝΖΙΣΤΟΡ', fm: '100.3', url: 'https://netradio.live24.gr/tranzistor1003thess' },
+  { name: 'ΜΙΝΟΡΕ', fm: '96.1', url: 'https://eu3.fastcast4u.com/proxy/nmarog00?mp=/1' },
+  { name: 'REPUBLIC', by: 'republicradio.gr', url: 'https://netradio.live24.gr/republicthess' }, // still there on the internet. Its frequency has been that of Τρανζίστορ since October 2019
+  { name: 'RAINBOW', fm: '89', url: 'https://stream.radiojar.com/akf7zea5kzuvv' },
+  { name: '1055 ROCK', fm: '105.5', url: 'https://radio.1055rock.gr:31056/live' },
+  { name: 'ΧΡΩΜΑ', fm: '105.8', url: 'https://hroma1058thess.live24.gr/hroma1058thess' },
+  { name: 'WE RADIO', fm: '89.4', url: 'https://radio.1055rock.gr:32667/live' },
+  'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΕΛΕΥΘΕΡΟ', 'ΚΑΣΕΤΑ',
 ];
 
 /** Where passengers want to go: [as they say it, in English, the street where a cab stops, how it is found on the map if not by its name]. Where that is in metres, the map says (tools/known.mjs does it for Athens).

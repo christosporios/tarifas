@@ -3,14 +3,14 @@ import { CITY } from '#here';
 import { FLAG } from '../actors/others.js';
 import { SIGNS, depart } from '../cities/signs.js';
 import { BOTH } from './flow.js';
-import { ANEW, goOn } from '../going.js';
+import { ANEW, goOn, leaving } from '../going.js';
 import { watched } from './season.js';
 import { Sheets } from '../ui/sheet.js';
 import { Line } from './line.js';
 import { here } from './room.js';
 import { Towns, hold, place, twin } from './towns.js';
 import { trams } from './tram.js';
-import { CARS, unpack } from './wire.js';
+import { CARS, PLACES, unpack, unpackCabs } from './wire.js';
 
 const EVERY = 95; // milliseconds: how often the city hears where the cab is
 const LOOKS = 1000; // whether the cab looks any different: it seldom does
@@ -63,6 +63,7 @@ export class Licence {
   /** To the page of another city. */
   travel(to) {
     depart(CITY.id, to), this.g.hud.onUse?.('to ' + to);
+    leaving();
     location.href = SIGNS[to].path;
   }
   /** From the wheel to another server of this city, because they ask for it in the menu (ui/other.js). Their place here is free at once. The page loads anew, as there is another street full of cars, and goes on to the road or into the queue there. */
@@ -70,6 +71,7 @@ export class Licence {
     this.g.record.note('other city', { from: here(), to, went: true, twin: true, asked: true });
     this.line.leave();
     goOn();
+    leaving();
     location.href = `${SIGNS[to].path}?room=${to}`;
   }
   /** From the queue of one server of this city into that of another, if their turn comes sooner there. The page stays, and the street in it. Not while they pay or read: the city that they pay in keeps a seat for them. */
@@ -101,9 +103,9 @@ export class Licence {
     this.struck = now;
     this.line.say({ t: 'bump', licence: by.licence, way: way.map((w) => +w.toFixed(2)), force: +force.toFixed(1), seen: Math.round(this.g.clock.frame - by.lag) });
   }
-  bumped({ licence, way, force, share, why }) {
+  bumped({ licence, way, force, share, why, last, apart }) {
     const { others, car } = this.g, now = performance.now();
-    if (Number.isFinite(share)) this.g.fares.blamed({ licence, force, share, why }); // a city from before does not say whose fault it was
+    if (Number.isFinite(share)) this.g.fares.blamed({ licence, force, share, why, last, apart }); // a city from before does not say whose fault it was
     if (!this.started || others.all.get(licence)?.ghost !== false || now - (this.felt.get(licence) || -1e9) < 500) return; // we drive through each other, or have felt this one already
     this.felt.set(licence, now);
     car.bumped(way, force);
@@ -117,7 +119,9 @@ export class Licence {
     record.note('gap', { ms: Math.round(ms), city: Math.round(city), page: Math.round(clock.now - clock.frame) });
   }
   bytes(b) {
-    if (new Uint8Array(b, 0, 1)[0] !== CARS) return this.extra?.sound(b.slice(1));
+    const [what] = new Uint8Array(b, 0, 1);
+    if (what === PLACES) return this.hear(unpackCabs(b));
+    if (what !== CARS) return this.extra?.sound(b.slice(1));
     if (this.state !== 'offer' && this.state !== 'drive') return;
     const news = unpack(b);
     this.gap(news.now), this.g.traffic.hear(news);
@@ -208,9 +212,9 @@ export class Licence {
     const { door, g } = this;
     if (m.t === 'cabs') {
       if (g.traffic.shared) trams()?.told(m.trams, m.now / 1000); // as long as the cars are our own, so are the trams
-      return g.clock.heard(m.now), g.others.hear(m), door.cabs(m.cabs);
+      return g.clock.heard(m.now), g.others.hear(m, g.car), door.cabs(m.cabs);
     }
-    if (m.t === 'set') return (this.ears = m.ears ?? this.ears), (this.only = m.listen), (this.channel = m.inside ? 4 : m.third ?? m.channel ?? (m.room ? 1 : undefined)), (this.third = !!m.third), (this.there = m.channel && this.channel === 1 ? m.there ?? this.there : 0), (this.elders = this.third && this.channel !== 3 ? m.elders ?? this.elders : 0), this.more(m.radio || 0), this.extra?.band(this.channel, this.third, !!m.channel, m.room), this.extra?.rooms(!!m.rooms, m.wrong), this.extra?.show(), m.marks !== undefined && this.extra?.mark(m.marks, m.ranks), m.thanks && this.extra?.thanks(), m.swap && this.extra?.swap(m.swap), m.told && this.extra?.told(m.told), m.cut && this.extra?.cut(m.cut), m.cuts && this.extra?.cuts(m.cuts), m.roomy && this.extra?.roomy(m.roomy); // in here, not as word of its own: a page from before would take that for somebody who speaks
+    if (m.t === 'set') return (this.ears = m.ears ?? this.ears), (this.only = m.listen), (this.channel = m.inside ? 4 : m.third ?? m.channel ?? (m.room ? 1 : undefined)), (this.third = !!m.third), (this.there = m.channel && this.channel === 1 ? m.there ?? this.there : 0), (this.elders = this.third && this.channel !== 3 ? m.elders ?? this.elders : 0), this.more(m.radio || 0), this.extra?.band(this.channel, this.third, !!m.channel, m.room), this.extra?.rooms(!!m.rooms, m.wrong), this.extra?.show(), m.marks !== undefined && this.extra?.mark(m.marks, m.ranks), m.thanks && this.extra?.thanks(), m.swap && this.extra?.swap(m.swap), m.told && this.extra?.told(m.told), m.cut && this.extra?.cut(m.cut), m.cuts && this.extra?.cuts(m.cuts), m.roomy && this.extra?.roomy(m.roomy), m.apart && g.others.part(m.apart); // in here, not as word of its own: a page from before would take that for somebody who speaks
     if (m.t === 'up') return clearTimeout(this.cutT), clearTimeout(this.lateT), this.state === 'calling' && door.calling(), g.hud.cut(false), this.paying && this.line.say({ t: 'pay', on: true }), this.extra?.again();
     if (m.t === 'down') return this.down();
     if (m.t === 'warn') return g.hud.warn(m.secs);
@@ -240,13 +244,15 @@ export class Licence {
       else this.kept(m.why);
       this.state = 'out';
       g.fares.talk.check(null);
-      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept);
+      if (m.why === 'old') void g.newer?.look(); // its page says more, and has the button
+      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept, m.next, m.who);
     }
     if (m.t === 'map') return this.streets(m.streets);
     if (m.t === 'tail') return g.street.wheels.hear(m);
     if (m.t === 'stands') return g.street.piatsa.hear(m);
     if (m.t === 'top') return g.top.hear(m);
     if (m.t === 'fits') return g.others.dress(m);
+    if (m.t === 'deeds') return g.others.letter(m);
     if (m.t === 'mates') return g.mates.hear(m), this.extra?.show(); // the friend who speaks may have a name now
     if (m.t === 'bump') return this.bumped(m);
     if (m.t === 'fault') return g.fares.blamed(m);
@@ -402,7 +408,8 @@ export class Licence {
   look(now) {
     this.looked = now;
     const looks = this.g.looks?.() ?? 'null';
-    if (looks !== this.looks) (this.looks = looks), this.line.say({ t: 'fit', fit: JSON.parse(looks) });
+    const dents = this.g.dents?.told || 0;
+    if (looks !== this.looks || dents !== this.dents) (this.looks = looks), (this.dents = dents), this.line.say({ t: 'fit', fit: JSON.parse(looks), ...(dents && { dents }) });
   }
   get away() {
     const { clock, record } = this.g;

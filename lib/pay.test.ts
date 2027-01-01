@@ -5,7 +5,7 @@ import { fresh } from './fresh';
 
 // a database of its own, in memory, and keys that are none
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
-const { db } = await import('./db'), { checkout, claim, grant, hear, revoke, sales, shown } = await import('./pay'), { held } = await import('./hours'), { PAYING, closed, limited } = await import('./guard');
+const { db } = await import('./db'), { checkout, claim, grant, hear, revoke, sales, shown, typed } = await import('./pay'), { held } = await import('./hours'), { PAYING, closed, limited } = await import('./guard');
 const { default: S } = await import('stripe');
 
 before(async () => {
@@ -123,4 +123,9 @@ test('whoever has paid is answered as long as the pass has some left', async () 
   assert.equal(await closed(pass), null);
   for (let i = 0; i < PAYING; i++) assert.equal(await limited('turn', C, from, { paid: pass }), null);
   assert.deepEqual([await limited('turn', C, from, { paid: pass }), await closed(pass)], ['you', 'you']);
+});
+
+test('the address at Stripe is for the buyer alone, once they have paid', async () => {
+  const at = (more = {}) => ({ checkout: { sessions: { retrieve: async () => paid(51, A, { customer_details: { email: 'a@example.com' }, ...more }) } } }) as unknown as Pick<Stripe, 'checkout'>;
+  assert.deepEqual([await typed('x', A, at()), await typed('x', B, at()), await typed('x', A, at({ payment_status: 'unpaid' })), await typed('x', A, at({ customer_details: null }))], ['a@example.com', null, null, null]);
 });

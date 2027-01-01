@@ -73,12 +73,30 @@ test('another microphone, chosen while the first one is awaited, is the one that
   await other, await soon();
   assert.deepEqual([first.t.stopped, second.t.stopped, mic.tracks], [true, undefined, [second.t]]);
 });
+test('the one that was chosen is asked for by itself, and if it does not open the usual one does, and that is said', async () => {
+  const { t, mic, notes } = set(), asked = [];
+  t.f.tape = { stop() {} };
+  let there = ['usual', 'usb'];
+  ask = async ({ audio }) => {
+    const id = audio.deviceId?.exact, s = stream();
+    asked.push(id);
+    if (id && !there.includes(id)) throw Object.assign(new Error('no such thing'), { name: 'OverconstrainedError' });
+    return Object.assign(s.t, { getSettings: () => ({ deviceId: id || 'usual' }) }), s;
+  };
+  await t.asks('ok');
+  assert.deepEqual([await t.change('usb'), t.device], ['', 'usb']);
+  there = ['usual'];
+  assert.match(await t.change('usb'), /δεν ανοίγει/);
+  assert.deepEqual([t.device, mic.id, asked, notes.slice(-2)], ['usual', 'usb', [undefined, 'usb', 'usb', undefined], ['mic other', 'mic other: no']]);
+  ask = async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); };
+  assert.ok(await t.change('usb'), 'a no is a no, and not asked again');
+});
 test('an iPhone whose microphone gives nothing gets the others that it has, each of them once, and at the end the usual one anew', async () => {
   const { t, mic, told, notes } = set(), asked = [];
   t.g.touch = true;
   navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'audioinput', deviceId: 'ears' }, { kind: 'videoinput', deviceId: 'eye' }, { kind: 'audioinput', deviceId: 'phone' }];
   ask = async ({ audio }) => {
-    const s = stream(), id = audio.deviceId;
+    const s = stream(), id = audio.deviceId?.exact;
     asked.push(id);
     return Object.assign(s.t, { getSettings: () => ({ deviceId: id || 'ears', sampleRate: 48000 }) }), s;
   };

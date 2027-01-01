@@ -1,4 +1,6 @@
 // Small things that the menu and the rest of the page share.
+import { keyFor } from './keys.js';
+
 export const el = (tag, cls, html = '') => {
   const e = document.createElement(tag);
   e.className = cls;
@@ -19,18 +21,21 @@ export const KEYS = [['W A S D', 'Οδήγηση'], ['Shift', 'Χειρόφρε�
 export const MORE = [['Q E', 'Ματιά στο πλάι'], ['B', 'Ματιά πίσω'], ['Z X', 'Φλας, μαζί αλάρμ'], ['V', 'Παράθυρο, ανοίγει και κλείνει'], ['F', 'Τσιγάρο, και το πετάτε'], ['J', 'Φρέντο, μια γουλιά'], ['Y', 'Κατεβάζετε τον πελάτη'], ['5', 'Μούντζα'], ['+ − 0', 'Ένταση του ραδιοφώνου, και κλείνει'], ['G', 'Σβήνει και ανοίγει το GPS'], [', .', 'Ταχύτητα κάτω, πάνω']];
 /** The same on a controller, by the names of src/ui/pad.js. */
 export const BUTTONS = [['rt', 'Γκάζι'], ['lt', 'Φρένο και όπισθεν'], ['ls', 'Τιμόνι, ο αριστερός μοχλός'], ['rs', 'Κοιτάτε γύρω, ο δεξιός μοχλός'], ['rb', 'Χειρόφρενο, μένει όταν στέκεστε'], ['x', 'Κόρνα'], ['lb', 'Μιλάτε'], ['up', 'Πού στρίβω; Με μισή κούρσα'], ['down', 'Ξανά η διεύθυνση'], ['view', 'Χάρτης'], ['l3', 'Ραδιόφωνο, πατάτε τον αριστερό μοχλό']];
-export const MORE_BUTTONS = [['down', 'Κατεβάζετε τον πελάτη, το κρατάτε πατημένο'], ['left right', 'Φλας, αλάρμ αν το κρατήσετε'], ['l3', 'Τσιγάρο, κρατάτε τον αριστερό μοχλό πατημένο'], ['r3', 'Μούντζα, πατάτε τον δεξιό μοχλό'], ['r3', 'Σβήνει και ανοίγει το GPS, τον κρατάτε πατημένο'], ['gd gu', 'Ταχύτητα κάτω, πάνω']];
-/** A key on the page. pad: the button of a controller that does the same. Its name stands there instead while somebody drives with one: see .cap in style.css. */
-export const cap = (pad, key = '') => `<kbd class="cap" style="--cap: var(--pad-${pad})">${key}</kbd>`;
+export const MORE_BUTTONS = [['down', 'Κατεβάζετε τον πελάτη, το κρατάτε πατημένο'], ['left right', 'Φλας, αλάρμ αν το κρατήσετε'], ['l3', 'Τσιγάρο, κρατάτε τον αριστερό μοχλό πατημένο'], ['view', 'Παράθυρο, το κρατάτε πατημένο'], ['up', 'Φρέντο, μια γουλιά, το κρατάτε πατημένο'], ['r3', 'Μούντζα, πατάτε τον δεξιό μοχλό'], ['r3', 'Σβήνει και ανοίγει το GPS, τον κρατάτε πατημένο'], ['gd gu', 'Ταχύτητα κάτω, πάνω']];
+/** A key on the page, by its usual name: what stands there is the driver's own (keys.js), also when they change it later. */
+export const kbd = (key, cls) => `<kbd${cls ? ` class="${cls}"` : ''} data-key="${key}">${esc(keyFor(key))}</kbd>`;
+/** The same, pad: the button of a controller that does the same. Its name stands there instead while somebody drives with one: see .cap in style.css. */
+export const cap = (pad, key = '') => `<kbd class="cap" style="--cap: var(--pad-${pad})"${key && ` data-key="${key}"`}>${esc(keyFor(key))}</kbd>`;
 /** Lines that are not for everybody, see style.css. */
 const only = (a, b) => (a === 'Space' || a === 'lb' ? 'with-talk' : b.includes('GPS') ? 'with-gps' : b.startsWith('Ταχύτητα') ? 'with-gears' : '');
 const lines = (list, drawn, rest = '') => list.map(([a, b]) => `<span class="${only(a, b)}${rest}">${drawn(a)}${b}</span>`).join('');
-const key = (a) => `<kbd>${a}</kbd>`, button = (a) => `<i>${a.split(' ').map((id) => cap(id)).join('')}</i>`;
-/** The keys, or the buttons of a controller for whoever drives with one. With thumbs there is nothing of it: what one can do there is on the screen. */
-export function keyList() {
+const key = (a) => kbd(a), button = (a) => `<i>${a.split(' ').map((id) => cap(id)).join('')}</i>`;
+/** The keys, or the buttons of a controller for whoever drives with one. With thumbs there is nothing of it: what one can do there is on the screen. change(button): opens the page where they choose others, if there is one. */
+export function keyList(change) {
   const e = el('section', 'all', `<div class="for-keys">${lines(KEYS, key)}${lines(MORE, key, ' rest')}</div><div class="for-pad">${lines(BUTTONS, button)}${lines(MORE_BUTTONS, button, ' rest')}</div>
-    <button><span class="for-keys">Όλα τα πλήκτρα</span><span class="for-pad">Όλα τα κουμπιά</span></button>`);
-  e.lastElementChild.onclick = () => e.classList.add('whole');
+    <button><span class="for-keys">Όλα τα πλήκτρα</span><span class="for-pad">Όλα τα κουμπιά</span></button>${change ? '<button class="change for-keys">Αλλάξτε πλήκτρα</button>' : ''}`), [all, other] = e.querySelectorAll('button');
+  all.onclick = () => e.classList.add('whole');
+  if (other) other.onclick = () => change(other);
   return e;
 }
 

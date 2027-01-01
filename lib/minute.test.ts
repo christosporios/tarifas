@@ -13,4 +13,11 @@ test('the same question is asked once in a minute, and one that failed is asked 
   await assert.rejects(ask(7));
   fails = false;
   assert.deepEqual([await ask(7), asked], [7, 4]);
+  let long = 0;
+  const rarely = kept(async () => ++long, 10);
+  await rarely();
+  mock.method(Date, 'now', () => later + 9 * 60_000);
+  assert.equal(await rarely(), 1);
+  mock.method(Date, 'now', () => later + 11 * 60_000);
+  assert.equal(await rarely(), 2, 'what is very much work, for longer');
 });

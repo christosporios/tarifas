@@ -37,7 +37,9 @@ import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 import { STREETS } from './lines-map.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 
 export default {
   tunnels: TUNNELS,
@@ -45,10 +47,14 @@ export default {
   edge: { ROADS, GRASS, LOTS, ROWS, GONE: { '35_0': [[24714, 0.5], [22567, 0.5]], '36_0': [[4929, 0.5], [10172, 0.5], [5823, 0.5], [4399, 0.5]] } },
   /** Taxi ranks, where nobody parks (tools/stands.mjs). */
   stands: STANDS,
+  /** Signs that forbid a turn (tools/turn-signs.mjs, src/world/turn-signs.js). */
+  turnSigns: TURN_SIGNS,
   /** Petrol stations (tools/fuel.mjs, src/world/station.js). */
   fuel: FUEL,
   /** Garages (tools/garages.mjs, src/world/mechanic.js). */
   garages: GARAGES,
+  /** Nail salons: src/game/salons.js. */
+  salons: SALONS,
   /** By piece of the map: houses that a famous building stands in for (tools/more.mjs), houses whose sort the map does not have right (tools/known.mjs), houses at its rim that it was made without (tools/rim.mjs), and what photographs say of a house (src/world/seen.js). */
   gone: GONE, known: KNOWN, rim: RIM, seen: SEEN, portraits: measured(() => import('./portraits/index.js')),
   /** Shops that photographs show along the great roads (src/world/keepers.js). */

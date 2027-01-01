@@ -10,9 +10,10 @@ const { DEEDS, Deeds, ODD, deed } = await import('./deeds.js'), { KINDS, found }
 const all = [
   ...['tree', 'nuts', 'souvlaki', 'coffee', 'cigar', 'bougatsa'].flatMap((ware) => [['seller', { ware, yes: true }], ['seller', { ware, yes: false, late: true }], ['seller', { ware, left: true }]]),
   ['kalanta', { yes: true, coin: 1 }], ['kalanta', { yes: true, coin: 0 }], ['kalanta', { yes: false }], ['kalanta', { yes: true, left: true }], ['washer', { yes: true }], ['washer', { yes: true, left: true }], ['washer', { missed: 'gone' }], ['washer', {}],
-  ['check', { secs: 9 }], ['check', { secs: 9, fine: 10 }], ['check', { ran: true, fine: 4 }], ['check', { secs: 2, left: true }], ['check', { secs: 2, again: true }], ['closed', { kind: 'march', in: true }], ['closed', { kind: 'market', in: true }], ['closed', { kind: 'march' }],
+  ['check', { secs: 9 }], ['check', { secs: 9, fine: 10 }], ['check', { secs: 9, fine: 20, meter: true }], ['check', { ran: true, fine: 4 }], ['check', { crash: true, fine: 4 }], ['check', { crash: true, own: true }], ['check', { secs: 2, left: true }], ['check', { secs: 2, again: true }], ['closed', { kind: 'march', in: true }], ['closed', { kind: 'market', in: true }], ['closed', { kind: 'march' }],
   ...ODD.map((theme) => ['omen', { theme, level: 1 }]), ['omen', { theme: 'nothing' }], ['fireworks', null], ['air', { secs: 3 }], ...['check', 'closed', 'jam', 'rank'].map((what) => ['told', { what, asked: true }]),
   ['board', { at: '12 -40', queue: 3 }], ['board', { metres: 10 }], ['stand', { at: '12 -40', there: 1 }], ['refused', { stars: 1 }], ['refused', {}], ['put out', { stars: 1 }], ['put out', {}], ['deal', { extra: 2 }], ['open', {}], ['hit', { kind: 'tree' }],
+  ['pita', { yes: true, coin: true }], ['pita', { yes: true, theirs: true }], ['pita', { yes: true }], ['pita', { yes: false }], ['pita', null],
   ['petrol', { filled: true, euros: 20 }], ['petrol', { filled: true, finer: true, euros: 20 }], ['petrol', { dry: true, euros: 40 }], ['petrol', { low: 1 }], ['petrol', {}],
 ];
 const ours = new Set([...Object.values(DEEDS).flatMap(([, of]) => of), ...ODD.map((t) => `omen ${t}`)]);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Clock, hourAt, skyAt } from '../game/clock.js';
 import { BOTH } from '../game/flow.js';
-import { FLAG, Others } from './others.js';
+import { DRAWN, FLAG, Others } from './others.js';
 
 let seed = 3;
 const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -52,6 +52,15 @@ test('whoever has just started, or left the wheel, is in nobody\'s way', () => {
   ride({ secs: 9, speed: 0.001, me: { x: 40, z: 3 }, flags: (ms) => (ms > 8000 ? FLAG.idle : 0) }, (c, ms, _, o) => void (at[Math.round(ms / 16)] = [c?.ghost, o.solid.length]));
   assert.deepEqual([at[125], at[437], at[552]], [[true, 0], [false, 1], [true, 0]]); // after 2, 7 and 8.8 seconds
 });
+test('two whom the city keeps apart drive through each other from then on, and it ends by itself', () => {
+  const me = { x: 40, z: 3 }, seen = [];
+  ride({ secs: 17, speed: 0.001, me }, (c, ms, _, o) => {
+    if (Math.floor(ms / 16) === 500) o.part([[2, 5]]); // after 8 seconds, for 5
+    if (ms > 14_000) me.z = 9;
+    if (ms % 2000 === 0) seen.push([c?.ghost, o.solid.length]);
+  });
+  assert.deepEqual([seen[3], seen[5], seen[8]], [[false, 1], [true, 0], [false, 1]]);
+});
 test('two who push each other for long go through each other, until they are apart', () => {
   const me = { x: 40, z: 3 }, seen = [];
   ride({ secs: 17, speed: 0.001, me }, (c, ms) => {
@@ -88,6 +97,21 @@ test('a list of those nearby says nothing about the others, a whole one does', (
   assert.deepEqual(there(), [2, 3]);
   o.hear({ now: 1200, cabs: [close] });
   assert.deepEqual(there(), [2]);
+});
+test('a list of all those nearby says who of them has gone, and nothing about whoever is further away', () => {
+  const o = new Others(new Clock(() => 0, 1000), { len: 4.6 }), cab = (n, x) => [n, x, 0, 0, 0, 0, 0], there = () => (o.update(0.4, US), o.update(0.4, US), [...o.all.keys()]);
+  o.hear({ now: 1000, cabs: [cab(2, 50), cab(3, 600), cab(4, 750), cab(5, 3000)] });
+  o.hear({ now: 1100, near: true, cabs: [] }, US);
+  assert.deepEqual(there(), [2, 3, 4, 5]);
+  o.hear({ now: 1200, near: true, every: true, cabs: [cab(2, 50)] }, US);
+  assert.deepEqual(there(), [2, 4, 5]); // the one at 750 metres may have been further away when the city said so
+});
+test('in a crowd the nearest are drawn, and no more than there is room for', () => {
+  const o = new Others(new Clock(() => 0, 1000), { len: 4.6 });
+  o.hear({ now: 1000, cabs: Array.from({ length: 1000 }, (_, i) => [i + 2, 1000 - i, 0, 0, 0, 0, 0]) });
+  o.update(0.1, US);
+  assert.deepEqual([o.all.size, o.near.length, Math.max(...o.near.map((c) => c.x))], [1000, DRAWN, DRAWN]);
+  assert.ok(o.near.some((c) => c.licence === 1001));
 });
 test('every page has the same hour and the same weather, and it rains now and then', () => {
   assert.equal(hourAt(Date.UTC(2026, 11, 22, 17)), 17); // seven in the evening in Athens

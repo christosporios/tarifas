@@ -8,17 +8,18 @@ import { CHUNK, toX, toZ, X0, Z0 } from '../../tools/geo.mjs';
 import { stations } from '../world/station.js';
 import { beside, nearest, plan, PUMPS } from './stations.js';
 
-const { default: real, PAVEMENT } = await import(`../../tools/cities/${CITY.id}-fuel.mjs`), all = ROADS.fuel.map(plan), site = stations(ROADS.fuel);
+const { default: real, PAVEMENT, THERE = [] } = await import(`../../tools/cities/${CITY.id}-fuel.mjs`), all = ROADS.fuel.map(plan), site = stations(ROADS.fuel), built = all.filter((s) => !s.there);
 const far = ([ax, az, bx, bz], x, z) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
 /** What stops a cab near a place: the houses of the map, and what the station has brought. */
 const walls = (x, z) => { const i = Math.floor((x - X0) / CHUNK), j = Math.floor((z - Z0) / CHUNK); return [-1, 0, 1].flatMap((a) => [-1, 0, 1].flatMap((b) => [...(town.piece(i + a, j + b)?.walls.query(x - 20, z - 20, x + 20, z + 20) || []), ...site.walls(i + a, j + b)])); };
 
 test('each is one of the real ones, and all of those are there', () => {
   for (const [list, front] of [[real, false], [PAVEMENT, true]]) {
-    const there = all.filter((s) => s.front === front);
+    const there = built.filter((s) => s.front === front);
     assert.equal(there.length, list.length, 'run node --import tsx tools/fuel.mjs');
     for (const [lat, lon] of list) assert.ok(nearest(there, toX(lon), toZ(lat)).metres < 63, `${lat}, ${lon}`);
   }
+  assert.deepEqual(ROADS.fuel.filter((row) => row[5] === 2), THERE);
 });
 test('it lies beside a street, and a cab gets in, to the pumps on both sides, and out again', () => {
   for (const s of all.filter((q) => !q.front)) {
@@ -48,7 +49,7 @@ test('those on the pavement stand on it, and a cab pulls in before them, but who
 test('nobody has far to go, and no two are neighbours', () => {
   const away = nav.edges.filter((e) => e.main && e.name && e.len > 20).map((e) => nearest(all, ...nav.at(e, e.len / 2)).metres).sort((a, b) => a - b), at = (q) => Math.round(away[Math.floor(q * (away.length - 1))]);
   assert.ok(at(0.5) < 900 && at(0.9) < 2300, `half of the streets are within ${at(0.5)} m of one, nine in ten within ${at(0.9)}`);
-  for (const [k, s] of all.entries()) assert.ok(nearest(all.filter((_, q) => q !== k), s.x, s.z).metres > 250, `${s.x}, ${s.z}`);
+  for (const [k, s] of built.entries()) assert.ok(nearest(built.filter((_, q) => q !== k), s.x, s.z).metres > 250, `${s.x}, ${s.z}`);
 });
 test('it takes away what stood there, and nothing else', () => {
   const s = all[0], i = Math.floor((s.x - X0) / CHUNK), j = Math.floor((s.z - Z0) / CHUNK), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, row = ([x, z]) => [Math.round((x - ox) * 50), Math.round((z - oz) * 50), 0, 0];
@@ -57,7 +58,7 @@ test('it takes away what stood there, and nothing else', () => {
   assert.deepEqual([c.s.trees.length, c.s.cars.length, c.shops.map((q) => q[4]), c.traffic.map((q) => q[3])], [4, 4, ['Κάβα'], [[[1]], [[1]]]]);
 });
 test('its name and the displays of its pumps are read from outside', () => {
-  for (const s of [...all.slice(0, 6), ...all.slice(-6)]) {
+  for (const s of [...built.slice(0, 6), ...built.slice(-6)]) {
     const i = Math.floor((s.x - X0) / CHUNK), j = Math.floor((s.z - Z0) / CHUNK), seen = {}, [, , front] = s.shop;
     for (const { key, x, z, r: [a, b] } of site.boards(i, j, () => 0)) {
       if (/post|mast/.test(key)) continue; // the only ones that are painted on both sides

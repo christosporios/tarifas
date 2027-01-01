@@ -21,7 +21,7 @@ const SCHOOLS_IN = [0xe8dcb8, 0xe6c98e, 0xf0ebe0, 0xd9a47c, 0xb9cdd6, 0xe9e0c9, 
 const IRON = [0x2c4a3a, 0x3a3f42, 0x24435e, 0x5a4636, 0x8a8f90], RAILS = [0x1f4f7a, 0x2f5a45, 0x1f4f7a, 0x7d2f28, 0x4a4f52, 0xc79a2a];
 /** How a line looks: base: the wall below; rail: how high the railings are above it; posts: metres between them. What a city knows of a line for certain is in its LOOKS. */
 function look(kind, seed) {
-  if (kind === FENCE && GROUND.yards.LOOKS?.[seed]) return GROUND.yards.LOOKS[seed]; // read off a photograph
+  if ((kind === FENCE || kind === LOW) && GROUND.yards.LOOKS?.[seed]) return GROUND.yards.LOOKS[seed]; // read off a photograph
   const r = (k) => rnd(seed, k, 5);
   if (kind === WALL) return r(1) < 0.4 ? { base: 1.1 + 0.8 * r(2), pic: ASHLAR, wall: pick(STONE, r(3)), cap: 0xcfc6b2 } : r(1) < 0.7 ? { base: 1.5 + 0.8 * r(2), wall: pick(PLASTER, r(3)), cap: 0xc9c2b2 } : { base: 0.7 + 0.4 * r(2), wall: pick(PLASTER, r(3)), cap: 0xd9d2c2, rail: 1.1, iron: pick(IRON, r(4)) };
   if (kind === FENCE) return { base: r(1) < 0.7 ? 0.35 : 0.08, wall: 0xb8b2a4, cap: 0xb8b2a4, rail: 1.45 + 0.4 * r(2), iron: pick(IRON, r(4)), posts: 3 };
@@ -112,6 +112,11 @@ export function build(P, i, j, H, fine) {
     const back = [-n[0], 0, -n[2]], up = [0, 1, 0];
     if (K.hedge) {
       strip(0.35, -0.1, 0.3, K.hedge, n, HEDGE, 0xffffff, l / 1.5), strip(-0.3, K.hedge, -0.35, -0.1, back, HEDGE, 0xffffff, l / 1.5), strip(0.3, K.hedge - 0.04, -0.3, K.hedge - 0.04, up, HEDGE, 0xb8c4a8, l / 1.5, 0.6);
+      continue;
+    }
+    if (K.beam) { // a guard rail
+      strip(0.05, K.beam - 0.31, 0.05, K.beam, n, PLAIN, K.iron), strip(-0.05, K.beam, -0.05, K.beam - 0.31, back, PLAIN, K.iron), strip(0.05, K.beam, -0.05, K.beam, up, PLAIN, K.iron);
+      if (fine) for (let k = 0, m = Math.max(1, Math.round(l / K.posts)); k < m; k++) { const t = k / m, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; P.box([x - ox, ground(x, z) - 0.3, z - oz], d, [n[0], n[2]], 0.04, 0.04, K.beam + 0.2, PLAIN, K.iron); }
       continue;
     }
     const pic = K.pic ?? PLAIN, u = K.pic ? l / 1.1 : 1, v = K.pic ? (K.base + 0.3) / 0.9 : 1;

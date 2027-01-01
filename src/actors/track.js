@@ -48,7 +48,7 @@ export function heard(c, place, at) {
 /** Puts it where it belongs now. p: from where(). */
 export function settle(c, p, dt) {
   const rest = Math.exp(-dt / EASES), off = Math.hypot(c.ex, c.ez), back = c.ex * Math.cos(p.h) + c.ez * Math.sin(p.h); // back: how far ahead of its place it is drawn
-  const most = off > ELSEWHERE ? Infinity : back > 0 ? Math.min(CATCHES, (Math.max(0, p.v) + BACKS) * (off / back)) : CATCHES, k = off > 0 ? Math.max(rest, 1 - (most * dt) / off) : rest;
+  const most = back > 0 ? Math.min(CATCHES, (Math.max(0, p.v) + BACKS) * (off / back)) : CATCHES, k = off > 0 && off <= ELSEWHERE ? Math.max(rest, 1 - (most * dt) / off) : rest;
   (c.ex *= k), (c.ez *= k), (c.eh *= rest);
   (c.x = p.x + c.ex), (c.z = p.z + c.ez), (c.h = p.h + c.eh), (c.v = p.v);
 }

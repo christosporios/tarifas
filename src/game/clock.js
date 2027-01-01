@@ -1,3 +1,5 @@
+import { snowAt } from './season.js';
+
 // The city's clock. The hour and the weather are worked out from it alone, so every page has the same ones without being told.
 
 // How long a day is there, and since when: [from this moment on, milliseconds that an hour takes]. Nothing else says so, and whatever has to do with the hour follows from here.
@@ -38,10 +40,21 @@ export function sunAt(hour) {
 const ROUND = 1030, WAVE = 437; // seconds: 17 and 7.3 minutes. Three of the first must not be close to a whole number of the second, or shower after shower meets the same wave: with 1020 and 437 there are days with hardly any rain
 const SELDOM = 3; // only every so many rounds the shower comes
 
+/** How wet the streets are while there is snow on the pavements. */
+export const SLUSH = 0.55;
+/** What it does to traffic: snow no more than a light rain. */
+export const slick = ({ rain, lie }) => Math.max(rain, lie && SLUSH);
+
 /** Clouds and rain. Two slow waves that never meet the same way twice. Once in every round of the slower one the clouds are thick enough for a shower of up to three minutes. Only every third time it comes, the rest just drift by: a shower every 51 minutes, and it rains one minute in 22. */
-export function skyAt(ms) {
+function usual(ms) {
   const s = ms / 1000, t = s * 2 * Math.PI, w = Math.sin(t / ROUND) + 0.7 * Math.sin(t / WAVE + 1);
   return w > 1.05 && Math.floor(s / ROUND) % SELDOM === 0 ? { cover: 1, rain: Math.min(1, 0.35 + (w - 1.05)) } : { cover: Math.min(0.7, Math.max(0.05, 0.32 + w * 0.42)), rain: 0 };
+}
+
+/** cover, rain, snow and how much of it lies, each from 0 to 1. On New Year's Day it snows and never rains, see season.js. */
+export function skyAt(ms) {
+  const { cover, rain } = usual(ms), s = snowAt(ms);
+  return s ? { cover: cover + (0.93 + 0.07 * s.fall - cover) * s.sky, rain: 0, snow: s.fall, lie: s.lie } : { cover, rain, snow: 0, lie: 0 };
 }
 
 /** How thick the air is, 1 as over Athens. Where a city has `airs` (LOOK.airs) it is another one every day: whether one sees the mountains is then the first thing to look for in the morning. */

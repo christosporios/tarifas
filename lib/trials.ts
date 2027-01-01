@@ -1,5 +1,5 @@
 // Trials: something is done one way for one half of the players and as before for the other, until it is known which is better. A new one is a line in TRIALS, a call of enrol() where the two ways part, and arm() for whoever has to know later.
-// The draw is made here and not in the browser, and it is written down, so that whoever is counted is exactly who was drawn, and nobody changes sides. `onward`, `taste` and `brakes` are from before this and draw in the browser (half() in src/level.js).
+// The draw is made here and not in the browser, and it is written down, so that whoever is counted is exactly who was drawn, and nobody changes sides. `brakes` is from before this and draws in the browser (half() in src/level.js).
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { trials } from '../db/schema';
@@ -14,6 +14,7 @@ export const TRIALS = {
   near: { per: 1600 }, // the same, with that shorter ride wherever a shift starts. It ran for the night of 30 December, and outside Athens most of those rides were as long as before: somebody waves before the server has said which half it is. Nothing was read from it
   close: { per: 1600 }, // the same passenger, and at last a ride of about 1100 metres wherever the shift starts (FAR in src/game/host.js): enough to see 5 in a hundred more or fewer who drive for half an hour, four times out of five, where about half do
   sonnet55: { per: 600 }, // who writes for the passengers (lib/writer.ts): enough to see 8 in a hundred more or fewer who drive again the next day, four times out of five, if about four in ten do
+  story: { per: 600 }, // whether passengers take up what the driver made up earlier (lib/story.ts): the same question and the same number
 } satisfies Record<string, { per: number }>;
 export type Trial = keyof typeof TRIALS;
 /** Which of them the first passenger is in now (lib/tutorial.ts), and which it was in before. Whoever tries another version of it takes another name here: then it counts from nothing, and nobody who had the last one is in it. */

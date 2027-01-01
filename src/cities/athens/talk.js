@@ -132,6 +132,17 @@ const radio = [
   { name: 'ΡΥΘΜΟΣ', fm: '94.9', url: 'https://stream.radiojar.com/g4tyehk5yvduv.mp3' }, // their other address, aw1w2xfx1vduv, sends on to plain http, which Chrome puts right by itself and macOS refuses
   { name: 'ATHENS DJ', fm: '95.2', url: 'https://netradio.live24.gr/athensdeejay' },
   'KOSMOS',
+  // these ten and the two with the news came on 30 Dec 2026, each after its stream had been heard
+  { name: 'ΜΕΛΩΔΙΑ', fm: '99.2', url: 'https://stream.rcs.revma.com/8tdwa6ez1duvv' },
+  { name: 'EN LEFKO', fm: '87.7', url: 'https://stream.radiojar.com/enlefko877' },
+  { name: 'ΔΙΕΣΗ', fm: '101.3', url: 'https://stream.rcs.revma.com/gkfwrhqxbfhvv' },
+  { name: 'RED', fm: '96.3', url: 'https://netradio.live24.gr/red9630' },
+  { name: 'ΔΡΟΜΟΣ', fm: '89.8', url: 'https://stream.rcs.revma.com/10q3enqxbfhvv' },
+  { name: 'KISS', fm: '92.9', url: 'https://kissfm.live24.gr/kissfmathens' },
+  { name: 'ΜΕΝΤΑ', fm: '88', url: 'https://netradio.live24.gr/menta88ath' },
+  { name: 'EASY', fm: '97.2', url: 'https://stream.radiojar.com/cthtwxk5yvduv' },
+  { name: 'ΔΕΡΤΙ', by: 'derti.gr', url: 'https://derti.live24.gr/derty1000' },
+  { name: 'REBEL', fm: '105.2', url: 'https://netradio.live24.gr/rebel1052' },
   { name: 'ΡΑΔΙΟ ΠΡΩΤΟ', fm: '91.5', url: 'https://centova.gr-net.gr/proxy/radiokos/stream' }, // of Kos. Not the one of Cyprus, on 99.3, nor the Πρώτο of ΕΡΤ, which has been called ΕΡΤnews Radio since September 2025
   { name: 'PEPPER', fm: '96.6', url: 'https://stream.radiojar.com/pepper' },
   'ΤΡΙΤΟ',
@@ -139,9 +150,12 @@ const radio = [
   { name: 'ΣΠΟΡ FM', fm: '94.6', url: 'https://sportfm.live24.gr/sportfm7712' },
   'ΕΡΑ ΣΠΟΡ',
   { name: 'ΣΚΑΪ', fm: '100.3', url: 'https://skai.live24.gr/skai1003' },
+  { name: 'ΕΡΤNEWS', fm: '105.8', url: 'https://radiostreaming.ert.gr/ert-proto' },
+  { name: 'ΠΑΡΑΠΟΛΙΤΙΚΑ', fm: '90.1', url: 'https://netradio.live24.gr/athinaradio' },
   'ME GUSTA',
   'LAKKA SOULI',
   'MUST X',
+  'ΕΛΕΥΘΕΡΟ',
   'ΚΑΣΕΤΑ',
 ];
 

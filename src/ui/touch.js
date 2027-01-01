@@ -1,6 +1,6 @@
 // Driving with two thumbs: the left one steers by sliding, see thumb.js, the right one has the pedals.
 // Dragging anywhere else still turns the head. Everything here is only made on devices without a mouse.
-import { ahead, gentle, onto, stalk, turned } from './thumb.js';
+import { Feet, ahead, gentle, onto, stalk, turned } from './thumb.js';
 
 export const TOUCH = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 /** Whether the phone's own list of apps and people takes this file. */
@@ -73,23 +73,26 @@ export class Touch {
       tap = drawn ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp };
       turn(e.clientX);
     };
-    const press = (e, down, move, up) => {
-      let finger = null;
+    const held = []; // for each of these buttons: lets go of it
+    /** many: each finger on it counts for itself. Otherwise the last one that came has it. */
+    const press = (e, down, move, up, many) => {
+      const fingers = new Set(), off = (ev) => {
+        if (!fingers.delete(ev.pointerId)) return;
+        if (!fingers.size) e.classList.remove('down');
+        up(ev);
+      };
+      held.push(() => [...fingers].forEach((pointerId) => off({ pointerId })));
       e.addEventListener('pointerdown', (ev) => {
         ev.preventDefault();
         hold(e, ev);
-        finger = ev.pointerId;
+        if (!many) fingers.clear();
+        fingers.add(ev.pointerId);
         e.classList.add('down');
         down(ev);
       });
       // on the page, not on the button: a finger that could not be held lets go somewhere else
-      if (move) addEventListener('pointermove', (ev) => ev.pointerId === finger && move(ev));
-      for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (ev) => {
-        if (ev.pointerId !== finger) return;
-        finger = null;
-        e.classList.remove('down');
-        up(ev);
-      });
+      if (move) addEventListener('pointermove', (ev) => fingers.has(ev.pointerId) && move(ev));
+      for (const n of ['pointerup', 'pointercancel']) addEventListener(n, off);
       e.addEventListener('contextmenu', (ev) => ev.preventDefault());
     };
     const slide = (e) => {
@@ -107,16 +110,20 @@ export class Touch {
     // or an iPhone takes a thumb that comes in from the edge for a wish to leave the page
     wheel.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     // one thumb has both, and presses the one that it slides onto
-    const pedals = { gas: (this.right = box.querySelector('.gas')), brake: (this.pedal = box.querySelector('.brake')) }, under = {}; // under: which one each finger is on, by where it came down
+    const pedals = { gas: (this.right = box.querySelector('.gas')), brake: (this.pedal = box.querySelector('.brake')) }, feet = new Feet();
     const foot = () => {
-      for (const p in pedals) pedals[p].classList.toggle('down', !!(this[p] = +Object.values(under).includes(p)));
+      for (const p in pedals) pedals[p].classList.toggle('down', !!(this[p] = +feet.on(p)));
     };
-    for (const came in pedals) press(pedals[came], () => ((under[came] = came), foot()), (e) => {
-      const to = onto(e.clientX, e.clientY, { gas: pedals.gas.getBoundingClientRect(), brake: pedals.brake.getBoundingClientRect() }, under[came]);
-      if (to === under[came]) return;
+    for (const came in pedals) press(pedals[came], (e) => (feet.put(e.pointerId, came), foot()), (e) => {
+      const to = onto(e.clientX, e.clientY, { gas: pedals.gas.getBoundingClientRect(), brake: pedals.brake.getBoundingClientRect() }, feet.at(e.pointerId));
+      if (to === feet.at(e.pointerId)) return;
       if (to !== came) on.slid();
-      (under[came] = to), foot();
-    }, () => (delete under[came], foot()));
+      feet.put(e.pointerId, to), foot();
+    }, (e) => (feet.lift(e.pointerId), foot()), true);
+    // A phone does not always tell the page that a finger has gone, and the cab would drive on by itself. So once no finger is left on the glass, or nobody sees the page, nothing is held
+    const none = () => held.forEach((off) => off());
+    for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => e.touches.length || none(), { passive: true });
+    document.addEventListener('visibilitychange', () => document.hidden && none());
     const act = (n) => box.querySelector(`[data-do=${n}]`);
     press(act('horn'), () => on.horn(true), null, () => on.horn(false));
     press(act('map'), on.map, null, () => {}); // not on a click: with the other thumb on the wheel or the gas there is none

@@ -11,7 +11,7 @@ const WIDE = 6.4, NEAR = 1.2; // metres: the front, and from the place in fuel-m
 const DEEP = 0.95, HIGH = 0.66; // metres: how far the roof over it comes out, and how thick that is
 
 /** Those whose wall may be in the piece of the map that starts at ox, oz: [x, z from there] of the middle of each. A house belongs to one piece as a whole and may reach into the next. */
-export const garagesIn = (ox, oz, size) => (GROUND.fuel || []).filter((row) => row[5]).flatMap((row) => { const s = plan(row), [x, z] = s.at(0, s.back); return x > ox - 60 && x < ox + size + 60 && z > oz - 60 && z < oz + size + 60 ? [[x - ox, z - oz]] : []; });
+export const garagesIn = (ox, oz, size) => (GROUND.fuel || []).filter((row) => row[5] === 1).flatMap((row) => { const s = plan(row), [x, z] = s.at(0, s.back); return x > ox - 60 && x < ox + size + 60 && z > oz - 60 && z < oz + size + 60 ? [[x - ox, z - oz]] : []; });
 let here = [], of = ''; // those of one piece, asked for once per wall of it
 /** Whether one of them hangs on the wall from a to b: that house has no arcade then, there would be only air behind the pumps. */
 export function garaged(a, b, ox, oz, size) {

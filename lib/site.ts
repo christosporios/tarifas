@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
+import { FIRST, type SIGNS, real } from '../src/cities/signs.js';
 
 /** Where the game lives. On our own server SITE_URL says so; on Vercel it is the project's domain. */
 export const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:5180');
 export const NAME = 'Ταρίφας';
 export const MAIL = 'hello@tarifas.cab';
-/** What the game is, in one city: its name as one says it, «στην …». */
-export const about = (city: string) => `Οδηγείτε ταξί στην αληθινή ${city}, χωρίς GPS. Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Τα άλλα ταξί τα οδηγούν παίκτες.`;
-export const ABOUT = about('Αθήνα');
+/** What the game is, in one city. */
+export const about = (city: keyof typeof SIGNS) => `Οδηγείτε ταξί ${real(city)}, χωρίς GPS. Ο πελάτης λέει πού πάει, τον δρόμο τον βρίσκετε εσείς. Τα άλλα ταξί τα οδηγούν παίκτες.`;
+export const ABOUT = about(FIRST);
 
 /** ?2: X and the others keep a picture by its address. A new picture gets the next number. */
 const PICTURE = { url: '/icons/share.jpg?2', width: 1200, height: 630, alt: 'Μέσα από ένα ταξί στην οδό Αθηνάς, με την Ακρόπολη στο βάθος' };

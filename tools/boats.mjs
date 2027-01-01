@@ -50,9 +50,9 @@ function kindOf(long, dice) {
   return dice < 0.56 ? SAIL : MOTOR;
 }
 
-/** coast: from `sea` in coast.mjs, water: from `water` there, ships: outlines of what lies there already, rich, port and seen: see `boats` in cities/athens.mjs. Gives [x, z in decimetres, where the bow points in thousandths, kind, length in decimetres] for each. */
-export function boats(coast, water, ships, { rich: RICH = [], port: PORT = [0, 0, 0], seen = [] } = {}) {
-  const { wet, take } = waters({ piers: [...coast.piers, ...ships.map((pts) => ({ pts, area: true }))] }, water), out = [], { piers, marinas } = coast;
+/** coast: from `sea` in coast.mjs, water: from `water` there, ships: outlines of what lies there already, rich and port: see `boats` in cities/athens.mjs; moor: outlines of harbours that the map does not have as such; small: x, z, how far around, where in a harbour the boats are those of fishermen; seen: see `boats` in cities/athens.mjs. Gives [x, z in decimetres, where the bow points in thousandths, kind, length in decimetres] for each. */
+export function boats(coast, water, ships, { rich: RICH = [], port: PORT = [0, 0, 0], moor = [], small = [], seen = [] } = {}) {
+  const { wet, take } = waters({ piers: [...coast.piers, ...ships.map((pts) => ({ pts, area: true }))] }, water), out = [], { piers } = coast, marinas = [...coast.marinas, ...moor];
   const sides = [coast.ring.slice(0, -3), ...[...coast.islands, ...piers.filter((p) => p.area).map((p) => p.pts)].map((r) => [...r, r[0]]), ...piers.filter((p) => !p.area).map((p) => p.pts)];
   const posts = piers.flatMap((p) => p.pts), moors = (p) => !near(PORT, p) && (marinas.some((r) => within(r, p)) || posts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 45));
   // no boat lies where the waves of the open sea come in
@@ -73,7 +73,7 @@ export function boats(coast, water, ships, { rich: RICH = [], port: PORT = [0, 0
       for (const side of [1, -1]) {
         const o = [-d[1] * side, d[0] * side], at = (u, v) => [a[0] + d[0] * u + o[0] * v, a[1] + d[1] * u + o[1] * v], middle = at(L / 2, 5);
         if (!wet(...middle) || !moors(middle) || !calm(middle)) continue;
-        const start = [0.2, 1.6].find((v) => wet(...at(L / 2, v))) ?? 2.4, rich = RICH.find((r) => near(r, middle)), fishing = !rich && !marinas.some((r) => within(r, middle));
+        const start = [0.2, 1.6].find((v) => wet(...at(L / 2, v))) ?? 2.4, rich = RICH.find((r) => near(r, middle)), fishing = !rich && (small.some((s) => near(s, middle)) || !marinas.some((r) => within(r, middle)));
         const usual = G.rnd(Math.round(a[0]), Math.round(a[1]), n + side);
         for (let u = 1.2; u < L - 1.2; ) {
           const dice = (k) => G.rnd(Math.round(at(u, 0)[0] * 10), Math.round(at(u, 0)[1] * 10), k);

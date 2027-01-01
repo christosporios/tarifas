@@ -7,7 +7,7 @@ import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none' });
 const { db, rows } = await import('./db'), { gets, grant, revoke, soon } = await import('./pay'), { held } = await import('./hours'), { DEAL, DEAR, DRIVEN, PLAIN, START, priced, reduced, since, wanted } = await import('./passes'), { kind } = await import('./sold');
-const { PAYING, closed, limited } = await import('./guard'), { lasts } = await import('../src/game/lasts.js');
+const { PAYING, closed, limited } = await import('./guard'), { answers, lasts } = await import('../src/game/lasts.js');
 
 before(async () => {
   await fresh();
@@ -49,14 +49,22 @@ test('a page gets what it showed, and nothing that is not for sale', () => {
   // while the short one was hours long, and before one could choose
   for (const [what, cents, hours] of [[{ hours: 4 }, 120, 4], [{ hours: 48 }, 270, 48], [{ hours: 4, cents: 120 }, 120, 4], [{ hours: 4, cents: 180 }, 180, 4], [{ hours: 48, cents: 350 }, 350, 48], [{ hours: 4, cents: 190 }, 190, 4], [{ hours: 48, cents: 320 }, 320, 48], [{ hours: 8 }, 120, 8], [{}, 270, 48]] as const) assert.deepEqual([gets(what, then), gets(what, later)], [[hours, cents], null]);
 });
-test('all are good for as many answers, and one that is bought on top goes on at once', async () => {
+test('a month is good for more answers than a week, and one that is bought on top goes on at once', async () => {
   for (const [more, cents] of [[{ hours: '168' }, PLAIN[0].cents], [{ hours: '720' }, PLAIN[1].cents], [{ hours: '720', pass: 'excellence' }, DEAR.cents]] as const) {
     const A = player();
-    await say(await buy(A, more, cents), PAYING - 1);
+    await say(await buy(A, more, cents), answers(+more.hours) - 1);
     assert.deepEqual([await next(A), await next(A), await closed(await held(A))], [null, 'you', 'you']);
     await buy(A, { hours: '168' }, 290);
     assert.deepEqual([await closed(await held(A)), await next(A)], [null, null]);
   }
+  assert.deepEqual([PAYING, answers(168), answers(720), answers(DEAR.hours)], [3000, 3000, 5000, 5000]);
+  // what they say into the microphone and what is read out grow with it, and a pass that was given does not
+  const A = player(), from = new Headers({ 'x-forwarded-for': '1.2.3.4' }), at = async (kind: 'ear' | 'speak' | 'judge', hours: number, free: boolean, n: number) => {
+    const id = `${kind}-${hours}-${free}`, day = new Date().toISOString().slice(0, 10), pot = { id, day, free, hours, ...(free && { once: true as const }) };
+    await (await db()).execute(sql`insert into usage (day, key, n) values (${day}::date, ${`${free ? 'friend' : 'paid'}:${id}:${kind}`}, ${n})`);
+    return limited(kind, A, from, { paid: { id, code: null, until: Date.now() + 1e6, free, at: Date.now(), pots: [pot] } });
+  };
+  assert.deepEqual([await at('ear', 168, false, 5000), await at('ear', 720, false, 5000), await at('speak', 720, false, 4999), await at('judge', 720, false, 3333), await at('ear', 720, true, 2500)], ['you', null, null, 'you', 'you']);
 });
 test('whoever has driven for two hours gets the month for less, once', async () => {
   const { beat, start } = await import('./play'), A = player(), d = await db(), later = Date.parse('2026-12-31T12:00:00+02:00');

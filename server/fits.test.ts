@@ -15,6 +15,8 @@ function open() {
     /** Everything they were told of others since the last time we asked. */
     told(id: string) { const all = (got[id] || []).filter((m) => m.t === 'fits'); got[id] = []; return all as Extract<ToPlayer, { t: 'fits' }>[]; },
     join: (id: string, garage = true, fine = 0) => c.now.join(id, undefined, fine ? { until: t + 9e6, which: id, fine: t + fine, at: t } : null, true, false, true, false, garage),
+    /** One whose page also knows of dents. */
+    dented(id: string) { c.now.join(id, undefined, null, true, false, true, false, true, false, true), c.now.take(id); return c.now.people.get(id)!.licence; },
     drive(id: string, garage = true, fine = 0) { c.join(id, garage, fine), c.now.take(id); return c.now.people.get(id)!.licence; },
     move() { const was = json(c.now.save()); (c.now = make()), c.now.load(was), (got = {}); },
   };
@@ -95,4 +97,39 @@ test('the page puts it on the cabs that are there and on those that come later',
   assert.deepEqual(seen(), [heard(GOLD), heard(PRIUS), undefined]);
   o.dress({ of: [[1]], all: undefined }), assert.deepEqual(seen(), [undefined, heard(PRIUS), undefined]);
   o.dress({ of: [], all: true }), assert.deepEqual(seen(), [undefined, undefined, undefined]);
+});
+test('what crashes leave on a cab is told to pages that can draw it, also on one that nobody has chosen, and until it is gone', () => {
+  const c = open(), a = c.drive('a'), marks = (id: string) => c.told(id).map((m) => m.dents);
+  c.dented('b'), c.drive('old'), c.wait(1), assert.deepEqual([marks('b'), marks('old')], [[undefined], [undefined]]);
+  c.now.fit('a', null, 7), c.wait(5);
+  assert.deepEqual([c.told('b'), c.told('old')], [[{ t: 'fits', of: [], dents: [[a, 7]] }], []]);
+  c.dented('late'), c.wait(1), assert.deepEqual(marks('late'), [[[a, 7]]]);
+  c.now.fit('a', PRIUS, 8), c.wait(T.fits / 1000 + 1);
+  assert.deepEqual([marks('b').filter(Boolean), of(c.told('old'))], [[[[a, 8]]], [[a, ...PRIUS]]]);
+  for (const bad of [81, -1, 1.5, '7', {}]) c.now.fit('a', PRIUS, bad), c.wait(1), assert.equal(c.now.people.get('a')!.hurt, 0);
+  assert.deepEqual(marks('b'), [[[a, 0]]]);
+});
+test('the page draws them, and takes them off again', () => {
+  const o = new Others({ frame: 0, now: 0 }, {}), seen = () => [...o.all.values()].map((x: any) => [!!x.fit, x.dents]);
+  o.dress({ of: [], all: true, dents: [[1, 7], [2, 99]] } as any), o.hear({ now: 0, cabs: [1, 2].map((l) => [l, 0, 0, 0, 0, 0, 0]), near: true });
+  assert.deepEqual(seen(), [[false, 7], [false, undefined]]);
+  o.dress({ of: [], dents: [[1, 0]] } as any), assert.deepEqual(seen(), [[false, undefined], [false, undefined]]);
+});
+
+test('of a cab that is somebody\'s own the others hear its plate and its text, by the number on the roof, and an old page nothing', () => {
+  let t = 1e6, got: Record<string, ToPlayer[]> = {};
+  const city = new City({ now: () => t, send: (id, m) => void (got[id] ??= []).push(m), close() {}, chance: () => 0, seal: () => '', open: () => null }, { licences: 9, radio: 0, moderate: false, quiet: {} });
+  const wait = (secs: number) => { for (let i = 0; i < secs; i++) (t += 1000), city.tick(); }, told = (id: string) => { const all = (got[id] || []).filter((m) => m.t === 'deeds'); got[id] = []; return all; };
+  const drive = (id: string, new_ = true) => (city.join(id, undefined, null, true, false, true, false, true, false, false, new_), city.take(id), city.people.get(id)!.licence);
+  wait(T.grace / 1000);
+  const a = drive('a');
+  drive('b'), drive('old', false), wait(2);
+  assert.deepEqual(told('b'), [{ t: 'deeds', of: [], all: true }]);
+  city.deeds(new Map([['a', { plate: 'TAE-1358', text: 'Μαρία' }]])), wait(3);
+  assert.deepEqual([told('b'), told('old')], [[{ t: 'deeds', of: [[a, 'TAE-1358', 'Μαρία']] }], []]);
+  city.deeds(new Map([['a', { plate: 'TAE-1358', text: 'Μαρία' }]])), wait(3), assert.deepEqual(told('b'), []);
+  city.deeds(new Map([['a', { plate: 'TAE-1358', text: '' }]])), wait(3), assert.deepEqual(told('b'), [{ t: 'deeds', of: [[a, 'TAE-1358', '']] }]);
+  drive('c'), wait(3), assert.deepEqual(told('c'), [{ t: 'deeds', of: [[a, 'TAE-1358', '']], all: true }]);
+  told('b'), city.leave('a'), wait(3);
+  assert.deepEqual(told('b'), [{ t: 'deeds', of: [[a]] }], 'whoever gets that number next has an ordinary cab');
 });

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const { Garages, UNCLEAR } = await import('./garages.js'), { plan } = await import('./stations.js');
 const { Answers, agrees, means } = await import('./answers.js'), { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { ANSWERS } = await import('./workshop.js'), CHESTNUT = (await import('./chestnuts.js')).ANSWERS;
 
 /** A cab, with a passenger or without, and a driver with a pass. */
@@ -109,4 +110,15 @@ test('to a seller one says it in other words as well, which to a passenger are n
   for (const t of ['Τίποτα, φίλε.', 'Δεν παίρνω τίποτα', 'Φύγε από δω', 'Πάρε δρόμο', 'Άσε με', 'Ακριβό είναι']) assert.equal(agrees(t, take), false, t);
   for (const t of ['Πόσο το δίνεις;', 'Ένα λεπτό', 'Τι μυρίζει', 'Καλημέρα', 'Πάμε από Συγγρού.']) assert.equal(agrees(t, take), undefined, t);
   assert.equal(agrees('Φύγαμε!'), true);
+});
+test('whoever says something else to a garage hears what it asks, and can still say yes', async () => {
+  const c = cab(), { f } = c, row = [100, 50, 0, 10, 4, 1], s = plan(row), [x, z] = s.at(0, -s.kerb - 1.4);
+  let went = 0;
+  Object.assign(f.g, { fares: f, car: { x, z, h: s.a, v: 0 } }), Object.assign(f, { hail: [], stuck: () => false });
+  const all = new Garages(f.g, [row], () => went++), go = () => { for (let i = 0; i < 10; i++) all.update(0.1, true); };
+  go();
+  for (const text of ['Καλησπέρα, πού πάμε;', 'Τι λέτε τώρα']) f.talk.press(), await f.talk.turn(text, 0, []);
+  assert.deepEqual([c.said, f.talk.state, went], [['toast: ' + UNCLEAR, 'toast: ' + UNCLEAR], 'idle', 0]);
+  f.talk.press(), await f.talk.turn('Ναι', 0, []);
+  assert.equal(went, 1);
 });

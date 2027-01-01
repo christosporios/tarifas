@@ -8,7 +8,7 @@ import { drove, html, isFor, liked, shown, when } from '@/lib/updates';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Like } from './like';
 
-export const metadata: Metadata = shared('Ταρίφας: τα νέα του παιχνιδιού', 'Τι άλλαξε στο Ταρίφας, το παιχνίδι με ταξί στην αληθινή Αθήνα και στη Θεσσαλονίκη: νέες περιοχές, διορθώσεις και ό,τι άλλο βγήκε στον δρόμο.', '/nea');
+export const metadata: Metadata = shared('Ταρίφας: τα νέα του παιχνιδιού', 'Τι άλλαξε στο Ταρίφας, το παιχνίδι με ταξί στην αληθινή Ελλάδα: νέες περιοχές, διορθώσεις και ό,τι άλλο βγήκε στον δρόμο.', '/nea');
 
 /** With what is for one city only, if it is for whoever looks at the page. asked: the city that the game says (pageOf in src/game/updates.js), for somebody may still be waiting to drive there. */
 async function theirs(asked: unknown) {

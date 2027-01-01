@@ -2,6 +2,7 @@
 // The buildings themselves are in tools/cities/thessaloniki-landmarks.mjs, `hebrard`.
 import { CHUNK } from '../../../tools/grid.mjs';
 import CITY from './city.js';
+import * as square from './square.js';
 
 /** The fronts with arcades, house by house: the same corners as there. */
 const ACROSS = [0.82, 0.57]; // towards the east side of the street, across it
@@ -36,6 +37,7 @@ const KEEPERS = [
 ];
 function tend(c) {
   const here = KEEPERS.filter(([x, z, name]) => x >= c.ox && x < c.ox + CHUNK && z >= c.oz && z < c.oz + CHUNK && !c.shops.some((s) => s[4] === name && Math.hypot(c.ox + s[0] / 50 - x, c.oz + s[1] / 50 - z) < 20));
+  square.tend(c, PIECES);
   if (here.length) c.shops = [...c.shops, ...here.map(([x, z, name, kind]) => [(x - c.ox) * 50, (z - c.oz) * 50, 0, 180, name, kind])];
 }
 
@@ -48,20 +50,24 @@ export const LAMPS = arcades.flatMap(({ line }) => line.slice(1).flatMap(([bx, b
   return Array.from({ length: n }, (_, i) => { const u = (l * (i + 0.5)) / n; return [ax + r[0] * u + r[1] * OUT, az + r[1] * u - r[0] * OUT, r]; });
 })).filter(([x, z]) => Math.hypot(x - 81.5, z + 39.1) > 2); // there a lane crosses
 
-/** The planted beds of the square, each within a low wall of stone on which people sit (OpenStreetMap: grass with barrier=wall). */
-const BEDS = [
+/** The planted beds of the square, each within a kerb of stone (OpenStreetMap: grass with barrier=wall). */
+const PLANTED = [
   [[-11.6, 0.8], [-7.4, -5], [2.7, 2.4], [-1.6, 8.2]], [[-4.6, -9.4], [-0.5, -15.4], [1.5, -14], [-2.6, -8]], [[15.8, -40.2], [11.1, -33.6], [14.5, -31.3], [19.1, -37.8]], [[-32.8, 40], [-31.2, 37.9], [-21.8, 37], [-13, 43.7], [-18.5, 50.9]],
   [[9.5, 72.3], [8.9, 60.3], [0.1, 53.6], [-5.5, 60.8]], [[11.4, 59.8], [11.2, 71.1], [35.1, 39.2], [29.7, 35.2]], [[-29.4, 35.3], [-10.2, 8.9], [-4.4, 13.1], [-19.2, 33.5]], [[1.1, -5.4], [23, -34.5], [37, -24], [32.6, -18.1], [24.2, -24.4], [6.8, -1.2]],
   [[44, 27.1], [65.8, -2], [51.7, -12.5], [47.3, -6.6], [55.8, -0.3], [38.4, 22.9]], [[-19.5, 11.4], [-15.4, 5.3], [-13.3, 6.7], [-17.4, 12.8]], [[-33.5, 28.2], [-38.2, 34.8], [-34.9, 37.1], [-30.2, 30.6]], [[32, 32.4], [36.3, 26.6], [46.3, 34], [42.1, 39.8]],
   [[69.4, -0.3], [64.7, 6.2], [68.1, 8.6], [72.8, 2]], [[49, 30.5], [53.1, 24.4], [55.1, 25.8], [51, 31.8]], [[34.1, 51.2], [38.2, 45.2], [40.3, 46.5], [36.2, 52.6]], [[20.3, 67.2], [15.6, 73.8], [18.9, 76.1], [23.6, 69.6]],
-].map((p) => (p.reduce((sum, [x, z], k) => { const [a, b] = p[(k + 1) % p.length]; return sum + x * b - a * z; }, 0) > 0 ? p : [...p].reverse())); // all the same way round: the outside is to the left
-const SEAT = 0.42, THICK = 0.36, STONE = 0xd8d0bd, HEDGE = 0x3f6b34, FLOWERS = [0xc23b4a, 0xe8e2ef, 0xd9a13a]; // metres: as high as a chair
+];
+/** The same in convex pieces: two of them go round a corner. */
+const CORNERS = { 7: [[0, 1, 4, 5], [1, 2, 3, 4]], 8: [[0, 5, 4, 1], [1, 4, 3, 2]] };
+const PIECES = PLANTED.flatMap((p, k) => (CORNERS[k] || [p.map((_, i) => i)]).map((of) => of.flatMap((i) => p[i])));
+const BEDS = PLANTED.map((p) => (p.reduce((sum, [x, z], k) => { const [a, b] = p[(k + 1) % p.length]; return sum + x * b - a * z; }, 0) > 0 ? p : [...p].reverse())); // all the same way round: the outside is to the left
+const SEAT = 0.2, THICK = 0.3, CLIPPED = 0.66, BEFORE_CAFES = [1, 2, 9, 10, 12, 13, 14, 15], IN_FLOWER = [3, 4], STONE = 0xd8d0bd, HEDGE = 0x3f6b34, FLOWERS = 0xd9a13a; // metres
 /** Their sides: [ax, az, bx, bz]. */
 const SIDES = BEDS.flatMap((p, bed) => p.map(([ax, az], k) => [ax, az, ...p[(k + 1) % p.length], bed]));
 const inPiece = (x, z, i, j) => Math.floor((x - CITY.x0) / CHUNK) === i && Math.floor((z - CITY.z0) / CHUNK) === j;
 const walls = (i, j) => SIDES.filter(([ax, az, bx, bz]) => inPiece((ax + bx) / 2, (az + bz) / 2, i, j)).map((s) => s.slice(0, 4));
 
-/** One side of a bed: the wall, and a clipped hedge behind it with flowers in it. */
+/** One side of a bed: the kerb, behind it a clipped hedge where people sit at tables, and flowers towards the sea. */
 function bed(P, [ax, az, bx, bz, which], ox, oz, H, fine) {
   const l = Math.hypot(bx - ax, bz - az), r = [(bx - ax) / l, (bz - az) / l], n = [r[1], -r[0]], N = Math.max(1, Math.round(l / (fine ? 5 : 9))), ground = (x, z) => H(x, z) + KERB;
   for (let k = 0; k < N; k++) {
@@ -73,8 +79,8 @@ function bed(P, [ax, az, bx, bz, which], ox, oz, H, fine) {
       if (fine) P.quad(q(a, o1, v0), q(b, o1, v0), q(b, o1, v1), q(a, o1, v1), [-n[0], 0, -n[1]], layer, col, l / N / 1.4, (v1 - v0) / 1.4);
     };
     slab(0, -THICK, -0.3, SEAT - 0.07, STONE), slab(0.04, -THICK - 0.04, SEAT - 0.07, SEAT, 0xe8e2d3, PLAIN, 0.04);
-    slab(-THICK - 0.1, -THICK - 0.62, 0, SEAT + 0.24, HEDGE, PLANT);
-    if (fine) slab(-THICK - 0.68, -THICK - 1.1, 0, SEAT - 0.08, FLOWERS[which % FLOWERS.length], PLANT);
+    if (BEFORE_CAFES.includes(which)) slab(-THICK - 0.1, -THICK - 0.62, 0, CLIPPED, HEDGE, PLANT);
+    if (fine && IN_FLOWER.includes(which)) slab(-THICK - 0.5, -THICK - 1.1, 0, 0.3, FLOWERS, PLANT);
   }
 }
 
@@ -88,6 +94,13 @@ function build(P, i, j, H, fine) {
     for (const e of [-0.56, 0.56]) box(e, 3.75, 0.07, 0.07, 0.08), globe(P, x - ox + r[0] * e, y + 4.03, z - oz + r[1] * e, 0.21, fine ? 8 : 5);
     glows.push(x - ox, y + 3.6, z - oz, ...LIGHT), spots.push(x, z, 0.4);
   }
+  for (const [x, z] of square.MASTS) {
+    if (x < ox || x >= ox + CHUNK || z < oz || z >= oz + CHUNK) continue;
+    const y = H(x, z) + KERB, [r0, r1] = square.SQUARE.r, r = [r0, r1], n = [-r1, r0], at = [x - ox, y, z - oz];
+    P.box([at[0], y - 0.2, at[2]], r, n, 0.09, 0.09, 10.2, PLAIN, 0x23402f), P.box([at[0], y + 9.9, at[2]], r, n, 0.75, 0.05, 0.08, PLAIN, 0x23402f);
+    for (const e of [-0.6, 0.6]) P.box([at[0] + r0 * e, y + 9.95, at[2] + r1 * e], r, n, 0.22, 0.16, 0.3, PLAIN, 0x3a3f40);
+    spots.push(x, z, 0.4);
+  }
   for (const s of SIDES) if (inPiece((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, i, j)) bed(P, s, ox, oz, H, fine);
   return { glows, spots };
 }
@@ -99,12 +112,12 @@ function globe(P, x, y, z, R, n) {
 }
 
 // ---------------------------------------------------------------- who is there
-/** Somebody who sits on the wall of a bed and looks outward: on which side, how far along it. */
-const sits = (side, t, thing) => { const [ax, az, bx, bz] = SIDES[side], l = Math.hypot(bx - ax, bz - az), n = [(bz - az) / l, -(bx - ax) / l]; return ['guest', ax + (bx - ax) * t - n[0] * 0.1, az + (bz - az) * t - n[1] * 0.1, Math.atan2(n[1], n[0]), thing, 'sit']; };
+/** Somebody who sits on a bench: on which, how far from its middle. */
+const sits = (bench, off, thing) => { const [x, z, h] = square.BENCHES[bench]; return ['guest', x - Math.sin(h) * off, z + Math.cos(h) * off, h, thing, 'sit']; };
 const STATUE = [32, 29]; // Αριστοτέλης: who has an exam touches his toe
 const stands = (dx, dz, thing) => ['guest', STATUE[0] + dx, STATUE[1] + dz, Math.atan2(-dz, -dx), thing, ...(thing ? ['hold'] : [])];
 export const crowd = {
-  list: [stands(-2.9, 1.1), stands(-4.6, 2.6, 'phone'), sits(0, 0.4), sits(0, 0.52), stands(-4.1, 3.6), sits(20, 0.2), sits(20, 0.27), sits(27, 0.35), sits(30, 0.6), sits(13, 0.5), sits(13, 0.62), sits(34, 0.3), sits(34, 0.4), sits(44, 0.5)],
+  list: [stands(-2.9, 1.1), stands(-4.6, 2.6, 'phone'), sits(5, -0.35), sits(5, 0.35), stands(-4.1, 3.6), sits(7, -0.4), sits(7, 0.3), sits(9, 0.1), sits(4, -0.2), sits(2, -0.35), sits(2, 0.4), sits(11, -0.4), sits(11, 0.35), sits(14, 0)],
   x: 20, from: [-20, 60], hours: [10, 2.5], many: [14, 5], steps: [],
 };
 

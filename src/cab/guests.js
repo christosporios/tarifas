@@ -38,6 +38,15 @@ export const LOOKS = {
     },
   },
   // The boy is forty-three. The feta is from this year.
+  // He has pressed the suit for this, and bought a new folder.
+  kyrios: {
+    look: { top: C(0x23283a), legs: C(0x20242f), hair: C(0xc9c6c0), skin: C(0xd2a183), size: 0.99, kind: [1.05, 0, 0, 0] },
+    who: {
+      shape: { woman: -0.95, oldMan: 0.75, aged: 0.6, fat: 0.25, round: 0.35, long: 0.1, hump: 0.2, noseLong: 0.3, noseBig: 0.35, noseWide: 0.3, cheekBones: 0.2, cheeks: 0.45, jaw: 0.1, chinWide: 0.3, eyesBig: 0.45, browsUp: 0.65, browsTilt: 0.4, mouthWide: 0.4, ears: 0.7, eyeBags: 0.6, eyeFold: 0.3, lips: -0.3 },
+      age: 0.95, woman: false, hair: 'crop', recede: 0.75, bald: 0.35, beard: 0, wear: 'jacket', scarf: null, under: C(0xf4f2ec), eyes: [0.07, 0.10, 0.13], glasses: 'round', makeup: 0, lipstick: null, brows: 0.9, seed: 52.3,
+      wears: ['tie'], cuffs: 0.020, holds: 'folder', smile: 0.25, wide: 0.25,
+    },
+  },
   pateras: {
     look: { top: C(0x5a4a38), legs: C(0x4a3d2f), hair: C(0xb9b5ae), skin: C(0xc8926d), size: 0.985, kind: [1.07, 0, 0, 0] },
     who: {
@@ -91,6 +100,24 @@ export const LOOKS = {
       mop: { n: 1150, long: 0.064, high: 0.030, wide: 0.0065, front: 420 }, thickBrows: true, wears: ['print'], smile: 0.12, wide: 0.15,
     },
   },
+  // His foot has already braked.
+  veteranos: {
+    look: { top: C(0x4a2a18), legs: C(0x3b3a3d), hair: C(0xb4b0aa), skin: C(0xc68e6a), size: 1.0, kind: [1.1, 0, 0, 0] },
+    who: {
+      shape: { woman: -1.0, oldMan: 0.75, aged: 0.6, heavy: 0.6, fat: 0.6, neckDouble: 0.5, round: 0.35, square: 0.25, hump: 0.35, noseWide: 0.35, noseLong: 0.35, noseBig: 0.6, cheeks: 0.5, cheekBones: 0.3, jaw: 0.2, chinWide: 0.2, eyesBig: 0.1, browsUp: 0.3, browsTilt: 0.25, mouthWide: 0.4, ears: 0.8, eyeBags: 0.8, eyeFold: 0.6, lips: -0.2 },
+      age: 0.85, woman: false, hair: 'under', recede: 0.4, bald: 0, beard: 0.12, wear: 'jacket', scarf: null, under: C(0xc9d3dc), eyes: [0.075, 0.045, 0.02], glasses: 'thin', frames: C(0x54565a), makeup: 0, lipstick: null, brows: 0.9, seed: 36.2,
+      tash: 'short', comb: { thick: 0.014, front: 0.006, wide: 0.0048, n: 270 }, cuffs: 0.012, holds: 'beads', knees: 0.72, wears: ['belt'], reaches: true, smile: 0.3,
+    },
+  },
+  // Twenty-two degrees at home this morning. He has dressed for that.
+  kyprios: {
+    look: { top: C(0x8fc1d9), legs: C(0xb9a88a), hair: C(0x1c1410), skin: C(0xb97f58), size: 1.02, kind: [1.08, 0, 0, 0] },
+    who: {
+      shape: { woman: -1.0, oldMan: 0.15, heavy: 0.5, fat: 0.45, neckDouble: 0.25, round: 0.5, square: 0.3, noseWide: 0.35, noseLong: 0.15, noseBig: 0.4, cheeks: 0.55, cheekBones: 0.3, jaw: 0.35, chinWide: 0.35, eyesBig: 0.3, browsOut: 0.3, browsUp: 0.45, browsTilt: 0.2, mouthWide: 0.8, ears: 0.4, eyeBags: 0.3, eyeFold: 0.1, lips: 0.1 },
+      age: 0.32, woman: false, hair: 'under', recede: 0.2, bald: 0, beard: 0.55, trim: 0.5, wear: 'shirt', scarf: null, under: C(0x8fc1d9), eyes: [0.05, 0.026, 0.012], glasses: 'sun', perched: 0.86, frames: C(0x15151a), lenses: C(0x1d2a36), makeup: 0, lipstick: null, brows: 1.05, seed: 44.6,
+      comb: { thick: 0.012, front: 0.008, wide: 0.0048, n: 270 }, holds: 'halloumi', smile: 0.5, wide: 0.3,
+    },
+  },
   // It is still early.
   dionysis: {
     look: { top: C(0x642c1f), legs: C(0x2d3648), hair: C(0x3b2b20), skin: C(0xd09a78), size: 1.01, kind: [1.05, 0, 0, 19] },
@@ -115,10 +142,13 @@ const GRIPS = {
   sheet: { arm: V(0.60, 0.77, 0.20), fingers: V(0.10, 0.42, 0.90), thumb: V(0.10, 0.90, -0.42), bend: [0.118, 0.016], up: V(0.02, 0.02, -0.030) },
   phone: { arm: V(0.60, 0.77, 0.20), fingers: V(0.10, 0.42, 0.90), thumb: V(0.10, 0.90, -0.42), bend: [0.118, 0.016], up: V(0.02, 0.02, 0) },
   lap: { arm: V(0.92, 0.16, 0.16), fingers: V(0.42, 0.30, 0.86), thumb: V(0.30, 0.84, -0.42), bend: [0.118, 0.016], up: V(0, 0, 0) },
+  beads: { arm: V(0.90, 0.32, 0.20), fingers: V(0.45, 0.10, 0.88), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0, 0.015, 0) },
   keys: { arm: V(0.40, 0.90, 0.16), fingers: V(0.40, 0.22, 0.89), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0.05, 0.10, -0.075) },
 };
+/** Where the left arm of somebody beside the driver goes when it is to be seen by who looks ahead: arm as above, up: how far the elbow comes along, for the upper arm swings forward too. shows: towards the road. braces: against the dashboard. */
+const REACH = { shows: { arm: V(0.92, 0.42, -0.12), up: V(0.29, 0.17, -0.03) }, braces: { arm: V(0.95, 0.27, -0.10), up: V(0.29, 0.17, -0.02) } };
 /** What else is held in one of these ways. */
-const LIKE = { mic: 'glass', cv: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
+const LIKE = { mic: 'glass', cv: 'sheet', folder: 'sheet', halloumi: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
 const turnOf = (q) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), s = Math.sin(a / 2) || 1, k = (q.w < 0 ? -1 : 1) * (a / s); return V(q.x * k, q.y * k, q.z * k); };
 
 /** Closes the hand and turns it, as it lies in the lap, so that it is right once the arm is up. first: the first point of the hands. Gives back how to build into it, and how the arm moves. */
@@ -144,6 +174,7 @@ export function grip(who, P, first, isLeft) {
   }
   stub.divideScalar(some || 1);
   const held = turnOf(up), G2 = { hand, close, R, b0, down: V(0, -1, 0).applyQuaternion(down), elbow: ELBOW, up: G.up, wrist: stub, held };
+  if (who.reaches) G2.reach = Object.fromEntries(Object.entries(REACH).map(([k, { arm, up }]) => [k, { turn: turnOf(new THREE.Quaternion().setFromUnitVectors(REST, arm.clone().normalize())), up }]));
   if (who.holds === 'glass') { // the straw reaches the mouth when the arm turns a little further
     const tip = V(...STRAW.at(-1)).applyMatrix4(glassIn(G2)).sub(ELBOW).applyQuaternion(up), way = new THREE.Quaternion().setFromUnitVectors(tip.clone().normalize(), LIPS.clone().sub(ELBOW).sub(G.up).normalize());
     G2.sip = turnOf(way.multiply(up));
@@ -207,12 +238,12 @@ export function strip(P, all, side) {
 }
 const CUFF = 9;
 const HAND_A = V().setFromMatrixColumn(HAND, 1).projectOnPlane(REST).normalize(), HAND_N = REST.clone().cross(HAND_A);
-/** skin: where in the picture of the face the hands have their colour from. */
+/** skin: where in the picture of the face the hands have their colour from. Whoever reaches forward is seen from beside, where the shirt would come through the jacket: there only its end is a shirt. */
 export function cuff(out, who, { wrist }, skin) {
   const a = V(0, 1, 0).cross(REST).normalize(), b = REST.clone().cross(a), wide = who.fur ? 1.25 : who.wear === 'zip' ? 1.12 : 1, long = who.cuffs || 0, shirt = who.wear === 'vest' || long;
   out.grid(out.smooth([[-0.100, 0.041], [-0.064, 0.0405], [-0.061, 0.0385], [-0.035, 0.0355], [-0.010, 0.0330], [-0.006, 0.0317], [-0.008, 0.0295], [-0.020, 0.024]].map(([s, r], i) => Array.from({ length: 21 }, (_, k) => {
     const w = (k / 20) * Math.PI * 2;
-    return { p: wrist.clone().addScaledVector(REST, i > 2 ? s + long : s).addScaledVector(a, Math.cos(w) * r * wide).addScaledVector(b, Math.sin(w) * r * wide * 0.92).toArray(), part: [CUFF, i > 5 ? 0.3 : 1, shirt || (who.wear === 'zip' && i > 3) ? 1 : 0, 0.02 * k] };
+    return { p: wrist.clone().addScaledVector(REST, i > 2 ? s + long : s).addScaledVector(a, Math.cos(w) * r * wide).addScaledVector(b, Math.sin(w) * r * wide * 0.92).toArray(), part: [CUFF, i > 5 ? 0.3 : 1, (shirt && (i > 2 || !who.reaches)) || (who.wear === 'zip' && i > 3) ? 1 : 0, 0.02 * k] };
   }))), false, 0, 1);
   out.grid(out.smooth([[-0.06, 1], [-0.03, 1], [-0.008, 1.02], [0.008, 1], [0.019, 0.82], [0.026, 0.5], [0.028, 0.02]].map(([s, r]) => Array.from({ length: 15 }, (_, k) => { // the wrist, which bends further than the hand reaches
     const w = (k / 14) * Math.PI * 2;
@@ -249,6 +280,19 @@ const THINGS = {
     pipe(out, ring, [[0, -r, 0], [0, -r - 0.012, 0]], 0.006, C(0xf6f3f1), 8);
     G.light = ring.elements.slice(12, 15);
   },
+  /** Amber, and nobody has ever counted them. They hang in front of the fingers and swing out from there, or the driver beside would see them from their edge. */
+  beads(out, G) {
+    const at = inHand(G, [G.b0 + 0.016, 0.050, -0.020]), down = G.down, ahead = dirIn(G, [0, 0, -1]), side = ahead.addScaledVector(down, -ahead.dot(down)).normalize(), m = place(at, side, down.clone().negate());
+    const amber = C(0xb8620f), cord = C(0x3a1408), N = 17, loop = through([[0, 0.004], [0.022, -0.012], [0.031, -0.040], [0.025, -0.065], [0.016, -0.072], [0.007, -0.065], [0.001, -0.040], [0, -0.014], [0, 0.004]].map(([x, y]) => V(x, y, 0)));
+    pipe(out, m, Array.from({ length: 25 }, (_, i) => loop.getPointAt(i / 24).toArray()), 0.0008, cord, 5, 0.6);
+    for (let i = 0; i < N; i++) {
+      const u = (i + 1) / (N + 1), p = loop.getPointAt(u), t = loop.getTangentAt(u), on = m.clone().multiply(place(p, V(0, 0, 1), t));
+      lathe(out, on, [[-0.0040, 0.0004], [-0.0030, 0.0032], [0, 0.0045], [0.0030, 0.0032], [0.0040, 0.0004]].map(([h, r]) => [h, r, amber, 0.06]), 8);
+    }
+    const end = m.clone().multiply(new THREE.Matrix4().makeTranslation(0.016, 0, 0));
+    lathe(out, end, [[-0.080, 0.0008, amber, 0.06], [-0.078, 0.0042, amber, 0.06], [-0.073, 0.0036, amber, 0.06], [-0.072, 0.0006, amber, 0.06]], 8);
+    pipe(out, end, [[0, -0.079, 0], [0, -0.090, 0], [0, -0.100, 0]], (i) => [0.0012, 0.0030, 0.0040][i], cord, 7, 0.9);
+  },
   /** One for each flat, and two that nobody remembers. */
   keys(out, G, r) {
     const down = G.down, side = dirIn(G, [1, 0, 0]).addScaledVector(down, -dirIn(G, [1, 0, 0]).dot(down)).normalize(), front = down.clone().cross(side), at = inHand(G, [G.b0 + 0.016, 0.050, -0.017]);
@@ -271,12 +315,12 @@ const THINGS = {
 };
 export const hold = (out, who, G, r) => THINGS[who.holds](out, G, r);
 
-/** The moustache. It came into the cab before him. */
-function* tash(out, skin, r) {
-  const mid = skin(0, -0.048).near, LINE = [[-0.003, -0.0490], [0.012, -0.0525], [0.026, -0.0588], [0.041, -0.0612], [0.0545, -0.0568], [0.0650, -0.0455], [0.0700, -0.0325], [0.0680, -0.0205], [0.0615, -0.0150]];
-  const thick = (t) => 0.0142 * (0.80 + 0.20 * sm(0, 0.22, t)) * (1 - 0.965 * sm(0.36, 1, t) ** 0.85);
+/** The moustache. It came into the cab before him. short: it ends with the mouth, hangs instead of curling up, and stays under a nose that comes down as far as his. */
+function* tash(out, skin, r, short) {
+  const mid = skin(0, -0.048).near, LINE = short ? [[-0.003, -0.0580], [0.008, -0.0585], [0.017, -0.0600], [0.026, -0.0630], [0.033, -0.0670]] : [[-0.003, -0.0490], [0.012, -0.0525], [0.026, -0.0588], [0.041, -0.0612], [0.0545, -0.0568], [0.0650, -0.0455], [0.0700, -0.0325], [0.0680, -0.0205], [0.0615, -0.0150]];
+  const thick = (t) => (short ? 0.0088 : 0.0142) * (0.80 + 0.20 * sm(0, 0.22, t)) * (1 - 0.965 * sm(0.36, 1, t) ** 0.85);
   for (const s of [-1, 1]) {
-    const C = through(LINE.map(([z, y], i) => V(skin(s * Math.min(z, 0.050), Math.max(y, -0.0600), 0.016).x + 0.0042 + 0.0055 * sm(0.045, 0.066, z) - (i > 7 ? 0.003 : 0), y, s * z)));
+    const C = through(LINE.map(([z, y], i) => V(skin(s * Math.min(z, 0.050), short ? -0.0625 : Math.max(y, -0.0600), short ? 0.005 : 0.016).x + 0.0042 + 0.0055 * sm(0.045, 0.066, z) - (i > 7 ? 0.003 : 0), y, s * z)));
     const frame = (t) => { const u = Math.min(1, Math.max(0, t)), c = C.getPointAt(u), d = C.getTangentAt(u), o = V(1, 0, s * 0.4 * sm(0, 0.4, u)); o.addScaledVector(d, -o.dot(d)).normalize(); return [c, o, d.clone().cross(o).multiplyScalar(s)]; };
     out.grid(out.smooth(Array.from({ length: 22 }, (_, i) => { const t = i / 21, [c, o, u] = frame(t), k = thick(t) * 0.88; return Array.from({ length: 13 }, (_, j) => { const a = (j / 12) * Math.PI * 2; return { p: c.clone().addScaledVector(o, Math.cos(a) * k * 0.8).addScaledVector(u, Math.sin(a) * k).toArray(), part: [STRAND + 0.45, TASH + 0.4, 0.6 * Math.cos(a * 3), t * 0.4], along: 1, from: mid }; }); })), false);
     const N = few(125);
@@ -449,7 +493,7 @@ function crook(out) {
 }
 /** Everything that grows on them, or looks as if. front: the points of the face. skull, collar: nets on them. edge: how far above the hairline. */
 export function* grow(out, who, { P, N, front, cloth, thick, fit, left, r, skull, collar, edge, open, above, arm }) {
-  if (who.tash) { const skin = skinAt(P, front); yield* tash(out, skin, r); brows(out, skin, r); }
+  if (who.tash) { const skin = skinAt(P, front); yield* tash(out, skin, r, who.tash === 'short'); brows(out, skin, r); }
   if (who.thickBrows) thickBrows(out, skinAt(P, front), r);
   if (who.bristles) bristles(out, skinAt(P, front), r);
   yield;

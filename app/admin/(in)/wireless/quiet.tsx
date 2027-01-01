@@ -24,7 +24,7 @@ const List = ({ of }: { of: Off[] }) => (
 /** off: the last one first, as wireless() gives them. all: every one of them is there at once, for a page of their own. */
 export function Quiet({ off, all }: { off: Off[]; all?: boolean }) {
   const [q, seek] = useState(''), [more, show] = useState(!!all), said = q.trim().toLowerCase().replace(/^παίκτης\s+/, '');
-  const hits = said ? off.filter((o) => (/^\d{1,3}$/.test(said) && o.licence === +said) || o.player.startsWith(said)) : [], some = off.filter((o) => o.until < EVER), ever = off.filter((o) => o.until >= EVER), rest = some.length - SOME;
+  const hits = said ? off.filter((o) => (/^\d{1,4}$/.test(said) && o.licence === +said) || o.player.startsWith(said)) : [], some = off.filter((o) => o.until < EVER), ever = off.filter((o) => o.until >= EVER), rest = some.length - SOME;
   return (
     <>
       {off.length >= MANY && <div className="find"><input type="search" value={q} onChange={(e) => seek(e.target.value)} placeholder="Αριθμός ταξί ή κωδικός" aria-label="Βρείτε κάποιον που δεν μιλάει, με τον αριθμό του ταξί ή τον κωδικό του" autoComplete="off" /></div>}

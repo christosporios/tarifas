@@ -4,6 +4,7 @@
 //   node tools/camber.mjs [thessaloniki has CITY_ID=thessaloniki] [--dry: only says what it would do]     half a minute, on the map as it is. After tools/ground.mjs and gentle.mjs; then more, dividers, fuel, greens and pieces
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CITY } from '#here';
 import { PLACE } from './cities/index.mjs';
 import { famous } from './famous.mjs';
 import * as G from './geo.mjs';
@@ -11,6 +12,7 @@ import { cornersOf, gentle, readHeights, slope as steep, STEEPEST, under as halv
 import { inPublic, says, whole } from './whole.mjs';
 import { Nav } from '../src/game/nav.js';
 
+const BANK = 65; // metres from the edge of a river within which the ground stays as it is
 export const LEAN = [0.03, 0.045]; // how much a main street and a small one may lean, which nobody notices
 const STEP = 8, LET = 0.001, HOLD = 0.25; // metres between two places looked at, how dear a metre is by which the ground moves, and a change of how steep the street climbs
 const WORTH = [1, 1, 1, 0.8, 0.45, 0.35]; // by the class of the street
@@ -104,6 +106,11 @@ export async function still({ sheet, was }) {
     const x = xOf(k), z = zOf(k), i = k % nx, j = Math.floor(k / nx);
     if (Number.isNaN(was[k])) round(x, z, 2 * C);
     if (i < 3 || j < 3 || i > nx - 4 || j > nz - 4 || SEA.reduce((n, r) => n + G.inRing(r, x, z), 0) % 2 || (SITE && inside([x, z], SITE))) fixed[k] = 1;
+  }
+  // the bed that tools/river.mjs dug, with its banks: else those are smoothed, and the bridges, whose decks are measured from the ground, sag with them
+  if (CITY.river) for (const ring of JSON.parse(fs.readFileSync(inPublic('map/river.json'), 'utf8'))) for (let k = 0; k < ring.length; k += 2) {
+    const [ax, az, bx, bz] = [ring[k], ring[k + 1], ring[(k + 2) % ring.length], ring[(k + 3) % ring.length]], n = Math.ceil(Math.hypot(bx - ax, bz - az) / C) || 1;
+    for (let q = 0; q < n; q++) round(ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n, BANK);
   }
   if (ROCKS) { for (const [x, z] of ROCKS.acropolis.ring) round(x, z, 60); round(-720, 420, 120), round(757, -707, 170), round(540, 780, 170); }
   return { fixed, round };

@@ -3,6 +3,7 @@
 
 export const SLOW = 1.6; // m/s: less than that is only leaning on something
 const EACH = 0.03, STEP = 0.05, MOST = 0.4; // of the tip: for every m/s, in what steps, and for one crash
+const KEEPS = 0.75; // how much of that the passenger really keeps: a quarter less since 1 Jan 2027 (Christos: crashes a bit cheaper). Only the money: their anger, and the stars for a crash with a colleague, go by the whole of it
 const BIG = 0.2; // from here on it is no longer a scratch: some 22 km/h
 const JUDGE = 0.4; // seconds: a scrape and the wall behind it are one crash, by the harder of the two
 export const SAME = 4; // and what follows so soon is still part of it
@@ -13,30 +14,12 @@ const ENDS = 1.5; // they leave
 const WARNS = 1.1, WARNED = 1.2; // they say so, and how angry they are from then on: one more hard crash is the end, a scratch is not
 const FORGETS = 0.45; // below this, the warning is forgotten
 
-export const EASILY = ['Σιγά σιγά, δεν βιάζομαι.', "Easy, I'm in no hurry."]; // not from whoever wanted to be there as fast as possible
-export const LIGHT = [
-  EASILY,
-  ['Κάτι ακουμπήσαμε.', 'We touched something.'],
-  ['Αυτό ήταν δικό μας ή δικό τους;', 'Was that ours or theirs?'],
-];
-/** To a hard one, next to OUCH in fares.js, which the game came with recordings of. */
-export const HEAVY = [
-  ['Παναγία Παρθένα!', 'Holy Virgin!'],
-  ['Ο Χριστός κι η μάνα του!', 'Christ and his mother!'],
-  ['Ο Χριστός κι η Παναγία!', 'Christ and the Virgin Mary!'],
-  ['Χριστέ μου!', 'Jesus!'],
-  ['Κύριε ελέησον!', 'Lord have mercy!'],
-  ['Ήμαρτον, Παναγία μου!', 'Forgive us, Holy Mother!'],
-  ['Ωχ, μανούλα μου!', 'Oh, mama!'],
-  ['Πάει, μας σκότωσε!', "That's it, we're dead!"],
-  ['Κι έλεγα να πάρω το μετρό...', 'And I nearly took the metro...'],
-  ['Νύχτα το πήρατε το δίπλωμα;', 'Did you win your licence in a raffle?'],
-];
-/** The same, only when it was another car and not a wall or a tree. */
-export const UNSEEN = [['Καλά, δεν τον είδατε;', "Didn't you see him?"]];
 export const LAST = [
   ['Άλλο ένα τέτοιο και κατεβαίνω.', "One more like that and I'm getting out."],
   ['Στο επόμενο κατεβαίνω. Σας το λέω από τώρα.', "At the next one I get out. I'm telling you now."],
+  ['Αν ξαναγίνει, κατεβαίνω και πάω με τα πόδια.', "If that happens again, I'm getting out and walking."],
+  ['Τελευταία φορά. Στην επόμενη ανοίγω την πόρτα και φεύγω.', 'Last time. At the next one I open the door and go.'],
+  ['Ακόμα ένα, και σας αφήνω.', 'One more, and I leave you.'],
 ];
 /** While the cab still moves. */
 export const STOP = ['Σταματήστε! Κατεβαίνω εδώ, όπου κι αν είμαστε.', "Stop! I'm getting out here, wherever this is."];
@@ -44,16 +27,19 @@ export const STOP = ['Σταματήστε! Κατεβαίνω εδώ, όπου 
 export const ENOUGH = [
   ['Φτάνει. Θα πάω με τα πόδια, και δεν πληρώνω τίποτα.', "Enough. I'll walk, and I'm not paying a thing."],
   ['Δεν σας χρωστάω τίποτα. Μάλλον εσείς μου χρωστάτε.', 'I owe you nothing. If anything, you owe me.'],
+  ['Να πληρώσω κι από πάνω; Καλή συνέχεια.', 'And you want money for this? Goodbye.'],
+  ['Εδώ κατεβαίνω. Τα λεφτά τα κρατάω για τον γιατρό.', "I'm getting out here. I'm keeping the money for the doctor."],
+  ['Ως εδώ. Με τα πόδια θα ζήσω περισσότερο, και δεν πληρώνω.', "That's it. I'll live longer on foot, and I'm not paying."],
 ];
 /** A good story, and hardly anything left of the tip. */
 export const KEPT = ['Για την ιστορία θα σας έδινα κάτι. Το κρατάω για τον ορθοπεδικό.', "I'd have given you something for the story. I'm keeping it for the orthopaedist."];
 
-/** What part of the tip a crash at so many m/s costs. */
+/** How bad a crash at so many m/s is, in tips. It costs KEEPS of that. */
 export const cost = (v) => Math.min(MOST, Math.max(1, Math.round((v * EACH) / STEP)) * STEP);
 
 /** One moment of a ride R. hits: what the cab has just run into, see drive.js. stays: they do not get out for it, on the very first ride or this close to the destination.
     A crash with another player costs nothing here until the city has said that it was our fault: then it comes once more, with `fault`, and is like any other. What follows from it is not to blame on whoever was hit.
-    Null, or what it cost now, how fast it was (v) and how long `ago`, and what they say to it: light, heavy, last (one more, and they leave), enough (they leave), or nothing. car: it was one on the road. R.hits counts the crashes, R.hurt is what they have cost of the tip. */
+    Null, or what it cost now, how fast it was (v) and how long `ago`, and what they say to it: light, heavy, last (one more, and they leave), enough (they leave), or nothing (cries.js has the words). kind: what it was, as in drive.js. R.hits counts the crashes, R.hurt is what they have cost of the tip. */
 export function feel(R, hits, dt, stays) {
   R.anger = Math.max(0, (R.anger || 0) - CALM * dt);
   if (R.anger < FORGETS) R.notice = false;
@@ -67,11 +53,11 @@ export function feel(R, hits, dt, stays) {
   if (more < STEP / 2) return null;
   if (!was) R.hits++, (R.ouch = R.t + SAME);
   R.dent = all;
-  R.hurt = (R.hurt || 0) + more;
+  R.hurt = (R.hurt || 0) + more * KEEPS;
   R.anger += more;
   let says = all < BIG ? 'light' : 'heavy';
   if (was && was < BIG === all < BIG) says = null;
   if (!stays && R.notice && R.anger >= ENDS) says = 'enough';
   else if (!stays && !R.notice && R.anger >= WARNS) (says = 'last'), (R.notice = true), (R.anger = WARNED);
-  return { cost: more, v, ago: R.t - at, says, ...(kind === 'car' && { car: true }) };
+  return { cost: more * KEEPS, v, ago: R.t - at, says, kind };
 }

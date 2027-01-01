@@ -11,25 +11,29 @@ import { LENS } from '../src/game/flow.js';
 import type { Nav } from '../src/game/nav.js';
 import type { Fault, Step } from './city';
 import { began, spent, took } from './parts';
-import { answers, type Asks, type Call, type Done, look, type Order, Quarter, type Saved, Sheet, strip, aims } from './quarter';
-import { type Car, closed, crossing, type Driver, type Ear, Numbers, standing, type Streets, Telling, there, thinner, touches } from './traffic';
+import { aims, answers, type Asks, type Call, type Done, type Order, Quarter, type Saved, strip } from './quarter';
+import { look, NUMBER, Sheet, wayOf } from './sheet';
+import type { Tell } from './teller';
+import { type Car, closed, crossing, type Driver, Numbers, standing, type Streets, there, thinner, touches } from './traffic';
 
 const ROOM = 0.82; // what FULL in server/traffic.ts means for a step from its beginning to when the next one can begin: 95 ms, a little less than a beat
+const TIDY = 600, WORTH = 60; // beats from one tidying of the cars to the next, a minute, and how many milliseconds a step has to cost for it: a player may see that pause as a small hitch, and while steps are short nobody gains by it
 const MOVE = 3, EVEN = 0.06; // metres that a border moves in one step, and how much of their work together may be the difference between two neighbours
-type Page = Ear & { here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
-type Seen = Car & { turn: number };
+type Page = { x: number; z: number; by: number; anew: boolean; here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
+/** by: the thread that tells it about the cars, or -1. anew: it knows nothing yet. */
+type Seen = Car & { turn: number; way: number };
 /** Somebody who looks after a quarter. busy: what share of the time they have worked since that was last asked. */
-export type Crew = { ask<W extends keyof Asks>(what: W, arg: Asks[W][0]): Promise<Asks[W][1]>; busy(): number; end(): void };
+export type Crew = { ask<W extends keyof Asks>(what: W, arg: Asks[W][0]): Promise<Asks[W][1]>; busy(): number; heap(): Promise<[used: number, held: number]>; end(): void };
 
 /** How many quarters this machine is good for: two processors are for the pages, the web and the database, and Athens, which has the most drivers, gets four of the others at most, or half of all where there are more than eight. Any further city gets one for every four. A city that has the machine to itself (CITY_ALONE, deploy/city.yaml) has no web and no database beside it, so it takes all but two, which are for its own pages: six of eight, where Athens thinned its traffic with four while most of the machine did nothing. With eight it ends: each has a map of its own in memory. CITY_QUARTERS says it for a trial, or to take it back on one machine: a line in /srv/env, from the next release on. */
 export const quarters = (processors = availableParallelism(), first = CITY.id === FIRST, alone = !!process.env.CITY_ALONE) =>
   +(process.env.CITY_QUARTERS || 0) || Math.max(1, alone ? Math.min(8, processors - 2) : first ? Math.min(8, processors - 2, Math.max(4, Math.floor(processors / 2))) : Math.min(4, Math.floor(processors / 4)));
 
 /** A thread for each. */
-export async function threads(many: number) {
+export async function threads(many: number, quick = false) {
   const memory = Array.from({ length: many }, () => new SharedArrayBuffer(Sheet.bytes));
   const crews = memory.map((_, at): Crew & { ready: Promise<unknown> } => {
-    const worker = new Worker(new URL('./quarter.thread.ts', import.meta.url), { workerData: { at, memory } }), waiting: { ok: (v: never) => void; no: (e: Error) => void }[] = [];
+    const worker = new Worker(new URL('./quarter.thread.ts', import.meta.url), { workerData: { at, memory, quick } }), waiting: { ok: (v: never) => void; no: (e: Error) => void }[] = [];
     let was = worker.performance.eventLoopUtilization(), ended = false;
     worker.on('message', ({ said, wrong }) => { const w = waiting.shift(); wrong ? w?.no(new Error(wrong)) : w?.ok(said as never); });
     worker.on('exit', (code) => { if (!ended) throw new Error(`quarter ${at} has ended: ${code}`); }); // the whole city starts anew then, as if it had been that one itself
@@ -38,6 +42,7 @@ export async function threads(many: number) {
       ready: answer(),
       ask(what, arg) { const said = answer<never>(); worker.postMessage([what, arg]); return said; },
       busy() { const is = worker.performance.eventLoopUtilization(), { utilization } = worker.performance.eventLoopUtilization(is, was); was = is; return utilization; },
+      heap: async () => { const h = await worker.getHeapStatistics(); return [h.used_heap_size, h.total_heap_size]; },
       end() { ended = true, void worker.terminate(); },
     };
   });
@@ -47,7 +52,7 @@ export async function threads(many: number) {
 /** All of them in this thread, one after the other: for the tests. nav: a map for each, or they would be late for the same trams. */
 export function together(navs: Nav[]) {
   const sheets = navs.map(() => new Sheet(new SharedArrayBuffer(Sheet.bytes))), aim = aims(navs[0]), all = navs.map((nav, at) => new Quarter(nav, at, sheets, aim));
-  return { all, sheets, crews: all.map((q): Crew => { const answer = answers(q); return { ask: async (what, arg) => structuredClone(answer(what, structuredClone(arg))), busy: () => 0, end() {} }; }) };
+  return { all, sheets, crews: all.map((q): Crew => { const answer = answers(q); return { ask: async (what, arg) => structuredClone(answer(what, structuredClone(arg))), busy: () => 0, heap: async () => [0, 0], end() {} }; }) };
 }
 
 export class Quarters {
@@ -56,10 +61,10 @@ export class Quarters {
   private cars: Car[] = [];
   private seen = new Map<number, Seen>(); // the same, by the number that they have among the quarters
   private ids = new Numbers();
-  private telling = new Telling();
+  private left: string[][]; // for each thread, the pages that it told and that are not there any more
+  private shown = { beat: 0, now: 0 }; // the step that the pages can be told about
   private last = 0;
   private beat = 0;
-  private shown = 0; // the beat of these cars: the next one may have begun when the pages hear of them
   private thin = 1;
   private late: Order['late'] = { clock: -1e9, late: [] };
   private come: object[][];
@@ -70,8 +75,8 @@ export class Quarters {
   private work: number[];
   private minute = { steps: 0, spent: 0, cars: 0, each: 0, own: 0, pace: 0, paces: 0 };
   private began = 0; // when the last step did, by this machine's clock
-  constructor(private nav: Nav, private crews: Crew[], private sheets: Sheet[], private say: (id: string, m: object) => void = () => {}) {
-    (this.come = crews.map(() => [])), (this.work = crews.map(() => 0));
+  constructor(readonly nav: Nav, private crews: Crew[], private sheets: Sheet[], private say: (id: string, m: object) => void = () => {}) {
+    (this.come = crews.map(() => [])), (this.work = crews.map(() => 0)), (this.left = crews.map(() => []));
   }
 
   /** One step of the whole traffic. False if the one before is not done yet: then there is none this time, and the next one is longer. */
@@ -82,12 +87,12 @@ export class Quarters {
     if (this.began && performance.now() - this.began < 1000) (this.minute.pace += performance.now() - this.began), this.minute.paces++; // longer than that, and nobody was driving
     this.began = performance.now(), began();
     const from = performance.now(), here = new Set(drivers.map((d) => d.id)), { pages, calls } = this;
-    for (const id of pages.keys()) if (!here.has(id)) pages.delete(id);
-    for (const { id, x, z, here } of drivers) Object.assign(pages.get(id) ?? pages.set(id, { told: null, turn: 0, walkers: [], walked: 0 } as unknown as Page).get(id)!, { x, z, here });
+    for (const [id, p] of pages) if (!here.has(id)) this.left[p.by]?.push(id), pages.delete(id);
+    for (const { id, x, z, here } of drivers) Object.assign(pages.get(id) ?? pages.set(id, { by: -1, anew: true, walkers: [], walked: 0 } as unknown as Page).get(id)!, { x, z, here });
     if (!this.cars.length && drivers.length) this.cut(drivers);
     this.nav.tell(now);
     this.beat++, (this.calls = []);
-    const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls };
+    const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls, tidy: this.beat % TIDY === 0 && this.cost > WORTH };
     const asked = this.crews.map((c, k) => c.ask('go', { ...order, come: this.come[k] })), before = performance.now() - from;
     spent('order', from);
     const done = await Promise.all(asked), then = performance.now();
@@ -110,15 +115,18 @@ export class Quarters {
   }
   /** Where they all are, from the sheets of the quarters. */
   private read() {
-    const { seen, beat, sheets, ids } = this, cars: Car[] = (this.cars = []);
+    const { seen, beat, sheets, ids } = this, cars: Car[] = (this.cars = []), fresh: [Car, Float64Array, number][] = [];
     for (const sheet of sheets) sheet.read(beat, (a, o) => {
       let c = seen.get(a[o]);
       if (!c) seen.set(a[o], (c = { id: undefined, n: a[o], beat: 0, x: 0, z: 0, h: 0, v: 0, kind: a[o + 5], look: 0, deck: 0, brake: 0, blink: 0, honk: 0, len: LENS[a[o + 5]], hw: 0, struck: 0, turn: 0 } as unknown as Seen));
-      (c.turn = beat), look(c, a, o), cars.push(c);
+      (c.turn = beat), (c.way = wayOf(a, o)), look(c, a, o), cars.push(c);
+      if (c.id === undefined) fresh.push([c, a, o]);
+      else a[o + NUMBER] = c.id;
     });
     for (const [n, c] of seen) if (c.turn !== beat) seen.delete(n);
     ids.give(cars);
-    this.shown = beat;
+    for (const [c, a, o] of fresh) a[o + NUMBER] = c.id;
+    this.shown = { beat, now: this.last };
   }
   /** Rather fewer cars than late ones, see `spare` in server/traffic.ts, and the borders a little towards whoever has more to do. */
   private balance(done: Done[], before: number, after: number) {
@@ -141,20 +149,32 @@ export class Quarters {
     this.borders = Array.from({ length: length - 1 }, (_, k) => zs[Math.floor(((k + 1) * zs.length) / length)] ?? 0);
   }
 
-  /** What this page has not heard yet, or null. */
-  frame(id: string): Uint8Array | null {
-    const p = this.pages.get(id), from = performance.now();
-    if (!p) return null;
-    const said = this.telling.frame(p, this.cars, this.shown, this.last);
-    this.told += performance.now() - from, spent('tell', from);
-    return said;
+  /** Has the threads work out what each of these pages has not heard yet, see server/teller.ts, and gives it to `say` as it comes from one after the other. What is asked for has to get to the page: the next word follows from it. */
+  async tell(ids: string[], say: (id: string, cars: Uint8Array) => void) {
+    const from = performance.now(), { pages, left } = this, orders = left.map((gone) => ({ ...this.shown, pages: [] as Tell['pages'], gone }));
+    const many = left.map(() => 0);
+    for (const { by } of pages.values()) if (by >= 0) many[by]++;
+    for (const id of ids) {
+      const p = pages.get(id);
+      if (!p) continue;
+      if (p.by < 0) many[(p.by = many.indexOf(Math.min(...many)))]++;
+      orders[p.by].pages.push([id, p.x, p.z, p.anew]), (p.anew = false);
+    }
+    this.left = left.map(() => []);
+    const asked = this.crews.map((c, k) => (orders[k].pages.length || orders[k].gone.length ? c.ask('tell', orders[k]) : null));
+    this.told += performance.now() - from, spent('asks', from);
+    await Promise.all(asked.map((a, k) => a?.then(({ bytes, ends }) => {
+      const from = performance.now();
+      ends.forEach((end, i) => say(orders[k].pages[i][0], bytes.subarray(ends[i - 1] ?? 0, end)));
+      this.told += performance.now() - from, spent('send', from);
+    })));
   }
   trams(now: number): [number, number, number, number][] | undefined {
     return this.nav.trams?.tell(now / 1000);
   }
   forget(id: string) {
     const p = this.pages.get(id);
-    if (p) p.told = null;
+    if (p) p.anew = true;
   }
   blame(a: Step[], b: Step[]): Fault {
     return blame(this.nav, a, b);
@@ -170,6 +190,11 @@ export class Quarters {
   }
   standing(x: number, z: number) {
     return standing(this.cars, x, z);
+  }
+  /** As in server/traffic.ts. */
+  *streetsOf(): Iterable<[Car, number]> {
+    if (!this.pages.size) return; // as in traffic.ts: nothing moves while nobody drives
+    for (const c of this.cars as Seen[]) if (c.way !== undefined) yield [c, c.way]; // of those that the city before left behind only once they have driven here
   }
   get state() {
     return { cars: this.cars.length, thin: this.thin };
@@ -193,6 +218,11 @@ export class Quarters {
     const { steps, spent, cars, each, own, pace, paces } = this.minute, busy = Math.max(...this.crews.map((c) => c.busy()));
     this.minute = { steps: 0, spent: 0, cars: 0, each: 0, own: 0, pace: 0, paces: 0 };
     return steps ? { cars: Math.round(cars / steps), step: spent / steps, busy, each: each / steps, own: own / steps, ...(paces && { pace: pace / paces }) } : {};
+  }
+
+  /** Bytes of each quarter's heap, in use and taken from the machine. None from one that does not answer in a second, as one that is ending. */
+  heaps(): Promise<[used: number, held: number][]> {
+    return Promise.all(this.crews.map((c) => Promise.race([c.heap(), new Promise<[number, number]>((ok) => setTimeout(ok, 1000, [0, 0]).unref())]).catch((): [number, number] => [0, 0])));
   }
 
   /** The same as from one `Streets`: whoever goes on from here may have as many quarters as they like. */
@@ -219,12 +249,12 @@ export class Quarters {
     await this.empty();
     this.nav.tell(was.last);
     this.cut(was.cars);
-    (this.last = was.last), (this.beat = this.shown = was.flow.beat), (this.thin = was.flow.thin), (this.telling = new Telling());
+    (this.last = was.last), (this.beat = was.flow.beat), (this.thin = was.flow.thin);
     if (was.trams) this.late = was.trams;
     for (const c of was.cars) this.seen.set(c.n, { ...c, turn: 0 });
     this.cars = [...this.seen.values()];
     (this.ids.next = was.next), this.ids.only(was.cars);
-    for (const p of was.pages) this.pages.set(p.id, { x: p.x, z: p.z, here: p.here, told: null, turn: 0, walkers: p.walkers ?? [], walked: p.walked ?? 0 });
+    for (const p of was.pages) this.pages.set(p.id, { x: p.x, z: p.z, here: p.here, by: -1, anew: true, walkers: p.walkers ?? [], walked: p.walked ?? 0 });
     const some = await Promise.all(this.crews.map((c) => c.ask('take', { was, borders: this.borders })));
     return some.reduce((a, b) => a + b, 0) >= was.cars.length / 2;
   }
@@ -237,35 +267,22 @@ export class Quarters {
 /**
  * What begins a step of the traffic at each beat. A step that was due while the one before was still at work begins as soon as
  * that one ends: left to the next beat, a step that took a little more than one beat cost two, and a city in its rush hour made
- * seven steps a second where it could make nine. And it begins before the pages are told of the one that has ended: the quarters
- * work meanwhile, and this thread has nothing else to do. The same goes for a step that will be due while the pages are told:
- * this thread hears no timer in that time. So Athens still took
- * 125 ms from one step to the next on 30 December 2026, with 73 for the step and 39 on this thread.
- * begin: what the timer calls at each beat, which is `every` milliseconds long.
+ * seven steps a second where it could make nine. The pages are told of the one that has ended before the next one begins: the
+ * threads do that, and one thing after the other, so the pages would hear of it a whole step later.
  */
-export function steps(tick: (now: number) => Promise<boolean> | void, then: () => void, clock: () => number = Date.now, every = 100) {
-  const half = every / 2;
-  let busy = false, due = false, next = -Infinity, long = 0; // next: when the step after this one is due. long: what telling the pages takes, as of late
-  const tell = () => {
-    const from = clock();
-    then();
-    long += (Math.min(half, Math.max(0, clock() - from)) - long) * 0.1;
-  };
-  const begin = (now: number, beat = now) => {
-    (due = false), (next = beat + every);
+export function steps(tick: (now: number) => Promise<boolean> | void, then: () => void, clock: () => number = Date.now) {
+  let busy = false, due = false;
+  const begin = (now: number) => {
+    due = false;
     const done = tick(now);
-    if (!done) return tell();
+    if (!done) return then();
     busy = true;
     void done.finally(() => (busy = false)).then((yes) => {
-      const at = clock();
-      if (due || at + long > next) begin(at, Math.max(at, Math.min(next, at + half))); // a little early, and the beats stay where they are
-      if (yes) tell();
+      if (yes) then();
+      if (due) begin(clock());
     });
   };
-  return (now: number) => {
-    if (now < next - half && now > next - every - half) return; // the step of this beat has begun already, a little early
-    busy ? (due = true) : begin(now);
-  };
+  return (now: number) => void (busy ? (due = true) : begin(now));
 }
 
 /** What happens every so many milliseconds. Unlike with setInterval, a beat that comes late because this thread was at work does not move those after it: Athens had nine in a second where ten were meant. Beats that are missed altogether do not come later. */

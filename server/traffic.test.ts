@@ -60,7 +60,7 @@ test('rather fewer cars than late ones', () => {
   assert.equal(work(10, 2000), 1);
   const count = (thin: number) => { const { s } = run([driver('a', 73, 40)], 5, (s) => (s.flow.thin = thin)); return s.flow.cars.length; };
   const all = (thin: number) => [1, 2, 3, 4, 5].reduce((n) => n + count(thin), 0); // one street alone has from 106 to 133 cars, by chance: too few for the line below 1 time in 36
-  assert.ok(all(0.4) < all(1) * 0.7);
+  assert.ok(all(0.4) < all(1) * 0.75); // over 40 runs each it is 0.68 to 0.70 of them, so that a bound of 0.7 failed or not by which numbers came up
 });
 test('with many drivers all over the city each of them hears of every car around them', () => {
   const all = [[73, 40], [130, 60], [-610, -984], [150, 2050], [-2000, -900], [900, -2500], [73, -1500]].map(([x, z], i) => driver('abcdefg'[i], x, z)), { s, pages, go } = run(all, 20), before = new Set((s.flow.cars as any[]).map((c) => c.id));
@@ -321,4 +321,18 @@ test('two drivers, one on a bridge and one under it: each of the cars around the
   assert.ok(apart(A, B) && A.deck > 4 && B.deck === 0, `${A.deck} and ${B.deck}`);
   assert.ok(seen > 1000 && high > 50, `${seen} ${high}`);
   assert.ok(onLevel(over.e, a.x, a.z, liftAt(over.e, over.s)));
+});
+
+test('two trams that wait for each other where the lines cross get on again, and so do those behind them', () => {
+  const T = (nav as any).trams, t0 = Date.UTC(2027, 0, 1) / 1000, flow = { cabs: [], cars: [], around: () => [] };
+  // one of line 6 comes down to the sea, and one of line 7 from the other side, each with its front in the way of the other
+  const u = (line: number, s: number) => T.lines[line].from + T.lines[line].run.when(s), places = [[2, 3478], [5, 10185]];
+  T.load(), (T.clock = t0);
+  for (const [line, s] of places) { const on = T.at(t0).filter((a: any) => a.line >> 2 === line >> 2 && a.u > u(line, s)).sort((a: any, b: any) => a.u - b.u)[0]; T.late.set(on.id, { u: u(line, s), rate: 0, held: t0, push: 0 }); }
+  const held = () => Math.max(0, ...[...T.late.values()].map((o: any) => (o.held ? T.clock - o.held : 0)));
+  let most = 0;
+  for (let k = 1; k <= 6000; k++) T.drive(t0 + k / 10, flow), (most = Math.max(most, held()));
+  T.load();
+  assert.ok(most > 15, `they were in each other's way for ${most} s`);
+  assert.ok(most < 90, `one of them has stood for ${most} s`);
 });

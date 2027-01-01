@@ -11,16 +11,18 @@ import { type Cab, FLAG, type ToPlayer } from '../server/city';
 import type { Spawn } from '../server/spawns';
 import { doorOf } from '../src/cities/signs.js';
 import { Nav } from '../src/game/nav.js';
-import { CARS, unpack } from '../src/game/wire.js';
+import { CARS, PLACES, unpack, unpackCabs } from '../src/game/wire.js';
 
 const { values: o } = parseArgs({ options: {
   n: { type: 'string', default: '20' }, url: { type: 'string', default: `ws://localhost:${doorOf(CITY.id).port}${doorOf(CITY.id).path}` },
   shift: { type: 'string', default: '15' }, // minutes: half of the shifts are longer
   secs: { type: 'string', default: '0' }, // then stop. 0: never
   town: { type: 'string', default: 'centre' }, // where they drive. centre: all within CENTRE metres, the worst that can happen to a city. real: about as people do, most of them in the middle and some far out
+  words: { type: 'boolean', default: false }, // like a page from before 30 Dec 2026, or an app, that hears in words where the cabs are
   look: { type: 'string', default: '10' }, // every so many of them reads all that it hears, and tells what does not fit together. The others only count it: a thousand of them would need more processors than the city
 } });
 type Edge = { a: number; b: number; len: number; main: number; one: number; speed: number; cls: number; fwd: number[]; bwd: number[] };
+type Cabs = { t: 'cabs'; now: number; cabs: Cab[] };
 type Leg = { e: Edge; dir: 1 | -1; to: number };
 const map = (f: string) => JSON.parse(readFileSync(new URL(`../public/${CITY.files}map/${f}.json`, import.meta.url), 'utf8'));
 const nav = new Nav().read(map('graph'), map('places')) as unknown as { nodes: { x: number; z: number; out: Leg[] }[]; at(e: Edge, s: number, dir: number): number[]; nearest(x: number, z: number, r: number, ok: (e: Edge) => unknown): { e: Edge; s: number } | null };
@@ -68,7 +70,7 @@ class Robot {
 
   call() {
     this.ws = new WebSocket(o.url!, { headers: { cookie: `${PLAYER}=${seal(this.id, 'player')}`, origin: o.url!.replace(/^ws/, 'http').replace(/\/city.*$/, '') } });
-    this.ws.on('open', () => ((this.tries = 0), this.say({ t: 'join', ticket: this.ticket, near: true }), (this.asked ||= Date.now())));
+    this.ws.on('open', () => ((this.tries = 0), this.say({ t: 'join', ticket: this.ticket, near: true, ...(!o.words && { cabs: 2 }) }), (this.asked ||= Date.now())));
     this.ws.on('message', (d, binary) => (binary ? this.watch(d as Buffer) : this.hear(d as Buffer)));
     this.ws.on('error', () => {});
     this.ws.on('close', () => {
@@ -83,28 +85,34 @@ class Robot {
   }
   /** The traffic around it. */
   watch(b: Buffer) {
+    const now = Date.now(), copy = () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+    if (b[0] === PLACES) {
+      seen.bytes += b.length;
+      if (this.looks) this.cabs(unpackCabs(copy()) as Cabs);
+      else if (this.state === 'drive') this.heard && seen.gaps.push(now - this.heard), (this.heard = now);
+    }
     if (b[0] !== CARS) return;
-    const now = Date.now();
     seen.heavy += b.length;
     if (this.beat) seen.beats.push(now - this.beat);
     this.beat = now;
     if (!this.looks) return;
-    const { all, gone, fresh, moved } = unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) as { all: boolean; gone: number[]; fresh: { id: number }[]; moved: { id: number }[] };
+    const { all, gone, fresh, moved } = unpack(copy()) as { all: boolean; gone: number[]; fresh: { id: number }[]; moved: { id: number }[] };
     if (all) this.cars.clear();
     for (const id of gone) if (!this.cars.delete(id)) seen.odd++;
     for (const c of fresh) this.cars.has(c.id) ? seen.odd++ : this.cars.set(c.id, c);
     for (const c of moved) if (!this.cars.has(c.id)) seen.odd++;
     seen.known.push(this.cars.size);
   }
+  cabs(m: Cabs) {
+    this.ahead = Math.max(this.ahead, m.now - Date.now()); // the city's clock is that much ahead of ours
+    if (this.state === 'drive') this.heard && seen.gaps.push(Date.now() - this.heard), (this.heard = Date.now());
+    if (new Set(m.cabs.map((c) => c[0])).size !== m.cabs.length) seen.twice++;
+  }
   hear(b: Buffer) {
     seen.in++, (seen.bytes += b.length);
     if (!this.looks && this.state === 'drive' && this.heard && b.toString('latin1', 0, 11) === '{"t":"cabs"') return void (seen.gaps.push(Date.now() - this.heard), (this.heard = Date.now()));
-    const m = JSON.parse(String(b)) as ToPlayer | { t: 'cabs'; now: number; cabs: Cab[] };
-    if (m.t === 'cabs') {
-      this.ahead = Math.max(this.ahead, m.now - Date.now()); // the city's clock is that much ahead of ours
-      if (this.state === 'drive') this.heard && seen.gaps.push(Date.now() - this.heard), (this.heard = Date.now());
-      if (new Set(m.cabs.map((c) => c[0])).size !== m.cabs.length) seen.twice++;
-    }
+    const m = JSON.parse(String(b)) as ToPlayer | Cabs;
+    if (m.t === 'cabs') this.cabs(m);
     if (m.t === 'ticket') this.ticket = m.ticket;
     if (m.t === 'wait') {
       if (this.state === 'drive') seen.lost++; // had a cab, and has to queue again

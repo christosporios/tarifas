@@ -1,5 +1,6 @@
 // Patra, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs and thessaloniki.mjs.
 import * as G from '../geo.mjs';
+import { AHEAD, LEFT, RIGHT } from '../../src/game/turns.js';
 import { LANDMARKS } from './patra-landmarks.mjs';
 import { SPELT, latin } from './patra-names.mjs';
 
@@ -90,7 +91,10 @@ export default {
   grand: (name, area, cx, cz, style, r) => (style === 0 || style === 2) && area > 240 && centre(cx, cz) && r > 0.86,
   low: inside([[-860, 80], [-740, 80], [-690, 170], [-690, 200], [-750, 260], [-800, 260]]), // the fish market and the sheds on the pier of the Φάρος, which stood there as flats and hid it
   /** Κορίνθου has two lanes and cars along the left-hand kerb, and Γούναρη is wider than the map's two lanes: from somebody who lives there. */
-  newer: Object.fromEntries([...[410671083, 661039340, 661039339, 1394237686, 151680379, 1394535740, 1394535738, 1394535739].map((id) => [id, { hw: 4.2 }]), ...[221065945, 32386312, 1578335544, 151680751, 851676135, 421000844, 1052824955, 849895130].map((id) => [id, { hw: 4.3 }])]),
+  newer: Object.fromEntries([...[410671083, 661039340, 661039339, 1394237686, 151680379, 1394535740, 1394535738, 1394535739].map((id) => [id, { hw: 4.2 }]), ...[221065945, 32386312, 1578335544, 151680751, 851676135, 421000844, 1052824955, 849895130].map((id) => [id, { hw: 4.3 }]),
+    // the open road beyond the tolls, and on the side of Ρίο where OpenStreetMap notes the emergency lane; a player who drives there missed it. Not right at the tolls, where the lanes fan out
+    ...[479387354, 518943626, 1299697966, 518943627, 389929633, 193913074, 574895102, 622810847, 1192688833, 1192688834, 1293721423, 621779069, 1293721422, 1192688829, 389929634].map((id) => [id, { room: 2.4, aside: 1.2 }])]),
+  shoulder: /^Ιόνια Οδός$/, // it has an emergency lane: tools/shoulder.mjs
   left: /^Κορίνθου$/,
   /** Metres: a street with one lane each way gets the room that there is between its houses if a lane is narrower than this (tools/widen.mjs). Παλαιών Πατρών Γερμανού had 4.8 m between its kerbs, and its houses stand 8.6 m apart: the map's line is not in the middle there. From somebody who lives there. */
   both: 2.8,
@@ -179,7 +183,8 @@ export default {
   central: (name) => /^(Κορίνθου|Μαιζώνος|Κανακάρη|Γούναρη|Αγίου Ανδρέα|Ρήγα Φεραίου|Αγίου Νικολάου|Καραϊσκάκη|Καλαβρύτων|Αγίας Σοφίας|Αθηνών|Ελευθερίου Βενιζέλου|Παπαφλέσσα|Αχιλλέως|Γλαύκου|Ανθείας)$/.test(name),
   kiosks: { many: 70, apart: (x, z) => 150 + 0.08 * Math.hypot(x, z) },
   divided: [
-    { name: /^(Περιμετρική Οδός Πατρών|Αθήνα - Πάτρα|Ιόνια Οδός|Γέφυρα Χαρίλαος Τρικούπης|Γέφυρα .*|Σήραγγα .*)$/, kind: 0 },
+    { name: /^Γέφυρα Χαρίλαος Τρικούπης$/, kind: 32 + 128 }, // a wall of plain concrete, says somebody who drives there
+    { name: /^(Περιμετρική Οδός Πατρών|Αθήνα - Πάτρα|Ιόνια Οδός|Γέφυρα (?!Χαρίλαος Τρικούπης).*|Σήραγγα .*)$/, kind: 0 },
     { name: /^(Κορίνθου - Πατρών|Πανεπιστημίου|Ακτή Δυμαίων|Πατρών - Πύργου|Παναγιώτη Κανελλοπούλου)$/, kind: 0 },
   ],
   openAir: [],
@@ -206,6 +211,12 @@ export default {
   /** Πλατεία Γεωργίου is paved from side to side: for the map it is a square without a surface, and would get grass. */
   courts: [[[-53.7, -18.7], [-47.6, -12.2], [21.2, 55.4], [26.6, 58.8], [30.1, 59.4], [33.5, 59], [59.1, 34.9], [60, 31], [59.6, 26.7], [57.2, 21.1], [53.9, 16.3], [-15.8, -53], [-20.5, -56.4], [-24, -57.1], [-27.4, -56.7], [-54.2, -31.4], [-56.1, -29.1], [-57.2, -27.4], [-57.4, -25.7], [-56.7, -23.6], [-55.5, -21.8]]],
   fast: (t) => /^(motorway|trunk)/.test(t.highway || '') && (/^motorway/.test(t.highway) || parseInt(t.maxspeed) >= 80),
+  /** As in athens.mjs: seconds of a whole round, and all streets of a junction: name, where its first car waits, when it is green. */
+  turns: [
+    // where Ακτή Δυμαίων meets Ελευθερίου Βενιζέλου: most of those from Βενιζέλου turn left, across everybody who comes from the west. With one green for both, and four lanes from there that crossed each other,
+    // the cars from the west waited a minute and a half on average, in queues of up to 26. They go before those from Βενιζέλου, who take so long to get out of the junction. Seconds and lanes are those with the least waiting in replays of an afternoon
+    { round: 80, streets: [['Ακτή Δυμαίων', -916, 1610, [0, 26]], ['Ακτή Δυμαίων', -926, 1581, [0, 26]], ['', -938, 1596, [30, 50], null, [LEFT | AHEAD, AHEAD, AHEAD | RIGHT, RIGHT]], ['Ελευθερίου Βενιζέλου', -903, 1590, [54, 75], null, [LEFT, LEFT, RIGHT]]] },
+  ],
   wild: { suburbs: -99999, port: [[-1300, 2200, 700], [-250, -330, 180]] },
   /** seen: alongside the Μόλος, where an aerial photograph shows them; as `boats` in tools/boats.mjs writes them. */
   boats: { rich: [[120, -1350, 330, 0.8]], port: [-1350, 2200, 900], seen: [[-1732, -4031, -2353, 0, 120], [-2079, -4391, -2353, 0, 115], [-2204, -4521, -2353, 1, 130], [-2350, -4672, 788, 0, 115]] },

@@ -30,3 +30,16 @@ export function gardens(list, { hedged, door, toKerb, taken, paved }) {
 
 /** The same as rows of the map's list of trees. */
 export const asTrees = (plants) => Int16Array.from(plants.flatMap(([x, z, kind, size]) => [x / Q, z / Q, kind, size * 100].map(Math.round)));
+
+const WIDE = 4, OUT = 0.3, SMALL = 0.35; // metres: how far the leaves of a thicket reach at size 1, and how far they may hang over the kerb; no thicket is smaller than that size
+/** The thickets of a piece that would stand out into the road are cut back to the kerb. They have leaves from the ground up, so no car could be seen behind them. One with no room for that becomes an oleander.
+    T: the map's list of trees, which is changed. toKerb: as above. */
+export function cutBack(T, toKerb) {
+  for (let k = 0; k < T.length; k += 4) {
+    if (T[k + 2] !== THICKET) continue;
+    const reach = (WIDE * T[k + 3]) / 100, room = toKerb(T[k] * Q, T[k + 1] * Q, reach) + OUT, size = room / WIDE;
+    if (room >= reach) continue;
+    if (size >= SMALL) T[k + 3] = Math.round(size * 100);
+    else (T[k + 2] = BUSH), (T[k + 3] = Math.round(100 * Math.min(1.2, Math.max(0.6, room))));
+  }
+}

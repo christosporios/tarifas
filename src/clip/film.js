@@ -4,7 +4,8 @@ import { Output, Mp4OutputFormat, BufferTarget, EncodedVideoPacketSource, Encode
 import { breathe } from '../breathe.js';
 import { Springs } from '../cab/springs.js';
 import { FPS } from './able.js';
-import { LOOKS, Road, lips } from './plan.js';
+import { BESIDE, LOOKS, Road, lips } from './plan.js';
+import { inFront } from '../game/guests.js';
 import { Paint, letters } from './paint.js';
 import { Route } from './route.js';
 
@@ -29,6 +30,7 @@ function double(car) {
 export async function shoot(set, film, clip, { sizes, show, done, rest, signal }) {
   const { view, people, city, cabin, weather, sky, U } = set, { camera } = view, FINE = view.q.film ?? 1, passenger = people.passenger, gl = view.renderer.getContext();
   let from = performance.now(), there = false;
+  const looks = inFront(clip.who) ? BESIDE : LOOKS;
   const road = new Road(clip.road), open = lips(film), cab = double(set.car), page = document.createElement('canvas');
   const { nav, pieces } = set.fares.g, route = film.map !== null && new Route(clip), packets = [];
   let broken = null, clock = from, shot = null, talks = null, waited = 0;
@@ -44,7 +46,7 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
   };
   /** One picture of the street, `dt` seconds after the last one. asked: the passenger looks at the driver, as whoever begins to speak does. */
   const draw = (t, dt, asked = false) => {
-    const { cars, time } = place(t), look = LOOKS[shot.is], voice = open[Math.round(t * FPS)] || 0;
+    const { cars, time } = place(t), look = looks[shot.is], voice = open[Math.round(t * FPS)] || 0;
     clock += dt * 1000;
     U.time.value = clock / 1000;
     cab.settle(dt);
@@ -54,7 +56,8 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
     set.glints.update(time);
     people.update(dt, cab, weather.rain);
     people.setRider(clip.who, -cab.lateral, set.winter);
-    passenger.update(dt, { voice, heard: asked || talks?.who === 'd', mood: clip.mood, accel: cab.accel, lateral: cab.lateral, seat: cab.springs.seat });
+    const two = !!talks?.line.two;
+    people.rides(dt, { voice, heard: asked || talks?.who === 'd', mood: clip.mood, accel: cab.accel, lateral: cab.lateral, seat: cab.springs.seat }, clip.who.mate && [{ voice: two ? 0 : voice, beside: two }, { voice: two ? voice : 0, beside: !two && talks?.who === 'p' }]);
     weather.update(dt, cab, sky);
     sky.set(set.clock.hour, weather.cover);
     view.renderer.toneMappingExposure *= look.gain;
@@ -65,7 +68,7 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
     view.render(dt, set.mirror);
   };
   const lens = () => {
-    for (const c of [camera, view.cabinCamera]) (c.aspect = 9 / 16), (c.fov = LOOKS[shot.is].fov), c.updateProjectionMatrix();
+    for (const c of [camera, view.cabinCamera]) (c.aspect = 9 / 16), (c.fov = looks[shot.is].fov), c.updateProjectionMatrix();
   };
   const turns = (t, dt, asked) => {
     for (let k = TURNS; k; k--) draw(t, dt, asked);
@@ -121,8 +124,8 @@ export async function shoot(set, film, clip, { sizes, show, done, rest, signal }
     for (const end = performance.now() + LOADS; performance.now() < end; await nap()) {
       check();
       city.update(cab.x, cab.z, 0.03, 3);
-      passenger.update(0, {});
-      if (!passenger.work && city.pending < 3 && stand) break;
+      people.rides(0, {}, clip.who.mate && [{}, {}]);
+      if (!passenger.work && !people.second?.work && city.pending < 3 && stand) break;
     }
     await size(way);
     check();

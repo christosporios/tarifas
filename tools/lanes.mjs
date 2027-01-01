@@ -86,17 +86,23 @@ const KERB = 0.7, WIDE = 90, ISLAND = 11, SEEN = 40, TRAM = 1.75; // metres from
 export function lights(nav, known, pieces) {
   const plans = [], greens = [], walks = [], posts = [];
   for (const { round: whole, streets } of PLACE.turns || []) {
-    const mine = streets.map(([name, x, z, green, left]) => {
+    const mine = streets.map(([name, x, z, green, left, led]) => { // led: where each of its lanes leads if OpenStreetMap does not say, from the left
       const far = (s) => { const [u, v] = nav.at(s.e, s.s, s.dir); return hypot(u - x, v - z); };
       const stop = nav.stops.filter((s) => s.two < 2 && nav.names[s.e.name][0] === name && far(s) < 15).sort((a, b) => far(a) - far(b))[0];
       if (!stop) throw new Error(`no light of ${name} near ${x}, ${z}`);
-      return { stop, green, left };
+      return { stop, green, left, led };
     }), { cl } = mine[0].stop, others = nav.stops.filter((s) => s.cl === cl && s.two < 2 && !mine.some((m) => m.stop === s));
     if (others.length || mine.some((m) => m.stop.cl !== cl)) throw new Error(`PLACE.turns must name all streets of one junction, and only those: ${others.map((s) => nav.names[s.e.name][0])}`);
     const light = (green) => { const row = [whole, ...green].join(), k = greens.findIndex((g) => g.join() === row); return OWN + (k < 0 ? greens.push([whole, ...green]) - 1 : k); };
     const into = new Map(), all = (e, dir, codes) => { const k = `${e.i} ${dir}`; for (const c of codes) (into.get(k) ?? into.set(k, new Set()).get(k)).add(c); };
     for (const m of mine) {
-      const { e, dir, s } = m.stop, row = known.find((l) => l.stop === m.stop), n = (dir > 0 ? e.fwd : e.bwd).length;
+      const { e, dir, s } = m.stop, n = (dir > 0 ? e.fwd : e.bwd).length;
+      if (m.led) {
+        const open = exits(nav, e, dir, s).reduce((v, x) => v | x.way, 0);
+        if (known.some((l) => l.stop === m.stop) || m.led.length !== n || m.led.some((w) => !w || w & ~open)) throw new Error(`the lanes of ${nav.names[e.name][0]} at ${m.stop.cl} are not those: ${n}, ${open}`);
+        known.push({ stop: m.stop, ways: m.led });
+      }
+      const row = known.find((l) => l.stop === m.stop);
       (m.on = light(m.green)), (m.off = m.left && light(m.left));
       if (m.left && !row?.ways.some((w) => w === LEFT)) throw new Error(`nobody only turns left from ${nav.names[e.name][0]}`);
       m.each = row ? row.ways.map((w) => (m.left && (w & 7) === LEFT ? m.off : m.on)) : Array(n).fill(m.on);

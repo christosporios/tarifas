@@ -293,6 +293,8 @@ export default {
     ],
   },
   courts: [],
+  /** Where both outer lanes are full of cars that may not stand there, by the z of where that begins and ends: from Φιλοποίμενος past the Μακεδονία Παλλάς to the block before the lights of Καραϊσκάκη. Begun one block earlier, right behind the lights of Βασιλείου Χατζή, it cost a quarter of the cars their green: in the traffic model 41 a minute got through, not 54. tools/illegal.mjs */
+  illegal: [{ name: 'Μεγάλου Αλεξάνδρου', from: 1430, to: 1930 }],
   /** Roads without pavements: the ring roads, the way to the airport and to Χαλκιδική, the motorways. */
   fast: (t) => /^(motorway|trunk)/.test(t.highway || '') && (/^motorway/.test(t.highway) || t.motorroad === 'yes' || t.expressway === 'yes' || parseInt(t.maxspeed) >= 80),
   wild: {

@@ -18,7 +18,7 @@ else {
   test('a measured house of the Άνω Πόλη has no oriels but its own, and tiles only if it asks for them', () => {
     const [i, j] = at(590.5, -1165), outline = [[90, 85, 1], [98, 85, 0], [98, 93, 0], [90, 93, 0]];
     const read = (portraits) => [...readBuildings({ i, j, ox: X0 + i * CHUNK, oz: Z0 + j * CHUNK, portraits, shops: [], mapped: [], s: { bld: Uint16Array.from([1, 2, 63, 7481, 55, 1, 4, ...outline.flatMap(([x, z, sort]) => [x * 50, z * 50, sort])]) } })][0];
-    const house = { name: 'x', at: [0, 0], seed: 7481, levels: 2, gf: 4, fh: 3, back: 0, first: 9, paint: 0x123456, ring: [[0, 0, 1], [8, 0, 0], [8, 8, 0], [0, 8, 0]], frames: {}, storeys: {}, pictures: {} };
+    const house = { name: 'x', at: [X0 + i * CHUNK + 90, Z0 + j * CHUNK + 85], seed: 7481, levels: 2, gf: 4, fh: 3, back: 0, first: 9, paint: 0x123456, ring: [[0, 0, 1], [8, 0, 0], [8, 8, 0], [0, 8, 0]], frames: {}, storeys: {}, pictures: {} };
     const old = read(null), flat = read({ 7481: house }), tiled = read({ 7481: { ...house, tiles: true } });
     assert.ok(old.folk && old.tiled, 'its neighbours keep both');
     assert.ok(!flat.folk && !flat.tiled && !tiled.folk && tiled.tiled);

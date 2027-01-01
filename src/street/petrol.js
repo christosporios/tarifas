@@ -51,6 +51,7 @@ class Posts {
     this.wait = 0.5;
     const { petrol, car, city } = this.st.g, now = [petrol.price(), petrol.price(true)].map((v) => v.toFixed(3)), shown = now.join();
     for (const s of petrol.all) {
+      if (s.there) continue; // it has a board of its own
       const far = Math.hypot(s.x - car.x, s.z - car.z), has = this.on.get(s);
       if (far > SEEN && !has) continue;
       const y = city.H(...s.at(...s.post)); // the heights of the south may come after the cab

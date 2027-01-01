@@ -7,9 +7,12 @@ import { today } from './guard';
 import { current } from './settings';
 import { type Arm, apart, enrol, says, till } from './trials';
 import type { Trial } from './talk/services';
+import { type Pair, young } from './talk/two';
 
 export const KIN = 'Leave your mother and the rest of your family out of it, unless the driver has asked about them.';
 export const SONNET: Trial = { model: 'claude-sonnet-5-5', add: KIN };
+/** Two who got in together are written by Sonnet, whatever the switch says, and with a child by Opus (YOUNG in lib/talk/two.ts says why). They are not counted in the trial. Without KIN: they are each other's family. */
+export const pairs = (id: Pair): Trial | undefined => (young(id) ? undefined : { model: SONNET.model });
 export const LATE = 1500; // milliseconds until the first word from which on an answer counts as late
 
 /** Somebody is about to be answered: which half they are in, or null, and how their passengers are written. It never fails: then it is as before, and they are not counted. */

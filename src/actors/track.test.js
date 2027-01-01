@@ -64,3 +64,10 @@ test('after a gap in the line the other cars drive to where they belong, and nob
     assert.ok(most < 14 + 8.5, what), assert.ok(least > -2.5, what), assert.ok(wrong < 0.3, what);
   }
 });
+test('a car that is far from its place keeps one in a frame that takes no time, as when the menu opens', () => {
+  const c = { ex: 40, ez: 0, eh: 0 }, p = { x: 1, z: 2, h: 0, v: 5 };
+  settle(c, p, 0);
+  assert.deepEqual([c.x, c.z], [41, 2]);
+  settle(c, p, 1);
+  assert.ok(Math.abs(c.x - 1) < 0.1, `${c.x}`); // and it is where it belongs soon, not at 7 m/s
+});

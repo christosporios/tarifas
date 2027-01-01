@@ -262,7 +262,7 @@ const radio = [
   { name: 'ΤΡΙΤΟ', by: 'ert.gr', url: 'https://radiostreaming.ert.gr/ert-trito' },
   { name: 'ZEPPELIN', by: 'ert.gr', url: 'https://radiostreaming.ert.gr/ert-zeppelin' },
   { name: 'ΕΡΑ ΣΠΟΡ', by: 'ert.gr', url: 'https://radiostreaming.ert.gr/ert-erasport' },
-  'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΚΑΣΕΤΑ',
+  'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΕΛΕΥΘΕΡΟ', 'ΚΑΣΕΤΑ',
 ];
 
 /** Where passengers want to go: [as they say it, in English, the street where a cab stops, how it is found on the map if not by its name]. Nobody is sent to the cemetery, to a school or to a place that is closed. */

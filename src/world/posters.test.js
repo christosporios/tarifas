@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
-import { ALL, MOST, POSTERS, QUARTERS, SHELTERS, SOUTHERN, STEP, hang, quarter, shown, spread } from './posters.js';
+import { FIRST, SIGNS, mapOf } from '../cities/signs.js';
+import { ALL, ELSEWHERE, MOST, POSTERS, QUARTERS, SHELTERS, SOUTHERN, STEP, among, hang, quarter, shown, spread } from './posters.js';
 
 const OWN = POSTERS.map((p) => p.id), at = (on, n, side = 0, where = 0) => { const h = hang(on); return h.layers[shown(n, side, where, h)]; };
 test('every advert gets its share of the panels, on either side, and no shelter shows the same one twice', () => {
@@ -60,6 +61,16 @@ function onMap(map) {
   }
   return found;
 }
+test('each other city has as many shelters as its map, and a percentage of them is one there too', () => {
+  const others = Object.keys(SIGNS).filter((id) => id !== FIRST && mapOf(id) === id);
+  assert.deepEqual(ELSEWHERE, Object.fromEntries(others.map((id) => [id, onMap(`${id}/map`).size])));
+  assert.equal(among([FIRST, ...others]), others.reduce((n, id) => n + ELSEWHERE[id], ALL));
+  const h = hang([...OWN, 'a1'], { a1: 20 });
+  for (const id of others) {
+    const n = [...onMap(`${id}/map`).keys()].filter((s) => h.layers[shown(s, 0, 0, h)] === 'a1').length;
+    assert.ok(Math.abs(n / ELSEWHERE[id] - 0.2) < 0.03, `${id}: ${n} of ${ELSEWHERE[id]}`);
+  }
+});
 test('the shelters are those of the map', () => {
   const all = new Map([...onMap('map'), ...onMap('south'), ...onMap('dytika')]), [found, south] = [(s) => s < SOUTHERN[0], (s) => s >= SOUTHERN[0]].map((is) => new Map([...all].filter(([s]) => is(s))));
   assert.equal(found.size, SHELTERS);

@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { build as bundle } from 'esbuild';
 import * as athens from '../cities/athens/portraits/index.js';
 import { MOVED } from '../cities/athens/portraits/moved.js';
-import { nth } from './numbers.js';
-import { ashore, build, forced, glows, pose, sellers, tend, UNLIT, walls, write } from './portrait.js';
+import { houses } from '../../tools/more.mjs';
+import { nth, square } from './numbers.js';
+import { ashore, build, forced, glows, pose, sellers, stands, tend, UNLIT, walls, write } from './portrait.js';
 import { listed } from './portraits/brought.js';
 import { inOrder } from './portraits/checks.js';
 import { measured } from './portraits/pieces.js';
@@ -21,6 +22,11 @@ test('the wall shader does as it is told where a portrait says what is in a bay'
 const house = (more = {}) => { const b = { seed: 1, rings: [] }; pose(b, { name: 'x', at: [0, 0], seed: 1, levels: 3, gf: 4, fh: 3, back: 0, first: 1, paint: 0xffffff, ring: [[0, 0, 1], [10, 0, 0], [10, 10, 0], [0, 10, 0]], frames: { N: { wall: 0 } }, storeys: { 0: [[10, 'flats']] }, plain: [], panes: [], boards: [], pictures: {}, ...more }, 0, 0); b.y = 0; return b; };
 /** What it has written on it: the arguments of every call of flat. */
 const written = (b) => { const out = []; write(b, (key, w, h, draw) => ({ key, w, h, draw }), (...a) => out.push(a)); return out; };
+
+test('of two houses with one number on a piece of the map only the one that was measured gets the portrait', async () => {
+  const p = (await athens.portraitsOf('-14_42'))[4321], twins = [...houses(fileURLToPath(new URL('../../public/south/c/-14_42.bin', import.meta.url)), -14, 42)].filter((h) => h.seed === 4321);
+  assert.deepEqual(twins.map((h) => stands(p, ...h.rings[0][0])).sort(), [false, true]);
+});
 
 test('a board without light is told apart from the signs that shine a little by themselves', () => {
   const b = house({ boards: [['N', 1, 3, 1, 2, 0.1, 'a'], ['N', 1, 3, 1, 2, 0.1, 'a', 0], ['N', 1, 3, 1, 2, 0.1, 'a', 0.4]], pictures: { a: [10, 10, () => {}] } });
@@ -42,17 +48,19 @@ globalThis.ImageBitmap ??= class {};
 globalThis.location ??= { search: '?q=light' };
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.OffscreenCanvas ??= class { getContext() { return ctx; } transferToImageBitmap() { return new ImageBitmap(); } };
-globalThis.fetch = async (u) => new Response(readFileSync(new URL(`../../public${new URL(u, 'http://x').pathname}`, import.meta.url)));
+const PLACE = [16, 21], doors = `/pieces/${square('map', ...PLACE)}.bin`;
+// What tools/pieces.mjs makes is never here: version.test.js has it made while this runs, if there was no build, and then two pieces that a test compares are made of different things
+globalThis.fetch = async (u) => { const { pathname } = new URL(u, 'http://x'); return pathname.startsWith('/pieces/') ? new Response(null, { status: 404 }) : new Response(readFileSync(new URL(`../../public${pathname}`, import.meta.url))); };
 const { sheet, work } = await import('./chunk.worker.js'), ask = (m) => new Promise((ok) => work(m, ok));
 const start = (fine) => ask({ type: 'init', height: new Uint8Array(readFileSync(new URL('../../public/map/height.bin', import.meta.url))).buffer, look: true, squares: 3, fine });
 await start(true);
 /** Those with more to them than the walls of their ring: a glass tower that stands back on the roof, a low wing that the map has as one with the tower, and the bare wall of the neighbour over a car park. */
 await inOrder(athens, MOVED, ask, { more: ['mesogion-h10 lidl', 'liosion-h5 white', 'amalias-filellinon-h3 carpark'], least: 5500 });
 /** The piece of a corner while something of the portraits on it is changed. */
-const PLACE = [16, 21], sits = Object.values((await athens.portraitsOf(PLACE.join('_'))));
+const sits = Object.values((await athens.portraitsOf(PLACE.join('_'))));
 const piece = async (type, change = {}) => {
   const old = sits.map((p) => ({ ...p })); sits.forEach((p) => Object.assign(p, change));
-  const { r, error } = await ask({ type, i: PLACE[0], j: PLACE[1] }); sits.forEach((p, k) => { for (const key in change) old[k][key] === undefined ? delete p[key] : (p[key] = old[k][key]); });
+  const { r, error } = await ask({ type, from: 'map', i: PLACE[0], j: PLACE[1] }); sits.forEach((p, k) => { for (const key in change) old[k][key] === undefined ? delete p[key] : (p[key] = old[k][key]); });
   assert.ok(!error, error);
   return r;
 };
@@ -112,8 +120,9 @@ test('there is a net for scaffolds, and a machine without its picture gets cloth
 
 test('the numbers beside the doors take nothing from the houses round a measured one', async () => {
   const was = globalThis.fetch, without = await piece('detail'), of = nth(...PLACE), n = 3000;
-  globalThis.fetch = async (u) => (String(u).includes('numbers/') ? new Response(Uint16Array.of(of, n, ...Array(n).fill(7))) : was(u));
-  const got = await piece('detail'); globalThis.fetch = was;
+  globalThis.fetch = async (u) => (new URL(u, 'http://x').pathname === doors ? new Response(Uint16Array.of(of, n, ...Array(n).fill(7))) : was(u));
+  let got;
+  try { got = await piece('detail'); } finally { globalThis.fetch = was; }
   const corners = ({ props: { col } }) => col.length / 4, plates = corners(got) - corners(without);
   assert.ok(plates > 0 && plates % 4 === 0, `${plates}`);
   assert.ok(got.props.pos.every(Number.isFinite));
@@ -166,6 +175,21 @@ test('what stands before the houses comes up to the kerb of the map at most, and
   assert.deepEqual(ashore([], 5, 12, 0.5, front(7)), [5, 12]);
 });
 
+test('the wall of a yard ends where the street begins, with an end of its own, and what is high or at the foot of a wall stays', () => {
+  const b = { y: 0, seed: 1, rings: [] };
+  pose(b, { name: 'x', at: [0, 0], levels: 1, gf: 4, fh: 3, storeys: {}, ring: [[20, 0, 0], [20, 10, 1], [0, 10, 0], [0, 0, 0]], frames: { S: { wall: 1 } } }, 0, 0);
+  const wall = [[3, -0.5], [3.4, -0.5], [3.4, 1.4], [3, 1.4], [3, -0.5]];
+  const made = (more, asphalt) => { const q = []; build({ quad: (...a) => (q.push(a.slice(0, 5)), { bend() {} }), box: (c, r, n, w) => q.push([c, w]) }, {}, { ...b, portrait: { frames: b.portrait.frames, ...more } }, asphalt); return q; };
+  const street = (x, z) => x > 12 && z > 12, sweeps = [{ path: [['S', 0], ['S']], col: 0, profile: wall }];
+  const all = made({ sweeps }), cut = made({ sweeps }, street), far = (l) => Math.max(...l.flatMap((q) => q.slice(0, 4).map((p) => p[0])));
+  assert.equal(cut.length, all.length); // as many sides and ends as before
+  assert.ok(far(all) > 19.9 && far(cut) <= 12.001 && far(cut) > 11.9, `${far(all)}, ${far(cut)}`);
+  assert.ok(far(made({ rails: [['S', 0, 20, 0, 1, 3, 'bars', 0]] }, street)) <= 12.001);
+  assert.ok(far(made({ rails: [['S', 0, 20, 0, 1, 0.3, 'bars', 0]] }, () => true)) > 19.9, 'at the foot of the wall');
+  assert.ok(far(made({ rails: [['S', 0, 20, 4, 1, 3, 'bars', 0]] }, () => true)) > 19.9, 'a balcony');
+  assert.equal(made({ boxes: [['S', 1, 2, -0.5, 4, 2.8, 3, 0]] }, () => true).length, 1, 'a pillar');
+  assert.equal(made({ boxes: [['S', 1, 2, -0.5, 1, 2.8, 3, 0]] }, () => true).length, 0, 'a table');
+});
 test('the street comes with the houses that it had before if the file of a corner does not come, or never ends', async () => {
   const a = { PORTRAITS: { '1_1': { 7: { name: 'a', at: [0, 0] } } } }, corners = { a: [['1_1'], async () => a], silent: [['1_1'], () => new Promise(() => {})], broken: [['1_1'], async () => { throw new Error('404'); }] };
   assert.deepEqual(Object.keys(await athens.portraitsOf('1_1', corners, 30)), ['7']);

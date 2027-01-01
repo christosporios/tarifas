@@ -22,20 +22,21 @@ function Plot({ s, say = plain, tall, kind, ends, each, label, children }: { s: 
     </div>
   );
 }
-/** What the colours of a chart mean. A line, a dashed line or a band instead of a box: by its look. */
-export const Key = ({ of }: { of: [name: string, color: string, look?: 'line' | 'dash' | 'band'][] }) => <ul className="kinds">{of.map(([name, color, look]) => <li key={name}><i className={look} style={{ [look === 'line' || look === 'dash' ? 'borderColor' : 'background']: color }} />{name}</li>)}</ul>;
+/** What the colours of a chart mean. A line, a dashed line, a band or a mark instead of a box: by its look. */
+export const Key = ({ of }: { of: [name: string, color: string, look?: 'line' | 'dash' | 'band' | 'when'][] }) => <ul className="kinds">{of.map(([name, color, look]) => <li key={name}><i className={look} style={{ [look === 'line' || look === 'dash' ? 'borderColor' : 'background']: color }} />{name}</li>)}</ul>;
 
 /** n: one number, or several that stand on each other, or beside each other with `side`. Null where nobody has counted yet. more: what else there is to say about it, under the number in the tooltip. */
 export type Bar = { at: string; n: number | null | (number | null)[]; more?: string };
-/** Columns over time. What is below zero hangs from the line. unit: one and many, or how to say a number. colors: of each of the numbers of a column. tops: the columns whose number stands on them. top: how to say a number that stands on a column, where it has to be shorter. limit: a dashed line across at that height. still: a small one that only shows, and says in `still` what. */
-export function Columns({ data, unit, ends, colors = ['var(--data)', 'var(--queue)'], side, tops = [], tall = 190, wide = 22, lines, limit, kind, still, top }: { data: Bar[]; unit: [string, string] | ((n: number) => string); ends: ReactNode[]; colors?: string[]; side?: boolean; tops?: number[]; tall?: number; wide?: number; lines?: number; limit?: number; kind?: string; still?: string; top?: (n: number) => string }) {
-  const parts = (d: Bar) => [d.n].flat().map((v) => v || 0), sum = (d: Bar) => parts(d).reduce((a, b) => a + b, 0), s = scale([...(side ? data.flatMap(parts) : data.map(sum)), limit || 0], lines);
+/** Columns over time. What is below zero hangs from the line. unit: one and many, or how to say a number. colors: of each of the numbers of a column. tops: the columns whose number stands on them. top: how to say a number that stands on a column, where it has to be shorter. limit: a dashed line across at that height. still: a small one that only shows, and says in `still` what. marks: the columns in which something else happened, as lines from top to foot. line: another number of each column, on the same scale, as a line over them. */
+export function Columns({ data, unit, ends, colors = ['var(--data)', 'var(--queue)'], side, tops = [], tall = 190, wide = 22, lines, limit, kind, still, top, marks, line }: { data: Bar[]; unit: [string, string] | ((n: number) => string); ends: ReactNode[]; colors?: string[]; side?: boolean; tops?: number[]; tall?: number; wide?: number; lines?: number; limit?: number; kind?: string; still?: string; top?: (n: number) => string; marks?: Set<number>; line?: { n: number[]; color: string } }) {
+  const parts = (d: Bar) => [d.n].flat().map((v) => v || 0), sum = (d: Bar) => parts(d).reduce((a, b) => a + b, 0), s = scale([...(side ? data.flatMap(parts) : data.map(sum)), ...(line?.n || []), limit || 0], lines);
   const short = typeof unit === 'function' ? unit : plain, say = (d: Bar) => ([d.n].flat().every((v) => v === null) ? 'Δεν μετρούσαμε ακόμα' : typeof unit === 'function' ? unit(side ? parts(d)[0] : sum(d)) : `${plain(sum(d))} ${sum(d) === 1 ? unit[0] : unit[1]}`);
   return (
     <Plot s={s} say={short} tall={tall} kind={still ? `${kind || ''} still`.trim() : kind} label={still} ends={ends} each={ends.length === data.length}>
       {!!limit && <u className="limit" style={{ bottom: s.up(limit) }} />}
       {data.map((d, i) => (
         <div key={i} className={'col' + (side ? ' twin' : '') + ((i + 0.5) / data.length < 1 / 3 ? ' early' : (i + 0.5) / data.length > 2 / 3 ? ' late' : '')} style={{ '--wide': `${wide}px` } as CSSProperties} {...(!still && { tabIndex: 0, 'aria-label': `${d.at}: ${say(d)}${d.more ? `, ${d.more}` : ''}` })}>
+          {marks?.has(i) && <u className="when" />}
           {(side ? parts(d).map((v) => [v]) : [parts(d)]).map((pile, k) => {
             const all = pile.reduce((a, b) => a + b, 0);
             return (
@@ -48,6 +49,7 @@ export function Columns({ data, unit, ends, colors = ['var(--data)', 'var(--queu
           {!still && <span className="tip"><b>{say(d)}</b>{d.more && <>{d.more}<br /></>}{d.at}</span>}
         </div>
       ))}
+      {line && <Lines wide={data.length} s={s}>{['edge', 'over'].map((k) => <path key={k} className={k} style={k === 'over' ? { stroke: line.color } : undefined} d={path(line.n.map((v, i) => [i + 0.5, v]))} />)}</Lines>}
     </Plot>
   );
 }
@@ -56,7 +58,7 @@ const path = (points: [x: number, y: number][]) => points.map(([x, y], i) => `${
 /** Lines over a plot, in its own numbers: 0 to `wide` across and 0 to the top of the scale upwards. They stay as thick as they are however wide the chart is. */
 const Lines = ({ wide, s, children }: { wide: number; s: Scale; children: ReactNode }) => <svg className="lines" viewBox={`0 0 ${wide} ${s.top}`} preserveAspectRatio="none" aria-hidden="true"><g transform={`translate(0 ${s.top}) scale(1 -1)`}>{children}</g></svg>;
 
-/** The day so far as a line that climbs, over yesterday's whole day. came: how many started their first shift in each hour, today and yesterday. at: the hour it is. now, then: how many that makes today, and yesterday until the same time. */
+/** The day so far as a line that climbs, over yesterday's whole day. came: how many drove for the first time that day in each hour, today and yesterday. at: the hour it is. now, then: how many that makes today, and yesterday until the same time. */
 export function Sofar({ at, came, now, then, hour }: { at: number; came: [now: number[], then: number[]]; now: number; then: number; hour: string }) {
   const run = (hours: number[]) => hours.reduce((all, n) => [...all, all.at(-1)! + n], [0]), [is, was] = came.map(run), s = scale([...was, now]), x = `${(at / 24) * 100}%`;
   const mine: [number, number][] = [...is.slice(0, Math.floor(at) + 1).map((n, h): [number, number] => [h, n]), [at, now]];
