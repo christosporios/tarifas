@@ -152,6 +152,7 @@ const GRIPS = {
   phone: { arm: V(0.60, 0.77, 0.20), fingers: V(0.10, 0.42, 0.90), thumb: V(0.10, 0.90, -0.42), bend: [0.118, 0.016], up: V(0.02, 0.02, 0) },
   lap: { arm: V(0.92, 0.16, 0.16), fingers: V(0.42, 0.30, 0.86), thumb: V(0.30, 0.84, -0.42), bend: [0.118, 0.016], up: V(0, 0, 0) },
   beads: { arm: V(0.90, 0.32, 0.20), fingers: V(0.45, 0.10, 0.88), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0, 0.015, 0) },
+  pet: { arm: V(0.78, 0.28, 0.56), fingers: V(0.25, 0.05, 0.97), thumb: V(0.20, 0.95, -0.10), bend: [0.064, 0.050], up: V(0.14, 0.11, 0.02) },
   keys: { arm: V(0.40, 0.90, 0.16), fingers: V(0.40, 0.22, 0.89), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0.05, 0.10, -0.075) },
 };
 /** Where the left arm of somebody beside the driver goes when it is to be seen by who looks ahead: arm as above, up: how far the elbow comes along, for the upper arm swings forward too. shows: towards the road. braces: against the dashboard. */
@@ -264,6 +265,8 @@ export function cuff(out, who, { wrist }, skin) {
 
 const STRAW = [[-0.012, 0.02, 0.006], [0.010, 0.150, -0.005], [0.015, 0.181, -0.008], [0.013, 0.194, -0.002], [0.004, 0.207, 0.016], [-0.004, 0.217, 0.034]];
 const THINGS = {
+  /** It is drawn by itself, for it moves: src/actors/pets.js */
+  pet() {},
   ...MORE,
   /** A frappé, whatever he says it is. */
   glass(out, G) {

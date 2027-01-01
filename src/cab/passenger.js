@@ -87,7 +87,7 @@ export function character(look, cold = true) {
     makeup: woman ? 0.35 + 0.65 * r() : 0, lipstick: woman && r() < 0.45 ? new THREE.Color(one(0x8e2230, 0x9c3a40, 0x7c2b3a)) : null, brows: (woman ? 0.6 : 0.85) + 0.25 * r(), seed: r() * 50,
   };
   if (look.young) return youth(made, look, one);
-  return LOOKS[look.guest] ? { ...made, ...LOOKS[look.guest].who } : made;
+  return LOOKS[look.guest] ? { ...made, ...LOOKS[look.guest].who } : look.pet ? { ...made, holds: 'pet' } : made;
 }
 
 // ---------------------------------------------------------------- the surface of them
@@ -357,6 +357,7 @@ export function* build(M, who, face) {
   const N = new Float32Array(P.length), ix = M.index, F = M.from, of = (slot) => { const T = []; for (let i = 0; i < ix.length; i += 3) if (M.slot[ix[i]] === slot) T.push([F[ix[i]], F[ix[i + 1]], F[ix[i + 2]]]); return T; };
   const isLeft = (f) => f >= hands && M.at[f * 3 + 2] < 0, arm = who.holds && grip(who, P, hands, isLeft), guest = arm || who.wears, tris = guest && of(TOP), left = arm ? sleeve(P, tris, -1) : new Map(); // one of the rare guests: src/cab/guests.js
   if (arm) tuck(P, left, arm, who.thick ? -0.02 : 1);
+  if (who.holds === 'pet') arm.front = tris.flat().reduce((far, i) => (!(left.get(i) < 0.29) && Math.abs(P[i * 3 + 2] + 0.06) < 0.1 && Math.abs(P[i * 3 + 1] + 0.25) < 0.11 ? Math.max(far, P[i * 3]) : far), 0) + 0.02; // how far forward the chest comes, in a coat too: it sits before that
   const bare = who.short && [-1, 1].map((side) => sleeve(P, tris, side));
   if (bare) bare.forEach((all, i) => strip(P, all, i * 2 - 1));
   if (who.slim) bare?.forEach((all) => slimmer(P, all, who.arms));

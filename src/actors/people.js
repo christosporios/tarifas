@@ -56,14 +56,19 @@ const POSED = `
         float far = position.x > 0. ? max(iStep.x, iStep.z) : -min(iStep.x, iStep.z);
         q.x *= mix(1., max(1., (.42 * sin(max(far, 0.)) + .09) / .18), smoothstep(.86, .52, position.y));
       } else if (limb > 2.5 && limb < 4.5) {
-        // iPose: swing of the right arm, how far the elbows are bent, wave, umbrella
-        bool right = limb > 3.5, holds = right && iPose.w > .5;
-        float a = holds ? .15 : right ? iPose.x : -iPose.x;
+        // iPose: swing of the right arm, how far the elbows are bent, wave, and what they hold: 1 an umbrella, 2 a small animal in both arms
+        bool right = limb > 3.5, arms = iPose.w > 1.5, holds = right && iPose.w > .5 && !arms;
+        float a = arms ? .3 : holds ? .15 : right ? iPose.x : -iPose.x;
         // the elbow bends a little more on the forward swing
-        float elbow = smoothstep(1.16, 1.06, position.y) * bond, bend = holds ? 2.1 : iPose.y + .5 * max(0., a);
+        float elbow = smoothstep(1.16, 1.06, position.y) * bond, bend = arms ? 1.3 : holds ? 2.1 : iPose.y + .5 * max(0., a);
         q.xy = rot2(bend * elbow) * (q.xy - vec2(0., 1.11)) + vec2(0., 1.11);
+        objectNormal.xy = rot2(bend * elbow) * objectNormal.xy;
+        if (arms) { // both forearms come together in front, under what lies on them
+          float in_ = (right ? -.8 : .8) * elbow, side = right ? .2 : -.2;
+          q.xz = rot2(in_) * (q.xz - vec2(0., side)) + vec2(0., side), objectNormal.xz = rot2(in_) * objectNormal.xz;
+        }
         q.xy = rot2(a * bond) * (q.xy - vec2(0., 1.38)) + vec2(0., 1.38);
-        objectNormal.xy = rot2(a * bond + bend * elbow) * objectNormal.xy;
+        objectNormal.xy = rot2(a * bond) * objectNormal.xy;
         if (right && iPose.z > .01) { // the whole shoulder comes along, up and towards the neck; most of the wave is in the forearm, which points higher than the upper arm
           float up = iPose.z, rock = sin(uTime * 7.), top = smoothstep(1.36, 1.44, stood.y), b = bond * (1. - .45 * top), w = up * (2.34 + .08 * rock) * b, fore = up * (.42 + .24 * rock) * smoothstep(1.19, 1.03, position.y) * bond;
           vec2 r = rot2(fore) * vec2(1.11 - stood.y, stood.z - .2) + vec2(.28, .025);
@@ -71,7 +76,7 @@ const POSED = `
           q = vec3(stood.x + .06 * up * bond, 1.39 - r.x, .175 + r.y) + up * vec3(0., .06, -.025) * max(bond, smoothstep(.05, .17, stood.z) * smoothstep(1.2, 1.38, stood.y));
           objectNormal.yz = rot2(-w - fore) * normal.yz;
         }
-      } else if (limb > 4.5 && iPose.w < .5) q = vec3(0., 1., 0.);
+      } else if (limb > 4.5 && abs(iPose.w - 1.) > .5) q = vec3(0., 1., 0.);
       if (gone) q = vec3(0., 1., 0.);`, PLACED = 'vec3 transformed = q; transformed.y += iFeet.z;';
 const shader = (s) => {
   s.vertexShader = s.vertexShader
@@ -162,7 +167,7 @@ export function write(pl, i, p, y) {
   const { iStep: { array: S }, iFeet: { array: F }, iPose: { array: A } } = pl.a;
   for (let k = 0; k < 4; k++) S[i * 4 + k] = _g[k];
   for (let k = 0; k < 3; k++) F[i * 3 + k] = _g[4 + k];
-  (A[i * 4] = _g[7]), (A[i * 4 + 1] = _g[8]), (A[i * 4 + 2] = p.wave || 0), (A[i * 4 + 3] = p.umbrella ? 1 : 0);
+  (A[i * 4] = _g[7]), (A[i * 4 + 1] = _g[8]), (A[i * 4 + 2] = p.wave || 0), (A[i * 4 + 3] = p.pet ? 2 : p.umbrella ? 1 : 0);
 }
 export function flush(pl, n) {
   pl.mesh.count = n;
@@ -208,12 +213,14 @@ export class People {
     this.rode = p;
     if (p?.dog) this.fetches();
     this.dog?.sits(!!p?.dog);
+    if (p?.pet) this.carries();
   }
   /** Another picture of whoever sits there. how: as in update() of passenger.js. faces: what is different for each, if there are two (pair.js). */
   rides(dt, how, faces) {
     this.passenger.update(dt, { ...how, ...faces?.[0] });
     if (faces) this.second?.update(dt, { ...how, ...faces[1] });
     if (this.rode?.dog) this.dog?.rides(dt, { ...how, barks: this.rode.dog.barks, twice: this.rode.dog.twice, speaks: how.voice > 0.05 });
+    if (this.rode?.pet) this.pets?.rides(dt, this.rode.pet, this.passenger, how.seat || 0);
   }
 
   /** The pavement on one side of a street: [from, to, nearest, furthest from the kerb], or null where there is none (a median, say). */
@@ -514,6 +521,19 @@ export class People {
     if (p && Math.abs(off) > 0.15) p.dog.hand = Math.sign(off); // it changes hands, or the leash would go through them
     const r = p && 0.27 * (p.dog.hand ?? 1);
     this.dog?.walks(dt, p?.dog, y, p && [p.x + Math.sin(a) * r, H(p.x, p.z) + (this.nav.offRoad(p.x, p.z) ? 0.14 : 0) + 0.8 * p.look.size, p.z - Math.cos(a) * r]);
+    this.holds(dt, player, (q) => H(q.x, q.z) + (this.nav.offRoad(q.x, q.z) ? 0.14 : 0));
+  }
+  /** The small animals that people carry: src/game/lap.js. They come with the first, and go with the last. */
+  holds(dt, eye, high) {
+    const who = [...this.walkers, ...this.actors].filter((p) => p.pet), inside = this.rode?.pet;
+    if (who.length || inside) this.carries();
+    this.pets?.walks(dt, who, high, eye);
+    this.pets?.keeps(new Set(who.map((p) => p.pet)), inside);
+    if (!who.length && !inside) this.pets?.free(), (this.pets = this.petsAsked = null);
+  }
+  carries() {
+    const asked = (this.petsAsked ??= {});
+    asked.work ??= import('./pets.js').then(({ Pets }) => this.petsAsked === asked && (this.pets = new Pets({ scene: this.scene, mats: this.mats, cabin: this.cabin, ready: this.ready, make: gently }))).catch((e) => console.warn('[pet]', e.message));
   }
   /** What draws a dog comes with the first of them: most shifts have none. ready: see main.js. */
   fetches() {
