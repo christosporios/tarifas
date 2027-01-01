@@ -56,6 +56,13 @@ test('a meter that shows too much is seen now and then, costs more than anything
   assert.deepEqual([unlucky.g.fares.money, unlucky.which().at(-1), unlucky.notes[0][1].meter], [40, 'fined', undefined], 'all else they are fined for as ever');
   ran.drive(9, 9), assert.deepEqual([ran.g.fares.money, ran.which().at(-1), ran.notes[0][1].meter], [40, 'gone', undefined]);
 });
+test('whoever has no POS, and has been asked for one, is now and then fined for that, on top of the rest', (t) => {
+  const none = () => (bought.has.delete('pos'), delete bought.called.card), pays = (luck, charm = 0) => { bought.luck(charm); const s = street({ luck, now: Date.UTC(2027, 0, 5) }); return s.drive(8, 9, -1), s.drive(0, 12), [s.which().at(-1), 50 - s.g.fares.money, s.toasts[0], s.notes[0][1].pos]; }, fined = ['pos', 10, 'Πρόστιμο, δεν έχετε POS: −10 €', true], other = ['fined', 10, 'Πρόστιμο: −10 €', undefined];
+  t.after(() => (none(), bought.luck(0)));
+  none(), assert.deepEqual(pays(0.09), other, 'nobody has asked them yet');
+  bought.called.card = 1, assert.deepEqual([pays(0.09), pays(0.11), pays(0.31)[1], pays(0.04, 3), pays(0.06, 3)], [fined, other, 0, fined, other]);
+  bought.has.add('pos'), assert.deepEqual(pays(0.09), other);
+});
 test('with the coin of a vasilopita they are fined half as often, in January only, and whoever drives through pays all the same', (t) => {
   t.after(() => bought.luck(0));
   const jan = Date.UTC(2027, 0, 5), ride = { p: { voice: 'anna' }, rig: RIGGED }, pays = (o, charm) => { bought.luck(charm); const s = street(o); return s.drive(8, 9, -1), s.drive(0, 12), 50 - s.g.fares.money; };

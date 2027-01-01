@@ -37,7 +37,7 @@ import { garage } from './game/garage.js';
 import { Fares } from './game/fares.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
-import { LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
+import { FREE, LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
 import { FIRST_CARS, paintOf, TAXI, Vehicles } from './actors/vehicles.js';
 import { Traffic } from './actors/traffic.js';
 import { DRAWN, Others } from './actors/others.js';
@@ -626,6 +626,14 @@ const radioSwitch = () => {
   if (!sound.volume) sound.setVolume(USUAL_VOLUME);
   tune(leftAt), (leftAt = undefined);
 };
+/** Nothing on the dial but music that a streamer may show. It starts at once, so that they hear what it is, and when it is switched off the radio stays where it is. */
+const freely = () => {
+  sound.setStreams(!sound.streams);
+  record.use(sound.streams ? 'free music' : 'all music');
+  if (!sound.streams) return;
+  if (!sound.volume) sound.setVolume(USUAL_VOLUME);
+  if (sound.dialAt !== FREE) tune(FREE);
+};
 /** by: steps from where it is. Or to: where it should be. */
 const volume = (by, to) => {
   if (shop.sheets.kind === 'options' && !sound.fixedVolume) return sound.setVolume(to ?? sound.volume + by), face(), hud.options.tell?.(); // the menu shows it itself, no hand has to reach for the knob, and it can be set before the radio is on
@@ -724,6 +732,7 @@ hud.options.switches = () => {
     { name: 'Φωνές πελατών', key: 'K', now: () => !sound.mute, turn: voices },
     { name: 'Ραδιόφωνο', now: () => !!station?.st, turn: radioSwitch },
     { name: 'Ένταση ραδιοφώνου', key: '− +', least: 0, most: LOUDEST, there: () => !sound.fixedVolume, now: () => sound.volume, set: (v) => volume(0, v) },
+    FREE >= 0 && { name: 'Μόνο ελεύθερη μουσική, για streamers', now: () => sound.streams, turn: freely },
     extra && (extra.on || fares.done) && { name: 'Ασύρματος', key: 'L', now: () => extra.on, turn: () => (extra.turn(!extra.on), door.open && hud.card?.close(true)) }, // whoever has never had it on reads first who hears them, on the black screen
     extra?.knob,
     extra && (extra.on || fares.done) && { name: 'Ο ασύρματος χαμηλώνει το ραδιόφωνο', now: () => sound.yields, turn: () => sound.setYields(!sound.yields) },

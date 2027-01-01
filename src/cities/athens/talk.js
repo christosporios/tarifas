@@ -155,6 +155,7 @@ const radio = [
   'ME GUSTA',
   'LAKKA SOULI',
   'MUST X',
+  'ΕΛΕΥΘΕΡΟ',
   'ΚΑΣΕΤΑ',
 ];
 

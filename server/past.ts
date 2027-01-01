@@ -59,9 +59,9 @@ export async function minute(now: { free: number; paid: number; waiting: number 
   try {
     await write(now, metres, how);
   } catch (e) {
-    if (how?.each === undefined && how?.own === undefined && how?.pace === undefined) throw e;
+    if (how?.each === undefined && how?.own === undefined && how?.pace === undefined && how?.heaps == null) throw e;
     // A city on a machine of its own may have the new version before the front has changed the database (deploy/up.sh): then once more without what the old tables do not know
-    const { each, own, pace, ...old } = how;
+    const { each, own, pace, heaps, ...old } = how;
     await write(now, metres, old);
   }
 }

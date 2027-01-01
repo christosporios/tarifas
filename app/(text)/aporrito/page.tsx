@@ -8,9 +8,10 @@ import { sells } from '@/lib/pay';
 import { DAYS as RAMMED } from '@/lib/rams';
 import { settled } from '@/lib/settings';
 import { CHILD } from '@/lib/shield';
+import { company } from '@/lib/seller';
 import { MAIL } from '@/lib/site';
 import { shared } from '@/app/shared';
-import { CHANGED, Us } from '../us';
+import { CHANGED, MOVED, Us } from '../us';
 import { Choice, Copy, Forget } from './yours';
 
 export const metadata: Metadata = shared('Τι κρατάμε – Ταρίφας', 'Πολιτική απορρήτου και cookies: τι κρατάμε από όσα λέτε και κάνετε στο παιχνίδι, για πόσο, και πώς το σβήνετε.', '/aporrito');
@@ -37,6 +38,7 @@ export default async function Page() {
       <p>Μη λέτε στους πελάτες και στον ασύρματο αληθινά προσωπικά στοιχεία, δικά σας ή άλλων.</p>
       <h2>Ποιος είναι υπεύθυνος</h2>
       <Us />
+      {company() && <p>Είναι εταιρεία με έδρα τις ΗΠΑ και τρέχει το παιχνίδι από {MOVED}. Από τότε είναι υπεύθυνη και για όσα είχαμε ήδη κρατήσει. Τα χρησιμοποιεί για τους ίδιους λόγους και τα σβήνει στον ίδιο χρόνο. Για όσους παίζουν από την Ευρωπαϊκή Ένωση ισχύει και για αυτήν ο ευρωπαϊκός κανονισμός για τα προσωπικά δεδομένα (GDPR).</p>}
 
       <h2 id="cookies">Cookies και μνήμη του browser</h2>
       <p>Χωρίς αυτά το παιχνίδι δεν παίζεται, γι’ αυτό δεν ζητάμε άδεια.</p>

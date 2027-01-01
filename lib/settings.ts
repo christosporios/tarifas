@@ -2,7 +2,7 @@
 import { inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { settings } from '../db/schema';
-import { FIRST } from '../src/cities/signs.js';
+import { FIRST, mapOf } from '../src/cities/signs.js';
 import { EVERY } from '../src/game/onair.js';
 import { CABS } from '../src/game/wire.js';
 import { wrote } from './changes';
@@ -28,6 +28,8 @@ export const GIFTS = 500; // the most passes in a day that a passenger can leave
 export const MONTHS = 365; // the most that an admin can say for `refundDays`
 export const LEAST = 2; // and the fewest, if it is not 0: the money goes back a day after somebody was cut off, and by then it has to be known whether that still holds
 export const ADDRESS = 1000; // the most that an admin can say for `perAddress`
+export const WAITING = 500; // the most that an admin can say for either number of `queues`
+export const LONG = 30, KEEP = 15; // those two for a city for which nobody has said any
 export const MODES = ['open', 'paid', 'closed'] as const;
 export type Mode = (typeof MODES)[number];
 export const SECONDS = ['auto', 'on', 'off'] as const;
@@ -64,6 +66,7 @@ export const Settings = z.object({
   open: z.array(z.string()).catch([]), // the cities that everybody may see, besides the first (lib/cities.ts)
   direct: z.array(z.string()).catch([]), // the cities whose pages call the city's own machine, at its own name (lib/straight.ts), and the front only if that fails. Its machine has to answer there first
   quick: z.array(z.string()).catch([]), // the cities whose traffic runs the newer code (Flow.quick in src/game/flow.js), so that it can be tried in a small one first. A city looks when it starts, and the cars go over with it: on and off both take a restart of that city
+  queues: z.record(z.string(), z.object({ opens: z.number().int().min(0).max(WAITING), stays: z.number().int().min(0).max(WAITING) })).catch({}), // for a city with two servers, by the name of the first one: with more than `opens` in the queue of the larger one the other takes people in too, and `stays` of them wait on (lib/rooms.ts). See waits()
   members: z.boolean().catch(false), // only whoever has a pass drives in this one, for the first hours of a new city: nobody else gets a licence (server/city.ts). The others see it, and are offered a pass at its door
   breaks: z.number().int().min(EVERY[0]).max(EVERY[1]).catch(15), // minutes of music between two breaks on the cars' radios (server/adverts.ts)
   quiet: z.record(z.string(), z.number()).catch({}), // players that an admin, or a strike, has taken off the air, and until when. In the database there are passes among them, by their ids: see through()
@@ -76,6 +79,8 @@ export type Settings = z.infer<typeof Settings>;
 const OWN: readonly string[] = ['licences', 'members', 'speak'];
 /** Under which name it is written down. That of the first city is as it was before there were others. */
 const named = (key: string, city: string) => (city === FIRST || !OWN.includes(key) ? key : `${key}@${city}`);
+/** Those two numbers for the city of this server. */
+export const waits = ({ queues }: Pick<Settings, 'queues'>, city: string) => queues[mapOf(city)] || { opens: LONG, stays: KEEP };
 export const DEFAULTS: Settings = Settings.parse({});
 
 export async function settled(city: string = FIRST): Promise<Settings> {

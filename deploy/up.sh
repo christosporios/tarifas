@@ -488,9 +488,9 @@ deploy() {
   made=$(printf '%s %s' "$stripe" "$SITE_URL" | sha256sum | cut -c1-16)
   older=$(sed -n 's/^STRIPE_OLD_SECRET_KEY=//p' "$SRV/env")
   if [ -n "$stripe" ] && [ "$made" != "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
-    # Another account sells from now on, and what was sold before stays with the older one: it goes on telling us of its refunds, signed with the secret that we have had until now
+    # Another account sells from now on, and what was sold before stays with the older one: it goes on telling us of its refunds, signed with the secret that we have had until now. The same on the way back, when the two keys change places: then it takes the place of the one that was kept before
     was=$(sed -n 's/^STRIPE_WEBHOOK_SECRET=//p' "$SRV/env")
-    if [ -n "$older" ] && [ -n "$was" ] && ! grep -q '^STRIPE_OLD_WEBHOOK_SECRET=.' "$SRV/env" && [ "$(printf '%s %s' "$older" "$SITE_URL" | sha256sum | cut -c1-16)" = "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
+    if [ -n "$older" ] && [ -n "$was" ] && [ "$(printf '%s %s' "$older" "$SITE_URL" | sha256sum | cut -c1-16)" = "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
       # shellcheck disable=SC1003
       sed -i -e '/^STRIPE_OLD_WEBHOOK_SECRET=/d' -e '$a\' "$SRV/env"
       printf 'STRIPE_OLD_WEBHOOK_SECRET=%s\n' "$was" >> "$SRV/env"

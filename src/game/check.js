@@ -15,6 +15,8 @@ export const CAB = 3; // a cab in the queue counts for so many: somebody sits in
 export const FINE = 10, SHARE = 0.3; // euros of the game, and how many of those who blow have to pay them, whatever the machine says
 /** The same for a meter that runs too fast (RIGGED in bought.js), with a passenger in the cab: without one it does not run, and nobody sees it. A small gamble that pays in the long run: one test in some twenty-six rides against a euro or so more on each. To drive through the test, which costs FINE for certain, is no cheaper. */
 export const DEAR = 20, SEEN = 0.4;
+/** Whoever has no POS, and knows by now that passengers ask for one (pos.js), is fined FINE for that at so many of the tests. */
+export const CASH = 0.1;
 export const SPILL = 15; // metres past the line: whoever has stopped by then is tested there, and whoever has not pays the fine for certain
 
 /** The same number between 0 and 1 for the same a and b, on every computer. */

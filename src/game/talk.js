@@ -11,9 +11,11 @@ import { bought } from './bought.js';
 import { GUESTS } from './guests.js';
 import { deals, purse } from './haggle.js';
 import { told } from './local.js';
+import { KNOWS, newYear } from './wishes.js';
 import { MOMENTS } from './moments.js';
 import { doubts, sends } from './out.js';
 import { knows } from './pita.js';
+import { knows as card } from './pos.js';
 import { scribe, terms } from './scribe.js';
 import { Ears } from '../ui/ears.js';
 import { euros, fetchPass, till, used } from '../ui/pay.js';
@@ -1047,7 +1049,7 @@ export class Talk {
   }
   ride(R) {
     const { clock, weather, car, cabin } = this.g, h = Math.floor(clock.hour), m = Math.floor((clock.hour % 1) * 60), [k] = this.f.closest(car.x, car.z);
-    return `${h}:${String(m).padStart(2, '0')}, ${weather.snow > 0.03 ? 'snowing' : weather.rain > 0.3 ? 'raining' : weather.rain > 0.03 ? 'raining a little' : 'dry'}, minute ${Math.ceil(R.t / 60)} of the ride to ${R.dest.en}, ${Math.abs(car.v) < 1 ? 'standing still' : 'driving'} near ${k[1]}.${R.p.walkout ? ' The metro is on strike, for 48 hours once again, so they had to take a cab.' : ''}${R.smells ? ' The cab smells of souvlaki with onion.' : ''}${R.sugar ? ` ${TRACES[bought.inside]}` : ''}${cabin?.smoker?.cigar && !R.p.mate?.child ? ' The driver is smoking a fat cigar at the wheel.' : ''}${this.f.state === 'paying' ? ' They have arrived, and the passenger is about to pay and get out.' : ''}${R.quits?.what === 'had enough' ? ' The driver has crashed so often that the passenger wants to get out now.' : R.notice ? ' The driver has crashed again and again, and the passenger has said that at the next crash they get out.' : R.hits ? ' The driver has already hit something.' : ''}${R.lost ? ' The driver seems lost.' : ''}${deal(R.repair)}${R.extra ? ` The driver did not want to go there at first, and the passenger has promised ${R.extra} euros more.` : ''}${knows(R)}${sight(clock.hour)}`;
+    return `${h}:${String(m).padStart(2, '0')}, ${weather.snow > 0.03 ? 'snowing' : weather.rain > 0.3 ? 'raining' : weather.rain > 0.03 ? 'raining a little' : 'dry'}, minute ${Math.ceil(R.t / 60)} of the ride to ${R.dest.en}, ${Math.abs(car.v) < 1 ? 'standing still' : 'driving'} near ${k[1]}.${R.p.walkout ? ' The metro is on strike, for 48 hours once again, so they had to take a cab.' : ''}${R.smells ? ' The cab smells of souvlaki with onion.' : ''}${R.sugar ? ` ${TRACES[bought.inside]}` : ''}${cabin?.smoker?.cigar && !R.p.mate?.child ? ' The driver is smoking a fat cigar at the wheel.' : ''}${this.f.state === 'paying' ? ' They have arrived, and the passenger is about to pay and get out.' : ''}${R.quits?.what === 'had enough' ? ' The driver has crashed so often that the passenger wants to get out now.' : R.notice ? ' The driver has crashed again and again, and the passenger has said that at the next crash they get out.' : R.hits ? ' The driver has already hit something.' : ''}${R.lost ? ' The driver seems lost.' : ''}${deal(R.repair)}${R.extra ? ` The driver did not want to go there at first, and the passenger has promised ${R.extra} euros more.` : ''}${knows(R)}${card(R)}${sight(clock.hour, undefined, this.g.seats)}${newYear(clock.now) ? KNOWS : ''}`;
   }
 
   /** Lines with street names in them, which nobody could record beforehand, in the passenger's voice. False if there is no such voice. */

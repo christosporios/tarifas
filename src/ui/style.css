@@ -557,6 +557,7 @@ body:not(.touch) .thumbs { display: none; }
 .page > .code form { margin-top: 24px; }
 /* on to another device (move.js) */
 .move .go { display: block; width: 100%; max-width: 440px; min-height: 58px; margin-top: 22px; padding: 8px 18px; border: 0; background: var(--cab); color: var(--ink); font: 900 20px/1.2 var(--text); letter-spacing: -.02em; text-wrap: balance; cursor: pointer; }
+.move .only { display: block; width: 100%; max-width: 440px; min-height: 50px; margin-top: 12px; padding: 8px 18px; border: 2px solid currentColor; background: none; color: inherit; font: 700 17px/1.2 var(--text); cursor: pointer; }
 .move .go:disabled { opacity: .7; }
 .move .go:hover:not(:disabled) { background: #fffdf4; }
 .move .goes { padding: 10px 14px; background: var(--red); color: #fff; }

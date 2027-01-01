@@ -28,7 +28,7 @@ export const FITS = {
   sign: { name: 'Ταμπέλα', seen: true, all: [['stock', 'Η κλασική', 0], ['checks', 'Με καρό', 15], ['blue', 'Με μπλε φως', 25], ['pink', 'Με ροζ φως', 25], ['disco', 'Που αλλάζει χρώματα', 60]] },
   sticker: { name: 'Αυτοκόλλητα', seen: true, all: [['none', 'Κανένα', 0], ['stripe', 'Μαύρη ρίγα', 40], ['checks', 'Καρό στο πλάι', 60], ['waves', 'Κύματα', 200], ['meander', 'Μαίανδρος', 250], ['eyes', 'Μάτια', 320], ['flames', 'Φλόγες', 400], ['potato', 'Πατατούλης', 300, 'patatoulis'], ['wealthy', 'Wealthyhood', 0, 'wealthyhood'], ['wealthyblue', 'Wealthyhood μπλε', 0, 'wealthyhood'], ['wealthynight', 'Wealthyhood νύχτα', 0, 'wealthyhood'], ['tipsool', 'TipSoolCS', 0, 'tipsool']] },
   tint: { name: 'Τζάμια', seen: true, later: true, all: [['clear', 'Διάφανα', 0], ['smoke', 'Ελαφρύ φιμέ', 30], ['dark', 'Σκούρο φιμέ', 50]] },
-  seats: { name: 'Καθίσματα', all: [['stock', 'Του εργοστασίου', 0], ['cream', 'Κρεμ', 40], ['red', 'Κόκκινα', 40], ['brown', 'Ταμπά', 40], ['blue', 'Μπλε', 40]] },
+  seats: { name: 'Καθίσματα', all: [['stock', 'Του εργοστασίου', 0], ['cream', 'Κρεμ', 40], ['red', 'Κόκκινα', 40], ['brown', 'Ταμπά', 40], ['blue', 'Μπλε', 40], ['beads', 'Ξύλινες χάντρες', 15]] },
   dash: { name: 'Ταμπλό', all: [['stock', 'Του εργοστασίου', 0], ['wood', 'Σαν ξύλο', 35], ['carbon', 'Σαν κάρμπον', 35], ['white', 'Λευκό', 35]] },
 };
 export const SEEN = Object.keys(FITS).filter((kind) => FITS[kind].seen);

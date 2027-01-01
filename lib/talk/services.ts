@@ -293,7 +293,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
           ws.onclose = (e) => ((v.error ??= e.reason || undefined), ok());
         }),
         write: async (text: string) => (await open, say(greek ? greek.more(text) : text)),
-        /** What has been written is to be said already: the service waits for 40 letters and 8 words, or for the end. */
+        /** What has been written is to be said already: the service waits for 40 letters and 8 words, or for the end. Not used by answer.ts since 1 Jan 2027: what came after it was often not said. */
         now: async () => (await open, send({ flush: true })),
         end: async () => (await open, (ending = true), say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
         close: () => ws.close(),

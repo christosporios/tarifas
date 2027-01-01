@@ -18,7 +18,7 @@ const server = createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 await new Promise((r) => server.once('listening', r));
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', CITY_URL: `http://127.0.0.1:${(server.address() as { port: number }).port}` });
-const { db } = await import('./db'), t = await import('../db/schema'), { KEEP, choose, keeps, place, resting, seats } = await import('./rooms'), { closed, opened, running, stands } = await import('./cities'), { settle } = await import('./settings'), { isFor } = await import('./updates');
+const { db } = await import('./db'), t = await import('../db/schema'), { choose, keeps, place, resting, seats } = await import('./rooms'), { closed, opened, running, stands } = await import('./cities'), { KEEP, settle } = await import('./settings'), { isFor } = await import('./updates');
 const later = Date.now() + 10_000, id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, A = 'athens', B = 'athens2', both = [A, B] as const;
 const seat = (free: number, waiting = 0, driving = 100, licences = 135) => ({ free, waiting, driving, licences });
 
@@ -117,11 +117,14 @@ test('news for Athens are for both of its servers', () => {
 });
 test('the smaller server rests until many wait for the larger one', () => {
   const C = 'thessaloniki', D = 'thessaloniki2', all = (a: number, d: number, b = 0) => ({ [A]: seat(0, a, 350, 350), [B]: seat(170, b, 5, 175), [C]: seat(96, 0, 4, 100), [D]: seat(0, d, 250, 250) });
-  assert.deepEqual(resting([A, B, C, D, 'patra'], all(0, 30)), [B, C]);
-  assert.deepEqual(resting([A, B, C, D], all(30, 31)), [B], 'Thessaloniki needs both');
-  assert.deepEqual(resting([A, B], all(5, 0, 2)), [], 'somebody waits there');
-  assert.deepEqual(resting([A, B], { [B]: seat(170, 0, 5, 175) }), [], 'the larger one does not answer');
-  assert.deepEqual(keeps([A, B, D, 'patra'], all(40, 0)), { [A]: KEEP, [D]: KEEP });
+  const none = { queues: {} }, set = { queues: { [C]: { opens: 10, stays: 5 } } };
+  assert.deepEqual(resting([A, B, C, D, 'patra'], all(0, 30), none), [B, C]);
+  assert.deepEqual(resting([A, B, C, D], all(30, 31), none), [B], 'Thessaloniki needs both');
+  assert.deepEqual(resting([A, B], all(5, 0, 2), none), [], 'somebody waits there');
+  assert.deepEqual(resting([A, B], { [B]: seat(170, 0, 5, 175) }, none), [], 'the larger one does not answer');
+  assert.deepEqual(keeps([A, B, D, 'patra'], all(40, 0), none), { [A]: KEEP, [D]: KEEP });
+  assert.deepEqual([resting([A, B, C, D], all(11, 10), set), resting([A, B, C, D], all(11, 11), set)], [[B, C], [B]], 'an admin has said another number, for Thessaloniki alone');
+  assert.deepEqual(keeps([A, B, C, D], all(40, 11), set), { [A]: KEEP, [D]: 5 });
 });
 test('whoever drives on the smaller server goes on there, and the next time they are with the others', async () => {
   const asPlayer = players();

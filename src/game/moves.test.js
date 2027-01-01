@@ -20,3 +20,7 @@ test('whoever has nothing to take along, or cannot, keeps the way with the pass 
     assert.equal(m.code, '');
   }
 });
+test('the code of a pass asks for more only in an empty browser', async () => {
+  const sent = [], send = async (data) => (sent.push(data), { is: 'ok', code: 'K7M-2PX' });
+  assert.deepEqual([(await new Moves({ empty: () => false }, send).behind('AEHK-3479')).is, (await new Moves({ empty: () => true }, send).behind('AEHK-3479')).is, sent], ['none', 'ok', [{ pass: 'AEHK-3479' }]]);
+});

@@ -381,14 +381,25 @@ test('the button stays as wide as it was when somebody comes on: a finger on its
   w.theirs = 7, w.show(), (w.key.offsetWidth = 94), w.show();
   assert.deepEqual(wide, ['--wide 123px']);
 });
-test('«Σίγαση» asks once more, and forgets it when somebody else speaks', () => {
-  const said = [], parts = {}, part = (q) => (parts[q] ??= {}), text = () => parts['.mute'].textContent;
-  const w = Object.setPrototypeOf({ e: { dataset: {}, style: { setProperty() {} }, querySelector: part }, on: true, theirs: 7, muted: new Set(), key: { querySelector: part }, hush() {}, seat: { air() {}, line: { say: (m) => said.push(m) } }, g: { fares: { done: 1 }, record: { use() {} }, hud: { toast() {} } } }, Wireless.prototype);
-  w.show(), assert.equal(text(), 'Σίγαση');
-  w.mute(), assert.deepEqual([text(), said], ['Σίγαση στο 7;', []]);
-  w.theirs = null, w.show(), (w.theirs = 7), w.show(), assert.equal(text(), 'Σίγαση');
-  w.mute(), (w.theirs = 9), w.show(), w.mute(), assert.deepEqual([text(), said], ['Σίγαση στο 9;', []]);
-  w.mute(), assert.deepEqual([said, w.theirs], [[{ t: 'mute', licence: 9, on: true }], null]);
+test('«Σίγαση» says whom it means, stays for a moment after they have finished, and asks once more', (c) => {
+  c.mock.timers.enable({ apis: ['setTimeout'] });
+  const said = [], cuts = [], parts = {}, part = (q) => (parts[q] ??= {}), look = () => (parts['.mute'].hidden ? null : parts['.mute'].textContent), wait = (secs) => c.mock.timers.tick(secs * 1000);
+  const w = Object.setPrototypeOf({ e: { dataset: {}, style: { setProperty() {} }, querySelector: part }, on: true, theirs: null, muted: new Set(), key: { querySelector: part }, hush() {}, click() {}, speaker: { next: 0, queue: {}, cut: () => cuts.push(1), fresh() {} }, seat: { started: true, number: 3, air() {}, line: { say: (m) => said.push(m.licence) } }, g: { sound: { ctx: { currentTime: 0, state: 'running' } }, fares: { done: 1, talk: { air() {} } }, record: { use() {}, note() {} }, hud: { toast() {} } } }, Wireless.prototype);
+  const air = (licence) => w.hear({ t: 'air', licence }), took = () => said.splice(0);
+  w.show(), assert.equal(look(), null);
+  air(7), assert.equal(look(), 'Σίγαση 7');
+  air(null), wait(5.9), assert.equal(look(), 'Σίγαση 7', 'they have finished, and it is still there');
+  wait(0.2), assert.equal(look(), null), w.mute(), assert.equal(w.whose, null);
+  w.speaker.next = 2, air(7), air(null), wait(7.5), assert.equal(look(), 'Σίγαση 7', 'their last words are heard later than they were said'), wait(1), assert.equal(look(), null), (w.speaker.next = 0);
+  air(7), air(null), wait(3), air(9), assert.equal(look(), 'Σίγαση 9', 'until the next one speaks'), wait(4), assert.equal(look(), 'Σίγαση 9', 'the end of the first is nothing to the second');
+  air(null), wait(1), w.mute(), assert.deepEqual([look(), took()], ['Σίγουρα το 9;', []]);
+  air(7), assert.equal(look(), 'Σίγουρα το 9;', 'somebody else comes on under the finger: it still means the one it has asked about');
+  cuts.length = 0, w.mute(), assert.deepEqual([took(), w.theirs, cuts, look()], [[9], 7, [], 'Σίγαση 7'], 'and whoever speaks now goes on');
+  w.mute(), wait(5.1), assert.equal(look(), 'Σίγαση 7', 'no second press'), w.mute(), w.mute(), assert.deepEqual([took(), w.theirs, cuts, look()], [[7], null, [1], null]);
+  air(8), air(null), w.mute(), w.mute(), assert.deepEqual([took(), look()], [[8], null], 'also once they have finished');
+  air(8), air(null), air(BASE), assert.equal(look(), null), air(null), assert.equal(look(), null, 'nobody mutes an admin');
+  air(8), air(null), (w.mine = 1), w.show(), assert.equal(look(), null, 'not while we speak ourselves'), (w.mine = false);
+  air(8), air(null), w.cease(), assert.equal(look(), null, 'on another channel nobody has spoken');
 });
 test('whoever has closed it can open it again, with thumbs too', () => {
   const look = (touch, on, asked, done) => {

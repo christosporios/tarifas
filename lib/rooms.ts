@@ -7,7 +7,7 @@ import { type Id, built, headcount, holds, room, without } from './city';
 import { rows } from './db';
 import { handy } from './handy';
 import { HERE } from './live';
-import { holds as holdsAtMost } from './settings';
+import { type Settings, holds as holdsAtMost, waits } from './settings';
 
 /** free: how many could drive there at once for nothing. waiting: how many stand in its queue. driving: with and without a pass. licences: how many an admin lets drive there. */
 export type Seats = { free: number; waiting: number; driving: number; licences: number };
@@ -25,12 +25,11 @@ export const seats = handy('seats', async (): Promise<Partial<Record<Id, Seats>>
 const SPARE = 0.1; // of the licences of the larger one. With fewer left whoever has a pass goes where there is more room: they get in above the licences too, and its machine should not have all of them
 /** The server with more licences is the city, and another one with the same streets is there only for when many wait: until then everybody drives together, and there is a short queue, in which passes are bought (asked for by Dionysis on 1 Jan 2027). Of two alike it is the first. */
 const main = (ids: Id[], all: Partial<Record<Id, Seats>>) => ids.filter((id) => all[id]).sort((a, b) => all[b]!.licences - all[a]!.licences || ids.indexOf(a) - ids.indexOf(b))[0] as Id | undefined;
-export const LONG = 30; // with more in the queue of the larger one the other opens
-export const KEEP = 15; // and so many stay: the first ones go over, as many as there are seats (`twin` in src/game/towns.js). Then it rests again, until as many have come as before
+// How many are many, and how many of them stay, an admin says for each city (`queues` in lib/settings.ts). The first ones go over, as many as there are seats (`twin` in src/game/towns.js). Then the other rests again, until as many have come as before
 /** Those that are not needed right now. Who drives there goes on, and a friend may join them. Not while somebody waits there. */
-export const resting = (ids: Id[], all: Partial<Record<Id, Seats>>) => ids.filter((id) => { const first = main(ids.filter((o) => mapOf(o) === mapOf(id)), all); return !!first && first !== id && all[first]!.waiting <= LONG && all[id]?.waiting === 0; });
+export const resting = (ids: Id[], all: Partial<Record<Id, Seats>>, set: Pick<Settings, 'queues'>) => ids.filter((id) => { const first = main(ids.filter((o) => mapOf(o) === mapOf(id)), all); return !!first && first !== id && all[first]!.waiting <= waits(set, id).opens && all[id]?.waiting === 0; });
 /** How many stay in the queue of each city that has another server to go to. */
-export const keeps = (ids: Id[], all: Partial<Record<Id, Seats>>) => Object.fromEntries(ids.filter((id) => twins(id).length > 1 && main(ids.filter((o) => mapOf(o) === mapOf(id)), all) === id).map((id) => [id, KEEP]));
+export const keeps = (ids: Id[], all: Partial<Record<Id, Seats>>, set: Pick<Settings, 'queues'>) => Object.fromEntries(ids.filter((id) => twins(id).length > 1 && main(ids.filter((o) => mapOf(o) === mapOf(id)), all) === id).map((id) => [id, waits(set, id).stays]));
 /** Which of them. was: where they drive or wait already, or want to go. friends: how many of theirs drive on each. Those that do not answer are not among `all`. */
 export function choose(ids: Id[], all: Partial<Record<Id, Seats>>, { was, paid = false, friends = {} }: { was?: string; paid?: boolean; friends?: Record<string, number> } = {}): Id {
   if (was && ids.includes(was as Id) && (all[was as Id] || !ids.some((id) => all[id]))) return was as Id;

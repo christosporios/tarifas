@@ -269,3 +269,33 @@ test('a pass goes to another browser by its code three times a day, and then it 
   await rows(sql`update usage set day = day - 1 where key = ${MOVED + p.id}`);
   assert.equal(await claim(x, who[5]), 'ok', 'and the next day it goes again');
 });
+
+test('the code of a pass offers all that goes with it to a browser that has nothing, and only there', async () => {
+  const d = await db(), a = await driver(84), [x] = await give({ kind: 'gift', name: 'x', hours: 24 }), empty = randomUUID();
+  assert.deepEqual([await M.behind(x, empty), await M.behind('AAAAAAAA', empty), await M.behind('AEHKM', empty)], [{ is: 'none' }, { is: 'unknown' }, { is: 'none' }], 'nobody has used it yet');
+  assert.equal(await claim(x, a.id), 'ok');
+  assert.deepEqual([(await M.behind(x, (await driver(5)).id)).is, (await M.behind(x, a.id)).is], ['none', 'none'], 'whoever has something keeps it');
+  const is = await M.behind(x, empty);
+  assert.ok(is.is === 'ok' && is.has.pass);
+  assert.deepEqual([is.has.money, await money(a.id), (await hold([a.id])).size], [84, 84, 1], 'nothing has happened yet');
+  const got = await M.take(is.code, empty);
+  assert.ok(got.is === 'ok');
+  assert.deepEqual([await money(got.to), await money(a.id), (await hold([got.to])).size, (await hold([a.id])).size], [84, null, 1, 0]);
+  const [moved] = await d.select({ n: usage.n }).from(usage).innerJoin(passes, eq(usage.key, sql`${MOVED} || ${passes.id}`)).where(eq(passes.code, x));
+  assert.equal(moved, undefined, 'it is no move of the pass by itself');
+});
+test('whoever wants only the pass gets only that, and nothing is offered of somebody who has nothing or is kept out', async () => {
+  const a = await driver(60), b = await driver(0), c = await driver(70), [x, y, z] = await give({ kind: 'gift', name: 'x', hours: 24, n: 3 }), other = randomUUID();
+  assert.deepEqual([await claim(x, a.id), await claim(y, b.id), await claim(z, c.id)], ['ok', 'ok', 'ok']);
+  assert.equal((await M.behind(x, other)).is, 'ok');
+  assert.deepEqual([await claim(x, other), await money(a.id), await money(other)], ['ok', 60, null]);
+  assert.equal((await M.behind(y, randomUUID())).is, 'none');
+  await keepOut('banned', c.id, Date.now() + 3600e3);
+  assert.equal((await M.behind(z, randomUUID())).is, 'none');
+});
+test('the code of a prize, which many have seen, never offers what its winner has', async () => {
+  const a = await driver(90), [x] = await give({ kind: 'prize', name: 'x', hours: 24 });
+  assert.equal(await claim(x, a.id), 'ok');
+  const [p] = await (await db()).select().from(passes).where(eq(passes.code, x));
+  assert.deepEqual([(await M.behind(x, randomUUID())).is, (await M.behind(p.mine!, randomUUID())).is], ['none', 'ok']);
+});

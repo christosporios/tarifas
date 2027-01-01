@@ -30,7 +30,7 @@ function cab({ done = 10, hour = 12, now = TUESDAY, recorded = true } = {}) {
   });
   f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, can: { plain: true }, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, bring: () => false, streets: async () => {}, tells: none });
   f.answers = new Answers(f), f.refusal = new Refusal(f), f.rare = new Rare(f), f.pair = new Pair(f), f.host = { board() {}, greets: () => false };
-  f.workshop = { sells: () => false, board: () => said.push(['workshop']), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = f.sugar = { board() {}, update() {} }, f.treat = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} };
+  f.workshop = { sells: () => false, board: () => said.push(['workshop']), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = f.sugar = { board() {}, update() {} }, f.treat = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} }, f.pos = { board() {}, update() {}, pays() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.ride && (f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v)), (car.hits = []); };
   const r = { f, car, said, subs, notes, ends, go, voices: () => said.filter(([, text]) => text), note: (what) => notes.filter(([n]) => n === what).map(([, m]) => m) };
   r.with = (id, was) => { const p = { x: 0, z: 0, h: 0, ...f.pair.two(id) }; f.board((f.p = p), was); f.refusal.settle?.(); return r; };

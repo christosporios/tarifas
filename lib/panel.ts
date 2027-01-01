@@ -21,8 +21,8 @@ import { pardon } from './moderate';
 import { owe } from './owed';
 import { type Change as Wrap, type What, instant, keepPack, putIn } from './packs';
 import { keep, type Change } from './radio';
-import { FIRST, SIGNS, the } from '../src/cities/signs.js';
-import { MOST, hold, settle, settled, type Mode, type Settings } from './settings';
+import { FIRST, SIGNS, mapOf, the, twins } from '../src/cities/signs.js';
+import { MOST, WAITING, hold, settle, settled, type Mode, type Settings } from './settings';
 import { shelter } from './terms';
 import { heard, trouble } from './spoken';
 import { questions } from './stats';
@@ -155,6 +155,14 @@ export async function quickTraffic(id: Id, on: boolean): Promise<Told> {
   const { quick } = await settled(), { is } = SIGNS[id];
   await settle({ quick: on ? [...new Set([...quick, id])] : quick.filter((o) => o !== id) });
   return { ok: `${is}: ${on ? 'ο καινούργιος' : 'ο παλιός'} κώδικας της κίνησης ισχύει από την επόμενη επανεκκίνηση της πόλης.` };
+}
+/** When the smaller server of a city takes people in, and how many of the larger one's queue wait on (lib/rooms.ts). It counts within seconds, and nobody who drives or waits loses their place. */
+export async function overflow(id: Id, opens: number, stays: number): Promise<Told> {
+  const city = mapOf(id) as Id;
+  if (twins(id).length < 2) return { error: `${the(id)} έχει μόνο έναν διακομιστή.` };
+  if (![opens, stays].every((n) => Number.isInteger(n) && n >= 0 && n <= WAITING) || stays > opens) return { error: `Γράψτε δύο αριθμούς από 0 ως ${WAITING}. Όσοι μένουν στην ουρά δεν μπορούν να είναι πιο πολλοί από όσους την ανοίγουν.` };
+  await settle({ queues: { ...(await settled()).queues, [city]: { opens, stays } } });
+  return { ok: `${SIGNS[city].is}: ο μικρότερος διακομιστής ανοίγει όταν περιμένουν πάνω από ${opens}, και ${stays === 1 ? 'μένει 1' : `μένουν ${stays}`} στην ουρά.` };
 }
 /** Who may speak on the drivers' wireless in one city. It counts at once, also for whoever is speaking (server/city.ts), and everybody goes on hearing it. */
 export async function speaks(to: Mode, city: string = FIRST): Promise<Told> {

@@ -353,6 +353,8 @@ export const afar = pgTable('afar', {
 });
 
 /** A long moment in which the city stood still. All in milliseconds, but at (the clock when it was over) and open (how many seconds it had been the city by then). work: it had a processor. clearing: of that, about how long Node took to clear up its memory. queue: it was ready, but the processors had something else to do. What is left it waited for something, like the disk. Without work and queue the machine does not say. what: the parts of the server that took the longest just then (server/parts.ts), threads being how long it waited for those of the traffic. */
+/** Megabytes of the city server's memory by where they are, to see which part grows: the main thread's heap (main: in use, held: taken from the machine), what it holds outside of any heap (out), and of the threads for the traffic the largest heap in use (thread), all in use (threads) and all taken from the machine (kept). */
+export type Heaps = { main: number; held: number; out: number; thread: number; threads: number; kept: number };
 export type Stood = { at: number; ms: number; open: number; work?: number; queue?: number; clearing: number; what?: Record<string, number> };
 /** A machine: which one (the same for all that runs on it, and another one after it was switched off and on), its processors, and how many megabytes it has in all. */
 export type Whole = { id: string; processors: number; memory: number; swap: number; disk: number };
@@ -380,6 +382,7 @@ export const box = pgTable('box', {
   whole: jsonb().$type<Whole>(), // which machine it was. Null: the version that ran then did not say
   main: real(), // `busy` of the main thread alone, which has the pages and the queue
   worst: real(), // and in the second of that minute in which it had the most to do
+  heaps: jsonb().$type<Heaps>(), // where its megabytes are. Null: the version that ran then did not say
 });
 
 /** The same of the front, the machine with the web, Caddy and the database: every copy of the web notes it (lib/front.ts). */
@@ -446,6 +449,7 @@ export const towns = pgTable('towns', {
   whole: jsonb().$type<Whole>(),
   main: real(),
   worst: real(),
+  heaps: jsonb().$type<Heaps>(),
 }, (t) => [primaryKey({ columns: [t.town, t.at] })]);
 
 /** Everything of one advertiser together: posters, radio adverts and passengers of theirs, from one moment to another. See lib/packs.ts. */

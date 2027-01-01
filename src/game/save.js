@@ -64,6 +64,10 @@ export class Save {
     this.off = true;
     this.onTake('save');
   }
+  /** Whether there is nothing in this browser that somebody would miss. */
+  empty() {
+    return !worth(Object.fromEntries([...ITEMS, ...STREETS].map((k) => [k, read(k)])));
+  }
   /** What is new since we have heard of it. */
   fresh(names, sent) {
     return Object.fromEntries(names.flatMap((k) => { const is = read(k); return sum(is) === sent[k] ? [] : [[k, is]]; }));

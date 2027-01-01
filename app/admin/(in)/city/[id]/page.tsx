@@ -10,10 +10,10 @@ import { type Range, history } from '@/lib/crowd';
 import { type Doors, doors } from '@/lib/doors';
 import { transcript } from '@/lib/moderate';
 import { ranks } from '@/lib/ranks';
-import { MOST, settled } from '@/lib/settings';
+import { MOST, WAITING, settled, waits } from '@/lib/settings';
 import { done, guesses } from '@/lib/stats';
 import { day } from '@/lib/towns';
-import { FIRST, SIGNS, isCity } from '@/src/cities/signs.js';
+import { FIRST, SIGNS, isCity, twins } from '@/src/cities/signs.js';
 import { Key } from '../../charts';
 import { CROWD, Crowd, NAMES, fullest } from '../../crowd';
 import { spread } from '../../kept';
@@ -21,7 +21,7 @@ import { CLOCK, DAY, at, n1, pick } from '../../say';
 import { long } from '../../words';
 import { Line } from '../../wireless/lines';
 import { Only } from '../../only';
-import { Fresh, Licences, Opening } from '../forms';
+import { Fresh, Licences, Opening, Queues } from '../forms';
 import { type Cabbie, City } from '../map';
 import { Piatses } from '../ranks';
 
@@ -40,7 +40,7 @@ export default async function Page({ params, searchParams }: PageProps<'/admin/c
   const said = (await params).id, id = said as Id;
   if (!isCity(said) || !built().includes(id)) notFound();
   const back = pick((await searchParams).back, [1, 7, 30], 1) as Range, name = SIGNS[id].is;
-  const [{ licences, radio, open, members }, city, today, crowd, away, log, box, eta, stand, next] = await Promise.all([settled(id), state(id), day(id), history(back, id), spread(back, id), transcript({ city: id }), crews([id]).then(([c]) => (c.last.city === null ? null : c)), guesses(id), ranks(id, WEEK), brief(id).then((b) => b?.next)]);
+  const [{ licences, radio, open, members, queues }, city, today, crowd, away, log, box, eta, stand, next] = await Promise.all([settled(id), state(id), day(id), history(back, id), spread(back, id), transcript({ city: id }), crews([id]).then(([c]) => (c.last.city === null ? null : c)), guesses(id), ranks(id, WEEK), brief(id).then((b) => b?.next)]);
   const ids = city?.drivers.map((d) => d.id) || [], [has, rode] = await Promise.all([holders(ids), done(ids)]), cabs = (city?.drivers || []).map((d): Cabbie => {
     const h = has.get(d.id), now = h?.now;
     return { ...d, rides: rode.get(d.id) || { all: 0, today: 0 }, bought: h?.bought || 0, pass: now ? { paid: now.kind === 'paid', kind: KINDS[now.kind], name: now.name, fine: now.fine, until: now.until } : null };
@@ -59,7 +59,7 @@ export default async function Page({ params, searchParams }: PageProps<'/admin/c
         <section className="cap">
           <div><span>Οδηγούν</span><b>{city ? n1(cabs.length) : '–'}{city && !members && <small> από {n1(licences)}</small>}</b><div className="split" aria-hidden="true"><i style={{ flex: usual }} /><i style={{ flex: extra }} /><i style={{ flex: members ? 0 : Math.max(0, spare) }} /></div><small>{!city ? 'δεν ξέρουμε, όσο ο διακομιστής δεν απαντάει' : [`${n1(usual)} δωρεάν`, `${n1(extra)} με πάσο`, !members && (spare > 0 ? `${n1(spare)} ${spare === 1 ? 'ελεύθερη' : 'ελεύθερες'}` : 'όλες πιασμένες')].filter(Boolean).join(' · ')}</small></div>
           <div><span>Άδειες συνολικά</span><Licences city={id} now={licences} most={MOST} says={members ? 'δεν μετράει τώρα που μπαίνουν μόνο με πάσο' : 'μαζί με όσους έχουν πάσο, που μπαίνουν πάντα'} /></div>
-          <div><span>Στην ουρά</span><b>{city ? n1(city.waiting) : '–'}</b><small>{next && !members && (next.eta ? (next.eta[1] ? `όποιος έρθει τώρα περιμένει ${n1(next.eta[0])}–${n1(next.eta[1])} λεπτά · ` : 'όποιος έρθει τώρα μπαίνει αμέσως · ') : 'δεν ξέρουμε ακόμα πόσο θα περιμένει όποιος έρθει τώρα · ')}{city && city.offered > 0 && `${city.offered === 1 ? '1 παίρνει' : `${n1(city.offered)} παίρνουν`} άδεια τώρα · `}{today.wait !== null ? `σήμερα περίμεναν γύρω στα ${long(today.wait * 60)}` : members ? 'όποιος έχει πάσο μπαίνει αμέσως' : city?.waiting ? 'κανείς δεν έχει μπει από εκεί σήμερα' : 'κανείς δεν περίμενε σήμερα'}</small></div>
+          <div><span>Στην ουρά</span><b>{city ? n1(city.waiting) : '–'}</b><small>{next && !members && (next.eta ? (next.eta[1] ? `όποιος έρθει τώρα περιμένει ${n1(next.eta[0])}–${n1(next.eta[1])} λεπτά · ` : 'όποιος έρθει τώρα μπαίνει αμέσως · ') : 'δεν ξέρουμε ακόμα πόσο θα περιμένει όποιος έρθει τώρα · ')}{city && city.offered > 0 && `${city.offered === 1 ? '1 παίρνει' : `${n1(city.offered)} παίρνουν`} άδεια τώρα · `}{today.wait !== null ? `σήμερα περίμεναν γύρω στα ${long(today.wait * 60)}` : members ? 'όποιος έχει πάσο μπαίνει αμέσως' : city?.waiting ? 'κανείς δεν έχει μπει από εκεί σήμερα' : 'κανείς δεν περίμενε σήμερα'}</small>{twins(id).length > 1 && <Queues city={id} now={waits({ queues }, id)} most={WAITING} />}</div>
           {id === FIRST
             ? <div><span>Σήμερα</span><b>{n1(today.players)} <small>{today.players === 1 ? 'παίκτης' : 'παίκτες'}</small></b><small>{n1(today.rides)} κούρσες · {n1(Math.round(today.hours))} ώρες παιχνιδιού</small></div>
             : <div><span>Ποιος μπαίνει</span><Opening id={id} name={name} doors={is} members={members} /></div>}

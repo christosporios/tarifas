@@ -71,6 +71,7 @@ const NAME = 120; // letters of where somebody wants to go
 export const NEARBY = 800; // metres: the cabs that a page hears of ten times a second. It draws them from 650 on (NEAR in src/actors/others.js), and by then has to know where they are going
 const PASSED = 45; // metres from the front of a taxi rank at which one has seen who waits there
 const ONCE = 1 * S, ALSO = 4 * S, LIGHT = 5; // whatever else two cabs do to each other for so long is still the same crash, and for longer what is lighter than so many metres a second: whoever has just been hit still has a foot on the gas
+const THROWN = 2 * S; // for so long a cab still goes where a hard blow has sent it, and not where its driver wants
 const SEEN = 150, OLDEST = 1.5 * S; // milliseconds ago that the other cab was where a page had it, if the page does not say, and at most
 const BESIDE = 9, BUMPS = 300, HARDEST = 30; // one cab hits another: metres between them at most, milliseconds between two blows, metres a second
 
@@ -185,7 +186,7 @@ type Io = Partial<Pick<Around, 'there' | 'standing'>> & {
   waited?(place: number, eta: Eta, minutes: number): void; // somebody's turn has come: what they were told, and what it was
 };
 
-type Rules = Omit<Settings, 'open' | 'direct' | 'quick' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'fine' | 'pick' | 'sonnet' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings' | 'breaks' | 'speak' | 'tape' | 'thanks' | 'guard' | 'courting' | 'first' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'> & Partial<Pick<Settings, 'speak' | 'tape' | 'thanks' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'>>;
+type Rules = Omit<Settings, 'open' | 'direct' | 'quick' | 'queues' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'fine' | 'pick' | 'sonnet' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings' | 'breaks' | 'speak' | 'tape' | 'thanks' | 'guard' | 'courting' | 'first' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'> & Partial<Pick<Settings, 'speak' | 'tape' | 'thanks' | 'banned' | 'parked' | 'ramming' | 'members' | 'second' | 'third' | 'perAddress'>>;
 /** Somebody who speaks. channel: 0 is all, for an admin. sent: how many tenths of a second have come from them. pieces: their words so far, if they are to be written down, and the same in better sound. */
 type Air = { id: string; licence: Voice; channel: Channel | 0; since: number; last: number; late: number; sent: number; pieces: Uint8Array[] | null; fine: Uint8Array[] };
 
@@ -199,6 +200,7 @@ export class City {
   private pace = new Pace(); // how the queue has moved of late
   private stood: { at: number; since: Map<string, number> } = { at: 0, since: new Map() }; // those without a pass who stood in it when we last looked
   private trails = new WeakMap<Person, Step[]>(); // where everybody was in the last seconds
+  private thrown = new WeakMap<Person, number>(); // when somebody was last run into, hard and not by their own fault
   private faults = new Map<string, { at: number; by: string } & Fault>(); // of the crashes a moment ago, by who has met whom. by: whose share it is
   private rams: Rams;
   private blocks = new Set<string>(); // who keeps a street shut
@@ -492,7 +494,10 @@ export class City {
     if (was && (now - was.at <= ONCE || force < LIGHT)) return { share: was.by === p.id ? was.share : 1 - was.share, why: was.why };
     const ours = this.trails.get(p), all = this.trails.get(whom), at = Math.max(now - OLDEST, Math.min(now, seen));
     if (!this.io.blame || !ours || !all) return null;
-    const theirs = all.filter((s) => s.t <= at), { share, why } = this.io.blame(ours, theirs.length ? theirs : all.slice(0, 1));
+    const theirs = all.filter((s) => s.t <= at), said = this.io.blame(ours, theirs.length ? theirs : all.slice(0, 1)), guilty = said.share === 1 ? p : said.share ? null : whom;
+    // whoever was just thrown into somebody by a third one, or back into the one who did it, has not driven there: nobody pays
+    const { share, why } = guilty && now - (this.thrown.get(guilty) ?? -Infinity) < THROWN ? { share: 0.5, why: 'both' } : said;
+    if (force >= LIGHT && guilty && share !== 0.5) this.thrown.set(guilty === p ? whom : p, now);
     this.faults.set(key, { at: now, by: p.id, share, why });
     return { share, why, ...this.judge(p, whom, ours, theirs, { share, why }, Math.min(force, this.closing(p, whom))) };
   }

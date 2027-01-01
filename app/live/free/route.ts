@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import { closed, running } from '@/lib/cities';
 import { keeps, resting, seats } from '@/lib/rooms';
+import { current } from '@/lib/settings';
 import { twins } from '@/src/cities/signs.js';
 import { streamed } from '../twitch';
 
@@ -8,6 +9,6 @@ import { streamed } from '../twitch';
     Whoever waits there already comes first. A city that does not answer has no room, and we do not speak of its queue. The same answer serves everybody for a while. */
 export async function GET() {
   await connection();
-  const [every, all, shut] = await Promise.all([running(), seats(), closed()]), idle = resting(every, all), ids = every.filter((id) => !idle.includes(id));
-  return Response.json({ ...Object.fromEntries(ids.map((id) => [id, all[id]?.free ?? 0])), queue: Object.fromEntries(ids.flatMap((id) => (all[id] ? [[id, all[id].waiting]] : []))), closed: shut, keep: keeps(ids, all), driving: Object.fromEntries(every.flatMap((id) => (all[id] && twins(id).length > 1 ? [[id, all[id].driving]] : []))), streams: streamed() }, { headers: { 'cache-control': 'no-store' } });
+  const [every, all, shut, set] = await Promise.all([running(), seats(), closed(), current()]), idle = resting(every, all, set), ids = every.filter((id) => !idle.includes(id));
+  return Response.json({ ...Object.fromEntries(ids.map((id) => [id, all[id]?.free ?? 0])), queue: Object.fromEntries(ids.flatMap((id) => (all[id] ? [[id, all[id].waiting]] : []))), closed: shut, keep: keeps(ids, all, set), driving: Object.fromEntries(every.flatMap((id) => (all[id] && twins(id).length > 1 ? [[id, all[id].driving]] : []))), streams: streamed() }, { headers: { 'cache-control': 'no-store' } });
 }

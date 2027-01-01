@@ -121,6 +121,18 @@ const PLAIN = pad({ line: [[1.075, 0.9], [0.93, 0.907], [0.8, 0.914], [0.68, 0.9
 /** What the colours of a cabin hang on, and what another car may have differently (boards.js). */
 export const TONES = ['dash', 'lower', 'wood', 'cloth', 'seat', 'seatSide'];
 
+/** What a seat is made of, the cushion and the back: how long and thick each is, and where its points are. at(t, u, v): t from the front edge, or from below, to the other end, u across from -1 to 1, v from the back (-1) to where one sits (1). */
+export const cushions = (x, z, H, bench) => [
+  { len: 0.52, thick: 0.15, bol: 0.028, place: (u, l, d) => [x + 0.27 - l, 0.475 + d + l * -0.09, z + u] },
+  { len: 0.64, thick: 0.13, bol: 0.04, place: (u, l, d) => [x - 0.24 - l * 0.3 + d * 0.95, 0.5 + l * 0.95 + d * 0.3, z + u * (1 - 0.12 * (bench ? 0 : l / 0.64))] },
+].map((s) => ({ ...s, at(t, u, v) {
+  const e = Math.min(t, 1 - t), k = Math.min(1, Math.sqrt(1 - (1 - Math.min(1, e / 0.12)) ** 2) + 0.02), front = v > 0 ? 1 : 0;
+  const roll = s.bol * sm(0.52, 0.8, Math.abs(u)) * sm(1.02, 0.86, Math.abs(u)) * front, flute = bench ? 0 : front * 0.0035 * Math.cos(t * Math.PI * 14) * sm(0.55, 0.48, Math.abs(u));
+  return s.place(u * H * (0.95 + 0.05 * k), t * s.len, (v * s.thick * 0.5 + roll + flute) * k);
+} }));
+/** The two in front: how far ahead and to the right each is, and how wide. The first is the driver's neighbour's. */
+export const FRONT = [[-0.13, 0.37, 0.5], [-0.13, DZ, 0.5]];
+
 export class Cabin {
   constructor(view) {
     this.view = view;
@@ -461,8 +473,7 @@ export class Cabin {
 
     yield;
     // ---------------------------------------------------------------- seats
-    this.seat(add, M, -0.13, 0.37, 0.5);
-    this.seat(add, M, -0.13, DZ, 0.5);
+    for (const at of FRONT) this.seat(add, M, ...at);
     this.seat(add, M, -1.02, 0, 1.24);
     this.nod = buildBack(this, add, M);
 
@@ -550,24 +561,19 @@ export class Cabin {
   /** Bolstered seat: cushion and back with piped seams. */
   seat(add, M, x, z, w) {
     const H = w / 2, bench = w > 1;
-    const slab = (len, thick, bol, place) => {
+    const slab = ({ len, thick, place, at }) => {
       const rows = Array.from({ length: 30 }, (_, i) => {
-        const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / 29), e = Math.min(t, 1 - t), k = Math.min(1, Math.sqrt(1 - (1 - Math.min(1, e / 0.12)) ** 2) + 0.02);
+        const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / 29);
         return Array.from({ length: 57 }, (_, j) => {
           const a = (j / 56) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-          const u = Math.sign(c) * Math.abs(c) ** 0.42, v = Math.sign(s) * Math.abs(s) ** 0.62;
-          const front = v > 0 ? 1 : 0;
-          const roll = bol * sm(0.52, 0.8, Math.abs(u)) * sm(1.02, 0.86, Math.abs(u)) * front;
-          const flute = bench ? 0 : front * 0.0035 * Math.cos(t * Math.PI * 14) * sm(0.55, 0.48, Math.abs(u));
-          return place(u * H * (0.95 + 0.05 * k), t * len, (v * thick * 0.5 + roll + flute) * k);
+          return at(t, Math.sign(c) * Math.abs(c) ** 0.42, Math.sign(s) * Math.abs(s) ** 0.62);
         });
       });
       const g = skin(rows);
       add(g, M.seat);
       for (const s of [-1, 1]) add(tube(Array.from({ length: 14 }, (_, i) => place(s * H * 0.53, len * (0.07 + (0.86 * i) / 13), thick * 0.5 + 0.002)), 0.0026, 40), M.seatSide);
     };
-    slab(0.52, 0.15, 0.028, (u, l, d) => [x + 0.27 - l, 0.475 + d + l * -0.09, z + u]);
-    slab(0.64, 0.13, 0.04, (u, l, d) => [x - 0.24 - l * 0.3 + d * 0.95, 0.5 + l * 0.95 + d * 0.3, z + u * (1 - 0.12 * (bench ? 0 : l / 0.64))]);
+    cushions(x, z, H, bench).forEach(slab);
   }
 
   mirrorMaterial(side) {

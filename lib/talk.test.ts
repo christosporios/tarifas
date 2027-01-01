@@ -58,14 +58,18 @@ test('after a story or a question every second answer has room for two sentences
   assert.deepEqual([room({}), room({}, 0.6), room({ talk: said('Εσείς τι δουλειά κάνετε;') }), room({ talk: said('Έχει κίνηση.') })], [true, false, true, false]);
   assert.deepEqual([room({ rhythm: 'rest' }), room({ rhythm: 'back' }), room({ map: 'left' }), room({ english: true })], [false, false, false, false]);
 });
-test('the first of two sentences is said before the second is there, and a single one waits for its end', async () => {
+test('the voice is not asked to begin before all is written: it lost the second of two sentences then', async () => {
   const speaks = async (words: string[]) => {
     const did: string[] = [], voice = { onaudio: null, error: undefined, whole: true, over: Promise.resolve(), write: async (t: string) => void (t && did.push(t)), now: async () => void did.push('now'), end: async () => void did.push('end'), close() {} } as unknown as Voice;
     await answer(fake({ reply: true }, words).S, q({ map: undefined }), () => {}, new AbortController().signal, voice);
     return did.join('|');
   };
-  assert.equal(await speaks(['Θα έχει πιαστεί ', 'ο ώμος του. Πο', 'ιος τον βοηθάει; Κανείς.']), 'Θα έχει πιαστεί |ο ώμος του. |now|Πο|ιος τον βοηθάει; Κανείς.|end');
+  assert.equal(await speaks(['Θα έχει πιαστεί ', 'ο ώμος του. Πο', 'ιος τον βοηθάει; Κανείς.']), 'Θα έχει πιαστεί |ο ώμος του. Πο|ιος τον βοηθάει; Κανείς.|end');
   assert.equal(await speaks(['Και πλή', 'ρωσε;']), 'Και πλή|ρωσε;|end');
+});
+test('a wish for the new year gets words of their own', () => {
+  assert.equal(enough(q({ rhythm: 'give', talk: said('Καλή χρονιά!') }), { mood: 'agree', firm: true, reply: false, marks: { ...marks, absurd: 0 } }), false);
+  assert.equal(enough(q({ rhythm: 'give', talk: said('Έχει κίνηση.') }), { mood: 'agree', firm: true, reply: false, marks: { ...marks, absurd: 0 } }), true);
 });
 test('two small things about the passenger are known all the way, and whoever gives the marks knows who it was', () => {
   const person = { name: 'Μαρίνα', about: 'a yoga teacher', woman: true, facts: ['has no car', 'has a clarinet'] }, talk = said('Πάμε.');

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { shared } from '@/app/shared';
 import { maybeDb } from '@/lib/db';
 import { listed } from '@/lib/owners';
@@ -10,7 +11,8 @@ export const metadata: Metadata = { ...shared('Ταρίφας: οι μόνιμε
 const DAY = new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long', year: 'numeric' });
 
 export default async function Page() {
-  const all = (await maybeDb()) ? await listed() : []; // at every visit
+  await connection(); // at every visit, and not once when the page is built: there is no database then
+  const all = (await maybeDb()) ? await listed() : [];
   return (
     <main>
       <h1>Οι μόνιμες πινακίδες</h1>

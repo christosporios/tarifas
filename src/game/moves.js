@@ -43,6 +43,10 @@ export class Moves {
   see(code) {
     return this.send({ code });
   }
+  /** The code of a pass, typed in here: whether all that its holder has could come along, { code, has }, because there is nothing here. Otherwise it brings only the pass. */
+  async behind(pass) {
+    return this.save.empty() ? this.send({ pass }) : { is: 'none' };
+  }
   /** It comes here, and the page starts over with it. What was here goes nowhere any more. */
   async take(code) {
     const { save } = this, { off } = save;

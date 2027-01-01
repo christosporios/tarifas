@@ -13,7 +13,7 @@ import { bring as bringThings, allow as allowPass, drop as dropPass } from '@/li
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, fillPack, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, fillPack, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
 import { dropPack as erasePack, newKey } from '@/lib/packs';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
@@ -204,6 +204,12 @@ export async function expel(id: string): Promise<Told> {
 export async function license(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const told = await setLicences(Math.round(+text(f, 'licences')), town(f));
+  revalidatePath('/admin', 'layout');
+  return told;
+}
+export async function overflow(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const [opens, stays] = ['opens', 'stays'].map((n) => (text(f, n) ? +text(f, n) : NaN)), told = await setOverflow(town(f), opens, stays);
   revalidatePath('/admin', 'layout');
   return told;
 }

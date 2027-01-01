@@ -7,7 +7,7 @@ import { Line } from './line.js';
 import { Nudge } from './nudge.js';
 import { STANDS } from './stands.js';
 import { AIR, BASE, RULES } from './wire.js';
-import { cap } from '../ui/bits.js';
+import { cap, presses } from '../ui/bits.js';
 
 const STORE = AIR;
 const OWN = 'tarifas-third'; // they have been told that the third channel is theirs. It moves with what they have (saved.js)
@@ -67,6 +67,7 @@ body:not(.touch) .playing:has(> .air:not([hidden])) > .toast { bottom: 84px; } /
 .air kbd { font: inherit; padding: 0 7px; border-radius: 3px; background: rgba(255,255,255,.2); }
 .air:is([data-now=theirs], [data-now=mine]) .key { min-width: var(--wide, 0); } /* as wide as it was: whoever reaches for it when somebody comes on finds it, and neither ✕ nor «Σίγαση» */
 .air .mute { order: -2; white-space: nowrap; }
+.air .mute[data-sure=true] { background: #c8261b; }
 /* which of the channels, while there is more than one. It stands above the button on every screen: whatever a finger aims at stays where it is, and what there is for the passenger, beside it, has its room */
 .air .ways { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 3px; padding: 5px; }
 .air .ways kbd { margin: 0 5px 0 3px; }
@@ -107,12 +108,10 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
 }
 @media (orientation: landscape) and (max-height: 430px) {
   .touch .playing:has(.map.on) > .air { visibility: hidden; } /* it lay over the button that puts the map away */
-  /* in words it reached to the middle of the street whenever somebody spoke, as drivers in Patra said on 30 Dec 2026. The second press, which means it, has the number of the cab */
-  .touch .air .mute { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; padding: 0 9px; font-size: 0; }
-  .touch .air .mute::before { content: ''; width: 24px; height: 24px; background: #fff; -webkit-mask: var(--hush) center / contain no-repeat; mask: var(--hush) center / contain no-repeat; --hush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5l5 4v-13l-5 4zM16.5 9.5l5 5M21.5 9.5l-5 5'/%3E%3C/svg%3E"); }
+  /* in words it reached to the middle of the street whenever somebody spoke, as drivers in Patra said on 30 Dec 2026. The number of the cab is enough beside the sign for it */
+  .touch .air .mute { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; padding: 0 7px; font-size: 0; }
+  .touch .air .mute::before { content: ''; width: 20px; height: 20px; background: #fff; -webkit-mask: var(--hush) center / contain no-repeat; mask: var(--hush) center / contain no-repeat; --hush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5l5 4v-13l-5 4zM16.5 9.5l5 5M21.5 9.5l-5 5'/%3E%3C/svg%3E"); }
   .touch .air .mute::after { content: attr(data-to); font-size: 15px; }
-  .touch .air .mute[data-to=""]::after { display: none; }
-  .touch .air .mute:not([data-to=""]) { background: #c8261b; }
 }
 @media (orientation: landscape) and (min-height: 351px) and (max-height: 430px) { /* above ✕, beside the channels: at its right stands the GPS */
   .touch .air .mute { left: calc(100% - 44px); bottom: calc(100% + 8px); height: 44px; }
@@ -244,6 +243,7 @@ body:not(.touch) .playing:has(> .air .ways:not([hidden])) > .toast { bottom: 132
 const FRESH = 16000; // milliseconds that the button stands out for somebody new
 const ANEW = 5; // seconds in which whoever has refused the rules can press again to read them
 const LATELY = 180_000; // milliseconds: what is not read by then is about nothing any more
+const STAYS = 6, SURE = 5; // seconds: so long one can still mute whoever has just finished, and so long the button waits for the second press
 const READ = 1200; // milliseconds before the sign can be put away: a key or a thumb was perhaps already on its way down
 /** So many seconds, in words. */
 const long = (secs) => (secs > 129600 ? `${Math.round(secs / 86400)} μέρες` : secs > 5400 ? `${Math.round(secs / 3600)} ώρες` : secs > 3540 ? 'μία ώρα' : secs > 90 ? `${Math.ceil(secs / 60)} λεπτά` : 'ένα λεπτό');
@@ -495,7 +495,7 @@ export default class Wireless {
     for (const up of ['pointerup', 'pointercancel']) listen(up, (ev) => ev.pointerId === this.finger && ((this.finger = null), this.release()));
     listen('contextmenu', (ev) => ev.preventDefault(), this.key);
     e.querySelector('.off').onclick = () => this.turn(false);
-    e.querySelector('.mute').onclick = () => this.mute();
+    presses(e.querySelector('.mute'), () => this.mute()); // also with a thumb on the gas, and the space bar does not press it again
     this.ways.onclick = (ev) => (ev.currentTarget.blur(), this.go(this.aim(ev))); // or Enter would press it again
     this.ways.onpointerup = (ev) => ev.isPrimary || this.go(this.aim(ev)); // with a thumb on the wheel or the gas there is no click
     this.show();
@@ -503,7 +503,7 @@ export default class Wireless {
   /** An admin has switched it off. */
   close() {
     this.stop();
-    clearTimeout(this.freshT);
+    for (const t of [this.freshT, this.lastT, this.sureT]) clearTimeout(t);
     this.life.abort();
     for (const e of [this.e, this.css, this.sign]) e?.remove();
     this.sign = null;
@@ -579,7 +579,7 @@ export default class Wireless {
     if (m.t === 'quiet') return this.drop(), m.guard ? this.shelter(m) : m.young ? this.adults(m) : m.extreme ? this.extreme(m) : m.kind ? this.scold(strike(m)) : this.sign || hud.toast(`${m.mutes ? 'Δέκα συνάδελφοι σας έβαλαν σε σίγαση' : m.ai ? 'Το AI σας έκλεισε τον ασύρματο' : 'Ο ασύρματός σας είναι κλειστός'}${m.secs > 366 * 86400 ? '' : ` για ${long(m.secs)}`}. ${m.ai ? 'Δεν σας ανέφερε κανείς. ' : ''}Ακούτε, αλλά δεν μιλάτε.`, 7);
     if (m.licence === null) {
       if (this.mine) this.drop(true), this.seat.only && this.only(); // it was changed while they spoke
-      else if (this.theirs) this.click(0.18, this.left), this.heard();
+      else if (this.theirs) this.click(0.18, this.left), this.heard(), this.linger(this.theirs);
       this.theirs = null;
       this.spoken(m.late || 0);
     } else if (this.asking && m.licence === this.seat.number) {
@@ -595,6 +595,7 @@ export default class Wireless {
       if (this.asking) this.drop(); // somebody was quicker: `busy` is on its way, and makes a noise of its own
       else this.click(0.1);
       this.theirs = m.licence;
+      this.last = null;
       this.g.mates?.met(m.licence);
       if (this.muted?.delete(m.licence)) hold(this.since, this.muted); // we do hear them: the city has forgotten it, or somebody else drives that taxi now
       this.speaker?.fresh(m.late);
@@ -721,15 +722,27 @@ export default class Wireless {
     const { sound } = this.g;
     setTimeout(() => this.on && !sound.listening && sound.burst(2100, 1.1, secs, 0.12 * level()), later * 1000);
   }
+  /** They have finished: for a moment longer one can still mute them, or until the next one speaks. Most say a word or two, and the button was gone before a finger had reached it. */
+  linger(licence) {
+    this.last = licence === BASE ? null : licence;
+    clearTimeout(this.lastT);
+    this.lastT = setTimeout(() => ((this.last = null), this.show()), (this.left + STAYS) * 1000);
+  }
+  /** Whom the button would mute, and it has their number on it: whoever speaks, or has just spoken. Once it has asked about somebody it stays with them, also when the next one comes on: what it says and whom it means never change under a finger that answers. */
+  get whose() {
+    return this.sure || (this.theirs === BASE ? null : this.theirs || this.last) || null;
+  }
   /** Asks once more: the button comes up under fingers that want something else, and most of the mutes were made by accident. */
   mute() {
-    const licence = this.theirs;
+    const licence = this.whose;
     if (!licence) return;
-    if (this.sure !== licence) return (this.sure = licence), this.show();
+    clearTimeout(this.sureT);
+    if (!this.sure) return (this.sure = licence), (this.sureT = setTimeout(() => ((this.sure = null), this.show()), SURE * 1000)), this.show();
+    this.sure = null;
+    if (this.last === licence) this.last = null;
     this.hushes(licence, true);
     this.g.record.use('air mute');
-    this.theirs = null;
-    this.speaker?.cut();
+    if (!this.theirs || this.theirs === licence) (this.theirs = null), this.speaker?.cut(); // somebody else may be speaking by now
     this.g.hud.toast(`Δεν θα ακούτε το ταξί ${licence} όσο κρατάει η βάρδια του. Αν αλλάξετε γνώμη, θα το βρείτε στο μενού.`, 5);
     this.show();
   }
@@ -928,7 +941,7 @@ export default class Wireless {
   }
   /** Nothing more of whoever we were hearing. */
   cease() {
-    this.theirs = null;
+    this.theirs = this.last = this.sure = null;
     this.speaker?.cut();
     this.show();
   }
@@ -973,10 +986,11 @@ export default class Wireless {
       ways.querySelector('.there').textContent = there || ''; // so many are there: two who went one after the other called out to nobody, and came back
       ways.querySelector('.elders').textContent = elders || '';
     }
-    mute.hidden = now !== 'theirs' || this.theirs === BASE;
-    if (this.sure !== this.theirs) this.sure = null;
-    mute.textContent = mute.ariaLabel = this.sure ? `Σίγαση στο ${this.sure};` : 'Σίγαση';
-    (mute.dataset ??= {}).to = this.sure ? `${this.sure};` : '';
+    const { whose, sure } = this;
+    mute.hidden = !this.on || !whose || now === 'mine' || now === 'lit';
+    mute.textContent = sure ? `Σίγουρα το ${whose};` : `Σίγαση ${whose}`;
+    mute.ariaLabel = sure ? `Σίγουρα σίγαση στο ταξί ${whose};` : `Σίγαση στο ταξί ${whose}`;
+    Object.assign((mute.dataset ??= {}), { to: whose ? whose + (sure ? ';' : '') : '', sure: !!sure });
     this.seat.air();
   }
   /** Somebody new is being told what it is for (host.js): the button is there from now on, also if it is off, and for a while it stands out and says what to do with it. */

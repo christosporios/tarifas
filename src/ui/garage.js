@@ -11,7 +11,7 @@ import { euro } from './bits.js';
 const GROWN = 560; // milliseconds until the sheet has grown (sheet.js): before that one would look through it at the menu
 /** Seats and dashboards are not to be seen from outside: a patch that comes close to what cab/trim.js makes of them. */
 const PATCH = {
-  seats: { stock: '#2b2d31', cream: '#d8c7a0', red: '#8f1f1b', brown: '#8b5a33', blue: '#28416f' },
+  seats: { stock: '#2b2d31', cream: '#d8c7a0', red: '#8f1f1b', brown: '#8b5a33', blue: '#28416f', beads: '#c08a4c' },
   dash: { stock: '#26282b', wood: 'repeating-linear-gradient(94deg, #6b3f1f 0 3px, #7d4c27 3px 7px, #5a3318 7px 9px)', carbon: 'repeating-conic-gradient(#17181a 0 25%, #34373b 0 50%) 0 0 / 8px 8px', white: '#e9e6dd' },
 };
 /** Where the driver looks to see their own seats and dashboard, past the page: by which side of the picture is free. Radians, to the left and up. */

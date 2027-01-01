@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { angle } from './angle.js';
 import { U } from './world/materials.js';
 import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
+import { battery } from './picture/battery.js';
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
 import { ALONE, APART, layerOf, sendings, single, sort } from './picture/costs.js';
@@ -512,6 +513,7 @@ export class View {
     };
     this.pace = new Pace(q, keptScale(), { rescale: () => this.resize(), keep: keepScale, lower: level('slow', () => lower()), higher: level('spare', higher), settle: level('fits', settle), thin: () => this.thin(), warn: () => this.onSlow?.(), yields: () => this.onHeavy?.(), tires: SIXTY && ((secs) => this.onTired?.(secs)) }, TRIAL);
     if (holds()) this.pace.hold(true, meant());
+    if (SMALL) void battery((low) => this.pace.save(low));
     this.timer = SMALL ? null : new Timer(gl); // phones have enough to do
     this.resize();
   }

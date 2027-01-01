@@ -19,7 +19,7 @@ import { openedTheirs, sponsors } from '@/lib/packs';
 import { held } from '@/lib/hours';
 import { copy, prune } from '@/lib/kept';
 import { type Asked, DOES, answer, ask as befriend, call, hide, list as mates } from '@/lib/mates';
-import { ask, look, take } from '@/lib/moves';
+import { ask, behind, look, take } from '@/lib/moves';
 import { Beat, Board, Ride, Start, beat, board, finish, forget, start, unlog } from '@/lib/play';
 import { Save, save } from '@/lib/saves';
 import { settled } from '@/lib/settings';
@@ -103,7 +103,13 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
       return ok(is);
     }
     if (what === 'move') { // the same goes to another device, src/ui/move.js. A code is typed in twice: to see what it brings, and to take it
-      const to = z.object({ code: z.string().max(40), take: z.literal(true).optional() }).safeParse(q).data;
+      const to = z.object({ code: z.string().max(40), take: z.literal(true).optional() }).safeParse(q).data, pass = z.object({ pass: z.string().max(40) }).safeParse(q).data?.pass;
+      if (pass !== undefined) { // the code of a pass, in a browser that has nothing: whether more than the pass could come with it
+        if (await crowded(req.headers, 'code', 0)) return Response.json({ error: 'enough' }, { status: 429 });
+        const is = await behind(pass, player || randomUUID());
+        if (is.is === 'unknown') await crowded(req.headers, 'code');
+        return ok(is);
+      }
       if (!to) return player ? ok(await ask(player)) : ok({ is: 'none' });
       if (await crowded(req.headers, 'code', 0)) return Response.json({ error: 'enough' }, { status: 429 }); // somebody is guessing
       if (!player && (await crowded(req.headers, 'join'))) return Response.json({ error: 'enough' }, { status: 429 });

@@ -249,6 +249,8 @@ test('with a thread for each it is the same', { timeout: 120_000 }, async () => 
   const { busy, step, each, own, pace } = s.since();
   assert.ok(pace! > 0 && pace! < 1000, `from one step to the next: ${pace} ms`);
   assert.ok(s.state.cars > 150 && busy! > 0, `${s.state.cars} cars`);
+  const heaps = await s.heaps();
+  assert.ok(heaps.length === 2 && heaps.every(([used, held]) => used > 2 ** 20 && held >= used), `each thread says how large its heap is: ${heaps.join(' ')}`);
   assert.ok(each! > 0 && each! <= step! && own! > 0, `a step is as long as the slowest thread: ${step} ms, each of them ${each} on average, and we ourselves ${own}`);
   await assert.rejects(crews[0].ask('take', { was: null as never, borders: [] })); // what goes wrong over there is heard of here
   const was = await s.save();
