@@ -26,6 +26,7 @@ import { adds, drove } from './proper.js';
 import { remark, words } from './remarks.js';
 import { Brought } from './brought.js';
 import { Pair, SOLEMN } from './pair.js';
+import { Lap } from './lap.js';
 import { Rare } from './rare.js';
 import { Refusal } from './refuse.js';
 import { hot } from './season.js';
@@ -176,6 +177,7 @@ export class Fares {
     this.rare = new Rare(this);
     this.pair = new Pair(this);
     this.brought = new Brought(this);
+    this.lap = new Lap(this);
     this.talk = new Talk(this);
   }
   save() {
@@ -704,6 +706,7 @@ export class Fares {
     }
     this.pair?.update(dt);
     this.brought?.update(dt);
+    this.lap?.update(dt);
     // whoever has seen nobody for long enough finds somebody a little further down the road
     if (free && this.unseen > quiet && this.hail.length < 10 && Math.random() < 0.1) {
       if (this.addHailer(80, 170, true)) this.unseen = quiet - W.again;
@@ -889,6 +892,7 @@ export class Fares {
     this.talk.streets(p.voice).then(() => soon(first)); // the same with the names of the streets
     if (this.ride.first && plan && !was && !host) this.queue.push(Object.assign([], { 3: true, way: () => this.unasked() }));
     this.brought?.board(this.ride, was);
+    this.lap?.board(this.ride);
     hud.job(dest, !was?.arrow && !bought.guided, this.ride.first, was?.extra ?? this.ride.extra, helps());
     if (host && !was) this.arrow(true); // from the first metre on, and nobody has to listen for the turns
     hud.prompt('');
@@ -971,6 +975,7 @@ export class Fares {
     this.bump(R, dt);
     if (R.quits) return;
     this.brought?.ride(R, dt);
+    this.lap?.ride(R, dt);
     if (R.p.guest) this.rare.update(R, d, dt); // they have their own things to say
     else if (R.host) this.host.update(R, d); // and nothing of what the others see or sell
     else if (R.p.pair) this.pair.ride(R, d); // and to each other
@@ -1358,7 +1363,7 @@ export class Fares {
     const round = (n) => Math.max(1, Math.min(5, Math.round(n * 2) / 2)), way = 5 - Math.min(2, late * 1.6) - (R.lost || 0) * 0.4 + Math.max(-0.5, Math.min(0.5, R.mood * 0.25));
     const own = R.p.guest ? this.rare.ends(R) : null, stars = own?.stars ?? round(way - R.hits * dent), kept = round(way); // crashes cost stars too, but what they cost of the tip stands on the receipt by itself
     const honest = Math.max(4, fare / (R.rig || 1)), rig = own?.free ? 0 : Math.round((fare - honest) * 100) / 100; // only the meter lies: tip and story go by what the way was worth
-    let tip = Math.round(honest * Math.max(0, (kept - 2.5) / 2.5) * (0.22 + Math.random() * 0.12) * (R.wet ? 1.3 : 1) * (1 + Math.max(-0.3, Math.min(0.6, R.mood * 0.15))) * 10) / 10;
+    let tip = Math.round(honest * Math.max(0, (kept - 2.5) / 2.5) * (0.22 + Math.random() * 0.12) * (R.wet ? 1.3 : 1) * (1 + Math.max(-0.3, Math.min(0.6, R.mood * 0.15))) * (this.lap?.tip(R) ?? 1) * 10) / 10;
     if (own) tip = own.free ? 0 : Math.max(tip, own.tip);
     const card = this.pos.pays(R), short = card === 'none' || card === 'caught' ? tip : 0, given = tip - short; // somebody who wanted to pay by card and could not has no coins for a tip, or no wish to give any
     const worn = own ? 0 : Math.round(given * (R.worn || 0) * 10) / 10; // for a cab that was dented when they got in (dents.js). What this ride has added is already among the crashes
