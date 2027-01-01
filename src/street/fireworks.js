@@ -8,7 +8,7 @@ import { EYES } from '../picture/quad.js';
 import { U } from '../world/materials.js';
 
 const SLOTS = 32, SOUND = 343; // shells at once, at most; metres a second
-const SHELLS = shells(LOOK.life.rockets), LAST = SHELLS.at(-1).at + 20;
+const SHELLS = shells(LOOK.life.rockets), LAST = SHELLS.length ? SHELLS.at(-1).at + 20 : -Infinity;
 
 export class Fireworks {
   constructor(street) {

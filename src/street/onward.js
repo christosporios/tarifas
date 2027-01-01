@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { angle } from '../angle.js';
 
-export const AWAY = 4; // so many boards have room on the printed sheet (kit.js)
+export const AWAY = 5; // so many boards have room on the printed sheet (kit.js)
 export const BOARD = { w: 3.9, h: 1.3, gap: 0.12 }; // metres, before it is made larger
 const AHEAD = 12.4, POST = 0.13, BEHIND = 0.6, KERB = 2.4, LEAVE = 0.1, ARM = 0.12, LONG = 15; // metres: from the eye, half as thick, how far behind the kerb it stands at least, where the kerb is if nobody knows, from the post to the board, how thick an arm is, how long the post is where nobody knows the ground
 /** Where the middle of it is seen, between the name of the game and the mirror: to the right and up, for each metre ahead, and how many times its size it is.

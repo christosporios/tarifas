@@ -4,7 +4,7 @@ Every city is a folder here and a folder of files in `public/`. Shared code neve
 
 | File | What is in it | Who reads it |
 | --- | --- | --- |
-| `city.js` | the facts: where it lies, how large its map is, its folder in `public/`, the colours of its cabs and of its first page, what drivers name on the wireless (`air`) and to passengers (`heard`) | everybody: `CITY` from `#here` |
+| `city.js` | the facts: where it lies, how large its map is, an optional OSM boundary relation, its folder in `public/`, the colours of its cabs and of its first page, what drivers name on the wireless (`air`) and to passengers (`heard`) | everybody: `CITY` from `#here` |
 | `roads.js` | what one needs to drive: where shifts start, closed streets, police checks, doors and sights (`ROADS` from `#here`) | pages and the city server |
 | `ground.js` | what the workers lay over the pieces: rails, greens, yards, arrows, rim, building sites, parts drawn by hand (`GROUND` from `#ground`) | workers, tools |
 | `look.js` | how it looks apart from its map (`LOOK` from `#look`): see below | the page |
@@ -24,6 +24,7 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `ROADS.abreast`: how many lanes each way traffic may use at most on an avenue with two directions (2 where it is left out).
 - `ROADS.beyond`: streets where people do not walk by the kerb because a bicycle path or a railing runs there, and how far from it they do (`beyond` in `src/game/nav.js`).
 - `CITY.river`: true, with `sea: false`, for a city at a river (Larissa). Its water comes from the map of the river (`tools/river.mjs`), and all heights are measured from it; quays, boats and waves are left out.
+- `CITY.sea`: true for a one-sheet coastal map; inland cities leave it false. `CITY.boundary` may name the OSM administrative relation to use when the downloaded boundary data contains more than one municipality.
 - `LOOK.metro`: null for a city without one. Else colours, sign, map and ends of its metro. May be left out: `behind` (round the ring), `board` (back and letters of a name), `sign` and `roof` (functions that build a tall sign of its own and a roof over every stairs, see `thessaloniki/station.js`), `posts` (where those signs stand: `tools/metro-posts.mjs`).
 - `LOOK.life`: squares with cafés, sellers, pigeons, dogs, and all of Christmas. `terraces` (tables along a wall) and `shore` (who fishes or sits at the water) may be left out: `src/street/shore.js`.
 - `LOOK.climber` and `LOOK.degrees`: what grows up old houses, and the temperature on the dashboard by month.
@@ -56,6 +57,7 @@ Fields of `PLACE` that a city may leave out: `board` (what a shop is called on i
 
 Rules:
 
+- An unfinished city may be registered in `signs.js`, `all.js` and `load.js` while its page remains unavailable. Keep `files: null` until its public assets exist; `next.config.ts` adds a city to `TOWNS` only when `public/<id>/map/graph.json` exists. Do not treat an empty folder or a draft as a playable map.
 - World metres: x east, z **south**, x = z = 0 in the middle of the city. Squares of 250 m. Streets, junctions and names are numbered from 0 in each city.
 - A city is a woman in Greek unless `him` in `SIGNS` (`signs.js`) says otherwise, as for Βόλος. So no text writes «στην» or «η» before the name of a city that may change: `where`, `real`, `into` and `the` in `signs.js` do.
 - These files are data. They import nothing that is shared with other cities: shared code is loaded after them and reads them at once.

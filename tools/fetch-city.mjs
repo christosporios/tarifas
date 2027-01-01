@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import * as G from './geo.mjs';
 
 const OUT = process.argv[2], ROOM = 1500, FAR = 9000, ACROSS = 4, DOWN = 6; // metres beyond the map for everything, and for the coast
-const FROM = ['https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+const FROM = ['https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const { x0, z0, nx, nz } = G.WHOLE, x1 = x0 + (nx - 1) * G.CELL, z1 = z0 + (nz - 1) * G.CELL;
 const box = (a, b, c, d) => [G.toLat(d), G.toLon(a), G.toLat(b), G.toLon(c)].map((v) => v.toFixed(6)).join();
 const part = (i, n, a, b) => a + ((b - a) * i) / n;
@@ -13,7 +13,7 @@ const ask = async (what, file) => {
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file)).elements;
   for (let t = 0; t < 40; t++) {
     try {
-      const res = await fetch(FROM[t % 8 === 7 ? 1 : 0], { method: 'POST', headers: { 'User-Agent': 'map-fetch/1.0', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(what), signal: AbortSignal.timeout(200000) });
+      const res = await fetch(FROM[t % FROM.length], { method: 'POST', headers: { 'User-Agent': 'map-fetch/1.0', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(what), signal: AbortSignal.timeout(200000) });
       const text = await res.text(), all = res.ok && JSON.parse(text);
       if (!all || /error|timed out/i.test(all.remark || '')) throw new Error(all?.remark || `HTTP ${res.status}`);
       fs.writeFileSync(file, text);

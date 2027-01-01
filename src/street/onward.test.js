@@ -93,6 +93,15 @@ test('four of them are hardly higher than three, and as clear of the name of the
     assert.ok(four[3].bottom - four[0].top < 1.16 * (three[2].bottom - three[0].top) && four[3].bottom < 0.5 * H, `${four[3].bottom} of ${H}`);
   }
 });
+test('five city signs fit beside the name of the game and above the street', () => {
+  for (const [W, H, name, mirror] of [[1440, 900, 711, 1018], [1024, 768, 562, 800]]) {
+    const { o, told } = street({ W, H, room: name, to: Array.from({ length: 5 }, (_, k) => ({ id: `${k}` })) });
+    o.open(), o.update(false);
+    const five = told.at(-1);
+    assert.equal(five.length, 5);
+    assert.ok(five.every((b, k) => b.left > name && b.right < mirror && b.top > 0 && b.bottom < 0.55 * H && (!k || b.top > five[k - 1].bottom)), `${W} x ${H}: ${JSON.stringify(five)}`);
+  }
+});
 test('without another city there is nothing, nor where the poster covers the street', () => {
   for (const none of [{ to: [] }, { room: null }]) {
     const { o, all, told } = street(none);
