@@ -2,7 +2,8 @@
 // From OpenStreetMap: the front, the doors, the zebras, the barriers, the stops. From photographs (docs/airport.md): how many lanes there are and what is beside them.
 export const A = [18730.7, 4203.4], ALONG = [-0.6042, 0.7968]; // the corner, and which way the front goes
 export const place = (u, v) => [A[0] + ALONG[0] * u - ALONG[1] * v, A[1] + ALONG[1] * u + ALONG[0] * v];
-export const uv = (x, z) => [(x - A[0]) * ALONG[0] + (z - A[1]) * ALONG[1], (z - A[1]) * ALONG[0] - (x - A[0]) * ALONG[1]];
+const LONG = ALONG[0] ** 2 + ALONG[1] ** 2; // not quite 1: without it a board by a bar ended up inside its own back
+export const uv = (x, z) => [((x - A[0]) * ALONG[0] + (z - A[1]) * ALONG[1]) / LONG, ((z - A[1]) * ALONG[0] - (x - A[0]) * ALONG[1]) / LONG];
 export const UP = 5.2; // metres: the road to the departures over the ground
 export const ENDS = [-45, 395]; // u: so far all roads run straight beside each other
 /** mid: v of its middle, hw: half as wide. In both, to the left is away from the terminal: lines and lanes are [metres from the middle, away from the terminal]. drive: where the middle of the lanes is, to the right of travel, and how wide one is. */

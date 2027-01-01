@@ -6,7 +6,7 @@ import { HALF, LENS } from '../game/flow.js';
 const NEAR = 330, LOST = 420; // metres from the cab of the player: so near they come, and further away they are gone
 const BEFORE = 170, AWAY = 110, MOST = 2500; // metres: how far behind the row a new one sets out, how far the player has to be when one comes or goes, and after how many it is gone all the same
 const FULL = 0.85; // of the row
-const EVERY = [22, 38]; // seconds until the first one has somebody
+const EVERY = [8, 14]; // seconds until the first one has somebody: from the end of the row to the front in three minutes, where a real one takes hours
 const FAST = 9, CREEP = 3.2, PULL = 1.6, BRAKE = 3; // m/s and m/s²
 const GAP = 1.6, SIDE = 2.05; // metres to the one ahead, and how far to the side of it one still is in its way
 

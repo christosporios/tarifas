@@ -17,4 +17,7 @@ for (let j = ROWS[0]; j <= ROWS[1]; j++) for (let i = i0 + ni - 4; i < i0 + ni; 
   const file = `${dir}/${i}_${j}.bin`;
   if (!fs.existsSync(file)) write(file, { nb: 0, signs: [], shops: [], kiosks: [], traffic: [], halts: [], s: grass() }), made.push(`${i}_${j}`);
 }
+const list = inPublic('attica/messogia/index.json'), index = JSON.parse(fs.readFileSync(list, 'utf8')), known = new Set(index.map(([i, j]) => `${i}_${j}`)); // the game asks only for squares in this list
+for (let j = ROWS[0]; j <= ROWS[1]; j++) for (let i = i0 + ni - 4; i < i0 + ni; i++) known.has(`${i}_${j}`) || index.push([i, j]);
+fs.writeFileSync(list, JSON.stringify(index));
 console.log(made.length, 'squares of grass');
