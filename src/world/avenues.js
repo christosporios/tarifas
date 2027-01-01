@@ -31,7 +31,7 @@ export function arrows(c, ox, oz) {
   const mark = [];
   for (const [x, z, u, v, kind] of arrowsIn(ox, oz)) for (const [s0, w0, s1, w1, wide, end] of KINDS[kind]) {
     for (const [s, w] of [[s0, w0], [s1, w1]]) mark.push(Math.round((x - ox + u * s - v * w) / Q), Math.round((z - oz + v * s + u * w) / Q));
-    mark.push(wide, end | ARROW);
+    mark.push(Math.round(wide * (GROUND.slim || 1)), end | ARROW); // slim: they are not as stout everywhere
   }
   if (mark.length) c.s.mark = Int16Array.from([...(c.s.mark || []), ...mark]);
 }

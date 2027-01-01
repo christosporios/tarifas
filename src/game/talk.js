@@ -317,7 +317,7 @@ export class Talk {
     this.tales = JSON.parse(localStorage.getItem('tarifas-tales') || '[]');
     this.log = []; // how long each step took, for tuning
     this.named = new Set(); // voices that know the streets by name
-    this.openers = { greek: [...OPENERS, ...TALK.openers], tourist: [...OPENERS_EN, ...TALK.openersEn], news: [] }; // those of more.js come with their recordings, from the server
+    this.openers = { greek: [...OPENERS, ...TALK.openers], tourist: [...(TALK.english ? [] : OPENERS_EN), ...TALK.openersEn], news: [] }; // those of more.js come with their recordings, from the server
     ready = fares.g.record.ready;
     this.learn();
     this.ready = this.bought().then(() => this.look());

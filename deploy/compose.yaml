@@ -62,13 +62,15 @@ services:
   gate:
     image: alpine/socat:1.8.0.3
     restart: unless-stopped
-    command: tcp-listen:5181,fork,reuseaddr tcp:caddy:5181
+    # nodelay, on both sides: without it socat holds a small piece back until the one before has been confirmed, and the other end waits with that for up to 40 ms. Harmless for a city's few questions;
+    # the web on a machine of its own asks the database many times for one answer, and on 2 January 2027 its copies queued for half a minute each behind that while their processors were idle
+    command: tcp-listen:5181,fork,reuseaddr,nodelay tcp:caddy:5181,nodelay
     ports: ["${NEAR:-127.0.0.1}:5181:5181"]
     logging: *logging
   gate-db:
     image: alpine/socat:1.8.0.3
     restart: unless-stopped
-    command: tcp-listen:5432,fork,reuseaddr tcp:db:5432
+    command: tcp-listen:5432,fork,reuseaddr,nodelay tcp:db:5432,nodelay
     ports: ["${NEAR:-127.0.0.1}:5432:5432"]
     logging: *logging
 volumes: { db: {}, caddy: {} }

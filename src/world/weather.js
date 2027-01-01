@@ -89,7 +89,11 @@ export class Weather {
     for (let s = 360; s >= 0; s--) this.follow(1, this.clock.frame - s * 1000);
   }
   follow(dt, now) {
-    if (this.mode === 'auto') this.target = skyAt(now);
+    if (this.mode === 'auto') {
+      this.target = skyAt(now);
+      // only what one sees: the city server asks skyAt itself how wet the streets are, and has to hear the same everywhere
+      if (LOOK.clouds) this.target.cover += (1 - this.target.cover) * LOOK.clouds;
+    }
     const go = (a, b, r) => a + Math.max(-r * dt, Math.min(r * dt, b - a));
     this.cover = go(this.cover, this.target.cover, 1 / 28);
     // rain waits for the clouds

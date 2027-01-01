@@ -5,6 +5,7 @@ import { agrees } from './answers.js';
 import { bought } from './bought.js';
 import { plain } from './out.js';
 import { beside, nearest, plan } from './stations.js';
+import { turn } from '../side.js';
 
 export const TANK = 15; // litres. Full it costs 28.20 at the average price: a driver keeps 28.25 euros an hour (get_economy, 27 Dec 2026), so three hours are 85, and a third of that is 28
 export const LASTS = 109; // kilometres on one tank: 76 at first, and 30 % less is burnt on each now. 433 shifts of that day drove 25.7 in an hour of play, with all their red lights, so a tank is 4 hours and a quarter, and petrol costs 6.60 euros an hour. For the first of the cabs: others need less or more (`thirst` in cars.js). By the road and not by the clock, so that whoever waits at a rank burns nothing
@@ -67,10 +68,11 @@ export const metres = (m) => (m < 950 ? `${Math.max(100, Math.round(m / 100) * 1
 
 /** On which side of the cab a place is, in a word. */
 export function side({ x, z, h }, to) {
-  const a = Math.atan2(to.z - z, to.x - x) - h, ahead = Math.cos(a), right = Math.sin(a);
+  const a = Math.atan2(to.z - z, to.x - x) - h, ahead = Math.cos(a), right = turn() * Math.sin(a);
   return Math.abs(ahead) > Math.abs(right) ? (ahead > 0 ? 'μπροστά' : 'πίσω') : right > 0 ? 'δεξιά' : 'αριστερά';
 }
 
+const NOWHERE = { s: plan([1e7, 1e7, 0, 20, 14]), metres: Infinity }; // the nearest station of a city without any
 const HERE = 90; // metres to a station from where the driver is told what to do there
 const LONG = 7200, HALF = 0.5, SPARE = 0.25; // seconds of driving, and of a tank
 /** The first tank of somebody who has driven for so many seconds in all: half a one for whoever has done more than two hours (the owner, 27 Dec 2026), so that they meet a station soon, and a full one for everybody else.
@@ -92,11 +94,13 @@ export class Petrol {
     this.told = bought.fuel <= LAST ? 2 : bought.fuel <= LOW ? 1 : 0; // how much of it the driver has heard: that it runs low, and that this is the last of it
   }
   price(finer) { return price(this.g.clock.now, this.city, finer); }
-  get low() { return bought.fuel <= LOW; }
-  get dry() { return bought.fuel <= 0; }
+  /** A city without a single station has cabs that need none: nothing burns there, and what is in the tank waits for the next city. */
+  get idle() { return !this.all.length; }
+  get low() { return !this.idle && bought.fuel <= LOW; }
+  get dry() { return !this.idle && bought.fuel <= 0; }
   get finer() { return bought.finer > 0; }
   /** The nearest station. */
-  get next() { const { car } = this.g; return nearest(this.all, car.x, car.z); }
+  get next() { const { car } = this.g; return this.idle ? NOWHERE : nearest(this.all, car.x, car.z); }
   /** dt: seconds, metres: so far has the cab gone. */
   update(dt, metres, playing) {
     const { car } = this.g;
@@ -107,7 +111,7 @@ export class Petrol {
   }
   /** The finer of the two burns first: whoever has paid for it feels it at once, and for as many litres as it was. */
   burn(part) {
-    if (!part || this.dry) return;
+    if (!part || this.dry || this.idle) return;
     bought.fuel = Math.max(0, bought.fuel - part), bought.finer = Math.min(bought.fuel, Math.max(0, bought.finer - part));
     if (this.kept - bought.fuel > SAVE || this.dry) this.keep();
   }

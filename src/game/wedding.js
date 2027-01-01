@@ -3,7 +3,7 @@
 // The cars know from the start which streets they take, so they need not see each other, also when some of them are already in the next thread. The pages know them by their looks: nothing else is said about them.
 import { rnd } from '../../tools/grid.mjs';
 import { place } from './errands.js';
-import { called, SELDOM } from './seldom.js';
+import { called, ours, SELDOM } from './seldom.js';
 
 export const BRIDE = 1003, GUESTS = 5; // looks, after BLACK and POLICE in flow.js. A look has ten bits on its way to a page (wire.js)
 export const weds = (look) => look >= BRIDE && look <= BRIDE + GUESTS;
@@ -20,6 +20,7 @@ export class Wedding {
     Object.assign(this, { flow, slot: null, who: null, next: 0 });
   }
   update(hour, drivers) {
+    if (!ours()) return;
     const { time } = this.flow, slot = Math.floor(time / SLOT);
     if (slot !== this.slot) {
       const all = drivers.filter((p) => p.here !== false).map((p) => p.id).sort(), share = ((all.length * SLOT) / 3600) * (SELDOM.wedding / MET) * (24 / (LAST - FIRST));

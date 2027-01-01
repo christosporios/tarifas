@@ -15,16 +15,18 @@ folder, *more = sys.argv[1].split(',') # where the files go, and other folders w
 LAT, LON, X0, Z0, NI, NJ = map(float, sys.argv[2:8])
 phi = np.radians(LAT)
 KZ, KX = 111132.92 - 559.82 * np.cos(2 * phi) + 1.175 * np.cos(4 * phi), 111412.84 * np.cos(phi) - 93.5 * np.cos(3 * phi) # as in tools/geo.mjs
+if os.environ.get('LEFT'): KX = -KX # a city where they drive on the left lies as in a mirror: x to the west
 CELL, CHUNK, AROUND = 25, 250, 1500
 lon, lat = lambda x: x / KX + LON, lambda z: LAT - z / KZ
 
 # ---------------------------------------------------------------- the surface
 west, east, north, south = lon(X0 - AROUND), lon(X0 + NI * CHUNK + AROUND), lat(Z0 - AROUND), lat(Z0 + NJ * CHUNK + AROUND)
+west, east = min(west, east), max(west, east)
 rows = []
 for n in range(int(np.floor(north)), int(np.floor(south)) - 1, -1):
     row = []
     for e in range(int(np.floor(west)), int(np.floor(east)) + 1):
-        name = f'Copernicus_DSM_COG_10_N{n:02}_00_E{e:03}_00_DEM'
+        name = f'Copernicus_DSM_COG_10_N{n:02}_00_{'W' if e < 0 else 'E'}{abs(e):03}_00_DEM'
         file = os.path.join(folder, name + '.tif')
         if not os.path.exists(file): urllib.request.urlretrieve(f'https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif', file)
         with rasterio.open(file) as f:
@@ -50,13 +52,13 @@ for where, name in ((d, f) for d in (folder, *more) for f in sorted(os.listdir(d
             ring = np.array([(p['lon'], p['lat']) for p in g if p])
             if len(ring) < 4 or (ring[0] != ring[-1]).any(): continue
             x, z = (ring[:-1, 0].mean() - LON) * KX, (LAT - ring[:-1, 1].mean()) * KZ
-            area = abs(np.sum(ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1])) / 2 * KX * KZ
+            area = abs(np.sum(ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1])) / 2 * abs(KX) * KZ
             floors = number(t, 'building:levels')
             houses.append((ring, x, z, area, floors if 1 <= floors <= 16 else np.nan, number(t, 'height'), t['building'] in LOW))
 for d in more: # what tools/fetch-houses.py found where that map has none
     for _, flat in json.load(open(f))['houses'] if os.path.exists(f := os.path.join(d, 'houses.json')) else []:
         ring = np.array([*flat, *flat[:2]]).reshape(-1, 2)
-        area = abs(np.sum(ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1])) / 2 * KX * KZ
+        area = abs(np.sum(ring[:-1, 0] * ring[1:, 1] - ring[1:, 0] * ring[:-1, 1])) / 2 * abs(KX) * KZ
         houses.append((ring, (ring[:-1, 0].mean() - LON) * KX, (LAT - ring[:-1, 1].mean()) * KZ, area, np.nan, np.nan, False))
 X, Z, A, F, H = (np.array([h[k] for h in houses], float) for k in (1, 2, 3, 4, 5))
 kind = np.array([h[6] for h in houses])

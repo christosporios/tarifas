@@ -1,5 +1,7 @@
 // Pictures for the houses, painted at start-up like all the others (textures.js): aerials, washing, balcony furniture, murals, old adverts,
 // the marks of houses that were torn down. All of them our own. N is 512; what is left clear is cut out.
+import { LOOK } from '#look';
+
 const N = 512;
 const TAU = Math.PI * 2;
 
@@ -210,7 +212,7 @@ function murals2(g) {
 }
 
 function adverts(g, rough) {
-  const text = (s, x, y, size, col, font = 'Georgia, "Times New Roman", serif', wide = 236, weight = 700) => ((g.fillStyle = col), (g.textAlign = 'center'), (g.font = `${weight} ${size}px ${font}`), g.fillText(s, x, y, wide)), sans = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+  const said = LOOK.adverts || {}, text = (s, x, y, size, col, font = 'Georgia, "Times New Roman", serif', wide = 236, weight = 700) => ((g.fillStyle = col), (g.textAlign = 'center'), (g.font = `${weight} ${size}px ${font}`), g.fillText(said[s] ?? s, x, y, wide)), sans = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
   part(g, 0, 0, 2, 2, () => {
     (g.fillStyle = '#2c5f86'), g.fillRect(0, 0, 256, 256), (g.strokeStyle = '#e9e2cc'), (g.lineWidth = 7), g.strokeRect(12, 12, 232, 232);
     text('ΨΥΓΕΙΑ', 128, 76, 52, '#e9e2cc', sans), text('ΠΑΓΟΒΟΥΝΟ', 128, 128, 40, '#f0c04a', sans), shape(g, '#e9f0ee', [60, 214], [96, 158], [118, 184], [146, 146], [198, 214]), shape(g, '#a9c6cf', [96, 158], [106, 214], [60, 214]), shape(g, '#a9c6cf', [146, 146], [160, 214], [118, 214], [118, 184]);

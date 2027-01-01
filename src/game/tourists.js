@@ -3,7 +3,7 @@
 import { CITY } from '#here';
 import { rnd } from '../../tools/grid.mjs';
 import { hourAt } from './clock.js';
-import { called, SELDOM } from './seldom.js';
+import { called, ours, SELDOM } from './seldom.js';
 
 const SLOT = 300, EARLY = 9, LATE = 21; // seconds: in each of these a zebra may have one group. And the hours of the city in which they are out
 const MET = 0.75; // so often in a real hour would a driver be before the zebra while they wait or cross, if every one of them had a group in each slot: at 25 km/h in a model, day and night together
@@ -29,6 +29,7 @@ export class Tours {
   }
   /** The groups of now: { x, z: the middle of the zebra, h: which way the street goes, wide, from: the moment of the first step, seconds that they take, n }. t: the city's time in seconds. */
   now(t) {
+    if (!ours()) return this.all;
     const { nav } = this, slot = Math.floor(t / SLOT), key = `${slot} ${nav.grown} ${nav.trams?.gates?.size}`;
     if (key === this.key) return this.all;
     // a page gets its map in pieces (pieces.js), so it knows no more of a light than the street has, and works this out anew with each of them

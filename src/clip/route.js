@@ -2,6 +2,7 @@
 import { CITY } from '#here';
 import { FONT, PLATE, SMALL, chart, folds } from '../ui/hud.js';
 import { around, metres } from './plan.js';
+import { turn } from '../side.js';
 
 const LARGE = 2.6, W = 1080 / LARGE, H = 1920 / LARGE; // so much larger than on the game's own map is everything: nobody can take this one nearer
 const EDGES = [146, 76, 225, 58], MOST = 0.6; // free of the way: top, right, bottom and left (see paint.js), and how many pixels a metre gets at most
@@ -47,7 +48,7 @@ export class Route {
     g.save();
     // the cab, larger than life
     g.translate(x, z);
-    g.rotate(Math.atan2(q[1] - from[1], q[0] - from[0]));
+    g.rotate(Math.atan2(q[1] - from[1], turn() * (q[0] - from[0])));
     g.fillStyle = PLATE.cab, (g.lineWidth = 2);
     g.beginPath(), g.roundRect(-14, -7.5, 28, 15, 4.5), g.fill(), g.stroke();
     g.fillStyle = INK;

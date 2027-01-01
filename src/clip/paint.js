@@ -3,6 +3,7 @@
 import { SWAP } from '../game/remarks.js';
 import { GAME, euro } from '../ui/bits.js';
 import { PAPER, Route } from './route.js';
+import { flat } from '../side.js';
 
 const TEXT = 'Commissioner, "Helvetica Neue", Arial, sans-serif', PRINT = GAME + 'ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace';
 const INK = '#1b1a17', CAB = '#f2b008', BLUE = '#123f94', SHADE = 'rgba(18,18,22,.78)';
@@ -28,7 +29,7 @@ export class Paint {
   }
   /** A page of its own, drawn in the sizes of a wide picture. how: for its canvas. */
   sheet(w, h, draw, how) {
-    const { k } = this, c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * k), height: Math.ceil(h * k) }), g = c.getContext('2d', how);
+    const { k } = this, c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * k), height: Math.ceil(h * k) }), g = flat(c.getContext('2d', how));
     g.scale(k, k);
     g.textBaseline = 'alphabetic';
     draw(g);
@@ -108,7 +109,7 @@ export class Paint {
       });
       return y + 42;
     };
-    high = draw(document.createElement('canvas').getContext('2d')); // how long it gets
+    high = draw(flat(document.createElement('canvas').getContext('2d'))); // how long it gets
     this.high = high;
     return this.sheet(W, high, draw);
   }

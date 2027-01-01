@@ -1,5 +1,6 @@
 // The letters on the shop signs. A street where every shop writes alike looks like nobody's street. The fonts lie one after the other in fonts/signs.bin,
 // made by tools/sign-fonts.py; whose they are is in fonts/LICENCES. Until they are here, or where a browser cannot open them, the signs use what the machine has.
+import { turned } from '../facing.js';
 const SANS = '"Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
 /** By character: which of the fonts it is (in the order of the file), how large it has to be to look as large as the others, and what stands in for it. */
 export const FACES = {
@@ -8,7 +9,7 @@ export const FACES = {
 };
 /** Writes a line in whatever font is set, with every € in it upside down: the money of the game, where the font for it cannot be counted on (tools/game-euro.py) or the page is a worker. */
 export function coins(g, text, x, y) {
-  const parts = text.split(/(€)/), wide = parts.map((s) => g.measureText(s).width), { textAlign } = g, high = g.measureText('0').actualBoundingBoxAscent;
+  const parts = turned(g) ? text.split(/(€)/).reverse() : text.split(/(€)/), wide = parts.map((s) => g.measureText(s).width), { textAlign } = g, high = g.measureText('0').actualBoundingBoxAscent;
   let at = textAlign === 'right' ? x - wide.reduce((a, b) => a + b, 0) : x;
   g.textAlign = 'left';
   parts.forEach((s, i) => {

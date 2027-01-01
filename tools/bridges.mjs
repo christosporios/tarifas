@@ -87,10 +87,12 @@ function network(edges) {
     }
     return beside.get(id)?.[k] ?? false;
   };
-  return { of, next, count, level, touching, ties: null };
+  return { of, next, count, level, touching, ties: null, spare: [] };
 }
 /** A number for every point, and in `on` the points that have one: nearly all of the city stays at 0, and nobody should have to look at it again and again. */
-const blank = (net) => Object.assign(new Float64Array(net.count), { on: new Set() });
+const blank = (net) => net.spare.pop() || Object.assign(new Float64Array(net.count), { on: new Set() });
+/** Gives one back that nobody reads any more: in a city with a million points, making new ones took longer than all the rest. */
+const back = (net, to) => { for (const i of to.on) to[i] = 0; to.on.clear(), net.spare.push(to); };
 /** The streets these points are on, in the order of the map. */
 const having = (net, to) => { const found = new Set(); for (const i of to.on) if (to[i]) for (const [, e] of net.next[i]) found.add(e); return [...found].sort((a, b) => a.i - b.i); };
 const place = (e, d) => {
@@ -119,8 +121,9 @@ const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 90 || a.up === b.up ||
     the ground, at so many places as there are numbers, evenly from one end to the other. Streets that stay on the ground are not in it.
     tracks: the lines of the tram, [[x, z] ...]. They stay on the ground too, and streets get over them or under them like over any other.
     level: says at which crossings the whole deck stays as high as it is there, down to its two ends.
-    joined: the names of roads whose two ways share a bridge although the map leaves room between them. */
-export function lift(streets, { fixed, tracks = [], names, level = () => false, joined = [], log = () => {} }) {
+    joined: the names of roads whose two ways share a bridge although the map leaves room between them.
+    raised: { names, high, grade }, the roads that stay up on their viaducts also where nothing passes below them. */
+export function lift(streets, { fixed, tracks = [], names, level = () => false, joined = [], raised = null, log = () => {} }) {
   const driven = (e) => e.main && e.cls < 6, laid = tracks.flatMap((line, l) => asStreets(line, l)), isFixed = (e) => !e.tags || fixed(e);
   laid.forEach((e, k) => (e.i = streets.length + k));
   const edges = [...streets, ...laid];
@@ -150,12 +153,22 @@ export function lift(streets, { fixed, tracks = [], names, level = () => false, 
     a = -1;
   }
   for (const { list, best } of open) best ? best.to.on.forEach((i) => { if (best.to[i]) (done[i] = best.to[i]), done.on.add(i); }) : flat.push(...list);
+  if (raised) hold(net, done, edges.filter((e) => e.tags && driven(e) && e.floor > 0 && raised.names.includes(names[e.name]?.[0])), wanted, raised);
   const lifts = new Map();
   for (const e of having(net, done)) { if (!e.tags) continue; const up = net.of.get(e).ids.map((i) => Math.round(done[i] * 100) / 100); if (up.some((v) => Math.abs(v) > NONE)) lifts.set(e, up); }
   const most = [...lifts.values()].flat();
   log('streets that cross on two levels:', wanted.length - flat.length, 'of', wanted.length, 'crossings,', lifts.size, 'streets lifted or lowered by', Math.min(...most).toFixed(1), 'to', Math.max(...most).toFixed(1), 'm',
     flat.length ? 'still flat: ' + flat.map((c) => `${names[c.up.name]?.[0]} over ${names[c.low.name]?.[0]} ${Math.round(c.x)},${Math.round(c.z)}`).join('; ') : '');
   return lifts;
+}
+/** Keeps a viaduct up: from where it leaves the ground, or meets a street that is not one, it climbs to `high` and stays there until it has to come down, or to pass under somebody. Nowhere lower than it was. */
+function hold(net, done, decks, wanted, { high, grade }) {
+  const own = new Set(decks), best = new Map(), todo = [];
+  const from = (i, y) => { if (y < (best.get(i) ?? high)) best.set(i, y), todo.push(i); };
+  for (const e of decks) for (const i of net.of.get(e).ids) if (net.next[i].some(([, f]) => !own.has(f))) from(i, done[i]);
+  for (const { up, low, du, dl } of wanted) if (own.has(low)) { const at = (e, d) => { const { ids, step } = net.of.get(e); return ids[Math.round(d / step)]; }; from(at(low, dl), Math.max(done[at(low, dl)], done[at(up, du)] - CLEAR)); }
+  while (todo.length) { const i = todo.pop(); for (const [k, e] of net.next[i]) if (own.has(e)) from(k, best.get(i) + grade * net.of.get(e).step); }
+  for (const e of decks) for (const i of net.of.get(e).ids) { const y = best.get(i) ?? high; if (y > done[i]) (done[i] = y), done.on.add(i); }
 }
 /** A track in pieces of about 60 m, each of them like a street. */
 function asStreets(line, l) {
@@ -170,11 +183,13 @@ function asStreets(line, l) {
 }
 /** The best way to get all of these apart, if there is one. */
 function solve(list, net, fixed) {
-  let best = null;
+  let best = null, last = null;
+  const drop = () => { if (last && last !== best?.to) back(net, last); last = null; };
   for (const way of net.ways(list)) {
     let down = null; // how far it is to the next place where a ramp has to be down
     for (let round = 0; round < 6; round++) {
-      const to = apart(list, net, way, down), failed = list.filter((c) => !clears(c, net, to)), lifted = having(net, to).filter((e) => net.of.get(e).ids.some((i) => Math.abs(to[i]) > NONE));
+      drop();
+      const to = (last = apart(list, net, way, down)), failed = list.filter((c) => !clears(c, net, to)), lifted = having(net, to).filter((e) => net.of.get(e).ids.some((i) => Math.abs(to[i]) > NONE));
       if (lifted.some(fixed) || (failed.length && !down)) break;
       if (failed.length) {
         // no room for that: what is close to the crossing cuts into it after all
@@ -185,7 +200,7 @@ function solve(list, net, fixed) {
       }
       const cut = cuts(lifted, net, to), quiet = lifted.reduce((s, e) => s + (!e.floor && e.cls >= 3 ? net.of.get(e).ids.filter((i) => Math.abs(to[i]) > 0.6).length * STEP : 0), 0);
       const cost = quiet + CUT * cut.reduce((s, c) => s + c.by, 0);
-      if (!best || cost < best.cost * 0.7) best = { to, cost, way };
+      if (!best || cost < best.cost * 0.7) best && back(net, best.to), (best = { to, cost, way });
       if (!cut.length) break;
       const known = new Set(down?.from.map((c) => c.id)), more = cut.filter((c) => !known.has(c.id));
       if (!more.length) break;
@@ -193,6 +208,7 @@ function solve(list, net, fixed) {
     }
     if (best?.cost < FEW) break;
   }
+  drop();
   return best;
 }
 /** Where one of these streets runs through another one, or through the tram: neither as high as it, nor far enough above it or below. */
@@ -269,6 +285,7 @@ function apart(place, net, way, low) {
     for (const part of [up, down]) for (const i of part.on) (to[i] = up[i] + down[i]), to.on.add(i);
     for (const [i, d] of low?.far || []) if (Math.abs(to[i]) > most(d)) to[i] = Math.sign(to[i]) * most(d);
   }
+  back(net, up), back(net, down);
   return to;
 }
 /** Keeps a queue in order, the nearest last. */

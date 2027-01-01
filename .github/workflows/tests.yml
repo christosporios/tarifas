@@ -69,7 +69,7 @@ jobs:
     concurrency: { group: "${{ github.event_name == 'push' && 'main' || github.run_id }} build ${{ matrix.drives }}", cancel-in-progress: true }
     strategy:
       fail-fast: false
-      matrix: { drives: [phone, computer athens, computer thessaloniki, computer patra, computer larissa, computer volos] } # a phone does not run the same lines. One after the other they would hold up a release
+      matrix: { drives: [phone, computer athens, computer thessaloniki, computer patra, computer larissa, computer volos, computer london] } # a phone does not run the same lines. One after the other they would hold up a release
     steps:
       - *before
       - *code
@@ -85,7 +85,7 @@ jobs:
   image:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 17
+    timeout-minutes: 23
     permissions: { contents: read, packages: write }
     steps:
       - *before
@@ -97,7 +97,7 @@ jobs:
       # `cache` has all that it came to before, also what is only on the way to the image: the image itself knows only its own layers
       - run: |
           go() {
-            timeout -k 10 420 docker build --push -f deploy/Dockerfile -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" \
+            timeout -k 10 600 docker build --push -f deploy/Dockerfile -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" \
               --cache-from "$IMAGE:cache" --cache-to "type=registry,ref=$IMAGE:cache,mode=max,ignore-error=true" \
               --label org.opencontainers.image.source=https://github.com/christosporios/tarifas \
               --build-arg SITE_URL=https://www.tarifas.cab --build-arg BUILD_SHA="${GITHUB_SHA::7}" .

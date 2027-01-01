@@ -1,3 +1,5 @@
+import { turn } from '../side.js';
+
 // Shut, the street sounds as it always did in this cab. Even a small gap lets in
 // high frequencies, while wind builds as more of the pane goes down.
 export function transmission(open) {
@@ -33,7 +35,7 @@ export class DriverWindow {
     const set = (param, value) => param.setTargetAtTime(value, t, .045);
     set(this.input.frequency, Math.min(this.input.context.sampleRate * .48, p.cutoff));
     set(this.level.gain, p.level);
-    set(this.pan.pan, p.pan);
+    set(this.pan.pan, turn() * p.pan);
     set(this.engine.gain, p.engine);
     set(town.filter.frequency, p.town);
     set(wind.filter.frequency, p.wind);

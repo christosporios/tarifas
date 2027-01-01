@@ -3,7 +3,7 @@
 import { rnd } from '../../tools/grid.mjs';
 import { HIS } from './cast.js';
 import { dayAt, hourAt } from './clock.js';
-import { called, SELDOM } from './seldom.js';
+import { called, ours, SELDOM } from './seldom.js';
 
 const FIRST = 8, LAST = 20, LONG = 4; // the hours of the city in which people move, and how many of them one removal takes: ten real minutes
 const MET = 1.5; // so often in a real hour would a driver pass one if every square of the map that has a place for it had one all day long. Few have: 33 of 191 in the centre and round it, and 24 km through them came by two
@@ -15,7 +15,7 @@ export const turn = (ms) => {
   return called('lift') ? 0 : h < FIRST || h >= LAST ? -1 : dayAt(ms) * 6 + Math.floor((h - FIRST) / LONG);
 };
 /** Is there one in this square of the map? */
-export const due = (i, j, n) => n >= 0 && (called('lift') || rnd(i * 7919 + j, n, 41) < SHARE);
+export const due = (i, j, n) => n >= 0 && ours() && (called('lift') || rnd(i * 7919 + j, n, 41) < SHARE);
 
 const UP = 30, HANDS = 11, DOWN = 22, LOADS = 13; // seconds
 export const ROUND = UP + HANDS + DOWN + LOADS;

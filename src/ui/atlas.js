@@ -3,6 +3,7 @@
 import { load } from '../files.js';
 import { SALON, WORKSHOP } from '../game/stations.js';
 import { el, FONT } from './bits.js';
+import { turn } from '../side.js';
 
 /** What there is on it, the rarest first: what one gets there (three drivers with the map wondered what a kiosk was for), its colour, and its sign on a page of 24 by 24. soon: nobody sells it yet, so the offer does not promise it. free: it is on everybody's map (hud.js), so nobody pays for it, and everybody can have it alone on the map. disc: under a sign that is not white. */
 export const KINDS = {
@@ -75,7 +76,7 @@ export function aside(boxes, a, b, r) {
 export function laid(places, { x, z, k }, [W, H], { words = [], posts = [] }, gap) {
   const boxes = [...posts, ...words], signs = [], dots = [], near = new Map(), key = (i, j) => i * 4096 + j;
   for (const p of places) {
-    const x0 = (p.x - x) * k + W / 2, y0 = (p.z - z) * k + H / 2;
+    const x0 = turn() * (p.x - x) * k + W / 2, y0 = (p.z - z) * k + H / 2;
     if (x0 < -R || x0 > W + R || y0 < -R || y0 > H + R) continue;
     const [a, b] = aside(boxes, x0, y0, R), i = Math.floor(a / gap) + 2, j = Math.floor(b / gap) + 2;
     let room = clear(p.few ? posts : boxes, a, b, R - 1, R - 2);
@@ -181,7 +182,7 @@ export class Atlas {
       // the paper that is free: over these buttons, or beside them, where a phone on its side has more of it. [left, top, right, bottom]
       const [k, u, v] = [[30, 90, W - 30, H - high - 60], [30, 60, W - wide - 40, H - 25]].map(([x0, y0, x1, y1]) => [Math.min((x1 - x0) / (r - l || 1), (y1 - y0) / (b - t || 1)), (x0 + x1 - W) / 2, (y0 + y1 - H) / 2]).sort((p, q) => q[0] - p[0])[0];
       this.map.zoom((only === 'mate' ? Math.min(k, view.k) : k) / view.k); // one friend alone would be a map of one crossroads
-      return Object.assign(view, { x: (l + r) / 2 - u / view.k, z: (t + b) / 2 - v / view.k });
+      return Object.assign(view, { x: (l + r) / 2 - (turn() * u) / view.k, z: (t + b) / 2 - v / view.k });
     }
     const k = all.reduce((most, p) => Math.max(most, Math.min(w / Math.abs(p.x - view.x), h / Math.abs(p.z - view.z))), 0);
     if (k < view.k) this.map.zoom(k / view.k);

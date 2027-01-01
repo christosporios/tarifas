@@ -10,6 +10,7 @@ import { rise } from './front.js';
 import { compiled, lerp, mesh, skin, sm, stuff, tube, V } from './kit.js';
 import { again, pack } from './pack.js';
 import { lathe, like, mirrored } from './star.js';
+import { picture } from '../facing.js';
 
 const W = 0.0857, H = 0.086, D = 0.017; // the packet, in metres: a flat, wide case for two rows of ten. The picture is as wide as it is high, almost
 const LID = 0.0057; // the whole wide face is its lid, this thick. It opens like a book, so the seam runs round the narrow sides and never over the picture
@@ -57,7 +58,7 @@ function sheet(img) {
   g.fillStyle = '#1d1512';
   g.fillRect(0, 0, S, S);
   g.imageSmoothingQuality = 'high';
-  for (const more of [room, 0]) g.drawImage(img, 0, 0, F + more, F + more); // its edge goes on a little: from further away it runs into what is next to it
+  for (const more of [room, 0]) g.save(), picture(g, F).drawImage(img, 0, 0, F + more, F + more), g.restore(); // its edge goes on a little: from further away it runs into what is next to it
   // from the back to the front
   const side = (fill) => [[CREAM, -room, seam + room], ['#33291f', seam - S * 0.008, S * 0.008], [NAVY, seam, all - seam + room], [GOLD, seam + (all - seam) * 0.34, S * 0.011]].forEach(([k, at, w]) => ((g.fillStyle = k), fill(at, w)));
   side((at, w) => g.fillRect(S * 0.77 + at, 0, w, F));

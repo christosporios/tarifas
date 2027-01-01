@@ -20,7 +20,7 @@ const HEARD = 30, REST = 16, SLOW = 9; // metres, seconds from one call to the n
 
 // ---------------------------------------------------------------- models
 const RED = 0xb5382a, STEEL = 0xaab0b4;
-const NAME = [820 / 1024, 782 / 1024, 200 / 1024, 52 / 1024]; // of «mover» on the printed sheet (kit.js) only its first line
+const NAME = [818 / 1024, 774 / 1024, 204 / 1024, 32 / 1024]; // of «mover» on the printed sheet (kit.js) only its first line
 /** A flat lorry, nose towards +x, with the foot of the ladder at the back of it. */
 function lorry() {
   const k = new Kit(), glass = { rough: 0.06 }, body = { rough: 0.45 };
@@ -28,11 +28,11 @@ function lorry() {
   k.box(0.02, 0.56, 1.5, 2.44, 1.46, 0, 0x121a20, glass), k.box(0.1, 0.2, 1.8, 2.78, 0.36, 0, 0x2b2c2e);
   for (const z of [-1, 1]) {
     k.box(0.7, 0.44, 0.02, 1.95, 1.5, z * 0.83, 0x121a20, glass).ball(2.78, 0.82, z * 0.62, 0.03, 0.1, 0.13, 0xf5f1e2, { rough: 0.1 }, 8).box(0.03, 0.12, 0.26, -2.83, 0.66, z * 0.72, 0xa3161a, { rough: 0.3 });
-    k.add(new THREE.PlaneGeometry(1.75, 0.45).rotateY(z < 0 ? Math.PI : 0).translate(0.05, 0.7, z * 0.945), 0xffffff, { pic: NAME, rough: 0.6 });
+    k.add(new THREE.PlaneGeometry(1.75, 0.28).rotateY(z < 0 ? Math.PI : 0).translate(0.05, 0.7, z * 0.945), 0xffffff, { pic: NAME, rough: 0.6 });
     for (const x of [1.85, -1.75]) k.at(x, 0.36, z * 0.8, 0, 0, Math.PI / 2).tube([0, -0.11, 0], [0, 0.11, 0], 0.36, 0.36, 0x141414, { rough: 0.9 }, 14).tube([0, -0.115, 0], [0, 0.115, 0], 0.19, 0.19, 0x8c8f91, { rough: -0.4 }, 8).at();
   }
   k.box(4.05, 0.12, 1.86, -0.82, 0.84, 0, 0x55585c, { rough: 0.7 }).box(3.9, 0.2, 0.7, -0.8, 0.62, 0, 0x25272a);
-  k.box(0.05, 0.98, 1.72, 1.12, 0.96, 0, 0x55585c).add(new THREE.PlaneGeometry(1.6, 0.92).rotateY(-Math.PI / 2).translate(1.09, 1.45, 0), 0xffffff, { pic: 'mover', rough: 0.6 }); // whoever comes from behind reads it
+  k.box(0.05, 0.98, 1.72, 1.12, 0.96, 0, 0x55585c).add(new THREE.PlaneGeometry(1.6, 0.44).rotateY(-Math.PI / 2).translate(1.09, 1.45, 0), 0xffffff, { pic: 'mover', rough: 0.6 }); // whoever comes from behind reads it
   k.tube([-1.9, 0.96, 0], [-1.9, 1.1, 0], 0.42, 0.38, RED, { rough: 0.5 }, 16);
   for (const z of [-1, 1]) k.tube([-2.6, 0.9, z * 0.86], [-2.6, 0.03, z * 0.93], 0.045, 0.045, STEEL, { rough: -0.4 }, 6).box(0.24, 0.03, 0.24, -2.6, 0, z * 0.93, 0x3a3c40); // it stands on its feet
   return k.done();

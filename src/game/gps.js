@@ -2,6 +2,7 @@
 // on the paper map. It goes by the same streets as the passengers' own directions (way.js), and by the same signs. The device is
 // cab/gps.js, fetched by own.js for those who have one. Whoever has none and asks the way gets only the next turn of it, on a sign, for one ride: see Lead.
 import { called } from './way.js';
+import { right } from '../side.js';
 
 const EVERY = 0.4, SLOW = 1.2, SURE = 4; // seconds from one look at the street to the next, and from one way to the next for a cab that has to turn back; after how many looks somebody has really gone another way
 const SKY = 6, WARM = 3, CALC = 1.2; // seconds until it has found its satellites, until it finds them again, and for a way
@@ -152,7 +153,7 @@ export class Lead extends Gps {
   get sign() {
     const { shows, plan } = this;
     if (shows === 'calc') return { wait: true, says: this.again ? 'Νέα διαδρομή…' : 'Βρίσκω τον δρόμο…' };
-    if (shows === 'there') return { turn: null, metres: this.left, says: plan.side > 0 ? 'Στα δεξιά σας' : 'Στα αριστερά σας' };
+    if (shows === 'there') return { turn: null, metres: this.left, says: right(plan.side) ? 'Στα δεξιά σας' : 'Στα αριστερά σας' };
     if (shows !== 'way') return null;
     const { turn } = this;
     return { turn, then: this.second, metres: turn ? turn.at : this.left, says: this.name(turn) };
