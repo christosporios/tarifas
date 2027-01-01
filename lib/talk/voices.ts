@@ -3,7 +3,7 @@ export const VOICE: Record<string, string> = { anna: 'SXis7Zh2pKqhz6qTddlt', chr
   harriet: 'aAsWcN5jdLdiYG7Hq0YL', reece: 'usSww7z4IC5Q4S27jHMg', grant: 'JT6JlLsNCIFkPtexGwcM',
   // the rare passengers, each their own: src/game/guests.js. Voices of the library, like the others, and nobody's in particular
   frapes: 'yIu7mbQog7oMPZBvUQA2', influencer: 'ZvNtavtkYB5WSlSIOcoj', airbnb: 'BbaKfkUxNfvcfAmNo76e',
-  pateras: 'QpnXVbX7RkmUGDwpJh5v', astrologos: 'T6NabghTdZ1K1TRF4KuA', marathonios: 'aiLoXPalsEy9XgwZza9g', reporter: '7smwXrU3C1PfaspIIUZB', proedros: 'ejJ1ETWS2ohLMMeCu1H3', dimotis: 'TN3alZndDSA8GYZSOf3r', veteranos: '6z1Ks05MOtac6wYNh9PJ', kyprios: '3NIJOdpOh5ailCXf4Qmi',
+  pateras: 'QpnXVbX7RkmUGDwpJh5v', astrologos: 'T6NabghTdZ1K1TRF4KuA', marathonios: 'aiLoXPalsEy9XgwZza9g', reporter: '7smwXrU3C1PfaspIIUZB', proedros: 'ejJ1ETWS2ohLMMeCu1H3', dimotis: 'TN3alZndDSA8GYZSOf3r', veteranos: '6z1Ks05MOtac6wYNh9PJ', kyprios: '3NIJOdpOh5ailCXf4Qmi', efterpi: 'iD1CdT9HdIBnt5baHaQ0',
   kyrios: '', // two voices, his own and his niece's on the telephone, and only in his recordings
   dionysis: '' }; // a real person's, who has given it for his recorded lines and nothing else. So its name is not here, and nobody can have it say anything new
 /** Those that can be given new words to say. */

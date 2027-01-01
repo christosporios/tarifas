@@ -1,5 +1,6 @@
 // Pedestrians, people hailing a cab, and the passenger in the back seat.
 import * as THREE from 'three';
+import { gently } from '../breathe.js';
 import { WEAVE } from '../world/grain.js';
 import { follow } from '../picture/motion.js';
 import { pose, walk } from './gait.js';
@@ -172,7 +173,7 @@ export function flush(pl, n) {
 const DETAILED = LEAN ? 17 : 30 * KEEN; // metres: whoever is further away is a simpler figure
 export class People {
   constructor(scene, mats, city, nav, count) {
-    Object.assign(this, { city, nav, count });
+    Object.assign(this, { scene, mats, city, nav, count });
     const mat = mats.lit('people', new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), shader, { relief: [WEAVE, 0.16, 0.42, 0.25], moves: true });
     this.pool = pool(near(), mat, count + 24);
     this.lite = pool(far(), mat, count + 24, MIDDLE);
@@ -204,11 +205,15 @@ export class People {
       write(this.rider, n++, { ...q, ...(inFront(q) ? { x: -0.23, z: 0.37 } : { x: -1.12, z: side * 0.36 + sway * 0.02 }), h: 0, stride: 0, wave: 0, umbrella: false }, 0.02 - SEAT * q.look.size);
     }
     flush(this.rider, n);
+    this.rode = p;
+    if (p?.dog) this.fetches();
+    this.dog?.sits(!!p?.dog);
   }
   /** Another picture of whoever sits there. how: as in update() of passenger.js. faces: what is different for each, if there are two (pair.js). */
   rides(dt, how, faces) {
     this.passenger.update(dt, { ...how, ...faces?.[0] });
     if (faces) this.second?.update(dt, { ...how, ...faces[1] });
+    if (this.rode?.dog) this.dog?.rides(dt, { ...how, barks: this.rode.dog.barks, twice: this.rode.dog.twice, speaks: how.voice > 0.05 });
   }
 
   /** The pavement on one side of a street: [from, to, nearest, furthest from the kerb], or null where there is none (a median, say). */
@@ -503,5 +508,15 @@ export class People {
     }
     flush(this.pool, n);
     flush(this.lite, m);
+    const p = this.actors.find((q) => q.dog?.on) || W.find((q) => q.dog?.on), y = p && H(p.dog.x, p.dog.z) + (this.nav.offRoad(p.dog.x, p.dog.z) ? 0.14 : 0);
+    if (p) this.fetches();
+    const a = p?.h, off = p && (p.dog.x - p.x) * Math.sin(a) - (p.dog.z - p.z) * Math.cos(a); // how far to their left it is
+    if (p && Math.abs(off) > 0.15) p.dog.hand = Math.sign(off); // it changes hands, or the leash would go through them
+    const r = p && 0.27 * (p.dog.hand ?? 1);
+    this.dog?.walks(dt, p?.dog, y, p && [p.x + Math.sin(a) * r, H(p.x, p.z) + (this.nav.offRoad(p.x, p.z) ? 0.14 : 0) + 0.8 * p.look.size, p.z - Math.cos(a) * r]);
+  }
+  /** What draws a dog comes with the first of them: most shifts have none. ready: see main.js. */
+  fetches() {
+    this.dogs ??= import('./dog.js').then(({ Dog }) => Dog.come({ scene: this.scene, mats: this.mats, cabin: this.cabin, ready: this.ready, make: gently })).then((dog) => (this.dog = dog).sits(!!this.rode?.dog)).catch((e) => console.warn('[dog]', e.message));
   }
 }
