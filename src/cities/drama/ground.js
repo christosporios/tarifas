@@ -15,7 +15,6 @@ export default {
   under: [],
   shut: [],
   posts: [],
-  streets: [],
   islands: [],
   rails: {},
   greens: {},
