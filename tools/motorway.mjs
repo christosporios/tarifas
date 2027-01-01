@@ -11,6 +11,7 @@ import { CLOSED, ctDifference, ctIntersection, ctUnion, offset, op, orient, ribb
 import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
 import { far, Town, whole } from './halfup.mjs';
 import { houses } from './lonely.mjs';
+import { bends } from './merges.mjs';
 import { facets, firm, inTriangles, lay, LAYERS, open, within, write } from './patch.mjs';
 import { inPublic } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
@@ -146,13 +147,14 @@ export function ways() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nav = whole(), town = new Town(), walls = houses(town), file = inPublic('attica/graph.json'), graph = JSON.parse(fs.readFileSync(file, 'utf8')), rail = tracks(), now = late(nav, nav.edges.length - graph.edges.length);
   for (const e of now) (e.cls = 0), (graph.edges[e.i - (nav.edges.length - graph.edges.length)][2] = 0);
-  const fresh2 = new Set(now), roads = fast(nav), { all, main, from } = roads, set = new Set(all);
+  const bow = bends(nav, graph), fresh2 = new Set(now), roads = fast(nav), { all, main, from } = roads, set = new Set(all);
   const things = furniture(nav, roads, walls, rail), by = Map.groupBy(things, ([, ax, az, bx, bz]) => `${square((ax + bx) / 2, X0)}_${square((az + bz) / 2, Z0)}`), pieces = new Set(by.keys()), green = Map.groupBy(shrubs(nav, roads, walls, rail), ([x, z]) => `${square(x, X0)}_${square(z, Z0)}`);
   for (const e of all) {
     const row = graph.edges[e.i - from];
     (row[10] = LEFT * 10), (row[12] = 0);
     for (let s = 0; s <= e.len + 4; s += 4) { const [x, z] = nav.at(e, Math.min(s, e.len)); for (const u of [-14, 14]) for (const v of [-14, 14]) pieces.add(`${square(x + u, X0)}_${square(z + v, Z0)}`); }
   }
+  for (const { e, from: a, to: b } of bow) for (let s = a; s <= b + 4; s += 4) { const [x, z] = nav.at(e, Math.min(s, e.len)); for (const u of [-9, 9]) for (const v of [-9, 9]) pieces.add(`${square(x + u, X0)}_${square(z + v, Z0)}`); }
   /** Whether another of the main roads goes straight on at one end of this one, with its own emergency lane. */
   const goesOn = (e, end) => { const [x, z, dx, dz] = nav.at(e, end * e.len); return [...nav.hash.query(x - 1, z - 1, x + 1, z + 1)].some(({ e: o }) => { if (o === e || !main.has(o)) return false; const [u, v, du, dv] = nav.at(o, end ? 0 : o.len); return Math.hypot(u - x, v - z) < 0.5 && dx * du + dz * dv > 0.9 && Math.abs(liftAt(o, end ? 0 : o.len)) <= LEVEL; }); };
   const sum = { pieces: 0, 'm² of pavement gone': 0, 'm² of emergency lane': 0, things: 0, trees: 0, lamps: 0, signs: 0, cars: 0 };
@@ -167,6 +169,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const a = r[0][0], b = r.at(-1)[0], from = a > 0.1 || !goesOn(e, 0), to = b < e.len - 0.1 || !goesOn(e, 1), side = (o) => r.map(([s, x, z, dx, dz]) => { const w = o(s); return [x - dz * w, z + dx * w]; });
       return orient(toC([...side(() => e.hw - 1), ...side((s) => e.hw + ROOM * Math.min(1, from ? (s - a) / TAPER : 1, to ? (b - s) / TAPER : 1)).reverse()], ox, oz));
     }));
+    // and where a street has been bent to its own lanes, all of its width
+    for (const { e, from: a, to: b } of c.verged && !again ? [] : bow) if (near(e)) { const n = Math.ceil((b - a) / 3), side = (o) => Array.from({ length: n + 1 }, (_, k) => spot(nav, e, a + ((b - a) * k) / n, o)); lanes.push(orient(toC([...side(-e.hw - 0.1), ...side(e.hw + 0.1).reverse()], ox, oz))); }
     const strip = (list, w) => (list.length ? ribbons(list.map((e) => [toC(e.pts, ox, oz), w(e)])) : []);
     const walked = strip(others, (e) => e.hw + e.walk), paved = strip(others, (e) => e.hw);
     const verge = op(ctDifference, strip(part, (e) => e.hw + REACH + (main.has(e) ? ROOM : 0)), walked), room = lanes.length ? op(ctUnion, lanes) : [];

@@ -80,6 +80,7 @@ export default {
   /** Ways of those who travel, and the buses that wait for them: src/street/travellers.js. */
   travel: TRAVEL, coaches: COACHES, queue: QUEUE, cabs: [CABS],
   /** 03R of the airport: where the asphalt begins and ends, how far on the threshold is, and as far as the map has ground (Greek AIP, LGAV). src/game/flights.js. */
+  ranked: [[18700, 4200, 2000]], // around the airport people wait at the rank and nowhere else (src/game/motorways.js)
   runway: { at: [18334.1, 5742], to: [20739.3, 2548.6], off: 300, lit: 2740 },
   /** Nail salons: src/game/salons.js. */
   salons: SALONS,
