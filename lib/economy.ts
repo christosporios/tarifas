@@ -7,8 +7,8 @@ import { NOTES } from './kept';
 import { HERE } from './live';
 import { period } from './period';
 
-/** What money goes for, on six shelves. The names are those of PRICES, of the cabs and of all that one sees on them (src/game/cars.js), of what goes into the tank (can: on the road, at twice the price), of the children with carols and whoever washes the windscreen, who both get a euro, of the nail salons, of the panel beater in the garage, and of the alcohol test with its fines. */
-export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'tyres', 'brakes', 'meter', 'pos', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree', 'salon'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check'] } as const;
+/** What money goes for, on six shelves. The names are those of PRICES, of the cabs and of all that one sees on them (src/game/cars.js), of what goes into the tank (can: on the road, at twice the price), of the children with carols and whoever washes the windscreen, who both get a euro, of the nail salons, of the panel beater in the garage, of the alcohol test with its fines, and of the fine for a crash before the eyes of a patrol car (patrol: the notes have both as check). */
+export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'tyres', 'brakes', 'meter', 'pos', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree', 'salon'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check', 'patrol'] } as const;
 export type Shelf = keyof typeof SHELVES;
 export type Ware = (typeof SHELVES)[Shelf][number];
 export const LOSSES = ['crash', 'dents', 'arrow', 'asked', 'swap', 'nocard', 'fee'] as const;
@@ -18,7 +18,7 @@ export const EDGES = [10, 20, PRICES.brakes, PRICES.tyres, PRICES.gps, 200];
 /** Good rides from which on a driver has each rank (RANKS in src/game/fares.js), and what it is called. */
 export const RANKS: [from: number, name: string][] = [[0, 'Πρωτάρης'], [4, 'Του κέντρου'], [9, 'Παλιός'], [15, 'Ταρίφας']];
 const PURSE = 100, SHORT = 15, SHIFT = 60; // euros and seconds: a page can say what it likes, and no ride brings more or is over sooner. Seconds that a shift has at least, to count for what an hour brings
-export const price = (ware: Exclude<Ware, 'car' | 'looks' | 'panel' | 'salon' | 'check' | 'petrol' | 'premium' | 'can'>) => (ware === 'kalanta' || ware === 'washer' ? 1 : PRICES[ware]);
+export const price = (ware: Exclude<Ware, 'car' | 'looks' | 'panel' | 'salon' | 'check' | 'patrol' | 'petrol' | 'premium' | 'can'>) => (ware === 'kalanta' || ware === 'washer' ? 1 : PRICES[ware]);
 
 const there = (city?: string) => (city ? sql`and s.city = ${city}` : sql``);
 /** Rides that were paid: who, at, city, shift, stars, fare, tip, story, and cut, which is what the passenger kept. */
@@ -27,7 +27,7 @@ const rides = (city?: string) => sql`(
   where r.outcome = 'paid' and r.fare + r.tip + r.story <= ${PURSE} and coalesce(extract(epoch from r.ended_at - r.started_at) >= ${SHORT}, true) ${there(city)})`;
 /** What was paid for something: who, at, ware, euros. */
 const buys = (city?: string) => sql`(
-  select s.who, e.at, case when e.what in ('seller', 'repair', 'garage', 'petrol') then e.how else e.what end as ware, e.euros from events e join lateral (select player_id as who, city from sessions where visit = e.visit limit 1) s on true
+  select s.who, e.at, case when e.what in ('seller', 'repair', 'garage', 'petrol') then e.how when e.what = 'check' and e.how = 'crash' then 'patrol' else e.what end as ware, e.euros from events e join lateral (select player_id as who, city from sessions where visit = e.visit limit 1) s on true
   where e.euros > 0 and e.what <> 'cut' ${there(city)})`;
 
 /** Of some days. brought: by the rides, before the passengers kept anything of it, and what that was made of. lost: what they kept. spent: on what there is to buy. each: what an hour at the wheel put into the pocket. */

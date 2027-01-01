@@ -32,8 +32,8 @@ function picture() {
   return brand;
 }
 
-/** Where the text of the owner stands on the front doors, and how large: metres along the car and up, and the size of the whole place. Where a sticker fills the doors it is small and under the window, and with flames it is on the back doors, which they do not reach. */
-const DOORS = { all: [0.55, 0.755, 0.76, 0.285], small: [0.62, 0.845, 0.4, 0.15], back: [-0.52, 0.8, 0.6, 0.225] }, LEAVE = ['none', 'stripe', 'eyes', 'waves'];
+/** Where the text of the owner stands on the front doors, and how large: metres along the car and up, and the size of the whole place. Where a sticker fills the doors it is small and under the window, and with flames it is on the back doors, which they do not reach. Πατατούλης has his head on the left front door, so on that side it is on the back one, over his name. */
+const DOORS = { all: [0.55, 0.755, 0.76, 0.285], small: [0.62, 0.845, 0.4, 0.15], back: [-0.52, 0.8, 0.6, 0.225], right: [0.62, 0.87, 0.4, 0.15], left: [-0.42, 0.87, 0.4, 0.15] }, LEAVE = ['none', 'stripe', 'eyes', 'waves'];
 const place4 = (l) => `vec4(${l.map((n) => n.toFixed(3)).join(', ')})`;
 
 export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
@@ -375,7 +375,7 @@ export function refine(s, [front, long, rim, ahead, behind]) {
         if (kind == 0 && stickerNo > 0 && vSurf.x > .01) fitPaint = fitStuck(stickerNo, p, n, fitPx, vPaint);
         int deedNo = kind == 0 || kind == 12 ? int(vLin.z + .5) - ${OWN * MANY} : -1; bool fitOwned = false;
         if (kind == 0 && deedNo >= 0 && vSurf.x > .01) {
-          vec4 where = ${LEAVE.map((id) => `stickerNo == ${K[id]}`).join(' || ')} ? ${place4(DOORS.all)} : stickerNo == ${K.flames} ? ${place4(DOORS.back)} : ${place4(DOORS.small)};
+          vec4 where = ${LEAVE.map((id) => `stickerNo == ${K[id]}`).join(' || ')} ? ${place4(DOORS.all)} : stickerNo == ${K.flames} ? ${place4(DOORS.back)} : stickerNo == ${K.potato} ? (p.z > 0. ? ${place4(DOORS.right)} : ${place4(DOORS.left)}) : ${place4(DOORS.small)};
           vec2 u = vec2((p.z > 0. ? 1. : -1.) * (p.x - where.x), p.y - where.y) / where.zw + .5;
           fitOwned = abs(u.x - .5) < .5 && abs(u.y - .5) < .5 && abs(n.z) > .45;
           float ink = fitDoor(deedNo, 0, u, vec2(fitPx.x / where.z, 0.), vec2(0., fitPx.y / where.w)) * smoothstep(.45, .6, abs(n.z));

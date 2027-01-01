@@ -103,7 +103,7 @@ export const PARTING = {
 
 /** Advice for the driver. The first one always comes first. */
 export const ADVICE = {
-  start: ['Για να πάρετε τιπ, πείτε κάτι πιο τρελό. Ο πελάτης διψάει για τη γνώση σας.', 'To get a tip, say something wilder. Your passenger is thirsty for your knowledge.'],
+  start: ['Για να πάρετε τιπ, πιάστε κουβέντα. Και όσο πιο τρελή η ιστορία σας, τόσο το καλύτερο.', 'To get a tip, have a chat. And the wilder your story, the better.'],
   absurd: [['Πολύ λογικό ακούστηκε. Βάλτε και κανέναν πράκτορα.', 'That sounded far too sensible. Put an agent in it.'], ['Αλήθειες λένε και στις ειδήσεις. Από εσάς περιμένουν κάτι παραπάνω.', 'They can get the truth on the news. From you they expect more.']],
   real: [['Θέλει λεπτομέρειες: ποιος, πού, τι ώρα. Έτσι γίνεται πιστευτό.', 'It needs details: who, where, what time. That is what makes it believable.'], ['Πείτε το σαν να έγινε σε εσάς, χθες το βράδυ.', 'Tell it as if it happened to you, last night.']],
   taxi: [['Ο καλός ταρίφας δεν «νομίζει». Ξέρει.', 'A real tarifas does not "think". A tarifas knows.'], ['Κάποιος πελάτης σάς τα είπε όλα. Πάντα κάποιος πελάτης.', 'Some passenger told you all about it. It is always some passenger.']],
@@ -112,9 +112,34 @@ export const ADVICE = {
 
 /** How many times the fare the best story pays. It was 3 until 1 January 2027. */
 export const TOP = 2;
+/** What a line is about: its longer words, without accents and endings, so that «φάντασμα» and «φαντάσματα» are one. */
+const gist = (text) => {
+  const all = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\d]+/gu) || [], long = all.filter((w) => w.length > 3);
+  return [...new Set((long.length ? long : all).map((w) => w.slice(0, 5)))];
+};
+/** Whether the driver has as good as said this before on this ride. Measured against one line at a time: a long story may well use its own words again. */
+export function twice(text, before) {
+  const now = gist(text);
+  return now.length > 0 && before.some((b) => { const was = gist(b); return now.filter((w) => was.includes(w)).length >= now.length * 0.75; });
+}
+
 /** How good a story is, 0 to 3. Marks are out of ten. What it pays follows from it: `shown` in fares.js. */
 export function worth({ absurd = 0, real = 0, taxi = 0, funny = (absurd + taxi) / 2, mean = false }) {
   if (mean) return 0;
   const q = (absurd * 0.3 + real * 0.2 + taxi * 0.25 + funny * 0.25) / 10;
   return Math.round(3 * Math.min(1, Math.max(0, (q - 0.28) / 0.42)) * 10) / 10;
+}
+/** What good company is worth without any story, on the same scale: three quarters of the best story at most. */
+const COMPANY = 2.25, GOOD = 6; // GOOD: so many good lines make a good conversation
+const nice = (company = 0) => Math.min(1, Math.max(0, (company - 4) / 4));
+/** What the whole conversation is worth, 0 to 3: the stories or the company, whichever is more. */
+export const earns = (v) => (v.mean ? 0 : Math.max(worth(v), Math.round(COMPANY * nice(v.company) * 10) / 10));
+/**
+ * What it is worth so far, from the quick marks of each line. This is what the driver sees, and never less is paid, so it promises no more than the whole is likely to bring:
+ * the two best stories count, half each, or else the company, of which it only knows line by line and so goes no further than two thirds.
+ * Until 1 January 2027 the best one counted in full and each one after it 0.2 more, and where the judge thought less of it the half of the difference was gone: every second receipt showed less than the screen had.
+ */
+export function sofar(lines) {
+  const [a = 0, b = 0] = lines.map(worth).sort((x, y) => y - x), all = lines.reduce((n, l) => n + nice(l.company), 0);
+  return Math.round(Math.max((a + b) / 2, ((COMPANY * 2) / 3) * Math.min(1, all / GOOD)) * 10) / 10;
 }

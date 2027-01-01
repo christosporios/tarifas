@@ -151,7 +151,7 @@ test('whose fault a crash with another player was stays to be read next to the f
   assert.deepEqual(s.toasts, ['Φταίτε εσείς. Πρόστιμο, τρακάρατε μπροστά σε περιπολικό: −10 €']);
 });
 test('no fine where nobody saw it, or where it was nobody’s fault, or not ours', () => {
-  for (const [why, more] of [['too far', { away: 60 }], ['no police', { look: 5 }], ['a touch', { hit: { own: 1 } }], ['they ran into us', { hit: { own: -4 } }], ['they drove into us while we rolled', { hit: { own: 2, way: [0, 1], them: { v: 7, h: -Math.PI / 2 } } }], ['a wall', { hit: { kind: 'wall' } }], ['a player: the city decides', { hit: { by: {} } }]]) {
+  for (const [why, more] of [['too far', { away: 60 }], ['no police', { look: 5 }], ['a touch', { hit: { own: 1 } }], ['a bump that leaves nothing behind', { hit: { own: 4.9 } }], ['they ran into us', { hit: { own: -4 } }], ['they drove into us while we rolled', { hit: { own: 2, way: [0, 1], them: { v: 7, h: -Math.PI / 2 } } }], ['a wall', { hit: { kind: 'wall' } }], ['a player: the city decides', { hit: { by: {} } }]]) {
     const s = crash(more);
     s.saw(), s.wait(3), assert.deepEqual([s.g.fares.money, s.notes], [50, []], why);
   }
@@ -172,5 +172,8 @@ test('the patrol car itself has its own words, a player who is to blame pays, an
   const own = crash(), blamed = crash(), broke = crash({ money: 1 });
   own.saw({ them: own.patrol }), own.wait(3), assert.deepEqual([own.which(), own.notes[0][1]], [['ours'], { crash: true, own: true, fine: 10 }]);
   blamed.police.caught(), blamed.wait(3), assert.equal(blamed.g.fares.money, 40);
+  const light = crash();
+  light.police.caught(null, 4), light.wait(3), assert.equal(light.g.fares.money, 50, 'also for a player it has to be a real hit');
+  light.police.caught(null, 6), light.wait(3), assert.equal(light.g.fares.money, 40);
   broke.saw(), broke.wait(3), assert.deepEqual([broke.which(), broke.g.fares.money], [['spared'], 1]);
 });

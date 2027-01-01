@@ -10,7 +10,7 @@ import { tryLink } from '@/lib/trying';
 import { LINES } from '@/src/game/host.js';
 import { Columns, Gauge, Key, Parts, Steps } from '../../charts';
 import { Back, Head } from '../../head';
-import { hosts, newcomers, sums, trial } from '../../kept';
+import { asOf, hosts, newcomers, talks, trial } from '../../kept';
 import { Who } from '../../player';
 import { CLOCK, SPANS, along, at, cents, n1, pick, span } from '../../say';
 import { tabs } from '../tabs';
@@ -77,13 +77,13 @@ function Early({ t, last, dry }: { t: Tried | null; last: Tried | null; dry: boo
 export default async function Page({ searchParams }: PageProps<'/admin/players/first'>) {
   await requireReader();
   const q = await searchParams, days = pick(q.days, SPANS, 7);
-  const [f, t, last, h, s, { today }, more] = await Promise.all([newcomers(days), trial(), trial(ENDED), hosts(days, TALKS), settled(), sums(1), tabs()]);
+  const [f, t, last, h, s, today, more] = await Promise.all([newcomers(days), trial(), trial(ENDED), hosts(days, TALKS), settled(), talks(), tabs()]);
   const early = t ? t.says === 'early' : s.tutorial === 'trial';
   const { all } = f, { at: names, ends } = along(f.days), each = today.each ? `Κάθε απάντηση κοστίζει περίπου ${n1(today.each * 100)} σεντς του δολαρίου.` : '', full = s.tutorialAnswers ? h.today / s.tutorialAnswers : 1;
   const Device = ({ name, of }: { name: string; of: Firsts }) => <tr><td>{name}</td><td className="n">{n1(of.people)}</td><td className="n">{part(of.boarded, of.people)}</td><td className="n">{part(of.paid, of.people)}</td><td className="n">{part(of.again, of.people)}</td><td className="n">{part(of.next, of.due)}</td><td className="n">{part(of.bought, of.people)}</td></tr>;
   return (
     <>
-      <Head title="Παίκτες" more={more}>
+      <Head title="Παίκτες" from={asOf(f)} more={more}>
         <span className="sign all">Όλες οι πόλεις</span>
         <Back days={days} to={(d) => `/admin/players/first?days=${d}`} />
       </Head>

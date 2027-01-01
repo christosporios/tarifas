@@ -8,11 +8,10 @@ import { RATE, purposes, total, type Day } from '@/lib/money';
 import { testing } from '@/lib/pay';
 import { onSale } from '@/lib/prices';
 import { type Kind, kind, played, rate, sorts } from '@/lib/sold';
-import { answered } from '@/lib/stats';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Columns, Flow, Key, type Mark, Strip } from '../charts';
 import { Back, Head } from '../head';
-import { arrived, byHour, earned, payers, sales, waits } from '../kept';
+import { arrived, asOf, byHour, earned, payers, sales, talks, waits } from '../kept';
 import { CLOCK, DAY, SPANS, along, at, cents, euro, n1, pick, span } from '../say';
 import { PASSES } from '../words';
 
@@ -35,7 +34,7 @@ const Row = ({ d, name }: { d: Day; name: string }) => (
 /** What the players paid and what is left of it: where it goes, what sells, when they buy, and whether a queue makes them. */
 export default async function Page({ searchParams }: PageProps<'/admin/money'>) {
   await requireReader();
-  const days = pick((await searchParams).days, SPANS, 14), now = Date.now(), near = Math.min(days, WEEK), [prices, cash, today, list, spans, who, came, by, changed, purpose] = await Promise.all([onSale(), earned(days), answered(), sales(days), waits(days), payers(days), arrived(days), byHour(near), since(near), purposes(days)]);
+  const days = pick((await searchParams).days, SPANS, 14), now = Date.now(), near = Math.min(days, WEEK), [prices, cash, today, list, spans, who, came, by, changed, purpose] = await Promise.all([onSale(), earned(days), talks(), sales(days), waits(days), payers(days), arrived(days), byHour(near), since(near), purposes(days)]);
   const sum = total(cash.list), known = cash.list.filter((d) => cash.since && d.day >= cash.since), of = (d: Day, n: number) => (cash.since && d.day >= cash.since ? Math.round(n * 100) / 100 : null), most = [...COSTS].sort((a, b) => sum[b[0]] - sum[a[0]])[0][0];
   const sold = sorts(list, prices.now), best = Math.max(...sold.map((s) => s.paid), 0.01), hourly = days === 1, names = along(cash.list), starts = [...new Set(cash.list.map((d) => d.day.slice(0, 10)))].map((d) => moment(`${d} 00:00`)!), r = rate(list, spans, hourly ? now - 24 * HOUR : starts[0], now), bins = played(list), top = Math.max(...bins, 1), purposeSince = purpose.since && new Date(`${purpose.since}T12:00:00Z`).toLocaleDateString('el', { day: 'numeric', month: 'short', year: 'numeric' });
   const strip = starts.slice(-ROWS).map((from, i, shown) => {
@@ -52,7 +51,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/money'>) 
   const inQueue = r.queue.n, all = r.queue.n + r.free.n, more = r.queue.each !== null && r.free.each ? r.queue.each / r.free.each : null;
   return (
     <>
-      <Head title="Χρήματα">
+      <Head title="Χρήματα" from={asOf(cash, came)}>
         {built().length > 1 && <span className="sign all">Όλες οι πόλεις</span>}
         <Back days={days} to={(d) => `/admin/money?days=${d}`} />
       </Head>

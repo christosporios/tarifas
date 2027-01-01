@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EYE, WING } from './cabin.js';
 import { glassMaterial } from './glass.js';
 import { curve, lerp, oval, panel, plain, puff, rbox, skin, sm, sweep, tube, V } from './kit.js';
+import { SIZE, ON as NOTICE } from '../actors/notice.js';
 import { buildWipers } from './wipers.js';
 
 const wb = (z) => [1.03 - z * z * 0.19, 0.905, z]; // base of the windscreen
@@ -153,6 +154,11 @@ export function* buildBody(cab, { add, facing }) {
     const front = pane(skin(Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) => onSide(s, 0.88, -0.42, 0.185, -0.4, c / 8, r / 8)))), false, s < 0 ? cab.window : SHUT);
     if (s < 0) cab.pane = front; // the driver's
     pane(skin(Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) => onSide(s, -0.5, -1.32, -0.48, -1.05, c / 8, r / 8)))), false);
+    if (s > 0 && NOTICE) {
+      // the back of the notice, which is to be read from outside: plain film (actors/notice.js)
+      const at = (c, r) => onSide(s, -0.5, -1.32, -0.48, -1.05, 0.16 + (c / 4) * (SIZE[0] / 0.78), 0.19 + (r / 4) * (SIZE[1] / 0.51));
+      out(skin(Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c) => { const p = at(c, r); return [p[0], p[1], p[2] + 0.002]; }))), plain({ color: 0xb9bec8, roughness: 0.6, side: THREE.DoubleSide }));
+    }
 
     yield;
     // ---------------------------------------------------------------- windscreen pillar

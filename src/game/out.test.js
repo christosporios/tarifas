@@ -258,7 +258,7 @@ test('crashes come off the tip and the story, as a line of their own', async () 
     assert.ok(p.story.sum > 0 && Math.abs(r.f.money - 10 - (all - p.bumps)) < 1e-9);
   }
   const share = papers.map((p) => Math.round((p.bumps / (p.tip + p.story.sum)) * 20) / 20);
-  assert.deepEqual(share, [0, 0.05, 0.4, 1]);
+  assert.deepEqual(share, [0, 0.05, 0.3, 0.9]);
 });
 test('the best story pays twice the fare, and they still thank for it and remember it as the best', async () => {
   const r = ride({ x: 10, turns: 3, verdict: Promise.resolve({ absurd: 10, real: 10, taxi: 10, funny: 10, mean: false, title: 'x', remark: 'y' }) }), kept = [];
@@ -270,6 +270,24 @@ test('the best story pays twice the fare, and they still thank for it and rememb
   assert.deepEqual([p.story.times, p.story.sum, kept], [2, Math.round(p.fare * 20) / 10, [3]]);
   assert.ok(PARTING.great.some(([el]) => r.said.includes(el)), r.said.join());
   assert.deepEqual([0, 1.5, 3].map((w) => r.f.shown(w)), [0, 1.2, 2], 'a newcomer');
+});
+test('the receipt never pays less than the screen has said, and says why if it was hateful', async () => {
+  const marks = (n, more) => ({ absurd: n, real: n, taxi: n, funny: n, company: 0, mean: false, title: 'x', remark: 'y', ...more }), got = [];
+  for (const [worth, v] of [[3, marks(3)], [1, marks(10)], [0, marks(1, { company: 8 })], [0, marks(1, { company: 3 })], [2, null], [2, marks(9, { mean: true })]]) {
+    const r = ride({ x: 10, turns: 3, verdict: Promise.resolve(v) }), kept = [];
+    let p;
+    Object.assign(r.f.ride, { first: true, moan: 1e3, worth });
+    r.f.talk.keep = (_, w) => kept.push(w);
+    r.f.g.hud.receipt = (x) => x && (p = x);
+    const seen = r.f.shown(worth);
+    await r.go(20, { until: r.left });
+    assert.equal(p.story.sum, Math.round(p.fare * p.story.times * 10) / 10);
+    got.push([p.story.times >= seen, p.story.times, !!p.story.mean, kept[0] > 0]);
+  }
+  assert.deepEqual(got.map((g) => g[0]), [true, true, true, true, true, false]);
+  assert.deepEqual([got[0][1], got[1][1], got[3][1], got[5][1]], [2, 2, 0, 0]);
+  assert.ok(got[2][1] >= 1.5 && got[2][1] < 1.8, 'the best company, for a newcomer, who is easily pleased: ' + got[2][1]);
+  assert.deepEqual([got.map((g) => g[2]).indexOf(true), got[2][3]], [5, false], 'and no story goes round after good company');
 });
 test('a ride on the road brings a quarter of the fare more, whatever they have run into, and one over the pavements brings nothing', async () => {
   const papers = [];
@@ -287,6 +305,16 @@ test('a ride on the road brings a quarter of the fare more, whatever they have r
   }
   assert.deepEqual(papers.map((p) => p.proper / (Math.round(p.fare * 2.5) / 10)), [1, 1, 0]);
   assert.ok(papers[1].bumps >= papers[1].tip * 0.99);
+});
+test('the sign with the next turn costs half of the fare on every ride but the first, and nobody ends up with less than before', async () => {
+  for (const [first, hurt] of [[false, 0], [false, 1], [true, 0]]) {
+    const r = ride({ x: 700 }), papers = [];
+    r.f.lead = { update() {} };
+    Object.assign(r.f.ride, { first, hurt, moan: 1e3, km: 0, most: 0, arrow: true }), (r.f.g.hud.receipt = (p) => p && papers.push(p));
+    (r.car.x = 10), await r.go(5, { until: r.left });
+    const [p] = papers;
+    assert.ok(Math.abs(p.half - (first ? 0 : p.fare / 2)) < 0.051 && r.f.money > 10, `${p.half} of ${p.fare}, ${r.f.money} in the purse`);
+  }
 });
 test('the luck of a vasilopita lasts for so many paid rides and changes nothing of what they bring', async () => {
   const real = Math.random, papers = [];

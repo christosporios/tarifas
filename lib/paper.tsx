@@ -37,7 +37,7 @@ export function Paper({ s, size }: { s: Slip; size: number }) {
       <Line />
       <Row a="Κούρσα" b={euro(s.fare)} />
       {s.tip ? <Row a="Τιπ" b={euro(s.tip)} /> : null}
-      {s.story ? <Row a={`Ιστορίες ×${s.times.toFixed(1).replace('.', ',')}`} b={euro(s.story)} /> : null}
+      {s.story ? <Row a={`Κουβέντα ×${s.times.toFixed(1).replace('.', ',')}`} b={euro(s.story)} /> : null}
       {s.cut ? <Row a={s.swap ?? 'Κρατήσεις'} b={`−${euro(s.cut)}`} /> : null}
       <Line />
       <Row a="ΣΥΝΟΛΟ" b={euro(s.total)} bold />

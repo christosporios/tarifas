@@ -1,9 +1,9 @@
 // Frame pipeline: city -> air -> put together over time, blurred by movement -> glass and cabin on top -> glow, film response and
 // grade -> enlarged and sharpened for the screen. Which of these a machine gets is in level.js.
 import * as THREE from 'three';
-import { angle } from './angle.js';
-import { U } from './world/materials.js';
-import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
+import { angle, wider } from './angle.js';
+import { shade, U } from './world/materials.js';
+import { chosen, EDGES, edges, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
 import { battery } from './picture/battery.js';
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
@@ -453,6 +453,7 @@ function keepScale(k) {
 }
 
 export class View {
+  sees = 1;
   constructor(renderer, scene, camera, q, csm) {
     if (!NEW) q = { ...q, fine: 0, blur: 0, round: 0, contact: 0, beams: 0 };
     Object.assign(this, { renderer, scene, camera, q, csm });
@@ -557,12 +558,23 @@ export class View {
     // Above what the level says the street itself has no more pixels than there: it is put together finer. Down to the last of them, as the canvas is counted, or it is enlarged for nothing.
     const W = Math.floor(w * pr + 1e-6), H = Math.floor(h * pr + 1e-6), fine = (this.fine = this.q.fine ? Math.min(Math.max(0.96, this.q.fine), this.q.fine / scale ** (sharp ? 1 : 0.6)) : 1), w2 = Math.round(W * fine), h2 = Math.round(H * fine);
     this.targets(W, H, w2, h2, scale > 1.2 ? Math.min(2, this.q.msaa) : this.q.msaa); // finer pixels, half as many samples in each: about as many in all
+    this.open(w / h);
+  }
+  /** What both cameras take in, in a window of this shape. A film has its own angles (clip/film.js). */
+  open(aspect) {
     for (const cam of [this.camera, this.cabinCamera]) {
       if (!cam) continue;
-      cam.aspect = w / h;
-      cam.fov = angle(cam.aspect);
+      cam.aspect = aspect;
+      cam.fov = wider(angle(aspect), this.film ? 1 : this.sees);
       cam.updateProjectionMatrix();
     }
+  }
+  /** The driver sees `times` as much as usual (game/sight.js), and the shadows reach as far to the sides. */
+  see(times) {
+    if (times === this.sees || this.film) return;
+    this.sees = times;
+    this.open(this.camera.aspect);
+    shade(this.csm, times);
   }
   /** What a picture is made in: W by H, and the street in it w2 by h2. samples: of the cab.
       Made afresh each time: resizing a target that owns a depth texture leaves it broken. */
@@ -576,7 +588,7 @@ export class View {
     this.tried();
     this.pair = [0, 1].map(() => target(true, w2, h2, this.rebuild ? 0 : this.q.msaa));
     this.current = this.pair[0];
-    this.cab = target(false, W, H, samples);
+    this.cab = target(false, W, H, samples || (EDGES ? edges(W * H) : 0));
     U.tall.value = h2;
     this.air.setSize(w2, h2);
     this.motion?.setSize(w2, h2);

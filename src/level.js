@@ -270,6 +270,11 @@ export function half(name) {
 }
 /** Whether a phone that is held to 30 pictures a second may try more after a calm minute (picture/pace.js). On 30 Dec 2026 half of them could, and in four quarters of an hour of that evening 19 of 354 drove mostly at more than 36 a second and not 9 of 388, one in five tried and was too slow, and neither half lost its graphics or left more often. So all of them may. */
 export const SIXTY = SMALL;
+/** Whether the edges of our own cab are smoothed on a level that has no samples for it, see edges(). Its pillars, wheel and dashboard fill most of the screen, and at 480 by 220 pixels they broke into dashes. What that costs a slow card no computer can tell, so half of the Androids, and of the weakest computers, have it from 1 Jan 2027: are they as fast, and do
+    they keep their graphics? Under `picture` in their notes. iPhones would finish every shader of the cab once more for it. */
+export const EDGES = LIGHT && !APPLE && half('edges');
+/** Samples for each pixel of the cab, where it has so many of them: 12 bytes each, so never more than about 15 MB. */
+export const edges = (pixels) => (pixels > 0.25e6 ? 2 : 4);
 /** So many times as far away as usual one still gets the better models of cars, people and trees. */
 export const KEEN = LEVELS[LEVEL].keen || 1;
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */

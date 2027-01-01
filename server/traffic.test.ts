@@ -322,3 +322,17 @@ test('two drivers, one on a bridge and one under it: each of the cars around the
   assert.ok(seen > 1000 && high > 50, `${seen} ${high}`);
   assert.ok(onLevel(over.e, a.x, a.z, liftAt(over.e, over.s)));
 });
+
+test('two trams that wait for each other where the lines cross get on again, and so do those behind them', () => {
+  const T = (nav as any).trams, t0 = Date.UTC(2027, 0, 1) / 1000, flow = { cabs: [], cars: [], around: () => [] };
+  // one of line 6 comes down to the sea, and one of line 7 from the other side, each with its front in the way of the other
+  const u = (line: number, s: number) => T.lines[line].from + T.lines[line].run.when(s), places = [[2, 3478], [5, 10185]];
+  T.load(), (T.clock = t0);
+  for (const [line, s] of places) { const on = T.at(t0).filter((a: any) => a.line >> 2 === line >> 2 && a.u > u(line, s)).sort((a: any, b: any) => a.u - b.u)[0]; T.late.set(on.id, { u: u(line, s), rate: 0, held: t0, push: 0 }); }
+  const held = () => Math.max(0, ...[...T.late.values()].map((o: any) => (o.held ? T.clock - o.held : 0)));
+  let most = 0;
+  for (let k = 1; k <= 6000; k++) T.drive(t0 + k / 10, flow), (most = Math.max(most, held()));
+  T.load();
+  assert.ok(most > 15, `they were in each other's way for ${most} s`);
+  assert.ok(most < 90, `one of them has stood for ${most} s`);
+});

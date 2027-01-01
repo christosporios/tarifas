@@ -1,7 +1,7 @@
 // «Νυχάδικο», for whoever stops before one (game/salons.js): which colour the driver's nails get and which picture, seen on their own hands before they pay. It wears the page of the garage (garage.js) in other colours.
 // What one only looks at is nowhere but in here. What is paid for stays until the next time, and taking it off costs nothing.
 import { paint } from '../cab/nails.js';
-import { LONG_NAIL, SHORT_NAIL } from '../cab/hands.js';
+import { plate } from '../cab/hands.js';
 import { ARTS, COLOURS, cost, same } from '../game/nails.js';
 import { euro } from './bits.js';
 import { FAKE, LOOKS, make } from './garage.js';
@@ -112,7 +112,7 @@ export class SalonPage {
       const b = make('button', '', '', { type: 'button' }), c = make('canvas', '', '', { 'aria-hidden': 'true' });
       b.append(c, make('span', '', name)), list.append(b);
       b.onclick = () => this.pick(id);
-      const look = { ...this.chair.look, ...(tab === 'art' ? { art: id } : { colour: id, art: '' }) }, high = this.woman ? LONG_NAIL : SHORT_NAIL, g = ((c.width = WIDE), (c.height = Math.round(WIDE * 1.47)), c.getContext?.('2d'));
+      const look = { ...this.chair.look, ...(tab === 'art' ? { art: id } : { colour: id, art: '' }) }, { high } = plate(this.woman, 0), g = ((c.width = WIDE), (c.height = Math.round(WIDE * 1.47)), c.getContext?.('2d'));
       if (g) g.translate(0, (c.height - high * WIDE) / 2), g.scale(WIDE, WIDE), g.save(), g.scale(1, 1), paint(g, look, this.woman, 0, high), g.restore();
       return { id, b };
     });

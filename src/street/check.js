@@ -29,7 +29,7 @@ const SHOUT = 2.4; // seconds from the shout after somebody who does not stop un
 const LINE = 1.3, BESIDE = 3; // metres past the line from which on somebody has not stopped at it, and from the edge of the street to where they still count: over the pavement is no way round
 const CREEP = 4; // metres past the line at which somebody who rolls by at a walk has not stopped either
 const FINES = ['fined', 'meter', 'pos', 'belt', 'smoke', 'gone', 'crash', 'ours']; // what is said when a fine has just been taken
-const EYES = 45, HARD = 1.6, SLOWLY = 1.4, NEXT = 20, SHOVED = 2; // metres within which a patrol car sees a crash, how fast we have to have run into the other one (m/s, as SLOW in game/bumps.js), seconds until they say so, after the passenger has cried out, and until they may write another fine, and for how long whoever another player has run into may be thrown into the cars around them without having to pay for it
+const EYES = 45, HARD = 5, SLOWLY = 1.4, NEXT = 20, SHOVED = 2; // metres within which a patrol car sees a crash, how fast we have to have run into the other one (m/s: 18 km/h. Until 1 Jan 2027 it was 1.6, a touch: 33,088 such fines in one day, against 731 at an alcohol test and 972 for driving through one), seconds until they say so, after the passenger has cried out, and until they may write another fine, and for how long whoever another player has run into may be thrown into the cars around them without having to pay for it
 const pick = (l, was) => { const left = l.filter((s) => !was.includes(s)), s = (left.length ? left : l)[Math.floor(Math.random() * (left.length || l.length))]; was.push(s); return s; };
 
 // ---------------------------------------------------------------- models
@@ -87,9 +87,9 @@ export class Police {
     const h = hits.find((h) => !h.by && h.own > HARD && h.own >= came(h) && (h.kind === 'car' || this.solid.includes(h.them)));
     if (h) this.caught(h.them);
   }
-  /** The crash was our fault. them: the other car, if it is one of the city's. */
-  caught(them) {
-    const by = !this.ticket && this.wrote > NEXT && this.patrol();
+  /** The crash was our fault. them: the other car, if it is one of the city's. v: how hard it was, in m/s. */
+  caught(them, v = Infinity) {
+    const by = v > HARD && !this.ticket && this.wrote > NEXT && this.patrol();
     if (by) this.ticket = { by, own: them?.look === POLICE || this.solid.includes(them), t: 0 };
   }
   /** The fine for it, a moment later. */

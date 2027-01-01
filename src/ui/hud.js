@@ -1,6 +1,7 @@
 import { CITY } from '#here';
 import { sign } from './atlas.js';
-import { FONT, GAME, around, bare, cap, el, esc, euro, partOf, presses } from './bits.js';
+import { FONT, GAME, around, bare, cap, el, esc, euro, kbd, partOf, presses } from './bits.js';
+import { keyFor } from './keys.js';
 import { arrow, far } from './turn.js';
 import { Graphics } from './graphics.js';
 import { LOUD, knob } from './knob.js';
@@ -61,7 +62,7 @@ export class Hud {
     this.graphics = new Graphics((level) => this.onGraphics?.(level));
     this.options = new Options(this);
     this.kb = el('div', 'keys', `<button class="help">${cap('menu', 'Esc')}Μενού</button><a class="onair insta update" target="_blank" hidden></a><a class="onair" target="_blank" rel="noopener" hidden></a>` +
-      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden><kbd>O</kbd><i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><div class="hint"></div>`);
+      `<a class="onair insta" href="${PAGE}" target="_blank" rel="me noopener" hidden>${kbd('O')}<i>Ακολουθήστε αυτό το ταξί στο <span>Instagram</span></i></a><div class="hint"></div>`);
     this.hint = this.kb.lastChild;
     const help = this.kb.firstChild;
     help.onclick = () => (help.blur(), this.onMenu?.(help));
@@ -69,7 +70,7 @@ export class Hud {
     this.jb = el('div', 'job'); // the passenger's note: where to, the way out for them, and the button for the lost
     this.ar = el('div', 'arrow', '<canvas aria-hidden="true"></canvas><p><span><b></b><canvas aria-hidden="true"></canvas></span><i></i></p>');
     this.note = el('button', 'note');
-    this.new = el('button', 'new', `${cap('up', 'T')}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${ARROW}"/></svg><span><b>Πού στρίβω;</b><i>μισή κούρσα</i><i></i></span>`);
+    this.new = el('button', 'new', `${cap('up', 'T')}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${ARROW}"/></svg><span><b>Πού στρίβω;</b><i>μισή κούρσα</i></span>`);
     this.ch = el('div', 'choices');
     this.plate = el('div', 'plate');
     this.fl = el('div', 'flag', '<i>Ταξί!</i>');
@@ -112,7 +113,8 @@ export class Hud {
     const tap = key === 'Tap', new_ = !this.spoken; // spelled out until it has been done once
     this.spoken ||= state === 'answering';
     const say = { unpaid: 'Μιλήστε στον πελάτη <i>με πάσο</i>', small: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${BUBBLE}"/></svg>`, new: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', asked: tap ? 'Απαντήστε στον πελάτη' : 'Κρατήστε και απαντήστε', invited: tap ? 'Μιλήστε στον πελάτη' : 'Κρατήστε και μιλήστε στον πελάτη', quiet: 'Δώστε μικρόφωνο', listening: new_ ? (tap ? 'Σας ακούει, πατήστε στο τέλος' : 'Σας ακούει, αφήστε το στο τέλος') : 'Σας ακούει', thinking: '…' }[state] || (!new_ || tap ? 'Μιλήστε' : 'Κρατήστε και μιλήστε');
-    this.tk.querySelector('kbd').textContent = key;
+    const b = this.tk.querySelector('kbd');
+    (b.dataset.key = key), (b.textContent = keyFor(key));
     this.tk.querySelector('.hold b').innerHTML = say;
   }
   /** In the same place, for somebody whom no passenger hears: what it takes, and one press opens the page about it (game/shop.js). price: null when the moment is over, asked: the passenger has just brought something up. again: they have a pass, and have had all of its answers. */
@@ -132,7 +134,7 @@ export class Hud {
   voices(on) {
     this.tk.querySelector('.off').hidden = on;
   }
-  /** How many times the fare the conversation is worth so far. The last word is said at the end, about all of it, and may be less (`arrive` in fares.js): on 30 Dec 2026 drivers saw ×3 here and ×2,2 on the receipt, and took it for a mistake. */
+  /** How many times the fare the conversation is worth so far. The last word is said at the end, about all of it, and is never less (`arrive` in fares.js), unless it was hateful: until 1 Jan 2027 drivers saw ×2 here and ×1,3 on the receipt, and took it for a mistake. */
   thirst(times) {
     const e = this.tk.querySelector('em');
     e.innerHTML = times ? `×${times.toFixed(1).replace('.', ',')}<small>ως τώρα</small>` : '';
@@ -152,16 +154,13 @@ export class Hud {
     this.mn?.talks(can);
   }
   /** Where the passenger wants to go, on a sticky note, with the button for the lost. */
-  job(dest, lost, free, extra, left = Infinity) {
+  job(dest, lost, free, extra) {
     this.jb.classList.toggle('on', !!dest);
     if (!dest) return;
     this.note.innerHTML = `<b>${esc(bare(dest.el))}</b>`;
     if (extra) this.promise(extra);
     this.new.hidden = !lost;
-    const [costs, more] = this.new.querySelectorAll('i'), none = !free && !left;
-    this.new.classList.toggle('none', none);
-    costs.textContent = free ? 'δωρεάν στην πρώτη' : none ? 'μόνο με GPS' : 'μισή κούρσα';
-    more.textContent = free || none || left === Infinity ? '' : left > 1 ? `μένουν ${left}` : 'μένει 1';
+    this.new.querySelector('i').textContent = free ? 'δωρεάν στην πρώτη' : 'μισή κούρσα';
   }
   /** What the passenger pays on top of everything, on their note. */
   promise(extra) {
@@ -237,10 +236,10 @@ export class Hud {
     this.toast(text, 4);
     if (!this.vo) {
       this.vo = this.to.appendChild(knob({ name: 'Ένταση ραδιοφώνου', most, set: (v) => this.onVolume?.(v) }));
-      this.vo.insertAdjacentHTML('beforeend', '<kbd class="for-keys">−</kbd><kbd class="for-keys">+</kbd>');
+      this.vo.insertAdjacentHTML('beforeend', kbd('−', 'for-keys') + kbd('+', 'for-keys'));
     }
     if (!this.shut) {
-      this.shut = this.to.appendChild(el('button', 'shut', `✕<kbd class="for-keys">0</kbd><span class="for-pad">${cap('b')}</span>`));
+      this.shut = this.to.appendChild(el('button', 'shut', `✕${kbd('0', 'for-keys')}<span class="for-pad">${cap('b')}</span>`));
       this.shut.ariaLabel = 'Κλείστε το ραδιόφωνο';
       this.shut.onclick = () => (this.shut.blur(), this.onSilence?.()); // or Enter would press it again
     }
@@ -295,7 +294,7 @@ export class Hud {
     const a = this.kb.children[2], { spot, rider } = this, what = spot || rider;
     a.hidden = !what;
     if (!what) return this.lines();
-    const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? '<kbd>O</kbd>' : '', url = site ? `<span>${esc(site)}</span>` : '';
+    const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? kbd('O') : '', url = site ? `<span>${esc(site)}</span>` : '';
     a.classList.toggle('rider', !spot);
     site ? (a.href = what.link) : a.removeAttribute('href');
     a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>`;
@@ -317,7 +316,7 @@ export class Hud {
     a.hidden = !what;
     if (!what) return this.lines();
     a.classList.toggle('late', !!what.late), a.classList.toggle('big', !!what.big);
-    a.innerHTML = `<kbd>O</kbd><i>${what.page || what.sells ? '' : '<b>Νέο</b> '}${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
+    a.innerHTML = `${kbd('O')}<i>${what.page || what.sells ? '' : '<b>Νέο</b> '}${what.late ? `${esc(what.title)}<br><span>Ανανεώστε τη σελίδα</span>. Η βάρδια σας μένει.` : `<span>${esc(what.title)}</span>`}</i>`;
     this.lines();
     if (!what.late && !what.sells) return (a.href = pageOf(what)), this.opens(a, () => this.onUpdate?.());
     a.removeAttribute('href');
@@ -349,7 +348,7 @@ export class Hud {
   }
   /** Something worth knowing, under the button for the menu. pad: the button of a controller, for whoever drives with one. */
   tip(key, text, pad) {
-    this.hint.innerHTML = `<span>${pad ? cap(pad, key) : key ? `<kbd>${key}</kbd>` : ''}<i>${text}</i></span>`;
+    this.hint.innerHTML = `<span>${pad ? cap(pad, key) : key ? kbd(key) : ''}<i>${text}</i></span>`;
     this.hint.classList.add('on');
     clearTimeout(this.hintT);
     this.hintT = setTimeout(() => this.hint.classList.remove('on'), 9000);
@@ -373,11 +372,11 @@ export class Hud {
     const row = (a, b) => `<div><span>${a}</span><span>${b}</span></div>`;
     const { story } = r, x = (n) => '×' + n.toFixed(1).replace('.', ',');
     this.rc.innerHTML = `<span class="shut"><button aria-label="Κλείσιμο">×</button></span><section><h2>ΑΠΟΔΕΙΞΗ</h2><p>${esc(r.to)}</p><hr>
-      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare - (r.rig || 0)))}${r.rig ? row('Πειραγμένο ταξίμετρο', euro(r.rig)) : ''}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${r.proper ? row('Ούτε πεζοδρόμιο ούτε ανάποδα', euro(r.proper)) : ''}${r.extra ? row(r.promised ?? 'Παζάρι', euro(r.extra)) : ''}${story?.sum ? row(`Ιστορίες ${x(story.times)}<br>στο σύνολο`, euro(story.sum)) : ''}${r.short ? row(r.lied ? '«Χάλασε το μηχάνημα»' : 'Δεν έχετε POS', '−' + euro(r.short)) : ''}${r.fee ? row('Προμήθεια POS', '−' + euro(r.fee)) : ''}${r.worn ? row('Χτυπημένο ταξί', '−' + euro(r.worn)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.bumps ? row('Τρακαρίσματα', '−' + euro(r.bumps)) : ''}${r.half ? row('Οι οδηγίες', '−' + euro(r.half)) : ''}${r.swap ? row(SWAP.what, '−' + euro(r.swap)) : ''}
+      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare - (r.rig || 0)))}${r.rig ? row('Πειραγμένο ταξίμετρο', euro(r.rig)) : ''}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${r.proper ? row('Ούτε πεζοδρόμιο ούτε ανάποδα', euro(r.proper)) : ''}${r.extra ? row(r.promised ?? 'Παζάρι', euro(r.extra)) : ''}${story?.sum ? row(`Κουβέντα ${x(story.times)}<br>στο σύνολο`, euro(story.sum)) : story?.mean ? row('Προσβλητική κουβέντα', '×0') : ''}${r.short ? row(r.lied ? '«Χάλασε το μηχάνημα»' : 'Δεν έχετε POS', '−' + euro(r.short)) : ''}${r.fee ? row('Προμήθεια POS', '−' + euro(r.fee)) : ''}${r.worn ? row('Χτυπημένο ταξί', '−' + euro(r.worn)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.bumps ? row('Τρακαρίσματα', '−' + euro(r.bumps)) : ''}${r.half ? row('Οι οδηγίες', '−' + euro(r.half)) : ''}${r.swap ? row(SWAP.what, '−' + euro(r.swap)) : ''}
       <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.proper || 0) + (r.extra || 0) + (story?.sum || 0) - (r.worn || 0) - r.cut - (r.bumps || 0) - r.half - (r.swap || 0) - (r.fee || 0) - (r.short || 0))}</span></div>${r.swap ? SWAP.seen.map(([a, b]) => row(a, b)).join('') : ''}
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '<span>★</span>' : ''}</p></section><section>
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}
-      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.deal ? `<p class="charge deal">Δύο ώρες στο τιμόνι. Πάσο ${r.deal.days} ημερών για εσάς: <b>${r.deal.price}</b> αντί για ${r.deal.was}. <button>${cap('lb', 'Enter')}Δείτε το</button></p>` : r.pass ? `<p class="charge">${r.tasted ? 'Η πρώτη κουβέντα ήταν κερασμένη.' : 'Η κουβέντα χρεώνεται χωριστά.'} <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.onward ? `<button class="onward">Επόμενος πελάτης<span>${r.onward}</span></button>` : ''}${r.sends ? `<button class="share"><kbd>P</kbd>${SENDS[r.sends]}</button>` : ''}</section>`;
+      ${!r.rank && r.next?.fares === 1 ? `<p class="next">Μία καλή κούρσα ακόμη για «${r.next.el}»</p>` : ''}${r.deal ? `<p class="charge deal">Δύο ώρες στο τιμόνι. Πάσο ${r.deal.days} ημερών για εσάς: <b>${r.deal.price}</b> αντί για ${r.deal.was}. <button>${cap('lb', 'Enter')}Δείτε το</button></p>` : r.pass ? `<p class="charge">${r.tasted ? 'Η πρώτη κουβέντα ήταν κερασμένη.' : 'Η κουβέντα χρεώνεται χωριστά.'} <button>${cap('lb', 'Enter')}Πάσο από ${r.pass}</button></p>` : ''}${r.onward ? `<button class="onward">Επόμενος πελάτης<span>${r.onward}</span></button>` : ''}${r.sends ? `<button class="share">${kbd('P')}${SENDS[r.sends]}</button>` : ''}</section>`;
     const b = this.rc.querySelector('.share'), on = this.rc.querySelector('.onward'), pass = this.rc.querySelector('.charge button');
     if (b) b.onclick = () => (b.blur(), this.onSend?.());
     if (b) this.onSoon?.(r.sends !== 'slip');
@@ -801,8 +800,8 @@ export class PaperMap {
     if (!this.open || now - this.cabsAt < 300) return;
     this.cabsAt = now;
     this.cabs = cabs;
-    const some = !!this.mates?.().length;
-    if (some !== this.some) (this.some = some), this.atlas?.list(), this.draw(); // the first friend is here, or the last one has gone, and their button with them
+    const some = `${!!this.mates?.().length} ${!!this.rest?.().length}`;
+    if (some !== this.some) (this.some = some), this.atlas?.list(), this.draw(); // the first friend or other cab is here, or the last one has gone, and their button with them
     const { ring } = this;
     if (this.turned !== this.nav.shut.turn || this.led !== this.guide?.routes || (this.where() && this.ring !== ring)) this.draw(); // a street has closed or opened meanwhile, the GPS has another way, or the cab has rolled out of its circle
     this.over();
@@ -830,7 +829,7 @@ export class PaperMap {
       g.fillText(c.licence, a, b + 1);
     };
     const pals = all.filter((c) => this.pals?.has(c.licence)); // friends (game/mates.js), over the others
-    if (this.atlas?.only !== 'mate') for (const c of all) if (!pals.includes(c)) plate(c);
+    if (this.atlas?.cabs ?? true) for (const c of all) if (!pals.includes(c)) plate(c);
     for (const c of pals) { // what we call them, under every number
       const says = this.names?.get(c.licence), [a, b] = at(c);
       if (says) this.label(g, says, a, b + 25, '#16150f');

@@ -5,7 +5,7 @@
 #   deploy/up.sh tidy   stops what is not online. Comes by itself an hour after a change: until then open pages still get their files from it, and for a day those that `keep` puts aside
 #   deploy/up.sh far    reads $SRV/far again: the cities that run on machines of their own. Every release does it too
 #   deploy/up.sh copies reads $SRV/copies again: of how many the web that is online consists
-# On a machine whose $SRV/role says «city <id>» all of this is `outpost`: that city alone, and nothing else.
+# On a machine whose $SRV/role says «city <id>» all of this is `outpost`: that city alone, and nothing else. Where it says «web», `webpost`: copies of the web, for the front to send pages to.
 # A version whose tests fail does not go online. If it has to: UNTESTED=1 deploy/up.sh
 # How it went: http://<address>/ until the game has port 80, and always `journalctl -u follow`.
 set -Eeuo pipefail
@@ -121,6 +121,7 @@ change() { # <version of the web> <version of the city>
   write "import online $web1 $web0 $city1"
   spread
   caddy
+  said "$web" || say "the web on a machine of its own is not told of $web: it stays with the one before"
   if [ "$city1" != "$city0" ]; then
     moved=1
     # One from before all this cannot hand over. It has to stop first, and people come back with their tickets
@@ -177,14 +178,17 @@ overtaken() {
   [ "$(github passed "$new")" = success ]
 }
 # Building takes both processors for minutes, and whoever is loading the game then waits. So it is fetched, of which nobody notices anything, and only built here if it does not come
+# What the keys of this version are made of (tools/keys.mjs): the same on every machine that has our SESSION_SECRET, and nothing to anybody who has not
+seed() { printf 'keys %s' "$(git rev-parse HEAD)" | openssl dgst -sha256 -hmac "$(sed -n 's/^SESSION_SECRET=//p' "$SRV/env")" -r | cut -d' ' -f1; }
 fetch() { # <version>
   local from
   from=$IMAGE:$(git rev-parse HEAD)
   [ "$SITE_URL" = https://www.tarifas.cab ] || return 1 # it is built for one address
   for _ in {1..20}; do # ten minutes. If GitHub fails it says so before
     if docker pull -q "$from" > /dev/null 2>&1; then
-      docker build -q -t "tarifas:$1" - > /dev/null <<< "FROM $from
+      docker build -q --build-arg SEED="$(seed)" -t "tarifas:$1" - > /dev/null <<< "FROM $from
 USER root
+ARG SEED
 RUN node tools/keys.mjs
 USER node" || return 1
       docker rmi "$from" > /dev/null # only the name
@@ -198,6 +202,94 @@ USER node" || return 1
     sleep "${PAUSE:-30}"
   done
   return 1
+}
+
+# A machine for the web alone (deploy/web.yaml). $SRV/role says «web», $SRV/front where the front's door is, http://<its address>:5181, $SRV/copies how many (four without it), and $SRV/env
+# is the front's with a DATABASE_URL that leads to the database. The front sends pages here once its $SRV/webs has this machine's <address>:5180, and `deploy/up.sh copies` was run there.
+# A new version goes online here only after the front has it online (/online/web at its door): until then, and if it never does, the one before stays.
+ww() { docker compose -p "${PROJECT:-tarifas}" --env-file "$SRV/env" -f deploy/web.yaml "$@"; }
+wbox() { docker inspect -f "{{.$2}}" "${PROJECT:-tarifas}-web-$1-1" 2> /dev/null || true; }
+# When none of its copies can be reached the hall says 521, a number that the web itself never answers: so the front knows that it is this machine, and gives the visitor to its own copy
+# (`away` in its Caddyfile). What a copy answers, a 502 of its own too, is passed on as it is.
+hall() { # <colour> <version>
+  mkdir -p "$SRV/hall"
+  cat > "$SRV/hall/Caddyfile.new" << HALL
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges # the front: what it says of the visitor stays as it is
+	}
+}
+http://:5180 {
+	handle /hall {
+		respond "$2"
+	}
+	handle_errors 502 503 504 {
+		respond 521
+	}
+	handle {
+		reverse_proxy {
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+			header_up X-Forwarded-Host {http.request.header.X-Forwarded-Host}
+			dynamic a web-$1 5180 {
+				refresh 5s
+			}
+			lb_try_duration 2s
+			lb_try_interval 100ms
+			transport http {
+				keepalive 3s
+				keepalive_idle_conns_per_host 32
+			}
+		}
+	}
+}
+HALL
+  mv "$SRV/hall/Caddyfile.new" "$SRV/hall/Caddyfile"
+  if [ "$(docker inspect -f '{{.State.Running}}' "${PROJECT:-tarifas}-hall-1" 2> /dev/null)" = true ]; then ww exec -T hall caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1
+  else systemctl disable --now hello 2> /dev/null || true; ww up -d --no-deps --wait hall > /dev/null; fi
+}
+webpost() {
+  local web gate old new n is=''
+  grep -q '^DATABASE_URL=' "$SRV/env" || { say "no DATABASE_URL in $SRV/env: the web here would know nobody"; return 1; }
+  gate=$(cat "$SRV/front") old=$(cat "$SRV/colour" 2> /dev/null || true) n=$(cat "$SRV/copies" 2> /dev/null || echo 4)
+  NEAR=$(near); export NEAR CITY_URL=$gate
+  web=$(git rev-parse --short=7 HEAD)
+  if [ -n "$old" ] && [ "$(wbox "$old" Config.Image | cut -d: -f2)" = "$web" ] && [ "$(wbox "$old" State.Running)" = true ]; then
+    TAG=$web ww up -d --no-deps --no-recreate --wait --wait-timeout 300 --scale "web-$old=$n" "web-$old" > /dev/null # as many as $SRV/copies says now
+    hall "$old" "$web"
+    say "still $web, in $n copies"; return 0
+  fi
+  say "waiting for the tests of $web"
+  tested
+  # Never built here: it would get keys that the front's copies do not have (`seed`), and whoever came from a page of theirs would not be understood
+  fetch "$web" || { say "no image of $web from GitHub: the web here stays as it is"; return 1; }
+  new=blue; [ "$old" != blue ] || new=green
+  # shellcheck disable=SC2016 # the $0 is for the shell in there
+  if ! TAG=$web ww run --rm --no-deps -T "web-$new" sh -c '[ ! -f tools/settled.mjs ] || exec node tools/settled.mjs "$0"' "${SETTLE:-1200}"; then
+    say "the front has not changed the database for $web yet: the web here stays as it is, and tries again"
+    rm -f "$SRV/tried"
+    return 1
+  fi
+  for _ in $(seq 1 "${PATIENCE:-120}"); do
+    is=$(curl -fsS -m 5 "$gate/online/web" 2> /dev/null | tr -d ' \n' || true)
+    [ "$is" != "$web" ] || break
+    sleep "${PAUSE:-10}"
+  done
+  if [ "$is" != "$web" ]; then
+    say "the front has ${is:-nothing} online, not $web: the web here stays as it is, and tries again"
+    rm -f "$SRV/tried"
+    return 1
+  fi
+  say "starting $web here, in $n copies"
+  TAG=$web ww up -d --no-deps --force-recreate --wait --wait-timeout 300 --scale "web-$new=$n" "web-$new"
+  hall "$new" "$web"
+  echo "$new" > "$SRV/colour"
+  say "the web here is $web"
+  if [ -n "$old" ]; then
+    sleep "${LINGER:-30}" # what had been asked of the one before is answered by then
+    ww stop -t 60 "web-$old" > /dev/null 2>&1 || true
+    ww rm -f "web-$old" > /dev/null 2>&1 || true
+  fi
 }
 
 # A city server has a version of its own: whatever it is made of, and what it is told, but for what only the web reads
@@ -259,7 +351,15 @@ untown() {
 # Caddy another one of them each time it asks. What they have to agree on is in the database: for an hour after every release there have always been two.
 COPIES=$(cat "$SRV/copies" 2> /dev/null || echo 1)
 each() { local n; for n in $(seq 1 "$COPIES"); do echo "tarifas-$1-$n"; done; }
-spread() { mkdir -p deploy/caddy/many; if [ "$COPIES" -gt 1 ]; then echo 'import several {args[0]}' > deploy/caddy/many/web; else rm -f deploy/caddy/many/web; fi; } # `several` in the Caddyfile
+# The web on a machine of its own (`webpost` below): $SRV/webs has its place in our private network, <address>:5180. Pages go there first, and to the copies here when it does not answer.
+# It shows the version that `said` names, and no other: what is here is online first, so that whatever a page from there asks for, this machine has it
+AWAY=$([ ! -f "$SRV/webs" ] || tr -s ' \n' ' ' < "$SRV/webs" | sed 's/^ //; s/ $//')
+spread() { # `away` and `several` in the Caddyfile
+  mkdir -p deploy/caddy/many
+  if [ -n "$AWAY" ]; then echo "import away {args[0]} $AWAY" > deploy/caddy/many/web
+  elif [ "$COPIES" -gt 1 ]; then echo 'import several {args[0]}' > deploy/caddy/many/web; else rm -f deploy/caddy/many/web; fi
+}
+said() { mkdir -p deploy/caddy/online && echo "$1" > deploy/caddy/online/web.new && mv deploy/caddy/online/web.new deploy/caddy/online/web; } # <version>: what the front's door answers at /online/web
 copies() {
   local web all
   read -r _ _ web _ < <(online)
@@ -330,6 +430,9 @@ outpost() { # <city>
   if [ -s "$SRV/door" ]; then
     export DOOR_HOST DOOR_PATH=/city
     DOOR_HOST=$(cat "$SRV/door"); [ "$id" = athens ] || DOOR_PATH=/city/$id
+    # And a second name, which leads here through Cloudflare, where $SRV/behind has it. In a file, so that the door still knows it after the machine has started anew
+    mkdir -p deploy/door/more
+    if [ -s "$SRV/behind" ]; then printf '%s {\n\timport city\n}\n' "$(cat "$SRV/behind")" > deploy/door/more/behind; else rm -f deploy/door/more/behind; fi
     if [ "$(docker inspect -f '{{.State.Running}}' "${PROJECT:-tarifas}-door-1" 2> /dev/null)" != true ]; then
       systemctl disable --now hello 2> /dev/null || true # the page of the first hour has port 80
       oc --profile door up -d --no-deps door > /dev/null && say "the door of $id is open at $DOOR_HOST"
@@ -523,7 +626,7 @@ deploy() {
 }
 
 case ${1:-} in
-  '') if [[ $(cat "$SRV/role" 2> /dev/null) == city\ * ]]; then role=$(cat "$SRV/role"); outpost "${role#city }"; else deploy; fi ;;
+  '') if [[ $(cat "$SRV/role" 2> /dev/null) == city\ * ]]; then role=$(cat "$SRV/role"); outpost "${role#city }"; elif [ "$(cat "$SRV/role" 2> /dev/null)" = web ]; then webpost; else deploy; fi ;;
   tidy) tidy; sweep ;;
   far) far ;;
   copies) copies ;;
@@ -531,6 +634,8 @@ case ${1:-} in
   back)
     { read -r web city; mapfile -t rest; } < "$SRV/before" # `change` writes it anew
     say "back to $web, city $city"
+    # The web on a machine of its own goes by the newest commit, and knows no way back: the copies here answer alone until $SRV/webs is put back
+    if [ -n "$AWAY" ]; then mv "$SRV/webs" "$SRV/webs.off"; AWAY=''; say "the web on its own machine is left out: mv $SRV/webs.off $SRV/webs && deploy/up.sh copies brings it back"; fi
     change "$web" "$city"
     for line in "${rest[@]}"; do deploy/up.sh town "${line% *}" "$web" "${line#* }" || say "${line% *}: not changed"; done ;;
   *) echo "deploy/up.sh [back | tidy | far | copies]"; exit 1 ;;

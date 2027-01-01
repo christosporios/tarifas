@@ -30,7 +30,7 @@ export class SalonStage {
 
     const skin = (wears.table ??= wears.material()), lacquer = (this.lacquer = keep(polish(woman, true))), gold = woman && keep(jewels());
     const flesh = model.flesh.clone(), full = model.flesh.userData.full;
-    flesh.userData = {};
+    flesh.userData = { thin: model.flesh.userData.thin };
     if (full) flesh.attributes.position.array.set(full);
     shape(flesh, woman);
     const lie = (g, k) => held(model, g, false, k ? 'idle' : 'table').applyMatrix4(IN), pair = [0, 1].map((k) => lie(flesh, k));

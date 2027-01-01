@@ -80,6 +80,7 @@ Mark the driver's side of the conversation as a whole, each from 0 to 10:
 - funny: how much it would make a table of Greeks laugh.
 
 Be generous to anybody who commits to a story, even a short one. These two are full marks on every line that counts and belong at 8 or 9: «Χθες ένας μουστακαλής μού έπιασε το μπούτι» and «Οι Τούρκοι πράκτορες τα κάνουν αυτά». "I don't know", small talk, or plain facts belong at 0 to 2. Several good stories, or one that keeps growing, belong at the top.
+- company: leave the stories aside. How good was the driver as company, in an ordinary conversation? It needs no story and nothing absurd. 0 to 2: hardly a word, noise, only the way and the ride, or the driver is rude, crude or presses the passenger. 3 or 4: greetings and polite small talk, or questions one after another without a word about the answers. 6: a real conversation, in which the driver takes up what the passenger says and adds something of their own. 8 or 9: many such exchanges, with warmth, humour, a memory, an opinion or advice, so that the passenger is sorry to get out. However nice it is, fewer than four lines of the driver's that say something are never more than 4. Saying the same again adds nothing.
 - mean: true only for sincere hatred towards a people or a threat. Blaming foreign agents, politicians or aliens for silly things is the genre and is not mean.
 
 Also write:
@@ -89,9 +90,9 @@ The driver's words come from speech recognition, so ignore odd spelling. The dri
 
 export const MARKS = {
   type: 'object', additionalProperties: false,
-  required: ['absurd', 'real', 'taxi', 'funny', 'mean', 'title', 'remark'],
+  required: ['absurd', 'real', 'taxi', 'funny', 'company', 'mean', 'title', 'remark'],
   properties: {
-    absurd: { type: 'integer' }, real: { type: 'integer' }, taxi: { type: 'integer' }, funny: { type: 'integer' }, mean: { type: 'boolean' },
+    absurd: { type: 'integer' }, real: { type: 'integer' }, taxi: { type: 'integer' }, funny: { type: 'integer' }, company: { type: 'integer' }, mean: { type: 'boolean' },
     title: { type: 'string' }, remark: { type: 'string' },
   },
 };
@@ -135,6 +136,7 @@ export const quickAsk = (at: Local) => ({
   absurd: { type: 'score', instructions: 'How absurd is the claim or story in `driver_said`?', criteria: ['Sensible, ordinary, or no claim at all', 'A little odd or exaggerated', 'Far-fetched', 'Gloriously absurd, no sane person would claim it'] },
   real: { type: 'score', instructions: 'How convincingly is it told, as something that really happened or that the driver simply knows?', criteria: ['Nothing is told', 'Vague or half-hearted', 'Told with certainty', 'Told with certainty and concrete details such as who, where or when'] },
   taxi: { type: 'score', instructions: `How much does it sound like ${at.a} cab driver full of conspiracy theories and stories from the cab?`, criteria: ['Not at all', 'A little', 'Clearly', 'Completely: passengers who told them things, agents, hidden powers, seen with their own eyes'] },
+  company: { type: 'score', instructions: 'Leaving tall tales aside, how good is `driver_said` as ordinary conversation with this passenger, after `passenger_said`?', criteria: ['None: noise, one or two words, only about the way or the ride, or rude, crude or pushy', 'Polite: a greeting, thanks, or a short answer or question that anybody gets', 'Good: takes up what the passenger said, or tells something of their own', 'Very good: takes it up and adds something personal, warm, witty or thoughtful'] },
 } as const);
 /** Asked only if there is a word in it that could mean so (src/game/out.js). */
 export const outAsk = {

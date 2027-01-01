@@ -38,7 +38,12 @@ export class Garage {
     this.low = this.low > now ? until : 0;
     this.save();
   }
-  owns(kind, id) { const f = fitOf(kind, id); return !!f && (f.gift ? bought.has.has(f.gift) || (!!f.price && this.own.has(`${kind}:${id}`)) : !f.price || this.own.has(`${kind}:${id}`)); }
+  owns(kind, id) {
+    const f = fitOf(kind, id);
+    if (!f) return false;
+    if (f.gift) return bought.has.has(f.gift);
+    return !f.price || this.own.has(`${kind}:${id}`) || Object.entries(FREE).some(([gift, is]) => is[0] === kind && is[1] === id && bought.has.has(gift));
+  }
   /** What there is of a kind for this driver: all but what others have from us. */
   all(kind) { return FITS[kind].all.filter(([id, , , gift]) => !gift || this.owns(kind, id)); }
   /** Some things have come from us. What goes on a cab goes on their cab at once, unless they have chosen something else for that place. */

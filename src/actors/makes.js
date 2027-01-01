@@ -127,9 +127,8 @@ export const MAKES_GLSL = (rows, width) => /* glsl */ `
   // u: from 0 to 1 across what is asked for. A colour, and how much of it there is
   vec4 stuck(sampler2D map, vec2 at, vec2 size, vec2 u, vec2 dx, vec2 dy){
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return vec4(0.);
-    vec3 c = textureGrad(map, at + u * size, dx * size, dy * size).rgb;
-    float a = max(c.r, max(c.g, c.b));
-    return vec4(c * c / max(a * a, .01), a);
+    float a = textureGrad(map, at + u * size, dx * size, dy * size).r; // the green is notice.js
+    return vec4(vec3(a * a / max(a * a, .01)), a);
   }
   vec4 badgeOf(sampler2D map, int make, float r, vec2 q, vec2 dx, vec2 dy){
     const vec2 S = vec2(${(SIDE / width).toFixed(6)}, ${(1 / rows).toFixed(6)});

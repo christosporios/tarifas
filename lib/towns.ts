@@ -6,6 +6,7 @@ import { rows } from './db';
 import type { Jam } from '../server/jam';
 import { type Doors, doors } from './doors';
 import { today } from './guard';
+import { kept } from './minute';
 import { TODAY } from './period';
 import { settled } from './settings';
 import { shifts } from './shifts';
@@ -16,9 +17,11 @@ export type Town = { id: Id; is: string; doors: Doors; now: (Pick<Headcount, 'fr
 /** players: of today in all of them, everybody once. both: of those, in more than one. */
 export type Towns = { list: Town[]; players: number; both: number };
 
+/** Goes through all of today's rides and shifts, and every open page of /admin asks for it twice a minute. */
+const apart = kept(byCity);
 /** running: what the city servers say, where somebody has just asked them. */
 export async function towns(running?: Awaited<ReturnType<typeof everywhere>>): Promise<Towns> {
-  const ids = built(), [run, today, set] = await Promise.all([running || everywhere(), byCity(TODAY), Promise.all(ids.map((id) => settled(id)))]);
+  const ids = built(), [run, today, set] = await Promise.all([running || everywhere(), apart(TODAY), Promise.all(ids.map((id) => settled(id)))]);
   return {
     players: today.players, both: today.both,
     list: ids.map((id, i) => {

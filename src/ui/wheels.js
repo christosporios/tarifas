@@ -94,13 +94,24 @@ export class Wheels {
   /** They have shown us which one it is. all: what is connected. It is that one now, and nothing else, and what it has been before it is no longer. */
   set(what, p, is, all, main) {
     for (const q of all) {
-      const has = { ...this.of(q, q.index === main) };
+      const has = { ...this.of(q, q.index === main) }, was = has[what], other = { up: 'down', down: 'up' }[what];
       delete has[what];
       if (q === p) {
-        for (const k in has) if (same(has[k], is)) delete has[k];
+        for (const k in has) if (same(has[k], is)) k === other && was && q.mapping === 'standard' ? (has[k] = was) : delete has[k]; // up and down of a controller change places
         has[what] = is;
       }
       if (q === p || this.mine[q.id] || q.index === main) this.mine[q.id] = has;
+    }
+    this.save();
+  }
+  /** The gears are where they usually are, on all that is connected. What they have shown us besides stays, but not on those buttons. */
+  usual(all) {
+    for (const p of all) {
+      const mine = this.mine[p.id];
+      if (!mine) continue;
+      const { gas, brake, clutch, horn, ...gears } = usual(p), kept = Object.entries(mine).filter(([k, b]) => ![...STICK, 'up', 'down'].includes(k) && !Object.values(gears).some((g) => same(g, b)));
+      if (kept.length) this.mine[p.id] = { ...gears, ...Object.fromEntries(kept) };
+      else delete this.mine[p.id];
     }
     this.save();
   }

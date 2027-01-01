@@ -14,7 +14,7 @@ export default {
   yard: () => false,
   sea: true,
   land: { half: 30000, net: 512 },
-  cab: { paint: 0x9a9da0, roof: null, line: [0.05, 0.09, 0.22], bonnet: 0x9a9da0 }, // grey, as in most of Thessaly
+  cab: { paint: 0x9a9da0, roof: null, line: [0.05, 0.09, 0.22], bonnet: 0x9a9da0, notice: true }, // grey, as in most of Thessaly
   poster: { cab: '#8f959b', ink: '#16150f', red: '#0e5a78', warm: '#ffd34d' }, // the blue of the gulf: red is one of its two clubs, and light blue the other
   plates: { cars: 'BO BX', cabs: 'B' },
   late: false,
