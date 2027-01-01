@@ -11,6 +11,8 @@ import { open, write } from './patch.mjs';
 import { inPublic, says } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
 
+/** The roofs over the pumps and the shops of the service areas (ΣΕΑ) of Αττική Οδός: OpenStreetMap has them as houses, and here they are petrol stations of ours (THERE in tools/cities/athens-fuel.mjs). */
+const PUMPS = [[12664, 570.4], [12645.4, 581.8], [12692.7, 386.5], [12712.5, 375]];
 const Q = 50, LANDMARK = 6, STREETS = 4, EVERY = 2, FEW = 3, SIDE = 1.9, ROOF = 4.4; // the kind that somebody drew by hand; classes of streets; metres from one place looked at to the next; so many of them may be under a house; metres from the edge of a street that count as grazed; and how deep a tunnel has a roof
 
 /** The houses of a piece: where each is in its numbers, and its outline in metres. */
@@ -38,6 +40,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [x, z, dx, dz] = nav.at(e, s), up = liftAt(e, s), side = Math.max(0, e.hw - (e.cls ? SIDE : 0.8));
     for (const o of [-side, 0, side]) { const a = x - dz * o, b = z + dx * o; for (const h of hash.query(a, b, a, b)) if (meets(up, h.high) && pointInRing(a, b, h.rings[0]) && !h.rings.slice(1).some((r) => pointInRing(a, b, r)) && ++h.hits === FEW) pieces.has(h.f) ? pieces.get(h.f).push(h) : pieces.set(h.f, [h]); }
   }
+  for (const [x, z] of PUMPS) for (const h of hash.query(x, z, x, z)) if (pointInRing(x, z, h.rings[0]) && h.hits < FEW) (h.hits = FEW), pieces.has(h.f) ? pieces.get(h.f).push(h) : pieces.set(h.f, [h]);
   for (const [f, list] of pieces) {
     const c = open(f), B = [...c.s.bld];
     for (const h of list.sort((a, b) => b.from - a.from)) B.splice(h.from, h.to - h.from);

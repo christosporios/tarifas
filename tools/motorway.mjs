@@ -12,12 +12,14 @@ import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
 import { far, Town, whole } from './halfup.mjs';
 import { houses } from './lonely.mjs';
 import { bends } from './merges.mjs';
+import { plazas } from './plazas.mjs';
+import { spread } from '../src/game/tolls.js';
 import { facets, firm, inTriangles, lay, LAYERS, open, within, write } from './patch.mjs';
 import { inPublic } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
 import { KINDS } from '../src/world/motorway.js';
 
-const Q = 50, TO = SC / Q;
+const Q = 50, TO = SC / Q, one = () => 1;
 /** The roads themselves, and what has no name there is one of their slip roads. */
 export const NAMES = /^(Αττική Οδός|Αθήνα - Θεσσαλονίκη - Εύζωνοι|Περιφερειακή Υμηττού|Περιφερειακή Οδός Αιγάλεω|Κορωπί - Αεροδρόμιο|Αυτοκινητόδρομος Α621|Αθηνών - Κορίνθου)$/;
 export const ROOM = 2.4; // metres: the emergency lane, beyond the line at hw - 0.3
@@ -28,8 +30,8 @@ const [ASPHALT, WALK] = [0, 1], GROUND = LAYERS.length - 1;
 
 export function fast(nav) {
   const from = nav.edges.length - JSON.parse(fs.readFileSync(inPublic('attica/graph.json'), 'utf8')).edges.length, name = (e) => nav.names[e.name]?.[0] || '';
-  const all = nav.edges.filter((e) => e && e.i >= from && e.cls === 0 && e.one && (NAMES.test(name(e)) || !name(e)));
-  return { from, all, main: new Set(all.filter((e) => name(e))) };
+  const toll = new Set(plazas(nav).flatMap((p) => p.edges.map(({ e }) => e))), all = nav.edges.filter((e) => e && e.i >= from && e.cls === 0 && e.one && (NAMES.test(name(e)) || !name(e)));
+  return { from, all, main: new Set(all.filter((e) => name(e) && !toll.has(e))) }; // no emergency lane beside the booths
 }
 /** Before the station of the airport OpenStreetMap calls the same road a street of a town for 1.2 km. It has three lanes between a wall and a guard rail there as well (photograph «Athens airport control tower», docs/airport.md). */
 export const AIRPORT = 'Κορωπί - Αεροδρόμιο';
@@ -57,15 +59,17 @@ function tracks() {
 
 /** What stands along the roads: [kind, ax, az, bx, bz, up, up, which ends are open]. */
 export function furniture(nav, { all, main }, walls, rail) {
-  const out = [], set = new Set(all), D = (e) => e.hw + (main.has(e) ? ROOM : 0);
+  const out = [], set = new Set(all), plaza = new Map(plazas(nav).flatMap((p) => p.edges.map(({ e, from }) => [e, { p, from }]))), D = (e) => e.hw + (main.has(e) ? ROOM : 0);
+  /** How much of its width a street has there: at a toll station it opens up. */
+  const part = (e, s) => { const t = plaza.get(e); return t ? spread(t.p, t.from + s) : 1; };
   /** Metres from a place to the asphalt of any street but this one: where roads part or meet there is no rail. */
   const clear = (e, x, z) => { let d = 20; for (const { e: o, k } of nav.hash.query(x - 12, z - 12, x + 12, z + 12)) if (o !== e && o.cls < 7) d = Math.min(d, far(x, z, o.pts[k - 1], o.pts[k]) - (set.has(o) ? D(o) : o.hw)); return d; };
   const known = new Hash(25);
   for (const [a, b] of ways().walls) known.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [a, b]);
   for (const e of all) for (const side of [1, -1]) {
-    const n = Math.max(1, Math.round(e.len / STEP)), base = side > 0 ? D(e) : e.hw, kinds = [];
+    const n = Math.max(1, Math.round(e.len / STEP)), full = side > 0 ? D(e) : e.hw, kinds = [];
     for (let k = 0; k < n; k++) {
-      const s = ((k + 0.5) / n) * e.len, near = (o) => spot(nav, e, s, side * o), ends = [k, k + 1].map((q) => (q / n) * e.len);
+      const s = ((k + 0.5) / n) * e.len, base = full * part(e, s), near = (o) => spot(nav, e, s, side * o), ends = [k, k + 1].map((q) => (q / n) * e.len);
       const free = (o) => [0, 0.5, 1].every((t) => { const p = spot(nav, e, ends[0] + (ends[1] - ends[0]) * t, side * o); return clear(e, ...p) > 0.35 && dist(walls, ...p, 1) >= 1; });
       if (ends.some((d) => Math.abs(liftAt(e, d)) > LEVEL)) { kinds.push(0); continue; }
       const track = side < 0 && main.has(e) ? dist(rail.h, ...near(base), 14) : 14;
@@ -79,7 +83,7 @@ export function furniture(nav, { all, main }, walls, rail) {
     for (let k = 0; k < n; k++) {
       const kind = kinds[k];
       if (!kind) continue;
-      const o = side * (base + (kind === KINDS.NOISE ? NOISE : kind === KINDS.TRACK ? 0.35 : RAIL)), a = spot(nav, e, (k / n) * e.len, o), b = spot(nav, e, ((k + 1) / n) * e.len, o);
+      const o = (s) => side * (full * part(e, s) + (kind === KINDS.NOISE ? NOISE : kind === KINDS.TRACK ? 0.35 : RAIL)), [u, v] = [k, k + 1].map((q) => (q / n) * e.len), a = spot(nav, e, u, o(u)), b = spot(nav, e, v, o(v));
       const open = (k && kinds[k - 1] !== kind ? 1 : 0) + (k < n - 1 && kinds[k + 1] !== kind ? 2 : 0) || 0;
       out.push(side > 0 ? [kind, ...b, ...a, 0, 0, ((open & 1) << 1) | (open >> 1)] : [kind, ...a, ...b, 0, 0, open]); // the road is on the same side of all of them
     }
@@ -97,13 +101,9 @@ export function furniture(nav, { all, main }, walls, rail) {
     }
   }
   // where one pays: a roof over all lanes, on the way that runs through the booth
-  for (const [x, z] of ways().booths) {
-    let best = null;
-    for (const { e } of nav.hash.query(x - 4, z - 4, x + 4, z + 4)) if (set.has(e)) { const r = nav.nearest(x, z, 4, (q) => q === e); if (r && (!best || r.d < best.d)) best = r; }
-    if (!best || Math.abs(liftAt(best.e, best.s)) > LEVEL) continue;
-    const { e, s } = best, n = e.fwd.length, apart = n > 1 ? Math.abs(e.fwd[1] - e.fwd[0]) : 3.2, mid = (Math.min(...e.fwd) + Math.max(...e.fwd)) / 2;
-    if (apart < 2.9) continue; // no room for a booth
-    out.push([KINDS.TOLL, ...spot(nav, e, s, mid), ...spot(nav, e, s, mid + (n * apart) / 2), n / 100, apart, 0]);
+  for (const p of plazas(nav)) {
+    const { e, from } = p.edges.findLast(({ from }) => from <= p.booth), s = p.booth - from;
+    out.push([KINDS.TOLL, ...spot(nav, e, s, 0), ...spot(nav, e, s, (p.n * p.apart) / 2), p.n / 100, p.apart, 0]);
   }
   // the masts of the railway between the walls, and its wire
   for (const pts of rail.lines) {
@@ -147,33 +147,34 @@ export function ways() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nav = whole(), town = new Town(), walls = houses(town), file = inPublic('attica/graph.json'), graph = JSON.parse(fs.readFileSync(file, 'utf8')), rail = tracks(), now = late(nav, nav.edges.length - graph.edges.length);
   for (const e of now) (e.cls = 0), (graph.edges[e.i - (nav.edges.length - graph.edges.length)][2] = 0);
-  const bow = bends(nav, graph), fresh2 = new Set(now), roads = fast(nav), { all, main, from } = roads, set = new Set(all);
+  const open2 = plazas(nav), tolled = new Map(open2.flatMap((p) => p.edges.map(({ e, from }) => [e, (s) => spread(p, from + s)]))), bow = [...bends(nav, graph).filter(({ e }) => !tolled.has(e)), ...[...tolled].map(([e, g]) => ({ e, from: 0, to: e.len, g }))], fresh2 = new Set(now), roads = fast(nav), { all, main, from } = roads, set = new Set(all);
   const things = furniture(nav, roads, walls, rail), by = Map.groupBy(things, ([, ax, az, bx, bz]) => `${square((ax + bx) / 2, X0)}_${square((az + bz) / 2, Z0)}`), pieces = new Set(by.keys()), green = Map.groupBy(shrubs(nav, roads, walls, rail), ([x, z]) => `${square(x, X0)}_${square(z, Z0)}`);
   for (const e of all) {
     const row = graph.edges[e.i - from];
     (row[10] = LEFT * 10), (row[12] = 0);
     for (let s = 0; s <= e.len + 4; s += 4) { const [x, z] = nav.at(e, Math.min(s, e.len)); for (const u of [-14, 14]) for (const v of [-14, 14]) pieces.add(`${square(x + u, X0)}_${square(z + v, Z0)}`); }
   }
-  for (const { e, from: a, to: b } of bow) for (let s = a; s <= b + 4; s += 4) { const [x, z] = nav.at(e, Math.min(s, e.len)); for (const u of [-9, 9]) for (const v of [-9, 9]) pieces.add(`${square(x + u, X0)}_${square(z + v, Z0)}`); }
+  for (const { e, from: a, to: b } of bow) for (let s = a; s <= b + 4; s += 4) { const [x, z] = nav.at(e, Math.min(s, e.len)), w = e.hw + 5; for (const u of [-w, 0, w]) for (const v of [-w, 0, w]) pieces.add(`${square(x + u, X0)}_${square(z + v, Z0)}`); }
   /** Whether another of the main roads goes straight on at one end of this one, with its own emergency lane. */
   const goesOn = (e, end) => { const [x, z, dx, dz] = nav.at(e, end * e.len); return [...nav.hash.query(x - 1, z - 1, x + 1, z + 1)].some(({ e: o }) => { if (o === e || !main.has(o)) return false; const [u, v, du, dv] = nav.at(o, end ? 0 : o.len); return Math.hypot(u - x, v - z) < 0.5 && dx * du + dz * dv > 0.9 && Math.abs(liftAt(o, end ? 0 : o.len)) <= LEVEL; }); };
   const sum = { pieces: 0, 'm² of pavement gone': 0, 'm² of emergency lane': 0, things: 0, trees: 0, lamps: 0, signs: 0, cars: 0 };
   for (const name of pieces) for (const f of (town.files.get(name) || []).filter((f) => f.includes('/attica/'))) {
     const [i, j] = name.split('_').map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, c = open(f), S = CHUNK;
-    const near = (e, m = 20) => e.pts.some(([x, z], k) => { const [a, b] = e.pts[Math.max(0, k - 1)]; return Math.max(x, a) > ox - m && Math.min(x, a) < ox + S + m && Math.max(z, b) > oz - m && Math.min(z, b) < oz + S + m; });
+    const near = (e, m = 20 + (tolled.has(e) ? e.hw : 0)) => e.pts.some(([x, z], k) => { const [a, b] = e.pts[Math.max(0, k - 1)]; return Math.max(x, a) > ox - m && Math.min(x, a) < ox + S + m && Math.max(z, b) > oz - m && Math.min(z, b) < oz + S + m; });
     const own = all.filter((e) => near(e)), others = nav.edges.filter((e) => e && e.cls < 6 && !set.has(e) && near(e)), rect = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
     /** A street without what of it is off the ground. */
     const flat = (e) => { const out = []; let run = []; const n = Math.max(1, Math.ceil(e.len / 3)); for (let k = 0; k <= n; k++) { const s = (k / n) * e.len; if (Math.abs(liftAt(e, s)) <= LEVEL) run.push([s, ...nav.at(e, s)]); else if (run.length) out.push(run), (run = []); } if (run.length) out.push(run); return out.filter((r) => r.length > 1); };
-    const again = c.verged && own.some((e) => fresh2.has(e)), part = again ? own.filter((e) => fresh2.has(e)) : own; // what was no fast road when this piece was worked on
+    const bowed = !c.bowed && bow.some(({ e }) => near(e)), again = c.verged && (bowed || own.some((e) => fresh2.has(e))), part = again ? own.filter((e) => fresh2.has(e)) : own; // what was no fast road when this piece was worked on
     const lanes = part.filter((e) => main.has(e)).flatMap((e) => flat(e).map((r) => {
       const a = r[0][0], b = r.at(-1)[0], from = a > 0.1 || !goesOn(e, 0), to = b < e.len - 0.1 || !goesOn(e, 1), side = (o) => r.map(([s, x, z, dx, dz]) => { const w = o(s); return [x - dz * w, z + dx * w]; });
       return orient(toC([...side(() => e.hw - 1), ...side((s) => e.hw + ROOM * Math.min(1, from ? (s - a) / TAPER : 1, to ? (b - s) / TAPER : 1)).reverse()], ox, oz));
     }));
     // and where a street has been bent to its own lanes, all of its width
-    for (const { e, from: a, to: b } of c.verged && !again ? [] : bow) if (near(e)) { const n = Math.ceil((b - a) / 3), side = (o) => Array.from({ length: n + 1 }, (_, k) => spot(nav, e, a + ((b - a) * k) / n, o)); lanes.push(orient(toC([...side(-e.hw - 0.1), ...side(e.hw + 0.1).reverse()], ox, oz))); }
+    for (const { e, from: a, to: b, g = one } of c.verged && !again ? [] : bow) if (near(e, 40)) { const n = Math.ceil((b - a) / 3), side = (o) => Array.from({ length: n + 3 }, (_, q) => { const k = Math.min(Math.max(q - 1, 0), n), s = a + ((b - a) * k) / n, [x, z] = spot(nav, e, s, o * g(s)), [, , dx, dz] = nav.at(e, s), m = g === one ? 0 : (q - 1 - k) * 0.6; return [x + dx * m, z + dz * m]; }); // half a metre over the next one, or there are cracks between them
+      lanes.push(orient(toC([...side(-e.hw - 0.1), ...side(e.hw + 0.1).reverse()], ox, oz))); }
     const strip = (list, w) => (list.length ? ribbons(list.map((e) => [toC(e.pts, ox, oz), w(e)])) : []);
     const walked = strip(others, (e) => e.hw + e.walk), paved = strip(others, (e) => e.hw);
-    const verge = op(ctDifference, strip(part, (e) => e.hw + REACH + (main.has(e) ? ROOM : 0)), walked), room = lanes.length ? op(ctUnion, lanes) : [];
+    const verge = op(ctDifference, strip(part.filter((e) => !tolled.has(e)), (e) => e.hw + REACH + (main.has(e) ? ROOM : 0)), walked), room = lanes.length ? op(ctUnion, lanes) : [];
     const R = op(ctIntersection, op(ctUnion, [...verge, ...room]), rect);
     if (R.length && (!c.verged || again)) {
       const box = R.flat().reduce(([a, b, u, v], p) => [Math.min(a, p.X), Math.min(b, p.Y), Math.max(u, p.X), Math.max(v, p.Y)], [1e9, 1e9, -1e9, -1e9]), and = (a, b) => (a.length && b.length ? op(ctIntersection, a, b) : []), minus = (a, b) => (a.length && b.length ? op(ctDifference, a, b) : a);
@@ -212,7 +213,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         }
       });
       c.s.kerb = Int16Array.from(kerb);
-      c.verged = 1;
+      c.verged = c.bowed = 1;
       if (again) { // and its edge lines, of white as along every other motorway on the map
         const M = [...(c.s.mark || [])], crowd = [...own, ...others];
         for (const e of part) for (const o of [-1, 1]) for (let s = 0; s < e.len - 0.5; s += 6) {
@@ -231,14 +232,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     /** The fast road that this is beside, if no other street is nearer: [street, metres from its kerb, on its right]. */
     const by2 = (x, z) => {
       let best = null, d = 9;
-      for (const { a, b, e } of hash.query(x - 20, z - 20, x + 20, z + 20)) { const o = far(x, z, a, b) - e.hw; if (o < d) (d = o), (best = [e, o, (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0]); }
+      for (const { a, b, e } of hash.query(x - 45, z - 45, x + 45, z + 45)) { const o = far(x, z, a, b) - e.hw; if (o < d) (d = o), (best = [e, o, (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0]); }
       if (best) for (const { a, b, e } of other.query(x - 12, z - 12, x + 12, z + 12)) if (far(x, z, a, b) - e.hw < Math.min(d, e.walk + 0.5)) return null;
       return best;
     };
     const room2 = (b) => (b[2] && main.has(b[0]) ? ROOM : 0), filter = (a, n, what, keep) => { if (!a) return a; const out = []; for (let k = 0; k < a.length; k += n) keep(a.subarray(k, k + n)) ? out.push(...a.subarray(k, k + n)) : sum[what]++; return a.constructor.from(out); };
     c.s.stuff = filter(c.s.stuff, 4, 'things', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > REACH + room2(b); });
     c.s.cars = filter(c.s.cars, 4, 'cars', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > 3 + room2(b); });
-    if (!c.moved || again) c.s.trees = filter(c.s.trees, 4, 'trees', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > 2.2 + room2(b); });
+    if (!c.moved || again) c.s.trees = filter(c.s.trees, 4, 'trees', ([x, z]) => { const b = by2(X(x), Z(z)); return !b || b[1] > (c.moved && !own.some((e) => fresh2.has(e)) ? 0.8 : 2.2) + room2(b); });
     if (!c.moved) c.s.trees = Int16Array.from([...(c.s.trees || []), ...(green.get(name) || []).flatMap(([x, z, kind, size]) => [Math.round((x - ox) * Q), Math.round((z - oz) * Q), kind, size])]);
     /** Out of the emergency lane, and behind the rail. */
     const over = (x, z, deep) => {
@@ -249,7 +250,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       return to[0] > ox + 0.1 && to[1] > oz + 0.1 && to[0] < ox + S - 0.1 && to[1] < oz + S - 0.1 ? to : null;
     };
     if ((!c.moved || again) && c.s.lamps) for (let k = 0, L = (c.s.lamps = c.s.lamps.slice()); k < L.length; k += 4) { if (L[k + 3] > 1) continue; const p = over(X(L[k]), Z(L[k + 1]), 0.85); if (p) (L[k] = Math.round((p[0] - ox) * Q)), (L[k + 1] = Math.round((p[1] - oz) * Q)), sum.lamps++; }
-    if (!c.moved || again) c.traffic = c.traffic.flatMap((t) => {
+    /** In the middle of a toll station, where the roof has the light. */
+    const amid = (x, z) => open2.some((p) => p.edges.some(({ e }) => e.pts.some((v, k) => k && far(x, z, e.pts[k - 1], v) < e.hw + 0.3)));
+    if (c.s.lamps) c.s.lamps = filter(c.s.lamps, 4, 'lamps', ([x, z]) => !amid(X(x), Z(z)));
+    if (!c.moved || again) c.traffic = c.traffic.filter((t) => !amid(X(t[0]), Z(t[1]))).flatMap((t) => {
       const b = by2(X(t[0]), Z(t[1])), s = b ? t[3].filter(([kind]) => ![5, 6, 8].includes(kind)) : t[3]; // nobody parks there anyway, and no zebra
       if (!s.length) return sum.signs++, [];
       const p = over(X(t[0]), Z(t[1]), 0.9);

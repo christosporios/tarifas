@@ -235,7 +235,7 @@ export class Piatsa {
   get line() {
     if (!this.mine) return null;
     const n = this.mine.place + 1;
-    if (!ahead(this.mine.stand, this.g.car)) return [`Είστε νούμερο ${n} στην πιάτσα.\nΠροχωρήστε όταν αδειάζει μπροστά`, n];
+    if (!ahead(this.mine.stand, this.g.car)) { const all = n + (this.st?.cabs?.before(this.g.car) || 0); return [`Είστε νούμερο ${all} στην πιάτσα.\nΠροχωρήστε όταν αδειάζει μπροστά`, all]; } // with the game's own cabs in the row beside ours
     return [n > 1 ? `Περιμένετε στην πιάτσα.\nΕίστε νούμερο ${n}` : this.next?.on ? 'Είστε νούμερο 1.\nΈρχεται ο πελάτης σας' : 'Περιμένετε στην πιάτσα.\nΟ επόμενος πελάτης είναι δικός σας', n];
   }
   /** And to an empty cab that is near one and not in its queue: where to stand. where(x, z): in words, seen from the cab. */

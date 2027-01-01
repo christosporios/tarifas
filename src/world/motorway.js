@@ -22,7 +22,7 @@ function toll({ a, b, lanes, apart }) {
   const half = Math.hypot(b[0] - a[0], b[1] - a[1]), r = [(b[0] - a[0]) / half, (b[1] - a[1]) / half], f = [r[1], -r[0]], islands = Array.from({ length: lanes + 1 }, (_, k) => (k - lanes / 2) * apart);
   return { half, r, f, islands, lanes: islands.slice(1).map((u) => u - apart / 2), spot: (u, v) => [a[0] + r[0] * u + f[0] * v, a[1] + r[1] * u + f[1] * v] };
 }
-const ISLE = [0.3, 5], ROOF = 5.6; // metres: half as wide and as long as an island, and how high the roof is
+const ISLE = [0.55, 6], ROOF = 5.6; // metres: half as wide and as long as an island, and how high the roof is
 /** What stops a cab: [ax, az, bx, bz]. */
 export const walls = (i, j) => at(i, j).flatMap(({ a, b, kind, ...row }) => (kind === TOLL ? booths({ a, b, ...row }) : kind === WIRE ? [] : kind === MAST ? [[a[0] - 0.2, a[1], a[0] + 0.2, a[1]]] : [[...a, ...b]]));
 
@@ -47,7 +47,7 @@ export function boards(i, j, H) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
   return at(i, j).filter((w) => w.kind === TOLL).flatMap((row) => {
     const t = toll(row), y = H(...row.a) + ROOF - 0.55;
-    return t.lanes.map((u, k) => { const pass = k < Math.max(1, Math.floor(t.lanes.length / 2)), [x, z] = t.spot(u, -5.6); return { key: pass ? 'toll pass' : 'toll cash', w: 192, h: 80, draw: (g) => pay(g, pass), x: x - ox, y, z: z - oz, r: t.r, hw: 1.1, hh: 0.46, lit: 0.6, gap: 0 }; });
+    return t.lanes.map((u, k) => { const pass = k < Math.max(1, Math.floor(t.lanes.length / 3)), [x, z] = t.spot(u, -5.6); return { key: pass ? 'toll pass' : 'toll cash', w: 192, h: 80, draw: (g) => pay(g, pass), x: x - ox, y, z: z - oz, r: t.r, hw: 1.1, hh: 0.46, lit: 0.6, gap: 0 }; });
   });
 }
 function pay(g, pass) {

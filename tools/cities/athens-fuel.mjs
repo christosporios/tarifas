@@ -15,7 +15,7 @@ export default [
   // what lies round all that, out to the airport: two kilometres from one to the next
   [38.091012, 23.688974], [38.072998, 23.698842], [38.079215, 23.731103], [38.047932, 23.728979], [38.113154, 23.744751], [38.050777, 23.765150],
   [37.815962, 23.778628], [38.070024, 23.783708], [38.086504, 23.799864], [38.030727, 23.818314], [38.011889, 23.814717], [38.047954, 23.803451], [38.029496, 23.844370],
-  [37.981798, 23.851626], [37.997050, 23.868425], [37.971925, 23.879181], [38.011220, 23.646232],
+  [37.981798, 23.851626], [37.997050, 23.868425], [38.011220, 23.646232],
 ];
 
 /** Real ones as well, in the middle of the city, where there is no plot for a roof: two pumps on the pavement, the rest on the ground floor of the house behind. Those that most of us drive past. */
@@ -34,3 +34,5 @@ export const PAVEMENT = [
 
 /** Those that a photographed house has already, with pumps and all (src/cities/athens/portraits): rows as in fuel-map.js, on the pavement or the open ground before it, by hand. Καλλιρρόης, Αχαρνών, Συγγρού. */
 export const THERE = [[-1559.6, 1454, 1053, 14, 5.5, 2], [-612.4, -2896.9, -1357, 14, 6.7, 2], [-636.2, 1127.3, 2372, 14, 15.4, 2]];
+/** Where we have put one by hand, as in fuel-map.js: on both sides of the service area of Αττική Οδός at Μεσόγεια (ΣΕΑ), beside the lane that leads through it. The real ones stand some 35 m from there; tools/cleared.mjs takes their roofs away. */
+export const PLACED = [[12685.2, 541.7, -2346, 26, 14], [12655.8, 385.2, -2374, 26, 14]];

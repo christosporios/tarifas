@@ -71,6 +71,11 @@ export class RankCabs {
       this.solid.push(...row.all);
     }
   }
+  /** How many of them wait further ahead than a cab at the same rank. */
+  before({ x, z, h }) {
+    const c = Math.cos(h), s = Math.sin(h);
+    return this.rows.reduce((n, { all }) => n + (all || []).filter((o) => { const u = (o.x - x) * c + (o.z - z) * s; return !o.gone && u > 2 && u < BEFORE && Math.abs((o.z - z) * c - (o.x - x) * s) < 14; }).length, 0);
+  }
   fill(row) {
     const { nav } = this.g, { r } = row;
     row.track ??= new Track(nav, ...r.spots[r.spots.length >> 1], BEFORE);

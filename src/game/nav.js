@@ -7,6 +7,7 @@ import { Checks } from './check.js';
 import { Decks, liftAt, onLevel } from './decks.js';
 import { ROUND } from './agenda.js';
 import { Shut } from './shut.js';
+import { Tolls } from './tolls.js';
 import { alone, closed, lay } from './tram.js';
 import { greenOf, lanesOf, lightOf, OWN as LIT, walkOf } from './turns.js';
 import { FOOT, half } from '../world/halfup.js';
@@ -50,9 +51,10 @@ export function kerbs({ cls, lanes, hw, bare }) {
 export class Nav {
   shut = new Shut(this); // closed streets: none, until somebody says what time it is
   checks = new Checks(this); // and where the police stop everybody for an alcohol test
+  tolls = new Tolls(this); // and the toll stations, with as many booths open as the hour asks for
   /** What time it is in the city, in milliseconds. */
   tell(ms) {
-    this.shut.set(ms), this.checks.set(ms);
+    this.shut.set(ms), this.checks.set(ms), this.tolls.set(ms);
   }
   /** A network without streets, which pieces.js fills. first: its first.json. */
   begin({ edges, nodes, named, tram, boundary, famous, towns, map }) {

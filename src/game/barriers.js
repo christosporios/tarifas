@@ -13,5 +13,7 @@ export const SEES = 26, CREEPS = 12; // metres at which the bar of a lane for th
 export function beside(g, x, z) { const dx = x - g.at[0], dz = z - g.at[1], [c, s] = g.way; return [dx * c + dz * s, dz * c - dx * s]; }
 /** Which of its lanes that is, or -1. */
 export const laneAt = (g, v) => g.lanes.findIndex((l) => Math.abs(v - l) < (g.wide || 3) / 2 + 0.1);
+const PAYS = 3.4; // metres from where the nose of somebody who pays by hand stands to the bar, and a little more
 /** Does the bar of lane k rise for one of the others? They have their ticket before they come, so that nobody has to queue behind it. */
-export const comes = (g, k, c, apart) => { if (apart) return false; const [u, v] = beside(g, c.x, c.z); return u > -Math.max(15, (c.v || 0) * 1.3) - (c.len || 4) / 2 && u < (c.len || 4) / 2 + 1 && laneAt(g, v) === k; };
+export const comes = (g, k, c, apart, pays) => { if (apart) return false; const [u, v] = beside(g, c.x, c.z); if (pays && u < 0 && ((c.v || 0) < 0.35 || u + (c.len || 4) / 2 < -PAYS)) return false; // whoever pays by hand stands there first
+  return u > -Math.max(15, (c.v || 0) * 1.3) - (c.len || 4) / 2 && u < (c.len || 4) / 2 + 1 && laneAt(g, v) === k; };
