@@ -19,18 +19,19 @@ export const heard = (far) => (far === null ? { vol: 1, high: 16000 } : { vol: 0
 
 export class Hound {
   last = {}; // which one of each kind it was
-  constructor(sound) {
-    this.sound = sound;
+  /** file, pieces: of other animals (purrs.js). */
+  constructor(sound, file = FILE, pieces = PIECES) {
+    Object.assign(this, { sound, url: file, pieces });
   }
   /** Fetched when the first one stands at a kerb: most shifts have none. */
   fetch() {
     const { ctx } = this.sound;
-    this.file ??= whole(FILE).then((b) => b.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => (this.tape = b)).catch(() => void setTimeout(() => (this.file = null), AGAIN));
+    this.file ??= whole(this.url).then((b) => b.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => (this.tape = b)).catch(() => void setTimeout(() => (this.file = null), AGAIN));
   }
   /** kind: of PIECES. far: as above. side: -1 to 1, where it is from the driver. */
   play(kind, far = null, side = 0) {
     if (!this.tape) return this.fetch();
-    const { ctx: A, out, exterior } = this.sound, all = PIECES[kind], n = (this.last[kind] = ((this.last[kind] ?? Math.floor(Math.random() * all.length)) + 1) % all.length), [from, long] = all[n];
+    const { ctx: A, out, exterior } = this.sound, all = this.pieces[kind], n = (this.last[kind] = ((this.last[kind] ?? Math.floor(Math.random() * all.length)) + 1) % all.length), [from, long] = all[n];
     const s = A.createBufferSource(), air = A.createBiquadFilter(), g = A.createGain(), pan = A.createStereoPanner?.(), { vol, high } = heard(far);
     s.buffer = this.tape;
     s.playbackRate.value = 0.98 + Math.random() * 0.04;

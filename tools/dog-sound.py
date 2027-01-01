@@ -1,12 +1,22 @@
-# What the dog of a passenger sounds like: python3 -I tools/dog-sound.py FOLDER src/game/dog.mp3
+# What the animals of passengers sound like: python3 -I tools/dog-sound.py FOLDER src/game/dog.mp3 for the dog that is asked about at the door, and with src/game/lap.mp3 for the small ones in somebody's arms.
 # In FOLDER, from freesound.org: 105088.mp3 (barks, by Benboncan, CC BY 4.0), 181767.mp3 (panting, keweldog, CC0), 118970.mp3 (whining, esperri, CC0) and 505822.mp3 (shakes itself, collar and all, jedg, CC0).
-# Four animals, chosen so that they pass for one: the barks are at 450 to 500 Hz, and the whine comes down to there. It prints where each piece is, for PIECES in src/game/dog.js. Needs numpy, scipy and ffmpeg.
+# Four animals, chosen so that they pass for one: the barks are at 450 to 500 Hz, and the whine comes down to there. For the small ones, all CC0: 608732.mp3 (a Pomeranian at a window, yunjish), 440735.mp3 (a cat that complains, jbierfeldt), 146963.mp3 (one that hisses, Zabuhailo) and 401825.mp3 (one that purrs, jochen1988).
+# It prints where each piece is, for PIECES in src/game/dog.js and purrs.js. Needs numpy, scipy and ffmpeg.
 import subprocess, sys
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 R = 44100; GAP = .25
 # file, from, to, rumble below, hiss above, loudest 20 ms in dB
-CUT = {
+LAP = {
+    'yap': [(608732, 6.1, 6.34, 300, 11000, -16), (608732, 8.23, 8.47, 300, 11000, -16), (608732, 11.67, 11.93, 300, 11000, -16), (608732, 13.91, 14.15, 300, 11000, -17)],
+    'yaps': [(608732, 8.23, 9.0, 300, 11000, -16), (608732, 8.77, 9.67, 300, 11000, -16)],
+    'meow': [(440735, 7.42, 8.2, 220, 9000, -23)],
+    'wail': [(440735, 1.22, 2.3, 220, 11000, -18), (440735, 3.65, 4.7, 220, 11000, -18)],
+    'hiss': [(146963, .42, 1.18, 350, 13000, -20)],
+    'purr': [(401825, 6.1, 12.3, 24, 3500, -31)],
+}
+BLEND, MORE = .12, .15 # seconds in which the end of the purring runs into its beginning, and that it goes on for at both ends: a browser that begins an mp3 a little late still goes round without a gap
+CUT = LAP if sys.argv[2].endswith('lap.mp3') else {
     'bark': [(105088, 30.82, 31.34, 140, 9000, -12), (105088, 15.83, 16.36, 140, 9000, -12)],
     'barks': [(105088, 26.06, 27.1, 140, 9000, -12), (105088, 39.01, 40.06, 140, 9000, -12)],
     'pants': [(181767, 2.96, 6.9, 160, 7000, -27), (181767, 9.0, 12.6, 160, 7000, -27)],
@@ -22,6 +32,9 @@ def piece(i, a, b, low, high, loud):
     e = level(y); y *= 10 ** (loud / 20) / e.max(); e *= 10 ** (loud / 20) / e.max()
     if i == 105088: # a cab has no echo, and the room where it barked has one
         k = np.minimum(1, (e / (e.max() * .1)) ** .9); n = int(.03 * R); y *= np.convolve(np.pad(k, n, 'edge'), np.hanning(2 * n + 1) / n, 'valid')
+    if i == 401825:
+        n = int(BLEND * R); k = np.sin(np.linspace(0, np.pi / 2, n)) ** 2; y, end = y[:-n].copy(), y[-n:]; y[:n] = y[:n] * k + end * (1 - k); m = int(MORE * R)
+        return np.concatenate([y[-m:], y, y[:m]])
     f = int((.25 if i == 181767 else .008) * R); g = int((.4 if i == 181767 else .05) * R)
     y[:f] *= np.sin(np.linspace(0, np.pi / 2, f)) ** 2; y[-g:] *= np.cos(np.linspace(0, np.pi / 2, g)) ** 2
     return np.tanh(y / .95) * .95
