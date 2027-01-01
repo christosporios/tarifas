@@ -12,6 +12,9 @@ test('the dearest stands first and is chosen, unless there is a price that is on
   assert.deepEqual(choices({}).list, []);
 });
 test('who talks to the passengers already is not told that a pass brings it', () => {
-  assert.equal(brings(true).length, 3);
-  assert.deepEqual(brings(false), brings(true).slice(0, 1));
+  const list = [{ hours: 720, fine: true }, { hours: 720 }, { hours: 168 }];
+  assert.equal(brings(true, list).length, 4);
+  assert.deepEqual(brings(false, list), brings(true, list).slice(0, 1));
+  assert.equal(brings(true, list)[2], 'Ως 3.000 απαντήσεις στις 7 μέρες, 5.000 στις 30 μέρες');
+  assert.deepEqual([brings(true, list.slice(0, 2))[2], brings(true, list.slice(2))[2]], ['Ως 5.000 απαντήσεις', 'Ως 3.000 απαντήσεις']);
 });

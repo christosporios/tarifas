@@ -37,8 +37,9 @@ h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 900; line-height: 1.1; lett
 .opens { padding: 48px var(--side) 0; }
 .opens h2 { margin-bottom: 8px; }
 .opens :is(p, li) { max-width: 62ch; }
-.opens ol { display: grid; gap: 10px; margin-top: 18px; padding-left: 1.4em; list-style: decimal; }
+.opens ol { display: grid; gap: 22px; margin-top: 18px; padding-left: 1.4em; list-style: decimal; }
 .opens li::marker { font-weight: 900; }
+.opens img { display: block; max-width: 100%; height: auto; margin-top: 12px; border-radius: 12px; filter: drop-shadow(0 3px 9px #1b1a1759); }
 .faults { padding: 48px var(--side); }
 .faults h2 { margin-bottom: 8px; }
 .faults p { font-size: 20px; }

@@ -2,10 +2,10 @@
 // What a car is made of is what it is made of in the street (actors/models.js), without the sun, the shadows and the light of the houses, which there are none of in here. All of it goes again with the page.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { cabPaint } from '../actors/cab-paint.js';
 import { staged } from '../actors/fits.js';
 import { first } from '../actors/models.js';
 import { CAB, plate } from '../actors/plates.js';
-import { TAXI } from '../actors/vehicles.js';
 import { carOf } from '../game/cars.js';
 import { LEAN, LEVEL, LEVELS, PLATES } from '../level.js';
 import { FS } from '../picture/quad.js';
@@ -18,7 +18,7 @@ const FINE = LEAN ? 1 : 0; // the version of the models
 const MOST = LEVELS[LEVEL].most || 2.2e6, SAMPLES = Math.max(2, LEVELS[LEVEL].msaa || 0); // pixels, and how often each is looked at. One car on a floor has few dots to work out, but every one of them is an edge or a highlight
 const SPIN = 0.32, REST = 3.5, GLIDE = 4; // radians a second, seconds that it stands still after somebody has turned it or picked something, and how quickly it gets to where it is to be
 /** From where one sees best what is being picked: how far the car is turned (less than 0: its front to us), how near one stands (1: all of it), and how high one looks. */
-const AT = { wheels: [-0.35, 0.74, 0.5], sign: [-0.95, 0.6, 1.3], sticker: [-0.12, 0.9, 0.7], tint: [0.5, 0.82, 1], bonnet: [-1.15, 0.72, 0.95] }, ALL = [-0.6, 1, 0.66];
+const AT = { wheels: [-0.35, 0.74, 0.5], sign: [-0.95, 0.6, 1.3], sticker: [-0.12, 0.9, 0.7], own: [-0.42, 0.72, 0.72], tint: [0.5, 0.82, 1], bonnet: [-1.15, 0.72, 0.95], front: [-1.05, 0.92, 0.66], back: [2.1, 0.95, 0.66], right: [-0.15, 1, 0.62], left: [3.3, 1, 0.62] }, ALL = [-0.6, 1, 0.66];
 const TOWARDS = 1.25, NOSE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -TOWARDS); // radians: how the cab stands while one sits in it, its nose to the bench and the tools
 const MELTS = 0.6, WHIRL = 0.9; // seconds in which one cab becomes the next, and radians that both turn meanwhile
 const LOW = 0.05, HIGH = 0.55, FOV = 28; // radians between which one looks down on it; degrees
@@ -138,7 +138,7 @@ export class Stage {
     if (!model) throw new Error(`${id} did not come`);
     let came;
     this.models[id] = Object.assign(model, { finer: (v) => (came = finer.call(model, v)) });
-    const mesh = await staged(this.fleet, id, { paint: TAXI, no: PLATES ? plate(7, CAB) : 0, licence: this.licence, version: FINE });
+    const mesh = await staged(this.fleet, id, { paint: cabPaint(id, this.licence), no: PLATES ? plate(7, CAB) : 0, licence: this.licence, version: FINE });
     if (!mesh) throw new Error(`${id} has nothing to wear`);
     await came?.catch(() => {}); // the plainest one is a car as well
     if (carOf(id)?.pass) mesh.geometry.attributes.iState.array[2] = 32 * Math.PI + 0.001; // the finer cab and its line, see wheels() in sway.js

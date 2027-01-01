@@ -1,8 +1,9 @@
 // What a street seller has at a red light, as it is once it is in the cab: a scented tree at the mirror, a magnet on the taximeter, and company for the dog under the rear window (back.js).
-// And a paper cone of chestnuts from the street, which gets emptier with every passenger who takes one. The potato is from us, for whoever we give it to.
+// And a paper cone of chestnuts from the street, which gets emptier with every passenger who takes one. The potato is from us, for whoever we give it to, and so is what smells of Wealthyhood.
 // Fetched by own.js for those who have bought any of it. All of it wears the shaders the cab has already, so nothing has to be compiled for it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LOGO, logo } from '../actors/brand.js';
 import { inSteps } from '../breathe.js';
 import { bought, PIECES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
@@ -197,9 +198,30 @@ function potato() {
   return all;
 }
 
+// ---------------------------------------------------------------- the scent of Wealthyhood
+const LEAF = 0.06, THICK = 0.0105, FOOT = [0.084, 0.022, 0.03]; // how wide the mark is and how thick, and what it stands in
+/** Their mark in blue, as one of those that stand on a dashboard and smell for a month, in a white foot with their name on it. */
+function scent() {
+  const all = new THREE.Group(), k = LEAF / LOGO.mark, [w, h, deep] = FOOT, bevel = 0.0011;
+  /** One leaf, from its left upper corner, as in MARK: r is how round two of its corners are. flip: the other two. */
+  const leaf = (x, y, high, flip) => {
+    const s = new THREE.Shape(), W = 130, X = (v) => (x + (flip ? W - v : v) - LOGO.mark / 2) * k, Y = (v) => (LOGO.h - y - v) * k, turn = (a, b, c, d, e, f) => s.bezierCurveTo(X(a), Y(b), X(c), Y(d), X(e), Y(f)), c = W * 0.4477;
+    s.moveTo(X(0), Y(0)), turn(W - c, 0, W, c, W, W), s.lineTo(X(W), Y(high)), turn(c, high, 0, high - c, 0, high - W), s.closePath();
+    return new THREE.ExtrudeGeometry(s, { depth: THICK - 2 * bevel, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: SMALL ? 8 : 14 });
+  };
+  mesh(mergeGeometries([leaf(0, 0, 384), leaf(169, 140, 244), leaf(338, 0, 384, true)]).translate(0, h - 0.002, -THICK / 2 + bevel), stuff({ color: 0x4a62ea, roughness: 0.16, clearcoat: 1 }), all);
+  mesh(rbox(w, h, deep, 0.005).translate(0, h / 2, 0), stuff({ color: 0xf1f2f6, roughness: 0.3, clearcoat: 0.6 }), all);
+  const { g, t } = canvas(1024, 172), wide = 1024 * (LOGO.w / (LOGO.w - LOGO.mark - 70));
+  g.fillStyle = '#f1f2f6', g.fillRect(0, 0, 1024, 172), (g.fillStyle = '#3f55d8');
+  g.beginPath(), g.rect(0, 0, 1024, 172), g.clip(), logo(g, 1024 - wide, 0, wide);
+  mesh(panel(w - 0.014, ((w - 0.014) * 172) / 1024, 0.0003).translate(0, h / 2, deep / 2 + 0.0002), stuff({ map: t, roughness: 0.35 }), all, false);
+  return all;
+}
+
 // ---------------------------------------------------------------- where it goes
 /** x: ahead, y: up, z: to the right of the middle of the cab; turn: towards the driver, lean: back. up: on a phone held upright, which sees less to the right. */
 const BEHIND = { at: [0.705, 1.03, 0.025], turn: 0.2, lean: 0.05 }; // stuck behind the taximeter, next to the magnet
+const OVER = { by: [0.075, 0.017, 0.075], turn: 0.25 }; // on the back of the taximeter, wherever that is, so that one sees it over that
 const PLACE = {
   tree: { at: [0.342, 1.3, 0.006], turn: 0.42, up: { at: [0.335, 1.3, -0.142], turn: 0.3 } },
   magnet: { at: [0.6665, 1.0075, -0.055], turn: 0.34, lean: 0.12 }, // on top of the taximeter
@@ -207,18 +229,21 @@ const PLACE = {
   nuts: TOUCH ? BEHIND : { at: [0.476, 0.868, 0.062], turn: 0.3, lean: -0.25, up: BEHIND }, // its tip between the slats of a vent, to the right of the driver's arm. On a phone the pedals are there
   potato: { at: [0.725, 0.903, 0.24], turn: 0.4, up: { at: [0.64, 0.904, -0.183], turn: 0.2 } }, // where the dog would be. fine.js makes room for it as well
   beside: { at: [0.725, 0.903, 0.45], turn: 0.55, up: { at: [0.76, 0.955, 0.03], turn: 0.25 } }, // and where it goes if there is a dog: on a phone it looks over the taximeter
+  scent: { at: [0.725, 0.903, 0.235], turn: 0.4, up: OVER }, // there as well
+  aside: { at: [0.735, 0.903, 0.45], turn: 0.55, up: OVER }, // with one of those two there
+  last: { ...OVER, up: { at: [0.725, 0.903, 0.235], turn: 0.4 } }, // and with both, as further right one would have to look for it. On a phone the potato is up there already
 };
 
 export class Trinkets {
   constructor(cabin, view) {
-    Object.assign(this, { cabin, view, made: {}, up: cabin.camera.aspect < 1, dog: bought.seen.has('dog') });
+    Object.assign(this, { cabin, view, made: {}, up: cabin.camera.aspect < 1, dog: bought.seen.has('dog'), spud: bought.seen.has('potato') });
     this.swing = { a: 0, va: 0, b: 0, vb: 0, w: 0, vw: 0 }; // the tree: forward, sideways, and round its string
     this.nod = { a: 0, va: 0, b: 0, vb: 0 }; // the head: up and down, and to the sides
     this.rock = { a: 0, va: 0, b: 0, vb: 0 }; // the potato, on its round foot: forward, and sideways
   }
   /** Makes one of them and hands it to the card. It is seen once `update` says so. */
   async make(id) {
-    const { cabin } = this, thing = id === 'dog' ? await inSteps(dog()) : { tree, magnet, nuts, potato }[id](cabin.mat), g = new THREE.Group();
+    const { cabin } = this, thing = id === 'dog' ? await inSteps(dog()) : { tree, magnet, nuts, potato, scent }[id](cabin.mat), g = new THREE.Group();
     g.add(thing);
     this.put(id, g);
     thing.visible = false;
@@ -229,18 +254,19 @@ export class Trinkets {
   }
   /** Where it is seen: that depends on how the picture is held. */
   put(id, g) {
-    const is = PLACE[id === 'potato' && this.dog ? 'beside' : id], place = (this.up && is.up) || is, { turn, lean = 0 } = place, [x, y, z] = place.at, { places, pad } = this.cabin, [mx, my, mz, size] = places.meter;
+    const is = PLACE[id === 'potato' && this.dog ? 'beside' : id === 'scent' ? ['scent', 'aside', 'last'][this.dog + this.spud] : id], place = (this.up && is.up) || is, { turn, lean = 0 } = place, [x, y, z] = place.at ?? place.by, { places, pad } = this.cabin, [mx, my, mz, size] = places.meter;
     // the taximeter is not in the same place in every car, and neither are the vents
     if (id === 'magnet') g.position.set(mx + 0.0065 * size, my + 0.0555 * size, mz);
     else if (id === 'nuts') g.position.set(...(place === BEHIND ? [mx + 0.045, my + 0.078 * size, mz + 0.08] : places.nuts ?? place.at));
-    else g.position.set(x, y + (id === 'dog' || id === 'potato' ? rise(x, z, pad) : 0), z);
+    else if (place.by) g.position.set(mx + x, my + y * size, mz + z);
+    else g.position.set(x, y + (id === 'dog' || id === 'potato' || id === 'scent' ? rise(x, z, pad) : 0), z);
     g.userData.turn = FACE - turn + (id === 'dog' ? -Math.PI / 2 : 0); // it looks where the others have their right side
     g.children[0].rotation.set(-lean, g.userData.turn, 0, 'YXZ');
   }
   update(dt, car, has) {
     const { tree, magnet, dog, nuts, potato } = this.made, d = Math.min(dt, 0.033), { swing: S, nod: N, cabin } = this, { accel, lateral } = car;
-    const up = cabin.camera.aspect < 1, pet = has.has('dog'), turned = up !== this.up || pet !== this.dog || this.pad !== cabin.pad;
-    (this.up = up), (this.dog = pet), (this.pad = cabin.pad);
+    const up = cabin.camera.aspect < 1, pet = has.has('dog'), spud = has.has('potato'), turned = up !== this.up || pet !== this.dog || spud !== this.spud || this.pad !== cabin.pad;
+    (this.up = up), (this.dog = pet), (this.spud = spud), (this.pad = cabin.pad);
     for (const [id, g] of Object.entries(this.made)) (g.children[0].visible = has.has(id)), turned && this.put(id, g);
     if (tree) {
       // lighter than the beads next to it: it swings faster, and turns on its string

@@ -36,6 +36,7 @@ export class Better {
   badge(id) {
     if (id === this.shows) return;
     this.shows = id;
+    this.g.cabin.wears?.(id);
     const make = makeOf(id);
     if (make !== this.make) this.g.cabin.make?.((this.make = make));
   }

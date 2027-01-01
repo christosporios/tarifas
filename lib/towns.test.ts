@@ -4,7 +4,7 @@ import { before, test } from 'node:test';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', CITY_ID: 'thessaloniki' }); // as its city server is started
-const { db } = await import('./db'), t = await import('../db/schema'), { settle, settled } = await import('./settings'), { history } = await import('./crowd'), { afar } = await import('./afar'), { elsewhere } = await import('./box');
+const { db } = await import('./db'), t = await import('../db/schema'), { settle, settled } = await import('./settings'), { history } = await import('./crowd'), { afar } = await import('./afar'), { crews, past, stood } = await import('./box');
 const { live } = await import('./live'), { minute, shifts } = await import('../server/past'), { cityOf } = await import('./city'), { lastBreak, spots, wentOut } = await import('./radio');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, THERE = 'thessaloniki';
 
@@ -27,7 +27,12 @@ test('the minutes of the second city stay out of the tables of the first', async
   assert.deepEqual([(await afar(1, THERE)).all.hours * 60, (await afar(1)).all.hours], [2, 0]);
   await minute({ free: 5, paid: 1, waiting: 0 }, [100], { cpu: 0.5, memory: 1, swap: 0, disk: 1, city: 700, busy: 0.4 }); // the last word of a minute counts
   assert.deepEqual((await (await db()).select().from(t.towns)).map((r) => [r.town, r.free, r.waiting, r.far, r.city, r.busy]).slice(-1), [[THERE, 5, 0, [1], 700, 0.4]].map((r) => [...r.slice(0, 5), r[5]]));
-  assert.deepEqual((await elsewhere()).map((o) => ({ ...o, busy: Math.round(o.busy! * 100) })), [{ town: THERE, busy: 40, queue: null, late: null, city: 700 }]);
+  await minute({ free: 5, paid: 1, waiting: 0 }, [100], { cpu: 0.5, lent: 0.1, memory: 1, swap: 0, disk: 1, city: 700, busy: 0.4, main: 0.3, worst: 0.9, step: 40, late: 600, stood: { at: 1, ms: 600, open: 9, clearing: 0 }, whole: { id: 'm', processors: 4, memory: 2, swap: 0, disk: 2 } });
+  const [first, there] = await crews(['athens', THERE]), hundred = (v: number | null) => v === null ? null : Math.round(v * 100);
+  assert.deepEqual([first.its, first.last.busy, there.town, there.its!.whole!.id, there.its!.memory], [null, null, THERE, 'm', 1]);
+  assert.deepEqual([there.last.cpu, there.last.busy, there.last.main, there.last.worst, there.last.queue].map(hundred).concat(there.last.city, there.last.late, there.last.step), [50, 40, 30, 90, null, 700, 600, 40]);
+  const [row] = await past(1, THERE);
+  assert.deepEqual([[row.cpu, row.main, row.worst].map(hundred), row.driving, row.memory, await past(1), (await stood(THERE)).map((m) => m.ms), await stood()], [[50, 30, 90], 6, 1, [], [600], []]);
   assert.deepEqual([(await (await db()).select().from(t.box)).length, (await (await db()).select().from(t.crowd)).length], [0, 0]);
 });
 

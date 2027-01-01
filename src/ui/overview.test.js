@@ -6,7 +6,7 @@ globalThis.matchMedia ??= () => ({ matches: false }); // what touch.js asks of a
 globalThis.location ??= { search: '?q=light' };
 globalThis.devicePixelRatio ??= 1;
 globalThis.document ??= { body: { classList: { add() {}, contains: () => false } }, createElement: () => ({ getContext: () => null, style: {} }), addEventListener() {} };
-const { Overview, aside, waiting } = await import('./overview.js'), { PaperMap } = await import('./hud.js');
+const { Overview, aside, waiting } = await import('./overview.js'), { PaperMap, lost } = await import('./hud.js');
 
 const W = 800, H = 600;
 /** A map of 800 by 600 pixels, one to a metre, with these cabs on it. */
@@ -107,4 +107,19 @@ test('a jam is picked where it stands, and a cab that is caught in it before it'
 test('a slow street is drawn on the side on which they drive', () => {
   assert.deepEqual(aside([[0, 0], [10, 0]], 2), [[0, 2], [10, 2]]); // to the east: the south is on the right
   assert.deepEqual(aside([[10, 0], [0, 0]], 2).map((p) => p.map((v) => v + 0)), [[10, -2], [0, -2]]);
+});
+
+test('a tap on the map that leads nowhere says why', async () => {
+  const { bought } = await import('../game/bought.js'), had = bought.has;
+  try {
+    bought.has = new Set();
+    assert.match(lost(null), /GPS.*στα γκαράζ/, 'on 30 Dec 2026 a driver without one tapped a garage and took the map for broken');
+    bought.has = new Set(['gps']);
+    assert.deepEqual([lost(null), lost({ free: true })], ['', '']); // it is on its way, and it is there
+    assert.match(lost({ free: false }), /ο πελάτης/);
+    bought.off = true;
+    assert.match(lost(null), /σβηστό/);
+  } finally {
+    bought.has = had, (bought.off = false);
+  }
 });

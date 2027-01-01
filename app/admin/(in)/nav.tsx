@@ -15,11 +15,11 @@ export type Glance = { towns: Town[]; players: number; paid: number; heed: numbe
 type Part = { key: string; name: string; pages: [to: string, name: string, admins?: true][] };
 /** The parts about the whole game, each with its pages. The first one opens with the part. admins: a reader does not have it. What a new page shows and does gets a tool in lib/mcp.ts in the same pull request, see README.md. */
 const PARTS: Part[] = [
-  { key: 'players', name: 'Παίκτες', pages: [['/admin/players', 'Ποιοι έρχονται'], ['/admin/players/first', 'Πρώτη φορά'], ['/admin/players/top', 'Οι πρώτοι'], ['/admin/players/mates', 'Φίλοι στο παιχνίδι'], ['/admin/players/friends', 'Φέρτε φίλους'], ['/admin/players/road', 'Τι κάνουν στον δρόμο'], ['/admin/players/economy', 'Οικονομία'], ['/admin/players/devices', 'Συσκευές και εικόνα'], ['/admin/players/barred', 'Αποκλεισμένοι']] },
+  { key: 'players', name: 'Παίκτες', pages: [['/admin/players', 'Ποιοι έρχονται'], ['/admin/players/first', 'Πρώτη φορά'], ['/admin/players/story', 'Ιστορία που συνεχίζει'], ['/admin/players/top', 'Οι πρώτοι'], ['/admin/players/mates', 'Φίλοι στο παιχνίδι'], ['/admin/players/friends', 'Φέρτε φίλους'], ['/admin/players/road', 'Τι κάνουν στον δρόμο'], ['/admin/players/economy', 'Οικονομία'], ['/admin/players/devices', 'Συσκευές και εικόνα'], ['/admin/players/barred', 'Αποκλεισμένοι']] },
   { key: 'money', name: 'Χρήματα', pages: [['/admin/money', 'Έσοδα και κέρδος'], ['/admin/money/sales', 'Όλες οι αγορές'], ['/admin/codes', 'Πάσα και κωδικοί'], ['/admin/money/prices', 'Τιμές']] },
   { key: 'talk', name: 'Κουβέντες', pages: [['/admin/stories', 'Ιστορίες'], ['/admin/questions', 'Ερωτήσεις']] },
   { key: 'wireless', name: 'Ασύρματος', pages: [['/admin/wireless', 'Κοινότητα'], ['/admin/wireless/said', 'Τι ειπώθηκε'], ['/admin/wireless/strikes', 'Προειδοποιήσεις'], ['/admin/wireless/held', 'Φυλαγμένα', true], ['/admin/wireless/settings', 'Ρυθμίσεις']] },
-  { key: 'content', name: 'Περιεχόμενο', pages: [['/admin/updates', 'Νέα του παιχνιδιού'], ['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']] },
+  { key: 'content', name: 'Περιεχόμενο', pages: [['/admin/updates', 'Νέα του παιχνιδιού'], ['/admin/packs', 'Πακέτα διαφημίσεων'], ['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']] },
   { key: 'system', name: 'Σύστημα', pages: [['/admin/system', 'Υγεία'], ['/admin/updates/apps', 'Εκδόσεις εφαρμογών'], ['/admin/claude', 'Claude και άλλα προγράμματα'], ['/admin/people', 'Πρόσβαση', true]] },
 ];
 const ICONS: Record<string, string> = {

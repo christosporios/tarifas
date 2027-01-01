@@ -1,6 +1,8 @@
 // The pages over the street: the menu, and a pass that is bought in the middle of a shift, the same as on the first page. Meanwhile the cab stands and the passenger waits, and afterwards the ride goes on with somebody who hears what one says.
 import { CITY } from '#here';
 import { career } from '../ui/career.js';
+import { PRICE } from './deed.js';
+import { own } from './own.js';
 import { codePage } from '../ui/code.js';
 import { gives } from '../ui/move.js';
 import { mates } from '../ui/mates.js';
@@ -114,8 +116,8 @@ export class Shop {
       const { rank, next, good, level } = fares, has = bought.lasting, { from: here } = level;
       return {
         secs: secs(), rides: fares.done, rating: fares.stars.length ? fares.rating : 0, rank: { el: fares.titled, next, share: next && ((good - here) / (next.fares + good - here)).toFixed(3) },
-        guests: { met, left: NAMES.filter((id) => !met.includes(id) && !AWAY.includes(id) && !GUESTS[id].quiet).map((id) => ({ id, at: !GUESTS[id].goes[CITY.id]?.length && `Στην ${SIGNS[Object.keys(GUESTS[id].goes)[0]].is}` })) },
-        did: deeds.list, odd: [deeds.odd, ODD.length], cab: { has: has.map(called), left: STAYS.filter((id) => !has.includes(id)).length }, streets: streets.ready && streets.n > 0 && { n: streets.n, of: streets.of, city: SIGNS[CITY.id].is },
+        guests: { met, left: NAMES.filter((id) => !met.includes(id) && !AWAY.includes(id) && !GUESTS[id].quiet && !GUESTS[id].sponsor).map((id) => ({ id, at: !GUESTS[id].goes[CITY.id]?.length && `Στην ${SIGNS[Object.keys(GUESTS[id].goes)[0]].is}` })) },
+        did: deeds.list, odd: [deeds.odd, ODD.length], cab: { has: has.map(called), left: STAYS.filter((id) => !has.includes(id)).length }, own: own.deed ? { plate: own.deed.plate } : { money: Math.floor(fares.money), price: PRICE }, streets: streets.ready && streets.n > 0 && { n: streets.n, of: streets.of, city: SIGNS[CITY.id].is },
       };
     };
     const e = career(this.sheets, from, { look, names: (id) => GUESTS[id].person.name, onMail: () => hud.onUse?.('career mail'), ask: async () => {
@@ -123,6 +125,7 @@ export class Shop {
       if (is?.did) deeds.join(is.did);
       return is;
     } });
+    if (!own.looked) void own.look();
     hud.onUse?.('menu career');
     e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
     this.quiet(e);
@@ -137,11 +140,18 @@ export class Shop {
   /** Their friends, out of the menu, and the taxis that they could ask. */
   mates(from) {
     const { hud, licence, mates: is, others, car } = this.g, muted = licence.extra?.muted;
-    const e = mates(this.sheets, from, { get city() { return here(); }, own: licence.number, around: () => is.around(others.near, car, (n) => n !== licence.number && !muted?.has(n)), room: () => licence.extra?.company, onUse: (what) => hud.onUse?.(what) });
+    const e = mates(this.sheets, from, { get city() { return here(); }, own: licence.number, around: () => is.around(others.near, car, (n) => n !== licence.number && !muted?.has(n)), room: () => licence.extra?.company, onAir: () => this.air(), onUse: (what) => hud.onUse?.(what) });
     hud.onUse?.('menu mates');
     is.read();
     e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
     this.quiet(e);
+  }
+  /** The wireless on, from the page of their friends. Whoever has not agreed to its rules reads them first, and for that the menu goes. */
+  air() {
+    const { extra } = this.g.licence;
+    if (extra?.agreed) return extra.turn(true);
+    this.then = () => extra?.explain();
+    this.sheets.back(true);
   }
   /** On to another device, out of the menu. */
   move(from) {

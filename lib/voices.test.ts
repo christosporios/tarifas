@@ -6,6 +6,6 @@ const { LIVE, VOICE } = await import('./talk/voices'), { Turn } = await import('
 
 test('whoever says only what was recorded has no voice that the server could use, and all others have one', () => {
   const recorded = Object.entries(GUESTS).flatMap(([id, g]) => ('recorded' in g ? [id] : []));
-  assert.deepEqual([recorded, Object.keys(VOICE).filter((who) => !LIVE.includes(who))], [['dionysis'], ['dionysis']]);
+  assert.deepEqual([recorded, Object.keys(VOICE).filter((who) => !LIVE.includes(who))], [['dionysis', 'kyrios'], ['kyrios', 'dionysis']]);
   assert.deepEqual(['dionysis', 'dimotis', 'anna'].map((who) => Turn.shape.who.safeParse(who).success), [false, true, true]);
 });

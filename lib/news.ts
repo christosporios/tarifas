@@ -7,7 +7,7 @@ import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { prompts, type News } from '../db/schema';
 import { CITIES } from '../src/cities/all.js';
-import { FIRST } from '../src/cities/signs.js';
+import { stands } from './cities';
 import { maps } from './city';
 import { db, rows } from './db';
 import { count } from './guard';
@@ -108,7 +108,7 @@ async function write(list: Headline[], { before, gone }: { before: string[]; gon
   const r = await claude.beta.messages.stream({
     model: MODEL, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', max_tokens: 12_000,
     output_config: { effort: 'medium', format: zodOutputFormat(Written) },
-    system: rules(maps().filter((id) => id === FIRST || open.includes(id)).map((id) => CITIES[id].air.city)),
+    system: rules(maps().filter((id) => stands(id, open)).map((id) => CITIES[id].air.city)),
     messages: [{ role: 'user', content: `<headlines>\n${list.map((h, i) => `${i + 1}. [${h.outlet}] ${h.title}`).join('\n')}\n</headlines>\n\nWrite up to ${LINES} lines, the biggest event first.${before.length ? `\n\nThese were written a few hours ago. An event that is still among the biggest may come again, with a new line about something else in it:\n${quote(before)}` : ''}${gone.length ? `\n\nWhoever runs the game has taken these out. Leave their stories alone:\n${quote(gone)}` : ''}` }],
   }).finalMessage();
   const u = r.usage;

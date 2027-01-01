@@ -16,6 +16,7 @@ const WAITS = 4, SOON = 1.2; // seconds that one stands there with a passenger b
 const NEAR = 45, FAST = 14, TIMES = 3; // metres and m/s of a cab that is told that it can go in there, and how often a driver is told who has never been inside
 const BUSY = /boarding|paying|leaving/;
 export const STOP = 'Για το γκαράζ σταματήστε εδώ μπροστά';
+export const UNCLEAR = 'Να μπείτε στο γκαράζ; Πείτε «ναι» ή «όχι»';
 export const LATER = 'Στο γκαράζ μπαίνετε χωρίς πελάτη', WAY = 'Σταματήστε μπροστά σε γκαράζ, χωρίς πελάτη. Στον χάρτη είναι τα κίτρινα κλειδιά.';
 
 export class Garages {
@@ -72,12 +73,17 @@ export class Garages {
     if (fares.hail?.some((p) => Math.hypot(p.x - car.x, p.z - car.z) < HAIL) && this.stands < LETS) return; // they have slowed down for a passenger
     if (this.told || this.slow < SURE || hud.full || fares.answers.now || (!beside(here.s, car.x, car.z) && this.stands < (here.v > -here.s.kerb - PULLED ? LONG : Infinity) && fares.stuck())) return;
     (this.told = true), (this.heard = HEARD);
-    this.asked = fares.answers.ask({ to: 'garage', says: ['Μπαίνω στο γκαράζ', 'Όχι τώρα'], own: true, big: true, window: true, secs: Infinity, hears: means(), give: (i) => ((this.asked = null), i || this.goes()) });
+    this.asked = fares.answers.ask({ to: 'garage', says: ['Μπαίνω στο γκαράζ', 'Όχι τώρα'], own: true, big: true, window: true, secs: Infinity, hears: means(), again: () => this.again(), give: (i) => ((this.asked = null), i || this.goes()) });
   }
   /** The question stays while they are there, but is not listened to for all that time. */
   hears(dt) {
-    if (!this.asked.window || (this.heard -= dt) > 0) return;
+    if (!this.asked.window || this.g.fares.talk?.busy || (this.heard -= dt) > 0) return; // nobody is cut off in the middle of a word
     (this.asked.window = false), this.g.fares.answers.show();
+  }
+  /** They have said something else than yes or no. Until 31 Dec 2026 nobody had thought of that here: the game broke at it, and the driver heard nothing. */
+  again() {
+    this.heard = HEARD;
+    this.g.hud.toast(UNCLEAR, 5);
   }
   drop() {
     if (this.asked) this.g.fares.answers.drop(this.asked), (this.asked = null);

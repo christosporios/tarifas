@@ -54,6 +54,8 @@ export default {
   spawns: SPAWNS,
   /** Streets that run over or under others, and how many streets the map has that they belong to (tools/levels.mjs). Streets that a guard rail takes room from (tools/dividers.mjs). */
   lifts: LIFTS, streets: STREETS, narrow: NARROW, dark: DARK,
+  /** Three lanes each way on Βασιλίσσης Σοφίας, the outer one for the buses: with two there was a single one for all the cars, and they queued as far as Γενναδίου. */
+  abreast: 3,
   /** Is there no kerb at a place, because it is all asphalt? */
   level: onQuay,
   /** Which way each lane leads before a junction, and lights with a direction: src/game/turns.js. */

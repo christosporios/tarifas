@@ -36,3 +36,7 @@ test('each rank of the game has one', async () => {
   const { STANDS } = await import('../src/game/stands.js');
   for (const s of STANDS) assert.notEqual(named('athens', s.key), s.key);
 });
+test('the panel knows the ranks of every city: without them its page does not open', async () => {
+  const { built } = await import('./city');
+  for (const id of built()) assert.ok(Array.isArray((await ranks(id, 7)).places), id);
+});

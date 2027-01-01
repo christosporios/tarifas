@@ -14,7 +14,7 @@ import { Play } from './play';
 import { around } from './to';
 import { Way } from './way';
 
-const CAME: Record<Outcome, string> = { sent: 'Πήρε ευχαριστώ', soon: 'Σαν ταρίφας, αλλά είχε πάρει ευχαριστώ πριν από λίγο', most: `Σαν ταρίφας, αλλά είχε πάρει ήδη ${DAILY} σήμερα`, told: 'Είπε πρώτος τι γίνεται στον δρόμο, και πήρε ένα αστέρι' };
+const CAME: Record<Outcome, string> = { sent: 'Πήρε ευχαριστώ', soon: 'Σαν ταρίφας, αλλά είχε πάρει ευχαριστώ πριν από λίγο', most: `Σαν ταρίφας, αλλά είχε πάρει ήδη ${DAILY} σήμερα`, bare: 'Σαν ταρίφας, αλλά δεν είπε κάτι συγκεκριμένο', told: 'Είπε πρώτος τι γίνεται στον δρόμο, και πήρε ένα αστέρι' };
 export const when = (t: number) => at(t, { day: 'numeric', month: 'short', ...CLOCK });
 
 /** What Jev made of a line, and a button for when it was wrong. all: these are the lines to go through, so the button is there without a mouse on it. */
@@ -22,7 +22,7 @@ function Role({ t, all }: { t: Talk; all?: boolean }) {
   return (
     <span className={all ? 'role all' : 'role'}>
       {t.thanks && (t.thanks === 'sent' || t.thanks === 'told' ? <b>★ {CAME[t.thanks]}</b> : <span title={CAME[t.thanks]} aria-label={CAME[t.thanks]}>★</span>)}{t.amiss && <span>Σημειωμένο λάθος</span>}
-      <Only><form action={correct}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="to" value={t.amiss ? 'off' : 'on'} /><button>{t.amiss ? 'Τελικά σωστό' : t.thanks ? 'Λάθος' : 'Λάθος, μιλάει σαν ταρίφας'}</button></form></Only>
+      <Only><form action={correct}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="to" value={t.amiss ? 'off' : 'on'} /><button>{t.amiss ? 'Τελικά σωστό' : t.thanks && t.thanks !== 'bare' ? 'Λάθος' : 'Λάθος, μιλάει σαν ταρίφας'}</button></form></Only>
     </span>
   );
 }

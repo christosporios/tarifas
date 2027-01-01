@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { CITIES } from './all.js';
-import { FIRST, SIGNS, doorOf, isCity, mapOf, onwards, passed, twins, way, where } from './signs.js';
+import { FIRST, SIGNS, doorOf, into, isCity, mapOf, onwards, passed, real, the, twins, way, where } from './signs.js';
+import { AWAY } from '../street/onward.js';
 
 const ids = Object.keys(SIGNS);
 test('every city has its sign, its page and a road to every other', () => {
@@ -17,6 +18,12 @@ test('every city has its sign, its page and a road to every other', () => {
   const short = ids.map((id) => SIGNS[id].short);
   assert.ok(new Set(short).size === ids.length && short.every((s) => /^[a-z]{3}\d?$/.test(s) && !existsSync(new URL(`../../app/${s}`, import.meta.url))));
   assert.ok(isCity('athens') && !isCity('constructor') && !isCity('') && !isCity('lamia'));
+});
+test('a city is a woman in Greek, unless it is Volos', () => {
+  assert.deepEqual([where, real, into, the].map((f) => f('athens')), ['στην Αθήνα', 'στην αληθινή Αθήνα', 'Αθήνα', 'Η Αθήνα']);
+  assert.deepEqual([where, real, into, the].map((f) => f('volos')), ['στον Βόλο', 'στον αληθινό Βόλο', 'Βόλο', 'Ο Βόλος']);
+  assert.deepEqual(['thessaloniki', 'patra', 'larissa'].map(where), ['στη Θεσσαλονίκη', 'στην Πάτρα', 'στη Λάρισα']);
+  for (const id of ids) assert.equal(/ς$/.test(SIGNS[id].is), !!SIGNS[id].him, id);
 });
 test('the second Athens is Athens in everything but its server', () => {
   assert.deepEqual([mapOf('athens2'), mapOf('athens'), mapOf('patra')], ['athens', 'athens', 'patra']);
@@ -43,4 +50,11 @@ test('a page shows the way to every other city that it may show, and never to it
   assert.deepEqual(onwards('athens', 'athens thessaloniki'), [{ id: 'thessaloniki', km: 502 }]);
   assert.deepEqual(onwards('thessaloniki', 'athens thessaloniki lamia'), [{ id: 'athens', km: 502 }]);
   for (const nothing of [undefined, '', 'athens']) assert.deepEqual(onwards('athens', nothing), []);
+  // on 31 December 2026 Volos opened as the fifth, when only three had room: first it had no sign, and then Larissa had none
+  const all = Object.keys(SIGNS), five = all.filter((id) => mapOf(id) === id);
+  for (const here of five) {
+    const to = onwards(here, all.join(' ')).map(({ id }) => id);
+    assert.deepEqual(to, five.filter((id) => id !== here), here);
+    assert.ok(to.length <= AWAY, `${to.length} signs, and the printed sheet has room for ${AWAY}`);
+  }
 });

@@ -7,6 +7,7 @@ import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { LEAN } from '../level.js';
 import { spent } from '../world/photo.js';
 import { lighterBatch } from '../world/lean.js';
+import { AWAY } from './onward.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { U } from '../world/materials.js';
 
@@ -15,7 +16,7 @@ const UP = V(0, 1, 0);
 
 // ---------------------------------------------------------------- printed matter
 const SIZE = 1024;
-const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], walkout: [2, 778, 528, 116], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192], away0: [2, 902, 336, 112], away1: [344, 902, 336, 112], away2: [686, 902, 336, 112] };
+const SPOTS = { white: [2, 2, 12, 12], paper: [0, 32, 256, 330], banner1: [272, 32, 736, 150], banner2: [272, 190, 736, 150], placard1: [272, 350, 180, 220], placard2: [460, 350, 180, 220], placard3: [648, 350, 180, 220], ticket: [836, 350, 180, 220], tavli: [0, 372, 256, 256], note: [272, 580, 240, 120], screen: [520, 580, 240, 135], koulouri: [0, 640, 256, 60], chestnut: [0, 706, 256, 60], scrap: [272, 710, 256, 60], walkout: [2, 778, 528, 116], menu: [540, 724, 110, 150], knob: [660, 724, 150, 150], police: [820, 580, 192, 192], ...Object.fromEntries(Array.from({ length: AWAY }, (_, k) => [`away${k}`, [2 + 256 * k, 902, 252, 84]])) };
 const box = (name) => SPOTS[name].map((v) => v / SIZE);
 
 /** away: the other cities whose road signs hang where a shift begins, see onward.js. strike: what the banner of the metro's says, in two lines (walkout.js). */
@@ -136,7 +137,9 @@ export function printSheet(away = [], strike = ['', '']) {
 }
 
 /** The way to another city, white, blue and yellow like the big signs over the wide streets. The link that lies over it on the first page is drawn alike: .signs in ui/style.css. */
-function paintAway(g, w, h, sign, latin, km) {
+function paintAway(g, wide, high, sign, latin, km) {
+  const w = 336, h = 112; // in parts of these, as in ui/style.css
+  g.scale(wide / w, high / h);
   const F = 'Commissioner, Arial, sans-serif', put = (s, x, y, size, colour, wide, align = 'left', weight = 800) => {
     g.font = `${weight} ${size}px ${F}`, g.fillStyle = colour, g.textAlign = align;
     g.fillText(s, x, y, wide);

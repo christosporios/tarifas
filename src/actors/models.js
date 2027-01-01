@@ -5,7 +5,8 @@ import { PEEL } from '../world/grain.js';
 import { U } from '../world/materials.js';
 import { AMBER } from './coat.js';
 import { KIND, MAKES_GLSL, PLAIN, SHIFT, file, painter } from './makes.js';
-import { ABOVE, PLATE_GLSL, UNMOUNT } from './plates.js';
+import { ABOVE, LAMPS, PLATE_GLSL, UNMOUNT } from './plates.js';
+import { ROOF_GLSL } from './roofsign.js';
 import { share } from './share.js';
 import { FINER, RUBBER, TURNS, WHEEL, WHEEL_GLSL } from './sway.js';
 import { file as address, load, whole } from '../files.js';
@@ -178,7 +179,7 @@ export function coat(mats, sign, SIGNS, more) {
         ${TURNS.wheels}
         if (abs(surf.z - ${KIND.sign}.) < .5) {
           vec3 foot = vec3(-.1, lines.x - .065, 0.);
-          if (iState.w > 4000.) transformed = (transformed - foot) * vec3(1.2, 1., 2.7) + foot;
+          if (iState.w > ${LAMPS}) transformed = (transformed - foot) * vec3(1.2, 1., 2.7) + foot;
           else if (iState.w > 31.5) transformed = (transformed - foot) * vec3(1.3, 2., 1.7) + foot;
           transformed = mix(vec3(-.1, .9, 0.), transformed, step(.5, mod(iState.w, 2.)));
         }
@@ -206,7 +207,7 @@ export function coat(mats, sign, SIGNS, more) {
         ${WHEEL_GLSL}
         ${SEATS_GLSL}
         ${PLATE_GLSL}
-        ${MAKES_GLSL(SIGNS.rows, SIGNS.width)}`)
+        ${ROOF_GLSL} ${MAKES_GLSL(SIGNS.rows, SIGNS.width)}`)
       .replace('#include <color_fragment>', `
         vec3 p = vLoc, n = normalize(vNor);
         float says = floor(vState.w + .5), licence = floor(says / 32.);
@@ -250,8 +251,7 @@ export function coat(mats, sign, SIGNS, more) {
           base = metal; fCoat = 0.;
         } else if (kind == ${KIND.sign}) {
           vec2 u = vec2((n.x > 0. ? -p.z : p.z) / .36 + .5, (p.y - vLin.x) / .125 + .5);
-          vec2 cell = vec2(mod(licence, 11.), ${f(SIGNS.rows - 1)} - floor(licence / 11.));
-          float t = abs(n.x) > .5 && licence < ${ABOVE} ? texture2D(tSign, (cell + clamp(u, .02, .98)) / SIGNS).r : 1.;
+          float t = abs(n.x) > .5 && licence < ${ABOVE} ? roofSign(tSign, SIGNS.y, licence, u) : 1.;
           if (licence > .5) t = smoothstep(.3, .7, t);
           float taken = mod(floor(says / 16.), 2.);
           base = (licence > .5 ? mix(vec3(.9, .9, .86), vec3(.34, .34, .32), taken) : vec3(.95, .68, .04)) * t;

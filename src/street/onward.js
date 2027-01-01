@@ -5,16 +5,19 @@
 import * as THREE from 'three';
 import { angle } from '../angle.js';
 
+export const AWAY = 4; // so many boards have room on the printed sheet (kit.js)
 export const BOARD = { w: 3.9, h: 1.3, gap: 0.12 }; // metres, before it is made larger
 const AHEAD = 12.4, POST = 0.13, BEHIND = 0.6, KERB = 2.4, LEAVE = 0.1, ARM = 0.12, LONG = 15; // metres: from the eye, half as thick, how far behind the kerb it stands at least, where the kerb is if nobody knows, from the post to the board, how thick an arm is, how long the post is where nobody knows the ground
 /** Where the middle of it is seen, between the name of the game and the mirror: to the right and up, for each metre ahead, and how many times its size it is.
     Upright screens show less of the street, so it is one of the large ones there. */
 const WIDE = { right: 0.161, up: 0.4, s: 0.97 }, TALL = { right: 0.08, up: 0.366, s: 1.46 }, CLEAR = 8; // pixels, from the name of the game
+/** More than three are a little smaller, so that all of them together are hardly higher than three. */
+const FULL = 3, SMALLER = 0.85;
 
 const _v = new THREE.Vector3();
 /** Where all of it hangs for so many cities, in metres, as `camera` sees it from a cab at `car`. room: how many pixels the poster takes on the left. kerb(x, z): how far to the right of there the pavement begins. */
 function hang(cities, room, car, camera, kerb) {
-  const { right, up, s } = innerWidth < innerHeight ? TALL : WIDE, w = BOARD.w * s, sharp = innerHeight / 2 / Math.tan((camera.fov * Math.PI) / 360), c = Math.cos(car.h), n = Math.sin(car.h), at = (a, r) => [car.x + c * a - n * r, car.z + n * a + c * r];
+  const { right, up, s: one } = innerWidth < innerHeight ? TALL : WIDE, s = one * (cities > FULL ? SMALLER : 1), w = BOARD.w * s, sharp = innerHeight / 2 / Math.tan((camera.fov * Math.PI) / 360), c = Math.cos(car.h), n = Math.sin(car.h), at = (a, r) => [car.x + c * a - n * r, car.z + n * a + c * r];
   camera.updateMatrixWorld();
   const eye = camera.position, free = (room + CLEAR - innerWidth / 2) / sharp + w / 2 / AHEAD, ray = _v.set(Math.max(right, free), up, -1).applyQuaternion(camera.quaternion), far = AHEAD / (ray.x * c + ray.z * n), [mx, my, mz] = [eye.x + ray.x * far, eye.y + ray.y * far, eye.z + ray.z * far];
   const ahead = (mx - car.x) * c + (mz - car.z) * n, middle = (mz - car.z) * c - (mx - car.x) * n;

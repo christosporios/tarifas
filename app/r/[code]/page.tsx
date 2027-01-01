@@ -5,7 +5,7 @@ import { behind } from '@/lib/friends';
 import { Paper, bare, colours, euro, starry } from '@/lib/paper';
 import { slip } from '@/lib/share';
 import { shared } from '@/app/shared';
-import { SIGNS } from '@/src/cities/signs.js';
+import { SIGNS, real } from '@/src/cities/signs.js';
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!s) return { robots: { index: false } };
   const said = s.title ? `«${s.title}»` : s.remark;
   return {
-    ...shared(`Απόδειξη ταξί: ${s.to ? `${bare(s.to)}, ` : ''}${euro(s.total)}, ${starry(s.stars)}`, `${said}${/[.;!]$/.test(said) ? '' : '.'} Οδηγείτε κι εσείς ταξί στην αληθινή ${SIGNS[s.city].is}, χωρίς GPS.`, `/r/${code}`,
+    ...shared(`Απόδειξη ταξί: ${s.to ? `${bare(s.to)}, ` : ''}${euro(s.total)}, ${starry(s.stars)}`, `${said}${/[.;!]$/.test(said) ? '' : '.'} Οδηγείτε κι εσείς ταξί ${real(s.city)}, χωρίς GPS.`, `/r/${code}`,
       { url: `/r/${code}/picture`, width: 1200, height: 630, alt: 'Απόδειξη από κούρσα στο Ταρίφας' }),
     robots: { index: false },
   };
@@ -31,13 +31,13 @@ const note = (code: string, stars: number) => `try{var k='tarifas-sent',s=sessio
 export default async function Page({ params }: Props) {
   const { code } = await params, s = await slip(code).catch(() => null);
   if (!s) redirect('/');
-  const friend = await behind(code).catch(() => null), { is, path } = SIGNS[s.city], { cab, ink, red } = colours(s);
+  const friend = await behind(code).catch(() => null), { path } = SIGNS[s.city], { cab, ink, red } = colours(s);
   return (
     <main>
       <style>{`:root { --cab: ${cab}; --ink: ${ink}; --red: ${red}; }`}</style>
       <header>
         <h1>ΤΑΡΙΦΑΣ</h1>
-        <p>Παιχνίδι στον browser: οδηγείτε ταξί στην αληθινή {is}, χωρίς GPS. Αυτή την κούρσα την έκανε κάποιος παίκτης.</p>
+        <p>Παιχνίδι στον browser: οδηγείτε ταξί {real(s.city)}, χωρίς GPS. Αυτή την κούρσα την έκανε κάποιος παίκτης.</p>
       </header>
       <div className="paper"><Paper s={s} size={19} /></div>
       {s.title || s.remark ? (

@@ -5,7 +5,7 @@ import { eq, sql } from 'drizzle-orm';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { answers, passes, players, rides, sessions, usage } = await import('../db/schema'), { COPIES, EMAILS, MAKING, PLAN, RATE, SERVER, answer, kept, machine, money, spent, subscribed, total, voiced } = await import('./money'), { everyCode } = await import('./codes'), { revoke } = await import('./pay');
+const { db } = await import('./db'), { answers, passes, players, rides, sessions, usage } = await import('../db/schema'), { COPIES, EMAILS, MAKING, PLAN, RATE, SERVER, answer, kept, machine, money, purposes, spent, subscribed, total, voiced } = await import('./money'), { everyCode } = await import('./codes'), { revoke } = await import('./pay');
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.005, `${a} is not ${b}`);
 
 before(async () => {
@@ -33,6 +33,20 @@ test('dollars from what was used', () => {
   near(spent({ 'said:letters': 14 * 3600 * 10 }).voice, 5.2); // ten hours of listening, twice
   near(spent({ 'used:air-ms': 10 * 3600e3 }).voice, 2.5); // and of the wireless, once
   assert.deepEqual(spent({ 'used:for:line': 1e9, 'used:asked:line': 1e9, 'used:letters:fixed': 1e9 }), { claude: 0, voice: 0 }); // what it was for is no money on top
+});
+test('purpose costs convert Claude micro-dollars and keep replayed letters free', async () => {
+  const d = await db();
+  await d.insert(usage).values([
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:for:line', n: 1_000_000 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:asked:line', n: 3 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:letters:answer', n: 10 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date` as never, key: 'used:letters:again', n: 900 },
+    { day: sql`(now() at time zone 'Europe/Athens')::date - 2` as never, key: 'used:for:old', n: 1_000_000 },
+  ]);
+  const result = await purposes(1), p = result.claude.find((r) => r.what === 'line')!, answer = result.voice.find((r) => r.what === 'answer')!, again = result.voice.find((r) => r.what === 'again')!, { rows: [{ since }] } = await d.execute(sql`select to_char((now() at time zone 'Europe/Athens')::date - 2, 'YYYY-MM-DD') as since`) as unknown as { rows: { since: string }[] };
+  near(p.cost_euros, 1 / RATE);
+  assert.deepEqual([result.since, result.claude.some((r) => r.what === 'old'), p.asked, answer.letters, again.letters], [since, false, 3, 10, 900]);
+  await d.execute(sql`delete from usage where key like 'used:%'`);
 });
 test('the plan at ElevenLabs is the least that a day of voice costs, and is not added to what was used', () => {
   near(voiced(PLAN.since, 0) * 365, (PLAN.month * 12) / RATE);

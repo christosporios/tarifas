@@ -1,7 +1,7 @@
 // Ανδρέα Συγγρού with Στρατηγού Κοντούλη. Measured on Mapillary 1356769822769073, 839750539007293, 2490535228009226, 1136854088516288, 1243016197857777, 1399602878177308, 1155069870092515 and 1532686781210760 (November 2025),
 // and on 1191552871661273, 310087867896578, 114774601197724, 653010832816301 (February 2022) and 653030975766839 (March 2022) for what trees and cars hid later.
 // The map has a block of flats where the filling station is: its shop is one storey high, and the brick wall behind it shows. The hotel stands on pillars, with a low glass room in its notch.
-import { BIG, CAFE, DOOR, MARKET, OFFICE, SHOP, WINDOW, ground, says } from './draw.js';
+import { BIG, CAFE, CREAM, DOOR, GAS, MARKET, OFFICE, SHOP, TEAL, WINDOW, gasBand, gasMark, ground, says } from './draw.js';
 
 const AT = [-645, 1144];
 const dice = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -85,11 +85,6 @@ const lab = {
 };
 
 const PALE = 0xd2cfc6;
-const pecten = (g, x, y, r) => {
-  (g.fillStyle = '#d5281f'), g.beginPath(), g.moveTo(x - r * 0.45, y + r), g.lineTo(x - r * 0.55, y + r * 0.6), g.arc(x, y, r, Math.PI * 0.86, Math.PI * 0.14), g.lineTo(x + r * 0.55, y + r * 0.6), g.lineTo(x + r * 0.45, y + r), g.fill();
-  (g.fillStyle = '#f7c81e'), g.beginPath(), g.moveTo(x - r * 0.36, y + r * 0.86), g.lineTo(x - r * 0.42, y + r * 0.52), g.arc(x, y, r * 0.84, Math.PI * 0.86, Math.PI * 0.14), g.lineTo(x + r * 0.42, y + r * 0.52), g.lineTo(x + r * 0.36, y + r * 0.86), g.fill();
-  (g.strokeStyle = '#d5281f'), (g.lineWidth = r * 0.07), g.beginPath(); for (const a of [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6]) g.moveTo(x + a * r * 0.4, y + r * 0.7), g.lineTo(x + a * r * 1.15, y - r * (0.8 - Math.abs(a) * 0.5)); g.stroke();
-};
 const pumps = [6.6, 8.4, 10.2];
 const station = {
   name: 'syggrou-kontouli station', at: AT, seed: 13718, levels: 1, gf: 4.9, fh: 3, back: 0, first: 1, paint: PALE, slab: [0.2, PALE],
@@ -103,7 +98,7 @@ const station = {
   panes: [['E', 1.6, 8, 0.1, 3.5, 0.05, BIG, MARKET, 4], ['E', 8.3, 11.2, 0.1, 3.5, 0.05, BIG, MARKET, 2], ['C', 3, 3.8, 0, 2.2, 0.05, DOOR]],
   boxes: [
     ['C', 0, 8.84, -0.8, 0.6, 0, 0.04, 0x5d6b78], ['C', 4.8, 5.4, -0.8, 4.4, 0, 0.35, 0xdfe1e0], ['C', 7.9, 8.5, -0.8, 4.4, 0, 0.35, 0xdfe1e0], ['C', 5.4, 7.9, 3.4, 4.4, 0, 0.35, 0xdfe1e0],
-    ['E', 0, 12.5, 3.75, 3.95, 0, 0.2, 0xb8322a], ['E', 12.5, 21.1, 3.35, 4.85, 0, 0.18, 0xc9c5ba], ['E', 12.4, 12.95, -0.8, 3.35, 0, 0.18, 0xc9c5ba], ['E', 16.1, 17.9, -0.8, 3.35, 0, 0.18, 0xa9a59b],
+    ['E', 0, 12.5, 3.75, 3.95, 0, 0.2, GAS.paint], ['E', 12.5, 21.1, 3.35, 4.85, 0, 0.18, 0xc9c5ba], ['E', 12.4, 12.95, -0.8, 3.35, 0, 0.18, 0xc9c5ba], ['E', 16.1, 17.9, -0.8, 3.35, 0, 0.18, 0xa9a59b],
     ['E', 4, 13.5, 4.75, 5.95, 2, 11.5, 0xd8d8d4], ['E', 5, 5.45, -0.6, 4.75, 6.8, 7.2, 0xd8d8d4], ['E', 11.6, 12.05, -0.6, 4.75, 6.8, 7.2, 0xd8d8d4], ['E', 5, 12.1, -0.5, 0.16, 6.3, 7.7, 0x8a8a86],
     ...pumps.flatMap((u) => [['E', u, u + 0.95, 0.16, 1.85, 6.75, 7.25, 0xdedfdc], ['E', u - 0.14, u, 0.16, 2.6, 6.8, 7.2, 0x8f9296], ['E', u + 0.95, u + 1.09, 0.16, 2.6, 6.8, 7.2, 0x8f9296], ['E', u - 0.14, u + 1.09, 2.6, 2.75, 6.8, 7.2, 0xb9bbba]]),
     ['E', 3.8, 4.2, 3.1, 8.9, 14.6, 17, 0xe4e4e1], ['E', 3.85, 4.15, -0.6, 3.1, 14.95, 15.3, 0xb5b5b1],
@@ -115,14 +110,14 @@ const station = {
     ['E', 11.35, 12.3, 1, 3.2, 0.06, 'poster', 0.1], ['E', 13, 16.05, 0, 3.32, 0.07, 'bay'], ['E', 17.95, 21, 0, 3.32, 0.07, 'bay'], ['C', 5.42, 7.88, 0, 3.38, 0.06, 'wash'], ['E', 16, 18, 3.7, 4.5, 0.24, 'plinto', 0.3], ['E', 16.75, 17.45, 0.05, 1.3, 0.24, 'slate'],
   ],
   pictures: {
-    band: [380, 46, (g, w, h) => { ground(g, w, h, '#e6e6e2'), (g.fillStyle = '#f2b91a'), g.fillRect(0, h * 0.2, w, h * 0.5), (g.fillStyle = '#d23a1f'), g.fillRect(0, h * 0.68, w, h * 0.2); }],
+    band: [760, 92, gasBand(GAS.says)],
     totem: [232, 570, (g, w, h) => {
-      ground(g, w, h, '#e9e9e6'), pecten(g, w / 2, h * 0.14, w * 0.27), (g.fillStyle = '#c9322a'), g.fillRect(0, h * 0.29, w, h * 0.03);
+      ground(g, w, h, '#e9e9e6'), gasMark(g, w, h * 0.32);
       ['1.889', '1.528', '1.698'].forEach((p, k) => { const y = h * (0.42 + 0.19 * k); (g.fillStyle = '#c9ccca'), g.fillRect(8, y + 48, w - 16, 3), (g.fillStyle = '#8b3a35'), g.fillRect(14, y - 14, 70, 7), g.fillRect(14, y + 2, 52, 7), (g.fillStyle = '#2a0d0c'), g.fillRect(w * 0.42, y - 30, w * 0.54, 60), says(g, p, w * 0.69, y + 2, w * 0.5, 'plain', 50, '#ff4a38'); });
     }],
-    pump: [90, 164, (g, w, h) => { ground(g, w, h, '#e4e4e0'), (g.fillStyle = '#2a3034'), g.fillRect(14, 14, w - 28, 30), (g.fillStyle = '#9db3a2'), g.fillRect(20, 19, w - 40, 11), (g.fillStyle = '#f0b51a'), g.fillRect(0, h * 0.52, w * 0.6, h * 0.42), (g.fillStyle = '#d2361f'), g.fillRect(w * 0.6, h * 0.52, w * 0.4, h * 0.42), (g.strokeStyle = '#17191b'), (g.lineWidth = 5), g.beginPath(), g.moveTo(12, 56), g.quadraticCurveTo(4, 140, 34, 120), g.moveTo(w - 12, 56), g.quadraticCurveTo(w - 6, 146, w - 36, 118), g.stroke(); }],
-    power: [180, 144, (g, w, h) => { ground(g, w, h, '#f0b51a'), (g.fillStyle = '#b3261f'), g.fillRect(0, 0, w, h * 0.48), says(g, 'V-Power', w / 2, h * 0.25, w * 0.8, 'plain', 34, '#f5f0e6'), says(g, 'FuelSave', w / 2, h * 0.72, w * 0.8, 'plain', 32, '#a3261f'); }],
-    poster: [95, 220, (g, w, h) => { ground(g, w, h, '#a8242a'), (g.fillStyle = '#e8d9d0'); for (let k = 0; k < 6; k++) g.fillRect(14, 24 + 24 * k, w - 28 - 9 * (k % 3), k === 1 ? 14 : 6); (g.fillStyle = '#5e1a1c'), g.fillRect(12, 172, w - 24, 34); }],
+    pump: [90, 164, (g, w, h) => { ground(g, w, h, '#e4e4e0'), (g.fillStyle = '#2a3034'), g.fillRect(14, 14, w - 28, 30), (g.fillStyle = '#9db3a2'), g.fillRect(20, 19, w - 40, 11), (g.fillStyle = TEAL), g.fillRect(0, h * 0.52, w * 0.6, h * 0.42), (g.fillStyle = CREAM), g.fillRect(w * 0.6, h * 0.52, w * 0.4, h * 0.42), (g.strokeStyle = '#17191b'), (g.lineWidth = 5), g.beginPath(), g.moveTo(12, 56), g.quadraticCurveTo(4, 140, 34, 120), g.moveTo(w - 12, 56), g.quadraticCurveTo(w - 6, 146, w - 36, 118), g.stroke(); }],
+    power: [180, 144, (g, w, h) => { ground(g, w, h, CREAM), (g.fillStyle = TEAL), g.fillRect(0, 0, w, h * 0.48), says(g, 'PREMIUM', w / 2, h * 0.25, w * 0.8, 'plain', 34, CREAM), says(g, 'ΧΩΡΙΣ ΝΕΡΟ', w / 2, h * 0.72, w * 0.84, 'plain', 28, TEAL); }],
+    poster: [95, 220, (g, w, h) => { ground(g, w, h, TEAL), (g.fillStyle = '#e8d9d0'); for (let k = 0; k < 6; k++) g.fillRect(14, 24 + 24 * k, w - 28 - 9 * (k % 3), k === 1 ? 14 : 6); (g.fillStyle = '#0a3338'), g.fillRect(12, 172, w - 24, 34); }],
     bay: [244, 266, (g, w, h) => { roller('#b9b7b0', '#8d8b85', 0.68)(g, w, h), (g.fillStyle = '#2b2d30'), g.fillRect(w * 0.1, h * 0.5, w * 0.24, h * 0.42), (g.fillStyle = '#3a2b28'), g.fillRect(w * 0.62, h * 0.66, w * 0.2, h * 0.28); }],
     wash: [170, 234, roller('#4b525a', '#363c43')],
     plinto: [240, 96, (g, w, h) => { ground(g, w, h, '#c9c5ba'), (g.lineJoin = 'round'), says(g, 'Plinto', w / 2, h * 0.5, w * 0.84, 'brush', 80, '#4a3550'), (g.strokeStyle = '#3f2c47'), (g.lineWidth = 13), g.strokeText('Plinto', w / 2, h * 0.5, w * 0.84), says(g, 'Plinto', w / 2, h * 0.5, w * 0.84, 'brush', 80, '#e6d6e8'); }],
@@ -132,7 +127,7 @@ const station = {
   street: [['fan', 'C', 1.4, 1.2, 0.16], ['fan', 'C', 2.6, 1.4, 0.22], ['bush', 'C', 2, 1.1, 0.6]],
 };
 
-const AZURE = 0xa1a9b2, TEAL = 0x6c9290;
+const AZURE = 0xa1a9b2, SEA = 0x6c9290;
 const grey = {
   name: 'syggrou-kontouli grey', at: AT, seed: 16983, levels: 4, gf: 4, fh: 3.1, back: 0, first: 1, sun: false, paint: AZURE, slab: [0.26, 0x98a1ab],
   ring: [[-27.7, -6.7, 0], [-36.9, -14.4, 2], [-34.5, -17.1, 2], [-36.2, -18.2, 0], [-31.6, -22.9, 1], [-20.1, -13.1, 0]],
@@ -142,7 +137,7 @@ const grey = {
   plain: [['N', 0, null, -0.8, 4, 0, 0x9299a0, 0.4]],
   panes: [['N', 0.5, 1.5, 0.2, 2.6, 0.05, DOOR], ['N', 2.6, 3.7, 0, 2.8, 0.05, SHOP, OFFICE], ['N', 4, 5.1, 0.5, 2.8, 0.05, SHOP, OFFICE], ['N', 5.8, 7.1, 0.5, 2.8, 0.05, SHOP, OFFICE], ['N', 7.6, 8.9, 0.5, 2.8, 0.05, SHOP, OFFICE], ['N', 9.7, 11.2, 0.5, 2.8, 0.05, SHOP, OFFICE], ['N', 12.6, 13.7, 0.2, 2.6, 0.05, DOOR],
     ...[2.6, 4, 5.8, 7.6, 9.7].map((u) => ['N', u, u + 1.1, 3.1, 3.55, 0.05, SHOP, OFFICE]), ...[0, 1, 2].map((k) => ['N', 0.4, 1.8, 4 + 3.1 * k, 7.1 + 3.1 * k, 0.04, WINDOW, 0, 1, k + 1])],
-  boxes: [['N', 0, 2.2, 2.8, 2.98, 0, 0.95, TEAL], ['N', 11.9, 14.6, 2.8, 2.98, 0, 0.95, TEAL], ['N', 0, 15.1, 13.3, 13.5, -0.2, 0.25, 0x98a1ab]],
+  boxes: [['N', 0, 2.2, 2.8, 2.98, 0, 0.95, SEA], ['N', 11.9, 14.6, 2.8, 2.98, 0, 0.95, SEA], ['N', 0, 15.1, 13.3, 13.5, -0.2, 0.25, 0x98a1ab]],
   rails: [['N', 0, 15.1, 13.5, 0.85, 0.1, 'bars', 0xc3c7ca]],
   boards: [], pictures: {},
   street: [['orange', 'N', 7.6, 1.8, 1.3], ['orange', 'N', 10.2, 1.8, 1.3]],
@@ -162,9 +157,9 @@ const brick = {
   pictures: { tag: [360, 190, (g, w, h) => { ground(g, w, h, '#bd9482'), scrawl(g, w, h, '#3b3440', 14, 5, 34), scrawl(g, w, h, '#b9a9b8', 14, 5, 20); }], garage: [180, 140, (g, w, h) => { ground(g, w, h, '#17181a'), (g.fillStyle = '#2b2b2b'), g.fillRect(0, h * 0.7, w, h * 0.3), (g.fillStyle = '#4a4641'), g.fillRect(w * 0.48, 0, 9, h); }] },
 };
 
-const CREAM = 0xd0cabb;
+const IVORY = 0xd0cabb;
 const block = {
-  name: 'syggrou-kontouli block', at: AT, seed: 16088, levels: 7, gf: 5.2, fh: 3.1, back: 0, first: 1, paint: CREAM, slab: [0.2, CREAM],
+  name: 'syggrou-kontouli block', at: AT, seed: 16088, levels: 7, gf: 5.2, fh: 3.1, back: 0, first: 1, paint: IVORY, slab: [0.2, IVORY],
   ring: [[9.2, -43.6, 2], [3.7, -50.4, 2], [8.9, -54.6, 2], [14.4, -47.7, 2], [16.7, -49.5, 0], [25.8, -38.9, 1], [11, -25.4, 1], [1.4, -37.4, 2]],
   frames: { V: { wall: 5 }, H: { wall: 6 } },
   storeys: { 5: [[20.03, 'blind']], 6: [[15.36, 'blind']] },

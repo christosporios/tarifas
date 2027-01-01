@@ -175,5 +175,5 @@ test('the longer the queue the faster it goes, and what they say fits on the scr
   for (const l of Object.values(SAY).flat()) assert.ok(l.length < 75, l);
 });
 test('a fine takes whole euros, never more than half of what they have', () => {
-  assert.deepEqual([0, 0.9, 1.99, 2, 9, 19.99, 20, 500].map(fine), [0, 0, 0, 1, 4, 9, FINE, FINE]);
+  assert.deepEqual([0, 0.9, 1.99, 2, 9, 19.99, 20, 500].map((n) => fine(n)), [0, 0, 0, 1, 4, 9, FINE, FINE]);
 });

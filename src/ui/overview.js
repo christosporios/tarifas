@@ -307,7 +307,7 @@ export class Overview extends PaperMap {
       if (!gone) { // which way it looks
         g.save(), g.rotate(t.h), g.beginPath(), g.moveTo(27, 0), g.lineTo(13, 9), g.lineTo(13, -9), g.closePath(), (g.strokeStyle = rim), (g.lineWidth = wide - 2), g.stroke(), (g.fillStyle = INK), g.fill(), g.restore();
       }
-      g.beginPath(), g.roundRect(-14, -10, 28, 20, 5);
+      const side = t.licence > 999 ? 18 : 14; g.beginPath(), g.roundRect(-side, -10, side * 2, 20, 5);
       (g.strokeStyle = rim), (g.lineWidth = wide), g.stroke();
       (g.strokeStyle = INK), (g.lineWidth = 2), g.stroke();
       (g.fillStyle = gone ? '#c9c5ba' : t.ride ? INK : '#ffc400'), g.fill();

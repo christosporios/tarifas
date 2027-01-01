@@ -12,11 +12,12 @@ const PULLED = 2.9, ALONG = 7; // the same for those on the pavement: from the k
 /**
  * Everything that follows from a row in fuel-map.js. at(u, v): a place u metres along the street from the middle of the pumps and v away from the kerb. shop: its box, [u, u, v, v]. post: that with the prices.
  * front: one of the small ones in the middle of the city, two pumps on the pavement and the rest on the ground floor of the house behind (world/garage.js). `deep` is how wide the pavement is there.
+ *   A 2 there: a station that a photographed house has already (src/cities/<id>/portraits), pumps, sign and all. Nothing is built, but whoever stops before it gets petrol.
  */
 export function plan([x, z, h, long, deep, front = 0]) {
   const a = h / 1000, c = Math.cos(a), s = Math.sin(a), kerb = front ? PAVED : PUMPS, back = deep - kerb, room = Math.min(SHOP, back - LANE - 0.2);
   const shop = front ? [-1, 1, back, back + 1] : room > 1.9 ? [-5.6, 5.6, back - 0.2 - room, back - 0.2] : [long / 2 - 0.5 - HUT, long / 2 - 0.5, back - 0.2 - HUT, back - 0.2];
-  return { x, z, a, long, deep, back, kerb, front: !!front, pumps: front ? [-1.5, 1.5] : [-2.35, 2.35], shop, hut: !front && room <= 1.9, post: front ? [long / 2 - 0.4, 1.15 - kerb] : [long / 2 - 1.1, -5], at: (u, v) => [x + u * c - v * s, z + u * s + v * c], of: (px, pz) => [(px - x) * c + (pz - z) * s, (pz - z) * c - (px - x) * s] };
+  return { x, z, a, long, deep, back, kerb, front: !!front, there: front === 2, pumps: front === 2 ? [] : front ? [-1.5, 1.5] : [-2.35, 2.35], shop, hut: !front && room <= 1.9, post: front ? [long / 2 - 0.4, 1.15 - kerb] : [long / 2 - 1.1, -5], at: (u, v) => [x + u * c - v * s, z + u * s + v * c], of: (px, pz) => [(px - x) * c + (pz - z) * s, (pz - z) * c - (px - x) * s] };
 }
 /** Does a cab stand at the pumps? */
 export const beside = (s, x, z) => { const [u, v] = s.of(x, z); return s.front ? Math.abs(u) < ALONG && v < s.back && v > -s.kerb - PULLED : Math.abs(u) < LONG && Math.abs(v) < NARROW; };

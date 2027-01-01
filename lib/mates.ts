@@ -21,10 +21,10 @@ const COLS = sql`id, from_id as "from", to_id as "to", state, city, from_cab as 
 
 /** One after the other for all that these players do here, on whichever connection: what one may do depends on what the other has just done. */
 export const turns = async (t: Tx, ...ids: string[]) => { for (const id of [...new Set(ids)].sort()) await rows(sql`select pg_advisory_xact_lock(hashtextextended(${`mates ${id}`}, 0))`, t); };
-/** All numbers of whoever has one of these: a player who went to another device has a new one there, and the old one is still good in the browser that they left. of: the one that was asked about. */
+/** All numbers of whoever has one of these: a player who went to another device has a new one there, and the old one is still good in the browser that they left. of: the one that was asked about. `offset 0`: one after the other by the index. Postgres takes them for many more than they are, and went through all players twice, several times a second. */
 const numbers = (of: string[], t?: Tx) => rows<{ of: string; id: string }>(sql`
-  with recursive up (o, id, went) as (select id, id, went_id from players where id = any (${`{${of.join(',')}}`}::uuid[]) union select up.o, p.id, p.went_id from up join players p on p.id = up.went),
-    down (o, id) as (select o, id from up where went is null union select down.o, p.id from down join players p on p.went_id = down.id)
+  with recursive up (o, id, went) as (select id, id, went_id from players where id = any (${`{${of.join(',')}}`}::uuid[]) union select up.o, p.id, p.went_id from up cross join lateral (select id, went_id from players where id = up.went offset 0) p),
+    down (o, id) as (select o, id from up where went is null union select down.o, p.id from down cross join lateral (select id from players where went_id = down.id offset 0) p)
   select o as "of", id from down`, t);
 
 /** Where somebody drives now. */

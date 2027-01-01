@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { angle } from './angle.js';
 import { U } from './world/materials.js';
 import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
+import { battery } from './picture/battery.js';
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
 import { ALONE, APART, layerOf, sendings, single, sort } from './picture/costs.js';
@@ -204,10 +205,10 @@ class Air {
         }`,
     }));
     this.mix = new Quad(new THREE.ShaderMaterial({
-      uniforms: { ...(snow.on && { falls: snow.felt }), t: { value: null }, tBeams: { value: this.beams?.out.texture ?? null }, ao: { value: null }, tDepth: { value: null }, clip: U.clip, sunV: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() }, air: { value: new THREE.Color() }, thick: { value: 0 }, dusk: { value: 0 }, k: { value: new THREE.Vector2() }, upV: { value: new THREE.Vector3() }, light: { value: new THREE.Vector3(1, 0, 6) } },
+      uniforms: { rains: U.rain, falls: snow.felt, t: { value: null }, tBeams: { value: this.beams?.out.texture ?? null }, ao: { value: null }, tDepth: { value: null }, clip: U.clip, sunV: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() }, air: { value: new THREE.Color() }, thick: { value: 0 }, dusk: { value: 0 }, k: { value: new THREE.Vector2() }, upV: { value: new THREE.Vector3() }, light: { value: new THREE.Vector3(1, 0, 6) } },
       depthTest: false, depthWrite: false, vertexShader: FS,
       fragmentShader: /* glsl */ `
-        ${snow.on ? 'uniform float falls;' : ''}uniform sampler2D t, ao, tDepth, tBeams; uniform vec2 clip, k; uniform vec3 sunV, sunCol, air, upV, light; uniform float thick, dusk; varying vec2 u; ${SANE}
+        uniform float rains, falls; uniform sampler2D t, ao, tDepth, tBeams; uniform vec2 clip, k; uniform vec3 sunV, sunCol, air, upV, light; uniform float thick, dusk; varying vec2 u; ${SANE}
         ${SQUINT}
         float lin(float d){ return clip.x * clip.y / (clip.y - d * (clip.y - clip.x)); }
         ${steps ? /* glsl */ `float beams(float z){
@@ -242,7 +243,7 @@ class Air {
           AIR
           float open = SQUINT;
           SKYWARD
-          gl_FragColor = vec4(open * c, ${LIGHT ? 'open' : snow.on ? 'falls > .01 && texture2D(t, u).a > .5 ? texture2D(t, u).a : 1.' : '1.'}); // where the glow is taken from the picture before this one, it has to know. And where a snowflake is, see FLAKE
+          gl_FragColor = vec4(open * c, ${LIGHT ? 'open' : 'max(rains, falls) > .01 && texture2D(t, u).a > .5 ? texture2D(t, u).a : 1.'}); // where the glow is taken from the picture before this one, it has to know. And where a snowflake or a raindrop is, see FLAKE
         }`.replace('AIR', NEW ? /* glsl */ `
           // the air thins out upwards, and takes blue away before red; what it takes comes back as its own colour
           float rise = clamp(up * dist / 95., -1.5, 40.), low = abs(rise) < 1e-3 ? 1. : (1. - exp(-rise)) / rise;
@@ -512,6 +513,7 @@ export class View {
     };
     this.pace = new Pace(q, keptScale(), { rescale: () => this.resize(), keep: keepScale, lower: level('slow', () => lower()), higher: level('spare', higher), settle: level('fits', settle), thin: () => this.thin(), warn: () => this.onSlow?.(), yields: () => this.onHeavy?.(), tires: SIXTY && ((secs) => this.onTired?.(secs)) }, TRIAL);
     if (holds()) this.pace.hold(true, meant());
+    if (SMALL) void battery((low) => this.pace.save(low));
     this.timer = SMALL ? null : new Timer(gl); // phones have enough to do
     this.resize();
   }

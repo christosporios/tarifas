@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { SHOWN, Updates, brought, gifts, given, pageOf } from './updates.js';
+import { BRIEF, SHOWN, Updates, brought, gifts, given, pageOf } from './updates.js';
 
 const kept = new Map(), MINUTE = 60e3;
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
@@ -126,4 +126,15 @@ test('a pass from /admin is told of once, when nobody is talking, and our server
   assert.deepEqual([said.length, read], [1, 2]);
   assert.match(said[0].title, /^Δώρο από τον Χρήστο: έχετε πάσο ως .+ στ.+\. Οι πελάτες σάς απαντούν\.$/);
   assert.deepEqual([given({ paid: { until } }), given({ gift: true }), given({ gift: true, paid: { until } }).title.includes('πελάτες')], [null, null, false]);
+});
+test('on a phone held sideways it goes sooner, unless there is something to do', () => {
+  globalThis.matchMedia = () => ({ matches: true });
+  try {
+    const s = set();
+    s.updates.hear([u('a', 0)]), s.drive(BRIEF - 1), assert.equal(s.shown.length, 1);
+    s.drive(1.5), assert.deepEqual(s.shown, [['a', false], null]);
+    s.updates.hear([u('b', 0, true)]), s.drive(SHOWN - 1), assert.deepEqual(s.shown.at(-1), ['b', true]);
+  } finally {
+    delete globalThis.matchMedia;
+  }
 });

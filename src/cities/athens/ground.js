@@ -37,6 +37,7 @@ import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 import { STREETS } from './lines-map.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
 
 export default {
@@ -45,6 +46,8 @@ export default {
   edge: { ROADS, GRASS, LOTS, ROWS, GONE: { '35_0': [[24714, 0.5], [22567, 0.5]], '36_0': [[4929, 0.5], [10172, 0.5], [5823, 0.5], [4399, 0.5]] } },
   /** Taxi ranks, where nobody parks (tools/stands.mjs). */
   stands: STANDS,
+  /** Signs that forbid a turn (tools/turn-signs.mjs, src/world/turn-signs.js). */
+  turnSigns: TURN_SIGNS,
   /** Petrol stations (tools/fuel.mjs, src/world/station.js). */
   fuel: FUEL,
   /** Garages (tools/garages.mjs, src/world/mechanic.js). */

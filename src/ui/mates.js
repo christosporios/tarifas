@@ -14,54 +14,69 @@ export const SAYS = {
   new: () => 'Τελειώστε πρώτα μία κούρσα και μετά κάντε φίλους.', quiet: () => 'Όσο σας έχει κοπεί ο ασύρματος, δεν στέλνετε αιτήματα.', enough: () => 'Στείλατε πολλά αιτήματα σήμερα. Δοκιμάστε ξανά αύριο.', out: () => 'Οι φίλοι γίνονται όσο οδηγείτε.', own: () => 'Αυτό είναι το δικό σας ταξί.', off: () => 'Οι φίλοι είναι κλειστοί προς το παρόν.', wrong: () => 'Δεν έγινε. Δοκιμάστε ξανά σε λίγο.',
 };
 const button = (does, name, cls = '') => `<button data-does="${does}"${cls && ` class="${cls}"`}>${name}</button>`;
-const row = (id, cls, name, what, buttons, more = '') => `<li data-id="${id}"${cls && ` class="${cls}"`}><p><b>${name}</b><span>${what}</span></p><div>${buttons}</div>${more}</li>`;
+const row = (id, name, what, buttons, more = '') => `<li data-id="${id}"><p><b>${name}</b><span>${what}</span></p><div>${buttons}</div>${more}</li>`;
+/** What cannot be taken back with one press is asked once more, with what it means. sure: { id, what } of whoever they have pressed it for. */
+const MEANS = { drop: ['Αφαίρεση', 'Δεν θα βλέπετε πια πότε οδηγεί ο ένας και ο άλλος. Δεν θα το μάθει από εμάς.'], block: ['Αποκλεισμός', 'Δεν θα ακούτε πια αυτό το ταξί στον ασύρματο και δεν θα σας στέλνει αιτήματα. Δεν θα το μάθει από εμάς.'] };
+const risky = (what) => `<button data-does="sure" data-what="${what}" class="plain">${MEANS[what][0]}</button>`;
+const sureOf = (id, sure) => sure?.id === id && `<div class="sure"><p>${MEANS[sure.what][1]}</p>${button(sure.what, `Ναι, ${MEANS[sure.what][0].toLowerCase()}`, 'main')}${button('unsure', 'Άκυρο')}</div>`;
 
 const LONG = 24; // letters: LONG in lib/mates.ts
-/** What they call somebody, for their own eyes, and then the number. */
-const named = ({ says }, n, what) => (says ? [esc(says), `Ταξί ${n}. ${what}`] : [`Ταξί ${n}`, what]);
-const name = (f) => `<form class="name"><label for="mate-name">Δικό σας όνομα. Το βλέπετε μόνο εσείς.</label><input id="mate-name" name="says" maxlength="${LONG}" autocomplete="off" enterkeyhint="done" value="${esc(f.says || '').replace(/"/g, '&quot;')}"><button>Αποθήκευση</button></form>`;
+const name = (f) => `<form class="name"><label for="mate-name">Το όνομα που του δίνετε. Το βλέπετε μόνο εσείς.</label><input id="mate-name" name="says" maxlength="${LONG}" autocomplete="off" enterkeyhint="done" placeholder="Όνομα" value="${esc(f.says || '').replace(/"/g, '&quot;')}"><button>Αποθήκευση</button></form>`;
 
 /** Those who have asked. */
-export const asks = ({ asks: l }, now = Date.now()) => (l.length ? `<h3>Θέλουν να γίνετε φίλοι</h3><ul>${l.map((a) => row(a.id, '', `Ταξί ${a.was}`, `Σας το ζήτησε ${ago(now - a.at)}`, button('yes', 'Ναι', 'main') + button('no', 'Όχι') + button('block', 'Αποκλεισμός'))).join('')}</ul>` : '');
-/** The friends, those who drive first. open: the one whose buttons are there. */
-export function friends({ friends: l }, open) {
-  if (!l.length) return '';
+export const asks = ({ asks: l }, { now = Date.now(), sure } = {}) => (l.length ? `<h3>Θέλουν να γίνετε φίλοι</h3><ul class="asks">${l.map((a) => row(a.id, `Ταξί ${a.was}`, `Σας το ζήτησε ${ago(now - a.at)}`, button('yes', 'Ναι', 'main') + button('no', 'Όχι') + risky('block'), sureOf(a.id, sure) || '')).join('')}</ul>` : '');
+/** The friends, those who drive first. open: the one whose name can be written and who can be let go of. */
+export function friends({ friends: l }, { open, sure } = {}) {
   const one = (f) => {
-    const known = f.now?.licence === f.was ? '' : `, το ${f.was} που γνωρίσατε`, is = f.now ? `Οδηγεί τώρα ${where(f.now.city)}${known}` : `Δεν οδηγεί τώρα. Φίλοι από ${day(f.since)}, ${where(f.met)}`;
-    return row(f.id, f.now ? 'on' : '', ...named(f, f.now?.licence ?? f.was, is), open === f.id ? button('drop', 'Αφαίρεση') + button('block', 'Αποκλεισμός') + button('', 'Άκυρο') : button('more', f.says ? 'Αλλαγή' : 'Όνομα'), open === f.id ? name(f) : '');
+    const { now, says } = f, cab = `Ταξί ${now?.licence ?? f.was}`, is = open === f.id;
+    // without a name they know each other only by the number of that day. With one it would only be another number to read
+    const known = now && !says && now.licence !== f.was ? `, το ${f.was} που γνωρίσατε` : '', what = now ? `${says ? `${cab}, σ` : 'Σ'}${where(now.city).slice(1)}${known}` : `Φίλοι από ${day(f.since)}${says ? '' : `, ${where(f.met)}`}`;
+    const more = is ? `<div class="more-of">${name(f)}<p>Γνωριστήκατε ${where(f.met)}, ως ταξί ${f.was}.</p>${sureOf(f.id, sure) || `<div>${risky('drop')}${risky('block')}</div>`}</div>` : '';
+    return `<li data-id="${f.id}"${now ? ' class="on"' : ''}><button data-does="more" aria-expanded="${is}"><span><b>${says ? esc(says) : cab}</b><span>${what}</span></span>${says || is ? '' : '<em>Δώστε όνομα</em>'}<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1.5 1.5 8 8l6.5-6.5"/></svg></button>${more}</li>`;
   };
-  return `<h3>Οι φίλοι σας</h3><ul>${l.map(one).join('')}</ul>`;
+  const part = (title, those) => (those.length ? `<h3>${title}</h3><ul>${those.map(one).join('')}</ul>` : '');
+  return part('Οδηγούν τώρα', l.filter((f) => f.now)) + part('Δεν οδηγούν τώρα', l.filter((f) => !f.now));
 }
-export const blocked = ({ blocked: l }) => (l.length ? `<h3>Αποκλεισμένοι</h3><p>Δεν τους ακούτε στον ασύρματο και δεν σας στέλνουν αιτήματα.</p><ul>${l.map((b) => row(b.id, '', ...named(b, b.was, `Το γνωρίσατε ${where(b.met)}`), button('free', 'Άρση'))).join('')}</ul>` : '');
+/** Behind a line of their own: hardly anybody comes for these. */
+export const blocked = ({ blocked: l }, { shown } = {}) => (l.length ? `<button class="switch" data-does="blocked" aria-expanded="${!!shown}"><span>Αποκλεισμένοι <b>${l.length}</b></span><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1.5 1.5 8 8l6.5-6.5"/></svg></button>${shown ? `<p>Δεν τους ακούτε στον ασύρματο και δεν σας στέλνουν αιτήματα.</p><ul>${l.map((b) => row(b.id, b.says ? esc(b.says) : `Ταξί ${b.was}`, `Το γνωρίσατε ${where(b.met)}${b.says ? `, ως ταξί ${b.was}` : ''}`, button('free', 'Άρση'))).join('')}</ul>` : ''}` : '');
 
 /** Null: it did not hear. */
 const tell = (what) => fetch('/play/mates', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(what), signal: AbortSignal.timeout?.(8000) }).then((r) => (r.ok ? r.json() : r.status === 403 ? { asks: [], friends: [], blocked: [], shy: false, nobody: true } : null)).catch(() => null);
 
-/** sheets: where it opens (sheet.js), out of the button `from`. street: only at the wheel: city, own (the number of their own taxi), around() (whom they may want to ask: game/mates.js), room() (the channel for their friends: company.js) and onUse(what). */
+/** sheets: where it opens (sheet.js), out of the button `from`. street: only at the wheel: city, own (the number of their own taxi), around() (whom they may want to ask: game/mates.js), room() (the channel for their friends: company.js) onAir() (switches the wireless on) and onUse(what). */
 export function mates(sheets, from, street) {
-  const e = sheets.show('mates', from, '<div class="page"><h2>Φίλοι</h2><p>Οι φίλοι σας βλέπουν πότε οδηγείτε, σε ποια πόλη και σε ποιο ταξί. Τίποτα άλλο.</p></div>'), page = e.querySelector('.page');
+  const e = sheets.show('mates', from, '<div class="page"><h2>Φίλοι</h2></div>'), all = e.querySelector('.page');
+  const tabs = street?.room && all.appendChild(el('div', 'chips tabs', '<button aria-pressed="true">Οι φίλοι σας<b hidden></b></button><button aria-pressed="false">Κανάλι παρέας<i hidden></i></button>'));
+  const page = all.appendChild(el('div', '', '<p class="gist">Οι φίλοι σας βλέπουν πότε οδηγείτε, σε ποια πόλη και σε ποιο ταξί. Τίποτα άλλο.</p>'));
   const slow = page.appendChild(el('p', 'slow', 'Μια στιγμή…')), parts = [asks, friends].map((html) => [page.appendChild(el('section', '')), html]);
   slow.setAttribute('role', 'status');
-  const add = street && page.appendChild(el('section', 'add', `<h3>Νέος φίλος</h3><p>Στείλτε αίτημα σε ένα ταξί που οδηγεί τώρα εδώ.</p><div class="near"></div><form><input name="cab" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="Αριθμός ταξί" placeholder="Αριθμός"><button>Αίτημα</button></form><p role="status"></p>`));
-  const own = street?.room && page.appendChild(company(street.room, street.onUse));
-  parts.push([page.appendChild(el('section', '')), blocked]);
-  const shy = page.appendChild(el('button', 'switch', '<span>Χωρίς αιτήματα από άλλους</span><i></i>'));
+  const add = street && page.appendChild(el('section', 'add', `<h3>Νέος φίλος</h3><div class="near"></div><form><label for="mate-cab">Γράψτε τον αριθμό ενός ταξί που οδηγεί τώρα εδώ</label><input id="mate-cab" name="cab" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="π.χ. 45"><button>Στείλτε αίτημα</button></form><p role="status"></p>`));
+  const turn = (to) => [...tabs.children].forEach((b, i) => (b.setAttribute('aria-pressed', i === to), ([page, own][i].hidden = i !== to)));
+  const own = tabs && all.appendChild(company(street.room, street.onUse, street.onAir, (is, there) => { // there may be none any more while they look at it
+    tabs.hidden = !there, tabs.lastChild.lastChild.hidden = !is?.inside;
+    if (!there && page.hidden) turn(0);
+  }));
+  if (tabs) turn(0), [...tabs.children].forEach((b, i) => (b.onclick = () => (turn(i), (all.scrollTop = 0))));
+
+  const shy = page.appendChild(el('button', 'switch', '<span>Αιτήματα φιλίας από άλλους</span><i></i>'));
   shy.setAttribute('role', 'switch');
-  let is = null, open = null, busy = false, asked = 0, hoped = 0;
+  parts.push([page.appendChild(el('section', '')), blocked]);
+  let is = null, open = null, sure = null, shown = false, busy = false, asked = 0, hoped = 0;
   const draw = () => {
     if (hoped && is?.friends.some((f) => f.now?.licence === hoped && f.now.city === street.city)) (hoped = 0), (add.querySelector('[role=status]').textContent = ''); // they have said yes
     for (const part of parts) {
-      const html = is ? part[1](is, part[1] === friends ? open : undefined) : '';
+      const html = is ? part[1](is, { open, sure, shown }) : '';
       const on = part[0].contains(document.activeElement) && document.activeElement, typed = part[0].querySelector('[name=says]');
-      if (part.was === html || (open && on.name === 'says')) continue; // they are writing
+      if (part.was === html || (on && on.name === 'says' && open)) continue; // they are writing
       const id = on && on.closest('li')?.dataset.id, wrote = typed && typed.value !== typed.defaultValue && typed.closest('li').dataset.id === open && typed.value;
       part[0].innerHTML = part.was = html;
       part[0].hidden = !html;
       if (wrote) part[0].querySelector('[name=says]').value = wrote;
-      if (id) part[0].querySelector(`[data-id="${id}"] [data-does="${on.dataset.does}"]`)?.focus({ preventScroll: true }); // where they were
+      if (id || on?.dataset?.does) part[0].querySelector(`${id ? `[data-id="${id}"] ` : ''}[data-does="${on.dataset.does}"]`)?.focus({ preventScroll: true }); // where they were
     }
     shy.hidden = !is || is.nobody;
-    shy.setAttribute('aria-checked', !!is?.shy);
+    shy.setAttribute('aria-checked', !is?.shy);
+    if (tabs) { const n = tabs.firstChild.lastChild; (n.hidden = !is?.asks.length), (n.textContent = is?.asks.length || ''); }
     const none = is && !is.friends.length && !is.asks.length;
     slow.hidden = !!is && !none;
     slow.textContent = is?.off ? SAYS.off() : none ? (street ? 'Δεν έχετε ακόμα φίλους εδώ.' : 'Δεν έχετε ακόμα φίλους εδώ. Τους βρίσκετε όσο οδηγείτε, από το μενού.') : is === null && asked ? SAYS.wrong() : 'Μια στιγμή…';
@@ -77,14 +92,18 @@ export function mates(sheets, from, street) {
     return now;
   };
   page.addEventListener('click', async (c) => {
-    const b = c.target.closest?.('[data-does]'), id = b?.closest('li').dataset.id, does = b?.dataset.does;
+    const b = c.target.closest?.('[data-does]'), id = b?.closest('li')?.dataset.id, does = b?.dataset.does;
     if (!b || busy) return;
-    if (does === 'more' || !does) return (open = does ? id : null), draw(), page.querySelector(`[data-id="${id}"] ${!does ? 'button' : matchMedia('(pointer: coarse)').matches ? '[data-does=""]' : 'input'}`)?.focus({ preventScroll: true }); // on a phone the keyboard would cover it
+    const to = (what) => page.querySelector(`[data-id="${id}"] ${what}`)?.focus({ preventScroll: true });
+    if (does === 'blocked') return (shown = !shown), draw();
+    if (does === 'sure') return (sure = { id, what: b.dataset.what }), draw(), to('[data-does=unsure]');
+    if (does === 'unsure') { const { what } = sure; return (sure = null), draw(), to(`[data-what=${what}]`); }
+    if (does === 'more') return (open = open === id ? null : id), (sure = null), draw(), open && !matchMedia('(pointer: coarse)').matches && to('input'); // on a phone the keyboard would cover it
     busy = b.disabled = true;
     street?.onUse('mates ' + does);
     const heard = await ask({ id, does });
     busy = b.disabled = false;
-    if (heard) open = does === 'yes' ? id : null, draw(); // now they still know who it is
+    if (heard) (open = does === 'yes' ? id : open === id ? null : open), (sure = null), draw(); // now they still know who it is
     else b.textContent = 'Ξανά';
   });
   for (const t of ['keydown', 'keyup']) page.addEventListener(t, (k) => k.target.matches?.('input') && k.key !== 'Escape' && k.stopPropagation()); // letters and figures, and not an answer to the passenger
@@ -113,7 +132,7 @@ export function mates(sheets, from, street) {
       const l = street.around().filter((c) => !done.has(c.licence)), key = l.map((c) => c.licence).join();
       if (near.was === key) return;
       near.was = key, near.hidden = !l.length;
-      near.replaceChildren(...(l.length ? [el('p', '', 'Μίλησαν στον ασύρματο ή είναι δίπλα σας:')] : []), ...l.map((c) => { const b = el('button', '', `Ταξί ${c.licence}`), at = performance.now(); b.onclick = () => send(c.licence, c.ago + performance.now() - at); return b; }));
+      near.replaceChildren(...(l.length ? [el('p', '', 'Μίλησαν στον ασύρματο ή είναι δίπλα σας. Πατήστε ένα για να του στείλετε αίτημα.')] : []), ...l.map((c) => { const b = el('button', '', `Ταξί ${c.licence}`), at = performance.now(); b.onclick = () => send(c.licence, c.ago + performance.now() - at); return b; }));
     };
     const send = async (cab, since = 0) => {
       if (busy) return;

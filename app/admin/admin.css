@@ -180,7 +180,7 @@ section > header ~ header { margin-top: 22px; padding-top: 16px; border-top: 1px
 .player .top h2 { font-size: 19px; line-height: 1.15; }
 .player .top h2 small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--soft); }
 .player .top button { margin: -4px -8px -4px auto; width: 40px; height: 40px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; }
-.player .top .plate { display: grid; place-content: center; width: 46px; height: 32px; font-size: 17px; cursor: default; }
+.player .top .plate { display: grid; place-content: center; min-width: 46px; height: 32px; font-size: 17px; cursor: default; }
 .player .doing { display: flex; gap: 8px; margin-top: -4px; font-size: 14px; line-height: 1.4; color: var(--soft); }
 .player .doing .dot { margin-top: 6px; }
 /* at a glance: whether they pay, how long they have been coming, and whether there was trouble */
@@ -431,6 +431,7 @@ header .kinds { margin-bottom: 0; }
 .kinds i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
 .kinds i.line, .kinds i.dash { width: 16px; height: 0; border-top: 2px solid; border-radius: 0; vertical-align: 3px; }
 .kinds i.dash { border-top: 1.5px dashed var(--soft); }
+.kinds i.when { width: 0; height: 12px; border-left: 1.5px solid var(--ink); border-radius: 0; background: none; }
 .kinds i.band { width: 16px; background: #f6dfae; }
 .kinds i.mark { position: static; translate: none; margin: 0 7px 0 1px; }
 .chart { --tall: 190px; position: relative; padding-left: 40px; container-type: inline-size; font-variant-numeric: tabular-nums; }
@@ -453,6 +454,8 @@ header .kinds { margin-bottom: 0; }
 .col:is(:hover, :focus) .pile { filter: brightness(.8); }
 .slot > b, .flow .col > b { position: absolute; left: 50%; translate: -50% 0; font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .plot > .limit { position: absolute; z-index: 1; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--soft); pointer-events: none; }
+.chart.hours .ends span { visibility: visible !important; }
+.col > .when { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; border-left: 1.5px solid var(--ink); pointer-events: none; }
 .tip { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; padding: 6px 10px; border-radius: 5px; background: var(--ink); color: #fff; font-size: 12.5px; line-height: 1.35; text-align: left; white-space: nowrap; pointer-events: none; visibility: hidden; }
 .tip b { display: block; font-size: 14px; }
 @media (max-width: 620px) { .tip { width: max-content; max-width: 190px; white-space: normal; } }
@@ -467,6 +470,7 @@ header .kinds { margin-bottom: 0; }
 .lines path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .lines .was { stroke: var(--pale); stroke-width: 2; }
 .lines .is { stroke: var(--data); stroke-width: 2.5; }
+.lines .edge { stroke: #fff; stroke-width: 5; } .lines .over { stroke-width: 2.5; }
 .lines .will { stroke: var(--data); stroke-width: 2; stroke-dasharray: 5 5; }
 .lines .under { fill: var(--data); opacity: .09; }
 .drop { position: absolute; bottom: 0; width: 0; border-left: 1px dashed var(--data); }
@@ -630,14 +634,14 @@ h2 + .list { margin-top: 10px; }
 
 /* who may not speak on the wireless: everybody on one line, in columns */
 .muted li { display: grid; grid-template-columns: 30px 64px 106px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; min-height: 38px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 13.5px; }
-.muted .plate { width: 30px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 12.5px; } .muted .plate.none { visibility: hidden; }
+.muted .plate { min-width: 30px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 12.5px; } .muted .plate.none { visibility: hidden; }
 .muted .whom { justify-self: start; font-variant-numeric: tabular-nums; } .muted .till { white-space: nowrap; } .muted .soft { font-size: 12.5px; }
 .muted .plain { padding: 4px 9px; font-size: 12.5px; white-space: nowrap; } .muted .acts:has(.note:not(:empty)) { grid-column: 1 / -1; justify-items: end; }
 section > .find:has(+ .muted) { margin: 10px 0; } .rest { margin: 6px 0 2px; } .muted ~ .fold { margin-top: 6px; border-top: 1px solid var(--rule); padding-top: 4px; }
 @media (max-width: 620px) { .muted li { grid-template-columns: 30px auto minmax(0, 1fr) auto; gap: 1px 10px; padding: 7px 0; } .muted .till { grid-area: 2 / 1 / 3 / 3; } .muted .soft { grid-area: 2 / 3 / 3 / 4; } .muted .acts { grid-area: 1 / 4 / 3 / 5; } .muted .plain { min-height: 36px; } .muted .acts:has(.note:not(:empty)) { grid-area: 3 / 1 / 4 / -1; } }
 
 /* the sign of a cab, as on the map */
-.plate { display: grid; place-content: center; width: 38px; height: 27px; padding: 0; border: 2px solid #16150f; border-radius: 6px; background: #c9c5ba; color: #16150f; font: 800 15px/1 var(--text); }
+.plate { display: grid; place-content: center; width: fit-content; min-width: 38px; height: 27px; padding: 0 2px; border: 2px solid #16150f; border-radius: 6px; background: #c9c5ba; color: #16150f; font: 800 15px/1 var(--text); }
 a.plate { text-decoration: none; }
 .plate.free { background: #ffc400; }
 .plate.ride { background: #16150f; color: #ffc400; }
@@ -675,7 +679,7 @@ a.plate { text-decoration: none; }
 .line .time, .line .secs { font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; text-decoration: none; white-space: nowrap; }
 .line .time { min-width: 54px; }
 .line .time:hover { color: var(--ink); text-decoration: underline; }
-.line .plate { width: 30px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 12.5px; }
+.line .plate { min-width: 30px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 12.5px; }
 .line .why { display: block; font-size: 13px; }
 .line .beside { display: block; font-size: 13px; color: var(--soft); }
 .line .doubt { display: block; font-size: 13px; color: var(--soft); }
@@ -722,7 +726,7 @@ a.plate { text-decoration: none; }
 .line .sign { justify-self: start; padding: 2px 7px; border: 0; border-radius: 3px; box-shadow: none; font-size: 11px; line-height: 1.3; }
 [data-city=patra] .plate.free { background: #650c17; color: #fff; } /* burgundy */
 [data-city=thessaloniki] .plate.free { background: #0b2f78; color: #fff; } /* the cabs there are dark blue */
-[data-city=larissa] .plate.free { background: #9a9da0; color: #16150f; } /* and there grey */
+[data-city=larissa] .plate.free, [data-city=volos] .plate.free { background: #9a9da0; color: #16150f; } /* and there and in Volos grey */
 /* a channel of the wireless is its number: the first pale, the second dark, and so are its bars in the strip of hours */
 .way { display: inline-grid; place-content: center; justify-self: start; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: #cdd9f4; color: var(--ink); font-weight: 800; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .way[data-n="2"] { background: var(--ink); color: #fff; }
@@ -766,7 +770,7 @@ a.plate { text-decoration: none; }
 .side .hear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side:hover .hear { color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
 .side[data-on] { box-shadow: inset 0 0 0 2px var(--ok); } .side[data-on] .hear { background: var(--ok); box-shadow: none; color: #fff; }
-.side .plate, .side .full { z-index: 1; } .side .plate { position: relative; flex: none; width: 34px; height: 23px; font-size: 14px; }
+.side .plate, .side .full { z-index: 1; } .side .plate { position: relative; flex: none; min-width: 34px; height: 23px; font-size: 14px; }
 .side .wave { flex: 1; }
 .side .long { font-variant-numeric: tabular-nums; }
 .side[data-shut] { min-height: 52px; background: none; box-shadow: inset 0 0 0 1px var(--rule); } .side[data-shut] .way { opacity: .35; } .side[data-shut] b { color: var(--soft); } .side[data-shut] .is { grid-area: 1 / 3 / 3 / 5; height: auto; white-space: normal; }
@@ -957,3 +961,40 @@ section > .upload { margin-top: 30px; }
   .player { bottom: 61px; }
 }
 @media (max-width: 360px) { .side .full > i { display: none; } .side .is { overflow: hidden; } .side { grid-template-columns: 28px minmax(76px, 1fr) minmax(0, 40%) 34px; } }
+
+/* ---- packages of adverts */
+.pack { scroll-margin: 20px 0 80px; }
+.pack > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pack > header .lit { margin-left: auto; }
+.lit { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.part { margin-top: 22px; padding-top: 18px; border-top: 2px solid var(--rule); }
+.part h3 { font-size: 18px; } .part .item:first-child { border-top: 0; }
+.part .figures { grid-template-columns: repeat(3, minmax(0, 170px)); gap: 10px 24px; margin: 10px 0 8px; } @media (max-width: 600px) { .part .figures { grid-template-columns: repeat(3, 1fr); gap: 10px 14px; } }
+.part .figures dd { margin: 0; font-size: 26px; } .part .figures dt { font-size: 14px; line-height: 1.3; }
+.part .link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; } .part .link a.plain { text-decoration: none; } .part .link .lit { margin-left: auto; }
+.part details { margin-top: 12px; } .part summary { width: max-content; max-width: 100%; font-weight: 600; } .part details > .form { max-width: 640px; padding: 16px 0 8px; }
+.pack .upload { grid-template-columns: minmax(0, 1fr); } .pack .upload .panel { width: 170px; }
+.form fieldset.form { border: 0; border-left: 3px solid var(--rule); padding: 0 0 0 14px; margin: 0; min-width: 0; } .form legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: var(--soft); }
+
+/* ---- the adverts on the cars' radios */
+.breaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 14px 0; list-style: none; }
+.breaks > li { min-width: 0; padding: 12px 14px; border-radius: 8px; background: var(--wash); }
+.breaks h3 { font-size: 13px; color: var(--soft); } .breaks b { display: block; font-size: 19px; line-height: 1.3; }
+.breaks ul { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--rule); list-style: none; font-size: 13px; }
+.breaks ul li { display: flex; justify-content: space-between; gap: 10px; } .breaks .in { color: var(--sign); font-weight: 600; } /* of a package, in the colour of one */
+section:has(> .breaks) details > .form { max-width: 480px; padding-top: 14px; }
+section > p + .list { margin-top: 12px; }
+.pack > header .onward { margin-left: auto; }
+.advert { grid-template-columns: minmax(0, 1fr) 372px auto; }
+.advert .what { overflow-wrap: anywhere; }
+.advert dl.did { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 12px; } .advert dl.did div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.advert dd { font-size: 17px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; } .advert dt { font-size: 12px; line-height: 1.25; color: var(--soft); }
+.advert p.did { padding-top: 5px; }
+.advert .act { align-items: center; flex-wrap: nowrap; } .advert .lit { min-width: 124px; justify-content: flex-end; }
+.lit[data-now=wait] .switch[aria-checked=true] { background: var(--data); } .lit[data-now=still] .switch { opacity: .5; }
+.advert .now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 14px; }
+.advert details > form:last-child { margin-top: 10px; }
+.page > section > details:only-child > summary h2 { display: inline; } .page > section > details:only-child > .form { max-width: 640px; padding-top: 16px; }
+.aired td > .small { display: block; } .aired td:first-child { white-space: nowrap; }
+@media (max-width: 1240px) { .advert { grid-template-columns: minmax(0, 1fr) auto; } .advert .did { grid-area: 2 / 1 / 3 / 3; margin-top: 4px; } dl.did { max-width: 460px; } }
+@media (max-width: 620px) { .breaks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .breaks > li { padding: 10px 11px; } .breaks b { font-size: 16px; } .advert { grid-template-columns: minmax(0, 1fr); } .advert .did { grid-area: auto; } .advert .act { justify-content: space-between; margin-top: 6px; } }

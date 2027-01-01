@@ -203,7 +203,7 @@ USER node" || return 1
 # A city server has a version of its own: whatever it is made of, and what it is told, but for what only the web reads
 made() { # <city> <the files of its map>
   { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lens,lines,nav,onair,out,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed "/^TWITCH_/d" "$SRV/env"; } | sha256sum | cut -c1-12
+    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/node.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
@@ -473,7 +473,7 @@ weigh() { # <megabytes before the sweep> <what went wrong>
 }
 
 deploy() {
-  local web city stripe made hook
+  local web city stripe made hook older was
   web=$(git rev-parse --short=7 HEAD)
   say "waiting for the tests of $web"
   tested
@@ -486,13 +486,24 @@ deploy() {
   # Payments: with a new key, or a new address, Stripe is told where to send word of them, and gives us the secret for it. If that fails the game goes online with what there was before.
   stripe=$(sed -n 's/^STRIPE_SECRET_KEY=//p' "$SRV/env")
   made=$(printf '%s %s' "$stripe" "$SITE_URL" | sha256sum | cut -c1-16)
+  older=$(sed -n 's/^STRIPE_OLD_SECRET_KEY=//p' "$SRV/env")
   if [ -n "$stripe" ] && [ "$made" != "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
+    # Another account sells from now on, and what was sold before stays with the older one: it goes on telling us of its refunds, signed with the secret that we have had until now
+    was=$(sed -n 's/^STRIPE_WEBHOOK_SECRET=//p' "$SRV/env")
+    if [ -n "$older" ] && [ -n "$was" ] && ! grep -q '^STRIPE_OLD_WEBHOOK_SECRET=.' "$SRV/env" && [ "$(printf '%s %s' "$older" "$SITE_URL" | sha256sum | cut -c1-16)" = "$(cat "$SRV/stripe" 2> /dev/null)" ]; then
+      # shellcheck disable=SC1003
+      sed -i -e '/^STRIPE_OLD_WEBHOOK_SECRET=/d' -e '$a\' "$SRV/env"
+      printf 'STRIPE_OLD_WEBHOOK_SECRET=%s\n' "$was" >> "$SRV/env"
+    fi
     if hook=$(docker run --rm --env-file "$SRV/env" "tarifas:$web" node tools/stripe.mjs | grep "^whsec_"); then
       # shellcheck disable=SC1003
       sed -i -e '/^STRIPE_WEBHOOK_SECRET=/d' -e '$a\' "$SRV/env" # and a last line that ends
       printf 'STRIPE_WEBHOOK_SECRET=%s\n' "$hook" >> "$SRV/env"
       echo "$made" > "$SRV/stripe"
       say "payments are on"
+    elif [ -n "$older" ]; then
+      say "Stripe did not accept the new key: nothing changes, and the older account goes on selling"
+      return 1 # the version that is online still has the keys from before. A new one would sell where nobody tells us of it
     else say "Stripe did not accept the key: payments stay as they were"; fi
   fi
   city=$(made athens public/{map,south,dytika}/{graph,places,stops}.json)

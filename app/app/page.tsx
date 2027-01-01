@@ -4,12 +4,20 @@ import { connection } from 'next/server';
 import { shared } from '@/app/shared';
 import { newest } from '@/lib/releases';
 import { MAIL } from '@/lib/site';
+import { INSTAGRAM, PAGE } from '@/src/game/follow.js';
 import cabs from '../(text)/odigos/cabs.avif';
+import drag from './drag.avif';
 import { LOGOS } from './logos';
 import { CALL, FAULTS, rank, system } from './rank';
+import refused from './refused.avif';
+import settings from './settings.avif';
+import sure from './sure.avif';
 
 export const metadata: Metadata = shared('Η εφαρμογή του Ταρίφα, δοκιμαστικά', 'Ο Ταρίφας σε εφαρμογή, πρώτα για Mac. Είναι δοκιμαστική και ζητάμε τη γνώμη των έμπειρων ταρίφων.', '/app');
 export const viewport: Viewport = { themeColor: '#f2b008' };
+
+/** The pictures are of screens with two dots to a point. */
+const Shot = ({ of, alt }: { of: typeof drag; alt: string }) => <img src={of.src} width={of.width / 2} height={of.height / 2} alt={alt} loading="lazy" />;
 
 /** lit: there is something to download, so the sign on the roof is on, as on a cab that is free. */
 const Cab = ({ lit }: { lit: boolean }) => (
@@ -61,17 +69,29 @@ export default async function Page() {
         <h2>Πώς ανοίγει την πρώτη φορά</h2>
         <p>Η Apple δεν την έχει ελέγξει ακόμα, γι’ αυτό το Mac δεν την ανοίγει αμέσως. Αυτά γίνονται μία φορά, μετά ανοίγει κανονικά.</p>
         <ol>
-          <li>Ανοίξτε το αρχείο που κατέβηκε και σύρετε το Tarifas στις «Εφαρμογές».</li>
-          <li>Ανοίξτε το από εκεί. Το Mac θα πει ότι δεν άνοιξε. Πατήστε «Τέλος» και όχι το μπλε κουμπί, που το πετάει στον Κάδο.</li>
+          <li>
+            Ανοίξτε το αρχείο που κατέβηκε και σύρετε το Tarifas στις «Εφαρμογές» (Applications).
+            <Shot of={drag} alt="Το παράθυρο του αρχείου: ένα βέλος από το εικονίδιο του Tarifas προς τον φάκελο Applications." />
+          </li>
+          <li>
+            Ανοίξτε το από εκεί. Το Mac θα πει ότι δεν άνοιξε. Πατήστε «Τέλος» (Done) και όχι το μπλε κουμπί, που το πετάει στον Κάδο.
+            <Shot of={refused} alt="Το μήνυμα του Mac ότι το Tarifas δεν άνοιξε, με κυκλωμένο το κάτω κουμπί, Done." />
+          </li>
           <li>Στο μενού της Apple, πάνω αριστερά, διαλέξτε «Ρυθμίσεις συστήματος» και μετά «Απόρρητο και ασφάλεια».</li>
-          <li>Κατεβείτε ως την «Ασφάλεια». Δίπλα στο Tarifas πατήστε «Άνοιγμα οπωσδήποτε».</li>
-          <li>Θα σας ξαναρωτήσει. Πατήστε πάλι «Άνοιγμα οπωσδήποτε», όχι το μπλε, και βάλτε τον κωδικό του Mac σας.</li>
+          <li>
+            Κατεβείτε ως την «Ασφάλεια». Δίπλα στο Tarifas πατήστε «Άνοιγμα οπωσδήποτε».
+            <Shot of={settings} alt="Η «Ασφάλεια» στις ρυθμίσεις, με κυκλωμένο το κουμπί «Άνοιγμα οπωσδήποτε» δίπλα στο Tarifas." />
+          </li>
+          <li>
+            Θα σας ξαναρωτήσει. Πατήστε πάλι «Άνοιγμα οπωσδήποτε» (Open Anyway), όχι το μπλε, και βάλτε τον κωδικό του Mac σας.
+            <Shot of={sure} alt="Η τελευταία ερώτηση του Mac, με κυκλωμένο το μεσαίο κουμπί, Open Anyway." />
+          </li>
         </ol>
       </section>}
 
       <section className="faults">
         <h2>Βρήκατε βλάβη;</h2>
-        <p>Γράψτε μας στο <a href={FAULTS}>{MAIL}</a> τι κάνατε και τι έγινε. Δεκτή και η γκρίνια.</p>
+        <p>Γράψτε μας στο <a href={FAULTS}>{MAIL}</a> ή με μήνυμα στο Instagram, <a href={PAGE} target="_blank" rel="me noopener">@{INSTAGRAM}</a>, τι κάνατε και τι έγινε. Δεκτή και η γκρίνια.</p>
       </section>
 
       <footer><p>Ο Ταρίφας παίζεται και <a href="/">στον browser</a>, χωρίς να κατεβάσετε τίποτα.</p><nav><a href="/odigos">Πώς παίζεται</a> <a href="/nea">Τα νέα</a> <a href="/aporrito">Τι κρατάμε</a> <a href="/oroi">Όροι</a></nav></footer>

@@ -103,6 +103,14 @@ test('a report says how many of its seconds a ταξιτζού was at the wheel,
   assert.deepEqual(last(), [3, 0]);
 });
 
+test('whoever opens the link of an advertiser whose passenger they drive is counted, for that ride', async () => {
+  const r = new Record({ ms: 30 });
+  r.session = 'x', sent.length = 0;
+  r.opened({ key: 'the ride' }), r.opened({});
+  await new Promise((ok) => setTimeout(ok));
+  assert.deepEqual(sent.filter((b) => /visit/.test(b.url)).map((b) => b.ride), ['the ride']);
+});
+
 test('a page that starts over for other graphics is still the same visit and the same shift', async () => {
   const car = { x: 0, z: 0, v: 0 }, asked = () => sent.filter((b) => 'touch' in b).length;
   const r = new Record({ ms: 30 });

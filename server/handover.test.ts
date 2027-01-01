@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { WebSocket } from 'ws';
 import { ready } from '../src/game/ready.js';
 import { rounds, Sets } from '../src/game/rubbish.js';
+import type { Brief } from '../lib/city';
 import { City, T, type ToPlayer } from './city';
 import { type Driver, Streets, streets } from './traffic';
 
@@ -242,7 +243,7 @@ test('two city servers: the page is told to call again, and the new one has ever
 
 test('at its own name the city takes a pass from the web in place of the cookie, from pages of the game alone', { timeout: 60_000 }, async () => {
   process.env.SESSION_SECRET ||= 'a secret for the tests, which nobody else has';
-  const { PLAYER, seal } = await import('../lib/guard'), { pass, passed, hostOf } = await import('../lib/straight');
+  const { PLAYER, seal } = await import('../lib/guard'), { stamp } = await import('../lib/city'), { pass, passed, hostOf } = await import('../lib/straight');
   const port = 20_000 + ((process.pid + 7) % 20_000), site = 'https://www.game.example';
   const p = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, DATABASE_URL: '', SITE_URL: site, CITY_PORT: `${port}`, CITY_HOST: '127.0.0.1', CITY_FROM: '', CITY_LICENCES: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
   try {
@@ -255,6 +256,10 @@ test('at its own name the city takes a pass from the web in place of the cookie,
     assert.equal(hostOf('athens', site), 'athens.city.game.example');
     assert.deepEqual([passed(pass('a')), passed(pass('a', Date.now() - 2 * 86400e3)), passed(pass('a') + 'x'), passed(seal('a 99999999999999', 'player'))], ['a', null, null, null]);
     assert.equal(await ring(`/city?who=${who}`, site), 'in');
+    const short = (await (await fetch(`http://127.0.0.1:${port}/city/brief`, { headers: { authorization: stamp() } })).json()) as Brief;
+    assert.deepEqual([short.driving, short.waiting, short.blocks, short.lines!.own <= short.lines!.all, short.runs!.commit, Date.now() - short.runs!.since < 120e3], [0, 0, 0, true, null, true]);
+    assert.doesNotMatch(JSON.stringify(short), /"id"|drivers/);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/city/brief`)).status, 404);
     assert.equal(await ring(`/city?who=${who}`, 'https://elsewhere.example'), 403); // another site's page, with a pass that it got somehow
     assert.equal(await ring(`/city?who=${who}`, 'https://athens.city.game.example'), 403); // nor one at our own name: there is no page there
     assert.equal(await ring(`/city?who=${encodeURIComponent(pass('a', Date.now() - 2 * 86400e3))}`, site), 403); // from the day before yesterday

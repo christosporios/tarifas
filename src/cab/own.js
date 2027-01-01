@@ -3,7 +3,7 @@ import { ROADS } from '#here';
 import { bought } from '../game/bought.js';
 import { garage } from '../game/garage.js';
 
-const SEEN = { tree: 'trinkets', magnet: 'trinkets', dog: 'trinkets', nuts: 'trinkets', potato: 'trinkets', leopard: 'dress', fringe: 'dress', doily: 'dress', lights: 'dress' }; // and which file has it
+const SEEN = { tree: 'trinkets', magnet: 'trinkets', dog: 'trinkets', nuts: 'trinkets', potato: 'trinkets', scent: 'trinkets', leopard: 'dress', fringe: 'dress', doily: 'dress', lights: 'dress' }; // and which file has it
 const AGAIN = 20e3; // milliseconds until it asks once more for what did not arrive
 const LONG = 30e3; // and for how long nothing else is fetched meanwhile: a connection can go silent for minutes, and an import() on it says nothing
 const TELL = 75e3; // after so long without what they have paid for a driver hears that a fresh page has it

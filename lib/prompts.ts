@@ -10,7 +10,9 @@ import { QUEUE, SAY, VOICES } from '../src/game/breath.js';
 import { HERS } from '../src/game/chat.js';
 import { COUNTS, LINES as HOSTING } from '../src/game/host.js';
 import { MORE } from '../src/game/more.js';
-import { NAMES, lines as guests } from '../src/game/guests.js';
+import { ALL, lines as guests } from '../src/game/guests.js';
+import { NAMES as TWO, lines as both, voiceOf } from '../src/game/pairs.js';
+import { LINES as CAKE } from '../src/game/pita.js';
 import { LINES as TREATS, SAY as ROASTED } from '../src/game/chestnuts.js';
 import { SAY as ROLLED } from '../src/game/cigars.js';
 import { LINES as SUGARY, SAY as BAKED } from '../src/game/bougatsa.js';
@@ -23,7 +25,8 @@ import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
 import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/souvlaki.js';
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
-import { ABROAD, REACT } from '../src/game/tales.js';
+import { ABROAD, ASK, CHEERS, HMM, NODS, REACT, WELL } from '../src/game/tales.js';
+import { BYES, HELLOS } from '../src/game/wishes.js';
 import { REMARKS } from '../src/game/remarks.js';
 import { PIECES } from '../src/game/way.js';
 import { SHOUTS } from '../src/street/lines.js';
@@ -32,7 +35,7 @@ import { type Id, maps } from './city';
 import { db } from './db';
 import { key } from './keys';
 import { latest, refresh, wanted } from './news';
-import { type Line, record, recordings } from './spoken';
+import { type Line, came, record, recordings } from './spoken';
 import { STREETS } from './streets';
 
 type Saying = [el: string, en: string, her?: string];
@@ -46,11 +49,13 @@ const talks = (list: Talk[]) => list.flatMap((t) => [...t.say, ...(t.ask || []).
 const chat = (of: { talks: unknown; tourist: unknown }): Line[] => [
   ...talks(of.talks as Talk[]).map(({ line: [el], old }) => ({ ...greek(el), old, ...(el.includes('’95') && { aloud: el.replace('’95', 'ενενήντα πέντε') }) })), ...talks(of.tourist as Talk[]).map(({ line: [, en] }) => english(en)),
 ];
+/** The quick reactions, questions, small sounds and words about the way that came after the recordings of the game, each once. */
+const QUICK = [...new Map([REACT, ASK, CHEERS, { NODS, HMM, WELL }].flatMap((o) => Object.values(o).flat()).map((l) => [l[0], l])).values()].filter(([el]) => !came(el));
 /** What passengers say in the game itself, in every city, that came after its recordings were made: what they say when they are put out, the pieces that directions are made of,
     what they say to a crash and when they have had enough of them, what they think of the driver's cigarette or cigar, the sign of the cross and a queue for an alcohol test, what they say to a driver who refuses, and the newer of the quick reactions. Those without a pass hear nothing else: a live voice would cost money. */
 export const LATER: Line[] = [
   ...ABROAD.map(([, en]) => english(en)),
-  ...([...PUTOUT, HALT, ...LIGHT, ...HEAVY, ...UNSEEN, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...REACT.plain, ...REACT.laugh.slice(1), REACT.shame[2], ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
+  ...([...PUTOUT, HALT, ...LIGHT, ...HEAVY, ...UNSEEN, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...QUICK, ...HELLOS, ...Object.values(BYES).flat(), ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),
   ...Object.values(SAY).flat().map((el) => ({ ...greek(el, VOICES), ...(el.includes('TAXISnet') && { aloud: el.replace('TAXISnet', 'Τάξισνετ') }) })), // the police, at an alcohol test
   ...LINES.flatMap(([el, en]) => [greek(el), english(en)]), // to a driver who will not go there
@@ -60,6 +65,7 @@ export const LATER: Line[] = [
   ...Object.values(WASHED).flat().map((el) => greek(el, WASHERS)), // he who washes windscreens at a red light
   ...ADMIRED.flatMap((l) => [{ ...greek(l.el), old: 'old' in l }, english(l.en)]), // one who looks round in a cab that the driver has dressed up
   ...TREATS.flatMap(([el, en]) => [greek(el), english(en)]), // a passenger who sees chestnuts
+  ...CAKE.flatMap(([el, en]) => [greek(el), english(en)]), // a passenger with a vasilopita
   ...Object.values(ROASTED).flat().map((el) => greek(el, [SHOUTS.chestnut[1]])), // and the one who sells them, in the voice that calls out
   ...[...SMELLS, ...SUGARY].map(smell),
   ...Object.values(GRILLED).flat().map((el) => greek(el, ['stavros'])), // and the one who sells it: always the same man
@@ -97,7 +103,9 @@ export const newer = (id: Id): Line[] => {
 };
 
 /** What the rare passengers say. The game brings all of it, so it is not among what `voiced` records with the players' credits. Without a city: in all whose words are final. */
-export const rare = (city?: Id): Line[] => NAMES.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => greek(el, [id])));
+export const rare = (city?: Id): Line[] => ALL.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => greek(el, [id])));
+/** What two say who get in together (src/game/pairs.js). The game brings that as well. */
+export const pairs = (): Line[] => TWO.flatMap((id) => both(id).map(([who, el]: [number, string]) => greek(el, [voiceOf(id, who)])));
 
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
 async function on(cities: Id[]) {
@@ -106,7 +114,7 @@ async function on(cities: Id[]) {
 }
 /** The same for the game in one city, the way src/game/tales.js writes them. say: the recordings that the game did not come with. */
 export async function playing(city: Id = FIRST) {
-  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...rare(city)], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
+  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...rare(city), ...pairs()], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
   const as = (f: (p: (typeof list)[number]) => boolean) => list.flatMap((p, i) => (!f(p) ? [] : [{
     id: p.id, el: p.el, en: p.en, ...(p.startEl && { go: [p.startEl, p.startEn] }), ...(p.moment !== 'any' && { when: p.moment }), ...(p.old && { old: true }), ...(Object.keys(said[i]).length && { say: said[i] }),
   }]));

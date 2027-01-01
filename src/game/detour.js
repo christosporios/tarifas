@@ -45,7 +45,7 @@ export class Detour {
     const [n, e] = all.find(([, e]) => !shut.cut(e)) ?? all[0] ?? []; // best where the cab can go on from
     if (!e) return;
     const from = Math.min(14, e.len / 2), s = e.a === n ? from : e.len - from, [x, z] = nav.at(e, s, 1);
-    R.dest = { ...D, x, z, px: x, pz: z, e, s, radius: Math.max(D.radius, 45), walk: null };
+    R.dest = { ...D, x, z, px: x, pz: z, e, s, radius: Math.max(D.radius, 45), more: 0, walk: null };
     if (R.start) map.ride(R.start, { x, z });
   }
 }

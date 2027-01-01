@@ -8,3 +8,7 @@ export function goOn() {
     sessionStorage.setItem(GOING, 1);
   } catch {}
 }
+/** An event of the window: the page is about to go away, and it was the game that wanted that, or a button of ours. */
+export const MINE = 'tarifas-mine';
+/** Says so, right before. Otherwise whoever is at the wheel is asked whether they want to leave (ui/stay.js). */
+export const leaving = (on = globalThis) => void on.dispatchEvent?.(new Event(MINE));

@@ -60,7 +60,7 @@ test('rather fewer cars than late ones', () => {
   assert.equal(work(10, 2000), 1);
   const count = (thin: number) => { const { s } = run([driver('a', 73, 40)], 5, (s) => (s.flow.thin = thin)); return s.flow.cars.length; };
   const all = (thin: number) => [1, 2, 3, 4, 5].reduce((n) => n + count(thin), 0); // one street alone has from 106 to 133 cars, by chance: too few for the line below 1 time in 36
-  assert.ok(all(0.4) < all(1) * 0.7);
+  assert.ok(all(0.4) < all(1) * 0.75); // over 40 runs each it is 0.68 to 0.70 of them, so that a bound of 0.7 failed or not by which numbers came up
 });
 test('with many drivers all over the city each of them hears of every car around them', () => {
   const all = [[73, 40], [130, 60], [-610, -984], [150, 2050], [-2000, -900], [900, -2500], [73, -1500]].map(([x, z], i) => driver('abcdefg'[i], x, z)), { s, pages, go } = run(all, 20), before = new Set((s.flow.cars as any[]).map((c) => c.id));

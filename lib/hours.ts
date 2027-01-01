@@ -16,10 +16,10 @@ export const FINER = sql<boolean>`(${passes.fine} or (${passes.kind} = 'paid' an
 /** The one that a passenger leaves (lib/gift.ts) waits for the first word to a passenger, and until then it stands here with more time than its own. This much more: with less it just runs out by the clock. So nobody has to write down that it has begun, and whatever else moves it, another pass or another device, begins it. */
 export const unbegun = (p: { kind: string; hours: number; until: Date | null }, now: number) => p.kind === 'rider' && +(p.until || 0) > now + (p.hours + 1) * HOUR;
 
-/** A pass that somebody has. rider: a passenger has left it. waits: and its hours have not begun. skip: it only leads past the queue. once: nobody paid for it, and its answers are counted in all and not by the day. code: the one that takes it to another browser. left: how many milliseconds of its own. until: when those are over, with all that comes before them. */
-export type Own = { rider?: true; waits?: true; id: string; code: string | null; paid: boolean; once?: true; fine: boolean; skip: boolean; day: string; left: number; until: number };
+/** A pass that somebody has. rider: a passenger has left it. waits: and its hours have not begun. skip: it only leads past the queue. once: nobody paid for it, and its answers are counted in all and not by the day. code: the one that takes it to another browser. hours: how long it was made for. left: how many milliseconds of its own. until: when those are over, with all that comes before them. */
+export type Own = { rider?: true; waits?: true; id: string; code: string | null; paid: boolean; once?: true; fine: boolean; skip: boolean; day: string; hours: number; left: number; until: number };
 export const own = (p: Omit<typeof passes.$inferSelect, 'fine'> & { fine: boolean }, left: number): Own => // where an older version moved or took back what stood before it, there may seem to be more
-  ({ id: p.id, code: p.kind === 'prize' ? p.mine : p.code, paid: p.kind === 'paid', ...((p.kind === 'referral' || p.kind === 'rider') && { once: true as const }), ...(p.kind === 'rider' && { rider: true as const }), fine: p.fine, skip: p.skip, day: p.createdAt.toISOString().slice(0, 10), left: Math.min(left, p.hours * HOUR), until: +(p.until || 0) });
+  ({ id: p.id, code: p.kind === 'prize' ? p.mine : p.code, paid: p.kind === 'paid', ...((p.kind === 'referral' || p.kind === 'rider') && { once: true as const }), ...(p.kind === 'rider' && { rider: true as const }), fine: p.fine, skip: p.skip, day: p.createdAt.toISOString().slice(0, 10), hours: p.hours, left: Math.min(left, p.hours * HOUR), until: +(p.until || 0) });
 
 /** Whatever changes a pass does it in here, one after the other for everybody: what one is good for depends on the others, and somebody may pay twice in the same second. The city looks at once. now: by the clock of the database. */
 export async function alone<T>(work: (t: Tx, now: number) => Promise<T>): Promise<T> {
@@ -79,7 +79,7 @@ export const main = (all: Own[]) => all.findLast((p) => p.paid) || all.at(-1)!;
 export async function hold(players: string[]) {
   const now = Date.now();
   return new Map([...(await each(await db(), players, now))].map(([player, all]): [string, Paid] => [player, {
-    id: main(all).id, code: main(all).code, until: all.at(-1)!.until, fine: all.findLast((p) => p.fine)?.until || 0, free: !all.some((p) => p.paid), ...(all.length === 1 && all[0].rider && { rider: true as const }), ...(all[0].waits && { waits: true as const }), ...(all.some((p) => p.skip) && { talk: all.findLast((p) => !p.skip)?.until || 0 }), pots: all.filter((p) => !p.skip).map((p) => ({ id: p.id, day: p.day, free: !p.paid, ...(p.once && { once: p.once }) })), at: now,
+    id: main(all).id, code: main(all).code, until: all.at(-1)!.until, fine: all.findLast((p) => p.fine)?.until || 0, free: !all.some((p) => p.paid), ...(all.length === 1 && all[0].rider && { rider: true as const }), ...(all[0].waits && { waits: true as const }), ...(all.some((p) => p.skip) && { talk: all.findLast((p) => !p.skip)?.until || 0 }), pots: all.filter((p) => !p.skip).map((p) => ({ id: p.id, day: p.day, free: !p.paid, ...(p.paid && { hours: p.hours }), ...(p.once && { once: p.once }) })), at: now,
   }]));
 }
 /** The same for one of them, or null. */

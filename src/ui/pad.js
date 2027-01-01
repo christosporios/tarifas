@@ -6,9 +6,9 @@ import { awake } from './touch.js';
 import { PEDALS, STICK, Watch, Wheels, marked, steers, usual, wheeled } from './wheels.js';
 
 const IDS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'view', 'menu', 'l3', 'r3', 'up', 'down', 'left', 'right']; // in the order of the standard: a is the lower one of the four, whatever is printed on it
-const KEYS = { a: 'Digit1', b: 'Escape', x: 'KeyH', y: 'KeyC', lb: 'Space', rb: 'ShiftLeft', view: 'KeyM', menu: 'Slash', up: 'KeyT', left: 'KeyZ', right: 'KeyX' };
-const HELD = { down: 'KeyY', left: 'KeyX', right: 'KeyZ', l3: 'KeyF', r3: 'KeyG' }, LONG = 500; // what is pressed as well once a button has been down for so many milliseconds. A cross does not go left and right at once, so for the hazard lights one side is held
-const TAPPED = { down: 'KeyR', l3: 'KeyN', r3: 'Digit5' }; // what is pressed when one comes up again before that
+const KEYS = { a: 'Digit1', b: 'Escape', x: 'KeyH', y: 'KeyC', lb: 'Space', rb: 'ShiftLeft', menu: 'Slash', left: 'KeyZ', right: 'KeyX' };
+const HELD = { down: 'KeyY', left: 'KeyX', right: 'KeyZ', l3: 'KeyF', r3: 'KeyG', view: 'KeyV', up: 'KeyJ' }, LONG = 500; // what is pressed as well once a button has been down for so many milliseconds. A cross does not go left and right at once, so for the hazard lights one side is held
+const TAPPED = { down: 'KeyR', l3: 'KeyN', r3: 'Digit5', view: 'KeyM', up: 'KeyT' }; // what is pressed when one comes up again before that
 const XBOX = { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', view: 'View', menu: 'Menu', ls: 'Ⓛ', rs: 'Ⓡ', l3: 'LS', r3: 'RS', up: '↑', down: '↓', left: '←', right: '→' };
 const SONY = { ...XBOX, a: '✕', b: '○', x: '□', y: '△', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', l3: 'L3', r3: 'R3', view: 'Share', menu: 'Options' };
 const PRESSED = { a: '1', b: '2', x: 'H', y: 'C', lb: 'Space', rb: 'Shift', view: 'M', menu: 'Esc', l3: 'N', r3: '5' }; // the keys for what a button no longer does

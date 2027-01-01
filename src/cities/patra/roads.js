@@ -1,6 +1,7 @@
 // What one needs to drive in Patra. See ../athens/roads.js.
 import { CAUSES, MARCHES, MARKETS, WEEK } from './closed.js';
 import { DARK } from './dark.js';
+import { GREENS, LANES, PLANS, WALKS } from './lanes-map.js';
 import { NARROW } from './narrow.js';
 import { DOORS, EXTRA, GUARDED, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from './doors.js';
 import { STANDS } from './stands-map.js';
@@ -44,6 +45,8 @@ export default {
   spawns: SPAWNS,
   lifts: [], streets: 0, narrow: NARROW, dark: DARK,
   abreast: 2,
+  /** Junctions with greens of their own: PLACE.turns in tools/cities/patra.mjs. Of the lanes only theirs, as nobody has looked yet at what the others would change. */
+  lanes: LANES.filter(([, , , , lights]) => lights), plans: PLANS, greens: GREENS, walks: WALKS,
   beyond: {},
   level: null,
   /** Turns that a sign forbids (tools/bans.mjs). */

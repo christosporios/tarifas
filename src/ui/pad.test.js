@@ -85,6 +85,15 @@ test('the right stick pushed in is the open palm, and held in the GPS', () => {
   p.put({ r3: 1 }), pad.step(), assert.deepEqual([pad.step(600), pad.step(600)], [['keydown KeyG'], []]);
   p.put(), assert.deepEqual(pad.step(), ['keyup KeyG']);
 });
+test('the button of the map, held, is the window, and up is a sip of coffee: then neither the map nor the arrow, which costs half of the fare', () => {
+  const p = hands(), pad = start(p);
+  for (const [id, tap, long] of [['view', 'KeyM', 'KeyV'], ['up', 'KeyT', 'KeyJ']]) {
+    p.put({ [id]: 1 }), assert.deepEqual(pad.step(), []);
+    p.put(), assert.deepEqual(pad.step(), ['keydown ' + tap, 'keyup ' + tap]);
+    p.put({ [id]: 1 }), pad.step(), assert.deepEqual([pad.step(600), pad.step(600)], [['keydown ' + long], []]);
+    p.put(), assert.deepEqual(pad.step(), ['keyup ' + long]);
+  }
+});
 test('down is the address once more, and held it asks whether the passenger is to get out. On the map it is neither', () => {
   const p = hands(), pad = start(p);
   p.put({ down: 1 }), pad.step(), p.put(), assert.deepEqual(pad.step(), ['keydown KeyR', 'keyup KeyR']);
@@ -268,7 +277,8 @@ test('on the map sticks move the paper, and up and down do not ask for the arrow
   assert.ok(moved[0][2] > 1);
   p.put({}, [1, 0, 0, 1]), pad.step(100);
   assert.ok(moved[1][0] > 50 && moved[1][2] < 1 && pad.steer === 0);
-  pad.map.open = false, p.put({ up: 1 }), assert.deepEqual(pad.step(), ['keydown KeyT']);
+  p.put(), assert.deepEqual(pad.step(), []);
+  pad.map.open = false, p.put({ up: 1 }), pad.step(), p.put(), assert.deepEqual(pad.step(), ['keydown KeyT', 'keyup KeyT']);
 });
 
 const box = (left, top, width = 100, height = 40) => ({ left, top, right: left + width, bottom: top + height });

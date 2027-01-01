@@ -36,8 +36,8 @@ const does = (t: Driver) => (t.away ? 'Έχασε τη σύνδεση' : t.idle 
 
 const scrolls = (l: HTMLElement) => getComputedStyle(l).overflowY !== 'visible'; // on a phone the whole page does
 const goes = (t: Driver) => (t.idle || t.away ? '' : Math.abs(t.v) < 0.5 ? ', σταματημένο' : `, ${Math.round(Math.abs(t.v) * 3.6)} χλμ./ώρα`);
-/** How many cars stand in a jam, and for how long. */
-const stands = (j: Jam, now: number) => `${j.cars} αυτοκίνητα εδώ και ${long(now - j.since)}`;
+/** How many cars stand in a jam, and for how long the first of them has. */
+const stands = (j: Jam, now: number) => `${j.cars} αυτοκίνητα, το πρώτο εδώ και ${long(now - (j.stood ?? j.since))}`;
 const inside = (all: number[]) => (all.length ? `μέσα ${all.length === 1 ? 'το ταξί' : 'τα ταξί'} ${all.join(', ')}` : '');
 /** In a line: how the traffic of the whole city is, and its trams. */
 function flows({ cars, kmh, stuck, trams }: Traffic) {
@@ -212,7 +212,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
                 <h2>{jam ? jam.street || 'Μποτιλιάρισμα' : 'Η κίνηση άνοιξε'}</h2>
                 {jam ? (
                   <>
-                    <p>Στέκονται {stands(jam, time)}, από τις {at(jam.since, CLOCK)}.{jam.big > 0 && ` Τα ${jam.big === 1 ? 'ένα είναι λεωφορείο' : `${jam.big} είναι λεωφορεία`}.`}</p>
+                    <p>Στέκονται {stands(jam, time)}. Ουρά υπάρχει από τις {at(jam.since, CLOCK)}.{jam.big > 0 && ` Τα ${jam.big === 1 ? 'ένα είναι λεωφορείο' : `${jam.big} είναι λεωφορεία`}.`}</p>
                     {jam.taxis.length > 0 && <p>Κολλημένα εκεί: {jam.taxis.map((n) => <button key={n} className="plain" onClick={() => { const d = taxis.find((t) => t.licence === n); if (d) pick(d); }}>Ταξί {n}</button>)}</p>}
                     <Go city={city} spot={stand(m!.nav, jam.x, jam.z)}>Οδηγήστε εκεί κοντά</Go>
                   </>

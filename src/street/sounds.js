@@ -128,6 +128,8 @@ export class Sounds {
   meow(x, z) { this.once(x, z, 0.05, (A, t, o) => { this.note(A, t, o, 560, 0.34, 0.5, 'sawtooth', 820, 0.09), this.note(A, t + 0.26, o, 800, 0.45, 0.4, 'triangle', 430, 0.05); }); }
   bell(x, z, k) { this.once(x, z, 0.16, (A, t, o) => { for (const [m, v, d] of [[0.5, 0.5, 4], [1, 1, 3.4], [1.19, 0.5, 2.6], [1.5, 0.35, 2], [2, 0.5, 1.6], [2.74, 0.25, 0.9], [4.1, 0.14, 0.5]]) this.note(A, t + k, o, 372 * m, d, v * 0.5); }, 120); }
   whistle(x, z) { this.once(x, z, 0.09, (A, t, o) => { for (const [k, d] of [[0, 0.16], [0.24, 0.7]]) for (let i = 0; i < d * 34; i++) this.note(A, t + k + i / 34, o, i % 2 ? 2950 : 2680, 0.036, 0.8, 'triangle'); }, 14); }
+  /** A police car, twice and short: it has seen something. */
+  whoop(x, z) { this.once(x, z, 0.12, (A, t, o) => { for (const k of [0, 0.42]) this.note(A, t + k, o, 520, 0.36, 0.5, 'square', 1250, 0.03); }, 24); }
   ring(x, z) { this.once(x, z, 0.09, (A, t, o) => { for (const k of [0, 1.6]) for (let i = 0; i < 18; i++) this.note(A, t + k + i * 0.05, o, i % 2 ? 1180 : 1420, 0.09, 0.6); }, 12); }
   clank(x, z) { this.once(x, z, 0.2, (A, t, o) => { for (const [f, d] of [[212, 0.5], [523, 0.35], [861, 0.22], [1490, 0.14]]) this.note(A, t, o, f, d, 0.4, 'triangle'); this.puff(A, t, o, 1800, 0.7, 0.07, 0.6), this.puff(A, t + 0.1, o, 500, 0.6, 0.9, 0.12, 'bandpass', 260); }); }
   /** A big bin on its four small wheels, the arms of the refuse lorry, and what falls into it. */

@@ -6,7 +6,16 @@
 	# No HTTP/3: for the same files it costs Caddy about 40 percent more of a processor, and on some lines it goes silent for minutes (src/files.js)
 	servers {
 		protocols h1 h2
+		# Where Cloudflare calls for a visitor, it says who that is in CF-Connecting-IP. We believe that from its own addresses alone (https://www.cloudflare.com/ips/). From anybody else it is thrown away like
+		# X-Forwarded-For, and who calls is whoever the line comes from. If Cloudflare gets an address more that is not here, all who come through that one count as one visitor: look at the list now and then
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
 	}
+}
+# The visitor's address as the web and the cities read it: one, and the right one. Without this Caddy would hand on what Cloudflare sends in X-Forwarded-For, and that begins with whatever the visitor claims
+(visitor) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Forwarded-Host {host}
 }
 http://localhost:5999 {
 	respond 200
@@ -25,6 +34,7 @@ http://localhost:5999 {
 (page) {
 	handle /city/{args[0]} {
 		reverse_proxy {args[1]}:5181 {
+			import visitor
 			stream_close_delay 48h
 		}
 	}
@@ -50,6 +60,7 @@ http://localhost:5999 {
 (page-far) {
 	handle /city/{args[0]} {
 		reverse_proxy {args[1:]} {
+			import visitor
 			import far
 			stream_close_delay 48h
 		}
@@ -67,6 +78,7 @@ http://localhost:5999 {
 (page-first) {
 	handle /city {
 		reverse_proxy {args[:]} {
+			import visitor
 			import far
 			stream_close_delay 48h
 		}
@@ -83,7 +95,7 @@ http://localhost:5999 {
 (files) {
 	# A page that was opened before the last change still wants its own files. The web before this one has them, for an hour.
 	# After that, or two versions later, it gets what there is: see `today`.
-	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/*
+	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/* /volos/map/* /volos/pieces/*
 	# Whatever is named after what is in it (code, pieces of the map, cars, recordings) lies in kept/ before a web goes online, and comes from there: Node had most of its work with that, five hundred files for every new visitor,
 	# and it does one thing at a time, the queue and the payments among them. What is not there, or not yet, comes from the web as ever.
 	# Recordings without .mp3 are in the database: only the web has those.
@@ -114,9 +126,11 @@ http://localhost:5999 {
 		}
 		handle {
 			reverse_proxy {args[0]}:5180 {
+				import visitor
 				@none status 404
 				handle_response @none {
 					reverse_proxy {args[1]}:5180 {
+						import visitor
 						@neither status 404
 						handle_response @neither {
 							import today {args[0]}
@@ -173,6 +187,7 @@ http://localhost:5999 {
 	import more/* page # before the first city's own: where that one is far away, what stands in more/ counts
 	handle /city {
 		reverse_proxy {args[2]}:5181 {
+			import visitor
 			stream_close_delay 48h # who is in the city stays there when only the web changes. Without this every change here would cut them off
 		}
 	}
@@ -180,6 +195,7 @@ http://localhost:5999 {
 	import many/* {args[0]} # only where the web has copies: «import several {args[0]}», by deploy/up.sh. It stands before the one below, so it is the one that answers
 	handle {
 		reverse_proxy {args[0]}:5180 {
+			import visitor
 			import brief
 		}
 	}
@@ -189,6 +205,7 @@ http://localhost:5999 {
 (several) {
 	handle {
 		reverse_proxy {
+			import visitor
 			dynamic a {args[0]} 5180 {
 				refresh 5s
 			}
@@ -215,7 +232,9 @@ http://localhost:5999 {
 	}
 	handle {
 		uri query -v
-		reverse_proxy {args[0]}:5180
+		reverse_proxy {args[0]}:5180 {
+			import visitor
+		}
 	}
 }
 (online) {

@@ -1,7 +1,7 @@
 // The first page: a poster over the street outside. What stands on it depends on who comes: for the first time, with a shift to go on with, or with a pass.
 import { CITY } from '#here';
 import { LOOK } from '#look';
-import { FIRST, SIGNS, cameFrom, depart, mapOf, onwards, passed, way, where } from '../cities/signs.js';
+import { FIRST, SIGNS, cameFrom, depart, into, mapOf, onwards, passed, real, way, where } from '../cities/signs.js';
 import { discord } from '../game/discord.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
@@ -18,7 +18,7 @@ import { secret } from './secret.js';
 import { gets, gives, why } from './move.js';
 import { mates } from './mates.js';
 import { news } from './news.js';
-import { buy, early, gained, plainOne, ticket, till } from './pay.js';
+import { buy, early, gained, plainOne, ticket, till, used } from './pay.js';
 import { Sheets } from './sheet.js';
 import { TOUCH } from './touch.js';
 import { DEAF, beforehand, chrome, elsewhere, friend, handed, leave, posted, sentWord, stay, tuck, untuck } from './where.js';
@@ -38,7 +38,7 @@ const HOW = `<div class="page"><h2>Πώς παίζεται</h2><ol>
   <li class="with-talk"><span class="for-keys">Κρατήστε το <kbd>Space</kbd></span><span class="for-pad">Κρατήστε το ${cap('lb')}</span><span class="for-touch">Πατήστε «Μιλήστε»</span> και πείτε του μια ιστορία. Όσο πιο τρελή, τόσο μεγαλύτερο το τιπ.</li>
   <li class="no-talk">Με πάσο του μιλάτε στο μικρόφωνο και σας απαντάει. Ο ασύρματος είναι για τους άλλους ταρίφες, δωρεάν.</li>
   <li>Τον πάτε εκεί που λέει, από τις ταμπέλες και από μνήμης. GPS δεν έχει.</li>
-  <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-pad">${cap('up')}</span><span class="for-touch">«Πού στρίβω;»</span>, με μισή κούρσα, ως πέντε φορές τη μέρα. Από εκεί και πέρα βλέπετε κάθε στροφή. Στην πρώτη είναι δωρεάν.</li></ol>
+  <li>Χαθήκατε; <span class="with-talk">Ρωτήστε τον, ή πατήστε</span><span class="no-talk">Πατήστε</span> <span class="for-keys"><kbd>T</kbd></span><span class="for-pad">${cap('up')}</span><span class="for-touch">«Πού στρίβω;»</span>, με μισή κούρσα, ως πέντε φορές συνολικά. Από εκεί και πέρα βλέπετε κάθε στροφή. Στην πρώτη είναι δωρεάν.</li></ol>
   <p class="for-keys">Παίζεται και με χειριστήριο: το συνδέετε και πατάτε ένα κουμπί του.</p></div>`;
 const OWN = `<div class="page"><h2>Δικά σας κλειδιά</h2><form class="own" method="post" action="/talk/keys">
   <div class="enter"><p>Οι πελάτες σάς απαντούν με τα δικά σας credits. Θέλει λογαριασμό στην Anthropic και στην ElevenLabs. Πληρώνετε εκεί όσα λέτε: γύρω στο 1,5 σεντ η απάντηση, συν τη φωνή.</p>
@@ -71,24 +71,34 @@ function old({ money, stars, secs, rank, spot }) {
 
 /** The start page of another city, with what this address says about a friend. */
 const to = (id) => SIGNS[id].path + (window.trying ? esc(location.search) : friend() ? `?f=${esc(friend())}` : '');
+const ONE = '<svg viewBox="0 0 12 20"><circle cx="6" cy="3.6" r="3.4"/><path d="M0 11.5a3.5 3.5 0 0 1 3.5-3.5h5a3.5 3.5 0 0 1 3.5 3.5V20H0Z"/></svg>';
 /** Where else one can drive: road signs over the street outside, one for each city. A link like any other: whoever wants it in a new tab gets it. The post stands in the street: street/onward.js. */
 function signs() {
   const open = onwards(CITY.id, document.documentElement.dataset.cities);
   if (!open.length) return '';
-  return `<nav class="signs" aria-label="Άλλη πόλη">${open.map(({ id, km }) => `<a href="${to(id)}" data-city="${id}"><b>${SIGNS[id].sign}</b> <i lang="en">${SIGNS[id].latin}</i> <em>${km}</em><svg viewBox="-29 -44 58 88"><path d="M-14 14 14-14M-8-14H14V8"/></svg></a>`).join('')}</nav>`;
+  return `<nav class="signs" aria-label="Άλλη πόλη">${open.map(({ id, km }) => `<a href="${to(id)}" data-city="${id}"><b>${SIGNS[id].sign}</b> <i lang="en">${SIGNS[id].latin}</i> <em>${km}</em><svg viewBox="-29 -44 58 88"><path d="M-14 14 14-14M-8-14H14V8"/></svg><span role="img" hidden>${ONE}<b></b></span></a>`).join('')}</nav>`;
 }
 
 /** The same in words, right under the start button: the road sign alone was taken for scenery, also by those who looked for the other city (29 Dec 2026). */
 function change() {
   const open = onwards(CITY.id, document.documentElement.dataset.cities);
   if (!open.length) return '';
-  const link = ({ id }, says = '') => `<a href="${to(id)}" data-city="${id}">${says}${SIGNS[id].is}</a>`;
+  const link = ({ id }, says = '') => `<a href="${to(id)}" data-city="${id}">${says}${into(id)}</a>`;
   return `<p class="change">Είστε ${where(CITY.id)}. ${open.length > 1 ? `Αλλαγή σε ${open.slice(0, -1).map((o) => link(o)).join(', ')} ή ${link(open.at(-1))}` : link(open[0], 'Αλλαγή σε ')}</p>`;
 }
 
 /** Who else is driving: the name of the city along the upper edge of the disc, those in the other cities along the lower one. Where there is no room for a disc all of it stands in two lines. */
 const DISC = `<figure class="others" hidden><figcaption><b>${SIGNS[CITY.id].is}</b><span>Παίζουν τώρα <strong></strong></span><small></small></figcaption><div class="athens"></div>
   <svg class="rim" aria-hidden="true" viewBox="0 0 320 320"><path id="rim-up" d="M32 160a128 128 0 0 1 256 0"/><path id="rim-down" d="M14.5 160a145.5 145.5 0 0 0 291 0"/><text><textPath href="#rim-up" startOffset="50%">${SIGNS[CITY.id].sign}</textPath></text><text class="far"><textPath href="#rim-down" startOffset="50%"></textPath></text></svg></figure>`;
+/** On each road sign, how many drive in that city now. Nothing while the server says 0, which is also what it says of one or two, or while it does not answer. */
+export function crowd(links, towns) {
+  for (const a of links) {
+    const n = towns?.[a.dataset.city] || 0, e = a.querySelector('span');
+    e.hidden = !n;
+    e.setAttribute('aria-label', `Παίζουν τώρα ${n}`);
+    e.querySelector('b').textContent = n;
+  }
+}
 /** Those in the other cities. towns: how many drive in each, this one among them. One other city is called by its name. */
 export function beyond(towns, here) {
   const all = Object.entries(towns || {}).filter(([id, n]) => id !== mapOf(here) && n > 0), n = all.reduce((sum, [, k]) => sum + k, 0);
@@ -106,7 +116,7 @@ export class Menu {
     const m = (this.e = el('div', 'menu', `
       <div class="panel">
         <div class="about">${watch()}<h1 aria-label="Ταρίφας"><span>ΤΑΡΙ</span><span>ΦΑΣ</span></h1>
-        <p class="lead"><span>Οδηγείτε ταξί στην αληθινή ${SIGNS[CITY.id].is}, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
+        <p class="lead"><span>Οδηγείτε ταξί ${CITY.id === FIRST ? 'στην αληθινή Ελλάδα' : real(CITY.id)}, χωρίς GPS.</span> <span>Τα άλλα ταξί τα οδηγούν παίκτες.</span></p>
         ${last?.fresh ? `<a class="fresh" href="/nea" data-page="news"><b>Νέο</b><span>${esc(last.title)}</span>${last.more ? ` <em><span>+ ${last.more} <i>${last.more > 1 ? 'αλλαγές' : 'αλλαγή'} </i>ακόμα<i> το τελευταίο 24ωρο</i></span></em>` : ''}</a>` : ''}</div>
         <div class="set">
         <p class="pal" role="status"></p>
@@ -120,7 +130,7 @@ export class Menu {
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
-        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> ${discord()}<a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
+        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> ${discord()}<a href="/pinakides" target="_blank">Πινακίδες</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
       </div>
       <div class="city">${DISC}${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
@@ -202,13 +212,15 @@ export class Menu {
     this.may = true;
     this.leave();
   }
-  /** Another browser may have the microphone, and their pass goes along. */
+  /** Another browser may have the microphone, and what they have goes along: their pass at least. */
   out() {
     const to = elsewhere(this.can?.paid?.code), b = this.at('button.chrome') || el('button', 'chrome');
     if (!to?.code) return void b.remove();
-    b.textContent = `Άνοιγμα ${to.name}, με το πάσο σας`;
-    b.onclick = () => (this.hud.onUse?.('to browser'), leave(to, (how) => (this.need.textContent = how)));
+    const says = (all) => (b.textContent = `Άνοιγμα ${to.name}, με ${all ? 'ό,τι έχετε' : 'το πάσο σας'}`);
+    says(false);
+    b.onclick = () => (this.hud.onUse?.('to browser'), leave(this.hud.takes(to), (how) => (this.need.textContent = how)));
     this.need.after(b);
+    void this.hud.moves?.early(says);
   }
   /** Nobody leaves before there is a game to go to: they would sit in the dark, with buttons that work. And nobody is taken away from a page that they are reading. */
   leave() {
@@ -219,9 +231,9 @@ export class Menu {
     this.hud.root.classList.add('playing');
     this.start(this.again);
   }
-  /** How many pixels on the left are taken by the name of the game, for what hangs in the street beside it. null: the poster covers the street (style.css says the same of .signs). */
+  /** How many pixels on the left are taken by the name of the game, for what hangs in the street beside it. null: the poster covers the street, or it is a phone and there is more than one sign (style.css says the same of .signs): then no bare post stands there either. */
   get room() {
-    if (matchMedia('(max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10)').matches) return null;
+    if (matchMedia('(max-height: 520px), (min-width: 721px) and (max-aspect-ratio: 11/10)').matches || (this.links.length > 1 && innerWidth <= 720)) return null;
     return innerWidth > 720 ? Math.round(this.at('h1').getBoundingClientRect().right) : 0;
   }
   /** The signs are there from the first moment, while the street is still a picture: where they will hang in it, and with their post drawn into it. */
@@ -319,6 +331,16 @@ export class Menu {
     if (is.is === 'ok' && sheets.e === was && !this.gone) hud.onUse?.('move see'), gets(sheets, from, hud.moves, (what) => hud.onUse?.(what), code, is);
     return why(is);
   }
+  /** The code of a pass. In a browser that has nothing it can bring all that goes with the pass, and then a page asks. Says what is wrong, or nothing. */
+  async types(from, text) {
+    const { hud, sheets } = this, was = sheets.e;
+    await hud.heard;
+    const is = await hud.moves.behind(text);
+    if (is.is === 'unknown') return why(is);
+    if (is.is !== 'ok') return hud.onCode(text);
+    if (sheets.e === was && !this.gone) hud.onUse?.('pass see'), gets(sheets, from, hud.moves, (what) => hud.onUse?.(what), is.code, is, () => hud.onCode(text));
+    return '';
+  }
   /** What they have paid for, or were given: until when, and the code that brings it to another device. */
   pass(paid, think) {
     const e = this.at('.pass'), typing = this.elsewhere?.contains(document.activeElement) && document.activeElement;
@@ -326,10 +348,10 @@ export class Menu {
     const is = JSON.stringify([paid, think && 1]);
     if (!paid || is === this.has) return; // it is told again when the city is there, and somebody may be typing in it
     this.has = is;
-    const { name, code, mail, until, fine, waits, talk = until } = paid; // talk: until when the passengers answer, or 0
+    const { name, code, mail, until, fine, waits, spent, talk = until } = paid; // talk: until when the passengers answer, or 0. spent: no longer, for they have had all the answers there are
     e.classList.toggle('fine', !!name);
     e.innerHTML = `<p><b>${name ? CREST + esc(name) : think && talk ? 'Παίζετε με κουβέντα' : 'Παίζετε χωρίς ουρά'}</b><span>${waits ? 'για 2 ώρες, από την πρώτη σας κουβέντα' : `ως ${till(name ? fine : talk || until)}`}</span></p>
-      ${name && talk - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(talk)}.</p>` : ''}
+      ${spent ? `<p class="then">${used(spent)}</p>` : name && talk - fine > 60e3 ? `<p class="then">Μετά συνεχίζετε με το απλό πάσο, ως ${till(talk)}.</p>` : ''}
       ${!talk ? '<p class="then">Δεν έχει κουβέντα: οι πελάτες δεν σας απαντούν.</p>' : until - talk > 60e3 ? `<p class="then">Μετά μπαίνετε χωρίς ουρά, αλλά χωρίς κουβέντα, ως ${till(until)}.</p>` : ''}`;
     if (code) e.append(secret(code, 'Πάσο για άλλη συσκευή'), ...(mail ? [(this.elsewhere ??= another())] : []));
     if (mail) typing?.focus?.({ preventScroll: true });
@@ -364,7 +386,7 @@ export class Menu {
     if (kind === 'move') return void gives(this.sheets, from, hud.moves, (what) => hud.onUse?.(what), DEAF ? null : (b) => this.page('code', b));
     if (kind === 'mates') return void mates(this.sheets, from);
     if (kind === 'own') return this.own(this.sheets.show('own', from, OWN));
-    const e = codePage(this.sheets, from, async (text) => (moving(text) ? this.comes(from, text) : (await hud.heard, hud.onCode(text))), code, () => ((this.at('.pal').textContent = ''), this.can?.got)); // the page says it, and the line behind it need not
+    const e = codePage(this.sheets, from, async (text) => (moving(text) ? this.comes(from, text) : this.types(from, text)), code, () => ((this.at('.pal').textContent = ''), this.can?.got)); // the page says it, and the line behind it need not
     e.querySelector('.page').append(el('p', 'small', 'Οι πελάτες απαντούν και με δικά σας κλειδιά Anthropic και ElevenLabs. <button type="button">Βάλτε τα εδώ</button>'));
     e.querySelector('.small button').onclick = () => this.page('own', from);
   }
@@ -410,6 +432,7 @@ export class Menu {
       f.hidden = !n;
       for (const a of this.streams) tell(a, +streams || 0, a.parentElement.matches('.foot'));
       this.high();
+      crowd(this.links, towns);
       const far = beyond(towns, CITY.id);
       this.at('.others strong').textContent = `${n} ταρίφες`;
       for (const e of f.querySelectorAll('small, .far textPath')) e.textContent = far;

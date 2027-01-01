@@ -49,8 +49,8 @@ test('the tolls of the bridge leave every lane of the motorway free', () => {
   const { solid } = JSON.parse(readFileSync(new URL('../../../public/patra/map/landmarks.json', import.meta.url), 'utf8')).find((l) => l.name === 'Διόδια Αντιρρίου'), roads = nav.edges.filter((e) => nav.names[e.name]?.[0] === 'Ιόνια Οδός' && e.fwd.length === 5);
   assert.ok(solid.length > 20 && roads.length > 5);
   for (const [ax, az, bx, bz] of solid) for (let t = 0; t <= 1; t += 0.1) for (const e of roads) {
-    const x = ax + (bx - ax) * t, z = az + (bz - az) * t, [far] = onStreet(e, x, z);
-    assert.ok(far > e.hw, `${far.toFixed(1)} m from the middle of street ${e.i} at ${x | 0}, ${z | 0}`);
+    const x = ax + (bx - ax) * t, z = az + (bz - az) * t, [far, s] = onStreet(e, x, z), [mx, mz, dx, dz] = nav.at(e, s, 1), side = (z - mz) * dx - (x - mx) * dz;
+    if (far < e.hw + 3) for (const lane of e.fwd) assert.ok(Math.abs(side - lane) > 1.15, `${Math.abs(side - lane).toFixed(2)} m from the middle of a lane of street ${e.i} at ${x | 0}, ${z | 0}`);
   }
 });
 
@@ -81,4 +81,11 @@ test('a cab gets through the tolls, in every lane and both ways, past every wall
     }
   }
   assert.equal(ways.size, 2, 'one street for each direction');
+});
+
+test('the Ιόνια Οδός has an emergency lane on its right, beyond the tolls and on the side of Ρίο: tools/shoulder.mjs', async () => {
+  const { ROOM, room } = await import('../../../tools/shoulder.mjs'), l = nav.edges.filter((e) => room(e, nav.names[e.name]?.[0]));
+  assert.ok(l.filter((e) => nav.at(e, 0)[1] < -9900).reduce((s, e) => s + e.len, 0) > 1200, 'beyond the tolls');
+  assert.ok(l.filter((e) => nav.at(e, 0)[1] > -5700).reduce((s, e) => s + e.len, 0) > 1700, 'at Ρίο');
+  for (const e of l) assert.ok(e.hw - e.fwd.at(-1) > ROOM + 1.5 && e.hw + e.fwd[0] > 1.5 && e.fwd.length === e.lanes, `street ${e.i}: lanes at ${e.fwd}, ${e.hw} m to the edge`);
 });

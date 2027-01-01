@@ -2,7 +2,7 @@ import { seller } from '@/lib/seller';
 import { MAIL } from '@/lib/site';
 
 /** The day of the last change to what the two pages below say: move it along with every change that means something. */
-export const CHANGED = '30 Δεκεμβρίου 2026';
+export const CHANGED = '1 Ιανουαρίου 2027';
 
 /** Who makes the game. */
 export async function Us() {

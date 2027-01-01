@@ -5,7 +5,7 @@ import { fresh } from './fresh';
 
 // a database of its own, in memory
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { airings, crowd, hearings, openings, players, radioAds, sessions } = await import('../db/schema'), { measure, radio } = await import('./reach');
+const { db } = await import('./db'), { airings, crowd, hearings, openings, players, radioAds, sessions, towns } = await import('../db/schema'), { measure, radio } = await import('./reach');
 const HOUR = 3600_000, now = Date.now(), at = (hours: number, ms = 0) => new Date(now - hours * HOUR + ms), who = Array.from({ length: 6 }, () => randomUUID());
 
 before(async () => {
@@ -28,9 +28,14 @@ test('those who drove, each once, and from the first day on which somebody did',
   await d.insert(players).values(who.map((id) => ({ id })));
   await d.insert(sessions).values([[0, 50], [0, 2], [1, 3], [2, 1]].map(([p, h]) => ({ playerId: who[p], startedAt: at(h), seenAt: at(h - 0.5), seconds: 1800 })));
   await d.insert(crowd).values([[30, 40], [5, 7], [2, 4]].map(([h, free]) => ({ at: at(h), free, paid: 1, waiting: 9 })));
-  const { day, days } = await measure();
-  assert.deepEqual(day, { players: 3, hours: 1.5, most: 8 });
+  await d.insert(towns).values(([[5, 'patra', 4], [5, 'larissa', 3], [3, 'patra', 9], [30, 'patra', 90]] as const).map(([h, town, free]) => ({ town, at: at(h), free, paid: 0, waiting: 9, far: [] })));
+  const { day, days, now: driving } = await measure();
+  assert.deepEqual([day, driving], [{ players: 3, hours: 1.5, most: 15 }, 0]); // 8 + 4 + 3 in the same minute
   assert.ok(days.length >= 2 && days.length <= 4 && days[0].players === 1, JSON.stringify(days));
+});
+test('those who drive now, whichever city they are in', async () => {
+  await (await db()).insert(sessions).values([[0, 'athens'], [1, 'patra'], [2, 'larissa']].map(([p, city]) => ({ playerId: who[p as number], city: city as string, startedAt: at(0.1), seenAt: at(0), seconds: 0 })));
+  assert.equal((await measure()).now, 3);
 });
 test('an advert counts in its own last 24 hours, and has no name', async () => {
   const d = await db(), a = await advert('a', 200, 1), b = await advert('b', 96, 500, { link: '' }); // one that is on, one that was on for a day three weeks ago

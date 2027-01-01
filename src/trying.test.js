@@ -40,3 +40,15 @@ test('nor does the page remember in which city it was', () => {
   remember('athens');
   assert.match(document.cookie, /^tarifas_city=athens;/);
 });
+test('with the passenger of an advertiser it is somebody who has driven before, and only our server says whose passenger that is', async () => {
+  const went = [], store = { getItem: () => null, setItem: () => assert.fail('it was kept') };
+  const open = (answer) => {
+    const w = { location: new URL('https://game.example/?try=x&guest=kyrios'), navigator: {}, localStorage: store, sessionStorage: store, fetch: async (to) => (went.push(String(to)), answer()) };
+    trying('pass.signed', w, 'kyrios');
+    return w;
+  };
+  const start = async (w) => (await w.fetch('play/start', { method: 'POST' })).json(), w = open(() => new Response('[{"guest":"kyrios"}]')), is = await start(w);
+  assert.deepEqual([is.sponsors, is.tutorial, JSON.parse(w.localStorage.getItem('tarifas')).done > 0], [[{ guest: 'kyrios' }], undefined, true]);
+  assert.deepEqual(went, ['/admin/try?guest=kyrios']);
+  assert.deepEqual((await start(open(() => new Response(null, { status: 401 })))).sponsors, [], 'for whoever is not in the panel nobody comes');
+});

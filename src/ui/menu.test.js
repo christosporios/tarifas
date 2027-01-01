@@ -6,7 +6,7 @@ Object.assign(globalThis, {
   matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, localStorage: { getItem: nothing, setItem() {} }, sessionStorage: { getItem: nothing, setItem() {}, removeItem() {} },
   location: new URL('https://www.tarifas.cab/?q=medium'), document: { referrer: '', activeElement: null, body: {}, addEventListener() {}, documentElement: { dataset: {} }, createElement: () => ({ getContext: nothing, classList: { toggle() {} }, setAttribute() {}, append() {} }) },
 });
-const { Menu, beyond } = await import('./menu.js');
+const { Menu, beyond, crowd } = await import('./menu.js');
 const { way } = await import('../cities/signs.js');
 
 test('who has come from the other city can still begin a new game', () => {
@@ -27,4 +27,13 @@ test('those in the other cities are counted without the one that the page is in'
   assert.equal(beyond({ athens: 261, thessaloniki: 132 }, 'athens2'), 'και 132 στη Θεσσαλονίκη', 'only one: by its name');
   assert.equal(beyond({ athens: 261 }, 'athens'), '');
   assert.equal(beyond(undefined, 'athens'), '', 'from a server of before');
+});
+
+test('a road sign says how many drive in its city, and nothing while that is not known', () => {
+  const link = (city) => { const n = { textContent: '' }, e = { hidden: true, setAttribute(_, v) { this.says = v; }, querySelector: () => n }; return { dataset: { city }, querySelector: () => e, e, n }; };
+  const athens = link('athens'), volos = link('volos');
+  crowd([athens, volos], { athens: 470, volos: 0 });
+  assert.deepEqual([athens.e.hidden, athens.n.textContent, athens.e.says, volos.e.hidden], [false, 470, 'Παίζουν τώρα 470', true]);
+  crowd([athens, volos], undefined);
+  assert.deepEqual([athens.e.hidden, volos.e.hidden], [true, true], 'the server does not answer');
 });

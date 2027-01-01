@@ -5,9 +5,11 @@ import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { settings, spoken } from '../db/schema';
 import BOOK from '../public/voices/voices.json';
 import LARISSA from '../src/cities/larissa/said.json';
+import VOLOS from '../src/cities/volos/said.json';
 import THESSALONIKI from '../src/cities/thessaloniki/said.json';
 import PATRA from '../src/cities/patra/said.json';
 import GUESTS from '../src/game/guests-said.json';
+import PAIRS from '../src/game/pairs-said.json';
 import SAID_AGAIN from './again-said.json';
 import { key as same, voices } from '../src/game/cast.js';
 import { db, rows } from './db';
@@ -28,8 +30,10 @@ const KEPT = 2 * 86400e3; // how long a recording stays that nobody plays any mo
 /** The game's own files, by voice and words. */
 const shipped = new Map<string, string>();
 for (const [who, sets] of Object.entries(BOOK.secs)) for (const [set, secs] of Object.entries(sets as Record<string, number[]>)) secs.forEach((s, i) => s && shipped.set(`${who} ${same((BOOK.lines as Record<string, string[]>)[set][i])}`, `voices/${who}/${set}${i}.mp3`));
-/** What is said in one city only, recorded before it opened, by the rare passengers, and what the servers had recorded in another way before (tools/said.ts): the seconds of each, by its name in public/spoken. A page is told of those that it needs. */
-export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...GUESTS, ...SAID_AGAIN };
+/** Whether the game itself came with a line, in a passenger's voice. */
+export const came = (el: string) => shipped.has(`anna ${same(el)}`);
+/** What is said in one city only, recorded before it opened, by the rare passengers and by two who get in together, and what the servers had recorded in another way before (tools/said.ts): the seconds of each, by its name in public/spoken. A page is told of those that it needs. */
+export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...VOLOS, ...GUESTS, ...PAIRS, ...SAID_AGAIN };
 /** Every way in which a line may be heard. file: the game has it. If not, id is the name of our recording, whether there is one or not: other words, another voice or said in another way, another name. aloud: what the voice is given, if that is not the text itself. */
 export const ways = (l: Line) => voices(l).map((who: string) => {
   const text = l.tourist ? l.en : l.el, said = l.tourist ? l.aloud : natural(l.aloud ?? text, CAREFUL.has(who)), aloud = said === text ? undefined : said;

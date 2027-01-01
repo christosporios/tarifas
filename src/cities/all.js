@@ -8,6 +8,9 @@ import patraTalk from './patra/talk.js';
 import larissa from './larissa/city.js';
 import larissaRoads from './larissa/roads.js';
 import larissaTalk from './larissa/talk.js';
+import volos from './volos/city.js';
+import volosRoads from './volos/roads.js';
+import volosTalk from './volos/talk.js';
 import thessaloniki from './thessaloniki/city.js';
 import thessalonikiRoads from './thessaloniki/roads.js';
 import thessalonikiTalk from './thessaloniki/talk.js';
@@ -19,4 +22,5 @@ export const CITIES = {
   athens2: { ...athens, roads: athensRoads, talk: athensTalk }, // the same city, see signs.js
   thessaloniki2: { ...thessaloniki, roads: thessalonikiRoads, talk: thessalonikiTalk },
   larissa: { ...larissa, roads: larissaRoads, talk: larissaTalk },
+  volos: { ...volos, roads: volosRoads, talk: volosTalk },
 };

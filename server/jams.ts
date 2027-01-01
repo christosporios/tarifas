@@ -1,15 +1,16 @@
 // Where the traffic of a city stands still, for how long, and where its trams are: for /admin (lib/city.ts asks for it). On 30 December 2026 Amalias in Athens was jammed for two hours, and we heard of it from the drivers: the panel only knew the cabs.
 // It looks at all cars every few seconds, not at every step, and changes nothing about how they drive. There are only cars where somebody drives: where nobody does it knows nothing.
 import type { Nav } from '../src/game/nav.js';
-import { FEW, type Jam, LASTS, type Over, SLOW, STUCK, type Slow, type Traffic, type Tram } from './jam';
+import { FEW, type Jam, LASTS, MANY, type Over, SLOW, STUCK, type Slow, type Traffic, type Tram } from './jam';
 import type { Car, Driver } from './traffic';
 
 export const EVERY = 5000; // milliseconds from one look to the next
 const FREE = 12; // metres: whoever has got further than that has moved. A car that only closes up behind the one in front has not
 const NEAR = 25; // metres: how close the cars of a jam are to each other
-const BESIDE = 20, WAITS = 60_000; // metres from a car that is stuck, and how long a cab has stood there to be caught in it as well
+const BESIDE = 20; // metres from a car that is stuck: a cab that has stood there for STUCK is caught in it as well. After one minute, which was enough before, it often only waited for the lights
 const SAME = 90, AGAIN = STUCK + 60_000; // metres that a jam moves between two looks at the most, and how long it may be gone and still be the same one: when half of it gets away, those who come after count only once they have stood for STUCK
 const PACE = 60_000, STILL = 0.7; // milliseconds over which we take the speed of a car, so that a red light alone does not make it slow, and metres a second at which it hardly moves
+const HELD = 60, LANE = 3.5, AHEAD = 16; // metres: how far behind a cab they still wait for it, how far to the side, and how near somebody stands in front of it if it only waits like the others
 const PAST = 40, KEPT = 24 * 3600e3; // jams that are over: how many we remember, and for how long
 const BIG = 8; // BUS in src/game/flow.js: from here on it is a bus, a trolley or a coach
 const USUAL = 8; // metres a second: what we believe of a car that we see for the first time
@@ -26,6 +27,8 @@ export class Jams {
   private slow: Slow[] = [];
   private all = { at: 0, cars: 0, kmh: null as number | null, stuck: 0 };
   private next = 1;
+  /** The cabs that keep a street shut: they stand, at least FEW cars stand behind them, and nobody in front. They stay in here until they have moved. */
+  blocks = new Set<string>();
   private looks = 0;
   constructor(private nav: Nav) {}
 
@@ -49,6 +52,7 @@ export class Jams {
     this.all = { at: now, cars: many, kmh: many ? kmh(sum / many) : null, stuck: stuck.length };
     this.lines(ways);
     this.gather(now, stuck, this.waiting(now, look, drivers));
+    this.shut(now, stuck.map(({ c }) => c), drivers);
   }
   /** The cabs that have not got on either. */
   private waiting(now: number, look: number, drivers: Parameters<Jams['look']>[2]) {
@@ -56,10 +60,23 @@ export class Jams {
     for (const d of drivers) {
       const m = cabs.get(d.id);
       if (!m || Math.abs(d.x - m.x) > FREE || Math.abs(d.z - m.z) > FREE) cabs.set(d.id, { x: d.x, z: d.z, since: now, pace: 0, look });
-      else if (((m.look = look), now - m.since >= WAITS)) out.push(d);
+      else if (((m.look = look), now - m.since >= STUCK)) out.push(d);
     }
     for (const [id, m] of cabs) if (m.look !== look) cabs.delete(id);
     return out;
+  }
+  /** A cab can keep a street shut for as long as its driver touches anything, the wireless too. Whoever stands behind such a cab says where the front is, and not the cab: it may stand across the lane. */
+  private shut(now: number, stuck: Car[], drivers: Parameters<Jams['look']>[2]) {
+    const was = this.blocks;
+    this.blocks = new Set();
+    for (const d of drivers) {
+      const m = this.cabs.get(d.id);
+      if (!m || m.since === now) continue; // they have moved
+      if (was.has(d.id)) { this.blocks.add(d.id); continue; }
+      if (now - m.since < STUCK) continue;
+      const on = (c: Car) => { const x = d.x - c.x, z = d.z - c.z, cos = Math.cos(c.h), sin = Math.sin(c.h); return Math.abs(z * cos - x * sin) < LANE ? x * cos + z * sin : NaN; }; // how far the cab is in front of this car, if it is in its way
+      if (stuck.filter((c) => on(c) > 0 && on(c) < HELD).length >= FEW && !stuck.some((c) => on(c) <= 0 && on(c) > -AHEAD)) this.blocks.add(d.id);
+    }
   }
   /** Those that are stuck close to each other are one jam, and it stays the same one from one look to the next. */
   private gather(now: number, stuck: { c: Car; way: number; since: number }[], waiting: ReturnType<Jams['waiting']>) {
@@ -76,7 +93,7 @@ export class Jams {
       const was = [...left].filter((j) => near(j, SAME)).sort((a, b) => a.since - b.since)[0];
       if (was) left.delete(was);
       const j = was ?? { id: this.next++, since: first.since, most: 0 } as Jam & { seen: number };
-      Object.assign(j, { x: Math.round(x), z: Math.round(z), street: this.named(g) || this.nav.called(x, z), since: Math.min(j.since, first.since), cars: g.length, most: Math.max(j.most, g.length), big: g.filter(({ c }) => c.kind >= BIG).length, taxis: waiting.filter((d) => near(d, BESIDE)).map((d) => d.licence).sort((a, b) => a - b), seen: now });
+      Object.assign(j, { x: Math.round(x), z: Math.round(z), street: this.named(g) || this.nav.called(x, z), since: Math.min(j.since, first.since), stood: first.since, long: g.filter((s) => now - s.since >= LASTS).length, cars: g.length, most: Math.max(j.most, g.length), big: g.filter(({ c }) => c.kind >= BIG).length, taxis: waiting.filter((d) => near(d, BESIDE)).map((d) => d.licence).sort((a, b) => a - b), seen: now });
       if (!was) this.jams.push(j);
     }
     for (const j of left) if (now - j.seen > AGAIN) {
@@ -106,9 +123,9 @@ export class Jams {
     }
     this.slow.sort((a, b) => b.level - a.level || a.kmh - b.kmh || b.cars - a.cars);
   }
-  /** Those that somebody should look at, the longest first. */
+  /** Those that somebody should look at, the longest first: the same few cars have stood there for LASTS, or very many stand. A queue at the lights that gets on and fills up again is slow, and no more than that, however long it has been there. */
   get lasting(): Jam[] {
-    return this.now.filter((j) => this.all.at - j.since >= LASTS);
+    return this.now.filter((j) => j.long! >= FEW || (j.cars >= MANY && this.all.at - j.since >= LASTS)).sort((a, b) => a.stood! - b.stood!);
   }
   private get now(): Jam[] {
     return this.jams.filter((j) => j.seen === this.all.at).map(({ seen: _, ...j }) => j).sort((a, b) => a.since - b.since);

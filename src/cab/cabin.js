@@ -1,5 +1,7 @@
 // The taxi seen from the driver's seat. Car space: x forward, y up, z right; origin on the road under the car.
 import * as THREE from 'three';
+import { CITY } from '#here';
+import { cabPaint } from '../actors/cab-paint.js';
 import { LOOK } from '#look';
 import { LIGHT, SMALL } from '../level.js';
 import { coins } from '../world/letters.js';
@@ -7,7 +9,7 @@ import { spent } from '../world/photo.js';
 import { thrifty } from '../world/rings.js';
 import { U } from '../world/materials.js';
 import { buildBack } from './back.js';
-import { buildBody } from './body.js';
+import { buckle, buildBody } from './body.js';
 import { WIPE } from './glass.js';
 import { driver } from '../game/driver.js';
 import { BOTH } from '../game/flow.js';
@@ -519,6 +521,12 @@ export class Cabin {
     this.tmp = { v: V(), q: new THREE.Quaternion(), c: new THREE.Color() };
   }
 
+  /** The front has run into something, or has been put right: what one sees of that from the seat. Worked out once, on what is there anyway, so it costs nothing afterwards. */
+  crumple(on) {
+    if (on === !!this.crumpled) return;
+    this.crumpled = on;
+    this.scene.traverse((m) => m.isMesh && m.material === this.mat.paint && buckle(m.geometry, on));
+  }
   /** Whose hands are on the wheel. */
   dress(woman) {
     void this.hold.clothe(this.hands, woman);
@@ -684,6 +692,11 @@ export class Cabin {
     badge(g, make, 64, 64, 54);
     return spent(t);
   }
+  /** Which car it is, as in makes.js: where cabs are not all alike, the bonnet has the colour that the others see. */
+  wears(car = this.car) {
+    this.car = car;
+    if (CITY.cab.dark) this.mat.paint.color.copy(cabPaint(car, this.licence));
+  }
   /** Who made this car: a place in MAKES. */
   make(make) {
     const { material: m } = this.badge, old = m.map;
@@ -694,6 +707,7 @@ export class Cabin {
   carry(licence) {
     if (!this.card || licence === this.licence) return;
     this.licence = licence;
+    this.wears();
     const { c, g, t } = this.card;
     (c.width = 512), (c.height = 330); // it was let go of when the graphics card had it
     this.paintCard(g, licence), (spent(t).needsUpdate = true);

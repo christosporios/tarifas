@@ -2,6 +2,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { or, sql } from 'drizzle-orm';
 import { usage } from '../db/schema';
+import { answers } from '../src/game/lasts.js';
 import { db, rows } from './db';
 import { type Tx, alone, longer } from './hours';
 import { secret } from './keys';
@@ -72,16 +73,16 @@ const POTS = { taste: TASTE, tutorial: HOSTED, trying: HOSTED }; // trying: the 
 /** Which of the two somebody new has. */
 export type Free = keyof typeof POTS;
 const tasted = (kind: Kind, as: Free) => (kind in POTS[as] ? POTS[as][kind as keyof typeof TASTE] : null);
-/** Where the answers of one pass are counted. day: when it was made. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. once: but not those of one that friends have brought (lib/friends.ts): it is for a day or a few, and what it costs is known. */
-export type Pot = { id: string; day: string; free: boolean; once?: true };
+/** Where the answers of one pass are counted. day: when it was made. hours: how long one that was paid for lasts, which says how many answers it has. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. once: but not those of one that friends have brought (lib/friends.ts): it is for a day or a few, and what it costs is known. */
+export type Pot = { id: string; day: string; free: boolean; hours?: number; once?: true };
 /** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good. at: when the books said so.
     rider: all they have is what a passenger has left them. waits: and its hours begin with their first word (lib/hours.ts).
     talk: until when passengers answer, if that is not for all of it: 0 with nothing but codes that only lead past the queue. Those have no pot. */
 export type Paid = { id: string; code: string | null; until: number; talk?: number; fine?: number; free: boolean; rider?: true; waits?: true; pots: Pot[]; at: number };
-/** What a pass is good for, in shares of one player for a day: one that was paid for 20 altogether, a free one 10 every day, and one that friends have brought 10 altogether. Whoever has one can always play, so nobody is meant to get there:
+/** What a pass is good for, in shares of one player for a day: one that was paid for 20 altogether, or more if it is a long one (answers() in src/game/lasts.js), a free one 10 every day, and one that friends have brought 10 altogether. Whoever has one can always play, so nobody is meant to get there:
     3000 answers are a whole day of talking without a break. It is for a program that talks, or a pass that is passed around. What is counted is what they had, so a change here is for the passes that were sold before it as well. */
-const share = (kind: Kind, free: boolean) => LIMITS[kind][0] * (free ? 10 : 20);
-/** How many answers there are for one that was paid for, and in a day for one that was given. */
+const share = (kind: Kind, free: boolean, hours = 0) => (free ? LIMITS[kind][0] * 10 : Math.round((LIMITS[kind][0] * answers(hours)) / LIMITS.turn[0]));
+/** How many answers there are for a short one that was paid for, and in a day for one that was given. */
 export const PAYING = share('turn', false), GIVEN = share('turn', true);
 
 /** The same pass, if passengers answer for it. Whoever only gets past the queue talks as somebody without one. */
@@ -89,7 +90,7 @@ export const heard = (paid: Paid | null) => (paid?.pots.length ? paid : null);
 
 /** Where the next answer is counted, under which day, and how many there may be: in the first of their passes that has some left, or else the last. */
 async function purse(paid: Paid, kind: Kind) {
-  const all = paid.pots.map((p) => ({ key: `${p.free ? 'friend' : 'paid'}:${p.id}:${kind}`, day: p.free && !p.once ? today : sql`${p.day}::date`, most: share(kind, p.free) }));
+  const all = paid.pots.map((p) => ({ key: `${p.free ? 'friend' : 'paid'}:${p.id}:${kind}`, day: p.free && !p.once ? today : sql`${p.day}::date`, most: share(kind, p.free, p.hours) }));
   if (all.length < 2) return all[0];
   const full = await rows<{ key: string }>(sql`select key from usage where ${or(...all.map((p) => sql`(day = ${p.day} and key = ${p.key} and n >= ${p.most}::int)`))}`);
   return all.find((p) => !full.some((f) => f.key === p.key)) || all.at(-1)!;
@@ -151,10 +152,12 @@ export async function closed(paid: Paid | null): Promise<'you' | 'dry' | 'off' |
 }
 const empty = (since: number | null) => (Date.now() / 60e3 - (since || 0) < REST ? 'dry' : null);
 /** Too much from one address in a day to be people: shifts, new players on their way to the city, letters of notes, visits to the till, tills opened there, codes that do not exist, stories that we pass on to be written down, copies of all that we have about somebody, programs that want to be let into /admin or register for it (lib/connect.ts), likes, looks at «Η καριέρα σας», requests to be friends, and codes sent to another email address. */
-const CROWD = { start: 3000, join: 3000, log: 8e6, keys: 60, pay: 3000, till: 150, code: 150, hear: 3000, connect: 200, register: 30, copy: 60, like: 3000, career: 3000, mates: 600, letter: 10 };
+const CROWD = { start: 3000, join: 3000, log: 8e6, keys: 60, pay: 3000, till: 150, code: 150, hear: 3000, connect: 200, register: 30, copy: 60, like: 3000, career: 3000, mates: 600, letter: 10, door: 100 };
 export async function crowded(headers: Headers, what: keyof typeof CROWD = 'start', n = 1) {
   const [r] = await rows<{ n: number }>(sql`insert into usage (day, key, n) values (${today}, ${`ip:${where(headers)}:${what}`}, ${n}) on conflict (day, key) do update set n = usage.n + excluded.n returning n`);
   return r.n > CROWD[what];
 }
+/** One more try of a player at `what`, up to `most` in a day. False: they have had them all. */
+export const again = async (player: string, what: string, most: number) => !!(await rows(sql`insert into usage (day, key, n) values (${today}, ${`player:${player}:${what}`}, 1) on conflict (day, key) do update set n = usage.n + 1 where usage.n < ${most}::int returning 1`)).length;
 /** Drops what was only counted for the limits. */
 export const sweep = () => rows(sql`delete from usage where day < ${today} - 2 and (key like 'player:%' or key like 'ip:%' or key like 'login:%' or key like 'hour:%')`).then(() => {}, () => {});

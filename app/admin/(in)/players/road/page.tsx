@@ -6,7 +6,7 @@ import { KINDS, type Kind, type Met } from '@/lib/events';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Change, Columns } from '../../charts';
 import { Back, Head } from '../../head';
-import { apart, small, soon, sums } from '../../kept';
+import { apart, rare, small, soon, sums } from '../../kept';
 import { CLOCK, SPANS, along, at, n1, pick, prior, span, upTo } from '../../say';
 import { tabs } from '../tabs';
 
@@ -15,12 +15,13 @@ export const metadata: Metadata = { title: 'Τι κάνουν στον δρόμ�
 /** What they do once they drive: the rides they bring to their end, how they talk to the passengers, the cities one beside the other, and whom they meet on the way. */
 export default async function Page({ searchParams }: PageProps<'/admin/players/road'>) {
   await requireReader();
-  const days = pick((await searchParams).days, SPANS, 14), [s, road, towns, { then }, more] = await Promise.all([sums(days), small(days), apart(days), soon(), tabs()]), { now, before } = s, was = before.shifts > 0;
+  const days = pick((await searchParams).days, SPANS, 14), [s, road, towns, { then }, more, guests] = await Promise.all([sums(days), small(days), apart(days), soon(), tabs(), rare()]), { now, before } = s, was = before.shifts > 0;
   const today = s.daily.at(-1)!, names = along(s.daily), none = (Object.keys(KINDS) as Kind[]).filter((k) => !road.some((m) => m.what === k)), young = Date.now() - days * 86400e3;
   const did = ({ what, how, wait, since }: Met) => [
     ...Object.entries(KINDS[what][2]).flatMap(([h, name]) => { const n = how.find((d) => d.how === h)?.players; return n ? [`${name}: ${n1(n)}`] : []; }),
     ...(wait === null ? [] : [`μεσαία αναμονή: ${n1(wait)}″`]), ...(since - young > 2 * 86400e3 ? [`πρώτη φορά ${at(since, { day: 'numeric', month: 'numeric', ...CLOCK })}`] : []),
   ].join(' · ');
+  const part = (n: number) => (guests.drivers ? n1((n / guests.drivers) * 100) : '–');
   const Tile = ({ name, is, then, how = n1 }: { name: string; is: number; then: number; how?: (v: number) => string }) => <div className="tile"><span>{name}</span><b>{how(is)}</b><small>{was ? <><Change now={is} was={then} />{prior(days, how(then))}</> : `σε ${span(days)}`}</small></div>;
   return (
     <>
@@ -57,6 +58,17 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/r
             </tbody>
           </table></div>
           {none.length > 0 && <p className="under">Κανείς ακόμα: {none.map((k) => KINDS[k][0]).join(', ')}.</p>}
+        </section>
+        <section>
+          <header><h2>Σπάνιοι πελάτες</h2><span className="soft">πόσοι παίκτες έχουν συναντήσει τον καθένα, από την αρχή μέχρι τώρα</span></header>
+          <div className="wide"><table>
+            <thead><tr><th /><th className="n">Παίκτες</th><th className="n">Στους 100</th></tr></thead>
+            <tbody>
+              <tr><td>Όσοι έχουν συναντήσει έστω έναν</td><td className="n">{n1(guests.any)}</td><td className="n">{part(guests.any)}</td></tr>
+              {guests.list.map((g) => <tr key={g.id}><td>{g.name}{g.cities.length === 1 && <><br /><span className="soft small">μόνο στην πόλη: {SIGNS[cityOf(g.cities[0])].is}</span></>}</td><td className="n">{n1(g.players)}</td><td className="n">{part(g.players)}</td></tr>)}
+            </tbody>
+          </table></div>
+          <p className="under">Από {n1(guests.drivers)} παίκτες των οποίων κρατάμε την πρόοδο. Λείπουν όσοι δεν έχουν ξαναμπεί από τις 27 Δεκεμβρίου 2026.</p>
         </section>
       </div>
     </>

@@ -28,7 +28,7 @@ test('what is in the last 24 hours, and the 24 before them', async () => {
   assert.deepEqual([is.players, is.fresh, was.players, was.fresh], [2, 1, 2, 1]); // A and B, and before that A and C
   assert.deepEqual([days.length, days.at(-1)!.day.slice(0, 13), days[0].day], [25, hour(new Date()), days[0].day]);
   assert.ok(Math.abs(Date.parse(`${days[0].day.replace(' ', 'T')}Z`) - Date.parse(`${ago(24).toLocaleString('sv', { timeZone: 'Europe/Athens' }).slice(0, 16).replace(' ', 'T')}Z`)) <= 60e3, 'the first one begins in this minute, yesterday');
-  assert.deepEqual([sum(days, (d) => d.fresh), sum(days, (d) => d.players)], [1, 3]); // B in two of the hours, and new only in the first
+  assert.ok(sum(days, (d) => d.fresh) === 1 && sum(days, (d) => d.players) >= 3); // B in two of the hours, and new only in the first. A shift that goes on into the next hour is in both
   const at = (h: number) => days.find((d) => d.day.startsWith(hour(ago(h))) && d.players)!;
   assert.deepEqual([at(5).fresh, at(2).fresh, at(2).players], [1, 0, 1]);
 });

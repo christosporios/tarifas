@@ -65,6 +65,24 @@ function wing(s) {
   return skin(rows);
 }
 
+/** Metres by which a bonnet has come up at a place, after the front has run into something: a fold across it, nearer on the right, and the lip behind the grille. */
+export const buckled = (x, z) => {
+  const at = 1.78 + 0.16 * z, side = Math.exp(-(((z - 0.22) / 0.42) ** 2)), d = (x - at) / (x < at ? 0.2 : 0.09);
+  return side * (0.05 * Math.exp(-d * d) + 0.014 * sm(1.9, 2.15, x)) * (1 + 0.22 * Math.sin(z * 23 + x * 9));
+};
+/** Bends what is there of the bonnet and the wings, or puts it back. */
+export function buckle(g, on) {
+  const { position: p, normal: n } = g.attributes, was = (g.userData.flat ??= { p: p.array.slice(), n: n.array.slice() }), E = 0.004;
+  p.array.set(was.p), n.array.set(was.n);
+  if (on) for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = was.p.subarray(i * 3, i * 3 + 3), [a, b, c] = was.n.subarray(i * 3, i * 3 + 3);
+    if (x < 1.12 || y < 0.6 || Math.abs(z) > 0.9) continue; // the mirrors and the doors
+    const h = buckled(x, z), u = a - b * ((buckled(x + E, z) - h) / E), w = c - b * ((buckled(x, z + E) - h) / E), l = Math.hypot(u, b, w) || 1;
+    p.setY(i, y + h), n.setXYZ(i, u / l, b / l, w / l);
+  }
+  p.needsUpdate = n.needsUpdate = true;
+}
+
 export function* buildBody(cab, { add, facing }) {
   const S = cab.scene, M = cab.mat;
   /** Outside parts: they catch the cabin's shadow but never throw one into it. */

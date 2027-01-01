@@ -1,27 +1,27 @@
-// How often somebody may still ask «Πού στρίβω;» today: five times, and each is for a whole ride (the owner's word of 29 December 2026). Whoever has a GPS may ask as often as they like, also while it is off.
-// Kept in the browser, so that neither a reload nor a new game brings any back. A new day begins at midnight in Athens.
+// How often somebody may still ask «Πού στρίβω;»: five times in all, and each is for a whole ride (the owner's word of 31 December 2026; for two days it had been five a day). Whoever has a GPS may ask as often as they like, also while it is off.
+// Kept in the browser, so that neither a reload, a new game nor a new day brings any back.
 import { bought } from './bought.js';
 
 export const MOST = 5;
-const STORE = 'tarifas-helps', day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' });
+const STORE = 'tarifas-helps';
 
-function used(now) {
+function used() {
   try {
-    const { day: on, n } = JSON.parse(localStorage.getItem(STORE)) || {};
-    return on === day.format(now) && n > 0 ? n : 0;
+    const { day, n } = JSON.parse(localStorage.getItem(STORE)) || {};
+    return !day && n > 0 ? n : 0; // with a day it is from when they were counted by the day: everybody began with five again
   } catch {
     return 0;
   }
 }
 /** How many are left. */
-export const helps = (now = Date.now()) => (bought.has.has('gps') ? Infinity : Math.max(0, MOST - used(now)));
+export const helps = () => (bought.has.has('gps') ? Infinity : Math.max(0, MOST - used()));
 /** One of them is taken. False when there is none. */
-export function help(now = Date.now()) {
-  const left = helps(now);
+export function help() {
+  const left = helps();
   if (left === Infinity) return true;
   if (!left) return false;
   try {
-    localStorage.setItem(STORE, JSON.stringify({ day: day.format(now), n: used(now) + 1 }));
+    localStorage.setItem(STORE, JSON.stringify({ n: used() + 1 }));
   } catch {}
   return true;
 }

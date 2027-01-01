@@ -8,14 +8,19 @@ import { free } from '../world/free.js';
 import { U } from '../world/materials.js';
 import { METAL, pipe } from './shapes.js';
 import { gape } from './costumes.js';
+import { inFront } from '../game/guests.js';
 import { LOOKS, cuff, goes, grip, grow, hold, sleeve, sculpt, slimmer, strip, tuck } from './guests.js';
 
 const SKIN = 0, TOP = 1, HAIR = 3, EYE = 4, FRAME = 7, LENS = 8, CUFF = 9; // and 2 trousers, 5 mouth, 6 lashes
 const MOVES = ['blink', 'open', 'smile', 'raise'];
 const LAYERS = SMALL ? 6 : 10; // hair stands in so many thin shells, one over the other
 const SEAT = [-1.115, 1.262, 0.262]; // between their eyes. Not behind the headrest in front, or the driver sees half a face
+const LAP = 0.66; // metres from there down to the seat, on which a child sits as well
 /** Where they may look: how far to the right, how far up. In the mirror they meet the driver's eyes. */
 const SIGHTS = { road: [-0.1, -0.02], window: [0.85, -0.06], across: [-0.75, -0.04], driver: [-0.19, 0.035], lap: [0.12, -0.42] };
+/** The same beside the driver, who is right there on the left. Across from there is the taximeter. */
+const BESIDE = { at: [-0.225, 1.262, 0.345], sights: { road: [-0.03, -0.03], window: [1.0, -0.06], across: [-0.45, -0.3], driver: [-1.5, -0.03], lap: [-0.05, -0.45] } };
+const DOOR = 0.4; // how much of the usual leaning there is room for between the arm of the driver and that door
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 /** Through these places: [[x, y], …]. */
@@ -25,6 +30,14 @@ const line = (P, x) => {
   return lerp(P[i - 1][1], P[i][1], sm(P[i - 1][0], P[i][0], x));
 };
 
+const YOUNG = { round: 0.6, square: 0, long: 0, taper: 0, cheeks: 0.7, eyesBig: 0.9, jaw: -0.6, hump: -0.4, noseBig: -0.7, noseWide: -0.1, noseLong: -0.5, noseDeep: 0, cheekBones: -0.3, eyeBags: 0, eyeFold: 0, thin: 0.3, heavy: 0, fat: 0, neckDouble: 0, chinLong: -0.5, chinWide: -0.3, forehead: 0.5, lips: 0.1, aged: 0, oldWoman: 0, oldMan: 0 };
+/** A child, or on the way from one: look.young is 1 at seven or eight. */
+function youth(made, { young }, one) {
+  const { woman, shape } = made;
+  for (const k in YOUNG) shape[k] = lerp(shape[k] ?? 0, YOUNG[k], young);
+  shape.woman = lerp(shape.woman, woman ? 0.6 : 0, young);
+  return { ...made, age: 0, recede: 0, bald: 0, beard: 0, hair: woman ? one('long', 'bangs', 'side') : one('shaggy', 'crop', 'shaggy'), wear: made.wear === 'jumper' ? 'jumper' : one('hood', 'jumper', 'hood'), scarf: null, glasses: made.glasses && made.glasses !== 'sun' ? 'round' : null, makeup: 0, lipstick: null, brows: 0.55 };
+}
 /** The same person has the same face whenever they are drawn: chance begins with how tall they are. */
 function dice(look) {
   let s = Math.floor((look.size * 1e6) % 1 * 2147483646) + 1;
@@ -73,6 +86,7 @@ export function character(look, cold = true) {
     glasses: r() < (grey ? 0.55 : 0.2) ? one('round', 'square', 'thin') : r() < 0.06 ? 'sun' : null, frames: new THREE.Color(one(0x0c0b0b, 0x1a0f0a, 0x30180c, 0x54565a)),
     makeup: woman ? 0.35 + 0.65 * r() : 0, lipstick: woman && r() < 0.45 ? new THREE.Color(one(0x8e2230, 0x9c3a40, 0x7c2b3a)) : null, brows: (woman ? 0.6 : 0.85) + 0.25 * r(), seed: r() * 50,
   };
+  if (look.young) return youth(made, look, one);
   return LOOKS[look.guest] ? { ...made, ...LOOKS[look.guest].who } : made;
 }
 
@@ -347,6 +361,7 @@ export function* build(M, who, face) {
   if (bare) bare.forEach((all, i) => strip(P, all, i * 2 - 1));
   if (who.slim) bare?.forEach((all) => slimmer(P, all, who.arms));
   if (who.slim) for (let i = 0; i < count; i++) P[i * 3 + 2] *= lerp(1, who.slim, sm(-0.13, -0.20, P[i * 3 + 1])); // narrower shoulders, and all below them
+  if (who.knees) for (let i = 0; i < count; i++) if (P[i * 3 + 1] < -0.6) P[i * 3 + 2] *= lerp(1, who.knees, sm(0, 0.25, P[i * 3])); // closer together: beside the driver there is the tunnel between the seats
   for (let i = 0; i < ix.length; i += 3) {
     const a = F[ix[i]] * 3, b = F[ix[i + 1]] * 3, c = F[ix[i + 2]] * 3;
     const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
@@ -631,30 +646,52 @@ async function masks(blob) {
   return { data, t };
 }
 
+/** Where somebody looks who talks with their neighbour, and for how long at least and at most. Two in a car mostly look ahead, and at each other now and then: whoever listens more than whoever speaks. looks: that they do just now. */
+function aside(part, looks) {
+  const p = Math.random();
+  if (looks ? p < 0.15 : p < (part === 2 ? 0.55 : 0.75)) return ['across', 0.6, part === 2 ? 1.8 : 2.8];
+  const q = Math.random();
+  return q < 0.65 ? ['road', 0.7, 2.6] : q < 0.8 ? ['window', 0.8, 2.4] : ['lap', 0.6, 1.8];
+}
+const aim = new THREE.Vector3(), LEANS = 0.27; // radians by which whoever reaches forward leans that way
 export class Passenger {
-  constructor(cabin) {
+  /** other: the one who sits there already. Then this is the second, on the left, and what the first has fetched is good for both. */
+  constructor(cabin, other = null) {
+    this.other = other;
+    if (other) other.mate = this;
+    this.mate = other; // who sits beside them, seen from either
+    this.back = { at: other ? [SEAT[0], SEAT[1], -SEAT[2]] : SEAT, sights: other ? { ...Object.fromEntries(Object.entries(SIGHTS).map(([k, [right, up]]) => [k, [-right, up]])), driver: [0.15, 0.035] } : SIGHTS }; // the mirror is not in the middle
+    this.sits(false);
     const g = new THREE.BufferGeometry(), dot = new Float32Array(12); // nobody yet, but the card can get the shader ready
     for (const [k, n] of [['position', 3], ['part', 4]]) g.setAttribute(k, new THREE.BufferAttribute(dot.slice(0, n * 3), n));
     for (const k of ['normal', ...MOVES]) g.setAttribute(k, new THREE.BufferAttribute(new Int8Array(12), 4, true));
     this.mesh = new THREE.Mesh(g, surface());
     this.mesh.name = 'passenger';
-    this.mesh.position.set(...SEAT);
+    this.mesh.position.set(...this.at);
+    if (other) this.mesh.visible = false; // this one comes in the middle of a drive, perhaps before the model, and update() takes whoever is visible for somebody with a face
     this.mesh.receiveShadow = true;
     this.u = this.mesh.material.userData.u;
     // what the face does just now. to: where they look; head and eyes: how far they have turned there
-    this.now = { t: 0, next: 0, to: SIGHTS.road, head: [0, 0], eyes: [0, 0], blink: 2, open: 0, smile: 0, raise: 0, fright: 0, talk: 0, lean: 0, bow: 0 };
+    this.now = { t: 0, next: 0, to: this.sights.road, off: [0, 0], head: [0, 0], eyes: [0, 0], blink: 2, reach: 0, holds: 0, brace: 0, open: 0, smile: 0, raise: 0, fright: 0, talk: 0, lean: 0, bow: 0, part: 0, says: 0, turns: 0.74, swift: 1 };
     cabin.add(this.mesh);
   }
   /** Fetches the model. Until it is there, and if it never comes, the plain figure sits there: src/actors/people.js */
   load(get = load) {
-    return (this.asked ??= Promise.all([get('photo/passenger.bin', 'arrayBuffer', read), get('photo/passenger.webp', 'blob', masks)]).then(([M, face]) => {
-      (this.model = M), (this.face = face), (this.u.tFace.value = face.t);
-      this.u.uUnits.value.set(...MOVES.map((k) => M.moves[k].unit * 127));
-    }));
+    return (this.asked ??= Promise.all([get('photo/passenger.bin', 'arrayBuffer', read), get('photo/passenger.webp', 'blob', masks)]).then((got) => this.takes(...got)));
+  }
+  takes(M, face) {
+    (this.model = M), (this.face = face), (this.u.tFace.value = face.t);
+    this.u.uUnits.value.set(...MOVES.map((k) => M.moves[k].unit * 127));
+  }
+  /** On which seat. */
+  sits(front) {
+    ({ at: this.at, sights: this.sights } = front ? BESIDE : this.back), (this.room = front ? DOOR : 1);
+    if (this.now) (this.now.to = this.sights.road), (this.now.next = 0);
   }
   /** Somebody gets in: how they looked on the pavement, or null for nobody. False if we cannot show them. */
   seat(look, cold) {
-    if (look && this.model && this.look !== look) (this.look = look), (this.work = this.make(look, cold)), (this.mesh.visible = false);
+    if (look && !this.model && this.other?.model) this.takes(this.other.model, this.other.face);
+    if (look && this.model && this.look !== look) (this.look = look), (this.work = this.make(look, cold)), (this.mesh.visible = false), this.sits(inFront(look));
     if (!look) (this.look = this.work = null), (this.mesh.visible = false);
     return this.look === look && !!look;
   }
@@ -675,32 +712,45 @@ export class Passenger {
     u.uStubble.value.set(who.stubble?.[0] ?? 0, who.stubble?.[1] ?? 0);
     u.uSeed.value = who.seed;
     this.arm = arm;
+    this.small = look.young ? 1 - (1 - Math.min(1, look.size)) * 0.55 : 1; // a child's head is larger than the rest of it
+    this.mesh.scale.setScalar(this.small);
     u.uFoam.value = 0;
     u.uArm.value.copy(arm ? arm.held : u.uArm.value);
     if (arm) u.uElbow.value.copy(arm.elbow), u.uRaise.value.copy(arm.up);
     u.uShine.value.set(0, 0, 0, 0);
     if (arm?.light) u.uShine.value.set(...new THREE.Vector3(...arm.light).sub(arm.elbow).applyAxisAngle(arm.held.clone().normalize(), arm.held.length()).add(arm.elbow).add(arm.up), 1);
-    Object.assign(this.now, { sip: 0, thirst: 9, foam: 0 });
+    Object.assign(this.now, { sip: 0, thirst: 9, foam: 0, reach: 0, holds: 0, brace: 0 });
     this.mesh.visible = true;
   }
-  /** voice: how loud they speak, 0 to 1. heard: the driver speaks to them. mood: how they like the ride, about -2 to 3. accel, lateral: of the cab, m/s². seat: how far a bump presses them into it, metres. */
-  update(dt, { voice = 0, heard = false, mood = 0, accel = 0, lateral = 0, seat = 0 }) {
+  /** How far up the eyes of the other one are: a child looks up, and its mother down. */
+  level() {
+    const eyes = (p) => p.mesh.position.y + p.u.uEye.value.y * p.small;
+    return this.mate.look && this.mate.mesh.visible ? Math.atan2(eyes(this.mate) - eyes(this), 2 * SEAT[2]) : this.sights.across[1];
+  }
+  /** voice: how loud they speak, 0 to 1. heard: the driver speaks to them. beside: the other one on the seat speaks to them, or they to that one. mood: how they like the ride, about -2 to 3. accel, lateral: of the cab, m/s². seat: how far a bump presses them into it, metres.
+      shows: whoever sits in front points at the road. kept: the driver's hand is over there, so theirs stays where it is. */
+  update(dt, { voice = 0, heard = false, beside = false, mood = 0, accel = 0, lateral = 0, seat = 0, shows = false, kept = false }) {
     if (this.work) for (const end = performance.now() + 3; this.work && performance.now() < end; ) if (this.work.next().done) this.work = null; // a few ms of each picture, or the cab would jerk
     if (!this.mesh.visible) return;
-    const n = this.now, u = this.u, to = (k) => 1 - Math.exp(-dt * k), any = (a, b) => a + Math.random() * (b - a);
+    const n = this.now, u = this.u, S = this.sights, to = (k) => 1 - Math.exp(-dt * k), any = (a, b) => a + Math.random() * (b - a);
     n.t += dt;
     n.talk = voice > 0.05 || heard ? 2.5 : n.talk - dt;
     n.fright = accel < -6 ? 1 : Math.max(0, n.fright - dt * 0.8);
-    if (n.t > n.next || (n.talk === 2.5 && !n.met) || (n.fright === 1 && n.to !== SIGHTS.road)) {
+    if (heard) beside = false;
+    n.says = voice > 0.05 ? 0.8 : n.says - dt; // there are gaps between words
+    const part = !beside ? 0 : n.says > 0 ? 2 : 1; // with the other one: 1 listens, 2 speaks
+    if (part !== n.part) (n.part = part), (n.next = Math.min(n.next, n.t + any(0.1, 0.9))); // neither turns on the very word, nor both at once
+    if (n.t > n.next || (n.talk === 2.5 && !n.met && !beside) || (n.fright === 1 && n.to !== S.road)) {
       const talks = n.talk > 0, p = Math.random();
-      n.met = talks; // whoever speaks, or is spoken to, first looks at the other
-      const [where, a, b] = n.fright === 1 ? ['road', 1, 2] : talks ? (p < 0.72 || n.to !== SIGHTS.driver ? ['driver', 1.5, 4] : [p < 0.86 ? 'road' : 'window', 0.5, 1.3]) : p < 0.38 ? ['window', 3, 8] : p < 0.7 ? ['road', 2, 6] : p < 0.82 ? ['driver', 0.8, 2] : p < 0.92 ? ['across', 1.5, 4] : ['lap', 2, 6];
-      (n.to = SIGHTS[where]), (n.next = n.t + any(a, b)), (n.off = [any(-0.06, 0.06), any(-0.03, 0.03)]);
+      n.met = talks; // whoever speaks to the driver, or is spoken to, first looks there
+      const [where, a, b] = n.fright === 1 ? ['road', 1, 2] : beside ? aside(part, n.to === S.across) : talks ? (p < 0.72 || n.to !== S.driver ? ['driver', 1.5, 4] : [p < 0.86 ? 'road' : 'window', 0.5, 1.3]) : p < 0.38 ? ['window', 3, 8] : p < 0.7 ? ['road', 2, 6] : p < 0.82 ? ['driver', 0.8, 2] : p < 0.92 ? ['across', 1.5, 4] : ['lap', 2, 6];
+      (n.to = S[where]), (n.next = n.t + any(a, b)), (n.off = [any(-0.06, 0.06), any(-0.03, 0.03)]);
+      (n.turns = where === 'across' && this.mate ? any(0.3, 0.85) : 0.74), (n.swift = beside ? any(0.5, 1.1) : 1); // to one's neighbour often only the eyes go, and the head a little
       if (Math.random() < 0.4) n.blink = Math.min(n.blink, 0.02); // with the eyes on their way the lids often go too
     }
     for (const c of [0, 1]) {
-      const goal = n.to[c] + (n.to === SIGHTS.driver ? 0 : n.off[c]);
-      n.head[c] += (goal * (c ? 0.6 : 0.74) + (c ? 0.03 * n.open : 0) - n.head[c]) * to(n.talk > 0 ? 6 : 3.5);
+      const goal = (c && n.to === S.across && this.mate ? this.level() : n.to[c]) + (n.to === S.driver ? 0 : n.off[c]);
+      n.head[c] += (goal * (c ? 0.6 : n.turns) + (c ? 0.03 * n.open : 0) - n.head[c]) * to((n.talk > 0 ? 6 : 3.5) * n.swift);
       n.eyes[c] += (Math.max(-0.55, Math.min(0.55, goal - n.head[c])) - n.eyes[c]) * to(30);
     }
     n.blink -= dt;
@@ -711,13 +761,14 @@ export class Passenger {
     n.raise += (Math.max(n.fright, voice > 0.75 ? 0.6 : 0.05, this.who.wide || 0) - n.raise) * to(n.fright ? 14 : 3);
     u.uMoves.value.set(Math.min(1, shut + Math.max(0, -n.eyes[1]) * 0.9 + Math.max(0, n.smile - 0.3) * 0.2) - 0.14 * Math.max(n.fright, this.who.wide || 0), n.open + 0.12 * n.fright - (this.who.shut || 0), n.smile, n.raise);
     // the body goes with the bends and the brakes, and the head stays upright
-    n.lean += (Math.max(-7, Math.min(7, -lateral)) * 0.016 - n.lean) * to(5);
+    n.lean += (Math.max(-7, Math.min(7, -lateral)) * 0.016 * this.room - n.lean) * to(5);
     n.bow += (Math.max(-8, Math.min(5, accel)) * -0.011 - n.bow) * to(5);
-    this.mesh.rotation.set(n.lean * 0.8, 0, -n.bow * 0.8);
-    this.mesh.position.set(SEAT[0] + n.bow * 0.7, SEAT[1] + 0.0012 * Math.sin(n.t * 1.7) - seat, SEAT[2] + n.lean * 0.7);
-    u.uTurn.value.set(-n.lean * 0.7 + 0.05 * Math.sin(n.t * 0.37), -n.head[0], n.head[1] + n.bow * 0.5);
+    const bow = n.bow + LEANS * n.reach * (1 - 0.3 * n.holds); // whoever sits upright does not reach that far
+    this.mesh.rotation.set(n.lean * 0.8, 0, -bow * 0.8);
+    this.mesh.position.set(this.at[0] + bow * 0.7, this.at[1] - (1 - this.small) * LAP + 0.0012 * Math.sin(n.t * 1.7) - seat, this.at[2] + n.lean * 0.7);
+    u.uTurn.value.set(-n.lean * 0.7 + 0.05 * Math.sin(n.t * 0.37), -n.head[0], n.head[1] + bow * 0.5);
     if (this.arm) {
-      const { held, sip } = this.arm;
+      const { held, sip, reach } = this.arm;
       n.thirst -= dt;
       if (sip && (n.talk > 0 && n.thirst > -0.9)) n.thirst = Math.max(n.thirst, 2.5); // not in the middle of a word
       if (n.thirst < -3.4) n.thirst = any(14, 30), (n.foam = 1);
@@ -726,6 +777,14 @@ export class Passenger {
       if (sip) u.uFoam.value += ((n.sip > 0.7 ? 1 : n.foam) - u.uFoam.value) * to(3);
       u.uArm.value.copy(held);
       if (sip) u.uArm.value.lerp(sip, n.sip);
+      if (reach) {
+        n.brace = accel < -6 ? 1.1 : n.brace - dt;
+        const braces = n.brace > 0;
+        n.reach += ((!kept && (braces || shows) ? 1 : 0) - n.reach) * to(braces ? 12 : 4);
+        n.holds += ((braces ? 1 : 0) - n.holds) * to(8);
+        u.uArm.value.lerp(aim.lerpVectors(reach.shows.turn, reach.braces.turn, n.holds), n.reach);
+        u.uRaise.value.copy(this.arm.up).lerp(aim.lerpVectors(reach.shows.up, reach.braces.up, n.holds), n.reach);
+      }
       u.uArm.value.x += 0.012 * Math.sin(n.t * 0.9) + n.lean * 0.5, (u.uArm.value.z += 0.010 * Math.sin(n.t * 1.3) + 0.05 * voice * Math.sin(n.t * 5.1) * (1 - n.sip) - n.bow * 0.6);
     }
     const [y, p] = n.eyes;

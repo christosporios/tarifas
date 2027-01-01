@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { requireReader } from '@/lib/admin';
-import { full, lately, look } from '@/lib/box';
+import { full } from '@/lib/box';
 import { type Id, built, everywhere } from '@/lib/city';
 import { type Left, left } from '@/lib/credits';
 import { history } from '@/lib/crowd';
 import type { Doors } from '@/lib/doors';
+import { machines } from '@/lib/front';
 import type { Prices } from '@/lib/passes';
 import { sells, testing } from '@/lib/pay';
 import { onSale } from '@/lib/prices';
@@ -35,7 +36,7 @@ const SHOWN = 9;
 /** The voices of the passengers: how long the credits last, in a word and a line. */
 function voice(c: Left, now: number): { is: string; more: string; look?: 'amber' | 'bad' } {
   if (c.at === undefined) return { is: '–', more: c.trouble ? 'οι μονάδες δεν διαβάζονται' : 'δεν έχουν μετρηθεί ακόμα' };
-  if (c.left === 0) return { is: 'Τελείωσαν', more: `καινούργιες μονάδες στις ${date(c.until!, { day: 'numeric', month: 'long' })}`, look: 'bad' };
+  if (c.left === 0) return { is: 'Τελείωσαν', more: `καινούργιες μονάδες στις ${date(c.until!, { day: 'numeric', month: 'long' })}`, look: 'amber' };
   if (c.gone && c.gone < c.until!) return { is: c.gone - now < DAY ? long((c.gone - now) / 1000) : `${n1(Math.round((c.gone - now) / DAY))} μέρες`, more: 'ως εκεί φτάνουν οι μονάδες', look: 'amber' };
   return { is: c.left === null ? 'Όσες θέλει' : `${n1(Math.round(c.left / 1000))} χιλ.`, more: `μονάδες, καινούργιες στις ${date(c.until!, { day: 'numeric', month: 'long' })}` };
 }
@@ -46,20 +47,20 @@ function Heeded({ h, now }: { h: Heed; now: number }) {
   if (h.what === 'spent') return line('bad', WHERE[h.of], h.of === 'claude' ? 'Χωρίς έλεγχο' : 'Ασύρματος', `Τελείωσαν τα χρήματα στην ${AT[h.of]}, από τις ${clock(h.since)}.`, `${MEANS[h.of]} Τελευταία άρνηση στις ${clock(h.last)}.`);
   if (h.what === 'voice') {
     const c = h.credits, fresh = c.until ? `Οι καινούργιες μονάδες έρχονται στις ${date(c.until, { day: 'numeric', month: 'long' })}.` : '';
-    return line(c.left === 0 ? 'bad' : '', '/admin/system', 'Σύστημα',
-      c.left === 0 ? 'Οι μονάδες για τη φωνή των πελατών τελείωσαν.' : c.gone && c.until && c.gone < c.until ? `Η φωνή των πελατών τελειώνει περίπου ${date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.` : c.trouble ? 'Οι μονάδες της φωνής δεν διαβάζονται εδώ και πάνω από μία μέρα.' : `Από τις μονάδες της φωνής μένει το ${full(c.left || 0, c.of || 0)}%.`,
-      <>{fresh} Όταν τελειώσουν, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>);
+    return line('', '/admin/system', 'Σύστημα',
+      c.left === 0 ? 'Οι μονάδες του προγράμματος για τη φωνή των πελατών τελείωσαν.' : c.gone && c.until && c.gone < c.until ? `Οι μονάδες του προγράμματος για τη φωνή των πελατών τελειώνουν περίπου ${date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.` : c.trouble ? 'Οι μονάδες της φωνής δεν διαβάζονται εδώ και πάνω από μία μέρα.' : `Από τις μονάδες της φωνής μένει το ${full(c.left || 0, c.of || 0)}%.`,
+      <>{fresh} Χωρίς αυτές, η φωνή συνεχίζει με όσα χρήματα έχει ο λογαριασμός στην ElevenLabs. Αν δεν έχει, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>);
   }
   if (h.what === 'payments') return line('bad', '/admin/money/prices', 'Τιμές', 'Οι πληρωμές είναι κλειστές.', 'Λείπουν τα κλειδιά του Stripe, οπότε κανένα πάσο δεν πουλιέται.');
   if (h.what === 'city') return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `Ο διακομιστής της πόλης ${SIGNS[h.city].is} δεν απαντάει.`, 'Όσοι οδηγούν εκεί δεν βλέπουν ο ένας τον άλλον, και δεν ξέρουμε πόσοι περιμένουν.');
   if (h.what === 'machine') {
-    const says = [h.memory && `η μνήμη είναι ${h.memory}% γεμάτη`, h.swap && `το ${h.swap}% του swap είναι σε χρήση`, h.disk && `ο δίσκος είναι ${h.disk}% γεμάτος`, h.cpu && `οι επεξεργαστές δούλευαν στο ${h.cpu}% το τελευταίο τέταρτο`, h.busy && `ο διακομιστής της πόλης δούλευε το ${h.busy}% του χρόνου`, h.stood && `τα άλλα αυτοκίνητα στάθηκαν για ${n1(h.stood / 1000)} δευτ.`, h.copy && (h.copy < 0 ? 'δεν υπάρχει αντίγραφο της βάσης' : `το τελευταίο αντίγραφο της βάσης είναι ${n1(h.copy)} ωρών`)].filter(Boolean) as string[];
-    return line('', '/admin/system', 'Σύστημα', 'Ο διακομιστής θέλει μια ματιά:', `${says.join(', ')}.`);
+    const says = [h.memory && `η μνήμη είναι ${h.memory}% γεμάτη`, h.swap && `το ${h.swap}% του swap είναι σε χρήση`, h.disk && `ο δίσκος είναι ${h.disk}% γεμάτος`, h.cpu && `οι επεξεργαστές δούλευαν στο ${h.cpu}% το τελευταίο τέταρτο`, h.web && `το πιο απασχολημένο αντίγραφο της ιστοσελίδας δούλευε το ${h.web}% του χρόνου`, h.connections && `το ${h.connections}% των συνδέσεων της βάσης είναι πιασμένο`, h.busy && `ο διακομιστής της πόλης δούλευε το ${h.busy}% του χρόνου`, h.stood && `τα άλλα αυτοκίνητα στάθηκαν για ${n1(h.stood / 1000)} δευτ.`, h.copy && (h.copy < 0 ? 'δεν υπάρχει αντίγραφο της βάσης' : `το τελευταίο αντίγραφο της βάσης είναι ${n1(h.copy)} ωρών`)].filter(Boolean) as string[];
+    return line('', '/admin/system', 'Σύστημα', h.where === 'front' ? 'Το κεντρικό μηχάνημα θέλει μια ματιά:' : `${SIGNS[h.where].is}: ο διακομιστής θέλει μια ματιά:`, `${says.join(', ')}.`);
   }
   if (h.what === 'queue') return line('', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: η ουρά είναι πάνω από ${QUEUE} ${h.since ? `εδώ και ${long((now - h.since) / 1000)}` : 'εδώ και πάνω από μία μέρα'}.`, `Τώρα περιμένουν ${n1(h.waiting)}, με ${n1(h.licences)} άδειες συνολικά.`);
   if (h.what === 'jam') {
     const [j, ...more] = h.jams, taxis = [...new Set(h.jams.flatMap((o) => o.taxis))];
-    return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: ${j.street || 'ένας δρόμος'}, μποτιλιάρισμα εδώ και ${long((now - j.since) / 1000)}.`, `Στέκονται ${n1(j.cars)} αυτοκίνητα${more.length ? `, και άλλα σε ${more.length === 1 ? 'ένα σημείο' : `${more.length} σημεία`}: ${more.map((o) => o.street).filter(Boolean).join(', ')}` : ''}.${taxis.length ? ` Κολλημένα ταξί: ${taxis.join(', ')}.` : ''}`);
+    return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `${SIGNS[h.city].is}: ${j.street || 'ένας δρόμος'}, αυτοκίνητα ακίνητα εδώ και ${long((now - (j.stood ?? j.since)) / 1000)}.`, `Στέκονται ${n1(j.cars)}${more.length ? `, και άλλα σε ${more.length === 1 ? 'ένα σημείο' : `${more.length} σημεία`}: ${more.map((o) => o.street).filter(Boolean).join(', ')}` : ''}.${taxis.length ? ` Κολλημένα ταξί: ${taxis.join(', ')}.` : ''}`);
   }
   return line('info', '/admin/wireless/strikes', 'Ασύρματος', `${n1(h.strikes)} προειδοποιήσεις στον ασύρματο μέσα σε ${long(Math.max(60, (h.to - h.from) / 1000))},`, `σε ${h.drivers === 1 ? 'έναν οδηγό' : `${n1(h.drivers)} οδηγούς`}, ως τις ${clock(h.to)}.`);
 }
@@ -79,7 +80,8 @@ function Happened({ i, now }: { i: Item; now: Prices }) {
 export default async function Page({ searchParams }: PageProps<'/admin'>) {
   await requireReader();
   const ids = built(), { feed: asked } = await searchParams, chip = CHIPS.find(([key]) => key === asked) || CHIPS[0], run = await everywhere(), all = await towns(run);
-  const [today, cash, feed, things, box, last, credits, { now: prices }, sets, ...crowds] = await Promise.all([soon(), earned(14), latest(run, ids, 24), heed(all), look(), lately(), left(), onSale(), Promise.all(ids.map((id) => settled(id))), ...ids.map((id) => history(1, id))]);
+  const [today, cash, feed, things, { b, front, cities: crew }, credits, { now: prices }, sets, ...crowds] = await Promise.all([soon(), earned(14), latest(run, ids, 24), heed(all), machines(), left(), onSale(), Promise.all(ids.map((id) => settled(id))), ...ids.map((id) => history(1, id))]);
+  const hot = crew.filter((c) => !c.one && c.last.cpu !== null).sort((a, b) => b.last.cpu! - a.last.cpu!)[0]; // the city whose machine has the most to do
   const { radio } = sets[0], held = sets.flatMap((s, i) => (radio && s.speak !== 'open' ? [`${SIGNS[ids[i]].is}: ${MODE[s.speak].toLowerCase()}`] : [])); // where not everybody may speak on the wireless
   const now = Date.now(), { now: is, then: was, minute: then } = today, [before, day] = cash.list.slice(-2), drive = (t: (typeof all.list)[number]) => (t.now ? t.now.free + t.now.paid : 0), sum = (of: (t: (typeof all.list)[number]) => number) => all.list.reduce((n, t) => n + of(t), 0);
   const limit = (t: (typeof all.list)[number]) => (t.now && t.doors === 'all' ? t.now.licences : 0); // how many may drive there in all, 0 where only a pass counts
@@ -93,7 +95,7 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
       <div className="board">
         <section className="state">
           <div><span><i className={driving ? 'dot' : 'dot off'} />Οδηγούν</span><b>{n1(driving)} {then && <Change now={driving} was={then.driving} />}</b>{then && <small>χθες τέτοια ώρα {n1(then.driving)}</small>}<small>{waiting ? `${n1(waiting)} στην ουρά${ids.length > 1 ? `: ${queued.map((t) => t.is).join(', ')}` : ''}` : 'κανείς στην ουρά'}{then && then.waiting > 0 && ` · χθες\u00a0${n1(then.waiting)}`}</small></div>
-          <Link href="/admin/system"><span><i className={ill ? 'dot warn' : 'dot'} />Διακομιστής</span><b>{last.cpu === null ? '–' : `${Math.round(last.cpu * 100)}%`}</b><small>επεξεργαστές · μνήμη {full(box.memory, box.memoryOf)}%</small></Link>
+          <Link href="/admin/system"><span><i className={ill ? 'dot warn' : 'dot'} />Διακομιστής</span><b>{front.cpu === null ? '–' : `${Math.round(front.cpu * 100)}%`}</b><small>επεξεργαστές · μνήμη {full(b.memory, b.memoryOf)}%</small>{hot && <small>{SIGNS[hot.town as Id].is}: επεξεργαστές {Math.round(hot.last.cpu! * 100)}%</small>}</Link>
           <Link href="/admin/system" className={v.look === 'amber' ? 'amber' : undefined}><span><i className={v.look ? (v.look === 'bad' ? 'dot bad' : 'dot warn') : 'dot'} />Φωνή των πελατών</span><b>{v.is}</b><small>{v.more}</small></Link>
           <Link href="/admin/money"><span><i className={sells() ? 'dot' : 'dot bad'} />Πληρωμές</span><b>{sells() ? (testing() ? 'Δοκιμαστικές' : 'Ανοιχτές') : 'Κλειστές'}</b><small>{sold ? `τελευταία αγορά πριν από ${ago(now - sold.at)}` : 'καμία αγορά το τελευταίο 24ωρο'}</small></Link>
           <Link href="/admin/wireless"><span><i className={!radio ? 'dot off' : held.length ? 'dot warn' : 'dot'} />Ασύρματος</span><b>{!radio ? 'Κλειστός' : held.length ? 'Με περιορισμό' : 'Ανοιχτός'}</b><small>{held.length ? held.join(' · ') : is.spoke ? `${n1(is.spoke)} μίλησαν σήμερα` : 'κανείς δεν μίλησε σήμερα'}</small></Link>

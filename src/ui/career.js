@@ -27,7 +27,7 @@ const sum = (value, name) => `<p><b>${value}</b>${name}</p>`;
 /** The four that count. is: what the page knows. more: what our server says, null as long as it has not answered, false if it does not. */
 export const sums = (is, more) => sum(hours(is.secs), 'ώρες στο τιμόνι') + sum(whole(is.rides), some(is.rides, 'κούρσα', 'κούρσες')) + sum(more ? `${whole(more.earned)} €` : more === false ? '–' : '…', 'εισπράξεις') + sum(is.rating ? `★ ${is.rating.toFixed(2).replace('.', ',')}` : '–', 'αστέρια');
 /** Their rank, and how far it is to the next one. */
-export const rank = ({ rank: { el: name, next, share } }) => `<h3>${name}</h3>${next ? `<p>${some(next.fares, 'Μία καλή κούρσα ακόμη', '# καλές κούρσες ακόμη')} για «${next.el}».</p><i style="--at:${share}"></i>` : '<p>Πιο πάνω δεν έχει.</p>'}`;
+export const rank = ({ rank: { el: name, next, share }, own }) => `<h3>${name}</h3>${next ? `<p>${some(next.fares, 'Μία καλή κούρσα ακόμη', '# καλές κούρσες ακόμη')} για «${next.el}».</p><i style="--at:${share}"></i>` : own?.plate ? `<p>Με δικό σας ταξί, ${esc(own.plate)}.</p>` : own ? `<p>Το δικό σας ταξί: ${whole(Math.min(own.money, own.price))} από ${own.price} €. Το αγοράζετε στο γκαράζ.</p><i style="--at:${Math.min(1, own.money / own.price).toFixed(3)}"></i>` : '<p>Πιο πάνω δεν έχει.</p>'}`;
 /** Only for the few who drive the most. */
 export const first = (more) => (more && more.top ? `<h3>Είστε στο 5% με τις περισσότερες ώρες στο τιμόνι.</h3><p>Τι θα αλλάζατε στο παιχνίδι; Γράψτε μας στο <a href="mailto:${MAIL}">${MAIL}</a>.</p>` : '');
 /** met, left: ids. A guest who has not been met is a shadow without a name; away: and does not come to this city. */

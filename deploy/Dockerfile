@@ -32,6 +32,10 @@ FROM pack AS larissa
 COPY public/larissa/map public/larissa/map
 RUN node tools/pack.mjs larissa/map
 
+FROM pack AS volos
+COPY public/volos/map public/volos/map
+RUN node tools/pack.mjs volos/map
+
 # The packages depend on what package.json says about them, and not on its scripts, which change more often
 FROM node AS wanted
 COPY package.json package-lock.json ./
@@ -50,10 +54,11 @@ COPY --link --from=cars /app/public public
 COPY --link --from=thessaloniki /app/public public
 COPY --link --from=patra /app/public public
 COPY --link --from=larissa /app/public public
+COPY --link --from=volos /app/public public
 # and so does everything big. What the passengers say is by far the largest part of the rest, and seldom changes
 COPY --link public/voices public/voices
 COPY --link public/spoken public/spoken
-COPY --link --exclude=map --exclude=levels --exclude=south --exclude=dytika --exclude=cars --exclude=thessaloniki/map --exclude=patra/map --exclude=larissa/map --exclude=voices --exclude=spoken public public
+COPY --link --exclude=map --exclude=levels --exclude=south --exclude=dytika --exclude=cars --exclude=thessaloniki/map --exclude=patra/map --exclude=larissa/map --exclude=volos/map --exclude=voices --exclude=spoken public public
 COPY --exclude=public . .
 # the pieces of the map that a page loads. They depend on the code as well, so they are cut every time
 # mapver: which map this is, for the city servers and the database. Beside the packing, which takes longer, and no release fails with it
@@ -63,4 +68,6 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # Next names the actions behind the buttons of /admin after this key. With a new one for each version, no button worked any more on a page that had been opened before.
 # So all versions are built with the same one, which is no secret, and get another before anybody uses it: tools/keys.mjs
 RUN NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= SITE_URL=$SITE_URL BUILD_SHA=$BUILD_SHA npx next build && node tools/pack.mjs code && node tools/keys.mjs && rm -rf .next/cache
+# under another name, because next.config.ts goes by BUILD_SHA and must not find it a second time when the pages are served
+ENV COMMIT=$BUILD_SHA
 USER node

@@ -1,4 +1,5 @@
 // What Claude and Jev are asked, and how the conversation is laid out for them.
+import { PAIRS } from '../../src/game/pairs.js';
 import { isGreek } from '../../src/game/tales.js';
 
 export type Said = { who: 'd' | 'p'; text: string };
@@ -8,9 +9,12 @@ export type Question = {
   at: Local; who: string; english: boolean; person: Person; ride: string; talk: Said[]; asked: string[];
   rumour?: string; news?: string; map?: string; rhythm: (typeof RHYTHMS)[number];
   role?: string; // of one who is not like the others, see roles.ts. Whoever asks brings it along
-  guide?: string; // the same for the first passenger of somebody new (host() in roles.ts). It is long and says nothing about who they are, so it stands with the rules and stays in the cache for all of them
+  guide?: string; // the same for the first passenger of somebody new (host() in roles.ts). It is long and says nothing about who they are, so it stands with the rules and stays in the cache for all of them. For two who got in together TWO in two.ts
   fresh?: boolean; // the passenger has just said where to go, and the driver may still refuse (src/game/refuse.js)
   money?: Money; // the two speak of paying
+  story?: { what: string; now: boolean }; // something from an earlier ride has reached them (lib/story.ts). now: and they may not have said so yet
+  pair?: string; // two who got in together (src/game/pairs.js), and in whose voices they answer: lib/talk/two.ts
+  voices?: [string, string];
   sells?: boolean; // they have a GPS for sale, and the driver has the money (src/game/dealer.js)
 };
 
@@ -43,7 +47,7 @@ For the driver's «Χθες ένας μουστακαλής μού έπιασε 
 
 How you talk:
 - If <passenger> says that you speak English, you speak English and nothing else, whatever the driver speaks. Of Greek you know kalimera, efharisto and a few names.
-- Everyday spoken language, the way people really talk in a cab: one short sentence of 3 to 8 words, and there you stop. If it gets longer, leave out the explanation and stop at the concrete thing. The driver is the one who talks, and you say less than they do: no second sentence, unless their question cannot be answered in one. Simple words, nothing literary.
+- Everyday spoken language, the way people really talk in a cab: one sentence of 3 to 10 words, the fewer the less there is to say. Leave out the explanation and stop at the concrete thing. The driver is the one who talks, and you say less than they do: a second sentence only if their question needs one, or if <rhythm> says that there is room for it. Simple words, nothing literary.
 - Answer what the driver has just said. It must follow from their words and from what the two of you said before. If they asked you something, answer that first, as this person. If they changed the subject, go along with it.
 - This is a pleasant chat between two people looking out at the same traffic, not an interview. Sometimes you ask about the one concrete detail you now want to know, sometimes you say something yourself. <rhythm> tells you which of the two it is now.
 - Stay with one thing at a time, and stay consistent with what you have already told about yourself.
@@ -152,23 +156,33 @@ export const WHICH = /(από|προς τα) πού|πώς (πάω|πάμε|να
 
 export const lines = (talk: Said[]) => talk.map((l) => `${l.who === 'd' ? 'Driver' : 'Passenger'}: ${l.text}`).join('\n');
 const RHYTHM = {
-  ask: 'Now a question suits: one, short, about a detail in what the driver has just said.',
+  ask: 'Now a question suits: one, about a detail in what the driver has just said.',
   give: 'Now react to what the driver said, or add something small and ordinary of your own. No question this time.',
   odd: 'The driver gives ordinary answers, and that is fine. This once, answer and mention something odd in passing, in the same flat voice, as if everybody knew it: one small thing about {odd} that cannot quite be true. Something invented and harmless, with no real person, no nation and no tragedy in it, and nothing that opens, closes or moves on certain days or when it rains. Do not explain it and do not ask for a story: the driver may pick it up or leave it. If they are angry or crude, or have just begun something strange themselves, forget this and take that up.',
   back: 'The ride is nearly over. Bring back one concrete detail of what the driver told you earlier, not from what they said just now, and take it for granted: what you will do, or no longer do, because of it. One plain line, no question, and do not sum up the ride. If they have just asked you something, or told you something new that is worth a word, forget this and take that up.',
   rest: 'The subject has had a good run. Let it come to rest: one plain closing remark about what you heard, no question and nothing new.',
   alone: 'The driver has not answered and is probably busy with the road. That is fine. Say one more sentence about the subject yourself, why it is on your mind or what you heard about it, as one talks to oneself. No question, no reproach, no mention of the silence.',
 };
-/** How the passenger has begun their lines more than once lately. Told only as a rule they went on with it: on 29 Dec 2026 one said «Με … ευρώ εγώ …» eight times on one ride. */
+/** How the passenger has begun their lines more than once lately. The name before what the second of two says is not part of it. Told only as a rule they went on with it: on 29 Dec 2026 one said «Με … ευρώ εγώ …» eight times on one ride. */
 export function worn(talk: Said[]) {
-  const first = talk.filter((l) => l.who === 'p').slice(-WORN).map((l) => l.text.match(/[\p{L}’']+/u)?.[0].toLowerCase() || '').map((w) => (/^μ[’']$/.test(w) ? 'με' : w));
+  const first = talk.filter((l) => l.who === 'p').slice(-WORN).map((l) => l.text.slice(SECONDS.find((n) => l.text.startsWith(n))?.length || 0).match(/[\p{L}’']+/u)?.[0].toLowerCase() || '').map((w) => (/^μ[’']$/.test(w) ? 'με' : w));
   return [...new Set(first.filter((w, i) => w && first.indexOf(w) !== i))];
 }
+const SECONDS = Object.values(PAIRS).map(({ who }) => who[1].name + ': '); // two.ts, noted
 const WORN = 12; // of their lines: what is longer ago nobody remembers
 /** What the odd thing is about. Left to choose, it was a kiosk or a cat on every other ride. */
 const ODD = ['a lift', 'a swimming pool', 'a bakery', 'a ferry', 'a post office', 'a statue', 'a staircase', 'a church bell', 'a dog', 'a tortoise', 'a gym', 'a school', 'a hotel', 'a library', 'a cinema', 'a fountain', 'a car park', 'a barber', 'a museum',
   'a clock on a building', 'a football pitch', 'a balcony', 'a goat', 'a lemon tree', 'a dentist', 'a flower shop', 'a launderette', 'a bridge', 'a trolleybus', 'a street musician', 'a chemist', 'a telephone box'];
 const odd = () => ODD[Math.floor(Math.random() * ODD.length)];
+/** Once in a while two sentences. Left to choose, Claude wrote two every time, or never. */
+const ROOM = ' This once there is room for two short sentences, 16 words at the most together: one takes up what the driver said, the other adds the concrete thing that it makes you think of.';
+/** When they suit: after something told at some length, or a question. Of these every second answer. */
+export const roomy = (q: Question, dice = Math.random()) => {
+  const said = q.talk.at(-1)?.text || '';
+  return (q.rhythm === 'ask' || q.rhythm === 'give') && !q.map && !q.money && !q.pair && !astray(q) && (ASKS.test(said) || said.trim().split(/\s+/).length >= 9) && dice < 0.5;
+};
+/** With it the first word comes sooner: most of the long waits were Claude weighing what to say. */
+const AT_ONCE = ' Answer directly without deliberating.';
 /** Whether the driver has just spoken Greek to a tourist. */
 export const astray = (q: Question) => q.english && q.rhythm !== 'alone' && isGreek(q.talk.at(-1)?.text || '');
 const ASTRAY = 'The driver has just spoken Greek, which you do not understand. Answer in English, and never as if you had understood. Go by one word that you caught or think you caught, by the tone, or by what drivers usually say, and get it wrong in a small and believable way. For «Το γάλα είναι δηλητήριο»: "A gala? Oh lovely, is it tonight?", which you never use. You have already said that you do not speak Greek, so do not say it again unless they ask.';
@@ -180,6 +194,17 @@ ${deal ? `You have agreed to pay ${euros(deal)} in all, fare included. You stand
 ` : ''}You pay what the meter says and not a cent more. If the driver wants more, you notice at once, as anybody would, and it is an old trick to you. Your answer is about what they want: the size of the sum, what one gets for that much, or the reason they gave, seen from your own work, purse and temper. What else that money would buy is a joke for once in the ride. You laugh, bristle, tease, or ask what the rest is for. To read out the meter is the dullest answer there is, for they can see it too: do that once in the ride at the most, and not first. But it is clear that you will not pay it: you do not agree, hand it over or promise it, not for later and not by phone or bank either, and you never say that you have paid already. Nor do you name another sum, or say on what condition you would pay, such as a receipt: they would take it for a yes. If they want less than the meter says, you are pleased and still pay what it says.
 If they insist, you never go round in circles: say something new, shorter and firmer each time, and after the second time it is settled for you. A crash, a detour or rudeness in this ride is a good reason to give nothing on top. Asked for a tip, you say that you will see when you get out, and name no sum. You pay in cash and have the right money.`}
 While you settle this, no word about what you spoke of before.`;
+/**
+ * Whether this answer may be the one for it: in a lull, when the driver has said something short that asks for nothing. Not while they speak of the way or of money, not when they have just asked
+ * something, and not when the passenger has, for then this is their answer and wants a word. Until then it waits, and no chance is lost. If there is no lull on this ride, nothing is said.
+ */
+export const brings = (q: Question) => {
+  const last = q.talk.at(-1)?.text || '', before = q.talk.at(-2)?.text || '';
+  return !!q.story?.now && !q.map && !q.money && q.rhythm !== 'alone' && !ASKS.test(last) && !ASKS.test(before) && last.trim().split(/\s+/).length <= LULL;
+};
+const ASKS = /[;?\u037e]/, LULL = 8; // words
+/** With little to weigh: asked to find the right moment itself, Claude thought about it for seconds before the first word. And whole: said in half a sentence, and as if it followed from what the driver had said, nobody understood it (the owner, 31 Dec 2026). */
+const HEARD = ' If the driver is rude or upset, forget the rest of this. Otherwise you now tell what is in <heard>, in two short sentences. The first answers what the driver has just said, and nothing else. The second begins as people do who have been wanting to tell something, and tells it so that somebody who hears of it for the first time understands it: who, where, what happened and what came of it. If you heard it from others, say so. No question. You know no more about it than that. Say it straight away.';
 const speaks = (p: Person, english: boolean, at: Local) => (english ? 'Speaks English.' : `Speaks Greek${p.woman ? ', a woman' : ', a man'}.${p.away ? ' ' + (at.away || '') : ''}`.trim());
 /** What the one who gives the marks reads. A page from before this was added does not say who the passenger was. */
 export const court = (talk: Said[], at: Local, p?: Person) => `${p ? `<passenger>${p.name}, ${p.about}. ${`${p.woman ? 'A woman' : 'A man'}. ${(p.away && at.away) || ''}`.trim()}</passenger>\n` : ''}<conversation>\n${lines(talk)}\n</conversation>`;
@@ -188,16 +213,16 @@ export const court = (talk: Said[], at: Local, p?: Person) => `${p ? `<passenger
  * who the passenger is, then the conversation line by line. What is different every time comes after it.
  */
 export function scene(q: Question): { kept: string[]; now: string } {
-  const used = worn(q.talk);
+  const used = worn(q.talk), tells = brings(q); // before its moment the passenger does not know of it: one who did asked about half of it in the middle of something else (31 Dec 2026)
   return {
     kept: [
-      `<passenger>${q.person.name}, ${q.person.about}. ${speaks(q.person, q.english, q.at)}</passenger>${q.role ? `\n<role>${q.role}</role>` : ''}${q.person.facts?.length ? `\n<facts>${q.person.facts.join('; ')}</facts>` : ''}${q.rumour ? `\n<rumour>You have heard people talk about ${q.at.a} cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
+      `<passenger>${q.person.name}, ${q.person.about}. ${speaks(q.person, q.english, q.at)}</passenger>${q.role ? `\n<role>${q.role}</role>` : ''}${q.person.facts?.length ? `\n<facts>${q.person.facts.join('; ')}</facts>` : ''}${q.rumour && !q.story ? `\n<rumour>You have heard people talk about ${q.at.a} cab driver and "${q.rumour}". You slowly suspect it is this very driver. Bring it up once if it fits, and only once.</rumour>` : ''}
 <conversation>`,
       ...q.talk.map((l) => '\n' + lines([l])),
     ],
     now: `\n</conversation>
-<ride>${q.ride}</ride>${q.news ? `\n<news>${q.news}</news>` : ''}${q.map ? `\n<map>\n${q.map}\n</map>` : ''}${q.money ? `\n<money>\n${paying(q.money)}\n</money>` : ''}${used.length ? `\n<worn>${used.join(', ')}</worn>` : ''}
-<rhythm>${astray(q) && !q.map ? ASTRAY : (RHYTHM[q.rhythm] || RHYTHM.give).replace('{odd}', odd)}</rhythm>
+<ride>${q.ride}</ride>${q.news ? `\n<news>${q.news}</news>` : ''}${q.map ? `\n<map>\n${q.map}\n</map>` : ''}${q.money ? `\n<money>\n${paying(q.money)}\n</money>` : ''}${used.length ? `\n<worn>${used.join(', ')}</worn>` : ''}${tells ? `\n<heard>${q.story!.what}</heard>` : ''}
+<rhythm>${astray(q) && !q.map ? ASTRAY : (RHYTHM[q.rhythm] || RHYTHM.give).replace('{odd}', odd)}${tells ? HEARD : roomy(q) ? ROOM : ''}${AT_ONCE}</rhythm>
 
 What do you say next?`,
   };

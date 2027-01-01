@@ -9,7 +9,10 @@ import { Engine } from './engine.js';
 import { Relay } from './flash.js';
 import { sound } from './horns.js';
 import { able, live } from './live.js';
+import { CHILDREN } from './pairs.js';
 import { Rain } from './rain.js';
+import { Small } from './small.js';
+import { SONGS } from './songs.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
 /** What can be heard in every city. */
 const STATE = [
@@ -22,21 +25,29 @@ const STATE = [
   // Two more without a frequency, which players asked for on 27 Dec 2026. «Ρεμπέτικο για λίγους» was asked for too: since March 2024 only its subscribers may listen, so it is not here
   { name: 'LAKKA SOULI', by: 'lakkasouliradio.gr', url: 'https://eco.onestreaming.com/proxy/lakkasouli/stream' },
   { name: 'MUST X', by: 'Radio Must', url: 'https://stream.radiomustathens.com/must-x' },
+  // For whoever shows the game live: music that nobody can forbid them (songs.js). The word stands on the roof of a free taxi, too
+  { name: 'ΕΛΕΥΘΕΡΟ', by: 'για streamers', songs: SONGS },
   // «Τουμπελέκι», recorded in Athens on 22 May 1931. Kostas Bezos, who called himself A. Kostis, wrote it, sang it and played the guitar. He died in 1943
   { name: 'ΚΑΣΕΤΑ', by: 'Α. Κωστής, 1931', url: '/cab/cassette.mp3', tape: true },
 ];
 /** The dial of this city, from src/cities/<id>/talk.js. One of STATE stands there by its name, or with the frequency that it has there. */
 export const STATIONS = TALK.radio.map((st) => (st.url ? st : { ...STATE.find((s) => s.name === (st.name ?? st)), ...(st.fm && { fm: st.fm }) }));
+/** Where on it the music is that nobody has rights in. -1 in a city without it: there is no radio then for whoever wants nothing else. */
+export const FREE = STATIONS.findIndex((st) => st.songs);
 /** Decibels, as tools/voice-pack.py measures them: what the recordings are at, and what live voices arrive at. */
 const LEVEL = -17, LIVE = { anna: -37 }, USUAL = -20;
 const MASTER = 0.7;
 const SAID = 1.6; // how loud the passenger is
+const BESIDE = 0.3; // how far to the right whoever sits beside the driver is heard, of 1. All the way there would leave one ear without them
 export const LOUDEST = 10, USUAL_VOLUME = 7; // the radio's own volume: from 0 to LOUDEST, and where it stands until somebody touches it
 const VOLUME = 'tarifas-volume'; // kept in the browser
+const YIELDS = 'tarifas-yields'; // so is whether the radio goes down for the wireless
+const STREAMS = 'tarifas-streams'; // and whether it plays nothing that somebody has rights in
 const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compressor adds, and how much hiss there is
 const LATE = 12e3, HELP = 2e3; // milliseconds that a station has to start, and after which the page fetches it itself, where that may help (live.js)
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const NAME = /^(στ[ηο]ν?|συνεχίζει [ηο]|along|onto|staying on) [^,]+, /; // of a street, in the middle of a sentence
+const BREATH = 0.3; // seconds between two who answer one after the other
 const PATIENCE = 800; // milliseconds that a direction waits for the name of the street. Then it is said without
 const SILENCE = 4e3; // milliseconds without a byte until a recording is asked for once more, by the other way
 const STALE = 10e3; // milliseconds after which a line is not said any more: «εδώ δεξιά» three streets later sends people the wrong way
@@ -82,6 +93,14 @@ function kept() {
     return USUAL_VOLUME;
   }
 }
+/** Whether they have asked for something: for the radio to go down for the wireless (YIELDS), or for free music alone (STREAMS). */
+function asked(what) {
+  try {
+    return localStorage.getItem(what) === '1';
+  } catch {
+    return false;
+  }
+}
 
 const EARSHOT = 120, HOARSE = 6, TAKEN = 1.5; // metres in which one hears which horn another player has; seconds until the same cab, and until any cab, is heard with it again
 export class Sound {
@@ -89,6 +108,8 @@ export class Sound {
   low = 0; // how far the station is turned down for an advert, 0 to 1
   spots = new Set(); // those of one break, each with its own volume
   volume = kept(); // the radio's, which its knob sets; everything else in the cab stays as loud as it is
+  yields = asked(YIELDS); // whether it goes down for the wireless
+  streams = asked(STREAMS); // whether nothing else is on the dial than the free music: on the way to it one would hear a second of every other station
   report() {} // (what, more): something for the record
   start() {
     if (this.ctx) return this.ctx.resume();
@@ -270,11 +291,13 @@ export class Sound {
     if (!this.ctx) return;
     this.live?.pause();
     if (this.live?.loop) this.wound = this.live.currentTime; // a cassette goes on where it was stopped
+    if (this.live && this.dialAt === FREE) this.song.at = this.live.currentTime; // and so does a song
     this.live?.removeAttribute('src');
     this.live?.load();
     this.live = this.held = null;
     clearTimeout(this.lateT), clearTimeout(this.helpT);
     this.quit?.abort();
+    if (this.streams && to >= 0) to = this.dialAt === FREE && to !== FREE ? -1 : FREE;
     this.burst(2400, 0.7, 0.22, 0.05, 'bandpass', 900); // static between stations
     const st = STATIONS[to];
     this.dialAt = st ? to : -1;
@@ -297,6 +320,7 @@ export class Sound {
       if (a.loop) a.onplaying = null; // a cassette says so again whenever it starts over
       tell(st, 'on');
     };
+    if (st.songs) return this.songs(a, st, mine, tell, fail);
     a.onerror = () => fail('error');
     a.onended = () => (on && performance.now() - on > LATE ? mine() && this.dial(tell, to) : fail('ended')); // a station has no end: the line was cut, and the display went on saying that it plays
     const quit = (this.quit = new AbortController()), help = !st.tape && able();
@@ -327,6 +351,26 @@ export class Sound {
     plain();
     if (help) this.helpT = setTimeout(feed, HELP);
   }
+  /** One song after the other, for ever, from any of them on. It goes on with the one where it was left. One that does not come is passed over, and when none does, the station. */
+  songs(a, st, mine, tell, fail) {
+    const { songs } = st, went = this.song;
+    let missed = 0, on = false;
+    const play = (n, from = 0) => {
+      const { url } = songs[n], next = (why) => mine() && this.song.n === n && (++missed < songs.length ? play((n + 1) % songs.length) : fail(why));
+      this.song = { n };
+      clearTimeout(this.lateT), (this.lateT = setTimeout(next, LATE, 'late'));
+      a.onplaying = () => mine() && (clearTimeout(this.lateT), (missed = 0), (a.onplaying = null), on || tell(st, 'on'), (on = true)); // of the next song nobody needs to be told
+      a.onerror = () => next('error');
+      a.onended = () => mine() && play((n + 1) % songs.length);
+      (a.src = url), (a.currentTime = from);
+      a.play().catch((e) => {
+        if (!mine() || e.name === 'AbortError') return;
+        if (e.name !== 'NotAllowedError') return next(e.name);
+        clearTimeout(this.lateT), (this.held = () => ((this.held = null), play(n, from)));
+      });
+    };
+    play(went?.n ?? Math.floor(Math.random() * songs.length), went?.at);
+  }
   /** Whether the car's radio can be heard: it is on, and not turned all the way down. */
   get tuned() {
     return this.dialAt >= 0 && this.knob > 0;
@@ -343,10 +387,29 @@ export class Sound {
     } catch {}
     this.mix();
   }
-  /** The radio's, whatever it plays. However loud they like it, it does not drown anybody who speaks. */
+  /** Whether the radio goes down while another driver speaks on the wireless. Only for whoever has asked for it: since 31 Dec 2026 it plays on, or the adverts on it are not heard. */
+  setYields(on) {
+    this.yields = on;
+    try {
+      localStorage.setItem(YIELDS, on ? 1 : 0);
+    } catch {}
+    this.mix();
+  }
+  /** Nothing but the free music, for whoever shows the game live, also the next time. */
+  setStreams(on) {
+    this.streams = on;
+    try {
+      localStorage.setItem(STREAMS, on ? 1 : 0);
+    } catch {}
+  }
+  /** Somebody is on the wireless, and the radio goes down for them. While the driver speaks there it is down in any case (listen). */
+  get yielding() {
+    return !!(this.aired && this.yields);
+  }
+  /** The radio's, whatever it plays. However loud they like it, it does not drown a passenger, or the driver. */
   get loud() {
     const { knob } = this, under = Math.min(1, knob);
-    return this.paused ? 0 : this.listening ? 0.02 * under : this.speaking || this.aired ? 0.06 * under : this.guided ? 0.16 * under : 0.38 * knob;
+    return this.paused ? 0 : this.listening ? 0.02 * under : this.speaking || this.yielding ? 0.06 * under : this.guided ? 0.16 * under : 0.38 * knob;
   }
   /** The station's: during an advert there is nothing left of it. */
   level() {
@@ -354,9 +417,9 @@ export class Sound {
   }
   /** Where the page cannot turn a station down it has to go. */
   get silent() {
-    return !!(this.paused || this.listening || ((this.speaking || this.aired || this.low > 0.5) && this.fixedVolume));
+    return !!(this.paused || this.listening || ((this.speaking || this.yielding || this.low > 0.5) && this.fixedVolume));
   }
-  /** Nobody talks over the radio. */
+  /** Nobody talks over the radio: also not another driver for whom it does not go down, or adverts would count as heard under somebody's voice. */
   get clear() {
     return !this.listening && !this.speaking && !this.aired && this.ctx.state === 'running';
   }
@@ -394,6 +457,16 @@ export class Sound {
     this.listening = on;
     this.duck(false);
   }
+  /** The passenger sits beside the driver, and is heard from there. Whoever sits behind is heard from the middle, and until somebody sits in front there is no panner. */
+  beside(front) {
+    if (!this.voice || front === !!this.side?.on || typeof StereoPannerNode === 'undefined') return;
+    if (!this.side) {
+      const two = new GainNode(this.ctx, { channelCount: 2, channelCountMode: 'explicit' }); // the panner would take three decibels from one channel
+      this.said.disconnect();
+      this.said.connect(two).connect((this.side = new StereoPannerNode(this.ctx))).connect(this.master);
+    }
+    (this.side.on = front), (this.side.pan.value = front ? BESIDE : 0);
+  }
   /** How loud the passenger speaks at this moment, 0 to 1, for their lips. */
   mouth() {
     if (!this.speaking || !this.ctx) return 0;
@@ -410,7 +483,7 @@ export class Sound {
     this.speaking = on;
     this.mix();
   }
-  /** Somebody is on the wireless, a colleague or the driver: the passenger, the radio and the street go down. */
+  /** Somebody is on the wireless, a colleague or the driver: the passenger and the street go down, and the radio for whoever wants that (setYields). */
   wireless(on) {
     if (on === !!this.aired) return;
     this.aired = on;
@@ -541,34 +614,64 @@ export class Sound {
    */
   stream(rate, who, onstart, keep) {
     if (this.turn?.live) this.hushNow(); // what is left of the one before would take this one with it when it ends
-    const A = this.ctx, turn = (this.turn ??= { on: [] }), even = ((this.levels ??= {})[who] ??= new Leveller(who));
-    even.line();
+    const A = this.ctx, turn = (this.turn ??= { on: [] });
     turn.live = true;
-    let finish, ended = false, left = 0;
+    let finish, ended = false, left = 0, even, small;
     const done = new Promise((ok) => (finish = turn.cut = ok));
     const over = () => ended && !left && ((turn.whole ||= !turn.off), finish(), this.turn === turn && this.hushNow());
+    const speaker = () => {
+      const child = CHILDREN[who];
+      (even = (this.levels ??= {})[who] ??= new Leveller(child?.[0] ?? who)).line();
+      small = child && new Small(rate, child[1], child[2]);
+    };
+    /** When the next thing is heard, and whoever waits for that is told. */
+    const starts = () => {
+      const first = !turn.spoke, t = Math.max(A.currentTime + (first ? 0.06 : 0.01), turn.end || 0);
+      if (first) (turn.spoke = true), this.duck(true);
+      onstart?.(t - A.currentTime), (onstart = null);
+      return t;
+    };
+    const play = (d) => {
+      if (!d.length) return;
+      even.run(d, rate);
+      const b = A.createBuffer(1, d.length, rate), s = A.createBufferSource(), t = starts();
+      b.getChannelData(0).set(d);
+      s.buffer = b;
+      s.connect(this.voice);
+      s.start(t);
+      turn.end = t + b.duration;
+      turn.on.push(s);
+      keep?.push(b);
+      left++;
+      s.onended = () => (left--, over());
+    };
+    const rest = () => { if (small && !turn.off && !this.mute) play(small.end()); small = null; };
+    speaker();
     return {
       done,
       get lost() { return !!turn.off && !turn.whole; },
       push: (b64) => {
         if (turn.off || this.mute) return;
-        const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), n = raw.length >> 1, pcm = new DataView(raw.buffer);
-        if (!n) return;
-        const b = A.createBuffer(1, n, rate), d = b.getChannelData(0), s = A.createBufferSource();
-        for (let i = 0; i < n; i++) d[i] = pcm.getInt16(i * 2, true) / 32768;
-        even.run(d, rate);
-        s.buffer = b;
-        s.connect(this.voice);
-        const first = !turn.spoke, t = Math.max(A.currentTime + (first ? 0.06 : 0.01), turn.end || 0);
-        if (first) (turn.spoke = true), this.duck(true), onstart?.(t - A.currentTime);
-        s.start(t);
-        turn.end = t + b.duration;
-        turn.on.push(s);
-        keep?.push(b);
-        left++;
-        s.onended = () => (left--, over());
+        const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), d = new Float32Array(raw.length >> 1), pcm = new DataView(raw.buffer);
+        for (let i = 0; i < d.length; i++) d[i] = pcm.getInt16(i * 2, true) / 32768;
+        play(small && d.length ? small.push(d) : d);
       },
-      end: () => ((ended = true), over()),
+      /** Somebody else goes on from here, after a breath. */
+      next: (...to) => {
+        rest();
+        [who, onstart, keep] = to;
+        if (turn.end) turn.end = Math.max(turn.end, A.currentTime) + BREATH;
+        speaker();
+      },
+      /** And nothing is heard of them: so many seconds to read it in. */
+      dumb: (secs) => {
+        if (turn.off) return;
+        const t = starts();
+        turn.end = t + secs;
+        left++;
+        setTimeout(() => (left--, over()), (turn.end - A.currentTime) * 1000);
+      },
+      end: () => (rest(), (ended = true), over()),
     };
   }
   hushNow() {

@@ -52,7 +52,7 @@ export function Friends() {
   const send = () => {
     post('sent', {}).catch(() => {});
     if (!phone) return copied(s!.link, 'link');
-    navigator.share({ text: 'Οδηγείς ταξί στην αληθινή Αθήνα, χωρίς GPS. Έλα κι εσύ:', url: s!.link }).catch(() => {}); // they have thought better of it
+    navigator.share({ text: 'Οδηγείς ταξί στην αληθινή Ελλάδα, χωρίς GPS. Έλα κι εσύ:', url: s!.link }).catch(() => {}); // they have thought better of it
   };
   return (
     <>

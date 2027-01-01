@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { CENTRE, central, CHUNK, Hash, makeHeight, SOUTH, X0, Z0 } from '../../tools/geo.mjs';
+import { CENTRE, CHUNK, DYTIKA, Hash, makeHeight, SOUTH, X0, Z0 } from '../../tools/geo.mjs';
 import { readHeights } from '../../tools/gentle.mjs';
 import { raised, viaducts } from '../../tools/viaducts.mjs';
 import { Car } from '../cab/drive.js';
@@ -10,17 +10,18 @@ import { liftAt, onStreet } from '../game/decks.js';
 import { LIFTS, PIECES, STREETS } from '../cities/athens/lifts.js';
 import { Nav } from '../game/nav.js';
 import { both } from '../game/sheets.js';
+import { over } from './over.js';
 
 const file = (f) => new URL(`../../public/${f}`, import.meta.url), read = (f) => JSON.parse(readFileSync(file(f), 'utf8'));
-const sheet = (name) => ({ graph: read(`${name}/graph.json`), places: read(`${name}/places.json`), stops: read(`${name}/stops.json`) }), { graph, places } = both(sheet('map'), sheet('south'));
-const nav = new Nav().read(graph, places), [inCentre, inSouth] = [['map', CENTRE], ['south', SOUTH]].map(([name, of]) => makeHeight(readHeights(file(`${name}/height.bin`).pathname), of)), Q = 1 / 50;
-const H = (x, z) => (central(x, z) ? inCentre : inSouth)(x, z), pieceOf = (x, z) => `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`;
+const sheet = (name) => ({ graph: read(`${name}/graph.json`), places: read(`${name}/places.json`), stops: read(`${name}/stops.json`) }), { graph, places } = both(sheet('map'), sheet('south'), sheet('dytika'));
+const nav = new Nav().read(graph, places), [inCentre, inSouth, inWest] = [['map', CENTRE], ['south', SOUTH], ['dytika', DYTIKA]].map(([name, of]) => makeHeight(readHeights(file(`${name}/height.bin`).pathname), of)), Q = 1 / 50;
+const H = over(inCentre, inSouth, inWest), pieceOf = (x, z) => `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`;
 
 /** Every triangle and every wall of the bridges, in metres. */
 const faces = new Hash(6), walls = new Hash(12), rails = new Hash(12), roofs = new Set(), pieces = PIECES.split(' '), centre = existsSync(file('levels/c')), drawn = new Map(centre ? pieces.map((p) => [p, `levels/c/${p}.bin`]) : []);
 for (const e of nav.edges) if (e.up) for (let s = 0; s < e.len; s += 5) {
   const [x, z] = nav.at(e, s);
-  for (const o of [-e.hw, e.hw]) for (const p of [-e.hw, e.hw]) { const name = pieceOf(x + o, z + p); if (existsSync(file(`south/c/${name}.bin`))) drawn.set(name, `south/c/${name}.bin`); }
+  for (const o of [-e.hw, e.hw]) for (const p of [-e.hw, e.hw]) { const name = pieceOf(x + o, z + p); const from = ['dytika', 'south', 'levels', 'map'].find((f) => existsSync(file(`${f}/c/${name}.bin`))); if (from) drawn.set(name, `${from}/c/${name}.bin`); }
 }
 for (const [name, from] of drawn) {
   const buf = readFileSync(file(from)), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), n = new DataView(ab).getUint32(0, true), { s } = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)));

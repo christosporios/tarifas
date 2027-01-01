@@ -1,11 +1,11 @@
 // The two pages about what one can buy: the pass with which the passengers answer, and the one with the better cab as well. Only downloaded where something is for sale, with their looks and their pictures.
-import { lasts } from '../game/lasts.js';
+import { lasts, upTo } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
-import { ONCE, REAL, because, euros, last, once } from './pay.js';
+import { MOVES, ONCE, REAL, WAY, because, euros, last, once } from './pay.js';
 import { closed, refused } from './where.js';
 
 /** What people ask themselves before they press it, and nothing else. The next page has Stripe's form, and shows whichever ways to pay the browser has. */
-const small = (says = '', more = '') => `<p class="small">Οι πελάτες είναι AI.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
+const small = (says = '', more = '') => `<p class="small">${WAY} ${MOVES} Οι πελάτες είναι AI.${says} <a href="/oroi" target="_blank">Όροι</a>${more}</p>`;
 /** passes: with more than one, each has a button that says how long it lasts, and pressing it is the choice. The longest is the one that we suggest, and the others are quiet. Until when each is good stands on it, or with only one over it. also: what stands under them. more: as in once(). */
 const foot = (passes, print, also = '', real = '', more = false) => `<footer><p class="once">${passes[1] ? ONCE : once(passes[0], more)}</p>${passes.map((p, i) => `<button class="pay${passes[i + 1] ? ' quiet' : ''}" data-hours="${p.hours}"><b>${lasts(p.hours)}${passes[1] ? `<small>ως ${last(p.hours)}</small>` : ''}</b>${p.was ? `<s>${euros(p.was)}</s>` : ''}<span>${euros(p.cents)}${real && `<small>${real}</small>`}</span></button>`).join('')}${also}<p class="wrong" role="status"></p>${print}</footer>`;
 
@@ -18,12 +18,12 @@ const gets = (list) => `<ul class="gets">${list.map((what) => `<li>${what}</li>`
 const PAGES = {
   talk: ({ passes, plain, drove, brings }) => `<div class="page">
     <h2>${plain ? 'Με κουβέντα' : 'Χωρίς ουρά'}</h2>
-    ${gets(plain ? [TALK, QUEUE] : [QUEUE])}${drove ? `<p>${because(drove)}</p>` : ''}</div>
+    ${gets(plain ? [TALK, `${upTo(passes)}.`, QUEUE] : [QUEUE])}${drove ? `<p>${because(drove)}</p>` : ''}</div>
     ${foot(passes, small('', ' <a href="/aporrito" target="_blank">Τι κρατάμε</a>'), TICKET + (brings ? '<p class="friends">Δωρεάν για 24 ώρες, αν <a href="/filoi" target="_blank">φέρετε τρεις φίλους</a>.</p>' : ''))}`,
   fine: ({ fine, paid, passes }) => `<img class="beads" src="/cab/beads.webp" alt="Χρυσό κομπολόι με μπλε φούντα" width="394" height="1718">
     <div class="page">
     <h2 aria-label="${fine.name}"><span>ΤΑΡΙ</span><span>ΦΑΣ</span><em>${fine.name.replace(/^Ταρίφας /, '')}</em></h2>
-    ${gets(paid && !passes ? [...FINER, SAME] : [TALK, QUEUE, ...FINER])}
+    ${gets(paid && !passes ? [...FINER, SAME, `${upTo([fine])}.`] : [TALK, `${upTo([fine])}.`, QUEUE, ...FINER])}
     <img class="dash" src="/cab/dash.webp" alt="Το ταμπλό από τη θέση του οδηγού: δέρμα με χρυσή ραφή, ταξίμετρο, και στην άκρη του καπό ένα όρθιο αστέρι" width="1100" height="630"></div>
     ${foot([fine], small(paid ? ' Αρχίζει τώρα, και το πάσο που έχετε συνεχίζει μετά.' : ''), '', REAL, !!paid)}`,
 };

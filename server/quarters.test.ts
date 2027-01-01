@@ -17,18 +17,19 @@ function page() {
   const cars = new Map<number, any>();
   return { cars, hear(b: Uint8Array | null) {
     if (!b) return;
-    const { gone, fresh, moved } = unpack(b.buffer as ArrayBuffer);
+    const { gone, fresh, moved } = unpack(b.slice().buffer as ArrayBuffer);
     for (const id of gone) assert.ok(cars.delete(id), 'gone, but never there');
     for (const f of fresh) assert.ok(!cars.has(f.id), 'twice'), cars.set(f.id, { ...f });
     for (const m of moved) assert.ok(cars.has(m.id), 'moves, but never came'), Object.assign(cars.get(m.id)!, m);
   } };
 }
+const hear = (s: Quarters, drivers: Driver[], pages: ReturnType<typeof page>[]) => s.tell(drivers.map((d) => d.id), (id, b) => pages[drivers.findIndex((d) => d.id === id)].hear(b));
 /** So many quarters, one after the other in this thread. */
 function city(many: number, drivers: Driver[]) {
   const { all, sheets, crews } = together(navs.slice(0, many)), said: [string, any][] = [], s = new Quarters(nav, crews, sheets, (id, m) => said.push([id, m])), pages = drivers.map(page);
   let now = START;
   const go = async (secs: number, each: () => void = () => {}) => {
-    for (let k = 0; k < Math.round(secs * 10); k++) await s.tick((now += 100), drivers), drivers.forEach((d, i) => pages[i].hear(s.frame(d.id))), each();
+    for (let k = 0; k < Math.round(secs * 10); k++) await s.tick((now += 100), drivers), await hear(s, drivers, pages), each();
   };
   return { s, all, said, pages, go, cars: () => all.flatMap((q, at) => (q.flow.cars as any[]).map((c) => Object.assign(c, { at }))) };
 }
@@ -242,8 +243,9 @@ test('with a thread for each it is the same', { timeout: 120_000 }, async () => 
     const step = s.tick(START + k * 100, town);
     if (k === 50) assert.equal(await s.tick(START + k * 100, town), false); // the one before is not done yet
     assert.equal(await step, true);
-    town.forEach((d, i) => pages[i].hear(s.frame(d.id)));
+    await hear(s, town, pages);
   }
+  assert.ok(pages.every((p) => p.cars.size > 15), pages.map((p) => p.cars.size).join());
   const { busy, step, each, own, pace } = s.since();
   assert.ok(pace! > 0 && pace! < 1000, `from one step to the next: ${pace} ms`);
   assert.ok(s.state.cars > 150 && busy! > 0, `${s.state.cars} cars`);
@@ -276,8 +278,8 @@ test('a step that was due while the one before was still at work begins as soon 
   assert.equal(told, 4);
 });
 
-test('a step that will be due while the pages are told begins before that, and there are as many steps as beats', () => {
-  /** Milliseconds from one step to the next, if a step takes so long and telling the pages of it so long, in which this thread hears of nothing. */
+test('there are as many steps as beats, if one fits into a beat with what comes after it', () => {
+  /** Milliseconds from one step to the next, if a step takes so long and so long what this thread does after it, in which it hears of nothing. */
   const pace = (step: number, tell: number) => {
     let at = 0, ends: { at: number; ok: () => void } | null = null, beat = 0;
     const began: number[] = [], tick = () => (began.push(at), { finally: (f: () => void) => ({ then: (g: (yes: boolean) => void) => void (ends = { at: at + step, ok: () => (f(), g(true)) }) }) }) as unknown as Promise<boolean>;
@@ -289,8 +291,8 @@ test('a step that will be due while the pages are told begins before that, and t
     }
     return Math.round((began.at(-1)! - began[100]) / (began.length - 101));
   };
-  assert.deepEqual([[82, 30], [92, 35], [82, 10], [50, 30], [10, 60], [30, 0]].map(([step, tell]) => pace(step, tell)), [100, 100, 100, 100, 100, 100]);
-  assert.equal(pace(120, 30), 120); // what takes longer than a beat follows at once
+  assert.deepEqual([[82, 5], [92, 5], [98, 2], [50, 30], [30, 0]].map(([step, tell]) => pace(step, tell)), [100, 100, 100, 100, 100]);
+  assert.equal(pace(120, 5), 125); // what takes longer than a beat follows at once
 });
 
 test('the streets become emptier when a step as a whole no longer fits into a beat, and not as long as it does', () => {
@@ -312,8 +314,9 @@ test('the pages may be told of a step while the next one is at work, and hear of
   for (let k = 0; k < 300; k++) {
     await doing;
     const were = ((s as any).cars as any[]).map(({ id, x, z }) => ({ id, x, z }));
+    const told = hear(s, town, pages);
     doing = s.tick((now += 100), town);
-    town.forEach((d, i) => pages[i].hear(s.frame(d.id)));
+    await told;
     if (k > 20) for (const { id, x, z } of were) for (const [i, d] of town.entries()) if (Math.max(Math.abs(x - d.x), Math.abs(z - d.z)) < 130) {
       const c = pages[i].cars.get(id);
       assert.ok(c && Math.hypot(c.x - x, c.z - z) < 0.3, `${id} is at ${x}, ${z}, and the page has ${JSON.stringify(c)}`);
