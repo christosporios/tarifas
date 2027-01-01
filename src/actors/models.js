@@ -6,7 +6,7 @@ import { U } from '../world/materials.js';
 import { AMBER } from './coat.js';
 import { KIND, MAKES_GLSL, PLAIN, SHIFT, file, painter } from './makes.js';
 import { NOTICE_GLSL, ON } from './notice.js';
-import { ABOVE, LAMPS, PLATE_GLSL, UNMOUNT } from './plates.js';
+import { ABOVE, LAMPS, PLATE_GLSL, REAR, UNMOUNT } from './plates.js';
 import { ROOF_GLSL } from './roofsign.js';
 import { share } from './share.js';
 import { FINER, RUBBER, TURNS, WHEEL, WHEEL_GLSL } from './sway.js';
@@ -239,7 +239,7 @@ export function coat(mats, sign, SIGNS, more) {
         } else if (kind == ${KIND.plate}) {
           vec2 q = vLin.xy, qx = dFdx(q), qy = dFdy(q);
           if (rr(q, vec2(.26, .056), .008) > 0.) discard;
-          base = plateOf(tSign, SIGNS.y, vLin.z, q, qx, qy); fCoat = 0.;
+          base = plateOf(tSign, SIGNS.y, vLin.z${REAR}, q, qx, qy); fCoat = 0.;
           #if NUM_SPOT_LIGHTS > 0
             fThrown = 2.4;
           #endif

@@ -20,4 +20,4 @@ export async function proxy(req: NextRequest) {
 }
 
 // Only what a visitor opens as a page. What a page asks for while somebody plays or pays (/talk, /play, /pay) goes past here untouched, as do files, /admin, /mcp and /live
-export const config = { matcher: ['/', '/thessaloniki', '/patra', '/larissa', '/volos', '/aporrito', '/apotelesmata/:path*', '/diafimistite', '/goneis', '/nea', '/odigos', '/oroi', '/tarifes', '/filoi', '/app', '/f/:path*', '/r/:path*', '/to/:path*'] };
+export const config = { matcher: ['/', '/thessaloniki', '/patra', '/larissa', '/volos', '/london', '/aporrito', '/apotelesmata/:path*', '/diafimistite', '/goneis', '/nea', '/odigos', '/oroi', '/tarifes', '/filoi', '/app', '/f/:path*', '/r/:path*', '/to/:path*'] };

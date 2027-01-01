@@ -121,6 +121,7 @@ export class Attendant extends Hand {
   }
   /** They stand where nobody will come, and cannot know why: before the sign of a real station, which sells nothing here, or beside ours but not at its pumps. On 29 Dec 2026 drivers went from one such sign to the next. */
   hint() {
+    if (this.g.petrol.idle) return;
     const { car, petrol, hud, fares } = this.g, { s, metres } = petrol.next;
     if (bought.fuel > WANTS || petrol.dry || beside(s, car.x, car.z) || fares.state === 'boarding' || fares.state === 'paying' || hud.busy || fares.hush > 0.6 || fares.talk.busy || fares.stuck()) return;
     const what = metres < BY ? 'near' : metres > 45 && this.doors('fuels', SIGN).length ? 'sign' : null;

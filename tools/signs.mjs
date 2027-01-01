@@ -140,7 +140,7 @@ export function signs({ els, nodes, edges, P, nearestEdge, log }) {
     for (const dir of [1, -1]) {
       const side = dir > 0 ? 'right' : 'left', r = rule(side), wide = e.hw * 2;
       // cars are left here: on the right in narrow one-way streets, on both sides of quiet wide ones
-      const cars = dir > 0 ? e.park || (e.cls === 4 && wide >= 6.2) || (e.cls === 3 && !e.lanes && wide >= 7.6) : e.cls === 4 && wide >= 8.2;
+      const cars = PLACE.park ? (dir > 0 ? e.park % 100 : Math.floor(e.park / 100) % 10) : dir > 0 ? e.park || (e.cls === 4 && wide >= 6.2) || (e.cls === 3 && !e.lanes && wide >= 7.6) : e.cls === 4 && wide >= 8.2;
       const kind = /no_stopping/.test(r) ? NO_STOPPING : /no_parking/.test(r) ? NO_PARKING : r || cars ? 0 : e.cls <= 2 ? (G.rnd(e.name || e.i, 95) < 0.6 ? NO_STOPPING : NO_PARKING) : G.rnd(e.name || e.i, 96, dir) < (e.cls === 3 ? 0.8 : 0.3) ? NO_PARKING : 0;
       if (!kind) continue;
       const step = e.cls <= 2 ? 105 : 80;
@@ -173,6 +173,7 @@ export function signs({ els, nodes, edges, P, nearestEdge, log }) {
     set.push(b);
     post(b.e, b.d, b.dir, [[BOARD, b.lines]], 3), say('direction');
   }
+  PLACE.signs.sift?.(want); // where other rules hold
   log('traffic signs wanted', want.length, JSON.stringify(count), 'zebras without lights', zebras.length);
   return { want, zebras };
 }

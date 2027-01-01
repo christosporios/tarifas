@@ -2,6 +2,8 @@
 // No picture in here: the city server runs one of these for everybody (server/traffic.ts), and a page its own one while it has no city.
 import { Hash, central } from '../../tools/geo.mjs';
 import { apart, liftAt, onStreet } from './decks.js';
+import { ROADS } from '#here';
+import { onSpan, shutOff, SPAN } from './bascule.js';
 import { LENS } from './lens.js';
 import { FROM, lookOf } from './lines.js';
 import { lightState } from './nav.js';
@@ -178,6 +180,7 @@ const crowd = (e) => CROWD[e.cls] * (e.quiet ? CALM : 1);
 const MORE = 1.25; // times as many as belong to them, at most, while those left behind are not gone yet
 const CENTRE = 130; // so many come together around a driver in the centre
 const SPURNED = 0.6; // how much emptier a lane that only turns off has to be than one that goes straight on, for somebody who could take either
+const THRONG = ROADS.throng || { more: 1, least: 0.4, most: 1.05 }; // how full the streets of this city are for their size: of what there are in the centre of Athens, at least and at most
 const BUSES = 0.07; // no more of them than this may be buses, or nobody gets through
 
 /** Is it as long as a bus? Those keep to their own streets and lanes. */
@@ -211,6 +214,9 @@ const AHEAD = 0.7; // seconds: where a cab will be by then is in the way already
 const SHOCK = 2.5, SORE = 8; // seconds: whoever is run into stands for so long, and drives on although the cab still pushes. Every touch used to begin it anew, so the car before a driver who kept the gas on at a red light stood through every green (27 Dec 2026). And for as long as that it minds no other touch
 const COMES = 32, BESIDE = 9, PARTS = 6; // metres behind them within which a cab wants to get past two that drive side by side, how far apart those are at most, and for how many seconds they make a way for it, see `parting`
 const GRAZE = 0.5; // metres: so far somebody pushes a cab aside that has been leaning on it for longer than that
+/** How many of those on two wheels pedal, in a city where many do: they keep to the kerb, and cars get past them. */
+const CYCLES = (ROADS.cyclists || 0) * 100, NEAR_KERB = 1.45;
+export const pedals = (c) => CYCLES > 0 && c.kind === MOTO && c.look % 100 < CYCLES;
 const HEADS = 90, CHASED = 8, LETS = 1.2; // metres ahead within which a motorcycle thinks of its next turn, how close behind it a cab is that wants to get past, and a second of its way more, and how far from the middle of its lane it then rides
 const ASIDE = 5; // seconds that a motorcycle waits beside somebody for room to get back into its lane
 const BERTH = 0.35; // metres that whoever moves over leaves between itself and a cab
@@ -592,6 +598,7 @@ export class Flow {
   /** Where a bus goes next: on along its line, in its own lane or by the kerb, and never round a corner that is too tight for it. */
   line(L, c) {
     const wired = c.kind === TROLLEY, [, , dx, dz] = tip(this.nav, L.e, L.dir, true), marked = this.marked(L, c);
+    const on = c.kind === BUS && c.look >= FROM ? this.nav.lined : null; // the streets of its own line, where those are known
     let best = null, bw = 0;
     // where the arrows of its lane lead, if there is a way for it. A trolley goes against them rather than where it has no wires
     for (const [w, led] of [[wired, marked], [wired, null], [false, marked], [false, null]]) {
@@ -601,7 +608,7 @@ export class Flow {
         if (dot < -0.4) continue;
         let M = this.lane(o.e, o.dir, own < 0 ? this.keeps(L, o, c) : own), t = this.turn(L, M);
         if (dx * oz - dz * ox > 0.5 && t.wide < 6 && n - 1 > lo) (M = this.lane(o.e, o.dir, n - 2)), (t = this.turn(L, M)); // to the right it needs the second lane as well
-        const v = (0.2 + Math.random()) * (dot > 0.75 ? 3 : 1) * (o.e.name === L.e.name ? 2 : 1) * Math.min(1, this.reach(o.e, o.dir, w) / 300) * (t.wide < 5 ? 0.02 : 1) * (c.shun === id(o.e, o.dir) ? 0.003 : 1) * this.leaves(L, o, dot);
+        const v = (0.2 + Math.random()) * (dot > 0.75 ? 3 : 1) * (o.e.name === L.e.name ? 2 : 1) * Math.min(1, this.reach(o.e, o.dir, w) / 300) * (t.wide < 5 ? 0.02 : 1) * (c.shun === id(o.e, o.dir) ? 0.003 : 1) * (on?.get(id(o.e, o.dir))?.includes(c.look - FROM) ? 1000 : 1) * this.leaves(L, o, dot);
         if (v > bw) (bw = v), (best = M);
       }
       if (best) return best;
@@ -1087,7 +1094,7 @@ export class Flow {
       if (this.part?.away(p)) { p.want = p.has = 0, p.fresh = false; continue; } // with a thousand drivers most are, for every quarter
       const { sum, all } = this.survey(p);
       if (!sum && all) { p.want = p.has = 0, p.fresh = false; continue; } // others look after everything there
-      p.want = Math.round(share * clamp(all / CENTRE, 0.4, 1.05) * this.nav.shut.share(p.x, p.z) * (1 - (p.jam || 0)) * (sum === all ? 1 : sum / all));
+      p.want = Math.round(share * clamp((all / CENTRE) * THRONG.more, THRONG.least, THRONG.most) * this.nav.shut.share(p.x, p.z) * (1 - (p.jam || 0)) * (sum === all ? 1 : sum / all));
       if (p.fresh || !(p.due-- > 0)) {
         (p.has = p.long = 0), (p.due = 5);
         let fed = 0;
@@ -1131,12 +1138,13 @@ export class Flow {
   /** What drives by at this hour: parcels and goods by day. Buses where they fit and can go on, most of them where they have a lane of their own. */
   kind(e, dir, hour, p) {
     const night = hour < 5.5 || hour > 22.5, day = hour > 7 && hour < 20, r = Math.random();
-    if (e.cls < 4 && p.long < p.want * BUSES && r < (this.lanes(e, dir).own < 0 ? 0.09 : 0.2) * (night ? 0.25 : 1)) {
+    if (e.cls < 4 && p.long < p.want * (ROADS.buses || BUSES) && r < (this.nav.lined ? Math.min(0.5, 0.05 * (this.nav.lined.get(id(e, dir))?.length || 0)) : this.lanes(e, dir).own < 0 ? 0.09 : 0.2) * (night ? 0.25 : 1)) {
       const wired = this.reach(e, dir, true) > 350 && Math.random() < 0.55;
       if (wired || this.reach(e, dir, false) > 350) return { kind: wired ? TROLLEY : !night && e.cls < 2 && Math.random() < 0.12 ? COACH : BUS };
     }
     const v = Math.random();
     if (v < (night ? 0.12 : 0.2)) return { kind: MOTO };
+    if (CYCLES && v > 0.84 && v < (night ? 0.86 : 0.93)) return { kind: MOTO, look: Math.floor(Math.random() * 10) * 100 + Math.floor(Math.random() * CYCLES) };
     if (day && v < 0.31) return { kind: VAN };
     if (day && e.cls < 4 && v < 0.345) return { kind: LORRY };
     if (v > (night ? 0.99 : 0.993)) return { kind: 0, look: POLICE };
@@ -1144,8 +1152,10 @@ export class Flow {
     return { kind: u < 0.45 ? 0 : u < 0.78 ? 1 : 2 };
   }
   /** The looks of a bus or a trolley say which line it is on. any: one of the thousand looks there are. */
-  looks(kind, x, z, any) {
+  looks(kind, x, z, any, key) {
     if (kind !== BUS && kind !== TROLLEY) return any;
+    const here = this.nav.lined?.get(key); // a city that knows which lines run along each street
+    if (here) return FROM + here[any % here.length];
     const { lines } = this.nav;
     return lines && !central(x, z) ? lookOf(lines, x, z, kind === TROLLEY) : any % FROM;
   }
@@ -1166,13 +1176,15 @@ export class Flow {
       if (fast && dx * Math.cos(player.h) + dz * Math.sin(player.h) > 0) continue; // they are gone from there already
       // rather on its way towards the cab than leaving, and rather not where they queue already
       if (!start && !spots && ex * dx + ez * dz < 0 && Math.random() < 0.5) continue;
-      const o = this.kind(e, dir, hour, player), v = Math.floor(Math.random() * 1000), len = LENS[o.kind], m = this.lanes(e, dir);
+      const o = this.kind(e, dir, hour, player);
+      if (o.kind === BUS && nav.lined && !nav.lined.has(id(e, dir))) o.kind = 0; // no line comes by here
+      const v = Math.floor(Math.random() * 1000), len = LENS[o.kind], m = this.lanes(e, dir);
       const free = long(o.kind) || o.kind === MOTO || o.look === POLICE || Math.random() < 0.1; // who may use the lane of the buses, and who does it all the same
       const k = long(o.kind) ? m.n - 1 : m.lo + Math.floor(Math.random() * ((free ? m.n - 1 : m.hi) - m.lo + 1));
       if (this.full(e, dir, k) > 0.5) continue;
       const L = this.lane(e, dir, k), s = clamp(l, len / 2 + 1, L.len - len / 2 - 1);
       if (L.len < len + 4) continue;
-      const c = this.make(L, s, { look: this.looks(o.kind, x, z, v), eager: 0.8 + Math.random() * 0.34, think: Math.random(), free, ...o });
+      const c = this.make(L, s, { look: this.looks(o.kind, x, z, v, id(e, dir)), eager: 0.8 + Math.random() * 0.34, think: Math.random(), free, ...o });
       if (long(o.kind)) c.eager = 0.75;
       if (this.watched(c.x, c.z, start && player)) continue;
       if (this.around(c.x, c.z).some((o) => Math.hypot(o.x - c.x, o.z - c.z) < (o.len + len) / 2 + 7) || this.wary.near(c.x, c.z).some((o) => Math.hypot(o.x - c.x, o.z - c.z) < len / 2 + 11.5)) continue;
@@ -1760,7 +1772,8 @@ export class Flow {
   /** To the edge of its lane, so that the cab gets past: to the right, or to the left in the lane at the other edge, unless it is about to turn the other way. */
   lets(c, P) {
     const { n, lo } = this.lanes(P.e, P.dir), side = this.heads(c) || (n > 1 && P.k === lo ? -1 : 1);
-    return side * Math.max(0, Math.min(LETS, side * this.shuns(c, P, side * LETS, -side)));
+    const far = pedals(c) ? NEAR_KERB : LETS;
+    return side * Math.max(0, Math.min(far, side * this.shuns(c, P, side * far, -side)));
   }
   /** As far towards `to` as there is room for a motorcycle, away from a cab on the side of `sign`. */
   shuns(c, P, to, sign) {
@@ -2087,6 +2100,7 @@ export class Flow {
   }
   /** drivers: who might see a car vanish. The cars mind this.cabs. */
   step(tick, drivers, wet) {
+    if (SPAN && shutOff(this.time)) for (const c of this.cars.filter((c) => onSpan(c.x, c.z))) this.remove(c); // one that stood in a jam up there when the bridge had to open
     const { cars, guests } = this, beat = ++this.beat;
     // who is on which piece, tails included
     for (const p of this.touched) (p.cars.length = p.on.length = 0), p.lane || (this.bends[p.node].length = 0);
@@ -2216,6 +2230,7 @@ export class Flow {
     let wish = Math.min(calm(P) * c.eager, 17) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
     const stops = this.nav.checks.lines, police = P.lane ? stops.get(id(P.e, P.dir)) : null, queues = !!police && c.clear !== police.id && !long(c.kind) && this.before(police, P) > c.s; // it stands in the queue of an alcohol test
     if (c.lined && !queues) c.lined = 0; // from now on it is one of the others
+    if (CYCLES && pedals(c)) wish = Math.min(wish, 4.4 + (c.n % 7) * 0.35);
     if (P.ang) wish = Math.min(Math.sqrt(wish * wish + 3 * Math.max(0, c.s - P.len * 0.55)), Math.min(P.to.v * c.eager, 17)); // out of a bend one speeds up before it ends
     const reach = Math.max(14, c.v * 3.2 + 10), pull = moto ? 2.8 : c.len > 7 ? 1.3 : 2.3;
     const follow = (gap, vl, s0, why, least = -99) => {
@@ -2480,7 +2495,7 @@ export class Flow {
     }
 
     // sideways: ease into the lane, or round the cab
-    const lets = moto && c.pass === null && c.slip === null && this.chased(c, P), go = c.v * dt, to = this.clears(c, P, c.pass ?? c.slip ?? (c.out && c.out < ASIDE ? c.side : c.halt ? c.berth : c.hw > 1.05 ? this.shy(c, P) : lets ? this.lets(c, P) : 0.15 * Math.sin(c.n + c.spin * 0.009))), over = to - c.side, far = Math.abs(over);
+    const lets = moto && c.pass === null && c.slip === null && (pedals(c) ? P.lane : this.chased(c, P)), go = c.v * dt, to = this.clears(c, P, c.pass ?? c.slip ?? (c.out && c.out < ASIDE ? c.side : c.halt ? c.berth : c.hw > 1.05 ? this.shy(c, P) : lets ? this.lets(c, P) : 0.15 * Math.sin(c.n + c.spin * 0.009))), over = to - c.side, far = Math.abs(over);
     if (lets) c.nigh = null; // that one is still behind: whoever makes room for it must not brake right before its bonnet
     // the wheel is turned, held and turned back: `slope` is how far to the side it goes with every metre, `bend` how much of that may change on the next one. The faster it drives, the longer all of this takes
     const bus = long(c.kind), bend = 1 / Math.max(c.pass !== null ? 1.6 : bus ? 25 : 5, (c.v * c.v) / (c.pass !== null ? 4 : 1.4)), most = c.pass !== null ? 0.9 : bus ? clamp((1.2 * far) / Math.max(P.len - c.s, 1), SLANT, 0.2) : moto ? Math.max(0.2, Math.min(0.35, 1.2 / c.v)) : Math.min(0.2, 1.5 / c.v);

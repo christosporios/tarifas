@@ -1,6 +1,7 @@
 // The voice of the GPS (gps.js): before a turn, at the turn, and what it thinks of a driver who goes elsewhere. One recording, cut into pieces by tools/gps-voice.py.
 // It never talks over anybody. What it could not say in time it leaves out: the turn is on its screen as well.
 import { whole } from '../files.js';
+import { right, turn } from '../side.js';
 
 const FILE = new URL('./gps.mp3', import.meta.url);
 /** Where each piece is in the file: [start, seconds]. */
@@ -20,7 +21,7 @@ const TWICE = 25; // seconds until it says once more that one has to turn back
 const JOKE = 0.3; // how often it speaks of parking, after the first time
 const LATER = 20e3; // milliseconds until it asks once more for a file that did not arrive
 
-export const piece = ({ kind, side }) => (kind in PIECES ? kind : `${kind}:${side > 0 ? 'r' : 'l'}`);
+export const piece = ({ kind, side }) => (kind in PIECES ? kind : `${kind}:${right(side) ? 'r' : 'l'}`);
 
 export class Voice {
   constructor(game, way) {
@@ -80,7 +81,7 @@ export class Voice {
     const { sound } = this.g, A = sound.ctx;
     if (!this.clip || A.state !== 'running') return 0;
     const out = new GainNode(A, { gain: LOUD }), list = [], from = A.currentTime + 0.02;
-    out.connect(new StereoPannerNode(A, { pan: LEFT })).connect(sound.master);
+    out.connect(new StereoPannerNode(A, { pan: turn() * LEFT })).connect(sound.master);
     let at = from;
     for (const name of names) {
       const s = Object.assign(A.createBufferSource(), { buffer: this.clip }), [start, secs] = PIECES[name];

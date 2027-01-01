@@ -4,24 +4,25 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { rnd } from '../../tools/grid.mjs';
 import { LEAN } from '../level.js';
 
-const PAINT = [2, 2, 2], WHITE = 0xe9e8e3, GLASS = 0x141b22, TEAK = 0x8d6b48, STEEL = 0x8e959a, CANVAS = 0x1f3350, BLOCK = 250;
+export const PAINT = [2, 2, 2];
+const WHITE = 0xe9e8e3, GLASS = 0x141b22, TEAK = 0x8d6b48, STEEL = 0x8e959a, CANVAS = 0x1f3350, BLOCK = 250;
 /** Colours on the triangles; PAINT is what differs from boat to boat (`gloss` in materials.js). */
-function coloured(g, colour) {
+export function coloured(g, colour) {
   const flat = g.index ? g.toNonIndexed() : g, c = Array.isArray(colour) ? colour : new THREE.Color(colour).toArray();
   flat.deleteAttribute('uv');
   flat.computeVertexNormals();
   return flat.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position.count * 3 }, (_, i) => c[i % 3]), 3));
 }
-const box = (x0, x1, y0, y1, wide, colour, lean = 0) => {
+export const box = (x0, x1, y0, y1, wide, colour, lean = 0) => {
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, wide).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), p = g.attributes.position;
   if (lean) for (let i = 0; i < p.count; i++) if (p.getY(i) > (y0 + y1) / 2 && p.getX(i) > (x0 + x1) / 2) p.setX(i, p.getX(i) - lean); // a windscreen
   return coloured(g, colour);
 };
-const pole = (x, y0, y1, r, colour) => coloured(new THREE.CylinderGeometry(r * 0.7, r, y1 - y0, 4, 1, true).translate(x, (y0 + y1) / 2, 0), colour);
+export const pole = (x, y0, y1, r, colour) => coloured(new THREE.CylinderGeometry(r * 0.7, r, y1 - y0, 4, 1, true).translate(x, (y0 + y1) / 2, 0), colour);
 /** A line from one point to another, both in the middle of the boat. */
-const stay = (x0, y0, x1, y1, r, colour) => coloured(new THREE.CylinderGeometry(r, r, Math.hypot(x1 - x0, y1 - y0), 3, 1, true).rotateZ(Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), colour);
+export const stay = (x0, y0, x1, y1, r, colour) => coloured(new THREE.CylinderGeometry(r, r, Math.hypot(x1 - x0, y1 - y0), 3, 1, true).rotateZ(Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), colour);
 /** A hull along x with the bow forward: how wide and how high its side is at some places between stern and bow. */
-function hull(long, wide, places, deck) {
+export function hull(long, wide, places, deck) {
   const side = [], top = [], at = ([t, w, y]) => ({ x: (t - 0.5) * long, w: (w * wide) / 2, y });
   const quad = (to, a, b, c, d) => to.push(...a, ...b, ...c, ...a, ...c, ...d);
   for (let n = 1; n < places.length; n++) {

@@ -1,6 +1,7 @@
 // The street network: lookups, lane positions and routes.
 import { ROADS } from '#here';
 import { Hash, rnd } from '../../tools/grid.mjs';
+import { bridgeLight, claim } from './bascule.js';
 import { amend } from './doors.js';
 import { atOnce } from '../breathe.js';
 import { Checks } from './check.js';
@@ -80,6 +81,11 @@ export class Nav {
     }
     return this;
   }
+  /** buses.json, already read, of a city that knows its bus routes: which lines run along each street and way, by their places in `lines` of its roads.js. */
+  ride(list) {
+    this.lined = new Map(list?.at.map(([i, back, ...lines]) => [back ? -1 - i : i, lines]));
+    return this;
+  }
   /** graph.json and places.json, already read: tools/robots.mts has no page to fetch them from. */
   read(g, p) {
     return atOnce(this.reading(g, p));
@@ -88,6 +94,7 @@ export class Nav {
     this.names = g.names;
     this.churches = p?.churches || []; // [x, z, how far the walls reach, name]
     this.nodes = g.nodes.map(([x, z, cl, axis]) => ({ x: x / 10, z: z / 10, cl: DARK.has(cl) ? 0 : cl || 0, axis: DARK.has(cl) ? 0 : axis || 0, out: [], hw: 0 }));
+    for (const n of this.nodes) claim(n.x, n.z, n.cl);
     this.hash = new Hash(40, OF), (this.decks = new Decks(this));
     this.edges = [];
     this.real = g.edges.length >= ROADS.streets; // or it is a town made up for a test
@@ -213,7 +220,7 @@ export class Nav {
         if (last.cls > 5 || last.a === last.b || (dir > 0 ? last.b : last.a) !== node || (dir < 0 && last.one)) continue;
         let m = 0;
         if (N.deg > 2) for (const o of N.all) if (o !== last) m = Math.max(m, o.hw);
-        const zebra = N.deg < 3 || last.len > ZEBRA, back = N.deg < 3 ? BACK.cross : m + (zebra ? BACK.zebra : BACK.plain), way = [];
+        const zebra = N.deg < 3 || last.len > ZEBRA, bikes = (ROADS.bikes && N.deg > 2 && zebra && last.cls < 4 && last.len > m + BACK.zebra + 22 && ROADS.bikes) || 0, back = N.deg < 3 ? BACK.cross : m + (zebra ? BACK.zebra + bikes : BACK.plain), way = [];
         // a street may come in several bits: the line can be on an earlier one
         for (let e = last, d = dir, gone = 0; way.length < 6; ) {
           const from = d > 0 ? e.a : e.b, F = this.nodes[from], trim = F.deg > 2 ? Math.min(F.hw + 1.4, e.len * 0.36) : 0, s = e.len + gone - back;
@@ -222,7 +229,7 @@ export class Nav {
           if (s - trim > (F.deg > 2 ? 4.8 : 1)) {
             // which light: by where they come from, for a turning lane may bend round until it runs along the other road
             const [x0, z0] = this.at(e, Math.max(0, s - 20), d), [x1, z1] = this.at(e, s, d), l = Math.hypot(x1 - x0, z1 - z0) || 1;
-            const stop = { e, dir: d, s: Math.min(s, e.len), node, m, zebra, way, cl: N.cl, ph: 2, from: [(x1 - x0) / l, (z1 - z0) / l] };
+            const stop = { e, dir: d, s: Math.min(s, e.len), node, m, zebra, way, cl: N.cl, ph: 2, from: [(x1 - x0) / l, (z1 - z0) / l], ...(bikes && { box: bikes }) };
             (e.stop ??= {})[d] = stop;
             this.stops.push(stop);
             break;
@@ -509,6 +516,8 @@ export class Nav {
 
 /** 0 green, 1 amber, 2 red */
 export function lightState(cluster, phase, t) {
+  const bridge = bridgeLight(cluster, t);
+  if (bridge !== null) return bridge;
   const tram = closed(cluster, t);
   if (tram === 2 || alone(cluster)) return tram;
   if (phase >= LIT) {

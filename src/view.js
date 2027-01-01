@@ -2,12 +2,14 @@
 // grade -> enlarged and sharpened for the screen. Which of these a machine gets is in level.js.
 import * as THREE from 'three';
 import { angle, wider } from './angle.js';
+import { turn } from './side.js';
 import { shade, U } from './world/materials.js';
 import { chosen, EDGES, edges, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
 import { battery } from './picture/battery.js';
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
 import { ALONE, APART, layerOf, sendings, single, sort } from './picture/costs.js';
+import { LOOK } from '#look';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { roads } from './world/roads.js';
@@ -320,7 +322,7 @@ const sharpens = (read) => /* glsl */ `
   /** Two throws of the dice, so that most specks are faint and few are strong. */
   float speck(uvec3 v){ v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; return float(v.x >> 8u) / 16777216. + float(v.y >> 8u) / 16777216. - 1.; }
   void main(){
-    ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(t, 0) - 1;
+    ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(t, 0) - 1;${turn() < 0 ? ' p.x = last.x - p.x;' : ''}
     #define S(x, y) ${read}.rgb
     vec3 e = S(0, 0), b = S(0, -1), d = S(-1, 0), f = S(1, 0), h = S(0, 1), lo = min(min(b, d), min(f, h)), hi = max(max(b, d), max(f, h));
     vec3 lobe = max(-min(lo, e) / (4. * hi + 1e-4), (1. - max(hi, e)) / (4. * lo - 4.0001));
@@ -432,6 +434,7 @@ const GRADED = /* glsl */ `
     // shade leans blue, light leans gold
     float m = dot(c, vec3(.2126, .7152, .0722));
     c *= mix(vec3(.985, 1., 1.02), vec3(1.03, 1.003, .95), smoothstep(.12, .75, m));
+    ${LOOK.film ?? ''}
     vec2 d = u - .5;
     c *= 1. - dot(d, d) * .3;
     return vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255., 1.);
@@ -496,7 +499,7 @@ export class View {
         }`,
     }));
     this.enlarge = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: ENLARGE }));
-    this.sharpen = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 0.8 }, lift: { value: 0 }, film: { value: new THREE.Vector2(q.fine ? 0.03 : 0, 0) } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: SHARPEN }), true);
+    this.sharpen = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 0.8 }, lift: { value: 0 }, film: { value: new THREE.Vector2(q.fine ? 0.03 * (LOOK.grain ?? 1) : 0, 0) } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: SHARPEN }), true);
     this.both = LIGHT && new Quad(new THREE.ShaderMaterial({ uniforms: this.sharpen.material.uniforms, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: BOTH }), true);
     this.frame = 0;
     // The commands go to the graphics card in pieces, as soon as each part of the picture is described. Firefox shows a picture

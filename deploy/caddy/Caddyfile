@@ -95,7 +95,7 @@ http://localhost:5999 {
 (files) {
 	# A page that was opened before the last change still wants its own files. The web before this one has them, for an hour.
 	# After that, or two versions later, it gets what there is: see `today`.
-	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/* /volos/map/* /volos/pieces/*
+	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/* /volos/map/* /volos/pieces/* /london/map/* /london/pieces/*
 	# Whatever is named after what is in it (code, pieces of the map, cars, recordings) lies in kept/ before a web goes online, and comes from there: Node had most of its work with that, five hundred files for every new visitor,
 	# and it does one thing at a time, the queue and the payments among them. What is not there, or not yet, comes from the web as ever.
 	# Recordings without .mp3 are in the database: only the web has those.
@@ -212,7 +212,7 @@ http://localhost:5999 {
 # The pages that a visitor opens, the same as in proxy.ts. When as many as this wait for an answer of one copy of the web, whatever they have asked for, it takes no more pages until there are fewer, and whoever
 # opens one reads that it is crowded, and the page comes by itself a little later. Whoever plays, talks or pays goes on to it as ever: for each call that waits Caddy holds a good deal of memory, and it has no end of its own
 (pages) {
-	@pages path / /thessaloniki /patra /larissa /volos /aporrito /apotelesmata /apotelesmata/* /diafimistite /goneis /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
+	@pages path / /thessaloniki /patra /larissa /volos /london /aporrito /apotelesmata /apotelesmata/* /diafimistite /goneis /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
 }
 (crowded) {
 	unhealthy_request_count 200

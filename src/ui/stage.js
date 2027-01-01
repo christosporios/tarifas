@@ -8,7 +8,7 @@ import { first } from '../actors/models.js';
 import { CAB, plate } from '../actors/plates.js';
 import { carOf } from '../game/cars.js';
 import { LEAN, LEVEL, LEVELS, PLATES } from '../level.js';
-import { FS } from '../picture/quad.js';
+import { FS, turned } from '../picture/quad.js';
 import { U } from '../world/materials.js';
 import { SHOWN } from './shown.js';
 import { makeRoom, ROUND } from './workshop.js';
@@ -55,7 +55,7 @@ export class Stage {
     // The same cabs as in the street, with shapes of our own, that go when the page does, and in the light of this room
     this.models = {}, this.fleet = Object.create(vehicles, { mats: { value: { lit: lit(0.3) } }, fine: { value: {}, writable: true }, modelOf: { value: (id) => this.models[id] } });
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: SAMPLES });
-    this.screen = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: this.target.texture }, uThere: { value: 1 }, toneMappingExposure: { value: 1 } }, vertexShader: FS, fragmentShader: SHOWN, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    this.screen = new FullScreenQuad(turned(new THREE.ShaderMaterial({ uniforms: { t: { value: this.target.texture }, uThere: { value: 1 }, toneMappingExposure: { value: 1 } }, vertexShader: FS, fragmentShader: SHOWN, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })));
     const way = new THREE.Scene(), round = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.ShaderMaterial(ROUND)), pmrem = new THREE.PMREMGenerator(renderer);
     way.add(round);
     this.env = pmrem.fromScene(way, 0, 0.1, 20, { size: LEAN ? 64 : 128 });

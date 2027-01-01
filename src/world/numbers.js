@@ -31,10 +31,10 @@ const WIDE = N / COLS - 2 * EDGE, HIGH = N / ROWS - 2 * EDGE, LEFT = 14, METRE =
 const ENDS = 100, FIRST = 200; // where in the picture: whole plates from 1 to 99, then the ends of those with three digits, 00 to 99, then their beginnings, 1 to 9
 const corner = (k) => [(k % COLS) * (N / COLS), Math.floor(k / COLS) * (N / ROWS)];
 
-/** Blue enamel with a white line round it. */
-export function plates(g) {
-  (g.fillStyle = '#1c4a8e'), g.fillRect(0, 0, N, N);
-  (g.fillStyle = g.strokeStyle = '#f4f4f0'), (g.lineWidth = 1.5), (g.font = '700 18px Arial, sans-serif'), (g.textBaseline = 'middle');
+/** Blue enamel with a white line round it, or what a city has instead: its ground, its figures, the line, and the letters. */
+export function plates(g, [ground, ink, line, font] = ['#1c4a8e', '#f4f4f0', '#f4f4f0', '700 18px Arial, sans-serif']) {
+  (g.fillStyle = ground), g.fillRect(0, 0, N, N);
+  (g.fillStyle = ink), (g.strokeStyle = line), (g.lineWidth = 1.5), (g.font = font), (g.textBaseline = 'middle');
   /** align: where the plate goes on beyond this part of it, there it has no line and the digits go up to the edge. */
   const one = (k, text, wide, align) => {
     const [x, y] = corner(k).map((v) => v + EDGE), a = x + (align === 'left' ? -9 : 2), b = x + wide + (align === 'right' ? 9 : -2);

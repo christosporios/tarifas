@@ -8,6 +8,7 @@ export const old = (cx, cz, seed) => { const r = G.rnd(seed, 1); return (G.noise
 /** Its floors. style: as in build-map.mjs. flats: does the map say that it is no shed, however large? */
 export function floors({ cx, cz, area, seed, style, flats }) {
   const r = G.rnd(seed, 2);
+  if (style === 1 && PLACE.storeys) return PLACE.storeys(cx, cz, seed, area); // a city of terraces: its old houses are no lower than the rest
   if (style === 1) return 2 + (r > 0.72 ? 1 : 0) - (area < 60 ? 1 : 0);
   if (style === 3) return area > 300 ? 2 : 1;
   if (style === 4) return area > 260 ? 3 : 2;
