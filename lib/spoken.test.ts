@@ -216,3 +216,8 @@ test('what the servers had recorded in another way comes with the game: whole, a
   assert.deepEqual(secs.filter(([id]) => !lines.has(id)), []);
   assert.deepEqual(secs.filter(([id, s]) => !(s > 0.4 && s < 1.6 + lines.get(id)!.text.length * 0.1 && Math.abs(statSync(new URL(id + '.mp3', folder)).size / 5000 - s) < 0.3)).map(([id, s]) => `${lines.get(id)!.who}: ${lines.get(id)!.text} ${s}`), []);
 });
+test('how a line is said is worked out once, and anew when anything about it changes', async () => {
+  const { ways } = await import('./spoken'), l = own('athens').find((one) => !one.tourist && !one.by)!;
+  assert.equal(ways({ ...l }), ways(l));
+  for (const other of [{ ...l, el: l.el + ' Ναι.' }, { ...l, by: ['stavros'] }, { ...l, aloud: 'Ναι.' }]) assert.notDeepEqual(ways(other as typeof l).map((w) => w.id), ways(l).map((w) => w.id));
+});

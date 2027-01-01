@@ -253,7 +253,7 @@ test('at its own name the city takes a pass from the web in place of the cookie,
       return Promise.race([once(ws, 'open').then(() => (ws.close(), 'in')), once(ws, 'unexpected-response').then(([, r]) => r.statusCode), once(ws, 'error').then(() => 'error')]);
     };
     const who = encodeURIComponent(pass('a'));
-    assert.equal(hostOf('athens', site), 'athens.city.game.example');
+    assert.deepEqual([hostOf('athens', site), hostOf('athens', site, true)], ['athens.city.game.example', 'athens-city.game.example']);
     assert.deepEqual([passed(pass('a')), passed(pass('a', Date.now() - 2 * 86400e3)), passed(pass('a') + 'x'), passed(seal('a 99999999999999', 'player'))], ['a', null, null, null]);
     assert.equal(await ring(`/city?who=${who}`, site), 'in');
     const short = (await (await fetch(`http://127.0.0.1:${port}/city/brief`, { headers: { authorization: stamp() } })).json()) as Brief;

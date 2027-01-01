@@ -61,3 +61,8 @@ test('Caddy lets go of the same pages first when there are too many', () => {
   const held = new Set(file('deploy/caddy/Caddyfile').match(/@pages path (.*)/)![1].split(' '));
   for (const p of past) assert.ok(held.has(p.replace(':path*', '*')), p);
 });
+
+test('the door of a city believes the same addresses of Cloudflare as the front', () => {
+  const [front, door] = ['caddy', 'door'].map((d) => readFileSync(`deploy/${d}/Caddyfile`, 'utf8').match(/^\s*trusted_proxies static (.+)$/m)?.[1]);
+  assert.ok(front && front === door);
+});

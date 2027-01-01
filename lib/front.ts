@@ -10,8 +10,9 @@ import { why } from './why';
 
 export type Minute = { cpu: number; lent: number | null; memory: number; swap: number; disk: number; busy: number; used: number };
 /** Every copy of the web says so, and for an hour after a release those of the version before as well. About the machine they all say the same, so the last word counts. About themselves the largest number does: a mean would hide the one that no longer keeps up behind those that nobody asks. */
-export async function note(m: Minute) {
-  const most = (col: 'busy' | 'used' | 'connections') => sql`greatest(${front[col]}, excluded.${sql.identifier(col)})`, { busy, used, ...machine } = m;
+export async function note(m: Minute, away = !!process.env.WEB_AWAY) {
+  const most = (col: 'busy' | 'used' | 'connections') => sql`greatest(${front[col]}, excluded.${sql.identifier(col)})`, { busy, used, ...its } = m;
+  const machine = away ? {} : its; // a copy on a machine of its own (deploy/web.yaml) sees that one, not the front: about the machine the copy that the front keeps has the last word
   await (await db()).insert(front).values({ at: sql`date_trunc('minute', now())`, ...m, connections: sql`(select count(*)::int from pg_stat_activity where backend_type = 'client backend')`, connectionsOf: sql`current_setting('max_connections')::int` })
     .onConflictDoUpdate({ target: front.at, set: { ...machine, connectionsOf: sql`excluded.connections_of`, busy: most('busy'), used: most('used'), connections: most('connections') } });
 }

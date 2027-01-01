@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LOOK } from '#look';
+import { wider } from '../angle.js';
 import { watchRings } from './rings.js';
 import { FIRST, oneSun, PER_DOT, RINGS } from './sun.js';
 import { dullBeam, lessLight, PANES, wall } from './brief.js';
@@ -128,6 +129,7 @@ export function cascades(scene, camera, shadowMapSize) {
     lightDirection: new THREE.Vector3(-1, -1, 0).normalize(), lightMargin: 260, lightFar: 1200, shadowBias: -0.0002,
   });
   csm.fade = true;
+  csm.first = { fov: camera.fov, aspect: camera.aspect };
   THREE.ShaderChunk.lights_fragment_begin = oneSun(THREE.ShaderChunk.lights_fragment_begin, SMALL); // where CSM has put its own
   if (LIGHT) {
     THREE.ShaderChunk.lights_fragment_begin = dullBeam(THREE.ShaderChunk.lights_fragment_begin);
@@ -138,6 +140,14 @@ export function cascades(scene, camera, shadowMapSize) {
   watchRings(csm);
   for (const l of csm.lights) l.shadow.normalBias = 0.06;
   return csm;
+}
+
+/** Where the shadows fall is made once, for the camera as it was then (`first`), whatever shape the window has later. For a driver who sees `times` as much they have to reach as much further to the sides. */
+export function shade(csm, times) {
+  const { camera, first } = csm, { fov, aspect } = camera, as = (fov, aspect) => (Object.assign(camera, { fov, aspect }), camera.updateProjectionMatrix());
+  as(wider(first.fov, times), first.aspect);
+  csm.updateFrustums();
+  as(fov, aspect);
 }
 
 /** What everything out there is made of. It waits for the photographs, and until then the cab can be built. */

@@ -31,7 +31,7 @@ class Piece {
     (this.key = key), (this.e = e), (this.dir = dir), (this.k = k), (this.node = node), (this.lane = lane), (this.v = v), (this.lean = lean), (this.from = from), (this.to = to), (this.ang = ang);
     this.near = 1;
     this.sig = this.tracks = this.shy = this.quays = this.skips = null;
-    this.with = this.withAt = this.over = this.jog = this.wide = this.hits = this.waves = this.merge = undefined;
+    this.with = this.withAt = this.over = this.jog = this.wide = this.hits = this.waves = this.merge = this.swing = undefined;
     this.pts = pts;
     this.cum = [0];
     for (let i = 1; i < pts.length; i++) this.cum.push(this.cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -163,6 +163,10 @@ export const MOTO = 3, TRUCK = 4, VAN = 5, LORRY = 6, REFUSE = 7, BUS = 8, TROLL
 export { LENS };
 export const HALF = [0.9, 0.9, 0.9, 0.35, 0.9, 1, 1.12, 1.22, 1.27, 1.27, 1.27]; // half as wide as that
 const AXLES = [[1.35, 1.35], [1.35, 1.35], [1.35, 1.35], [0.62, 0.62], [1.35, 1.35], [1.9, 1.55], [2.65, 1.75], [3.15, 1.25], [3.25, 2.65], [3.25, 2.65], [3.25, 2.65]]; // metres from the middle to the front one and to the back one
+/** How a long one is pulled through a bend, see `stance`: from how many metres behind its back axle, and in how many steps. And the lines that `swing` tries: how far out, how long after the middle of the curve, over how many metres before and after. */
+const TRAIL = 14, TURNS = 2, PULLS = 24, SWINGS = [[0, 0, 9], ...[1, 2, 3, 4].flatMap((amp) => [-5, -2, 1, 4].flatMap((shift) => [9, 13].map((wide) => [amp, shift, wide])))];
+const ONCE = 0.15; // how much the lane of those who come the other way counts beside one in which they queue, see `neighbours`
+const swung = (to, [amp, shift, wide]) => { const t = (to + shift) / wide; return t > -1 && t < 1 ? (amp * (1 + Math.cos(Math.PI * t))) / 2 : 0; };
 export const BASE = AXLES.map(([front, back]) => front + back); // from one to the other
 const WHEEL = [0.32, 0.32, 0.32, 0.32, 0.31, 0.325, 0.4, 0.48, 0.48, 0.48, 0.48]; // their size
 export const spun = (c, way) => way / (WHEEL[c.kind] || 0.32);
@@ -944,7 +948,7 @@ export class Flow {
     // and as much of the way behind as the tail still needs
     let back = c.s;
     for (let i = c.i - 1; i > 0; i--) back += c.route[i].len;
-    while (c.i > 2 && back > (c.bends?.some((g) => g.w) ? BACK + 14 : c.len / 2 + 2)) c.route.shift(), c.i--, (back -= c.route[0].len);
+    while (c.i > 2 && back > (c.bends?.some((g) => g.w) ? BACK + 14 : c.len > 7 ? c.len / 2 + TRAIL : c.len / 2 + 2)) c.route.shift(), c.i--, (back -= c.route[0].len);
   }
 
   // ---------------------------------------------------------------- comings and goings
@@ -1187,7 +1191,7 @@ export class Flow {
     const kind = o.kind || 0, c = {
       route: [L], i: 0, s, v: 0, kind, look: 0, len: LENS[kind], hw: HALF[kind], eager: kind === REFUSE ? CRAWLS : 1, shift: 0, n: this.born++, late: 0,
       halt: 0, spot: 0, berth: 0, left: 0, heard: -99, before: -99, reply: 0, temper: 0, got: 0, asked: -99, past: false, pace: 99, quay: null, last: null, rails: null, bends: null, nigh: null, side: 0, softly: null, owes: 0, eased: 0, span: 0, pass: null, slip: null, wait: 0, meets: 0, spin: 0, brake: 0, blink: 0, stuck: 0, stood: 0, over: null, until: 0, struck: 0, fed: 0, think: 0, out: 0, x: 0, z: 0, h: 0, way: 0, slope: 0, a: 0, roll: 0, front: null, ahead: 0, beat: 0, queued: 0, since: undefined, pd: undefined, id: undefined, honk: 0, clear: 0, tested: 0, lined: 0,
-      parts: -99, share: 1, boxes: null, balk: null, shun: null, enough: ENOUGH, slipOn: null, pass0: 0, round: null, why: '', no: '', guest: false, done: false, atLight: false, honked: false, free: false, end: false, ...o, // all of them from the start: the same kind of object is what makes this fast
+      parts: -99, share: 1, boxes: null, balk: null, shun: null, enough: ENOUGH, slipOn: null, pass0: 0, round: null, looked: null, tuck: null, why: '', no: '', guest: false, done: false, atLight: false, honked: false, free: false, end: false, ...o, // all of them from the start: the same kind of object is what makes this fast
     };
     c.side ||= this.shy(c, L);
     this.pose(c, true);
@@ -1216,10 +1220,10 @@ export class Flow {
     return out;
   }
   /** The same, with what `evens` has found evened out. That is where it drives. What is in its way is looked up along the lanes: they are never far from it, and to do this everywhere would make a step a fifth longer. */
-  evenedOut(c, ds, out) {
+  evenedOut(c, ds, out, part = 1) {
     let w = 0;
     if (c.bends) for (const g of c.bends) if (g.w) w = Math.max(w, evened(c.s + ds - g.at, g.len, g.w));
-    return w > 0 ? middle((s, p) => this.along(c, s, p), ds, w, out, (this.p6 ??= [0, 0, 0, 0])) : this.along(c, ds, out);
+    return w > 0 ? middle((s, p) => this.along(c, s, p), ds, w * part, out, (this.p6 ??= [0, 0, 0, 0])) : this.along(c, ds, out);
   }
   /** Gives it another way, by f, and leaves it where it is: what the new one is beside the old one it has to make up for. */
   reroute(c, f) {
@@ -1271,15 +1275,89 @@ export class Flow {
     (c.x = x - Math.cos(c.h) * lead), (c.z = z - Math.sin(c.h) * lead);
     return true;
   }
-  /** Where a long one is ds metres on, and which way it points: both axles are on the way, and the rest of it is where they put it. */
+  /** Where a long one is ds metres on, and which way it points. Who drives one swings out before a tight corner (`swing`), and its back axle only rolls after the front one: it is pulled there from some metres back.
+      With both axles on the way of a car the back wheels slid sideways through every turn. All of this follows from the way alone, and not from where it stood before, or `sweep` could not know it. */
   stance(c, ds, side) {
-    const [front, back] = AXLES[c.kind], f = this.evenedOut(c, ds + front, this.p1 ??= [0, 0, 0, 0]), b = this.evenedOut(c, ds - back, this.p2 ??= [0, 0, 0, 0]), out = (this.p4 ??= [0, 0, 0]);
-    let hx = f[0] - b[0], hz = f[1] - b[1];
-    const l = Math.sqrt(hx * hx + hz * hz) || 1, mid = (back - front) / 2;
-    (hx /= l), (hz /= l);
-    out[0] = (f[0] + b[0]) / 2 + hx * mid - hz * side;
-    out[1] = (f[1] + b[1]) / 2 + hz * mid + hx * side;
+    const [front, back] = AXLES[c.kind], base = front + back, out = (this.p4 ??= [0, 0, 0]), f = this.lead(c, ds + front, this.p1 ??= [0, 0, 0, 0]), b = this.p2 ??= [0, 0, 0, 0];
+    let hx = f[2], hz = f[3], straight = !f.out;
+    for (let k = 1; k <= 3 && straight; k++) this.lead(c, ds + front - (k * (base + TRAIL)) / 3, b), (straight = !b.out && hx * b[2] + hz * b[3] > 0.99995);
+    if (!straight) {
+      this.lead(c, ds - back - TRAIL, b);
+      let x = b[0], z = b[1]; // the back axle
+      const [px, pz] = b;
+      for (let k = 1; k <= PULLS; k++) {
+        this.lead(c, ds - back - TRAIL + (k * (base + TRAIL)) / PULLS, b);
+        if (k === PULLS) (b[0] = f[0]), (b[1] = f[1]);
+        const dx = b[0] - x, dz = b[1] - z, l = Math.sqrt(dx * dx + dz * dz);
+        if (l > base) (x = b[0] - (dx / l) * base), (z = b[1] - (dz / l) * base);
+      }
+      (hx = f[0] - x), (hz = f[1] - z);
+      const l = Math.sqrt(hx * hx + hz * hz) || 1;
+      (hx /= l), (hz /= l);
+    }
+    out[0] = f[0] - hx * front - hz * side;
+    out[1] = f[1] - hz * front + hx * side;
     out[2] = Math.atan2(hz, hx);
+    return out;
+  }
+  /** Where the front axle of a long one goes, ds metres on. */
+  lead(c, ds, out) {
+    this.evenedOut(c, ds, out, 0.75); // the rest its back axle does
+    let by = 0, mid = -c.s - ds; // mid: from there to the middle of each curve near it
+    for (let i = c.i - 1; i >= 0 && mid > -40; i--) { const P = c.route[i]; mid -= P.len; if (!P.lane && !c.tuck?.includes(P) && this.swing(P)) by += swung(mid + P.len / 2, P.swing); }
+    mid = -c.s - ds;
+    for (let i = c.i; i < c.route.length && mid < 40; i++) { const P = c.route[i]; if (!P.lane && !c.tuck?.includes(P) && this.swing(P)) by += swung(mid + P.len / 2, P.swing); mid += P.len; }
+    out.out = by !== 0;
+    if (by) {
+      // to the side of the way as it runs from a little before there to a little after: it is drawn in straight bits, and with the direction of the one it is on a bus jumped 30 cm at every joint
+      const a = this.evenedOut(c, ds - TURNS, (this.p7 ??= [0, 0, 0, 0]), 0.75), b = this.evenedOut(c, ds + TURNS, (this.p8 ??= [0, 0, 0, 0]), 0.75), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz) || 1;
+      (out[0] += (dz / l) * by), (out[1] -= (dx / l) * by);
+    }
+    return out;
+  }
+  /** How a bus swings out to get through this curve with its wheels on the road: how far, how many metres after its middle, over how many before and after that, and how much slower than a car. Found by trying, once for each curve. */
+  swing(T) {
+    const A = T.from, B = T.to; // not those on its way: the one behind may be forgotten by now
+    if (T.swing !== undefined) return T.swing;
+    T.swing = null;
+    if (Math.abs(T.ang) < 0.35) return null;
+    const most = A.len < 14 || B.len < 14 ? 2 : 4; // between two bends one after the other there is no room for more
+    const base = BASE[BUS], on = (s, p) => (s < 0 ? A.at(Math.max(0, A.len + s), p) : s > T.len ? B.at(Math.min(B.len, s - T.len), p) : T.at(s, p)), from = -Math.min(A.len, 22), to = T.len + Math.min(B.len, 14), n = Math.ceil(to - from), way = Array.from({ length: n + 1 }, (_, k) => on(from + k, [0, 0, 0, 0])), runs = way.map((_, k) => { const a = way[Math.max(0, k - TURNS)], b = way[Math.min(n, k + TURNS)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
+    const streets = [...new Set([A.e, B.e, ...(this.nav.nodes[T.node]?.all || [])])], aside = (x, z) => { let d = 9; for (const e of streets) d = Math.min(d, nearestOn(e, x, z).d - e.hw); return d; };
+    const sign = Math.sign(T.ang), wheel = HALF[BUS] - 0.1, beside = this.neighbours(A, T, B), half = LENS[BUS] / 2, mid = (BASE[BUS] - AXLES[BUS][0]), width = HALF[BUS] + HALF[0];
+    // how far it gets into the others in the lanes beside its own, with the back axle there and pointing that way: those who wait at the lights of the street it turns into stand behind their line
+    const into = (x, z, hx, hz) => {
+      let most = 0;
+      for (const { M, line, by } of beside) for (let u = -half; u <= half; u += half / 2) { const at = nearestOn(M, x + hx * (mid + u), z + hz * (mid + u)); if (at.s < line && at.s > 0.1 && at.s < M.len - 0.1) most = Math.max(most, (width - at.d) * by); }
+      return most;
+    };
+    let best = null, least = Infinity, usual = 0; // usual: how far it does so anyway, without swinging out
+    for (const [amp, shift, wide] of SWINGS) {
+      if (amp > most || amp * 0.06 - 0.05 >= least) continue;
+      const S = [amp * sign, shift, wide], over = (x, z, hx, hz) => Math.max(aside(x - hz * wheel, z + hx * wheel), aside(x + hz * wheel, z - hx * wheel));
+      let x = way[0][0] - way[0][2] * base, z = way[0][1] - way[0][3] * base, worst = -0.05, deep = usual, mx = x, mz = z, far = 1; // far: how many metres its middle moves for one of the way, at most
+      const sum = () => worst + amp * 0.06 + (deep - usual) * 0.3; // of two lines that are about as good for the kerb, the one further from the others. Whether somebody is there is looked up on the day, see `leeway`
+      for (let k = 0; k <= n && sum() < least; k++) {
+        const q = way[k], by = swung(T.len / 2 - from - k, S), [rx, rz] = runs[k], fx = q[0] + rz * by, fz = q[1] - rx * by, dx = fx - x, dz = fz - z, l = Math.sqrt(dx * dx + dz * dz) || 1;
+        (x = fx - (dx / l) * base), (z = fz - (dz / l) * base);
+        const nx = x + (dx / l) * mid, nz = z + (dz / l) * mid;
+        if (k) far = Math.max(far, Math.hypot(nx - mx, nz - mz));
+        (mx = nx), (mz = nz);
+        if (k > 8) worst = Math.max(worst, over(fx, fz, dx / l, dz / l), over(x, z, dx / l, dz / l));
+        if (k > 4 && k % 2) deep = Math.max(deep, into(x, z, dx / l, dz / l));
+      }
+      if (!amp) (usual = deep), (least = Infinity);
+      if (sum() < least) (least = sum()), (best = amp ? [...S, 1.2 / Math.max(far, 1.2)] : null);
+    }
+    return (T.swing = best);
+  }
+
+  /** The lanes next to those of a curve, in which somebody may be beside or in front of whoever goes through it, and the curves from one of them to another that run beside it. line: nobody is there from so many metres on. by: how much it matters. Somebody is always beside it where they queue, also at the end of the street it turns into, and seldom where they come the other way out of the junction. */
+  neighbours(A, T, B) {
+    const out = [], all = (P) => [1, -1].flatMap((d) => (d > 0 ? P.e.fwd : P.e.bwd).map((_, k) => this.lane(P.e, P.dir * d, k)).filter((M) => M !== P));
+    for (const M of all(A)) out.push({ M, line: 1e9, by: M.dir === A.dir ? 1 : ONCE });
+    for (const M of all(B)) out.push({ M, line: M.dir === B.dir ? 1e9 : (M.sig ? M.sig.s : M.len) + 0.5, by: 1 });
+    for (const a of all(A)) if (a.dir === A.dir) for (const b of all(B)) if (b.dir === B.dir && a.k < A.k === b.k < B.k) out.push({ M: this.turn(a, b), line: 1e9, by: 1 });
     return out;
   }
 
@@ -2038,7 +2116,7 @@ export class Flow {
     if (!this.nine) this.strays();
     else {
     const some = (which) => (guests.length ? [...cars.filter(which), ...guests.filter(which)] : cars.filter(which));
-    this.odd.spread(some((c) => Math.abs(c.side) > 0.7));
+    this.odd.spread(some((c) => Math.abs(c.side) > 0.7 || (c.len > 7 && this.wide(c))));
     this.still.spread(some((c) => c.halt > PULL));
     }
     for (let n = cars.length - 1; n >= 0; n--) {
@@ -2080,13 +2158,31 @@ export class Flow {
       this.many = Math.max(MANY, this.pieces.size * 1.5); // with a hundred drivers that many are in use, and to look through them at every step would double the work
     }
   }
+  /** Is a long one in a tight corner, where its nose or its tail is in the lane beside it? Those who drive there wait until it is round. */
+  wide(c) {
+    const tight = (P) => P && !P.lane && Math.abs(P.ang) > 0.35, P = c.route?.[c.i];
+    return !!P && (tight(P) || (c.s < c.len && tight(c.route[c.i - 1])) || (c.v > 0.3 && P.len - c.s < (c.route[c.i + 1]?.swing && !c.tuck?.includes(c.route[c.i + 1]) ? 14 : 8) && tight(c.route[c.i + 1])));
+  }
+  /** Before a corner a long one looks to the side to which it has to swing out. Is somebody there, or a little further on, then it goes round without, and its back wheels over the kerb if need be. Decided before it begins to, and for good, or it would jump aside. c.looked: for which curve it has. c.tuck: those that it takes without. */
+  leeway(c) {
+    let k = c.i, left = c.route[k].len - c.s; // to the next curve for which it has not done so. The street before it may be shorter than it takes
+    while (left < 26 && k + 1 < c.route.length && (c.route[k + 1].lane || c.route[k + 1] === c.looked || !this.swing(c.route[k + 1]))) left += c.route[++k].len;
+    const T = c.route[k + 1];
+    if (!T || T.lane || left > 26 || left < 18) return;
+    const [x, z, cs, sn] = T.from.at(T.from.len, (this.p7 ??= [0, 0, 0, 0])), to = -Math.sign(T.swing[0]);
+    c.looked = T;
+    if (this.around(x - cs * 10, z - sn * 10).some((o) => {
+      const dx = o.x - x, dz = o.z - z, u = dx * cs + dz * sn, w = (dz * cs - dx * sn) * to;
+      return o !== c && w > 1.2 && w < 5 && u > -left - c.len / 2 - 2 && u < 30 - left && Math.cos(o.h) * cs + Math.sin(o.h) * sn > 0.7 && !apart(o, c);
+    })) c.tuck = [...(c.tuck || []).filter((Q) => c.route.includes(Q)), T]; // it may still have its tail in the one before
+  }
   /** `odd` and `still` in one go, and without a new list of either at each step. */
   strays() {
     const { cars, guests, aside, kerbs } = this;
     let a = 0, k = 0;
     for (const all of [cars, guests]) for (let q = 0; q < all.length; q++) {
       const c = all[q];
-      if (Math.abs(c.side) > 0.7) aside[a++] = c;
+      if (Math.abs(c.side) > 0.7 || (c.len > 7 && this.wide(c))) aside[a++] = c;
       if (c.halt > PULL) kerbs[k++] = c;
     }
     (aside.length = a), (kerbs.length = k);
@@ -2115,7 +2211,9 @@ export class Flow {
     c.done = false;
     const soon = (this.soon ??= {}), P = c.route[c.i], brakes = 1.9, moto = c.kind === MOTO, half = c.len / 2;
     // speed for the street, and for the bends to come
-    let wish = Math.min(P.v * c.eager, 17) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
+    if (c.len > 7) this.leeway(c);
+    const calm = (Q) => (c.len > 7 && !Q.lane && Q.swing && !c.tuck?.includes(Q) ? Q.v * Q.swing[3] : Q.v); // the longer way that a bus swings round a corner takes it longer as well, or it shot through there at twice its speed
+    let wish = Math.min(calm(P) * c.eager, 17) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
     const stops = this.nav.checks.lines, police = P.lane ? stops.get(id(P.e, P.dir)) : null, queues = !!police && c.clear !== police.id && !long(c.kind) && this.before(police, P) > c.s; // it stands in the queue of an alcohol test
     if (c.lined && !queues) c.lined = 0; // from now on it is one of the others
     if (P.ang) wish = Math.min(Math.sqrt(wish * wish + 3 * Math.max(0, c.s - P.len * 0.55)), Math.min(P.to.v * c.eager, 17)); // out of a bend one speeds up before it ends
@@ -2141,7 +2239,7 @@ export class Flow {
     }
     for (let i = c.i; i < c.route.length && run < reach + 25; i++) {
       const Q = c.route[i];
-      if (i > c.i) wish = Math.min(wish, Math.sqrt(Q.v * Q.v * c.eager ** 2 + 2 * brakes * Math.max(0, run - 1)));
+      if (i > c.i) wish = Math.min(wish, Math.sqrt(calm(Q) ** 2 * c.eager ** 2 + 2 * brakes * Math.max(0, run - 1)));
       for (let q = 0; q < Q.slow.length; q++) { const [s, v] = Q.slow[q]; if (run + s > -2) wish = Math.min(wish, Math.sqrt(v * v + 2 * brakes * Math.max(0, run + s))); }
       // whoever is in front
       if (!lead && Q.cars.length) {

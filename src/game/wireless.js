@@ -7,7 +7,8 @@ import { Line } from './line.js';
 import { Nudge } from './nudge.js';
 import { STANDS } from './stands.js';
 import { AIR, BASE, RULES } from './wire.js';
-import { cap, presses } from '../ui/bits.js';
+import { cap, kbd, presses } from '../ui/bits.js';
+import { keyFor } from '../ui/keys.js';
 
 const STORE = AIR;
 const OWN = 'tarifas-third'; // they have been told that the third channel is theirs. It moves with what they have (saved.js)
@@ -476,7 +477,7 @@ export default class Wireless {
     this.css = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LOOKS }));
     const e = (this.e = document.createElement('div'));
     e.className = 'air';
-    e.innerHTML = `<button class="key">${cap('y', 'C')}<p><span></span><small></small></p><i></i></button><button class="off" aria-label="Κλείστε τον ασύρματο">✕</button><button class="ways" hidden><kbd class="for-keys">Tab</kbd><b>1<em>Δουλειά</em></b><b>2<small class="there"></small><em>Κουβέντα</em></b><b>3<small class="elders"></small><em>Ταρίφες</em></b><b class="own">Παρέα</b></button><button class="mute" hidden></button>`;
+    e.innerHTML = `<button class="key">${cap('y', 'C')}<p><span></span><small></small></p><i></i></button><button class="off" aria-label="Κλείστε τον ασύρματο">✕</button><button class="ways" hidden>${kbd('Tab', 'for-keys')}<b>1<em>Δουλειά</em></b><b>2<small class="there"></small><em>Κουβέντα</em></b><b>3<small class="elders"></small><em>Ταρίφες</em></b><b class="own">Παρέα</b></button><button class="mute" hidden></button>`;
     this.g.hud.root.append(e);
     this.key = e.querySelector('.key');
     this.ways = e.querySelector('.ways');
@@ -558,7 +559,7 @@ export default class Wireless {
     this.choose(on);
     this.tune(on);
     this.g.record.use(on ? 'air on' : 'air off');
-    this.g.hud.toast(on ? 'Ο ασύρματος είναι ανοιχτός' : this.g.touch ? 'Ο ασύρματος έκλεισε' : 'Ο ασύρματος έκλεισε. Με L ανοίγει ξανά');
+    this.g.hud.toast(on ? 'Ο ασύρματος είναι ανοιχτός' : this.g.touch ? 'Ο ασύρματος έκλεισε' : `Ο ασύρματος έκλεισε. Με ${keyFor('L')} ανοίγει ξανά`);
   }
   /** In the queue: only to hear, and only if they ask for it. */
   listen() {
@@ -833,7 +834,7 @@ export default class Wireless {
       localStorage.setItem(OWN, '1');
     } catch {} // no storage: then once in a shift
     if (this.channel === 3) return; // they have found it themselves
-    this.shine(`Για τις καλές σας κούρσες: ένα κανάλι του ασυρμάτου μόνο για έμπειρους ταρίφες. ${!this.on ? 'Ανοίξτε τον ασύρματο για να μπείτε.' : pad?.on ? 'Θα το βρείτε στο μενού.' : touch ? 'Πατήστε το 3.' : 'Αλλάζετε κανάλι με Tab.'}`, 'Κανάλι 3: δικό σας', { tag: 'strong', secs: 10 });
+    this.shine(`Για τις καλές σας κούρσες: ένα κανάλι του ασυρμάτου μόνο για έμπειρους ταρίφες. ${!this.on ? 'Ανοίξτε τον ασύρματο για να μπείτε.' : pad?.on ? 'Θα το βρείτε στο μενού.' : touch ? 'Πατήστε το 3.' : `Αλλάζετε κανάλι με ${keyFor('Tab')}.`}`, 'Κανάλι 3: δικό σας', { tag: 'strong', secs: 10 });
     record.note('third', { on: this.on, done: fares.done });
   }
 
@@ -852,7 +853,7 @@ export default class Wireless {
     if (who === 'moved') {
       const { hud, pad, record, touch } = this.g;
       (this.knows = true), (this.room = 0), record.use('air moved');
-      return hud.toast(`Σας περάσαμε στο κανάλι 2, που είναι και για τραγούδι. ${pad?.on ? 'Κανάλι αλλάζετε από το μενού.' : touch ? 'Για να γυρίσετε, πατήστε το 1.' : 'Κανάλι αλλάζετε με Tab.'}`, 7), void hud.to?.classList.add('aside');
+      return hud.toast(`Σας περάσαμε στο κανάλι 2, που είναι και για τραγούδι. ${pad?.on ? 'Κανάλι αλλάζετε από το μενού.' : touch ? 'Για να γυρίσετε, πατήστε το 1.' : `Κανάλι αλλάζετε με ${keyFor('Tab')}.`}`, 7), void hud.to?.classList.add('aside');
     }
     this.room = performance.now(), (this.all = who === 'all');
   }
@@ -875,7 +876,7 @@ export default class Wireless {
       } catch (e) {
         return hud.toast(e.name === 'NotFoundError' ? 'Δεν βρέθηκε μικρόφωνο' : 'Ο ασύρματος χρειάζεται το μικρόφωνό σας. Δώστε άδεια από τις ρυθμίσεις του browser.', 7);
       }
-      return hud.toast(this.g.touch ? 'Έτοιμο. Κρατήστε το κουμπί και μιλήστε' : 'Έτοιμο. Κρατήστε το C και μιλήστε');
+      return hud.toast(this.g.touch ? 'Έτοιμο. Κρατήστε το κουμπί και μιλήστε' : `Έτοιμο. Κρατήστε το ${keyFor('C')} και μιλήστε`);
     }
     this.asking = true;
     this.pressed = performance.now();

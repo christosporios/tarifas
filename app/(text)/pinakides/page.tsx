@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { shared } from '@/app/shared';
 import { maybeDb } from '@/lib/db';
-import { GUESTS, listed, ODDS } from '@/lib/feats';
+import { GUESTS, listed } from '@/lib/feats';
 import { mapOf, SIGNS } from '@/src/cities/signs.js';
 
 // Not for search engines: whoever deletes what we have of them is gone from here at once, and would stay there for weeks.
 export const metadata: Metadata = { ...shared('Ταρίφας: οι μόνιμες πινακίδες', 'Τα ταξί του παιχνιδιού που ανήκουν στον οδηγό τους: πινακίδα, τι γράφει η πόρτα και τι έχουν κάνει στον δρόμο.', '/pinakides'), robots: { index: false } };
 const DAY = new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'long', year: 'numeric' });
+const euro = (n: number) => `${n.toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const whole = (n: number) => n.toLocaleString('el-GR');
 
 const MANY = 200; // on one page: of thousands a phone would have a lot to take
@@ -38,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               </dl>
               <ul className="feats">
                 {f.did.map(([name, n]) => <li key={name} className={n ? 'on' : undefined}>{name}<em>{n ? `×${whole(n)}` : 'όχι ακόμα'}</em></li>)}
-                <li className={f.odd ? 'on' : undefined}>Παράξενα στον δρόμο<em>{f.odd} από {ODDS}</em></li>
+                <li className={f.best ? 'on' : undefined}>Ακριβότερη κούρσα<em>{f.best ? euro(f.best) : 'όχι ακόμα'}</em></li>
               </ul>
             </details>
           </li>

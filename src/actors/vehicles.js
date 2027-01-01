@@ -8,6 +8,7 @@ import { dressed, SIZES } from './fits.js';
 import { BMW, MAKE_OF, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, file, rangeOf, realOf } from './makes.js';
 import { coat, first, improve, tops } from './models.js';
 import { Bikes } from './bikes.js';
+import { NOTICE_GLSL, ON, hide } from './notice.js';
 import { MOTOS } from './motos.js';
 import { READ, own, placeOf } from './doors.js';
 import { ABOVE, FORCE, LAMPS, PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
@@ -269,6 +270,7 @@ export class Vehicles {
       badges(x, CELLS * 72);
       letters(x, (SIGNS.rows - 1) * 72, 72);
     }
+    if (ON) hide(x);
     const sign = spent(new THREE.CanvasTexture(c));
     sign.anisotropy = 8;
     this.material = [...this.geo, this.goods[0]].map((g, k) => this.paint(k, g.userData.info, sign));
@@ -317,7 +319,7 @@ export class Vehicles {
           // what is thinner than a pixel gets fainter and not wider: otherwise the gaps of the doors are black stripes down the street
           float ink(float d, float w){ float soft = max(fwidth(d), .0012) * 1.2; return (1. - smoothstep(w, w + soft, abs(d))) * (2. * w + .00144) / (2. * w + soft); }
           float fill(float d){ return 1. - smoothstep(-.5, .5, d / max(fwidth(d), 1e-4)); }
-          ${WHEEL_GLSL} ${ROOF_GLSL}
+          ${WHEEL_GLSL} ${ROOF_GLSL} ${ON ? NOTICE_GLSL(SIGNS.width, SIGNS.rows * 72) : ''}
           ${PLATES ? PLATE_GLSL + MAKE_OF + MAKES_GLSL(SIGNS.rows, SIGNS.width) : ''}`)
         .replace('#include <color_fragment>', `
           vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
@@ -454,6 +456,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
           inside *= 1. - .6 * fill(rr(vec2(mod(p.x + .55, .92) - .46, p.y - vLin.y - .1), vec2(.09, .17), .06));
           base = mix(base, inside, glass); base = mix(base, vec3(.008), trim);
           fR = mix(fR, .04, glass); fR = mix(fR, .3, trim); fCoat = mix(fCoat, .6, max(glass, trim));
+          ${ON ? `if (!GOODS && !TALL && glass > .5 && mod(says, 2.) > .5 && licence < ${ABOVE}) noticeOn(tSign, p, n, vLin.y, base, fR, fCoat);` : ''}
           if (kind == 3) {
             vec2 u = vec2((n.x > 0. ? -p.z : p.z) / .36 + .5, (p.y - SIGN) / .125 + .5);
             float t = abs(n.x) > .5 && licence < ${ABOVE} ? roofSign(tSign, SIGNS.y, licence, u) : 1.;

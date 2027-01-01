@@ -8,7 +8,7 @@ import { NAMES, PRICES } from '@/src/game/bought.js';
 import { AVERAGE, HIGHEST, LOWEST, price } from '@/src/game/petrol.js';
 import { Change, Columns, Key, type Stream, Streams, Swing } from '../../charts';
 import { Back, Head } from '../../head';
-import { purses } from '../../kept';
+import { asOf, purses } from '../../kept';
 import { CLOCK, SPANS, along, at as moment, cents, euro, long, n1, pick, prior, span } from '../../say';
 import { tabs } from '../tabs';
 
@@ -17,7 +17,7 @@ const KEPT = 'var(--data)', SPENT = 'var(--queue)', LOST = 'var(--bad)'; // ever
 const SHELF: Record<Shelf, string> = { gps: 'GPS και χάρτης', garage: 'Γκαράζ και συνεργείο', petrol: 'Βενζίνη', cab: 'Στολίδια', food: 'Φαγητό, καφές, πούρα', street: 'Κάλαντα, τζαμάς, πρόστιμα' };
 const LOSS: Record<Loss, string> = { crash: 'Τρακαρίσματα', dents: 'Χτυπημένο ταξί', arrow: 'Το βελάκι', asked: 'Ρωτούσαν τον δρόμο', swap: 'Πληρωμή σε είδος', nocard: 'Ήθελαν κάρτα, δεν έγινε', fee: 'Προμήθεια POS' };
 const LASTS: readonly Ware[] = [...SHELVES.gps, ...SHELVES.garage, ...SHELVES.cab].filter((w) => w in NAMES); // what stays in the cab: each is bought once
-const OTHER = { car: 'Άλλο ταξί', looks: 'Εμφάνιση του ταξί', panel: 'Φανοποιός', salon: 'Νυχάδικο', kalanta: 'Κάλαντα', washer: 'Τζαμάς', check: 'Πρόστιμα της Τροχαίας', petrol: 'Βενζίνη, απλή', premium: 'Βενζίνη, premium', can: 'Βενζίνη στον δρόμο' };
+const OTHER = { car: 'Άλλο ταξί', looks: 'Εμφάνιση του ταξί', panel: 'Φανοποιός', salon: 'Νυχάδικο', kalanta: 'Κάλαντα', washer: 'Τζαμάς', check: 'Πρόστιμα σε αλκοτέστ', patrol: 'Πρόστιμα για τρακάρισμα', petrol: 'Βενζίνη, απλή', premium: 'Βενζίνη, premium', can: 'Βενζίνη στον δρόμο' };
 const nameOf = (w: Ware) => (w in OTHER ? OTHER[w as keyof typeof OTHER] : NAMES[w as keyof typeof NAMES]), whole = (v: number) => euro(Math.round(v)), percent = (v: number) => `${n1(v < 0.0995 ? Math.round(v * 1000) / 10 : Math.round(v * 100))}%`;
 
 const TEN = 600_000, litre = (v: number) => v.toLocaleString('el', { style: 'currency', currency: 'EUR', minimumFractionDigits: 3 }), clock = (t: number) => moment(t, CLOCK);
@@ -40,17 +40,17 @@ function Pumps({ ids, now }: { ids: Id[]; now: number }) {
 export default async function Page({ searchParams }: PageProps<'/admin/players/economy'>) {
   await requireReader();
   const q = await searchParams, days = pick(q.days, SPANS, 14), ids = built(), city = ids.length > 1 && typeof q.city === 'string' && ids.includes(cityOf(q.city)) && cityOf(q.city) === q.city ? cityOf(q.city) : undefined;
-  const [{ now, before, days: list, sales, losses, round, pockets, ranks }, more] = await Promise.all([purses(days, city), tabs()]), was = before.rides > 0;
+  const [e, more] = await Promise.all([purses(days, city), tabs()]), { now, before, days: list, sales, losses, round, pockets, ranks } = e, counted = asOf(e), was = before.rides > 0;
   const to = (of: { days?: number; city?: string }) => { const at = { days, city, ...of }; return `/admin/players/economy?days=${at.days}${at.city ? `&city=${at.city}` : ''}`; };
   const { at, ends } = along(list), left = now.brought - now.lost - now.spent, some = (of: Stream[]) => of.filter((s) => s.n >= 0.5), shelf = (Object.keys(SHELVES) as Shelf[]).map((k): Stream => ({ name: SHELF[k], n: sales.reduce((n, s) => n + ((SHELVES[k] as readonly Ware[]).includes(s.ware) ? s.euros : 0), 0), color: SPENT }));
   const from = some([{ name: 'Κούρσες', n: now.fare, color: KEPT }, { name: 'Φιλοδωρήματα', n: now.tip, color: KEPT }, { name: 'Ιστορίες', n: now.story, color: KEPT }, { name: 'Από πριν', n: -left, color: 'var(--cost)' }]);
   const goes = some([{ name: 'Μένουν στην τσέπη', n: left, color: KEPT }, ...shelf.sort((a, b) => b.n - a.n), ...(losses.length ? losses.map(({ why, euros }) => ({ name: LOSS[why], n: euros, color: LOST })).sort((a, b) => b.n - a.n) : [{ name: 'Κρατήσεις πελατών', n: now.lost, color: LOST }])]);
   const best = Math.max(...sales.map((s) => s.euros), 1), fast = Math.max(...ranks.map((r) => r.each || 0), 1), has = (euros: number) => pockets.bins.slice(EDGES.indexOf(euros) + 1).reduce((a, b) => a + b, 0) / pockets.drivers, all = LASTS.reduce((n, w) => n + PRICES[w as keyof typeof PRICES], 0);
   const wheel = round.reduce((n, r) => n + r.drivers, 0), purse = round.reduce((n, r) => n + r.euros, 0), full = Math.max(...round.map((r) => r.euros), 1);
-  const names = EDGES.map((e, i) => (i ? `${EDGES[i - 1]}–${e}` : `<${e}`)).concat(`${EDGES.at(-1)}+`), Was = ({ is, then, say }: { is: number; then: number; say: (v: number) => string }) => <><Change now={is} was={then} />{prior(days, say(then))}</>;
+  const names = EDGES.map((e, i) => (i ? `${EDGES[i - 1]}–${e}` : `<${e}`)).concat(`${EDGES.at(-1)}+`), Was = ({ is, then, say }: { is: number; then: number; say: (v: number) => string }) => <><Change now={is} was={then} />{prior(days, say(then), counted)}</>;
   return (
     <>
-      <Head title="Παίκτες" more={more}>
+      <Head title="Παίκτες" from={counted} more={more}>
         {ids.length > 1 && <nav className="pick" aria-label="Πόλη"><Link href={to({ city: '' })} aria-current={city ? undefined : 'true'}>Όλες οι πόλεις</Link>{ids.map((id) => <Link key={id} href={to({ city: id })} aria-current={id === city ? 'true' : undefined}>{SIGNS[id].is}</Link>)}</nav>}
         <Back days={days} to={(d) => to({ days: d })} />
       </Head>

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { colourOf } from '../game/nails.js';
 import { SMALL } from '../level.js';
-import { coats, LONG_NAIL, SHORT_NAIL, wears } from './hands.js';
+import { coats, plate, wears } from './hands.js';
 
 const WIDE = SMALL ? 96 : 176, OWN = { her: '#b40d2a', his: '#cf9a84' }; // pixels across one nail, and the colour under a picture for whoever wanted no colour with it
 const INK = '#17181b', TAXI = '#ffc414', CREAM = '#fff8ec';
@@ -15,6 +15,8 @@ export function paint(g, { colour, art }, woman, i, h) {
   const shape = (c, ...p) => { g.fillStyle = c, g.beginPath(), p.forEach(([a, b], k) => g[k ? 'lineTo' : 'moveTo'](a, b)), g.closePath(), g.fill(); };
   const checks = (top, rows, n = 6) => { box(0, top, 1, rows / n, TAXI); for (let r = 0; r < rows; r++) for (let k = r % 2; k < n; k += 2) box(k / n, top + r / n, 1 / n + 0.002, 1 / n + 0.002, INK); };
   box(0, 0, 1, h, base);
+  const fits = Math.min(1, h / 0.95), dense = plate(woman, 0).w / plate(woman, i).w; // a thumb is broad and short: what has a middle gets smaller there, and what goes all over it does not get any bigger
+  if (/taxi|meter|eye|hearts|daisies/.test(art) && !(/taxi|meter/.test(art) && i % 2)) g.translate(0.5, y), g.scale(fits, fits), g.translate(-0.5, -y);
   ({
     taxi() {
       if (i === 1 || i === 3) return checks(y - 0.17, 2);
@@ -35,7 +37,7 @@ export function paint(g, { colour, art }, woman, i, h) {
       ['#39b36b', '#f5b301', '#d9dcdf'].forEach((c, k) => box(0.17 + k * 0.24, y + 0.12, 0.17, 0.08, c));
     },
     eye() { for (const [r, c] of [[0.42, '#0c2a9c'], [0.27, '#f6f8fa'], [0.185, '#58aee6'], [0.1, '#05060a']]) disc(0.5, y, r, c); disc(0.4, y - 0.12, 0.035, '#fff'); },
-    checks() { checks(0, 99); },
+    checks() { checks(0, 99, 2 * Math.round(3 / dense)); },
     french() { g.fillStyle = colour === 'white' ? '#efb7c4' : CREAM, g.beginPath(), g.moveTo(0, 0), g.lineTo(1, 0), g.lineTo(1, h * tip * 0.8), g.quadraticCurveTo(0.5, h * tip * 1.35, 0, h * tip * 0.8), g.fill(); },
     greek() {
       const c = dark || colour === 'gold' ? CREAM : '#14409c', w = 0.055, top = y - 0.2;
@@ -53,18 +55,33 @@ export function paint(g, { colour, art }, woman, i, h) {
     daisies() {
       for (const [x, v, r] of [[0.5, y + 0.06, 0.13], [0.22, y - 0.38, 0.085], [0.8, y - 0.3, 0.07], [0.18, y + 0.44, 0.07]]) { for (let k = 0; k < 8; k++) disc(x + Math.cos(k * 0.785) * r * 1.5, v + Math.sin(k * 0.785) * r * 1.5, r * 0.72, colour === 'white' ? '#f1a7c0' : '#fffdf6'); disc(x, v, r * 0.85, '#f3b010'); }
     },
-    leopard() {
-      const ring = colour === 'black' ? '#d9a441' : INK, fill = colour === 'black' ? '#8a5a1e' : '#8a4f1d';
-      for (let k = 0; k < 24; k++) { const x = ((k % 4) + 0.5 * (Math.floor(k / 4) % 2) + 0.12 + ((i * 7 + k * 13) % 5) * 0.03) / 4, v = (Math.floor(k / 4) + 0.5) * 0.36 + ((k * 7) % 5) * 0.02, a = k * 1.9 + i; disc(x, v, 0.07, fill), (g.strokeStyle = ring), (g.lineWidth = 0.05), g.beginPath(), g.arc(x, v, 0.09, a, a + 2.1), g.stroke(), g.beginPath(), g.arc(x, v, 0.09, a + 2.7, a + 5), g.stroke(); }
+    leopard() { // no two of its spots are alike, and none is a whole ring
+      const ring = colour === 'black' ? '#e0ad52' : INK, fill = colour === 'black' ? '#8a5a1e' : '#9a5a22', dice = (n) => { const v = Math.sin(n * 127.1 + i * 311.7 + 7) * 43758.5; return v - Math.floor(v); }, step = 0.3 * dense, across = Math.ceil(1 / step) + 1;
+      g.lineCap = 'round';
+      for (let r = 0; r * step * 0.9 < h + step; r++) for (let c = 0; c < across; c++) {
+        const k = r * 17 + c * 5, x = (c + (r % 2) * 0.5 + (dice(k) - 0.5) * 0.3) * step, v = (r + (dice(k + 1) - 0.5) * 0.3) * step * 0.9, R = step * (0.25 + dice(k + 2) * 0.08);
+        g.save(), g.translate(x, v), g.rotate(dice(k + 3) * 6.3), g.scale(1, 0.78), disc(0, 0, R * 0.8, fill), (g.strokeStyle = ring);
+        for (let q = 0, a = 0; q < 3; q++) { const long = 0.9 + dice(k + 4 + q) * 0.8; (g.lineWidth = R * (0.42 + dice(k + 8 + q) * 0.3)), g.beginPath(), g.arc(0, 0, R, a, a + long), g.stroke(), (a += long + 0.75); }
+        g.restore();
+      }
     },
   })[art]?.();
 }
-/** The picture of all five. */
+/** What makes lacquer look thick and wet wherever the light is: darker where it goes down at the sides and the root, and a long soft shine. */
+function shine(g, h) {
+  const band = (x0, y0, x1, y1, ...stops) => { const c = g.createLinearGradient(x0, y0, x1, y1); for (const [at, a] of stops) c.addColorStop(at, `rgba(25,5,15,${a})`); g.fillStyle = c, g.fillRect(0, 0, 1, h); };
+  band(0, 0, 1, 0, [0, 0.26], [0.09, 0.13], [0.24, 0], [0.78, 0], [0.92, 0.11], [1, 0.24]), band(0, h, 0, 0, [0, 0.22], [0.05, 0.1], [0.16, 0], [1, 0]);
+  g.save(), g.translate(0.31, h * 0.45), g.scale(0.085, h * 0.3);
+  const c = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  c.addColorStop(0, 'rgba(255,255,255,.5)'), c.addColorStop(0.55, 'rgba(255,255,255,.3)'), c.addColorStop(1, 'rgba(255,255,255,0)'), g.fillStyle = c, g.fillRect(-1, -1, 2, 2), g.restore();
+}
+/** The picture of all five. Each fills its place, however long it is, and is drawn for the length that it has. */
 function sheet(look, woman) {
-  const c = document.createElement('canvas'), high = woman ? LONG_NAIL : SHORT_NAIL, H = Math.round(WIDE * high), g = (c.width = WIDE * 5, c.height = H, c.getContext('2d'));
+  const c = document.createElement('canvas'), H = Math.round(WIDE * plate(woman, 0).high), g = (c.width = WIDE * 5, c.height = H, c.getContext('2d'));
   for (let i = 0; i < 5; i++) {
+    const { high } = plate(woman, i);
     g.save(), g.beginPath(), g.rect(i * WIDE, 0, WIDE, H), g.clip();
-    g.translate(i * WIDE, 0), g.scale(WIDE, WIDE), paint(g, look, woman, i, high), g.restore();
+    g.translate(i * WIDE, 0), g.scale(WIDE, H / high), g.save(), paint(g, look, woman, i, high), g.restore(), shine(g, high), g.restore();
   }
   const t = new THREE.CanvasTexture(c);
   return Object.assign(t, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Voice } from '@/lib/talk/services';
+import type { Told } from '@/lib/late';
 import { patient } from './line';
 
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -18,7 +19,7 @@ function service() {
 }
 
 test('an answer for which a recorded word will do takes no line at the voice service', async () => {
-  const s = service(), v = patient(s.open, s.count, 10);
+  const s = service(), v = patient(s.open, s.count, { ms: 10 });
   v.close();
   await wait(30);
   await v.write('Καλησπέρα');
@@ -26,7 +27,7 @@ test('an answer for which a recorded word will do takes no line at the voice ser
   assert.deepEqual([s.made.length, s.did, s.counts], [0, [], {}]);
 });
 test('it takes one as soon as it is needed, or at the first word, or after a while, and never two', async () => {
-  const s = service(), a = patient(s.open, s.count, 1000), heard: string[] = [];
+  const s = service(), a = patient(s.open, s.count, { ms: 1000 }), heard: string[] = [];
   a.onaudio = (x) => heard.push(x);
   assert.equal(s.made.length, 0);
   a.need(), a.need();
@@ -37,9 +38,9 @@ test('it takes one as soon as it is needed, or at the first word, or after a whi
   s.made[0].finish();
   await a.over;
   assert.deepEqual([heard, a.error], [['sound'], 'quota']);
-  const b = patient(s.open, s.count, 1000);
+  const b = patient(s.open, s.count, { ms: 1000 });
   await b.write('Ναι');
-  const c = patient(s.open, s.count, 5);
+  const c = patient(s.open, s.count, { ms: 5 });
   await wait(20);
   assert.equal(s.made.length, 3);
   for (const v of [a, b, c]) v.close(), v.close();
@@ -74,7 +75,7 @@ test('sound that has run dry is gathered before it goes on, and what keeps up is
   v.close();
 });
 test('for a page that gathers by itself nothing is held back', async () => {
-  const s = service(), v = patient(s.open, s.count, undefined, false), heard: string[] = [];
+  const s = service(), v = patient(s.open, s.count, { gather: false }), heard: string[] = [];
   v.onaudio = (x) => heard.push(x);
   v.need();
   s.made[0].v.onaudio!('a');
@@ -82,4 +83,31 @@ test('for a page that gathers by itself nothing is held back', async () => {
   s.made[0].v.onaudio!('b');
   assert.deepEqual(heard, ['a', 'b']);
   v.close();
+});
+test('how each one went is told once: the wait after the last word, and whether the sound broke off', async () => {
+  const s = service(), all: Told[] = [], begin = () => patient(s.open, s.count, { told: (t) => all.push(t) }), short = Buffer.alloc(480).toString('base64'); // ten milliseconds of sound
+  const good = begin();
+  await good.write('Ναι'), await good.end();
+  s.made[0].v.onaudio!(short), s.made[0].v.onaudio!(short), s.made[0].finish();
+  await good.over;
+  good.close();
+  const bad = begin();
+  await bad.write('Ναι'), await bad.end();
+  s.made[1].v.onaudio!(short), await wait(400), s.made[1].v.onaudio!(short);
+  bad.close();
+  const left = begin();
+  await left.write('Ναι'), await left.end(), left.close();
+  assert.deepEqual(all.map((t) => [t.wait! < 200, t.broke, t.open]), [[true, false, 1], [true, true, 1]]);
+});
+test('a line that the service does not take is told as refused, and one with nothing to say is not', async () => {
+  const s = service(), all: Told[] = [], begin = () => patient(s.open, s.count, { told: (t) => all.push(t) });
+  const no = begin();
+  await no.write('Ναι');
+  s.made[0].v.error = 'too_many_concurrent_requests', s.made[0].finish();
+  await no.over, await no.end(), no.close();
+  const mute = begin();
+  mute.need(), await mute.end(), s.made[1].finish();
+  await mute.over, mute.close();
+  assert.deepEqual(all, [{ wait: null, broke: false, open: 1, refused: true }]);
+  assert.deepEqual(s.counts, { 'lines:0': 2, 'lines:refused': 1, 'lines:0:silent': 1 });
 });

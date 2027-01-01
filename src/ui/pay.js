@@ -2,7 +2,6 @@
 import { here as room } from '../game/room.js';
 import { leaving } from '../going.js';
 import { called } from '../game/bought.js';
-import { MOST } from '../game/helps.js';
 import { lasts } from '../game/lasts.js';
 import { CREST, esc } from './bits.js';
 
@@ -65,8 +64,8 @@ export const ONCE = 'Πληρώνετε μία φορά, για τις μέρε�
 export const MOVES = 'Το πάσο αλλάζει συσκευή ή browser ως 3 φορές τη μέρα.';
 /** Why nobody answers somebody whose pass is still good. spent: how many answers it had, or 'today' if there are more tomorrow. */
 export const used = (spent) => (spent === 'today' ? 'Πήρατε όλες τις απαντήσεις της ημέρας. Οι πελάτες σας απαντούν πάλι από αύριο.' : `Το πάσο σας έφτασε το όριο των ${spent.toLocaleString('el')} απαντήσεων, γι’ αυτό οι πελάτες δεν σας απαντούν πια.`);
-/** Where a pass is sold: on 30 December 2026 two buyers took the limit of game/helps.js for a fault of their pass, and one had expected a GPS. */
-export const WAY = `Το πάσο δεν έχει GPS: το «Πού στρίβω;» μένει ως ${MOST} φορές συνολικά.`;
+/** Where a pass is sold: on 30 December 2026 one buyer had expected a GPS. */
+export const WAY = 'Το πάσο δεν έχει GPS: το «Πού στρίβω;» κοστίζει μισή κούρσα και με πάσο.';
 /** The last day of a pass that begins now: «τις 29 Ιανουαρίου». One that is over within three days: with the hour. */
 export const last = (hours, now = Date.now()) => (hours < 72 ? till(now + hours * 3600e3, now) : `τις ${new Date(now + hours * 3600e3).toLocaleDateString('el', { day: 'numeric', month: 'long' })}`);
 /** ONCE for one pass, with its own days. more: they have one already, and the days of this one come on top, so we do not say here when they end. */

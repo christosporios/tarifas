@@ -47,10 +47,11 @@ import { GAVE_UP, TOO_MUCH } from './ui/graphics.js';
 import { Atlas, KINDS } from './ui/atlas.js';
 import { Held } from './ui/held.js';
 import { stay } from './ui/stay.js';
+import { hear, keyFor, moved } from './ui/keys.js';
 import { leaving } from './going.js';
 import { Hud, PaperMap } from './ui/hud.js';
 import { Door } from './ui/door.js';
-import { APPLE, BELOW, choose, chosen, CONSOLE, earn, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, WHY, without, yields } from './level.js';
+import { APPLE, BELOW, choose, chosen, CONSOLE, earn, EDGES, FEW, FILMS, found, goesOn, half, HANDS, holds, LEAN, LEVEL, LEVELS, LIGHT, lower, meant, noFilm, PROVED, REAL_CARS, restart, restarted, shed, SMALL, spent, TRIAL, WHY, without, yields } from './level.js';
 import { joined } from './cab/joined.js';
 import { lighter } from './world/lean.js';
 import { TOUCH, Touch, hold } from './ui/touch.js';
@@ -86,6 +87,7 @@ import { Record } from './game/record.js';
 import { inFront } from './game/guests.js';
 import { Moves } from './game/moves.js';
 import { Save } from './game/save.js';
+import { sight, WIDTHS } from './game/sight.js';
 import { steering } from './game/steering.js';
 import { terse } from './picture/terse.js';
 import { OURS, Soon } from './picture/soon.js';
@@ -114,6 +116,7 @@ const params = new URLSearchParams(location.search);
 const ALONE = (DEBUG && params.has('alone')) || !!window.trying; // for tests, and for who only tries the first ride (trying.js): no city server, no other players
 const DATE = (DEBUG && Date.parse(params.get('date') + '+02:00')) || undefined; // for tests, with ?alone: ?date=2026-12-31T23:59:40
 const Q = LEVELS[LEVEL];
+try { localStorage.removeItem('tarifas-helps'); } catch {} // how often they had asked «Πού στρίβω;», which was counted until 1 January 2027
 
 // all at once, and not each when its turn comes: first what the most has to be made of, and last what one can drive without
 early(['pieces/first.json', 'pieces/landmarks.json', ...['height.bin', 'index.json', 'cover.bin', 'rail.json'].map((f) => 'map/' + f), flesh.SHAPE, ...FIRST_CARS, ...(NEW ? PHOTOS : []), 'pieces/far.json', 'pieces/far.bin']);
@@ -134,6 +137,7 @@ record.loads = () => ({ files: arriving.names });
 const looks = setInterval(() => record.step() || clearInterval(looks), 2e3);
 const hud = new Hud(root);
 let helm = () => {}; // until there is a shift nobody steers. Whoever presses a button of their controller while the page loads is heard before what this says further down
+hear();
 const pad = (hud.pad = new Pad({ used: () => (record.input = performance.now()), first: (what) => (record.note('pad', what), helm()) })); // it works in the menu already
 const was = recall(); // the shift to go back to, if there is one
 hud.onUse = (what) => (what === 'sale deal' ? record.note('less', { opened: true }) : record.use(what));
@@ -239,7 +243,7 @@ let card;
   const gl = renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info');
   card = String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90);
   hud.graphics.card = card;
-  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(without.length && { without: without.join() }), card });
+  record.note('picture', { level: LEVEL, ...(TRIAL && { trial: true }), ...(chosen && { chosen: true }), ...(few && { few: true }), ...(LIGHT && !APPLE && { edges: EDGES }), ...(without.length && { without: without.join() }), card });
   // Windows draws in place of the card, at less than two pictures a second: better to say what to switch on than to let them load all of it for that
   if (/Basic Render/.test(card)) await stuck('flat', 'picture', new Error('drawn without a graphics card'));
   // The browser of an Xbox says that it is Edge on Windows, and only the card gives it away. It closes a page that takes more memory than it allows, a few seconds after the start, each time again and with the fewest things as well (1 Jan 2027). Whoever asks for a level by name may still try
@@ -423,6 +427,7 @@ const game = { record, updates, top, mates, city, nav, pieces, car, traffic, oth
 map.pals = mates.pals; // on the map they stand out
 map.names = mates.names;
 map.mates = () => [...others.all.values()].filter((c) => mates.pals.has(c.licence));
+map.rest = () => [...others.all.values()].filter((c) => !mates.pals.has(c.licence));
 const known = (game.streets = map.known = new Streets(game));
 const fares = (game.fares = new Fares(game));
 const petrol = (game.petrol = new Petrol(game, ROADS.fuel, CITY.id, was?.secs));
@@ -612,7 +617,7 @@ const nextStation = () => {
 };
 /** Off at once. Before 25 Dec 2026 it was only behind the last of the twelve stations, and four in ten who had it on went through all of them for it. */
 const silence = () => {
-  if (!station?.st) return hud.toast('Το ραδιόφωνο είναι κλειστό. Με το N ανοίγει');
+  if (!station?.st) return hud.toast(`Το ραδιόφωνο είναι κλειστό. Με το ${keyFor('N')} ανοίγει`);
   dial.ask('volume', -1, () => {
     if (!station.st) return; // pressed twice, while the hand was on its way
     record.use('radio off');
@@ -639,7 +644,7 @@ const freely = () => {
 /** by: steps from where it is. Or to: where it should be. */
 const volume = (by, to) => {
   if (shop.sheets.kind === 'options' && !sound.fixedVolume) return sound.setVolume(to ?? sound.volume + by), face(), hud.options.tell?.(); // the menu shows it itself, no hand has to reach for the knob, and it can be set before the radio is on
-  if (!station?.st) return hud.toast('Το ραδιόφωνο είναι κλειστό. Με το N ανοίγει');
+  if (!station?.st) return hud.toast(`Το ραδιόφωνο είναι κλειστό. Με το ${keyFor('N')} ανοίγει`);
   if (sound.fixedVolume) return hud.toast('Εδώ η ένταση αλλάζει μόνο από τα κουμπιά της συσκευής');
   tips.used('volume');
   dial.ask('volume', Math.sign(to === undefined ? by : to - sound.volume), () => {
@@ -763,7 +768,7 @@ pad.map = map;
 // the one for talking opens the page about the pass when that is what stands there, as with thumbs: nobody brakes with it
 pad.now = (id) => (id === 'lb' && hud.shop ? 'Enter' : id === 'b' && !map.open ? (fares.answers.now ? 'Digit2' : hud.tuner ? 'Digit0' : null) : null);
 // while somebody changes gears, the two buttons that answer do other things too, but not then
-pad.asked = (id) => !!fares.answers.now || (id === 'b' && (map.open || !!hud.tuner));
+pad.asked = (id, geared) => !!fares.answers.now || (id === 'b' && (map.open || (!geared && !!hud.tuner))); // the radio's own button goes away by itself, and a gear does not wait for it
 /** Whether the driver changes gears by hand: what the menu says. The automatic one has two more. */
 let withClutch = false; // and with the pedal for it, if there is one
 const byHand = (on = gears.hand.on) => {
@@ -797,7 +802,7 @@ picture.keep = () => playing && last.keep();
 hud.graphics.now = () => ({ level: about, share: view.scale / view.pace.most, short: view.scale < 0.95, fps: playing && 1000 / stats.ms });
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (/^(Arrow|Space)/.test(e.code) && playing && !hud.card) e.preventDefault();
+  if ((moved(e) || /^(Arrow|Space)/.test(e.code)) && playing && !hud.card) e.preventDefault();
   const louder = { '+': 1, '=': 1, '-': -1, _: -1 }[e.key]; // what is printed on it: these keys are not in the same place everywhere
   if (louder && playing) return volume(louder);
   keys.hear(e);
@@ -875,7 +880,7 @@ const onPane = (e) => e.pointerType !== 'mouse' && onIt(smoke, e);
 const presses = (e, more) => (onGps(e, more) ? (pressGps(), true) : onLights(e, more) && own.dim());
 const pressGps = () => own.press() && (tips.used('gps'), canvas.title && over(true));
 const over = (on, strip) => {
-  const title = on ? `${bought.off ? 'Άνοιγμα' : 'Σβήσιμο'} (G)` : '', hand = on || strip ? 'pointer' : '';
+  const title = on ? `${bought.off ? 'Άνοιγμα' : 'Σβήσιμο'} (${keyFor('G')})` : '', hand = on || strip ? 'pointer' : '';
   if (title !== canvas.title) canvas.title = title;
   if (hand !== canvas.style.cursor) canvas.style.cursor = hand;
 };
@@ -1321,12 +1326,13 @@ function tick(dt, now, real = dt) {
   gaze.to += (want - gaze.to) * Math.min(1, dt * (gaze.free ? 22 : gaze.glance || drag || gaze.stick ? 9 : 4));
   gaze.yaw = gaze.to + turning.update(dt, car) * Math.max(0, 1 - Math.abs(gaze.to) * 3); // whoever looks to the side is not looking where the cab goes
   gaze.pitch += (gaze.tp - gaze.pitch) * Math.min(1, dt * (gaze.free ? 22 : 9));
+  view.see(playing ? WIDTHS[sight.wide] : 1); // the first page shows the street as its own picture does, with the boards in their places
   look(dt, now, car, gaze);
   better.update(dt, hud.mn?.shown === 'fine');
   boards.update();
   own.update(dt, playing);
   smoke.update(dt, playing); // smoking: after the cabin, before the sounds
-  cross.update(dt, playing);
+  cross.update(dt, playing, does, weather.wet, movers);
   freddo.update(dt, playing);
   dial.update(dt, playing);
   moutza.update(dt, playing);

@@ -2,8 +2,9 @@ import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import { prompts } from '../db/schema';
 import { CIGAR_LINES, CROSS_LINES, MOUTZA_ABROAD, MOUTZA_LINES, SMOKE_LINES } from '../src/cab/lines.js';
 import { LINES as ADMIRED } from '../src/game/admire.js';
-import { ENOUGH, HEAVY, KEPT, LAST, LIGHT, STOP, UNSEEN } from '../src/game/bumps.js';
+import { ENOUGH, KEPT, LAST, STOP } from '../src/game/bumps.js';
 import { HER, HIS } from '../src/game/cast.js';
+import { SAID, SAID_BY } from '../src/game/cries.js';
 import { CITIES } from '../src/cities/all.js';
 import { asks, asksEn, beside } from '../src/game/asks.js';
 import { QUEUE, SAY, VOICES } from '../src/game/breath.js';
@@ -56,8 +57,9 @@ const QUICK = [...new Map([REACT, ASK, CHEERS, { NODS, HMM, WELL }].flatMap((o) 
     what they say to a crash and when they have had enough of them, what they think of the driver's cigarette or cigar, the sign of the cross and a queue for an alcohol test, what they say to a driver who refuses, and the newer of the quick reactions. Those without a pass hear nothing else: a live voice would cost money. */
 export const LATER: Line[] = [
   ...ABROAD.map(([, en]) => english(en)),
-  ...([...PUTOUT, HALT, ...LIGHT, ...HEAVY, ...UNSEEN, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...QUICK, ...HELLOS, ...Object.values(BYES).flat(), ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
+  ...([...PUTOUT, HALT, ...SAID, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...QUICK, ...HELLOS, ...Object.values(BYES).flat(), ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),
+  ...SAID_BY.map(([el, by]) => greek(el as string, by as string[])), // to a crash, from the old or the young
   ...Object.values(SAY).flat().map((el) => ({ ...greek(el, VOICES), ...(el.includes('TAXISnet') && { aloud: el.replace('TAXISnet', 'Τάξισνετ') }) })), // the police, at an alcohol test
   ...LINES.flatMap(([el, en]) => [greek(el), english(en)]), // to a driver who will not go there
   ...[...Object.values(HOSTING), ...COUNTS.map((l) => l.slice(1) as string[])].map(([el]) => greek(el)), // the first passenger of somebody new, who is no tourist either

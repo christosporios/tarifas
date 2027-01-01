@@ -27,6 +27,17 @@ test('several copies of the web write one row a minute: of the machine the last 
   assert.deepEqual([r.cpu, r.memory, r.busy, r.used].map(round), [0.4, 2800, 0.9, 1.1]);
   assert.ok(r.connections >= 0 && r.connectionsOf > 0, JSON.stringify(r));
 });
+test('a copy of the web on a machine of its own says how busy it is, and nothing of the machine', async () => {
+  const d = await db();
+  for (;;) { // all within one minute
+    await d.delete(front);
+    await note(own);
+    await note({ ...own, cpu: 0.99, memory: 15_000, swap: 9, disk: 99_000, busy: 0.8, used: 0.7 }, true);
+    if ((await d.select().from(front)).length === 1) break;
+  }
+  const [r] = await d.select().from(front);
+  assert.deepEqual([r.cpu, r.memory, r.swap, r.disk, r.busy, r.used].map(round), [own.cpu, own.memory, own.swap, own.disk, 0.8, 0.7].map(round));
+});
 test('the last quarter of an hour, and the history', async () => {
   const d = await db(), ago = (min: number) => new Date(Math.floor(Date.now() / 60_000 - min) * 60_000), row = (min: number, cpu: number, busy: number, connections: number) => ({ ...own, at: ago(min), cpu, busy, connections, connectionsOf: 100 });
   await d.delete(front);

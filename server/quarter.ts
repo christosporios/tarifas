@@ -11,7 +11,7 @@ import { type Car, type Driver, Streets } from './traffic';
 
 /** A guest, and the way that it had when it was last looked at. */
 type Known = { c: Own; way: Int32Array };
-type Late = [number, { u: number; rate: number; held: number; push: number }];
+type Late = [number, { u: number; rate: number; held: number; push: number; by?: number | null; past?: [number, number] | null }];
 /** What somebody wants of a car, wherever it is: every quarter hears of it. */
 export type Call = { what: 'hit'; car: number } | { what: 'tail'; id: string; n: number; back: number } | { what: 'dismiss'; id: string } | { what: 'elsewhere'; id: string; at: number };
 /** What a quarter is to do in this step. borders: from north to south, one less than there are quarters. come: cars that are theirs from now on. */

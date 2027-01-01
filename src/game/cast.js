@@ -2,7 +2,7 @@
 /** The words of a line as they are looked up: how it is written does not matter where it sounds the same. */
 export const key = (text) => text.toLowerCase().replace(/[.,]+$/, '').trim();
 
-const YOUNG = ['stavros', 'anna'], OLD = ['miltiadis', 'chrysa'];
+export const YOUNG = ['stavros', 'anna'], OLD = ['miltiadis', 'chrysa'];
 /** The voices of those who say a line differently, him and her. */
 export const HIS = ['stavros', 'miltiadis'], HER = ['anna', 'chrysa'];
 /** Every voice that something a passenger brings up may be said in. See castFor in audio.js: tourists have one of their own. by: only these.

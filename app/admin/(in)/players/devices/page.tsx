@@ -3,7 +3,7 @@ import { requireReader } from '@/lib/admin';
 import type { Level } from '@/lib/levels';
 import { PAUSE } from '@/lib/shifts';
 import { Back, Head } from '../../head';
-import { sums } from '../../kept';
+import { asOf, sums } from '../../kept';
 import { SPANS, n1, pick } from '../../say';
 import { tabs } from '../tabs';
 
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/d
   const days = pick((await searchParams).days, SPANS, 14), [s, more] = await Promise.all([sums(days), tabs()]), { levels, fell, hours } = s.quality, most = Math.max(...levels.map((l) => l.of[0] || 0), 0.01), all = s.machines.reduce((n, m) => n + m.shifts, 0);
   return (
     <>
-      <Head title="Παίκτες" more={more}>
+      <Head title="Παίκτες" from={asOf(s)} more={more}>
         <span className="sign all">Όλες οι πόλεις</span>
         <Back days={days} to={(d) => `/admin/players/devices?days=${d}`} />
       </Head>

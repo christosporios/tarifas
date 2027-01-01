@@ -212,7 +212,7 @@ http://localhost:5999 {
 # The pages that a visitor opens, the same as in proxy.ts. When as many as this wait for an answer of one copy of the web, whatever they have asked for, it takes no more pages until there are fewer, and whoever
 # opens one reads that it is crowded, and the page comes by itself a little later. Whoever plays, talks or pays goes on to it as ever: for each call that waits Caddy holds a good deal of memory, and it has no end of its own
 (pages) {
-	@pages path / /thessaloniki /patra /larissa /volos /aporrito /apotelesmata /apotelesmata/* /diafimistite /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
+	@pages path / /thessaloniki /patra /larissa /volos /aporrito /apotelesmata /apotelesmata/* /diafimistite /goneis /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
 }
 (crowded) {
 	unhealthy_request_count 200
@@ -224,6 +224,54 @@ http://localhost:5999 {
 			header Cache-Control no-store
 			header Retry-After 5
 			respond `<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="5"><title>Ταρίφας</title><body style="font:18px/1.5 sans-serif;max-width:32em;margin:20vh auto;padding:0 1em"><h1>Έχει πολύ κόσμο</h1><p>Ανοίγουν πάρα πολλοί το παιχνίδι μαζί. Η σελίδα θα ξαναδοκιμάσει μόνη της σε λίγα δευτερόλεπτα.</p>` 503
+		}
+	}
+}
+# The web on a machine of its own (`webpost` in deploy/up.sh, and $SRV/webs here): {args[1]} is its place in our private network, and {args[0]} the web here, which is online as well.
+# Everybody goes there first. When it cannot be reached, which is known within a second and before anything has been sent, the one here answers, and for ten seconds nobody is sent there.
+# When more than a thousand wait for it, the pages that come after them are for the one here too, and when that is full they read that it is crowded.
+# And when it can be reached but none of its copies can, it says 521 (`hall` in deploy/up.sh), which counts like not reaching it: ten seconds for the one here. Whoever got that answer and had
+# only asked for something gets it from the one here at once; whoever had sent something reads 503, because what was sent is gone by then, and the page sends it again or says so.
+(nearby) {
+	fail_duration 10s
+	unhealthy_status 521
+	transport http {
+		keepalive 3s
+		keepalive_idle_conns_per_host 32
+		dial_timeout 1s
+	}
+	@gone status 521
+	handle_response @gone {
+		@asked method GET HEAD
+		handle @asked {
+			reverse_proxy {args[0]}:5180 {
+				import visitor
+				import brief
+			}
+		}
+		handle {
+			respond 503
+		}
+	}
+}
+(away) {
+	handle @pages {
+		reverse_proxy {args[1]} {args[0]}:5180 {
+			import visitor
+			lb_policy first
+			lb_retries 2
+			lb_try_interval 100ms
+			unhealthy_request_count 1000
+			import nearby {args[0]}
+		}
+	}
+	handle {
+		reverse_proxy {args[1]} {args[0]}:5180 {
+			import visitor
+			lb_policy first
+			lb_try_duration 2s
+			lb_try_interval 100ms
+			import nearby {args[0]}
 		}
 	}
 }
@@ -310,6 +358,11 @@ http://localhost:5999 {
 		import more/* desk
 		# where each city may run on another machine, for those machines themselves: they begin only once they stand here (`outpost` in deploy/up.sh)
 		handle /far/* {
+			root * /etc/caddy
+			file_server
+		}
+		# which version of the web is online here, for the web on a machine of its own: it shows that one, and not before this machine does
+		handle /online/* {
 			root * /etc/caddy
 			file_server
 		}
