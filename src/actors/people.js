@@ -212,7 +212,7 @@ export class People {
   rides(dt, how, faces) {
     this.passenger.update(dt, { ...how, ...faces?.[0] });
     if (faces) this.second?.update(dt, { ...how, ...faces[1] });
-    if (this.rode?.dog) this.dog?.rides(dt, { ...how, barks: this.rode.dog.barks, speaks: how.voice > 0.05 });
+    if (this.rode?.dog) this.dog?.rides(dt, { ...how, barks: this.rode.dog.barks, twice: this.rode.dog.twice, speaks: how.voice > 0.05 });
   }
 
   /** The pavement on one side of a street: [from, to, nearest, furthest from the kerb], or null where there is none (a median, say). */

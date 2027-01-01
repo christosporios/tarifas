@@ -185,8 +185,8 @@ export function hangs(M, from, to, floor, long = LONG) {
 /** What goes on in its head: where it looks, whether it pants, and a bark. Times in seconds. */
 class Mood {
   t = 0; until = 0; to = [0, 0]; now = { turn: 0, nod: 0, jaw: 0, ears: 0, wag: 0, tilt: 0 }; pants = 0; cocks = 0;
-  /** glad: how much it wags. barks: seconds since it last did. calls: somebody talks, and it listens. look: what it would rather look at than about, [turn, nod]. */
-  update(dt, { glad = 0.3, barks = 99, calls = false, look = null }) {
+  /** glad: how much it wags. barks: seconds since it last did. twice: and how many after that it did again. calls: somebody talks, and it listens. look: what it would rather look at than about, [turn, nod]. */
+  update(dt, { glad = 0.3, barks = 99, twice = 0, calls = false, look = null }) {
     const n = this.now, go = (k, to, fast) => (n[k] += (to - n[k]) * Math.min(1, dt * fast));
     if ((this.t += dt) > this.until) {
       this.until = this.t + 1.2 + Math.random() * 3.5;
@@ -194,7 +194,7 @@ class Mood {
       this.pants = Math.random() < 0.55 ? 1 : 0;
       this.cocks = calls && Math.random() < 0.5 ? (Math.random() < 0.5 ? -0.3 : 0.3) : 0;
     }
-    const bark = barks < 0.5 ? Math.max(0, Math.sin(Math.min(1, (barks % 0.25) / 0.18) * Math.PI)) : 0;
+    const since = twice && barks >= twice ? barks - twice : barks, bark = Math.sin(Math.min(1, since / 0.22) * Math.PI);
     go('turn', this.to[0], 5), go('nod', this.to[1] + bark * 0.3, bark ? 25 : 5), go('tilt', this.cocks, 5);
     go('jaw', bark || (this.pants ? 0.55 + 0.2 * Math.sin(this.t * 21) : 0), bark || n.jaw > 0.6 ? 30 : 14);
     go('ears', calls || barks < 0.6 ? 0.55 : 0, 8);
@@ -249,7 +249,7 @@ export class Dog {
     G.stride += ((v > 0.12 ? Math.min(1, 0.45 + v * 0.3) : 0) - G.stride) * Math.min(1, dt * 9);
     G.down = Math.min(1, Math.max(0, G.down + (G.still > SITS ? dt : -dt * 1.6) / DOWN));
     const sits = G.down >= 1, P = sits ? SIT : STAND, f = sits ? sit : stand, wraps = Math.atan2(Math.sin(d.looks - d.h), Math.cos(d.looks - d.h));
-    const mood = this.out.update(dt, { glad: d.glad, barks: d.barks, look: Number.isFinite(wraps) ? [Math.max(-1, Math.min(1, wraps)), 0.2] : null });
+    const mood = this.out.update(dt, { glad: d.glad, barks: d.barks, twice: d.twice, look: Number.isFinite(wraps) ? [Math.max(-1, Math.min(1, wraps)), 0.2] : null });
     pose(P, { ...mood, turn: mood.turn * (v > 0.12 ? 0.35 : 1), phase: G.phase, stride: G.stride, down: sits ? 0 : G.down }, f.M);
     f.mesh.position.set(d.x, y, d.z), f.mesh.rotation.set(0, -d.h, 0), (f.mesh.visible = true);
     const c = Math.cos(d.h), s = Math.sin(d.h), dx = hand[0] - d.x, dz = hand[2] - d.z;
@@ -257,11 +257,11 @@ export class Dog {
   }
   /** On the back seat. how: as for the passenger (people.js), besides barks, and speaks: whoever brought it. */
   sits(there) { this.inside.mesh.visible = there; }
-  rides(dt, { accel = 0, lateral = 0, seat = 0, barks, speaks }) {
+  rides(dt, { accel = 0, lateral = 0, seat = 0, barks, twice, speaks }) {
     const f = this.inside, S = (this.sway ??= { a: 0, l: 0 }), to = (k, v, most) => (S[k] += (Math.max(-most, Math.min(most, v)) - S[k]) * Math.min(1, dt * 5));
     if (!f.mesh.visible) return;
     to('a', accel * 0.022, 0.13), to('l', lateral * 0.028, 0.17);
-    const mood = this.in.update(dt, { glad: 0.25, barks, calls: speaks, look: speaks ? [0.95, 0.15] : [-0.9, 0.1] }); // at her, or out of its window
+    const mood = this.in.update(dt, { glad: 0.25, barks, twice, calls: speaks, look: speaks ? [0.95, 0.15] : [-0.9, 0.1] }); // at her, or out of its window
     pose(SIT, { ...mood, lean: -S.l, pitch: S.a }, f.M);
     f.mesh.position.set(SEAT[0], SEAT[1] + (seat || 0) * 0.6, SEAT[2]);
     hangs(f.M, _a.set(SIT.collar[0][0], SIT.collar[0][1] - 0.07, 0.07).applyMatrix4(f.M[NECK]).toArray(), LAP.map((v, k) => (v - SEAT[k]) / SIZE), 0.02, 0.95);
