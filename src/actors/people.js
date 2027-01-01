@@ -205,8 +205,9 @@ export class People {
       write(this.rider, n++, { ...q, ...(inFront(q) ? { x: -0.23, z: 0.37 } : { x: -1.12, z: side * 0.36 + sway * 0.02 }), h: 0, stride: 0, wave: 0, umbrella: false }, 0.02 - SEAT * q.look.size);
     }
     flush(this.rider, n);
+    this.rode = p;
     if (p?.dog) this.fetches();
-    this.dog?.sits(!!(this.rode = p)?.dog);
+    this.dog?.sits(!!p?.dog);
   }
   /** Another picture of whoever sits there. how: as in update() of passenger.js. faces: what is different for each, if there are two (pair.js). */
   rides(dt, how, faces) {
@@ -516,6 +517,6 @@ export class People {
   }
   /** What draws a dog comes with the first of them: most shifts have none. ready: see main.js. */
   fetches() {
-    this.dogs ??= import('./dog.js').then(({ Dog }) => Dog.come({ scene: this.scene, mats: this.mats, cabin: this.cabin, ready: this.ready, make: gently })).then((dog) => (this.dog = dog)).catch((e) => console.warn('[dog]', e.message));
+    this.dogs ??= import('./dog.js').then(({ Dog }) => Dog.come({ scene: this.scene, mats: this.mats, cabin: this.cabin, ready: this.ready, make: gently })).then((dog) => (this.dog = dog).sits(!!this.rode?.dog)).catch((e) => console.warn('[dog]', e.message));
   }
 }
