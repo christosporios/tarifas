@@ -612,6 +612,78 @@ function hoopFill(F, u, r, y, col) {
   for (const s of [-1, 1]) for (const [a, b, h] of [[1, 0.8, 0.3], [0.8, 0.5, 0.58]]) F.box(Math.min(u + s * a * r, u + s * b * r), Math.max(u + s * a * r, u + s * b * r), -0.55, 0, y + h, y + 0.85, col);
 }
 
+/** Αριστοτέλειον, Εθνικής Αμύνης 2, and Πλατεία Θεάτρου before it: the court between the house of the Εταιρεία Μακεδονικών Σπουδών and the theatre whose north side this is. The theatre itself is on the map as Κρατικό Θέατρο
+ *  (thessaloniki-corners.mjs); this lies on its two walls round the court. The bays, 4.7 m each, are measured on a photograph along the wall, whose length the map knows. */
+function aristoteleion(S) {
+  const inside = [762, 655], F = S.face([745.7, 641.6], [780.4, 642.9], inside), K = S.face([780.4, 642.9], [781.7, 631.6], [790, 638]), W = S.face([761.2, 616.8], [781.7, 631.6], [778.4, 613.6]);
+  const marble = 0xe4dfd3, vein = 0xa9adad, pale = 0xf0ebdf, plaster = 0xe8d9b8, dark = 0x262b30, brown = 0x4a2a24, top = 20.35, base = 7.3, pier = 4.9, hall = 19.5, wing = 24.9, axes = [7.1, 11.8, 16.5], stone = { pat: [SLABS, 1.5, 0.75] };
+  S.flood = 0.35;
+  S.settle([F.at(3, 1), F.at(10, 1), F.at(17, 1)], 0.5);
+  // marble round the corner as far as the bowed front, the pier with the posters, and the blank wall on the other side of the doors
+  const N = S.face([741.7, 643.9], [745.3, 643.9], inside), R = S.face([745.3, 643.9], [745.7, 641.6], inside);
+  N.box(0.4, N.L, -0.1, 0.3, 0, top, marble), R.box(0, R.L, -0.1, 0.3, 0, top, marble);
+  F.box(-0.3, pier, -0.1, 0.9, 0, top, marble), F.box(hall, wing, -0.1, 0.9, 0, top, marble);
+  for (const [a, b] of [[-0.34, pier + 0.02], [hall - 0.02, wing + 0.02]]) F.box(a, b, 0, 0.98, 0, 1.5, vein, stone);
+  F.box(0.05, 0.5, 0.88, 0.96, 8.2, 18.4, pale, { pat: [ARCHES, 0.45, 0.9], from: 8.2, lit: 0 });
+  // between them three bays of tall windows behind piers of grey marble, with a low window and a small balcony in each
+  F.box(pier, hall, -0.1, 0.25, 0, top, vein, stone), F.box(pier, hall, 0, 0.88, 18.6, top, marble);
+  for (const u of [9.45, 14.15]) F.box(u - 0.55, u + 0.55, 0.2, 0.85, 7.6, 18.7, marble);
+  for (const u of axes) {
+    light(F, u, 1.9, 8, 9.9, { v: 0.25, frame: pale, flat: true, rim: 0.16, bars: [0.95, 0.65] });
+    light(F, u, 1.9, 10.7, 17.9, { v: 0.25, frame: pale, flat: true, rim: 0.16, bars: [0.95, 0.9] });
+    for (const s of [-1.3, 1.3]) F.box(u + s - 0.14, u + s + 0.14, 0.2, 0.62, 7.8, 18.7, pale);
+    F.box(u - 1.35, u + 1.35, 0.2, 1.35, 10.1, 10.35, pale), F.S.prism(F.quad(u - 1.3, u + 1.3, 0.25, 1.3), 10.35, 11.4, pale, { pat: [ARCHES, 0.38, 1], from: 10.35, lit: 0, holes: [F.quad(u - 1.15, u + 1.15, 0.27, 1.15)] });
+  }
+  // the name on its pale board, lamps over the posters, and the glass doors below
+  F.box(pier, hall, 0.2, 1.3, 5.35, 7.8, pale, { flood: 0.6 }), F.sign('ΑΡΙΣΤΟΤΕΛΕΙΟΝ', (pier + hall) / 2, 1.3, 6.55, 1.25, brown, { glow: 0.35 });
+  F.box(pier, hall, 0.2, 1.3, 3.35, 5.35, 0x2a2224);
+  // no names or faces of a company that plays: only what is on, by Chekhov
+  for (const [a, b, col] of [[5.1, 9.6, 0x3a3336], [9.8, 14.7, 0x5a2527], [14.9, 19.3, 0x3a3336]]) F.box(a, b, 1.28, 1.36, 3.5, 5.2, col, { flood: 0.9 }), F.sign('Ο ΓΛΑΡΟΣ', (a + b) / 2, 1.36, 4.55, 0.6, 0xf4efe6, { glow: 0.7 }), F.sign('ΑΝΤΟΝ ΤΣΕΧΟΦ', (a + b) / 2, 1.36, 3.9, 0.26, 0xe0533c, { glow: 0.7 });
+  for (const u of [6.2, 8.6, 11, 13.4, 15.8, 18.2]) F.box(u - 0.04, u + 0.04, 1.3, 1.95, 5.5, 5.56, 0x55585a), F.box(u - 0.16, u + 0.16, 1.85, 2.1, 5.42, 5.6, 0x3a3d40);
+  for (const u of axes) F.box(u - 1.75, u + 1.75, 0.2, 0.34, 0.2, 3.3, dark, { pat: [GLASS, 0.88, 2.4], from: 0.2, lit: 1 });
+  for (const u of [pier + 0.3, 9.45, 14.15, hall - 0.3]) F.box(u - 0.35, u + 0.35, 0.2, 1.15, 0, 3.4, vein);
+  F.box(9, 9.9, 1.15, 1.2, 0.9, 2.5, 0x9c2f26, { flood: 0.4 });
+  // on the pier the great poster, with a gull, and above it the one of the season
+  F.box(0.75, 4.55, 0.88, 1.02, 2.8, 7.6, 0x3d443e, { flood: 0.9 }), F.box(0.75, 1.75, 1.0, 1.05, 7, 7.45, 0xb8322a, { flood: 0.9 });
+  F.sign('ΑΡΙΣΤΟΤΕΛΕΙΟΝ', 3.25, 1.05, 7.2, 0.24, 0xf4efe6, { glow: 0.5 }), F.sign('ΑΝΤΟΝ ΤΣΕΧΟΦ', 2.65, 1.02, 4.75, 0.32, 0xe0533c, { glow: 0.7 }), F.sign('Ο ΓΛΑΡΟΣ', 2.65, 1.02, 4, 0.64, 0xf4efe6, { glow: 0.7 });
+  for (const s of [-1, 1]) limb(F, [[2.65, 5.75, 1.04, 0.07], [2.65 + s * 0.6, 6.25, 1.04, 0.1], [2.65 + s * 1.4, 5.95, 1.04, 0.015]], 0xf4efe6, { sides: 4 });
+  F.box(0.75, 4.55, 0.88, 1.02, 8.7, 14.4, 0x2f2a55, { flood: 0.9 });
+  for (const [y, col] of [[13, 0xb5473a], [11.2, 0xb5473a], [9.6, 0xb5473a]]) disc(F, 2.65, y, 2.9, 1.4, 1.0, 1.07, col, { flood: 0.9 });
+  F.sign('ΘΕΑΤΡΟ', 2.65, 1.07, 13, 0.42, 0xf4efe6, { glow: 0.5 }), F.sign('ΜΟΥΣΙΚΗ', 2.65, 1.07, 11.2, 0.42, 0xf4efe6, { glow: 0.5 }), F.sign('ΧΟΡΟΣ', 2.65, 1.07, 9.6, 0.42, 0xf4efe6, { glow: 0.5 });
+  // the wing at the back of the court: grey marble below, plaster above, tall windows over two storeys
+  for (const [E, a, b, us] of [[F, wing, F.L, [27.7, 32.2]], [K, 0, K.L, [3.6, 7.8]]]) {
+    E.box(a, b, -0.1, 0.25, 0, base, vein, stone), E.box(a, b, -0.1, 0.25, base, top, plaster), E.box(a, b, 0, 0.36, base - 0.12, base + 0.12, pale);
+    for (const u of us) {
+      const o = { v: 0.25, frame: pale, flat: true, rim: 0.12 };
+      light(E, u, 1.7, 7.7, 9.6, { ...o, bars: [0.85, 0.63] }), light(E, u, 1.7, 11, 16, { ...o, bars: [0.85, 0.63] }), light(E, u, 1, 17.6, 18.5, { ...o, bars: [0.5, 0.9] });
+      E.box(u - 0.95, u + 0.95, 0.2, 0.42, 9.95, 10.8, pale, { pat: [ARCHES, 0.38, 0.85], from: 9.95, lit: 0 }), light(E, u, 1.1, 2.2, 3.4, { ...o, bars: [0.55, 1.2] });
+    }
+  }
+  // the low terrace before the doors, paved, with an edge of brick
+  const floor = F.quad(4.6, 20, 0.2, 6.2);
+  S.prism(floor, 0, 0.3, 0xa5523c, { pat: [ROUGH, 0.24, 0.08], roof: 0xb9b4a8 }), S.prism(grow(floor, -0.35), 0.25, 0.32, 0xb9b4a8), F.box(6, 12, 6.2, 6.6, 0, 0.16, pale);
+  S.block(F.quad(-0.3, 25, 0, 1.3)), S.block(F.quad(4.6, 20, 0, 6.6));
+  S.block([[741.7, 643.9], [745.3, 643.9], [745.7, 641.6], [780.4, 642.9], [781.7, 631.6]], false);
+  // three tents of the café along the other house, behind a row of laurels in pots
+  S.settle([W.at(3, 3), W.at(9, 3), W.at(15, 3)], 0.5);
+  const cloth = 0xb9b6a9, clay = 0xa8674c, leaf = 0x46592f, far = 6.1;
+  for (const u of [0.4, 6.4, 12.4]) {
+    const q = W.quad(u, u + 5.6, 0.5, far);
+    S.prism(q, 2.75, 4.15, cloth, { shape: 2, rh: 1.38 }), S.prism(grow(q, 0.04), 2.35, 2.8, cloth, { holes: [grow(q, -0.03)] });
+    for (const [a, v] of [[u + 0.1, 0.6], [u + 5.5, 0.6], [u + 0.1, far - 0.1], [u + 5.5, far - 0.1]]) W.box(a - 0.05, a + 0.05, v - 0.05, v + 0.05, 0, 2.8, 0x8f9294);
+  }
+  for (let k = 0; k < 12; k++) {
+    const u = 0.6 + k * 1.55, [x, z] = W.at(u, far + 0.55), h = 1.55 + ((k * 7) % 5) * 0.12;
+    S.prism(circle(x, z, 0.3, 6), 0, 0.72, k % 5 === 3 ? 0xe6e1d6 : clay), S.skin([[0.6, 0.12], [0.85, 0.42], [1.15, 0.55], [h, 0.47], [h + 0.3, 0.3], [h + 0.48, 0.05]].map(([y, w], j) => Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * PI + j * 0.4, w1 = w * (0.86 + (((i * 5 + j * 3 + k) % 4) * 0.09)); return [x + cos(a) * w1, y, z + sin(a) * w1]; })), k % 3 ? leaf : 0x55683a, { smooth: true });
+  }
+  S.block(W.quad(0.1, 18.2, far + 0.1, far + 1.1)), S.block(W.quad(0.1, 18.2, 0.4, far + 0.1));
+  // a bust on a white post. Whose it is cannot be read on the photographs
+  const p = [752.6, 628.4], B = line(S, p, 126, 1), bronze = 0x5b5140;
+  S.settle([p], 0.5);
+  B.box(0.5, 1.5, -0.5, 0.5, 0, 0.18, pale), B.box(0.7, 1.3, -0.3, 0.3, 0.1, 1.95, 0xf2f1ec), B.box(0.74, 1.26, -0.16, 0.16, 1.95, 2.3, bronze), S.prism(circle(...p, 0.09, 6), 2.25, 2.42, bronze), S.prism(circle(...p, 0.16, 8), 2.36, 2.72, bronze, { shape: 5, rh: 0.14 });
+  S.block(B.quad(0.5, 1.5, -0.5, 0.5));
+}
+
 /** As in ../more.mjs: name, a place near it, the outlines it replaces (the first is the main one), recipe, from how far a road has it in sight. The numbers of the houses are those that the pieces keep. */
 export const MORE = [
   ['Υπαπαντή', [949, 94], ['w1136', 'w19542'], ypapanti, 500],
@@ -635,6 +707,7 @@ export const MORE = [
   ['Καμάρα Ακροπόλεως', [1257, -1088], [], castleArch, 600],
   ['Βενζινάδικο Μοναστηρίου', [-1320, -1490], ['w26321'], filling, 500],
   ['Μονή Λαζαριστών', [-790, -2850], ['w21918', 'w20296'], lazarists, 700],
+  ['Αριστοτέλειον', [762, 634], [], aristoteleion, 500],
 ];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
