@@ -3,7 +3,7 @@ import { before, test } from 'node:test';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
-const { db } = await import('./db'), { passes } = await import('../db/schema'), { allow, drop, everyCode, give, holders, make, read, shown } = await import('./codes');
+const { db } = await import('./db'), { passes, usage } = await import('../db/schema'), { allow, codeSums, codesOn, drop, everyCode, give, holders, make, read, shown } = await import('./codes');
 const { brought, claim, grant, sales } = await import('./pay'), { held } = await import('./hours'), { GIVEN, closed, limited } = await import('./guard');
 
 before(async () => {
@@ -111,4 +111,19 @@ test('the last of one kind are the last of that kind, however many of the others
   assert.ok(!(await everyCode(paid)).some((c) => c.id === 'z-paid-1'), 'among so many of every kind the oldest payment is not');
   assert.deepEqual(mine.map((c) => c.id).slice(-2), ['z-paid-2', 'z-paid-1']);
   assert.ok(mine.length === paid && mine.every((c) => c.kind === 'paid'));
+});
+test('the pages have every code once, also those long over, and the sums are those of all pages', async () => {
+  const d = await db(), day = '2026-12-30', at = new Date(Date.now() - 200 * 24 * HOUR), each = Promise.resolve(0.01);
+  await d.insert(passes).values(Array.from({ length: 7 }, (_, i) => ({ id: `y-paid-${i}`, kind: 'paid', hours: 24, cents: 290, createdAt: at, until: at, ...(i === 1 && { refundedAt: at }), ...(i === 2 && { refundedAt: at, back: 200 }), ...(i === 3 && { back: 50 }) }))); // all in the same moment
+  await d.insert(usage).values([{ day, key: 'paid:y-paid-0:turn', n: 40 }, { day: '2026-12-29', key: 'paid:y-paid-0:turn', n: 2 }, { day, key: 'friend:z-gift-70:turn', n: 9 }]);
+  const all = await everyCode(1e6), ids = all.map((c) => c.id), sums = await codeSums(each), pages = async (only?: 'paid') => { const list = []; for (let p = 0; ; p++) { const some = await codesOn(p, 3, only, each); if (!some.length) return list; assert.ok(some.length <= 3); list.push(...some); } };
+  const mine = await pages();
+  assert.deepEqual(mine.map((c) => c.id), ids);
+  assert.deepEqual((await pages('paid')).map((c) => c.id), all.filter((c) => c.kind === 'paid').map((c) => c.id));
+  assert.deepEqual([...sums.keys()].sort(), [...new Set(mine.map((c) => c.kind))].sort());
+  for (const [kind, s] of sums) {
+    const those = mine.filter((c) => c.kind === kind);
+    assert.deepEqual([s.n, s.said], [those.length, those.reduce((n, c) => n + c.said, 0)]);
+    assert.ok(Math.abs(s.profit - those.reduce((n, c) => n + c.profit, 0)) < 1e-6, kind);
+  }
 });

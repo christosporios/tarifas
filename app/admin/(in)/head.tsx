@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Sub } from './nav';
-import { SPANS, span } from './say';
+import { CLOCK, SPANS, at, span } from './say';
 
-/** The top of a page: the name of its part, what goes with it, at the right what changes the page, and under it the pages of the part. */
-export function Head({ title, when, more, children }: { title: ReactNode; when?: ReactNode; more?: Record<string, ReactNode>; children?: ReactNode }) {
+/** The top of a page: the name of its part, what goes with it, at the right what changes the page, and under it the pages of the part. from: when its numbers were counted (asOf in lib/counts.ts), which may be some minutes ago. */
+export function Head({ title, when, from, more, children }: { title: ReactNode; when?: ReactNode; from?: number; more?: Record<string, ReactNode>; children?: ReactNode }) {
   return (
     <>
-      <div className="head">{typeof title === 'string' ? <h1>{title}</h1> : title}{when}{children && <div className="right">{children}</div>}</div>
+      <div className="head">{typeof title === 'string' ? <h1>{title}</h1> : title}{when}{from !== undefined && <span className="when">Αριθμοί από τις {at(from, CLOCK)}</span>}{children && <div className="right">{children}</div>}</div>
       <Sub more={more} />
     </>
   );

@@ -14,6 +14,7 @@ import { Flow } from '../src/game/flow.js';
 import { half, HALF, up } from '../src/world/halfup.js';
 import { SHEETS } from '../src/game/sheets.js';
 import { kept, least, lines, open, repaint, Town, tracks, whole, write } from './halfup.mjs';
+import { lanes as beside, packed, room as spare } from './shoulder.mjs';
 import { inPublic } from './whole.mjs';
 
 const Q = 50, LONG = 2.35; // stored units per metre, and half of a car's length
@@ -108,15 +109,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const still = kept(nav);
   for (const { stem, L, R, boards = [], before } of CITY.id === 'thessaloniki' ? found(nav) : forks(nav)) for (const e of [stem, L, R, ...boards.map((m) => before(m).e)]) still.add(e);
   for (const e of nav.edges) if (e.cls <= 4) for (let s = 0; s <= e.len; s += 6) { const [x, z] = nav.at(e, s), R = e.hw + 3; if (rails.query(x - R, z - R, x + R, z + R).size) { still.add(e); break; } }
-  lay(nav, new Map());
+  // beside an emergency lane they keep to the left of its line
+  const own = new Map(nav.edges.flatMap((e) => { const r = spare(e, nav.names[e.name]?.[0]); return r ? [[e, beside(e, r)]] : []; }));
+  for (const e of own.keys()) still.add(e);
+  lay(nav, own);
   const before = new Flow(nav, 0), was = new Map();
   const close = (flow, e) => { let d = 99; for (const dir of [1, -1]) for (let k = 0; k < flow.lanes(e, dir).n; k++) { const L = flow.lane(e, dir, k), p = [0, 0, 0, 0]; for (let s = 0; s <= L.len; s++) L.at(s, p), (d = Math.min(d, near(p[0], p[1]))); } return d; };
   const room = (flow, e) => [least(nav, flow, town, e), half(e.kerbside) || half(e.kerbleft) ? close(flow, e) : 99];
   let places = new Map();
   for (let n = 0; n < 20; n++) {
-    lay(nav, new Map());
+    lay(nav, own);
     const last = places, other = (e) => String(places.get(e)) !== String(last.get(e));
-    places = straighten(nav, still);
+    places = new Map([...straighten(nav, still), ...own]);
     // those that have moved, and those beside one that has
     const next = new Set([...places.keys(), ...last.keys()].filter(other).flatMap((e) => [e.a, e.b].flatMap((k) => nav.nodes[k].all)).filter((e) => e.cls <= 5));
     for (const e of next) if (!was.has(e)) was.set(e, room(before, e));
@@ -137,7 +141,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     if (any) write(f, c), changed++;
   }
-  const set = (row, i) => { const laid = nav.edges[i].laid; row.length = Math.min(row.length, 14); if (laid) { row[13] ??= 0; row[14] = Math.round((laid[0] + 10) * 100) * 1000 + Math.round(laid[1] * 100); } };
+  const set = (row, i) => { const laid = nav.edges[i].laid; row.length = Math.min(row.length, 14); if (laid) (row[13] ??= 0), (row[14] = packed(laid)); };
   let n = 0;
   for (const name of SHEETS) {
     const file = inPublic(`${name}/graph.json`), g = JSON.parse(fs.readFileSync(file, 'utf8'));

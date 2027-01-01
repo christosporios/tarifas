@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { corners } from '../../../tools/corner-files.mjs';
-import { CHUNK, X0, Z0 } from '../../../tools/geo.mjs';
+import { CHUNK, pointInRing, X0, Z0 } from '../../../tools/geo.mjs';
 import { strip } from '../../../tools/aside.mjs';
 import { look, noted } from '../../../tools/measured.mjs';
 import { open, whole } from '../../../tools/halfup.mjs';
 import { inPublic } from '../../../tools/whole.mjs';
 import { onStreet } from '../../game/decks.js';
 import { build, forced, glows, pose, tend, walls, write } from '../portrait.js';
+import { stones } from '../kerbs.js';
 import { run } from './brought.js';
 
 /** A piece as the map has it. */
@@ -82,6 +83,49 @@ export async function inOrder({ CORNERS, portraitsOf }, MOVED, ask, { more = [],
     }
     assert.deepEqual(wrong, []);
     assert.ok(n >= least, `${n} things`);
+  });
+  test('no hedge of a corner stands on the asphalt, and one that the kerb moves stands in no house, before no door and not at the wall of another house', async () => {
+    let all = 0, there = 0;
+    for (const key of new Set(files.flatMap(([, pieces]) => pieces))) {
+      const { s } = mapOf(key), { asphaltP: P = [], asphaltI: I = [], bld: B = [] } = s, [i, j] = key.split('_').map(Number), kerbs = stones({ s }), its = await portraitsOf(key), houses = [];
+      if (!Object.values(its).some((p) => p.hedges)) continue;
+      const asphalt = (x, z) => { for (let k = 0; k < I.length; k += 3) if (pointInRing(x, z, [0, 1, 2].map((e) => [P[I[k + e] * 2] / 50, P[I[k + e] * 2 + 1] / 50]))) return true; return false; };
+      for (let p = 0; p < B.length; ) { const seed = B[p + 3], n = B[p + 5]; p += 6; for (let r = 0; r < n; r++) { const m = B[p++]; if (!r) houses.push([seed, Array.from({ length: m }, (_, k) => [B[p + k * 3] / 50, B[p + k * 3 + 1] / 50])]); p += m * 3; } }
+      for (const [seed, p] of Object.entries(its)) if (p.hedges) {
+        const b = { seed: +seed, rings: [], y: 0 }; pose(b, p, X0 + i * CHUNK, Z0 + j * CHUNK);
+        const { frames } = b.portrait, doors = (p.boards || []).filter(([, , , y, , , what]) => y < 0.5 && /gate|door|entr/.test(what)).map(([f, u0, u1]) => frames[f].at((u0 + u1) / 2, 0)), was = [];
+        const others = (x, z) => houses.some(([its, R]) => its !== +seed && R.some(([ax, az], e) => { const [bx, bz] = R[(e + 1) % R.length], u = bx - ax, v = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v || 1))); return Math.hypot(ax + t * u - x, az + t * v - z) < 1.5; }));
+        for (const [f, u0, u1, o] of p.hedges) for (let u = u0; u < u1; u += 0.55) was.push([frames[f].at(u, o), o]);
+        all += was.length;
+        let k = 0;
+        build({ quad: (a, c, _, _d, up, layer) => {
+          if (layer === 'plant' && up[1] === 1 && k++ % 3 === 0) {
+            const x = (a[0] + c[0]) / 2, z = (a[2] + c[2]) / 2, of = was.find(([q]) => Math.hypot(q[0] - x, q[2] - z) < 0.01), moved = !of;
+            there++, assert.ok(of?.[1] <= 0.6 || !asphalt(x, z), p.name); // at the foot of a wall no cab comes by
+            if (moved) assert.ok(!others(x, z) && !houses.some(([, ring]) => pointInRing(x, z, ring)) && !doors.some((q) => Math.hypot(q[0] - x, q[2] - z) < 1.2), `${p.name}: moved to ${x}, ${z}`);
+          }
+          return { bend() {} };
+        }, box() {} }, { plant: 'plant' }, b, asphalt, () => kerbs, others);
+      }
+    }
+    assert.ok(!all || there > all * 0.9, `${there} of ${all}`);
+  });
+  test('nor does the wall of a yard, a railing or a board: they end where the street begins', async () => {
+    const wrong = [];
+    for (const key of new Set(files.flatMap(([, pieces]) => pieces))) {
+      const { s } = mapOf(key), { asphaltP: P = [], asphaltI: I = [] } = s, [i, j] = key.split('_').map(Number), kerbs = stones({ s }), its = await portraitsOf(key);
+      const asphalt = (x, z) => { for (let k = 0; k < I.length; k += 3) if (pointInRing(x, z, [0, 1, 2].map((e) => [P[I[k + e] * 2] / 50, P[I[k + e] * 2 + 1] / 50]))) return true; return false; };
+      for (const [seed, p] of Object.entries(its)) if (p.rails || p.sweeps || p.boards) {
+        const b = { seed: +seed, rings: [], y: 0 }; pose(b, p, X0 + i * CHUNK, Z0 + j * CHUNK);
+        const R = b.rings[0], off = (x, z) => Math.min(...R.map(([ax, az], e) => { const [bx, bz] = R[(e + 1) % R.length], u = bx - ax, v = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v || 1))); return Math.hypot(ax + t * u - x, az + t * v - z); }));
+        const see = (x, z, y0, y1) => { if (y0 < 2 && y1 <= 2.6 && y1 > 0.3 && off(x, z) > 0.7 && asphalt(x, z)) wrong.push(`${p.name}: ${x.toFixed(1)}, ${z.toFixed(1)}`); };
+        // rails and sweeps alone: a hedge has a test of its own
+        const only = { ...b, portrait: { frames: b.portrait.frames, rails: p.rails, sweeps: p.sweeps } };
+        build({ quad: (a, c, d) => (see((a[0] + c[0]) / 2, (a[2] + c[2]) / 2, Math.min(a[1], d[1]), Math.max(a[1], d[1])), { bend() {} }), box() {} }, {}, only, asphalt, () => kerbs);
+        write(b, () => 0, (_, x, y, z, r, w, h) => see(x, z, y - h, y + h), asphalt);
+      }
+    }
+    assert.deepEqual(wrong, []);
   });
   test('a measured house goes along when the map moves its house (node tools/measured.mjs)', async () => {
     const { at, moved } = await look(noted());

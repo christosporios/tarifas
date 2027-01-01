@@ -26,6 +26,21 @@ export function sorts(list: Bought[], now: Prices) {
   return [...KINDS, null].map((k) => ({ kind: k, n: by.get(k)?.length || 0, paid: (by.get(k) || []).reduce((sum, b) => sum + b.cents - b.back, 0) / 100 })).filter((s) => s.n).sort((a, b) => +!a.kind - +!b.kind || b.paid - a.paid);
 }
 
+/** One hour, of all cities together. queue: how many waited, on average. players: everybody once who played in it. sold: the payments that did not go back. each: those for every hundred players, for more are sold anyway where more play. null: nobody noted it, or nobody played. */
+export type Hour = { at: number; queue: number | null; players: number; sold: number; each: number | null };
+export async function hourly(days: number): Promise<Hour[]> {
+  const from = sql`(date_trunc('hour', now()) - ${days * 24 - 1}::int * interval '1 hour')`;
+  const list = await rows<Omit<Hour, 'each'>>(sql`
+    with h as (select g as at from generate_series(${from}, date_trunc('hour', now()), interval '1 hour') g),
+    q as (select date_trunc('hour', at) as at, avg(n)::float8 as n from (select at, sum(waiting) as n from (select at, waiting from crowd where at >= ${from} union all select at, waiting from towns where at >= ${from}) c group by 1) m group by 1),
+    s as (
+      select g as at, count(distinct player_id)::int as n from sessions, lateral generate_series(date_trunc('hour', greatest(started_at, ${from}, seen_at - interval '24 hours')), seen_at, interval '1 hour') g
+      where seen_at >= ${from} group by 1),
+    p as (select date_trunc('hour', created_at) as at, count(*)::int as n from passes where kind = 'paid' and refunded_at is null and created_at >= ${from} group by 1)
+    select (extract(epoch from h.at) * 1000)::float8 as at, q.n as queue, coalesce(s.n, 0) as players, coalesce(p.n, 0) as sold from h left join q using (at) left join s using (at) left join p using (at) order by 1`);
+  return list.map((h) => ({ ...h, each: h.players ? (h.sold / h.players) * 100 : null }));
+}
+
 const GAP = 5 * 60e3; // a queue that is empty for less than this is still the same queue
 /** The stretches of time in which somebody waited in the queue of a city, the earliest first. */
 export async function queues(days: number): Promise<Span[]> {

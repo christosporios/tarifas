@@ -82,3 +82,18 @@ export function aloft(list, now, ahead = 0) {
   if (now < list[0].at - ahead || now > last.at + last.up + LIFE) return [];
   return list.filter((s) => now > s.at - ahead && now < s.at + s.up + LIFE);
 }
+
+// ---- snow on New Year's Day, in every city: from the moment the last spark is out, when people still look up, until shortly before the next midnight
+const ramp = (t, a, b) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+const MIN = 60, OVER = 24 * 60 * MIN, DARK = SHOW.at(-1)[1] + 2.5; // the last shells still burn a little longer than the show is said to last
+/** How it snows, or null on every other day. sky: how far the winter sky has drawn over the usual one. fall: how hard it snows, with a short break now and then, but none in the first ten minutes. lie: how much of it lies. All from 0 to 1. */
+export function snowAt(ms) {
+  const { m, d } = dayAt(ms), t = ((ms + ATHENS) % DAY) / 1000;
+  if (m !== 1 || d !== 1) return null;
+  const sky = ramp(t, DARK, DARK + 40) * (1 - ramp(t, OVER - 12 * MIN, OVER - 2 * MIN));
+  const wave = 0.5 + 0.36 * Math.sin((t - DARK) / 290 + 0.2) + 0.3 * Math.sin((t - DARK) / 97 + 0.3);
+  const fall = ramp(t, DARK + 4, DARK + 70) * (1 - ramp(t, OVER - 35 * MIN, OVER - 20 * MIN)) * Math.min(1, Math.max(0, wave));
+  return { sky, fall, lie: ramp(t, DARK + 20, 32 * MIN) * (1 - ramp(t, OVER - 40 * MIN, OVER - 6 * MIN)) };
+}
+/** Whether a page that opens now may see it: whatever it needs for that has to be made at the start. */
+export const snowy = (ms) => !!(snowAt(ms) || snowAt(ms + DAY));

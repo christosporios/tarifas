@@ -6,7 +6,7 @@ import { maps } from '@/lib/city';
 import { everyQuestion, newsroom } from '@/lib/panel';
 import type { heard } from '@/lib/spoken';
 import type { Asked } from '@/lib/stats';
-import { SIGNS } from '@/src/cities/signs.js';
+import { SIGNS, where } from '@/src/cities/signs.js';
 import { voices as whoSays } from '@/src/game/cast.js';
 import { MOMENTS } from '@/src/game/moments.js';
 import { drop, turn } from '../../actions';
@@ -23,7 +23,7 @@ type Prompt = typeof prompts.$inferSelect;
 const FROM = { game: '', ai: 'από AI', own: 'δική σας', news: '' };
 
 function Item({ p, at, s, voices }: { p: Prompt; at: At; s?: Asked; voices: Awaited<ReturnType<typeof heard>>[number] }) {
-  const facts = [FROM[p.source], at.many && p.city && `μόνο στην ${at.is}`, p.status === 'on' && voices.length < whoSays(p).length && 'δεν έχει ηχογραφηθεί ακόμα', p.moment !== 'any' && MOMENTS[p.moment as keyof typeof MOMENTS]?.el.toLocaleLowerCase('el'), p.old && 'μόνο από μεγάλους', s && `ειπώθηκε ${s.asked === 1 ? '1 φορά' : s.asked + ' φορές'}`, !!s?.answered && `απαντήθηκε στις ${s.answered}`, s?.score != null && `μέση ιστορία ×${s.score.toLocaleString('el', { maximumFractionDigits: 1 })}`].filter(Boolean);
+  const facts = [FROM[p.source], at.many && p.city && `μόνο ${where(at.id)}`, p.status === 'on' && voices.length < whoSays(p).length && 'δεν έχει ηχογραφηθεί ακόμα', p.moment !== 'any' && MOMENTS[p.moment as keyof typeof MOMENTS]?.el.toLocaleLowerCase('el'), p.old && 'μόνο από μεγάλους', s && `ειπώθηκε ${s.asked === 1 ? '1 φορά' : s.asked + ' φορές'}`, !!s?.answered && `απαντήθηκε στις ${s.answered}`, s?.score != null && `μέση ιστορία ×${s.score.toLocaleString('el', { maximumFractionDigits: 1 })}`].filter(Boolean);
   const draft = p.status === 'draft', on = p.status === 'on';
   return (
     <li className={'item' + (p.status === 'off' ? ' off' : '')}>

@@ -3,7 +3,8 @@ import { PLACE } from './cities/index.mjs';
 import * as G from './geo.mjs';
 
 /** Kinds of sign. SPEED and BOARD say more: a number, or lines of [arrow, Greek, Latin]. */
-export const STOP = 1, YIELD = 2, NO_ENTRY = 3, ONE_WAY = 4, NO_PARKING = 5, NO_STOPPING = 6, SPEED = 7, CROSSING = 8, KEEP_RIGHT = 9, BOARD = 10;
+export const STOP = 1, YIELD = 2, NO_ENTRY = 3, ONE_WAY = 4, NO_PARKING = 5, NO_STOPPING = 6, SPEED = 7, CROSSING = 8, KEEP_RIGHT = 9, BOARD = 10; // 11 is END in src/world/avenues.js
+export const NO_LEFT = 12, NO_RIGHT = 13, NO_BACK = 14; // these are not in the pieces of the map: tools/turn-signs.mjs
 
 // What the boards point to, and the avenues that have boards: `signs` in cities/athens.mjs says how
 const { places: PLACES, avenues: AVENUES } = PLACE.signs;

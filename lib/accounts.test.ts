@@ -184,7 +184,7 @@ test('an address is one address', () => {
   for (const bad of ['', 'a', 'a@b', '@b.gr', 'a@b.gr,c@d.gr', 'a@b.gr c@d.gr', 'A <a@b.gr>', 'a@b.gr\nbcc: c@d.gr', 'a@@b.gr', 'a@b..gr', `${'a'.repeat(65)}@b.gr`, `a@${'b.'.repeat(130)}gr`]) assert.equal(address(bad), null, bad);
 });
 test('the id of a payment, which opens its pass, is in nothing that a reader gets', () => {
-  const pages = globSync('app/admin/(in)/**/page.tsx').filter((p) => /everyCode\(/.test(readFileSync(p, 'utf8')));
+  const pages = globSync('app/admin/(in)/**/page.tsx').filter((p) => /(everyCode|codesOn)\(/.test(readFileSync(p, 'utf8')));
   assert.ok(pages.length >= 2);
   for (const p of pages) for (const [line] of readFileSync(p, 'utf8').matchAll(/^.*\bc\.id\b.*$/gm)) assert.match(line, /edits \? c\.id : i\b|name="id" value=\{c\.id\}/, `${p}: a key goes to the browser as well`); // the second stands behind edits &&
 });

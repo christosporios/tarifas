@@ -1,17 +1,18 @@
 // A game controller: driving with sticks and triggers, and a button for most of what the keys do.
 // A button presses its key for the driver: whatever is open then treats the two alike, and no part of the game has to know that there are controllers.
 // While a page with buttons is open (the menu, a card, the black screen) stick and cross choose one, the lower button presses it and the right one goes back.
+import { keyFor } from './keys.js';
 import { gentle } from './thumb.js';
 import { awake } from './touch.js';
 import { PEDALS, STICK, Watch, Wheels, marked, steers, usual, wheeled } from './wheels.js';
 
 const IDS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'view', 'menu', 'l3', 'r3', 'up', 'down', 'left', 'right']; // in the order of the standard: a is the lower one of the four, whatever is printed on it
-const KEYS = { a: 'Digit1', b: 'Escape', x: 'KeyH', y: 'KeyC', lb: 'Space', rb: 'ShiftLeft', view: 'KeyM', menu: 'Slash', up: 'KeyT', left: 'KeyZ', right: 'KeyX' };
-const HELD = { down: 'KeyY', left: 'KeyX', right: 'KeyZ', l3: 'KeyF', r3: 'KeyG' }, LONG = 500; // what is pressed as well once a button has been down for so many milliseconds. A cross does not go left and right at once, so for the hazard lights one side is held
-const TAPPED = { down: 'KeyR', l3: 'KeyN', r3: 'Digit5' }; // what is pressed when one comes up again before that
+const KEYS = { a: 'Digit1', b: 'Escape', x: 'KeyH', y: 'KeyC', lb: 'Space', rb: 'ShiftLeft', menu: 'Slash', left: 'KeyZ', right: 'KeyX' };
+const HELD = { down: 'KeyY', left: 'KeyX', right: 'KeyZ', l3: 'KeyF', r3: 'KeyG', view: 'KeyV', up: 'KeyJ' }, LONG = 500; // what is pressed as well once a button has been down for so many milliseconds. A cross does not go left and right at once, so for the hazard lights one side is held
+const TAPPED = { down: 'KeyR', l3: 'KeyN', r3: 'Digit5', view: 'KeyM', up: 'KeyT' }; // what is pressed when one comes up again before that
 const XBOX = { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', view: 'View', menu: 'Menu', ls: 'Ⓛ', rs: 'Ⓡ', l3: 'LS', r3: 'RS', up: '↑', down: '↓', left: '←', right: '→' };
 const SONY = { ...XBOX, a: '✕', b: '○', x: '□', y: '△', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', l3: 'L3', r3: 'R3', view: 'Share', menu: 'Options' };
-const PRESSED = { a: '1', b: '2', x: 'H', y: 'C', lb: 'Space', rb: 'Shift', view: 'M', menu: 'Esc', l3: 'N', r3: '5' }; // the keys for what a button no longer does
+const PRESSED = { a: '1', b: '2', x: 'H', y: 'C', lb: 'Space', rb: 'Shift', view: 'M', menu: 'Esc', l3: 'N', r3: '5', up: 'T', down: 'R', left: 'Z', right: 'X' }; // the keys for what a button no longer does
 const NINTENDO = { ...XBOX, a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR', l3: 'Ⓛ', r3: 'Ⓡ', view: '−', menu: '+' };
 /** What is printed on its buttons. id: how the browser calls it. Those that we do not know mostly have the letters of the Xbox. */
 export const printed = (id) => (/dualsense|0ce6/i.test(id) ? { ...SONY, view: 'Create' } : /054c|dualshock|playstation|^wireless controller/i.test(id) ? SONY : /057e|nintendo|switch|joy-?con|^pro controller/i.test(id) ? NINTENDO : XBOX);
@@ -24,7 +25,8 @@ const ROUND = { 12: 0, 13: 4, 14: 6, 15: 2 }; // the cross, by its numbers in th
 const pressed = (p, i) => (p.mapping === 'standard' || !(i in ROUND) ? !!p.buttons[i]?.pressed : Math.abs((p.axes[9] + 1) * 3.5 - ROUND[i]) < 0.2);
 const trigger = (b) => ((b?.value || 0) < SLACK ? 0 : b.value);
 const HORN = 2; // the button that sounds it, for whoever has not chosen another
-const SPARE = { lb: 'a', rb: 'b' }; // where talking and the handbrake go when their buttons change gears: to the two that only answer questions
+const SPARE = { lb: 'a', rb: 'b' }; // where talking and the handbrake go when their buttons change gears: to the two that only answer questions. On a controller whatever else has to make room goes there too, as long as one of them is free
+const TRIGGERS = { 6: 'brake', 7: 'gas' }; // of the standard: what they are until somebody has given that to another button
 const MUTE = 1500; // milliseconds at the most until a button that has just been shown to us does something again
 const SLIPPED = 0.3; // of the wheel
 const WAIT = 420, AGAIN = 150; // milliseconds: a direction that is held goes on to the next button
@@ -68,6 +70,7 @@ export class Pad {
   map = null; // the paper map, once there is one
   also = {};
   busy = [];
+  geared = []; // and which of these change gears
   held = {}; // for each button that is down, since when, and the keys that went down with it
   was = new Map(); // for each controller, which of its buttons were down
   /** used(): somebody is there. first(what): once, what kind of controller it is. */
@@ -83,7 +86,7 @@ export class Pad {
   now() {}
   /** The stick has been moved, to a gear or out of one. */
   put() {}
-  /** Whether one of the two that answer has to do that now, or close something. */
+  /** Whether one of the two that answer has to do that now, or close something. geared: it changes gears otherwise, and only what cannot wait goes before that. */
   asked() {}
   run(now = performance.now()) {
     const some = this.update(now);
@@ -102,7 +105,7 @@ export class Pad {
       const { up, down: low, ...has } = this.wheels.of(p, main), gears = [up, low, ...[...STICK, ...PEDALS, 'horn'].map((k) => has[k])].map((b) => b?.button);
       // a stick or pedals of their own, beside the wheel, do not take the wheel's place. And whoever has a wheel may begin with the gas, or with the clutch
       if (!main && (fresh.some((d, i) => d && (this.index === undefined || !gears.includes(i))) || (this.index === undefined && ['gas', 'clutch'].some((k) => this.wheels.of(p, true)[k] && this.wheels.down(p, this.wheels.of(p, true)[k]) > PUSHED)))) this.take(p);
-      if (this.hand && !page()) for (const [b, code] of [[up, 'Period'], [low, 'Comma']]) if (b && was && fresh[b.button]) this.used(), this.send('keydown', code), this.send('keyup', code);
+      if (this.hand && !page()) for (const [b, code] of [[up, 'Period'], [low, 'Comma']]) if (b && was && fresh[b.button] && !this.answers(p, b.button)) this.used(), this.send('keydown', code), this.send('keyup', code);
       this.was.set(p.index, down);
     }
     const p = all.find((p) => p.index === this.index);
@@ -119,21 +122,33 @@ export class Pad {
   /** What is on its buttons may be something else now: another controller, or the gears have come or gone. */
   turned(p = [...(navigator.getGamepads?.() || [])].find((p) => p?.index === this.index)) {
     this.also = {}; // what the two that answer do while nobody asks anything
-    this.busy = []; // its buttons that change gears, or are pedals
+    this.busy = this.geared = []; // its buttons that change gears, or are pedals
     if (!p) return;
     this.wheel = steers(p);
     const has = this.wheels.of(p, true), names = { ...printed(p.id) }, std = p.mapping === 'standard', name = (i) => (std && IDS[i] ? printed(p.id)[IDS[i]] : marked(p, i)), named = (k) => (!has[k] ? '' : !std && has[k].button === usual(p)[k].button ? { up: 'δεξί', down: 'αριστερό' }[k] : name(has[k].button)); // of the two paddles
     if (this.wheel && !std) IDS.forEach((id, i) => (names[id] = i in ROUND ? names[id] : PEDALS.includes({ rt: 'gas', lt: 'brake' }[id]) ? 'πεντάλ' : marked(p, i)));
     const horn = this.horn();
-    this.busy = [...PEDALS, ...(this.hand ? ['up', 'down', ...STICK] : [])].map((k) => has[k]?.button).concat(horn ? [HORN, has.horn?.button] : []).filter((i) => i !== undefined && !(i in ROUND && !std));
-    for (const id of this.busy.map((i) => IDS[i]).filter((id) => id in PRESSED)) {
-      const to = SPARE[id];
-      if (to && !this.busy.includes(IDS.indexOf(to))) (this.also[to] = id), (names[id] = names[to]);
-      else names[id] = PRESSED[id];
+    this.geared = this.hand ? ['up', 'down', ...STICK].map((k) => has[k]?.button).filter((i) => i !== undefined) : [];
+    this.busy = [...PEDALS.map((k) => has[k]?.button), ...this.geared].concat(horn ? [HORN, has.horn?.button] : []).filter((i) => i !== undefined && !(i in ROUND && !std));
+    const free = (to) => to && !this.busy.includes(IDS.indexOf(to)) && !this.also[to], room = this.busy.map((i) => IDS[i]).filter((id) => id in PRESSED).sort((a, b) => (b in SPARE) - (a in SPARE)); // those two first, each to its own
+    for (const id of room) {
+      if (std && (id === 'a' || id === 'b') && this.geared.includes(IDS.indexOf(id))) continue; // they go on answering, see `answers`
+      const to = free(SPARE[id]) ? SPARE[id] : std && !(id === 'x' && horn) && ['a', 'b'].find(free);
+      if (to) (this.also[to] = id), (names[id] = names[to]);
+      else names[id] = keyFor(PRESSED[id]);
     }
     if (horn) names.x = horn.p === p ? name(horn.button) : marked(horn.p, horn.button);
     this.names = names;
     for (const [id, name] of Object.entries({ ...names, gu: named('up'), gd: named('down') })) document.body.style.setProperty('--pad-' + id, JSON.stringify(name));
+  }
+  /** Whether a button of a controller that changes gears is one of the two that answer, and has to do that at this moment. */
+  answers(p, i) {
+    return p.mapping === 'standard' && this.geared.includes(i) && (IDS[i] === 'a' || IDS[i] === 'b') && !!this.asked(IDS[i], true);
+  }
+  /** What the buttons of a controller that change gears would do otherwise, for the page: for each { was: its name, now: the button or the key that does it instead }. */
+  get moved() {
+    const p = [...(navigator.getGamepads?.() || [])].find((p) => p?.index === this.index);
+    return p?.mapping === 'standard' ? this.geared.map((i) => IDS[i]).filter((id) => id in PRESSED && id !== 'a' && id !== 'b').map((id) => ({ was: printed(p.id)[id], now: this.names[id] })) : [];
   }
   /** The button that they have chosen for the horn, and on what it is: { p, button }. Nothing if it is where it always is. */
   horn(all = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected)) {
@@ -142,16 +157,18 @@ export class Pad {
       if (b) return { p, button: b.button };
     }
   }
-  /** They show us which pedal or button is which. what: 'gas', 'brake', 'clutch', 'up', 'down', 'horn', or a place of the stick. done(is): what it was. null: they do not want to any more. */
-  learn(what, done) {
+  /** They show us which pedal or button is which. what: 'gas', 'brake', 'clutch', 'up', 'down', 'horn', or a place of the stick. done(is): what it was. taken(pedal): they have pressed a trigger that is the gas or the brake, and we go on waiting. null: they do not want to any more. */
+  learn(what, done, taken) {
     this.rest();
-    this.watch = what && { what, done, is: new Watch(what) };
+    this.watch = what && { what, done, taken, is: new Watch(what) };
   }
   learns(all, now) {
     for (const p of all) this.was.set(p.index, p.buttons.map((b) => b.pressed));
     if (!this.watch) return void ((now > this.mute || !all.some((p) => p.buttons.some((b) => b.pressed))) && (this.mute = 0));
-    const { what, done, is } = this.watch, got = is.look(all, now);
+    const { what, done, taken, is } = this.watch, got = is.look(all, now);
     if (!got) return;
+    const pedal = got.p.mapping === 'standard' && !PEDALS.includes(what) && TRIGGERS[got.is.button];
+    if (pedal && !this.wheels.of(got.p, true)[pedal]) return (this.watch.is = new Watch(what)), void taken?.(pedal); // it would do both at once
     this.used();
     if (this.index === undefined) this.take(got.p);
     this.wheels.set(what, got.p, got.is, all, this.index);
@@ -160,9 +177,9 @@ export class Pad {
     this.turned();
     done({ id: got.p.id.slice(0, 80), ...got.is });
   }
-  /** Nobody has shown us anything. */
-  forget() {
-    this.wheels.reset();
+  /** Nobody has shown us anything. gears: only those are as in the beginning, and the rest stays. */
+  forget(gears) {
+    gears ? this.wheels.usual([...(navigator.getGamepads?.() || [])].filter((p) => p?.connected)) : this.wheels.reset();
     this.turned();
   }
   /** How far a pedal is down, whatever it hangs on. i: which button of the standard it is otherwise. */
@@ -216,7 +233,7 @@ export class Pad {
     if (at !== this.at) (this.at = at), (this.way = this.towards(p)), (this.turn = Infinity); // whoever was steering when it opened has not chosen anything yet
     IDS.forEach((id, i) => {
       const down = pressed(p, i);
-      if (down !== (id in this.held)) down ? ((this.busy.includes(i) && !at) || still ? (this.held[id] = { at: Infinity, keys: [] }) : this.press(id, at, map, now)) : this.release(id); // on a page all of them are what they always are
+      if (down !== (id in this.held)) down ? ((this.busy.includes(i) && !at && !this.answers(p, i)) || still ? (this.held[id] = { at: Infinity, keys: [] }) : this.press(id, at, map, now)) : this.release(id); // on a page all of them are what they always are
       else if (down && now - this.held[id].at > LONG) this.long(id);
     });
     this.gas = this.pedal('gas', p, all, 7);
@@ -251,15 +268,15 @@ export class Pad {
 
   // ---- buttons
   press(id, at, map, now) {
-    const it = (this.held[id] = { at: at || (id === 'l3' && Math.abs(this.steer) > SLIPPED) ? Infinity : now, keys: [] }); // who turns the wheel hard pushes that stick in without meaning to
+    const as = (!at && !this.asked(id) && this.also[id]) || id, it = (this.held[id] = { as, at: at || (id === 'l3' && Math.abs(this.steer) > SLIPPED) ? Infinity : now, keys: [] }); // who turns the wheel hard pushes that stick in without meaning to
     this.used();
     if (at) return this.act(id, at);
     if (map && (id === 'up' || id === 'down')) return (it.at = Infinity), map.push(0, 0, id === 'up' ? STEP : 1 / STEP); // and not the arrow, which costs half of the fare
-    const as = (!this.asked(id) && this.also[id]) || id, code = this.now(as) || KEYS[as];
+    const code = this.now(as) || KEYS[as];
     if (code) this.down(it, code);
   }
   long(id) {
-    const it = this.held[id], code = HELD[id];
+    const it = this.held[id], code = HELD[it.as];
     it.at = Infinity;
     if (code && !Object.values(this.held).some(({ keys }) => keys.includes(code))) this.down(it, code); // unless somebody does press both sides
   }
@@ -267,7 +284,7 @@ export class Pad {
   release(id, lost) {
     const it = this.held[id];
     delete this.held[id];
-    if (TAPPED[id] && it.at < Infinity && !lost) this.down(it, TAPPED[id]);
+    if (TAPPED[it.as] && it.at < Infinity && !lost) this.down(it, TAPPED[it.as]);
     for (const code of it.keys) this.send('keyup', code);
   }
   down(it, code) {

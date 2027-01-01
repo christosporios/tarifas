@@ -361,8 +361,12 @@ export const LIMIT = 400_000;
 /** The bus stops with a shelter, which is where the panels are. They are numbered street by street, from 0 (tools/stops.mjs). */
 export const SHELTERS = 913;
 /** Those of the southern suburbs have numbers of their own (tools/build-map.mjs), and so have those of what came to the centre later (tools/west.mjs) and those of the west (tools/dytika.mjs): the first one, and how many. They take their places among those of the centre, so what follows holds for them too. */
-export const SOUTHERN = [4000, 964];
+export const SOUTHERN = [4000, 965];
 export const ALL = SHELTERS + SOUTHERN[1];
+/** And how many each of the other cities has, for whoever advertises: the same pictures hang there, numbered from 0. The test asks for the number of every new city. */
+export const ELSEWHERE = { thessaloniki: 790, patra: 92, larissa: 139, volos: 153 };
+/** All shelters of these cities. */
+export const among = (cities) => cities.reduce((n, id) => n + (ELSEWHERE[id] ?? ALL), 0);
 /** Every shelter has a place among all of them, n * STEP % SHELTERS, far from those of its neighbours, so that a percentage is spread over the whole city. No common divisor, or two would have the same place. */
 export const STEP = 565;
 /** Those of them in a quarter with an advert of its own, as `quarter` has it: at Syntagma, round Exarchia, and round Exarchia with one side only. The test compares all this with the map. */

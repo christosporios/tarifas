@@ -139,18 +139,21 @@ export function paved(x, z, far = BLOCK, { narrow = WIDE[0], corner = [CORNER + 
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { default: real, PAVEMENT = [] } = await import(`./cities/${CITY.id}-fuel.mjs`), rows = [], dm = (v) => Math.round(v * 10) / 10;
+  const { default: real, PAVEMENT = [], THERE = [] } = await import(`./cities/${CITY.id}-fuel.mjs`), rows = [], dm = (v) => Math.round(v * 10) / 10;
   const put = (p, u, v, long, deep, ...more) => rows.push(`  [${[dm(p.x + p.dx * u - p.dz * v), dm(p.z + p.dz * u + p.dx * v), Math.round(Math.atan2(p.dz, p.dx) * 1000), long, deep, ...more].join(', ')}],`), called = (p) => nav.names[p.e.name]?.[0] || '(no name)';
   for (const [lat, lon] of real) {
     const p = plot(toX(lon), toZ(lat)) || plot(toX(lon), toZ(lat), FAR, HILLY);
     console.log(p ? `${called(p)}: ${p.long} by ${p.deep} m, ${Math.round(p.off)} m from the real one` : `no room for ${lat}, ${lon}`);
     if (p) put(p, p.long / 2, PUMPS, p.long, p.deep);
   }
+  const taken = []; // two real ones close together can find the same pavement: in Volos two stations stood in one another until 31 December 2026
   for (const [lat, lon] of PAVEMENT) {
     const p = paved(toX(lon), toZ(lat)) || paved(toX(lon), toZ(lat), BLOCK, { hilly: HILLY });
     console.log(p ? `${called(p)}: on the pavement, ${p.deep.toFixed(1)} m wide, ${Math.round(p.off)} m from the real one` : `no pavement for ${lat}, ${lon}`);
-    if (p) put(p, 0, PAVED, ALONG, dm(p.deep), 1);
+    if (p && taken.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2 * ALONG)) { console.log('  another one stands there already: left out'); continue; }
+    if (p) taken.push(p), put(p, 0, PAVED, ALONG, dm(p.deep), 1);
   }
-  writeFileSync(inCity('fuel-map.js'), `// Written by tools/fuel.mjs. Petrol stations: x and z of the middle of the pumps, which way the street goes there in thousandths (the kerb is ${PUMPS} m to the left of that), and how long and deep the plot is, in metres. A 1 behind that: on the pavement before a house, the kerb is ${PAVED} m away and the wall as far from it as the plot is deep.\nexport const FUEL = [\n${rows.join('\n')}\n];\n`);
-  console.log(`${rows.length} of ${real.length + PAVEMENT.length} stations`);
+  for (const row of THERE) rows.push(`  [${row.join(', ')}],`);
+  writeFileSync(inCity('fuel-map.js'), `// Written by tools/fuel.mjs. Petrol stations: x and z of the middle of the pumps, which way the street goes there in thousandths (the kerb is ${PUMPS} m to the left of that), and how long and deep the plot is, in metres. A 1 behind that: on the pavement before a house, the kerb is ${PAVED} m away and the wall as far from it as the plot is deep. A 2: the same, and a photographed house has the pumps.\nexport const FUEL = [\n${rows.join('\n')}\n];\n`);
+  console.log(`${rows.length} of ${real.length + PAVEMENT.length} stations, ${THERE.length} that were there`);
 }

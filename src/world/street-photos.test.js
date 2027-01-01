@@ -71,7 +71,7 @@ test('a stretch speaks for the fronts on its side, and a note about one house go
 
 test('every house in the notes is on the map, with a wall on the street', () => {
   const notes = JSON.parse(fs.readFileSync(new URL('../../tools/street-facts.json', import.meta.url), 'utf8')), fronts = new Set();
-  for (const place of ['psyrri', 'gyzi', '23.762,37.978,23.765,37.981']) for (const w of new Set([...wallsIn(boxOf(place)).m.values()].flat())) if (w.front) fronts.add(w.house);
+  for (const place of ['psyrri', 'gyzi', '23.762,37.978,23.765,37.981', '23.6485,37.9395,23.6565,37.948', '23.6445,37.9355,23.6525,37.9395']) for (const w of new Set([...wallsIn(boxOf(place)).m.values()].flat())) if (w.front) fronts.add(w.house);
   for (const o of notes) assert.ok(fronts.has(o.house), o.house);
   assert.equal(Object.values(table(notes)).flat().length, notes.length);
 });

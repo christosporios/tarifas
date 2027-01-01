@@ -27,7 +27,7 @@ import { Hills, thinner } from './hills.js';
 import { Sea } from './sea.js';
 import { shelter, waves } from './waves.js';
 import { mirrored } from './round.js';
-import { between } from './between.js';
+import { between, covered } from './between.js';
 import { buildMaterial } from './build.js';
 import { carried } from './carry.js';
 import { over } from './over.js';
@@ -858,5 +858,9 @@ export class City {
   /** Does a rail run between two places, such as the one down the middle of an avenue? */
   barred(ax, az, bx, bz) {
     return this.around((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) / 2).some(({ rails }) => rails && between(rails, ax, az, bx, bz));
+  }
+  /** Does a house hide the one place from the other? A house belongs to the square its middle is in, and a large one reaches out of it. */
+  hides(ax, ay, az, bx, by, bz) {
+    return covered(this.around((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) / 2 + 40).map((c) => c.walls), ax, ay, az, bx, by, bz);
   }
 }

@@ -2,6 +2,8 @@
 import { FIRST, mapOf } from '../src/cities/signs.js';
 import LARISSA_MADE from '../src/cities/larissa/turns-made.json';
 import LARISSA from '../src/cities/larissa/turns.json';
+import VOLOS_MADE from '../src/cities/volos/turns-made.json';
+import VOLOS from '../src/cities/volos/turns.json';
 import THESSALONIKI_MADE from '../src/cities/thessaloniki/turns-made.json';
 import PATRA_MADE from '../src/cities/patra/turns-made.json';
 import THESSALONIKI from '../src/cities/thessaloniki/turns.json';
@@ -34,6 +36,10 @@ const SAID_IN: Record<string, [RegExp, string][][]> = {
     [[/1ης(?= Μεραρχίας)/, 'Πρώτης'], [/23ης/, 'Εικοστής Τρίτης'], [/25ης/, 'Εικοστής Πέμπτης'], [/28ης/, 'Εικοστής Ογδόης'], [/31ης/, 'Τριακοστής Πρώτης'], [/4ου/, 'Τετάρτου'], [/ Ε΄/, ' Πέμπτου'], [/Ογλ(?=[ ,.]|$)/, 'Όγλ'], [/1η(?= Πάροδο)/, 'πρώτη'], [/2η(?= Πάροδο)/, 'δεύτερη'], [/3η(?= Πάροδο)/, 'τρίτη'], [/4η(?= Πάροδο)/, 'τέταρτη'], [/5η(?= Πάροδο)/, 'πέμπτη'], [/6η(?= Πάροδο)/, 'έκτη'], [/7η(?= Πάροδο)/, 'έβδομη'], [/ - /, ' ']],
     [[/1is Merarchias/, 'First Division Street'], [/23(is)? Noemvriou/, 'Twenty-third of November'], [/23(is)? Oktovriou/, 'Twenty-third of October'], [/25is Martiou/, 'Twenty-fifth of March'], [/28(is)? Oktovriou/, 'Twenty-eighth of October'], [/31(is)? Avgoustou/, 'Thirty-first of August'], [/ E['΄]/, ' the Fifth'], [/ - /, ' ']],
   ],
+  volos: [
+    [[/22ας/, 'Εικοστής Δευτέρας'], [/2ας/, 'Δευτέρας'], [/24ης/, 'Εικοστής Τετάρτης'], [/25ης/, 'Εικοστής Πέμπτης'], [/28ης/, 'Εικοστής Ογδόης'], [/54ου/, 'Πεντηκοστού Τετάρτου'], [/ΕΛΑΣ/, 'Ελάς'], [/Ογλ(?=[ ,.]|$)/, 'Όγλ'], [/1η/, 'πρώτη'], [/2η/, 'δεύτερη'], [/3η/, 'τρίτη'], [/ 5Α/, ' πέντε άλφα'], [/ 6Α/, ' έξι άλφα'], [/ 5(?=[,.]|$)/, ' πέντε'], [/ 6(?=[,.]|$)/, ' έξι'], [/ - /, ' ']],
+    [[/22(as)? Maiou/, 'Twenty-second of May'], [/2(as)? Noemvriou/, 'Second of November'], [/24(is)? Iouliou/, 'Twenty-fourth of July'], [/25th of March|25(is)? Martiou/, 'Twenty-fifth of March'], [/28(is)? Oktovriou/, 'Twenty-eighth of October'], [/54(ou)? Syntagmatos E(las|LAS)/, 'Fifty-fourth Regiment'], [/Olybiou/, 'Olympiou'], [/Labraki/, 'Lambraki'], [/Cheiden/, 'Heyden'], [/(^| )Gk(?=[al])/, '$1G'], [/ 1i(?=[,.]|$)/, ' One'], [/ 2i(?=[,.]|$)/, ' Two'], [/ 3i(?=[,.]|$)/, ' Three'], [/ 5A/i, ' Five A'], [/ 6A/i, ' Six A'], [/ 5(?=[,.]|$)/, ' Five'], [/ 6(?=[,.]|$)/, ' Six'], [/ - /, ' ']],
+  ],
 };
 export const aloud = (text: string, tourist = false, city: string = FIRST) => (mapOf(city) === FIRST ? [SAID, SAID_EN] : SAID_IN[mapOf(city)])[+tourist].reduce((t, [from, to]) => t.replace(from, to), text);
 const line = (text: string, tourist: boolean, city?: string): Line => {
@@ -46,7 +52,7 @@ export const STREETS: Line[] = lines(TURNS).map((l) => [Math.random(), l] as con
 /** Nobody records these on the server: whoever adds to them brings the recordings along. */
 export const SOUTHERN: Line[] = [...new Map(lines([...SOUTH, ...RING]).map((l) => [l.el || l.en, l])).values()].filter((l) => !STREETS.some((s) => s.el === l.el && s.en === l.en));
 /** A city that came later has one list, and all of it came with the game: src/cities/<id>/turns.json (tools/turns.mjs), and the seconds of each recording in turns-made.json (tools/street-voices.ts). */
-export const ELSEWHERE: Record<string, { lines: Line[]; made: Record<string, number> }> = { thessaloniki: { lines: lines(THESSALONIKI, 'thessaloniki'), made: THESSALONIKI_MADE }, patra: { lines: lines(PATRA, 'patra'), made: PATRA_MADE }, larissa: { lines: lines(LARISSA, 'larissa'), made: LARISSA_MADE } };
+export const ELSEWHERE: Record<string, { lines: Line[]; made: Record<string, number> }> = { thessaloniki: { lines: lines(THESSALONIKI, 'thessaloniki'), made: THESSALONIKI_MADE }, patra: { lines: lines(PATRA, 'patra'), made: PATRA_MADE }, larissa: { lines: lines(LARISSA, 'larissa'), made: LARISSA_MADE }, volos: { lines: lines(VOLOS, 'volos'), made: VOLOS_MADE } };
 /** The same turn without the name, for when that comes too late. Of «Συνεχίζει η Σταδίου» nothing would be left. */
 const plain = (text: string) => text.toLowerCase().match(/^(.+?) (στ[ηο]ν?|onto|along) /)?.[1] || '';
 

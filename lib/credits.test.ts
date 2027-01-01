@@ -38,9 +38,9 @@ test('it warns when they will be gone before new ones come', async () => {
   assert.deepEqual([(await left()).left, (await left()).pace, short(await left())], [600, null, []]);
   has(950);
   await note();
-  assert.match(short(await left()).join(), /^5% of the credits at ElevenLabs are left/);
+  assert.match(short(await left()).join(), /^5% of the credits of the plan at ElevenLabs are left/);
   await was(2, 850); // the end of that day is one to two days ago: 50 to 100 a day
-  assert.match(short(await left()).join(), /^at the pace of the last days the credits at ElevenLabs are gone on \d+ \w+, and new ones come on \d+ \w+\. Then no passenger answers/);
+  assert.match(short(await left()).join(), /^at the pace of the last days the credits of the plan at ElevenLabs are gone on \d+ \w+, and new ones come on \d+ \w+\. Then the voices go on from the money/);
   await was(2, 949);
   assert.deepEqual(short(await left()), [], 'one a day: these last');
   has(950, 'unlimited');
@@ -49,7 +49,7 @@ test('it warns when they will be gone before new ones come', async () => {
   assert.deepEqual([(await left()).left, (await left()).gone, short(await left())], [null, null, []], 'whatever is missing is paid for');
   has(1000);
   await note();
-  assert.match(short(await left()).join(), /^ElevenLabs has no credits left until/);
+  assert.match(short(await left()).join(), /^the plan at ElevenLabs has no credits left until/);
 });
 test('what could not be read is said after a day, and until then the last answer counts', async () => {
   has(500);
@@ -62,4 +62,12 @@ test('what could not be read is said after a day, and until then the last answer
   has(501);
   await note();
   assert.deepEqual([(await left()).used, (await left()).trouble], [501, undefined]);
+});
+test('credits of the plan that are gone close nothing: there may be money on the account, and only a refusal says that there is none', async () => {
+  const { closed, dry, ranDry } = await import('./guard'), at = Date.now(), pass = { id: 'x', code: null, until: at + DAY, free: false, pots: [{ id: 'x', day: '2026-12-31', free: false, hours: 168 }], at };
+  has(1000), await note();
+  assert.equal((await left()).left, 0);
+  assert.deepEqual([await closed(pass), dry()], [null, false]);
+  await ranDry('voice');
+  assert.deepEqual([await closed(pass), dry()], ['dry', true]);
 });

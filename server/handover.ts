@@ -35,7 +35,7 @@ export function unload(flow: any, cars: any[], cabs: Map<string, object>) {
     const route = was.route.map(find), c = flow.make(route[0], 0, { kind: was.kind });
     for (const k in was) if (plain(was[k])) c[k] = was[k];
     c.route = route;
-    (c.softly = find(was.softly ?? null)), (c.bends = find(was.bends ?? null)); // where it is depends on them
+    (c.softly = find(was.softly ?? null)), (c.bends = find(was.bends ?? null)), (c.tuck = find(was.tuck ?? null)); // where it is depends on them
     flow.pose(c);
     const dx = was.x - c.x, dz = was.z - c.z, on = dx * Math.cos(c.h) + dz * Math.sin(c.h), side = dz * Math.cos(c.h) - dx * Math.sin(c.h);
     if (Math.abs(on) > HERE || Math.abs(side) > ASIDE) continue;

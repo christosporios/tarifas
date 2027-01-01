@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireReader } from '@/lib/admin';
 import { type Id, built } from '@/lib/city';
-import { CUTS, KNOWN, SPAN, WORST, wireless } from '@/lib/moderate';
+import { CUTS, GRAVE, KNOWN, SPAN, WORST, wireless } from '@/lib/moderate';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Columns } from '../../charts';
 import { Fresh } from '../../fresh';
@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
           </section>
           <section>
             <header><h2>Τι σημαίνει μια προειδοποίηση</h2></header>
-            <p>Ο οδηγός ακούει αλλά δεν μιλάει: {CUTS[0].is} την πρώτη φορά, {CUTS[1].is} τη δεύτερη μέσα σε {SPAN} μέρες, {CUTS[2].is} κάθε επόμενη. Ρατσιστική ή ομοφοβική επίθεση σε οδηγό, απειλή, βρισιά για μάνα και επίθεση σε παιδί: τουλάχιστον {WORST.is} από την πρώτη. Αν την πάρετε πίσω, μιλάει ξανά αμέσως και δεν μετράει για τις επόμενες.</p>
+            <p>Ο οδηγός ακούει αλλά δεν μιλάει: {CUTS[0].is} την πρώτη φορά, {CUTS[1].is} τη δεύτερη μέσα σε {SPAN} μέρες, {CUTS[2].is} την τρίτη, {CUTS[3].is} κάθε επόμενη. Ρατσιστική ή ομοφοβική επίθεση σε οδηγό, απειλή και βρισιά για μάνα: τουλάχιστον {WORST.is} από την πρώτη. Επίθεση σε παιδί, σεξουαλικά λόγια για ανήλικους και κάλεσμα σε βία με ονοματεπώνυμο: τουλάχιστον {GRAVE.is}. Αν την πάρετε πίσω, μιλάει ξανά αμέσως και δεν μετράει για τις επόμενες.</p>
             <p>Όποιος ανταλλάξει στοιχεία επικοινωνίας φιλικά για πρώτη φορά βλέπει μόνο ένα μήνυμα και συνεχίζει να μιλάει. Στη λίστα γράφει «Δεν μετράει». Αν κάποιος στην κουβέντα έχει πει ότι είναι κάτω από 18, κόβεται όπως πάντα.</p>
             <p className="under"><Link className="onward" href="/admin/wireless/settings">Ρυθμίσεις του ελέγχου →</Link></p>
           </section>

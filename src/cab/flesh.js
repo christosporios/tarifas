@@ -5,6 +5,7 @@ import { early, load, sure } from '../files.js';
 import { SMALL } from '../level.js';
 import { shadeFirst } from '../world/sun.js';
 import { spent } from '../world/photo.js';
+import { lean } from './hands.js';
 
 export const SHAPE = new URL('./hand/shape.bin', import.meta.url); // the cab is not built without it: it has to come before the cars and the photos, 20 MB on a computer
 const PICTURES = SMALL // the colours; and its slopes, with how rough it is
@@ -80,6 +81,7 @@ export function skinned({ faces, uv, places, weights }) {
   g.setAttribute('position', new THREE.BufferAttribute(of(places, 3), 3)), g.setAttribute('normal', new THREE.BufferAttribute(of(N, 3), 3)), g.setAttribute('uv', new THREE.Float32BufferAttribute(at, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I, 4)), g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)), g.setIndex(index);
   g.normalizeNormals();
+  g.userData.thin = Float32Array.from(from, (_, i) => lean(I.slice(i * 4, i * 4 + 4), W.slice(i * 4, i * 4 + 4)));
   return g;
 }
 

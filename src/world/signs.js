@@ -296,16 +296,16 @@ export function paintCross(g, S) {
 const ROUND = Array.from({ length: 12 }, (_, k) => [Math.cos((k + 0.5) * Math.PI / 6), Math.sin((k + 0.5) * Math.PI / 6)]), OCT = Array.from({ length: 8 }, (_, k) => [Math.cos((k + 0.5) * Math.PI / 4) / 0.924, Math.sin((k + 0.5) * Math.PI / 4) / 0.924]);
 const DOWNWARD = [[0, -0.86], [0.99, 0.86], [-0.99, 0.86]], BOX = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 /** Kinds as in tools/signs.mjs: outline and half the width in metres. */
-export const PLATES = { 1: [OCT, 0.33], 2: [DOWNWARD, 0.42], 3: [ROUND, 0.32], 4: [BOX, 0.29], 5: [ROUND, 0.3], 6: [ROUND, 0.3], 7: [ROUND, 0.32], 8: [BOX, 0.31], 9: [ROUND, 0.31] };
+export const PLATES = { 1: [OCT, 0.33], 2: [DOWNWARD, 0.42], 3: [ROUND, 0.32], 4: [BOX, 0.29], 5: [ROUND, 0.3], 6: [ROUND, 0.3], 7: [ROUND, 0.32], 8: [BOX, 0.31], 9: [ROUND, 0.31], 12: [ROUND, 0.3], 13: [ROUND, 0.3], 14: [ROUND, 0.3] };
 
 /**
  * How much higher the names of a corner hang when a traffic sign hides one of them: over its plate, as seen from a cab.
- * name: [x, z, way of the one, its two texts, way of the other, its two texts], sign: [x, z, way of the traffic, plates], as in the pieces of the map.
+ * name: [x, z, way of the one, its two texts, way of the other, its two texts], sign: [x, z, way of the traffic, plates, whether they are above a traffic light and so above the names too], as in the pieces of the map.
  */
 export function lift(name, traffic) {
-  for (const [x, z, a, on] of traffic || []) {
+  for (const [x, z, a, on, above] of traffic || []) {
     const u = (x - name[0]) / 50, v = (z - name[1]) / 50, plate = PLATES[on[0][0]];
-    if (!plate || Math.hypot(u, v) > 4) continue;
+    if (!plate || above || Math.hypot(u, v) > 4) continue;
     // each name is read by those who come along the other street
     for (const [way, from] of [[name[2], name[5]], [name[5], name[2]]]) {
       const c = Math.cos(from / 1000), s = Math.sin(from / 1000), p = Math.cos(way / 1000), q = Math.sin(way / 1000), wide = q * c - p * s, half = plate[1] * Math.abs(Math.cos((a - from) / 1000));
@@ -345,6 +345,17 @@ export function paintPlate(g, S, kind, value) {
       (g.lineWidth = w * S), g.beginPath(), pts.forEach(([x, y]) => g.lineTo(x * S, y * S)), g.stroke();
     for (let k = 0; k < 5; k++) g.fillRect(S * (0.21 + k * 0.125), S * 0.755, S * 0.07, S * 0.035);
   } else if (kind === 9) fill(BLUE), (g.strokeStyle = PALE), (g.lineWidth = S * 0.03), g.beginPath(), g.arc(c, c, c * 0.95, 0, 7), g.stroke(), g.save(), g.translate(c, c), g.rotate(Math.PI * 0.75), shape(PALE, [0, -0.36], [0.23, -0.08], [0.085, -0.08], [0.085, 0.34], [-0.085, 0.34], [-0.085, -0.08], [-0.23, -0.08]), g.restore();
+  else if (kind > 11 && kind < 15) {
+    // Ρ-27, Ρ-28 and Ρ-29 of the highway code of 2025 (law 5209, article 7). The bar falls to the right on all three, also where the arrow is the other way round
+    fill(RED), disc(0.76, PALE);
+    g.save(), (g.strokeStyle = g.fillStyle = '#15171a'), (g.lineWidth = S * 0.1), g.beginPath();
+    if (kind === 14) g.moveTo(S * 0.65, S * 0.74), g.lineTo(S * 0.65, S * 0.42), g.arc(c, S * 0.42, S * 0.15, 0, Math.PI, true), g.lineTo(S * 0.35, S * 0.6), g.stroke(), shape('#15171a', [0.35, 0.78], [0.235, 0.58], [0.465, 0.58]);
+    else {
+      if (kind === 13) g.translate(S, 0), g.scale(-1, 1);
+      g.moveTo(S * 0.62, S * 0.76), g.lineTo(S * 0.62, S * 0.46), g.arcTo(S * 0.62, S * 0.37, S * 0.5, S * 0.37, S * 0.09), g.lineTo(S * 0.36, S * 0.37), g.stroke(), shape('#15171a', [0.17, 0.37], [0.37, 0.25], [0.37, 0.49]);
+    }
+    g.restore(), (g.strokeStyle = RED), (g.lineWidth = S * 0.09), g.beginPath(), g.moveTo(S * 0.2, S * 0.2), g.lineTo(S * 0.8, S * 0.8), g.stroke();
+  }
 }
 
 /** Where an avenue leaves the map: yellow, like all that is only there for the time being. */

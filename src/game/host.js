@@ -1,5 +1,6 @@
 // The first passenger of somebody new, who says how things are done: that the arrow shows the way, that they are an AI and answer, that the others answer only with a pass, and that there is more to find. It is one passenger like any other, with a trade and a face, and between these lines there is only what the driver asks.
 // Who has this passenger is drawn by the server (lib/tutorial.ts): a trial since 28 Dec 2026. What they know of the game, and what they only hint at, is in lib/talk/roles.ts.
+import { keyFor } from '../ui/keys.js';
 import { open } from './workshop.js';
 
 /** Recorded in every voice that can be the first (LATER in lib/prompts.ts), so none of it says whether a man or a woman speaks. The words are the owner's. */
@@ -94,7 +95,7 @@ export class Host {
     if (id === 'radio') this.radio.introduce();
     if (id !== 'ai') return;
     R.invited = true;
-    if (!R.turns) hud.advice(...ask(pad?.on ? pad.names.lb : touch ? null : 'Space'));
+    if (!R.turns) hud.advice(...ask(pad?.on ? pad.names.lb : touch ? null : keyFor('Space')));
   }
   /** Whether they have a pass, or keys of their own: then there is nothing to explain about it. */
   get pass() {

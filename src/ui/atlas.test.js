@@ -95,6 +95,25 @@ test('friends who drive here are a button for everybody, and all of them are sho
   map.mates = some(), a.list();
   assert.deepEqual([a.only, a.legend.children.map((b) => b.dataset.kind)], [null, ['garage']], 'the last one has gone home');
 });
+test('the other cabs go off the map and come back, the friends stay, and the next time it is the same', () => {
+  const kept = new Map(), was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) } });
+  try {
+    const open = () => { const s = shown({}); return (s.map.garages = some([5, 5])), (s.map.mates = some([300, 40])), (s.map.rest = some([9, 9])), s.a.show(), s; };
+    const { a, drawn } = open(), [garage, mate, cab] = a.legend.children, press = (b) => b.onclick({ detail: 1 });
+    assert.deepEqual([cab.dataset.kind, cab.role, cab['aria-checked'], a.cabs], ['cab', 'switch', 'true', true]);
+    press(garage), press(cab);
+    assert.deepEqual([a.cabs, a.only, cab['aria-checked'], garage['aria-pressed'], drawn.length], [false, 'garage', 'false', 'true', 2], 'what is picked stays');
+    assert.equal(open().a.cabs, false, 'the next time too');
+    press(cab), assert.deepEqual([a.cabs, open().a.cabs], [true, true]);
+    press(mate), assert.deepEqual([a.cabs, cab['aria-checked']], [false, 'false'], 'friends alone');
+    press(cab), assert.deepEqual([a.cabs, a.only], [true, null], 'and one tap brings the others back');
+    a.map.rest = some(), a.list(), assert.ok(!a.legend.children.some((b) => b.dataset.kind === 'cab'), 'nobody else drives here');
+  } finally {
+    if (was) Object.defineProperty(globalThis, 'localStorage', was);
+    else delete globalThis.localStorage;
+  }
+});
 test('whoever has it with the pass sees it at once, picks a kind, and gets all of them back', async () => {
   const { a, map } = shown({ has: true }), [coffee, kiosk] = (await a.fetch(), a.legend.children), press = (b) => b.onclick({ detail: 1 });
   assert.equal(a.offer.hidden, true);

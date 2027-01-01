@@ -5,8 +5,8 @@ import { levelled } from '../game/cast.js';
 const RATE = 48000, MIC = 16000, STEP = 0.1; // of the film, of the microphone, and how often the engine hears of the road
 const LEVEL = 0.17, KNEE = 0.75; // how loud it is on the whole, and from where on it is held back
 
-/** film: see plan.js. mine: whether the driver's own voice is in it. road: where the cab is (Road). wet and rain: the weather. */
-export async function mix(film, road, { mine, rain, wet, tune }) {
+/** film: see plan.js. mine: whether the driver's own voice is in it. road: where the cab is (Road). wet and rain: the weather. front: whether the passenger sits beside the driver. */
+export async function mix(film, road, { mine, rain, wet, tune, front }) {
   const A = new OfflineAudioContext(2, Math.ceil(film.secs * RATE), RATE), s = new Sound();
   const play = (buffer, at, to) => {
     const n = A.createBufferSource();
@@ -16,6 +16,7 @@ export async function mix(film, road, { mine, rain, wet, tune }) {
   };
   s.at = 0;
   s.build(A);
+  s.beside(front);
   const marks = [];
   for (const { line, who, from, to } of film.says) {
     if (who === 'p') {

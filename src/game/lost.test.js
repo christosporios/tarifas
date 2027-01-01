@@ -35,6 +35,15 @@ test('whoever asks for it is told apart', () => {
   f.arrow();
   assert.deepEqual([R.arrow, R.given, asked()], [true, false, [false]]);
 });
+test('there is no end to it: whoever had asked five times before 1 January 2027 may ask again, ride after ride', (t) => {
+  const { getItem } = localStorage;
+  t.after(() => (localStorage.getItem = getItem));
+  localStorage.getItem = (k) => (k === 'tarifas-helps' ? '{"n":5}' : null);
+  for (let i = 0; i < 12; i++) {
+    const { f, R } = lost(false);
+    f.arrow(), assert.equal(R.arrow, true);
+  }
+});
 
 test('«we are getting close» counts by road, not as the crow flies', () => {
   const says = (dist, back, d = 300) => {

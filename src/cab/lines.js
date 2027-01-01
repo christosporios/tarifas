@@ -1,5 +1,5 @@
 // What passengers say about what the driver does with a free hand. The server has all of it recorded, once (lib/prompts.ts).
-/** A cigarette. her: the same from a woman. when: only if it fits. */
+/** A cigarette. her: the same from a woman. when: only if it fits. often: and that is nearly always. */
 export const SMOKE_LINES = [
   { el: 'Δεν απαγορεύεται αυτό;', en: "Isn't that forbidden?" },
   { el: 'Το αυτοκόλλητο πάντως λέει ότι απαγορεύεται.', en: 'The sticker does say no smoking, you know.' },
@@ -9,9 +9,9 @@ export const SMOKE_LINES = [
   { el: 'Είμαι γιατρός. Πνευμονολόγος. Μήπως σας περισσεύει ένα;', en: "I'm a doctor. Lungs. Could you spare one?" },
   { el: 'Ο παππούς μου κάπνιζε τρία πακέτα τη μέρα και έφτασε τα ενενήντα έξι. Τον πάτησε το τρόλεϊ.', en: 'My grandfather smoked three packs a day and lived to ninety-six. A trolleybus got him.' },
   { el: 'Σβήστε το, σας παρακαλώ. Ή μάλλον όχι. Φυσήξτε λίγο προς τα πίσω.', en: 'Put it out, please. Actually, no. Just blow some of it back here.' },
-  { el: 'Ανοίξτε λίγο ακόμα το παράθυρο. Ή μάλλον κλείστε το, έξω είναι χειρότερα.', en: "Open the window a bit more. Actually, close it, it's worse outside.", when: (g) => g.weather.rain < 0.1 },
+  { el: 'Ανοίξτε λίγο ακόμα το παράθυρο. Ή μάλλον κλείστε το, έξω είναι χειρότερα.', en: "Open the window a bit more. Actually, close it, it's worse outside.", when: (g) => g.weather.rain < 0.1, often: true },
   { el: 'Νόμιζα ότι αυτά τελείωσαν μαζί με τη δραχμή.', en: 'I thought this had gone away together with the drachma.' },
-  { el: 'Καπνίστε με την ησυχία σας. Απλώς να ρίχνετε και καμιά ματιά στον δρόμο.', en: 'Take your time with it. Just have a look at the road now and then.', when: (g) => Math.abs(g.car.v) > 4 },
+  { el: 'Καπνίστε με την ησυχία σας. Απλώς να ρίχνετε και καμιά ματιά στον δρόμο.', en: 'Take your time with it. Just have a look at the road now and then.', when: (g) => Math.abs(g.car.v) > 4, often: true },
   { el: 'Εσείς καπνίζετε, εγώ θα μυρίζω, και στο σπίτι θα με ρωτάνε.', en: "You smoke, I'll smell of it, and at home they'll ask questions." },
   { el: 'Με μια χαραμάδα ανοιχτή; Θα κατέβω καπνιστός, σαν σολομός.', her: 'Με μια χαραμάδα ανοιχτή; Θα κατέβω καπνιστή, σαν ρέγκα.', en: "With the window open a crack? I'll get out of here smoked, like a salmon.", when: (g) => g.weather.rain > 0.15 },
   { el: 'Εγώ θυμάμαι που κάπνιζαν και μέσα στο νοσοκομείο. Ο χειρουργός.', en: 'I remember when they smoked in hospitals. The surgeon did.', when: (g) => g.fares.ride.p.old },

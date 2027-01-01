@@ -13,13 +13,13 @@ import { airing } from '../airing';
 import { recent } from '../heat';
 import { Line, when } from '../lines';
 import { Channels, Live, Stream, Up } from '../live';
-import { one, to } from '../to';
+import { meant, one, to } from '../to';
 import { towns as airs } from '../towns';
 import { Way } from '../way';
 import { Land, Look, Tape } from './look';
 
 export const metadata: Metadata = { title: 'Τι ειπώθηκε στον ασύρματο' };
-const WHICH: Record<NonNullable<Asked['only']>, string> = { strikes: 'Με προειδοποίηση', guarded: 'Παιδιά, και πολλοί εναντίον ενός', unchecked: 'Χωρίς έλεγχο', thanked: 'Με ευχαριστώ', in_role: 'Σαν ταρίφες', not_in_role: 'Όχι σαν ταρίφες', marked_wrong: 'Σημειωμένα λάθος' };
+const WHICH: Record<NonNullable<Asked['only']>, string> = { strikes: 'Με προειδοποίηση', guarded: 'Παιδιά, και πολλοί εναντίον ενός', cries: 'Πολλά επιφωνήματα', unchecked: 'Χωρίς έλεγχο', thanked: 'Με ευχαριστώ', in_role: 'Σαν ταρίφες', not_in_role: 'Όχι σαν ταρίφες', marked_wrong: 'Σημειωμένα λάθος' };
 const day = (t: number) => at(t, { weekday: 'long', day: 'numeric', month: 'long' }), PAUSE = 5 * 60e3; // after so long it is another conversation
 
 /** All that the drivers said in the last 48 hours, in every city or in one, on all channels or on one, as they say it: by word, by kind, by player, from a moment on (at), or around a line (at and on). */
@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
   const ids = await airing(), many = ids.length > 1, city = many && one(p.city) && ids.includes(cityOf(one(p.city))) ? cityOf(one(p.city)) : '', channel = ([1, 2, 3] as const).find((n) => String(n) === one(p.channel)), only = ONLY.find((o) => o === one(p.only)), look = { q, only: only || '', player, city, channel: channel || 0 };
   const then = +one(p.at) > 0 && +one(p.at) < 1e14 ? +one(p.at) : undefined, gone = then !== undefined && then < from - KEEP * 3600e3, those = { city: city || undefined, channel, player, text: q, only };
   const [w, log, tape, towns] = await Promise.all([wireless(), transcript({ ...those, at: then, page }), quarters(those), airs(ids)]), first = then && !on ? log.talks.findIndex((t) => t.at >= then) : 0, said = first < 0 ? [] : log.talks.slice(first), looking = !!(q || only || player), latest = !page && !then, surest = only === 'unchecked' && !then; // the likeliest attacks first
-  const cut = !then || !on || gone || said.some((t) => t.id === on) ? -1 : said.filter((t) => t.at <= then).length, mark = then && <li id="here" className="day here">{when(then)}</li>; // where that moment lies between the lines
+  const line = meant(said, on)?.id, cut = !then || !on || gone || line ? -1 : said.filter((t) => t.at <= then).length, mark = then && <li id="here" className="day here">{when(then)}</li>; // where that moment lies between the lines
   const taxi = player && said.find((t) => t.player === player)?.licence, live = latest && !looking, today = day(from), names = many && !city ? Object.fromEntries(ids.map((id) => [id, SIGNS[id].is])) : undefined;
   return (
     <Live cities={w.radio ? ids : []} from={from} written={w.on} looks={latest}>
@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless/
             <Fragment key={t.id}>
               {!next && !surest && <li className="day">{day(t.at)}</li>}
               {i === cut && mark}
-              <Line t={t} q={q} here={t.id === on} dated={surest} apart={!surest && !!last && next && !looking && Math.abs(t.at - last.at) > PAUSE} all={only === 'not_in_role'} town={names?.[t.city]} />
+              <Line t={t} q={q} here={t.id === line} dated={surest} apart={!surest && !!last && next && !looking && Math.abs(t.at - last.at) > PAUSE} all={only === 'not_in_role'} town={names?.[t.city]} />
             </Fragment>
           );
         })}{said.length > 0 && cut === said.length && mark}</Stream>

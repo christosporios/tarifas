@@ -1,5 +1,6 @@
 // What the page says about paying, in the menu, on the black screen and in the street, and the way to Stripe's page. The one of ours is till.js.
 import { here as room } from '../game/room.js';
+import { leaving } from '../going.js';
 import { called } from '../game/bought.js';
 import { lasts } from '../game/lasts.js';
 import { CREST, esc } from './bits.js';
@@ -59,6 +60,12 @@ export const REAL = 'αληθινά λεφτά';
 /** Beside every price: drivers asked each other whether one pays every month (the owner's word of 29 December 2026). It is true of all of them: `mode: 'payment'` in lib/pay.ts. ONE is for where there is only room for a word.
     On 30 December some took «μία φορά» for a pass that never ends: so it says as well that it does. */
 export const ONCE = 'Πληρώνετε μία φορά, για τις μέρες που γράφει το πάσο. Μετά τελειώνει. Δεν είναι συνδρομή.', ONE = 'εφάπαξ';
+/** Where a pass is sold, and in the letter with its code (lib/mail.ts): on 30 December 2026 a buyer read of it only when it had moved for the third time, and could not play until midnight. OFTEN in lib/pay.ts. */
+export const MOVES = 'Το πάσο αλλάζει συσκευή ή browser ως 3 φορές τη μέρα.';
+/** Why nobody answers somebody whose pass is still good. spent: how many answers it had, or 'today' if there are more tomorrow. */
+export const used = (spent) => (spent === 'today' ? 'Πήρατε όλες τις απαντήσεις της ημέρας. Οι πελάτες σας απαντούν πάλι από αύριο.' : `Το πάσο σας έφτασε το όριο των ${spent.toLocaleString('el')} απαντήσεων, γι’ αυτό οι πελάτες δεν σας απαντούν πια.`);
+/** Where a pass is sold: on 30 December 2026 one buyer had expected a GPS. */
+export const WAY = 'Το πάσο δεν έχει GPS: το «Πού στρίβω;» κοστίζει μισή κούρσα και με πάσο.';
 /** The last day of a pass that begins now: «τις 29 Ιανουαρίου». One that is over within three days: with the hour. */
 export const last = (hours, now = Date.now()) => (hours < 72 ? till(now + hours * 3600e3, now) : `τις ${new Date(now + hours * 3600e3).toLocaleDateString('el', { day: 'numeric', month: 'long' })}`);
 /** ONCE for one pass, with its own days. more: they have one already, and the days of this one come on top, so we do not say here when they end. */
@@ -106,5 +113,6 @@ export async function buy(hud, what, from, sheets, { renew, ...more } = {}) {
 }
 export function go(url) {
   addEventListener('pageshow', (e) => e.persisted && location.reload()); // the browser's own way back shows this page as it was left
+  leaving();
   location.assign(url);
 }

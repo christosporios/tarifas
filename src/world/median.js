@@ -1,6 +1,6 @@
 // What stands between the two directions of the wide avenues: a guard rail on a low kerb, from one junction to the next (tools/dividers.mjs says where). On Συγγρού it is red and white,
 // with young palms in a row from Πάντειο down to the sea. On Αμφιθέας, Ελευθερίας, Αλίμου and Αλεξάνδρας a clipped hedge grows there instead, as OpenStreetMap or photographs have it, and on the bridge above the port of Piraeus
-// it is a wall of concrete with yellow paint. A cab cannot get through any of them.
+// it is a wall of concrete with yellow paint, on the one to Αντίρριο without. A cab cannot get through any of them.
 import { CHUNK, X0, Z0, rnd } from '../../tools/geo.mjs';
 import { GROUND } from '#ground';
 import { HEDGE, layer } from './grounds.js';
@@ -9,13 +9,13 @@ const RED = 0xb3382c, WHITE = 0xe8e6df, STEEL = 0xa3a8aa, POST = 0x7d8284, STONE
 const PANEL = 4; // metres: from one post to the next, and as long as a piece of rail is
 const TOP = 0.98, DIP = 0.55, STEELS = 0.22; // metres: how high the hand-rail is, how much lower where the rail begins or ends, and how far the steel is from the middle
 const LEAF = 0x3a4a26, SPRIG = 3, TALL = [0.86, 0.24], BODY = 0.27, CROWN = 0.17; // the hedge: its colour from afar, metres between two places where its height changes, how high it is, and half its width below and on top
-const YELLOW = 0xb98d2c, PROFILE = [[0.3, -0.3], [0.3, 0.08], [0.16, 0.34], [0.1, 0.86]]; // the wall: how far its face is from the middle, and how high, from the foot to the top
+const YELLOW = 0xb98d2c, PLAIN = 0xb9b6ad, PROFILE = [[0.3, -0.3], [0.3, 0.08], [0.16, 0.34], [0.1, 0.86]]; // the wall: how far its face is from the middle, and how high, from the foot to the top
 const PALM = 4, PALMS = [2280, 3860], APART = 9, YOUNG = [0.64, 0.14]; // the kind of tree, from where to where (z), metres between two, and their size
 
-/** The rails of one piece of the map: { red, green: a hedge, wall: of concrete, foot: the colour of its kerb, pts: [x, z, metres above the ground], first, last: does it begin or end here }. */
+/** The rails of one piece of the map: { red, green: a hedge, wall: of concrete, its colour, foot: the colour of its kerb, pts: [x, z, metres above the ground], first, last: does it begin or end here }. */
 export const rails = (i, j) => (GROUND.rails[i + '_' + j] || []).map(([kind, ...v]) => {
   const n = kind & 2 ? 3 : 2, ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
-  return { red: !!(kind & 1), green: !!(kind & 16), wall: !!(kind & 32), foot: kind & 64 ? YELLOW : STONE, first: !!(kind & 4), last: !!(kind & 8), pts: Array.from({ length: v.length / n }, (_, k) => [ox + v[k * n] / 100, oz + v[k * n + 1] / 100, n > 2 ? v[k * n + 2] / 100 : 0]) };
+  return { red: !!(kind & 1), green: !!(kind & 16), wall: kind & 32 ? (kind & 128 ? PLAIN : YELLOW) : 0, foot: kind & 64 ? YELLOW : STONE, first: !!(kind & 4), last: !!(kind & 8), pts: Array.from({ length: v.length / n }, (_, k) => [ox + v[k * n] / 100, oz + v[k * n + 1] / 100, n > 2 ? v[k * n + 2] / 100 : 0]) };
 });
 
 /** What a car runs into: [ax, az, bx, bz, from which height, to which], as in spans.js. The steel or the leaves on either side, so that a cab slides along it and not from one palm to the next. */
@@ -99,10 +99,10 @@ export function draw(i, j, H, fine, quad) {
         const face = fine ? PROFILE : [PROFILE[0], PROFILE[2], PROFILE.at(-1)], [t, top] = PROFILE.at(-1);
         if (k) for (let q = 1; q < face.length; q++) {
           const [[a, y], [b, z]] = [face[q - 1], face[q]], l = Math.hypot(b - a, z - y);
-          strip(a, y, b, z, [(z - y) / l, (a - b) / l], YELLOW), strip(-b, z, -a, y, [(y - z) / l, (a - b) / l], YELLOW);
+          strip(a, y, b, z, [(z - y) / l, (a - b) / l], wall), strip(-b, z, -a, y, [(y - z) / l, (a - b) / l], wall);
         }
-        if (k) strip(t, top, -t, top, [0, 1], YELLOW);
-        for (const s of [!k && first && -1, k === N - 1 && last && 1]) if (s) for (let q = 1; q < face.length; q++) quad(p(k, face[q - 1][0] * s, face[q - 1][1]), p(k, -face[q - 1][0] * s, face[q - 1][1]), p(k, -face[q][0] * s, face[q][1]), p(k, face[q][0] * s, face[q][1]), [ux * s, 0, uz * s], YELLOW);
+        if (k) strip(t, top, -t, top, [0, 1], wall);
+        for (const s of [!k && first && -1, k === N - 1 && last && 1]) if (s) for (let q = 1; q < face.length; q++) quad(p(k, face[q - 1][0] * s, face[q - 1][1]), p(k, -face[q - 1][0] * s, face[q - 1][1]), p(k, -face[q][0] * s, face[q][1]), p(k, face[q][0] * s, face[q][1]), [ux * s, 0, uz * s], wall);
         continue;
       }
       if (k) strip(0.3, -0.3, 0.27, 0.2, [1, 0], foot, 0), strip(-0.27, 0.2, -0.3, -0.3, [-1, 0], foot, 0), strip(0.27, 0.2, -0.27, 0.2, [0, 1], foot, 0);

@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 import { DOORS, type Doors } from '@/lib/doors';
-import { license, opens } from '../../actions';
+import { license, opens, overflow } from '../../actions';
 import { speaking } from '../hears';
 import { useEdits } from '../only';
 
@@ -50,4 +50,19 @@ export function Fresh() {
     return () => clearInterval(t);
   }, [router]);
   return null;
+}
+/** For a city with two servers: when the smaller one takes people in, and how many of the queue wait on (lib/rooms.ts). Both numbers are for the two together. */
+export function Queues({ city, now, most }: { city: string; now: { opens: number; stays: number }; most: number }) {
+  const edits = useEdits(), [told, act, busy] = useActionState(overflow, null), [n, set] = useState(now), same = n.opens === now.opens && n.stays === now.stays;
+  useEffect(() => set({ opens: now.opens, stays: now.stays }), [now.opens, now.stays]);
+  if (!edits) return <small>ο μικρότερος διακομιστής ανοίγει με πάνω από {now.opens} στην ουρά, μένουν {now.stays}</small>;
+  const field = (name: 'opens' | 'stays', label: string) => <input type="number" name={name} aria-label={label} min={0} max={name === 'stays' ? Math.min(most, n.opens) : most} required value={n[name]} onChange={(e) => set({ ...n, [name]: +e.target.value })} style={{ width: 58 }} />;
+  return (
+    <form action={act} style={{ marginTop: 8 }}>
+      <input type="hidden" name="city" value={city} />
+      <small>Ο μικρότερος διακομιστής ανοίγει με πάνω από {field('opens', 'Πόσοι περιμένουν όταν ανοίγει ο μικρότερος διακομιστής')} στην ουρά, και μένουν {field('stays', 'Πόσοι μένουν στην ουρά')}</small>
+      {!same && <button className="go" disabled={busy}>Αποθήκευση</button>}
+      {told?.error && <small className="bad" role="status">{told.error}</small>}
+    </form>
+  );
 }

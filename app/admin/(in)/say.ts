@@ -12,10 +12,10 @@ export const CLOCK = { hour: '2-digit', minute: '2-digit', hour12: false } as co
 /** How far back the pages of numbers can go, in days. 1 is the last 24 hours up to this minute, by the hour (lib/period.ts). */
 export const SPANS = [1, 7, 14, 30, 90];
 export const span = (days: number) => (days === 1 ? '24 ώρες' : `${days} μέρες`);
-/** Until this time of day. Never torn apart at the end of a line. */
-export const upTo = () => `ως\u00a0τις\u00a0${at(Date.now(), CLOCK)}`;
+/** Until this time of day, or until the time from when the numbers are. Never torn apart at the end of a line. */
+export const upTo = (t = Date.now()) => `ως\u00a0τις\u00a0${at(t, CLOCK)}`;
 /** A number of the days before these. They end at this time of day too (lib/period.ts), as 24 hours do anyway. */
-export const prior = (days: number, n: string) => `πριν ${n}${days === 1 ? '' : `, ${upTo()}`}`;
+export const prior = (days: number, n: string, t?: number) => `πριν ${n}${days === 1 ? '' : `, ${upTo(t)}`}`;
 /** What a chart of these days, or of the last 24 hours, says of each column (at) and writes under them (ends). */
 export function along(list: { day: string }[]): { at: string[]; ends: string[] } {
   if (!list[0]?.day.includes(' ')) return { at: list.map((d) => dayName(d.day)), ends: list.map((d) => dayName(d.day).split(' ').slice(0, 2).join(' ')) };

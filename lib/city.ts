@@ -1,6 +1,8 @@
 // What the web asks of the city servers (server/index.ts), for /admin: there is one for each city. A city believes a request that is signed and a few seconds old at most.
 import { existsSync } from 'node:fs';
 import { FIRST, SIGNS, doorOf, isCity, mapOf } from '../src/cities/signs.js';
+import type { Next } from '../server/eta';
+import type { Jam, Traffic } from '../server/jam';
 import { seal } from './guard';
 
 export type Id = keyof typeof SIGNS;
@@ -21,8 +23,8 @@ export type Trip = { from: Place; to: Place; street: string; name: string };
 export const EDGE = 20_000;
 /** A taxi rank where a cab or a passenger waits. key: which one (lib/ranks.ts). cabs: their numbers, the first in line first. folk: how many passengers stand there. */
 export type AtRank = { key: string; cabs: number[]; folk: number };
-/** licences: how many drive there at the same time, all together. ranks: not from a city server of before 26 Dec 2026, 18:00. traffic: the other cars, and thin: which part of the usual number the city can keep up with, 1 unless it has too much to do (server/traffic.ts). second: since when the wireless has a second channel, or 0. fill: not from a city server of before 27 Dec 2026, 21:00. */
-export type State = { licences: number; offered: number; waiting: number; drivers: Driver[]; ranks?: AtRank[]; second?: number; fill?: Fill; traffic?: { cars: number; thin: number }; handover?: Handover | null };
+/** licences: how many drive there at the same time, all together. ranks: not from a city server of before 26 Dec 2026, 18:00. traffic: the other cars, and thin: which part of the usual number the city can keep up with, 1 unless it has too much to do (server/traffic.ts), and jams: where they have stood still for so long that somebody should look (server/jams.ts), not from a city server of before 30 Dec 2026. second: since when the wireless has a second channel, or 0. fill: not from a city server of before 27 Dec 2026, 21:00. */
+export type State = { licences: number; offered: number; waiting: number; drivers: Driver[]; ranks?: AtRank[]; second?: number; fill?: Fill; traffic?: { cars: number; thin: number; jams?: Jam[] }; handover?: Handover | null; address?: { guests: number; lines: number } }; // address: the most that are there from one address
 /** The channels of the wireless, the first one first. full: which part of the last five minutes somebody was speaking there, 0 to 1. voices: how many different ones did. opens: from where on the first is too full, and there is a second one (server/turns.ts). */
 export type Fill = { of: { full: number; voices: number }[]; opens: { full: number; voices: number } };
 /** The last time that a new version of the city took over: how many drove, and after how many milliseconds each of them was back, the quickest first. */
@@ -49,10 +51,36 @@ export async function state(city: string = FIRST): Promise<State | null> {
 }
 /** All that answer, the first one first. */
 export const everywhere = async () => (await Promise.all(built().map(async (city) => ({ city, now: await state(city) })))).flatMap(({ city, now }) => (now ? [{ city, now }] : []));
+/** The version that this process runs, and since when. commit: null at home. */
+export const RUNS = { commit: process.env.COMMIT || null, since: Date.now() - Math.round(process.uptime() * 1000) };
+/** How things are in a city in a few numbers, and nobody's name. lines: open connections, and own: how many of them came to the city's own door and not by the front. blocks: how many cabs keep a street shut (server/jams.ts).
+    next, lines, blocks, runs: not from a city server of before 31 Dec 2026. */
+export type Brief = { licences: number; driving: number; offered: number; waiting: number; paid: number; cars?: number; thin?: number; next?: Next; lines?: { all: number; own: number }; blocks?: number; runs?: typeof RUNS };
+export async function brief(city: string = FIRST): Promise<Brief | null> {
+  try {
+    const r = await ask(city, '/city/brief');
+    if (r.ok) return await r.json();
+    if (r.status !== 404) return null;
+    const s = await state(city);
+    return s && { licences: s.licences, driving: s.drivers.length, offered: s.offered, waiting: s.waiting, paid: s.drivers.filter((d) => d.paid).length, cars: s.traffic?.cars, thin: s.traffic?.thin };
+  } catch {
+    return null;
+  }
+}
 /** The street that each cab is in, by its number. Null when the city does not answer, or is one from before it could tell. */
 export async function streets(city: string = FIRST): Promise<Record<number, string> | null> {
   try {
     const r = await ask(city, '/city/streets');
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+/** Where the other cars are slow or stand still, and where the trams are. Null when the city does not answer, undefined when it is one from before 30 Dec 2026, which cannot tell. */
+export async function traffic(city: string = FIRST): Promise<Traffic | null | undefined> {
+  try {
+    const r = await ask(city, '/city/traffic');
+    if (r.status === 404) return;
     return r.ok ? await r.json() : null;
   } catch {
     return null;
@@ -75,6 +103,15 @@ export async function holds(id: string, city: string): Promise<{ cab: boolean; s
     return r.ok ? ((await r.json()).has ?? null) : null;
   } catch {
     return null;
+  }
+}
+/** Whether they have nothing there, neither a cab nor a place. Only when the city itself says so, and not when it is silent: nobody is sent away from a cab because of one slow answer. */
+export async function without(id: string, city: string): Promise<boolean> {
+  try {
+    const r = await ask(city, '/city/holds', { method: 'POST', body: JSON.stringify({ id }) });
+    return r.ok && !(await r.json()).has;
+  } catch {
+    return false;
   }
 }
 /** Which driver of a city a player means by the number of a taxi, and which one they drive themselves (`whom` in server/city.ts). is: null if they do not drive there. Null when the city does not answer. */

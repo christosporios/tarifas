@@ -11,12 +11,14 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
 import { PACK } from '../shield';
+import { LETTERING, type Lettering, lettering, painted } from './lettering';
 import { LOST, MARKS, OWN, WHICH, WHITHER, court, judge, noAsk, outAsk, passenger, quickAsk, scene, takeAsk, type Local, type Person, type Question, type Said } from './ask';
 import { GANGS, type Gangs, SORTED, type Sorted, aimed, ganging, gangs, sorts, suspect } from './first';
 import { naturally } from './natural';
 import { type Used, type Who, bill as billed } from './prices';
-import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SONGS, SWAPS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
-import { CAREFUL, RATE, SPEAKS, VOICE } from './voices';
+import { DOUBTS, EXTREME, GRIM, IDLE, INSULTS, JUDGED, PACKED, PRESSES, ROLE, RULING, SONGS, SWAPS, TELLS, YOUNG, appeal, asked, chatting, company, extreme, game, grim, idle, insults, numbered, often, pack, presses, sieve, swaps, talked, young, type Air, type Heard, type Judged, type Ruling } from './referee';
+import { type Cast, type Read, TOLD, type Told, reads, teller } from './teller';
+import { ACCENT, CAREFUL, RATE, SPEAKS, VOICE } from './voices';
 
 export const MODEL = 'claude-opus-5-6';
 /** Forty times cheaper, and good enough to give marks. */
@@ -36,9 +38,9 @@ const ONCE = { model: MODEL, betas: ['server-side-fallback-2026-07-01'], fallbac
 /** What the services answer once an account has nothing left. */
 export const DRY = /credit|quota|billing|usage limit/i;
 
-export type Verdict = { absurd: number; real: number; taxi: number; funny: number; mean: boolean; title: string; remark: string };
+export type Verdict = { absurd: number; real: number; taxi: number; funny: number; company?: number; mean: boolean; title: string; remark: string };
 /** maybe: it could be about the way, but nobody can be sure. lost: how sure Jev was, for the log. */
-export type Quick = { theme?: string | null; way?: string | null; maybe?: boolean; lost?: number; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; mean: boolean }; error?: string };
+export type Quick = { theme?: string | null; way?: string | null; maybe?: boolean; lost?: number; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; company?: number; mean: boolean }; error?: string };
 /** Only for trying it (try_first_look in lib/mcp.ts). rules: in place of its own. aside: gets what it has found. */
 export type Look = { rules?: string; aside?: (found: unknown) => void };
 export type Voice = ReturnType<Services['voice']>;
@@ -85,8 +87,8 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     return JSON.parse(r.content.map((b) => (b.type === 'text' ? b.text : '')).join('')) as T;
   };
   /** Answers in JSON: the large one. Its rules stay in the cache for an hour, as the passengers' do. That costs more at first, and less from two questions in two hours on. */
-  const large = async <T>(f: Form): Promise<T> => {
-    const { ask, format } = form(f, '1h'), r = await (await client()).beta.messages.create({ ...ask, ...ONCE, output_config: { effort: 'low', format } });
+  const large = async <T>(f: Form, effort: 'low' | 'medium' = 'low'): Promise<T> => {
+    const { ask, format } = form(f, '1h'), r = await (await client()).beta.messages.create({ ...ask, ...ONCE, output_config: { effort, format } });
     bill(r.usage, 'claude', f.what);
     return read(r, f.what);
   };
@@ -141,7 +143,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         follow: a.follow.confidence > 0.45 ? a.follow.choice : null,
         sure: a.follow.confidence > SURE,
         reply: a.answer.noul > 0.4,
-        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), mean: a.mood.choice === 'cold' && a.mood.confidence > SURE },
+        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), company: ten(a.company), mean: a.mood.choice === 'cold' && a.mood.confidence > SURE },
       };
     },
     /** The passenger's own words, piece by piece. begun: called when Claude has read it all and begins. It may think for a moment before the first word. The last one is for whoever is not written for as always (lib/writer.ts), and for trying something else. */
@@ -173,7 +175,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
               notes = notes.slice(0, at);
             }
             // below its line the small one sometimes writes what it thinks of it. Only a tourist's line has a second part
-            const line = model === SMALL && !q.english && /^\s*\S.*(?=\n)/.exec(said + bit)?.[0];
+            const line = model === SMALL && !q.english && !q.pair && /^\s*\S.*(?=\n)/.exec(said + bit)?.[0];
             if (line) {
               yield line.slice(said.length);
               return;
@@ -189,9 +191,11 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     async judge(talk: Said[], at: Local, person?: Person): Promise<Verdict> {
       const m = await small<Verdict>({ rules: judge(at), content: court(talk, at, person), schema: MARKS, what: 'verdict' });
-      for (const k of ['absurd', 'real', 'taxi', 'funny'] as const) m[k] = Math.min(10, Math.max(0, m[k]));
+      for (const k of ['absurd', 'real', 'taxi', 'funny', 'company'] as const) m[k] = Math.min(10, Math.max(0, m[k]!));
       return m;
     },
+    /** The storyteller reads the last rides of one driver, and says what later passengers may bring up (lib/story.ts). */
+    tell: (city: string, cast: Cast[], notebook: string, rides: Read[]) => large<Told>({ rules: teller(city, cast), content: reads(notebook, rides), schema: TOLD, what: 'story' }, 'medium'),
     /** What somebody said on the wireless. wav: all of it. terms: what they probably say, not more than 100, or each costs as much as 20 seconds. Nothing, if there was only noise. */
     async words(wav: Uint8Array<ArrayBuffer>, secs: number, { terms = often(there()), model = 'scribe_v3' }: { terms?: string[]; model?: string } = {}): Promise<string> {
       const f = new FormData();
@@ -203,17 +207,22 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       spent('air-ms', secs * 1000);
       return (await r.json()).text.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
     },
-    /** How likely each of the things that are not allowed there is, from 0 to 1. cabbies: and how much it sounds like a real cabbie, and not like somebody who talks about the game. */
-    async doubt(said: string, cabbies = false): Promise<{ doubt: Record<keyof typeof DOUBTS, number>; role: number | null }> {
-      const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, game: game(there()) }) }, 3000);
-      return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul, contact: a.contact.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null };
+    /** How likely each of the things that are not allowed there is, from 0 to 1. cabbies: and how much it sounds like a real cabbie, and not like somebody who talks about the game. tells: and how much there is in it. */
+    async doubt(said: string, cabbies = false): Promise<{ doubt: Record<keyof typeof DOUBTS, number>; role: number | null; tells: number | null }> {
+      const a = await jev({ said }, { ...DOUBTS, ...(cabbies && { role: ROLE, tells: TELLS, game: game(there()) }) }, 3000);
+      return { doubt: { attack: a.attack.noul, hate: a.hate.noul, filth: a.filth.noul, contact: a.contact.noul }, role: a.role && a.game ? (a.role.noul + 1 - a.game.noul) / 2 : null, tells: a.tells?.noul ?? null };
+    },
+    /** Whether a text may stand on the doors of a cab (lettering.ts): the small one, and what that one refuses the large one reads anew. If the large one does not answer it stays refused. */
+    async lettering(text: string): Promise<Lettering['verdict']> {
+      const f = { rules: lettering, content: painted(text), schema: LETTERING, what: 'door' }, { verdict } = await small<Lettering>(f);
+      return verdict === 'none' ? verdict : large<Lettering>(f).then((r) => r.verdict, () => verdict);
     },
     /** Whether it could be a strike. before: what was said just before it. youth: somebody else there may be under 18 (lib/shield.ts). */
     referee: (said: Heard, before: Heard[], youth = false) => (youth && spent('guard-youth', 1), small<Ruling>({ rules: sieve(there()), content: asked(said, before, undefined, false, youth), schema: RULING, what: 'ruling' })),
-    /** Whether it is one: the large one has the last word, and says whether it is one of the worst. again: the same recording, written down once more. If the large one does not answer the small one has to do, which is not sure enough for a day. */
+    /** Whether it is one: the large one has the last word, and says whether it is one of the worst. again: the same recording, written down once more. If the large one does not answer the small one has to do, which is not sure enough for more than the usual time. */
     appeal(said: Heard, again: string, before: Heard[], hunted = false, youth = false) {
       const f = { rules: appeal(there()), content: asked(said, before, again, hunted, youth), schema: JUDGED, what: 'appeal' };
-      return large<Judged>(f).catch(async (): Promise<Judged> => ({ ...(await small<Judged>(f)), worst: false }));
+      return large<Judged>(f).catch(async (): Promise<Judged> => ({ ...(await small<Judged>(f)), worst: false, grave: false }));
     },
     /** For the counts: the large one has let pass what looked bad. Would it have been a strike if the second writing had said the same as the first? missed: it would, so it passed because of what the second one heard. Nobody gets a strike for it and no words are kept. */
     async doubted(said: Heard, before: Heard[], hunted = false, youth = false) {
@@ -263,7 +272,10 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         ws.onopen = () => (send({ voices: [id], xi_api_key: key('ELEVENLABS_API_KEY'), voice_settings: { stability: 0.45 } }), ok());
         ws.addEventListener('error', () => ok());
       });
-      const say = (text: string) => void (text && (spent('voice-letters', text.length), spent('letters:' + what, text.length), send({ inputs: [{ text, voice_id: id }] }))), greek = english ? null : naturally(CAREFUL.has(who));
+      let accent = (!english && ACCENT[who]) || '';
+      const speak = (text: string) => void (text && (spent('voice-letters', text.length), spent('letters:' + what, text.length), send({ inputs: [{ text, voice_id: id }] }))), greek = english ? null : naturally(CAREFUL.has(who));
+      const say = (text: string) => { if (text) speak(accent + text), (accent = ''); };
+      let ending = false;
       const v = {
         onaudio: null as ((base64: string) => void) | null,
         error: undefined as string | undefined,
@@ -273,14 +285,17 @@ export function services(key: (name: string) => string, spent: (what: string, n:
             const m = JSON.parse(e.data);
             if (m.audio) v.onaudio?.(m.audio);
             if (m.error) v.error = m.error;
-            if (m.is_final) v.whole = !m.error;
-            if (m.error || m.is_final) ok();
+            const last = m.is_final && ending; // the docs promise it only for the end, and not after what `now` asks for
+            if (last) v.whole = !m.error;
+            if (m.error || last) ok();
           };
           ws.onerror = () => ok();
           ws.onclose = (e) => ((v.error ??= e.reason || undefined), ok());
         }),
         write: async (text: string) => (await open, say(greek ? greek.more(text) : text)),
-        end: async () => (await open, say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
+        /** What has been written is to be said already: the service waits for 40 letters and 8 words, or for the end. Not used by answer.ts since 1 Jan 2027: what came after it was often not said. */
+        now: async () => (await open, send({ flush: true })),
+        end: async () => (await open, (ending = true), say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
         close: () => ws.close(),
       };
       return v;

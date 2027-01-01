@@ -6,6 +6,9 @@ import { everything } from '../../tools/dividers.mjs';
 import { BANS, MARKS } from '../cities/athens/bans.js';
 import { Way } from './way.js';
 
+Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') }); // the page asks for them as it starts
+const { Fares } = await import('./fares.js');
+
 const nav = everything(), plain = new Way(nav, []), gps = new Way(nav, []), roads = nav.edges.filter((e) => e.main && e.cls < 5 && e.len > 20);
 gps.heed(BANS);
 const long = (legs) => legs.reduce((s, l) => s + l.e.len, 0), place = (e) => { const [x, z] = nav.at(e, e.len / 2); return { e, s: e.len / 2, x, z, px: x, pz: z, en: '' }; };
@@ -39,4 +42,25 @@ test('from anywhere to anywhere nobody is sent against the traffic or into a for
   }
   assert.ok(saved > RUNS / 10, `only ${saved} ways are other than without the signs`);
   assert.ok(worse / far < 0.05, `${Math.round(worse / RUNS)} m further on average`); // more would mean signs in the wrong places
+});
+
+/** A cab on a ride whose way breaks a sign, as a passenger gives it who has not heard of the signs. */
+function ride() {
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, any = () => roads[Math.floor(random() * roads.length)], ways = new Way(nav, [['x', 'x', 9e6, 9e6]]);
+  for (;;) {
+    const a = any(), dest = place(any()), [x, z, dx, dz] = nav.at(a, a.len / 2, 1), car = { x, z, h: Math.atan2(dz, dx) }, plan = ways.plan(car, dest);
+    if (plan && broken(plan.legs).length) return Object.assign(Object.create(Fares.prototype), { ways, ride: { dest, plan }, g: { car } });
+  }
+}
+test('a passenger asks for no turn that a sign forbids, also when the signs come in the middle of the ride', async () => {
+  const fares = ride();
+  await fares.signs();
+  assert.deepEqual(broken(fares.ride.plan.legs), []);
+});
+test('one who is giving directions goes on with the next turn of the new way', async () => {
+  const fares = ride(), said = [];
+  Object.assign(fares.ride, { lead: 3, next: { exit: [-1] } }), (fares.follow = (R, w) => said.push(w));
+  await fares.signs();
+  assert.deepEqual(said, [fares.ride.plan]);
 });

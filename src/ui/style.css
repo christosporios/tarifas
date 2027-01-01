@@ -28,6 +28,7 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .early h1 { margin: 0; font: 400 44px/1 Oi, var(--text); color: var(--red, #d8301a); }
 .early p { margin: 8px 0 0; }
 .early a { color: inherit; font-weight: 700; }
+#old { padding-top: 10px; border-top: 2px solid; } /* why there is no button (app/(game)/old.tsx) */
 @keyframes early { from { opacity: 0; visibility: hidden; } }
 #ui a, #ui button, #ui label, #ui .map, #ui .menu { pointer-events: auto; }
 .sub { position: absolute; left: 50%; bottom: 7vh; width: min(760px, 88vw); translate: -50% 0; text-align: center; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px #000, 0 0 14px rgba(0,0,0,.7); }
@@ -63,6 +64,12 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .onair span { text-decoration: underline; text-underline-offset: 3px; }
 .onair.insta { animation-name: slip; animation-duration: .4s; animation-delay: 0s; } /* nobody pays for this one: it does not blink */
 .insta i { font-style: normal; }
+/* and this one of whoever sits in the back: it is there for the whole ride, so it keeps still */
+.onair.rider { animation-name: slip; animation-duration: .4s; animation-delay: 0s; animation-iteration-count: 1; animation-direction: normal; white-space: normal; }
+.rider i { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; font-style: normal; min-width: 0; }
+.rider em { padding: 0 5px 1px; border-radius: 2px; background: var(--cab); color: #1b1a17; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.rider small { flex-basis: 100%; font-size: 11.5px; opacity: .85; }
+@media (min-width: 1000px) { body:not(.touch) .onair.rider { position: absolute; right: calc(100% + 8px); top: 0; width: max-content; max-width: min(330px, calc(50vw - 290px)); } } /* beside the menu: below it hangs the mirror, and in that one sees who sits there */
 .update b { margin-right: 3px; color: var(--cab); font-weight: 800; }
 .onair.update { line-height: 1.45; white-space: normal; }
 .onair.update.big { max-width: 380px; padding: 11px 16px 12px 12px; background: #ffc400; color: #1b1a17; font-size: 16px; font-weight: 600; } /* what one of the passengers has left them: it is there once, and in small letters nobody saw it */
@@ -298,9 +305,35 @@ button.chrome { width: 100%; border: 0; text-align: left; cursor: pointer; } /* 
 .all > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 20px; }
 .all > div > span { display: grid; grid-template-columns: 82px 1fr; align-items: center; }
 .all kbd { justify-self: start; margin: 0; }
-.all:not(.whole) .rest, .all.whole > button { display: none; }
+.all:not(.whole) .rest, .all.whole > button:not(.change) { display: none; }
 .sheet .all > button, .sheet .home, .graphics p button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
 .all > button { margin-top: 16px; min-height: 32px; }
+.all > button + button { margin-left: 22px; }
+.all.whole > button + button { margin-left: 0; }
+/* where they choose other keys (keypage.js). What is asked stays in sight, whichever line it is about */
+.keyset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; margin-top: 18px; }
+.keyset button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 4px 6px; border: 0; border-bottom: 1px solid rgba(243,238,224,.3); background: none; color: inherit; font: 600 15px/1.2 var(--text); text-align: left; cursor: pointer; }
+.keyset kbd { flex: none; margin: 0; }
+.keyset [aria-pressed=true] { background: var(--cab); color: var(--ink); }
+.keyset [aria-pressed=true] kbd { border-color: currentColor; }
+.keyset ~ .home { margin-top: 18px; }
+.asks { position: sticky; bottom: -12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; padding: 12px 0 24px; background: var(--ink); color: var(--cab); font-size: 16px; line-height: 1.35; font-weight: 800; }
+.asks:has(p:empty) { display: none; }
+.asks button { min-height: 40px; padding: 0 16px; border: 0; background: rgba(243,238,224,.14); color: #f3eee0; font: 700 15px var(--text); cursor: pointer; }
+.asks .yes { background: var(--cab); color: var(--ink); }
+@media (max-width: 720px) { .keyset { grid-template-columns: 1fr; } }
+@media (hover: hover) { .keyset button:not([aria-pressed=true]):hover { background: rgba(243,238,224,.14); } }
+
+/* the gears alone (gearPage in wheel.js): their keys, and the buttons of a controller */
+.shifts .keyset { margin-top: 12px; grid-template-columns: 1fr; }
+.shifts .page > h3 { margin-top: 20px; }
+.shifts section { margin-top: 30px; }
+.shifts .says { margin-top: 8px; }
+.shifts .switch .is { margin-left: auto; }
+.shifts .keyset button { min-height: 50px; font-size: 18px; font-weight: 800; padding-inline: 0; border-bottom-width: 2px; }
+.shifts .keyset [aria-pressed=true] { padding-inline: 10px; color: var(--ink); }
+.shifts .is kbd { display: inline-block; margin: 0; font-size: 0; white-space: nowrap; }
+.shifts .is kbd::after { content: var(--cap); font-size: 13px; }
 
 /* the menu (options.js): in the street, and with less in it behind «Ρυθμίσεις» on the first page */
 @media (min-width: 721px) and (min-height: 521px) { .sheet.options { --edge: max(var(--left) + var(--title) * 3.75 + 26px, min(690px, 66vw)); } } /* on a low screen too, all that there is to choose stands in one row */
@@ -411,34 +444,78 @@ body:not(.touch) .thumbs { display: none; }
 .top .below { margin-top: 8px; }
 .top :is(ol, p) + p { margin-top: 10px; }
 /* friends (ui/mates.js) */
-.mates section { margin-top: 24px; }
-.mates h3 { margin: 0 0 2px; font-size: 21px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
-.mates section > p, .mates .near p { font-size: 14px; line-height: 1.4; font-weight: 500; opacity: .85; }
+.mates .tabs { margin-top: 18px; gap: 0; }
+.mates .tabs button { flex: 1 1 0; min-height: 50px; font-size: 16px; font-weight: 800; }
+.tabs b { margin-left: 8px; padding: 1px 7px 2px; background: var(--cab); color: var(--ink); font-size: 13.5px; }
+.tabs [aria-pressed=true] b { background: var(--ink); color: var(--cab); }
+.tabs i { display: inline-block; width: 9px; height: 9px; margin-left: 9px; border-radius: 50%; background: currentColor; } /* they are on it now */
+.mates .gist { margin-top: 16px; font-size: 16px; line-height: 1.42; font-weight: 500; text-wrap: pretty; }
+.mates .slow { margin-top: 12px; font-size: 16px; line-height: 1.42; font-weight: 700; }
+.mates section { margin-top: 26px; }
+.mates h3 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
+.mates ul + h3 { margin-top: 26px; }
+.mates section > p, .mates .near p { font-size: 14.5px; line-height: 1.4; font-weight: 500; opacity: .85; }
 .mates ul { margin: 8px 0 0; padding: 0; list-style: none; }
-.mates li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid rgba(243,238,224,.22); }
-.mates li p { flex: 1 1 190px; }
-.mates li b { display: block; font-size: 18px; line-height: 1.25; font-weight: 800; }
+.mates li { border-top: 1px solid rgba(243,238,224,.22); }
+.mates li:last-child { border-bottom: 1px solid rgba(243,238,224,.22); }
+.mates li:not(:has(> [data-does=more])) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 0; }
+.mates li > p { flex: 1 1 190px; }
+.mates li b { display: block; font-size: 18px; line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; }
 .mates li.on b { color: var(--cab); }
-.mates li span { font-size: 14px; line-height: 1.35; font-weight: 500; }
-.mates :is(li div, .near) { display: flex; flex-wrap: wrap; gap: 8px; }
-.mates .near { margin-top: 8px; }
-.mates .near p { flex: 1 1 100%; }
-.mates :is(li, .near) button { min-height: 44px; padding: 0 14px; border: 0; background: rgba(243,238,224,.16); color: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
-.mates li button.main { padding: 0 22px; background: var(--cab); color: var(--ink); }
-.mates :is(li, .near) button:disabled { opacity: .6; }
-.mates li .name { flex: 1 1 100%; grid-template-columns: minmax(0, 260px) auto; margin: 2px 0 6px; }
-.mates li .name button { height: 52px; padding: 0 20px; background: var(--cab); color: var(--ink); }
-@media (hover: hover) { .mates li .name button:hover { background: var(--cab); } }
-.mates .name label { grid-column: 1 / -1; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
-.mates form { display: grid; grid-template-columns: minmax(0, 150px) auto; justify-content: start; margin: 12px 0 0; }
-.mates input { min-width: 0; height: 52px; padding: 0 14px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font: 800 20px var(--text); }
-.mates form button { height: 52px; padding: 0 20px; border: 0; background: var(--cab); color: var(--ink); font: 900 17px var(--text); cursor: pointer; }
-.mates .add > [role=status] { min-height: 1.4em; margin-top: 8px; font-size: 15px; font-weight: 700; opacity: 1; }
-.mates .room { margin: 6px 0 2px; color: var(--cab); font-size: 44px; line-height: 1.1; font-weight: 900; letter-spacing: .02em; opacity: 1; }
-.mates .switch { margin-top: 26px; border-top: 2px solid rgba(243,238,224,.3); }
+.mates li :is(p, button) span { font-size: 14.5px; line-height: 1.35; font-weight: 500; }
+.mates :is(li div, .near) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mates .asks li { margin: 0; padding: 14px 16px; border: 0; background: rgba(243,238,224,.1); }
+.mates .asks li + li { margin-top: 8px; }
+/* a friend: the whole line opens */
+.mates [data-does=more] { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 9px 4px 10px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.mates [data-does=more] > span { flex: 1; }
+.mates [data-does=more] em { font-style: normal; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; white-space: nowrap; }
+.mates [aria-expanded] svg { flex: none; width: 16px; height: 10px; margin: 0; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .2s; }
+.mates [aria-expanded=true] svg { rotate: 180deg; }
+.mates .more-of { flex-direction: column; align-items: stretch; gap: 12px; padding: 4px 0 16px; }
+.mates .more-of p { font-size: 14.5px; line-height: 1.4; font-weight: 500; opacity: .85; }
+.mates .sure { flex: 1 1 100%; padding: 14px 16px 16px; background: rgba(243,238,224,.1); }
+.mates .asks .sure { padding: 0; background: none; }
+.mates .sure p { flex: 1 1 100%; font-size: 15px; line-height: 1.4; font-weight: 500; opacity: 1; }
+.mates :is(li div, .near, .code) > button, .mates .wide { min-height: 46px; padding: 0 16px; border: 0; background: rgba(243,238,224,.16); color: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer; }
+.mates li div > .main, .mates .wide { padding: 0 24px; background: var(--cab); color: var(--ink); }
+.mates .plain, .mates li div > .plain { min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+.mates .more-of .plain:first-child, .company > .plain { margin-left: -8px; }
+.mates button:disabled { opacity: .6; }
+.mates .near { margin-top: 6px; }
+.mates .near p { flex: 1 1 100%; margin-bottom: 2px; }
+.mates form { display: grid; grid-template-columns: minmax(0, 200px) auto; justify-content: start; margin: 14px 0 0; }
+.mates .name { grid-template-columns: minmax(0, 280px) auto; margin: 0; }
+.mates label { grid-column: 1 / -1; margin-bottom: 7px; font-size: 14.5px; line-height: 1.4; font-weight: 500; }
+.mates input { min-width: 0; height: 52px; padding: 0 14px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font: 800 18px var(--text); }
+.mates input::placeholder { color: #77736a; font-weight: 600; }
+.mates form button { height: 52px; padding: 0 18px; border: 0; background: var(--cab); color: var(--ink); font: 900 16px var(--text); white-space: nowrap; cursor: pointer; }
+.mates .add > [role=status] { margin-top: 12px; font-size: 15.5px; line-height: 1.4; font-weight: 700; opacity: 1; }
+.mates .add > [role=status]:empty { display: none; }
+/* the channel for a few (ui/company.js) */
+.company { padding-bottom: 14px; }
+.company > div > p { margin-top: 16px; font-size: 16px; line-height: 1.42; font-weight: 500; text-wrap: pretty; }
+.company > div > .wide { margin-top: 16px; }
+.company .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; margin-top: 18px; }
+.company .ways > div { display: flex; flex-direction: column; padding: 18px; background: rgba(243,238,224,.1); }
+.company .ways p { flex: 1; margin: 5px 0 16px; font-size: 15px; line-height: 1.4; font-weight: 500; }
+.company .wide { min-height: 52px; font-size: 16px; font-weight: 900; }
+.company .ways form { grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; margin: 0; }
+.company > div > .rules { margin-top: 14px; font-size: 14px; opacity: .8; }
+.company .code { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin: 18px 0 26px; padding: 16px 18px 18px; background: rgba(243,238,224,.1); font-size: 15px; line-height: 1.4; font-weight: 500; }
+.company .code p:not(.room) { grid-column: 1 / -1; }
+.company .room { color: var(--cab); font-size: clamp(34px, 11vw, 44px); line-height: 1.1; font-weight: 900; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.company .chips { margin-top: 10px; }
+.company .chips button { flex: 1 1 0; min-height: 60px; font-size: 17px; font-weight: 800; }
+.company .chips small { font-size: 13px; line-height: 1.25; opacity: .85; }
+.company > .plain { margin-top: 14px; }
+.mates .switch { border-top: 2px solid rgba(243,238,224,.3); }
+.mates .switch b { padding: 0; background: none; color: inherit; font-size: inherit; opacity: .6; }
+.mates section > .switch + p { margin-bottom: 12px; }
+.mates section:has(> .switch) { margin-top: 0; }
+.mates section + .switch { margin-top: 30px; }
 .mates [hidden] { display: none; }
-@media (hover: hover) { .mates :is(li, .near) button:not(.main):hover { background: rgba(243,238,224,.28); } }
-/* «Η καριέρα σας»: the clock of the kilometres, the figures, and then whom they have met and what they have done */
+@media (hover: hover) { .mates :is(li div, .near, .code) > button:not(.main, .plain):hover { background: rgba(243,238,224,.28); } .mates [data-does=more]:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
 @media (min-width: 721px) and (min-height: 521px) { .sheet.career { --edge: max(var(--left) + var(--title) * 3.75 + 26px, min(690px, 66vw)); } }
 .career h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font-size: 21px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
 .career h3 b { flex: none; color: var(--cab); font-size: 16px; letter-spacing: 0; }
@@ -506,6 +583,7 @@ body:not(.touch) .thumbs { display: none; }
 .page > .code form { margin-top: 24px; }
 /* on to another device (move.js) */
 .move .go { display: block; width: 100%; max-width: 440px; min-height: 58px; margin-top: 22px; padding: 8px 18px; border: 0; background: var(--cab); color: var(--ink); font: 900 20px/1.2 var(--text); letter-spacing: -.02em; text-wrap: balance; cursor: pointer; }
+.move .only { display: block; width: 100%; max-width: 440px; min-height: 50px; margin-top: 12px; padding: 8px 18px; border: 2px solid currentColor; background: none; color: inherit; font: 700 17px/1.2 var(--text); cursor: pointer; }
 .move .go:disabled { opacity: .7; }
 .move .go:hover:not(:disabled) { background: #fffdf4; }
 .move .goes { padding: 10px 14px; background: var(--red); color: #fff; }
@@ -607,6 +685,8 @@ body:not(.touch) .thumbs { display: none; }
 .legend svg { width: 24px; height: 24px; flex: none; }
 @media (hover: hover) { .legend button:not([aria-pressed=true]):hover { background: #efe4c8; } .atlas:enabled:hover u { background: #fff; } } /* a finger leaves no mouse behind */
 .legend button[aria-pressed=true] { background: #16150f; color: #fff; }
+.legend button[aria-checked=false] { color: #857a63; text-decoration: line-through; }
+.legend button[aria-checked=false] svg { opacity: .4; }
 .legend button:focus-visible, .atlas:focus-visible { outline: 3px solid #ffc400; outline-offset: 2px; }
 .atlas { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1px 18px; max-width: 400px; padding: 12px 0 12px 18px; border: 0; background: #16150f; color: #f3eee0; text-align: left; font: 500 14px/1.35 var(--game); cursor: pointer; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
 .atlas span { display: flex; gap: 5px; grid-column: 1; margin-bottom: 5px; }
@@ -632,6 +712,7 @@ body:not(.touch) .thumbs { display: none; }
 .sub small { display: block; margin-top: .15em; font-size: .72em; font-weight: 500; opacity: .85; }
 .sub[data-who="me"] { color: var(--cab); }
 .sub[data-who="base"] { color: #9fd6ff; }
+.sub[data-who="two"] { color: #c8f2c2; }
 #ui .choices, #ui .job { visibility: hidden; opacity: 0; transition: opacity .2s; }
 #ui.playing .choices.on, #ui.playing .job.on { visibility: visible; opacity: 1; }
 .choices button { position: relative; overflow: hidden; display: flex; align-items: center; text-align: left; border: 0; border-radius: 4px; color: #fff; background: var(--panel); padding: 9px 16px 9px 12px; cursor: pointer; font: 500 14px/1.3 var(--game); }
@@ -652,8 +733,6 @@ body:not(.touch) .thumbs { display: none; }
 .new span { display: flex; flex-wrap: wrap; column-gap: 7px; } /* in a wide font the price goes below */
 .new b { font: 600 14px/1.3 var(--text); white-space: nowrap; }
 .new i { font: 600 13px/1.3 var(--text); color: #a02c22; white-space: nowrap; }
-.new i:empty { display: none; }
-.new.none b, .new.none svg { opacity: .55; } /* for today they have all been asked for */
 .new svg { flex: none; width: 20px; height: 20px; overflow: visible; }
 .new path { fill: var(--cab); stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; }
 /* on a phone there is no key for it, so it has to look like a button: on 29 Dec 2026 several asked on the wireless how to get the arrow, with this line before their eyes */
@@ -723,8 +802,9 @@ body:not(.touch) .thumbs { display: none; }
 .hold b { white-space: nowrap; }
 :is([data-state="asked"], [data-state="invited"]) .hold { animation: need .9s ease-in-out infinite alternate; } /* the passenger waits for an answer from somebody who has never given one */
 :is([data-state="listening"], [data-state="pass"]) .hold kbd { border-color: var(--ink); }
-.hold em { font: 700 20px/1 var(--cond); font-variant-numeric: tabular-nums; color: var(--cab); margin-left: 13px; }
+.hold em { font: 700 20px/1 var(--cond); font-variant-numeric: tabular-nums; color: var(--cab); margin-left: 13px; white-space: nowrap; }
 .hold em:empty { display: none; }
+.hold em small { margin-left: 6px; font: 600 13px/1 var(--text); }
 .hold em.top { background: var(--cab); color: var(--ink); border-radius: 3px; padding: 3px 7px 2px; }
 [data-state="listening"] .hold em { color: inherit; }
 .advice { position: absolute; right: 26px; top: 44%; width: 262px; background: var(--paper); color: var(--ink); padding: 15px 17px 14px; rotate: .8deg; box-shadow: 0 5px 18px rgba(0,0,0,.42); visibility: hidden; opacity: 0; translate: 14px -50%; transition: opacity .3s, translate .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s; }
@@ -868,6 +948,7 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch .playing:has(.receipt.on) .prompt { visibility: hidden; } /* first the receipt, then the next passenger */
 .touch .spot, .touch .fold { left: calc(3% + 12px); top: calc(4% + 12px); }
 .touch .kinds { right: calc(3% + 12px); bottom: calc(4% + 34px); max-width: calc(94% - 24px); }
+.touch .legend { flex-wrap: wrap; max-width: 100%; } /* with every shop it is wider than a phone on its side */
 .touch .legend > * { padding: 0 10px; font-size: 14px; }
 @media (max-width: 620px) {
   .touch .kinds { left: calc(3% + 12px); align-items: stretch; }
@@ -945,6 +1026,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .receipt { top: 42%; }
   .touch .onair { max-width: 172px; flex-direction: column; align-items: stretch; gap: 1px; position: relative; }
   .touch .onair { padding-left: 32px; }
+  .touch .onair.rider { padding-left: 13px; }
   .touch .onair .loud { position: absolute; left: 9px; top: calc(50% - 7px); width: 17px; height: 14px; }
   .touch .playing:has(.prompt.on) .keys { top: 184px; }
   .touch .playing:has(.prompt.on) .toast { top: calc(184px + var(--said, 0px)); }
@@ -1071,11 +1153,15 @@ body:not(.geared) .with-gears { display: none !important; }
 /* the road signs to the other cities: links that lie on the boards in the street outside (street/onward.js, where the menu gets their places from), drawn alike, one em is a tenth of 336 parts of the width */
 .signs a { position: fixed; display: grid; grid-template: 1fr auto auto 1fr / 1fr auto 5.8em; column-gap: 1.4em; align-items: baseline; box-sizing: border-box; padding: 1.2em 1.2em 1.2em 1.8em; border-radius: .5em; background: var(--plate); box-shadow: inset 0 0 0 .4em #fff; color: #fff; line-height: 1; text-decoration: none; white-space: nowrap; rotate: var(--turn); visibility: hidden; opacity: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale .18s cubic-bezier(.2,1.5,.4,1), filter .18s, box-shadow .18s, opacity .4s, rotate 1.2s; --in: 0em; --down: -.293em; animation: wind 9s ease-in-out infinite; }
 .signs .up { visibility: visible; opacity: 1; }
-.signs b { grid-area: 2 / 1 / 3 / 3; color: #ffd21f; font-size: 3.05em; font-weight: 800; }
+.signs a > b { grid-area: 2 / 1 / 3 / 3; color: #ffd21f; font-size: 3.05em; font-weight: 800; }
 .signs i { grid-area: 3 / 1; font-size: 2em; font-style: normal; font-weight: 700; }
 .signs em { grid-area: 3 / 2; font-size: 2.6em; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
-.signs svg { grid-area: 1 / 3 / 5 / 4; width: 100%; height: 100%; border-radius: .25em; background: #ffd21f; fill: none; stroke: var(--plate); stroke-width: 9; }
-.signs path { transition: translate .18s; }
+.signs a > svg { grid-area: 1 / 3 / 5 / 4; width: 100%; height: 100%; border-radius: .25em; background: #ffd21f; fill: none; stroke: var(--plate); stroke-width: 9; }
+.signs a > svg path { transition: translate .18s; }
+.signs span { grid-area: 1 / 3 / 5 / 4; align-self: end; justify-self: center; display: flex; align-items: center; gap: .22em; margin-bottom: .45em; color: var(--plate); font-size: 2em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.signs span[hidden] { display: none; }
+.signs span svg { height: .95em; fill: currentColor; }
+.signs a:has(span:not([hidden])) > svg { padding-bottom: 2em; box-sizing: border-box; } /* the arrow goes up a little and makes room */
 @keyframes wind { /* a light one: about the post on the right, so for each degree the middle goes as far as --in and --down say */
   14% { transform: translate(calc(var(--in) * .55), calc(var(--down) * .55)) rotate(.55deg); }
   29% { transform: translate(calc(var(--in) * -.4), calc(var(--down) * -.4)) rotate(-.4deg); }
@@ -1085,7 +1171,7 @@ body:not(.geared) .with-gears { display: none !important; }
   88% { transform: translate(calc(var(--in) * -.2), calc(var(--down) * -.2)) rotate(-.2deg); }
 }
 .signs a:not(.past):is(:hover, :focus-visible, :active) { animation-play-state: paused; }
-@media (hover: hover) { .signs a:hover { scale: 1.07; filter: brightness(1.12); } .signs a:hover path { translate: 5px -5px; } }
+@media (hover: hover) { .signs a:hover { scale: 1.07; filter: brightness(1.12); } .signs a:hover > svg path { translate: 5px -5px; } }
 .signs a:focus-visible { outline: 3px solid #ffd21f; outline-offset: 3px; }
 .signs a:active { scale: .96; filter: brightness(.9); transition-duration: .06s; }
 .signs .past { animation: past .75s cubic-bezier(.7,0,.9,.5) forwards; }
@@ -1093,6 +1179,7 @@ body:not(.geared) .with-gears { display: none !important; }
 @media (min-height: 521px) and (min-width: 721px) and (max-aspect-ratio: 11/10) { /* the poster covers the street, or nearly: they stand by the road that the small cab takes, above the start button */
   .signs { position: absolute; left: 12px; bottom: 100%; display: flex; gap: 14px; }
   .signs a { position: relative; width: 33.6em; height: 11.2em; margin-bottom: 6em; font-size: 7px; visibility: visible; opacity: 1; --in: .2em; --down: 0em; }
+  .signs:has(a:nth-child(4)) a { font-size: min(7px, calc((100vw - 112px) / 4 / 33.6)); } /* four of them side by side */
   .signs a::before { content: ''; position: absolute; top: 100%; left: 20%; right: 20%; height: 6em; border: solid #9a9fa1; border-width: 0 1.1em; }
 }
 @media (min-width: 721px) and (max-aspect-ratio: 11/10) and (min-height: 521px) { .begin:has(.signs) { margin-top: 130px; } }
@@ -1103,7 +1190,10 @@ body:not(.geared) .with-gears { display: none !important; }
 /* who else is driving: a blue disc with Athens on it, or just the number where there is no room for one. The radio between them, while it is on, stands beside it (wireless.js) */
 .city { position: fixed; display: flex; gap: 12px; }
 .others { position: relative; margin: 0; background: var(--plate); color: #fff; }
-.others figcaption { font-size: 16px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+.others figcaption { font-size: 16px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+.others figcaption b { margin-right: .5em; color: #ffd21f; font-weight: 850; }
+.others small { display: block; font-size: .87em; font-weight: 600; }
+.others small:empty, .rim { display: none; }
 @media (max-width: 1079px), (max-height: 520px) { .others figcaption { white-space: nowrap; } }
 .others .athens { display: none; position: relative; aspect-ratio: 1; }
 .athens::before { content: ''; position: absolute; inset: 0; background: #a9c6ff; -webkit-mask: var(--small, url(/icons/south.svg)) center / contain; mask: var(--small, url(/icons/south.svg)) center / contain; }
@@ -1112,9 +1202,18 @@ body:not(.geared) .with-gears { display: none !important; }
 .athens i:not(:empty) { min-width: 22px; height: 22px; padding: 0 5px; }
 @media (min-width: 1080px) and (min-height: 521px) {
   .city { right: clamp(20px, 3vw, 48px); bottom: clamp(34px, 5vh, 56px); flex-direction: column-reverse; align-items: center; }
-  .others { display: grid; justify-items: center; align-content: center; width: min(290px, 36vh); aspect-ratio: 1; border-radius: 50%; animation: pop .5s cubic-bezier(.2,1.4,.4,1) backwards; }
-  .others .athens { display: block; order: -1; width: 74%; } /* there is only sea at its corners */
-  .others figcaption { max-width: 9em; margin-top: 2px; text-align: center; text-wrap: balance; }
+  .others { display: grid; justify-items: center; align-content: center; width: clamp(250px, 38vh, 330px); aspect-ratio: 1; border-radius: 50%; container-type: inline-size; box-shadow: inset 0 0 0 5px var(--plate), inset 0 0 0 7.5px var(--ring, #fff), 0 10px 30px rgba(0,0,0,.35); transition: box-shadow .25s; animation: pop .5s cubic-bezier(.2,1.4,.4,1) backwards; }
+  .city:has([data-now=theirs]) .others { --ring: #ffc400; } /* somebody speaks on the wireless */
+  .others .athens { display: block; order: -1; width: 58%; margin-top: 6cqw; } /* there is only sea at its corners */
+  .others .athens i { display: grid; place-content: center; box-sizing: border-box; width: var(--d); height: var(--d); min-width: 0; padding: 0; border-radius: 50%; font-size: 3.9cqw; line-height: 1; }
+  .others .athens i:not(:empty) { min-width: 0; height: var(--d); padding: 0; }
+  .others figcaption { margin-bottom: 9cqw; font-size: 4.5cqw; line-height: 1.05; text-align: center; }
+  .others strong { display: block; font-size: 1.55em; font-weight: 900; }
+  .others figcaption :is(b, small) { position: absolute; clip-path: inset(50%); } /* they stand on the rim, and are here for those who listen to the page */
+  .rim { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .rim path { fill: none; }
+  .rim text { fill: #ffd21f; font: 850 24px var(--text); letter-spacing: .1em; text-anchor: middle; }
+  .rim .far { fill: #fff; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
 }
 /* somebody streams the game: it comes when the page is there already, and moves nothing. Over the blue disc, over the name on upright phones (Menu.high), and where neither has room among the small links at the foot */
 .tv { --twitch: #7c35ea; background: var(--twitch); color: #fff; text-decoration: none; }
@@ -1124,7 +1223,9 @@ body:not(.geared) .with-gears { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .tv b::before { animation: none; } }
 @media (hover: hover) { .tv:hover { background: #5c16c5; } }
 .menu .tv:focus-visible { outline-color: #fff; }
-.city .tv { order: 1; padding: 12px 18px; font-size: 18px; line-height: 1.15; white-space: nowrap; }
+.city .tv { order: 1; position: relative; box-sizing: border-box; width: 260px; padding: 0 34px 0 44px; border-radius: 4px; font-size: 16px; line-height: 44px; white-space: nowrap; } /* the same shape as the wireless under it (wireless.js) */
+.city .tv::before { content: ''; position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 4px 0 0 4px; background: #fff; -webkit-mask: var(--glitch) center / 22px no-repeat; mask: var(--glitch) center / 22px no-repeat; --glitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M6 0 1.7 4.3v15.4h5.200V24l4.200-4.300h3.500L22.300 12V0zm14.600 11.100-3.400 3.500h-3.500l-3 3v-3H6.900V1.700h13.700zM11.100 4.700h1.800v5.200h-1.800zm4.800 0h1.700v5.200h-1.700z'/%3E%3C/svg%3E"); }
+.city .tv b::before { position: absolute; right: 14px; top: calc(50% - .3em); margin: 0; }
 .foot .tv { padding: 0 6px; color: #fff; }
 .about .tv { display: none; }
 @keyframes pop { from { transform: scale(0); } }
@@ -1140,6 +1241,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .high .about .tv:not([hidden]) { display: block; position: absolute; left: 0; bottom: calc(100% + 16px); padding: 10px 15px; font-size: 17px; line-height: 1.2; }
   .high .foot .tv { display: none; }
 }
+@media (min-width: 721px) and (max-width: 1079px) and (min-height: 521px) { .city { flex-direction: column; align-items: flex-end; } } /* side by side they reach over the name of the game */
 @media (max-width: 720px) and (min-height: 521px) { .city { position: absolute; left: 14px; right: 14px; justify-content: space-between; } }
 @media (max-width: 359px) and (min-height: 521px) { .others { padding-inline: 9px; } .others figcaption { font-size: 12.5px; } }
 @media (max-height: 520px) {
@@ -1153,6 +1255,19 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .hold { min-height: 44px; padding: 5px 14px; }
 }
 @media (orientation: landscape) and (max-height: 350px) { .extras [data-do="palm"] { grid-area: 2 / 4; } .touch :is(.toast, .keys) { right: 214px; max-width: max(200px, min(276px, 100% - 430px)); } } /* here the button to talk comes up as far as that: they stand beside it */
+/* a phone held sideways, and lower still under the bars of its browser: on 30 Dec 2026 the sign, the news and the wireless together hid the street from a driver, and the GPS */
+@media (orientation: landscape) and (max-height: 430px) {
+  .touch .prompt { top: 10px; padding: 7px 14px; outline-width: 1.5px; outline-offset: -4px; }
+  .touch .prompt b { font-size: 15px; }
+  .touch .prompt.no { gap: 11px; padding-left: 12px; }
+  .touch .prompt em { min-width: 34px; font-size: 30px; line-height: 34px; }
+  .touch .onair.update:not(.late, .big) { max-width: 224px; min-height: 0; padding-block: 5px; font-size: 12.5px; line-height: 1.35; }
+  .touch .onair.update:not(.late, .big) i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* a press shows all of it */
+}
+@media (orientation: landscape) and (max-width: 760px) and (max-height: 430px) {
+  .touch .prompt { left: 190px; }
+  .touch .playing:has(.onair.update:not([hidden])) .prompt { visibility: hidden; } /* no room for both: the news goes after a few seconds */
+}
 @media (orientation: portrait) and (max-width: 380px) { .extras { grid-template-columns: repeat(4, 40px); gap: 4px; } .extras button { width: 40px; } .touch .job { max-width: calc(100% - 206px); } .touch .note b { font-size: 14px; } }
 @media (orientation: portrait) and (max-width: 340px) { .extras [data-do="window"] { display: none; } /* the passenger's note needs its place */ .touch .stats b { font-size: 22px; } .touch .job { top: 58px; max-width: calc(100% - 162px); } .touch .choices button { padding-inline: 11px; } }
 @media (orientation: landscape) and (max-width: 760px) { .touch .plate { left: calc(50% - 56px); } .touch .prompt { top: 10px; padding: 6px 14px; } } /* between the money and the buttons, and above the lines */
@@ -1306,6 +1421,21 @@ body:not(.geared) .with-gears { display: none !important; }
 }
 
 /* others wait, and nobody seems to be at the wheel */
+/* a newer version of our own app: a card, or a page in place of the game (newer.js) */
+.newer { position: fixed; inset: 0; z-index: 17; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(10,12,18,.72); color: #f3eee0; font-family: var(--text); pointer-events: auto; }
+.newer.must { background: var(--ink); }
+.newer > div { width: min(480px, 100%); max-height: 100%; overflow-y: auto; padding: 30px 32px 24px; background: var(--ink); }
+.newer > div:focus { outline: none; }
+.newer h2 { margin: 0; color: var(--cab); font-size: 38px; line-height: 1; font-weight: 900; letter-spacing: -.04em; text-wrap: balance; }
+.newer p { margin: 14px 0 0; font-size: 16px; line-height: 1.42; font-weight: 500; text-wrap: pretty; }
+.newer .what { padding-left: 14px; border-left: 4px solid var(--cab); }
+.newer .go { display: block; margin-top: 22px; padding: 17px 20px; text-align: center; text-decoration: none; }
+.newer button { display: block; min-height: 44px; margin: 8px auto 0; padding: 0 20px; border: 0; background: none; color: inherit; font: 700 16px var(--text); cursor: pointer; }
+.newer button:hover { text-decoration: underline; }
+.newer button.go { width: 100%; margin: 22px 0 0; padding: 17px 20px; background: var(--cab); color: var(--ink); font-size: 20px; }
+.newer button.go:hover { background: #ffc528; text-decoration: none; }
+.newer :is(a, button):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+@media (max-height: 520px) { .newer > div { padding: 18px 22px 12px; } .newer h2 { font-size: 28px; } .newer p { margin-top: 9px; font-size: 14.5px; } .newer .go { margin-top: 14px; padding: 12px 20px; font-size: 18px; } }
 .warn { position: fixed; left: 50%; top: max(18px, env(safe-area-inset-top)); z-index: 17; width: max-content; max-width: min(92vw, 560px); padding: 14px 20px; background: #0b0b0a; color: #f3eee0; font-size: 17px; line-height: 1.4; font-variant-numeric: tabular-nums; transform: translate(-50%, -160%); transition: transform .4s; }
 .warn.on { transform: translate(-50%, 0); }
 .warn b { color: #ffc400; }
@@ -1319,3 +1449,4 @@ body:not(.padded) .for-pad, .padded :is(.for-keys, .for-touch) { display: none !
 .padded :is(a, button):focus { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink); } /* to be seen on yellow, on paper and on black */
 .padded.touch .playing .pads { display: none; }
 .padded.touch .help { display: block; }
+.padded.touch .keys { top: max(12px, env(safe-area-inset-top)) !important; right: 14px !important; } /* in the corner, where the buttons for thumbs were: below them it lay over the mirror */

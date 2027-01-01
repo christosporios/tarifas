@@ -52,6 +52,7 @@ export class Sea {
         void main(){
           vec3 E = cameraPosition, d = vP - E; float D = length(d); vec3 V = -d / D; vec2 p = vP.xz, f = normalize(V.xz + 1e-6); float c = V.y / max(length(V.xz), .02);
           vec2 at = (p - vec2(${COAST.x0}., ${COAST.z0}.)) / ${CELL}. + .5, in_ = at / vec2(${COAST.nx}., ${COAST.nz}.), e = abs(in_ - .5); vec2 shore = mix(texture2D(tShelter, in_).rg, vec2(1., 0.), step(.5, max(e.x, e.y)));
+          if (shore.g > .998) discard; // land all around: a street that dips under the level of the sea is dry there
           float open = shore.r, near = smoothstep(420., 330., D) * texture2D(tGround, mod((p - vec2(${X0}., ${Z0}.)) / ${CHUNK * 4}., 1.)).g; // the last metres before the land
           // gusts: patches and long streaks where small waves stand closer
           vec3 g1 = texture2D(tNoise, p * vec2(.00061, .0011) + time * .00023).rgb, g2 = texture2D(tNoise, p.yx * vec2(.0071, .0032) - time * .0011).rgb;

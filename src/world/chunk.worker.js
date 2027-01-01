@@ -17,11 +17,12 @@ import * as keepers from './keepers.js';
 import { busStops } from './stops.js';
 import { aside as inVertex } from './seen.js';
 import * as portrait from './portrait.js';
-import { asTrees, gardens } from './gardens.js';
+import { asTrees, cutBack, gardens } from './gardens.js';
 import { HEDGE, layer } from './grounds.js';
 import { bars, clear, draw, hedges, palms } from './median.js';
 import { spans } from './spans.js';
 import { workshops } from './mechanic.js';
+import { salons } from './salon.js';
 import { stations } from './station.js';
 import { streetLight, WALL_LIGHT } from './lights.js';
 import { periptero } from './kiosk.js';
@@ -56,6 +57,7 @@ import { fronts as doors, numbers, plate } from './numbers.js';
 import { skips } from './skips.js';
 import { renamed } from './renamed.js';
 import { trade as sold } from './trade.js';
+import { OVER_LIGHTS, turnSigns } from './turn-signs.js';
 import { kept as reserved } from '../game/bays.js';
 import { aside } from '../street/late.js';
 import { PICTURES, within, beside, kept, forsaken, homely, aloof, works, flats, lived, rooftop, sideWalls, scaffold, recess, church } from './houses.js';
@@ -66,7 +68,7 @@ const PARISH = [0xf0ebe0, 0xf0ebe0, 0xf0e6cd, 0xe9d8b4, 0xe6cfae, 0xe4c9b4]; // 
 const Q = 1 / 50;
 let H, NEW = false, FINE = false, FEW = false, POOR = false, LIST = false; // LIST: nobody draws anything, a tool only asks who sells what (stock.js). FINE: a machine with room for more shapes, FEW: one with room for hardly any, POOR: one that could not even draw those in time
 let SUMMER = false; // whether the open-air cinemas play
-const sites = [...GROUND.sites, stations(GROUND.fuel), workshops(GROUND.garages), ...(GROUND.edge ? [edge(GROUND.edge)] : [])], MAST = 24; // metres
+const sites = [...GROUND.sites, stations(GROUND.fuel), workshops(GROUND.garages), salons(GROUND.salons), ...(GROUND.edge ? [edge(GROUND.edge)] : [])], MAST = 24; // metres
 const files = new Map(), levels = new Set(GROUND.levels.split(' ')); // those with bridges or underpasses have been made once more
 
 /** What the parts drawn by hand have of a kind: see `sites` in src/cities/<id>/ground.js. */
@@ -102,6 +104,7 @@ async function load(i, j, from = 'map') {
     arrows(c, c.ox, c.oz);
     if (!LIST) streets.lines(c, c.ox, c.oz), isles.tend(c, i, j), edges.edges(c);
     last(c, c.ox, c.oz);
+    turnSigns(c, i, j);
     front(c, i, j);
     if (c.s.cars) c.s.cars = c.s.cars.constructor.from(roomy(c.s.cars, c.ox, c.oz)); // no bins either where a car would shut a bend
     kerbs.settle(c, GROUND.shut, skipped); // last: it takes the place of cars and bins that others may still have taken away
@@ -296,7 +299,7 @@ export function* readBuildings(c) {
       }
       b.rings.push(ring);
     }
-    const sat = c.portraits?.[b.seed];
+    const [x0, z0] = b.rings[0][0], its = c.portraits?.[b.seed], sat = its && portrait.stands(its, c.ox + x0, c.oz + z0) ? its : undefined;
     [b.seen = 0, b.look = {}] = c.seen?.get(b.seed) || []; // by the number that the map gives: some change it below
     // what the map's tags say it is, where the map took it for flats
     const w = c.known?.find(([seed]) => seed === b.seed);
@@ -737,6 +740,7 @@ function base(c, i, j) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
   if (FINE) planted(c); // before the trees are counted
   const T = c.s.trees || NONE;
+  cutBack(T, (x, z, most) => toKerb(c, [x, 0, z], most));
   // the map has more mulberries than Athens: in two of three corners of the town they are bitter oranges, which take up less room. Elsewhere other trees take their place (`trees` in ground.js)
   const { orange, privet } = GROUND.trees || { orange: 0.66, privet: 0 };
   for (let k = 0; k < T.length; k += 4) if (T[k + 2] === 1 && !c.rooted?.has(`${T[k]},${T[k + 1]}`)) { const r = rnd(Math.floor((ox + T[k] * Q) / 70), Math.floor((oz + T[k + 1] * Q) / 70), 9); if (r < orange + privet) T[k + 2] = r < orange ? 0 : 8; }
@@ -767,18 +771,25 @@ function base(c, i, j) {
 /** Whether the front of a house is one of those with a hedge, where there is room for it. Weak machines have only every second one. */
 const hedged = (b) => rnd(b.seed, 98) >= 0.25 && (FINE || b.seed % 2 === 0);
 const walled = (c, b, i) => c.walled.has(b.seed * 64 + i);
+/** Whether a place in the piece is on ground of one of these kinds. */
+const upon = (c, kinds, x, z) => kinds.some((kind) => {
+  const P = c.s[kind + 'P'], I = c.s[kind + 'I'] || NONE, u = x / Q, v = z / Q;
+  for (let k = 0; k < I.length; k += 3) {
+    const a = I[k] * 2, b = I[k + 1] * 2, d = I[k + 2] * 2, A = P[a] - u, B = P[b] - u, D = P[d] - u; // most of them lie to one side
+    if ((A > 0 && B > 0 && D > 0) || (A < 0 && B < 0 && D < 0)) continue;
+    if (pointInRing(u, v, [a, b, d].map((e) => [P[e], P[e + 1]]))) return true;
+  }
+});
+/** Whether a place in the piece is within 1.5 m of the wall of a house other than b. */
+const nextTo = (c, b, x, z) => eachBuilding(c).some((h) => h.seed !== b.seed && h.rings[0].some(([ax, az], k, R) => {
+  const [bx, bz] = R[(k + 1) % R.length], u = bx - ax, v = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v || 1)));
+  return Math.hypot(ax + t * u - x, az + t * v - z) < 1.5;
+}));
 /** What grows round the flats of quiet streets (gardens.js). On good machines it joins the trees of the map; weak ones get the bushes alone, as flat as the pots by the doors, see `detail`. */
 function planted(c) {
   if (c.garden) return c.garden;
   const T = c.s.trees || NONE, taken = [c.s.stuff, c.s.lamps, T].flatMap((s) => Array.from({ length: (s?.length || 0) / 4 }, (_, k) => [s[k * 4] * Q, s[k * 4 + 1] * Q]));
-  const paved = (x, z) => ['walk', 'ped', 'asphalt', ...PAVED].some((kind) => {
-    const P = c.s[kind + 'P'], I = c.s[kind + 'I'] || NONE, u = x / Q, v = z / Q;
-    for (let k = 0; k < I.length; k += 3) {
-      const a = I[k] * 2, b = I[k + 1] * 2, d = I[k + 2] * 2, A = P[a] - u, B = P[b] - u, D = P[d] - u; // most of them lie to one side
-      if ((A > 0 && B > 0 && D > 0) || (A < 0 && B < 0 && D < 0)) continue;
-      if (pointInRing(u, v, [a, b, d].map((e) => [P[e], P[e + 1]]))) return true;
-    }
-  });
+  const paved = (x, z) => upon(c, ['walk', 'ped', 'asphalt', ...PAVED], x, z);
   const courts = eachBuilding(c).filter((b) => b.own?.back > 0).map((b) => { const [[a, z], [A], [, B]] = lowly.walls(b); return [A, a, z, B]; }); // they have pots of their own
   const all = gardens(eachBuilding(c), { hedged: (b, i) => hedged(b) || walled(c, b, i), door: doorAt, toKerb: (x, z, most) => toKerb(c, [x, 0, z], most), taken, paved: (x, z) => courts.some((r) => pointInRing(x, z, r)) || paved(x, z) });
   if (FINE && all.length) c.s.trees = Int16Array.from([...T, ...asTrees(all)]);
@@ -1014,7 +1025,7 @@ function facadeProps(P, b, ox, oz, c) {
           P.quad(at(u0, out, yt - drop - 0.22), at(u1, out, yt - drop - 0.22), at(u1, out, yt - drop), at(u0, out, yt - drop), N3, L.canvas, col, 1.4, 0.2);
         }
     }
-  if (b.portrait) portrait.build(P, { ...L, net: FINE ? PICTURES.scaffold : L.canvas }, b); // the smaller machines do not have its picture: houses.js
+  if (b.portrait) portrait.build(P, { ...L, net: FINE ? PICTURES.scaffold : L.canvas }, b, (x, z) => upon(c, ['asphalt'], x, z), () => kerbs.stones(c), (x, z) => nextTo(c, b, x, z)); // the smaller machines do not have its picture: houses.js
   retire(P, b, common);
   if (b.tiled) GROUND.folk.above(P, b, FINE);
   if (NEW && waits(b, ox + b.rings[0][0][0], central(ox + b.rings[0][0][0], oz + b.rings[0][0][1]))) waiting(P, b, FINE);
@@ -1342,12 +1353,12 @@ function signsMesh(c, ox, oz, P, shops) {
   }
   if (c.upstairs) upstairs(c, want, flat);
   for (const b of eachBuilding(c)) if (b.q === EXARCHIA) sheets(b, c, want, flat);
-  for (const b of eachBuilding(c)) if (b.portrait) portrait.write(b, want, flat);
+  for (const b of eachBuilding(c)) if (b.portrait) portrait.write(b, want, flat, (x, z) => upon(c, ['asphalt'], x, z));
   // traffic signs: on thin posts by the kerb, facing whoever comes along
   const back = () => want('back', 8, 8, (g) => ((g.fillStyle = '#8d9193'), g.fillRect(0, 0, 8, 8)));
-  for (const [sx, sz, a, on] of c.traffic || []) {
-    const x = sx * Q, z = sz * Q, u = Math.cos(a / 1000), v = Math.sin(a / 1000), r = [-v, u], f = [-u, -v], y = H(ox + x, oz + z) + KERB, away = [v, -u];
-    const plate = (j, h, hw, hh, pts, lit) => flat(j, x + f[0] * 0.045, h, z + f[1] * 0.045, r, hw, hh, lit, pts), rear = (h, hw, hh, pts) => flat(back(), x + f[0] * 0.038, h, z + f[1] * 0.038, away, hw, hh, 0, pts);
+  for (const [sx, sz, a, on, above] of c.traffic || []) {
+    const x = sx * Q, z = sz * Q, u = Math.cos(a / 1000), v = Math.sin(a / 1000), r = [-v, u], f = [-u, -v], y = H(ox + x, oz + z) + KERB, away = [v, -u], gap = above ? 0.115 : 0.045; // the post of a light with an arm is thicker
+    const plate = (j, h, hw, hh, pts, lit) => flat(j, x + f[0] * gap, h, z + f[1] * gap, r, hw, hh, lit, pts), rear = (h, hw, hh, pts) => flat(back(), x + f[0] * (gap - 0.007), h, z + f[1] * (gap - 0.007), away, hw, hh, 0, pts);
     if (on[0][0] === 10) {
       const over = hangs(ox + x, oz + z), all = says(ox + x, oz + z, on[0][1]);
       if (over) {
@@ -1368,14 +1379,15 @@ function signsMesh(c, ox, oz, P, shops) {
       plate(want('end', 300, 170, (g) => paintEnd(g, 300, 170)), h, hw, hh, SQUARE, SHEET), rear(h, hw, hh, SQUARE);
       continue;
     }
-    let top = y + 2.95 + 0.08 * rnd(sx, sz, 3);
+    let top = y + (above ? OVER_LIGHTS + on.reduce((h, [kind]) => h + 2 * PLATES[kind][1] + 0.04, 0) : 2.95 + 0.08 * rnd(sx, sz, 3));
     const foot = top;
     for (const [kind, value] of on) {
       const [pts, hw] = PLATES[kind], hh = hw;
       plate(want('t' + kind + (value || ''), 80, 80, (g) => paintPlate(g, 80, kind, value)), top - hh, hw, hh, pts, SHEET), rear(top - hh, hw, hh, pts);
       top -= hh * 2 + 0.04;
     }
-    P.box([x, y - 0.1, z], r, f, 0.026, 0.026, foot - y + 0.05, L.plain, 0x83888b);
+    const from = above ? OVER_LIGHTS - 0.2 : -0.1; // the light has a post already, which mostly ends below them
+    P.box([x, y + from, z], r, f, 0.026, 0.026, foot - y - 0.05 - from, L.plain, 0x83888b);
   }
   if (!jobs.length) return null;
   // the tallest first, side by side in rows

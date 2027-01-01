@@ -9,6 +9,7 @@ import { onQuay } from './port.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 import { GREENS, LANES, PLANS, WALKS } from './lanes-map.js';
 
 /** Where a shift may start: in a ring round the centre, 800 to 2,500 metres from it, so that not everybody drives in the same few streets.
@@ -54,6 +55,8 @@ export default {
   spawns: SPAWNS,
   /** Streets that run over or under others, and how many streets the map has that they belong to (tools/levels.mjs). Streets that a guard rail takes room from (tools/dividers.mjs). */
   lifts: LIFTS, streets: STREETS, narrow: NARROW, dark: DARK,
+  /** Three lanes each way on Βασιλίσσης Σοφίας, the outer one for the buses: with two there was a single one for all the cars, and they queued as far as Γενναδίου. */
+  abreast: 3,
   /** Is there no kerb at a place, because it is all asphalt? */
   level: onQuay,
   /** Which way each lane leads before a junction, and lights with a direction: src/game/turns.js. */
@@ -69,6 +72,8 @@ export default {
   fuel: FUEL,
   /** Garages: src/game/garages.js. */
   garages: GARAGES,
+  /** Nail salons: src/game/salons.js. */
+  salons: SALONS,
   /** src/game/doors.js. */
   doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */
