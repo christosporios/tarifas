@@ -13,7 +13,7 @@ export const GOODS = {
   horn: { name: 'Κόρνα', all: Object.entries(HORNS).map(([id, name]) => [id, name, PRICES[id] || 0, 'Την ακούνε και οι άλλοι γύρω σας.']) },
 };
 const SAMPLE = 'TAA-0000'; // no real one has zeros
-export const TABS = [...(CHOICE ? [['car', 'Ταξί']] : []), ['works', GOODS.works.name], ['panel', 'Φανοποιός'], ...Object.entries(FITS).filter(([, { later }]) => !later).map(([kind, { name }]) => [kind, name]), ['horn', GOODS.horn.name], ['own', 'Δικό σας'], ['decor', 'Στολίδια']]; // the last one only for whoever has any
+export const TABS = [...(CHOICE ? [['car', 'Ταξί']] : []), ['works', GOODS.works.name], ['panel', 'Φανοποιός'], ...Object.entries(FITS).map(([kind, { name }]) => [kind, name]), ['horn', GOODS.horn.name], ['own', 'Δικό σας'], ['decor', 'Στολίδια']]; // the last one only for whoever has any
 
 const tuneOf = (car) => car.tune ?? TUNES.fine; // as in cab/better.js
 const BARS = [['Τράβηγμα', (c) => tuneOf(c).pull], ['Φρένα', (c) => tuneOf(c).brake], ['Κράτημα', (c) => tuneOf(c).grip], ['Οικονομία', (c) => -c.thirst]];

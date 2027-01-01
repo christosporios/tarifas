@@ -163,11 +163,10 @@ test('without a card for the picture the page is whole: every tab opens, and one
     assert.ok(e.classList.contains('flat') && !e.classList.contains('lit'));
     assert.equal(find('Στολίδια'), undefined, 'they have none');
     for (const [id, name] of TABS.filter(([id]) => id !== 'decor')) find(name).onclick(), assert.equal(p.bench.tab, id);
-    assert.equal(find('Τζάμια'), undefined, 'not yet');
-    find('Ταμπλό').onclick(), find('Σαν ξύλο').onclick();
-    assert.match(board.text, /Αγορά, 35 €/);
+    find('Τζάμια').onclick(), find('Ελαφρύ φιμέ').onclick();
+    assert.match(board.text, /Αγορά, 30 €/);
     find('Αγορά').onclick();
-    assert.deepEqual([garage.look('octavia2').on.dash, p.money.textContent, find('Σαν ξύλο').at['aria-pressed']], ['wood', '465,00 €', 'true']);
+    assert.deepEqual([garage.look('octavia2').on.tint, p.money.textContent, find('Ελαφρύ φιμέ').at['aria-pressed']], ['smoke', '470,00 €', 'true']);
     assert.equal(p.button.hidden, true);
   }
 });
