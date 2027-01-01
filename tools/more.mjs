@@ -902,8 +902,9 @@ export function build(map, more = MORE, twice = TWICE, sheet = G.CENTRE, land = 
 }
 /** The same for what lies round all that, part by part, for each has ground of its own. */
 export function parts(map) {
-  const built = G.ATTICA.map((s) => { const own = ROUND.filter(([, at]) => !s.bare && G.partAt(...at, G.ATTICA) === s); return own.length ? build(map, own, [], s, path.join(map, s.id)) : { list: [], gone: {}, skyline: [] }; });
-  return { list: built.flatMap((b) => b.list), gone: Object.assign({}, ...built.map((b) => b.gone)), skylines: Object.fromEntries(built.flatMap((b, k) => (b.skyline.length ? [[G.ATTICA[k].id, b.skyline]] : []))) };
+  const none = { list: [], gone: {}, skyline: [] }, edge = ROUND.filter(([, at]) => !G.outside(...at)), old = edge.length ? build(map, edge, [], G.CENTRE, path.join(map, '../map')) : none; // old: in the last pieces of the centre, which are made anew there
+  const built = G.ATTICA.map((s) => { const own = ROUND.filter(([, at]) => !s.bare && G.partAt(...at, G.ATTICA) === s); return own.length ? build(map, own, [], s, path.join(map, s.id)) : none; });
+  return { list: [...old.list, ...built.flatMap((b) => b.list)], gone: Object.assign({}, old.gone, ...built.map((b) => b.gone)), skylines: Object.fromEntries([...(old.skyline.length ? [['centre', old.skyline]] : []), ...built.flatMap((b, k) => (b.skyline.length ? [[G.ATTICA[k].id, b.skyline]] : []))]) };
 }
 function within([x, z], ring) {
   let odd = false;

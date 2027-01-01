@@ -99,7 +99,8 @@ export class Attica extends South {
     const [height, index, cover, rail, squares, houses] = await Promise.all([ground('height.bin'), get('index.json', 'json'), ground('cover.bin'), get('rail.json', 'json'), far('json', 'json'), far('bin')]);
     const came = performance.now(), part = await city.joinPart(sheet, { height, index, cover, houses: [squares, houses] });
     if (part.grid) await ambient.joinPart(sheet, part.grid);
-    metro.join(rail, this.called, part);
+    Object.assign(part, (this.own ??= { rocks: part.rocks, glows: part.glows })); // the metro puts its stairs into these once, and the part may come back
+    if (rail.stations.length || rail.open.length || rail.tracks?.length) metro.join(rail, this.called, part);
     this.here = true;
     record.note('attica', { part: sheet.id, came: Math.round(came - from), stood: Math.round(performance.now() - came) });
   }

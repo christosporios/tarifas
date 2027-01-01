@@ -90,7 +90,9 @@ function network(edges) {
   return { of, next, count, level, touching, ties: null };
 }
 /** A number for every point, and in `on` the points that have one: nearly all of the city stays at 0, and nobody should have to look at it again and again. */
-const blank = (net) => Object.assign(new Float64Array(net.count), { on: new Set() });
+const blank = (net) => net.spare?.pop() || Object.assign(new Float64Array(net.count), { on: new Set() });
+/** One of them that nobody needs any more, for the next who asks: with a hundred thousand streets most of the time went into making them. */
+const spare = (net, a) => { for (const i of a.on) a[i] = 0; a.on.clear(), (net.spare ||= []).push(a); };
 /** The streets these points are on, in the order of the map. */
 const having = (net, to) => { const found = new Set(); for (const i of to.on) if (to[i]) for (const [, e] of net.next[i]) found.add(e); return [...found].sort((a, b) => a.i - b.i); };
 const place = (e, d) => {
@@ -187,10 +189,13 @@ function asStreets(line, l) {
 /** The best way to get all of these apart, if there is one. */
 function solve(list, net, fixed) {
   let best = null;
+  const tried = [];
   for (const way of net.ways(list)) {
     let down = null; // how far it is to the next place where a ramp has to be down
     for (let round = 0; round < 6; round++) {
-      const to = apart(list, net, way, down), failed = list.filter((c) => !clears(c, net, to)), lifted = having(net, to).filter((e) => net.of.get(e).ids.some((i) => Math.abs(to[i]) > NONE));
+      const to = apart(list, net, way, down);
+      tried.push(to);
+      const failed = list.filter((c) => !clears(c, net, to)), lifted = having(net, to).filter((e) => net.of.get(e).ids.some((i) => Math.abs(to[i]) > NONE));
       if (lifted.some(fixed) || (failed.length && !down)) break;
       if (failed.length) {
         // no room for that: what is close to the crossing cuts into it after all
@@ -209,6 +214,7 @@ function solve(list, net, fixed) {
     }
     if (best?.cost < FEW) break;
   }
+  for (const to of tried) if (to !== best?.to) spare(net, to);
   return best;
 }
 /** Where one of these streets runs through another one, or through the tram: neither as high as it, nor far enough above it or below. */
@@ -285,6 +291,7 @@ function apart(place, net, way, low) {
     for (const part of [up, down]) for (const i of part.on) (to[i] = up[i] + down[i]), to.on.add(i);
     for (const [i, d] of low?.far || []) if (Math.abs(to[i]) > most(d)) to[i] = Math.sign(to[i]) * most(d);
   }
+  spare(net, up), spare(net, down);
   return to;
 }
 /** Keeps a queue in order, the nearest last. */

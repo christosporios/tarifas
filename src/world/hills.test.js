@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { CELL, CENTRE, DYTIKA, SOUTH, WEST } from '../../tools/geo.mjs';
+import { ATTICA, CELL, CENTRE, DYTIKA, SOUTH, WEST } from '../../tools/geo.mjs';
 import { BRIM, ENDS, HALF, NET, brim, brimmed, ended, fold, place, settle, squares, unfold } from './hills-shape.js';
 
 const { points, sides } = unfold(Uint8Array.from(readFileSync(new URL('../cities/athens/hills/shape.bin', import.meta.url))).buffer), corners = (t, k) => [0, 1, 2].map((e) => [0, 1, 2].map((q) => points[t[k + e] * 3 + q]));
@@ -92,5 +92,8 @@ test('the map ends right behind the last houses of Nikaia, and half a kilometre 
   const { x0, z0 } = CENTRE;
   for (const [x, z] of [[0, 0], [-8600, 800], [-8600, SOUTH.z0 - 5], [x0 - 5, 300], [x0 - BRIM + 5, -3000], [WEST.x0 + 5, 0], [WEST.x0 - BRIM + 5, 0], [0, z0 - BRIM + 5], [0, 14300], [-11900, 5000]]) assert.ok(!ended(x, z), `${x}, ${z}`);
   for (const [x, z] of [[-9000, -3000], [DYTIKA.x0 - BRIM + 5, -3000], [-11300, SOUTH.z0 + 5]]) assert.ok(!ended(x, z), `${x}, ${z}`); // the western suburbs
-  for (const [x, z] of [[DYTIKA.x0 - BRIM - 5, -3000], [0, z0 - BRIM - 5], [-12100, 5000]]) assert.ok(ended(x, z), `${x}, ${z}`);
+  for (const [x, z] of [[DYTIKA.x0 - BRIM - 5, -3000], [-12100, 5000]]) assert.ok(ended(x, z), `${x}, ${z}`);
+  for (const [x, z] of [[0, z0 - BRIM - 5], [18600, 4350], [3400, 18000], ...ATTICA.filter((s) => !s.bare).map((s) => [s.x0 + s.nx * 12.5, s.z0 + s.nz * 12.5])]) assert.ok(!ended(x, z), `${x}, ${z}`); // what lies round all that
+  const north = Math.min(...ATTICA.map((s) => s.z0)), east = Math.max(...ATTICA.map((s) => s.x0 + (s.nx - 1) * 25));
+  for (const [x, z] of [[0, north - BRIM - 5], [east + BRIM + 5, 4350]]) assert.ok(ended(x, z), `${x}, ${z}`);
 });

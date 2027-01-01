@@ -1,6 +1,5 @@
 // The famous buildings of what lies round the older map of Athens, from Acharnes to the airport, for tools/more.mjs: as MORE there. The outlines are OpenStreetMap's. What was no house there
 // became a block of flats with windows: stadiums, tanks for oil. Heights and colours are from memory unless a comment says more.
-import * as G from './geo.mjs';
 import { CONCRETE, GLASS, LOUVRE, PUNCHED, WHITE, grow } from './site.mjs';
 import { tank, vessels } from './more.mjs';
 import { VENIZELOS } from './venizelos.mjs';
@@ -32,15 +31,11 @@ const sofia = arena({ at: [596, -6840], turn: Math.atan2(-0.956, 0.293), a: 100,
 /** A running track with low rows round it. */
 const track = arena({ at: [6500, -2957], turn: Math.atan2(1, 0.07), a: 97, b: 58, pitch: [84, 45], high: 4.5, wall: CONCRETE, seats: [0xc9c4b6] });
 /** A shopping centre: blank walls in two colours, and glass where one goes in. */
-function mall(S, [b]) {
-  const R = b.rings[0], H = 19;
+const mall = (name, H) => (S, [b]) => {
+  const R = b.rings[0];
   S.prism(R, -3, H, 0xd8d0c0), S.prism(grow(R, 0.25), 5.2, 6.2, 0x8c2f39), S.prism(grow(R, 0.4), H - 1, H + 0.8, WHITE, { roof: 0xa9a8a2 });
-  for (const F of S.around(R)) if (F.L > 30) { const u = F.L / 2; F.box(u - 9, u + 9, 0, 0.6, 0.2, 13, 0x3a6076, { pat: [GLASS, 2, 4], from: 0.3, lit: 1 }), F.box(u - 10, u + 10, 0, 4, 5, 5.5, WHITE), F.sign('THE MALL ATHENS', u, 0.7, 15.6, 1.7, 0x8c2f39, { glow: 1 }); }
-}
-/** Hangars and sheds at the airport: white steel, and doors as wide as a wing. */
-function hangar(S, list) {
-  for (const b of list) { const R = b.rings[0], h = Math.min(20, 9 + Math.sqrt(Math.abs(G.ringArea(R))) / 14); S.settle(R, 0.5), S.prism(R, -2, h, 0xe4e6e5, { pat: [LOUVRE, 6, 3] }), S.prism(grow(R, 0.3), h - 1.2, h, 0x1c4f8c, { roof: 0xb7bab9 }); }
-}
+  for (const F of S.around(R)) if (F.L > 30) { const u = F.L / 2; F.box(u - 9, u + 9, 0, 0.6, 0.2, 13, 0x3a6076, { pat: [GLASS, 2, 4], from: 0.3, lit: 1 }), F.box(u - 10, u + 10, 0, 4, 5, 5.5, WHITE), F.sign(name, u, 0.7, 15.6, 1.7, 0x8c2f39, { glow: 1 }); }
+};
 
 /** Seats of stone in the open: two low steps instead of a house. */
 const seats = (S, list) => { for (const { rings: [R] } of list) S.settle(R, 0.5), S.prism(R, -2, 0.5, 0xcfc8b6), S.prism(grow(R, -2), 0.4, 1, 0xdad4c4); };
@@ -65,10 +60,10 @@ const TANKS = [
 
 export const ROUND = [
   ...VENIZELOS,
-  ['Υπόστεγα Αεροδρομίου', [17600, 5950], ['w118614564', 'w118614126', 'w118614133', 'w118614152', 'w118614129'], hangar, 3000],
   ['Γήπεδο ΑΕΚ', [596, -6840], ['r13103279'], sofia, 4000],
-  ['Στάδιο Αγίας Παρασκευής', [6494, -2959], ['r930981'], track, 1200],
-  ['The Mall Athens', [5080, -6489], ['w82629270'], mall, 2500],
+  ['Γήπεδο Νταμάρι', [6494, -2959], ['r930981'], track, 1200],
+  ['Golden Hall', [5080, -6489], ['w82629270'], mall('GOLDEN HALL', 17), 2500],
+  ['The Mall Athens', [4926, -7670], ['w44000881'], mall('THE MALL ATHENS', 19), 2500],
   ['Κερκίδα', [12071, -3390], ['w808921786'], stand, 900],
   ...THEATRES.map(([name, at, id]) => [name, at, [id], seats, 900]),
   ...TANKS.map(([at, ids], k) => [`Δεξαμενές ${k + 1}`, at, ids, (S, list) => vessels(tank)(S, list), 2000]), // vessels is not there yet when this file is read
