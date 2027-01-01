@@ -17,10 +17,10 @@ export default {
   dytika: { sheet: [-24, 0, 24, 30], far: [-7500, -3000, 5] },
   /** All round these, out to the airport (tools/attica.mjs): one sheet of streets and pieces, public/attica/, and its ground in parts that a page loads one by one. None of them lies over ground that the others have. bare: the ground is there already, in the third sheet. */
   attica: [
-    { id: 'acharnes', sheet: [-8, -48, 35, 48], far: [-2125, -12750, 5] },
-    { id: 'kifisia', sheet: [27, -48, 44, 48], far: [7750, -12750, 5] },
-    { id: 'anatoli', sheet: [39, 0, 41, 30], far: [10375, -3000, 5] },
-    { id: 'messogia', sheet: [62, 30, 34, 32], far: [15250, 4750, 5] },
+    { id: 'acharnes', sheet: [-8, -49, 35, 49], far: [-2125, -12875, 5] },
+    { id: 'kifisia', sheet: [27, -49, 45, 49], far: [7875, -12875, 5] },
+    { id: 'anatoli', sheet: [39, 0, 44, 30], far: [10750, -3000, 5] },
+    { id: 'messogia', sheet: [59, 30, 39, 32], far: [15125, 4750, 5] },
     { id: 'voula', sheet: [24, 84, 30, 18], far: [5250, 16500, 5] },
     { id: 'perama', sheet: [-45, 28, 17, 8], far: [-13625, 1250, 5] },
     { id: 'chaidari', sheet: [-19, 4, 15, 13], far: [-7375, -4125, 5], bare: true },

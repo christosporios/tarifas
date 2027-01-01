@@ -17,7 +17,7 @@ LAT0, LON0, SHEETS = dict(
 CORNER = dict(athens=(-5750, -1750, -4500, 750)).get(CITY) # what was added to the centre later (tools/west.mjs): it came with its houses
 FIRST = (-1, -2, -2, -3, -3, -4, -4, -5, -5, -5) # but not all of it is drawn: ROWS in tools/west.mjs
 WEST = dict(athens=(-10500, -6750, -4500, 750)).get(CITY) # and the western suburbs (tools/dytika.mjs), of which not all is drawn either: what has no piece
-PARTS = [(i * 250 - 4500, j * 250 - 6750, (i + n) * 250 - 4500, (j + m) * 250 - 6750) for i, j, n, m in dict(athens=((-8, -48, 35, 48), (27, -48, 44, 48), (39, 0, 41, 30), (62, 30, 34, 32), (24, 84, 30, 18), (-45, 28, 17, 8))).get(CITY, ())] # and what lies round all that, as `attica` in its city.js
+PARTS = [(i * 250 - 4500, j * 250 - 6750, (i + n) * 250 - 4500, (j + m) * 250 - 6750) for i, j, n, m in dict(athens=((-8, -49, 35, 49), (27, -49, 45, 49), (39, 0, 44, 30), (59, 30, 39, 32), (24, 84, 30, 18), (-45, 28, 17, 8))).get(CITY, ())] # and what lies round all that, as `attica` in its city.js
 ROUND = {int(j): {i for k in range(0, len(r), 3) for i in range(r[k], r[k + 1] + 1)} for j, r in json.loads((Path(__file__).parent / 'attica.json').read_text()).items()} if PARTS else {} # the pieces there, by row
 PIECES = Path(__file__).parent.parent / 'public'
 def bare(x, z): return bool(WEST) and WEST[0] <= x < WEST[2] and WEST[1] <= z < WEST[3] and not any((PIECES / of / 'c' / f'{int((x + 4500) // 250)}_{int((z + 6750) // 250)}.bin').exists() for of in ('map', 'dytika'))
