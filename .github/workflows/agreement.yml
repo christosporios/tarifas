@@ -1,0 +1,19 @@
+# Marks every pull request with whether its author has agreed to CLA.md, and tells them how if not.
+# pull_request_target and issue_comment run what is on main, with a token that may write also for forks. So nothing of the pull request may ever be checked out or run here, and its text goes nowhere near the shell.
+name: agreement
+on:
+  pull_request_target: { types: [opened, reopened, synchronize] }
+  issue_comment: { types: [created, edited] }
+  workflow_dispatch: # all that are open, once after this has come to main or its names have changed
+concurrency: { group: "agreement-${{ github.event.pull_request.number || github.event.issue.number || 'all' }}" }
+permissions: { contents: read, statuses: write, pull-requests: write, issues: write }
+jobs:
+  agreement:
+    if: github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.user.login == github.event.issue.user.login)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { GH_TOKEN: "${{ github.token }}", AT: "${{ github.repository }}", ONE: "${{ github.event.pull_request.number || github.event.issue.number }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ github.event.repository.default_branch }}", persist-credentials: false }
+      - run: for PR in ${ONE:-$(gh pr list --repo "$AT" --state open --limit 200 --json number --jq '.[].number')}; do PR=$PR .github/scripts/agreement.sh; done

@@ -334,7 +334,7 @@ export class Smoke extends Loose {
     this.go(dt);
     this.fire(dt, S[this.step]);
     this.smoulder(dt);
-    if (!this.said && this.t > this.sayAt && this.lit) this.said = this.remark(this.is.fat ? CIGAR_LINES : SMOKE_LINES);
+    if (!this.said && this.t > this.sayAt && this.lit) this.said = this.remark(this.g.fares.pair?.smoke(this.g.fares.ride) ?? (this.is.fat ? CIGAR_LINES : SMOKE_LINES));
     if (this.t >= this.end) this.stop();
   }
   stop() {

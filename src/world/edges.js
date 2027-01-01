@@ -22,7 +22,7 @@ function taken(c) {
   for (const [list, r] of [[c.kiosks, 2.8], [c.halts, HALT]]) for (const [x, z] of list || NONE) out.push([x * Q, z * Q, r]);
   const near = (x, z, r) => x > c.ox - r && z > c.oz - r && x < c.ox + CHUNK + r && z < c.oz + CHUNK + r && out.push([x - c.ox, z - c.oz, r]);
   for (const [x, z] of GROUND.fuel || NONE) near(x, z, STATION);
-  for (const [x, z] of GROUND.garages || NONE) near(x, z, SHUTTER);
+  for (const [x, z] of [...(GROUND.garages || NONE), ...(GROUND.salons || NONE)]) near(x, z, SHUTTER);
   for (const [, ...cabs] of GROUND.stands || NONE) for (let k = 0; k < cabs.length; k += 3) near(cabs[k], cabs[k + 1], RANK);
   return out;
 }

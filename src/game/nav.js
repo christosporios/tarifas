@@ -17,7 +17,7 @@ const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
 const DARK = new Set(ROADS.dark); // groups of lights that the map has and the streets do not: see tools/relight.mjs
 const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
 const ABREAST = ROADS.abreast || 2; // lanes each way, at most, where both directions share a street
-const MOVED = 1, QUIET = 2, BARE = 4; // what else the number of parked cars in graph.json says, in ten thousands: cars at the kerb made room for those half up (tools/halfup.mjs), and in the grounds of a university (tools/campus.mjs) hardly anybody drives, and nobody parks at the kerb
+const MOVED = 1, QUIET = 2, BARE = 4, LONE = 8; // what else the number of parked cars in graph.json says, in ten thousands: cars at the kerb made room for those half up (tools/halfup.mjs), and in the grounds of a university (tools/campus.mjs) hardly anybody drives, and nobody parks at the kerb, nor where no house is near (tools/lonely.mjs)
 const DETOUR = 1.35; // so much longer does a way through such grounds count: nobody takes them for a short cut
 const EVEN = 0.05, LEAST = 10; // metres: a street so little above the ground is on it, and how long a pavement has to be
 
@@ -128,6 +128,7 @@ export class Nav {
     if (more & MOVED) e.moved = true;
     if (more & QUIET) e.quiet = DETOUR;
     if (more & BARE) e.bare = true;
+    if (more & LONE) e.lone = true;
     if (half(e.kerbside)) e.sides[0] = beside(e.sides[0]);
     if (half(e.kerbleft)) e.sides[1] = beside(e.sides[1]);
     if (up) (e.up = up.map((v) => v / 100)), (e.sides = e.sides.map((s) => s && this.level(e, s)));
@@ -348,6 +349,20 @@ export class Nav {
 
   nearest(x, z, R, ok) {
     let bd = R, hit = null;
+    if (this.quick) { // the squares one after the other, and no Set of what is in them: what is in two of them is looked at twice, and the first to be nearest stays
+      const { m, s } = this.hash, i1 = Math.floor((x + R) / s), j1 = Math.floor((z + R) / s);
+      for (let i = Math.floor((x - R) / s); i <= i1; i++) for (let j = Math.floor((z - R) / s); j <= j1; j++) {
+        const l = m.get(i * 100003 + j);
+        if (l) for (let q = 0; q < l.length; q++) {
+          const { e, k } = l[q], a = e.pts[k - 1], b = e.pts[k], dx = b[0] - a[0], dz = b[1] - a[1];
+          const t = Math.min(Math.max(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0), 1), px = a[0] + dx * t, pz = a[1] + dz * t, ex = px - x, ez = pz - z;
+          if (ex * ex + ez * ez > bd * bd * 1.000001) continue; // see `survey` in flow.js
+          const d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z);
+          if (d < bd && (!ok || ok(e))) (bd = d), (hit = { e, d, s: e.cum[k - 1] + (e.cum[k] - e.cum[k - 1]) * t, x: px, z: pz });
+        }
+      }
+      return hit;
+    }
     for (const { e, k } of this.hash.query(x - R, z - R, x + R, z + R)) {
       if (ok && !ok(e)) continue;
       const a = e.pts[k - 1], b = e.pts[k], dx = b[0] - a[0], dz = b[1] - a[1];

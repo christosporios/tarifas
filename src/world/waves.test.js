@@ -1,5 +1,6 @@
 // The waves fit to each other, and where the harbours are the water is calm: npm test
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { shelter, waves } from './waves.js';
 
@@ -26,4 +27,13 @@ test('calm behind a mole and among boats, open outside, and near land it is know
   assert.ok(at(45, 50, 0) > 240, `the gulf is calm: ${at(45, 50, 0)}`);
   assert.ok(at(60, 24, 0) < at(50, 24, 0) - 30, 'waves where a boat is tied up');
   assert.ok(at(45, 10, 1) > 60 && at(45, 40, 1) === 0, 'where the shore is');
+  assert.ok(at(45, 2, 1) === 255 && at(45, 8, 1) < 254, 'where there is only land around, and no water in a street that dips: sea.js');
+});
+test('no land lies so low that one would miss the sea where only land is around', async () => {
+  const [{ inPublic }, { COAST }, { CITY }] = await Promise.all([import('../../tools/whole.mjs'), import('../../tools/geo.mjs'), import('#here')]);
+  const of = (f) => readFileSync(CITY.sea || CITY.river ? inPublic(`map/${f}`) : new URL(`../../public/south/${f}`, import.meta.url));
+  const cover = new Uint8Array(of('cover.bin')), tenths = new Int16Array(new Uint8Array(of('height.bin')).buffer), s = all(shelter(cover, 7, COAST, []));
+  let dry = 0, low = 0;
+  for (let k = 0; k < COAST.nx * COAST.nz; k++) if (s[k * 2 + 1] === 255) dry++, (low += tenths[k] <= 0);
+  assert.ok(dry > 1000 && !low, `${low} of ${dry}`);
 });

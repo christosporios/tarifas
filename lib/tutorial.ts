@@ -1,12 +1,16 @@
 // The first passenger of somebody new, who says how things are done (the owner's word of 28 December 2026): that the arrow shows the way, that they are an AI and answer, that the others answer only with a pass, and that there is more to find. What they say and when is src/game/host.js, what they know lib/talk/roles.ts.
-// It is a trial (lib/trials.ts), with a switch, a share and a daily number of answers in /admin/players/first. Whoever has this passenger is answered out of those, and not out of what the trial `taste` gives (lib/taste.ts), so neither of the two blurs the other.
+// It is a trial (lib/trials.ts), with a switch, a share and a daily number of answers in /admin/players/first. From 28 December 2026 to 1 January 2027 any other first passenger answered without a pass as well, for half of those who were new (`taste`). They came back no more often, so that is gone.
 import { sql } from 'drizzle-orm';
 import { rows } from './db';
 import { everywhere } from './city';
 import { HOSTED, closed, today } from './guard';
 import { current } from './settings';
-import { old, taste } from './taste';
 import { type Arm, BEFORE, FIRST, type Trial, arm, enrol } from './trials';
+
+const NEW = 24; // hours after they came for the first time. What is counted for a player is dropped after two days (sweep in lib/guard.ts), and by then nobody asks for it
+
+/** Whether a passenger has paid them, or they came for the first time more than a day ago: then they are not new any more. */
+const old = (player: string | null) => sql`(exists (select from rides where player_id = ${player}::uuid and outcome = 'paid') or exists (select from players where id = ${player}::uuid and created_at < now() - ${NEW}::int * interval '1 hour'))`;
 
 /** The half they are in, if they are: of the trial of now, or of one before it, for whoever was drawn just before it ended. */
 async function half(player: string): Promise<Arm | null> {
@@ -34,8 +38,8 @@ export async function driving(): Promise<number> {
   const late = new Promise<null>((ok) => void setTimeout(ok, 800, null).unref()), all = await Promise.race([everywhere(), late]).catch(() => null);
   return (all || []).reduce((n, { now }) => n + now.drivers.length, 0);
 }
-/** Why somebody without a pass is answered: how many answers they still get, how many there are in a day for all, and from which of the two passengers, the one here or one like any other (lib/taste.ts). Null: they are not new, or there is nothing for them. */
-export async function free(player: string | null): Promise<{ left: number; most: number; as: 'taste' | 'tutorial' } | null> {
+/** Why somebody without a pass is answered: how many answers they still get, how many there are in a day for all, and where they are counted. Null: they do not have this passenger, or are not new any more. */
+export async function free(player: string | null): Promise<{ left: number; most: number; as: 'tutorial' } | null> {
   const { tutorial, tutorialAnswers: most } = await current();
   if (player && (tutorial === 'all' || (tutorial === 'trial' && (await half(player)) === 'on'))) {
     const [r] = await rows<{ all: number; had: number; old: boolean }>(sql`
@@ -43,8 +47,6 @@ export async function free(player: string | null): Promise<{ left: number; most:
         (select coalesce(sum(n), 0)::int from usage where day >= ${today} - 1 and key = ${`player:${player}:tutorial-turn`}) as had, ${old(player)} as old`);
     if (r.old) return null;
     if (tutorial === 'trial' || r.had || r.all < most) return { left: Math.max(0, Math.min(HOSTED.turn[0] - r.had, most - r.all)), most, as: 'tutorial' };
-    // for everybody, but the day has no more of it: whoever comes now has a passenger like any other, and with them what that one gives
-  }
-  const some = await taste(player);
-  return some && { ...some, as: 'taste' };
+  } // and for everybody, when the day has no more of it: whoever comes now has a passenger like any other, who does not answer
+  return null;
 }

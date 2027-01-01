@@ -62,3 +62,13 @@ test('every place is said once, and has its English name', () => {
   const near = [...talk.talks, ...talk.more.talks].flatMap((t) => (t.near ? [t.near[0]] : []));
   for (const en of near) assert.ok([...talk.places, ...EXTRA].some((p) => p[1] === en), en);
 });
+test('no city has a station twice on its dial, each has a stream that a page may play, and the cassette comes last', async () => {
+  const { CITIES } = await import('./all.js');
+  // ?mp= names the channel of a server that has several
+  for (const [id, { talk }] of Object.entries(CITIES)) {
+    const own = talk.radio.filter((st) => st.url), names = talk.radio.map((st) => st.name ?? st);
+    assert.equal(new Set(names).size, names.length, id), assert.equal(new Set(own.map((st) => st.url)).size, own.length, id);
+    for (const { name, url, fm, by } of own) assert.ok(/^https:/.test(url) && !/[?&]/.test(url.replace(/\?mp=\/\w+$/, '')) && !fm === !!by && (!fm || (+fm >= 87.5 && +fm <= 108)), `${id}: ${name}`);
+    assert.equal(names.at(-1), 'ΚΑΣΕΤΑ', id);
+  }
+});

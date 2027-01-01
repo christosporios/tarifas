@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as G from './geo.mjs';
+import { PLACE } from './cities/index.mjs';
 import { ease, putGround, still, theGround, under } from './camber.mjs';
 import { gentle, under as halves } from './gentle.mjs';
 import { patcher, piecesOf, write } from './patch.mjs';
@@ -19,6 +20,8 @@ const WORTH = { climb: 6, bend: 3, lean: 1, hold: 0.7, let: 0.0004 };
 const ROUNDS = 8, TURNS = 150, C = G.CELL;
 
 export const isFast = (e) => e.cls === 0;
+/** Those that shall climb evenly: PLACE.evened names others with bridges as steep as in a town. */
+const climbs = (nav) => (e) => isFast(e) || !!PLACE.evened?.test(nav.names[e.name]?.[0] || '');
 /** Metres above the sea of a street, so far along. */
 export const heightOf = (nav, H) => (e, s) => { const [x, z] = nav.at(e, s); return H(x, z) + liftAt(e, s); };
 /** How steep the fast roads are: the share of them above 7 % and above 10 %, and the most. */
@@ -31,7 +34,7 @@ export function steepness(nav, H, which = isFast) {
 
 /** Moves the points of h that are not `stays`. */
 export function even(h, nav, { sheet, stays }) {
-  const rows = [], fast = nav.edges.filter(isFast), of = new Set(fast), near = new Set();
+  const rows = [], fast = nav.edges.filter(climbs(nav)), of = new Set(fast), near = new Set();
   const corner = (x, z, by, to) => { // adds `by` times the height there to a row
     const t = under(x, z, sheet);
     if (!t) return false;
@@ -106,7 +109,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   gentle(solid, streets, { sheet, still: stays, rounds: 300 });
   ease(solid, base, halves(streets, sheet), sheet.nx);
   const H = G.makeHeight(solid, sheet), old = G.makeHeight(base, sheet), says = ({ over, lots, most }) => `${(over * 100).toFixed(1)} % steeper than 7 %, ${(lots * 100).toFixed(1)} % steeper than 10 %, the most is ${(most * 100).toFixed(0)} %`;
-  console.log('fast roads\n  before:', says(steepness(nav, old)), '\n  after: ', says(steepness(nav, H)));
+  console.log('fast roads\n  before:', says(steepness(nav, old, climbs(nav))), '\n  after: ', says(steepness(nav, H, climbs(nav))));
   const moved = nav.edges.filter((e) => { if (e.up) for (let s = 0; s <= e.len; s += 5) { const [x, z] = nav.at(e, s); if (Math.abs(H(x, z) - old(x, z)) > 0.04) return true; } return false; }), again = new Set(moved.map((e) => e.i));
   putGround(all, solid, dry);
   console.log(moved.length, 'bridges and cuttings stand on ground that moved');

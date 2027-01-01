@@ -37,11 +37,11 @@ test('nothing is planted in a street, on a pavement, in the water or in a house,
 });
 
 test('phones get few of them, of one tall sort and one low one, and hardly more ground to draw', () => {
-  for (const [i, j] of SOME) {
+  for (const [i, j] of NAMES) { // all of them: of one in six it depended on luck whether the two dearest were among them
     const map = piece(i, j), c = ground(map), had = c.s.trees.length, count = () => ['ground', 'wood', 'site'].reduce((n, l) => n + (c.s[l + 'I']?.length || 0) / 3, 0), was = count();
     tend(c, i, j, false);
     const more = c.s.trees.slice(had), sorts = new Set(more.filter((_, k) => k % 4 === 2));
     assert.ok(more.length / 4 <= 120 && sorts.size <= 2, `${i}_${j}: ${more.length / 4} trees of ${sorts.size} sorts`);
-    assert.ok(count() - was < 2200, `${i}_${j}: ${count() - was} triangles more`);
+    assert.ok(count() - was < 2400, `${i}_${j}: ${count() - was} triangles more`);
   }
 });

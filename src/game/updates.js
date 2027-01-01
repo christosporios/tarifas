@@ -3,7 +3,9 @@
 // What is for one city only (city) comes just to those whom it concerns, and is said by itself: behind something newer for everybody nobody would hear of it.
 import { till } from '../ui/pay.js';
 
-export const SHOWN = 20; // seconds that it stays over the street
+export const SHOWN = 20, BRIEF = 10; // seconds that it stays over the street, and on a phone held sideways, where it hides much of it
+/** Whether this is one. */
+const low = () => !!globalThis.matchMedia?.('(orientation: landscape) and (max-height: 430px) and (pointer: coarse)').matches;
 const STORE = 'tarifas-updates', READ = 'tarifas-read', KEPT = 20;
 /** What this browser has under it. Null: nothing. */
 const had = (key) => {
@@ -87,7 +89,7 @@ export class Updates {
   }
   say(what) {
     this.on = what;
-    this.left = SHOWN;
+    this.left = low() && !what.late && !what.big && !what.sells ? BRIEF : SHOWN;
     this.show(what);
     this.record.note('update', { id: what.id, ...(what.late && { late: true }) });
   }

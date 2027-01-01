@@ -39,6 +39,11 @@ test('a pass that was bought inside an app goes along', () => {
   globalThis.location = new URL('https://www.tarifas.cab/');
   assert.equal(outside('GSA', false, 'AEHK-3479').to, 'x-safari-https://www.tarifas.cab/?code=AEHK-3479&app=GSA');
 });
+test('with a code for all that they have, the pass comes with the rest and not by itself', () => {
+  globalThis.location = new URL('https://www.tarifas.cab/thessaloniki');
+  const out = outside('Chrome', false, 'AEHK-3479'), all = out.all('K7M2PX');
+  assert.deepEqual([all.to, all.name, all.code], ['x-safari-https://www.tarifas.cab/thessaloniki?move=K7M2PX&app=Chrome', out.name, 'AEHK-3479']);
+});
 test('whoever plays on a computer in a browser made of Chrome is told where its graphics card is switched on', () => {
   const pc = (more = '') => `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36${more}`;
   assert.deepEqual([system(pc()), system(pc(' Edg/159.0.0.0')), system(pc(' OPR/142.0.0.0')), system(pc(), {})], ['chrome', 'edge', 'opera', 'brave'].map((b) => b + '://settings/system'));

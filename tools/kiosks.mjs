@@ -2,7 +2,7 @@
 import * as G from './geo.mjs';
 
 const WIDE = 2.8, DEEP = 1.1, FREE = 1; // metres: a cabin, half of how deep it is, and what stays free on both sides of it
-const AWNING = 1.2; // that much more of its roof hangs over on each side
+const AWNING = 1.3; // that much more of its roof hangs over on each side
 
 /** edges, nodes: the streets. along(pts, d): a point and the way there. inside(x, z): is there a house? kerb(x, z): metres to the nearest one, less than nothing on the asphalt. known: those that the map has, as { x, z }. stops: [x, z] of the bus stops.
     many: how many at most. apart(x, z): metres from one to the next. Returns them as build-map.mjs wants them: { x, z, a, w, name, kind }. */
@@ -13,8 +13,8 @@ export function corners({ edges, nodes, along, inside, kerb, known, stops, many,
     for (const from of [0, 1]) for (const side of [-1, 1]) {
       const n = nodes[from ? e.b : e.a], back = 9 + Math.max(...n.e.map((q) => q.hw)) + 5 * G.rnd(e.i, side, 401 + from);
       if (e.len < back * 2) continue;
-      const [x, z, dx, dz] = along(e.pts, from ? e.len - back : back), o = side * (e.hw + 0.5 + DEEP), px = x - dz * o, pz = z + dx * o;
-      // its front looks at the houses, its back at the cars
+      const [x, z, dx, dz] = along(e.pts, from ? e.len - back : back), o = side * (e.hw + 0.15 + DEEP + AWNING), px = x - dz * o, pz = z + dx * o;
+      // its front looks at the houses, its back at the cars, and no part of its awning hangs over them. Whether this is an island in the middle of an avenue, kiosks-back.mjs asks
       found.push({ x: px, z: pz, a: Math.atan2(dz, dx) + (side > 0 ? 0 : Math.PI), dx, dz, side, dice: G.rnd(e.i, from * 2 + (side > 0), 409) + 0.35 * (e.cls - 1) });
     }
   }

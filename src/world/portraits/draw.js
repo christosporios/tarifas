@@ -1,5 +1,7 @@
 // What the portraits of all corners draw with.
+import { BRAND } from '../../game/stations.js';
 import { type } from '../letters.js';
+import { CREAM, paintBand, TEAL } from '../totem.js';
 
 /** Layers of the wall shader for a pane: see ../portrait.js. */
 export const SHOP = 7, BIG = 21, DOOR = 22, WINDOW = 2;
@@ -10,6 +12,12 @@ export const ground = (g, w, h, col) => ((g.fillStyle = col), g.fillRect(0, 0, w
 /** Words in the middle of a place, no wider than it. */
 export const says = (g, text, x, y, wide, face, size, col, weight = 700) => ((g.font = type(face, size, weight)), (g.fillStyle = col), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText(text, x, y, wide));
 export const plate = (w, h, back, lines) => [w, h, (g) => { ground(g, w, h, back); for (const [text, y, face, size, col] of lines) says(g, text, w / 2, h * y, w * 0.92, face, size, col); }];
+
+/** A petrol station that was photographed is one of ours, whatever is written there in the real street: its colours, the band along its roof, and the name on a board. */
+export { CREAM, TEAL };
+export const GAS = { says: BRAND.says, paint: BRAND.paint, cream: parseInt(CREAM.slice(1), 16) };
+export const gasBand = (says) => (g, w, h) => { (g.textBaseline = 'alphabetic'), paintBand(g, w, h, says); };
+export const gasMark = (g, w, h) => { ground(g, w, h, TEAL), (g.fillStyle = CREAM), g.fillRect(0, h * 0.84, w, h * 0.06), says(g, BRAND.name, w / 2, h * 0.45, w * 0.86, 'slab', Math.min(h * 0.6, w * 0.34), CREAM); };
 
 /** Panes with pale film on them, and a notice. */
 export const film = (bars, col, note) => (g, w, h) => {

@@ -100,3 +100,18 @@ test('a page with other streets than its city notes it once, and not while a rel
   says('c'), t.mock.timers.tick(600_000);
   assert.equal(noted.length, 1);
 });
+
+test('a gap in the news of the other cars is noted, but not every one of them, and not while nobody drives', () => {
+  const noted = [], l = new Licence({ traffic: { shared: true }, hud: {}, clock: { now: 40, frame: 20 }, record: { note: (...a) => noted.push(a) } }, {}, {}), { now } = performance;
+  let at = 100_000;
+  performance.now = () => at;
+  try {
+    const news = (after, city = after) => ((at += after), (l.was = (l.was ?? 0) + city), l.gap(l.was));
+    news(0), (l.state = 'offer'), news(900), (l.state = 'drive'), news(100);
+    assert.deepEqual(noted, []);
+    news(900, 100), news(800);
+    assert.deepEqual(noted.splice(0), [['gap', { ms: 900, city: 100, page: 20 }]], 'the second one comes too soon');
+    news(100), (at += 30_000), (l.news = at), news(1100);
+    assert.deepEqual(noted, [['gap', { ms: 1100, city: 1100, page: 20 }]]);
+  } finally { performance.now = now; }
+});

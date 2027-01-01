@@ -15,12 +15,12 @@ export type Glance = { towns: Town[]; players: number; paid: number; heed: numbe
 type Part = { key: string; name: string; pages: [to: string, name: string, admins?: true][] };
 /** The parts about the whole game, each with its pages. The first one opens with the part. admins: a reader does not have it. What a new page shows and does gets a tool in lib/mcp.ts in the same pull request, see README.md. */
 const PARTS: Part[] = [
-  { key: 'players', name: 'Παίκτες', pages: [['/admin/players', 'Ποιοι έρχονται'], ['/admin/players/first', 'Πρώτη φορά'], ['/admin/players/top', 'Οι πρώτοι'], ['/admin/players/mates', 'Φίλοι στο παιχνίδι'], ['/admin/players/friends', 'Φέρτε φίλους'], ['/admin/players/road', 'Τι κάνουν στον δρόμο'], ['/admin/players/economy', 'Οικονομία'], ['/admin/players/devices', 'Συσκευές και εικόνα'], ['/admin/players/barred', 'Αποκλεισμένοι']] },
+  { key: 'players', name: 'Παίκτες', pages: [['/admin/players', 'Ποιοι έρχονται'], ['/admin/players/first', 'Πρώτη φορά'], ['/admin/players/story', 'Ιστορία που συνεχίζει'], ['/admin/players/top', 'Οι πρώτοι'], ['/admin/players/mates', 'Φίλοι στο παιχνίδι'], ['/admin/players/friends', 'Φέρτε φίλους'], ['/admin/players/road', 'Τι κάνουν στον δρόμο'], ['/admin/players/economy', 'Οικονομία'], ['/admin/players/devices', 'Συσκευές και εικόνα'], ['/admin/players/barred', 'Αποκλεισμένοι']] },
   { key: 'money', name: 'Χρήματα', pages: [['/admin/money', 'Έσοδα και κέρδος'], ['/admin/money/sales', 'Όλες οι αγορές'], ['/admin/codes', 'Πάσα και κωδικοί'], ['/admin/money/prices', 'Τιμές']] },
   { key: 'talk', name: 'Κουβέντες', pages: [['/admin/stories', 'Ιστορίες'], ['/admin/questions', 'Ερωτήσεις']] },
   { key: 'wireless', name: 'Ασύρματος', pages: [['/admin/wireless', 'Κοινότητα'], ['/admin/wireless/said', 'Τι ειπώθηκε'], ['/admin/wireless/strikes', 'Προειδοποιήσεις'], ['/admin/wireless/held', 'Φυλαγμένα', true], ['/admin/wireless/settings', 'Ρυθμίσεις']] },
-  { key: 'content', name: 'Περιεχόμενο', pages: [['/admin/updates', 'Νέα του παιχνιδιού'], ['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']] },
-  { key: 'system', name: 'Σύστημα', pages: [['/admin/system', 'Υγεία'], ['/admin/claude', 'Claude και άλλα προγράμματα'], ['/admin/people', 'Πρόσβαση', true]] },
+  { key: 'content', name: 'Περιεχόμενο', pages: [['/admin/updates', 'Νέα του παιχνιδιού'], ['/admin/packs', 'Πακέτα διαφημίσεων'], ['/admin/ads', 'Στάσεις'], ['/admin/radio', 'Ραδιόφωνο']] },
+  { key: 'system', name: 'Σύστημα', pages: [['/admin/system', 'Υγεία'], ['/admin/updates/apps', 'Εκδόσεις εφαρμογών'], ['/admin/claude', 'Claude και άλλα προγράμματα'], ['/admin/people', 'Πρόσβαση', true]] },
 ];
 const ICONS: Record<string, string> = {
   now: 'M3 12h4l2.5-6 4 12 2.5-6H21',
@@ -59,8 +59,8 @@ function Hour({ off }: { off: number }) {
     return () => clearInterval(t);
   }, [off]);
   if (minute === null) return <span className="hour" />;
-  const rain = skyAt(Date.now() + off).rain > 0;
-  return <span className="hour" role="timer" title={`Η ώρα στο παιχνίδι, ίδια σε όλες τις πόλεις. Μια μέρα εκεί κρατάει ${minutesOf(Date.now() + off)} λεπτά.`}><Icon of={night(minute / 60) ? 'night' : 'day'} /><b>{Math.floor(minute / 60)}:{String(minute % 60).padStart(2, '0')}</b><span>στο παιχνίδι{rain && ' · βρέχει'}</span></span>;
+  const { rain, snow } = skyAt(Date.now() + off);
+  return <span className="hour" role="timer" title={`Η ώρα στο παιχνίδι, ίδια σε όλες τις πόλεις. Μια μέρα εκεί κρατάει ${minutesOf(Date.now() + off)} λεπτά.`}><Icon of={night(minute / 60) ? 'night' : 'day'} /><b>{Math.floor(minute / 60)}:{String(minute % 60).padStart(2, '0')}</b><span>στο παιχνίδι{rain > 0 ? ' · βρέχει' : snow > 0 && ' · χιονίζει'}</span></span>;
 }
 
 /** The rail, the bar that a phone has in its place, and the five at its foot. Of those, «Πόλεις» and «Όλα» open the rail over the page. */

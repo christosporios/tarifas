@@ -5,6 +5,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef,
 import { flushSync } from 'react-dom';
 import type { AtRank, Driver, Id } from '@/lib/city';
 import type { Done } from '@/lib/stats';
+import type { Jam, Traffic, Tram } from '@/server/jam';
 import { MAP } from '@/src/cities/load.js';
 import { NAME } from '@/src/game/fine.js';
 import { FIRST, remember } from '@/src/cities/signs.js';
@@ -13,14 +14,15 @@ import type { Overview } from '@/src/ui/overview.js';
 import { speaking } from '../hears';
 import { Only, useEdits } from '../only';
 import { Acts, Who } from '../player';
-import { at, euro, n1 } from '../say';
+import { CLOCK, at, euro, n1 } from '../say';
 
+const LATE = 60, OVER = 5; // seconds from which a tram is late, and how many of the jams that are over stand under the map
 const EVERY = 2000, UNDER = 76; // milliseconds, and the pixels at the foot of the list that the radio lies on
 type Spot = { x: number; z: number; h: number; street: string };
 /** What the server knows about somebody who drives. rides: those they have brought to their end. bought: the cents they have paid so far. pass: the one they drive with now, bought or given. */
 export type Cabbie = Driver & { rides: Done; bought: number; pass: { paid: boolean; kind: string; name: string | null; fine: boolean; until: number } | null };
 /** licence: of a cab, for when it has gone. */
-type Picked = { taxi?: string; licence?: number; event?: number; x?: number; z?: number; spot?: Spot | null } | null;
+type Picked = { taxi?: string; licence?: number; event?: number; jam?: number; x?: number; z?: number; spot?: Spot | null } | null;
 type Event = { id: number; kind: 'market' | 'march'; title: string; where: string; shut: number; open: number; mid: { x: number; z: number } };
 
 const mins = (ms: number) => { const m = Math.max(1, Math.round(ms / 60_000)); return m === 1 ? '1 λεπτό' : `${m} λεπτά`; };
@@ -34,6 +36,17 @@ const does = (t: Driver) => (t.away ? 'Έχασε τη σύνδεση' : t.idle 
 
 const scrolls = (l: HTMLElement) => getComputedStyle(l).overflowY !== 'visible'; // on a phone the whole page does
 const goes = (t: Driver) => (t.idle || t.away ? '' : Math.abs(t.v) < 0.5 ? ', σταματημένο' : `, ${Math.round(Math.abs(t.v) * 3.6)} χλμ./ώρα`);
+/** How many cars stand in a jam, and for how long the first of them has. */
+const stands = (j: Jam, now: number) => `${j.cars} αυτοκίνητα, το πρώτο εδώ και ${long(now - (j.stood ?? j.since))}`;
+const inside = (all: number[]) => (all.length ? `μέσα ${all.length === 1 ? 'το ταξί' : 'τα ταξί'} ${all.join(', ')}` : '');
+/** In a line: how the traffic of the whole city is, and its trams. */
+function flows({ cars, kmh, stuck, trams }: Traffic) {
+  const late = trams.filter((t) => t.late >= LATE), held = trams.filter((t) => t.held >= LATE).sort((a, b) => b.held - a.held), tram = (t: Tram) => `προς ${t.to}${t.street ? `, ${t.street}` : ''}: στέκεται ${long(t.held * 1000)}`;
+  return [
+    kmh !== null && `Τα άλλα αυτοκίνητα είναι ${n1(cars)} και πάνε με ${n1(kmh)} χλμ./ώρα κατά μέσο όρο. ${stuck ? `${stuck === 1 ? 'Ένα δεν έχει κουνηθεί' : `${n1(stuck)} δεν έχουν κουνηθεί`} εδώ και 2 λεπτά ή παραπάνω.` : 'Κανένα δεν είναι κολλημένο.'}`,
+    trams.length > 0 && `Τραμ: ${trams.length} στον δρόμο, ${late.length ? `${late.length} με καθυστέρηση` : 'όλα στην ώρα τους'}.${held.length ? ` ${held.map((t) => tram(t)[0].toUpperCase() + tram(t).slice(1)).join('. ')}.` : ''}`,
+  ].filter(Boolean).join(' ');
+}
 /** Its number, in the colours that it has on the map. */
 const Plate = ({ t }: { t: Driver }) => <i className={'plate' + (t.idle || t.away ? '' : t.ride ? ' ride' : ' free')}>{t.licence}</i>;
 
@@ -73,7 +86,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
       if (document.hidden || !map.current) return;
       const res = await fetch(`/admin/cabs?city=${city}`).catch(() => null); // no line for a moment: the last picture stays
       if (!res?.ok || gone) return;
-      const news: { now: number; taxis: Driver[] | null; ranks?: AtRank[] } = await res.json(), first = !map.current.taxis.size;
+      const news: { now: number; taxis: Driver[] | null; ranks?: AtRank[]; traffic?: Traffic | null } = await res.json(), first = !map.current.taxis.size;
       if (news.taxis) map.current.hear(news);
       if (first && !map.current.picked) map.current.everybody();
       setSaid(news.taxis);
@@ -147,6 +160,8 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
   const time = m?.now || 0, events: Event[] = m?.events || [], checks = m?.checks.length || 0, info = new Map(drivers.map((d) => [d.id, d])), driving = taxis.filter((d) => !d.idle && !d.away).length, payers = drivers.filter((d) => d.bought).length;
   const street = (t: Driver) => (!t.at ? 'Μόλις ξεκινάει' : (m && m.street(...t.at)) || 'Στον δρόμο');
   const taxi = on ? taxis.find((d) => d.id === on) : null, event = picked?.event !== undefined ? events.find((e) => e.id === picked.event) : null;
+  const traffic = m?.traffic, jams = traffic?.jams || [], jam = picked?.jam !== undefined ? jams.find((j) => j.id === picked.jam) : null;
+  const to = (j: Jam) => (ask(''), setPicked({ jam: j.id }), m?.show(j.x, j.z));
   const move = (e: KeyboardEvent) => { // up and down in the list
     const by = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, next = by && shown[shown.findIndex((d) => d.id === on) + by];
     if (!next) return;
@@ -171,12 +186,13 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
             <button className="plain" aria-label="Πιο κοντά" onClick={() => m.step(1.7)}>+</button>
             <button className="plain" aria-label="Πιο μακριά" onClick={() => m.step(1 / 1.7)}>−</button>
             <button className="plain" onClick={() => m.everybody()}>Όλα τα ταξί</button>
+            {jams.length > 0 && <button className="plain jam" onClick={() => to(jams[(jams.findIndex((j) => j.id === picked?.jam) + 1) % jams.length])}>{jams.length === 1 ? '1 μποτιλιάρισμα' : `${jams.length} μποτιλιαρίσματα`}</button>}
             {taxi && !held && <button className="plain on" onClick={() => m.back()}>Πίσω στο ταξί {taxi.licence}</button>}
           </div>
         )}
       </div>
       <div className="side">
-        {picked && !taxi && (on !== undefined || (m && (event || picked.x !== undefined))) && (
+        {picked && !taxi && (on !== undefined || (m && (event || picked.jam !== undefined || picked.x !== undefined))) && (
           <section className="card" aria-live="polite" ref={card}>
             {shut}
             {on !== undefined ? (
@@ -190,6 +206,17 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
                 <h2>{event.title}</h2>
                 <p>{event.where[0].toUpperCase() + event.where.slice(1)}<br />{when(event, time)}</p>
                 <Go city={city} spot={stand(m!.nav, event.mid.x, event.mid.z)}>Οδηγήστε εκεί κοντά</Go>
+              </>
+            ) : picked.jam !== undefined ? (
+              <>
+                <h2>{jam ? jam.street || 'Μποτιλιάρισμα' : 'Η κίνηση άνοιξε'}</h2>
+                {jam ? (
+                  <>
+                    <p>Στέκονται {stands(jam, time)}. Ουρά υπάρχει από τις {at(jam.since, CLOCK)}.{jam.big > 0 && ` Τα ${jam.big === 1 ? 'ένα είναι λεωφορείο' : `${jam.big} είναι λεωφορεία`}.`}</p>
+                    {jam.taxis.length > 0 && <p>Κολλημένα εκεί: {jam.taxis.map((n) => <button key={n} className="plain" onClick={() => { const d = taxis.find((t) => t.licence === n); if (d) pick(d); }}>Ταξί {n}</button>)}</p>}
+                    <Go city={city} spot={stand(m!.nav, jam.x, jam.z)}>Οδηγήστε εκεί κοντά</Go>
+                  </>
+                ) : <p>Τα αυτοκίνητα προχώρησαν, ή δεν οδηγεί πια κανείς εκεί κοντά.</p>}
               </>
             ) : (
               <>
@@ -235,6 +262,12 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
         </ul>
       </div>
       <footer>
+        {jams.length > 0 && (
+          <ul className="events jams">{jams.map((j) => (
+            <li key={j.id}><button className="plain" aria-pressed={picked?.jam === j.id} onClick={() => (picked?.jam === j.id ? setPicked(null) : to(j))}><b>Μποτιλιάρισμα</b> {j.street}<small>{[stands(j, time), inside(j.taxis)].filter(Boolean).join(' · ')}</small></button></li>
+          ))}</ul>
+        )}
+        {traffic && <p className="soft small">{flows(traffic)}{traffic.past.length > 0 && <> Πέρασαν: {traffic.past.slice(0, OVER).map((o) => `${o.street || 'χωρίς όνομα'} ${at(o.since, CLOCK)}–${at(o.until, CLOCK)}, ως ${o.most} αυτοκίνητα`).join(' · ')}.</>}</p>}
         {events.length > 0 && (
           <ul className="events">{events.map((e) => (
             <li key={e.id}><button className="plain" aria-pressed={picked?.event === e.id} onClick={() => (picked?.event === e.id ? setPicked(null) : (setPicked({ event: e.id }), m?.show(e.mid.x, e.mid.z)))}><b>{e.title}</b> {e.where}<small>{when(e, time)}</small></button></li>
@@ -247,6 +280,7 @@ export function City({ city, drivers, radio }: { city: Id; drivers: Cabbie[]; ra
           <li><i className="shut" />Κλειστός δρόμος</li>
           <li><i className="crowd" />Πορεία</li>
           <li><i className="tram" />Τραμ</li>
+          {traffic && <><li><i className="tough" />Αργή κίνηση</li><li><i className="stuck" />Σταματημένη κίνηση</li></>}
           {checks > 0 && <li><i className="check" />Αλκοτέστ, {checks} τώρα</li>}
           {m && <li className="soft">Στην πόλη είναι {clock(m.hour)}{m.rains && ' και βρέχει'}.<Only> Πατήστε όπου θέλετε στον χάρτη για να οδηγήσετε από εκεί.</Only></li>}
         </ul>

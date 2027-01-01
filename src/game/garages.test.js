@@ -1,7 +1,7 @@
 // The garages in the streets: when one is asked in.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Garages, LATER, STOP } from './garages.js';
+import { Garages, LATER, STOP, UNCLEAR } from './garages.js';
 import { plan } from './stations.js';
 
 const ROW = [100, 50, 0, 10, 4, 1], S = plan(ROW), KERB = -S.kerb;
@@ -77,4 +77,12 @@ test('whoever comes by and has never been inside is told that one can go in, thr
   const been = game();
   (been.g.tips = { seen: {}, save() {} }), been.go(1).press(0), (been.said.length = 0);
   been.put(500, -3).go(0.2), been.put(30, -3, 0, 9).go(0.2), assert.deepEqual(been.said, []);
+});
+test('to words that are neither yes nor no it says what it wants to hear, and nobody is cut off', () => {
+  const is = game().go(10), [q] = is.asks;
+  is.g.fares.talk = { busy: true };
+  is.go(20), assert.equal(q.window, true, 'they are still speaking');
+  is.g.fares.talk.busy = false;
+  q.again(), is.go(10), assert.deepEqual([is.said, q.window, is.answers.now], [[UNCLEAR], true, q]);
+  is.go(2), assert.equal(q.window, false);
 });

@@ -33,8 +33,13 @@ export class Memory {
 }
 const says = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
 
-/** pass: from the link. w: the window. */
-export function trying(pass, w = window) {
+const SPOT = { x: 765.7, z: 213.8, h: -0.27, dial: -1 };
+/** As somebody who has driven before, for the passenger of an advertiser never comes on a first ride. In Athens they stand where there is a ride to Sofokleous: it is too near to Syntagma. */
+const DRIVEN = { tarifas: { money: 300, done: 8, good: 8, stars: [5] }, 'tarifas-lately': ['στην Ακρόπολη'], 'tarifas-last': SPOT };
+
+/** pass: from the link. w: the window. guest: the passenger of an advertiser who is to come, from the link in /admin/packs. Who that is for our server says only to an admin (app/admin/try), so for anybody else nobody special comes.
+ @param {string} pass @param {any} [w] @param {string | null} [guest] */
+export function trying(pass, w = window, guest = null) {
   const real = w.fetch.bind(w), me = `${pass}~${uuid()}`, here = w.location.origin, reals = {};
   for (const name of ['localStorage', 'sessionStorage']) {
     try {
@@ -42,11 +47,13 @@ export function trying(pass, w = window) {
     } catch {} // it is switched off
     Object.defineProperty(w, name, { configurable: true, value: new Memory(name === 'localStorage' ? reals[name] : undefined) });
   }
+  if (guest) for (const [k, v] of Object.entries(DRIVEN)) w.localStorage.setItem(k, JSON.stringify(v));
   w.trying = true;
   w.navigator.sendBeacon = () => true;
   w.fetch = async (to, how = {}) => {
     const u = new URL(to instanceof Request ? to.url : to, w.location.href), [, part, what] = u.pathname.split('/');
     if (u.origin !== here) return real(to, how);
+    if (part === 'play' && what === 'start' && guest) return says({ session: uuid(), sponsors: await real(`/admin/try?guest=${encodeURIComponent(guest)}`).then((r) => (r.ok ? r.json() : []), () => []) });
     if (part === 'play') return says(what === 'start' ? { session: uuid(), tutorial: 'on', drivers: await real('/live').then((r) => r.json()).then((v) => v.n, () => 0) } : { off: true });
     if (part === 'pay') return says({ error: 'try' }, 403);
     if (part === 'updates' && how.method === 'POST') return says({});

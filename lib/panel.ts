@@ -19,9 +19,10 @@ import { key } from './keys';
 import { EVERY as FRESH, latest, refresh, state, wanted } from './news';
 import { pardon } from './moderate';
 import { owe } from './owed';
+import { type Change as Wrap, type What, instant, keepPack, putIn } from './packs';
 import { keep, type Change } from './radio';
-import { FIRST, SIGNS } from '../src/cities/signs.js';
-import { MOST, hold, settle, settled, type Mode, type Settings } from './settings';
+import { FIRST, SIGNS, mapOf, the, twins } from '../src/cities/signs.js';
+import { MOST, WAITING, hold, settle, settled, type Mode, type Settings } from './settings';
 import { shelter } from './terms';
 import { heard, trouble } from './spoken';
 import { questions } from './stats';
@@ -135,13 +136,13 @@ export async function license(n: number, city: string = FIRST): Promise<Told> {
 }
 /** Not before there is a server for it: nobody would get a licence. */
 export async function openCity(id: Id, to: Doors): Promise<Told> {
-  const { open } = await settled(), { is } = SIGNS[id];
-  if (id === FIRST) return { error: `Η ${is} είναι πάντα ανοιχτή.` };
+  const { open } = await settled(), city = the(id);
+  if (id === FIRST) return { error: `${city} είναι πάντα ανοιχτή.` };
   if (to !== 'off' && !(built().includes(id) && (await headcount(id)))) return { error: 'Ο διακομιστής της πόλης δεν απαντάει, οπότε δεν θα έμπαινε κανείς.' };
   if (to !== 'all') await settle({ members: true }, id); // first: at no moment is it there for all. And a closed one gives no licences without a pass either, or whoever stands at its door would get in the moment it closes
   await settle({ open: to === 'off' ? open.filter((o) => o !== id) : [...new Set([...open, id])] });
   if (to === 'all') await settle({ members: false }, id);
-  return { ok: to === 'all' ? `Η ${is} άνοιξε για όλους.` : to === 'pass' ? `Η ${is} άνοιξε για όσους έχουν πάσο.` : `Η ${is} έκλεισε. Όσοι οδηγούν εκεί συνεχίζουν ως το τέλος της βάρδιας.` };
+  return { ok: to === 'all' ? `${city} άνοιξε για όλους.` : to === 'pass' ? `${city} άνοιξε για όσους έχουν πάσο.` : `${city} έκλεισε. Όσοι οδηγούν εκεί συνεχίζουν ως το τέλος της βάρδιας.` };
 }
 /** Whether the pages of one city call its own machine, at its own name (lib/straight.ts), or the front as before. It counts for whoever calls from then on; who is driving stays on the line that they have. */
 export async function ownDoor(id: Id, on: boolean): Promise<Told> {
@@ -149,13 +150,34 @@ export async function ownDoor(id: Id, on: boolean): Promise<Told> {
   await settle({ direct: on ? [...new Set([...direct, id])] : direct.filter((o) => o !== id) });
   return { ok: on ? `${is}: όποιος συνδέεται από τώρα καλεί τον δικό της διακομιστή, και τον κεντρικό μόνο αν εκείνος δεν απαντήσει.` : `${is}: όλοι συνδέονται ξανά μέσω του κεντρικού διακομιστή.` };
 }
+/** And whether they call it through Cloudflare, at its other name (hostOf in lib/straight.ts), which an attacker cannot see behind. Only for a city with a door of its own. */
+export async function behindCloudflare(id: Id, on: boolean): Promise<Told> {
+  const { direct, behind } = await settled(), { is } = SIGNS[id];
+  if (on && !direct.includes(id)) return { error: `${is}: συνδέεται ήδη μέσω του κεντρικού, άρα και μέσω του Cloudflare.` };
+  await settle({ behind: on ? [...new Set([...behind, id])] : behind.filter((o) => o !== id) });
+  return { ok: on ? `${is}: όποιος συνδέεται από τώρα καλεί τον διακομιστή της μέσω του Cloudflare.` : `${is}: όποιος συνδέεται από τώρα καλεί τον διακομιστή της απευθείας.` };
+}
+/** Whether the traffic of one city runs the newer code (quick in lib/settings.ts). */
+export async function quickTraffic(id: Id, on: boolean): Promise<Told> {
+  const { quick } = await settled(), { is } = SIGNS[id];
+  await settle({ quick: on ? [...new Set([...quick, id])] : quick.filter((o) => o !== id) });
+  return { ok: `${is}: ${on ? 'ο καινούργιος' : 'ο παλιός'} κώδικας της κίνησης ισχύει από την επόμενη επανεκκίνηση της πόλης.` };
+}
+/** When the smaller server of a city takes people in, and how many of the larger one's queue wait on (lib/rooms.ts). It counts within seconds, and nobody who drives or waits loses their place. */
+export async function overflow(id: Id, opens: number, stays: number): Promise<Told> {
+  const city = mapOf(id) as Id;
+  if (twins(id).length < 2) return { error: `${the(id)} έχει μόνο έναν διακομιστή.` };
+  if (![opens, stays].every((n) => Number.isInteger(n) && n >= 0 && n <= WAITING) || stays > opens) return { error: `Γράψτε δύο αριθμούς από 0 ως ${WAITING}. Όσοι μένουν στην ουρά δεν μπορούν να είναι πιο πολλοί από όσους την ανοίγουν.` };
+  await settle({ queues: { ...(await settled()).queues, [city]: { opens, stays } } });
+  return { ok: `${SIGNS[city].is}: ο μικρότερος διακομιστής ανοίγει όταν περιμένουν πάνω από ${opens}, και ${stays === 1 ? 'μένει 1' : `μένουν ${stays}`} στην ουρά.` };
+}
 /** Who may speak on the drivers' wireless in one city. It counts at once, also for whoever is speaking (server/city.ts), and everybody goes on hearing it. */
 export async function speaks(to: Mode, city: string = FIRST): Promise<Told> {
   await settle({ speak: to }, city);
   return { ok: `${SIGNS[cityOf(city)].is}: ${{ open: 'στον ασύρματο μιλάει όποιος οδηγεί', paid: 'στον ασύρματο μιλάει μόνο όποιος έχει πάσο που αγόρασε', closed: 'στον ασύρματο δεν μιλάει κανένας οδηγός' }[to]}. Τον ακούν όλοι.` };
 }
-/** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). tape: whether its sound is kept as long as the words (lib/tapes.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). guard: whether it looks after children and after one whom several go for (lib/shield.ts). second: whether there is a second channel (server/turns.ts). third: whether those who have driven for long have one of their own (lib/veterans.ts). friends, rewards: whether players can bring three friends for a pass, and how many of these there are in a day (lib/friends.ts). tastes: how many answers in a day those who are new get without a pass (lib/taste.ts). tutorial, tutorialShare, tutorialAnswers: the passenger who says how things are done (lib/tutorial.ts). gifts: how many passes for two hours a passenger leaves in a day (lib/gift.ts). refundDays: from how long without the wireless or outside of the city the money goes back (lib/owed.ts). */
-export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'first' | 'second' | 'third' | 'friends' | 'mates' | 'rewards' | 'tastes' | 'gifts' | 'refundDays' | 'cap' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers'>>) {
+/** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). tape: whether its sound is kept as long as the words (lib/tapes.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). guard: whether it looks after children and after one whom several go for (lib/shield.ts). second: whether there is a second channel (server/turns.ts). third: whether those who have driven for long have one of their own (lib/veterans.ts). friends, rewards: whether players can bring three friends for a pass, and how many of these there are in a day (lib/friends.ts). tutorial, tutorialShare, tutorialAnswers: the passenger who says how things are done (lib/tutorial.ts). gifts: how many passes for two hours a passenger leaves in a day (lib/gift.ts). refundDays: from how long without the wireless or outside of the city the money goes back (lib/owed.ts). */
+export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'ramming' | 'first' | 'second' | 'third' | 'friends' | 'mates' | 'rewards' | 'gifts' | 'refundDays' | 'cap' | 'perAddress' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings'>>) {
   const set: Partial<Settings> = rest;
   if (radio !== undefined && radio !== !!(await settled()).radio) set.radio = radio ? Date.now() : 0; // the time says since when: another one, and everybody is asked again
   if (Object.keys(set).length) await settle(set);
@@ -174,7 +196,7 @@ export { ban } from './bans';
 export async function poster(ad: Parameters<typeof hangUp>[0]): Promise<Told & { id?: string }> {
   const r = await hangUp(ad);
   if ('error' in r) return r;
-  return { ok: ad.id ? 'Αποθηκεύτηκε.' : r.on ? 'Μπήκε στις στάσεις.' : `Αποθηκεύτηκε σβηστή: ως ${PANELS} μαζί. Βγάλτε πρώτα μία.`, id: r.id };
+  return { ok: ad.id ? 'Αποθηκεύτηκε.' : ad.pack ? 'Μπήκε στο πακέτο.' : r.on ? 'Μπήκε στις στάσεις.' : `Αποθηκεύτηκε σβηστή: ως ${PANELS} μαζί. Βγάλτε πρώτα μία.`, id: r.id };
 }
 /** The percentages of the shelters. null: takes turns with the others. */
 export async function shares(parts: Parameters<typeof divide>[0]): Promise<Told> {
@@ -185,6 +207,18 @@ export async function shares(parts: Parameters<typeof divide>[0]): Promise<Told>
 export async function radioAd(ad: Change): Promise<Told> {
   const error = await keep(ad);
   return error ? { error } : { ok: ad.id ? 'Αποθηκεύτηκε.' : 'Ανέβηκε, και είναι σβηστή. Ακούστε την και ανάψτε την.' };
+}
+/** A package of adverts, new or changed. starts, ends: as somebody in Athens writes a moment, empty or null for none. */
+export async function savePack({ starts, ends, ...to }: Omit<Wrap, 'starts' | 'ends'> & { starts?: string | null; ends?: string | null }): Promise<Told & { id?: string }> {
+  const at = (s: string | null | undefined) => (s === undefined ? undefined : s ? instant(s) ?? NaN : null), [from, until] = [at(starts), at(ends)];
+  if (Number.isNaN(from) || Number.isNaN(until)) return { error: 'Γράψτε ημέρα και ώρα, π.χ. 2027-01-04 09:00.' };
+  const r = await keepPack({ ...to, ...(from !== undefined && { starts: from }), ...(until !== undefined && { ends: until }) });
+  return 'error' in r ? r : { ok: to.id ? 'Αποθηκεύτηκε.' : to.on ? 'Έτοιμο και αναμμένο. Βάλτε μέσα τις διαφημίσεις.' : 'Έτοιμο, και είναι σβηστό. Βάλτε μέσα τις διαφημίσεις και ανάψτε το.', id: r.id };
+}
+/** Puts something into a package, or with null takes it out of its own. */
+export async function fillPack(what: What, id: string, pack: string | null): Promise<Told> {
+  const error = await putIn(what, id, pack);
+  return error ? { error } : { ok: pack ? 'Μπήκε στο πακέτο.' : what === 'guest' ? 'Βγήκε από το πακέτο.' : 'Βγήκε από το πακέτο, και είναι σβηστή.' };
 }
 /** Minutes of music between two breaks. */
 export async function breaks(n: number): Promise<Told> {

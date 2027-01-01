@@ -24,3 +24,10 @@ test('no two of them touch, and one can still get out between them', () => {
   const middle = list.filter(([x, z]) => Math.abs(x / 10 - 40) < 4 && z / 10 > 25 && z / 10 < 95);
   assert.equal(middle.length, 0);
 });
+test('a harbour that only the city’s own list knows has its boats too, and they are small where the fishermen are', () => {
+  const nobody = { ...coast, islands: [basin], piers: [], marinas: [] }, ring = coast.marinas[0];
+  assert.equal(boats(nobody, water, []).length, 0);
+  assert.ok(boats(nobody, water, [], { moor: [ring] }).length > 50);
+  const fishing = boats(nobody, water, [], { moor: [ring], small: [[80, 60, 300]] });
+  assert.ok(fishing.length > 50 && fishing.every((b) => b[4] < 110), `${Math.max(...fishing.map((b) => b[4]))}`);
+});

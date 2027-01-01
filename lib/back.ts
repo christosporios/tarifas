@@ -13,19 +13,19 @@ const FIRSTS = sql`select player_id, min(${DAY}) as d, min(started_at) as t from
 
 /** back: the part of them that has played on more than one day, ever. median, long: minutes that each played in these days: half of them more than that, one in ten more than that. */
 export type Crowd = { players: number; fresh: number; back: number | null; hours: number; median: number; long: number };
-const crowd = async ({ inside, secs }: ReturnType<typeof period>, back: number, city?: string) => (await rows<Crowd>(sql`
-  with s as (select player_id, sum(${secs(back)}) as secs from sessions where ${inside('started_at', back)} ${there(city)} group by 1), f as (${FIRSTS})
+const crowd = async ({ inside, played, secs }: ReturnType<typeof period>, back: number, city?: string) => (await rows<Crowd>(sql`
+  with s as (select player_id, sum(${secs(back)}) filter (where ${inside('started_at', back)}) as secs from sessions where ${played(back)} ${there(city)} group by 1), f as (${FIRSTS})
   select count(*)::int as players, count(*) filter (where ${inside('f.t', back)})::int as fresh,
          avg(((select count(distinct ${DAY}) from sessions x where x.player_id = s.player_id) > 1)::int)::float as back,
          coalesce(sum(secs), 0)::float / 3600 as hours, coalesce(percentile_cont(0.5) within group (order by secs), 0)::float / 60 as median, coalesce(percentile_cont(0.9) within group (order by secs), 0)::float / 60 as long
   from s join f using (player_id)`))[0];
 
-/** These days beside the same number of days before them, up to this time of day, and day by day how many played and how many of those for the first time. By the hour: how many began a shift in it. */
+/** These days beside the same number of days before them, up to this time of day, and day by day how many played and how many of those for the first time. By the hour: how many drove in it. */
 export async function came(days: number, city?: string) {
   const p = period(days), [now, before, list] = await Promise.all([
     crowd(p, 0, city), crowd(p, 1, city),
     rows<{ day: string; players: number; fresh: number }>(sql`
-      with s as (select distinct player_id, ${p.of('started_at')} as at from sessions where ${p.inside('started_at')} ${there(city)}), f as (${FIRSTS})
+      with s as (select distinct player_id, at from sessions, ${p.during} at where ${p.played()} ${there(city)}), f as (${FIRSTS})
       select ${p.name('g.at')} as day, count(s.player_id)::int as players, count(*) filter (where ${p.of('f.t')} = s.at)::int as fresh
       from ${p.each} g left join s on s.at = g.at left join f using (player_id) group by g.at order by g.at`),
   ]);
@@ -56,12 +56,12 @@ export async function week(days: number, city?: string): Promise<number[][]> {
 /** How far the shifts of these days got, and what else those who drove them did. opened: how often the page was loaded, in all cities, also in the middle of a shift (null: see lib/period.ts). shifts: begun, with a passenger, with a ride that was paid.
     Then players: all, who spoke on the wireless, who has played on more than one day, who answered a passenger, who paid for a pass in these days. aired, others: of those who spoke on the wireless and of the rest, the part that has played on more than one day. */
 export async function reach(days: number, city?: string) {
-  const { inside, start } = period(days);
+  const { inside, played, start } = period(days);
   const [r] = await rows<{ opened: number | null; started: number; boarded: number; paid: number; players: number; air: number; back: number; spoke: number; bought: number; aired: number | null; others: number | null }>(sql`
     with s as (${parts(sql`${inside('started_at')} ${there(city)}`)}),
          p as (select player_id, (select count(distinct ${DAY}) from sessions x where x.player_id = s.player_id) > 1 as back,
                       exists (select 1 from events e join sessions v on v.visit = e.visit where v.player_id = s.player_id and e.what = 'air' and e.how = 'spoke' and e.at >= ${start}) as air
-               from s group by player_id)
+               from (select distinct player_id from sessions where ${played()} ${there(city)}) s)
     select ${opened(days)} as opened, (select count(distinct shift) from s)::int as started,
            (select count(distinct s.shift) from rides r join s on s.id = r.session_id)::int as boarded,
            (select count(distinct s.shift) from rides r join s on s.id = r.session_id where r.outcome = 'paid')::int as paid,

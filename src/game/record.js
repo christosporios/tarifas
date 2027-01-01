@@ -55,7 +55,7 @@ const ios = (ua) => / OS \d+_\d+/.test(ua) && { ios: ua.match(/ OS (\d+_\d+)/)[1
 function browser() {
   const ua = navigator.userAgent, name = ['Edg', 'OPR', 'SamsungBrowser', 'FxiOS', 'Firefox', 'CriOS', 'Chrome', 'Version'].find((n) => ua.includes(n + '/')) || '?';
   return {
-    browser: `${name === 'Version' ? 'Safari' : name} ${ua.split(name + '/')[1]?.match(/^\d+/)?.[0] || ''}`.trim(), system: ['Windows', 'Android', 'iPhone', 'iPad', 'Macintosh', 'CrOS', 'Linux'].find((n) => ua.includes(n)) || '?',
+    browser: `${name === 'Version' ? 'Safari' : name} ${ua.split(name + '/')[1]?.match(/^\d+/)?.[0] || ''}`.trim(), system: ['Xbox', 'Windows', 'Android', 'iPhone', 'iPad', 'Macintosh', 'CrOS', 'Linux'].find((n) => ua.includes(n)) || '?',
     ...ios(ua), app: APP, net: performance.getEntriesByType('navigation')[0]?.nextHopProtocol, size: [innerWidth, innerHeight, +devicePixelRatio.toFixed(2)], from: document.referrer && new URL(document.referrer).host,
   };
 }
@@ -152,7 +152,7 @@ export class Record {
   /** The page is about to start over because they have chosen other graphics: to us that is still the same visit and the same shift. On 26 Dec 2026 half of all shifts on computers were people trying one level after the other. */
   goesOn() {
     try {
-      sessionStorage.setItem(SAME, JSON.stringify({ visit: this.visit, session: this.session ?? before?.session, tutorial: this.session ? this.tutorial : before?.tutorial, secs: this.now, at: Date.now() }));
+      sessionStorage.setItem(SAME, JSON.stringify({ visit: this.visit, session: this.session ?? before?.session, tutorial: this.session ? this.tutorial : before?.tutorial, sponsors: this.session ? this.sponsors : before?.sponsors, secs: this.now, at: Date.now() }));
     } catch {}
   }
   /** Something went wrong. */
@@ -203,6 +203,7 @@ export class Record {
     this.note('start', { hour: data.hour, weather: data.weather, ...(done && { done }) });
     this.session = again ? before?.session : undefined;
     this.tutorial = this.session ? before?.tutorial : undefined; // 'on': their first passenger says how things are done, see host.js
+    this.sponsors = this.session ? before?.sponsors : undefined;
     for (const pause of this.session ? [] : [1000, 3000, 0]) {
       if (await this.enrol(data)) break;
       await new Promise((ok) => setTimeout(ok, pause));
@@ -216,7 +217,7 @@ export class Record {
     this.late = null;
     try {
       const is = await send('start', { ...data, ...(!allowed() && { quality: '', loadMs: 0 }), ...this.place, city: here(), visit: this.visit, by: { ...came(), friend: friend() || undefined } });
-      ({ session: this.session, tutorial: this.tutorial, drivers: this.drivers } = is);
+      ({ session: this.session, tutorial: this.tutorial, drivers: this.drivers, sponsors: this.sponsors } = is); // sponsors: which passengers of advertisers may come to them, see rare.js
       if (!this.session) this.late = data; // its database is away
       arrived();
       return true;
@@ -276,7 +277,7 @@ export class Record {
     this.total += this.secs;
     this.secs = this.her = this.km = 0;
     this.thinned = {};
-    this.pass('beat', data, last, (r) => (r.friends && this.onFriends?.(r.friends), r.gift && this.onGift?.()));
+    this.pass('beat', data, last, (r) => (r.friends && this.onFriends?.(r.friends), r.gift && this.onGift?.(), r.sponsors && (this.sponsors = r.sponsors)));
   }
   /** They have read that they were given a pass: our server says it no more. */
   gifted() {
@@ -299,13 +300,18 @@ export class Record {
 
   // ---- a ride. R.key is its name on the server, R.talk what was said.
   board(R) {
+    this.next = null; // who has something to tell on the ride after this one (lib/story.ts)
     this.ride = R;
     R.key = uuid();
     R.from = { t: R.t, km: R.km, lines: R.talk.length }; // a ride that goes on after a break: what came before has been sent
     this.ready.then((on) => on && this.boards(R));
   }
   boards(R) {
-    quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el }));
+    quiet(send('board', { session: this.session, ride: R.key, passenger: R.person?.name || '', voice: R.p.voice || '', tourist: !!R.tourist, destination: R.dest.el, city: CITY.id, ...(R.p.sponsor?.pack && { sponsor: R.p.sponsor.pack }) }).then((is) => void (this.next = is?.next && is.next !== R.person?.name ? is.next : null)));
+  }
+  /** They have opened the link of the advertiser whose passenger this is. */
+  opened(R) {
+    if (this.session && R.key) this.pass('visit', { ride: R.key });
   }
   /** then: what to do with the answer, as in pass. */
   end(R, outcome, paid, last, then) {

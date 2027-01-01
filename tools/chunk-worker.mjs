@@ -399,8 +399,8 @@ function build(c) {
     const walked = !e.high && e.len > ZEBRA, zebraA = e.sa && walked, zebraB = e.sb && walked; // nobody is on foot on a bridge
     const from = e.ta + (zebraA ? 4.6 : 0), to = e.len - e.tb - (zebraB ? 4.6 : 0);
     if (e.cls <= 3 && to - from > 6) {
-      const free = wide - (parkR + parkL) * 2;
-      const shift = (parkL - parkR) * 1;
+      const spare = e.spare || 0, free = wide - (parkR + parkL) * 2 - spare; // spare: an emergency lane, right of the line (tools/shoulder.mjs)
+      const shift = parkL - parkR - spare / 2;
       if (e.one) {
         const n = Math.max(1, e.lanes || Math.floor(free / 3.1));
         const lw = Math.min(free / n, 3.6);
@@ -408,7 +408,7 @@ function build(c) {
       } else if (e.cls <= 1) {
         for (const s of [-0.13, 0.13]) runLine(e, shift + s, from, to, 6, 0, 0.1, 0);
       } else runLine(e, shift, from, to, 3, 3, 0.12, 0);
-      if (e.cls <= 1) for (const s of [-1, 1]) partLine(e, s * (e.hw - 0.3), from, to, 6, 0, 0.12, true);
+      if (e.cls <= 1) for (const s of [-1, 1]) partLine(e, s * (e.hw - 0.3) - (s > 0 ? spare : 0), from, to, 6, 0, s > 0 && spare ? 0.2 : 0.12, true);
       // the lanes on either side of the double line, up to the bus lane if there is one
       if (PLACE.laned && !e.one && e.cls <= 1) for (const s of [1, -1]) {
         const bus = e.bus & (s > 0 ? 1 : 2) ? 1 : 0, n = (e.lanes >> 1) - bus, side = e.hw - 3.3 * bus;

@@ -21,7 +21,7 @@ const NOTES: Note[] = [
 ];
 const NEW: Note[] = [[1, 'closed', { kind: 'market' }], [2, 'closed', { kind: 'market', in: true }], [3, 'closed', { kind: 'march' }], [4, 'omen', { theme: 'aliens', level: 0 }], [5, 'omen', { theme: '<b>' }], [6, 'fireworks', null], [6.5, 'used', { freddo: 2, palm: 1 }], [7, 'kalanta', { yes: false, left: true }], [8, 'refuse', { by: 'key', no: 1 }], [9, 'refused', { t: 9 }], [9, 'refused', { stars: 1 }], [10, 'deal', { extra: 5 }], [10.2, 'put out', { stars: 1 }], [10.4, 'put out', { t: 9 }],
   [11, 'seller', { ware: 'tree', yes: true }], [12, 'seller', { ware: 'dog', yes: false, late: true }], [13, 'seller', { ware: 'dog', left: true }], [14, 'mechanic', { part: 'brakes', yes: true }], [15, 'repaired', { part: 'brakes' }], [16, 'mechanic', { part: 'tyres', yes: false }], [17, 'seller', { ware: '<b>', yes: true }], [18, 'washer', { yes: true }], [19, 'washer', { yes: false, late: true }], [20, 'washer', { yes: true, left: true }], [20.5, 'washer', { missed: 'drove', secs: 3 }], [21, 'dealer', { soon: true }], [22, 'dealer', { yes: true }], [23, 'dealer', { yes: false, late: true }],
-  [24, 'check', { secs: 12, fine: 10 }], [25, 'check', { ran: true, fine: 4 }], [26, 'check', { secs: 3, left: true }], [27, 'check', { secs: 8, fine: 'all' }]];
+  [24, 'check', { secs: 12, fine: 10 }], [25, 'check', { ran: true, fine: 4 }], [26, 'check', { secs: 3, left: true }], [27, 'check', { secs: 8, fine: 'all' }], [28, 'check', { crash: true, fine: 6 }]];
 const kept = async (visit: string) => (await (await db()).select().from(events).where(eq(events.visit, visit)).orderBy(events.t, events.what, events.how)).map(({ t, what, how, secs }) => ({ t, what, how, secs }));
 
 before(async () => {
@@ -41,8 +41,8 @@ test('the notes of before say the same as those that come in', async () => {
   assert.equal(old.length, found(NOTES).length);
   assert.deepEqual(old.filter((e) => e.what === 'check').map((e) => [e.how, e.secs]), [['blew', 3600], ['blew', 23], ['again', 5], ['left', 9], ['ran', null], ['blew', null]]);
   assert.deepEqual(old.filter((e) => e.what === 'kalanta').map((e) => e.how).slice(0, 5), ['coin', 'free', 'no', 'left', 'no']);
-  assert.deepEqual(found(NEW).map((e) => `${e.what} ${e.how}`), ['market near', 'market in', 'march near', 'omen aliens', 'omen other', 'fireworks saw', 'freddo sipped', 'palm given', 'kalanta gone', 'refuse left', 'refuse left', 'refuse star', 'refuse deal', 'putout star', 'putout out', 'seller tree', 'seller no', 'seller left', 'repair yes', 'repair brakes', 'repair no', 'seller other', 'washer paid', 'washer no', 'washer left', 'gps soon', 'gps yes', 'gps no', 'check fined', 'check ran', 'check left', 'check fined']);
-  assert.deepEqual(found(NEW).filter((e) => e.what === 'check').map((e) => e.euros), [10, 4, undefined, undefined]);
+  assert.deepEqual(found(NEW).map((e) => `${e.what} ${e.how}`), ['market near', 'market in', 'march near', 'omen aliens', 'omen other', 'fireworks saw', 'freddo sipped', 'palm given', 'kalanta gone', 'refuse left', 'refuse left', 'refuse star', 'refuse deal', 'putout star', 'putout out', 'seller tree', 'seller no', 'seller left', 'repair yes', 'repair brakes', 'repair no', 'seller other', 'washer paid', 'washer no', 'washer left', 'gps soon', 'gps yes', 'gps no', 'check fined', 'check ran', 'check left', 'check fined', 'check crash']);
+  assert.deepEqual(found(NEW).filter((e) => e.what === 'check').map((e) => e.euros), [10, 4, undefined, undefined, 6]);
 });
 test('the panel names every odd sight of the street', () => assert.deepEqual(Object.keys(KINDS.omen[2]).sort(), Object.keys(SIGHTS).sort()));
 test('one report is a few rows at the most, and twice the same is once', async () => {
@@ -120,4 +120,7 @@ test('petrol: what it was, what it cost, and what was not sold', () => {
   assert.deepEqual([row({ dry: true, euros: 0 })[0][1], row({ no: 'full' })[0][1], row({ left: true })[0][1]], ['can', 'no', 'left']);
   assert.deepEqual(row({ low: 1, away: 800 }), [], 'a lamp that comes on is nothing one meets');
   assert.deepEqual(row({ missed: 'drove', secs: 3 }), [], 'nor is somebody who was still on his way');
+});
+test('the panel beater and what dents cost of the tip are in the books of the game', () => {
+  assert.deepEqual(found([[1, 'garage', { panel: 'front', euros: 4 }], [2, 'paid', { fare: 9, tip: 3, dents: 0.3, bumps: 1 }]] as never).map(({ what, how, euros }) => [what, how, euros]), [['garage', 'panel', 4], ['cut', 'crash', 1], ['cut', 'dents', 0.3]]);
 });

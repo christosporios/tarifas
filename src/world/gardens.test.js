@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pointInRing } from '../../tools/grid.mjs';
-import { asTrees, gardens } from './gardens.js';
+import { asTrees, cutBack, gardens } from './gardens.js';
 
 /** A block of flats twelve metres wide, with its front to the north, where the street is. */
 const house = (x, z, seed, more = {}) => ({ style: 0, homely: true, seed, rings: [[[x + 12, z, 1], [x, z, 0], [x, z + 10, 0], [x + 12, z + 10, 0]].reverse().map((p, i, all) => [p[0], p[1], all[(i + 1) % 4][1] === z && p[1] === z ? 1 : 0])], ...more });
@@ -37,3 +37,13 @@ test('what stands there already keeps its place', () => {
 });
 
 test('they are written as the map writes its trees', () => assert.deepEqual([...asTrees([[1.5, 2, 6, 0.75, 0.1]])], [75, 100, 6, 75]));
+
+test('a thicket by the kerb is cut back, or becomes an oleander, and everything else stays as it is', () => {
+  const at = (z, kind, size) => [500, z * 50, kind, size], T = Int16Array.from([...at(0.6, 7, 100), ...at(2.2, 7, 125), ...at(4.5, 7, 100), ...at(0.6, 1, 100), ...at(0.6, 6, 120)]);
+  cutBack(T, (x, z, most) => Math.min(most, z)); // the kerb is at 0
+  const rows = [0, 1, 2, 3, 4].map((k) => [...T.slice(k * 4 + 2, k * 4 + 4)]);
+  assert.deepEqual(rows, [[6, 90], [7, 63], [7, 100], [1, 100], [6, 120]]);
+  const once = [...T];
+  cutBack(T, (x, z, most) => Math.min(most, z));
+  assert.deepEqual([...T], once, 'the same when the piece comes again');
+});

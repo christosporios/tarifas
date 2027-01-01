@@ -12,6 +12,6 @@ const out = (me = navigator.userAgent) => APPS.test(me) || (TRY.test(me) && new 
 /** Starts the game in the page's own canvas. It is plain JavaScript and runs once; React only delivers the page. */
 export function Game({ city }: { city: keyof typeof GAME }) {
   const play = GAME[city];
-  useEffect(() => void (trial() ? import('../../src/trying.js').then(({ trying }) => trying(trial()!)).then(play) : out() ? import('../../src/ui/shut.js').then(({ shut }) => shut()).then(play) : play()), [play]);
+  useEffect(() => void (trial() ? import('../../src/trying.js').then(({ trying }) => trying(trial()!, window, new URLSearchParams(location.search).get('guest'))).then(play) : out() ? import('../../src/ui/shut.js').then(({ shut }) => shut()).then(play) : play()), [play]);
   return null;
 }

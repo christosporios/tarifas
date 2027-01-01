@@ -23,6 +23,16 @@ async function up(what) {
   return { line, heard };
 }
 
+test('an app says which version it is, so that the city can refuse one that is too old, and a browser says nothing', async () => {
+  for (const shell of [undefined, { app: 'mac', version: '0.2.0', model: 'Mac16,1' }]) {
+    globalThis.shell = shell;
+    calls.length = 0;
+    const line = new Line(() => {}, () => {});
+    line.known = true, line.join(), await settle(), calls[0].open();
+    assert.deepEqual(calls[0].said[0].app, shell && { app: 'mac', version: '0.2.0' });
+  }
+  delete globalThis.shell;
+});
 test('each city has an address of its own, and a page that is in none calls the first', async () => {
   const { CITY } = await import('#here'), { id } = CITY;
   const at = async (...of) => { calls.length = 0; const line = new Line(() => {}, () => {}, 'listen', ...of); line.known = true, line.join(), await settle(); return calls[0].at; };

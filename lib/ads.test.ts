@@ -34,7 +34,7 @@ test("the game's own can be switched off, and never deleted", async () => {
   assert.equal(await light('sheep', false), null);
   assert.equal((await showing()).on.includes('sheep'), false);
   await takeDown('sheep');
-  assert.deepEqual((await adverts()).find((a) => a.id === 'sheep'), { id: 'sheep', name: 'Βοσκοτόπι', on: false, share: null, hash: null });
+  assert.deepEqual((await adverts()).find((a) => a.id === 'sheep'), { id: 'sheep', name: 'Βοσκοτόπι', on: false, share: null, hash: null, pack: null });
   assert.equal(await light('sheep', true), null);
   assert.equal(await light('nobody', true), 'Δεν υπάρχει πια.');
   assert.equal('error' in (await hangUp({ id: 'sheep', name: 'Άλλο', picture: png() })), true);

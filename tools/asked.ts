@@ -60,6 +60,19 @@ const ELSEWHERE: Record<string, { names: Record<string, string>; streets: Record
     // a doctor's surgery, and what passengers ask for already as a place that everybody knows
     skip: ['Παθολογικό ιατρείο', 'Μουσείο Εθνικής Αντίστασης', 'Μουσείο Σιτηρών και Αλεύρων', 'Γενικό Νοσοκομείο Λάρισας', "Β' Αρχαίο Θέατρο Λάρισας", 'Στάδιο Αλκαζάρ'],
   },
+  volos: {
+    names: {
+      '1910 Lifestyle Hotel': 'Nineteen Ten Lifestyle Hotel', 'ΑΡΓΩ': 'Ξενοδοχείο Αργώ', 'Aegli hotel': 'Aegli Hotel', 'Stevalia Hotel & Spa': 'Stevalia Hotel and Spa',
+      'Βυζαντινό Μουσείο': 'Βυζαντινό Μουσείο της Μακρινίτσας', 'ΠΙνακοθήκη Χρυσούλας Ζιώγα': 'Πινακοθήκη Χρυσούλας Ζιώγα', 'Θερινό Δημοτικό Θέτρο Μελίνα Μερκούρη': 'Θερινό Δημοτικό Θέατρο Μελίνα Μερκούρη', 'θεατράκι του Αναύρου': 'Θεατράκι του Αναύρου',
+    },
+    streets: {},
+    kinds: { hotel: [/hotel|ξενοδοχείο|palace|resort|escape|xenia|archontiko|αρχοντικό|ξενώνας/i, 'Ξενοδοχείο'] },
+    // what passengers ask for already as a place that everybody knows, halls and departments of the university, the name of a chain, a square that is mapped as a theatre, and two hotels of one name and one whose name is that of a family
+    skip: ['Αθανασάκειο Αρχαιολογικό Μουσείο', 'Εντομολογικό Μουσείο Βόλου', 'Λαογραφικό Μουσείο Κίτσου Μακρή', 'Μουσείο Θεόφιλου (οικία Κοντού)', 'Μουσείο Μεταξουργείου Αφών Ετμεκτζόγλου', 'Μουσείο Πλινθοκεραμοποιίας', 'Μουσείο Πόλης Βόλου',
+      'Δημοτικό Θέατρο Βαγγέλης Παπαθανασίου', 'Θέατρο "Παλιάς Ηλεκτρικής"', 'Αρχαίο Θέατρο Δημητριάδας', 'Ciné Αχίλλειον', 'Εξωραϊστική', 'Γεν. Νοσοκομείο Βόλου "Αχιλλοπούλειο"', 'Πανθεσσαλικό Στάδιο', '"Τάκης Συνετόπουλος"', 'Παντελής Μαγουλάς', 'Niki Volou F.C.',
+      'Πανεπιστήμιο Θεσσαλίας', 'Σχολή Γεωπονικών Επιστημών Πανεπιστημίου Θεσσαλίας', 'Τμήμα Οικονομικών Πανεπιστημίου Θεσσαλίας', 'Τμήμα Αρχιτεκτόνων Μηχανικών', 'Τμήμα Πολιτικών Μηχανικών', 'Τμήμα Μηχανολόγων Μηχανικών', 'Τμήμα Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών',
+      'Τμήμα Μηχανικών Χωροταξίας, Πολεοδομίας και Περιφερειακής Ανάπτυξης', 'Θεατράκι Πολυτεχνικής Σχολής', 'Village Cinemas', 'Πλατεία Ντε Κίρικο', 'Φιλοξενία', 'Καραγιάννη'],
+  },
 };
 // without this its passengers would ask for hotels and streets of Athens, and nobody would notice before all of it is recorded
 if (CITY.files && !ELSEWHERE[CITY.id]) throw new Error(`tools/asked.ts knows no names of ${CITY.id}: it needs an entry in ELSEWHERE`);

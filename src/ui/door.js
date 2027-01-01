@@ -2,11 +2,11 @@
 import { called } from '../game/driver.js';
 import { CITY } from '#here';
 import { here } from '../game/room.js';
-import { FIRST, SIGNS, where } from '../cities/signs.js';
+import { FIRST, SIGNS, into, where } from '../cities/signs.js';
 import { esc } from './bits.js';
 import { put } from './cabs.js';
 import { codeForm } from './code.js';
-import { lasts } from '../game/lasts.js';
+import { lasts, spell } from '../game/lasts.js';
 import { tell, watch } from '../game/streams.js';
 import { pageOf } from '../game/updates.js';
 import { TICKET, write } from './finer.js';
@@ -21,13 +21,26 @@ const OUT = {
   refund: ['Τα χρήματά σας επιστράφηκαν.', 'Το πάσο σας σταμάτησε. Μπορείτε να ξαναμπείτε από την ουρά.'],
   code: ['Ο κωδικός σας δεν ισχύει πια.', 'Τον πήρε πίσω όποιος σας τον έδωσε. Μπορείτε να ξαναμπείτε από την ουρά.'],
   banned: ['Σας έχουμε αποκλείσει από την πόλη.', 'Αν πιστεύετε ότι έγινε λάθος, γράψτε μας στο <a href="mailto:hello@tarifas.cab">hello@tarifas.cab</a>.'],
-  near: ['Δεν μπαίνουν καινούργιοι παίκτες από το δίκτυό σας.', 'Από εκεί έπαιζε κάποιος που έχουμε αποκλείσει. Αν δεν είστε εσείς, γράψτε μας στο <a href="mailto:hello@tarifas.cab">hello@tarifas.cab</a> και θα σας βάλουμε.'],
+  extreme: ['Σας αποκλείσαμε για εξτρεμισμό.', 'Υποστηρίξατε στον ασύρματο τους ναζί ή τη Χρυσή Αυγή. Αυτό εδώ δεν χωράει, και δεν μπορείτε να ξαναμπείτε.'],
+  rammed: ['Σας πήραν τις πινακίδες.', 'Πέσατε ξανά και ξανά πάνω σε άλλα ταξί, και σας σταμάτησε η Τροχαία.'],
+  near: ['Δεν μπαίνουν καινούργιοι παίκτες από το δίκτυό σας.', 'Ισχύει για όλους όσοι παίζουν πρώτη φορά από εκεί, και δεν έχει να κάνει με εσάς. Δοκιμάστε ξανά αργότερα.'], // the one person whom it is about reads this as well, and we cannot let in only one of them
+  old: ['Θέλει νέα έκδοση.', 'Η έκδοση που έχετε δεν παίζει πια. Κατεβάστε τη νέα από το tarifas.cab/app.'],
   crowd: ['Μπήκαν πάρα πολλοί από το δίκτυό σας.', 'Δεν δεχόμαστε άλλους καινούργιους παίκτες από εκεί για σήμερα. Δοκιμάστε από άλλο δίκτυο, ή αύριο.'],
   lost: ['Χάθηκε η σύνδεση.', 'Λείψατε πάνω από ένα λεπτό και η άδειά σας δόθηκε αλλού.'],
 };
 
 /** eta: minutes, [from, to]. */
-const span = ([from, to]) => (from ? `σε ${from} με ${to} λεπτά` : `σε λιγότερο από ${to} λεπτά`);
+const span = ([from, to]) => {
+  if (to < 60) return from ? `σε ${from} με ${to} λεπτά` : `σε λιγότερο από ${to} λεπτά`;
+  const [a, b] = [from, to].map(long);
+  return !from ? `σε λιγότερο από ${b}` : a === b ? `σε περίπου ${b}` : `σε ${a} με ${b}`;
+};
+/** «45 λεπτά», «1 ώρα και 15 λεπτά». To the quarter from an hour up: the guess is no finer than that. */
+const long = (mins) => {
+  if (mins < 60) return spell(mins * 60);
+  const m = Math.round(mins / 15) * 15, hours = spell((m - (m % 60)) * 60);
+  return m % 60 ? `${hours} και ${m % 60} λεπτά` : hours;
+};
 
 export class Door {
   constructor(root) {
@@ -54,6 +67,7 @@ export class Door {
   show(look, { sign = '', head, says = [], go = '', also = '', back = '', to = '' }) {
     if (!this.open) this.title = document.title;
     this.open = true;
+    clearTimeout(this.free);
     this.chosen = null;
     this.e.dataset.look = look;
     this.e.classList.add('on');
@@ -86,7 +100,7 @@ export class Door {
   /** to: another city with room for them, { id }, or with a queue of its own, { id, queue: how many wait }, or where a place in the queue is kept for them, { id, kept }. The button stays the same one, or a press would be lost. */
   town(to) {
     let text = to ? `${SIGNS[to.id].is}: ${to.kept ? 'κρατάμε τη θέση σας' : 'οδηγείτε τώρα, χωρίς ουρά'}` : '';
-    if (to?.queue !== undefined) text = `Αλλαγή σε ${SIGNS[to.id].is}: ${to.queue ? `${to.queue} στην ουρά` : 'σχεδόν χωρίς ουρά'}`;
+    if (to?.queue !== undefined) text = `Αλλαγή σε ${into(to.id)}: ${to.queue ? `${to.queue} στην ουρά` : 'σχεδόν χωρίς ουρά'}`;
     this.towns.hidden = !to;
     if (this.towns.textContent !== text) this.towns.textContent = text;
   }
@@ -112,6 +126,7 @@ export class Door {
   }
   close() {
     this.open = false;
+    clearTimeout(this.free);
     this.chosen = null;
     this.e.classList.remove('on');
     setTimeout(() => {
@@ -150,7 +165,7 @@ export class Door {
     if (pass) this.show('waiting', {
       head: 'Εδώ οδηγούν προς το παρόν μόνο όσοι έχουν πάσο.',
       says: [told, 'Σύντομα ανοίγει για όλους.', sale && `<b>Με πάσο μπαίνετε τώρα</b>${sale.plain ? ' και μιλάτε με τους πελάτες' : ''}. ${ONCE} <a href="/oroi" target="_blank">Όροι</a>`, friends, sale?.wrong && `<b>${sale.wrong}</b>`],
-      back: `Οδηγήστε στην ${SIGNS[FIRST].is}`, to: FIRST, // the menu behind has nothing for them that is not here as well
+      back: `Οδηγήστε ${where(FIRST)}`, to: FIRST, // the menu behind has nothing for them that is not here as well
     });
     else this.show('waiting', {
       sign: place, head: place === 1 ? `Είστε ${called('ο επόμενος', 'η επόμενη')} στην ουρά ${where(here())}.` : `Είστε στη θέση ${place} της ουράς ${where(here())}.`,
@@ -191,10 +206,18 @@ export class Door {
     const e = this.text.querySelector('.hurry') || this.text.appendChild(Object.assign(document.createElement('p'), { className: 'hurry' }));
     e.textContent = secs === null ? '' : `Περιμένει κόσμος. Η άδεια μένει δική σας για ${secs}″ ακόμη.`;
   }
-  /** until: an admin does not let them in before that. A time that is years away is for good. near: it is not them that we keep out, and we do not say until when. kept: for so many seconds they get the place in the queue back that they had. */
-  out(why, until, kept) {
-    const near = why === 'near', [head, says] = OUT[until && !near ? 'banned' : why], ends = until && !near && until - Date.now() < 366 * 86400e3 && `Μπορείτε να ξαναμπείτε ${till(until)}.`;
-    this.show('out', { head, says: [ends, says, kept && `<b>Σας κρατάμε τη θέση στην ουρά ως ${till(Date.now() + kept * 1000)}.</b> Πατήστε το κουμπί μόλις γυρίσετε.`], go: until ? '' : kept ? 'Γύρισα' : why === 'elsewhere' ? 'Να συνεχίσω εδώ' : 'Ξανά στην πόλη', back: 'Αρχική σελίδα' });
+  /** until: an admin does not let them in before that. A time that is years away is for good. near: it is not them that we keep out, and we do not say until when. kept: for so many seconds they get the place in the queue back that they had. next: see parked(). who: their short name for us, if it is for extremism. */
+  out(why, until, kept, next, who) {
+    if (why === 'rammed' && until) return this.parked(until, next);
+    const near = why === 'near', [head, says] = OUT[until && !near && why !== 'extreme' ? 'banned' : why], ends = until && !near && until - Date.now() < 366 * 86400e3 && `Μπορείτε να ξαναμπείτε ${till(until)}.`;
+    this.show('out', { head, says: [ends, says, who && `Αν έγινε λάθος, γράψτε μας στο <a href="mailto:hello@tarifas.cab">hello@tarifas.cab</a> με τον κωδικό ${esc(who)}.`, kept && `<b>Σας κρατάμε τη θέση στην ουρά ως ${till(Date.now() + kept * 1000)}.</b> Πατήστε το κουμπί μόλις γυρίσετε.`], go: until || why === 'old' ? '' : kept ? 'Γύρισα' : why === 'elsewhere' ? 'Να συνεχίσω εδώ' : 'Ξανά στην πόλη', back: 'Αρχική σελίδα' });
+  }
+  /** They went on driving into others, and have no cab for a while (server/rams.ts). The button comes when that is over. next: for how many seconds it would be the next time. */
+  parked(until, next) {
+    const [head, says] = OUT.rammed, back = 'Αρχική σελίδα';
+    this.show('out', { head, says: [says, `<b>Τις παίρνετε πίσω ${till(until)}.</b>${next ? ` Αν το ξανακάνετε, την επόμενη φορά θα είναι για ${spell(next)}.` : ''}`, 'Αν έγινε λάθος, γράψτε μας στο <a href="mailto:hello@tarifas.cab">hello@tarifas.cab</a>.'], back });
+    this.free = setTimeout(() => this.show('out', { head: 'Πήρατε πίσω τις πινακίδες.', says: ['Καλό δρόμο.'], go: 'Ξανά στην πόλη', back }), Math.max(0, until - Date.now()) + 1000);
+    this.free.unref?.(); // in a test
   }
   /** The other cabs, while somebody waits. */
   cabs(list) {

@@ -16,7 +16,7 @@ export default {
   /** There is a coast on both sides of that sea: tools/coast.mjs. */
   strait: true,
   land: { half: 30000, net: 512 },
-  cab: { paint: 0x560b1c, roof: null, line: [0.92, 0.86, 0.78], bonnet: 0x480a19 },
+  cab: { paint: 0x560b1c, roof: null, line: [0.92, 0.86, 0.78], bonnet: 0x480a19, notice: true },
   poster: { cab: '#7d1224', ink: '#fffdf4', red: '#fffdf4', warm: '#ffce2e' },
   plates: { cars: 'AX AZ', cabs: 'A' },
   late: false,
