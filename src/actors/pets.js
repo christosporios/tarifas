@@ -118,7 +118,7 @@ const KIND = { dog: { up: 'dog' }, cat: { up: 'cat', down: 'curled' } };
 /** In the arms of somebody who stands, as tall as the average (people.js bends the arms to fit): in front, up, to their right; and how far it is turned away from straight ahead. */
 const ARMS = { dog: [0.19, 1.15, -0.045, -0.35, 0], cat: [0.19, 1.15, -0.045, -0.35, 0] };
 /** On the arm of the passenger, from between their eyes: how far before the chest, up, to their right, turned, and with the head up. The one that sits is held by the arm in front of it, and the sleeping one lies on it, high enough for the mirror. */
-const HELD = { dog: [0.07, -0.385, -0.11, -0.1, 0], cat: [0.06, -0.365, -0.1, 0, 0], curled: [0.1, -0.22, -0.03, 0.1, 0.22] };
+const HELD = { dog: [0.1, -0.385, -0.11, -0.1, 0], cat: [0.11, -0.365, -0.1, 0, 0], curled: [0.125, -0.227, -0.03, 0.1, 0.22] };
 /** The plain figure on the back seat, where the model of the passenger never came: its chest. */
 const PLAIN = [-1.05, 1.24, 0.3];
 const SEEN = 45, WAKES = 0.28; // metres from which nobody tells it from a bag, and seconds it takes to get up

@@ -356,8 +356,10 @@ export function* build(M, who, face) {
   const hands = 1 + Math.max(...M.shapes.woman.ids); // the last points of the body, which keep their shape whoever it is
   const N = new Float32Array(P.length), ix = M.index, F = M.from, of = (slot) => { const T = []; for (let i = 0; i < ix.length; i += 3) if (M.slot[ix[i]] === slot) T.push([F[ix[i]], F[ix[i + 1]], F[ix[i + 2]]]); return T; };
   const isLeft = (f) => f >= hands && M.at[f * 3 + 2] < 0, arm = who.holds && grip(who, P, hands, isLeft), guest = arm || who.wears, tris = guest && of(TOP), left = arm ? sleeve(P, tris, -1) : new Map(); // one of the rare guests: src/cab/guests.js
-  if (arm) tuck(P, left, arm, who.thick ? -0.02 : 1);
+  if (who.holds === 'pet') strip(P, left, -1, 1.3); // a wide sleeve is one with the cloth over the belly, which would come along with the arm
+  if (arm) tuck(P, left, arm, who.thick ? -0.02 : who.holds === 'pet' ? 0 : 1);
   if (who.holds === 'pet') arm.front = tris.flat().reduce((far, i) => (!(left.get(i) < 0.29) && Math.abs(P[i * 3 + 2] + 0.06) < 0.1 && Math.abs(P[i * 3 + 1] + 0.25) < 0.11 ? Math.max(far, P[i * 3]) : far), 0) + 0.02; // how far forward the chest comes, in a coat too: it sits before that
+  if (who.holds === 'pet') arm.up.x += arm.front - 0.1;
   const bare = who.short && [-1, 1].map((side) => sleeve(P, tris, side));
   if (bare) bare.forEach((all, i) => strip(P, all, i * 2 - 1));
   if (who.slim) bare?.forEach((all) => slimmer(P, all, who.arms));
