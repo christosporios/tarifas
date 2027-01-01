@@ -13,20 +13,20 @@ const POST = { u: 3.95, back: 0.78 }; // the pole at the kerb: metres along the 
 const SIGN = { back: 0.34, y: 5.7, hw: 0.8, hh: 2, thick: 0.1 }; // what hangs on it: how far its middle is from the kerb, clear of balconies, how high, over buses and vans, half as wide and high as it is, and half of how thick. Drivers asked each other where the garages are while they drove past (29 Dec 2026)
 const HERE = { y: 2.9, hw: 0.7, hh: 0.4, thick: 0.05 }; // and the board below it, which says where to stop
 const BAY = { long: 4.6, from: 0.18, to: 2.6 }; // the place for the cab, painted on the street: half as long as it is, and from where to where from the kerb. Inside what beside() in stations.js takes for being there
-const { yellow: YELLOW, black: BLACK } = WORKSHOP, hex = (c) => `#${c.toString(16)}`, GOLD = hex(YELLOW), INK = hex(BLACK);
-const GREEN = 0x4d7a5c, WALL = 0xd5d3c8, FLOOR = 0x7b7a75, STEEL = 0xa9adaf, BLUE = 0x2456a0, RED = 0xb3201f, TYRE = 0x101113, GLASS = 0x222c33, SLATS = 0x9a9fa1;
+const { orange: ORANGE, black: BLACK } = WORKSHOP, hex = (c) => `#${c.toString(16)}`, PAINT = hex(ORANGE), INK = hex(BLACK);
+const CAB = 0xf3b010, GREEN = 0x4d7a5c, WALL = 0xd5d3c8, FLOOR = 0x7b7a75, STEEL = 0xa9adaf, BLUE = 0x2456a0, RED = 0xb3201f, TYRE = 0x101113, GLASS = 0x222c33, SLATS = 0x9a9fa1;
 const UP = [0, 1, 0];
 const SPANNER = WORKSHOP.spanner.match(/[\d.]+/g).map(Number);
 
 /** One of the `sites` of a city, see src/cities/<id>/ground.js. */
 export const workshops = (list) => frontage(list, {
-  key: 'garage', main: YELLOW, dark: BLACK, wide: WIDE, deep: DEEP, high: HIGH, wall: WALL, floor: FLOOR, gate: 2.75, name: () => WORKSHOP.name, furnish: () => furnish, glows, column, stop,
+  key: 'garage', main: ORANGE, dark: BLACK, wide: WIDE, deep: DEEP, high: HIGH, wall: WALL, floor: FLOOR, gate: 2.75, name: () => WORKSHOP.name, furnish: () => furnish, glows, column, stop,
   spots: (s) => [...s.at(-2.7, s.back - 0.45), 0.55], // the tyres before the shutter
 });
 /** A room at the foot of a house before which one stops, with its tall sign and its place at the kerb: the garages, and the nail salons (salon.js).
     look: key: for its pictures, main, dark: its two colours, wide, deep, high, wall, floor: the room, as in inside.js, gate: half of what is kept free before it, name(k), furnish(k): of the one in row k, glows(s), column(g, w, h), stop(g, w, h): what is painted on the two boards, spots(s): what stands outside. */
 export function frontage(list = [], look) {
-  const { key, main: YELLOW, dark: BLACK, wide, deep, high, wall, floor, gate } = look;
+  const { key, main: MAIN, dark: BLACK, wide, deep, high, wall, floor, gate } = look;
   const all = planned(list), own = (i, j) => all.filter((s) => here(s.x, s.z, X0 + i * CHUNK, Z0 + j * CHUNK)), foot = (s) => [POST.u, POST.back - s.kerb];
   const rooms = all.map((s, k) => { const [x, z] = s.at(0, s.back); return { name: look.name(k), x, z, wide, deep, high, wall, floor, furnish: look.furnish(k), glows: look.glows }; });
   const tend = (c) => { for (const s of near(all, c.ox, c.oz)) free(c, s); };
@@ -36,16 +36,16 @@ export function frontage(list = [], look) {
   function draw(i, j, H, fine, quad) {
     for (const s of own(i, j)) {
       const [u, v] = foot(s), [x, z] = s.at(u, v), { box } = shapes(x, H(x, z) + KERB, z, s.a, quad), m = SIGN.back - POST.back, { y, hw, hh, thick } = SIGN;
-      box(-0.06, 0.06, -0.06, 0.06, -0.1, y - hh, BLACK), box(-thick, thick, m - hw, m + hw, y - hh, y + hh, YELLOW);
+      box(-0.06, 0.06, -0.06, 0.06, -0.1, y - hh, BLACK), box(-thick, thick, m - hw, m + hw, y - hh, y + hh, MAIN);
     }
   }
-  /** Where the cab goes: yellow all over, a black line round it, and an arrow to the door. */
+  /** Where the cab goes: the main colour all over, a black line round it, and an arrow to the door. */
   function bay(P, s, at) {
     const { long, from, to } = BAY, v = (d) => -s.kerb - d, flat = (u0, u1, d0, d1, up, col) => P.quad(at(u0, v(d0), up), at(u1, v(d0), up), at(u1, v(d1), up), at(u0, v(d1), up), UP, 0, col), LINE = 0.14, IN = 0.12;
     const n = 6, w = (2 * long) / n, mid = (from + to) / 2;
     for (let k = 0; k < n; k++) {
       const a = k * w - long, b = a + w;
-      flat(a, b, from, mid, 0.02, YELLOW), flat(a, b, mid, to, 0.02, YELLOW); // in pieces, as the street is not flat
+      flat(a, b, from, mid, 0.02, MAIN), flat(a, b, mid, to, 0.02, MAIN); // in pieces, as the street is not flat
       for (const d of [from + IN, to - IN - LINE]) flat(a + (k ? 0 : IN), b - (k < n - 1 ? 0 : IN), d, d + LINE, 0.03, BLACK);
     }
     for (const u of [-long + IN, long - IN - LINE]) flat(u, u + LINE, from + IN, to - IN, 0.03, BLACK);
@@ -57,9 +57,9 @@ export function frontage(list = [], look) {
     const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, spots = [], glows = [];
     for (const s of own(i, j)) {
       const c = Math.cos(s.a), n = Math.sin(s.a), at = (u, v, up) => { const [x, z] = s.at(u, v); return [x - ox, H(x, z) + KERB + up, z - oz]; }, on = (u, v, up) => { const [x, z] = s.at(u, v); return [x - ox, H(x, z) + up, z - oz]; }, [u, v] = foot(s);
-      P.box(at(u, v, 0), [c, n], [-n, c], 0.09, 0.09, 0.5, 0, YELLOW), P.box(at(u, v, HERE.y - HERE.hh), [c, n], [-n, c], HERE.thick, HERE.hw, 2 * HERE.hh, 0, BLACK);
+      P.box(at(u, v, 0), [c, n], [-n, c], 0.09, 0.09, 0.5, 0, MAIN), P.box(at(u, v, HERE.y - HERE.hh), [c, n], [-n, c], HERE.thick, HERE.hw, 2 * HERE.hh, 0, BLACK);
       bay(P, s, on), glows.push(...on(1.5, -s.kerb - 1.2, 0), 4.2, 4.6, 3.6, 1.3);
-      for (const e of [-1, 1]) for (let a = -s.kerb + 0.16, k = 0; a < s.back - 0.2; a += 0.6, k++) { const b = Math.min(a + 0.6, s.back - 0.05), w = 0.07; P.quad(at(e * gate - w, b, 0.015), at(e * gate + w, b, 0.015), at(e * gate + w, a, 0.015), at(e * gate - w, a, 0.015), UP, 0, k % 2 ? BLACK : YELLOW); }
+      for (const e of [-1, 1]) for (let a = -s.kerb + 0.16, k = 0; a < s.back - 0.2; a += 0.6, k++) { const b = Math.min(a + 0.6, s.back - 0.05), w = 0.07; P.quad(at(e * gate - w, b, 0.015), at(e * gate + w, b, 0.015), at(e * gate + w, a, 0.015), at(e * gate - w, a, 0.015), UP, 0, k % 2 ? BLACK : MAIN); }
       spots.push(...s.at(u, v), 0.4, ...look.spots(s));
     }
     return { glows, spots };
@@ -102,10 +102,10 @@ function furnish(P, L, s, want, flat, fine) {
   };
   const picture = (key, w, h, draw, u, d, v, hw, hh, lit) => flat(want(`garage ${key}`, w, h, (g) => draw(g, w, h)), ...p(u, d, v), r, hw, hh, lit);
 
-  // green up to the shoulder, a yellow line over it, and plaster of its own above that: on the walls of houses there are posters
+  // green up to the shoulder, an orange line over it, and plaster of its own above that: on the walls of houses there are posters
   const TOP = 1.45, D = DEEP - 0.03;
-  face(0, m, D, 0, TOP, GREEN), face(0, m, D - 0.005, TOP, TOP + 0.07, YELLOW), face(0, m, D, TOP, HIGH - 0.03, WALL), side(0.03, 1, 0.1, D, TOP, HIGH - 0.03, WALL), side(m - 0.03, -1, 0.1, D, TOP, HIGH - 0.03, WALL);
-  side(0.03, 1, 0.1, D, 0, TOP, GREEN), side(m - 0.03, -1, 0.1, D, 0, TOP, GREEN), side(0.035, 1, 0.1, D, TOP, TOP + 0.07, YELLOW), side(m - 0.035, -1, 0.1, D, TOP, TOP + 0.07, YELLOW);
+  face(0, m, D, 0, TOP, GREEN), face(0, m, D - 0.005, TOP, TOP + 0.07, ORANGE), face(0, m, D, TOP, HIGH - 0.03, WALL), side(0.03, 1, 0.1, D, TOP, HIGH - 0.03, WALL), side(m - 0.03, -1, 0.1, D, TOP, HIGH - 0.03, WALL);
+  side(0.03, 1, 0.1, D, 0, TOP, GREEN), side(m - 0.03, -1, 0.1, D, 0, TOP, GREEN), side(0.035, 1, 0.1, D, TOP, TOP + 0.07, ORANGE), side(m - 0.035, -1, 0.1, D, TOP, TOP + 0.07, ORANGE);
   // tubes of light, along the cab and over the bench
   for (const u of [0.45, m * 0.6, m - 0.75]) for (const d of [1.7, 4]) box(u, d, HIGH - 0.13, 0.1, 0.8, 0.06, 0xe8e9e6), box(u, d, HIGH - 0.17, 0.045, 0.75, 0.05, 0xf4fff8, L.globe);
 
@@ -135,10 +135,10 @@ function furnish(P, L, s, want, flat, fine) {
   box(0.36, DEEP - 0.45, 0, 0.27, 0.27, 0.86, BLUE), box(m * 0.66, 1.75, 0.05, 0.14, 0.38, 0.12, RED), P.thin(p(m * 0.66, 1.5, 0.12), p(m * 0.66, 1.05, 0.85), 0.02, N, R, BLACK);
   P.quad(p(u - 0.5, 3.6, 0.008), p(u + 0.35, 3.8, 0.008), p(u + 0.45, 2.5, 0.008), p(u - 0.35, 2.3, 0.008), UP, L.plain, 0x4c4b48);
 
-  // the opening: its shutter rolled up under the band, the rails it runs in, black and yellow so that nobody drives into them
+  // the opening: its shutter rolled up under the band, the rails it runs in, black and orange so that nobody drives into them
   for (let k = 0; k < 4; k++) box(m / 2, 0.16 - (k % 2) * 0.02, HIGH - 0.12 - k * 0.1, m / 2, 0.05, 0.085, k % 2 ? SLATS : 0x858a8c);
   box(m / 2, 0.15, HIGH - 0.5, m / 2, 0.06, 0.05, BLACK);
-  for (const e of [0.09, m - 0.09]) for (let k = 0; k < 10; k++) box(e, 0.02, (k * HIGH) / 10, 0.1, 0.1, HIGH / 10, k % 2 ? BLACK : YELLOW);
+  for (const e of [0.09, m - 0.09]) for (let k = 0; k < 10; k++) box(e, 0.02, (k * HIGH) / 10, 0.1, 0.1, HIGH / 10, k % 2 ? BLACK : ORANGE);
   // a step where the pavement lies lower or higher than the floor: concrete, sloping, as wide as the opening
   const ramp = (a, b) => { const h = (x, o) => s.rise(s.u0 + x, o) + 0.005; P.quad(p(a, -0.75, h(a, 0.75)), p(b, -0.75, h(b, 0.75)), p(b, 0.05, 0.012), p(a, 0.05, 0.012), UP, L.plain, 0x9c9a93); };
   for (let k = 0; k < 4; k++) ramp((k * m) / 4, ((k + 1) * m) / 4);
@@ -156,8 +156,8 @@ function furnish(P, L, s, want, flat, fine) {
       for (const e of [-1, 1]) for (let k = 1; k + 1 < pts.length; k += 2) { const q = [pts[0], pts[k], pts[k + 1], pts[Math.min(k + 2, pts.length - 1)]].map(([x, y]) => p(u + e * hw(y), d + x, v + y)); P.quad(...(e > 0 ? q.reverse() : q), e > 0 ? R : left, L.plain, cols.side ?? col); }
     };
     // outlines from the belly at the nose round by the roof, in metres back from the nose and up; seen from the left they run clockwise
-    prism([[4.25, 0.12], [4.35, 0.5], [4.25, 0.8], [2.9, 0.84], [1.25, 0.8], [0.1, 0.62], [0, 0.4], [0.08, 0.1]].reverse(), W, YELLOW, { 7: BLACK });
-    prism([[1.25, 0.78], [1.95, 1.3], [3.25, 1.32], [3.95, 0.78]], W - 0.06, YELLOW, { 0: GLASS, 2: GLASS, side: GLASS }, 0.24);
+    prism([[4.25, 0.12], [4.35, 0.5], [4.25, 0.8], [2.9, 0.84], [1.25, 0.8], [0.1, 0.62], [0, 0.4], [0.08, 0.1]].reverse(), W, CAB, { 7: BLACK });
+    prism([[1.25, 0.78], [1.95, 1.3], [3.25, 1.32], [3.95, 0.78]], W - 0.06, CAB, { 0: GLASS, 2: GLASS, side: GLASS }, 0.24);
     box(u, d + 0.05, v + 0.2, W - 0.02, 0.09, 0.14, BLACK), box(u, d + 0.02, v + 0.38, 0.34, 0.03, 0.11, BLACK);
     for (const e of [-1, 1]) box(u + e * 0.62, d + 0.05, v + 0.4, 0.17, 0.06, 0.13, 0xf2f1e6), [0.82, 3.42].forEach((a) => wheel(u + e * (W - 0.1), d + a, v + 0.08, 0.31, 0.1, TYRE, 0xb9bcbd));
     box(u, d + 2.45, v + 1.32, 0.22, 0.09, 0.13, 0xfff3c4, L.globe);
@@ -172,12 +172,12 @@ export function outline(g, path, x, y, size, ink) {
 }
 const spanner = (g, ...at) => outline(g, SPANNER, ...at);
 function band(g, w, h) {
-  g.fillStyle = INK, g.fillRect(0, 0, w, h), g.fillStyle = GOLD, g.fillRect(0, h * 0.9, w, h * 0.1);
+  g.fillStyle = INK, g.fillRect(0, 0, w, h), g.fillStyle = PAINT, g.fillRect(0, h * 0.9, w, h * 0.1);
   g.textAlign = 'center', g.font = type('fat', h * 0.82), g.fillText(WORKSHOP.name, w / 2, h * 0.76, w * 0.6);
-  for (const x of [w * 0.1, w * 0.9]) spanner(g, x - h * 0.55, h * -0.1, h * 1.1, GOLD);
+  for (const x of [w * 0.1, w * 0.9]) spanner(g, x - h * 0.55, h * -0.1, h * 1.1, PAINT);
 }
 /** The tall sign: the spanner in its disc, and the name under it, letter by letter. */
-const column = (g, w, h) => tall(g, w, h, GOLD, INK, WORKSHOP.name, SPANNER);
+const column = (g, w, h) => tall(g, w, h, PAINT, INK, WORKSHOP.name, SPANNER);
 export function tall(g, w, h, main, ink, name, path) {
   g.fillStyle = main, g.fillRect(0, 0, w, h);
   g.fillStyle = ink, g.beginPath(), g.arc(w / 2, w * 0.5, w * 0.42, 0, 7), g.fill(), outline(g, path, w * 0.02, w * 0.02, w * 0.96, main);
@@ -186,7 +186,7 @@ export function tall(g, w, h, main, ink, name, path) {
   [...name].forEach((t, k) => g.fillText(t, w / 2, from + step * (k + 0.88), w * 0.7));
 }
 /** What newcomers do not know: that one only has to stop. */
-const stop = (g, w, h) => halt(g, w, h, GOLD, INK);
+const stop = (g, w, h) => halt(g, w, h, PAINT, INK);
 export function halt(g, w, h, main, ink) {
   g.fillStyle = main, g.fillRect(0, 0, w, h), g.fillStyle = ink, g.textAlign = 'center';
   g.font = type('tight', h * 0.36), g.fillText('ΣΤΑΜΑΤΗΣΤΕ', w / 2, h * 0.42, w * 0.92);

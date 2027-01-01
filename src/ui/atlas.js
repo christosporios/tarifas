@@ -6,7 +6,7 @@ import { el, FONT } from './bits.js';
 
 /** What there is on it, the rarest first: what one gets there (three drivers with the map wondered what a kiosk was for), its colour, and its sign on a page of 24 by 24. soon: nobody sells it yet, so the offer does not promise it. free: it is on everybody's map (hud.js), so nobody pays for it, and everybody can have it alone on the map. disc: under a sign that is not white. */
 export const KINDS = {
-  garage: { word: 'Γκαράζ', ink: '#17181b', disc: '#f3b010', free: true, sign: WORKSHOP.spanner },
+  garage: { word: 'Γκαράζ', ink: '#17181b', disc: '#f26a10', free: true, sign: WORKSHOP.spanner },
   salon: { word: 'Νυχάδικα', ink: '#3b1030', disc: '#f06ba8', free: true, sign: SALON.bottle },
   rank: { word: 'Πιάτσες', ink: '#1b4f9c', free: true, square: true, sign: 'M6 6.2h12v3h-4.4v9h-3.2v-9H6z' },
   mate: { word: 'Φίλοι', ink: '#16150f', disc: '#ffc400', free: true, square: true, sign: 'M9 5.4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM3.8 18.4v-1.6a4 4 0 0 1 4-4h2.4a4 4 0 0 1 4 4v1.6zM15.6 6.4a2.5 2.5 0 1 1 0 5 4.4 4.4 0 0 0 0-5zM15.7 18.4v-1.6a5.4 5.4 0 0 0-1.3-3.6h2.2a3.6 3.6 0 0 1 3.6 3.6v1.6z' }, // the friends who drive here now (game/mates.js). Alone on the map they are the only cabs
@@ -23,7 +23,7 @@ const CABS = 'tarifas-map-cabs'; // 'no': this browser shows no other cabs on th
 const PAPER = '#fbf6e8';
 const DOTS = 0.6, MANY = 0.25, NAMED = 0.9; // pixels to a metre: from where on a place without room for its sign is a dot, the same when only one kind is on the map, and a shop has its name
 
-/** The sign of a kind on a map. Also for whoever only wants the petrol stations on theirs. That of a garage is larger, and as yellow as the one in the street: among a hundred others nobody saw it (29 Dec 2026). */
+/** The sign of a kind on a map. Also for whoever only wants the petrol stations on theirs. That of a garage is larger, and as orange as the one in the street: among a hundred others nobody saw it (29 Dec 2026). */
 export function sign(g, kind, a, b, r = KINDS[kind].disc ? LARGE : R) {
   const { ink, disc, sign: path } = KINDS[kind], by = r / 12;
   g.save();
