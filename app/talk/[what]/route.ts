@@ -41,6 +41,7 @@ import { TWO, both, voicesOf } from '@/lib/talk/two';
 import { why } from '@/lib/why';
 import { LATE, pairs, writer } from '@/lib/writer';
 import { spent } from '../spent';
+import { aloud } from '@/lib/streets';
 
 export const maxDuration = 60;
 
@@ -56,7 +57,13 @@ const json = (v: object, status = 200) => Response.json(v, { status, headers: { 
 const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
-const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) });
+const Speak = z.object({
+  who: Turn.shape.who,
+  english: z.boolean().default(false),
+  city: z.string().default('athens').transform(cityOf),
+  text: z.string().min(1).max(500).optional(),
+  lines: z.array(z.string().min(1).max(500)).min(1).max(8).optional(),
+}).refine(({ text, lines }) => text || lines?.length, { path: ['text'], message: 'text or lines' }).refine(({ lines }) => !lines || lines.join('').length <= 2000, { path: ['lines'], message: 'lines are too long' });
 const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
 
 /** Whether the driver has said something here, and not only the passenger to themselves. */
@@ -218,21 +225,29 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       return json(v);
     }
     if (what === 'speak') {
-      const { who, english, text } = parsed.data as z.infer<typeof Speak>;
+      const { who, english, city: at, text, lines: source } = parsed.data as z.infer<typeof Speak>, read = (source || [text!]).map((line) => aloud(line, english, at));
       if (!can.speak) return json({ error: 'no voice' }, 501);
       return lines(req, async (out, gone) => {
-        const id = named(who, english, text), had = await take(id), sound: string[] = [];
-        if (had) return spend('letters:again', text.length), had.forEach((a) => out({ t: 'pcm', a })); // for nothing
-        if (gone.aborted) return;
-        const voice = S.voice(who, english, { what: 'fixed' }); // if the driver starts to talk it reads on: it is paid for by then, and the next one can have it
-        voice.onaudio = (a) => (sound.push(a), out({ t: 'pcm', a }));
-        await voice.write(text);
-        await voice.end();
-        await Promise.race([voice.over, late(15_000)]);
-        voice.close();
-        if (voice.whole && !mine) await keep(id, sound, text.length); // what somebody has read with keys of their own is theirs
-        const dried = await empty(voice.error, 'voice');
-        if (dried) out({ t: 'enough', who: dried });
+        for (const [i, text] of read.entries()) {
+          if (gone.aborted) return;
+          out({ t: 'line', i });
+          const id = named(who, english, text), had = await take(id), sound: string[] = [];
+          if (had) {
+            spend('letters:again', text.length);
+            had.forEach((a) => out({ t: 'pcm', a }));
+            continue;
+          }
+          if (gone.aborted) return;
+          const voice = S.voice(who, english, { what: 'fixed' }); // if the driver starts to talk it reads on: it is paid for by then, and the next one can have it
+          voice.onaudio = (a) => (sound.push(a), out({ t: 'pcm', a }));
+          await voice.write(text);
+          await voice.end();
+          await Promise.race([voice.over, late(15_000)]);
+          voice.close();
+          if (voice.whole && !mine) await keep(id, sound, text.length); // what somebody has read with keys of their own is theirs
+          const dried = await empty(voice.error, 'voice');
+          if (dried) return out({ t: 'enough', who: dried });
+        }
       });
     }
     const t = parsed.data as Turn, voices = t.pair && !t.english ? voicesOf(t.pair) : undefined;

@@ -152,7 +152,7 @@ test('a passenger who is talked over knows what was heard of them, once, and not
   };
   const said = [{ t: 'quick', reply: true, marks: { absurd: 1, real: 5, taxi: 1 } }, { t: 'say', text: line }, { t: 'words', line, other: '' }, { t: 'pcm', a: '' }], answer = () => t.answer(R, 'give', {}), read = () => t.read([[line, line, 'name']]);
   assert.deepEqual([await of(1, said, answer), await of(0, said, answer), await of(1, said.slice(0, 3), answer), await of(1, [...said, { t: 'end' }], answer)], [['Ελένη με λένε…'], [], [], [line]]);
-  assert.deepEqual([await of(1, said.slice(3), read), R.topic, await of(1, [], read)], [['Ελένη με λένε…'], 'name', []]);
+  assert.deepEqual([await of(1, [{ t: 'line', i: 0 }, ...said.slice(3)], read), R.topic, await of(1, [], read)], [['Ελένη με λένε…'], 'name', []]);
 });
 test('what the passenger agrees to pay is kept for the receipt, and the server is told of the meter only when it is about paying', async (x) => {
   x.mock.method(Math, 'random', () => 0);

@@ -481,14 +481,15 @@ export class Sound {
   /** The recordings that make up a line. Only the streets that come up most are recorded, each together with what to do there. Without that «Εδώ δεξιά στη Σταδίου, και αμέσως αριστερά.» is spoken as «Εδώ δεξιά, και αμέσως αριστερά». left: how many letters at the end nobody hears. */
   clips(text, who) {
     const all = this.cast[who], out = Object.assign([], { left: all ? 0 : text.length });
+    Object.defineProperty(out, 'missing', { value: all ? 0 : text.length, writable: true });
     for (let rest = key(text); all && rest; ) {
       const part = /^[^,]*/.exec(rest)[0], at = [0, ...[...part.matchAll(/ /g)].map((m) => m.index + 1)].find((i) => all.get(part.slice(i))?.street), before = at ? this.clips(part.slice(0, at), who) : [];
       let n = rest.length;
-      if (at === 0 || before.length) out.push(...before, all.get(part.slice(at))), (n = part.length);
+      if (at === 0 || before.length) out.push(...before, all.get(part.slice(at))), (out.left += before.left || 0), (out.missing += before.missing || 0), (n = part.length);
       else {
         while (n > 0 && (!all.has(rest.slice(0, n)) || all.get(rest.slice(0, n)).street || /^[\p{L}\d]/u.test(rest.slice(n)))) n--;
         const name = !n && out.length && NAME.exec(rest)?.[0].length;
-        if (name) { rest = rest.slice(name); continue; }
+        if (name) { out.missing += name; rest = rest.slice(name); continue; }
         if (!n) { out.left = rest.length; break; }
         out.push(all.get(rest.slice(0, n)));
       }
@@ -498,6 +499,11 @@ export class Sound {
   }
   recorded(text, who) {
     return !!this.cast[who]?.has(key(text));
+  }
+  /** Whether every part of a sentence has a recording. Unlike `clips().left`, this also rejects a street name that the parser had to skip. */
+  fullyRecorded(text, who) {
+    const list = this.clips(text, who);
+    return !list.left && !list.missing && list.every((c) => c?.url);
   }
   /** Loads recordings that will be needed at a moment's notice. */
   preload(texts, who) {
@@ -531,7 +537,9 @@ export class Sound {
     if (!outside && list.left) this.report('unspoken', list.left);
     if (!list.length) return 0;
     const A = this.ctx, secs = list.reduce((s, c) => s + c.secs + 0.1, 0), asked = performance.now();
-    const turn = { on: [], secs, giveUp: asked + 5000 };
+    let finish;
+    const turn = { on: [], secs, giveUp: asked + 5000, done: new Promise((ok) => (finish = ok)) };
+    turn.finish = finish;
     if (!outside) this.turn = turn;
     if (A.state !== 'running') this.report('fault', { where: 'sound', why: A.state });
     const g = A.createGain(), f = A.createBiquadFilter();
@@ -539,8 +547,9 @@ export class Sound {
     f.frequency.value = outside && !soft ? 2200 : 9000;
     g.gain.value = soft ? 0.6 : outside ? 1.1 * outside : 1;
     f.connect(g).connect(outside ? this.master : this.voice);
-    Promise.all(list.map((c) => (c.street ? this.named(c, who) : this.clip(c)))).then((bufs) => {
+    turn.ready = Promise.all(list.map((c) => (c.street ? this.named(c, who) : this.clip(c)))).then((bufs) => {
       const ms = Math.round(performance.now() - asked);
+      const missing = bufs.some((b) => !b);
       if (!outside && ms > 600) this.report('late', { ms, ...(turn.off && { unheard: true }) });
       if (turn.off || turn.spoke || this.mute) return; // too late: the talk has moved on
       if (!outside && ms > STALE) return void (this.turn === turn && !turn.live && this.hushNow());
@@ -559,10 +568,19 @@ export class Sound {
       turn.end = t;
       if (turn.live) return; // a live voice carries on from here
       const last = turn.on.at(-1);
-      if (last) last.onended = () => this.turn === turn && !turn.live && this.hushNow();
-      else if (this.turn === turn) this.hushNow();
+      if (last) last.onended = () => { turn.played = !missing; if (this.turn === turn && !turn.live) this.hushNow(); };
+      else if (this.turn === turn) (turn.played = false), this.hushNow();
     });
     return secs;
+  }
+  /** Plays one fully recorded sentence and waits for both decoding and playback. onstart: as for `stream`, and not called if nothing is heard. */
+  async play(text, who, keep, onstart) {
+    const secs = this.say(text, who, undefined, keep), turn = this.turn;
+    if (!secs || !turn) return false;
+    await turn.ready;
+    if (!turn.off && turn.on.length) onstart?.(0.02);
+    await turn.done;
+    return !!turn.played;
   }
   /** Seconds of the passenger's line that are still to be heard. A recording that has not arrived yet is waited for, within reason. */
   get left() {
@@ -639,9 +657,11 @@ export class Sound {
   }
   hushNow() {
     if (this.turn) {
-      this.turn.off = true;
-      for (const s of this.turn.on) s.onended = null, s.stop();
-      this.turn.cut?.();
+      const turn = this.turn;
+      turn.off = true;
+      for (const s of turn.on) s.onended = null, s.stop();
+      turn.cut?.();
+      turn.finish?.();
       this.turn = null;
     }
     this.duck(false);
