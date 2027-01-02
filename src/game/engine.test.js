@@ -19,14 +19,13 @@ test('it idles at 27 beats a second, climbs little when it is driven, and the fi
   assert.ok(heard(4.5, true) / heard(2.7, true) > 1.3 && heard(4.5) / heard(2.7) < 1.25, 'whoever changes gears hears that they have');
 });
 
-test('a phone gets what its speaker can play on top, and the hum stays as loud as it is elsewhere', () => {
-  const waves = [], node = () => ({ gain: {}, frequency: {}, Q: {}, connect: (to) => to, start() {}, setPeriodicWave() {} });
-  const A = { createGain: node, createBiquadFilter: node, createOscillator: node, createPeriodicWave: (cos, sin, how) => waves.push({ cos, sin, how }) };
-  new Engine(A, node()), new Engine(A, node(), true);
-  const [usual, phone] = waves, size = (w, n) => Math.hypot(w.cos[n], w.sin[n]), turns = Array.from({ length: 2000 }, (_, i) => (i / 2000) * 2 * Math.PI);
-  const highest = Math.max(...turns.map((t) => Math.abs(usual.sin.reduce((a, v, n) => a + v * Math.sin(n * t), 0))));
-  assert.ok(Math.abs(size(phone, 1) - 1 / highest) < 0.01, 'a browser evens out the one, and we the other');
-  assert.ok(phone.how.disableNormalization && !usual.how.disableNormalization);
-  assert.equal(size(usual, 5), 0);
-  for (let n = 5; n < 25; n++) assert.ok(size(phone, n) > 0.05 && size(phone, n) < 0.15, 'the ' + n + 'th');
+test('a phone gets the knock at the pace of the hum, and nobody else does', () => {
+  const made = [], node = (kind) => () => { const n = { kind, gain: {}, frequency: {}, Q: {}, connect: (to) => to, start() {}, setPeriodicWave() {} }; return made.push(n), n; };
+  const A = { sampleRate: 800, createGain: node('gain'), createBiquadFilter: node('filter'), createOscillator: node('hum'), createBufferSource: node('noise'), createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }), createPeriodicWave() {} };
+  new Engine(A, {});
+  assert.ok(!made.some((n) => n.kind === 'noise'));
+  const e = new Engine(A, {}, true);
+  assert.ok(made.some((n) => n.kind === 'noise'));
+  e.update((p, v) => (p.value = v), { rpm: 2.5, tune: { noise: 1 } }, 1);
+  assert.equal(e.beat.value, e.o.frequency.value);
 });

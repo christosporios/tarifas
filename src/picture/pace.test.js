@@ -320,3 +320,12 @@ test('but not where nobody could drive like that, and it has them again once the
   assert.ok(pace.scale < 0.79, 'down: ' + pace.scale);
   go(36, 30), assert.ok(pace.scale >= 0.799, 'and up: ' + pace.scale);
 });
+
+test('an even 30 earns the next level also where the screen is taken for a quicker one than it is', () => {
+  const earns = (ms, screen) => {
+    const said = [], pace = new Pace(PHONE, 1, { rescale() {}, keep() {}, lower() {}, higher: () => said.push('higher') });
+    for (let t = 0; t < 360e3; t += ms) Object.assign(pace, { screen, every: Math.floor(34 / screen) }), pace.adapt(ms + (t % 2), 7);
+    return said.length;
+  };
+  for (const screen of [16.7, 12, 9.5, 8.3, 6.1]) assert.equal(earns(33, screen), 1, screen + ' ms'), assert.equal(earns(40, screen), 0, 'and 25 a second do not, at ' + screen);
+});
