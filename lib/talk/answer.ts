@@ -15,7 +15,7 @@ const DULL = ['agree', 'bored']; // moods
 export function enough(q: Question, quick: Quick) {
   if (quick.way) return quick.way !== 'other' && quick.way !== 'again'; // the map answers the rest, in the game
   if (q.money) return false; // «για φαντάσου» is no answer to «δεκαεφτά ευρώ»
-  if (q.story?.now && q.rhythm !== 'alone') return false; // they have something to say
+  if (brings({ ...q, map: undefined })) return false; // they have something to say
   if (q.role || q.guide) return false; // the recorded reactions are in none of these voices, and of two who got in together both should have their say
   const said = q.talk.at(-1)?.text || '', asks = /[;?]\s*$/.test(said), drivers = q.talk.filter((l) => l.who === 'd').length;
   if (WISHES.test(said)) return false; // «μάλιστα» is no answer to «καλή χρονιά»

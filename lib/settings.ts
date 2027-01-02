@@ -73,6 +73,7 @@ export const Settings = z.object({
   quiet: z.record(z.string(), z.number()).catch({}), // players that an admin, or a strike, has taken off the air, and until when. In the database there are passes among them, by their ids: see through()
   banned: z.record(z.string(), z.number()).catch({}), // and those that an admin keeps out of the city
   parked: z.record(z.string(), z.number()).catch({}), // and those who have no cab for a while because they went on driving into others (lib/rams.ts). Not a ban: no money goes back for it
+  sums: z.enum(GUARDS).catch('off'), // whether the panel takes what adds up from `sums` (lib/sums.ts), which tools/sums.ts switches. off, until somebody has chosen a quiet hour for it, as the past has to be counted and the old questions are heavy: nothing is counted there. watch: it is, and compared once an hour with the old way, which the panel still shows. on: the panel shows it
   ramming: z.enum(GUARDS).catch('watch'), // whether the city does something about that (server/rams.ts). off: nothing. watch: two who keep crashing drive through each other, and it is only written down who would have been put out. on: they are warned and put out
 });
 export type Settings = z.infer<typeof Settings>;

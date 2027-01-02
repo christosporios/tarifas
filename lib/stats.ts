@@ -15,7 +15,7 @@ const day = (col: string) => sql.raw(`(${col} at time zone 'Europe/Athens')::dat
 type Totals = { players: number; fresh: number; shifts: number; hours: number; median: number; paid: number; answers: number; score: number | null; back: number | null };
 
 /** back: 1 for the same time before, up to this time of day. */
-async function totals(days: number, back: 0 | 1): Promise<Totals> {
+export async function totals(days: number, back: 0 | 1): Promise<Totals> {
   const p = period(days), inside = (col: string) => p.inside(col, back);
   const [r] = await rows<Totals>(sql`
     with s as (select * from sessions where ${inside('started_at')}), m as (select distinct player_id from sessions where ${p.played(back)}), w as (${shifts(inside('started_at'))}),

@@ -11,7 +11,7 @@ import type { Services } from './talk/services';
 import type { Told } from './talk/teller';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { count } = await import('./guard'), { settle, settled } = await import('./settings'), { arm, drawn } = await import('./trials'), { EACH, tales, boards, brought, carries, read, told, tries } = await import('./story'), { reads, sound, teller } = await import('./talk/teller'), { copy, prune } = await import('./kept');
+const { db } = await import('./db'), { count } = await import('./guard'), { settle, settled } = await import('./settings'), { arm, drawn } = await import('./trials'), { EACH, tales, boards, brought, carries, read, told, tries } = await import('./story'), { reads, sound, teller, ways } = await import('./talk/teller'), { copy, prune } = await import('./kept');
 const now = Date.now, WHO: string = CITIES.athens.talk.people.find((p: { is: string }) => p.is === 'chrysa')!.name;
 let later = 0, n = 0, given: Parameters<Services['tell']>[] = [], says: Told = { notebook: 'Pigeons move to Larissa.', beats: [{ after: 2, who: WHO, what: 'Her cousin in Λάρισα has new pigeons.' }] };
 Date.now = () => now() + later;
@@ -58,7 +58,8 @@ test('it reads before the third ride with a talk and then after five more, and w
   const next = await ride(d);
   assert.deepEqual([next.is.next, await carries(d.who, next.one, WHO, 'athens')], [WHO, null], 'on the ride after this one');
   const it = await ride(d), has = await carries(d.who, it.one, WHO, 'athens');
-  assert.deepEqual([has, await carries(d.who, it.one, 'Άλλος', 'athens'), await carries(d.who, it.one, WHO, 'patra')], [{ what: says.beats[0].what, now: true }, null, null]);
+  assert.ok(has!.from! >= 2 && has!.opens);
+  assert.deepEqual([has && { what: has.what, now: has.now }, await carries(d.who, it.one, 'Άλλος', 'athens'), await carries(d.who, it.one, WHO, 'patra')], [{ what: says.beats[0].what, now: true }, null, null]);
   assert.deepEqual([await brought(d.who, it.one, has!.what), (await carries(d.who, it.one, WHO, 'athens'))?.now], [true, false], 'one answer, and no second');
   for (let i = 0; i < 3; i++) assert.equal(await brought(d.who, it.one, has!.what), false);
   assert.deepEqual([(await carries(d.who, it.one, WHO, 'athens'))?.now, (await row(d.who)).beats[0].ride], [false, it.one], 'they still know of it on the same ride');
@@ -180,6 +181,16 @@ test("it never reads a ride with an advertiser's passenger", async () => {
 test('it waits while the driver asks something, and is not said while they speak of the way or of money', () => {
   const q = (text: string, more = {}) => ({ story: { what: 'One.', now: true }, rhythm: 'give', talk: [{ who: 'd', text }], ...more }) as unknown as Question;
   assert.deepEqual([brings(q('Έτσι είναι κάθε μέρα.')), brings(q('Τι ομάδα είστε;')), brings(q('What team?')), brings(q('Μάλιστα.', { map: 'x' })), brings(q('', { rhythm: 'alone' }))], [true, false, false, false, false]);
+});
+test('it waits for its time on the ride and for the end of a subject, but not for ever', () => {
+  const q = (texts: string[], more = {}) => brings({ story: { what: 'One.', now: true, from: 3 }, rhythm: 'give', talk: texts.flatMap((text) => [{ who: 'd', text }, { who: 'p', text: 'Μάλιστα.' }]).slice(0, -1), ...more } as unknown as Question), long = 'Ο γείτονάς μου έχει ένα παπαγάλο που ξέρει όλα τα δρομολόγια.';
+  assert.deepEqual([q(['Ναι.', 'Καλά.']), q(['Ναι.', 'Καλά.', 'Έτσι.']), q(['Ναι.', long, 'Έτσι.']), q(['Ναι.', long, 'Έτσι.'], { rhythm: 'rest' }), q(['Ναι.', 'Καλά.', 'Πάμε δεξιά.'])], [false, true, false, true, false]);
+  assert.equal(q([...Array(6).fill('Ναι.'), long, 'Έτσι.']), true);
+});
+test('no two readings in a row are told alike', () => {
+  const two = [...ways(6), ...ways(8)].map((w) => w.word);
+  assert.equal(new Set(two).size, 4);
+  assert.ok(reads('', [], 6).includes(two[0]) && reads('', [], 6).includes(two[1]));
 });
 test('the passenger knows of it only when it is the moment to tell it', () => {
   const s = (text: string) => scene({ story: { what: 'A duck irons.', now: true }, rumour: 'x', person: { name: 'Α', about: 'b' }, at: {}, ride: 'r', rhythm: 'give', talk: [{ who: 'd', text }] } as unknown as Question), yes = s('Έτσι είναι.'), no = s('Εφτά τι;');

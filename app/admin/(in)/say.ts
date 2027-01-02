@@ -2,6 +2,8 @@
 import type { Mode } from '@/lib/settings';
 
 export const n1 = (v: number) => v.toLocaleString('el', { maximumFractionDigits: 1 });
+/** A sum over cities of which some are silent: 163+, and – when all of them are. */
+export const least = (n: number, silent: number, all: number) => (!silent ? n1(n) : silent < all ? `${n1(n)}+` : '–');
 /** Whole euros without cents, as on the scale of a chart. */
 export const euro = (v: number) => v.toLocaleString('el', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(v) ? 0 : 2 });
 /** The same in a column, where they stand under one another. */

@@ -10,6 +10,7 @@ import { dressed, quarter, theirs } from '../world/quarters.js';
 import { KEEN, LEAN, SMALL } from '../level.js';
 import { Passenger } from '../cab/passenger.js';
 import { inFront } from '../game/guests.js';
+import { FOLK, PURPLE, one } from '../game/folk.js';
 import { far, near, posed, SEAT } from './body.js';
 import { together } from './together.js';
 
@@ -30,6 +31,12 @@ export function look(r = Math.random) {
   };
   if (!skirt && who.kind[3] < 4 && (who.size * 1000) % 1 < 0.4) who.kind[2] = 2;
   return who;
+}
+
+/** A follower of a streamer: which of the few they have chosen, and what stands on their shirt. */
+export function folk(n, name) {
+  const { legs, hair, skin, size, kind } = FOLK[one(n)], c = (h) => new THREE.Color(h);
+  return { top: c(PURPLE), legs: c(legs), hair: c(hair), skin: c(skin), size, kind: [...kind], name };
 }
 
 const PARTS = `#include <common>
@@ -78,7 +85,7 @@ const shader = (s) => {
     .replace('#include <beginnormal_vertex>', POSED)
     .replace('#include <begin_vertex>', `${PLACED} vBody = position; vPart = vec4(slot, iKind.w, fat.w, isWoman);
       vec3 iTop = dye(iWear.x), iLegs = dye(iWear.y), iHair = dye(iWear.z), iSkin = dye(iWear.w); float odd = fract(iKind.x * 173.3);
-      vIn = odd < .5 ? vec3(.5, .49, .46) : iLegs.bgr * .7 + .03; // what is under the jacket
+      vIn = iKind.w > 11.5 && iKind.w < 12.5 ? iSkin : odd < .5 ? vec3(.5, .49, .46) : iLegs.bgr * .7 + .03; // what is under the jacket
       vCol = slot < .5 ? iSkin : slot < 1.5 ? iTop : slot < 2.5 ? iLegs : slot < 3.5 ? iHair : slot < 4.5 ? (odd < .22 ? vec3(.36) : odd < .3 ? vec3(.12, .07, .04) : vec3(.03, .025, .022)) : slot < 5.5 ? mix(vec3(.02, .02, .025), iTop, .5) : slot < 6.5 ? vec3(.02) : slot < 7.5 ? iHair : slot < 8.5 ? (iKind.z > 1.5 ? iTop : iLegs * 1.1) : slot < 9.5 ? iLegs.bgr * .8 + .01 : slot < 11.5 ? vec3(.10, .055, .03) : vec3(.62, .6, .57);`);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vCol, vBody, vIn; varying vec4 vPart;')
@@ -91,11 +98,12 @@ const shader = (s) => {
           col = mix(col, vec3(.011, .015, .024), max(front * max(step(z, gape + .0055 + .016 * smoothstep(.8, 1., open)) * step(1.255, b.y), step(abs(b.z + .034 - .08 * max(0., 1.385 - b.y)), .006) * step(1.255, b.y) * step(b.y, 1.385)), step(b.y, z > .185 ? .888 : .858)));
           col = mix(col, vec3(.004), front * step(z, gape));
         }
+        else if (vPart.y > 11.5) col = z > .185 && b.y < 1.2 ? vIn : mix(col, vec3(.86), front * step(abs(b.y - 1.24), .016) * step(z, .095) * step(.3, fract(b.z * 52.))); // a T-shirt, with a name on it that nobody can read from there
         else if (vPart.y > 7.5) col = mix(col, vec3(.86, .88, .87), max(step(abs(abs(b.y - 1.1) - .09), .024), step(1.1, b.y) * step(abs(z - .095), .022))); // the police: bright bands round it and over the shoulders
         else if (vPart.y > 3.5) col *= mix(1., .5, step(.5, fract(b.y * 13.))); // a striped jumper
         else if (vPart.y > 1.5) { float open = .012 + max(b.y - 1.16, 0.) * .2; col = mix(col, vIn, front * step(z, open)), col *= 1. - .45 * front * smoothstep(.012, .004, abs(z - open)); } // an open jacket
         else col *= 1. - .55 * front * step(z, .005); // a zip
-        col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14) * step(vPart.y, 15.5); // pockets
+        col *= 1. - .4 * front * smoothstep(.006, .002, abs(b.y - 1.0 - z * .5)) * step(.07, z) * step(z, .14) * step(vPart.y, 11.5); // pockets
       }
       if (part > 7.5 && part < 8.5) col *= 1. - .5 * step(z, .005) * step(0., b.x);
       if (part < .5 && b.y > 1.5) {

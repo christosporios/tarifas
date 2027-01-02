@@ -4,6 +4,7 @@
 import type { Spoken } from '../lib/moderate';
 import type { Pass } from '../lib/riders';
 import { isFine } from '../src/game/adpcm.js';
+import { one } from '../src/game/folk.js';
 import { PAYS, RIDER, STARS } from '../src/game/riders.js';
 import { TAPED } from '../src/game/wire.js';
 import { ROOM, ROOMS } from './turns';
@@ -27,7 +28,7 @@ export type ToRider =
   | { t: 'end'; why: End; fare?: number };
 /** To the page of the streamer, with `t` and which ride it is about. */
 type News =
-  | { is: 'here'; name: string; place: number } // they come, or are back
+  | { is: 'here'; name: string; place: number; as: number } // they come, or are back
   | { is: 'away' } // their line is cut: they may be back in a moment
   | { is: 'end'; why: End } // not by the streamer
   | { is: 'air'; on: boolean } | { is: 'mine'; fine?: true } | { is: 'over' } | { is: 'quiet'; secs: number } | { is: 'mute' } // mute: the follower has lost their voice
@@ -36,7 +37,7 @@ type News =
 export type ToDriver = { t: 'rider'; ride: string } & News;
 export type Seat = { player: string; say(m: ToRider): void; bytes(b: Uint8Array): void; close(): void; ride?: string };
 type Air = { since: number; sent: number; pieces: Uint8Array[]; fine: Uint8Array[] };
-type Ride = { id: string; driver: string; rider: string; name: string; place: number; phase: Phase; known: boolean; since: number; seat: Seat | null; away: number; lost: number; channel: number; airs: { driver?: Air; rider?: Air }; spoke: { driver: number; rider: number }; to?: [number, number]; mute?: boolean; pays?: { fare: number; most: number; until: number } };
+type Ride = { id: string; driver: string; rider: string; name: string; place: number; as: number; phase: Phase; known: boolean; since: number; seat: Seat | null; away: number; lost: number; channel: number; airs: { driver?: Air; rider?: Air }; spoke: { driver: number; rider: number }; to?: [number, number]; mute?: boolean; pays?: { fare: number; most: number; until: number } };
 type Io = {
   now(): number;
   /** To the page of the streamer, if it is there. */
@@ -59,19 +60,19 @@ export class Riders {
   private cut = new Map<string, number>(); // whom the check has just taken off the air: the settings say so a moment later
   constructor(private io: Io) {}
 
-  /** The follower is here. False: it is over, or the streamer has somebody else. */
-  sit(seat: Seat, pass: Pass): boolean {
+  /** The follower is here. as: who they want to look like (src/game/folk.js). False: it is over, or the streamer has somebody else. */
+  sit(seat: Seat, pass: Pass, as?: unknown): boolean {
     const now = this.io.now(), was = this.rides.get(pass.driver);
     if (!this.io.on() || seat.player !== pass.rider || pass.rider === pass.driver || this.over.has(pass.ride) || (was && was.id !== pass.ride && was.known)) return seat.say({ t: 'end', why: this.io.on() ? 'lost' : 'off' }), seat.close(), false;
     if (this.quiet(pass.rider) > now) return seat.say({ t: 'end', why: 'rules' }), seat.close(), false;
     if (was && was.id !== pass.ride) this.end(was, 'lost');
     let r = this.rides.get(pass.driver);
-    if (!r) this.rides.set(pass.driver, (r = { id: pass.ride, driver: pass.driver, rider: pass.rider, name: pass.name, place: pass.place, phase: 'call', known: false, since: now, seat, away: 0, lost: 0, channel: ROOM + Math.floor(Math.random() * (ROOMS - ROOM)), airs: {}, spoke: { driver: 0, rider: 0 } }));
+    if (!r) this.rides.set(pass.driver, (r = { id: pass.ride, driver: pass.driver, rider: pass.rider, name: pass.name, place: pass.place, as: one(as), phase: 'call', known: false, since: now, seat, away: 0, lost: 0, channel: ROOM + Math.floor(Math.random() * (ROOMS - ROOM)), airs: {}, spoke: { driver: 0, rider: 0 } }));
     const old = r.seat;
     Object.assign(r, { seat, away: 0 });
     seat.ride = r.id;
     if (old && old !== seat) old.close(); // they have opened it twice
-    this.tell(r, { is: 'here', name: r.name, place: r.place });
+    this.tell(r, { is: 'here', name: r.name, place: r.place, as: r.as });
     this.where(r);
     return true;
   }

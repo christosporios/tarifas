@@ -9,6 +9,8 @@ import { U } from '../world/materials.js';
 import { METAL, pipe } from './shapes.js';
 import { gape } from './costumes.js';
 import { inFront } from '../game/guests.js';
+import { SHIRT } from '../game/folk.js';
+import { picture } from '../facing.js';
 import { LOOKS, cuff, goes, grip, grow, hold, sleeve, sculpt, slimmer, strip, tuck } from './guests.js';
 
 const SKIN = 0, TOP = 1, HAIR = 3, EYE = 4, FRAME = 7, LENS = 8, CUFF = 9; // and 2 trousers, 5 mouth, 6 lashes
@@ -58,6 +60,7 @@ const SHIRTS = [0xd9dde2, 0xc4d2e0, 0xe6e1d6, 0x9fb4c8, 0x2b2f36, 0x7d2f33];
 
 /** All that a face is made of, from how somebody looked on the pavement. */
 export function character(look, cold = true) {
+  cold ||= look.kind[3] === SHIRT; // the same face in summer as in the picture that they chose
   const r = dice(look), woman = look.kind[0] < 0.94, grey = look.hair.r > 0.15, long = look.kind[1] > 0.5, dark = look.skin.g < 0.12;
   const one = (...l) => l[Math.floor(r() * l.length)], some = (a) => (r() + r() - 1) * a, shape = {};
   const age = grey ? 0.6 + 0.4 * r() : r() < 0.35 ? 0.25 * r() : 0.05 * r();
@@ -86,6 +89,7 @@ export function character(look, cold = true) {
     glasses: r() < (grey ? 0.55 : 0.2) ? one('round', 'square', 'thin') : r() < 0.06 ? 'sun' : null, frames: new THREE.Color(one(0x0c0b0b, 0x1a0f0a, 0x30180c, 0x54565a)),
     makeup: woman ? 0.35 + 0.65 * r() : 0, lipstick: woman && r() < 0.45 ? new THREE.Color(one(0x8e2230, 0x9c3a40, 0x7c2b3a)) : null, brows: (woman ? 0.6 : 0.85) + 0.25 * r(), seed: r() * 50,
   };
+  if (look.kind[3] === SHIRT) return { ...made, wear: 'tee', scarf: null, wears: [], short: 0.3, slim: 0.86, arms: 0.9 };
   if (look.young) return youth(made, look, one);
   return LOOKS[look.guest] ? { ...made, ...LOOKS[look.guest].who } : made;
 }
@@ -115,7 +119,7 @@ const MOVED = `
   q = turned(q - uNeck, uTurn * along) + uNeck;
   if (open.w > .004) { q = lifted(q - uElbow, uArm * open.w) + uElbow + uRaise * open.w; objectNormal = lifted(objectNormal, uArm * open.w); } // the arm that holds something`;
 const FRAGMENT = `#include <common>
-  uniform sampler2D tFace, tNoise; uniform vec3 uSkin, uTop, uLegs, uHair, uIris, uUnder, uScarf, uFrames, uLips, uGaze; uniform vec4 uFace, uCut, uCloth; uniform vec2 uStubble; uniform float uSeed, uNight, uFoam; uniform vec4 uShine;
+  uniform sampler2D tFace, tNoise; uniform vec3 uSkin, uTop, uLegs, uHair, uIris, uUnder, uScarf, uFrames, uLips, uGaze; uniform vec4 uFace, uCut, uCloth; uniform sampler2D tWord; uniform float uWord; uniform vec2 uStubble; uniform float uSeed, uNight, uFoam; uniform vec4 uShine;
   varying vec4 vPart; varying vec3 vP, vE, vN;
   float slotOf(){ return floor(vPart.x + .01); }`;
 const COLOUR = `
@@ -155,6 +159,7 @@ const COLOUR = `
     height = (slow * .010 + mid * .0045) * uCloth.y;
     if (slot < 1.5) {
       if (over > .003) discard;
+      if (uWord != 0.) { vec2 w = vec2(.5 - vP.z * uWord / .27, (vP.y + (uWord < 0. ? .190 : .262)) * abs(uWord) / .0675 + .5); if (vP.x > -.14 && min(w.x, w.y) > 0. && max(w.x, w.y) < 1.) col = mix(col, vec3(.86), texture2D(tWord, w).r); } // what is printed on it. The mirror shows no more of them than the collar, so there it stands higher
       if (uCloth.x > 4.5) { // a half zip, open to the breast, with a T-shirt under it, that of the pocket beside it, and the seams from the neck to under the arms, measured on photographs of a real one
         float z = abs(vP.z), y = vP.y, k = clamp((-.187 - y) / .128, 0., 1.), front = step(-.1, vP.x), t = clamp((y + .252) * 10., 0., 1.), gape = .0535 * pow(t, 2.6); // as gape() in costumes.js
         float tape = min(z - gape - .0055, length(vec2(vP.z + .034 - .010 * k, y + .187 + .128 * k)) - .0062), dark = smoothstep(.0003, -.0003, tape) * front, shirt = smoothstep(-.0003, .0003, gape - z) * front;
@@ -291,6 +296,7 @@ function surface() {
     uCloth: { value: new THREE.Vector4() }, // 0 plain 1 stripes 2 buttons 3 open; folds; how much it shines; 1 if the fur on it has a colour of its own, more if the sleeves are short: 1 and how far from the wrist they end
     uStubble: { value: new THREE.Vector2() }, // how strong a beard of a few days is, and how grey that and the temples are
     uSeed: { value: 0 }, uArm: { value: new THREE.Vector3() }, uElbow: { value: new THREE.Vector3() }, uRaise: { value: new THREE.Vector3() }, // how the arm that holds something is turned, and about where
+    tWord: { value: blank }, uWord: { value: 0 }, // what stands on their shirt, and how much smaller than 27 cm: below 0 to be read in a mirror, 0 for nothing
     uFoam: { value: 0 }, uShine: { value: new THREE.Vector4() }, // on a moustache; and a light: where, and how bright
   };
   m.onBeforeCompile = (s) => {
@@ -711,6 +717,7 @@ export class Passenger {
     u.uCloth.value.set({ jumper: look.kind[3] > 3.5 ? 1 : 0, shirt: 2, jacket: 3, coat: 3, vest: 4, zip: 5 }[who.wear] ?? 0, { coat: 1.5, jacket: 1.2, hood: 1.3, zip: 2.1 }[who.wear] ?? 1, who.wet || 0, who.ruff ? 1 : who.short ? 1 + who.short / 0.6 : 0);
     u.uStubble.value.set(who.stubble?.[0] ?? 0, who.stubble?.[1] ?? 0);
     u.uSeed.value = who.seed;
+    this.prints(look.name);
     this.arm = arm;
     this.small = look.young ? 1 - (1 - Math.min(1, look.size)) * 0.55 : 1; // a child's head is larger than the rest of it
     this.mesh.scale.setScalar(this.small);
@@ -722,6 +729,21 @@ export class Passenger {
     Object.assign(this.now, { sip: 0, thirst: 9, foam: 0, reach: 0, holds: 0, brace: 0 });
     this.mesh.visible = true;
   }
+  /** Their name, on the shirt. */
+  prints(name) {
+    this.u.uWord.value = name ? (this.who.woman ? 1.35 : 1) : 0;
+    if (!name) return;
+    const c = (this.word?.image ?? document.createElement('canvas')), g = (Object.assign(c, { width: 512, height: 128 }), c.getContext('2d'));
+    Object.assign(g, { fillStyle: '#fff', textAlign: 'center', textBaseline: 'middle' });
+    picture(g, 512);
+    for (let dots = 92; dots > 10; dots -= 4) if (((g.font = `800 ${dots}px Commissioner, sans-serif`), g.measureText(name).width < 496)) break;
+    g.fillText(name, 256, 66);
+    this.word ??= Object.assign(new THREE.CanvasTexture(c), { anisotropy: 4 });
+    this.word.needsUpdate = true;
+    this.u.tWord.value = this.word;
+  }
+  /** What is written on them can be read in the mirror as well: those who watch see them there. */
+  mirrored(on) { this.u.uWord.value = Math.abs(this.u.uWord.value) * (on ? -1 : 1); }
   /** How far up the eyes of the other one are: a child looks up, and its mother down. */
   level() {
     const eyes = (p) => p.mesh.position.y + p.u.uEye.value.y * p.small;

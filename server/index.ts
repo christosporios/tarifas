@@ -368,7 +368,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       l.joined = true;
       const pass = ridden((m as { pass?: unknown }).pass), seat: Seat = { player: id, say: (w) => post(l, JSON.stringify(w)), bytes: (b) => { if (ws.readyState === 1 && ws.bufferedAmount < SLOW) ws.send(b); }, close: () => ws.close(1000) };
       if (!pass) return post(l, JSON.stringify({ t: 'end', why: 'lost' })), ws.close(1000);
-      if (riders.sit(seat, pass)) l.seat = seat;
+      if (riders.sit(seat, pass, (m as { as?: unknown }).as)) l.seat = seat;
       return;
     }
     if (t === 'join' && !l.joined) {

@@ -179,7 +179,7 @@ const CAB_HERE = CITY.cab.shape ? REALS.findIndex((m) => m.id === CITY.cab.shape
 export const FIRST_CARS = [...REALS, ...(REAL_CARS ? MOTOS : [])].map((m) => file(m.id, PLAIN));
 let loaded = []; // as in REALS, with a gap for each one that did not come
 let bikes = null;
-const WAVERS = 4; // how many cyclists wave at once: MOST in street/greets.js
+const WAVERS = 8; // how many cyclists have an arm out at once: the four who wave (MOST in street/greets.js), and those who are about to turn
 const CYCLE = 12, FIRST = 16, BIKES = FIRST + REAL.length; // the pools of the real cars come after those of all kinds in flow.js, and then the motorbikes
 /** Which of them stands parked here. By its id and not by its number, which follows from where exactly it stands: city.js, that draws it as a box from afar, must come to the same colour. */
 const standing = (kind, id) => { const i = realOf(REALS, kind, Math.floor(id / 10)); return loaded[i] ? i : -1; };

@@ -35,6 +35,11 @@ export const REMARKS = {
     { el: 'Έχω δει ενυδρεία με λιγότερο μπλε.', en: "I've seen aquariums with less blue." },
     { el: 'Ωραίο φως. Εδώ μέσα δεν θα με γνώριζε ούτε η μάνα μου.', en: "Nice light. My own mother wouldn't recognise me in here." },
   ],
+  fan: [
+    { el: 'Το ανεμιστηράκι με κοίταξε, φύσηξε και γύρισε αλλού. Σαν υπάλληλος σε γκισέ.', en: 'Your little fan looked at me, blew, and turned away. Like a clerk at a counter.' },
+    { el: 'Σιδερένιο ανεμιστηράκι. Τέτοιο είχε ο παππούς μου στο καφενείο. Φυσούσε μόνο εκείνον.', en: 'An iron fan. My grandfather had one in his café. It only ever blew on him.' },
+    { el: 'Αυτό το ανεμιστηράκι κάνει περισσότερες στροφές από εμάς.', en: 'That little fan makes more turns than we do.' },
+  ],
   all: [
     { el: 'Εσείς εδώ μένετε;', en: 'Do you live in here?' },
     { el: 'Πιο ωραία από το σαλόνι μου. Κι εκεί δεν πληρώνω με το χιλιόμετρο.', en: "Nicer than my living room. And there I don't pay by the kilometre." },
@@ -43,7 +48,7 @@ export const REMARKS = {
 };
 export const LINES = Object.values(REMARKS).flat();
 /** The same for those who talk with the driver: what they have before their eyes. */
-const SEEN = { leopard: 'a leopard cover on the steering wheel', fringe: 'a gold fringe along the windscreen', doily: 'a large white crocheted doily over the dashboard, as a grandmother has on the television', lights: 'blue neon light' };
+const SEEN = { leopard: 'a leopard cover on the steering wheel', fringe: 'a gold fringe along the windscreen', doily: 'a large white crocheted doily over the dashboard, as a grandmother has on the television', lights: 'blue neon light', fan: 'a small old iron fan that turns to and fro, high up at the window of the front passenger' };
 
 /** What can be seen now of all that the driver has bought. */
 const seen = (hour, has) => Object.keys(REMARKS).filter((id) => has.has(id) && (id !== 'lights' || (dark(hour) && !bought.dim)));

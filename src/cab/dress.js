@@ -1,5 +1,5 @@
 // What a cab wears whose driver has bought it from the street seller: a leopard cover on the wheel, a fringe from a retired coach along the windscreen,
-// a large crocheted doily over the dashboard, and blue lights under it. None of it is of any use.
+// a large crocheted doily over the dashboard, blue lights under it, and an iron fan at the window of the front passenger (fan.js). None of it is of any use.
 // Fetched by own.js for those who have any of it. All of it wears the shaders the cab has already, so nothing has to be compiled for it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -13,6 +13,7 @@ import { onRim, RIM } from './cabin.js';
 import { onDash, relaid } from './front.js';
 import { crochet } from './crochet.js';
 import { compiled, lerp, mesh, pane, skin, sm, stuff, tube, V } from './kit.js';
+import { blow, fan } from './fan.js';
 
 const TAU = Math.PI * 2, clamp = THREE.MathUtils.clamp;
 /** The same spots in every cab. */
@@ -218,7 +219,7 @@ function* lights() {
 const GLOW = { p: V(0.3, 0.9, 0.02), c: new THREE.Color(0.1, 0.28, 1), d: 0.92, k: 0.42 };
 
 // ---------------------------------------------------------------- where it goes
-const MADE = { leopard, fringe, doily, lights };
+const MADE = { leopard, fringe, doily, lights, fan };
 export class Dress {
   constructor(cabin, view) {
     Object.assign(this, { cabin, view, made: {} });
@@ -234,7 +235,7 @@ export class Dress {
     this.made[id] = g;
   }
   update(dt, car, has) {
-    const { fringe, lights, doily } = this.made, { cabin } = this, d = Math.min(dt, 0.033), night = U.night.value;
+    const { fringe, lights, doily, fan: blows } = this.made, { cabin } = this, d = Math.min(dt, 0.033), night = U.night.value;
     for (const [id, g] of Object.entries(this.made)) g.children[0].visible = has.has(id);
     if (doily && doily.userData.on !== cabin.pad) {
       // in some cars something stands on the edge of the dashboard (boards.js). Behind that it only lies: it is pushed ahead, and what would hang is inside the dashboard
@@ -245,6 +246,7 @@ export class Dress {
     const on = !!lights && has.has('lights') && !bought.dim;
     cabin.glow = on ? GLOW : null;
     if (lights) lights.children[0].userData.blue.emissiveIntensity = on ? 0.55 + 0.75 * night : 0;
+    if (blows && has.has('fan')) blow(blows.children[0], d);
     if (fringe) for (const [i, s] of fringe.children[0].userData.swings.entries()) {
       // as the beads at the mirror, only shorter
       const { a, b } = cabin.swing, stiff = 150 + 14 * ((i * 5) % PARTS);

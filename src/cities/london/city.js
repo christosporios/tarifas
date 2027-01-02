@@ -10,6 +10,7 @@ export default {
   tour: 2500,
   /** Nobody comes to the window at a red light with a tray or a sponge (street/seller.js, street/washer.js). */
   pedlars: false,
+  scrap: false, // no «παλιατζής» with his loudspeaker
   /** Signs and dials are in miles. The game itself counts in km/h everywhere. */
   miles: true,
   /** The names of its streets are written one way only, in English: there is no Greek beside them (tools/planet/raw.mjs). */

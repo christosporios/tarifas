@@ -1,6 +1,7 @@
 // Vehicles with a purpose, among the others in the street: a black saloon that happens to go your way, and the scrap collector on his round.
 // They drive wherever the traffic does: in the city server for everybody, or in the page.
 import { rnd } from '../../tools/grid.mjs';
+import { CITY } from '#here';
 import { BLACK, REFUSE, TRUCK } from './flow.js';
 
 /** The streets one cab has taken, and whoever is behind it. */
@@ -82,12 +83,13 @@ export class Trail {
   }
 }
 
-/** «Παλιατζής»: now and then, by day, one passes near a cab. */
+/** «Παλιατζής»: now and then, by day, one passes near a cab. Not in a city abroad (`scrap: false` in its city.js). */
 export class Round {
   constructor(flow, wait = 60) {
     Object.assign(this, { flow, wait });
   }
   update(dt, car, hour, drivers) {
+    if (CITY.scrap === false) return;
     const { flow } = this, { nav } = flow;
     if (this.truck) {
       if (!flow.cars.includes(this.truck)) (this.truck = null), (this.wait = 120 + Math.random() * 150);

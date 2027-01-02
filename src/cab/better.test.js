@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Better } from './better.js';
+import { Ahead } from './aid.js';
 import { Car, TUNES } from './drive.js';
+import { GEARS, shift, turns } from './gears.js';
 
 const FLAT = { H: () => 0, rocks: null, around: () => [] }, NONE = { gas: 0, brake: 0, steer: 0 };
 const road = (tune) => Object.assign(new Car(FLAT, null), { tune: TUNES[tune] });
@@ -34,6 +36,33 @@ test('the finer cab is a tenth better at everything, and no more than that', () 
 test('no cab is faster than it was in its first week, which the owner wants to keep', () => {
   const secs = (kmh) => { const c = road('plain'); let t = 0; for (c.place(0, 0, 0); c.v < kmh / 3.6; t += 1 / 60) c.update(1 / 60, { ...NONE, gas: 1 }, 0, []); return t; };
   for (const [is, was] of [[secs(50), 4.25], [secs(100), 16.5], [drive('plain').top * 3.6, 116.8]]) assert.ok(Math.abs(is / was - 1) < 0.02, `${is.toFixed(2)}, it was ${was}`);
+});
+
+test('with the engine from the garage both cabs pull away sooner and go faster, the Mercedes past 190, also by hand', () => {
+  const run = (tune, tuned, manual = false) => {
+    const c = Object.assign(road(tune), { tuned, manual });
+    let fifty = 0;
+    c.place(0, 0, 0);
+    for (let t = 0; t < 90 * 60; t++) {
+      if (manual && c.changing <= 0 && c.gear < GEARS && turns(c.gear, c.v, c.tune.revs) > 5.2) shift(c, 1);
+      c.update(1 / 60, { ...NONE, gas: 1 }, 0, []);
+      if (!fifty && c.v > 50 / 3.6) fifty = t / 60;
+    }
+    return { fifty, top: c.v * 3.6 };
+  };
+  for (const manual of [false, true]) {
+    const [plain, fine] = ['plain', 'fine'].map((tune) => [run(tune, false, manual), run(tune, true, manual)]);
+    for (const [was, is] of [plain, fine]) assert.ok(is.fifty < was.fifty * 0.85 && is.top > was.top * 1.4, JSON.stringify([was, is]));
+    assert.ok(fine[1].top > 190 && fine[1].top > plain[1].top, `${fine[1].top}`);
+    assert.ok(fine[1].top / 3.6 < 60, 'the city takes nobody for a jump: it lets 70 metres a second pass'); // FASTEST in server/city.ts
+  }
+});
+
+test('what looks ahead for somebody new knows of the engine', () => {
+  const c = Object.assign(road('plain'), { tuned: true }), a = new Ahead(FLAT, null);
+  c.place(0, 0, 0), a.look(c, { ...NONE, gas: 1 }, 0, [], 1, 2.5);
+  for (const t of [0.3, 0.3, 0.3, 0.1]) c.step(t, { ...NONE, gas: 1 }, 0, []);
+  assert.ok(Math.abs(a.v - c.v) < 0.1 && a.v > 4, `${a.v} ${c.v}`);
 });
 
 test('everybody else drives what they have always driven', () => {

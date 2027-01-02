@@ -65,9 +65,15 @@ export class Caller {
   }
   /** The same for those before whose own door or fire it has stopped: whoever does that is in no hurry to take a turn, and what is being said will be over when they get there. */
   get here() { return { ...this.facts, busy: this.engaged }; }
+  /** Does it stand before a garage or a nail salon that has not asked yet whether they come in? That goes first: with somebody else's question open it cannot ask. «Πήγα κάπου που υποτίθεται ότι είχε νύχια, αλλά τελικά μου 'δωσε ένα σουβλάκι», 2 January 2027. With a passenger nobody is asked in. */
+  get invited() {
+    const { fares, garages, salons } = this.g;
+    return !fares.ride && [garages, salons].some((q) => q?.near && !q.told);
+  }
   /** Is it the driver who wants to stand here? With a passenger in the back a cab stands at every light and in every queue as well, and then nobody comes out of a shop to it. */
   get meant() {
     const { fares } = this.g, { ride: R } = fares;
+    if (this.invited) return false;
     return !R || (this.still > MEANT && !this.trades && !R.quits && !fares.stuck());
   }
 

@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import type { Doors } from '@/lib/doors';
+import { type Doors, silent } from '@/lib/doors';
 import type { Town } from '@/lib/towns';
 import { hourAt, minutesOf, skyAt, sunAt } from '@/src/game/clock.js';
 import { leave } from '../actions';
 import { useEdits } from './only';
-import { euro, n1 } from './say';
+import { euro, least, n1 } from './say';
 
 /** What the rail says beside its names, asked for again and again while the panel is open (app/admin/live/route.ts). players, paid: of today. heed: how many things want to be looked at. at: the server's clock when it answered, which the time in the game goes by. */
 export type Glance = { towns: Town[]; players: number; paid: number; heed: number; at: number };
@@ -78,7 +78,7 @@ export function Frame({ first }: { first: Glance }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => show(null), [at]);
-  const driving = now.towns.reduce((n, t) => n + drive(t), 0), says = `${n1(driving)} ${driving === 1 ? 'οδηγεί' : 'οδηγούν'}`, close = () => show(null);
+  const driving = now.towns.reduce((n, t) => n + drive(t), 0), says = `${least(driving, silent(now.towns).length, now.towns.length)} ${driving === 1 ? 'οδηγεί' : 'οδηγούν'}`, close = () => show(null);
   const hint: Record<string, React.ReactNode> = { players: now.players > 0 && `${n1(now.players)} σήμερα`, money: now.paid > 0 && euro(now.paid), system: now.heed > 0 && <i className="dot warn" title="Κάτι θέλει προσοχή" /> };
   const foot: [key: string, name: string, to?: string][] = [['now', 'Τώρα', '/admin'], ['towns', 'Πόλεις', now.towns.length === 1 ? `/admin/city/${now.towns[0].id}` : undefined], ['players', 'Παίκτες', '/admin/players'], ['money', 'Χρήματα', '/admin/money'], ['all', 'Όλα']];
   const lit = open || (at === '/admin' ? 'now' : town ? 'towns' : here === 'players' || here === 'money' ? here : 'all');

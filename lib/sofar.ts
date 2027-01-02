@@ -20,11 +20,11 @@ import { type Spent, spent } from './spent';
 import type { Towns } from './towns';
 import { type Lately as Voices, bad, early, lately } from './late';
 
-const START = sql`(${today}::timestamp at time zone 'Europe/Athens')`; // when today began
+export const START = sql`(${today}::timestamp at time zone 'Europe/Athens')`; // when today began
 
 /** players: also those who had begun the day before and drove on past midnight. hours: of play. sold, paid: payments and what they brought in euros, without what went back. spoke: different drivers on the wireless. */
 export type SoFar = { players: number; fresh: number; hours: number; rides: number; sold: number; paid: number; spoke: number };
-async function until(back: 0 | 1): Promise<SoFar> {
+export async function until(back: 0 | 1): Promise<SoFar> {
   const from = sql`(${START} - ${back}::int * interval '1 day')`, to = sql`(now() - ${back}::int * interval '1 day')`, within = (col: string) => sql`${sql.raw(col)} >= ${from} and ${sql.raw(col)} < ${to}`;
   const [r] = await rows<SoFar>(sql`
     select (select count(distinct player_id) from sessions where ${drove(from)} and started_at < ${to})::int as players,

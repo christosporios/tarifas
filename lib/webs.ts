@@ -15,7 +15,7 @@ export type Did = [n: number, failed: number, cut: number, ms: number, most: num
 export const SLOW = 1000, KEEP = 14; // milliseconds; days
 const EVERY = 5; // minutes. With a row every minute four copies would fill the disk faster than all that is played
 const KINDS = new Set(['play', 'talk', 'pay', 'oauth', 'admin']); // those that do many different things, under names of ours
-const NAMED = new Set(['_next', 'app', 'aporrito', 'apotelesmata', 'diafimistite', 'f', 'filoi', 'goneis', 'larissa', 'live', 'london', 'mcp', 'nea', 'odigos', 'onair', 'oroi', 'patra', 'pinakides', 'posters', 'prompts', 'r', 's', 'spoken', 'tarifes', 'thessaloniki', 'to', 'twitch', 'updates', 'volos']);
+const NAMED = new Set(['_next', 'app', 'aporrito', 'apotelesmata', 'diafimistite', 'f', 'filoi', 'goneis', 'larissa', 'live', 'london', 'mcp', 'nea', 'odigos', 'onair', 'oroi', 'patra', 'pinakides', 'posters', 'prompts', 'r', 's', 'spoken', 'streamers', 'tarifes', 'thessaloniki', 'to', 'twitch', 'updates', 'volos']);
 
 /** The name under which an answer is counted. Never what somebody has made up, nor a code or an id: whatever we do not know is `other`, and what is not there `404`. */
 export function routeOf(url: string, status: number) {

@@ -1,5 +1,7 @@
 // The rare passengers as they stand in «Η καριέρα σας» (src/ui/career.js): public/photo/guests/<id>.webp, cut out, from the same model that sits in the cab. Once for each new one in src/game/guests.js:
 //   node tools/portraits.mjs [id ...]
+// And those whom a follower can choose between, on app/s: public/photo/folk/<number>.webp
+//   node tools/portraits.mjs folk
 // Needs a Chrome that Playwright can start, and playwright itself, which is in no package.json: npm i --no-save playwright. Without a graphics card it takes half a minute.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -7,20 +9,23 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import sharp from 'sharp';
+import { FOLK } from '../src/game/folk.js';
 import { NAMES } from '../src/game/guests.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const ROOT = join(import.meta.dirname, '..'), OUT = join(ROOT, 'public/photo/guests'), SIZE = 288, DRAWN = 3; // dots, and how many times as large it is drawn
-const ids = process.argv.length > 2 ? process.argv.slice(2) : NAMES;
+const ROOT = join(import.meta.dirname, '..'), folk = process.argv[2] === 'folk', OUT = join(ROOT, 'public/photo', folk ? 'folk' : 'guests'), SIZE = 288, DRAWN = 3; // dots, and how many times as large it is drawn
+const ids = folk ? FOLK.map((_, i) => i) : process.argv.length > 2 ? process.argv.slice(2) : NAMES;
 
 const PAGE = `
 import './here.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { LOOKS } from './src/cab/guests.js';
+import { FOLK, PURPLE } from './src/game/folk.js';
 import { Passenger } from './src/cab/passenger.js';
 import { ready } from './src/world/materials.js';
-const AT = [-0.36, 1.285, 0.06], TO = [-1.1, 1.236, 0.262], WIDE = 28;
+const NAME = ${JSON.stringify(process.argv[3] || '')};
+const AT = [-0.36, 1.285, 0.06], TO = [-1.1, ${folk ? 1.165 : 1.236}, 0.262], WIDE = ${folk ? 36 : 28};
 const card = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera(WIDE, 1, 0.02, 20);
 card.setSize(innerWidth, innerWidth);
 card.toneMapping = THREE.ACESFilmicToneMapping;
@@ -35,14 +40,14 @@ eye.position.set(...AT);
 eye.lookAt(...TO);
 Math.random = () => 0.5; // the same picture every time
 window.sit = async (id) => {
-  const { look, who } = LOOKS[id], c = THREE.Color;
+  const { look, who } = typeof id === 'number' ? { look: { ...FOLK[id], top: PURPLE, name: NAME }, who: {} } : LOOKS[id], c = THREE.Color;
   who.wears = who.wears?.filter((k) => k !== 'belt'); // they stand in this picture
   if (!window.p) {
     await ready();
     window.p = new Passenger(scene);
     await p.load(async (path, kind, then) => then(await (await fetch('/public/' + path))[kind]()));
   }
-  p.seat({ ...look, top: new c(look.top), legs: new c(look.legs), hair: new c(look.hair), skin: new c(look.skin), guest: id }, true);
+  p.seat({ ...look, top: new c(look.top), legs: new c(look.legs), hair: new c(look.hair), skin: new c(look.skin), ...(typeof id !== 'number' && { guest: id }) }, true);
   p.sits(false); // all of them stand in the same light
   while (p.work && !p.work.next().done);
   p.work = null;
