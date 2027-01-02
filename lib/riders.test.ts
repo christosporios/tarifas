@@ -110,15 +110,30 @@ test('whoever was in the cab comes after all the others', async () => {
   assert.equal(names.at(-1), 'f1'), assert.deepEqual([...names].sort(), ['f1', 'f2', 'f3', 'f4']);
 });
 
-test('whoever was thrown out does not come back, also not with another browser or after they had everything deleted', async () => {
+test('whoever was put out may come back, until the streamer says otherwise', async () => {
   const f = await follower('1'), got = (await R.draw('kanali', 'athens', PLACES))!;
   await R.come('kanali', f.player, 0), await R.ended(got.ride, true);
+  assert.equal((await R.waits('kanali', f.player)).is, 'rode');
+  await R.leave('kanali', f.player); // a quick way out does not help them
+  assert.equal(await R.ban('other', got.ride), false);
+  assert.deepEqual(await R.bans('kanali'), []);
+  await R.again('kanali', f.player);
+  assert.equal((await R.waits('kanali', f.player)).is, 'wait');
+});
+test('whoever is blocked does not come back, also not with another browser or after they had everything deleted, and the streamer can take it back', async () => {
+  const f = await follower('1'), got = (await R.draw('kanali', 'athens', PLACES))!;
+  await R.come('kanali', f.player, 0), await R.ended(got.ride, true);
+  assert.equal(await R.ban('kanali', got.ride), true);
   assert.deepEqual(await R.waits('kanali', f.player), { is: 'out', why: 'thrown' });
   assert.equal((await follower('1')).no, 'thrown');
+  const [[id, name]] = await R.bans('kanali');
+  assert.equal(name, 'f1');
   await R.leave('kanali', f.player), await R.forget(f.player);
   assert.equal((await follower('1')).no, 'thrown');
   const [r] = await rows<{ name: string; p: string | null }>(sql`select name, player_id as p from riders where twitch_id = '1'`);
   assert.deepEqual(r, { name: '', p: null });
+  assert.equal(await R.unban('other', id), false), assert.equal(await R.unban('kanali', id), true);
+  assert.equal((await follower('1')).no, null);
 });
 
 test('whoever is off the wireless or kept out of the game cannot wait, also not with another browser', async () => {
@@ -136,7 +151,7 @@ test('a list that is closed takes nobody, and nor does one whose streamer has go
   assert.equal((await follower('1')).no, 'closed');
 });
 
-test('nothing is kept for longer than a day, but for who was thrown out', async () => {
+test('nothing is kept for longer than a day, but for who is blocked', async () => {
   await follower('1'), await follower('2');
   await rows(sql`update riders set seen_at = now() - interval '2 days', blocked = twitch_id = '2' returning id`);
   await R.tidy();

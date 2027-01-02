@@ -27,6 +27,8 @@ button:disabled { opacity: .4; cursor: default; }
 .map { position: relative; flex: 1 1 300px; min-height: 240px; margin: -22px -22px 0; background: #f2ebd6; overflow: hidden; }
 .map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .talk { padding: 24px 16px; border-color: var(--cab); background: var(--cab); font-size: 20px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.talk .space { display: none; margin-top: 3px; font-size: 14px; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .talk .space { display: block; } }
 .talk[data-on] { border-color: var(--red); background: var(--red); color: #fff; }
 .live { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: #b9b19b; }
 .live[data-on] { background: var(--red); }

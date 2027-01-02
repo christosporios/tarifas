@@ -1,87 +1,103 @@
-// A small map for whoever sits in the back: the avenues and through streets between the cab and where it goes. Nothing of the game itself is needed for it, only a few of the pieces that the map is cut into (src/game/pieces.js), some twenty kilobytes each.
-import { mapOf } from '@/src/cities/signs.js';
+// A small map for whoever sits in the back: the streets between the cab and where it goes. Nothing of the game itself is needed for it, only a few of the pieces that the map is cut into (src/game/pieces.js), some twenty kilobytes each.
+import { leftOf, mapOf } from '@/src/cities/signs.js';
 import { SIZE, rows, square } from '@/src/game/cut.js';
+import { type Street, type Word, lay } from './names';
 
 type Point = { x: number; z: number };
-type Street = { cls: number; name: string; flat: number[] };
-const AROUND = 900, EDGE = 60, MOST = 0.24; // metres round the two that are fetched, pixels that stay free at the edges, and pixels to a metre at most
+type First = { index: Record<Kind, [string, string][]>; famous: (string | number)[][]; streets: object };
+type Kind = 'wide' | 'side';
+type View = Point & { s: number; W: number; H: number };
+const EDGE = 60, MOST = 0.3, SMALL = 0.15, TINY = 0.05, BEYOND = 400; // pixels that stay free at the edges, pixels to a metre at most, and from how many on the through streets are there, and the side streets too; metres outside the picture whose streets are fetched, since each is in the square of its middle
 const FONT = 'Commissioner, Arial, sans-serif';
-const KINDS = [[3, 11, '#eeb05a'], [4, 7, '#f6d27c'], [9, 4, '#fffdf4']] as const; // up to which class of street, how wide, in which colour
+const KINDS = [[2, 6.5, '#e9a04f'], [3, 5, '#f4cb74'], [4, 3.6, '#fffdf4'], [5, 1.6, '#d9cdaf']] as const; // up to which class of street, how wide at least, in which colour
+
+/** What is between the two, with as many pixels to a metre as there is room for. */
+const fit = (cab: Point, to: Point, W: number, H: number): View => ({ x: (cab.x + to.x) / 2, z: (cab.z + to.z) / 2, W, H, s: Math.max(0.01, Math.min(MOST, (W - 2 * EDGE) / Math.max(1, Math.abs(cab.x - to.x)), (H - 2 * EDGE) / Math.max(1, Math.abs(cab.z - to.z)))) });
 
 export class Small {
-  private first?: Promise<{ index: { wide: [string, string][] }; famous: (string | number)[][] }>;
+  private first?: Promise<First>;
   private has = new Map<string, Street[]>();
-  private famous: (string | number)[][] = [];
+  private asked = new Map<string, Promise<void>>();
+  private famous: First['famous'] = [];
   private folder: string;
-  private seen = '';
+  private turn: number;
+  private view?: View;
+  private paper = document.createElement('canvas'); // the streets and the names: they are drawn again only when the view is another, and the cab goes over them
+  private stale = true;
+  private last?: [Point & { h: number }, Point?];
   constructor(private c: HTMLCanvasElement, city: string) {
     const town = mapOf(city);
     this.folder = `/${town === 'athens' ? '' : `${town}/`}pieces`;
+    this.turn = leftOf(city) ? -1 : 1; // src/side.js
   }
   private get = async (path: string) => { const r = await fetch(`${this.folder}/${path}.json`); if (!r.ok) throw new Error(`${path} ${r.status}`); return r.json(); };
-  /** What has to be here to draw these two. */
-  private async fetch(all: Point[]) {
-    this.first ??= this.get('first');
+  private put(key: string, t: object) {
+    const names: [string, string][] = [], all: Street[] = [];
+    for (const [, row] of rows({ names }, t)) all.push({ cls: row[2] as number, name: names[row[3] as number]?.[0] || '', hw: (row[5] as number) / 10, flat: (row[9] as number[]).map((v) => v / 10) });
+    this.has.set(key, all), (this.stale = true);
+  }
+  /** The streets of this view that are not here yet. */
+  private async fetch({ x, z, s, W, H }: View) {
+    this.first ??= this.get('first').then((f: First) => ((this.famous = f.famous), this.put('first', f.streets), f)); // those that are closed at times are in no other file: most of the centre
     this.first.catch(() => (this.first = undefined));
-    const { index, famous } = await this.first, [x0, x1] = [Math.min, Math.max].map((f, i) => f(...all.map((p) => p.x)) + (i ? AROUND : -AROUND)), [z0, z1] = [Math.min, Math.max].map((f, i) => f(...all.map((p) => p.z)) + (i ? AROUND : -AROUND));
-    this.famous = famous;
-    const want = new Set<string>();
-    for (let x = x0; ; x = Math.min(x + SIZE.wide, x1)) {
-      for (let z = z0; ; z = Math.min(z + SIZE.wide, z1)) { want.add(square('wide', x, z)); if (z >= z1) break; }
-      if (x >= x1) break;
-    }
-    await Promise.all(index.wide.filter(([k]) => want.has(k) && !this.has.has(k)).map(async ([k, mark]) => {
-      const names: [string, string][] = [], all: Street[] = [], t = await this.get(`wide/${k}.${mark}`);
-      for (const [, row] of rows({ names }, t)) all.push({ cls: row[2] as number, name: names[row[3] as number]?.[0] || '', flat: (row[9] as number[]).map((v) => v / 10) });
-      this.has.set(k, all);
+    const { index } = await this.first, w = W / 2 / s + BEYOND, h = H / 2 / s + BEYOND;
+    await Promise.all((s >= SMALL ? ['wide', 'side'] as const : ['wide'] as const).flatMap((kind) => {
+      const [i0, j0] = square(kind, x - w, z - h).split('_').map(Number), [i1, j1] = square(kind, x + w, z + h).split('_').map(Number);
+      return index[kind].filter(([k]) => { const [i, j] = k.split('_').map(Number); return i >= i0 && i <= i1 && j >= j0 && j <= j1; }).map(([k, mark]) => {
+        const key = `${kind}/${k}`, asked = this.asked.get(key) ?? this.get(`${key}.${mark}`).then((t) => this.put(key, t));
+        this.asked.set(key, asked), asked.catch(() => this.asked.delete(key));
+        return asked;
+      });
     }));
   }
-  async show(cab: Point & { h: number }, to?: Point) {
-    const key = [cab.x, cab.z, to?.x, to?.z].map((v) => Math.round((v ?? 0) / 300)).join();
-    if (key !== this.seen) (this.seen = key), void this.fetch([cab, to ?? cab]).then(() => this.draw(cab, to), () => (this.seen = ''));
+  show(cab: Point & { h: number }, to?: Point) {
+    const { c } = this, W = c.clientWidth, H = c.clientHeight;
+    if (!W || !H) return;
+    this.last = [cab, to];
+    const v = this.view, best = fit(cab, to ?? cab, W, H), out = v && [cab, to ?? cab].some((p) => Math.abs(p.x - v.x) * v.s > W / 2 - EDGE / 2 || Math.abs(p.z - v.z) * v.s > H / 2 - EDGE / 2);
+    if (!v || out || v.W !== W || v.H !== H || best.s > v.s * 1.3) (this.view = best), (this.stale = true);
+    void this.fetch(this.view!).then(() => this.stale && this.last && this.draw(...this.last), (e) => console.warn('[s] map:', e)); // once more a second later
     this.draw(cab, to);
   }
   private draw(cab: Point & { h: number }, to?: Point) {
-    const { c } = this, g = c.getContext('2d'), k = Math.min(3, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight;
-    if (!g || !W) return;
-    if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) (c.width = Math.round(W * k)), (c.height = Math.round(H * k));
-    const t = to ?? cab, mid = { x: (cab.x + t.x) / 2, z: (cab.z + t.z) / 2 }, s = Math.min(MOST, (W - 2 * EDGE) / Math.max(1, Math.abs(cab.x - t.x)), (H - 2 * EDGE) / Math.max(1, Math.abs(cab.z - t.z)));
-    const X = (x: number) => W / 2 + (x - mid.x) * s, Y = (z: number) => H / 2 + (z - mid.z) * s;
+    const { c, paper, turn } = this, v = this.view!, g = c.getContext('2d'), k = Math.min(3, devicePixelRatio || 1), X = (x: number) => v.W / 2 + turn * (x - v.x) * v.s, Y = (z: number) => v.H / 2 + (z - v.z) * v.s;
+    if (!g) return;
+    if (this.stale) (this.stale = false), this.streets(k, X, Y, cab, to);
+    if (c.width !== paper.width || c.height !== paper.height) (c.width = paper.width), (c.height = paper.height);
+    g.setTransform(1, 0, 0, 1, 0, 0), g.drawImage(paper, 0, 0), g.setTransform(k, 0, 0, k, 0, 0);
+    if (to) g.beginPath(), g.arc(X(to.x), Y(to.z), 9, 0, 7), (g.fillStyle = '#d8301a'), g.fill(), (g.lineWidth = 3), (g.strokeStyle = '#fff'), g.stroke();
+    g.save(), g.translate(X(cab.x), Y(cab.z)), g.rotate(turn < 0 ? Math.PI - cab.h : cab.h), (g.lineJoin = 'round');
+    g.beginPath(), g.moveTo(17, 0), g.lineTo(-11, 11), g.lineTo(-6, 0), g.lineTo(-11, -11), g.closePath();
+    (g.fillStyle = '#ffc400'), (g.strokeStyle = '#16150f'), (g.lineWidth = 2.5), g.stroke(), g.fill(), g.restore();
+  }
+  private streets(k: number, X: (x: number) => number, Y: (z: number) => number, cab: Point, to?: Point) {
+    const { paper } = this, { s, W, H } = this.view!, g = paper.getContext('2d')!, most = s >= SMALL ? 5 : s >= TINY ? 4 : 3;
+    (paper.width = Math.round(W * k)), (paper.height = Math.round(H * k));
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = '#f2ebd6', g.fillRect(0, 0, W, H);
     g.lineJoin = g.lineCap = 'round';
-    const all = [...this.has.values()].flat(), thin = Math.min(1, 0.45 + s * 3);
-    for (const edge of [true, false]) for (let i = KINDS.length - 1; i >= 0; i--) {
-      const [most, wide, colour] = KINDS[i], least = i ? KINDS[i - 1][0] : 0;
-      g.beginPath();
-      for (const { cls, flat } of all) if (cls < most && cls >= least) for (let n = 0; n < flat.length; n += 2) n ? g.lineTo(X(flat[n]), Y(flat[n + 1])) : g.moveTo(X(flat[n]), Y(flat[n + 1]));
-      g.lineWidth = wide * thin + (edge ? 1.6 : 0), g.strokeStyle = edge ? '#c9bd97' : colour, g.stroke();
+    const all: Street[] = [];
+    for (const list of this.has.values()) for (const e of list) {
+      if (e.cls >= most) continue;
+      const flat = e.flat.map((n, i) => (i % 2 ? Y(n) : X(n)));
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (let i = 0; i < flat.length; i += 2) (x0 = Math.min(x0, flat[i])), (x1 = Math.max(x1, flat[i])), (y0 = Math.min(y0, flat[i + 1])), (y1 = Math.max(y1, flat[i + 1]));
+      if (x1 > -20 && x0 < W + 20 && y1 > -20 && y0 < H + 20) all.push({ ...e, flat });
     }
-    const taken: [number, number, number][] = [[X(cab.x), Y(cab.z), 60]];
-    if (to) taken.push([X(to.x), Y(to.z), 46]);
-    const word = (text: string, x: number, y: number, colour: string, turn = 0) => {
-      const half = g.measureText(text).width / 2 + 6;
-      if (x < half || x > W - half || y < 14 || y > H - 14 || taken.some(([a, b, r]) => Math.abs(a - x) < r + half && Math.abs(b - y) < 24)) return;
-      taken.push([x, y, half]);
-      g.save(), g.translate(x, y), g.rotate(turn), (g.lineWidth = 3.5), (g.strokeStyle = '#f7f1e1'), g.strokeText(text, 0, 0), (g.fillStyle = colour), g.fillText(text, 0, 0), g.restore();
-    };
-    g.textAlign = 'center', g.textBaseline = 'middle';
-    g.font = `700 13px ${FONT}`;
-    for (const f of this.famous) word(String(f[0]).replace(/^(στ[ηο]ν?|στους|στις|στα) /, ''), X(+f[2] / 10), Y(+f[3] / 10), '#a02c22');
-    g.font = `600 12px ${FONT}`;
-    for (const { cls, name, flat } of all) {
-      const n = Math.floor(flat.length / 4) * 2, [a, b, c, d] = [flat[n - 2] ?? flat[0], flat[n - 1] ?? flat[1], flat[n], flat[n + 1]];
-      if (!name || cls > 4) continue;
-      let turn = Math.atan2(d - b, c - a);
-      if (Math.abs(turn) > Math.PI / 2) turn += Math.PI;
-      word(name, X((a + c) / 2), Y((b + d) / 2), '#3b3629', turn);
+    const kind = (e: Street) => KINDS.findIndex(([up]) => e.cls < up), thin = Math.min(1, 0.55 + s * 3);
+    for (const edge of [true, false]) for (let i = KINDS.length - 1; i >= 0; i--) for (const e of all) if (kind(e) === i && !(edge && i === 3)) {
+      g.beginPath(); // for each street: a line with thousands of corners has stopped Safari (WebKit bug 231157)
+      for (let n = 0; n < e.flat.length; n += 2) g.lineTo(e.flat[n], e.flat[n + 1]);
+      (g.lineWidth = Math.max(KINDS[i][1] * thin, e.hw * 1.6 * s) + (edge ? 1.6 : 0)), (g.strokeStyle = edge ? '#b9a877' : KINDS[i][2]), g.stroke();
     }
-    if (to) {
-      const x = X(to.x), y = Y(to.z);
-      g.beginPath(), g.arc(x, y, 9, 0, 7), (g.fillStyle = '#d8301a'), g.fill(), (g.lineWidth = 3), (g.strokeStyle = '#fff'), g.stroke();
+    const places = this.famous.map((f) => ({ text: String(f[0]).replace(/^(στ[ηο]ν?|στους|στις|στα) /, ''), x: X(+f[5] / 10), y: Y(+f[6] / 10) }));
+    const taken = [{ x: X(cab.x), y: Y(cab.z), r: 22 }, ...(to ? [{ x: X(to.x), y: Y(to.z), r: 16 }] : [])];
+    const font = (w: Pick<Word, 'place'>) => (g.font = w.place ? `700 13px ${FONT}` : `600 12px ${FONT}`);
+    g.textBaseline = 'middle', g.textAlign = 'center';
+    for (const w of lay(all, places, { W, H, taken, wide: (text, place) => (font({ place }), g.measureText(text).width) })) {
+      font(w);
+      if (w.place) g.beginPath(), g.arc(w.place[0], w.place[1], 3.2, 0, 7), (g.fillStyle = '#a02c22'), g.fill();
+      g.save(), g.translate(w.x, w.y), g.rotate(w.turn), (g.lineWidth = 3.5), (g.strokeStyle = '#f7f1e1'), g.strokeText(w.text, 0, 0), (g.fillStyle = w.place ? '#a02c22' : '#3b3629'), g.fillText(w.text, 0, 0), g.restore();
     }
-    g.save(), g.translate(X(cab.x), Y(cab.z)), g.rotate(cab.h);
-    g.beginPath(), g.moveTo(17, 0), g.lineTo(-11, 11), g.lineTo(-6, 0), g.lineTo(-11, -11), g.closePath();
-    (g.fillStyle = '#ffc400'), (g.strokeStyle = '#16150f'), (g.lineWidth = 2.5), g.stroke(), g.fill(), g.restore();
   }
 }

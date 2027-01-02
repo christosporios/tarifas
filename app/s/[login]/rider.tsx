@@ -5,16 +5,16 @@ import type { Pays } from '@/server/riders';
 import { FOLK, one } from '@/src/game/folk.js';
 import { STARS } from '@/src/game/riders.js';
 import { Line, type Ride } from './line';
-import { Trial, microphone } from './mic';
+import { type Deaf, Trial, deaf as reason, microphone } from './mic';
 import type { Small } from './map';
 
 const EVERY = 4000, SOON = 1000, MOST = 20_000; // milliseconds between two questions, while they have to answer, and after many that went wrong
 const NO: Record<string, string> = {
   off: 'Οι κούρσες με followers είναι κλειστές αυτή τη στιγμή.', closed: 'Η λίστα είναι κλειστή. Ανοίγει όσο ο streamer είναι live.', full: 'Η λίστα γέμισε. Δοκιμάστε σε λίγο.',
-  kept: 'Δεν μπορείτε να μπείτε όσο είστε εκτός ασυρμάτου ή εκτός παιχνιδιού.', thrown: 'Ο streamer σάς έχει κατεβάσει, και δεν ξαναμπαίνετε στη λίστα του.', login: 'Η σύνδεση με το Twitch δεν ολοκληρώθηκε. Δοκιμάστε ξανά.', follow: 'Μπαίνουν μόνο όσοι ακολουθούν το κανάλι στο Twitch. Ακολουθήστε το και δοκιμάστε ξανά.',
+  kept: 'Δεν μπορείτε να μπείτε όσο είστε εκτός ασυρμάτου ή εκτός παιχνιδιού.', thrown: 'Ο streamer σάς έχει αποκλείσει από το ταξί του.', login: 'Η σύνδεση με το Twitch δεν ολοκληρώθηκε. Δοκιμάστε ξανά.', follow: 'Μπαίνουν μόνο όσοι ακολουθούν το κανάλι στο Twitch. Ακολουθήστε το και δοκιμάστε ξανά.',
 };
 const END: Record<string, [string, string]> = {
-  paid: ['Φτάσατε!', ''], thrown: ['Σας κατέβασε', 'Ο streamer τερμάτισε την κούρσα. Στη λίστα του δεν ξαναμπαίνετε.'], left: ['Κατεβήκατε', 'Η κούρσα τελείωσε.'], off: ['Τέλος κούρσας', 'Οι κούρσες με followers έκλεισαν.'],
+  paid: ['Φτάσατε!', ''], thrown: ['Σας κατέβασε', 'Ο streamer τερμάτισε την κούρσα. Μπορείτε να ξαναμπείτε στη λίστα.'], left: ['Κατεβήκατε', 'Η κούρσα τελείωσε.'], off: ['Τέλος κούρσας', 'Οι κούρσες με followers έκλεισαν.'],
   rules: ['Τέλος κούρσας', 'Ο αυτόματος έλεγχος σάς έβγαλε για όσα είπατε. Ισχύουν οι κανόνες του ασυρμάτου.'], lost: ['Χάθηκε η σύνδεση', 'Η κούρσα τελείωσε, γιατί ένας από τους δύο αποσυνδέθηκε.'],
 };
 const AS = 'tarifas-folk'; // who they want to be, kept in their browser
@@ -117,20 +117,25 @@ export function Rider({ login, name, no, mine }: { login: string; name: string; 
   </>);
 }
 
-const SOON_HEARD = 8000; // milliseconds after which we say what may be wrong
+const MUTE: Record<Deaf, string> = {
+  denied: 'Ο browser δεν μας δίνει το μικρόφωνο. Πατήστε το εικονίδιο δίπλα στη διεύθυνση της σελίδας, επιτρέψτε το μικρόφωνο και δοκιμάστε ξανά.', none: 'Δεν βρέθηκε μικρόφωνο. Συνδέστε ένα και δοκιμάστε ξανά.',
+  browser: 'Αυτός ο browser δεν δίνει μικρόφωνο. Αντιγράψτε το link και ανοίξτε το στο Chrome ή στο Safari.', busy: 'Το μικρόφωνο το χρησιμοποιεί άλλο πρόγραμμα. Κλείστε το και δοκιμάστε ξανά.',
+  other: 'Δεν έχουμε μικρόφωνο. Δώστε άδεια από τις ρυθμίσεις του browser για αυτή τη σελίδα και δοκιμάστε ξανά.',
+};
+const SOON_HEARD = 6000; // milliseconds after which we say what may be wrong
 /** Nobody gets into the list before we have heard them speak. */
 function Try({ name, ok, leave }: { name: string; ok: (device?: string) => void; leave: () => void }) {
-  const [is, setIs] = useState<'' | 'on' | 'no' | 'late'>(''), [far, setFar] = useState(0), [level, setLevel] = useState(0), [all, setAll] = useState<MediaDeviceInfo[]>([]), [own, setOwn] = useState('');
+  const [is, setIs] = useState<'' | 'ask' | 'on' | 'no' | 'late'>(''), [none, setNone] = useState<Deaf>('other'), [copied, setCopied] = useState(''), [far, setFar] = useState(0), [level, setLevel] = useState(0), [all, setAll] = useState<MediaDeviceInfo[]>([]), [own, setOwn] = useState('');
   const stop = useRef<() => void>(undefined);
   useEffect(() => () => stop.current?.(), []);
   const start = async (id?: string) => {
     stop.current?.();
-    const A = new AudioContext(), trial = new Trial();
+    const A = new AudioContext(), trial = new Trial(), tell = (why: string) => void ask('deaf', { why }).catch(() => null);
     let over = false, close = () => {};
-    const late = setTimeout(() => !over && setIs('late'), SOON_HEARD);
+    let late: ReturnType<typeof setTimeout> | undefined;
     stop.current = () => { if (over) return; over = true, clearTimeout(late), close(), void A.close(); };
     const mine = stop.current;
-    setIs('on'), setFar(0), setLevel(0);
+    setIs('ask'), setFar(0), setLevel(0);
     void A.resume();
     try {
       const mic = await microphone(A, (_, v) => {
@@ -141,23 +146,26 @@ function Try({ name, ok, leave }: { name: string; ok: (device?: string) => void;
       }, id);
       if (over) return mic.close();
       close = mic.close;
+      setIs('on'), (late = setTimeout(() => !over && (setIs('late'), tell('late')), SOON_HEARD)); // not while the browser still asks whether we may
       setOwn(mic.id || '');
       setAll((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.label));
     } catch (e) {
       if (over) return;
       console.warn('[s] microphone:', e);
-      mine(), setIs('no');
+      const why = reason(e);
+      mine(), setIs('no'), setNone(why), tell(why);
     }
   };
   const on = is === 'on' || is === 'late';
+  const copy = () => navigator.clipboard.writeText(location.href).then(() => setCopied('✓ Αντιγράφηκε'), () => setCopied(location.href));
   return <>
-    <h1>{on ? 'Πείτε κάτι, να σας ακούσουμε' : 'Δοκιμή μικροφώνου'}</h1>
-    <p>{on ? '«Ταξί! Είστε ελεύθερος;»' : `Χωρίς μικρόφωνο δεν μπαίνετε στη λίστα: ${name}. Η δοκιμή γίνεται στη συσκευή σας και δεν την ακούει κανείς.`}</p>
+    <h1>{on ? 'Πείτε κάτι, να σας ακούσουμε' : is === 'ask' ? 'Επιτρέψτε το μικρόφωνο' : 'Δοκιμή μικροφώνου'}</h1>
+    <p>{on ? '«Ταξί! Είστε ελεύθερος;»' : is === 'ask' ? 'Ο browser σάς ρωτάει αν επιτρέπετε το μικρόφωνο. Πατήστε «Να επιτρέπεται».' : `Χωρίς μικρόφωνο δεν μπαίνετε στη λίστα: ${name}. Η δοκιμή γίνεται στη συσκευή σας και δεν την ακούει κανείς.`}</p>
     {on && <div className="level" role="progressbar" aria-label="Δοκιμή μικροφώνου" aria-valuenow={Math.round(far * 100)}><i style={{ width: `${far * 100}%` }} /><b style={{ width: `${level * 100}%` }} /></div>}
     {is === 'late' && <p className="no" role="alert">Δεν σας ακούμε ακόμα. Δείτε μήπως είναι σε σίγαση{all.length > 1 ? ' ή διαλέξτε άλλο μικρόφωνο' : ''}, και μιλήστε πιο κοντά.</p>}
-    {is === 'no' && <p className="no" role="alert">Δεν έχουμε μικρόφωνο. Δώστε άδεια από τις ρυθμίσεις του browser για αυτή τη σελίδα και δοκιμάστε ξανά.</p>}
+    {is === 'no' && <p className="no" role="alert">{MUTE[none]}</p>}
     {on && all.length > 1 && <label className="which">Μικρόφωνο<select value={own} onChange={(e) => void start(e.target.value)}>{all.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></label>}
-    <div className="foot">{!on && <button className="dark" onClick={() => void start()}>{is === 'no' ? 'Δοκιμάστε ξανά' : 'Δοκιμάστε το μικρόφωνο'}</button>}<button onClick={leave}>Όχι τώρα</button></div>
+    <div className="foot">{is === 'no' && none === 'browser' && <button className="dark" onClick={() => void copy()}>{copied || 'Αντιγραφή του link'}</button>}{!on && is !== 'ask' && <button className="dark" onClick={() => void start()}>{is === 'no' ? 'Δοκιμάστε ξανά' : 'Δοκιμάστε το μικρόφωνο'}</button>}<button onClick={leave}>Όχι τώρα</button></div>
   </>;
 }
 
@@ -166,11 +174,18 @@ function InCab({ ride, name, city, to, line }: { ride: Ride; name: string; city:
   last.current = ride;
   useEffect(() => {
     let on = true;
-    const draw = () => { const { at, to } = last.current; if (at) void map.current?.show({ x: at[0], z: at[1], h: at[2] }, to && { x: to[0], z: to[1] }); };
+    const draw = () => { const { at, to } = last.current; if (at) map.current?.show({ x: at[0], z: at[1], h: at[2] }, to && { x: to[0], z: to[1] }); };
     void import('./map').then(({ Small }) => { if (on && canvas.current) (map.current = new Small(canvas.current, city)), draw(); });
     const t = setInterval(draw, 1000);
     return () => { on = false; clearInterval(t); };
   }, [city]);
+  // the space bar as well, wherever one has clicked last: it neither scrolls the page nor presses a button
+  useEffect(() => {
+    const space = (e: KeyboardEvent) => e.code === 'Space' && !e.ctrlKey && !e.altKey && !e.metaKey;
+    const down = (e: KeyboardEvent) => { if (!space(e)) return; e.preventDefault(); if (!e.repeat) line.press(); }, up = (e: KeyboardEvent) => { if (space(e)) e.preventDefault(), void line.release(); }, away = () => void line.release();
+    addEventListener('keydown', down), addEventListener('keyup', up), addEventListener('blur', away);
+    return () => { removeEventListener('keydown', down), removeEventListener('keyup', up), removeEventListener('blur', away); };
+  }, [line]);
   const { phase, mic, quiet, mine, theirs, pays } = ride, seated = phase === 'in';
   return <main>
     <div className="map" hidden={!!pays}><canvas ref={canvas} role="img" aria-label="Χάρτης με το ταξί και τον προορισμό" /></div>
@@ -180,9 +195,8 @@ function InCab({ ride, name, city, to, line }: { ride: Ride; name: string; city:
     {pays && <Tip pays={pays} line={line} />}
     <div className="foot">
       {quiet ? <p className="no" role="alert">Χάσατε τη φωνή σας για όσα είπατε. Το αποφάσισε ο αυτόματος έλεγχος του ασυρμάτου.</p>
-        : <button className="talk" data-on={mine || undefined} disabled={!seated} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); line.press(); }} onPointerUp={() => void line.release()} onPointerCancel={() => void line.release()} onContextMenu={(e) => e.preventDefault()}
-            onKeyDown={(e) => { if (e.key === ' ' && !e.repeat) e.preventDefault(), line.press(); }} onKeyUp={(e) => { if (e.key === ' ') void line.release(); }}>
-            {mic === 'no' ? 'Δώστε άδεια για το μικρόφωνο' : mine ? 'Σας ακούνε' : 'Κρατήστε και μιλήστε'}</button>}
+        : <button className="talk" data-on={mine || undefined} disabled={!seated} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); line.press(); }} onPointerUp={() => void line.release()} onPointerCancel={() => void line.release()} onContextMenu={(e) => e.preventDefault()}>
+            {mic === 'no' ? 'Δώστε άδεια για το μικρόφωνο' : mine ? 'Σας ακούνε' : <>Κρατήστε και μιλήστε<small className="space">ή κρατήστε το Space</small></>}</button>}
       {!pays && <button onClick={() => (sure ? line.bye() : (setSure(true), setTimeout(() => setSure(false), 4000)))}>{sure ? 'Σίγουρα; Πατήστε ξανά' : 'Κατεβαίνω'}</button>}
     </div>
   </main>;
@@ -211,6 +225,6 @@ function Ended({ ride, name, stars, over }: { ride: Ride; name: string; stars: (
     <h1>{head}</h1>
     <p>{text || `Πληρώσατε ${euro(fare ?? 0)} του παιχνιδιού.${n ? ' Ευχαριστούμε!' : ` Πόσα αστέρια βάζετε; Θα τα δει όλο το stream.`}`}</p>
     {why === 'paid' && <div className="stars" role="group" aria-label={`Αστέρια για: ${name}`}>{Array.from({ length: STARS }, (_, i) => <button key={i} className={i < n ? 'lit' : ''} disabled={!!n} aria-label={`${i + 1}`} style={{ opacity: 1 }} onClick={() => (setN(i + 1), stars(i + 1))}>★</button>)}</div>}
-    <div className="foot">{why !== 'thrown' && why !== 'rules' && why !== 'off' && <button className="dark" onClick={() => over(true)}>Ξανά στη λίστα</button>}<a className="btn" href="/">Παίξτε κι εσείς</a></div>
+    <div className="foot">{why !== 'rules' && why !== 'off' && <button className="dark" onClick={() => over(true)}>Ξανά στη λίστα</button>}<a className="btn" href="/">Παίξτε κι εσείς</a></div>
   </>;
 }
