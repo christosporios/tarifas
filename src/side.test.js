@@ -1,6 +1,7 @@
 // Where they drive on the left everything is turned round at the edge of the game, and nowhere else: src/side.js. The city is made up, so that Cyprus can come.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { CITY } from '#here';
 import { right, turn, way, write } from './side.js';
 
@@ -14,6 +15,10 @@ test('on the left, what is to the right on the map is to the left for the driver
     assert.deepEqual([turn(), right(1), right(-1)], [-1, false, true]);
     assert.ok(Math.abs(Math.cos(way(0)) + 1) < 1e-9 && Math.abs(Math.sin(way(Math.PI / 2)) - 1) < 1e-9); // south stays south
   });
+});
+test('a thumb on the left indicator is the left one where they drive on the left too, as the key is', () => {
+  const main = readFileSync(new URL('./main.js', import.meta.url), 'utf8');
+  assert.match(main, /flash: \(side\) => .*flash\.press\(side \* turn\(\)\)/), assert.match(main, /flash\.press\(e\.code === 'KeyZ' \? -turn\(\) : turn\(\)/);
 });
 test('writing is turned round about its own middle, wherever it is anchored, and paper is left alone', () => {
   class Pen {

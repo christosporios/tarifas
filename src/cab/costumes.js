@@ -1,4 +1,4 @@
-// What the rare passengers of Athens wear and carry: a tin of feta, a turban, a foil blanket, a raincoat with its hood up, a coat with a cigar. Who wears what is in LOOKS (guests.js).
+// What the rare passengers of Athens wear and carry: a tin of feta, a turban, a foil blanket, a raincoat with its hood up, a coat with a cigar. Who wears what is in LOOKS (guests.js). Those of London have theirs in costumes-london.js.
 // Numbers count from between the eyes: x forward, y up, z right. In the mirror they are seen from the front, down to about a hand's width under the chin.
 import * as THREE from 'three';
 import { SMALL } from '../level.js';
@@ -6,11 +6,11 @@ import { C, GLOW, METAL, MIDDLE, PROP, V, dirIn, glassIn, inHand, ink, lathe, le
 
 const CUFF = 9, TAU = Math.PI * 2;
 const GOLD = METAL(0xe0a83c), STEEL = METAL(0xc9ccd0), WHITE = C(0xf3f1ea), BLACK = C(0x0b0b0d);
-const at0 = new THREE.Matrix4(), move = (m, x, y, z) => m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)), roll = (m, a) => m.clone().multiply(new THREE.Matrix4().makeRotationZ(a));
+export const at0 = new THREE.Matrix4(), move = (m, x, y, z) => m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)), roll = (m, a) => m.clone().multiply(new THREE.Matrix4().makeRotationZ(a));
 /** A wrinkle in something, the same for the same place. */
 const crease = ({ x, y, z }) => { const s = Math.sin(Math.round(x * 2e3) * 12.9898 + Math.round(y * 2e3) * 78.233 + Math.round(z * 2e3) * 37.719) * 43758.5453; return s - Math.floor(s); };
 /** A tin or a box: rows of [height, half its width, half its depth, colour, dull], with round corners. */
-function box(out, m, rows, round = 6, n = 36, o = {}) {
+export function box(out, m, rows, round = 6, n = 36, o = {}) {
   const e = 2 / round, k = (c) => Math.sign(c) * Math.abs(c) ** e;
   out.grid(out.smooth(rows.map(([h, a, b, c, dull = 0.4]) => Array.from({ length: n + 1 }, (_, i) => { const w = (i / n) * TAU + 0.01; return { p: V(k(Math.cos(w)) * a, h, k(Math.sin(w)) * b).applyMatrix4(m).toArray(), part: [PROP + dull * 0.9, ...paint(c)] }; }))), false, o.along ?? 0, o.lift ?? 1);
 }
@@ -95,15 +95,15 @@ export const THINGS = {
 
 // ---------------------------------------------------------------- on the head
 /** A place on the head, so far round from the front, as high as el says, and h above the skin. */
-const onHead = (reach, a, el, h) => { const d = V(Math.cos(el) * Math.cos(a), Math.sin(el), Math.cos(el) * Math.sin(a)); return d.multiplyScalar(reach(d) + h).add(MIDDLE); };
+export const onHead = (reach, a, el, h) => { const d = V(Math.cos(el) * Math.cos(a), Math.sin(el), Math.cos(el) * Math.sin(a)); return d.multiplyScalar(reach(d) + h).add(MIDDLE); };
 /** How high up the head is so high. */
-function upTo(reach, a, y, h = 0) { let lo = -1.3, hi = 1.5; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (onHead(reach, a, m, h).y < y) lo = m; else hi = m; } return (lo + hi) / 2; }
+export function upTo(reach, a, y, h = 0) { let lo = -1.3, hi = 1.5; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (onHead(reach, a, m, h).y < y) lo = m; else hi = m; } return (lo + hi) / 2; }
 /** A net over the head: from row 0, at the height that edge gives for each direction, up to the top. cell: (t, a) gives how high it stands above the skin, and what it is made of. */
-function cover(out, reach, edge, rows, cols, cell, o = {}) {
+export function cover(out, reach, edge, rows, cols, cell, o = {}) {
   const el0 = Array.from({ length: cols + 1 }, (_, c) => upTo(reach, (c / cols) * TAU, edge((c / cols) * TAU)));
   out.grid(out.smooth(Array.from({ length: rows + 1 }, (_, r) => el0.map((e, c) => { const a = (c / cols) * TAU, t = r / rows, [h, part, by] = cell(t, a); return { p: onHead(reach, a, lerp(e, 1.5707, t), h).add(by || V()).toArray(), part }; }))), false, o.along ?? 1);
 }
-const front = (a) => Math.cos(a) * 0.5 + 0.5; // 1 before the face, 0 at the back of the head
+export const front = (a) => Math.cos(a) * 0.5 + 0.5; // 1 before the face, 0 at the back of the head
 /** The cap one takes off before a minister. */
 function cap(out, reach, colour) {
   const wool = (k, w) => [CUFF, k, 2, w];
@@ -172,7 +172,7 @@ function cigar(out, skin) {
 
 // ---------------------------------------------------------------- on the body
 /** The front of the clothes: the place at (u, v), u to the right for whoever looks at it, so far off them, and outwards there. */
-const chestOf = (chest, off) => (u, v) => { const f = (z, y) => chest(z, y, 0.016).x, z = -u, x = f(z, v), n = V(1, -(f(z, v + 0.012) - f(z, v - 0.012)) / 0.024, -(f(z + 0.012, v) - f(z - 0.012, v)) / 0.024).normalize(); return [V(x, v, z).addScaledVector(n, off), n]; };
+export const chestOf = (chest, off) => (u, v) => { const f = (z, y) => chest(z, y, 0.016).x, z = -u, x = f(z, v), n = V(1, -(f(z, v + 0.012) - f(z, v - 0.012)) / 0.024, -(f(z + 0.012, v) - f(z - 0.012, v)) / 0.024).normalize(); return [V(x, v, z).addScaledVector(n, off), n]; };
 /** It was in fashion at the wedding. */
 function tie(out, chest) {
   const red = C(0x6d1622), gold = C(0xb98f3a), L = 34, wide = (t) => (t < 0.10 ? lerp(0.016, 0.0125, t / 0.10) : lerp(0.0115, 0.040, sm(0.10, 0.95, t)) * (t > 0.95 ? 1 - ((t - 0.95) / 0.05) * 0.98 : 1));
@@ -266,7 +266,7 @@ function print(out, chest) {
   for (const s of [1, -1]) ink(out, through(MARK.map(([u, v]) => V(u * s * wide, y + v * s * wide, 0))).getPoints(60).map((p) => [p.x, p.y]), 0.0272 * wide, on, BLACK, 0.85);
 }
 /** The same place on the chest without the small hollows of the net under it. */
-const even = (chest, off) => { const W = [-2, -1, 0, 1, 2], f = (z, y) => W.reduce((sum, a) => sum + W.reduce((x, b) => x + chest(z + a * 0.011, y + b * 0.011, 0.016).x, 0), 0) / 25; return chestOf((z, y) => ({ x: f(z, y) }), off); };
+export const even = (chest, off) => { const W = [-2, -1, 0, 1, 2], f = (z, y) => W.reduce((sum, a) => sum + W.reduce((x, b) => x + chest(z + a * 0.011, y + b * 0.011, 0.016).x, 0), 0) / 25; return chestOf((z, y) => ({ x: f(z, y) }), off); };
 /** How far to each side a half zip stands open, at this height: as in the shader in passenger.js. */
 export const gape = (y) => 0.0535 * Math.min(1, Math.max(0, (y + 0.252) * 10)) ** 2.6;
 /** What one pulls the zips by, and the edges of the one that is open. The rest of them is painted (passenger.js), and the cloth is bound in something dark wherever it ends. */
@@ -291,9 +291,9 @@ function zipper(out, chest, P, N, cloth, thick, { under, zip: { pocket: [z, y] }
   }
 }
 /** Something that stands round the neck. at: what is round it, rows: [up, out], shade by row. */
-function round(out, collar, above, rows, part) {
+export function round(out, collar, above, rows, part) {
   const n = collar[0].length, ring = Array.from({ length: n + 1 }, (_, c) => { const q = collar.map((row) => row[c % n]).find((q) => above(q.p) < 0) || collar.at(-1)[c % n]; return [V(...q.p), V(...q.n).setY(0).normalize()]; });
-  out.grid(out.smooth(rows.map(([up, far], r) => ring.map(([p, o], c) => ({ p: p.clone().addScaledVector(o, far).add(V(0, up, 0)).toArray(), part: part(r, c / n) })))), false, 0.15);
+  out.grid(out.smooth(rows.map(([up, far], r) => ring.map(([p, o], c) => ({ p: p.clone().addScaledVector(o, typeof far === 'function' ? far(c / n) : far).add(V(0, up, 0)).toArray(), part: part(r, c / n) })))), false, 0.15);
 }
 /** From the first cup they nearly won. */
 function chain(out, chest) {
@@ -313,7 +313,7 @@ function belt(out, chest) {
 }
 
 /** Puts on what this one wears besides. front: the points of the face. cloth: the triangles of the clothes, thick: how thick those are. left: how far up the left sleeve. reach: how far it is to the skin of the head. above: how far above the neckline. */
-export function* costume(out, who, { P, N, front: face, cloth, thick, fit, left, r, reach, collar, above, arm }) {
+export function* costume(out, who, { P, N, front: face, cloth, thick, fit, left, r, reach, collar, above, arm, dress, sleeve }) {
   const has = who.wears;
   if (!has) return;
   const near = skinAt(P, [...new Set(cloth.flat())].filter((i) => P[i * 3] > -0.12)), chest = (z, y, w) => { const q = near(z, y, w); return { x: q.near < 0 ? -0.05 : q.x + thick * fit(q.x, y) }; }, skin = skinAt(P, face);
@@ -324,5 +324,7 @@ export function* costume(out, who, { P, N, front: face, cloth, thick, fit, left,
     neck: () => round(out, collar, above, [[-0.030, 0.014], [-0.012, 0.021], [0.008, 0.025], [0.030, 0.027], [0.038, 0.026], [0.040, 0.023], [0.036, 0.020], [0.010, 0.016]], (r) => [CUFF, r > 5 ? 0.4 : 1, 0, 0]),
     roll: () => round(out, collar, above, [[-0.030, 0.004], [-0.004, 0.006], [0.004, 0.011], [0.020, 0.012], [0.034, 0.010], [0.037, 0.006], [0.030, 0.003]], (r) => [CUFF, 0.7 + 0.3 * (r % 2), 1, 0]),
   };
-  for (const k of has) { yield; DO[k](); }
+  const arms = new Set([-1, 1].flatMap((side) => [...sleeve(P, cloth, side)].filter(([, g]) => g < 0.44).map(([i]) => i))), body = skinAt(P, [...new Set(cloth.flat())].filter((i) => P[i * 3] > -0.12 && !arms.has(i))); // without the arms, which lie in front of it
+  const more = dress(out, who, { chest: (z, y, w) => { const q = body(z, y, w); return { x: q.near < 0 ? -0.05 : q.x + thick * fit(q.x, y) }; }, skin, reach, collar, above, arm, r });
+  for (const k of has) { yield; (DO[k] || more[k])(); }
 }

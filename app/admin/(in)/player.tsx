@@ -226,8 +226,9 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
         </>}
         {p.moves.map((m) => <Fragment key={m.at}><dt>{m.from ? 'Ήρθε από' : m.gone ? 'Σβήστηκε' : 'Πήγε σε'}</dt><dd>{m.gone ? 'για όσα έφερε ο ' : 'άλλη συσκευή, '}<Who id={(m.from || m.to)!}>{(m.from || m.to)!.slice(0, 8)}</Who>, {when(m.at)}</dd></Fragment>)}
         {p.progress && <><dt>Πρόοδος</dt><dd><span className="coins">{cents(p.progress.money)}</span>, {many(p.progress.done, 'κούρσα', 'κούρσες')} {!p.here && !p.banned && <Move key={p.id} id={p.id} done={again} />}</dd></>}
+        {p.handed.map((h) => <Fragment key={h.from + h.to}><dt>{h.to === p.id ? 'Πάσο από' : 'Πάσο σε'}</dt><dd><Who id={h.to === p.id ? h.from : h.to}>{(h.to === p.id ? h.from : h.to).slice(0, 8)}</Who>, {when(h.at)}, χωρίς την πρόοδο</dd></Fragment>)}
         {p.claims.map((c) => <Fragment key={c.at}><dt>{c.ok ? 'Κωδικός προόδου' : 'Δεν ταίριαξε'}</dt><dd>{when(c.at)}, {c.old === p.id ? 'για τον' : 'για όσα είχε ο'} <Who id={c.old === p.id ? c.mine : c.old}>{(c.old === p.id ? c.mine : c.old).slice(0, 8)}</Who>, {c.ok && (c.used ? 'χρησιμοποιήθηκε, ' : 'δεν έχει χρησιμοποιηθεί, ')}από {c.by}</dd></Fragment>)}
-        {p.before && <><dt>Πριν το νέο παιχνίδι</dt><dd><span className="coins">{cents(p.before.money)}</span>, {many(p.before.done, 'κούρσα', 'κούρσες')}, ως {when(p.before.at)} <Before id={p.id} done={again} /></dd></>}
+        {p.before && <><dt>Πριν από νέο παιχνίδι ή μεταφορά</dt><dd><span className="coins">{cents(p.before.money)}</span>, {many(p.before.done, 'κούρσα', 'κούρσες')}, ως {when(p.before.at)} <Before id={p.id} done={again} /></dd></>}
         {p.deed && <><dt>Δικό του ταξί</dt><dd>{p.deed.plate}{p.deed.text && `, «${p.deed.text}»`} <Door id={p.id} deed={p.deed} done={again} /></dd></>}
         <dt>Κωδικός παίκτη</dt><dd>{p.id.slice(0, 8)}</dd>
         {p.known.addresses.length > 0 && <><dt>Διεύθυνση IP</dt><dd>{p.known.addresses.map((a) => a.ip).join(', ')}</dd></>}

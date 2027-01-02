@@ -12,6 +12,7 @@ import { paintOf } from './vehicles.js';
 import { LIGHT, PLATES } from '../level.js';
 
 const LOW = 2.3, OUTWARD = 0.3; // radians: from an arm that is up to one that hangs beside a cyclist, and how far it leans away from the head
+const ACROSS = Math.PI / 2, REACH = 0.35, TOLD = 60; // an arm straight out to the side, seconds until it is there, and from how many metres one sees it
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _s = new THREE.Matrix4(), _f = new THREE.Vector3(), _u = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3();
 const SALOON = new THREE.Color(0x060607), WHITE = new THREE.Color(0xf0f0ec), PLAIN = [VAN, LORRY, REFUSE]; // those that are white as a rule
 const paint = ({ look, kind }) => (look === BLACK ? SALOON : look === POLICE || (PLAIN.includes(kind) && look % 9) ? WHITE : paintOf(look));
@@ -194,7 +195,14 @@ export class Traffic extends Flow {
     return (c.poles = (c.poles ?? c.swing) + (c.swing - (c.poles ?? c.swing)) * 0.06);
   }
 
-  /** A cyclist who waves, with the arm on the side where the driver is: see street/greets.js. */
+  /** A bicycle has no indicators: whoever is about to turn on one stretches out the arm on that side. Is it out, or on its way? */
+  tells(c, dt, d) {
+    const side = d < TOLD && c.blink !== BOTH ? c.blink : 0;
+    if (side && !(c.told > 0)) c.reach = side;
+    c.told = Math.min(1, Math.max(0, (c.told || 0) + (side && side === c.reach ? dt : -dt) / REACH));
+    return c.told > 0;
+  }
+  /** A cyclist who waves, with the arm on the side where the driver is (street/greets.js), or who shows where they will turn. */
   waves(full, c, m, eye) {
     if (!full.waving) { // a shape in every picture, from when the first of them has seen the palm: all at once would be felt on a phone
       const { done, value } = full.waves.next();
@@ -202,12 +210,13 @@ export class Traffic extends Flow {
       full.waving = value;
       for (const w of value) for (const p of [w.arm, ...w.on]) (p.n = 0), this.lists.push(p);
     }
-    if (!(c.wave > 0.02)) return false;
-    c.hand ??= (eye.z - c.z) * Math.cos(c.h) - (eye.x - c.x) * Math.sin(c.h) < 0 ? 0 : 1; // the same one until it is down again
-    const w = full.waving[c.hand], body = w.on[c.look % 2];
+    const greets = c.wave > 0.02;
+    if (!greets && !(c.told > 0)) return false;
+    if (greets) c.hand ??= (eye.z - c.z) * Math.cos(c.h) - (eye.x - c.x) * Math.sin(c.h) < 0 ? 0 : 1; // the same one until it is down again
+    const w = full.waving[greets ? c.hand : c.reach < 0 ? 0 : 1], body = w.on[c.look % 2];
     if (body.n === body.most || w.arm.n === w.arm.most) return false;
     m.multiply(_t.makeRotationX(c.roll || 0));
-    _s.makeTranslation(...w.at).multiply(_t.makeRotationX(w.side * (OUTWARD + (1 - c.wave) * LOW))).premultiply(m);
+    _s.makeTranslation(...w.at).multiply(_t.makeRotationX(w.side * (greets ? OUTWARD + (1 - c.wave) * LOW : ACROSS + (1 - c.told) * (OUTWARD + LOW - ACROSS)))).premultiply(m);
     for (const [p, at] of [[body, m], [w.arm, _s]]) c.paint.toArray(p.paint.array, p.n * 3), p.mesh.setMatrixAt(p.n, at), p.mesh.before(p.n++, p === body ? c : (c.armed ??= {}));
     return true;
   }
@@ -251,7 +260,7 @@ export class Traffic extends Flow {
       while (l < full.to.length && d > full.to[l]) l++;
       const far = full.far && l === full.list.length ? full.far : null, p = far ? (c.look % 2 ? far.box : far.list)[1] : (full.box && c.look % 2 ? full.box : full.list)[l], i = p.n;
       if (i === p.most) continue;
-      if (c.wave !== undefined && full.waves && this.waves(full, c, _m, eye)) continue;
+      if (full.waves && (this.tells(c, dt, d) || c.wave !== undefined) && this.waves(full, c, _m, eye)) continue;
       p.n++;
       (far ? (c.tint ??= this.vehicles.tintOf(c)) : c.paint).toArray(p.paint.array, i * 3);
       if (moto) {

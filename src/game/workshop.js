@@ -79,7 +79,7 @@ export class Workshop {
   board(R) {
     const { f } = this, { clock } = f.g, is = () => ({ money: f.money, done: f.done, now: clock.now, tourist: R.tourist, luck: Math.random() }), gps = dealer.sells(is()), part = !gps && could(is());
     if (gps || part) R.repair = gps || { part };
-    else if (wonders(is())) R.repair = { part: 'hint' };
+    else if (f.pedlars !== false && wonders(is())) R.repair = { part: 'hint' };
   }
   /** Whether this passenger still has that to say: small talk comes after it. However long it takes: whoever talks with them leaves them few quiet moments. d: metres to the destination. */
   waits(R, d) {

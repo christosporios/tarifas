@@ -425,6 +425,7 @@ const gleam = new Gleam(scene, city), glints = new Glints(scene, city);
 const car = new Car(city, nav);
 car.len = 4.6;
 const sound = new Sound();
+sound.small = TOUCH;
 sound.report = (what, more) => (what === 'fault' ? record.fault(more.where, more.why) : record.note(what, more));
 const map = new PaperMap(root, nav, pieces, car);
 
@@ -756,7 +757,7 @@ hud.options.switches = () => {
   ];
 };
 const toggleWindow = () => (record.use('window'), smoke.toggleWindow(), true);
-const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), dots: () => tips.used('dots'), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side) : hazard()), tap: (e) => presses(e, FINGER) });
+const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), dots: () => tips.used('dots'), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side * turn()) : hazard()), tap: (e) => presses(e, FINGER) });
 const first = (game.first = new First(game));
 if (params.has('akouo')) first.line = () => ''; // it speaks of pedals and a wheel
 const tips = (game.tips = new Tips(game, touch));
@@ -1060,8 +1061,8 @@ const worlds = () => [[view.current, scene, camera], [view.cab, cabin.scene, cab
 let bringRest; // brings what the first picture did without
 const mirror = {
   before: (front, rear) => city.eyes.look(front, rear),
-  beforeRear: () => (cabin.hideRear.forEach((o) => (o.visible = false)), city.eyes.mirror(true)),
-  afterRear: () => (cabin.hideRear.forEach((o) => (o.visible = true)), city.eyes.mirror(false)),
+  beforeRear: () => (cabin.hideRear.forEach((o) => (o.visible = false)), people.passenger.mirrored(true), city.eyes.mirror(true)),
+  afterRear: () => (cabin.hideRear.forEach((o) => (o.visible = true)), people.passenger.mirrored(false), city.eyes.mirror(false)),
 };
 
 /** Nothing has got on for a while, with the page in sight. It would say 43% for ever: we write down where it stands, and tell them what they can do. */
@@ -1326,7 +1327,7 @@ function tick(dt, now, real = dt) {
   if (fares.ride) {
     people.setRider(fares.ride.p, -car.lateral, winter);
     sound.beside(inFront(fares.ride.p));
-    people.rides(dt, { voice: game.followers?.mouth || sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
+    people.rides(dt, { voice: game.followers?.mouth || sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, still: fares.ride.frozen, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
   }
   weather.update(dt, car, sky);
   sky.set(clock.hour, weather.cover);

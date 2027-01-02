@@ -8,10 +8,12 @@ globalThis.location = new URL('http://localhost/?q=light');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = String(v); }, removeItem(k) { delete this.kept[k]; } };
 const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { OFTEN, PAID, Rare } = await import('./rare.js');
-const { ALL, AWAY, GUESTS, NAMES, lines, opening, where } = await import('./guests.js'), { words } = await import('./remarks.js'), { plain } = await import('./out.js'), { CITIES } = await import('../cities/all.js'), { Last, revive } = await import('./last.js');
+const { ALL, AWAY, GUESTS, NAMES, heard, lines, opening, where } = await import('./guests.js'), { words } = await import('./remarks.js'), { plain } = await import('./out.js'), { CITIES } = await import('../cities/all.js'), { Last, revive } = await import('./last.js');
 
 const { bought } = await import('./bought.js');
 const { AIR, RULES } = await import('./wire.js');
+const { CITY } = await import('#here'), { default: LONDON } = await import('../cities/london/city.js');
+const HOME = NAMES.filter((id) => GUESTS[id].goes.athens?.length); // those of Athens, where the cabs of this file drive
 const KERB = { x: 0, z: 300 }; // far enough from the doors that only one of them asks for
 /** A cab in Athens with so many rides behind it. All that stands in the way of a ride is left out. */
 function cab({ done = 5, met = [], plain = true } = {}) {
@@ -34,7 +36,7 @@ function cab({ done = 5, met = [], plain = true } = {}) {
   f.workshop = { board: () => said.push('workshop'), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = { board() {}, update() {} }, f.treat = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} }, f.pos = { board() {}, update() {}, pays() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v), (car.hits = []); };
   /** This one is in the back, and says where to. */
-  const with_ = (id, more) => { const p = { ...more, guest: id, voice: id, woman: false, tourist: false, look: {} }; f.board((f.p = p)); return r; };
+  const with_ = (id, more) => { const p = { ...more, guest: id, voice: id, woman: false, tourist: !!more?.tourist, look: {} }; f.board((f.p = p)); return r; };
   const r = { f, car, said, notes, ends, seen, signs, go, with: with_, note: (what) => notes.filter(([n]) => n === what).map(([, m]) => m) };
   return r;
 }
@@ -42,12 +44,12 @@ function cab({ done = 5, met = [], plain = true } = {}) {
 test('one in ten who wait is one of them, but never on the first ride, and each once to a player', () => {
   const { f } = cab(), count = (n = 6000) => { const c = {}; for (let i = 0; i < n; i++) { const g = f.rare.next(KERB)?.guest ?? 'none'; c[g] = (c[g] || 0) + 1; } return c; }, c = count();
   assert.ok(Math.abs(c.none / 6000 - 0.9) < 0.03, JSON.stringify(c));
-  for (const id of NAMES) assert.ok(Math.abs(c[id] / 6000 - 0.1 / NAMES.length) < 0.009, JSON.stringify(c));
+  for (const id of HOME) assert.ok(Math.abs(c[id] / 6000 - 0.1 / HOME.length) < 0.009, JSON.stringify(c));
   f.hail = [{ guest: 'frapes' }];
   assert.equal(count().frapes, undefined, 'he stands there already');
-  f.hail = [], (f.rare.met = NAMES.filter((id) => id !== 'influencer'));
+  f.hail = [], (f.rare.met = HOME.filter((id) => id !== 'influencer'));
   assert.deepEqual(Object.keys(count()).sort(), ['influencer', 'none']);
-  f.rare.met = [...NAMES];
+  f.rare.met = [...HOME];
   assert.deepEqual(Object.keys(count(200)), ['none']);
   assert.deepEqual(Object.keys((() => { const { f } = cab({ done: 0 }), c = {}; for (let i = 0; i < 200; i++) c[f.rare.next(KERB)?.guest ?? 'none'] = 1; return c; })()), ['none']);
 });
@@ -57,8 +59,8 @@ test('with the coin of a vasilopita they come twice as often, each still once, a
   f.g.clock.now = jan;
   assert.deepEqual([comes(OFTEN * 1.01), comes(OFTEN * 1.99)], [undefined, undefined]);
   bought.luck(3);
-  assert.deepEqual([comes(OFTEN * 1.99), comes(OFTEN * 2.01)], [NAMES.at(-1), undefined]);
-  assert.deepEqual([...new Set(Array.from({ length: 400 }, (_, i) => comes((i / 400) * OFTEN * 2)))], NAMES);
+  assert.deepEqual([comes(OFTEN * 1.99), comes(OFTEN * 2.01)], [HOME.at(-1), undefined]);
+  assert.deepEqual([...new Set(Array.from({ length: 400 }, (_, i) => comes((i / 400) * OFTEN * 2)))], HOME);
   const paid = Object.keys(GUESTS).find((id) => GUESTS[id].sponsor);
   f.g.record.sponsors = [{ guest: paid, pack: 1 }], f.rare.places = () => [1];
   assert.deepEqual([comes(1, PAID * 0.99), comes(1, PAID * 1.01)], [paid, undefined]);
@@ -69,19 +71,19 @@ test('with the coin of a vasilopita they come twice as often, each still once, a
 });
 test('each of them can be told to stay away, and the others come all the same', () => {
   const { f } = cab(), come = () => [...new Set(Array.from({ length: 400 }, () => f.rare.next(KERB, Math.random() * OFTEN)?.guest))].sort();
-  for (const id of NAMES) {
+  for (const id of HOME) {
     AWAY.push(id);
-    assert.deepEqual(come(), NAMES.filter((n) => n !== id).sort());
+    assert.deepEqual(come(), HOME.filter((n) => n !== id).sort());
     AWAY.pop();
   }
-  AWAY.push(...NAMES);
+  AWAY.push(...HOME);
   assert.deepEqual(come(), [undefined]);
   AWAY.length = 0;
 });
 test('they only come where one of their places is within reach, and where their voice is there', () => {
   const { f } = cab();
   assert.equal(f.rare.next({ x: -9000, z: 0 }, 0.01), undefined);
-  assert.equal(f.rare.next(KERB, 0.001).guest, 'frapes');
+  assert.equal(f.rare.next(KERB, 0.0001).guest, HOME[0]);
   f.g.sound.recorded = () => false;
   assert.equal(f.rare.next(KERB, 0.001), undefined);
 });
@@ -183,7 +185,7 @@ test('put out on the way they have a last word of their own, and leave one star 
   for (const id of NAMES) {
     const r = cab().with(id);
     r.go(5), r.f.out(), r.go(2), r.go(2, 0);
-    assert.deepEqual([r.ends[0][0], r.said.at(-1), r.f.ride, r.f.stars], ['left', GUESTS[id].mum, null, [1]]);
+    assert.ok([GUESTS[id].mum, GUESTS[id].again].includes(r.said.at(-1)), r.said.at(-1)), assert.deepEqual([r.ends[0][0], r.said.at(-1), r.f.ride, r.f.stars], ['left', r.said.at(-1), null, [1]]);
   }
 });
 test('the arrow has a word with it, once, and he who gives directions whispers them', () => {
@@ -253,7 +255,7 @@ test('every place that they go to is on the map of that city, and in each city t
     const of = ['map', ...(south ? ['south'] : [])].map((m) => `public/${files}${m}/places.json`).filter(existsSync);
     const known = new Set([...of.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).famous || []), ...roads.doors, ...roads.places, ...roads.southern].filter((p) => !roads.sights.includes(p[1])).map((p) => p[0]));
     for (const id of ALL) assert.deepEqual((GUESTS[id].goes[city] ?? []).filter((to) => !known.has(to) && !GUESTS[id].doors?.[city]?.some((d) => d[0] === to)), [], `${city}, ${id}`);
-    if (city !== 'london') assert.ok(NAMES.filter((id) => GUESTS[id].goes[mapOf(city)]?.length).length >= 3, city); // London is closed, and they go there once what they say on the way there has been recorded
+    assert.ok(NAMES.filter((id) => GUESTS[id].goes[mapOf(city)]?.length).length >= 3, city);
   }
 });
 test('a door that only one of them asks for is in the street that it says, and nobody else knows of it', async () => {
@@ -362,7 +364,7 @@ test('the passenger of an advertiser comes only while our server says so, and on
   const s = lent(t), r = cab({ met: NAMES.filter((n) => n !== 'lent') }), { f } = r, share = (n = 4800) => Array.from({ length: n }, (_, i) => f.rare.next(KERB, 1, i / n)?.guest).filter((g) => g === 'lent').length / n; // every luck once
   assert.equal(share(), 0, 'by themselves they never do');
   f.g.record.sponsors = [s];
-  assert.equal(share(), PAID), assert.equal(1 / PAID, NAMES.filter((n) => n !== 'lent').length / OFTEN, 'as rare as each of the others');
+  assert.equal(share(), PAID), assert.equal(1 / PAID, HOME.length / OFTEN, 'as rare as each of the others');
   f.done = 0, assert.equal(share(200), 0, 'not on the first ride'), (f.done = 5);
   f.g.record.sponsors = [{ ...s, until: Date.now() - 1 }], assert.equal(share(200), 0, 'over');
   f.g.record.sponsors = [{ ...s, guest: 'nobody' }], assert.equal(share(200), 0, 'one whom this page does not know');
@@ -456,4 +458,42 @@ test('he understands a yes and a no about the stock exchange', () => {
   const { yes } = GUESTS.kyrios.road.find((l) => l.ask);
   for (const t of ['Το ήξερα.', 'Ναι', 'Βέβαια το ήξερα']) assert.ok(yes.test(plain(t)), t);
   for (const t of ['Δεν το ήξερα.', 'Όχι', 'Πρώτη φορά το ακούω', 'όχι, δεν ήξερα']) assert.ok(!yes.test(plain(t)), t);
+});
+
+// London's own: src/game/guests-london.js
+const LONDONERS = NAMES.filter((id) => GUESTS[id].goes.london?.length), ENGLISH = LONDONERS.filter((id) => GUESTS[id].english);
+test('in London one in seven who wait is one of them, and those of advertisers come as rarely as everywhere', (t) => {
+  const was = CITY.guests, share = (f, paying) => Array.from({ length: 2100 }, (_, i) => f.rare.next(KERB, paying ? 1 : i / 2100, paying ? i / 2100 : 1)?.guest).filter(Boolean).length / 2100;
+  t.after(() => (CITY.guests = was));
+  assert.equal(LONDONERS.length, 10), assert.ok(Math.abs(LONDON.guests - 1 / 7) < 1e-9 && LONDON.guests > OFTEN);
+  const { f } = cab();
+  CITY.guests = LONDON.guests;
+  assert.ok(Math.abs(share(f) - 1 / 7) < 0.002);
+  f.g.record.sponsors = [{ guest: Object.keys(GUESTS).find((id) => GUESTS[id].sponsor), pack: 1 }], f.rare.places = () => [1];
+  assert.ok(Math.abs(share(f, true) - PAID) < 0.001);
+});
+test('whoever speaks English has both for every line, each English one for one Greek one only', () => {
+  const greek = /[α-ωά-ώ]/i;
+  assert.equal(ENGLISH.length, 8);
+  for (const id of ENGLISH) for (const el of lines(id, 'london')) assert.ok(greek.test(el) && heard(id, el) && (!greek.test(heard(id, el)) || id === 'winnie') && heard(id, el).length < 100, `${id}: ${el}`);
+  for (const id of ENGLISH) for (const q of GUESTS[id].road.filter((l) => l.ask)) for (const [mine] of q.answers) assert.ok(heard(id, mine).length < 26, heard(id, mine));
+  const all = ENGLISH.flatMap((id) => lines(id, 'london').map((l) => `${id} ${heard(id, l)}`)), one = ENGLISH.flatMap((id) => [...new Set(lines(id, 'london'))].map((l) => `${id} ${heard(id, l)}`));
+  assert.ok(new Set(one).size === one.length && all.length >= one.length);
+});
+test('the statue stops in the middle of a sentence at a red light, says nothing while it is red, and ends it on green', () => {
+  const r = cab().with('sterling'), halts = GUESTS.sterling.halts;
+  let red = false;
+  r.f.red = () => red, (r.f.ride.dest.x = r.f.ride.dest.px = 1e5), (r.f.ride.left = 3000);
+  r.go(30), (red = true), r.go(3, 5);
+  assert.equal(r.said.at(-1), halts[0][0]);
+  const n = r.said.length;
+  r.go(25, 0);
+  assert.ok(r.said.length === n && r.f.ride.frozen, r.said.slice(n).join(' | '));
+  (red = false), r.go(3, 8);
+  assert.deepEqual([r.said[n], r.f.ride.frozen], [halts[0][1], false]);
+});
+test('all that the ten of London say has been recorded', () => {
+  for (const id of LONDONERS) assert.ok(lines(id, 'london').length >= 20, id);
+  const made = JSON.parse(readFileSync('src/game/guests-said.json', 'utf8'));
+  assert.ok(Object.keys(made).every((k) => existsSync(`public/spoken/${k}.mp3`)));
 });

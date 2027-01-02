@@ -9,14 +9,16 @@ import { today } from './guard';
 import { said } from './play';
 import { type Settings, current, settle, settled } from './settings';
 import type { Services } from './talk/services';
+import { OPENS } from './talk/ask';
 import { type Cast, type Read, type Told, sound } from './talk/teller';
-import { type Arm, apart, drawn, enrol, says, till } from './trials';
+import { type Arm, apart, drawn, enrol, lot, says, till } from './trials';
 
 export const FIRST = 2, EVERY = 5; // rides with a talk, before the first reading and between two
 export const WORTH = 2; // answers from which on a ride counts as one with a talk
 export const EACH = 6; // readings in a day for one player at the most
 const STALE = 6; // rides after which something that nobody has brought up is dropped
 const WAY = 2; // how the storyteller works. What it left when it worked in another way nobody tells any more: until 31 Dec 2026 it hinted at things that only it understood
+const AFTER = [2, 3, 4, 6, 8]; // the answer of the driver from which on it may come up, another on each ride: most came up at the first or second
 const BUSY = 2; // minutes: a reading that has not come back by then never will
 
 const DAY = (t: string) => sql.raw(`(${t} at time zone 'Europe/Athens')::date`);
@@ -80,7 +82,7 @@ export async function read(player: string, city: Id, S: Services) {
     if (!list.length) return;
     const all: Read[] = await Promise.all(list.map(async (r) => ({ who: r.who, to: r.to, talk: await said(player, r.id), told: is.beats.find((b) => b.v === WAY && b.ride === r.id)?.what })));
     const [l] = await rows<{ at: string }>(sql`select started_at as at from rides where id = ${list.at(-1)!.id}`), who = cast(city);
-    told = sound(await S.tell(CITIES[city].talk.prompt.name, who, is.beats.some((b) => b.v !== WAY) ? '' : is.notebook, all), who);
+    told = sound(await S.tell(CITIES[city].talk.prompt.name, who, is.beats.some((b) => b.v !== WAY) ? '' : is.notebook, all, Math.floor(lot('story:ways', player) * 40) + 2 * Math.floor(is.rides / EVERY)), who); // two ways further at each reading
     to = new Date(l.at);
   } catch (e) {
     console.warn('[story]', (e as Error).message.slice(0, 120));
@@ -90,7 +92,7 @@ export async function read(player: string, city: Id, S: Services) {
   }
 }
 /** What this passenger has to tell on this ride, and whether they may still come to it. Null: nothing. */
-export async function carries(player: string, ride: string, who: string, city: string): Promise<{ what: string; now: boolean } | null> {
+export async function carries(player: string, ride: string, who: string, city: string): Promise<{ what: string; now: boolean; from?: number; opens?: string } | null> {
   const s = await current();
   if (s.story === 'off' && !s.storyFor.includes(player)) return null;
   const is = await row(player);
@@ -98,7 +100,7 @@ export async function carries(player: string, ride: string, who: string, city: s
   const had = is.beats.find((b) => b.ride === ride);
   if (had) return { what: had.what, now: false }; // one answer and no second: nearly all of them had told it in the first, and Claude thought for seconds about whether it had (31 Dec 2026)
   const b = due(is.beats, is.rides, city);
-  return b?.who === who && (await has(player, s, true)) ? { what: b.what, now: true } : null;
+  return b?.who === who && (await has(player, s, true)) ? { what: b.what, now: true, from: AFTER[Math.floor(lot('story:from', ride) * AFTER.length)], opens: OPENS[Math.floor(lot('story:opens', ride) * OPENS.length)] } : null;
 }
 /** They have had a chance to bring it up. True: the first one on this ride. */
 export async function brought(player: string, ride: string, what: string) {

@@ -2,6 +2,7 @@
 // All of them are made up (tools/salons.mjs). The sign, the place at the kerb and the rest of what they share with the garages is `frontage` in mechanic.js.
 import { NAMES } from '../game/salons.js';
 import { SALON } from '../game/stations.js';
+import { NAMES as SIGNS } from './written.js';
 import { type } from './letters.js';
 import { frontage, halt, tall } from './mechanic.js';
 import { CITY } from '#here';
@@ -14,7 +15,7 @@ const POLISH = [0xb40d2a, 0xf06ba8, 0xf3b010, 0x17181b, 0x2b6fc2, 0x1f8a6b, 0xf4
 /** One of the `sites` of a city, see src/cities/<id>/ground.js. */
 export const salons = (list) => frontage(list, {
   key: 'salon', main: PINK, dark: PLUM, wide: WIDE, deep: DEEP, high: HIGH, wall: CREAM, floor: TILE, gate: 2, name: (k) => NAMES[CITY.id][k], furnish: (k) => (...all) => furnish(NAMES[CITY.id][k], ...all), glows,
-  column: (g, w, h) => tall(g, w, h, ROSE, INK, SALON.name, BOTTLE), stop: (g, w, h) => halt(g, w, h, ROSE, INK), spots: (s) => [...s.at(1.9, s.back - 0.4), 0.45],
+  column: (g, w, h) => tall(g, w, h, ROSE, INK, SIGNS.salon, BOTTLE), stop: (g, w, h) => halt(g, w, h, ROSE, INK), spots: (s) => [...s.at(1.9, s.back - 0.4), 0.45],
 });
 /** Its lamps: two in the room, and what falls out onto the pavement. */
 const glows = (s) => { const m = s.u1 - s.u0; return [[m * 0.3, -2.2, 2.5, 4.6, 5, 4, 4.3], [m * 0.72, -3.2, 2.5, 4.4, 5, 4, 4.3], [m / 2, 1.2, 0.4, 4.2, 4.3, 3, 3.5]].map(([u, ...more]) => [s.u0 + u, ...more]); };

@@ -1,7 +1,8 @@
-// The rare passengers: made-up people whom everybody in Greece has read about, three in every city and some more in Athens. One ride in ten may be one of them, each comes once to a player, and never on the first ride (rare.js).
+// The rare passengers: made-up people whom everybody in Greece has read about, three in every city, some more in Athens and ten in London. One ride in ten may be one of them, in London one in seven, each comes once to a player, and never on the first ride (rare.js).
 // What they look like is in src/cab/guests.js. Each has a voice of their own, which goes by the same name as they do (lib/talk/voices.ts), and everything they say is recorded, so that it is heard without a pass too.
 // It is satire of what people do in public. They are nobody in particular: no real name, no real voice, nothing about anybody's guilt, family or health, and no parties. lib/talk/roles.ts tells the live voice the same.
-// No tourist is among them, so all of it is in Greek.
+// What they say is in Greek, but for those of London (guests-london.js), of whom most speak English.
+import { LONDON, english } from './guests-london.js';
 
 /**
  * person: as PEOPLE in tales.js. goes: where they go in each city, as its places.json has it. to: how they ask for one, if not like everybody. before, after: what else they say as they get in.
@@ -17,6 +18,9 @@
  * doors: places among those of `goes` that nobody else asks for, in each city: [as in goes, in English, its street as the map has it, x and z there, x and z of the door], in metres. quiet: «Η καριέρα σας» does not count this one among those still to be met.
  * pays: the same, once the cab has arrived; swap: whoever takes the second gets no money. Those who have a bye besides say it after that. way: once, before directions and after them, or with the arrow; whispers: how those are said. crash, here (they have arrived), bye. mum: whenever there is nothing else for it; again: in its place every second time.
  * sponsor: an advertiser's. Comes only while a package that names them runs (lib/packs.ts), once to each player in each of them, with a sign on the screen that it is an advert and whose. Not among those still to be met.
+ * english: they speak English, and what is written here stands under it on the screen. heard() is what they say.
+ * halts: two halves of a sentence, for one who stops in the middle of it when the cab does: the first as it comes up to a red light, the second once it drives on. In between nothing of him moves.
+ * shows, of one on the back seat: she lifts her hand with it (greets in src/cab/guests.js).
  * stars: always so many. tip: euros at the least. What they write at the foot of the receipt is in remarks.js.
  */
 export const GUESTS = {
@@ -295,6 +299,7 @@ export const GUESTS = {
     bye: 'Να ’σαι καλά, κουμπάρε! Άμα έρτεις Λεμεσό, ούλλα κερασμένα.', stars: 5, tip: 3,
     mum: 'Ίντα να σου πω, κουμπάρε;',
   },
+  ...LONDON,
 };
 /** Whoever may come by chance. @type {string[]} */
 export const NAMES = Object.keys(GUESTS).filter((id) => !GUESTS[id].sponsor);
@@ -316,9 +321,13 @@ export const opening = (id, to) => [GUESTS[id].before, where(id, to), GUESTS[id]
 export const arrived = (id, to) => (typeof GUESTS[id].here === 'function' ? GUESTS[id].here(to) : GUESTS[id].here);
 /** The words of one thing they say on the way, by which it is known: of a talk on the telephone the first. */
 export const says = (l) => l.ask ?? l.says ?? l.call?.[0][1] ?? l;
+/** What is heard of that. For most it is the same, and for those who speak English what they say in place of it: in one piece, or in the pieces that it was put together from. */
+export const heard = (id, el) => (!GUESTS[id].english ? el : el === TAXI ? 'Taxi!' : english(el) ?? '');
+/** The same for what they say as they get in. */
+export const opens = (id, to) => [GUESTS[id].before, where(id, to), GUESTS[id].after].filter(Boolean).map((l) => heard(id, l)).join(' ');
 const both = ({ ask, answers }) => [ask, ...answers.map((a) => a[1])];
 /** All that one of them says aloud, piece by piece, as it is recorded: in one city, or in all of them. */
 export function lines(id, city) {
   const G = GUESTS[id], to = city ? G.goes[city] ?? [] : Object.values(G.goes).flat(), road = G.road.filter((l) => !city || !l.in || l.in === city);
-  return [...new Set([TAXI, G.before, G.after, ...to.map((el) => where(id, el)), ...road.flatMap((l) => (l.ask ? both(l) : l.call ? l.call.map((c) => c[1]) : l.says ?? l)), ...G.way, G.crash, ...to.map((el) => arrived(id, el)), ...(G.pays ? both(G.pays) : []), G.bye, G.gift, G.mum, G.again].filter(Boolean))];
+  return [...new Set([TAXI, G.before, G.after, ...to.map((el) => where(id, el)), ...road.flatMap((l) => (l.ask ? both(l) : l.call ? l.call.map((c) => c[1]) : l.says ?? l)), ...(G.halts ?? []).flat(), ...G.way, G.crash, ...to.map((el) => arrived(id, el)), ...(G.pays ? both(G.pays) : []), G.bye, G.gift, G.mum, G.again].filter(Boolean))];
 }

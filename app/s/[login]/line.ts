@@ -26,7 +26,7 @@ export class Line {
   private coders = [new Coder(), new Coder(true)];
   private clock: ReturnType<typeof setInterval>;
   /** Made at the touch of a button, or there would be no sound. */
-  constructor(private city: string, private pass: string, private show: (r: Ride) => void, private device?: string) {
+  constructor(private city: string, private pass: string, private show: (r: Ride) => void, private device?: string, private as = 0) {
     this.A = new AudioContext();
     void this.A.resume();
     this.voice = Voice.plain(this.A, this.A.destination, 1.6);
@@ -44,7 +44,7 @@ export class Line {
     const { path, port } = doorOf(this.city), ws = (this.ws = new WebSocket(location.protocol === 'https:' ? `wss://${location.host}${path}` : `ws://${location.hostname}:${port}${path}`));
     ws.binaryType = 'arraybuffer';
     this.heard = performance.now();
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'sit', pass: this.pass }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'sit', pass: this.pass, as: this.as }));
     ws.onmessage = ({ data }) => { this.heard = performance.now(); if (typeof data === 'string') this.hear(JSON.parse(data)); else if (new Uint8Array(data, 0, 1)[0] === RIDER && this.now.theirs) this.voice.play(data.slice(1)); };
     ws.onclose = () => this.cut(ws);
   }

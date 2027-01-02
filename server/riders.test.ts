@@ -31,9 +31,17 @@ const is = (o: { told: ToDriver[] }) => o.told.map((m) => m.is);
 
 test('a follower who comes is announced to the streamer, and reads where the cab is', () => {
   const { o, riders, ride } = town(), f = ride();
-  assert.deepEqual(o.told[0], { t: 'rider', ride: 'r1', is: 'here', name: 'maria_k', place: 2 });
+  assert.deepEqual(o.told[0], { t: 'rider', ride: 'r1', is: 'here', name: 'maria_k', place: 2, as: 0 });
   riders.tick();
   assert.deepEqual(f.said.at(-1), { t: 'ride', phase: 'in', licence: 42, at: [10, 20, 1], to: [500, 600] });
+});
+
+test('the streamer hears who the follower wants to look like, and nothing that is no such number', () => {
+  for (const [as, is] of [[3, 3], [99, 0], ['x', 0]]) {
+    const { o, riders, seat } = town();
+    riders.sit(seat().seat, PASS, as);
+    assert.equal((o.told[0] as { as?: number }).as, is);
+  }
 });
 
 test('what they say is heard by the other at once, by nobody else, and is checked only afterwards', () => {

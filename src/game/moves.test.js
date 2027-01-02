@@ -20,7 +20,9 @@ test('whoever has nothing to take along, or cannot, keeps the way with the pass 
     assert.equal(m.code, '');
   }
 });
-test('the code of a pass asks for more only in an empty browser', async () => {
+test('the code of a pass asks for more wherever our server has all that is here', async () => {
   const sent = [], send = async (data) => (sent.push(data), { is: 'ok', code: 'K7M-2PX' });
-  assert.deepEqual([(await new Moves({ empty: () => false }, send).behind('AEHK-3479')).is, (await new Moves({ empty: () => true }, send).behind('AEHK-3479')).is, sent], ['none', 'ok', [{ pass: 'AEHK-3479' }]]);
+  const says = async (empty, safe) => (await new Moves({ empty: () => empty, safe: async () => safe }, send).behind('AEHK-3479')).is;
+  assert.deepEqual([await says(false, false), sent.length], ['none', 0], 'it could not say what would go');
+  assert.deepEqual([await says(false, true), await says(true, false), sent], ['ok', 'ok', [{ pass: 'AEHK-3479' }, { pass: 'AEHK-3479' }]]);
 });

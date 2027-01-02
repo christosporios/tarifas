@@ -106,7 +106,7 @@ export async function POST(req: Request, { params }: RouteContext<'/play/[what]'
     }
     if (what === 'move') { // the same goes to another device, src/ui/move.js. A code is typed in twice: to see what it brings, and to take it
       const to = z.object({ code: z.string().max(40), take: z.literal(true).optional() }).safeParse(q).data, pass = z.object({ pass: z.string().max(40) }).safeParse(q).data?.pass;
-      if (pass !== undefined) { // the code of a pass, in a browser that has nothing: whether more than the pass could come with it
+      if (pass !== undefined) { // the code of a pass: whether more than the pass could come with it
         if (await crowded(req.headers, 'code', 0)) return Response.json({ error: 'enough' }, { status: 429 });
         const is = await behind(pass, player || randomUUID());
         if (is.is === 'unknown') await crowded(req.headers, 'code');

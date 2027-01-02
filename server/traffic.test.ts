@@ -336,3 +336,12 @@ test('two trams that wait for each other where the lines cross get on again, and
   assert.ok(most > 15, `they were in each other's way for ${most} s`);
   assert.ok(most < 90, `one of them has stood for ${most} s`);
 });
+test('a junction does not hold on to somebody who was next there and has left', () => {
+  const { s, go } = run([driver('a', 0, 0), driver('b', 900, -600)], 60), flow = s.flow as any;
+  const left = () => [...flow.boxes.values()].filter((b: any) => b.first && !flow.cars.includes(b.first.c) && flow.time - b.first.t > 1).length;
+  for (let k = 0; k < 10 && !left(); k++) go(30);
+  assert.ok(left() > 0, 'somebody has left who was next');
+  flow.many = 0; // as if there were more pieces of street than are kept
+  go(0.1);
+  assert.equal(left(), 0);
+});

@@ -270,7 +270,7 @@ test('a pass goes to another browser by its code three times a day, and then it 
   assert.equal(await claim(x, who[5]), 'ok', 'and the next day it goes again');
 });
 
-test('the code of a pass offers all that goes with it to a browser that has nothing, and only there', async () => {
+test('the code of a pass offers all that goes with it to a browser that has nothing, and not to one that was there already', async () => {
   const d = await db(), a = await driver(84), [x] = await give({ kind: 'gift', name: 'x', hours: 24 }), empty = randomUUID();
   assert.deepEqual([await M.behind(x, empty), await M.behind('AAAAAAAA', empty), await M.behind('AEHKM', empty)], [{ is: 'none' }, { is: 'unknown' }, { is: 'none' }], 'nobody has used it yet');
   assert.equal(await claim(x, a.id), 'ok');
@@ -298,4 +298,53 @@ test('the code of a prize, which many have seen, never offers what its winner ha
   assert.equal(await claim(x, a.id), 'ok');
   const [p] = await (await db()).select().from(passes).where(eq(passes.code, x));
   assert.deepEqual([(await M.behind(x, randomUUID())).is, (await M.behind(p.mine!, randomUUID())).is], ['none', 'ok']);
+});
+
+/** They were last there so many hours ago, and had begun a day before. */
+const gone = async (id: string, hours: number) => { await rows(sql`update players set seen_at = now() - ${hours}::int * interval '1 hour', created_at = now() - ${hours + 24}::int * interval '1 hour' where id = ${id}`), await rows(sql`update sessions set seen_at = now() - ${hours}::int * interval '1 hour' where player_id = ${id}`); };
+const rode = (id: string, done: number) => rows(sql`update saves set items = items || jsonb_build_object('tarifas', ${JSON.stringify({ money: done, done, good: done, stars: [5] })}::text) where player_id = ${id}`);
+const clear = () => rows(sql`delete from left_behind`), lefts = async () => (await (await db()).select().from(T.left)).length;
+test('whoever has lost a browser and has driven a little since gets it offered too, and sees what goes for it', async () => {
+  await clear();
+  const a = await driver(200), [x] = await give({ kind: 'gift', name: 'x', hours: 24 });
+  assert.equal(await claim(x, a.id), 'ok'), await gone(a.id, 5);
+  const b = await driver(8);
+  assert.equal((await M.behind(x, b.id)).is, 'none', 'as many rides here as there'), await rode(b.id, 2);
+  const is = await M.behind(x, b.id);
+  assert.ok(is.is === 'ok' && is.mine && !is.here);
+  assert.deepEqual([is.has.money, is.mine.done, await money(b.id)], [200, 2, 2]);
+  assert.equal((await M.take(is.code, randomUUID())).is, 'unknown', 'and nobody else can use that code');
+  const got = await M.take(is.code, b.id);
+  assert.ok(got.is === 'ok');
+  assert.deepEqual([await money(got.to), (await S.before(got.to))?.done, await lefts()], [200, 2, 0], 'what went for it stays for a while');
+  assert.ok(await S.restore(got.to)), assert.deepEqual([await money(got.to), (await S.before(got.to))?.money], [2, 200]);
+});
+test('whoever took only the pass can still come back for the rest, until it has come or is deleted', async () => {
+  await clear();
+  const [x, y] = await give({ kind: 'gift', name: 'x', hours: 24, n: 2 }), a = await driver(150), c = await driver(90);
+  assert.deepEqual([await claim(x, a.id), await claim(y, c.id)], ['ok', 'ok']), await gone(a.id, 5), await gone(c.id, 5);
+  const b = await driver(3), e = await driver(3);
+  await rode(b.id, 1), await rode(e.id, 1);
+  assert.deepEqual([await claim(x, b.id), await claim(y, e.id), await lefts()], ['ok', 'ok', 2]);
+  const { handed } = await import('./left');
+  assert.deepEqual([(await handed(b.id)).map((h) => [h.from, h.to]), (await handed(a.id)).length], [[[a.id, b.id]], 1]);
+  const is = await M.behind(x, b.id);
+  assert.ok(is.is === 'ok' && is.here);
+  const got = await M.take(is.code, b.id);
+  assert.ok(got.is === 'ok');
+  assert.deepEqual([await money(got.to), (await hold([got.to])).size, (await M.behind(x, got.to)).is, await lefts()], [150, 1, 'none', 1]);
+  await (await import('./play')).forget(c.id);
+  assert.deepEqual([await lefts(), (await M.behind(y, e.id)).is], [0, 'none']);
+});
+test('two who share a pass are never offered what the other has, and after 30 days nobody knows who had it', async () => {
+  const [x] = await give({ kind: 'gift', name: 'x', hours: 24 * 60 }), a = await driver(150), b = await driver(3);
+  await clear(), await rode(b.id, 1), assert.equal(await claim(x, a.id), 'ok');
+  await rows(sql`update players set seen_at = now() where id = ${a.id}`);
+  assert.equal((await M.behind(x, b.id)).is, 'none', 'the other one was there after this one had begun');
+  assert.deepEqual([await claim(x, b.id), (await M.behind(x, b.id)).is, (await M.behind(x, a.id)).is], ['ok', 'none', 'none']);
+  const none = await driver(0), [y] = await give({ kind: 'gift', name: 'x', hours: 24 }), n = await lefts();
+  assert.deepEqual([await claim(y, none.id), await claim(y, b.id), (await lefts()) - n], ['ok', 'ok', 0], 'nobody is kept who has left nothing');
+  await rows(sql`update left_behind set at = now() - interval '31 days'`);
+  const { last, tidyLeft } = await import('./left'), [p] = await (await db()).select().from(passes).where(eq(passes.code, x));
+  assert.equal(await last(p.id), null), await tidyLeft(), assert.equal(await lefts(), 0);
 });

@@ -62,3 +62,35 @@ test('no hole is left in the ground between ramps: beside Somerset House one loo
   }
   assert.deepEqual(holes, []);
 });
+
+test('no wall of a ramp or a tunnel is drawn across a lane: at Hyde Park Corner the end of the underpass stood in the middle of Piccadilly', async () => {
+  const { Hash, makeHeight, CENTRE } = await import('../../../tools/geo.mjs'), { readHeights } = await import('../../../tools/gentle.mjs'), { liftAt } = await import('../../game/decks.js');
+  const { graph, places, stops } = sheet('map'), nav = new Nav().read(graph, places, stops), H = makeHeight(readHeights(new URL('height.bin', MAP).pathname), CENTRE), walls = new Hash(6), out = new Map();
+  for (const f of readdirSync(new URL('c/', MAP))) {
+    const b = readFileSync(new URL('c/' + f, MAP)), l = b.readUInt32LE(0), { s } = JSON.parse(b.subarray(4, 4 + l)), [i, j] = f.split('.')[0].split('_').map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
+    if (!s.deckI) continue;
+    const get = (k, T) => { const a = b.byteOffset + 4 + l + s[k][1]; return new T(b.buffer.slice(a, a + s[k][2] * T.BYTES_PER_ELEMENT)); }, P = get('deckP', Int16Array), I = get('deckI', { u2: Uint16Array, u4: Uint32Array }[s.deckI[0]]);
+    for (let k = 0; k < I.length; k += 3) {
+      const t = [0, 1, 2].map((q) => I[k + q] * 4).map((v) => [ox + P[v] * Q, oz + P[v + 1] * Q, P[v + 2] * Q]), [a, c, d] = t;
+      if (Math.abs((c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0])) > 0.02) continue; // not upright
+      const [[p, q]] = [[a, c], [c, d], [a, d]].sort(([m, n], [u, v]) => Math.hypot(u[0] - v[0], u[1] - v[1]) - Math.hypot(m[0] - n[0], m[1] - n[1])), ys = t.map((v) => v[2]);
+      walls.insert(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), [p[0], p[1], q[0], q[1], Math.min(...ys), Math.max(...ys)]);
+    }
+  }
+  for (const e of nav.edges) if (e?.main && e.cls < 6) for (const [lanes, dir] of [[e.fwd, 1], [e.bwd, -1]]) for (const off of lanes || []) for (let s = 2; s < e.len - 2; s += 2) {
+    const [x0, z0, dx, dz] = nav.at(e, s, dir), x = x0 - dz * off, z = z0 + dx * off, up = liftAt(e, dir > 0 ? s : e.len - s);
+    let y; // only where there is a wall at all
+    for (const [ax, az, bx, bz, lo, hi] of walls.query(x - 2, z - 2, x + 2, z + 2)) {
+      y ??= H(x, z) + (up ? nav.decks.at(x, z, up) : 0);
+      if (y + 1.6 < lo || y + 0.25 > hi) continue;
+      const X = 2 * (dx * (bz - az) - dz * (bx - ax)), cross = (px, pz) => { const t = ((ax - px) * (bz - az) - (az - pz) * (bx - ax)) / X, u = ((ax - px) * dz - (az - pz) * dx) * 2 / X; return t >= 0 && t <= 1 && u >= 0 && u <= 1; };
+      if (Math.abs(X) < 1e-6 || ![-0.8, 0, 0.8].some((o) => cross(x - dz * o, z + dx * o))) continue;
+      const long = Math.hypot(bx - ax, bz - az), across = Math.abs(dx * (bz - az) - dz * (bx - ax)) / long;
+      if (long < 1 || across < 0.5 || hi < y + 0.65) continue; // a kerb, a post, or one along the edge of the lane: a ramp that leaves the street beside it little room
+      out.set(e.i, `${nav.names[e.name]?.[0]} ${Math.round(x)},${Math.round(z)}`);
+      break;
+    }
+  }
+  for (const known of [14020, 14023, 15767, 99954]) out.delete(known); // still to do: Devas and Gillender Street, a fork inside the Limehouse Link, and the West Cross Route, where the ramp itself reaches into the lane
+  assert.deepEqual([...out.values()], []);
+});

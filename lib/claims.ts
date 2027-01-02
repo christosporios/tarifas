@@ -6,6 +6,7 @@ import { GIVES } from '../src/game/bought.js';
 import { close } from './bans';
 import { type Id, everywhere } from './city';
 import { db, rows } from './db';
+import { handed } from './left';
 import { HANDED, ask, holds } from './moves';
 import { things } from './saves';
 import { settled } from './settings';
@@ -52,7 +53,7 @@ export async function claim({ old, mine, city, last, first, rides, euros, things
   if (n >= TRIES) return { error: `Έγιναν ήδη ${TRIES} αιτήσεις μέσα σε ${WEEK} μέρες γι’ αυτόν τον παίκτη ή από αυτόν τον browser.` };
   if (again || (await close(mine, sql`select u.to_id from (${used}) u`))) return { error: `Έχει πάρει ήδη πρόοδο με κωδικό από εμάς μέσα στις τελευταίες ${ONCE} μέρες.` };
 
-  const home = is.began > was.seen && (await close(mine, sql`select ${old}::uuid`)); // somebody who has lost a browser begins in the next one afterwards
+  const home = is.began > was.seen && ((await handed(mine)).some((h) => h.from === old) || (await close(mine, sql`select ${old}::uuid`))); // somebody who has lost a browser begins in the next one afterwards
   const fits = ([
     ['rides', rides !== undefined && near(rides, has.done, 3)], ['euros', euros !== undefined && near(euros, has.money, 20)],
     ['first', first !== undefined && days(was.first, was.last) > 2 && days(first, was.first) <= 1], // or it is the same as the last one

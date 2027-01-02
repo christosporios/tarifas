@@ -37,6 +37,10 @@ export const TUNES = {
 /** What a workshop does to any cab (game/workshop.js): brakes that one feels, at 50 km/h they stop it in 8.6 m and not in 10.7, on the finer one too, whose own need 9.6 (the owner, 26 Dec 2026),
     and tyres that lose only half as much on a wet road. */
 export const PARTS = { brakes: 1.25, tyres: 0.5 };
+/** And the dearest thing it does: a stronger engine, in any cab, each number times what the cab has by itself. pull: away from the lights, power: at speed, drag: what the air takes, most: where it stops pulling.
+    The finer cab gets to 202 km/h with it and not to 132, the first one to 179 and not to 117 (the owner, 2 Jan 2027: a higher top speed and a better pull, and at least 190 for the Mercedes). All of it stays far below FASTEST in server/city.ts. */
+export const ENGINE = { pull: 1.2, power: 2.25, drag: 0.67, most: 1.25 };
+const STOCK = { pull: 1, power: 1, drag: 1, most: 1 };
 /** The finer petrol (game/petrol.js): a fifth more pull, on the finer cab too, for as long as there is some of it in the tank. All of it up to so many metres a second, and none of it any more from the second number on: one feels it at the
     lights, and nobody drives faster down an avenue than before. */
 export const FINER = { pull: 1.2, from: 14, to: 23 };
@@ -59,7 +63,7 @@ export class Car {
     this.nav = nav;
     this.tune = TUNES.plain;
     this.thirst = 1; // how much petrol it needs next to the first of game/cars.js
-    this.brakes = this.tyres = false; // from the workshop
+    this.brakes = this.tyres = this.tuned = false; // from the workshop
     this.finer = this.dry = false; // what is in the tank: something better, or nothing (game/petrol.js)
     this.x = this.z = 0;
     this.h = 0; // heading: angle in the x,z plane, 0 = east, PI/2 = south
@@ -148,7 +152,7 @@ export class Car {
 
   step(dt, input, wet, movers) {
     const c = Math.cos(this.h), s = Math.sin(this.h);
-    const mu = this.mu(wet), T = this.tune, stops = this.stops(wet);
+    const mu = this.mu(wet), T = this.tune, E = this.tuned ? ENGINE : STOCK, stops = this.stops(wet);
     const speed = Math.abs(this.v), gas = this.dry ? 0 : input.gas, kick = this.finer ? 1 + (FINER.pull - 1) * clamp((FINER.to - speed) / (FINER.to - FINER.from), 0, 1) : 1;
 
     // full lock shrinks with speed, and to what the tyres can hold unless the handbrake is to let them go
@@ -157,8 +161,8 @@ export class Car {
 
     // engine, brakes, drag, hill
     const grade = (this.road(this.x + c, this.z + s) - this.road(this.x - c, this.z - s)) / 2;
-    let a = -G * grade * 0.85 - 0.0011 * T.drag * this.v * speed - Math.sign(this.v) * 0.14;
-    const full = gas * T.pull * kick * Math.min(3.7, 46 / (speed + 3)) * (this.v > T.most ? 0 : 1);
+    let a = -G * grade * 0.85 - 0.0011 * T.drag * E.drag * this.v * speed - Math.sign(this.v) * 0.14;
+    const full = gas * T.pull * kick * Math.min(3.7 * E.pull, (46 * E.power) / (speed + 3)) * (this.v > T.most * E.most ? 0 : 1);
     let push = this.manual ? (this.dry ? 0 : (this.clutch === null ? geared : clutched)(this, dt, gas, full)) : gas > 0 ? (this.v < -0.4 ? 7 : full) : 0;
     let brake = 0, abs = false;
     if (input.brake > 0) {

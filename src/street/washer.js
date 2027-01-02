@@ -1,6 +1,7 @@
 // He who washes windscreens. While the cab waits at a red light he steps in front of it, and the glass is full of foam before he asks. He finishes in any case: a yes costs a euro, a no costs
 // nothing and changes nothing. Whoever drives off in the middle of it has the wipers (cab/soap.js).
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
 import { bought } from '../game/bought.js';
@@ -43,7 +44,7 @@ export class Washer extends Seller {
   }
   may() {
     const { fares, clock } = this.g;
-    return !this.trades && !may({ ...this.facts, busy: this.engaged, money: fares.money, since: bought.since('washer', clock.now), refused: bought.refused(['glass']), red: fares.red(LONG) });
+    return CITY.pedlars !== false && !this.trades && !may({ ...this.facts, busy: this.engaged, money: fares.money, since: bought.since('washer', clock.now), refused: bought.refused(['glass']), red: fares.red(LONG) });
   }
   /** From the pavement, but to the front of the cab. */
   way(n = this.tries++) {

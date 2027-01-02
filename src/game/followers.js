@@ -6,6 +6,7 @@ import { bare, cap, el, esc } from '../ui/bits.js';
 import { Coder } from './adpcm.js';
 import { NOTHING } from './aloud.js';
 import { SIGHTS } from './doors.js';
+import { folk } from '../actors/people.js';
 import { PAYS, STARS } from './riders.js';
 import { here } from './room.js';
 import { Voice } from './voice.js';
@@ -31,6 +32,7 @@ const LOOKS = `
 .folk button { font: inherit; font-weight: 750; min-height: 40px; padding: 8px 13px; border: 0; border-radius: 4px; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .folk .go { background: #ffc400; color: #16150f; }
 .folk .in { padding: 0; background: none; }
+.folk .acts { display: grid; gap: 7px; }
 .folk .in button { display: flex; align-items: center; gap: 10px; min-height: 46px; }
 .folk .in button kbd { font: inherit; padding: 0 7px; border-radius: 3px; background: rgba(0,0,0,.2); }
 .folk .out { background: #c8261b; }
@@ -47,6 +49,10 @@ const LOOKS = `
 .touch .folk strong { font-size: 19px; }
 .touch .folk kbd { display: none; }
 .touch .playing:has(.job.on) > .folk { top: 104px; }
+.touch .folk .in .tip:not([hidden]) { display: flex; justify-content: space-between; align-items: baseline; }
+.touch .folk .acts { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 138px; gap: 10px; } /* where one talks to everybody else: over the gas, and off the wheel and the wireless */
+.touch .folk .acts button { min-height: 48px; }
+.touch .playing:has(.folk .in:not([hidden])) .talkbar { visibility: hidden; }
 .folks { display: grid; gap: 14px; }
 .folks [hidden] { display: none !important; }
 .folks p, .folks h3 { margin: 0; font: 500 16px/1.42 var(--game); text-wrap: pretty; }
@@ -59,8 +65,9 @@ const LOOKS = `
 .folks .rest { display: flex; flex-wrap: wrap; gap: 8px; }
 .folks .rest button { overflow-wrap: anywhere; }
 @media (hover: hover) { .folks button:not(.go):hover { background: rgba(243,238,224,.28); } }
-@media (orientation: portrait) { .touch .folk, .touch .playing:has(.job.on) > .folk { top: 300px; } }
-@media (orientation: landscape) and (max-height: 430px) { .touch .folk > div { padding: 8px 10px; gap: 4px; } .touch .folk .in { padding: 0; gap: 4px; } .touch .folk .in button { min-height: 36px; padding: 5px 12px; } .touch .folk .who { padding: 3px 12px; } .touch .folk h3, .touch .folk .more { display: none; } }
+@media (orientation: portrait) { .touch .folk, .touch .playing:has(.job.on) > .folk { top: 300px; } .touch .folk .acts { bottom: 190px; } .touch .playing:has(.job.on) > .folk:has(.in:not([hidden])) { top: auto; bottom: 312px; } }
+@media (orientation: landscape) and (max-height: 430px) { .touch .folk > div { padding: 8px 10px; gap: 4px; } .touch .folk .in { padding: 0; gap: 4px; } .touch .folk .acts button { min-height: 40px; padding: 5px 12px; } .touch .folk .who { padding: 3px 12px; } .touch .folk .in .tip:not([hidden]) { padding: 4px 12px; } .touch .folk h3, .touch .folk .more { display: none; } }
+@media (orientation: landscape) and (max-height: 330px) { .touch .folk .acts { grid-auto-flow: column; } .touch .playing:has(.job.on) > .folk:has(.in:not([hidden])) { inset: auto max(120px, env(safe-area-inset-right)) 186px auto; width: 300px; } .touch .folk .in { grid-auto-flow: column; grid-auto-columns: 1fr; } .touch .folk .who { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .touch .folk .who::before { display: inline-block; margin-right: 8px; } .touch .folk .in .tip { font-size: 0; } .touch .folk .in .tip::before { content: 'Τιπ'; font-size: 14px; } }
 `;
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 const many = (n) => (n === 1 ? '1 περιμένει' : `${n} περιμένουν`);
@@ -80,7 +87,7 @@ export class Followers {
     // picked: { ride, name, places }, of whom we have heard from the web. ride: { id, name, f, dest, p, R, over }, of whom the city says that they are there. R: once they are in the cab
     document.head.append(Object.assign(document.createElement('style'), { textContent: LOOKS }));
     const e = (this.e = el('div', 'folk', `<div class="list"><h3>Followers</h3><strong></strong><p class="more"></p><button class="go">Πάρτε έναν στην τύχη</button></div>
-      <div class="in" hidden><span class="who"></span><p class="tip" hidden>Διαλέγει φιλοδώρημα<strong></strong></p><button class="out">${cap('a', 'Y')}<span>Κατεβάστε τώρα</span></button><button class="say">${cap('lb', 'Space')}<span>Κρατήστε και μιλήστε</span></button></div>`));
+      <div class="in" hidden><span class="who"></span><p class="tip" hidden>Διαλέγει το τιπ<strong></strong></p><div class="acts"><button class="out">${cap('a', 'Y')}<span>Κατεβάστε τώρα</span></button><button class="say">${cap('lb', 'Space')}<span>Κρατήστε και μιλήστε</span></button></div></div>`));
     game.hud.root.append(e);
     const $ = (q) => e.querySelector(q);
     Object.assign(this, { list: $('.list'), big: $('strong'), more: $('.more'), go: $('.go'), cab: $('.in'), who: $('.who'), tip: $('.tip'), out: $('.out'), say: $('.say') });
@@ -201,12 +208,12 @@ export class Followers {
     if (m.is === 'tip' && ride.pays && !ride.over) return Object.assign(ride.pays, { tip: Math.max(0, Math.min(ride.pays.most, m.n)) || 0, done: m.done }), this.show();
   }
   /** They have said that they come, or their line is back. */
-  async here({ ride: id, name, place }) {
+  async here({ ride: id, name, place, as }) {
     const { picked, ride } = this;
     if (ride?.id === id) return this.again();
-    if (this.drawing) return void (this.early = { ride: id, name, place }); // the city was quicker than the web: who it is stands in the answer that is on its way
+    if (this.drawing) return void (this.early = { ride: id, name, place, as }); // the city was quicker than the web: who it is stands in the answer that is on its way
     if (ride || !picked || picked.ride !== id) return this.g.licence.line.say({ t: 'rider', ride: id, is: 'end', why: 'lost' });
-    const mine = (this.ride = { id, name, f: picked.places[place] ?? pick(picked.places) });
+    const mine = (this.ride = { id, name, as, f: picked.places[place] ?? pick(picked.places) });
     this.picked = null;
     this.show();
     for (let n = 0; this.ride === mine && !mine.dest && n < 8; n++) {
@@ -273,7 +280,7 @@ export class Followers {
     if (ride.p && (!fares.hail.includes(ride.p) || Math.hypot(ride.p.x - car.x, ride.p.z - car.z) > LOST)) fares.drop(ride.p), (ride.p = null);
     if (ride.p || now < this.next || fares.speeds) return; // nor on a motorway: they come once the cab is off it
     this.next = now + 500;
-    const own = { follower: ride.id };
+    const own = { follower: ride.id, look: folk(ride.as, ride.name) };
     for (const [from, to] of AHEAD) ride.p ??= fares.addHailer(from, to, true, null, null, own) ?? null;
     ride.p ??= fares.addHailer(...AROUND, false, null, null, own) ?? null;
     if (!ride.p) return;

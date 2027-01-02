@@ -112,13 +112,13 @@ export class Quarter extends Streets {
     super(nav, (id, m) => this.heard.push([id, m]));
     this.part = this.flow.part = new Part(at, aim, endless(nav, aim));
     this.flow.born = at * RANGE;
-    this.teller = new Teller(sheets);
+    this.teller = new Teller(sheets, () => this.flow.quick);
   }
   /** The city tells the pages, and all of us, how full the streets may be. */
   protected spare() {}
   /** A number of 16 bits comes from the city. Among us they go by the one that never changes. */
-  protected number(cars: Car[]) {
-    for (const c of cars) c.id = c.n;
+  protected number(cars: Car[], fresh = cars) {
+    for (const c of fresh) c.id = c.n;
   }
 
   go({ now, beat, thin, borders, drivers, late, come, calls, tidy }: Order): Done {
@@ -130,7 +130,7 @@ export class Quarter extends Streets {
     this.invite(beat - 1, new Set(come.map((c) => (c as Own).n)));
     calls.forEach((c, k) => this.call(c) && tails.push(k));
     this.tick(now, drivers);
-    this.sheets[this.at].write(beat, cars);
+    this.sheets[this.at].write(beat, cars, flow.kept as never);
     const gone = this.leave();
     if (tidy) this.tidy();
     const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
@@ -184,6 +184,7 @@ export class Quarter extends Streets {
       const c = flow.cars[q] as Own, P = c.route[c.i], { e, dir } = P.lane ? P : P.from;
       if (part.mine(e, dir) || (c.boxes?.length && !this.shut(c))) continue;
       for (const p of this.pages.values()) if (p.tail?.c === c) (c.errand = { id: p.id, n: p.tail.n, said: p.tail.said }), (p.tail = null), p.trail.tails.delete(c);
+      flow.settle([c]);
       gone.push([part.whose(e, dir), names(c)]);
       flow.remove(c), this.sent.add(c.n);
     }

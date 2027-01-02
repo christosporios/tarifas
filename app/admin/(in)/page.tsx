@@ -5,7 +5,7 @@ import { full } from '@/lib/box';
 import { type Id, built, everywhere } from '@/lib/city';
 import { type Left, left } from '@/lib/credits';
 import { history } from '@/lib/crowd';
-import type { Doors } from '@/lib/doors';
+import { type Doors, silent } from '@/lib/doors';
 import { machines } from '@/lib/front';
 import type { Prices } from '@/lib/passes';
 import { sells, testing } from '@/lib/pay';
@@ -24,7 +24,7 @@ import { Fresh } from './fresh';
 import { Head } from './head';
 import { asOf, earned, soon } from './kept';
 import { Who } from './player';
-import { CLOCK, MODE, at, cents, euro, n1 } from './say';
+import { CLOCK, MODE, at, cents, euro, least, n1 } from './say';
 import { KIND, PASSES, ago, long } from './words';
 
 const DAY = 86_400_000, clock = (t: number) => at(t, CLOCK), date = (t: number, how: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => at(t, how);
@@ -53,7 +53,7 @@ function Heeded({ h, now }: { h: Heed; now: number }) {
       <>{fresh} Χωρίς αυτές, η φωνή συνεχίζει με όσα χρήματα έχει ο λογαριασμός στην ElevenLabs. Αν δεν έχει, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>);
   }
   if (h.what === 'payments') return line('bad', '/admin/money/prices', 'Τιμές', 'Οι πληρωμές είναι κλειστές.', 'Λείπουν τα κλειδιά του Stripe, οπότε κανένα πάσο δεν πουλιέται.');
-  if (h.what === 'city') return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `Ο διακομιστής της πόλης ${SIGNS[h.city].is} δεν απαντάει.`, 'Όσοι οδηγούν εκεί δεν βλέπουν ο ένας τον άλλον, και δεν ξέρουμε πόσοι περιμένουν.');
+  if (h.what === 'city') return line('bad', `/admin/city/${h.city}`, SIGNS[h.city].is, `Ο διακομιστής της πόλης ${SIGNS[h.city].is} δεν απάντησε μέσα σε 3 δευτερόλεπτα.`, 'Ίσως απλώς αργεί, και τότε όσοι οδηγούν εκεί δεν καταλαβαίνουν τίποτα. Αν το γράφει και σε ένα λεπτό, μάλλον έχει πέσει.');
   if (h.what === 'machine') {
     const says = [h.memory && `η μνήμη είναι ${h.memory}% γεμάτη`, h.swap && `το ${h.swap}% του swap είναι σε χρήση`, h.disk && `ο δίσκος είναι ${h.disk}% γεμάτος`, h.cpu && `οι επεξεργαστές δούλευαν στο ${h.cpu}% το τελευταίο τέταρτο`, h.web && `το πιο απασχολημένο αντίγραφο της ιστοσελίδας δούλευε το ${h.web}% του χρόνου`, h.connections && `το ${h.connections}% των συνδέσεων της βάσης είναι πιασμένο`, h.busy && `ο διακομιστής της πόλης δούλευε το ${h.busy}% του χρόνου`, h.stood && `τα άλλα αυτοκίνητα στάθηκαν για ${n1(h.stood / 1000)} δευτ.`, h.copy && (h.copy < 0 ? 'δεν υπάρχει αντίγραφο της βάσης' : `το τελευταίο αντίγραφο της βάσης είναι ${n1(h.copy)} ωρών`)].filter(Boolean) as string[];
     return line('', '/admin/system', 'Σύστημα', h.where === 'front' ? 'Το κεντρικό μηχάνημα θέλει μια ματιά:' : `${SIGNS[h.where].is}: ο διακομιστής θέλει μια ματιά:`, `${says.join(', ')}.`);
@@ -87,6 +87,9 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
   const now = Date.now(), counted = asOf(today), { now: is, then: was, minute: then } = today, [before, day] = cash.list.slice(-2), drive = (t: (typeof all.list)[number]) => (t.now ? t.now.free + t.now.paid : 0), sum = (of: (t: (typeof all.list)[number]) => number) => all.list.reduce((n, t) => n + of(t), 0);
   const limit = (t: (typeof all.list)[number]) => (t.now && t.doors === 'all' ? t.now.licences : 0); // how many may drive there in all, 0 where only a pass counts
   const driving = sum(drive), waiting = sum((t) => t.now?.waiting || 0), queued = all.list.filter((t) => t.now && t.now.waiting > 0).sort((a, b) => b.now!.waiting - a.now!.waiting), v = voice(credits, now), sold = feed.find((i) => i.what === 'buy'), ill = things.some((h) => h.what === 'machine' || h.what === 'city');
+  const mute = silent(all.list), some = (n: number) => least(n, mute.length, all.list.length); // while a city is silent the sums are without it, and say so, and nothing is held against yesterday
+  const slow = all.list.filter((t) => t.noted), late = slow.length > 0 && <small>{slow.length > 2 ? `${slow.length} πόλεις` : slow.map((t) => t.is).join(' και ')} όπως στις {clock(Math.min(...slow.map((t) => t.noted!)))}</small>; // those count with what they noted last
+  const lacks = mute.length > 0 && <small>{mute.length === all.list.length ? 'καμία πόλη δεν απάντησε' : mute.length > 2 ? `χωρίς ${mute.length} από τις ${all.list.length} πόλεις, που δεν απάντησαν` : `χωρίς ${mute.map((t) => t.is).join(' και ')}, που δεν ${mute.length === 1 ? 'απάντησε' : 'απάντησαν'}`}</small>;
   const shown = feed.filter((i) => !chip[2].length || chip[2].includes(i.what)).slice(0, SHOWN);
   const Tile = ({ name, now, was, how = n1, to, then = 'χθες' }: { name: string; now: number; was: number; how?: (v: number) => string; to: string; then?: string }) => <Link className="tile" href={to}><span>{name}</span><b className={now < 0 ? 'bad' : undefined}>{how(now)}</b><small><Change now={now} was={was} />{then} {how(was)}</small></Link>;
   return (
@@ -95,12 +98,12 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
       <Head title="Τώρα" when={<span className="when">{date(now)}, {clock(now)}</span>}>{ids.length > 1 && <span className="sign all">Όλες οι πόλεις</span>}</Head>
       <div className="board">
         <section className="state">
-          <div><span><i className={driving ? 'dot' : 'dot off'} />Οδηγούν</span><b>{n1(driving)} {then && <Change now={driving} was={then.driving} />}</b>{then && <small>χθες τέτοια ώρα {n1(then.driving)}</small>}</div>
-          <Link href="/admin/system"><span><i className={ill ? 'dot warn' : 'dot'} />Διακομιστής</span><b>{front.cpu === null ? '–' : `${Math.round(front.cpu * 100)}%`}</b><small>επεξεργαστές · μνήμη {full(b.memory, b.memoryOf)}%</small>{hot && <small>{SIGNS[hot.town as Id].is}: επεξεργαστές {Math.round(hot.last.cpu! * 100)}%</small>}</Link>
+          <div><span><i className={lacks || late ? 'dot warn' : driving ? 'dot' : 'dot off'} />Οδηγούν</span><b>{some(driving)} {then && !lacks && <Change now={driving} was={then.driving} />}</b>{lacks}{late}{then && <small>χθες τέτοια ώρα {n1(then.driving)}</small>}</div>
+          <Link href="/admin/system"><span><i className={ill ? 'dot warn' : 'dot'} />Διακομιστής</span><b>{front.cpu === null ? '–' : `${Math.round(front.cpu * 100)}%`}</b><small>επεξεργαστές · μνήμη {full(b.memory, b.memoryOf)}%</small>{hot && <small>{SIGNS[hot.town as Id].is} {Math.round(hot.last.cpu! * 100)}%</small>}</Link>
           <Link href="/admin/system" className={v.look === 'amber' ? 'amber' : undefined}><span><i className={v.look ? (v.look === 'bad' ? 'dot bad' : 'dot warn') : 'dot'} />Φωνή των πελατών</span><b>{v.is}</b><small>{v.more}</small></Link>
-          <Link href="/admin/money"><span><i className={sells() ? 'dot' : 'dot bad'} />Πληρωμές</span><b>{sells() ? (testing() ? 'Δοκιμαστικές' : 'Ανοιχτές') : 'Κλειστές'}</b><small>{sold ? `τελευταία αγορά πριν από ${ago(now - sold.at)}` : 'καμία αγορά το τελευταίο 24ωρο'}</small></Link>
+          <Link href="/admin/money"><span><i className={sells() ? 'dot' : 'dot bad'} />Πληρωμές</span><b>{sells() ? (testing() ? 'Δοκιμαστικές' : 'Ανοιχτές') : 'Κλειστές'}</b><small>{sold ? `αγορά πριν από ${ago(now - sold.at)}` : 'καμία αγορά το τελευταίο 24ωρο'}</small></Link>
           <Link href="/admin/wireless"><span><i className={!radio ? 'dot off' : held.length ? 'dot warn' : 'dot'} />Ασύρματος</span><b>{!radio ? 'Κλειστός' : held.length ? 'Με περιορισμό' : 'Ανοιχτός'}</b><small>{held.length ? held.join(' · ') : is.spoke ? `${n1(is.spoke)} μίλησαν σήμερα` : 'κανείς δεν μίλησε σήμερα'}</small></Link>
-          <div className="queues"><div><span>Στην ουρά</span><b>{waiting ? n1(waiting) : 'Κανείς'}</b>{then && <small>χθες τέτοια ώρα {n1(then.waiting)}</small>}</div>{queued.length > 0 && <ul>{queued.map((t) => <li key={t.id}><Link href={`/admin/city/${t.id}`}>{t.is}</Link> {n1(t.now!.waiting)}</li>)}</ul>}</div>
+          <div className="queues"><div><span>Στην ουρά</span><b>{waiting || lacks ? some(waiting) : 'Κανείς'}</b>{lacks}{late}{then && <small>χθες τέτοια ώρα {n1(then.waiting)}</small>}</div>{queued.length > 0 && <ul>{queued.map((t) => <li key={t.id}><Link href={`/admin/city/${t.id}`} style={{ '--part': `${(t.now!.waiting / queued[0].now!.waiting) * 100}%` } as CSSProperties}><span>{t.is}</span> <b>{n1(t.now!.waiting)}</b></Link></li>)}</ul>}</div>
         </section>
         {things.length ? <section className="heed" aria-label="Τι θέλει προσοχή"><ul>{things.map((h, i) => <Heeded key={i} h={h} now={now} />)}</ul></section> : <section className="heed calm">Τίποτα δεν θέλει προσοχή αυτή τη στιγμή.</section>}
         <div className="c8 stack">
@@ -129,11 +132,11 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
           <div className="towns">
             <div className="names"><span /><span /><span>Οδηγούν</span><span>Με πάσο</span><span>Στην ουρά</span><span>Παίκτες σήμερα</span><span>Κούρσες σήμερα</span><span>Το τελευταίο 24ωρο</span></div>
             {all.list.map((t, k) => {
-              const cabs = run.find((r) => r.city === t.id)?.now.drivers.filter((d) => d.at) || [], small = CITIES[t.id].small, list = crowds[k].list, [pill, says] = t.now ? STATE[t.doors] : ['pill bad', 'Δεν απαντάει'];
+              const cabs = run.find((r) => r.city === t.id)?.now.drivers.filter((d) => d.at) || [], small = CITIES[t.id].small, list = crowds[k].list, [pill, says] = t.noted ? ['pill warn', `Αργεί, όπως στις ${clock(t.noted)}`] : t.now ? STATE[t.doors] : ['pill bad', 'Δεν απαντάει'];
               return (
                 <Link key={t.id} href={`/admin/city/${t.id}`}>
                   <div className="mini" style={{ '--small': `url(${small.picture})` } as CSSProperties}>{[false, true].map((ride) => dots(cabs.filter((d) => d.ride === ride).map((d) => d.at!), small, 0).map((d, i) => <i key={`${ride} ${i}`} className={ride ? 'ride' : undefined} style={{ left: `${d.x}%`, top: `${d.y}%` }} />))}</div>
-                  <div className="who"><span className="sign">{t.is}</span><span className={pill}><i className={t.now ? (t.doors === 'all' ? 'dot' : `dot ${t.doors}`) : 'dot bad'} />{says}</span></div>
+                  <div className="who"><span className="sign">{t.is}</span><span className={pill}><i className={t.noted ? 'dot warn' : t.now ? (t.doors === 'all' ? 'dot' : `dot ${t.doors}`) : 'dot bad'} />{says}</span></div>
                   <b data-l="Οδηγούν">{t.now ? n1(drive(t)) : '–'}{limit(t) > 0 && <small> από {n1(limit(t))}</small>}</b><b data-l="Με πάσο">{t.now ? n1(t.now.paid) : '–'}</b><b data-l="Στην ουρά">{t.now ? n1(t.now.waiting) : '–'}</b><b data-l="Παίκτες σήμερα">{n1(t.players)}</b><b data-l="Κούρσες σήμερα">{n1(t.rides)}</b>
                   <Crowd small={`Πόσοι οδηγούσαν και περίμεναν το τελευταίο 24ωρο: ${t.is}`} list={list} when={(m) => clock(m.from)} ends={[0, 48, 95].map((i) => clock(list[i].from))} />
                 </Link>
@@ -141,8 +144,8 @@ export default async function Page({ searchParams }: PageProps<'/admin'>) {
             })}
             {all.list.length > 1 && (
               <div className="sum">
-                <span /><div className="who"><b>Όλες μαζί</b>{all.both > 0 && <small>{all.both === 1 ? 'ένας έπαιξε' : `${n1(all.both)} έπαιξαν`} σήμερα σε πάνω από μία</small>}</div>
-                <b data-l="Οδηγούν">{n1(driving)}{all.list.every(limit) && <small> από {n1(sum(limit))}</small>}</b><b data-l="Με πάσο">{n1(sum((t) => t.now?.paid || 0))}</b><b data-l="Στην ουρά">{n1(waiting)}</b><b data-l="Παίκτες σήμερα">{n1(all.players)}</b><b data-l="Κούρσες σήμερα">{n1(sum((t) => t.rides))}</b><span />
+                <span /><div className="who"><b>Όλες μαζί</b>{all.both > 0 && <small>{all.both === 1 ? 'ένας έπαιξε' : `${n1(all.both)} έπαιξαν`} σήμερα σε πάνω από μία</small>}{lacks}{late}</div>
+                <b data-l="Οδηγούν">{some(driving)}{all.list.every(limit) && <small> από {n1(sum(limit))}</small>}</b><b data-l="Με πάσο">{some(sum((t) => t.now?.paid || 0))}</b><b data-l="Στην ουρά">{some(waiting)}</b><b data-l="Παίκτες σήμερα">{n1(all.players)}</b><b data-l="Κούρσες σήμερα">{n1(sum((t) => t.rides))}</b><span />
               </div>
             )}
           </div>

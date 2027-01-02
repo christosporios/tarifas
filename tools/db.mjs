@@ -28,6 +28,14 @@ if (url) {
     console.log(`A table that changes is in use, ${n} of ${TRIES}. Once more in ${PAUSE / 1000} seconds.`);
     await new Promise((done) => setTimeout(done, PAUSE));
   }
+  // Every index on a table that is already large belongs here and not in a migration: those all run in one transaction, where Postgres makes none CONCURRENTLY, and the other way nobody can write to the table meanwhile.
+  // One that was broken off stays behind as not valid, and is never used. A release does not fail for it: lib/sums.ts waits until it is there.
+  try {
+    await db.execute(sql`set lock_timeout = 0`); // it waits for whoever is writing at this moment, and nobody waits for it
+    const [old] = await db.execute(sql`select indisvalid as good from pg_index where indexrelid = to_regclass('answers_created')`);
+    if (old && !old.good) await db.execute(sql`drop index concurrently answers_created`);
+    if (!old?.good) await db.execute(sql`create index concurrently answers_created on answers (created_at)`);
+  } catch (e) { console.warn('No index answers_created yet:', e.cause?.message || e.message); }
 } else if (process.env.VERCEL) {
   console.log('No DATABASE_URL: the game will run, but without conversations, transcripts or statistics.');
   process.exit(0);

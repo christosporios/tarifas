@@ -78,6 +78,9 @@ export default {
     ['Πλατεία Κλαυθμώνος', '', 'στην πλατεία Κλαυθμώνος', 'Klafthmonos Square'],
     ['Πλατεία Δεξαμενής', '', 'στη Δεξαμενή, στο Κολωνάκι', 'Dexameni in Kolonaki', [37.9793, 23.7434]],
   ],
+  /** Metres, half of the carriageway (tools/widen.mjs). Πατησίων from Στουρνάρη to Ομόνοια has room for four lanes, one of them for the buses that come the other way, like the blocks before it. The map had two, so all cars shared one, and it jammed. one: a street that goes one way. */
+  wide: [{ names: /^Πατησίων$/, one: true, box: [-480, -1338, -400, -930], hw: 6 }],
+  renewed: [{ name: 'Πατησίων', from: [-401, -1337], to: [-476, -934], lanes: 4 }],
   /** Streets known for their tall trees. */
   tall: /^(Αθηνάς|Σταδίου|Πανεπιστημίου|Ακαδημίας|Πατησίων|Βασιλίσσης (Σοφίας|Αμαλίας|Όλγας)|Βασιλέως Κωνσταντίνου|Αλεξάνδρας)$/,
   /** Roads whose two ways go up on the same bridge, with room between them on the map (tools/bridges.mjs). */

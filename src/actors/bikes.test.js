@@ -95,3 +95,18 @@ test('a cyclist who waves has one hand on the bar, and the other arm straight up
     assert.ok(at[1] > 1.3 && at[1] < 1.6, `${at}`);
   }
 });
+test('a cyclist who is about to turn stretches out the arm on that side, whoever is near enough to see it', async () => {
+  const { Traffic } = await import('./traffic.js'), { Matrix4, Color, Vector3 } = await import('three'), tells = (c, dt = 1, d = 20) => Traffic.prototype.tells(c, dt, d);
+  const pool = () => ({ n: 0, most: 8, paint: { array: new Float32Array(24) }, mesh: { setMatrixAt: (i, m) => (placed = m.clone()), before() {} } });
+  let placed;
+  const full = { waving: [-1, 1].map((side) => ({ side, at: [0, 1.4, side * 0.16], arm: pool(), on: [pool(), pool()] })) };
+  for (const side of [-1, 1]) { // 1: right
+    const c = { x: 0, z: 0, h: 0, look: 0, blink: side, paint: new Color() };
+    assert.ok(tells(c) && Traffic.prototype.waves(full, c, new Matrix4(), { x: -10, z: 0 }));
+    const hand = new Vector3(0, 0.6, 0).applyMatrix4(placed);
+    assert.ok(hand.z * side > 0.7 && Math.abs(hand.y - 1.4) < 0.01, `${hand.toArray()}`);
+    assert.ok(!tells({ blink: side }, 1, 90) && !tells({ blink: 2 }) && !tells({ blink: 0 }));
+    c.blink = 0;
+    assert.ok(tells(c, 0.1) && !tells(c, 1)); // it goes down again, and not at once
+  }
+});

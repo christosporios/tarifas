@@ -10,6 +10,7 @@ import { CHUNK, toX, toZ, X0, Z0 } from '../../tools/geo.mjs';
 import { inPublic } from '../../tools/whole.mjs';
 import { STANDS } from '../game/stands.js';
 import { beside, nearest, plan } from '../game/stations.js';
+import { NAMES } from './written.js';
 import { workshops } from './mechanic.js';
 
 const { default: real } = await import(`../../tools/cities/${CITY.id}-garages.mjs`), all = ROADS.garages.map(plan), fuel = ROADS.fuel.map(plan), site = workshops(ROADS.garages), others = (s) => all.filter((q) => q !== s);
@@ -74,7 +75,7 @@ test('the house behind opens, level with the pavement, and the name is over it',
       said = [];
       const { error } = from ? await ask({ type: 'detail', from, i, j }) : {};
       assert.ok(!error, error);
-      names += said.filter((t) => t === 'ΓΚΑΡΑΖ').length;
+      names += said.filter((t) => t === NAMES.garage).length;
     }
     assert.equal(names, 1, `${where(s)}: its band`);
   }

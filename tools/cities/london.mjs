@@ -221,6 +221,11 @@ export default {
   round: true,
   sunk: (t) => t.location === 'underground' || parseInt(t.layer) < 0,
   passable: true,
+  /** Two lights one after the other in the same street, with room for three cars between them, that were never green together: four cars a minute got through at Queensway, and Bayswater Road stood from there to
+      Notting Hill Gate (2 January 2027). Of 35 such pairs in the traffic model these six get clearly better with every seed tried, 8 to 50 % more cars, and no two streets that cross have green together for it. */
+  swaps: [
+    [1977, -26, 'Bayswater Road'], [2449, 56, 'Notting Hill Gate'], [-4963, -1787, 'City Road'], [1376, -4028, 'Finchley Road'], [2164, 5412, 'Swandon Way'], [-1241, -4659, 'Fortess Road'],
+  ],
   /** Nothing stands on a lane. What is left over the streets that run under houses, and what stands in the river. */
   clear: (over, { els, P, H, file, log }) => { const all = JSON.parse(fs.readFileSync(file, 'utf8')).filter((l) => l.name !== 'Blackfriars Station'), /* that one is in london-river.mjs */ more = [...lids(over, H), ...river({ els, P })]; fs.writeFileSync(file, JSON.stringify([...all, ...more])); log('on the water and over the streets', more.length, 'squares'); },
 };

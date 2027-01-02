@@ -10,7 +10,9 @@ import type { Id } from './city';
 import { make, read } from './codes';
 import { db, rows } from './db';
 import { seal, today, type Paid } from './guard';
+import { leave } from './left';
 import { FINER, HOUR, MOVED, alone, lay, main, own, put, row } from './hours';
+import { holds } from './moves';
 import { key } from './keys';
 import { post, type Bought } from './mail';
 import { OURS } from './money';
@@ -189,6 +191,7 @@ export async function claim(what: string, player: string): Promise<'ok' | 'wait'
     // the hours of a code that was given begin with the first who types it in. One without a player is from somebody who had everything about them deleted, before those stayed together
     const come = !it ? [own(p, p.until ? +p.until - now : p.hours * HOUR)] : main(theirs) === it ? theirs : [it];
     if (p.until && p.playerId) await follow(come.map((o) => o.id), p.playerId, quiet[p.playerId] || 0, t); // who was off the air there is so here
+    if (p.until && p.playerId && p.playerId !== player && (await holds(p.playerId, t))) await leave(come.map((o) => o.id), p.playerId, t);
     await lay(t, p.playerId, theirs.filter((o) => !come.includes(o)), now);
     await lay(t, player, come.reduce(put, has), now, has);
     if (p.until && p.playerId) await along(t, p, p.playerId);

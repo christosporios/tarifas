@@ -32,7 +32,7 @@ export class Chestnuts extends Seller {
     const { fares } = this.g;
     this.wait = 0.4; // that is soon enough
     this.fire = this.st.places.fires.find((f) => this.far(f) < NEAR);
-    return !!this.fire && this.fire !== this.served && !this.trades && !may({ ...(this.meant ? this.here : this.facts), money: fares.money });
+    return !!this.fire && this.fire !== this.served && !this.trades && !this.invited && !may({ ...(this.meant ? this.here : this.facts), money: fares.money });
   }
   /** From behind the fire round it, and between those who have parked to the cab: [places], or null if there is no way. */
   path({ x, z, h }) {

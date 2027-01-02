@@ -21,6 +21,14 @@ const onScreen = (u, t) => {
 /** A place on the side glass line: x runs from front to back with u, v from belt to roof. */
 const onSide = (s, x0, x1, t0, t1, u, v) => [lerp(lerp(x0, x1, u), lerp(t0, t1, u), v), lerp(BELT - 0.03, ROOF, v), s * (lerp(BELTZ + 0.006, TOPZ, v) + mid(v) * 0.018)];
 
+/** The trim on a pillar of the windscreen. t: from its foot to its top, as in onScreen. W: its edge at the windscreen, e: which way the side glass is from there, and w how far, n: out of it, into the cab, thick: how far it stands out. */
+export function post(s, t) {
+  const W = V(...onScreen(s, t)), e = V(...onSide(s, 0.88, 0, 0.185, 0, 0, t)).sub(W), w = e.length(), n = V(-0.62, -0.25, -s * 0.74);
+  e.divideScalar(w);
+  n.addScaledVector(e, -n.dot(e)).normalize();
+  return { W, e, w, n, thick: lerp(0.03, 0.024, t) };
+}
+
 // ---------------------------------------------------------------- painted outside
 const shut = (x) => lerp(0.708, 0.655, sm(1, 2.15, x)); // half the width of the bonnet
 const fold = (x) => lerp(0.47, 0.33, sm(1, 2.2, x)); // where its pressed crease runs
@@ -165,12 +173,7 @@ export function* buildBody(cab, { add, facing }) {
     // trim with a flat face and rolled edges, an inch proud of the glass on either side
     const lip = [], weather = [];
     add(skin(Array.from({ length: 30 }, (_, i) => {
-      const t = lerp(-0.09, 1.03, i / 29), W = V(...onScreen(s, t)), D = V(...onSide(s, 0.88, 0, 0.185, 0, 0, t));
-      const e = D.clone().sub(W), w = e.length();
-      e.divideScalar(w);
-      const n = V(-0.62, -0.25, -s * 0.74);
-      n.addScaledVector(e, -n.dot(e)).normalize();
-      const th = lerp(0.03, 0.024, t), at = (k, d) => W.clone().addScaledVector(e, k).addScaledVector(n, d).toArray();
+      const { W, e, w, n, thick: th } = post(s, lerp(-0.09, 1.03, i / 29)), at = (k, d) => W.clone().addScaledVector(e, k).addScaledVector(n, d).toArray();
       lip.push(at(-0.019, 0.0025));
       weather.push(at(w + 0.0155, 0.004));
       return [...curve([at(-0.0165, 0), at(-0.0165, th * 0.26), at(-0.0155, th * 0.36), at(-0.013, th * 0.44)], 7), ...curve([at(0.004, th * 0.93), at(0.0062, th * 0.985), at(0.0092, th * 1.01), at(w * 0.55, th * 1.05), at(w - 0.004, th * 0.98), at(w + 0.005, th * 0.8), at(w + 0.0105, th * 0.5), at(w + 0.0115, 0)], 24)];

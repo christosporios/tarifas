@@ -43,9 +43,9 @@ export class Moves {
   see(code) {
     return this.send({ code });
   }
-  /** The code of a pass, typed in here: whether all that its holder has could come along, { code, has }, because there is nothing here. Otherwise it brings only the pass. */
+  /** The code of a pass, typed in here: whether all that its holder has, or had who held it before, could come along: { code, has, mine }. Otherwise it brings only the pass. Our server decides, by what is here as well, so it has to have all of that. */
   async behind(pass) {
-    return this.save.empty() ? this.send({ pass }) : { is: 'none' };
+    return this.save.empty() || (await this.save.safe()) ? this.send({ pass }) : { is: 'none' };
   }
   /** It comes here, and the page starts over with it. What was here goes nowhere any more. */
   async take(code) {

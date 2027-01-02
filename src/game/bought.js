@@ -1,10 +1,10 @@
 // What a driver has bought with what the passengers paid. The cabs and what is on them are in garage.js. Of the rest little comes from a shop: somebody comes to the window at a red light (seller.js), or sits in the back and
-// owns a workshop (workshop.js), or one stops beside somebody who roasts chestnuts (chestnuts.js), or beside a grill (souvlaki.js), or a shop with bougatsa (bougatsa.js), or a café (coffee.js), or a kiosk (cigars.js). The garages have brakes, tyres, the GPS, a POS (pos.js), a meter that runs too fast and horns (ui/bench.js). Only the map with every shop is bought on the map itself (ui/atlas.js). Like the money it is kept in the browser, goes to our server from there (save.js), and is gone when somebody starts all over.
+// owns a workshop (workshop.js), or one stops beside somebody who roasts chestnuts (chestnuts.js), or beside a grill (souvlaki.js), or a shop with bougatsa (bougatsa.js), or a café (coffee.js), or a kiosk (cigars.js). The garages have brakes, tyres, a stronger engine, the GPS, a POS (pos.js), the iron fan that the street seller has as well, a meter that runs too fast and horns (ui/bench.js). Only the map with every shop is bought on the map itself (ui/atlas.js). Like the money it is kept in the browser, goes to our server from there (save.js), and is gone when somebody starts all over.
 import { painted } from './nails.js';
 
 const STORE = 'tarifas-bought';
 /** In euros of the game. */
-export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35, meter: 30, pos: 30 };
+export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, engine: 500, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, fan: 25, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35, meter: 30, pos: 30 };
 /** What a meter that somebody has been at shows for every euro of the fare. The passenger pays it and tips as for the honest one. What the police make of it is in check.js. */
 export const RIGGED = 1.25;
 const DEAREST = 7; // coffee: each costs a euro more than the one before, until it costs this
@@ -18,7 +18,7 @@ const HEARD = 12; // remarks about either that are kept, so that none of them co
 /** The horns among them (horns.js), and what the garage calls each. The first is the one that the cab came with. */
 export const HORNS = { '': 'Του ταξί', wheezy: 'Βραχνή', limo: 'Λιμουζίνας', truck: 'Νταλίκας', melody: 'Κουκαράτσα' };
 /** What it is called where the money is taken. */
-export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης', wheezy: 'Βραχνή κόρνα', limo: 'Παλιά κόρνα', truck: 'Κόρνα νταλίκας', melody: 'Κόρνα με σκοπό', meter: 'Πειραγμένο ταξίμετρο', pos: 'POS' };
+export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', engine: 'Κινητήρας', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', fan: 'Ανεμιστηράκι', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης', wheezy: 'Βραχνή κόρνα', limo: 'Παλιά κόρνα', truck: 'Κόρνα νταλίκας', melody: 'Κόρνα με σκοπό', meter: 'Πειραγμένο ταξίμετρο', pos: 'POS' };
 /** What nobody sells: it comes from us alone (give_things in lib/mcp.ts), and only who has it hears that there is such a thing. */
 export const GIFTS = { potato: 'Πατατούλα', patatoulis: 'Αυτοκόλλητο Πατατούλης', wealthyhood: 'Αυτοκόλλητα Wealthyhood', scent: 'Αρωματικό Wealthyhood', tipsool: 'Αυτοκόλλητο TipSoolCS' };
 /** Those of them that go on the outside of a cab, as garage.js calls it, and what is put on at once. None of them is for sale (`gift` in cars.js). */
@@ -28,7 +28,7 @@ export const called = (id) => NAMES[id] ?? GIFTS[id];
 /** What stays in a cab. */
 export const STAYS = Object.keys(PRICES).filter((id) => !GONE.has(id));
 /** What only decorates it. Each of these comes out in the garage and goes back in, for nothing (ui/bench.js), and is theirs meanwhile: nobody sells it to them again. */
-export const DECOR = ['tree', 'magnet', 'dog', 'fringe', 'leopard', 'lights', 'doily', 'potato', 'scent'];
+export const DECOR = ['tree', 'magnet', 'dog', 'fringe', 'leopard', 'lights', 'fan', 'doily', 'potato', 'scent'];
 /** All that comes out like that. Whoever has taken the meter out drives with the honest one, and the police find nothing. */
 const LOOSE = [...DECOR, 'meter'];
 /** And all that we can put into one. */

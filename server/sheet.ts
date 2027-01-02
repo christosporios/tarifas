@@ -1,15 +1,32 @@
 // Where all cars are, as numbers in memory that all threads see (server/quarter.ts), and that a page's news is made from (`Telling` in server/traffic.ts).
+import { NEWS, ROW } from '../src/game/quick.js';
 import type { Car } from './traffic';
 
 export type Edge = { i: number; a: number; b: number; len: number; main: boolean; cls: number; one: number };
-export type Piece = { lane: boolean; e: Edge; dir: number; k: number; key: string; node: number; from: Piece; to: Piece };
+export type Piece = { lane: boolean; e: Edge; dir: number; k: number; key: string; node: number; code: number; from: Piece; to: Piece };
 export type Own = Car & { route: Piece[]; i: number; s: number; side: number; halt: number; spot: number; stuck: number; pass: number | null; got: number; quay: { on: Piece; s: number } | null; boxes: [number, Piece][] | null; guest: boolean; errand?: Errand | null; no: string };
 export type Errand = { id: string; n: number; said: string };
 
 export const MOST = 20_000, WIDTH = 28, LANES = 5; // cars, numbers for each, and streets of its way around the one it is in. As many as drive around a thousand drivers would be too many for one thread, and in a city that has just opened one may have half of them
 export const NUMBER = 27; // where on a car's line its number for the pages is. Those come from the main thread (`read` in server/quarters.ts), after the quarters have written and before a page hears of the step
 export const NONE = -1;
-const code = (P: Piece | undefined) => (P ? (P.e.i * 2 + (P.dir > 0 ? 1 : 0)) * 8 + P.k : NONE);
+const code = (P: Piece | undefined) => (P ? P.code : NONE);
+/** All that the others hear of a car: a line of a sheet, which begins at o. */
+export function line(c: Own, a: Float64Array, o: number) {
+  const P = c.route[c.i], first = c.i - (P.lane ? LANES - 1 : LANES - 2);
+  (a[o] = c.n), (a[o + 1] = c.x), (a[o + 2] = c.z), (a[o + 3] = c.h), (a[o + 4] = c.v), (a[o + 5] = c.kind), (a[o + 6] = c.look), (a[o + 7] = c.deck || 0);
+  (a[o + 8] = c.brake), (a[o + 9] = c.blink), (a[o + 10] = c.honk || 0), (a[o + 11] = c.s), (a[o + 12] = c.side), (a[o + 13] = c.halt), (a[o + 14] = c.spot), (a[o + 15] = c.stuck);
+  (a[o + 16] = c.pass ?? NaN), (a[o + 17] = c.got), (a[o + 18] = P.lane ? 1 : 0);
+  const on = c.quay && c.route.includes(c.quay.on);
+  (a[o + 19] = on ? code(c.quay!.on) : NONE), (a[o + 20] = on ? c.quay!.s : 0);
+  let boxes = 0;
+  for (let k = 0; k < LANES; k++) {
+    a[o + 21 + k] = code(c.route[first + 2 * k]);
+    const T = c.boxes?.length ? c.route[first + 2 * k + 1] : null;
+    if (T && c.boxes!.some((b) => b[1] === T)) boxes |= 1 << k;
+  }
+  (a[o + 26] = boxes), (a[o + NUMBER] = c.id);
+}
 /** Two sheets of numbers, for the even and the odd steps: while one is written the others read what was before. */
 export class Sheet {
   static bytes = (1 + MOST * WIDTH) * 8 * 2;
@@ -18,22 +35,17 @@ export class Sheet {
     const half = Sheet.bytes / 2;
     this.sheets = [0, 1].map((k) => new Float64Array(memory, k * half, half / 8));
   }
-  write(beat: number, cars: Own[]) {
+  /** kept: of the newer code (`Fleet` in src/game/quick.js). There everybody has a line already, and only of those who have changed since they were driven, or have only just come, it has to be made here. */
+  write(beat: number, cars: Own[], kept: { T: Float64Array; rows: Int32Array; lines: Float64Array } | null = null) {
     const a = this.sheets[beat & 1], n = Math.min(cars.length, MOST);
-    for (let q = 0, o = 1; q < n; q++, o += WIDTH) {
-      const c = cars[q], P = c.route[c.i], first = c.i - (P.lane ? LANES - 1 : LANES - 2);
-      (a[o] = c.n), (a[o + 1] = c.x), (a[o + 2] = c.z), (a[o + 3] = c.h), (a[o + 4] = c.v), (a[o + 5] = c.kind), (a[o + 6] = c.look), (a[o + 7] = c.deck || 0);
-      (a[o + 8] = c.brake), (a[o + 9] = c.blink), (a[o + 10] = c.honk || 0), (a[o + 11] = c.s), (a[o + 12] = c.side), (a[o + 13] = c.halt), (a[o + 14] = c.spot), (a[o + 15] = c.stuck);
-      (a[o + 16] = c.pass ?? NaN), (a[o + 17] = c.got), (a[o + 18] = P.lane ? 1 : 0);
-      const on = c.quay && c.route.includes(c.quay.on);
-      (a[o + 19] = on ? code(c.quay!.on) : NONE), (a[o + 20] = on ? c.quay!.s : 0);
-      let boxes = 0;
-      for (let k = 0; k < LANES; k++) {
-        a[o + 21 + k] = code(c.route[first + 2 * k]);
-        const T = c.boxes?.length ? c.route[first + 2 * k + 1] : null;
-        if (T && c.boxes!.some((b) => b[1] === T)) boxes |= 1 << k;
+    if (!kept) for (let q = 0, o = 1; q < n; q++, o += WIDTH) line(cars[q], a, o);
+    else {
+      const { T, rows, lines } = kept;
+      for (let q = 0, o = 1; q < n; q++, o += WIDTH) {
+        const r = rows[q], from = (r / ROW) * WIDTH;
+        if (T[r + NEWS]) line(cars[q], lines, from), (T[r + NEWS] = 0);
+        for (let k = 0; k < WIDTH; k++) a[o + k] = lines[from + k];
       }
-      (a[o + 26] = boxes), (a[o + NUMBER] = c.id);
     }
     a[0] = n;
   }

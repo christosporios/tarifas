@@ -1,4 +1,4 @@
-import { type AnyPgColumn, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const bytes = customType<{ data: Buffer; driverData: Uint8Array }>({ dataType: () => 'bytea', fromDriver: (b) => Buffer.from(b) });
 /** One of src/cities. What is older than the second city was in the first. */
@@ -157,7 +157,7 @@ export const answers = pgTable('answers', {
   real: real('convincing'),
   taxi: real(),
   createdAt: now('created_at'),
-}, (t) => [index('answers_ride').on(t.rideId), index('answers_player').on(t.playerId), index('answers_prompt').on(t.promptId)]);
+}, (t) => [index('answers_ride').on(t.rideId), index('answers_player').on(t.playerId), index('answers_prompt').on(t.promptId), index('answers_created').on(t.createdAt)] /* made by tools/db.mjs */);
 
 export type Note = [at: number, what: string, more: unknown];
 
@@ -331,6 +331,39 @@ export const counts = pgTable('counts', {
   begun: now('begun'), // when it was last begun, whatever came of it
   busy: boolean().notNull().default(false), // and somebody is at it
 }, (t) => [primaryKey({ columns: [t.key, t.version] })]);
+
+/** What adds up, so that no page has to go through all that was ever played: for each aligned stretch of 2^level quarters of an hour, in UTC, and each city, how much of it there was (lib/sums.ts). Only sums: nothing in here is about one player. */
+export const sums = pgTable('sums', {
+  level: smallint().notNull(),
+  quarter: integer().notNull(), // the first one in it, counted from 1970
+  kind: text().notNull(), // one of KINDS in lib/sums.ts
+  city: text().notNull(), // empty for what belongs to none
+  n: doublePrecision().notNull(), // what came to nothing has no row
+}, (t) => [primaryKey({ columns: [t.level, t.quarter, t.kind, t.city] })]);
+/** Quarters that were over and counted when something in them changed after all. Written by the triggers in db/migrations/0084_sums.sql, which drizzle-kit knows nothing of. The same one may stand here many times: with one row for each, two who change something in it would wait for each other. */
+export const sumMarks = pgTable('sum_marks', {
+  what: text().notNull(), // the table in which it changed
+  quarter: integer().notNull(),
+});
+/** How far the sums are. One row. */
+export const sumState = pgTable('sum_state', {
+  id: smallint().primaryKey().default(1),
+  lo: integer().notNull(), // the first quarter that is counted, and the first after them that is not
+  hi: integer().notNull(),
+  full: boolean().notNull().default(false), // there is nothing before lo
+  looked: now('looked'), // shifts that were seen since then may have become longer
+  next: now('next'), // when the next piece of the past may be counted
+  compared: timestamp({ withTimezone: true }), // with the old way, the last time
+  agreed: integer(), // from which quarter on both said the same. null: they have not yet, and the panel has the old way
+  differs: jsonb().$type<{ what: string; old: number; now: number }[]>(), // what was not the same
+  wrong: smallint().notNull().default(0), // how many times in a row that was so
+});
+/** On which days of Athens somebody drove in which city: different players do not add up. It goes with the player. */
+export const driven = pgTable('driven', {
+  playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+  day: date().notNull(),
+  city: text().notNull(),
+}, (t) => [primaryKey({ columns: [t.playerId, t.day, t.city] }), index('driven_day').on(t.day, t.playerId, t.city)]);
 
 /** Everybody who was told how long the queue would take, and then got in: how long it took. See server/eta.ts. */
 export const waits = pgTable('waits', {
@@ -722,6 +755,13 @@ export const moves = pgTable('moves', {
   until: timestamp({ withTimezone: true }).notNull(),
   usedAt: timestamp('used_at', { withTimezone: true }),
 }, (t) => [index('moves_from').on(t.from), index('moves_to').on(t.to), index('moves_gone').on(t.gone)]);
+
+/** Who had a pass before whoever has it now, if their progress stayed behind when it went on: so that whoever pays can be found again after they have lost their browser. Only the last one, for 30 days, and not any more once that progress has come after the pass. See lib/left.ts. */
+export const left = pgTable('left_behind', {
+  passId: text('pass_id').primaryKey(),
+  playerId: uuid('player_id').notNull(),
+  at: now('at'), // when the pass went on
+}, (t) => [index('left_player').on(t.playerId)]);
 
 /** Who may come into /admin with a letter to their address, and what they may do there: see lib/accounts.ts. */
 export const accounts = pgTable('accounts', {

@@ -151,7 +151,9 @@ const moderator = new Moderator({
   company: (ids) => city.company(ids),
 });
 const aside = (id: string, m: object) => post(here.get(id), JSON.stringify(m)), many = quarters();
-const quick = !!process.env.CITY_QUICK || (!!key('DATABASE_URL') && (await settled().then((s) => s.quick.includes(CITY.id), () => false))); // without an answer the older code: a city has to start all the same
+let asked = true; // whether the settings answered
+const quick = !!process.env.CITY_QUICK || (!!key('DATABASE_URL') && (await settled().then((s) => s.quick.includes(CITY.id), () => (asked = false)))); // without an answer the older code: a city has to start all the same
+console.log(`[city] traffic: ${quick ? 'the newer code' : asked ? 'the older code' : 'the older code, because the settings gave no answer'}.`); // nothing else tells the two apart from outside, and the list is read only here
 let traffic: Streets | Quarters; // who drives the other cars: we do, or several threads on a machine that has the processors for it
 if (many > 1) {
   const starting = threads(many, quick), nav = streets(), { crews, sheets } = await starting; // all of them read the map at the same time
@@ -368,7 +370,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       l.joined = true;
       const pass = ridden((m as { pass?: unknown }).pass), seat: Seat = { player: id, say: (w) => post(l, JSON.stringify(w)), bytes: (b) => { if (ws.readyState === 1 && ws.bufferedAmount < SLOW) ws.send(b); }, close: () => ws.close(1000) };
       if (!pass) return post(l, JSON.stringify({ t: 'end', why: 'lost' })), ws.close(1000);
-      if (riders.sit(seat, pass)) l.seat = seat;
+      if (riders.sit(seat, pass, (m as { as?: unknown }).as)) l.seat = seat;
       return;
     }
     if (t === 'join' && !l.joined) {

@@ -337,14 +337,18 @@ td .meter { display: block; height: 8px; min-width: 2px; border-radius: 0 4px 4p
 .state b i { margin-left: 3px; vertical-align: 3px; line-height: 1.35; }
 .state small { display: block; font-size: 12px; line-height: 1.35; color: var(--soft); }
 .state .amber, .state a.amber:hover { background: var(--warm); }
-/* who waits, in all cities and in each: the last of the row, as wide as two */
-.state .queues { display: flex; gap: 20px; }
-.queues > div { flex: none; }
-.queues ul { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-auto-columns: minmax(0, auto); align-content: start; justify-content: start; column-gap: 20px; list-style: none; font-size: 12px; line-height: 1.45; }
-.queues li { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.queues li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--soft); text-decoration: none; }
-.queues li a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 1560px) { .state { grid-template-columns: repeat(5, minmax(0, 1fr)); } .state .queues { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); } .queues ul { grid-template-rows: repeat(2, auto); column-gap: 32px; } } /* no room beside the others: a row of its own */
+/* who waits, in all cities and in each: the last of the row, as wide as two. Behind each city a bar, as long as its queue beside the longest */
+.state .queues { display: flex; gap: 14px; }
+.queues > div { flex: none; width: 70px; }
+.queues ul { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px 8px; list-style: none; }
+.queues ul:has(li:nth-child(5)) { grid-template-columns: repeat(2, minmax(max-content, 1fr)); }
+.queues li a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; padding: 1px 7px; border-radius: 4px; background: linear-gradient(#f8dfa6 0 0) 0 / var(--part) 100% no-repeat var(--wash); text-decoration: none; }
+.queues li span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--ink); }
+.state .queues li b { flex: none; margin: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.queues li a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.queues li a:focus-visible { outline-offset: -2px; }
+@media (min-width: 1661px) { .state:not(:has(.queues ul)) { grid-template-columns: repeat(6, minmax(0, 1fr)); } } /* nobody waits: one like the others */
+@media (max-width: 1660px) { .state { grid-template-columns: repeat(5, minmax(0, 1fr)); } .state .queues { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); } .queues > div { width: auto; } .queues ul, .queues ul:has(li:nth-child(5)) { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } } /* no room beside the others: a row of its own */
 /* what wants to be looked at */
 .heed { border-left: 4px solid var(--queue); padding: 6px 20px 6px 18px; }
 .heed ul { list-style: none; }
@@ -950,7 +954,7 @@ section > .upload { margin-top: 30px; }
   :where(.page, .board, .stack) > :is(section, figure, form), :where(.page, .fold) > :where(.two, .forms) > :is(section, figure, form), .air section { padding: 15px 15px 16px; }
   .state { grid-template-columns: 1fr 1fr; }
   .state > * { border-left: 0; border-top: 1px solid var(--rule); padding: 11px 14px 12px; }
-  .state > :nth-child(-n+2) { border-top: 0; } .state > :nth-child(even) { border-left: 1px solid var(--rule); } .state > :nth-child(5) { grid-column: span 2; } .state .queues { flex-direction: column; gap: 6px; border-left: 0; } .queues ul { flex: none; grid-auto-flow: row; grid-template: none / repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .state > :nth-child(-n+2) { border-top: 0; } .state > :nth-child(even) { border-left: 1px solid var(--rule); } .state > :nth-child(5) { grid-column: span 2; } .state .queues { flex-direction: column; gap: 8px; border-left: 0; } .queues ul { flex: none; grid-template-columns: minmax(0, 1fr); } .queues ul:has(li:nth-child(5)) { grid-template-columns: repeat(2, minmax(max-content, 1fr)); } .queues li a { min-height: 30px; }
   .state b { font-size: 18px; }
   :is(.airs form, .second) .pick { display: grid; grid-template-columns: auto 1fr auto; width: 100%; }
   :is(.airs form, .second) .pick button { min-height: 38px; }

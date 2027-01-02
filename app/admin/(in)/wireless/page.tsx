@@ -8,6 +8,7 @@ import { transcript, wireless } from '@/lib/moderate';
 import { settled } from '@/lib/settings';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Change, Columns, Key } from '../charts';
+import { Blank, Fill } from '../fill';
 import { Fresh } from '../fresh';
 import { Back, Head } from '../head';
 import { arrived, asOf, spoke, struck } from '../kept';
@@ -37,10 +38,11 @@ const together = (list: Given['days']) => list.reduce((a, b) => ({ n: a.n + b.n,
 export default async function Page({ searchParams }: PageProps<'/admin/wireless'>) {
   await requireReader();
   const p = await searchParams, days = pick(p.days, SPANS, 14), ids = await airing(), city = ids.includes(cityOf(p.city)) ? cityOf(p.city) : ids[0];
-  const from = Date.now(), [t, g, came, w, log, towns, modes] = await Promise.all([spoke(days), struck(days), arrived(days), wireless(), transcript({ city }), channels(ids), Promise.all(ids.map(async (id) => (await settled(id)).speak))]), old = asOf(t, came), free = modes.every((m) => m === 'open');
+  const from = Date.now(), sums = Promise.all([spoke(days), arrived(days)]), old = sums.then((all) => asOf(...all)); // the heavy ones: the page is there before them
+  old.catch(() => {});
+  const [g, w, log, towns, modes] = await Promise.all([struck(days), wireless(), transcript({ city }), channels(ids), Promise.all(ids.map(async (id) => (await settled(id)).speak))]), free = modes.every((m) => m === 'open');
   const who = Object.fromEntries(towns.map(({ id, name, drive }, i) => [id, <Speaking key={id} city={id} name={name} mode={modes[i]} of={drive} />]));
-  const first = t.since && day(t.since), counted = (d: string) => !!first && d >= first, today = t.days.at(-1)!, { yesterday, week } = t, players = came.now.players;
-  const hourly = days === 1, names = along(t.days), minutes = hourly ? t.days.reduce((n, d) => n + d.minutes, 0) : today.minutes, struckNow = hourly ? together(g.days) : g.days.at(-1)!;
+  const hourly = days === 1, names = along(g.days), struckNow = hourly ? together(g.days) : g.days.at(-1)!;
   const strikes = hourly ? g.days.map((h, i) => ({ ...h, name: names.at[i], known: !!g.since && h.day >= g.since })) : g.hours.map((h) => ({ ...h, name: hour(h.at), known: !!g.since && day(h.at) >= g.since }));
   const to = (o: { days?: number; city?: string }) => `/admin/wireless?${new URLSearchParams({ days: String(o.days || days), ...(ids.length > 1 && { city: o.city || city }) })}`;
   return (
@@ -52,6 +54,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless'
       </Head>
       {!!w.radio && <><Channels towns={towns} struck={recent(w.strikes, from)} feet={who} /><Second rule={w.second} opens={towns.find((t) => t.opens)?.opens} /><Third rule={w.third} /></>}
       <div className="board">
+        <Fill of={sums} wait={<Blank names={['Μίλησαν', 'Ξαναμίλησαν άλλη μέρα', 'Άκουσαν άλλους οδηγούς', 'Λεπτά με διάλογο', 'Προειδοποιήσεις']} />}>{([t, came]) => { const today = t.days.at(-1)!, { yesterday } = t, players = came.now.players, minutes = hourly ? t.days.reduce((n, d) => n + d.minutes, 0) : today.minutes, old = asOf(t, came); return (
         <div className="tiles t5">
           <div className="tile"><span>Μίλησαν</span><b>{n1(t.people)}</b><small>{part(t.people, players)} των παικτών</small></div>
           <div className="tile"><span>Ξαναμίλησαν άλλη μέρα</span><b>{n1(t.again)}</b><small>{part(t.again, t.people)} όσων μίλησαν</small></div>
@@ -59,13 +62,16 @@ export default async function Page({ searchParams }: PageProps<'/admin/wireless'
           <div className="tile"><span>Λεπτά με διάλογο{!hourly && ' σήμερα'}</span><b>{n1(minutes)}</b><small>{yesterday ? <><Change now={today.minutes} was={yesterday.minutes} />χθες {n1(yesterday.minutes)}, {upTo(old)}</> : 'πεντάλεπτα με δύο ή περισσότερους'}</small></div>
           <Link className="tile" href="/admin/wireless/strikes"><span>Προειδοποιήσεις{!hourly && ' σήμερα'}</span><b>{n1(struckNow.n)}</b><small>{struckNow.n ? what(struckNow) : `${n1(w.off.length)} δεν μιλάνε τώρα`}</small></Link>
         </div>
+        ); }}</Fill>
         <section className="c7">
           <header><h2>Οδηγοί που μίλησαν, ανά {hourly ? 'ώρα' : 'ημέρα'}</h2></header>
+          <Fill of={sums}>{([t, came]) => { const today = t.days.at(-1)!, { week } = t, old = asOf(t, came), first = t.since && day(t.since), counted = (d: string) => !!first && d >= first, names = along(t.days); return <>
           {!hourly && <p className="lead">Σήμερα <b>{n1(today.back)} από τους {n1(today.people)}</b> είχαν ξαναμιλήσει άλλη μέρα.{week && ` Πριν από μία εβδομάδα, ${upTo(old)}, ήταν ${n1(week.back)} από τους ${n1(week.people)}.`}</p>}
           <Key of={[['Πρώτη φορά', 'var(--data)'], ['Είχαν ξαναμιλήσει', 'var(--ink)']]} />
           <Columns tall={250} colors={['var(--data)', 'var(--ink)']} tops={[t.days.length - 1]} unit={['οδηγός', 'οδηγοί']} ends={names.ends}
             data={t.days.map((d, i) => ({ at: names.at[i], n: counted(d.day) ? [d.people - d.back, d.back] : null, more: d.times ? `${n1(d.back)} είχαν ξαναμιλήσει, ${n1(d.times)} φορές, ${n1(d.minutes)} λεπτά με διάλογο` : undefined }))} />
           {first && first > t.days[0].day && <p className="under">Μετράμε από {at(t.since!, { day: 'numeric', month: 'long', ...CLOCK })}.</p>}
+          </>; }}</Fill>
         </section>
         <section className="c5">
           <header><h2>Οι τελευταίες γραμμές</h2>{ids.length > 1 && <nav className="pick right" aria-label="Πόλη">{ids.map((id) => <Link key={id} href={to({ city: id })} scroll={false} aria-current={id === city ? 'true' : undefined}>{SIGNS[id].is}</Link>)}</nav>}</header>

@@ -3,6 +3,7 @@
 // Like grounds.js it is laid over the pieces of the map as they come in and needs nothing of its own to be drawn: what one sees from afar goes into the mesh of the houses, the rest into the props and the signs.
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { BRAND, plan } from '../game/stations.js';
+import { NAMES, word } from './written.js';
 import { bound, here, lay, meets } from './grounds.js';
 import { PICTURES } from './houses.js';
 import { coins, type } from './letters.js';
@@ -136,14 +137,14 @@ export function stations(list = []) {
       const [tu, tv] = s.post, ty = H(...s.at(tu, tv)) + KERB - y;
       put('post', 224, 448, (g) => paintTotem(g, 224, 448, TEAL, CREAM), tu, tv, ty + TOTEM.y, [-n, c], TOTEM.hw, TOTEM.hh, 0.45, TOTEM.thick + 0.012);
       if (!s.front) put('mast', 256, 118, (g) => paintMast(g, 256, 118), tu, tv, ty + MAST.y, [-n, c], MAST.hw, MAST.hh, 0.9, MAST.thick + 0.012);
-      for (const e of [-1, 1]) for (const u of s.pumps) put('pump', 96, 64, (g) => { g.fillStyle = '#0d1512', g.fillRect(0, 0, 96, 64), g.fillStyle = '#8fd0a0', g.textAlign = 'right', g.font = type('tech', 20), coins(g, '0,00 €', 90, 25), g.fillText('0,00 ΛΙΤ', 90, 53); }, u, e * (PUMP[1] + 0.02), 1.45, [e * R[0], e * R[1]], 0.31, 0.2, 0.7);
+      for (const e of [-1, 1]) for (const u of s.pumps) put('pump', 96, 64, (g) => { g.fillStyle = '#0d1512', g.fillRect(0, 0, 96, 64), g.fillStyle = '#8fd0a0', g.textAlign = 'right', g.font = type('tech', 20), coins(g, word('0,00 €', '0.00 €'), 90, 25), g.fillText(word('0,00 ΛΙΤ', '0.00 LTR'), 90, 53); }, u, e * (PUMP[1] + 0.02), 1.45, [e * R[0], e * R[1]], 0.31, 0.2, 0.7);
       if (s.front) continue;
       for (const e of [-1, 1]) {
-        put('band', 1024, 56, (g) => paintBand(g, 1024, 56, BRAND.says), 0, e * (W + 0.012), high + thick / 2, [e * R[0], e * R[1]], L, thick / 2, 0.42);
+        put('band', 1024, 56, (g) => paintBand(g, 1024, 56, NAMES.promise), 0, e * (W + 0.012), high + thick / 2, [e * R[0], e * R[1]], L, thick / 2, 0.42);
         put('side', 512, 48, (g) => paintBand(g, 512, 48), e * (L + 0.012), 0, high + thick / 2, [-e * -n, -e * c], W, thick / 2, 0.42);
       }
       const [u0, u1, v0] = s.shop, g = Math.max(H(...s.at(u0, v0)), H(...s.at(u1, v0))) + KERB - y;
-      put(s.hut ? 'hut' : 'shop', 512, 40, (g) => { g.fillStyle = CREAM, g.fillRect(0, 0, 512, 40), g.fillStyle = '#22262a', g.textAlign = 'center', g.font = type('plain', 25), g.fillText(s.hut ? 'ΤΑΜΕΙΟ' : 'ΛΑΔΙΑ · ΠΑΓΟΣ · ΚΑΦΕΣ · ΑΕΡΑΣ ΔΩΡΕΑΝ', 256, 29, 492); }, (u0 + u1) / 2, v0 - 0.515, g + 3.36, [-R[0], -R[1]], Math.min(2.75, (u1 - u0) / 2), s.hut ? 0.09 : 0.17, 0.3);
+      put(s.hut ? 'hut' : 'shop', 512, 40, (g) => { g.fillStyle = CREAM, g.fillRect(0, 0, 512, 40), g.fillStyle = '#22262a', g.textAlign = 'center', g.font = type('plain', 25), g.fillText(s.hut ? word('ΤΑΜΕΙΟ', 'PAY HERE') : word('ΛΑΔΙΑ · ΠΑΓΟΣ · ΚΑΦΕΣ · ΑΕΡΑΣ ΔΩΡΕΑΝ', 'OIL · ICE · COFFEE · FREE AIR'), 256, 29, 492); }, (u0 + u1) / 2, v0 - 0.515, g + 3.36, [-R[0], -R[1]], Math.min(2.75, (u1 - u0) / 2), s.hut ? 0.09 : 0.17, 0.3);
     }
     return out;
   }

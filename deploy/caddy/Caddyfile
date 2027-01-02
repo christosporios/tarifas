@@ -212,7 +212,7 @@ http://localhost:5999 {
 # The pages that a visitor opens, the same as in proxy.ts. When as many as this wait for an answer of one copy of the web, whatever they have asked for, it takes no more pages until there are fewer, and whoever
 # opens one reads that it is crowded, and the page comes by itself a little later. Whoever plays, talks or pays goes on to it as ever: for each call that waits Caddy holds a good deal of memory, and it has no end of its own
 (pages) {
-	@pages path / /thessaloniki /patra /larissa /volos /london /aporrito /apotelesmata /apotelesmata/* /diafimistite /goneis /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
+	@pages path / /thessaloniki /patra /larissa /volos /london /aporrito /apotelesmata /apotelesmata/* /diafimistite /goneis /nea /odigos /oroi /streamers /tarifes /filoi /app /f/* /r/* /to/*
 }
 (crowded) {
 	unhealthy_request_count 200

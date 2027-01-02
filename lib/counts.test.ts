@@ -1,5 +1,6 @@
 // The big sums of the panel, as they are kept: who counts, who waits, and what one gets to see meanwhile.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { before, beforeEach, test } from 'node:test';
 import { sql } from 'drizzle-orm';
 import { fresh } from './fresh';
@@ -83,6 +84,28 @@ test('a new version counts anew what was looked at in the one before, and at the
   assert.deepEqual(await keys(), ['["sum",7]']);
   assert.equal(await c.ahead(), '["sum",7]');
   assert.equal((await sum(7)).n, 2, 'what another version has counted is never shown');
+});
+test('a new version goes on showing what the one before has counted, if it is made in the same way', async () => {
+  c.HOME.sum = 'why';
+  const next = async (made: string) => {
+    await rows(sql`delete from counts`), (asked = 0), await c.begin(), await rows(sql`delete from counts where key not in ('keeper', '["made"]')`), await sum(7), await older(3);
+    await rows(sql`update counts set version = 'before', value = case when key = '["made"]' then value || ${made}::jsonb else value end where version <> ''`), await c.begin();
+  };
+  await next('{}');
+  const is = await sum(7);
+  assert.ok(is.n === 1 && c.asOf(is) < Date.now() - 170_000, 'at once, and the page says from when');
+  assert.equal(await c.ahead(), '["sum",7]', 'and it is counted anew all the same');
+  assert.equal((await sum(7)).n, 2);
+  await next('{"sum":"another"}');
+  assert.equal((await sum(7)).n, 2, 'one that may have other things in it is not shown');
+  await rows(sql`delete from counts where version <> ''`), (asked = 0), await sum(7), await rows(sql`update counts set version = 'before', value = case when key = 'keeper' then '{"version":"before"}'::jsonb else value end where key = 'keeper' or version <> ''`), await rows(sql`update counts set version = '' where key = 'keeper'`), await c.begin();
+  assert.deepEqual([(await sum(7)).n, asked], [1, 1], 'the very first time there is no mark yet, and the one that began last is taken');
+  delete c.HOME.sum;
+});
+test('of every sum it is known which file says what is in it', () => {
+  const all = Object.keys(c.made()), code = readFileSync('lib/counts.ts', 'utf8');
+  assert.deepEqual([...code.matchAll(/stored\('(\w+)'/g)].map((m) => m[1]).sort(), all.sort());
+  for (const [name, file] of Object.entries(c.HOME)) assert.match(readFileSync(`lib/${file}.ts`, 'utf8'), new RegExp(`export (async function|const) ${name}\\b`));
 });
 test('the copies of the version before do not count ahead any more', async () => {
   await c.begin(), await rows(sql`delete from counts where key <> 'keeper'`);

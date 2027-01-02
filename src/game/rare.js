@@ -3,15 +3,15 @@ import { CITY } from '#here';
 import { LOOKS } from '../cab/guests.js';
 import { LEFT } from './updates.js';
 import { means } from './answers.js';
-import { AWAY, GUESTS, NAMES, arrived, opening, says, where } from './guests.js';
+import { AWAY, GUESTS, NAMES, arrived, heard, opening, opens, says, where } from './guests.js';
 import { plain } from './out.js';
 import { lucky } from './pita.js';
 import { raised } from './decks.js';
 import { AIR, RULES } from './wire.js';
 import { open } from './workshop.js';
 
-export const OFTEN = 1 / 10; // of all who wait at the kerb, until this player has met them all. One in five while there were three of them; with eight in Athens the owner wants them rarer
-export const PAID = 1 / 120; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the twelve others is in Athens, for the owner wants few to meet them. Each comes once
+export const OFTEN = 1 / 10; // of all who wait at the kerb, until this player has met them all. One in five while there were three of them; with eight in Athens the owner wants them rarer. A city may have a share of its own: `guests` in its city.js
+export const PAID = 1 / 120; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the twelve others is in Athens, and the same in every city, for the owner wants few to meet them. Each comes once
 const LINGERS = 20; // seconds that the link of such a one stays after the ride: at the wheel hardly anybody opens it
 const MET = 'tarifas-guests'; // kept in the browser, for all cities together: each comes once
 const GIFT = 'tarifas-gift', DAY = 86400e3, NEVER = 9e15; // from when on whoever leaves a pass may come again to a driver who has met them and got none, in ms since 1970
@@ -24,6 +24,7 @@ const HARD = -6, LATELY = 3; // m/s² of braking that whoever sits there feels i
 const SOON = 3.5; // seconds that it takes to say that a light will change
 const SHOWS = 2.6, RESTS = 18; // seconds that whoever sits in front points at the road, and until they do it again unasked
 const AGAIN = 45; // seconds until the same is said to another crash
+const STILL = 0.5, SLOWS = 7, WALKS = 2.5; // m/s: below this a cab stands, from this on it is coming to a stop if the light is red, and creeping up in the queue is not yet driving on
 const PURSE = 9; // seconds to choose how one is paid. Whoever says nothing gets money
 
 const keep = (what, text) => {
@@ -55,15 +56,15 @@ export class Rare {
   next(at, luck = Math.random(), paying = Math.random()) {
     const { f } = this;
     if (!f.done || f.stranger) return;
-    const paid = this.sponsors.filter(({ guest: id }) => !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length);
+    const paid = this.sponsors.filter(({ guest: id }) => !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(heard(id, GUESTS[id].mum), id) && this.places(id, at).length);
     // whoever tries one from /admin/packs (src/trying.js) meets them at once
     if (paid.length && (paying < PAID || globalThis.trying)) {
       const s = paid[Math.floor(Math.random() * paid.length)];
       return { ...this.stands(s.guest), sponsor: s }; // goes along with them: when they get in, the package may be over
     }
-    const often = OFTEN * (lucky(f.g.clock.now) ? 2 : 1); // after the coin of a vasilopita. Those of advertisers, above, stay as rare as they are
+    const often = (CITY.guests ?? OFTEN) * (lucky(f.g.clock.now) ? 2 : 1); // after the coin of a vasilopita. Those of advertisers, above, stay as rare as they are
     if (luck > often) return;
-    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / often) * can.length)];
+    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(heard(id, GUESTS[id].mum), id) && this.places(id, at).length), guest = can[Math.floor((luck / often) * can.length)];
     return guest && this.stands(guest);
   }
   /** Somebody tries one from /admin/packs (src/trying.js): of those who stood there before our server had said who may come, nobody stays, and that one waves a little further on. */
@@ -76,7 +77,7 @@ export class Rare {
   /** The start of a hailer. */
   stands(guest) {
     const { woman, old } = GUESTS[guest].person;
-    return { guest, voice: guest, woman, old, tourist: false, look: { ...LOOKS[guest].look, guest } };
+    return { guest, voice: guest, woman, old, tourist: !!GUESTS[guest].english, look: { ...LOOKS[guest].look, guest } };
   }
   /** Whether this one still has something for the driver: a pass, for whoever has none now. */
   again(id) {
@@ -98,7 +99,8 @@ export class Rare {
   }
   /** How they ask for it: see `known` in fares.js. */
   asks(id, to) {
-    return { forms: [opening(id, to)], again: [where(id, to), ''] };
+    const [ask, again] = [[opening(id, to), opens(id, to)], [where(id, to), heard(id, where(id, to))]];
+    return GUESTS[id].english ? { forms: undefined, ask, again } : { forms: [ask[0]], again: [again[0], ''] };
   }
   /** One of them has got in. was: the same ride, before the page was closed. */
   board(R, was) {
@@ -120,7 +122,7 @@ export class Rare {
     if (GUESTS[id].gift) keep(GIFT, Date.now() + DAY); // until the server has said more
     f.g.record.note('guest', { who: id });
     const { crash, road } = GUESTS[id];
-    f.g.sound.preload([crash, ...(road[0].call ? road[0].call.map((c) => c[1]) : [says(road[0])])], id);
+    f.g.sound.preload([crash, ...(road[0].call ? road[0].call.map((c) => c[1]) : [says(road[0])])].map((l) => heard(id, l)), id);
   }
   /** Says on the screen, from the door on, that this one is an advert, and whose. */
   sign(R) {
@@ -143,8 +145,13 @@ export class Rare {
   person(R) {
     return GUESTS[R.p.guest].person;
   }
+  /** A line as the rest of the game has them: in Greek, and in English if that is what they speak. */
+  both(R, el) {
+    const id = R.p.guest;
+    return [el, GUESTS[id]?.english ? heard(id, el) : '']; // a couple (pair.js) asks its questions here too, and is none of them
+  }
   say(R, line, aside) {
-    return this.f.say(line, '', undefined, aside);
+    return this.f.say(...this.both(R, line), undefined, aside);
   }
 
   // ---- on the way
@@ -158,6 +165,7 @@ export class Rare {
     S.h += bend * Math.min(1, dt / SETTLES);
     if (car.accel < HARD) S.brake = R.t;
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the two of them have something to talk about
+    if (G.halts && this.freezes(R, G, d)) return;
     if (S.call?.length) return this.phone(R);
     if (d < NEAR || !open(f, R)) return;
     const hints = G.road.filter((l) => l.hint), hint = hints[Math.floor((S.hint ?? 0) * hints.length)], last = G.road.find((l) => says(l) === S.said.at(-1))?.about;
@@ -174,7 +182,7 @@ export class Rare {
     if (l.ask) this.question(R, l);
     else if (S.said.length === 1 && f.talk.price && !f.g.first.on && f.talk.offers(15, true)) f.g.record.note('pass', { at: 'question' }); // it is now that one would want to answer
     const next = left.find((q) => q !== l && !q.when);
-    if (next) sound.preload(next.ask ? [next.ask, ...next.answers.map((a) => a[1])] : next.call ? next.call.map((c) => c[1]) : [says(next)], R.p.voice);
+    if (next) sound.preload((next.ask ? [next.ask, ...next.answers.map((a) => a[1])] : next.call ? next.call.map((c) => c[1]) : [says(next)]).map((l) => heard(R.p.guest, l)), R.p.voice);
   }
   /** The next line of a talk on the telephone, once nobody else speaks. It is all in their voice's recordings, also what the other one says. */
   phone(R) {
@@ -182,8 +190,31 @@ export class Rare {
     if (f.hush > 0 || f.talk.busy || f.queue.length) return;
     const [who, line] = S.call.shift();
     this.say(R, line);
-    if (who) f.g.hud.subtitle(`${who}: ${line}`);
+    if (who) {
+      const [el, en] = this.both(R, line);
+      f.g.hud.subtitle(`${who}: ${en || el}`, undefined, 0, en && en !== el && el); // a raven says the same in both
+    }
     S.at = Math.max(S.at, R.t + SEIZED);
+  }
+  /** A statue at a red light: the first half of a sentence as the cab comes up to it, then nothing at all, and the other half once it drives on. True while there is nothing else to say. */
+  freezes(R, { halts }, d) {
+    const { f } = this, S = R.rare, v = Math.abs(f.g.car.v), stands = v < STILL;
+    R.frozen = stands && f.stopFor > 0.2 && f.hush <= 0.4 && !f.talk.busy && !f.asking; // he finishes the word that he is at, and answers who speaks to him
+    if (S.half !== undefined) {
+      if (stands || (v < WALKS && f.red()) || !open(f, R)) return true;
+      const line = halts[S.half][1];
+      (S.half = undefined), (S.last = R.t), (S.at = Math.max(S.at, R.t + SEIZED));
+      this.say(R, line);
+      return true;
+    }
+    S.halts ??= 0;
+    if (S.halts < halts.length && S.said.length && !stands && v < SLOWS && f.red(1) && R.t > S.last + SEIZED / 2 && d > NEAR && open(f, R)) {
+      S.half = S.halts++;
+      this.say(R, halts[S.half][0]);
+      f.g.sound.preload([heard(R.p.guest, halts[S.half][1])], R.p.voice);
+      return true;
+    }
+    return stands;
   }
   /** What the lines go by that wait for their moment. */
   sees(R, S) {
@@ -201,17 +232,17 @@ export class Rare {
       const t = [plain(text), ...(text.match(/\d+/g) || [])].join(' ');
       return says.some((s) => plain(s) === t) ? plain(says[0]) === t : first.test(t) ? true : second.test(t) ? false : undefined;
     };
-    R.ask = Object.assign(answers.map(([mine, reply], i) => [[mine, ''], then && !more.replies ? [] : [[reply, '']], 0, () => then?.(i)]), { to: R.p.guest, hears, late: then ? 0 : 30, ...more });
+    R.ask = Object.assign(answers.map(([mine, reply], i) => [this.both(R, mine), then && !more.replies ? [] : [this.both(R, reply)], 0, () => then?.(i)]), { to: R.p.guest, hears, late: then ? 0 : 30, ...more });
   }
   /** What they say to a crash, or nothing if they have just said it. */
   crash(R) {
     if (R.rare.hit + AGAIN > R.t) return null;
     R.rare.hit = R.t;
-    return [GUESTS[R.p.guest].crash, ''];
+    return this.both(R, GUESTS[R.p.guest].crash);
   }
   /** Directions, as this one gives them. What is their own comes with the first of them only, and he who whispers whispers all of them. */
   way(R, lines) {
-    const { way: [before, after], whispers } = GUESTS[R.p.guest], once = !R.rare.way, own = (l) => (once && l ? [[l, '']] : []);
+    const { way: [before, after], whispers } = GUESTS[R.p.guest], once = !R.rare.way, own = (l) => (once && l ? [this.both(R, l)] : []);
     R.rare.way = true;
     return [...own(before), ...lines.map(([el, ...more], i) => [whispers && !i ? `[whispers] ${el}` : el, ...more]), ...own(after)];
   }
@@ -223,12 +254,12 @@ export class Rare {
     this.say(R, before || after);
   }
   here(R) {
-    return [arrived(R.p.guest, R.dest.el), ''];
+    return this.both(R, arrived(R.p.guest, R.dest.el));
   }
   /** For whatever else has to be said. */
   mum(R) {
     const { mum, again } = GUESTS[R.p.guest];
-    return [again && (R.rare.odd = !R.rare.odd) === false ? again : mum, ''];
+    return this.both(R, again && (R.rare.odd = !R.rare.odd) === false ? again : mum);
   }
 
   // ---- at the end
@@ -252,7 +283,7 @@ export class Rare {
   /** What the receipt says of it. free: nothing was paid, in money. */
   ends(R) {
     const { pays, bye, stars, tip, gift } = GUESTS[R.p.guest], i = R.rare.pays ?? 0, free = !!pays?.swap && i === 1;
-    return { bye: [bye ?? pays.answers[i][1], ''], stars, tip: tip ?? 0, free, line: `${R.p.guest}${+free}`, then: gift && ((is) => this.gives(R.p.guest, is?.gift)) };
+    return { bye: this.both(R, bye ?? pays.answers[i][1]), stars, tip: tip ?? 0, free, line: `${R.p.guest}${+free}`, then: gift && ((is) => this.gives(R.p.guest, is?.gift)) };
   }
   /** What the server says of the pass that this one leaves, a moment after the ride: see Given in lib/gift.ts. Only who gets it hears of it. */
   async gives(id, is) {

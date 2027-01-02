@@ -24,8 +24,8 @@ const pose = ({ x, z, h, v, side, yaw, steer, wheeling, held, turning, drift }) 
 export class Ahead extends Car {
   /** The first thing that is hit at `hard` m/s or more within so many seconds if nobody does anything but what they do now: { kind, speed: how fast we come at it, depth: how far we are in it by then, faster: how much we have to slow down not to touch it, in: seconds until we touch it, them: whom, if it moves, x, z: where we are then }, or null. */
   look(car, input, wet, movers, secs, hard) {
-    const { deck, y, gear, manual, changing, rpm, tune, brakes, tyres, finer, dry } = car, near = [];
-    Object.assign(this, pose(car), { deck, y, gear, manual, changing, rpm, tune, brakes, tyres, finer, dry, hard, met: null });
+    const { deck, y, gear, manual, changing, rpm, tune, brakes, tyres, tuned, finer, dry } = car, near = [];
+    Object.assign(this, pose(car), { deck, y, gear, manual, changing, rpm, tune, brakes, tyres, tuned, finer, dry, hard, met: null });
     const far = this.v * secs + REACH;
     for (const m of movers) if (Math.hypot(m.x - this.x, m.z - this.z) < far + Math.abs(m.v || 0) * secs) near.push(Object.create(m, OWN)); // the real ones do not hear of it
     const go = (from, to) => {
