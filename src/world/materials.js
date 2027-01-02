@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { LOOK } from '#look';
+import { turn } from '../side.js';
+import { wider } from '../angle.js';
 import { watchRings } from './rings.js';
 import { FIRST, oneSun, PER_DOT, RINGS } from './sun.js';
 import { dullBeam, lessLight, PANES, wall } from './brief.js';
@@ -128,6 +130,7 @@ export function cascades(scene, camera, shadowMapSize) {
     lightDirection: new THREE.Vector3(-1, -1, 0).normalize(), lightMargin: 260, lightFar: 1200, shadowBias: -0.0002,
   });
   csm.fade = true;
+  csm.first = { fov: camera.fov, aspect: camera.aspect };
   THREE.ShaderChunk.lights_fragment_begin = oneSun(THREE.ShaderChunk.lights_fragment_begin, SMALL); // where CSM has put its own
   if (LIGHT) {
     THREE.ShaderChunk.lights_fragment_begin = dullBeam(THREE.ShaderChunk.lights_fragment_begin);
@@ -138,6 +141,14 @@ export function cascades(scene, camera, shadowMapSize) {
   watchRings(csm);
   for (const l of csm.lights) l.shadow.normalBias = 0.06;
   return csm;
+}
+
+/** Where the shadows fall is made once, for the camera as it was then (`first`), whatever shape the window has later. For a driver who sees `times` as much they have to reach as much further to the sides. */
+export function shade(csm, times) {
+  const { camera, first } = csm, { fov, aspect } = camera, as = (fov, aspect) => (Object.assign(camera, { fov, aspect }), camera.updateProjectionMatrix());
+  as(wider(first.fov, times), first.aspect);
+  csm.updateFrustums();
+  as(fov, aspect);
 }
 
 /** What everything out there is made of. It waits for the photographs, and until then the cab can be built. */
@@ -295,12 +306,12 @@ export async function makeMaterials(csm) {
           /** A picture from the sheet, size in metres; d is the place on the wall seen from its middle. */
           vec4 stuck(vec2 d, vec2 size, vec4 box, vec2 gx, vec2 gy) {
             vec2 u = d / size + .5; if (min(u.x, u.y) < 0. || max(u.x, u.y) > 1.) return vec4(0.);
-            vec2 k = box.zw / size / 8.; u.y = 1. - u.y;
+            vec2 k = box.zw / size / 8.; u.y = 1. - u.y;${turn() < 0 ? ' u.x = 1. - u.x; k.x = -k.x;' : ''}
             return textureGrad(tSheet, (box.xy + u * box.zw) / 8., gx * k, gy * k);
           }
           /** How much of it there is in a part of town, thickest round Exarchia. */
           float sprayed(int part) {
-            return part == 1 ? 2.3 : part == 2 ? .04 : part == 3 ? .16 : part == 4 ? .62 : part == 9 ? .05 : part == 10 ? .34 : part > 4 ? .15 : mix(.28, 1., smoothstep(1300., 350., length(vWP.xz - vec2(250., -950.))));
+${LOOK.clean || ''}            return part == 1 ? 2.3 : part == 2 ? .04 : part == 3 ? .16 : part == 4 ? .62 : part == 9 ? .05 : part == 10 ? .34 : part > 4 ? .15 : mix(.28, 1., smoothstep(1300., 350., length(vWP.xz - vec2(250., -950.))));
           }
           /** One of the five things a bay of wall may carry, if it does: a piece, two tags, two posters. at: metres from the middle of the bay, h: its own number. */
           vec4 spray(int i, vec2 at, float wide, float hood, float h, bool narrow, vec2 gx, vec2 gy) {
@@ -431,7 +442,7 @@ export async function makeMaterials(csm) {
           }
           return vec4(c, p.z);
         }`)
-      .replace('#include <map_fragment>', BRIEF ? wall(SHOP, LOOK.folk?.colour(FOLK)) : `
+      .replace('#include <map_fragment>', BRIEF ? wall(SHOP, LOOK.folk?.colour(FOLK), LOOK.folk) : `
         fGlow = vec3(0.);
         #ifdef PHOTO
           ambientAt(vWP, vWN);
@@ -518,7 +529,7 @@ export async function makeMaterials(csm) {
             if (layer == 10 || layer >= 19 && layer <= 20) t.rgb = (w < .35 ? vec3(.30, .42, .35) : w < .6 ? vec3(.44, .29, .19) : w < .8 ? vec3(.42, .48, .53) : vec3(.74, .70, .62)) * dot(t.rgb, vec3(.8));
             else if (layer < 6) t.rgb *= w < .4 ? vec3(1.) : w < .6 ? vec3(.74, .6, .46) : w < .75 ? vec3(.66, .78, .70) : vec3(1.14, 1.15, 1.16);${LOOK.folk ? LOOK.folk.colour(FOLK) : ''}
           }
-          vec3 tint = vTint.rgb;
+          vec3 tint = vTint.rgb;${LOOK.folk?.tint || ''}
           // street level is often clad in stone or painted darker
           if (vB.y < 1. && flag == 1 && style != 1 && vInfo.w > 1.) tint *= mix(vec3(.74, .70, .66), vec3(1.), h21(vec2(seed, 21.)));
           float rough = vTint.w - float(part) * 4. - 1.; // how little money there is: from -.8 in Κολωνάκι to 1.2 in Εξάρχεια
@@ -532,7 +543,7 @@ export async function makeMaterials(csm) {
           // most walls are only a little dirty; what is left to rot is mostly found where nobody has the money
           float age = layer == 23 ? 1. : clamp(pow(h21(vec2(seed, 31.)), 4.2 - 2.3 * rough) * mix(.66, 1.18, rough), 0., 1.);
           if (style == 1 && vBal.w > .5 && vBal.w < 1.5) age = 1.;
-          if (style == 4 || vBal.w > 199.5) age *= .3; // the parish sees to it
+          if (style == 4 || vBal.w > 199.5) age *= .3; // the parish sees to it${LOOK.kept || ''}
           float worn = vWare.w > vWare.x && (flag == 0 || vB.y > 1.001) ? vWare.w / 255. : 0.; // as the photographs show it: portrait.js
           age = max(age, worn);
           #ifdef PHOTO
@@ -615,6 +626,7 @@ export async function makeMaterials(csm) {
               }
             }
           #endif
+${LOOK.folk?.lay || ''}
           // rain streaks, soot near the street and blank party walls
           float streak = texture2D(tNoise, vec2(vWP.x + vWP.z, vWP.y * .06) * .11 + seed).g;
           float old = age;
@@ -828,7 +840,7 @@ export async function makeMaterials(csm) {
             #endif
             mm.z = clamp(rough, .3, 1.); mm.xy *= 1. - .35 * track;
             return c;
-          }${LOOK.setts ? LOOK.setts.GLSL : ''}
+          }${LOOK.setts ? LOOK.setts.GLSL : ''}${LOOK.paving ? LOOK.paving.GLSL : ''}
         #endif
         /** Noise without clumps, which the eye takes for a soft blur once the picture is put together from many. Where it is not, half of all: the same dots would stand on the lens while the street goes by. */
         float even(float k) { return ${MANY ? 'fract(52.9829189 * fract(dot(gl_FragCoord.xy + k + uTurn, vec2(.06711056, .00583715))))' : '.5'}; }
@@ -878,7 +890,7 @@ export async function makeMaterials(csm) {
             gx *= .8; gy *= .8; // a little sharper than the card would have it
             if (vLayer == 0) {
               t.rgb = asphalt(p, gx, gy, a, b, mm);
-              t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.33))) * vec3(.97, 1., 1.04), .75) * ${TAR}; // the photographs are of old, pale, brownish roads
+              t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.33))) * vec3(.97, 1., 1.04), .75) * ${TAR};${LOOK.tar || ''} // the photographs are of old, pale, brownish roads
               m = vec4(mm.xy * .5 + .5, mm.zw);${LOOK.setts ? '\n              setts(p, gx, gy, b, t.rgb, m);' : ''}
             } else if (vLayer == 1 || vLayer == 2) {
               float c = cos(vTurn), s = sin(vTurn), k = uScale[vLayer]; mat2 M = mat2(c, -s, s, c);
@@ -964,7 +976,7 @@ export async function makeMaterials(csm) {
           fRough = clamp(fRough - .16 * stain, .3, 1.);
         }
         #endif
-        diffuseColor.rgb = t.rgb * wear;
+        ${LOOK.flags || ''}diffuseColor.rgb = t.rgb * wear;
         vec2 nn = m.xy * 2. - 1.;
         #ifndef PHOTO
         if (vLayer == 0) {
@@ -1030,7 +1042,7 @@ export async function makeMaterials(csm) {
             if (!square) diffuseColor.rgb *= (.74 + .14 * h21(id + 13.) * fade + .05 * (1. - fade)) * mix(1. - .03, 1. - .34 * band, fade);
             diffuseColor.rgb *= .86 + .28 * smoothstep(.3, .7, texture2D(tNoise, vWP.xz * .0061 + .4).g);
           }
-          if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
+          ${LOOK.paving ? 'paving(vWP.xz, a, b, diffuseColor.rgb, fRough, nn);\n          ' : ''}if (vLayer == 1 || vLayer == 2 || vLayer == 8) fRough = mix(fRough, 1., .45); // dry stone does not flash in low sun
         #endif
         fWater = 0.; float wet = uWet;
         #ifdef PHOTO
@@ -1100,14 +1112,14 @@ export async function makeMaterials(csm) {
         float x = (rL - .78) / .30, track = rOn * exp(-x * x), stone = texture(tSurfMat, vec3(p / ${GROUND_SIZE[0].toFixed(1)}, 0.), -.5).a;
         int k = int(vK + .5), old = k >> 2 & 3; bool arrow = (k & 64) > 0; // streets.js; 64 is ARROW in avenues.js, thicker paint: the point of one lies where the wheels run, and without it nobody knows which way it shows
         float wear = .20 + (arrow ? .22 : .34) * w2.r + (arrow ? .08 : .34) * track + .5 * (w1.b * .5 + w1.g * .5 - .3) + .6 * (stone - .5);
-        wear += old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;
+        wear += old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;${LOOK.fresh || ''}
         diffuseColor.a = smoothstep(.62, .44, wear) * .94 * opacity;
-        diffuseColor.rgb = ((k & 1) > 0 ? vec3(.70, .44, .05) : (k & 16) > 0 ? vec3(.055, .20, .10) : (k & 32) > 0 ? vec3(.05, .20, .50) : vec3(.60, .60, .58)) * (.80 + .28 * w1.g) * (1. - .22 * track) * (1. - .16 * smoothstep(.5, .75, w2.g)) * (1. - .4 * uWet);
+        diffuseColor.rgb = (${LOOK.paint || ''}(k & 1) > 0 ? vec3(.70, .44, .05) : (k & 16) > 0 ? vec3(.055, .20, .10) : (k & 32) > 0 ? vec3(.05, .20, .50) : vec3(.60, .60, .58)) * (.80 + .28 * w1.g) * (1. - .22 * track) * (1. - .16 * smoothstep(.5, .75, w2.g)) * (1. - .4 * uWet);
         pRough = .62 + .2 * stone;` : `
         vec3 w1 = texture2D(tNoise, vWP.xz * .33).rgb, w2 = texture2D(tNoise, vWP.xz * .021).rgb;
         int k = int(vK + .5), old = k >> 2 & 3;
         if (w1.b * .55 + w1.g * .6 < .36 + .22 * w2.r + (old == 1 || (k & 64) > 0 ? -.05 : old == 2 ? .08 : 0.)) discard;
-        diffuseColor.rgb = ((k & 1) > 0 ? vec3(.72, .47, .06) : (k & 16) > 0 ? vec3(.06, .21, .11) : (k & 32) > 0 ? vec3(.05, .21, .51) : vec3(.62, .62, .6)) * (.7 + .4 * w1.g) * (1. - .4 * uWet);`)
+        diffuseColor.rgb = (${LOOK.paint || ''}(k & 1) > 0 ? vec3(.72, .47, .06) : (k & 16) > 0 ? vec3(.06, .21, .11) : (k & 32) > 0 ? vec3(.05, .21, .51) : vec3(.62, .62, .6)) * (.7 + .4 * w1.g) * (1. - .4 * uWet);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(pRough, .25, uWet);');
   });
 
@@ -1254,7 +1266,7 @@ export async function makeMaterials(csm) {
     // old: marble left out in the rain has grey streaks and a dark foot
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform bool uOld; uniform sampler2D tNoise; varying vec3 vWP; varying float vUp;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        if (uOld) {
+        ${LOOK.planes || ''}if (uOld) {
           vec3 st = texture2D(tNoise, vec2(vWP.x + vWP.z, vWP.y * .3) * .23).rgb, each = texture2D(tNoise, vWP.xz * .021).rgb;
           diffuseColor.rgb *= vec3(.80, .78, .73) * (.62 + .3 * each.g + .28 * st.g) * mix(.66, 1., smoothstep(0., .3, vUp + .1 * st.r));
         }`);

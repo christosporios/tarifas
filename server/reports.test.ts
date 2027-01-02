@@ -108,7 +108,7 @@ test('on the map of the city: one sees a check while cars are stopped there, and
   const nav = streets(), day = 88_000;
   nav.tell(momentOf(day, 21.5));
   const [c] = nav.checks.on, seen = there(nav, c.x + 20, c.z);
-  assert.deepEqual([nav.checks.on.length > 3, seen.map((t) => [t.id, t.what, t.until]), there(nav, c.x + 80, c.z)], [true, [[`check ${c.id}`, 'check', c.to]], []]);
+  assert.deepEqual([nav.checks.on.length > 2, seen.map((t) => [t.id, t.what, t.until]), there(nav, c.x + 80, c.z)], [true, [[`check ${c.id}`, 'check', c.to]], []]);
   nav.tell(momentOf(day, 19.9)), assert.deepEqual(there(nav, c.x, c.z), []);
   nav.tell(momentOf(day, 12));
   const [o] = nav.shut.on, end = o.at(1);

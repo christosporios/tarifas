@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
-import { ABOUT, NAME } from '@/lib/site';
-import { shared } from '@/app/shared';
+import { NAME } from '@/lib/site';
+import { ABOUT, shared } from '@/app/shared';
 import { cities } from '@/lib/cities';
 import { latest } from '@/lib/updates';
 import '../../src/ui/style.css';
 
 export const metadata: Metadata = {
-  ...shared('Ταρίφας: οδηγείτε ταξί στην αληθινή Αθήνα', ABOUT, '/'),
+  ...shared('Ταρίφας: οδηγείτε ταξί στην αληθινή Ελλάδα', ABOUT, '/'),
   // what a search engine shows: nobody there knows yet that this is a game
-  title: 'Ταρίφας: το παιχνίδι που σας κάνει ταξιτζή στην Αθήνα',
+  title: 'Ταρίφας: το παιχνίδι που σας κάνει ταξιτζή στην Ελλάδα',
   description: 'Ο πελάτης θέλει Κυψέλη. GPS δεν έχει, κομπολόι έχει. Τα άλλα ταξί τα οδηγούν παίκτες. Παίζεται δωρεάν και στο κινητό και στον υπολογιστή, στον browser, χωρίς κατέβασμα.',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: NAME },
 };

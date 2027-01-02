@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Step } from './city';
-import { GAP, MANY, PAIR, Rams, SAME, type Told, meant } from './rams';
+import { GAP, MANY, PAIR, READ, Rams, SAME, type Told, meant } from './rams';
 
 /** Where a cab was in the last three seconds: how fast, and how fast at the end. */
 const trail = (t: number, v: number, end = v, long = 3000): Step[] => Array.from({ length: long / 100 + 1 }, (_, i) => ({ t: t - long + i * 100, x: 0, z: 0, h: 0, v: i * 100 > long - 700 ? v + (end - v) * ((i * 100 - long + 700) / 700) : v }));
@@ -10,7 +10,7 @@ const trail = (t: number, v: number, end = v, long = 3000): Step[] => Array.from
 function street(mild = false) {
   let t = 1_000_000;
   const rams = new Rams(() => t), cabs = ['', 'a', 'b', 'c', 'd', 'e'];
-  const hit = (a: string, b: string, { why = 'behind', force = 7, share = 1, end = 12, stood = 5000, after = 15 } = {}): Told => {
+  const hit = (a: string, b: string, { why = 'behind', force = 7, share = 1, end = 12, stood = 5000, after = 40 } = {}): Told => {
     t += after * 1000;
     const side = (id: string, v: number, to = v, long = 3000) => ({ id, licence: cabs.indexOf(id), trail: trail(t, v, to, long) });
     return rams.crash(side(a, 12, end), why === 'stood' ? side(b, 0, 0, stood) : side(b, 6), { share, why }, force, mild);
@@ -35,6 +35,17 @@ test('nobody is out who has not been warned first, however it adds up, nor long 
   const late = street();
   late.hit('a', 'b'), late.hit('a', 'b'), late.wait(MANY.within / 1000 + 1);
   assert.deepEqual(said([late.hit('a', 'b'), late.hit('a', 'b'), late.hit('a', 'b')]), ['', 'warned a', 'out a']); // it begins from the start, with a warning of its own
+});
+test('whoever has only just been warned has the time to read it, and the next one is one too many, whoever it is', () => {
+  const s = street(), l = [s.hit('a', 'b'), s.hit('a', 'b', { after: 25 }), s.hit('a', 'b', { after: 13 })];
+  assert.deepEqual([said(l), l[2].apart], [['', 'warned a', ''], true]); // the other one is safe from them all the same
+  assert.deepEqual(said([s.hit('a', 'c', { after: 12 })]), ['']); // 25 seconds after the warning
+  const out = s.hit('a', 'd', { after: 12 }).out!;
+  assert.deepEqual([out.id, out.kind, out.hits.map((h) => h.licence)], ['a', 'same', [2, 2, 2, 3, 4]]);
+  const calm = street(); // and nothing comes of it for whoever stops
+  calm.hit('a', 'b'), calm.hit('a', 'b'), calm.hit('a', 'b', { after: 13 }), calm.wait(MANY.within / 1000 + 1);
+  assert.deepEqual(said([calm.hit('a', 'c')]), ['']);
+  assert.ok(READ > GAP && READ < SAME.within);
 });
 test('whoever is pinned to a wall is not to blame, and is free after the third time', () => {
   const s = street(); // the troll stands in front of them for a moment only, and they cannot help hitting it
@@ -71,7 +82,7 @@ test('whoever has been hit once and hits back once stays in, and whoever began i
 test('share 0 is the other way round', () => {
   const s = street();
   const back = (n: number) => s.rams.crash({ id: 'b', licence: 2, trail: trail(n, 6) }, { id: 'a', licence: 1, trail: trail(n, 12) }, { share: 0, why: 'behind' }, 7);
-  s.wait(15); const l = [back(1), (s.wait(15), back(2)), (s.wait(15), back(3))];
+  s.wait(40); const l = [back(1), (s.wait(40), back(2)), (s.wait(40), back(3))];
   assert.deepEqual(said(l), ['', 'warned a', 'out a']);
 });
 test('while it is only watched nobody is warned, and it says who would have been out', () => {

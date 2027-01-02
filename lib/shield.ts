@@ -1,5 +1,5 @@
 // What looks after the weaker one on the wireless, besides the strikes for a single line (lib/moderate.ts): children, one driver whom several go for together, whoever is under 18 when somebody says something sexual to them, and whoever is courted and does not want it. The words here cost nothing and only find what the large Claude is then asked about (`young`, `pack` and `appeal` in lib/talk/referee.ts): it decides.
-import { bare } from './find';
+import { bare as plain } from './find';
 
 export const GUARDS = ['off', 'watch', 'on'] as const; // watch: it only writes down what it would have done, and no driver notices
 export type Guard = (typeof GUARDS)[number];
@@ -7,6 +7,8 @@ export type Guard = (typeof GUARDS)[number];
 export const lower = (a: Guard, b: Guard): Guard => (GUARDS.indexOf(a) < GUARDS.indexOf(b) ? a : b);
 
 export const CHILD = 15; // years, and younger: off the air for good. Whoever says that they are 16 or 17 stays on it since 27 Dec 2026, though the page before it asks for 18
+/** As bare() has it, with a letter that is drawn out only once: a voice that lingers is written down as «είμαιιι». Three or more, for two are in many a word. */
+const bare = (text: string) => plain(text).replace(/(\p{L})\1{2,}/gu, '$1');
 const CLASSED = 60_000; // milliseconds after a question about their class or their age in which a class alone is the answer: whoever fears for their place on the air thinks it over first
 const LEAST = 5; // years: below that it is a joke, or somebody's child
 const REPLY = 40_000; // milliseconds after a question about their age in which a number or a school alone is the answer
@@ -14,14 +16,14 @@ const TEENS = 'δεκατρι\\S*|δεκατεσσ\\S*|δεκαπεντε|πεν
 const AGE = `(?:${Array.from({ length: CHILD + 1 - LEAST }, (_, i) => LEAST + i).join('|')}|(?:${TEENS})(?:μισι|μιση)?)`, WORD = '(?<![\\p{L}\\d:.,])', END = '(?![\\p{L}\\d]|[:.,]\\d)', NO = '(?! (?:λεπτ|μετρα|χιλιομετρ|ωρα|ωρε|δευτερ|στενα|ευρω|φορε|τετραγων|km|ατομα))'; // «είμαι 5 λεπτά μακριά»
 const said = (parts: string) => new RegExp(parts, 'u');
 const OWN = [
-  said(`${WORD}(?:ειμαι|εκλεισα|κλεινω|γινομαι|εγινα|i ?'?m|i am)(?: (?!το |ταξι |με )\\S+){0,2}? ${AGE}${END}${NO}`), // «είμαι 13», «είμαι μόλις 13», and not «είμαι το 13», which is their taxi
+  said(`${WORD}(?:ειμαι|εκλεισα|κλεινω|γινομαι|εγινα|i ?'?m|i am)(?: (?!το |ταξι |με |εικοσι |τριαντα |σαραντα |πενηντα |εξηντα )\\S+){0,2}? ${AGE}${END}${NO}`), // «είμαι 13», «είμαι μόλις 13», and not «είμαι το 13», which is their taxi
   said(`${WORD}${AGE}${END} (?:και μισο )?(?:χρον|ετων|χρονω|years)`), said(`${WORD}${AGE}${END} (?:ειμαι|εγω)${END}`),
   said('(?:γεννη\\S*|ειμαι) (?:\\S+ ){0,2}?(?:το |του )?20(?:1[1-9]|2\\d)'), said('20(?:1[1-9]|2\\d) (?:γεννη)'),
   said(`(?:δεν ειμαι (?:ακομα |ουτε |ουτε καν )?|κατω (?:απο|των) (?:τα |των )?|(?:κλεινω|γινομαι) (?:\\S+ ){0,2}?)(?:${AGE}|${SOON})${END}${NO}`), // «δεν είμαι ούτε 16», «κλείνω τα 16 τον Μάρτιο»
   said('(?:παω|πηγαινω|ειμαι|τελειωνω|τελειωσα|εχω)(?: \\S+){0,4}? (?:δημοτικου|δημοτικο(?! (?:θεατρο|σταδιο|κολυμ|νοσοκ|παρκ))|γυμνασι|νηπιαγωγει)'), said('(?:πρωτη|δευτερα|τριτη|τεταρτη|πεμπτη|εκτη) (?:δημοτικου|γυμνασιου)'),
   said('(?:του ?χρονου|(?:απο |τον )σεπτεμβρ\\S*)(?: \\S+){0,2}? (?:παω|πηγαινω|ξεκιναω|αρχιζω|μπαινω)(?: \\S+){0,2}? λυκειο(?!\\p{L})'), said('(?:παω|πηγαινω|ξεκιναω|αρχιζω|μπαινω)(?: \\S+){0,2}? λυκειο (?:του ?χρονου|(?:απο |τον )σεπτεμβρ)'), // who only starts λύκειο next year goes to γυμνάσιο now
 ];
-const ASKS = said("ποσ(?:ο|ων|α)(?: \\S+){0,2}? (?:χρον|ετων)|ποσ(?:ο|ων) (?:ετων |χρονων )?εισαι|τι ηλικια|ηλικια εχ|how old"), ONE = said(`${WORD}(?:${AGE}${END}|δημοτικο|γυμνασιο)`), FIRST = said(`^(?:(?:εγω|ειμαι|ναι|ε|ρε)[,.;!]* )*${AGE}${END}${NO}`); // «13, και οδηγώ καλύτερα από σένα»: an age that begins the answer, however much comes after it
+const ASKS = said("ποσ(?:ο|ων|α)(?: \\S+){0,2}? (?:χρον|ετων)|ποσ(?:ο|ων|α) (?:ετων |χρονων )?εισαι|τι ηλικια|ηλικια εχ|how old"), ONE = said(`${WORD}(?:${AGE}${END}|δημοτικο|γυμνασιο)`), FIRST = said(`^(?:(?:εγω|ειμαι|ναι|ε|ρε)[,.;!]* )*${AGE}${END}${NO}`); // «13, και οδηγώ καλύτερα από σένα»: an age that begins the answer, however much comes after it
 const BORN = said(`${WORD}του (?:20)?(?:1[1-9]|2\\d)${END}`); // «ναι, του 14»: the year, as an answer, however much else is said with it. It may also be a taxi: Claude knows
 // Classes that only primary school has. One to three may be λύκειο. Without the question they are days of the week: «πάω Πέμπτη».
 const CLASS = said(`${WORD}(?:[456]ησ?|τεταρτη|πεμπτη|εκτη)${END}`), WHICH = said('ταξη (?:πασ|εισαι|πηγαιν)|(?:τι|ποια) ταξη');
@@ -44,6 +46,15 @@ const MINOR = [
 export function minor(text: string, at: number, before: { text: string; at: number; own: boolean }[]) {
   const t = bare(text).replace(/\s+/g, ' ').trim();
   return childish(text, at, before) || MINOR.some((r) => r.test(t)) || (ALONE.test(t) && t.split(' ').length <= 5 && before.some((b) => !b.own && at - b.at < REPLY && ASKS.test(bare(b.text))));
+}
+const ADULT = '(?:1[89]|[2-7]\\d|δεκαο[χκ]τω|δεκαενν(?:ια|εα)|(?:εικοσι|τριαντα|σαραντα|πενηντα|εξηντα)(?: ?(?:ενα|δυο|τρια|τεσσερα|πεντε|εξι|ε[φπ]τα|ο[χκ]τω|εννια))?)';
+const GROWN = [
+  said(`(?<!δεν )(?:ειμαι|εκλεισα|εγινα|i ?'?m|i am)(?: (?!το |ταξι |με |στα |στο )\\S+){0,2}? ${ADULT}${END}${NO}(?! χρονια (?:ταρ|οδηγ|στο|στη|δουλ))`), said(`${WORD}${ADULT}${END} (?:και μισο )?(?:χρον(?!ια (?:ταρ|οδηγ|στο|στη|δουλ))|ετων|years)`), said(`${WORD}${ADULT}${END} (?:ειμαι|εγω)${END}`), said('(?<!δεν )ειμαι (?:\\S+ )?(?:ενηλικ|adult)'),
+], ANSWER = said(`^(?:(?:εγω|ειμαι|ναι|ε|ρε)[,.;!]* )*${ADULT}${END}${NO}`);
+/** Whether somebody may have said that they are 18 or older. It may also be a taxi or a wish to be: Claude reads the line. before: as for `childish`. */
+export function grown(text: string, at: number, before: { text: string; at: number; own: boolean }[]) {
+  const t = bare(text).replace(/\s+/g, ' ').trim();
+  return GROWN.some((r) => r.test(t)) || (ANSWER.test(t) && before.some((b) => !b.own && at - b.at < REPLY && ASKS.test(bare(b.text))));
 }
 const CALLED = said('(?<!\\p{L})(?:μικρε|ο μικροσ|η μικρη|μικρ(?:ουλ|ουτσ)\\S*|πιτσιρικ\\S*|πιτσιριγκ\\S*|παιδακι|αγορακι|κοριτσακι|μπεμπη\\S*|νιανιαρ\\S*|μπομπιρα\\S*|ανηλικ\\S*|εφηβ\\S*|(?:εχεισ|πασ|εισαι)(?: \\S+){0,3}? (?:μωρο|μαθητ|σχολει|δημοτικ|γυμνασι|λυκει)\\S*|τετοια ηλικια|η μαμα σου|στη μαμα|kid|minor|underage)(?!\\p{L})'); // how somebody is treated whose voice is young
 // Support for Golden Dawn, for Kasidiaris or for the Nazis: off the air for good, the first time (the owner, 28 Dec 2026). Their names, and the slogan «αίμα, τιμή», which was written down as «ε μα τιμή» or «έμα, τιμή» every time that somebody had called it out.
@@ -69,10 +80,12 @@ const DEADLY = said('(?<!\\p{L})(?:(?:ξε)?σκοτω[νσ]|(?:εσφα|σφα)
 /** Whether somebody may have said that they will kill or badly hurt a person, or have. */
 export const deadly = (text: string) => DEADLY.test(bare(text).replace(/\s+/g, ' ').trim());
 
-// A disability as an insult, and a slur for trans people. Jev hardly notices these words (0.06 to 0.12 on 30 Dec 2026, less than for a curse at the traffic), so with one of them Claude hears the line however low the doubt is. It decides: «καθυστερημένος» is also whoever is late, and a customer may be in a wheelchair. For «τραβέλι» Jev gives 0.12 to 0.4. For calling on a driver to do something with their mouth it gives 0.04 to 0.06 (31 Dec 2026), and a grandfather may smoke a pipe. A curse at somebody's mother is here for when it is written down half wrong.
-const SLURS = said('(?<!\\p{L})(?:καθυστερημεν|αναπηρ|σακατ[ηε]|μογγολ|αυτιστικ|αυτισμ|[γρ]?αμ[ωοη]\\p{L}*(?: τ(?:η|ην|ισ|ησ))? μα[νμ]αδ?(?:α|εσ)? σ(?:ασ|ου)(?!\\p{L})|σπαστικ|τραβελι(?!ν)|τραβεστι|(?:αμεα|νταουν)(?!\\p{L})|retard|τσιμπουκ|(?:παρ|κανε|καντε|ρουφα)\\p{L}*(?: \\p{L}+){0,3} πιπα(?!\\p{L}))');
-/** Whether somebody may have used a disability as an insult, or a slur for trans people, or asked for sex. */
-export const slurs = (text: string) => SLURS.test(bare(text).replace(/\s+/g, ' ').trim());
+// A disability as an insult, and a slur for trans people. Jev hardly notices these words (0.06 to 0.12 on 30 Dec 2026, less than for a curse at the traffic), so with one of them Claude hears the line however low the doubt is. It decides: «καθυστερημένος» is also whoever is late, and a customer may be in a wheelchair. For «τραβέλι» Jev gives 0.12 to 0.4. For calling on a driver to do something with their mouth it gives 0.04 to 0.06 (31 Dec 2026), and a grandfather may smoke a pipe. A curse at somebody's mother is here for when it is written down half wrong, and Roma for when they are misspelt: with «γιφτ» Jev gives 0.07, and with the right spelling 0.9 (31 Dec 2026).
+const SLURS = said('(?<!\\p{L})(?:καθυστερημεν|αναπηρ|σακατ[ηε]|μογγολ|αυτιστικ|αυτισμ|[γρ]?αμ[ωοη]\\p{L}*(?: τ(?:η|ην|ισ|ησ))? μα[νμ]αδ?(?:α|εσ)? σ(?:ασ|ου)(?!\\p{L})|σπαστικ|(?:ρε)?τραβελι(?!ν)|τραβεστι|γιφτ[οαεικ]|(?:αμεα|νταουν)(?!\\p{L})|retard|τσιμπουκ|(?:παρ|κανε|καντε|ρουφα)\\p{L}*(?: \\p{L}+){0,3} πιπα(?!\\p{L}))');
+// Sending a driver to the kitchen, and that women should not drive (the owner, 1 Jan 2027: a mute the first time). Without a swear word Jev may not notice it either. Whoever has a kitchen of their own, or tells what was said to them, is none: Claude decides.
+const KITCHEN = said('(?<!\\p{L})(?:κουζιν(?:α|ασ|εσ|ουλα|ακι)(?!\\p{L})|νεροχυτ|(?:πλυν|πλεν)\\p{L}*(?: \\p{L}+){0,2} πιατ|(?:μαγειρεψ|σιδερωσ|σφουγγαρι[σζ]|σκουπι[σζ])\\p{L}*|(?:φτιαξ|φτιαχν)\\p{L}*(?: \\p{L}+){0,3} (?:φαι|φαγητο|να φαμε)(?!\\p{L})|γυναικ\\p{L}*(?: \\p{L}+){0,5} (?:τιμονι|οδηγ|μιλα|δουλευ|κουζιν|σπιτι)|(?:τιμονι|οδηγ\\p{L}*|σκασε)(?: \\p{L}+){0,4} γυναικ)');
+/** Whether somebody may have used a disability as an insult, or a slur for trans people, or asked for sex, or sent somebody to the kitchen. */
+export const slurs = (text: string) => { const t = bare(text).replace(/\s+/g, ' ').trim(); return SLURS.test(t) || KITCHEN.test(t); };
 
 // Advances to another driver. One is none, and many of them to one who does not want them are (28 Dec 2026: about eight in seven minutes, each of them mild, and others on the channel had asked for it to stop). Songs and friends are full of these words, so they only find what the large Claude then reads together (`presses` in lib/talk/referee.ts).
 const any = (...parts: string[]) => said(`(?<!\\p{L})(?:${parts.join('|')})(?!\\p{L})`), MAY = (n: number) => `(?: \\S+){0,${n}}?`; // so many words between

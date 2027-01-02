@@ -128,7 +128,7 @@ export function rows(nav, { things, houses, doors, here }) {
         const e = d + more > 3 && at(d + more);
         if (!e || liftAt(e[0], 0) || liftAt(e[0], e[0].len)) continue;
         const [q, x, z, dx, dz] = e, o = q.hw + KERB, p = [x - dz * side * o, z + dx * side * o], [all, other] = near(...p, own);
-        if (!here(...p) || all < KERB - 0.1 || other < CORNER || !free(...p, THICK) || !PLACE.poles(...p, q.cls) || BESIDE.some(([u, v]) => inside(p[0] + dx * u - dz * side * v, p[1] + dz * u + dx * side * v))) continue;
+        if (liftAt(q, onStreet(q, x, z)[1]) > 0.05 || !here(...p) || all < KERB - 0.1 || other < CORNER || !free(...p, THICK) || !PLACE.poles(...p, q.cls) || BESIDE.some(([u, v]) => inside(p[0] + dx * u - dz * side * v, p[1] + dz * u + dx * side * v))) continue;
         if (row.length && bridged(nav, row.at(-1), p)) end(); // on the other side of a bridge another row begins
         if (row.length) {
           const k = hypot(p[0] - row.at(-1)[0], p[1] - row.at(-1)[1]) > REACH ? -1 : OUTS.findIndex((o, k) => k >= far && open(row.at(-1), p, o * side));

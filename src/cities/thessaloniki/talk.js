@@ -286,7 +286,7 @@ const radio = [
   { name: '1055 ROCK', fm: '105.5', url: 'https://radio.1055rock.gr:31056/live' },
   { name: 'ΧΡΩΜΑ', fm: '105.8', url: 'https://hroma1058thess.live24.gr/hroma1058thess' },
   { name: 'WE RADIO', fm: '89.4', url: 'https://radio.1055rock.gr:32667/live' },
-  'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΚΑΣΕΤΑ',
+  'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΕΛΕΥΘΕΡΟ', 'ΚΑΣΕΤΑ',
 ];
 
 /** Where passengers want to go: [as they say it, in English, the street where a cab stops, how it is found on the map if not by its name]. Where that is in metres, the map says (tools/known.mjs does it for Athens).

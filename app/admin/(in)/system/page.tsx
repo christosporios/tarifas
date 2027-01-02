@@ -8,6 +8,7 @@ import { counted, left, short } from '@/lib/credits';
 import type { Range } from '@/lib/crowd';
 import { machines, past as pastFront } from '@/lib/front';
 import { sells, testing } from '@/lib/pay';
+import { bad, lately, past as pastVoices } from '@/lib/late';
 import { routes, running } from '@/lib/webs';
 import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { Columns, Gauge, Rest } from '../charts';
@@ -26,8 +27,8 @@ const lastly = (t: number, now: number) => { const days = Math.round((Date.parse
 export default async function Page({ searchParams }: PageProps<'/admin/system'>) {
   await requireReader();
   const back = pick((await searchParams).back, BACK.map(([b]) => b), 1) as Range, now = Date.now(), ids = built();
-  const [both, list, front, db, c, used, run, copies, paths] = await Promise.all([machines(), past(back), pastFront(back), weight(), left(), counted(), everywhere(), running(), routes(24)]), { b, copy } = both, { its = null, one = null, last = null } = both.cities.find((c) => c.town === FIRST) || {};
-  const sick = ails(both), wrong = sick.front || {}, ill = sick[FIRST] || {}, dry = short(c).length > 0, down = ids.filter((id) => !run.some((r) => r.city === id)), heed = Object.values(sick).reduce((n, a) => n + Object.keys(a).length, 0) + +dry + down.length + +!sells();
+  const [both, list, front, db, c, used, run, copies, paths, spoke, voices, slow] = await Promise.all([machines(), past(back), pastFront(back), weight(), left(), counted(), everywhere(), running(), routes(24), lately(), pastVoices(back), bad()]), { b, copy } = both, { its = null, one = null, last = null } = both.cities.find((c) => c.town === FIRST) || {};
+  const sick = ails(both), wrong = sick.front || {}, ill = sick[FIRST] || {}, dry = short(c).length > 0, down = ids.filter((id) => !run.some((r) => r.city === id)), heed = Object.values(sick).reduce((n, a) => n + Object.keys(a).length, 0) + +dry + +(slow !== null) + down.length + +!sells();
   const all = c.of !== undefined && typeof c.more === 'number' ? c.of + c.more : null, day = (t: number) => (t - (used[0]?.end ?? c.at ?? now)) / DAYS;
   const points = all !== null && c.left !== null && c.at ? [...used.filter((d) => d.end < c.at! && d.n <= c.used!).map((d): [number, number] => [day(d.end), all - d.n]), [day(c.at), c.left] as [number, number]] : [];
   const until = c.until ? day(c.until) : 0, to: [number, number] | null = c.pace && c.left !== null && c.at ? (c.gone && c.gone < c.until! ? [day(c.gone), 0] : [until, c.left - c.pace * (until - day(c.at))]) : null;
@@ -56,14 +57,14 @@ export default async function Page({ searchParams }: PageProps<'/admin/system'>)
           <p className="lead">
             {c.at === undefined || c.left === undefined ? (c.trouble ? `Οι μονάδες δεν διαβάζονται: ${c.trouble}` : 'Οι μονάδες δεν έχουν μετρηθεί ακόμα.')
               : c.left === null ? 'Ο λογαριασμός δεν έχει όριο.'
-              : c.left === 0 ? <><b>Οι μονάδες τελείωσαν.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Ως τότε κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
-              : c.gone && c.gone < c.until! ? <><b>Με τον ρυθμό των τελευταίων ημερών τελειώνουν {date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Όταν τελειώσουν, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
+              : c.left === 0 ? <><b>Οι μονάδες του προγράμματος τελείωσαν.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Ως τότε η φωνή συνεχίζει με όσα χρήματα έχει ο λογαριασμός στην ElevenLabs. Αν δεν έχει, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
+              : c.gone && c.gone < c.until! ? <><b>Με τον ρυθμό των τελευταίων ημερών τελειώνουν {date(c.gone, { weekday: 'long', day: 'numeric', month: 'long' })}.</b> Οι καινούργιες έρχονται στις {date(c.until!)}. Όταν τελειώσουν, η φωνή συνεχίζει με όσα χρήματα έχει ο λογαριασμός στην ElevenLabs. Αν δεν έχει, κανένας πελάτης δεν απαντάει και κανένα πάσο δεν πουλιέται.</>
               : c.pace ? <>Με τον ρυθμό των τελευταίων ημερών φτάνουν ως τις καινούργιες, στις {date(c.until!)}.</>
               : <>Μένουν {thousands(c.left)}. Οι καινούργιες έρχονται στις {date(c.until!)}. Ο ρυθμός φαίνεται μόλις κλείσει μια ολόκληρη μέρα.</>}
             {c.trouble && c.at !== undefined && ` Η τελευταία μέτρηση απέτυχε: ${c.trouble}`}
           </p>
           {points.length > 0 && until > points[0][0] && <Rest points={points} to={to} until={until} say={(v) => (v ? thousands(v) : '0')}
-            notes={{ now: `τώρα ${thousands(c.left!)}`, dry: to && to[1] <= 0 && until - to[0] >= 1 ? [`${n1(Math.round(until - to[0]))} μέρες χωρίς φωνή`, 'αν δεν αγοραστούν μονάδες'] : undefined, fresh: `έρχονται ${thousands(c.of!)} καινούργιες`,
+            notes={{ now: `τώρα ${thousands(c.left!)}`, dry: to && to[1] <= 0 && until - to[0] >= 1 ? [`${n1(Math.round(until - to[0]))} μέρες χωρίς μονάδες`, 'πληρώνονται από το υπόλοιπο'] : undefined, fresh: `έρχονται ${thousands(c.of!)} καινούργιες`,
               days: [[points[0][0], date(c.at! - (day(c.at!) - points[0][0]) * DAYS, { day: 'numeric', month: 'short' })], ...(to && to[1] <= 0 && to[0] < until ? [[to[0], date(c.gone!, { day: 'numeric', month: 'short' })] as [number, string]] : []), [until, date(c.until!, { day: 'numeric', month: 'short' })]] }} />}
           <p className="under">Οι μονάδες αγοράζονται στη σελίδα της ElevenLabs. Μετριούνται κάθε τέταρτο{c.at ? `, τελευταία φορά ${lastly(c.at, now)}` : ''}.</p>
         </section>
@@ -75,6 +76,15 @@ export default async function Page({ searchParams }: PageProps<'/admin/system'>)
           <div className="tile"><span>Βάση δεδομένων</span><b>{db.mb < 1024 ? `${n1(Math.round(db.mb))} MB` : gb(db.mb)}</b><small className={wrong.copy ? 'bad' : undefined}>{copy.at ? `αντίγραφο ${lastly(copy.at, now)}` : 'δεν υπάρχει αντίγραφο'}</small></div>
           <Link className="tile" href="/admin/money/prices"><span>Πληρωμές</span><b className={sells() ? undefined : 'bad'}>{sells() ? 'Ανοιχτές' : 'Κλειστές'}</b><small>{sells() ? `Stripe, με ${testing() ? 'δοκιμαστικό' : 'αληθινό'} κλειδί` : 'λείπουν τα κλειδιά της Stripe'}</small></Link>
         </div>
+        <section className={slow === null ? undefined : 'warn'}>
+          <header><h2>Πόσο αργούν οι φωνές</h2><span className="soft">απαντήσεις που οι οδηγοί άκουσαν πάνω από 2 δευτ. αργότερα, {name[2]}, ανά {name[3]}</span></header>
+          <p className="lead">
+            {slow !== null && <><b>Αργούν από {lastly(slow, now)}.</b> </>}
+            {spoke.heard ? <>Το τελευταίο τέταρτο <span className={slow === null ? undefined : 'bad'}>άργησε το {percent(spoke.behind)}</span> από {n1(spoke.heard)} και κόπηκε στη μέση το {percent(spoke.torn)}. Από την πρώτη λέξη ως τη φωνή περνούν {spoke.lag === null ? '–' : `${n1(Math.round(spoke.lag / 100) / 10)} δευτ.`} κατά μέσο όρο.</> : 'Το τελευταίο τέταρτο κανένας οδηγός δεν άκουσε ζωντανή φωνή.'}{spoke.n > 0 && <> Από την ElevenLabs ως εμάς άργησε ή δεν ήρθε το {percent(spoke.late)} από {n1(spoke.n)}.{spoke.refused > 0 && ` Δεν δέχτηκε ${n1(spoke.refused)}.`}</>}
+          </p>
+          {voices.length > 0 && <Columns kind="thin" tall={150} wide={14} unit={(v) => `${n1(v)}%`} lines={2} limit={10} ends={[0, 1, 2, 3, 4].map((i) => { const t = voices[Math.round((i * (voices.length - 1)) / 4)].from; return at(t, back > 1 ? DAY : CLOCK); })} data={voices.map((v) => ({ at: when(v.from), n: v.behind === null ? null : Math.round(v.behind * 1000) / 10, more: `από ${n1(v.heard)}, κόπηκε το ${percent(v.torn)}. Από την ElevenLabs άργησε το ${percent(v.late)}` }))} />}
+          <p className="under">Το λένε οι σελίδες των παικτών, εκτός από όσους έχουν κλείσει τις σημειώσεις. Όταν αργεί ή κόβεται πάνω από το 10% μέσα σε 5 λεπτά, έρχεται ένα γράμμα στον πρώτο διαχειριστή.</p>
+        </section>
         <div className="c7 stack">
           {busy('Το κεντρικό μηχάνημα', front, <>
             Έχει την ιστοσελίδα και τη βάση δεδομένων{one && ` και τον διακομιστή της πόλης ${SIGNS[FIRST].is}`}.{both.front.busy !== null && <> Το τελευταίο τέταρτο <span className={wrong.web ? 'bad' : undefined}>το πιο απασχολημένο αντίγραφο της ιστοσελίδας δούλευε το {percent(both.front.busy)} του χρόνου</span> και <span className={wrong.connections ? 'bad' : undefined}>η βάση είχε ως {n1(both.front.connections || 0)} συνδέσεις από {n1(both.front.connectionsOf || 0)}</span>.</>}

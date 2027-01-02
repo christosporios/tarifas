@@ -482,6 +482,49 @@ test('a car goes round a cab that stands alone, and stays behind one that is in 
   ahead.s = 166; // now there is one
   until(flow, 40, () => c.x > cab.x + 5 && Math.abs(c.side) < 0.4, 'it does not get past', () => { (ahead.v = 0), assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 })); if (ahead.x < 160) ahead.s = 166; });
 });
+test('behind a queue of cabs nobody pulls out into the lane of the others', () => {
+  const flow = new Flow(lineOf(2, [], 300, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 120, 0), { z } = c;
+  flow.cabs = [{ x: 142, z, h: 0, v: 0 }, { x: 149, z, h: 0, v: 0 }, { x: 156, z, h: 0, v: 0 }];
+  let k = 0;
+  until(flow, 60, () => k++ > 400, '', () => assert.ok(c.pass === null && Math.abs(c.side) < 0.4, `after ${k / 10} s it is ${c.side} m to the side`));
+});
+test('whoever has given up going round a cab half way gets back into the lane, and those who come the other way get past', () => {
+  // Γεωργιάδου in Larissa stood for a quarter of an hour, both ways, with one of them across the middle (31 December)
+  const flow = new Flow(lineOf(1, [], 300, 0), 0), [e] = flow.nav.edges;
+  (e.hw = 3.6), (e.free = [-3.6, 3.6]), (e.fwd = [1.6]), (e.bwd = [1.6]);
+  const c = put(flow, e, 0, 140, 0), cab = { x: 147.5, z: c.z + 0.2, h: 0, v: 0 }, others = [];
+  (c.side = -1.1), (c.slope = -0.5), flow.pose(c, true), (c.h = c.way - 0.35), (c.v = 0), (flow.cabs = [cab]);
+  const B = flow.lane(e, -1, 0);
+  for (const x of [154, 161, 168, 175]) { const o = flow.make(B, B.len - x, { kind: 0, think: 0 }); flow.plan(o), flow.add(o), others.push(o); }
+  until(flow, 40, () => others.every((o) => o.x < 134 || o.route[o.i] !== B), 'those who come the other way do not get past');
+  until(flow, 40, () => c.x > cab.x + 5, 'and then it does not either', () => assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 }), 'it drives through the cab'));
+});
+test('nobody pulls out round a cab in front of a driver who comes the other way, and goes once they are past', () => {
+  // it looked for cars only, and not for those with somebody at the wheel (a player in Volos, 1 January 2027)
+  for (const [v, from] of [[9, 20], [9, 40], [14, 70], [5, 30]]) {
+    const flow = new Flow(lineOf(1, [], 400, 0), 0), [e] = flow.nav.edges;
+    (e.hw = 3.6), (e.free = [-3.6, 3.6]), (e.fwd = [1.6]), (e.bwd = [1.6]);
+    const c = put(flow, e, 0, 140, 0), cab = { x: 147.5, z: c.z + 0.2, h: 0, v: 0 }, other = { x: 0, z: c.z - 3.2, h: Math.PI, v };
+    flow.cabs = [cab, other];
+    other.x = 400; // far away, until it has made up its mind to look
+    let k = 0, near = false;
+    until(flow, 60, () => c.x > cab.x + 5, `it never goes, ${v} m/s`, () => {
+      if (++k === 20) (other.x = 147.5 + from), (near = true);
+      if (near) other.x -= v * 0.1;
+      if (near && other.x > c.x) assert.ok(c.pass === null && Math.abs(c.side) < 0.4, `${v} m/s and ${Math.round(other.x - c.x)} m away: it pulls out`);
+    });
+  }
+});
+test('whoever is half way round a cab when a driver stops before it gets back into the lane', () => {
+  for (const side of [-0.5, -1.1, -1.8]) {
+    const flow = new Flow(lineOf(1, [], 400, 0), 0), [e] = flow.nav.edges;
+    (e.hw = 3.6), (e.free = [-3.6, 3.6]), (e.fwd = [1.6]), (e.bwd = [1.6]);
+    const c = put(flow, e, 0, 140, 0), cab = { x: 147.5, z: c.z + 0.2, h: 0, v: 0 }, other = { x: 153, z: c.z - 3.2, h: Math.PI, v: 0 };
+    flow.cabs = [cab, other];
+    (c.side = side), (c.pass = -3), (c.pass0 = 0), (c.round = cab), flow.pose(c, true), (c.v = 1);
+    until(flow, 30, () => c.pass === null && Math.abs(c.side) < 0.3, `from ${side} m it stays out there`, () => assert.ok(!touch(c, { ...other, len: 4.6, hw: 0.9 }), 'it drives into them'));
+  }
+});
 test('those who queue behind a cab at a taxi rank get past it one after the other, with motorcycles among them', () => {
   for (const [one, lanes, wide] of [[1, 1, 58], [0, 2, 86]]) for (const kinds of [[0, 0, 0], [0, MOTO, 1], [6, MOTO, 0]]) {
     const town = lineOf(lanes, [], 300, one), [e] = town.edges;
@@ -651,6 +694,30 @@ test('a motorcycle that wants to be where a cab is waits beside it, and comes in
     }
     assert.ok(beside > 0.1, `${at} m ahead at ${v} m/s, ${faster} faster: ${beside.toFixed(2)} m between them`);
     assert.ok(least > 0.7, `and it does not stop for that: down to ${least.toFixed(1)} from ${v}`);
+  }
+});
+test('a motorcycle that goes round a cab does not ride into it: not one a metre ahead, nor one that has driven on in the meantime', () => {
+  // it set off at 3 m/s as soon as there was room beside it, and looked at the cab no more (drivers in Athens, 1 January 2027)
+  for (const gap of [0.6, 1, 2, 4]) for (const drives of [0, 2, 4]) for (const side of [-1.9, 1.9]) {
+    const flow = new Flow(lineOf(2, [], 400, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 100, MOTO), cab = { x: c.x + c.len / 2 + 2.3 + gap, z: c.z, h: 0, v: 0 }, says = `${gap} m behind a cab that then drives ${drives} m/s, ${side} m aside`;
+    (flow.cabs = [cab]), (c.v = 0), (c.pass = side), (c.pass0 = 0), (c.round = cab);
+    let k = 0;
+    until(flow, 60, () => c.x > cab.x + 5 || (drives && k > 200), `${says}: it does not get past`, () => {
+      if (++k > 8 && drives) (cab.v = Math.min(drives, cab.v + 0.2)), (cab.x += cab.v * 0.1);
+      assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 }, 0.05), `${says}: it rides into it after ${k / 10} s at ${c.v.toFixed(1)} m/s`);
+    });
+  }
+});
+test('a motorcycle that goes round one cab does not ride into the next one', () => {
+  for (const ahead of [5.5, 7, 9]) for (const drives of [0, 2]) for (const side of [-1.9, 1.9]) {
+    const flow = new Flow(lineOf(2, [], 400, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 100, MOTO), says = `${side} m aside, the next one ${ahead} m ahead of the first at ${drives} m/s`;
+    const first = { x: c.x + c.len / 2 + 3.3, z: c.z, h: 0, v: 0 }, next = { x: first.x + ahead, z: c.z + side, h: 0, v: drives };
+    (flow.cabs = [first, next]), (c.v = 0), (c.pass = side), (c.pass0 = 0), (c.round = first);
+    for (let k = 0; k < 250; k++) {
+      next.x += next.v * 0.1;
+      (flow.time += 0.1), flow.step(0.1, [{ x: 200, z: 60, h: 0, has: 0, want: 0 }], 0);
+      assert.ok(!touch(c, { ...next, len: 4.6, hw: 0.9 }, 0.05), `${says}: it rides into it after ${k / 10} s at ${c.v.toFixed(1)} m/s`);
+    }
   }
 });
 test('a motorcycle that a cab has touched does not stand in its way', () => {
@@ -955,6 +1022,36 @@ test('where a short street lies between two bends, one to each side, they drive 
   }
 });
 
+test('a bus takes a tight corner as buses do: the front swings out, the back wheels roll after it and do not slide, and all of them stay on the road', () => {
+  const N = [[0, 0], [-900, 0], [900, 0], [0, -900], [0, 900]], town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [1, 2, 3, 4].map((b) => [0, b, 1, 0, 0, 42, 50, 1, 1, [...N[0], ...N[b]], 15, 0, 0]) }), flow = new Flow(town, 0);
+  const from = flow.lane(town.edges[0], -1, 0);
+  for (const e of [town.edges[2], town.edges[3]]) {
+    const to = flow.lane(e, 1, 0), T = flow.turn(from, to), c = flow.make(from, 30, { kind: BUS });
+    (c.route = [from, T, to]), (c.i = 1), (c.s = 0), (c.bends = null);
+    let was = null, slid = 0, off = 0, moved = 0;
+    for (let s = -14; s < T.len + 20; s += 0.25) {
+      const [x, z, h] = flow.stance(c, s, 0), cs = Math.cos(h), sn = Math.sin(h), at = (u, v) => [x + cs * u - sn * v, z + sn * u + cs * v], [a, b] = at(-2.65, 0);
+      for (const [u, v] of [[3.25, 1.1], [3.25, -1.1], [-2.65, 1.1], [-2.65, -1.1]].map((q) => at(...q))) off = Math.max(off, Math.min(Math.abs(u), Math.abs(v)) - 4.2); // the two streets lie along the axes
+      if (was) (slid = Math.max(slid, Math.abs((b - was[1]) * cs - (a - was[0]) * sn))), (moved = Math.max(moved, Math.hypot(x - was[2], z - was[3])));
+      was = [a, b, x, z];
+    }
+    assert.ok(slid < 0.05, `${slid.toFixed(3)} m to the side for every 0.25 m on`);
+    assert.ok(off < 0.35, `${off.toFixed(2)} m out of the road`);
+    assert.ok(moved * (T.swing?.[3] ?? 1) < 0.4, `it shoots round: ${moved.toFixed(2)} m for every 0.25 m, at ${T.swing?.[3]} of the speed`);
+  }
+});
+
+test('a bus that turns with somebody in the lane beside it does not hit them with its nose or its tail', () => {
+  for (const k of [0, 1]) for (const ahead of [-20, -14, -8, -4, 0, 6]) {
+    const flow = new Flow(lineOf(2, []), 0), [to, , , from] = flow.nav.edges, all = [[BUS, k, 155], [0, 1 - k, 155 + ahead]].map(([kind, k, s]) => {
+      const A = flow.lane(from, 1, k), B = flow.lane(to, 1, k), c = flow.make(A, s, { kind, think: 0 });
+      (c.route = [A, flow.turn(A, B), B]), (c.i = 0), flow.plan(c), flow.pose(c, true), flow.add(c);
+      return c;
+    }), [bus, car] = all, where = `bus in lane ${k}, the other ${ahead} m ahead`;
+    until(flow, 60, () => all.every((c) => c.x > 40), `${where}: somebody does not get round`, () => assert.ok(!touch(bus, car, 0.4), `${where}: they hit each other at ${car.x.toFixed()}, ${car.z.toFixed()}`));
+  }
+});
+
 test('the scrap collector never drives into a dead end', () => {
   const flow = new Flow(nav, 0), dead = nav.edges.filter((e) => e.main && (e.cls === 3 || e.cls === 4) && e.len > 30 && !e.one && flow.leads(e, 1) !== flow.leads(e, -1)); // one way out, the other way nowhere
   assert.ok(dead.length > 100, `${dead.length} dead ends`);
@@ -1124,6 +1221,55 @@ test('out of a small street they get into an avenue as well when it only moves a
     }
     assert.ok(inside() <= 2, `one car every ${every} s: ${4 - inside()} of 4 got in within ${k / 10} s, the first one waits for ${waits[0].no}`);
   }
+});
+
+/** Two streets that come together into one of so many metres, 0 and 1 into 2, always full. every: the first car there gets away once in so many seconds, or, with 0, there are lights: one of the two and the street behind them have green at the same time, and the other one after them. first: the kind of the one that waits at the front of the first street. */
+function together(length, secs, every, first = 0) {
+  const N = [[0, 0], [1000, 0], [1000 + length * 10, 0], [1000, 1000], [3000, 0]], street = (a, b) => [a, b, 3, 0, 1, 40, 50, 1, 1, [...N[a], ...N[b]], 15, 0, 0];
+  const town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [street(0, 1), street(3, 1), street(1, 2), street(2, 4)] }), flow = new Flow(town, 0), [A, B, C, D] = town.edges.map((e) => flow.lane(e, 1, 0));
+  if (!every) [A, B, C].forEach((L, i) => (L.sig = { s: L.len - 2, cl: 1, ph: Math.min(i, 1) }));
+  const ways = [A, B].map((L) => [L, flow.turn(L, C), C, flow.turn(C, D), D]), got = [0, 0], from = new Map();
+  const put = (m, i, s, kind = 0) => { const R = [...ways[m]], c = flow.make(R[i], s, { kind, think: 0 }); return (c.route = R), (c.i = i), (c.s = s), flow.pose(c, true), flow.add(c), from.set(c, i ? 2 : m), c; };
+  for (let s = C.len - 5; s > 3; s -= 6.5) put(1, 2, s);
+  const head = put(0, 0, A.len - LENS[first] / 2 - 2.5, first);
+  put(1, 0, B.len - 5);
+  for (let k = 0; k < secs * 10; k++) {
+    flow.time += 0.1;
+    if (every) {
+      const out = flow.cars.filter((c) => c.route[c.i] === C && c.s > C.len - 7).sort((a, b) => b.s - a.s)[0];
+      if (out && k % (every * 10) === 0) flow.remove(out);
+      else if (out?.s > C.len - 5) (out.v = 0), (out.s = C.len - 5);
+    }
+    for (const c of [...flow.cars]) if (c.i === 4 && c.s > 30) flow.remove(c);
+    for (const m of [0, 1]) if (!flow.cars.some((c) => c.route[c.i] === ways[m][0] && c.s < 40)) put(m, 0, 4);
+    flow.step(0.1, [{ x: 80, z: 40, h: 0, v: 0, has: 0, want: 0 }], 0);
+    for (const [c, m] of from) if (m < 2 && c.i > 1) got[m]++, from.set(c, 2);
+  }
+  return { got, head };
+}
+
+test('a long one that waits for room beyond the junction keeps its turn as long as there is more and more of it', () => {
+  // the trolleys at Πλατεία Πλαστήρα: a car from the side took every gap before there was room for a whole trolley, for seven minutes (31 December)
+  for (const [length, every] of [[44, 9], [40, 12], [44, 12]]) {
+    const { head, got } = together(length, 180, every, TROLLEY);
+    assert.ok(head.i > 0, `one car every ${every} s, and after three minutes it still waits, ${got[1]} came in from the side: ${head.why}`);
+  }
+});
+
+test('where two streets have green in turn and the one that both lead into is full, both get in', () => {
+  // Μεσογείων, where Βασιλίσσης Σοφίας comes in: there was only ever room while the same one of them had green, and the other one stood through nine greens (31 December)
+  const { got } = together(40, 420, 0);
+  assert.ok(got[0] > got[1] * 0.6 && got[1] >= 10, `${got[0]} got in from the one, ${got[1]} from the other`);
+});
+
+test('where two avenues run together into one with lanes for both, each has its own there, and none stays empty', () => {
+  // Μεσογείων begins with six lanes, where two streets with two each come together: everybody took the first or the last one (31 December)
+  const node = nav.nodes.findIndex((n) => Math.hypot(n.x - 2322, n.z + 1076) < 3 && n.deg === 3), flow = new Flow(nav, 0), into = nav.nodes[node].out.find((o) => o.e.one && o.dir > 0);
+  const streets = nav.nodes[node].all.filter((e) => e.b === node && e.one), took = streets.map((e) => new Set());
+  assert.equal(streets.length, 2);
+  streets.forEach((e, i) => { for (let k = 0; k < e.fwd.length; k++) for (let q = 0; q < 60; q++) { const L = flow.lane(e, 1, k), M = flow.after(L, flow.make(L, 5, { kind: 0, think: 0 })); if (M.e === into.e) took[i].add(M.k); } });
+  assert.ok(![...took[0]].some((k) => took[1].has(k)), `lanes ${[...took[0]]} and ${[...took[1]]}`);
+  assert.equal(took[0].size + took[1].size, into.e.fwd.length);
 });
 
 test('a car that is stuck for good goes, though a driver looks that way, but not in front of them', () => {

@@ -1,5 +1,5 @@
 // The two pages about what one can buy: the pass with which the passengers answer, and the one with the better cab as well. Only downloaded where something is for sale, with their looks and their pictures.
-import { lasts } from '../game/lasts.js';
+import { lasts, upTo } from '../game/lasts.js';
 import { TICKET, finer } from './finer.js';
 import { MOVES, ONCE, REAL, WAY, because, euros, last, once } from './pay.js';
 import { closed, refused } from './where.js';
@@ -18,12 +18,12 @@ const gets = (list) => `<ul class="gets">${list.map((what) => `<li>${what}</li>`
 const PAGES = {
   talk: ({ passes, plain, drove, brings }) => `<div class="page">
     <h2>${plain ? 'Με κουβέντα' : 'Χωρίς ουρά'}</h2>
-    ${gets(plain ? [TALK, QUEUE] : [QUEUE])}${drove ? `<p>${because(drove)}</p>` : ''}</div>
+    ${gets(plain ? [TALK, `${upTo(passes)}.`, QUEUE] : [QUEUE])}${drove ? `<p>${because(drove)}</p>` : ''}</div>
     ${foot(passes, small('', ' <a href="/aporrito" target="_blank">Τι κρατάμε</a>'), TICKET + (brings ? '<p class="friends">Δωρεάν για 24 ώρες, αν <a href="/filoi" target="_blank">φέρετε τρεις φίλους</a>.</p>' : ''))}`,
   fine: ({ fine, paid, passes }) => `<img class="beads" src="/cab/beads.webp" alt="Χρυσό κομπολόι με μπλε φούντα" width="394" height="1718">
     <div class="page">
     <h2 aria-label="${fine.name}"><span>ΤΑΡΙ</span><span>ΦΑΣ</span><em>${fine.name.replace(/^Ταρίφας /, '')}</em></h2>
-    ${gets(paid && !passes ? [...FINER, SAME] : [TALK, QUEUE, ...FINER])}
+    ${gets(paid && !passes ? [...FINER, SAME, `${upTo([fine])}.`] : [TALK, `${upTo([fine])}.`, QUEUE, ...FINER])}
     <img class="dash" src="/cab/dash.webp" alt="Το ταμπλό από τη θέση του οδηγού: δέρμα με χρυσή ραφή, ταξίμετρο, και στην άκρη του καπό ένα όρθιο αστέρι" width="1100" height="630"></div>
     ${foot([fine], small(paid ? ' Αρχίζει τώρα, και το πάσο που έχετε συνεχίζει μετά.' : ''), '', REAL, !!paid)}`,
 };

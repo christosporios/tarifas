@@ -12,6 +12,8 @@ import { able, live } from './live.js';
 import { CHILDREN } from './pairs.js';
 import { Rain } from './rain.js';
 import { Small } from './small.js';
+import { SONGS } from './songs.js';
+import { turn } from '../side.js';
 const ERT = 'https://radiostreaming.ert.gr/ert-';
 /** What can be heard in every city. */
 const STATE = [
@@ -24,11 +26,15 @@ const STATE = [
   // Two more without a frequency, which players asked for on 27 Dec 2026. «Ρεμπέτικο για λίγους» was asked for too: since March 2024 only its subscribers may listen, so it is not here
   { name: 'LAKKA SOULI', by: 'lakkasouliradio.gr', url: 'https://eco.onestreaming.com/proxy/lakkasouli/stream' },
   { name: 'MUST X', by: 'Radio Must', url: 'https://stream.radiomustathens.com/must-x' },
+  // For whoever shows the game live: music that nobody can forbid them (songs.js). The word stands on the roof of a free taxi, too
+  { name: 'ΕΛΕΥΘΕΡΟ', by: 'για streamers', songs: SONGS },
   // «Τουμπελέκι», recorded in Athens on 22 May 1931. Kostas Bezos, who called himself A. Kostis, wrote it, sang it and played the guitar. He died in 1943
   { name: 'ΚΑΣΕΤΑ', by: 'Α. Κωστής, 1931', url: '/cab/cassette.mp3', tape: true },
 ];
 /** The dial of this city, from src/cities/<id>/talk.js. One of STATE stands there by its name, or with the frequency that it has there. */
 export const STATIONS = TALK.radio.map((st) => (st.url ? st : { ...STATE.find((s) => s.name === (st.name ?? st)), ...(st.fm && { fm: st.fm }) }));
+/** Where on it the music is that nobody has rights in. -1 in a city without it: there is no radio then for whoever wants nothing else. */
+export const FREE = STATIONS.findIndex((st) => st.songs);
 /** Decibels, as tools/voice-pack.py measures them: what the recordings are at, and what live voices arrive at. */
 const LEVEL = -17, LIVE = { anna: -37 }, USUAL = -20;
 const MASTER = 0.7;
@@ -37,10 +43,15 @@ const BESIDE = 0.3; // how far to the right whoever sits beside the driver is he
 export const LOUDEST = 10, USUAL_VOLUME = 7; // the radio's own volume: from 0 to LOUDEST, and where it stands until somebody touches it
 const VOLUME = 'tarifas-volume'; // kept in the browser
 const YIELDS = 'tarifas-yields'; // so is whether the radio goes down for the wireless
+const STREAMS = 'tarifas-streams'; // and whether it plays nothing that somebody has rights in
 const FM = 0.8, HISS = 0.012; // adverts: makes up for what the station's compressor adds, and how much hiss there is
 const LATE = 12e3, HELP = 2e3; // milliseconds that a station has to start, and after which the page fetches it itself, where that may help (live.js)
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const NAME = /^(στ[ηο]ν?|συνεχίζει [ηο]|along|onto|staying on) [^,]+, /; // of a street, in the middle of a sentence
+const RESERVE = 0.25; // seconds that a live voice is held back before it begins, so that a piece which comes a little late makes no hole
+/** And once it has run dry, seconds of sound that are gathered before it goes on: the first time, the second, and then all there is to come. One pause in place of many: a voice that is slow once stays slow to its end.
+ *  Until 1 January 2027 each piece was played 10 ms after it came, and a voice that came more slowly than it speaks was heard in shreds. */
+const GATHER = [1, 2, Infinity], HOLD = 6; // HOLD: for so many seconds at the most
 const BREATH = 0.3; // seconds between two who answer one after the other
 const PATIENCE = 800; // milliseconds that a direction waits for the name of the street. Then it is said without
 const SILENCE = 4e3; // milliseconds without a byte until a recording is asked for once more, by the other way
@@ -87,10 +98,10 @@ function kept() {
     return USUAL_VOLUME;
   }
 }
-/** Whether they have asked for the radio to go down for the wireless. */
-function asked() {
+/** Whether they have asked for something: for the radio to go down for the wireless (YIELDS), or for free music alone (STREAMS). */
+function asked(what) {
   try {
-    return localStorage.getItem(YIELDS) === '1';
+    return localStorage.getItem(what) === '1';
   } catch {
     return false;
   }
@@ -102,7 +113,8 @@ export class Sound {
   low = 0; // how far the station is turned down for an advert, 0 to 1
   spots = new Set(); // those of one break, each with its own volume
   volume = kept(); // the radio's, which its knob sets; everything else in the cab stays as loud as it is
-  yields = asked(); // whether it goes down for the wireless
+  yields = asked(YIELDS); // whether it goes down for the wireless
+  streams = asked(STREAMS); // whether nothing else is on the dial than the free music: on the way to it one would hear a second of every other station
   report() {} // (what, more): something for the record
   start() {
     if (this.ctx) return this.ctx.resume();
@@ -243,6 +255,10 @@ export class Sound {
   cash() {
     [1318, 1760].forEach((f, i) => this.tone(f, 0.22, 0.07, 'triangle', i * 0.09));
   }
+  /** The POS has taken the card. */
+  card() {
+    [0, 0.16].forEach((at) => this.tone(2093, 0.1, 0.05, 'square', at));
+  }
   horn(on) {
     if (!this.ctx) return;
     if (on && !this.h) this.h = this.blow();
@@ -284,11 +300,13 @@ export class Sound {
     if (!this.ctx) return;
     this.live?.pause();
     if (this.live?.loop) this.wound = this.live.currentTime; // a cassette goes on where it was stopped
+    if (this.live && this.dialAt === FREE) this.song.at = this.live.currentTime; // and so does a song
     this.live?.removeAttribute('src');
     this.live?.load();
     this.live = this.held = null;
     clearTimeout(this.lateT), clearTimeout(this.helpT);
     this.quit?.abort();
+    if (this.streams && to >= 0) to = this.dialAt === FREE && to !== FREE ? -1 : FREE;
     this.burst(2400, 0.7, 0.22, 0.05, 'bandpass', 900); // static between stations
     const st = STATIONS[to];
     this.dialAt = st ? to : -1;
@@ -311,6 +329,7 @@ export class Sound {
       if (a.loop) a.onplaying = null; // a cassette says so again whenever it starts over
       tell(st, 'on');
     };
+    if (st.songs) return this.songs(a, st, mine, tell, fail);
     a.onerror = () => fail('error');
     a.onended = () => (on && performance.now() - on > LATE ? mine() && this.dial(tell, to) : fail('ended')); // a station has no end: the line was cut, and the display went on saying that it plays
     const quit = (this.quit = new AbortController()), help = !st.tape && able();
@@ -341,6 +360,26 @@ export class Sound {
     plain();
     if (help) this.helpT = setTimeout(feed, HELP);
   }
+  /** One song after the other, for ever, from any of them on. It goes on with the one where it was left. One that does not come is passed over, and when none does, the station. */
+  songs(a, st, mine, tell, fail) {
+    const { songs } = st, went = this.song;
+    let missed = 0, on = false;
+    const play = (n, from = 0) => {
+      const { url } = songs[n], next = (why) => mine() && this.song.n === n && (++missed < songs.length ? play((n + 1) % songs.length) : fail(why));
+      this.song = { n };
+      clearTimeout(this.lateT), (this.lateT = setTimeout(next, LATE, 'late'));
+      a.onplaying = () => mine() && (clearTimeout(this.lateT), (missed = 0), (a.onplaying = null), on || tell(st, 'on'), (on = true)); // of the next song nobody needs to be told
+      a.onerror = () => next('error');
+      a.onended = () => mine() && play((n + 1) % songs.length);
+      (a.src = url), (a.currentTime = from);
+      a.play().catch((e) => {
+        if (!mine() || e.name === 'AbortError') return;
+        if (e.name !== 'NotAllowedError') return next(e.name);
+        clearTimeout(this.lateT), (this.held = () => ((this.held = null), play(n, from)));
+      });
+    };
+    play(went?.n ?? Math.floor(Math.random() * songs.length), went?.at);
+  }
   /** Whether the car's radio can be heard: it is on, and not turned all the way down. */
   get tuned() {
     return this.dialAt >= 0 && this.knob > 0;
@@ -364,6 +403,13 @@ export class Sound {
       localStorage.setItem(YIELDS, on ? 1 : 0);
     } catch {}
     this.mix();
+  }
+  /** Nothing but the free music, for whoever shows the game live, also the next time. */
+  setStreams(on) {
+    this.streams = on;
+    try {
+      localStorage.setItem(STREAMS, on ? 1 : 0);
+    } catch {}
   }
   /** Somebody is on the wireless, and the radio goes down for them. While the driver speaks there it is down in any case (listen). */
   get yielding() {
@@ -428,7 +474,7 @@ export class Sound {
       this.said.disconnect();
       this.said.connect(two).connect((this.side = new StereoPannerNode(this.ctx))).connect(this.master);
     }
-    (this.side.on = front), (this.side.pan.value = front ? BESIDE : 0);
+    (this.side.on = front), (this.side.pan.value = front ? turn() * BESIDE : 0);
   }
   /** How loud the passenger speaks at this moment, 0 to 1, for their lips. */
   mouth() {
@@ -579,8 +625,8 @@ export class Sound {
     if (this.turn?.live) this.hushNow(); // what is left of the one before would take this one with it when it ends
     const A = this.ctx, turn = (this.turn ??= { on: [] });
     turn.live = true;
-    let finish, ended = false, left = 0, even, small;
-    const done = new Promise((ok) => (finish = turn.cut = ok));
+    let finish, ended = false, left = 0, even, small, fresh = true, held = null, timer; // fresh: nothing of whoever speaks now has come yet. held: what is gathered
+    const went = { secs: 0, from: 0, last: 0, holes: 0, dry: 0 }, done = new Promise((ok) => (finish = turn.cut = ok));
     const over = () => ended && !left && ((turn.whole ||= !turn.off), finish(), this.turn === turn && this.hushNow());
     const speaker = () => {
       const child = CHILDREN[who];
@@ -589,13 +635,35 @@ export class Sound {
     };
     /** When the next thing is heard, and whoever waits for that is told. */
     const starts = () => {
-      const first = !turn.spoke, t = Math.max(A.currentTime + (first ? 0.06 : 0.01), turn.end || 0);
+      const first = !turn.spoke, t = Math.max(A.currentTime + (fresh ? RESERVE : 0.01), turn.end || 0);
+      fresh = false;
       if (first) (turn.spoke = true), this.duck(true);
       onstart?.(t - A.currentTime), (onstart = null);
       return t;
     };
     const play = (d) => {
       if (!d.length) return;
+      const now = A.currentTime;
+      (went.from ||= now), (went.last = now), (went.secs += d.length / rate);
+      if (!held && !fresh && now > turn.end) { // what was there has been said, and the next piece only comes now
+        held = { all: [], secs: 0, until: GATHER[Math.min(went.holes++, GATHER.length - 1)] };
+        timer = setTimeout(pour, HOLD * 1000);
+      }
+      if (!held) return sound(d);
+      held.all.push(d);
+      if ((held.secs += d.length / rate) >= held.until) pour();
+    };
+    /** What was gathered is heard from now on. */
+    const pour = () => {
+      clearTimeout(timer);
+      const { all } = held || { all: [] }, was = turn.end;
+      held = null;
+      if (!all.length || turn.off || this.mute) return;
+      sound(all[0]);
+      went.dry += turn.end - all[0].length / rate - was;
+      for (const d of all.slice(1)) sound(d);
+    };
+    const sound = (d) => {
       even.run(d, rate);
       const b = A.createBuffer(1, d.length, rate), s = A.createBufferSource(), t = starts();
       b.getChannelData(0).set(d);
@@ -608,10 +676,10 @@ export class Sound {
       left++;
       s.onended = () => (left--, over());
     };
-    const rest = () => { if (small && !turn.off && !this.mute) play(small.end()); small = null; };
+    const rest = () => { if (small && !turn.off && !this.mute) play(small.end()); small = null, pour(); };
     speaker();
     return {
-      done,
+      done, went, // seconds: of sound in all, when the first piece came and the last, how often it stopped in the middle because the next one was late, and for how long in all
       get lost() { return !!turn.off && !turn.whole; },
       push: (b64) => {
         if (turn.off || this.mute) return;
@@ -624,11 +692,13 @@ export class Sound {
         rest();
         [who, onstart, keep] = to;
         if (turn.end) turn.end = Math.max(turn.end, A.currentTime) + BREATH;
+        fresh = true;
         speaker();
       },
       /** And nothing is heard of them: so many seconds to read it in. */
       dumb: (secs) => {
         if (turn.off) return;
+        pour();
         const t = starts();
         turn.end = t + secs;
         left++;
@@ -669,13 +739,14 @@ export function castFor(p) {
   p.old = p.look.hair.r > 0.15;
   return p.woman ? (p.old ? 'chrysa' : 'anna') : p.old ? 'miltiadis' : 'stavros';
 }
-/** The same for a passenger, who may turn out to be a tourist. There is one English voice, a young woman.
+/** The same for a passenger, who may turn out to be a tourist. There is one English voice, a young woman, except in a city that brings its own (`english` in its talk.js).
  * greek: not this time. */
 export function voiceFor(p, greek) {
+  const { english } = TALK; // a city where most people speak it, and with whose voices
   if (!p.voice) {
     p.voice = castFor(p);
-    p.tourist = !greek && p.voice === 'anna' && Math.random() < 0.5;
-    if (p.tourist) p.voice = 'sloane';
+    p.tourist = english ? Math.random() < english.share : !greek && p.voice === 'anna' && Math.random() < 0.5;
+    if (p.tourist) p.voice = english?.cast[p.voice] ?? 'sloane';
   }
   return p.voice;
 }

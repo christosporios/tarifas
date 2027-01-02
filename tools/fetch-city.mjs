@@ -4,10 +4,11 @@
 import fs from 'node:fs';
 import * as G from './geo.mjs';
 
-const OUT = process.argv[2], ROOM = 1500, FAR = 9000, ACROSS = 4, DOWN = 6; // metres beyond the map for everything, and for the coast
+const OUT = process.argv[2], ROOM = 1500, FAR = 9000; // metres beyond the map for everything, and for the coast
 const FROM = ['https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter'];
 const { x0, z0, nx, nz } = G.WHOLE, x1 = x0 + (nx - 1) * G.CELL, z1 = z0 + (nz - 1) * G.CELL;
-const box = (a, b, c, d) => [G.toLat(d), G.toLon(a), G.toLat(b), G.toLon(c)].map((v) => v.toFixed(6)).join();
+const box = (a, b, c, d) => [G.toLat(d), ...[G.toLon(a), G.toLon(c)].sort((e, f) => e - f)].toSpliced(2, 0, G.toLat(b)).map((v) => v.toFixed(6)).join(); // of the two the smaller is west, also where the map lies as in a mirror
+const ACROSS = Math.max(4, Math.ceil((x1 - x0 + 2 * ROOM) / 2300)), DOWN = Math.max(6, Math.ceil((z1 - z0 + 2 * ROOM) / 1500)); // a free server gives a part of a dense city before it gives up
 const part = (i, n, a, b) => a + ((b - a) * i) / n;
 const ask = async (what, file) => {
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file)).elements;

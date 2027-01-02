@@ -198,7 +198,7 @@ const radio = [
   { name: 'ΔΕΡΤΙ', fm: '105.7', url: 'https://stream.radiojar.com/tzcb5k453quvv' },
   { name: 'ΛΑΜΨΗ', fm: '103.3', url: 'https://tls-chrome.live24.gr/775' },
   { name: 'KIIS EXTRA', fm: '92.2', url: 'https://streams.enjoyfm.gr:48502/kiis.mp3' },
-  'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΚΑΣΕΤΑ',
+  'ΔΕΥΤΕΡΟ', 'KOSMOS', 'ΤΡΙΤΟ', 'ZEPPELIN', 'ΕΡΑ ΣΠΟΡ', 'ME GUSTA', 'LAKKA SOULI', 'MUST X', 'ΕΛΕΥΘΕΡΟ', 'ΚΑΣΕΤΑ',
 ];
 
 /** Where passengers want to go: [as they say it, in English, the street where a cab stops, how it is found on the map if not by its name]. See ../thessaloniki/talk.js. */

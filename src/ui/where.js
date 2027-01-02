@@ -42,15 +42,16 @@ const intent = (u) => `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=
 /** Opens it in Chrome. */
 export const chrome = () => intent(along());
 /** The way out of an app, to the phone's own browser. plain: the address, for whoever takes it there by hand; it says which app they come from, because no browser will. to: what opens it at a press.
-    code: of the pass that they have in here, and would not have there. An app on an iPhone does not say how: Twitter's follows Safari's own word for it, and Instagram has one of its own and asks once more. Both were read about, not tried (25 Dec 2026). */
-export function outside(app, android = ANDROID, code) {
-  const u = along();
-  if (code) u.searchParams.set('code', code);
+    code: of the pass that they have in here, and would not have there. move: a code for all that they have (lib/moves.ts), which goes in its place: the pass comes with the rest. all(move): the same way out, with that. An app on an iPhone does not say how: Twitter's follows Safari's own word for it, and Instagram has one of its own and asks once more. Both were read about, not tried (25 Dec 2026). */
+export function outside(app, android = ANDROID, code, move) {
+  const u = along(), all = (move) => outside(app, android, code, move);
+  if (move) u.searchParams.delete('code'), u.searchParams.set('move', move);
+  else if (code) u.searchParams.set('code', code);
   for (const k of ['fbclid', 'browser']) u.searchParams.delete(k); // what the app has added, and what only shows the page that leads out
   u.searchParams.set('app', app);
   const plain = String(u);
-  if (android) return { plain, code, to: intent(u), name: 'στον Chrome' };
-  return app === 'Instagram' ? { plain, code, to: `instagram://extbrowser/?url=${encodeURIComponent(plain)}`, name: 'στον browser' } : { plain, code, to: 'x-safari-' + plain, name: 'στο Safari' };
+  if (android) return { plain, code, all, to: intent(u), name: 'στον Chrome' };
+  return app === 'Instagram' ? { plain, code, all, to: `instagram://extbrowser/?url=${encodeURIComponent(plain)}`, name: 'στον browser' } : { plain, code, all, to: 'x-safari-' + plain, name: 'στο Safari' };
 }
 /** The same out of wherever the microphone does not work and another browser may have it, or nothing. Whoever has only said no to the question needs no other browser. */
 export const elsewhere = (code) => (APP ? !DEAF && outside(APP, ANDROID, code) : OTHER && !asked && outside(OTHER, false, code));

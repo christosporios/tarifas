@@ -8,13 +8,14 @@ import { PEEL } from '../world/grain.js';
 import { spent } from '../world/photo.js';
 import { curve, puff, rbox, skin, sm, soften } from '../cab/kit.js';
 import { AMBER, dress, rail } from './coat.js';
-import { PLATE_GLSL, UNMOUNT, letters } from './plates.js';
+import { PLATE_GLSL, REAR, UNMOUNT, letters } from './plates.js';
+import { EYE_GLSL, ROOM_GLSL, SEATED } from './room.js';
 import { BLURRED, TURNS } from './sway.js';
 import { PLATES } from '../level.js';
 
 // The lowest row of the texts is that of the number plates. A machine that goes without them (level.js) has none, and grey ones
 const MORE = PLATES ? 1 : 0, NO = MORE ? { type: 'vec3', take: `${UNMOUNT} vHub.z = plateNo;` } : { type: 'vec2', take: 'vPaint = iPaint;' };
-const numbers = (y, grey) => (MORE ? `if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z, face - vec2(0., ${y}), fx, fy), plate);` : `base = mix(base, ${grey}, plate);`);
+const numbers = (y, grey) => (MORE ? `if (plate > .01) base = mix(base, plateOf(tText, uRows + 1., vHub.z${REAR}, face - vec2(0., ${y}), fx, fy), plate);` : `base = mix(base, ${grey}, plate);`);
 const DARK = [0.012, 0.013, 0.015], GREY = [0.1, 0.104, 0.11];
 // what a surface is: 0 plain, 1 the poles of a trolley, 2 what a trolley has on its roof, 3 a wheel with holes in it, 4 a lamp on the roof,
 // 10 the body of a bus, 20 the cab of a lorry, 21 its box, 22 the board with the tail lamps, 30 what the refuse lorry carries
@@ -57,10 +58,12 @@ function wheel(x, z, R, wide, level) {
 }
 const box = (w, h, d, x, y, z, o, r = 0) => dress((r ? rbox(w, h, d, r, 1) : new THREE.BoxGeometry(w, h, d)).translate(x, y, z), o);
 
+/** Where the city's buses have a second floor (LOOK.heavy.double), and are red: how much higher they are, and how much of that a coach, which has the same shape, is to be without. */
+const DOUBLE = !!LOOK.heavy.double, UP = DOUBLE ? 1.38 : 0, LESS = ((3.02 - 1.05) / (3.02 + UP - 1.05)).toFixed(4), FLOOR = 1.53;
 /** Twelve metres of bus: as a trolley it has poles, as a coach it is taller. */
 function bus(level) {
   const half = rail([[6, 1.1], [5.97, 1.17], [5.88, 1.23], [5.7, 1.265], [5.4, 1.275], [0, 1.275], [-5.6, 1.275], [-5.85, 1.255], [-5.96, 1.21], [-6, 1.15]]);
-  const top = rail([[6, 2.86], [5.96, 2.93], [5.85, 2.98], [5.6, 3.01], [5, 3.02], [0, 3.02], [-5.5, 3.02], [-5.85, 2.98], [-6, 2.88]]);
+  const top = rail([[6, 2.86], [5.96, 2.93], [5.85, 2.98], [5.6, 3.01], [5, 3.02], [0, 3.02], [-5.5, 3.02], [-5.85, 2.98], [-6, 2.88]].map(([x, y]) => [x, y + UP]));
   const parts = loft({ half, top, low: 0.3, from: 6, to: -6, arches: [3.25, -2.65], R: 0.57, WY: 0.48 }, level, { paint: 1, rough: 0.34, kind: BUS });
   parts.push(box(11.2, 0.4, 2.2, 0, 0.62, 0, { color: [0.004, 0.004, 0.004], rough: 1 }));
   for (const x of [3.25, -2.65]) for (const s of [1, -1]) parts.push(...wheel(x, s * 1.225, 0.48, x < 0 ? 0.5 : 0.28, level));
@@ -111,28 +114,38 @@ const { buses: BUSES, trolleys: TROLLEYS, coaches: COACHES, boards: BOARDS } = L
 const ROWS = 16;
 const FIRST = [0, BUSES.length, BUSES.length + TROLLEYS.length, BUSES.length + TROLLEYS.length + COACHES.length], LAST = FIRST[3] + BOARDS.length - 1;
 const text = { map: { value: null }, rows: { value: 0 } }; // the picture of all the texts, and how many there are below each other
+// A city with more lines than that has all of them in a picture of its own shape: so many columns, and cells so many pixels wide and high. Only the brightness is kept of it, or it would take too much memory
+const ALL = LINES.length > 2 * ROWS, [COLS, W, H] = !ALL ? [2, 512, 64] : PLATES ? [5, 409, 38] : [5, 204, 24];
 /** Which of the texts one shows. style: 0 bus, 1 trolley, 2 coach, 3 lorry, 4 refuse lorry. */
 export function says(style, look) {
-  if (style < 2 && look >= FROM && text.rows.value > ROWS) return 2 * ROWS + (look - FROM);
+  if (style < 2 && look >= FROM && (ALL || text.rows.value > ROWS)) return (ALL ? LAST + 1 : 2 * ROWS) + (look - FROM);
   return style > 3 ? LAST : FIRST[style] + (look % [BUSES, TROLLEYS, COACHES, BOARDS.slice(1)][style].length);
 }
 /** Paints all the texts, in two columns. south: with the lines of the southern suburbs, which are twice as many. */
 export function letter(south) {
+  if (ALL && text.map.value) return; // it has had all of them from the start
   text.map.value?.dispose();
-  const rows = (text.rows.value = south ? 2 * ROWS : ROWS), all = [...BUSES, ...TROLLEYS, ...COACHES, ...BOARDS];
-  if (south) LINES.forEach((l, i) => (all[2 * ROWS + i] = l.replace('*', '')));
+  const all = [...BUSES, ...TROLLEYS, ...COACHES, ...BOARDS], lines = ALL ? LAST + 1 : 2 * ROWS, rows = (text.rows.value = ALL ? Math.ceil((lines + LINES.length) / COLS) : south ? 2 * ROWS : ROWS);
+  if (south || ALL) LINES.forEach((l, i) => (all[lines + i] = l.replace('*', '')));
 
-  const c = document.createElement('canvas'), x = c.getContext('2d');
-  (c.width = 1024), (c.height = (rows + MORE) * 64);
+  const c = document.createElement('canvas'), x = c.getContext('2d'), k = W / 512;
+  (c.width = ALL ? W * COLS : 1024), (c.height = (rows + MORE) * H);
   x.fillStyle = '#000', x.fillRect(0, 0, c.width, c.height), (x.fillStyle = '#fff'), (x.textBaseline = 'middle');
   all.forEach((t, i) => {
-    const [, no, to] = i < FIRST[2] || i >= 2 * ROWS ? t.match(/^(\S+) (.*)$/) : [0, '', t], X = Math.floor(i / rows) * 512, Y = (i % rows) * 64 + 34;
-    if (no) (x.font = '800 54px "Arial Narrow", Arial'), (x.textAlign = 'left'), x.fillText(no, X + 12, Y, 100);
-    (x.font = `${no ? 700 : 800} 44px "Arial Narrow", Arial`), (x.textAlign = 'center'), x.fillText(to, X + (no ? 312 : 256), Y, no ? 380 : 480);
+    const [, no, to] = i < FIRST[2] || i >= lines ? t.match(/^(\S+) (.*)$/) : [0, '', t], X = Math.floor(i / rows) * W, Y = (i % rows) * H + (34 * H) / 64;
+    if (no) (x.font = `800 ${54 * (H / 64)}px "Arial Narrow", Arial`), (x.textAlign = 'left'), x.fillText(no, X + 12 * k, Y, 100 * k);
+    (x.font = `${no ? 700 : 800} ${44 * (H / 64)}px "Arial Narrow", Arial`), (x.textAlign = 'center'), x.fillText(to, X + (no ? 312 : 256) * k, Y, (no ? 380 : 480) * k);
   });
-  if (MORE) letters(x, rows * 64, 64);
-  text.map.value = spent(new THREE.CanvasTexture(c));
+  if (MORE) letters(x, rows * H, H);
+  text.map.value = ALL ? bright(c, x) : spent(new THREE.CanvasTexture(c));
   text.map.value.anisotropy = 8;
+}
+/** How bright a picture is, one byte for each of its pixels. */
+function bright(c, x) {
+  const { width, height } = c, { data } = x.getImageData(0, 0, width, height), out = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) for (let i = 0, to = (height - 1 - y) * width; i < width; i++) out[to + i] = data[(y * width + i) * 4];
+  const t = new THREE.DataTexture(out, width, height, THREE.RedFormat);
+  return Object.assign(t, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1, needsUpdate: true });
 }
 const linear = (hex) => { const c = new THREE.Color(hex); return `vec3(${[c.r, c.g, c.b].map((v) => v.toFixed(4))})`; };
 
@@ -155,9 +168,10 @@ export function heavyMaterial(mats) {
             vec2 a = transformed.xz - vec2(${POLES.x.toFixed(2)}, 0.); float c = cos(iMore.z), d = sin(iMore.z);
             transformed.xz = vec2(a.x * c + a.y * d, a.y * c - a.x * d) + vec2(${POLES.x.toFixed(2)}, 0.);
           }
-        } else if (iMore.x > 1.5 && iMore.x < 2.5 && transformed.y > 1.05) transformed.y = 1.05 + (transformed.y - 1.05) * 1.24; // a coach is taller
+        } else if (iMore.x > 1.5 && iMore.x < 2.5 && transformed.y > 1.05) transformed.y = 1.05 + (transformed.y - 1.05) * ${DOUBLE ? `1.24 * ${LESS}` : '1.24'}; // a coach is taller
         ${TURNS.body}
-        vSurf = surf; vState = ${TURNS.state}; ${NO.take} vLoc = position; vNor = normal; vMore = iMore;`);
+        vSurf = surf; vState = ${TURNS.state}; ${NO.take} vLoc = position; vNor = normal; vMore = iMore;${DOUBLE ? `
+        if (surf.z > 9.5 && surf.z < 10.5 && iMore.x > .5 && vLoc.y > 1.05) vLoc.y = 1.05 + (vLoc.y - 1.05) * ${LESS};` : ''}`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uNight, uWet, uTime, uRows; uniform sampler2D tNoise, tText;
@@ -170,12 +184,12 @@ export function heavyMaterial(mats) {
         /** One of the texts. u: from 0 to 1 across its row. */
         float words(float no, vec2 u, vec2 dx, vec2 dy){
           if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return 0.;
-          vec2 k = vec2(.5, 1. / (uRows + ${MORE}.));
+          vec2 k = vec2(${ALL ? (1 / COLS).toFixed(4) : '.5'}, 1. / (uRows + ${MORE}.));
           return textureGrad(tText, (vec2(floor(no / uRows), uRows - ${1 - MORE}. - mod(no, uRows)) + u) * k, dx * k, dy * k).r;
         }
-        ${MORE ? PLATE_GLSL : ''}`)
+        ${MORE ? PLATE_GLSL : ''} ${ROOM_GLSL}`)
       .replace('#include <color_fragment>', `
-        vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
+        vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z), pane = 0.; ${EYE_GLSL('vLoc', 'vNor')}
         fR = vSurf.y; fCoat = vSurf.x; fE = vec3(0.);
         vec3 base = mix(vColor.rgb, vPaint, vSurf.x);
         int kind = int(vSurf.z + .5); float style = floor(vMore.x + .5), says = floor(vState.w + .5);
@@ -193,7 +207,7 @@ export function heavyMaterial(mats) {
           base = mix(base, vec3(.01), mix(fill(hole - .032), .4 * fill(abs(r - .2) - .032), fast)); base *= 1. - .6 * ink(r - .115, .004);
         }
         if (kind == 10) {
-          float coach = step(1.5, style), trolley = step(.5, style) * (1. - coach), city = 1. - coach - trolley;
+          float coach = step(1.5, style), trolley = step(.5, style) * (1. - coach), city = 1. - coach - trolley; ${DOUBLE ? 'float dd = city' : 'const float dd = 0.'}; // a constant is worked out before anything is drawn
           const vec3 WHITE = ${linear(0xe9ebe8)}, BLUE = ${linear(0x1c57a5)}, SKY = ${linear(0x7fb2dd)}, YELLOW = ${linear(0xf0bd08)}, VIOLET = ${linear(0x3f3d95)}, LILAC = ${linear(0xa8a7d6)};
           // the blue and white of the buses: a skirt, and a sweep up to the roof at the back
           float up = p.x + 3.4 + (p.y - .8) * 1.15;
@@ -208,40 +222,51 @@ export function heavyMaterial(mats) {
           coat = mix(coat, patch_, trolley);
           float wave = p.y - 1.02 - .22 * sin(p.x * .55 + 1.);
           coat = mix(coat, mix(vPaint, mix(vPaint, vec3(1.), .5) * .6, fill(wave)), coach);
+          coat = mix(coat, ${linear(0xb3101a)}, dd);${DOUBLE ? `
+          // a pale roof, a dark skirt, and between the two floors what somebody paid for: a long board on the side of the traffic, a short one by the kerb
+          coat = mix(coat, vec3(.62, .62, .6), dd * fill(4.33 - p.y));
+          coat = mix(coat, vec3(.035, .036, .04), dd * fill(p.y - .44));
+          float ad = fill(rr(vec2(p.x - (p.z > 0. ? -.9 : -.55), p.y - 2.47), vec2(p.z > 0. ? 2.05 : 3.3, .2), .02)) * side * dd * step(.3, fract(vMore.y * .377));
+          vec3 sold = .05 + .6 * pow(.5 + .5 * cos(6.283 * (vMore.y * .618 + vec3(0., .36, .69))), vec3(1.6));
+          float slogan = words(${FIRST[3]}. + mod(vMore.y, ${BOARDS.length}.), vec2((flank.x + (p.z > 0. ? .9 : -.55)) / (p.z > 0. ? 3.9 : 5.6) + .5, (p.y - 2.47) / .36 + .5), vec2(sx.x / (p.z > 0. ? 3.9 : 5.6), sx.y / .36), vec2(sy.x / (p.z > 0. ? 3.9 : 5.6), sy.y / .36));
+          coat = mix(coat, mix(sold, dot(sold, vec3(.33)) > .3 ? vec3(.02) : vec3(.86), slogan), ad);` : ''}
           base = coat;
           base = mix(base, vec3(.17, .15, .125), (1. - uWet * .8) * smoothstep(1.3, .3, p.y) * .35 * dirt);
           // windows all along, black between them, and doors on the right
-          float lo = mix(1.22, 1.12, coach), hi = 2.44, belt = p.y - (lo + hi) * .5, high = (hi - lo) * .5;
+          float lo = mix(1.22, 1.12, coach), hi = mix(2.44, 2.12, dd), Y = p.y - ${FLOOR} * dd * step(2.43, p.y) /* upstairs is as downstairs */, belt = Y - (lo + hi) * .5, high = (hi - lo) * .5;
           float band = fill(rr(vec2(p.x + .02, belt), vec2(5.62, high), .12)) * side;
-          float pane = abs(mod(p.x + .1, 1.42) - .71) - .68, open = ink(p.y - 2.08, .012) * (1. - coach);
-          float bar = max(1. - fill(pane), open);
+          float gap = abs(mod(p.x + .1, 1.42) - .71) - .68, open = ink(Y - mix(2.08, 1.9, dd), .012) * (1. - coach);
+          float bar = max(1. - fill(gap), open);
           float door = 1e3;
-          if (p.z > 0.) door = min(rr(vec2(p.x - 4.78, p.y - 1.42), vec2(.56, 1.02), .06), coach > .5 ? rr(vec2(p.x + .3, p.y - 1.42), vec2(.45, 1.02), .06) : min(rr(vec2(p.x - .62, p.y - 1.42), vec2(.64, 1.02), .06), rr(vec2(p.x + 4.05, p.y - 1.42), vec2(.64, 1.02), .06)));
+          if (p.z > 0.) door = min(rr(vec2(p.x - 4.78, p.y - 1.42), vec2(.56, 1.02), .06), coach > .5 ? rr(vec2(p.x + .3, p.y - 1.42), vec2(.45, 1.02), .06) : min(rr(vec2(p.x - .62, p.y - 1.42), vec2(.64, 1.02), .06), rr(vec2(p.x + 4.05, p.y - 1.42), vec2(.64, 1.02), .06) + 9. * dd)), door = max(door, dd * (p.y - 2.16));
           float inDoor = fill(door) * side, leaf = p.x > 3. ? p.x - 4.78 : coach > .5 ? 1. : p.x > -2. ? p.x - .62 : p.x + 4.05;
           float frame = max(max(1. - fill(door + .07), ink(leaf, .03)), ink(p.y - 1.02, .015));
           glass = max(band * (1. - bar), 0.); float black = band;
           glass = mix(glass, 1. - frame, inDoor); black = max(black, inDoor);
           // the front: one pane, and above it the number and where it goes
-          float w = rr(vec2(p.z, p.y - 1.78), vec2(1.16, .62), .14), shield = fill(w) * front, plateY = .5;
+          float w = rr(vec2(p.z, p.y - mix(1.78, 1.7, dd)), vec2(1.16, mix(.62, .52, dd)), .14); w = min(w, rr(vec2(p.z, p.y - 3.24), vec2(1.12, .47), .14) + 9. * (1. - dd)); float shield = fill(w) * front, plateY = .5;
           glass = max(glass * (1. - front), shield); black = max(black, fill(w - .05) * front);
-          float sign_ = rr(vec2(p.z, p.y - 2.66), vec2(1.02, .165), .03);
+          float blind = mix(2.66, 2.5, dd), sign_ = rr(vec2(p.z, p.y - blind), vec2(1.02, .165), .03);
           float board = fill(sign_ - .02) * front;
           // at the back a smaller pane, with the number in it
-          float back = fill(rr(vec2(p.z, p.y - 2.02), vec2(1.0, .36), .1)) * rear;
+          float back = fill(rr(vec2(p.z, p.y - mix(2.02, 3.24, dd)), vec2(1.0, .36), .1)) * rear;
           glass = max(glass * (1. - rear), back); black = max(black, back);
-          vec3 inside = mix(vec3(.014, .015, .016), vec3(.045, .05, .053), smoothstep(lo, hi, p.y));
-          inside *= 1. - .55 * fill(rr(vec2(mod(p.x + .3, .78) - .39, p.y - lo - .12), vec2(.17, .22), .07)); // seat backs
+          vec3 inside = vec3(0.);
+          if (glass > .01) {
+            float up = dd * step(2.43, p.y); // upstairs are other people, and nobody stands
+            inside = room(vec3(p.x, Y, p.z), -eye, wide, vec2(5.9, -5.7), vec3(1.2, .62, mix(2.72, 2.4, dd)), vec2(lo, hi), lo + mix(.5, .4, dd), vMore.y + 100. * up, up > .5 ? ${SEATED} : 5.07);
+          }
           base = mix(base, vec3(.007), black); base = mix(base, inside, glass);
           fR = mix(fR, .3, black); fR = mix(fR, .05, glass); fCoat = mix(fCoat, .6, black);
-          // lit inside when it is dark, more towards the ceiling, with people in front of it
-          float who = fract(sin(floor((p.x + .3) / .78) * 12.9 + vMore.y * 7.3 + step(0., p.z) * 3.) * 437.5);
-          vec2 at = vec2(mod(p.x + .3, .78) - .39 - (who - .75) * .3, p.y - lo - .32 - .12 * (who - .5));
-          float head = max(fill(length(at) - .095), fill(rr(at + vec2(0., .27), vec2(.18, .16), .1))) * step(.5, who) * side;
-          fE += glass * (1. - shield * .94) * lit * uNight * vec3(1., .93, .78) * mix(.02, .24, smoothstep(lo - .2, hi, p.y)) * (1. - .8 * head) * mix(1., .35, coach);
+          ${DOUBLE ? `base = mix(base, vec3(.5, .33, .02), .75 * ink(mod(p.x + .71, 1.56) - .78, .014) * glass * side * dd); // the yellow rails they hold on to` : ''}
+          // lit inside when it is dark, more towards the ceiling. The driver sits in the dark
+          fE += glass * (1. - shield * .9) * lit * uNight * inside * vec3(1., .93, .78) * mix(.7, 1.5, smoothstep(lo - .2, hi, Y)) * mix(1., .35, coach);
+          pane = glass;
           board = max(board, fill(rr(vec2(face.x - .6, p.y - 2.26), vec2(.26, .13), .03)) * rear * (1. - coach)); // the number at the back has a dark box of its own
+          board = max(board, dd * fill(rr(vec2(p.x - 3.1, p.y - 2.3), vec2(.8, .1), .03)) * side * step(0., p.z));
           fE *= 1. - board;
           base = mix(base, vec3(.004), board); fR = mix(fR, .2, board);
-          float t = words(vMore.y, vec2(face.x / 1.84 + .5, (p.y - 2.66) / .28 + .5), vec2(fx.x / 1.84, fx.y / .28), vec2(fy.x / 1.84, fy.y / .28)) * front;
+          float t = words(vMore.y, vec2(face.x / 1.84 + .5, (p.y - blind) / .28 + .5), vec2(fx.x / 1.84, fx.y / .28), vec2(fy.x / 1.84, fy.y / .28)) * front;
           float number = words(vMore.y, vec2((face.x - .42) / 1.6 + .02, (p.y - 2.26) / .24 + .5), vec2(fx.x / 1.6, fx.y / .24), vec2(fy.x / 1.6, fy.y / .24)) * rear * step(face.x, .76) * step(.42, face.x) * (1. - coach);
           float aside = words(vMore.y, vec2((flank.x - 2.35) / 1.5, (p.y - 2.28) / .19 + .5), vec2(sx.x / 1.5, sx.y / .19), vec2(sy.x / 1.5, sy.y / .19)) * side * step(0., p.z) * (1. - coach);
           float amber = max(t, max(number, aside));
@@ -322,8 +347,8 @@ export function heavyMaterial(mats) {
         fCoat = mix(fCoat, .6, glass);
         diffuseColor.rgb = base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat * (1. - .7 * pane); material.specularColor *= 1. - .4 * pane; material.specularColorBlended *= 1. - .4 * pane; material.specularF90 *= 1. - .3 * pane;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fE;');
-    s.grainLess = '1. - .9 * vSurf.x';
+    s.grainLess = '(1. - .9 * vSurf.x) * step(pane, .5)';
   }, { relief: [PEEL, 0.3, 0.05, 0.25], moves: true });
 }

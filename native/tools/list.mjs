@@ -36,7 +36,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const b = readFileSync(from), at = home(path), is = [hash(b), b.length];
     if (path.startsWith('_o/pics/')) is[2] = { of: hash(readFileSync(repo + path.slice(8, -4))) }; // another machine makes other bytes of the same picture
     else if (/^_o\/[\w.]*(game|worker)\.js$/.test(path)) is[2] = { parts: parts(b).map((p) => [site ? put(p) : hash(p), p.length]) };
-    else if (site && !own) { const v = versions[group(path)] ?? versions[path.replace(towns, '') === path ? '' : towns.exec(path)[0] + group(path.replace(towns, ''))]; if (v) is[2] = { v }; }
+    else if (site && !own) { const v = versions[group(path)] ?? versions[path.replace(towns, '') === path ? '' : towns.exec(path)[0] + group(path.replace(towns, ''), towns.exec(path)[0])]; if (v) is[2] = { v }; }
     if (site && own && !is[2]?.parts && at !== '_o/pics') put(b);
     (groups[at] ??= {})[at === 'top' ? path : path.slice(/^spoken/.test(at) ? 7 : at.length + 1)] = is;
   };

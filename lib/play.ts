@@ -47,7 +47,7 @@ export const Ride = z.object({
 const TALK = 40;
 export const Turn = z.object({
   ...ride, city, who: z.enum(LIVE), english: z.boolean().default(false),
-  person: z.object({ name: words(60), about: words(260), woman: z.boolean().optional(), away: z.boolean().optional(), facts: z.array(words(120)).max(3).optional() }), scene: words(700), talk: z.array(line).min(1).max(TALK),
+  person: z.object({ name: words(60), about: words(260), woman: z.boolean().optional(), away: z.boolean().optional(), facts: z.array(words(120)).max(3).optional() }), scene: words(1500), talk: z.array(line).min(1).max(TALK),
   asked: z.array(words(120)).max(40), rumour: words(90).optional(), map: words(4000).optional(), rhythm: z.enum(RHYTHMS),
   prompt: words(40).optional(), fresh: z.boolean().optional(), sells: z.boolean().optional(), typed: z.boolean().default(false),
   money: z.object({ meter: num(500), owes: num(500), extra: num(50).optional(), deal: num(500).optional(), gives: num(500).optional() }).optional(), // when they speak of paying (src/game/haggle.js)
@@ -66,7 +66,7 @@ export async function start(player: string | null, { fresh: _, ...s }: z.infer<t
 export async function beat(player: string, b: z.infer<typeof Beat>) {
   const less = Object.entries(b.thinned || {}).filter(([, secs]) => secs >= 0.5), old = sql`coalesce(${sessions.thinned}, '{}')`;
   await (await db()).update(sessions).set({
-    seenAt: sql`now()`, x: b.x, z: b.z, km: sql`${sessions.km} + ${b.km}`, ...(b.frameMs && { frameMs: b.frameMs }),
+    seenAt: sql`now()`, ...(Math.round(b.seconds) > 0 && { droveAt: sql`now()` }), x: b.x, z: b.z, km: sql`${sessions.km} + ${b.km}`, ...(b.frameMs && { frameMs: b.frameMs }),
     seconds: sql`least(${sessions.seconds} + ${Math.round(b.seconds)}, extract(epoch from now() - ${sessions.startedAt})::int + 5)`,
     ...(b.her !== undefined && { her: sql`coalesce(${sessions.her}, 0) + ${Math.round(b.her)}` }),
     ...(less.length && { thinned: sql`${old} || jsonb_build_object(${sql.join(less.map(([level, secs]) => sql`${level}::text, coalesce((${sessions.thinned} ->> ${level}::text)::int, 0) + ${Math.round(secs)}::int`), sql`, `)})` }),
@@ -121,7 +121,7 @@ export async function said(player: string, ride: string) {
   for (const a of list) add('p', a.asked), add('d', a.text), add('p', a.reply);
   return talk;
 }
-export async function judged(player: string, ride: string, v: Verdict) {
+export async function judged(player: string, ride: string, { company: _, ...v }: Verdict) { // the score is that of the stories
   await (await db()).update(rides).set({ ...v, score: worth(v) }).where(mine(player, ride));
 }
 /** The notes on how it went for them: once they have switched those off (src/allow.js), or with all the rest. */

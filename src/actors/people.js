@@ -63,11 +63,12 @@ const POSED = `
         q.xy = rot2(bend * elbow) * (q.xy - vec2(0., 1.11)) + vec2(0., 1.11);
         q.xy = rot2(a * bond) * (q.xy - vec2(0., 1.38)) + vec2(0., 1.38);
         objectNormal.xy = rot2(a * bond + bend * elbow) * objectNormal.xy;
-        if (right && iPose.z > .01) {
-          float w = iPose.z * (2.45 + .28 * sin(uTime * 7.)) * bond;
-          vec2 r = rot2(w) * vec2(1.4 - stood.y, stood.z - .18);
-          q = vec3(stood.x + .06 * iPose.z * bond, 1.4 - r.x, .18 + r.y);
-          objectNormal.yz = rot2(-w) * normal.yz;
+        if (right && iPose.z > .01) { // the whole shoulder comes along, up and towards the neck; most of the wave is in the forearm, which points higher than the upper arm
+          float up = iPose.z, rock = sin(uTime * 7.), top = smoothstep(1.36, 1.44, stood.y), b = bond * (1. - .45 * top), w = up * (2.34 + .08 * rock) * b, fore = up * (.42 + .24 * rock) * smoothstep(1.19, 1.03, position.y) * bond;
+          vec2 r = rot2(fore) * vec2(1.11 - stood.y, stood.z - .2) + vec2(.28, .025);
+          r = rot2(w) * r;
+          q = vec3(stood.x + .06 * up * bond, 1.39 - r.x, .175 + r.y) + up * vec3(0., .06, -.025) * max(bond, smoothstep(.05, .17, stood.z) * smoothstep(1.2, 1.38, stood.y));
+          objectNormal.yz = rot2(-w - fore) * normal.yz;
         }
       } else if (limb > 4.5 && iPose.w < .5) q = vec3(0., 1., 0.);
       if (gone) q = vec3(0., 1., 0.);`, PLACED = 'vec3 transformed = q; transformed.y += iFeet.z;';

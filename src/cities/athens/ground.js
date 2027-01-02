@@ -33,11 +33,15 @@ import * as seafront from './seafront.js';
 import { TUNNELS } from './tunnels.js';
 import * as warMuseum from './war-museum.js';
 import * as works from './works-map.js';
+import * as zea from './zea.js';
+import * as votsalakia from './votsalakia.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 import { STREETS } from './lines-map.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 
 export default {
   tunnels: TUNNELS,
@@ -45,10 +49,14 @@ export default {
   edge: { ROADS, GRASS, LOTS, ROWS, GONE: { '35_0': [[24714, 0.5], [22567, 0.5]], '36_0': [[4929, 0.5], [10172, 0.5], [5823, 0.5], [4399, 0.5]] } },
   /** Taxi ranks, where nobody parks (tools/stands.mjs). */
   stands: STANDS,
+  /** Signs that forbid a turn (tools/turn-signs.mjs, src/world/turn-signs.js). */
+  turnSigns: TURN_SIGNS,
   /** Petrol stations (tools/fuel.mjs, src/world/station.js). */
   fuel: FUEL,
   /** Garages (tools/garages.mjs, src/world/mechanic.js). */
   garages: GARAGES,
+  /** Nail salons: src/game/salons.js. */
+  salons: SALONS,
   /** By piece of the map: houses that a famous building stands in for (tools/more.mjs), houses whose sort the map does not have right (tools/known.mjs), houses at its rim that it was made without (tools/rim.mjs), and what photographs say of a house (src/world/seen.js). */
   gone: GONE, known: KNOWN, rim: RIM, seen: SEEN, portraits: measured(() => import('./portraits/index.js')),
   /** Shops that photographs show along the great roads (src/world/keepers.js). */
@@ -79,5 +87,5 @@ export default {
   /** Parts of the city that somebody has drawn by hand. Each has some of these, all of them for piece i, j of the map:
       tend(c, i, j, fine) changes the piece as it comes in; walls(i, j) says what stops a cab there; draw(i, j, H, fine, quad) goes into the mesh of the houses, and build(P, i, j, H, fine, edge) into the props;
       boards(i, j, H) are its signs, masts(ox, oz, H) its floodlights, and raise(x, z) how far its rock lifts what grows there. They import nothing that asks '#ground'. */
-  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum],
+  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, zea, votsalakia],
 };

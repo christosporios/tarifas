@@ -5,7 +5,7 @@ import { readFile, statfs } from 'node:fs/promises';
 import { availableParallelism, cpus, freemem, hostname, totalmem, uptime } from 'node:os';
 import { performance, PerformanceObserver } from 'node:perf_hooks';
 import { sql } from 'drizzle-orm';
-import { box, type Stood, type Whole } from '../db/schema';
+import { box, type Heaps, type Stood, type Whole } from '../db/schema';
 import { FIRST } from '../src/cities/signs.js';
 import { type Range, about, stretch } from './crowd';
 import { db, rows } from './db';
@@ -14,7 +14,7 @@ const MB = 2 ** 20;
 /** Megabytes, and hours since it was switched on. id: as in db/schema.ts. */
 export type Box = { id: string; memory: number; memoryOf: number; swap: number; swapOf: number; disk: number; diskOf: number; processors: number; hours: number };
 /** From city on: what only the city server knows, as in db/schema.ts. */
-export type Minute = { cpu: number; memory: number; swap: number; disk: number; city?: number; busy?: number; queue?: number | null; late?: number; stood?: Stood | null; used?: number; cars?: number; step?: number; each?: number; own?: number; pace?: number; lent?: number | null; walk?: number; whole?: Whole; main?: number; worst?: number };
+export type Minute = { cpu: number; memory: number; swap: number; disk: number; city?: number; busy?: number; queue?: number | null; late?: number; stood?: Stood | null; used?: number; cars?: number; step?: number; each?: number; own?: number; pace?: number; lent?: number | null; walk?: number; whole?: Whole; main?: number; worst?: number; heaps?: Heaps | null };
 
 /** Used and in all, from /proc/meminfo. Where there is no such file, as on a Mac, none. */
 export function swapped(info: string): [used: number, of: number] {
@@ -105,17 +105,24 @@ export function pulse(every: number, now = () => performance.now(), had = turns,
   };
 }
 
+/** Where the megabytes of this process are. threads: bytes in use and taken of each thread for the traffic, none where this thread drives the cars itself. */
+export function heaps(threads: [used: number, held: number][] = [], own: Pick<NodeJS.MemoryUsage, 'heapUsed' | 'heapTotal' | 'external'> = process.memoryUsage()): Heaps {
+  const mb = (b: number) => Math.round(b / MB), sum = (at: 0 | 1) => threads.reduce((a, t) => a + t[at], 0);
+  return { main: mb(own.heapUsed), held: mb(own.heapTotal), out: mb(own.external), thread: mb(Math.max(0, ...threads.map((t) => t[0]))), threads: mb(sum(0)), kept: mb(sum(1)) };
+}
+
 /** While one city takes over from another both may say so: the last word counts. */
 export async function note(m: Minute) {
   await (await db()).insert(box).values({ at: sql`date_trunc('minute', now())`, ...m }).onConflictDoUpdate({ target: box.at, set: m });
 }
 /** cpu, busy, main, queue, used, cars, step, each, own, pace, lent, walk: the mean, and peak the busiest minute. worst: the busiest second of the main thread. The others: the most. driving: the most at any one moment. */
-export type Stretch = { from: number; cpu: number | null; peak: number | null; memory: number | null; swap: number | null; disk: number | null; driving: number | null; city: number | null; busy: number | null; main: number | null; worst: number | null; queue: number | null; late: number | null; used: number | null; cars: number | null; step: number | null; each: number | null; own: number | null; pace: number | null; lent: number | null; walk: number | null };
+export type Stretch = { from: number; cpu: number | null; peak: number | null; memory: number | null; swap: number | null; disk: number | null; driving: number | null; city: number | null; busy: number | null; main: number | null; worst: number | null; queue: number | null; late: number | null; used: number | null; cars: number | null; step: number | null; each: number | null; own: number | null; pace: number | null; lent: number | null; walk: number | null; heaps: Heaps | null };
 /** Only the stretches in which something was noted. */
 export async function past(days: Range, city: string = FIRST): Promise<Stretch[]> {
   const { start, step } = stretch(days), from = new Date(start).toISOString();
   const list = await rows<Omit<Stretch, 'from'> & { i: number }>(sql`
-    select floor((extract(epoch from box.at) * 1000 - ${start}::float8) / ${step}::float8)::int as i, avg(box.cpu)::float8 as cpu, max(box.cpu)::float8 as peak, max(box.memory)::int as memory, max(box.swap)::int as swap, max(box.disk)::int as disk, max(crowd.free + crowd.paid)::int as driving, max(box.city)::int as city, avg(box.busy)::float8 as busy, avg(box.main)::float8 as main, max(box.worst)::float8 as worst, avg(box.queue)::float8 as queue, max(box.late)::int as late, avg(box.used)::float8 as used, avg(box.cars)::float8 as cars, avg(box.step)::float8 as step, avg(box."each")::float8 as "each", avg(box.own)::float8 as own, avg(box.pace)::float8 as pace, avg(box.lent)::float8 as lent, avg(box.walk)::float8 as walk
+    select floor((extract(epoch from box.at) * 1000 - ${start}::float8) / ${step}::float8)::int as i, avg(box.cpu)::float8 as cpu, max(box.cpu)::float8 as peak, max(box.memory)::int as memory, max(box.swap)::int as swap, max(box.disk)::int as disk, max(crowd.free + crowd.paid)::int as driving, max(box.city)::int as city, avg(box.busy)::float8 as busy, avg(box.main)::float8 as main, max(box.worst)::float8 as worst, avg(box.queue)::float8 as queue, max(box.late)::int as late, avg(box.used)::float8 as used, avg(box.cars)::float8 as cars, avg(box.step)::float8 as step, avg(box."each")::float8 as "each", avg(box.own)::float8 as own, avg(box.pace)::float8 as pace, avg(box.lent)::float8 as lent, avg(box.walk)::float8 as walk,
+      case when count(box.heaps) > 0 then jsonb_build_object('main', max((box.heaps ->> 'main')::int), 'held', max((box.heaps ->> 'held')::int), 'out', max((box.heaps ->> 'out')::int), 'thread', max((box.heaps ->> 'thread')::int), 'threads', max((box.heaps ->> 'threads')::int), 'kept', max((box.heaps ->> 'kept')::int)) end as heaps
     from ${about('box', city)} left join ${about('crowd', city)} on crowd.at = box.at where box.at >= ${from}::timestamptz group by 1 order by 1`);
   return list.map(({ i, ...m }) => ({ from: start + i * step, ...m }));
 }

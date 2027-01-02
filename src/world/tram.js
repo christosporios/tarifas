@@ -50,27 +50,6 @@ export function board(lines, faces = true) {
     g.fillStyle = '#0b0c0d', g.fillRect(24, 212, w - 48, 3), g.fillStyle = '#2c2f31', g.fillRect(30, 296, w - 60, 3);
     g.strokeStyle = '#07090a', g.lineWidth = 6, g.beginPath(), g.moveTo(96, 208), g.lineTo(168, 122), g.stroke(), g.fillStyle = '#ee7419', g.fillRect(0, 330, w, 22);
   });
-  // what one sees through the side windows: people sit, people stand
-  if (faces) cell('inside', 512, 128, (w, h) => {
-    const l = g.createLinearGradient(0, 0, 0, h);
-    l.addColorStop(0, '#f3e6c4'), l.addColorStop(0.16, '#cdbf9f'), l.addColorStop(1, '#6b6252'), (g.fillStyle = l), g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 13; k++) {
-      const x = 14 + k * 39 + (k % 3) * 5, high = k % 4 === 1 ? 34 : 66;
-      g.fillStyle = k % 3 ? '#2d3a6b' : '#33406f', g.fillRect(x - 15, 82, 30, 46);
-      if (k % 5 === 3) continue;
-      g.fillStyle = ['#2a2522', '#3a3330', '#4b2f2a', '#26303a'][k % 4], g.beginPath(), g.roundRect(x - 13, high + 14, 26, 90, 9), g.fill();
-      g.fillStyle = k % 3 === 1 ? '#5d4636' : '#8a6a54', g.beginPath(), g.arc(x, high + 4, 9.5, 0, 7), g.fill(), g.fillStyle = '#1b1613', g.beginPath(), g.arc(x, high + 1, 9.5, Math.PI, 0), g.fill();
-    }
-    g.fillStyle = '#f0b81f', g.fillRect(0, 12, w, 2.5);
-    for (let k = 0; k < 6; k++) g.fillRect(40 + k * 86, 12, 3, 116);
-  });
-  // through an open door
-  if (faces) cell('door', 128, 192, (w, h) => {
-    const l = g.createLinearGradient(0, 0, 0, h);
-    l.addColorStop(0, '#fff3d4'), l.addColorStop(0.75, '#b5a98f'), l.addColorStop(1, '#4b4a48'), (g.fillStyle = l), g.fillRect(0, 0, w, h);
-    g.fillStyle = '#2b2622', g.beginPath(), g.roundRect(28, 66, 30, 90, 9), g.fill(), g.fillStyle = '#8a6a54', g.beginPath(), g.arc(43, 54, 11, 0, 7), g.fill();
-    g.fillStyle = '#f0b81f', g.fillRect(88, 0, 5, h), g.fillStyle = '#c9b200', g.fillRect(0, h - 8, w, 8);
-  });
   for (const l of faces ? [...lines, ...SEVEN] : lines) {
     cell(`to ${l.to}`, 320, 56, (w, h) => ((g.fillStyle = '#0c0a07'), g.fillRect(0, 0, w, h), (g.fillStyle = '#ff9d1e'), write(`${l.no}  ${l.to}`, w / 2, 43, 42, w - 16, 700, '"Courier New", monospace')));
     if (!SEVEN.includes(l)) cell(`towards ${l.to}`, 320, 48, (w, h) => ((g.fillStyle = '#262a80'), g.fillRect(0, 0, w, h), (g.fillStyle = '#fff'), write(`προς ${l.to}`, w / 2, 33, 27, w - 20, 600)));

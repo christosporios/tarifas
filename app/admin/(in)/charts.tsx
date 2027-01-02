@@ -58,7 +58,7 @@ const path = (points: [x: number, y: number][]) => points.map(([x, y], i) => `${
 /** Lines over a plot, in its own numbers: 0 to `wide` across and 0 to the top of the scale upwards. They stay as thick as they are however wide the chart is. */
 const Lines = ({ wide, s, children }: { wide: number; s: Scale; children: ReactNode }) => <svg className="lines" viewBox={`0 0 ${wide} ${s.top}`} preserveAspectRatio="none" aria-hidden="true"><g transform={`translate(0 ${s.top}) scale(1 -1)`}>{children}</g></svg>;
 
-/** The day so far as a line that climbs, over yesterday's whole day. came: how many started their first shift in each hour, today and yesterday. at: the hour it is. now, then: how many that makes today, and yesterday until the same time. */
+/** The day so far as a line that climbs, over yesterday's whole day. came: how many drove for the first time that day in each hour, today and yesterday. at: the hour it is. now, then: how many that makes today, and yesterday until the same time. */
 export function Sofar({ at, came, now, then, hour }: { at: number; came: [now: number[], then: number[]]; now: number; then: number; hour: string }) {
   const run = (hours: number[]) => hours.reduce((all, n) => [...all, all.at(-1)! + n], [0]), [is, was] = came.map(run), s = scale([...was, now]), x = `${(at / 24) * 100}%`;
   const mine: [number, number][] = [...is.slice(0, Math.floor(at) + 1).map((n, h): [number, number] => [h, n]), [at, now]];

@@ -9,12 +9,14 @@ export const { checks: SPOTS } = ROADS; // where
 
 const FROM = 20, TILL = 24 + 5; // from which hour of the day until which one of the next
 const STAY = 150_000, SET = 7500, LEAVE = 10_000; // milliseconds: about how long they are in one place, however long the night is, from when on they stop cars there, and how long before the end they no longer do
-const MANY = 7, APART = 350, OFTEN = 1.5; // so many at once, so many metres from each other, and how much more often in the first places of the list
+const MANY = [3, 4], APART = 350, OFTEN = 1.5; // so many at once, by turns (7 until 1 Jan 2027: Christos wanted them half as often), so many metres from each other, and how much more often in the first places of the list
 const LONG = 45, SHORT = 3, ALMOST = 2.2; // seconds that one of the others stands there: alone, with a long queue behind, and how much faster it goes for each one in it. Whoever is alone is kept for long, so that there nearly always is a queue
 export const CAB = 3; // a cab in the queue counts for so many: somebody sits in it for whom this is a long time
 export const FINE = 10, SHARE = 0.3; // euros of the game, and how many of those who blow have to pay them, whatever the machine says
-/** The same for a meter that runs too fast (RIGGED in bought.js), with a passenger in the cab: without one it does not run, and nobody sees it. A small gamble that pays in the long run: one test in some twenty-six rides against a euro or so more on each. To drive through the test, which costs FINE for certain, is no cheaper. */
+/** The same for a meter that runs too fast (RIGGED in bought.js), with a passenger in the cab: without one it does not run, and nobody sees it. A small gamble that pays in the long run: one test in some fifty rides (twenty-six with twice as many tests) against a euro or so more on each. To drive through the test, which costs FINE for certain, is no cheaper. */
 export const DEAR = 20, SEEN = 0.4;
+/** Whoever has no POS, and knows by now that passengers ask for one (pos.js), is fined FINE for that at so many of the tests. */
+export const CASH = 0.1;
 export const SPILL = 15; // metres past the line: whoever has stopped by then is tested there, and whoever has not pays the fine for certain
 
 /** The same number between 0 and 1 for the same a and b, on every computer. */
@@ -27,7 +29,7 @@ function chance(a, b) {
 /** Which places, in one spell of the night, the k-th from 0 on. Nowhere twice in a row: each spell used to know nothing of the one before, a third of them stayed where they were, and on 29 December five cabs stood on Εγνατία for seven minutes. */
 export function plan(spell, k = 0) {
   const out = [], had = k ? plan(spell - 1, k - 1) : [];
-  if (SPOTS.length) for (let q = 0; q < 90 && out.length < MANY; q++) {
+  if (SPOTS.length) for (let q = 0; q < 90 && out.length < MANY[spell & 1]; q++) {
     const n = Math.floor(chance(spell, q) ** OFTEN * SPOTS.length), [, x, z] = SPOTS[n];
     if (!had.includes(n) && !out.some((m) => Math.hypot(SPOTS[m][1] - x, SPOTS[m][2] - z) < APART)) out.push(n);
   }

@@ -364,7 +364,7 @@ export const SHELTERS = 913;
 export const SOUTHERN = [4000, 965];
 export const ALL = SHELTERS + SOUTHERN[1];
 /** And how many each of the other cities has, for whoever advertises: the same pictures hang there, numbered from 0. The test asks for the number of every new city. */
-export const ELSEWHERE = { thessaloniki: 790, patra: 92, larissa: 139, volos: 153 };
+export const ELSEWHERE = { thessaloniki: 790, patra: 92, larissa: 139, volos: 153, london: 3215 };
 /** All shelters of these cities. */
 export const among = (cities) => cities.reduce((n, id) => n + (ELSEWHERE[id] ?? ALL), 0);
 /** Every shelter has a place among all of them, n * STEP % SHELTERS, far from those of its neighbours, so that a percentage is spread over the whole city. No common divisor, or two would have the same place. */

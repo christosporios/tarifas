@@ -44,6 +44,7 @@ export const sessions = pgTable('sessions', {
   playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
   startedAt: now('started_at'),
   seenAt: now('seen_at'),
+  droveAt: timestamp('drove_at', { withTimezone: true }), // when they last really drove. seen_at also moves when a tab that was left open is closed the next morning. null: never, or from before 1 Jan 2027, and then the shift counts for the day it began
   seconds: integer().notNull().default(0), // of actual play: the page in view and somebody driving
   her: integer(), // of those, how many with a ταξιτζού at the wheel (src/game/driver.js). null: from before 29 Dec 2026, when nobody asked
   km: real().notNull().default(0),
@@ -58,7 +59,7 @@ export const sessions = pgTable('sessions', {
   x: integer(), // where the cab is in it, in metres east and south of its middle
   z: integer(),
   visit: uuid(), // finds its notes in `logs`
-}, (t) => [index('sessions_player').on(t.playerId), index('sessions_started').on(t.startedAt), index('sessions_seen').on(t.seenAt), index('sessions_visit').on(t.visit)]);
+}, (t) => [index('sessions_player').on(t.playerId), index('sessions_started').on(t.startedAt), index('sessions_seen').on(t.seenAt), index('sessions_drove').on(t.droveAt), index('sessions_visit').on(t.visit)]);
 
 export type Line = { who: 'd' | 'p'; text: string; prompt?: string };
 
@@ -318,6 +319,18 @@ export const settings = pgTable('settings', {
   updatedAt: now('updated_at'),
 });
 
+/** What the big sums of the panel came to, so that its pages open at once (lib/counts.ts). Only sums: nothing in here is about one player. */
+export const counts = pgTable('counts', {
+  key: text().notNull(), // which sum, and of what: ["talk",14]
+  version: text().notNull(), // the commit that has counted it: another one may want other things in it
+  value: jsonb().$type<object>(), // null: it is being counted for the first time
+  at: timestamp({ withTimezone: true }), // from when it is
+  took: real().notNull().default(0), // seconds
+  asked: now('asked'), // when somebody last looked at it, to ten minutes
+  begun: now('begun'), // when it was last begun, whatever came of it
+  busy: boolean().notNull().default(false), // and somebody is at it
+}, (t) => [primaryKey({ columns: [t.key, t.version] })]);
+
 /** Everybody who was told how long the queue would take, and then got in: how long it took. See server/eta.ts. */
 export const waits = pgTable('waits', {
   id: uuid().primaryKey().defaultRandom(),
@@ -352,6 +365,8 @@ export const afar = pgTable('afar', {
 });
 
 /** A long moment in which the city stood still. All in milliseconds, but at (the clock when it was over) and open (how many seconds it had been the city by then). work: it had a processor. clearing: of that, about how long Node took to clear up its memory. queue: it was ready, but the processors had something else to do. What is left it waited for something, like the disk. Without work and queue the machine does not say. what: the parts of the server that took the longest just then (server/parts.ts), threads being how long it waited for those of the traffic. */
+/** Megabytes of the city server's memory by where they are, to see which part grows: the main thread's heap (main: in use, held: taken from the machine), what it holds outside of any heap (out), and of the threads for the traffic the largest heap in use (thread), all in use (threads) and all taken from the machine (kept). */
+export type Heaps = { main: number; held: number; out: number; thread: number; threads: number; kept: number };
 export type Stood = { at: number; ms: number; open: number; work?: number; queue?: number; clearing: number; what?: Record<string, number> };
 /** A machine: which one (the same for all that runs on it, and another one after it was switched off and on), its processors, and how many megabytes it has in all. */
 export type Whole = { id: string; processors: number; memory: number; swap: number; disk: number };
@@ -379,6 +394,7 @@ export const box = pgTable('box', {
   whole: jsonb().$type<Whole>(), // which machine it was. Null: the version that ran then did not say
   main: real(), // `busy` of the main thread alone, which has the pages and the queue
   worst: real(), // and in the second of that minute in which it had the most to do
+  heaps: jsonb().$type<Heaps>(), // where its megabytes are. Null: the version that ran then did not say
 });
 
 /** The same of the front, the machine with the web, Caddy and the database: every copy of the web notes it (lib/front.ts). */
@@ -393,6 +409,22 @@ export const front = pgTable('front', {
   used: real().notNull(), // how many processors a copy of the web kept busy in all: the one that took the most
   connections: integer().notNull(), // to the database, from everywhere
   connectionsOf: integer('connections_of').notNull(), // as many as it allows
+});
+
+/** How long the live voices of the passengers keep drivers waiting, all copies of the web together: lib/late.ts. */
+export const voices = pgTable('voices', {
+  at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
+  n: integer().notNull(), // lines
+  slow: integer().notNull(), // of those, that began late
+  silent: integer().notNull(), // or not at all
+  broke: integer().notNull(), // or stopped in the middle for a moment
+  ms: integer().notNull(), // that all which were heard kept waiting, together
+  open: integer().notNull(), // the most that one copy of the web had open at once
+  refused: integer().notNull(), // of those that never came: ElevenLabs had no session left for them, or the line to it broke
+  heard: integer().notNull(), // voices that the pages told us of: the same lines, as the drivers heard them
+  behind: integer().notNull(), // of those, that began late
+  torn: integer().notNull(), // or had holes
+  lag: integer().notNull(), // milliseconds from the first word until the voice, together
 });
 
 /** Every five minutes, each copy of the web about itself: see lib/webs.ts, which keeps two weeks of it. */
@@ -445,6 +477,7 @@ export const towns = pgTable('towns', {
   whole: jsonb().$type<Whole>(),
   main: real(),
   worst: real(),
+  heaps: jsonb().$type<Heaps>(),
 }, (t) => [primaryKey({ columns: [t.town, t.at] })]);
 
 /** Everything of one advertiser together: posters, radio adverts and passengers of theirs, from one moment to another. See lib/packs.ts. */
@@ -649,6 +682,20 @@ export const saves = pgTable('saves', {
   createdAt: now('created_at'),
   savedAt: now('saved_at'),
 }, (t) => [index('saves_v').on(t.v)]);
+
+/** A cab of one's own (lib/deeds.ts): bought once, and theirs for good. */
+export const deeds = pgTable('deeds', {
+  playerId: uuid('player_id').primaryKey().references(() => players.id, { onDelete: 'cascade' }),
+  plate: text().notNull().unique(), // in Latin letters, TAE-1358. No two in all cities have the same
+  city: city(), // where it was bought
+  picked: boolean().notNull().default(false), // they have chosen its figures, which everybody may do once. Not if it came by chance
+  listed: boolean().notNull().default(false), // it stands on /pinakides. Only since they have bought it or changed something on it in a garage that says so
+  text: text().notNull().default(''), // on its doors, once it has been checked. What was refused is not kept
+  shut: boolean().notNull().default(false), // an admin has taken a text off, and until they allow it again nothing new can be written
+  tries: integer().notNull().default(0), // how many texts were handed in since then
+  triesAt: timestamp('tries_at', { withTimezone: true }),
+  at: now('at'),
+});
 
 /** Who went on driving into others, and what came of it: see lib/rams.ts. Not tied to `players`, like `addresses`. They are deleted after 30 days. */
 export const rammings = pgTable('rammings', {

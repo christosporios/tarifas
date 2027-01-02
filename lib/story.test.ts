@@ -6,7 +6,7 @@ import { eq, sql } from 'drizzle-orm';
 import { stories } from '../db/schema';
 import { CITIES } from '../src/cities/all.js';
 import { fresh } from './fresh';
-import { brings, type Question } from './talk/ask';
+import { brings, scene, type Question } from './talk/ask';
 import type { Services } from './talk/services';
 import type { Told } from './talk/teller';
 
@@ -59,7 +59,7 @@ test('it reads before the third ride with a talk and then after five more, and w
   assert.deepEqual([next.is.next, await carries(d.who, next.one, WHO, 'athens')], [WHO, null], 'on the ride after this one');
   const it = await ride(d), has = await carries(d.who, it.one, WHO, 'athens');
   assert.deepEqual([has, await carries(d.who, it.one, 'Άλλος', 'athens'), await carries(d.who, it.one, WHO, 'patra')], [{ what: says.beats[0].what, now: true }, null, null]);
-  assert.deepEqual([await brought(d.who, it.one, has!.what), (await carries(d.who, it.one, WHO, 'athens'))?.now], [true, true], 'not every moment is right');
+  assert.deepEqual([await brought(d.who, it.one, has!.what), (await carries(d.who, it.one, WHO, 'athens'))?.now], [true, false], 'one answer, and no second');
   for (let i = 0; i < 3; i++) assert.equal(await brought(d.who, it.one, has!.what), false);
   assert.deepEqual([(await carries(d.who, it.one, WHO, 'athens'))?.now, (await row(d.who)).beats[0].ride], [false, it.one], 'they still know of it on the same ride');
   const after = await ride(d);
@@ -117,7 +117,29 @@ test('a trial: one half has it, and both are drawn when they part', async () => 
   await count({ 'used:story:brought': 2 });
   const t = await told();
   assert.equal(t.today.brought, 2);
-  assert.deepEqual([t.on.people, t.off.people, t.says], [1, 1, 'early']);
+  assert.deepEqual([t.half.on.people, t.half.off.people, t.half.says, t.nine.on.people], [1, 1, 'early', 0]);
+});
+test('nine in ten: whoever had it keeps it, and whoever did not is drawn anew when the day after is over', async () => {
+  const had = await driver('on'), not = await driver('off');
+  for (let i = 0; i < 3; i++) await ride(had), await ride(not);
+  await settle({ story: 'most' }), wait();
+  let nine = id(), tenth = id();
+  while (drawn('storyMost', nine, 100) !== 'on') nine = id();
+  while (drawn('storyMost', tenth, 100) !== 'off') tenth = id();
+  for (const who of [nine, tenth]) {
+    await ask(sql`insert into players (id) values (${who})`);
+    const [{ id: shift }] = await ask<{ id: string }>(sql`insert into sessions (player_id) values (${who}) returning id`);
+    for (let i = 0; i < 3; i++) await ride({ who, shift });
+  }
+  await ride(had), await ride(not);
+  const has = async (who: string) => !!(await row(who));
+  assert.deepEqual([await has(nine), await has(tenth), await arm('storyMost', nine), await arm('storyMost', tenth)], [true, false, 'on', 'off']);
+  assert.deepEqual([await has(had.who), await has(not.who), await arm('storyMost', had.who), await arm('storyMost', not.who)], [true, false, null, null]);
+  await ask(sql`update trials set at = at - interval '1 day' where player_id = ${not.who}`), await ride(not);
+  assert.equal(await arm('storyMost', not.who), null, 'the day after is not over');
+  await ask(sql`update trials set at = at - interval '1 day' where player_id = ${not.who}`), await ride(not);
+  assert.deepEqual([await arm('storyMost', not.who), await has(not.who)], [drawn('storyMost', not.who, 100), drawn('storyMost', not.who, 100) === 'on']);
+  await settle({ story: 'trial' }), wait();
 });
 test('of a small share only a few are in it, and nobody is asked twice', async () => {
   await settle({ storyShare: 6 }), wait();
@@ -158,6 +180,10 @@ test("it never reads a ride with an advertiser's passenger", async () => {
 test('it waits while the driver asks something, and is not said while they speak of the way or of money', () => {
   const q = (text: string, more = {}) => ({ story: { what: 'One.', now: true }, rhythm: 'give', talk: [{ who: 'd', text }], ...more }) as unknown as Question;
   assert.deepEqual([brings(q('Έτσι είναι κάθε μέρα.')), brings(q('Τι ομάδα είστε;')), brings(q('What team?')), brings(q('Μάλιστα.', { map: 'x' })), brings(q('', { rhythm: 'alone' }))], [true, false, false, false, false]);
+});
+test('the passenger knows of it only when it is the moment to tell it', () => {
+  const s = (text: string) => scene({ story: { what: 'A duck irons.', now: true }, rumour: 'x', person: { name: 'Α', about: 'b' }, at: {}, ride: 'r', rhythm: 'give', talk: [{ who: 'd', text }] } as unknown as Question), yes = s('Έτσι είναι.'), no = s('Εφτά τι;');
+  assert.deepEqual([yes.now.includes('<heard>A duck irons.</heard>'), no.now.includes('heard'), [...yes.kept, ...no.kept].some((t) => /duck|<rumour>/.test(t))], [true, false, false]);
 });
 test('what was left in the old way nobody tells, and the next reading begins anew', async () => {
   await settle({ story: 'all' }), wait();

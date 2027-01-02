@@ -26,7 +26,7 @@ function page() {
   Object.defineProperties(f.talk, { on: { value: false }, busy: { value: false } });
   f.answers = new Answers(f), f.refusal = new Refusal(f);
   f.host = { board() {} }, f.workshop = { board() {}, update() {}, waits() {}, arrive() {}, end() {} };
-  f.treat = f.smell = f.sugar = f.admire = { update() {} };
+  f.treat = f.smell = f.sugar = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} }, f.pos = { board() {}, update() {}, pays() {} };
   const go = (secs, v = 0) => {
     for (let i = 0; i < secs * 10 && f.state === 'ride'; i++) (car.v = v), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.riding(0.1, v);
   };
@@ -39,9 +39,11 @@ function again(was) {
   return p;
 }
 /** On the way to Syntagma. */
-function ride() {
+function ride({ now, heard, fresh } = {}) {
   const p = page(), look = Object.fromEntries(['top', 'legs', 'hair', 'skin'].map((k) => [k, new THREE.Color(1, 1, 1)])), dest = { x: 0, z: 0, px: 0, pz: 0, radius: 34, el: 'στο Σύνταγμα', en: 'Syntagma', ask: ['Στο Σύνταγμα, παρακαλώ.', 'To Syntagma, please.'] };
-  p.f.board({ look, voice: 'anna', woman: true, tourist: false }, { dest });
+  (p.f.g.clock.now = now), (p.f.g.sound.recorded = () => !!heard);
+  if (fresh) Object.assign(p.f, { destination: () => dest, learn() {}, leaves() {} }), (p.f.workshop.board = p.f.smell.board = p.f.sugar.board = () => {});
+  p.f.board({ look, voice: 'anna', woman: true, tourist: false }, fresh ? undefined : { dest });
   return p;
 }
 
@@ -102,4 +104,17 @@ test('how long they have driven is counted from page to page, until they begin f
     localStorage.kept = kept;
     Object.assign(globalThis, { addEventListener: on, document: doc });
   }
+});
+test('in the first days of the year they say where to, and then wish the driver a good one, but not again when the page is opened again', () => {
+  const real = Math.random, seen = [];
+  Math.random = () => 0.5;
+  try {
+    for (const [day, heard] of [['02', true], ['02', false], ['07', true]]) {
+      const p = ride({ now: Date.parse(`2027-01-${day}T12:00:00+02:00`), heard, fresh: true });
+      seen.push([p.f.queue[0][0], /χρονιά|χρόνια|χρόνος/i.test(p.f.queue[1]?.[0]), again(p).f.queue.length]);
+    }
+  } finally {
+    Math.random = real;
+  }
+  assert.deepEqual(seen, [true, false, false].map((w) => ['Στο Σύνταγμα, παρακαλώ.', w, 1]));
 });

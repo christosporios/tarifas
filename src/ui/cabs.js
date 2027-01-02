@@ -4,7 +4,7 @@
 export function dots(cabs, box, near = 6) {
   const out = [], share = (m) => Math.min(99, Math.max(1, (m / box.size) * 100));
   for (const [x, z] of cabs) {
-    const dot = { x: share(x - box.x), y: share(z - box.z), n: 1 };
+    const dot = { x: box.left ? 100 - share(x - box.x) : share(x - box.x), y: share(z - box.z), n: 1 };
     // a shared dot moves to the middle of its cabs, and may meet another one there
     for (let k; (k = out.findIndex((o) => Math.hypot(o.x - dot.x, o.y - dot.y) < near)) >= 0; ) {
       const [o] = out.splice(k, 1), n = o.n + dot.n;

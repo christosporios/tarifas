@@ -85,7 +85,7 @@ test('none of them stands round one of the wooden poles', () => {
 test('the lanes moved over, but none got lost, and not so far that a cab scrapes along the houses', () => {
   const old = whole(), was = new Flow(old, 0), then = new Town(), painted = undo(old, then);
   for (const e of half) {
-    assert.equal(e.fwd.length, old.edges[e.i].fwd.length, `lanes of street ${e.i}`);
+    assert.equal(e.fwd.length + e.shut, old.edges[e.i].fwd.length + old.edges[e.i].shut, `lanes of street ${e.i}`);
     if (e.cls < 4) assert.equal(lines(e).length, painted.get(old.edges[e.i]).length);
   }
   for (let k = 0; k < half.length; k += 20) {

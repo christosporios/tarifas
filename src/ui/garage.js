@@ -1,15 +1,18 @@
 // «Γκαράζ», for whoever stops before one: which cab one drives, and what is on it. Fetched with its looks when somebody opens it for the first time, and the cab on its stage (stage.js) after that.
 // The picture is not in the page: the sheet lets one look through at the game's own canvas, where the workshop is drawn in place of the city. Where there is none the page stands alone.
 import { carOf, FITS } from '../game/cars.js';
+import { LONG, PRICE } from '../game/deed.js';
 import { garage } from '../game/garage.js';
+import { own } from '../game/own.js';
 import { NAME, says } from '../game/rena.js';
 import { bars, Bench, GOODS, TABS } from './bench.js';
 import { euro } from './bits.js';
+import { turn } from '../side.js';
 
 const GROWN = 560; // milliseconds until the sheet has grown (sheet.js): before that one would look through it at the menu
 /** Seats and dashboards are not to be seen from outside: a patch that comes close to what cab/trim.js makes of them. */
 const PATCH = {
-  seats: { stock: '#2b2d31', cream: '#d8c7a0', red: '#8f1f1b', brown: '#8b5a33', blue: '#28416f' },
+  seats: { stock: '#2b2d31', cream: '#d8c7a0', red: '#8f1f1b', brown: '#8b5a33', blue: '#28416f', beads: '#c08a4c' },
   dash: { stock: '#26282b', wood: 'repeating-linear-gradient(94deg, #6b3f1f 0 3px, #7d4c27 3px 7px, #5a3318 7px 9px)', carbon: 'repeating-conic-gradient(#17181a 0 25%, #34373b 0 50%) 0 0 / 8px 8px', white: '#e9e6dd' },
 };
 /** Where the driver looks to see their own seats and dashboard, past the page: by which side of the picture is free. Radians, to the left and up. */
@@ -29,7 +32,7 @@ class Within {
     (this.ty = kept(this.ty + yaw, NECK.yaw)), (this.tp = kept(this.tp + tip, NECK.pitch));
   }
 }
-const make = (tag, cls = '', text = '', more = {}) => {
+export const make = (tag, cls = '', text = '', more = {}) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text) e.textContent = text;
@@ -38,7 +41,7 @@ const make = (tag, cls = '', text = '', more = {}) => {
 };
 const arrow = (left) => { const b = make('button', 'next', '', { type: 'button', 'aria-label': left ? 'Το προηγούμενο ταξί' : 'Το επόμενο ταξί' }); b.innerHTML = `<svg viewBox="0 0 10 16" aria-hidden="true"><path d="${left ? 'M8.5 1.5 2 8l6.5 6.5' : 'M1.5 1.5 8 8l-6.5 6.5'}"/></svg>`; return b; };
 
-const LOOKS = `
+export const LOOKS = `
 .sheet.garage { --edge: clamp(370px, 35vw, 540px); --slant: 17vh; background: #1a1815; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
 .sheet.garage.lit { background: none; }
 .veil:has(+ .garage) { background: none; }
@@ -102,6 +105,17 @@ const LOOKS = `
   .garage .deal { display: grid; min-height: 0; }
   .sheet.garage.flat > .board { inset: 60px 0 0; width: 100%; padding-right: 20px; }
 }
+.garage .own h3 { margin: 0 0 8px; font-size: 21px; font-weight: 900; }
+.garage .own p { margin: 0; font-size: 14.5px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+.garage .own a { margin: 0; color: inherit; }
+.garage .own .number b { display: inline-block; margin-bottom: 8px; padding: 3px 12px; background: #ffc400; color: #111; border-left: 12px solid #1b4fb5; font-size: 24px; font-weight: 800; letter-spacing: .04em; }
+.garage .own .saved { display: block; position: relative; height: 8px; margin-top: 12px; background: rgba(243,238,224,.18); }
+.garage .own .saved::before { content: ''; position: absolute; inset: 0; background: var(--cab); transform: scaleX(var(--share)); transform-origin: left; }
+.garage .own label { display: block; margin: 18px 0 6px; font-size: 14.5px; font-weight: 700; }
+.garage .own input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 0; border-radius: 0; background: #f3eee0; color: #111; font: 700 18px var(--game); }
+.garage .own .pair { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; column-gap: 12px; grid-template-columns: 1fr; }
+.garage .own .pair.two { grid-template-columns: 104px 1fr; }
+.garage .own input:focus-visible { outline: 3px solid var(--cab); outline-offset: 2px; }
 @media (max-height: 520px) { /* a phone on its side */
   .sheet.garage { --edge: 50vw; --slant: 9vh; }
   .sheet.garage > .board { gap: 6px; padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); padding-right: calc(var(--slant) + 14px); }
@@ -123,7 +137,7 @@ const LOOKS = `
 `;
 let looks;
 
-const FAKE = 'ψεύτικα λεφτά του παιχνιδιού'; // under every price that one is about to pay: nobody should think of their own money
+export const FAKE = 'ψεύτικα λεφτά του παιχνιδιού'; // under every price that one is about to pay: nobody should think of their own money
 export class GaragePage {
   /** sheets, from: as everywhere (sheet.js). fares, pass, busy, note, sample: for the bench. finer: { name, open(from) } where the finer pass is for sale. stage(box): brings the cab on its stage, or nothing on machines without. */
   constructor(sheets, from, { fares, pass, busy, note, sample, finer, stage, music }) {
@@ -143,6 +157,7 @@ export class GaragePage {
     e.addEventListener('keydown', (k) => this.key(k));
     this.drags();
     sheets.gone = () => this.leaves();
+    if (!own.looked) void own.look().then(() => !this.shut && ((bench.says ||= own.deed?.text || ''), bench.tab === 'own' ? this.open('own') : this.shows())); // bought on another device, perhaps
     this.say('enter');
     this.open(TABS[0][0]);
     this.ready = this.lights(stage);
@@ -183,7 +198,7 @@ export class GaragePage {
     this.sees();
     if (this.within) return void (this.within.look = look), this.view.setAttribute('aria-label', 'Το ταξί από μέσα. Κοιτάτε γύρω με τα βέλη.');
     const ahead = () => this.bench.tab === 'car' && this.up && this.stage?.ahead(this.bench.beside);
-    this.stage?.show(look, kind).then(ahead).catch((e) => console.warn('[garage]', e.message)); // the one before stays there
+    this.stage?.show(look, this.bench.tab === 'own' ? 'own' : this.bench.tab === 'panel' ? this.bench.trial : kind).then(ahead).catch((e) => console.warn('[garage]', e.message)); // the one before stays there
     for (const [k, v] of [['role', 'img'], ['tabindex', '0'], ['aria-label', `${carOf(look.car).name}. Το γυρίζετε με τα βέλη.`]]) this.view.setAttribute(k, v);
   }
   /** Which picture there is behind the page: the cab in the workshop, or the same workshop from the driver's seat for what is only to be seen from in there. Machines without a stage have the street outside the windows then. */
@@ -206,14 +221,14 @@ export class GaragePage {
       if (on) b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
     this.body.setAttribute('aria-labelledby', `garage-${tab}`);
-    this.body.replaceChildren(...(tab === 'car' ? this.car() : tab === 'decor' ? this.decor() : GOODS[tab] ? this.goods() : this.fits()));
+    this.body.replaceChildren(...(tab === 'car' ? this.car() : tab === 'decor' ? this.decor() : tab === 'panel' ? this.panel() : tab === 'own' ? this.owned() : GOODS[tab] ? this.goods() : this.fits()));
     this.body.scrollTop = 0;
     this.tell(), this.shows();
   }
   /** Another tab, and what she says of that: not of the wheels while one looks at the seats. */
   goes(tab) {
     const { driven } = this.bench;
-    if (tab !== this.bench.tab) this.say(driven);
+    if (tab !== this.bench.tab) this.say(tab !== 'panel' ? driven : this.bench.panels.length ? 'panel' : 'clean');
     this.open(tab);
   }
   /** What can have changed with any press, without a new button in place of the one that has the focus. */
@@ -273,6 +288,22 @@ export class GaragePage {
     };
     return [list];
   }
+  /** What crashes have left on the cab: a side goes from the list once it is put right. */
+  panel() {
+    const { bench } = this, list = make('div', 'picks', '', { role: 'group', 'aria-label': 'Φανοποιός' });
+    let shown;
+    this.fresh = () => {
+      const all = bench.panels, now = all.join();
+      if (now !== shown) (shown = now), list.replaceChildren(...all.map(([id, name, what, price]) => {
+        const b = Object.assign(make('button', '', '', { type: 'button' }), { is: id });
+        b.append(make('span', '', name), make('em', '', `${what}, ${price} €`));
+        b.onclick = () => (this.say(bench.pick(id)), this.tell(), this.shows());
+        return b;
+      }));
+      for (const b of list.children) b.setAttribute('aria-pressed', String(b.is === bench.trial));
+    };
+    return [list];
+  }
   /** Their decorations: each is in the cab or it is not, so several of them can be pressed. */
   decor() {
     const { bench } = this, list = make('div', 'picks', '', { role: 'group', 'aria-label': 'Στολίδια' });
@@ -285,6 +316,45 @@ export class GaragePage {
     this.fresh = () => bench.decor.forEach(([, , on], i) => ((all[i].tells.textContent = on ? 'Στο ταξί' : 'Στο συρτάρι'), all[i].b.setAttribute('aria-pressed', String(on))));
     return [list];
   }
+  /** They read it before anything of theirs stands there. */
+  lists(text) {
+    const p = make('p', '', text);
+    return p.append(make('a', '', 'Μόνιμες πινακίδες', { href: '/pinakides', target: '_blank' }), make('span', '', '.')), p;
+  }
+  /** A cab of their own. Everybody can write on the door and see it, whoever has one can have it stay there. */
+  owned() {
+    const { bench } = this, { deed } = bench.own, box = make('div', 'own'), field = make('input', '', '', { id: 'garage-door', maxlength: LONG, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done' }), label = make('label', '', deed ? 'Τι θα γράφει η πόρτα' : 'Όνομα ή παρατσούκλι', { for: 'garage-door' });
+    box.append(make('h3', '', deed ? 'Το ταξί σας' : 'Το δικό σας ταξί'));
+    if (deed) { const p = make('p', 'number'); p.append(make('b', '', deed.plate)), box.append(p, this.lists(deed.pick ? 'Διαλέγετε τα ψηφία της μία φορά. Ό,τι βάλετε μπαίνει, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις ' : 'Δική σας για πάντα, σε κάθε πόλη. Ό,τι γράφει η πόρτα μπαίνει, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις ')); }
+    else { const i = make('i', 'saved', '', { 'aria-hidden': 'true' }); box.append(this.lists('Με πινακίδα για πάντα δική σας, και το όνομα ή το παρατσούκλι σας στην πόρτα. Μπαίνουν, μαζί με κούρσες, χιλιόμετρα και άλλα από το παιχνίδι σας, και στις '), i), i.style.setProperty('--share', Math.min(1, bench.fares.money / PRICE).toFixed(3)); }
+    const types = (field, what, does) => {
+      field.value = bench[what];
+      field.oninput = () => ((bench[what] = field.value), (bench.no = ''), this.tell(), this.shows());
+      for (const t of ['keydown', 'keyup']) field.addEventListener(t, (k) => { // letters, and not the wheel or the tabs
+        if (k.key === 'Escape') return;
+        k.stopPropagation();
+        if (t === 'keydown' && k.key === 'Enter' && !k.isComposing) k.preventDefault(), field.blur(), does && bench.offer?.does === does && this.press(); // nobody buys with it, nor is a plate chosen for good
+      });
+    };
+    const pair = make('div', 'pair');
+    if (!deed || deed.pick) {
+      const digits = make('input', 'digits', '', { id: 'garage-digits', maxlength: 4, inputmode: 'numeric', autocomplete: 'off', placeholder: deed ? deed.plate.slice(-4) : '4 ψηφία', enterkeyhint: 'done' });
+      types(digits, 'digits'), pair.append(make('label', '', 'Πινακίδα', { for: 'garage-digits' }), digits), pair.classList.add('two');
+    }
+    types(field, 'says', 'letter'), pair.append(label, field), box.append(pair), (this.fresh = null);
+    return [box];
+  }
+  async owns() {
+    const { bench } = this, going = bench.owns();
+    this.tell();
+    const said = await going;
+    if (this.shut) return;
+    if (said) this.say(said);
+    if (bench.tab !== 'own') return this.tell(), this.shows();
+    if (said === 'mine' || said === 'plate') this.open('own'); // it has other fields now
+    else this.tell(), this.shows();
+    this.e.focus({ preventScroll: true });
+  }
   step(by) {
     this.say(this.bench.step(by));
     this.tell(), this.shows();
@@ -292,6 +362,7 @@ export class GaragePage {
   press() {
     const { bench } = this;
     if (bench.offer?.does === 'pass') return this.finer?.open(this.button);
+    if (/^(deed|plate|letter)$/.test(bench.offer?.does)) return void this.owns();
     this.say(bench.press());
     this.tell(), this.shows();
     if (this.button.hidden || this.button.disabled) this.e.focus({ preventScroll: true }); // what had it is gone, and the keys go on working
@@ -316,7 +387,7 @@ export class GaragePage {
     view.addEventListener('pointerdown', (p) => { (at = [p.clientX, p.clientY]), view.setPointerCapture?.(p.pointerId); });
     view.addEventListener('pointermove', (p) => {
       if (!at) return;
-      this.push((p.clientX - at[0]) * 0.009, (p.clientY - at[1]) * 0.004), (at = [p.clientX, p.clientY]);
+      this.push(turn() * (p.clientX - at[0]) * 0.009, (p.clientY - at[1]) * 0.004), (at = [p.clientX, p.clientY]);
     });
     for (const end of ['pointerup', 'pointercancel']) view.addEventListener(end, () => (at = null));
   }

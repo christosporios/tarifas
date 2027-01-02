@@ -37,11 +37,15 @@ const ABOVE = { bare: 'least', least: 'light', light: 'low', low: 'medium', medi
 const CLIMBS = { bare: 'least', least: 'light', light: 'phone' };
 const STORE = 'tarifas-level', DAY = 86400e3, KEEP = 14 * DAY;
 
+/** The browser of an Xbox says that it is Windows, and its card is a good one. On 31 Dec 2026 one closed the page a few seconds after the start, each time again: for want of memory, we think, and nothing took less the next time. So it is treated as a phone. */
+const XBOX = /\bXbox\b/.test(globalThis.navigator?.userAgent);
+/** What the graphics card of an Xbox is called. Most of them say no more than this: on 31 Dec 2026 none in the log had its name in what the browser says. */
+export const CONSOLE = /\bSraKmd/;
 /** What this machine could take the last time, for two weeks. climbed: it got there from below, and stays longer than that. trial: and has not shown yet that it can. waits: for so many days it does not try again, from `at` on. lost: it was too much for the card itself, and is not tried again. */
 const known = (() => {
   try {
     const was = JSON.parse(localStorage.getItem(STORE));
-    return LEVELS[was.level] && (was.climbed || Date.now() - was.at < KEEP) ? was : {};
+    return LEVELS[was.level] && !(XBOX && /ultra|high|medium|low/.test(was.level)) && (was.climbed || Date.now() - was.at < KEEP) ? was : {};
   } catch {
     return {};
   }
@@ -89,7 +93,7 @@ export const fell = /^till (open|ready|slow)$/.test(killed?.last);
 /** What was too much a moment ago is too much again: a phone begins with less then, from now on. On a computer that was closed with the browser open, the mark says nothing. */
 export const after = (level, killed) => (killed?.ago < 120 && !killed.film && /phone|light/.test(level) && BELOW[level]) || level; // over a film it was that, and the film goes (FILMS)
 // an iPad with a keyboard says that it is a Mac with a mouse, but no Mac can be touched
-const HANDHELD = TOUCH || (globalThis.navigator?.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform));
+const HANDHELD = XBOX || TOUCH || (globalThis.navigator?.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform));
 /** name: what the card calls itself, for whoever has asked it already. */
 function first(name) {
   // An iPhone does not say which one it is, and is not to be bothered for nothing while it loads
@@ -264,8 +268,13 @@ export function half(name) {
     return want === null ? Math.random() < 0.5 : want !== '0';
   }
 }
-/** Whether a phone that is held to 30 pictures a second may try more after a calm minute (picture/pace.js). Half of them, from 30 Dec 2026: do they stay smooth, and do they stay longer? Their notes: `sixty`. */
-export const SIXTY = SMALL && half('sixty');
+/** Whether a phone that is held to 30 pictures a second may try more after a calm minute (picture/pace.js). On 30 Dec 2026 half of them could, and in four quarters of an hour of that evening 19 of 354 drove mostly at more than 36 a second and not 9 of 388, one in five tried and was too slow, and neither half lost its graphics or left more often. So all of them may. */
+export const SIXTY = SMALL;
+/** Whether the edges of our own cab are smoothed on a level that has no samples for it, see edges(). Its pillars, wheel and dashboard fill most of the screen, and at 480 by 220 pixels they broke into dashes. What that costs a slow card no computer can tell, so half of the Androids, and of the weakest computers, have it from 1 Jan 2027: are they as fast, and do
+    they keep their graphics? Under `picture` in their notes. iPhones would finish every shader of the cab once more for it. */
+export const EDGES = LIGHT && !APPLE && half('edges');
+/** Samples for each pixel of the cab, where it has so many of them: 12 bytes each, so never more than about 15 MB. */
+export const edges = (pixels) => (pixels > 0.25e6 ? 2 : 4);
 /** So many times as far away as usual one still gets the better models of cars, people and trees. */
 export const KEEN = LEVELS[LEVEL].keen || 1;
 /** Whose card chokes on triangles before it does on pixels: the same shapes with fewer of them. */

@@ -127,6 +127,17 @@ test('whom an admin keeps out reads until when and where to write, and finds no 
   assert.match(door.head.textContent, /αποκλείσει/), assert.match(door.text.innerHTML, /ξαναμπείτε τις .* στ(η|ις) \d+:\d\d\..*hello@/), assert.deepEqual([door.go.hidden, door.back.hidden], [true, false]);
   door.out('near', at); // it is not them, and nobody hears of whom it is about, or is promised an exception
   assert.match(door.head.textContent, /δίκτυό/), assert.doesNotMatch(door.text.innerHTML, /ξαναμπείτε|hello@|αποκλείσ/), assert.equal(door.go.hidden, true);
+  door.out('extreme', Date.UTC(2100, 0) + 2000, undefined, undefined, '1a2b3c4d');
+  assert.match(door.head.textContent, /εξτρεμισμό/), assert.match(door.text.innerHTML, /hello@.*1a2b3c4d/), assert.doesNotMatch(door.text.innerHTML, /Κασιδ|ξαναμπείτε τις/), assert.equal(door.go.hidden, true);
   door.out('admin', Date.UTC(2100, 0));
   assert.doesNotMatch(door.text.innerHTML, /ξαναμπείτε/), assert.match(door.text.innerHTML, /hello@/);
+});
+test('a long wait is told in hours', () => {
+  const door = new Door(part()), says = (...eta) => (door.waiting({ place: 9, of: 9, eta }), door.text.innerHTML.match(/<b>Μάλλον (.*?)\.<\/b>/)[1]);
+  assert.equal(says(75, 185), 'σε 1 ώρα και 15 λεπτά με 3 ώρες');
+  assert.equal(says(45, 70), 'σε 45 λεπτά με 1 ώρα και 15 λεπτά');
+  assert.equal(says(120, 125), 'σε περίπου 2 ώρες');
+  assert.equal(says(0, 90), 'σε λιγότερο από 1 ώρα και 30 λεπτά');
+  assert.equal(says(5, 10), 'σε 5 με 10 λεπτά');
+  assert.equal(says(0, 5), 'σε λιγότερο από 5 λεπτά');
 });

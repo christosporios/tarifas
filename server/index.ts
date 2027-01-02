@@ -8,7 +8,7 @@ import { warn } from '../lib/alarm';
 import { came, newcomers, played, seen, shut } from '../lib/bans';
 import { passed } from '../lib/straight';
 import { PLAYER, count as use, reopened, seal, signed } from '../lib/guard';
-import { lent, look as machine, meter, pulse, stroll, ticks, whole } from '../lib/box';
+import { heaps, lent, look as machine, meter, pulse, stroll, ticks, whole } from '../lib/box';
 import { opened } from '../lib/changes';
 import { type Brief, DESK, FRESH, type OnAir, RUNS, WEB, stamp } from '../lib/city';
 import { note as credits } from '../lib/credits';
@@ -22,6 +22,7 @@ import { settled } from '../lib/settings';
 import { credit } from '../lib/spent';
 import { services } from '../lib/talk/services';
 import { drove, isFor, recent } from '../lib/updates';
+import { near as deeds } from '../lib/owners';
 import { veterans } from '../lib/veterans';
 import { why } from '../lib/why';
 import { Adverts } from './adverts';
@@ -49,7 +50,7 @@ const PIECE = 500, FINER = 900; // bytes: a tenth of a second of the radio is 40
 const SILENCE = 20_000;
 const TOP = 10_000; // milliseconds: how often the leaderboard is made up
 const VOICE = Buffer.from([SOUND]);
-process.env.DB_POOL ||= '3'; // connections to the database, and one more that listens (at the end of this file). The web has 5 in each copy. While all cities start anew both servers of each are connected: with 4 here and six cities that took 86 of the 97 that there are, on 30 December 2026, and a seventh would have made it 96
+process.env.DB_POOL ||= '3'; // connections to the database, and one more that listens (at the end of this file). The web has 5 in each copy (lib/db.ts). While all cities start anew both servers of each are connected: with 4 here and six cities that took 86 of the 97 that there are, on 30 December 2026, and a seventh would have made it 96
 
 
 if (!secret()) throw new Error('SESSION_SECRET is not set: the city could not tell who anybody is');
@@ -125,7 +126,7 @@ const moderator = new Moderator({
   city: CITY.id,
   ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air, undefined, credit),
   alarm: (what, at) => void warn(what, CITY.id, at),
-  told: (id, strike) => 'swap' in strike ? post(here.get(id), JSON.stringify({ ...city.set(id), swap: strike.next } satisfies ToPlayer)) : (city.struck(id, strike.secs, 'kind' in strike ? (strike.press ? 'press' : strike.kind) : 'extreme' in strike ? 'extreme' : undefined), post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer))),
+  told: (id, strike) => 'swap' in strike ? post(here.get(id), JSON.stringify({ ...city.set(id), swap: strike.next } satisfies ToPlayer)) : (city.struck(id, strike.secs, 'kind' in strike ? (strike.press ? 'press' : strike.kind) : 'extreme' in strike ? 'extreme' : undefined), 'extreme' in strike || post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer))),
   thank: (id) => post(here.get(id), JSON.stringify({ ...city.set(id), thanks: true } satisfies ToPlayer)),
   report: (said, text) => city.told(said, text),
   held: (id, nothing, secs) => city.held(id, nothing, secs),
@@ -135,11 +136,12 @@ const moderator = new Moderator({
   company: (ids) => city.company(ids),
 });
 const aside = (id: string, m: object) => post(here.get(id), JSON.stringify(m)), many = quarters();
+const quick = !!process.env.CITY_QUICK || (!!key('DATABASE_URL') && (await settled().then((s) => s.quick.includes(CITY.id), () => false))); // without an answer the older code: a city has to start all the same
 let traffic: Streets | Quarters; // who drives the other cars: we do, or several threads on a machine that has the processors for it
 if (many > 1) {
-  const starting = threads(many), nav = streets(), { crews, sheets } = await starting; // all of them read the map at the same time
+  const starting = threads(many, quick), nav = streets(), { crews, sheets } = await starting; // all of them read the map at the same time
   traffic = new Quarters(nav, crews, sheets, aside);
-} else traffic = new Streets(streets(), aside);
+} else (traffic = new Streets(streets(), aside)).flow.quick = quick;
 const jams = new Jams(traffic.nav); // where the cars stand still
 const adverts = new Adverts({
   now: Date.now,
@@ -339,7 +341,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       m = JSON.parse(String(data));
     } catch {}
     if (Array.isArray(m)) return void (here.get(id) === l && city.at(id, m)); // where the cab is: the only thing that comes often
-    const { t, ticket, paid, first, near, cabs, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'cabs' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'fit' | 'app', unknown> & { t?: string };
+    const { t, ticket, paid, first, near, cabs, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, dents, deeds: owns, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'cabs' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'dents' | 'deeds' | 'fit' | 'app', unknown> & { t?: string };
     if (t === 'join' && !l.joined) {
       const other = here.get(id);
       l.joined = true;
@@ -351,7 +353,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
       adverts.dial(id, false); // the other page's: this one says so itself
       if (other) post(other, JSON.stringify({ t: 'out', why: 'elsewhere' } satisfies ToPlayer)), other.ws.close(1000);
       if (key('DATABASE_URL')) void seen(id, ip).catch((e) => console.warn('[city] address:', why(e))); // also of whoever is kept out: that is how we know them again
-      const until = doors.get(came(ip)) || 0, pass = bought(paid, id), come = () => (doorstep.in(id, l.from), city.join(id, typeof ticket === 'string' ? ticket : undefined, pass, stands === true, early(first, id), top === true, mates === true, garage === true, tooOld(apps, app)));
+      const until = doors.get(came(ip)) || 0, pass = bought(paid, id), come = () => (doorstep.in(id, l.from), city.join(id, typeof ticket === 'string' ? ticket : undefined, pass, stands === true, early(first, id), top === true, mates === true, garage === true, tooOld(apps, app), dents === true, owns === true));
       if (!pass && !city.barred(id) && !city.people.has(id) && !atWheel(ticket, id) && !doorstep.room(l.from, city.guests)) return city.refuse(id, undefined, 'crowd');
       if (until < Date.now() || pass || city.barred(id) || city.people.has(id)) return come();
       return void played(id).catch(() => true).then((yes) => {
@@ -396,7 +398,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
     else if (t === 'hit' && typeof car === 'number') traffic.hit(id, car);
     else if (t === 'bump' && typeof licence === 'number' && typeof force === 'number') city.bump(id, Math.abs(licence), way, force, Number.isFinite(saw) ? (saw as number) : undefined);
     else if (t === 'ride') city.ride(id, from, to, name);
-    else if (t === 'fit') city.fit(id, fit);
+    else if (t === 'fit') city.fit(id, fit, dents);
     else if (t === 'stars') city.stars(id, says(n, mean));
     else if (t === 'walk') traffic.walk(id, at);
     else if (t === 'dial') adverts.dial(id, on === true);
@@ -473,6 +475,12 @@ if (key('DATABASE_URL')) {
     meeting = true;
     void circle([...city.people.keys()]).then(timed('friends', (c) => { if (!closing) city.mates(c); })).catch((e) => console.warn('[city] friends:', why(e))).finally(() => (meeting = false));
   };
+  let asking = false;
+  const owners = () => {
+    if (closing || asking) return;
+    asking = true;
+    void deeds([...city.people.keys()]).then(timed('deeds', (all) => { if (!closing) city.deeds(all); })).catch((e) => console.warn('[city] deeds:', why(e))).finally(() => (asking = false));
+  };
   const see = () => (next ??= last = last.then(async () => {
     next = null;
     const of = await books(new Map([...city.people.values()].flatMap((p) => (p.paid ? [[p.id, p.paid] as const] : [])))), back = await returned(), now = await settled(CITY.id), news = await recent();
@@ -482,7 +490,7 @@ if (key('DATABASE_URL')) {
     if (silent && !closing) for (const [id, until] of Object.entries(now.quiet)) if (until > Date.now() && until > (silent[id] || 0)) city.silenced(id, until);
     silent = now.quiet;
     spent('news', from);
-    meet();
+    meet(), owners();
     await plan(now.breaks);
     apps = await newest();
     doors = await shut();
@@ -505,7 +513,7 @@ if (key('DATABASE_URL')) {
     if (!open || closing) return;
     const paid = city.drivers.filter((d) => d.paid).length, { driving, waiting } = city.counts;
     const far = city.drivers.flatMap((d) => (d.at && !d.away ? [Math.hypot(...d.at)] : []));
-    const how = Promise.all([machine(), ticks()]).then(([b, is]) => { const { memory, swap, disk } = b, now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk(), whole: whole(b) }; return (was = is), now; });
+    const how = Promise.all([machine(), ticks(), 'heaps' in traffic ? traffic.heaps() : []]).then(([b, is, threads]) => { const { memory, swap, disk } = b, now = { cpu: busy(), memory, swap, disk, ...ours(), lent: lent(is, was), walk: walk(), whole: whole(b), heaps: heaps(threads) }; return (was = is), now; });
     void how.catch((e) => (console.warn('[city] machine:', why(e)), null)).then((how) => minute({ free: driving - paid, paid, waiting }, far, how)).catch((e) => console.warn('[city] minute:', why(e)));
     void again();
     void reopened().then((yes) => yes && city.anew()).catch((e) => console.warn('[city] reopened:', why(e)));

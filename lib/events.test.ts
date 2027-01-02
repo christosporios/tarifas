@@ -121,3 +121,6 @@ test('petrol: what it was, what it cost, and what was not sold', () => {
   assert.deepEqual(row({ low: 1, away: 800 }), [], 'a lamp that comes on is nothing one meets');
   assert.deepEqual(row({ missed: 'drove', secs: 3 }), [], 'nor is somebody who was still on his way');
 });
+test('the panel beater and what dents cost of the tip are in the books of the game', () => {
+  assert.deepEqual(found([[1, 'garage', { panel: 'front', euros: 4 }], [2, 'paid', { fare: 9, tip: 3, dents: 0.3, bumps: 1 }]] as never).map(({ what, how, euros }) => [what, how, euros]), [['garage', 'panel', 4], ['cut', 'crash', 1], ['cut', 'dents', 0.3]]);
+});

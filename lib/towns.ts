@@ -6,6 +6,7 @@ import { rows } from './db';
 import type { Jam } from '../server/jam';
 import { type Doors, doors } from './doors';
 import { today } from './guard';
+import { kept } from './minute';
 import { TODAY } from './period';
 import { settled } from './settings';
 import { shifts } from './shifts';
@@ -16,9 +17,11 @@ export type Town = { id: Id; is: string; doors: Doors; now: (Pick<Headcount, 'fr
 /** players: of today in all of them, everybody once. both: of those, in more than one. */
 export type Towns = { list: Town[]; players: number; both: number };
 
+/** Goes through all of today's rides and shifts, and every open page of /admin asks for it twice a minute. */
+const apart = kept(byCity);
 /** running: what the city servers say, where somebody has just asked them. */
 export async function towns(running?: Awaited<ReturnType<typeof everywhere>>): Promise<Towns> {
-  const ids = built(), [run, today, set] = await Promise.all([running || everywhere(), byCity(TODAY), Promise.all(ids.map((id) => settled(id)))]);
+  const ids = built(), [run, today, set] = await Promise.all([running || everywhere(), apart(TODAY), Promise.all(ids.map((id) => settled(id)))]);
   return {
     players: today.players, both: today.both,
     list: ids.map((id, i) => {
@@ -33,10 +36,10 @@ export type Day = { players: number; fresh: number; also: number; hours: number;
 export async function day(city: string = FIRST): Promise<Day> {
   const on = (col: string) => sql`(${sql.raw(col)} at time zone 'Europe/Athens')::date = ${today}`;
   const [r] = await rows<Day>(sql`
-    with s as (select id, player_id, seconds from sessions where city = ${city} and ${on('started_at')}), one as (${shifts(sql`city = ${city} and ${on('started_at')}`)}), w as (select minutes, minutes between told_from and told_to as right from waits where city = ${city} and ${on('created_at')})
-    select (select count(distinct player_id) from s)::int as players,
+    with s as (select id, player_id, seconds from sessions where city = ${city} and ${on('started_at')}), one as (${shifts(sql`city = ${city} and ${on('started_at')}`)}), m as (select distinct player_id from sessions where city = ${city} and (${on('started_at')} or ${on('drove_at')})), w as (select minutes, minutes between told_from and told_to as right from waits where city = ${city} and ${on('created_at')})
+    select (select count(*) from m)::int as players,
            (select count(*) from players p where ${on('p.created_at')} and id in (select player_id from s))::int as fresh,
-           (select count(distinct player_id) from sessions o where o.city <> ${city} and ${on('o.started_at')} and o.player_id in (select player_id from s))::int as also,
+           (select count(distinct player_id) from sessions o where o.city <> ${city} and (${on('o.started_at')} or ${on('o.drove_at')}) and o.player_id in (select player_id from m))::int as also,
            (select coalesce(sum(seconds), 0) from s)::float / 3600 as hours, (select count(*) from rides where outcome = 'paid' and session_id in (select id from s))::int as rides,
            (select coalesce(percentile_cont(0.5) within group (order by seconds), 0) from one)::float / 60 as shift,
            (select count(*) from w)::int as waited, (select percentile_cont(0.5) within group (order by minutes) from w)::float as wait, (select max(minutes) from w)::float as longest, (select count(*) from w where "right")::int as "right"`);

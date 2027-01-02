@@ -2,6 +2,7 @@
 // and even on the other. They come in squares of a kilometre, and only for the pieces whose details are drawn. A plate is two triangles of the props, so nothing more is drawn for it.
 import { layer } from './grounds.js';
 import { PIC } from './quarters.js';
+import { turn } from '../side.js';
 
 export const LEAST = 2.4, SIDE = 4; // metres: a narrower wall has no door on it (`doorway` in chunk.worker.js). And pieces to a square, each way
 const WAIT = 3000; // ms: a street without numbers is better than one without its balconies
@@ -31,10 +32,10 @@ const WIDE = N / COLS - 2 * EDGE, HIGH = N / ROWS - 2 * EDGE, LEFT = 14, METRE =
 const ENDS = 100, FIRST = 200; // where in the picture: whole plates from 1 to 99, then the ends of those with three digits, 00 to 99, then their beginnings, 1 to 9
 const corner = (k) => [(k % COLS) * (N / COLS), Math.floor(k / COLS) * (N / ROWS)];
 
-/** Blue enamel with a white line round it. */
-export function plates(g) {
-  (g.fillStyle = '#1c4a8e'), g.fillRect(0, 0, N, N);
-  (g.fillStyle = g.strokeStyle = '#f4f4f0'), (g.lineWidth = 1.5), (g.font = '700 18px Arial, sans-serif'), (g.textBaseline = 'middle');
+/** Blue enamel with a white line round it, or what a city has instead: its ground, its figures, the line, and the letters. */
+export function plates(g, [ground, ink, line, font] = ['#1c4a8e', '#f4f4f0', '#f4f4f0', '700 18px Arial, sans-serif']) {
+  (g.fillStyle = ground), g.fillRect(0, 0, N, N);
+  (g.fillStyle = ink), (g.strokeStyle = line), (g.lineWidth = 1.5), (g.font = font), (g.textBaseline = 'middle');
   /** align: where the plate goes on beyond this part of it, there it has no line and the digits go up to the edge. */
   const one = (k, text, wide, align) => {
     const [x, y] = corner(k).map((v) => v + EDGE), a = x + (align === 'left' ? -9 : 2), b = x + wide + (align === 'right' ? 9 : -2);
@@ -42,8 +43,9 @@ export function plates(g) {
     (g.textAlign = align), g.fillText(text, x + (align === 'left' ? 0 : align === 'right' ? wide : wide / 2), y + HIGH / 2 + 1), g.restore();
   };
   for (let n = 1; n < 100; n++) one(n, String(n), WIDE, 'center');
-  for (let n = 0; n < 100; n++) one(ENDS + n, String(n).padStart(2, '0'), WIDE - LEFT, 'left');
-  for (let n = 1; n < 10; n++) one(FIRST + n, String(n), LEFT, 'right');
+  const back = turn() < 0; // turned round (src/side.js): each part is, and so they change places as well
+  for (let n = 0; n < 100; n++) one(ENDS + n, String(n).padStart(2, '0'), WIDE - LEFT, back ? 'right' : 'left');
+  for (let n = 1; n < 10; n++) one(FIRST + n, String(n), LEFT, back ? 'left' : 'right');
 }
 
 /** Hangs one on a wall, u metres along it and y up. at, N3: as in facadeProps. */
@@ -53,5 +55,6 @@ export function plate(P, number, u, y, at, N3, fine) {
     P.quad(at(a, 0.03, y), at(b, 0.03, y), at(b, 0.03, top), at(a, 0.03, top), N3, layer(PIC.numbers, fine), 0xffffff).part(x / N, 1 - z / N - 1 / ROWS, (wide + 2 * EDGE) / N, 1 / ROWS);
   };
   if (number < 100) return part(number, 0, WIDE);
-  part(FIRST + Math.floor(number / 100), 0, LEFT), part(ENDS + (number % 100), LEFT, WIDE - LEFT);
+  const back = turn() < 0;
+  part(FIRST + Math.floor(number / 100), back ? WIDE - LEFT : 0, LEFT), part(ENDS + (number % 100), back ? 0 : LEFT, WIDE - LEFT);
 }

@@ -1,4 +1,4 @@
-// What is for sale: the plain pass, for as long as one chooses, and the finer one (src/game/fine.js). The hours stand in these two places and nowhere else, and so do the prices with which all of it began: since 29 December 2026 an admin changes those while the game runs (lib/prices.ts), and whoever shows or sells a pass asks there for the ones in force. How much talking a pass is good for is the same for all of them: PAYING in lib/guard.ts.
+// What is for sale: the plain pass, for as long as one chooses, and the finer one (src/game/fine.js). The hours stand in these two places and nowhere else, and so do the prices with which all of it began: since 29 December 2026 an admin changes those while the game runs (lib/prices.ts), and whoever shows or sells a pass asks there for the ones in force. How much talking a pass is good for goes by its hours: answers() in src/game/lasts.js.
 import * as FINE from '../src/game/fine.js';
 
 /** Which of the passes on sale one is: the short one, the long one, the long one at the price for whoever has driven enough, the finer one. */

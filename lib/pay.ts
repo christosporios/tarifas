@@ -5,7 +5,7 @@ import Stripe from 'stripe';
 import { passes, rebates, usage } from '../db/schema';
 import { FIRST, SIGNS } from '../src/cities/signs.js';
 import * as FINE from '../src/game/fine.js';
-import { lasts } from '../src/game/lasts.js';
+import { lasts, says } from '../src/game/lasts.js';
 import type { Id } from './city';
 import { make, read } from './codes';
 import { db, rows } from './db';
@@ -20,6 +20,7 @@ import { along } from './saves';
 import { GOOD, settled } from './settings';
 import { NAME, SITE } from './site';
 import { follow } from './strikes';
+import { heard, stripe, whose } from './stripes';
 
 const WHAT = 'tarifas-24h'; // the same account at Stripe may sell other things. The name is from when there was one pass, for a day: for how long it is stands beside it
 const PASS = 'excellence'; // stands beside it when it is the finer one. A version from before there were two reads only the first, and gives a plain pass
@@ -32,7 +33,6 @@ const LOOKS: Stripe.Checkout.SessionCreateParams.BrandingSettings = {
 /** On a page of ours there is no place for the picture, and Stripe refuses all of it because of that one. */
 const { icon: _, ...INSIDE } = LOOKS;
 
-const stripe = () => new Stripe(key('STRIPE_SECRET_KEY'), { timeout: 10_000, maxNetworkRetries: 1 });
 /** Without both keys nothing says that one can pay. The second one checks what Stripe tells us by itself: without it whoever closes the page too soon would have paid for nothing. */
 export const sells = () => !!(key('STRIPE_SECRET_KEY') && key('STRIPE_WEBHOOK_SECRET'));
 /** With Stripe's test keys nobody pays anything. */
@@ -88,7 +88,7 @@ export async function checkout(player: string, { hours, cents, fine, sort }: Pas
       currency: 'eur', unit_amount: cents, tax_behavior: 'inclusive', // the price is the price: left out, the VAT comes on top
       product_data: {
         name: `${fine ? FINE.NAME : 'Ταρίφας'}: ${long} με κουβέντα και χωρίς ουρά`, tax_code: 'txcd_10201003', // a video game, streamed, for a limited time
-        description: `Οι πελάτες σάς ακούν και απαντούν, και μπαίνετε αμέσως στην πόλη, όσοι κι αν περιμένουν.${fine ? ` ${FINE.SOLD}` : ''} Πληρώνετε μία φορά, δεν είναι συνδρομή. Πληρώνοντας ζητάτε να αρχίσουν αμέσως οι ${long}. Όροι: ${SITE.replace(/^https?:\/\//, '')}/oroi`,
+        description: `Οι πελάτες σάς ακούν και απαντούν, και μπαίνετε αμέσως στην πόλη, όσοι κι αν περιμένουν. Έχει ${says(hours)} πελατών, και μετά οδηγείτε χωρίς κουβέντα.${fine ? ` ${FINE.SOLD}` : ''} Πληρώνετε μία φορά, δεν είναι συνδρομή. Πληρώνοντας ζητάτε να αρχίσουν αμέσως οι ${long}. Όροι: ${SITE.replace(/^https?:\/\//, '')}/oroi`,
       },
     } }],
     client_reference_id: player,
@@ -110,8 +110,8 @@ export async function checkout(player: string, { hours, cents, fine, sort }: Pas
 }
 
 /** The address that a buyer has typed into Stripe's form, or nothing if they have not paid there. player: only they may ask. */
-export async function typed(id: string, player: string, at: Pick<Stripe, 'checkout'> = stripe()) {
-  const s = await at.checkout.sessions.retrieve(id);
+export async function typed(id: string, player: string, at?: Pick<Stripe, 'checkout'>) {
+  const s = (await whose(id, at && [at as Stripe])).session;
   return s.metadata?.what === WHAT && s.client_reference_id === player && s.payment_status !== 'unpaid' ? s.customer_details?.email || null : null;
 }
 
@@ -165,7 +165,7 @@ export async function claim(what: string, player: string): Promise<'ok' | 'wait'
   const which = id ? eq(passes.id, id) : or(eq(passes.code, code!), eq(passes.mine, code!));
   if (!(await (await db()).select({ id: passes.id }).from(passes).where(which)).length) {
     if (!id || !sells()) return 'unknown'; // before anybody else has to wait for it, below
-    const s = await stripe().checkout.sessions.retrieve(id).catch((e) => {
+    const s = await whose(id).then((o) => o.session, (e) => {
       if (e instanceof Stripe.errors.StripeInvalidRequestError) return null; // there is no such payment
       throw e;
     });
@@ -212,7 +212,7 @@ export async function brought(what: string, player: string, had: boolean, now = 
 
 /** Something Stripe tells us by itself. text: exactly as it came, or the signature does not fit. */
 export async function hear(text: string, signature: string) {
-  const e = stripe().webhooks.constructEvent(text, signature, key('STRIPE_WEBHOOK_SECRET'));
+  const e = heard(text, signature);
   if (e.type === 'checkout.session.completed' || e.type === 'checkout.session.async_payment_succeeded') return void (await grant(e.data.object));
   if (e.type !== 'charge.refunded' && e.type !== 'charge.dispute.created') return;
   if (e.type === 'charge.dispute.created' && e.data.object.status.startsWith('warning_')) return; // their bank only asks, and we still have the money

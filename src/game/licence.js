@@ -245,13 +245,14 @@ export class Licence {
       this.state = 'out';
       g.fares.talk.check(null);
       if (m.why === 'old') void g.newer?.look(); // its page says more, and has the button
-      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept, m.next);
+      return door.out(m.why === 'refund' && this.g.fares.talk.can.paid?.free ? 'code' : m.why, m.until, m.kept, m.next, m.who);
     }
     if (m.t === 'map') return this.streets(m.streets);
     if (m.t === 'tail') return g.street.wheels.hear(m);
     if (m.t === 'stands') return g.street.piatsa.hear(m);
     if (m.t === 'top') return g.top.hear(m);
     if (m.t === 'fits') return g.others.dress(m);
+    if (m.t === 'deeds') return g.others.letter(m);
     if (m.t === 'mates') return g.mates.hear(m), this.extra?.show(); // the friend who speaks may have a name now
     if (m.t === 'bump') return this.bumped(m);
     if (m.t === 'fault') return g.fares.blamed(m);
@@ -407,7 +408,8 @@ export class Licence {
   look(now) {
     this.looked = now;
     const looks = this.g.looks?.() ?? 'null';
-    if (looks !== this.looks) (this.looks = looks), this.line.say({ t: 'fit', fit: JSON.parse(looks) });
+    const dents = this.g.dents?.told || 0;
+    if (looks !== this.looks || dents !== this.dents) (this.looks = looks), (this.dents = dents), this.line.say({ t: 'fit', fit: JSON.parse(looks), ...(dents && { dents }) });
   }
   get away() {
     const { clock, record } = this.g;

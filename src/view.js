@@ -1,12 +1,15 @@
 // Frame pipeline: city -> air -> put together over time, blurred by movement -> glass and cabin on top -> glow, film response and
 // grade -> enlarged and sharpened for the screen. Which of these a machine gets is in level.js.
 import * as THREE from 'three';
-import { angle } from './angle.js';
-import { U } from './world/materials.js';
-import { chosen, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
+import { angle, wider } from './angle.js';
+import { turn } from './side.js';
+import { shade, U } from './world/materials.js';
+import { chosen, EDGES, edges, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
+import { battery } from './picture/battery.js';
 import { Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
 import { ALONE, APART, layerOf, sendings, single, sort } from './picture/costs.js';
+import { LOOK } from '#look';
 import { NEW } from './look.js';
 import { ambient } from './world/ambient.js';
 import { roads } from './world/roads.js';
@@ -319,7 +322,7 @@ const sharpens = (read) => /* glsl */ `
   /** Two throws of the dice, so that most specks are faint and few are strong. */
   float speck(uvec3 v){ v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; return float(v.x >> 8u) / 16777216. + float(v.y >> 8u) / 16777216. - 1.; }
   void main(){
-    ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(t, 0) - 1;
+    ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(t, 0) - 1;${turn() < 0 ? ' p.x = last.x - p.x;' : ''}
     #define S(x, y) ${read}.rgb
     vec3 e = S(0, 0), b = S(0, -1), d = S(-1, 0), f = S(1, 0), h = S(0, 1), lo = min(min(b, d), min(f, h)), hi = max(max(b, d), max(f, h));
     vec3 lobe = max(-min(lo, e) / (4. * hi + 1e-4), (1. - max(hi, e)) / (4. * lo - 4.0001));
@@ -431,6 +434,7 @@ const GRADED = /* glsl */ `
     // shade leans blue, light leans gold
     float m = dot(c, vec3(.2126, .7152, .0722));
     c *= mix(vec3(.985, 1., 1.02), vec3(1.03, 1.003, .95), smoothstep(.12, .75, m));
+    ${LOOK.film ?? ''}
     vec2 d = u - .5;
     c *= 1. - dot(d, d) * .3;
     return vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255., 1.);
@@ -452,6 +456,7 @@ function keepScale(k) {
 }
 
 export class View {
+  sees = 1;
   constructor(renderer, scene, camera, q, csm) {
     if (!NEW) q = { ...q, fine: 0, blur: 0, round: 0, contact: 0, beams: 0 };
     Object.assign(this, { renderer, scene, camera, q, csm });
@@ -494,7 +499,7 @@ export class View {
         }`,
     }));
     this.enlarge = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: ENLARGE }));
-    this.sharpen = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 0.8 }, lift: { value: 0 }, film: { value: new THREE.Vector2(q.fine ? 0.03 : 0, 0) } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: SHARPEN }), true);
+    this.sharpen = new Quad(new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 0.8 }, lift: { value: 0 }, film: { value: new THREE.Vector2(q.fine ? 0.03 * (LOOK.grain ?? 1) : 0, 0) } }, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: SHARPEN }), true);
     this.both = LIGHT && new Quad(new THREE.ShaderMaterial({ uniforms: this.sharpen.material.uniforms, depthTest: false, depthWrite: false, vertexShader: FS, fragmentShader: BOTH }), true);
     this.frame = 0;
     // The commands go to the graphics card in pieces, as soon as each part of the picture is described. Firefox shows a picture
@@ -512,6 +517,7 @@ export class View {
     };
     this.pace = new Pace(q, keptScale(), { rescale: () => this.resize(), keep: keepScale, lower: level('slow', () => lower()), higher: level('spare', higher), settle: level('fits', settle), thin: () => this.thin(), warn: () => this.onSlow?.(), yields: () => this.onHeavy?.(), tires: SIXTY && ((secs) => this.onTired?.(secs)) }, TRIAL);
     if (holds()) this.pace.hold(true, meant());
+    if (SMALL) void battery((low) => this.pace.save(low));
     this.timer = SMALL ? null : new Timer(gl); // phones have enough to do
     this.resize();
   }
@@ -555,12 +561,23 @@ export class View {
     // Above what the level says the street itself has no more pixels than there: it is put together finer. Down to the last of them, as the canvas is counted, or it is enlarged for nothing.
     const W = Math.floor(w * pr + 1e-6), H = Math.floor(h * pr + 1e-6), fine = (this.fine = this.q.fine ? Math.min(Math.max(0.96, this.q.fine), this.q.fine / scale ** (sharp ? 1 : 0.6)) : 1), w2 = Math.round(W * fine), h2 = Math.round(H * fine);
     this.targets(W, H, w2, h2, scale > 1.2 ? Math.min(2, this.q.msaa) : this.q.msaa); // finer pixels, half as many samples in each: about as many in all
+    this.open(w / h);
+  }
+  /** What both cameras take in, in a window of this shape. A film has its own angles (clip/film.js). */
+  open(aspect) {
     for (const cam of [this.camera, this.cabinCamera]) {
       if (!cam) continue;
-      cam.aspect = w / h;
-      cam.fov = angle(cam.aspect);
+      cam.aspect = aspect;
+      cam.fov = wider(angle(aspect), this.film ? 1 : this.sees);
       cam.updateProjectionMatrix();
     }
+  }
+  /** The driver sees `times` as much as usual (game/sight.js), and the shadows reach as far to the sides. */
+  see(times) {
+    if (times === this.sees || this.film) return;
+    this.sees = times;
+    this.open(this.camera.aspect);
+    shade(this.csm, times);
   }
   /** What a picture is made in: W by H, and the street in it w2 by h2. samples: of the cab.
       Made afresh each time: resizing a target that owns a depth texture leaves it broken. */
@@ -574,7 +591,7 @@ export class View {
     this.tried();
     this.pair = [0, 1].map(() => target(true, w2, h2, this.rebuild ? 0 : this.q.msaa));
     this.current = this.pair[0];
-    this.cab = target(false, W, H, samples);
+    this.cab = target(false, W, H, samples || (EDGES ? edges(W * H) : 0));
     U.tall.value = h2;
     this.air.setSize(w2, h2);
     this.motion?.setSize(w2, h2);

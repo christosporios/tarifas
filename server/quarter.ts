@@ -5,15 +5,17 @@
 import { performance } from 'node:perf_hooks';
 import type { Nav } from '../src/game/nav.js';
 import { names, unload } from './handover';
-import { type Edge, type Errand, LANES, look, NONE, type Own, type Piece, type Sheet } from './sheet';
+import { type Edge, type Errand, LANES, look, NONE, type Own, type Piece, type Sheet, WIDTH } from './sheet';
 import { type Tell, Teller, type Told } from './teller';
 import { type Car, type Driver, Streets } from './traffic';
 
-type Late = [number, { u: number; rate: number; held: number; push: number }];
+/** A guest, and the way that it had when it was last looked at. */
+type Known = { c: Own; way: Int32Array };
+type Late = [number, { u: number; rate: number; held: number; push: number; by?: number | null; past?: [number, number] | null }];
 /** What somebody wants of a car, wherever it is: every quarter hears of it. */
 export type Call = { what: 'hit'; car: number } | { what: 'tail'; id: string; n: number; back: number } | { what: 'dismiss'; id: string } | { what: 'elsewhere'; id: string; at: number };
 /** What a quarter is to do in this step. borders: from north to south, one less than there are quarters. come: cars that are theirs from now on. */
-export type Order = { now: number; beat: number; thin: number; borders: number[]; drivers: Driver[]; late: { clock: number; late: Late[] }; come: object[]; calls: Call[] };
+export type Order = { now: number; beat: number; thin: number; borders: number[]; drivers: Driver[]; late: { clock: number; late: Late[] }; come: object[]; calls: Call[]; tidy: boolean };
 /** What came of it. gone: [where to, the car], tails: which of the calls for one have found a place. */
 export type Done = { spent: number; gone: [number, object][]; late: Late[]; said: [string, object][]; tails: number[] };
 export type Saved = ReturnType<Streets['save']>;
@@ -95,13 +97,13 @@ export const strip = (borders: number[], z: number) => { let k = 0; while (k < b
 
 // ---------------------------------------------------------------- the quarter itself
 const BLOCK = 200, SIDE = 256; // metres: whoever is in such a square, or next to one, in which there is a car of ours is near enough to be a guest. As many squares as fit into the city, either way
-export const TIDY = 600; // beats from one tidying to the next: a minute
 const RANGE = 2 ** 28; // every quarter counts its cars from another number, so that none is there twice
 
 export class Quarter extends Streets {
   private part: Part;
   private heard: [string, object][] = [];
   private known = new Map<number, Own>(); // the guests, by number
+  private seen = new Map<number, Known>(); // the same for the newer code
   private sent = new Set<number>(); // those that went to another one in the last step
   private squares = new Uint8Array(SIDE * SIDE);
   private teller: Teller;
@@ -119,7 +121,7 @@ export class Quarter extends Streets {
     for (const c of cars) c.id = c.n;
   }
 
-  go({ now, beat, thin, borders, drivers, late, come, calls }: Order): Done {
+  go({ now, beat, thin, borders, drivers, late, come, calls, tidy }: Order): Done {
     const from = performance.now(), { flow, part, nav } = this, cars = flow.cars as Own[], tails: number[] = [];
     part.set(borders);
     (flow.thin = thin), (flow.beat = beat - 1);
@@ -130,7 +132,7 @@ export class Quarter extends Streets {
     this.tick(now, drivers);
     this.sheets[this.at].write(beat, cars);
     const gone = this.leave();
-    if ((beat + this.at * TIDY / this.sheets.length | 0) % TIDY === 0) this.tidy();
+    if (tidy) this.tidy();
     const told = this.teller.spent; // it is this thread's time as well, and whoever tells more pages has less left for cars
     this.teller.spent = 0;
     return { spent: performance.now() - from + told, gone, late: this.behind(), said: this.heard.splice(0), tails };
@@ -144,12 +146,13 @@ export class Quarter extends Streets {
    * the cars come and go those places get further and further apart, so that a processor waits for memory instead of working: after an hour the
    * same step took an eighth longer than right after a release, and after three hours a fifth (Athens, 29 and 30 December 2026). In this order
    * it takes even less than after a release. They go through the same door as when one city takes over from another, so nothing about
-   * them changes. It takes as long as one step or two, and each quarter does it at another time.
+   * them changes. It takes as long as one step or two. All quarters do it in the same step, because each step
+   * waits for the slowest of them: at eight different times they would make eight slow steps a minute.
    */
   tidy() {
     const was = this.save(), { flow, known } = this, { many } = flow, row = (c: { x: number }) => Math.floor(c.x / BLOCK);
     super.load({ ...was, cars: was.cars.sort((a: Car, b: Car) => row(a) - row(b) || a.z - b.z) });
-    known.clear(), (flow.many = many);
+    known.clear(), this.seen.clear(), (flow.many = many);
   }
   private call(c: Call): boolean {
     if (c.what === 'hit') { const o = (this.flow.cars as Own[]).find((o) => o.n === c.car); if (o) o.struck = 2.5; }
@@ -199,6 +202,7 @@ export class Quarter extends Streets {
     (north -= 2 * BLOCK), (south += 2 * BLOCK);
     for (const c of guests) for (const [node] of c.boxes || []) flow.boxes.get(node)?.delete(c);
     guests.length = 0;
+    if (flow.quick) return this.welcome(beat, but, north, south);
     this.sheets.forEach((sheet, k) => sheet.read(beat, (a, o) => {
       const n = a[o], x = a[o + 1], z = a[o + 2];
       if ((k === this.at && !sent.has(n)) || z < north || z > south || but.has(n)) return;
@@ -208,6 +212,37 @@ export class Quarter extends Streets {
     }));
     if (known.size > guests.length + 200) { const here = new Set(guests.map((c) => c.n)); for (const n of known.keys()) if (!here.has(n)) known.delete(n); }
     (flow as { sorted: boolean }).sorted = false;
+  }
+  /** The rest of `invite`, as the newer code does it (`quick` in flow.js): the same guests in the same order. */
+  private welcome(beat: number, but: Set<number>, north: number, south: number) {
+    const { flow, seen, squares, sent, sheets } = this, guests = flow.guests as Own[], mid = SIDE / 2;
+    for (let k = 0; k < sheets.length; k++) {
+      const a = sheets[k].sheets[beat & 1], end = 1 + a[0] * WIDTH, own = k === this.at;
+      if (own && !sent.size) continue;
+      for (let o = 1; o < end; o += WIDTH) {
+        const z = a[o + 2];
+        if (z < north || z > south) continue;
+        const q = Math.min(SIDE - 2, Math.max(1, Math.floor(a[o + 1] / BLOCK) + mid)) * SIDE + Math.min(SIDE - 2, Math.max(1, Math.floor(z / BLOCK) + mid));
+        if (!(squares[q] | squares[q - 1] | squares[q + 1] | squares[q - SIDE] | squares[q + SIDE] | squares[q - SIDE - 1] | squares[q - SIDE + 1] | squares[q + SIDE - 1] | squares[q + SIDE + 1])) continue;
+        const n = a[o];
+        if ((own && !sent.has(n)) || but.has(n)) continue;
+        guests.push(this.recognise(a, o));
+      }
+    }
+    if (seen.size > guests.length + 200) { const here = new Set(guests.map((c) => c.n)); for (const n of seen.keys()) if (!here.has(n)) seen.delete(n); }
+    (flow as { sorted: boolean }).sorted = false;
+  }
+  /** As `guest`, but whether its way has changed is seen from the numbers themselves: they were made into words for every guest at every step. */
+  private recognise(a: Float64Array, o: number): Own {
+    const { flow, seen } = this, n = a[o];
+    let g = seen.get(n), same = !!g;
+    if (!g) seen.set(n, (g = { c: flow.make(this.lane(a[o + 23]), 0, { kind: a[o + 5], n, id: n, guest: true }) as Own, way: new Int32Array(LANES + 1) }));
+    const { c, way } = g;
+    for (let k = 0; k < LANES; k++) if (way[k] !== a[o + 21 + k]) (same = false), (way[k] = a[o + 21 + k]);
+    if (way[LANES] !== a[o + 18]) (same = false), (way[LANES] = a[o + 18]);
+    if (!same) this.lead(c, a, o);
+    this.copy(c, a, o);
+    return c;
   }
   private lane(code: number): Piece {
     const way = Math.floor(code / 8);
@@ -220,19 +255,25 @@ export class Quarter extends Streets {
     for (let k = 0; k < LANES; k++) way += a[o + 21 + k] + ' ';
     way += a[o + 18];
     if (!c) known.set(n, (c = flow.make(this.lane(a[o + 23]), 0, { kind, n, id: n, guest: true }) as Own)); // in the middle of the five there always is one
-    const g = c as Own & { way?: string; mid?: number };
-    if (g.way !== way) {
-      // its way around the place where it is: the street in the middle of the five, or the turn that comes after the second
-      g.way = way, (c.route = []);
-      let last: Piece | null = null;
-      for (let k = 0; k < LANES; k++) if (a[o + 21 + k] !== NONE) {
-        const L = this.lane(a[o + 21 + k]);
-        if (last) c.route.push(flow.turn(last, L));
-        if (k === 2) g.mid = c.route.length - (a[o + 18] ? 0 : 1);
-        c.route.push((last = L));
-      }
-      c.i = g.mid!;
+    const g = c as Own & { way?: string };
+    if (g.way !== way) (g.way = way), this.lead(c, a, o);
+    this.copy(c, a, o);
+    return c;
+  }
+  /** Its way around the place where it is: the street in the middle of the five, or the turn that comes after the second. */
+  private lead(c: Own, a: Float64Array, o: number) {
+    c.route = [];
+    let last: Piece | null = null, mid = 0;
+    for (let k = 0; k < LANES; k++) if (a[o + 21 + k] !== NONE) {
+      const L = this.lane(a[o + 21 + k]);
+      if (last) c.route.push(this.flow.turn(last, L));
+      if (k === 2) mid = c.route.length - (a[o + 18] ? 0 : 1);
+      c.route.push((last = L));
     }
+    c.i = mid;
+  }
+  private copy(c: Own, a: Float64Array, o: number) {
+    const { flow } = this;
     look(c, a, o);
     (c.s = a[o + 11]), (c.side = a[o + 12]), (c.halt = a[o + 13]), (c.spot = a[o + 14]), (c.stuck = a[o + 15]), (c.pass = Number.isNaN(a[o + 16]) ? null : a[o + 16]), (c.got = a[o + 17]);
     c.quay = a[o + 19] === NONE ? null : { on: this.lane(a[o + 19]), s: a[o + 20] };
@@ -242,7 +283,6 @@ export class Quarter extends Streets {
       if (a[o + 26] & (1 << k)) (c.boxes ??= []).push([T.node, T]), flow.boxes.set(T.node, (flow.boxes.get(T.node) || new Map()).set(c, T));
       i += 2;
     }
-    return c;
   }
   /** The trams that are late and up to us. */
   private behind(): Late[] {
@@ -254,7 +294,7 @@ export class Quarter extends Streets {
 
   empty() {
     super.empty();
-    this.known.clear(), this.sent.clear(), this.teller.empty();
+    this.known.clear(), this.seen.clear(), this.sent.clear(), this.teller.empty();
     for (const beat of [0, 1]) this.sheets[this.at].write(beat, []);
   }
   /** Of what the city before has left behind only the cars that belong here. Gives how many have found their street. */

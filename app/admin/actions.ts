@@ -13,20 +13,21 @@ import { bring as bringThings, allow as allowPass, drop as dropPass } from '@/li
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, fillPack, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, fillPack, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
 import { dropPack as erasePack, newKey } from '@/lib/packs';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
 import { type Plan, again, setPrices } from '@/lib/prices';
 import { drop as dropAd, turnOn } from '@/lib/radio';
 import { bringOut, isApp } from '@/lib/releases';
+import { wipe } from '@/lib/deeds';
 import { UNGIVEN, give, restore } from '@/lib/saves';
 import { keepPass as holdPass } from '@/lib/refunds';
-import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, TASTES, TUTORIALS } from '@/lib/settings';
+import { GIFTS, HOLDERS, LEAST, MODES, MONTHS, SECONDS, THIRDS, DAILY as MOST_REWARDS, type Mode, READINGS, STANDS, STORIES, MOST_ANSWERS, TUTORIALS } from '@/lib/settings';
 import { unpark as giveBack } from '@/lib/rams';
 import { GUARDS } from '@/lib/shield';
 import { tries as tryStory } from '@/lib/story';
-import { type Term, isTerm, until } from '@/lib/terms';
+import { type Term, brief, isTerm, until } from '@/lib/terms';
 import { hold as holdStretch, release as letGo } from '@/lib/tapes';
 import { correct } from '@/lib/thanks';
 import { dropUpdate as eraseUpdate, pinUpdate as holdUpdate, saveUpdate as keepUpdate } from '@/lib/updates';
@@ -171,13 +172,18 @@ export async function silence(id: string, term: Term | null, protect = false): P
 }
 export async function ban(id: string, term: Term | null): Promise<Told> {
   await requireAdmin();
-  if (!player(id) || !(term === null || isTerm(term))) return { error: GONE };
+  if (!player(id) || !(term === null || (isTerm(term) && !brief(term)))) return { error: GONE };
   return await keepOut(id, term ? until(term) : 0), null;
 }
 /** What they had before a new game is theirs again. */
 export async function bringBack(id: string): Promise<Told> {
   await requireAdmin();
   return player(id) && (await restore(id)) ? null : { error: GONE };
+}
+/** What stands on the doors of their own cab comes off and they can write nothing more, or they may again. */
+export async function shutDoor(id: string, shut: boolean): Promise<Told> {
+  await requireAdmin();
+  return typeof id === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id) && (await wipe(id, shut === true)) ? null : { error: GONE };
 }
 /** A pass, for nothing. */
 export async function givePass(id: string, hours: number): Promise<Told> {
@@ -198,6 +204,12 @@ export async function expel(id: string): Promise<Told> {
 export async function license(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const told = await setLicences(Math.round(+text(f, 'licences')), town(f));
+  revalidatePath('/admin', 'layout');
+  return told;
+}
+export async function overflow(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const [opens, stays] = ['opens', 'stays'].map((n) => (text(f, n) ? +text(f, n) : NaN)), told = await setOverflow(town(f), opens, stays);
   revalidatePath('/admin', 'layout');
   return told;
 }
@@ -327,7 +339,7 @@ export async function greet(_: Told, f: FormData): Promise<Told> {
   await requireAdmin();
   const tutorial = TUTORIALS.find((s) => s === text(f, 'to')), share = Number(text(f, 'share')), answers = Number(text(f, 'answers'));
   if (!tutorial || !Number.isInteger(share) || share < 1 || share > 100) return { error: 'Στη δοκιμή μπαίνουν από 1 ως 100 στους 100.' };
-  if (!text(f, 'answers') || !Number.isInteger(answers) || answers < 0 || answers > TASTES) return { error: `Οι απαντήσεις την ημέρα είναι από 0 ως ${TASTES}.` };
+  if (!text(f, 'answers') || !Number.isInteger(answers) || answers < 0 || answers > MOST_ANSWERS) return { error: `Οι απαντήσεις την ημέρα είναι από 0 ως ${MOST_ANSWERS}.` };
   await changeCity({ tutorial, tutorialShare: share, tutorialAnswers: answers });
   revalidatePath('/admin/players/first');
   return { ok: 'Αποθηκεύτηκε.' };

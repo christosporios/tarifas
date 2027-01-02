@@ -22,13 +22,13 @@ export const GIFT = 'e213';
 export const CHOICE = false;
 /** Those that stand in the garage. */
 export const SHOWN = CARS.filter((c) => !c.looks);
-/** What can be put on, or in. The first of each costs nothing and is what every cab comes with. Once it is paid for it is the driver's, and goes on any of their cabs. seen: from outside, by others as well. A fourth word: nobody can buy it, and only who has that from us (GIFTS in bought.js) sees that it is there; one with a price was for sale before, and whoever paid for it then keeps it. later: not for sale yet: the glass of every cab is so dark already that nobody would see what they have paid for. */
+/** What can be put on, or in. The first of each costs nothing and is what every cab comes with. Once it is paid for it is the driver's, and goes on any of their cabs. seen: from outside, by others as well. A fourth word: nobody can buy it, and only who has that from us (GIFTS in bought.js) sees that it is there. later: not for sale yet: the glass of every cab is so dark already that nobody would see what they have paid for. */
 export const FITS = {
   wheels: { name: 'Ζάντες', seen: true, all: [['stock', 'Του εργοστασίου', 0], ['covers', 'Τάσια', 10], ['five', 'Πεντάκτινες', 45], ['mesh', 'Πλέγμα', 70], ['black', 'Μαύρες', 60], ['gold', 'Χρυσές', 120]] },
   sign: { name: 'Ταμπέλα', seen: true, all: [['stock', 'Η κλασική', 0], ['checks', 'Με καρό', 15], ['blue', 'Με μπλε φως', 25], ['pink', 'Με ροζ φως', 25], ['disco', 'Που αλλάζει χρώματα', 60]] },
-  sticker: { name: 'Αυτοκόλλητα', seen: true, all: [['none', 'Κανένα', 0], ['stripe', 'Μαύρη ρίγα', 40], ['checks', 'Καρό στο πλάι', 60], ['waves', 'Κύματα', 200], ['meander', 'Μαίανδρος', 250], ['eyes', 'Μάτια', 320], ['flames', 'Φλόγες', 400], ['potato', 'Πατατούλης', 300, 'patatoulis'], ['wealthy', 'Wealthyhood', 0, 'wealthyhood'], ['wealthyblue', 'Wealthyhood μπλε', 0, 'wealthyhood'], ['wealthynight', 'Wealthyhood νύχτα', 0, 'wealthyhood'], ['tipsool', 'TipSoolCS', 0, 'tipsool']] },
+  sticker: { name: 'Αυτοκόλλητα', seen: true, all: [['none', 'Κανένα', 0], ['stripe', 'Μαύρη ρίγα', 40], ['checks', 'Καρό στο πλάι', 60], ['waves', 'Κύματα', 200], ['meander', 'Μαίανδρος', 250], ['eyes', 'Μάτια', 320], ['flames', 'Φλόγες', 400], ['potato', 'Πατατούλης', 300], ['wealthy', 'Wealthyhood', 0, 'wealthyhood'], ['wealthyblue', 'Wealthyhood μπλε', 0, 'wealthyhood'], ['wealthynight', 'Wealthyhood νύχτα', 0, 'wealthyhood'], ['tipsool', 'TipSoolCS', 0, 'tipsool']] },
   tint: { name: 'Τζάμια', seen: true, later: true, all: [['clear', 'Διάφανα', 0], ['smoke', 'Ελαφρύ φιμέ', 30], ['dark', 'Σκούρο φιμέ', 50]] },
-  seats: { name: 'Καθίσματα', all: [['stock', 'Του εργοστασίου', 0], ['cream', 'Κρεμ', 40], ['red', 'Κόκκινα', 40], ['brown', 'Ταμπά', 40], ['blue', 'Μπλε', 40]] },
+  seats: { name: 'Καθίσματα', all: [['stock', 'Του εργοστασίου', 0], ['cream', 'Κρεμ', 40], ['red', 'Κόκκινα', 40], ['brown', 'Ταμπά', 40], ['blue', 'Μπλε', 40], ['beads', 'Ξύλινες χάντρες', 15]] },
   dash: { name: 'Ταμπλό', all: [['stock', 'Του εργοστασίου', 0], ['wood', 'Σαν ξύλο', 35], ['carbon', 'Σαν κάρμπον', 35], ['white', 'Λευκό', 35]] },
 };
 export const SEEN = Object.keys(FITS).filter((kind) => FITS[kind].seen);
@@ -40,6 +40,8 @@ export const fitOf = (kind, id) => { const f = FITS[kind]?.all.find((f) => f[0] 
 /** The horns, as HORNS in bought.js has them. New ones go to the end here as well. */
 export const TOOTS = ['', 'wheezy', 'limo', 'truck', 'melody'];
 
+/** The largest number that dents have (`packed` in dents.js). It stands here because the city server needs it, and is not to start anew whenever the panel beater has other prices. */
+export const LAST = 80;
 /** What others are told of a cab: [car, ...SEEN, horn], all of them small whole numbers. */
 export const told = ({ car, on = {}, horn = '' }) => [Math.max(0, CARS.findIndex((c) => c.id === car)), ...SEEN.map((kind) => Math.max(0, FITS[kind].all.findIndex(([id]) => id === on[kind]))), Math.max(0, TOOTS.indexOf(horn))];
 /** That in words again, or null if it is nothing that anybody could have: { car, on, horn }, the last only if it is not the one of every cab. */

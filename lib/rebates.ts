@@ -9,7 +9,8 @@ import { HOUR, alone } from './hours';
 import { type Letter, carry, mails, para, sheet } from './letters';
 import { sells } from './pay';
 import { late } from './prices';
-import { type With, allowed, call, stripe } from './refunds';
+import { type With, allowed, call, home } from './refunds';
+import { whose } from './stripes';
 import { why } from './why';
 
 const AGAIN = HOUR, TRIES = 5; // when Stripe refuses. `tries` only ever grows, also when an admin has them tried again: under a key that it knows Stripe repeats its answer for a day, a no as well
@@ -42,8 +43,9 @@ const done = (row: Row) => alone(async (t) => {
 });
 
 /** Twice it cannot go: before we ask we look whether Stripe has it, by its own name, and the same key is the same refund for Stripe. */
-async function pay(row: Row, payment: string, { at = stripe(), now = Date.now(), ...o }: With) {
+async function pay(row: Row, payment: string, { at: only, now = Date.now(), ...o }: With) {
   try {
+    const at = await home(row.passId, only);
     const { data } = await at.refunds.list({ payment_intent: payment, limit: 100 });
     if (!data.some((r) => r.metadata?.rebate === row.id && r.status !== 'failed' && r.status !== 'canceled')) {
       const r = await at.refunds.create({ payment_intent: payment, amount: row.cents, metadata: { why: 'price', rebate: row.id, automatic: 'yes' } }, { idempotencyKey: `rebate/${row.id}/${row.tries}` });
@@ -54,7 +56,7 @@ async function pay(row: Row, payment: string, { at = stripe(), now = Date.now(),
     const tries = row.tries + 1, failed = tries % TRIES === 0;
     console.warn('[rebates] Stripe:', why(e));
     await (await db()).update(rebates).set({ tries, trouble: why(e), due: new Date(now + AGAIN), state: failed ? 'failed' : 'waits' }).where(eq(rebates.id, row.id));
-    if (failed) await count({ 'rebate:failed': 1 }), await call(`rebates/${new Date(now).toISOString().slice(0, 10)}`, 'Επιστροφές διαφοράς απέτυχαν', `Η Stripe αρνήθηκε ${TRIES} φορές να επιστρέψει τη διαφορά της τιμής σε έναν ή περισσότερους παίκτες. Οι παίκτες δεν έχουν πάρει email. Στις τιμές του παιχνιδιού φαίνεται γιατί, και μπορείτε να ξαναδοκιμάσετε.`, { at, ...o }, '/admin/money/prices', 'rebate-alarm');
+    if (failed) await count({ 'rebate:failed': 1 }), await call(`rebates/${new Date(now).toISOString().slice(0, 10)}`, 'Επιστροφές διαφοράς απέτυχαν', `Η Stripe αρνήθηκε ${TRIES} φορές να επιστρέψει τη διαφορά της τιμής σε έναν ή περισσότερους παίκτες. Οι παίκτες δεν έχουν πάρει email. Στις τιμές του παιχνιδιού φαίνεται γιατί, και μπορείτε να ξαναδοκιμάσετε.`, { at: only, ...o }, '/admin/money/prices', 'rebate-alarm');
     return;
   }
   await done(row);
@@ -62,13 +64,13 @@ async function pay(row: Row, payment: string, { at = stripe(), now = Date.now(),
 }
 
 /** To the address that they gave to Stripe, which is asked for each time and written down nowhere. Only while the pass goes on, for that is what the letter says. */
-async function write({ at = stripe(), send = carry }: With) {
+async function write({ at, send = carry }: With) {
   if (!mails()) return;
   const d = await db(), list = await d.select({ row: rebates, price: prices.cents, back: passes.refundedAt }).from(rebates).innerJoin(prices, eq(prices.id, rebates.priceId)).innerJoin(passes, eq(passes.id, rebates.passId)).where(and(eq(rebates.state, 'done'), isNull(rebates.told)));
   for (const { row, price, back } of list) {
     if (!(await d.update(rebates).set({ told: new Date() }).where(and(eq(rebates.id, row.id), isNull(rebates.told))).returning({ id: rebates.id })).length || back) continue; // with two web servers only one gets here
     try {
-      const to = await at.checkout.sessions.retrieve(row.passId).then((s) => s.customer_details?.email);
+      const to = await whose(row.passId, at && [at]).then(({ session: s }) => s.customer_details?.email);
       await count({ [`mail:rebate-${to ? await send(to, `rebate/${row.id}`, letter(row.cents, price)) : 'none'}`]: 1 });
     } catch (e) {
       console.warn('[rebates] letter:', why(e));

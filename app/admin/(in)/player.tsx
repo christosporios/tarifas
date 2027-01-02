@@ -6,10 +6,10 @@ import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } fr
 import { KINDS, SPANS } from '@/lib/kinds';
 import type { Pass, Player } from '@/lib/player';
 import { FIRST, SIGNS } from '@/src/cities/signs.js';
-import { EVER, EXTREME, MINOR, TERMS, type Term, shelter, sheltered, until } from '@/lib/terms';
+import { EVER, EXTREME, MINOR, TERMS, type Term, brief, shelter, sheltered, until } from '@/lib/terms';
 import { NAME } from '@/src/game/fine.js';
 import { GIVES, called } from '@/src/game/bought.js';
-import { ban, bringBack, expel, givePass, giveThings, silence } from '../actions';
+import { ban, bringBack, expel, givePass, giveThings, shutDoor, silence } from '../actions';
 import { Columns, Gauge } from './charts';
 import { useEdits } from './only';
 import { CLOCK, at, cents, dayName, n1 } from './say';
@@ -91,7 +91,7 @@ function Buttons({ id, licence, cab, pass, only, done, ...said }: Done) {
         <fieldset className="act">
           <legend>{ASK[asks]}</legend>
           {asks === 'out' ? <button type="button" className="plain danger" onClick={() => act('out', null)}>Πάρτε την άδεια</button>
-            : (Object.keys(TERMS) as Term[]).map((t, i) => <button key={t} type="button" className="plain danger" autoFocus={!i} onClick={() => act(asks, t)}>{TERMS[t]}</button>)}
+            : (Object.keys(TERMS) as Term[]).filter((t) => asks === 'quiet' || !brief(t)).map((t, i) => <button key={t} type="button" className="plain danger" autoFocus={!i} onClick={() => act(asks, t)}>{TERMS[t]}</button>)}
           {asks === 'quiet' && <label title="Διαβάζει ότι δεν είναι τιμωρία. Δεν μετράει για προειδοποίηση, και το πάσο μένει"><input type="checkbox" checked={kid} onChange={(e) => guard(e.target.checked)} /> Για προστασία, ίσως είναι παιδί</label>}
           <button type="button" className="plain" autoFocus={asks === 'out'} onClick={() => ask(null)}>Άκυρο</button>
         </fieldset>
@@ -225,6 +225,7 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
         </>}
         {p.moves.map((m) => <Fragment key={m.at}><dt>{m.from ? 'Ήρθε από' : m.gone ? 'Σβήστηκε' : 'Πήγε σε'}</dt><dd>{m.gone ? 'για όσα έφερε ο ' : 'άλλη συσκευή, '}<Who id={(m.from || m.to)!}>{(m.from || m.to)!.slice(0, 8)}</Who>, {when(m.at)}</dd></Fragment>)}
         {p.before && <><dt>Πριν το νέο παιχνίδι</dt><dd><span className="coins">{cents(p.before.money)}</span>, {many(p.before.done, 'κούρσα', 'κούρσες')}, ως {when(p.before.at)} <Before id={p.id} done={again} /></dd></>}
+        {p.deed && <><dt>Δικό του ταξί</dt><dd>{p.deed.plate}{p.deed.text && `, «${p.deed.text}»`} <Door id={p.id} deed={p.deed} done={again} /></dd></>}
         <dt>Κωδικός παίκτη</dt><dd>{p.id.slice(0, 8)}</dd>
         {p.known.addresses.length > 0 && <><dt>Διεύθυνση IP</dt><dd>{p.known.addresses.map((a) => a.ip).join(', ')}</dd></>}
       </dl>
@@ -248,6 +249,18 @@ function Before({ id, done }: { id: string; done: () => void }) {
     done();
   };
   return is ? <span role="status">{is}</span> : <button type="button" className="plain" onClick={go}>Δώστε τα πίσω</button>;
+}
+/** Takes what stands on the doors of their own cab off, for everybody at once, or lets them write there again. */
+function Door({ id, deed: { text, shut }, done }: { id: string; deed: NonNullable<Player['deed']>; done: () => void }) {
+  const edits = useEdits(), [is, set] = useState('');
+  if (!edits || (!text && !shut)) return null;
+  const go = async () => {
+    set('Μια στιγμή…');
+    const r = await shutDoor(id, !shut).catch((e) => ({ error: failed(e) }));
+    set(r?.error || '');
+    done();
+  };
+  return is ? <span role="status">{is}</span> : <>{shut && 'δεν γράφει στην πόρτα '}<button type="button" className="plain" onClick={go}>{shut ? 'Να ξαναγράφει' : 'Σβήστε το'}</button></>;
 }
 /** One of their passes: what it is, what it left, since when and until when, and how much of its time is still to come. Its own hours begin when those before it are over (lib/hours.ts), so what is left of a month can be two. */
 function Owned({ c, all, now }: { c: Pass; all: Pass[]; now: number }) {

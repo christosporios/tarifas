@@ -17,22 +17,23 @@ import type { Tell } from './teller';
 import { type Car, closed, crossing, type Driver, Numbers, standing, type Streets, there, thinner, touches } from './traffic';
 
 const ROOM = 0.82; // what FULL in server/traffic.ts means for a step from its beginning to when the next one can begin: 95 ms, a little less than a beat
+const TIDY = 600, WORTH = 60; // beats from one tidying of the cars to the next, a minute, and how many milliseconds a step has to cost for it: a player may see that pause as a small hitch, and while steps are short nobody gains by it
 const MOVE = 3, EVEN = 0.06; // metres that a border moves in one step, and how much of their work together may be the difference between two neighbours
 type Page = { x: number; z: number; by: number; anew: boolean; here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
 /** by: the thread that tells it about the cars, or -1. anew: it knows nothing yet. */
 type Seen = Car & { turn: number; way: number };
 /** Somebody who looks after a quarter. busy: what share of the time they have worked since that was last asked. */
-export type Crew = { ask<W extends keyof Asks>(what: W, arg: Asks[W][0]): Promise<Asks[W][1]>; busy(): number; end(): void };
+export type Crew = { ask<W extends keyof Asks>(what: W, arg: Asks[W][0]): Promise<Asks[W][1]>; busy(): number; heap(): Promise<[used: number, held: number]>; end(): void };
 
 /** How many quarters this machine is good for: two processors are for the pages, the web and the database, and Athens, which has the most drivers, gets four of the others at most, or half of all where there are more than eight. Any further city gets one for every four. A city that has the machine to itself (CITY_ALONE, deploy/city.yaml) has no web and no database beside it, so it takes all but two, which are for its own pages: six of eight, where Athens thinned its traffic with four while most of the machine did nothing. With eight it ends: each has a map of its own in memory. CITY_QUARTERS says it for a trial, or to take it back on one machine: a line in /srv/env, from the next release on. */
 export const quarters = (processors = availableParallelism(), first = CITY.id === FIRST, alone = !!process.env.CITY_ALONE) =>
   +(process.env.CITY_QUARTERS || 0) || Math.max(1, alone ? Math.min(8, processors - 2) : first ? Math.min(8, processors - 2, Math.max(4, Math.floor(processors / 2))) : Math.min(4, Math.floor(processors / 4)));
 
 /** A thread for each. */
-export async function threads(many: number) {
+export async function threads(many: number, quick = false) {
   const memory = Array.from({ length: many }, () => new SharedArrayBuffer(Sheet.bytes));
   const crews = memory.map((_, at): Crew & { ready: Promise<unknown> } => {
-    const worker = new Worker(new URL('./quarter.thread.ts', import.meta.url), { workerData: { at, memory } }), waiting: { ok: (v: never) => void; no: (e: Error) => void }[] = [];
+    const worker = new Worker(new URL('./quarter.thread.ts', import.meta.url), { workerData: { at, memory, quick } }), waiting: { ok: (v: never) => void; no: (e: Error) => void }[] = [];
     let was = worker.performance.eventLoopUtilization(), ended = false;
     worker.on('message', ({ said, wrong }) => { const w = waiting.shift(); wrong ? w?.no(new Error(wrong)) : w?.ok(said as never); });
     worker.on('exit', (code) => { if (!ended) throw new Error(`quarter ${at} has ended: ${code}`); }); // the whole city starts anew then, as if it had been that one itself
@@ -41,6 +42,7 @@ export async function threads(many: number) {
       ready: answer(),
       ask(what, arg) { const said = answer<never>(); worker.postMessage([what, arg]); return said; },
       busy() { const is = worker.performance.eventLoopUtilization(), { utilization } = worker.performance.eventLoopUtilization(is, was); was = is; return utilization; },
+      heap: async () => { const h = await worker.getHeapStatistics(); return [h.used_heap_size, h.total_heap_size]; },
       end() { ended = true, void worker.terminate(); },
     };
   });
@@ -50,7 +52,7 @@ export async function threads(many: number) {
 /** All of them in this thread, one after the other: for the tests. nav: a map for each, or they would be late for the same trams. */
 export function together(navs: Nav[]) {
   const sheets = navs.map(() => new Sheet(new SharedArrayBuffer(Sheet.bytes))), aim = aims(navs[0]), all = navs.map((nav, at) => new Quarter(nav, at, sheets, aim));
-  return { all, sheets, crews: all.map((q): Crew => { const answer = answers(q); return { ask: async (what, arg) => structuredClone(answer(what, structuredClone(arg))), busy: () => 0, end() {} }; }) };
+  return { all, sheets, crews: all.map((q): Crew => { const answer = answers(q); return { ask: async (what, arg) => structuredClone(answer(what, structuredClone(arg))), busy: () => 0, heap: async () => [0, 0], end() {} }; }) };
 }
 
 export class Quarters {
@@ -90,7 +92,7 @@ export class Quarters {
     if (!this.cars.length && drivers.length) this.cut(drivers);
     this.nav.tell(now);
     this.beat++, (this.calls = []);
-    const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls };
+    const order = { now, beat: this.beat, thin: this.thin, borders: [...this.borders], drivers: drivers.map((d) => { const { walkers, walked } = pages.get(d.id)!; return { ...d, walkers, walked }; }), late: this.late, calls, tidy: this.beat % TIDY === 0 && this.cost > WORTH };
     const asked = this.crews.map((c, k) => c.ask('go', { ...order, come: this.come[k] })), before = performance.now() - from;
     spent('order', from);
     const done = await Promise.all(asked), then = performance.now();
@@ -216,6 +218,11 @@ export class Quarters {
     const { steps, spent, cars, each, own, pace, paces } = this.minute, busy = Math.max(...this.crews.map((c) => c.busy()));
     this.minute = { steps: 0, spent: 0, cars: 0, each: 0, own: 0, pace: 0, paces: 0 };
     return steps ? { cars: Math.round(cars / steps), step: spent / steps, busy, each: each / steps, own: own / steps, ...(paces && { pace: pace / paces }) } : {};
+  }
+
+  /** Bytes of each quarter's heap, in use and taken from the machine. None from one that does not answer in a second, as one that is ending. */
+  heaps(): Promise<[used: number, held: number][]> {
+    return Promise.all(this.crews.map((c) => Promise.race([c.heap(), new Promise<[number, number]>((ok) => setTimeout(ok, 1000, [0, 0]).unref())]).catch((): [number, number] => [0, 0])));
   }
 
   /** The same as from one `Streets`: whoever goes on from here may have as many quarters as they like. */

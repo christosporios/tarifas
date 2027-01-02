@@ -105,6 +105,15 @@ export async function holds(id: string, city: string): Promise<{ cab: boolean; s
     return null;
   }
 }
+/** Whether they have nothing there, neither a cab nor a place. Only when the city itself says so, and not when it is silent: nobody is sent away from a cab because of one slow answer. */
+export async function without(id: string, city: string): Promise<boolean> {
+  try {
+    const r = await ask(city, '/city/holds', { method: 'POST', body: JSON.stringify({ id }) });
+    return r.ok && !(await r.json()).has;
+  } catch {
+    return false;
+  }
+}
 /** Which driver of a city a player means by the number of a taxi, and which one they drive themselves (`whom` in server/city.ts). is: null if they do not drive there. Null when the city does not answer. */
 export async function whom(id: string, licence: number, ago: number, city: string = FIRST): Promise<{ is: { cab: number; mum?: boolean; whom: { id: string; licence: number; deaf: boolean } | null } | null } | null> {
   try {

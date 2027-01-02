@@ -7,7 +7,7 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.addEventListener ??= () => {};
 globalThis.document ??= { addEventListener() {} };
 globalThis.localStorage = { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = String(v); }, removeItem(k) { delete this.kept[k]; } };
-const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { Rare } = await import('./rare.js'), { NODS } = await import('./tales.js');
+const { Fares } = await import('./fares.js'), { Talk } = await import('./talk.js'), { Tape } = await import('./tape.js'), { Answers } = await import('./answers.js'), { Refusal } = await import('./refuse.js'), { Rare } = await import('./rare.js'), { HMM, NODS } = await import('./tales.js');
 const { FROM, OFTEN, Pair, SOLEMN } = await import('./pair.js'), { CHILDREN, NAMES, PAIRS, lines, voiceOf } = await import('./pairs.js'), { Last, revive } = await import('./last.js'), { plain } = await import('./out.js'), { means } = await import('./answers.js'), { atOnce } = await import('../breathe.js'), { NAMES: RARE } = await import('./guests.js');
 
 const none = () => {}, TUESDAY = Date.UTC(2026, 11, 29, 9), HOUR = 3600e3;
@@ -30,7 +30,7 @@ function cab({ done = 10, hour = 12, now = TUESDAY, recorded = true } = {}) {
   });
   f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, can: { plain: true }, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, bring: () => false, streets: async () => {}, tells: none });
   f.answers = new Answers(f), f.refusal = new Refusal(f), f.rare = new Rare(f), f.pair = new Pair(f), f.host = { board() {}, greets: () => false };
-  f.workshop = { sells: () => false, board: () => said.push(['workshop']), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = f.sugar = { board() {}, update() {} }, f.treat = f.admire = { update() {} };
+  f.workshop = { sells: () => false, board: () => said.push(['workshop']), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = f.sugar = { board() {}, update() {} }, f.treat = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} }, f.pos = { board() {}, update() {}, pays() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.ride && (f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v)), (car.hits = []); };
   const r = { f, car, said, subs, notes, ends, go, voices: () => said.filter(([, text]) => text), note: (what) => notes.filter(([n]) => n === what).map(([, m]) => m) };
   r.with = (id, was) => { const p = { x: 0, z: 0, h: 0, ...f.pair.two(id) }; f.board((f.p = p), was); f.refusal.settle?.(); return r; };
@@ -199,7 +199,7 @@ test('with a pass both answer the driver: the words, the look and the talk go to
     return { push: (a) => heard.push(a), next: (w, starts) => speaks(w, starts), dumb: (s) => heard.push(s > 1), end() {}, done: heardOut, lost: false };
   };
   const small = [], { say } = f.g.sound; // «μμμ», while the answer is on its way
-  f.g.sound.say = (text, who, how) => (how === 'soft' ? small.push([NODS.some(([el]) => el === text), who]) : say?.(text, who, how));
+  f.g.sound.say = (text, who, how) => (how === 'soft' ? small.push([[...NODS, ...HMM].some(([el]) => el === text), who]) : say?.(text, who, how));
   let sent, silent, written;
   const slow = new Promise((ok) => (written = ok));
   const heardOut = new Promise((ok) => (silent = ok));

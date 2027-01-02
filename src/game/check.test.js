@@ -26,7 +26,7 @@ test('only at night, never two close together, never twice in a row in one place
   for (let k = 0; k < nights * 9; k++) {
     const list = plan(TODAY * 9 + k, k % 9), before = k % 9 ? plan(TODAY * 9 + k - 1, (k % 9) - 1) : [];
     assert.ok(!list.some((n) => before.includes(n)), 'twice in a row in the same place');
-    assert.ok(list.length > 5 && new Set(list).size === list.length, `${list.length} of them`);
+    assert.ok(list.length === 3 + ((TODAY * 9 + k) & 1) && new Set(list).size === list.length, `${list.length} of them`);
     for (const a of list) for (const b of list) assert.ok(a === b || Math.hypot(SPOTS[a][1] - SPOTS[b][1], SPOTS[a][2] - SPOTS[b][2]) >= 350);
     list.forEach((n) => seen.add(n));
   }
@@ -37,7 +37,7 @@ test('only at night, never two close together, never twice in a row in one place
     if (checks.on !== on) (had = on.map((o) => o.n)), (on = checks.on);
     assert.ok(!on.some((o) => had.includes(o.n)));
     const h = hourAt(t), night = h >= 20 || h < 5;
-    assert.equal(checks.on.length > 5, night, `${h}`);
+    assert.equal(checks.on.length > 2, night, `${h}`);
     if (!night) assert.equal(checks.lines.size, 0);
   }
 });
@@ -57,7 +57,7 @@ test('it does not matter when somebody has come: everybody has the same ones', (
     assert.equal(say(a), say(b));
   }
   a.set(momentOf(TODAY, 21.5)); // a clock that was wrong
-  assert.ok(a.lines.size > 5);
+  assert.ok(a.lines.size > 2);
 });
 
 /** Traffic at one place, as somebody sees it who comes up behind the queue and stops there. each: ten times a second. */

@@ -1,30 +1,33 @@
 // Today so far beside yesterday up to the same time of day, and what happened last: the first page of /admin. Days are Athens days.
 import { sql } from 'drizzle-orm';
 import { FIRST } from '../src/cities/signs.js';
-import type { Jam } from '../server/jam';
+import { FEW, type Jam } from '../server/jam';
 import { type Ail, ails } from './box';
-import type { Handover, Id } from './city';
+import { type Handover, type Id, traffic } from './city';
 import { type Left, left, short } from './credits';
 import { about } from './crowd';
 import { rows } from './db';
 import { machines } from './front';
 import { today } from './guard';
+import { kept } from './minute';
 import { quarrel } from './moderate';
 import { OURS } from './money';
 import type { Kind } from './passes';
 import { sells } from './pay';
+import { drove } from './period';
 import { SORT } from './prices';
 import { type Spent, spent } from './spent';
 import type { Towns } from './towns';
+import { type Lately as Voices, bad, early, lately } from './late';
 
 const START = sql`(${today}::timestamp at time zone 'Europe/Athens')`; // when today began
 
-/** hours: of play. sold, paid: payments and what they brought in euros, without what went back. spoke: different drivers on the wireless. */
+/** players: also those who had begun the day before and drove on past midnight. hours: of play. sold, paid: payments and what they brought in euros, without what went back. spoke: different drivers on the wireless. */
 export type SoFar = { players: number; fresh: number; hours: number; rides: number; sold: number; paid: number; spoke: number };
 async function until(back: 0 | 1): Promise<SoFar> {
   const from = sql`(${START} - ${back}::int * interval '1 day')`, to = sql`(now() - ${back}::int * interval '1 day')`, within = (col: string) => sql`${sql.raw(col)} >= ${from} and ${sql.raw(col)} < ${to}`;
   const [r] = await rows<SoFar>(sql`
-    select (select count(distinct player_id) from sessions where ${within('started_at')})::int as players,
+    select (select count(distinct player_id) from sessions where ${drove(from)} and started_at < ${to})::int as players,
            (select count(*) from players p where ${within('p.created_at')} and exists (select 1 from sessions s where s.player_id = p.id))::int as fresh,
            (select coalesce(sum(least(seconds, extract(epoch from ${to} - started_at))), 0) from sessions where ${within('started_at')})::float / 3600 as hours,
            (select count(*) from rides where outcome = 'paid' and ${within('started_at')})::int as rides,
@@ -44,21 +47,22 @@ async function minute(): Promise<Then | null> {
   return r.driving === null ? null : { driving: r.driving, waiting: r.waiting || 0 };
 }
 
-/** at: hours since midnight. then: yesterday until this time of day; of a shift that went on past it only what fits before it. minute: yesterday at this moment. came: in each hour of the day, how many started their first shift of that day, today and yesterday. */
+/** at: hours since midnight. then: yesterday until this time of day; of a shift that went on past it only what fits before it. minute: yesterday at this moment. came: in each hour of the day, how many drove for the first time on that day, today and yesterday. Whoever was driving at midnight is in the first. */
 export type Today = { at: number; now: SoFar; then: SoFar; minute: Then | null; came: [now: number[], then: number[]] };
 export async function sofar(): Promise<Today> {
   const [now, then, was, first, [{ at }]] = await Promise.all([
     until(0), until(1), minute(),
     rows<{ now: boolean; hour: number; n: number }>(sql`
-      with f as (select min(started_at) at time zone 'Europe/Athens' as t from sessions where started_at >= ${START} - interval '1 day' group by player_id, (started_at at time zone 'Europe/Athens')::date)
-      select t::date = ${today} as now, extract(hour from t)::int as hour, count(*)::int as n from f group by 1, 2`),
+      with d as (select ${START} - back * interval '1 day' as start, back from generate_series(0, 1) back),
+           f as (select back, greatest(min(started_at), start) at time zone 'Europe/Athens' as t from sessions join d on (started_at >= start or drove_at >= start) and started_at < start + interval '1 day' group by player_id, back, start)
+      select back = 0 as now, extract(hour from t)::int as hour, count(*)::int as n from f group by 1, 2`),
     rows<{ at: number }>(sql`select (extract(epoch from now() - ${START}) / 3600)::float8 as at`),
   ]);
   const by = (is: boolean) => Array.from({ length: 24 }, (_, h) => first.find((r) => r.now === is && r.hour === h)?.n || 0);
   return { at, now, then, minute: was, came: [by(true), by(false)] };
 }
 
-export const QUEUE = 10; // waiting: from here on a queue is news
+export const QUEUE = 10; // waiting: from here on a queue is news. It is never a warning: a long one only means that many want to play
 /** A payment (played: seconds that they had driven before it, null if nobody knows who it was), a strike on the wireless, a story with full marks, a queue that grew past QUEUE, a new version of a city server, or news of ours that went out. */
 export type Item = { at: number } & (
   | { what: 'buy'; cents: number; hours: number; fine: boolean; sort: Kind | null; player: string | null; played: number | null }
@@ -84,19 +88,28 @@ export async function latest(run: { city: string; now: { handover?: Handover | n
   return [...buys, ...strikes, ...tales, ...news, ...queues.flat(), ...versions].sort((a, b) => b.at - a.at);
 }
 
-/** What somebody should look at now: an account for the AI that is empty, the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a queue over QUEUE and since when (null: for longer than a day), a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for five minutes or more, or very many stand. */
-export type Heed = { what: 'voice'; credits: Left } | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'queue'; city: Id; waiting: number; licences: number; since: number | null } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | ({ what: 'spent' } & Spent);
+export const HELD = 20 * 60_000; // milliseconds: in the rush hour of the game queues take a quarter of an hour to clear
+/** Of the jams that a city tells of, those that are more than a rush hour: FEW cars and more have stood there for LASTS, and the first of them for HELD. */
+const stuck = (jams: Jam[] = []) => jams.filter((j) => (j.long || 0) >= FEW && Date.now() - (j.stood ?? j.since) >= HELD);
+export const TRAM = 300; // seconds that a tram may be held up before somebody should look
+/** The trams of a city that are held up for so long: how many, since when the first of them, and where that one is. Every page asks, so the city is asked once a minute at most. */
+const blocked = kept(async (city: string) => {
+  const t = await traffic(city), [first, ...more] = (t?.trams || []).filter((o) => o.held >= TRAM).sort((a, b) => b.held - a.held);
+  return first ? { n: more.length + 1, since: t!.at - first.held * 1000, street: first.street } : null;
+});
+/** What somebody should look at now: an account for the AI that is empty, the voices coming late and since when (lib/late.ts), the voices running out, a machine short of something (where: the front, or a city, whose server counts too), a city server that does not answer though players may drive there, a quarrel on the wireless in the last hour, payments that are closed, and streets in which the same cars have stood still for longer than in any rush hour, and trams that somebody has kept from going on for TRAM. */
+export type Heed = { what: 'voice'; credits: Left } | ({ what: 'late'; since: number; early: boolean } & Voices) | ({ what: 'machine'; where: 'front' | Id } & Ail) | { what: 'city'; city: Id } | { what: 'quarrel'; strikes: number; drivers: number; from: number; to: number } | { what: 'payments' } | { what: 'jam'; city: Id; jams: Jam[] } | { what: 'trams'; city: Id; n: number; since: number; street: string } | ({ what: 'spent' } & Spent);
 export async function heed({ list }: Pick<Towns, 'list'>): Promise<Heed[]> {
-  const [both, credits, row, empty] = await Promise.all([machines(), left(), quarrel(1), spent()]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][], long = list.filter((t) => t.now && t.now.waiting > QUEUE);
-  const since = await Promise.all(long.map(async (t) => (await rows<{ at: number | null }>(sql`select (extract(epoch from max(at)) * 1000 + 60000)::float8 as at from ${about('crowd', t.id)} where at > now() - interval '1 day' and waiting <= ${QUEUE}`))[0]?.at ?? null));
+  const [both, credits, row, empty, since, spoke, trams] = await Promise.all([machines(), left(), quarrel(1), spent(), bad(), lately(), Promise.all(list.map(async (t) => ({ city: t.id, is: t.now && (await blocked(t.id)) })))]), wrong = Object.entries(ails(both)) as ['front' | Id, Ail][];
   return [
     ...empty.map((e) => ({ what: 'spent' as const, ...e })),
+    ...(since === null ? [] : [{ ...spoke, what: 'late' as const, since, early: early(spoke) }]),
     ...(short(credits).length ? [{ what: 'voice' as const, credits }] : []),
     ...(sells() ? [] : [{ what: 'payments' as const }]),
     ...list.filter((t) => !t.now && t.doors !== 'off').map((t) => ({ what: 'city' as const, city: t.id })),
     ...wrong.map(([where, a]) => ({ what: 'machine' as const, where, ...a })),
-    ...long.map((t, i) => ({ what: 'queue' as const, city: t.id, waiting: t.now!.waiting, licences: t.now!.licences, since: since[i] })),
-    ...list.flatMap((t) => (t.now?.jams?.length ? [{ what: 'jam' as const, city: t.id, jams: t.now.jams }] : [])),
+    ...list.flatMap((t) => { const jams = stuck(t.now?.jams); return jams.length ? [{ what: 'jam' as const, city: t.id, jams }] : []; }),
+    ...trams.flatMap(({ city, is }) => (is ? [{ what: 'trams' as const, city, ...is }] : [])),
     ...(row ? [{ what: 'quarrel' as const, ...row }] : []),
   ];
 }

@@ -1,4 +1,5 @@
-// The driver crosses themself whenever the cab passes a church, as many in Athens do: forehead, belly, right shoulder, left shoulder. It is only for the eye.
+// The driver crosses themself whenever the cab passes a church, as many in Athens do: forehead, belly, right shoulder, left shoulder. It is only for the eye, and the hand is in front of the road: so only while nothing comes up there, and it goes back to the wheel when something does.
+import { Ahead } from './aid.js';
 import { joints, PIVOT } from './fingers.js';
 import { V } from './kit.js';
 import { CROSS_LINES } from './lines.js';
@@ -6,7 +7,11 @@ import { frame, Loose } from './loose.js';
 
 const NEAR = 22; // metres from its walls: the churches of this street, not of the one behind
 const FORGET = 170; // and from there on it counts as another time
-const TIMES = 3;
+const TIMES = 3; // at a standstill. Whoever drives does it once: three of them take seven seconds
+const STANDS = 0.5; // m/s
+const LOOKS = 0.3; // seconds from one look at the road to the next
+const LONG = 3.5, SOON = 1.6; // seconds in which there has to be nothing in the way for it to begin, and to go on
+const SCRAPE = 1; // m/s: whatever we would touch harder than that is in the way
 
 export class Cross extends Loose {
   /** twin: the fingers of the left hand. */
@@ -16,6 +21,7 @@ export class Cross extends Loose {
     this.has = frame(tips, tips.clone().sub(PIVOT), V(1, 0, 0)); // the tips, the way there from the wrist, and the palm
     this.done = new Set(); // churches that have had theirs
     this.wait = 4;
+    this.ahead = new Ahead(game.city, game.nav);
   }
   /** The church the cab is passing, if any. */
   church() {
@@ -27,6 +33,22 @@ export class Cross extends Loose {
       else if (!this.done.has(q) && d - q[2] < NEAR + Math.min(14, Math.abs(car.v)) && dx * c + dz * s > -q[2]) best ??= q; // not one that lies behind already
     }
     return best;
+  }
+  /** Can the driver do without seeing much for so many seconds? The street goes straight on, and nobody and nothing is where we would be by then. does: what they do at the wheel. */
+  clear(secs, does, wet, movers) {
+    const { car, nav } = this.g, c = Math.cos(car.h), s = Math.sin(car.h);
+    if (Math.abs(car.v) < STANDS) return !(does.gas > 0.2);
+    if (car.v < 0 || does.brake > 0.2 || does.hand || Math.abs(car.steer) > 0.2 || Math.abs(car.lateral) > 2.6) return false;
+    for (let d = 4; d < car.v * secs; d += 4) if (nav.offRoad(car.x + c * d, car.z + s * d)) return false;
+    return !this.ahead.look(car, does, wet, movers, secs, SCRAPE);
+  }
+  /** Back to the wheel, and quickly. */
+  leave() {
+    const S = this.steps;
+    if (S[this.step].back) return;
+    S.at(-1).secs = 0.5;
+    this.times = 0; // nobody has seen three
+    this.cut(S.length - 1);
   }
   plan() {
     const S = (this.steps = []), add = (secs, to, bend, more) => S.push({ secs, to, bend, ...more });
@@ -55,9 +77,13 @@ export class Cross extends Loose {
     return P;
   }
   /** After the cabin has set itself up for this picture. */
-  update(dt, playing) {
+  update(dt, playing, does, wet, movers) {
     if (!playing) return;
     if (this.on) {
+      if ((this.since += dt) > LOOKS) {
+        this.since = 0;
+        if (!this.clear(SOON, does, wet, movers) || (this.times > 1 && this.g.car.v > STANDS)) this.leave();
+      }
       this.go(dt);
       if (this.t < this.end) return;
       this.back();
@@ -69,9 +95,10 @@ export class Cross extends Loose {
     if ((this.wait -= dt) > 0 || !this.fingers.twin.ready) return;
     this.wait = 0.2;
     const q = this.church(), { car, cabin, record } = this.g;
-    if (!q || Math.abs(car.steer) > 0.2 || Math.abs(car.lateral) > 2.6 || !this.steady(3.6) || cabin.rightBusy) return;
+    if (!q || !this.steady(3.6) || cabin.rightBusy || !this.clear(LONG, does, wet, movers)) return;
     this.done.add(q);
-    this.times = cabin.smoker.on ? 1 : TIMES;
+    this.times = cabin.smoker.on || car.v > STANDS ? 1 : TIMES;
+    this.since = 0;
     record.use('cross');
     this.begin();
   }

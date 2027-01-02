@@ -5,8 +5,8 @@
 import { seal, signed } from './guard';
 
 const DAY = 86400e3;
-/** The name of a city's own door: athens.city.tarifas.cab for a game at www.tarifas.cab. */
-export const hostOf = (city: string, site: string) => `${city}.city.${new URL(site).hostname.replace(/^www\./, '')}`;
+/** The name of a city's own door: athens.city.tarifas.cab for a game at www.tarifas.cab. behind: the name that leads there through Cloudflare, athens-city.tarifas.cab, which then hides the machine and keeps a flood off it. Cloudflare's free certificate is good for one word before the name of the game and not for two, so it is another name. */
+export const hostOf = (city: string, site: string, behind = false) => `${city}${behind ? '-' : '.'}city.${new URL(site).hostname.replace(/^www\./, '')}`;
 /** For a day. After that the page asks for another, or calls by the front as before. */
 export const pass = (player: string, now = Date.now()) => seal(`${player} ${now + DAY}`, 'door ');
 /** Whose it is, if we gave it out and it is still good. */

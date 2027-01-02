@@ -93,6 +93,7 @@ test('it says until when, by the clock of Athens, and its link does not take the
   }
   for (const t of [text, html]) assert.ok(t.includes(MOVES), 'the same as where it is sold');
   assert.ok(MOVES.includes(` ${OFTEN} φορές`));
+  for (const [hours, many] of [[168, '3.000'], [720, '5.000']] as const) for (const t of Object.values(letter({ ...PASS, hours })).slice(1)) assert.ok(t.includes(`Έχει ${many} απαντήσεις πελατών.`));
   assert.ok(fine.text.includes('Ταρίφας Excellence: 7 μέρες με κουβέντα και χωρίς ουρά, με καλύτερο ταξί και αναλυτικό χάρτη.'));
 });
 

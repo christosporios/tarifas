@@ -1,6 +1,7 @@
 // The other players' cabs. The city says ten times a second where they are; here they are drawn a moment late, on their way between two places we know.
 
-import { heard as worn } from '../game/cars.js';
+import { heard as worn, LAST } from '../game/cars.js';
+import { PLATE, lettering } from '../game/deed.js';
 import { BOTH } from '../game/flow.js';
 import { delay, easing, heard, settle, where } from './track.js';
 
@@ -18,7 +19,9 @@ export class Others {
     this.clock = clock;
     this.looks = looks;
     this.all = new Map(); // by licence
+    this.hurt = new Map(); // what crashes have left on them, as one number (game/dents.js). Apart from what they look like: a cab that nobody has chosen can have a dent as well, and must not turn into another for it
     this.fits = new Map(); // what their cabs look like, by licence as well: the city says that apart from where they are, and sooner or later
+    this.deeds = new Map(); // whose cab is their own, and what stands on it: { plate, text }
     this.near = []; // the ones to draw
     this.solid = []; // the ones to bump into
     this.apart = new Map(); // cabs that we drive through because we have crashed with them too often, by licence, and until when
@@ -41,14 +44,21 @@ export class Others {
   fresh(licence, lag) {
     return {
       licence, track: [], lag, late: lag, ex: 0, ez: 0, eh: 0, x: 0, z: 0, h: 0, v: 0, vx: 0, vz: 0, hw: 0.9, kind: 0, taxi: true, ...this.looks,
-      lights: 0, brake: 0, blink: 0, age: 0, locked: 0, through: false, ghost: false, idle: false, busy: false, gone: 0, fit: this.fits.get(licence),
+      lights: 0, brake: 0, blink: 0, age: 0, locked: 0, through: false, ghost: false, idle: false, busy: false, gone: 0, fit: this.fits.get(licence), dents: this.hurt.get(licence), deed: this.deeds.get(licence),
     };
   }
   /** What the city says their cabs look like. all: it knows of no others. Without a `fit` a cab is drawn as it was before there was a garage. */
-  dress({ of, all }) {
-    if (all) this.fits.clear();
+  dress({ of, all, dents = [] }) {
+    if (all) this.fits.clear(), this.hurt.clear();
+    for (const [licence, n] of dents) n > 0 && n <= LAST ? this.hurt.set(licence, n) : this.hurt.delete(licence);
     for (const [licence, ...told] of of) { const fit = worn(told); fit ? this.fits.set(licence, fit) : this.fits.delete(licence); }
-    for (const c of this.all.values()) c.fit = this.fits.get(c.licence);
+    for (const c of this.all.values()) (c.fit = this.fits.get(c.licence)), (c.dents = this.hurt.get(c.licence));
+  }
+  /** The same for cabs that are somebody's own (game/deed.js). */
+  letter({ of, all }) {
+    if (all) this.deeds.clear();
+    for (const [licence, plate, text] of of) PLATE.test(plate) ? this.deeds.set(licence, { plate, text: lettering(text) || '' }) : this.deeds.delete(licence);
+    for (const c of this.all.values()) c.deed = this.deeds.get(c.licence);
   }
   /** Our driver does not want to hear them any more, nor to see what they think of others. */
   mute(licence, on = true) {

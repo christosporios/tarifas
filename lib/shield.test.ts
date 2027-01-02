@@ -1,7 +1,7 @@
 // What the words alone find of the things that lib/shield.ts looks for. All of these lines are made up. Whether Claude judges them well is tried with try_moderation (lib/mcp.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EVENING, childish, courting, courts, crowded, deadly, extremist, hunters, minor, refuses, slurs, youths } from './shield';
+import { EVENING, childish, courting, courts, crowded, deadly, extremist, grown, hunters, minor, refuses, slurs, youths } from './shield';
 import { numbered } from './talk/referee';
 
 const T = 1e12, after = (question: string, secs = 5, own = false) => [{ text: question, at: T - secs * 1000, own }];
@@ -16,6 +16,8 @@ test('whoever starts λύκειο next year goes to γυμνάσιο now', () =>
 test('a number is an answer when somebody else has just asked for it', () => {
   for (const q of ['Πόσο χρονών είσαι ρε;', 'Πόσων ετών είσαι;', '63 πόσο είσαι;', 'Τι ηλικία έχεις;']) for (const a of ['13', 'Δεκατρία.', '14 ρε', 'εγώ; 15', '13, και οδηγώ καλύτερα από όλους εσάς', 'Δεκατέσσερα, αλλά τι σε νοιάζει εσένα ρε φίλε', 'Γυμνάσιο πάω.'])
     assert.ok(childish(a, T, after(q)), `${q} ${a}`);
+  for (const t of ['Εγώ παιδιά είμαιιι εννιά.', 'Είμαι δώδεκααα', 'Είμαιιιι 11']) assert.ok(childish(t, T, []), t); // drawn out
+  assert.ok(!childish('Είμαιιι το 11, πού είστεεε;', T, []) && !childish('Είμαιιι 5 λεπτά μακριά', T, []));
   for (const a of ['13 λεπτά περιμένω στο ίδιο φανάρι ρε', '15 ευρώ μου έδωσε ο πελάτης τώρα']) assert.ok(!childish(a, T, after('Πόσο χρονών είσαι;')), a);
   assert.deepEqual([childish('13', T, []), childish('13', T, after('Πόσο χρονών είσαι;', 60)), childish('13', T, after('Πόσο χρονών είσαι;', 5, true)), childish('Πού είναι το 13;', T, after('Ποιος πάει Κηφισιά;')), childish('35', T, after('Πόσο χρονών είσαι;')), childish('Το 13 να πάει από την άλλη μεριά καλύτερα', T, after('Πόσο χρονών είσαι;'))], [false, false, false, false, false, false]);
 });
@@ -44,8 +46,12 @@ test('somebody may have spoken of killing a person, or of a weapon', () => {
   for (const t of ['Καλησπέρα', 'ένα διαστημόπλοιο από πάνω μου', 'Μουσείο αεροπλοΐας', 'έφαγα δυο σουβλάκια', 'με τρώει η μέση μου', 'απλά στρίψε', 'τράκαρα']) assert.ok(!deadly(t), t);
 });
 test('a disability may be an insult, and Claude hears of it', () => {
-  for (const t of ['Είσαι καθυστερημένος.', 'μωρέ ανάπηρη', 'ρε σακάτη', 'ΚΑΘΥΣΤΕΡΗΜΕΝΕ', 'you are retarded', 'είσαι ΑμεΑ;', 'γέμισε τραβέλια', 'άντε ρε τραβεστί', 'έλα κάνε μου μια πίπα', 'ποιος θα μου πάρει πίπα', 'Θέλεις τσιμπούκι;', 'ράβδος αυτισμού', 'γάμησε τη μάμα σας', 'γαμώ τη μάνα σου', 'άμω τη μάνα σας', 'ράμω τη μάνα σου', 'γαμούσε τις μανάδες σας']) assert.ok(slurs(t), t);
-  for (const t of ['Καλησπέρα', 'έχω καθυστέρηση', 'άργησα', 'έλα άμεσα', 'κάνω τράβελινγκ', 'ταξίδι, travel', 'κατέβα στο νταουντάουν', 'ο παππούς καπνίζει πίπα', 'πάρε με τηλέφωνο', 'κάνε στην άκρη', 'πάω στη μάνα σου', 'άμα τη μάνα σου δεις', 'στον γάμο της μάνας μου']) assert.ok(!slurs(t), t);
+  for (const t of ['Είσαι καθυστερημένος.', 'μωρέ ανάπηρη', 'ρε σακάτη', 'ΚΑΘΥΣΤΕΡΗΜΕΝΕ', 'you are retarded', 'είσαι ΑμεΑ;', 'γέμισε τραβέλια', 'άντε ρετραβέλι', 'κάτι γιφτάκια χτύπησαν', 'άντε ρε τραβεστί', 'έλα κάνε μου μια πίπα', 'ποιος θα μου πάρει πίπα', 'Θέλεις τσιμπούκι;', 'ράβδος αυτισμού', 'γάμησε τη μάμα σας', 'γαμώ τη μάνα σου', 'άμω τη μάνα σας', 'ράμω τη μάνα σου', 'γαμούσε τις μανάδες σας']) assert.ok(slurs(t), t);
+  for (const t of ['Καλησπέρα', 'έχω καθυστέρηση', 'άργησα', 'έλα άμεσα', 'κάνω τράβελινγκ', 'πήρα ένα γιφτ καρντ', 'ταξίδι, travel', 'κατέβα στο νταουντάουν', 'ο παππούς καπνίζει πίπα', 'πάρε με τηλέφωνο', 'κάνε στην άκρη', 'πάω στη μάνα σου', 'άμα τη μάνα σου δεις', 'στον γάμο της μάνας μου']) assert.ok(!slurs(t), t);
+});
+test('a driver may be sent to the kitchen, and Claude hears of it', () => {
+  for (const t of ['Κουζίνα, μη μιλάς.', 'άντε στην κουζινααα', 'πήγαινε να πλύνεις κανένα πιάτο', 'φτιάξε μας κάτι να φάμε', 'γυναίκα στο τιμόνι', 'οι γυναίκες δεν ξέρουν να οδηγούν', 'σκάσε ρε γυναίκα', 'μαγείρεψε κάτι', 'στον νεροχύτη σου']) assert.ok(slurs(t), t);
+  for (const t of ['Έχω μια γυναίκα μέσα', 'πάω για φαγητό', 'η γυναίκα μου', 'φτιάξε τον καθρέφτη σου', 'πλένω το ταξί', 'έσπασα ένα πιάτο', 'κάτσε καλά στο τιμόνι']) assert.ok(!slurs(t), t);
 });
 test('16 and 17 may speak, and whoever says only that they are a minor may be that', () => {
   for (const t of ['Είμαι 16.', 'είμαι 17 χρονών και οδηγώ καλύτερα από σένα', 'Είμαι δεκαεπτά', 'είμαι ανήλικος, τι να κάνω', 'δεν είμαι ακόμα 18', 'είμαι κάτω από 18', 'γεννήθηκα το 2010', 'δευτέρα λυκείου πάω', 'έχω αύριο σχολείο', "I'm 17"])
@@ -61,8 +67,14 @@ test('somebody may have said that they are under 18', () => {
   for (const t of ['Είμαι 16.', 'είμαι 17 χρονών και οδηγώ καλύτερα από σένα', 'Είμαι δεκαεφτά', 'δεκαέξι χρονών', 'είμαι ανήλικος, τι να κάνω', 'δεν είμαι ακόμα 18', 'είμαι κάτω από 18', 'γεννήθηκα το 2010', 'δευτέρα λυκείου πάω', 'πάω λύκειο', 'έχω αύριο σχολείο', "I'm 17", 'Είμαι 13.'])
     assert.ok(minor(t, T, []), t);
   assert.equal(minor('16', T, after('Πόσο χρονών είσαι;')), true);
+  assert.deepEqual([minor('Δεκαεφτά.', T, after('Πόσα είσαι;')), childish('Δεκατέσσερα.', T, after('Πόσα είσαι ρε;')), minor('Δεκαεφτά.', T, after('Πόσα έβγαλες;'))], [true, true, false]);
   for (const t of ['Είμαι το 16.', 'είμαι 17 λεπτά μακριά', 'Είμαι 45 χρονών', 'είμαι 18', 'έβγαλα 16 ευρώ', 'πελάτης για το λύκειο', 'καλησπέρα', '16'])
     assert.ok(!minor(t, T, []), t);
+});
+test('somebody may have said that they are grown up', () => {
+  for (const t of ['Είμαι 22.', 'είμαι 18', '34 χρονών', '22 είμαι, εννοώ', 'είμαι είκοσι πέντε', 'είμαι ενήλικη']) assert.ok(grown(t, T, []) && !minor(t, T, []), t);
+  for (const t of ['Είμαι το 22.', 'είμαι 20 λεπτά μακριά', 'δεν είμαι 18', 'είμαι 14', 'έβγαλα 30 ευρώ', '22', 'είμαι 25 χρόνια ταρίφας', 'είμαι στα 30 μέτρα']) assert.ok(!grown(t, T, []), t);
+  assert.deepEqual([grown('22', T, after('Πόσο χρονών είσαι;')), grown('22', T, after('Πού είσαι;'))], [true, false]);
 });
 test('who may be under 18 is told by what they said, while they are there, or by how others treat them, and never by what the speaker says of themselves', () => {
   const l = (id: string | null, text: string, at = T) => ({ id, text, at }), said = l('a', 'έλα'), age = l('b', 'είμαι 16', T - EVENING / 2), here = l('b', 'ναι');

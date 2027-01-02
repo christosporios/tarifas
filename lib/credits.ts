@@ -1,4 +1,5 @@
-// What is left at ElevenLabs, which speaks for the passengers and writes down what the drivers say. Once it is gone no passenger answers anybody, not even those who paid, and nothing can be bought (ranDry in lib/guard.ts).
+// What is left at ElevenLabs, which speaks for the passengers and writes down what the drivers say. That is what the plan has: once it is gone ElevenLabs goes on from the money on the account, which it can top up by itself, and which cannot be read here. So this only warns.
+// If there is none either, ElevenLabs refuses, and only then no passenger answers anybody, not even those who paid, and nothing can be bought (ranDry in lib/guard.ts).
 // The city server asks for it every quarter of an hour (server/index.ts), and get_server and get_city tell Claude (lib/mcp.ts). Other work on the same account counts as well.
 import { sql } from 'drizzle-orm';
 import { settings } from '../db/schema';
@@ -62,11 +63,11 @@ export async function counted(days = 35): Promise<{ end: number; n: number }[]> 
 const on = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/Athens' });
 /** What somebody should look at, in words, as worries() in lib/box.ts. */
 export function short(c: Left, now = Date.now()): string[] {
-  const then = 'Then no passenger answers and no pass can be bought';
+  const then = 'Then the voices go on from the money on the account there, which cannot be read here. Without any, no passenger answers and no pass can be bought';
   return [
-    ...(c.left === 0 ? [`ElevenLabs has no credits left until ${on(c.until!)}. ${then}`]
-      : c.gone && c.gone < c.until! ? [`at the pace of the last days the credits at ElevenLabs are gone on ${on(c.gone)}, and new ones come on ${on(c.until!)}. ${then}`]
-      : c.left !== null && c.pace === null && c.left < c.of! / 10 ? [`${Math.round((c.left / c.of!) * 100)}% of the credits at ElevenLabs are left, and new ones come on ${on(c.until!)}. ${then}`] : []),
+    ...(c.left === 0 ? [`the plan at ElevenLabs has no credits left until ${on(c.until!)}. ${then}`]
+      : c.gone && c.gone < c.until! ? [`at the pace of the last days the credits of the plan at ElevenLabs are gone on ${on(c.gone)}, and new ones come on ${on(c.until!)}. ${then}`]
+      : c.left !== null && c.pace === null && c.left < c.of! / 10 ? [`${Math.round((c.left / c.of!) * 100)}% of the credits of the plan at ElevenLabs are left, and new ones come on ${on(c.until!)}. ${then}`] : []),
     ...(c.trouble && now - (c.at || 0) > DAY ? [`the credits at ElevenLabs cannot be read: ${c.trouble}`] : []),
   ];
 }

@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { build as bundle } from 'esbuild';
 import * as athens from '../cities/athens/portraits/index.js';
 import { MOVED } from '../cities/athens/portraits/moved.js';
-import { nth } from './numbers.js';
-import { ashore, build, forced, glows, pose, sellers, tend, UNLIT, walls, write } from './portrait.js';
+import { houses } from '../../tools/more.mjs';
+import { nth, square } from './numbers.js';
+import { ashore, build, forced, glows, pose, sellers, stands, tend, UNLIT, walls, write } from './portrait.js';
 import { listed } from './portraits/brought.js';
 import { inOrder } from './portraits/checks.js';
 import { measured } from './portraits/pieces.js';
@@ -21,6 +22,11 @@ test('the wall shader does as it is told where a portrait says what is in a bay'
 const house = (more = {}) => { const b = { seed: 1, rings: [] }; pose(b, { name: 'x', at: [0, 0], seed: 1, levels: 3, gf: 4, fh: 3, back: 0, first: 1, paint: 0xffffff, ring: [[0, 0, 1], [10, 0, 0], [10, 10, 0], [0, 10, 0]], frames: { N: { wall: 0 } }, storeys: { 0: [[10, 'flats']] }, plain: [], panes: [], boards: [], pictures: {}, ...more }, 0, 0); b.y = 0; return b; };
 /** What it has written on it: the arguments of every call of flat. */
 const written = (b) => { const out = []; write(b, (key, w, h, draw) => ({ key, w, h, draw }), (...a) => out.push(a)); return out; };
+
+test('of two houses with one number on a piece of the map only the one that was measured gets the portrait', async () => {
+  const p = (await athens.portraitsOf('-14_42'))[4321], twins = [...houses(fileURLToPath(new URL('../../public/south/c/-14_42.bin', import.meta.url)), -14, 42)].filter((h) => h.seed === 4321);
+  assert.deepEqual(twins.map((h) => stands(p, ...h.rings[0][0])).sort(), [false, true]);
+});
 
 test('a board without light is told apart from the signs that shine a little by themselves', () => {
   const b = house({ boards: [['N', 1, 3, 1, 2, 0.1, 'a'], ['N', 1, 3, 1, 2, 0.1, 'a', 0], ['N', 1, 3, 1, 2, 0.1, 'a', 0.4]], pictures: { a: [10, 10, () => {}] } });
@@ -42,6 +48,7 @@ globalThis.ImageBitmap ??= class {};
 globalThis.location ??= { search: '?q=light' };
 globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.OffscreenCanvas ??= class { getContext() { return ctx; } transferToImageBitmap() { return new ImageBitmap(); } };
+const PLACE = [16, 21], doors = `/pieces/${square('map', ...PLACE)}.bin`;
 // What tools/pieces.mjs makes is never here: version.test.js has it made while this runs, if there was no build, and then two pieces that a test compares are made of different things
 globalThis.fetch = async (u) => { const { pathname } = new URL(u, 'http://x'); return pathname.startsWith('/pieces/') ? new Response(null, { status: 404 }) : new Response(readFileSync(new URL(`../../public${pathname}`, import.meta.url))); };
 const { sheet, work } = await import('./chunk.worker.js'), ask = (m) => new Promise((ok) => work(m, ok));
@@ -50,10 +57,10 @@ await start(true);
 /** Those with more to them than the walls of their ring: a glass tower that stands back on the roof, a low wing that the map has as one with the tower, and the bare wall of the neighbour over a car park. */
 await inOrder(athens, MOVED, ask, { more: ['mesogion-h10 lidl', 'liosion-h5 white', 'amalias-filellinon-h3 carpark'], least: 5500 });
 /** The piece of a corner while something of the portraits on it is changed. */
-const PLACE = [16, 21], sits = Object.values((await athens.portraitsOf(PLACE.join('_'))));
+const sits = Object.values((await athens.portraitsOf(PLACE.join('_'))));
 const piece = async (type, change = {}) => {
   const old = sits.map((p) => ({ ...p })); sits.forEach((p) => Object.assign(p, change));
-  const { r, error } = await ask({ type, i: PLACE[0], j: PLACE[1] }); sits.forEach((p, k) => { for (const key in change) old[k][key] === undefined ? delete p[key] : (p[key] = old[k][key]); });
+  const { r, error } = await ask({ type, from: 'map', i: PLACE[0], j: PLACE[1] }); sits.forEach((p, k) => { for (const key in change) old[k][key] === undefined ? delete p[key] : (p[key] = old[k][key]); });
   assert.ok(!error, error);
   return r;
 };
@@ -113,8 +120,9 @@ test('there is a net for scaffolds, and a machine without its picture gets cloth
 
 test('the numbers beside the doors take nothing from the houses round a measured one', async () => {
   const was = globalThis.fetch, without = await piece('detail'), of = nth(...PLACE), n = 3000;
-  globalThis.fetch = async (u) => (String(u).includes('numbers/') ? new Response(Uint16Array.of(of, n, ...Array(n).fill(7))) : was(u));
-  const got = await piece('detail'); globalThis.fetch = was;
+  globalThis.fetch = async (u) => (new URL(u, 'http://x').pathname === doors ? new Response(Uint16Array.of(of, n, ...Array(n).fill(7))) : was(u));
+  let got;
+  try { got = await piece('detail'); } finally { globalThis.fetch = was; }
   const corners = ({ props: { col } }) => col.length / 4, plates = corners(got) - corners(without);
   assert.ok(plates > 0 && plates % 4 === 0, `${plates}`);
   assert.ok(got.props.pos.every(Number.isFinite));

@@ -104,8 +104,8 @@ function apart(H) {
   let least = astray(real) - 4, cut = 0;
   for (let k = 3; k < real.length - 2 && least > 0; k++) { const n = astray(real.slice(0, k)) + astray(real.slice(k)); if (n < least) (least = n), (cut = k); }
   if (!cut) return [H];
-  const s = (real[cut - 1].s + real[cut].s) / 2;
-  return [H.filter((h) => h.s < s), H.filter((h) => h.s >= s)].flatMap((l) => (l.length ? apart(l) : []));
+  const s = (real[cut - 1].s + real[cut].s) / 2, parts = [H.filter((h) => h.s < s), H.filter((h) => h.s >= s)];
+  return parts.every((l) => l.length) ? parts.flatMap(apart) : [H]; // all at one place: nowhere to cut
 }
 
 /** Numbers one side of a street. houses: { s: how far along it, no: what is known } in order. odd: 1 or 0. guess: about what number belongs at s. */

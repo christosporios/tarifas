@@ -15,6 +15,7 @@ export class Ears {
       const why = await this.t.change(this.list.value);
       this.list.disabled = false;
       this.reset(why);
+      this.devices(); // the one that is open now
     };
   }
   /** into: where to put it, or null to take it away. good: called once somebody has been heard. */
@@ -30,6 +31,7 @@ export class Ears {
     return this.e.isConnected;
   }
   reset(why) {
+    this.why = why;
     this.n = 0;
     this.top = 0;
     this.e.classList.remove('ok');
@@ -52,7 +54,7 @@ export class Ears {
     if (level < HEARD || this.n >= LONG || ++this.n < LONG) return;
     this.e.classList.add('ok');
     clearTimeout(this.lostT);
-    this.says.textContent = 'Ωραία, ακούγεστε.';
+    this.says.textContent = this.why || 'Ωραία, ακούγεστε.'; // heard, but by another one than they chose
     this.good?.();
   }
   /** Only where there is something to choose. Browsers give the names away once the microphone has been allowed. */

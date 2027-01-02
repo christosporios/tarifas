@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { U } from '../world/materials.js';
 import { shadeFirst } from '../world/sun.js';
 import { SMALL } from '../level.js';
+import { sheet } from '../side.js';
 import { atOnce } from '../breathe.js';
 
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -236,7 +237,7 @@ export const canvas = (w, h) => {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return { c, g: c.getContext('2d'), t };
+  return { c, g: sheet(c.getContext('2d'), w), t };
 };
 const weave = (size = 256, n = 32) => {
   const fuzz = Array.from({ length: size * size }, () => rand());

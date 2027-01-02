@@ -43,8 +43,18 @@ test('a paint without a fit stays the same number for number, and one with it st
   assert.equal(Math.floor(a[4] / 2), packed(fit));
 });
 
+test('dents go into the blue of it, with everything else on, and leave the colour', () => {
+  const a = new Float32Array(3), on = { wheels: 'gold', sign: 'disco', sticker: 'tipsool', tint: 'dark' };
+  new THREE.Color(0xeaa800).toArray(a, 0);
+  const [, , blue] = a;
+  dressed(a, 0, { on }, 80);
+  assert.deepEqual([Math.floor(a[2] / 2), Math.floor(a[1] / 2)], [80, packed({ on })]);
+  assert.ok(Math.abs((a[2] % 2) - blue) < 1e-4);
+  const n = packed({ on }) + 4096 * 80; // as the shader packs them into one
+  assert.ok(Object.values(ROOM).reduce((x, y) => x * y) <= 4096 && Math.fround(n + 0.5) === n + 0.5);
+});
 test('there are sizes for every car of the garage, and they are those of its file', () => {
-  assert.deepEqual(Object.keys(SIZES).sort(), CARS.map((c) => c.id).sort());
+  assert.deepEqual(Object.keys(SIZES).sort(), [...CARS.map((c) => c.id), 'e210', 'octavia4', 'blackcab'].sort()); // the last two are what some cabs are that nobody has chosen: they can have dents too; and London has the black one (CITY.cab.shape)
   for (const [id, [front, long]] of Object.entries(SIZES)) {
     const b = readFileSync(`public/${file(id, 0)}`), n = b.readUInt32LE(0), v = JSON.parse(b.toString('utf8', 4, 4 + n)), at = (name, i) => b.readInt16LE(4 + n + v[name][0] + i * 2) / 8192, hubs = new Set();
     let far = 0;
@@ -85,6 +95,7 @@ test('every word of the shader is declared, and every function gets as much as i
     const open = (t, [a, b]) => t.split(a).length - t.split(b).length;
     for (const pair of ['()', '{}', '[]']) assert.equal(open(text, pair), open(was, pair), `${part}: ${pair}`); // three.js itself has one too many, in what is only there #ifdef
     assert.doesNotMatch(text, /undefined|NaN|\$\{/);
+    assert.doesNotMatch(text, /\b(long|short|half|fixed|input|output|active|filter|common|partition|double|unsigned|sample|patch|smooth|flat)\b(?! in| out| varying)/, 'a word that the card keeps for itself');
   }
   const text = FINERY_GLSL.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*/g, ''), counts = (t, from) => { let deep = 0, n = 1; for (let i = from; i < t.length; i++) { if (t[i] === '(') deep++; else if (t[i] === ')') { if (!--deep) return n; } else if (t[i] === ',' && deep === 1) n++; } };
   const takes = Object.fromEntries([...text.matchAll(/\b(?:float|vec3|void) (fit\w+)\(/g)].map((m) => [m[1], counts(text, m.index + m[0].length - 1)]));

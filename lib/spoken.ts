@@ -5,6 +5,7 @@ import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { settings, spoken } from '../db/schema';
 import BOOK from '../public/voices/voices.json';
 import LARISSA from '../src/cities/larissa/said.json';
+import LONDON from '../src/cities/london/said.json';
 import VOLOS from '../src/cities/volos/said.json';
 import THESSALONIKI from '../src/cities/thessaloniki/said.json';
 import PATRA from '../src/cities/patra/said.json';
@@ -30,15 +31,30 @@ const KEPT = 2 * 86400e3; // how long a recording stays that nobody plays any mo
 /** The game's own files, by voice and words. */
 const shipped = new Map<string, string>();
 for (const [who, sets] of Object.entries(BOOK.secs)) for (const [set, secs] of Object.entries(sets as Record<string, number[]>)) secs.forEach((s, i) => s && shipped.set(`${who} ${same((BOOK.lines as Record<string, string[]>)[set][i])}`, `voices/${who}/${set}${i}.mp3`));
+/** Whether the game itself came with a line, in a passenger's voice. */
+export const came = (el: string) => shipped.has(`anna ${same(el)}`);
+/** What tourists say in the recordings that came with the game. */
+export const ENGLISH: string[] = [...BOOK.lines.en, ...BOOK.lines.ten];
 /** What is said in one city only, recorded before it opened, by the rare passengers and by two who get in together, and what the servers had recorded in another way before (tools/said.ts): the seconds of each, by its name in public/spoken. A page is told of those that it needs. */
-export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...VOLOS, ...GUESTS, ...PAIRS, ...SAID_AGAIN };
+export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...VOLOS, ...LONDON, ...GUESTS, ...PAIRS, ...SAID_AGAIN };
+/** What has been worked out once: how each line is said takes long rules, and there are thousands of them. Every copy of the web did it anew for all of them every ten minutes, and while it did nobody's passenger spoke. */
+const known = new Map<string, Way[]>();
+const MOST = 20_000; // lines. The game has about 6,000
 /** Every way in which a line may be heard. file: the game has it. If not, id is the name of our recording, whether there is one or not: other words, another voice or said in another way, another name. aloud: what the voice is given, if that is not the text itself. */
-export const ways = (l: Line) => voices(l).map((who: string) => {
+export function ways(l: Line): Way[] {
+  const line = JSON.stringify([l.el, l.en, l.tourist, l.old, l.by, l.aloud]), had = known.get(line);
+  if (had) return had;
+  if (known.size >= MOST) known.clear();
+  const all = workedOut(l);
+  known.set(line, all);
+  return all;
+}
+const workedOut = (l: Line) => voices(l).map((who: string) => {
   const text = l.tourist ? l.en : l.el, said = l.tourist ? l.aloud : natural(l.aloud ?? text, CAREFUL.has(who)), aloud = said === text ? undefined : said;
   const name = `${who} ${same(text)}`, id = createHash('sha256').update(`${VOICE[who]} ${name}${aloud ? ' ' + aloud : ''}`).digest('hex').slice(0, 24);
   return { who, text, aloud, english: l.tourist, file: shipped.get(name) ?? (BROUGHT[id] ? `spoken/${id}.mp3` : undefined), id };
 });
-type Way = ReturnType<typeof ways>[number];
+type Way = Readonly<ReturnType<typeof workedOut>[number]>;
 
 /** What there is of each of these lines that a page does not know by itself: for a voice, the name of the recording and its seconds. */
 export async function recordings(lines: Line[]): Promise<Record<string, [string, number]>[]> {
@@ -74,7 +90,7 @@ async function work(lines: () => Promise<Line[]>, by: typeof read | null, now: n
     const all = (await lines()).flatMap(ways).filter((w) => !w.file), had = await d.select({ id: spoken.id, at: spoken.wantedAt }).from(spoken), there = new Set(had.map((r) => r.id));
     const missing = all.filter((w) => !there.has(w.id)), next = by && missing.find((w) => !(tried.get(w.id)! > now - AGAIN));
     if (!next) {
-      const gone = had.filter((r) => +r.at < now - KEPT && !all.some((w) => w.id === r.id)).map((r) => r.id);
+      const mine = new Set(all.map((w) => w.id)), gone = had.filter((r) => +r.at < now - KEPT && !mine.has(r.id)).map((r) => r.id);
       if (gone.length) await d.delete(spoken).where(inArray(spoken.id, gone));
       if (all.length) await d.update(spoken).set({ wantedAt: new Date(now) }).where(and(inArray(spoken.id, all.map((w) => w.id)), lt(spoken.wantedAt, new Date(now - 3600e3))));
       if (error || !missing.length) await d.insert(settings).values({ key: 'spoken', value: { error } }).onConflictDoUpdate({ target: settings.key, set: { value: { error }, updatedAt: sql`now()` } });

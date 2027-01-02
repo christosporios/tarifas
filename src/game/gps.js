@@ -1,7 +1,8 @@
 // A GPS for whoever has bought one from a passenger (dealer.js). With a passenger in the cab it leads to where they want to go, and with an empty one to where the driver has put a pin
-// on the paper map. It goes by the same streets as the passengers' own directions (way.js) and knows one thing more: every turn that a sign forbids. The device is
+// on the paper map. It goes by the same streets as the passengers' own directions (way.js), and by the same signs. The device is
 // cab/gps.js, fetched by own.js for those who have one. Whoever has none and asks the way gets only the next turn of it, on a sign, for one ride: see Lead.
 import { called } from './way.js';
+import { right } from '../side.js';
 
 const EVERY = 0.4, SLOW = 1.2, SURE = 4; // seconds from one look at the street to the next, and from one way to the next for a cab that has to turn back; after how many looks somebody has really gone another way
 const SKY = 6, WARM = 3, CALC = 1.2; // seconds until it has found its satellites, until it finds them again, and for a way
@@ -13,7 +14,7 @@ const PACE = 6.5; // metres a second, lights included
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
 export class Gps {
-  /** bans: the turns that a sign forbids, src/cities/<id>/bans.js, if they are there yet. The passengers go by them too, from now on: two ways for one ride would only be a quarrel. */
+  /** bans: the turns that a sign forbids, src/cities/<id>/bans.js, if they are there yet. The passengers go by the same ones: two ways for one ride would only be a quarrel. */
   constructor(game, bans) {
     Object.assign(this, { g: game, ways: game.fares.ways, goal: null, plan: null, to: null, next: 0, travel: 0, strays: 0, routes: 0, lost: 0, asked: null, again: false, there: 0 });
     this.busy = SKY; // seconds
@@ -152,7 +153,7 @@ export class Lead extends Gps {
   get sign() {
     const { shows, plan } = this;
     if (shows === 'calc') return { wait: true, says: this.again ? 'Νέα διαδρομή…' : 'Βρίσκω τον δρόμο…' };
-    if (shows === 'there') return { turn: null, metres: this.left, says: plan.side > 0 ? 'Στα δεξιά σας' : 'Στα αριστερά σας' };
+    if (shows === 'there') return { turn: null, metres: this.left, says: right(plan.side) ? 'Στα δεξιά σας' : 'Στα αριστερά σας' };
     if (shows !== 'way') return null;
     const { turn } = this;
     return { turn, then: this.second, metres: turn ? turn.at : this.left, says: this.name(turn) };

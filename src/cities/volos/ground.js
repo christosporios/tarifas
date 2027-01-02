@@ -12,11 +12,13 @@ import { shopsOf } from './shops.js';
 import * as squares from './squares.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
+import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 import { LOCAL, TRADES } from './trades.js';
 
 export default {
-  stands: STANDS, fuel: FUEL, garages: GARAGES,
+  stands: STANDS, fuel: FUEL, garages: GARAGES, salons: SALONS, turnSigns: TURN_SIGNS,
   gone: {}, known: {},
   rim: {}, seen: {},
   levels: '',

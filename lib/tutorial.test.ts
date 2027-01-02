@@ -5,14 +5,14 @@ import { eq, sql } from 'drizzle-orm';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40) });
-const { db, rows } = await import('./db'), { trials } = await import('../db/schema'), { HOSTED, TASTE, limited, ranDry } = await import('./guard'), { settle } = await import('./settings'), { free, hosted } = await import('./tutorial'), { BEFORE, FIRST, drawn } = await import('./trials'), { copy } = await import('./kept');
+const { db, rows } = await import('./db'), { trials } = await import('../db/schema'), { HOSTED, limited, ranDry } = await import('./guard'), { settle } = await import('./settings'), { free, hosted } = await import('./tutorial'), { BEFORE, FIRST, drawn } = await import('./trials'), { copy } = await import('./kept');
 
 const now = Date.now;
 let who = 0, later = 0;
 const wait = () => void (later += 15e3); // the settings are read anew after some seconds
 Date.now = () => now() + later;
 before(async () => void (await fresh()));
-beforeEach(async () => (await settle({ tutorial: 'trial', tutorialShare: 100, tutorialAnswers: 2000, tastes: 3000 }), wait()));
+beforeEach(async () => (await settle({ tutorial: 'trial', tutorialShare: 100, tutorialAnswers: 2000 }), wait()));
 /** Somebody who has just begun. half: in which one they will be. */
 async function player(half?: 'on' | 'off', hours = 0) {
   let id;
@@ -24,7 +24,7 @@ async function paid(p: string) {
   const [{ id }] = await rows<{ id: string }>(sql`insert into sessions (player_id) values (${p}) returning id`);
   await (await db()).execute(sql`insert into rides (id, session_id, player_id, outcome) values (gen_random_uuid(), ${id}, ${p}, 'paid')`);
 }
-const ask = async (p: string, kind: 'turn' | 'ear' | 'judge' | 'speak' = 'turn') => { const some = await free(p); return limited(kind, p, new Headers({ 'x-forwarded-for': '1.2.3.4' }), { taste: some?.most, as: some?.as }); };
+const ask = async (p: string, kind: 'turn' | 'ear' | 'judge' | 'speak' = 'turn', from = 4) => { const some = await free(p); return limited(kind, p, new Headers({ 'x-forwarded-for': `1.2.3.${from}` }), { free: some?.most, as: some?.as }); };
 const written = async (p: string) => (await (await db()).select().from(trials).where(eq(trials.playerId, p))).map((t) => t.arm);
 
 test('one half gets it, the other half is counted as well, and both stay where they are', async () => {
@@ -38,7 +38,7 @@ test('whoever was drawn in the trial before stays in their half of that one, and
   for (const name of BEFORE) for (const half of ['on', 'off'] as const) {
     const p = await player(half === 'on' ? 'off' : 'on');
     await (await db()).insert(trials).values({ name, playerId: p, arm: half });
-    assert.deepEqual([await hosted(p, true), (await free(p))!.as, await written(p)], [half, half === 'on' ? 'tutorial' : 'taste', [half]]);
+    assert.deepEqual([await hosted(p, true), (await free(p))?.as, await written(p)], [half, half === 'on' ? 'tutorial' : undefined, [half]]);
   }
 });
 test('nobody who is not new, whose page is from before it, or while it is off', async () => {
@@ -49,12 +49,12 @@ test('nobody who is not new, whose page is from before it, or while it is off', 
   assert.equal(await hosted(off, true), null);
   for (const p of [old, done, before, off]) assert.deepEqual(await written(p), []);
 });
-test('that passenger has answers of their own, and the other trial keeps its count', async () => {
+test('that passenger answers without a pass until somebody has paid, and nobody else does', async () => {
   const p = await player('on'), other = await player('off');
   await hosted(p, true), await hosted(other, true);
-  assert.deepEqual([(await free(p))!, (await free(other))!, (await free(null))!.as], [{ left: HOSTED.turn[0], most: 2000, as: 'tutorial' }, { left: TASTE.turn[0], most: 3000, as: 'taste' }, 'taste']);
+  assert.deepEqual([(await free(p))!, await free(other), await ask(other), await free(null)], [{ left: HOSTED.turn[0], most: 2000, as: 'tutorial' }, null, 'off', null]);
   for (let i = 0; i < HOSTED.turn[0]; i++) assert.equal(await ask(p), null);
-  assert.deepEqual([await ask(p), (await free(p))!.left, await ask(p, 'ear'), await ask(p, 'speak')], ['you', 0, null, 'off']);
+  assert.deepEqual([await ask(p), (await free(p))!.left, await ask(p, 'ear'), await ask(p, 'judge'), await ask(p, 'speak')], ['you', 0, null, null, 'off'], 'what the talk was worth is still found out on arrival');
   const keys = (await rows<{ key: string }>(sql`select key from usage where key like 'all:%-turn'`)).map((r) => r.key);
   assert.deepEqual(keys, ['all:tutorial-turn']);
   await paid(p);
@@ -78,11 +78,18 @@ test('nobody is drawn while an account of ours is empty', async () => {
   const p = await player('on');
   assert.deepEqual([await hosted(p, true), await written(p)], [null, []]);
 });
-test('for everybody, and none left: whoever comes then is answered like before it', async () => {
+test('for everybody, and none left: whoever comes then has a passenger like any other', async () => {
   const p = await player(), next = await player();
   await settle({ tutorial: 'all' }), wait();
   assert.equal((await free(p))!.as, 'tutorial');
   assert.equal(await ask(p), null);
   await settle({ tutorialAnswers: 0 }), wait();
-  assert.deepEqual([await hosted(next, true), (await free(next))!.as, (await free(p))!], [null, 'taste', { left: 0, most: 0, as: 'tutorial' }]);
+  assert.deepEqual([await hosted(next, true), (await free(next)), (await free(p))!], [null, null, { left: 0, most: 0, as: 'tutorial' }]);
+});
+test('only on their first day, and one address does not get it for ever', async () => {
+  await settle({ tutorial: 'all' }), wait();
+  const old = await player(undefined, 30), [, address] = HOSTED.turn;
+  assert.deepEqual([await ask(old), await ask(await player(), 'turn', 5)], ['off', null]);
+  await (await db()).execute(sql`update usage set n = ${address} where key like 'ip:%:tutorial-turn' and n = 1`);
+  assert.deepEqual([await ask(await player(), 'turn', 5), await ask(await player(), 'turn', 6)], ['you', null]);
 });

@@ -2,6 +2,7 @@
 // at which light, into which street, on which side, and what comes right after. Nothing in here is guessed.
 import { liftAt, onLevel, ROOM } from './decks.js';
 import { ROUND } from './agenda.js';
+import { right } from '../side.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -77,7 +78,7 @@ export class Way {
     this.city = city;
     this.bans = null;
   }
-  /** Signs that forbid a turn, for who knows them all: BANS of bans.js. A passenger does not. */
+  /** Signs that forbid a turn: BANS of bans.js. */
   heed(list) {
     this.bans = new Map();
     for (const b of list) (this.bans.get(b.at(-1)) ?? this.bans.set(b.at(-1), []).get(b.at(-1))).push(b);
@@ -298,7 +299,7 @@ export class Way {
   // ---- in words, as [Greek, English]
   /** «δεξιά στη Σταδίου» */
   act(t) {
-    const [a, b] = ACTS[t.kind][t.side > 0 ? 0 : 1];
+    const [a, b] = ACTS[t.kind][right(t.side) ? 0 : 1];
     if (t.kind === 'under' || t.kind === 'bridge' || (t.kind === 'back' && !t.street)) return [a, b]; // whoever turns round stays in their street
     if (t.street) return [`${a} σ${an(t.street[0])}`, `${b} onto ${t.street[1]}`];
     if (t.stay) return [`${a}, συνεχίζει ${the(t.stay[0])}`, `${b}, staying on ${t.stay[1]}`];
@@ -321,7 +322,7 @@ export class Way {
     return [`${p[0]} ${a[0]}${n[0]}.`, `${p[1]} ${a[1]}${n[1]}.`];
   }
   there(w) {
-    return w.side > 0 ? RIGHT : LEFT;
+    return right(w.side) ? RIGHT : LEFT;
   }
   /** What to do from here on: the next turn with care, the one after it in short. */
   now(w) {
@@ -370,7 +371,7 @@ export class Way {
   }
   /** The same facts for the passenger who answers in their own words. */
   facts(w, dest) {
-    const s = (v) => (v > 0 ? 'right' : 'left');
+    const s = (v) => (right(v) ? 'right' : 'left');
     let at = 0;
     return [
       `Now on: ${w.on ? bare(w.on[0]) : 'an unnamed street'}${w.back ? ', pointing the WRONG way: the cab has to turn around first' : ', pointing the right way'}.`,

@@ -63,16 +63,20 @@ test('children and their parents can be put together, and a child looks like one
     if (look.young) assert.deepEqual([who.age, who.beard, who.bald, who.makeup, who.lipstick, look.hair.r < 0.15], [0, 0, 0, 0, null, true], id);
   }
 });
-test('two sit side by side, the second no nearer than a shoulder and lower if it is a child, and they turn to each other', async () => {
+test('two sit side by side, the second no nearer than a shoulder and lower if it is a child, and they look at each other now and then', async () => {
   const { Passenger } = await import('./passenger.js'), THREE = await import('three'), { Pair } = await import('../game/pair.js'), cabin = new THREE.Scene(), one = new Passenger(cabin), two = new Passenger(cabin, one), p = new Pair(null).two('mama');
   one.takes(M, { data: new Uint8Array(512 * 512 * 4).fill(255), t: null });
   assert.ok(one.seat(p.look, true) && two.seat(p.mate.look, true), 'what the first has fetched is there for the second');
   while (one.work || two.work) one.update(0.01, {}), two.update(0.01, {});
-  // now and then either has a look at the road: over half a minute it is most of the time that counts
-  const mostly = (is, a, b) => { let n = 0; for (let i = 0; i < 1000; i++) one.update(0.03, a), two.update(0.03, b), (n += is()); return n > 600; };
-  assert.ok(mostly(() => one.now.head[0] < -0.2 && two.now.head[0] > 0.2, { voice: 0.5, beside: true }, { beside: true }), 'one to the left, the other to the right');
+  // two in a car look at each other now and then, and mostly not both at once: over five minutes it is how often that counts
+  const often = (is, a, b) => { let n = 0; for (let i = 0; i < 10000; i++) one.update(0.03, a), two.update(0.03, b), (n += is()); return n / 10000; }, talk = [{ voice: 0.5, beside: true }, { beside: true }];
+  const looks = (p) => p.now.to === p.sights.across, [speaks, listens] = [one, two].map((p) => often(() => looks(p), ...talk)), both = often(() => looks(one) && looks(two), ...talk);
+  assert.ok(speaks > 0.2 && speaks < 0.5 && listens > speaks && listens < 0.65, `${speaks} of the time who speaks, ${listens} who listens`);
+  assert.ok(both > 0.05 && both < 0.35, `${both} of it both`);
+  assert.ok(often(() => one.now.head[0] > 0.3 || two.now.head[0] < -0.3, ...talk) < 0.5 && often(() => one.now.head[0] < -0.2, ...talk) > 0.1 && often(() => two.now.head[0] > 0.2, ...talk) > 0.1, 'one to the left, the other to the right');
+  assert.ok(one.level() < -0.05 && two.level() > 0.05, 'the mother looks down, and the child up');
   assert.ok(one.mesh.position.z - two.mesh.position.z > 0.45 && two.mesh.position.y < one.mesh.position.y - 0.05 && two.mesh.scale.x < 0.9);
-  assert.ok(mostly(() => two.now.to === two.sights.driver, {}, { beside: true, heard: true }), 'but to the driver, who speaks to them');
+  assert.ok(often(() => two.now.to === two.sights.driver, {}, { beside: true, heard: true }) > 0.6, 'but to the driver, who speaks to them');
   two.seat(null), assert.equal(two.mesh.visible, false);
 });
 test('until the model has come, and if it never does, the second is a plain figure too and nothing breaks', async () => {

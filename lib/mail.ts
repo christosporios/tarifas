@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { passes } from '../db/schema';
 import * as FINE from '../src/game/fine.js';
-import { lasts } from '../src/game/lasts.js';
+import { lasts, says } from '../src/game/lasts.js';
 import { shown } from './codes';
 import { db } from './db';
 import { count, crowded, enough, sign } from './guard';
@@ -24,13 +24,13 @@ const greek = (o: Intl.DateTimeFormatOptions, t: Date) => t.toLocaleString('el',
 /** The letter itself. Nothing in it comes from the buyer. */
 export function letter({ code, fine, hours, until }: Bought): Letter {
   const it = shown(code), to = link(code), end = `${greek({ day: 'numeric', month: 'long' }, until)}, ${greek({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, until)}`;
-  const what = `${fine ? `${FINE.NAME}: ` : ''}${lasts(hours)} με κουβέντα και χωρίς ουρά${fine ? `, ${FINE.BRIEF}` : ''}.`, ends = `Ισχύει ως: ${end} (ώρα Ελλάδας).`;
+  const what = `${fine ? `${FINE.NAME}: ` : ''}${lasts(hours)} με κουβέντα και χωρίς ουρά${fine ? `, ${FINE.BRIEF}` : ''}.`, much = `Έχει ${says(hours)} πελατών. Αν τελειώσουν, οδηγείτε χωρίς κουβέντα.`, ends = `Ισχύει ως: ${end} (ώρα Ελλάδας).`;
   const here = 'Εκεί που πληρώσατε παίζετε ήδη και δεν χρειάζεται να κάνετε τίποτα. Ο κωδικός είναι για άλλη συσκευή, ή αν τον ξεχάσει ο browser σας.';
   const one = 'Δουλεύει σε ένα ταξί τη φορά. Αν τον δώσετε στον κουνιάδο σας, οδηγεί εκείνος.', moves = `Το πάσο αλλάζει συσκευή ή browser ως ${OFTEN} φορές τη μέρα.`, slip = 'Η απόδειξη έρχεται χωριστά, από τη Stripe. Για ό,τι άλλο, απαντήστε σε αυτό το email.';
   return {
     subject: `Ο κωδικός σας: ${it}`,
-    text: [NAME, it, `${what}\n${ends}`, here, `Ανοίξτε το παιχνίδι με τον κωδικό:\n${to}`, `${one}\n${moves}`, slip].join('\n\n') + '\n',
-    html: sheet(`<span style="font-size:14px;font-weight:600">Ο κωδικός σας</span><br><strong style="font-size:38px;line-height:1.2;font-weight:900;white-space:nowrap">${it}</strong>`, `${para(`<strong>${what}</strong><br>${ends}`)}${para(here)}
+    text: [NAME, it, `${what}\n${ends}\n${much}`, here, `Ανοίξτε το παιχνίδι με τον κωδικό:\n${to}`, `${one}\n${moves}`, slip].join('\n\n') + '\n',
+    html: sheet(`<span style="font-size:14px;font-weight:600">Ο κωδικός σας</span><br><strong style="font-size:38px;line-height:1.2;font-weight:900;white-space:nowrap">${it}</strong>`, `${para(`<strong>${what}</strong><br>${ends}<br>${much}`)}${para(here)}
 ${button(to, 'Παίξτε σε άλλη συσκευή')}
 ${para(`${one}<br>${moves}`)}${para(slip, FAINT)}`),
   };

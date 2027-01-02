@@ -1,6 +1,8 @@
 // The pages over the street: the menu, and a pass that is bought in the middle of a shift, the same as on the first page. Meanwhile the cab stands and the passenger waits, and afterwards the ride goes on with somebody who hears what one says.
 import { CITY } from '#here';
 import { career } from '../ui/career.js';
+import { PRICE } from './deed.js';
+import { own } from './own.js';
 import { codePage } from '../ui/code.js';
 import { gives } from '../ui/move.js';
 import { mates } from '../ui/mates.js';
@@ -10,6 +12,7 @@ import { buy } from '../ui/pay.js';
 import { Sheets } from '../ui/sheet.js';
 import { SIGNS } from '../cities/signs.js';
 import { STAYS, bought, called } from './bought.js';
+import { driver } from './driver.js';
 import { here } from './room.js';
 import { ODD, deeds } from './deeds.js';
 import { AWAY, GUESTS, NAMES } from './guests.js';
@@ -70,16 +73,34 @@ export class Shop {
     this.room = new GaragePage(this.sheets, from, {
       fares, pass: () => { const until = talk.can.paid?.fine || 0; return until > clock.now ? until : 0; }, busy: () => !!fares.ride || /boarding|paying/.test(fares.state), note: (what) => record.note('garage', what), sample: (id) => this.g.sound.sample(id),
       finer: talk.price && fine && { name: fine.name, open: (b) => void this.open([b, 'garage'], 'fine') },
-      music: { get on() { return music.wanted.on; }, turn: () => ((music.wanted.on = !music.wanted.on), this.tunes(true), record.note('garage', { music: music.wanted.on })) },
+      music: this.knob(music, 'garage'),
       stage: this.draws ? async (box) => new (await import('../ui/stage.js')).Stage(this.draws, box, this.g.others?.mine) : null,
     });
     this.room.e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
     this.quiet(this.room.e);
   }
-  /** Whether they are in the garage. The street stands still for as long. */
+  /** Their nails, in a salon before which they stand. It is a page like that of the garage, on a stage of its own. */
+  async salon(from) {
+    const { hud, fares, record, cabin } = this.g, card = this.hold();
+    this.opened = null;
+    const [{ SalonPage }, music] = await Promise.all([import('../ui/salon.js'), import('./tune.js')]).catch(() => [{}]);
+    if (hud.card !== card) return; // as above
+    if (!SalonPage) return (hud.card = null), hud.toast('Το νυχάδικο δεν άνοιξε. Δοκιμάστε σε λίγο.');
+    hud.onUse?.('salon');
+    this.music = music;
+    this.room = new SalonPage(this.sheets, from, {
+      fares, goods: bought, woman: driver.woman, note: (what) => record.note('salon', what), done: () => this.g.own?.lacks('nails'), music: this.knob(music, 'salon'),
+      stage: this.draws && cabin.hands[0].userData.model ? async (box) => new (await import('../ui/salon-stage.js')).SalonStage(this.draws.renderer, cabin, box) : null,
+    });
+    this.room.e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
+    this.quiet(this.room.e);
+  }
+  /** Whether they are in the garage or the nail salon. The street stands still for as long. */
   get garaged() {
     return !!this.room && !this.room.shut;
   }
+  /** The button for that. what: where they are, for the log. */
+  knob({ wanted }, what) { return { get on() { return wanted.on; }, turn: () => ((wanted.on = !wanted.on), this.tunes(true), this.g.record.note(what, { music: wanted.on })) }; }
   /** What plays there, unless they have switched it off. */
   tunes(on) {
     const { ctx } = this.g.sound, plays = on && this.music.wanted.on && !!ctx;
@@ -115,7 +136,7 @@ export class Shop {
       return {
         secs: secs(), rides: fares.done, rating: fares.stars.length ? fares.rating : 0, rank: { el: fares.titled, next, share: next && ((good - here) / (next.fares + good - here)).toFixed(3) },
         guests: { met, left: NAMES.filter((id) => !met.includes(id) && !AWAY.includes(id) && !GUESTS[id].quiet && !GUESTS[id].sponsor).map((id) => ({ id, at: !GUESTS[id].goes[CITY.id]?.length && `Στην ${SIGNS[Object.keys(GUESTS[id].goes)[0]].is}` })) },
-        did: deeds.list, odd: [deeds.odd, ODD.length], cab: { has: has.map(called), left: STAYS.filter((id) => !has.includes(id)).length }, streets: streets.ready && streets.n > 0 && { n: streets.n, of: streets.of, city: SIGNS[CITY.id].is },
+        did: deeds.list, odd: [deeds.odd, ODD.length], cab: { has: has.map(called), left: STAYS.filter((id) => !has.includes(id)).length }, own: own.deed ? { plate: own.deed.plate } : { money: Math.floor(fares.money), price: PRICE }, streets: streets.ready && streets.n > 0 && { n: streets.n, of: streets.of, city: SIGNS[CITY.id].is },
       };
     };
     const e = career(this.sheets, from, { look, names: (id) => GUESTS[id].person.name, onMail: () => hud.onUse?.('career mail'), ask: async () => {
@@ -123,6 +144,7 @@ export class Shop {
       if (is?.did) deeds.join(is.did);
       return is;
     } });
+    if (!own.looked) void own.look();
     hud.onUse?.('menu career');
     e.querySelector('.back').lastChild.textContent = 'Πίσω στο ταξί';
     this.quiet(e);

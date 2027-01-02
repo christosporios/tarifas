@@ -2,6 +2,8 @@
 // Only finery.js takes it out again. So it is put only into the paint of what wears that: anything else would shine like a lamp.
 import * as THREE from 'three';
 import { FITS } from '../game/cars.js';
+import { own as numbered, placeOf } from './doors.js';
+import { PLATES } from '../level.js';
 
 /** How many there may be of each kind, and in which order they stand in the number. */
 export const ROOM = { wheels: 8, sign: 8, sticker: 16, tint: 4 };
@@ -15,7 +17,11 @@ export const SIZES = {
   e213: [1.6205, 2.4615, 0.245, 0.8975, 0.905],
   e214: [1.6245, 2.4745, 0.25, 0.9175, 0.9245],
   modely: [1.5055, 2.3755, 0.25, 0.931, 0.931],
+  blackcab: [1.43, 2.29, 0.205, 0.8475, 0.8475],
   bmw5g30: [1.606, 2.468, 0.24, 0.903, 0.9155],
+  // not in the garage, but what some cabs are that nobody has chosen, and they can have dents too (game/dents.js). They never wear other rims, so those numbers are only near enough
+  octavia4: [1.434, 2.344, 0.218, 0.86, 0.86],
+  e210: [1.564, 2.408, 0.205, 0.875, 0.875],
 };
 
 /** The number for a fit, { on }. Nothing on it, or no fit at all: 0. */
@@ -30,9 +36,10 @@ export function unpacked(all) {
   for (const kind in ROOM) (on[kind] = FITS[kind].all[all % ROOM[kind]][0]), (all = Math.floor(all / ROOM[kind]));
   return { on };
 }
-/** Puts a fit into the paint at k, after its colour, as `mount` does with the number of the plate. */
-export function dressed(paint, k, fit) {
+/** Puts a fit into the paint at k, after its colour, as `mount` does with the number of the plate. What crashes have left on it (game/dents.js) goes into the blue in the same way. */
+export function dressed(paint, k, fit, dents = fit?.dents || 0) {
   paint[k + 1] += 2 * packed(fit);
+  paint[k + 2] += 2 * dents;
   return paint;
 }
 
@@ -56,7 +63,8 @@ export async function staged(vehicles, id, { paint, no = 0, licence = 0, version
   model.on(mesh, g);
   if (!model.asked.has(version)) model.finer(version).catch((e) => console.warn(e));
   mesh.wear = (fit) => {
-    paint.toArray(colour.array), (colour.array[0] += 2 * no), dressed(colour.array, 0, fit), (colour.needsUpdate = true);
+    const place = PLATES && fit?.deed ? placeOf(fit.deed, Infinity) : -1; // deed: what stands on it, if it is somebody's own
+    paint.toArray(colour.array), (colour.array[0] += 2 * (place < 0 ? no : numbered(place))), dressed(colour.array, 0, fit), (colour.needsUpdate = true);
     return mesh;
   };
   mesh.set = ({ lights = 0, brake = 0, roll = 0 } = {}) => {
