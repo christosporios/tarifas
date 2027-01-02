@@ -11,7 +11,7 @@ const box4 = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
  * A house of about 1900 over its true outline: plinth, bands, framed windows on every wall, heavy eaves.
  * round: floors whose windows have round heads. roofs: [quad, kind, y0, rise, colour]: hip, tent (four slopes to a point), gable, cut (steep below, flat above).
  */
-function villa(S, R, { h, floors = 2, wall, trim = WHITE, bay = 3, base = 1.2, w = 1.25, round = [], stuff = [ROUGH, 0.5, 0.22], brick = false, eave = 0.7, corners = true, roofs = [], glass = 0x2b353b, skip = 2.2 } = {}) {
+export function villa(S, R, { h, floors = 2, wall, trim = WHITE, bay = 3, base = 1.2, w = 1.25, round = [], stuff = [ROUGH, 0.5, 0.22], brick = false, eave = 0.7, corners = true, roofs = [], glass = 0x2b353b, skip = 2.2 } = {}) {
   const H = (h - base) / floors, pat = brick ? stuff : undefined;
   S.prism(grow(R, 0.12), 0, base, 0xb8ae9b, { pat: [SLABS, 1.2, 0.6] }), S.prism(R, base, h, wall, { pat, roof: 0xb4aca0 });
   for (let f = 1; f < floors; f++) S.prism(grow(R, 0.12), base + H * f - 0.16, base + H * f + 0.14, trim);
@@ -34,13 +34,13 @@ function villa(S, R, { h, floors = 2, wall, trim = WHITE, bay = 3, base = 1.2, w
   }
 }
 /** A tower that grows out of a house: walls, windows on each side, eaves. */
-function turret(S, q, y0, y1, wall, { trim = WHITE, pat, w = 1.1, round = true, eave = 0.5, rows = 1 } = {}) {
+export function turret(S, q, y0, y1, wall, { trim = WHITE, pat, w = 1.1, round = true, eave = 0.5, rows = 1 } = {}) {
   S.prism(q, y0, y1, wall, { pat }), S.prism(grow(q, 0.12), y0 + 0.2, y0 + 0.5, trim), S.prism(grow(q, eave), y1 - 0.35, y1 + 0.05, trim);
   const H = (y1 - y0) / rows;
   for (const F of S.around(q)) if (F.L > 1.6) for (let k = 0; k < rows; k++) light(F, F.L / 2, Math.min(w, F.L - 0.7), y0 + H * k + H * 0.25, y0 + H * (k + 1) - H * 0.18, { frame: trim, rim: 0.18, flat: !round });
 }
 /** Two floors of open arches or columns before a wall. */
-function loggia(F, u0, u1, n, { d = 2.6, y0 = 1.2, H = 4.4, floors = 2, col = WHITE, back = 0x40464a, rail = true } = {}) {
+export function loggia(F, u0, u1, n, { d = 2.6, y0 = 1.2, H = 4.4, floors = 2, col = WHITE, back = 0x40464a, rail = true } = {}) {
   const w = (u1 - u0) / n;
   F.box(u0 - 0.2, u1 + 0.2, 0, d + 0.2, 0, y0, 0xb8ae9b);
   for (let f = 0; f < floors; f++) {

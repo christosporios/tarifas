@@ -6,7 +6,7 @@
 // It goes into the ground, the props and the trees of the piece: no material, no picture and no draw call of its own.
 import { GROUND } from '#ground';
 import { CHUNK, rnd } from '../../tools/grid.mjs';
-import { EXARCHIA, PLAKA, PORT } from './quarters.js';
+import { EKALI, EXARCHIA, GARDEN, KIFISIA, PERAMA, PLAKA, PORT } from './quarters.js';
 import { HEDGE, lay, layer, PIC } from './grounds.js';
 
 const Q = 1 / 50, hyp = Math.hypot, PLAIN = 0, BARS = 1, PLANT = 7;
@@ -14,6 +14,7 @@ const [MULBERRY, PINE, CYPRESS, BUSH, THICKET] = [1, 2, 3, 6, 7], orange = () =>
 const LEAST = 1.1, DEEP = 14; // metres: a yard is at least so deep, and what stands further back than this has something else before it
 const STEP = 1.2, SHORT = 4; // metres between two looks at what is behind; shorter than this no wall is built
 const LOT = 45; // an empty plot is fenced in when it is no longer than this
+const GROUNDS = 40; // in the garden suburbs (GARDEN in quarters.js) a villa stands as far back as this, and every plot has its wall, however long
 const NEAR = 70, OPEN = 0.4, FAR = 3, HIGH = 5, LARGE = 500; // the houses so near say what sort of area it is: with this share of them standing by themselves it is one of yards; elsewhere a yard is at least so deep, and with more floors or square metres than this on average (the centre, works and warehouses) there is none
 const BACK = 0.12; // how far behind the edge of the pavement the wall stands
 const GATE = 1.25, DRIVE = 2.9, SPAN = 9, LONG = 36; // how wide the gate before a door is, and the one for a car; how long a stretch of wall is at most, or it would not lie on the ground, and on level ground
@@ -80,29 +81,30 @@ export function settled(houses) {
 
 /**
  * The yards of a piece. s: the ground of the piece as it came in; houses: those in it; door(b, len): how far along a front of that length the door is; level(a, z): whether the ground is straight between two places; others: [ax, az, bx, bz] of walls and
- * fences that stand there already, blocks: [x, z, r] of what needs room. All in metres from the corner of the piece.
+ * fences that stand there already, blocks: [x, z, r] of what needs room. town: the middle of a suburb with gardens, where they are as in any other town. All in metres from the corner of the piece.
  * out.homes: the numbers of the houses that got flats instead of shops for it.
  * Each is a stretch of wall before one house, or before the gap beside it: { a, z: its ends, a on the left as seen from the street, n: towards the house, deep: how far away that is at either end, house: its number, wall: which of its walls that is, gate: 0, 1 for people, 2 for cars, ends: whether the row begins or ends there, with nothing beside it }
  */
-export function plots(s, houses, { door, level = () => false, others = [], blocks = [] }) {
+export function plots(s, houses, { door, level = () => false, others = [], blocks = [], town = false }) {
   const W = 12, by = new Map(), out = [], lines = [], near = new Map(), least = depths(houses);
   out.homes = new Set();
   for (const b of houses) b.rings[0].forEach((A, i, ring) => {
     const B = ring[(i + 1) % ring.length], one = { b, i, A, B, len: hyp(B[0] - A[0], B[1] - A[1]) };
     for (let u = Math.floor(Math.min(A[0], B[0]) / W); u <= Math.max(A[0], B[0]) / W; u++) for (let v = Math.floor(Math.min(A[1], B[1]) / W); v <= Math.max(A[1], B[1]) / W; v++) { const n = u * 100 + v; by.get(n)?.push(one) ?? by.set(n, [one]); }
   });
+  const garden = houses.some((b) => GARDEN[b.q]) && !town, DEEPEST = garden ? GROUNDS : DEEP, q0 = houses.find((b) => b.q)?.q;
   const earth = ground(s.groundP, s.groundI), walk = ground(s.walkP, s.walkI), bare = (x, z) => earth(x, z) && !walk(x, z);
   /** What is behind the edge there: the nearest wall, how far it is and how far along it. */
   const look = (x, z, nx, nz) => {
     let best = null;
     const seen = new Set();
-    for (let o = 0; o <= DEEP + W / 2; o += W / 2) for (const w of by.get(Math.floor((x + nx * Math.min(o, DEEP)) / W) * 100 + Math.floor((z + nz * Math.min(o, DEEP)) / W)) || []) {
+    for (let o = 0; o <= DEEPEST + W / 2; o += W / 2) for (const w of by.get(Math.floor((x + nx * Math.min(o, DEEPEST)) / W) * 100 + Math.floor((z + nz * Math.min(o, DEEPEST)) / W)) || []) {
       if (seen.has(w)) continue;
       seen.add(w);
       const { A, B, len } = w, ex = B[0] - A[0], ez = B[1] - A[1], d = nx * ez - nz * ex;
       if (Math.abs(d) < len * 0.05) continue;
       const g = ((A[0] - x) * ez - (A[1] - z) * ex) / d, u = ((A[0] - x) * nz - (A[1] - z) * nx) / d;
-      if (g > -1.5 && g < DEEP && u >= 0 && u <= 1 && (!best || g < best.g)) best = { g, w, u: (1 - u) * len };
+      if (g > -1.5 && g < DEEPEST && u >= 0 && u <= 1 && (!best || g < best.g)) best = { g, w, u: (1 - u) * len };
     }
     return best;
   };
@@ -134,7 +136,7 @@ export function plots(s, houses, { door, level = () => false, others = [], block
       let j = i;
       while (at[j + 1]?.is === 'gap') j++;
       const sides = [at[i - 1], at[j + 1]], open = sides.some((p) => (p?.is === 'yard' || p?.is === 'near') && least.get(p.hit.w.b) === LEAST);
-      if (at[j].s - at[i].s < LOT && (open || sides.every((p) => p?.is === 'yard'))) for (let k = i; k <= j; k++) at[k].is = 'lot';
+      if ((garden && GARDEN[q0]) || (at[j].s - at[i].s < LOT && (open || sides.every((p) => p?.is === 'yard')))) for (let k = i; k <= j; k++) at[k].is = 'lot';
       i = j;
     }
     for (let i = 0; i < at.length; i++) {
@@ -142,7 +144,7 @@ export function plots(s, houses, { door, level = () => false, others = [], block
       if (!in_(at[i])) continue;
       let j = i;
       while (in_(at[j + 1])) j++;
-      if (at[j].s - at[i].s + at[i].half + at[j].half >= SHORT) out.push(...row(at.slice(i, j + 1), door, level, [at[i - 1], at[j + 1]].map((p) => p?.is !== 'near')));
+      if (at[j].s - at[i].s + at[i].half + at[j].half >= SHORT) out.push(...row(at.slice(i, j + 1), door, level, q0, [at[i - 1], at[j + 1]].map((p) => p?.is !== 'near')));
       i = j;
     }
   }
@@ -152,9 +154,9 @@ export function plots(s, houses, { door, level = () => false, others = [], block
 /** The piece ends there, and in the next one the wall goes on. */
 const rim = ([x, z]) => x < 1 || z < 1 || x > CHUNK - 1 || z > CHUNK - 1;
 /** One row of yards as stretches of wall: each before one house, straight, and with its gates cut out. */
-function row(at, door, level, open) {
+function row(at, door, level, q0, open) {
   let had = at.find((p) => p.is === 'yard')?.hit;
-  const lot = { seed: Math.round(at[0].x * 7 + at[0].z * 131) }; // nobody's
+  const lot = { seed: Math.round(at[0].x * 7 + at[0].z * 131), q: q0 }; // nobody's
   const all = at.map((p) => { if (p.is === 'yard') had = p.hit; return { ...p, b: had?.w.b || lot, g: p.is === 'yard' ? p.hit.g : Math.min(had?.g ?? 6, 6) }; }), out = [], first = all[0], last = all.at(-1);
   const place = (p, o) => [p.x + p.d[0] * o + p.n[0] * BACK, p.z + p.d[1] * o + p.n[1] * BACK];
   for (let i = 0; i < all.length; ) {
@@ -186,7 +188,7 @@ function row(at, door, level, open) {
     else parts.at(-1)[1] = till;
     for (const [u, v, gate] of parts) for (let k = 0, n = gate ? 1 : Math.ceil((v - u) / (level(mid((u - from) / len), mid((v - from) / len)) ? LONG : SPAN)); k < n; k++) {
       const t0 = (u + ((v - u) * k) / n - from) / len, t1 = (u + ((v - u) * (k + 1)) / n - from) / len;
-      out.push({ a: mid(t0), z: mid(t1), n: p.n, deep: [deep(t0), deep(t1)], house: p.b.seed, wall: p.is === 'yard' && q.is === 'yard' ? p.hit.w.i : -1, gate, ends: [open[0] && p === first && !out.length && !rim(a), open[1] && q === last && v === till && k === n - 1 && !rim(z)] });
+      out.push({ a: mid(t0), z: mid(t1), n: p.n, deep: [deep(t0), deep(t1)], house: p.b.seed, q: p.b.q, wall: p.is === 'yard' && q.is === 'yard' ? p.hit.w.i : -1, gate, ends: [open[0] && p === first && !out.length && !rim(a), open[1] && q === last && v === till && k === n - 1 && !rim(z)] });
     }
     i = j + 1;
   }
@@ -196,7 +198,13 @@ function row(at, door, level, open) {
 /** How the wall before a house looks, by the number of the house. */
 const PLASTER = [0xe9e4d8, 0xf0ece2, 0xdcd5c6, 0xe6d9bf, 0xcfcac0, 0xf3f1ea], STONE = [0xb9ab90, 0xc4b79d, 0xa89c86], IRON = [0x2b2f31, 0x27402f, 0x2b2f31, 0x3d4a52, 0xd9d6cc, 0x4a2f28], CAP = 0xddd8cc;
 const [CLIPPED, WILD, NONE] = [1, 2, 0];
-export function look(seed) {
+/** And in the suburbs of villas: in Εκάλη one sees a wall, a hedge over it and a shut gate, in Κηφισιά stone with iron and green behind it, in Πέραμα a low wall in the colour of the house. */
+const GATES = [0x23282a, 0x2c3a30, 0x5a4330, 0x3b3f42, 0xe7e3d8], LIME = [0xf3efe4, 0xe9dfc8, 0xdfe7ea, 0xe8c9a0, 0xcfdde3, 0xf0e3bf];
+export function look(seed, quarter) {
+  const s = (k) => rnd(seed, 970 + k), some = { iron: pick(IRON, s(1)), wall: s(2) < 0.5 ? pick(STONE, s(3)) : pick(PLASTER, s(3)), pic: s(2) < 0.5 ? PIC.ashlar : PLAIN };
+  if (quarter === EKALI) return s(0) < 0.5 ? { ...some, base: 1.75 + 0.55 * s(5), rail: 0, green: CLIPPED, tall: 0.35, solid: pick(GATES, s(7)) } : s(0) < 0.85 ? { ...some, base: 0.8 + 0.5 * s(5), rail: 1 + 0.3 * s(6), green: s(4) < 0.6 ? CLIPPED : WILD, tall: 0.35, solid: pick(GATES, s(7)) } : { ...some, base: 0.4, rail: 1.2, green: CLIPPED, tall: 0.9, solid: pick(GATES, s(7)) };
+  if (quarter === KIFISIA) return s(0) < 0.62 ? { ...some, base: 0.65 + 0.35 * s(5), rail: 0.85 + 0.35 * s(6), green: s(4) < 0.45 ? CLIPPED : s(4) < 0.85 ? WILD : NONE, tall: 0.25 } : s(0) < 0.85 ? { ...some, base: 1.3 + 0.5 * s(5), rail: 0, green: s(4) < 0.7 ? CLIPPED : WILD, solid: pick(GATES, s(7)) } : { ...some, base: 0.3, rail: 1, green: CLIPPED, tall: 0.6 };
+  if (quarter === PERAMA) return { iron: pick(IRON, s(1)), wall: pick(LIME, s(3)), pic: PLAIN, base: 0.7 + 0.5 * s(5), rail: s(0) < 0.7 ? 0.55 + 0.3 * s(6) : 0, green: s(4) < 0.12 ? CLIPPED : s(4) < 0.3 ? WILD : NONE };
   const r = (k) => rnd(seed, 970 + k), q = r(0), iron = pick(IRON, r(1)), stone = r(2) < 0.2, wall = stone ? pick(STONE, r(3)) : pick(PLASTER, r(3)), pic = stone ? PIC.ashlar : PLAIN, more = { iron, wall, pic, green: r(4) < 0.42 ? CLIPPED : r(4) < 0.8 ? WILD : NONE };
   if (q < 0.6) return { base: 0.45 + 0.35 * r(5), rail: 0.7 + 0.35 * r(6), ...more }; // what most have: a low wall with railings on it
   if (q < 0.8) return { base: 0.95 + 0.45 * r(5), rail: 0, ...more };
@@ -208,10 +216,11 @@ export function look(seed) {
 export function tend(c, ox, oz, fine) {
   if (!fine) return; // there one hardly sees over the wall
   const T = [];
-  for (const { a, z, n, deep, house, gate } of c.plots) {
+  for (const { a, z, n, deep, house, gate, q: part } of c.plots) {
     if (gate) continue;
     const far = deep.map((g) => Math.max(1, g - BACK)), [A, Z] = [[a, far[0]], [z, far[1]]].map(([p, g]) => [p[0] + n[0] * g, p[1] + n[1] * g]), len = hyp(z[0] - a[0], z[1] - a[1]);
-    const K = look(house);
+    const K = look(house, part);
+    if (GARDEN[part]) continue; // the real trees are there, and the ground is a garden already
     if (len > 0.3 && K.rail && !K.green) lay(c, ox, oz, rnd(house, 980) < 0.4 ? 'grass' : 'forest', ['ground'], [...a, ...z, ...Z, ...A].map((v, k) => v + (k % 2 ? oz : ox)));
     for (let u = 0.8 + 7 * rnd(house, a[0] * 9, 981); u < len - 0.6; u += 8 + 8 * rnd(house, u * 9 + a[0], 982)) {
       const g = far[0] + ((far[1] - far[0]) * u) / len, q = rnd(house, u * 11 + a[1], 983), s = rnd(house, u * 13, 984);
@@ -229,24 +238,25 @@ export function tend(c, ox, oz, fine) {
 export const yarded = (list) => (x, z) => list.some(({ a, z: b, n, deep }) => { const o = (x - a[0]) * n[0] + (z - a[1]) * n[1], u = (x - a[0]) * -n[1] + (z - a[1]) * n[0]; return o > -0.6 && o < Math.max(...deep) && u > 0 && u < hyp(b[0] - a[0], b[1] - a[1]); });
 
 /** What stops a cab: [ax, az, bx, bz, metres over the ground]. A gate is shut. */
-export const walls = (list) => list.map(({ a, z, house }) => { const K = look(house); return [...a, ...z, Math.max(1, K.base + K.rail)]; });
+export const walls = (list) => list.map(({ a, z, house, q }) => { const K = look(house, q); return [...a, ...z, Math.max(1, K.base + K.rail)]; });
 
 /** The walls themselves, into the props. H: how high the pavement is. fine: a machine with room for more shapes. poor: one that hardly has room for any. */
 export function build(P, list, H, fine, poor) {
   const UP = [0, 1, 0], pic = (p) => layer(p, fine);
-  for (const { a, z, n, deep, house, gate, ends } of list) {
-    const K = look(house), len = hyp(z[0] - a[0], z[1] - a[1]), ya = H(...a), yz = H(...z), out = [-n[0], 0, -n[1]], d = [-n[1], n[0]];
+  for (const { a, z, n, deep, house, gate, ends, q: part } of list) {
+    const K = look(house, part), len = hyp(z[0] - a[0], z[1] - a[1]), ya = H(...a), yz = H(...z), out = [-n[0], 0, -n[1]], d = [-n[1], n[0]];
     /** Upright along the line, o behind it, from one height to another. */
     const up = (o, h0, h1, layer, col, u = 1, v = 1) => P.quad([a[0] + n[0] * o, ya + h0, a[1] + n[1] * o], [z[0] + n[0] * o, yz + h0, z[1] + n[1] * o], [z[0] + n[0] * o, yz + h1, z[1] + n[1] * o], [a[0] + n[0] * o, ya + h1, a[1] + n[1] * o], out, layer, col, u, v);
     if (gate) {
       const high = Math.max(1.15, K.base + K.rail);
-      up(0.05, 0.04, high, BARS, K.iron, len / 1.4);
-      if (gate === 2 || rnd(house, 971) < 0.4) up(0.03, 0.06, high * 0.55, PLAIN, K.iron);
+      if (K.solid !== undefined) up(0.05, 0.04, Math.min(high, 2.1), PLAIN, K.solid);
+      else up(0.05, 0.04, high, BARS, K.iron, len / 1.4);
+      if (K.solid === undefined) if (gate === 2 || rnd(house, 971) < 0.4) up(0.03, 0.06, high * 0.55, PLAIN, K.iron);
       if (fine) for (const p of [a, z]) P.box([p[0] + n[0] * 0.05, H(...p) - 0.2, p[1] + n[1] * 0.05], d, [out[0], out[2]], 0.17, 0.17, high + 0.4, pic(K.pic), K.wall);
       continue;
     }
     if (len < 0.05) continue;
-    const T = K.base + (K.rail ? K.rail + 0.15 : 0.45) + 0.45 * rnd(house, 972), stone = K.pic === PLAIN ? [1, 1] : [len / 1.1, (K.base + 0.25) / 0.9];
+    const T = K.base + (K.rail ? K.rail + 0.15 : 0.45) + 0.45 * rnd(house, 972) + (K.tall || 0), stone = K.pic === PLAIN ? [1, 1] : [len / 1.1, (K.base + 0.25) / 0.9];
     up(0, -0.25, K.base, pic(K.pic), K.wall, ...stone);
     if (fine || (!poor && !K.green)) P.quad([a[0] - n[0] * 0.03, ya + K.base, a[1] - n[1] * 0.03], [z[0] - n[0] * 0.03, yz + K.base, z[1] - n[1] * 0.03], [z[0] + n[0] * 0.2, yz + K.base, z[1] + n[1] * 0.2], [a[0] + n[0] * 0.2, ya + K.base, a[1] + n[1] * 0.2], UP, PLAIN, CAP);
     if (fine) up(-0.03, K.base - 0.07, K.base, PLAIN, CAP);

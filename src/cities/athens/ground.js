@@ -55,6 +55,8 @@ export default {
   stands: STANDS,
   /** Signs that forbid a turn (tools/turn-signs.mjs, src/world/turn-signs.js). */
   turnSigns: TURN_SIGNS,
+  /** Where whatever is left between the houses is paved, though its quarter has gardens (GARDEN in src/world/quarters.js): the middle of Κηφισιά with its shops, and that of Νέα Ερυθραία. */
+  stone: (x, z) => (x > 6600 && x < 7270 && z > -11040 && z < -10380) || (x > 6950 && x < 7500 && z > -12800 && z < -12350),
   /** Petrol stations (tools/fuel.mjs, src/world/station.js). */
   fuel: FUEL,
   /** Garages (tools/garages.mjs, src/world/mechanic.js). */

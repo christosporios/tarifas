@@ -3,6 +3,8 @@
 import { ARCHES, CONCRETE, GLASS, LOUVRE, PUNCHED, WHITE, grow } from './site.mjs';
 import { tank, vessels } from './more.mjs';
 import { VENIZELOS } from './venizelos.mjs';
+import { NORTHERN } from './kifisia.mjs';
+import { PERAMA } from './perama.mjs';
 
 const BRICK = 0x7d5238, BLACK = 0x23252a, YELLOW = 0xf0b81c, LAWN = 0x4f7d3a, STEEL = 0xd0d3d2;
 /** A rectangle with round corners: its middle, which way its long side goes, half of each side, and how round. */
@@ -57,6 +59,8 @@ const TANKS = [
 
 export const ROUND = [
   ...VENIZELOS,
+  ...NORTHERN,
+  ...PERAMA,
   ['Γήπεδο ΑΕΚ', [596, -6840], ['r13103279'], sofia, 4000],
   ['Golden Hall', [5080, -6489], ['w82629270'], mall('GOLDEN HALL', 17), 2500],
   ['The Mall Athens', [4926, -7670], ['w44000881'], mall('THE MALL ATHENS', 19), 2500],
