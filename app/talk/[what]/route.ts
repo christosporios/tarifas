@@ -59,7 +59,7 @@ const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
 const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) });
-const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
+const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional(), to: z.string().max(80).optional() });
 
 /** Whether the driver has said something here, and not only the passenger to themselves. */
 const speaks = (t: Turn) => !t.host && t.rhythm !== 'alone' && t.talk.at(-1)?.who === 'd';
@@ -170,7 +170,9 @@ async function hear(req: Request) {
     return json({ text: await scribe(new Blob([pcm]), { token, city: CITIES[cityOf(how.get('city'))], english: how.has('english'), signal: AbortSignal.timeout(8000) }) });
   } catch (e) {
     console.warn('[talk] hear:', why(e));
-    return json({ error: 'failed' }, 502);
+    // what the page does next hangs on it: with another pass it tries once more, but not after 8 seconds of waiting. We do not fetch that pass here: one that somebody has made up would bring them all they say for nothing
+    const { status = 0, name } = e as { status?: number; name?: string };
+    return json({ error: 'failed', ...(status && { scribe: status }) }, status === 403 ? 403 : name === 'TimeoutError' ? 504 : status === 400 ? 422 : 502);
   }
 }
 export async function DELETE(req: Request, { params }: RouteContext<'/talk/[what]'>) {
@@ -214,8 +216,8 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       }
     }
     if (what === 'judge') {
-      const { ride, talk, person, city: at } = parsed.data as z.infer<typeof Judge>, kept = only ? [] : await said(player, ride);
-      const v = await S.judge(kept.length ? kept : talk, CITIES[at].talk.prompt, person);
+      const { ride, talk, person, to, city: at } = parsed.data as z.infer<typeof Judge>, kept = only ? [] : await said(player, ride);
+      const v = await S.judge(kept.length ? kept : talk, CITIES[at].talk.prompt, person, to);
       after(() => Promise.all([!only && judged(player, ride, v), write()]));
       return json(v);
     }
@@ -243,7 +245,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       let quick: Quick = {}, reply = '', failed = '', tells = false, turn: unknown;
       await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : voices ? { guide: TWO, role: both(t.pair!), voices } : { role: ROLES[t.who], pair: undefined }), ride: t.scene, news, ...(story && { story }) }, (m) => {
         if (m.t === 'words' && m.story && m.line) tells = true;
-        if (m.t === 'quick' && m.held) spend('story:held', 1);
+        if (m.t === 'words' && m.held) spend('story:held', 1);
         if (m.t === 'quick') (quick = m as Quick), m.reply && voice?.need();
         if (m.t === 'say') (reply += (m.n !== turn && m.n ? '\n' + (m.who ? PAIRS[t.pair!].who[1].name + ': ' : '') : '') + m.text), (turn = m.n);
         if (m.t === 'words' && m.line) reply = m.line as string;

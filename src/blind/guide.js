@@ -349,7 +349,7 @@ export class Guide {
   /** Whoever waves, and the destination once it is near, can be heard: from their side, quicker the nearer they are, and lower from behind. */
   beacon(dt) {
     const { car, fares } = this.g, at = (fares.ride ? this.close : fares.sees) && this.goal(), d = at ? this.metres(at) : Infinity;
-    if ((this.ping -= dt) > 0 || d > 130 || !['free', 'ride'].includes(fares.state)) return;
+    if ((this.ping -= dt) > 0 || d > 130 || !['free', 'ride', 'follower'].includes(fares.state)) return;
     const a = Math.atan2(at.z - car.z, at.x - car.x) - car.h;
     this.ping = 0.35 + d / 70;
     this.tone(Math.sin(a), Math.cos(a) > 0 ? 1180 : 620, 0.12, 0.09);

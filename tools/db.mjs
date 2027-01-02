@@ -9,14 +9,25 @@ import { MORE } from '../src/game/more.js';
 import { OPENERS, OPENERS_EN } from '../src/game/tales.js';
 
 const key = keyring(), url = key('DATABASE_URL_UNPOOLED') || key('DATABASE_URL'), where = { migrationsFolder: 'db/migrations' };
+const TRIES = 30, PAUSE = 4000; // milliseconds. Three minutes in all, and the longest sum takes half a minute
 let db, close;
 if (url) {
   const [{ default: postgres }, { drizzle }, { migrate }] = await Promise.all([import('postgres'), import('drizzle-orm/postgres-js'), import('drizzle-orm/postgres-js/migrator')]);
   const client = postgres(url, { max: 1, prepare: false, onnotice() {} });
   db = drizzle({ client });
   close = () => client.end();
-  await db.execute(sql`set lock_timeout = '5s'`); // the version before is online while this runs, and everybody would have to stand in line behind a change that waits for a table
-  await migrate(db, where);
+  // The version before is online while this runs, and everybody has to stand in line behind a change that waits for a table. So it never waits for long, and tries again once they are through.
+  // On 2 January 2027 a release ended here, because one of the big sums of the panel was reading `sessions` for longer than it waited
+  await db.execute(sql`set lock_timeout = '2s'`);
+  await db.execute(sql`update counts set begun = now(), busy = true where key = 'keeper' and version = ''`).catch(() => {}); // nobody counts those ahead for the next five minutes (LOST in lib/counts.ts), which is for about as long as a release takes. A new database has no such table yet
+  for (let n = 1; ; n++) try {
+    await migrate(db, where);
+    break;
+  } catch (e) {
+    if ((e.cause?.code ?? e.code) !== '55P03' || n === TRIES) throw e; // lock_not_available. Nothing is half done: all of it is one transaction
+    console.log(`A table that changes is in use, ${n} of ${TRIES}. Once more in ${PAUSE / 1000} seconds.`);
+    await new Promise((done) => setTimeout(done, PAUSE));
+  }
 } else if (process.env.VERCEL) {
   console.log('No DATABASE_URL: the game will run, but without conversations, transcripts or statistics.');
   process.exit(0);

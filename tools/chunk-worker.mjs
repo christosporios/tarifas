@@ -143,7 +143,7 @@ function build(c) {
   const q3 = (a) => Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1000);
   const square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
   // the stairs of the metro go down through the ground, and so do roads that pass under others. Ramps stand on it
-  const decks = decksOf(PLACE.river?.railed === undefined ? c : { ...c, railed: PLACE.river.railed }, ox, oz, H, BED), holes = c.holes.map((r) => orient(toC(r, ox, oz))).concat(decks?.holes || []), rect = holes.length ? op(ctDifference, square, holes) : square;
+  const decks = decksOf({ ...c, railed: PLACE.river?.railed, limits: PLACE.limits }, ox, oz, H, BED), holes = c.holes.map((r) => orient(toC(r, ox, oz))).concat(decks?.holes || []), rect = holes.length ? op(ctDifference, square, holes) : square;
   const streets = decks ? onGround(c.edges) : c.edges, ground = streets.filter((e) => !e.high);
   if (decks) c.clear.push(...decks.clear);
   const raised = c.lights.filter((l) => l.up); // these are out of the way of whatever stands on the ground

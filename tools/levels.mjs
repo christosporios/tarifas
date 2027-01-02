@@ -32,7 +32,7 @@ for (const [x, z, layer] of read('tools/levels.json')) {
 const tracks = [...graph.tram.lines.map((l) => pairs(l.pts, 100)), ...read('public/map/rail.json').tracks.map((t) => pairs(t, 10))];
 if (process.argv.includes('--again') && fs.existsSync(at(`src/cities/${CITY.id}/lifts.js`))) for (const [i, up] of (await import(`../src/cities/${CITY.id}/lifts.js`)).LIFTS) nav.edges[i].up = up.map((v) => v / 100); // only the pieces
 else for (const [e, up] of lift(nav.edges, { fixed: () => false, tracks, names: nav.names, log: console.log })) e.up = up;
-meets(nav, PLACE.meets), besides(nav);
+meets(nav, PLACE.meets), besides(nav, true); // those of the south are not in this map
 const lifted = nav.edges.filter((e) => e.up);
 const save = (pieces) => fs.writeFileSync(at(`src/cities/${CITY.id}/lifts.js`), `// Written by tools/levels.mjs. The streets of the centre that run over or under others: [which, cm above the ground at so many places evenly from one end to the other]
 export const LIFTS = ${JSON.stringify(lifted.map((e) => [e.i, e.up.map((v) => Math.round(v * 100))]))};

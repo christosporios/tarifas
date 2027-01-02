@@ -92,7 +92,7 @@ export default {
   ],
   /** One-way streets beside the ramp of an underpass that are wider in the map than what the ramp leaves of them, by the place halfway along each, and how many metres its wall takes from them on the left: the left lane of Χαμοστέρνας lay over the ramp under Πειραιώς,
       without a wall, and whoever went straight on in it fell into the tunnel. tools/dividers.mjs tells the lanes, tools/levels.mjs builds the wall. */
-  besides: [[-3033.8, 778.4, 2.5]],
+  besides: [[-3033.8, 778.4, 2.5], [-2361.2, 2749.4, 3.7], [-1880.5, 2274.3, 3.2], [-1192.4, 1614.4, 0.82], [-1313.7, 1711.5, 3.4], [-1081.7, 1948.5, 2.45], [-1108.8, 1918.8, 2.2], [-1223.6, 1925.4, 2.2], [-1197.8, 1823.8, 3.2], [-1529.1, -1367.7, 1.95], [-1679.3, -946.4, 1.45], [-1704.6, -942.5, 2.2], [-1423.3, -1177.9, 1.45], [-1951.3, -3385.1, 1.2], [-1483.4, -4681.5, 1.95], [-514.7, -4540.7, 3.2], [3546.1, -3173.1, 4.2], [3556.4, -3191.3, 4.4], [3625.9, -3309.1, 3.7], [1278.0, 9567.9, 1.45], [-8615.1, 4294.0, 1.45], [-1444.9, 7695.5, 1.7]],
   /** Streets of the centre that run under others which came only with the west (tools/unders.mjs), by the place halfway along each: both ways of Αθηνών under Θηβών. levels.json has them from OpenStreetMap.
       How long the ramps are before and behind it, metres, if they may not be as long as those of bridges.mjs: towards the city the side road comes so close that the wall would stand in its left lane. */
   unders: [[-4333.6, -2878.3], [-4340.2, -2865.4, [87, 67]]],

@@ -47,6 +47,7 @@ function start() {
 }
 
 /** After so many pieces with all that is on them a worker on an iPhone goes for a fresh one. WebKit gives back only slowly what a worker has once taken: 170 MB for the two of them after some minutes of driving, and a phone closes a page that holds too much. */
+const ZINC = 28; // times as bright as the black paint of the others
 const SPENT = 12;
 
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
@@ -754,13 +755,14 @@ export class City {
       d.own.push(g);
     }
     if (this.parked) d.own.push(...this.parked(d, r.cars, ox, oz));
-    for (const [at, lamp, shade] of [[r.lamps, this.lamp, true], [r.brackets, this.bracket, false]]) {
+    for (const [at, lamp, shade, bare] of [[r.lamps, this.lamp, true], [r.masts, this.lamp, true, true], [r.brackets, this.bracket, false]]) {
       if (!at.length) continue;
       const im = new THREE.InstancedBufferAttribute(at, 16);
       for (const [geo, mat, cast] of [[lamp.metal, this.m.metal, shade], [lamp.head, this.lampHead, false]]) {
-        const mesh = new THREE.InstancedMesh(geo, mat, 0), lod = this.lampLods.find((l) => l.of === geo);
+        const mesh = new THREE.InstancedMesh(geo, mat, 0), grey = bare && geo === lamp.metal, lod = !grey && this.lampLods.find((l) => l.of === geo); // all that are in one pool have the same colour
         mesh.instanceMatrix = lod ? new THREE.InstancedBufferAttribute(at.slice(), 16) : im; // it may put them in another order
         mesh.count = at.length / 16;
+        if (grey) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(mesh.count * 3).fill(ZINC), 3);
         mesh.computeBoundingSphere();
         if (cast) casts(mesh, CLOSE | MIDDLE);
         d.group.add(mesh);
@@ -770,7 +772,7 @@ export class City {
     if (ox || oz) U.fresh.value.sort((a, b) => b.z - a.z)[0].set(ox, oz, 0); // in place of the one that is there already. At 0, 0 stands whatever has no place of its own
     this.afar(c, false);
     if (r.signals.length) this.signals.set(k, r.signals.map((s) => [s[0] + ox, s[1], s[2] + oz, ...s.slice(3)]));
-    d.glows = LampLight.ofChunk(r.lamps, r.glows, ox, oz);
+    d.glows = LampLight.ofChunk(r.masts.length ? [...r.lamps, ...r.masts] : r.lamps, r.glows, ox, oz);
     this.version++;
     d.solid = r.solid;
     d.spots = r.spots;

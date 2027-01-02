@@ -378,7 +378,9 @@ export class Cabin {
       return g;
     });
     this.watch = new Watch(M, (geo, mat, to) => add(geo, mat, 0, 0, 0, to));
-    this.hands[0].add(this.watch.group);
+    // one wears it on the left wrist. Where the picture is turned round that is the other hand, and there it is the other way round itself (src/side.js)
+    if (turn() > 0) this.hands[0].add(this.watch.group);
+    else { const g = new THREE.Group(); g.scale.setX(-1), g.add(this.watch.group), this.hands[1].add(g); }
     this.sleeves = [-1, 1].map((s) => new Sleeve(s, DZ, SMALL));
     this.arms = [];
     for (const { geometry, still = [] } of this.sleeves) {
@@ -938,10 +940,10 @@ export class Cabin {
 
   /** The right hand is off the wheel. */
   get rightBusy() {
-    return !!(this.crosser?.on || this.drinker?.on || this.eaters.some((e) => e.on) || this.tuning?.on || this.palms?.[1].on);
+    return !!((this.crosser?.on && this.crosser.k) || this.drinker?.on || this.eaters.some((e) => e.on) || this.tuning?.on || this.palms?.[1].on);
   }
   get leftBusy() {
-    return !!(this.smoker?.on || this.palms?.[0].on);
+    return !!(this.smoker?.on || this.palms?.[0].on || (this.crosser?.on && !this.crosser.k));
   }
   /** The right arm lies right across the seat beside the driver, and whoever chooses a cover for it wants to see it. */
   tuck(away) {

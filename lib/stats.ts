@@ -8,6 +8,7 @@ import { LEVELS, type Level } from './levels';
 import { heard, spent } from './money';
 import { opened, period } from './period';
 import { parts, shifts } from './shifts';
+import type { System } from './systems';
 
 const day = (col: string) => sql.raw(`(${col} at time zone 'Europe/Athens')::date`);
 
@@ -79,6 +80,23 @@ export function shares(list: Drawn[]) {
   };
 }
 
+/** What they played on: how many players and how many hours on each system, in all of the days and on each of them. Whoever plays on two is in both. known: how many players we know it of; of: how many there were. */
+export type Systems = { list: { system: System; players: number; hours: number }[]; days: { day: string; players: Partial<Record<System, number>> }[]; known: number; of: number };
+export async function systems(days: number): Promise<Systems> {
+  const { inside, played, during, each, name } = period(days);
+  const [list, byDay, [all]] = await Promise.all([
+    rows<Systems['list'][number]>(sql`
+      select system, count(distinct player_id)::int as players, coalesce(sum(seconds) filter (where ${inside('started_at')}), 0)::float / 3600 as hours
+      from sessions where ${played()} and system is not null group by system order by players desc, system`),
+    rows<{ day: string; system: System; players: number }>(sql`
+      with m as (select at, system, count(distinct player_id)::int as players from sessions, ${during} at where ${played()} and system is not null group by 1, 2)
+      select ${name('g.at')} as day, m.system, m.players from ${each} g join m on m.at = g.at order by g.at`),
+    rows<{ known: number; of: number }>(sql`select count(distinct player_id) filter (where system is not null)::int as known, count(distinct player_id)::int as of from sessions where ${played()}`),
+  ]);
+  const on = [...Map.groupBy(byDay, (r) => r.day)].map(([day, l]) => ({ day, players: Object.fromEntries(l.map((r) => [r.system, r.players])) }));
+  return { list, days: on, ...all };
+}
+
 /** The same days city by city, for all that somebody drove in: how many players, for how long, and the rides that they brought to their end. players: in all of them, everybody once. both: of those, how many drove in more than one. */
 export type ByCity = { list: { city: string; players: number; minutes: number; rides: number }[]; players: number; both: number };
 export async function byCity(days: number): Promise<ByCity> {
@@ -108,7 +126,7 @@ export async function wheel(days: number, city?: string): Promise<Wheel> {
 
 export async function stats(days: number) {
   const { inside: recent } = period(days);
-  const [now, before, byDay, steps, hours, machines, asked, talks, played, quality] = await Promise.all([
+  const [now, before, byDay, steps, hours, machines, asked, talks, played, quality, on] = await Promise.all([
     totals(days, 0), totals(days, 1),
     daily(days),
     rows<{ opened: number | null; started: number; boarded: number; spoke: number; paid: number }>(sql`
@@ -131,11 +149,12 @@ export async function stats(days: number) {
              (select percentile_cont(0.5) within group (order by m) from p)::float as median, (select percentile_cont(0.9) within group (order by m) from p)::float as long
       from p group by 1`),
     drawn(days).then(shares),
+    systems(days),
   ]);
   const time = ['Κάτω από 1 λεπτό', '1–2 λεπτά', '2–5 λεπτά', '5–10 λεπτά', '10–20 λεπτά', '20–40 λεπτά', 'Πάνω από 40 λεπτά'].map((at, i) => ({ at, n: played.find((r) => r.bin === i)?.n || 0 }));
   return {
     now, before, daily: byDay, steps: steps[0], hours, machines, asked, time: { bins: time, median: played[0]?.median || 0, long: played[0]?.long || 0 },
-    today: talks, quality,
+    today: talks, quality, systems: on,
   };
 }
 

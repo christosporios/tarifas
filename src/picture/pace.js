@@ -42,6 +42,10 @@ const HELD = 44;
 /** A phone that takes so many ms for a picture is not to wait for its turn, and from TWO on it goes down two levels at once. On 26 Dec 2026 every phone with the commonest cheap card (Mali-G52) began at 150 to 300 ms, was on the
     lowest level, where it takes half of that, after 35 to 60 seconds, and began at the top again the next time. Half of these players were gone within two minutes. */
 const LAME = 80, TWO = 130;
+/** An iPhone on its best level keeps four fifths of the width and height (FIRM) unless a picture takes more than SORE ms. On 1 and 2 Jan 2027 they went below that for 1.5 ms of the 36 that a picture took, and hardly ever because they were slow: in 97 of 100 half minutes down there
+    they had their 20 a second or more. And below 0.79 the page itself has fewer pixels too, so that is where everybody sees squares. Once it is down it comes back after CALM judgements without such a picture, and twice as many after each time. */
+export const FIRM = 0.8;
+const SORE = 50, CALM = 20;
 
 /** ms from one picture to the next for a phone that is held to an even 30 a second, a hair more than two turns of its screen: where both would do it is the screen that begins. */
 export const EVEN = 33.4;
@@ -85,6 +89,20 @@ export class Pace {
     this.hold(false);
     Object.assign(this, { least: Math.min(this.least, 0.5), spare: NaN });
     this.on.yields?.();
+    return true;
+  }
+  /** It hardly gets quicker with fewer pixels than FIRM, see there. */
+  firm() {
+    Object.assign(this, { floor: FIRM, calms: 0, calmed: CALM });
+    if (this.scale < FIRM) this.rescale(FIRM);
+  }
+  /** Down there for one bad street: back up once that is over. True: it has just done so. */
+  rises(mean) {
+    if (!this.floor || this.scale >= this.floor - 0.001 || this.check) return false;
+    this.calms = mean > SORE ? 0 : this.calms + 1;
+    if (this.calms < this.calmed) return false;
+    Object.assign(this, { calms: 0, calmed: Math.min(640, this.calmed * 2), tried: 0, from: null });
+    this.rescale(this.floor);
     return true;
   }
   /** How far up it may go now: the window has another size. */
@@ -138,7 +156,7 @@ export class Pace {
     else if (this.hard === 30) this.on.lower(), (this.proves = false), (this.spare = NaN);
     const late = t.filter((x) => x > this.screen * this.every * 1.4).length / t.length;
     if (drives && !this.held) this.weigh(mean, late, page); // a cab that stands behind the menu says little about a street that goes by
-    if (this.turns(late)) return;
+    if (this.turns(late) || this.rises(mean)) return;
     // what a computer's card says that the pixels cost has to be little, also if there were all of them. Where the browser does not let it say so (Firefox, Safari) nearly all of the time has to be ours, and it has to be shown
     const { slow } = this.q, cheap = slow || (dots > 0 ? dots < mean * 0.25 * Math.min(1, this.scale) ** 2 : page > mean * 0.8), all = slow ? 0.8 : 1;
     this.own = cheap && page > mean * (slow ? OWN : OURS) && --this.doubt < 0;
@@ -257,13 +275,14 @@ export class Pace {
     this.good = 0;
     if (this.held && !this.q.slow && this.scale <= 1) return;
     if (++this.bad < 2) return;
+    const floor = mean > SORE ? 0 : Math.min(this.scale, this.floor || 0);
     const back = this.tried || (this.scale > 1 && Math.max(1, this.scale / 1.16));
     if (back) {
       // the last step up was too much, or the streets have become fuller since
       this.wait = Math.min(this.q.slow ? 40 : back < 1 ? 160 : 640, this.wait * 2);
       this.step = 1.08;
       this.tried = 0;
-      return this.rescale(back);
+      return this.rescale(Math.max(floor, back));
     }
     const usual = this.last.reduce((a, b) => a + b, 0) / this.last.length; // one alone says little: from one street to the next it can be half or double
     if (!this.from) this.from = { scale: this.scale, mean: usual };
@@ -281,7 +300,7 @@ export class Pace {
     }
     // Less than two thirds only where that is still far too slow. From 0.806 it is no step to 0.8, so that has to count as 0.8: on 27 Dec 2026 two phones sat there, at 60 and 80 ms for a picture, one of them for more than an hour.
     const goal = this.goal(this.scale), least = this.scale > 0.811 || this.own ? Math.min(this.scale, 0.8) : mean > (this.held ? this.q.slow : goal) * 1.4 ? this.least : this.q.least || 0.67, step = Math.min(0.95, Math.max(0.8, Math.sqrt(goal / mean)));
-    const next = Math.max(least, this.scale * step);
+    const next = Math.max(least, floor, this.scale * step);
     if (next < this.scale - 0.01) this.rescale(next);
   }
   /** Back at all the pixels, because fewer did not help. But a street that fills up, or a phone that gets hot, looks just the same: on 24 Dec 2026 14 of 16

@@ -6,7 +6,7 @@ import { CENTRE, CHUNK, DYTIKA, Hash, makeHeight, SOUTH, X0, Z0 } from '../../to
 import { readHeights } from '../../tools/gentle.mjs';
 import { graded, raised, viaducts } from '../../tools/viaducts.mjs';
 import { Car } from '../cab/drive.js';
-import { liftAt, onStreet } from '../game/decks.js';
+import { Decks, liftAt, onStreet } from '../game/decks.js';
 import { LIFTS, PIECES, STREETS } from '../cities/athens/lifts.js';
 import { Nav } from '../game/nav.js';
 import { both } from '../game/sheets.js';
@@ -75,6 +75,19 @@ test('Ηετιώνεια Ακτή comes down from its bridge evenly, both ways, 
     const ys = ids.flatMap((i) => { const e = nav.edges[i]; return Array.from({ length: Math.floor(e.len) }, (_, s) => { const [x, z] = nav.at(e, s); return H(x, z) + liftAt(e, s); }); });
     for (let k = 10; k < ys.length; k++) assert.ok(Math.abs(ys[k] - ys[k - 10]) < 0.7, `${(ys[k] - ys[k - 10]).toFixed(1)} m in ten, ${k} m along ${ids}`); // it was 1.2
   }
+});
+test('no lane on the ground leads down a ramp beside it, or up one: see `besides` in tools/cities', () => {
+  const decks = new Decks(nav), off = [];
+  for (const e of nav.edges) if (e?.up) decks.add(e);
+  for (const e of nav.edges) if (e?.main && e.cls < 6 && !e.up) for (const [dir, lanes] of [[1, e.fwd], [-1, e.bwd]]) for (const o of lanes) {
+    const cab = { deck: 0 };
+    for (let s = 0; s < e.len; s += 0.7) {
+      const [x, z, dx, dz] = nav.at(e, s, dir);
+      (cab.x = x - dz * o), (cab.z = z + dx * o), decks.follow(cab);
+      if (Math.abs(cab.deck) > 0.8) { off.push(e.i); break; }
+    }
+  }
+  assert.deepEqual(off.filter((i) => ![22688, 61784, 62035].includes(i)), []); // these begin where a ramp does, and it is up to 1.8 m
 });
 test('the lanes of Χαμοστέρνας stay beside the ramp under Πειραιώς and not above it: node tools/dividers.mjs', () => {
   const e = nav.nearest(-3033.8, 778.4, 6, (o) => o.main && o.one && !o.up).e;

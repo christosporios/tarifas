@@ -306,7 +306,7 @@ webpost() {
 # A city server has a version of its own: whatever it is made of, and what it is told, but for what only the web reads
 made() { # <city> <the files of its map>
   { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bascule,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
+    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bascule,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,riders,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.

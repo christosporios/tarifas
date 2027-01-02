@@ -4,6 +4,7 @@ import { joints, PIVOT } from './fingers.js';
 import { V } from './kit.js';
 import { CROSS_LINES } from './lines.js';
 import { frame, Loose } from './loose.js';
+import { turn } from '../side.js';
 
 const NEAR = 22; // metres from its walls: the churches of this street, not of the one behind
 const FORGET = 170; // and from there on it counts as another time
@@ -14,9 +15,11 @@ const LONG = 3.5, SOON = 1.6; // seconds in which there has to be nothing in the
 const SCRAPE = 1; // m/s: whatever we would touch harder than that is in the way
 
 export class Cross extends Loose {
-  /** twin: the fingers of the left hand. */
-  constructor(game, twin) {
-    super(game, 1, twin);
+  /** first: the fingers of the hand that is the left one in the game. One crosses oneself with the right hand, and where the picture is turned round (src/side.js) that is this one, the one beside the door. The other hand gets its fingers here as well: `inner`. */
+  constructor(game, first) {
+    const k = turn() < 0 ? 0 : 1;
+    super(game, k, k ? first : null, k ? undefined : first);
+    this.inner = k ? this.fingers : new game.cabin.hold.Fingers(game.cabin.hands[1], this.few, first);
     const tips = joints('cross', 0).at[3].clone().add(joints('cross', 1).at[3]).multiplyScalar(0.5);
     this.has = frame(tips, tips.clone().sub(PIVOT), V(1, 0, 0)); // the tips, the way there from the wrist, and the palm
     this.done = new Set(); // churches that have had theirs
@@ -68,11 +71,12 @@ export class Cross extends Loose {
   }
   /** The body stays where it is when the head turns. A little further forward than in life, or nobody would see it from in here. */
   places() {
-    const { at, way } = this.face(), E = this.g.cabin.camera.position, on = (x, y, z) => V(E.x + x, E.y + y, E.z + z), P = {};
+    // worked out for the hand on the side of z, and the other way round for the other one: `right` is the shoulder beside the hand, which comes first
+    const f = this.face(), s = this.k ? 1 : -1, at = (x, y, z) => f.at(x * s, y, z), way = (x, y, z) => f.way(x * s, y, z), E = this.g.cabin.camera.position, on = (x, y, z) => V(E.x + x, E.y + y, E.z + z * s), to = (x, y, z) => V(x, y, z * s), P = {};
     P.brow = this.aim(this.has, at(0.002, 0.052, -0.085), way(-0.42, 0.62, 0.42), way(-0.15, -0.5, 0.85));
-    P.belly = this.aim(this.has, on(0.27, -0.215, 0.0), V(-0.72, -0.12, -0.6), V(-0.5, -0.7, 0.35));
-    P.right = this.aim(this.has, on(0.25, -0.125, 0.125), V(-0.5, 0.72, 0.1), V(-0.85, -0.45, 0.1));
-    P.left = this.aim(this.has, on(0.25, -0.13, -0.125), V(-0.5, 0.38, -0.72), V(-0.8, -0.35, 0.45));
+    P.belly = this.aim(this.has, on(0.27, -0.215, 0.0), to(-0.72, -0.12, -0.6), to(-0.5, -0.7, 0.35));
+    P.right = this.aim(this.has, on(0.25, -0.125, 0.125), to(-0.5, 0.72, 0.1), to(-0.85, -0.45, 0.1));
+    P.left = this.aim(this.has, on(0.25, -0.13, -0.125), to(-0.5, 0.38, -0.72), to(-0.8, -0.35, 0.45));
     P.rim = this.rim();
     return P;
   }
@@ -92,10 +96,10 @@ export class Cross extends Loose {
       return;
     }
     if (this.word > 0 && (this.word -= dt) <= 0 && this.g.fares.ride !== this.heard && this.remark(CROSS_LINES)) this.heard = this.g.fares.ride; // once a ride is enough
-    if ((this.wait -= dt) > 0 || !this.fingers.twin.ready) return;
+    if ((this.wait -= dt) > 0 || !(this.fingers.twin ?? this.fingers).ready) return;
     this.wait = 0.2;
     const q = this.church(), { car, cabin, record } = this.g;
-    if (!q || !this.steady(3.6) || cabin.rightBusy || !this.clear(LONG, does, wet, movers)) return;
+    if (!q || !this.steady(3.6) || cabin.rightBusy || (!this.k && cabin.leftBusy) || !this.clear(LONG, does, wet, movers)) return;
     this.done.add(q);
     this.times = cabin.smoker.on || car.v > STANDS ? 1 : TIMES;
     this.since = 0;

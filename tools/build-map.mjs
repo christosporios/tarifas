@@ -14,6 +14,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 import pngjs from 'pngjs';
+import { under as lowered } from './under.mjs';
 import { Decks, liftAt, onLevel } from '../src/game/decks.js';
 import { crossings, floorOf, lift, CLEAR } from './bridges.mjs';
 import { lampsOf } from './decks.mjs';
@@ -809,6 +810,7 @@ if (PLACE.clear) {
   passages.push(...lids.filter((l) => !drawn.has(l.house.id)));
   log('houses that stood on a lane', cut.size, 'of', streets.size, 'streets:', gone, 'gone,', more, 'more where a street runs through one,', passages.length, 'with floors over it');
 }
+if (PLACE.limits) log('houses lower than the road over them', lowered(nav, H, buildings));
 if (PLACE.known) PLACE.known(buildings, { raw: RAW, measured, tags: (id) => els.get(id)?.tags, within: (x, z) => insideBuilding(x, z), log });
 const standing = inRiver ? G.makeHeight(RIVER.bedOf(heights, inRiver), GRID) : H; // the ground with the river in it, for what stands in that
 if (!PLACE.landmarks || PLACE.parts) modelled(els, buildings, { stitch, P, H: standing, file: path.join(OUT, 'landmarks.json'), log, mapped: PLACE.parts });

@@ -1,11 +1,12 @@
 // The radio between the drivers. Only downloaded while an admin has it switched on (licence.js), with its texts and its looks: until then
 // nothing on the page knows about it.
 import { NOTHING, aloud } from './aloud.js';
-import { Coder, Gate, Queue, RATE, Stretch, decode } from './adpcm.js';
+import { Coder, RATE } from './adpcm.js';
 import { lull } from './follow.js';
 import { Line } from './line.js';
 import { Nudge } from './nudge.js';
 import { STANDS } from './stands.js';
+import { Voice } from './voice.js';
 import { AIR, BASE, RULES } from './wire.js';
 import { cap, kbd, presses } from '../ui/bits.js';
 import { keyFor } from '../ui/keys.js';
@@ -14,7 +15,6 @@ const STORE = AIR;
 const OWN = 'tarifas-third'; // they have been told that the third channel is theirs. It moves with what they have (saved.js)
 const FOR = { 1: 'δουλειά', 2: 'κουβέντα', 3: 'έμπειρους ταρίφες' }; // what each channel is for
 const HUSHED = 'tarifas-hushed'; // { since, of }: whom of the others this page does not hear, for as long as it is open. The city forgets it a minute after we have left
-const SOFT = 0.008; // seconds in which a sound comes and goes where nothing joins it: cut in the middle of a word it would click
 const LOUD = 1.35; // like the passenger, or a little more: whoever speaks here is only heard once
 const VOLUME = 'tarifas-air-volume', USUAL = 7, MOST = 10; // kept in the browser. Its least is 1 and not nothing: they would sit there and wonder why nobody speaks. For silence there is ✕
 const STEP = 2.5; // decibels
@@ -309,17 +309,11 @@ export const asks = ({ head, where }, touch) => {
 export const whom = (licence) => (licence === BASE ? 'το κέντρο' : `το ταξί ${licence}`);
 
 /** A small loudspeaker in a dashboard. */
-class Speaker {
+class Speaker extends Voice {
   constructor(A, to) {
+    super(A, to);
     const node = (type, frequency, Q = 0.7, gain = 0) => new BiquadFilterNode(A, { type, frequency, Q, gain });
-    this.A = A;
-    this.to = to;
-    this.queue = new Queue();
-    this.playing = new Set();
-    this.stretch = new Stretch(A.sampleRate);
-    this.gate = new Gate();
     this.into = A.createGain();
-    this.edge = new GainNode(A);
     this.edge.connect(this.into);
     const bend = new WaveShaperNode(A, { curve: Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 1.6)) });
     // evened out and kept under the ceiling, as the passenger is (audio.js): everybody has another microphone, and some whisper
@@ -339,41 +333,9 @@ class Speaker {
   turned() {
     this.out.gain.setTargetAtTime(this.gain, this.A.currentTime, 0.03);
   }
-  /** When what we have so far ends. */
-  get next() {
-    return this.queue.end;
-  }
-  /** The next tenth of a second of somebody. */
   play(piece, loud = 1) {
-    const x = this.stretch.more(this.gate.through(decode(piece)));
-    if (!x.length) return;
     this.into.gain.setTargetAtTime(loud, this.A.currentTime, 0.04);
-    const { at, first } = this.queue.put(x.length / this.A.sampleRate, this.A.currentTime);
-    this.put(x, at, first);
-  }
-  put(x, at, first) {
-    const { A, playing, edge: { gain } } = this, buffer = A.createBuffer(1, x.length, A.sampleRate), s = A.createBufferSource(), end = at + x.length / A.sampleRate;
-    buffer.copyToChannel(x, 0);
-    s.buffer = buffer;
-    s.connect(this.edge);
-    s.onended = () => playing.delete(s);
-    playing.add(s);
-    if (first) gain.setValueAtTime(0, at), gain.linearRampToValueAtTime(1, at + SOFT);
-    else gain.cancelScheduledValues(at - SOFT); // the one before is not the last after all
-    gain.setValueAtTime(1, end - SOFT), gain.linearRampToValueAtTime(0, end);
-    s.start(at);
-  }
-  /** Somebody comes on. The last words of the one before are still heard. late: how uneven this one has been (city.ts). */
-  fresh(late) {
-    this.queue.fresh(late);
-    this.gate.reset();
-  }
-  /** Not another word. */
-  cut() {
-    for (const s of this.playing) s.stop();
-    this.playing.clear();
-    this.edge.gain.cancelScheduledValues(0);
-    this.queue.end = 0;
+    super.play(piece);
   }
   /** The noise at the end of it. */
   hiss(secs) {

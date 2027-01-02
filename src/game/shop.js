@@ -50,7 +50,7 @@ export class Shop {
     this.opened = null;
     const { hud, licence, mates, top, fares } = this.g;
     this.then = null;
-    this.quiet(hud.options.show(this.sheets, from, { can, home, over: licence.state === 'drive' && over, pass: () => (this.g.fares.talk.can.paid?.until || 0) > this.g.clock.now, map: () => this.map(), rides: fares.done, place: top.last?.euros?.me?.[0], shop: (b) => void this.open([b, 'menu']), news: (b) => this.news(b), unread: this.g.updates.unread, career: (b) => this.career(b, secs), top: top.last && ((b) => this.top(b)), mates: licence.state === 'drive' && { open: (b) => this.mates(b), asks: mates.asks, here: mates.here.size }, move: (b) => this.move(b) }));
+    this.quiet(hud.options.show(this.sheets, from, { can, home, over: licence.state === 'drive' && over, pass: () => (this.g.fares.talk.can.paid?.until || 0) > this.g.clock.now, map: () => this.map(), rides: fares.done, folk: this.g.followers?.menu, place: top.last?.euros?.me?.[0], shop: (b) => void this.open([b, 'menu']), news: (b) => this.news(b), unread: this.g.updates.unread, career: (b) => this.career(b, secs), top: top.last && ((b) => this.top(b)), mates: licence.state === 'drive' && { open: (b) => this.mates(b), asks: mates.asks, here: mates.here.size }, move: (b) => this.move(b) }));
   }
   /** The map, out of the menu: it opens once the menu is gone. */
   map() {

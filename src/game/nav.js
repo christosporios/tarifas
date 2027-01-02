@@ -177,13 +177,17 @@ export class Nav {
 
   /** Lane centre offsets (to the right of travel) - mirrors the parking rules in the map builder. e.laid: where tools/straight.mjs has put them, so that they go on from one street into the next without a jump. */
   lanesOf(e) {
+    const cut = (RAILED.get(e.i) || 0) / 100;
+    if (cut && !e.up && !e.bare) { // what the ramp beside it leaves is for driving, and tools/patch.mjs takes the parked cars away
+      const { pr, pl } = this.usual(e);
+      if (pr + pl && (e.hw * 2 - cut - pr - pl) / (e.one ? 1 : 2) < TIGHT) (e.kerbside = e.kerbleft = 0), (e.bare = true);
+    }
     const { n, at, lane, pr, pl } = this.usual(e), [mid, wide] = e.laid || [at, lane]; // mid: metres to the right of the middle of the street, for the middle of its lanes, or for the line between the two directions
     e.free = [pl + 1 - e.hw, e.hw - pr - 1]; // where the middle of a car fits
     e.shut = 0; // lanes that are painted, but that a guard rail or a ramp leaves no room for
     if (e.one) {
       e.fwd = Array.from({ length: n }, (_, k) => mid + (k - (n - 1) / 2) * wide);
       e.bwd = [];
-      const cut = e.cls <= 2 && RAILED.get(e.i) / 100;
       if (cut) {
         if (n > 1 && (e.hw * 2 - cut - pl - pr) / n < TIGHT) e.fwd.shift(), (e.shut = 1);
         // the lanes next to the rail move over, as far as they have to
@@ -195,6 +199,10 @@ export class Nav {
       const side = (sgn) => Array.from({ length: n }, (_, k) => wide * (k + 0.5) + sgn * mid);
       e.fwd = side(1);
       e.bwd = side(-1);
+      if (cut) { // both directions share what the ramp on the left leaves: cut / 2 is the middle of it
+        const each = (e.hw - cut / 2) / 2;
+        (e.fwd = [cut / 2 + each]), (e.bwd = [each - cut / 2]), (e.free[0] = Math.max(e.free[0], cut + 1 - e.hw));
+      }
     }
     // the lane by the left-hand kerb of a one-way street in which buses come the other way, to the right of their travel
     e.contra = e.one && e.bus & 2 && e.fwd.length > 1 ? -e.fwd[0] : null;

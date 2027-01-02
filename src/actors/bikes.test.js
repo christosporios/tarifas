@@ -68,3 +68,30 @@ test('no part of a motorbike is taken for the gap between two doors, or its whee
     }
   }
 });
+
+test('a cyclist has a helmet of their own kind or none, and both hands on the bar', async () => {
+  const { riderGeometry } = await import('../world/scooters.js'), { cycle } = await import('../cities/london/cycle.js');
+  for (const lite of [false, true]) {
+    const [worn, bare] = [false, true].map((b) => cycle(lite, riderGeometry, b)), top = (g) => (g.computeBoundingBox(), g.boundingBox.max.y);
+    assert.ok(worn.index.count > bare.index.count && top(worn) > top(bare) && top(worn) - top(bare) < 0.06, 'it sits close on the head');
+    for (const g of [worn, bare]) {
+      const P = g.attributes.position, C = g.attributes.color, hands = [];
+      assert.ok(!P.array.some(Number.isNaN) && !C.array.some(Number.isNaN));
+      for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i)) > 0.16 && P.getX(i) > 0.3 && P.getY(i) > 0.95) hands.push(Math.hypot(P.getX(i) - 0.39, P.getY(i) - 1.02));
+      assert.ok(hands.length > 4 && Math.max(...hands) < 0.2, `${Math.max(...hands)}`);
+    }
+  }
+});
+
+test('a cyclist who waves has one hand on the bar, and the other arm straight up from the shoulder', async () => {
+  const { riderGeometry } = await import('../world/scooters.js'), { cycle, waver } = await import('../cities/london/cycle.js'), seen = (g) => [...new Set(g.index.array)].map((i) => [0, 1, 2].map((k) => g.attributes.position.array[i * 3 + k]));
+  const whole = cycle(false, riderGeometry, true);
+  for (const side of [-1, 1]) {
+    const g = cycle(false, riderGeometry, true, side), { at, arm } = waver(riderGeometry, side), on = (s) => seen(g).filter(([x, y, z]) => z * s > 0.16 && x > 0.3 && x < 0.5 && y > 0.95 && y < 1.1).length;
+    assert.equal(whole.index.count, g.index.count + arm.index.count);
+    assert.ok(on(-side) > on(side) + 10, `${on(-side)} ${on(side)}`);
+    const P = seen(arm), up = P.reduce((a, b) => (b[1] > a[1] ? b : a));
+    assert.ok(up[1] > 0.42 && up[1] < 0.75 && Math.hypot(up[0], up[2]) < 0.22, `${up}`), assert.ok(Math.min(...P.map((p) => p[1])) > -0.3, `${Math.min(...P.map((p) => p[1]))}`);
+    assert.ok(at[1] > 1.3 && at[1] < 1.6, `${at}`);
+  }
+});

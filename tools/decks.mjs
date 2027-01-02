@@ -11,6 +11,7 @@ const NONE = 0.02, LOW = 0.25; // metres up or down that nobody sees, and that n
 const DEEP = 3.1, OPEN = 3.2, HIGH = 7.8; // metres: of two roads over each other each is in another of the BANDS between these. No roof begins where a cab would touch it
 const BANDS = [[-99, -DEEP], [-DEEP, -NONE], [NONE, OPEN], [OPEN, HIGH], [HIGH, 99]], [PIT, CUT, RAMP, ...DECKS] = BANDS.keys();
 const EDGE = 0.35, WALL = 0.3, SLAB = 0.9, ROOF = 0.5, KERB = 0.14; // metres: asphalt beyond the lanes, walls, how thick a deck is, and the ground over a tunnel
+const BESIDE = 2 * (EDGE + 1.5), STEP = 1.2; // metres: two roads that are nearer than this at their edges are drawn as one, which may not be where one is so much higher
 const EVERY = 24; // metres between pillars
 const ARC = 0.13; // metres that a round end of a road is less than round, so that nothing sticks out where another one begins
 const GAP = 12; // metres: a shorter gap between two roofs of a tunnel is closed
@@ -114,17 +115,31 @@ export function lampsOf(lifted) {
 }
 
 /** How high a road is above what is below it: above the bed, where it crosses a river whose bed is not in the ground (tools/river.mjs). */
-const free = (e) => e.free || e.up;
+const free = (e) => e.overBed || e.up; // not `free`: nav.js keeps there where the middle of a car fits
 /** c.edges: whole streets. bed: the ground with the river in it, where that is another. Returns null, or what there is to draw and to run into, and where the ground is open. */
 export function decksOf(c, ox, oz, H, bed = H) {
   const { edges } = c, lifted = edges.filter((e) => e.up);
   if (!lifted.length) return null;
   edges.forEach(measure);
-  if (bed !== H) for (const e of lifted) { const n = e.up.length - 1, all = e.up.map((v, k) => { const [x, z] = along(e, (e.len * k) / n); return v + H(x, z) - bed(x, z); }); if (all.some((v, k) => v !== e.up[k])) e.free = all; }
+  if (bed !== H) for (const e of lifted) { const n = e.up.length - 1, all = e.up.map((v, k) => { const [x, z] = along(e, (e.len * k) / n); return v + H(x, z) - bed(x, z); }); if (all.some((v, k) => v !== e.up[k])) e.overBed = all; }
   for (const e of lifted) flare(e, edges);
   const left = edges.map(spared);
   const S = G.CHUNK, decks = new Decks({ edges }), square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
   for (const e of lifted) decks.add(e);
+  const bandAt = (e, s) => { const up = free(e), { len } = e; if (!up) return null; const n = up.length - 1, k = Math.max(0, Math.min(n - 1, Math.floor((s / len) * n))); return bandUp(up[k], up[k + 1]); };
+  // Two bridges over each other, or close beside each other, may both be lower than HIGH (Lord Hill's Bridge under the Westway) and would be drawn as one, with a slope between them that stands in a lane.
+  // A city may name other heights for the limit between the upper two bands: each piece of its map takes the one that parts them best, those over each other before those beside each other (`limits` in tools/cities).
+  const limit = (h) => (BANDS[DECKS[0]][1] = BANDS[DECKS[1]][0] = h);
+  limit(HIGH);
+  if (c.limits) {
+    const pairs = [];
+    for (const e of lifted) for (let s = 0; s < e.len + 1; s += 1.5) {
+      const d = Math.min(s, e.len), [x, z] = along(e, d), u = liftAt(e, d);
+      for (const f of lifted) if (f !== e && close({ bb: [f.bb[0] - 9, f.bb[1] - 9, f.bb[2] + 9, f.bb[3] + 9] }, x, z)) { const [w, t] = onStreet(f, x, z), v = liftAt(f, t); if (Math.min(u, v) > 1 && Math.abs(u - v) > STEP && w < e.hw + f.hw + BESIDE) pairs.push([e, d, f, t, (u - v) ** 2 * (w < e.hw + f.hw ? 20 : 1)]); }
+    }
+    const alike = (h) => (limit(h), pairs.reduce((sum, [e, s, f, t, bad]) => { const b = bandAt(e, s); return sum + (b > RAMP && b === bandAt(f, t) ? bad : 0); }, 0)), all = [HIGH, ...c.limits], many = all.map(alike);
+    limit(all.find((_, k) => many[k] <= Math.min(...many) * 1.05)); // one that is hardly better does not count
+  }
   const line = (e, a, b) => toC(part(e, a, b).pts, ox, oz);
   /** What such walls leave free beside the road between a and b, and `more` metres. */
   const beside = (e, a, b, more) => e.flares.flatMap(([end, , l, way]) => {
@@ -212,16 +227,15 @@ export function decksOf(c, ox, oz, H, bed = H) {
   const wide = lid.length ? thick(op(ctDifference, area[PIT], offset(offset(lid, 1, CLOSED), -1, CLOSED)), 0.8, area[PIT]) : area[PIT];
   const roofed = lid.length ? thick(op(ctDifference, area[PIT], [...wide, ...area[CUT]]), 0.6, area[PIT]) : [];
   const pit = roofed.length ? op(ctDifference, area[PIT], roofed) : area[PIT];
-  const holes = [...area[CUT], ...pit, ...area[RAMP]].map(orient);
+  const holes = op(ctUnion, [...area[CUT], ...pit, ...area[RAMP]], []); // as they come: ground that ramps go round stays (between Waterloo Bridge and Somerset House one looked down to the water)
 
   // ---- how high the road is
-  const bandAt = (e, s) => { const up = free(e), { len } = e; if (!up) return null; const n = up.length - 1, k = Math.max(0, Math.min(n - 1, Math.floor((s / len) * n))); return bandUp(up[k], up[k + 1]); };
   /** Metres above the ground of the road in this band. */
   const level = (x, z, band) => {
     const [lo, hi] = BANDS[band];
     let best = -1e9, up = 0;
     for (const e of decks.near(x, z) || []) {
-      const [d, s] = onStreet(e, x, z), u = liftAt(e, s), v = e.free ? liftAt({ up: e.free, len: e.len }, s) : u, w = half(e, s) - d - (bandAt(e, s - 0.2) === band || bandAt(e, s + 0.2) === band ? 0 : 10 * Math.max(0, lo - v, v - hi));
+      const [d, s] = onStreet(e, x, z), u = liftAt(e, s), v = e.overBed ? liftAt({ up: e.overBed, len: e.len }, s) : u, w = half(e, s) - d - (bandAt(e, s - 0.2) === band || bandAt(e, s + 0.2) === band ? 0 : 10 * Math.max(0, lo - v, v - hi));
       if (w > best) (best = w), (up = u);
     }
     return decks.at(x, z, up);

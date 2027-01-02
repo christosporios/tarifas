@@ -289,6 +289,22 @@ test('the receipt never pays less than the screen has said, and says why if it w
   assert.ok(got[2][1] >= 1.5 && got[2][1] < 1.8, 'the best company, for a newcomer, who is easily pleased: ' + got[2][1]);
   assert.deepEqual([got.map((g) => g[2]).indexOf(true), got[2][3]], [5, false], 'and no story goes round after good company');
 });
+test('a good story made for this very passenger brings 0.3 more, and a poor or a hateful one does not', async () => {
+  const marks = (n, more) => ({ absurd: n, real: n, taxi: n, funny: n, mean: false, title: 'x', remark: 'y', ...more }), got = [];
+  for (const v of [marks(10), marks(10, { fits: true }), marks(6, { fits: false }), marks(6, { fits: true }), marks(1, { fits: true }), marks(10, { fits: true, mean: true }), marks(1, { company: 9, fits: true })]) {
+    const r = ride({ x: 10, turns: 3, verdict: Promise.resolve(v) });
+    let p;
+    Object.assign(r.f.ride, { first: true, moan: 1e3 });
+    r.f.g.hud.receipt = (x) => x && (p = x);
+    await r.go(20, { until: r.left });
+    assert.equal(p.story.sum, Math.round(p.fare * p.story.times * 10) / 10);
+    got.push([p.story.times, p.story.fits]);
+  }
+  const [best, fit, good, goodFit, poor, mean, company] = got;
+  assert.deepEqual([best, fit, poor, mean], [[2, undefined], [2, undefined], [0, undefined], [0, undefined]], 'never more than the best');
+  assert.ok(company[0] > 0 && company[1] === undefined, 'it takes a story');
+  assert.ok(good[1] === undefined && Math.abs(goodFit[0] - good[0] - 0.3) < 1e-9 && goodFit[1] === 0.3);
+});
 test('a ride on the road brings a quarter of the fare more, whatever they have run into, and one over the pavements brings nothing', async () => {
   const papers = [];
   for (const [over, crashes] of [[0.04, []], [0.04, [14, 14, 14]], [0.06, []]]) {

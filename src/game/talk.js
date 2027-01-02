@@ -25,6 +25,7 @@ import { APP, DEAF, SAFARI, elsewhere, friend, refused, said, tuck } from '../ui
 import { ABROAD, ADVICE, ASK, HEARD, HEAVY, HMM, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, WELL, earns, isGreek, nodding, sofar, twice, worth } from './tales.js';
 import { PAIRS, voiceOf } from './pairs.js';
 import { OWNERS, deal } from './workshop.js';
+import { TAP } from './voice.js';
 
 const RATE = 24000; // of the live voice, as in lib/talk/voices.ts
 const LONGEST = 45; // seconds of holding the key
@@ -72,23 +73,6 @@ const DEALT = 'tarifas-deal'; // where it is written down that they know of the 
 export const status = () => fetch(`talk/status${friend() ? `?f=${encodeURIComponent(friend())}` : ''}`).then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).then((v) => v && { ...v, plain: v.paid !== undefined && !v.think }).catch(() => null);
 
 // ---------------------------------------------------------------- hearing
-const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
-  constructor() { super(); this.k = sampleRate / 16000; this.at = this.sum = this.n = this.i = this.top = 0; this.buf = new Int16Array(1600); this.port.onmessage = ({ data }) => (data ? (this.over = true) : this.send(true)); }
-  send(last) { this.port.postMessage({ pcm: this.buf.slice(0, this.i), level: this.top, last }); this.i = this.top = 0; }
-  process([input]) {
-    for (const s of input[0] || []) {
-      this.sum += s; this.n++; this.at++;
-      if (this.at < this.k) continue;
-      const v = Math.max(-1, Math.min(1, this.sum / this.n));
-      this.at -= this.k; this.sum = this.n = 0;
-      this.top = Math.max(this.top, Math.abs(v));
-      this.buf[this.i++] = v * 32767;
-      if (this.i === 1600) this.send(false);
-    }
-    return !this.over;
-  }
-});`;
-
 const ENOUGH = {
   you: 'Τα είπατε όλα.',
   dry: 'Τα credits μας τελείωσαν.',
@@ -259,10 +243,11 @@ export class Ear {
   /** The final word, when the key is up. */
   async words() {
     let refused;
-    const best = await this.whole().catch((e) => ((this.error = e.message), void (refused = e.status === 403)));
+    const best = await this.whole().catch((e) => ((this.error = e.message), void (refused = e.status === 403 || e.status === 502)));
     if (best) return best;
     await Promise.race([this.live, wait(1500)]);
-    // from 28 Dec 2026 on up to one in a hundred was refused as «not found or expired», long before its time. Most were heard all the same, as they were said; the others were lost
+    // from 28 Dec 2026 on up to one in a hundred was refused as «not found or expired», long before its time. Most were heard all the same, as they were said; the others were lost.
+    // By way of our server nothing is heard meanwhile, so there every refusal was a lost one. 502: ElevenLabs did not answer it, or not with what was said
     if (!this.text && refused && this.again) return (await this.again().then((next) => ((this.pass = next), this.whole())).catch(() => '')) || this.text;
     return this.text;
   }
@@ -283,7 +268,10 @@ export class Ear {
     const pcm = new Int16Array(Math.round(secs * 16000));
     all.reduce((at, piece) => (pcm.set(piece, at), at + piece.length), 0);
     const r = await fetch(`talk/hear?fine&city=${CITY.id}${english ? '&english' : ''}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-pass': whole }, body: new Coder(true).code(pcm), signal: AbortSignal.timeout(Math.round(10e3 + 500 * secs)) });
-    if (!r.ok) throw new Error('hear ' + r.status);
+    if (!r.ok) {
+      const { scribe: said } = await r.json().catch(() => ({}));
+      throw Object.assign(new Error(`hear ${r.status}${said ? ` scribe ${said}` : ''}`), { status: r.status });
+    }
     this.round = round = way; // only now: it may have been the whole network
     return (await r.json()).text;
   }
@@ -749,7 +737,8 @@ export class Talk {
   // ---- hold to talk
   /** Held down, or a tap to begin and another tap or a pause to end. */
   press(finger) {
-    const { hud, sound } = this.g, R = this.f.ride;
+    const { hud, sound, followers } = this.g, R = this.f.ride;
+    if (followers?.rides) return void followers.press(); // somebody who hears it themselves
     if (this.state === 'air') return;
     if (this.state === 'listening') return this.latched && this.release();
     if (this.quiet && this.can.think) return void this.asks(HAS_MIC);
@@ -783,6 +772,7 @@ export class Talk {
   }
   /** tap: letting go at once means that it was a tap. */
   async release(tap) {
+    if (this.g.followers?.rides) return void this.g.followers.release();
     if (this.state !== 'listening' || this.letGo) return;
     if (tap && !this.latched && this.t < 0.45) return void (this.latched = true);
     const { ear } = this, R = this.f.ride, held = this.t;
@@ -1124,7 +1114,7 @@ export class Talk {
     if (R.weighed === R.turns) return R.verdict;
     R.weighed = R.turns;
     const talk = R.talk.slice(-40);
-    return (R.verdict = json('judge', { city: CITY.id, ride: R.key, talk, person: R.person }).then((v) => (this.f.ride === R && !this.can.quick && this.mark(v, true), v)).catch((e) => (e.who !== 'off' && this.g.record.fault('talk judge', e), null)));
+    return (R.verdict = json('judge', { city: CITY.id, ride: R.key, talk, person: R.person, to: R.dest.en?.slice(0, 80) }).then((v) => (this.f.ride === R && !this.can.quick && this.mark(v, true), v)).catch((e) => (e.who !== 'off' && this.g.record.fault('talk judge', e), null)));
   }
   /** Remembers a good one: word gets around. */
   keep(v, w) {

@@ -33,7 +33,7 @@ const ASK: Record<Task, string> = { quiet: 'Για πόσο να μη μιλάε
 export function Who({ id, licence, city, look = 'free', children }: Asked & { look?: string; children?: ReactNode }) {
   return (
     <button type="button" className={children ? 'whom' : `plate ${look}`} title="Δείτε τον παίκτη" aria-haspopup="dialog" onClick={(e) => (e.preventDefault(), dispatchEvent(new CustomEvent(OPEN, { detail: { id, licence, city, from: e.currentTarget } })))}>
-      {children ?? licence ?? '–'}
+      {children ?? (licence === 0 ? 'επιβάτης' : licence) ?? '–'}
     </button>
   );
 }

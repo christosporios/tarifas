@@ -35,8 +35,8 @@ export function dividers(nav) {
     for (let k = 0; k < p.length; k += 2) tracks.insert(p[k] / 100, p[k + 1] / 100, p[k] / 100, p[k + 1] / 100, [p[k] / 100, p[k + 1] / 100]);
   }
   const opening = openings(nav);
-  for (const { name, kind, ramps, fits, bare } of PLACE.divided) {
-    const side = (e) => e.one && (ramps ? e.cls === 0 && e.walk === 0.3 : e.main && e.cls <= 2) && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
+  for (const { name, kind, ramps, fits, bare, links } of PLACE.divided) {
+    const side = (e) => e.one && (ramps ? e.cls === 0 && e.walk === 0.3 : (e.main || (links && e.cls === 0)) && e.cls <= 2) && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
     /** The other side beside x, z, to the left of who drives along dx, dz. */
     const across = (x, z, dx, dz) => {
       let best = null, d = APART;
@@ -91,10 +91,11 @@ export function dividers(nav) {
   runs.push(...motorway(nav)); // and along the motorway beside the Kifisos
   return { runs, into };
 }
-/** The streets that the wall of an underpass takes room from, on the left (`besides` in tools/cities): each gets `taken`, how many metres. */
-export const besides = (nav) => (PLACE.besides || []).map(([x, z, taken]) => {
-  const e = nav.nearest(x, z, NEAR + 3, (o) => { const [mx, mz] = nav.at(o, o.len / 2); return o.main && o.one && Math.hypot(mx - x, mz - z) < NEAR; })?.e;
-  if (!e) throw new Error(`no one-way street any more at ${x}, ${z}: see \`besides\` in tools/cities`);
+/** The streets that the wall of an underpass takes room from, on the left (`besides` in tools/cities): each gets `taken`, how many metres. some: this map may lack some of them. */
+export const besides = (nav, some) => (PLACE.besides || []).flatMap(([x, z, taken]) => {
+  const e = nav.nearest(x, z, NEAR + 3, (o) => { const [mx, mz] = nav.at(o, o.len / 2); return o.main && Math.hypot(mx - x, mz - z) < NEAR; })?.e;
+  if (!e && some) return [];
+  if (!e) throw new Error(`no street any more at ${x}, ${z}: see \`besides\` in tools/cities`);
   return Object.assign(e, { taken });
 });
 /** The sides of an avenue from one end to the other: streets that go on in one another. */

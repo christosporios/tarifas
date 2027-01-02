@@ -75,7 +75,7 @@ export class Last {
     localStorage.removeItem(PLAYED);
   }
   ride(R) {
-    if (!R) return null;
+    if (!R || R.follower) return null; // they sit there themselves, and not in this browser
     const { look, voice, tourist, woman, old, guest, pair, mate } = R.p, { e, s, ...dest } = R.dest;
     return { p: { look, voice, tourist, woman, old, guest, ...(pair && { pair, mate: { look: mate.look, child: mate.child } }) }, dest, talk: R.talk.slice(-60), ...Object.fromEntries(RIDE.map((k) => [k, R[k]])) };
   }

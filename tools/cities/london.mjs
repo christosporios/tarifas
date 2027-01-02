@@ -173,7 +173,12 @@ export default {
   rows: true,
   leafy: /^(Park Lane|Bayswater Road|The Mall|Victoria Embankment|Albert Embankment|Chelsea Embankment|Constitution Hill|Birdcage Walk|Highbury Place|Kennington Park Road|Holland Park Avenue)$/,
   kiosks: { none: true, many: 0, apart: () => 1e9 },
-  divided: [{ name: /^(Park Lane)$/, kind: 0 }],
+  /** Concrete in the middle of the roads that are like a motorway, steel on the other wide ones. No lane gives way for it. */
+  divided: [
+    { name: /^(Park Lane)$/, kind: 0 },
+    { name: /^(Westway|Hammersmith Flyover|Marylebone Flyover|West Cross Route|East Cross Route|Blackwall Tunnel Northern Approach|Aspen Way|Limehouse Link)$/, kind: 32 + 128, fits: true, links: true },
+    { name: /^(Talgarth Road|West Cromwell Road|Hendon Way|Upper Thames Street|Great West Road|Finchley Road)$/, kind: 0, fits: true },
+  ],
   openAir: [],
   /** The wires are under the street. */
   poles: () => 0,
@@ -208,6 +213,7 @@ export default {
   measured: 'heights.json', // the laser survey of the Environment Agency: tools/london-laser.py
   /** The tidal water: the Thames, Bow Creek and the docks. Its walls stand at least so many metres out of it. The canals and the lakes of the parks lie higher, each on its own. */
   trunks: 'both',
+  limits: [5.8, 5, 6.6, 4.2], // metres: see tools/decks.mjs. The Westway is so low that the bridges and slip roads beside it would be drawn as one with it
   river: { walls: 3.4, railed: -1.2, /* bridges over ground lower than that have a railing and no wall */ of: (t, e) => (t.water === 'river' && (t.tidal === 'yes' || [59041962].includes(e.id))) || t.waterway === 'dock' || t.dock === 'yes' || /^(Shadwell Basin|Limehouse Basin|South Dock|Greenland Dock|Canada Water)/.test(t.name || '') },
   fast: () => false,
   wild: { suburbs: -99999, lawn: () => false, port: [] },

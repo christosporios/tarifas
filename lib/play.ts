@@ -7,6 +7,7 @@ import { worth } from '../src/game/tales.js';
 import { forget as forgetAddresses } from './bans';
 import { forget as forgetFriends } from './friends';
 import { forget as forgetRammings } from './rams';
+import { forget as forgetRides } from './riders';
 import { EDGE, cityOf } from './city';
 import { db } from './db';
 import { alone } from './hours';
@@ -16,6 +17,7 @@ import { Log } from './log';
 import { turns } from './mates';
 import { former } from './moves';
 import { settled } from './settings';
+import { systemOf } from './systems';
 import { RHYTHMS, type Question } from './talk/ask';
 import type { Quick, Verdict } from './talk/services';
 import { HOSTS } from './talk/roles';
@@ -36,7 +38,7 @@ export const city = z.string().optional().catch(undefined).transform(cityOf);
 export const line = z.object({ who: z.enum(['d', 'p']), text: words(1200), prompt: z.string().regex(/^[\w-]{1,40}$/).optional().catch(undefined) });
 const ride = { session: z.uuid(), ride: z.uuid() };
 
-export const Start = z.object({ touch: z.boolean(), quality: maybe(words(10)), hour: num(24), weather: words(10), loadMs: maybe(num(600_000).transform(Math.round)), visit: z.uuid().optional(), city, fresh: z.boolean().optional().catch(undefined), ...place }); // fresh: no passenger has paid them yet, as far as the browser knows. A page from before the tutorial says nothing
+export const Start = z.object({ touch: z.boolean(), quality: maybe(words(10)), hour: num(24), weather: words(10), loadMs: maybe(num(600_000).transform(Math.round)), system: words(20).optional().catch(undefined), visit: z.uuid().optional(), city, fresh: z.boolean().optional().catch(undefined), ...place }); // fresh: no passenger has paid them yet, as far as the browser knows. A page from before the tutorial says nothing
 export const Beat = z.object({ session: z.uuid(), seconds: num(120), her: num(120).optional().catch(undefined), km: num(10), frameMs: num(1000), thinned: z.partialRecord(z.enum(LEVELS), num(120)).optional().catch(undefined), log: Log.optional().catch(undefined), hear: z.boolean().optional().catch(undefined), ...place }); // her: of the seconds, those of a ταξιτζού. A page from before 29 Dec 2026 says nothing. hear: somebody is there for the answer
 export const Board = z.object({ ...ride, passenger: words(60), voice: words(20), tourist: z.boolean(), destination: words(120), city, sponsor: z.string().max(20).optional() }); // sponsor: the package of the advertiser whose passenger this is
 export const Ride = z.object({
@@ -56,10 +58,10 @@ export const Turn = z.object({
 });
 export type Turn = z.infer<typeof Turn>;
 
-export async function start(player: string | null, { fresh: _, ...s }: z.infer<typeof Start>) {
+export async function start(player: string | null, { fresh: _, system, ...s }: z.infer<typeof Start>) {
   const d = await db(), id = player || randomUUID();
   await d.insert(players).values({ id }).onConflictDoUpdate({ target: players.id, set: { seenAt: sql`now()` } });
-  const [{ session }] = await d.insert(sessions).values({ playerId: id, ...s }).returning({ session: sessions.id });
+  const [{ session }] = await d.insert(sessions).values({ playerId: id, ...s, system: systemOf(system, s.touch) }).returning({ session: sessions.id });
   return { player: id, session };
 }
 /** Time played, as the game tells it, but never more than has really gone by. */
@@ -121,14 +123,14 @@ export async function said(player: string, ride: string) {
   for (const a of list) add('p', a.asked), add('d', a.text), add('p', a.reply);
   return talk;
 }
-export async function judged(player: string, ride: string, { company: _, ...v }: Verdict) { // the score is that of the stories
+export async function judged(player: string, ride: string, { company: _, fits: __, ...v }: Verdict) { // the score is that of the stories
   await (await db()).update(rides).set({ ...v, score: worth(v) }).where(mine(player, ride));
 }
 /** The notes on how it went for them: once they have switched those off (src/allow.js), or with all the rest. */
 export async function unlog(player: string) {
   const d = await db();
   for (const t of [logs, events]) await d.delete(t).where(inArray(t.visit, d.select({ visit: sql<string>`${sessions.visit}` }).from(sessions).where(and(eq(sessions.playerId, player), isNotNull(sessions.visit)))));
-  await d.update(sessions).set({ quality: null, frameMs: null, loadMs: null, thinned: null }).where(eq(sessions.playerId, player));
+  await d.update(sessions).set({ system: null, quality: null, frameMs: null, loadMs: null, thinned: null }).where(eq(sessions.playerId, player));
 }
 /** Everything about this player is to go, also what stands under the numbers that they gave up when something came here from another device. */
 export async function forget(player: string) {
@@ -144,6 +146,7 @@ async function drop(player: string) {
   await d.transaction(async (t) => (await turns(t, player), await t.delete(players).where(eq(players.id, player)))); // not while somebody asks them to be friends
   await forgetAddresses(player);
   await forgetRammings(player);
+  await forgetRides(player);
   await d.delete(trials).where(eq(trials.playerId, player));
   await d.delete(moves).where(eq(moves.to, player));
   await d.update(moves).set({ from: randomUUID() }).where(eq(moves.from, player)); // whoever has it now has still got it from somewhere

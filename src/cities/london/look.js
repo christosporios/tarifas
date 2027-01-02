@@ -9,12 +9,12 @@ import { folk } from './terrace-look.js';
 import worn from './lights.js';
 import { posters } from './posters.js';
 import talk from './talk.js';
-import { cycle } from './cycle.js';
+import { cycle, waver } from './cycle.js';
 
 export default {
   lean: [-0.0544, 0.007],
   seen: [],
-  life, march, folk, setts, divide, flag, afloat: () => import('./afloat.js'), posters, cycle,
+  life, march, folk, setts, divide, flag, afloat: () => import('./afloat.js'), posters, cycle, waver,
   /** The houses far away: brick, smoke, white stucco and Portland stone, as many as TINTS in tools/geo.mjs. */
   tints: [0x9c7d58, 0x8f7050, 0xa88a63, 0x86694c, 0x937553, 0xd9d3c4, 0x8e4630, 0x9a4f36, 0x97785a, 0x8b6d4e, 0xefe9da, 0x823f2d, 0xf1ece0, 0x8e4630, 0xeae4d6, 0x9a5a44, 0xc9c6bd, 0xf3efe6, 0xdedacd, 0xcfcabd, 0xd6d1c3, 0xb9b6ad, 0x9a8d7c, 0xb7b6b2, 0x8b5a42, 0xa9a59b, 0x8f8e89, 0xa88a63, 0x86503c, 0x93785c],
   /** What the faded adverts on blank walls say here, by what they say at home (pictures.js). */

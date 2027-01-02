@@ -8,7 +8,7 @@ import { fresh } from './fresh';
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_none', STRIPE_WEBHOOK_SECRET: 'whsec_none', RESEND_API_KEY: 're_none' });
 const { db, rows } = await import('./db'), { accounts, passes, rebates, refunds } = await import('../db/schema'), { gets, grant, hear, revoke, sales, soon } = await import('./pay'), { held } = await import('./hours'), { settle } = await import('./settings');
 const { CALM, again, changes, onSale, setPrices } = await import('./prices'), { letter, look } = await import('./rebates'), { look: lookOwed } = await import('./refunds'), { silence } = await import('./panel'), { EVER } = await import('./terms'), { everyCode, holders } = await import('./codes');
-const { money, total } = await import('./money'), { START, wanted, reduced } = await import('./passes'), { bought, kind, sorts } = await import('./sold'), { till, enrol } = await import('./trials');
+const { FEE, money, took, total } = await import('./money'), { START, wanted, reduced } = await import('./passes'), { bought, kind, sorts } = await import('./sold'), { till, enrol } = await import('./trials');
 
 const HOUR = 3600e3, DAY = 24 * HOUR, who = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, [A, B, C, D] = [1, 2, 3, 4].map(who);
 /** A Stripe that keeps books: what was asked of it, by key, and what has gone of each payment. */
@@ -71,7 +71,7 @@ test('to look changes nothing, and says who gets how much', async () => {
   const r = await setPrices(NEW);
   assert.ok(!('error' in r) && !r.set);
   assert.deepEqual(r.plan.changes.map((c) => [c.sort, c.was, c.to, c.passes, c.cents]), [['short', 690, 590, 1, 100], ['long', 1490, 1190, 1, 300], ['deal', 1190, 990, 1, 200], ['fine', 1690, 1390, 1, 300]]);
-  assert.deepEqual([r.plan.all.passes, r.plan.all.people, r.plan.all.cents, r.plan.all.fees, r.plan.all.lost, r.plan.all.vat], [4, 3, 900, 100 + Math.round(5060 * 0.05), 45, 174]);
+  assert.deepEqual([r.plan.all.passes, r.plan.all.people, r.plan.all.cents, r.plan.all.fees, r.plan.all.lost, r.plan.all.vat], [4, 3, 900, Math.round([690, 1490, 1690, 1190].reduce((sum, c) => sum + 100 * took(c), 0)), Math.round(900 * FEE.part), 174]);
   assert.deepEqual([(await onSale()).now, await all(), await changes()], [START, [], []]);
   await soonest();
   assert.deepEqual([books, letters], [[], []]);
@@ -216,7 +216,7 @@ test('all the money is counted without the difference, and the sale is still a s
   await set(NEW), await soonest(), await revoke(`pi_${n}`, 1000);
   const day = total((await money(2)).list), halves = await till('tutorial'), sum = halves.on.people ? halves.on : halves.off, list = await bought(2), { now } = await onSale();
   assert.deepEqual([day.sold, Math.round(day.paid * 100) / 100, day.undone, day.back, day.less], [2, 28.7, 1, 13, 3]);
-  assert.ok(Math.abs(day.stripe - (0.5 + 26.8 * 0.05)) < 1e-9, 'Stripe keeps what it took of the whole price');
+  assert.ok(Math.abs(day.stripe - took(1190) - took(1490)) < 1e-9, 'Stripe keeps what it took of the whole price');
   assert.deepEqual([sum.buyers, sum.passes, sum.cents], [1, 1, 1190]);
   assert.deepEqual([(await sales()).n, (await sales()).cents, (await holders([A])).get(A)!.bought], [2, 2870, 1190]);
   assert.deepEqual([sorts(list, now).map((s) => [s.kind, s.n, s.paid]), list.map((b) => kind(b, now)).sort()], [[['long', 1, 11.9], [null, 1, 11.9]], ['long', null]]);

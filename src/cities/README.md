@@ -38,6 +38,11 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `GROUND.stone`: (x, z) → true where whatever is left between the houses is paved, and not earth.
 - `walls` in a quarter of `quarters.js`: how many out of ten bare side walls have a painting. Every quarter needs its `paint`; without it no piece of the map that touches it loads.
 - `LOOK.bent` and `LOOK.metal`: lamps and traffic lights on bent pipes, and the colour of their metal (Thessaloniki: bare zinc). `LOOK.privet`: the ninth kind of tree is a privet.
+- `LOOK.afloat`: what moves or stands in this city only and is fetched once the city stands (London, `london/afloat.js`): the boats, Tower Bridge, the people in the parks, Hammersmith (`hammersmith.js`) and Trellick Tower (`trellick.js`), each made when somebody comes near. May be left out.
+- `LOOK.flag`: a flag that hangs in the cab. `LOOK.cycle`: how a cyclist looks. May be left out.
+- `GROUND.plate`: (canvas, w, h, name, x, z) → draws a street's name at its corner, for a city whose parts have signs of their own (London, `nameplate.js`).
+- `GROUND.zinc`: (x, z, on a bridge) → true where the street lamps are grey and not black. `GROUND.sites`: what changes or adds to a piece of the map before it is made, each with `tend` and, if it needs it, `build`: the railings, limits, cameras and boards of London's motorways (`trunks.js`, made by `tools/london-trunks.mjs`), or the Greek shops of Bayswater (`greek.js`).
+- `ROADS.swift`: (name, street) → true where nobody may cycle because the road is like a motorway.
 - `GROUND.trees`: how many of the map's mulberries are bitter oranges, and how many privets. Left out: two of three are bitter oranges, as in Athens.
 - `GROUND.quarters` and `GROUND.says`: adverts that name a part of Athens, and the second lines on shop signs.
 - `GROUND.trades`: shops that are common in this city only, such as the bougatsa of Thessaloniki, in the words of `TRADES` in `src/world/signs.js`. `GROUND.local`: the same for a quarter, by its look, where the shops that go with that look are wrong: Larissa is not at the sea.
