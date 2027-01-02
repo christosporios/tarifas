@@ -1,6 +1,7 @@
 // What stands along the fast roads round Athens: guard rails, noise barriers of concrete and clear panels, walls, and between the two directions of Αττική Οδός the walls, masts and wires of the suburban railway.
 // One of the `sites` of a city (src/cities/<id>/ground.js). Where it stands comes with each piece of the map, in `way` (tools/motorway.mjs), so no page has more of it than the pieces it drives through.
 import { CHUNK, rnd, X0, Z0 } from '../../tools/geo.mjs';
+import { BOARDS } from '../game/cashiers.js';
 import { layer } from './grounds.js';
 import { type } from './letters.js';
 
@@ -32,13 +33,20 @@ const booths = (row) => { const t = toll(row); return t.islands.flatMap((u) => {
 function station(P, row, H, ox, oz, fine) {
   const t = toll(row), y = H(...row.a), wide = t.islands.at(-1) + 1.2, box = (u, v, h, hu, hv, high, col, pic = PLAIN) => { const [x, z] = t.spot(u, v); P.box([x - ox, y + h, z - oz], t.r, t.f, hu, hv, high, pic, col); };
   box(0, 0, ROOF, wide, 5.5, 0.7, 0xeceeec), box(0, 0, ROOF + 0.18, wide + 0.04, 5.54, 0.2, 0x1d7a4c), box(0, 0, ROOF - 0.04, wide - 0.5, 5, 0.05, 0xd5d8d6);
+  const w = Math.min(8.4, t.islands.at(-1) - 0.3);
+  box(0, -5.5, ROOF + 2.07 - w * 0.086 - 0.06, w + 0.08, 0.07, w * 0.172 + 0.12, 0x23272a); // the board that `boards` writes on, and its legs
+  for (const p of [-0.7, 0.7]) box(p * w, -5.4, ROOF + 0.6, 0.08, 0.08, 1, 0x5b6064);
   for (const [k, u] of t.islands.entries()) {
     box(u, 0, -0.2, ISLE[0], ISLE[1], 0.4, 0xb9b8b2);
     for (const s of [-1, 1]) for (let n = 0; n < (fine ? 4 : 2); n++) box(u, s * (ISLE[1] - 0.35), 0.2 + n * (fine ? 0.25 : 0.5), ISLE[0] - 0.02, 0.3, fine ? 0.25 : 0.5, n % 2 ? 0xf1efe6 : 0xe3a81c);
     box(u, 3.2, 0.2, 0.14, 0.14, ROOF - 0.2, 0xdfe2e1), box(u, -3.2, 0.2, 0.14, 0.14, ROOF - 0.2, 0xdfe2e1);
     if (!k) continue; // whoever drives there has the booth on their left: the first island has none
     const o = t.islands[k - 1];
-    box(o, 0, 0.2, ISLE[0] - 0.03, 1.3, 0.95, 0xdfe3e1), box(o, 0, 1.15, ISLE[0] - 0.05, 1.25, 1.05, 0x35505a), box(o, 0, 2.2, ISLE[0] + 0.06, 1.45, 0.16, 0x1d7a4c);
+    box(o, 0, 0.2, ISLE[0] - 0.03, 1.3, 0.95, 0xdfe3e1), box(o, 0, 2.2, ISLE[0] + 0.06, 1.45, 0.16, 0x1d7a4c), box(o, 0, 2.36, ISLE[0] - 0.1, 1.3, 0.1, 0xeceeec);
+    // open all round, so that one sees who works there (src/street/barriers.js): posts, and a rail under the roof
+    for (const p of [-1, 1]) { for (const v of fine ? [-1.21, 0.5, 1.21] : [-1.21, 1.21]) box(o + p * 0.46, v, 1.15, 0.035, 0.035, 1.05, 0x2b4a52); box(o + p * 0.46, 0, 2.1, 0.03, 1.22, 0.1, 0x2b4a52); }
+    box(o, 1.22, 1.15, 0.44, 0.025, 1.05, 0x35505a);
+    if (fine) box(o, 0, ROOF - 0.12, 0.09, 4.6, 0.07, 0xfffbe8), box(o, -ISLE[1] - 0.12, 0.2, 0.16, 0.16, 0.95, 0xe3a81c);
     box(o, 1.9, 0.2, 0.17, 0.17, 0.9, 0xd9a11c); // what lifts the bar, which src/street/barriers.js puts there
   }
 }
@@ -47,8 +55,16 @@ export function boards(i, j, H) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
   return at(i, j).filter((w) => w.kind === TOLL).flatMap((row) => {
     const t = toll(row), y = H(...row.a) + ROOF - 0.55;
-    return t.lanes.map((u, k) => { const pass = k < Math.max(1, Math.floor(t.lanes.length / 3)), [x, z] = t.spot(u, -5.6); return { key: pass ? 'toll pass' : 'toll cash', w: 192, h: 80, draw: (g) => pay(g, pass), x: x - ox, y, z: z - oz, r: t.r, hw: 1.1, hh: 0.46, lit: 0.6, gap: 0 }; });
+    const n = Math.abs(Math.round(row.a[0] * 3 + row.a[1])) % BOARDS.length, wide = Math.min(8.4, t.islands.at(-1) - 0.3), put = (key, w, h, draw, u, v, up, hw, hh, lit) => { const [x, z] = t.spot(u, v); return { key, w, h, draw, x: x - ox, y: up, z: z - oz, r: t.r, hw, hh, lit, gap: 0 }; };
+    const price = t.lanes.flatMap((_, k) => (k < Math.max(1, Math.floor(t.lanes.length / 3)) ? [] : [put('toll price', 128, 64, prices, t.islands[k], -1.34, H(...row.a) + 0.72, 0.44, 0.22, 0.3)]));
+    return [put('toll word ' + n, 1024, 88, (g) => word(g, BOARDS[n]), 0, -5.62, y + 2.62, wide, (wide * 88) / 1024, 0.9), ...price, ...t.lanes.map((u, k) => { const pass = k < Math.max(1, Math.floor(t.lanes.length / 3)), [x, z] = t.spot(u, -5.6); return { key: pass ? 'toll pass' : 'toll cash', w: 192, h: 80, draw: (g) => pay(g, pass), x: x - ox, y, z: z - oz, r: t.r, hw: 1.1, hh: 0.46, lit: 0.6, gap: 0 }; })];
   });
+}
+const prices = (g) => { (g.fillStyle = '#ffffff'), g.fillRect(0, 0, 128, 64), (g.fillStyle = '#1b1d1f'), (g.textAlign = 'center'), (g.font = type('plain', 40)), g.fillText('2,60 €', 64, 47, 120); };
+/** In yellow on black, as the boards over the motorway. */
+function word(g, text) {
+  (g.fillStyle = '#101214'), g.fillRect(0, 0, 1024, 88), (g.strokeStyle = '#5b6064'), (g.lineWidth = 4), g.strokeRect(2, 2, 1020, 84);
+  (g.fillStyle = '#ffc72e'), (g.textAlign = 'center'), (g.font = type('plain', 40)), g.fillText(text, 512, 58, 990);
 }
 function pay(g, pass) {
   (g.fillStyle = '#ffffff'), g.fillRect(0, 0, 192, 80), (g.fillStyle = pass ? '#0b3f8c' : '#0d6b3f'), g.fillRect(4, 4, 184, 72);

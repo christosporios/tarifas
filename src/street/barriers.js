@@ -1,6 +1,8 @@
 // The bars of the barriers that src/game/barriers.js knows: they rise for other cars in time, and for our own cab once it has stopped for a ticket or paid. Only those near the cab are there.
 import { ROADS } from '#here';
 import { beside, comes, CREEPS, laneAt, REACH, SEES, STANDS, stay, THINKS } from '../game/barriers.js';
+import { look } from '../actors/people.js';
+import { says } from '../game/cashiers.js';
 import { apart } from '../game/decks.js';
 import { euro } from '../ui/bits.js';
 import { Kit } from './kit.js';
@@ -23,7 +25,27 @@ export function light(open) {
   else for (let n = -3; n <= 3; n++) k.box(0.05, 0.12, 0.12, -0.06, n * 0.085, n * 0.085, c, o), n && k.box(0.05, 0.12, 0.12, -0.06, n * 0.085, -n * 0.085, c, o);
   return k.done();
 }
-export const barrierModels = () => ({ bar: bar(), tollgo: light(true), tollno: light(false) });
+const BOOTH = 1.9, SEAT = 0.8, GREETS = 2.4; // metres from the middle of a booth to its bar, and how high they sit; seconds that they wave
+/** What stands in an open booth, as seen from the cab on its right: a till, and what makes eight hours shorter. +x is where the cabs stop, and y 0 the road. n: which of them. */
+export function desk(n) {
+  const k = new Kit(), dark = { rough: 0.5 };
+  k.box(0.34, 0.03, 1.9, 0.3, 1.12, 0, 0xd8d4c8).box(0.5, 0.02, 0.9, -0.02, 2.17, 0, 0xfff1d0, { rough: 0.5, glow: 6 }); // the counter, and the light in the ceiling
+  k.at(0.24, 1.15, -0.62, 0, 0.5).box(0.05, 0.26, 0.34, 0, 0.05, 0, 0x22262a, dark).box(0.02, 0.2, 0.28, -0.032, 0.08, 0, 0x7fc7ff, { rough: 0.4, glow: 2 }).box(0.06, 0.06, 0.06, 0, 0, 0, 0x22262a, dark), (k.m = null);
+  k.box(0.26, 0.09, 0.3, 0.28, 1.15, -0.22, 0x3a3f45, dark);
+  if (n === 0) k.tube([0.34, 1.15, 0.42], [0.34, 1.33, 0.42], 0.033, 0.04, 0x8a5a34, { rough: 0.3 }, 10).tube([0.34, 1.31, 0.42], [0.34, 1.35, 0.42], 0.04, 0.041, 0xf2e6cf, {}, 10).tube([0.34, 1.33, 0.42], [0.36, 1.46, 0.43], 0.005, 0.005, 0xd02a2a, {}, 5); // a frappé
+  if (n === 1) { k.tube([0.32, 1.15, 0.45], [0.32, 1.29, 0.45], 0.05, 0.07, 0xb5562f, {}, 8); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.05 + (i % 3) * 0.035; k.tube([0.32, 1.28, 0.45], [0.32 + Math.cos(a) * r, 1.44 + (i % 4) * 0.04, 0.45 + Math.sin(a) * r], 0.012, 0.022, i % 2 ? 0x3f8a3a : 0x2f6f33, {}, 4); } } // basil in a pot
+  if (n === 2) { k.box(0.09, 0.03, 0.09, 0.32, 1.15, 0.45, 0xe9e6dc).tube([0.32, 1.17, 0.45], [0.32, 1.36, 0.45], 0.012, 0.012, 0xe9e6dc, {}, 6).tube([0.3, 1.42, 0.45], [0.33, 1.42, 0.45], 0.11, 0.11, 0x9fb7c4, { rough: 0.4 }, 14).tube([0.335, 1.42, 0.45], [0.345, 1.42, 0.45], 0.025, 0.025, 0xd02a2a, {}, 8); } // a fan
+  if (n === 3) { k.box(0.1, 0.16, 0.26, 0.32, 1.15, 0.45, 0xa23b2a, dark).box(0.01, 0.1, 0.1, 0.374, 1.18, 0.39, 0x1b1d1f).box(0.01, 0.05, 0.09, 0.374, 1.22, 0.51, 0xf2e2a8, { glow: 1.5 }).tube([0.3, 1.31, 0.36], [0.28, 1.6, 0.3], 0.004, 0.004, 0xb9bec2, {}, 4); } // a wireless
+  return k.done();
+}
+/** The blind of a booth that is closed. */
+export function blind() {
+  const k = new Kit();
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.box(0.02, 0.1, 2.3, s * 0.45, 1.16 + i * 0.112, 0, i % 2 ? 0xc9ccc8 : 0xb7bbb8);
+  return k.done();
+}
+const VESTS = [0xe06a1b, 0x1d7a4c, 0x23406e, 0xc9d437];
+export const barrierModels = () => ({ ...Object.fromEntries([0, 1, 2, 3].map((n) => ['till' + n, desk(n)])), blind: blind(), bar: bar(), tollgo: light(true), tollno: light(false) });
 
 export class Barriers {
   constructor(street) {
@@ -36,7 +58,7 @@ export class Barriers {
     this.solid.length = 0;
     for (const g of this.all) {
       const far = Math.hypot(g.at[0] - car.x, g.at[1] - car.z), has = this.on.get(g);
-      if (far > NEAR) has && (has.forEach((b) => (this.st.things.drop(b.it), b.sign && this.st.things.drop(b.sign))), this.on.delete(g));
+      if (far > NEAR) has && (has.forEach((b) => (this.st.things.drop(b.it), b.sign && this.st.things.drop(b.sign), this.empties(b))), this.on.delete(g));
       else this.work(g, has || this.raise(g), dt, playing);
     }
   }
@@ -57,11 +79,37 @@ export class Barriers {
     if (b.sign) things.drop(b.sign);
     (b.free = free), (b.sign = things.put(free ? 'tollgo' : 'tollno', g.at[0] - c * 7.75 - s * l, this.g.city.H(...g.at) + 6.05, g.at[1] - s * 7.75 + c * l, Math.atan2(s, c), { far: NEAR }));
   }
+  /** Who sits in the booth on the left of a lane where one pays, as long as it is open. */
+  staffs(g, b, free) {
+    if (b.staffed === free || g.pass.includes(b.k)) return;
+    this.empties(b), (b.staffed = free);
+    const { things, folk } = this.st, [c, s] = g.way, l = g.lanes[b.k] - g.wide / 2, x = g.at[0] - c * BOOTH - s * l, z = g.at[1] - s * BOOTH + c * l, y = this.g.city.H(...g.at), h = Math.atan2(c, -s);
+    b.till = things.put(free ? 'till' + ((b.k * 7 + Math.round(Math.abs(g.at[0]))) % 4) : 'blind', x, y, z, h, { far: 120 });
+    if (!free) return;
+    const who = look();
+    who.top.set(VESTS[(b.k + Math.round(Math.abs(g.at[1]))) % VESTS.length]), (who.kind[1] = 0);
+    b.who = folk.add('sit', x + s * 0.16, y + SEAT, z - c * 0.16, h, { look: who, talk: 0.02 });
+  }
+  empties(b) {
+    if (b.till) this.st.things.drop(b.till);
+    if (b.who) this.st.folk.drop(b.who);
+    b.till = b.who = null;
+  }
+  /** They have the money, wave, and say something. Not into the words of the passenger, and nobody hears it through a closed lane. */
+  thanks(b) {
+    const { fares, hud, clock } = this.g;
+    if (!b.who) return;
+    b.waves = GREETS, (b.who.wave = 1);
+    if (fares.talk.busy || fares.asking || fares.hush > 0.6) return;
+    const line = says({ hour: clock.hour, passenger: fares.state === 'ride' });
+    hud.subtitle(line, 'Στο ταμείο'), (fares.hush = Math.max(fares.hush, 1.1 + line.length * 0.066));
+  }
   work(g, bars, dt, playing) {
     const { car, traffic, others } = this.g, [u, v] = beside(g, car.x, car.z), mine = Math.abs((car.deck || 0) - (g.deck || 0)) < 2.5 ? laneAt(g, v) : -1, along = Math.cos(car.h) * g.way[0] + Math.sin(car.h) * g.way[1] > 0.5, close = u > -80 && u < 30;
     const open = g.toll ? ((this.plaza ??= new Map(this.g.nav.tolls.all.map((t) => [`${t.at}`, t]))).get(`${g.at}`)?.open ?? 99) : 99; // how many of its booths are open
     for (const b of bars) {
-      if (g.toll) this.sign(g, b, b.k < open);
+      if (g.toll) this.sign(g, b, b.k < open), this.staffs(g, b, b.k < open);
+      if (b.waves > 0 && (b.waves -= dt) <= 0 && b.who) b.who.wave = 0;
       const own = b.k === mine && along && playing;
       if (own && !b.paid) {
         const quick = g.pass?.includes(b.k);
@@ -83,7 +131,7 @@ export class Barriers {
   lets(g, b) {
     const { fares, hud, clock, record } = this.g;
     b.paid = true;
-    if (g.toll) return fares.toll(g.toll);
+    if (g.toll) return fares.toll(g.toll), this.thanks(b);
     if (g.taxi) return hud.toast('Λωρίδα ταξί: περάστε χωρίς εισιτήριο', 3);
     if (!g.out) return (this.since = clock.now), hud.toast('Εισιτήριο πάρθηκε. Έως 10 λεπτά δωρεάν', 4);
     const euros = this.since === null ? 0 : stay(clock.now - this.since);
