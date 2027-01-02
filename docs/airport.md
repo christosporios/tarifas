@@ -8,7 +8,7 @@ What was built after what. The road to the airport is the fourth part of the map
     node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs && node tools/stones.mjs
     node tools/cleared.mjs && node tools/forecourt.mjs && node tools/fields.mjs && node tools/apron.mjs && node tools/bare.mjs && node tools/swift.mjs
     node tools/more.mjs && node tools/promenade.mjs && node tools/dividers.mjs && node tools/poles.mjs && node tools/cleared.mjs && node tools/rehang.mjs && node tools/uplights.mjs && node tools/middles.mjs
-    node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/pieces.mjs
+    node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/roadside.mjs && node tools/pieces.mjs
 
 `evenly`, `merges`, `plazas` and `forecourt` work once on a map: for a second run take `public/attica` from before them. The others may run as often as one likes.
 
@@ -70,6 +70,8 @@ Ten minutes are free, from the 11th to the 20th it is 5 €, then 1 € a minute
 - Without a passenger, or with a friend, the driver pays.
 - The road opens up into as many lanes as OpenStreetMap has booths, up to 15 (`tools/plazas.mjs`). Which are open follows from the hour and changes every 50 seconds, with a green arrow or a red cross over each lane, so that there is a short queue and no long one (`src/game/tolls.js`).
 - The left third of the lanes is for those with a transponder: below 43 km/h the bar opens by itself. In the others one stops for a moment.
+
+`tools/roadside.mjs` takes away what stands at the edge of a motorway as if it were a street: bus stops, kiosks, benches, tubs, bins, scooters, cars. On its side roads one parked car in seven stays. It does the same along Κηφισός in the sheets of the centre and the south.
 
 ## Who rides there, and who sits at the tolls
 
