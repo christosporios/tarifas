@@ -35,7 +35,9 @@ import { Nav } from './game/nav.js';
 import { Pieces } from './game/pieces.js';
 import { PRICES, bought, called } from './game/bought.js';
 import { garage } from './game/garage.js';
+import { TALK } from '#talk';
 import { Fares } from './game/fares.js';
+import { Shouts } from './game/shouts.js';
 import { status } from './game/talk.js';
 import { able } from './clip/able.js';
 import { FREE, LOUDEST, Sound, USUAL_VOLUME, castFor } from './game/audio.js';
@@ -450,9 +452,9 @@ shaders();
 const smoke = (cabin.smoker = new Smoke(game)); // smoking: now and then the driver lights one, and on F
 await breathe();
 const cross = (cabin.crosser = new Cross(game, smoke.fingers));
-const freddo = (cabin.drinker = new Freddo(game, cross.fingers)); // now and then a sip, and on J
-const dial = (cabin.tuning = new Dial(game, cross.fingers)); // the hand on the radio
-const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.fingers)); // the open palm, on 5
+const freddo = (cabin.drinker = new Freddo(game, cross.inner)); // now and then a sip, and on J
+const dial = (cabin.tuning = new Dial(game, cross.inner)); // the hand on the radio
+const moutza = (game.moutza = new Moutza(game, smoke.fingers, cross.inner)); // the open palm, on 5
 const better = new Better(game, view); // the finer cab, for those with the pass
 const boards = new Inside(game, view, better), seated = boards.first(); // and the dashboard of the car they are in
 const drives = () => better.id || garage.now(better.due);
@@ -527,7 +529,11 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
 others.onPalm = (c) => street.palms.show(c);
 const away = (c) => Math.hypot(c.x - car.x, c.z - car.z);
 (traffic.onHonk = (c) => street.minute.hears(c) || sound.toot(away(c))), (others.onHorn = (c) => sound.honks(c, away(c)));
-people.onScare = (p) => sound.say('Έι! Πρόσεχε!', castFor(p), true);
+const shouts = new Shouts(TALK.english);
+people.onScare = (p) => {
+  const voice = castFor(p), said = shouts.next({ voice, old: p.old, mode: p.mode }, performance.now() / 1000, (text, who) => sound.recorded(text, who));
+  if (said) sound.say(...said, true);
+};
 
 function onRoad({ e, s }) {
   if (car.land(nav, { e, s })) return;
@@ -1017,6 +1023,7 @@ function begin(again) {
   if (fares.talk.things) gives(fares.talk.things), (fares.talk.things = null); // after that: a new game begins with an empty cab
   void record.start({ touch: !!TOUCH, fresh: !done, quality: LEVEL, hour: clock.hour, weather: weather.rain > 0.1 ? 'rain' : 'dry', loadMs: hud.readyAt || 0 }, car, again || !was, done); // with nothing to go back to there was nothing yet: they were still choosing their graphics, perhaps
   void record.ready.then(() => record.tutorial === 'on' && fares.talk.look(true)).then(() => fares.rare.tried()); // the answers of that passenger are counted apart
+  void record.ready.then(async () => record.streams && !game.followers && (game.followers = new (await import('./game/followers.js')).Followers(game, record.streams))).catch((e) => console.warn('[followers]', e.message));
   if (touch && done < RIDES) {
     const on = half('brakes');
     aid = on ? new Aid(car, record) : null;
@@ -1319,7 +1326,7 @@ function tick(dt, now, real = dt) {
   if (fares.ride) {
     people.setRider(fares.ride.p, -car.lateral, winter);
     sound.beside(inFront(fares.ride.p));
-    people.rides(dt, { voice: sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
+    people.rides(dt, { voice: game.followers?.mouth || sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
   }
   weather.update(dt, car, sky);
   sky.set(clock.hour, weather.cover);

@@ -28,6 +28,11 @@ test('the fence leaves the streets of the port open, and so does all that stands
   for (const r of footprints()) for (const [x, z] of metres([...r, r[0]].flat())) assert.ok(street(x, z) > 0.8, `${x.toFixed(1)} ${z.toFixed(1)}: ${street(x, z).toFixed(2)}`);
   for (const l of TABLES) along(l, 7.4, (x, z, dx, dz) => { for (const u of [-2.9, 2.9]) for (const v of [-1.9, 1.9]) assert.ok(street(x + dx * u - dz * v, z + dz * u + dx * v) > 1.5, `table ${x.toFixed(1)} ${z.toFixed(1)}`); });
 });
+test('a street leads through every gate, and a lorry fits under it', () => {
+  for (const [no, , , , x, z, , far] of GATES) if (no !== 'Ε6') { const hit = nav.nearest(x, z, 20); assert.ok(hit.d < 4 && far > hit.e.hw + 1, `${no}: ${hit.d.toFixed(1)} m from street ${hit.e.i}`); }
+  const signs = GATES.flatMap((g) => boards(...pieceOf(g[4], g[5]), () => 0).filter((s) => s.key === `gate${g[0]}`));
+  assert.ok(signs.length === GATES.length && signs.every((s) => s.y - s.hh > 4.9));
+});
 test('nothing stands in a house', () => {
   const inside = ([x, z], r) => r.reduce((odd, a, i) => { const b = r[(i + 1) % r.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false), all = [...footprints().flat()];
   for (const l of TABLES) along(l, 7.4, (x, z) => all.push([x, z]));

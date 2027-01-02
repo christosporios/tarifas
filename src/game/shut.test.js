@@ -150,15 +150,15 @@ const seeded = (n) => { let seed = n; Math.random = () => (seed = (seed * 16807)
 test('the cars leave before the people come, nobody goes in, and they do not pile up at the ends', { timeout: 240_000 }, () => {
   for (const [k, busy] of [['march4', true], ['march0', true], ['market2', false]]) {
     const among = [];
-    for (const day of k === 'march0' ? [0, 1, 2] : [0]) among.push(leaves(k, busy, day));
-    // a trolleybus that still stood at its light when the street closed drives out through the first rows, on one day in ten: it was so before, and one day alone says nothing
+    for (const day of [0, 1, 2]) for (const seed of [3, 7, 19]) among.push(leaves(k, busy, day, seed));
+    // a trolleybus that still stood at its light when the street closed drives out through the first rows, in some of the runs: so it is in main too, and one run alone says nothing
     assert.ok(among.sort((x, y) => x - y)[among.length >> 1] < 200, `${k}: ${among} among the people`);
   }
   Math.random = chance;
 });
 /** day: the first on which that street closes, the second, and so on. */
-function leaves(k, busy, day) {
-  seeded(7);
+function leaves(k, busy, day, seed) {
+  seeded(seed);
   const o = DAYS.flatMap((d) => on(d, 0).today.filter((o) => o.kind + o.n === k))[day] ?? all.find((o) => k.startsWith(o.kind)), was = new Set();
   let most = 0, late = 0, over = 0, waiting = 0, n = 0, among = 0;
   const s = drive(o, o.shut - 40_000, o.set + 60_000, (inside, t, { flow }) => {

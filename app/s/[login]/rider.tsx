@@ -1,0 +1,133 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import type { Waiting } from '@/lib/riders';
+import { LINES, STARS } from '@/src/game/riders.js';
+import { Line, type Ride } from './line';
+import type { Small } from './map';
+
+const EVERY = 4000, SOON = 1000, MOST = 20_000; // milliseconds between two questions, while they have to answer, and after many that went wrong
+const NO: Record<string, string> = {
+  off: 'Οι κούρσες με followers είναι κλειστές αυτή τη στιγμή.', closed: 'Η λίστα είναι κλειστή. Ανοίγει όσο ο streamer είναι live.', full: 'Η λίστα γέμισε. Δοκιμάστε σε λίγο.',
+  kept: 'Δεν μπορείτε να μπείτε όσο είστε εκτός ασυρμάτου ή εκτός παιχνιδιού.', thrown: 'Ο streamer σάς έχει κατεβάσει, και δεν ξαναμπαίνετε στη λίστα του.', login: 'Η σύνδεση με το Twitch δεν ολοκληρώθηκε. Δοκιμάστε ξανά.', follow: 'Μπαίνουν μόνο όσοι ακολουθούν το κανάλι στο Twitch. Ακολουθήστε το και δοκιμάστε ξανά.',
+};
+const END: Record<string, [string, string]> = {
+  paid: ['Φτάσατε!', ''], thrown: ['Σας κατέβασε', 'Ο streamer τερμάτισε την κούρσα. Στη λίστα του δεν ξαναμπαίνετε.'], left: ['Κατεβήκατε', 'Η κούρσα τελείωσε.'], off: ['Τέλος κούρσας', 'Οι κούρσες με followers έκλεισαν.'],
+  rules: ['Τέλος κούρσας', 'Ο αυτόματος έλεγχος σάς έβγαλε για όσα είπατε. Ισχύουν οι κανόνες του ασυρμάτου.'], lost: ['Χάθηκε η σύνδεση', 'Η κούρσα τελείωσε, γιατί ένας από τους δύο αποσυνδέθηκε.'],
+};
+const euro = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
+const ask = async (what: string, body: object): Promise<Waiting> => {
+  const r = await fetch(`/twitch/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`${what} ${r.status}`);
+  return r.json();
+};
+
+export function Rider({ login, name, no, mine }: { login: string; name: string; no: string; mine: boolean }) {
+  const [is, setIs] = useState<Waiting | null>(null), [agreed, setAgreed] = useState(false), [place, setPlace] = useState<number | null>(null), [ride, setRide] = useState<Ride | null>(null), [left, setLeft] = useState(false);
+  const line = useRef<Line | null>(null), failed = useRef(0);
+
+  // as long as they wait the page asks how it stands. During a ride it is the city that says it
+  const riding = !!ride;
+  useEffect(() => {
+    if (riding || mine) return;
+    let t: ReturnType<typeof setTimeout>, on = true;
+    const look = async () => {
+      const said = await ask('wait', { to: login }).then((v) => ((failed.current = 0), v), () => (failed.current++, null));
+      if (!on) return;
+      if (said) setIs(said);
+      if (said?.is !== 'out') t = setTimeout(look, said?.is === 'called' ? SOON : Math.min(MOST, EVERY * 2 ** Math.max(0, failed.current - 1)));
+    };
+    void look();
+    return () => { on = false; clearTimeout(t); };
+  }, [login, riding, mine, left]);
+  useEffect(() => () => line.current?.close(), []);
+  // they are most likely looking at the stream, in another tab
+  const called = is?.is === 'called' && !ride;
+  useEffect(() => {
+    if (!called) return;
+    const was = document.title;
+    document.title = '● Σας πήρε! Πατήστε εδώ';
+    navigator.vibrate?.([200, 100, 200]);
+    return () => { document.title = was; };
+  }, [called]);
+
+  const board = (w: Waiting) => { if (w.is === 'comes' && !line.current) setRide((line.current = new Line(w.city, w.pass, setRide)).now); };
+  const does = (what: string, more = {}) => ask(what, { to: login, ...more }).then((w) => (setIs(w), setPlace(null), w)).catch(() => null);
+  const over = (again: boolean) => { line.current?.close(), (line.current = null); void does(again ? 'again' : 'leave').then(() => (setRide(null), setLeft((v) => !v))); };
+  const shell = (children: React.ReactNode, top: React.ReactNode = <a className="name" href="/">ΤΑΡΙΦΑΣ</a>) => <main>{top}{children}</main>;
+
+  if (mine) return shell(<><h1>Το κανάλι σας συνδέθηκε</h1><p>Ανοίξτε το παιχνίδι <b>σε αυτόν τον browser</b>. Αν είναι ήδη ανοιχτό, ξαναφορτώστε τη σελίδα του. Πάνω αριστερά θα δείτε τις «Κούρσες με followers».</p><div className="foot"><a className="btn dark" href="/">Στο παιχνίδι</a></div></>);
+  if (ride?.end) return shell(<Ended ride={ride} name={name} stars={(n) => line.current?.stars(n)} over={over} />);
+  if (ride && is?.is === 'comes') return <InCab ride={ride} name={name} city={is.city} to={is.to} line={line.current!} />;
+  if (is?.is === 'comes') return shell(<><h1>Έχετε κούρσα με τον streamer {name}</h1><p>Πάτε: {is.to}. Ο browser θα ζητήσει το μικρόφωνό σας.</p><div className="foot"><button className="dark" onClick={() => board(is)}>Συνέχεια</button></div></>); // the page was loaded again: without a touch there would be no sound
+  if (is?.is === 'called') return shell(<>
+    <h1>Σας πήρε! Πού πάμε;</h1>
+    <div className="places">{is.places.map((p, i) => <button key={p.name} aria-pressed={place === i} onClick={() => setPlace(i)}>{p.name}<span>{p.km.toFixed(1).replace('.', ',')} χλμ.</span></button>)}</div>
+    <div className="foot"><button className="dark" disabled={place === null} onClick={() => void does('come', { place }).then((w) => w && board(w))}>Έρχομαι · {is.secs}</button></div>
+  </>);
+  if (is?.is === 'wait') return shell(<>
+    <h1>Είστε στη λίστα: {name}</h1>
+    <p>{is.waiting === 1 ? 'Περιμένετε μόνο εσείς.' : `Περιμένουν ${is.waiting}.`} Ο επόμενος βγαίνει στην τύχη, όχι με τη σειρά.</p>
+    <p><b>Μόλις βγείτε, έχετε 15 δευτερόλεπτα να πείτε «Έρχομαι».</b> Κρατήστε τη σελίδα ανοιχτή.</p>
+    <p>Σας ακούει όλο το stream και μένει στο βίντεο. Μην πείτε ονόματα, τηλέφωνα ή διευθύνσεις.</p>
+    <div className="foot"><button onClick={() => void does('leave')}>Βγείτε από τη λίστα</button></div>
+  </>);
+  if (is?.is === 'missed' || is?.is === 'rode') return shell(<>
+    <h1>{is.is === 'missed' ? 'Κληρωθήκατε, αλλά δεν προλάβατε' : 'Η κούρσα τελείωσε'}</h1>
+    <p>{is.is === 'missed' ? 'Πέρασαν τα 15 δευτερόλεπτα και ο streamer πήρε άλλον.' : 'Μπορείτε να ξαναμπείτε στη λίστα. Προηγούνται όσοι δεν έχουν μπει ακόμα στο ταξί.'}</p>
+    <div className="foot"><button className="dark" onClick={() => void does('again')}>Ξανά στη λίστα</button><button onClick={() => void does('leave').then(() => setLeft((v) => !v))}>Όχι, ευχαριστώ</button></div>
+  </>);
+  if (!is) return shell(null);
+  const why = NO[(is.is === 'out' && is.why) || no];
+  return shell(<>
+    <h1>Μπείτε στο ταξί: {name}</h1>
+    {why && <p className="no" role="alert">{why}</p>}
+    <p>Όσο είναι live, κληρώνει έναν από όσους περιμένουν εδώ και τον παίρνει επιβάτη στο παιχνίδι. Διαλέγετε πού πάτε και μιλάτε με τη φωνή σας.</p>
+    <ul>
+      <li><b>Σας ακούει ζωντανά όλο το stream</b> και μένει στο βίντεό του, που εμείς δεν μπορούμε να σβήσουμε.</li>
+      <li>Μην πείτε ονόματα, τηλέφωνα ή διευθύνσεις.</li>
+      <li>Όσα λέτε ελέγχονται αυτόματα και τα κρατάμε 48 ώρες, όπως στον ασύρματο. Όποιος επιτίθεται σε άλλους χάνει τη φωνή του.</li>
+    </ul>
+    <div className="foot">
+      <label className="agree"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /><span>Είμαι 18 και πάνω, και δέχομαι τους <a href="/oroi" target="_blank">όρους</a></span></label>
+      <button className="dark" disabled={!agreed} onClick={() => location.assign(`/twitch/enter?to=${login}&read=1`)}>Σύνδεση με Twitch</button>
+      <small>Από το Twitch μαθαίνουμε μόνο ποιοι είστε και αν ακολουθείτε το κανάλι. Το όνομά σας φαίνεται στο stream. <a href="/aporrito" target="_blank">Απόρρητο</a></small>
+    </div>
+  </>);
+}
+
+function InCab({ ride, name, city, to, line }: { ride: Ride; name: string; city: string; to: string; line: Line }) {
+  const canvas = useRef<HTMLCanvasElement>(null), map = useRef<Small | null>(null), last = useRef(ride), [sure, setSure] = useState(false);
+  last.current = ride;
+  useEffect(() => {
+    let on = true;
+    const draw = () => { const { at, to } = last.current; if (at) void map.current?.show({ x: at[0], z: at[1], h: at[2] }, to && { x: to[0], z: to[1] }); };
+    void import('./map').then(({ Small }) => { if (on && canvas.current) (map.current = new Small(canvas.current, city)), draw(); });
+    const t = setInterval(draw, 1000);
+    return () => { on = false; clearInterval(t); };
+  }, [city]);
+  const { phase, mic, quiet, mine, theirs } = ride, seated = phase === 'in';
+  return <main>
+    <div className="map"><canvas ref={canvas} role="img" aria-label="Χάρτης με το ταξί και τον προορισμό" /></div>
+    <h1>{to}</h1>
+    <p role="status"><i className="live" data-on={theirs || undefined} />{phase === 'dial' ? 'Σύνδεση…' : !seated ? `Περιμένετε στο πεζοδρόμιο. Έρχεται το ταξί ${ride.licence || ''}`.trim() : theirs ? `Μιλάει: ${name}` : `Ακούτε: ${name}. Κλείστε τον ήχο του stream.`}</p>
+    {ride.swap && !quiet && <p className="no" role="alert">Προσέξτε τι λέτε: με το επόμενο χάνετε τη φωνή σας.</p>}
+    <div className="foot">
+      {quiet ? <p className="no" role="alert">Χάσατε τη φωνή σας για όσα είπατε. Το αποφάσισε ο αυτόματος έλεγχος του ασυρμάτου.</p>
+        : <button className="talk" data-on={mine || undefined} disabled={!seated} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); line.press(); }} onPointerUp={() => void line.release()} onPointerCancel={() => void line.release()} onContextMenu={(e) => e.preventDefault()}
+            onKeyDown={(e) => { if (e.key === ' ' && !e.repeat) e.preventDefault(), line.press(); }} onKeyUp={(e) => { if (e.key === ' ') void line.release(); }}>
+            {mic === 'no' ? 'Δώστε άδεια για το μικρόφωνο' : mine ? 'Σας ακούνε' : 'Κρατήστε και μιλήστε'}</button>}
+      <div className="pair">{LINES.map((l: string, n: number) => <button key={l} disabled={!seated} onClick={() => line.line(n)}>{l}</button>)}</div>
+      <button onClick={() => (sure ? line.bye() : (setSure(true), setTimeout(() => setSure(false), 4000)))}>{sure ? 'Σίγουρα; Πατήστε ξανά' : 'Κατεβαίνω'}</button>
+    </div>
+  </main>;
+}
+
+function Ended({ ride, name, stars, over }: { ride: Ride; name: string; stars: (n: number) => void; over: (again: boolean) => void }) {
+  const { why, fare } = ride.end!, [head, text] = END[why] || END.lost, [n, setN] = useState(0);
+  return <>
+    <h1>{head}</h1>
+    <p>{text || `Πληρώσατε ${euro(fare ?? 0)} του παιχνιδιού.${n ? ' Ευχαριστούμε!' : ` Πόσα αστέρια βάζετε; Θα τα δει όλο το stream.`}`}</p>
+    {why === 'paid' && <div className="stars" role="group" aria-label={`Αστέρια για: ${name}`}>{Array.from({ length: STARS }, (_, i) => <button key={i} className={i < n ? 'lit' : ''} disabled={!!n} aria-label={`${i + 1}`} style={{ opacity: 1 }} onClick={() => (setN(i + 1), stars(i + 1))}>★</button>)}</div>}
+    <div className="foot">{why !== 'thrown' && why !== 'rules' && why !== 'off' && <button className="dark" onClick={() => over(true)}>Ξανά στη λίστα</button>}<a className="btn" href="/">Παίξτε κι εσείς</a></div>
+  </>;
+}

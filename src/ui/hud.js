@@ -68,7 +68,7 @@ export class Hud {
     this.hint = this.kb.lastChild;
     const help = this.kb.firstChild;
     help.onclick = () => (help.blur(), this.onMenu?.(help));
-    this.credit = el('div', CITY.credits ? 'credit more' : 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover' + (CITY.credits || ''));
+    this.credit = el('div', CITY.credits ? 'credit sources' : 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover' + (CITY.credits || ''));
     this.jb = el('div', 'job'); // the passenger's note: where to, the way out for them, and the button for the lost
     this.ar = el('div', 'arrow', '<canvas aria-hidden="true"></canvas><p><span><b></b><canvas aria-hidden="true"></canvas></span><i></i></p>');
     this.note = el('button', 'note');
@@ -291,6 +291,18 @@ export class Hud {
   /** The passenger in the back is an advert: whose, in the same line for all of the ride, except while the radio has one. what: { name, link, small: small print }, or nothing. then: they have opened the link. */
   sponsor(what, then) {
     this.rider = what && { ...what, then };
+    this.slim = false;
+    this.whose();
+  }
+  /** That passenger has got out. Whoever has made the line small is rid of it, and from now on its × takes all of it away. */
+  parted() {
+    if (this.slim) this.sponsor(null);
+    else if (this.rider) this.rider.out = true;
+  }
+  /** Its ×. As long as they sit there the line has to say that it is an advert, whose, their address and the small print: all of that stays, in half the height. */
+  fold() {
+    if (this.rider?.out) return this.sponsor(null);
+    this.slim = true;
     this.whose();
   }
   whose() {
@@ -298,13 +310,15 @@ export class Hud {
     a.hidden = !what;
     if (!what) return this.lines();
     const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? kbd('O') : '', url = site ? `<span>${esc(site)}</span>` : '';
-    a.classList.toggle('rider', !spot);
+    a.classList.toggle('rider', !spot), a.classList.toggle('slim', !spot && this.slim);
     site ? (a.href = what.link) : a.removeAttribute('href');
-    a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>`;
+    a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>${this.slim ? '' : '<button class="less" aria-label="Μικρότερη διαφήμιση">×</button>'}`;
     a.setAttribute('aria-label', `Διαφήμιση: ${what.name}.${site ? ` Ανοίγει το ${site} σε νέα καρτέλα.` : ''}${what.small ? ` ${what.small}` : ''}`);
     this.lines();
     if (site) this.opens(a, spot ? () => this.onVisit?.() : what.then);
     else a.onclick = a.onpointerup = null;
+    const x = a.querySelector('.less'), only = (e) => (e.preventDefault(), e.stopPropagation()); // and not the link that it stands on
+    if (x) (x.onclick = (e) => (only(e), this.fold())), (x.onpointerup = (e) => e.isPrimary || (only(e), this.fold())); // see opens
   }
   /** Our Instagram, after a long drive: a line like that, and the same key. on: whether it stands there. */
   follow(on) {
@@ -375,7 +389,7 @@ export class Hud {
     const row = (a, b) => `<div><span>${a}</span><span>${b}</span></div>`;
     const { story } = r, x = (n) => '×' + n.toFixed(1).replace('.', ',');
     this.rc.innerHTML = `<span class="shut"><button aria-label="Κλείσιμο">×</button></span><section><h2>ΑΠΟΔΕΙΞΗ</h2><p>${esc(r.to)}</p><hr>
-      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare - (r.rig || 0)))}${r.rig ? row('Πειραγμένο ταξίμετρο', euro(r.rig)) : ''}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${r.proper ? row('Ούτε πεζοδρόμιο ούτε ανάποδα', euro(r.proper)) : ''}${r.extra ? row('Παζάρι', euro(r.extra)) : ''}${story?.sum ? row(`Κουβέντα ${x(story.times)}<br>στο σύνολο`, euro(story.sum)) : story?.mean ? row('Προσβλητική κουβέντα', '×0') : ''}${r.short ? row(r.lied ? '«Χάλασε το μηχάνημα»' : 'Δεν έχετε POS', '−' + euro(r.short)) : ''}${r.fee ? row('Προμήθεια POS', '−' + euro(r.fee)) : ''}${r.worn ? row('Χτυπημένο ταξί', '−' + euro(r.worn)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.bumps ? row('Τρακαρίσματα', '−' + euro(r.bumps)) : ''}${r.half ? row('Οι οδηγίες', '−' + euro(r.half)) : ''}${r.swap ? row(SWAP.what, '−' + euro(r.swap)) : ''}
+      ${row(r.tour ? 'Κούρσα, χωρίς τις βόλτες' : 'Κούρσα', euro(r.fare - (r.rig || 0)))}${r.rig ? row('Πειραγμένο ταξίμετρο', euro(r.rig)) : ''}${r.tip ? row('Τιπ', euro(r.tip)) : ''}${r.proper ? row('Ούτε πεζοδρόμιο ούτε ανάποδα', euro(r.proper)) : ''}${r.extra ? row('Παζάρι', euro(r.extra)) : ''}${story?.sum ? row(`Κουβέντα ${x(story.times)}<br>${story.fits ? `+${x(story.fits).slice(1)} γιατί ταίριαζε` : 'στο σύνολο'}`, euro(story.sum)) : story?.mean ? row('Προσβλητική κουβέντα', '×0') : ''}${r.short ? row(r.lied ? '«Χάλασε το μηχάνημα»' : 'Δεν έχετε POS', '−' + euro(r.short)) : ''}${r.fee ? row('Προμήθεια POS', '−' + euro(r.fee)) : ''}${r.worn ? row('Χτυπημένο ταξί', '−' + euro(r.worn)) : ''}${r.cut ? row('Ρωτήσατε τον δρόμο', '−' + euro(r.cut)) : ''}${r.bumps ? row('Τρακαρίσματα', '−' + euro(r.bumps)) : ''}${r.half ? row('Οι οδηγίες', '−' + euro(r.half)) : ''}${r.swap ? row(SWAP.what, '−' + euro(r.swap)) : ''}
       <div class="total"><span>ΣΥΝΟΛΟ</span><span>${euro(r.fare + r.tip + (r.proper || 0) + (r.extra || 0) + (story?.sum || 0) - (r.worn || 0) - r.cut - (r.bumps || 0) - r.half - (r.swap || 0) - (r.fee || 0) - (r.short || 0))}</span></div>${r.swap ? SWAP.seen.map(([a, b]) => row(a, b)).join('') : ''}
       <p class="stars" aria-label="${r.stars} στα 5">${'★'.repeat(Math.floor(r.stars))}${r.stars % 1 ? '<span>★</span>' : ''}</p></section><section>
       ${r.rank ? `<p class="rank"><b>${r.rank.el}</b><br>${r.rank.what}</p>` : ''}${story?.el ? `<div class="tale"><b>«${esc(story.el)}»</b>${story.remark ? `<i>${esc(story.remark)}</i>` : ''}</div>` : r.remark ? `<div class="tale"><b>«${esc(r.remark)}»</b></div>` : ''}

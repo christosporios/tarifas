@@ -13,7 +13,7 @@ import { bring as bringThings, allow as allowPass, drop as dropPass } from '@/li
 import { disconnect } from '@/lib/connect';
 import { forgive as takeBack } from '@/lib/moderate';
 import { DOORS, type Doors } from '@/lib/doors';
-import { GONE, fillPack, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
+import { GONE, approveStreamer, fillPack, removeStreamer, savePack as keepPack, ban as keepOut, breaks as setBreaks, change as changeCity, dropQuestion, eraseRide, giveCodes as makeCodes, givePass as handPass, headlines as readNews, invent as write, license as setLicences, openCity, playNow, poster, overflow as setOverflow, radioAd as saveRadioAd, saveQuestion, shares, silence as setQuiet, speaks as setSpeakers, turnQuestion, type Told } from '@/lib/panel';
 import { dropPack as erasePack, newKey } from '@/lib/packs';
 import { KINDS, type Prices } from '@/lib/passes';
 import { voiced } from '@/lib/prompts';
@@ -324,6 +324,25 @@ export async function third(f: FormData) {
   const to = THIRDS.find((s) => s === text(f, 'to'));
   if (to) await changeCity({ third: to });
   revalidatePath('/admin/wireless');
+}
+/** Whether streamers can pick up their followers. */
+export async function followers(f: FormData) {
+  await requireAdmin();
+  const to = THIRDS.find((s) => s === text(f, 'to'));
+  if (to) await changeCity({ riders: to });
+  revalidatePath('/admin/wireless/followers');
+}
+/** One more streamer who can. */
+export async function addStreamer(_: Told, f: FormData): Promise<Told> {
+  await requireAdmin();
+  const told = await approveStreamer(text(f, 'channel'));
+  revalidatePath('/admin/wireless/followers');
+  return told;
+}
+export async function dropStreamer(f: FormData) {
+  await requireAdmin();
+  await removeStreamer(text(f, 'login'));
+  revalidatePath('/admin/wireless/followers');
 }
 /** Whether players can bring three friends for a pass, and how many of these there are in a day. */
 export async function bring(_: Told, f: FormData): Promise<Told> {

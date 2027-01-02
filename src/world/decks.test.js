@@ -4,9 +4,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CENTRE, CHUNK, DYTIKA, Hash, makeHeight, SOUTH, X0, Z0 } from '../../tools/geo.mjs';
 import { readHeights } from '../../tools/gentle.mjs';
-import { raised, viaducts } from '../../tools/viaducts.mjs';
+import { graded, raised, viaducts } from '../../tools/viaducts.mjs';
 import { Car } from '../cab/drive.js';
-import { liftAt, onStreet } from '../game/decks.js';
+import { Decks, liftAt, onStreet } from '../game/decks.js';
 import { LIFTS, PIECES, STREETS } from '../cities/athens/lifts.js';
 import { Nav } from '../game/nav.js';
 import { both } from '../game/sheets.js';
@@ -70,8 +70,31 @@ test('Syggrou stays on the ground where Kallirrois goes under it, both ways, as 
   assert.ok(beside('Ανδρέα Συγγρού', -1078, 1575, 60).every((up) => !up));
   assert.equal(under.length, 2, `${under}`);
 });
+test('Ηετιώνεια Ακτή comes down from its bridge evenly, both ways, before the big bend and the tunnel: node tools/viaducts.mjs', () => {
+  for (const ids of [[61706, 61788, 61798], [61766, 61811, 61707, 61708]]) {
+    const ys = ids.flatMap((i) => { const e = nav.edges[i]; return Array.from({ length: Math.floor(e.len) }, (_, s) => { const [x, z] = nav.at(e, s); return H(x, z) + liftAt(e, s); }); });
+    for (let k = 10; k < ys.length; k++) assert.ok(Math.abs(ys[k] - ys[k - 10]) < 0.7, `${(ys[k] - ys[k - 10]).toFixed(1)} m in ten, ${k} m along ${ids}`); // it was 1.2
+  }
+});
+test('no lane on the ground leads down a ramp beside it, or up one: see `besides` in tools/cities', () => {
+  const decks = new Decks(nav), off = [];
+  for (const e of nav.edges) if (e?.up) decks.add(e);
+  for (const e of nav.edges) if (e?.main && e.cls < 6 && !e.up) for (const [dir, lanes] of [[1, e.fwd], [-1, e.bwd]]) for (const o of lanes) {
+    const cab = { deck: 0 };
+    for (let s = 0; s < e.len; s += 0.7) {
+      const [x, z, dx, dz] = nav.at(e, s, dir);
+      (cab.x = x - dz * o), (cab.z = z + dx * o), decks.follow(cab);
+      if (Math.abs(cab.deck) > 0.8) { off.push(e.i); break; }
+    }
+  }
+  assert.deepEqual(off.filter((i) => ![22688, 61784, 62035].includes(i)), []); // these begin where a ramp does, and it is up to 1.8 m
+});
+test('the lanes of Χαμοστέρνας stay beside the ramp under Πειραιώς and not above it: node tools/dividers.mjs', () => {
+  const e = nav.nearest(-3033.8, 778.4, 6, (o) => o.main && o.one && !o.up).e;
+  assert.ok(e.fwd.length === 3 && e.hw + e.fwd[0] > 3.5, `${e.fwd} in street ${e.i}`);
+});
 test('Ηετιώνεια Ακτή runs above the port of Piraeus from one end of its bridge to the other: node tools/viaducts.mjs', () => {
-  const all = raised(nav, viaducts(nav));
+  const all = graded(nav, H, raised(nav, viaducts(nav)));
   for (const [e, up] of all) up.forEach((v, k) => assert.ok(Math.abs(liftAt(e, (k / (up.length - 1)) * e.len) - v) < 0.03, `${at({ x: nav.at(e, 0)[0], z: nav.at(e, 0)[1] }, v)}, ${k * 5} m along it`));
   const [east, west] = [...all.keys()].filter((e) => e.len > 600).map((e) => { let m = 0; for (let s = 0; s < e.len; s += 5) if (liftAt(e, s) > 5) m += 5; return m; });
   assert.ok(east > 500 && west > 500, `${east} and ${west} m are up`);

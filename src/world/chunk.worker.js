@@ -1887,10 +1887,12 @@ function detail(c, i, j) {
     });
     return { m, v };
   });
-  const A = c.s.lamps || NONE, { posts, arms } = lampsOf(c, ox, oz), lamps = new Float32Array(posts.length * 16), brackets = new Float32Array(arms.length * 16);
+  const A = c.s.lamps || NONE, { posts, arms } = lampsOf(c, ox, oz), brackets = new Float32Array(arms.length * 16);
+  const bare = posts.map((k) => !!GROUND.zinc && !!A[k + 3] && GROUND.zinc(ox + A[k] * Q, oz + A[k + 1] * Q, A[k + 3] > 9)); // of zinc, where the others are black
+  const masts = new Float32Array(bare.filter(Boolean).length * 16), lamps = new Float32Array(posts.length * 16 - masts.length), put = [0, 0];
   posts.forEach((k, n) => {
     const x = A[k] * Q, z = A[k + 1] * Q;
-    matrix(lamps, n * 16, x, H(ox + x, oz + z) + (A[k + 3] > 9 ? (A[k + 3] - 10) * Q : KERB), z, A[k + 2] / 1000, A[k + 3] ? 1.25 : 1); // from 10 on: so high up, on the wall of a bridge
+    matrix(bare[n] ? masts : lamps, put[+bare[n]]++ * 16, x, H(ox + x, oz + z) + (A[k + 3] > 9 ? (A[k + 3] - 10) * Q : KERB), z, A[k + 2] / 1000, A[k + 3] ? 1.25 : 1); // from 10 on: so high up, on the wall of a bridge
   });
   // lamps on the walls of narrow streets
   arms.forEach(([k, less], n) => {
@@ -1903,7 +1905,7 @@ function detail(c, i, j) {
   return {
     litter,
     props: P.mesh(),
-    glows, bins: Float32Array.from(c.bins.flatMap(([x, z, a, look, , , up]) => [ox + x, H(ox + x, oz + z) + (up ? KERB : 0), oz + z, a, look >= 1 ? look : +(look >= 0.62)])), spots: Float32Array.from(spots), scooters, wires, signs, stops, cars, lamps, brackets, signals: signalsOf(c, ox, oz), solid: Float32Array.from(solid), doors: Float32Array.from(P.doors), seats: Float32Array.from(P.seats), grills: Float32Array.from(grills), cafes: places(cafes), hatches: places(hatches), pies: places(pies),
+    glows, bins: Float32Array.from(c.bins.flatMap(([x, z, a, look, , , up]) => [ox + x, H(ox + x, oz + z) + (up ? KERB : 0), oz + z, a, look >= 1 ? look : +(look >= 0.62)])), spots: Float32Array.from(spots), scooters, wires, signs, stops, cars, lamps, masts, brackets, signals: signalsOf(c, ox, oz), solid: Float32Array.from(solid), doors: Float32Array.from(P.doors), seats: Float32Array.from(P.seats), grills: Float32Array.from(grills), cafes: places(cafes), hatches: places(hatches), pies: places(pies),
     fuels: places((all) => [...rivals(all), ...eachBuilding(c).flatMap((b) => (b.portrait ? portrait.pumps(b) : []))]), // signs of petrol stations that sell nothing
     kiosks: Float32Array.from(c.kiosks.flatMap(([x, z, a]) => [ox + x * Q, oz + z * Q, -Math.sin(a / 1000), Math.cos(a / 1000)])), // their middle, and which way the hatch looks
   };

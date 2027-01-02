@@ -131,6 +131,7 @@ export class Rare {
   left(R) {
     if (!R.rare?.ad) return;
     clearTimeout(this.signs);
+    this.f.g.hud.parted?.();
     this.signs = setTimeout(() => this.f.g.hud.sponsor?.(null), LINGERS * 1000);
   }
   /** A new game. */

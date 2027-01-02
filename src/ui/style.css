@@ -69,6 +69,13 @@ html, body { margin: 0; height: 100%; background: #0d1016; overflow: hidden; fon
 .rider i { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; font-style: normal; min-width: 0; }
 .rider em { padding: 0 5px 1px; border-radius: 2px; background: var(--cab); color: #1b1a17; font-style: normal; font-size: 11.5px; font-weight: 700; }
 .rider small { flex-basis: 100%; font-size: 11.5px; opacity: .85; }
+.onair.rider:not(.slim) { position: relative; padding-right: 40px; }
+.rider .less { position: absolute; right: 0; top: 0; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: inherit; font: 400 22px/1 var(--text); cursor: pointer; }
+/* made small with that ×: it says the same and opens the same. On an upright phone there is room for a whole address of 36 letters, up to the sign that says where to */
+.onair.rider.slim { min-height: 0; max-width: 198px; padding: 4px 6px; font-size: 11px; line-height: 1.3; }
+.slim i { gap: 1px 5px; }
+.slim em, .slim span, .slim small { font-size: 10px; }
+.slim span { flex-basis: 100%; font-size: 9.5px; text-underline-offset: 2px; }
 @media (min-width: 1000px) { body:not(.touch) .onair.rider { position: absolute; right: calc(100% + 8px); top: 0; width: max-content; max-width: min(330px, calc(50vw - 290px)); } } /* beside the menu: below it hangs the mirror, and in that one sees who sits there */
 .update b { margin-right: 3px; color: var(--cab); font-weight: 800; }
 .onair.update { line-height: 1.45; white-space: normal; }
@@ -108,7 +115,7 @@ kbd { font: 600 12px var(--text); border: 1.5px solid rgba(255,255,255,.75); bor
 .playing .stats, .playing .keys, .playing .prompt { visibility: visible; }
 .credit { position: absolute; right: 12px; bottom: 8px; font-size: 11px; opacity: .72; text-shadow: 0 1px 3px #000; }
 .credit a { color: inherit; }
-.credit.more { max-width: 35vw; text-align: right; font-size: 10px; }
+.credit.sources { max-width: 35vw; text-align: right; font-size: 10px; }
 .receipt { position: absolute; right: 26px; top: 50%; width: 300px; translate: 360px -50%; transition: translate .45s cubic-bezier(.2,.8,.2,1); background: #fbfaf5; color: var(--ink); padding: 18px 18px 14px; font: 13px/1.55 'Game euro', ui-monospace, "SF Mono", Menlo, monospace; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
 .receipt.on { translate: 0 -50%; }
 .receipt h2 { font: 600 12px ui-monospace, Menlo, monospace; letter-spacing: .14em; text-align: center; margin: 0 0 3px; opacity: .7; }
@@ -930,7 +937,7 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch .onair.insta { max-width: 172px; padding-left: 13px; line-height: 1.35; white-space: normal; text-wrap: balance; }
 .touch .onair.update { max-width: 194px; padding-left: 13px; }
 .touch .credit { right: auto; left: 50%; bottom: 1px; translate: -50% 0; font-size: 9px; white-space: nowrap; }
-.touch .credit.more { max-width: none; width: 94vw; text-align: center; white-space: normal; font-size: 8px; line-height: 1.1; }
+.touch .credit.sources { max-width: none; width: 94vw; text-align: center; white-space: normal; font-size: 8px; line-height: 1.1; }
 .touch .receipt { right: auto; left: 50%; translate: -50% 110vh; z-index: 2; font-size: 12px; padding: 12px 15px; line-height: 1.4; max-height: 96%; overflow: hidden auto; }
 .touch .receipt.on { translate: -50% -50%; }
 /* a phone on its side is low: the bill on the left, what comes after it on the right, between the wheel and the pedals, and nothing to scroll */
@@ -1028,7 +1035,7 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .receipt { top: 42%; }
   .touch .onair { max-width: 172px; flex-direction: column; align-items: stretch; gap: 1px; position: relative; }
   .touch .onair { padding-left: 32px; }
-  .touch .onair.rider { padding-left: 13px; }
+  .touch .onair.rider:not(.slim) { padding-inline: 13px; }
   .touch .onair .loud { position: absolute; left: 9px; top: calc(50% - 7px); width: 17px; height: 14px; }
   .touch .playing:has(.prompt.on) .keys { top: 184px; }
   .touch .playing:has(.prompt.on) .toast { top: calc(184px + var(--said, 0px)); }

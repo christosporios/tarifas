@@ -6,6 +6,7 @@ import { mails } from '@/lib/letters';
 import { CUTS, GRAVE, HASTY, KEEP, KNOWN, SOON, SPAN, WORST } from '@/lib/moderate';
 import { sells } from '@/lib/pay';
 import { DAYS as RAMMED } from '@/lib/rams';
+import { KEPT as OUT } from '@/lib/riders';
 import { settled } from '@/lib/settings';
 import { CHILD } from '@/lib/shield';
 import { company } from '@/lib/seller';
@@ -21,8 +22,8 @@ const YEAR = GONE === 365 ? 'έναν χρόνο' : `${GONE} μέρες`;
 // Every line here has to be true of the code: what is kept is in db/schema.ts, for how long in lib/kept.ts, lib/bans.ts, lib/moderate.ts and lib/tapes.ts, and what the browser remembers in src/.
 export default async function Page() {
   await connection(); // an admin may have switched something on since the last build
-  const { radio, moderate, guard, courting, tape, thanks, friends, mates, ramming, story } = await settled().catch(() => ({ radio: 0, moderate: false, guard: 'off', courting: 'off', tape: false, thanks: 'off', friends: 'on', mates: 'on', ramming: 'off', story: 'off' })), sold = sells(), letters = sold && mails();
-  const recorded = !!radio && moderate && tape;
+  const { riders, radio, moderate, guard, courting, tape, thanks, friends, mates, ramming, story } = await settled().catch(() => ({ riders: 'off', radio: 0, moderate: false, guard: 'off', courting: 'off', tape: false, thanks: 'off', friends: 'on', mates: 'on', ramming: 'off', story: 'off' })), sold = sells(), letters = sold && mails();
+  const recorded = !!radio && moderate && tape, followers = riders === 'on' && !!radio && moderate;
   return (
     <main>
       <h1>Τι κρατάμε</h1>
@@ -47,6 +48,7 @@ export default async function Page() {
           <tr><th><b>tarifas</b><br />Ο τυχαίος αριθμός σας. Με αυτόν βρίσκουμε τη βάρδια, την άδεια και το πάσο σας, και ποια νέα σας αρέσουν.</th><td>1 χρόνος</td></tr>
           <tr><th><b>tarifas_city</b><br />Σε ποια πόλη παίζετε.</th><td>1 χρόνος</td></tr>
           <tr><th><b>tarifas-keys</b><br />Τα δικά σας κλειδιά για την Anthropic και την ElevenLabs, κρυπτογραφημένα. Μόνο αν τα βάλετε. Περνούν από τον διακομιστή μας όταν μιλάτε και δεν τα κρατάμε.</th><td>30 μέρες</td></tr>
+          {followers && <tr><th><b>tarifas-twitch</b><br />Θυμάται ότι η σύνδεση με το Twitch ξεκίνησε από εσάς. Μόνο αν μπείτε ως επιβάτης ή ως streamer.</th><td>15 λεπτά</td></tr>}
           {sold && <tr><th><b>__stripe_mid, __stripe_sid</b><br />Της Stripe, κατά της απάτης. Μόνο αν ανοίξετε τη φόρμα πληρωμής.</th><td>1 χρόνος, 30 λεπτά</td></tr>}
           <tr><th><b>Μνήμη του browser</b><br />Πού σταματήσατε και τι λέγατε τότε, πόση ώρα έχετε οδηγήσει, οι ρυθμίσεις σας, ποια μηνύματα έχετε δει και αν έχετε κλείσει τα στοιχεία της συσκευής. Αυτά μένουν στη συσκευή σας. Και ένα αντίγραφο της <a href="#progress">προόδου σας</a>.</th><td>ώσπου να τα σβήσετε</td></tr>
         </tbody>
@@ -84,6 +86,17 @@ export default async function Page() {
           {moderate && guard === 'on' && <p>Ο ασύρματος είναι για 18 και πάνω. Αν πείτε εκεί ότι είστε {CHILD} χρονών ή μικρότεροι, ο έλεγχος σας τον κλείνει οριστικά και συνεχίζετε να παίζετε. Το ότι έγινε το κρατάμε {KNOWN} μέρες, και ότι είναι κλειστός για όσο μένει κλειστός. Αν έγινε λάθος, γράψτε μας και σας τον ανοίγουμε.</p>}
           {moderate && thanks !== 'off' && <p>Η TypeSafe μάς λέει και αν μιλάτε σαν ταρίφες, για να σας ευχαριστούμε. Αν πείτε πρώτοι για μπλόκο, κλειστό δρόμο, κίνηση ή κόσμο σε πιάτσα, οι συνάδελφοι το βλέπουν στον χάρτη τους με τον αριθμό του ταξί σας.</p>}
           <p>Μπορείτε να παίξετε και χωρίς ασύρματο.</p>
+        </>
+      )}
+
+      {followers && (
+        <>
+          <h2 id="followers">Αν μπείτε σε ταξί streamer</h2>
+          <p>Μόνο για όσους ανοίγουν τον σύνδεσμο ενός streamer. Συνδέεστε με το Twitch, και από εκεί μαθαίνουμε τον αριθμό του λογαριασμού σας, το όνομά σας και αν ακολουθείτε τον συγκεκριμένο streamer. Ούτε email ζητάμε ούτε κωδικό, και το κλειδί που μας δίνει το Twitch δεν το κρατάμε.</p>
+          <p>Ο streamer βλέπει το όνομά σας στο Twitch, πού θέλετε να πάτε και πόσα αστέρια δώσατε. <b>Το όνομα και η φωνή σας βγαίνουν ζωντανά στο stream του, και μένουν στο βίντεό του.</b> Αυτό δεν το έχουμε εμείς και δεν μπορούμε να το σβήσουμε.</p>
+          <p>Για τη φωνή σας ισχύουν όσα γράφουμε για τον ασύρματο: κείμενο, έλεγχος, {recorded && 'ηχογράφηση, '}{KEEP} ώρες και οι ίδιες ποινές. Μέσα στην πόλη την ακούει μόνο ο streamer.</p>
+          <p>Ό,τι μάθαμε από το Twitch σβήνεται μία μέρα αφού φύγετε, ή αμέσως αν βγείτε από τη λίστα. Αν σας έχει κοπεί ο ασύρματος ή έχετε αποκλειστεί, μένει ώσπου να τελειώσει η ποινή. Αν ο streamer σας κατεβάσει, κρατάμε τον αριθμό του λογαριασμού σας για {OUT} μέρες, για να μην ξαναμπείτε στο ταξί του. Αυτό δεν σβήνεται με το κουμπί πιο κάτω.</p>
+          <p>Για τους streamers κρατάμε τον αριθμό και το όνομα του καναλιού τους, όσο παίρνουν επιβάτες.</p>
         </>
       )}
 
@@ -134,6 +147,7 @@ export default async function Page() {
           <tr><th><b>ElevenLabs</b>, ΗΠΑ<br />Η φωνή και το κείμενο όσων λέτε.</th></tr>
           <tr><th><b>Anthropic</b>, ΗΠΑ<br />Το κείμενο όσων λέτε. Με την τεχνητή νοημοσύνη της διαβάζουμε και όσα κρατάμε, για να βελτιώνουμε το παιχνίδι, και τα email σας ή τα μηνύματά σας στο Instagram, για να απαντάμε.</th></tr>
           <tr><th><b>TypeSafe</b>, ΗΠΑ<br />Το κείμενο όσων λέτε.</th></tr>
+          {followers && <tr><th><b>Twitch</b>, ΗΠΑ<br />Αν μπείτε σε ταξί streamer, μαθαίνει ότι συνδεθήκατε στον Ταρίφα.</th></tr>}
           {sold && <tr><th><b>Stripe</b>, Ιρλανδία και ΗΠΑ<br />Η πληρωμή.</th></tr>}
           <tr><th><b>Zernio</b>, Ισπανία<br />Τα μηνύματα που μας στέλνετε ή μας έχετε στείλει στο Instagram, και το όνομά σας εκεί. Από εκεί τα διαβάζουμε και απαντάμε.</th></tr>
           <tr><th><b>Google</b>, <b>Resend</b> και <b>Forward Email</b>, ΗΠΑ<br />Τα email.</th></tr>
@@ -144,6 +158,7 @@ export default async function Page() {
       <h2>Νομική βάση</h2>
       <ul>
         <li>Η σύμβασή μας, δηλαδή οι <a href="/oroi">όροι</a>: για τις βάρδιες, την κουβέντα{!!radio && ', τον ασύρματο'}{mates !== 'off' && ', τους φίλους μέσα στο παιχνίδι'}{sold && ' και το πάσο'}.</li>
+        {followers && <li>Η συγκατάθεσή σας, με το τικ πριν μπείτε στη λίστα ενός streamer: για να ακουστείτε στο stream του. Την παίρνετε πίσω βγαίνοντας από τη λίστα ή από το ταξί.</li>}
         {recorded && <li>Η συγκατάθεσή σας, με το τικ πριν ανοίξει ο ασύρματος: για την ηχογράφησή του. Την παίρνετε πίσω όποτε θέλετε: κλείνετε τον ασύρματο, και με το κουμπί πιο κάτω σβήνετε όσα έχουν ήδη ηχογραφηθεί.</li>}
         <li>Το έννομο συμφέρον μας να προστατεύουμε τους παίκτες και να βελτιώνουμε το παιχνίδι: για τα στοιχεία της συσκευής και του τρόπου που παίζετε, τη διεύθυνση IP, {friends !== 'off' && 'το ποιος σας έστειλε, '}{!!radio && moderate && 'τον έλεγχο του ασυρμάτου και όσα κρατάμε από αυτόν για καταγγελία, '}την ανάγνωση των κειμένων και τις ανώνυμες ατάκες.</li>
         {sold && <li>Ο νόμος: για τα λογιστικά των πληρωμών.</li>}

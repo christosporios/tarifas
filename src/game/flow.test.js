@@ -696,6 +696,30 @@ test('a motorcycle that wants to be where a cab is waits beside it, and comes in
     assert.ok(least > 0.7, `and it does not stop for that: down to ${least.toFixed(1)} from ${v}`);
   }
 });
+test('a motorcycle that goes round a cab does not ride into it: not one a metre ahead, nor one that has driven on in the meantime', () => {
+  // it set off at 3 m/s as soon as there was room beside it, and looked at the cab no more (drivers in Athens, 1 January 2027)
+  for (const gap of [0.6, 1, 2, 4]) for (const drives of [0, 2, 4]) for (const side of [-1.9, 1.9]) {
+    const flow = new Flow(lineOf(2, [], 400, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 100, MOTO), cab = { x: c.x + c.len / 2 + 2.3 + gap, z: c.z, h: 0, v: 0 }, says = `${gap} m behind a cab that then drives ${drives} m/s, ${side} m aside`;
+    (flow.cabs = [cab]), (c.v = 0), (c.pass = side), (c.pass0 = 0), (c.round = cab);
+    let k = 0;
+    until(flow, 60, () => c.x > cab.x + 5 || (drives && k > 200), `${says}: it does not get past`, () => {
+      if (++k > 8 && drives) (cab.v = Math.min(drives, cab.v + 0.2)), (cab.x += cab.v * 0.1);
+      assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 }, 0.05), `${says}: it rides into it after ${k / 10} s at ${c.v.toFixed(1)} m/s`);
+    });
+  }
+});
+test('a motorcycle that goes round one cab does not ride into the next one', () => {
+  for (const ahead of [5.5, 7, 9]) for (const drives of [0, 2]) for (const side of [-1.9, 1.9]) {
+    const flow = new Flow(lineOf(2, [], 400, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 100, MOTO), says = `${side} m aside, the next one ${ahead} m ahead of the first at ${drives} m/s`;
+    const first = { x: c.x + c.len / 2 + 3.3, z: c.z, h: 0, v: 0 }, next = { x: first.x + ahead, z: c.z + side, h: 0, v: drives };
+    (flow.cabs = [first, next]), (c.v = 0), (c.pass = side), (c.pass0 = 0), (c.round = first);
+    for (let k = 0; k < 250; k++) {
+      next.x += next.v * 0.1;
+      (flow.time += 0.1), flow.step(0.1, [{ x: 200, z: 60, h: 0, has: 0, want: 0 }], 0);
+      assert.ok(!touch(c, { ...next, len: 4.6, hw: 0.9 }, 0.05), `${says}: it rides into it after ${k / 10} s at ${c.v.toFixed(1)} m/s`);
+    }
+  }
+});
 test('a motorcycle that a cab has touched does not stand in its way', () => {
   for (const [ahead, aside] of [[0, 1.15], [1.5, 1.15], [3.2, 0.6], [3.2, 0]]) {
     const { two: [c], step } = pair([MOTO], 0, 8), cab = { x: c.x - ahead, z: c.z + aside, h: 0, v: 8, has: 0, want: 0 };

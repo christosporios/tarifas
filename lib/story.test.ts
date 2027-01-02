@@ -117,7 +117,29 @@ test('a trial: one half has it, and both are drawn when they part', async () => 
   await count({ 'used:story:brought': 2 });
   const t = await told();
   assert.equal(t.today.brought, 2);
-  assert.deepEqual([t.on.people, t.off.people, t.says], [1, 1, 'early']);
+  assert.deepEqual([t.half.on.people, t.half.off.people, t.half.says, t.nine.on.people], [1, 1, 'early', 0]);
+});
+test('nine in ten: whoever had it keeps it, and whoever did not is drawn anew when the day after is over', async () => {
+  const had = await driver('on'), not = await driver('off');
+  for (let i = 0; i < 3; i++) await ride(had), await ride(not);
+  await settle({ story: 'most' }), wait();
+  let nine = id(), tenth = id();
+  while (drawn('storyMost', nine, 100) !== 'on') nine = id();
+  while (drawn('storyMost', tenth, 100) !== 'off') tenth = id();
+  for (const who of [nine, tenth]) {
+    await ask(sql`insert into players (id) values (${who})`);
+    const [{ id: shift }] = await ask<{ id: string }>(sql`insert into sessions (player_id) values (${who}) returning id`);
+    for (let i = 0; i < 3; i++) await ride({ who, shift });
+  }
+  await ride(had), await ride(not);
+  const has = async (who: string) => !!(await row(who));
+  assert.deepEqual([await has(nine), await has(tenth), await arm('storyMost', nine), await arm('storyMost', tenth)], [true, false, 'on', 'off']);
+  assert.deepEqual([await has(had.who), await has(not.who), await arm('storyMost', had.who), await arm('storyMost', not.who)], [true, false, null, null]);
+  await ask(sql`update trials set at = at - interval '1 day' where player_id = ${not.who}`), await ride(not);
+  assert.equal(await arm('storyMost', not.who), null, 'the day after is not over');
+  await ask(sql`update trials set at = at - interval '1 day' where player_id = ${not.who}`), await ride(not);
+  assert.deepEqual([await arm('storyMost', not.who), await has(not.who)], [drawn('storyMost', not.who, 100), drawn('storyMost', not.who, 100) === 'on']);
+  await settle({ story: 'trial' }), wait();
 });
 test('of a small share only a few are in it, and nobody is asked twice', async () => {
   await settle({ storyShare: 6 }), wait();

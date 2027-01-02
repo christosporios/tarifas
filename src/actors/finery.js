@@ -6,7 +6,8 @@ import { spent } from '../world/photo.js';
 import { FITS } from '../game/cars.js';
 import { DOOR_GLSL, OWN, tDoor } from './doors.js';
 import { LOGO, logo, TIP, tip } from './brand.js';
-import { CAB, MANY } from './plates.js';
+import { CAB, MANY, REAR } from './plates.js';
+import { turn } from '../side.js';
 import { BLURRED, FINER, WHEEL } from './sway.js';
 
 /** The places in the lists of cars.js by name, so that a number in the shader says what it is. */
@@ -16,6 +17,9 @@ const { wheels: W, sign: S, sticker: K, tint: T } = NO;
 /** The Greek key: a line below, and on it a hook that turns in on itself, six squares wide and five high, the lowest row first. */
 const HOOK = ['######', '#.....', '#.###.', '#...#.', '#####.'].join('');
 const KEY = [...HOOK].reduce((n, c, i) => n + (c === '#' ? 2 ** i : 0), 0);
+
+/** For what the shader itself writes, and where it has to know which end of a word it is at: where the game is turned round (side.js) that is read from the other side. Words and logos in a picture are turned already (turned.js, facing.js). */
+const FLIP = (q) => (turn() < 0 ? ` ${q}.x = -${q}.x;` : '');
 
 const PAD = 1.04, WIDE = 1024; // the picture of the logo has a little room all round it, or its edge would be cut off where it is small
 let brand = null;
@@ -131,10 +135,10 @@ export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return 0.;
     return smoothstep(.2, .8, textureGrad(tBrand, u, vec2(px.x / s.x, 0.), vec2(0., px.y / s.y)).r);
   }
-  /** The mark alone, which stands at the left end of it. */
+  /** The mark alone, which stands at the left end of it as one reads. */
   float fitMark(vec2 q, vec2 px, float wide){
     float all = wide * ${(LOGO.w / LOGO.mark).toFixed(5)};
-    return abs(q.x) > wide * .53 ? 0. : fitLogo(q - vec2(.5 * (all - wide), 0.), px, all);
+    return abs(q.x) > wide * .53 ? 0. : fitLogo(q ${turn() < 0 ? '+' : '-'} vec2(.5 * (all - wide), 0.), px, all);
   }
   /** Metres to the edge of one of the leaves that the mark is made of: two of its corners are round. */
   float fitLeaf(vec2 q, vec2 b, float r){ if (q.x * q.y < 0.) r = .012; vec2 d = abs(q) - b + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
@@ -157,7 +161,7 @@ export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
 
   /** TipSoolCS, who plays Counter-Strike and this: all but the roof dark, with splinters towards the back, his name on the doors and the bumper, and a crosshair on the bonnet. */
   float fitTipName(vec2 q, vec2 px, float wide){
-    q.x -= .16 * q.y; // leaning forward
+    q.x -= .16 * q.y;${FLIP('q')} // leaning forward
     vec2 s = vec2(wide, wide * ${(LOGO.h / LOGO.w).toFixed(5)}) * ${PAD.toFixed(3)}, u = q / s + .5;
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return 0.;
     return smoothstep(.2, .8, textureGrad(tBrand, u, vec2(px.x / s.x, 0.), vec2(0., px.y / s.y)).g);
@@ -170,7 +174,7 @@ export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
   vec3 fitTip(vec3 p, vec3 n, vec3 px, float side, float up, vec3 c){
     const vec3 HOT = vec3(.95, .2, .012), ICE = vec3(.02, .5, .56), WHITE = vec3(.88);
     float s = p.z > 0. ? 1. : -1., w = max(px.x, px.y);
-    vec2 q = vec2(s * p.x - .02 * s, p.y - .635), e = vec2(-p.z, uFitAt.y - .62 - p.x);
+    vec2 q = vec2(s * p.x - .02 * s, p.y - .635), e = vec2(-p.z, uFitAt.y - .62 - p.x), b = vec2(p.z, p.y - .56);${FLIP('q')}${FLIP('b')}
     vec3 all = mix(vec3(.012, .013, .017), vec3(.045, .048, .058), smoothstep(-.02, .02, sin(p.x * 5.2 + p.y * 7.) + sin(p.x * 3.1 - p.y * 9. + 1.)) * step(w, .08));
     // splinters: the edge of each goes up and down in straight lines
     float z = abs(fract((p.y + .3 * abs(p.z)) * 3.1) - .5) * 2., y = abs(fract((p.y + .3 * abs(p.z)) * 2.3 + .35) - .5) * 2.;
@@ -179,10 +183,10 @@ export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
     all = mix(all, vec3(.012, .013, .017), fitOver(back + .1, 3. * w));
     all = mix(all, ICE, fitOver(abs(blue + .2) - .06, 3. * w));
     c = mix(all, c, fitOver(max(1.07 - p.y, max(abs(p.z) - .82, -1.72 - p.x)), w)); // as fitWealthy
-    float doors = fitTipName(q, px.xy, 1.5) * side, bumper = fitTipName(vec2(p.z, p.y - .56), px.zy, .8) * smoothstep(-.6, -.75, n.x) * step(p.x, -1.5);
+    float doors = fitTipName(q, px.xy, 1.5) * side, bumper = fitTipName(b, px.zy, .8) * smoothstep(-.6, -.75, n.x) * step(p.x, -1.5);
     float cs = ${(TIP.cs / TIP.w - 0.5).toFixed(4)};
     c = mix(c, q.x - .16 * q.y > 1.5 * cs ? HOT : WHITE, doors);
-    c = mix(c, p.z - .16 * (p.y - .56) > .8 * cs ? HOT : WHITE, bumper);
+    c = mix(c, b.x - .16 * b.y > .8 * cs ? HOT : WHITE, bumper);
     return mix(c, HOT, fitOver(fitCross(e, .3), max(px.x, px.z)) * up * step(.5, p.x));
   }
 
@@ -244,7 +248,7 @@ export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
     }
     if (which == ${K.potato}) {
       vec2 q = vec2(p.z > 0. ? p.x - .05 : .05 - p.x, p.y - .625); // on the doors, to be read from either side
-      if (abs(q.x) > 1. || abs(q.y) > .36) return c;
+      if (abs(q.x) > 1. || abs(q.y) > .36) return c;${FLIP('q')}
       return mix(c, fitPotato(q, max(px.x, px.y), c), side);
     }
     if (which == ${K.wealthy}) return fitWealthy(0, p, n, px, side, up, c);
@@ -389,14 +393,14 @@ export function refine(s, [front, long, rim, ahead, behind]) {
         }
         vec3 base = mix(vColor.rgb, fitPaint, vSurf.x);
         if (kind == ${WHEEL} && wheelNo > 0) base = vec3(vColor.r);`],
-    ['base = plateOf(tSign, SIGNS.y, vLin.z, q, qx, qy);', `base = plateOf(tSign, SIGNS.y, deedNo < 0 ? vLin.z : ${CAB * MANY}., q, qx, qy);
-          if (deedNo >= 0 && q.x > -.222 && max(abs(q.x) - .2565, abs(q.y) - .0525) < 0.) base = mix(vec3(.8, .5, .02), vec3(.015), fitDoor(deedNo, 1, (q - vec2(.017, 0.)) / vec2(.46, .1725) + .5, qx / vec2(.46, .1725), qy / vec2(.46, .1725)));`],
+    [`base = plateOf(tSign, SIGNS.y, vLin.z${REAR}, q, qx, qy);`, `base = plateOf(tSign, SIGNS.y, (deedNo < 0 ? vLin.z : ${CAB * MANY}.)${REAR}, q, qx, qy);
+          if (deedNo >= 0${REAR ? '' : ' && q.x > -.222'} && max(abs(q.x) - .2565, abs(q.y) - .0525) < 0.) base = mix(${REAR ? 'p.x < 0. ? vec3(.8, .5, .02) : vec3(.74)' : 'vec3(.8, .5, .02)'}, vec3(.015), fitDoor(deedNo, 1, (q - vec2(${REAR ? '0.' : '.017'}, 0.)) / vec2(.46, .1725) + .5, qx / vec2(.46, .1725), qy / vec2(.46, .1725)));`],
     // rubber is known by how dull it is, as in wheelOf
     [/wheelOf\((vLin\.xy[^;]*fMetal)\);/, (_, all) => `{
           if (wheelNo > 0 && abs(fR - .9) > .05) fitRim(wheelNo, vLin.xy, vPaint.xy, vColor.gb, p.z, p.x > 0. ? uFitRim.y : uFitRim.z, vPaint.z, texture2D(tNoise, vLin.xy * .9 + vState.w * .37).g, base, fR, fMetal, fitBend);
           else wheelOf(${all});
         }`],
-    ['fR = .04; fCoat = .6;', `fR = .04; fCoat = .6;
+    ['fR = .04; fCoat = .15; fMetal = 0.;', `fR = .04; fCoat = .15; fMetal = 0.;
           if (tintNo > 0) base *= mix(tintNo == ${T.smoke} ? .38 : .07, 1., p.x > 0. && n.x > .25 ? .5 : 0.); // less in front: they still have to see the road`],
     ['.05 * uNight : .12 + 1.5 * uNight);', `.05 * uNight : .12 + 1.5 * uNight);
           if (signNo > 0) fitSign(signNo, p, n, fitPx, vLin.x, t, licence > .5 ? (1. - taken) * (.3 + .3 * uNight) + .05 * uNight : .12 + 1.5 * uNight, licence > .5 ? taken : 0., licence > .5 ? mix(vec3(.9, .9, .86), vec3(.34, .34, .32), taken) : vec3(.95, .68, .04), vLin.z, base, fE);`],

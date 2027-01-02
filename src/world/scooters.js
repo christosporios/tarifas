@@ -2,7 +2,7 @@
 // and a box for the helmet, the other is Italian. Side on along +x.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { posed, rider as figure, riding } from '../actors/body.js';
+import { far, near, posed, rider as figure, riding } from '../actors/body.js';
 import * as BIKES from './bikes.js';
 
 /** What is painted in the colour of each scooter is whiter than white: 1 and how much sky it sees (`gloss` in materials.js). */
@@ -22,6 +22,16 @@ function coloured(g, colour) {
   return g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count * 3 }, (_, i) => c[i % 3]), 3));
 }
 
+/** A head with its hair, looking ahead, for whoever has no helmet over all of it. */
+function head(lite) {
+  const g = (lite ? far : near)(), { position: P, slot, fat } = g.attributes, c = new Float32Array(P.count * 3), col = new THREE.Color(), OF = { 0: 0xc08a66, 3: 0x2b1f17, 12: 0x17120f };
+  const keep = (i) => slot.getX(i) in OF && P.getY(i) > 1.44, I = g.index.array, index = [];
+  for (let i = 0; i < I.length; i += 3) if (keep(I[i]) && keep(I[i + 1]) && keep(I[i + 2])) index.push(I[i], I[i + 1], I[i + 2]);
+  const old = [...new Set(index)], now = new Map(old.map((i, n) => [i, n])), out = new THREE.BufferGeometry(), of = (a) => new THREE.Float32BufferAttribute(old.flatMap((i) => [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]), 3);
+  for (const i of old) col.set(OF[slot.getX(i)]).multiplyScalar(fat.getW(i)).toArray(c, i * 3), (c[i * 3 + 2] += slot.getX(i) === 3 ? 4 : 0);
+  return out.setAttribute('position', of(P.array)).setAttribute('normal', of(g.attributes.normal.array)).setAttribute('color', of(c)).setIndex(index.map((i) => now.get(i)));
+}
+
 /** Somebody with both hands on the bars. uniform: their jacket has the colour of the scooter, as of those who bring food. */
 function rides(lite, uniform, pose) {
   const g = pose ? riding(figure(lite), pose) : posed(figure(lite), [[0.76, 0.24, -0.22], [0.76, 0.24, -0.22]], 1.38), { slot, fat, position } = g.attributes, c = new Float32Array(position.count * 3), P = position.array;
@@ -34,15 +44,16 @@ function rides(lite, uniform, pose) {
     if ((!s && P[i * 3 + 1] > 1.3) || s === 3 || s > 6) P.fill(0, i * 3, i * 3 + 3); // no head: there is the helmet
   }
   for (const k of ['slot', 'limb', 'woman', 'fat']) g.deleteAttribute(k);
-  const neck = coloured(new THREE.CylinderGeometry(0.058, 0.062, 0.16, 6, 1, true).translate(0.0, 1.5, 0), 0x17181a), helmet = read(BIKES[lite ? 'HELMET_FAR' : 'HELMET']).translate(0.02, 1.63, 0);
-  if (pose) { // the head goes along with the back, and still looks ahead
+  const neck = coloured(new THREE.CylinderGeometry(0.058, 0.062, 0.16, 6, 1, true).translate(0.0, 1.5, 0), pose?.top ? 0xa87555 : 0x17181a), helmet = pose?.top ? mergeGeometries([head(lite), ...pose.top(lite)]) : read(BIKES[lite ? 'HELMET_FAR' : 'HELMET']).translate(0.02, 1.63, 0);
+  if (pose?.top) for (const h of [neck, helmet]) h.translate(0.6 * Math.sin(pose.lean), 0.6 * (Math.cos(pose.lean) - 1), 0);
+  else if (pose) { // the head goes along with the back, and still looks ahead
     const { array } = helmet.attributes.color;
     for (let i = 0; i < array.length; i += 3) if (array[i] > 0.5) array.fill(array[i] * pose.helmet, i, i + 3);
     for (const h of [neck, helmet]) h.translate(0.6 * Math.sin(pose.lean), 0.6 * (Math.cos(pose.lean) - 1), 0);
   }
   return mergeGeometries([g.setAttribute('color', new THREE.BufferAttribute(c, 3)), neck, helmet]).translate(...(pose ? [0.02, -0.81, 0] : [-0.14, 0.01, 0]));
 }
-/** The rider alone, on a seat at 0, 0, for whatever bike there is under them. pose: see riding() in body.js. Their jacket has the instance's colour. */
+/** The rider alone, on a seat at 0, 0, for whatever bike there is under them. pose: see riding() in body.js. Their jacket has the instance's colour. pose.top: what they have on their head instead of a motorcyclist's helmet, as parts round a head whose middle is at 0.03, 1.63. */
 export const riderGeometry = (lite, pose) => rides(lite, true, pose);
 /** The box of those who bring food, on a rack at 0, 0. */
 export const foodBox = () => mergeGeometries([coloured(new THREE.BoxGeometry(0.44, 0.44, 0.46).translate(-0.06, 0.23, 0), PAINT), coloured(new THREE.BoxGeometry(0.45, 0.05, 0.47).translate(-0.06, 0.37, 0), 0x17181a)]);

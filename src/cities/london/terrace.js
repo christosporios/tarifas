@@ -2,6 +2,7 @@
 // and iron railings round the area before the basement. White stucco with a porch on columns (Bayswater, Belgravia), yellow stock brick over a white ground floor, or the red brick of Marylebone and Mayfair.
 // Which kind goes by the place, so that a row is one row; no map says it. Called by chunk.worker.js as GROUND.folk; the windows are in terrace-look.js. Shapes and sizes are those of the kind and not of single houses.
 import { rnd } from '../../../tools/grid.mjs';
+import { painted } from './painted.js';
 import { ERAS, told, USES } from './told.js';
 
 export const LOW = 3.7, BAY = 2.5, PARAPET = 0.75;
@@ -55,6 +56,8 @@ export function mark(b, works, x, z) {
   else if (!west && b.height < 12.5 && era !== ERAS.georgian) kind = VILLA;
   else kind = n < white ? STUCCO : n < stock ? STOCK : RED;
   if (high && (kind === STUCCO || kind === COUNCIL || kind === SHED || kind === MODERN)) kind = b.height < 5 ? kind : kind === MODERN || kind === COUNCIL ? OFFICE : PORTLAND;
+  const coat = !big && (kind < PORTLAND || kind === VILLA) ? painted(x, z, b.seed) : undefined;
+  if (coat) kind = STUCCO;
   const old = kind < COUNCIL || kind === VILLA, small = kind === VILLA || kind === SEMI;
   F.w = kind, F.old = old, F.big = big, F.shops = kind !== SHED && !(home && !old) && (high || (big ? busy > 1 : busy > 0));
   // the survey gives the middle of the roof: behind a parapet that is the roof itself, and the walls of a pitched one end somewhat lower
@@ -70,7 +73,7 @@ export function mark(b, works, x, z) {
   F.roof = kind === SEMI ? TILES : SLATE, F.homes = T.use !== USES.civic && T.use !== USES.works && T.use !== USES.office, F.door = DOORS[Math.floor(rnd(b.seed, 868) * DOORS.length)];
   b.style = 1, b.folk = F, b.tiled = {}, (b.kept = true);
   const of = { [STUCCO]: WHITE, [PORTLAND]: PALE, [STOCK]: YELLOW, [RED]: REDS, [COUNCIL]: era === ERAS.between ? REDS : BROWNS, [MODERN]: NEWER, [OFFICE]: GLASSY, [SEMI]: q < 0.5 ? REDS : BROWNS, [SHED]: BROWNS, [VILLA]: n < stock ? YELLOW : REDS }[kind];
-  b.paint = pick(of, old ? patch(x, z, 40, 863) * 0.7 + rnd(b.seed, 864) * 0.3 : patch(x, z, 130, 863) * 0.6 + rnd(b.seed, 864) * 0.4);
+  b.paint = coat ?? pick(of, old ? patch(x, z, 40, 863) * 0.7 + rnd(b.seed, 864) * 0.3 : patch(x, z, 130, 863) * 0.6 + rnd(b.seed, 864) * 0.4);
 }
 /** No roof of red tiles on what is flat. */
 export const flat = true;

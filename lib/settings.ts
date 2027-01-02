@@ -21,7 +21,7 @@ export const DAILY = 200; // the most passes in a day that friends can bring
 export const MOST_ANSWERS = 20000; // the most answers in a day that an admin can give away to those who are new (tutorialAnswers). Each costs about 0.6 cents
 export const TUTORIALS = ['off', 'trial', 'all'] as const;
 export const SONNETS = ['off', 'trial', 'all'] as const;
-export const STORIES = ['off', 'trial', 'all'] as const;
+export const STORIES = ['off', 'trial', 'most', 'all'] as const;
 export const READINGS = 20000; // the most readings of the storyteller in a day that an admin can allow. Each costs about 2 cents
 export const HOLDERS = 100000; // the most that an admin can say for `cap`
 export const GIFTS = 500; // the most passes in a day that a passenger can leave
@@ -49,12 +49,13 @@ export const Settings = z.object({
   first: z.enum(GUARDS).catch('watch'), // whether the small Claude looks first where the large one is asked most (lib/talk/first.ts). off: the large one is asked every time. watch: both are, and it is only counted what the small one would have missed. on: only if the small one finds something
   friends: z.enum(STANDS).catch('on'), // three friends, a pass (lib/friends.ts). ending: nobody new gets a link, and those that are out there still count. off: nobody hears of it any more; passes that were earned stay good in all three
   mates: z.enum(THIRDS).catch('on'), // whether drivers can be friends in the game (lib/mates.ts). off: nobody sees anything of it, those who are friends stay so, and whoever is blocked too
+  riders: z.enum(THIRDS).catch('off'), // whether the streamers that an admin has approved can pick up their followers (lib/riders.ts), which needs the wireless and its check. off: lists are closed, and whoever is in the back of a cab gets out
   rewards: z.number().int().min(0).max(DAILY).catch(10), // and how many of these passes there are in a day, for all together. Whoever comes later gets theirs the next day
   tutorial: z.enum(TUTORIALS).catch('off'), // the first passenger of somebody new says how things are done (lib/tutorial.ts). off: nobody's. trial: that of one half of those in the trial, and it is counted how both go on. all: everybody's
   tutorialShare: z.number().int().min(1).max(100).catch(100), // how many in a hundred of the new ones are in that trial. With more of them everybody who was in it stays where they were
   tutorialAnswers: z.number().int().min(0).max(MOST_ANSWERS).catch(2000), // and how many answers there are in a day from all these passengers together. With none left nobody new gets one until the next day
   sonnet: z.enum(SONNETS).catch('off'), // whether Sonnet writes what the passengers say, in place of Opus (lib/writer.ts). off: for nobody. trial: for one half of those who talk to them, and it is counted how both go on. all: for everybody
-  story: z.enum(STORIES).catch('off'), // whether passengers take up what the driver made up on earlier rides (lib/story.ts). off: nobody's. trial: those of one half of the players in it (storyShare), and it is counted how both go on. all: everybody's
+  story: z.enum(STORIES).catch('off'), // whether passengers take up what the driver made up on earlier rides (lib/story.ts). off: nobody's. trial: those of one half of the players in it (storyShare), and it is counted how both go on. most: those of nine in ten, and the tenth goes on without it, to compare. all: everybody's
   storyShare: z.number().int().min(1).max(100).catch(6), // how many in a hundred of those who talk to passengers are in that trial, half of them with the story and half without. A larger share moves nobody who is in it already
   storyFor: z.array(z.string()).catch([]), // and players who have it in any case, to try it: they are in neither half
   storyReadings: z.number().int().min(0).max(READINGS).catch(3000), // how often the storyteller reads in a day, for all together. After that nothing new is left until midnight

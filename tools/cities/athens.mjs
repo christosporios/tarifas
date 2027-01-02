@@ -84,6 +84,15 @@ export default {
   joined: ['Περιφερειακή Δραπετσώνας'],
   /** Streets of the south that are bridges from one end to the other, though nothing passes under most of them (tools/viaducts.mjs), by the place halfway along each: Ηετιώνεια Ακτή above the port of Piraeus, with its slip roads. Photographs show it. */
   viaducts: [[-9500.6, 3489.3], [-9501.1, 3482], [-9863.4, 3578.1], [-9913.4, 3585], [-9847.8, 3584.4], [-9917.4, 3610.2], [-9912.8, 3592.6], [-9841.7, 3558.4]],
+  /** Where the ground rises towards the end of such a bridge: kept so high above it the road went up the hill with the ground, and fell three metres over thirty right behind it, before the big bend and the tunnel of Δραπετσώνα (tools/viaducts.mjs).
+      streets: by the place halfway along each, in the order in which one drives. through: places on them and how many metres above the ground the road is there, or null for as high as it was anyway; from one to the next it climbs or falls evenly. */
+  grades: [
+    { streets: [[-9863.4, 3578.1], [-9929.3, 3568.5], [-9955.5, 3552.5]], through: [[-9851, 3577.4, null], [-9916, 3577, 4.8], [-9968.2, 3544.1, 0.25], [-9979, 3537, 0]] },
+    { streets: [[-9961, 3559.5], [-9936, 3573.5], [-9913.4, 3585]], through: [[-9979, 3551, 0], [-9917, 3583, 4.8], [-9897, 3588, null]] },
+  ],
+  /** One-way streets beside the ramp of an underpass that are wider in the map than what the ramp leaves of them, by the place halfway along each, and how many metres its wall takes from them on the left: the left lane of Χαμοστέρνας lay over the ramp under Πειραιώς,
+      without a wall, and whoever went straight on in it fell into the tunnel. tools/dividers.mjs tells the lanes, tools/levels.mjs builds the wall. */
+  besides: [[-3033.8, 778.4, 2.5], [-2361.2, 2749.4, 3.7], [-1880.5, 2274.3, 3.2], [-1192.4, 1614.4, 0.82], [-1313.7, 1711.5, 3.4], [-1081.7, 1948.5, 2.45], [-1108.8, 1918.8, 2.2], [-1223.6, 1925.4, 2.2], [-1197.8, 1823.8, 3.2], [-1529.1, -1367.7, 1.95], [-1679.3, -946.4, 1.45], [-1704.6, -942.5, 2.2], [-1423.3, -1177.9, 1.45], [-1951.3, -3385.1, 1.2], [-1483.4, -4681.5, 1.95], [-514.7, -4540.7, 3.2], [3546.1, -3173.1, 4.2], [3556.4, -3191.3, 4.4], [3625.9, -3309.1, 3.7], [1278.0, 9567.9, 1.45], [-8615.1, 4294.0, 1.45], [-1444.9, 7695.5, 1.7]],
   /** Streets of the centre that run under others which came only with the west (tools/unders.mjs), by the place halfway along each: both ways of Αθηνών under Θηβών. levels.json has them from OpenStreetMap.
       How long the ramps are before and behind it, metres, if they may not be as long as those of bridges.mjs: towards the city the side road comes so close that the wall would stand in its left lane. */
   unders: [[-4333.6, -2878.3], [-4340.2, -2865.4, [87, 67]]],

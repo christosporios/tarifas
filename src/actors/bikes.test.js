@@ -68,3 +68,17 @@ test('no part of a motorbike is taken for the gap between two doors, or its whee
     }
   }
 });
+
+test('a cyclist has a helmet of their own kind or none, and both hands on the bar', async () => {
+  const { riderGeometry } = await import('../world/scooters.js'), { cycle } = await import('../cities/london/cycle.js');
+  for (const lite of [false, true]) {
+    const [worn, bare] = [false, true].map((b) => cycle(lite, riderGeometry, b)), top = (g) => (g.computeBoundingBox(), g.boundingBox.max.y);
+    assert.ok(worn.index.count > bare.index.count && top(worn) > top(bare) && top(worn) - top(bare) < 0.06, 'it sits close on the head');
+    for (const g of [worn, bare]) {
+      const P = g.attributes.position, C = g.attributes.color, hands = [];
+      assert.ok(!P.array.some(Number.isNaN) && !C.array.some(Number.isNaN));
+      for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i)) > 0.16 && P.getX(i) > 0.3 && P.getY(i) > 0.95) hands.push(Math.hypot(P.getX(i) - 0.39, P.getY(i) - 1.02));
+      assert.ok(hands.length > 4 && Math.max(...hands) < 0.2, `${Math.max(...hands)}`);
+    }
+  }
+});

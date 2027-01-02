@@ -397,7 +397,9 @@ test('for all of that ride the screen says that it is an advert and whose, also 
   r.open(), assert.deepEqual(visits, [ride]);
   shown.length = 0, r.f.rare.board({ ...ride }, { rare: JSON.parse(JSON.stringify(ride.rare)) });
   assert.deepEqual(shown, [ad]);
-  r.f.rare.left(ride), assert.equal(shown.length, 1);
+  let parted = 0;
+  r.f.g.hud.parted = () => parted++;
+  r.f.rare.left(ride), assert.deepEqual([shown.length, parted], [1, 1], 'from now on its × takes it away');
   t.mock.timers.tick(20_001), assert.equal(shown.at(-1), null);
   shown.length = 0, r.f.ride = null, r.with('frapes'), r.f.rare.left(r.f.ride);
   assert.deepEqual(shown, [null], 'and nothing over the others');

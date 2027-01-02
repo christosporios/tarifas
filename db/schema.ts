@@ -49,6 +49,7 @@ export const sessions = pgTable('sessions', {
   her: integer(), // of those, how many with a ταξιτζού at the wheel (src/game/driver.js). null: from before 29 Dec 2026, when nobody asked
   km: real().notNull().default(0),
   touch: boolean().notNull().default(false),
+  system: text(), // one of SYSTEMS in lib/systems.ts. null: they have switched the notes off, or from before 1 Jan 2027
   quality: text(), // of the picture when the shift began, one of LEVELS in src/level.js
   thinned: jsonb().$type<Partial<Record<string, number>>>(), // of the seconds above, those with less in the picture than that, because it was too slow: how many on which level
   frameMs: real('frame_ms'),
@@ -760,3 +761,33 @@ export const tokens = pgTable('tokens', {
   redirect: text(), // of a code: where it was sent, and what its verifier has to match
   challenge: text(),
 }, (t) => [index('tokens_connection').on(t.connectionId)]);
+
+/** The streamers whom an admin has approved to pick up their followers: see lib/riders.ts. */
+export const streamers = pgTable('streamers', {
+  login: text().primaryKey(), // their channel on Twitch, in small letters, as in its address
+  twitchId: text('twitch_id'), // and the number that it has there, once they have logged in themselves
+  name: text(), // as they write it
+  playerId: uuid('player_id').references(() => players.id, { onDelete: 'set null' }), // in whose browser they play: the one in which they have logged in last
+  addedAt: now('added_at'),
+  openAt: timestamp('open_at', { withTimezone: true }), // since when their list is open. null: it is closed
+  lookedAt: timestamp('looked_at', { withTimezone: true }), // when their page last asked who waits. Without it nobody is picked, so the list counts as closed
+}, (t) => [index('streamers_player').on(t.playerId)]);
+
+/** Who waits for one of them, or has been in their cab. Deleted a day after they were last seen, unless they were thrown out. */
+export const riders = pgTable('riders', {
+  id: uuid().primaryKey().defaultRandom(),
+  login: text().notNull().references(() => streamers.login, { onDelete: 'cascade' }),
+  twitchId: text('twitch_id').notNull(), // whoever was thrown out does not come back with another browser
+  name: text().notNull(), // what the streamer and those who watch read over their head. '' once they have had everything deleted
+  playerId: uuid('player_id'), // null: the same
+  state: text({ enum: ['wait', 'called', 'comes', 'missed', 'rode'] }).notNull().default('wait'), // called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
+  blocked: boolean().notNull().default(false), // thrown out: never again with this streamer
+  joinedAt: now('joined_at'),
+  seenAt: now('seen_at'), // whose page has gone is not picked
+  rodeAt: timestamp('rode_at', { withTimezone: true }), // whoever has been in the cab comes after all who have not
+  ride: uuid(), // what this one try is called, in the city as well
+  until: timestamp({ withTimezone: true }), // and until when they can say that they come
+  city: text(), // on which city server the cab is
+  places: jsonb().$type<{ name: string; km: number }[]>(), // where they can go from there
+  place: smallint(), // and which of these they have chosen
+}, (t) => [uniqueIndex('riders_one').on(t.login, t.twitchId), index('riders_player').on(t.playerId), index('riders_ride').on(t.ride)]);

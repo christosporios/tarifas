@@ -50,21 +50,25 @@ export const FENCES = [
   [-8956.3, 3404.8, -8917.5, 3412.6], [-9073.4, 4407.9, -9075.2, 4409.8, -9079, 4417.9, -9076.3, 4432.2, -9117.3, 4440],
   [-8918.2, 3455.6, -8903.8, 3473, -8902.6, 3476.6, -8903, 3479.9, -8911.5, 3493.8, -8918.5, 3504.6],
 ];
-/** [number, colour, where to, the same for visitors, x, z, which way the avenue goes there] */
+/** What stands over the way in at each gate, as street photographs show it: two posts and a beam in the colour of the gate, and on the beam a board with its number.
+ * [number, colour, where to, the same for visitors, x, z: the middle of the way in, which way it goes, how far each post is from it]. Gate E6 is for people on foot and mostly shut. */
 export const GATES = [
-  ['Ε1', 0xffcd00, 'Δωδεκάνησα', 'Dodecanese', -9901, 3613, -0.55],
-  ['Ε2', 0x007a53, 'Κρήτη · Χίος · Λέσβος', 'Crete · Chios · Lesvos', -8860.2, 3411.4, 0.78],
-  ['Ε3', 0x00ab8e, 'Κρήτη · Κύθηρα', 'Crete · Kythira', -8644.4, 2930.4, -0.45],
-  ['Ε4', 0x00ab8e, 'Έξοδος οχημάτων', 'Exit', -8434.5, 2920.4, 0],
-  ['Ε5', 0x00ab8e, 'Λεωφορεία λιμανιού', 'Port buses', -8143.4, 2978.6, 1.5],
-  ['Ε6', 0x00ab8e, 'Κυκλάδες', 'Cyclades', -8143.2, 3121, 1.57],
-  ['Ε7', 0x003da5, 'Κυκλάδες', 'Cyclades', -8276.2, 3206.6, 0],
-  ['Ε8', 0x71c5e8, 'Αργοσαρωνικός', 'Saronic islands', -8233.8, 3320.2, 0],
-  ['Ε9', 0xd40f7d, 'Κυκλάδες · Σάμος · Ικαρία', 'Cyclades · Samos · Ikaria', -8081, 3653.4, 2.16],
-  ['Ε10', 0xd40f7d, 'Κυκλάδες · Σάμος · Ικαρία', 'Cyclades · Samos · Ikaria', -8229, 3861, 2.16],
-  ['Ε11', 0xff7f32, 'Κρουαζιέρα', 'Cruise ships', -8763, 4166, -1.89],
-  ['Ε12', 0xda291c, 'Κρουαζιέρα', 'Cruise ships', -9220, 4086, -2.21],
+  ['Ε1', 0xffcd00, 'Δωδεκάνησα', 'Dodecanese', -9913.9, 3617, 1.57, 4.6],
+  ['Ε2', 0x007a53, 'Κρήτη · Χίος · Λέσβος', 'Crete · Chios · Lesvos', -8868, 3425.4, -2.35, 5.6],
+  ['Ε3', 0x00ab8e, 'Κρήτη · Κύθηρα', 'Crete · Kythira', -8651.3, 2942.9, -2.47, 3.5],
+  ['Ε4', 0x00ab8e, 'Έξοδος οχημάτων', 'Exit', -8425.1, 2919.8, -1.6, 3.5],
+  ['Ε5', 0x00ab8e, 'Λεωφορεία λιμανιού', 'Port buses', -8145.5, 2969, 0.2, 3.5],
+  ['Ε6', 0x00ab8e, 'Κυκλάδες', 'Cyclades', -8151.6, 3106.9, 0, 3.5],
+  ['Ε7', 0x003da5, 'Κυκλάδες', 'Cyclades', -8279.3, 3217.4, -3.13, 5.6],
+  ['Ε8', 0x71c5e8, 'Αργοσαρωνικός', 'Saronic islands', -8226.6, 3317.7, -1.5, 3.5],
+  ['Ε9', 0xd40f7d, 'Κυκλάδες · Σάμος · Ικαρία', 'Cyclades · Samos · Ikaria', -8085.4, 3658.6, -2.54, 3.5],
+  ['Ε10', 0xd40f7d, 'Κυκλάδες · Σάμος · Ικαρία', 'Cyclades · Samos · Ikaria', -8223.2, 3856.3, 0.63, 3.5],
+  ['Ε11', 0xff7f32, 'Κρουαζιέρα', 'Cruise ships', -8774.6, 4166.2, -1.88, 5.6],
+  ['Ε12', 0xda291c, 'Κρουαζιέρα', 'Cruise ships', -9231.3, 4085.9, -2.63, 3.5],
 ];
+const BEAM = 5.1, LEG = 0.17, BOARD = [2.5, 0.68]; // metres: how high a lorry may be under it, half as thick as a post, half the size of the board
+/** The two posts of a gate. */
+const posts = ([, , , , x, z, h, far]) => [-1, 1].map((s) => [x - Math.sin(h) * far * s, z + Math.cos(h) * far * s, h]);
 /** Huts of the ticket offices: x, z, which way their window looks. */
 export const HUTS = [[-8636, 2929.6, -1.2], [-8147.6, 2990, 0], [-8147.4, 3029, 0], [-8264, 3204.4, 1.57], [-8086.4, 3645, 0.585]];
 /** Trailers that wait for a ship: x, z, heading, colour. */
@@ -88,7 +92,7 @@ function stretches(ox, oz, most, f) {
 }
 /** The corners of something that stands at x, z and looks along h. */
 const corners = (x, z, h, long, wide) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [x + Math.cos(h) * u * long - Math.sin(h) * v * wide, z + Math.sin(h) * u * long + Math.cos(h) * v * wide]);
-export const footprints = () => [...TRAILERS.map(([x, z, h]) => corners(x, z, h, 6.8, 1.25)), ...LORRIES.map(([x, z, h]) => corners(x + 1.2 * Math.cos(h), z + 1.2 * Math.sin(h), h, 8, 1.25)), ...HUTS.map(([x, z, h]) => corners(x, z, h, 1.1, 1.5)), ...GATES.map(([, , , , x, z, h]) => corners(x, z, h, 0.2, 0.85))];
+export const footprints = () => [...TRAILERS.map(([x, z, h]) => corners(x, z, h, 6.8, 1.25)), ...LORRIES.map(([x, z, h]) => corners(x + 1.2 * Math.cos(h), z + 1.2 * Math.sin(h), h, 8, 1.25)), ...HUTS.map(([x, z, h]) => corners(x, z, h, 1.1, 1.5)), ...GATES.flatMap(posts).map(([x, z, h]) => corners(x, z, h, LEG + 0.08, LEG + 0.08))];
 
 /** What stops a cab: [ax, az, bx, bz] of all that stands in this piece. */
 export function walls(i, j) {
@@ -118,11 +122,19 @@ export function build(P, i, j, H, fine, edge = []) {
     const many = Math.max(1, Math.round(l / (fine ? 3 : 6)));
     for (let k = 0; k <= many; k++) { const t = k / many, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; P.box([x - ox, ground(x, z), z - oz], d, [n[0], n[2]], 0.045, 0.045, 2.36, PLAIN, 0x3f5a72); }
   });
-  for (const [no, col, , , x, z, h] of GATES) if (here(x, z, ox, oz)) {
-    // a slab in the colour of the gate, higher than a bus; its writing: `boards`
-    const F = frame(x, z, h);
-    P.box(F.at(0, 0, -0.2), F.r, F.f, 0.98, 0.3, 0.42, PLAIN, 0xc2bdb0), P.box(F.at(0, 0, 0.2), F.r, F.f, 0.84, 0.15, no === 'Ε4' ? 3.6 : 5.6, PLAIN, col);
-    glows.push(x - ox, F.y - KERB, z - oz, 4.2, 2.6, 2.7, 2.7);
+  for (const gate of GATES) {
+    const [, col, , , x, z, h, far] = gate;
+    if (!here(x, z, ox, oz)) continue;
+    const two = posts(gate), { f, r } = frame(x, z, h), top = Math.max(...two.map(([a, b]) => ground(a, b))) + BEAM, mid = [x - ox, top, z - oz];
+    for (const [a, b] of two) {
+      const y = ground(a, b), foot = [a - ox, y - 0.3, b - oz];
+      P.box(foot, r, f, LEG + 0.08, LEG + 0.08, 0.65, PLAIN, 0xb9b4a8), P.box(foot, r, f, LEG, LEG, top - y + 0.3, PLAIN, col), P.box([foot[0], top - 0.12, foot[2]], r, f, LEG + 0.06, LEG + 0.06, 0.5, PLAIN, col);
+    }
+    P.box(mid, r, f, far + 0.45, 0.13, 0.3, PLAIN, col);
+    // what holds the beam at its ends, and the board on it
+    for (const s of [-1, 1]) { const at = (u, w, o) => [x - ox + r[0] * u * s + f[0] * o, top + w, z - oz + r[1] * u * s + f[1] * o]; for (const o of [-0.1, 0.1]) { const q = [at(far - LEG, 0, o), at(far - LEG, -0.75, o), at(far - LEG - 0.75, 0, o)], up = s * o > 0 ? q : [q[0], q[2], q[1]]; P.quad(up[0], up[2], up[1], up[1], [f[0] * Math.sign(o), 0, f[1] * Math.sign(o)], PLAIN, col); } }
+    P.box([mid[0], top + 0.34, mid[2]], r, f, Math.min(BOARD[0], far - 0.4) + 0.05, 0.07, 2 * BOARD[1] + 0.1, PLAIN, 0x8d9396);
+    glows.push(x - ox, H(x, z), z - oz, 4.2, 2.6, 2.7, 2.7);
   }
   for (const [x, z, h] of HUTS) if (here(x, z, ox, oz)) {
     const { f, r, at, N, y } = frame(x, z, h);
@@ -187,9 +199,11 @@ export function boards(i, j, H) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, out = [];
   if (apart(ox, oz)) return out;
   out.push(...lanes(ox, oz, H));
-  for (const [no, col, to, en, x, z, h] of GATES) if (here(x, z, ox, oz)) {
-    const small = no === 'Ε4', hh = small ? 1.7 : 2.7;
-    out.push({ key: `gate${no}`, w: 128, h: small ? 268 : 426, draw: (g) => paintGate(g, 128, small ? 268 : 426, no, col, to, en), x: x - ox, y: H(x, z) + KERB + 0.3 + hh, z: z - oz, r: [-Math.sin(h), Math.cos(h)], hw: 0.81, hh, lit: 0.55, gap: 0.16 });
+  for (const gate of GATES) {
+    const [no, col, to, en, x, z, h, far] = gate;
+    if (!here(x, z, ox, oz)) continue;
+    const top = Math.max(...posts(gate).map(([a, b]) => H(a, b) + (onQuay(a, b) ? 0 : KERB))) + BEAM;
+    out.push({ key: `gate${no}`, w: 512, h: 139, draw: (g) => paintGate(g, 512, 139, no, col, to, en), x: x - ox, y: top + 0.39 + BOARD[1], z: z - oz, r: [-Math.sin(h), Math.cos(h)], hw: Math.min(BOARD[0], far - 0.4), hh: BOARD[1], lit: 0.55, gap: 0.16 });
   }
   for (const [x, z, h] of HUTS) if (here(x, z, ox, oz)) {
     const f = [Math.cos(h), Math.sin(h)];
@@ -197,22 +211,13 @@ export function boards(i, j, H) {
   }
   return out;
 }
+/** Grey, the number on a square in the colour of the gate, and where the ships go; at the way out a red disc. */
 function paintGate(g, W, H, no, col, to, en) {
-  const low = H < 300, ink = no === 'Ε8' || no === 'Ε1' ? '#10314a' : '#ffffff';
-  (g.fillStyle = `#${col.toString(16).padStart(6, '0')}`), g.fillRect(0, 0, W, H);
-  (g.fillStyle = ink), (g.textAlign = 'center');
-  (g.font = type('plain', 20)), g.fillText('ΠΥΛΗ · GATE', W / 2, 30, W - 14);
-  (g.font = type('plain', 78)), g.fillText(no, W / 2, 104, W - 12);
-  g.fillRect(12, 124, W - 24, 3);
-  const y = low ? 156 : 160, words = to.split(' · '), latin = en.split(' · ');
-  g.font = type('plain', 18), words.forEach((t, k) => g.fillText(t, W / 2, y + k * 24, W - 14));
-  g.font = type('plain', 15, 500), latin.forEach((t, k) => g.fillText(t, W / 2, y + words.length * 24 + 6 + k * 20, W - 14));
-  if (low) return;
-  // a ship under it
-  const s = H - 74;
-  g.beginPath();
-  for (const [a, b] of [[14, 24], [114, 24], [102, 46], [26, 46]]) g.lineTo(a, s + b);
-  g.fill(), g.fillRect(34, s + 8, 58, 13), g.fillRect(44, s - 4, 40, 9), g.fillRect(70, s - 18, 10, 12);
+  const ink = no === 'Ε8' || no === 'Ε1' ? '#10314a' : '#ffffff', out = en === 'Exit', left = out ? 262 : 176, wide = W - left - 14;
+  (g.fillStyle = '#d5d8d8'), g.fillRect(0, 0, W, H), (g.fillStyle = `#${col.toString(16).padStart(6, '0')}`), g.fillRect(0, 0, 160, H);
+  (g.fillStyle = ink), (g.textAlign = 'center'), (g.font = type('plain', 24)), g.fillText('ΠΥΛΗ · GATE', 80, 32, 144), (g.font = type('plain', 92)), g.fillText(no, 80, 118, 146);
+  if (out) (g.fillStyle = '#c8202c'), g.beginPath(), g.arc(211, H / 2, 40, 0, 7), g.fill(), (g.fillStyle = '#ffffff'), g.fillRect(185, H / 2 - 7, 52, 14);
+  (g.fillStyle = '#22343f'), (g.textAlign = 'left'), (g.font = type('plain', 44)), g.fillText(to, left, 66, wide), (g.font = type('plain', 32, 500)), g.fillText(en, left, 108, wide);
 }
 function paintTickets(g) {
   (g.fillStyle = '#1f4a78'), g.fillRect(0, 0, 256, 40), (g.fillStyle = '#ffffff'), (g.textAlign = 'center');

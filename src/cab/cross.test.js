@@ -56,3 +56,24 @@ test('the hand goes back at once when something comes up, and when the cab drive
   for (let k = 0; k < 8; k++) off.look({ gas: 1 });
   assert.ok(off.c.end - off.c.t < 1, `${off.c.end - off.c.t} s more`);
 });
+test('with the right hand everywhere, and the shoulder beside it first', async () => {
+  const { hand } = await import('../here/hand.js'), { V } = await import('./kit.js'), was = hand.of;
+  const THREE = await import('three'), group = () => Object.assign(new THREE.Group(), {});
+  const made = (left) => {
+    hand.of = { ...was, left };
+    const first = {}, camera = new THREE.PerspectiveCamera();
+    camera.rotation.y = -Math.PI / 2;
+    class Fingers { constructor(g, few, twin) { Object.assign(this, { g, twin }); } }
+    const cabin = { view: { q: {} }, hands: [group(), group()], hold: { Fingers }, camera }, c = new Cross({ cabin }, first);
+    c.rim = () => null, c.aim = (_, at) => at;
+    return { c, first, cabin, P: c.places() };
+  };
+  try {
+    const athens = made(false), london = made(true);
+    assert.deepEqual([athens.c.k, london.c.k], [1, 0]); // the picture of London is turned round: what is the left hand in the game is the right one there
+    assert.ok(athens.P.right.z > 0.1 && athens.P.left.z < -0.1 && london.P.right.z < -0.1 && london.P.left.z > 0.1);
+    for (const at of ['brow', 'belly', 'right', 'left']) assert.ok(london.P[at].distanceTo(V(athens.P[at].x, athens.P[at].y, -athens.P[at].z)) < 1e-6, at);
+    assert.equal(london.c.fingers, london.first);
+    for (const { c, cabin, first } of [athens, london]) assert.ok(c.inner.g === cabin.hands[1] && c.inner.twin === first); // and the other one has the coffee and the radio, as always
+  } finally { hand.of = was; }
+});

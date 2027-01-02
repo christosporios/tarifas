@@ -2,7 +2,7 @@
 // What one only looks at is nowhere but in here. What is paid for stays until the next time, and taking it off costs nothing.
 import { paint } from '../cab/nails.js';
 import { plate } from '../cab/hands.js';
-import { ARTS, COLOURS, cost, same } from '../game/nails.js';
+import { ARTS, COLOURS, cost, FINGERS, five, has, put, same } from '../game/nails.js';
 import { euro } from './bits.js';
 import { FAKE, LOOKS, make } from './garage.js';
 
@@ -12,10 +12,10 @@ export const NAME = 'Βίκυ';
 export const SAYS = {
   enter: ['Καθίστε. Τα χέρια στο τραπέζι, το τιμόνι έξω.', 'Περάστε. Ραντεβού δεν έχετε, αλλά κανείς δεν έχει.', 'Δώστε μου το χέρι. Το άλλο, που δεν αλλάζει ταχύτητες.'],
   colour: ['Σας πάει. Το λέω σε όλους, αλλά εδώ ισχύει.', 'Ωραίο. Και στο φανάρι φαίνεται.', 'Αυτό το φόρεσε μια νύφη και δύο νταλικέρηδες.', 'Τολμηρό. Για ταξί, δηλαδή.'],
-  art: ['Μην κουνηθείτε. Ούτε να γελάσετε.', 'Το κάνω με πινέλο τρεις τρίχες. Τις μετράω κάθε πρωί.', 'Και στα δέκα, ίδιο. Στο ένατο βρίζω λίγο.'],
+  art: ['Μην κουνηθείτε. Ούτε να γελάσετε.', 'Το κάνω με πινέλο τρεις τρίχες. Τις μετράω κάθε πρωί.', 'Σε όλα το ίδιο το κάνουν μόνο οι ανιψιοί μου.'],
   taxi: ['Ταξί στα νύχια, νύχια στο ταξί. Το σκέφτεστε κι εσείς.', 'Το έκανα ελεύθερο. Μη σας κάνουν νόημα στα χέρια.'],
   meter: ['Γράφει 3,58. Από εκεί και πάνω είναι δικό σας θέμα.', 'Αυτό τουλάχιστον δεν το πειράζει κανείς.'],
-  eye: ['Φτου φτου. Για τις λακκούβες δεν πιάνει.', 'Δέκα ματάκια. Ας σας κοιτάνε όσο θέλουν.'],
+  eye: ['Φτου φτου. Για τις λακκούβες δεν πιάνει.', 'Ματάκι στο τιμόνι. Ας σας κοιτάνε όσο θέλουν.'],
   done: ['Έτοιμα. Μην ακουμπήσετε τίποτα για πέντε λεπτά. Ούτε το τιμόνι.', 'Με γεια. Στη μούντζα θα φαίνονται τέλεια.', 'Στεγνώνουν. Κόρνα με τον αγκώνα για σήμερα.'],
   off: ['Τα έβγαλα. Θα ξανάρθετε, όλοι ξανάρχονται.', 'Καθαρά. Σαν να μη γνωριστήκαμε ποτέ.'],
   poor: ['Δεν φτάνουν. Κάντε μια κούρσα, εδώ είμαι ως τις εννιά.', 'Λείπουν κάτι ευρώ. Σας κρατάω το χρώμα.'],
@@ -30,16 +30,16 @@ export class Chair {
   get offer() {
     const { look, price } = this, now = this.goods.nails, short = Math.max(0, Math.ceil(price - this.fares.money));
     if (same(look, now)) return { text: now ? 'Τα έχετε ήδη' : 'Διαλέξτε χρώμα ή σχέδιο', off: true, price: 0, why: 'Μένουν ώσπου να τα αλλάξετε.' };
-    if (!price) return { text: look.colour || look.art ? 'Βγάλτε το σχέδιο' : 'Ξεβάψτε τα', off: false, price, why: 'Δωρεάν.' };
+    if (!price) return { text: !look.colour && !look.art ? 'Ξεβάψτε τα' : look.art ? 'Κρατήστε τα έτσι' : 'Βγάλτε το σχέδιο', off: false, price, why: 'Δωρεάν.' };
     return { text: `Βάψτε τα, ${price} €`, off: short > 0, short, price, why: short ? `Σας ${short === 1 ? 'λείπει' : 'λείπουν'} ${short} €.` : 'Πληρώνεται από τις κούρσες σας.' };
   }
   /** Presses it. Returns what she says about that. */
   press() {
-    const { off, short, price } = this.offer, { colour, art } = this.look, on = colour || art;
+    const { off, short, price } = this.offer, on = this.look.colour || this.look.art;
     if (off) return short ? 'poor' : null;
     if (price) this.fares.spend(price, `Νυχάδικο: −${price} €`);
     this.goods.paint(on ? this.look : null);
-    this.note({ ...(on && { nails: `${colour}:${art}` }), euros: price });
+    this.note({ ...(on && { nails: [...new Set(five(this.look).map((n) => n.join(':')))].join() }), euros: price });
     return on ? 'done' : 'off';
   }
 }
@@ -47,6 +47,12 @@ export class Chair {
 const OURS = `
 .sheet.garage.salon { --cab: #f58fbd; --ink: #2a0d23; background: #2a0d23; }
 .sheet.garage.salon.lit { background: none; }
+.salon .row { flex: none; display: flex; gap: 6px; justify-content: space-between; }
+.salon .row .tabs { flex-wrap: nowrap; margin: 0; padding: 0; }
+.salon .row select { min-width: 0; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 0; background: rgba(243,238,224,.14); color: inherit; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.salon .row option { background: #2a0d23; color: #f3eee0; }
+.salon .row select:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+.salon .spots { margin: 0 0 8px; font-size: 13.5px; line-height: 1.35; }
 .salon .nails { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
 .salon .nails button { display: grid; justify-items: center; align-content: start; gap: 5px; min-height: 96px; padding: 9px 2px 7px; border: 0; background: rgba(243,238,224,.1); color: inherit; font-size: 12.5px; line-height: 1.15; font-weight: 700; cursor: pointer; }
 .salon .nails canvas { width: 34px; height: 50px; border-radius: 48% 48% 42% 42% / 46% 46% 20% 20%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 1px 4px rgba(0,0,0,.4); }
@@ -61,7 +67,7 @@ export class SalonPage {
   /** sheets, from: as everywhere (sheet.js). woman: whose hands. done(): they have other nails now. stage(box): brings their hands onto the table, or nothing on machines without. */
   constructor(sheets, from, { fares, goods, woman, note, done, stage, music }) {
     looks ??= document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LOOKS + OURS }));
-    Object.assign(this, { sheets, woman, done, stage: null, shut: false, within: null, tab: 'colour' }); // within: one never looks out of the cab in here, as in the garage
+    Object.assign(this, { sheets, woman, done, stage: null, shut: false, within: null, tab: 'colour', finger: null }); // within: one never looks out of the cab in here, as in the garage
     this.chair = new Chair({ fares, goods, note });
     const e = (this.e = sheets.show('garage salon', from, '<div class="view"></div><div class="board"><header><h2>Νυχάδικο</h2><p class="money"></p></header></div>')), board = e.querySelector('.board');
     this.view = e.querySelector('.view'), this.money = e.querySelector('.money');
@@ -70,10 +76,15 @@ export class SalonPage {
     this.words = make('p', 'says', '', { role: 'status' }), this.words.append(make('b', '', NAME), (this.line = make('span')));
     this.tabs = make('div', 'tabs', '', { role: 'tablist', 'aria-label': 'Τι αλλάζετε' });
     this.tabs.append(...[['colour', 'Χρώμα'], ['art', 'Σχέδιο']].map(([id, name]) => Object.assign(make('button', '', name, { type: 'button', role: 'tab', id: `salon-${id}`, 'aria-controls': 'salon-body' }), { is: id, onclick: () => this.open(id) })));
+    this.which = make('select', '', '', { 'aria-label': 'Σε ποια νύχια' });
+    this.which.append(...['Όλα τα νύχια', ...FINGERS].map((name, i) => make('option', '', name, { value: String(i - 1) })));
+    this.which.onchange = () => ((this.finger = +this.which.value < 0 ? null : +this.which.value), this.open(this.tab));
+    const row = make('div', 'row');
+    row.append(this.tabs, this.which), (this.hint = make('p', 'spots', 'Μπαίνει στον παράμεσο και στον αντίχειρα, το γαλλικό σε όλα. Για άλλο νύχι διαλέξτε δάχτυλο πάνω δεξιά.'));
     this.body = make('div', 'body', '', { id: 'salon-body', role: 'tabpanel' });
     this.deal = make('div', 'deal'), this.why = make('p', '', '', { role: 'status' }), this.button = make('button', '', '', { type: 'button' });
     this.button.onclick = () => this.press();
-    this.deal.append(this.why, this.button), board.append(this.words, this.tabs, this.body, this.deal);
+    this.deal.append(this.why, this.button), board.append(this.words, row, this.body, this.deal);
     e.addEventListener('keydown', (k) => this.key(k));
     this.drags();
     sheets.gone = () => this.leaves();
@@ -112,15 +123,14 @@ export class SalonPage {
       const b = make('button', '', '', { type: 'button' }), c = make('canvas', '', '', { 'aria-hidden': 'true' });
       b.append(c, make('span', '', name)), list.append(b);
       b.onclick = () => this.pick(id);
-      const look = { ...this.chair.look, ...(tab === 'art' ? { art: id } : { colour: id, art: '' }) }, { high } = plate(this.woman, 0), g = ((c.width = WIDE), (c.height = Math.round(WIDE * 1.47)), c.getContext?.('2d'));
+      const [colour] = five(this.chair.look)[this.finger ?? 0], look = tab === 'art' ? { colour, art: id } : { colour: id, art: '' }, { high } = plate(this.woman, 0), g = ((c.width = WIDE), (c.height = Math.round(WIDE * 1.47)), c.getContext?.('2d'));
       if (g) g.translate(0, (c.height - high * WIDE) / 2), g.scale(WIDE, WIDE), g.save(), g.scale(1, 1), paint(g, look, this.woman, 0, high), g.restore();
       return { id, b };
     });
-    this.body.replaceChildren(list), (this.body.scrollTop = 0), this.tell();
+    this.body.replaceChildren(...(tab === 'art' && this.finger === null ? [this.hint] : []), list), (this.body.scrollTop = 0), this.tell();
   }
   pick(id) {
-    const { look } = this.chair;
-    this.chair.look = { ...look, [this.tab]: id };
+    this.chair.look = put(this.chair.look, this.finger, this.tab, id);
     if (id) this.say(SAYS[id] ? id : this.tab);
     this.stage?.show(this.chair.look), this.tell();
   }
@@ -128,7 +138,7 @@ export class SalonPage {
   tell() {
     const { chair } = this, { text, off, why, price } = chair.offer;
     this.money.textContent = euro(chair.fares.money), (this.why.textContent = why);
-    for (const { id, b } of this.all) b.setAttribute('aria-pressed', String(id === chair.look[this.tab]));
+    for (const { id, b } of this.all) b.setAttribute('aria-pressed', String(has(chair.look, this.finger, this.tab, id)));
     this.button.replaceChildren(make('span', '', text), ...(price ? [make('small', '', FAKE)] : [])), (this.button.disabled = off);
   }
   press() {
@@ -140,11 +150,12 @@ export class SalonPage {
   /** The arrows are for the page and not for the pedals, which would close it (shop.js). */
   key(k) {
     if (!/^Arrow/.test(k.key)) return;
+    if (k.target === this.which) return k.stopPropagation(); // the list of fingers knows what to do with them
     k.stopPropagation(), k.preventDefault();
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[k.key];
     if (k.target === this.view) return this.stage?.push(/Left|Right/.test(k.key) ? by * 0.15 : 0, /Left|Right/.test(k.key) ? 0 : by * 0.1);
     if ([...this.tabs.children].includes(k.target)) { const next = this.tabs.children[this.tab === 'art' ? 0 : 1]; return this.open(next.is), next.focus(); }
-    const at = this.all.findIndex(({ id }) => id === this.chair.look[this.tab]), { id, b } = this.all[(at + by + this.all.length) % this.all.length];
+    const at = this.all.findIndex(({ id }) => has(this.chair.look, this.finger, this.tab, id)), { id, b } = this.all[(at + by + this.all.length) % this.all.length];
     this.pick(id), b.scrollIntoView?.({ block: 'nearest' });
   }
   drags() {
