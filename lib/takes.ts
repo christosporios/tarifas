@@ -9,7 +9,7 @@ import { ACCENT, CAREFUL, RATE, SPEAKS, VOICE } from './talk/voices';
 import { why } from './why';
 
 const DAY = 86400e3, KEPT = 30 * DAY; // how long one stays that nobody has said again
-const MOST = 20_000; // of about 140 KB each. The least used go first
+const MOST = 60_000; // of about 140 KB each, so about 8 GB. The least used go first. 20,000 until 29 Dec 2026: with three cities the store was full, and lines that had been thrown out were paid for again
 const LETTERS = 240; // longer ones hardly ever come twice
 const SECOND = RATE * 2; // bytes
 
