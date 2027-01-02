@@ -19,6 +19,7 @@ import { AHEAD as ON, BUSES as KEPT, exits, lanesOf, SHORT } from './turns.js';
 import { atOnce } from '../breathe.js';
 import { half as parked } from '../world/halfup.js';
 
+const ACROSS_TOLL = 0.45; // so many cars more one rather waits behind than going one lane further across before a toll station
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 // How full the streets are over the day, as a share of the level's usual number of cars: [hour, share].
 const DAY = [[0, 0.75], [2, 0.5], [5, 0.5], [6.5, 1.3], [8, 2.1], [9.5, 1.95], [11.5, 1.7], [14, 1.8], [16, 2], [18.5, 2.1], [20.5, 1.6], [22.5, 1], [24, 0.75]];
@@ -736,10 +737,11 @@ export class Flow {
         }
       } else if (!turn && !part && L.k === top) for (let i = Math.max(m.lo, L.k - lo + m.lo); i <= end; i++) if (this.full(o.e, o.dir, i) < full - 0.15) (full = this.full(o.e, o.dir, i)), (q = i); // more lanes from here on: the one at the edge has the choice
       const toll = o.dir > 0 && nav.tolls.at(o.e)?.toll;
-      if (toll) { // those with a transponder keep to their lanes, all others to the booths that are open. Each goes to the emptiest that it reaches without crossing everybody's way
-        const [from, all] = !hasPass(c.n) ? [toll.pass.length, toll.open - toll.pass.length] : [0, toll.pass.length], at = (clamp(L.k, lo, hi) - lo) / few;
-        full = 9;
-        for (let i = from + Math.floor(at * all), to = Math.max(i + 1, from + Math.ceil((at + 1 / few) * all)); i < to; i++) { const v = this.full(o.e, 1, i) + Math.random() * 0.05; if (v < full) (full = v), (q = i); }
+      if (toll) { // those with a transponder keep to their lanes, all others to the booths that are open. Each goes where the fewest wait, and rather not across everybody's way
+        const [from, all] = !hasPass(c.n) ? [toll.pass.length, toll.open - toll.pass.length] : [0, toll.pass.length], own = from + Math.floor(((clamp(L.k, lo, hi) - lo + 0.5) * all) / few);
+        let least = 99;
+        for (let i = from; i < from + all; i++) { const v = this.lined(toll, i) + Math.abs(i - own) * ACROSS_TOLL + Math.random() * 0.1; if (v < least) (least = v), (q = i); }
+        full = this.full(o.e, 1, q);
       }
       w *= (0.15 + Math.random()) * (full > 0.7 ? 0.06 : 1 - full);
       if (c.shun === id(o.e, o.dir)) w *= 0.003;
@@ -1246,6 +1248,7 @@ export class Flow {
       const k = long(o.kind) ? m.n - 1 : m.lo + Math.floor(Math.random() * ((free ? m.n - 1 : m.hi) - m.lo + 1));
       if (this.full(e, dir, k) > 0.5) continue;
       const L = this.lane(e, dir, k), s = clamp(l, len / 2 + 1, L.len - len / 2 - 1);
+      if (L.toll && k < L.toll.pass.length !== hasPass(this.born)) continue; // the lanes for a transponder belong to those who have one
       if (L.len < len + 4) continue;
       const c = this.make(L, s, { look: this.looks(o.kind, x, z, v, id(e, dir)), eager: 0.8 + Math.random() * 0.34, think: Math.random(), free, ...o });
       if (long(o.kind)) c.eager = 0.75;
@@ -2274,6 +2277,12 @@ export class Flow {
     const n = this.waiting(c, L), more = n > 6 ? 2 : n > 3 ? 1 : 0, next = L.cars.filter((o, q) => o !== c && L.on[q] < c.s && o.clear !== check).sort((a, b) => b.s - a.s).slice(0, more);
     for (const o of [c, ...next]) (o.clear = check), (o.tested = 0);
   }
+  /** How many have yet to get through the booth of lane k, over all the streets in which the station lies. */
+  lined(toll, k) {
+    let n = 0;
+    for (const [i] of toll.zone.edges) for (const c of this.pieces.get(`${i}:1:${k}`)?.cars || NONE) if (c.toll !== toll.id) n++;
+    return n;
+  }
   /** How many wait behind the first car of a queue. A cab counts for more, see CAB in check.js, and not before it stands: or else the queue is gone by the time it gets there. */
   waiting(c, L) {
     const cs = Math.cos(c.h), sn = Math.sin(c.h);
@@ -2383,7 +2392,7 @@ export class Flow {
           else if (Q.k < Q.toll.pass.length) wish = Math.min(wish, Math.sqrt(SLOW * SLOW + 2 * brakes * Math.max(0, d - 4)));
           else if (d < reach + 12) {
             follow(Math.max(d, 0.05) + 0.6, 0, 0.7, 'toll'), (c.atLight = d < 40);
-            if (d < 1.2 && c.v < 0.1 && (c.tolled += dt) > pays(this.waiting(c, Q), c.n)) (c.toll = Q.toll.id), (c.tolled = 0);
+            if (d < 1.2 && c.v < 0.1 && (c.tolled += dt) > pays(Math.max(this.waiting(c, Q), this.lined(Q.toll, Q.k) - 1), c.n)) (c.toll = Q.toll.id), (c.tolled = 0);
           }
         }
         const T = c.route[i + 1];
