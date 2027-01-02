@@ -129,7 +129,7 @@ const radio = [
   { name: 'ΑΘΗΝΑ 9.84', fm: '98.4', url: 'https://athina984.live24.gr/athina984' },
   { name: 'SFERA', fm: '102.2', url: 'https://sfera.live24.gr/sfera4132' },
   { name: 'MAD RADIO', fm: '106.2', url: 'https://mediaserver.mad.tv/stream' },
-  { name: 'ΡΥΘΜΟΣ', fm: '94.9', url: 'https://stream.radiojar.com/aw1w2xfx1vduv' },
+  { name: 'ΡΥΘΜΟΣ', fm: '94.9', url: 'https://stream.radiojar.com/g4tyehk5yvduv.mp3' }, // their other address, aw1w2xfx1vduv, sends on to plain http, which Chrome puts right by itself and macOS refuses
   { name: 'ATHENS DJ', fm: '95.2', url: 'https://netradio.live24.gr/athensdeejay' },
   'KOSMOS',
   // these ten and the two with the news came on 30 Dec 2026, each after its stream had been heard
