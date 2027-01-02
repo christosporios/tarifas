@@ -526,6 +526,17 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
   b.addEventListener('click', open); // and with one, not before it: it would press whatever has opened under the finger
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+{
+  // asking the passenger the way: a quick tap asks for the next turns, holding speaks in Greek where the browser supports it
+  const b = hud.way;
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    hold(b, e);
+    fares.wayVoice.press();
+  });
+  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => fares.wayVoice.release());
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 others.onPalm = (c) => street.palms.show(c);
 const away = (c) => Math.hypot(c.x - car.x, c.z - car.z);
 (traffic.onHonk = (c) => sound.toot(away(c))), (others.onHorn = (c) => sound.honks(c, away(c)));
@@ -831,9 +842,11 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') fares.arrow();
   if (e.code === 'KeyY') fares.kick('key');
   if (/^(Digit|Numpad)[12]$/.test(e.code)) fares.answers.give(e.code.at(-1) - 1, 'key');
+  if (/^(Digit|Numpad)3$/.test(e.code)) fares.wayVoice.press();
   if (e.code === 'KeyK') voices(); // far from the keys one drives with: on V, next to the space bar, people switched them off without noticing
   if (e.code === 'KeyM') map.toggle();
   if (e.code === 'Escape') {
+    fares.wayVoice.cancel();
     const over = map.open || gaze.free, asks = !over && e.isTrusted && !door.open; // the button of a controller that goes back presses it too, often with nothing to go back from
     if (over || asks) e.preventDefault(); // it has closed something, or opens the menu: see ui/whole.js
     map.toggle(false);
@@ -856,8 +869,9 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => {
   if (e.code === 'KeyH') sound.horn(false);
   if (e.code === 'Space') fares.talk.release(true);
+  if (/^(Digit|Numpad)3$/.test(e.code)) fares.wayVoice.release();
 }, true); // also when it is let go in a text field, see ui/held.js
-addEventListener('blur', () => (sound.horn(false), fares.talk.release()));
+addEventListener('blur', () => (sound.horn(false), fares.talk.release(), fares.wayVoice.cancel()));
 // Looking around: click once and the mouse turns your head, click again (or Esc) to let go. Dragging works too.
 let drag = null, idle = 0;
 const FINGER = 10; // pixels that a finger may miss by

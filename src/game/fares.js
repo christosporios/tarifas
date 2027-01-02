@@ -47,6 +47,7 @@ import { Treat } from './chestnuts.js';
 import { Sugar } from './bougatsa.js';
 import { Smell } from './souvlaki.js';
 import { inFront } from './guests.js';
+import { WayVoice } from './way-voice.js';
 import { gapBy, half } from '../world/halfup.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
 import { right, turn } from '../side.js';
@@ -173,6 +174,7 @@ export class Fares {
     this.rare = new Rare(this);
     this.pair = new Pair(this);
     this.talk = new Talk(this);
+    this.wayVoice = new WayVoice(this);
   }
   save() {
     localStorage.setItem('tarifas', JSON.stringify({ money: this.money, done: this.done, good: this.good, stars: this.stars.slice(-30) }));
@@ -896,6 +898,7 @@ export class Fares {
     this.talk.streets(p.voice).then(() => soon(first)); // the same with the names of the streets
     if (this.ride.first && plan && !was && !host) this.queue.push(Object.assign([], { 3: true, way: () => this.unasked() }));
     hud.job(dest, !was?.arrow && !bought.guided, this.ride.first, was?.extra);
+    hud.wayCost?.(this.price(this.ride));
     if (host && !was) this.arrow(true); // from the first metre on, and nobody has to listen for the turns
     hud.prompt('');
     const from = (this.ride.start = was?.start || { x: car.x, z: car.z });
@@ -1219,7 +1222,7 @@ export class Fares {
   /** The GPS has gone off, or on: only without it is there an arrow to pay for. */
   guided() {
     const R = this.ride;
-    if (this.state === 'ride' && !R.arrow) this.g.hud.job(R.dest, !bought.guided, R.first, R.extra || this.refusal.offer);
+    if (this.state === 'ride' && !R.arrow) this.g.hud.job(R.dest, !bought.guided, R.first, R.extra || this.refusal.offer), this.g.hud.wayCost?.(this.price(R));
   }
   /** What is written over the road, once the camera has turned. */
   point(camera) {
@@ -1260,6 +1263,7 @@ export class Fares {
     if (!R.lead || R.unasked) R.asks++, (R.lead = this.level.lead), (R.unasked = false); // asking again while being led does not start it over
     const w = this.way(R);
     if (w) this.follow(R, w);
+    this.g.hud.wayCost?.(this.price(R));
   }
   /** The first turn, before anybody has asked for it. */
   unasked() {
@@ -1341,13 +1345,13 @@ export class Fares {
     if (N.exit.includes(w.from.e.i) || (w.kept && other)) {
       // that one is done
       if (--R.lead > 0 && t) (R.next = null), this.follow(R, w), t.at < 25 + speed * 3.4 ? this.nudge(R, w) : this.guideTo(R, w);
-      else (R.lead = 0), (R.next = null);
+      else (R.lead = 0), (R.next = null), this.g.hud.wayCost?.(this.price(R));
     } else if (other) {
       // another street than the one that was meant: just as good, or a small detour
       const longer = w.back || w.dist > N.left + 30;
       if (longer) this.g.record.note('missed');
       if (longer && R.first) this.arrow(true);
-      if (++R.missed > MISSED) return void ((R.lead = 0), (R.next = null)); // they go where they like, and can ask
+      if (++R.missed > MISSED) return void ((R.lead = 0), (R.next = null), this.g.hud.wayCost?.(this.price(R))); // they go where they like, and can ask
       if (R.first) R.best = w.dist; // this is the word about it
       this.follow(R, w);
       this.guideTo(R, w, longer && PASSED);
@@ -1473,6 +1477,7 @@ export class Fares {
     hud.stats(this);
     this.talk.leave();
     if (p.mate) this.pair.leave(p);
+    this.wayVoice?.cancel();
     this.ride = null;
     this.state = 'leaving';
   }

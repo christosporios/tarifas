@@ -72,6 +72,7 @@ export class Hud {
     this.jb = el('div', 'job'); // the passenger's note: where to, the way out for them, and the button for the lost
     this.ar = el('div', 'arrow', '<canvas aria-hidden="true"></canvas><p><span><b></b><canvas aria-hidden="true"></canvas></span><i></i></p>');
     this.note = el('button', 'note');
+    this.way = el('button', 'way', `${kbd('3', 'for-keys')}<span><b>Από πού πάμε;</b><i></i></span>`);
     this.new = el('button', 'new', `${cap('up', 'T')}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${ARROW}"/></svg><span><b>Πού στρίβω;</b><i>μισή κούρσα</i></span>`);
     this.ch = el('div', 'choices');
     this.plate = el('div', 'plate');
@@ -85,7 +86,7 @@ export class Hud {
     this.kick = el('button', 'kick', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DOOR}"/></svg>`);
     this.kick.ariaLabel = 'Κατεβάστε τον πελάτη';
     presses(this.kick, () => this.onKick?.());
-    this.jb.append(this.note, this.kick, this.new);
+    this.jb.append(this.note, this.kick, this.way, this.new);
   }
   /** under: the same in the player's language. */
   subtitle(text, who, secs, under) {
@@ -158,11 +159,20 @@ export class Hud {
   /** Where the passenger wants to go, on a sticky note, with the button for the lost. */
   job(dest, lost, free, extra) {
     this.jb.classList.toggle('on', !!dest);
-    if (!dest) return;
+    if (!dest) return this.wayState(false);
     this.note.innerHTML = `<b>${esc(bare(dest.el))}</b>`;
     if (extra) this.promise(extra);
-    this.new.hidden = !lost;
+    this.way.hidden = this.new.hidden = !lost;
     this.new.querySelector('i').textContent = free ? 'δωρεάν στην πρώτη' : 'μισή κούρσα';
+  }
+  /** What asking the passenger the way costs in tip right now. */
+  wayCost(cost) {
+    this.way.querySelector('i').textContent = cost > 0 ? `−${Math.round(cost * 100)}% τιπ` : 'δωρεάν';
+  }
+  /** Whether the browser is listening to a spoken route question right now. */
+  wayState(listening) {
+    this.way.classList.toggle('listening', !!listening);
+    this.way.querySelector('b').textContent = listening ? 'Σας ακούει…' : 'Από πού πάμε;';
   }
   /** What the passenger pays on top of everything, on their note. */
   promise(extra) {
