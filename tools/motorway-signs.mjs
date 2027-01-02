@@ -46,7 +46,9 @@ const WITHIN = 220, noses = places(nav, first).filter((p) => !p.joins).flatMap((
     if (gap < GAP) continue;
     const o = hw + gap / 2, at = [x - dz * o, z + dx * o], other = nav.nearest(...at, 12, (k) => k !== e && k !== q[6] && !k.up), own = (k) => NAMES.test(nav.names[k.name]?.[0] || '');
     if (Math.abs(up - q[5]) > 0.6 || (other && Math.hypot(...[0, 1].map((k) => nav.at(other.e, other.s)[k] - at[k])) < other.e.hw + 1)) return [];
-    return [[Math.round(at[0] * 10), Math.round(at[1] * 10), Math.round(Math.atan2(dz + q[3], dx + q[2]) * 1000), cm((up + q[5]) / 2), 3, own(L) && own(R) ? 0 : own(R) ? -1 : 1]];
+    const h = Math.atan2(dz + q[3], dx + q[2]), c = Math.cos(h), n = Math.sin(h);
+    if (up < 1 && [0, 1, 2].some((u) => [-0.75, 0.75].some((v) => room(nav, at[0] + c * u - n * v, at[1] + n * u + c * v) < 0.15))) continue; // what one runs into there is so big
+    return [[Math.round(at[0] * 10), Math.round(at[1] * 10), Math.round(h * 1000), cm((up + q[5]) / 2), 3, own(L) && own(R) ? 0 : own(R) ? -1 : 1]];
   }
   return [];
 });

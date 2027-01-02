@@ -40,6 +40,21 @@ export const blind = (nav, pieces = new Pieces()) => nav.stops.filter((stop) => 
   return mine.length && !mine.some(([u, v]) => sees(nav, stop, u, v, JUST).length);
 });
 
+/** Beside a fast road or its slip roads there is no kerb to stand behind: then it goes on the verge, off every street. */
+function verge(nav, pieces, stop, lights, no) {
+  const [x, z, dx, dz] = nav.at(stop.e, stop.s, stop.dir);
+  let best = null;
+  for (let on = 6; on <= 36; on += 2) for (let o = -24; o <= 24; o++) {
+    const u = x + dx * on - dz * o, v = z + dz * on + dx * o, n = sees(nav, stop, u, v).length, cost = Math.abs(on - ACROSS) + Math.abs(o) - 12 * n;
+    if (!n || (best && cost >= best.cost) || no(u, v) || lights.some((l) => Math.hypot(l[0] - u, l[1] - v) < 1)) continue;
+    if (near(nav, u, v)) continue;
+    best = { cost, x: u, z: v };
+  }
+  return best;
+}
+/** Is a street here, or right beside? */
+const near = (nav, u, v) => { const s = nav.nearest(u, v, 30); return !!s && s.d < s.e.hw + 0.5; };
+
 /** Hangs them where they are seen. How many stops had none, and what became of them. */
 export function rehang(nav = whole(), pieces = new Pieces()) {
   const all = blind(nav, pieces), count = { blind: all.length, moved: 0, more: 0, left: 0, leafy: 0 };
@@ -51,7 +66,7 @@ export function rehang(nav = whole(), pieces = new Pieces()) {
     /** Somebody who waits for another turn would take it for theirs, or a house is in between. */
     const no = (u, v) => others.some((s) => s.two !== stop.two && facing(nav, s, back) && sees(nav, s, u, v).length) || pieces.within(Math.min(u, eye[0]), Math.min(v, eye[1]), Math.max(u, eye[0]), Math.max(v, eye[1])).some((p) => walls(p).some((w) => meet([u, v, ...eye], w)));
     const [fx, fz] = far || [x + dx * ACROSS - dz * (stop.e.hw + 0.6), z + dz * ACROSS + dx * (stop.e.hw + 0.6)], at = `${Math.round(x)} ${Math.round(z)}`;
-    const to = place(nav, pieces, stop, fx, fz, back, lights, (u, v) => no(u, v) || leafy(pieces, eye, [u, v])) || place(nav, pieces, stop, fx, fz, back, lights, no); // behind a tree only where there is no other place
+    const to = place(nav, pieces, stop, fx, fz, back, lights, (u, v) => no(u, v) || leafy(pieces, eye, [u, v])) || place(nav, pieces, stop, fx, fz, back, lights, no) || verge(nav, pieces, stop, lights, no); // behind a tree only where there is no other place
     if (!to) { count.left++; continue; }
     if (leafy(pieces, eye, [to.x, to.z])) count.leafy++;
     const alone = far && lights.filter((l) => Math.hypot(l[0] - fx, l[1] - fz) < 0.1).length === 1, needed = far && others.some((s) => own(nav, s, [far]).length && sees(nav, s, fx, fz).length);

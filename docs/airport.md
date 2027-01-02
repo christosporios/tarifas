@@ -4,12 +4,13 @@ What was built after what. The road to the airport is the fourth part of the map
 
 ## In which order
 
+    node tools/evenly.mjs && node tools/merges.mjs && node tools/plazas.mjs
     node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs
     node tools/cleared.mjs && node tools/forecourt.mjs && node tools/fields.mjs && node tools/apron.mjs && node tools/bare.mjs && node tools/swift.mjs
-    node tools/more.mjs && node tools/poles.mjs && node tools/cleared.mjs
+    node tools/more.mjs && node tools/promenade.mjs && node tools/dividers.mjs && node tools/poles.mjs && node tools/cleared.mjs && node tools/rehang.mjs
     node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/pieces.mjs
 
-`forecourt` works once on a map: for a second run take `public/attica` from before it. The others may run as often as one likes.
+`evenly`, `merges`, `plazas` and `forecourt` work once on a map: for a second run take `public/attica` from before them. The others may run as often as one likes.
 
 ## The two roads before the terminal
 
@@ -52,10 +53,20 @@ Ten minutes are free, from the 11th to the 20th it is 5 €, then 1 € a minute
 - Anywhere else, Piraeus too: the meter and 4 €. There is no such price for Piraeus.
 - `src/game/air.js`.
 
+## The motorways
+
+- **How steep:** `tools/evenly.mjs`. A motorway climbs 5.5 in a hundred at most and its slip roads 8, wherever crossings, rails and junctions leave room for it. Before, 3 km of them climbed more than 10, and up to 22.
+- **Speed-up and slow-down lanes:** `tools/merges.mjs` bends the last metres of a slip road to where its lane goes on beside the motorway, with wide short lines and chevrons before the nose.
+- **Exits:** a green drum and a board «ΕΞΟΔΟΣ EXIT» behind the chevrons (`NOSES` of `tools/motorway-signs.mjs`), after night photographs of Αττική Οδός on Wikimedia Commons.
+- **Petrol:** the service area at Μεσόγεια has our station on both sides (`PLACED` in `tools/cities/athens-fuel.mjs`).
+- **Passengers:** nobody waits or wants to go to a place beside a motorway, and near the airport only at the cab rank.
+- **Tunnels:** no photograph from inside was found, so walls and lamps are those of the other tunnels of Athens.
+
 ## The toll stations
 
 - 2.60 € for a car since 1 January 2027, the same at every station, paid once on the way in.
 - The passenger pays it on top of the fare: law 4070/2012, [article 105, 3](https://www.taxheaven.gr/law/4070/2012/arthro/105). The driver pays at the bar and gets it back with the receipt.
 - In the one price of the airport it is included. That is our reading: the airport says that this price has every extra in it, and neither text names tolls there.
 - Without a passenger, or with a friend, the driver pays.
-- The left half of the lanes is for those with a transponder: below 43 km/h the bar opens by itself. In the others one stops for a moment.
+- The road opens up into as many lanes as OpenStreetMap has booths, up to 15 (`tools/plazas.mjs`). Which are open follows from the hour and changes every 50 seconds, with a green arrow or a red cross over each lane, so that there is a short queue and no long one (`src/game/tolls.js`).
+- The left third of the lanes is for those with a transponder: below 43 km/h the bar opens by itself. In the others one stops for a moment.

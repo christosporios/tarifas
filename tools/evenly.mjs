@@ -3,10 +3,12 @@
 //   node tools/evenly.mjs [--look]        on the map of the part as build-map.mjs leaves it (public/attica), before merges.mjs. --look: says what it would do
 //   graph.json   how high the streets are (`lifts`)
 //   c/*.bin      the pieces they run through
+import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CLEAR, STEP } from './bridges.mjs';
 import { Hash } from './geo.mjs';
+import { places as junctions } from './merges.mjs';
 import { patcher, piecesOf, write } from './patch.mjs';
 import { ground, inPublic, RAILS, whole } from './whole.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
@@ -15,10 +17,12 @@ import { Nav } from '../src/game/nav.js';
 const MAIN = 0.055, SLIP = 0.08, OTHER = 0.095; // how steep: a motorway, what leads on and off it, and the streets that cross it
 const ROUND = { main: 1500, slip: 500, other: 260 }; // metres: of the circle that a crest or a dip follows
 const APART = 2.5, SAME = 0.5, LAP = 0.5, SEEN = 0.1; // metres: from this on one road is over the other; two that lie side by side are as high as each other; how far they have to overlap for that; and what nobody sees
-const ROUNDS = +(process.env.ROUNDS || 3000);
+const BOOTH = 70; // metres round a booth that stay as they are
+const JOIN = +(process.env.JOIN || 75); // and round a place where lanes join or part
+const ROUNDS = +(process.env.ROUNDS || 2500);
 
 /** { e -> heights above the ground } of the streets that change. */
-export function evenly(nav, H, from, tracks = []) {
+export function evenly(nav, H, from, tracks = [], booths = [], parts = []) {
   const mine = new Set(nav.edges.filter((e) => e.i >= from && (e.up || e.cls === 0)));
   for (const e of [...mine]) for (const n of [e.a, e.b]) for (const o of nav.nodes[n].all) if (o.i >= from && o.cls < 4 && o.len > 15) mine.add(o);
   const Y = [], G = [], free = [], at = new Map(), of = new Map(), pos = [], add = (x, z, y) => { Y.push(y), G.push(H(x, z)), free.push(1), pos.push([x, z]); return Y.length - 1; };
@@ -29,6 +33,10 @@ export function evenly(nav, H, from, tracks = []) {
     ids.push(node(e.b, e, e.len)), of.set(e, { ids, step: e.len / n });
   }
   for (const [n, i] of at) if (nav.nodes[n].all.some((e) => !mine.has(e))) free[i] = 0;
+  // a toll station opens up on the ground (plazas.mjs)
+  for (const [x, z] of booths) for (const [i, p] of pos.entries()) if (Math.abs(Y[i] - G[i]) < 0.02 && Math.hypot(p[0] - x, p[1] - z) < BOOTH) free[i] = 0;
+  // and where lanes join or part the two roads lie side by side on the ground (merges.mjs)
+  for (const [x, z] of parts) for (const [i, p] of pos.entries()) if (Math.abs(Y[i] - G[i]) < 0.02 && Math.hypot(p[0] - x, p[1] - z) < JOIN) free[i] = 0;
   const was = Y.slice(), sort = (e) => (e.cls > 0 ? 'other' : e.hw > 3.5 && nav.names[e.name]?.[0] ? 'main' : 'slip'), most = { main: MAIN, slip: SLIP, other: OTHER };
   // ---- what has to hold
   const slopes = [], bends = [], over = [], same = [];
@@ -121,11 +129,26 @@ export function evenly(nav, H, from, tracks = []) {
   return { out, sum: { streets: out.size, points: Y.length, slopes: slopes.length, over: over.length, same: same.length, 'metres over 10, 12 and 15 %, and the worst, before': worst(was), after: worst(Y), 'too low': over.filter(([p, q, by]) => high(p) - high(q) < by - 0.25).map(([p, q, by]) => [+(high(p) - high(q) - by).toFixed(1), ...(pos[p.i ?? q.i] || []).map(Math.round)]).sort((a, b) => a[0] - b[0]).slice(0, 12), 'not level': same.filter(([p, q]) => Math.abs(high(p) - high(q)) > 0.3).length } };
 }
 
+/** One of several that work on the pieces at the same time. */
+async function pieces(nav, H, now, [k, n]) {
+  const changed = nav.edges.filter((e) => now.has(e.i)), patch = patcher(nav, H, (e) => now.has(e.i)), gone = {};
+  let count = 0;
+  for (const name of [...piecesOf(nav, changed)].filter((_, q) => q % n === k)) {
+    const f = inPublic(`attica/c/${name}.bin`), r = fs.existsSync(f) && patch(name, f);
+    if (!r) continue;
+    write(f, r.c), count++;
+    for (const [what, m] of Object.entries(r.gone)) gone[what] = (gone[what] || 0) + m;
+  }
+  console.log(count, 'pieces', JSON.stringify(gone));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { graph, places } = whole(), nav = new Nav().read(graph, places), H = ground(), file = inPublic('attica/graph.json'), said = JSON.parse(fs.readFileSync(file, 'utf8')), from = nav.edges.length - said.edges.length;
+  const part = process.argv[2] === '--part' && process.argv[3].split('/').map(Number);
+  if (part) await pieces(nav, H, new Set(JSON.parse(fs.readFileSync(process.argv[4], 'utf8'))), part), process.exit();
   if (said.even) console.log('done before'), process.exit();
   const tracks = RAILS.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).tracks || []).map((t) => { const out = []; let x = 0, z = 0; for (let k = 0; k < t.length; k += 2) (x += t[k]), (z += t[k + 1]), out.push([x / 10, z / 10]); return out; });
-  const { out, sum } = evenly(nav, H, from, tracks);
+  const { out, sum } = evenly(nav, H, from, tracks, JSON.parse(fs.readFileSync(new URL('./attica-ways.json', import.meta.url), 'utf8')).booths, junctions(nav, from).filter((p) => !p.high).map(({ node }) => [nav.nodes[node].x, nav.nodes[node].z]));
   console.log(JSON.stringify(sum));
   if (process.argv.includes('--look')) process.exit();
   const now = new Set();
@@ -138,13 +161,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   said.lifts.sort((a, b) => a[0] - b[0]), (said.even = 1);
   fs.writeFileSync(file, JSON.stringify(said));
-  const changed = nav.edges.filter((e) => now.has(e.i)), patch = patcher(nav, H, (e) => now.has(e.i)), gone = {};
-  let pieces = 0;
-  for (const name of piecesOf(nav, changed)) {
-    const f = inPublic(`attica/c/${name}.bin`), r = fs.existsSync(f) && patch(name, f);
-    if (!r) continue;
-    write(f, r.c), pieces++;
-    for (const [k, n] of Object.entries(r.gone)) gone[k] = (gone[k] || 0) + n;
-  }
-  console.log(changed.length, 'streets in', pieces, 'pieces;', JSON.stringify(gone));
+  const list = `${file}.changed`, TOGETHER = 3;
+  fs.writeFileSync(list, JSON.stringify([...now]));
+  await Promise.all(Array.from({ length: TOGETHER }, (_, k) => new Promise((done, failed) => fork(fileURLToPath(import.meta.url), ['--part', `${k}/${TOGETHER}`, list]).on('exit', (code) => (code ? failed(new Error(`part ${k}`)) : done())))));
+  fs.rmSync(list);
+  console.log(now.size, 'streets');
 }

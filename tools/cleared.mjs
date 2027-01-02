@@ -6,14 +6,15 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, Hash, pointInRing, X0, Z0 } from './geo.mjs';
 import { Town, whole } from './halfup.mjs';
-import { gone as left, HALF, up } from '../src/world/halfup.js';
+import { gone as left, HALF, half, up } from '../src/world/halfup.js';
+import { Flow } from '../src/game/flow.js';
 import { open, write } from './patch.mjs';
 import { inPublic, says } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
 
 /** The roofs over the pumps and the shops of the service areas (ΣΕΑ) of Αττική Οδός: OpenStreetMap has them as houses, and here they are petrol stations of ours (THERE in tools/cities/athens-fuel.mjs). */
 const PUMPS = [[12664, 570.4], [12645.4, 581.8], [12692.7, 386.5], [12712.5, 375]];
-const Q = 50, LANDMARK = 6, STREETS = 4, EVERY = 2, FEW = 3, SIDE = 1.9, ROOF = 4.4; // the kind that somebody drew by hand; classes of streets; metres from one place looked at to the next; so many of them may be under a house; metres from the edge of a street that count as grazed; and how deep a tunnel has a roof
+const Q = 50, LANDMARK = 6, STREETS = 4, EVERY = 2, FEW = 3, SIDE = 1.9, ROOF = 4.4, LANE = 1.001; // the kind that somebody drew by hand; classes of streets; metres from one place looked at to the next; so many of them may be under a house; metres from the edge of a street that count as grazed; and how deep a tunnel has a roof; and from the middle of a lane to a car that stands half on the pavement beside it
 
 /** The houses of a piece: where each is in its numbers, and its outline in metres. */
 export function outlines(B, ox, oz) {
@@ -47,14 +48,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     (c.s.bld = c.s.bld.constructor.from(B)), write(f, c);
   }
   console.log([...pieces.values()].flat().length, 'houses stood on a street:', [...pieces.values()].flat().map((h) => h.rings[0][0].map(Math.round).join()).join(' '));
-  const parked = [], wood = new Hash(12);
+  const parked = [], wood = new Hash(12), lanes = new Hash(12), flow = new Flow(nav, 0);
+  for (const e of nav.edges) if (e && (half(e.kerbside) || half(e.kerbleft))) for (const dir of [1, -1]) for (let k = 0; k < flow.lanes(e, dir).n; k++) {
+    const L = flow.lane(e, dir, k);
+    for (let d = 0; d <= L.len; d++) { const [x, z] = L.at(d, [0, 0]); lanes.insert(x, z, x, z, { x, z }); }
+  }
   for (const p of town.poles) wood.insert(p.x, p.z, p.x, p.z, p);
   for (const [k, files] of town.files) for (const f of files.filter((f) => f.includes('/attica/'))) {
     const [i, j] = k.split('_').map(Number), c = open(f), S = c.s.cars || [], stay = [];
     for (let q = 0; q < S.length; q += 4) {
       const x = X0 + i * CHUNK + S[q] / Q, z = Z0 + j * CHUNK + S[q + 1] / Q, h = S[q + 2] / 1000, C = Math.cos(h), N = Math.sin(h);
       const pole = up(S[q + 3]) && [...wood.query(x - 4, z - 4, x + 4, z + 4)].some((p) => Math.hypot(Math.max(0, Math.abs((p.x - x) * C + (p.z - z) * N) - 2.35), Math.max(0, Math.abs((p.z - z) * C - (p.x - x) * N) - HALF)) < 0.1);
-      if (pole || (!left(S[q + 3]) && !town.passed(nav, x, z, h))) parked.push([Math.round(x), Math.round(z)].join()); else stay.push(...S.slice(q, q + 4));
+      const close = up(S[q + 3]) && [...lanes.query(x - 4, z - 4, x + 4, z + 4)].some((p) => Math.hypot(Math.max(0, Math.abs((p.x - x) * C + (p.z - z) * N) - 2.35), Math.max(0, Math.abs((p.z - z) * C - (p.x - x) * N) - HALF)) < LANE);
+      if (pole || close || (!left(S[q + 3]) && !town.passed(nav, x, z, h))) parked.push([Math.round(x), Math.round(z)].join()); else stay.push(...S.slice(q, q + 4));
     }
     if (stay.length < S.length) (c.s.cars = S.constructor.from(stay)), write(f, c);
   }
