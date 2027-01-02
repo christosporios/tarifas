@@ -26,6 +26,7 @@ import { APP, DEAF, SAFARI, elsewhere, friend, refused, said, tuck } from '../ui
 import { ABROAD, ADVICE, ASK, HEARD, HEAVY, HMM, LOUD, NODS, OPENERS, OPENERS_EN, PARDON, REACT, WELL, earns, isGreek, nodding, sofar, twice, worth } from './tales.js';
 import { PAIRS, voiceOf } from './pairs.js';
 import { OWNERS, deal } from './workshop.js';
+import { TAP } from './voice.js';
 
 const RATE = 24000; // of the live voice, as in lib/talk/voices.ts
 const LONGEST = 45; // seconds of holding the key
@@ -73,23 +74,6 @@ const DEALT = 'tarifas-deal'; // where it is written down that they know of the 
 export const status = () => fetch(`talk/status${friend() ? `?f=${encodeURIComponent(friend())}` : ''}`).then((r) => (r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null)).then((v) => v && { ...v, plain: v.paid !== undefined && !v.think }).catch(() => null);
 
 // ---------------------------------------------------------------- hearing
-const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
-  constructor() { super(); this.k = sampleRate / 16000; this.at = this.sum = this.n = this.i = this.top = 0; this.buf = new Int16Array(1600); this.port.onmessage = ({ data }) => (data ? (this.over = true) : this.send(true)); }
-  send(last) { this.port.postMessage({ pcm: this.buf.slice(0, this.i), level: this.top, last }); this.i = this.top = 0; }
-  process([input]) {
-    for (const s of input[0] || []) {
-      this.sum += s; this.n++; this.at++;
-      if (this.at < this.k) continue;
-      const v = Math.max(-1, Math.min(1, this.sum / this.n));
-      this.at -= this.k; this.sum = this.n = 0;
-      this.top = Math.max(this.top, Math.abs(v));
-      this.buf[this.i++] = v * 32767;
-      if (this.i === 1600) this.send(false);
-    }
-    return !this.over;
-  }
-});`;
-
 const ENOUGH = {
   you: 'Τα είπατε όλα.',
   dry: 'Τα credits μας τελείωσαν.',
@@ -755,7 +739,8 @@ export class Talk {
   // ---- hold to talk
   /** Held down, or a tap to begin and another tap or a pause to end. */
   press(finger) {
-    const { hud, sound } = this.g, R = this.f.ride;
+    const { hud, sound, followers } = this.g, R = this.f.ride;
+    if (followers?.rides) return void followers.press(); // somebody who hears it themselves
     if (this.state === 'air') return;
     if (this.state === 'listening') return this.latched && this.release();
     if (this.quiet && this.can.think) return void this.asks(HAS_MIC);
@@ -789,6 +774,7 @@ export class Talk {
   }
   /** tap: letting go at once means that it was a tap. */
   async release(tap) {
+    if (this.g.followers?.rides) return void this.g.followers.release();
     if (this.state !== 'listening' || this.letGo) return;
     if (tap && !this.latched && this.t < 0.45) return void (this.latched = true);
     const { ear } = this, R = this.f.ride, held = this.t;

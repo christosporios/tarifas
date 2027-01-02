@@ -1027,6 +1027,7 @@ function begin(again) {
   if (fares.talk.things) gives(fares.talk.things), (fares.talk.things = null); // after that: a new game begins with an empty cab
   void record.start({ touch: !!TOUCH, fresh: !done, quality: LEVEL, hour: clock.hour, weather: weather.rain > 0.1 ? 'rain' : 'dry', loadMs: hud.readyAt || 0 }, car, again || !was, done); // with nothing to go back to there was nothing yet: they were still choosing their graphics, perhaps
   void record.ready.then(() => record.tutorial === 'on' && fares.talk.look(true)).then(() => fares.rare.tried()); // the answers of that passenger are counted apart
+  void record.ready.then(async () => record.streams && !game.followers && (game.followers = new (await import('./game/followers.js')).Followers(game, record.streams))).catch((e) => console.warn('[followers]', e.message));
   if (touch && done < RIDES) {
     const on = half('brakes');
     aid = on ? new Aid(car, record) : null;
@@ -1329,7 +1330,7 @@ function tick(dt, now, real = dt) {
   if (fares.ride) {
     people.setRider(fares.ride.p, -car.lateral, winter);
     sound.beside(inFront(fares.ride.p));
-    people.rides(dt, { voice: sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
+    people.rides(dt, { voice: game.followers?.mouth || sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
   }
   weather.update(dt, car, sky);
   sky.set(clock.hour, weather.cover);

@@ -1,9 +1,10 @@
 // What we have about a player: how long it stays, and all of it for themselves. What /aporrito says comes from here.
 import { and, asc, eq, getTableColumns, inArray, isNotNull, or, sql } from 'drizzle-orm';
-import { addresses, answers, deeds, hearings, invited, invites, likes, logs, meetings, moves, openings, passes, players, rides, saves, sessions, shares, stories, talks, trials } from '../db/schema';
+import { addresses, answers, deeds, hearings, invited, invites, likes, logs, meetings, moves, openings, passes, players, riders, rides, saves, sessions, shares, stories, talks, trials } from '../db/schema';
 import { db, rows } from './db';
 import { KEEP } from './webs';
 import { own } from './mates';
+import { tidy as tidyRiders } from './riders';
 import { former } from './moves';
 import { rammings } from './rams';
 
@@ -20,11 +21,13 @@ export async function prune(now = Date.now()) {
   const before = (days: number) => sql`now() - ${days}::int * interval '1 day'`;
   await rows(sql`delete from logs where created_at < ${before(NOTES)}`);
   await rows(sql`delete from events where at < ${before(NOTES)}`);
+  await rows(sql`update sessions set system = null where started_at < ${before(NOTES)} and system is not null`); // /aporrito says that it goes with the notes
   await rows(sql`update saves set before = null, before_at = null where before_at < ${before(BACK)}`);
   await rows(sql`delete from webs where at < ${before(KEEP)}`);
   await rows(sql`delete from changes where at < ${before(GONE)}`);
   await rows(sql`delete from stories where at < ${before(STORY)}`);
   await rows(sql`delete from moves where created_at < ${before(GONE)} or (used_at is null and until < ${before(1)})`);
+  await tidyRiders();
   await rows(sql`delete from players where seen_at < ${before(GONE)}`); // their shifts, rides, words and what they have go with them
   await rows(sql`delete from invites v where created_at < ${before(GONE)} and not exists (select 1 from players where id = v.player_id)`);
   await rows(sql`delete from trials t where at < ${before(GONE)} and not exists (select 1 from players where id = t.player_id)`);
@@ -35,7 +38,7 @@ export async function prune(now = Date.now()) {
 export async function copy(player: string) {
   const d = await db(), all = [player, ...(await former(player))], { kind, cents, back, hours, createdAt, until, refundedAt } = passes, { carried, ...words } = getTableColumns(talks); // carried: with the id of a pass one could take it
   const visits = d.select({ visit: sql<string>`${sessions.visit}` }).from(sessions).where(and(inArray(sessions.playerId, all), isNotNull(sessions.visit)));
-  const [who, shifts, trips, said, receipts, heard, opened, sponsored, wireless, liked, ips, paid, link, friend, notes, has, moved, drawn, met, rams, story, deed] = await Promise.all([
+  const [who, shifts, trips, said, receipts, heard, opened, sponsored, wireless, liked, ips, paid, link, friend, notes, has, moved, drawn, met, rams, story, deed, waited] = await Promise.all([
     d.select().from(players).where(eq(players.id, player)),
     d.select().from(sessions).where(inArray(sessions.playerId, all)).orderBy(asc(sessions.startedAt)),
     d.select().from(rides).where(inArray(rides.playerId, all)).orderBy(asc(rides.startedAt)),
@@ -57,6 +60,7 @@ export async function copy(player: string) {
     own(player), rammings(player, 1000),
     d.select({ notebook: stories.notebook, passengersMayMention: stories.beats, lastRide: stories.at }).from(stories).where(inArray(stories.playerId, all)),
     d.select({ plate: deeds.plate, onTheDoors: deeds.text, city: deeds.city, boughtAt: deeds.at }).from(deeds).where(eq(deeds.playerId, player)),
+    d.select({ streamer: riders.login, twitch: riders.twitchId, name: riders.name, joinedAt: riders.joinedAt, seenAt: riders.seenAt, rodeAt: riders.rodeAt, thrownOut: riders.blocked }).from(riders).where(inArray(riders.playerId, all)),
   ]);
-  return { player: who[0] ?? null, progress: has[0] ?? null, ownTaxi: deed[0] ?? null, moved: moved.map((m) => m.at), shifts, rides: trips, answers: said, receipts, adverts: { heard, opened, passengers: sponsored }, wireless, liked, addresses: ips, passes: paid, friends: { link: link[0] ?? null, cameBy: friend[0] ?? null, inTheGame: met }, story: story[0] ?? null, trials: drawn, crashes: rams, notes };
+  return { player: who[0] ?? null, progress: has[0] ?? null, ownTaxi: deed[0] ?? null, moved: moved.map((m) => m.at), shifts, rides: trips, answers: said, receipts, adverts: { heard, opened, passengers: sponsored }, wireless, liked, addresses: ips, passes: paid, friends: { link: link[0] ?? null, cameBy: friend[0] ?? null, inTheGame: met }, story: story[0] ?? null, trials: drawn, crashes: rams, streamers: waited, notes };
 }

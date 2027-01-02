@@ -18,6 +18,7 @@ import { Moderator, prune } from '../lib/moderate';
 import { park, secs, times } from '../lib/rams';
 import { lastBreak, spots, wasHeard, wasOpened, wentOut } from '../lib/radio';
 import { newest, tooOld } from '../lib/releases';
+import { ended, passed as ridden } from '../lib/riders';
 import { settled } from '../lib/settings';
 import { credit } from '../lib/spent';
 import { services } from '../lib/talk/services';
@@ -33,6 +34,7 @@ import { type Bought, type Cab, City, type Saved, type ToPlayer, telling } from 
 import { lately, out, spent, tells, timed } from './parts';
 import { books, fares, minute, remember, returned, shifts } from './past';
 import { beats, Quarters, quarters, steps, threads } from './quarters';
+import { Riders, type Seat } from './riders';
 import { says } from './top';
 import { Streets, streets } from './traffic';
 import type { Channel } from './turns';
@@ -55,7 +57,7 @@ process.env.DB_POOL ||= '3'; // connections to the database, and one more that l
 
 if (!secret()) throw new Error('SESSION_SECRET is not set: the city could not tell who anybody is');
 const nap = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-type Line = { ws: WebSocket; player: string; from: string; joined: boolean; tokens: number; heard: boolean; near?: boolean; k?: number; high?: boolean; still?: boolean; channel?: Channel }; // near: the page knows that a list of cabs may be only those nearby. k: and their short form (server/cabs.ts), and says at which beat this one hears of all of them. high: and any number that a cab can have (KNOWN in src/game/wire.js). still: see `watch` below. channel: of the radio, for one of the `ears` who has chosen another than the first
+type Line = { ws: WebSocket; player: string; from: string; joined: boolean; tokens: number; heard: boolean; near?: boolean; k?: number; high?: boolean; still?: boolean; channel?: Channel; seat?: Seat }; // near: the page knows that a list of cabs may be only those nearby. k: and their short form (server/cabs.ts), and says at which beat this one hears of all of them. high: and any number that a cab can have (KNOWN in src/game/wire.js). still: see `watch` below. channel: of the radio, for one of the `ears` who has chosen another than the first
 let open = false, closing = false; // open: this is the city. There is never more than one: a new one waits until it has taken over from the one before
 let calls = 0; // since we began: whoever calls first hears first of all the cabs, and so on
 const lines = new Map<WebSocket, Line>(), here = new Map<string, Line>(); // every connection, and the one each player is in the city with
@@ -122,11 +124,24 @@ const city = new City({
   lost: (m) => { for (const l of ears) post(l, JSON.stringify({ ...city.set(undefined, tuned(l)), ...m } satisfies ToPlayer)); },
 });
 
+/** Followers in the back of a streamer's cab. */
+const riders = new Riders({
+  now: Date.now,
+  tell: (id, m) => post(here.get(id), JSON.stringify(m)),
+  bytes: (id, b) => { const ws = here.get(id)?.ws; if (ws?.readyState === 1 && ws.bufferedAmount < SLOW) ws.send(b); },
+  cab: (id) => { const p = city.people.get(id); return p?.state === 'drive' && !p.lost ? { licence: p.licence, at: p.at } : null; },
+  on: () => city.settings.riders === 'on' && !!city.settings.radio && city.settings.moderate,
+  taped: () => !!city.settings.tape,
+  quiet: (id) => city.settings.quiet[id] || 0,
+  spoke: (what) => void moderator.heard(what),
+  ended: (ride, thrown) => void (key('DATABASE_URL') && ended(ride, thrown).catch((e) => console.warn('[city] riders:', why(e)))),
+});
+
 const moderator = new Moderator({
   city: CITY.id,
   ears: services(key, (what, n) => void use({ ['used:' + what]: n }).catch(() => {}), CITY.air, undefined, credit),
   alarm: (what, at) => void warn(what, CITY.id, at),
-  told: (id, strike) => 'swap' in strike ? post(here.get(id), JSON.stringify({ ...city.set(id), swap: strike.next } satisfies ToPlayer)) : (city.struck(id, strike.secs, 'kind' in strike ? (strike.press ? 'press' : strike.kind) : 'extreme' in strike ? 'extreme' : undefined), 'extreme' in strike || post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer))),
+  told: (id, strike) => ('swap' in strike ? riders.warned(id) : riders.struck(id, strike.secs, 'extreme' in strike || 'young' in strike), 'swap' in strike) ? post(here.get(id), JSON.stringify({ ...city.set(id), swap: strike.next } satisfies ToPlayer)) : (city.struck(id, strike.secs, 'kind' in strike ? (strike.press ? 'press' : strike.kind) : 'extreme' in strike ? 'extreme' : undefined), 'extreme' in strike || post(here.get(id), JSON.stringify({ t: 'quiet', ...strike } satisfies ToPlayer))),
   thank: (id) => post(here.get(id), JSON.stringify({ ...city.set(id), thanks: true } satisfies ToPlayer)),
   report: (said, text) => city.told(said, text),
   held: (id, nothing, secs) => city.held(id, nothing, secs),
@@ -327,6 +342,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
   ws.on('close', () => {
     lines.delete(ws);
     ears.delete(l);
+    if (l.seat && !closing) riders.gone(l.seat);
     if (l === desk) city.over(BASE), (desk = null);
     if (closing || here.get(id) !== l) return; // they are in from another page by now, or not at all
     here.delete(id);
@@ -337,6 +353,7 @@ function connected(ws: WebSocket, id: string, ip: string) {
     l.heard = true;
     if (closing) return;
     if (l.tokens-- < 1) return ws.close(1008, 'too much');
+    if (binary && (data as Buffer).length <= (isFine(data) ? FINER : PIECE) && (l.seat ? riders.sound(id, data as Buffer, l.seat) : here.get(id) === l && riders.sound(id, data as Buffer))) return;
     const who = l === desk ? BASE : here.get(id) === l && id;
     if (binary) return void (who && (data as Buffer).length <= (isFine(data) ? FINER : PIECE) && city.sound(who, data as Buffer));
     let m: unknown;
@@ -345,6 +362,15 @@ function connected(ws: WebSocket, id: string, ip: string) {
     } catch {}
     if (Array.isArray(m)) return void (here.get(id) === l && city.at(id, m)); // where the cab is: the only thing that comes often
     const { t, ticket, paid, first, near, cabs, stands, top, mates, voice, on, two, licence, car, n, mean, back, at, way, three, force, seen: saw, from, to, name, rules, garage, fit, dents, deeds: owns, rooms, make, code, app } = (m || {}) as Record<'ticket' | 'paid' | 'first' | 'near' | 'cabs' | 'stands' | 'top' | 'mates' | 'voice' | 'on' | 'two' | 'licence' | 'car' | 'n' | 'mean' | 'back' | 'at' | 'way' | 'three' | 'force' | 'seen' | 'from' | 'to' | 'name' | 'rules' | 'rooms' | 'make' | 'code' | 'garage' | 'dents' | 'deeds' | 'fit' | 'app', unknown> & { t?: string };
+    if (l.seat) return riders.rider(l.seat, m as Record<string, unknown>);
+    if (t === 'rider' && here.get(id) === l) return riders.driver(id, m as Record<string, unknown>);
+    if (t === 'sit' && !l.joined) { // a follower whom a streamer has picked up. They are not in the city: no licence, no place in the queue
+      l.joined = true;
+      const pass = ridden((m as { pass?: unknown }).pass), seat: Seat = { player: id, say: (w) => post(l, JSON.stringify(w)), bytes: (b) => { if (ws.readyState === 1 && ws.bufferedAmount < SLOW) ws.send(b); }, close: () => ws.close(1000) };
+      if (!pass) return post(l, JSON.stringify({ t: 'end', why: 'lost' })), ws.close(1000);
+      if (riders.sit(seat, pass)) l.seat = seat;
+      return;
+    }
     if (t === 'join' && !l.joined) {
       const other = here.get(id);
       l.joined = true;
@@ -450,7 +476,7 @@ beats(STEP, () => {
   go(now);
 });
 setInterval(timed('jams', () => { if (open && Date.now() >= away) jams.look(Date.now(), traffic.streetsOf(), city.drivers.flatMap(({ id, licence, at, idle, away }) => (at && !idle && !away ? [{ id, licence, x: at[0], z: at[1] }] : []))), city.pass(jams.blocks); }), LOOKS);
-setInterval(timed('second', () => { if (open) city.tick(), adverts.tick(); }), 1000);
+setInterval(timed('second', () => { if (open) city.tick(), adverts.tick(), riders.tick(); }), 1000);
 setInterval(() => { // a word now and then, so that they know the line is good, and whether there still is a radio
   for (const l of ears) if (l.channel && l.channel !== tuned(l)) (l.channel = 1), onto(l); // it has closed. When there is one again they are not taken there without having asked
   for (const l of ears) if (post(l, JSON.stringify(city.set(undefined, tuned(l)))), !city.settings.radio) ears.delete(l), l.ws.close(1000);

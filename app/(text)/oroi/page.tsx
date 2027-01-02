@@ -24,7 +24,7 @@ const price = (cents: number) => (cents / 100).toLocaleString('el', { minimumFra
 export default async function Page() {
   await connection(); // the keys may have come after the last build
   const shop = sells() || key('SELLER'); // Stripe wants to read about the pass before it lets anybody pay
-  const { fine, radio, moderate, guard, tape, friends, ramming, refundDays } = await settled().catch(() => ({ fine: false, radio: 0, moderate: false, guard: 'off', tape: false, friends: 'on', ramming: 'off', refundDays: 0 })); // while an admin has it closed there is not a word about it
+  const { riders, fine, radio, moderate, guard, tape, friends, ramming, refundDays } = await settled().catch(() => ({ riders: 'off', fine: false, radio: 0, moderate: false, guard: 'off', tape: false, friends: 'on', ramming: 'off', refundDays: 0 })); // while an admin has it closed there is not a word about it
   const { plain, dear } = priced((await prices()).now), MORE = price(dear.cents), PRICES = plain.map((p) => price(p.cents)).join(' ή ');
   const mail = <a href={`mailto:${MAIL}`}>{MAIL}</a>;
   return (
@@ -35,12 +35,13 @@ export default async function Page() {
       <ul>
         <li>Η οδήγηση είναι δωρεάν. Όταν οι άδειες είναι όλες πιασμένες, περιμένετε στην ουρά{shop && ' ή μπαίνετε με πάσο'}.</li>
         <li>Οι πελάτες είναι τεχνητή νοημοσύνη, όχι άνθρωποι. Μπορεί να πουν κάτι λάθος ή κάτι που θα σας ενοχλήσει.</li>
+        {riders === 'on' && !!radio && moderate && <li>Εξαίρεση είναι οι followers ενός streamer: εκείνοι μπαίνουν στο ταξί του οι ίδιοι, με τη φωνή τους.</li>}
         <li>Τα λεφτά του παιχνιδιού δεν είναι αληθινά και δεν ανταλλάσσονται.</li>
         <li>Ο χάρτης έχει λάθη και αλλαγές. Μην τον χρησιμοποιήσετε για να οδηγήσετε στ’ αλήθεια.</li>
         <li>Για να παίξετε χρειάζονται <a href="/aporrito#cookies">cookies</a>.</li>
       </ul>
       <h2>Ηλικία</h2>
-      <p>Το παιχνίδι είναι για ενήλικες, από 18 χρονών. Τι έχει μέσα το γράφουμε στη σελίδα <a href="/goneis">Για γονείς</a>.{shop && ' Πάσο αγοράζετε από 18 χρονών.'}{!!radio && ' Ο ασύρματος είναι μόνο για ενήλικες.'}</p>
+      <p>Το παιχνίδι είναι για ενήλικες, από 18 χρονών. Τι έχει μέσα το γράφουμε στη σελίδα <a href="/goneis">Για γονείς</a>.{shop && ' Πάσο αγοράζετε από 18 χρονών.'}{!!radio && ' Ο ασύρματος είναι μόνο για ενήλικες.'}{riders === 'on' && !!radio && moderate && ' Το ίδιο και η θέση του επιβάτη σε ταξί streamer.'}</p>
       <h2>Τι δεν επιτρέπεται</h2>
       <ul>
         <li>Να επιτίθεστε σε άλλους παίκτες, να τους απειλείτε ή να διαδίδετε μίσος.</li>
@@ -57,6 +58,7 @@ export default async function Page() {
         <h2>Στον ασύρματο</h2>
         <p>Όσα λέτε στους άλλους οδηγούς γράφονται σε κείμενο. Τεχνητή νοημοσύνη τα ελέγχει, και τα διαβάζει για να βελτιώνουμε το παιχνίδι. Από τον διακομιστή μας σβήνονται σε {KEEP} ώρες.{tape && ` Ο ασύρματος ηχογραφείται για λόγους ασφαλείας, και ο ήχος σβήνεται κι αυτός σε ${KEEP} ώρες.`} Για επίθεση ή επανειλημμένες προσβολές σε παίκτη, μίσος ή ακραίες χυδαιότητες, ή αν ζητήσετε ή δώσετε στοιχεία επικοινωνίας, δεν μιλάτε στον ασύρματο για {CUTS[0].is}, τη δεύτερη φορά μέσα σε {SPAN} μέρες για {CUTS[1].is}, την τρίτη για {CUTS[2].is} και κάθε επόμενη για {CUTS[3].is}, και με πάσο. Για ρατσιστική ή ομοφοβική επίθεση σε παίκτη, απειλή ή βρισιά για τη μάνα του είναι τουλάχιστον {WORST.is} από την πρώτη φορά. Για επίθεση σε παιδί, σεξουαλικά λόγια για ανήλικους ή κάλεσμα σε βία με ονοματεπώνυμο είναι τουλάχιστον {GRAVE.is}. Αν ξαναγίνει στα πρώτα {SOON / 60_000} λεπτά αφού επιστρέψετε, είναι τουλάχιστον {HASTY.is}. Το αποφασίζει αυτόματα η τεχνητή νοημοσύνη, όχι αναφορές από άλλους παίκτες. Στους πελάτες μιλάτε όπως πριν.</p>
         {guard === 'on' && <p>Αν υποστηρίξετε εκεί τους ναζί ή τη Χρυσή Αυγή, αποκλείεστε από το παιχνίδι για πάντα, από την πρώτη φορά και με πάσο. Το θεωρούμε εξτρεμισμό. Αν έγινε λάθος, γράψτε στο {mail}.</p>}
+        {riders === 'on' && <p>Τα ίδια ισχύουν αν μπείτε ως επιβάτης στο ταξί ενός streamer. Εκεί το όνομά σας στο Twitch και η φωνή σας βγαίνουν ζωντανά στο stream του. Εκείνος σας κατεβάζει όποτε θέλει, και τότε δεν ξαναμπαίνετε στο ταξί του.</p>}
         {guard === 'on' && <p>Ο ασύρματος είναι για 18 και πάνω. Αν πείτε εκεί ότι είστε {CHILD} χρονών ή μικρότεροι, δεν μιλάτε ξανά σε αυτόν και συνεχίζετε να παίζετε. Αν έγινε λάθος, γράψτε στο {mail}.</p>}
         <p>Κάποιες ώρες μπορεί να μη μιλάει κανείς.</p>
       </>}

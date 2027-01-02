@@ -50,3 +50,16 @@ test('whoever loads the page again and drives on is still on the same shift', as
   assert.deepEqual([all.now.shifts, all.steps.started, sum(all.machines), sum(all.hours)], [7, 7, 7, 7]);
   assert.equal(sum(await hourly()), 5);
 });
+test('on what they play: whoever plays on two is in both, and who does not say is in none', async () => {
+  const { systems } = await import('./stats'), { start } = await import('./play'), from = (await systems(3)).of;
+  assert.deepEqual(await systems(3), { list: [], days: [], known: 0, of: from });
+  const on = async (player: string, system: string | undefined, touch: boolean, ago = 0) => {
+    const { session } = await start(player, { touch, system, quality: null, hour: 1, weather: '', loadMs: null, city: 'athens' });
+    await rows(sql`update sessions set seconds = 1800, started_at = now() - ${ago * DAY} * interval '1 millisecond' where id = ${session} returning id`);
+  };
+  const { sql } = await import('drizzle-orm'), [P, Q, R] = [5, 6, 7].map(id);
+  await on(P, 'Windows', false, 1), await on(P, 'Windows', false), await on(P, 'iPhone', true), await on(Q, 'Macintosh', false), await on(Q, 'Macintosh', true), await on(R, undefined, false), await on(R, 'Windows', false), await on(R, 'BeOS', false);
+  const s = await systems(3);
+  assert.deepEqual(s.list, [{ system: 'Windows', players: 2, hours: 1.5 }, ...['Mac', 'iPad', 'iPhone', 'other'].map((system) => ({ system, players: 1, hours: 0.5 }))]);
+  assert.deepEqual([s.known, s.of, s.days.map((l) => l.players)], [3, from + 3, [{ Windows: 1 }, { Windows: 2, Mac: 1, iPad: 1, iPhone: 1, other: 1 }]]);
+});

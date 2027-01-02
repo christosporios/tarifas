@@ -139,13 +139,13 @@ test('a page that starts over for other graphics is still the same visit and the
 
 test('nothing about the machine or the driving is noted or sent once it is switched off, and the shift is written down all the same', async () => {
   const key = 'tarifas-log', other = (is) => (is ? kept.set(key, is) : kept.delete(key), heard.storage.forEach((f) => f({ key })));
-  const fresh = () => (sent.splice(0), new Record({ ms: 50 })), told = () => sent.filter((b) => !/play\/(allow|open)$/.test(b.url)), bare = () => told().every((b) => !b.log && !b.quality && !b.loadMs && !b.frameMs && !b.thinned);
+  const fresh = () => (sent.splice(0), new Record({ ms: 50 })), told = () => sent.filter((b) => !/play\/(allow|open)$/.test(b.url)), bare = () => told().every((b) => !b.log && !b.system && !b.quality && !b.loadMs && !b.frameMs && !b.thinned);
   const drive = async (r) => (await r.start({ quality: 'phone', loadMs: 9000, hour: 1, weather: 'dry' }, { x: 7, z: 0, v: 0 }), (r.session = 'x'), (r.at = r.trailAt = -1e9), r.tick(1, 0), r.use('horn'), r.fault('here', 'broke'), r.beat());
   other(null);
   let r = fresh();
   await drive(r);
   const beats = sent.filter((b) => b.session === 'x'), notes = beats.flatMap((b) => b.log.items.map(([, what]) => what));
-  assert.deepEqual([notes[0], notes.includes('trail'), notes.includes('fault'), beats[0].frameMs, told()[0].quality], ['open', true, true, 50, 'phone'], 'who has never touched the switch');
+  assert.deepEqual([notes[0], notes.includes('trail'), notes.includes('fault'), beats[0].frameMs, told()[0].quality, !!told()[0].system], ['open', true, true, 50, 'phone', true], 'who has never touched the switch');
   r.note('paid'), other('no');
   assert.deepEqual([r.log, r.trail, r.uses], [[], [], {}], 'also when it was switched off in another tab');
   r = fresh(), await drive(r), r.beat(true);

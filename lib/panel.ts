@@ -22,6 +22,8 @@ import { owe } from './owed';
 import { type Change as Wrap, type What, instant, keepPack, putIn } from './packs';
 import { keep, type Change } from './radio';
 import { FIRST, SIGNS, mapOf, the, twins } from '../src/cities/signs.js';
+import { approve, channel, remove } from './riders';
+import { SITE } from './site';
 import { MOST, WAITING, hold, settle, settled, type Mode, type Settings } from './settings';
 import { shelter } from './terms';
 import { heard, trouble } from './spoken';
@@ -177,7 +179,7 @@ export async function speaks(to: Mode, city: string = FIRST): Promise<Told> {
   return { ok: `${SIGNS[cityOf(city)].is}: ${{ open: 'στον ασύρματο μιλάει όποιος οδηγεί', paid: 'στον ασύρματο μιλάει μόνο όποιος έχει πάσο που αγόρασε', closed: 'στον ασύρματο δεν μιλάει κανένας οδηγός' }[to]}. Τον ακούν όλοι.` };
 }
 /** fine: whether the finer of the two passes is for sale; those that are out there stay good. radio: the one between drivers, for the whole city. moderate: whether what is said there is written down and checked (lib/moderate.ts). tape: whether its sound is kept as long as the words (lib/tapes.ts). thanks: whether those who talk like cabbies there are thanked (lib/thanks.ts). guard: whether it looks after children and after one whom several go for (lib/shield.ts). second: whether there is a second channel (server/turns.ts). third: whether those who have driven for long have one of their own (lib/veterans.ts). friends, rewards: whether players can bring three friends for a pass, and how many of these there are in a day (lib/friends.ts). tutorial, tutorialShare, tutorialAnswers: the passenger who says how things are done (lib/tutorial.ts). gifts: how many passes for two hours a passenger leaves in a day (lib/gift.ts). refundDays: from how long without the wireless or outside of the city the money goes back (lib/owed.ts). */
-export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'ramming' | 'first' | 'second' | 'third' | 'friends' | 'mates' | 'rewards' | 'gifts' | 'refundDays' | 'cap' | 'perAddress' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings'>>) {
+export async function change({ radio, ...rest }: { fine?: boolean; radio?: boolean; moderate?: boolean; tape?: boolean } & Partial<Pick<Settings, 'thanks' | 'guard' | 'courting' | 'ramming' | 'first' | 'second' | 'third' | 'riders' | 'friends' | 'mates' | 'rewards' | 'gifts' | 'refundDays' | 'cap' | 'perAddress' | 'tutorial' | 'tutorialShare' | 'tutorialAnswers' | 'story' | 'storyFor' | 'storyShare' | 'storyReadings'>>) {
   const set: Partial<Settings> = rest;
   if (radio !== undefined && radio !== !!(await settled()).radio) set.radio = radio ? Date.now() : 0; // the time says since when: another one, and everybody is asked again
   if (Object.keys(set).length) await settle(set);
@@ -190,6 +192,17 @@ export async function silence(who: string, until: number, protect = false) {
   await owe('quiet', [who], until);
 }
 export { ban } from './bans';
+
+// ---- streamers who pick up their followers
+export async function approveStreamer(text: string): Promise<Told> {
+  const login = channel(text);
+  if (!login) return { error: 'Γράψτε το όνομα του καναλιού στο Twitch, ή τη διεύθυνσή του.' };
+  return (await approve(login)) ? { ok: `Εγκρίθηκε: ${login}. Τώρα συνδέει το κανάλι του από τη σελίδα ${SITE}/s/${login}.` } : { error: `Το ${login} είναι ήδη εγκεκριμένο.` };
+}
+export async function removeStreamer(text: string): Promise<Told> {
+  const login = channel(text);
+  return login && (await remove(login)) ? { ok: `Αφαιρέθηκε: ${login}.` } : { error: 'Δεν υπάρχει τέτοιο κανάλι στη λίστα.' };
+}
 
 // ---- adverts
 /** One for the bus shelters, new or changed. */

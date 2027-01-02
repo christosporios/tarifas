@@ -15,7 +15,7 @@ const YEAR = GONE === 365 ? 'έναν χρόνο' : `${GONE} μέρες`;
 // Every line has to be true of the game: whoever adds something that a parent would want to know writes it here too.
 export default async function Page() {
   await connection(); // an admin may have switched something on since the last build
-  const { radio, moderate, guard, tape, mates } = await settled().catch(() => ({ radio: 0, moderate: false, guard: 'off', tape: false, mates: 'on' }));
+  const { riders, radio, moderate, guard, tape, mates } = await settled().catch(() => ({ riders: 'off', radio: 0, moderate: false, guard: 'off', tape: false, mates: 'on' }));
   return (
     <main>
       <h1>Για γονείς</h1>
@@ -40,6 +40,7 @@ export default async function Page() {
       <h2>Οι πελάτες</h2>
       <ul>
         <li>Είναι τεχνητή νοημοσύνη, όχι άνθρωποι. Μπορεί να πουν και κάτι που δεν περιμέναμε.</li>
+        {riders === 'on' && !!radio && moderate && <li>Εξαίρεση είναι όσοι μπαίνουν στο ταξί ενός streamer: είναι αληθινοί άνθρωποι που τον παρακολουθούν στο Twitch, και η φωνή τους ακούγεται ζωντανά. Είναι μόνο για 18 και πάνω.</li>}
         <li>Τους ζητάμε να μη βρίζουν και να μη λένε χυδαία λόγια. Αν ο οδηγός ανοίξει κουβέντα για μεγάλους, τη συνεχίζουν ήρεμα. Αν γίνει χυδαίος μαζί τους, τον κόβουν.</li>
         <li>Μιλάνε για τις ειδήσεις και την πολιτική, και κάποιοι για κρασί και τσίπουρο.</li>
       </ul>

@@ -10,6 +10,7 @@ import { Line } from './line.js';
 import { here } from './room.js';
 import { Towns, hold, place, twin } from './towns.js';
 import { trams } from './tram.js';
+import { RIDER } from './riders.js';
 import { CARS, PLACES, unpack, unpackCabs } from './wire.js';
 
 const EVERY = 95; // milliseconds: how often the city hears where the cab is
@@ -121,6 +122,7 @@ export class Licence {
   bytes(b) {
     const [what] = new Uint8Array(b, 0, 1);
     if (what === PLACES) return this.hear(unpackCabs(b));
+    if (what === RIDER) return this.g.followers?.sound(b.slice(1));
     if (what !== CARS) return this.extra?.sound(b.slice(1));
     if (this.state !== 'offer' && this.state !== 'drive') return;
     const news = unpack(b);
@@ -230,10 +232,12 @@ export class Licence {
     }
     if (m.t === 'offer') return this.offer(m);
     if (m.t === 'ad') return g.onair.hear(m);
+    if (m.t === 'rider') return g.followers?.hear(m);
     if (m.t === 'new') return g.updates.hear(m.list), this.queued();
     if (m.t === 'seat' || m.t === 'back') {
       (this.dial = false), (this.goal = this.rated = null), (this.looks = undefined); // whoever has just let us in knows nothing of our radio, nor of our passenger and our stars
       if (m.t === 'seat') g.top?.begin();
+      g.followers?.again();
       g.mates?.begin(m.t === 'seat');
       if (g.fares.talk.can.paid) g.fares.talk.changed(); // or what they have
       if (m.t === 'back' && this.state !== 'drive' && !this.moved) this.go(this.at || (m.at ? { x: m.at[0], z: m.at[1], h: m.at[2] } : null)); // the page was loaded again meanwhile
