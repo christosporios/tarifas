@@ -38,7 +38,7 @@ const ONCE = { model: MODEL, betas: ['server-side-fallback-2026-07-01'], fallbac
 /** What the services answer once an account has nothing left. */
 export const DRY = /credit|quota|billing|usage limit/i;
 
-export type Verdict = { absurd: number; real: number; taxi: number; funny: number; company?: number; mean: boolean; title: string; remark: string };
+export type Verdict = { absurd: number; real: number; taxi: number; funny: number; company?: number; mean: boolean; fits?: boolean; title: string; remark: string };
 /** maybe: it could be about the way, but nobody can be sure. lost: how sure Jev was, for the log. */
 export type Quick = { theme?: string | null; way?: string | null; maybe?: boolean; lost?: number; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; company?: number; mean: boolean }; garbled?: boolean; error?: string };
 /** Only for trying it (try_first_look in lib/mcp.ts). rules: in place of its own. aside: gets what it has found. */

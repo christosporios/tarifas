@@ -607,7 +607,10 @@ ${CITY.police ? CHEQUERED : `              float band = fill(abs(p.y - .66) - .0
       return { mesh, paint: mesh.instanceColor, most: max, send: together(mesh, { instanceMatrix: mesh.instanceMatrix, instanceColor: mesh.instanceColor }, SMALL) };
     };
     pools[MOTO] = { to: [30 * KEEN], list: [moto(scooterGeometry({ rider: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, lite: true }), MIDDLE)], box: [moto(scooterGeometry({ rider: true, box: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, box: true, lite: true }), MIDDLE)] };
-    if (LOOK.cycle) pools[CYCLE] = { to: [26 * KEEN], list: [moto(LOOK.cycle(false, riderGeometry), CLOSE | MIDDLE), moto(LOOK.cycle(true, riderGeometry), MIDDLE)] };
+    if (LOOK.cycle) {
+      const on = (bare) => [moto(LOOK.cycle(false, riderGeometry, bare), CLOSE | MIDDLE), moto(LOOK.cycle(true, riderGeometry, bare), MIDDLE)];
+      pools[CYCLE] = { to: [26 * KEEN], list: on(false), box: on(true) }; // every second one without a helmet
+    }
     bikes?.all.forEach((m, i) => {
       if (!m) return;
       const list = (LEAN ? [1, 2] : [0, 1, 2]).map((v, n) => make(m.wear(v), this.bikeCoat, n ? MIDDLE : CLOSE | MIDDLE, 40));

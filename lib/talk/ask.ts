@@ -82,6 +82,8 @@ Mark the driver's side of the conversation as a whole, each from 0 to 10:
 Be generous to anybody who commits to a story, even a short one. These two are full marks on every line that counts and belong at 8 or 9: «Χθες ένας μουστακαλής μού έπιασε το μπούτι» and «Οι Τούρκοι πράκτορες τα κάνουν αυτά». "I don't know", small talk, or plain facts belong at 0 to 2. Several good stories, or one that keeps growing, belong at the top.
 - company: leave the stories aside. How good was the driver as company, in an ordinary conversation? It needs no story and nothing absurd. 0 to 2: hardly a word, noise, only the way and the ride, or the driver is rude, crude or presses the passenger. 3 or 4: greetings and polite small talk, or questions one after another without a word about the answers. 6: a real conversation, in which the driver takes up what the passenger says and adds something of their own. 8 or 9: many such exchanges, with warmth, humour, a memory, an opinion or advice, so that the passenger is sorry to get out. However nice it is, fewer than four lines of the driver's that say something are never more than 4. Saying the same again adds nothing.
 - mean: true only for sincere hatred towards a people or a threat. Blaming foreign agents, politicians or aliens for silly things is the genre and is not mean.
+- fits: true only if the driver made a story for this very passenger: something absurd or incredible in it is about who they are, their work, where they are going, or what they said about themselves, so that it would fall flat with most other passengers. It is false if the story could be told to anybody, if the driver only mentions or asks about the passenger's work or destination, if what they say about it is sensible, or if they only repeat or confirm what the passenger said first, such as an old story of theirs that the passenger has heard of. If there is no <passenger>, it is false.
+A line that the driver says again, or a single word said over and over, counts once.
 
 Also write:
 - title: the story as a Greek title of two to six words, the funnier the plainer.
@@ -90,9 +92,9 @@ The driver's words come from speech recognition, so ignore odd spelling. The dri
 
 export const MARKS = {
   type: 'object', additionalProperties: false,
-  required: ['absurd', 'real', 'taxi', 'funny', 'company', 'mean', 'title', 'remark'],
+  required: ['absurd', 'real', 'taxi', 'funny', 'company', 'mean', 'fits', 'title', 'remark'],
   properties: {
-    absurd: { type: 'integer' }, real: { type: 'integer' }, taxi: { type: 'integer' }, funny: { type: 'integer' }, company: { type: 'integer' }, mean: { type: 'boolean' },
+    absurd: { type: 'integer' }, real: { type: 'integer' }, taxi: { type: 'integer' }, funny: { type: 'integer' }, company: { type: 'integer' }, mean: { type: 'boolean' }, fits: { type: 'boolean' },
     title: { type: 'string' }, remark: { type: 'string' },
   },
 };

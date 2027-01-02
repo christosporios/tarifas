@@ -36,7 +36,7 @@ export class Caller {
     if (hud.full || map.open) return 'reads';
     if (fares.talk.busy) return 'talks';
     if (fares.asking || fares.ride?.waiting) return 'is asked';
-    if (cabin.smoker?.on || cabin.rightBusy) return 'hand';
+    if (cabin.smoker?.on || cabin.crosser?.on || cabin.rightBusy) return 'hand';
     return this.held;
   }
   /** And what keeps them away whatever the driver does: it is not that they have no time. */

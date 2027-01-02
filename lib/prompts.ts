@@ -25,6 +25,7 @@ import { HALT, PUTOUT } from '../src/game/out.js';
 import { LINES } from '../src/game/refuse.js';
 import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
 import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/souvlaki.js';
+import { SAID_BY as SHOUTED, SAID_IN_ENGLISH as SHOUTED_EN } from '../src/game/shouts.js';
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
 import { ABROAD, ASK, CHEERS, HMM, NODS, OPENERS_EN, REACT, WELL } from '../src/game/tales.js';
@@ -60,6 +61,7 @@ export const LATER: Line[] = [
   ...([...PUTOUT, HALT, ...SAID, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...QUICK, ...HELLOS, ...Object.values(BYES).flat(), ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),
   ...SAID_BY.map(([el, by]) => greek(el as string, by as string[])), // to a crash, from the old or the young
+  ...SHOUTED.map(([el, by]) => greek(el as string, by as string[])), ...SHOUTED_EN.map(english), // whoever has to jump out of the cab's way
   ...Object.values(SAY).flat().map((el) => ({ ...greek(el, VOICES), ...(el.includes('TAXISnet') && { aloud: el.replace('TAXISnet', 'Τάξισνετ') }) })), // the police, at an alcohol test
   ...LINES.flatMap(([el, en]) => [greek(el), english(en)]), // to a driver who will not go there
   ...[...Object.values(HOSTING), ...COUNTS.map((l) => l.slice(1) as string[])].map(([el]) => greek(el)), // the first passenger of somebody new, who is no tourist either

@@ -91,7 +91,7 @@ export class Own {
       const { varnish } = await this.lacquer();
       varnish(this.g.cabin, (this.painted = bought.nails));
     } else if (id === 'pita' || id === 'pie') {
-      const { cabin } = this.g, Kind = id === 'pie' ? (await this.sweet()).Pie : (await this.food()).Pita, it = new Kind(this.g, this.view, cabin.crosser.fingers);
+      const { cabin } = this.g, Kind = id === 'pie' ? (await this.sweet()).Pie : (await this.food()).Pita, it = new Kind(this.g, this.view, cabin.crosser.inner);
       await it.make();
       cabin.eaters.push((this[id] = it));
     } else {

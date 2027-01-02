@@ -27,7 +27,6 @@ export const TUNNELS = [
   [-11119, 1475, 20, 0x9b978a, '', 0, 1, 'cast'],
   [-10984, 2890, 18, 0xb0a893, '', 0, 1, 'cast'],
   [-455, -4530, 14, 0x9a8d7b, 'sodium', 0, 2, 'stone'], // Βικέλα
-  [-1520, -1356, 2, 0xc0a48e, '', 0, 1, 'cast'], // Λένορμαν
   // those round all that, Αττική Οδός and others: no photographs, they have what most of the others have
   [8075, -5979, 480, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
   [8813, -3104, 310, 0x989183, 'sodium', 0.62, 2, 'cast'], // Περιφερειακή Υμηττού

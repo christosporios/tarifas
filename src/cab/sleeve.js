@@ -1,7 +1,6 @@
-// What the driver's arms are in: a shirt's cuff around the wrist, folds that get deeper towards the elbow, and the upper arm. And the watch on the left one.
+// What the driver's arms are in: a shirt's cuff around the wrist, folds that get deeper towards the elbow, and the upper arm. And the watch on the left one, by which one tells the time as it is: on the other hand it is turned round twice, by that hand and by the picture (cabin.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { turn } from '../side.js';
 import { FOREARM, WRIST } from './hands.js';
 import { canvas, curve, lerp, oval, puff, skin, sm, stuff, sweep, V } from './kit.js';
 
@@ -113,7 +112,7 @@ export class Watch {
   /** clock: as the dashboard has it, 21:07. */
   set(clock) {
     const { g, t } = this.dial, [h, m] = clock.split(':').map(Number), now = h * 60 + m;
-    g.setTransform(1, 0, 0, 1, 0, 0), (g.fillStyle = '#efece2'), g.fillRect(0, 0, 256, 256), g.translate(128, 128), g.scale(turn(), 1), (g.lineCap = 'butt');
+    g.setTransform(1, 0, 0, 1, 0, 0), (g.fillStyle = '#efece2'), g.fillRect(0, 0, 256, 256), g.translate(128, 128), (g.lineCap = 'butt');
     const hand = (turns, from, to, wide, ink) => {
       g.save(), g.rotate(turns * Math.PI * 2), (g.strokeStyle = ink), (g.lineWidth = wide), g.beginPath(), g.moveTo(0, -from), g.lineTo(0, -to), g.stroke(), g.restore();
     };

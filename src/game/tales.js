@@ -112,6 +112,8 @@ export const ADVICE = {
 
 /** How many times the fare the best story pays. It was 3 until 1 January 2027. */
 export const TOP = 2;
+/** What a good one brings more, up to that, if it is made for this very passenger: a doctor hears about a hospital. */
+export const FITS = 0.3;
 /** What a line is about: its longer words, without accents and endings, so that «φάντασμα» and «φαντάσματα» are one. */
 const gist = (text) => {
   const all = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\d]+/gu) || [], long = all.filter((w) => w.length > 3);

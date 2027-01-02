@@ -108,7 +108,7 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
   const square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
 
   // ---- the ground as it was: what is far from the streets that leave it stays as it is, triangle by triangle
-  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), strips = high.map((e) => [toC(e.pts, ox, oz), e.hw]);
+  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), down = onGround(edges.filter((e) => e.had).map((e) => ({ ...e, up: e.had }))).filter((e) => e.high), strips = [...high, ...down].map((e) => [toC(e.pts, ox, oz), e.hw]); // had: how high it was before, where it lies on the ground now and needs asphalt there
   const R = op(ctIntersection, offset(ribbons(strips), ROUND, CLOSED), square), box = R.flat().reduce(([a, b, u, v], p) => [Math.min(a, p.X), Math.min(b, p.Y), Math.max(u, p.X), Math.max(v, p.Y)], [1e9, 1e9, -1e9, -1e9]);
   if (!R.length) return null;
   const was = LAYERS.map((l) => {
@@ -121,7 +121,9 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
     const all = near.length ? op(ctUnion, near) : [];
     return { stay, all, out: all.length ? op(ctDifference, all, R) : [], in: all.length ? op(ctIntersection, offset(offset(all, EVEN, CLOSED), -EVEN, CLOSED), R) : [] };
   });
-  const land = op(ctUnion, was.flatMap((l) => l.in)), voids = firm(op(ctDifference, R, land), 0.15); // where the stairs of the metro go down
+  // where a ramp was there is a hole in the ground: it closes
+  const fill = down.length ? op(ctIntersection, op(ctUnion, ribbons(down.map((e) => [toC(e.pts, ox, oz), e.hw + 0.8]))), R) : [];
+  const land = op(ctUnion, [...was.flatMap((l) => l.in), ...fill]), voids = firm(op(ctDifference, R, land), 0.15); // where the stairs of the metro go down
   const d = decksOf({ edges, clear: voids.map((r) => ({ rings: [r.map((p) => [p.X / SC + ox, p.Y / SC + oz])] })).concat(kept) }, ox, oz, H);
 
   // ---- and as it is without those streets. Where only they were a pavement goes on along the others, over a tunnel there is a lawn, and under a bridge bare ground
@@ -129,7 +131,7 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
   const road = minus(and(and(paved(low, ox, oz), R), land), voids), fresh = LAYERS.map((_, l) => (l === ASPHALT ? road : minus(was[l].in, road)));
   const free = firm(minus(was[ASPHALT].in, road), 0.05), beside = and(free, op(ctUnion, [...ribbons(low.map((e) => [toC(e.pts, ox, oz), e.hw + e.walk])), ...(road.length ? offset(road, 1.6, CLOSED) : [])]));
   const rest = minus(free, beside), lawn = firm(and(rest, d.roofed), 0.8);
-  fresh[WALK] = fresh[WALK].concat(beside), fresh[GRASS] = fresh[GRASS].concat(lawn), fresh[GROUND] = fresh[GROUND].concat(minus(rest, lawn));
+  fresh[WALK] = fresh[WALK].concat(beside, minus(fill, road, ...was.map((l) => l.in))), fresh[GRASS] = fresh[GRASS].concat(lawn), fresh[GROUND] = fresh[GROUND].concat(minus(rest, lawn));
   LAYERS.forEach((_, l) => lay(c, l, op(ctUnion, was[l].out, minus(fresh[l].length ? op(ctUnion, fresh[l]) : [], holes)), was[l].stay));
 
   // ---- kerbs: the old ones outside, and new ones round the asphalt that is left
@@ -177,7 +179,8 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
   /** On the roof of a tunnel, and on the walls under it, lamps and traffic lights stay, or the lanes that turn off up there have lights that nobody sees. */
   const lid = d.roofed.length ? minus(offset(d.roofed, DECK_WALL, CLOSED), d.holes) : [], roof = (x, z) => within(lid, x, z);
   const keep = (S, n, what, m, also, stays) => { if (!S) return S; const out = []; for (let k = 0; k < S.length; k += n) { if (stays?.(S[k] * TO, S[k + 1] * TO)) out.push(...S.slice(k, k + n)); else if (on(X(S[k]), Z(S[k + 1]), m[S[k + 3]] ?? m) || (also ? also(X(S[k]), Z(S[k + 1])) : on(X(S[k]), Z(S[k + 1]), 0.1, 0)) || (d.filled.length && within(d.filled, S[k] * TO, S[k + 1] * TO))) count(gone, what); else out.push(...S.slice(k, k + n)); } return S.constructor.from(out); };
-  c.s.cars = keep(c.s.cars, 4, 'parked cars', 1.6, foot), c.s.trees = keep(c.s.trees, 4, 'trees', DECK_WALL + 0.5), c.s.stuff = keep(c.s.stuff, 4, 'things on the pavement', THINGS), c.s.lamps = keep(c.s.lamps, 4, 'lamps', DECK_WALL + 0.15, null, roof), c.s.signals = keep(c.s.signals, 5, 'traffic lights', DECK_WALL, null, roof);
+  const full = streets.filter((e) => e.taken && e.bare); // streets that have no room for them beside a ramp (`besides` in tools/cities)
+  c.s.cars = keep(c.s.cars, 4, 'parked cars', 1.6, (x, z) => foot(x, z) || full.some((e) => onStreet({ pts: e.pts, cum: cumOf(e) }, x, z)[0] < e.hw + 0.8)), c.s.trees = keep(c.s.trees, 4, 'trees', DECK_WALL + 0.5), c.s.stuff = keep(c.s.stuff, 4, 'things on the pavement', THINGS), c.s.lamps = keep(c.s.lamps, 4, 'lamps', DECK_WALL + 0.15, null, roof), c.s.signals = keep(c.s.signals, 5, 'traffic lights', DECK_WALL, null, roof);
   const mine = lamps.filter(([x, z]) => x >= ox && x < ox + G.CHUNK && z >= oz && z < oz + G.CHUNK && !within(d.filled, (x - ox) * SC, (z - oz) * SC));
   if (mine.length) c.s.lamps = Int16Array.from([...(c.s.lamps || []).filter((_, k, l) => l[k - (k % 4) + 3] < 10), ...mine.flatMap(([x, z, a, up]) => [Math.round((x - ox) * Q), Math.round((z - oz) * Q), Math.round(a * 1000), 10 + Math.round(up * Q)])]);
   const W = c.s.wires || [], wires = [];

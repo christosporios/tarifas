@@ -19,7 +19,8 @@ const ROUND = { main: 1500, slip: 500, other: 260 }; // metres: of the circle th
 const APART = 2.5, SAME = 0.5, LAP = 0.5, SEEN = 0.1; // metres: from this on one road is over the other; two that lie side by side are as high as each other; how far they have to overlap for that; and what nobody sees
 const BOOTH = 70; // metres round a booth that stay as they are
 const JOIN = +(process.env.JOIN || 75); // and round a place where lanes join or part
-const ROUNDS = +(process.env.ROUNDS || 2500);
+const BUMP = 0.5, BESIDE = 30; // metres up or down that are none yet
+const ROUNDS = +(process.env.ROUNDS || 2000);
 
 /** { e -> heights above the ground } of the streets that change. */
 export function evenly(nav, H, from, tracks = [], booths = [], parts = []) {
@@ -103,6 +104,13 @@ export function evenly(nav, H, from, tracks = [], booths = [], parts = []) {
   // ---- round after round, each of them as far as it has to be and no further
   const push = (p, v) => { if (p.i === undefined) return; p.i === p.j ? (Y[p.i] += v * free[p.i]) : ((Y[p.i] += v * free[p.i] * (1 - p.t)), (Y[p.j] += v * free[p.j] * p.t)); }, heavy = (p) => (p.i === undefined ? 0 : p.i === p.j ? free[p.i] : free[p.i] * (1 - p.t) ** 2 + free[p.j] * p.t ** 2);
   for (let n = 0; n < ROUNDS; n++) {
+    // the ground has small bumps, and over each of them the road would be a low dam with walls: what is so little stays on the ground from now on, and the rest fits itself to that
+    // Not right beside a ramp, which needs the room to come down
+    if (n === ROUNDS * 0.5 || n === ROUNDS * 0.7 || n === ROUNDS * 0.85) {
+      const small = Y.map((y, i) => Math.abs(y - G[i]) < BUMP), down = [];
+      for (const { ids, step } of of.values()) { const m = Math.ceil(BESIDE / step); ids.forEach((i, k) => { if (free[i] && ids.slice(Math.max(0, k - m), k + m + 1).every((o) => small[o])) down.push(i); }); }
+      for (const i of down) (Y[i] = G[i]), (free[i] = 0);
+    }
     const back = n % 2;
     for (let q = 0; q < slopes.length; q++) {
       const [a, b, by] = slopes[back ? slopes.length - 1 - q : q], d = Y[b] - Y[a], w = free[a] + free[b];
@@ -122,7 +130,7 @@ export function evenly(nav, H, from, tracks = [], booths = [], parts = []) {
   const out = new Map();
   for (const [e, { ids }] of of) {
     if (!ids.some((i) => Math.abs(Y[i] - was[i]) > SEEN)) continue;
-    const up = ids.map((i) => { const v = Math.round((Y[i] - G[i]) * 100) / 100; return Math.abs(v) < 0.03 ? 0 : v; });
+    const up = ids.map((i) => { const v = Math.round((Y[i] - G[i]) * 100) / 100; return Math.abs(v) < 0.12 ? 0 : v; });
     out.set(e, up);
   }
   const worst = (L) => { const all = { main: [], slip: [], other: [] }; for (const [e, { ids, step }] of of) for (let k = 2; k < ids.length; k++) all[sort(e)].push(Math.abs(L[ids[k]] - L[ids[k - 2]]) / (2 * step)); return Object.fromEntries(Object.entries(all).map(([k, l]) => [k, [0.1, 0.12, 0.15].map((v) => l.filter((x) => x > v).length * STEP).concat(+Math.max(0, ...l.sort((a, b) => b - a).slice(0, 1)).toFixed(3))])); };
@@ -131,6 +139,7 @@ export function evenly(nav, H, from, tracks = [], booths = [], parts = []) {
 
 /** One of several that work on the pieces at the same time. */
 async function pieces(nav, H, now, [k, n]) {
+  for (const [i, had] of now) if (had) nav.edges[i].had = had;
   const changed = nav.edges.filter((e) => now.has(e.i)), patch = patcher(nav, H, (e) => now.has(e.i)), gone = {};
   let count = 0;
   for (const name of [...piecesOf(nav, changed)].filter((_, q) => q % n === k)) {
@@ -145,17 +154,17 @@ async function pieces(nav, H, now, [k, n]) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { graph, places } = whole(), nav = new Nav().read(graph, places), H = ground(), file = inPublic('attica/graph.json'), said = JSON.parse(fs.readFileSync(file, 'utf8')), from = nav.edges.length - said.edges.length;
   const part = process.argv[2] === '--part' && process.argv[3].split('/').map(Number);
-  if (part) await pieces(nav, H, new Set(JSON.parse(fs.readFileSync(process.argv[4], 'utf8'))), part), process.exit();
+  if (part) await pieces(nav, H, new Map(JSON.parse(fs.readFileSync(process.argv[4], 'utf8'))), part), process.exit();
   if (said.even) console.log('done before'), process.exit();
   const tracks = RAILS.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).tracks || []).map((t) => { const out = []; let x = 0, z = 0; for (let k = 0; k < t.length; k += 2) (x += t[k]), (z += t[k + 1]), out.push([x / 10, z / 10]); return out; });
   const { out, sum } = evenly(nav, H, from, tracks, JSON.parse(fs.readFileSync(new URL('./attica-ways.json', import.meta.url), 'utf8')).booths, junctions(nav, from).filter((p) => !p.high).map(({ node }) => [nav.nodes[node].x, nav.nodes[node].z]));
   console.log(JSON.stringify(sum));
   if (process.argv.includes('--look')) process.exit();
-  const now = new Set();
+  const now = new Map();
   for (const [e, up] of out) {
     const flat = up.every((v) => !v);
     if (flat && !e.up) continue;
-    (e.up = up), now.add(e.i);
+    now.set(e.i, e.up || 0), (e.up = up);
     said.lifts = said.lifts.filter(([i]) => i !== e.i);
     said.lifts.push([e.i, up.map((v) => Math.round(v * 100))]);
   }

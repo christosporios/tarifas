@@ -89,10 +89,11 @@ export function dividers(nav) {
   runs.push(...rails(nav)); // and behind the noses where Συγγρού meets the coast road
   return { runs, into };
 }
-/** The streets that the wall of an underpass takes room from, on the left (`besides` in tools/cities): each gets `taken`, how many metres. */
-export const besides = (nav) => (PLACE.besides || []).map(([x, z, taken]) => {
-  const e = nav.nearest(x, z, NEAR + 3, (o) => { const [mx, mz] = nav.at(o, o.len / 2); return o.main && o.one && Math.hypot(mx - x, mz - z) < NEAR; })?.e;
-  if (!e) throw new Error(`no one-way street any more at ${x}, ${z}: see \`besides\` in tools/cities`);
+/** The streets that the wall of an underpass takes room from, on the left (`besides` in tools/cities): each gets `taken`, how many metres. some: this map may lack some of them. */
+export const besides = (nav, some) => (PLACE.besides || []).flatMap(([x, z, taken]) => {
+  const e = nav.nearest(x, z, NEAR + 3, (o) => { const [mx, mz] = nav.at(o, o.len / 2); return o.main && Math.hypot(mx - x, mz - z) < NEAR; })?.e;
+  if (!e && some) return [];
+  if (!e) throw new Error(`no street any more at ${x}, ${z}: see \`besides\` in tools/cities`);
   return Object.assign(e, { taken });
 });
 /** The sides of an avenue from one end to the other: streets that go on in one another. */
