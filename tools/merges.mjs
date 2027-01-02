@@ -13,6 +13,7 @@ import { liftAt } from '../src/game/decks.js';
 
 const Q = 50, TAPER = 70, LEAST = 0.4, LEVEL = 0.25; // stored units per metre; metres: over how many they move over, what is not worth it, and how high a street is that has a bridge of its own
 const LINE = 12, WIDE = 30, STRIPE = 40, HALF = 1.45; // cm: how wide lines are. metres: from the middle of an outer lane to the line at the edge
+const NOSE = 220, CHEVRON = 3; // metres from where two roads part up to where their lines are looked at, and from one chevron to the next
 const LONG = 700; // metres of an extra lane that get wide lines
 /** The way out of the airport. Two slip roads of two lanes run into one of two: of each only one lane goes on, and it is the same one all the way. And a service road leaves the motorway and comes back 50 m further on: who drives by themselves does not take it. */
 const ONE = [[18743, 3884]], SERVICE = [[18772, 3887], [18804, 3844]];
@@ -47,6 +48,25 @@ export function bent(nav, e, start, end) {
     return [x - dz * o, z + dx * o];
   });
 }
+/** The way of whoever goes on from a street, or back from it: a place every metre, [x, z, dx, dz, half as wide as the street, how high, street]. */
+export function onward(nav, e, far, back = false) {
+  const out = [];
+  for (let s = 0; out.length < far; s++) {
+    if (s > e.len) {
+      const [, , dx, dz] = nav.at(e, back ? 0 : e.len), next = nav.nodes[back ? e.a : e.b].all.filter((q) => q.one && q.cls < 5 && (back ? q.b === e.a : q.a === e.b)).map((q) => { const [, , u, v] = nav.at(q, back ? q.len : 0); return [u * dx + v * dz, q]; }).sort((a, b) => b[0] - a[0])[0];
+      if (!next || next[0] < 0.7) break;
+      (s -= e.len), (e = next[1]);
+    }
+    const at = back ? Math.max(0, e.len - s) : Math.min(s, e.len);
+    out.push([...nav.at(e, at).slice(0, 4), e.hw, liftAt(e, at), e]);
+  }
+  return out;
+}
+/** The place of the other road just beside one. */
+export const across = ([x, z, dx, dz], other) => other.map((r) => [r, Math.abs((r[0] - x) * dx + (r[1] - z) * dz)]).filter((r) => r[1] < 1.2).sort((a, b) => a[1] - b[1])[0]?.[0];
+/** Metres between the asphalt of the two: of the left one and of the right one. */
+export const edgeGap = ([x, z, dx, dz, hw], r) => (r[1] - z) * dx - (r[0] - x) * dz - hw - r[4];
+export const GAP = 2.4; // from this on there is room for a drum between them
 /** What has been bent already: [{ e, from, to }] in metres along it. graph: of Attica. */
 export const bends = (nav, graph) => (graph.merged || []).map(([i, end]) => { const e = nav.edges[i + nav.edges.length - graph.edges.length]; return end ? { e, from: Math.max(0, e.len - TAPER - 5), to: e.len } : { e, from: 0, to: Math.min(e.len, TAPER + 5) }; });
 
@@ -90,9 +110,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const p = spot(e, u, edge(e, -outer)), o = e === L ? R : L, q = nav.nearest(...p, 30, (x) => x === o);
         const apart = q ? (() => { const [x, z, dx, dz] = nav.at(o, q.s), w = (p[1] - z) * dx - (p[0] - x) * dz; return e === L ? edge(o, -1) - w : w - edge(o, 1); })() : 9;
         if (apart > 0.25 || (e === L && d < 8)) put(p, spot(e, v, edge(e, -outer)), LINE);
-        if (e === L && apart > 0.9 && apart < 6 && d % 4 === 0 && q) { const s = q.s, t = joins ? -2 : 2; put(spot(e, u, edge(e, 1) + 0.15), spot(o, s + t, edge(o, -1) - 0.15), STRIPE); } // the nose
       }
       for (let d = 1; d + 3 < n; d += 7.5) for (let k = 1; k < e.fwd.length; k++) { const o = (e.fwd[k - 1] + e.fwd[k]) / 2; put(spot(e, along(e, d), o), spot(e, along(e, d + 3), o), LINE); }
+    }
+    // the nose: chevrons that point at whoever comes, from where the two lines part to where the drum stands (motorway-signs.mjs)
+    const left = onward(nav, L, NOSE, joins), right = onward(nav, R, NOSE, joins), off = ([x, z, dx, dz], o) => [x - dz * o, z + dx * o];
+    for (let d = 2, beside = null; d < left.length; d += CHEVRON) {
+      const p = left[d], q = across(p, right);
+      if (!q || Math.abs(p[5]) > LEVEL || Math.abs(q[5]) > LEVEL) { beside = null; continue; }
+      const a = off(p, edge(p[6], 1)), b = off(q, edge(q[6], -1)), gap = (b[1] - a[1]) * p[2] - (b[0] - a[0]) * p[3];
+      if (gap > 0.9 && beside) { const mid = [(beside[0][0] + beside[1][0]) / 2, (beside[0][1] + beside[1][1]) / 2]; put(mid, a, STRIPE), put(mid, b, STRIPE); }
+      if (edgeGap(p, q) > GAP) break;
+      beside = [a, b];
     }
     // beside the extra lane
     const o = edge(L, 1) - L.fwd.at(-1) + one.fwd[L.fwd.length - 1], n = Math.min(one.len, LONG), key = `${one.i} ${o.toFixed(1)}`;

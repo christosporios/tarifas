@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { toX, toZ } from './geo.mjs';
 import { whole } from './halfup.mjs';
 import { room } from './graveside.mjs';
-import { fast, ROOM } from './motorway.mjs';
+import { across, edgeGap, GAP, onward, places } from './merges.mjs';
+import { fast, NAMES, ROOM } from './motorway.mjs';
 import { inCity } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
 
@@ -14,7 +15,7 @@ const LATIN = { 'Μαρκόπουλο': 'Markopoulo', 'Λαμία': 'Lamia', 'Κ
 const SAME = { 'Αθήνα Κεντρο': 'Αθήνα-Κέντρο', 'Κατεχακη': 'Κατεχάκη', 'Αναστάσεως': 'Οδός Αναστάσεως', 'Βάρη-Κοροπί': 'Βάρη-Κορωπί', 'Τοπικές οδοί': 'Τοπικές Οδοί', 'Ε. Βενιζέλος': 'Ελευθέριος Βενιζέλος', 'Ελ. Βενιζέλος': 'Ελευθέριος Βενιζέλος', 'Ελευσίνα-Αθήνα': 'Ελευσίνα' };
 const short = (v) => v.trim().replace(/^Λεωφόρος /, 'Λ. ').replace(/^Περιφερε?ιακή( Οδός)? /, 'Περιφ. ').replace('Ελευθέριος Βενιζέλος', 'Αεροδρόμιο'), cm = (v) => Math.round(v * 100);
 
-const nav = whole(), { main } = fast(nav), seen = new Set(), found = [];
+const nav = whole(), { main, from: first } = fast(nav), seen = new Set(), found = [];
 for (const f of fs.readdirSync('data/raw/attica')) if (f.startsWith('tile_')) for (const e of JSON.parse(fs.readFileSync(`data/raw/attica/${f}`, 'utf8')).elements) {
   const t = e.tags || {}, lanes = t['destination:lanes'];
   if (e.type !== 'way' || t.highway !== 'motorway' || !lanes?.includes('|') || seen.has(e.id) || !e.geometry) continue;
@@ -36,5 +37,18 @@ for (const { r: { e, s }, go, off } of found) {
   const wide = left.length * lane - 0.25, edge = mid + wide / 2, space = right - 0.4 - edge - 0.3;
   out.push([Math.round(x * 10), Math.round(z * 10), Math.round(Math.atan2(dz, dx) * 1000), 0, cm(e.hw + LEGS[0]), cm(right), [[cm(mid), cm(wide), go.slice(0, MOST).map(line), left.map((v) => cm(v - mid))], [cm(edge + 0.3 + space / 2), cm(space), off.slice(0, MOST).map(line), 1]]]);
 }
-fs.writeFileSync(inCity('motorway-signs.js'), `// Written by tools/motorway-signs.mjs, after OpenStreetMap (ODbL): the boards over the lanes of the motorways. What the numbers mean: src/world/gantry.js.\nexport const GANTRIES = [\n${out.map((o) => `  ${JSON.stringify(o)},\n`).join('')}];\n`);
-console.log(none, 'without room for legs,', found.length, 'places with a board,', out.length, 'gantries;', [...new Set(found.flatMap((f) => [...f.go, ...f.off]).filter((v) => !LATIN[v]))].join(', '));
+/** Where a slip road leaves, behind the stripes: a striped cushion, and a board that says that this is the exit. [x, z in dm, the way one drives there (1/1000), cm above the ground, 3, which side the exit is on: 1 right, -1 left, 0 two motorways part] */
+const WITHIN = 220, noses = places(nav, first).filter((p) => !p.joins).flatMap(({ two: [L, R] }) => {
+  const left = onward(nav, L, WITHIN), right = onward(nav, R, WITHIN);
+  for (const p of left.slice(4)) {
+    const [x, z, dx, dz, hw, up, e] = p, q = across(p, right), gap = q && edgeGap(p, q);
+    if (!q) return [];
+    if (gap < GAP) continue;
+    const o = hw + gap / 2, at = [x - dz * o, z + dx * o], other = nav.nearest(...at, 12, (k) => k !== e && k !== q[6] && !k.up), own = (k) => NAMES.test(nav.names[k.name]?.[0] || '');
+    if (Math.abs(up - q[5]) > 0.6 || (other && Math.hypot(...[0, 1].map((k) => nav.at(other.e, other.s)[k] - at[k])) < other.e.hw + 1)) return [];
+    return [[Math.round(at[0] * 10), Math.round(at[1] * 10), Math.round(Math.atan2(dz + q[3], dx + q[2]) * 1000), cm((up + q[5]) / 2), 3, own(L) && own(R) ? 0 : own(R) ? -1 : 1]];
+  }
+  return [];
+});
+fs.writeFileSync(inCity('motorway-signs.js'), `// Written by tools/motorway-signs.mjs, after OpenStreetMap (ODbL): the boards over the lanes of the motorways. What the numbers mean: src/world/gantry.js.\nexport const GANTRIES = [\n${out.map((o) => `  ${JSON.stringify(o)},\n`).join('')}];\nexport const NOSES = [\n${noses.map((o) => `  ${JSON.stringify(o)},\n`).join('')}];\n`);
+console.log(noses.length, 'exits with a cushion,', none, 'without room for legs,', found.length, 'places with a board,', out.length, 'gantries;', [...new Set(found.flatMap((f) => [...f.go, ...f.off]).filter((v) => !LATIN[v]))].join(', '));
