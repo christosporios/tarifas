@@ -27,7 +27,7 @@ import { salons } from './salon.js';
 import { stations } from './station.js';
 import { streetLight, WALL_LIGHT } from './lights.js';
 import { periptero } from './kiosk.js';
-import { aged, AWNINGS, CLOTH, dishes, EXARCHIA, HOMELY, KOLONAKI, KOUKAKI, local, OLD, paint, paintDishes, paintSheet, PASALIMANI, plant, quarter, rack, RIVIERA, roller, SHEETS, theirs } from './quarters.js';
+import { aged, AWNINGS, CLOTH, dishes, EXARCHIA, GARDEN, HOMELY, KOLONAKI, KOUKAKI, local, OLD, paint, paintDishes, paintSheet, PASALIMANI, plant, quarter, rack, RIVIERA, roller, roofed, SHEETS, theirs } from './quarters.js';
 import * as yards from './yards.js';
 import * as metro from './works.js';
 import * as greens from './greens.js';
@@ -48,6 +48,7 @@ import * as kerbs from './kerbs.js';
 import { lifted } from './free.js';
 import * as lowly from './lowly.js';
 import * as plots from './plots.js';
+import { hips, wings } from './roofs.js';
 import { waiting, waits } from './unfinished.js';
 import { fell, poles, polesIn, ready } from './poles.js';
 import { wireAt } from './wires.js';
@@ -177,6 +178,7 @@ function surfaces(c, ox, oz, road) {
     else if (AIRFIELD[l]) turn.fill(NEW ? AIRFIELD[l][1] : 0, v, v + P.length / 2), (li = NEW ? AIRFIELD[l][0] : l === 'scrub' ? 3 : AIRFIELD[l][0] === YARD ? 0 : AIRFIELD[l][0]); // without the photographs only a lawn is green
     else if (li === SAND) turn.fill(255, v, v + P.length / 2), (li = NEW ? 4 : 8);
     else if (li === 8 && GROUND.stone?.(ox + CHUNK / 2, oz + CHUNK / 2)) li = 2; // in the middle of some cities whatever is left between the houses is paved
+    else if (li === 8 && GARDEN[quarter(ox + CHUNK / 2, oz + CHUNK / 2)]) li = GARDEN[quarter(ox + CHUNK / 2, oz + CHUNK / 2)], turn.fill(0, v, v + P.length / 2);
     else if (li === 8 && NEW && yard(ox, oz)) li = YARD; // between the houses round the port nobody has laid slabs
     if (li === 0 && fast) for (let k = 0; k < P.length; k += 2) turn[v + k / 2] = SWIFT * fast(P[k], P[k + 1]);
     for (let k = 0; k < P.length; k += 2, v++) {
@@ -374,6 +376,7 @@ function layout(b, ox, oz) {
   b.tint = b.paint ?? (b.style === 4 ? PARISH[Math.floor(rnd(b.seed, 45) * PARISH.length)] : TINTS[tintIndex(b.seed, b.style)]);
   if (b.folk) b.parapet = b.folk.edge ?? GROUND.folk.PARAPET ?? 0.02;
   terraces(b);
+  if (roofed(b) && (b.hips = wings(b.rings[0]))) b.parapet = 0.05;
 }
 
 /** An outline with its street fronts moved in by d; nothing if that leaves too little of it, or a shape that crosses itself. Knows for every wall where it came from. */
@@ -686,7 +689,8 @@ function buildings(c, ox, oz) {
       at.forEach((q, i) => tri(...q, ...n[i], t[i][0], t[i][1], seed, b.style, tiled ? 4 : 0, 1, blank, tiled ? 0xffffff : b.tint));
       for (let i = 2; i < at.length; i++) out ? idx.push(k, k + i - 1, k + i) : idx.push(k, k + i, k + i - 1);
     };
-    if (b.style === 4 && church(b, above, slope)) floor(b.rings, b.top + 0.02, seed, b.style);
+    if (b.hips) hips(b.hips, b.top + b.parapet, b.seed, slope);
+    else if (b.style === 4 && church(b, above, slope)) floor(b.rings, b.top + 0.02, seed, b.style);
     else if (((b.style === 1 && !(b.folk && GROUND.folk.flat)) || (b.style === 4 && b.area < 500)) && convex) {
       const cx = R.reduce((s, q) => s + q[0], 0) / R.length, cz = R.reduce((s, q) => s + q[1], 0) / R.length;
       const rise = Math.min(2.4, Math.sqrt(b.area) * 0.2), y = b.top + b.parapet;
@@ -1057,7 +1061,7 @@ function facadeProps(P, b, ox, oz, c) {
   if (b.tiled) GROUND.folk.above(P, b, FINE);
   if (NEW && waits(b, ox + b.rings[0][0][0], central(ox + b.rings[0][0][0], oz + b.rings[0][0][1]))) waiting(P, b, FINE);
   // rooftop: stair house, solar water heaters, aerials
-  if (b.style === 0 && b.area > 75 && b.levels > 1) {
+  if (b.style === 0 && b.area > 75 && b.levels > 1 && !b.hips) {
     const R = b.up.at(-1) || b.rings[0];
     let k = 0, best = 0;
     R.forEach((q, i) => {
