@@ -1,6 +1,7 @@
 // What stands and who is about in the streets of Athens, for src/street, which knows it as LOOK.life. World metres.
 import { NEWS, PALMS, STAFF, STEPS, TOMB, VISIT, WATCH } from '../../street/drill.js';
 import { LANES, QUEUE, SAILS } from './port.js';
+import SELDOM from './seldom-map.js';
 
 export default {
   /** Circles, x, z and metres, in which nothing is put up: the fountain of Syntagma. */
@@ -13,6 +14,8 @@ export default {
     [-3466, 2596, 'brazier'], [-7728, 3606, 'brazier'], [1636, 12690, 'brazier']], // Kallithea, Piraeus, Glyfada
   /** Pigeons, and how many. */
   flocks: [[8, 26, 34], [-12, 14, 22], [-795, -100, 30], [-620, -700, 34], [-610, -984, 24], [-338, -466, 22], [-27, -1190, 24], [-398, -1950, 26], [-676, -548, 16], [-162, -535, 20], [720, 1109, 18], [-1191, -208, 18]],
+  /** Where an odd scene may be, a few times a day in all of the city: src/street/seldom.js. */
+  seldom: SELDOM,
   dogs: [[30, 22], [-20, -30], [-40, -1190], [-330, -470], [-10, 300], [-780, -110], [-1180, -215]],
   /** Where the few stand every day who march for sleep: at Propylaia. */
   sleep: [-162, -535],

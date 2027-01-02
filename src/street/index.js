@@ -38,6 +38,9 @@ import { Piatsa, piatsaModels } from './piatsa.js';
 import { petrolModels, Pumps } from './petrol.js';
 import { Walkout, walkoutModels } from './walkout.js';
 import { binModels, Rubbish } from './rubbish.js';
+import { Witnesses, witnessModels } from './witnesses.js';
+import { Laterna, laternaModels } from './laterna.js';
+import { Chair, chairModels } from './chair.js';
 import { Onward } from './onward.js';
 import { CITY } from '#here';
 import { onwards, SIGNS } from '../cities/signs.js';
@@ -60,7 +63,7 @@ export class Street {
     this.today();
     const to = onwards(CITY.id, document.documentElement.dataset.cities), print = printSheet(to.map(({ id, km }) => ({ ...SIGNS[id], km })), LOOK.metro?.strike);
     yield;
-    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(LOOK.life.xmas.nutcrackers.length && { nutcracker: nutcracker() }), ...(LOOK.life.shore && shoreModels()), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), ...binModels(), twist: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...bougatsaModels(), ...coffeeModels(), cigarbox: cigarbox(), ...onwardModels(to), ...piatsaModels(), ...walkoutModels(), ...petrolModels(), palm: palmModel(hand) }, Math.round((LOOK.life.terraces ? 1500 : 1100) * this.k), g.vehicles.blobMat, g.city);
+    this.things = new Things(g.scene, streetMaterial(g.mats, print), { ...(yield* models(g.city.lamp.head)), fir: fir(), ...(LOOK.life.xmas.nutcrackers.length && { nutcracker: nutcracker() }), ...(LOOK.life.shore && shoreModels()), ...(yield* guardModels()), ...(yield* checkModels()), tray: tray(), ...binModels(), twist: cone(), doorLamp: doorLamp(), bottle: bottle(), mop: mop(), flatcap: flatcap(), ...grannyModels(), ...grillModels(), ...bougatsaModels(), ...coffeeModels(), cigarbox: cigarbox(), ...onwardModels(to), ...piatsaModels(), ...walkoutModels(), ...petrolModels(), palm: palmModel(hand), ...(LOOK.life.seldom && { ...witnessModels(), ...laternaModels(), ...chairModels() }) }, Math.round((LOOK.life.terraces ? 1500 : 1100) * this.k), g.vehicles.blobMat, g.city);
     yield;
     this.puffs = new Puffs(g.scene, g.sky, 190);
     this.folk = new Folk(g.scene, g.people, this.k);
@@ -98,6 +101,7 @@ export class Street {
     this.pumps = new Pumps(this);
     this.walkout = new Walkout(this);
     this.rubbish = new Rubbish(this);
+    this.seldom = LOOK.life.seldom ? [new Witnesses(this, LOOK.life.seldom.witnesses), new Laterna(this, LOOK.life.seldom.laterna), new Chair(this, LOOK.life.seldom.chair)] : [];
     yield;
     if (LOOK.life.evzones) this.evzones = new Evzones(this, [yield* evzone(true), yield* evzone(false)]);
     yield;
@@ -159,6 +163,7 @@ export class Street {
     this.night.update(playing ? dt : 0, playing);
     this.grannies.update(dt, this.frame);
     this.grills.update(dt, this.frame);
+    for (const s of this.seldom) s.update(dt, playing);
     this.pigeons.update(dt, car, !!sound.h, this.t, 150);
     this.dusk.update(dt, car, sky, clock.hour, city.H.bind(city), this.month);
     if (this.frame % 2) this.folk.update(this.t, car.x, car.z, 1);

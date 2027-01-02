@@ -13,9 +13,9 @@ const LOUD = { horn: 1.3, near: 2, wide: 1.3, rear: 0.7, bed: 0.15, drum: 0.3 },
 const REAR = 7.4; // seconds that those at the back are behind
 
 /** Whatever plays here must not take a phone more memory than it needs. Not every browser unpacks to another rate. */
-function unpack(A, b) {
+export function unpack(A, b, sides = 2) {
   let to = A;
-  try { to = new OfflineAudioContext(2, 1, RATE); } catch { /* then as it is */ }
+  try { to = new OfflineAudioContext(sides, 1, RATE); } catch { /* then as it is */ }
   return to.decodeAudioData(b);
 }
 /** Is the crowd answering at this moment of the city's clock? How far into it, 0 to 1, or -1. n: only the first so many answers. */

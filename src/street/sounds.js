@@ -138,6 +138,7 @@ export class Sounds {
   hoist(x, z) { this.once(x, z, 0.1, (A, t, o) => { this.note(A, t, o, 118, 1.3, 0.5, 'sawtooth', 176, 0.12), this.note(A, t, o, 590, 1.2, 0.09, 'triangle', 860, 0.12), this.puff(A, t + 1.15, o, 3400, 0.6, 0.35, 0.3); }, 16); }
   dump(x, z) { this.clank(x, z), this.once(x, z, 0.3, (A, t, o) => { for (let i = 0; i < 9; i++) this.puff(A, t + 0.1 + i * 0.09 + Math.random() * 0.06, o, 240 + Math.random() * 900, 0.8, 0.16, 0.7 * (1 - i / 12)); this.puff(A, t + 0.75, o, 420, 1, 0.12, 1); }, 18); }
   clunk(x, z) { this.once(x, z, 0.24, (A, t, o) => { this.puff(A, t, o, 700, 1, 0.09, 1), this.note(A, t, o, 96, 0.3, 0.8, 'square', 48), this.note(A, t + 0.05, o, 100, 1.4, 0.18, 'sawtooth', 34); }, 16); }
+  clack(x, z) { this.once(x, z, 0.22, (A, t, o) => { for (const [k, f, v] of [[0, 410, 1], [0.13, 330, 0.7], [0.3, 460, 0.45], [0.38, 380, 0.25]]) this.puff(A, t + k, o, f * 3, 1.6, 0.05, v), this.note(A, t + k, o, f, 0.08, v * 0.5, 'triangle', f * 0.7); }, 14); }
   pop(x, z) { this.once(x, z, 0.07, (A, t, o) => { this.puff(A, t, o, 2600, 2, 0.05, 0.9), this.note(A, t, o, 240, 0.12, 0.4, 'triangle', 90); }, 14); }
   hover(x, z) { this.once(x, z, 0.035, (A, t, o) => { for (let i = 0; i < 9; i++) this.note(A, t + i * 0.24, o, 520 + 170 * Math.sin(i * 1.1), 0.36, 0.5, 'sine', 520 + 170 * Math.sin(i * 1.1 + 1.1), 0.1); }, 60); }
   jet(x, z) { this.once(x, z, 0.12, (A, t, o) => this.puff(A, t, o, 340, 0.4, 7, 0.7, 'lowpass', 120), 400); }

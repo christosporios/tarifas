@@ -34,6 +34,7 @@ export default async function Page() {
       <p>Το τραμ ακούγεται όπως <a href="https://commons.wikimedia.org/wiki/File:Tram_sound_in_Lyon,_France.ogg">ένα τραμ στη Λυόν</a>. Ηχογράφηση: Glaneur de sons, CC BY 3.0, κομμένη στα μέτρα του παιχνιδιού.</p>
       <p>Ό,τι αλλάζει στην πόλη το γράφουμε στα <a href="/nea">νέα του παιχνιδιού</a>.</p>
       <img src={rain.src} width={rain.width} height={rain.height} loading="lazy" alt="Βράδυ με βροχή στο Κολωνάκι, μέσα από το παρμπρίζ του ταξί" />
+      <p>Η λατέρνα στην Πλάκα και στην Ερμού παίζει <a href="https://www.youtube.com/watch?v=ngx_omawPnI">«Πολίτικο Χασάπικο»</a> του Πάνου Ιωαννίδη. Ηχογράφηση: Δημήτρης Κεραμυδάς. Είναι απόσπασμα, με άδεια CC BY.</p>
       <h2>Πάει και Πειραιά;</h2>
       <p>Πάει. Και Φάληρο, και Ελληνικό, και Γλυφάδα. Ως τη Γλυφάδα είναι δεκαπέντε χιλιόμετρα από το Σύνταγμα, και GPS δεν έχει ούτε στην παραλία.</p>
       {more.map((id) => (

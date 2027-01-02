@@ -795,7 +795,8 @@ export class City {
     d.glows = LampLight.ofChunk(r.masts.length ? [...r.lamps, ...r.masts] : r.lamps, r.glows, ox, oz);
     this.version++;
     d.solid = r.solid;
-    d.spots = r.spots;
+    d.spots = d.mapped = r.spots; // whoever adds to the spots makes a new list of them
+    d.scooters = r.scooters;
     d.doors = r.doors;
     d.seats = r.seats;
     d.grills = r.grills;
