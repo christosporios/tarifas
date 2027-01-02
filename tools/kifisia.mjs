@@ -171,11 +171,20 @@ function townHall(S, [b]) {
   for (const [u, col] of [[F.L / 2 - 2, 0x0d5eaf], [F.L / 2 + 2, 0x1f3f8f]]) S.prism(circle(...F.at(u, 2.6), 0.05, 5), 3.8, 8.6, WHITE), F.box(u, u + 1.5, 2.58, 2.62, 7.4, 8.4, col);
 }
 
+/** With walls round all of it that is low enough for a car to hit: what these have before their fronts stands outside the outline of the map. */
+const solid = (recipe) => (S, b) => {
+  const low = [], own = S.prism;
+  S.prism = (ring, y0, y1, ...o) => { if (y0 < 2 && y1 > 0.6) low.push(...ring); return own.call(S, ring, y0, y1, ...o); };
+  recipe(S, b), delete S.prism;
+  const P = low.sort((m, n) => m[0] - n[0] || m[1] - n[1]), half = (list) => list.reduce((h, p) => { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop(); return h.push(p), h; }, []);
+  S.block([...half(P).slice(0, -1), ...half(P.slice().reverse()).slice(0, -1)]);
+};
+
 export const NORTHERN = [
-  ['Βίλα Ατλαντίς', [6726, -11552], ['w1027287665'], atlantis, 700],
-  ['Έπαυλη Αποστολίδη', [6417, -11162], ['w1093657075'], apostolidi, 900],
-  ['Έπαυλη Ζούρα', [6728, -11499], ['w1093937790'], zoura, 700],
-  ['Έπαυλη Ζερβουδάκη', [6353, -11370], ['w1097585034'], zervoudaki, 700],
+  ['Βίλα Ατλαντίς', [6726, -11552], ['w1027287665'], solid(atlantis), 700],
+  ['Έπαυλη Αποστολίδη', [6417, -11162], ['w1093657075'], solid(apostolidi), 900],
+  ['Έπαυλη Ζούρα', [6728, -11499], ['w1093937790'], solid(zoura), 700],
+  ['Έπαυλη Ζερβουδάκη', [6353, -11370], ['w1097585034'], solid(zervoudaki), 700],
   ['Βίλα Καζούλη', [6634, -10216], ['w286715158'], kazouli, 1100],
   ['Πλατεία Πλατάνου', [6803, -10752], ['w1075949217'], platanos, 700],
   ['Αγορά Κηφισιάς', [7170, -10754], ['w1077109264'], agora, 600],
@@ -183,7 +192,7 @@ export const NORTHERN = [
   ['Σταθμός Κηφισιάς', [6447, -10828], [], terminus, 900],
   ['Ξενοδοχείο Πεντελικόν', [7721, -11034], ['w374724949'], pentelikon, 1100],
   ['Μουσείο Δροσίνη', [6776, -10621], ['w299059456'], drosinis, 500],
-  ['Αγία Μαρίνα Εκάλης', [9004, -14681], ['w392651277'], parish({ wall: 0xefe6d0, west: [8980, -14700], tower: 16, porch: 'columns' }), 1200],
+  ['Αγία Μαρίνα Εκάλης', [9004, -14681], ['w392651277'], solid(parish({ wall: 0xefe6d0, west: [8980, -14700], tower: 16, porch: 'columns' })), 1200],
   ['Προφήτης Ηλίας Περάματος', [-14986, 845], ['w265084399'], parish({ wall: 0xf4f1e9, west: [-15012, 862], tower: 17, tiles: 0xa64f3a, side: 1 }), 3000],
   ['Άγιος Γεώργιος Περάματος', [-15139, 1333], ['w226430760'], parish({ wall: 0xeadfc4, west: [-15170, 1330], tower: 18, porch: 'columns' }), 1600],
   ['Δημαρχείο Περάματος', [-15085, 1338], ['w266141903'], townHall, 900],

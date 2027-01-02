@@ -143,8 +143,8 @@ const AFLOAT = [
   ...[[-14448, 1572, 24, 7, 0x2b5f9c], [-14404, 1560, 18, 5.5, WHITE], [-14294, 1560, 27, 7.5, 0x8f2f2a], [-14216, 1560, 20, 6, 0x2f6b57], [-14176, 1572, 16, 5, WHITE], [-13900, 1640, 25, 7, 0x25405c], [-15000, 1540, 19, 6, WHITE]].map(([x, z, long, beam, paint]) => [[x, z], S1, long, beam, tug(paint, TOP + 2), 1200]),
   // out at anchor in the strait
   [[-14900, 2260], 0.5, 150, 24, (a, b, w) => freighter(a, b, w, 0x2a2f33), 4200], [[-15560, 2420], 0.9, 138, 22, (a, b, w) => freighter(a, b, w, 0x7b2f28), 4200],
-  // the ferries to Σαλαμίνα, their ramps on the quay below the avenue
-  ...[[-15753, 1262, BLUE], [-15728, 1267, 0xeceae4], [-15703, 1272, 0x2f6b57], [-15664, 1280, 0xc9a227]].map(([x, z, paint]) => [[x, z], 1.76, 76, 16, openFerry(paint), 2200]),
+  // the ferries to Σαλαμίνα, their ramps on the quay below the avenue. Two more sail: src/cities/athens/ferries.js
+  ...[[-15728, 1267, 0xeceae4], [-15703, 1272, 0x2f6b57], [-15664, 1280, 0xc9a227]].map(([x, z, paint]) => [[x, z], 1.76, 76, 16, openFerry(paint), 2200]),
 ];
 
 /** What is over the lanes where the cars wait for the ferry, as one comes down from the avenue. */

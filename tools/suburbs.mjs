@@ -52,7 +52,7 @@ export function kind(where, h, street, green, r) {
   if (street) return h > 6 ? of(PLANE, 0.72, PINE, 0.14, MULBERRY, 0.14) : of(ORANGE, 0.45, MULBERRY, 0.55);
   return h > 7 ? of(PINE, green ? 0.6 : 0.46, PLANE, 0.28, CYPRESS, 0.12, MULBERRY, 0.14) : of(MULBERRY, 0.28, CYPRESS, 0.2, PINE, 0.2, THICKET, 0.2, ORANGE, 0.12);
 }
-const MOST = { ekali: 640, kifisia: 460, perama: 300 }, ROW = 26, APART = 2.6, HOUSES = 42; // trees to a piece, those within so many metres of a kerb first; metres between two of them; and from a house to ground that is its garden
+const MOST = { ekali: 640, kifisia: 460, perama: 300 }, ROW = 26, APART = 2.6, HOUSES = 42, WOOD = 220; // trees to a piece, those within so many metres of a kerb first; metres between two of them; from a house to ground that is its garden; and how many trees more in its parks and woods
 
 const box = (r) => [0, 1].flatMap((k) => [min(...r.map((p) => p[k])), max(...r.map((p) => p[k]))]);
 /** The triangles of one sort of ground of a piece in metres from its corner, by squares of ten metres. */
@@ -108,9 +108,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (let k = 0; k < had.length; k += 4) { const x = ox + had[k] / Q, z = oz + had[k + 1] / Q; if (!zone(x, z)) out.push(...had.slice(k, k + 4)), taken.insert(had[k] / Q, had[k + 1] / Q, had[k] / Q, had[k + 1] / Q, [had[k] / Q, had[k + 1] / Q, APART]); else sum.was++; }
     const free = (x, z) => x > 0.3 && z > 0.3 && x < CHUNK - 0.3 && z < CHUNK - 0.3 && ![...taken.query(x - APART, z - APART, x + APART, z + APART)].some((p) => hypot(p[0] - x, p[1] - z) < p[2]) && !list.some((h) => ox + x > h.x0 - 0.5 && ox + x < h.x1 + 0.5 && oz + z > h.z0 - 0.5 && oz + z < h.z1 + 0.5 && (pointInRing(ox + x, oz + z, h.rings[0]) || h.rings[0].some((p, n, r) => far(ox + x, oz + z, p, r[(n + 1) % r.length]) < 0.5)));
     const seen = (x, z) => [...edges.query(x - ROW, z - ROW, x + ROW, z + ROW)].some(([a, b]) => far(x, z, a, b) < ROW);
-    let many = 0;
+    let many = 0, more = 0;
     for (const [X, Z, h] of (tops.get(key) || []).filter((t) => zone(t[0], t[1]) && !BUILT.some(([a, b, wide]) => far(t[0], t[1], a, b) < wide)).map((t) => [...t, seen(t[0] - ox, t[1] - oz) ? 0 : 1]).sort((a, b) => a[3] - b[3] || b[2] - a[2] || a[0] - b[0])) {
-      if (many >= MOST[zone(X, Z)]) break;
+      const wood = green(X, Z);
+      if (wood ? more >= WOOD : many >= MOST[zone(X, Z)]) continue;
       let x = X - ox, z = Z - oz;
       const r = rnd(round(X * 2), round(Z * 2), 71);
       let street = walk(x, z);
@@ -126,10 +127,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ([x, z] = to), (street = true);
       }
       if (!free(x, z)) continue;
-      const where = zone(X, Z), k = kind(where, h, street, green(X, Z), r), size = max(k === BUSH ? 0.8 : 0.45, min(k === PINE ? 1.75 : k === CYPRESS ? 1.7 : 1.45, h / HIGH[k]));
-      out.push(round(x * Q), round(z * Q), k, round(size * 100)), taken.insert(x, z, x, z, [x, z, APART]), many++;
+      const where = zone(X, Z), k = kind(where, h, street, wood, r), size = max(k === BUSH ? 0.8 : 0.45, min(k === PINE ? 1.75 : k === CYPRESS ? 1.7 : 1.45, h / HIGH[k]));
+      out.push(round(x * Q), round(z * Q), k, round(size * 100)), taken.insert(x, z, x, z, [x, z, APART]), wood ? more++ : many++;
     }
-    (sum.trees += many), (c.s.trees = Int16Array.from(out));
+    // what is called a wood above Πέραμα has a few pines: the rest is scrub as high as a knee or a shoulder, which no map of tree tops shows
+    if (c.s.forestP && zone(ox + CHUNK / 2, oz + CHUNK / 2) === 'perama') for (let k = 0, hill = triangles(c, 'forest'); k < 900; k++) { const x = rnd(i * 1000 + j, k, 72) * CHUNK, z = rnd(i * 1000 + j, k, 73) * CHUNK; if (!hill(x, z) || !free(x, z)) continue; out.push(round(x * Q), round(z * Q), THICKET, round(16 + 26 * rnd(i * 1000 + j, k, 74) ** 2)), taken.insert(x, z, x, z, [x, z, APART]), more++; }
+    (sum.trees += many + more), (c.s.trees = Int16Array.from(out));
     write(`${dir}/${f}`, c);
   }
   // South of the last streets of Πέραμα there is only the sea: the quays stand in it (tools/perama.mjs). The net of 25 m had made shoals of them.

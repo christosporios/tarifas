@@ -23,6 +23,8 @@ export default {
   climber: 'bougainvillea',
   /** What a march carries (src/street/march.js). */
   march,
+  /** What moves on the water: the ferries between Πέραμα and Σαλαμίνα. */
+  afloat: () => import('./ferries.js'),
   /** What the banners at the back of a march and the prices on a market stall (src/street/paper.js) say another way here. */
   says: {},
   /** Who gave the driver the card on the dashboard. */
@@ -32,6 +34,8 @@ export default {
     shape: new URL('./hills/shape.bin', import.meta.url),
     colour: new URL('./hills/colour.avif', import.meta.url), relief: new URL('./hills/relief.avif', import.meta.url),
     colour512: new URL('./hills/colour-512.avif', import.meta.url), relief512: new URL('./hills/relief-512.avif', import.meta.url),
+    /** Where that is sea after all: the strait of Σαλαμίνα between Πέραμα and the island, whose shores are finer than the net of the hills. Its east side is the coast of OpenStreetMap. Corners in metres. */
+    wet: [[-16400, -480], [-16064, -477], [-15959, -121], [-15880, 18], [-15884, 169], [-15879, 284], [-15810, 356], [-15768, 423], [-15816, 541], [-15835, 620], [-15898, 796], [-15803, 984], [-15704, 1088], [-15706, 1154], [-15752, 1181], [-15400, 1230], [-15400, 2250], [-16060, 2300], [-16400, 2050], [-17600, 1880], [-17750, 1600], [-17000, 1640], [-16400, 1560]],
   },
   /** What is written on walls: six with a can, and two with a roller, for high up. Capital letters without accents. */
   slogans: ['ΜΕΤΡΟ ΟΧΙ ΤΑΞΙ ΝΑΙ', 'ΤΟ ΝΟΙΚΙ ΜΑΣ ΤΡΩΕΙ', 'ΚΑΤΩ Η ΔΕΥΤΕΡΑ', 'ΕΔΩ ΗΤΑΝ ΕΝΑ ΣΙΝΕΜΑ', 'ΦΕΡΤΕ ΠΙΣΩ ΤΑ ΔΕΝΤΡΑ', 'ΖΗΤΩ Ο ΥΠΝΟΣ', 'ΔΕΝ ΠΩΛΕΙΤΑΙ', 'ΕΙΜΑΣΤΕ ΟΛΟΙ ΕΔΩ'],

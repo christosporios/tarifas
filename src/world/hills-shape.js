@@ -161,6 +161,17 @@ export function brim(ends, H, step = 25) {
   });
   return { points: Float32Array.from(at), index: Uint16Array.from(index) };
 }
+/** Where the sea is nearer than the brim is wide it ends at the water: points as brim() made them, wet(x, z): whether that is sea. */
+export function ashore(points, wet) {
+  for (let k = 0; k < points.length; k += 9) {
+    const [x, y, z] = points.subarray(k), dx = points[k + 3] - x, dz = points[k + 5] - z, far = Math.hypot(dx, dz), step = Math.min(1, 10 / far);
+    let t = 0;
+    while (t < 1 && !wet(x + dx * (t + step), z + dz * (t + step))) t = Math.min(1, t + step);
+    if (t === 1) continue;
+    const bank = Math.hypot(points[k + 6] - points[k + 3], points[k + 8] - points[k + 5]) / far;
+    points.set([x + dx * t, y, z + dz * t, x + dx * (t + bank), y - bank * far - 3, z + dz * (t + bank)], k + 3);
+  }
+}
 /** Only as many of them as it takes to be right to a hand's breadth. */
 function few(l) {
   let far = 0, at = 0;

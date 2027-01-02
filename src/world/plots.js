@@ -81,18 +81,18 @@ export function settled(houses) {
 
 /**
  * The yards of a piece. s: the ground of the piece as it came in; houses: those in it; door(b, len): how far along a front of that length the door is; level(a, z): whether the ground is straight between two places; others: [ax, az, bx, bz] of walls and
- * fences that stand there already, blocks: [x, z, r] of what needs room. All in metres from the corner of the piece.
+ * fences that stand there already, blocks: [x, z, r] of what needs room. town: the middle of a suburb with gardens, where they are as in any other town. All in metres from the corner of the piece.
  * out.homes: the numbers of the houses that got flats instead of shops for it.
  * Each is a stretch of wall before one house, or before the gap beside it: { a, z: its ends, a on the left as seen from the street, n: towards the house, deep: how far away that is at either end, house: its number, wall: which of its walls that is, gate: 0, 1 for people, 2 for cars, ends: whether the row begins or ends there, with nothing beside it }
  */
-export function plots(s, houses, { door, level = () => false, others = [], blocks = [] }) {
+export function plots(s, houses, { door, level = () => false, others = [], blocks = [], town = false }) {
   const W = 12, by = new Map(), out = [], lines = [], near = new Map(), least = depths(houses);
   out.homes = new Set();
   for (const b of houses) b.rings[0].forEach((A, i, ring) => {
     const B = ring[(i + 1) % ring.length], one = { b, i, A, B, len: hyp(B[0] - A[0], B[1] - A[1]) };
     for (let u = Math.floor(Math.min(A[0], B[0]) / W); u <= Math.max(A[0], B[0]) / W; u++) for (let v = Math.floor(Math.min(A[1], B[1]) / W); v <= Math.max(A[1], B[1]) / W; v++) { const n = u * 100 + v; by.get(n)?.push(one) ?? by.set(n, [one]); }
   });
-  const garden = houses.some((b) => GARDEN[b.q]), DEEPEST = garden ? GROUNDS : DEEP, q0 = houses.find((b) => b.q)?.q;
+  const garden = houses.some((b) => GARDEN[b.q]) && !town, DEEPEST = garden ? GROUNDS : DEEP, q0 = houses.find((b) => b.q)?.q;
   const earth = ground(s.groundP, s.groundI), walk = ground(s.walkP, s.walkI), bare = (x, z) => earth(x, z) && !walk(x, z);
   /** What is behind the edge there: the nearest wall, how far it is and how far along it. */
   const look = (x, z, nx, nz) => {

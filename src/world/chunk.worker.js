@@ -123,7 +123,7 @@ function front(c, i, j) {
   const h = (p) => H(c.ox + p[0], c.oz + p[1]), level = (a, z) => [0.25, 0.5, 0.75].every((t) => Math.abs(h(a) + (h(z) - h(a)) * t - h([a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t])) < 0.1); // straight enough for one long wall
   const own = (p) => p.map((v, k) => v - (k % 2 ? c.oz : c.ox)), blocks = [...c.kiosks.map(([x, z]) => [x * Q, z * Q, 3.4]), ...(c.halts || []).map(([x, z]) => [x * Q, z * Q, 2.6])];
   const list = eachBuilding(c), touched = list.filter((b) => b.before);
-  const laid = () => NEW && !(LIST && !plots.settled(list)) ? plots.plots(c.s, list, { door: doorAt, level, blocks, others: [...yards.walls(i, j), ...metro.walls(i, j), ...fromSites('walls').flatMap((f) => f(i, j))].map((w) => own(w.slice(0, 4))) }) : [];
+  const laid = () => NEW && !(LIST && !plots.settled(list)) ? plots.plots(c.s, list, { door: doorAt, level, blocks, town: !!GROUND.stone?.(c.ox + CHUNK / 2, c.oz + CHUNK / 2), others: [...yards.walls(i, j), ...metro.walls(i, j), ...fromSites('walls').flatMap((f) => f(i, j))].map((w) => own(w.slice(0, 4))) }) : [];
   if (touched.length) before(touched), (c.homesOnce = laid().homes), before(touched); // who had a yard while the map alone said who has a shop: `fronts` needs it
   c.plots = laid();
   c.homes = c.plots.homes;
