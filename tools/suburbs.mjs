@@ -3,19 +3,23 @@
 // - Houses: no map says how high they are, apart from 50 of them. Those two suburbs are garden cities with two or three floors, Πέραμα has houses of one to three on the hill and a few blocks on the two avenues.
 // - Trees: wherever one stands there, and as high: tools/suburbs-trees.bin.gz, from the canopy height map of Meta and the World Resources Institute (CC BY 4.0, https://registry.opendata.aws/dataforgood-fb-forests/),
 //   made by tools/suburbs-trees.py. Which kind it is follows from its height and its place.
+// - The sea at the shipyards, and nothing else there: see below.
 // - Ground: what the map took for fields between the villas are gardens, so that their walls and hedges come (src/world/plots.js). Parks and woods of OpenStreetMap stay (`greens` in tools/suburbs.json, with the three outlines).
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { ATTICA, CHUNK, Hash, pointInRing, rnd, X0, Z0 } from './geo.mjs';
+import { ATTICA, CELL, CHUNK, Hash, pointInRing, rnd, X0, Z0 } from './geo.mjs';
 import { outlines } from './cleared.mjs';
 import { tall } from './floors.mjs';
 import { far } from './halfup.mjs';
 import { open, write } from './patch.mjs';
 import { inPublic } from './whole.mjs';
 
+const SEA = 7, SCRUB = 6; // in cover.bin
 const Q = 50, { hypot, max, min, round, floor } = Math;
-export const { kifisia, ekali, perama, greens } = JSON.parse(fs.readFileSync(new URL('./suburbs.json', import.meta.url), 'utf8'));
+export const { kifisia, ekali, perama, greens, station } = JSON.parse(fs.readFileSync(new URL('./suburbs.json', import.meta.url), 'utf8'));
+/** Where something stands that the map knows nothing of, and no tree: [from, to, how far to each side]. */
+const BUILT = [[...station, 11], [[7160, -10768], [7176, -10768], 9], [[6722, -10752], [6722, -10752], 5]];
 const TREES = new URL('./suburbs-trees.bin.gz', import.meta.url);
 /** Which of the three a place is in, or nothing. */
 export const zone = (x, z) => (pointInRing(x, z, ekali) ? 'ekali' : pointInRing(x, z, kifisia) ? 'kifisia' : pointInRing(x, z, perama) ? 'perama' : null);
@@ -105,8 +109,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const free = (x, z) => x > 0.3 && z > 0.3 && x < CHUNK - 0.3 && z < CHUNK - 0.3 && ![...taken.query(x - APART, z - APART, x + APART, z + APART)].some((p) => hypot(p[0] - x, p[1] - z) < p[2]) && !list.some((h) => ox + x > h.x0 - 0.5 && ox + x < h.x1 + 0.5 && oz + z > h.z0 - 0.5 && oz + z < h.z1 + 0.5 && (pointInRing(ox + x, oz + z, h.rings[0]) || h.rings[0].some((p, n, r) => far(ox + x, oz + z, p, r[(n + 1) % r.length]) < 0.5)));
     const seen = (x, z) => [...edges.query(x - ROW, z - ROW, x + ROW, z + ROW)].some(([a, b]) => far(x, z, a, b) < ROW);
     let many = 0;
-    for (const [X, Z, h] of (tops.get(key) || []).map((t) => [...t, seen(t[0] - ox, t[1] - oz) ? 0 : 1]).sort((a, b) => a[3] - b[3] || b[2] - a[2] || a[0] - b[0])) {
-      if (many >= MOST[zone(X, Z) || 'kifisia']) break;
+    for (const [X, Z, h] of (tops.get(key) || []).filter((t) => zone(t[0], t[1]) && !BUILT.some(([a, b, wide]) => far(t[0], t[1], a, b) < wide)).map((t) => [...t, seen(t[0] - ox, t[1] - oz) ? 0 : 1]).sort((a, b) => a[3] - b[3] || b[2] - a[2] || a[0] - b[0])) {
+      if (many >= MOST[zone(X, Z)]) break;
       let x = X - ox, z = Z - oz;
       const r = rnd(round(X * 2), round(Z * 2), 71);
       let street = walk(x, z);
@@ -122,12 +126,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ([x, z] = to), (street = true);
       }
       if (!free(x, z)) continue;
-      const where = zone(X, Z) || 'kifisia', k = kind(where, h, street, green(X, Z), r), size = max(k === BUSH ? 0.8 : 0.45, min(k === PINE ? 1.75 : k === CYPRESS ? 1.7 : 1.45, h / HIGH[k]));
+      const where = zone(X, Z), k = kind(where, h, street, green(X, Z), r), size = max(k === BUSH ? 0.8 : 0.45, min(k === PINE ? 1.75 : k === CYPRESS ? 1.7 : 1.45, h / HIGH[k]));
       out.push(round(x * Q), round(z * Q), k, round(size * 100)), taken.insert(x, z, x, z, [x, z, APART]), many++;
     }
     (sum.trees += many), (c.s.trees = Int16Array.from(out));
     write(`${dir}/${f}`, c);
   }
+  // South of the last streets of Πέραμα there is only the sea: the quays stand in it (tools/perama.mjs). The net of 25 m had made shoals of them.
+  const port = ATTICA.find((s) => s.id === 'perama'), at = inPublic('attica/perama/cover.bin'), cover = fs.readFileSync(at);
+  for (let j = 0; j < port.nz; j++) for (let i = 0; i < port.nx; i++) { const x = port.x0 + i * CELL, z = port.z0 + j * CELL; if (z > 1510 && x < -13840) cover[j * port.nx + i] = SEA; else if (x < -15510 && z < 1240 && cover[j * port.nx + i] !== SEA) cover[j * port.nx + i] = SCRUB; }
+  fs.writeFileSync(at, cover);
   // the same houses from far away
   for (const s of ATTICA.filter((s) => ['kifisia', 'perama', 'acharnes', 'anatoli'].includes(s.id))) {
     const file = inPublic(`attica/${s.id}/far.bin`), b = fs.readFileSync(file), A = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), [fx, fz, fine] = s.at;

@@ -20,7 +20,7 @@ if (process.argv[1] === import.meta.filename && !watched) { // before anything o
 
 Object.assign(globalThis, { localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), location: new URL('http://localhost/?q=light') }); // some of what is read here thinks it is in a page
 const { Flow } = await import('../src/game/flow.js'), { LONG, square, toSteps } = await import('../src/game/pieces.js'), { Nav } = await import('../src/game/nav.js');
-const { FOLDERS, inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { EMPTY = [] } = await says('edge-map.js'), { ATTICA, CELL, CENTRE, DYTIKA, fromSteps, partAt, pointInRing, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [], FAR_DYTIKA = [], FAR_ATTICA = {} } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
+const { FOLDERS, inCity, inPublic, says, whole } = await import('./whole.mjs'), { RIM = {} } = await says('rim-map.js'), { EMPTY = [] } = await says('edge-map.js'), { QUAYS = [] } = await says('quays-map.js'), { ATTICA, CELL, CENTRE, DYTIKA, fromSteps, partAt, pointInRing, SOUTH } = await import('./geo.mjs'), { FAR = [], FAR_SOUTH = [], FAR_DYTIKA = [], FAR_ATTICA = {} } = await says('gone.js'), { LOW = [] } = await says('known.js'), { pack: packed, large, upTo } = await import('../src/world/far.js');
 const { CITY } = await import('#here'), { border } = await import('../src/game/south.js');
 const { asksDoor, asksPlace, goes, named: words, town } = await import('../src/game/doors.js'), { called } = await import('../src/game/way.js');
 const { numbers: numbered, pieces: buildings } = await import('./numbers.mjs'), { mapped, trade } = await import('./trade.mjs'), { streets: streetsOf } = await import('./mapver.mjs'), { errands } = await import('./errands.mjs');
@@ -152,6 +152,7 @@ if (watched && process.argv[1] === import.meta.filename) {
   for (const l of [...more, ...moreSouth, ...moreWest, ...moreRound]) for (const p of l.parts) p[8].forEach(fromSteps);
   const numbers = (b) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), beyond = squares.length ? numbers(own('beyond.bin')) : [], { graph, places, stops } = whole();
   const empty = EMPTY.map((r) => { fromSteps(r); return Array.from({ length: r.length / 2 }, (_, k) => [r[k * 2] / 10, r[k * 2 + 1] / 10]); });
+  for (const r of QUAYS) empty.push(Array.from({ length: r.length / 2 }, (_, k) => [r[k * 2], r[k * 2 + 1]])); // what stands there is built by hand (tools/perama.mjs)
   const far = (name, sheet) => round(houses(numbers(raw('far.bin', name)), read('far', name), sheet), beyond, squares, sheet === SOUTH ? 1 : sheet === CENTRE ? 0 : sheet === DYTIKA ? 2 : 3 + ATTICA.indexOf(sheet), empty);
   const files = new Map([...cut(graph, places, stops, MADE, existsSync(inPublic('map/buses.json')) ? read('buses') : null), ...famous(read('landmarks'), more, SOUTH ? [...read('landmarks', 'south').filter((l) => !moreSouth.some((m) => same(m, l))), ...moreSouth] : [], moreWest, moreRound), ...far('map', CENTRE)]);
   if (SOUTH) for (const [k, v] of far('south', SOUTH)) files.set(/^far(\.bin)?$/.test(k) ? `notia/${k}` : k, v); // the folder keeps its name: pages that are open ask for it
