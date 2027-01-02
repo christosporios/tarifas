@@ -1,7 +1,7 @@
 // A part of the city, with a thread of its own to drive the cars there. One step of all the traffic takes one processor, and a machine with several of them
-// has room for more drivers only if the others get something to do as well: so the city is cut into strips from north to south, see server/quarters.ts.
-// Every car belongs to the strip of the junction that it comes to next: only one has a say about who may cross there. Once it is over it, and that is
-// another strip, it goes to that one. The cars of the others that are near ours are there as `guests`: ours see them, a tenth of a second late, and somebody else drives them.
+// has room for more drivers only if the others get something to do as well: so the city is cut into as many quarters, see `cuts` below and server/quarters.ts.
+// Every car belongs to the quarter of the junction that it comes to next: only one has a say about who may cross there. Once it is over it, and that is
+// another quarter, it goes to that one. The cars of the others that are near ours are there as `guests`: ours see them, a tenth of a second late, and somebody else drives them.
 import { performance } from 'node:perf_hooks';
 import type { Nav } from '../src/game/nav.js';
 import { names, unload } from './handover';
@@ -14,7 +14,7 @@ type Known = { c: Own; way: Int32Array };
 type Late = [number, { u: number; rate: number; held: number; push: number; by?: number | null; past?: [number, number] | null }];
 /** What somebody wants of a car, wherever it is: every quarter hears of it. */
 export type Call = { what: 'hit'; car: number } | { what: 'tail'; id: string; n: number; back: number } | { what: 'dismiss'; id: string } | { what: 'elsewhere'; id: string; at: number };
-/** What a quarter is to do in this step. borders: from north to south, one less than there are quarters. come: cars that are theirs from now on. */
+/** What a quarter is to do in this step. borders: one less than there are quarters, see `cuts`. come: cars that are theirs from now on. */
 export type Order = { now: number; beat: number; thin: number; borders: number[]; drivers: Driver[]; late: { clock: number; late: Late[] }; come: object[]; calls: Call[]; tidy: boolean };
 /** What came of it. gone: [where to, the car], tails: which of the calls for one have found a place. */
 export type Done = { spent: number; gone: [number, object][]; late: Late[]; said: [string, object][]; tails: number[] };
@@ -22,15 +22,14 @@ export type Saved = ReturnType<Streets['save']>;
 
 // ---------------------------------------------------------------- where a car belongs
 const NEXT = 15.5; // metres: junctions closer together than that belong to the same quarter, for one crosses them at once (`mayEnter` in flow.js)
-/** For every street, twice as many: how far south the junction is that one comes to at its end, for dir -1 and for dir 1. All that hang together are in the same place. */
+/** For every street, four numbers: where the junction is that one comes to at its end, x and z, for dir -1 and for dir 1. All that hang together are in the same place. */
 export function aims(nav: Nav): Float64Array {
   const { nodes, edges } = nav as { nodes: { x: number; z: number; hw: number; deg: number; out: { e: Edge; dir: number }[] }[]; edges: Edge[] };
   const trim = (e: Edge, n: number) => Math.min(nodes[n].deg > 2 ? nodes[n].hw + 2.3 : 3.6, e.len * 0.36); // as in flow.js
   const up = nodes.map((_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   for (const e of edges) if (e.main && e.cls <= 5 && e.len - trim(e, e.a) - trim(e, e.b) < NEXT) up[root(e.a)] = root(e.b);
-  const sum = new Float64Array(nodes.length), many = new Float64Array(nodes.length), out = new Float64Array(edges.length * 2);
-  nodes.forEach((n, i) => { if (n.deg > 2) (sum[root(i)] += n.z), many[root(i)]++; });
-  const place = (n: number) => (many[root(n)] ? sum[root(n)] / many[root(n)] : nodes[n].z);
+  const x = new Float64Array(nodes.length), z = new Float64Array(nodes.length), many = new Float64Array(nodes.length), out = new Float64Array(edges.length * 4);
+  nodes.forEach((n, i) => { if (n.deg > 2) (x[root(i)] += n.x), (z[root(i)] += n.z), many[root(i)]++; });
   for (const first of edges) for (const way of [-1, 1]) {
     let e = first, dir = way, n = dir > 0 ? e.b : e.a;
     for (let k = 0; k < 99 && !many[root(n)]; k++) { // where a street only gets another name one drives on without asking anybody
@@ -38,62 +37,108 @@ export function aims(nav: Nav): Float64Array {
       if (!on) break;
       (e = on.e), (dir = on.dir), (n = dir > 0 ? e.b : e.a);
     }
-    out[first.i * 2 + (way > 0 ? 1 : 0)] = place(n);
+    const r = root(n), at = first.i * 4 + (way > 0 ? 2 : 0);
+    (out[at] = many[r] ? x[r] / many[r] : nodes[n].x), (out[at + 1] = many[r] ? z[r] / many[r] : nodes[n].z);
   }
   return out;
 }
 const AHEAD = 380; // metres from a driver: no car is put into a street further away (RIM in flow.js)
 /** The few streets that go on for so long without a junction that their end may be more than WIDE from whoever drives there: some dozens of 98,000 in Athens. x, z: their middle. near: how far from it one may be. end: as in `aims`. */
 function endless(nav: Nav, aim: Float64Array) {
-  const out: { x: number; z: number; near: number; end: number }[] = [];
+  const out: { x: number; z: number; near: number; end: { x: number; z: number } }[] = [];
   for (const e of nav.edges as Edge[]) if (e.main) for (const dir of e.one ? [1] : [1, -1]) {
-    const [x, z] = nav.at(e, e.len / 2) as [number, number], near = AHEAD + e.len / 2, end = aim[e.i * 2 + (dir > 0 ? 1 : 0)];
-    if (near + Math.abs(end - z) > WIDE) out.push({ x, z, near, end });
+    const [x, z] = nav.at(e, e.len / 2) as [number, number], near = AHEAD + e.len / 2, k = e.i * 4 + (dir > 0 ? 2 : 0), end = { x: aim[k], z: aim[k + 1] };
+    if (near + Math.max(Math.abs(end.x - x), Math.abs(end.z - z)) > WIDE) out.push({ x, z, near, end });
   }
   return out;
 }
 const WIDE = 900, MARK = 15; // metres: a border further away than that changes nothing for a driver, unless a street near them leads further, and how far it has to move until their streets are looked at again
+/** The city is cut in two from north to south, each half in two from west to east, each of these from north to south again, and so on, until there are as many quarters as threads. A border is where one of these cuts is: border k lies between the quarters up to k and those after it, as far as they were not apart already.
+    Not in strips across the whole city: everybody drives in the middle, and with many threads they become so narrow there that each has more cars of its neighbours to look at than of its own.
+    Calls f for every cut on the way to a quarter: which border, whether it is one from west to east, and whether the quarter is beyond it. */
+function cuts(many: number, at: number, f: (k: number, east: boolean, beyond: boolean) => void) {
+  for (let lo = 0, hi = many, east = false; hi - lo > 1; east = !east) {
+    const mid = (lo + hi) >> 1, beyond = at >= mid;
+    f(mid - 1, east, beyond);
+    beyond ? (lo = mid) : (hi = mid);
+  }
+}
+/** In which quarter a place is. */
+export function where(borders: number[], x: number, z: number) {
+  let lo = 0, hi = borders.length + 1;
+  for (let east = false; hi - lo > 1; east = !east) {
+    const mid = (lo + hi) >> 1;
+    (east ? x : z) >= borders[mid - 1] ? (lo = mid) : (hi = mid);
+  }
+  return lo;
+}
+/** The borders so that as many of these are in each quarter. */
+export function cut(many: number, all: { x: number; z: number }[]) {
+  const borders = Array(many - 1).fill(0);
+  const half = (lo: number, hi: number, east: boolean, some: typeof all) => {
+    if (hi - lo < 2) return;
+    const mid = (lo + hi) >> 1, by = east ? 'x' : 'z', line = [...some].sort((a, b) => a[by] - b[by]), n = Math.floor((line.length * (mid - lo)) / (hi - lo));
+    borders[mid - 1] = line[n]?.[by] ?? 0;
+    half(lo, mid, !east, line.slice(0, n)), half(mid, hi, !east, line.slice(n));
+  };
+  half(0, many, false, all);
+  return borders;
+}
+/** For every border the quarters on this side of it and those beyond, that are apart because of it: [from, middle, to]. */
+export function sides(many: number) {
+  const out: [number, number, number][] = [];
+  const half = (lo: number, hi: number) => { if (hi - lo > 1) { const mid = (lo + hi) >> 1; (out[mid - 1] = [lo, mid, hi]), half(lo, mid), half(mid, hi); } };
+  half(0, many);
+  return out;
+}
 /** What belongs to one quarter: see `part` in flow.js. */
 export class Part {
-  from = -Infinity;
-  to = Infinity;
+  west = -Infinity;
+  east = Infinity;
+  north = -Infinity;
+  south = Infinity;
   borders: number[] = [];
   constructor(readonly at: number, private aim: Float64Array, private long: ReturnType<typeof endless> = []) {}
   set(borders: number[]) {
     this.borders = borders;
-    (this.from = borders[this.at - 1] ?? -Infinity), (this.to = borders[this.at] ?? Infinity);
+    (this.west = this.north = -Infinity), (this.east = this.south = Infinity);
+    cuts(borders.length + 1, this.at, (k, east, beyond) => {
+      const b = borders[k];
+      if (east) beyond ? (this.west = Math.max(this.west, b)) : (this.east = Math.min(this.east, b));
+      else beyond ? (this.north = Math.max(this.north, b)) : (this.south = Math.min(this.south, b));
+    });
   }
   /** Whose is the end of this street? */
   whose(e: Edge, dir: number) {
-    return strip(this.borders, this.aim[e.i * 2 + (dir > 0 ? 1 : 0)]);
+    const k = e.i * 4 + (dir > 0 ? 2 : 0);
+    return where(this.borders, this.aim[k], this.aim[k + 1]);
   }
   mine(e: Edge, dir: number) {
-    const z = this.aim[e.i * 2 + (dir > 0 ? 1 : 0)];
-    return z >= this.from && z < this.to;
+    const k = e.i * 4 + (dir > 0 ? 2 : 0), x = this.aim[k], z = this.aim[k + 1];
+    return z >= this.north && z < this.south && x >= this.west && x < this.east;
   }
-  holds(z: number) {
-    return z >= this.from && z < this.to;
+  holds({ x, z }: { x: number; z: number }) {
+    return z >= this.north && z < this.south && x >= this.west && x < this.east;
   }
-  close(z: number) {
-    return z >= this.from - 60 && z < this.to + 60;
+  close({ x, z }: { x: number; z: number }) {
+    return z >= this.north - 60 && z < this.south + 60 && x >= this.west - 60 && x < this.east + 60;
   }
   /** Is no street of ours near enough for this driver to see a car there, or to have one put there for them? */
-  away(p: { x: number; z: number }) {
-    return (p.z < this.from - WIDE || p.z > this.to + WIDE) && !this.long.some((o) => this.holds(o.end) && Math.hypot(o.x - p.x, o.z - p.z) < o.near);
+  away({ x, z }: { x: number; z: number }) {
+    return (z < this.north - WIDE || z > this.south + WIDE || x < this.west - WIDE || x > this.east + WIDE) && !this.long.some((o) => this.holds(o.end) && Math.hypot(o.x - x, o.z - z) < o.near);
   }
-  /** How far south the junction is that decides whose this street is. */
-  end(e: Edge, dir: number) {
-    return this.aim[e.i * 2 + (dir > 0 ? 1 : 0)];
+  /** How far it is from there to the junction that decides whose this street is: north, south, east or west, whichever is most. */
+  off(e: Edge, dir: number, { x, z }: { x: number; z: number }) {
+    const k = e.i * 4 + (dir > 0 ? 2 : 0);
+    return Math.max(Math.abs(this.aim[k] - x), Math.abs(this.aim[k + 1] - z));
   }
-  /** Something else as soon as the streets around a driver may belong to others. wide: how far north or south the furthest of their ends is. Μικρή Περιμετρική in Patra goes on for a kilometre without a junction: the border moved past its end, nobody looked again, and one quarter
+  /** Something else as soon as the streets around a driver may belong to others. wide: how far the furthest of their ends is, north, south, east or west. Μικρή Περιμετρική in Patra goes on for a kilometre without a junction: the border moved past its end, nobody looked again, and one quarter
       went on putting cars into a street of the other, where it did not see them, all in the same place (29 Dec 2026). */
-  mark(p: { z: number }, wide = 0) {
-    const far = Math.max(WIDE, wide + 60), near = (b: number) => (Math.abs(p.z - b) < far ? Math.round(b / MARK) : p.z < b ? 1e6 : -1e6);
-    return near(this.from) * 3e6 + near(this.to);
+  mark(p: { x: number; z: number }, wide = 0) {
+    const far = Math.max(WIDE, wide + 60), near = (at: number, b: number) => 2000 + (Math.abs(at - b) < far ? Math.max(-1998, Math.min(1998, Math.round(b / MARK))) : at < b ? 1999 : -1999);
+    return ((near(p.z, this.north) * 4001 + near(p.z, this.south)) * 4001 + near(p.x, this.west)) * 4001 + near(p.x, this.east);
   }
 }
-/** In which strip a place is. */
-export const strip = (borders: number[], z: number) => { let k = 0; while (k < borders.length && z >= borders[k]) k++; return k; };
 
 // ---------------------------------------------------------------- the quarter itself
 const BLOCK = 200, SIDE = 256; // metres: whoever is in such a square, or next to one, in which there is a car of ours is near enough to be a guest. As many squares as fit into the city, either way
@@ -194,18 +239,18 @@ export class Quarter extends Streets {
     const { flow, known, squares, sent } = this, guests = flow.guests as Own[], mid = SIDE / 2;
     const square = (x: number, z: number) => Math.min(SIDE - 2, Math.max(1, Math.floor(x / BLOCK) + mid)) * SIDE + Math.min(SIDE - 2, Math.max(1, Math.floor(z / BLOCK) + mid));
     squares.fill(0);
-    let north = Infinity, south = -Infinity;
+    let north = Infinity, south = -Infinity, west = Infinity, east = -Infinity;
     for (const c of flow.cars as Own[]) {
       const q = square(c.x, c.z);
-      squares[q] = 1, (north = Math.min(north, c.z)), (south = Math.max(south, c.z));
+      squares[q] = 1, (north = Math.min(north, c.z)), (south = Math.max(south, c.z)), (west = Math.min(west, c.x)), (east = Math.max(east, c.x));
     }
-    (north -= 2 * BLOCK), (south += 2 * BLOCK);
+    (north -= 2 * BLOCK), (south += 2 * BLOCK), (west -= 2 * BLOCK), (east += 2 * BLOCK);
     for (const c of guests) for (const [node] of c.boxes || []) flow.boxes.get(node)?.delete(c);
     guests.length = 0;
     if (flow.quick) return this.welcome(beat, but, north, south);
     this.sheets.forEach((sheet, k) => sheet.read(beat, (a, o) => {
       const n = a[o], x = a[o + 1], z = a[o + 2];
-      if ((k === this.at && !sent.has(n)) || z < north || z > south || but.has(n)) return;
+      if ((k === this.at && !sent.has(n)) || z < north || z > south || x < west || x > east || but.has(n)) return;
       const q = square(x, z);
       if (!(squares[q] | squares[q - 1] | squares[q + 1] | squares[q - SIDE] | squares[q + SIDE] | squares[q - SIDE - 1] | squares[q - SIDE + 1] | squares[q + SIDE - 1] | squares[q + SIDE + 1])) return;
       guests.push(this.guest(a, o));
@@ -289,7 +334,7 @@ export class Quarter extends Streets {
     const { trams } = this.nav;
     if (!trams?.late.size) return [];
     const here = new Map((trams.at(this.flow.time) as { id: number; line: number; s: number }[]).map((a) => [a.id, a]));
-    return ([...trams.late] as Late[]).filter(([id]) => { const a = here.get(id); return a ? this.part.holds(trams.lines[a.line].rail.at(a.s)[1]) : this.at === 0; });
+    return ([...trams.late] as Late[]).filter(([id]) => { const a = here.get(id); if (!a) return this.at === 0; const [x, z] = trams.lines[a.line].rail.at(a.s); return this.part.holds({ x, z }); });
   }
 
   empty() {

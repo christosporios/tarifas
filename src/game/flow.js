@@ -245,7 +245,7 @@ export class Flow {
     this.beat = this.born = 0;
     this.cars = [];
     this.cabs = []; // driven by people: everybody here has to mind them
-    this.part = null; // { mine(e, dir), end(e, dir), holds(z), away(p), mark(p, wide) }: the streets that this one looks after, if several share the city, see server/quarter.ts
+    this.part = null; // { mine(e, dir), off(e, dir, p), holds(p), away(p), mark(p, wide) }: the streets that this one looks after, if several share the city, see server/quarter.ts
     this.guests = []; // the cars of the others that are near ours: ours mind them, and somebody else drives them
     this.halts = []; // who stops at the kerb, or is about to
     this.called = []; // the buses that stand at a stop
@@ -291,7 +291,7 @@ export class Flow {
   }
   /** Is it up to us what happens around this driver now and then? */
   home(p) {
-    return !this.part || this.part.holds(p.z);
+    return !this.part || this.part.holds(p);
   }
   /** Notes where everybody is. */
   sort() {
@@ -1037,7 +1037,7 @@ export class Flow {
       if (Math.hypot(x - p.x, z - p.z) > R + e.len / 2) continue;
       for (const dir of e.one ? [1] : [1, -1]) {
         const { n } = this.lanes(e, dir), o = checks.lines.get(id(e, dir));
-        if (this.part) wide = Math.max(wide, Math.abs(this.part.end(e, dir) - p.z));
+        if (this.part) wide = Math.max(wide, this.part.off(e, dir, p));
         if (!this.mine(e, dir)) theirs += o ? Math.max(o.s * crowd(e), DRAW) * n : e.len * n * crowd(e);
         else if (o) list.push({ e, dir, long: o.s }), cum.push((sum += Math.max(o.s * crowd(e), DRAW) * n)); // there is a queue, also where hardly anybody comes by at night
         else list.push({ e, dir }), cum.push((sum += e.len * n * crowd(e)));

@@ -234,8 +234,8 @@ export class Trams {
     this.clock = t;
     for (const a of all) {
       if (flow.part) {
-        const [, z] = (a.at ??= this.lines[a.line].rail.at(a.s)); // where several share the city, a tram is up to whoever looks after the place where its front is
-        if (!flow.part.holds(z)) { if (flow.part.close(z)) this.ahead(a, all, flow, t, late.get(a.id)); continue; } // but our own cars that stand in its way have to know
+        const [x, z] = (a.at ??= this.lines[a.line].rail.at(a.s)); // where several share the city, a tram is up to whoever looks after the place where its front is
+        if (!flow.part.holds({ x, z })) { if (flow.part.close({ x, z })) this.ahead(a, all, flow, t, late.get(a.id)); continue; } // but our own cars that stand in its way have to know
       }
       const { run, from } = this.lines[a.line], o = late.get(a.id), w = Math.max(0, a.u - from), due = run.where(w)[1], { v } = a, clear = this.ahead(a, all, flow, t, o); // due: how fast it should be here
       if (!o && clear.v >= v && (v > 0.3 || clear.v > 0.5)) continue;

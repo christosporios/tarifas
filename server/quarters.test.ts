@@ -136,7 +136,7 @@ test('whoever stands with the tail in a junction when the border moves past it, 
 
 test('no car comes out of nothing in a street that belongs to another quarter by now, however far away its end is', async () => {
   // Μικρή Περιμετρική in Patra, 29 December: the border moved past the end of a very long street, and the quarter that had had it went on putting cars there, on top of those that it did not see
-  const aim = aims(nav), end = (e: any, dir: number) => aim[e.i * 2 + (dir > 0 ? 1 : 0)], middle = (e: any) => nav.at(e, e.len / 2);
+  const aim = aims(nav), end = (e: any, dir: number) => aim[e.i * 4 + (dir > 0 ? 3 : 1)], middle = (e: any) => nav.at(e, e.len / 2);
   const [e, dir] = (nav.edges as any[]).filter((e) => e.main && e.cls < 5 && e.len > 100).flatMap((e) => (e.one ? [[e, 1]] : [[e, 1], [e, -1]])).find(([e, dir]) => Math.abs(end(e, dir) - middle(e)[1]) > 1000)!;
   const [x, z] = middle(e), { s, all, go } = city(2, [{ id: 'a', x, z, h: 0, v: 0, here: false }]), who = () => all.map((q) => (q.flow as any).survey(q.pages.get('a')).list.some((o: any) => o.e.i === e.i && o.dir === dir));
   const wants = (k: number) => (all[k].pages.get('a') as any).want > 0, far = 'whose street it is puts cars there, however far the driver is from all its others';

@@ -11,14 +11,14 @@ import { LENS } from '../src/game/flow.js';
 import type { Nav } from '../src/game/nav.js';
 import type { Fault, Step } from './city';
 import { began, spent, took } from './parts';
-import { aims, answers, type Asks, type Call, type Done, type Order, Quarter, type Saved, strip } from './quarter';
+import { aims, answers, type Asks, type Call, cut, type Done, type Order, Quarter, type Saved, sides, where } from './quarter';
 import { look, NUMBER, Sheet, wayOf } from './sheet';
 import type { Tell } from './teller';
 import { type Car, closed, crossing, type Driver, Numbers, standing, type Streets, there, thinner, touches } from './traffic';
 
 const ROOM = 0.82; // what FULL in server/traffic.ts means for a step from its beginning to when the next one can begin: 95 ms, a little less than a beat
 const TIDY = 600, WORTH = 60; // beats from one tidying of the cars to the next, a minute, and how many milliseconds a step has to cost for it: a player may see that pause as a small hitch, and while steps are short nobody gains by it
-const MOVE = 3, EVEN = 0.06; // metres that a border moves in one step, and how much of their work together may be the difference between two neighbours
+const MOVE = 3, EVEN = 0.06, HASTE = 4; // metres that a border moves in one step, how much of the work on both sides may be the difference between them, and how many times as fast it moves where that is far more: when a city opens the drivers are shared out evenly, and only then does it show where the cars are
 type Page = { x: number; z: number; by: number; anew: boolean; here: boolean; walkers: ReturnType<typeof crossing>; walked: number };
 /** by: the thread that tells it about the cars, or -1. anew: it knows nothing yet. */
 type Seen = Car & { turn: number; way: number };
@@ -58,6 +58,7 @@ export function together(navs: Nav[]) {
 export class Quarters {
   pages = new Map<string, Page>();
   borders: number[] = [];
+  private sides: ReturnType<typeof sides>;
   private cars: Car[] = [];
   private seen = new Map<number, Seen>(); // the same, by the number that they have among the quarters
   private ids = new Numbers();
@@ -76,7 +77,7 @@ export class Quarters {
   private minute = { steps: 0, spent: 0, cars: 0, each: 0, own: 0, pace: 0, paces: 0 };
   private began = 0; // when the last step did, by this machine's clock
   constructor(readonly nav: Nav, private crews: Crew[], private sheets: Sheet[], private say: (id: string, m: object) => void = () => {}) {
-    (this.come = crews.map(() => [])), (this.work = crews.map(() => 0)), (this.left = crews.map(() => []));
+    (this.come = crews.map(() => [])), (this.work = crews.map(() => 0)), (this.left = crews.map(() => [])), (this.sides = sides(crews.length));
   }
 
   /** One step of the whole traffic. False if the one before is not done yet: then there is none this time, and the next one is longer. */
@@ -138,15 +139,14 @@ export class Quarters {
     this.thin = thinner(this.thin, this.cost);
     minute.steps++, (minute.spent += spent), (minute.cars += this.cars.length), (minute.each += done.reduce((all, d) => all + d.spent, 0) / done.length), (minute.own += before + after + told);
     done.forEach((d, k) => ((work[k] += (d.spent - work[k]) * 0.03), took(`thread ${k}`, d.spent)));
-    borders.forEach((z, k) => {
-      const off = work[k + 1] - work[k];
-      if (Math.abs(off) > EVEN * (work[k] + work[k + 1])) borders[k] = Math.min(borders[k + 1] ?? Infinity, Math.max(borders[k - 1] ?? -Infinity, z + MOVE * Math.sign(off)));
+    this.sides.forEach(([from, mid, to], k) => {
+      const each = (a: number, b: number) => work.slice(a, b).reduce((all, w) => all + w, 0) / (b - a), here = each(from, mid), there = each(mid, to);
+      const off = (there - here) / (here + there || 1);
+      if (Math.abs(off) > EVEN) borders[k] += MOVE * Math.sign(off) * Math.min(HASTE, Math.abs(off) / EVEN);
     });
   }
-  /** The borders so that as many of these are in each quarter. */
-  private cut(all: { z: number }[]) {
-    const zs = all.map((a) => a.z).sort((a, b) => a - b), { length } = this.crews;
-    this.borders = Array.from({ length: length - 1 }, (_, k) => zs[Math.floor(((k + 1) * zs.length) / length)] ?? 0);
+  private cut(all: { x: number; z: number }[]) {
+    this.borders = cut(this.crews.length, all);
   }
 
   /** Has the threads work out what each of these pages has not heard yet, see server/teller.ts, and gives it to `say` as it comes from one after the other. What is asked for has to get to the page: the next word follows from it. */
@@ -228,7 +228,7 @@ export class Quarters {
   /** The same as from one `Streets`: whoever goes on from here may have as many quarters as they like. */
   async save(): Promise<Saved> {
     await this.doing?.catch(() => {});
-    const { last, beat, thin, late, borders } = this, on = this.come.flat() as (Car & { errand?: { id: string; n: number; said: string } })[], places = [...this.pages].map(([id, p]) => [id, strip(borders, p.z)] as const); // for the next step may begin while they answer
+    const { last, beat, thin, late, borders } = this, on = this.come.flat() as (Car & { errand?: { id: string; n: number; said: string } })[], places = [...this.pages].map(([id, p]) => [id, where(borders, p.x, p.z)] as const); // for the next step may begin while they answer
     const all = await Promise.all(this.crews.map((c) => c.ask('save', null))), pages = all.map((s) => new Map(s.pages.map((p) => [p.id, p])));
     const cars = [...all.flatMap((s) => s.cars), ...on].map((c) => ({ ...c, errand: null, id: this.seen.get(c.n)?.id }));
     return {
