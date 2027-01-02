@@ -10,6 +10,7 @@ import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
 import { PLACE } from './cities/index.mjs';
 import { rails } from './delta-signs.mjs';
+import { rails as motorway } from './kifisos.mjs';
 import { inCity, whole } from './whole.mjs';
 
 const STEP = 2, APART = 46; // metres: from one place that we look at to the next, and between the middles of the two sides at most
@@ -85,6 +86,7 @@ export function dividers(nav) {
     }
   }
   runs.push(...rails(nav)); // and behind the noses where Συγγρού meets the coast road
+  runs.push(...motorway(nav)); // and along the motorway beside the Kifisos
   return { runs, into };
 }
 /** The sides of an avenue from one end to the other: streets that go on in one another. */

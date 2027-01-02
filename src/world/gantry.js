@@ -29,9 +29,9 @@ const long = (greek) => (greek.length > 11 ? greek.replace(/\. /g, '.\u00a0').sp
 /** Both boards of a gantry are as high as the higher one. */
 const height = (panels, m, room) => Math.max(...panels.map(([, wide, lines]) => size(wide, lines, m, room).h));
 
-/** The part of the city with these: `walls`, `build` and `boards` as in src/cities/athens/garden.js. m, room: M and ROOM of its boards; more pixels to a metre make a board less high.
+/** The part of the city with these: `walls`, `build` and `boards` as in src/cities/athens/garden.js. m, room: M and ROOM of its boards; more pixels to a metre make a board less high. ground: the colour of those over the lanes, green on a motorway.
     A gantry may say after its panels which legs it has: 1 only the left one, 2 only the right one. */
-export function overhead(GANTRIES, NOSES, m = M, room = ROOM) {
+export function overhead(GANTRIES, NOSES, m = M, room = ROOM, ground = BLUE) {
   const legs = ([left, right, , has = 3]) => [has & 1 && -left / 100, has & 2 && right / 100].filter((v) => v !== 0);
   /** What stops a cab: the posts and the cushions. Not up on a bridge: whoever drives below would run into them. */
   function walls(i, j) {
@@ -73,12 +73,12 @@ export function overhead(GANTRIES, NOSES, m = M, room = ROOM) {
     const put = (o, u, v, y, key, w, h, hw, hh, lit, draw) => { const [x, z] = o.at(u, v); out.push({ key, w, h, draw, x: x - ox, y, z: z - oz, r: o.r, hw, hh, lit, gap: 0 }); };
     for (const o of standing(GANTRIES, i, j)) {
       const panels = o.more[2], h = height(panels, m, room), y = H(o.x, o.z) + o.up + LOW + h / m / 2;
-      for (const [at, wide, lines, on] of panels) { const { w, beside } = size(wide, lines, m, room); put(o, -0.17 - THICK / 2, at / 100, y, `over ${JSON.stringify([wide, h, lines, on])}`, w, h, wide / 200, h / m / 2, 0.42, (g) => paintOver(g, w, h, lines, on, beside, m)); }
+      for (const [at, wide, lines, on] of panels) { const { w, beside } = size(wide, lines, m, room); put(o, -0.17 - THICK / 2, at / 100, y, `over ${JSON.stringify([wide, h, lines, on, ...(ground === BLUE ? [] : [ground])])}`, w, h, wide / 200, h / m / 2, 0.42, (g) => paintOver(g, w, h, lines, on, beside, m, ground)); }
     }
     for (const o of standing(NOSES, i, j)) {
       const [room, left, right] = o.more, y = H(o.x, o.z) + o.up;
       if (!room) put(o, 0.96, 0, y + 1.1, 'nose', 48, 88, 0.3, 0.55, -12, (g) => chevrons(g, 48, 88));
-      else room === 1 && put(o, -0.1, 0, y + 0.45, 'cushion', 72, 72, 0.42, 0.4, -12, (g) => chevrons(g, 72, 72)), put(o, BACK[room] - 0.05, 0, y + HIGH + 0.86, `nose ${left[0]} ${right[0]}`, 256, 170, 1.3, 0.86, 0.3, (g) => paintNose(g, 256, 170, left, right));
+      else room === 1 && put(o, -0.1, 0, y + 0.45, 'cushion', 72, 72, 0.42, 0.4, -12, (g) => chevrons(g, 72, 72)), put(o, BACK[room] - 0.05, 0, y + HIGH + 0.86, `nose ${left[0]} ${right[0]}${ground === BLUE ? '' : ` ${ground}`}`, 256, 170, 1.3, 0.86, 0.3, (g) => paintNose(g, 256, 170, ground, left, right));
     }
     return out;
   }
@@ -97,8 +97,8 @@ function arrow(g, x, y, a, s = 1) {
   (g.fillStyle = WHITE), g.fill(), g.restore();
 }
 /** A board over the lanes, as they are in Greece: Greek in yellow, Latin in white, brown for sights. on: where the lanes are that it is for, in cm from its middle; or -1: straight on, 1: off to the right. */
-function paintOver(g, W, H, lines, on, beside, m) {
-  (g.fillStyle = WHITE), g.fillRect(0, 0, W, H), (g.fillStyle = BLUE), g.fillRect(EDGE, EDGE, W - 2 * EDGE, H - 2 * EDGE);
+function paintOver(g, W, H, lines, on, beside, m, ground) {
+  (g.fillStyle = WHITE), g.fillRect(0, 0, W, H), (g.fillStyle = ground), g.fillRect(EDGE, EDGE, W - 2 * EDGE, H - 2 * EDGE);
   let next = EDGE + (H - 2 * EDGE - ARROWS - lines.reduce((s, l) => s + row(l, beside), 0)) / 2;
   for (const [greek, latin, brown] of lines) {
     const y = next, high = row([greek, latin], beside);
@@ -116,11 +116,11 @@ function paintOver(g, W, H, lines, on, beside, m) {
   else for (const v of on) arrow(g, W / 2 + (v / 100) * m, y, Math.PI, 1.1);
 }
 /** What the board at a nose says: one place to each side. */
-function paintNose(g, W, H, ...both) {
+function paintNose(g, W, H, ground, ...both) {
   (g.fillStyle = WHITE), g.fillRect(0, 0, W, H);
   both.forEach(([greek, latin, brown], k) => {
     const h = H / 2, y = k * h, x = k ? W - 38 : 38, s = k ? 1 : -1;
-    (g.fillStyle = brown ? BROWN : BLUE), g.fillRect(5, y + (k ? 2 : 5), W - 10, h - 7);
+    (g.fillStyle = brown ? BROWN : ground), g.fillRect(5, y + (k ? 2 : 5), W - 10, h - 7);
     arrow(g, x, y + h / 2, (s * Math.PI) / 4, 1.05), (g.textAlign = k ? 'right' : 'left');
     write(g, greek, x - s * 34, y + 42, 35, W - 92, YELLOW), write(g, latin, x - s * 34, y + 70, 24, W - 92, WHITE, 500);
   });

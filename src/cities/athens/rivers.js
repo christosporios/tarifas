@@ -1,5 +1,5 @@
 // The beds of the Ilisos and the Kifisos, from photographs of somebody who lives in Μοσχάτο. The map has water from bank to bank, as high as the streets beside it. In truth each is a deep trench of concrete:
-// the Ilisos between walls of stone full of graffiti, with trees along their tops and a trickle in the middle that gets wide only before the sea, the Kifisos twice as deep, with water over half of it and reeds on the rest.
+// the Ilisos between walls of stone full of graffiti, with trees along their tops and a trickle in the middle that gets wide only before the sea, the Kifisos twice as deep, with brown water over most of it and a bank of earth and reeds along its left wall.
 // One of the `sites` in ground.js. It takes the water out of a piece and lays a bed metres below it, which goes on under the bridges; walls, railings, reeds and graffiti go into the props and the signs of that piece.
 // All places in world metres, and s is always how many metres down the river from where its axis begins.
 import { CHUNK, rnd, X0, Z0 } from '../../../tools/geo.mjs';
@@ -18,6 +18,7 @@ export const RIVERS = [
     axis: [-5155.9, 653.1, -5097.3, 756.9, -4986.6, 942.5, -4972.9, 976.1, -4966.1, 1003.1, -4961.8, 1030.9, -4961.7, 1058.9, -4963.4, 1073.4, -4966.1, 1085.9, -4976.8, 1132, -5078.5, 1425.4, -5136.7, 1593.6, -5178.4, 1715.2, -5202.7, 1786, -5226, 1853.5, -5238.5, 1887.9, -5250.4, 1924.4],
     low: [18.4, 18.4, 18.4, 18.2, 17.7, 17.1, 16.5, 15.9, 15.6, 15.6, 15.6, 15.6, 15.4, 14.2, 12.9, 12.4, 12.4, 12.4, 12.4, 12.4, 12.4, 12.4, 12.3, 11.3, 10.3, 9.9, 9.9, 9.7] },
 ];
+const CHANNEL = { from: 120, to: 300, beams: 148, at: 6, bank: 13 }; // metres down the Kifisos, and to the right of its middle: from where to where a wall parts it, up to where there are beams, and where that wall and the bank are
 const SEA = 0.3, WIDE = 6; // the bed never lies lower than this. A bridge wider than that is dark below
 for (const r of RIVERS) {
   const A = r.axis, n = A.length / 2, dir = [];
@@ -51,7 +52,7 @@ function stream(r, s) {
   const wave = (a, b) => sin(s / a) * 0.6 + sin(s / b + 2) * 0.4;
   if (s > r.deep) return [-r.half, r.half];
   if (r.stone) { const mid = 1.5 + wave(31, 12.7), half = 0.75 + 0.3 * wave(17, 7.3) + 1.7 * max(0, wave(83, 29) - 0.45) + max(0, 1 - (r.deep - s) / 60) * 8; return [mid - half, mid + half]; }
-  return [-r.half, 1.5 + 2.6 * wave(61, 19)];
+  return [-5.5 - 1.8 * wave(61, 19), r.half];
 }
 
 /** What is left of the water of each piece: its banks, [a, b, which way the water is, river, s, the bridge that begins there or null]. */
@@ -96,7 +97,9 @@ export function tend(c, i, j, fine) {
   });
   put(c, 'bed', tris);
   for (const r of RIVERS) strip(r, r.stone ? 5 : 10, (s, t) => { const [a0, a1] = stream(r, s + 1e-6), [b0, b1] = stream(r, t); lay(c, ox, oz, 'brook', ['bed'], [spot(r, s, a0), spot(r, t, b0), spot(r, t, b1), spot(r, s, a1)].flat()); });
-  c.sunk = { ...c.sunk, bed: level, brook: level };
+  // earth and weeds between the water of the Kifisos and its left wall
+  for (const r of RIVERS) if (!r.stone) strip(r, 5, (s, t) => { const [a, b] = [s + 1e-6, t].map((v) => stream(r, v)[0] + 0.7 * (rnd(Math.round(v), 13, 3) - 0.4)); lay(c, ox, oz, 'shoal', ['bed', 'brook'], [spot(r, s, -r.half), spot(r, t, -r.half), spot(r, t, b), spot(r, s, a)].flat()); });
+  c.sunk = { ...c.sunk, bed: level, brook: level, shoal: (x, z) => level(x, z) + 0.08 };
   // trees along the top of the walls of the Ilisos, also out of the pavement, but never where somebody drives
   const T = [...(c.s.trees || [])], old = (k) => T.some((v, q) => q % 4 === 2 && v === k), on = (names, x, z) => names.some((l) => c.s[l + 'P'] && within(c.s[l + 'P'], c.s[l + 'I'], x, z));
   for (const [a, b, n, r, , gap] of list) if (r.stone && !gap) along([...a, ...b], 1.3, (x, z) => {
@@ -136,9 +139,7 @@ export function build(P, i, j, H, fine) {
     } else {
       const top = up(street, 0.2);
       face(0, deep, top, PLAIN, 0xa39f94), face(0.012, deep, up(deep, 0.95), PLAIN, 0x5f6151), face(0.01, up(deep, 0.95), up(deep, 1.9), PLAIN, 0x8a877b), rear(-0.4, up(street, -0.4), top, PLAIN, 0xb5b1a6), flat(0, -0.4, top, 0xbdb9ae);
-      for (const h of [0.45, 0.85]) face(-0.2, up(top, h), up(top, h + 0.07), PLAIN, 0x8b9094);
-      // posts of the railing, and the joints of the concrete with what has run down beside them
-      for (let t = 1.2; t < l; t += fine ? 2.5 : 7) { const y = street[0] + ((street[1] - street[0]) * t) / l; const X = a[0] - ox + d[0] * t - n[0] * 0.2, Z = a[1] - oz + d[1] * t - n[1] * 0.2; P.thin([X, y + 0.2, Z], [X, y + 1.15, Z], 0.04, N, [d[0], 0, d[1]], 0x8b9094); }
+      // the joints of the concrete with what has run down beside them. The rail is beside the lanes: tools/kifisos.mjs
       if (fine) for (let t = 2.4; t < l - 1; t += 4.8) {
         const g = rnd(floor(a[0] + t), floor(a[1]), 9), w = 0.25 + 0.9 * g, y = (e) => deep[0] + ((deep[1] - deep[0]) * e) / l, p = (e, h) => [a[0] - ox + d[0] * e + n[0] * 0.02, h, a[1] - oz + d[1] * e + n[1] * 0.02], hi = street[0] + ((street[1] - street[0]) * t) / l;
         P.quad(p(t - 0.03, y(t)), p(t + 0.03, y(t)), p(t + 0.03, hi), p(t - 0.03, hi), N, PLAIN, 0x6e6b62), g > 0.35 && P.quad(p(t + 0.1, y(t) + 1.9), p(t + 0.1 + w * 0.5, y(t) + 1.9), p(t + 0.1 + w, hi), p(t + 0.1, hi), N, PLAIN, 0x8f8b7f);
@@ -151,12 +152,20 @@ export function build(P, i, j, H, fine) {
     if (x < ox || z < oz || x >= ox + CHUNK || z >= oz + CHUNK) continue;
     for (const e of [0, 1]) { const p = (v, out) => { const k = e ? 1 : -1, o = stream(r, v + 1e-6)[e] + k * (out ? 0.25 + 0.7 * rnd(Math.round(v), 11, e) : -0.05), [X, Z] = spot(r, v, o); return [X - ox, bed(r, v) + 0.03, Z - oz]; }; const q = [p(s, 0), p(s + 5, 0), p(s + 5, 1), p(s, 1)]; P.quad(...(e ? q.reverse() : q), UP, PLAIN, 0x4b4c3c); }
   }
+  // the channel beside its right wall, just below the street that closes it: a wall in the river, and beams from there to the bank
+  for (const r of RIVERS) if (!r.stone) for (let s = CHANNEL.from; s < CHANNEL.to; s += 4) {
+    const [x, z] = spot(r, s + 2, CHANNEL.at);
+    if (x < ox || z < oz || x >= ox + CHUNK || z >= oz + CHUNK) continue;
+    const [u, v] = project(r, x, z)[2], y = bed(r, s), street = H(...spot(r, s, CHANNEL.bank)) + KERB, beams = s < CHANNEL.beams, top = beams ? street - 1.2 : y + 2.4;
+    P.box([x - ox, y - 0.3, z - oz], [u, v], [-v, u], 2, 0.3, top - y + 0.3, PLAIN, 0xaaa598);
+    if (beams) { const [X, Z] = spot(r, s + 2, (CHANNEL.at + CHANNEL.bank) / 2); P.box([X - ox, top - 0.05, Z - oz], [-v, u], [u, v], (CHANNEL.bank - CHANNEL.at) / 2, 0.55, 0.75, PLAIN, 0xb3aea1); }
+  }
   // reeds: a strip of them where the Kifisos runs dry, and the odd tuft in the bed of the Ilisos
-  for (const r of RIVERS) if (banks.get(key(i, j))?.some((e) => e[3] === r)) for (let s = 3; s < r.long; s += r.stone ? 4.7 : fine ? 1.6 : 6.5) {
+  for (const r of RIVERS) if (banks.get(key(i, j))?.some((e) => e[3] === r)) for (let s = 3; s < r.long; s += r.stone ? 4.7 : fine ? 1.1 : 5) {
     if (s > r.deep - 40 || r.gaps.some(([f, t]) => s > f - 1 && s < t + 1)) continue;
-    const dice = (k) => rnd(Math.round(s * 10), 700 + k, r.half), edge = stream(r, s)[1], o = edge + (r.stone ? 0.2 : 0.4 + 4.4 * dice(0) ** 1.5), [x, z] = spot(r, s, o), y = bed(r, s);
+    const dice = (k) => rnd(Math.round(s * 10), 700 + k, r.half), edge = stream(r, s)[r.stone ? 1 : 0], o = r.stone ? edge + 0.2 : edge - 0.2 - 4.8 * dice(0), [x, z] = spot(r, s, o), y = bed(r, s);
     if (x < ox || z < oz || x >= ox + CHUNK || z >= oz + CHUNK || dice(1) > (r.stone ? 0.3 : 0.9)) continue;
-    const high = r.stone ? 0.35 + 0.4 * dice(2) : 1 + 1.5 * dice(2) ** 2, w = 0.25 + high * 0.3, tint = [0x8fa060, 0x7c9354, 0xa3a262][floor(dice(3) * 3)];
+    const high = r.stone ? 0.35 + 0.4 * dice(2) : 0.7 + 1.5 * dice(2) ** 2, w = 0.25 + high * 0.3, tint = (r.stone ? [0x8fa060, 0x7c9354, 0xa3a262] : [0x7f9a44, 0x6d8c3c, 0x97a04e])[floor(dice(3) * 3)];
     const X = x - ox, Z = z - oz;
     // blades, each leaning its own way, every other one short and broad
     for (let k = 0; k < (fine ? (r.stone ? 6 : 9) : 3); k++) {

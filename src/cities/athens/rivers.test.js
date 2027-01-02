@@ -42,7 +42,7 @@ test('the water at the height of the streets is gone, and under all of it there 
     assert.ok(gone > 0);
     for (let k = 0; k < was.I.length; k += 3) {
       const x = (was.P[was.I[k] * 2] + was.P[was.I[k + 1] * 2] + was.P[was.I[k + 2] * 2]) / 3, z = (was.P[was.I[k] * 2 + 1] + was.P[was.I[k + 1] * 2 + 1] + was.P[was.I[k + 2] * 2 + 1]) / 3;
-      assert.ok([0, 2, -2].some((d) => ['water', 'bed', 'brook'].some((l) => inside(c.s[l + 'P'], c.s[l + 'I'], x + d, z + d))), // the corners are in whole fiftieths of a metre
+      assert.ok([0, 2, -2].some((d) => ['water', 'bed', 'brook', 'shoal'].some((l) => inside(c.s[l + 'P'], c.s[l + 'I'], x + d, z + d))), // the corners are in whole fiftieths of a metre
         `${i}_${j} ${c.ox + x * Q} ${c.oz + z * Q}`);
     }
     if (gone > 800) assert.ok(c.s.brookI?.length, `no water in ${i}_${j}`);

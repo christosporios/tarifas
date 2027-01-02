@@ -74,9 +74,12 @@ for (const k of keys) { const B = bars(...k, H); for (let q = 0; q < B.length; q
 
 test('the passenger never takes the other side for the street that the cab is on, not even when it drives against the traffic', () => {
   const ways = new Way(nav, [['x', 'x', 9e6, 9e6]], city);
+  const nobody = ({ x, z }) => [...nav.hash.query(x - 14, z - 14, x + 14, z + 14)].every(({ e }) => { const [d, s] = onStreet(e, x, z); return d > 20 || city.barred(x, z, ...nav.at(e, s)); });
   let n = 0, wrong = 0;
   for (const { x, z, up, dx, dz } of steps.filter((_, k) => k % 5 === 0)) for (const s of [1, -1]) for (const deg of [0, 40, 180]) {
     const me = { x: x - dz * 1.2 * s, z: z + dx * 1.2 * s, h: Math.atan2(dz * s, dx * s) + (deg * Math.PI) / 180, deck: up }, hit = ways.here(me);
+    // between two rails, as on the concrete beside the Kifisos, there is no street that one could be on
+    if (nobody(me)) continue;
     n++, (wrong += city.barred(me.x, me.z, ...nav.at(hit.e, hit.s)));
   }
   assert.ok(wrong < n * 0.003, `${wrong} of ${n}`);

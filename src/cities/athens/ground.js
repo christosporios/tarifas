@@ -29,6 +29,7 @@ import * as moschato from './moschato.js';
 import { masts, pave } from './quay.js';
 import { RIM } from './rim-map.js';
 import * as rivers from './rivers.js';
+import * as kifisos from './kifisos.js';
 import { measured } from '../../world/portraits/pieces.js';
 import { SEEN } from './street-facts.js';
 import { shopsOf } from './shops/index.js';
@@ -54,8 +55,8 @@ export default {
   /** Garages (tools/garages.mjs, src/world/mechanic.js). */
   garages: GARAGES,
   /** By piece of the map: houses that a famous building stands in for (tools/more.mjs), houses whose sort the map does not have right (tools/known.mjs), houses at its rim that it was made without (tools/rim.mjs), and what photographs say of a house (src/world/seen.js). */
-  /** Where greens.js plants nothing: between the walls of the railway. */
-  bare: (x, z) => hsap.between(x, z, 1),
+  /** Where greens.js plants nothing: between the walls of the railway, and on the concrete beside the Kifisos. */
+  bare: (x, z) => hsap.between(x, z, 1) || kifisos.between(x, z, 0.5),
   gone: GONE, known: KNOWN, rim: RIM, seen: SEEN, portraits: measured(() => import('./portraits/index.js')),
   /** Shops that photographs show along the great roads (src/world/keepers.js). */
   shops: shopsOf,
@@ -85,5 +86,5 @@ export default {
   /** Parts of the city that somebody has drawn by hand. Each has some of these, all of them for piece i, j of the map:
       tend(c, i, j, fine) changes the piece as it comes in; walls(i, j) says what stops a cab there; draw(i, j, H, fine, quad) goes into the mesh of the houses, and build(P, i, j, H, fine, edge) into the props;
       boards(i, j, H) are its signs, masts(ox, oz, H) its floodlights, and raise(x, z) how far its rock lifts what grows there. They import nothing that asks '#ground'. */
-  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, hsap, moschato, skai, rivers],
+  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, hsap, moschato, skai, rivers, kifisos],
 };
