@@ -2238,6 +2238,8 @@ export class Flow {
     if (c.len > 7) this.leeway(c);
     const calm = (Q) => (c.len > 7 && !Q.lane && Q.swing && !c.tuck?.includes(Q) ? Q.v * Q.swing[3] : Q.v); // the longer way that a bus swings round a corner takes it longer as well, or it shot through there at twice its speed
     let wish = Math.min(calm(P) * c.eager, 17) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
+    const yielding = this.patrol?.siren && this.patrol.room(c, P);
+    if (yielding) wish *= 0.55;
     const stops = this.nav.checks.lines, police = P.lane ? stops.get(id(P.e, P.dir)) : null, queues = !!police && c.clear !== police.id && !long(c.kind) && this.before(police, P) > c.s; // it stands in the queue of an alcohol test
     if (c.lined && !queues) c.lined = 0; // from now on it is one of the others
     if (CYCLES && pedals(c)) wish = Math.min(wish, 4.4 + (c.n % 7) * 0.35);
@@ -2465,10 +2467,10 @@ export class Flow {
 
     if (a > 1e8) a = pull * (1 - (c.v / Math.max(wish, 0.5)) ** 4);
     if (over > 0) c.a = Math.max(c.a, a); // nobody dawdles on the tracks
-    this.move(c, P, dt, a, pull, wish, gapTo, lead, mine);
+    this.move(c, P, dt, a, pull, wish, gapTo, lead, mine, yielding);
   }
   /** Speeds up or slows down by a, and goes there. wish: how fast it would like to be. lead: whoever is in front, mine: the cab that is in the way. */
-  move(c, P, dt, a, pull, wish, gapTo, lead, mine) {
+  move(c, P, dt, a, pull, wish, gapTo, lead, mine, yielding) {
     const moto = c.kind === MOTO, half = c.len / 2;
     if (c.v > wish + 0.3) a = Math.min(a, -1.4 * (c.v - wish));
     // a foot takes its time on the pedals, unless it is a matter of stopping at all. Whoever stands at a red light has to get it off the brake first, some later than others
@@ -2506,7 +2508,7 @@ export class Flow {
     if (c.v > 2) c.honked = false;
 
     // slow car ahead: try the next lane
-    if (P.lane && (c.think += dt) > 0.8) {
+    if (P.lane && !yielding && (c.think += dt) > 0.8) {
       c.think = 0;
       const g = Math.min(gapTo, mine ? mine.gap : 1e9), vl = mine && mine.gap < gapTo ? mine.v : lead?.v ?? 99;
       if (g < 26 && vl < wish - 2.5 && c.pass === null && c.slip === null) this.overtake(c, P, g);
@@ -2514,7 +2516,7 @@ export class Flow {
     }
 
     // sideways: ease into the lane, or round the cab
-    const lets = moto && c.pass === null && c.slip === null && (pedals(c) ? P.lane : this.chased(c, P)), go = c.v * dt, to = this.clears(c, P, c.pass ?? c.slip ?? (c.out && c.out < ASIDE ? c.side : c.halt ? c.berth : c.hw > 1.05 ? this.shy(c, P) : lets ? this.lets(c, P) : 0.15 * Math.sin(c.n + c.spin * 0.009))), over = to - c.side, far = Math.abs(over);
+    const lets = moto && c.pass === null && c.slip === null && (pedals(c) ? P.lane : this.chased(c, P)), go = c.v * dt, to = this.clears(c, P, c.pass ?? c.slip ?? (yielding ? this.lets(c, P) : c.out && c.out < ASIDE ? c.side : c.halt ? c.berth : c.hw > 1.05 ? this.shy(c, P) : lets ? this.lets(c, P) : 0.15 * Math.sin(c.n + c.spin * 0.009))), over = to - c.side, far = Math.abs(over);
     if (lets) c.nigh = null; // that one is still behind: whoever makes room for it must not brake right before its bonnet
     // the wheel is turned, held and turned back: `slope` is how far to the side it goes with every metre, `bend` how much of that may change on the next one. The faster it drives, the longer all of this takes
     const bus = long(c.kind), bend = 1 / Math.max(c.pass !== null ? 1.6 : bus ? 25 : 5, (c.v * c.v) / (c.pass !== null ? 4 : 1.4)), most = c.pass !== null ? 0.9 : bus ? clamp((1.2 * far) / Math.max(P.len - c.s, 1), SLANT, 0.2) : moto ? Math.max(0.2, Math.min(0.35, 1.2 / c.v)) : Math.min(0.2, 1.5 / c.v);

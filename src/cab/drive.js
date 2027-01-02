@@ -130,8 +130,8 @@ export class Car {
   get indoors() { return Math.abs(this.deck || 0) < LEVEL && !!this.city.housed?.(this.x, this.z); }
 
   /** How well the tyres hold on to this road, and how hard the brake then stops it with the pedal all the way down, in m/s². */
-  mu(wet) { return DRY - WET * wet * (this.tyres ? PARTS.tyres : 1); }
-  stops(wet) { return 9.2 * this.mu(wet) * (this.brakes ? PARTS.brakes : this.tune.brake); }
+  mu(wet) { return (DRY - WET * wet * (this.tyres ? PARTS.tyres : 1)) * (this.damage?.grip ?? 1); }
+  stops(wet) { return 9.2 * this.mu(wet) * (this.brakes ? PARTS.brakes : this.tune.brake) * (this.damage?.brake ?? 1); }
 
   /** How high the road is at x, z, for us: on the bridge or under it. */
   road(x, z) { return this.city.H(x, z) + (this.nav?.decks?.at(x, z, this.deck) || 0); }
@@ -158,7 +158,7 @@ export class Car {
     // engine, brakes, drag, hill
     const grade = (this.road(this.x + c, this.z + s) - this.road(this.x - c, this.z - s)) / 2;
     let a = -G * grade * 0.85 - 0.0011 * T.drag * this.v * speed - Math.sign(this.v) * 0.14;
-    const full = gas * T.pull * kick * Math.min(3.7, 46 / (speed + 3)) * (this.v > T.most ? 0 : 1);
+    const full = gas * T.pull * (this.damage?.power ?? 1) * kick * Math.min(3.7, 46 / (speed + 3)) * (this.v > T.most ? 0 : 1);
     let push = this.manual ? (this.dry ? 0 : (this.clutch === null ? geared : clutched)(this, dt, gas, full)) : gas > 0 ? (this.v < -0.4 ? 7 : full) : 0;
     let brake = 0, abs = false;
     if (input.brake > 0) {
@@ -227,6 +227,7 @@ export class Car {
 
   /** How far the front wheels are turned. lock: how far they go at this speed. holds: how far before the tyres give way. soft: how gently, as they have chosen (game/steering.js). All the way is as far as ever: with a stick, a thumb or a steering wheel there is less in the middle, and with keys it takes longer to get there. Back to straight, and against where it is, it goes as fast as ever, or nobody could catch the cab. */
   wheel(dt, { steer: asked, by, soft = 0 }, speed, lock, holds) {
+    if (this.damage?.pull) asked = clamp(asked + this.damage.pull * Math.min(1, speed / 12), -1, 1);
     const steer = asked && Math.sign(asked) * Math.abs(asked) ** BENDS[soft];
     if (by === 'wheel') {
       // somebody's own steering wheel has its own weight: ours goes where that one is

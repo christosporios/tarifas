@@ -118,7 +118,11 @@ export function* buildBody(cab, { add, facing }) {
 
   yield;
   // ---------------------------------------------------------------- bonnet, wings, scuttle
-  out(bonnet(), M.paint);
+  const hood = out(bonnet(), M.paint);
+  if (cab.dentable) {
+    hood.userData.loose = true; // only this bonnet can bend, keep it out of the merged cabin mesh
+    cab.bonnet = hood.geometry;
+  }
   for (const s of [-1, 1]) {
     out(wing(s), M.paint);
     // the shoulder of the doors, just showing beyond the glass

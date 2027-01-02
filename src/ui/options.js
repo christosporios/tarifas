@@ -186,6 +186,8 @@ export class Options {
       tiles.append(b);
     };
     tile('Χάρτης', 'Δρόμοι και πιάτσες', map, ` ${kbd('M', 'for-keys')}`);
+    if (this.hud.patrol) tile('Τροχαία και κλήσεις', 'Πρόστιμα και υπόλοιπο', () => within(this.hud.patrol));
+    if (this.hud.workshop) tile('Συνεργείο', 'Ζημιές και επισκευή ταξί', () => within(this.hud.workshop));
     if (mates) tile('Φίλοι', mates.asks ? (mates.asks === 1 ? 'Ένα αίτημα' : `${mates.asks} αιτήματα`) : mates.here ? (mates.here === 1 ? 'Ένας οδηγεί εδώ τώρα' : `${mates.here} οδηγούν εδώ τώρα`) : 'Ποιοι οδηγούν τώρα', mates.open, mates.asks ? ` <b>${mates.asks}</b>` : '');
     if (career) tile('Η καριέρα σας', rides ? (rides === 1 ? 'Μία κούρσα' : `${rides.toLocaleString('el-GR')} κούρσες`) : 'Κούρσες, επιβάτες, δρόμοι', career);
     if (top) tile('Κατάταξη', place ? `${place}ος στις εισπράξεις` : 'Εισπράξεις και αστέρια', top);
