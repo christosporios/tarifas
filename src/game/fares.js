@@ -1,6 +1,6 @@
 // People hail you, tell you where they are going, and you have to know the way.
 import { CITY, ROADS } from '#here';
-import { motorway, onMotorway, ranked } from './motorways.js';
+import { fast, motorway, onMotorway, ranked } from './motorways.js';
 import { PARTS } from '../cities/parts.js';
 import { TALK } from '#talk';
 import { field, flat, inner, rule } from './air.js';
@@ -715,22 +715,23 @@ export class Fares {
     if (this.bound && Math.hypot(this.bound.x - car.x, this.bound.z - car.z) > 2 * AROUND) this.bound = null;
 
     const easy = this.stranger || this.second, W = easy ? FIRST : this.done >= EASY ? SCARCE : SPARSE, quiet = easy ? FIRST.quiet : Math.max(this.level.quiet * (W.more || 1), W.least || 0), rank = this.g.street?.piatsa, free = this.state === 'free', few = free ? W.free : W.ride;
+    if (!(this.t < this.askRoad)) (this.askRoad = this.t + 0.5), (this.speeds = fast(nav, car.x, car.z)); // on a motorway nobody waves, not even from the street beside it
     for (const p of [...this.hail]) {
       const d = Math.hypot(p.x - car.x, p.z - car.z);
       p.umbrella = wetNow;
-      p.wave += ((this.looks && d < 120 && !rank?.mine ? 1 : 0) - p.wave) * Math.min(1, dt * 4);
+      p.wave += ((this.looks && d < 120 && !rank?.mine && !this.speeds ? 1 : 0) - p.wave) * Math.min(1, dt * 4);
       if (p.wave > 0.5) p.h += Math.atan2(Math.sin(Math.atan2(car.z - p.z, car.x - p.x) - p.h), Math.cos(Math.atan2(car.z - p.z, car.x - p.x) - p.h)) * Math.min(1, dt * 2);
       if (d > (!free && this.hail.length > few ? GONE : 560) || (p.away && (d > 90 || (p.x - car.x) * Math.cos(car.h) + (p.z - car.z) * Math.sin(car.h) < 0))) this.drop(p);
     }
     this.pair?.update(dt);
     // whoever has seen nobody for long enough finds somebody a little further down the road
-    if (free && this.unseen > quiet && this.hail.length < 10 && Math.random() < 0.1) {
+    if (!this.speeds && free && this.unseen > quiet && this.hail.length < 10 && Math.random() < 0.1) {
       if (this.addHailer(80, 170, true)) this.unseen = quiet - W.again;
-    } else if (this.hail.length < few) this.t < 2 ? this.addHailer(...W.start, true) : this.addHailer(150, 430, Math.random() < 0.4);
+    } else if (!this.speeds && this.hail.length < few) this.t < 2 ? this.addHailer(...W.start, true) : this.addHailer(150, 430, Math.random() < 0.4);
 
     let near = null, bd = 130;
     if (this.looks) {
-      if (!rank?.mine) for (const p of rank ? [...this.hail, ...rank.waiting] : this.hail) {
+      if (!rank?.mine && !this.speeds) for (const p of rank ? [...this.hail, ...rank.waiting] : this.hail) {
         const d = Math.hypot(p.x - car.x, p.z - car.z);
         if (d < bd && !this.g.city?.barred(car.x, car.z, p.x, p.z)) (bd = d), (near = p); // nobody climbs over the rail of an avenue
       }

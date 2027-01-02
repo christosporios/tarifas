@@ -2,16 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ROADS } from '#here';
 import { whole } from '../../tools/halfup.mjs';
-import { motorway, onMotorway, ranked } from './motorways.js';
+import { fast, motorway, onMotorway, ranked } from './motorways.js';
 import { STANDS } from './stands.js';
 
 const nav = whole(), named = (re) => nav.edges.filter((e) => e && e.one && e.cls === 0 && e.speed >= 70 && re.test(nav.names[e.name]?.[0] || '')), share = (re) => { const l = named(re); return l.filter((e) => motorway(nav, e)).length / l.length; };
 
 test('the motorways are motorways, and the avenues are not', () => {
   for (const re of [/^Αττική Οδός$/, /^Περιφερειακή Υμηττού$/, /^Κορωπί - Αεροδρόμιο$/, /^Αθήνα - Θεσσαλονίκη/]) assert.ok(share(re) > 0.95, `${re} ${share(re)}`);
-  for (const e of nav.edges) if (e && motorway(nav, e)) assert.ok(e.cls === 0 && e.speed >= 70);
+  for (const e of nav.edges) if (e && motorway(nav, e)) assert.ok(e.cls === 0 && e.one);
   const e = named(/^Αττική Οδός$/).find((q) => q.len > 60), [x, z] = nav.at(e, 30);
   assert.ok(onMotorway(nav, x, z) && !onMotorway(nav, 0, 0));
+  assert.ok(fast(nav, x, z) && !fast(nav, 0, 0));
+});
+test('a motorway stays one where it is slow, before a toll station', () => {
+  for (const e of nav.edges) if (e?.main && e.cls === 0 && e.one && /^Αττική Οδός$/.test(nav.names[e.name]?.[0] || '')) assert.ok(motorway(nav, e), `${e.i}, ${e.speed} km/h`);
+  assert.ok(fast(nav, 13353.2, 4239.8) && fast(nav, 5617.1, -7526.7));
 });
 test('around the airport people wait at the rank alone', () => {
   const [[x, z, r]] = ROADS.ranked;
