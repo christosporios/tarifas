@@ -83,15 +83,28 @@ function platanos(S, [b]) {
   const roof = (G, u0, u1, deep) => { const w = (u1 - u0) / 2; G.box(u0 - 0.5, u1 + 0.5, -deep, 0.5, h - 0.1, h + w * 0.36, 0xa8583a, { shape: 1, rh: w * 0.36, dir: G.along() }), G.pediment(u0 - 0.3, u1 + 0.3, -0.5, 0.3, h - 0.2, w * 0.42, pale, 0xc4705c); };
   roof(E, 0, Math.min(18, E.L), 12), F.sign('ΤΡΑΠΕΖΑ', F.L / 2, 0.2, 4.2, 0.55, 0x3a3a38, { glow: 0.5 });
 }
-/** Commons: Αγορά Κηφισιάς 0910.jpg: white halls with tiled edges, and a round one at the corner with garlands under its cornice and a hat of old copper. */
+/** Commons: Αγορά Κηφισιάς 0910.jpg: a white hall under tiles between two round towers that look at Κολοκοτρώνη, each on a foot of rough stone, with pointed windows, a wreath of tiles and a hat of bronze with a ball on it.
+    Where it stands is from the satellite photo: its outline on the map has both towers. */
 function agora(S, [b]) {
-  const R = b.rings[0], c = [7168.6, -10760.5], r = 4.6, ring = (q, n = 24) => circle(...c, q, n), tile = 0xb5573a;
+  const R = b.rings[0], tile = 0xb5573a, bronze = 0x8a7d5c, gold = 0xc9a24a, hall = [[7136.4, -10799.8], [7153.2, -10795.6], [7151.3, -10787.3], [7134.9, -10791.2]], F = S.face(hall[3], hall[2], mid(hall));
   S.flood = 0.6;
-  S.prism(R, 0, 5.2, WHITE), S.prism(grow(R, 0.35), 5, 5.3, WHITE), S.prism(grow(R, 0.5), 5.3, 6.3, tile, { shape: 2, rh: 0.95 });
-  for (const F of S.around(R)) if (F.L > 5) for (let k = 0, n = Math.round(F.L / 3.4); k < n; k++) { const u = (F.L * (k + 0.5)) / n; F.box(u - 0.9, u + 0.9, 0, 0.1, 0.4, 3.9, 0x2e3a42, { shape: 4, rh: 0.9, dir: F.along(), pat: [SHOP, 0.9, 2.6], lit: 0.9 }); }
-  S.prism(ring(r + 0.15), 0, 1, 0xd6b9a0, { pat: ROUGHLY }), S.prism(ring(r), 1, 6.6, WHITE), S.prism(ring(r + 0.2), 4.9, 5.2, WHITE), S.prism(ring(r + 0.35), 6.4, 6.8, WHITE), S.prism(ring(r + 0.6), 6.8, 7.35, tile, { shape: 6, rh: 0.5 });
-  for (const [k, F] of S.around(ring(r)).entries()) { if (k % 4 === 0) F.box(F.L / 2 - 0.55, F.L / 2 + 0.55, -0.1, 0.16, 1.2, 4.2, 0x2e3a42, { shape: 4, rh: 0.55, dir: F.along(), pat: [SHOP, 1, 2.4], lit: 0.9 }); else if (k % 4 === 2) F.box(F.L / 2 - 0.25, F.L / 2 + 0.25, 0, 0.18, 1, 6.5, WHITE); }
-  cone(S, c, 3.1, 7.1, 1.5, SLATE), cone(S, c, 1.6, 7.9, 2.9, 0x6f6a55), S.prism(circle(...c, 0.28, 8), 10.9, 11.5, 0xc9a24a), S.block(ring(r, 10));
+  S.prism(grow(R, 0.08), -0.5, 1, 0xd6b9a0, { pat: ROUGHLY }), S.prism(R, 1, 5.4, WHITE), S.prism(grow(R, 0.25), 5.1, 5.5, WHITE), S.prism(grow(hall, 0.35), 5.4, 7.7, tile, { shape: 2, rh: 2.1 });
+  // between the towers the door and a window on either side, and along the other walls windows like those of the towers
+  const window = (G, u, w = 0.62) => { G.box(u - w - 0.2, u + w + 0.2, 0, 0.1, 1.2, 4.55, 0xe9e5da, { shape: 4, rh: w + 0.2, dir: G.along() }), G.box(u - w, u + w, 0, 0.16, 1.35, 4.3, 0x2e3a42, { shape: 4, rh: w, dir: G.along(), pat: [SHOP, w, 2.4], lit: 0.9 }); };
+  for (const G of S.around(R)) if (G.L > 4) for (let k = 0, n = Math.max(1, Math.round(G.L / 3.2)); k < n; k++) window(G, (G.L * (k + 0.5)) / n);
+  for (const c of [[7137.3, -10790.9], [7148.5, -10788.3]]) {
+    const r = 3.15, ring = (q, n = 24) => circle(...c, q, n);
+    S.prism(ring(r + 0.1), -0.5, 1, 0xd6b9a0, { pat: ROUGHLY }), S.prism(ring(r), 1, 7.4, WHITE), S.prism(ring(r + 0.14), 5.1, 5.4, WHITE), S.prism(ring(r + 0.3), 7.3, 7.6, WHITE), S.prism(ring(r + 0.42), 7.6, 7.95, tile, { shape: 6, rh: 0.3 });
+    for (const [k, G] of S.around(ring(r)).entries()) {
+      const out = G.n[0] * F.n[0] + G.n[1] * F.n[1];
+      if (out < -0.2) continue;
+      if (k % 6 === 1) G.box(G.L / 2 - 0.62, G.L / 2 + 0.62, -0.1, 0.1, 1.2, 4.6, 0xe9e5da, { shape: 4, rh: 0.62, dir: G.along() }), G.box(G.L / 2 - 0.46, G.L / 2 + 0.46, -0.1, 0.17, 1.35, 4.3, 0x2e3a42, { shape: 4, rh: 0.46, dir: G.along(), pat: [SHOP, 0.9, 2.4], lit: 0.9 });
+      else if (k % 6 === 4 || k % 6 === 3) G.box(G.L / 2 - 0.16, G.L / 2 + 0.16, 0, 0.12, 1, 5.1, 0xf3f0e6);
+      G.box(G.L / 2 - 0.09, G.L / 2 + 0.09, 0, 0.1, 6.35, 6.95, gold), G.box(-0.07, 0.07, 0, 0.24, 6.1, 7.3, WHITE);
+    }
+    // the hat curves in like a bell
+    S.skin([[2.75, 7.75], [1.9, 8.6], [1.15, 9.6], [0.5, 10.7], [0.12, 11.5]].map(([q, y]) => circle(...c, q, 14).map((p) => [p[0], y, p[1]])), bronze), S.prism(circle(...c, 0.07, 5), 11.3, 12.9, gold), S.prism(circle(...c, 0.27, 8), 11.6, 12.1, gold);
+  }
 }
 /** Commons: Δεξαμενή Άλσους Κηφισιάς 7946.JPG: the riveted tank of the park on eight iron legs. */
 function cistern(S) {
@@ -187,7 +200,7 @@ export const NORTHERN = [
   ['Έπαυλη Ζερβουδάκη', [6353, -11370], ['w1097585034'], solid(zervoudaki), 700],
   ['Βίλα Καζούλη', [6634, -10216], ['w286715158'], solid(kazouli), 1100],
   ['Πλατεία Πλατάνου', [6803, -10752], ['w1075949217'], solid(platanos), 700],
-  ['Αγορά Κηφισιάς', [7170, -10754], ['w1077109264'], agora, 600],
+  ['Αγορά Κηφισιάς', [7143, -10793], ['w1077112775'], solid(agora), 600],
   ['Δεξαμενή Άλσους Κηφισιάς', [6722, -10752], [], cistern, 500],
   ['Σταθμός Κηφισιάς', [6447, -10828], [], terminus, 900],
   ['Ξενοδοχείο Πεντελικόν', [7721, -11034], ['w374724949'], solid(pentelikon), 1100],

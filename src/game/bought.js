@@ -4,7 +4,7 @@ import { painted } from './nails.js';
 
 const STORE = 'tarifas-bought';
 /** In euros of the game. */
-export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35, meter: 30, pos: 30 };
+export const PRICES = { tree: 3, magnet: 5, dog: 10, brakes: 40, tyres: 60, nuts: 2, gps: 90, souvlaki: 4, fringe: 12, leopard: 15, lights: 20, doily: 30, coffee: 5, cigar: 8, bougatsa: 3, atlas: 15, wheezy: 6, limo: 18, truck: 25, melody: 35, meter: 30, pos: 30, epass: 10 };
 /** What a meter that somebody has been at shows for every euro of the fare. The passenger pays it and tips as for the honest one. What the police make of it is in check.js. */
 export const RIGGED = 1.25;
 const DEAREST = 7; // coffee: each costs a euro more than the one before, until it costs this
@@ -18,7 +18,7 @@ const HEARD = 12; // remarks about either that are kept, so that none of them co
 /** The horns among them (horns.js), and what the garage calls each. The first is the one that the cab came with. */
 export const HORNS = { '': 'Του ταξί', wheezy: 'Βραχνή', limo: 'Λιμουζίνας', truck: 'Νταλίκας', melody: 'Κουκαράτσα' };
 /** What it is called where the money is taken. */
-export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης', wheezy: 'Βραχνή κόρνα', limo: 'Παλιά κόρνα', truck: 'Κόρνα νταλίκας', melody: 'Κόρνα με σκοπό', meter: 'Πειραγμένο ταξίμετρο', pos: 'POS' };
+export const NAMES = { tree: 'Δεντράκι', magnet: 'Μαγνητάκι', dog: 'Σκυλάκι', brakes: 'Φρένα', tyres: 'Λάστιχα', nuts: 'Κάστανα', gps: 'GPS', souvlaki: 'Σουβλάκι', fringe: 'Κρόσσια', leopard: 'Λεοπάρ', lights: 'Φωτάκια', doily: 'Σεμεδάκι', coffee: 'Φρέντο', cigar: 'Πούρα', bougatsa: 'Μπουγάτσα', atlas: 'Αναλυτικός χάρτης', wheezy: 'Βραχνή κόρνα', limo: 'Παλιά κόρνα', truck: 'Κόρνα νταλίκας', melody: 'Κόρνα με σκοπό', meter: 'Πειραγμένο ταξίμετρο', pos: 'POS', epass: 'e-PASS' };
 /** What nobody sells: it comes from us alone (give_things in lib/mcp.ts), and only who has it hears that there is such a thing. */
 export const GIFTS = { potato: 'Πατατούλα', patatoulis: 'Αυτοκόλλητο Πατατούλης', wealthyhood: 'Αυτοκόλλητα Wealthyhood', scent: 'Αρωματικό Wealthyhood', tipsool: 'Αυτοκόλλητο TipSoolCS' };
 /** Those of them that go on the outside of a cab, as garage.js calls it, and what is put on at once. None of them is for sale (`gift` in cars.js). */

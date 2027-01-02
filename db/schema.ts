@@ -439,7 +439,7 @@ export const webs = pgTable('webs', {
   routes: jsonb().$type<Record<string, number[]>>().notNull(), // what it answered: `Did` in lib/webs.ts
 }, (t) => [primaryKey({ columns: [t.at, t.copy] }), index('webs_copy').on(t.copy, t.at)]);
 
-/** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. */
+/** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. The one thing else in here is `progress code`: for whom an admin has made a code for lost progress, see lib/claims.ts. */
 export const changes = pgTable('changes', {
   id: serial().primaryKey(), // in the order in which they came, which the time alone does not tell
   at: now('at'),
@@ -780,7 +780,7 @@ export const riders = pgTable('riders', {
   twitchId: text('twitch_id').notNull(), // whoever was thrown out does not come back with another browser
   name: text().notNull(), // what the streamer and those who watch read over their head. '' once they have had everything deleted
   playerId: uuid('player_id'), // null: the same
-  state: text({ enum: ['wait', 'called', 'comes', 'missed', 'rode'] }).notNull().default('wait'), // called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
+  state: text({ enum: ['mic', 'wait', 'called', 'comes', 'missed', 'rode'] }).notNull().default('wait'), // mic: their page has not heard them speak yet, and nobody is picked without that. called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
   blocked: boolean().notNull().default(false), // thrown out: never again with this streamer
   joinedAt: now('joined_at'),
   seenAt: now('seen_at'), // whose page has gone is not picked

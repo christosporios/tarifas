@@ -8,7 +8,7 @@ import { HERE } from './live';
 import { period } from './period';
 
 /** What money goes for, on six shelves. The names are those of PRICES, of the cabs and of all that one sees on them (src/game/cars.js), of what goes into the tank (can: on the road, at twice the price), of the children with carols and whoever washes the windscreen, who both get a euro, of the nail salons, of the panel beater in the garage, of the alcohol test with its fines, and of the fine for a crash before the eyes of a patrol car (patrol: the notes have both as check). */
-export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'tyres', 'brakes', 'meter', 'pos', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree', 'salon'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check', 'patrol'] } as const;
+export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'tyres', 'brakes', 'meter', 'pos', 'epass', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree', 'salon'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check', 'patrol'] } as const;
 export type Shelf = keyof typeof SHELVES;
 export type Ware = (typeof SHELVES)[Shelf][number];
 export const LOSSES = ['crash', 'dents', 'arrow', 'asked', 'swap', 'nocard', 'fee'] as const;

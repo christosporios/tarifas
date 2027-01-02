@@ -9,12 +9,13 @@ const card = (always, street, all) => (scale) => always + street * scale ** 0.8 
 const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 /** beat: ms between two pictures that the screen can show. page: ms that the page needs for one. shake: how wrong the times are that it is told. hot: how many times slower a card gets that is given no rest. fuller: the same for everybody, in the course of the first minute. jumpy: how much more or less it is from one second to the next, as streets go by, and uneven: the same for the page. built: ms more for the page in one of eight moments of three seconds, as when houses are built. dots: what the card says of itself, if it does. held: somebody has chosen the level. early: ms more for the page in the first half minute, when much is still loading. again: whether a phone that is held to 30 may try more. Gives the last minute of three, or of so many `minutes`. */
-function drive({ q = HIGH, scale = 1, most = 1.333, beat, page = 4, needs, shake = 0, hot = 1, fuller = 1, jumpy = 1, uneven = 1, built = 0, dots = () => 0, held, meant, seed = 1, tried, drives, minutes = 3, early = 0, again }) {
+function drive({ q = HIGH, scale = 1, most = 1.333, beat, page = 4, needs, shake = 0, hot = 1, fuller = 1, jumpy = 1, uneven = 1, built = 0, dots = () => 0, held, meant, seed = 1, tried, drives, minutes = 3, early = 0, again, firm }) {
   let own = page;
   const kept = [], said = [], pace = new Pace(q, scale, { rescale: () => (extra = 60), keep: (k) => kept.push(k), lower: () => (said.push('lower'), (lowered = true)), thin: () => thinned++, higher: () => said.push('higher'), settle: () => said.push('settle'), warn: () => said.push('warn'), yields: () => said.push('yields ' + Math.round(t / 1000)), tires: again && ((secs) => tired.push(secs)) }, tried), rnd = dice(seed), quarter = dice(seed + 7), street = dice(seed + 99), site = dice(seed + 8), done = [0, 0], log = [], tired = [];
   let t = 0, free = 0, ready = 0, then = 0, extra = 0, lowered = false, thinned = 0, heat = 0, turn = 0, much = 1, busy = 1, next = 0, more = 0;
   pace.upTo(most);
   if (held) pace.hold(true, meant);
+  if (firm) pace.firm();
   while (t < minutes * 6e4) {
     // the page is ready for the next one, and the card is not more than two behind
     t = Math.ceil(Math.max(t + beat / 2, free, done[0]) / beat - 1e-6) * beat;
@@ -301,4 +302,21 @@ test('after a bad moment a phone has its pixels again soon, not after minutes', 
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => drive({ q: { slow: 34, least: 0.5 }, most: 1, beat: 16.67, built: 26, jumpy: 1.5, seed, ...how }).scale);
     between(seeds.reduce((a, b) => a + b, 0) / 8, 0.8, 1, 'scale');
   }
+});
+
+test('an iPhone that misses its even 30 by a hair keeps four fifths, as fewer gain it next to nothing', () => {
+  // as the log of 2 Jan 2027 has it: a tenth of the time goes with the pixels, and no two streets are the same
+  const phone = { q: PHONE, most: 1, beat: 16.67, page: 9, needs: card(33, 1, 3), jumpy: 1.25, minutes: 6 }, before = drive(phone), r = drive({ ...phone, firm: true });
+  assert.ok(before.scale < 0.75, 'it gave them up: ' + before.scale);
+  between(r.scale, 0.799, 1, 'scale'), assert.ok(r.fps > before.fps * 0.94, `${r.fps} and not ${before.fps} a second`);
+  assert.ok(drive({ ...phone, firm: true, scale: 0.5, minutes: 1 }).scale > 0.799, 'nor does it begin with what it gave up the last time');
+});
+
+test('but not where nobody could drive like that, and it has them again once the street is better', () => {
+  const slow = drive({ q: PHONE, most: 1, beat: 16.67, needs: card(20, 25, 35), firm: true, minutes: 3 });
+  assert.ok(slow.scale < 0.79, 'fewer: ' + slow.scale);
+  const pace = new Pace(PHONE, 1, { rescale() {}, keep() {}, lower() {} }), go = (ms, secs) => { for (let t = 0; t < secs * 1000; t += 30) pace.adapt(ms * (0.3 + 0.7 * pace.scale), 5); };
+  pace.every = 2, pace.firm(), go(33, 10), go(95, 20);
+  assert.ok(pace.scale < 0.79, 'down: ' + pace.scale);
+  go(36, 30), assert.ok(pace.scale >= 0.799, 'and up: ' + pace.scale);
 });

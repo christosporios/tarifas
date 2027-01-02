@@ -5,7 +5,7 @@ import { passes } from '../db/schema';
 import { db, rows } from './db';
 import { FINER, MOVED, alone, lay, own, put, row, unbegun } from './hours';
 import { KINDS, SPANS, type Kind } from './kinds';
-import { OURS, answer, gone, kept, keptOf } from './money';
+import { OURS, TOOK, answer, gone, kept, keptOf } from './money';
 import type { Kind as Sort } from './passes';
 import { SORT } from './prices';
 import { SITE } from './site';
@@ -61,12 +61,12 @@ export async function codesOn(page: number, most: number, only: Kind | undefined
 }
 /** How many there are of each kind, their answers, and what these cost and all leave together, as everyCode reckons it for each. A kind of which there is none is missing. */
 export async function codeSums(each: Promise<number | null> = answer()): Promise<Map<Kind, { n: number; said: number; cost: number; profit: number }>> {
-  const [list, cost] = await Promise.all([rows<{ kind: Kind; n: number; cents: number; ours: number; said: number }>(sql`
+  const [list, cost] = await Promise.all([rows<{ kind: Kind; n: number; cents: number; ours: number; fees: number; said: number }>(sql`
     with s as (select split_part(key, ':', 2) as id, sum(n) as n from usage where key like 'paid:%:turn' or key like 'friend:%:turn' group by 1)
-    select kind, count(*)::int as n, sum(cents)::int as cents, sum(${OURS})::int as ours, coalesce(sum(s.n), 0)::int as said from passes left join s on s.id = passes.id group by kind`), each]);
+    select kind, count(*)::int as n, sum(cents)::int as cents, sum(${OURS})::int as ours, sum(${TOOK}) as fees, coalesce(sum(s.n), 0)::int as said from passes left join s on s.id = passes.id group by kind`), each]);
   return new Map(list.map((k) => {
     const took = k.said * (cost || 0);
-    return [k.kind, { n: k.n, said: k.said, cost: took, profit: (k.kind === 'paid' ? keptOf(k.n, k.cents, k.cents - k.ours) : 0) - took }];
+    return [k.kind, { n: k.n, said: k.said, cost: took, profit: (k.kind === 'paid' ? keptOf(k.cents, k.fees / 100, k.cents - k.ours) : 0) - took }];
   }));
 }
 /** All that one player has or had, the newest first, also those that are over or went back. each: what an answer costs: whoever asks often keeps it for a while. */
@@ -83,7 +83,7 @@ async function priced(list: (Omit<typeof passes.$inferSelect, 'fine'> & { fine: 
   return list.map((p) => {
     const n = said.get(p.id) || 0, cost = n * (each || 0), back = p.kind === 'paid' ? gone(p) : 0;
     return {
-      id: p.id, code: p.code, kind: p.kind as Kind, fine: p.fine, skip: p.skip, name: p.name, hours: p.hours, cents: p.cents, back, sort: p.sort, player: p.playerId, at: p.createdAt, until: p.until, moved: moves.get(p.id)?.n || 0, most: moves.get(p.id)?.most || 0, said: n, cost, profit: (p.kind === 'paid' ? kept(p.cents, back) : 0) - cost, untold: p.untold, waits: !p.refundedAt && unbegun(p, Date.now()), things: p.things || [],
+      id: p.id, code: p.code, kind: p.kind as Kind, fine: p.fine, skip: p.skip, name: p.name, hours: p.hours, cents: p.cents, back, sort: p.sort, player: p.playerId, at: p.createdAt, until: p.until, moved: moves.get(p.id)?.n || 0, most: moves.get(p.id)?.most || 0, said: n, cost, profit: (p.kind === 'paid' ? kept(p.cents, back, p.createdAt) : 0) - cost, untold: p.untold, waits: !p.refundedAt && unbegun(p, Date.now()), things: p.things || [],
       is: p.refundedAt ? 'gone' : !p.until ? 'new' : +p.until > Date.now() ? 'good' : 'over',
     };
   });

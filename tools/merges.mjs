@@ -13,6 +13,7 @@ import { liftAt } from '../src/game/decks.js';
 
 const Q = 50, TAPER = 70, LEAST = 0.4, LEVEL = 0.25; // stored units per metre; metres: over how many they move over, what is not worth it, and how high a street is that has a bridge of its own
 const FAR = 220, RATE = 0.065; // metres along which two roads that part are looked at, and how much further from each other they are after each metre, as on the photographs from the air
+const MOST = 9, STEER = 0.13; // metres: how far a slip road is moved over at most, and how much of it in each metre. Without this 47 of them ran in loops of up to 110 m, where the other road turns away or passes beneath (2 Jan 2027)
 /** The way out of the airport. Two slip roads of two lanes run into one of two: of each only one lane goes on, and it is the same one all the way. And a service road leaves the motorway and comes back 50 m further on: who drives by themselves does not take it. */
 const ONE = [[18743, 3884]], SERVICE = [[18772, 3887], [18804, 3844]];
 const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, smooth = (t) => t * t * (3 - 2 * t);
@@ -115,18 +116,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const at = (d) => nav.at(J, joins ? J.len - d : d), sep = (d) => { const p = at(d), q = across(p, main); return q ? ((p[1] - q[1]) * q[2] - (p[0] - q[0]) * q[3]) * side : null; }, first = sep(0) ?? 0, by = [];
     for (let d = 0; d <= n; d += 4) {
       const v = sep(d), fade = Math.min(1, (J.len - d) / 45);
-      if (v === null) break;
+      if (v === null || v < Math.min(0, first) - 1) break; // it ends, or they cross
       const want = first + (whole - first) * smooth(Math.min(1, d / quick)) + RATE * Math.max(0, d - rest);
       if (v > whole + 4.6 && d > quick) break;
-      by.push(Math.max(0, want - v) * smooth(Math.max(0, fade)) * Math.min(1, d / 6));
+      by.push(Math.min(MOST, Math.max(0, want - v)) * smooth(Math.max(0, fade)) * Math.min(1, d / 6));
     }
-    if (by.length < 3 || Math.max(...by) < 0.15) continue;
+    by.push(0);
+    for (let k = 1; k < by.length; k++) by[k] = Math.min(by[k], by[k - 1] + STEER * 4);
+    for (let k = by.length - 2; k >= 0; k--) by[k] = Math.min(by[k], by[k + 1] + STEER * 4);
+    if (by.length < 4 || Math.max(...by) < 0.15) continue;
     const even = by.map((_, k) => { let sum = 0, all = 0; for (let q = -4; q <= 4; q++) { const w = 5 - Math.abs(q); if (k + q >= 0) (sum += (by[k + q] || 0) * w), (all += w); } return k ? sum / all : 0; }), off = (d) => { const t = d / 4, k = Math.floor(t); return (even[k] || 0) + ((even[k + 1] || 0) - (even[k] || 0)) * (t - k); };
     const marks = new Set(J.cum.map((v) => +(joins ? J.len - v : v).toFixed(2)));
     for (let d = 0; d < Math.min(J.len - 1, even.length * 4 + 16); d += 6) marks.add(d);
     const list = [...marks].sort((a, b) => a - b).filter((d, k, l) => !k || d >= J.len - 0.02 || d - l[k - 1] > 0.4).map((d) => { const [x, z, dx, dz] = at(Math.min(d, J.len)), o = off(d) * side; return [x - dz * o, z + dx * o]; });
     if (J.up && !lifted.some(([i]) => i === J.i - from)) lifted.push([J.i - from, { pts: J.pts.map((p) => [...p]), cum: [...J.cum], len: J.len, up: J.up }]);
+    const before = J.len;
     relay(J, joins ? list.reverse() : list), sum.apart = (sum.apart || 0) + 1;
+    if (J.len > before * 1.1 + 2) throw new Error(`slip road ${J.i} became ${J.len.toFixed()} m instead of ${before.toFixed()}`);
   }
   const clears = []; // [a, b, metres beside it]: no old line stays there
   for (const { e, from: f, to } of was) for (let k = 1; k < e.pts.length; k++) if (e.cum[k] > f && e.cum[k - 1] < to) clears.push([...[Math.max(f, e.cum[k - 1]), Math.min(to, e.cum[k])].map((d) => { const t = (d - e.cum[k - 1]) / (e.cum[k] - e.cum[k - 1] || 1); return [0, 1].map((a) => e.pts[k - 1][a] + (e.pts[k][a] - e.pts[k - 1][a]) * t); }), e.hw + 0.4]); // no more of a long straight piece than what is bent

@@ -1,6 +1,7 @@
 // The metro is on strike (when: src/game/walkout.js). A banner hangs across the top of every flight of stairs, and by the street stand those who wanted to go down.
 // They hail like anybody else (`hail` in fares.js): every driver has their own, as with the rest of the passengers.
 import { look } from '../actors/people.js';
+import { motorway } from '../game/motorways.js';
 import { out } from '../game/walkout.js';
 import { SMALL } from '../level.js';
 import { Frame } from '../world/build.js';
@@ -54,7 +55,7 @@ export class Walkout {
   /** They stand side by side at the kerb of the nearest street where a cab may stop. */
   gather(s, [x, z]) {
     const { nav, people, fares, city } = this.g, folk = [];
-    const hit = nav.nearest(x, z, NEAR, (q) => q.main && q.cls <= 4 && q.name && q.len > 24 + CROWD * APART && !nav.shut.off(q));
+    const hit = nav.nearest(x, z, NEAR, (q) => q.main && q.cls <= 4 && q.name && q.len > 24 + CROWD * APART && !motorway(nav, q) && !nav.shut.off(q));
     if (!hit || fares.hail.some((p) => p.walkout && Math.hypot(p.x - hit.x, p.z - hit.z) < ALONE)) return folk;
     const { e } = hit, [px, pz, dx, dz] = nav.at(e, hit.s, 1), own = (x - px) * -dz + (z - pz) * dx > 0 ? 1 : -1, sgn = e.sides[own > 0 ? 0 : 1] ? own : -own, room = 9 + (CROWD * APART) / 2;
     let at = Math.min(Math.max(hit.s, room), e.len - room);

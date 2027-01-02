@@ -179,6 +179,7 @@ const CAB_HERE = CITY.cab.shape ? REALS.findIndex((m) => m.id === CITY.cab.shape
 export const FIRST_CARS = [...REALS, ...(REAL_CARS ? MOTOS : [])].map((m) => file(m.id, PLAIN));
 let loaded = []; // as in REALS, with a gap for each one that did not come
 let bikes = null;
+const WAVERS = 4; // how many cyclists wave at once: MOST in street/greets.js
 const CYCLE = 12, FIRST = 16, BIKES = FIRST + REAL.length; // the pools of the real cars come after those of all kinds in flow.js, and then the motorbikes
 /** Which of them stands parked here. By its id and not by its number, which follows from where exactly it stands: city.js, that draws it as a box from afar, must come to the same colour. */
 const standing = (kind, id) => { const i = realOf(REALS, kind, Math.floor(id / 10)); return loaded[i] ? i : -1; };
@@ -601,15 +602,26 @@ ${CITY.police ? CHEQUERED : `              float band = fill(abs(p.y - .66) - .0
     pools[LORRY] = set(this.big.lorry, this.steel, few, [34, 90], true);
     pools[REFUSE] = set(this.big.refuse, this.steel, 8, [34, 90], true);
     // motorcycles, half of them with something to deliver
-    const moto = (g, rings) => {
-      const mesh = adds(new THREE.InstancedMesh(g, this.mats.gloss, max), rings);
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
-      return { mesh, paint: mesh.instanceColor, most: max, send: together(mesh, { instanceMatrix: mesh.instanceMatrix, instanceColor: mesh.instanceColor }, SMALL) };
+    const moto = (g, rings, most = max) => {
+      const mesh = adds(new THREE.InstancedMesh(g, this.mats.gloss, most), rings);
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
+      return { mesh, paint: mesh.instanceColor, most, send: together(mesh, { instanceMatrix: mesh.instanceMatrix, instanceColor: mesh.instanceColor }, SMALL) };
     };
     pools[MOTO] = { to: [30 * KEEN], list: [moto(scooterGeometry({ rider: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, lite: true }), MIDDLE)], box: [moto(scooterGeometry({ rider: true, box: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, box: true, lite: true }), MIDDLE)] };
     if (LOOK.cycle) {
       const on = (bare) => [moto(LOOK.cycle(false, riderGeometry, bare), CLOSE | MIDDLE), moto(LOOK.cycle(true, riderGeometry, bare), MIDDLE)];
       pools[CYCLE] = { to: [26 * KEEN], list: on(false), box: on(true) }; // every second one without a helmet
+      // whoever waves: all but one arm, and that arm. Made when the first one does. [with a helmet, without] for each side, and then the arms
+      if (LOOK.waver) pools[CYCLE].waves = (function* () {
+        const all = [];
+        for (const side of [-1, 1]) {
+          const { at, arm } = LOOK.waver(riderGeometry, side), w = { side, at, arm: moto(arm, CLOSE | MIDDLE, WAVERS), on: [] };
+          all.push(w);
+          for (const bare of [false, true]) yield, w.on.push(moto(LOOK.cycle(false, riderGeometry, bare, side), CLOSE | MIDDLE, WAVERS));
+          yield;
+        }
+        return all;
+      })();
     }
     bikes?.all.forEach((m, i) => {
       if (!m) return;

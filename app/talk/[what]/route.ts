@@ -59,7 +59,7 @@ const OFF = { hear: false, speak: false, quick: false, think: false };
 
 const Ear = z.object({});
 const Speak = z.object({ who: Turn.shape.who, english: z.boolean().default(false), text: z.string().min(1).max(500) });
-const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional() });
+const Judge = z.object({ city, ride: z.uuid(), talk: z.array(line).max(40), person: Turn.shape.person.optional(), to: z.string().max(80).optional() });
 
 /** Whether the driver has said something here, and not only the passenger to themselves. */
 const speaks = (t: Turn) => !t.host && t.rhythm !== 'alone' && t.talk.at(-1)?.who === 'd';
@@ -216,8 +216,8 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       }
     }
     if (what === 'judge') {
-      const { ride, talk, person, city: at } = parsed.data as z.infer<typeof Judge>, kept = only ? [] : await said(player, ride);
-      const v = await S.judge(kept.length ? kept : talk, CITIES[at].talk.prompt, person);
+      const { ride, talk, person, to, city: at } = parsed.data as z.infer<typeof Judge>, kept = only ? [] : await said(player, ride);
+      const v = await S.judge(kept.length ? kept : talk, CITIES[at].talk.prompt, person, to);
       after(() => Promise.all([!only && judged(player, ride, v), write()]));
       return json(v);
     }

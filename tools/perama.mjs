@@ -2,8 +2,7 @@
 // The coast, the piers and the three floating docks are OpenStreetMap's, the sheds those of its houses. Which ships lie there changes every month: these have the sorts and sizes of those on photographs
 // (Commons: "Alcaeos" - Perama, 2002.jpg, "Adamantios Korais" - Perama, 2008.jpg, "Menhir" - Perama, 2010.jpg), but no company's colours or names.
 import fs from 'node:fs';
-import { pointInRing, rnd } from './geo.mjs';
-import { far as away } from './halfup.mjs';
+import { far as away, pointInRing, rnd } from './geo.mjs';
 import { GLASS, LOUVRE, SLABS, SLOTS, WHITE, circle, grow, range } from './site.mjs';
 import { ferry, freighter, ship } from './seaside.mjs';
 import { QUAYS, SHEDS } from '../src/cities/athens/quays-map.js';

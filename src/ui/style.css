@@ -853,54 +853,62 @@ body:not(.gps) .with-gps { display: none !important; }
 .touch .menu { position: fixed; padding-left: max(24px, env(safe-area-inset-left)); }
 .pads > * { position: absolute; touch-action: none; }
 .wheel { left: 0; bottom: 0; width: 42%; height: 52%; pointer-events: auto; }
-.wheel b { position: absolute; left: 24px; bottom: 14px; width: 190px; height: 62px; border-radius: 31px; background: rgba(10,14,22,.42); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); }
+.wheel b { position: absolute; left: 24px; bottom: 14px; width: 190px; height: 62px; border-radius: 31px; background: rgba(10,14,22,.26); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3); }
 .wheel i { position: absolute; left: calc(50% - 31px); top: 0; width: 62px; height: 62px; border-radius: 50%; background: rgba(255,255,255,.88); box-shadow: 0 2px 9px rgba(0,0,0,.45); }
 .wheel i::before { content: ''; position: absolute; inset: 19px 25px; border: solid var(--ink); border-width: 0 2px; }
 /* the indicators, over the wheel: only a tap is for them (touch.js), and a thumb that comes down there and stays has the wheel as before */
 .stalk { position: absolute; left: 24px; bottom: 82px; width: 190px; display: flex; justify-content: space-between; pointer-events: none; }
-.stalk button { width: 44px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: rgba(10,14,22,.62); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); }
-.stalk svg { display: block; width: 22px; margin: auto; fill: #fff; }
+.stalk button { width: 44px; height: 36px; padding: 0; border: 0; border-radius: 18px; background: none; }
+.stalk svg { display: block; width: 22px; margin: auto; fill: #fff; filter: drop-shadow(0 1px 2px #000); }
 .stalk [aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px #ffb000; }
 .stalk .lit { background: #ffb000; }
-.stalk .lit svg { fill: var(--ink); }
-.pedal { bottom: 18px; border: 0; border-radius: 10px; background: rgba(10,14,22,.62); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); color: #fff; font: 600 14px var(--text); }
-.pedal b { position: absolute; inset: auto 0 9px; text-align: center; font-weight: 600; }
-.pedal::before { content: ''; position: absolute; inset: 12px 16px 34px; background: repeating-linear-gradient(rgba(255,255,255,.6) 0 3px, transparent 3px 11px); }
+.stalk .lit svg { fill: var(--ink); filter: none; }
+.pedal { bottom: 16px; border: 0; border-radius: 16px; background: rgba(10,14,22,.34); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.38); color: #fff; font: 600 13px var(--text); text-shadow: 0 1px 3px #000; }
+.pedal b { font-weight: 600; }
 .pedal.need { background: rgba(242,176,8,.55); animation: need .9s ease-in-out infinite alternate; }
 @keyframes need { to { box-shadow: inset 0 0 0 3px #ffc400, 0 0 18px rgba(255,196,0,.6); } }
 .pedal.down { background: rgba(242,176,8,.8); }
-.pedal.gas { right: 18px; width: 82px; height: 124px; }
-.park { right: 114px; bottom: 116px; width: 96px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: rgba(10,14,22,.62); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); color: #fff; } /* the handbrake, over the brake and below the button to talk */
+.pedal.gas { right: 16px; width: 78px; height: 112px; }
+.park { right: 102px; bottom: 102px; width: 78px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: #c8261b; color: #fff; } /* the handbrake, over the brake for as long as it is on */
 .park[hidden] { display: none; }
 .park b { display: block; width: 24px; margin: auto; border: 2px solid; border-radius: 50%; font: 700 14px/20px var(--text); }
-.park[aria-pressed="true"] { background: #c8261b; }
-.pedal.brake { right: 114px; width: 96px; height: 92px; }
+.pedal.brake { right: 102px; width: 78px; height: 78px; }
 /* whoever changes gears by hand has them beside the brake (cab/gears.js), and all three no wider than the two before */
 .gears { display: none; }
-.geared .pads .gears { display: grid; grid-template-rows: 1fr 30px 1fr; right: 184px; bottom: 18px; width: 48px; height: 124px; }
+.geared .pads .gears { display: grid; grid-template-rows: 1fr 30px 1fr; right: 164px; bottom: 16px; width: 48px; height: 124px; }
 .gears button { padding: 0; border: 0; border-radius: 10px; background: rgba(10,14,22,.62); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
 .gears button.down { background: rgba(242,176,8,.8); }
 .gears button.need { background: rgba(242,176,8,.55); animation: need .9s ease-in-out infinite alternate; }
 .gears svg { display: block; width: 20px; margin: auto; fill: #fff; }
 .gears output { display: grid; place-items: center; color: #fff; font: 800 21px/1 var(--text); text-shadow: 0 1px 4px #000; }
-.geared .pedal.gas { width: 72px; }
-.geared :is(.pedal.brake, .park) { right: 98px; width: 78px; }
+.geared .pedal.gas { width: 68px; }
+.geared :is(.pedal.brake, .park) { right: 90px; width: 68px; }
 body:not(.geared) .with-gears { display: none !important; }
-.extras { right: 14px; top: 12px; display: grid; grid-template-columns: repeat(5, 44px); gap: 6px; } /* the menu in the corner, and below it what else does not fit in one row. What comes up there keeps clear of it */
-.extras [data-do="menu"] { grid-area: 1 / 5; }
-.extras [data-do="window"] { display: none; } /* one presses the glass itself. Upright it is out of sight */
-.extras [data-do="freddo"] { grid-area: 2 / 5; }
-.extras [data-do="palm"] { grid-area: 3 / 5; }
-.extras button { width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(10,14,22,.62); display: grid; place-items: center; }
-.extras svg { width: 23px; fill: #fff; }
+/* what one needs on the road, and the dots: whatever else there is to press has its place behind them, and gets no button of its own over the street (31 Dec 2026: there were fourteen) */
+.round { width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: rgba(10,14,22,.5); display: grid; place-items: center; }
+.round svg { width: 23px; fill: #fff; }
+.round.down { background: rgba(242,176,8,.8); }
+.round.dots { right: 14px; top: 10px; }
+.round.chart { right: 68px; top: 10px; }
+.round.horn { right: 190px; bottom: 16px; }
+.geared .round.horn { right: 222px; }
+.drawer { right: 10px; top: 8px; z-index: 1; display: grid; grid-template-columns: repeat(4, 72px); gap: 2px; padding: 6px; border-radius: 14px; background: rgba(10,14,22,.95); pointer-events: auto; }
+.drawer[hidden], .pads.open :is(.dots, .chart) { display: none; }
+.drawer button { display: grid; justify-items: center; align-content: center; gap: 5px; height: 56px; padding: 0; border: 0; border-radius: 10px; background: none; color: #fff; font: 600 11.5px/1.1 var(--text); }
+.drawer svg { width: 24px; fill: currentColor; }
+.drawer .down { background: rgba(242,176,8,.8); }
+.drawer [aria-pressed="true"] { color: #ffb000; }
+.playing:has(.pads.open) .talkbar { visibility: hidden; } /* the two reach each other on a low screen */
 .touch [data-state="unpaid"] .hold i { display: block; margin-top: 1px; font-size: 13px; }
-.touch .talkbar { left: auto; right: 18px; bottom: 154px; translate: 0 0; flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
+.touch .talkbar { left: auto; right: 16px; bottom: 138px; translate: 0 0; flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
 .touch .hold { padding: 12px 18px; min-height: 52px; }
-.touch [data-state="small"] .hold { justify-content: center; width: 52px; padding: 0; }
-.touch :is([data-state="unpaid"], [data-state="small"], [data-state="new"], [data-state="asked"], [data-state="invited"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
-.touch .sub { bottom: 16px !important; width: calc(100% - 470px); min-width: 250px; }
-.touch .sub { font-size: 18px; }
-.touch .job { top: 46px; left: 14px; max-width: 210px; }
+.touch [data-state="small"] .hold { justify-content: center; width: 46px; min-height: 46px; padding: 0; border-radius: 50%; background: rgba(10,14,22,.5); }
+.touch :is([data-state="unpaid"], [data-state="new"], [data-state="asked"], [data-state="invited"], [data-state="idle"]) .hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); } /* like the pedals: the dashboard behind it is as dark */
+.touch .sub { bottom: 10px !important; box-sizing: border-box; width: max-content; max-width: max(250px, 100% - 480px); padding: 4px 12px; border-radius: 8px; background: rgba(10,14,22,.5); }
+.touch .sub { font-size: 17px; }
+.touch .playing:has(.prompt.on) .arrow { opacity: 0; } /* one sign at a time: what it says is over in some seconds */
+.touch .job { top: 12px; left: 14px; max-width: 210px; }
+.touch .stats:not([hidden]) ~ .job { top: 46px; }
 .touch .job button { padding: 9px 12px; min-height: 40px; }
 .touch .note b { font-size: 15px; }
 .touch .stats:not([hidden]) ~ .job .kick { display: grid; place-items: center; position: absolute; top: 0; right: 0; width: 44px; height: 40px; padding: 0; } /* on computers it is a key. Not before somebody has paid: until then there are no stars to lose */
@@ -909,13 +917,14 @@ body:not(.geared) .with-gears { display: none !important; }
 .touch .stats { left: 14px; top: 12px; gap: 11px; font-size: 13px; }
 .touch .new b { font-size: 13.5px; }
 .touch .plate { top: 12px; padding: 7px 15px; }
-.touch .prompt { top: 12px; left: 236px; right: 266px; width: fit-content; margin: 0 auto; translate: 0 -6px; padding: 10px 18px; }
+.touch .prompt { top: 12px; left: 236px; right: 236px; width: fit-content; margin: 0 auto; translate: 0 -6px; padding: 10px 18px; }
 .touch .prompt.on { translate: 0 0; }
 .touch .prompt b { font-size: 17px; }
 .touch .advice { left: 50%; right: auto; top: 62px; translate: -50% -8px; width: min(330px, 44vw); padding: 11px 14px; rotate: 0deg; }
 .touch .advice.on { translate: -50% 0; }
-.touch .arrow { --size: 60px; }
-.touch .playing:has(.arrow.on) .advice { top: 162px; } /* under the arrow */
+.touch .arrow { --size: 60px; top: 10px; }
+.touch .playing:has(.arrow.on) .plate { opacity: 0; } /* the arrow has the name of the next street in the same place */
+.touch .playing:has(.arrow.on) .advice { top: 98px; } /* under the arrow */
 .touch .playing:has(.prompt.on) .advice { visibility: hidden; } /* the sign needs the room */
 .touch .advice b { font-size: 14.5px; }
 .touch .advice b + p { margin-top: 8px; padding-top: 7px; }
@@ -970,8 +979,8 @@ body:not(.geared) .with-gears { display: none !important; }
 @media (max-height: 520px) {
   /* small, right under the street's name, and narrow enough for the notes on both sides */
   .arrow, .touch .arrow { --size: min(48px, 12vh); top: 68px; max-width: min(270px, 34vw); padding: 5px 13px 5px 8px; }
-  .touch .arrow { top: 56px; }
-  .touch .playing:has(.arrow.on) .advice { top: calc(74px + min(48px, 12vh)); }
+  .touch .arrow { top: 10px; }
+  .touch .playing:has(.arrow.on) .advice { top: calc(30px + min(48px, 12vh)); }
   .menu { --edge: 84vw; padding: 14px max(26px, env(safe-area-inset-right)) 12px max(26px, env(safe-area-inset-left)); align-items: center; }
   .panel { width: calc(84vw - 26px); display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 30px; align-items: center; }
   .about { width: 32vw; }
@@ -1008,30 +1017,23 @@ body:not(.geared) .with-gears { display: none !important; }
   .move .qr { width: 150px; }
 }
 @media (orientation: portrait) {
-  .extras { grid-template-columns: repeat(4, 44px); } /* what one needs, and below it what one likes */
-  .extras [data-do="menu"] { grid-area: 1 / 4; }
-  .extras [data-do="window"] { display: grid; grid-area: 2 / 1; }
-  .extras [data-do="smoke"] { grid-area: 2 / 2; }
-  .extras [data-do="freddo"] { grid-area: 2 / 3; }
-  .extras [data-do="palm"] { grid-area: 2 / 4; }
-  .touch .sub { bottom: 236px !important; width: 90%; }
-  .touch .playing:has(.talkbar.on .off:not([hidden])) .sub { bottom: 280px !important; }
+  .touch .sub { bottom: 246px !important; max-width: 90%; }
+  .touch .playing:has(.talkbar.on .off:not([hidden])) .sub { bottom: 296px !important; }
   .touch .choices { bottom: 320px; width: 92%; }
-  .touch .playing:has(.talkbar.on .off:not([hidden])) .choices { bottom: 336px; }
+  .touch .playing:has(.talkbar.on .off:not([hidden])) .choices { bottom: 350px; }
   .touch .advice { top: calc(194px + var(--said, 0px)); width: calc(100% - 28px); max-width: none; }
   /* the stars under the money: beside it they would stand under the buttons */
   .touch .stats { flex-direction: column; gap: 4px; }
+  .touch .stats:not([hidden]) ~ .job { top: 62px; }
   /* one below the other: the buttons, the passenger's note, the sign, a message */
-  .touch .job { top: 66px; max-width: min(210px, 100% - 226px); } /* as far as the buttons: the second row has four of them, too */
+  .touch .job { max-width: min(210px, 100% - 140px); } /* as far as the buttons */
   .touch .note b { hyphens: auto; overflow-wrap: anywhere; } /* Κωνσταντινουπόλεως is wider than that on a small phone */
   .touch .prompt { top: 116px; left: 14px; right: 14px; }
   .touch .plate { top: calc(116px + var(--said, 0px)); } /* below the lines, if there are any */
-  .touch .playing:has(.job.on) .prompt { top: 168px; }
-  .touch .playing:has(.job.on) .plate { top: calc(168px + var(--said, 0px)); }
   .touch .keys { top: 114px; right: 14px; }
   .touch .toast { top: calc(114px + var(--said, 0px)); right: 14px; }
-  .touch .arrow { top: calc(212px + var(--said, 0px)); }
-  .touch .playing:has(.arrow.on) .advice { top: calc(298px + var(--said, 0px)); }
+  .touch .arrow { top: calc(116px + var(--said, 0px)); }
+  .touch .playing:has(.arrow.on) .advice { top: calc(206px + var(--said, 0px)); }
   .touch .receipt { top: 42%; }
   .touch .onair { max-width: 172px; flex-direction: column; align-items: stretch; gap: 1px; position: relative; }
   .touch .onair { padding-left: 32px; }
@@ -1041,16 +1043,18 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .playing:has(.prompt.on) .toast { top: calc(184px + var(--said, 0px)); }
   .touch .playing:has(.job.on) .keys { top: 170px; }
   .touch .playing:has(.job.on) .toast { top: calc(170px + var(--said, 0px)); }
-  .touch .playing:has(.job.on):has(.prompt.on) .keys { top: 238px; }
-  .touch .playing:has(.job.on):has(.prompt.on) .toast { top: calc(238px + var(--said, 0px)); }
+  .touch .playing:has(.arrow.on) .toast { top: calc(206px + var(--said, 0px)); }
   .touch .toast.tuner { z-index: 1; } /* over the arrow, for as long as somebody turns it */
   .touch .playing:has(.toast.on, .hint.on) .plate { opacity: 0; } /* they stand in the same place */
   /* side by side with the pedals, never under them: whoever pressed on the right end of the wheel used to brake */
-  .touch .talkbar { bottom: 168px; } /* above the button of the wireless, which reaches this far to the right */
+  .touch .talkbar { bottom: 190px; } /* above the horn, which stands over the gas: beside the wheel there is no room for it, and over the brake is the wireless */
+  .touch .round.horn { right: 28px; bottom: 136px; }
   .touch .wheel { width: calc(100% - 192px); height: 220px; }
   .touch .wheel :is(b, .stalk) { left: 14px; width: min(190px, 100% - 22px); }
   .touch .pedal.gas { right: 12px; width: 78px; }
-  .touch :is(.pedal.brake, .park) { right: 100px; width: 84px; }
+  .touch :is(.pedal.brake, .park) { right: 98px; width: 82px; }
+  .touch .park { bottom: 97px; height: 25px; } /* below the button of the wireless */
+  .touch .park b { line-height: 17px; width: 21px; font-size: 12px; }
   .geared.touch .pedal.gas { width: 62px; }
   .geared.touch :is(.pedal.brake, .park) { right: 80px; width: 62px; }
   .geared .pads .gears { right: 148px; width: 42px; }
@@ -1259,11 +1263,12 @@ body:not(.geared) .with-gears { display: none !important; }
 }
 /* and in the window of another app there is less of everything */
 @media (orientation: portrait) and (max-height: 600px) {
-  .touch .sub { bottom: 212px !important; font-size: 16px; }
-  .touch .talkbar { bottom: 165px; } /* between the two */
+  .touch .sub { font-size: 16px; }
   .touch .hold { min-height: 44px; padding: 5px 14px; }
 }
-@media (orientation: landscape) and (max-height: 350px) { .extras [data-do="palm"] { grid-area: 2 / 4; } .touch :is(.toast, .keys) { right: 214px; max-width: max(200px, min(276px, 100% - 430px)); } } /* here the button to talk comes up as far as that: they stand beside it */
+@media (orientation: landscape) and (max-width: 700px) { .touch .sub { bottom: 68px !important; max-width: 230px; } } /* no room between the wheel and the horn: over both */
+@media (orientation: landscape) and (max-width: 800px) { .geared.touch .sub { bottom: 68px !important; max-width: 230px; } }
+@media (orientation: landscape) and (max-height: 350px) { .touch .playing:has(.talkbar.on:not([data-state="small"])) :is(.toast, .keys) { right: 236px; max-width: max(200px, min(276px, 100% - 450px)); } } /* here the button to talk, with words on it, comes up as far as that: they stand beside it */
 /* a phone held sideways, and lower still under the bars of its browser: on 30 Dec 2026 the sign, the news and the wireless together hid the street from a driver, and the GPS */
 @media (orientation: landscape) and (max-height: 430px) {
   .touch .prompt { top: 10px; padding: 7px 14px; outline-width: 1.5px; outline-offset: -4px; }
@@ -1274,11 +1279,11 @@ body:not(.geared) .with-gears { display: none !important; }
   .touch .onair.update:not(.late, .big) i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* a press shows all of it */
 }
 @media (orientation: landscape) and (max-width: 760px) and (max-height: 430px) {
-  .touch .prompt { left: 190px; }
+  .touch .prompt { left: 190px; right: 190px; }
   .touch .playing:has(.onair.update:not([hidden])) .prompt { visibility: hidden; } /* no room for both: the news goes after a few seconds */
 }
-@media (orientation: portrait) and (max-width: 380px) { .extras { grid-template-columns: repeat(4, 40px); gap: 4px; } .extras button { width: 40px; } .touch .job { max-width: calc(100% - 206px); } .touch .note b { font-size: 14px; } }
-@media (orientation: portrait) and (max-width: 340px) { .extras [data-do="window"] { display: none; } /* the passenger's note needs its place */ .touch .stats b { font-size: 22px; } .touch .job { top: 58px; max-width: calc(100% - 162px); } .touch .choices button { padding-inline: 11px; } }
+@media (orientation: portrait) and (max-width: 380px) { .touch .job { max-width: calc(100% - 140px); } .touch .note b { font-size: 14px; } }
+@media (orientation: portrait) and (max-width: 340px) { .touch .stats b { font-size: 22px; } .touch .job { max-width: calc(100% - 136px); } .touch .choices button { padding-inline: 11px; } }
 @media (orientation: landscape) and (max-width: 760px) { .touch .plate { left: calc(50% - 56px); } .touch .prompt { top: 10px; padding: 6px 14px; } } /* between the money and the buttons, and above the lines */
 
 /* the black screen between the menu and the street */

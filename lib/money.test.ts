@@ -5,7 +5,9 @@ import { eq, sql } from 'drizzle-orm';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const { db } = await import('./db'), { answers, passes, players, rides, sessions, usage } = await import('../db/schema'), { COPIES, EMAILS, MAKING, PLAN, RATE, SERVER, answer, kept, machine, money, purposes, spent, subscribed, total, voiced } = await import('./money'), { everyCode } = await import('./codes'), { revoke } = await import('./pay');
+const { db } = await import('./db'), { answers, passes, players, rides, sessions, usage } = await import('../db/schema'), { COPIES, EMAILS, MAKING, PLAN, RATE, SERVER, answer, FEES, kept, machine, took, money, purposes, spent, subscribed, total, voiced } = await import('./money'), { everyCode } = await import('./codes'), { revoke } = await import('./pay');
+/** Before the company sold them, and noon so many days ago. */
+const OLD = new Date('2026-12-30T12:00Z'), noonOf = (back: number) => new Date(Date.parse(`${new Date().toLocaleDateString('sv', { timeZone: 'Europe/Athens' })}T10:00Z`) - back * 864e5);
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.005, `${a} is not ${b}`);
 
 before(async () => {
@@ -18,11 +20,12 @@ test('without anything written down there is nothing to say, not even what the m
   assert.equal(await answer(), null); // and nobody has been answered
 });
 test('what is left of a price after VAT and Stripe', () => {
-  for (const [cents, left] of [[290, 1.94], [430, 3], [690, 4.97]]) near(kept(cents), left);
+  for (const [cents, left] of [[290, 1.94], [430, 3], [690, 4.97]]) near(kept(cents, 0, OLD), left);
+  for (const [cents, left] of [[690, 4.67], [1690, 11.84]]) near(kept(cents, 0, new Date(FEES[0].since)), left); // since the company sells them
 });
 test('of a payment that went back only what Stripe took is left, as a loss, and of one that went back in part the rest', () => {
-  near(kept(490, 490), -(0.25 + 0.245));
-  near(kept(1000, 400), 6 / 1.24 - 0.25 - 0.5);
+  near(kept(490, 490, OLD), -(0.25 + 0.245));
+  near(kept(1000, 400, OLD), 6 / 1.24 - 0.25 - 0.5);
 });
 test('dollars from what was used', () => {
   assert.deepEqual(spent({}), { claude: 0, voice: 0 });
@@ -74,7 +77,7 @@ test('a day is what was paid, without VAT, Stripe and what was used', async () =
   assert.deepEqual([since, first.sold, second.sold, before.server, before.profit], [first.day, 2, 0, 0, 0]);
   near(first.paid, 6.7);
   near(first.vat, 1.3); // 6.70 has 24% in it
-  near(first.stripe, 0.5 + 0.335);
+  near(first.stripe, took(550, noonOf(2)) + took(120, noonOf(2)));
   near(first.voice, (10 + 5.2) / RATE); // more than the plan's part of a day
   assert.equal(first.server, machine(first.day));
   const small = SERVER.at(-1)!.month;
@@ -86,7 +89,7 @@ test('a day is what was paid, without VAT, Stripe and what was used', async () =
   near(first.profit, first.paid - first.vat - first.stripe - subscribed(first.day) - first.voice - first.server);
   near(second.voice, voiced(second.day, 0));
   assert.deepEqual([second.undone, second.back, second.stripe, second.paid, first.undone, first.refunds], [1, 5.5, 0, 0, 0, 0]);
-  near(second.refunds, 0.25 + 0.275); // Stripe does not return what it took
+  near(second.refunds, took(550, noonOf(1))); // Stripe does not return what it took
   near(second.profit, -4 / RATE - subscribed(second.day) - second.voice - second.server - second.refunds);
   assert.ok(now.profit < 0 && now.server > 0); // the machine runs also when nobody plays, and the plan is paid
   const sum = total(list);
@@ -94,17 +97,17 @@ test('a day is what was paid, without VAT, Stripe and what was used', async () =
   near(sum.profit, first.profit + second.profit + now.profit);
 });
 test('of what went back in part the rest is still ours, on the day of the payment and in the last 24 hours', async () => {
-  const d = await db(), payment = 'pi_part', now = async () => { const { list } = await money(7), l = total((await money(1)).list), a = list.at(-1)!; return [a, l].map((x) => [x.sold, x.undone, ...[x.paid, x.back, x.stripe, x.refunds].map((v) => Math.round(v * 1000) / 1000)]); }, was = await now(), more = (by: number[]) => was.map((w) => w.map((v, i) => Math.round((v + by[i]) * 1000) / 1000));
+  const d = await db(), payment = 'pi_part', now = async () => { const { list } = await money(7), l = total((await money(1)).list), a = list.at(-1)!; return [a, l].map((x) => [x.sold, x.undone, x.paid, x.back, x.stripe, x.refunds]); }, was = await now(), more = async (by: number[]) => (await now()).forEach((w, i) => w.forEach((v, j) => near(v, was[i][j] + by[j]))), fee = took(1000);
   await d.insert(passes).values({ id: 'part', cents: 1000, payment });
-  assert.deepEqual(await now(), more([1, 0, 10, 0, 0.75, 0]));
+  await more([1, 0, 10, 0, fee, 0]);
   await revoke(payment, 400);
-  assert.deepEqual(await now(), more([0, 1, 6, 4, 0, 0.75]));
+  await more([0, 1, 6, 4, 0, fee]);
   await revoke(payment, 400), await revoke(payment, 300); // heard again, and out of order
-  assert.deepEqual(await now(), more([0, 1, 6, 4, 0, 0.75]));
+  await more([0, 1, 6, 4, 0, fee]);
   await revoke(payment, 700); // Stripe says how much it is by now, not how much more
-  assert.deepEqual(await now(), more([0, 1, 3, 7, 0, 0.75]));
+  await more([0, 1, 3, 7, 0, fee]);
   await revoke(payment); // and the bank took all of it
-  assert.deepEqual(await now(), more([0, 1, 0, 10, 0, 0.75]));
+  await more([0, 1, 0, 10, 0, fee]);
   await d.delete(passes).where(eq(passes.id, 'part'));
 });
 test('an answer costs what Claude and ElevenLabs took these days, by the answers of these days, and a code what its answers did', async () => {
@@ -114,10 +117,10 @@ test('an answer costs what Claude and ElevenLabs took these days, by the answers
   const all = await everyCode(), of = (id: string) => all.find((c) => c.id === id)!;
   assert.deepEqual(['a', 'b', 'c', 'd'].map((id) => of(id).said), [3, 0, 1, 3]);
   near(of('a').cost, 3 * each);
-  near(of('a').profit, kept(550) - 3 * each); // paid for
-  assert.deepEqual([of('b').cost, of('b').profit], [0, kept(120)]); // and never talked
-  near(of('c').profit, -each - 0.525); // the money went back: what its answers cost and what Stripe has kept
+  near(of('a').profit, kept(550, 0, noonOf(2)) - 3 * each); // paid for
+  assert.deepEqual([of('b').cost, of('b').profit], [0, kept(120, 0, noonOf(2))]); // and never talked
+  near(of('c').profit, -each - took(550, noonOf(1))); // the money went back: what its answers cost and what Stripe has kept
   near(of('d').profit, -3 * each); // nobody paid for it: a free one is counted day by day
   await d.delete(answers);
-  assert.deepEqual([await answer(), (await everyCode()).find((c) => c.id === 'a')!.profit], [null, kept(550)]); // nobody knows what an answer costs: it counts as nothing
+  assert.deepEqual([await answer(), (await everyCode()).find((c) => c.id === 'a')!.profit], [null, kept(550, 0, noonOf(2))]); // nobody knows what an answer costs: it counts as nothing
 });

@@ -36,10 +36,10 @@ test('a thumb that slides from the gas onto the brake brakes, and beside both it
   assert.equal(onto(780, 260, boxes, 'brake'), 'gas');
 });
 
-test('a tap on one of the three buttons above the wheel is for that one, and beside them for none', () => {
-  const box = (left) => ({ left, right: left + 44, top: 100, bottom: 136 }), boxes = [box(24), box(97), box(170)];
-  assert.deepEqual([46, 119, 192].map((x) => stalk(x, 118, boxes)), [-1, 0, 1]);
-  assert.equal(stalk(82, 118, boxes), null);
+test('a tap on one of the two buttons above the wheel is for that one, and beside them for neither', () => {
+  const box = (left) => ({ left, right: left + 44, top: 100, bottom: 136 }), boxes = [box(24), box(170)];
+  assert.deepEqual([46, 192].map((x) => stalk(x, 118, boxes)), [-1, 1]);
+  assert.equal(stalk(119, 118, boxes), null);
   assert.equal(stalk(46, 150, boxes), null, 'the wheel is below them');
 });
 

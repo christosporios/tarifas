@@ -760,7 +760,7 @@ hud.options.switches = () => {
   ];
 };
 const toggleWindow = () => (record.use('window'), smoke.toggleWindow(), true);
-const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side) : hazard()), tap: (e) => presses(e, FINGER) });
+const touch = TOUCH && new Touch(root, { horn: (on) => (tips.used('horn'), sound.horn(on)), map: () => (tips.used('map'), map.toggle()), radio: () => (tips.used('radio'), radioButton()), smoke: light, window: toggleWindow, freddo: sip, palm: () => moutza?.ask(), gear: (by) => change(by), hand: () => (tips.used('hand'), pull()), dots: () => tips.used('dots'), menu, wheel: (end) => record.use(end ? 'wheel end' : 'wheel'), slid: () => record.use('slid'), flash: (side) => (tips.used('flash'), side ? flash.press(side) : hazard()), tap: (e) => presses(e, FINGER) });
 const first = (game.first = new First(game));
 if (params.has('akouo')) first.line = () => ''; // it speaks of pedals and a wheel
 const tips = (game.tips = new Tips(game, touch));
@@ -920,7 +920,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 addEventListener('resize', () => view.resize());
 
-const pedals = (stuck) => touch && (touch.back(car.v, stuck, car.manual ? car.gear : undefined), touch.park(car.v, handbrake.on), touch.go(first.still && !input.gas));
+const pedals = (stuck) => touch && (touch.back(car.v, stuck, car.manual ? car.gear : undefined), touch.park(handbrake.on), touch.go(first.still && !input.gas));
 function readInput(dt) {
   const on = (...k) => k.some((c) => keys.has(c));
   let gas = on('KeyW', 'ArrowUp') ? 1 : 0, brake = on('KeyS', 'ArrowDown') ? 1 : 0;

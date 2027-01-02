@@ -1,4 +1,4 @@
-// Followers as passengers. A streamer whom an admin has approved opens a list, whoever follows them on Twitch comes to it by a link, and the streamer picks up one of those who wait, by lot.
+// Followers as passengers. A streamer whom an admin has approved opens a list, whoever follows them on Twitch comes to it by a link, and the streamer picks up one of those who wait: whom they like, or by lot.
 // Here is who waits, who was picked and who may not come back. What happens once they are in the city, and how the two of them talk, is in server/riders.ts. That somebody follows the streamer is what Twitch says (app/twitch).
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import { seal, signed } from './guard';
 import { settled } from './settings';
 
 export const MOST = 500; // who can wait for one streamer
+const NAMED = 100; // and how many of them the streamer reads by name
 export const CALL = 15; // seconds to say that they come, or somebody else is picked
 const GRACE = 3; // seconds more until we believe it: their page asks only now and then
 export const SEEN = 45; // seconds after which whoever has not asked is no longer there
@@ -60,23 +61,25 @@ export async function streams(player: string): Promise<Mine | null> {
   const [s] = await rows<Mine>(sql`select s.login, coalesce(s.name, s.login) as name, s.twitch_id as "twitchId", ${opened} as open from streamers s where s.player_id = ${player} and s.twitch_id is not null`);
   return s && (await running()) ? s : null;
 }
-export type Look = { open: boolean; waiting: number; picked?: { ride: string; name: string; state: 'called' | 'comes' | 'missed'; secs: number } };
+/** names: who waits, as [id, name], whoever has not been in the cab first, and then whoever came first. */
+export type Look = { open: boolean; waiting: number; names: [string, string][]; picked?: { ride: string; name: string; state: 'called' | 'comes' | 'missed'; secs: number } };
 /** What their page shows. It asks again and again, and that keeps the list open. ride: the one they have picked. */
 export async function look(login: string, ride?: string): Promise<Look> {
   const [s] = await rows<{ open: boolean }>(sql`update streamers s set looked_at = now() where login = ${login} returning open_at is not null as open`);
   const [{ n }] = await rows<{ n: number }>(sql`select count(*)::int as n from riders where login = ${login} and state = 'wait' and not blocked and ${live}`);
   const [r] = ride ? await rows<{ name: string; state: 'called' | 'comes' | 'missed'; secs: number }>(sql`
     select name, case when state = 'called' and until < now() - make_interval(secs => ${GRACE}::int) then 'missed' else state end as state, greatest(0, ceil(extract(epoch from until - now())))::int as secs from riders where login = ${login} and ride = ${ride}`) : [];
-  return { open: !!s?.open, waiting: n, ...(r && ride && { picked: { ride, ...r } }) };
+  const names = n ? await rows<{ id: string; name: string }>(sql`select id, name from riders where login = ${login} and state = 'wait' and not blocked and ${live} order by rode_at nulls first, joined_at, id limit ${NAMED}::int`) : [];
+  return { open: !!s?.open, waiting: n, names: names.map((r) => [r.id, r.name]), ...(r && ride && { picked: { ride, ...r } }) };
 }
 export const open = (login: string, yes: boolean) => rows(sql`update streamers set open_at = ${yes ? sql`coalesce(open_at, now())` : sql`null`}, looked_at = now() where login = ${login} returning login`);
-/** One of those who wait, by lot: first among those who have not been in the cab, and then whoever was there longest ago. Null if nobody waits. */
-export async function draw(login: string, city: string, places: Choice[]): Promise<{ ride: string; name: string } | null> {
+/** One of those who wait. who: the one that the streamer wants. Otherwise by lot: first among those who have not been in the cab, and then whoever was there longest ago. Null if nobody waits, or that one no longer does. */
+export async function draw(login: string, city: string, places: Choice[], who?: string): Promise<{ ride: string; name: string } | null> {
   const ride = randomUUID();
   await rows(sql`update riders set state = 'missed' where login = ${login} and state = 'called' returning id`); // whoever was asked before is not waited for any longer
   const [r] = await rows<{ name: string }>(sql`
     update riders set state = 'called', ride = ${ride}, until = now() + make_interval(secs => ${CALL}::int), city = ${city}, places = ${JSON.stringify(places)}::jsonb, place = null
-    where id = (select id from riders where login = ${login} and state = 'wait' and not blocked and ${live} order by rode_at nulls first, random() limit 1 for update skip locked) returning name`);
+    where id = (select id from riders where login = ${login} and state = 'wait' and not blocked and ${live} ${who ? sql`and id = ${who}::uuid` : sql``} order by rode_at nulls first, random() limit 1 for update skip locked) returning name`);
   return r ? { ride, name: r.name } : null;
 }
 
@@ -88,7 +91,7 @@ async function kept(player: string, twitchId = '') {
   const all = await rows<{ id: string }>(sql`select distinct player_id as id from riders where player_id is not null and twitch_id in (${twitchId}, (select twitch_id from riders where player_id = ${player} limit 1))`);
   return [player, ...all.map((r) => r.id)].some((id) => quiet[id] > now || banned[id] > now);
 }
-/** They follow the channel, says Twitch, and have read what the page says: they wait from now on. */
+/** They follow the channel, says Twitch, and have read what the page says. They wait as soon as their page has heard them speak (`again`). */
 export async function enter(login: string, twitch: { id: string; name: string }, player: string): Promise<Refused | null> {
   if (!(await running())) return 'off';
   if (await kept(player, twitch.id)) return 'kept';
@@ -102,18 +105,18 @@ export async function enter(login: string, twitch: { id: string; name: string },
   const name = shown(twitch.name) || 'follower';
   await (await db()).insert(players).values({ id: player }).onConflictDoNothing(); // they may never have played, and what somebody says is only written down and checked if there is such a player (lib/moderate.ts)
   await rows(sql`
-    insert into riders (login, twitch_id, name, player_id) values (${login}, ${twitch.id}, ${name}, ${player})
-    on conflict (login, twitch_id) do update set name = excluded.name, player_id = excluded.player_id, seen_at = now(), joined_at = now(), state = case when riders.state in ('called', 'comes') and riders.until > now() then riders.state else 'wait' end returning id`);
+    insert into riders (login, twitch_id, name, player_id, state) values (${login}, ${twitch.id}, ${name}, ${player}, 'mic')
+    on conflict (login, twitch_id) do update set name = excluded.name, player_id = excluded.player_id, seen_at = now(), joined_at = now(), state = case when riders.state in ('called', 'comes') and riders.until > now() then riders.state else 'mic' end returning id`);
   return null;
 }
-export type Waiting = { is: 'out'; why?: Refused } | { is: 'wait' | 'missed' | 'rode'; waiting: number; name: string } | { is: 'called'; secs: number; places: Choice[]; name: string } | { is: 'comes'; city: string; pass: string; to: string; name: string };
+export type Waiting = { is: 'out'; why?: Refused } | { is: 'mic' | 'wait' | 'missed' | 'rode'; waiting: number; name: string } | { is: 'called'; secs: number; places: Choice[]; name: string } | { is: 'comes'; city: string; pass: string; to: string; name: string };
 type Row = { id: string; name: string; state: (typeof riders.$inferSelect)['state']; blocked: boolean; open: boolean; secs: number; old: boolean; late: boolean; ride: string | null; city: string | null; places: Choice[] | null; place: number | null; driver: string | null; waiting: number };
 const mine = (login: string, player: string) => rows<Row>(sql`
   select r.id, r.name, r.state, r.blocked, ${opened} as open, greatest(0, ceil(extract(epoch from r.until - now())))::int as secs, r.seen_at < now() - interval '15 seconds' as old, r.until < now() - make_interval(secs => ${GRACE}::int) as late, r.ride, r.city, r.places, r.place, s.player_id as driver,
     (select count(*)::int from riders where login = s.login and state = 'wait' and not blocked and ${live}) as waiting
   from riders r join streamers s on s.login = r.login where r.login = ${login} and r.player_id = ${player} order by r.joined_at desc limit 1`).then((l) => l[0]);
-/** What the page of a follower shows. It asks every few seconds, and is only written down now and then: there may be hundreds. */
-export async function waits(login: string, player: string): Promise<Waiting> {
+/** What the page of a follower shows. It asks every few seconds, and is only written down now and then: there may be hundreds. heard: this page has tried their microphone. One that was loaded anew has not, and nobody is picked from it until it has. */
+export async function waits(login: string, player: string, heard = true): Promise<Waiting> {
   const r = await mine(login, player);
   if (!r) return { is: 'out' };
   if (r.blocked) return { is: 'out', why: 'thrown' };
@@ -124,13 +127,14 @@ export async function waits(login: string, player: string): Promise<Waiting> {
   if (r.state === 'comes' && r.driver && r.city && r.ride && r.place !== null) return { is: 'comes', city: r.city, name: r.name, to: r.places?.[r.place]?.name ?? '', pass: pass({ ride: r.ride, driver: r.driver, rider: player, name: r.name, place: r.place, until: Date.now() + PASS }) };
   if (r.state === 'called' && !r.late) return { is: 'called', secs: r.secs, places: r.places || [], name: r.name };
   if (!r.open) return { is: 'out', why: 'closed' };
-  return { is: r.state === 'wait' ? 'wait' : r.state === 'rode' ? 'rode' : 'missed', waiting: r.waiting, name: r.name };
+  if (r.state === 'wait' && !heard && (await rows(sql`update riders set state = 'mic' where id = ${r.id} and state = 'wait' returning id`)).length) r.state = 'mic', r.waiting--;
+  return { is: r.state === 'wait' || r.state === 'rode' || r.state === 'mic' ? r.state : 'missed', waiting: r.waiting, name: r.name };
 }
 /** «Έρχομαι», and where to. False: it was too late. */
 export const come = async (login: string, player: string, place: number) => !!(await rows(sql`
   update riders set state = 'comes', place = ${place}::int, rode_at = now(), seen_at = now() where login = ${login} and player_id = ${player} and state = 'called' and not blocked and until > now() - make_interval(secs => ${GRACE}::int) and ${place}::int < jsonb_array_length(places) returning id`)).length;
-/** Once more into the list, after a ride or a call that they have missed. */
-export const again = (login: string, player: string) => rows(sql`update riders set state = 'wait', seen_at = now() where login = ${login} and player_id = ${player} and not blocked and (state in ('missed', 'rode') or (state = 'called' and until < now() - make_interval(secs => ${GRACE}::int))) returning id`);
+/** Into the list, once their page has heard them, and once more after a ride or a call that they have missed. */
+export const again = (login: string, player: string) => rows(sql`update riders set state = 'wait', seen_at = now() where login = ${login} and player_id = ${player} and not blocked and (state in ('mic', 'missed', 'rode') or (state = 'called' and until < now() - make_interval(secs => ${GRACE}::int))) returning id`);
 /** They do not want to any more. Nothing is left of them, unless they were thrown out. */
 export const leave = (login: string, player: string) => rows(sql`delete from riders where login = ${login} and player_id = ${player} and not blocked returning id`);
 

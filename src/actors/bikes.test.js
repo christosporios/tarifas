@@ -82,3 +82,16 @@ test('a cyclist has a helmet of their own kind or none, and both hands on the ba
     }
   }
 });
+
+test('a cyclist who waves has one hand on the bar, and the other arm straight up from the shoulder', async () => {
+  const { riderGeometry } = await import('../world/scooters.js'), { cycle, waver } = await import('../cities/london/cycle.js'), seen = (g) => [...new Set(g.index.array)].map((i) => [0, 1, 2].map((k) => g.attributes.position.array[i * 3 + k]));
+  const whole = cycle(false, riderGeometry, true);
+  for (const side of [-1, 1]) {
+    const g = cycle(false, riderGeometry, true, side), { at, arm } = waver(riderGeometry, side), on = (s) => seen(g).filter(([x, y, z]) => z * s > 0.16 && x > 0.3 && x < 0.5 && y > 0.95 && y < 1.1).length;
+    assert.equal(whole.index.count, g.index.count + arm.index.count);
+    assert.ok(on(-side) > on(side) + 10, `${on(-side)} ${on(side)}`);
+    const P = seen(arm), up = P.reduce((a, b) => (b[1] > a[1] ? b : a));
+    assert.ok(up[1] > 0.42 && up[1] < 0.75 && Math.hypot(up[0], up[2]) < 0.22, `${up}`), assert.ok(Math.min(...P.map((p) => p[1])) > -0.3, `${Math.min(...P.map((p) => p[1]))}`);
+    assert.ok(at[1] > 1.3 && at[1] < 1.6, `${at}`);
+  }
+});

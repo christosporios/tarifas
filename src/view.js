@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { angle, wider } from './angle.js';
 import { turn } from './side.js';
 import { shade, U } from './world/materials.js';
-import { chosen, EDGES, edges, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
+import { APPLE, chosen, EDGES, edges, higher, holds, LEVEL, LEVELS, LIGHT, lower, meant, PLATES, SCALE, settle, SIXTY, SMALL, TRIAL } from './level.js';
 import { battery } from './picture/battery.js';
-import { Pace } from './picture/pace.js';
+import { FIRM, Pace } from './picture/pace.js';
 import { Timer } from './picture/timer.js';
 import { ALONE, APART, layerOf, sendings, single, sort } from './picture/costs.js';
 import { LOOK } from '#look';
@@ -441,11 +441,13 @@ const GRADED = /* glsl */ `
   }`;
 
 /** How finely the street was drawn when it last ran smoothly here; a first visit starts a little below full and climbs. */
+/** An iPhone on its best level: the other levels are for those that could not do that. */
+const FIRMLY = LEVEL === 'phone' && APPLE;
 function keptScale() {
   if (chosen && !SMALL) return 1; // all that belongs to the level
   try {
     const k = +localStorage.getItem(SCALE);
-    if (k >= 0.5 && k <= 2) return TRIAL ? Math.min(k, 1) : k; // the level before had fewer to begin with
+    if (k >= 0.5 && k <= 2) return TRIAL ? Math.min(k, 1) : FIRMLY ? Math.max(k, FIRM) : k; // the level before had fewer to begin with
   } catch {} // storage may be switched off
   return innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2 > 3.4e6 ? 0.85 : 1;
 }
@@ -517,6 +519,7 @@ export class View {
     };
     this.pace = new Pace(q, keptScale(), { rescale: () => this.resize(), keep: keepScale, lower: level('slow', () => lower()), higher: level('spare', higher), settle: level('fits', settle), thin: () => this.thin(), warn: () => this.onSlow?.(), yields: () => this.onHeavy?.(), tires: SIXTY && ((secs) => this.onTired?.(secs)) }, TRIAL);
     if (holds()) this.pace.hold(true, meant());
+    if (FIRMLY) this.pace.firm();
     if (SMALL) void battery((low) => this.pace.save(low));
     this.timer = SMALL ? null : new Timer(gl); // phones have enough to do
     this.resize();

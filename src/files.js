@@ -90,6 +90,8 @@ export async function load(path, as = 'arrayBuffer', open = (v) => v, how = {}) 
     }
   }
 }
+/** What a street can do without is not waited for longer than this, in ms: it stands without it. */
+export const soon = (work, most = 5000) => { let t; return Promise.race([work, new Promise((ok) => (t = setTimeout(ok, most)))]).finally(() => clearTimeout(t)); };
 /** For what somebody can drive without, but should not have to all evening: once more and once more, later each time, unless there is no such file. missed: hears why it did not come. */
 export async function sure(work, missed, wait = 5e3) {
   for (; ; wait = Math.min(2 * wait, 120e3)) {

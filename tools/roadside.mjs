@@ -55,3 +55,18 @@ for (const sheet of SHEETS) {
   }
 }
 for (const k of Object.keys(sum).sort()) console.log(k, sum[k], where[k].slice(0, 6).join(' '));
+
+// The shelters with a poster have numbers without gaps (SOUTHERN in src/world/posters.js): where some went, those with the highest numbers of the newest sheet take theirs
+if (!DRY && SHEETS.includes('attica')) {
+  const FIRST = 4000, taken = new Set(), own = [];
+  for (const sheet of ['map', 'south', 'dytika', 'attica']) for (const f of fs.readdirSync(inPublic(`${sheet}/c`))) for (const [k, h] of (open(inPublic(`${sheet}/c/${f}`)).halts || []).entries()) if (h[3] >= FIRST) {
+    taken.add(h[3]);
+    if (sheet === 'attica') own.push([h[3], f, k]);
+  }
+  const gaps = [], moved = new Map();
+  for (let n = FIRST; n < FIRST + taken.size; n++) if (!taken.has(n)) gaps.push(n);
+  for (const [n, f, k] of own.sort((a, b) => b[0] - a[0]).slice(0, gaps.length)) n >= FIRST + taken.size && (moved.get(f) || moved.set(f, []).get(f)).push([k, gaps.shift()]);
+  if (gaps.length) throw new Error(`${gaps.length} numbers of shelters are free, and no shelter of the newest sheet can take them`);
+  for (const [f, l] of moved) { const file = inPublic(`attica/c/${f}`), c = open(file); for (const [k, n] of l) c.halts[k][3] = n; write(file, c); }
+  console.log(`${taken.size} shelters from ${FIRST} on, for SOUTHERN in src/world/posters.js`);
+}

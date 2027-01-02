@@ -31,7 +31,7 @@ const city = createServer((req, res) => {
 await new Promise((r) => city.once('listening', r));
 const HOME = 'https://game.example', SECRETS = { SESSION_SECRET: 'geheim'.repeat(8), ADMIN_PASSWORD: 'ο κωδικός μου εδώ', STRIPE_SECRET_KEY: 'sk_test_verysecret', STRIPE_WEBHOOK_SECRET: 'whsec_verysecret', ANTHROPIC_API_KEY: 'sk-ant-verysecret', INSTAGRAM_TOKEN: 'IGAAverysecret' };
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SITE_URL: HOME, CITY_URL: `http://127.0.0.1:${(city.address() as { port: number }).port}`, ...SECRETS });
-const { db } = await import('./db'), s = await import('../db/schema'), { RESOURCE, agree } = await import('./connect'), { BY_HAND, TOOLS, run, serve } = await import('./mcp'), { settled } = await import('./settings'), { seen } = await import('./bans'), { towns } = await import('./towns'), { loudness } = await import('./files'), { sheet } = await import('./moderate');
+const { kept: keeps, took } = await import('./money'), { db } = await import('./db'), s = await import('../db/schema'), { RESOURCE, agree } = await import('./connect'), { BY_HAND, TOOLS, run, serve } = await import('./mcp'), { settled } = await import('./settings'), { seen } = await import('./bans'), { towns } = await import('./towns'), { loudness } = await import('./files'), { sheet } = await import('./moderate');
 const { POST } = await import('../app/oauth/[what]/route'), { services } = await import('./talk/services');
 
 // nobody outside is asked anything. The one who writes questions answers with what we want to hear
@@ -110,7 +110,7 @@ test('whatever the panel does a tool does as well, and nobody can add to one wit
   }
 });
 test('whatever a page of the panel reads a tool reads as well', () => {
-  const other: Record<string, string> = { 'figures.places': 'results.results', 'box.crews': 'front.machines', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'counts.talks': 'counts.numbers', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered', 'terms.brief': 'terms.until', 'packs.tried': 'packs.allPacks', 'codes.everyCode': 'codes.codesOn' }; // the same, had in another way
+  const other: Record<string, string> = { 'money.kept': 'prices.setPrices', 'figures.places': 'results.results', 'box.crews': 'front.machines', 'city.headcount': 'city.count', 'city.maps': 'city.built', 'city.state': 'city.everywhere', 'stats.daily': 'stats.stats', 'counts.talks': 'counts.numbers', 'log.everything': 'log.shifts', 'find.found': 'find.bare', 'updates.html': 'updates.everyUpdate', 'terms.shelter': 'terms.sheltered', 'terms.brief': 'terms.until', 'packs.tried': 'packs.allPacks', 'codes.everyCode': 'codes.codesOn' }; // the same, had in another way
   const from = (file: string, where: RegExp) => [...readFileSync(file, 'utf8').matchAll(where)].flatMap(([, names, lib]) => names.split(',').map((n) => n.trim().split(' as ')[0]).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type ')).map((n) => `${lib}.${n}`));
   const has = from('lib/mcp.ts', /^import \{(.+)\} from '\.\/([\w/]+)'/gm), pages = globSync('app/admin/**/*.{ts,tsx}').filter((f) => !/admin\/(actions|login|connect|tape|ear\/)/.test(f)); // no tool plays how drivers sounded, on purpose. ear shows nothing: it only gives a line of the page its pass to the city
   const lacks = pages.flatMap((f) => from(f, /^(?:im|ex)port \{(.+)\} from '@\/lib\/([\w/]+)'/gm).filter((n) => !/^(admin|cities|minute)\.|^city\.cityOf$/.test(n) && !has.includes(other[n] || n)).map((n) => `${n} of ${f}`));
@@ -223,7 +223,7 @@ test('the pages that only show something', async () => {
   assert.match(news.news[0].recorded_voices, /^0 of [1-9]/);
   assert.deepEqual([news.news[0].recordings, (await good('get_news', { listen: true })).news[0].recordings, (await good('get_news', { page: 1 })).news], [undefined, [], []]);
   const posters = await good('list_posters'), own = posters.posters[0];
-  assert.deepEqual([posters.on, own.drawn_by_the_game, posters.shelters, posters.posters.reduce((n: number, p: Got) => n + (p.shelters || 0), 0) > 1690], [12, true, 3107, true]);
+  assert.deepEqual([posters.on, own.drawn_by_the_game, posters.shelters, posters.posters.reduce((n: number, p: Got) => n + (p.shelters || 0), 0) > 1690], [12, true, 3078, true]);
   for (const p of posters.posters) assert.ok((await good('see_poster', { id: p.id })).says.length > 1, p.id);
   assert.ok((await good('see_poster', { id: 'metro' })).says.includes('ΜΕΤΡΟ'));
   await bad('see_poster', { id: 'nothing' }, /Δεν υπάρχει/);
@@ -352,7 +352,7 @@ test('codes', async () => {
   const all = await good('list_codes'), [mine] = all.codes.filter((c: Got) => c.kind === 'press'), paid = all.codes.find((c: Got) => c.kind === 'paid');
   assert.deepEqual([all.of, mine.for, mine.finer, paid.euros, paid.code, 'id' in paid, all.link], [3, 'Εφημερίδα', true, 3, 'ab••-••••', false, `${HOME}/?code=<code>`]);
   for (const c of made.codes) assert.ok(!JSON.stringify(all).includes(c) && !JSON.stringify(all).includes(c.replace('-', '')), 'no whole code is listed');
-  const sums = all.cost_and_profit, kept = +(3 / 1.24 - 0.25 - 0.15).toFixed(2); // of three euros, after VAT and Stripe
+  const sums = all.cost_and_profit, kept = +(3 / 1.24 - took(300)).toFixed(2); // of three euros, after VAT and Stripe
   assert.deepEqual([paid.answers, paid.cost_euros, paid.profit_euros, mine.profit_euros, sums.all_together.codes, sums.all_together.by_kind.press.codes, sums.all_together.by_kind.paid.profit_euros], [0, 0, kept, 0, 3, 2, kept]);
   assert.ok(!('by_kind' in (await good('list_codes', { kind: 'press' })).cost_and_profit.all_together), 'of one kind there is only one sum');
   await bad('switch_item', { what: 'code', ids: ['cs_test_payment'], on: false }, /Stripe/);
@@ -458,8 +458,8 @@ test('the city', async () => {
   assert.deepEqual([await days('quiet'), await days('banned'), kept_out, p.kept_out_until, p.may_not_speak_until], [[[ME, 7]], [[ME, 366]], [{ driver: '00000000', until: 'for good' }], 'for good', p.may_not_speak_until]);
   assert.deepEqual([p.driver, p.taxi, p.driving_now.street, p.shifts, p.hours, p.rides_completed, p.paid_euros, p.pass.kind, drivers[0].driver], ['00000000', 7, 'Σταδίου', 3, 0.5, 3, 3, 'bought', '00000000']);
   const [{ since, state, ...pass }] = p.passes, came = p.last_days.days as { minutes: number; shifts: number; rides_completed: number }[], sum = (of: (d: (typeof came)[number]) => number) => came.reduce((n, d) => n + of(d), 0); // what the card of a player shows, too
-  assert.deepEqual([p.days_played, sum((d) => d.minutes), sum((d) => d.shifts), sum((d) => d.rides_completed), p.last_shift_on, p.stars_on_average, p.answers_to_passengers, p.free_codes, p.cost_euros, p.profit_euros], [came.length, 30, 3, 3, 'a computer', 5, 3, undefined, 0, 2.02]);
-  assert.deepEqual([pass, /^20\d\d-/.test(since), /^good until 20/.test(state)], [{ kind: 'bought', euros: 3, hours: 24, answers: 0, cost_euros: 0, profit_euros: 2.02 }, true, true]); // nobody knows here what an answer costs
+  assert.deepEqual([p.days_played, sum((d) => d.minutes), sum((d) => d.shifts), sum((d) => d.rides_completed), p.last_shift_on, p.stars_on_average, p.answers_to_passengers, p.free_codes, p.cost_euros, p.profit_euros], [came.length, 30, 3, 3, 'a computer', 5, 3, undefined, 0, +keeps(300).toFixed(2)]);
+  assert.deepEqual([pass, /^20\d\d-/.test(since), /^good until 20/.test(state)], [{ kind: 'bought', euros: 3, hours: 24, answers: 0, cost_euros: 0, profit_euros: +keeps(300).toFixed(2) }, true, true]); // nobody knows here what an answer costs
   assert.equal((await good('get_player', { taxi: 7 })).driver, '00000000');
   assert.deepEqual([p.same_address.players, p.same_address.last[0].driver, JSON.stringify(p).includes('1.2.3.4')], [1, '00000001', false]); // who, but not from where
   await bad('get_player', { taxi: 8 }, /αυτό το ταξί/), await bad('get_player', {}, /ταξί/), await bad('ban_player', { driver: 'ffffffff' }, /Δεν υπάρχει/);
@@ -586,6 +586,12 @@ test('what drivers said on the radio, and what came of it', async () => {
   const { before_a_new_game: { until: ____, ...had } } = await good('get_player', { driver: '11111111' });
   await good('bring_progress_back', { driver: '11111111' });
   assert.deepEqual([had, (await d.select().from(s.saves).where(whose))[0].items], [{ euros: 87.4, rides: 12 }, own(87.4, 12)]);
+  const NEW = '22222222-0000-4000-8000-000000000002', says = { old: '11111111', now: '22222222', city: 'athens', last_shift: '2020-01-01' };
+  await bad('move_progress', says, /Δεν/), await bad('move_progress', { ...says, now: '11111111' }, /ίδιος παίκτης/), await bad('move_progress', { ...says, last_shift: 'χθες' }, /nvalid/);
+  await d.insert(s.changes).values({ what: 'progress code', to: { old: YOU, mine: NEW, by: 'x', ok: false, home: true, fits: ['rides'] } });
+  assert.deepEqual((await good('list_progress_codes')).claims.map(({ at: _, ...c }: Got) => c), [{ old: '11111111', now: '22222222', by: 'x', code_made: false, used: false, same_address: true, fits: ['rides'] }]);
+  assert.deepEqual((await good('get_changes')).rows.filter((r: unknown[]) => r[1] === 'progress code'), [], 'nothing about a player there, where readers look');
+  await d.delete(s.changes).where(eq(s.changes.what, 'progress code'));
   const before = (await d.select().from(s.passes)).length;
   await bad('give_pass', { driver: '11111112', hours: 168 }, /Δεν/), await bad('give_pass', { driver: '11111111', hours: 5 }, /./);
   assert.match((await good('give_pass', { driver: '11111111', hours: 168 })).ok, /^Έχει πάσο ως [^.]+ στις \d+:\d\d\.$/), await bad('give_pass', { driver: '11111111', hours: 24 }, /Έχει ήδη πάσο/);
@@ -796,7 +802,7 @@ test('a reader has only what reads, no code of a pass, and only what they have l
   claude = await connect(await letIn('A guest\'s', 'guest'));
   try {
     const { tools } = await claude.listTools(), names = tools.map((t) => t.name);
-    assert.deepEqual(names.sort(), Object.entries(TOOLS).filter(([name, t]) => t.reads && !t.world && !['list_accounts', 'list_recordings'].includes(name)).map(([name]) => name).sort());
+    assert.deepEqual(names.sort(), Object.entries(TOOLS).filter(([name, t]) => t.reads && !t.world && !['list_accounts', 'list_recordings', 'list_progress_codes'].includes(name)).map(([name]) => name).sort());
     assert.ok(names.length > 15 && tools.every((t) => t.annotations!.readOnlyHint));
     assert.match(claude.getInstructions()!, /change nothing/);
     for (const [name, args] of Object.entries(CHANGES)) await assert.rejects(claude.callTool({ name, arguments: args }), /not found/i, name);

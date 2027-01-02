@@ -49,6 +49,8 @@ function start() {
 /** After so many pieces with all that is on them a worker on an iPhone goes for a fresh one. WebKit gives back only slowly what a worker has once taken: 170 MB for the two of them after some minutes of driving, and a phone closes a page that holds too much. */
 const ZINC = 28; // times as bright as the black paint of the others
 const SPENT = 12;
+/** s without a word from a worker that has work: then it is asked whether it is there, and then another one is sent for. */
+const ASKED = 15, GONE = 35;
 
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 /** The same, for what nobody reads again once the graphics card has it. */
@@ -353,6 +355,8 @@ export class City {
     ((this.when ??= {})[what] ??= [])[n] ??= Math.round(performance.now());
   }
   hear(w, m) {
+    w.quiet = 0;
+    if (m.here) return;
     if (m.up) {
       w.up = true, this.mark('up', 0);
       if (!this.workers.includes(w)) this.late(w);
@@ -541,6 +545,21 @@ export class City {
     const k = i + '_' + j;
     if (c && this.chunks.get(k) === c && c[type] === 'loading') type === 'base' ? this.chunks.delete(k) : (c.detail = undefined);
   }
+  /** A phone that is short of memory can end a worker without a word, and what it was asked for would never come. Whoever has work and has said nothing for so long is asked whether it is there,
+      which it can say while it waits for a file, and if it stays silent another one takes its place. Only time in which the page runs counts, and not that of the game, which is slower where there are few frames. */
+  check(now = performance.now()) {
+    const ran = Math.min(1, (now - (this.checked ?? now)) / 1000);
+    this.checked = now;
+    for (const w of [...this.workers]) {
+      if (!w.up || !w.W || !w.asked.size) { w.quiet = 0; continue; }
+      const was = w.quiet ?? 0;
+      w.quiet = was + ran;
+      if (was < ASKED && w.quiet >= ASKED) w.say({ type: 'here' });
+      if (w.quiet < GONE) continue;
+      this.fire(w, 'gone');
+      this.hire(start(), true);
+    }
+  }
   request(i, j, type, c) {
     const w = this.workers.reduce((a, b) => (b.asked.size >= b.most || (a && a.asked.size <= b.asked.size) ? a : b), null);
     if (!w) return false;
@@ -588,6 +607,7 @@ export class City {
       this.landmarks?.look(x, z, this.q.skyline);
       this.coast?.boats?.update(x, z, Math.min(this.q.skyline, LEAN ? 400 : 900));
     }
+    this.check();
     const missing = this.ask(x, z);
     this.lampHead.color.setRGB(0.55, 0.55, 0.52).lerp(this.hot ??= new THREE.Color().setRGB(11, 7.4, 4), U.night.value);
     this.dressing.bulbs?.color.setRGB(0.8, 0.79, 0.74).lerp(this.warm ??= new THREE.Color().setRGB(4.6, 3.5, 2.2), U.night.value);

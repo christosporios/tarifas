@@ -21,9 +21,11 @@ const SEA = 7, SCRUB = 6; // in cover.bin
 const Q = 50, { hypot, max, min, round, floor } = Math;
 export const { kifisia, ekali, perama, greens, station } = JSON.parse(fs.readFileSync(new URL('./suburbs.json', import.meta.url), 'utf8'));
 /** Where something stands that the map knows nothing of, and no tree: [from, to, how far to each side]. */
-const BUILT = [[...station, 11], [[7160, -10768], [7176, -10768], 9], [[6722, -10752], [6722, -10752], 5]];
+const BUILT = [[...station, 11], [[7135, -10780], [7151, -10777], 6], [[6722, -10752], [6722, -10752], 5]];
 /** What lies in the depots of Πέραμα (tools/perama.mjs): no bush grows through it. */
 const YARDS = JSON.parse(fs.readFileSync(new URL('./perama-yards.json', import.meta.url), 'utf8'));
+/** The tall palms in the court before the old market of Κηφισιά, as on the photographs of it. */
+const PALMS = [[7135.5, -10777.5], [7141, -10776.5], [7146.5, -10777], [7151, -10779]];
 const TREES = new URL('./suburbs-trees.bin.gz', import.meta.url), MORE = new URL('./suburbs-houses.json.gz', import.meta.url);
 /** Which of the three a place is in, or nothing. */
 export const zone = (x, z) => (pointInRing(x, z, ekali) ? 'ekali' : pointInRing(x, z, kifisia) ? 'kifisia' : pointInRing(x, z, perama) ? 'perama' : null);
@@ -144,6 +146,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const free = (x, z) => x > 0.3 && z > 0.3 && x < CHUNK - 0.3 && z < CHUNK - 0.3 && ![...lanes.query(ox + x, oz + z, ox + x, oz + z)].some((p) => hypot(p[0] - ox - x, p[1] - oz - z) < p[2]) && ![...taken.query(x - APART, z - APART, x + APART, z + APART)].some((p) => hypot(p[0] - x, p[1] - z) < p[2]) && !list.some((h) => ox + x > h.x0 - 0.5 && ox + x < h.x1 + 0.5 && oz + z > h.z0 - 0.5 && oz + z < h.z1 + 0.5 && (pointInRing(ox + x, oz + z, h.rings[0]) || h.rings[0].some((p, n, r) => far(ox + x, oz + z, p, r[(n + 1) % r.length]) < 0.5)));
     const seen = (x, z) => [...edges.query(x - ROW, z - ROW, x + ROW, z + ROW)].some(([a, b]) => far(x, z, a, b) < ROW);
     let many = 0, more = 0;
+    for (const [X, Z] of PALMS) { const x = X - ox, z = Z - oz; if (x > 0 && z > 0 && x < CHUNK && z < CHUNK && free(x, z) && !road(x, z)) out.push(round(x * Q), round(z * Q), 4, 125), taken.insert(x, z, x, z, [x, z, APART]); }
     const inSquare = new Map(), nth = ([x, z]) => { const k = `${floor(x / EVEN)}_${floor(z / EVEN)}`, n = inSquare.get(k) || 0; inSquare.set(k, n + 1); return n; };
     for (const [X, Z, h] of (tops.get(key) || []).filter((t) => zone(t[0], t[1]) && !BUILT.some(([a, b, wide]) => far(t[0], t[1], a, b) < wide)).sort((a, b) => b[2] - a[2] || a[0] - b[0]).map((t) => [...t, seen(t[0] - ox, t[1] - oz) ? 0 : 1 + nth(t)]).sort((a, b) => a[3] - b[3] || b[2] - a[2] || a[0] - b[0])) {
       const wood = green(X, Z);

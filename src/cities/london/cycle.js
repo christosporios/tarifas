@@ -31,8 +31,17 @@ function helmet(lite) {
   return out.map((g) => g.rotateZ(-0.06).translate(0.01, 1.668, 0));
 }
 
-/** bare: without a helmet, as many in London. */
-export function cycle(lite, rider, bare) {
+const POSE = { lean: 0.42, grip: [0.32, 0.48], thigh: 0.95, knee: 1.0, wide: 0.02, hands: 0.24 };
+/** The shoulder, in the middle between the two: round it an arm swings up. */
+const SHOULDER = [SADDLE[0] + 0.02 + 0.48 * Math.sin(POSE.lean), SADDLE[1] - 0.81 + 0.9 + 0.48 * Math.cos(POSE.lean)], ASIDE = 0.16;
+/** The arm of somebody who waves from a bicycle, straight up from a shoulder at 0, 0, 0. side: of z. at: where that shoulder is. */
+export function waver(rider, side) {
+  const at = [SHOULDER[0], SHOULDER[1], side * ASIDE];
+  return { at, arm: rider(false, { ...POSE, grip: [0.09, -0.53], hands: 0.19, arm: [side, true], top: () => [] }).translate(SADDLE[0] - at[0], SADDLE[1] - at[1], -at[2]) };
+}
+
+/** bare: without a helmet, as many in London. off: the side of z on which they have taken their hand off the bar, to wave. */
+export function cycle(lite, rider, bare, off = 0) {
   const n = lite ? 3 : 6, parts = [], bar = (a, b, r, c) => parts.push(tube(a, b, r, c, n)), block = (w, h, d, x, y, c, z = 0) => parts.push(coloured(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c));
   for (const x of [BACK, FRONT]) {
     parts.push(coloured(new THREE.TorusGeometry(R - 0.018, 0.018, lite ? 3 : 6, lite ? 10 : 22).translate(x, R, 0), BLACK));
@@ -45,6 +54,6 @@ export function cycle(lite, rider, bare) {
   // pedals: one up and one down, where the feet are
   bar([...CRANK, 0.07], [CRANK[0] + 0.12, CRANK[1] + 0.12, 0.07], 0.01, STEEL), bar([...CRANK, -0.07], [CRANK[0] - 0.12, CRANK[1] - 0.12, -0.07], 0.01, STEEL), block(0.09, 0.02, 0.09, CRANK[0] + 0.12, CRANK[1] + 0.12, BLACK, 0.12), block(0.09, 0.02, 0.09, CRANK[0] - 0.12, CRANK[1] - 0.12, BLACK, -0.12);
   block(0.05, 0.05, 0.05, HEAD[0] + 0.08, 0.96, 0xf4f1e2), block(0.03, 0.05, 0.05, SADDLE[0] - 0.14, 0.78, 0xb0151a);
-  parts.push(rider(lite, { lean: 0.42, grip: [0.32, 0.48], thigh: 0.95, knee: 1.0, wide: 0.02, hands: 0.24, top: bare ? () => [] : helmet }).translate(SADDLE[0], SADDLE[1], 0));
+  parts.push(rider(lite, { ...POSE, ...(off && { arm: [off, false] }), top: bare ? () => [] : helmet }).translate(SADDLE[0], SADDLE[1], 0));
   return mergeGeometries(parts);
 }

@@ -1,4 +1,4 @@
-// The toll stations open up: where OpenStreetMap has a booth the road gets as many lanes as there is room for, up to two more than it knows of, each as wide as one between two islands is, and closes again behind them.
+// The toll stations open up: where OpenStreetMap has a booth the road gets as many lanes as it has in reality, or as there is room for, each as wide as one between two islands is, and closes again behind them.
 // Two of the widest, after the airport and on Υμηττός, have 15 and 11 lanes there. Ours were two metres wide, so they had no booths at all.
 //   node tools/plazas.mjs        after merges.mjs, before motorway.mjs, which lays the asphalt; may run again, and does nothing then
 import fs from 'node:fs';
@@ -11,8 +11,9 @@ import { inPublic } from './whole.mjs';
 import { liftAt } from '../src/game/decks.js';
 import { spread } from '../src/game/tolls.js';
 
-const Q = 50, MORE = 2, WIDE = 4.3, NARROW = 3.35, FEWEST = 3, SPEED = 40; // lanes more than the map has, metres from lane to lane at most and at least, lanes, km/h
+const Q = 50, WIDE = 4.3, NARROW = 3.1, FEWEST = 3, SPEED = 40; // metres from lane to lane at most and at least, lanes, km/h
 const BEFORE = 62, BEHIND = 34, LAST = 20, NEXT = 8, FREE = 1.6; // metres of it before the booth and behind it (a wide one opens more slowly: 11 and 8 m for every lane, as on the photographs from the air), how long it has its full width before it and behind it, and what stays free beside it
+const COUNTED = [[9442, -3721, 4], [-4948, -11600, 3, true]]; // x, z, lanes: where the map does not say how many there are, and the photograph from the air shows more than three. true: the only house beside it is the office of the station itself, which cleared.mjs takes away where it stands in a lane
 const file = () => inPublic('attica/graph.json'), read = () => JSON.parse(fs.readFileSync(file(), 'utf8'));
 let had = null;
 /** All there are: { edges: [{ e, from: metres into it }], long, booth: metres to it, n, apart, fin, fout, g0, g1 }, see `spread`. */
@@ -39,8 +40,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     let e = null, d = 3;
     for (const { e: o, k } of nav.hash.query(x - 4, z - 4, x + 4, z + 4)) { const r = far(x, z, o.pts[k - 1], o.pts[k]); if (o.i >= from && o.one && o.cls < 5 && r < d) (d = r), (e = o); }
     if (!e || out.some((p) => p.edges.some((q) => q.e === e))) continue;
-    const at = nav.nearest(x, z, 8, (o) => o === e).s, N = Math.max(FEWEST, e.fwd.length);
-    if (Math.abs(liftAt(e, at)) > 0.25) { console.log('on a bridge', x, z); continue; }
+    const at = nav.nearest(x, z, 8, (o) => o === e).s, [, , counted, office] = COUNTED.find(([a, b]) => Math.hypot(a - x, b - z) < 9) || [], N = counted ?? Math.max(FEWEST, e.fwd.length);
+    if (Math.abs(liftAt(e, at)) > 0.5) { console.log('on a bridge', x, z); continue; }
     const known = e.fwd.length;
     let edges = [e], before = at, behind = e.len - at;
     // the same road on both sides, and what is missing of it from the next street
@@ -59,9 +60,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const others = [...new Set([...nav.hash.query(x - 90, z - 90, x + 90, z + 90)].map(({ e: q }) => q))].filter((q) => q.cls < 6 && !mine.has(q) && !next.includes(q));
     for (let s = Math.max(0, before - LAST); s <= Math.min(long, before + NEXT); s += 3) for (const side of [-1, 1]) for (let o = 3; o < room; o += 0.4) {
       const [a, b] = spot(...on(s), o * side);
-      if (others.some((q) => q.pts.some((v, k) => k && far(a, b, q.pts[k - 1], v) < q.hw + 0.4)) || [...H.query(a - 1, b - 1, a + 1, b + 1)].some(([p, q]) => far(a, b, p, q) < 1)) room = o;
+      if (others.some((q) => q.pts.some((v, k) => k && far(a, b, q.pts[k - 1], v) < q.hw + 0.4)) || (!office && [...H.query(a - 1, b - 1, a + 1, b + 1)].some(([p, q]) => far(a, b, p, q) < 1))) room = o;
     }
-    const half = room - FREE, most = Math.floor((2 * half) / NARROW), n = Math.min(most, N > 8 ? N : N + MORE);
+    const half = room - FREE, most = Math.floor((2 * half) / NARROW), n = Math.min(most, N);
     if (n < 2) { console.log('no room', x, z, room); continue; }
     const apart = Math.round(Math.min(WIDE, (2 * half) / n) * 100) / 100, hw = Math.round((n * apart * 10) / 2) / 10;
     const near = (end) => { const all = nav.nodes[end ? edges.at(-1).b : edges[0].a].all.filter((o) => !mine.has(o)); return Math.min(1, Math.max(0.2, all.reduce((m, o) => Math.max(m, o.hw), 2.9) / hw)); };

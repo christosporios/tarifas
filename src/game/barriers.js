@@ -17,3 +17,5 @@ const PAYS = 3.4; // metres from where the nose of somebody who pays by hand sta
 /** Does the bar of lane k rise for one of the others? They have their ticket before they come, so that nobody has to queue behind it. */
 export const comes = (g, k, c, apart, pays) => { if (apart) return false; const [u, v] = beside(g, c.x, c.z); if (pays && u < 0 && ((c.v || 0) < 0.35 || u + (c.len || 4) / 2 < -PAYS)) return false; // whoever pays by hand stands there first
   return u > -Math.max(15, (c.v || 0) * 1.3) - (c.len || 4) / 2 && u < (c.len || 4) / 2 + 1 && laneAt(g, v) === k; };
+/** Does the bar of lane k rise for any of these cars? own: how far past the bar the player's own cab is, if it stands in that lane and has not paid: it does not open for somebody behind it, or the cab would get through on their account. */
+export const lifts = (g, k, cars, apart, pays, own = null) => cars.some((c) => (own === null || own > 0 || beside(g, c.x, c.z)[0] > own) && comes(g, k, c, apart(c), pays));

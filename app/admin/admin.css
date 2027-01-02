@@ -205,6 +205,9 @@ section > header ~ header { margin-top: 22px; padding-top: 16px; border-top: 1px
 .player .pay .gauge { grid-column: 1 / -1; height: 6px; margin: 6px 0 3px; } .player .pay .gauge i { background: var(--ok); }
 .player .sheet { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 13.5px; line-height: 1.4; }
 .player .sheet dt { color: var(--soft); }
+.player .claim { display: grid; gap: 7px; margin: 6px 0 8px; } .player .claim > label { display: grid; gap: 2px; color: var(--soft); } .player .claim > label :is(input, select) { width: 100%; min-width: 0; padding: 6px 9px; border: 1px solid #a5a29a; border-radius: 6px; background: #fff; color: var(--ink); font-size: 14px; }
+.player .claim summary { cursor: pointer; } .player .claim details label { display: flex; align-items: center; gap: 7px; min-height: 30px; } .player .claim .act { display: flex; flex-wrap: wrap; gap: 8px; } .player .claim :is(input, select, button, summary) { scroll-margin-bottom: 130px; } /* the row at the foot of the card lies over what scrolls behind it */
+@media (max-width: 620px) { .player .claim > label :is(input, select) { font-size: 16px; } }
 .player ul { margin-top: 4px; list-style: none; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .player li.bad { color: var(--bad); }
 .player .said a { display: block; padding: 2px 0; text-decoration: none; } .player .said :is(.soft, a:hover) { text-decoration: underline; text-underline-offset: 2px; }

@@ -125,3 +125,19 @@ test('nobody speaks for longer than their turn', () => {
   o.at += T.speech + 2000, riders.tick();
   assert.deepEqual(f.said.filter((m) => m.t === 'over'), [{ t: 'over' }]), assert.equal(o.spoke.length, 1);
 });
+
+test('at the end the follower sets the tip, never above the most, while both still talk', () => {
+  const { o, riders, ride } = town(), f = ride();
+  riders.rider(f.seat, { t: 'tip', n: 3, done: true });
+  assert.ok(!is(o).includes('tip'), 'not before they are there');
+  riders.driver('streamer', { ride: 'r1', is: 'pays', fare: 12.4, most: 6.7, secs: 30 });
+  assert.deepEqual((f.said.at(-1) as { pays?: object }).pays, { fare: 12.4, most: 6.7, secs: 30 });
+  o.at += 10_000, riders.tick();
+  assert.deepEqual((f.said.at(-1) as { pays?: object }).pays, { fare: 12.4, most: 6.7, secs: 20 });
+  riders.rider(f.seat, { t: 'talk' }), assert.equal(riders.sound('follower', PIECE, f.seat), true);
+  for (const [n, out] of [[3.21, 3.2], [1e9, 6.7], [-5, 0]]) riders.rider(f.seat, { t: 'tip', n, done: false }), assert.deepEqual(o.told.at(-1), { t: 'rider', ride: 'r1', is: 'tip', n: out, done: false });
+  const many = o.told.length;
+  for (const n of [Number.NaN, '4', null]) riders.rider(f.seat, { t: 'tip', n, done: true });
+  assert.equal(o.told.length, many);
+  riders.rider(f.seat, { t: 'tip', n: 4, done: true }), assert.deepEqual(o.told.at(-1), { t: 'rider', ride: 'r1', is: 'tip', n: 4, done: true });
+});

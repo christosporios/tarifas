@@ -9,7 +9,7 @@ import { FROM, lookOf } from './lines.js';
 import { lightState } from './nav.js';
 import { motorway } from './motorways.js';
 import { CAB, takes } from './check.js';
-import { LINE, SLOW, spread, takes as pays } from './tolls.js';
+import { hasPass, LINE, SLOW, spread, takes as pays } from './tolls.js';
 import { Places, Ways } from './quick.js';
 import { BEHIND, stays } from './rubbish.js';
 import { Squares } from './squares.js';
@@ -19,6 +19,7 @@ import { AHEAD as ON, BUSES as KEPT, exits, lanesOf, SHORT } from './turns.js';
 import { atOnce } from '../breathe.js';
 import { half as parked } from '../world/halfup.js';
 
+const ACROSS_TOLL = 0.45; // so many cars more one rather waits behind than going one lane further across before a toll station
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 // How full the streets are over the day, as a share of the level's usual number of cars: [hour, share].
 const DAY = [[0, 0.75], [2, 0.5], [5, 0.5], [6.5, 1.3], [8, 2.1], [9.5, 1.95], [11.5, 1.7], [14, 1.8], [16, 2], [18.5, 2.1], [20.5, 1.6], [22.5, 1], [24, 0.75]];
@@ -357,9 +358,10 @@ export class Flow {
     const against = dir < 0 && e.one, to = dir > 0 ? e.b : e.a, bare = this.bare(e, dir, k), lean = against || this.nav.grown ? null : this.lean(e, dir, k, bare); // on a page the next street may not be there yet
     p = new Piece(lean ? leaning(bare, lean) : bare, { key, e, dir, k, node: to, lane: true, v: e.speed / 3.6, lean });
     const stop = e.stop?.[dir];
-    p.sig = stop ? { s: p.len + this.trim(e, to) - (e.len - stop.s), cl: stop.cl, ph: stop.lights?.[k] ?? stop.ph } : null;
+    const at = stop ? p.len + this.trim(e, to) - (e.len - stop.s) : 0;
+    p.sig = stop ? { s: Math.min(at, p.len), cl: stop.cl, ph: stop.lights?.[k] ?? stop.ph, back: Math.max(at - p.len, 0) } : null; // never past the end of the lane: nobody on the way from one piece to the next knows of a light, and they crept over it at red. back: how far it is moved for that
     const N = this.nav.nodes[to];
-    if (against && N.cl && p.len > 14) p.sig = { s: Math.max(p.len - (N.deg > 2 ? 5 : 1.6), 0.5), cl: N.cl, ph: this.nav.shown(N.cl, this.nav.phase(N, ...p.at(p.len, [0, 0, 0, 0]).slice(2))) }; // the map knows no lights for those who come the other way. On a short bit nobody can wait: whoever cannot get across both ends of it stays before it
+    if (against && N.cl && p.len > 14) p.sig = { s: Math.max(p.len - (N.deg > 2 ? 5 : 1.6), 0.5), cl: N.cl, ph: this.nav.shown(N.cl, this.nav.phase(N, ...p.at(p.len, [0, 0, 0, 0]).slice(2))), back: 0 }; // the map knows no lights for those who come the other way. On a short bit nobody can wait: whoever cannot get across both ends of it stays before it
     p.tracks = this.nav.trams?.across(p) ?? null;
     p.shy = this.nav.trams?.beside(p) ?? null;
     p.quays = null; // worked out when a bus first asks
@@ -734,6 +736,13 @@ export class Flow {
           if (by < low) (low = by), (full = v), (q = i);
         }
       } else if (!turn && !part && L.k === top) for (let i = Math.max(m.lo, L.k - lo + m.lo); i <= end; i++) if (this.full(o.e, o.dir, i) < full - 0.15) (full = this.full(o.e, o.dir, i)), (q = i); // more lanes from here on: the one at the edge has the choice
+      const toll = o.dir > 0 && nav.tolls.at(o.e)?.toll;
+      if (toll) { // those with a transponder keep to their lanes, all others to the booths that are open. Each goes where the fewest wait, and rather not across everybody's way
+        const [from, all] = !hasPass(c.n) ? [toll.pass.length, toll.open - toll.pass.length] : [0, toll.pass.length], own = from + Math.floor(((clamp(L.k, lo, hi) - lo + 0.5) * all) / few);
+        let least = 99;
+        for (let i = from; i < from + all; i++) { const v = this.lined(toll, i) + Math.abs(i - own) * ACROSS_TOLL + Math.random() * 0.1; if (v < least) (least = v), (q = i); }
+        full = this.full(o.e, 1, q);
+      }
       w *= (0.15 + Math.random()) * (full > 0.7 ? 0.06 : 1 - full);
       if (c.shun === id(o.e, o.dir)) w *= 0.003;
       w *= this.leaves(L, o, dot);
@@ -1239,6 +1248,7 @@ export class Flow {
       const k = long(o.kind) ? m.n - 1 : m.lo + Math.floor(Math.random() * ((free ? m.n - 1 : m.hi) - m.lo + 1));
       if (this.full(e, dir, k) > 0.5) continue;
       const L = this.lane(e, dir, k), s = clamp(l, len / 2 + 1, L.len - len / 2 - 1);
+      if (L.toll && k < L.toll.pass.length !== hasPass(this.born)) continue; // the lanes for a transponder belong to those who have one
       if (L.len < len + 4) continue;
       const c = this.make(L, s, { look: this.looks(o.kind, x, z, v, id(e, dir)), eager: 0.8 + Math.random() * 0.34, think: Math.random(), free, ...o });
       if (long(o.kind)) c.eager = 0.75;
@@ -2267,6 +2277,12 @@ export class Flow {
     const n = this.waiting(c, L), more = n > 6 ? 2 : n > 3 ? 1 : 0, next = L.cars.filter((o, q) => o !== c && L.on[q] < c.s && o.clear !== check).sort((a, b) => b.s - a.s).slice(0, more);
     for (const o of [c, ...next]) (o.clear = check), (o.tested = 0);
   }
+  /** How many have yet to get through the booth of lane k, over all the streets in which the station lies. */
+  lined(toll, k) {
+    let n = 0;
+    for (const [i] of toll.zone.edges) for (const c of this.pieces.get(`${i}:1:${k}`)?.cars || NONE) if (c.toll !== toll.id) n++;
+    return n;
+  }
   /** How many wait behind the first car of a queue. A cab counts for more, see CAB in check.js, and not before it stands: or else the queue is gone by the time it gets there. */
   waiting(c, L) {
     const cs = Math.cos(c.h), sn = Math.sin(c.h);
@@ -2299,7 +2315,7 @@ export class Flow {
     // on a motorway somebody who has to let another one in begins early, and is only so much slower that there is room for them by the time the two lanes are one, `d` metres on. off: how much nearer to there that one is
     const early = (o, off, d) => { const need = half + o.len / 2 + 2.5 + 0.35 * c.v - off; if (open && need > 0 && o.v > 2) wish = Math.min(wish, Math.max(o.v / (1 + need / Math.max(d, 2)), 2)); };
     const enough = (d) => (-c.v * c.v) / (1.6 * Math.max(d - 0.3, 0.15)) - 0.5; // what it takes to stand before a line, and a quarter more
-    let run = -c.s, lead = null, gapTo = 1e9, bar = null, held = false, ahead = null, room = 1e9, over = -1e9; // over: how far to the end of the tracks that it is just crossing, bar: how far to the last stop line on the way, held: the light there is red, ahead: the next in this lane, for whom rides past them
+    let run = -c.s, lead = null, gapTo = 1e9, bar = null, back = 0, held = false, ahead = null, room = 1e9, over = -1e9; // over: how far to the end of the tracks that it is just crossing, bar: how far to the last stop line on the way, back: how far that line was moved to the end of its lane, held: the light there is red, ahead: the next in this lane, for whom rides past them
     // the tram does not stop: nobody waits on its tracks, or crosses them when it is near
     const gap = c.hw + 0.5; // before tracks: the corner of a wide one gets there first
     const asked = this.time - c.asked < ASKED; // a tram stands before it and cannot go on
@@ -2354,7 +2370,7 @@ export class Flow {
         }
         if (Q.sig) {
           const d = run + Q.sig.s - half + (c.slip ? 1.5 : 0), st = this.state(Q);
-          if (d > -1.2) (bar = d), (held ||= st === 2);
+          if (d > -1.2) (bar = d), (back = Q.sig.back), (held ||= st === 2);
           if (d > -1.2 && d < reach + 12 && d + half - c.len > over && !(asked && d < 1)) { // rather over the line than on the tracks
             if (st === 2 || (st === 1 && d > (c.v * c.v) / 7)) {
               // where the line is so near to tracks that a long one would stand there with its nose in the way of the tram, it stops before them. The two of them waited for each other for ever
@@ -2376,7 +2392,7 @@ export class Flow {
           else if (Q.k < Q.toll.pass.length) wish = Math.min(wish, Math.sqrt(SLOW * SLOW + 2 * brakes * Math.max(0, d - 4)));
           else if (d < reach + 12) {
             follow(Math.max(d, 0.05) + 0.6, 0, 0.7, 'toll'), (c.atLight = d < 40);
-            if (d < 1.2 && c.v < 0.1 && (c.tolled += dt) > pays(this.waiting(c, Q), c.n)) (c.toll = Q.toll.id), (c.tolled = 0);
+            if (d < 1.2 && c.v < 0.1 && (c.tolled += dt) > pays(Math.max(this.waiting(c, Q), this.lined(Q.toll, Q.k) - 1), c.n)) (c.toll = Q.toll.id), (c.tolled = 0);
           }
         }
         const T = c.route[i + 1];
@@ -2392,7 +2408,8 @@ export class Flow {
             const free = Math.max(left - to - half - o.len / 2, left - half, 0.05); // whoever is nearer goes first, and there has to be room behind them by the time the two lanes are one
             follow(free, o.v, 1.9, 'zips', behind(free, o.v, o.a)), early(o, left - to, left - half);
           }
-          if (!zips && (N.deg > 2 || T.merge) && !held && Math.min(left - half, rail) < Math.max(7, (c.v * c.v) / 4.4 + 5) && !this.mayEnter(c, T, left - half, 0, over > 0 || asked || (this.within(c) && c.stuck > HELD) ? 2 : 0)) (c.balk = T), follow(Math.max(line > 0 ? line : left - half - 0.3, 0.05) + 0.4, 0, 0.6, 'junction ' + c.no, enough(line > 0 ? line : left - half - 0.3));
+          const ask = bar > 0 && left - half - bar - back < c.len + 2.5 ? Math.min(bar, left - half) : left - half; // where the line is some way before the junction, with no room for it in between, it asks before it drives over the line. On Βασιλίσσης Σοφίας they asked only behind it, stood there through the green of Ακαδημίας, and nobody got out of that (2 January 2027)
+          if (!zips && (N.deg > 2 || T.merge) && !held && Math.min(ask, rail) < Math.max(7, (c.v * c.v) / 4.4 + 5) && !this.mayEnter(c, T, left - half, 0, over > 0 || asked || (this.within(c) && c.stuck > HELD) ? 2 : 0)) (c.balk = T), follow(Math.max(line > 0 ? line : left - half - 0.3, 0.05) + 0.4, 0, 0.6, 'junction ' + c.no, enough(line > 0 ? line : left - half - 0.3));
         }
         if (T && this.nav.nodes[T.node].deg > 2) bar = null; // that line was for this junction
       }

@@ -9,6 +9,7 @@ import { bought } from './bought.js';
 const TIPS = [
   { id: 'dark', key: 'G', el: 'Το GPS είναι σβηστό, με αυτό ανοίγει', touch: 'Το GPS είναι σβηστό. Πατήστε το για να ανοίξει', pad: ['r3', 'Το GPS είναι σβηστό, κρατήστε πατημένο τον δεξιό μοχλό'], times: 3, when: () => dark() }, // switched off by a thumb, it looks like a thing that has gone
   { id: 'sideways', touch: 'Με το κινητό στο πλάι βλέπετε περισσότερο δρόμο', when: () => innerHeight > innerWidth }, // an iPhone does not turn the page by itself
+  { id: 'dots', touch: 'Ράδιο, φρέντο, τσιγάρο και όλα τα άλλα: πίσω από τις τρεις τελείες' }, // each had a button of its own over the street until 31 Dec 2026
   { id: 'look', key: 'Κλικ', el: 'Κοιτάτε γύρω με το ποντίκι', touch: 'Σύρετε το δάχτυλο για να κοιτάξετε γύρω', pad: ['rs', 'Κοιτάτε γύρω'] },
   { id: 'way', key: 'Space', el: 'Ρωτήστε τον πελάτη «από πού πάμε;»', touch: 'Πατήστε «Μιλήστε» και ρωτήστε «από πού πάμε;»', pad: ['lb', 'Ρωτήστε τον πελάτη «από πού πάμε;»'], first: true, when: ({ fares: { ride, talk } }) => talk.on && !talk.plain && ride?.t > 25 && !ride.asks && !ride.host },
   { id: 'address', key: 'R', el: 'Ακούτε ξανά πού πάτε', touch: 'Πατήστε το χαρτάκι για να ακούσετε ξανά πού πάτε', pad: ['down', 'Ακούτε ξανά πού πάτε'], when: (g) => g.fares.ride?.t > 25 },
