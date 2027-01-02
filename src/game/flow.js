@@ -16,6 +16,7 @@ import { ASKED } from './tram.js';
 import { AHEAD as ON, BUSES as KEPT, exits, lanesOf, SHORT } from './turns.js';
 import { atOnce } from '../breathe.js';
 import { half as parked } from '../world/halfup.js';
+import { AMBULANCE, rescuing } from './rescue.js';
 
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 // How full the streets are over the day, as a share of the level's usual number of cars: [hour, share].
@@ -160,6 +161,7 @@ const FAST = 6, RIM = 372, STEP = 10; // metres a second from which on the stree
 const CLOSE = 45, FARTHER = 120; // metres: beyond that nobody sees whether somebody moves ten times a second or five, or whether it is only every fourth time, which is how often the page hears of them
 const TURN = 0.5; // seconds: whoever is next at a junction and has not said so for longer has gone. Longer than from one turn of a far one to the next
 export const BLACK = 1001, POLICE = 1002; // looks besides the thousand ordinary ones. None of them is a taxi: every one in town is driven by a player
+export { AMBULANCE };
 // Kinds. 0 to 2 are the cars of actors/vehicles.js. TRUCK is the scrap collector's, VAN brings parcels, LORRY has a box behind the cab, REFUSE empties the bins: see `Rubbish` in errands.js.
 export const MOTO = 3, TRUCK = 4, VAN = 5, LORRY = 6, REFUSE = 7, BUS = 8, TROLLEY = 9, COACH = 10;
 export { LENS };
@@ -1928,7 +1930,7 @@ export class Flow {
     let best = null, least = 1e9;
     this.eachNear(p.x, p.z, 230, (c) => { // 210 metres ahead and 90 to the side
       const dx = c.x - p.x, dz = c.z - p.z, u = dx * cs + dz * sn, w = Math.abs(dz * cs - dx * sn), far = u + 4 * w + (Math.cos(c.h - p.h) < 0.7 ? 300 : 0);
-      if (u < 35 || u > 210 || w > 90 || far > least || (c.kind > 2 && c.kind !== VAN) || c.look === BLACK || c.look === POLICE || c.guest || c.halt || c.pass !== null || c.v < 3 || Math.abs(c.side) > 0.2) return;
+      if (u < 35 || u > 210 || w > 90 || far > least || (c.kind > 2 && c.kind !== VAN) || c.look === BLACK || c.look === POLICE || c.look === AMBULANCE || c.guest || c.halt || c.pass !== null || c.v < 3 || Math.abs(c.side) > 0.2) return;
       const near = (o) => Math.hypot(o.x - c.x, o.z - c.z) < APART;
       if (!this.halts.some(near) && !theirs.some(near) && this.kerb(c, drivers)) (best = c), (least = far);
     });
@@ -2130,6 +2132,7 @@ export class Flow {
     this.sorted = false;
     this.detour();
     this.halting(tick, drivers);
+    rescuing(this, tick, drivers);
     this.nav.trams?.drive(this.time, this);
     const walkers = this.people ? [...this.people.walkers, ...(this.people.others || [])].filter((w) => w.on) : [];
     this.afoot.spread(walkers);
@@ -2506,15 +2509,16 @@ export class Flow {
     if (c.v > 2) c.honked = false;
 
     // slow car ahead: try the next lane
-    if (P.lane && (c.think += dt) > 0.8) {
+    if (P.lane && !(c.yieldUntil > this.time) && (c.think += dt) > (c.look === AMBULANCE ? 0.28 : 0.8)) {
       c.think = 0;
       const g = Math.min(gapTo, mine ? mine.gap : 1e9), vl = mine && mine.gap < gapTo ? mine.v : lead?.v ?? 99;
       if (g < 26 && vl < wish - 2.5 && c.pass === null && c.slip === null) this.overtake(c, P, g);
       else if (c.v > 4 && c.pass === null && c.slip === null) this.crossover(c, P), this.parting(c, P);
     }
 
-    // sideways: ease into the lane, or round the cab
-    const lets = moto && c.pass === null && c.slip === null && (pedals(c) ? P.lane : this.chased(c, P)), go = c.v * dt, to = this.clears(c, P, c.pass ?? c.slip ?? (c.out && c.out < ASIDE ? c.side : c.halt ? c.berth : c.hw > 1.05 ? this.shy(c, P) : lets ? this.lets(c, P) : 0.15 * Math.sin(c.n + c.spin * 0.009))), over = to - c.side, far = Math.abs(over);
+    // sideways: ease into the lane, or round the cab, or aside for an ambulance
+    const yielding = c.yieldUntil > this.time && P.lane && !c.halt;
+    const lets = moto && !yielding && c.pass === null && c.slip === null && (pedals(c) ? P.lane : this.chased(c, P)), go = c.v * dt, to = this.clears(c, P, c.pass ?? c.slip ?? (yielding ? c.yieldSide : c.out && c.out < ASIDE ? c.side : c.halt ? c.berth : c.hw > 1.05 ? this.shy(c, P) : lets ? this.lets(c, P) : 0.15 * Math.sin(c.n + c.spin * 0.009))), over = to - c.side, far = Math.abs(over);
     if (lets) c.nigh = null; // that one is still behind: whoever makes room for it must not brake right before its bonnet
     // the wheel is turned, held and turned back: `slope` is how far to the side it goes with every metre, `bend` how much of that may change on the next one. The faster it drives, the longer all of this takes
     const bus = long(c.kind), bend = 1 / Math.max(c.pass !== null ? 1.6 : bus ? 25 : 5, (c.v * c.v) / (c.pass !== null ? 4 : 1.4)), most = c.pass !== null ? 0.9 : bus ? clamp((1.2 * far) / Math.max(P.len - c.s, 1), SLANT, 0.2) : moto ? Math.max(0.2, Math.min(0.35, 1.2 / c.v)) : Math.min(0.2, 1.5 / c.v);
@@ -2538,6 +2542,7 @@ export class Flow {
     // indicators: for the turn to come, or while changing lane Whoever is about to stop for a minute puts the hazard lights on before they brake: they used to do it once they stood, right before the nose of a cab
     const now = c.route[c.i], nx = now.lane ? c.route[c.i + 1] : now, near = now.lane ? now.len - c.s < 32 : true;
     c.blink = c.halt === PULL ? (long(c.kind) ? 1 : BOTH) : c.softly && Math.abs(c.owes) > 1 ? Math.sign(c.owes) : Math.abs(c.side) > 0.6 && c.slip === null ? Math.sign(to - c.side) : nx && near && Math.abs(nx.ang) > 0.6 ? Math.sign(nx.ang) : 0;
+    if (yielding && Math.abs(c.yieldSide) > 0.12) c.blink = Math.sign(c.yieldSide);
     const was = c.h;
     if (go) this.pose(c); // or whoever stands would be a little elsewhere every time, and everybody would have to be told
     if (moto && dt > 0) {

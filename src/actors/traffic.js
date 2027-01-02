@@ -1,19 +1,19 @@
 // The other cars: in the city they are the same for everybody and the city says where they are, in the menu and without a connection they are our own.
 import * as THREE from 'three';
-import { BLACK, BOTH, COACH, Flow, HALF, LENS, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
+import { AMBULANCE, BLACK, BOTH, COACH, Flow, HALF, LENS, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
 import { fromBits } from '../game/decks.js';
 import { DECK, LIT } from '../game/wire.js';
 import { Hazards } from './hazard.js';
 import { POLES, says } from './heavy.js';
 import { pack, SPRUNG, STIFF, sway, wheels } from './sway.js';
 import { delay, easing, heard, settle, turn, where } from './track.js';
-import { CAB, FORCE, POLICE as FORCED, PRIVATE, mount, plate } from './plates.js';
+import { CAB, FORCE, POLICE as FORCED, PRIVATE, RESCUE, mount, plate } from './plates.js';
 import { paintOf } from './vehicles.js';
 import { LIGHT, PLATES } from '../level.js';
 
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _s = new THREE.Matrix4(), _f = new THREE.Vector3(), _u = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3();
 const SALOON = new THREE.Color(0x060607), WHITE = new THREE.Color(0xf0f0ec), PLAIN = [VAN, LORRY, REFUSE]; // those that are white as a rule
-const paint = ({ look, kind }) => (look === BLACK ? SALOON : look === POLICE || (PLAIN.includes(kind) && look % 9) ? WHITE : paintOf(look));
+const paint = ({ look, kind }) => (look === BLACK ? SALOON : look === POLICE || look === AMBULANCE || (PLAIN.includes(kind) && look % 9) ? WHITE : paintOf(look));
 const STYLE = { [TROLLEY]: 1, [COACH]: 2, [LORRY]: 3, [REFUSE]: 4 };
 const HERE = 45; // metres: whoever is as near as that is drawn even behind one's back, for their shadow and for a quick look round
 const CUT = 2.5; // seconds without news, as far as this page has been awake: from then on they drive by themselves
@@ -252,9 +252,10 @@ export class Traffic extends Flow {
       if (on && c.blink === BOTH) this.hazards.add(c, _m);
       if (eye) this.hazards.tail(c, _m, full.model?.lamp, eye, d);
       if (c.post) this.hazards.flash(_m, this.time);
+      if (c.look === AMBULANCE) this.hazards.rescue(_m, this.time);
       this.shade.setMatrixAt(shades++, c.len > 5 ? _t.copy(_m).multiply(_s.makeScale((c.len + 0.5) / 5.1, 1, (c.hw * 2 + 0.7) / 2.5)) : _m);
       // the third: see wheels(). Last number: 1 for a taxi, which is always another player's, plus 2 or 4 while the left or right indicator is lit, or both. For another player: 8 while one can drive through it, 16 while it is taken, and 32 times its licence
-      const own = c.look === POLICE ? 1 + 32 * FORCE : (c.taxi ? 1 : 0) + (c.licence ? (c.ghost ? 8 : 0) + (c.busy ? 16 : 0) + 32 * c.licence : 0);
+      const own = c.look === AMBULANCE ? 32 * RESCUE : c.look === POLICE ? 1 + 32 * FORCE : (c.taxi ? 1 : 0) + (c.licence ? (c.ghost ? 8 : 0) + (c.busy ? 16 : 0) + 32 * c.licence : 0);
       const { steer, dip, roll } = d < SPRUNG ? sway(c, dt) : ((c.body = undefined), STIFF), [lights, brake] = pack(c.lights, c.brake, steer, dip, roll);
       p.state.array.set([lights, brake, wheels(c, dt), own + (on ? (c.blink === BOTH ? 6 : c.blink < 0 ? 2 : c.blink > 0 ? 4 : 0) : 0)], i * 4);
       if (p.more) {

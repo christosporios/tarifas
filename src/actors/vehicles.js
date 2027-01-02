@@ -11,7 +11,7 @@ import { Bikes } from './bikes.js';
 import { NOTICE_GLSL, ON, hide } from './notice.js';
 import { MOTOS } from './motos.js';
 import { READ, own, placeOf } from './doors.js';
-import { ABOVE, FORCE, LAMPS, PLATE_GLSL, REAR, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
+import { ABOVE, FORCE, LAMPS, PLATE_GLSL, REAR, POLICE as FORCED, PRIVATE, RESCUE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { KEEN, LEAN, PLATES, REAL_CARS, SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
@@ -21,7 +21,7 @@ import { COP } from '../world/grounds.js';
 import { LOOK } from '#look';
 import { riderGeometry, scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
-import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN, pedals } from '../game/flow.js';
+import { AMBULANCE, BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN, pedals } from '../game/flow.js';
 import { cabPaint } from './cab-paint.js';
 import { AMBER, dress, rail } from './coat.js';
 import { CELLS, ROOF_GLSL, written } from './roofsign.js';
@@ -484,6 +484,23 @@ ${CITY.police ? CHEQUERED : `              float band = fill(abs(p.y - .66) - .0
               base = mix(base, rim, gilt); fE = mix(fE, rim * (.12 + .5 * uNight), gilt); fR = mix(fR, .22, gilt);
             }
             if (licence > ${ABOVE}) base = vec3(.02, .08, .55), fE = vec3(.01, .06, .6) * (.4 + uNight);
+          }
+          if (GOODS && licence > ${(RESCUE - 0.5).toFixed(1)} && p.y > .38 && p.y < 2.3 && p.x < L0 - .48 && (abs(n.z) > .54 || abs(n.x) > .54)) {
+            float band = abs(p.y - .92);
+            if (band < .24) {
+              base = band > .17 ? vec3(.015, .07, .5) : vec3(.93, .69, .006);
+              #if NUM_SPOT_LIGHTS > 0
+                fThrown = 2.;
+              #endif
+            }
+            vec2 q = vec2(abs(n.z) > .54 ? p.x + 1.24 : p.z, p.y - 1.69);
+            if (n.x < -.5 || abs(n.z) > .54) {
+              if (length(q) < .465) base = vec3(.85, .89, .95);
+              float star = min(abs(q.x), abs(abs(q.x) * .5 - abs(q.y) * .866));
+              if (length(q) < .398 && star < .081) base = vec3(.006, .078, .5);
+              if (abs(q.x) < .024 && abs(q.y) < .29) base = vec3(.94);
+            }
+            if (n.x < -.55 && p.y < .69) base = mod(floor((abs(p.z) - p.y) * 6.), 2.) > .5 ? vec3(.78, .045, .02) : vec3(.93, .7, .01);
           }
           diffuseColor.rgb = base; fLampK = 1. - .6 * fMetal;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')

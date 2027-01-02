@@ -160,6 +160,21 @@ export class Sound {
     this.skid = this.loop('bandpass', 1050, 5);
     this.town = this.loop('lowpass', 190, 0.4);
     this.town.gain.value = 0.05;
+    if (A.createOscillator) {
+      this.siren = A.createOscillator();
+      this.siren.type = 'sawtooth';
+      this.siren.frequency.value = 780;
+      const horn = A.createBiquadFilter();
+      horn.type = 'bandpass';
+      horn.frequency.value = 1050;
+      horn.Q.value = 1.4;
+      this.sirenLevel = A.createGain();
+      this.sirenLevel.gain.value = 0;
+      this.sirenPan = typeof StereoPannerNode !== 'undefined' ? new StereoPannerNode(A) : A.createStereoPanner?.() || null;
+      if (this.sirenPan) this.siren.connect(horn).connect(this.sirenPan).connect(this.sirenLevel).connect(this.exterior);
+      else this.siren.connect(horn).connect(this.sirenLevel).connect(this.exterior);
+      this.siren.start(0);
+    }
   }
   /** When whatever comes next is to be heard. at: set by a film, which knows all of it beforehand. */
   get now() {
@@ -180,7 +195,7 @@ export class Sound {
     return g;
   }
   /** hush: how much snow lies, which swallows the noise of the streets. */
-  update(car, gas, rain, wet, hush = 0) {
+  update(car, gas, rain, wet, hush = 0, cars) {
     if (!this.ctx) return;
     const t = this.now, set = (p, v, slow = 0.06) => p.setTargetAtTime(v, t, slow), sp = Math.abs(car.v);
     this.engine.update(set, car, gas);
@@ -190,6 +205,22 @@ export class Sound {
     set(this.road.gain, Math.min(0.055, sp * 0.0026) * (1 + air * 0.7));
     set(this.road.filter.frequency, 220 + sp * 4 + wet * 160);
     set(this.wind.gain, Math.min(0.05, sp * sp * 0.00008) * (1 + air * 0.9) + air * Math.min(0.03, sp * 0.002));
+    if (this.sirenLevel) {
+      let nearest = 185, rescue = null;
+      if (cars) for (const c of cars) if (c.look === 1003) {
+        const d = Math.hypot(car.x - c.x, car.z - c.z);
+        if (d < nearest) (nearest = d), (rescue = c);
+      }
+      if (rescue) {
+        const x = rescue.x - car.x, z = rescue.z - car.z, d = Math.max(nearest, 1);
+        const along = (h) => (x * Math.cos(h) + z * Math.sin(h)) / d;
+        const closing = car.v * along(car.h) - rescue.v * along(rescue.h);
+        const pitch = 860 + 288 * Math.sin(t * (nearest < 40 ? 8.6 : 3.4));
+        set(this.siren.frequency, pitch * (1 + Math.max(-60, Math.min(60, closing)) / 343));
+        if (this.sirenPan) set(this.sirenPan.pan, (0.93 * (z * Math.cos(car.h) - x * Math.sin(car.h))) / d);
+      }
+      set(this.sirenLevel.gain, rescue ? ((0.092 * (1 - nearest / 185)) / (1 + nearest / 32)) * (0.68 + air * 0.42) : 0);
+    }
     set(this.spray.gain, wet * Math.min(0.03, sp * 0.002) * (1 + air)); // tyres on a wet road
     this.rain.update(set, rain * (1 + air * 0.5), this.speaking || this.listening);
     set(this.skid.gain, Math.min(0.13, Math.max(0, (car.slip || 0) - 0.7) * 0.09) * (1 - wet * 0.6));

@@ -12,7 +12,7 @@ export const REAR = BRITISH ? ' + (p.x < 0. ? .25 : 0.)' : '';
 const GLYPHS = [...'0123456789', ...LETTERS, 'GR'];
 const { cars, cabs: CABS } = CITY.plates, HERE = cars.split(' '); // src/cities/<id>/city.js
 export const PRIVATE = 0, CAB = 1, POLICE = 2, MANY = 1024;
-export const FORCE = 2047, ABOVE = (FORCE - 0.5).toFixed(1); // what a police car has in place of a licence, above every number of a cab (CABS in game/wire.js), and from where on it is one, for the shaders
+export const RESCUE = 2046, FORCE = 2047, ABOVE = (FORCE - 0.5).toFixed(1); // what an ambulance and a police car have in place of a licence, above every number of a cab (CABS in game/wire.js), and from where on it is police, for the shaders
 export const LAMPS = ((FORCE - 0.5) * 32).toFixed(1); // the same for the last number of iState, which holds 32 times the licence (traffic.js): from there on the roof has the bar of blue lamps and not a taxi sign
 
 /** The number of a car, from anything that is always the same about it. */

@@ -1347,7 +1347,7 @@ function tick(dt, now, real = dt) {
   freddo.update(dt, playing);
   dial.update(dt, playing);
   moutza.update(dt, playing);
-  sound.update(car, input.gas, weather.felt, weather.wet, weather.lie);
+  sound.update(car, input.gas, weather.felt, weather.wet, weather.lie, traffic.cars);
 
   spared('street', kerb, dt);
   if (queued) return;

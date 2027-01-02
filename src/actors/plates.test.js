@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CABS, KNOWN } from '../game/wire.js';
-import { ABOVE, CAB, FORCE, LAMPS, MANY, PLATE_GLSL, POLICE, PRIVATE, mount, plate, read, table } from './plates.js';
+import { ABOVE, CAB, FORCE, LAMPS, MANY, PLATE_GLSL, POLICE, PRIVATE, RESCUE, mount, plate, read, table } from './plates.js';
 import { MAKE_OF, MAKES_GLSL } from './makes.js';
 
 test('each sort of car has plates of its own form', () => {
@@ -19,7 +19,7 @@ test('of the first 220 cabs no two have the same plate, of all of them some, and
   assert.ok(new Set(Array.from({ length: 200 }, (_, i) => read(plate(i + 1)))).size > 170);
 });
 test('no cab has the number by which the shaders know the police', () => {
-  assert.ok(CABS < FORCE, `${CABS} cabs`); // with 127 for the police, taxi 127 would have been one of theirs
+  assert.ok(CABS < RESCUE && RESCUE < FORCE, `${CABS} cabs`); // with 127 for the police, taxi 127 would have been one of theirs
   const state = (licence) => 1 + 32 * licence; // as traffic.js writes it, and up to 30 more for lamps and so on
   assert.ok(state(CABS) + 30 < LAMPS && LAMPS < state(FORCE) && CABS < ABOVE); // until 30 Dec 2026 the bar of lamps began at 4000, and that was taxi 125
 });
