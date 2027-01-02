@@ -1,6 +1,6 @@
 // People hail you, tell you where they are going, and you have to know the way.
 import { CITY, ROADS } from '#here';
-import { fast, motorway, onMotorway, ranked } from './motorways.js';
+import { fast, motorway, ranked, waits } from './motorways.js';
 import { PARTS } from '../cities/parts.js';
 import { TALK } from '#talk';
 import { field, flat, inner, rule } from './air.js';
@@ -446,7 +446,7 @@ export class Fares {
         if (half(on > 0 ? e.kerbside : e.kerbleft)) s = gapBy(e, on, s); // where nobody has parked, or one drives past without seeing them
       }
       const [x, z, dx, dz] = this.g.people.side(e, s, sgn, 0.38);
-      if (ranked(x, z) || onMotorway(nav, x, z)) continue;
+      if (ranked(x, z) || !waits(nav, e, x, z)) continue;
       if (this.hail.some((h) => Math.hypot(h.x - x, h.z - z) < 60) || Math.hypot(x - car.x, z - car.z) < min * 0.6 || this.g.city?.barred(car.x, car.z, x, z) || this.g.street?.night?.near(x, z) || this.g.street?.piatsa?.near(x, z) || (fits && !fits(e, s, x, z))) continue;
       const h = Math.atan2(-dx * sgn, dz * sgn), [u, v] = [Math.cos(h), Math.sin(h)];
       if (this.g.street?.places?.stage.walls(x - u, z - v, u, v, 2.2, (t, top) => top < this.g.city.H(x, z) + 1.5)) continue; // nor behind a railing (src/world/edges.js)

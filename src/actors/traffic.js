@@ -135,7 +135,7 @@ export class Traffic extends Flow {
     if (this.shared) this.glide(dt);
     else {
       if (Math.hypot(player.x - this.me.x, player.z - this.me.z) > 200) this.started = false; // somebody was put down elsewhere, and finds the streets there as full
-      const me = Object.assign(this.me, { x: player.x, z: player.z, h: player.h, gaze: player.gaze }), drivers = [me];
+      const me = Object.assign(this.me, { x: player.x, z: player.z, h: player.h, v: player.v, gaze: player.gaze }), drivers = [me];
       if (!this.started) (me.fresh = true), (me.tried = 0), (this.early = 240);
       this.started = true;
       // at first only some of them in each picture, and then the twelve seconds that they have been driving already: all at once would hold the page up

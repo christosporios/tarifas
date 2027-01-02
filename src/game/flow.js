@@ -7,6 +7,7 @@ import { onSpan, shutOff, SPAN } from './bascule.js';
 import { LENS } from './lens.js';
 import { FROM, lookOf } from './lines.js';
 import { lightState } from './nav.js';
+import { motorway } from './motorways.js';
 import { CAB, takes } from './check.js';
 import { LINE, SLOW, spread, takes as pays } from './tolls.js';
 import { Places, Ways } from './quick.js';
@@ -190,6 +191,9 @@ const long = (kind) => kind >= BUS;
 const id = (e, dir) => (dir > 0 ? e.i : -1 - e.i);
 // Now and then somebody stops at the kerb with the hazard lights on, «ένα λεπτό μόνο». In `halt`: on the way there, standing, or waiting for a chance to get out again.
 const PULL = 1, REST = 2, OUT = 3;
+const TOWN = 17, OPEN = 25; // metres a second: nobody drives faster than that in town, and on a motorway
+/** Is this street a motorway? Asked for every car, so it is kept. */
+const swift = (nav, e) => (e.swift ??= motorway(nav, e));
 /** The same cab? Who steps the traffic may say anew each time who is where. */
 const same = (a, b) => a === b || Math.hypot(a.x - b.x, a.z - b.z) < 1;
 export const BOTH = 2; // in `blink`: the hazard lights
@@ -552,6 +556,14 @@ export class Flow {
       q.hits.set(p, far);
     }
     return far < c.hw + o.hw;
+  }
+
+  /** Where the lanes of a motorway and its slip roads run into each other or part nobody stops, as they would at a crossing: they close up like a zip while they roll. The lanes that lead there, or null where it is not like that. */
+  zips(T) {
+    if (T.zips !== undefined) return T.zips;
+    const { nav } = this, N = nav.nodes[T.node], all = N.all.filter((e) => e.main && e.cls < 6);
+    if (N.cl || T.from.sig || T.tracks || !(swift(nav, T.from.e) || swift(nav, T.to.e)) || all.some((e) => !e.one)) return (T.zips = null);
+    return (T.zips = all.filter((e) => e.b === T.node).flatMap((e) => Array.from({ length: this.lanes(e, 1).n }, (_, k) => this.lane(e, 1, k))).filter((M) => M !== T.from));
   }
 
   /** How many lanes there are, the first of them that is not for buses from the other side, and the last one that is for everybody. */
@@ -1962,7 +1974,7 @@ export class Flow {
   /** Finds a place to stop at the right-hand edge of its street: not where nobody could get past, not by a junction or a crossing, not where they queue, not in the way of the buses that have a lane, and not where a cab is about to start. */
   kerb(c, drivers) {
     const P = c.route[c.i];
-    if (!P.lane || P.e.up || P.e.cls > 4 || P.e.speed > 60 || (P.dir < 0 && P.e.one) || this.nav.shut.has(P.e, 100) || this.nav.checks.has(P.e)) return false;
+    if (!P.lane || P.e.up || P.e.cls > 4 || P.e.speed > 60 || swift(this.nav, P.e) || (P.dir < 0 && P.e.one) || this.nav.shut.has(P.e, 100) || this.nav.checks.has(P.e)) return false;
     if (P.e.one && P.e.free[1] - P.e.free[0] < PAST) return false;
     const { n, own } = this.lanes(P.e, P.dir), spot = c.s + Math.max(22, (c.v * c.v) / 3 + 8);
     if (own >= 0 || P.k !== n - 1 || spot < 18 || (P.sig ? P.sig.s : P.len) - spot < 28) return false;
@@ -2262,18 +2274,21 @@ export class Flow {
     // speed for the street, and for the bends to come
     if (c.len > 7) this.leeway(c);
     const calm = (Q) => (c.len > 7 && !Q.lane && Q.swing && !c.tuck?.includes(Q) ? Q.v * Q.swing[3] : Q.v); // the longer way that a bus swings round a corner takes it longer as well, or it shot through there at twice its speed
-    let wish = Math.min(calm(P) * c.eager, 17) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
+    const open = swift(this.nav, (P.lane ? P : P.to).e), top = open ? OPEN * c.eager * (c.len > 6 ? 0.85 : 1) : TOWN; // no faster than that
+    let wish = Math.min(calm(P) * c.eager, top) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
     const stops = this.nav.checks.lines, police = P.lane ? stops.get(id(P.e, P.dir)) : null, queues = !!police && c.clear !== police.id && !long(c.kind) && this.before(police, P) > c.s; // it stands in the queue of an alcohol test
     if (c.lined && !queues) c.lined = 0; // from now on it is one of the others
     if (CYCLES && pedals(c)) wish = Math.min(wish, 4.4 + (c.n % 7) * 0.35);
-    if (P.ang) wish = Math.min(Math.sqrt(wish * wish + 3 * Math.max(0, c.s - P.len * 0.55)), Math.min(P.to.v * c.eager, 17)); // out of a bend one speeds up before it ends
-    const reach = Math.max(14, c.v * 3.2 + 10), pull = moto ? 2.8 : c.len > 7 ? 1.3 : 2.3;
+    if (P.ang) wish = Math.min(Math.sqrt(wish * wish + 3 * Math.max(0, c.s - P.len * 0.55)), Math.min(P.to.v * c.eager, top)); // out of a bend one speeds up before it ends
+    const reach = Math.max(14, c.v * 3.2 + 10) + (open ? 25 : 0), pull = moto ? 2.8 : c.len > 7 ? 1.3 : 2.3;
     const follow = (gap, vl, s0, why, least = -99) => {
       const star = s0 + Math.max(0, c.v * 1.05 + (c.v * (c.v - vl)) / 4.1), r = c.v / Math.max(wish, 0.5), q = star / Math.max(gap, 0.15);
       const w = Math.max(pull * (1 - r * r * r * r - q * q), least);
       if (w < a) (a = w), (c.why = why);
     };
     const behind = (gap, v, a) => (v ? Math.min(a || 0, 0) : 0) - Math.max(0, c.v - v) ** 2 / (2 * Math.max(gap - 0.5, 0.15)) - EASE; // what it takes not to touch somebody who drives at v and brakes with a
+    // on a motorway somebody who has to let another one in begins early, and is only so much slower that there is room for them by the time the two lanes are one, `d` metres on. off: how much nearer to there that one is
+    const early = (o, off, d) => { const need = half + o.len / 2 + 2.5 + 0.35 * c.v - off; if (open && need > 0 && o.v > 2) wish = Math.min(wish, Math.max(o.v / (1 + need / Math.max(d, 2)), 2)); };
     const enough = (d) => (-c.v * c.v) / (1.6 * Math.max(d - 0.3, 0.15)) - 0.5; // what it takes to stand before a line, and a quarter more
     let run = -c.s, lead = null, gapTo = 1e9, bar = null, held = false, ahead = null, room = 1e9, over = -1e9; // over: how far to the end of the tracks that it is just crossing, bar: how far to the last stop line on the way, held: the light there is red, ahead: the next in this lane, for whom rides past them
     // the tram does not stop: nobody waits on its tracks, or crosses them when it is near
@@ -2325,6 +2340,7 @@ export class Flow {
             if (o === c || to - o.len / 2 > line || o.kind === MOTO || moto || to - o.len / 2 > there + BEFORE || to > left || (to === left && o.n > c.n)) continue;
             follow(Math.max(left - to - half - o.len / 2, left - half - here, 0.05), o.v, 1.9, 'joins', behind(Math.max(left - to - half - o.len / 2, left - half - here), o.v, o.a));
             if (c.why === 'joins') c.meets = i;
+            early(o, left - to, left - half - here);
           }
         }
         if (Q.sig) {
@@ -2360,7 +2376,14 @@ export class Flow {
         else if (left - half < reach) {
           const N = this.nav.nodes[T.node], g = c.rails?.find((g) => g.from - c.s < left && g.to - c.s > left - c.len - 1), rail = g && g.from - c.s - half > 0 ? g.from - c.s - half - gap : 1e9; // tracks right before it: one waits before those
           const line = Math.min(bar ?? left - half - 0.6, rail);
-          if ((N.deg > 2 || T.merge) && !held && Math.min(left - half, rail) < Math.max(7, (c.v * c.v) / 4.4 + 5) && !this.mayEnter(c, T, left - half, 0, over > 0 || asked || (this.within(c) && c.stuck > HELD) ? 2 : 0)) (c.balk = T), follow(Math.max(line > 0 ? line : left - half - 0.3, 0.05) + 0.4, 0, 0.6, 'junction ' + c.no, enough(line > 0 ? line : left - half - 0.3));
+          const zips = (N.deg > 2 || T.merge) && this.zips(T);
+          if (zips) for (const M of zips) for (let q = 0; q < M.cars.length; q++) {
+            const o = M.cars[q], to = M.len - M.on[q], at = o.route.indexOf(M, Math.max(0, o.i - 2)), R = o.route[at + 1]; // also whoever has only their tail left in there
+            if (o === c || at < 0 || !R || o.kind === MOTO || moto || to > left || (to === left && o.n > c.n) || !this.clash(T, R, c, o)) continue;
+            const free = Math.max(left - to - half - o.len / 2, left - half, 0.05); // whoever is nearer goes first, and there has to be room behind them by the time the two lanes are one
+            follow(free, o.v, 1.9, 'zips', behind(free, o.v, o.a)), early(o, left - to, left - half);
+          }
+          if (!zips && (N.deg > 2 || T.merge) && !held && Math.min(left - half, rail) < Math.max(7, (c.v * c.v) / 4.4 + 5) && !this.mayEnter(c, T, left - half, 0, over > 0 || asked || (this.within(c) && c.stuck > HELD) ? 2 : 0)) (c.balk = T), follow(Math.max(line > 0 ? line : left - half - 0.3, 0.05) + 0.4, 0, 0.6, 'junction ' + c.no, enough(line > 0 ? line : left - half - 0.3));
         }
         if (T && this.nav.nodes[T.node].deg > 2) bar = null; // that line was for this junction
       }
