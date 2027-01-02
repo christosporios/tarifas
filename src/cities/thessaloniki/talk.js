@@ -407,6 +407,7 @@ const more = {
     { id: 'th-ships', el: 'Τα πλοία στον Θερμαϊκό στέκονται μέρες ακίνητα. Τι περιμένουν;', en: 'The ships in the gulf lie still for days. What are they waiting for?', go: ['Μπουγάτσα. Στέλνουν μια βάρκα κάθε…', 'Bougatsa. They send a boat every…'] },
     { id: 'th-flowers', el: 'Στα Λουλουδάδικα τι έχουν πίσω από τα λουλούδια;', en: 'What do they keep behind the flowers at the flower market?', go: ['Τα καλά λουλούδια. Τα μπροστά είναι…', 'The good flowers. The ones in front are…'] },
     { id: 'th-tuesday', el: 'Τρίτη πρωί, και οι καφετέριες στην παραλία γεμάτες. Δεν δουλεύει κανείς;', en: 'Tuesday morning, and the cafés on the seafront are full. Does nobody work?', go: ['Δουλεύουν. Αυτή είναι η δουλειά, και πληρώνει…', 'They do. This is the work, and it is paid by…'] },
+    { id: 'th-terkenlis', el: 'Ο Τερκενλής βάζει ψεύτικο άρωμα από τσουρέκι απ’ έξω, για να τραβάει κόσμο; Εσείς τι λέτε;', en: 'Does Terkenlis spray a fake smell of sweet bread outside, to draw people in? What do you think?', go: ['Αληθινό είναι. Κάθε πρωί βγαίνει ένας κύριος με σεσουάρ και…', 'It is real. Every morning a man comes out with a hairdryer and…'] },
   ],
   openersEn: [
     { id: 'th-e-sea', en: 'Why does every street here end in the sea?', el: 'Γιατί κάθε δρόμος εδώ καταλήγει στη θάλασσα;', go: ['Παλιά συνέχιζαν. Και μια νύχτα…', 'They used to go on. Then one night…'] },
