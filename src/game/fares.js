@@ -379,7 +379,7 @@ export class Fares {
     this.heard = [...this.heard.filter((id) => id !== talk.id), talk.id].slice(-HEARD);
     localStorage.setItem('tarifas-heard', JSON.stringify(this.heard));
     this.tell(talk.say);
-    R.ask = (!this.talk.plain && talk.ask) || null;
+    R.ask = talk.ask || null;
   }
   /** The passenger has asked, and now the driver can answer: R.ask has [what the driver says, what the passenger says to that, what it does to their mood, what comes of it] for each of the two answers. */
   asks() {
