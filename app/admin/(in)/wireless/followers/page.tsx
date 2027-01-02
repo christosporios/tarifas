@@ -37,10 +37,10 @@ export default async function Page() {
             <li key={o.login} className="item">
               <div>
                 <p className="q">{o.name || o.login}</p>
-                <p className="soft">{!o.ready ? 'Δεν έχει συνδέσει ακόμα το κανάλι του.' : o.open ? `Η λίστα είναι ανοιχτή, περιμένουν ${n1(o.waiting)}.` : 'Η λίστα είναι κλειστή.'} Κούρσες στο τελευταίο 24ωρο: {n1(o.rode)}.{o.out > 0 && ` Έχει κατεβάσει για πάντα: ${n1(o.out)}.`}</p>
+                <p className="soft">{!o.ready ? 'Δεν έχει συνδέσει ακόμα το κανάλι του.' : o.open ? `Η λίστα είναι ανοιχτή, περιμένουν ${n1(o.waiting)}.` : 'Η λίστα είναι κλειστή.'} Followers που πήρε στο τελευταίο 24ωρο: {n1(o.rode)}.{o.out > 0 && ` Έχει αποκλείσει: ${n1(o.out)}.`}</p>
                 <p className="soft"><a href={`/s/${o.login}`}>{SITE.replace(/^https?:\/\//, '')}/s/{o.login}</a></p>
               </div>
-              <div className="act"><Only><form action={dropStreamer}><input type="hidden" name="login" value={o.login} /><Sure ask={`Να αφαιρεθεί: ${o.login}; Χάνεται και η λίστα με όσους έχει κατεβάσει.`}>Αφαίρεση</Sure></form></Only></div>
+              <div className="act"><Only><form action={dropStreamer}><input type="hidden" name="login" value={o.login} /><Sure ask={`Να αφαιρεθεί: ${o.login}; Χάνεται και η λίστα με όσους έχει αποκλείσει.`}>Αφαίρεση</Sure></form></Only></div>
             </li>
           ))}</ul> : <p className="soft">Προσθέστε το κανάλι ενός streamer. Μετά στείλτε του το link του: το ανοίγει μία φορά ο ίδιος για να συνδέσει το κανάλι, και ύστερα το βάζει στο chat.</p>}
         </section>

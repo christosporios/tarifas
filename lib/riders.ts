@@ -44,7 +44,7 @@ export const list = () => rows<Streamer>(sql`
   from streamers s order by s.added_at, s.login`);
 /** False: they are there already. */
 export const approve = async (login: string) => !!(await (await db()).insert(streamers).values({ login }).onConflictDoNothing().returning({ login: streamers.login })).length;
-/** Their list goes with them, and who was thrown out. */
+/** Their list goes with them, and whom they have blocked. */
 export const remove = async (login: string) => !!(await (await db()).delete(streamers).where(eq(streamers.login, login)).returning({ login: streamers.login })).length;
 
 // ---- the streamer
@@ -128,15 +128,15 @@ export async function waits(login: string, player: string, heard = true): Promis
   if (r.state === 'called' && !r.late) return { is: 'called', secs: r.secs, places: r.places || [], name: r.name };
   if (!r.open) return { is: 'out', why: 'closed' };
   if (r.state === 'wait' && !heard && (await rows(sql`update riders set state = 'mic' where id = ${r.id} and state = 'wait' returning id`)).length) r.state = 'mic', r.waiting--;
-  return { is: r.state === 'wait' || r.state === 'rode' || r.state === 'mic' ? r.state : 'missed', waiting: r.waiting, name: r.name };
+  return { is: r.state === 'wait' || r.state === 'rode' || r.state === 'mic' ? r.state : r.state === 'out' ? 'rode' : 'missed', waiting: r.waiting, name: r.name };
 }
 /** «Έρχομαι», and where to. False: it was too late. */
 export const come = async (login: string, player: string, place: number) => !!(await rows(sql`
   update riders set state = 'comes', place = ${place}::int, rode_at = now(), seen_at = now() where login = ${login} and player_id = ${player} and state = 'called' and not blocked and until > now() - make_interval(secs => ${GRACE}::int) and ${place}::int < jsonb_array_length(places) returning id`)).length;
 /** Into the list, once their page has heard them, and once more after a ride or a call that they have missed. */
-export const again = (login: string, player: string) => rows(sql`update riders set state = 'wait', seen_at = now() where login = ${login} and player_id = ${player} and not blocked and (state in ('mic', 'missed', 'rode') or (state = 'called' and until < now() - make_interval(secs => ${GRACE}::int))) returning id`);
-/** They do not want to any more. Nothing is left of them, unless they were thrown out. */
-export const leave = (login: string, player: string) => rows(sql`delete from riders where login = ${login} and player_id = ${player} and not blocked returning id`);
+export const again = (login: string, player: string) => rows(sql`update riders set state = 'wait', seen_at = now() where login = ${login} and player_id = ${player} and not blocked and (state in ('mic', 'missed', 'rode', 'out') or (state = 'called' and until < now() - make_interval(secs => ${GRACE}::int))) returning id`);
+/** They do not want to any more. Nothing is left of them, unless they are blocked, or were just put out: then the streamer may still want to. */
+export const leave = (login: string, player: string) => rows(sql`delete from riders where login = ${login} and player_id = ${player} and not blocked and state <> 'out' returning id`);
 
 /** What the city lets them in with. place: which of the places they have chosen. */
 export type Pass = { ride: string; driver: string; rider: string; name: string; place: number; until: number };
@@ -147,16 +147,21 @@ export function passed(what: unknown, now = Date.now()): Pass | null {
   const p = JSON.parse(Buffer.from(said, 'base64url').toString()) as Pass;
   return p.until > now ? p : null;
 }
-/** The city says so: it is over. thrown: and they never come back to this streamer. */
-export const ended = (ride: string, thrown: boolean) => rows(sql`update riders set state = 'rode', blocked = blocked or ${thrown} where ride = ${ride} returning id`);
+/** The city says so: it is over. thrown: the streamer has put them out. They may come back, unless the streamer says otherwise (`ban`). */
+export const ended = (ride: string, thrown: boolean) => rows(sql`update riders set state = ${thrown ? 'out' : 'rode'} where ride = ${ride} and state = 'comes' returning id`);
+/** The streamer does not want whoever was in this ride any more. */
+export const ban = async (login: string, ride: string) => !!(await rows(sql`update riders set blocked = true where login = ${login} and ride = ${ride} returning id`)).length;
+export const unban = async (login: string, id: string) => !!(await rows(sql`update riders set blocked = false where login = ${login} and id = ${id} returning id`)).length;
+/** Whom they have blocked, as [id, name], the last one first. The name is empty once somebody has had everything deleted. */
+export const bans = async (login: string) => (await rows<{ id: string; name: string }>(sql`select id, name from riders where login = ${login} and blocked order by seen_at desc limit ${NAMED}::int`)).map((r): [string, string] => [r.id, r.name]);
 
 // ---- what is kept
-/** A player wants everything deleted. Who was thrown out stays out: of them we keep only the number that Twitch has for them. */
+/** A player wants everything deleted. Whoever is blocked stays so: of them we keep only the number that Twitch has for them. */
 export async function forget(player: string) {
   await rows(sql`delete from riders where player_id = ${player} and not blocked returning id`);
   await rows(sql`update riders set player_id = null, name = '' where player_id = ${player} returning id`);
 }
-/** Whoever was last here a day ago goes. Not who was thrown out, nor who is off the wireless or kept out of the game: they would be back with another browser. */
+/** Whoever was last here a day ago goes. Not whom a streamer has blocked, nor who is off the wireless or kept out of the game: they would be back with another browser. */
 export async function tidy() {
   const { quiet, banned } = await settled(), now = Date.now(), out = [quiet, banned].flatMap((l) => Object.keys(l).filter((id) => l[id] > now && /^[\da-f-]{36}$/.test(id)));
   await rows(sql`delete from riders where seen_at < now() - interval '1 day' and (not blocked or seen_at < now() - ${KEPT}::int * interval '1 day') and not (player_id is not null and player_id = any (${`{${out.join(',')}}`}::uuid[])) returning id`);

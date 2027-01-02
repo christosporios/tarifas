@@ -1231,9 +1231,9 @@ Time off the radio, strikes and time without a taxi come along. Nobody gets a co
   }),
   list_streamers: tool({
     title: 'Streamers who pick up followers', reads: true,
-    about: 'The streamers on Twitch who may pick up their followers as passengers, approved by an admin. connected: whether they have logged in with their channel at `link`, which is also what their followers open. open: whether their list is open now, which it only is while they are live. waiting: how many followers wait. rides_today: how many rode in the last 24 hours. thrown_out: how many they have put out, who never come back to them. None of their followers are named.',
+    about: 'The streamers on Twitch who may pick up their followers as passengers, approved by an admin. connected: whether they have logged in with their channel at `link`, which is also what their followers open. open: whether their list is open now, which it only is while they are live. waiting: how many followers wait. rides_today: how many different followers have said that they come in the last 24 hours, without those who have left the list since. blocked: how many they do not let into their cab any more, which they can take back themselves. None of their followers are named.',
     takes: z.strictObject({}),
-    run: async () => ({ followers_as_passengers: (await settled()).riders, streamers: (await streamers()).map((s) => ({ channel: s.login, name: s.name, link: `${SITE}/s/${s.login}`, connected: s.ready, open: s.open, waiting: s.waiting, rides_today: s.rode, thrown_out: s.out, approved: when(s.addedAt) })) }),
+    run: async () => ({ followers_as_passengers: (await settled()).riders, streamers: (await streamers()).map((s) => ({ channel: s.login, name: s.name, link: `${SITE}/s/${s.login}`, connected: s.ready, open: s.open, waiting: s.waiting, rides_today: s.rode, blocked: s.out, approved: when(s.addedAt) })) }),
   }),
   approve_streamer: tool({
     title: 'Let a streamer pick up followers', does: ['addStreamer'],
@@ -1243,7 +1243,7 @@ Time off the radio, strikes and time without a taxi come along. Nobody gets a co
   }),
   remove_streamer: tool({
     title: 'Take a streamer off the list', does: ['dropStreamer'], ends: true,
-    about: 'The streamer can no longer pick up followers. Their list goes, and with it who they have put out: if they are approved again, those may come back.',
+    about: 'The streamer can no longer pick up followers. Their list goes, and with it whom they have blocked: if they are approved again, those may come back.',
     takes: z.strictObject({ channel: z.string().max(200).describe('As in list_streamers') }),
     run: async ({ channel }) => ({ ...(await removeStreamer(channel)) }),
   }),

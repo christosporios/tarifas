@@ -35,6 +35,7 @@ const LOOKS = `
 .folk .acts { display: grid; gap: 7px; }
 .folk .in button { display: flex; align-items: center; gap: 10px; min-height: 46px; }
 .folk .in button kbd { font: inherit; padding: 0 7px; border-radius: 3px; background: rgba(0,0,0,.2); }
+.folk .ban button { background: #c8261b; }
 .folk .out { background: #c8261b; }
 .folk .say { background: #ffc400; color: #16150f; }
 .folk .say[data-on] { background: #fff; box-shadow: 0 0 0 3px #c8261b; }
@@ -69,6 +70,7 @@ const LOOKS = `
 @media (orientation: landscape) and (max-height: 430px) { .touch .folk > div { padding: 8px 10px; gap: 4px; } .touch .folk .in { padding: 0; gap: 4px; } .touch .folk .acts button { min-height: 40px; padding: 5px 12px; } .touch .folk .who { padding: 3px 12px; } .touch .folk .in .tip:not([hidden]) { padding: 4px 12px; } .touch .folk h3, .touch .folk .more { display: none; } }
 @media (orientation: landscape) and (max-height: 330px) { .touch .folk .acts { grid-auto-flow: column; } .touch .playing:has(.job.on) > .folk:has(.in:not([hidden])) { inset: auto max(120px, env(safe-area-inset-right)) 186px auto; width: 300px; } .touch .folk .in { grid-auto-flow: column; grid-auto-columns: 1fr; } .touch .folk .who { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .touch .folk .who::before { display: inline-block; margin-right: 8px; } .touch .folk .in .tip { font-size: 0; } .touch .folk .in .tip::before { content: 'Τιπ'; font-size: 14px; } }
 `;
+const ASKED = 20e3; // milliseconds for which the street asks whether somebody who was put out may come back
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 const many = (n) => (n === 1 ? '1 περιμένει' : `${n} περιμένουν`);
 const euros = (n) => Math.round(n * 100) / 100, shown = (n) => `${n.toFixed(2).replace('.', ',')} €`;
@@ -87,12 +89,14 @@ export class Followers {
     // picked: { ride, name, places }, of whom we have heard from the web. ride: { id, name, f, dest, p, R, over }, of whom the city says that they are there. R: once they are in the cab
     document.head.append(Object.assign(document.createElement('style'), { textContent: LOOKS }));
     const e = (this.e = el('div', 'folk', `<div class="list"><h3>Followers</h3><strong></strong><p class="more"></p><button class="go">Πάρτε έναν στην τύχη</button></div>
+      <div class="ban" hidden><p></p><button>Αποκλείστε</button></div>
       <div class="in" hidden><span class="who"></span><p class="tip" hidden>Διαλέγει το τιπ<strong></strong></p><div class="acts"><button class="out">${cap('a', 'Y')}<span>Κατεβάστε τώρα</span></button><button class="say">${cap('lb', 'Space')}<span>Κρατήστε και μιλήστε</span></button></div></div>`));
     game.hud.root.append(e);
     const $ = (q) => e.querySelector(q);
-    Object.assign(this, { list: $('.list'), big: $('strong'), more: $('.more'), go: $('.go'), cab: $('.in'), who: $('.who'), tip: $('.tip'), out: $('.out'), say: $('.say') });
+    Object.assign(this, { list: $('.list'), big: $('strong'), more: $('.more'), go: $('.go'), cab: $('.in'), who: $('.who'), tip: $('.tip'), out: $('.out'), say: $('.say'), banned: $('.ban') });
     const tap = (b, does) => (b.onclick = () => (b.blur(), does())); // or the space bar would press it again
     tap(this.go, () => this.draw());
+    this.banned.lastChild.onpointerdown = (ev) => (ev.preventDefault(), this.ban()); // see below
     this.out.onpointerdown = (ev) => (ev.preventDefault(), this.throw('button')); // no click: a second finger on the wheel never makes one
     this.say.onpointerdown = (ev) => (ev.preventDefault(), (this.finger = ev.pointerId), this.press());
     for (const up of ['pointerup', 'pointercancel']) addEventListener(up, (ev) => ev.pointerId === this.finger && ((this.finger = null), this.release()));
@@ -247,12 +251,22 @@ export class Followers {
     this.ride = null;
     this.show();
   }
+  /** Whoever was put out last does not come back. Asked for some seconds, and then on the page in the menu: without an answer they may. */
+  async ban() {
+    const { outed } = this;
+    if (!outed) return;
+    this.outed = null, this.show();
+    const said = await this.ask('ban', { ride: outed.id });
+    if (!said) this.outed = outed, this.show();
+    this.note(said?.done ? `${outed.name} δεν ξαναμπαίνει στο ταξί σας` : 'Δεν έγινε. Δοκιμάστε ξανά', 5);
+  }
   /** One press, and no question: their voice and their name are gone at once. */
   throw(by) {
     const { ride, g: { hud, record, fares } } = this;
     if (!ride || ride.over) return !!ride;
     record.note('follower', { out: by });
     this.end('thrown');
+    this.outed = { id: ride.id, name: ride.name, until: performance.now() + ASKED }, setTimeout(() => this.show(), ASKED + 50);
     this.hushed(), this.drop();
     if (!ride.R) {
       if (ride.p) fares.drop(ride.p);
@@ -261,7 +275,7 @@ export class Followers {
       hud.prompt('');
     } else ride.over = 'thrown';
     hud.subtitle('');
-    hud.toast(ride.R ? 'Δεν ακούγεται πια. Κατεβαίνει μόλις σταματήσετε' : 'Έφυγε, και δεν ξαναμπαίνει στη λίστα σας', 5);
+    hud.toast(ride.R ? 'Δεν ακούγεται πια. Κατεβαίνει μόλις σταματήσετε' : `${ride.name}: έφυγε`, 5);
     this.show();
     return true;
   }
@@ -460,12 +474,13 @@ export class Followers {
     return { name: 'Κούρσες με followers', says: open ? many(waiting) : 'Η λίστα είναι κλειστή', parts: () => [this.sheet()] };
   }
   sheet() {
-    const e = (this.page = el('div', 'folks', `<p class="says" role="status"></p><p class="what"></p><button class="go"></button><h3></h3><div class="names"></div><div class="rest"><button class="url">Αντιγραφή του link</button><button class="shut">Κλείστε τη λίστα</button></div>`)), $ = (q) => e.querySelector(q);
+    const e = (this.page = el('div', 'folks', `<p class="says" role="status"></p><p class="what"></p><button class="go"></button><h3></h3><div class="names"></div><div class="rest"><button class="url">Αντιγραφή του link</button><button class="shut">Κλείστε τη λίστα</button></div><h3 class="gone"></h3><div class="names bans"></div>`)), $ = (q) => e.querySelector(q);
     this.told = '';
     $('.go').onclick = () => (this.look.open ? this.draw() : this.open());
     $('.url').onclick = () => navigator.clipboard.writeText(this.link).then(() => '✓ Αντιγράφηκε', () => this.link).then((t) => ($('.url').textContent = t));
     $('.shut').onclick = () => this.close();
     e.tell = () => this.fill();
+    void this.ask('bans');
     return e;
   }
   fill() {
@@ -481,6 +496,10 @@ export class Followers {
     // who waits, each of them a button. Only made anew when it has changed, or a press would go nowhere
     const all = (open && names) || [], list = $('.names'), key = all.join('\n');
     if (list.key !== key) (list.key = key), list.replaceChildren(...all.map((who) => Object.assign(document.createElement('button'), { textContent: who[1], onclick: () => this.draw(who) })));
+    // whom they have put out last, and whom they have blocked: a press blocks the one, and lets the others in again
+    const { outed } = this, out = [...(outed ? [[null, outed.name]] : []), ...(this.look.bans || [])], gone = $('.bans'), mark = out.join('\n');
+    put('.gone', out.length ? 'Αποκλεισμοί' : '');
+    if (gone.key !== mark) (gone.key = mark), gone.replaceChildren(...out.map(([who, name]) => Object.assign(document.createElement('button'), { textContent: who ? `Άρση αποκλεισμού: ${name || 'χωρίς όνομα'}` : `Αποκλείστε: ${name}`, onclick: () => (who ? this.ask('unban', { who }) : this.ban()) })));
   }
   show() {
     const { look: { open, waiting }, ride, picked, mine } = this, on = !!ride?.R && !ride.over;
@@ -491,6 +510,9 @@ export class Followers {
     this.more.textContent = picked ? 'Έχει 15 δευτερόλεπτα να πει ότι έρχεται.' : '';
     this.more.hidden = !picked;
     this.go.hidden = !!picked || !waiting;
+    const { outed } = this;
+    this.banned.hidden = !outed || performance.now() > outed.until || !!picked || (!!ride && !ride.over);
+    if (outed) this.banned.firstChild.textContent = `Να μην ξαναμπεί στο ταξί σας: ${outed.name};`;
     if (!ride) return;
     this.who.textContent = ride.mute ? `${ride.name}, χωρίς φωνή` : ride.name;
     this.who.toggleAttribute('data-on', this.theirs);

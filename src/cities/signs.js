@@ -8,7 +8,7 @@ export const SIGNS = {
   thessaloniki2: { sign: 'ΔΕΥΤΕΡΗ ΘΕΣΣΑΛΟΝΙΚΗ', latin: 'DEFTERI THESSALONIKI', is: 'Δεύτερη Θεσσαλονίκη', path: '/thessaloniki', short: 'skg2', like: 'thessaloniki' }, // new ones go to the end: the ports go by the order
   larissa: { sign: 'ΛΑΡΙΣΑ', latin: 'LARISA', is: 'Λάρισα', path: '/larissa', short: 'lra' },
   volos: { sign: 'ΒΟΛΟΣ', latin: 'VOLOS', is: 'Βόλος', him: 'Βόλο', path: '/volos', short: 'vol' },
-  london: { sign: 'ΛΟΝΔΙΝΟ', latin: 'LONDON', is: 'Λονδίνο', it: true, path: '/london', short: 'lon' }, // it: after «στο», neither a man nor a woman. The road there is long and has two ships in it
+  london: { sign: 'ΛΟΝΔΙΝΟ', latin: 'LONDON', is: 'Λονδίνο', it: true, path: '/london', short: 'lon', left: true }, // it: after «στο», neither a man nor a woman. The road there is long and has two ships in it
 };
 export const FIRST = 'athens'; // the one at the address of the game itself
 /** «στην Αθήνα», «στη Θεσσαλονίκη», «στον Βόλο». */
@@ -22,6 +22,8 @@ export const the = (city) => `${SIGNS[city].him ? 'Ο' : SIGNS[city].it ? 'Το'
 export const isCity = (id) => Object.hasOwn(SIGNS, id);
 /** Whose map, page, passengers and words a city has: its own, or for a second Athens those of Athens. */
 export const mapOf = (id) => SIGNS[id]?.like || id;
+/** Whether they drive on the left there. Then the game holds the whole city the other way round (src/side.js), and a map has to turn it back. */
+export const leftOf = (id) => !!SIGNS[id]?.left;
 /** All city servers with the streets of this one, the first one first: Athens and the second Athens. Mostly it is alone. */
 export const twins = (id) => Object.keys(SIGNS).filter((o) => mapOf(o) === mapOf(id));
 /** Where the city server of one listens: at which path, and at which port where everybody is at home on one machine. */

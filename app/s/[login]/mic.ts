@@ -1,5 +1,6 @@
 // The microphone of a follower: tried before they get into the list, and open for as long as the ride lasts. Nobody rides without one.
 import { TAP } from '@/src/game/voice.js';
+import { named } from '@/src/ui/where.js';
 
 const FIREFOX = typeof navigator !== 'undefined' && /Firefox/.test(navigator.userAgent); // there the clean-up takes the voice for noise
 export type Mic = { tracks: MediaStreamTrack[]; id?: string; close(): void };
@@ -21,7 +22,15 @@ export async function microphone(A: AudioContext, hear: (pcm: Int16Array, level:
   }
 }
 
-const LEAST = 0.012, OVER = 3, WORDS = 8, BACK = 20; // how loud a voice is at least, and how many times as loud as the quietest of the last BACK pieces; and how many such pieces are somebody who speaks
+/** Why there is no microphone. browser: it gives none to any page, as those inside other apps do. */
+export type Deaf = 'denied' | 'none' | 'browser' | 'busy' | 'other';
+export function deaf(e: unknown, ua = navigator.userAgent, able = !!navigator.mediaDevices?.getUserMedia): Deaf {
+  const name = (e as Error)?.name;
+  if (!able || (name === 'NotAllowedError' && named(ua))) return 'browser';
+  return name === 'NotAllowedError' ? 'denied' : name === 'NotFoundError' ? 'none' : name === 'NotReadableError' || name === 'AbortError' ? 'busy' : 'other';
+}
+
+const LEAST = 0.007, OVER = 2.2, WORDS = 6, BACK = 20; // how loud a voice is at least, and how many times as loud as the quietest of the last BACK pieces; and how many such pieces are somebody who speaks
 /** Whether that is somebody speaking, and not only the hum of a room. Says how far they are, 0 to 1. */
 export class Trial {
   private last: number[] = [];
