@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font: 20px system-ui; color: #fff }
+  .sign { position: absolute; padding: 16px 22px; border-radius: 14px; background: #10204099; box-shadow: 0 6px 30px #000a }
+  #menu { left: 40px; top: 40px } #note { right: 40px; top: 40px; background: linear-gradient(90deg, #0000, #c00c) } #write { left: 40px; bottom: 40px }
+  button, input { font: inherit; padding: 8px 14px } button:hover { background: #fd0 }
+</style>
+<div class="sign" id="menu"><button id="go">Ξεκινάμε</button> <span id="n">0</span></div>
+<div class="sign" id="note">από διάφανο σε κόκκινο</div>
+<div class="sign" id="write"><input id="text" placeholder="γράψτε"></div>
+<script>
+  const $ = (id) => document.getElementById(id); let n = 0;
+  const tell = () => app.tell('taken ' + ['menu', 'write'].map((id) => { const r = $(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); }).join(';'));
+  addEventListener('resize', tell), tell();
+  $('go').onclick = () => (($('n').textContent = ++n), app.tell('page: pressed ' + n));
+  addEventListener('mousedown', (e) => app.tell('page: mouse down on ' + (e.target.id || e.target.tagName)));
+  addEventListener('keydown', (e) => (app.tell('page: key ' + e.key), e.key === 'Escape' && ($('text').blur(), app.tell('keys to the street'))));
+  $('text').oninput = () => app.tell('page: written ' + $('text').value);
+  window.ask = (t) => app.tell('page: answers ' + t);
+  app.tell('page: there');
+</script>

@@ -98,6 +98,12 @@ function gears(hud, tell, open) {
   return [e, b];
 }
 
+/** Only in an app of ours that follows the site (docs/apps.md): whether it fetches the game's new versions by itself. */
+function versions(tell) {
+  const follows = globalThis.shell?.follows;
+  return follows ? [toggle({ name: 'Νέες εκδόσεις από μόνες τους', now: () => follows.on, turn: () => (follows.on = !follows.on) }, tell), el('p', 'small', 'Κατεβαίνουν όσο δεν έχετε πελάτη και παίζουν από το επόμενο άνοιγμα. Ποτέ από δίκτυο κινητού.')] : [];
+}
+
 export class Options {
   constructor(hud) {
     this.hud = hud;
@@ -148,7 +154,7 @@ export class Options {
         e.focus({ preventScroll: true }); // what they have pressed is gone. As in game/shop.js: the space bar is not for «Πίσω»
       };
       front();
-    } else put('Ρυθμίσεις', [...groups.picture.parts(tell), ...groups.cab.parts(tell), ...(mates ? [this.friends(mates)] : []), leads('Συνέχεια σε άλλη συσκευή', move)]);
+    } else put('Ρυθμίσεις', [...groups.picture.parts(tell), ...groups.cab.parts(tell), ...(mates ? [this.friends(mates)] : []), leads('Συνέχεια σε άλλη συσκευή', move), ...versions(tell)]);
     this.tell = tell; // for a key that changes something meanwhile
     const ask = async () => {
       if (document.hidden) return;

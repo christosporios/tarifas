@@ -394,7 +394,8 @@ view.onHeavy = () => {
   hud.toast(GAVE_UP(LEVEL), 9);
 };
 /** As far as the level says while somebody waits for the city, and further once it is there. Not on a machine that has to draw fewer pixels as it is, and no longer on one that has to from now on. */
-const NEAR = Q.radius, sees = (far) => { if (about === LEVEL) Q.radius = far && Q.further && view.scale >= 0.8 ? Q.further : NEAR; };
+let tight = false; // whether our app has said that the machine is short of memory
+const NEAR = Q.radius, sees = (far) => { if (about === LEVEL) Q.radius = far && !tight && Q.further && view.scale >= 0.8 ? Q.further : NEAR; };
 people.setRider(null);
 shaders();
 next('sights');
@@ -1136,9 +1137,9 @@ function frame(asked, early) {
   tech?.frame(now, now - then);
   if (Q.radius > NEAR && view.scale < 0.8) sees(false);
   then = now;
-  const from = performance.now();
+  const from = performance.now(), waited = globalThis.shell?.waited?.() ?? 0; // for the card. In a browser no call to it waits, and in our apps on a computer some do
   tick(dt, now, real);
-  mine = performance.now() - from;
+  mine = performance.now() - from - ((globalThis.shell?.waited?.() ?? 0) - waited);
   if (costs?.late) undone?.sent(from);
   if (!costs?.on) stats.page += (mine - stats.page) * 0.05;
 }
@@ -1371,6 +1372,13 @@ if (DEBUG) {
   // Debug handle for testing from the console.
   window.dbg = { get aid() { return aid; }, get afloat() { return afloat; }, raise: () => afloat?.open(traffic.time), blind, set, took, petrol, better, inside: boards, own, bought, garage, salons, shop, others, trams, metro, licence, door, first, follow, updates, top, last, was, smoke, freddo, dial, moutza, record, tips, THREE, renderer, scene, camera, view, city, nav, car, traffic, people, weather, gleam, sky, cabin, fares, clock, input, keys, stats, U, tick, frame, paints: [TAXI, paintOf(40), paintOf(3)], gaze, sound, map, landmarks, street, pieces, south, start: enter, go };
 }
+// For our apps on a computer. They ask for less when the machine is short of memory, which no page hears of: once the card's memory has been put on the disk, every picture waits for it. less() takes one step and says which, or nothing if there is none left
+globalThis.shell?.begun?.({ newer, hud, less() {
+  if (!tight) (tight = true), sees(false), LEVEL === 'ultra' && !chosen && lower();
+  if (!BELOW[about] || about === 'low') return null;
+  view.thin(), view.take(LEVELS[about]), (view.pace.spare = NaN);
+  return about;
+} });
 
 shaders();
 while (![...city.chunks.values()].some((c) => c.detail === 'on')) {

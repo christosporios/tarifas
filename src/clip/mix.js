@@ -3,7 +3,7 @@ import { Sound } from '../game/audio.js';
 import { levelled } from '../game/cast.js';
 
 const RATE = 48000, MIC = 16000, STEP = 0.1; // of the film, of the microphone, and how often the engine hears of the road
-const LEVEL = 0.17, KNEE = 0.75; // how loud it is on the whole, and from where on it is held back
+const LEVEL = 0.17, { knee: KNEE = 0.75, top: TOP = 1 } = globalThis.shell?.film ?? {}; // how loud it is on the whole, from where on it is held back, and what it never reaches. Our apps on a computer pack it with the system's own AAC, which goes over the top by itself
 
 /** film: see plan.js. mine: whether the driver's own voice is in it. road: where the cab is (Road). wet and rain: the weather. front: whether the passenger sits beside the driver. */
 export async function mix(film, road, { mine, rain, wet, tune, front }) {
@@ -74,7 +74,7 @@ function loud(b) {
   const top = Math.max(...parts), heard = parts.filter((p) => p > top / 30), level = Math.sqrt(heard.reduce((x, p) => x + p, 0) / heard.length) || 1, gain = Math.min(5, LEVEL / level);
   for (const d of all) for (let i = 0; i < d.length; i++) {
     const v = d[i] * gain, a = Math.abs(v);
-    d[i] = a < KNEE ? v : Math.sign(v) * (KNEE + (1 - KNEE) * Math.tanh((a - KNEE) / (1 - KNEE)) * 0.97);
+    d[i] = a < KNEE ? v : Math.sign(v) * (KNEE + (TOP - KNEE) * Math.tanh((a - KNEE) / (TOP - KNEE)) * 0.97);
   }
   return b;
 }

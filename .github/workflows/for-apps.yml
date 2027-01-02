@@ -1,0 +1,67 @@
+# What our own apps on a computer fetch to play the game as a release has it: made in the finished image (native/tools/site.sh), signed, and put into a small image of its own. deploy/apps.sh puts that online.
+# It begins when the tests of a merge have ended well, so it is no part of them and no release waits for it. Whatever fails here is only a warning, and one that is out of date ends by itself instead of being cancelled: GitHub hangs a mark for this run on the last commit of main, and that must not be a red one.
+# The key is the secret APPS_KEY of the environment `apps`, which only main may use: docs/apps.md, 4. Without it nothing is made, since no app takes a list that is not signed.
+# By hand, with a commit, it says of an older release that it is the one to play now: when the apps are to go back.
+name: for apps
+on:
+  workflow_run: { workflows: [tests], types: [completed], branches: [main] }
+  workflow_dispatch: { inputs: { commit: { description: The whole name of the commit that the apps are to go back to, required: true } } }
+permissions: { contents: read, packages: write, actions: read }
+jobs:
+  make:
+    # A pull request could come from a branch that is called main, too
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: apps
+    env: { IMAGE: ghcr.io/christosporios/tarifas, COMMIT: "${{ inputs.commit || github.event.workflow_run.head_sha }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - name: Is it still the newest, and does nobody wait for a machine?
+        id: now
+        continue-on-error: true
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::warning::That is not the whole name of a commit'; exit 0; }
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$COMMIT" ] || { echo 'There is a newer one'; exit 0; }
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=queued" --jq .total_count)" = 0 ] || { echo 'Others wait for a machine'; exit 0; }
+          fi
+          [ -n "$KEY" ] || { echo '::notice::There is no key yet, so nothing is made for the apps'; exit 0; }
+          echo go=yes >> "$GITHUB_OUTPUT"
+        env: { KEY: "${{ secrets.APPS_KEY }}" }
+      - name: The files and their list
+        id: files
+        if: steps.now.outputs.go
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          mkdir apps && chmod 777 apps
+          docker run --rm --network none -v "$PWD/apps:/apps" -e WEB_COMMIT="${COMMIT::7}" -e MADE="$(date +%s)000" "$IMAGE:$COMMIT" sh native/tools/site.sh /apps
+          docker run --rm --network none "$IMAGE:$COMMIT" cat native/keys.txt > keys.txt
+      # Here, and not in the image, with all the packages that are in there
+      - name: Signed
+        id: signed
+        if: steps.files.outcome == 'success'
+        continue-on-error: true
+        run: |
+          umask 077; trap 'rm -f key.pem' EXIT; printf '%s\n' "$KEY" > key.pem
+          ours=$(openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64)
+          grep -qxF "$ours" keys.txt || { echo '::warning::The apps do not know the key in APPS_KEY: native/keys.txt'; exit 1; }
+          jq -j .list apps/native.json > list
+          openssl pkeyutl -sign -rawin -inkey key.pem -in list -out sign
+          jq -c --arg sign "$(base64 -w0 sign)" '.sign = $sign' apps/native.json > signed; sudo cp signed apps/native.json; sudo chmod 644 apps/native.json
+        env: { KEY: "${{ secrets.APPS_KEY }}" }
+      - name: Its image
+        id: image
+        if: steps.signed.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          printf 'FROM scratch\nCOPY apps /apps\n' > Dockerfile; echo '*' > .dockerignore; echo '!apps' >> .dockerignore
+          docker build --push -t "$IMAGE-apps:${COMMIT::7}" --label org.opencontainers.image.source=https://github.com/christosporios/tarifas --label "org.opencontainers.image.revision=$COMMIT" .
+      - if: steps.image.outcome == 'success'
+        continue-on-error: true
+        uses: actions/delete-package-versions@v5
+        with: { package-name: tarifas-apps, package-type: container, min-versions-to-keep: 10 }
+      - if: steps.now.outputs.go && steps.image.outcome != 'success'
+        run: echo '::warning::Nothing was made for the apps, and they stay with the version before'

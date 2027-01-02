@@ -41,9 +41,9 @@ test('no merge has left its marks in what the servers run on: nothing else reads
 });
 
 test('an open page still gets the files of its own version, whichever folder they are in', () => {
-  const [, folders] = /const FOLDERS = \[([^\]]+)\]/.exec(readFileSync('next.config.ts', 'utf8'))!; // the next version says 404 to whoever wants these as they were
+  const [, folders] = /const FOLDERS = \[([^\]]+)\]/.exec(readFileSync('tools/versions.mjs', 'utf8'))!; // the next version says 404 to whoever wants these as they were
   const [, asked] = /@files path (.+)/.exec(readFileSync('deploy/caddy/Caddyfile', 'utf8'))!; // and for these Caddy then asks the one before
-  const [, towns] = /const TOWNS = \[([^\]]+)\]/.exec(readFileSync('next.config.ts', 'utf8'))!;
+  const [, towns] = /const TOWNS = \[([^\]]+)\]/.exec(readFileSync('tools/versions.mjs', 'utf8'))!;
   const paths = asked.split(' '), missing = [...`${folders},${towns}`.matchAll(/'([\w/]+)'/g)].map(([, folder]) => `/${folder}/*`).filter((path) => !paths.includes(path));
   assert.deepEqual(missing, []);
 });

@@ -93,6 +93,7 @@ export async function start(what, here) {
 }
 /** Leaves for Stripe's page. If that cannot be: says why. still(): whether they want to, by the time we know where it is. */
 export async function leave(what, still = () => true) {
+  if (globalThis.shell?.till) return globalThis.shell.till(); // nobody pays inside our own apps
   const { url, wrong } = await start(what);
   if (!still()) return '';
   if (wrong) return wrong;
@@ -105,6 +106,7 @@ export const early = () => (desk ??= import('./till.js').catch(() => (desk = nul
 /** Pays for a pass on a page over whatever is open (till.js). The menu is up before the game is: that hears of it as soon as it listens. renew: they are in the city already, which has to hear of it.
     On 25 Dec 2026 four iPhones closed the page within three seconds of that one coming up. Whoever this has just happened to pays at Stripe, where no city takes up the room. */
 export async function buy(hud, what, from, sheets, { renew, ...more } = {}) {
+  if (globalThis.shell?.till) return globalThis.shell.till();
   const was = sheets.e, note = (is, also) => void hud.heard.then(() => hud.onTill(is, also));
   const [desk, { killed }] = await Promise.all([early(), import('../level.js')]), { till } = desk || {}, fell = /^till/.test(killed?.last);
   if (sheets.e !== was) return ''; // closed meanwhile

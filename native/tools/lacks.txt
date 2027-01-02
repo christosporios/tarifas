@@ -1,0 +1,182 @@
+AudioData globalThis: typeof AudioData
+AudioDecoder globalThis: typeof AudioDecoder
+AudioEncoder globalThis: typeof AudioEncoder
+COMPRESSED_R11_EAC WEBGL_compressed_texture_etc: return extension.COMPRESSED_R11_EAC;
+COMPRESSED_RED_GREEN_RGTC2_EXT EXT_texture_compression_rgtc: return extension.COMPRESSED_RED_GREEN_RGTC2_EXT;
+COMPRESSED_RED_RGTC1_EXT EXT_texture_compression_rgtc: return extension.COMPRESSED_RED_RGTC1_EXT;
+COMPRESSED_RG11_EAC WEBGL_compressed_texture_etc: return extension.COMPRESSED_RG11_EAC;
+COMPRESSED_RGB8_ETC2 WEBGL_compressed_texture_etc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ETC2 : extension.COMPRESSED_RGB8_E
+COMPRESSED_RGBA8_ETC2_EAC WEBGL_compressed_texture_etc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC : extension.COMPRE
+COMPRESSED_RGBA_ASTC_10x10_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x10_KHR : extension.
+COMPRESSED_RGBA_ASTC_10x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x5_KHR : extension.C
+COMPRESSED_RGBA_ASTC_10x6_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x6_KHR : extension.C
+COMPRESSED_RGBA_ASTC_10x8_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x8_KHR : extension.C
+COMPRESSED_RGBA_ASTC_12x10_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x10_KHR : extension.
+COMPRESSED_RGBA_ASTC_12x12_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x12_KHR : extension.
+COMPRESSED_RGBA_ASTC_4x4_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : extension.CO
+COMPRESSED_RGBA_ASTC_5x4_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR : extension.CO
+COMPRESSED_RGBA_ASTC_5x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR : extension.CO
+COMPRESSED_RGBA_ASTC_6x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x5_KHR : extension.CO
+COMPRESSED_RGBA_ASTC_6x6_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x6_KHR : extension.CO
+COMPRESSED_RGBA_ASTC_8x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x5_KHR : extension.CO
+COMPRESSED_RGBA_ASTC_8x6_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x6_KHR : extension.CO
+COMPRESSED_RGBA_ASTC_8x8_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR : extension.CO
+COMPRESSED_RGBA_BPTC_UNORM_EXT EXT_texture_compression_bptc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : extension.CO
+COMPRESSED_RGBA_PVRTC_2BPPV1_IMG WEBGL_compressed_texture_pvrtc: return extension.COMPRESSED_RGBA_PVRTC_2BPPV1_IMG;
+COMPRESSED_RGBA_PVRTC_4BPPV1_IMG WEBGL_compressed_texture_pvrtc: return extension.COMPRESSED_RGBA_PVRTC_4BPPV1_IMG;
+COMPRESSED_RGBA_S3TC_DXT1_EXT WEBGL_compressed_texture_s3tc: return extension.COMPRESSED_RGBA_S3TC_DXT1_EXT;
+COMPRESSED_RGBA_S3TC_DXT3_EXT WEBGL_compressed_texture_s3tc: return extension.COMPRESSED_RGBA_S3TC_DXT3_EXT;
+COMPRESSED_RGBA_S3TC_DXT5_EXT WEBGL_compressed_texture_s3tc: return extension.COMPRESSED_RGBA_S3TC_DXT5_EXT;
+COMPRESSED_RGB_BPTC_SIGNED_FLOAT_EXT EXT_texture_compression_bptc: return extension.COMPRESSED_RGB_BPTC_SIGNED_FLOAT_EXT;
+COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_EXT EXT_texture_compression_bptc: return extension.COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_EXT;
+COMPRESSED_RGB_PVRTC_2BPPV1_IMG WEBGL_compressed_texture_pvrtc: return extension.COMPRESSED_RGB_PVRTC_2BPPV1_IMG;
+COMPRESSED_RGB_PVRTC_4BPPV1_IMG WEBGL_compressed_texture_pvrtc: return extension.COMPRESSED_RGB_PVRTC_4BPPV1_IMG;
+COMPRESSED_RGB_S3TC_DXT1_EXT WEBGL_compressed_texture_s3tc: return extension.COMPRESSED_RGB_S3TC_DXT1_EXT;
+COMPRESSED_SIGNED_R11_EAC WEBGL_compressed_texture_etc: return extension.COMPRESSED_SIGNED_R11_EAC;
+COMPRESSED_SIGNED_RED_GREEN_RGTC2_EXT EXT_texture_compression_rgtc: return extension.COMPRESSED_SIGNED_RED_GREEN_RGTC2_EXT;
+COMPRESSED_SIGNED_RED_RGTC1_EXT EXT_texture_compression_rgtc: return extension.COMPRESSED_SIGNED_RED_RGTC1_EXT;
+COMPRESSED_SIGNED_RG11_EAC WEBGL_compressed_texture_etc: return extension.COMPRESSED_SIGNED_RG11_EAC;
+COMPRESSED_SRGB8_ALPHA8_ASTC_10x10_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x10_KHR : extension.
+COMPRESSED_SRGB8_ALPHA8_ASTC_10x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x5_KHR : extension.C
+COMPRESSED_SRGB8_ALPHA8_ASTC_10x6_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x6_KHR : extension.C
+COMPRESSED_SRGB8_ALPHA8_ASTC_10x8_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x8_KHR : extension.C
+COMPRESSED_SRGB8_ALPHA8_ASTC_12x10_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x10_KHR : extension.
+COMPRESSED_SRGB8_ALPHA8_ASTC_12x12_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x12_KHR : extension.
+COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ASTC_6x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x5_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ASTC_6x6_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x6_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ASTC_8x5_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x5_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ASTC_8x6_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x6_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR WEBGL_compressed_texture_astc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR : extension.CO
+COMPRESSED_SRGB8_ALPHA8_ETC2_EAC WEBGL_compressed_texture_etc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC : extension.COMPRE
+COMPRESSED_SRGB8_ETC2 WEBGL_compressed_texture_etc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB8_ETC2 : extension.COMPRESSED_RGB8_E
+COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT EXT_texture_compression_bptc: transfer2 === SRGBTransfer ? extension.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : extension.CO
+COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT WEBGL_compressed_texture_s3tc_srgb: return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT;
+COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT WEBGL_compressed_texture_s3tc_srgb: return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT;
+COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT WEBGL_compressed_texture_s3tc_srgb: return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT;
+COMPRESSED_SRGB_S3TC_DXT1_EXT WEBGL_compressed_texture_s3tc_srgb: return extension.COMPRESSED_SRGB_S3TC_DXT1_EXT;
+DOMParser globalThis: new DOMParser()
+HAVE_CURRENT_DATA HTMLMediaElement: video3.readyState >= video3.HAVE_CURRENT_DATA
+Headers globalThis: new Headers(this.requestHeader)
+MediaSource globalThis: new MediaSource()
+ProgressEvent globalThis: new ProgressEvent("progress", { lengthComputable, loaded: loaded2, total: total3 })
+R16_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.R16_EXT
+R16_SNORM_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.R16_SNORM_EXT
+RENDERER WebGLRenderingContextBase: gl3.getParameter(gl3.RENDERER)
+RG16_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.RG16_EXT
+RG16_SNORM_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.RG16_SNORM_EXT
+RGB16_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.RGB16_EXT
+RGB16_SNORM_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.RGB16_SNORM_EXT
+RGBA16_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.RGBA16_EXT
+RGBA16_SNORM_EXT EXT_texture_norm16: internalFormat = ext_texture_norm16.RGBA16_SNORM_EXT
+ReadableStream globalThis: typeof ReadableStream
+Response globalThis: new Response(stream)
+RuntimeError globalThis: new WebAssembly.RuntimeError(A)
+SYNC_STATUS WebGL2RenderingContextBase: gl3.getSyncParameter(open27[0][0], gl3.SYNC_STATUS)
+UNSIGNALED WebGL2RenderingContextBase: gl3.getSyncParameter(open27[0][0], gl3.SYNC_STATUS) !== gl3.UNSIGNALED
+WebGLRenderingContext globalThis: typeof WebGLRenderingContext
+XMLHttpRequest globalThis: new XMLHttpRequest
+addSourceBuffer MediaSource: media.addSourceBuffer(MP3)
+album MediaMetadataInit, MediaMetadata: tags84.album !== void 0
+appendBuffer SourceBuffer: sound5.appendBuffer(part8.value)
+ariaLabel ARIAMixin: b.ariaLabel = `${name28}: ${says12}`
+artist MediaMetadataInit, MediaMetadata: tags84.artist !== void 0
+buffered PerformanceObserverInit, ReportingObserverOptions, HTMLMediaElement: sound5.buffered.length
+canShare Navigator: navigator.canShare?.({ files: [file4] })
+cancelVideoFrameCallback HTMLVideoElement: this.source.data.cancelVideoFrameCallback(this._requestVideoFrameCallbackId)
+clearBufferiv WebGL2RenderingContextBase: _gl.clearBufferiv(_gl.COLOR, 0, intClearColor)
+clearBufferuiv WebGL2RenderingContextBase: _gl.clearBufferuiv(_gl.COLOR, 0, uintClearColor)
+colno ErrorEventInit, ErrorEvent: e8.colno}`
+createAnalyser BaseAudioContext: audio.context.createAnalyser()
+createBiquadFilter BaseAudioContext: A8.createBiquadFilter()
+createBufferSource BaseAudioContext: this.context.createBufferSource()
+createDynamicsCompressor BaseAudioContext: A8.createDynamicsCompressor()
+createGain BaseAudioContext: this.context.createGain()
+createOscillator BaseAudioContext: A8.createOscillator()
+createPanner BaseAudioContext: this.context.createPanner()
+createQuery WebGL2RenderingContextBase: this.gl.createQuery()
+createStereoPanner BaseAudioContext: A8.createStereoPanner()
+debug Console: renderer2.debug.checkShaderErrors
+deleteQuery WebGL2RenderingContextBase: gl3.deleteQuery(q)
+displayHeight VideoEncoderConfig, VideoFrameBufferInit, VideoFrameInit: target.set(data.displayWidth, data.displayHeight, 0)
+displayWidth VideoEncoderConfig, VideoFrameBufferInit, VideoFrameInit: target.set(data.displayWidth, data.displayHeight, 0)
+distanceModel PannerOptions, PannerNode: return this.panner.distanceModel;
+elapsedTime AnimationEventInit, SpeechSynthesisEventInit, TransitionEventInit: this.elapsedTime = 0
+endOfStream MediaSource: media.endOfStream()
+enqueue ReadableByteStreamController, ReadableStreamDefaultController, TransformStreamDefaultController: controller.enqueue(value)
+exports Instance: $=B.exports
+fetchPriority HTMLImageElement, HTMLLinkElement, HTMLScriptElement: image.fetchPriority = this.priority
+forwardX AudioListener: listener.forwardX.linearRampToValueAtTime
+forwardY AudioListener: listener.forwardY.linearRampToValueAtTime
+forwardZ AudioListener: listener.forwardZ.linearRampToValueAtTime
+frequencyBinCount AnalyserNode: new Uint8Array(this.analyser.frequencyBinCount)
+getByteFrequencyData AnalyserNode: this.analyser.getByteFrequencyData(this.data)
+grow Memory, Table: w.grow(t)
+imageSmoothingQuality CanvasImageSmoothing: g.imageSmoothingQuality = "high"
+instantiate globalThis: WebAssembly.instantiate(t,j)
+isSecureContext globalThis: typeof globalThis.isSecureContext
+lineno ErrorEventInit, ErrorEvent: e8.lineno}:${
+loseContext WEBGL_lose_context: extension.loseContext()
+maxDistance PannerOptions, PannerNode: return this.panner.maxDistance;
+nextHopProtocol PerformanceResourceTiming: net: performance.getEntriesByType("navigation")[0]?.nextHopProtocol
+oncancel globalThis: grown.oncancel = () => was3.remove()
+onchange globalThis: mine3.onchange = () => { if (says12(), note3("own voice", mine3.checked), !work2.made) ret
+onclose globalThis: ws.onclose = ({ code: code2 }) => this.ended(ws, code2 === MOVED7)
+oninput globalThis: field.oninput = () => says12.textContent = ""
+onkeydown globalThis: e8.onkeydown = (k) => k.key === "Escape" && under15 && (k.preventDefault(), close2())
+onopen EventSource, RTCDataChannel, WebSocket: ws.onopen = () => { this.up = !0, this.missed = 0, this.heard = performance.now(), this.tr
+onplaying globalThis: a.onplaying = () => { mine3() && (clearTimeout(this.lateT), clearTimeout(this.helpT), fed2
+onpointerdown globalThis: b.onpointerdown = () => this.toggle(!1)
+onpointerup globalThis: menu24.onpointerup = (e8) => e8.isPrimary || on12.menu(menu24)
+onscroll globalThis: page5.onscroll = () => beads2.style.translate = `0 ${-page5.scrollTop}px`
+onsubmit globalThis: f8.onsubmit = async (s3) => { if (s3.preventDefault(), b.disabled) return; b.disabled = !0
+ontoggle globalThis: e8.ontoggle = () => e8.open && field.focus({ preventScroll: !0 })
+opener globalThis: there3.opener = null
+orientationX PannerOptions, PannerNode: panner.orientationX.linearRampToValueAtTime
+orientationY PannerOptions, PannerNode: panner.orientationY.linearRampToValueAtTime
+orientationZ PannerOptions, PannerNode: panner.orientationZ.linearRampToValueAtTime
+outputBuffer AudioProcessingEventInit, AudioProcessingEvent: this.outputBuffer = new Float32Array(this.bufferCapacityInFrames * this.targetNumberOfChan
+panningModel PannerOptions, PannerNode: this.panner.panningModel = "HRTF"
+parseFromString DOMParser: new DOMParser().parseFromString(text6, mimeType)
+password HTMLHyperlinkElementUtils, URL: !u.password
+permissions Navigator: navigator.permissions?.query
+persisted PageTransitionEventInit, PageTransitionEvent, StorageManager: e8.persisted && location.reload()
+playEffect GamepadHapticActuator: navigator.getGamepads().find((p3) => p3?.index === this.index)?.vibrationActuator?.playEff
+positionX PannerOptions, AudioListener, PannerNode: this.timeDelta = this._timer.getDelta(), this.matrixWorld.decompose(_position$1, _quaterni
+positionY PannerOptions, AudioListener, PannerNode: listener.positionY.linearRampToValueAtTime
+positionZ PannerOptions, AudioListener, PannerNode: listener.positionZ.linearRampToValueAtTime
+print globalThis: r.print&&(K=r.print)
+priority RTCRtpEncodingParameters, RequestInit, Highlight: this.priority = "auto"
+refDistance PannerOptions, PannerNode: return this.panner.refDistance;
+requestVideoFrameCallback HTMLVideoElement: video3.requestVideoFrameCallback(updateVideo)
+response PublicKeyCredential, XMLHttpRequest: new Uint8Array(j.response)
+responseEnd PerformanceResourceTiming, PerformanceTiming: (e8) => e8.responseEnd
+responseType XMLHttpRequest: j.responseType="arraybuffer"
+restoreContext WEBGL_lose_context: extension.restoreContext()
+returnValue BeforeUnloadEvent, Event, HTMLDialogElement: e8.returnValue = !0
+rolloffFactor PannerOptions, PannerNode: return this.panner.rolloffFactor;
+setOrientation AudioListener, PannerNode: listener.setOrientation(_forward.x, _forward.y, _forward.z, _up.x, _up.y, _up.z)
+setStatus NavigatorLogin: r.setStatus?(r.setStatus("Running..."),setTimeout(()=>{setTimeout(()=>r.setStatus(""),1),A
+states ElementInternals: this.states = new Map(this.signals.map((s3) => [s3.key, null]))
+statusMessage WebGLContextEventInit, WebGLContextEvent: error("WebGLRenderer: A WebGL context could not be created. Reason: ", event.statusMessage
+statusText ResponseInit, Response, XMLHttpRequest: response.statusText}`
+td HTMLElementTagNameMap: this.td = [["position", 3], ["way", 3], ["how", 4]].map(([k, s3]) => { let a = new BufferA
+timeStamp Event, Console: t: e8.timeStamp
+timing Performance: costs.timing ? stats.page > OURS2 && (about5 === "bare" || stats.ms < 60) : about5 === "ba
+transferSize PerformanceResourceTiming: e8.transferSize > 0
+transition CSSStyleDeclaration: this.transition = !1
+upX AudioListener: listener.upX.linearRampToValueAtTime
+upY AudioListener: listener.upY.linearRampToValueAtTime
+upZ AudioListener: listener.upZ.linearRampToValueAtTime
+username RTCIceServer, HTMLHyperlinkElementUtils, URL: !u.username
+vertexAttrib1fv WebGLRenderingContextBase: gl3.vertexAttrib1fv(programAttribute.location, value)
+vertexAttrib2fv WebGLRenderingContextBase: gl3.vertexAttrib2fv(programAttribute.location, value)
+vertexAttrib3fv WebGLRenderingContextBase: gl3.vertexAttrib3fv(programAttribute.location, value)
+vertexAttrib4fv WebGLRenderingContextBase: gl3.vertexAttrib4fv(programAttribute.location, value)
+vibrationActuator Gamepad: navigator.getGamepads().find((p3) => p3?.index === this.index)?.vibrationActuator?.playEff
+videoHeight HTMLVideoElement: target2.set(data.videoWidth, data.videoHeight, 0)
+videoWidth HTMLVideoElement: target2.set(data.videoWidth, data.videoHeight, 0)
+wakeLock Navigator: navigator.wakeLock?.request
+withCredentials EventSourceInit, EventSource, XMLHttpRequest: this.withCredentials = !1

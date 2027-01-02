@@ -41,6 +41,7 @@ import { HEAVY, Refused, file, fit, loudness } from './files';
 import { bare } from './find';
 import { tryLink } from './trying';
 import { type Compared, type Firsts, type Tried, LONG as AWHILE, hostedTalk, ready, tried } from './firsttime';
+import { follows } from './follows';
 import { HOURS as EARNED, NEED, STEPS, friendly, numbers as friendsBy } from './friends';
 import { allowed, keepPass, pending } from './refunds';
 import { ORDERS as BROUGHT, broughtBy, referrals, worth } from './referrals';
@@ -1387,11 +1388,11 @@ And how many credits of the plan are left at ElevenLabs (the voices go on from t
   }),
   get_app_releases: tool({
     title: 'Versions of our own apps', reads: true,
-    about: `The newest version of each of our own apps for computers and phones, where it is to be downloaded, what is said to be new in it, and the lowest version that may still play. An app that is older says so to its player, on the first page and after a ride, with a button to download it, once a day at most; one below the lowest shows that and nothing else. ${HOME}/app offers the same files. set_app_release changes it.`,
+    about: `The newest version of each of our own apps for computers and phones, where it is to be downloaded, what is said to be new in it, and the lowest version that may still play. An app that is older says so to its player, on the first page and after a ride, with a button to download it, once a day at most; one below the lowest shows that and nothing else. ${HOME}/app offers the same files. game_in_them: the commit of the game that the apps on a computer fetch from the site by themselves now, and when it was made, or null while they get none and play what they have. set_app_release changes the rest.`,
     takes: z.strictObject({}),
     async run() {
-      const all = await said(), row = ({ app, version, url, news, lowest, unchecked }: (typeof all)[number]) => ({ app, version, url, ...(news && { news }), ...(lowest && { lowest }), ...(unchecked && { unchecked }) });
-      return { newest: releasedNow(all).map((r) => ({ ...row(r), since: when(r.since) })), not_out_yet: APPS.filter((a) => !all.some((r) => r.app === a)), history: all.slice(0, 50).map((r) => ({ at: when(r.at), ...row(r) })) };
+      const [all, game] = await Promise.all([said(), follows()]), row = ({ app, version, url, news, lowest, unchecked }: (typeof all)[number]) => ({ app, version, url, ...(news && { news }), ...(lowest && { lowest }), ...(unchecked && { unchecked }) });
+      return { newest: releasedNow(all).map((r) => ({ ...row(r), since: when(r.since) })), not_out_yet: APPS.filter((a) => !all.some((r) => r.app === a)), game_in_them: game && { commit: game.web, made: when(game.at) }, history: all.slice(0, 50).map((r) => ({ at: when(r.at), ...row(r) })) };
     },
   }),
   set_app_release: tool({

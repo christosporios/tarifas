@@ -17,6 +17,8 @@ deploy/caddy/many
 deploy/door/more
 # files of the versions before: the same
 deploy/caddy/kept*
+deploy/caddy/apps
+deploy/caddy/ours
 deploy/caddy/online
 public/packed
 # cut from public/map: tools/pieces.mjs

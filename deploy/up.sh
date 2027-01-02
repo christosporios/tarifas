@@ -591,6 +591,13 @@ weigh() { # <megabytes before the sweep> <what went wrong>
   docker exec -i tarifas-db-1 psql -qX -v ON_ERROR_STOP=1 -v v="$text" -U tarifas -d tarifas > /dev/null <<< "insert into settings (key, value) values ('disk', jsonb_build_object('at', $(date +%s)000, 'says', :'v')) on conflict (key) do update set value = excluded.value, updated_at = now()"
 }
 
+# What our own apps fetch, once it is there: deploy/apps.sh, by itself and with what the rest leaves of the processors. One for the release before gives way
+apps() {
+  [ -e "$SRV/apps" ] || [ -e deploy/caddy/ours/apps ] || return 0
+  systemctl stop apps 2> /dev/null || true
+  systemd-run -q --collect --unit=apps -p RuntimeMaxSec=1500 -p CPUWeight=10 -p IOWeight=10 -E "SRV=$SRV" "$PWD/deploy/apps.sh"
+}
+
 deploy() {
   local web city stripe made hook older was
   web=$(git rev-parse --short=7 HEAD)
@@ -637,6 +644,7 @@ deploy() {
   far || say "the cities on other machines: not looked at"
   nightly || say "no new times for the copies of the database: their timer could not be set"
   steady || say "follow stays as it was"
+  apps || say "nothing new for our own apps"
 
   sweep
 }
@@ -653,6 +661,7 @@ case ${1:-} in
     # The web on a machine of its own goes by the newest commit, and knows no way back: the copies here answer alone until $SRV/webs is put back
     if [ -n "$AWAY" ]; then mv "$SRV/webs" "$SRV/webs.off"; AWAY=''; say "the web on its own machine is left out: mv $SRV/webs.off $SRV/webs && deploy/up.sh copies brings it back"; fi
     change "$web" "$city"
-    for line in "${rest[@]}"; do deploy/up.sh town "${line% *}" "$web" "${line#* }" || say "${line% *}: not changed"; done ;;
+    for line in "${rest[@]}"; do deploy/up.sh town "${line% *}" "$web" "${line#* }" || say "${line% *}: not changed"; done
+    apps || true ;;
   *) echo "deploy/up.sh [back | tidy | far | copies]"; exit 1 ;;
 esac
