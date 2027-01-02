@@ -133,6 +133,7 @@ export class Traffic extends Flow {
     if (this.shared && (this.quiet += dt) > CUT) this.alone(true); // the city's numbers stay known, in case it was only us
     if (this.shared) this.glide(dt);
     else {
+      if (Math.hypot(player.x - this.me.x, player.z - this.me.z) > 200) this.started = false; // somebody was put down elsewhere, and finds the streets there as full
       const me = Object.assign(this.me, { x: player.x, z: player.z, h: player.h, gaze: player.gaze }), drivers = [me];
       if (!this.started) (me.fresh = true), (me.tried = 0), (this.early = 240);
       this.started = true;
@@ -199,6 +200,7 @@ export class Traffic extends Flow {
     const all = (this.lists ??= [...new Set(this.pools.flatMap((p) => (p.list ? [...p.list, ...(p.box || []), ...(p.crew || [])] : [])))]);
     for (const p of all) p.n = 0;
     let shades = 0;
+    this.drawn = (this.drawn || 0) + 1;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
     for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
       if (c.pool === undefined || c.finer !== c.fine || c.fitted !== c.fit) (c.finer = c.fine), (c.fitted = c.fit), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c)), (c.tint = undefined);
@@ -244,7 +246,7 @@ export class Traffic extends Flow {
         continue;
       }
       if (PLATES) mount(p.paint.array, i * 3, c.plate || 0);
-      if (c.fit && !LIGHT) this.vehicles.fit(full, p, i, c); // a phone that has lost its graphics before is not asked for one more shader
+      if ((c.fit || c.dents || c.deed) && !LIGHT) this.vehicles.fit(full, p, i, c, d, this.drawn); // a phone that has lost its graphics before is not asked for one more shader
       p.mesh.setMatrixAt(i, _m);
       p.mesh.before(i, c);
       if (on && c.blink === BOTH) this.hazards.add(c, _m);

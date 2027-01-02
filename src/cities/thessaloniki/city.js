@@ -14,7 +14,7 @@ export default {
   yard: () => false,
   sea: true,
   land: { half: 38000, net: 1024 }, // as far as Olympus, which stands nearer than it is: tools/fetch-hills.py
-  cab: { paint: 0x0b2f78, roof: 0xf0f0ec, line: [0.72, 0.42, 0.09], bonnet: 0x08235f }, // dark blue under a white roof
+  cab: { paint: 0x0b2f78, roof: 0xf0f0ec, line: [0.72, 0.42, 0.09], bonnet: 0x08235f, notice: true }, // dark blue under a white roof
   poster: { cab: '#0f3478', ink: '#fffdf4', red: '#fffdf4', warm: '#ffce2e' },
   plates: { cars: 'NA NB NE NZ NH NI NK NM NN NO NP NT NY NX', cabs: 'N' },
   late: false,

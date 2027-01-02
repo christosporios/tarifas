@@ -207,7 +207,7 @@ test('the arrows turn the pages and not the wheel, and the pass has a way to its
   p.goes('car'), press('ArrowLeft'), assert.equal(p.bench.shown, 'e213');
   p.bench.shown = 'e213', p.tell(), assert.match(p.why.textContent, /Excellence/), find('Δείτε το').onclick();
   assert.deepEqual(went, ['ArrowLeft', 'pass']);
-  p.goes('works'), press('ArrowRight', p.tabs.children[0]), assert.equal(p.bench.tab, 'wheels'), p.goes('works');
+  p.goes('works'), press('ArrowRight', p.tabs.children[0]), assert.equal(p.bench.tab, 'panel'), p.goes('works');
   press('ArrowRight'), assert.equal(p.bench.trial, 'brakes');
   const none = page().p;
   none.goes('car'), none.bench.shown = 'e213', none.tell(), assert.equal(none.button.hidden, true);
@@ -230,4 +230,25 @@ test('what is from the street comes out and goes back in for nothing, stays thei
   find('Στολίδια').onclick(), assert.match(find('Σκυλάκι').text, /Στο ταξί/);
   find('Σκυλάκι').onclick(), assert.match(find('Σκυλάκι').text, /Στο συρτάρι/), assert.equal(p.button.hidden, true);
   bought.clear(), await settle();
+});
+test('the panel beater puts right one side or all of them, takes no more than there is, and has nothing to do on a whole cab', () => {
+  const { bench, own, fares, notes, spent } = open({ money: 6 });
+  bench.open('panel');
+  assert.deepEqual([bench.panels, bench.offer.does, bench.press()], [[], undefined, null]);
+  own.dent('octavia2', 'front', 2), own.dent('octavia2', 'left', 1), own.dent('octavia2', 'right', 2);
+  bench.open('panel');
+  assert.deepEqual(bench.panels.map(([id, , , price]) => [id, price]), [['all', 9], ['front', 4], ['left', 1], ['right', 4]]);
+  assert.deepEqual([bench.trial, bench.offer.short, bench.press(), fares.money, bench.look.dents], ['all', 3, 'poor', 6, own.look('octavia2').dents]);
+  bench.step(1), assert.equal(bench.trial, 'front');
+  assert.deepEqual([bench.press(), fares.money, bench.trial, own.dents('octavia2')], ['mended', 2, 'all', [0, 0, 1, 2]]);
+  bench.pick('left'), bench.press();
+  assert.deepEqual([bench.panels.map(([id]) => id), bench.trial, fares.money], [['right'], 'right', 1]);
+  fares.money = 50, bench.press();
+  assert.deepEqual([own.look('octavia2').dents, bench.panels, bench.offer.does], [undefined, [], undefined]);
+  assert.deepEqual([notes.map((n) => [n.panel, n.euros]), spent.length], [[['front', 4], ['left', 1], ['right', 4]], 3]);
+});
+test('with somebody in the back nothing is hammered', () => {
+  const { bench, own, fares } = open({ busy: true });
+  own.dent('octavia2', 'back', 2), bench.open('panel');
+  assert.deepEqual([bench.offer.off, bench.press(), fares.money, own.dents('octavia2')], [true, 'busy', 1000, [0, 2, 0, 0]]);
 });

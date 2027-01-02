@@ -3,6 +3,7 @@
 import { SWAP } from '../game/remarks.js';
 import { GAME, euro } from '../ui/bits.js';
 import { PAPER, Route } from './route.js';
+import { flat } from '../side.js';
 
 const TEXT = 'Commissioner, "Helvetica Neue", Arial, sans-serif', PRINT = GAME + 'ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace';
 const INK = '#1b1a17', CAB = '#f2b008', BLUE = '#123f94', SHADE = 'rgba(18,18,22,.78)';
@@ -28,7 +29,7 @@ export class Paint {
   }
   /** A page of its own, drawn in the sizes of a wide picture. how: for its canvas. */
   sheet(w, h, draw, how) {
-    const { k } = this, c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * k), height: Math.ceil(h * k) }), g = c.getContext('2d', how);
+    const { k } = this, c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * k), height: Math.ceil(h * k) }), g = flat(c.getContext('2d', how));
     g.scale(k, k);
     g.textBaseline = 'alphabetic';
     draw(g);
@@ -80,7 +81,7 @@ export class Paint {
     });
   }
   receipt(r) {
-    const rows = [['Κούρσα', euro(r.fare)], r.tip && ['Τιπ', euro(r.tip)], r.proper && ['Χωρίς πεζοδρόμια', euro(r.proper)], r.extra && ['Παζάρι', euro(r.extra)], r.story?.sum && [`Ιστορίες ×${r.story.times.toFixed(1).replace('.', ',')}`, euro(r.story.sum)], r.cut && ['Ρωτήσατε', '−' + euro(r.cut)], r.bumps && ['Τρακαρίσματα', '−' + euro(r.bumps)], r.half && ['Οι οδηγίες', '−' + euro(r.half)], r.swap && [SWAP.what, '−' + euro(r.swap)]].filter(Boolean);
+    const rows = [['Κούρσα', euro(r.fare)], r.tip && ['Τιπ', euro(r.tip)], r.proper && ['Χωρίς πεζοδρόμια', euro(r.proper)], r.extra && ['Παζάρι', euro(r.extra)], r.story?.sum && [`Κουβέντα ×${r.story.times.toFixed(1).replace('.', ',')}`, euro(r.story.sum)], r.short && [r.lied ? '«Χάλασε το μηχάνημα»' : 'Χωρίς POS', '−' + euro(r.short)], r.fee && ['Προμήθεια POS', '−' + euro(r.fee)], r.worn && ['Χτυπημένο ταξί', '−' + euro(r.worn)], r.cut && ['Ρωτήσατε', '−' + euro(r.cut)], r.bumps && ['Τρακαρίσματα', '−' + euro(r.bumps)], r.half && ['Οι οδηγίες', '−' + euro(r.half)], r.swap && [SWAP.what, '−' + euro(r.swap)]].filter(Boolean);
     const says = r.story?.el ? [r.story.el, r.story.remark] : [r.remark], W = 640, L = 44;
     let high = 0;
     const draw = (g) => {
@@ -94,7 +95,7 @@ export class Paint {
       rule((y += 30));
       y += 4;
       for (const r of rows) row(r, (y += 48));
-      g.font = `700 38px ${PRINT}`, row(['ΣΥΝΟΛΟ', euro(r.fare + r.tip + (r.proper || 0) + (r.extra || 0) + (r.story?.sum || 0) - r.cut - (r.bumps || 0) - r.half - (r.swap || 0))], (y += 58));
+      g.font = `700 38px ${PRINT}`, row(['ΣΥΝΟΛΟ', euro(r.fare + r.tip + (r.proper || 0) + (r.extra || 0) + (r.story?.sum || 0) - (r.worn || 0) - r.cut - (r.bumps || 0) - r.half - (r.swap || 0) - (r.fee || 0) - (r.short || 0))], (y += 58));
       g.font = `400 31px ${PRINT}`;
       if (r.swap) for (const seen of SWAP.seen) row(seen, (y += 44));
       g.fillStyle = '#a87400', (g.font = `400 46px ${TEXT}`), middle('★'.repeat(Math.floor(r.stars)) + (r.stars % 1 ? '½' : ''), (y += 68));
@@ -108,7 +109,7 @@ export class Paint {
       });
       return y + 42;
     };
-    high = draw(document.createElement('canvas').getContext('2d')); // how long it gets
+    high = draw(flat(document.createElement('canvas').getContext('2d'))); // how long it gets
     this.high = high;
     return this.sheet(W, high, draw);
   }

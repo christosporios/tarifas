@@ -10,4 +10,6 @@ const days = (k: Kind) => `${PASS[k].hours / 24} μέρες`;
 export const PASSES: Record<Kind, string> = { short: days('short'), long: days('long'), deal: `${days('deal')} με την προσφορά`, fine: `Ταρίφας Excellence, ${days('fine')}` };
 /** How a package of adverts stands: «που …». */
 export const STATES: Record<State, string> = { off: 'είναι σβηστό', wait: 'δεν άρχισε ακόμα', runs: 'παίζει τώρα', over: 'τελείωσε' };
+/** The same on its own, and the look of that. */
+export const PILL: Record<State, [string, string]> = { off: ['pill off', 'Δεν παίζει'], wait: ['pill pass', 'Δεν άρχισε ακόμα'], runs: ['pill', 'Παίζει τώρα'], over: ['pill off', 'Τελείωσε'] };
 export { ago, long } from './say';

@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { U } from '../world/materials.js';
 import { shadeFirst } from '../world/sun.js';
 import { SMALL } from '../level.js';
+import { sheet } from '../side.js';
 import { atOnce } from '../breathe.js';
 
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -236,7 +237,7 @@ export const canvas = (w, h) => {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return { c, g: c.getContext('2d'), t };
+  return { c, g: sheet(c.getContext('2d'), w), t };
 };
 const weave = (size = 256, n = 32) => {
   const fuzz = Array.from({ length: size * size }, () => rand());
@@ -338,7 +339,7 @@ const scale = ({ grain, size }) => 1 / (size * LAYERS[grain][1]), lacquer = (m) 
 export function textured(m, { grain = 'hide', size = 0.05, amount = 0.4, smudge = 0.25, dust = 0, figure = 0, joins = false }) {
   m.side = THREE.DoubleSide;
   if (joins) GRAIN.set(m, { grain, size, amount, smudge, dust, figure });
-  if (PARTS.on) m.userData.moves = true;
+  if (PARTS.on) m.userData.parts = true; // not `moves`: the start leaves out what moves about (warm.js), and nobody wants to sit in a cab without a dashboard
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tGrain: { value: GRAINS }, tNoise: U.noise, gFeel: { value: new THREE.Vector3(scale({ grain, size }), amount, smudge) }, gMore: { value: new THREE.Vector4(LAYERS[grain][0], dust, figure, lacquer(m)) } });
     // a part without these corners reads 1 at the end of the first: then the material says it

@@ -325,7 +325,7 @@ td .meter { display: block; height: 8px; min-width: 2px; border-radius: 0 4px 4p
 .bars thead + tbody tr:first-child td { border-top: 1px solid var(--rule); }
 
 /* how things are, in one row */
-.state { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0; overflow: hidden; }
+.state { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2.5fr); padding: 0; overflow: hidden; }
 .state > * { padding: 14px 18px 15px; border-left: 1px solid var(--rule); min-width: 0; text-decoration: none; }
 .state > :first-child { border-left: 0; }
 .state > a:hover { background: var(--wash); }
@@ -334,6 +334,14 @@ td .meter { display: block; height: 8px; min-width: 2px; border-radius: 0 4px 4p
 .state b i { margin-left: 3px; vertical-align: 3px; line-height: 1.35; }
 .state small { display: block; font-size: 12px; line-height: 1.35; color: var(--soft); }
 .state .amber, .state a.amber:hover { background: var(--warm); }
+/* who waits, in all cities and in each: the last of the row, as wide as two */
+.state .queues { display: flex; gap: 20px; }
+.queues > div { flex: none; }
+.queues ul { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-auto-columns: minmax(0, auto); align-content: start; justify-content: start; column-gap: 20px; list-style: none; font-size: 12px; line-height: 1.45; }
+.queues li { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.queues li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--soft); text-decoration: none; }
+.queues li a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1560px) { .state { grid-template-columns: repeat(5, minmax(0, 1fr)); } .state .queues { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); } .queues ul { grid-template-rows: repeat(2, auto); column-gap: 32px; } } /* no room beside the others: a row of its own */
 /* what wants to be looked at */
 .heed { border-left: 4px solid var(--queue); padding: 6px 20px 6px 18px; }
 .heed ul { list-style: none; }
@@ -431,6 +439,7 @@ header .kinds { margin-bottom: 0; }
 .kinds i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
 .kinds i.line, .kinds i.dash { width: 16px; height: 0; border-top: 2px solid; border-radius: 0; vertical-align: 3px; }
 .kinds i.dash { border-top: 1.5px dashed var(--soft); }
+.kinds i.when { width: 0; height: 12px; border-left: 1.5px solid var(--ink); border-radius: 0; background: none; }
 .kinds i.band { width: 16px; background: #f6dfae; }
 .kinds i.mark { position: static; translate: none; margin: 0 7px 0 1px; }
 .chart { --tall: 190px; position: relative; padding-left: 40px; container-type: inline-size; font-variant-numeric: tabular-nums; }
@@ -453,6 +462,8 @@ header .kinds { margin-bottom: 0; }
 .col:is(:hover, :focus) .pile { filter: brightness(.8); }
 .slot > b, .flow .col > b { position: absolute; left: 50%; translate: -50% 0; font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .plot > .limit { position: absolute; z-index: 1; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--soft); pointer-events: none; }
+.chart.hours .ends span { visibility: visible !important; }
+.col > .when { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; border-left: 1.5px solid var(--ink); pointer-events: none; }
 .tip { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; padding: 6px 10px; border-radius: 5px; background: var(--ink); color: #fff; font-size: 12.5px; line-height: 1.35; text-align: left; white-space: nowrap; pointer-events: none; visibility: hidden; }
 .tip b { display: block; font-size: 14px; }
 @media (max-width: 620px) { .tip { width: max-content; max-width: 190px; white-space: normal; } }
@@ -467,6 +478,7 @@ header .kinds { margin-bottom: 0; }
 .lines path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .lines .was { stroke: var(--pale); stroke-width: 2; }
 .lines .is { stroke: var(--data); stroke-width: 2.5; }
+.lines .edge { stroke: #fff; stroke-width: 5; } .lines .over { stroke-width: 2.5; }
 .lines .will { stroke: var(--data); stroke-width: 2; stroke-dasharray: 5 5; }
 .lines .under { fill: var(--data); opacity: .09; }
 .drop { position: absolute; bottom: 0; width: 0; border-left: 1px dashed var(--data); }
@@ -722,7 +734,8 @@ a.plate { text-decoration: none; }
 .line .sign { justify-self: start; padding: 2px 7px; border: 0; border-radius: 3px; box-shadow: none; font-size: 11px; line-height: 1.3; }
 [data-city=patra] .plate.free { background: #650c17; color: #fff; } /* burgundy */
 [data-city=thessaloniki] .plate.free { background: #0b2f78; color: #fff; } /* the cabs there are dark blue */
-[data-city=larissa] .plate.free { background: #9a9da0; color: #16150f; } /* and there grey */
+[data-city=larissa] .plate.free, [data-city=volos] .plate.free { background: #9a9da0; color: #16150f; } /* and there and in Volos grey */
+[data-city=london] .plate.free { background: #0b0c0f; color: #fff; } /* and in London black */
 /* a channel of the wireless is its number: the first pale, the second dark, and so are its bars in the strip of hours */
 .way { display: inline-grid; place-content: center; justify-self: start; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: #cdd9f4; color: var(--ink); font-weight: 800; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .way[data-n="2"] { background: var(--ink); color: #fff; }
@@ -934,7 +947,7 @@ section > .upload { margin-top: 30px; }
   :where(.page, .board, .stack) > :is(section, figure, form), :where(.page, .fold) > :where(.two, .forms) > :is(section, figure, form), .air section { padding: 15px 15px 16px; }
   .state { grid-template-columns: 1fr 1fr; }
   .state > * { border-left: 0; border-top: 1px solid var(--rule); padding: 11px 14px 12px; }
-  .state > :nth-child(-n+2) { border-top: 0; } .state > :nth-child(even) { border-left: 1px solid var(--rule); } .state > :last-child:nth-child(odd) { grid-column: span 2; }
+  .state > :nth-child(-n+2) { border-top: 0; } .state > :nth-child(even) { border-left: 1px solid var(--rule); } .state > :nth-child(5) { grid-column: span 2; } .state .queues { flex-direction: column; gap: 6px; border-left: 0; } .queues ul { flex: none; grid-auto-flow: row; grid-template: none / repeat(2, minmax(0, 1fr)); column-gap: 20px; }
   .state b { font-size: 18px; }
   :is(.airs form, .second) .pick { display: grid; grid-template-columns: auto 1fr auto; width: 100%; }
   :is(.airs form, .second) .pick button { min-height: 38px; }
@@ -971,3 +984,26 @@ section > .upload { margin-top: 30px; }
 .part details { margin-top: 12px; } .part summary { width: max-content; max-width: 100%; font-weight: 600; } .part details > .form { max-width: 640px; padding: 16px 0 8px; }
 .pack .upload { grid-template-columns: minmax(0, 1fr); } .pack .upload .panel { width: 170px; }
 .form fieldset.form { border: 0; border-left: 3px solid var(--rule); padding: 0 0 0 14px; margin: 0; min-width: 0; } .form legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: var(--soft); }
+
+/* ---- the adverts on the cars' radios */
+.breaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; margin: 14px 0; list-style: none; }
+.breaks > li { min-width: 0; padding: 12px 14px; border-radius: 8px; background: var(--wash); }
+.breaks h3 { font-size: 13px; color: var(--soft); } .breaks b { display: block; font-size: 19px; line-height: 1.3; }
+.breaks ul { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--rule); list-style: none; font-size: 13px; }
+.breaks ul li { display: flex; justify-content: space-between; gap: 10px; } .breaks .in { color: var(--sign); font-weight: 600; } /* of a package, in the colour of one */
+section:has(> .breaks) details > .form { max-width: 480px; padding-top: 14px; }
+section > p + .list { margin-top: 12px; }
+.pack > header .onward { margin-left: auto; }
+.advert { grid-template-columns: minmax(0, 1fr) 372px auto; }
+.advert .what { overflow-wrap: anywhere; }
+.advert dl.did { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 12px; } .advert dl.did div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.advert dd { font-size: 17px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; } .advert dt { font-size: 12px; line-height: 1.25; color: var(--soft); }
+.advert p.did { padding-top: 5px; }
+.advert .act { align-items: center; flex-wrap: nowrap; } .advert .lit { min-width: 124px; justify-content: flex-end; }
+.lit[data-now=wait] .switch[aria-checked=true] { background: var(--data); } .lit[data-now=still] .switch { opacity: .5; }
+.advert .now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 14px; }
+.advert details > form:last-child { margin-top: 10px; }
+.page > section > details:only-child > summary h2 { display: inline; } .page > section > details:only-child > .form { max-width: 640px; padding-top: 16px; }
+.aired td > .small { display: block; } .aired td:first-child { white-space: nowrap; }
+@media (max-width: 1240px) { .advert { grid-template-columns: minmax(0, 1fr) auto; } .advert .did { grid-area: 2 / 1 / 3 / 3; margin-top: 4px; } dl.did { max-width: 460px; } }
+@media (max-width: 620px) { .breaks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .breaks > li { padding: 10px 11px; } .breaks b { font-size: 16px; } .advert { grid-template-columns: minmax(0, 1fr); } .advert .did { grid-area: auto; } .advert .act { justify-content: space-between; margin-top: 6px; } }

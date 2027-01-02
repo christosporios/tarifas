@@ -22,6 +22,7 @@ const SOFT = 1.1, HARD = 3, SPACE = 2.5, HASTE = 1.12, BRIEF = 1.6, SHORT = 3;
 const PATIENT = 6, OPEN = 15, ROUND = 30; // seconds that it waits before it lets the others go first, for how long it does, and until it does so again
 export const ASKED = 0.3; // seconds after a tram has waited for a car that it knows of that
 const FEDUP = 20, NUDGE = 12, CREEP = 1.2; // seconds before it pushes a cab out of its way, and for how long and how fast it does
+const KNOT = 20; // seconds that trams which all wait for each other do so, and for which one of them then pays no heed to the one before it
 const STALE = 5; // seconds: what we have heard about a late one is not true any more after that
 const NARROW = 2.55; // metres between the two tracks: if there are fewer, two trams cannot pass each other there
 
@@ -109,7 +110,7 @@ export class Trams {
   constructor(data) {
     this.lines = [];
     this.routes = []; // { lines: numbers of those it follows, begin, end: seconds of its trip, ring: so many numbers later the next one goes on from where it ended, or 0 }
-    this.late = new Map(); // those that are: number -> { u: seconds of its trip at `clock`, rate: how fast they pass, held: since when it has stood for somebody, or 0, push: until when it pushes }
+    this.late = new Map(); // those that are: number -> { u: seconds of its trip at `clock`, rate: how fast they pass, held: since when it has stood for somebody, or 0, push: until when it pushes, by: the tram that it waits for, or null, past: [one that it pays no heed to, until when], see `knot` }
     this.clock = -1e9;
     this.gates = new Map(); // group of lights -> [from, how long, route, line]
     this.cells = new Map(); // squares -> pieces of track [line, number]
@@ -249,7 +250,8 @@ export class Trams {
       if (rate > 1) rate = Math.min(rate, 1 + Math.max(0, behind) / dt);
       if (!o && rate === 1) continue;
       if (behind < 0.02 && rate === 1) late.delete(a.id);
-      else late.set(a.id, { u: a.u, rate, held: held ? o?.held || t : 0, push: o?.push || 0 });
+      else late.set(a.id, { u: a.u, rate, held: held ? o?.held || t : 0, push: o?.push || 0, by: held ? clear.by : null, past: o?.past?.[1] > t ? o.past : null });
+      if (held && t - late.get(a.id).held > KNOT && this.knot(a.id)) late.get(a.id).past = [clear.by, t + KNOT];
       if (held && clear.cab && t - late.get(a.id).held > FEDUP) late.get(a.id).push = t + NUDGE;
     }
     if (late.size) for (const [id, o] of late) {
@@ -259,6 +261,19 @@ export class Trams {
       else if (r.ring && t - (next % OTHER) * EVERY >= r.begin) late.set(next, { u: o.u - r.ring * EVERY, rate: o.rate, held: 0, push: 0 });
     }
   }
+  /** Does it wait for one that waits for it, maybe with others in between, and is it the one to go first? Where the two routes cross and come together neither could go, and on 1 January 2027 twenty trams stood there for half an hour.
+      It has to be one that waits for a tram of the other route: whoever stands behind another on the same track stays behind it. */
+  knot(id) {
+    const { late } = this, across = (k) => Math.floor(k / OTHER) !== Math.floor(late.get(k).by / OTHER);
+    let first = Infinity, k = id;
+    for (let n = 0; n < 20; n++) {
+      if (late.get(k)?.by == null) return false;
+      if (across(k)) first = Math.min(first, k);
+      k = late.get(k).by;
+      if (k === id) return first === id;
+    }
+    return false;
+  }
   /** Has it let the others go first at lights that it has turned red? Then it goes when they are red again. */
   waits(a, o, t) {
     if (!this.lets(o, t)) return false;
@@ -267,13 +282,13 @@ export class Trams {
   }
   /** What is in the way of a tram: how fast it may be now, how hard it has to brake for that, and whether it is a cab. */
   ahead(a, all, flow, t, o) {
-    const { rail } = this.lines[a.line], out = { v: 99, brake: 0, cab: false }, reach = (a.v * a.v) / (2 * SOFT) + 14, [x, z, tx, tz] = rail.at(a.s), points = [];
-    const stop = (gap, v, cab, space = SPACE) => { // whoever is so many metres ahead, and moves along at v
+    const { rail } = this.lines[a.line], out = { v: 99, brake: 0, cab: false, by: null }, reach = (a.v * a.v) / (2 * SOFT) + 14, [x, z, tx, tz] = rail.at(a.s), points = [];
+    const stop = (gap, v, cab, space = SPACE, by = null) => { // whoever is so many metres ahead, and moves along at v. by: which tram that is
       const most = Math.sqrt(v * v + 2 * SOFT * Math.max(0, gap - space));
-      if (most < out.v) (out.v = most), (out.cab = cab);
+      if (most < out.v) (out.v = most), (out.cab = cab), (out.by = by);
       if (most < a.v) out.brake = Math.max(out.brake, Math.min(HARD, (a.v * a.v - v * v) / (2 * Math.max(0.3, gap - space + 1))));
     };
-    const look = (c, len, hw, cab) => { // 1 if it is right before us, and 2 if it would also get past us if it went on
+    const look = (c, len, hw, cab, by) => { // 1 if it is right before us, and 2 if it would also get past us if it went on
       const dx = c.x - x, dz = c.z - z, far = dx * dx + dz * dz;
       if (far > (reach + len / 2 + 2) ** 2 || dx * tx + dz * tz < -len / 2 - 4 - (far > 400 ? 0.5 * Math.sqrt(far) : 0)) return;
       if (!points.length) for (let u = 0; u <= reach && a.s + u <= rail.len; u += 1.4) points.push([...rail.at(a.s + u), this.bulge(a.line, a.s + u)]);
@@ -292,7 +307,7 @@ export class Trams {
           const left = (wide - y) / Math.abs(over);
           if (left + 0.8 < Math.max(0, gap) / Math.max(a.v, 1) && (left < 0.5 || gap > (a.v * a.v) / (2 * HARD - 1) + 3)) return;
         }
-        stop(gap, Math.max(0, along), cab);
+        stop(gap, Math.max(0, along), cab, SPACE, by);
         return gap < SPACE + 3 ? (cs * qx + sn * qz > -0.3 ? 2 : 1) : 0;
       }
     };
@@ -300,14 +315,15 @@ export class Trams {
     if (o?.push > t) { if (flow.cabs.some((c) => Math.hypot(c.x - x, c.z - z) < 9)) out.v = Math.min(out.v, CREEP); }
     else for (const c of flow.cabs) look(c, 4.6, 0.9, true);
     // the one before it on the same track, also where that has another number from the next stretch on, those of the other route, and those that come the other way where the tracks are too close
-    for (const b of all) if (b !== a) {
+    const past = o?.past?.[1] > t ? o.past[0] : null;
+    for (const b of all) if (b !== a && b.id !== past) {
       if (b.line >> 2 !== a.line >> 2) {
         const [bx, bz] = (b.at ??= this.lines[b.line].rail.at(b.s));
-        if (Math.abs(bx - x) < reach + 2 * LONG && Math.abs(bz - z) < reach + 2 * LONG) this.parts(b).forEach(([px, pz, h], k) => look({ x: px, z: pz, h, v: b.v }, PARTS[k], SIDE, false));
+        if (Math.abs(bx - x) < reach + 2 * LONG && Math.abs(bz - z) < reach + 2 * LONG) this.parts(b).forEach(([px, pz, h], k) => look({ x: px, z: pz, h, v: b.v }, PARTS[k], SIDE, false, b.id));
         continue;
       }
       const gap = b.line === a.line ? b.s - LONG - a.s : b.line === ON[a.line] ? rail.len + b.s - 2 * LONG - a.s : 1e9;
-      if (gap > -LONG && gap < reach && (gap > 0 || a.id > b.id)) stop(gap, b.v, false, 6);
+      if (gap > -LONG && gap < reach && (gap > 0 || a.id > b.id)) stop(gap, b.v, false, 6, b.id);
     }
     for (const n of this.tight) {
       if (!n[a.line]) continue;
@@ -318,7 +334,7 @@ export class Trams {
         const [m0, m1] = n[b.line];
         if (b.s - LONG > m1 || (b.line === a.line && b.s < m0)) continue; // through, or behind me
         const first = this.till(b, m0);
-        if (b.s > m0 || (first < mine && this.till(b, Math.min(m1 + LONG, this.lines[b.line].rail.len)) > mine)) { stop(gap, 0, false, 3); break; }
+        if (b.s > m0 || (first < mine && this.till(b, Math.min(m1 + LONG, this.lines[b.line].rail.len)) > mine)) { stop(gap, 0, false, 3, b.id); break; }
       }
     }
     return out;

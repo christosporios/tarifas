@@ -1,8 +1,8 @@
 // Falling snow: one crowd of little discs, some near the eye and some further on, that the card moves by itself. It is there on New Year's Day only, see snow.js.
 import * as THREE from 'three';
-import { LEVEL, LEVELS, LIGHT, SMALL } from '../level.js';
+import { LIGHT, SMALL } from '../level.js';
 import { NEW } from '../look.js';
-import { FLAKE } from '../picture/rebuild.js';
+import { FALLING } from '../picture/rebuild.js';
 import { ambient, AMBIENT_GLSL } from './ambient.js';
 import { BEAM } from './headlights.js';
 import { LAMP_GLSL } from './lamplight.js';
@@ -10,6 +10,22 @@ import { lamplight, U } from './materials.js';
 
 const N = LIGHT ? 1500 : SMALL ? 2200 : 3400, NEAR = Math.round(N * 0.5);
 const ROOFS = NEW && !LIGHT; // none in a tunnel that one looks into
+
+/** What falls through the light of lamps and of the cab's own headlights: shine(place), and unroofed(place), 0 in a tunnel. */
+export const SHINE = /* glsl */ `uniform vec3 beamTo, beamCol; uniform vec4 beamAt; ${LAMP_GLSL}${ROOFS ? AMBIENT_GLSL : ''}
+        vec3 shine(vec3 p){
+          vec3 on = p - beamAt.xyz; float ahead = max(dot(on, beamTo), .01), x = dot(on, vec3(-beamTo.z, 0., beamTo.x)) / ahead, y = on.y / ahead;
+          return beamCol * beamAt.w * step(.05, ahead) * exp(-3.6 * x * x) * mix(.05, 1., smoothstep(.05, -.03, y)) / (1. + ahead * ahead * .02) + lampLight(p, vec3(0.)) * 1.9;
+        }
+        float unroofed(vec3 p){ ${ROOFS ? 'ambientAt(p, vec3(0.)); return 1. - aBore * ambK;' : 'return 1.;'} }`;
+export const shines = () => ({
+  beamAt: { value: new THREE.Vector4() }, beamTo: { value: new THREE.Vector3() }, beamCol: { value: new THREE.Color() },
+  tLamp: lamplight.map, uLampAt: lamplight.at, uLampFar: lamplight.far, uLampEye: lamplight.eye, uLampOn: U.night, ...(ROOFS && ambient.uniforms),
+});
+export function aim(uni, car, lights) {
+  const c = Math.cos(car.h), s = Math.sin(car.h);
+  uni.beamAt.value.set(car.x + c * 1.9, car.y + 0.72, car.z + s * 1.9, lights), uni.beamTo.value.set(c, 0, s), uni.beamCol.value.setRGB(1, 0.88, 0.7).multiplyScalar(BEAM * 0.12);
+}
 
 export class Flakes {
   constructor(scene, amt) {
@@ -19,15 +35,13 @@ export class Flakes {
     g.setAttribute('seed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: N * 4 }, Math.random), 4));
     g.instanceCount = N;
     this.uni = {
-      amt, time: U.time, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, res: { value: 900 }, beamAt: { value: new THREE.Vector4() }, beamTo: { value: new THREE.Vector3() }, beamCol: { value: new THREE.Color() },
-      tLamp: lamplight.map, uLampAt: lamplight.at, uLampFar: lamplight.far, uLampEye: lamplight.eye, uLampOn: U.night, ...(ROOFS && ambient.uniforms),
+      amt, time: U.time, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, res: { value: 900 }, ...shines(),
     };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: this.uni,
-      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ConstantAlphaFactor, blendAlpha: NEW && LEVELS[LEVEL].fine ? FLAKE : 1,
+      ...FALLING, uniforms: this.uni,
       vertexShader: /* glsl */ `
-        attribute vec4 seed; uniform float amt, time, res; uniform vec3 vel, col, beamTo, beamCol; uniform vec4 beamAt; varying vec3 vC; varying float vA, vL; varying vec2 vU;
-        ${LAMP_GLSL}${ROOFS ? AMBIENT_GLSL : ''}
+        attribute vec4 seed; uniform float amt, time, res; uniform vec3 vel, col; varying vec3 vC; varying float vA, vL; varying vec2 vU;
+        ${SHINE}
         void main(){
           bool near = gl_InstanceID < ${NEAR}; float own = fract(seed.w * 57.), other = fract(seed.w * 91.);
           vec3 BOX = near ? vec3(14., 9., 14.) : vec3(46., 22., 46.);
@@ -50,10 +64,8 @@ export class Flakes {
           vec4 v = v0; v.xy += d * vU.y * wide + vec2(d.y, -d.x) * vU.x * wide;
           vC = col;
           if (!gone) {
-            vec3 on = p - beamAt.xyz; float ahead = max(dot(on, beamTo), .01), x = dot(on, vec3(-beamTo.z, 0., beamTo.x)) / ahead, y = on.y / ahead;
-            vC += beamCol * beamAt.w * step(.05, ahead) * exp(-3.6 * x * x) * mix(.05, 1., smoothstep(.05, -.03, y)) / (1. + ahead * ahead * .02);
-            vC += lampLight(p, vec3(0.)) * 1.9;
-            ${ROOFS ? 'ambientAt(p, vec3(0.)); vA *= 1. - aBore * ambK;' : ''}
+            vC += shine(p);
+            vA *= unroofed(p);
           }
           gl_Position = gone ? vec4(2., 2., 2., 1.) : projectionMatrix * v;
         }`,
@@ -70,6 +82,6 @@ export class Flakes {
     uni.vel.value.set(c * car.v, 0, s * car.v);
     uni.res.value = U.tall.value * 0.9;
     uni.col.value.copy(sky.scene.fog.color).multiplyScalar(1.25);
-    uni.beamAt.value.set(car.x + c * 1.9, car.y + 0.72, car.z + s * 1.9, lights), uni.beamTo.value.set(c, 0, s), uni.beamCol.value.setRGB(1, 0.88, 0.7).multiplyScalar(BEAM * 0.12);
+    aim(uni, car, lights);
   }
 }

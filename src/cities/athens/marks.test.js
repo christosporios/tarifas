@@ -75,7 +75,7 @@ test('they are closed from outside, as tall as they are, and few enough faces fo
   }
   assert.deepEqual(build(null, 0, 0, () => 0, true), { glows: [], spots: [] });
 });
-const BRIDGES = ['katehaki', 'kalamaki', 'kifisias'];
+const BRIDGES = ['katehaki', 'kalamaki', 'kifisias', 'olp'];
 test('cabs drive freely under a footbridge', () => {
   const H = makeHeight(readHeights(at('map/height.bin')), CENTRE), S = makeHeight(readHeights(at('south/height.bin')), SOUTH);
   for (const m of MARKS.filter(([who]) => FAR[who])) {

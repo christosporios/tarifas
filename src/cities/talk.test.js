@@ -69,6 +69,6 @@ test('no city has a station twice on its dial, each has a stream that a page may
     const own = talk.radio.filter((st) => st.url), names = talk.radio.map((st) => st.name ?? st);
     assert.equal(new Set(names).size, names.length, id), assert.equal(new Set(own.map((st) => st.url)).size, own.length, id);
     for (const { name, url, fm, by } of own) assert.ok(/^https:/.test(url) && !/[?&]/.test(url.replace(/\?mp=\/\w+$/, '')) && !fm === !!by && (!fm || (+fm >= 87.5 && +fm <= 108)), `${id}: ${name}`);
-    assert.equal(names.at(-1), 'ΚΑΣΕΤΑ', id);
+    if (id !== 'london') assert.equal(names.at(-1), 'ΚΑΣΕΤΑ', id); // London has one station and nothing else, as Christos asked on 1 Jan 2027
   }
 });

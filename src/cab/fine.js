@@ -10,6 +10,7 @@ import { rise } from './front.js';
 import { compiled, lerp, mesh, skin, sm, stuff, tube, V } from './kit.js';
 import { again, pack } from './pack.js';
 import { lathe, like, mirrored } from './star.js';
+import { picture } from '../facing.js';
 
 const W = 0.0857, H = 0.086, D = 0.017; // the packet, in metres: a flat, wide case for two rows of ten. The picture is as wide as it is high, almost
 const LID = 0.0057; // the whole wide face is its lid, this thick. It opens like a book, so the seam runs round the narrow sides and never over the picture
@@ -57,7 +58,7 @@ function sheet(img) {
   g.fillStyle = '#1d1512';
   g.fillRect(0, 0, S, S);
   g.imageSmoothingQuality = 'high';
-  for (const more of [room, 0]) g.drawImage(img, 0, 0, F + more, F + more); // its edge goes on a little: from further away it runs into what is next to it
+  for (const more of [room, 0]) g.save(), picture(g, F).drawImage(img, 0, 0, F + more, F + more), g.restore(); // its edge goes on a little: from further away it runs into what is next to it
   // from the back to the front
   const side = (fill) => [[CREAM, -room, seam + room], ['#33291f', seam - S * 0.008, S * 0.008], [NAVY, seam, all - seam + room], [GOLD, seam + (all - seam) * 0.34, S * 0.011]].forEach(([k, at, w]) => ((g.fillStyle = k), fill(at, w)));
   side((at, w) => g.fillRect(S * 0.77 + at, 0, w, F));
@@ -182,11 +183,11 @@ export class Extras {
   }
   update(dt, { lateral, accel, travel }) {
     const { at, box, seat, cabin } = this, d = Math.min(dt, 0.033), slip = Math.sign(lateral) * Math.max(0, Math.abs(lateral) - 2);
-    const left = TOUCH || cabin.camera.aspect < 1, dog = !left && (bought.seen.has('dog') || bought.seen.has('potato'));
+    const left = TOUCH || cabin.camera.aspect < 1, dog = !left && ['dog', 'potato', 'scent'].some((id) => bought.seen.has(id));
     if (left !== this.left || dog !== this.dog || this.lies !== cabin.pad) {
       // it lies in the tray to the right of the icon. A phone held upright does not see that far, and on its side the pedals are there: then it leans against the notice that nobody smokes here
       (this.dog = dog), (this.lies = cabin.pad);
-      const [x, y, z, turn] = (this.left = left) ? [0.616, 0.901, -0.615, 0.02] : [0.72, 0.9, dog ? 0.355 : 0.3, -0.26]; // and makes room for the dog of trinkets.js, or the potato
+      const [x, y, z, turn] = (this.left = left) ? [0.616, 0.901, -0.615, 0.02] : [0.72, 0.9, dog ? 0.355 : 0.3, -0.26]; // and makes room for the dog of trinkets.js, or what else stands there
       seat.position.set(x, y + rise(x, z, cabin.pad), z);
       seat.rotation.y = turn - Math.PI / 2;
     }

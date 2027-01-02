@@ -5,14 +5,14 @@ import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { SIGNS } from './src/cities/signs.js';
 import { ALWAYS, group, MARKED } from './src/version.js';
 
-const TOWNS = ['thessaloniki/map', 'thessaloniki/pieces', 'patra/map', 'patra/pieces', 'larissa/map', 'larissa/pieces'].filter((f) => existsSync(`${import.meta.dirname}/public/${f.split('/')[0]}/map/graph.json`)); // the other cities, once their map is there
+const TOWNS = ['thessaloniki/map', 'thessaloniki/pieces', 'patra/map', 'patra/pieces', 'larissa/map', 'larissa/pieces', 'volos/map', 'volos/pieces', 'london/map', 'london/pieces'].filter((f) => existsSync(`${import.meta.dirname}/public/${f.split('/')[0]}/map/graph.json`)); // the other cities, once their map is there
 const FOLDERS = ['map', 'levels', 'south', 'dytika', 'pieces', 'photo', 'voices', 'cars', ...TOWNS], PACKED = ['map', 'levels', 'south', 'dytika', 'pieces', 'cars', ...TOWNS]; // these as tools/pack.mjs has compressed them, where it has been
 /** By group (src/version.js), what changes whenever anything in that group does. */
 function versions(folder: string) {
-  const all: Record<string, Hash> = {}, dir = `${import.meta.dirname}/public/${folder}`, own = folder.split('/').at(-1)!, town = folder.slice(0, -own.length); // the groups are the same in every city
+  const all: Record<string, Hash> = {}, dir = `${import.meta.dirname}/public/${folder}`, own = folder.split('/').at(-1)!, town = folder.slice(0, -own.length); // the groups have the same names in every city
   if (!existsSync(dir)) throw new Error(`public/${folder} is missing: the game cannot run without it${own === 'pieces' ? '. node tools/pieces.mjs makes it' : ''}`);
   for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
-    const of = group(`${own}/${f}`);
+    const of = group(`${own}/${f}`, town);
     if (!of.endsWith(MARKED) && statSync(`${dir}/${f}`).isFile()) (all[of] ??= createHash('sha1')).update(f).update(readFileSync(`${dir}/${f}`));
   }
   return Object.entries(all).map(([of, hash]) => [town + of, hash.digest('hex').slice(0, 8)]);
@@ -53,6 +53,7 @@ export default function config(phase: string): NextConfig {
     headers: async () => [
       ...FOLDERS.map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v' }], headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] })),
       { source: '/spoken/:id(\\w+).mp3', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }, // named after the voice and the words
+      { source: '/songs/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000' }] },
       ...small.map((ask) => ({ ...ask, headers: [{ key: 'Content-Encoding', value: 'br' }] })),
       ...small.map(({ source }) => ({ source, headers: [{ key: 'Vary', value: 'Accept-Encoding' }] })),
       { source: '/:path*', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'X-Frame-Options', value: 'DENY' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] },

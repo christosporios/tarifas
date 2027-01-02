@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PLACE } from '../../tools/cities/index.mjs';
 import { Car } from '../cab/drive.js';
 import { apart, Decks, fromBits, liftAt, onLevel, onStreet, ROOM, toBits } from './decks.js';
 import { Flow } from './flow.js';
@@ -31,7 +32,9 @@ const driven = (e) => e.main && e.cls < 6;
 test('roads that cross on two levels are far enough apart, and no ramp has a step in it', () => {
   const high = crossings.filter(([e, d, f, s]) => driven(e) && driven(f) && Math.abs(liftAt(e, d) - liftAt(f, s)) > ROOM);
   assert.ok(high.length > 300, `${high.length} of ${crossings.length}`);
-  assert.deepEqual(high.filter(([e, d, f, s]) => Math.abs(liftAt(e, d) - liftAt(f, s)) < 4.7).map(([e, , f]) => [e.i, f.i]), []);
+  // The ramps that begin right behind a junction on the ground (tools/flat.mjs) have 20 m to get under the next road: as steep as a cab can climb, that is a little less. What has to fit under there is in flat.test.js
+  const short = (e, d) => { const [x, z] = nav.at(e, d); return PLACE.flat.some(({ on }) => on.some((p) => Math.hypot(p[0] - x, p[1] - z) < 30)); };
+  assert.deepEqual(high.filter(([e, d, f, s]) => Math.abs(liftAt(e, d) - liftAt(f, s)) < (short(e, d) ? 3.8 : 4.7)).map(([e, , f]) => [e.i, f.i]), []);
   for (const e of lifted) for (const [n, up] of [[e.a, e.up[0]], [e.b, e.up.at(-1)]]) for (const o of nav.nodes[n].all) {
     assert.ok(Math.abs((o.up ? (o.a === n ? o.up[0] : o.up.at(-1)) : 0) - up) < 0.03, `${e.i} and ${o.i} do not meet`);
   }

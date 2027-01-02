@@ -1,0 +1,1 @@
+ALTER TABLE "deeds" ADD COLUMN "picked" boolean DEFAULT false NOT NULL;

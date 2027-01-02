@@ -1,7 +1,9 @@
 // Larissa, for the tools that make its map: what no map data says, and what this city has that others do not. What each of these is: athens.mjs.
 import * as G from '../geo.mjs';
+import { SURVEY, YARD } from './larissa-hill.mjs';
 import { LANDMARKS } from './larissa-landmarks.mjs';
 import { SPELT, latin } from './larissa-names.mjs';
+import { THEATRE } from '../../src/cities/larissa/digs-plan.js';
 import { SQUARES, STREETS } from '../../src/cities/larissa/squares-plan.js';
 
 const inside = (ring) => (x, z) => G.pointInRing(x, z, ring);
@@ -158,7 +160,40 @@ export default {
     { name: /^(Περιφερειακή Οδός Λάρισας|Λάρισας - (Ελασσόνας|Τρικάλων|Λεπτοκαρυάς))$/, kind: 0 },
     { name: /^(Ηρώων Πολυτεχνείου|Αθανασίου Λαγού|Κίμωνος Σανδράκη|Γρηγορίου Λαμπράκη|Κωνσταντίνου Καραμανλή)$/, kind: 0 },
   ],
+  /** The old national road, the road to Volos and Farsala and the one to Sykourio go over railways and other roads, with ramps as steep as in a side street. */
+  evened: /^(Διακλάδωση Λάρισας|Κωνσταντίνου Καραμανλή|Φαρσάλων|Λάρισας - Συκουρίου|Ιλιάδος)$/,
+  /** The Φρούριο: 16.9 m above the river in a survey, 13.8 in ours, with streets of 5 to 8 % that rose by 1.4 to 5. The ancient theatre was dug and built for the ground round it. */
+  hill: { survey: SURVEY, yard: YARD, spare: [THEATRE] },
+  /** Avenues with a guard rail along the carriageway: in the photographs of 2022 to 2026 nobody parks there. */
+  unparked: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/,
+  /** Photographs of 2022 to 2026: beside the ring to the north a rail and a bare verge, between its directions dry grass, but shrubs on Σάκη Καράγιωργα; and on the roundabouts of the roads to Ioannina, Volos and Agia nothing but a lawn. */
+  thinned: { streets: /^(Ανδρέα Παπανδρέου|Σάκη Καράγιωργα|Κίμωνος Σανδράκη)$/, strips: /^(Ανδρέα Παπανδρέου|Κίμωνος Σανδράκη)$/, islands: [[-1355, 222], [1586, 563], [1712, -415]] },
+  /** In panoramas of August 2026 the strip between the two directions is some four metres wide, with a rail on either side: measured against the lanes. */
+  shoulders: [[/^Ανδρέα Παπανδρέου$/, 4.2]],
+  /** Metres, half of the carriageway where the map only knows of two lanes (tools/widen.mjs). Διακλάδωση from the bridge of the Πηνειός to where its directions part, in photographs of July 2025: a lane and more than a metre beside it to the guard rail.
+   * Ιωαννίνων, in six panoramas of October 2022: 8.6 to 11 m from kerb to kerb, measured against the wheels of cars. */
+  wide: [
+    { names: /^Διακλάδωση Λάρισας$/, box: [1700, -2060, 1900, -500], hw: 5 },
+    { names: /^Ιωαννίνων$/, box: [-2520, 500, -780, 700], hw: 4.8 },
+  ],
+  /** The same photographs: no pavement there, no trees in a row and nobody parked, but dry grass and gravel. And a rail, except before the workshops. */
+  verges: [{ names: /^Διακλάδωση Λάρισας$/, box: [1700, -2060, 1900, -670] }],
+  guarded: [{ names: /^Διακλάδωση Λάρισας$/, east: [[-790, -668], [-1700, -900]], west: [[-735, -668], [-1755, -920]] }],
+  /** Seven photographs of April 2026 along it have the barrier all the way. At the level crossing of Ηρώων Πολυτεχνείου there is none, and of the other streets by the railway no picture. */
+  railside: /^Λαττάμυας$/,
+  /** Διακλάδωση over the Πηνειός: hardly a rise in the photographs of July 2025, where ours went up five metres and down again within a hundred. */
+  lower: [[1733, -618, 1.6]],
+  /** Διακλάδωση goes over the main line to Thessaloniki, on a bridge in OpenStreetMap and with a crest and yellow rails in the photographs. Two surveys of the ground have the road above the fields for some 140 metres on either side. The bridge over the river is as wide as the road. */
+  over: [{ at: [1793, -1232], ramp: 140 }, { at: [1733, -618], hw: 5 }],
   openAir: ['Μύλος'],
+  /** Streets that are otherwise than OpenStreetMap has them (tools/renew.mjs). Photographs of 2023 show one lane between two rows of cars on Παπαναστασίου up to Άγιος Νικόλαος, and those of April 2026 one lane on Νικηταρά, between bays and a bicycle path, and on Κύπρου beyond Παναγούλη.
+   * A sign for 30 is in none of them: that Νικηταρά is meant to be driven slowly comes from a driver of the city. cabs: the way in to Μεγάλου Αλεξάνδρου is for buses and taxis alone, which the map takes for a street that nobody may enter. */
+  renewed: [
+    { name: 'Αλεξάνδρου Παπαναστασίου', from: [-113, 775], to: [-112, 476], lanes: 1 },
+    { name: 'Νικηταρά', from: [346, -75], to: [805, -132], lanes: 1, speed: 30 },
+    { name: 'Κύπρου', from: [224, -59], to: [331, -72], lanes: 1 },
+    { name: 'Μεγάλου Αλεξάνδρου', from: [5, -35], to: [19, 350], cabs: true },
+  ],
   /** Wooden poles: hardly any in the middle, many in the quarters round it and in Γιάννουλη. */
   poles: (x, z) => (centre(x, z) ? 0 : 0.55),
   buses: 'ΚΤΕΛ',

@@ -12,7 +12,7 @@ import type { Strike } from './moderate';
 import { EVER, EXTREME, MINOR } from './terms';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', SESSION_SECRET: 'x'.repeat(40) });
-const { rows } = await import('./db'), { Moderator, QUARTER, chatter, forgive, pardon, prune, quarrel, quarters, quieten, transcript, wav, wireless } = await import('./moderate'), { settle, settled } = await import('./settings'), { aimed, gangs, ganging, sorts, suspect } = await import('./talk/first'), { APART, correct, thanked } = await import('./thanks'), { services } = await import('./talk/services'), { appeal, asked, chatting, game, insults, often, presses, second, sieve, talked } = await import('./talk/referee'), { sql } = await import('drizzle-orm'), { moment } = await import('./crowd'), { found } = await import('./find'), { silence } = await import('./panel'), { given } = await import('./strikes'), { MOST, warn } = await import('./alarm');
+const { rows } = await import('./db'), { Moderator, QUARTER, chatter, forgive, pardon, prune, quarrel, quarters, quieten, transcript, wav, wireless } = await import('./moderate'), { hold, settle, settled } = await import('./settings'), { aimed, gangs, ganging, sorts, suspect } = await import('./talk/first'), { APART, correct, thanked } = await import('./thanks'), { services } = await import('./talk/services'), { appeal, asked, chatting, game, insults, often, presses, second, sieve, talked } = await import('./talk/referee'), { sql } = await import('drizzle-orm'), { moment } = await import('./crowd'), { found } = await import('./find'), { silence } = await import('./panel'), { given } = await import('./strikes'), { MOST, warn } = await import('./alarm');
 
 const [A, B, GONE] = 'abc'.split('').map((c) => `00000000-0000-4000-8000-00000000000${c}`), DAY = 86400e3, MIN = 60e3;
 before(async () => {
@@ -32,11 +32,11 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
   let gang = { target: 0, lines: [] as number[] }; // what the large one says about several against one
   const doubted: string[] = []; // what the large one let pass, though it looked bad
   const first = { finds: true, looks: [] as string[], passed: [] as string[] }; // and the small one, whether it has to be asked at all
-  let next: string | Error = '', again: string | Error | null = null; // again: the second time, if not the same
+  let next: string | Error = '', again: string | Error | null = null, third: string | Error | null = null; // again: the second time, if not the same
   const m = new Moderator({
     now, told: (id, s, channel) => void (where.push(channel), 'swap' in s ? warned.push([id, s.next / 60]) : 'young' in s ? kind.push([id, s.who, s.secs > 70 * 365 * 86400]) : 'extreme' in s ? barred.push([id, s.who, s.secs > 70 * 365 * 86400]) : told.push([id, s.secs / 60, s.next / 60, s.pack ? 'pack' : s.press ? 'press' : s.kind])), alarm: (what) => void alarms.push(what), thank: (id) => void thanks.push(id), report, held, two, roomy: (id, again) => void (again ? moved : roomy).push(id), free, company: (ids) => void companies.push(ids),
     ears: {
-      async words(file, _, how) { const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
+      async words(file, _, how) { if (how?.model && third !== null) { if (third instanceof Error) throw third; return third; } const w = how ? (again ?? was.get(file)!) : next; if (!how) was.set(file, next); if (w instanceof Error) throw w; return w; },
       async doubt(text, ask) { if (!jev) throw new Error('Jev 500'); const n = text.includes('faint') ? 0.17 : text.includes('worst') ? 0.95 : /bad|odd|mild/.test(text) ? 0.3 : text.includes('rude') ? 0.2 : 0.02; return { doubt: { attack: n, hate: text.includes('those people') ? 0.35 : 0, filth: text.includes('naughty') ? 0.28 : 0, contact: 0 }, role: ask ? (text.includes('rain') ? 0.9 : text.includes('so-so') ? 0.45 : 0.2) : null, tells: ask ? (text.includes('only') ? 0.1 : 0.9) : null }; },
       async referee(said, before, youth) {
         claude.push({ text: said.text, before: before.map((b) => `${b.licence} ${b.text}`) });
@@ -69,7 +69,7 @@ function radio({ jev = true, now = Date.now, report, held, two, free }: { jev?: 
     },
   });
   const say = (id: string, licence: number | typeof BASE, at: number, words: string | Error, secs: number | Uint8Array[] = 2, twice: string | Error | null = null, channel?: 0 | 1 | 2 | 3) => ((next = words), (again = twice), m.heard({ id, licence, at, ...(channel !== undefined && { channel }), pieces: typeof secs === 'number' ? voice(secs) : secs }));
-  return { say, told, swaps, warned, where, claude, large, doubted, shields, thanks, read, kind, alarms, packs, shouted, roomy, moved, barred, asked, idled, companies, chats, wooed, first, gang: (target: number, ...lines: number[]) => void (gang = { target, lines }) };
+  return { say, told, swaps, warned, where, claude, large, doubted, shields, thanks, read, kind, alarms, packs, shouted, roomy, moved, barred, asked, idled, companies, chats, wooed, first, third: (w: string | Error) => void (third = w), gang: (target: number, ...lines: number[]) => void (gang = { target, lines }) };
 }
 const off = async (id: string, now = Date.now()) => { const till = (await settled()).quiet[id]; return till ? Math.max(0, Math.round((till - now) / MIN)) : 0; }; // minutes
 
@@ -110,7 +110,7 @@ test('what sounds different the second time is no strike', async () => {
   await say(A, 7, now - 3000, 'bad words', 2, new Error('ElevenLabs 500'));
   assert.deepEqual([told, (await last()).trouble], [[], 'ElevenLabs 500']);
   await say(A, 7, now - 2000, 'bad words', 2, 'also bad words');
-  assert.deepEqual([told, (await last()).trouble], [[[A, 60, 720, 'attack']], null]);
+  assert.deepEqual([told, (await last()).trouble], [[[A, 60, 180, 'attack']], null]);
 });
 test('the large one has the last word, and hears the worst at once', async () => {
   const r = radio(), t = Date.now() - 20e3;
@@ -143,7 +143,7 @@ test('an insult passes once, and the second one within ten minutes is a strike',
   await say(A, 0, 'rude 1'), await say(B, 0.1, 'rude too'), await say(B, 1, 'far from it'), await say(A, 2, 'hello');
   assert.deepEqual([r.told, r.read], [[], []], 'one of each passes, and nobody is asked');
   await say(B, 8.9, 'just before'), await say(A, 9, 'rude 2');
-  assert.deepEqual([r.told, r.read], [[[A, 60, 720, 'attack']], ['rude 1|9 rude too|hello|9 just before|rude 2']], 'all that they have said, and what others said around the insults');
+  assert.deepEqual([r.told, r.read], [[[A, 60, 180, 'attack']], ['rude 1|9 rude too|hello|9 just before|rude 2']], 'all that they have said, and what others said around the insults');
   const [last] = (await transcript()).talks;
   assert.deepEqual([last.strike, last.why], ['attack', 'Δεύτερη προσβολή μέσα σε 10 λεπτά. Έβρισε κάποιον.']);
   await say(A, 70, 'rude 3');
@@ -153,7 +153,7 @@ test('an insult passes once, and the second one within ten minutes is a strike',
   await say(A, 82, 'rude 5', 'glad 5'), await say(A, 83, 'hello'), await say(A, 84, 'rude laugh');
   assert.equal(r.told.length, 1, 'misheard, and meant as a joke');
   await say(A, 85, 'rude 6');
-  assert.deepEqual(r.told.slice(1), [[A, 720, 10080, 'attack']]);
+  assert.deepEqual(r.told.slice(1), [[A, 180, 1440, 'attack']]);
 });
 test('without Jev a second insult is looked for where the small one alone saw an attack', async () => {
   const from = Date.now();
@@ -162,7 +162,7 @@ test('without Jev a second insult is looked for where the small one alone saw an
   await say(0, 'bad teasing rude 1'), await say(1, 'rude, but nobody thought so'), await say(2, 'hello');
   assert.deepEqual([r.told, r.read], [[], []], 'the first one passes');
   await say(3, 'bad teasing rude 2');
-  assert.deepEqual([r.told, r.read.length], [[[A, 60, 720, 'attack']], 1]);
+  assert.deepEqual([r.told, r.read.length], [[[A, 60, 180, 'attack']], 1]);
   const other = radio({ now: () => t });
   t = from, await other.say(B, 9, t, 'bad teasing rude 1'), t = from + MIN, await other.say(B, 9, t, 'bad teasing rude 2');
   assert.equal(other.told.length, 1, 'and with Jev as before');
@@ -174,7 +174,7 @@ test('a second insult is also looked for where Jev hardly noticed the line and t
   await say(0, 'bad teasing rude 1'), await say(1, 'rude faint, but nobody thought so');
   assert.deepEqual([r.told, r.read], [[], []], 'not where neither of them saw one');
   await say(2, 'bad teasing rude faint 2');
-  assert.deepEqual([r.told, r.read.length], [[[A, 60, 720, 'attack']], 1]);
+  assert.deepEqual([r.told, r.read.length], [[[A, 60, 180, 'attack']], 1]);
 });
 test('what else was said before they were cut off is no first insult, and a sign says that it was the second', async () => {
   const from = Date.now(), t = { now: from }, signs: object[] = [], said = (at: number, m: InstanceType<typeof Moderator>) => m.heard({ id: A, licence: 7, at, pieces: voice(1) });
@@ -186,11 +186,11 @@ test('what else was said before they were cut off is no first insult, and a sign
     },
   });
   await said(from - 9000, m), await said(from - 6000, m), await said(from - 3000, m);
-  assert.deepEqual(signs, [{ secs: 3600, next: 43200, soon: 86400, within: 120, kind: 'attack', twice: true }]);
+  assert.deepEqual(signs, [{ secs: 3600, next: 10800, soon: 86400, within: 120, kind: 'attack', twice: true }]);
   t.now = from + 61 * MIN, await said(t.now - 2000, m);
   assert.equal(signs.length, 1);
   t.now += 2 * MIN, await said(t.now - 2000, m);
-  assert.deepEqual(signs[1], { secs: 43200, next: 604800, kind: 'attack', twice: true });
+  assert.deepEqual(signs[1], { secs: 10800, next: 86400, kind: 'attack', twice: true });
 });
 test('while the small one looks first the large one is asked about a second insult only when it finds something', async () => {
   const from = Date.now();
@@ -200,7 +200,7 @@ test('while the small one looks first the large one is asked about a second insu
   await say(0, 'rude 1'), await say(1, 'rude 2'), await say(2, 'rude 3', new Error('ElevenLabs 500'));
   assert.deepEqual([r.told, r.read, r.first], [[], [], { finds: false, looks: ['list rude 2', 'list rude 3'], passed: ['list', 'list'] }], 'and a recording that nobody needs may fail');
   r.first.finds = true, await say(3, 'rude 4');
-  assert.deepEqual([r.told, r.read], [[[A, 60, 720, 'attack']], ['rude 1|rude 2|rude 3|rude 4']], 'what it did not find is not forgotten');
+  assert.deepEqual([r.told, r.read], [[[A, 60, 180, 'attack']], ['rude 1|rude 2|rude 3|rude 4']], 'what it did not find is not forgotten');
 });
 test('while that is only watched the large one is asked every time, and what the small one misses is counted', async () => {
   const from = Date.now();
@@ -264,35 +264,37 @@ test('a strike takes somebody off the air at once, for longer each time, and the
   assert.deepEqual([r.told, await left(A), (await transcript()).talks[0].trouble], [[], 0, 'Άργησε, και δεν ελέγχθηκε.'], 'so late nobody is cut off for anything');
   await rows(sql`delete from talks returning id`);
   await say(A, 7, 0, 'bad 1');
-  assert.deepEqual([r.told, await left(A)], [[[A, 60, 720, 'attack']], 60]);
+  assert.deepEqual([r.told, await left(A)], [[[A, 60, 180, 'attack']], 60]);
   await say(A, 7, 0.05, 'bad 2', 0.2), await say(B, 9, 0.5, 'bad');
-  assert.deepEqual([r.told.slice(1), await left(A)], [[[B, 60, 720, 'attack']], 60], 'the second was said before they were cut off for the first');
+  assert.deepEqual([r.told.slice(1), await left(A)], [[[B, 60, 180, 'attack']], 60], 'the second was said before they were cut off for the first');
   await say(A, 7, 63, 'bad 3');
-  assert.deepEqual([r.told.slice(2), await left(A), await left(B)], [[[A, 720, 10080, 'attack']], 720, 0]);
-  await say(A, 12, 786, 'bad 4');
-  await say(A, 12, 786 + 10081, 'bad 5');
-  assert.deepEqual([r.told.slice(3), await left(A)], [[[A, 10080, 10080, 'attack'], [A, 10080, 10080, 'attack']], 10080], 'whichever cab they drive');
+  assert.deepEqual([r.told.slice(2), await left(A), await left(B)], [[[A, 180, 1440, 'attack']], 180, 0]);
+  await say(A, 12, 250, 'bad 4');
+  await say(A, 12, 250 + 1445, 'bad 5');
+  assert.deepEqual([r.told.slice(3), await left(A)], [[[A, 1440, 10080, 'attack'], [A, 10080, 10080, 'attack']], 10080], 'whichever cab they drive');
 });
-test('one of the worst is a day the first time, and says so, and what is longer anyway or was shouted back stays as it was', async () => {
+test('one of the worst is three hours the first time, some are a day, and it says so, and what is longer anyway or was shouted back stays as it was', async () => {
   const signs: Strike[] = [];
-  let t = Date.now() - 80 * MIN, worst = true, verdict: 'attack' | 'contact' = 'attack';
+  let t = Date.now() - 80 * MIN, worst = true, grave = false, verdict: 'attack' | 'contact' = 'attack';
   const m = new Moderator({
     now: () => t, told: (_, s) => void signs.push(s as Strike),
     ears: {
-      async words() { return 'bad'; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null, tells: null }; }, async referee() { throw new Error('nobody asks it'); }, async appeal() { return { verdict, why: '', worst }; },
+      async words() { return 'bad'; }, async doubt() { return { doubt: { attack: 0.95, hate: 0, filth: 0, contact: 0 }, role: null, tells: null }; }, async referee() { throw new Error('nobody asks it'); }, async appeal() { return { verdict, why: '', worst, grave }; },
       async insults() { throw new Error('nobody asks it'); }, async suspect() { return true; }, async ganging() { return true; }, passed() {}, async doubted() {}, async presses() { throw new Error('nobody asks it'); }, async young() { throw new Error('nobody asks it'); }, async extreme() { throw new Error('nobody asks it'); }, async grim() { throw new Error('nobody asks it'); }, async swaps() { throw new Error('nobody asks it'); }, async pack() { return { target: 0, lines: [], why: '' }; }, async idle() { throw new Error('nobody asks it'); }, async company() { throw new Error('nobody asks it'); },
     },
   });
-  const say = (id: string) => m.heard({ id, licence: id === A ? 7 : 9, at: t, pieces: voice(1) });
+  const say = (id: string) => m.heard({ id, licence: id === A ? 7 : id === B ? 9 : 11, at: t, pieces: voice(1) }), C = '00000000-0000-4000-8000-00000000000d';
   await say(A);
-  assert.deepEqual(signs.splice(0), [{ secs: 86400, next: 86400, worst: true, who: A.slice(0, 8), kind: 'attack' }]);
-  worst = false, await say(B);
-  assert.deepEqual(signs.splice(0), [{ secs: 3600, next: 43200, soon: 86400, within: 120, kind: 'attack' }], 'any other is an hour');
+  assert.deepEqual(signs.splice(0), [{ secs: 10800, next: 10800, soon: 86400, within: 120, worst: true, who: A.slice(0, 8), kind: 'attack' }]);
+  grave = true, await say(C);
+  assert.deepEqual(signs.splice(0), [{ secs: 86400, next: 86400, worst: true, who: C.slice(0, 8), kind: 'attack' }], 'for a child, a name or somebody under 18');
+  worst = grave = false, await say(B);
+  assert.deepEqual(signs.splice(0), [{ secs: 3600, next: 10800, soon: 86400, within: 120, kind: 'attack' }], 'any other is an hour');
   const { strikes, off: silent } = await wireless();
-  assert.deepEqual([strikes.map((s) => `${s.licence}: ${s.nth}, ${s.off}`).sort(), silent.every((o) => o.ai)], [['7: 1, 1 μέρα', '9: 1, 1 ώρα'], true]);
+  assert.deepEqual([strikes.map((s) => `${s.licence}: ${s.nth}, ${s.off}`).sort(), silent.every((o) => o.ai)], [['11: 1, 1 μέρα', '7: 1, 3 ώρες', '9: 1, 1 ώρα'], true]);
   const id = strikes.find((s) => s.licence === 7)!.id;
   assert.deepEqual([await forgive(id), (await settled()).quiet[A] ?? 0], [true, 0], 'taken back they speak at once');
-  t = Date.now() - 10 * MIN, worst = true, verdict = 'contact', await say(A);
+  t = Date.now() - 10 * MIN, worst = grave = true, verdict = 'contact', await say(A);
   assert.equal(signs[0].secs, 3600, 'a contact is never one of the worst');
 });
 test('whoever does it again in the first two minutes after they are back is off the air for a day, also when the city has just started anew', async () => {
@@ -307,13 +309,13 @@ test('whoever does it again in the first two minutes after they are back is off 
   });
   const say = (id: string, secs: number) => ((t = from + secs * 1000 + 4000), make().heard({ id, licence: id === A ? 7 : 9, at: from + secs * 1000, pieces: voice(1) })); // it takes four seconds to judge it
   await say(A, 0), await say(B, 0), signs.shift();
-  assert.deepEqual(signs.splice(0), [{ secs: 3600, next: 43200, soon: 86400, within: 120, kind: 'attack' }], 'the sign warns of it');
+  assert.deepEqual(signs.splice(0), [{ secs: 3600, next: 10800, soon: 86400, within: 120, kind: 'attack' }], 'the sign warns of it');
   await say(A, 3604 + 119), await say(B, 3604 + 120);
-  assert.deepEqual(signs.splice(0), [{ secs: 86400, next: 604800, again: true, kind: 'attack' }, { secs: 43200, next: 604800, kind: 'attack' }]);
+  assert.deepEqual(signs.splice(0), [{ secs: 86400, next: 86400, again: true, kind: 'attack' }, { secs: 10800, next: 86400, kind: 'attack' }]);
   const { strikes, off: silent } = await wireless();
-  assert.deepEqual([strikes.map((s) => `${s.licence}: ${s.nth}, ${s.off}`).sort(), silent.map((o) => [o.player, o.strikes, o.ai])], [['7: 1, 1 ώρα', '7: 2, 1 μέρα', '9: 1, 1 ώρα', '9: 2, 12 ώρες'], [[B, 2, true], [A, 2, true]]]);
-  await say(B, 3604 + 124 + 43200 + 30);
-  assert.deepEqual(signs.splice(0), [{ secs: 604800, next: 604800, kind: 'attack' }], 'the third one is a week anyway');
+  assert.deepEqual([strikes.map((s) => `${s.licence}: ${s.nth}, ${s.off}`).sort(), silent.map((o) => [o.player, o.strikes, o.ai])], [['7: 1, 1 ώρα', '7: 2, 1 μέρα', '9: 1, 1 ώρα', '9: 2, 3 ώρες'], [[B, 2, true], [A, 2, true]]]);
+  await say(B, 3604 + 124 + 10800 + 150);
+  assert.deepEqual(signs.splice(0), [{ secs: 86400, next: 604800, kind: 'attack' }], 'the third one is a day anyway');
   assert.deepEqual([await forgive(strikes.find((s) => s.licence === 7 && s.nth === 2)!.id), (await settled()).quiet[A]], [true, undefined], 'an admin takes it back, and they may speak');
 });
 test('an admin sees which strike it was, and who may not speak because of it', async () => {
@@ -321,7 +323,7 @@ test('an admin sees which strike it was, and who may not speak because of it', a
   await rows(sql`insert into talks (player_id, licence, at, secs, text, strike) values (${A}, 7, now() - interval '3 hours', 2, 'bad 1', 'attack') returning id`);
   await r.say(A, 12, t - 2000, 'bad 2'), await r.say(A, 12, t - 1000, 'bad 3'), await r.say(B, 9, t - 500, 'καλησπέρα'), await quieten(B, t + DAY);
   const w = await wireless();
-  assert.deepEqual([w.on, w.strikes.map((s) => [s.licence, s.text, s.nth, s.off])], [true, [[12, 'bad 3', 0, ''], [12, 'bad 2', 2, '12 ώρες'], [7, 'bad 1', 1, '1 ώρα']]]);
+  assert.deepEqual([w.on, w.strikes.map((s) => [s.licence, s.text, s.nth, s.off])], [true, [[12, 'bad 3', 0, ''], [12, 'bad 2', 2, '3 ώρες'], [7, 'bad 1', 1, '1 ώρα']]]);
   assert.deepEqual([w.drivers.map((d) => [d.player, d.licence, d.at.length, d.kinds[0], d.since]), w.off.map((o) => [o.player, o.licence, o.strikes, o.ai])], [[[A, 12, 2, 'attack', 0]], [[B, null, 0, false], [A, 12, 2, true]]]);
   await quieten(A, t + 7 * DAY);
   assert.equal((await wireless()).off.find((o) => o.player === A)!.ai, false, 'an admin made it longer');
@@ -335,16 +337,19 @@ test('those who may not speak are listed with the last one first', async () => {
   await rows(sql`delete from addresses returning ip`);
   assert.equal((await order()).at(-1), C, 'nobody knows since when');
 });
-test('a strike counts for a week, and an admin sees it for as long', async () => {
+test('a strike counts for three days, and an admin sees it for a week', async () => {
   const t = Date.now(), r = radio(), put = (hours: number) => rows(sql`insert into talks (player_id, licence, at, secs, text, strike) values (${A}, 7, now() - make_interval(hours => ${hours}), 2, 'bad', 'hate') returning id`);
   await put(170), await put(169);
   await r.say(A, 7, t - 2000, 'bad again');
-  assert.deepEqual([r.told, await off(A)], [[[A, 60, 720, 'attack']], 60], 'the first one again');
+  assert.deepEqual([r.told, await off(A)], [[[A, 60, 180, 'attack']], 60], 'the first one again');
   const w = await wireless();
   assert.deepEqual([w.strikes.map((s) => [s.nth, s.off]), w.off.map((o) => [o.player, o.strikes, o.ai]), w.drivers[0].at.length], [[[1, '1 ώρα']], [[A, 1, true]], 1], 'nobody knows of the older ones');
   await quieten(A, 0), await put(167);
   await r.say(A, 7, t - 1000, 'bad again');
-  assert.deepEqual(r.told.at(-1), [A, 10080, 10080, 'attack'], 'with one of 167 hours ago and the one of just now');
+  assert.deepEqual(r.told.at(-1), [A, 180, 1440, 'attack'], 'with the one of just now: one of 167 hours ago is on the page and counts no more');
+  await quieten(A, 0), await put(71);
+  await r.say(A, 7, t - 500, 'bad again');
+  assert.deepEqual(r.told.at(-1), [A, 10080, 10080, 'attack'], 'one of 71 hours ago does');
 });
 test('two who are cut off in the same moment are both off the air', async () => {
   await settle({ quiet: { [GONE]: Date.now() - 1 } });
@@ -494,6 +499,16 @@ test('of what nobody could check the likeliest attacks come first, and what Jev 
   await rows(sql`update talks set at = at - interval '49 hours', strike = 'attack' returning id`), await prune();
   assert.deepEqual((await rows<{ n: number }>(sql`select count(doubt)::int as n from talks`))[0].n, 0);
 });
+test('long lines with several cries are found, and nobody is cut off for them', async () => {
+  const put = (text: string, secs = 15, player: string | null = A) => rows(sql`insert into talks (player_id, licence, at, secs, text) values (${player}, ${player && 7}, now() - interval '1 minute', ${secs}, ${text}) returning id`);
+  const yes = ['Αχ! Αχ! Αχ! Πω πω! Μουδιάζω.', 'Ωχ! Έχω κουραστεί. Α! Συγγνώμη, αλλά... Ααα!', 'Ωχ! Ιιι! Εεε! Ωωω!', 'Αααχ, αααχ, ΑΧ', 'ουυυ ΆΑΑ αχ', 'Ah, ooh, aaah'];
+  const no = ['Αχ, έχει κίνηση. Αχ!', 'Εεε, θέλω εεε να πάω εεε, μμμ, στο Σύνταγμα', 'Αχαρνών, Αχιλλέως, ταχύτητα, ψάχνω αχ', 'Παιδιάαα, αποφύγετε τααα Πευκάκιααα', 'Χαχαχα! Χαχα! Χαχαχα!', 'Η Ο Α Ω', 'Ααα! Ααα! Ααα! Ααα!', 'ουυυ ΆΑΑ όοο', 'Ωχ, ωχ, ωχ, ωχ! Μπλόκο!', ''];
+  for (const text of [...yes, ...no]) await put(text);
+  await put('Αχ! Αχ! Αχ!', 5), await put('Αχ! Αχ! Αχ!', 15, null);
+  const { talks, of } = await transcript({ only: 'cries' });
+  assert.deepEqual([talks.map((t) => t.text).sort(), of, talks.filter((t) => t.strike).length], [[...yes].sort(), yes.length, 0]);
+  assert.equal(await off(A), 0);
+});
 test('an admin takes a strike back, or lets somebody speak again', async () => {
   const put = (player: string, hours: number) => rows<{ id: string }>(sql`insert into talks (player_id, licence, at, secs, text, strike) values (${player}, 7, now() - make_interval(hours => ${hours}), 2, 'bad', 'filth') returning id`).then(([r]) => r.id);
   const [old, , last] = [await put(A, 30), await put(A, 20), await put(A, 1)];
@@ -515,19 +530,19 @@ test('who is off the air stays so with the same pass in another browser, and onl
   await claim(code, A);
   await rows(sql`insert into talks (player_id, licence, at, secs, text, strike) values (${A}, 7, now() - interval '3 hours', 2, 'bad 1', 'attack') returning id`);
   await r.say(A, 7, t - 1000, 'bad 2');
-  assert.deepEqual(await air(), [720, 0, 0]);
+  assert.deepEqual(await air(), [180, 0, 0]);
   await claim(code, B);
-  assert.deepEqual([await air(), (await wireless()).off.map((o) => [o.player, o.strikes, o.ai])], [[720, 720, 0], [[A, 2, true], [B, 2, true]]]);
+  assert.deepEqual([await air(), (await wireless()).off.map((o) => [o.player, o.strikes, o.ai])], [[180, 180, 0], [[A, 2, true], [B, 2, true]]]);
   await claim(code, C);
-  assert.deepEqual(await air(), [720, 0, 720], 'B only had the pass for a while');
+  assert.deepEqual(await air(), [180, 0, 180], 'B only had the pass for a while');
   await quieten(C, 0);
-  assert.deepEqual(await air(), [720, 0, 0], 'an admin lets them speak');
+  assert.deepEqual(await air(), [180, 0, 0], 'an admin lets them speak');
   await r.say(C, 9, t, 'bad 3');
-  assert.deepEqual([r.told.at(-1), await air(), (await wireless()).strikes.map((s) => s.nth)], [[C, 10080, 10080, 'attack'], [720, 0, 10080], [3, 2, 1]], 'it is their third');
+  assert.deepEqual([r.told.at(-1), await air(), (await wireless()).strikes.map((s) => s.nth)], [[C, 1440, 10080, 'attack'], [180, 0, 1440], [3, 2, 1]], 'it is their third');
   assert.ok(!JSON.stringify([(await (await import('./kept')).copy(A)).wireless, (await wireless()).strikes]).includes('carried'), 'the ids of passes are told to nobody: with one of them anybody could take the pass');
   await claim(other, C), await claim(other, B);
-  assert.deepEqual([await air(), (await wireless()).off.map((o) => [o.player, o.strikes, o.ai])], [[720, 10080, 10080], [[C, 1, true], [B, 3, true], [A, 2, true]]], 'whichever pass it is, and all of the others that came with it');
-  assert.deepEqual([await forgive((await wireless()).strikes[0].id), await air()], [true, [720, 0, 0]], 'taken back for one, taken back for all');
+  assert.deepEqual([await air(), (await wireless()).off.map((o) => [o.player, o.strikes, o.ai])], [[180, 1440, 1440], [[C, 1, true], [B, 3, true], [A, 2, true]]], 'whichever pass it is, and all of the others that came with it');
+  assert.deepEqual([await forgive((await wireless()).strikes[0].id), await air()], [true, [180, 0, 0]], 'taken back for one, taken back for all');
   await pardon(B);
   assert.deepEqual((await wireless()).strikes.map((s) => s.counts), [false, false, false], 'they start anew');
   await silence(B, t + 7 * DAY), await forget(B), await claim(code, D);
@@ -617,6 +632,7 @@ test('whoever speaks for Golden Dawn, Kasidiaris or the Nazis is off the air for
   assert.deepEqual([r.barred, r.told, await off(A), r.asked], [[], [], 0, ['ε μα τιμή price', 'έμα, τιμή', 'καλησπέρα']], 'about a price, misheard, and what somebody else says right after it');
   await r.say(A, 7, t + 3e3, 'αίμα, τιμή bad'), await r.say(A, 7, t + 4e3, 'αίμα, τιμή'), await r.say(A, 7, t + 5e3, 'bad');
   assert.deepEqual([r.barred, r.told, r.alarms, await off(A)], [[[A, '00000000', true]], [], [], Math.round((EXTREME - Date.now()) / MIN)], 'once, and what else was in it does not make it shorter');
+  assert.deepEqual((await settled()).banned, { [A]: EXTREME }, 'and out of the game');
   const w = await wireless();
   assert.deepEqual(w.strikes.map((s) => [s.strike, s.counts, s.nth, s.off]), [['attack', false, 0, ''], ['extreme', false, 0, ''], ['extreme', true, 1, 'για πάντα']]);
   assert.deepEqual([w.strikes.at(-1)!.why, w.off.map((o) => [o.player, o.extreme, o.young, o.strikes])], ['Φώναξε σύνθημα της Χρυσής Αυγής.', [[A, true, false, 1]]]);
@@ -626,7 +642,20 @@ test('whoever speaks for Golden Dawn, Kasidiaris or the Nazis is off the air for
   await quieten(A, EVER);
   assert.equal((await wireless()).off[0].extreme, true, 'also when an admin does it as well');
   await pardon(A);
-  assert.deepEqual([await off(A), (await wireless()).off], [0, []], 'it was a mistake');
+  assert.deepEqual([await off(A), (await wireless()).off, (await settled()).banned], [0, [], {}], 'it was a mistake');
+  const again = async () => { await rows(sql`delete from talks returning id`), await r.say(A, 7, Date.now() - 5e3, 'ζήτω ο Χίτλερ'); return (await rows<{ id: string }>(sql`select id from talks where strike = 'extreme' and counts`))[0].id; };
+  assert.deepEqual([await forgive(await again()), await off(A), (await settled()).banned], [true, 0, {}], 'the same when only that strike is taken back');
+  await again(), await hold('banned', A, EVER), await pardon(A);
+  assert.deepEqual((await settled()).banned, { [A]: EVER }, 'whom an admin keeps out stays out');
+  await settle({ banned: {} });
+});
+test('nobody is out of the game for extremism unless another model has heard it as well', async () => {
+  const r = radio(), t = Date.now() - 20e3;
+  for (const [i, third] of ['καλησπέρα', '', new Error('ElevenLabs 500')].entries()) r.third(third), await r.say(A, 7, t + i * 1e3, 'ζήτω ο Χίτλερ');
+  assert.deepEqual([r.barred, r.told, await off(A), (await settled()).banned], [[], [], 0, {}], 'it heard something else, nothing, or did not answer');
+  assert.deepEqual((await transcript({ only: 'guarded' })).talks.map((l) => [l.strike, l.why]), Array(3).fill([null, 'Δεν είναι σίγουρο, δεν κόπηκε κανείς. Φώναξε σύνθημα της Χρυσής Αυγής.']), 'an admin finds it and may decide');
+  r.third('ζήτω ο Χίτλερ'), await r.say(A, 7, t + 5e3, 'ζήτω ο Χίτλερ');
+  assert.equal(r.barred.length, 1);
 });
 test('somebody who is cut off for a while is gone for good for it all the same, and while the guard only watches or is off nobody is', async () => {
   const r = radio(), t = Date.now() - 20e3;
@@ -637,7 +666,7 @@ test('somebody who is cut off for a while is gone for good for it all the same, 
   const [line] = (await transcript({ only: 'guarded' })).talks;
   assert.deepEqual([line.strike, line.why, r.barred.length, await off(B)], [null, 'Δοκιμή, δεν κόπηκε κανείς. Φώναξε σύνθημα της Χρυσής Αυγής.', 1, 0]);
   await settle({ guard: 'off' }), await r.say(B, 9, t + 3e3, 'ζήτω ο Κασιδιάρης');
-  assert.deepEqual([r.asked.length, await off(B)], [2, 0]);
+  assert.deepEqual([r.asked.length, await off(B)], [4, 0], 'twice each: with the third writing as well');
 });
 test('an admin hears of it at once when somebody may mean to kill a real person, strike or not', async () => {
   const from = Date.now(), r = radio({});
@@ -674,7 +703,7 @@ test('the first friendly swap of contacts is only a sign, and the second one is 
   await say(A, 1.05, 'bad number again', 0.1);
   assert.deepEqual([r.warned.length, r.told.length], [1, 0], 'what they said before they could read it is the same swap');
   await say(A, 5, 'bad number');
-  assert.deepEqual([r.warned.length, r.told, r.swaps.length], [1, [[A, 60, 12 * 60, 'contact']], 1], 'and nobody asks Claude again');
+  assert.deepEqual([r.warned.length, r.told, r.swaps.length], [1, [[A, 60, 180, 'contact']], 1], 'and nobody asks Claude again');
   const next = radio({ now: () => t });
   await rows(sql`delete from talks where counts returning id`), await settle({ quiet: {} });
   t = from + 20 * MIN, await next.say(A, 7, t, 'bad number');
@@ -711,7 +740,7 @@ test('several who go for one are cut off together, also for lines that would pas
   await say(D, 5, 1, 'odd bad back'), await say(D, 5, 1.2, 'rude'), await say(D, 5, 1.4, 'rude');
   assert.deepEqual([r.shouted, r.told.length, r.read], [['odd bad back'], 3, []], 'what they shout back is judged with that in mind, and no second insult');
   await say(D, 5, 1.6, 'bad');
-  assert.deepEqual(r.told.at(-1), [D, 60, 720, 'attack'], 'and a real threat is one all the same');
+  assert.deepEqual(r.told.at(-1), [D, 60, 180, 'attack'], 'and a real threat is one all the same');
   t = from + 6.2 * MIN;
   await say(A, 7, 6.2, 'mild 4');
   assert.deepEqual([r.packs.length, r.told.length], [1, 4], 'after that one alone is no crowd');
@@ -754,7 +783,7 @@ test('insults of whoever was gone for are taken back', async () => {
   let t = from;
   const say = (id: string, licence: number, min: number, words: string) => ((t = from + min * MIN), r.say(id, licence, t, words));
   await say(A, 7, 0, 'mild'), await say(D, 5, 0.1, 'rude'), await say(B, 9, 0.2, 'mild'), await say(D, 5, 0.3, 'rude');
-  assert.deepEqual([r.told, await off(D, t)], [[[D, 60, 720, 'attack']], 60]);
+  assert.deepEqual([r.told, await off(D, t)], [[[D, 60, 180, 'attack']], 60]);
   r.gang(5, 1, 3, 5), await say(C, 3, 0.5, 'mild');
   assert.deepEqual([r.told.length, await off(D, t)], [4, 0]);
 });
@@ -769,13 +798,15 @@ test('one sexual line to somebody under 18 is a strike, and Claude hears every l
   await say(B, 9, 1.2, 'hint', 'πίνει'), await say(A, 7, 1.4, 'πάω Ομόνοια');
   assert.deepEqual([r.claude.map((c) => c.text), r.told], [['hint', 'πάω Ομόνοια'], []], 'misheard, and an ordinary line');
   await say(D, 5, 60, 'πού έχει κίνηση;'), await say(A, 7, 61, 'hint');
-  assert.deepEqual([r.shields.at(-1), r.told], ['5 είμαι 16|5 πού έχει κίνηση;|hint', [[A, 60, 720, 'filth']]], 'an hour later they are still 16');
+  assert.deepEqual([r.shields.at(-1), r.told], ['5 είμαι 16|5 πού έχει κίνηση;|hint', [[A, 60, 180, 'filth']]], 'an hour later they are still 16');
   await say(B, 9, 80, 'hint');
   assert.equal(r.told.length, 1, 'they have not spoken for a while');
   await say(D, 5, 200, 'ναι'), await say(B, 9, 201, 'hint');
   assert.equal(r.told.length, 1, 'three hours later nobody goes by it');
   await say(C, 3, 202, 'πού πας ρε μικρέ;'), await say(B, 9, 203, 'hint');
-  assert.deepEqual([r.shields.at(-1), r.told.at(-1)], ['9 hint|3 πού πας ρε μικρέ;|hint', [B, 60, 720, 'filth']], 'somebody who is treated as a child is one as well');
+  assert.deepEqual([r.shields.at(-1), r.told.at(-1)], ['9 hint|3 πού πας ρε μικρέ;|hint', [B, 60, 180, 'filth']], 'somebody who is treated as a child is one as well');
+  await say(C, 5, 230, 'είμαι 22 χρονών'), await say(B, 9, 235, 'πού πας ρε μικρέ;'), await say(C, 5, 241, 'πού έχει κίνηση;'), await say(A, 7, 242, 'hint');
+  assert.match(r.shields.at(-1)!, /5 είμαι 22 χρονών\|.*μικρέ/, 'who is called little has said that they are grown up: Claude reads that as well');
 });
 test('whoever goes on courting a driver who does not want it gets a strike, and two who court each other none', async () => {
   let t = 0;
@@ -783,7 +814,7 @@ test('whoever goes on courting a driver who does not want it gets a strike, and 
   await say(B, 0, 'έχει κίνηση'), await say(A, 0.1, 'κούκλα 1'), await say(B, 0.2, 'πού είναι η Σταδίου;'), await say(A, 0.3, 'κούκλα 2');
   assert.deepEqual([r.told, r.wooed], [[], []], 'two pass, and nobody is asked');
   await say(A, 0.4, 'βρέχει'), await say(A, 0.5, 'κούκλα 3');
-  assert.deepEqual([r.told, r.wooed], [[[A, 60, 720, 'press']], ['9 έχει κίνηση|κούκλα 1|9 πού είναι η Σταδίου;|κούκλα 2|βρέχει|κούκλα 3']]);
+  assert.deepEqual([r.told, r.wooed], [[[A, 60, 180, 'press']], ['9 έχει κίνηση|κούκλα 1|9 πού είναι η Σταδίου;|κούκλα 2|βρέχει|κούκλα 3']]);
   const [last] = (await transcript({ only: 'guarded' })).talks;
   assert.deepEqual([last.strike, last.why], ['attack', 'Επίμονο φλερτ. Δεν αφήνει το 9.']);
   await say(A, 66, 'κούκλα 4'), await say(B, 66.1, 'άσε με ήσυχη'), await say(A, 66.2, 'καλά'), assert.equal(r.wooed.length, 1, 'after a strike they begin anew, and whoever stops is left alone');

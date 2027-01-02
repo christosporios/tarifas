@@ -1,6 +1,6 @@
 // Αχαρνών with Αγαθουπόλεως. Measured on Mapillary 324114863165486, 5273965705956766, 356687999616202, 723010995519809, 388516683149101, 1104641676759522, 1225703254894177, 517242369902464, 668629124217707,
 // 355047290019372 and 515706500234854 (April 2022). Every one of them has its camera about four metres too far south, so the shops are set back by that much along Αχαρνών.
-import { BIG, CAFE, CLOTHES, DOOR, MARKET, OFFICE, SHOP, SMALL, WINDOW, ground, plate, says } from './draw.js';
+import { BIG, CAFE, CLOTHES, CREAM, DOOR, GAS, MARKET, OFFICE, SHOP, SMALL, TEAL, WINDOW, gasBand, gasMark, ground, plate, says } from './draw.js';
 
 const AT = [-610, -2931];
 const dice = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -87,8 +87,8 @@ const cafe = {
   street: [['bush', 'A', 6.3, 2, 1.2], ['planter', 'A', 4.6, 2.6], ['orange', 'A', 13.6, 3, 1.3]],
 };
 
-const CREAM = '#e6d3a0', BRICK = 0x9a5a38;
-const maron = (g, w, h) => { ground(g, w, h, CREAM), arched(g, 'άρτος', w * 0.29, h * 0.3, w * 0.24, h * 0.1, 'slab', h * 0.32, '#a8392b'), arched(g, 'γεύση', w * 0.71, h * 0.3, w * 0.24, h * 0.1, 'slab', h * 0.32, '#a8392b'), says(g, 'Μαρόν', w * 0.5, h * 0.7, w * 0.34, 'brush', h * 0.42, '#6d2430'); };
+const BUTTER = '#e6d3a0', BRICK = 0x9a5a38;
+const maron = (g, w, h) => { ground(g, w, h, BUTTER), arched(g, 'άρτος', w * 0.29, h * 0.3, w * 0.24, h * 0.1, 'slab', h * 0.32, '#a8392b'), arched(g, 'γεύση', w * 0.71, h * 0.3, w * 0.24, h * 0.1, 'slab', h * 0.32, '#a8392b'), says(g, 'Μαρόν', w * 0.5, h * 0.7, w * 0.34, 'brush', h * 0.42, '#6d2430'); };
 const loaves = (g, x, y, w, h, seed) => { const r = dice(seed); (g.fillStyle = '#7a3a1c'), g.fillRect(x, y, w, h); g.save(), g.beginPath(), g.rect(x, y, w, h), g.clip(); for (let k = 0; k < 34; k++) (g.fillStyle = ['#d99a4a', '#e8c07a', '#b8662c', '#f0dcb0', '#a8322c'][k % 5]), g.beginPath(), g.ellipse(x + w * r(), y + h * r(), 13, 8, 3 * r(), 0, 7), g.fill(); g.restore(); };
 const oven = (g, w, h) => { ground(g, w, h, '#241c18'), (g.fillStyle = '#58483a'); for (let k = 0; k < 3; k++) g.fillRect(w * 0.06, h * (0.22 + 0.17 * k), w * 0.88, 4); const r = dice(41); for (let k = 0; k < 26; k++) (g.fillStyle = ['#c98f4c', '#efe6d2', '#8f3a2e', '#7d8a6a'][k % 4]), g.fillRect(w * (0.07 + 0.82 * r()), h * (0.15 + 0.17 * (k % 3)), 12, h * 0.065); loaves(g, 0, h * 0.7, w, h * 0.22, 6), (g.strokeStyle = '#a2421f'), (g.lineWidth = 9), g.strokeRect(4, 4, w - 8, h - 8), (g.fillStyle = '#a2421f'), g.fillRect(0, h * 0.68, w, 6); };
 const entry = (g, w, h) => { ground(g, w, h, '#a2421f'), loaves(g, w * 0.05, h * 0.03, w * 0.9, h * 0.24, 12), (g.fillStyle = '#231b18'), g.fillRect(w * 0.07, h * 0.31, w * 0.39, h * 0.6), g.fillRect(w * 0.54, h * 0.31, w * 0.39, h * 0.6), (g.fillStyle = '#e8e2d2'), g.fillRect(w * 0.14, h * 0.45, w * 0.12, h * 0.08), (g.fillStyle = '#d9a75a'), g.fillRect(w * 0.6, h * 0.55, w * 0.27, h * 0.05), g.fillRect(w * 0.6, h * 0.68, w * 0.27, h * 0.05); };
@@ -109,13 +109,11 @@ const bakery = {
   street: [['clear', 'A', 8.5, 11.7, 1.5, 'tree'], ['mulberry', 'A', 5, 3, 1.2], ['mulberry', 'A', 9, 2.6, 0.6]],
 };
 
-const SHELL = '#f3c316';
-const pecten = (g, w, h) => { ground(g, w, h, '#e9e7e0'); const x = w / 2, y = h * 0.86; (g.fillStyle = '#d2231f'), g.beginPath(), g.moveTo(x - w * 0.16, y), g.arc(x, h * 0.48, w * 0.45, 2.75, 0.4), g.lineTo(x + w * 0.16, y), g.fill(), (g.fillStyle = SHELL), g.beginPath(), g.moveTo(x - w * 0.12, y - 6), g.arc(x, h * 0.48, w * 0.38, 2.75, 0.4), g.lineTo(x + w * 0.12, y - 6), g.fill(), (g.strokeStyle = '#d2231f'), (g.lineWidth = 3), g.beginPath(); for (let k = -3; k <= 3; k++) g.moveTo(x + k * w * 0.025, y - 6), g.lineTo(x + k * w * 0.11, h * (0.13 + 0.022 * k * k)); g.stroke(); };
 const garage = (g, w, h) => {
   ground(g, w, h, '#17181a'), (g.fillStyle = '#2c2d2e'), g.fillRect(0, h * 0.8, w, h * 0.2), (g.fillStyle = '#3a3b3a'), g.fillRect(0, 0, w, h * 0.12);
   for (let k = 0; k < 6; k++) (g.fillStyle = '#dfe6e2'), g.fillRect(w * (0.08 + 0.15 * k), h * 0.2, 16, 2);
   for (const [x, c] of [[0.03, '#787c80'], [0.24, '#8e2a26'], [0.44, '#3f4a5a']]) (g.fillStyle = c), g.fillRect(w * x, h * 0.64, w * 0.17, h * 0.15), g.fillRect(w * (x + 0.035), h * 0.53, w * 0.1, h * 0.12), (g.fillStyle = '#0c0d0e'), g.fillRect(w * (x + 0.045), h * 0.55, w * 0.08, h * 0.08), g.beginPath(), g.arc(w * (x + 0.04), h * 0.8, 6, 0, 7), g.arc(w * (x + 0.135), h * 0.8, 6, 0, 7), g.fill();
-  (g.fillStyle = SHELL), g.fillRect(w * 0.66, h * 0.27, w * 0.26, h * 0.09), (g.fillStyle = '#d2231f'), g.fillRect(w * 0.66, h * 0.36, w * 0.26, h * 0.025); for (const x of [0.68, 0.82]) (g.fillStyle = '#c9ccca'), g.fillRect(w * x, h * 0.45, w * 0.05, h * 0.38), (g.fillStyle = '#e58a1f'), g.fillRect(w * x, h * 0.62, w * 0.05, h * 0.16);
+  (g.fillStyle = TEAL), g.fillRect(w * 0.66, h * 0.27, w * 0.26, h * 0.09), (g.fillStyle = CREAM), g.fillRect(w * 0.66, h * 0.36, w * 0.26, h * 0.025); for (const x of [0.68, 0.82]) (g.fillStyle = '#c9ccca'), g.fillRect(w * x, h * 0.45, w * 0.05, h * 0.38), (g.fillStyle = '#e58a1f'), g.fillRect(w * x, h * 0.62, w * 0.05, h * 0.16);
 };
 const shoes = (g, w, h) => { ground(g, w, h, '#4b4c4a'); const r = dice(77); for (let j = 0; j < 4; j++) { for (let k = 0; k < 20; k++) (g.fillStyle = ['#23262b', '#7a3b34', '#a9a8a0', '#39506a'][Math.floor(4 * r())]), g.fillRect(w * (0.02 + 0.048 * k), h * (0.12 + 0.22 * j), w * 0.036, h * 0.1); (g.fillStyle = '#8f908c'), g.fillRect(0, h * (0.23 + 0.22 * j), w, 3); } };
 const station = {
@@ -124,12 +122,12 @@ const station = {
   frames: { A: { wall: 4 } }, storeys: { 4: [[29.81, 'blind']] },
   plain: [['A', 0, null, -0.8, 5.8, 0, 0xdcd9d0]],
   panes: [['A', 6.2, 7.7, 0, 2.4, 0.05, SHOP, SMALL]],
-  boxes: [['A', 8.4, 29.8, 4.5, 5.35, 0, 0.7, 0xf0c21a], ['A', 8.4, 29.8, 4.3, 4.5, 0, 0.71, 0xc9261f], ['A', 8.4, 29.8, 5.35, 5.6, 0, 0.72, 0xe9e7e0], ['A', 8, 8.6, -0.8, 4.3, 0, 0.35, 0xd9d6cc], ['A', 19, 19.6, -0.8, 4.3, 0, 0.35, 0xd9d6cc], ['A', 1.2, 1.7, -0.8, 3, 0, 0.2, 0xd9d6cc],
+  boxes: [['A', 8.4, 29.8, 4.5, 5.35, 0, 0.7, GAS.paint], ['A', 8.4, 29.8, 4.3, 4.5, 0, 0.71, GAS.cream], ['A', 8.4, 29.8, 5.35, 5.6, 0, 0.72, 0xe9e7e0], ['A', 8, 8.6, -0.8, 4.3, 0, 0.35, 0xd9d6cc], ['A', 19, 19.6, -0.8, 4.3, 0, 0.35, 0xd9d6cc], ['A', 1.2, 1.7, -0.8, 3, 0, 0.2, 0xd9d6cc],
     ['A', 19.2, 19.8, -0.2, 5.4, 3.3, 3.6, 0x4a5878], ['A', 18.3, 19.8, 5.4, 6.7, 3.3, 3.6, 0x5a6470], ['A', 18.6, 19.8, 6.7, 8.3, 3.3, 3.6, 0xe9e7e0]],
   rails: [['A', 8, 29.8, 5.8, 2.6, -0.3, 'bars', 0x8a8880]],
   cloths: [['A', 0.4, 8, 3.9, 2, 1.4, 0xeeebe3]],
-  boards: [['A', 8.6, 18.95, 0, 4.25, 0.05, 'garage', 0.2], ['A', 19.65, 29.7, 0, 4.25, 0.05, 'garage', 0.2], ['A', 8.8, 11.6, 4.52, 5.33, 0.74, 'word', 0.5], ['A', 18.62, 19.78, 6.8, 8.2, 3.63, 'pecten', 0.6], ['A', 1.8, 6, 0.2, 2, 0.06, 'shoes', 0.05]],
-  pictures: { garage: [330, 136, garage], word: plate(250, 72, SHELL, [['Shell', 0.54, 'plain', 62, '#d2231f']]), pecten: [116, 140, pecten], shoes: [240, 103, shoes] },
+  boards: [['A', 8.6, 18.95, 0, 4.25, 0.05, 'garage', 0.2], ['A', 19.65, 29.7, 0, 4.25, 0.05, 'garage', 0.2], ['A', 8.8, 11.6, 4.52, 5.33, 0.74, 'word', 0.5], ['A', 18.62, 19.78, 6.8, 8.2, 3.63, 'mark', 0.6], ['A', 1.8, 6, 0.2, 2, 0.06, 'shoes', 0.05]],
+  pictures: { garage: [330, 136, garage], word: [250, 72, gasBand()], mark: [116, 140, gasMark], shoes: [240, 103, shoes] },
   glows: [['A', 14, 1, 4, 3, 2.4, 1], ['A', 25, 1, 4, 3, 2.4, 1]],
   street: [['clear', 'A', 9.6, 6.3, 1.5, 'tree']],
 };

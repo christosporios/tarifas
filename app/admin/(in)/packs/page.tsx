@@ -6,8 +6,9 @@ import { places, type Place } from '@/lib/figures';
 import { allPacks, called, KEPT, sponsored, typed, type Pack } from '@/lib/packs';
 import { radioAdverts, type RadioAd } from '@/lib/radio';
 import { results, type Results } from '@/lib/results';
-import { state, type State } from '@/lib/runs';
+import { state } from '@/lib/runs';
 import { SITE } from '@/lib/site';
+import { tryLink } from '@/lib/trying';
 import { SIGNS } from '@/src/cities/signs.js';
 import { dropPack, renewPack } from '../../actions';
 import { Switch as Hang, Upload as Poster } from '../ads/forms';
@@ -19,12 +20,12 @@ import { Listen } from '../../../listen';
 import { Switch as Air, Upload as Spot } from '../radio/forms';
 import { Sure } from '../stories/sure';
 import type { Towns } from '../updates/forms';
+import { PILL } from '../words';
 import { Lit, Move, Pick, Settings, Turn } from './forms';
 
 export const metadata: Metadata = { title: 'Πακέτα διαφημίσεων' };
 
 const n = (v: number) => v.toLocaleString('el'), when = (t: number) => new Date(t).toLocaleString('el', { timeZone: 'Europe/Athens', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
-const PILL: Record<State, [string, string]> = { off: ['pill off', 'Δεν παίζει'], wait: ['pill pass', 'Δεν άρχισε ακόμα'], runs: ['pill', 'Παίζει τώρα'], over: ['pill off', 'Τελείωσε'] };
 type All = { posters: Ad[]; spots: RadioAd[]; towns: Towns };
 
 /** One of the three places: what it has brought, what is in it, and how to put more in. */
@@ -59,7 +60,7 @@ function One({ p, r, all: { posters, spots, towns }, admin }: { p: Pack; r: Resu
 
       <Part of={rider} how="Είναι σπάνιος: τον συναντούν λίγοι παίκτες, ο καθένας μία φορά το πολύ και ποτέ στην πρώτη κούρσα." empty={!p.guests.length && (known.length ? 'Δεν έχει ειδικό επιβάτη.' : 'Δεν έχει. Οι ειδικοί επιβάτες γράφονται πρώτα στον κώδικα.')} add="Προσθέστε ειδικό επιβάτη" more={free.length > 0 && <Pick what="guest" pack={p.id} label="Ποιος" from={free} />}>
         <ul className="list">{p.guests.map((g) => (
-          <li key={g} className="item"><div><p className="q">{called(g)}</p>{!known.some((k) => k.id === g) && <p className="soft small">Δεν υπάρχει πια στο παιχνίδι.</p>}</div><div className="act"><Only><Move what="guest" id={g}>Αφαίρεση</Move></Only></div></li>))}</ul>
+          <li key={g} className="item"><div><p className="q">{called(g)}</p>{!known.some((k) => k.id === g) && <p className="soft small">Δεν υπάρχει πια στο παιχνίδι.</p>}</div><div className="act">{admin && known.some((k) => k.id === g) && <a className="plain" href={`${tryLink()}&guest=${g}`} target="_blank" rel="noopener">Δοκιμή</a>}<Only><Move what="guest" id={g}>Αφαίρεση</Move></Only></div></li>))}</ul>
       </Part>
 
       <Part of={stops} how={p.share ? 'Οι αφίσες μοιράζονται αυτές τις στάσεις και αλλάζουν θέση κάθε ώρα.' : 'Παίρνουν σειρά με τις άλλες αφίσες. Για σταθερό αριθμό στάσεων βάλτε ποσοστό στις ρυθμίσεις.'} empty={!mine.length && 'Δεν έχει αφίσες.'} add="Προσθέστε αφίσα" more={<><Poster pack={p.id} /><Pick what="poster" pack={p.id} label="Ή διαλέξτε μία που υπάρχει ήδη" from={posters.filter((a) => a.hash && !a.pack).map(({ id, name }) => ({ id, name }))} /></>}>

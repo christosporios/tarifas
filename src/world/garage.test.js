@@ -20,7 +20,7 @@ test('each has its front in the house behind it', async () => {
   await ask({ type: 'init', height: bytes('map/height.bin'), look: true, squares: 3, fine: true });
   for (const type of ['south', 'dytika']) if (existsSync(inPublic(`${type}/height.bin`))) work({ type, height: bytes(`${type}/height.bin`) });
   const painted = new Map(); // piece of the map: how many of them it has
-  for (const s of ROADS.fuel.map(plan).filter((q) => q.front)) {
+  for (const s of ROADS.fuel.map(plan).filter((q) => q.front && !q.there)) {
     const [x, z] = s.at(0, s.back), near = new Set([-30, 0, 30].flatMap((a) => [-30, 0, 30].map((c) => `${Math.floor((x + a - X0) / CHUNK)}_${Math.floor((z + c - Z0) / CHUNK)}`))); // the house may belong to the piece beside this one
     for (const k of near) if (!painted.has(k)) {
       const [i, j] = k.split('_').map(Number), from = ['dytika', 'south', 'map'].find((f) => existsSync(inPublic(`${f}/c/${k}.bin`)));

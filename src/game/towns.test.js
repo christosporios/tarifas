@@ -48,6 +48,17 @@ test('nobody is further back in the other queue than they were in this one', () 
   }
   assert.equal(twin({ athens: 0, athens2: 0, queue: { athens: 150, athens2: 124 } }, 'athens', 6), null, 'the sixth stays the sixth');
 });
+test('a few stay in the queue when the others go over', () => {
+  const gone = (mine, seats, keep) => Array.from({ length: mine }, (_, i) => i + 1).filter((p) => twin({ athens: 0, athens2: seats, queue: { athens: mine, athens2: 0 }, keep }, 'athens', p));
+  assert.deepEqual(gone(31, 170, { athens: 15 }), Array.from({ length: 16 }, (_, i) => i + 1), 'the first ones');
+  assert.deepEqual([gone(12, 170, { athens: 15 }).length, gone(31, 170, {}).length], [0, 31]);
+});
+test('whoever waits on a server that is closed goes over, wherever they stand', () => {
+  const free = { thessaloniki2: 0, queue: { thessaloniki2: 50 }, closed: ['thessaloniki'] };
+  assert.deepEqual([twin(free, 'thessaloniki', 1), twin(free, 'thessaloniki', 40), twin(free, 'thessaloniki', null)], ['thessaloniki2', 'thessaloniki2', null]);
+  assert.equal(twin({ ...free, closed: [] }, 'thessaloniki', 1), null);
+  assert.equal(twin({ queue: {}, closed: ['thessaloniki'] }, 'thessaloniki', 1), null, 'the other one does not answer');
+});
 test('nobody goes over where there is no other server, or it does not answer', () => {
   assert.equal(twin({ patra: 90, thessaloniki: 0, queue: { patra: 0, thessaloniki: 300 } }, 'thessaloniki', 1), null);
   assert.equal(twin({ athens: 0, queue: { athens: 300 } }, 'athens', 1), null);

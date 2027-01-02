@@ -4,16 +4,18 @@
 //        npx tsx tools/said.ts thessaloniki <folder>   takes <id>.mp3 out of it
 // «again» in place of a city: what every server had recorded for itself before the voices spoke as people do, and is said in another way since (lib/talk/natural.ts), with the seconds in lib/again-said.json. So no server pays for these a second time.
 // «guests» in place of a city: what the rare passengers say, in every city (src/game/guests.js), with the seconds in src/game/guests-said.json. The server never records any of that.
+// «pairs»: the same of two who get in together (src/game/pairs.js), with the seconds in src/game/pairs-said.json. who is then the grown-up from whom a child is made, and child whose voice that becomes: run them through tools/kids-voices.py before they are packed.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Id } from '../lib/city';
-import { LATER, newer, own, rare } from '../lib/prompts';
+import { LATER, newer, own, pairs, rare } from '../lib/prompts';
 import { type Line, ways } from '../lib/spoken';
 import { natural } from '../lib/talk/natural';
 import { STREETS } from '../lib/streets';
 import { CAREFUL } from '../lib/talk/voices';
 import { CITIES } from '../src/cities/all.js';
 import { FIRST } from '../src/cities/signs.js';
+import { CHILDREN } from '../src/game/pairs.js';
 import { packAll } from './pack';
 
 /** What a voice would spell letter by letter, or say as a number. */
@@ -40,24 +42,38 @@ const PLAYED = [
   '[out of breath] Αφήστε με διακόσια μέτρα πριν.', '[out of breath] Ο μαραθώνιος ήταν τον Νοέμβριο. Εγώ δεν έχω τερματίσει ακόμη.', '[out of breath] Το ρολόι μου λέει ότι κάνω δύο λεπτά το χιλιόμετρο. [worried] Πιο αργά, θα το προσέξουν.', '[out of breath] Μη σταματάτε. Θα κρυώσουν οι μύες.', '[hopefully] Φαίνομαι κουρασμένος;', '[proudly] Ευχαριστώ. Το δουλεύω από το πρωί.', 'Περιμένετε. [panting heavily] Τώρα;', '[out of breath] Στο τριακοστό χιλιόμετρο έχει τοίχο. Στο τριακοστό πρώτο έχει πιάτσα.', 'Την μπανάνα την έχω από τον Μαραθώνα. [solemnly] Τη φυλάω για το τέλος.', '[out of breath] Κανονικά ακολουθώ την μπλε γραμμή.', '[shocked] Ο τοίχος. [out of breath] Στο τριακοστό χιλιόμετρο όλοι τον βρίσκουν.', '[excited] Εδώ, πριν από τη στροφή. Από εδώ το πάω τρέχοντας.', '[whispers] Αν σας ρωτήσουν, με προσπεράσατε.', '[out of breath] Δεν μιλάω. Κρατάω ανάσες.',
   '[live on air] Καλησπέρα σας, βρισκόμαστε μέσα στο ταξί.', '[urgently] Έντονη ανησυχία επικρατεί στο όχημα.', '[urgently] Πίσω μου βλέπετε το φανάρι. Πριν από λίγα λεπτά ήταν πράσινο.', '[concerned] Πώς νιώθετε αυτή τη στιγμή;', '[urgently] Ο οδηγός είναι σε κατάσταση σοκ.', '[dramatically] Συγκλονίζει ο οδηγός. Το κράτος πού είναι;', '[urgently] Πρωτοφανής βροχή. [deadpan] Τέτοια έχουμε να δούμε από την Τρίτη.', '[urgently] Εδώ και ώρες δεν βρέχει. Οι κάτοικοι είναι ανάστατοι.', '[urgently] Οι πληροφορίες μας λένε ότι πηγαίνουμε ευθεία. [deadpan] Το διασταυρώνουμε.', '[solemnly] Μένω εδώ όσο χρειαστεί. [quietly] Το αδιάβροχο είναι του καναλιού.', '[urgently] Αυτό λένε οι αυτόπτες μάρτυρες.', '[shouting] Σκηνές χάους! [proudly] Το είδατε πρώτα σε εμάς.', '[urgently] Φτάσαμε στο σημείο. [deadpan] Δεν έχει γίνει τίποτα. [urgently] Παραμένουμε εδώ.', '[professionally] Επιστροφή στο στούντιο.', '[professionally] Έχουμε ένα θέμα με τη σύνδεση.',
   '[solemnly] Έχετε την απόλυτη εμπιστοσύνη της διοίκησης.', '[calmly] Είστε ο έβδομος οδηγός μου φέτος. [deadpan] Με τους άλλους χωρίσαμε φίλοι.', '[angrily] Αυτό το κόκκινο δεν υπάρχει. Θέλω να το δω στο βίντεο.', 'Πήραμε έναν Βραζιλιάνο επιθετικό. [deadpan] Δεν είναι Βραζιλιάνος. Ούτε επιθετικός.', '[confidentially] Πόσα θέλετε για να μείνετε και του χρόνου;', '[generously] Τα έχετε. [deadpan] Σε τριάντα έξι δόσεις.', '[pleased] Υπογράψατε. [quietly] Μην το πείτε στον μάνατζέρ σας.', '[solemnly] Πέρσι χτίζαμε. Φέτος χτίζουμε. [deadpan] Του χρόνου βλέπουμε για πρωτάθλημα.', '[proudly] Εγώ βγάζω και την ενδεκάδα.', '[shouting] Πέναλτι! [grumpily] Σε άλλους το δίνουν.', 'Φτάσαμε. Καλή πορεία, [solemnly] αλλά η διοίκηση αποφάσισε αλλαγή.', '[solemnly] Λύνουμε τη συνεργασία μας κοινή συναινέσει. Καλή συνέχεια στην καριέρα σας.', '[coldly] Εμείς απαντάμε μόνο στο γήπεδο.',
+  // the old cabbie, who is in no hurry
+  '[firmly] Μπροστά θα κάτσω. [warmly] Σαράντα χρόνια στο τιμόνι, πίσω με πιάνει ναυτία.', '[amused] Μην κοιτάς το πόδι μου. [deadpan] Πατάει φρένο μόνο του.', '[startled] Πάτησα κι εγώ. [deadpan] Με ένα φρένο δεν θα προλαβαίναμε.', '[confidently] Τώρα θα ανάψει. Τώρα… [pleased] Να το!', '[curious] Πόσα χρόνια έχεις στο τιμόνι;',
+  '[deadpan] Φαίνεται. Από τη μέση.', '[amused] Φαίνεται. Κρατάς ακόμα αποστάσεις.', '[calmly] Εγώ θα πήγαινα ευθεία. [deadpan] Δεν λέω τίποτα.', '[nostalgically] Το πρώτο μου ταξί δεν είχε κλιματισμό. [deadpan] Είχε παράθυρα.', '[calmly] Σιγά, συνάδελφε. [amused] Κούρσα έχουμε, δεν κάνουμε κούρσα.', '[softly] Το ακούς το ταξίμετρο; Εμένα με νανουρίζει.', '[confidentially] Να σου δείξω έναν δρόμο που δεν τον ξέρει κανείς;',
+  '[deadpan] Δεν θυμάμαι πού αρχίζει. Γι’ αυτό δεν τον ξέρει κανείς.', '[deadpan] Σωστά. Έχει και λαϊκή σήμερα.', '[reassuring] Λάθος στρίψαμε. Δεν πειράζει, έτσι την έμαθα κι εγώ την πόλη.', '[proudly] Έκανα ένα εκατομμύριο χιλιόμετρα. [deadpan] Τα μισά, για να βρω τουαλέτα.', 'Κι αυτός καλός δρόμος είναι. [deadpan] Για βόλτα.', '[pleased] Βρέχει. Σήμερα μας αγαπάνε όλοι.', '[deadpan] Η γυναίκα μου λέει ότι βγάζω φλας και στον ύπνο μου.',
+  '[sighs] Υπάρχει και καλύτερος δρόμος, αλλά ας είναι.', '[startled] Δεν πρόλαβα να πατήσω φρένο!', '[warmly] Άσ’ την απόδειξη, ξέρω τι γράφει. Καλή βάρδια, συνάδελφε.', '[calmly] Εσύ κοίτα μπροστά. Εγώ έχω τον καθρέφτη.',
+  // two who get in together: src/game/pairs.js
+  '[curious] Μαμά, γιατί ανεβαίνουν τα νούμερα;', '[softly] Ούτε αν το πούμε ευγενικά;', '[excited] Μαμά! Ακόμα και το ταξί έχει γάτα!', '[curious] Ούτε η δική σας μαμά σάς αφήνει;', '[whispers] Έγινε;', '[embarrassed] Μυρτώ!', '[sighs] Πεινάω.', '[excited] Κουνιέται το δόντι μου. Θέλετε να το δείτε;', '[cheerfully] Γεια! Την άλλη φορά θα κάτσω μπροστά.',
+  '[deadpan] Το προηγούμενο ήταν λεωφορείο, Ελένη.', '[deadpan] Σκέψου σιγά.', '[deadpan] Εγώ νόμιζα ότι έλεγες για την ομπρέλα.', '[deadpan] Δεν τις άνοιγες.', '[softly] Θυμάσαι που με πήγες σινεμά με ταξί;', '[warmly] Καλύτερη ταινία δεν έχω δει.', '[scared] Παναγία μου!',
+  '[nervous] Πέρνα. Δηλαδή, πέρασες ήδη.', '[nervous] Λοιπόν, τι μουσική ακούς;', '[deadpan] Με νερό.', '[hopefully] Έχει και γυρισμό;', '[nervous] Τα αγαπάω από μακριά.', '[softly] Για ασφάλεια.', '[whispers] Ευχαριστούμε. Πώς τα πήγα;', '[amused] Σε ακούω, Νίκο.',
+  '[proudly] Ο εγγονός μου είναι πρώτος στην τάξη.', '[deadpan] Στην ουρά για το κυλικείο, γιαγιά.', '[whispers] Πάνο, αυτό είναι μυστικό.', '[scared] Ωχ, οι κεφτέδες!', '[excited] Ωραία! Καινούργιος δρόμος!',
+  '[sighs] Επιτέλους. Βγάζω τα παπούτσια μου.', '[deadpan] Ωραίο κόκκινο.', '[deadpan] Μας έκαναν χώρο.', '[excited] Το είδε. Γράφει!', '[confused] Κι εγώ;', '[excited] Για φαΐ! Το ήξερα!', '[cheerfully] Καληνύχτα, ταξί!',
+  '[deadpan] Καλά ξεκινάμε.', '[nervous] Εγώ; Εγώ ήρθα την Τρίτη.', '[calmly] Δεν αργούμε, Αλέξη. [deadpan] Δημιουργούμε προσμονή.', '[deadpan] Ναι. Μιλούσε στη γραβάτα.', '[scared] Ο καφές!', '[surprised] Και μου το λες τώρα;', '[deadpan] Περίμενα να ηρεμήσεις.', '[deadpan] Την άλλη φορά το είπαμε, και η μαμά έστρωσε κρεβάτια.', '[scared] Το γλυκό!',
+  '[sighs] Μπαμπά, μην πιάσεις πάλι κουβέντα στο ταξί.', '[proudly] Τι κάνει ένα ταξί στη θάλασσα;', '[sighs] Ταξιδεύει, μπαμπά.', '[excited] Κάθε φορά το βρίσκει!', '[embarrassed] Στη γωνία, μπαμπά. Μας βλέπουν.',
 ];
 const played = new Map(PLAYED.map((l) => [l.replace(/\[[a-z ]+\] /g, ''), l]));
 const tone = new Map(Object.entries(TONES).flatMap(([how, lines]) => lines.map((l) => [l, how])));
+const grown: Record<string, (string | number)[]> = CHILDREN;
 const SLOW = 'frapes'; // left alone, his voice is faster than any other in the game
 const read = (text: string, who?: string) => (who === SLOW ? '[slowly] ' : '') + (played.has(text) ? sayable(played.get(text)!) : plain(text));
 const sayable = (text: string) => READ.reduce((t, [from, to]) => t.replace(from, to), text);
 const plain = (text: string) => (tone.has(text) ? `[${tone.get(text)}] ` : '') + sayable(text[0].toUpperCase() + text.slice(1));
 
-const [id, from] = process.argv.slice(2) as [Id | 'guests' | 'again', string?], path = (p: string) => fileURLToPath(new URL('../' + p, import.meta.url)), list = path(id === 'guests' ? 'src/game/guests-said.json' : id === 'again' ? 'lib/again-said.json' : `src/cities/${id}/said.json`);
+const [id, from] = process.argv.slice(2) as [Id | 'guests' | 'pairs' | 'again', string?], path = (p: string) => fileURLToPath(new URL('../' + p, import.meta.url)), list = path(id === 'guests' || id === 'pairs' ? `src/game/${id}-said.json` : id === 'again' ? 'lib/again-said.json' : `src/cities/${id}/said.json`);
 const made: Record<string, number> = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : {}, line = (o: { el: string; en: string; old?: boolean }, tourist: boolean): Line => ({ el: o.el, en: o.en, tourist, old: !!o.old });
 const said = (city: Id) => { const { talk } = CITIES[city]; return [...own(city), ...talk.openers.map((o) => line(o, false)), ...talk.openersEn.map((o) => line(o, true))]; };
 const servers = [...LATER, ...own(FIRST), ...(Object.keys(CITIES) as Id[]).flatMap(newer), ...STREETS];
-const lines = id === 'again' ? servers.filter((l) => !l.tourist && natural(l.aloud ?? l.el) !== (l.aloud ?? l.el)).flatMap(ways) : (id === 'guests' ? rare() : said(id)).flatMap(ways);
+const lines = id === 'again' ? servers.filter((l) => !l.tourist && natural(l.aloud ?? l.el) !== (l.aloud ?? l.el)).flatMap(ways) : (id === 'guests' ? rare() : id === 'pairs' ? pairs() : said(id)).flatMap(ways);
 const theirs = new Set((id === 'again' ? [] : [...LATER, ...own(FIRST)]).flatMap(ways).map((w) => w.id)), wanted = new Map(lines.filter((w) => (!w.file || made[w.id]) && !theirs.has(w.id)).map((w) => [w.id, w]));
 if (from) {
   await packAll([...wanted.keys()].filter((w) => existsSync(`${from}/${w}.mp3`)), from, path('public/spoken/'), made);
   writeFileSync(list, JSON.stringify(Object.fromEntries(Object.entries(made).filter(([w]) => wanted.has(w)).sort()), null, 1) + '\n');
 }
 const missing = [...wanted.values()].filter((w) => !made[w.id]), over = Object.keys(made).filter((w) => !wanted.has(w));
-if (!from) console.log(JSON.stringify(missing.map(({ id: made, who, text, aloud, english }) => ({ id: made, who, text: id === 'again' ? aloud : english ? read(text, who) : natural(read(text, who), CAREFUL.has(who)) })), null, 1));
+if (!from) console.log(JSON.stringify(missing.map(({ id: made, who, text, aloud, english }) => ({ id: made, who: grown[who]?.[0] ?? who, ...(grown[who] && { child: who }), text: id === 'again' ? aloud : english ? read(text, who) : natural(read(text, who), CAREFUL.has(who)) })), null, 1));
 console.error(`${missing.length} of ${wanted.size} recordings are missing, ${missing.reduce((s, w) => s + read(w.text, w.who).length, 0)} letters. Not said any more: ${over.length}`);

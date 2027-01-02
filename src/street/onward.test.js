@@ -86,6 +86,13 @@ test('several cities hang one below the other, and nobody who drives meets any o
   o.update(false), o.open(), o.update(true); // they lose the licence and get another one
   assert.equal(all.size, 0);
 });
+test('four of them are hardly higher than three, and as clear of the name of the game and of the mirror', () => {
+  for (const [W, H, name, mirror] of [[1440, 900, 711, 1018], [1024, 768, 562, 800]]) {
+    const [three, four] = [3, 4].map((n) => { const { o, told } = street({ W, H, room: name, to: Array.from({ length: n }, (_, k) => ({ id: `${k}` })) }); o.open(), o.update(false); return told.at(-1); });
+    assert.ok(four.every((b, k) => b.left > name && b.right < mirror && (!k || b.top > four[k - 1].bottom)));
+    assert.ok(four[3].bottom - four[0].top < 1.16 * (three[2].bottom - three[0].top) && four[3].bottom < 0.5 * H, `${four[3].bottom} of ${H}`);
+  }
+});
 test('without another city there is nothing, nor where the poster covers the street', () => {
   for (const none of [{ to: [] }, { room: null }]) {
     const { o, all, told } = street(none);

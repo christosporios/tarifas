@@ -1,5 +1,5 @@
 // The passes in the queue as a choice with one button under it, and not as three buttons: a trial on 28 and 29 December 2026, and since then for everybody (the owner's word).
-import { lasts } from '../game/lasts.js';
+import { lasts, upTo } from '../game/lasts.js';
 import { esc } from './bits.js';
 import { TICKET, write } from './finer.js';
 import { euros, MOVES, once, REAL, WAY } from './pay.js';
@@ -23,10 +23,10 @@ export function choices({ passes = [], fine }) {
   return { list, first: list.find((p) => p.was) || list[0] };
 }
 
-/** What every pass brings. plain: the passengers do not talk to them yet, so that comes with it as well. Each of them fits on one line of a phone. */
-export const brings = (plain) => [
+/** What every pass brings. plain: the passengers do not talk to them yet, so that comes with it as well, and for how many answers each of the passes in list is good. Each of the others fits on one line of a phone. */
+export const brings = (plain, list) => [
   '<b>Μπαίνετε αμέσως,</b> χωρίς ουρά',
-  ...(plain ? ['<b>Μιλάτε με τους πελάτες,</b> κι απαντούν', '<b>Έξτρα λεφτά</b> για κάθε καλή ιστορία'] : []),
+  ...(plain ? ['<b>Μιλάτε με τους πελάτες,</b> κι απαντούν', upTo(list), '<b>Έξτρα λεφτά</b> για κάθε καλή ιστορία'] : []),
 ];
 
 export class Pick {
@@ -53,7 +53,7 @@ export class Pick {
       this.choose(list.find((p) => this.own && id(p) === id(this.own)) || first, true);
     }
     const { busy } = sale;
-    put(this.gets, brings(sale.plain).map((s) => `<li>${s}</li>`).join(''));
+    put(this.gets, brings(sale.plain, list).map((s) => `<li>${s}</li>`).join(''));
     put(this.wrong, sale.wrong || '');
     put(this.friends, friends || '');
     for (const b of [...this.of.children, this.pay]) b.disabled = !!busy;

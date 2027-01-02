@@ -2,6 +2,7 @@
 import { copy, lay } from '../ui/share.js';
 import { TOUCH, sends } from '../ui/touch.js';
 import { el } from '../ui/bits.js';
+import { inFront } from '../game/guests.js';
 import { APPLE } from '../level.js';
 import { UPLOAD, caption, signs } from './apps.js';
 import { join, shoot } from './film.js';
@@ -81,7 +82,7 @@ export async function page(set, clip, { note, paper }) {
   const finish = async () => {
     const { made } = work, mark = ++turn;
     if (!work.file || work.mine !== mine.checked) {
-      const own = mine.checked, sound = await mix(film, new Road(clip.road), { mine: own, rain: weather.rain, wet: weather.wet, tune: car.tune }), file = await join(made.packets, sound, made.config.codec.startsWith('avc') ? 'avc' : 'vp9');
+      const own = mine.checked, sound = await mix(film, new Road(clip.road), { mine: own, rain: weather.rain, wet: weather.wet, tune: car.tune, front: inFront(clip.who) }), file = await join(made.packets, sound, made.config.codec.startsWith('avc') ? 'avc' : 'vp9');
       if (shut || mark !== turn) return;
       Object.assign(work, { file, mine: own });
     }

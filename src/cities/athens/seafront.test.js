@@ -8,7 +8,7 @@ import { both } from '../../game/sheets.js';
 import { Nav } from '../../game/nav.js';
 import { along } from '../../world/grounds.js';
 import { boards, build, FENCES, footprints, GATES, TABLES, walls } from './seafront.js';
-import { ENDS, LANES, LION, LORRIES, MASTS, onQuay, PAVED, QUEUE } from './port.js';
+import { ENDS, LANES, LION, LORRIES, MASTS, onQuay, PAVED, QUEUE, SQUARE } from './port.js';
 import { MAST, masts, pave } from './quay.js';
 import { height } from '../../world/lights.js';
 
@@ -27,6 +27,11 @@ test('the fence leaves the streets of the port open, and so does all that stands
   for (const l of FENCES) for (const [x, z] of metres(l)) assert.ok(street(x, z) > 0.2, `fence ${x.toFixed(1)} ${z.toFixed(1)}: ${street(x, z).toFixed(2)}`);
   for (const r of footprints()) for (const [x, z] of metres([...r, r[0]].flat())) assert.ok(street(x, z) > 0.8, `${x.toFixed(1)} ${z.toFixed(1)}: ${street(x, z).toFixed(2)}`);
   for (const l of TABLES) along(l, 7.4, (x, z, dx, dz) => { for (const u of [-2.9, 2.9]) for (const v of [-1.9, 1.9]) assert.ok(street(x + dx * u - dz * v, z + dz * u + dx * v) > 1.5, `table ${x.toFixed(1)} ${z.toFixed(1)}`); });
+});
+test('a street leads through every gate, and a lorry fits under it', () => {
+  for (const [no, , , , x, z, , far] of GATES) if (no !== 'Ε6') { const hit = nav.nearest(x, z, 20); assert.ok(hit.d < 4 && far > hit.e.hw + 1, `${no}: ${hit.d.toFixed(1)} m from street ${hit.e.i}`); }
+  const signs = GATES.flatMap((g) => boards(...pieceOf(g[4], g[5]), () => 0).filter((s) => s.key === `gate${g[0]}`));
+  assert.ok(signs.length === GATES.length && signs.every((s) => s.y - s.hh > 4.9));
 });
 test('nothing stands in a house', () => {
   const inside = ([x, z], r) => r.reduce((odd, a, i) => { const b = r[(i + 1) % r.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false), all = [...footprints().flat()];
@@ -134,9 +139,11 @@ for (const [name, x, z] of [['Pasalimani clock', -7552.6, 4034.8], ['Papanikolis
   assert.equal(kept.length, s.trees.length - 4);
   assert.deepEqual([...paved(i, j).s.trees], kept);
 });
-test('no tree stands on the lion, and the other quays are paved without a hole', () => {
-  const [x, z, r] = LION, [i, j] = pieceOf(x, z), trees = (c) => { const T = c.s.trees || []; let n = 0; for (let k = 0; k < T.length; k += 4) n += Math.hypot(c.ox + T[k] / 50 - x, c.oz + T[k + 1] / 50 - z) < r; return n; };
-  assert.equal(trees(paved(i, j)), 0);
+test('no tree stands on the lion or before the columns of the theatre, and the other quays are paved without a hole', () => {
+  const trees = (c, [x, z, r]) => { const T = c.s.trees || []; let n = 0; for (let k = 0; k < T.length; k += 4) n += Math.hypot(c.ox + T[k] / 50 - x, c.oz + T[k + 1] / 50 - z) < r; return n; };
+  assert.ok(trees(piece(...pieceOf(...SQUARE)), SQUARE) > 0), assert.equal(trees(paved(...pieceOf(...SQUARE)), SQUARE), 0);
+  const [i, j] = pieceOf(...LION);
+  assert.equal(trees(paved(i, j), LION), 0);
   assert.equal(paved(i, j).s.trees.length % 4, 0);
   const sum = (c, l) => { let s = 0; for (const t of triangles(c, l)) s += size(t); return s; }, was = piece(i, j), now = paved(i, j);
   assert.ok(sum(now, 'ped') > sum(was, 'ped') + 1000);

@@ -203,3 +203,9 @@ test('its models are small', () => {
   assert.equal(Object.keys(m).length, 12);
   for (const [name, g] of Object.entries(m)) assert.ok(g.index.count / 3 < (name === 'can' ? 600 : 15), `${name}: ${g.index.count / 3} triangles`);
 });
+test('a photographed house has its own pumps: he comes out of it, and we put no digits there', () => {
+  for (const v of [-2.4, 3]) {
+    const s = stop({ row: [500, -300, 700, 14, 15.4, 2], v });
+    s.go(14), assert.equal(s.him.step, 'ask', `${v} m from the kerb`), assert.equal(s.put.size, 0);
+  }
+});

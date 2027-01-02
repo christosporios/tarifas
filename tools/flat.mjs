@@ -12,8 +12,10 @@ import { patcher, write } from './patch.mjs';
 import { ground, inPublic, whole } from './whole.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
+import { KINDS } from '../src/world/spans.js';
 
 const NEAR = 3, SEEN = 0.03, ROUND = 3, FLOOR = 0.05; // metres: a new map may have moved a junction by so much; what nobody sees; over how many a ramp gets steep; and what counts as on the ground
+const [, DRY, , , , , CEILING, LAMP] = Object.keys(KINDS).keys(); // what the corners of bridges and tunnels are made of
 const Q = 50, BESIDE = 1.3; // metres from the lanes of a ramp to a traffic light, beyond its wall
 
 /** How deep a ramp is d metres behind its beginning. It gets steep over the first few. */
@@ -51,33 +53,52 @@ function rows(was, now, stride, at, only) {
   const out = [], take = (A, inner) => { for (let k = 0; k < (A?.length || 0); k += stride) if (within(only, ...at(A, k)) === inner) for (let q = 0; q < stride; q++) out.push(A[k + q]); };
   return take(was, false), take(now, true), out;
 }
-/** The same for triangles, which are cut where they cross the edge: [corners, which of them]. */
+/** The same for triangles, which are cut where they cross the edge: [corners, which of them]. The page knows some corners by what comes before them (`real` in src/world/spans.js):
+ *  the concrete of a tunnel's wall by the blue band right before it, and the ceiling of a tunnel by coming after every road. So an upright face stays four corners in a row, all that stand on each other are cut together, and the order stays. */
 function shapes(was, now, ox, oz, only) {
-  const P = [], I = [], known = new Map(), put = (v) => { const r = v.map(Math.round), k = r.join(); if (!known.has(k)) known.set(k, P.push(...r) / 4 - 1); return known.get(k); };
+  const P = [], I = [], known = new Map(), corner = (v) => P.push(...v.map(Math.round)) / 4 - 1, put = (v) => { const k = v.map(Math.round).join(); if (!known.has(k)) known.set(k, corner(v)); return known.get(k); };
   const cut = (poly, side) => { // in two: [what is on this side of a line, the rest]
     const inn = [], rest = [];
     poly.forEach((p, k) => { const q = poly[(k + 1) % poly.length], a = side(p), b = side(q); a >= 0 && inn.push(p), a <= 0 && rest.push(p); if (a * b < 0) { const m = p.map((v, e) => (e === 3 ? v : v + ((q[e] - v) * a) / (a - b))); inn.push(m), rest.push(m); } });
     return [inn.length > 2 ? inn : null, rest.length > 2 ? rest : null];
   };
-  const flat = (p) => { const [a, b, d] = p; return p.every((v) => Math.round(v[0]) === Math.round(a[0]) && Math.round(v[1]) === Math.round(a[1]) && Math.round(v[2]) === Math.round(a[2])) || !b || !d; };
-  const add = (poly) => { if (flat(poly)) return; const v = poly.map(put); for (let k = 2; k < v.length; k++) if (v[0] !== v[k - 1] && v[k - 1] !== v[k] && v[0] !== v[k]) I.push(v[0], v[k - 1], v[k]); };
-  for (const [p, t, inner] of [[was.pos, was.idx, false], [now.pos, now.idx, true]]) for (let k = 0; k < t.length; k += 3) {
-    let rest = [[0, 1, 2].map((e) => [...p.slice(t[k + e] * 4, t[k + e] * 4 + 4)])];
+  const same = (a, b, n) => a.slice(0, n).every((v, k) => Math.round(v) === Math.round(b[k]));
+  const fan = (v) => { for (let k = 2; k < v.length; k++) if (v[0] !== v[k - 1] && v[k - 1] !== v[k] && v[0] !== v[k]) I.push(v[0], v[k - 1], v[k]); };
+  const add = ({ polys, upright }) => { if (!upright) fan(polys[0].map(put)); else if (!polys[0].every((v) => same(v, polys[0][0], 2))) for (const poly of polys) fan(poly.map(corner)); };
+  /** What one map draws, in its order: { polys, upright: these are faces that stand on each other, late: it comes after the roads, lamp }. */
+  const things = ({ pos, idx }) => {
+    const out = [], at = (v) => pos.slice(v * 4, v * 4 + 4);
+    let roads = -1, before = -1;
+    for (let v = 0; v < pos.length / 4; v++) if (pos[v * 4 + 3] <= DRY) roads = v;
+    for (let k = 0; k < idx.length; ) {
+      const v = idx[k], four = [0, 1, 2, 0, 2, 3].every((e, n) => idx[k + n] === v + e) && [0, 1, 2, 3].map((e) => at(v + e)), kind = pos[v * 4 + 3];
+      const upright = four && kind > DRY && kind !== CEILING && same(four[0], four[3], 2) && same(four[1], four[2], 2), last = out.at(-1);
+      if (upright && last?.upright && v === before + 4 && same(last.polys[0][0], four[0], 2) && same(last.polys[0][1], four[1], 2)) last.polys.push(four);
+      else out.push({ polys: [four && (upright || kind === LAMP) ? four : [0, 1, 2].map((e) => at(idx[k + e]))], upright, lamp: kind === LAMP, late: kind === LAMP || (kind === CEILING && v > roads), under: kind === CEILING && v < roads });
+      (before = v), (k += four && (upright || kind === LAMP) ? 6 : 3);
+    }
+    return out;
+  };
+  const sides = [[was, false], [now, true]].map(([m, inner]) => [things(m), inner]);
+  for (const turn of [(o) => o.under, (o) => !o.under && !o.late, (o) => o.late]) for (const [all, inner] of (known.clear(), sides)) for (const o of all) {
+    if (!turn(o)) continue;
+    if (o.lamp) { const m = [0, 1].map((e) => o.polys[0].reduce((t, v) => t + v[e] / 4, 0) / Q); if (within(only, ox + m[0], oz + m[1]) === inner) add({ ...o, upright: true }); continue; } // a lamp stays whole
+    let rest = [o.polys];
     for (const [a, b, u, v] of only) {
       const box = [(a - ox) * Q, (b - oz) * Q, (u - ox) * Q, (v - oz) * Q], next = [];
-      for (let poly of rest) {
+      for (let polys of rest) {
         for (const side of [(o) => o[0] - box[0], (o) => box[2] - o[0], (o) => o[1] - box[1], (o) => box[3] - o[1]]) {
-          if (!poly) break;
-          const [inn, out] = cut(poly, side);
-          if (inn && out && inn.length === poly.length && inn.every((o, e) => o === poly[e])) continue; // it only touches the line
+          if (!polys) break;
+          const both = polys.map((poly) => cut(poly, side)), [inn, out] = [0, 1].map((e) => (both.every((h) => h[e]) ? both.map((h) => h[e]) : null));
+          if (inn && out && inn.every((poly, n) => poly.length === polys[n].length && poly.every((p, e) => p === polys[n][e]))) continue; // it only touches the line
           if (out) next.push(out);
-          poly = inn;
+          polys = inn;
         }
-        if (poly && inner) add(poly);
+        if (polys && inner) add({ ...o, polys });
       }
       rest = next;
     }
-    if (!inner) rest.forEach(add);
+    if (!inner) for (const polys of rest) add({ ...o, polys });
   }
   return [P, I];
 }
@@ -90,7 +111,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!changed.size) continue;
     for (const [e, up] of changed) { (e.roof = !!up), (e.up = up), up ? lifts.set(e.i, up.map((v) => Math.round(v * 100))) : lifts.delete(e.i); streets++; }
     const names = new Set(only.flatMap(([a, b, u, v]) => { const l = []; for (let i = Math.floor((a - X0) / CHUNK); X0 + i * CHUNK < u; i++) for (let j = Math.floor((b - Z0) / CHUNK); Z0 + j * CHUNK < v; j++) l.push(`${i}_${j}`); return l; }));
-    const back = (e) => changed.has(nav.edges[e.i]), patch = patcher(nav, H, back, { back, only });
+    const back = (e) => changed.has(nav.edges[e.i]), patch = patcher(nav, H, back, [], { back, only });
     for (const name of names) {
       const file = inPublic(`south/c/${name}.bin`), [i, j] = name.split('_').map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, was = open(file).s, r = patch(name, file);
       if (!r) continue;
@@ -98,6 +119,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const [P, I] = shapes({ pos: was.deckP || [], idx: was.deckI || [] }, { pos: s.deckP || [], idx: s.deckI || [] }, ox, oz, only);
       (s.deckP = Int16Array.from(P)), (s.deckI = P.length / 4 > 65535 ? Uint32Array.from(I) : Uint16Array.from(I));
       s.rails = Int16Array.from(rows(was.rails, s.rails, 6, middle, only)), s.dark = Int16Array.from(rows(was.dark, s.dark, 3, (A, k) => [ox + A[k] + 0.5, oz + A[k + 1] + 0.5], only)), s.lamps = Int16Array.from(rows(was.lamps, s.lamps, 4, at, only));
+      for (const [k, what] of [['trees', 'trees'], ['stuff', 'things on the pavement'], ['cars', 'parked cars']]) if (was[k]) { s[k] = was[k].constructor.from(rows(was[k], s[k], 4, at, only)); r.gone[what] = (was[k].length - s[k].length) / 4; }
       // a traffic light that stood where the ramp begins now stands beside it
       const kept = [...(s.signals || [])], has = (k) => kept.some((v, q) => q % 5 === 0 && [0, 1, 2, 3, 4].every((e) => kept[q + e] === was.signals[k + e]));
       for (let k = 0; k < (was.signals?.length || 0); k += 5) if (!has(k)) {

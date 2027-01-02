@@ -48,6 +48,12 @@ services:
     image: postgres:18
     restart: unless-stopped
     environment: { POSTGRES_USER: tarifas, POSTGRES_DB: tarifas, POSTGRES_PASSWORD: "${DB_PASSWORD}" }
+    # Room for more cities: a city server holds 4 connections and 8 while it starts anew, a copy of the web 5 and 10 during a release, and the 97 that Postgres gives by itself were 96 taken with seven cities.
+    # Memory of its own for what is read most, a quarter of what it had was for a database of megabytes. More only when the web has left this machine, which was full at 18:00 on 1 January 2027.
+    # And shared memory for the helpers of big questions, of which the container had 64 MB (instrumentation.ts). Whoever changes a line here starts the database anew with the next release: some seconds in which nothing is saved
+    command: postgres -c max_connections=300 -c shared_buffers=512MB -c effective_cache_size=4GB
+    shm_size: 1gb
+    stop_grace_period: 2m # Docker gives ten seconds and then kills: a database that is killed has to find its way back at the start, which takes longer than ending well would have
     volumes: ["db:/var/lib/postgresql"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U tarifas"], interval: 3s, timeout: 3s, retries: 20 }
     logging: *logging
@@ -56,13 +62,15 @@ services:
   gate:
     image: alpine/socat:1.8.0.3
     restart: unless-stopped
-    command: tcp-listen:5181,fork,reuseaddr tcp:caddy:5181
+    # nodelay, on both sides: without it socat holds a small piece back until the one before has been confirmed, and the other end waits with that for up to 40 ms. Harmless for a city's few questions;
+    # the web on a machine of its own asks the database many times for one answer, and on 2 January 2027 its copies queued for half a minute each behind that while their processors were idle
+    command: tcp-listen:5181,fork,reuseaddr,nodelay tcp:caddy:5181,nodelay
     ports: ["${NEAR:-127.0.0.1}:5181:5181"]
     logging: *logging
   gate-db:
     image: alpine/socat:1.8.0.3
     restart: unless-stopped
-    command: tcp-listen:5432,fork,reuseaddr tcp:db:5432
+    command: tcp-listen:5432,fork,reuseaddr,nodelay tcp:db:5432,nodelay
     ports: ["${NEAR:-127.0.0.1}:5432:5432"]
     logging: *logging
 volumes: { db: {}, caddy: {} }

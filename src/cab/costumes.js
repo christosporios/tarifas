@@ -43,6 +43,14 @@ export const THINGS = {
     slab(out, move(page, 0.086, 0, 0), [0.0035, 0.1505, 0.0085], 0.002, dark, dark, [0.5, 0.5]);
     slab(out, move(page, -0.012, 0.070, 0), [0.050, 0.022, 0.0075], 0.003, white, white, [0.7, 0.7]);
   },
+  /** Halloumi, folded over as it comes out of the whey, in a clear wrapping. The label is on the side that the driver sees in the mirror. */
+  halloumi(out, G) {
+    const m = roll(place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0])), 0.08), T = move(m, 0.016, 0.030, -0.006), cheese = C(0xefe3c2), green = C(0x1f6b3a), o = { lift: 1 };
+    for (const [y, z, tall] of [[0, 0.0100, 0.046], [-0.003, -0.0080, 0.043]]) slab(out, move(T, 0, y, z), [0.0400, tall, 0.0175], 0.017, cheese, cheese, [0.16, 0.16]);
+    slab(out, move(T, 0, -0.002, -0.0167), [0.0400, 0.0150, 0.0024], 0.002, green, green, [0.3, 0.3]);
+    const front = (u, v, k = 0) => [V(-u, v, -0.0183 - k * 0.0005).applyMatrix4(T), V(0, 0, -1).transformDirection(T)];
+    write(out, 'ΧΑΛΛΟΥΜΙ', [-0.0325, -0.0080], [0.0064, 0.0120, 0.0019], 0.00095, front, WHITE, 0.5, o);
+  },
   /** The son's life so far, in a plastic sleeve. There is room on the page. */
   cv(out, G) {
     const m = roll(place(inHand(G, [0.082, 0.072, 0.0165]), dirIn(G, [1, 0, 0]), dirIn(G, [0, 1, 0])), 0.10), page = move(m, -0.058, 0.066, 0), pen = C(0x23252b), grey = C(0x8d9097), o = { lift: 1 };
@@ -293,6 +301,17 @@ function chain(out, chest) {
   pipe(out, at0, Array.from({ length: n + 1 }, (_, i) => { const w = lerp(-1, 1, i / n); return on(w * 0.050, -0.118 - 0.098 * (1 - w * w) ** 0.75)[0].toArray(); }), (i) => (i % 2 ? 0.0036 : 0.0021), GOLD, 7, 0.15, PROP, { lift: 0 });
 }
 
+/** For whoever sits in front: over the right shoulder and down to the buckle between the seats. */
+function belt(out, chest) {
+  const web = C(0x191a1d), L = 30, on = even(chest, 0.004), o = { lift: 0 };
+  const rows = Array.from({ length: L + 1 }, (_, i) => { const t = i / L, y = lerp(-0.165, -0.565, t), u = lerp(-0.125, 0.150, t); return [-1, -0.5, 0, 0.5, 1].map((e) => ({ p: on(u + e * 0.019, y + e * 0.013)[0].toArray(), part: [PROP + 0.7, ...paint(web)] })); });
+  // over the shoulder, as measured on the coat, for `chest` knows only what is in front. It ends in his back: the pillar stays where it is when he leans forward, and a strap from there would hang in the air
+  const over = [[[-0.165, -0.220, 0.148], [-0.15, 0, -0.98]], [[-0.192, -0.182, 0.148], [-0.15, 0, -0.98]], [[-0.181, -0.150, 0.147], [-0.2, 0, -0.98]], [[-0.158, -0.134, 0.145], [-0.25, 0, -0.96]], [[-0.122, -0.121, 0.139], [-0.3, 0.05, -0.95]], [[-0.088, -0.135, 0.128], [-0.25, 0.35, -0.90]]]
+    .map(([at, w]) => rows[0].map(({ part }, i) => ({ p: at.map((v, k) => v + w[k] * (i / 2 - 1) * 0.023), part })));
+  out.grid(out.smooth([...over, ...rows].map((r) => r.reverse())), false, 0);
+  slab(out, place(on(0.158, -0.575)[0], V(0, 0, 1), V(0, 1, 0)), [0.024, 0.030, 0.012], 0.005, C(0x0c0c0e), C(0x0c0c0e), [0.5, 0.5], [PROP, PROP], o);
+}
+
 /** Puts on what this one wears besides. front: the points of the face. cloth: the triangles of the clothes, thick: how thick those are. left: how far up the left sleeve. reach: how far it is to the skin of the head. above: how far above the neckline. */
 export function* costume(out, who, { P, N, front: face, cloth, thick, fit, left, r, reach, collar, above, arm }) {
   const has = who.wears;
@@ -301,6 +320,7 @@ export function* costume(out, who, { P, N, front: face, cloth, thick, fit, left,
   const DO = {
     cap: () => cap(out, reach), turban: () => turban(out, reach), band: () => band(out, reach), hood: () => ((out.coat = who.coat), hood(out)), hoops: () => hoops(out, 0.030), sweat: () => sweat(out, skin, who.drop), cigar: () => cigar(out, skin),
     tie: () => tie(out, chest), tin: () => tin(out), bib: () => bib(out, chest), foil: () => foil(out, P, N, cloth, left, above, METAL(who.foil)), watch: () => watch(out, arm), stars: () => stars(out, P, N, cloth, left, thick, above, r), amulet: () => amulet(out, chest), chain: () => chain(out, chest), print: () => print(out, chest), zipper: () => zipper(out, chest, P, N, cloth, thick, who), rings: () => rings(out, arm),
+    belt: () => belt(out, chest),
     neck: () => round(out, collar, above, [[-0.030, 0.014], [-0.012, 0.021], [0.008, 0.025], [0.030, 0.027], [0.038, 0.026], [0.040, 0.023], [0.036, 0.020], [0.010, 0.016]], (r) => [CUFF, r > 5 ? 0.4 : 1, 0, 0]),
     roll: () => round(out, collar, above, [[-0.030, 0.004], [-0.004, 0.006], [0.004, 0.011], [0.020, 0.012], [0.034, 0.010], [0.037, 0.006], [0.030, 0.003]], (r) => [CUFF, 0.7 + 0.3 * (r % 2), 1, 0]),
   };

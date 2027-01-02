@@ -94,3 +94,52 @@ test('those who turn away at the sight of the queue do not make it look as if ev
   old.load([{ at: 29, open: 1, in: 20, left: 90, waited: 40 }] as never); // from a version that did not tell them apart
   assert.equal(old.etas(30 * 60_000, [10]), null);
 });
+test('it learns from how long those who have just got in really waited', () => {
+  const now = 30 * 60_000, line = Array<number>(60).fill(10), p = new Pace(), told = () => p.etas(now, line)!.at(-1)!;
+  for (let m = 0; m < 30; m++) p.add(m * 60_000, { open: 1, in: 3, left: 0, waited: 60, came: 3, gone: 0 });
+  assert.ok(kept(told(), 20));
+  p.took(now, 60, 20);
+  assert.ok(kept(told(), 20), 'one alone changes little');
+  for (let k = 0; k < 40; k++) p.took(now, 30, 20);
+  assert.ok(kept(told(), 30) && !kept(told(), 19), JSON.stringify(told()));
+  assert.ok(Math.abs(p.means.at(-1)! - 20) < 1, 'what it reckons itself stays the same, or it would learn from what it has learnt');
+  const next = new Pace();
+  next.load(JSON.parse(JSON.stringify(p.save())));
+  assert.deepEqual(next.etas(now, line)!.at(-1), told());
+});
+test('the last ones who came are told right although phones drop out of the queue and come back', () => {
+  seed = 1077;
+  const S = 1 / 12, p = new Pace(), all: { eta: [number, number]; minutes: number }[] = [];
+  type One = { at: number; quits: number; back: number; eta?: [number, number] | null; mean?: number };
+  let line: One[] = [], away: One[] = [], credit = 0;
+  const some = (mean: number) => -Math.log(1 - rnd()) * mean;
+  for (let t = 0; t < 15 * 60; t += S) {
+    const old = line.filter((o) => t - o.at >= FRESH).length, stood = line.length, now = t * 60_000, went = line.filter((o) => o.quits <= t || (rnd() < 0.2 * S && (o.back = t + 1 + some(1)))), lost = new Set(went), here = away.filter((o) => o.back <= t);
+    let left = went.filter((o) => t - o.at >= FRESH).length, came = 0, got = 0;
+    const gone = went.length - left;
+    line = line.filter((o) => !lost.has(o)), away = [...away.filter((o) => o.back > t), ...went.filter((o) => o.quits > t)];
+    for (const o of here) if (o.quits > t) line.push(o), t - o.at < FRESH ? came++ : left--;
+    line.sort((a, b) => a.at - b.at);
+    for (credit += some(2.8 * S); credit >= 1 && line.length; credit--, got++) {
+      const o = line.shift()!;
+      if (o.mean !== undefined) p.took(now, t - o.at, o.mean);
+      if (o.eta && t > 180) all.push({ eta: o.eta, minutes: t - o.at });
+    }
+    if (rnd() < 8.3 * S) {
+      const o: One = { at: t, quits: t + (rnd() < 0.6 ? 0.3 + some(0.5) : some(160)), back: 0 };
+      line.push(o), came++;
+      if (rnd() < 0.2) (o.eta = p.etas(now, line.map((q) => t - q.at))?.at(-1)), (o.mean = p.means.at(-1));
+    }
+    if (stood) p.add(now, { open: S, in: got, left, waited: S * old, came, gone });
+  }
+  const right = all.filter((a) => kept(a.eta, a.minutes)).length / all.length;
+  assert.ok(all.length > 200 && right > 0.8, `right ${Math.round(right * 100)} % of ${all.length}`); // without what it learns: 44
+});
+test('whoever would join now gets a number also where it is too vague for those who wait, and nothing where nobody knows', () => {
+  const pace = new Pace(), now = 1000 * 60_000, minute = { open: 1, in: 1, left: 0, waited: 20, came: 1, gone: 0 };
+  assert.deepEqual(pace.next(now, [5, 5]), { eta: null, got: 0, open: 0 });
+  for (let i = 20; i >= 1; i--) pace.add(now - i * 60_000, minute);
+  const { eta, got, open } = pace.next(now, Array(20).fill(5)), alone = pace.next(now, []);
+  assert.deepEqual([got, open, eta![0] < 21 && eta![1] > 21, alone.eta![1] < eta![0], alone.eta![0]], [20, 20, true, true, 0]);
+  assert.equal(pace.next(now + 60 * 60_000, []).eta, null, 'an hour later that says nothing any more');
+});

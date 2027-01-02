@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { casts, CLOSE, MIDDLE } from './rings.js';
+import { LOOK } from '#look';
 import { U } from './materials.js';
 import { lightState } from '../game/nav.js';
 import { AHEAD, LEFT, lightKey, ofKey, RIGHT } from '../game/turns.js';
@@ -8,6 +9,7 @@ const ON = [new THREE.Color(0.08, 5, 1.5), new THREE.Color(6, 2.4, 0.05), new TH
 const OFF = [new THREE.Color(0.002, 0.012, 0.006), new THREE.Color(0.016, 0.009, 0.001), new THREE.Color(0.02, 0.002, 0.001)];
 const MOST = 360; // drawn at once: only round Omonoia there are ever more within reach
 const FEW = 60; // heads with an arrow
+const HURRY = 5; // seconds before the cars may go on that the green man goes out
 const TURNED = { [LEFT]: new THREE.Matrix4().makeRotationX(Math.PI / 2), [AHEAD]: new THREE.Matrix4(), [RIGHT]: new THREE.Matrix4().makeRotationX(-Math.PI / 2) };
 
 /** Traffic lights near the player. */
@@ -33,6 +35,11 @@ export class Signals {
     this.lensAt = g.lensAt;
     this.arrow = mesh(g.arrow, this.lens.material, FEW * 3); // in their place, where a light is only for those who go one way
     this.arrow.setColorAt(0, ON[0]);
+    if (LOOK.worn) { // plates, and red and green men: src/cities/london/lights.js
+      const w = LOOK.worn();
+      (this.plate = mesh(w.plate, mats.lamps)), (this.men = mesh(w.men, mats.lamps, MOST * 2)), (this.stands = mesh(w.stands, this.lens.material, MOST * 2)), (this.walks = mesh(w.walks, this.lens.material, MOST * 2));
+      for (const m of [this.stands, this.walks]) m.setColorAt(0, ON[0]);
+    }
     for (const m of [this.post, this.mast, this.arm]) casts(m, CLOSE | MIDDLE);
     casts(this.head, CLOSE);
     this.key = '';
@@ -43,7 +50,8 @@ export class Signals {
     this.full = all.length > MOST;
     this.at = [x, z];
     if (this.full) all.sort((a, b) => Math.hypot(a[0] - x, a[2] - z) - Math.hypot(b[0] - x, b[2] - z)).length = MOST;
-    const m = new THREE.Matrix4(), long = new THREE.Matrix4(), one = new THREE.Matrix4(), kinds = new Map(), drawn = [this.post, this.mast, this.arm, this.head, this.lens, this.arrow];
+    const m = new THREE.Matrix4(), long = new THREE.Matrix4(), one = new THREE.Matrix4(), kinds = new Map(), drawn = [this.post, this.mast, this.arm, this.head, this.lens, this.arrow, ...(this.men ? [this.plate, this.men, this.stands, this.walks] : [])];
+    this.feet = []; // which of the kinds below every man goes by
     const add = (mesh, m) => mesh.setMatrixAt(mesh.count++, m);
     for (const q of drawn) q.count = 0;
     this.shows = []; // which of the kinds below every head shows
@@ -60,11 +68,18 @@ export class Signals {
       this.heads.push([m.elements[12], m.elements[13], m.elements[14], facing, foot]);
     };
     let facing = 0, foot = 0;
-    for (const [px, y, pz, a, cl, ph, bare, arm, way, ph2 = ph, way2 = way] of all) { // the last two: what the one at the end of the arm shows
+    for (const [px, y, pz, a, cl, ph, bare, arm, way, ph2 = ph, way2 = way, wears = 0] of all) { // the last two: what the one at the end of the arm shows
       m.makeRotationY(-a).setPosition(px, y, pz);
       (facing = a), (foot = y);
       if (!bare) add(arm ? this.mast : this.post, m);
-      head(cl, ph, way);
+      if (!(wears & 8)) head(cl, ph, way);
+      if (wears) {
+        if (wears & 1) add(this.plate, m);
+        for (const [bit, more] of [[2, 0], [4, Math.PI]]) if (wears & bit) {
+          for (const q of [this.men, this.stands, this.walks]) add(q, one.makeRotationY(more - a).setPosition(px, y, pz));
+          this.feet.push(kinds.get(lightKey(cl, ph)) ?? (kinds.set(lightKey(cl, ph), kinds.size), kinds.size - 1));
+        }
+      }
       if (!arm) continue;
       add(this.arm, long.copy(m).scale(new THREE.Vector3(1, 1, arm)));
       m.setPosition(px - Math.sin(a) * (arm - 0.1), y + this.lift, pz + Math.cos(a) * (arm - 0.1));
@@ -87,13 +102,15 @@ export class Signals {
     if (key !== this.key || (this.full && Math.hypot(x - this.at[0], z - this.at[1]) > 30)) (this.key = key), this.build(x, z);
     if (!this.kinds?.length) return;
     this.lens.material.color.setScalar(0.4 + 0.6 * U.night.value); // as bright as at night they would be white by day
-    const now = (this.now = this.kinds.map(([cl, ph]) => lightState(cl, ph, time))), said = now.join('');
+    const now = (this.now = this.kinds.map(([cl, ph]) => lightState(cl, ph, time))), both = LOOK.amber && this.kinds.map(([cl, ph], k) => now[k] === 2 && lightState(cl, ph, time + LOOK.amber) === 0), go = this.feet.length && this.kinds.map(([cl, ph], k) => now[k] === 2 && lightState(cl, ph, time + HURRY) === 2), said = now.join('') + (both || '') + (go || ''); // both: red and amber together, for so many seconds before green
     if (said === this.last) return;
     this.last = said;
     this.shows.forEach((kind, i) => {
       const [lens, first] = this.lamps[i];
-      for (let st = 0; st < 3; st++) lens.setColorAt(first + 2 - st, now[kind] === st ? ON[st] : OFF[st]); // the first is red (state 2)
+      for (let st = 0; st < 3; st++) lens.setColorAt(first + 2 - st, now[kind] === st || (st === 1 && both?.[kind]) ? ON[st] : OFF[st]); // the first is red (state 2)
     });
+    this.feet.forEach((kind, i) => (this.stands.setColorAt(i, go[kind] ? OFF[2] : ON[2]), this.walks.setColorAt(i, go[kind] ? ON[0] : OFF[0])));
+    if (this.feet.length) this.stands.instanceColor.needsUpdate = this.walks.instanceColor.needsUpdate = true;
     this.lens.instanceColor.needsUpdate = this.arrow.instanceColor.needsUpdate = true;
   }
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 globalThis.location = new URL('http://localhost/?q=phone');
 globalThis.document = { createElement: () => ({ getContext: () => null }) };
 globalThis.innerWidth = 390, (globalThis.innerHeight = 844), (globalThis.matchMedia = () => ({ matches: false }));
-const { Road, around, lips, metres, pieces, plan } = await import('./plan.js'), { FPS } = await import('./able.js');
+const { BESIDE, LOOKS, Road, around, lips, metres, pieces, plan } = await import('./plan.js'), { FPS } = await import('./able.js');
 
 const p = (duration, text = 'Και τι έγινε;') => ({ who: 'p', text, gap: 0, sound: [{ duration, sampleRate: 1000, getChannelData: () => new Float32Array(duration * 1000).map((_, i) => Math.sin(i) * (i < 500 ? 0.4 : 0.02)) }] }), d = (secs, text = 'Τίποτα.') => ({ who: 'd', text, gap: 0, sound: [new Int16Array(secs * 16000)] });
 const drive = (secs, v = 10) => Array.from({ length: secs * 10 + 1 }, (_, i) => ({ t: i / 10, time: i / 10, x: i * 0.1 * v, z: 0, h: 0, v, steer: 0, accel: 0, lateral: 0, travel: i * 0.1 * v, rpm: 1, gear: 2, deck: i / 10, cars: [], moves: new Float32Array() }));
@@ -15,6 +15,10 @@ test('the driver looks at whoever speaks, and ahead while they speak themselves'
   assert.equal(f.shots[0].from, 0);
   assert.ok(f.shots.every((s, i) => !i || s.from > f.shots[i - 1].from + 1));
   assert.ok(f.paper > f.says.at(-1).to && f.end > f.paper && f.secs > f.end);
+});
+test('of two passengers the one who speaks is in the picture', () => {
+  const f = plan({ lines: [d(2), p(2), { ...p(2), two: true }, p(2)], road: drive(20) });
+  assert.deepEqual(f.shots.map((s) => s.is), ['road', 'face', 'second', 'face', 'road']);
 });
 test('the cab arrives with the last word, and on a short road the talk ends standing', () => {
   const long = plan({ lines: [p(3), d(4)], road: drive(40) }), short = plan({ lines: [p(3), d(9), p(9)], road: drive(6) });
@@ -67,6 +71,7 @@ test('a ride without a talk: the crash, what they say to it, the way and the rec
   const way = Array.from({ length: 50 }, (_, i) => [i * 10, 0]), line = p(1.8, 'Παναγία μου!'), peak = { at: 20, force: 9, line }, f = plan({ peak, road: drive(25), way });
   assert.ok(Math.abs(f.at(f.hits[0].at) - 20) < 1e-9 && f.shots[1].from > f.hits[0].at && f.shots[1].from < f.hits[0].at + 0.5);
   assert.deepEqual([f.shots.map((s) => s.is), f.subs.map((s) => s.text)], [['road', 'face'], ['Παναγία μου!']]);
+  assert.equal(plan({ peak: { ...peak, line: { ...line, two: true } }, road: drive(25), way }).shots[1].is, 'second');
   assert.ok(f.map > f.says[0].to && f.paper > f.map + 2 && f.secs > 9.5 && f.secs < 10.6 && f.end === f.secs);
   assert.ok(plan({ peak: { ...peak, line: null }, road: drive(25), way }).says.length === 0); // they looked, and said nothing
   assert.equal(plan({ peak, road: drive(25), way: way.slice(0, 9) }).map, null);
@@ -78,4 +83,8 @@ test('a ride without a talk: the crash, what they say to it, the way and the rec
 test('a film of only the map', () => {
   const f = plan({ flat: true, road: drive(2), way: Array.from({ length: 50 }, (_, i) => [i * 10, 0]) });
   assert.ok(f.map === 0 && f.paper > 3 && f.secs < 7 && f.at(0) === 2 && !f.says.length);
+});
+test('whoever sits beside the driver is looked at there, and every shot of a film knows where', () => {
+  assert.deepEqual(Object.keys(BESIDE).sort(), Object.keys(LOOKS).sort());
+  assert.ok(Math.abs(BESIDE.face.yaw + Math.PI / 2) < 0.2 && BESIDE.mirror.yaw < -0.6 && LOOKS.face.yaw < -2);
 });

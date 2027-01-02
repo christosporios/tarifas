@@ -1,14 +1,19 @@
 // What happens when in a film: who speaks, what is written under it, where the driver looks, and where on the road the cab is.
 import { PAUSE, seconds } from '../game/tape.js';
 import { FPS } from './able.js';
+import { turn } from '../side.js';
 
 const LEAD = 0.35, REST = 0.45, PAPER = 2.5, END = 2; // seconds: before the first word, after the last, for the receipt, and for the yellow card
 const MAP = 2.8, LONGER = 0.4, LONGEST = 4.4, SHORT = 150; // seconds that the way is drawn on the map, how many more for every kilometre, and how many at most. Below so many metres there is nothing to draw
 const AHEAD = 0.15; // the eyes turn a moment before somebody speaks
 const ROOM = 62; // letters that fit under the picture at once
-/** Where the driver looks: how wide, how far to the left and up, and how much lighter the picture gets there. */
-export const LOOKS = { face: { fov: 36, yaw: -2.6, pitch: -0.035, gain: 1.5 }, road: { fov: 70, yaw: -0.2, pitch: -0.06, gain: 1.15 }, mirror: { fov: 42, yaw: -0.47, pitch: 0.035, gain: 1.15 } };
+/** Where the driver looks, at the first of two or at the second too: how wide, how far to the left and up, and how much lighter the picture gets there. */
+export const LOOKS = { face: { fov: 36, yaw: -2.6, pitch: -0.035, gain: 1.5 }, second: { fov: 36, yaw: -3.08, pitch: -0.07, gain: 1.5 }, road: { fov: 70, yaw: -0.2, pitch: -0.06, gain: 1.15 }, mirror: { fov: 42, yaw: -0.47, pitch: 0.035, gain: 1.15 } };
+/** The same with somebody on the seat beside the driver: they are nearer, and in the mirror there is nobody. */
+export const BESIDE = { ...LOOKS, face: { fov: 46, yaw: -1.6, pitch: -0.06, gain: 1.4 }, mirror: { fov: 62, yaw: -0.85, pitch: -0.05, gain: 1.15 } };
 
+/** Of two passengers the one whose line it is, or a child's «μαμά» would come with her face. */
+const whose = (line) => (line?.two ? 'second' : 'face');
 /** clip: as tape.js gives it. map: when the map comes, or null. hits: crashes to be heard. at(t): where on the road the cab is. */
 export const plan = (clip) => (clip.lines ? talk(clip) : quick(clip));
 
@@ -20,7 +25,7 @@ function quick({ peak, road, way = [], flat }) {
   const { line, force } = peak, turn = HIT + (force ? LOOK.crash : LOOK.speed), from = turn + 0.05, secs = Math.max(STARE, line ? (line.sound.length ? seconds(line) : line.secs) : 0);
   const says = line ? [{ line, who: 'p', from, to: from + secs }] : [], done = from + secs + 0.25, map = (metres(way).at(-1) ?? 0) < SHORT ? null : done, paper = map === null ? done : map + DRAWN, end = paper + READ;
   const first = road[0].t, last = road.at(-1).t;
-  return { says, subs: says.flatMap(written), shots: [{ from: 0, is: 'road' }, { from: turn, is: 'face' }], hits: force ? [{ at: HIT, force }] : [], map, paper, end, secs: end, at: (t) => Math.min(last, Math.max(first, peak.at - HIT + t)) };
+  return { says, subs: says.flatMap(written), shots: [{ from: 0, is: 'road' }, { from: turn, is: whose(line) }], hits: force ? [{ at: HIT, force }] : [], map, paper, end, secs: end, at: (t) => Math.min(last, Math.max(first, peak.at - HIT + t)) };
 }
 function talk({ lines, road, way = [] }) {
   const says = [], shots = [];
@@ -30,13 +35,13 @@ function talk({ lines, road, way = [] }) {
     says.push({ line, who: line.who, from: t, to: (t += seconds(line)) });
   });
   const look = (at, is) => shots.at(-1)?.is !== is && shots.push({ from: shots.length ? Math.max(0, at - AHEAD) : 0, is });
-  for (const { who, from, to } of says) {
+  for (const { who, line, from, to } of says) {
     const secs = to - from;
     if (who === 'd') {
       look(from, roads++ % 2 ? 'mirror' : 'road');
       if (secs > 6.5) look(from + secs * 0.55, shots.at(-1).is === 'road' ? 'mirror' : 'road');
     } else {
-      look(from, 'face');
+      look(from, whose(line));
       if (secs > 8.5) look(from + secs * 0.6, 'mirror');
     }
   }
@@ -55,7 +60,7 @@ export const metres = (way) => {
 export function around(way, [w, h], [top, right, low, left], most) {
   const [X, Z] = [0, 1].map((i) => way.map((p) => p[i])), [a, b, c, d] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)];
   const k = Math.min(most, (w - left - right) / Math.max(1, b - a), (h - top - low) / Math.max(1, d - c));
-  return { x: (a + b) / 2 + (right - left) / 2 / k, z: (c + d) / 2 + (low - top) / 2 / k, k };
+  return { x: (a + b) / 2 + (turn() * (right - left)) / 2 / k, z: (c + d) / 2 + (low - top) / 2 / k, k };
 }
 
 /** A long line comes in pieces, each for as long as it takes to say. */

@@ -6,12 +6,13 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { CITY } from '#here';
 import * as G from '../geo.mjs';
+import { metric, mirrored } from './left.mjs';
 
 /** The town that the middle of the map is in, if it leaves what was read: the smaller way round is the wrong one there. */
-const HOME = { patra: 'Δήμος Πατρέων' }[CITY.id];
+const HOME = { patra: 'Δήμος Πατρέων', volos: 'Δήμος Βόλου', london: 'City of Westminster' }[CITY.id];
 const OUT = path.resolve('data/raw', CITY.files), MARGIN = 400, ROOM = 9000; // metres beyond the map: what is in the files, and what is read for the sake of whatever reaches in
 const { x0, z0, nx, nz } = G.WHOLE, sides = (m) => [x0 - m, z0 - m, x0 + (nx - 1) * G.CELL + m, z0 + (nz - 1) * G.CELL + m];
-const degrees = ([a, b, c, d]) => ({ w: G.toLon(a), n: G.toLat(b), e: G.toLon(c), s: G.toLat(d) }), inside = (b) => (p) => p.lat >= b.s && p.lat <= b.n && p.lon >= b.w && p.lon <= b.e;
+const degrees = ([a, b, c, d]) => ({ w: Math.min(G.toLon(a), G.toLon(c)), n: G.toLat(b), e: Math.max(G.toLon(a), G.toLon(c)), s: G.toLat(d) }), inside = (b) => (p) => p.lat >= b.s && p.lat <= b.n && p.lon >= b.w && p.lon <= b.e;
 const read = inside(degrees(sides(ROOM))), here = inside(degrees(sides(MARGIN)));
 
 const at = new Map(), nodes = new Map(), ways = new Map(), relations = new Map();
@@ -29,6 +30,9 @@ for await (const line of readline.createInterface({ input: fs.createReadStream(p
 }
 const all = [...nodes.values(), ...ways.values(), ...relations.values()].filter((e) => e.tags);
 for (const e of all) if (e.tags.railway === 'narrow_gauge') e.tags.railway = 'rail'; // the metre-wide tracks of the Peloponnese
+if (CITY.left) for (const e of all) e.tags = mirrored(e.tags);
+if (CITY.plain) for (const e of all) if (e.tags.name) e.tags['name:en'] = e.tags.name; // a city whose names are written one way only
+for (const e of all) if (e.tags.maxspeed) e.tags.maxspeed = metric(e.tags.maxspeed);
 const near = (e) => (e.type === 'node' ? here(e) : e.type === 'way' ? e.geometry.some(here) : e.members.some((m) => m.geometry?.some(here) || (m.lat && here(m))));
 const save = (file, elements) => {
   fs.writeFileSync(path.join(OUT, file), JSON.stringify({ generator: 'tools/planet, © OpenStreetMap contributors, ODbL', elements }));
@@ -54,7 +58,8 @@ save('coast.json', all.filter((e) => (e.type === 'way' && (e.tags.natural === 'c
 /** The outline of a municipality that goes on beyond what was read: closed along the edge of that, the way round that has `spot` in it. */
 const box = degrees(sides(ROOM)), corners = [[box.w, box.n], [box.e, box.n], [box.e, box.s], [box.w, box.s]].map(([lon, lat]) => ({ lon, lat }));
 const towns = (level) => all.filter((e) => e.type === 'relation' && e.tags.boundary === 'administrative' && e.tags.admin_level === level && e.members.some((m) => m.geometry?.some(here)));
-save('boundary.json', [towns('7'), towns('8')].find((l) => l.length).map((e) => { // a map that lies in one municipality from end to end (Larissa) goes by the towns that this was put together from
+const WHOLE = [{ type: 'relation', id: 0, tags: { name: HOME }, members: [{ type: 'way', role: 'outer', geometry: corners }, { type: 'way', role: 'outer', geometry: [corners[3], corners[0]] }] }]; // no line of it comes near the map (Volos): all of that lies in it
+save('boundary.json', ([towns('7'), towns('8')].find((l) => l.length) ?? WHOLE).map((e) => { // a map that lies in one municipality from end to end (Larissa) goes by the towns that this was put together from
   const lines = e.members.filter((m) => m.role === 'outer' && m.geometry).map((m) => m.geometry.slice()), key = (p) => p.lat + ',' + p.lon, chains = [];
   while (lines.length) {
     let c = lines.shift();

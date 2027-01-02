@@ -69,11 +69,15 @@ export const played = async (player: string) => (await rows(sql`select 1 as yes 
 export async function newcomers(quiet: Settings['quiet'], now = Date.now()): Promise<Map<string, number>> {
   const off = still(quiet, now), until = new Map<string, number>();
   if (!off.length) return until;
+  // all cities ask this every few seconds. So first whoever came to such an address after the cut, which are few, and only of these how long they have been here and with whom they share it
   const l = await rows<{ id: string; by: string; first: number }>(sql`
-    select distinct b.player_id as id, a.player_id as by, (extract(epoch from f.first) * 1000)::float8 as first
-    from addresses a join addresses b on b.ip = a.ip
+    with cut as materialized (select player_id, ip, cut_at from addresses where player_id = any (${ids(off)}::uuid[]) and cut_at is not null),
+      after as materialized (select b.player_id, b.ip, cut.player_id as by, cut.cut_at from cut join addresses b on b.ip = cut.ip where b.first_at > cut.cut_at),
+      few as materialized (select a.ip from (select distinct ip from after) a where ${CROWD}::int > ${strangers(ids(off))})
+    select distinct b.player_id as id, b.by, (extract(epoch from f.first) * 1000)::float8 as first
+    from after b join few on few.ip = b.ip
     cross join lateral (select least(min(first_at), (select created_at from players where id = b.player_id), (select created_at from saves where player_id = b.player_id)) as first from addresses where player_id = b.player_id) f
-    where a.player_id = any (${ids(off)}::uuid[]) and f.first > a.cut_at and ${CROWD}::int > ${strangers(ids(off))}`).catch((e) => { if (early(e)) return []; throw e; }); // nobody waits until the main machine has brought the column
+    where f.first > b.cut_at`).catch((e) => { if (early(e)) return []; throw e; }); // nobody waits until the main machine has brought the column
   for (const p of l) until.set(p.id, Math.max(until.get(p.id) || 0, Math.min(quiet[p.by], p.first + LATER * 86400e3)));
   return new Map([...until].filter(([, t]) => t > now));
 }

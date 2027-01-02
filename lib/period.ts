@@ -4,8 +4,10 @@ import { today } from './guard';
 
 /** Today since midnight, and the last 24 hours. Every other number is so many days. */
 export const TODAY = 0, LAST24 = 1;
+/** Whether somebody drove in that shift at or after this time. In two halves, so that each finds its index. */
+export const drove = (from: SQL) => sql`(started_at >= ${from} or drove_at >= ${from})`;
 
-/** start: when it began. inside: whether that column is in it, or with back in the one so many times as long before it. That one ends at this time of day too, for a day that has only begun beside a whole one says nothing: with TODAY, back 1 is yesterday until now, and 7 the same day a week ago. secs: of a shift in it, the seconds that fit before its end. each: its days or hours as rows (at), the first and the last hour only in part. of: the day or hour of a time, to go with `at`. name: that as text, 2026-12-26 or 2026-12-26 19:00, and of the first hour the minute in which it begins. */
+/** start: when it began. inside: whether that column is in it, or with back in the one so many times as long before it. That one ends at this time of day too, for a day that has only begun beside a whole one says nothing: with TODAY, back 1 is yesterday until now, and 7 the same day a week ago. played: whether a shift reaches into it. Whoever drives on past midnight has played on both days, though the shift, its time and its rides count for the day they began. secs: of a shift in it, the seconds that fit before its end. each: its days or hours as rows (at), the first and the last hour only in part. of: the day or hour of a time, to go with `at`. during: every such day or hour that a shift reaches into. name: that as text, 2026-12-26 or 2026-12-26 19:00, and of the first hour the minute in which it begins. */
 export function period(days: number) {
   const hourly = days === LAST24, n = days || 1, col = (c: string) => sql.raw(c);
   const from = (back: number): SQL => (hourly ? sql`(now() - ${24 * (back + 1)}::int * interval '1 hour')` : sql`((${today} - ${n * (back + 1) - 1}::int)::timestamp at time zone 'Europe/Athens')`);
@@ -13,11 +15,15 @@ export function period(days: number) {
   return {
     hourly, start: from(0),
     inside: (c: string, back = 0) => (back ? sql`(${col(c)} >= ${from(back)} and ${col(c)} < ${to(back)})` : sql`(${col(c)} >= ${from(0)})`),
+    played: (back = 0) => (back ? sql`(${drove(from(back))} and started_at < ${to(back)})` : drove(from(0))),
     secs: (back = 0) => (back ? sql`least(seconds, extract(epoch from ${to(back)} - started_at))` : sql`seconds`),
     each: hourly
       ? sql`(select g as at from generate_series(date_trunc('hour', ${from(0)}), date_trunc('hour', now()), interval '1 hour') g)`
       : sql`(select g::date as at from generate_series(${today} - ${n - 1}::int, ${today}, interval '1 day') g)`,
     of: (c: string) => (hourly ? sql`date_trunc('hour', ${col(c)})` : sql`(${col(c)} at time zone 'Europe/Athens')::date`),
+    during: hourly
+      ? sql`generate_series(date_trunc('hour', started_at), date_trunc('hour', coalesce(drove_at, started_at)), interval '1 hour')`
+      : sql`generate_series((started_at at time zone 'Europe/Athens')::date, (coalesce(drove_at, started_at) at time zone 'Europe/Athens')::date, interval '1 day')`,
     name: (c: string) => (hourly ? sql`to_char(greatest(${col(c)}, ${from(0)}) at time zone 'Europe/Athens', 'YYYY-MM-DD HH24:MI')` : sql`to_char(${col(c)}, 'YYYY-MM-DD')`),
   };
 }

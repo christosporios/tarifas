@@ -5,6 +5,7 @@ globalThis.matchMedia ??= () => ({ matches: false });
 globalThis.location ??= { search: '?q=light' };
 globalThis.document ??= { body: { classList: { add() {} } }, createElement: () => ({ getContext: () => null, style: {} }), addEventListener() {} };
 const { PARTS, textured } = await import('./kit.js'), { again, pack } = await import('./pack.js'), { joined, joins } = await import('./joined.js');
+const { BEHIND, spare } = await import('../warm.js');
 
 const eyes = new THREE.PerspectiveCamera(), mirror = new THREE.PerspectiveCamera(), sees = (scene, camera) => { const all = []; scene.traverseVisible((o) => o.isMesh && o.layers.test(camera.layers) && all.push(o)); return all; };
 /** Where the shader puts each corner of what is drawn as one. */
@@ -71,4 +72,12 @@ test('when somebody takes a part away each is drawn by itself again, and it can 
   wheel.add(part);
   assert.deepEqual([joined(S, eyes, mirror), joined(S, eyes, mirror)], [[1, 3], [1, 3]]);
   assert.equal(S.children.filter((m) => m.geometry?.attributes.aPart).length, 1);
+});
+
+test('the start never leaves out what the driver sees of the cab', () => {
+  const { S } = cab(), eye = new THREE.PerspectiveCamera(60, 1, 0.1, 50);
+  joined(S, eye, mirror), (eye.position.z = 20);
+  assert.deepEqual(spare([[null, new THREE.Scene(), eye], [null, S, eye]], BEHIND), []);
+  eye.rotation.y = Math.PI; // the roof is drawn by itself, and now it is behind them
+  assert.equal(spare([[null, new THREE.Scene(), eye], [null, S, eye]], BEHIND).length, 1);
 });

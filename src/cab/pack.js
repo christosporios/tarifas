@@ -57,6 +57,7 @@ export function* packing(roots, one = false) {
       const own = (joined.userData.runs = []); // lean.js leaves corners out, and then they lie elsewhere
       if (wears !== first.material) for (const [{ material }, { attributes: { position } }] of lot) own.push([joined, from, position.count]), places.set(material, [...(places.get(material) ?? []), own.at(-1)]), (from += position.count);
       if (first.geometry.userData.whole) m.geometry.userData.whole = true;
+      if (first.geometry.userData.thin && lot.length === 1) m.geometry.userData.thin = first.geometry.userData.thin; // of a hand, for hands.js
       for (const k of ['castShadow', 'receiveShadow', 'renderOrder']) m[k] = first[k];
       m.onBeforeRender = first.onBeforeRender;
       for (const [c] of lot) c.removeFromParent();

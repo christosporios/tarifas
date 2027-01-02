@@ -6,8 +6,10 @@ export const bare = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toL
 // the same in the database, whose own lower() does not know Greek everywhere. Accents that stand alone are left out: they come last and nothing is there to take their place
 const GREEK = Array.from({ length: 0x3cf - 0x386 }, (_, i) => String.fromCharCode(0x386 + i)).filter((c) => bare(c) !== c && bare(c).length === 1), FROM = GREEK.join('') + '\u0301\u0308', TO = GREEK.map(bare).join('');
 const asked = (q: string) => bare(q).split(/\s+/).filter(Boolean);
+/** A text as bare() makes it. */
+export const plain = (text: SQL): SQL => sql`lower(translate(${text}, ${FROM}, ${TO}))`;
 /** That every word of q is somewhere in it. */
-export const holds = (text: SQL, q: string): SQL => sql.join([sql`true`, ...asked(q).map((w) => sql`strpos(lower(translate(${text}, ${FROM}, ${TO})), ${w}) > 0`)], sql` and `);
+export const holds = (text: SQL, q: string): SQL => sql.join([sql`true`, ...asked(q).map((w) => sql`strpos(${plain(text)}, ${w}) > 0`)], sql` and `);
 
 /** A text in pieces, for a page that shows where the words are: every second one is found. */
 export function found(text: string, q: string): string[] {

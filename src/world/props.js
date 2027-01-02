@@ -216,8 +216,11 @@ const BROWN = [1.35, 0.6, 0.75], OCHRE = [2.05, 0.98, 0.75], PALE = [1.15, 1, 0.
 const TWIG = [0.11, 0.087, 0.061], LAST = [[0.1, 0.052, 0.02], [0.2, 0.12, 0.035], [0.14, 0.08, 0.025]];
 /** Nine species: bitter orange, mulberry, Aleppo pine, cypress, palm, the tall planes of the avenues, the oleanders on their medians, and what old gardens have. Each has its crown in two forms, `near` and `far`, see Both, and its trunk: `wood`, and `pole` with half of the triangles, for weak cards from afar. fine: see crown().
     bare: it is winter. The mulberries have lost nearly all of their leaves, those of the planes are brown and half of them are gone; the others are evergreen.
-    privet: the city has no fan palms, the ninth is what stands along its streets instead (`privet` in src/cities/<id>/look.js). */
-export function treeKinds(fine, bare = false, privet = false) {
+    privet: the city has no fan palms, the ninth is what stands along its streets instead (`privet` in src/cities/<id>/look.js).
+    own: a city's own kinds in place of some of these, by number (`trees` there): src/cities/london/trees.js.
+    planes: those of the avenues lose all of their leaves, and their bark comes off in plates (`planes` there, and `bark` in materials.js). */
+export function treeKinds(fine, bare = false, privet = false, planes = false, own = null) {
+  const PLANE = planes ? 0x8b8570 : 0x6d6353, mine = own?.({ crown, limb, Both, rng }, bare);
   const pine = [[0, 6.6, 0, 1.9, 0.62], [1.3, 5.7, 0.6, 1.5, 0.6], [-1.2, 5.9, -0.7, 1.5, 0.6], [0.2, 7.6, -0.2, 1.3, 0.7]];
   const mul = [[0, 4.9, 0, 2.0, 0.85], [1.2, 4.3, 0.4, 1.4], [-1.1, 4.4, 0.6, 1.4], [0.1, 4.3, -1.2, 1.4]];
   // nerantzia: a dense round head on a short trunk, whitewashed up to the waist
@@ -237,7 +240,7 @@ export function treeKinds(fine, bare = false, privet = false) {
     { leaf: 2, ...crown(pine, [170, 26], [0.6, 0.98], 9, { pick: 0.5, pull: 0.8 }), wood: [limb(0, 0, 0, 0.35, 3.4, 0.1, 0.2, 0.15, 0x6a5240), limb(0.35, 3.4, 0.1, 0.1, 6.6, 0, 0.15, 0.07, 0x6a5240), limb(0.35, 3.4, 0.1, 1.3, 5.5, 0.6, 0.09, 0.04, 0x6a5240)] },
     { leaf: 2, ...flame(9.2, 0.92, 130, [0.4, 0.68], [0.62, 1.1], 11), wood: [limb(0, 0, 0, 0, 1.2, 0, 0.13, 0.1, 0x5b4a3a)] },
     { leaf: 2, ...fronds(6.9, 44, 6, 13), wood: [limb(0, 0, 0, 0, 6.4, 0, 0.3, 0.24, 0x6b5a45), limb(0, 6.3, 0, 0, 7.05, 0, 0.36, 0.2, 0x5d4a30)] },
-    { leaf: 1, ...(bare ? crown(tall, [190, 24], [0.5, 1.1], 15, { pick: 0.5, pull: 1, hues: [[55, BROWN], [90, OCHRE], [100, PALE]], twigs: { boughs: 5, twigs: 4, rare: 7, bark: TWIG } }) : crown(tall, [400, 46], [0.52, 1.14], 15, { pick: 0.5, pull: 1.2 })), wood: [limb(0, 0, 0, 0.12, 4.2, 0.05, 0.24, 0.17, 0x6d6353), limb(0.12, 4.1, 0.05, 0, 7.4, 0, 0.15, 0.07, 0x6d6353), limb(0.12, 4.1, 0.05, 1.4, 6.2, 0.5, 0.11, 0.05, 0x6d6353), limb(0.12, 4.1, 0.05, -1.3, 6.4, 0.6, 0.11, 0.05, 0x6d6353), limb(0.12, 4.1, 0.05, 0.2, 6.1, -1.4, 0.1, 0.05, 0x6d6353)] },
+    { leaf: 1, ...(bare && planes ? crown(tall, [0, 0], [0, 0], 15, { twigs: { boughs: 9, twigs: 8, rare: 7, bark: TWIG, last: [LAST[0]] } }) : bare ? crown(tall, [190, 24], [0.5, 1.1], 15, { pick: 0.5, pull: 1, hues: [[55, BROWN], [90, OCHRE], [100, PALE]], twigs: { boughs: 5, twigs: 4, rare: 7, bark: TWIG } }) : crown(tall, [400, 46], [0.52, 1.14], 15, { pick: 0.5, pull: 1.2 })), wood: [limb(0, 0, 0, 0.12, 4.2, 0.05, 0.24, 0.17, PLANE), limb(0.12, 4.1, 0.05, 0, 7.4, 0, 0.15, 0.07, PLANE), limb(0.12, 4.1, 0.05, 1.4, 6.2, 0.5, 0.11, 0.05, PLANE), limb(0.12, 4.1, 0.05, -1.3, 6.4, 0.6, 0.11, 0.05, PLANE), limb(0.12, 4.1, 0.05, 0.2, 6.1, -1.4, 0.1, 0.05, PLANE)] },
     { leaf: 1, ...crown(bush, [90, 16], [0.26, 0.47], 17, { pick: 1, pull: 1, fruit: [34, 0], ripe: [0.9, 0.36, 0.46], thick: 0.032 }) }, // its stems are never seen
     // laurel, holm oak and whatever else has grown together: leaves from the ground up, for the edges of old gardens
     { leaf: 1, ...crown(thick, [330, 40], [0.62, 1.58], 19, { pick: 0.7, pull: 0.8 }) },
@@ -245,7 +248,7 @@ export function treeKinds(fine, bare = false, privet = false) {
     privet ? { leaf: 1, ...crown(green, [250, 38], [0.45, 0.96], 29, { pick: 0.4, pull: 0.75, hues: [[100, DARK]] }), wood: [limb(0, 0, 0, 0.05, 2.5, 0.03, 0.15, 0.11, 0x6a6156), limb(0.05, 2.4, 0.03, 0.8, 4, 0.4, 0.08, 0.03, 0x6a6156), limb(0.05, 2.4, 0.03, -0.75, 4.1, -0.4, 0.08, 0.03, 0x6a6156), limb(0.05, 2.4, 0.03, 0, 5, 0, 0.08, 0.03, 0x6a6156)] } :
     // the Washington palms of the National Garden, planted in 1842 and over twenty metres tall by now
     { leaf: 2, ...fan(21, 46, 21), wood: [limb(0, 0, 0, 0.1, 9, 0.05, 0.38, 0.23, 0x6f5f4c), limb(0.1, 9, 0.05, 0, 20.6, 0, 0.23, 0.16, 0x75644f), limb(0, 18.3, 0, 0, 20.5, 0, 0.42, 0.6, 0x8a7550)] },
-  ].map((t) => ({ ...t, wood: t.wood && joined(t.wood), pole: t.wood && joined(t.wood.map((g) => g.userData.poor).filter(Boolean)) }));
+  ].map((t, k) => mine?.[k] || t).map((t) => ({ ...t, wood: t.wood && joined(t.wood), pole: t.wood && joined(t.wood.map((g) => g.userData.poor).filter(Boolean)) }));
 }
 function joined(parts) {
   return mergeGeometries(parts.map((g) => {
@@ -285,14 +288,14 @@ export function bracketGeometry() {
 
 /** Traffic lights facing +x (towards arriving drivers), in the grey and dark green of Athens. The arm reaches one metre along +z and is
     stretched to its length; the head on it is the same as the one on the post, `lift` metres higher. */
-export function signalGeometry(bent = false) {
+export function signalGeometry(bent = false, shell = 0x1d3a30) {
   const coloured = (g, colour) => {
     const c = new THREE.Color(colour);
     if (g.index) g = g.toNonIndexed();
     g.deleteAttribute('uv');
     return g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
   };
-  const GREEN = 0x1d3a30, BLACK = 0x0d1110, Y = [3.25, 2.95, 2.65], X = 0.2;
+  const GREEN = shell, BLACK = 0x0d1110, Y = [3.25, 2.95, 2.65], X = 0.2;
   // a hood over every light: open at the bottom, and seen from inside as well
   const hood = (y) => {
     const g = new THREE.CylinderGeometry(0.142, 0.142, 0.2, 10, 1, true, -Math.PI * 0.72, Math.PI * 1.44).rotateZ(-Math.PI / 2).toNonIndexed(), inner = g.clone();

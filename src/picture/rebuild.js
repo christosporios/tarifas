@@ -1,6 +1,8 @@
 // The street is drawn smaller than it is shown, each time a fraction of a pixel to the side, and put together from the last dozen
 // pictures. That gives finer edges than drawing it whole, for less than half the work.
 import * as THREE from 'three';
+import { LEVEL, LEVELS } from '../level.js';
+import { NEW } from '../look.js';
 import { U } from '../world/materials.js';
 import { half, LIN, pass } from './quad.js';
 import { snow } from '../world/snow.js';
@@ -12,9 +14,10 @@ const halton = (i, b) => {
 };
 const TURNS = 18, SHAKE = Array.from({ length: TURNS }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 
-/** A flake is somewhere else in every picture: put together with the last ones, nothing is left of it. Where one is the street is a little see-through (world/flakes.js), and only this picture counts. */
+/** A flake or a drop is somewhere else in every picture: put together with the last ones, nothing is left of it. Where one is the street is a little see-through (world/flakes.js, world/weather.js), and only this picture counts. */
 export const FLAKE = 0.85;
-const FALLS = `float thin = texelFetch(tNow, clamp(o, ivec2(0), last), 0).a; if (falls > .01 && thin > .5 && thin < .97) take = 1.;`;
+export const FALLING = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ConstantAlphaFactor, blendAlpha: NEW && LEVELS[LEVEL].fine ? FLAKE : 1 };
+const FALLS = `float thin = texelFetch(tNow, clamp(o, ivec2(0), last), 0).a; if (max(rains, falls) > .01 && thin > .5 && thin < .97) take = 1.;`;
 
 export class Rebuild {
   constructor() {
@@ -26,8 +29,8 @@ export class Rebuild {
     this.at3 = new THREE.Vector3();
     this.keep = new THREE.Matrix4();
     this.keepInv = new THREE.Matrix4();
-    this.quad = pass({ tNow: { value: null }, tMotion: { value: null }, tOld: { value: null }, tWas: U.prevDepth, clip: U.clip, shake: { value: new THREE.Vector2() }, k: { value: new THREE.Vector2() }, go: { value: 0 }, ...(snow.on && { falls: snow.felt }) }, /* glsl */ `
-      uniform sampler2D tNow, tMotion, tOld, tWas; uniform vec2 shake, k, clip; uniform float go; varying vec2 u; ${LIN}${snow.on ? 'uniform float falls;' : ''}
+    this.quad = pass({ tNow: { value: null }, tMotion: { value: null }, tOld: { value: null }, tWas: U.prevDepth, clip: U.clip, shake: { value: new THREE.Vector2() }, k: { value: new THREE.Vector2() }, go: { value: 0 }, rains: U.rain, falls: snow.felt }, /* glsl */ `
+      uniform sampler2D tNow, tMotion, tOld, tWas; uniform vec2 shake, k, clip; uniform float go; varying vec2 u; uniform float rains, falls; ${LIN}
       // brightness and colour apart, and squeezed so that one lamp does not outvote everything round it
       vec3 toY(vec3 c){ c /= 1. + max(c.r, max(c.g, c.b)); return vec3(dot(c, vec3(.25, .5, .25)), .5 * (c.r - c.b), dot(c, vec3(-.25, .5, -.25))); }
       vec3 fromY(vec3 y){ vec3 c = max(vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z), 0.); return c / max(1. - max(c.r, max(c.g, c.b)), .004); }
@@ -63,7 +66,7 @@ export class Rebuild {
         vec3 h = toY(old(p)), l = max(lo, a - b * wide), t = min(hi, a + b * wide), mid = .5 * (l + t), e = .5 * (t - l) + 1e-4 + noise / (1. + px), d = h - mid;
         vec3 r = abs(d / e); h = mid + d / max(1., max(r.x, max(r.y, r.z))); // no colour that is nowhere near here now
         float same = 1. - abs(c.x - h.x) / max(max(c.x, h.x), .15); // flicker is trusted less than a steady change
-        float take = k.x * mix(.55, 1.25, clamp(px * .15, 0., 1.)) * mix(.45, 1., same * same) * mix(.35, 1., best);${snow.on ? FALLS : ''}
+        float take = k.x * mix(.55, 1.25, clamp(px * .15, 0., 1.)) * mix(.45, 1., same * same) * mix(.35, 1., best);${FALLS}
         // 1 and four times how much this place differs from one shake to the next. A wire that only some of the pictures hit is not to be thrown out by those that miss it, or it blinks; a shadow or a car that comes by is new only once
         gl_FragColor = vec4(fromY(mix(h, c, take)), 1. + 4. * (own * px > .1 ? 0. : min(mix(noise, abs(c.x - h.x), .08), .4)));
       }`);

@@ -27,7 +27,7 @@ const read = (f) => JSON.parse(fs.readFileSync(inPublic(f), 'utf8'));
 const Q = 50, LONG = 2.35; // stored units per metre, and half of a car's length
 const ONE = 3.2, BOTH = 4.2; // metres that have to stay free in a one-way street, and in a two-way one
 const MAIN = 5, AVENUE = [3.6, 2.7, 5.4]; // the same in a main street with two directions, where buses meet. On an avenue and under the wires of the trolleys, where buses have to fit in as before (`fits` in flow.js): with one lane, for each of several, and with two directions
-const FAST = 60, MOVED = 10000, QUIET = 20000, BARE = 40000; // km/h: nobody parks where they drive faster. In graph.json: cars at the kerb have gone from the right-hand side for those that stand half up now. The others are for tools/campus.mjs, see nav.js
+const FAST = 60, MOVED = 10000, QUIET = 20000, BARE = 40000, LONE = 80000; // km/h: nobody parks where they drive faster. In graph.json: cars at the kerb have gone from the right-hand side for those that stand half up now. The next two are for tools/campus.mjs, see nav.js, and the last for tools/lonely.mjs
 const STAND = 7, KIOSK = 5; // metres to each side of a well-known place, and of a kiosk, where nobody parks
 const PASS = 1.05, CORNER = 1.2, WALL = 0.1, LINE = 1.2; // metres from a car to the middle of whoever drives past, or turns the corner, to a wall, and to a zebra or a stop line
 const ASIDE = 1.2; // metres that the lanes, moved to the left, still have to keep from the walls, trees and other cars there: a cab is 0.88 to each side
@@ -173,7 +173,7 @@ export function kept(nav) {
 const before = (e) => { const [r, l] = kerbs(e); return [e.first || r, l]; };
 /** How cars may stand there besides, the best first: [on the right, on the left, whether those at the right-hand kerb go], each in metres of the road, or 0 for as it is. As far as one can tell without looking at what is in the street. */
 export function ways(e, busy) {
-  if (e.cls > 4 || e.up || e.bus || e.bare || busy?.has(e) || e.len < 16 || e.speed > FAST || !e.cls || RAILED.has(e.i)) return [];
+  if (e.cls > 4 || e.up || e.bus || e.bare || e.lone || busy?.has(e) || e.len < 16 || e.speed > FAST || !e.cls || RAILED.has(e.i)) return [];
   if (rnd(e.name || e.i, 73) >= 0.94) return []; // and in a few streets nobody does it
   const road = 2 * e.hw, n = e.fwd.length, [R, L] = before(e), big = e.cls < 3;
   if (e.wire && e.cls > 3) return []; // trolley buses need all of it
@@ -236,7 +236,7 @@ export const whole = () => { const w = everything(); return new Nav().read(w.gra
 /** Where the lines between the lanes of a street are, metres to the right of its middle: as tools/chunk-worker.mjs painted them, and moved over by the cars and by tools/straight.mjs. */
 export function lines(e) {
   if (e.cls > 3) return [];
-  const [r, l] = kerbs(e), R = half(e.kerbside) ? e.kerbside : r, L = e.kerbleft || l, free = 2 * e.hw - R - L, n = e.fwd.length, [mid, lane] = e.laid || [(L - R) / 2, Math.min(free / n, 3.6)];
+  const [r, l] = kerbs(e), R = half(e.kerbside) ? e.kerbside : r, L = e.kerbleft || l, free = 2 * e.hw - R - L, n = e.fwd.length + e.shut, [mid, lane] = e.laid || [(L - R) / 2, Math.min(free / n, 3.6)];
   if (e.one) return Array.from({ length: n - 1 }, (_, k) => mid + (k + 1 - n / 2) * lane);
   const more = PLACE.laned && e.cls <= 1 && e.lanes >> 1 === n && !e.bus ? n - 1 : 0, wide = e.laid ? lane : e.hw / n; // on either side of the double line in the middle
   return [mid, ...[1, -1].flatMap((s) => Array.from({ length: more }, (_, k) => (e.laid ? mid : 0) + s * wide * (k + 1)))];
@@ -359,7 +359,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     c.s.cars = Int16Array.from(now), M && (c.s.mark = lined), write(f, c), changed++;
   }
   // the streets: those of the centre are in its own file, and those at the border in both
-  const dm = (v) => Math.round(v * 10), set = (row, i) => { const e = nav.edges[i]; row[11] = dm(e.kerbside) + 100 * dm(e.kerbleft) + (e.moved ? MOVED : 0) + (e.quiet ? QUIET : 0) + (e.bare ? BARE : 0), row.length > 14 && (row.length = 14); }, graphs = SHEETS.map((name) => [name, read(`${name}/graph.json`)]);
+  const dm = (v) => Math.round(v * 10), set = (row, i) => { const e = nav.edges[i]; row[11] = dm(e.kerbside) + 100 * dm(e.kerbleft) + (e.moved ? MOVED : 0) + (e.quiet ? QUIET : 0) + (e.bare ? BARE : 0) + (e.lone ? LONE : 0), row.length > 14 && (row.length = 14); }, graphs = SHEETS.map((name) => [name, read(`${name}/graph.json`)]);
   let n = 0;
   for (const [, g] of graphs) g.edges.forEach((row, k) => set(row, n + k)), g.now?.edges.forEach(([i, row]) => set(row, i)), (n += g.edges.length);
   for (const [name, g] of graphs) fs.writeFileSync(inPublic(`${name}/graph.json`), JSON.stringify(g));

@@ -1,5 +1,6 @@
 // The driver's hands, blended from bones and flesh, closed around the steering wheel rim.
 // Grip space: origin in the rim, x away from the wheel's centre, y along the rim, z towards the driver.
+import { coat } from '../hands.js';
 import * as THREE from 'three';
 import { SMALL } from '../../level.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -79,10 +80,10 @@ export function tone(x, y, z, fingers = FINGERS) {
 
 export const flesh = (textured) => textured(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.52, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.75, 0.25, 0.16) }), { size: 0.016, amount: 0.13, smudge: 0.12 });
 const of = (woman, m) => ((m.userData.woman = woman), m);
-export const nails = () => of(false, stuff({ color: 0xb87f68, roughness: 0.3, clearcoat: 0.5 }));
+export const nails = () => coat(of(false, stuff({ color: 0xb87f68, roughness: 0.3, clearcoat: 0.5 })), false, true);
 
 // ---------------------------------------------------------------- a woman's hand: the same flesh, a little slimmer, with long painted nails and rings
-export const polish = () => of(true, stuff({ color: 0xb40d2a, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }));
+export const polish = () => coat(of(true, stuff({ color: 0xb40d2a, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 })), true, true);
 const GOLD = 0, SILVER = 1, RUBY = 2, EMERALD = 3;
 const TINTS = new THREE.DataTexture(new Uint8Array([[242, 153, 56], [209, 212, 219], [191, 3, 15], [3, 128, 51]].flatMap((c) => [...c, 255])), 4, 1);
 TINTS.needsUpdate = true;

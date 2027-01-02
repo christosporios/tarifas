@@ -46,10 +46,10 @@ export function stations(list = []) {
   /** What stops a cab. */
   const box = (s, [u0, u1, v0, v1]) => { const p = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => s.at(u, v)); return p.map((a, k) => [...a, ...p[(k + 1) % 4]]); };
   const islands = (s) => (s.front ? s.pumps.map((u) => [u - PUMP[0] - 0.12, u + PUMP[0] + 0.12, -PUMP[1] - 0.1, PUMP[1] + 0.1]) : [[-ISLAND[0], ISLAND[0], -ISLAND[1], ISLAND[1]]]);
-  const walls = (i, j) => own(i, j).flatMap((s) => { const [u, v] = s.post, o = s.long / 2; return [...islands(s).flatMap((q) => box(s, q)), ...box(s, [u - 0.2, u + 0.2, v - TOTEM.hw, v + TOTEM.hw]), ...(s.front ? [] : [...box(s, s.shop), [...s.at(-o, s.back), ...s.at(o, s.back)]])]; });
+  const walls = (i, j) => own(i, j).filter((s) => !s.there).flatMap((s) => { const [u, v] = s.post, o = s.long / 2; return [...islands(s).flatMap((q) => box(s, q)), ...box(s, [u - 0.2, u + 0.2, v - TOTEM.hw, v + TOTEM.hw]), ...(s.front ? [] : [...box(s, s.shop), [...s.at(-o, s.back), ...s.at(o, s.back)]])]; });
 
   function draw(i, j, H, fine, quad) {
-    for (const s of own(i, j)) {
+    for (const s of own(i, j).filter((q) => !q.there)) {
       const y = H(s.x, s.z) + KERB, { at, turn, box } = shapes(s.x, y, s.z, s.a, quad), col = BRAND.paint, [L, W, high, thick] = ROOF, low = (u, v) => H(...s.at(u, v)) + KERB - y;
       const [u0, u1, v0, v1] = s.shop, g = Math.min(low(u0, v0), low(u1, v0), low(u0, v1), low(u1, v1)) - 0.2, top = Math.max(low(u0, v0), low(u1, v0)) + 3.15;
       for (const [a, b, d, e] of islands(s)) box(a, b, d, e, -0.5, 0.16, STONE);
@@ -70,7 +70,7 @@ export function stations(list = []) {
 
   function build(P, i, j, H, fine) {
     const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, glows = [], spots = [];
-    for (const s of own(i, j)) {
+    for (const s of own(i, j).filter((q) => !q.there)) {
       const y0 = H(s.x, s.z) + KERB, c = Math.cos(s.a), n = Math.sin(s.a), R = [c, n], F = [-n, c]; // along the street, and away from it
       const at = (u, v, up) => { const [x, z] = s.at(u, v); return [x - ox, y0 + up, z - oz]; }, on = (u, v) => H(...s.at(u, v)) + KERB - y0, col = BRAND.paint;
       const box = (u, v, up, hu, hv, h, col, layer = PLAIN) => P.box(at(u, v, up), R, F, hu, hv, h, layer, col);
@@ -129,7 +129,7 @@ export function stations(list = []) {
   /** The bands of the roof, the name over the shop, the displays of the pumps, and the board with the prices without its digits. */
   function boards(i, j, H) {
     const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, out = [];
-    for (const s of own(i, j)) {
+    for (const s of own(i, j).filter((q) => !q.there)) {
       const y = H(s.x, s.z) + KERB, c = Math.cos(s.a), n = Math.sin(s.a), R = [c, n], [L, W, high, thick] = ROOF;
       /** r: the right hand of whoever reads it; e: along the street or against it. */
       const put = (key, w, h, draw, u, v, up, r, hw, hh, lit, gap) => { const [x, z] = s.at(u, v); out.push({ key: `fuel ${key}`, w, h, draw, x: x - ox, y: y + up, z: z - oz, r, hw, hh, lit, gap }); };

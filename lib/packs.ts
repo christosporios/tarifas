@@ -106,6 +106,8 @@ export async function sponsors(player: string): Promise<Sponsor[]> {
     where ${RUNS} and not exists (select 1 from meetings m where m.pack_id = p.id and m.guest = g.guest and m.player_id = ${player}::uuid) order by g.guest`);
   return l.filter((g) => known.has(g.guest) && !(g.adults && minor)).map(({ small, adults, ends, ...g }) => ({ ...g, ...(small && { small }), ...(adults && { adults }), ...(ends !== null && { until: ends }) }));
 }
+/** The same for an admin who tries the ride with one of them, whether the package runs or not and as often as they like. */
+export const tried = async (guest: string): Promise<Sponsor[]> => (await allPacks()).filter((p) => book[guest]?.sponsor && p.guests.includes(guest)).map(({ id, name, link, small }) => ({ guest, pack: id, name, link, ...(small && { small }) }));
 /** One of them has got in. pack: whose they were when they waved, and that is what the driver sees. It may be over by then, or have lost them to another one, but not for longer than somebody stands at the kerb.
     Whoever opens the page anew on the way tells us again, under another name for the ride: that is the same meeting. */
 export async function gotIn(player: string, ride: string, guest: string, pack: string) {

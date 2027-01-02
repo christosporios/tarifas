@@ -1,5 +1,6 @@
 // What a package of adverts has brought, in words. The same ones for the admin and for the advertiser, who will talk about it with each other. Everybody who is counted is a player, and a link is counted by how often it was opened: so a number is the same wherever it stands.
-import type { Results, Times } from './results';
+import type { OnAir } from './city';
+import type { Break, Results, Times } from './results';
 
 export type Figure = [n: number, what: string];
 export type Place = { is: 'radio' | 'guests' | 'posters'; title: string; figures: Figure[]; note?: string };
@@ -62,4 +63,21 @@ export function timeline(r: Results): { by: 'hour' | 'day'; slots: ({ at: number
   const had = new Map(hours.map((h) => [h.at, h])), slots = [];
   for (let at = Math.floor(starts / HOUR) * HOUR; at < ends; at += HOUR) slots.push(had.get(at) ?? { at, heard: 0, met: 0, opened: 0 });
   return { by: 'hour', slots };
+}
+
+const FETCH = 6000; // LEAD in server/adverts.ts: the city says when the pages are told, and the first word comes that much later
+type Without<T> = T extends unknown ? Omit<T, 'city'> : never;
+/** What a city says about its radio, for an advertiser. Whoever looks is told no moment that has passed: a break waits until somebody has the radio on. */
+export function nextBreak(air: OnAir | null, now: number, ends: number | null): Without<Break> {
+  if (air?.air) return { is: 'now' };
+  if (!air?.next) return { is: 'silent' };
+  if (air.next.at <= now + 1000) return { is: 'late' };
+  const at = air.next.at + FETCH;
+  return ends !== null && at >= ends ? { is: 'over' } : { is: 'at', at };
+}
+const clock = (t: number) => new Date(t).toLocaleTimeString('el', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: false });
+/** The same in words: the time, and what stands beside it. */
+export function told(b: Break, now: number): [time: string, more: string] {
+  if (b.is === 'at') return [clock(b.at), b.at - now < 60_000 ? 'σε λιγότερο από 1 λεπτό' : `σε ${length(b.at - now)}`];
+  return { now: ['Τώρα', 'γίνεται διάλειμμα'], late: ['Σε αναμονή', 'δεν ακούει κανείς τώρα'], over: ['–', 'η καμπάνια τελειώνει πριν'], silent: ['–', 'δεν απαντά η πόλη'] }[b.is] as [string, string];
 }

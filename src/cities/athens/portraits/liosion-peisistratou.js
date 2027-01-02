@@ -111,9 +111,9 @@ const depot = {
   name: 'liosion-peisistratou depot', at: AT, seed: 26268, levels: 2, gf: 3.3, fh: 5.7, back: 0, first: 1, paint: WHITE, slab: [0.2, WHITE], worn: 0.15,
   // The long walls have a point in their middle, since whatever hangs on a house must be within 20 m of a corner of its ring.
   ring: [[16.5, -62.5, 2], [50.25, -59, 2], [84, -55.5, 1], [80, -17.5, 1], [46.25, -21, 1], [12.5, -24.5, 1]],
-  frames: { E: { wall: 2 }, R: { wall: 3 }, S: { wall: 4 }, W: { wall: 5 } },
+  frames: { E: { wall: 2 }, R: { wall: 3 }, S: { wall: 4 }, W: { wall: 5 }, N: { wall: 0 }, M: { wall: 1 } },
   storeys: { 0: [[33.93, 'blind']], 1: [[33.93, 'blind']], 2: [[38.21, 'blind']], 3: [[33.93, 'blind']], 4: [[33.93, 'blind']], 5: [[38.23, 'blind']] },
-  plain: [['S', 0, null, -0.8, 3.3, 0, BASE], ['R', 0, null, -0.8, 3.3, 0, BASE], ['W', 0, null, -0.8, 3.3, 0, BASE], ['E', 0, null, -0.8, 3.3, 0, BASE]],
+  plain: [['S', 0, null, -0.8, 3.3, 0, BASE], ['R', 0, null, -0.8, 3.3, 0, BASE], ['W', 0, null, -0.8, 3.3, 0, BASE], ['E', 0, null, -0.8, 3.3, 0, BASE], ['N', 0, null, -0.8, 3.3, 0, BASE], ['M', 0, null, -0.8, 3.3, 0, BASE]],
   panes: [
     ...bays.flatMap(([f, k]) => [1.5, 3.6, 5.7].map((u) => [f, u + 8.2 * k, u + 1.8 + 8.2 * k, 4.9, 6.4, 0.05, SHOP, OFFICE]).concat([[f, 1.9 + 8.2 * k, 4.7 + 8.2 * k, 1.3, 2.4, 0.05, SHOP, OFFICE]])),
     ...[2, 9, 16, 23, 30, 34].flatMap((u) => [['W', u, u + 1.8, 4.6, 6.3, 0.05, SHOP, OFFICE], ['W', u - 0.3, u + 2.3, 1.7, 2.6, 0.05, SHOP, SMALL]]),

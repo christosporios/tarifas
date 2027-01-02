@@ -11,7 +11,7 @@ const EVERY = 5, SHORT = 30; // seconds: how often it is written down, and what 
 const PLAYED = 'tarifas-played', RIDE_TAKES = 420, AT_LEAST = 150; // for how many seconds they have driven since they last began from nothing, in all cities together. Before 27 Dec 2026 nobody counted, and then it is what a paid ride took with all that is around it. The rides may also have come from another browser: no less than AT_LEAST for each
 const COLOURS = ['top', 'legs', 'hair', 'skin'];
 // what the fare, the tip and the conversation of a ride depend on
-const RIDE = ['t', 'held', 'km', 'way', 'wait', 'dist', 'best', 'expect', 'hits', 'hurt', 'anger', 'notice', 'asks', 'help', 'lost', 'kerb', 'against', 'mood', 'arrow', 'extra', 'quits', 'thrown', 'worth', 'turns', 'person', 'rumour', 'topic', 'start', 'chats', 'missed', 'warned', 'shy', 'seen', 'sane', 'baited', 'recalled', 'repair', 'nut', 'fed', 'smells', 'sugar', 'smelled', 'looked', 'admired', 'rare', 'host', 'invited', 'gives', 'deal'];
+const RIDE = ['t', 'held', 'km', 'way', 'wait', 'dist', 'best', 'expect', 'hits', 'hurt', 'anger', 'notice', 'asks', 'help', 'lost', 'kerb', 'against', 'mood', 'arrow', 'extra', 'quits', 'thrown', 'worth', 'turns', 'person', 'rumour', 'topic', 'start', 'chats', 'missed', 'warned', 'shy', 'seen', 'sane', 'baited', 'recalled', 'repair', 'nut', 'fed', 'smells', 'sugar', 'smelled', 'looked', 'admired', 'rare', 'pair', 'host', 'invited', 'gives', 'deal'];
 
 function read(key) {
   try {
@@ -35,7 +35,7 @@ export function recall() {
 export function revive({ p, dest, ...ride }, nav) {
   const on = nav.nearest(dest.x, dest.z, 60);
   if (!on || (p.guest && !GUESTS[p.guest])) return null;
-  for (const k of COLOURS) p.look[k] = new THREE.Color(p.look[k]);
+  for (const { look } of p.mate ? [p, p.mate] : [p]) for (const k of COLOURS) look[k] = new THREE.Color(look[k]);
   return [p, { ...ride, dest: { ...dest, e: on.e, s: on.s } }];
 }
 
@@ -76,7 +76,7 @@ export class Last {
   }
   ride(R) {
     if (!R) return null;
-    const { look, voice, tourist, woman, old, guest } = R.p, { e, s, ...dest } = R.dest;
-    return { p: { look, voice, tourist, woman, old, guest }, dest, talk: R.talk.slice(-60), ...Object.fromEntries(RIDE.map((k) => [k, R[k]])) };
+    const { look, voice, tourist, woman, old, guest, pair, mate } = R.p, { e, s, ...dest } = R.dest;
+    return { p: { look, voice, tourist, woman, old, guest, ...(pair && { pair, mate: { look: mate.look, child: mate.child } }) }, dest, talk: R.talk.slice(-60), ...Object.fromEntries(RIDE.map((k) => [k, R[k]])) };
   }
 }

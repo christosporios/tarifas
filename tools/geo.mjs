@@ -1,5 +1,6 @@
 // Shared constants and helpers for the map pipeline: where the city lies, and what grid.mjs has for all of them. Which city: see src/here/.
 // World space: x = metres east, z = metres SOUTH (north is -z), y = up. Origin: the middle of the city, in Athens Syntagma.
+// Where they drive on the left (CITY.left) x = metres WEST: the city lies there as in a mirror, see src/side.js. Whoever goes through toX and toLon need not know.
 import { CITY } from '#here';
 import { CELL, CHUNK, rnd } from './grid.mjs';
 export * from './grid.mjs';
@@ -10,9 +11,10 @@ const phi = (LAT0 * Math.PI) / 180;
 export const M_LAT = 111132.92 - 559.82 * Math.cos(2 * phi) + 1.175 * Math.cos(4 * phi);
 export const M_LON = 111412.84 * Math.cos(phi) - 93.5 * Math.cos(3 * phi);
 
-export const toX = (lon) => (lon - LON0) * M_LON;
+const EAST = CITY.left ? -1 : 1;
+export const toX = (lon) => EAST * (lon - LON0) * M_LON;
 export const toZ = (lat) => -(lat - LAT0) * M_LAT;
-export const toLon = (x) => x / M_LON + LON0;
+export const toLon = (x) => (EAST * x) / M_LON + LON0;
 export const toLat = (z) => -z / M_LAT + LAT0;
 
 export const X0 = CITY.x0;

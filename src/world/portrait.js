@@ -23,6 +23,9 @@ function sites(p, ox, oz) {
   }
   return { ring, frames };
 }
+const APART = 100; // metres. In a piece of the map two houses can have one number, and then only one of them was measured. No house is as large as this, and a measured one moves by a few metres at most
+/** Is the house whose first corner is at x, z (in the world) the one of this portrait? */
+export const stands = ({ at, ring: [[x0, z0]] }, x, z) => Math.hypot(at[0] + x0 - x, at[1] + z0 - z) < APART;
 /** How worn a wall is, 0 to 1, for the shader: where a shop would say what it sells, for behind these walls there is none. The first three numbers stay 0, or it would be taken for a room. */
 export const worn = (much = 0) => [0, 0, 0, Math.round(much * 255)];
 /** How worn a front is: `worn` of a portrait, one number for the whole house or one for each front. */

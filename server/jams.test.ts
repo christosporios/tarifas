@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { LASTS } from './jam';
 import { Jams } from './jams';
-import { Sheet, wayOf } from './quarter';
+import { Sheet, wayOf } from './sheet';
 import { type Car, Streets, streetOf, streets } from './traffic';
 import { ready } from '../src/game/ready.js';
 
@@ -133,4 +133,15 @@ test('the cars of the city drive on through a cab that has shut a street', () =>
     return jams.state(now).stuck;
   });
   assert.ok(stuck[0] >= 5 && stuck[1] === 0, `${stuck}`);
+});
+test('when the last driver leaves, the traffic stops with them and nobody hears of a jam', () => {
+  // Volos, 31 December 2026: one driver had left, and the panel showed three jams with all 38 cars in them
+  const s = new Streets(nav), jams = new Jams(nav), h = nav.nearest(-255, 640, 100, (e: { main: boolean }) => e.main)!, d = { id: 'a', licence: 1, x: h.x, z: h.z, h: 0, v: 0, here: false };
+  let now = FROM;
+  const go = (secs: number, on: (typeof d)[]) => { for (let k = 1; k <= secs * 10; k++) { s.tick((now += 100), on); if (k % 50 === 0) jams.look(now, s.streetsOf(), on); } return jams.state(now); };
+  assert.ok(go(20, [d]).cars > 30);
+  const { cars, stuck, jams: all, past, slow } = go(400, []);
+  assert.ok(s.state.cars > 30, 'they are still there for whoever comes next');
+  assert.deepEqual([cars, stuck, all, past, slow], [0, 0, [], [], []]);
+  assert.ok(go(10, [d]).cars > 30);
 });

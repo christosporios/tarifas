@@ -1,13 +1,17 @@
 // What an advertiser sees of their package (lib/packs.ts), at an address that only they were given: app/(text)/apotelesmata. Whoever has that address can read it, so there are only sums here:
 // nothing about any one player, nothing that somebody said, and nothing of other advertisers.
 import { sql } from 'drizzle-orm';
+import { SIGNS, mapOf } from '../src/cities/signs.js';
 import { ALL } from '../src/world/posters.js';
 import { adverts } from './ads';
+import { running } from './cities';
+import { type OnAir, onAir } from './city';
 import { rows } from './db';
-import { byDay } from './figures';
+import { byDay, nextBreak } from './figures';
 import { handy } from './handy';
 import { type Pack, allPacks, called } from './packs';
-import { type State, state } from './runs';
+import { type State, runs, state } from './runs';
+import { settled } from './settings';
 
 const FRESH = 10_000; // milliseconds: however many look at one, the database is asked no more often
 
@@ -15,6 +19,8 @@ type Clicks = { opened: number; openers: number }; // how often the link was ope
 export type Times = { heard: number; met: number; opened: number };
 export type Spot = Clicks & { name: string; hash: string; gain: number; link: boolean; secs: number; times: number; heard: number; people: number }; // times: it went out. heard: from beginning to end, by so many different people
 export type Guest = Clicks & { name: string; met: number; people: number; done: number }; // met: got into a cab. done: were driven all the way
+/** The next break of one city that has one of their adverts. at: its first word, for which somebody has to have the radio on. now: one is on the air. late: it is due, and waits for somebody who listens. over: the campaign ends before it. silent: the city does not answer. */
+export type Break = { city: string; is: 'at'; at: number } | { city: string; is: 'now' | 'late' | 'over' | 'silent' };
 export type Results = {
   at: number; name: string; state: State; starts: number | null; ends: number | null; link: boolean; // link: whether their passengers have one
   radio: { spots: Spot[]; heard: number; people: number } & Clicks;
@@ -23,6 +29,17 @@ export type Results = {
   hours: ({ at: number } & Times)[]; // when each began, those in which there was anything
   days: ({ day: string } & Times)[]; // the same by the days of Athens
 };
+
+/** every: minutes of music between two. */
+export type Breaks = { every: number; next: Break[] };
+/** When the cities that everybody may drive in have their next break, of those in which an advert of this package plays. Null: it does not play now, or has no advert that is on. Only for the advertiser's page: the cities are asked. */
+export async function breaks(p: Pack, ask: (city: string) => Promise<OnAir | null> = onAir): Promise<Breaks | null> {
+  if (!runs(p)) return null;
+  const on = await rows<{ city: string | null }>(sql`select distinct only_in as city from radio_ads where pack_id = ${p.id} and playing`);
+  if (!on.length) return null;
+  const [open, { breaks: every }] = await Promise.all([running(), settled()]), theirs = open.filter((id) => on.some(({ city }) => !city || city === id || city === mapOf(id)));
+  return { every, next: await Promise.all(theirs.map(async (id) => { const air = await ask(id); return { city: SIGNS[id].is, ...nextBreak(air, Date.now(), p.ends) }; })) };
+}
 
 /** Without what an admin has played by hand, and without what a radio advert did while it was in no package or in another one. */
 export async function results(p: Pack): Promise<Results> {
@@ -52,15 +69,17 @@ export async function results(p: Pack): Promise<Results> {
   };
 }
 
-const known = new Map<string, () => Promise<Results | null>>();
+export type Seen = Results & { breaks: Breaks | null };
+const all = async (p: Pack): Promise<Seen> => { const [r, next] = await Promise.all([results(p), breaks(p)]); return { ...r, breaks: next }; };
+const known = new Map<string, () => Promise<Seen | null>>();
 /** The package behind such an address, asked each time so that one that was closed is closed at once. Null: there is none, or its page is switched off. */
-export async function behind(key: string): Promise<Results | null> {
+export async function behind(key: string): Promise<Seen | null> {
   const p = /^[\w-]{24}$/.test(key) && (await allPacks()).find((x) => x.key === key && x.shared);
   if (!p) return null;
   const what = JSON.stringify(p); // changed in the panel: counted anew
   if (!known.has(what)) {
     if (known.size > 200) known.clear();
-    known.set(what, handy<Results | null>('results', () => results(p), null, FRESH));
+    known.set(what, handy<Seen | null>('results', () => all(p), null, FRESH));
   }
-  return known.get(what)!().then((r) => r || results(p));
+  return known.get(what)!().then((r) => r || all(p));
 }

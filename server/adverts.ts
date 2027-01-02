@@ -25,6 +25,13 @@ function shuffled<T>(l: T[]): T[] {
   return out;
 }
 
+/** What a break has: of each package the one that has not been heard for the longest time, so that it takes no longer however many there are, and everything that is in none. Also for /admin/radio, which says so before it comes. */
+export function due<S extends Pick<Spot, 'on' | 'pack' | 'last'>>(spots: S[]): S[] {
+  const on = spots.filter((s) => s.on), turn = new Map<string, S>();
+  for (const s of on) if (s.pack && !(turn.get(s.pack)?.last! <= s.last)) turn.set(s.pack, s);
+  return on.filter((s) => !s.pack || turn.get(s.pack) === s);
+}
+
 export class Adverts {
   spots: Spot[] = [];
   /** Minutes of music from the end of one break to the next. */
@@ -61,13 +68,6 @@ export class Adverts {
     return this.spots.some((s) => s.on) ? { at: Math.max(this.o.now(), this.broke + this.every * 60_000 - LEAD, this.over + REST - LEAD) } : null;
   }
 
-  /** What the next break has: of each package the one that has not been heard for the longest time, so that it takes no longer however many there are, and everything that is in none. */
-  private get due(): Spot[] {
-    const on = this.spots.filter((s) => s.on), turn = new Map<string, Spot>();
-    for (const s of on) if (s.pack && !(turn.get(s.pack)?.last! <= s.last)) turn.set(s.pack, s);
-    return on.filter((s) => !s.pack || turn.get(s.pack) === s);
-  }
-
   /** Somebody has turned their radio on or off, or is gone. */
   dial(id: string, on: boolean) {
     if (!on) return void this.dials.delete(id);
@@ -97,7 +97,7 @@ export class Adverts {
       if (s) return this.start([s], true);
     }
     const { next } = this;
-    if (next && next.at <= t && [...this.dials.values()].some((since) => t - since >= SETTLED)) this.start(shuffled(this.due), false);
+    if (next && next.at <= t && [...this.dials.values()].some((since) => t - since >= SETTLED)) this.start(shuffled(due(this.spots)), false);
   }
   /** An admin wants it now. secs: until its first word; radios: how many will hear it, and if that is nobody it does not go out. Null: there is no such advert. */
   play(id: string): { radios: number; secs: number } | null {

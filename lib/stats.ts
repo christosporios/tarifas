@@ -17,9 +17,9 @@ type Totals = { players: number; fresh: number; shifts: number; hours: number; m
 async function totals(days: number, back: 0 | 1): Promise<Totals> {
   const p = period(days), inside = (col: string) => p.inside(col, back);
   const [r] = await rows<Totals>(sql`
-    with s as (select * from sessions where ${inside('started_at')}), w as (${shifts(inside('started_at'))}),
+    with s as (select * from sessions where ${inside('started_at')}), m as (select distinct player_id from sessions where ${p.played(back)}), w as (${shifts(inside('started_at'))}),
          r as (select * from rides where ${inside('started_at')})
-    select (select count(distinct player_id) from s)::int as players,
+    select (select count(*) from m)::int as players,
            (select count(*) from players where ${inside('created_at')} and id in (select player_id from s))::int as fresh,
            (select count(*) from w)::int as shifts,
            (select coalesce(sum(${p.secs(back)}), 0) from s)::float / 3600 as hours,
@@ -27,18 +27,19 @@ async function totals(days: number, back: 0 | 1): Promise<Totals> {
            (select count(*) from r where outcome = 'paid')::int as paid,
            (select count(*) from answers where ${inside('created_at')} and theme is distinct from 'way')::int as answers,
            (select avg(score) from r where score is not null)::float as score,
-           (select avg((days > 1)::int) from (select count(distinct ${day('started_at')}) as days from sessions where player_id in (select player_id from s) group by player_id) d)::float as back`);
+           (select avg((days > 1)::int) from (select count(distinct ${day('started_at')}) as days from sessions where player_id in (select player_id from m) group by player_id) d)::float as back`);
   return r;
 }
 
 /** How many played on each of the last days, for how long, and how many rides they brought to their end. */
 export function daily(days: number) {
-  const { inside, each, of, name } = period(days);
+  const { inside, played, during, each, of, name } = period(days);
   return rows<{ day: string; players: number; minutes: number; rides: number }>(sql`
     with r as (select ${of('started_at')} as at, count(*)::int as n from rides where outcome = 'paid' and ${inside('started_at')} group by 1),
-         s as (select ${of('started_at')} as at, count(distinct player_id)::int as players, sum(seconds) as secs from sessions where ${inside('started_at')} group by 1)
-    select ${name('g.at')} as day, coalesce(s.players, 0)::int as players, round(coalesce(s.secs, 0) / 60.0)::int as minutes, coalesce(r.n, 0)::int as rides
-    from ${each} g left join s on s.at = g.at left join r on r.at = g.at order by g.at`);
+         s as (select ${of('started_at')} as at, sum(seconds) as secs from sessions where ${inside('started_at')} group by 1),
+         m as (select at, count(distinct player_id)::int as players from sessions, ${during} at where ${played()} group by 1)
+    select ${name('g.at')} as day, coalesce(m.players, 0)::int as players, round(coalesce(s.secs, 0) / 60.0)::int as minutes, coalesce(r.n, 0)::int as rides
+    from ${each} g left join m on m.at = g.at left join s on s.at = g.at left join r on r.at = g.at order by g.at`);
 }
 
 export type Done = { all: number; today: number };
@@ -81,13 +82,13 @@ export function shares(list: Drawn[]) {
 /** The same days city by city, for all that somebody drove in: how many players, for how long, and the rides that they brought to their end. players: in all of them, everybody once. both: of those, how many drove in more than one. */
 export type ByCity = { list: { city: string; players: number; minutes: number; rides: number }[]; players: number; both: number };
 export async function byCity(days: number): Promise<ByCity> {
-  const { inside: recent } = period(days);
+  const { inside: recent, played } = period(days);
   const [list, [all]] = await Promise.all([
     rows<ByCity['list'][number]>(sql`
       with r as (select s.city, count(*)::int as n from rides r join sessions s on s.id = r.session_id where r.outcome = 'paid' and ${recent('r.started_at')} group by 1)
-      select s.city, count(distinct s.player_id)::int as players, round(sum(s.seconds) / 60.0)::int as minutes, coalesce(max(r.n), 0)::int as rides
-      from sessions s left join r on r.city = s.city where ${recent('s.started_at')} group by s.city order by players desc, s.city`),
-    rows<Omit<ByCity, 'list'>>(sql`select count(*)::int as players, count(*) filter (where cities > 1)::int as both from (select count(distinct city) as cities from sessions where ${recent('started_at')} group by player_id) p`),
+      select s.city, count(distinct s.player_id)::int as players, round(coalesce(sum(s.seconds) filter (where ${recent('s.started_at')}), 0) / 60.0)::int as minutes, coalesce(max(r.n), 0)::int as rides
+      from sessions s left join r on r.city = s.city where ${played()} group by s.city order by players desc, s.city`),
+    rows<Omit<ByCity, 'list'>>(sql`select count(*)::int as players, count(*) filter (where cities > 1)::int as both from (select count(distinct city) as cities from sessions where ${played()} group by player_id) p`),
   ]);
   return { list, ...all };
 }

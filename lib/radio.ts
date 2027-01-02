@@ -3,10 +3,11 @@ import { FIRST, isCity, mapOf } from '../src/cities/signs.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { type SQL, eq, sql } from 'drizzle-orm';
 import { airings, packs, radioAds } from '../db/schema';
-import type { Airing, Spot } from '../server/adverts';
+import { type Airing, type Spot, due } from '../server/adverts';
 import { LIMIT, LONGEST } from '../src/game/onair.js';
+import type { OnAir } from './city';
 import { db, early, rows } from './db';
-import { RUNS, type Span } from './runs';
+import { RUNS, type Span, runs } from './runs';
 
 export const KEPT = 40;
 
@@ -41,17 +42,17 @@ export const radioAdverts = () => rows<RadioAd>(sql`
   cross join lateral (select count(*)::int as heard, count(distinct player_id)::int as people from hearings join airings using (at) where ad_id = a.id) h
   cross join lateral (select coalesce(sum(o.times), 0)::int as opened, count(distinct player_id)::int as openers from openings o join airings using (at) where ad_id = a.id) o
   order by a.created_at, a.id`);
-export type Aired = { at: number; name: string; byHand: boolean; radios: number; heard: number; opened: number };
-/** The last ones that went out. */
+export type Aired = { at: number; name: string; city: string; pack: string | null; byHand: boolean; radios: number; heard: number; opened: number };
+/** The last ones that went out. pack: the name of the package for which it did, also if the advert is in another one by now. */
 export const aired = (n = 20) => rows<Aired>(sql`
-  select (extract(epoch from r.at) * 1000)::float8 as at, a.name, r.by_hand as "byHand", r.radios, (select count(*) from hearings where at = r.at)::int as heard, (select coalesce(sum(times), 0) from openings where at = r.at)::int as opened
-  from airings r join radio_ads a on a.id = r.ad_id order by r.at desc limit ${n}`);
-export type Day = { day: string; id: string; name: string; times: number; heard: number; people: number; opened: number };
+  select (extract(epoch from r.at) * 1000)::float8 as at, a.name, r.city, p.name as pack, r.by_hand as "byHand", r.radios, (select count(*) from hearings where at = r.at)::int as heard, (select coalesce(sum(times), 0) from openings where at = r.at)::int as opened
+  from airings r join radio_ads a on a.id = r.ad_id left join packs p on p.id = r.pack_id order by r.at desc limit ${n}`);
+export type Day = { day: string; id: string; name: string; pack: string | null; times: number; heard: number; people: number; opened: number };
 /** The same by day in Athens, for the last two weeks. */
 export const daily = () => rows<Day>(sql`
-  select (r.at at time zone 'Europe/Athens')::date::text as day, a.id, a.name, count(distinct r.at)::int as times, count(h.player_id)::int as heard, count(distinct h.player_id)::int as people,
+  select (r.at at time zone 'Europe/Athens')::date::text as day, a.id, a.name, string_agg(distinct p.name, ', ') as pack, count(distinct r.at)::int as times, count(h.player_id)::int as heard, count(distinct h.player_id)::int as people,
     coalesce(sum(h.times), 0)::int as opened
-  from airings r join radio_ads a on a.id = r.ad_id left join (select at, player_id, 0 as times from hearings union all select at, null, sum(times) from openings group by at) h on h.at = r.at
+  from airings r join radio_ads a on a.id = r.ad_id left join packs p on p.id = r.pack_id left join (select at, player_id, 0 as times from hearings union all select at, null, sum(times) from openings group by at) h on h.at = r.at
   where r.at > now() - interval '14 days' group by 1, a.id order by 1 desc, a.created_at, a.id`);
 export async function recording(hash: string) {
   return (await (await db()).select({ sound: radioAds.sound }).from(radioAds).where(eq(radioAds.hash, hash)).limit(1))[0]?.sound;
@@ -101,6 +102,13 @@ export async function spots(city: string = FIRST): Promise<Spot[]> {
   const l = await ask(sql`(a.playing and (p.id is null or ${RUNS}))`, sql`p.id`, sql`left join packs p on p.id = a.pack_id`)
     .catch((e) => (early(e) ? ask(sql`a.playing`, sql`null::text`, sql``) : Promise.reject(e))); // a city on a machine of its own can be there before the packages are in the database
   return l.map((s) => ({ ...s, last: Math.round(s.last) }));
+}
+/** What a city hears next, or what is on there. all: radioAdverts(). It goes by what will run by then: a package may begin before the next break. */
+export async function coming(all: RadioAd[], now: OnAir | null, city: string = FIRST): Promise<RadioAd[]> {
+  if (now?.air) return all.filter((a) => a.id === now.air!.id);
+  if (!now?.next) return [];
+  const at = Math.max(Date.now(), now.next.at), of = new Map(all.map((a) => [a.id, a]));
+  return due((await spots(city)).flatMap(({ id, last }) => { const a = of.get(id); return a ? [{ id, last, on: a.on && (!a.pack || runs(a.pack, at)), pack: a.pack?.id }] : []; })).map(({ id }) => of.get(id)!);
 }
 /** When the last break was over, without those that an admin has started. 0 if there was none. */
 export async function lastBreak(city: string = FIRST): Promise<number> {

@@ -25,6 +25,8 @@ export const DEEDS = {
   air: ['Κουβέντα στον ασύρματο', ['air spoke'], 'rare'], // only for adults
   told: ['Πρώτοι με τα νέα στον ασύρματο', ['told check', 'told closed', 'told jam', 'told rank'], 'rare'],
   carols: ['Κάλαντα', ['kalanta coin'], 'rare'],
+  pita: ['Βασιλόπιτα', ['pita piece', 'pita coin'], 'rare'],
+  coin: ['Φλουρί', ['pita coin'], 'rare'],
   fireworks: ['Πυροτεχνήματα Πρωτοχρονιάς', ['fireworks saw'], 'rare'],
 };
 /** The strange things that one may see, by their theme (street/omens.js). */
@@ -43,6 +45,7 @@ export function deed(what, m) {
     closed: () => m.in && 'in',
     omen: () => m.theme,
     fireworks: () => 'saw',
+    pita: () => m.yes && (m.coin ? 'coin' : 'piece'),
     air: () => 'spoke',
     told: () => m.what,
     board: () => m.at && 'got',

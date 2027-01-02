@@ -1,6 +1,7 @@
 'use client';
 import { useActionState, useState } from 'react';
 import type { prompts } from '@/db/schema';
+import { where } from '@/src/cities/signs.js';
 import { MOMENTS } from '@/src/game/moments.js';
 import { add, change, invent, type Told } from '../../actions';
 
@@ -22,7 +23,7 @@ function Fields({ p, at }: { p?: Prompt; at: At }) {
         <label>Πότε<select name="moment" defaultValue={p?.moment || 'any'}>{Object.entries(MOMENTS).filter(([k, m]) => !('city' in m) || m.city === at.id || k === p?.moment).map(([k, m]) => <option key={k} value={k}>{m.el}</option>)}</select></label>
         <label className="check"><input type="checkbox" name="old" defaultChecked={p?.old} />Μόνο από μεγάλους</label>
         <label className="check"><input type="checkbox" name="tourist" checked={tourist} onChange={(e) => set(e.target.checked)} />Από τουρίστα</label>
-        {at.many ? <label className="check"><input type="checkbox" name="here" defaultChecked={here} />Μόνο στην {at.is}</label> : here && <input type="hidden" name="here" value="on" />}
+        {at.many ? <label className="check"><input type="checkbox" name="here" defaultChecked={here} />Μόνο {where(at.id)}</label> : here && <input type="hidden" name="here" value="on" />}
         <input type="hidden" name="city" value={at.id} />
       </div>
     </>

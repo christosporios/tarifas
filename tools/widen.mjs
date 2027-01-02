@@ -52,6 +52,8 @@ function ray(town, x, z, nx, nz) {
   }
   return d;
 }
+/** Half as wide as PLACE.wide says that a street with both directions is there: { names, box: [west, north, east, south], hw }. */
+export const said = (nav, e) => { const [x, z] = nav.at(e, e.len / 2); return e.one || e.up ? 0 : (PLACE.wide?.find(({ names, box: [w, n, o, s] }) => names.test(nav.names[e.name]?.[0] || '') && x > w && x < o && z > n && z < s)?.hw ?? 0); };
 /** The blocks that get wider: { e, hw: half as wide as they will be, shift: metres to the right }. least: metres that such a block has to win. */
 export function narrow(nav, town, least = LEAST) {
   const still = kept(nav), rails = tracks(nav), by = new Map(), fixed = (e) => RAILED.has(e.i) || still.has(e) || [e.a, e.b].some((k) => nav.nodes[k].all.some((o) => o.up)); // up: bridges and ramps
@@ -75,9 +77,9 @@ export function narrow(nav, town, least = LEAST) {
     return sides.map((l) => l.sort((a, b) => a - b)[Math.floor(l.length * 0.15)] - WALK);
   };
   for (const e of nav.edges) {
-    const n = e.fwd.length, end = Math.min(STEP, e.len / 3);
-    if (!e.main || e.cls > 3 || (n < 2 && (!PLACE.both || e.one)) || (2 * e.hw - e.kerbside - e.kerbleft) / (e.one ? n : 2 * n) >= (n < 2 ? PLACE.both : NARROW[+(e.one && n > 2)]) || fixed(e)) continue;
-    const [right, left] = room(e, end, e.len - end) || [0, 0], want = (e.one ? n / 2 : n) * GOOD + RIM + (e.kerbside + e.kerbleft) / 2;
+    const n = e.fwd.length, end = Math.min(STEP, e.len / 3), real = said(nav, e);
+    if (real ? e.hw > real - 0.05 : !e.main || e.cls > 3 || (n < 2 && (!PLACE.both || e.one)) || (2 * e.hw - e.kerbside - e.kerbleft) / (e.one ? n : 2 * n) >= (n < 2 ? PLACE.both : NARROW[+(e.one && n > 2)]) || fixed(e)) continue;
+    const [right, left] = room(e, end, e.len - end) || [0, 0], want = real || (e.one ? n / 2 : n) * GOOD + RIM + (e.kerbside + e.kerbleft) / 2;
     if (Math.min(want, (right + left) / 2) < e.hw + least) continue;
     // the street that it goes on into bends over to it, as far as it has room itself
     let lo = -FAR, hi = FAR;
@@ -97,6 +99,12 @@ export function narrow(nav, town, least = LEAST) {
   }
   return [...by.values()];
 }
+
+/** Avenues whose two directions lie too far apart, because the map gives them no hard shoulder: PLACE.shoulders has [names, half as wide as each is]. The kerb on the right stays where it is, the one towards the strip in the middle moves. */
+export const shoulders = (nav) => nav.edges.flatMap((e) => {
+  const [, hw] = (e.one && !e.up && e.cls < 3 && PLACE.shoulders?.find(([names]) => names.test(nav.names[e.name]?.[0] || ''))) || [], shift = e.hw - hw, side = e.hw + e.walk - WALK;
+  return shift < -0.05 ? [{ e, hw, shift, right: side, left: side - 2 * shift }] : [];
+});
 
 /** The line of a street, so many metres further to the right. */
 const beside = ({ pts }, o) => pts.map(([x, z], k) => { const [a, b] = [pts[Math.max(0, k - 1)], pts[Math.min(pts.length - 1, k + 1)]], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [x - ((b[1] - a[1]) / l) * o, z + ((b[0] - a[0]) / l) * o]; });
@@ -230,11 +238,13 @@ export function lay(nav, town, { by, old, nodes, touched, paved, fill = 0 }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const nav = whole(), town = new Town(), wide = narrow(nav, town), by = new Map(wide.map((w) => [w.e, w]));
+  const nav = whole(), town = new Town(), wide = process.argv.includes('--shoulders') ? shoulders(nav) : narrow(nav, town), by = new Map(wide.map((w) => [w.e, w]));
   // ---------------------------------------------------------------- where the junctions go, and with them the ends of all streets there
   const nodes = new Map(), old = new Map();
   for (const n of new Set(wide.flatMap(({ e }) => [e.a, e.b]))) {
-    const N = nav.nodes[n], push = N.all.filter((e) => by.has(e)).map((e) => { const c = course(e.pts), [, , dx, dz] = c.at(e.a === n ? 0.1 : c.len - 0.1), { shift } = by.get(e); return [-dz * shift, dx * shift]; });
+    const N = nav.nodes[n];
+    if (N.all.some((o) => o.up)) continue; // a bridge stays where it is, and the street comes to it
+    const push = N.all.filter((e) => by.has(e)).map((e) => { const c = course(e.pts), [, , dx, dz] = c.at(e.a === n ? 0.1 : c.len - 0.1), { shift } = by.get(e); return [-dz * shift, dx * shift]; });
     nodes.set(n, [sum(push.map((p) => p[0])) / push.length, sum(push.map((p) => p[1])) / push.length]);
   }
   const touched = new Set([...nodes.keys()].flatMap((n) => nav.nodes[n].all));

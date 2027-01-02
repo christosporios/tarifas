@@ -7,7 +7,7 @@ import { fresh } from './fresh';
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
 const { db } = await import('./db'), s = await import('../db/schema'), { GUESTS } = await import('../src/game/guests.js'), { H, W, hang, spread } = await import('../src/world/posters.js');
 const { adverts, divide, hanging, hangUp, light, showing, takeDown } = await import('./ads'), { keep, radioAdverts, spots, turnOn, wasHeard, wasOpened, wentOut } = await import('./radio'), { board, finish, forget, start } = await import('./play');
-const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, typed } = await import('./packs'), { behind, results } = await import('./results'), { byDay, calendar, length, places, standing, timeline } = await import('./figures'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
+const { allPacks, called, dropPack, gotIn, keepPack, instant, newKey, openedTheirs, putIn, sponsors, tried, typed } = await import('./packs'), { behind, breaks, results } = await import('./results'), { byDay, calendar, length, nextBreak, places, standing, timeline, told } = await import('./figures'), { reserved, state } = await import('./runs'), { hold } = await import('./settings'), { MINOR } = await import('./terms');
 
 const HOUR = 3600e3, book = GUESTS as Record<string, object>;
 before(async () => {
@@ -117,6 +117,7 @@ test('a passenger comes to those who have not met them in this package, and is c
   await made({ id: p, starts: Date.now() + HOUR / 2 }), await board(player, b), assert.equal(await (await db()).$count(s.meetings), 0, 'it has not begun'), await made({ id: p, starts: null });
   const [{ ends }] = await allPacks();
   await made({ id: p, on: true });
+  assert.deepEqual([await tried('lent'), await tried('nobody')], [[{ guest: 'lent', pack: p, name: 'Φούρνος', link: 'https://fournos.gr', small: 'Με σουσάμι' }], []], 'an admin tries them');
   assert.deepEqual(await sponsors(player), [{ guest: 'lent', pack: p, name: 'Φούρνος', link: 'https://fournos.gr', small: 'Με σουσάμι', adults: true, until: ends }]);
   await board(player, b), await board(player, b);
   const mine = async () => (await (await db()).select().from(s.meetings).where(eq(s.meetings.playerId, player)));
@@ -196,4 +197,31 @@ test('the days of a campaign are all there, with nothing on those that had nothi
   const three = chart(noon(4), noon(7));
   assert.deepEqual([three.by, three.slots.length, three.slots[0].at, three.slots[24].heard, three.slots[25].opened, three.slots[71].at], ['hour', 72, noon(4), 3, 1, noon(7) - 3600e3]);
   assert.deepEqual([chart(noon(4), noon(20)).by, chart(noon(4), null).slots.map((x) => x.heard), chart(null, null).slots.length], ['day', [1, 0, 5, 0], 2]);
+});
+
+test('the advertiser reads when the next break of each city is, and no promise that nobody can keep', async () => {
+  const M = 60_000, at = Date.UTC(2027, 0, 4, 10), of = (next: number | null, ends: number | null = null, air: object | null = null) => told({ city: '', ...nextBreak({ radios: 3, air, next: next === null ? null : { at: next } } as never, at, ends) } as never, at);
+  assert.deepEqual([of(at + 12 * M - 6000), of(at + 30_000)], [['12:12', 'σε 12 λεπτά'], ['12:00', 'σε λιγότερο από 1 λεπτό']], 'the first word, in Athens');
+  assert.deepEqual([of(at)[0], of(at - M)[0], of(at + M, null, { id: 'x' })[0], of(at + 5 * M, at + 3 * M)[0], of(null)[0]], ['Σε αναμονή', 'Σε αναμονή', 'Τώρα', '–', '–']);
+  assert.equal(nextBreak(null, at, null).is, 'silent');
+  const p = await made({ name: 'Φούρνος', on: true, starts: Date.now() + HOUR }), look = async () => breaks((await allPacks()).find((x) => x.id === p)!, async () => ({ radios: 1, air: null, next: { at: Date.now() + HOUR } }));
+  await keep({ name: 'Σποτ', sound: mp3(3, 41), pack: p }); const [ad] = (await radioAdverts()).filter((a) => a.pack?.id === p);
+  await turnOn(ad.id, true), assert.equal(await look(), null, 'it has not begun');
+  await made({ id: p, starts: null }), assert.deepEqual((await look())!.next.map((b) => [b.city, b.is]), [['Αθήνα', 'at']], 'only where everybody may drive');
+  await turnOn(ad.id, false), assert.equal(await look(), null, 'none is on');
+  await wipe();
+});
+
+test('the panel says of every time on the radio for which package it was, also once the advert is in none', async () => {
+  const { aired, coming, daily } = await import('./radio'), p = await made({ name: 'Φούρνος', on: true, starts: Date.now() + HOUR });
+  assert.equal(await keep({ name: 'ψωμί', sound: mp3(3, 9), pack: p }), null);
+  const { id: ad } = (await radioAdverts()).find((a) => a.name === 'ψωμί')!, at = Date.now(), next = async (ahead: number) => (await coming(await radioAdverts(), { radios: 1, air: null, next: { at: at + ahead } }, 'patra')).some((a) => a.id === ad);
+  await turnOn(ad, true);
+  assert.deepEqual([await next(0), await next(2 * HOUR)], [false, true], 'it is in the next break if the package has begun by then');
+  await wentOut({ id: ad, at, byHand: false, radios: 1 }, 'patra');
+  await putIn('radio', ad, null);
+  await wentOut({ id: ad, at: at + 60e3, byHand: true, radios: 1 });
+  assert.deepEqual((await aired(2)).map((r) => [r.name, r.city, r.pack]), [['ψωμί', 'athens', null], ['ψωμί', 'patra', 'Φούρνος']]);
+  assert.deepEqual((await daily()).filter((d) => d.id === ad).map((d) => d.pack)[0], 'Φούρνος');
+  await wipe();
 });

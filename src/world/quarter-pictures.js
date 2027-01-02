@@ -1,5 +1,6 @@
 // Pictures for the parts of town in quarters.js, painted at start-up like all the others (textures.js): what is written on the walls of Εξάρχεια,
 // bougainvillea and the stands of the souvenir shops for Πλάκα, box trees for Κολωνάκι. N is 512; what is left clear is cut out.
+import { CITY } from '#here';
 import { LOOK } from '#look';
 import { plates } from './numbers.js';
 
@@ -13,17 +14,25 @@ const HAND = {
   Ο: [RING.flat()], Π: [[0, 1, 0, 0, 0.9, 0, 0.9, 1]], Ρ: [[0, 1.05, 0, 0, 0.75, 0.08, 0.75, 0.42, 0, 0.52]], Σ: [[0.9, 0, 0, 0, 0.5, 0.5, 0, 1, 1, 1]], Τ: [[0, 0, 1, 0], [0.5, 0, 0.5, 1.02]], Υ: [[0, 0, 0.5, 0.5, 1, 0], [0.5, 0.5, 0.5, 1]],
   Φ: [RING.map(([x, y]) => [x, 0.2 + 0.55 * y]).flat(), [0.5, 0, 0.5, 1.05]], Χ: [[0, 0, 0.9, 1], [0.95, 0, 0, 1]], Ψ: [[0, 0, 0.1, 0.5, 0.5, 0.62, 0.9, 0.5, 1, 0], [0.5, 0, 0.5, 1]], Ω: [[0, 1, 0.3, 1, 0.05, 0.55, 0.2, 0.05, 0.5, 0, 0.8, 0.05, 0.95, 0.55, 0.7, 1, 1, 1]], ' ': [],
 };
+// Latin ones: those that look alike are the same, and the rest
+for (const [latin, greek] of ['AΑ', 'BΒ', 'EΕ', 'ZΖ', 'HΗ', 'IΙ', 'KΚ', 'MΜ', 'NΝ', 'OΟ', 'PΡ', 'TΤ', 'XΧ', 'YΥ']) HAND[latin] = HAND[greek];
+Object.assign(HAND, {
+  C: [RING.slice(2, 12).flat()], D: [[0, 1, 0, 0, 0.6, 0.04, 0.95, 0.4, 0.85, 0.8, 0.5, 1, 0, 1]], F: [[0.85, 0, 0, 0, 0, 1.02], [0, 0.5, 0.65, 0.47]], G: [[...RING.slice(2, 11).flat(), 1, 0.55, 0.55, 0.55]], J: [[0.7, 0, 0.7, 0.8, 0.4, 1, 0, 0.8]],
+  L: [[0, 0, 0, 1, 0.85, 0.98]], Q: [RING.flat(), [0.6, 0.7, 1, 1.08]], R: [[0, 1.05, 0, 0, 0.75, 0.08, 0.75, 0.42, 0, 0.52, 0.85, 1.05]], S: [[0.9, 0.08, 0.5, 0, 0.08, 0.2, 0.2, 0.42, 0.8, 0.58, 0.9, 0.82, 0.5, 1, 0, 0.9]],
+  U: [[0, 0, 0.02, 0.75, 0.4, 1, 0.82, 0.75, 0.85, -0.03]], V: [[0, 0, 0.5, 1, 1, 0]], W: [[0, 0, 0.25, 1, 0.5, 0.35, 0.75, 1, 1, 0]],
+});
 
 /** Eight lines, white: the wall gives them their colour. The last two with a roller, the others with a can. */
 function words(g, r) {
   g.strokeStyle = g.fillStyle = '#fff';
+  if (CITY.left) g.save(), g.translate(N, 0), g.scale(-1, 1);
   LOOK.slogans.forEach((text, k) => {
-    const can = k < 6, y0 = N - (k + 1) * 64, all = [...text], step = (N - 20) / all.reduce((s, c) => s + (c === ' ' ? 0.55 : c === 'Ι' ? 0.6 : 1), 0), high = can ? 38 : 48;
+    const can = k < 6, y0 = N - (k + 1) * 64, all = [...text], step = (N - 20) / all.reduce((s, c) => s + (c === ' ' ? 0.55 : /[ΙI]/.test(c) ? 0.6 : 1), 0), high = can ? 38 : 48;
     (g.lineWidth = can ? Math.min(6.5, step * 0.2) : Math.min(11, step * 0.3)), (g.lineCap = g.lineJoin = can ? 'round' : 'square');
     if (!can) g.lineJoin = 'miter';
     let x = 10;
     for (const c of all) {
-      const wide = step * (c === ' ' ? 0.55 : c === 'Ι' ? 0.6 : 1), dy = can ? (r() - 0.5) * 7 : 0, size = can ? high * (0.92 + 0.16 * r()) : high, lean = can ? 5 : 0;
+      const wide = step * (c === ' ' ? 0.55 : /[ΙI]/.test(c) ? 0.6 : 1), dy = can ? (r() - 0.5) * 7 : 0, size = can ? high * (0.92 + 0.16 * r()) : high, lean = can ? 5 : 0;
       for (const s of HAND[c]) {
         g.beginPath();
         for (let i = 0; i < s.length; i += 2) g.lineTo(x + wide * (0.1 + 0.74 * s[i]) + (1 - s[i + 1]) * lean + (can ? (r() - 0.5) * 2 : 0), y0 + (64 - high) / 2 + dy + s[i + 1] * size);
@@ -34,6 +43,7 @@ function words(g, r) {
       x += wide;
     }
   });
+  if (CITY.left) g.restore();
 }
 
 /** Works in one quarter of the picture: columns from the left, rows from the bottom. */
@@ -94,5 +104,5 @@ function box(g, r) {
 }
 
 /** In the order of PIC in quarters.js; the small things in the order of `bit` there. */
-const climber = LOOK.climber === 'vine' ? vine : bougainvillea;
-export const quarterPictures = (r) => [(g) => words(g, r), (g) => (cell(g, 0, () => climber(g, r, false)), cell(g, 1, () => climber(g, r, true)), cell(g, 2, () => stand(g, r)), cell(g, 3, () => box(g, r))), plates];
+const climber = (...a) => (LOOK.climber === 'vine' ? vine : bougainvillea)(...a); // asked when it is painted: this file may run before there is a city
+export const quarterPictures = (r) => [(g) => words(g, r), (g) => (cell(g, 0, () => climber(g, r, false)), cell(g, 1, () => climber(g, r, true)), cell(g, 2, () => stand(g, r)), cell(g, 3, () => box(g, r))), (g) => plates(g, LOOK.numbers)];

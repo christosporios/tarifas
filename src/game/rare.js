@@ -5,12 +5,13 @@ import { LEFT } from './updates.js';
 import { means } from './answers.js';
 import { AWAY, GUESTS, NAMES, arrived, opening, says, where } from './guests.js';
 import { plain } from './out.js';
+import { lucky } from './pita.js';
 import { raised } from './decks.js';
 import { AIR, RULES } from './wire.js';
 import { open } from './workshop.js';
 
 export const OFTEN = 1 / 10; // of all who wait at the kerb, until this player has met them all. One in five while there were three of them; with eight in Athens the owner wants them rarer
-export const PAID = 1 / 100; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the ten others is in Athens, for the owner wants few to meet them. Each comes once
+export const PAID = 1 / 120; // of all who wait, while an advertiser has a passenger here whom this player has not met yet (`sponsor` in guests.js): as rare as one of the twelve others is in Athens, for the owner wants few to meet them. Each comes once
 const LINGERS = 20; // seconds that the link of such a one stays after the ride: at the wheel hardly anybody opens it
 const MET = 'tarifas-guests'; // kept in the browser, for all cities together: each comes once
 const GIFT = 'tarifas-gift', DAY = 86400e3, NEVER = 9e15; // from when on whoever leaves a pass may come again to a driver who has met them and got none, in ms since 1970
@@ -19,6 +20,9 @@ const FIRST = 13, LEAST = 15, MOST = 50, SEIZED = 8; // seconds until the first 
 const NEAR = 200, PACE = 7; // metres before the end where they fall silent, and metres a second that a cab makes with lights and all
 const BEND = 0.9, AFTER = 5, SETTLES = 3; // radians: what counts as a turn, for so many seconds after it, and how fast the heading before it is forgotten
 const STRAY = 200; // metres of way that a wrong turn has cost, before it counts as one
+const HARD = -6, LATELY = 3; // m/s² of braking that whoever sits there feels in their foot, and for how many seconds it is worth a word
+const SOON = 3.5; // seconds that it takes to say that a light will change
+const SHOWS = 2.6, RESTS = 18; // seconds that whoever sits in front points at the road, and until they do it again unasked
 const AGAIN = 45; // seconds until the same is said to another crash
 const PURSE = 9; // seconds to choose how one is paid. Whoever says nothing gets money
 
@@ -52,13 +56,22 @@ export class Rare {
     const { f } = this;
     if (!f.done || f.stranger) return;
     const paid = this.sponsors.filter(({ guest: id }) => !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length);
-    if (paid.length && paying < PAID) {
+    // whoever tries one from /admin/packs (src/trying.js) meets them at once
+    if (paid.length && (paying < PAID || globalThis.trying)) {
       const s = paid[Math.floor(Math.random() * paid.length)];
       return { ...this.stands(s.guest), sponsor: s }; // goes along with them: when they get in, the package may be over
     }
-    if (luck > OFTEN) return;
-    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / OFTEN) * can.length)];
+    const often = OFTEN * (lucky(f.g.clock.now) ? 2 : 1); // after the coin of a vasilopita. Those of advertisers, above, stay as rare as they are
+    if (luck > often) return;
+    const can = NAMES.filter((id) => !GUESTS[id].sponsor && !AWAY.includes(id) && (!this.met.includes(id) || this.again(id)) && !f.hail.some((p) => p.guest === id) && f.g.sound.recorded(GUESTS[id].mum, id) && this.places(id, at).length), guest = can[Math.floor((luck / often) * can.length)];
     return guest && this.stands(guest);
+  }
+  /** Somebody tries one from /admin/packs (src/trying.js): of those who stood there before our server had said who may come, nobody stays, and that one waves a little further on. */
+  tried() {
+    const { f } = this;
+    if (!globalThis.trying || !this.sponsors.length) return;
+    for (const p of [...f.hail]) f.drop(p);
+    for (let i = 0; i < 20 && !f.hail.length; i++) f.addHailer(50, 170, true);
   }
   /** The start of a hailer. */
   stands(guest) {
@@ -112,12 +125,13 @@ export class Rare {
   /** Says on the screen, from the door on, that this one is an advert, and whose. */
   sign(R) {
     clearTimeout(this.signs);
-    this.f.g.hud.sponsor?.(R.rare?.ad ?? null, () => this.f.g.record.visit(R));
+    this.f.g.hud.sponsor?.(R.rare?.ad ?? null, () => this.f.g.record.opened(R));
   }
   /** They are out. Whoever wants to know more has a moment for it now. */
   left(R) {
     if (!R.rare?.ad) return;
     clearTimeout(this.signs);
+    this.f.g.hud.parted?.();
     this.signs = setTimeout(() => this.f.g.hud.sponsor?.(null), LINGERS * 1000);
   }
   /** A new game. */
@@ -137,13 +151,17 @@ export class Rare {
   update(R, d, dt) {
     const { f } = this, { car, sound } = f.g, S = R.rare, G = GUESTS[R.p.guest], wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     const bend = wrap(car.h - S.h);
-    if (Math.abs(bend) > BEND) S.bend = R.t;
+    if (Math.abs(bend) > BEND) {
+      S.bend = R.t;
+      if (G.front && R.t > (R.shows ?? -RESTS) + RESTS) R.shows = R.t + SHOWS;
+    }
     S.h += bend * Math.min(1, dt / SETTLES);
+    if (car.accel < HARD) S.brake = R.t;
     if (f.talk.busy) S.at = Math.max(S.at, R.t + 8); // the two of them have something to talk about
     if (S.call?.length) return this.phone(R);
     if (d < NEAR || !open(f, R)) return;
     const hints = G.road.filter((l) => l.hint), hint = hints[Math.floor((S.hint ?? 0) * hints.length)], last = G.road.find((l) => says(l) === S.said.at(-1))?.about;
-    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(says(l)) && (!l.in || l.in === CITY.id)), c = { ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY }, other = (q) => !last || q.about !== last;
+    const left = G.road.filter((l) => (!l.hint || l === hint) && !S.said.includes(says(l)) && (!l.in || l.in === CITY.id)), c = this.sees(R, S), other = (q) => !last || q.about !== last;
     const l = (S.said.length && R.t > S.last + SEIZED && left.find((q) => q.when?.(c) && other(q))) || (R.t >= S.at && (left.find((q) => !q.when && other(q)) || left.find((q) => !q.when)));
     if (!l) return;
     const text = says(l);
@@ -152,6 +170,7 @@ export class Rare {
     S.at = R.t + Math.min(MOST, Math.max(LEAST, (R.left - NEAR) / PACE / left.length));
     if (l.call) (S.call = [...l.call]), this.phone(R);
     else this.say(R, text);
+    if (l.shows) R.shows = R.t + SHOWS;
     if (l.ask) this.question(R, l);
     else if (S.said.length === 1 && f.talk.price && !f.g.first.on && f.talk.offers(15, true)) f.g.record.note('pass', { at: 'question' }); // it is now that one would want to answer
     const next = left.find((q) => q !== l && !q.when);
@@ -165,6 +184,15 @@ export class Rare {
     this.say(R, line);
     if (who) f.g.hud.subtitle(`${who}: ${line}`);
     S.at = Math.max(S.at, R.t + SEIZED);
+  }
+  /** What the lines go by that wait for their moment. */
+  sees(R, S) {
+    const { f } = this;
+    return {
+      ...f.scene(), turned: R.t - S.bend < AFTER, astray: R.left > R.best + STRAY,
+      braked: R.t - S.brake < LATELY && !(S.hit > S.brake - LATELY), // a wall brakes hard too, and has a line of its own
+      get changes() { return f.stopFor > 1 && f.red() && !f.red(SOON); }, // looks for the light only for whoever has a line about it
+    };
   }
   /** what: ask, answers, yes or first and second, as in guests.js. then(i): what comes of it. */
   question(R, { answers, yes, first, second }, then, more) {

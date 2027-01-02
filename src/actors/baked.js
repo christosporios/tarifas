@@ -7,6 +7,7 @@ export const BAKED = {
   astraj: 'cda2d2 108bd3 ed7bb7 1752ea',
   astrak: '362ef9 a91999 3aaf28 91d8d2',
   astral: 'f3aa32 3a3242 275d61 f6fc49',
+  blackcab: '882774 4920cb 3db6db c4f971',
   'bmw-r1200gs': '77d162 50985a c873b5 7841fe',
   bmw5g30: '6c8f37 626971 199e84 d8b0bf',
   c3a: 'ee21c6 99b83d 23a9fe 8b8d73',

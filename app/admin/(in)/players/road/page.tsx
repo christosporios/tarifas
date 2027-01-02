@@ -6,7 +6,7 @@ import { KINDS, type Kind, type Met } from '@/lib/events';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Change, Columns } from '../../charts';
 import { Back, Head } from '../../head';
-import { apart, rare, small, soon, sums } from '../../kept';
+import { apart, asOf, rare, small, soon, sums } from '../../kept';
 import { CLOCK, SPANS, along, at, n1, pick, prior, span, upTo } from '../../say';
 import { tabs } from '../tabs';
 
@@ -15,17 +15,17 @@ export const metadata: Metadata = { title: 'Τι κάνουν στον δρόμ�
 /** What they do once they drive: the rides they bring to their end, how they talk to the passengers, the cities one beside the other, and whom they meet on the way. */
 export default async function Page({ searchParams }: PageProps<'/admin/players/road'>) {
   await requireReader();
-  const days = pick((await searchParams).days, SPANS, 14), [s, road, towns, { then }, more, guests] = await Promise.all([sums(days), small(days), apart(days), soon(), tabs(), rare()]), { now, before } = s, was = before.shifts > 0;
+  const days = pick((await searchParams).days, SPANS, 14), [s, road, towns, { then }, more, guests] = await Promise.all([sums(days), small(days), apart(days), soon(), tabs(), rare()]), { now, before } = s, from = asOf(s, road, towns), was = before.shifts > 0;
   const today = s.daily.at(-1)!, names = along(s.daily), none = (Object.keys(KINDS) as Kind[]).filter((k) => !road.some((m) => m.what === k)), young = Date.now() - days * 86400e3;
   const did = ({ what, how, wait, since }: Met) => [
     ...Object.entries(KINDS[what][2]).flatMap(([h, name]) => { const n = how.find((d) => d.how === h)?.players; return n ? [`${name}: ${n1(n)}`] : []; }),
     ...(wait === null ? [] : [`μεσαία αναμονή: ${n1(wait)}″`]), ...(since - young > 2 * 86400e3 ? [`πρώτη φορά ${at(since, { day: 'numeric', month: 'numeric', ...CLOCK })}`] : []),
   ].join(' · ');
   const part = (n: number) => (guests.drivers ? n1((n / guests.drivers) * 100) : '–');
-  const Tile = ({ name, is, then, how = n1 }: { name: string; is: number; then: number; how?: (v: number) => string }) => <div className="tile"><span>{name}</span><b>{how(is)}</b><small>{was ? <><Change now={is} was={then} />{prior(days, how(then))}</> : `σε ${span(days)}`}</small></div>;
+  const Tile = ({ name, is, then, how = n1 }: { name: string; is: number; then: number; how?: (v: number) => string }) => <div className="tile"><span>{name}</span><b>{how(is)}</b><small>{was ? <><Change now={is} was={then} />{prior(days, how(then), from)}</> : `σε ${span(days)}`}</small></div>;
   return (
     <>
-      <Head title="Παίκτες" more={more}>
+      <Head title="Παίκτες" from={from} more={more}>
         <span className="sign all">Όλες οι πόλεις</span>
         <Back days={days} to={(d) => `/admin/players/road?days=${d}`} />
       </Head>
@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/players/r
         <section>
           <header><h2>Τι συνάντησαν στον δρόμο</h2><span className="soft">παίκτες, ο καθένας μία φορά. Κάτω από κάθε όνομα, τι έκαναν στις {span(days)}</span></header>
           <div className="wide"><table>
-            <thead><tr><th />{days > 1 && <><th className="n">Σήμερα</th><th className="n">Χθες {upTo()}</th></>}<th className="n">{span(days)}</th></tr></thead>
+            <thead><tr><th />{days > 1 && <><th className="n">Σήμερα</th><th className="n">Χθες {upTo(from)}</th></>}<th className="n">{span(days)}</th></tr></thead>
             <tbody>
               <tr><td>Όσοι οδήγησαν</td>{days > 1 && <><td className="n">{n1(today.players)}</td><td className="n">{n1(then.players)}</td></>}<td className="n">{n1(now.players)}</td></tr>
               {road.map((m) => { const what = did(m); return <tr key={m.what}><td>{KINDS[m.what][0]}{what && <><br /><span className="soft small">{what}</span></>}</td>{days > 1 && <><td className="n">{n1(m.days.find((d) => d.day === today.day)?.players || 0)}</td><td className="n">{n1(m.yesterday)}</td></>}<td className="n">{n1(m.players)}</td></tr>; })}

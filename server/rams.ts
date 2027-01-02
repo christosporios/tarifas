@@ -10,6 +10,7 @@ export const SAME = { n: 3, within: 5 * MIN }; // crashes with one and the same 
 export const MANY = { n: 5, cabs: 3, within: 10 * MIN }; // or with several
 export const HARD = 4; // metres a second: what is lighter is how people drive in a jam
 export const GAP = 10 * S; // one that comes sooner after the last one belongs to it, and nobody has had the time to read the warning
+export const READ = 30 * S; // so long after the warning it only counts and puts nobody out: a beginner on a phone who was stuck behind a cab that stood there was out 13 seconds after it (31 December 2026)
 const EVEN = 3; // so many times as often as the other one: who gives as much as they get is playing with a friend
 const CHANCE = new Set(['red', 'turn', 'yield', 'both']); // that is how one crashes at a junction, and not how one goes for somebody
 const EASED = 0.75, LOOK = 1 * S; // whoever has lost a quarter of their speed in the last second has tried not to
@@ -54,14 +55,23 @@ export class Rams {
     if (l.length && now - l.at(-1)!.at < GAP) return told;
     l.push({ at: now, licence: whom.licence, why, force, whom: whom.id }), this.own.set(by.id, l);
     const fresh = (h: Own) => now - h.at <= SAME.within, same = l.filter((h) => h.whom === whom.id && fresh(h)), back = (this.own.get(whom.id) || []).filter((h) => h.whom === by.id && fresh(h));
-    const one = same.length >= EVEN * back.length, cabs = new Set(l.map((h) => h.whom)).size, kind: Kind | null = same.length >= SAME.n && one ? 'same' : l.length >= MANY.n && cabs >= MANY.cabs ? 'many' : null;
-    if (kind && (mild || (this.warned.get(by.id) || 0) > now)) {
+    const one = same.length >= EVEN * back.length, cabs = new Set(l.map((h) => h.whom)).size, until = this.warned.get(by.id) || 0, read = until > now && now - (until - MANY.within) >= READ;
+    const due = read && this.due(by.id, l.slice(0, -1)), kind: Kind | null = due || (same.length >= SAME.n && one) ? 'same' : l.length >= MANY.n && cabs >= MANY.cabs ? 'many' : null;
+    if (!mild && until > now && !read) return told; // and the warning stands as it is: a new one would begin the time again
+    if (kind && (mild || read)) {
       this.own.delete(by.id), this.warned.delete(by.id);
-      told.out = { id: by.id, kind, hits: (kind === 'same' ? same : l).map(({ whom: _, ...h }) => h) };
+      told.out = { id: by.id, kind, hits: (kind === 'same' && !due ? same : l).map(({ whom: _, ...h }) => h) };
     } else if (kind || (same.length === SAME.n - 1 && one) || (l.length === MANY.n - 1 && cabs >= MANY.cabs - 1)) {
       if (!mild) this.warned.set(by.id, now + MANY.within), (told.warned = by.id);
     }
     return told;
+  }
+  /** Has one cab been hit too often while the warning was still being read? The two drive through each other since then, so the next one they drive into, whoever it is, is one too many. */
+  private due(id: string, l: Own[]) {
+    return [...new Set(l.map((h) => h.whom))].some((whom) => {
+      const same = l.filter((h) => h.whom === whom), back = (this.own.get(whom) || []).filter((h) => h.whom === id);
+      return same.length >= EVEN * back.length && same.some((h, i) => i >= SAME.n - 1 && h.at - same[i - SAME.n + 1].at <= SAME.within);
+    });
   }
   /** Until when these two drive through each other, or 0. */
   apart(a: string, b: string) {

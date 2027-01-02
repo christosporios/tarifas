@@ -21,12 +21,13 @@ export function shortest(free, here = CITY.id) {
 }
 const APART = 20; // how many more have to wait on one server of a city than on another before anybody goes over
 /** The other server of this city to which somebody in the queue goes over by itself, or null: the streets are the same, and there it is their turn sooner. place: theirs in the queue of `here`.
-    As many of the first ones as there are free seats. Then those at the very end, until both queues are equally long: they go to the end of the other one, and that has to be nearer than where they stand.
+    As many of the first ones as there are free seats, but some stay (`keep`, from lib/rooms.ts). Then those at the very end, until both queues are equally long: they go to the end of the other one, and that has to be nearer than where they stand.
     Until 30 Dec 2026 it was every second one from the front, and the sixth here could become the last of a hundred there. */
 export function twin(free, here, place) {
   const mine = free?.queue?.[here], [best] = twins(here).filter((id) => id !== here && free?.queue?.[id] !== undefined).sort((a, b) => (free[b] || 0) - (free[a] || 0) || free.queue[a] - free.queue[b]);
+  if (best && place > 0 && free.closed?.includes(here)) return best; // nobody gets a licence here any more
   if (!best || mine === undefined || !(place > 0)) return null;
-  const seats = free[best] >= ENOUGH ? free[best] : 0, behind = place - seats, more = Math.floor((mine - seats - free.queue[best]) / 2);
+  const seats = free[best] >= ENOUGH ? Math.min(free[best], Math.max(0, mine - (free.keep?.[here] || 0))) : 0, behind = place - seats, more = Math.floor((mine - seats - free.queue[best]) / 2);
   return behind <= 0 || (2 * more >= APART && behind > free.queue[best] + more) ? best : null;
 }
 /** The place that somebody still has in another queue: { id, kept }, or null. */

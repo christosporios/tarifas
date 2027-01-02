@@ -84,6 +84,18 @@ export default {
   joined: ['Περιφερειακή Δραπετσώνας'],
   /** Streets of the south that are bridges from one end to the other, though nothing passes under most of them (tools/viaducts.mjs), by the place halfway along each: Ηετιώνεια Ακτή above the port of Piraeus, with its slip roads. Photographs show it. */
   viaducts: [[-9500.6, 3489.3], [-9501.1, 3482], [-9863.4, 3578.1], [-9913.4, 3585], [-9847.8, 3584.4], [-9917.4, 3610.2], [-9912.8, 3592.6], [-9841.7, 3558.4]],
+  /** Where the ground rises towards the end of such a bridge: kept so high above it the road went up the hill with the ground, and fell three metres over thirty right behind it, before the big bend and the tunnel of Δραπετσώνα (tools/viaducts.mjs).
+      streets: by the place halfway along each, in the order in which one drives. through: places on them and how many metres above the ground the road is there, or null for as high as it was anyway; from one to the next it climbs or falls evenly. */
+  grades: [
+    { streets: [[-9863.4, 3578.1], [-9929.3, 3568.5], [-9955.5, 3552.5]], through: [[-9851, 3577.4, null], [-9916, 3577, 4.8], [-9968.2, 3544.1, 0.25], [-9979, 3537, 0]] },
+    { streets: [[-9961, 3559.5], [-9936, 3573.5], [-9913.4, 3585]], through: [[-9979, 3551, 0], [-9917, 3583, 4.8], [-9897, 3588, null]] },
+  ],
+  /** One-way streets beside the ramp of an underpass that are wider in the map than what the ramp leaves of them, by the place halfway along each, and how many metres its wall takes from them on the left: the left lane of Χαμοστέρνας lay over the ramp under Πειραιώς,
+      without a wall, and whoever went straight on in it fell into the tunnel. tools/dividers.mjs tells the lanes, tools/levels.mjs builds the wall. */
+  besides: [[-3033.8, 778.4, 2.5]],
+  /** Streets of the centre that run under others which came only with the west (tools/unders.mjs), by the place halfway along each: both ways of Αθηνών under Θηβών. levels.json has them from OpenStreetMap.
+      How long the ramps are before and behind it, metres, if they may not be as long as those of bridges.mjs: towards the city the side road comes so close that the wall would stand in its left lane. */
+  unders: [[-4333.6, -2878.3], [-4340.2, -2865.4, [87, 67]]],
   /** Junctions that stay on the ground although a ramp begins there (tools/meets.mjs): Φιλινού and Ευρυδάμαντος with Λαγουμιτζή, above its underpass. */
   meets: [[-1158, 1865], [-1152, 1871], [-1172, 1878]],
   /** And junctions of the south that were dug in, because the mouth of a tunnel is right behind them (tools/flat.mjs). on: what stays on the ground. grade: how steep the ramp is that begins behind it. within: between which x, z, x, z the map is made anew.
@@ -208,6 +220,7 @@ export default {
     [-312, -1743, 'Πατησίων'], [-288, -1767, ''], [-7380, 3012, 'Δημοσθένους Ομηρίδου Σκυλίτση'], [-708, -1533, 'Αχαρνών'], [1088, 1092, 'Αλκέτου'], // where drivers of the game stood for minutes on 27 Dec 2026: 1259 -> 508, over two minutes 243 -> 51, and 13 % more cars
     [867, 6685, 'Ανεξαρτησίας'], // the junction of Βουλιαγμένης that was still the worst of all: 431 -> 303, over two minutes 68 -> 40, 8 % more cars
     [976, -60, 'Βασιλίσσης Σοφίας'], [971, -35, 'Ριζάρη'], [937, -44, 'Βασιλίσσης Σοφίας'], [-25, -2794, 'Φωκίωνος Νέγρη'], [-741, 2109, 'Ρουμπέση'], // where drivers stood on the evening of 27 Dec: 570 -> 299 in ten hours of the day, over two minutes 70 -> 11
+    [-4316, -2882, 'Αθηνών'], [-4324, -2873, ''], // the side road of Αθηνών and its turn to the left had green together with Θηβών, which they cross: a player asked why nobody minds the lights there (30 Dec 2026). Waits of over a minute at six hours of the day: 589 -> 286, 16 % more cars
   ],
   /** Junctions where some turn off by an arrow of their own: seconds of a whole round, and all their streets: name, where its first car waits, when it is green, and when those who turn left are.
       OpenStreetMap knows the lanes and not the seconds: these are those of the traffic model with the fewest waits. */

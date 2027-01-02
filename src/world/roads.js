@@ -59,7 +59,7 @@ export class Roads {
       return on && !greater ? -w : w;
     };
     for (const e of [...seen].sort((a, b) => b.cls - a.cls || a.i - b.i)) {
-      const p = e.pts, n = p.length, own = ((e.i * 0.61803) % 1) * 0.98 + 0.01 + 2 * (LOOK.setts?.kind(e) || 0), L = [...e.bwd.map((o) => -o), ...e.fwd].slice(0, 4), E = [e.len, end(e, e.a), end(e, e.b), Math.min(2, e.bwd.length)];
+      const p = e.pts, n = p.length, own = ((e.i * 0.61803) % 1) * 0.98 + 0.01 + 2 * (LOOK.setts?.kind(e) || 0), L = [...(e.one ? e.bwd : e.bwd.slice(0, 2)).map((o) => -o), ...e.fwd].slice(0, 4), E = [e.len, end(e, e.a), end(e, e.b), Math.min(2, e.bwd.length)];
       while (L.length < 4) L.push(99);
       for (let k = 0; k < n; k++) {
         const a = p[Math.max(0, k - 1)], b = p[Math.min(n - 1, k + 1)], c = p[k];
