@@ -776,5 +776,9 @@ export const CORNERS = {
   'vouliagmenis-h6': [['17_31'], () => import('./vouliagmenis-h6.js')],
   'vouliagmenis-h8': [['18_35'], () => import('./vouliagmenis-h8.js')],
   'zografou-h6': [['30_26'], () => import('./zografou-h6.js')],
+  'athinas-varvakeios': [['15_24'], () => import('./athinas-varvakeios.js')],
+  'voulis-h8': [['17_26'], () => import('./voulis-h8.js')],
+  'asklipiou-h1': [['17_24'], () => import('./asklipiou-h1.js')],
+  'ipeirou-h48': [['14_20'], () => import('./ipeirou-h48.js')],
 };
 export const portraitsOf = portraits(CORNERS, MOVED);

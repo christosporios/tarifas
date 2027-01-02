@@ -18,7 +18,7 @@ import { LATELY as CRIED, cry, other } from './cries.js';
 import { nextTalk } from './chat.js';
 import { castFor, voiceFor } from './audio.js';
 import { Detour } from './detour.js';
-import { SIGHTS, asks, asksDoor, asksEn, asksPlace, beside, goes, hurried, named, town, unrecorded } from './doors.js';
+import { SIGHTS, asks, asksDoor, asksEn, asksInsider, asksPlace, beside, goes, hurried, named, town, unrecorded } from './doors.js';
 import { kept } from './kept.js';
 import { STAR, kick } from './kick.js';
 import { told } from './local.js';
@@ -114,6 +114,8 @@ const SOUTHWARD = 1 / 12; // one passenger in so many goes to the southern subur
 const OUTSKIRTS = 3000, CORE = 2500, HOMEWARD = [0.4, 0.6, 1], STEP = 600, WORTH = 1500; // WORTH: metres that a ride back has at least
 const NEXT = 1200; // metres: from so near the border they go across it like anywhere else
 const SEASONED = 10, ERRANDS = 1 / 8; // rides before anybody asks for a shop by nothing but its corner, «Στο φαρμακείο, Κυψέλης και Σκύρου», and so many who do from then on: one has to know both streets
+// «Στο Hondos Center, στην Ομόνοια»: those of ROADS.insider that say in which part of town they are come with the shops at corners. HUNCH: rides before anybody leaves that out as well, and from then on more of them ask
+const INSIDERS = [1 / 8, 1 / 5], HUNCH = 25;
 const VOYAGES = 0.4, VOYAGE = [[3000, 5000], [4500, 9000]]; // so many of those at a taxi rank go on a very long ride, and how far: metres as the crow flies, for beginners and for all others
 const TRIES = 6; // destinations looked at for a beginner
 const BEHIND = Math.cos((120 * Math.PI) / 180); // of where the cab points
@@ -609,6 +611,12 @@ export class Fares {
       const all = (P.errands || []).filter((f) => f[7] === voice && ok(f[2], f[3], f[4]));
       return [this.seldom(all, all, (f) => f[0]), ([el, en, x, z, i, px, pz, who, ask, ...clip]) => ({ ...mk(x, z, i, el, en, 40, [ask, asksEn(en)], px, pz), seen: el, clip: [who, ...clip] }), 2];
     };
+    // to a place that every driver knows, by its name alone
+    const insider = () => {
+      const { hour } = this.g.clock, open = ([from, to] = [0, 24]) => (from < to ? hour >= from && hour < to : hour >= from || hour < to);
+      const all = (P.insider || []).filter((f) => (this.done >= HUNCH || f[0].includes(',')) && open(f[7]) && ok(f[2], f[3], f[4]) && this.g.sound.recorded(asksInsider(f[0]), voice));
+      return [this.seldom(all, all, (f) => f[1]), (f) => ({ ...known(f.slice(0, 7)), forms: [asksInsider(f[0])] }), 2];
+    };
     const address = (all, max) => {
       for (let k = 0; k < 400 && all?.length; k++) {
         const a = pick(all);
@@ -631,7 +639,7 @@ export class Fares {
     const long = ROADS.south && nav.towns && !here && r && Math.random() < SOUTHWARD;
     const out = Math.random() < outward.share;
     let best = null; // for that first passenger: the one that is least too far, if none is right
-    for (const f of [...(host ? [] : [haunt]), ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < ERRANDS ? [errand] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), ...(host ? [landmark, landmark, BIG, BIG, ANY, ANY] : []), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near. Most shifts start where nothing well known is within reach, and the first passenger who shows how things are done goes to a place that fewer know, or to a number, rather than far (the evening of 29 Dec 2026: half of their rides were longer than 1400 metres)
+    for (const f of [...(host ? [] : [haunt]), ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < ERRANDS ? [errand] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < INSIDERS[+(this.done >= HUNCH)] ? [insider] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), ...(host ? [landmark, landmark, BIG, BIG, ANY, ANY] : []), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near. Most shifts start where nothing well known is within reach, and the first passenger who shows how things are done goes to a place that fewer know, or to a number, rather than far (the evening of 29 Dec 2026: half of their rides were longer than 1400 metres)
       const [all, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [], l = p?.pair ? all?.filter((o) => !SOLEMN.test(o[0])) : all;
       if (!l?.length) continue;
       const some = !r && (f === famous || f === back) ? [...l].sort(() => Math.random() - 0.5).slice(0, TRIES) : [pick(l)];

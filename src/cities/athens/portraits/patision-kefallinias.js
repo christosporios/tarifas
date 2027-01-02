@@ -1,7 +1,7 @@
 // Πατησίων with Κεφαλληνίας, measured on panoramas of June 2023 (Mapillary 1064996111554103, 1101620874143547, 1434092214013375, 161090766948658, 249272107747965, 273726925155339, 619681460112532, 729972065545799
 // 787723396057943, 1319596122238364 and 945828319868871) and of July 2022 (365595015599377, 611473910333081, 1108133156498809: what trees and shade hid later) that tools/fronts-flat.py straightened. See src/world/portrait.js for what the numbers are. The places that come with these photos are up to 4 m off: each front was found again from its own corner.
 // The posters of the cinema and of the clinic changed with the season or showed faces: only their colours are here.
-import { BAKERY, BIG, CLOTHES, DOOR, MARKET, OFFICE, PHARMACY, SHOP, SMALL, WINDOW, ground, plate, says } from './draw.js';
+import { BAKERY, BIG, CAFE, CLOTHES, DOOR, MARKET, OFFICE, PHARMACY, SHOP, SMALL, WINDOW, ground, plate, says } from './draw.js';
 
 const AT = [-147, -2624];
 const up = (n, f) => Array.from({ length: n }, (_, k) => f(k)).flat();
@@ -115,7 +115,7 @@ const store = {
   plain: [['W', 0, null, -0.8, G3, 0, 0xb0a48f], ['N', 0, null, -0.8, G3, 0, 0xbdb8ae], ['E', 0, null, -0.8, G3, 0, 0x6d675e]],
   panes: [
     ...bays('W', [5.6, 14.4], 5, G3, F3), ...bays('N', [8, 1.2], 5, G3, F3, 1.15),
-    ['W', 0.85, 3.9, 0.15, 2.65, 0.04, BIG, OFFICE], ['W', 4.2, 6.9, 0.05, 2.65, 0.04, SHOP, OFFICE], ['W', 7.6, 9.6, 0, 2.7, 0.04, DOOR], ['W', 12.9, 15.6, 0.1, 2.9, 0.04, SHOP, CLOTHES], ['W', 16.2, 19.6, 0.15, 3.1, 0.04, BIG, CLOTHES],
+    ['W', 0.85, 3.9, 0.15, 2.65, 0.04, BIG, OFFICE], ['W', 4.2, 6.9, 0.05, 2.65, 0.04, SHOP, OFFICE], ['W', 7.6, 9.6, 0, 2.7, 0.04, DOOR], ['W', 12.9, 15.6, 0.1, 2.9, 0.04, SHOP, CAFE], ['W', 16.2, 19.6, 0.15, 3.1, 0.04, BIG, CLOTHES],
     ['N', 9.9, 13.1, 0.15, 2.65, 0.04, BIG, OFFICE], ['N', 0.5, 3, 0.1, 2.7, 0.04, BIG, SMALL], ['N', 3.7, 6.9, 0.2, 2.8, 0.04, BIG, CLOTHES],
   ],
   boxes: [
@@ -127,8 +127,8 @@ const store = {
   cloths: [cloth('W', 1.3, 6, 6, G3, F3, 0x8f8069, 1.5, 0.5), cloth('W', 6.4, 12.6, 6, G3, F3, 0x8f8069, 1.5, 0.5)],
   rails: [['W', 1.3, 19.7, G3 + 5 * F3, 1, 0.5, 'bars', 0xb4b2aa], ['N', 0.3, 13, G3 + 5 * F3, 1, 0.5, 'bars', 0xb4b2aa]],
   boards: [['W', 0.05, 7.4, 2.7, 4.3, 0.1, 'power', 0.45], ['N', 7.55, 13.75, 2.7, 4.3, 0.1, 'power', 0.45], ['W', 0.87, 3.88, 0.17, 2.64, 0.06, 'office', 0.35], ['W', 4.22, 6.88, 0.17, 2.64, 0.06, 'office', 0.35], ['N', 9.92, 13.08, 0.17, 2.64, 0.06, 'office', 0.35], ['N', 6.9, 9.58, 0.3, 1.88, 0.05, 'waves', 0.05],
-    ['N', 0.4, 3.05, 2.85, 4.25, 0.05, 'apple', 0.25], ['W', 16.2, 19.7, 3.25, 4.05, 0.08, 'minerva', 0.5]],
-  pictures: { power: [520, 114, power], office: [260, 200, office], waves: [220, 130, waves('#a9adad')], apple: [230, 122, apple], minerva: plate(300, 68, '#c02a2c', [['M  MINERVA', 0.54, 'slab', 40, '#f4efe9']]) },
+    ['N', 0.4, 3.05, 2.85, 4.25, 0.05, 'apple', 0.25], ['W', 16.2, 19.7, 3.25, 4.05, 0.08, 'minerva', 0.5], ['W', 12.6, 15.6, 2.98, 3.68, 0.15, 'revoir', 0.7], ['W', 10.75, 11.65, 2.62, 3.4, 0.12, 'plaque', 0.3]],
+  pictures: { power: [520, 114, power], office: [260, 200, office], waves: [220, 130, waves('#a9adad')], apple: [230, 122, apple], revoir: [300, 70, (g, w, h) => { ground(g, w, h, '#2d2624'), says(g, 'Au revoir', w * 0.5, h * 0.52, w * 0.9, 'brush', h * 0.8, '#e2392c'); }], plaque: [90, 78, (g, w, h) => { ground(g, w, h, '#8c5a30'), (g.fillStyle = '#18181a'), g.beginPath(), g.ellipse(w / 2, h / 2, w * 0.48, h * 0.46, 0, 0, 7), g.fill(), (g.strokeStyle = '#e9e7e2'), (g.lineWidth = 2.5), g.beginPath(), g.moveTo(w * 0.2, h * 0.58), g.bezierCurveTo(w * 0.35, h * 0.2, w * 0.4, h * 0.8, w * 0.52, h * 0.48), g.bezierCurveTo(w * 0.62, h * 0.25, w * 0.66, h * 0.72, w * 0.8, h * 0.42), g.stroke(); }], minerva: plate(300, 68, '#c02a2c', [['M  MINERVA', 0.54, 'slab', 40, '#f4efe9']]) },
   glows: [['W', 4, 1.2, 3.2, 2, 2.2, 2.3], ['N', 11.4, 1.2, 2.8, 2, 2.2, 2.3], ['W', 17.8, 1.2, 2.6, 2.3, 2, 1.7]],
 };
 

@@ -567,6 +567,21 @@ export function chart(g, nav, { x, z, k }, [W, H], { sea, known = [], shut = [],
     g.restore();
     words.push([a, b, w / 2, 7, r]);
   }
+  // for whoever is asked for one of them and does not know it: in what room the streets leave
+  g.font = `700 11.5px ${FONT}`;
+  for (const f of nav.places.insider || []) {
+    const a = X(f[5] / 10), b = Z(f[6] / 10), t = signed(f[0]), w = g.measureText(t).width;
+    if (a < 0 || a > W || b < 0 || b > H || !free(a, b, w * 0.42)) continue;
+    g.fillStyle = '#8a5a1c';
+    g.beginPath();
+    g.arc(a, b, 2.6, 0, 7);
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = '#f7f1e1';
+    g.strokeText(t, a, b - 10);
+    g.fillText(t, a, b - 10);
+    words.push([a, b - 6, w / 2, 11]);
+  }
   return { X, Z, words };
 }
 /** The cab, larger than life, the way it is standing. */

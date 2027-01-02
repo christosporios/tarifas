@@ -81,4 +81,22 @@ const zara = {
   street: [['clear', 'E', 2.4, 7.1, 1.5, 'tree'], ['clear', 'E', 11.9, 7.1, 1.5, 'tree'], ['clear', 'E', 21.4, 7.2, 1.5, 'tree'], ['mulberry', 'E', 5.9, 7, 1.1], ['mulberry', 'E', 11.7, 7, 1.1], ['mulberry', 'E', 21.2, 7, 1.1]],
 };
 
-export const PORTRAITS = { '16_22': { 8471: zara } };
+/* The green half, up to Βερανζέρου: it was the big store Μινιόν, and whoever asks for that means this block. No photograph shows the old name on it. */
+const LONG = 30.22, NORTH = 20.14, GREEN = ['E', 'N', 'notch', 'turn', 'yard', 'court'], lengths = { E: LONG, N: NORTH, notch: 3.16, turn: 4.79, yard: 6.82, court: 3.26 };
+const minion = {
+  name: 'patision-h23 minion', at: AT, seed: 8462, levels: 8, gf: GF, fh: FH, back: 0, first: 1, paint: OLIVE, slab: [0.2, SAGE],
+  ring: [[-15.7, -44.2, 0], [-17.3, -44.4, 0], [-16.5, -48.4, 1], [3.3, -44.7, 1], [2.7, -41.6, 1], [7.4, -40.7, 1], [1.8, -11, 0], [-17.9, -14.7, 2], [-16.6, -21.4, 2], [-19.8, -22, 0]],
+  frames: { E: { wall: 5 }, N: { wall: 2 }, notch: { wall: 3 }, turn: { wall: 4 }, yard: { wall: 7 }, court: { wall: 8 } },
+  storeys: { 5: [[LONG, 'blind']], 2: [[NORTH, 'blind']], 3: [[lengths.notch, 'blind']], 4: [[lengths.turn, 'blind']], 7: [[lengths.yard, 'blind']], 8: [[lengths.court, 'blind']] },
+  plain: GREEN.map((f) => [f, 0, null, -0.8, GF, 0, 0x524133]),
+  panes: floors.flatMap((y, k) => [...[[2.2, 7.4, 5], [10.2, 14, 4], [17.4, 22.6, 5], [25, 28.8, 4]].map(([a, z, n]) => ['E', a, z, y + 0.12, y + 1.95, 0.04, BIG, OFFICE, n, k + 1]), ...[[2, 6, 4], [9, 13, 4], [15, 18, 3]].map(([a, z, n]) => ['N', a, z, y + 0.12, y + 1.95, 0.04, BIG, OFFICE, n, k + 1])]),
+  boxes: ['E', 'N', 'notch', 'turn'].flatMap((f) => [...ribs(f, 0, lengths[f], Math.round(lengths[f] / 0.675), SAGE), ...bands(f, 0, lengths[f], SAGE, MOSS), [f, 0, lengths[f], GF - 0.22, GF - 0.03, 0, 0.46, SAGE]]).concat([['E', 26.7, 30.1, 3.2, 3.35, 0, 1.8, 0x1b1a18]]),
+  boards: [
+    ...Array.from({ length: 8 }, (_, k) => ['E', (LONG / 8) * k, (LONG / 8) * (k + 1), 0, GF - 0.2, 0.06, `patision-h23 ${k % 3 ? 'curtain' : 'door'}`, k % 3 ? 0 : 0.08]), ...Array.from({ length: 5 }, (_, k) => ['N', (NORTH / 5) * k, (NORTH / 5) * (k + 1), 0, GF - 0.2, 0.06, 'patision-h23 curtain']),
+    ['E', 24, 25.15, 4.35, 4.85, 0.12, 'patision-h23 zara', 1],
+  ],
+  pictures: Object.fromEntries(['door', 'curtain', 'zara'].map((k) => [`patision-h23 ${k}`, zara.pictures[`patision-h23 ${k}`]])),
+  glows: [['E', 8, 1.2, 3, 2.8, 2, 1.2], ['E', 21, 1.2, 3, 2.8, 2, 1.2]],
+};
+
+export const PORTRAITS = { '16_22': { 8471: zara, 8462: minion } };

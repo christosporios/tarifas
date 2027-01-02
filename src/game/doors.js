@@ -4,10 +4,10 @@
 // The places themselves: src/cities/<id>/doors.js.
 import { ROADS } from '#here';
 import { raised } from './decks.js';
-export { signed, asks, asksEn, asksPlace, asksDoor, asksErrand, beside, goes, hurried, named } from './asks.js';
+export { signed, asks, asksEn, asksPlace, asksDoor, asksErrand, asksInsider, beside, goes, hurried, named } from './asks.js';
 
 const { guarded: GUARDED, towns: TOWNS } = ROADS;
-export const { doors: DOORS, places: PLACES, southern: SOUTHERN, sights: SIGHTS } = ROADS;
+export const { doors: DOORS, places: PLACES, southern: SOUTHERN, sights: SIGHTS, insider: INSIDER = [] } = ROADS;
 
 /** [name, 'in' it, latin], or nothing for a place in the middle of nowhere. */
 export function town(name, x, z) {
@@ -29,5 +29,5 @@ function placed(nav, list) {
 export function amend(nav, p) {
   for (const [x, z] of GUARDED) { const hit = nav.nearest(x, z, 12, (e) => e.cls === 6); if (hit) hit.e.main = 0; }
   if (!p?.famous) return p;
-  return { ...p, famous: [...p.famous.filter((f) => !unrecorded(f[1])), ...placed(nav, [...DOORS, ...PLACES, ...(p.towns ? SOUTHERN : [])])], addresses: p.addresses?.filter((a) => !raised(nav.edges[a[4]], a[2] / 10, a[3] / 10)) }; // nobody gets out in a tunnel or on a bridge
+  return { ...p, insider: placed(nav, INSIDER), famous: [...p.famous.filter((f) => !unrecorded(f[1])), ...placed(nav, [...DOORS, ...PLACES, ...(p.towns ? SOUTHERN : [])])], addresses: p.addresses?.filter((a) => !raised(nav.edges[a[4]], a[2] / 10, a[3] / 10)) }; // nobody gets out in a tunnel or on a bridge
 }

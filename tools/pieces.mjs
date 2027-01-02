@@ -98,7 +98,7 @@ export function cut(g, p, halts, made = MADE, buses = null) {
     return [[who, mark]];
   }));
   const landmarks = p.landmarks.map((l) => { const text = words(asksPlace(l[0], called(nav.names[l[3]])[0])); return goes(l) ? [...l.slice(0, 7), Object.fromEntries(heard.flatMap(([who, clips]) => (clips[text] ? [[who, clips[text]]] : [])))] : l; });
-  const sights = put(files, 'sights', { names: named(p.landmarks.map((l) => l[3])), landmarks, errands: errands(nav).flatMap(({ text, row }) => { const clip = made[row[7]]?.[text]; return clip ? [[...row, ...clip]] : []; }), churches: p.churches });
+  const sights = put(files, 'sights', { names: named(p.landmarks.map((l) => l[3])), landmarks, errands: errands(nav).flatMap(({ text, row }) => { const clip = made[row[7]]?.[text]; return clip ? [[...row, ...clip]] : []; }), churches: p.churches, insider: nav.places.insider });
   files.set('first', {
     edges: nav.edges.length, nodes: nav.nodes.length, named: new Set(nav.edges.filter((e) => e.main && e.name > 0 && e.cls < 5).map((e) => e.name)).size,
     index, sights, boundary: g.boundary, tram: nav.tram, famous: nav.places.famous, towns: nav.towns, map: streetsOf(CITY.id), streets: pack([...first].sort((a, b) => a.i - b.i)),

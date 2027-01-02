@@ -6,7 +6,7 @@ import { ENOUGH, KEPT, LAST, STOP } from '../src/game/bumps.js';
 import { HER, HIS } from '../src/game/cast.js';
 import { SAID, SAID_BY } from '../src/game/cries.js';
 import { CITIES } from '../src/cities/all.js';
-import { asks, asksEn, beside } from '../src/game/asks.js';
+import { asks, asksEn, asksInsider, beside, insider } from '../src/game/asks.js';
 import { QUEUE, SAY, VOICES } from '../src/game/breath.js';
 import { HERS, TOURIST } from '../src/game/chat.js';
 import { COUNTS, LINES as HOSTING } from '../src/game/host.js';
@@ -83,6 +83,8 @@ export const LATER: Line[] = [
 ];
 
 const PAPER = new Set(Object.values(REMARKS).flat()); // written on receipts, never said
+/** Numbers, and names in Latin letters or capitals, as people say them: a Greek voice would read them in some other way. */
+const ALOUD = [['Hondos Center', 'Χόντος Σέντερ'], ['Attica', 'Άτικα'], ['Public', 'Πάμπλικ'], ['Solaris', 'Σολάρις'], ['Mokka', 'Μόκα'], ['Guarantee', 'Γκαραντί'], ['Da Capo', 'Ντα Κάπο'], ['Galaxy', 'Γκάλαξι'], ['Au Revoir', 'Ορεβουάρ'], ['Gagarin', 'Γκαγκάριν'], ['Half Note', 'Χαφ Νόουτ'], ['Fuzz', 'Φαζ'], ['Floyd', 'Φλόιντ'], ['Gazarte', 'Γκαζάρτε'], ['Factory Outlet', 'Φάκτορι Άουτλετ'], ['Notos', 'Νότος'], ['Jumbo', 'Τζάμπο'], ['Eightball', 'Έιτμπολ'], ['Block 33', 'Μπλοκ τριάντα τρία'], ['26ης', 'εικοστής έκτης'], ['One Salonica', 'Ουάν Σαλόνικα'], ['Caravel', 'Καραβέλ'], ['IKEA', 'Ικέα'], ['Victoria', 'Βικτόρια'], ["McDonald's", 'Μακντόναλντς'], ['401', 'τετρακόσια ένα'], ['251', 'διακόσια πενήντα ένα'], ['ΝΙΜΤΣ', 'Νιμίτς']];
 /** What is said in one city only: where people there want to go, and what else is its own or said in other words there (src/cities/<id>/talk.js). Some of it came with the game. What they bring up is in the database. */
 export function own(id: Id): Line[] {
   const { roads, talk } = CITIES[id], hers: Record<string, string> = { ...HERS, ...talk.hers }, said = (o?: object) => Object.values(o || {}).flat(); // of what somebody says by occasion
@@ -90,6 +92,7 @@ export function own(id: Id): Line[] {
   const other = Object.entries({ ...('swap' in talk && talk.swap), ...('dialect' in talk && talk.dialect) }).filter(([was]) => !PAPER.has(was));
   return [
     ...([...roads.doors, ...roads.places, ...roads.southern] as string[][]).flatMap(([to, en]) => [...asks(to).slice(0, 2).map((el) => greek(el)), english(asksEn(en))]),
+    ...(roads.insider as string[][]).map(([to]) => ({ ...greek(asksInsider(to), [insider(to)]), ...(ALOUD.some(([was]) => to.includes(was)) && { aloud: ALOUD.reduce((s, [was, now]) => s.replace(was, now), asksInsider(to)) }) })), // no tourist asks for them
     ...known.flatMap(([to, en]) => [...asks(to).map((el) => greek(el)), english(asksEn(en))]),
     ...[...near.flatMap(([to, en]) => beside(to, en)), ...(known.length ? (roads.towards as string[][]) : [])].flatMap(([el, en]) => [greek(el + '.'), english(en + '.')]),
     ...talks(talk.talks).map(({ line: [el], old }) => ({ ...greek(el, el in hers ? HIS : undefined), old })), ...talks(talk.tourist).map(({ line: [, en] }) => english(en)), ...Object.values(hers).map((el) => greek(el, HER)),

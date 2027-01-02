@@ -100,7 +100,7 @@ export class Pieces {
   async rest() {
     const { nav } = this, t = await this.get(`sights.${this.index.sights}`);
     names(nav, t.names);
-    (nav.places.landmarks = t.landmarks), (nav.places.errands = t.errands), (nav.churches = t.churches);
+    (nav.places.landmarks = t.landmarks), (nav.places.errands = t.errands), (nav.places.insider = t.insider), (nav.churches = t.churches);
   }
 
   /** The pieces that some places need. spots: each { x, z, wide, side } with how many metres around it, and { w, h } if it is no point but a box so many metres to each side. to: the box from the cab

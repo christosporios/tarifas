@@ -23,7 +23,7 @@ export default {
   /** The police have better things to do: no αλκοτέστ and no bloka in London. */
   checks: [],
   stands: STANDS, fuel: [], garages: [],
-  doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
+  doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, insider: [], guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   middle: 1300,
   south: null,
   lines: LINES,

@@ -58,7 +58,7 @@ export default {
   garages: GARAGES,
   /** Nail salons: src/game/salons.js. */
   salons: SALONS,
-  doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
+  doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, insider: [], guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   middle: 1300,
   south: null,
   lines: [],
