@@ -155,7 +155,7 @@ export class Pace {
     if (this.held) this.hard >= 30 && !(this.stuck > ENOUGH / 6) && this.on.warn?.(); // or it is about to be given up
     else if (this.hard === 30) this.on.lower(), (this.proves = false), (this.spare = NaN);
     const late = t.filter((x) => x > this.screen * this.every * 1.4).length / t.length;
-    if (drives && !this.held) this.weigh(mean, late, page); // a cab that stands behind the menu says little about a street that goes by
+    if (drives && !this.held) this.weigh(mean, this.q.slow && this.every > 1 ? t.filter((x) => x > this.evenly * 1.4).length / t.length : late, page); // a cab that stands behind the menu says little about a street that goes by
     if (this.turns(late) || this.rises(mean)) return;
     // what a computer's card says that the pixels cost has to be little, also if there were all of them. Where the browser does not let it say so (Firefox, Safari) nearly all of the time has to be ours, and it has to be shown
     const { slow } = this.q, cheap = slow || (dots > 0 ? dots < mean * 0.25 * Math.min(1, this.scale) ** 2 : page > mean * 0.8), all = slow ? 0.8 : 1;
@@ -170,6 +170,11 @@ export class Pace {
     // finer than the level asks for only while hardly any picture comes late, and no step up may make more of them late than before
     if (!waits && (mean > this.goal(this.scale) || late > (this.scale > 1 ? 0.07 : this.tried ? this.before + 0.07 : 1))) this.coarser(mean);
     else this.finer(mean, late);
+  }
+  /** What an even 30 is for a phone that is held to it, in ms. An iPhone does not say well how often its screen takes a picture: on 1 and 2 Jan 2027 a third of the time it was taken for a screen of 90 to 500 a second, so its even 30 never counted as one. Of 64 that had earned
+      the next level within ten minutes, and had never closed the page, three got it, and the newest ones sat on the coarsest levels for weeks. */
+  get evenly() {
+    return Math.max(this.screen * this.every, EVEN);
   }
   /** Is this level the right one? Only the next visit gets another: to change all that stands in the streets takes as long as to load the page. */
   weigh(mean, late, page) {
@@ -187,7 +192,7 @@ export class Pace {
     // Two minutes of this, and each moment of anything else takes back two. As quick as the screen, or 60 a second, and still that with every pixel there is, or with so many more than the level asks for that they take half as long again.
     // Where our own code takes most of the time more to draw is more for that as well. A phone held to 30 (see cools) never shows what it could do: there it is four minutes of an even 30 with every pixel. On 26 Dec 2026
     // that was so for a third of the phones on the lowest level, put there for two weeks by one bad street
-    const quick = (this.q.slow && this.every > 1 ? mean < this.screen * this.every * 1.07 : mean <= usual) && late < 0.07 && page < 12, more = scale >= this.most - 0.01 || (scale ** 1.5 * 16.7) / mean > 1.4;
+    const quick = (this.q.slow && this.every > 1 ? mean < this.evenly * 1.07 : mean <= usual) && late < 0.07 && page < 12, more = scale >= this.most - 0.01 || (scale ** 1.5 * 16.7) / mean > 1.4;
     this.spare = Math.max(0, this.spare + (quick && more ? 1 : -2));
     if (this.spare === (this.q.slow ? 340 : 170)) this.on.higher?.(), (this.spare = NaN);
   }
