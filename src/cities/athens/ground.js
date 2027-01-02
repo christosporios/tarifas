@@ -4,6 +4,7 @@ import * as boards from './boards.js';
 import * as cuts from './cuts.js';
 import * as carparks from './carparks.js';
 import * as gates from './campus-gates.js';
+import * as hsap from './hsap.js';
 import { LOOKS } from './campus-looks.js';
 import { FENCES } from './campus-map.js';
 import * as campus from './campus-grounds.js';
@@ -24,12 +25,16 @@ import { POSTS } from './lanes-map.js';
 import { PIECES } from './lifts.js';
 import * as avenue from './avenue.js';
 import * as marks from './marks.js';
+import * as moschato from './moschato.js';
 import { masts, pave } from './quay.js';
 import { RIM } from './rim-map.js';
+import * as rivers from './rivers.js';
+import * as kifisos from './kifisos.js';
 import { measured } from '../../world/portraits/pieces.js';
 import { SEEN } from './street-facts.js';
 import { shopsOf } from './shops/index.js';
 import * as seafront from './seafront.js';
+import * as skai from './skai.js';
 import { TUNNELS } from './tunnels.js';
 import * as warMuseum from './war-museum.js';
 import * as works from './works-map.js';
@@ -58,6 +63,8 @@ export default {
   /** Nail salons: src/game/salons.js. */
   salons: SALONS,
   /** By piece of the map: houses that a famous building stands in for (tools/more.mjs), houses whose sort the map does not have right (tools/known.mjs), houses at its rim that it was made without (tools/rim.mjs), and what photographs say of a house (src/world/seen.js). */
+  /** Where greens.js plants nothing: between the walls of the railway, and on the concrete beside the Kifisos. */
+  bare: (x, z) => hsap.between(x, z, 1) || kifisos.between(x, z, 0.5),
   gone: GONE, known: KNOWN, rim: RIM, seen: SEEN, portraits: measured(() => import('./portraits/index.js')),
   /** Shops that photographs show along the great roads (src/world/keepers.js). */
   shops: shopsOf,
@@ -72,7 +79,7 @@ export default {
   /** Junctions where a light has a direction: all their posts (tools/lanes.mjs). */
   posts: POSTS,
   /** How streets are marked and paved (tools/lines.mjs, src/world/streets.js), guard rails (tools/dividers.mjs), trees on open ground (tools/greens.mjs), hills that are no woods (tools/slopes.mjs), stairs (tools/stairs.mjs) and the bollards before them (tools/bollards.mjs), schools, fences and groves (tools/yards.mjs, tools/campus-edge.mjs), arrows, boards over the lanes, what else the boards say, and cinemas (tools/avenues.mjs), the building sites of the metro (tools/works.mjs). */
-  streets: STREETS, islands: [...ISLANDS, ...gates.ISLANDS], rails: RAILS, greens: GREENS, slopes: SLOPES, stairs: STAIRS, bollards: BOLLARDS, free: FREE, yards: { GROVES, LINES: [...LINES, ...FENCES], LOOKS, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, ends: ENDS, guides: GUIDES, cinemas: CINEMAS,
+  streets: STREETS, islands: [...ISLANDS, ...gates.ISLANDS], rails: RAILS, greens: GREENS, slopes: SLOPES, stairs: STAIRS, bollards: BOLLARDS, free: FREE, yards: { GROVES, LINES: [...LINES.filter((l) => !hsap.mapped(l)), ...FENCES], LOOKS, SCHOOLS, TAUGHT }, arrows: ARROWS, over: OVER, ways: WAYS, ends: ENDS, guides: GUIDES, cinemas: CINEMAS,
   /** Rows of trees in the hedge between the two sides of an avenue (src/world/median.js), where the map has none already: from which x, z to which, their kind (treeKinds in src/world/props.js), metres between two, their least size and how much larger some are.
       On Αλεξάνδρας palms along the park, and tall slender trees further east, as photographs show. */
   planted: [[[-120, -1780, 255, -1680], 4, 14, [0.5, 0.16]], [[669, -1615, 851, -1560], 3, 9, [0.72, 0.24]]],
@@ -87,5 +94,5 @@ export default {
   /** Parts of the city that somebody has drawn by hand. Each has some of these, all of them for piece i, j of the map:
       tend(c, i, j, fine) changes the piece as it comes in; walls(i, j) says what stops a cab there; draw(i, j, H, fine, quad) goes into the mesh of the houses, and build(P, i, j, H, fine, edge) into the props;
       boards(i, j, H) are its signs, masts(ox, oz, H) its floodlights, and raise(x, z) how far its rock lifts what grows there. They import nothing that asks '#ground'. */
-  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, zea, votsalakia],
+  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, hsap, moschato, skai, rivers, kifisos, zea, votsalakia],
 };

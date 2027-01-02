@@ -83,7 +83,7 @@ export function tend(c, i, j, fine) {
     const what = v ? sort(v) : 0;
     if (!what) return;
     const x = ox + (k % SIDE) * CELL, z = oz + Math.floor(k / SIDE) * CELL, tall = what < LOW, band = what - (tall ? TREE : LOW), r = (n) => rnd(x, z, n), [px, pz] = spot(x, z);
-    if (r(5) >= (fine ? SHARE : PHONE)[band]) return;
+    if (r(5) >= (fine ? SHARE : PHONE)[band] || GROUND.bare?.(px, pz)) return;
     const kind = tall ? (fine && r(6) < 0.13 ? CYPRESS : PINE) : fine && r(6) < 0.6 ? BUSH : low;
     T.push(Math.round((px - ox) / Q), Math.round((pz - oz) / Q), kind, Math.round(100 * (tall ? 0.95 + 0.6 * r(7) : 0.7 + 0.8 * r(7))));
   });

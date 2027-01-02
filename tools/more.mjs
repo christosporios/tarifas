@@ -13,6 +13,7 @@ import { FALIRO } from './faliro.mjs';
 import { POLYTECHNEIO } from './polytechneio.mjs';
 import { METRO } from './works.mjs';
 import { MINISTRIES } from './ministries.mjs';
+import { MOSCHATO } from './moschato.mjs';
 import { OAKA } from './oaka.mjs';
 import { PANEPISTIMIO } from './panepistimio.mjs';
 import { PIRAEUS } from './piraeus.mjs';
@@ -844,6 +845,7 @@ export const SOUTHERN = [
   ['Άγονη Γραμμή', [-8562, 3040], [], nameplate, 1500], // it stands on the water and takes nobody's place
   ...ELLINIKO,
   ...FALIRO,
+  ...MOSCHATO,
   ...PIRAEUS,
   ...PORT,
   ...SMYRNI,

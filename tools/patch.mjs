@@ -10,6 +10,7 @@ import { liftAt, onStreet } from '../src/game/decks.js';
 const Q = 50, TO = SC / Q; // stored units per metre, and how many of clipper's go into one of them
 const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground'], [ASPHALT, WALK, , GRASS, , , , , GROUND] = LAYERS.keys();
 const ROUND = 2.2; // metres: as far beside a street that has left the ground the kerbs of the others may be different ones
+const PIT = 5.5; // metres: as far beside a street the walls of its old pit may have stood, for near a junction they part
 const FLAT = 0.3; // metres up or down that whatever stands beside the street does not mind
 const FOOT = 25; // metres along the street from the foot of a ramp: nobody parks there
 const THINGS = [1.05, 0.75, 0.6, 0.5, 0.5, 0.9, 0.2, 0.3].map((far) => DECK_WALL + far); // metres: as far a scooter, a bin and so on reaches from its middle, see `stuff` in chunk-worker.mjs
@@ -92,23 +93,25 @@ function paved(edges, ox, oz) {
 }
 
 /** nav: the streets, those off the ground with `up`. H: how high the ground is. risen: whether a street has left the ground, or got another height, only now; all others are in the pieces already. Returns a function that takes the name of
-    a piece and its file, and gives the piece as it is then, what is gone from it, and how many triangles its bridges have; null if there is nothing to do. free: { rings } where no pillar may stand. */
-export function patcher(nav, H, risen = () => true, free = []) {
+    a piece and its file, and gives the piece as it is then, what is gone from it, and how many triangles its bridges have; null if there is nothing to do. free: { rings } where no pillar may stand.
+    again: { back, only } for streets that were dug in and are so no longer, or less (flat.mjs): whether this is one, and between which x, z, x, z the ground is made anew. It is filled in there first. */
+export function patcher(nav, H, risen = () => true, free = [], again = null) {
   const near = new G.Hash(50), lamps = lampsOf(nav.edges.filter((e) => e.up)); // the lamps of the bridges stand on their walls
   for (const e of nav.edges) {
     const m = e.hw + e.walk + 3, xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]);
     near.insert(Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m, e);
   }
-  return (name, file) => patch(name, open(file), { near, lamps, H, nav, risen, free });
+  return (name, file) => patch(name, open(file), { near, lamps, H, nav, risen, free, again });
 }
-function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
+function patch(name, c, { near, lamps, H, nav, risen, free: kept, again }) {
   const [i, j] = name.split('_').map(Number), ox = G.X0 + i * G.CHUNK, oz = G.Z0 + j * G.CHUNK, S = G.CHUNK, gone = {};
   const edges = [...near.query(ox - 40, oz - 40, ox + S + 40, oz + S + 40)].filter((e) => e.cls < 6 || e.up).sort((a, b) => a.i - b.i).map((e) => ({ ...e, ta: 0, tb: 0, sa: 0, sb: 0 }));
   const square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
 
   // ---- the ground as it was: what is far from the streets that leave it stays as it is, triangle by triangle
-  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), strips = high.map((e) => [toC(e.pts, ox, oz), e.hw]);
-  const R = op(ctIntersection, offset(ribbons(strips), ROUND, CLOSED), square), box = R.flat().reduce(([a, b, u, v], p) => [Math.min(a, p.X), Math.min(b, p.Y), Math.max(u, p.X), Math.max(v, p.Y)], [1e9, 1e9, -1e9, -1e9]);
+  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), back = again ? edges.filter(again.back) : [], strips = [...high, ...back].map((e) => [toC(e.pts, ox, oz), e.hw]);
+  const here = again ? op(ctIntersection, op(ctUnion, again.only.map(([a, b, u, v]) => orient(toC([[a, b], [u, b], [u, v], [a, v]], ox, oz)))), square) : square;
+  const R = op(ctIntersection, offset(ribbons(strips), again ? PIT : ROUND, CLOSED), here), box = R.flat().reduce(([a, b, u, v], p) => [Math.min(a, p.X), Math.min(b, p.Y), Math.max(u, p.X), Math.max(v, p.Y)], [1e9, 1e9, -1e9, -1e9]);
   if (!R.length) return null;
   const was = LAYERS.map((l) => {
     const P = c.s[l + 'P'] || [], I = c.s[l + 'I'] || [], stay = { P: [], I: [] }, near = [], to = new Map(), keep = (v) => { if (!to.has(v)) to.set(v, stay.P.push(P[v * 2], P[v * 2 + 1]) / 2 - 1); return to.get(v); };
@@ -120,6 +123,10 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
     const all = near.length ? op(ctUnion, near) : [];
     return { stay, all, out: all.length ? op(ctDifference, all, R) : [], in: all.length ? op(ctIntersection, offset(offset(all, EVEN, CLOSED), -EVEN, CLOSED), R) : [] };
   });
+  if (back.length) { // the old pit is ground again, as if it had had asphalt on it
+    const dug = op(ctDifference, op(ctIntersection, ribbons(back.map((e) => [toC(e.pts, ox, oz), e.hw + PIT])), R), op(ctUnion, was.flatMap((l) => l.in)));
+    if (dug.length) was[ASPHALT].in = op(ctUnion, [...was[ASPHALT].in, ...dug]);
+  }
   const land = op(ctUnion, was.flatMap((l) => l.in)), voids = firm(op(ctDifference, R, land), 0.15); // where the stairs of the metro go down
   const d = decksOf({ edges, clear: voids.map((r) => ({ rings: [r.map((p) => [p.X / SC + ox, p.Y / SC + oz])] })).concat(kept) }, ox, oz, H);
 

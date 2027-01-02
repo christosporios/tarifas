@@ -10,6 +10,7 @@ import { liftAt, onStreet } from '../src/game/decks.js';
 import { Nav } from '../src/game/nav.js';
 import { PLACE } from './cities/index.mjs';
 import { rails } from './delta-signs.mjs';
+import { rails as motorway } from './kifisos.mjs';
 import { inCity, whole } from './whole.mjs';
 
 const STEP = 2, APART = 46; // metres: from one place that we look at to the next, and between the middles of the two sides at most
@@ -87,6 +88,7 @@ export function dividers(nav) {
   }
   for (const e of besides(nav)) into.set(e.i, Math.max(into.get(e.i) || 0, e.taken));
   runs.push(...rails(nav)); // and behind the noses where Συγγρού meets the coast road
+  runs.push(...motorway(nav)); // and along the motorway beside the Kifisos
   return { runs, into };
 }
 /** The streets that the wall of an underpass takes room from, on the left (`besides` in tools/cities): each gets `taken`, how many metres. some: this map may lack some of them. */
