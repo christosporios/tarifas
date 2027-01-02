@@ -1,20 +1,21 @@
-// A streamer picks up those who watch: followers who have come by the link in the chat, one of them at a time, by lot. Only fetched for whoever an admin has approved (lib/riders.ts), with its texts and its looks.
-// The follower chooses where to, stands at the kerb a little further on, and is a passenger like any other, but for the voice, which is their own and live. It asks nothing of the AI, and nothing of it counts for the rank, the stars or the leaderboard.
+// A streamer picks up those who watch: followers who have come by the link in the chat, one of them at a time: whom they press in the list, or by lot. Only fetched for whoever an admin has approved (lib/riders.ts), with its texts and its looks.
+// The follower chooses where to, stands at the kerb a little further on, and is a passenger like any other, but for the voice, which is their own and live. When they are there they say themselves what they leave as a tip. It asks nothing of the AI, and nothing of it counts for the rank, the stars or the leaderboard.
 import { CITY } from '#here';
 import { PARTS } from '../cities/parts.js';
 import { bare, cap, el, esc } from '../ui/bits.js';
 import { Coder } from './adpcm.js';
 import { NOTHING } from './aloud.js';
 import { SIGHTS } from './doors.js';
-import { LINES, STARS } from './riders.js';
+import { PAYS, STARS } from './riders.js';
 import { here } from './room.js';
 import { Voice } from './voice.js';
-import { feel } from './bumps.js';
+import { most } from './tip.js';
 
 const ASKS = 4000, SOON = 1000; // milliseconds between two looks at the list, and while somebody has been asked whether they come
 const PLACES = 5, FAR = [1500, 4000], WIDER = [1000, 7000]; // how many places they choose from, and how far away those are, in metres as the crow flies
 const AHEAD = [[60, 150], [60, 220]], AROUND = [60, 300], LOST = 260; // metres: where they stand, if there is a pavement, or else anywhere near; and how far off they are found a new place
 const TAP = 450, TAIL = 150, KEPT = 10, SLOW = 12_000; // milliseconds: whoever lets go sooner has said nothing, and the last syllable; pieces kept until the city has answered; bytes waiting for the line from which on the finer copy stays here
+const FOUND = 'tarifas-followers-menu'; // they have been told where it is
 const OK = 'tarifas-followers'; // they have read that it is recorded
 const OVER = { left: 'κατέβηκε', rules: 'έχασε τη θέση του για όσα είπε', lost: 'έχασε τη σύνδεση', off: 'δεν μπορεί να συνεχίσει: οι κούρσες με followers έκλεισαν' };
 const NO = { live: 'Η λίστα ανοίγει μόνο όσο είστε live στο Twitch', over: 'Δεν είστε πια live, και η λίστα έκλεισε' };
@@ -29,8 +30,6 @@ const LOOKS = `
 .folk p { margin: 0; }
 .folk button { font: inherit; font-weight: 750; min-height: 40px; padding: 8px 13px; border: 0; border-radius: 4px; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .folk .go { background: #ffc400; color: #16150f; }
-.folk .go:disabled { opacity: .45; cursor: default; }
-.folk .plain { min-height: 0; padding: 3px 0; background: none; text-align: left; text-decoration: underline; font-weight: 600; font-size: 14px; }
 .folk .in { padding: 0; background: none; }
 .folk .in button { display: flex; align-items: center; gap: 10px; min-height: 46px; }
 .folk .in button kbd { font: inherit; padding: 0 7px; border-radius: 3px; background: rgba(0,0,0,.2); }
@@ -41,16 +40,31 @@ const LOOKS = `
 .folk .who::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #6d7480; }
 .folk .who[data-on] { background: #ffc400; color: #16150f; }
 .folk .who[data-on]::before { background: #c8261b; }
+.folk .in .tip { padding: 10px 13px; border-radius: 4px; background: var(--panel); }
+.folk .in .tip strong { display: block; color: #ffc400; font-variant-numeric: tabular-nums; }
 .playing:has(.job.on) > .folk { top: 158px; }
 .touch .folk { left: 14px; top: 46px; width: 210px; font-size: 14px; }
 .touch .folk strong { font-size: 19px; }
 .touch .folk kbd { display: none; }
 .touch .playing:has(.job.on) > .folk { top: 104px; }
+.folks { display: grid; gap: 14px; }
+.folks [hidden] { display: none !important; }
+.folks p, .folks h3 { margin: 0; font: 500 16px/1.42 var(--game); text-wrap: pretty; }
+.folks .says { padding: 11px 14px; background: #c8261b; color: #fff; font-weight: 700; }
+.folks button { min-height: 48px; padding: 10px 18px; border: 0; border-radius: 0; background: rgba(243,238,224,.16); color: inherit; font: 800 16px/1.25 var(--game); cursor: pointer; }
+.folks button:disabled { opacity: .45; cursor: default; }
+.folks .go { background: #ffc400; color: #16150f; }
+.folks .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.folks .names button { text-align: left; overflow-wrap: anywhere; }
+.folks .rest { display: flex; flex-wrap: wrap; gap: 8px; }
+.folks .rest button { overflow-wrap: anywhere; }
+@media (hover: hover) { .folks button:not(.go):hover { background: rgba(243,238,224,.28); } }
 @media (orientation: portrait) { .touch .folk, .touch .playing:has(.job.on) > .folk { top: 300px; } }
 @media (orientation: landscape) and (max-height: 430px) { .touch .folk > div { padding: 8px 10px; gap: 4px; } .touch .folk .in { padding: 0; gap: 4px; } .touch .folk .in button { min-height: 36px; padding: 5px 12px; } .touch .folk .who { padding: 3px 12px; } .touch .folk h3, .touch .folk .more { display: none; } }
 `;
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
-const euros = (n) => Math.round(n * 100) / 100;
+const many = (n) => (n === 1 ? '1 περιμένει' : `${n} περιμένουν`);
+const euros = (n) => Math.round(n * 100) / 100, shown = (n) => `${n.toFixed(2).replace('.', ',')} €`;
 
 /** Five places that everybody knows, for the follower to choose from: rows of `famous` (nav.js). fits(row): whether one can go there now. */
 export function places(famous, { x, z }, fits = () => true) {
@@ -62,24 +76,23 @@ export function places(famous, { x, z }, fits = () => true) {
 export class Followers {
   /** me: { login, name }, the channel. */
   constructor(game, me) {
-    Object.assign(this, { g: game, me, look: { open: false, waiting: 0 }, picked: null, ride: null, mine: false, asking: false, theirs: false, left: 0 });
+    Object.assign(this, { g: game, me, look: { open: false, waiting: 0, names: [] }, picked: null, ride: null, mine: false, asking: false, theirs: false, left: 0 });
     // picked: { ride, name, places }, of whom we have heard from the web. ride: { id, name, f, dest, p, R, over }, of whom the city says that they are there. R: once they are in the cab
     document.head.append(Object.assign(document.createElement('style'), { textContent: LOOKS }));
-    const e = (this.e = el('div', 'folk', `<div class="list"><h3>Κούρσες με followers</h3><strong></strong><p class="more"></p><button class="go"></button><button class="plain copy">Αντιγραφή του link</button><button class="plain shut">Κλείστε τη λίστα</button></div>
-      <div class="in" hidden><span class="who"></span><button class="out">${cap('a', 'Y')}<span>Κατεβάστε τώρα</span></button><button class="say">${cap('lb', 'Space')}<span>Κρατήστε και μιλήστε</span></button></div>`));
+    const e = (this.e = el('div', 'folk', `<div class="list"><h3>Followers</h3><strong></strong><p class="more"></p><button class="go">Πάρτε έναν στην τύχη</button></div>
+      <div class="in" hidden><span class="who"></span><p class="tip" hidden>Διαλέγει φιλοδώρημα<strong></strong></p><button class="out">${cap('a', 'Y')}<span>Κατεβάστε τώρα</span></button><button class="say">${cap('lb', 'Space')}<span>Κρατήστε και μιλήστε</span></button></div>`));
     game.hud.root.append(e);
     const $ = (q) => e.querySelector(q);
-    Object.assign(this, { list: $('.list'), big: $('strong'), more: $('.more'), go: $('.go'), copy: $('.copy'), shut: $('.shut'), cab: $('.in'), who: $('.who'), out: $('.out'), say: $('.say') });
+    Object.assign(this, { list: $('.list'), big: $('strong'), more: $('.more'), go: $('.go'), cab: $('.in'), who: $('.who'), tip: $('.tip'), out: $('.out'), say: $('.say') });
     const tap = (b, does) => (b.onclick = () => (b.blur(), does())); // or the space bar would press it again
-    tap(this.go, () => (this.look.open ? this.draw() : this.open()));
-    tap(this.copy, () => navigator.clipboard.writeText(this.link).then(() => this.g.hud.toast('Το link αντιγράφηκε. Βάλτε το στο chat σας', 4), () => this.g.hud.toast(this.link, 12)));
-    tap(this.shut, () => this.close());
+    tap(this.go, () => this.draw());
     this.out.onpointerdown = (ev) => (ev.preventDefault(), this.throw('button')); // no click: a second finger on the wheel never makes one
     this.say.onpointerdown = (ev) => (ev.preventDefault(), (this.finger = ev.pointerId), this.press());
     for (const up of ['pointerup', 'pointercancel']) addEventListener(up, (ev) => ev.pointerId === this.finger && ((this.finger = null), this.release()));
     this.again();
     this.show();
     void this.ask('look').then(() => this.poll());
+    try { if (!localStorage.getItem(FOUND)) localStorage.setItem(FOUND, '1'), game.hud.toast(`Οι κούρσες με followers είναι στο μενού${game.touch ? '' : ', με το Esc'}`, 7); } catch {}
   }
   get link() {
     return `${location.origin}/s/${this.me.login}`;
@@ -94,13 +107,18 @@ export class Followers {
   }
 
   // ---------------------------------------------------------------- the list
+  /** In the street, and on the page in the menu, if that is open: it lies over the street. */
+  note(text, secs) {
+    this.told = text;
+    this.g.hud.toast(text, secs);
+  }
   async ask(what, body = {}) {
     try {
       const r = await fetch(`/twitch/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(`${what} ${r.status}`);
       const said = await r.json();
       this.look = { ...this.look, ...said, picked: said.picked };
-      if (said.no) this.g.hud.toast(NO[said.no] || NO.over, 6);
+      if (said.no) this.note(NO[said.no] || NO.over, 6);
       this.show();
       return said;
     } catch (e) {
@@ -115,8 +133,8 @@ export class Followers {
       const said = await this.ask('look', this.picked ? { ride: this.picked.ride } : {}), { picked } = this;
       if (picked && said && said.picked?.state !== 'called' && said.picked?.state !== 'comes') { // no answer in time: somebody else, as long as there is anybody
         this.picked = null;
-        this.g.hud.toast(`${picked.name} δεν απάντησε.${said.waiting ? ' Κληρώνουμε άλλον' : ''}`, 4);
-        if (said.waiting && said.open) return this.draw();
+        this.g.hud.toast(`${picked.name} δεν απάντησε.${said.waiting && picked.lot ? ' Κληρώνουμε άλλον' : ''}`, 4);
+        if (said.waiting && said.open && picked.lot) return this.draw();
       }
       if (picked && said?.picked?.state === 'comes' && (picked.since ??= performance.now()) < performance.now() - 30e3) this.picked = null, this.g.hud.toast(`${picked.name} δεν συνδέθηκε`, 4); // they have said yes, and never came
       this.show();
@@ -124,6 +142,7 @@ export class Followers {
     this.timer = setTimeout(() => this.poll(), this.picked ? SOON : ASKS);
   }
   async open() {
+    this.told = '';
     let ok = false;
     try { ok = localStorage.getItem(OK) === '1'; } catch {}
     if (!ok && !this.reads) return (this.reads = true), this.show();
@@ -134,20 +153,22 @@ export class Followers {
   close() {
     void this.ask('close');
   }
-  async draw() {
+  /** who: [id, name], the one that they have pressed. Otherwise it goes by lot. */
+  async draw(who) {
     const { g: { car, nav, fares, hud } } = this;
     if (this.busy || this.drawing) return;
-    if (fares.ride || /boarding|paying/.test(fares.state)) return hud.toast('Έχετε ήδη πελάτη. Πρώτα αυτόν', 4);
+    if (fares.ride || /boarding|paying/.test(fares.state)) return this.note('Έχετε ήδη πελάτη. Πρώτα αυτόν', 4);
     const some = places(nav.places.famous, car, (f) => !nav.edges[f[4]] || !nav.shut.off(nav.edges[f[4]], 600));
-    if (!some.length) return hud.toast('Από εδώ δεν υπάρχει γνωστό μέρος για να πάτε κάποιον. Πλησιάστε στο κέντρο', 6);
-    this.drawing = true;
-    const said = await this.ask('draw', { city: here(), places: some.map((f) => ({ name: bare(f[0]), km: Math.round(Math.hypot(f[2] / 10 - car.x, f[3] / 10 - car.z) / 100) / 10 })) });
+    if (!some.length) return this.note('Από εδώ δεν υπάρχει γνωστό μέρος για να πάτε κάποιον. Πλησιάστε στο κέντρο', 6);
+    this.drawing = true, (this.told = '');
+    const said = await this.ask('draw', { city: here(), places: some.map((f) => ({ name: bare(f[0]), km: Math.round(Math.hypot(f[2] / 10 - car.x, f[3] / 10 - car.z) / 100) / 10 })), ...(who && { who: who[0] }) });
     this.drawing = false;
-    if (said?.picked && !this.ride) this.picked = { ride: said.picked.ride, name: said.picked.name, places: some }; // the city may have been quicker
-    else if (said?.nobody) hud.toast('Δεν περιμένει κανείς αυτή τη στιγμή', 4);
+    if (said?.picked && !this.ride) this.picked = { ride: said.picked.ride, name: said.picked.name, places: some, lot: !who }; // the city may have been quicker
+    else if (said?.nobody) this.note(who ? `${who[1]} δεν περιμένει πια` : 'Δεν περιμένει κανείς αυτή τη στιγμή', 4);
     const { early } = this;
     if ((this.early = null), early) void this.here(early);
     this.show();
+    if (this.busy && this.page?.isConnected) hud.card?.close(true); // back to the street
     void this.poll();
   }
 
@@ -158,7 +179,7 @@ export class Followers {
   /** We are in the city, perhaps once more: it may not know how far we are. */
   again() {
     if (!this.ride) return this.tell('none');
-    if (this.ride.R) this.tell('in', this.where());
+    if (this.ride.R) this.tell('in', this.where()), this.ride.pays && this.bill();
     else if (this.ride.p) this.tell('hail');
   }
   where() {
@@ -177,7 +198,7 @@ export class Followers {
     if (m.is === 'over') return this.drop();
     if (m.is === 'quiet') return this.drop(), hud.toast('Δεν μιλάτε για λίγο: το αποφάσισε ο αυτόματος έλεγχος του ασυρμάτου', 6);
     if (m.is === 'mute') return this.hushed(), (ride.mute = true), this.show(), hud.toast(`${ride.name}: έχασε τη φωνή του για όσα είπε`, 6);
-    if (m.is === 'line' && LINES[m.n] && ride.R && !ride.over) hud.subtitle(`${ride.name}: ${LINES[m.n]}`);
+    if (m.is === 'tip' && ride.pays && !ride.over) return Object.assign(ride.pays, { tip: Math.max(0, Math.min(ride.pays.most, m.n)) || 0, done: m.done }), this.show();
   }
   /** They have said that they come, or their line is back. */
   async here({ ride: id, name, place }) {
@@ -212,6 +233,7 @@ export class Followers {
     const { ride, g: { hud, fares } } = this;
     hud.toast(`${ride.name} ${OVER[why] || OVER.lost}`, 6);
     this.hushed(), this.drop();
+    if (ride.pays) return void (ride.pays.done = true); // they had arrived: it is what the slider showed
     if (ride.R) return (ride.over = why), this.show(); // they get out as soon as the cab stands
     if (ride.p) fares.drop(ride.p);
     if (fares.p === ride.p && fares.state === 'boarding') fares.state = 'free';
@@ -285,6 +307,7 @@ export class Followers {
   /** On the way. */
   riding(dt, speed) {
     const { ride, g: { car, hud, fares } } = this, { R } = ride, { dest } = R;
+    if (ride.pays) return this.paying(dt);
     R.t += dt;
     const fare = fares.meter(R, dt, speed), d = Math.min(Math.hypot(dest.x - car.x, dest.z - car.z), Math.hypot(dest.px - car.x, dest.pz - car.z)), there = dest.radius + (dest.more || 0), still = fares.stopFor;
     if (fares.signFor > 0 && (fares.signFor -= dt) <= 0) hud.prompt('');
@@ -293,7 +316,6 @@ export class Followers {
     else if (d > there + dest.radius * 1.2) R.told = false;
     if (d < dest.radius ? still > 0.9 : d < dest.radius + (dest.more || 60) && still > 2 && !fares.stuck()) return this.arrive(fare);
     if (speed < 1 && fares.stuck()) R.held += dt;
-    feel(R, car.hits, dt, true); // crashes cost of the tip, and nobody gets out for them
     fares.leads(R, dt);
     if ((R.look -= dt) < 0) {
       R.look = 1.2;
@@ -301,21 +323,42 @@ export class Followers {
       if (w) R.left = w.dist;
     }
   }
-  /** They are there, and pay. The fare is that of any ride. What they think of it is theirs to say, and counts for nothing. */
+  /** They are there. The fare is that of any ride, and is paid at once. What they leave on top is theirs to say, while both can still talk about it: up to what the best of ordinary passengers would leave. */
   arrive(fare) {
     const { ride, g: { fares, hud, sound, record } } = this, { R } = ride;
-    fare = Math.max(4, Math.min(fare, R.most));
-    const honest = Math.max(4, fare / (R.rig || 1)), late = Math.max(0, (R.t - R.held) / R.expect - 1), way = Math.max(1, 5 - Math.min(2, late * 1.6));
-    const tip = Math.round(honest * Math.max(0, (way - 2.5) / 2.5) * 0.28 * 10) / 10, bumps = Math.round(tip * Math.min(1, R.hurt) * 10) / 10;
-    fares.money = euros(fares.money + fare + tip - bumps);
+    fare = euros(Math.max(4, Math.min(fare, R.most)));
+    const top = most(Math.max(4, fare / (R.rig || 1)), R);
+    fares.money = euros(fares.money + fare);
     fares.save();
-    record.note('follower', { paid: euros(fare), tip, secs: Math.round(R.t) });
-    this.paper = { to: bare(R.dest.el).toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '').normalize('NFC'), fare, rig: 0, tip, bumps, cut: 0, half: 0, stars: 0 };
-    this.end('paid', euros(fare + tip - bumps));
+    record.note('follower', { paid: fare, secs: Math.round(R.t) });
+    ride.pays = { fare, most: top, tip: Math.round(top * 5) / 10, left: PAYS, done: false }; // tip: where the slider stands at first, in the middle
+    R.arrow = false, (fares.signFor = 0), hud.prompt(''); // nobody has to find the way any more
+    this.bill();
     sound.cash();
+    this.show();
+  }
+  bill() {
+    const { fare, most, left } = this.ride.pays;
+    this.tell('pays', { fare, most, secs: Math.max(0, Math.ceil(left)) });
+  }
+  /** Until they have let the slider stand, or their time is up. */
+  paying(dt) {
+    const { ride, g: { fares } } = this, { pays } = ride, still = fares.stopFor > 0.2;
+    if (ride.over) return void (still && this.leaves(ride.over)); // thrown out: no tip
+    if ((pays.left -= dt) < 0) pays.done = true;
+    if (pays.done && still) this.paid();
+  }
+  paid() {
+    const { ride, g: { fares, hud, sound, record, car } } = this, { R, pays: { fare, tip } } = ride, { dest } = R;
+    fares.money = euros(fares.money + tip);
+    fares.save();
+    record.note('follower', { tip });
+    this.paper = { to: bare(dest.el).toLocaleUpperCase('el').normalize('NFD').replace(/\u0301/g, '').normalize('NFC'), fare, rig: 0, tip, bumps: 0, cut: 0, half: 0, stars: 0 };
+    this.end('paid', euros(fare + tip));
+    if (tip) sound.cash();
     hud.receipt(this.paper);
     this.rated = { id: ride.id, name: ride.name };
-    this.leaves('paid', R.dest.walk);
+    this.leaves('paid', Math.hypot(dest.px - car.x, dest.pz - car.z) < dest.radius + (dest.more || 60) ? dest.walk : undefined); // they may have driven on meanwhile
     fares.wait = 5.5;
   }
   leaves(why, walk) {
@@ -404,21 +447,49 @@ export class Followers {
   }
 
   // ---------------------------------------------------------------- what one sees
+  /** For the menu (ui/options.js): its line there, and the page behind it. */
+  get menu() {
+    const { open, waiting } = this.look;
+    return { name: 'Κούρσες με followers', says: open ? many(waiting) : 'Η λίστα είναι κλειστή', parts: () => [this.sheet()] };
+  }
+  sheet() {
+    const e = (this.page = el('div', 'folks', `<p class="says" role="status"></p><p class="what"></p><button class="go"></button><h3></h3><div class="names"></div><div class="rest"><button class="url">Αντιγραφή του link</button><button class="shut">Κλείστε τη λίστα</button></div>`)), $ = (q) => e.querySelector(q);
+    this.told = '';
+    $('.go').onclick = () => (this.look.open ? this.draw() : this.open());
+    $('.url').onclick = () => navigator.clipboard.writeText(this.link).then(() => '✓ Αντιγράφηκε', () => this.link).then((t) => ($('.url').textContent = t));
+    $('.shut').onclick = () => this.close();
+    e.tell = () => this.fill();
+    return e;
+  }
+  fill() {
+    const { page: e, look: { open, waiting, names }, reads, told } = this;
+    if (!e) return;
+    const $ = (q) => e.querySelector(q), put = (q, text) => ($(q).textContent !== text && ($(q).textContent = text), ($(q).hidden = !text));
+    put('.says', told || '');
+    put('.what', reads ? 'Όσα λέτε με τους followers ακούγονται ζωντανά, ελέγχονται αυτόματα μετά και τα κρατάμε 48 ώρες, όπως στον ασύρματο. Μπαίνουν μόνο ενήλικοι.' : open ? '' : 'Ανοίξτε τη λίστα όσο είστε live και βάλτε το link στο chat. Όποιος σας ακολουθεί μπαίνει, κι εσείς παίρνετε έναν επιβάτη.');
+    put('.go', open ? 'Πάρτε έναν στην τύχη' : reads ? 'Εντάξει, ανοίξτε τη λίστα' : 'Ανοίξτε τη λίστα');
+    $('.go').disabled = open && (!waiting || this.busy);
+    put('h3', open ? (waiting ? `${many(waiting)}. Διαλέξτε έναν:` : 'Δεν περιμένει κανείς ακόμα') : '');
+    $('.rest').hidden = !open;
+    // who waits, each of them a button. Only made anew when it has changed, or a press would go nowhere
+    const all = (open && names) || [], list = $('.names'), key = all.join('\n');
+    if (list.key !== key) (list.key = key), list.replaceChildren(...all.map((who) => Object.assign(document.createElement('button'), { textContent: who[1], onclick: () => this.draw(who) })));
+  }
   show() {
     const { look: { open, waiting }, ride, picked, mine } = this, on = !!ride?.R && !ride.over;
-    this.list.hidden = !!ride;
+    this.fill();
+    this.list.hidden = !!ride || (!open && !picked);
     this.cab.hidden = !ride || !!ride.over;
-    this.big.textContent = picked ? picked.name : open ? (waiting === 1 ? '1 περιμένει' : `${waiting} περιμένουν`) : 'Η λίστα είναι κλειστή';
-    this.more.textContent = picked ? 'Κληρώθηκε. Έχει 15 δευτερόλεπτα να πει ότι έρχεται.' : this.reads ? 'Όσα λέτε με τους followers ακούγονται ζωντανά, ελέγχονται αυτόματα μετά και τα κρατάμε 48 ώρες, όπως στον ασύρματο. Μπαίνουν μόνο ενήλικοι.' : open ? '' : 'Ανοίξτε τη όσο είστε live και βάλτε το link στο chat.';
-    this.more.hidden = !this.more.textContent;
-    this.go.hidden = !!picked;
-    this.go.textContent = open ? 'Πάρτε έναν στην τύχη' : this.reads ? 'Εντάξει, ανοίξτε τη λίστα' : 'Ανοίξτε τη λίστα';
-    this.go.disabled = open && !waiting;
-    this.copy.hidden = this.shut.hidden = !open || !!picked;
+    this.big.textContent = picked ? picked.name : many(waiting);
+    this.more.textContent = picked ? 'Έχει 15 δευτερόλεπτα να πει ότι έρχεται.' : '';
+    this.more.hidden = !picked;
+    this.go.hidden = !!picked || !waiting;
     if (!ride) return;
     this.who.textContent = ride.mute ? `${ride.name}, χωρίς φωνή` : ride.name;
     this.who.toggleAttribute('data-on', this.theirs);
     this.say.hidden = !on;
+    this.tip.hidden = !on || !ride.pays;
+    if (ride.pays) this.tip.lastChild.textContent = shown(ride.pays.tip);
     this.say.toggleAttribute('data-on', mine);
     this.say.lastChild.textContent = mine ? 'Σας ακούει' : 'Κρατήστε και μιλήστε';
   }

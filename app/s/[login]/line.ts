@@ -1,12 +1,13 @@
 // The line of a follower to the city that the cab is in, and both voices on it: server/riders.ts at the other end.
-import type { End, Phase, ToRider } from '@/server/riders';
+import type { End, Pays, Phase, ToRider } from '@/server/riders';
 import { doorOf } from '@/src/cities/signs.js';
 import { Coder } from '@/src/game/adpcm.js';
 import { RIDER } from '@/src/game/riders.js';
-import { TAP, Voice } from '@/src/game/voice.js';
+import { Voice } from '@/src/game/voice.js';
+import { type Mic, microphone } from './mic';
 
 const AGAIN = 1500, SILENT = 8000, TAIL = 150, KEPT = 10, SLOW = 12_000; // milliseconds until we call again, without a word from the city after which the line is dead, for the last syllable; pieces kept until we may speak, and bytes waiting from which on the finer copy stays here
-export type Ride = { phase: Phase | 'dial'; licence?: number; at?: [number, number, number]; to?: [number, number]; theirs: boolean; mine: boolean; quiet: boolean; swap: boolean; mic: '' | 'ask' | 'no'; end?: { why: End; fare?: number } };
+export type Ride = { phase: Phase | 'dial'; licence?: number; at?: [number, number, number]; to?: [number, number]; pays?: Pays; theirs: boolean; mine: boolean; quiet: boolean; swap: boolean; mic: '' | 'ask' | 'no'; end?: { why: End; fare?: number } };
 
 export class Line {
   now: Ride = { phase: 'dial', theirs: false, mine: false, quiet: false, swap: false, mic: 'ask' };
@@ -15,8 +16,8 @@ export class Line {
   private closed = false;
   private A: AudioContext;
   private voice: Voice;
-  private node?: AudioWorkletNode;
-  private tracks: MediaStreamTrack[] = [];
+  private own?: Mic;
+  private opening = false;
   private held = 0;
   private gone = 0;
   private fine = false;
@@ -25,7 +26,7 @@ export class Line {
   private coders = [new Coder(), new Coder(true)];
   private clock: ReturnType<typeof setInterval>;
   /** Made at the touch of a button, or there would be no sound. */
-  constructor(private city: string, private pass: string, private show: (r: Ride) => void) {
+  constructor(private city: string, private pass: string, private show: (r: Ride) => void, private device?: string) {
     this.A = new AudioContext();
     void this.A.resume();
     this.voice = Voice.plain(this.A, this.A.destination, 1.6);
@@ -60,7 +61,7 @@ export class Line {
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m));
   }
   private hear(m: ToRider) {
-    if (m.t === 'ride') this.set({ phase: m.phase, licence: m.licence, at: m.at ?? this.now.at, to: m.to ?? this.now.to });
+    if (m.t === 'ride') this.set({ phase: m.phase, licence: m.licence, at: m.at ?? this.now.at, to: m.to ?? this.now.to, pays: m.pays });
     else if (m.t === 'air') m.on && this.voice.fresh(0), this.set({ theirs: m.on });
     else if (m.t === 'mine') {
       if (!this.asking) return this.say({ t: 'over' });
@@ -74,29 +75,24 @@ export class Line {
   }
   // ---- their own voice
   async listen() {
-    if (this.node) return;
+    if (this.own || this.opening) return;
+    this.opening = true;
     try {
-      const firefox = /Firefox/.test(navigator.userAgent); // there the clean-up takes the voice for noise
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !firefox, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-      this.tracks = stream.getAudioTracks();
-      if (this.closed || this.now.end) return this.mute();
-      const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
-      await this.A.audioWorklet.addModule(url);
-      URL.revokeObjectURL(url);
-      const node = new AudioWorkletNode(this.A, 'tap', { numberOfOutputs: 0 }), low = [0.54, 1.31].map((Q) => new BiquadFilterNode(this.A, { type: 'lowpass', frequency: 7000, Q: 20 * Math.log10(Q) }));
-      node.port.onmessage = ({ data: { pcm } }) => {
+      const own = await microphone(this.A, (pcm) => {
         if (!pcm.length || (!this.now.mine && !this.asking) || (this.gone && performance.now() - this.gone > TAIL)) return;
         const pieces = this.coders.map((c) => c.code(pcm));
         if (this.now.mine) this.send(pieces);
         else this.kept = [...this.kept, pieces].slice(-KEPT);
-      };
-      this.A.createMediaStreamSource(stream).connect(low[0]).connect(low[1]).connect(node);
-      for (const t of this.tracks) t.enabled = false, t.onended = () => ((this.node = undefined), this.drop(), this.set({ mic: 'no' }));
-      this.node = node;
+      }, this.device);
+      this.own = own;
+      if (this.closed || this.now.end) return this.mute();
+      for (const t of own.tracks) t.enabled = false, t.onended = () => ((this.own = undefined), this.drop(), this.set({ mic: 'no' }));
       this.set({ mic: '' });
     } catch (e) {
       console.warn('[s] microphone:', e);
       this.set({ mic: 'no' });
+    } finally {
+      this.opening = false;
     }
   }
   private send([piece, finer]: Uint8Array[]) {
@@ -106,10 +102,10 @@ export class Line {
     if ((this.fine &&= ws.bufferedAmount < SLOW)) ws.send(finer as Uint8Array<ArrayBuffer>);
   }
   press() {
-    if (!this.node) return void this.listen();
+    if (!this.own) return void this.listen();
     if (this.now.phase !== 'in' || this.now.quiet || this.now.mine || this.asking) return;
     Object.assign(this, { asking: true, held: performance.now(), gone: 0, kept: [], coders: [new Coder(), new Coder(true)] });
-    for (const t of this.tracks) t.enabled = true;
+    for (const t of this.own.tracks) t.enabled = true;
     this.say({ t: 'talk' });
   }
   async release() {
@@ -120,15 +116,16 @@ export class Line {
   }
   private drop() {
     this.asking = false;
-    for (const t of this.tracks) t.enabled = false;
+    for (const t of this.own?.tracks ?? []) t.enabled = false;
     if (this.now.mine) this.set({ mine: false });
   }
   private mute() {
-    for (const t of this.tracks) (t.onended = null), t.stop();
-    this.node = undefined;
+    this.own?.close();
+    this.own = undefined;
   }
   // ---- the buttons
-  line = (n: number) => this.say({ t: 'line', n });
+  /** Euros. done: that is what they leave. */
+  tip = (n: number, done: boolean) => this.say({ t: 'tip', n, done });
   bye = () => this.say({ t: 'bye' });
   stars = (n: number) => this.say({ t: 'stars', n });
   close() {

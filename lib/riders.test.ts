@@ -21,7 +21,9 @@ beforeEach(async () => {
 });
 /** Somebody who has come by the link, or why not. */
 async function follower(twitch: string, player = randomUUID()) {
-  return { player, no: await R.enter('kanali', { id: twitch, name: 'f' + twitch }, player) };
+  const no = await R.enter('kanali', { id: twitch, name: 'f' + twitch }, player);
+  if (!no) await R.again('kanali', player); // their page has heard them
+  return { player, no };
 }
 
 test('a channel is known from its name and from its address, and from nothing else', () => {
@@ -57,6 +59,28 @@ test('one of those who wait is picked, says where to, and the city knows the pas
   assert.deepEqual([p.ride, p.driver, p.rider, p.place], [got.ride, driver, f.player, 1]);
   assert.equal(R.passed(comes.pass + 'x'), null), assert.equal(R.passed(comes.pass, p.until + 1), null), assert.equal(R.passed(undefined), null);
   assert.equal((await R.look('kanali', got.ride)).picked?.state, 'comes');
+});
+
+test('nobody is picked before their page has heard them speak, and a page that was loaded anew has to hear them again', async () => {
+  const player = randomUUID();
+  assert.equal(await R.enter('kanali', { id: '1', name: 'f1' }, player), null);
+  assert.equal((await R.waits('kanali', player, false)).is, 'mic');
+  assert.equal((await R.look('kanali')).waiting, 0), assert.equal(await R.draw('kanali', 'athens', PLACES), null);
+  await R.again('kanali', player);
+  assert.deepEqual(await R.waits('kanali', player, true), { is: 'wait', waiting: 1, name: 'f1' });
+  assert.deepEqual(await R.waits('kanali', player, false), { is: 'mic', waiting: 0, name: 'f1' });
+  assert.equal(await R.draw('kanali', 'athens', PLACES), null);
+});
+
+test('the streamer reads who waits, and may pick one of them', async () => {
+  for (const n of ['1', '2', '3']) await follower(n);
+  const { names } = await R.look('kanali');
+  assert.deepEqual(names.map(([, name]) => name), ['f1', 'f2', 'f3']);
+  assert.equal((await R.draw('kanali', 'athens', PLACES, names[1][0]))!.name, 'f2');
+  assert.deepEqual((await R.look('kanali')).names.map(([, name]) => name), ['f1', 'f3']);
+  assert.equal(await R.draw('kanali', 'athens', PLACES, names[1][0]), null, 'nobody else instead of them');
+  await R.approve('allos'), await R.open('allos', true);
+  assert.equal(await R.draw('allos', 'athens', PLACES, names[0][0]), null, 'and nobody from the list of another');
 });
 
 test('who has never played is a player all the same: what they say is checked, and only of a player', async () => {

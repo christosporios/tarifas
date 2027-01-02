@@ -40,6 +40,7 @@ export function unload(flow: any, cars: any[], cabs: Map<string, object>) {
     const dx = was.x - c.x, dz = was.z - c.z, on = dx * Math.cos(c.h) + dz * Math.sin(c.h), side = dz * Math.cos(c.h) - dx * Math.sin(c.h);
     if (Math.abs(on) > HERE || Math.abs(side) > ASIDE) continue;
     if (Math.abs(side) > 0.1) (c.side += side), flow.pose(c);
+    else if (Math.abs(on) <= 0.1) (c.x = was.x), (c.z = was.z), (c.h = was.h); // the street is as it was. To place one that swings out turns it once more, and while it stood there it moved by 8 cm
     here.set(c.n, c);
   } catch {} // its street is not there any more
   // then what they have to do with each other

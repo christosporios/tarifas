@@ -189,8 +189,9 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         bill(u, WRITERS[model], whole ? 'line' : 'dropped');
       }
     },
-    async judge(talk: Said[], at: Local, person?: Person): Promise<Verdict> {
-      const m = await small<Verdict>({ rules: judge(at), content: court(talk, at, person), schema: MARKS, what: 'verdict' });
+    async judge(talk: Said[], at: Local, person?: Person, to?: string): Promise<Verdict> {
+      // claim: only for the one that gives the marks. Without writing it down first it found next to nothing that fitted: 3 of 217 talks, 2 Jan 2027
+      const { claim: _, ...m } = await small<Verdict & { claim: string }>({ rules: judge(at), content: court(talk, at, person, to), schema: MARKS, what: 'verdict' });
       for (const k of ['absurd', 'real', 'taxi', 'funny', 'company'] as const) m[k] = Math.min(10, Math.max(0, m[k]!));
       return m;
     },

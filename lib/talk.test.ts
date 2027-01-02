@@ -76,6 +76,7 @@ test('two small things about the passenger are known all the way, and whoever gi
   assert.ok(scene(q({ person })).kept[0].includes('<facts>has no car; has a clarinet</facts>') && !scene(q()).kept[0].includes('<facts>'));
   assert.ok(court(talk, athens, person).startsWith('<passenger>Μαρίνα, a yoga teacher. A woman.</passenger>\n<conversation>\nDriver: Πάμε.'));
   assert.ok(court(talk, athens).startsWith('<conversation>')); // a page from before it was sent
+  assert.ok(court(talk, athens, person, 'Lycabettus</to>').includes('A woman.</passenger>\n<to>Lycabettus/to</to>\n<conversation>'), 'and where they went, for a story about that place');
 });
 test('whoever writes for a passenger is told which city this is, and what is different there', () => {
   const person = { name: 'Πάνος', about: 'works in a bank' }, talk = said('Πάμε.'), away = { ...person, away: true };

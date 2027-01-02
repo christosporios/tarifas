@@ -103,7 +103,7 @@ const due = async () => (await rows<{ key: string }>(sql`select key from counts 
 /** Counts the one that has waited the longest, if one is due and no other copy is counting ahead. Which one it was. */
 export async function ahead(): Promise<string | null> {
   if (!(await due())) return null;
-  const turn = await rows(sql`update counts set begun = now(), asked = now(), busy = true where key = ${KEEPER} and version = '' and (not busy or begun < now() - ${LOST}::int * interval '1 minute') and (at is null or at + took * ${REST}::int * interval '1 second' <= now()) returning key`);
+  const turn = await rows<{ begun: string }>(sql`update counts set begun = now(), asked = now(), busy = true where key = ${KEEPER} and version = '' and (not busy or begun < now() - ${LOST}::int * interval '1 minute') and (at is null or at + took * ${REST}::int * interval '1 second' <= now()) returning begun::text as begun`);
   if (!turn.length) return null;
   const from = Date.now();
   let key: string | null = null;
@@ -111,7 +111,7 @@ export async function ahead(): Promise<string | null> {
     const next = await due(); // another copy may just have counted that one
     if (next) await count((key = next));
   } finally {
-    await rows(sql`update counts set at = now(), took = ${(Date.now() - from) / 1000}::real, busy = false where key = ${KEEPER} and version = ''`);
+    await rows(sql`update counts set at = now(), took = ${(Date.now() - from) / 1000}::real, busy = false where key = ${KEEPER} and version = '' and begun = ${turn[0].begun}::timestamptz`); // unless a release has taken the turn meanwhile (tools/db.mjs)
   }
   return key;
 }

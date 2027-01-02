@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { requireReader } from '@/lib/admin';
-import { COPIES, EMAILS, FEE, MAKING, PLAN, RATE, SERVER, VAT } from '@/lib/money';
+import { COPIES, EMAILS, FEES, MAKING, PLAN, RATE, SERVER, VAT, kept } from '@/lib/money';
 import { DRIVEN } from '@/lib/passes';
 import { changes, onSale } from '@/lib/prices';
 import { sells, testing } from '@/lib/pay';
@@ -21,7 +21,7 @@ const percent = (v: number) => `${n1(v * 100)}%`;
 /** What a pass costs now, whether the dear one is on sale, and how the profit of a day is worked out. */
 export default async function Page() {
   await requireReader();
-  const [{ fine }, { now }, past] = await Promise.all([settled(), onSale(), changes()]), left = (c: number) => c / 100 - (c / 100) * (VAT / (1 + VAT)) - FEE.each - (c / 100) * FEE.part;
+  const [{ fine }, { now }, past] = await Promise.all([settled(), onSale(), changes()]);
   return (
     <>
       <Head title="Χρήματα" />
@@ -30,7 +30,7 @@ export default async function Page() {
           <header><h2>Τι πουλιέται τώρα</h2><span className={sells() ? (testing() ? 'pill warn' : 'pill') : 'pill bad'}><i className={sells() ? (testing() ? 'dot warn' : 'dot') : 'dot bad'} />{sells() ? (testing() ? 'Stripe με δοκιμαστικό κλειδί' : 'Οι πληρωμές είναι ανοιχτές') : 'Οι πληρωμές είναι κλειστές'}</span></header>
           <table>
             <thead><tr><th>Πάσο</th><th className="n">Τιμή</th><th className="n">Μένουν μετά τον ΦΠΑ και τη Stripe</th></tr></thead>
-            <tbody>{KINDS.filter((k) => k !== 'fine' || fine).map((k) => <tr key={k}><td>{PASSES[k]}{k === 'deal' && <><br /><span className="soft small">για όποιον έχει οδηγήσει {n1(DRIVEN / 3600)} ώρες</span></>}</td><td className="n"><b>{cents(now[k] / 100)}</b></td><td className="n">{cents(left(now[k]))}</td></tr>)}</tbody>
+            <tbody>{KINDS.filter((k) => k !== 'fine' || fine).map((k) => <tr key={k}><td>{PASSES[k]}{k === 'deal' && <><br /><span className="soft small">για όποιον έχει οδηγήσει {n1(DRIVEN / 3600)} ώρες</span></>}</td><td className="n"><b>{cents(now[k] / 100)}</b></td><td className="n">{cents(kept(now[k]))}</td></tr>)}</tbody>
           </table>
           <p className="under">{!sells() && 'Λείπουν τα κλειδιά της Stripe, οπότε κανένα πάσο δεν πουλιέται. Οι δωρεάν κωδικοί δουλεύουν κανονικά.'}</p>
         </section>
@@ -63,7 +63,7 @@ export default async function Page() {
           <header><h2>Πώς βγαίνει το κέρδος</h2><span className="soft">υπολογισμός, όχι λογιστήριο</span></header>
           <dl className="rows">
             <div><dt>ΦΠΑ, μέσα στην τιμή</dt><dd>{percent(VAT)}</dd></div>
-            <div><dt>Stripe, από κάθε πληρωμή</dt><dd>{euro(FEE.each)} και {percent(FEE.part)}</dd></div>
+            <div><dt>Stripe, από κάθε πληρωμή</dt><dd>{euro(FEES[0].each)} και {percent(FEES[0].part)} <span className="soft">ως την 1η Ιανουαρίου 2027 {euro(FEES[1].each)} και {percent(FEES[1].part)}</span></dd></div>
             <div><dt>Από πληρωμή που γύρισε πίσω, όλη ή ένα μέρος</dt><dd>η Stripe κρατάει όσα είχε πάρει</dd></div>
             <div><dt>Claude και φωνή</dt><dd>από τη χρήση, με τις τιμές του καταλόγου</dd></div>
             <div><dt>Συνδρομή στην Claude, από τις 28 Δεκεμβρίου 2026</dt><dd>{MAKING.month} $ τον μήνα</dd></div>

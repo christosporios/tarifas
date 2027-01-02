@@ -13,7 +13,7 @@ import { door, onAir, ready, whois } from '../login';
 const ASKED = 'tarifas-twitch', FOR = 15 * 60; // the cookie that goes with them to Twitch and back, and for how many seconds
 const ok = (v: object = {}) => Response.json(v, { headers: { 'cache-control': 'no-store' } });
 const to = (path: string) => new Response(null, { status: 303, headers: { location: SITE + path, 'cache-control': 'no-store' } });
-const Draw = z.object({ city: z.string().max(40).transform(cityOf), places: z.array(z.object({ name: z.string().min(1).max(80), km: z.number().min(0).max(100) })).min(1).max(PLACES) });
+const Draw = z.object({ city: z.string().max(40).transform(cityOf), places: z.array(z.object({ name: z.string().min(1).max(80), km: z.number().min(0).max(100) })).min(1).max(PLACES), who: z.uuid().optional() });
 
 /** enter: to Twitch. back: from there. */
 export async function GET(req: Request, { params }: RouteContext<'/twitch/[what]'>) {
@@ -62,7 +62,7 @@ export async function POST(req: Request, { params }: RouteContext<'/twitch/[what
       if (what === 'leave') return await leave(login, player), ok({ is: 'out' });
       if (what === 'again') await again(login, player);
       if (what === 'come') await come(login, player, z.number().int().min(0).max(PLACES - 1).parse(q.place)); // whether that was in time stands in the answer
-      return ok(await waits(login, player));
+      return ok(await waits(login, player, q.heard === true));
     }
     // the streamer
     const me = player && (await streams(player));
@@ -74,7 +74,7 @@ export async function POST(req: Request, { params }: RouteContext<'/twitch/[what
     else if (what === 'draw') {
       const d = Draw.parse(q);
       if (!me.open) return ok({ open: false });
-      const got = await draw(me.login, d.city, d.places);
+      const got = await draw(me.login, d.city, d.places, d.who);
       return ok({ ...(await look(me.login, got?.ride)), ...(!got && { nobody: true }) });
     } else if (what !== 'look') return Response.json({ error: 'no such thing' }, { status: 404 });
     else if (me.open && !(await onAir(me.twitchId))) return await open(me.login, false), ok({ ...(await look(me.login)), no: 'over' });

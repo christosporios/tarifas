@@ -118,6 +118,14 @@ test('every car goes on where it was, and drives as it would have', (ctx) => {
   for (let k = 11; k <= 300; k++) next.tick(now + k * 100, drivers), drivers.forEach((d) => next.frame(d.id));
   assert.ok(next.flow.cars.length > a.size * 0.85, `${next.flow.cars.length} of ${a.size}`); // and others come after them
 });
+test('one that stands half turned, on its way round somebody, is not turned once more', () => {
+  const { s } = traffic(), was = json(s.save()) as any, next = new Streets(nav, () => {}), some = was.cars.filter((c: any) => c.len < 7 && c.v < 0.1);
+  for (const c of some) c.h += 0.07;
+  assert.ok(some.length > 10 && next.load(was));
+  const is = new Map((next.flow.cars as any[]).map((c) => [c.n, c]));
+  for (const c of some) assert.deepEqual([is.get(c.n).x, is.get(c.n).z, is.get(c.n).h], [c.x, c.z, c.h]);
+});
+
 test('a tram that is late stays late, and a bus at its stop stays there', () => {
   const T = nav.trams, secs = START / 1000, a = T.at(secs).find((o: any) => o.line === 1 && o.v > 3 && o.s < 3500), [x, z, tx, tz] = T.lines[1].rail.at(a.s + 160);
   const all = [...drivers, { id: 'c', x, z, h: Math.atan2(tz, tx) + 1.5, v: 0, here: true }], s = new Streets(nav, () => {});

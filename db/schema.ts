@@ -780,7 +780,7 @@ export const riders = pgTable('riders', {
   twitchId: text('twitch_id').notNull(), // whoever was thrown out does not come back with another browser
   name: text().notNull(), // what the streamer and those who watch read over their head. '' once they have had everything deleted
   playerId: uuid('player_id'), // null: the same
-  state: text({ enum: ['wait', 'called', 'comes', 'missed', 'rode'] }).notNull().default('wait'), // called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
+  state: text({ enum: ['mic', 'wait', 'called', 'comes', 'missed', 'rode'] }).notNull().default('wait'), // mic: their page has not heard them speak yet, and nobody is picked without that. called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
   blocked: boolean().notNull().default(false), // thrown out: never again with this streamer
   joinedAt: now('joined_at'),
   seenAt: now('seen_at'), // whose page has gone is not picked

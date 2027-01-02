@@ -227,7 +227,7 @@ export function decksOf(c, ox, oz, H, bed = H) {
   const wide = lid.length ? thick(op(ctDifference, area[PIT], offset(offset(lid, 1, CLOSED), -1, CLOSED)), 0.8, area[PIT]) : area[PIT];
   const roofed = lid.length ? thick(op(ctDifference, area[PIT], [...wide, ...area[CUT]]), 0.6, area[PIT]) : [];
   const pit = roofed.length ? op(ctDifference, area[PIT], roofed) : area[PIT];
-  const holes = [...area[CUT], ...pit, ...area[RAMP]].map(orient);
+  const holes = op(ctUnion, [...area[CUT], ...pit, ...area[RAMP]], []); // as they come: ground that ramps go round stays (between Waterloo Bridge and Somerset House one looked down to the water)
 
   // ---- how high the road is
   /** Metres above the ground of the road in this band. */

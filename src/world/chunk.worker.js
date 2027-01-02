@@ -662,10 +662,11 @@ function buildings(c, ox, oz) {
     });
     if (b.style === 6) continue; // modelled separately, see landmarks.js
     if (b.tiled) {
-      const poly = (at, n, t, tint) => {
+      const poly = (at, n, t, tint, door = null) => { // door: a piece of wall, of the same kind as those below it (vBal.w of the shader)
         // which way round it goes, by all of its corners: three of them may be in one line
         const k = p.length / 3, out = at.reduce((s, a, i) => { const e = at[(i + 1) % at.length]; return s + n[0] * (a[1] * e[2] - a[2] * e[1]) + n[1] * (a[2] * e[0] - a[0] * e[2]) + n[2] * (a[0] * e[1] - a[1] * e[0]); }, 0) > 0;
-        at.forEach((q, i) => tri(...q, ...n, ...(t ? t[i] : [i & 1, i >> 1]), seed, t ? b.style : 6, t ? 4 : 0, 1, t ? zero : blank, tint));
+        if (door !== null) at.forEach((q) => tri(...q, ...n, 0, 2.5, seed, b.style, 0, L, { ...blank, door }, tint));
+        else at.forEach((q, i) => tri(...q, ...n, ...(t ? t[i] : [i & 1, i >> 1]), seed, t ? b.style : 6, t ? 4 : 0, 1, t ? zero : blank, tint));
         for (let i = 2; i < at.length; i++) out ? idx.push(k, k + i - 1, k + i) : idx.push(k, k + i, k + i - 1);
       };
       if (GROUND.folk.build(b, { poly, wall })) continue;

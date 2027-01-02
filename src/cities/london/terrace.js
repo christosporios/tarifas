@@ -1,6 +1,7 @@
 // The terraces of London, built from about 1780 to 1890: houses in a row, four or five floors high and as wide as two or three windows, with a parapet that hides the roof, stacks of chimney pots between one and the next,
 // and iron railings round the area before the basement. White stucco with a porch on columns (Bayswater, Belgravia), yellow stock brick over a white ground floor, or the red brick of Marylebone and Mayfair.
 // Which kind goes by the place, so that a row is one row; no map says it. Called by chunk.worker.js as GROUND.folk; the windows are in terrace-look.js. Shapes and sizes are those of the kind and not of single houses.
+import { CHUNK } from '../../../tools/geo.mjs';
 import { rnd } from '../../../tools/grid.mjs';
 import { painted } from './painted.js';
 import { ERAS, told, USES } from './told.js';
@@ -27,7 +28,7 @@ const AREAS = [
   [[-60, 420, 1150, 2050], [0.1, 0.22, 0.05, 0.9]], // Sloane Street and Pont Street: red brick with gables, all of it
   [[-1750, 0, 820, 2700], [0.86, 0.95, 0.62, 0.8]], // Belgravia and Pimlico, painted white from one end to the other
   [[0, 1000, 1700, 3000], [0.22, 0.48, 0.1, 0.85]], // Chelsea
-  [[900, 3600, 0, 3000], [0.66, 0.84, 0.46, 0.8]], [[500, 3600, -1500, 0], [0.64, 0.84, 0.5, 0.8]], // Kensington; Bayswater and Notting Hill
+  [[900, 3600, 0, 3000], [0.66, 0.84, 0.46, 0.8]], [[500, 3600, -1500, 0], [0.64, 0.84, 0.5, 0.8]], [[3600, 4050, -700, 1100], [0.72, 0.9, 0.5, 0.8]], // Kensington; Bayswater and Notting Hill; Holland Park, whose villas are white
   [[-1400, 0, -420, 700], [0.2, 0.4, 0.06, 0.5]], [[-1300, 300, -1700, -420], [0.14, 0.74, 0.05, 0.45]], // Mayfair, red and stone; Marylebone, brown brick
   [[-2020, -1400, -680, 20], [0.3, 0.72, 0.1, 0.5]], // Soho, where every house has been painted once
   [[-2900, -1400, 20, 1700], [0.3, 0.52, 0.03, 0.14]], [[-3200, -1300, -2300, -680], [0.1, 0.84, 0.05, 0.4]], // Westminster, offices of Portland stone; Bloomsbury
@@ -91,7 +92,44 @@ export function bay(b, w, k) {
 export function ready(b, c, toKerb) {
   if (!b.folk || b.folk.room) return;
   const R = b.rings[0];
-  b.folk.room = R.map((A, i) => { const B = R[(i + 1) % R.length]; return A[2] === 1 ? toKerb([(A[0] + B[0]) / 2, 0, (A[1] + B[1]) / 2]) : 0; });
+  const yard = b.folk.homes && !b.folk.shops && (!b.folk.big || b.folk.w === COUNCIL || b.folk.w === MODERN) && b.folk.w !== SHED;
+  // the kerbs of the next piece are not known here: near the edge the street may be as near as that edge is
+  const sure = ([x, , z]) => Math.min(x, z, CHUNK - x, CHUNK - z), free = (p) => Math.min(toKerb(p), sure(p));
+  b.folk.yard = [], (b.folk.verge = []); // how deep the garden before each wall can be, where the house stands back from the street: by whichever end of it is nearer to the kerb
+  b.folk.room = R.map((A, i) => {
+    const B = R[(i + 1) % R.length], at = (t) => [A[0] + (B[0] - A[0]) * t, 0, A[1] + (B[1] - A[1]) * t], room = A[2] === 1 ? toKerb(at(0.5)) : 0;
+    b.folk.yard[i] = yard && room > 3.9 && room < 40 ? Math.min(6.5, Math.min(...[0, 0.25, 0.5, 0.75, 1].map((t) => free(at(t)))) - 2.3) : 0;
+    if (room) b.folk.verge[i] = Math.min(sure(at(0)), sure(at(1))) - 1.45;
+    return room;
+  });
+}
+
+const LAWN = 0x4c5a37, BED = 0x54493a, PATH = 0x9d968a, HEDGES = [0x33452a, 0x3b4d2c, 0x2c3d28];
+/** The garden before a house that stands back from the street: grass or gravel, a path to the door, and towards the pavement a low wall, a hedge or a railing. True if there is one. O: how deep. */
+function garden(P, b, S, O, door, half) {
+  const { len, at, N3, R3, LL, UP: TOP, fine, ground } = S, kind = rnd(b.seed, 879), grass = kind < 0.6, wall = b.folk.w === STUCCO ? 0xe2ddd0 : b.folk.w >= COUNCIL && b.folk.w !== VILLA && b.folk.w !== SEMI ? 0x8a7a6a : 0x84604a;
+  if (!(O > 1.5) || len < 4) return false;
+  for (const [u0, u1] of [[0.05, door - half], [door + half, len - 0.05]]) {
+    if (u1 - u0 < 0.5) continue;
+    const some = Math.max(1, Math.round((u1 - u0) / 5)), step = (u1 - u0) / some;
+    for (let k = 0; k < some; k++) {
+      const a = u0 + k * step, c = a + step, lie = (u, o) => at(u, o, ground(u, o) + 0.035);
+      P.quad(lie(a, O), lie(c, O), lie(c, 0.02), lie(a, 0.02), TOP, PLAIN, grass ? LAWN : b.seed % 2 ? BED : PATH);
+      const m = (a + c) / 2, y = Math.min(ground(a, O), ground(c, O));
+      if (kind < 0.72) { // a wall, and behind most of them a hedge
+        P.box(at(m, O, y), S.R, S.F, step / 2, 0.11, 0.66, PLAIN, wall), P.box(at(m, O, y + 0.66), S.R, S.F, step / 2, 0.15, 0.06, PLAIN, 0xbab3a4);
+        if (kind > 0.25) P.box(at(m, O - 0.45, y), S.R, S.F, step / 2 - 0.02, 0.3, 1.15 + kind * 0.5, PLAIN, HEDGES[b.seed % 3]);
+      } else { // a railing, and bushes behind it
+        P.quad(at(a, O, ground(a, O)), at(c, O, ground(c, O)), at(c, O, ground(c, O) + 1.12), at(a, O, ground(a, O) + 1.12), N3, BARS, IRON, step / 1.5, 1);
+        if (fine && rnd(b.seed, k, 880) < 0.7) P.box(at(m, O - 0.7, y), S.R, S.F, 0.5 + step * 0.15, 0.4, 0.9 + rnd(b.seed, k, 881) * 0.7, PLAIN, HEDGES[(b.seed + k) % 3]);
+      }
+    }
+    if (kind < 0.72) for (const u of fine ? [u0, u1] : []) P.box(at(u, O, ground(u, O)), S.R, S.F, 0.17, 0.17, 0.95, PLAIN, wall); // the posts of the gate
+  }
+  for (const u of [0.05, len - 0.05]) P.box(at(u, O / 2, Math.min(ground(u, O), ground(u, 0.1))), S.R, S.F, 0.07, O / 2, 0.75, PLAIN, wall); // between one garden and the next
+  const lie = (u, o) => at(u, o, ground(u, o) + 0.03);
+  P.quad(lie(door - half, O + 0.1), lie(door + half, O + 0.1), lie(door + half, 0.02), lie(door - half, 0.02), TOP, PLAIN, 0xa9a294);
+  return true;
 }
 
 const inner = (b) => {
@@ -122,7 +160,7 @@ export function build(b, G) {
     F.over = null, (F.ridge = q);
     const k = 1 / Math.hypot(1, PITCH), mid = [(q.A2[0] + q.B2[0]) / 2 - (q.A[0] + q.B[0]) / 2, (q.A2[1] + q.B2[1]) / 2 - (q.A[1] + q.B[1]) / 2], s = mid[0] * q.n[0] + mid[1] * q.n[1] > 0 ? -1 : 1, N = [q.n[0] * s, q.n[1] * s];
     G.poly([at(q.A, 0), at(q.B, 0), at(q.Q, q.rise), at(q.P, q.rise)], [N[0] * PITCH * k, k, N[1] * PITCH * k], null, SLATE), G.poly([at(q.B2, 0), at(q.A2, 0), at(q.P, q.rise), at(q.Q, q.rise)], [-N[0] * PITCH * k, k, -N[1] * PITCH * k], null, SLATE);
-    G.poly([at(q.B, 0), at(q.B2, 0), at(q.Q, q.rise)], [q.d[0], 0, q.d[1]], null, b.tint), G.poly([at(q.A2, 0), at(q.A, 0), at(q.P, q.rise)], [-q.d[0], 0, -q.d[1]], null, b.tint);
+    G.poly([at(q.B, 0), at(q.B2, 0), at(q.Q, q.rise)], [q.d[0], 0, q.d[1]], null, b.tint, F.w), G.poly([at(q.A2, 0), at(q.A, 0), at(q.P, q.rise)], [-q.d[0], 0, -q.d[1]], null, b.tint, F.w);
     return b.rings[0].length === 4 && q.deep > Math.max(q.la, q.lb) - 0.3; // what it does not cover gets the flat one
   }
   if (!F?.attic) return false;
@@ -130,7 +168,7 @@ export function build(b, G) {
   if (T.some((q, i) => !q || Math.hypot(q[0] - R[i][0], q[1] - R[i][1]) > 3)) return (F.attic = false);
   for (let i = 0; i < R.length; i++) {
     const A = R[i], B = R[(i + 1) % R.length], C = T[(i + 1) % R.length], D = T[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, n = [(B[1] - A[1]) / l, -(B[0] - A[0]) / l], k = A[2] ? 0.41 : 0, m = Math.hypot(1, k);
-    G.poly([[A[0], y0, A[1]], [B[0], y0, B[1]], [C[0], y1, C[1]], [D[0], y1, D[1]]], [n[0] / m, k / m, n[1] / m], null, A[2] ? SLATE : b.tint);
+    G.poly([[A[0], y0, A[1]], [B[0], y0, B[1]], [C[0], y1, C[1]], [D[0], y1, D[1]]], [n[0] / m, k / m, n[1] / m], null, A[2] ? SLATE : b.tint, A[2] ? null : F.w);
   }
   G.poly(T.map((q) => [q[0], y1, q[1]]), [0, 1, 0], null, 0x5a5d61);
   F.over = T;
@@ -163,7 +201,7 @@ export function timber(P, b, S) {
     P.quad(at(0, D, y - 0.1), at(len, D, y - 0.1), at(len, D, y + 0.04), at(0, D, y + 0.04), N3, PLAIN, trim), P.quad(at(0, 0, y - 0.1), at(len, 0, y - 0.1), at(len, D, y - 0.1), at(0, D, y - 0.1), DN, PLAIN, trim), P.quad(at(0, D, y + 0.04), at(len, D, y + 0.04), at(len, 0, y + 0.04), at(0, 0, y + 0.04), TOP, PLAIN, trim);
     P.quad(at(0, D - 0.04, y + 0.04), at(len, D - 0.04, y + 0.04), at(len, D - 0.04, y + 0.88), at(0, D - 0.04, y + 0.88), N3, ORNATE, IRON, len / 1.3, 1);
   }
-  const door = w / 2, deep = Math.min(1.5, room - 1.5);
+  const door = w / 2, deep = Math.min(1.5, room - 1.5), green = garden(P, b, S, F.yard?.[i], door, 0.85);
   if (deep > 0.7) {
     // the porch: a slab on two columns, and the steps up to the door
     if (F.w === STUCCO) {
@@ -172,6 +210,7 @@ export function timber(P, b, S) {
       for (const s of [-1, 1]) { const u = door + s * 0.92, g = ground(u, deep - 0.2); P.box(at(u, deep - 0.2, g), S.R, S.F, 0.17, 0.17, y0 - 0.75 - g, PLAIN, trim), fine && (P.box(at(u, deep - 0.2, g), S.R, S.F, 0.23, 0.23, 0.22, PLAIN, trim), P.box(at(u, deep - 0.2, y0 - 0.93), S.R, S.F, 0.23, 0.23, 0.18, PLAIN, trim)); }
     }
     P.box(at(door, deep / 2, ground(door, 0.2)), S.R, S.F, 0.8, deep / 2, 0.14, PLAIN, 0xcfc9bc);
+    if (green) return;
     // the railings of the area
     const O = Math.min(1.3, deep), from = w + 0.05;
     for (const [u0, u1] of [[from, len - 0.05]]) {
@@ -184,6 +223,7 @@ export function timber(P, b, S) {
   }
 }
 
+const PANES = [0x46525a, 0x46525a, 0x5d686d, 0x8f8f88, 0xa9a69b]; // the sky in the glass, and net curtains behind some of it, as in the flat windows (terrace-look.js)
 /** A bay window through several floors, as the mansion blocks of red brick have them: white frames, and bands of brick between the floors. */
 function bow(P, b, { at, N3, R3, LL, UP: TOP, DN }, u0, u1, y0, y1, trim) {
   const D = 0.75, s = 0.5, floors = Math.max(1, Math.round((y1 - y0) / b.fh)), h = (y1 - y0) / floors, sides = [[u0, 0, u0 + s, D, LL], [u0 + s, D, u1 - s, D, N3], [u1 - s, D, u1, 0, R3]];
@@ -193,7 +233,7 @@ function bow(P, b, { at, N3, R3, LL, UP: TOP, DN }, u0, u1, y0, y1, trim) {
     const y = y0 + k * h, mix = (t, f) => at(a + (c - a) * t + 0, p + (q - p) * t, f), N = n === N3 ? N3 : [N3[0] + n[0], 0, N3[2] + n[2]].map((v) => v * 0.7071);
     P.quad(mix(0, y), mix(1, y), mix(1, y + h * 0.3), mix(0, y + h * 0.3), N, PLAIN, clay), P.quad(mix(0, y + h * 0.3), mix(1, y + h * 0.3), mix(1, y + h * 0.92), mix(0, y + h * 0.92), N, PLAIN, 0xf1eee6), P.quad(mix(0, y + h * 0.92), mix(1, y + h * 0.92), mix(1, y + h), mix(0, y + h), N, PLAIN, trim);
     const l = Math.hypot(c - a, q - p), m = l > 1 ? 2 : 1, out = [N[0] * 0.012, N[2] * 0.012];
-    for (let g = 0; g < m; g++) for (const [v0, v1] of [[0.34, 0.6], [0.625, 0.885]]) { const t0 = (g + 0.09 / (l / m)) / m, t1 = (g + 1 - 0.09 / (l / m)) / m, pane = [mix(t0, y + h * v0), mix(t1, y + h * v0), mix(t1, y + h * v1), mix(t0, y + h * v1)].map(([x, y_, z]) => [x + out[0], y_, z + out[1]]); P.quad(...pane, N, PLAIN, 0x1f2a31); }
+    for (let g = 0; g < m; g++) for (const [v0, v1] of [[0.34, 0.6], [0.625, 0.885]]) { const t0 = (g + 0.09 / (l / m)) / m, t1 = (g + 1 - 0.09 / (l / m)) / m, pane = [mix(t0, y + h * v0), mix(t1, y + h * v0), mix(t1, y + h * v1), mix(t0, y + h * v1)].map(([x, y_, z]) => [x + out[0], y_, z + out[1]]); P.quad(...pane, N, PLAIN, PANES[Math.floor(rnd(b.seed, k, 882) * PANES.length)]); }
   }
   P.quad(at(u0, 0, y1), at(u0 + s, D, y1), at(u1 - s, D, y1), at(u1, 0, y1), TOP, PLAIN, trim), P.quad(at(u1, 0, y0), at(u1 - s, D, y0), at(u0 + s, D, y0), at(u0, 0, y0), DN, PLAIN, trim);
 }
@@ -226,7 +266,7 @@ export function above(P, b, fine) {
       const u = (l * (k + 0.5)) / some, at = (o, y) => [B[0] + r[0] * u + f[0] * o, b.top + y, B[1] + r[1] * u + f[1] * o];
       P.box(at(-0.75, 0.45), r, f, 0.56, 0.45, 1.45, PLAIN, 0x62676f, PLAIN, 0xf1eee6);
       const g = at(-0.285, 0.62), s = (v, y) => [g[0] + r[0] * v, g[1] + y, g[2] + r[1] * v];
-      for (const [v0, v1] of [[-0.42, -0.03], [0.03, 0.42]]) P.quad(s(v0, 0), s(v1, 0), s(v1, 1.08), s(v0, 1.08), [f[0], 0, f[1]], PLAIN, 0x1b2329);
+      for (const [v0, v1] of [[-0.42, -0.03], [0.03, 0.42]]) P.quad(s(v0, 0), s(v1, 0), s(v1, 1.08), s(v0, 1.08), [f[0], 0, f[1]], PLAIN, 0x3d484f);
     }
   });
 }
@@ -240,6 +280,7 @@ function later(P, b, S, { belt, n, w, room, y0 }) {
     P.quad(at(u0, D - 0.03, y + 0.18), at(u1, D - 0.03, y + 0.18), at(u1, D - 0.03, y + 1.2), at(u0, D - 0.03, y + 1.2), N3, rail, col, (u1 - u0) / 1.5, 1);
     for (const [u, s] of [[u0, LL], [u1, R3]]) P.quad(at(u, s === LL ? 0 : D, y + 0.18), at(u, s === LL ? D : 0, y + 0.18), at(u, s === LL ? D : 0, y + 1.2), at(u, s === LL ? 0 : D, y + 1.2), s, rail, col, D / 1.5, 1);
   };
+  if (F.w === COUNCIL || F.w === MODERN) garden(P, b, S, F.yard?.[S.i], w / 2, 1);
   const upper = b.levels - 1, floor = (k) => y0 + (k - 1) * b.fh; // of storey k, from 1
   if (F.w === COUNCIL) {
     belt(b.top + F.edge - 0.14, 0.16, 0.06);
@@ -264,6 +305,7 @@ function later(P, b, S, { belt, n, w, room, y0 }) {
     const semi = F.w === SEMI, two = semi || (b.levels > 2 && rnd(b.seed, 877) < 0.5), street = room > 1.1 && !F.shops && len < 11, trim = semi ? 0xe9e4d6 : 0xe6dfcd;
     if (F.pitched) P.box(at(len / 2, 0.16, b.top - 0.14), S.R, S.F, len / 2, 0.16, 0.14, PLAIN, 0xe8e4d8); // the gutter
     if (!semi) belt(y0 - 0.1, 0.14, 0.06);
+    const green = garden(P, b, S, F.yard?.[S.i], w / 2, 0.6);
     if (!street || len < 3.8) return;
     const from = Math.min(len - 2, Math.max(1.5, w + 0.1)), to = Math.min(len - 0.35, from + 2.7), g = ground((from + to) / 2, 0.4) + 0.05;
     if (to - from > 1.6) {
@@ -273,8 +315,8 @@ function later(P, b, S, { belt, n, w, room, y0 }) {
     }
     const door = w / 2; // a hood over the door, and the step
     P.box(at(door, 0.35, y0 - 0.38), S.R, S.F, 0.75, 0.35, 0.12, PLAIN, trim), P.box(at(door, 0.4, ground(door, 0.3)), S.R, S.F, 0.6, 0.4, 0.13, PLAIN, 0xb9b2a3);
-    const O = Math.min(3.2, room - 1.45);
-    if (O < 1.05) return;
+    const O = Math.min(3.2, room - 1.45, F.verge?.[S.i] ?? 9);
+    if (green || O < 1.05) return;
     // the front garden, as deep as the pavement allows: a low wall, a gap for the path, a hedge behind some of them
     const hedge = rnd(b.seed, 878) < 0.45;
     for (const [u0, u1] of [[0.05, door - 0.55], [door + 0.55, len - 0.05]]) if (u1 - u0 > 0.35) {
