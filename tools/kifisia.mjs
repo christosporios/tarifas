@@ -152,7 +152,7 @@ const parish = ({ wall, trim = WHITE, west, h = 7.6, tower = 17, high = 1, tiles
   for (const G of S.faces(q)) if (G.n[0] * F.n[0] + G.n[1] * F.n[1] < 0.5) for (let k = 0, m = Math.round(G.L / 4); k < m; k++) { const u = (G.L * (k + 0.5)) / m; G.box(u - 0.6, u + 0.6, 0, 0.1, 2.2, 5.4, trim, { shape: 4, rh: 0.6, dir: G.along() }), G.box(u - 0.42, u + 0.42, 0, 0.15, 2.4, 5.2, 0x3a2c2a, { shape: 4, rh: 0.42, dir: G.along(), pat: [GLASS, 0.42, 0.8], lit: 0.5 }); }
   // the front: a porch under a round vault, doors of dark wood, steps
   const p = W * 0.26; for (const [u, w] of [[W / 2, 1.3], [W * 0.2, 0.8], [W * 0.8, 0.8]]) F.box(u - w, u + w, 0, 0.12, 0.7, w > 1 ? 4.3 : 3.6, 0x4a2a20, { shape: 4, rh: w, dir: F.along() });
-  if (porch === 'barrel') { F.box(W / 2 - p, W / 2 + p, 0, 4.2, 5, 5 + p * 0.62, trim, { shape: 4, rh: p * 0.6, dir: F.along() }), F.box(W / 2 - p + 0.5, W / 2 + p - 0.5, 4.1, 4.28, 5, 5 + p * 0.62 - 0.5, 0xcfd3cf, { shape: 4, rh: p * 0.55, dir: F.along() }); for (const u of [W / 2 - p + 0.3, W / 2 + p - 0.3]) F.box(u - 0.3, u + 0.3, 3.5, 4.1, 0, 5, trim); }
+  if (porch === 'barrel') { F.box(W / 2 - p, W / 2 + p, 0, 4.2, 5, 5 + p * 0.62, trim, { shape: 4, rh: p * 0.6, dir: F.along() }), F.box(W / 2 - p + 0.5, W / 2 + p - 0.5, 4.1, 4.28, 5, 5 + p * 0.62 - 0.5, 0xcfd3cf, { shape: 4, rh: p * 0.62 - 0.5, dir: F.along() }); for (const u of [W / 2 - p + 0.3, W / 2 + p - 0.3]) F.box(u - 0.3, u + 0.3, 3.5, 4.1, 0, 5, trim); }
   else F.box(W * 0.12, W * 0.88, 0, 3.4, 4.6, 5.1, trim), F.columns(range(W * 0.15, W * 0.85, 6), 3, 0.24, 0.7, 4.6, trim, 10), lean(F, W * 0.1, W * 0.9, 0, 3.7, 5.2, 6.6, tiles);
   F.steps(W / 2 - p, W / 2 + p, 4.2, 4, 0xd9d4c7), F.box(W / 2 - p, W / 2 + p, 0, 4.2, 0, 0.68, 0xc9c4b6);
   // the tower
@@ -185,15 +185,15 @@ export const NORTHERN = [
   ['Έπαυλη Αποστολίδη', [6417, -11162], ['w1093657075'], solid(apostolidi), 900],
   ['Έπαυλη Ζούρα', [6728, -11499], ['w1093937790'], solid(zoura), 700],
   ['Έπαυλη Ζερβουδάκη', [6353, -11370], ['w1097585034'], solid(zervoudaki), 700],
-  ['Βίλα Καζούλη', [6634, -10216], ['w286715158'], kazouli, 1100],
-  ['Πλατεία Πλατάνου', [6803, -10752], ['w1075949217'], platanos, 700],
+  ['Βίλα Καζούλη', [6634, -10216], ['w286715158'], solid(kazouli), 1100],
+  ['Πλατεία Πλατάνου', [6803, -10752], ['w1075949217'], solid(platanos), 700],
   ['Αγορά Κηφισιάς', [7170, -10754], ['w1077109264'], agora, 600],
   ['Δεξαμενή Άλσους Κηφισιάς', [6722, -10752], [], cistern, 500],
   ['Σταθμός Κηφισιάς', [6447, -10828], [], terminus, 900],
-  ['Ξενοδοχείο Πεντελικόν', [7721, -11034], ['w374724949'], pentelikon, 1100],
+  ['Ξενοδοχείο Πεντελικόν', [7721, -11034], ['w374724949'], solid(pentelikon), 1100],
   ['Μουσείο Δροσίνη', [6776, -10621], ['w299059456'], drosinis, 500],
   ['Αγία Μαρίνα Εκάλης', [9004, -14681], ['w392651277'], solid(parish({ wall: 0xefe6d0, west: [8980, -14700], tower: 16, porch: 'columns' })), 1200],
-  ['Προφήτης Ηλίας Περάματος', [-14986, 845], ['w265084399'], parish({ wall: 0xf4f1e9, west: [-15012, 862], tower: 17, tiles: 0xa64f3a, side: 1 }), 3000],
-  ['Άγιος Γεώργιος Περάματος', [-15139, 1333], ['w226430760'], parish({ wall: 0xeadfc4, west: [-15170, 1330], tower: 18, porch: 'columns' }), 1600],
-  ['Δημαρχείο Περάματος', [-15085, 1338], ['w266141903'], townHall, 900],
+  ['Προφήτης Ηλίας Περάματος', [-14986, 845], ['w265084399'], solid(parish({ wall: 0xf4f1e9, west: [-15012, 862], tower: 17, tiles: 0xa64f3a, side: 1 })), 3000],
+  ['Άγιος Γεώργιος Περάματος', [-15139, 1333], ['w226430760'], solid(parish({ wall: 0xeadfc4, west: [-15170, 1330], tower: 18, porch: 'columns' })), 1600],
+  ['Δημαρχείο Περάματος', [-15085, 1338], ['w266141903'], solid(townHall), 900],
 ];

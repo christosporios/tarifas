@@ -23,6 +23,8 @@ const upper = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperC
 export function board(n) {
   let s = n.replace(/\(.*?\)|["«»“”\p{Extended_Pictographic}]/gu, ' ').split(/\s[-–|/]\s|\s?[|]\s?|,|\s{2,}-/)[0].replace(/(https?:\/\/)?(www\.)?(\S+)\.(gr|com|eu)\b/gi, '$3');
   s = s.replace(new RegExp(`(^|\\s)(${PLACES})(?=\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').replace(/^[\s&'-]+|[\s&-]+$/g, '').trim();
+  if (/^shell\b/i.test(s)) return null;
+  s = s.replace(/κωτσ[οό]βολος/gi, 'Κωτόβολος').replace(/kotsovolos/gi, 'Kotovolos'); // the game calls it so: src/world/renamed.js
   return s.length > 1 && s.length <= LONG && !/\d{5}|@|(^|\s)(Α\.?Β?\.?Ε\.?Ε?\.?|Ο\.?Ε\.?|Ε\.?Ε\.?|S\.?A\.?|LTD|ΙΚΕ)$/i.test(s) ? s : null;
 }
 const PAINT = [[0xf4f3ee, 0x1c1e21], [0x1c1e21, 0xf4f3ee], [0x12492f, 0xf4f3ee], [0x172a54, 0xf4f3ee], [0xf4f3ee, 0x6a1f2b], [0x44484c, 0xf4f3ee], [0xe9e1cf, 0x3a2c20], [0x5a3a24, 0xe9d9a8], [0xb3202a, 0xf4f3ee], [0x1c4fa0, 0xf4f3ee], [0xc9cbcc, 0x1c1e21], [0x0d6a70, 0xf4f3ee]];

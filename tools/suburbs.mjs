@@ -1,5 +1,5 @@
 // Κηφισιά with Νέα Ερυθραία and Κεφαλάρι, Εκάλη, and Πέραμα, more like the real ones. The map had made them like the rest of Athens: blocks of five floors, orange trees in a row, and bare slabs between the houses.
-//   node tools/suburbs.mjs        works on the map as it is (public/attica), before cleared.mjs runs the second time; may run as often as one likes
+//   node tools/suburbs.mjs        works on the map as it is (public/attica), after dividers.mjs and before poles.mjs, which stands its poles clear of these houses; may run as often as one likes
 // - Houses: no map says how high they are, apart from 50 of them. Those two suburbs are garden cities with two or three floors, Πέραμα has houses of one to three on the hill and a few blocks on the two avenues.
 // - Trees: wherever one stands there, and as high: tools/suburbs-trees.bin.gz, from the canopy height map of Meta and the World Resources Institute (CC BY 4.0, https://registry.opendata.aws/dataforgood-fb-forests/),
 //   made by tools/suburbs-trees.py. Which kind it is follows from its height and its place.

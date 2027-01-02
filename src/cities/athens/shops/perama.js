@@ -146,7 +146,7 @@ export const SHOPS = [
   [-13616.5, 995.0, 'Μεζεδοπωλείο Γενναίος', 2, ROOM.taverna, 0xc9cbcc, 0x1c1e21, 'round', 0, 0, 0x6a1f2b],
   [-13593.5, 989.2, 'Tiou Coffee and Snack', 2, ROOM.cafe, 0x1c4fa0, 0xf4f3ee, 'didot', 0, 0, 0x1c1e21],
   [-13591.8, 1404.6, 'StrEAT 253', 2, ROOM.cafe, 0xb3202a, 0xf4f3ee, 'lady', 0, 0, 0x6a1f2b],
-  [-13586.2, 1025.5, 'Σούπερ Μαρκετ Κωτσόβολος', 0, ROOM.market, 0xe9e1cf, 0x3a2c20, 'plain', 1, 0, 0xe9e1cf],
+  [-13586.2, 1025.5, 'Σούπερ Μαρκετ Κωτόβολος', 0, ROOM.market, 0x172a54, 0xf4f3ee, 'lady', 1, 0],
   [-13533.5, 1430.6, 'Αρμός', 2, ROOM.taverna, 0x0d6a70, 0xf4f3ee, 'tight', 0, 0],
   [-13521.5, 1436.5, 'Κατάστημα Τα Κοτσοβολάκια', 0, ROOM.market, 0x5a3a24, 0xe9d9a8, 'didot', 1, 0],
   [-13501.2, 1488.4, 'BaristaBrothersPerama', 2, ROOM.cafe, 0xe9e1cf, 0x3a2c20, 'round', 0, 0],
