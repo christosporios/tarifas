@@ -25,7 +25,7 @@ const BUILT = [[...station, 11], [[7135, -10780], [7151, -10777], 6], [[6722, -1
 /** What lies in the depots of Πέραμα (tools/perama.mjs): no bush grows through it. */
 const YARDS = JSON.parse(fs.readFileSync(new URL('./perama-yards.json', import.meta.url), 'utf8'));
 /** The tall palms in the court before the old market of Κηφισιά, as on the photographs of it. */
-const PALMS = [[7135.5, -10777.5], [7141, -10776.5], [7146.5, -10777], [7151, -10779]];
+const PALMS = [[7130, -10776], [7134, -10779], [7142.5, -10777.5]];
 const TREES = new URL('./suburbs-trees.bin.gz', import.meta.url), MORE = new URL('./suburbs-houses.json.gz', import.meta.url);
 /** Which of the three a place is in, or nothing. */
 export const zone = (x, z) => (pointInRing(x, z, ekali) ? 'ekali' : pointInRing(x, z, kifisia) ? 'kifisia' : pointInRing(x, z, perama) ? 'perama' : null);

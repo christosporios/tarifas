@@ -138,9 +138,9 @@ function pentelikon(S, [b]) {
   for (const E of S.around(R)) if (E.L > 8) { const n = Math.round(E.L / 3.3); for (let k = 0; k < n; k++) for (const y of [0.9, 4.3, 7.7]) if ((k + y) % 2 < 1.3) { const u = (E.L * (k + 0.5)) / n; lean(E, u - 0.95, u + 0.95, 0, 1, y + 2.2, y + 2.9, 0x2f6b4f); } }
   F.sign('PENTELIKON', F.L / 2, 0.9, h + 0.9, 1.1, 0x8a6a2c, { serif: 1, glow: 0.8 });
 }
-/** The library of Δροσίνης, «Αμαρυλλίς»: two floors of stone with tiles, shutters in green. From memory. */
+/** The library of Δροσίνης, «Αμαρυλλίς»: two floors of stone with tiles, shutters in green. From memory. A little east of its outline in OpenStreetMap, as on the satellite photo, or its steps would stand on the road. */
 function drosinis(S, [b]) {
-  const q = frame(b.rings[0], [6758, -10622]), F = S.face(q[0], q[1], mid(q));
+  const q = frame(b.rings[0].map(([x, z]) => [x + 0.8, z - 0.2]), [6758, -10622]), F = S.face(q[0], q[1], mid(q));
   S.flood = 0.45, kit.villa(S, q, { h: 8.6, floors: 2, wall: 0xd7c39c, trim: 0xf0ead9, bay: 3, brick: true, stuff: ROUGHLY, eave: 0.6, roofs: [[q, 'hip', 8.6, 2.2, 0xa8583a]], glass: 0x3e5c4b });
   F.box(F.L / 2 - 1.8, F.L / 2 + 1.8, 0, 1.3, 4.7, 4.95, 0xf0ead9), F.box(F.L / 2 - 1.8, F.L / 2 + 1.8, 1.2, 1.25, 4.95, 5.9, IRON, { pat: [SLOTS, 0.3, 0.9], lit: 0 }), F.sign('ΜΟΥΣΕΙΟ ΔΡΟΣΙΝΗ', F.L / 2, 0.15, 4.3, 0.45, 0x3a3a38);
 }
