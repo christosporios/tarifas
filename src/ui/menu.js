@@ -2,6 +2,7 @@
 import { CITY } from '#here';
 import { LOOK } from '#look';
 import { FIRST, SIGNS, cameFrom, depart, into, mapOf, onwards, passed, real, way, where } from '../cities/signs.js';
+import { discord } from '../game/discord.js';
 import { INSTAGRAM, PAGE } from '../game/follow.js';
 import { lasts } from '../game/lasts.js';
 import { tell, watch } from '../game/streams.js';
@@ -37,7 +38,7 @@ const INSTA = '<svg class="line" viewBox="0 0 16 16" aria-hidden="true"><rect x=
 const OURS = ' rel="me noopener"', out = (href, text, more = '') => `<a href="${href}" target="_blank"${more}>${text}</a>`, FRIENDS = out('/filoi', 'Φέρτε φίλους', ' class="friends"');
 /** «Περισσότερα»: every other page of ours, under what it is for. A new one goes here, and the foot of the menu stays short. friends: three of them would bring a pass. */
 const rest = (friends) => `<div class="page"><h2>Περισσότερα</h2>
-  <h3>Παιχνίδι</h3>${out('/pinakides', 'Πινακίδες')}${out('/app', 'Η εφαρμογή')}${friends ? FRIENDS : ''}
+  <h3>Παιχνίδι</h3>${out('/pinakides', 'Πινακίδες')}${out('/app', 'Η εφαρμογή')}${friends ? FRIENDS : ''}${discord()}
   <h3>Συνεργασίες</h3>${out('/streamers', 'Για streamers')}${out('/diafimistite', 'Διαφημιστείτε')}
   <h3>Επικοινωνία</h3><a href="mailto:${MAIL}">${MAIL}</a>
   <h3>Όροι και απόρρητο</h3>${out('/goneis', 'Για γονείς')}${out('/aporrito', 'Τι κρατάμε')}${out('/oroi', 'Όροι')}</div>`;
@@ -140,7 +141,7 @@ export class Menu {
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
-        <div class="foot">${out(PAGE, INSTA, ` class="insta" aria-label="Instagram"${OURS}`)} ${out(`https://x.com/${TWITTER}`, EX, ` aria-label="Twitter"${OURS}`)} ${FRIENDS} <button data-page="rest">Περισσότερα</button> ${watch()}</div></div>
+        <div class="foot">${out(PAGE, INSTA, ` class="insta" aria-label="Instagram"${OURS}`)} ${out(`https://x.com/${TWITTER}`, EX, ` aria-label="Twitter"${OURS}`)} ${discord(true)}${FRIENDS} <button data-page="rest">Περισσότερα</button> ${watch()}</div></div>
       </div>
       <div class="city">${DISC}${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
@@ -170,6 +171,7 @@ export class Menu {
       this.page(b.dataset.page, b);
     };
     this.at('.insta').onclick = () => hud.onFollow?.('foot');
+    if (this.at('.discord')) this.at('.discord').onclick = () => hud.onUse?.('discord menu');
     this.streams = m.querySelectorAll('.tv'); // over the name, by the blue disc and at the foot: style.css shows one of them
     for (const a of this.streams) a.onclick = () => hud.onUse?.('twitch menu');
     if (this.at('a.tow')) this.at('a.tow').onclick = () => hud.onFollow?.('load');

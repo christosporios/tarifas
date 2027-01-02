@@ -3,6 +3,7 @@ import { createHash, type Hash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { SIGNS } from './src/cities/signs.js';
+import { DISCORD, INVITE } from './src/game/discord.js';
 import { ALWAYS, group, MARKED } from './src/version.js';
 
 const TOWNS = ['thessaloniki/map', 'thessaloniki/pieces', 'patra/map', 'patra/pieces', 'larissa/map', 'larissa/pieces', 'volos/map', 'volos/pieces', 'london/map', 'london/pieces'].filter((f) => existsSync(`${import.meta.dirname}/public/${f.split('/')[0]}/map/graph.json`)); // the other cities, once their map is there
@@ -49,7 +50,10 @@ export default function config(phase: string): NextConfig {
       ...(process.env.BUILD_SHA ? FOLDERS.map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v' }], missing: [{ type: 'query' as const, key: 'v', value: `(?:${today(files, f)})` }], destination: '/not-here' })) : []),
       ...small.map((ask) => ({ ...ask, destination: `/packed${ask.source}.br` })),
     ] }),
-    redirects: async () => [['map', 'city'], ['news', 'questions']].map(([was, is]) => ({ source: `/admin/${was}`, destination: `/admin/${is}`, permanent: false })), // pages of the panel that others have taken in
+    redirects: async () => [
+      ...[['map', 'city'], ['news', 'questions']].map(([was, is]) => ({ source: `/admin/${was}`, destination: `/admin/${is}`, permanent: false })), // pages of the panel that others have taken in
+      ...(INVITE ? [{ source: DISCORD, destination: INVITE, permanent: false }] : []), // the players' own Discord
+    ],
     headers: async () => [
       ...FOLDERS.map((f) => ({ source: `/${f}/:file*`, has: [{ type: 'query' as const, key: 'v' }], headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] })),
       { source: '/spoken/:id(\\w+).mp3', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }, // named after the voice and the words
