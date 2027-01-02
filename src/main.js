@@ -15,6 +15,7 @@ import { snow } from './world/snow.js';
 import { Signals } from './world/signals.js';
 import { Gleam } from './world/gleam.js';
 import { Glints } from './world/glints.js';
+import { Tyres } from './world/tyres.js';
 import { Landmarks } from './world/landmarks.js';
 import { addMetro } from './world/metro.js';
 import { Trams } from './actors/trams.js';
@@ -421,7 +422,7 @@ LOOK.afloat?.().then(({ Afloat }) => (afloat = new Afloat({ scene, city, nav, ma
 const signals = new Signals(scene, city, mats);
 await breathe();
 const weather = new Weather(scene, city, nav, clock);
-const gleam = new Gleam(scene, city), glints = new Glints(scene, city);
+const gleam = new Gleam(scene, city), glints = new Glints(scene, city), tyres = new Tyres(scene);
 const car = new Car(city, nav);
 car.len = 4.6;
 const sound = new Sound();
@@ -1250,6 +1251,7 @@ function tick(dt, now, real = dt) {
   else input.gas = input.brake = input.steer = 0;
   if (car.clutch !== null && (!playing || door.open || licence.extra?.sign)) car.clutch = 1; // it does not die while they read
 
+  if (playing) tyres.roads(car);
   const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
   if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
   const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
@@ -1262,6 +1264,7 @@ function tick(dt, now, real = dt) {
     car.told = null;
   }
   if (car.kerb) sound.kerb(car.kerb), pad.shake(car.kerb * 0.3, 70), (car.kerb = 0);
+  if (car.bump) sound.kerb(car.bump), pad.shake(car.bump * 0.45, 80), (car.bump = 0);
   const queued = queues(), tight = wasReady && cramped(now);
   if (wasReady) sky.waits = queued;
   view.rest(tight || (queued && entire));
@@ -1329,6 +1332,7 @@ function tick(dt, now, real = dt) {
     people.rides(dt, { voice: game.followers?.mouth || sound.mouth(), heard: sound.listening, mood: fares.ride.mood, accel: car.accel, lateral: car.lateral, seat: car.springs.seat, shows: fares.ride.shows > fares.ride.t, kept: cabin.rightBusy }, fares.ride.p.mate && fares.pair.faces(sound.mouth()));
   }
   weather.update(dt, car, sky);
+  if (playing) tyres.update(dt, car, traffic.cars, weather.wet, U.night.value);
   sky.set(clock.hour, weather.cover);
 
   // driver's eyes: they drift back to the road once the car moves and the mouse rests

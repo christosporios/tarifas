@@ -4,6 +4,7 @@ import { CARS } from '../game/cars.js';
 import { apart, liftAt, onStreet, ROOM } from '../game/decks.js';
 import { HELD as DEAD, automatic, clutched, geared, grips, loose as outOfGear, revved } from './gears.js';
 import { HALF, Springs } from './springs.js';
+import { strike } from './potholes.js';
 
 const G = 9.81;
 const WHEELBASE = 2.7;
@@ -253,6 +254,7 @@ export class Car {
     this.x += (c * this.v - s * this.side) * dt;
     this.z += (s * this.v + c * this.side) * dt;
     this.travel += this.v * dt;
+    strike(this, c, s);
     this.accel += (a - Math.sign(this.v) * (speed > 0.1 ? brake : 0) - this.accel) * Math.min(1, dt * 9);
     this.lateral += (clamp(this.yaw * this.v, -12, 12) - this.lateral) * Math.min(1, dt * 9);
 
