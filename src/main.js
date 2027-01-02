@@ -528,7 +528,7 @@ hud.onAnswer = (i) => fares.answers.give(i, 'button');
 }
 others.onPalm = (c) => street.palms.show(c);
 const away = (c) => Math.hypot(c.x - car.x, c.z - car.z);
-(traffic.onHonk = (c) => sound.toot(away(c))), (others.onHorn = (c) => sound.honks(c, away(c)));
+(traffic.onHonk = (c) => street.minute.hears(c) || sound.toot(away(c))), (others.onHorn = (c) => sound.honks(c, away(c)));
 const shouts = new Shouts(TALK.english);
 people.onScare = (p) => {
   const voice = castFor(p), said = shouts.next({ voice, old: p.old, mode: p.mode }, performance.now() / 1000, (text, who) => sound.recorded(text, who));
@@ -544,7 +544,7 @@ game.ended = ended;
 /** Out of a place that the driver does not get out of (tips.js): onto the nearest road where nobody stands. by: what holds them. In the traffic they are on one, so a bit further on; and what holds without touching is a slope, and an avenue has none.
     Where the map has ended ('map') it is one of the last streets, on the way back into town. */
 game.free = (by) => {
-  const jam = by === 'car', out = by === 'map', all = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid], { h } = car, { x, z } = out ? inTown(car) : car, clear = (x, z) => !all.some((m) => Math.hypot(m.x - x, m.z - z) < 8 + m.len / 2), ok = (e) => (out ? homeward(e) : by ? e.cls < 5 : e.main) && !nav.shut.off(e), any = (e) => inTheTown(e) && !nav.shut.off(e);
+  const jam = by === 'car', out = by === 'map', all = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid, ...street.lift.solid], { h } = car, { x, z } = out ? inTown(car) : car, clear = (x, z) => !all.some((m) => Math.hypot(m.x - x, m.z - z) < 8 + m.len / 2), ok = (e) => (out ? homeward(e) : by ? e.cls < 5 : e.main) && !nav.shut.off(e), any = (e) => inTheTown(e) && !nav.shut.off(e);
   for (const R of jam ? [20, 35, 55, 80] : [0, 12, 25, 45, 70, 120])
     for (let k = 0; k < (R ? 8 : 1); k++) {
       const a = h + (k * Math.PI) / 4, near = (ok) => nav.nearest(x + Math.cos(a) * R, z + Math.sin(a) * R, out ? 1500 : R ? 30 : 60, ok), q = near(ok) || (out && near(any));
@@ -1250,7 +1250,7 @@ function tick(dt, now, real = dt) {
   else input.gas = input.brake = input.steer = 0;
   if (car.clutch !== null && (!playing || door.open || licence.extra?.sign)) car.clutch = 1; // it does not die while they read
 
-  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
+  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid, ...street.lift.solid, ...street.onward.solid];
   if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
   const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);

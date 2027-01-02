@@ -12,6 +12,7 @@ import type { Fault, Step } from './city';
 import { names, unload } from './handover';
 import type { Thing } from './reports';
 import { Sets } from '../src/game/rubbish.js';
+import { Wedding } from '../src/game/wedding.js';
 import { MOST, NUMBER, type Own, Sheet, WIDTH } from './sheet';
 import { Walls } from '../src/game/walls.js';
 import { DECK, LIT, pack, REACH } from '../src/game/wire.js';
@@ -155,6 +156,7 @@ export class Streets {
   protected last = 0;
   private beat = 0;
   private rubbish: Rubbish;
+  private wedding: Wedding;
   protected ids = new Numbers();
   private told: { sheet: Sheet; telling: Telling; fresh: boolean } | null = null; // only where this one has pages of its own
   private spent = 0;
@@ -165,6 +167,7 @@ export class Streets {
     this.flow = new Flow(nav, USUAL);
     this.flow.thrift = true;
     this.rubbish = new Rubbish(this.flow);
+    this.wedding = new Wedding(this.flow);
     this.flow.rush = RUSH;
     this.flow.onHonk = (c: Car) => (c.honk = this.last);
   }
@@ -206,6 +209,7 @@ export class Streets {
       if (flow.home(p)) p.round.update(dt, p, hour, all);
     }
     this.rubbish.update(hour, all);
+    this.wedding.update(hour, all);
     this.number(flow.cars as Car[]);
     if (this.told) this.told.fresh = false;
     this.spent += performance.now() - from;

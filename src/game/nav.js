@@ -516,6 +516,15 @@ export class Nav {
     const [, , dx, dz] = this.at(e, e.len - 0.1, dir);
     return lightState(n.cl, this.shown(n.cl, e.after?.[dir] ?? this.phase(n, dx, dz)), t); // after: see untangle
   }
+  /** Where the zebra crosses a street at one of its ends, if it has one there. */
+  zebra(e, end) {
+    const N = this.nodes[end ? e.b : e.a];
+    if (N.cl && N.deg === 2) return end ? e.len - 0.5 : 0.5; // in the middle of a block it lies across the node itself
+    if (!N.cl || e.len <= ZEBRA || (N.deg || 0) < 3) return null;
+    let m = 0;
+    for (const o of N.all) if (o !== e) m = Math.max(m, o.hw);
+    return end ? e.len - m - 3.2 : m + 3.2;
+  }
   /** May people on foot go over the end of a street? */
   walk(e, dir, t) {
     const cl = this.nodes[dir > 0 ? e.b : e.a].cl, wary = e.wary?.[dir], all = walkOf(e, dir);

@@ -27,6 +27,9 @@ import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
 import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/souvlaki.js';
 import { SAID_BY as SHOUTED, SAID_IN_ENGLISH as SHOUTED_EN } from '../src/game/shouts.js';
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
+import { SAY as DOUBLE, VOICES as DRIVERS } from '../src/game/minute.js';
+import { SAY as HOIST, VOICES as MOVERS } from '../src/game/lift.js';
+import { SAY as GUIDED } from '../src/game/guide.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
 import { ABROAD, ASK, CHEERS, HMM, NODS, OPENERS_EN, REACT, WELL } from '../src/game/tales.js';
 import { BYES, HELLOS } from '../src/game/wishes.js';
@@ -124,6 +127,13 @@ export const rare = (city?: Id): Line[] => ALL.flatMap((id) => [...new Set((city
 /** What two say who get in together (src/game/pairs.js). The game brings that as well. */
 export const pairs = (): Line[] => TWO.flatMap((id) => both(id).map(([who, el]: [number, string]) => greek(el, [voiceOf(id, who)])));
 
+/** What is said in the rare scenes of the street (src/game/seldom.js), in every city. The game brings the recordings, tools/said.ts scenes, so it is not among what `voiced` records either. */
+export const SCENES: Line[] = [
+  ...Object.values(DOUBLE).flat().map(([el]) => ({ ...greek(el, DRIVERS.flat()), aloud: '[shouting] ' + el })), // whoever has left a car in everybody's way, out of the door of a shop
+  ...HOIST.map(([el]) => ({ ...greek(el, MOVERS), aloud: '[shouting] ' + el })), // whoever stands below when a sofa goes up to the fourth floor
+  ...Object.values(GUIDED).flat().map(([en]) => ({ ...english(en), aloud: '[shouting] ' + en })), // a guide in the middle of the road, to those who follow her umbrella
+];
+
 /** What passengers may bring up now: today's news first, then the questions that are switched on, those for every city and those for these. */
 async function on(cities: Id[]) {
   const list = await (await db()).select().from(prompts).where(and(eq(prompts.status, 'on'), ne(prompts.source, 'news'), or(isNull(prompts.city), inArray(prompts.city, cities))));
@@ -131,7 +141,7 @@ async function on(cities: Id[]) {
 }
 /** The same for the game in one city, the way src/game/tales.js writes them. say: the recordings that the game did not come with. */
 export async function playing(city: Id = FIRST) {
-  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...further(city), ...rare(city), ...pairs()], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
+  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...further(city), ...rare(city), ...pairs(), ...('scenes' in CITIES[city] ? [] : SCENES)], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
   const as = (f: (p: (typeof list)[number]) => boolean) => list.flatMap((p, i) => (!f(p) ? [] : [{
     id: p.id, el: p.el, en: p.en, ...(p.startEl && { go: [p.startEl, p.startEn] }), ...(p.moment !== 'any' && { when: p.moment }), ...(p.old && { old: true }), ...(Object.keys(said[i]).length && { say: said[i] }),
   }]));

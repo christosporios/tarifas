@@ -27,6 +27,8 @@ export default {
   poster: { cab: '#1b1d22', ink: '#f6f1e4', red: '#a3162a', warm: '#ffcf4a' },
   plates: { british: true, cars: 'LB LD LF LK LR LX', cabs: 'LV' },
   late: false,
+  /** The rare scenes in the streets (src/game/seldom.js) are those of Greece: none of them here. */
+  scenes: false,
   quarters,
   small: { x: -11250, z: -8750, size: 17000, picture: '/icons/london.svg' },
   heart: { x: -1700, z: 200, round: 2600 },

@@ -5,9 +5,9 @@ import { ABROAD, ASK, OPENERS, OPENERS_EN, REACT } from '../src/game/tales.js';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '', ELEVENLABS_API_KEY: '' });
-const { db, rows } = await import('./db'), { LATER, aloud, own, playing, voiced } = await import('./prompts'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
+const { db, rows } = await import('./db'), { LATER, SCENES, aloud, own, playing, voiced } = await import('./prompts'), { heard, sound, trouble } = await import('./spoken'), { prompts } = await import('../db/schema'), { eq, sql } = await import('drizzle-orm');
 
-const AGAIN: Record<string, number> = (await import('./again-said.json')).default, PAIRS: Record<string, number> = (await import('../src/game/pairs-said.json')).default;
+const AGAIN: Record<string, number> = (await import('./again-said.json')).default, PAIRS: Record<string, number> = (await import('../src/game/pairs-said.json')).default, STREET: Record<string, number> = (await import('../src/game/scenes-said.json')).default;
 const PLACES = (await import('./asked-made.json')).default as unknown as Record<string, Record<string, [string, number]>>;
 const HOUR = 3600e3, start = Date.now();
 type Asked = { who: string; text: string; english: boolean };
@@ -100,7 +100,7 @@ test('where they want to go, and what they say when they are put out, is recorde
   assert.deepEqual([said.slice(0, 4).every((t) => t.endsWith('Και τώρα;')), said.slice(4).sort()], [true, ['anna', 'chrysa', 'miltiadis', 'stavros'].map((w) => `${w}: ${some[0].el}`).concat(`sloane: ${some[1].en}`).sort()]);
   await voiced({ by, now }, some);
   assert.equal(asked.length, 0);
-  const { ALL: NAMES } = await import('../src/game/guests.js'), got = (await playing()).said.filter((l) => !NAMES.some((n) => n in l.say) && !Object.values(l.say).some(([file]) => file.slice(0, -4) in AGAIN || file.slice(0, -4) in PAIRS)); // those came with the game
+  const { ALL: NAMES } = await import('../src/game/guests.js'), got = (await playing()).said.filter((l) => !NAMES.some((n) => n in l.say) && !Object.values(l.say).some(([file]) => file.slice(0, -4) in AGAIN || file.slice(0, -4) in PAIRS || file.slice(0, -4) in STREET)); // those came with the game
   assert.deepEqual(got.map((l) => [l.text, Object.keys(l.say).length]).sort((a, b) => +a[1] - +b[1]), [[some[1].en, 1], [some[0].el, 4]]);
   // each line is there once, and none that the game came with
   assert.equal(new Set(LATER.map((l) => l.el + l.en)).size, LATER.length);
@@ -176,7 +176,7 @@ test('what is said in Thessaloniki only came with the game: nobody pays for it, 
   assert.ok(Object.values(tower).every(([file, secs]) => /^[0-9a-f]{24}\.mp3$/.test(file) && secs > 0.5));
   for (const text of ['Στο Ντεπώ, όσο πιο γρήγορα γίνεται.', 'Λίγο πιο πέρα, αν ξέρετε να πάτε στην Τούμπα.', 'Near Kapani Market.', 'Μη με το λέτε!']) assert.ok(got.has(text), text);
   const { ALL: NAMES } = await import('../src/game/guests.js');
-  assert.deepEqual((await playing('athens')).said.filter((l) => Object.entries(l.say).some(([who, say]) => !NAMES.includes(who) && say[0].endsWith('.mp3') && !(say[0].slice(0, -4) in AGAIN || say[0].slice(0, -4) in PAIRS))), []);
+  assert.deepEqual((await playing('athens')).said.filter((l) => Object.entries(l.say).some(([who, say]) => !NAMES.includes(who) && say[0].endsWith('.mp3') && !(say[0].slice(0, -4) in AGAIN || say[0].slice(0, -4) in PAIRS || say[0].slice(0, -4) in STREET))), []);
 });
 test('what the rare passengers say came with the game, and the server records none of it', async () => {
   const { BROUGHT, ways } = await import('./spoken'), { rare } = await import('./prompts'), { ALL: NAMES } = await import('../src/game/guests.js'), { statSync } = await import('node:fs'), folder = new URL('../public/spoken/', import.meta.url);
@@ -215,6 +215,12 @@ test('what the servers had recorded in another way comes with the game: whole, a
   // whoever changes one of these lines runs npx tsx tools/said.ts again <folder>, or lets the server record it
   assert.deepEqual(secs.filter(([id]) => !lines.has(id)), []);
   assert.deepEqual(secs.filter(([id, s]) => !(s > 0.4 && s < 1.6 + lines.get(id)!.text.length * 0.1 && Math.abs(statSync(new URL(id + '.mp3', folder)).size / 5000 - s) < 0.3)).map(([id, s]) => `${lines.get(id)!.who}: ${lines.get(id)!.text} ${s}`), []);
+});
+test('what is said in the rare scenes of the street came with the game, every line in each voice that says it', async () => {
+  const { ways } = await import('./spoken'), { statSync } = await import('node:fs'), all = SCENES.flatMap(ways), folder = new URL('../public/spoken/', import.meta.url);
+  assert.deepEqual(all.filter((w) => !w.file).map((w) => `${w.who}: ${w.text}`), []);
+  assert.deepEqual(Object.keys(STREET).filter((id) => !all.some((w) => w.id === id)), []);
+  assert.ok(all.every((w) => statSync(new URL(w.id + '.mp3', folder)).size > 1000 && !/\[/.test(w.text)));
 });
 test('how a line is said is worked out once, and anew when anything about it changes', async () => {
   const { ways } = await import('./spoken'), l = own('athens').find((one) => !one.tourist && !one.by)!;

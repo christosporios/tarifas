@@ -9,11 +9,12 @@ import { pack, SPRUNG, STIFF, sway, wheels } from './sway.js';
 import { delay, easing, heard, settle, turn, where } from './track.js';
 import { CAB, FORCE, POLICE as FORCED, PRIVATE, mount, plate } from './plates.js';
 import { paintOf } from './vehicles.js';
+import { BRIDE, Wedding } from '../game/wedding.js';
 import { LIGHT, PLATES } from '../level.js';
 
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _s = new THREE.Matrix4(), _f = new THREE.Vector3(), _u = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3();
 const SALOON = new THREE.Color(0x060607), WHITE = new THREE.Color(0xf0f0ec), PLAIN = [VAN, LORRY, REFUSE]; // those that are white as a rule
-const paint = ({ look, kind }) => (look === BLACK ? SALOON : look === POLICE || (PLAIN.includes(kind) && look % 9) ? WHITE : paintOf(look));
+const paint = ({ look, kind }) => (look === BLACK || look === BRIDE ? SALOON : look === POLICE || (PLAIN.includes(kind) && look % 9) ? WHITE : paintOf(look));
 const STYLE = { [TROLLEY]: 1, [COACH]: 2, [LORRY]: 3, [REFUSE]: 4 };
 const HERE = 45; // metres: whoever is as near as that is drawn even behind one's back, for their shadow and for a quick look round
 const CUT = 2.5; // seconds without news, as far as this page has been awake: from then on they drive by themselves
@@ -38,7 +39,8 @@ export class Traffic extends Flow {
     this.shade = vehicles.shade(scene, most + 2 + others);
     this.hazards = new Hazards(scene);
     this.posts = []; // police cars at an alcohol test, half on the pavement: src/street/check.js puts them there
-    this.me = {};
+    this.me = { id: 'me' };
+    this.wedding = new Wedding(this); // while we are on our own. Else the city sends them
     this.shared = false;
     this.byId = new Map(); // the city's, by its number
     this.lag = this.late = 0;
@@ -143,6 +145,7 @@ export class Traffic extends Flow {
       if (!me.fresh) for (const end = performance.now() + 20; this.early > 0 && performance.now() < end; this.early--) (this.time = time - this.early / 20), this.step(1 / 20, drivers, wet);
       this.time = time;
       this.step(dt, drivers, wet);
+      this.wedding.update(hour, [{ ...me, v: player.v }]);
     }
     const lit = night > 0.25 || wet > 0.4 ? 1 : 0;
     for (const o of others) o.deck = this.nav.decks ? this.nav.decks.follow(o) : 0;

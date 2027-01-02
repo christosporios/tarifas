@@ -22,6 +22,7 @@ import { LOOK } from '#look';
 import { riderGeometry, scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
 import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN, pedals } from '../game/flow.js';
+import { BRIDE } from '../game/wedding.js';
 import { cabPaint } from './cab-paint.js';
 import { AMBER, dress, rail } from './coat.js';
 import { CELLS, ROOF_GLSL, written } from './roofsign.js';
@@ -37,7 +38,7 @@ const CABIN = 4, LOWER = 5;
 const SIGNS = { rows: PLATES ? CELLS + ROWS + 1 : CELLS, width: 11 * 192 }; // of the picture with all that is written on cars
 const NO = PLATES ? { type: 'vec3', take: UNMOUNT, give: 'vec3(lines, plateNo)' } : { type: 'vec2', take: 'vPaint = iPaint;', give: 'lines' }; // how the number of a car gets to its plates
 
-const SHAPES = {
+export const SHAPES = {
   sedan: {
     len: 4.68, wf: 1.42, wr: -1.36,
     deck: [[2.34, 0.6], [2.3, 0.68], [2.16, 0.752], [1.8, 0.83], [1.4, 0.89], [1.05, 0.935], [0.4, 0.955], [-0.6, 0.975], [-1.4, 1.0], [-1.8, 1.02], [-2.14, 1.015], [-2.28, 0.97], [-2.33, 0.86]],
@@ -231,11 +232,11 @@ export class Vehicles {
       console.warn(e), setTimeout(() => (pool.sent = false), 20e3);
     }
   }
-  /** Where in the pools a car of the traffic is drawn. The police have no real one yet. */
+  /** Where in the pools a car of the traffic is drawn. The police have no real one yet, and the ribbons of a bride's car (street/wedding.js) are cut for ours. */
   poolOf(c) {
     if (LOOK.cycle && pedals(c)) return CYCLE;
     if (c.kind === MOTO) { const i = bikes ? bikes.of(c.plate || 0, c.look % 2) : -1; return i < 0 ? MOTO : BIKES + i; }
-    const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : c.taxi && CAB_HERE >= 0 ? CAB_HERE : realOf(REALS, c.kind, c.plate || 0, c);
+    const i = c.kind >= KINDS.length || c.look === POLICE || c.look === BRIDE ? -1 : c.taxi && CAB_HERE >= 0 ? CAB_HERE : realOf(REALS, c.kind, c.plate || 0, c);
     return !loaded[i] ? c.kind : FIRST + i;
   }
   /** The colour of a car whose pool is known. */

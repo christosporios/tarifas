@@ -58,6 +58,7 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `ROADS.haunts`: places that passengers ask for more often than others: `[name, from hour, to hour, one ride in how many]`.
 - `LOOK.lean`: how the slope turns the view where a shift begins; `LOOK.kerb`, which may be left out: how many metres to the right of the driver people walk there, if a bicycle path comes first. The start page needs it for the post of its road signs, and four pictures of that view next to its page, with where the post is seen in them (`app/(game)/still.tsx`).
 - `CITY.late`: whether late.js knows its nights.
+- `CITY.scenes: false`: none of the rare scenes in the streets (`src/game/seldom.js`), which are those of Greece (London).
 - `CITY.left`: they drive on the left (London; Cyprus would). The map is laid out as in a mirror, x = metres **west**, and what a person sees, hears, says and does is turned round once more: `src/side.js` says where, and `src/turned.js` draws all writing for it. Whoever adds a left or a right, a dial or a picture with words asks there.
 - `CITY.miles`: signs and dials are in miles. The game counts in km/h everywhere.
 - `CITY.plain`: the map has one name for a street, not a Greek and a Latin one.

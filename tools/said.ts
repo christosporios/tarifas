@@ -3,12 +3,13 @@
 // usage: npx tsx tools/said.ts thessaloniki            what is missing, as [{ id, who, text }]: text is what the voice is given to read
 //        npx tsx tools/said.ts thessaloniki <folder>   takes <id>.mp3 out of it
 // «again» in place of a city: what every server had recorded for itself before the voices spoke as people do, and is said in another way since (lib/talk/natural.ts), with the seconds in lib/again-said.json. So no server pays for these a second time.
+// «scenes» in place of a city: what is said in the rare scenes of the street, in every city, with the seconds in src/game/scenes-said.json. Each line is read as its `aloud` says.
 // «guests» in place of a city: what the rare passengers say, in every city (src/game/guests.js), with the seconds in src/game/guests-said.json. The server never records any of that.
 // «pairs»: the same of two who get in together (src/game/pairs.js), with the seconds in src/game/pairs-said.json. who is then the grown-up from whom a child is made, and child whose voice that becomes: run them through tools/kids-voices.py before they are packed.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Id } from '../lib/city';
-import { LATER, newer, own, pairs, rare } from '../lib/prompts';
+import { LATER, newer, own, pairs, rare, SCENES } from '../lib/prompts';
 import { type Line, ways } from '../lib/spoken';
 import { natural } from '../lib/talk/natural';
 import { STREETS } from '../lib/streets';
@@ -64,16 +65,16 @@ const read = (text: string, who?: string) => (who === SLOW ? '[slowly] ' : '') +
 const sayable = (text: string) => READ.reduce((t, [from, to]) => t.replace(from, to), text);
 const plain = (text: string) => (tone.has(text) ? `[${tone.get(text)}] ` : '') + sayable(text[0].toUpperCase() + text.slice(1));
 
-const [id, from] = process.argv.slice(2) as [Id | 'guests' | 'pairs' | 'again', string?], path = (p: string) => fileURLToPath(new URL('../' + p, import.meta.url)), list = path(id === 'guests' || id === 'pairs' ? `src/game/${id}-said.json` : id === 'again' ? 'lib/again-said.json' : `src/cities/${id}/said.json`);
+const [id, from] = process.argv.slice(2) as [Id | 'guests' | 'pairs' | 'scenes' | 'again', string?], path = (p: string) => fileURLToPath(new URL('../' + p, import.meta.url)), list = path(id === 'guests' || id === 'pairs' || id === 'scenes' ? `src/game/${id}-said.json` : id === 'again' ? 'lib/again-said.json' : `src/cities/${id}/said.json`);
 const made: Record<string, number> = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : {}, line = (o: { el: string; en: string; old?: boolean }, tourist: boolean): Line => ({ el: o.el, en: o.en, tourist, old: !!o.old });
 const said = (city: Id) => { const { talk } = CITIES[city]; return [...own(city), ...talk.openers.map((o) => line(o, false)), ...talk.openersEn.map((o) => line(o, true))]; };
 const servers = [...LATER, ...own(FIRST), ...(Object.keys(CITIES) as Id[]).flatMap(newer), ...STREETS];
-const lines = id === 'again' ? servers.filter((l) => !l.tourist && natural(l.aloud ?? l.el) !== (l.aloud ?? l.el)).flatMap(ways) : (id === 'guests' ? rare() : id === 'pairs' ? pairs() : said(id)).flatMap(ways);
+const lines = id === 'again' ? servers.filter((l) => !l.tourist && natural(l.aloud ?? l.el) !== (l.aloud ?? l.el)).flatMap(ways) : (id === 'guests' ? rare() : id === 'pairs' ? pairs() : id === 'scenes' ? SCENES : said(id)).flatMap(ways);
 const theirs = new Set((id === 'again' ? [] : [...LATER, ...own(FIRST)]).flatMap(ways).map((w) => w.id)), wanted = new Map(lines.filter((w) => (!w.file || made[w.id]) && !theirs.has(w.id)).map((w) => [w.id, w]));
 if (from) {
   await packAll([...wanted.keys()].filter((w) => existsSync(`${from}/${w}.mp3`)), from, path('public/spoken/'), made);
   writeFileSync(list, JSON.stringify(Object.fromEntries(Object.entries(made).filter(([w]) => wanted.has(w)).sort()), null, 1) + '\n');
 }
 const missing = [...wanted.values()].filter((w) => !made[w.id]), over = Object.keys(made).filter((w) => !wanted.has(w));
-if (!from) console.log(JSON.stringify(missing.map(({ id: made, who, text, aloud, english }) => ({ id: made, who: grown[who]?.[0] ?? who, ...(grown[who] && { child: who }), text: id === 'again' ? aloud : english ? read(text, who) : natural(read(text, who), CAREFUL.has(who)) })), null, 1));
+if (!from) console.log(JSON.stringify(missing.map(({ id: made, who, text, aloud, english }) => ({ id: made, who: grown[who]?.[0] ?? who, ...(grown[who] && { child: who }), text: id === 'again' ? aloud : id === 'scenes' ? aloud ?? text : english ? read(text, who) : natural(read(text, who), CAREFUL.has(who)) })), null, 1));
 console.error(`${missing.length} of ${wanted.size} recordings are missing, ${missing.reduce((s, w) => s + read(w.text, w.who).length, 0)} letters. Not said any more: ${over.length}`);

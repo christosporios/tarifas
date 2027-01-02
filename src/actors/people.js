@@ -5,7 +5,6 @@ import { follow } from '../picture/motion.js';
 import { pose, walk } from './gait.js';
 import { U } from '../world/materials.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
-import { ZEBRA } from '../game/nav.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
 import { KEEN, LEAN, SMALL } from '../level.js';
 import { Passenger } from '../cab/passenger.js';
@@ -267,15 +266,7 @@ export class People {
   gone(e) {
     return !!e && this.nav.edges[e.i] !== e;
   }
-  /** Where the zebra crosses a street at one of its ends, if it has one there. */
-  zebra(e, end) {
-    const n = end ? e.b : e.a, N = this.nav.nodes[n];
-    if (N.cl && N.deg === 2) return end ? e.len - 0.5 : 0.5; // in the middle of a block it lies across the node itself
-    if (!N.cl || e.len <= ZEBRA || (N.deg || 0) < 3) return null;
-    let m = 0;
-    for (const o of N.all) if (o !== e) m = Math.max(m, o.hw);
-    return end ? e.len - m - 3.2 : m + 3.2;
-  }
+  zebra(e, end) { return this.nav.zebra(e, end); }
   /** Which streets a straight line runs across: [{ e, from, to, s }], or null if it goes along one. */
   strips(ax, az, bx, bz) {
     const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, near = new Map(), out = [];

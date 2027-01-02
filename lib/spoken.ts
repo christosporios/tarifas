@@ -10,6 +10,7 @@ import VOLOS from '../src/cities/volos/said.json';
 import THESSALONIKI from '../src/cities/thessaloniki/said.json';
 import PATRA from '../src/cities/patra/said.json';
 import GUESTS from '../src/game/guests-said.json';
+import STREET from '../src/game/scenes-said.json';
 import PAIRS from '../src/game/pairs-said.json';
 import SAID_AGAIN from './again-said.json';
 import { key as same, voices } from '../src/game/cast.js';
@@ -35,8 +36,8 @@ for (const [who, sets] of Object.entries(BOOK.secs)) for (const [set, secs] of O
 export const came = (el: string) => shipped.has(`anna ${same(el)}`);
 /** What tourists say in the recordings that came with the game. */
 export const ENGLISH: string[] = [...BOOK.lines.en, ...BOOK.lines.ten];
-/** What is said in one city only, recorded before it opened, by the rare passengers and by two who get in together, and what the servers had recorded in another way before (tools/said.ts): the seconds of each, by its name in public/spoken. A page is told of those that it needs. */
-export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...VOLOS, ...LONDON, ...GUESTS, ...PAIRS, ...SAID_AGAIN };
+/** What is said in one city only, recorded before it opened, by the rare passengers and by two who get in together, in the rare scenes of the street, and what the servers had recorded in another way before (tools/said.ts): the seconds of each, by its name in public/spoken. A page is told of those that it needs. */
+export const BROUGHT: Record<string, number> = { ...THESSALONIKI, ...PATRA, ...LARISSA, ...VOLOS, ...LONDON, ...GUESTS, ...PAIRS, ...STREET, ...SAID_AGAIN };
 /** What has been worked out once: how each line is said takes long rules, and there are thousands of them. Every copy of the web did it anew for all of them every ten minutes, and while it did nobody's passenger spoke. */
 const known = new Map<string, Way[]>();
 const MOST = 20_000; // lines. The game has about 6,000

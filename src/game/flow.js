@@ -11,7 +11,9 @@ import { CAB, takes } from './check.js';
 import { Places, Ways } from './quick.js';
 import { BEHIND, stays } from './rubbish.js';
 import { Squares } from './squares.js';
+import { BACK as RUNS, pops } from './minute.js';
 import { STANDS } from './stands.js';
+import { Tours } from './tourists.js';
 import { ASKED } from './tram.js';
 import { AHEAD as ON, BUSES as KEPT, exits, lanesOf, SHORT } from './turns.js';
 import { atOnce } from '../breathe.js';
@@ -260,6 +262,7 @@ export class Flow {
     this.bends = new Array(nav.nodes.length).fill(null); // of every junction the ways through it that somebody is on
     this.onHonk = null;
     this.people = null; // { walkers }: those who are `on` a crossing
+    this.tours = new Tours(nav);
     this.cells = new Squares(CELL); // which cars are in which square of the city
     this.sorted = false; // is that so at this moment?
     this.nine = new Squares(CELL); // the same for a square and the eight around it, as far as anybody has asked
@@ -646,6 +649,7 @@ export class Flow {
     const { nav } = this, { shut } = nav, inside = shut.has(L.e), trapped = this.dead?.[0].has(id(L.e, L.dir)), { n, lo, hi } = this.lanes(L.e, L.dir), top = c.free ? n - 1 : hi; // inside: its own street is closed, and it has to get out of there, trapped: or it leads nowhere but into a closed one
     const [, , dx, dz] = tip(nav, L.e, L.dir, true);
     let best = null, bw = 0;
+    const next = c.tour ? c.tour.findIndex((q, k) => k > 1 && k % 2 === 0 && c.tour[k - 2] === L.e.i && c.tour[k - 1] === L.dir) : -1; // number, direction, number, direction ... of the streets that a wedding takes (wedding.js)
     const marked = this.marked(L, c), bend = nav.nodes[L.node].deg <= 2, big = c.kind >= LORRY, rank = { 1: top - L.k, [-1]: L.k - lo }; // how many lanes from the kerb it is, and from the other side
     const ways = this.ways(L), fork = ways.fork;
     // the usual choice first; where that leads nowhere any street will do, and at a dead end one turns round if the street is wide enough
@@ -711,6 +715,7 @@ export class Flow {
       } else if (!turn && !part && L.k === top) for (let i = Math.max(m.lo, L.k - lo + m.lo); i <= end; i++) if (this.full(o.e, o.dir, i) < full - 0.15) (full = this.full(o.e, o.dir, i)), (q = i); // more lanes from here on: the one at the edge has the choice
       w *= (0.15 + Math.random()) * (full > 0.7 ? 0.06 : 1 - full);
       if (c.shun === id(o.e, o.dir)) w *= 0.003;
+      if (next > 0 && o.e.i === c.tour[next] && o.dir === c.tour[next + 1]) w *= 1e4; // the way that they have all agreed on, whatever is easier
       w *= this.leaves(L, o, dot);
       if (w > bw) (bw = w), (best = { o, k: q });
     }
@@ -1213,7 +1218,7 @@ export class Flow {
     const kind = o.kind || 0, c = {
       route: [L], i: 0, s, v: 0, kind, look: 0, len: LENS[kind], hw: HALF[kind], eager: kind === REFUSE ? CRAWLS : 1, shift: 0, n: this.born++, late: 0,
       halt: 0, spot: 0, berth: 0, left: 0, heard: -99, before: -99, reply: 0, temper: 0, got: 0, asked: -99, past: false, pace: 99, quay: null, last: null, rails: null, bends: null, nigh: null, side: 0, softly: null, owes: 0, eased: 0, span: 0, pass: null, slip: null, wait: 0, meets: 0, spin: 0, brake: 0, blink: 0, stuck: 0, stood: 0, over: null, until: 0, struck: 0, fed: 0, think: 0, out: 0, x: 0, z: 0, h: 0, way: 0, slope: 0, a: 0, roll: 0, front: null, ahead: 0, beat: 0, queued: 0, since: undefined, pd: undefined, id: undefined, honk: 0, clear: 0, tested: 0, lined: 0,
-      parts: -99, share: 1, boxes: null, balk: null, shun: null, enough: ENOUGH, slipOn: null, pass0: 0, round: null, looked: null, tuck: null, why: '', no: '', guest: false, done: false, atLight: false, honked: false, free: false, end: false, ...o, // all of them from the start: the same kind of object is what makes this fast
+      parts: -99, share: 1, boxes: null, balk: null, shun: null, enough: ENOUGH, slipOn: null, pass0: 0, round: null, looked: null, tuck: null, tour: null, why: '', no: '', guest: false, done: false, atLight: false, honked: false, free: false, end: false, ...o, // all of them from the start: the same kind of object is what makes this fast
     };
     c.side ||= this.shy(c, L);
     this.pose(c, true);
@@ -1928,7 +1933,7 @@ export class Flow {
     let best = null, least = 1e9;
     this.eachNear(p.x, p.z, 230, (c) => { // 210 metres ahead and 90 to the side
       const dx = c.x - p.x, dz = c.z - p.z, u = dx * cs + dz * sn, w = Math.abs(dz * cs - dx * sn), far = u + 4 * w + (Math.cos(c.h - p.h) < 0.7 ? 300 : 0);
-      if (u < 35 || u > 210 || w > 90 || far > least || (c.kind > 2 && c.kind !== VAN) || c.look === BLACK || c.look === POLICE || c.guest || c.halt || c.pass !== null || c.v < 3 || Math.abs(c.side) > 0.2) return;
+      if (u < 35 || u > 210 || w > 90 || far > least || (c.kind > 2 && c.kind !== VAN) || c.look >= BLACK || c.guest || c.halt || c.pass !== null || c.v < 3 || Math.abs(c.side) > 0.2) return;
       const near = (o) => Math.hypot(o.x - c.x, o.z - c.z) < APART;
       if (!this.halts.some(near) && !theirs.some(near) && this.kerb(c, drivers)) (best = c), (least = far);
     });
@@ -1977,7 +1982,7 @@ export class Flow {
     c.left -= dt;
     c.blink = c.halt === OUT ? (bins ? 0 : -1) : bus ? 0 : BOTH;
     if (c.left > 0) return;
-    if (c.halt === REST) (c.halt = OUT), (c.left = bus ? 2 : bins ? 0.3 : 1.2), (c.wait = 0); // the indicator first
+    if (c.halt === REST) (c.halt = OUT), (c.left = bus ? 2 : bins ? 0.3 : pops(c.look) ? RUNS : 1.2), (c.wait = 0); // the indicator first
     else if (bins && (c.wait > 8 || !this.around(c.x, c.z).some((o) => o.round === c && o.pass !== null))) this.served(c); // it has never left its lane: it only waits for those who are beside it just now
     else if (this.free(c, c.wait > 6)) bus || bins ? this.served(c) : (c.halt = 0); // a refuse lorry that did not know it had been there emptied the same bins again
     else (c.left = 0.3), (c.wait += 0.3);
@@ -2132,6 +2137,7 @@ export class Flow {
     this.halting(tick, drivers);
     this.nav.trams?.drive(this.time, this);
     const walkers = this.people ? [...this.people.walkers, ...(this.people.others || [])].filter((w) => w.on) : [];
+    this.tours.mind(this.time, walkers);
     this.afoot.spread(walkers);
 
     this.eyes.spread(drivers);
