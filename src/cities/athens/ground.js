@@ -24,6 +24,10 @@ import { POSTS } from './lanes-map.js';
 import { PIECES } from './lifts.js';
 import * as avenue from './avenue.js';
 import * as marks from './marks.js';
+import * as airport from '../../world/airport.js';
+import * as forecourt from './forecourt.js';
+import * as motorway from '../../world/motorway.js';
+import * as overhead from './motorway.js';
 import { masts, pave } from './quay.js';
 import { RIM } from './rim-map.js';
 import { measured } from '../../world/portraits/pieces.js';
@@ -51,6 +55,8 @@ export default {
   stands: STANDS,
   /** Signs that forbid a turn (tools/turn-signs.mjs, src/world/turn-signs.js). */
   turnSigns: TURN_SIGNS,
+  /** Where whatever is left between the houses is paved, though its quarter has gardens (GARDEN in src/world/quarters.js): the middle of Κηφισιά with its shops, and that of Νέα Ερυθραία. */
+  stone: (x, z) => (x > 6600 && x < 7270 && z > -11040 && z < -10380) || (x > 6950 && x < 7500 && z > -12800 && z < -12350),
   /** Petrol stations (tools/fuel.mjs, src/world/station.js). */
   fuel: FUEL,
   /** Garages (tools/garages.mjs, src/world/mechanic.js). */
@@ -87,5 +93,5 @@ export default {
   /** Parts of the city that somebody has drawn by hand. Each has some of these, all of them for piece i, j of the map:
       tend(c, i, j, fine) changes the piece as it comes in; walls(i, j) says what stops a cab there; draw(i, j, H, fine, quad) goes into the mesh of the houses, and build(P, i, j, H, fine, edge) into the props;
       boards(i, j, H) are its signs, masts(ox, oz, H) its floodlights, and raise(x, z) how far its rock lifts what grows there. They import nothing that asks '#ground'. */
-  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, zea, votsalakia],
+  sites: [garden, airport, forecourt, motorway, overhead, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, zea, votsalakia],
 };

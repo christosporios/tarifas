@@ -13,7 +13,7 @@ import { everything } from './dividers.mjs';
 import { CHUNK, X0, Z0 } from './geo.mjs';
 import { box, solid } from './rail.mjs';
 import { BOARD } from './signs.mjs';
-import { FOLDERS, inCity, inPublic, says } from './whole.mjs';
+import { FOLDERS, inCity, inPublic, RAILS, says } from './whole.mjs';
 
 const { abs, acos, atan2, cos, floor, hypot, max, min, PI, round, sin } = Math;
 export const HALF = { p: 1.1, s: 0.7 }; // metres: half as wide as a large one and a small one is
@@ -87,7 +87,7 @@ function places(nav, [x, z, bearing, kind]) {
 /** { BOARDS, GANTRIES, AWAY, lost }: see src/world/wayside.js and tools/delta-signs.mjs for the numbers. */
 export function boards(nav, read) {
   const latin = letters(read), old = workedOut(), away = new Set(), out = { BOARDS: [], GANTRIES: [], AWAY: [], lost: [] }, set = [], ends = GROUND.ends.map(([x, z]) => [x / 10, z / 10]);
-  const tracks = (nav.trams?.lines || []).flatMap(({ rail: { pts } }) => pts.slice(1).map((p, k) => [...pts[k], ...p])), holes = [...new Set(FOLDERS)].filter((f) => f !== 'levels').flatMap((f) => JSON.parse(readFileSync(inPublic(`${f}/rail.json`), 'utf8')).stations || []).flatMap((s) => [...s.ents.map(([x, z, a, w, l]) => solid({ x, z, a, w, l })), ...s.lifts.map(([x, z, a]) => box({ x, z, a }, -1.6, 1.6, -1.6, 1.6))]);
+  const tracks = (nav.trams?.lines || []).flatMap(({ rail: { pts } }) => pts.slice(1).map((p, k) => [...pts[k], ...p])), holes = RAILS.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).stations || []).flatMap((s) => [...s.ents.map(([x, z, a, w, l]) => solid({ x, z, a, w, l })), ...s.lifts.map(([x, z, a]) => box({ x, z, a }, -1.6, 1.6, -1.6, 1.6))]);
   for (const row of read) {
     const [X, Z, , kind, ...texts] = row, panels = texts.map((t) => panel(t, latin)), sort = kind[0], stop = ground(X, Z, nav, tracks, holes), why = {}, all = places(nav, row);
     const taken = (x, z, u, v) => ends.some((p) => hypot(p[0] - x, p[1] - z) < 4) || set.some((o) => { const along = (x - o.x) * u + (z - o.z) * v, far = hypot(x - o.x, z - o.z); return far < 3 || (o.u * u + o.v * v > 0.7 && abs(along) < HIDES && far < HIDES + 8 && (sort === 'g') === (o.sort === 'g')); });

@@ -17,9 +17,9 @@ const SHARE = [1, 1, 1, 0.35], PHONE = [0.5, 0.25, 0, 0];
 /** Where in its square a tree stands. x, z: the corner of the square, in whole metres. */
 export const spot = (x, z) => [x + 1.5 + 7 * rnd(x, z, 1), z + 1.5 + 7 * rnd(x, z, 2)];
 
-/** The squares of a piece, row by row from the north-west. A letter is what so many of them in a row are. */
-export function squares(i, j) {
-  const out = new Uint8Array(SIDE * SIDE), s = GROUND.greens[`${i}_${j}`];
+/** The squares of a piece, row by row from the north-west. A letter is what so many of them in a row are. from: where they are written down, those round Athens with the pieces themselves. */
+export function squares(i, j, from = GROUND.greens) {
+  const out = new Uint8Array(SIDE * SIDE), s = from[`${i}_${j}`];
   if (!s) return null;
   for (let k = 0, at = 0; k < s.length; k++) { const v = s.charCodeAt(k) - FIRST; for (let n = v % RUN; n >= 0; n--) out[at++] = Math.floor(v / RUN); }
   return out;
@@ -47,7 +47,7 @@ export function shapes(own, ox, oz) {
 
 /** Changes a piece of the map as it comes in. */
 export function tend(c, i, j, fine) {
-  const own = squares(i, j);
+  const own = squares(i, j, c.greens);
   if (!own) return;
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, P = c.s[BARE + 'P'], I = c.s[BARE + 'I'];
   if (P) {

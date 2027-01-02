@@ -28,8 +28,8 @@ import { Car } from './cab/drive.js';
 import { Aid, RIDES } from './cab/aid.js';
 import { Dents } from './game/dents.js';
 import { Turning } from './cab/turning.js';
-import { CELL, CENTRE, DYTIKA, SOUTH } from '../tools/geo.mjs';
-import { Dytika, heads, South } from './south.js';
+import { CELL, ATTICA, CENTRE, DYTIKA, SOUTH } from '../tools/geo.mjs';
+import { Attica, Dytika, heads, South } from './south.js';
 import { away as southward, westward } from './game/south.js';
 import { Nav } from './game/nav.js';
 import { Pieces } from './game/pieces.js';
@@ -206,7 +206,7 @@ pieces.onMissed = (e) => record.fault('loading', e);
 /** Nothing stops a cab where the map ends, and out there no street would ever load: such a shift goes on from the last streets, on the way back into town. */
 const M = 250, nearIn = ({ x0, z0, nx, nz }, x, z) => ({ x: Math.min(Math.max(x, x0 + M), x0 + (nx - 1) * CELL - M), z: Math.min(Math.max(z, z0 + M), z0 + (nz - 1) * CELL - M) });
 const inTown = ({ x, z }) => {
-  const [at] = [CENTRE, SOUTH, DYTIKA].filter(Boolean).map((s) => nearIn(s, x, z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), there = at.x === x && at.z === z;
+  const [at] = [CENTRE, SOUTH, DYTIKA, ...ATTICA].filter(Boolean).map((s) => nearIn(s, x, z)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)), there = at.x === x && at.z === z;
   return { ...at, side: !there ? 1500 : SMALL ? 500 : 700 }; // how far the side streets come before one can drive: a strong computer shows more of the city
 };
 const inside = (x, z) => { const at = inTown({ x, z }); return at.x === x && at.z === z; };
@@ -582,7 +582,7 @@ function asItWas({ x, z, h }) {
 }
 /** One of the city's starting points, on the main road there. */
 const startAt = ([, x, z]) => onRoad(nav.nearest(x, z, 60, (q) => q.main && q.name && !nav.shut.off(q)) || nav.nearest(x, z, 300, (q) => q.main && !nav.shut.off(q)));
-const south = (game.south = new South(game, Q.further ?? Q.radius)), dytika = (game.dytika = new Dytika(game, Q.further ?? Q.radius));
+const south = (game.south = new South(game, Q.further ?? Q.radius)), dytika = (game.dytika = new Dytika(game, Q.further ?? Q.radius)), round = (game.round = ATTICA.map((s) => new Attica(game, Q.further ?? Q.radius, s)));
 const BESIDE = 300; // metres: from here one sees into the next part of town, and without it the street ends at the line between the two
 /** What there is to see down there, for a cab that stands there or has a passenger for it. gone: whether nobody waits for it any more. */
 async function toSouth(spot, gone) {
@@ -590,6 +590,10 @@ async function toSouth(spot, gone) {
   else if (heads(spot) || southward(spot) < BESIDE) await south.want();
   if (heads({ x: spot.x, z: spot.z }, westward)) await dytika.stand(gone);
   else if (heads(spot, westward) || westward(spot) < BESIDE) await dytika.want();
+  for (const part of round) {
+    if (heads({ x: spot.x, z: spot.z }, part.far)) await part.stand(gone);
+    else if (heads(spot, part.far) || part.far(spot) < BESIDE) await part.want();
+  }
 }
 if (was?.spot) await toSouth({ ...start, ride: was.spot.ride }); // where it will stand: a cab that had left the map comes back into the south, and was itself not in it
 if (was?.spot) asItWas(was.spot);
@@ -1250,7 +1254,7 @@ function tick(dt, now, real = dt) {
   else input.gas = input.brake = input.steer = 0;
   if (car.clutch !== null && (!playing || door.open || licence.extra?.sign)) car.clutch = 1; // it does not die while they read
 
-  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid, ...street.onward.solid];
+  const movers = [...traffic.cars, ...others.solid, ...trams.solid, ...(afloat?.solid ?? []), ...street.closed.solid, ...street.police.solid, ...street.onward.solid, ...street.barriers.solid, ...street.travellers.solid, ...street.cabs.solid];
   if (blind && playing && !door.open) Object.assign(input, blind.drives(dt, movers));
   const does = aid && playing && fares.done < RIDES ? aid.drives(dt, input, weather.wet, movers) : input;
   car.update(dt, does, weather.wet, movers);
@@ -1266,7 +1270,7 @@ function tick(dt, now, real = dt) {
   if (wasReady) sky.waits = queued;
   view.rest(tight || (queued && entire));
   if (!tight) city.update(car.x, car.z, dt, playing ? 1 : 3);
-  if (wasReady && playing) south.update(dt, car, fares), dytika.update(dt, car, fares);
+  if (wasReady && playing) south.update(dt, car, fares), dytika.update(dt, car, fares), round.forEach((part) => part.update(dt, car, fares));
   if (wasReady) pieces.update(car, !playing || fares.ride || fares.bound);
   else if (!going) {
     const near = [...city.chunks.values()].filter((c) => c.detail === 'on').length;

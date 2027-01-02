@@ -8,7 +8,7 @@ import { group, MARKED, ALWAYS } from '../version.js';
 
 if (!existsSync(new URL('../../public/pieces', import.meta.url))) execFileSync('node', ['tools/pieces.mjs', 'all'], { cwd: new URL('../..', import.meta.url) }); // the build makes them, and the tests run without one
 const config = (await import('../../next.config.ts')).default;
-const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki', 'patra', 'larissa', 'volos', 'london'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'dytika', 'pieces', 'photo', 'voices', 'cars', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
+const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki', 'patra', 'larissa', 'volos', 'london'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'dytika', 'attica', 'pieces', 'photo', 'voices', 'cars', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
 /** Where the version of a file is, as src/files.js asks for it. */
 const its = (p) => { const town = towns.find((t) => p.startsWith(t + '/')); return town ? `${town}/${group(p.slice(town.length + 1), town + '/')}` : group(p); };
 const paths = folders.flatMap((f) => readdirSync(new URL(f, at), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(fileURLToPath(at).length)}/${e.name}`));
@@ -33,7 +33,7 @@ test('every file has a version when the game is built, the browser may keep it, 
   const built = config(PHASE_PRODUCTION_BUILD), versions = JSON.parse(process.env.FILE_VERSIONS);
   delete process.env.FILE_VERSIONS;
   for (const p of paths) assert.ok(versions[its(p)], p);
-  assert.ok(Object.keys(versions).length < 500, 'the page has them all with it, those of every city');
+  assert.ok(Object.keys(versions).length < 640, 'the page has them all with it, those of every city');
   const { beforeFiles } = await built.rewrites(), away = beforeFiles.filter((r) => r.destination === '/not-here');
   assert.equal(away.length, folders.length);
   for (const f of folders) {

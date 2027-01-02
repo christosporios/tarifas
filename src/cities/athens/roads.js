@@ -3,6 +3,9 @@ import { CAUSES, MARCHES, MARKETS, WEEK } from './closed.js';
 import { DOORS, EXTRA, GUARDED, PLACES, SIGHTS, SOUTHERN, TOWARDS, TOWNS } from './doors.js';
 import { LIFTS, STREETS } from './lifts.js';
 import { LINES } from './lines.js';
+import { AIR } from './air.js';
+import { BARRIERS, CABS, COACHES, QUEUE, RANK, WALKS as TRAVEL } from './forecourt-plan.js';
+import { TOLLS } from './tolls-map.js';
 import { DARK } from './dark.js';
 import { NARROW } from './narrow.js';
 import { onQuay } from './port.js';
@@ -67,21 +70,30 @@ export default {
   markets: MARKETS, week: WEEK, marches: MARCHES, causes: CAUSES,
   checks: SPOTS,
   /** Taxi ranks: src/game/stands.js. */
-  stands: STANDS,
+  stands: [...STANDS, RANK],
   /** Petrol stations: src/game/petrol.js. */
   fuel: FUEL,
   /** Garages: src/game/garages.js. */
   garages: GARAGES,
+  /** Barriers before the terminal of the airport, and toll stations: src/game/barriers.js. */
+  gates: BARRIERS, tolls: TOLLS,
+  /** Ways of those who travel, and the buses that wait for them: src/street/travellers.js. */
+  travel: TRAVEL, coaches: COACHES, queue: QUEUE, cabs: [CABS],
+  /** 03R of the airport: where the asphalt begins and ends, how far on the threshold is, and as far as the map has ground (Greek AIP, LGAV). src/game/flights.js. */
+  ranked: [[18700, 4200, 2000]], // around the airport people wait at the rank and nowhere else (src/game/motorways.js)
+  runway: { at: [18334.1, 5742], to: [20739.3, 2548.6], off: 300, lit: 2740 },
   /** Nail salons: src/game/salons.js. */
   salons: SALONS,
   /** src/game/doors.js. */
-  doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
+  air: AIR, doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */
   middle: 1800,
   /** Where the southern suburbs begin: from here on something is different when they are there (src/game/sheets.test.js). Metres: west of x and south of z, or south of `edge` anywhere. */
   south: { west: -4170, north: 750, edge: 2930 },
   /** And the western ones: east of here there is only the centre, and south of it the others. */
   dytika: { east: -4500, south: 750 },
+  /** And everything further out than all these (tools/attica.mjs). centre: how far west the centre goes. */
+  attica: { west: -11500, north: -6750, east: 5250, south: 14250, centre: -4500 },
   /** Buses that show where they go, there: src/game/lines.js. */
   lines: LINES,
 };

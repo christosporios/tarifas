@@ -11,6 +11,7 @@ export default {
   centre: { sheet: [0, 0, 30, 38], far: [-250, 250, 5] },
   south: null,
   dytika: null,
+  attica: null,
   yard: () => false,
   sea: false,
   /** The Πηνειός, in whose bed the water lies: tools/river.mjs. */

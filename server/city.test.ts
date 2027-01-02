@@ -627,7 +627,7 @@ test('what is said about some of the cabs reads like any other list, also when t
   assert.deepEqual(JSON.parse(telling({ t: 'cabs', trams: undefined }, cabs)(cabs)), { t: 'cabs', cabs });
 });
 test('a cab is seen by the others wherever there is a street, also at the far end of the southern suburbs', () => {
-  const nodes: [number, number][] = ['map', 'south', 'dytika'].flatMap((of) => JSON.parse(readFileSync(new URL(`../public/${of}/graph.json`, import.meta.url), 'utf8')).nodes);
+  const nodes: [number, number][] = ['map', 'south', 'dytika', 'attica'].flatMap((of) => JSON.parse(readFileSync(new URL(`../public/${of}/graph.json`, import.meta.url), 'utf8')).nodes);
   const last = (k: 0 | 1, way: 1 | -1) => nodes.reduce((a, b) => (b[k] * way > a[k] * way ? b : a)).map((n) => Math.round(n / 10)); // the files have tenths of a metre
   for (const [x, z] of [last(0, 1), last(0, -1), last(1, 1), last(1, -1)]) {
     const c = open();

@@ -299,7 +299,7 @@ export class Car {
       };
       // walls belong to the square their building's middle is in, and a stadium reaches far out of it
       const walls = [this.city.rocks];
-      for (const part of [this.city.south, this.city.dytika]) if (part?.rocks) walls.push(part.rocks);
+      for (const part of [this.city.south, this.city.dytika, ...(this.city.round || [])]) if (part?.rocks) walls.push(part.rocks);
       for (const ch of this.city.around(px, pz, 170)) walls.push(ch.walls), ch.rails && walls.push(ch.rails);
       for (const W of walls)
         for (const w of W?.query(px - R, pz - R, px + R, pz + R) || []) {

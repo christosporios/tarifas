@@ -14,7 +14,7 @@ const { CORNERS } = await says('portraits/index.js');
 
 /** Where the houses of a piece have their first corner, by number. */
 function corners(piece, folder = PUBLIC) {
-  const file = ['dytika', 'south', 'levels', 'map'].map((d) => join(folder, d, 'c', `${piece}.bin`)).find((f) => fs.existsSync(f));
+  const file = ['attica', 'dytika', 'south', 'levels', 'map'].map((d) => join(folder, d, 'c', `${piece}.bin`)).find((f) => fs.existsSync(f));
   return new Map([...houses(open(file).s.bld, 0, 0)].map(({ seed, ring: [[x, z]] }) => [seed, [Math.round(x * 50), Math.round(z * 50)]]));
 }
 /** Where each measured house was, those that nobody has noted yet as `folder` has them; and by how much it has moved since. */

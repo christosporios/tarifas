@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { FAR } from '../cities/athens/gone.js';
+import { FAR, FAR_ATTICA } from '../cities/athens/gone.js';
 import { LOW } from '../cities/athens/known.js';
 
 const raw = readFileSync(new URL('../../public/map/far.bin', import.meta.url)), all = new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')), groups = read('../../public/map/far.json');
@@ -24,7 +24,7 @@ test('with all its files a square has the same houses as the map, the largest fi
   for (const [k, [from, count]] of groups.entries()) {
     const [A, B] = seen.get(k), got = [], due = [], size = (b) => b[2] * b[3] * b[5] ** 2;
     for (let i = 0; i < A.length; i += 4) got.push([...A.subarray(i, i + 4), ...B.subarray(i, i + 4)]);
-    for (let i = from; i < from + count; i++) if (!FAR.includes(i)) due.push([...all.subarray(i * 8, i * 8 + 8)].with(5, high.get(i) ?? all[i * 8 + 5]));
+    for (let i = from; i < from + count; i++) if (!FAR.includes(i) && !FAR_ATTICA.centre?.includes(i)) due.push([...all.subarray(i * 8, i * 8 + 8)].with(5, high.get(i) ?? all[i * 8 + 5]));
     assert.ok(got.every((b, i) => !i || size(b) <= size(got[i - 1])), `square ${k}`);
     assert.deepEqual(got.map(String).sort(), due.map(String).sort());
   }

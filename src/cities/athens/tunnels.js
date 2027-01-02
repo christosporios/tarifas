@@ -1,4 +1,4 @@
-// What the 25 tunnels of Athens look like, read off photographs taken in them and at their mouths. The map gives all of them the same tiles and lamps (tools/decks.mjs), and not one really has any tiles.
+// What the tunnels of Athens look like, read off photographs taken in them and at their mouths. The map gives all of them the same tiles and lamps (tools/decks.mjs), and not one really has any tiles.
 // [x, z of the middle, metres from there to its ends, colour of the walls, lamps: '' none lit, 'sodium' or 'white', how far to the side these hang (0 the middle, 1 the wall), every how manyth of them there is, what the walls are of]
 // Of Αγίων Πάντων, Χαροκόπου and the one under the bridges at the end of Πειραιώς there is no photograph from inside: they have what the next ones have.
 export const TUNNELS = [
@@ -27,4 +27,41 @@ export const TUNNELS = [
   [-11119, 1475, 20, 0x9b978a, '', 0, 1, 'cast'],
   [-10984, 2890, 18, 0xb0a893, '', 0, 1, 'cast'],
   [-455, -4530, 14, 0x9a8d7b, 'sodium', 0, 2, 'stone'], // Βικέλα
+  // those round all that, Αττική Οδός and others: no photographs, they have what most of the others have
+  [8075, -5979, 480, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [8813, -3104, 310, 0x989183, 'sodium', 0.62, 2, 'cast'], // Περιφερειακή Υμηττού
+  [9398, -4437, 254, 0x989183, 'sodium', 0.62, 2, 'cast'], // Παναγούλη
+  [8336, -2704, 234, 0x989183, 'sodium', 0.62, 2, 'cast'], // Περιφερειακή Υμηττού
+  [-1630, -10465, 225, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [-1621, -10506, 225, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [3750, -8720, 135, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [9284, -3748, 130, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αυτοκινητόδρομος Α621
+  [9039, -3612, 128, 0x989183, 'sodium', 0.62, 2, 'cast'], // Περιφερειακή Υμηττού
+  [1986, -9386, 110, 0x989183, 'sodium', 0.62, 2, 'cast'], // Γεωργίου Παπανδρέου
+  [8954, -4993, 90, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αυτοκινητόδρομος Α621
+  [3672, -7223, 70, 0x989183, 'sodium', 0.62, 2, 'cast'], // Ολυμπιονίκη Σπύρου Λούη
+  [12114, -2260, 69, 0x989183, 'sodium', 0.62, 2, 'cast'], // Λεονταρίου
+  [9553, -3890, 66, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αυτοκινητόδρομος Α621
+  [5669, -6861, 62, 0x989183, 'sodium', 0.62, 2, 'cast'], // Κηφισίας
+  [5514, -8237, 59, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αγίου Κωνσταντίνου
+  [7665, -6430, 57, 0x989183, 'sodium', 0.62, 2, 'cast'], // Πεντέλης
+  [9499, -3642, 57, 0x989183, 'sodium', 0.62, 2, 'cast'], // 
+  [-141, -6837, 56, 0x989183, 'sodium', 0.62, 2, 'cast'], // Βρυούλων
+  [9644, -2389, 49, 0x989183, 'sodium', 0.62, 2, 'cast'], // Περιφερειακή Υμηττού
+  [4288, -12705, 48, 0x989183, 'sodium', 0.62, 2, 'cast'], // Κύμης
+  [11959, -2879, 45, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [-463, -6256, 45, 0x989183, 'sodium', 0.62, 2, 'cast'], // 
+  [217, -7705, 40, 0x989183, 'sodium', 0.62, 2, 'cast'], // Πίνδου
+  [-2038, -10328, 40, 0x989183, 'sodium', 0.62, 2, 'cast'], // Φυλής
+  [5951, -13731, 35, 0x989183, 'sodium', 0.62, 2, 'cast'], // Τροιζηνίας
+  [13308, 3445, 35, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [13191, 1248, 33, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [12039, -1590, 30, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [12272, -19, 30, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [13313, 2963, 30, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [15366, 7073, 30, 0x989183, 'sodium', 0.62, 2, 'cast'], // Κορωπί - Αεροδρόμιο
+  [6965, 16958, 21, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αθήνών - Σουνίου
+  [6705, -10361, 16, 0x989183, 'sodium', 0.62, 2, 'cast'], // Κηφισίας
+  [1300, -9600, 25, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αττική Οδός
+  [3940, -11320, 25, 0x989183, 'sodium', 0.62, 2, 'cast'], // Αθήνα - Θεσσαλονίκη
 ];

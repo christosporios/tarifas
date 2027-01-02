@@ -20,6 +20,7 @@ import { PORT } from './port.mjs';
 import { SMYRNI } from './smyrni.mjs';
 import { CORNERS } from './cities/athens-corners.mjs';
 import { DYTIKA as WESTERN } from './egaleo.mjs';
+import { ROUND } from './attica-more.mjs';
 import { warMuseumYard } from './war-museum.mjs';
 import { archway, balcony, crown, flag, gable, hoods } from './centre.mjs';
 
@@ -688,7 +689,7 @@ export const stack = (h, hoops, { slim = 0.55, lamps, sides = 18 } = {}) => (S, 
   if (lamps) for (const y of [h * 0.52, h - 1.6]) for (const a of [0.4, 2.5, 4.6]) { const d = at(y - 1) + 0.15; S.prism(circle(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.32, 6), y, y + 0.7, 0xff2a1c, { flood: 1 }); }
 };
 /** Tanks and silos next to one another, all of one sort. Each stands on its own ground. */
-const vessels = (sort) => (S, list) => {
+export const vessels = (sort) => (S, list) => {
   S.flood = 0.08;
   for (const [k, b] of list.entries()) {
     const [x, z, r] = round(b), n = r > 9 ? 28 : r > 5 ? 22 : 16;
@@ -696,7 +697,7 @@ const vessels = (sort) => (S, list) => {
   }
 };
 /** For oil: white steel in courses, a flat cone on top, a rail round it and a stair that winds up the side. */
-function tank(S, x, z, r, n, k) {
+export function tank(S, x, z, r, n, k) {
   const h = r > 11 ? 14.6 : r > 7 ? 12.8 : 11.4, col = [STEELY, 0xdedbd0, 0xeceae4][k % 3], q = circle(x, z, r - 0.12, n);
   S.prism(circle(x, z, r, n), 0, 0.5, CEMENT), S.prism(q, 0.4, h, col, { pat: [SLABS, 6, 2.4], from: 0.5 });
   for (const y of [h * 0.5, h - 0.35]) S.prism(circle(x, z, r - 0.02, n), y, y + 0.16, 0xb9b4a6);
@@ -875,9 +876,9 @@ export function outlines(map, [x, z], ids) {
   return found;
 }
 
-export function build(map, more = MORE, twice = TWICE, sheet = G.CENTRE) {
-  const hb = fs.readFileSync(path.join(map, 'height.bin')), H = G.makeHeight(Float32Array.from(new Int16Array(hb.buffer.slice(hb.byteOffset, hb.byteOffset + hb.length)), (v) => v / 10), sheet);
-  const far = fs.readFileSync(path.join(map, 'far.bin')), boxes = new Int16Array(far.buffer.slice(far.byteOffset, far.byteOffset + far.length)), list = [], gone = {}, skyline = [];
+export function build(map, more = MORE, twice = TWICE, sheet = G.CENTRE, land = map) {
+  const hb = fs.readFileSync(path.join(land, 'height.bin')), H = G.makeHeight(Float32Array.from(new Int16Array(hb.buffer.slice(hb.byteOffset, hb.byteOffset + hb.length)), (v) => v / 10), sheet);
+  const far = fs.readFileSync(path.join(land, 'far.bin')), boxes = new Int16Array(far.buffer.slice(far.byteOffset, far.byteOffset + far.length)), list = [], gone = {}, skyline = [];
   const box = (k) => (sheet.at ? [0, 1].map((n) => boxes[k + n] / sheet.at[2] + sheet.at[n]) : [boxes[k] / 5, boxes[k + 1] / 5]); // each sheet counts in its own way
   for (const [name, at, ids, recipe, seen] of more) {
     const own = outlines(map, at, ids), pts = own.length ? own.flatMap((b) => b.rings[0]) : [at], span = (k) => { const v = pts.map((p) => p[k]); return Math.round((Math.min(...v) + Math.max(...v)) / 2); };
@@ -899,6 +900,12 @@ export function build(map, more = MORE, twice = TWICE, sheet = G.CENTRE) {
   for (const [id, at, high] of twice) { const [b] = outlines(map, at, [id]); (gone[b.piece] ??= []).push([b.seed, high]); }
   return { list, gone, skyline: [...new Set(skyline)].sort((a, b) => a - b) };
 }
+/** The same for what lies round all that, part by part, for each has ground of its own. */
+export function parts(map) {
+  const none = { list: [], gone: {}, skyline: [] }, edge = ROUND.filter(([, at]) => !G.outside(...at)), old = edge.length ? build(map, edge, [], G.CENTRE, path.join(map, '../map')) : none; // old: in the last pieces of the centre, which are made anew there
+  const built = G.ATTICA.map((s) => { const own = ROUND.filter(([, at]) => !s.bare && G.partAt(...at, G.ATTICA) === s); return own.length ? build(map, own, [], s, path.join(map, s.id)) : none; });
+  return { list: [...old.list, ...built.flatMap((b) => b.list)], gone: Object.assign({}, old.gone, ...built.map((b) => b.gone)), skylines: Object.fromEntries([...(old.skyline.length ? [['centre', old.skyline]] : []), ...built.flatMap((b, k) => (b.skyline.length ? [[G.ATTICA[k].id, b.skyline]] : []))]) };
+}
 function within([x, z], ring) {
   let odd = false;
   ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) odd = !odd; });
@@ -906,9 +913,9 @@ function within([x, z], ring) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), centre = build(path.join(root, 'public/map')), south = build(path.join(root, 'public/south'), SOUTHERN, [], G.SOUTH), west = build(path.join(root, 'public/dytika'), WESTERN, [], G.DYTIKA), gone = { ...centre.gone, ...south.gone, ...west.gone };
-  for (const [name, { list }] of [['more', centre], ['more-south', south], ['more-dytika', west]]) fs.writeFileSync(path.join(root, `src/cities/athens/${name}.json`), JSON.stringify(list.map((l) => ({ ...l, parts: l.parts.map((p) => p.with(8, p[8].map(G.toSteps))) }))));
-  fs.writeFileSync(path.join(root, 'src/cities/athens/gone.js'), `// Written by tools/more.mjs: the houses that famous buildings stand in for, by piece of the map: [number, height of the new one, 1 if one drives under it].\nexport const GONE = ${JSON.stringify(gone)};\n// and their boxes in far.bin, in that of the centre, of the south and of the west\nexport const FAR = ${JSON.stringify(centre.skyline)};\nexport const FAR_SOUTH = ${JSON.stringify(south.skyline)};\nexport const FAR_DYTIKA = ${JSON.stringify(west.skyline)};\n`);
-  for (const l of [...centre.list, ...south.list, ...west.list]) console.log(l.name, l.parts.length, 'parts', JSON.stringify(l.parts).length >> 10, 'kB');
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), centre = build(path.join(root, 'public/map')), south = build(path.join(root, 'public/south'), SOUTHERN, [], G.SOUTH), west = build(path.join(root, 'public/dytika'), WESTERN, [], G.DYTIKA), all = parts(path.join(root, 'public/attica')), gone = { ...centre.gone, ...south.gone, ...west.gone, ...all.gone };
+  for (const [name, { list }] of [['more', centre], ['more-south', south], ['more-dytika', west], ['more-attica', all]]) fs.writeFileSync(path.join(root, `src/cities/athens/${name}.json`), JSON.stringify(list.map((l) => ({ ...l, parts: l.parts.map((p) => p.with(8, p[8].map(G.toSteps))) }))));
+  fs.writeFileSync(path.join(root, 'src/cities/athens/gone.js'), `// Written by tools/more.mjs: the houses that famous buildings stand in for, by piece of the map: [number, height of the new one, 1 if one drives under it].\nexport const GONE = ${JSON.stringify(gone)};\n// and their boxes in far.bin, in that of the centre, of the south and of the west\nexport const FAR = ${JSON.stringify(centre.skyline)};\nexport const FAR_SOUTH = ${JSON.stringify(south.skyline)};\nexport const FAR_DYTIKA = ${JSON.stringify(west.skyline)};\n// and in those of what lies round all that, by its parts\nexport const FAR_ATTICA = ${JSON.stringify(all.skylines)};\n`);
+  for (const l of [...centre.list, ...south.list, ...west.list, ...all.list]) console.log(l.name, l.parts.length, 'parts', JSON.stringify(l.parts).length >> 10, 'kB');
   console.log('gone', JSON.stringify(gone), 'boxes', centre.skyline.join(' '), 'and in the south', south.skyline.join(' '));
 }

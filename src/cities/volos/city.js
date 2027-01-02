@@ -11,6 +11,7 @@ export default {
   centre: { sheet: [0, 0, 42, 41], far: [1250, 125, 5] },
   south: null,
   dytika: null,
+  attica: null,
   yard: () => false,
   sea: true,
   land: { half: 30000, net: 512 },

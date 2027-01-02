@@ -29,7 +29,7 @@ const JUMP = 150; // metres at once: somewhere else altogether
 const CLOSE = 140; // metres: every piece of news about these cars, and every fourth about the rest
 const LATER = 3, EDGE = 25; // beats until a far one is looked at again, and metres that a car and a cab come apart in one beat at the most, with some to spare
 const WIDE = 3, SQUARE = (REACH + 10) / WIDE; // squares on either side that anybody hears of, and the size of one in metres
-const ACROSS = 256, square = (at: number) => Math.min(ACROSS - 1, Math.max(0, Math.floor(at / SQUARE) + ACROSS / 2)); // squares in either direction: 35 km
+const ACROSS = 384, square = (at: number) => Math.min(ACROSS - 1, Math.max(0, Math.floor(at / SQUARE) + ACROSS / 2)); // squares in either direction: 52 km, for the airport is 19 km out
 const TOUCH = 12; // metres: nobody runs into a car whose end is further away
 const CROSSING = 700; // milliseconds that we believe in somebody on a zebra without hearing of them again
 const HONK = 300; // milliseconds that a horn is passed on

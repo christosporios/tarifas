@@ -17,7 +17,7 @@ const SEEN = 70; // metres from a street: further away nobody sees them
 const WAIT = /^(yes|true|1|covered)$/;
 
 const H = ground();
-const files = [RAW, `${RAW}south/`, `${RAW}dytika/`].filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d).filter((f) => /^tile_.*\.json$/.test(f)).map((f) => d + f)), ways = new Map();
+const files = [RAW, `${RAW}south/`, `${RAW}dytika/`, `${RAW}attica/`].filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d).filter((f) => /^tile_.*\.json$/.test(f)).map((f) => d + f)), ways = new Map();
 if (!files.length) throw new Error(`no raw map in ${RAW}`);
 for (const f of files) for (const { type, id, tags: t = {}, geometry: g } of JSON.parse(fs.readFileSync(f)).elements) {
   if (type !== 'way' || t.highway !== 'steps' || !g || t.conveying || t.indoor || t.level || WAIT.test(t.tunnel) || WAIT.test(t.bridge) || WAIT.test(t.covered) || +t.layer || /no|private/.test(t.access)) continue;
@@ -51,7 +51,7 @@ for (const [, { t, line }] of ways) {
   for (const r of runs) {
     // as wide as there is room for between the houses
     const room = r.map(([x, z]) => Math.min(9, ...here(x, z).house(x, z).map((h) => off(x, z, h)))).sort((a, b) => a - b)[Math.floor(r.length * 0.1)] - AIR;
-    const half = Math.min(room, parseFloat(t.width) / 2 || (t.name ? MOST : 1.7));
+    const half = Math.min(MOST, room, parseFloat(t.width) / 2 || (t.name ? MOST : 1.7));
     if (half < SMALLEST) continue;
     const pts = r.filter((q, k) => !k || k === r.length - 1 || q[2]).map(([x, z]) => [x, z]), len = pts.reduce((s, q, k) => (k ? s + hyp(q[0] - pts[k - 1][0], q[1] - pts[k - 1][1]) : 0), 0), ys = pts.map((q) => H(...q)), climb = ys.reduce((s, y, k) => (k ? s + Math.abs(y - ys[k - 1]) : 0), 0);
     if (climb < LEAST || climb / len < STEEP) continue;

@@ -104,8 +104,9 @@ export const joiner = ({ WHOLE, known, isOurs }) => function join({ base, names,
   const all = base.nodes.map(([x, z, cl, axis]) => ({ x: x / 10, z: z / 10, e: [], ...(cl && { sig: 1, cl, axis }) })), out = [...old];
   // which of our junctions the map has already
   const box = [WHOLE.x0 - 300, WHOLE.z0 - 300, WHOLE.x0 + (WHOLE.nx - 1) * G.CELL + 300, WHOLE.z0 + (WHOLE.nz - 1) * G.CELL + 300], here = ([x, z]) => x > box[0] && x < box[2] && z > box[1] && z < box[3];
-  const place = new Map(), taken = new Map(), used = new Set(old.flatMap((e) => (e.pts.some(here) ? [e.a, e.b] : [])));
-  for (const [d, n, o] of nodes.flatMap((n, i) => [...used].map((o) => [Math.hypot(n.x - all[o].x, n.z - all[o].z), i, o]).filter(([d]) => d < SAME)).sort((a, b) => a[0] - b[0])) if (!place.has(n) && !taken.has(o)) place.set(n, o), taken.set(o, d);
+  const spots = new G.Hash(20), place = new Map(), taken = new Map(), used = new Set(old.flatMap((e) => (e.pts.some(here) ? [e.a, e.b] : [])));
+  for (const o of used) spots.insert(all[o].x, all[o].z, all[o].x, all[o].z, o);
+  for (const [d, n, o] of nodes.flatMap((n, i) => [...spots.query(n.x - SAME, n.z - SAME, n.x + SAME, n.z + SAME)].map((o) => [Math.hypot(n.x - all[o].x, n.z - all[o].z), i, o]).filter(([d]) => d < SAME)).sort((a, b) => a[0] - b[0])) if (!place.has(n) && !taken.has(o)) place.set(n, o), taken.set(o, d);
   // and which streets
   const hash = new G.Hash(50), put = (e) => { for (let k = 1; k < e.pts.length; k++) { const [a, b] = [e.pts[k - 1], e.pts[k]]; hash.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), e); } };
   for (const e of old) if (e.pts.some(here)) put(e);
@@ -193,9 +194,9 @@ export const asBefore = (rows, edges) => rows.map((row, i) => (edges[i].row ? ed
 // ---------------------------------------------------------------- houses and stops
 const numbers = (f) => { const b = fs.readFileSync(f); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 /** Is a house in one of the skylines already? */
-export function standing() {
+export function standing(of = [['map', G.CENTRE], ['south', G.SOUTH]]) {
   const hash = new G.Hash(20);
-  for (const [name, { at: [x, z, fine] }] of [['map', G.CENTRE], ['south', G.SOUTH]]) { const v = numbers(inPublic(`${name}/far.bin`)); for (let i = 0; i < v.length; i += 8) { const p = [v[i] / fine + x, v[i + 1] / fine + z]; hash.insert(...p, ...p, p); } }
+  for (const [name, { at: [x, z, fine] }] of of) { const v = numbers(inPublic(`${name}/far.bin`)); for (let i = 0; i < v.length; i += 8) { const p = [v[i] / fine + x, v[i + 1] / fine + z]; hash.insert(...p, ...p, p); } }
   return (x, z) => [...hash.query(x - 4, z - 4, x + 4, z + 4)].some((p) => Math.hypot(p[0] - x, p[1] - z) < 4);
 }
 const head = (file) => { const b = fs.readFileSync(file); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()); };

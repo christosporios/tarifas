@@ -15,6 +15,7 @@ import { told } from './local.js';
 import { KNOWS, newYear } from './wishes.js';
 import { MOMENTS } from './moments.js';
 import { doubts, sends } from './out.js';
+import { BUSY, trip } from './trips.js';
 import { knows } from './pita.js';
 import { knows as card } from './pos.js';
 import { scribe, terms } from './scribe.js';
@@ -585,10 +586,11 @@ export class Talk {
   board(R, was) {
     this.leave();
     if (this.can.soon && performance.now() - this.looked > this.can.soon * 1000) void this.look(true); // by the end of this ride they may have driven long enough for it
-    let who = R.p.guest ? this.f.rare.person(R) : R.p.pair ? this.f.pair.person(R) : pick(({ gps: TALK.dealers, brakes: OWNERS }[R.repair?.part] || TALK.people).filter((p) => p.is === R.p.voice));
+    let who = R.p.guest ? this.f.rare.person(R) : R.p.pair ? this.f.pair.person(R) : pick(({ gps: TALK.dealers, brakes: OWNERS }[R.repair?.part] || TALK.people).filter((p) => p.is === R.p.voice && !(R.air && BUSY.test(p.about))));
     const next = !R.p.guest && !R.p.pair && !R.p.tourist && !R.repair && TALK.people.find((p) => p.name === this.g.record.next && p.is === R.p.voice); // somebody has something to tell
     if (next) who = next;
     R.person = { ...who, woman: R.p.woman, facts: [...who.facts].sort(() => Math.random() - 0.5).slice(0, 2) };
+    R.trip = R.start && trip(R.start, R.dest, this.g.clock.hour, who, { tourist: R.tourist, old: R.p.old, own: !!(R.p.guest || R.p.pair) });
     Object.assign(R, { talk: [], asked: [], used: new Set(), worth: 0, turns: 0, openAt: this.tales.length ? 14 + Math.random() * 7 : 11, still: 0, run: 0, shy: 0 });
     if (this.f.ride?.host) this.pour(); // who says how things are done, and is there to be asked (host.js)
     if (this.can.paid?.spent) this.explains(this.can.paid.spent);
@@ -1038,7 +1040,7 @@ export class Talk {
   }
   ride(R) {
     const { clock, weather, car, cabin } = this.g, h = Math.floor(clock.hour), m = Math.floor((clock.hour % 1) * 60), [k] = this.f.closest(car.x, car.z);
-    return `${h}:${String(m).padStart(2, '0')}, ${weather.snow > 0.03 ? 'snowing' : weather.rain > 0.3 ? 'raining' : weather.rain > 0.03 ? 'raining a little' : 'dry'}, minute ${Math.ceil(R.t / 60)} of the ride to ${R.dest.en}, ${Math.abs(car.v) < 1 ? 'standing still' : 'driving'} near ${k[1]}.${R.p.walkout ? ' The metro is on strike, for 48 hours once again, so they had to take a cab.' : ''}${R.smells ? ' The cab smells of souvlaki with onion.' : ''}${R.sugar ? ` ${TRACES[bought.inside]}` : ''}${cabin?.smoker?.cigar && !R.p.mate?.child ? ' The driver is smoking a fat cigar at the wheel.' : ''}${this.f.state === 'paying' ? ' They have arrived, and the passenger is about to pay and get out.' : ''}${R.quits?.what === 'had enough' ? ' The driver has crashed so often that the passenger wants to get out now.' : R.notice ? ' The driver has crashed again and again, and the passenger has said that at the next crash they get out.' : R.hits ? ' The driver has already hit something.' : ''}${R.lost ? ' The driver seems lost.' : ''}${deal(R.repair)}${R.extra ? ` The driver did not want to go there at first, and the passenger has promised ${R.extra} euros more.` : ''}${knows(R)}${card(R)}${sight(clock.hour, undefined, this.g.seats)}${newYear(clock.now) ? KNOWS : ''}`;
+    return `${h}:${String(m).padStart(2, '0')}, ${weather.snow > 0.03 ? 'snowing' : weather.rain > 0.3 ? 'raining' : weather.rain > 0.03 ? 'raining a little' : 'dry'}, minute ${Math.ceil(R.t / 60)} of the ride to ${R.dest.en}, ${Math.abs(car.v) < 1 ? 'standing still' : 'driving'} near ${k[1]}.${R.trip || ''}${R.p.walkout ? ' The metro is on strike, for 48 hours once again, so they had to take a cab.' : ''}${R.smells ? ' The cab smells of souvlaki with onion.' : ''}${R.sugar ? ` ${TRACES[bought.inside]}` : ''}${cabin?.smoker?.cigar && !R.p.mate?.child ? ' The driver is smoking a fat cigar at the wheel.' : ''}${this.f.state === 'paying' ? ' They have arrived, and the passenger is about to pay and get out.' : ''}${R.quits?.what === 'had enough' ? ' The driver has crashed so often that the passenger wants to get out now.' : R.notice ? ' The driver has crashed again and again, and the passenger has said that at the next crash they get out.' : R.hits ? ' The driver has already hit something.' : ''}${R.lost ? ' The driver seems lost.' : ''}${deal(R.repair)}${R.extra ? ` The driver did not want to go there at first, and the passenger has promised ${R.extra} euros more.` : ''}${knows(R)}${card(R)}${sight(clock.hour, undefined, this.g.seats)}${newYear(clock.now) ? KNOWS : ''}`;
   }
 
   /** Lines with street names in them, which nobody could record beforehand, in the passenger's voice. False if there is no such voice. */

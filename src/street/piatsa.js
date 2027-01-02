@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { walk } from '../actors/gait.js';
 import { look } from '../actors/people.js';
-import { NEAR, STANDS, Stands, T, within } from '../game/stands.js';
+import { ahead, NEAR, STANDS, Stands, T, within } from '../game/stands.js';
 import { dressed, quarter, theirs } from '../world/quarters.js';
 import { Kit } from './kit.js';
 import { dice } from './paper.js';
@@ -102,7 +102,7 @@ export class Piatsa {
         if (!p) return;
         said.set(n, p);
         this.come(p, at, k, dt, !cabs.length);
-        if (place === 0 && !k) this.next = p;
+        if (place === 0 && !k && ahead(stand, car)) this.next = p;
       });
       for (const [id, n, seed] of given) {
         const p = up && this.one(n, seed, stand, up);
@@ -235,6 +235,7 @@ export class Piatsa {
   get line() {
     if (!this.mine) return null;
     const n = this.mine.place + 1;
+    if (!ahead(this.mine.stand, this.g.car)) { const all = n + (this.st?.cabs?.before(this.g.car) || 0); return [`Είστε νούμερο ${all} στην πιάτσα.\nΠροχωρήστε όταν αδειάζει μπροστά`, all]; } // with the game's own cabs in the row beside ours
     return [n > 1 ? `Περιμένετε στην πιάτσα.\nΕίστε νούμερο ${n}` : this.next?.on ? 'Είστε νούμερο 1.\nΈρχεται ο πελάτης σας' : 'Περιμένετε στην πιάτσα.\nΟ επόμενος πελάτης είναι δικός σας', n];
   }
   /** And to an empty cab that is near one and not in its queue: where to stand. where(x, z): in words, seen from the cab. */

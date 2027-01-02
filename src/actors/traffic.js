@@ -35,9 +35,10 @@ export class Traffic extends Flow {
     super(nav, count);
     Object.assign(this, { city, clock, most, camera });
     this.vehicles = vehicles;
-    this.pools = vehicles.pool(scene, most + 2 + others);
+    this.pools = vehicles.pool(scene, most + 8 + others);
     this.shade = vehicles.shade(scene, most + 2 + others);
     this.hazards = new Hazards(scene);
+    this.coaches = []; // buses that stand at the terminal, and the cabs of its rank: src/street/index.js puts them there
     this.posts = []; // police cars at an alcohol test, half on the pavement: src/street/check.js puts them there
     this.me = {};
     this.shared = false;
@@ -135,7 +136,7 @@ export class Traffic extends Flow {
     if (this.shared) this.glide(dt);
     else {
       if (Math.hypot(player.x - this.me.x, player.z - this.me.z) > 200) this.started = false; // somebody was put down elsewhere, and finds the streets there as full
-      const me = Object.assign(this.me, { x: player.x, z: player.z, h: player.h, gaze: player.gaze }), drivers = [me];
+      const me = Object.assign(this.me, { x: player.x, z: player.z, h: player.h, v: player.v, gaze: player.gaze }), drivers = [me];
       if (!this.started) (me.fresh = true), (me.tried = 0), (this.early = 240);
       this.started = true;
       // at first only some of them in each picture, and then the twelve seconds that they have been driving already: all at once would hold the page up
@@ -147,7 +148,7 @@ export class Traffic extends Flow {
     }
     const lit = night > 0.25 || wet > 0.4 ? 1 : 0;
     for (const o of others) o.deck = this.nav.decks ? this.nav.decks.follow(o) : 0;
-    for (const list of [this.cars, others]) for (const c of list) (c.lights = lit), (c.paint ||= paint(c)), (c.plate ??= plate(c.licence || c.id || c.n || 0, c.taxi ? CAB : c.look === POLICE ? FORCED : PRIVATE));
+    for (const list of [this.cars, others, this.coaches]) for (const c of list) (c.lights = lit), (c.paint ||= paint(c)), (c.plate ??= plate(c.licence || c.id || c.n || 0, c.taxi ? CAB : c.look === POLICE ? FORCED : PRIVATE));
     this.draw(dt);
   }
 
@@ -220,7 +221,7 @@ export class Traffic extends Flow {
     let shades = 0;
     this.drawn = (this.drawn || 0) + 1;
     const eye = this.playerAt, on = (this.time * 1.5) % 1 < 0.5;
-    for (const list of [this.choose(eye), this.others, this.posts]) for (const c of list) {
+    for (const list of [this.choose(eye), this.others, this.posts, this.coaches]) for (const c of list) {
       if (c.pool === undefined || c.finer !== c.fine || c.fitted !== c.fit) (c.finer = c.fine), (c.fitted = c.fit), (c.pool = this.vehicles.poolOf(c)), (c.paint = this.vehicles.paintOf(c)), (c.tint = undefined);
       const full = this.pools[c.pool], cs = Math.cos(c.h), sn = Math.sin(c.h);
       if (!full) continue;

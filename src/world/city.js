@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CITY } from '#here';
 import { LOOK } from '#look';
 import { beforeRings, casts, CLOSE, MIDDLE, WIDE } from './rings.js';
-import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WEST, WHOLE, DYTIKA, central, dytika, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
+import { X0, Z0, CHUNK, CELL, CENTRE, COAST, SOUTH, WEST, ALL, DYTIKA, central, dytika, makeHeight, Hash, behind, TINTS, yard } from '../../tools/geo.mjs';
 import { treeKinds, lampGeometry, bracketGeometry, signalGeometry, distantScooter, tombGeometry } from './props.js';
 import { scooterGeometry } from './scooters.js';
 import { FRESH, U, lamplight } from './materials.js';
@@ -12,8 +12,8 @@ import { Lod, pooled, seen, Sight, STRIDE } from './lod.js';
 import { Runs } from './runs.js';
 import { NEW } from '../look.js';
 import { APPLE, KEEN, LEAN, LIGHT, SMALL } from '../level.js';
-import { parkedPaint } from '../actors/vehicles.js';
-import { COP } from './grounds.js';
+import { parkedPaint, TAXI } from '../actors/vehicles.js';
+import { CAB, COP } from './grounds.js';
 import { ambient } from './ambient.js';
 import { arriving, load, whole } from '../files.js';
 import { breathe, inSteps } from '../breathe.js';
@@ -59,8 +59,8 @@ const gone = (...a) => attr(...a).onUpload(function () { this.array = null; });
 const still = (group) => group.traverse((o) => (o.updateMatrix(), (o.matrixAutoUpdate = false)));
 
 /** Squares of the whole map, both sheets of it, as the shaders ask for them. */
-const spot = (i, j) => (j - WHOLE.j0) * WHOLE.ni + i - WHOLE.i0;
-const IN = `- vec2(${WHOLE.x0}., ${WHOLE.z0}.)) / vec2(${WHOLE.ni * CHUNK}., ${WHOLE.nj * CHUNK}.)`;
+const spot = (i, j) => (j - ALL.j0) * ALL.ni + i - ALL.i0;
+const IN = `- vec2(${ALL.x0}., ${ALL.z0}.)) / vec2(${ALL.ni * CHUNK}., ${ALL.nj * CHUNK}.)`;
 const UNDER = 45; // metres that the ground of the far view sinks under the pieces that are there: deeper than any tunnel (the hill over Αγία Βαρβάρα in Patra is 37 m)
 const OPEN_SEA = 7; // in cover.bin
 const LATE = 30; // metres: so much nearer than the pieces come are the first trees seen. At 30 m/s a piece takes that long to be built
@@ -118,9 +118,10 @@ export class City {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHere;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vHere;');
     };
     this.signals = new Map(); // chunk key -> list
-    this.mask = new Uint8Array(WHOLE.ni * WHOLE.nj);
-    this.maskTex = new THREE.DataTexture(this.mask, WHOLE.ni, WHOLE.nj, THREE.RedFormat);
+    this.mask = new Uint8Array(ALL.ni * ALL.nj);
+    this.maskTex = new THREE.DataTexture(this.mask, ALL.ni, ALL.nj, THREE.RedFormat);
     this.rocks = new Hash(12); // what stops a cab and is not in the map, see `wall`
+    this.round = []; // the parts of ATTICA (tools/geo.mjs) that are here
     this.dressing = { glows: [] }; // what shines without being in a piece, and whatever else its squares have (src/cities/<id>/dress.js)
   }
 
@@ -132,7 +133,7 @@ export class City {
     const [hb, index, cover] = await Promise.all([get('height.bin'), get('index.json', 'json'), get('cover.bin')]);
     this.grid = Float32Array.from(new Int16Array(hb), (h) => h / 10);
     const here = makeHeight(this.grid);
-    this.lies = () => (this.ground = over(here, this.south?.H, this.dytika?.H)); // whenever a sheet comes or goes
+    this.lies = () => (this.ground = over(here, this.south?.H, this.dytika?.H, this.round.filter((p) => p.H))); // whenever a sheet comes or goes
     this.lies();
     this.H = (x, z) => this.ground(x, z);
     this.exists = new Map(index.map(([i, j]) => [i + '_' + j, 'map'])); // and which sheet has it
@@ -231,6 +232,36 @@ export class City {
     if (west.houses) this.far.leave(west.houses);
     void this.hills.settle({ dytika: false });
   }
+  /** The same for a part of what lies round all of these: see Attica in ../south.js. sheet: of ATTICA. One that lies over ground that is there already brings only its pieces and its houses. */
+  async joinPart(sheet, { height, index, cover, houses }) {
+    const grid = height && (await inSteps(metres(new Int16Array(height)))), part = { ...sheet, grid, H: grid && makeHeight(grid, sheet), meshes: [], was: [], rocks: new Hash(12), glows: [], message: height && { type: 'attica', id: sheet.id, height } };
+    part.greens = { type: 'greens', greens: Object.fromEntries(index.flatMap(([i, j, s]) => (s ? [[i + '_' + j, s]] : []))) };
+    for (const w of this.workers) w.say(part.greens), height && w.say(part.message);
+    this.round.push(part);
+    this.lies();
+    for (const [i, j] of index) this.sheet(i + '_' + j, 'attica', part);
+    await breathe();
+    if (height) {
+      const had = this.scene.children.length, mark = `attica ${sheet.id}`;
+      await this.addTerrain(new Uint8Array(cover), grid, sheet, mark);
+      part.meshes.push(...this.scene.children.slice(had).filter((o) => o.userData.part === mark));
+    }
+    part.houses = await this.far.begin(...houses);
+    if (height) await this.hills.settle({ round: this.round.filter((p) => p.H) });
+    this.sx = undefined;
+    return part;
+  }
+  partPart({ id }) {
+    const part = this.round.find((p) => p.id === id);
+    if (!part) return;
+    this.round = this.round.filter((p) => p !== part);
+    this.lies();
+    if (part.H) for (const w of this.workers) w.say({ type: 'attica', id });
+    for (const [k, was] of part.was) this.sheet(k, was);
+    for (const m of part.meshes) this.scene.remove(m), m.geometry.dispose();
+    if (part.houses) this.far.leave(part.houses);
+    if (part.H) void this.hills.settle({ round: this.round.filter((p) => p.H) });
+  }
   /** From now on another sheet has this piece, or none. part: the one that remembers who had it. */
   sheet(k, from, part) {
     const was = this.exists.get(k), c = this.chunks.get(k);
@@ -290,6 +321,7 @@ export class City {
   late(w) {
     for (const o of this.workers) if (o.page) o.most = 0;
     w.say(this.south?.message ?? { type: 'south' }), w.say(this.dytika?.message ?? { type: 'dytika' });
+    for (const part of this.round) w.say(part.greens), part.message && w.say(part.message);
     if (this.letters) w.say(this.letters);
     this.workers.push(w);
     const old = this.workers.find((o) => o.spent);
@@ -309,7 +341,7 @@ export class City {
         if (this.workers.length) return;
         w.say = (m) => setTimeout(() => work(m, (a) => this.hear(w, a)));
         w.say(this.first);
-        for (const part of [this.south, this.dytika]) if (part) w.say(part.message);
+        for (const part of [this.south, this.dytika, ...this.round]) part?.greens && w.say(part.greens), part?.message && w.say(part.message);
         if (this.letters) w.say(this.letters);
         this.workers.push(w);
       } catch (e) {
@@ -357,7 +389,7 @@ export class City {
 
   // ---------------------------------------------------------------- far scenery
   async addTerrain(cover, grid, { x0, z0, nx, nz }, part) {
-    const n = nx * nz, wet = part === 'south' || CITY.sea || CITY.river, other = part === 'south' ? central : part ? (x, z) => !dytika(x, z) && x < CENTRE.x0 : null; // other: where another sheet has the ground
+    const n = nx * nz, round = part?.startsWith('attica'), wet = part === 'south' || CITY.sea || CITY.river || (round && cover.includes(OPEN_SEA)), other = part === 'south' ? central : part && !round ? (x, z) => !dytika(x, z) && x < CENTRE.x0 : null; // other: where another sheet has the ground
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
     const pal = { 0: 0x8d8678, 1: 0x6d7348, 2: 0x59643a, 3: 0x6f7a55, 4: 0x3d5a63, 5: 0x948b7a, 6: 0x737a55, 8: 0x8c7f66, 9: 0x7a7a52, [OPEN_SEA]: 0xa79c86 };
     const c = new THREE.Color();
@@ -588,7 +620,7 @@ export class City {
     for (const f of U.fresh.value) f.z = Math.min(1, f.z + dt / COMES);
     if (U.night.value > 0.01) {
       const H = (this.high ??= (x, z) => this.H(x, z));
-      lamplight.update(x, z, [...this.around(x, z, 150), { d: this.dressing }, { d: this.south }, { d: this.dytika }], this.version, H);
+      lamplight.update(x, z, [...this.around(x, z, 150), { d: this.dressing }, { d: this.south }, { d: this.dytika }, ...this.round.map((d) => ({ d }))], this.version, H);
       lamplight.further(x, z, () => [...this.chunks.values()].map((c) => c.lights).filter(Boolean), this.pieces, H, this.sight - LATE);
     }
     this.pending = missing + this.ready.length + this.workers.reduce((s, w) => s + w.asked.size, 0);
@@ -824,7 +856,7 @@ export class City {
     if (!n) return;
     const mesh = new THREE.InstancedMesh(this.box, this.m.gloss, 0), tint = new Float32Array(n * 3);
     let q = 0;
-    count.forEach((many, kind) => { for (let i = 0; i < many; i++) (AFAR[kind] ?? (ids[i] === COP ? WHITE : parkedPaint(ids[i]))).toArray(tint, q++ * 3); });
+    count.forEach((many, kind) => { for (let i = 0; i < many; i++) (AFAR[kind] ?? (ids[i] === COP ? WHITE : ids[i] === CAB ? TAXI : parkedPaint(ids[i]))).toArray(tint, q++ * 3); });
     const once = (a, n) => (this.afarLod ? new THREE.InstancedBufferAttribute(a, n) : new THREE.InstancedBufferAttribute(a, n).onUpload(function () { this.array = null; }));
     mesh.instanceMatrix = once(boxes, 16);
     mesh.instanceColor = once(tint, 3);

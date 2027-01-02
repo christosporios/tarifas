@@ -4,11 +4,13 @@ import fs from 'node:fs';
 import ClipperLib from 'clipper-lib';
 import * as G from './geo.mjs';
 import { CLOSED, ctDifference, ctIntersection, ctUnion, offset, op, orient, ribbons, SC, slice, toC, tree, triangles } from './clip.mjs';
+import { roofs } from './roofs.mjs';
+import { CITY } from '#here';
 import { decksOf, DECK_WALL, lampsOf, onGround } from './decks.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
 
 const Q = 50, TO = SC / Q; // stored units per metre, and how many of clipper's go into one of them
-const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground'], [ASPHALT, WALK, , GRASS, , , , , GROUND] = LAYERS.keys();
+export const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground'], [ASPHALT, WALK, , GRASS, , , , , GROUND] = LAYERS.keys();
 const ROUND = 2.2; // metres: as far beside a street that has left the ground the kerbs of the others may be different ones
 const FLAT = 0.3; // metres up or down that whatever stands beside the street does not mind
 const FOOT = 25; // metres along the street from the foot of a ramp: nobody parks there
@@ -27,7 +29,7 @@ export function piecesOf(nav, lifted) {
 }
 
 const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
-function open(file) {
+export function open(file) {
   const buf = fs.readFileSync(file), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), n = new DataView(ab).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)));
   return { ...head, s: Object.fromEntries(Object.entries(head.s).map(([k, [t, off, len]]) => [k, new T[t](ab, 4 + n + off, len)])) };
 }
@@ -36,7 +38,7 @@ export function write(file, c) {
   const s = {}, parts = [];
   let off = 0;
   for (const [k, a] of Object.entries(c.s)) {
-    if (!a?.length) continue;
+    if (!a?.length || (k.endsWith('P') && c.s[`${k.slice(0, -1)}I`]?.length === 0)) continue; // corners without a face left would be half a layer
     s[k] = [a.BYTES_PER_ELEMENT === 4 ? 'u4' : a instanceof Uint16Array ? 'u2' : 'i2', off, a.length];
     const buf = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - (buf.length % 4)) % 4;
     parts.push(buf, Buffer.alloc(pad));
@@ -51,11 +53,11 @@ export function write(file, c) {
 
 const area = (r) => Math.abs(ClipperLib.Clipper.Area(r)) / SC / SC;
 /** Without what is thinner than twice d: seams, and slivers along a kerb. */
-const firm = (polys, d) => (polys.length ? offset(offset(polys, -d, CLOSED), d, CLOSED) : []);
-const within = (polys, x, z) => polys.reduce((n, r) => n + G.pointInRing(x, z, r.map((p) => [p.X, p.Y])), 0) % 2 === 1;
+export const firm = (polys, d) => (polys.length ? offset(offset(polys, -d, CLOSED), d, CLOSED) : []);
+export const within = (polys, x, z) => polys.reduce((n, r) => n + G.pointInRing(x, z, r.map((p) => [p.X, p.Y])), 0) % 2 === 1;
 
 /** Is x, z in one of these triangles, or on its edge? */
-function inTriangles(P, I, x, z) {
+export function inTriangles(P, I, x, z) {
   for (let k = 0; k < I.length; k += 3) {
     let more = 0, less = 0;
     for (let q = 0; q < 3; q++) { const a = I[k + q] * 2, b = I[k + ((q + 1) % 3)] * 2, turn = (P[b] - P[a]) * (z - P[a + 1]) - (P[b + 1] - P[a + 1]) * (x - P[a]); turn > 0 ? more++ : turn < 0 && less++; }
@@ -65,7 +67,8 @@ function inTriangles(P, I, x, z) {
 }
 
 /** One sort of ground, as triangles along the facets of the hills: more of them for what is there already. */
-function lay(c, l, polys, stay) {
+export function lay(c, l, polys, stay) {
+  const name = LAYERS[l] ?? l; // or one that only the worker knows, by its name
   const P = [...stay.P], I = [...stay.I], known = new Map();
   for (let v = 0; v < P.length; v += 2) known.set(P[v] * 65536 + P[v + 1], v / 2);
   const vert = (p) => { const x = Math.round(p[0] * Q), z = Math.round(p[1] * Q), k = x * 65536 + z; if (!known.has(k)) known.set(k, P.push(x, z) / 2 - 1); return known.get(k); };
@@ -79,8 +82,8 @@ function lay(c, l, polys, stay) {
       }
     }
   }
-  if (!I.length) return void (delete c.s[LAYERS[l] + 'P'], delete c.s[LAYERS[l] + 'I']);
-  (c.s[LAYERS[l] + 'P'] = Int16Array.from(P)), (c.s[LAYERS[l] + 'I'] = P.length / 2 > 65535 ? Uint32Array.from(I) : Uint16Array.from(I));
+  if (!I.length) return void (delete c.s[name + 'P'], delete c.s[name + 'I']);
+  (c.s[name + 'P'] = Int16Array.from(P)), (c.s[name + 'I'] = P.length / 2 > 65535 ? Uint32Array.from(I) : Uint16Array.from(I));
 }
 
 /** The asphalt of these streets, as chunk-worker.mjs has it. */
@@ -94,6 +97,7 @@ function paved(edges, ox, oz) {
 /** nav: the streets, those off the ground with `up`. H: how high the ground is. risen: whether a street has left the ground, or got another height, only now; all others are in the pieces already. Returns a function that takes the name of
     a piece and its file, and gives the piece as it is then, what is gone from it, and how many triangles its bridges have; null if there is nothing to do. free: { rings } where no pillar may stand. */
 export function patcher(nav, H, risen = () => true, free = []) {
+  if (CITY.attica) roofs(nav);
   const near = new G.Hash(50), lamps = lampsOf(nav.edges.filter((e) => e.up)); // the lamps of the bridges stand on their walls
   for (const e of nav.edges) {
     const m = e.hw + e.walk + 3, xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]);
@@ -107,7 +111,7 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
   const square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
 
   // ---- the ground as it was: what is far from the streets that leave it stays as it is, triangle by triangle
-  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), strips = high.map((e) => [toC(e.pts, ox, oz), e.hw]);
+  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), down = onGround(edges.filter((e) => e.had).map((e) => ({ ...e, ...e.was, up: e.had }))).filter((e) => e.high), strips = [...high, ...down].map((e) => [toC(e.pts, ox, oz), e.hw]); // had: how high it was before, where it lies on the ground now and needs asphalt there; was: where it ran then, if that was not here
   const R = op(ctIntersection, offset(ribbons(strips), ROUND, CLOSED), square), box = R.flat().reduce(([a, b, u, v], p) => [Math.min(a, p.X), Math.min(b, p.Y), Math.max(u, p.X), Math.max(v, p.Y)], [1e9, 1e9, -1e9, -1e9]);
   if (!R.length) return null;
   const was = LAYERS.map((l) => {
@@ -120,7 +124,9 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
     const all = near.length ? op(ctUnion, near) : [];
     return { stay, all, out: all.length ? op(ctDifference, all, R) : [], in: all.length ? op(ctIntersection, offset(offset(all, EVEN, CLOSED), -EVEN, CLOSED), R) : [] };
   });
-  const land = op(ctUnion, was.flatMap((l) => l.in)), voids = firm(op(ctDifference, R, land), 0.15); // where the stairs of the metro go down
+  // where a ramp was there is a hole in the ground: it closes
+  const fill = down.length ? op(ctIntersection, op(ctUnion, ribbons(down.map((e) => [toC(e.pts, ox, oz), e.hw + 0.8]))), R) : [];
+  const land = op(ctUnion, [...was.flatMap((l) => l.in), ...fill]), voids = firm(op(ctDifference, R, land), 0.15); // where the stairs of the metro go down
   const d = decksOf({ edges, clear: voids.map((r) => ({ rings: [r.map((p) => [p.X / SC + ox, p.Y / SC + oz])] })).concat(kept) }, ox, oz, H);
 
   // ---- and as it is without those streets. Where only they were a pavement goes on along the others, over a tunnel there is a lawn, and under a bridge bare ground
@@ -128,7 +134,7 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
   const road = minus(and(and(paved(low, ox, oz), R), land), voids), fresh = LAYERS.map((_, l) => (l === ASPHALT ? road : minus(was[l].in, road)));
   const free = firm(minus(was[ASPHALT].in, road), 0.05), beside = and(free, op(ctUnion, [...ribbons(low.map((e) => [toC(e.pts, ox, oz), e.hw + e.walk])), ...(road.length ? offset(road, 1.6, CLOSED) : [])]));
   const rest = minus(free, beside), lawn = firm(and(rest, d.roofed), 0.8);
-  fresh[WALK] = fresh[WALK].concat(beside), fresh[GRASS] = fresh[GRASS].concat(lawn), fresh[GROUND] = fresh[GROUND].concat(minus(rest, lawn));
+  fresh[WALK] = fresh[WALK].concat(beside, minus(fill, road, ...was.map((l) => l.in))), fresh[GRASS] = fresh[GRASS].concat(lawn), fresh[GROUND] = fresh[GROUND].concat(minus(rest, lawn));
   LAYERS.forEach((_, l) => lay(c, l, op(ctUnion, was[l].out, minus(fresh[l].length ? op(ctUnion, fresh[l]) : [], holes)), was[l].stay));
 
   // ---- kerbs: the old ones outside, and new ones round the asphalt that is left
@@ -198,7 +204,7 @@ function cumOf(e) {
   return e.own;
 }
 /** A line cut where the facets of the ground meet, so that a kerb hugs it. In clipper's units. */
-function facets(a, b) {
+export function facets(a, b) {
   const ts = [0, 1], cell = G.CELL * SC;
   for (const f of [(p) => p[0], (p) => p[1], (p) => p[0] + p[1]]) { const u = f(a), v = f(b); for (let k = Math.floor(Math.min(u, v) / cell) + 1; k * cell < Math.max(u, v); k++) ts.push((k * cell - u) / (v - u)); }
   ts.sort((x, y) => x - y);

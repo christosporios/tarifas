@@ -65,7 +65,7 @@ function free(x, z, dx, dz, long, deep, e) {
   for (const a of [x0, x1]) for (const c of [z0, z1]) pieces.add(`${Math.floor((a - X0) / CHUNK)}_${Math.floor((c - Z0) / CHUNK)}`);
   const u = (a, c) => (a - x) * dx + (c - z) * dz, v = (a, c) => (a - x) * rx + (c - z) * rz, spots = [];
   for (let a = 1; a < long; a += 2) for (let c = 0.9; c < deep; c += 2) spots.push(at(a, c));
-  if (town.poles.some((p) => u(p.x, p.z) > -0.4 && u(p.x, p.z) < long + 0.4 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep + 0.3)) return false; // the wooden ones, with their wires
+  if ([...pieces].flatMap((k) => town.standing.get(k) || []).some((p) => u(p.x, p.z) > -0.4 && u(p.x, p.z) < long + 0.4 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep + 0.3)) return false; // the wooden ones, with their wires
   // no other street runs through it
   for (const { e: o, k } of nav.hash.query(x0 - 12, z0 - 12, x1 + 12, z1 + 12)) if (o !== e && !(o.up && Math.abs(liftAt(o, o.len / 2)) > 4)) { const A = o.pts[k - 1], B = o.pts[k], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1])); for (let t = 0; t <= n; t++) { const a = A[0] + ((B[0] - A[0]) * t) / n, c = A[1] + ((B[1] - A[1]) * t) / n, U = u(a, c), V = v(a, c); if (U > -o.hw - 1 && U < long + o.hw + 1 && V > -0.5 && V < deep + o.hw + 0.4) return false; } }
   const around = new Set([...pieces].flatMap((k) => { const [i, j] = k.split('_').map(Number); return [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => `${i + a}_${j + b}`)); })); // a house belongs to the piece that its middle is in, and may reach into this one
@@ -128,7 +128,7 @@ export function paved(x, z, far = BLOCK, { narrow = WIDE[0], corner = [CORNER + 
       const deep = w[1] + ((w[3] - w[1]) * (0 - w[0])) / (w[2] - w[0]);
       if (deep > WIDE[1]) continue;
       if (bits.some((p) => p.posts.some(([a, c, r]) => Math.abs(u(a, c)) < ALONG / 2 + r + (r > 1 ? halt : 0) && v(a, c) > -2.5 - r && v(a, c) < deep + r))) continue; // stops, kiosks, lights
-      if (town.poles.some((p) => Math.abs(u(p.x, p.z)) < ALONG / 2 + 0.5 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep)) continue;
+      if ([...near].flatMap((k) => town.standing.get(k) || []).some((p) => Math.abs(u(p.x, p.z)) < ALONG / 2 + 0.5 && v(p.x, p.z) > -0.6 && v(p.x, p.z) < deep)) continue;
       if (bits.some((p) => p.houses.some((h) => h.some((a, k) => { const b = h[(k + 1) % h.length]; for (let t = 0; t <= 1; t += 0.05) { const X = a[0] + (b[0] - a[0]) * t, Z = a[1] + (b[1] - a[1]) * t; if (Math.abs(u(X, Z)) < ALONG / 2 && v(X, Z) > -1 && v(X, Z) < Math.min(deep - 0.4, 3.4)) return true; } return false; })))) continue; // a house that comes out further
       if (RANKS.some(([a, c]) => Math.abs(u(a, c)) < ALONG / 2 + 8 && Math.abs(v(a, c)) < 4)) continue;
       const p = { cost: off + (e.cls > 3 ? 10 : 0), e, dir, x: px, z: pz, dx, dz, deep, off };
@@ -139,7 +139,7 @@ export function paved(x, z, far = BLOCK, { narrow = WIDE[0], corner = [CORNER + 
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { default: real, PAVEMENT = [], THERE = [] } = await import(`./cities/${CITY.id}-fuel.mjs`), rows = [], dm = (v) => Math.round(v * 10) / 10;
+  const { default: real, PAVEMENT = [], THERE = [], PLACED = [] } = await import(`./cities/${CITY.id}-fuel.mjs`), rows = [], dm = (v) => Math.round(v * 10) / 10;
   const put = (p, u, v, long, deep, ...more) => rows.push(`  [${[dm(p.x + p.dx * u - p.dz * v), dm(p.z + p.dz * u + p.dx * v), Math.round(Math.atan2(p.dz, p.dx) * 1000), long, deep, ...more].join(', ')}],`), called = (p) => nav.names[p.e.name]?.[0] || '(no name)';
   for (const [lat, lon] of real) {
     const p = plot(toX(lon), toZ(lat)) || plot(toX(lon), toZ(lat), FAR, HILLY);
@@ -153,7 +153,7 @@ if (process.argv[1] === import.meta.filename) {
     if (p && taken.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2 * ALONG)) { console.log('  another one stands there already: left out'); continue; }
     if (p) taken.push(p), put(p, 0, PAVED, ALONG, dm(p.deep), 1);
   }
-  for (const row of THERE) rows.push(`  [${row.join(', ')}],`);
+  for (const row of [...PLACED, ...THERE]) rows.push(`  [${row.join(', ')}],`);
   writeFileSync(inCity('fuel-map.js'), `// Written by tools/fuel.mjs. Petrol stations: x and z of the middle of the pumps, which way the street goes there in thousandths (the kerb is ${PUMPS} m to the left of that), and how long and deep the plot is, in metres. A 1 behind that: on the pavement before a house, the kerb is ${PAVED} m away and the wall as far from it as the plot is deep. A 2: the same, and a photographed house has the pumps.\nexport const FUEL = [\n${rows.join('\n')}\n];\n`);
   console.log(`${rows.length} of ${real.length + PAVEMENT.length} stations, ${THERE.length} that were there`);
 }

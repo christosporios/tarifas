@@ -19,6 +19,7 @@ export default {
   centre: { sheet: [0, 0, 68, 48], far: [-2750, -250, 3.8] },
   south: null,
   dytika: null,
+  attica: null,
   yard: () => false,
   sea: false,
   /** The Thames, between its walls, and the docks: tools/river.mjs. */

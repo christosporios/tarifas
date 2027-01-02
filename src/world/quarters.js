@@ -4,7 +4,7 @@
 import { CITY } from '#here';
 import { rnd } from '../../tools/grid.mjs';
 import { layer } from './grounds.js';
-import { EXARCHIA, KASTELLA, KOLONAKI, KOUKAKI, MIKROLIMANO, PASALIMANI, PLAKA, PORT, RIVIERA, SMYRNI } from './looks.js';
+import { EKALI, EXARCHIA, KASTELLA, KIFISIA, KOLONAKI, KOUKAKI, MIKROLIMANO, PASALIMANI, PERAMA, PLAKA, PORT, RIVIERA, SMYRNI } from './looks.js';
 
 export * from './looks.js';
 
@@ -41,23 +41,31 @@ const PAINT = [
   [0xe6dcc6, 0xdccdb0, 0xefe6d4, 0xd9c7a6, 0xe8d6b8, 0xcfc7b6, 0xe2c7a2],
   [0xf7f5f0, 0xf1eee6, 0xfaf8f4, 0xe9e5dc, 0xf3ede1, 0xe4e6e6, 0xf5f2ea], // white, whiter, broken white
   [0xeadfc6, 0xf0e8d6, 0xe0cba0, 0xd8cdb8, 0xe6bf8c, 0xf2ead9, 0xdb9f80, 0xc9cfc4, 0xe9d3b4, 0xd9b48e], // cream and ochre of the sixties, a pink or a pale green in between
+  [0xf3ead6, 0xeadcbc, 0xf6f2e8, 0xe6cfa2, 0xd9b184, 0xefe6d6, 0xe2b79a, 0xf1ece2, 0xcfc0a0, 0xe9d8b8], // cream, sand and ochre, as the villas of 1900 had them
+  [0xf7f4ec, 0xf2ead9, 0xfaf8f3, 0xe8d9bd, 0xeee4d0, 0xe3c8a4, 0xf4f1ea, 0xd8cdb8, 0xe9d3bd], // white and sand
+  [0xf4f0e6, 0xe9dfc8, 0xf0e3bf, 0xdfe7ea, 0xe8c9a0, 0xf6f3ec, 0xcfdde3, 0xe6b894, 0xdcd4c4, 0xefe9da, 0xbfd3dc], // white, cream and the blues that go with the sea
 ];
 /** What colour a house has there, or nothing if it is as anywhere. */
 export const paint = (b) => (b.q && b.style < 3 ? pick(b.theirs?.paint || PAINT[b.q], rnd(b.seed, 46)) : undefined);
+/** Where the houses have tiled roofs, also those round a corner (roofs.js): of a hundred low ones without an old look this many. */
+export const TILED = { [KIFISIA]: 58, [EKALI]: 72, [PERAMA]: 14 };
+export const roofed = (b) => TILED[b.q] && b.rings.length === 1 && b.levels < 4 && !b.up?.length && !b.portrait && b.area > 40 && (b.style === 1 || (b.style === 0 && rnd(b.seed, 63) * 100 < TILED[b.q]));
+/** Gardens from the pavement to the house, and what they are laid with: the numbers of the layers in chunk.worker.js, lawn or the earth under trees. */
+export const GARDEN = { [KIFISIA]: 3, [EKALI]: 4 };
 /** Where the low houses are old ones, and the map took them for small blocks of flats: how many of ten. */
 const AGED = { [MIKROLIMANO]: 6, [KASTELLA]: 7 };
 export const aged = (b) => b.style === 0 && b.levels < 4 && !b.kept && rnd(b.seed, 47) * 10 < (AGED[b.q] || 0);
 
 /** How far up the dice go for a shop window, a timber front, a painted shutter and a shutter in the ground floor of a block of flats; what is left are big panes. For the wall shader and for bayOf in signs.js alike. */
-export const FRONTS = [[0.34, 0.54, 0.63, 0.88], [0.22, 0.38, 0.62, 0.95], [0.5, 0.62, 0.62, 0.66], [0.4, 0.8, 0.8, 0.86], [0.46, 0.56, 0.6, 0.76], [0.42, 0.74, 0.74, 0.78], [0.42, 0.74, 0.74, 0.78], [0.34, 0.54, 0.63, 0.88], [0.46, 0.64, 0.66, 0.84], [0.5, 0.62, 0.62, 0.66], [0.36, 0.7, 0.75, 0.9]];
+export const FRONTS = [[0.34, 0.54, 0.63, 0.88], [0.22, 0.38, 0.62, 0.95], [0.5, 0.62, 0.62, 0.66], [0.4, 0.8, 0.8, 0.86], [0.46, 0.56, 0.6, 0.76], [0.42, 0.74, 0.74, 0.78], [0.42, 0.74, 0.74, 0.78], [0.34, 0.54, 0.63, 0.88], [0.46, 0.64, 0.66, 0.84], [0.5, 0.62, 0.62, 0.66], [0.36, 0.7, 0.75, 0.9], [0.42, 0.5, 0.56, 0.6], [0.42, 0.5, 0.56, 0.6], [0.34, 0.54, 0.63, 0.88]];
 /** The old houses of Πλάκα and Μικρολίμανο have shops too: of ten this many, and then so many of their bays. */
 export const OLD = { in: [PLAKA, MIKROLIMANO], houses: 7, timber: 0.45, window: 0.7 };
 
 /** Awnings over the shops: how many bays have one, their colours, whether some are striped. */
 export const AWNINGS = [null, null, [0.55, [0xf0eadc, 0x22262a, 0x274436, 0x5a1f2b, 0xe6dcc6, 0x24324a], false], [0.5, [0xf1ebdd, 0xe0c9a0, 0x2f5c86, 0xf1ebdd, 0xb9573c], true],
-  [0.34, [0x2f5c86, 0x1f4a78, 0xc9782f, 0xd8cbb0], true], [0.62, [0xf3efe4, 0x24324a, 0x2f6f8f, 0xe6dcc6, 0x8a2f33], true], [0.8, [0xf6f3ea, 0x2b6a9b, 0xf6f3ea, 0x2f7f86], true], null, [0.5, [0xefe6d2, 0x5a1f2b, 0x2f6b4a, 0xd9b25c], true], [0.62, [0xf6f3ec, 0x1f2a3a, 0xf0e9da, 0x3a3f42, 0xe8dcc4], false], [0.5, [0x39563f, 0xf0e6d0, 0xb9573c, 0xd9a441, 0x2f5c86, 0xf0e6d0], true]];
+  [0.34, [0x2f5c86, 0x1f4a78, 0xc9782f, 0xd8cbb0], true], [0.62, [0xf3efe4, 0x24324a, 0x2f6f8f, 0xe6dcc6, 0x8a2f33], true], [0.8, [0xf6f3ea, 0x2b6a9b, 0xf6f3ea, 0x2f7f86], true], null, [0.5, [0xefe6d2, 0x5a1f2b, 0x2f6b4a, 0xd9b25c], true], [0.62, [0xf6f3ec, 0x1f2a3a, 0xf0e9da, 0x3a3f42, 0xe8dcc4], false], [0.5, [0x39563f, 0xf0e6d0, 0xb9573c, 0xd9a441, 0x2f5c86, 0xf0e6d0], true], [0.55, [0xf3eee2, 0x274436, 0x5a1f2b, 0x24324a, 0xe6dcc6, 0x22262a], false], [0.4, [0xf3eee2, 0x274436, 0xe6dcc6], false], [0.4, [0x2f5c86, 0xf0e6d0, 0x2f6b4a, 0xc9782f], true]];
 /** And over the balconies. */
-export const CLOTH = [null, null, [0xefe9da, 0xe6dcc6, 0xd9cdb4, 0x365446, 0xf3efe6], null, null, [0xf3efe6, 0x2f5c86, 0xe6dcc6, 0x2f6f8f], [0xf3efe6, 0x2f5c86, 0xe6dcc6], null, null, [0xf3efe6, 0xe9e2d2, 0xcfd8dc, 0x2f4a66, 0xf3efe6], [0x2f6b4a, 0xc9782f, 0xe6dcc6, 0xd9b25c, 0x4a7a56, 0xb9573c]];
+export const CLOTH = [null, null, [0xefe9da, 0xe6dcc6, 0xd9cdb4, 0x365446, 0xf3efe6], null, null, [0xf3efe6, 0x2f5c86, 0xe6dcc6, 0x2f6f8f], [0xf3efe6, 0x2f5c86, 0xe6dcc6], null, null, [0xf3efe6, 0xe9e2d2, 0xcfd8dc, 0x2f4a66, 0xf3efe6], [0x2f6b4a, 0xc9782f, 0xe6dcc6, 0xd9b25c, 0x4a7a56, 0xb9573c], [0xf1ebdd, 0xe6dcc6, 0x365446, 0xd9cdb4, 0xf3efe6], [0xf3efe6, 0xe6dcc6, 0xd9cdb4, 0x365446], [0x2f5c86, 0xf0e6d0, 0x2f6b4a, 0xd9b25c, 0xc9782f, 0xe6dcc6]];
 
 const PLAIN = 0, ORNATE = 2, PLANT = 7, GLOBE = 14;
 /** Ours, after those of grounds.js: `layer` there says which they are in the end. */
@@ -93,8 +101,8 @@ export function local(P, b, S) {
     }
     return;
   }
-  if (b.q === PORT || b.q === SMYRNI) return;
-  if (b.q === KOLONAKI || (b.q === RIVIERA && b.levels > 2)) {
+  if (b.q === PORT || b.q === SMYRNI || b.q === EKALI) return;
+  if ((b.q === KIFISIA && !b.homely) || b.q === KOLONAKI || (b.q === RIVIERA && b.levels > 2)) {
     // box trees in white pots, a pair to every door and some windows
     const tree = (u) => {
       const o = 0.36, y = ground(u, o), c = at(u, o, 0);
@@ -189,6 +197,9 @@ const WEAR = [
 ];
 WEAR[RIVIERA] = WEAR[MIKROLIMANO] = WEAR[PASALIMANI] = { top: [0xf5f3ee, 0x24324a, 0xe9e2d2, 0x8fb3c9, 0xf5f3ee, 0xc9b594, 0x15161a, 0xe3b7a6], legs: [0xefeae0, 0xd8cfbd, 0x2b3a57, 0x15161a, 0x9db0c4], bag: 0.4, coat: 0.12 };
 WEAR[KOUKAKI] = { top: [0xd9b25c, 0x4c5a3c, 0x5d7ba3, 0xe9e2d2, 0xb9573c, 0x2a2d3a, 0x86b38f, 0x8d8a84, 0xf2efe8], legs: [0x2b3a57, 0x5d7ba3, 0xbfae8a, 0x23262b, 0x3d3f35], bag: 0.7, coat: 0.2 };
+// a coat and a good bag as in Κολωνάκι, or what one puts on for the walk with the dog; and in Πέραμα what people wear anywhere in Athens, a blue a little more often
+WEAR[KIFISIA] = WEAR[EKALI] = { top: [0xb98f5e, 0xe9e2d2, 0x24304a, 0x3c4a3a, 0xf0ece2, 0x6d2430, 0x8d8a84, 0xc9b594], legs: [0x1d2027, 0xd8cfbd, 0x2b3a57, 0x7d7463, 0xefeae0], bag: 0.5, coat: 0.5 };
+WEAR[PERAMA] = { top: [0x24324a, 0x3f73a8, 0xe9e2d2, 0xd9604a, 0x4c5a3c, 0xf2efe8, 0x8d8a84, 0x86b38f, 0x6d2430], legs: [0x2b3a57, 0x23262b, 0xbfae8a, 0x5d7ba3, 0x3d3f35], bag: 0.5, coat: 0.25 };
 /** Dresses somebody (`look` in people.js) as they do there: black in Εξάρχεια, a good coat in Κολωνάκι, everything from the suitcase in Πλάκα, all of it on their backs in the port, white by the sea, denim and a rucksack in Κουκάκι. */
 export function dressed(who, q, W = WEAR[q], r = Math.random) {
   if (!W || r() < 0.2) return who; // they live there and have other things to think about

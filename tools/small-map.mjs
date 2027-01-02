@@ -3,7 +3,8 @@
 //   node tools/small-map.mjs    CITY_ID=thessaloniki node tools/small-map.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CITY } from '#here';
-import { CELL, COAST } from './geo.mjs';
+import { ATTICA, CELL, COAST, pointInRing } from './geo.mjs';
+import { QUAYS } from '../src/cities/athens/quays-map.js';
 import { inPublic, whole } from './whole.mjs';
 
 const { small: BOX } = CITY;
@@ -65,7 +66,16 @@ function rings(is, nx, nz, least) {
   return out;
 }
 
-const cover = readFileSync(inPublic(`${CITY.south ? 'south' : 'map'}/cover.bin`)), into = (v, n) => Math.min(Math.max(v, 0), n - 1), { nx: NX, nz: NZ, x0: WEST, z0: NORTH } = COAST;
+/** The sheet that has the coast, and in Athens what the one of Πέραμα adds to it in the west, with the quays that stand in the sea there (tools/perama.mjs). */
+function coast() {
+  const first = readFileSync(inPublic(`${CITY.south ? 'south' : 'map'}/cover.bin`)), more = CITY.id === 'athens' && ATTICA.find((s) => s.id === 'perama');
+  if (!more) return [first, COAST];
+  const x0 = Math.min(COAST.x0, more.x0), z0 = Math.min(COAST.z0, more.z0), nx = Math.round((COAST.x0 - x0) / CELL) + COAST.nx, nz = Math.round((COAST.z0 - z0) / CELL) + COAST.nz, out = new Uint8Array(nx * nz), second = readFileSync(inPublic('attica/perama/cover.bin')), quays = QUAYS.map((r) => Array.from({ length: r.length / 2 }, (_, k) => [r[k * 2], r[k * 2 + 1]]));
+  const at = (s, c, x, z) => { const i = Math.round((x - s.x0) / CELL), j = Math.round((z - s.z0) / CELL); return i >= 0 && j >= 0 && i < s.nx && j < s.nz ? c[j * s.nx + i] : undefined; }, low = more.z0 + (more.nz - 1) * CELL;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * CELL, z = z0 + j * CELL; out[j * nx + i] = quays.some((r) => pointInRing(x, z, r)) ? 0 : at(COAST, first, x, z) ?? at(more, second, x, z) ?? (z > low ? SEA : 0); }
+  return [out, { x0, z0, nx, nz }];
+}
+const [cover, { nx: NX, nz: NZ, x0: WEST, z0: NORTH }] = coast(), into = (v, n) => Math.min(Math.max(v, 0), n - 1);
 /** Is this the sea? Beyond the edges it goes on as it is there, but the moles of a port at the western edge do not go on as strips of land. */
 const wet = (i, j) => (i < 0 ? shore >= 0 && j >= shore : cover[into(j, NZ) * NX + into(i, NX)] === SEA);
 const shore = Array.from({ length: NZ }, (_, j) => wet(0, j)).indexOf(true);

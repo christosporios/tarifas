@@ -22,7 +22,7 @@ test('every street is on the small map, and every cab where it is', () => {
 });
 
 test('its picture is light, and the style sheets have it', () => {
-  assert.ok(read('icons/south.svg').length < 32_000);
+  assert.ok(read('icons/south.svg').length < 36_000);
   for (const css of ['./style.css', '../../app/admin/admin.css']) assert.match(readFileSync(new URL(css, import.meta.url), 'utf8'), /mask: var\(--small, url\(\/icons\/south\.svg/);
 });
 

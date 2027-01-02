@@ -1,6 +1,6 @@
 // The real shops of the great roads: each stands in a wall, and the pieces of the map show them with their own names and colours.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { inPublic } from '../../tools/whole.mjs';
@@ -42,7 +42,7 @@ test('nearly all of them can be read in the street, in the colour of their lette
   for (const [k, here] of most) {
     const [i, j] = k.split('_').map(Number);
     drawn.length = 0;
-    const { error } = await ask({ type: 'detail', from: 'map', i, j });
+    const { error } = await ask({ type: 'detail', from: existsSync(inPublic(`map/c/${k}.bin`)) ? 'map' : 'attica', i, j });
     assert.ok(!error, error);
     // a house that was measured shows what is on its own photographs
     const measured = Object.values((await portraitsOf(k)) ?? {}).filter((p) => p.ring), own = ([x, z]) => measured.some((p) => p.ring.some((a, q) => beside([x - p.at[0], z - p.at[1]], a, p.ring[(q + 1) % p.ring.length]) < 1));

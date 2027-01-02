@@ -16,7 +16,7 @@ test('the cinemas are those of the map as it is now', () => assert.deepEqual(CIN
 
 test('every cinema stands in one piece of the map', () => {
   let n = 0;
-  for (let ox = -12000; ox < 6000; ox += CHUNK) for (let oz = -6000; oz < 16000; oz += CHUNK) n += cinemasIn(ox, oz, CHUNK).length;
+  for (let ox = -16500; ox < 20000; ox += CHUNK) for (let oz = -19500; oz < 20000; oz += CHUNK) n += cinemasIn(ox, oz, CHUNK).length;
   assert.equal(n, CINEMAS.length);
 });
 

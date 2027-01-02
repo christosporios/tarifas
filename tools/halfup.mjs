@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ROADS } from '#here';
-import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
+import { CHUNK, far, Hash, rnd, X0, Z0 } from './geo.mjs';
 import { liftAt } from '../src/game/decks.js';
 import { Flow } from '../src/game/flow.js';
 import { beside, kerbs, Nav } from '../src/game/nav.js';
@@ -66,6 +66,7 @@ export class Town {
     this.files = new Map(), this.known = new Map();
     const wood = inCity('poles.bin'), buf = fs.existsSync(wood) ? fs.readFileSync(wood) : Buffer.alloc(0);
     this.poles = [...poles(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)).values()].flat().filter((p) => p.r);
+    this.standing = Map.groupBy(this.poles, ({ x, z }) => `${Math.floor((x - X0) / CHUNK)}_${Math.floor((z - Z0) / CHUNK)}`);
     for (const name of FOLDERS) for (const f of fs.readdirSync(inPublic(`${name}/c`))) { const k = f.slice(0, -4); (this.files.get(k) || this.files.set(k, []).get(k)).push(inPublic(`${name}/c/${f}`)); } // the first is the one that the page loads
   }
   piece(i, j) {
@@ -78,7 +79,7 @@ export class Town {
       put(s.stuff, 4, (x, z, q) => things.push([x, z, REACH[s.stuff[q + 3]]]));
       put(s.lamps, 4, (x, z, q) => s.lamps[q + 3] !== 2 && things.push([x, z, 0.15])); // 2: on a wall
       put(s.signals, 5, (x, z) => things.push([x, z, 0.4]));
-      for (const { x, z } of this.poles) if (x >= ox && z >= oz && x < ox + CHUNK && z < oz + CHUNK) things.push([x, z, 0.2]);
+      for (const { x, z } of this.standing.get(k) || []) things.push([x, z, 0.2]);
       for (const h of c.halts || []) things.push([ox + h[0] / Q, oz + h[1] / Q, STOP - LONG]);
       for (const h of c.kiosks || []) things.push([ox + h[0] / Q, oz + h[1] / Q, KIOSK]);
       put(s.mark, 6, (x, z, q) => { if (s.mark[q + 5] === 0 && s.mark[q + 4] > 30) for (const t of [0, 0.5, 1]) things.push([x + ((s.mark[q + 2] - s.mark[q]) / Q) * t, z + ((s.mark[q + 3] - s.mark[q + 1]) / Q) * t, LINE]); });
@@ -216,7 +217,7 @@ function along(nav, flow, town, rails, e, side, keep) {
   return out;
 }
 const box = (e, m) => { const xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]); return [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m]; };
-export const far = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
+export { far } from './geo.mjs';
 /** Do they all come past a car at x, z with so much room? */
 export const clear = (points, room, x, z, dx, dz) => points.every(([a, b]) => { const u = Math.max(0, Math.abs((a - x) * dx + (b - z) * dz) - LONG), v = Math.max(0, Math.abs((b - z) * dx - (a - x) * dz) - HALF); return u * u + v * v > room * room; });
 const all = (flow, e, dir) => Array.from({ length: flow.lanes(e, dir).n }, (_, k) => flow.lane(e, dir, k));

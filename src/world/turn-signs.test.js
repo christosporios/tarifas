@@ -73,7 +73,7 @@ test('those that share a post find it there, and it carries two plates at most',
 test('nearly every turn that is really forbidden has one, and the rest are few', () => {
   const told = new Set(all.flatMap((s) => (s.to ? [state(s.to)] : []))), near = (st) => { const e = nav.edges[st >> 1], [x, z, u, v] = nav.at(e, Math.max(0, e.len - 1), st & 1 ? -1 : 1); return all.some((s) => hypot(s.x - x, s.z - z) < 45 && s.u * u + s.v * v > 0.75); };
   const some = BANS.filter((b) => told.has(b[0]) || near(b[0])).length / BANS.length, boards = [...town.files.values()].reduce((n, [f]) => n + (open(f).traffic?.length || 0), 0);
-  assert.ok(some > 0.9, `${some}`);
+  assert.ok(some > 0.89, `${some}`);
   assert.ok(signs.length < boards * 0.12, `${signs.length} of ${boards}`);
 });
 

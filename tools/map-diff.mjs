@@ -135,11 +135,11 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxB
 if (process.argv[1] === import.meta.filename) {
   const args = process.argv.slice(2), at = args.indexOf('--svg'), [, file] = at < 0 ? [] : args.splice(at, 2), [old = 'main', now] = args;
   const from = git('merge-base', old, now || 'HEAD').trim(); // what others have done on main since then is not part of this change
-  const files = [...git('diff', '--name-only', '--no-renames', from, ...(now ? [now] : []), '--', 'public').split('\n'), ...(now ? [] : git('ls-files', '-o', '--exclude-standard', '--', 'public').split('\n'))].flatMap((f) => /^public\/((?:[a-z]+\/)?(?:map|south|dytika|levels))\/(.+)$/.exec(f)?.slice(1, 3) ? [/^public\/((?:[a-z]+\/)?(?:map|south|dytika|levels))\/(.+)$/.exec(f).slice(1, 3)] : []);
+  const files = [...git('diff', '--name-only', '--no-renames', from, ...(now ? [now] : []), '--', 'public').split('\n'), ...(now ? [] : git('ls-files', '-o', '--exclude-standard', '--', 'public').split('\n'))].flatMap((f) => /^public\/((?:[a-z]+\/)?(?:map|south|dytika|attica|levels))\/(.+)$/.exec(f)?.slice(1, 3) ? [/^public\/((?:[a-z]+\/)?(?:map|south|dytika|attica|levels))\/(.+)$/.exec(f).slice(1, 3)] : []);
   const by = Map.groupBy(files, ([folder]) => (folder.includes('/') ? folder.split('/')[0] : 'athens'));
   if (!by.size) console.log('The map is the same.');
   for (const [id, all] of [...by].sort()) {
-    const folders = id === 'athens' ? ['map', 'south', 'dytika'] : [`${id}/map`], { default: CITY } = await import(`../src/cities/${id}/city.js`);
+    const folders = id === 'athens' ? ['map', 'south', 'dytika', 'attica'] : [`${id}/map`], { default: CITY } = await import(`../src/cities/${id}/city.js`);
     const d = compare(read(from, folders), read(now, folders)), squares = [...new Set(all.flatMap(([, f]) => /^c\/(-?\d+_-?\d+)\./.exec(f)?.[1] ?? []))].map((k) => k.split('_').map(Number));
     console.log(told(id, d, { squares, others: all.filter(([, f]) => !/^(c\/|(graph|places|stops)\.json$)/.test(f)).map(([folder, f]) => `${folder}/${f}`) }));
     const picture = file && svg(d, squares, CITY);

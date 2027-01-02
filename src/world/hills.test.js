@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { CELL, CENTRE, DYTIKA, SOUTH, WEST } from '../../tools/geo.mjs';
-import { BRIM, ENDS, HALF, NET, brim, brimmed, ended, fold, place, settle, squares, unfold } from './hills-shape.js';
+import { ATTICA, CELL, CENTRE, DYTIKA, SOUTH, WEST } from '../../tools/geo.mjs';
+import { ashore, BRIM, ENDS, HALF, NET, brim, brimmed, ended, fold, place, settle, squares, unfold } from './hills-shape.js';
 
 const { points, sides } = unfold(Uint8Array.from(readFileSync(new URL('../cities/athens/hills/shape.bin', import.meta.url))).buffer), corners = (t, k) => [0, 1, 2].map((e) => [0, 1, 2].map((q) => points[t[k + e] * 3 + q]));
 
@@ -30,7 +30,8 @@ test('they cover all the land once, seen from above, and without cracks', () => 
 test('Parnitha, Penteli, Hymettus and Aigaleo are where they are, and phones can draw them', () => {
   const top = (x, z, r) => { let most = 0; for (let k = 0; k < points.length; k += 3) if (Math.hypot(points[k] - x, points[k + 2] - z) < r) most = Math.max(most, points[k + 1]); return most; };
   for (const [name, x, z, high] of [['Parnitha', -1500, -22000, 1413], ['Penteli', 14500, -12500, 1109], ['Hymettus', 7000, 3500, 1026], ['Aigaleo', -9500, -4500, 468]]) { const h = top(x, z, 6000); assert.ok(h > high * 0.93 && h < high * 1.03, `${name}: ${h}`); }
-  assert.ok(Math.max(...sides.map((t) => t.length / 3)) < 11000 && sides.reduce((n, t) => n + t.length / 3, 0) < 26000);
+  // twice as many as before the map went out to the airport: its outline is longer, and the land has to fit whichever of its parts are there. Less than half of them are drawn at a time, see below
+  assert.ok(Math.max(...sides.map((t) => t.length / 3)) < 21000 && sides.reduce((n, t) => n + t.length / 3, 0) < 53000);
 });
 
 test('by squares they are the same triangles, and whoever looks one way upright draws less than half of them', () => {
@@ -92,5 +93,14 @@ test('the map ends right behind the last houses of Nikaia, and half a kilometre 
   const { x0, z0 } = CENTRE;
   for (const [x, z] of [[0, 0], [-8600, 800], [-8600, SOUTH.z0 - 5], [x0 - 5, 300], [x0 - BRIM + 5, -3000], [WEST.x0 + 5, 0], [WEST.x0 - BRIM + 5, 0], [0, z0 - BRIM + 5], [0, 14300], [-11900, 5000]]) assert.ok(!ended(x, z), `${x}, ${z}`);
   for (const [x, z] of [[-9000, -3000], [DYTIKA.x0 - BRIM + 5, -3000], [-11300, SOUTH.z0 + 5]]) assert.ok(!ended(x, z), `${x}, ${z}`); // the western suburbs
-  for (const [x, z] of [[DYTIKA.x0 - BRIM - 5, -3000], [0, z0 - BRIM - 5], [-12100, 5000]]) assert.ok(ended(x, z), `${x}, ${z}`);
+  for (const [x, z] of [[DYTIKA.x0 - BRIM - 5, -3000], [-12100, 5000]]) assert.ok(ended(x, z), `${x}, ${z}`);
+  for (const [x, z] of [[0, z0 - BRIM - 5], [18600, 4350], [3400, 18000], ...ATTICA.filter((s) => !s.bare).map((s) => [s.x0 + s.nx * 12.5, s.z0 + s.nz * 12.5])]) assert.ok(!ended(x, z), `${x}, ${z}`); // what lies round all that
+  const north = Math.min(...ATTICA.map((s) => s.z0)), east = Math.max(...ATTICA.map((s) => s.x0 + (s.nx - 1) * 25));
+  for (const [x, z] of [[0, north - BRIM - 5], [east + BRIM + 5, 4350]]) assert.ok(ended(x, z), `${x}, ${z}`);
+});
+test('where the sea is nearer the brim ends at the water', () => {
+  const p = Float32Array.from([0, 5, 0, 500, 5, 0, 540, -35, 0, 0, 5, 25, 500, 5, 25, 540, -35, 25]);
+  ashore(p, (x, z) => x > 100 && z < 10);
+  assert.ok(p[3] <= 100 && p[3] > 85 && p[6] > p[3] && p[7] < 0);
+  assert.deepEqual([...p.slice(9)], [0, 5, 25, 500, 5, 25, 540, -35, 25]);
 });

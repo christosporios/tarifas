@@ -20,7 +20,7 @@ function needs(file: string, all = new Set<string>(), web = false) {
   if (/^import .* from '#ground'/m.test(text)) needs(web ? 'src/here/web.js' : 'src/here/ground-node.js', all, web);
   if (!web) for (const [, name] of text.matchAll(/`\.\.\/cities\/\$\{id\}\/(\w+)\.js`/g)) needs(`src/cities/athens/${name}.js`, all, web); // the city that CITY_ID names
   for (const [, name] of text.matchAll(/\bpart\('(\w+)'\)/g)) needs(`src/cities/athens/${name}.js`, all, web); // ... and it reads these
-  for (const [, name] of text.matchAll(/\bread\('(\w+)', of\)/g)) for (const of of ['map', 'south', 'dytika']) all.add(`public/${of}/${name}.json`); // server/traffic.ts
+  for (const [, name] of text.matchAll(/\bread\('(\w+)', of\)/g)) for (const of of ['map', 'south', 'dytika', 'attica']) all.add(`public/${of}/${name}.json`); // server/traffic.ts
   return all;
 }
 /** a/{b,c}.js as the shell reads it. */

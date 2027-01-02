@@ -90,6 +90,9 @@ export function bridged(nav, a, b) {
   return false;
 }
 
+/** Around the terminal all cables are under the ground: x, z and how far from there, in metres. */
+const AIRPORT = [18450, 4400, 1100];
+
 /** The rows: { side, out, at: [[x, z], ...] } in metres, each pole tied to the one before it. side: 1 if the street is to the left of who goes along them (x east, z south), else -1. out: how far towards
     the street the cables hang, one of OUTS: in narrow streets they are held clear of the balconies. And the ties: { tie: true, at: [[x, z], [x, z]] }, a cable from the end of one row to a pole of another. */
 export function rows(nav, { things, houses, doors, here }) {
@@ -153,7 +156,7 @@ export function rows(nav, { things, houses, doors, here }) {
       .map(([o]) => ({ o, d: hypot(o[0] - p[0], o[1] - p[1]) })).filter(({ o, d }) => d < REACH && ((o[0] - p[0]) * from[0] + (o[1] - p[1]) * from[1]) / (d * l) > -0.35).sort((a, b) => a.d - b.d).filter(({ o }, k) => k < 5 && open(p, o) && !bridged(nav, p, o)); // not back along itself
     if (best) tied.add(p).add(best.o), out.push({ tie: true, side: 1, at: [p, best.o] });
   }
-  return out;
+  return out.filter(({ at }) => at.every(([x, z]) => hypot(x - AIRPORT[0], z - AIRPORT[1]) > AIRPORT[2]));
 }
 
 /** As the page reads them: whole metres in x and z, how many poles, with WIDER for every step in OUTS (less than nothing: the street is on the other side; TIE and two: a cable alone), then the step to each in decimetres. */

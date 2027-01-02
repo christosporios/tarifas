@@ -785,7 +785,8 @@ export class Cabin {
     g.fill();
   }
 
-  drawMeter(fare, tariff, on) {
+  /** one: a price by law that does not count on, between the airport and the centre. */
+  drawMeter(fare, tariff, on, one = false) {
     const { g, t } = this.meter, { licence } = this;
     this.metered = !!on;
     g.fillStyle = '#070303';
@@ -795,8 +796,8 @@ export class Cabin {
       g.fillStyle = '#ff6a45';
       g.font = '700 38px Arial';
       coins(g, '€', 945, 130);
-      g.fillText('ΤΑΡΙΦΑ', 40, 62);
-      digits(g, String(tariff), 100, 100, 82, '#ff4320');
+      g.fillText(one ? 'ΕΝΙΑΙΑ' : 'ΤΑΡΙΦΑ', 40, 62);
+      if (!one) digits(g, String(tariff), 100, 100, 82, '#ff4320');
     } else {
       g.fillStyle = '#3fe07a';
       g.font = '700 138px Arial';

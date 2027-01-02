@@ -1,17 +1,17 @@
-// The map of Athens is in three sheets: public/map is the centre, public/south everything from Piraeus to Glyfada, public/dytika the western suburbs. This makes one map of them, for the city server and for tools/pieces.mjs,
+// The map of Athens is in three sheets: public/map is the centre, public/south everything from Piraeus to Glyfada, public/dytika the western suburbs, public/attica what lies round all of them, out to the airport. This makes one map of them, for the city server and for tools/pieces.mjs,
 // which cuts out of it what a page needs. The streets of the centre keep their numbers and those of the south come after them, so nothing changes for whoever only has the centre.
 // Other cities have one sheet.
 import { CITY, ROADS } from '#here';
 import { calls } from './lines.js';
 
 /** Their folders, in that of the city (src/files.js). */
-export const SHEETS = ['map', ...(CITY.south ? ['south'] : []), ...(CITY.dytika ? ['dytika'] : [])];
+export const SHEETS = ['map', ...(CITY.south ? ['south'] : []), ...(CITY.dytika ? ['dytika'] : []), ...(CITY.attica ? ['attica'] : [])];
 /** Each sheet: { graph, places, stops }, its files as they are. */
-export const both = (centre, south, west) => (west ? further(two(centre, south), west) : two(centre, south));
+export const both = (centre, south, ...more) => more.filter(Boolean).reduce(further, two(centre, south));
 /** One more on top of a map that is whole by itself. The towns of its addresses are counted by themselves. */
 function further(all, { graph: S, places: Q, stops }) {
   const { graph: C, places: P } = all, sizes = [C.names, C.nodes, C.edges].map((l) => l.length);
-  if (S.after.some((n, k) => n !== sizes[k])) throw new Error('public/dytika was made for another map');
+  if (S.after.some((n, k) => n !== sizes[k])) throw new Error('a sheet was made for another map');
   const nodes = [...C.nodes, ...S.nodes], edges = [...C.edges, ...S.edges], changed = new Set(S.now.edges.map(([i]) => i)), towns = [...P.towns];
   for (const [i, t] of S.now.nodes) nodes[i] = t;
   for (const [i, t] of S.now.edges) edges[i] = t;

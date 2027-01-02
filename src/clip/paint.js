@@ -81,7 +81,7 @@ export class Paint {
     });
   }
   receipt(r) {
-    const rows = [['Κούρσα', euro(r.fare)], r.tip && ['Τιπ', euro(r.tip)], r.proper && ['Χωρίς πεζοδρόμια', euro(r.proper)], r.extra && ['Παζάρι', euro(r.extra)], r.story?.sum && [`Κουβέντα ×${r.story.times.toFixed(1).replace('.', ',')}`, euro(r.story.sum)], r.short && [r.lied ? '«Χάλασε το μηχάνημα»' : 'Χωρίς POS', '−' + euro(r.short)], r.fee && ['Προμήθεια POS', '−' + euro(r.fee)], r.worn && ['Χτυπημένο ταξί', '−' + euro(r.worn)], r.cut && ['Ρωτήσατε', '−' + euro(r.cut)], r.bumps && ['Τρακαρίσματα', '−' + euro(r.bumps)], r.half && ['Οι οδηγίες', '−' + euro(r.half)], r.swap && [SWAP.what, '−' + euro(r.swap)]].filter(Boolean);
+    const rows = [[r.air === 'flat' ? 'Ενιαία τιμή αεροδρομίου' : r.air ? 'Κούρσα, με αεροδρόμιο' : 'Κούρσα', euro(r.fare)], r.tip && ['Τιπ', euro(r.tip)], r.proper && ['Χωρίς πεζοδρόμια', euro(r.proper)], r.extra && ['Παζάρι', euro(r.extra)], r.story?.sum && [`Κουβέντα ×${r.story.times.toFixed(1).replace('.', ',')}`, euro(r.story.sum)], r.short && [r.lied ? '«Χάλασε το μηχάνημα»' : 'Χωρίς POS', '−' + euro(r.short)], r.fee && ['Προμήθεια POS', '−' + euro(r.fee)], r.worn && ['Χτυπημένο ταξί', '−' + euro(r.worn)], r.cut && ['Ρωτήσατε', '−' + euro(r.cut)], r.bumps && ['Τρακαρίσματα', '−' + euro(r.bumps)], r.half && ['Οι οδηγίες', '−' + euro(r.half)], r.swap && [SWAP.what, '−' + euro(r.swap)]].filter(Boolean);
     const says = r.story?.el ? [r.story.el, r.story.remark] : [r.remark], W = 640, L = 44;
     let high = 0;
     const draw = (g) => {

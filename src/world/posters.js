@@ -360,8 +360,8 @@ export const LIMIT = 400_000;
 
 /** The bus stops with a shelter, which is where the panels are. They are numbered street by street, from 0 (tools/stops.mjs). */
 export const SHELTERS = 913;
-/** Those of the southern suburbs have numbers of their own (tools/build-map.mjs), and so have those of what came to the centre later (tools/west.mjs) and those of the west (tools/dytika.mjs): the first one, and how many. They take their places among those of the centre, so what follows holds for them too. */
-export const SOUTHERN = [4000, 965];
+/** Those of the southern suburbs have numbers of their own (tools/build-map.mjs), and so have those of what came to the centre later (tools/west.mjs) and those of the west (tools/dytika.mjs) and of all that lies round these (tools/attica.mjs): the first one, and how many. They take their places among those of the centre, so what follows holds for them too. */
+export const SOUTHERN = [4000, 2165];
 export const ALL = SHELTERS + SOUTHERN[1];
 /** And how many each of the other cities has, for whoever advertises: the same pictures hang there, numbered from 0. The test asks for the number of every new city. */
 export const ELSEWHERE = { thessaloniki: 790, patra: 92, larissa: 139, volos: 153, london: 3215 };

@@ -306,7 +306,7 @@ webpost() {
 # A city server has a version of its own: whatever it is made of, and what it is told, but for what only the web reads
 made() { # <city> <the files of its map>
   { git ls-tree -r HEAD server lib db/schema.ts package-lock.json deploy/Dockerfile deploy/compose.yaml \
-    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bascule,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,nav,onair,out,pairs,quick,riders,rubbish,saved,season,sheets,shut,squares,stands,tales,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{city,closed,dark,doors,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
+    src/apps.js src/breathe.js src/files.js src/version.js src/game/{adpcm,agenda,asks,bascule,bays,blame,breath,cars,check,clock,decks,doors,errands,fine,flow,lasts,lens,lines,motorways,nav,onair,out,pairs,quick,riders,rubbish,saved,season,sheets,shut,squares,stands,tales,tolls,tram,turns,walls,wire}.js src/world/{halfup,looks}.js src/here/{hand,node}.js src/cities/signs.js src/cities/"$1"/{air,city,closed,dark,doors,forecourt-plan,fuel-map,garages-map,salons-map,lanes-map,lifts,lines,narrow,port,quarters,roads,stands-map,tolls-map}.js tools/{geo,grid}.mjs "${@:2}"; sed -E "/^(TWITCH|STRIPE)_/d" "$SRV/env"; } | sha256sum | cut -c1-12
 }
 
 # The other cities, each with a server of its own next to that of Athens. They change after it and by themselves: when one of them does not start, everything else is online already, and it stays as it was.
@@ -478,7 +478,7 @@ outpost() { # <city>
   fi
   like=${id%%[0-9]*} # athens2 is a second server with the streets of athens (`like` in src/cities/signs.js)
   maps=(public/"$like"/map/{graph,places,stops}.json)
-  [ "$like" != athens ] || maps=(public/{map,south,dytika}/{graph,places,stops}.json)
+  [ "$like" != athens ] || maps=(public/{map,south,dytika,attica}/{graph,places,stops}.json)
   tag=$(made "$like" "${maps[@]}" deploy/city.yaml)
   docker image inspect "tarifas-city:$tag" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$tag"
   if [ -n "$old" ] && [ "$(obox "$old" Config.Image | cut -d: -f2)" = "$tag" ] && [ "$(obox "$old" State.Running)" = true ]; then say "still $tag"; return 0; fi
@@ -625,7 +625,7 @@ deploy() {
       return 1 # the version that is online still has the keys from before. A new one would sell where nobody tells us of it
     else say "Stripe did not accept the key: payments stay as they were"; fi
   fi
-  city=$(made athens public/{map,south,dytika}/{graph,places,stops}.json)
+  city=$(made athens public/{map,south,dytika,attica}/{graph,places,stops}.json)
   docker image inspect "tarifas-city:$city" > /dev/null 2>&1 || docker tag "tarifas:$web" "tarifas-city:$city"
 
   # The database first, while the old version is still online: see «Zero downtime» in docs/multiplayer.md. If this fails nothing has changed.

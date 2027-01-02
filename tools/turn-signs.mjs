@@ -20,6 +20,7 @@ import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
 import { open } from './halfup.mjs';
 import { DOOR, standing } from './poles.mjs';
 import { BOARD, NO_ENTRY } from './signs.mjs';
+import { PLACE } from './cities/index.mjs';
 import { FOLDERS, inCity, inPublic } from './whole.mjs';
 
 const { abs, atan2, cos, floor, hypot, max, min, PI, round, sin } = Math, Q = 50, D = 180 / PI, wrap = (a) => atan2(sin(a), cos(a));
@@ -93,8 +94,9 @@ function wanted(nav, BANS) {
   return { all: out, lost };
 }
 
-/** What stands in the way of a post, over the whole city. */
-function room(nav) {
+/** What stands in the way of a post, over the whole city. nodes: the junctions that it is asked about, for all the asphalt of Athens does not fit into memory. */
+function room(nav, nodes) {
+  const AREA = 120, asked = new Set(nodes.flatMap(({ x, z }) => Array.from({ length: 9 }, (_, k) => `${floor(x / AREA) + (k % 3) - 1}_${floor(z / AREA) + floor(k / 3) - 1}`))), about = ([x, z]) => asked.has(`${floor(x / AREA)}_${floor(z / AREA)}`);
   const { things, houses, doors, here } = standing(nav), roads = new Hash(8), kerbs = new Hash(8), zebras = new Hash(8), walls = new Hash(12), posts = new Hash(12), lights = new Hash(30), seen = new Set(), directed = new Set(GROUND.posts?.map((p) => p[3]));
   const box = (hash, pts, v, m = 0) => hash.insert(min(...pts.map((p) => p[0])) - m, min(...pts.map((p) => p[1])) - m, max(...pts.map((p) => p[0])) + m, max(...pts.map((p) => p[1])) + m, v);
   const line = ([ax, az, bx, bz]) => [[ax, az], [bx, bz]];
@@ -104,8 +106,8 @@ function room(nav) {
     seen.add(f);
     const c = open(inPublic(`${name}/c/${f}`)), { s } = c, [i, j] = f.split(/[_.]/).map(Number), ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, P = s.asphaltP || [], I = s.asphaltI || [], K = s.kerb || [], M = s.mark || [], G = s.signals || [];
     const at = (A, k) => [ox + A[k] / Q, oz + A[k + 1] / Q];
-    for (let k = 0; k + 2 < I.length; k += 3) { const t = [0, 1, 2].map((q) => at(P, I[k + q] * 2)); box(roads, t, t); }
-    for (let k = 0; k + 3 < K.length; k += 4) { const l = [...at(K, k), ...at(K, k + 2)]; box(kerbs, line(l), l, 1); }
+    for (let k = 0; k + 2 < I.length; k += 3) { const t = [0, 1, 2].map((q) => at(P, I[k + q] * 2)); if (t.some(about)) box(roads, t, t); }
+    for (let k = 0; k + 3 < K.length; k += 4) { const l = [...at(K, k), ...at(K, k + 2)]; if (about(l)) box(kerbs, line(l), l, 1); }
     for (let k = 0; k + 5 < M.length; k += 6) if (M[k + 4] === 50 && !(M[k + 5] & 1)) { const l = [...at(M, k), ...at(M, k + 2)]; box(zebras, line(l), l, 1.5); }
     for (const w of GROUND.sites.flatMap((site) => site.walls?.(i, j) || [])) box(walls, line(w), w, 0.4);
     for (const [x, z] of bollards(i, j)) things.insert(x - 1, z - 1, x + 1, z + 1, [x, z, 0.3]);
@@ -147,14 +149,16 @@ function approach(nav, e, dir) {
       const b = bits.findLast((q) => q.from <= d);
       if (!b || d - b.from > b.e.len) return null;
       const s = b.e.len - (d - b.from), [x, z, u, v] = nav.at(b.e, s, b.dir), w = m(b.e);
-      return liftAt(b.e, b.dir > 0 ? s : b.e.len - s) ? null : [x - v * w, z + u * w, u, v, b.e];
+      const px = x - v * w, pz = z + u * w;
+      // neither its own street nor the one it is for may be raised there
+      return liftAt(b.e, b.dir > 0 ? s : b.e.len - s) || liftAt(e, onStreet(e, px, pz)[1]) ? null : [px, pz, u, v, b.e];
     },
   };
 }
 
 /** { signs: [{ x, z, a, what, real, at: the end of the street it is for }], lost: why others are missing, why: what was in the way of a post, however often one was tried }. */
 export function turnSigns(nav, BANS) {
-  const { all, lost } = wanted(nav, BANS), site = room(nav), signs = [], ours = new Hash(20), why = {}, used = new Set();
+  const { all, lost } = wanted(nav, BANS), site = room(nav, all.map((w) => nav.nodes[w.node])), signs = [], ours = new Hash(20), why = {}, used = new Set();
   const facing = (p, u, v) => p.u * u + p.v * v;
   const inner = (w) => w.e.len < INNER && nav.nodes[w.dir > 0 ? w.e.a : w.e.b].deg > 2;
   // the real ones first, and those nearest to a junction before those that are for the same one from further off
@@ -210,7 +214,7 @@ export function turnSigns(nav, BANS) {
     const { x, z, a, flag, post } = hit, sign = { x, z, a, u: cos(a), v: sin(a), what: what | flag, real: real & what, at: { e, dir }, post };
     signs.push(sign), ours.insert(x, z, x, z, sign);
   }
-  return { signs, lost, why };
+  return { signs: signs.filter((s) => !(PLACE.unsigned || []).some(([x, z]) => hypot(s.x - x, s.z - z) < 1)), lost, why };
 }
 /** The streets that a post stands beside as much as beside the one it is for, and on which one drives the same way: whoever comes along there would think that it is for him. */
 export function others(nav, { x, z }, u, v, own) {

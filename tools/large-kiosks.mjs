@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CITY } from '#here';
 import { houses } from './aside.mjs';
-import { CENTRE, CHUNK, DYTIKA, ringArea, SOUTH, X0, Z0 } from './geo.mjs';
+import { ATTICA, CENTRE, CHUNK, DYTIKA, ringArea, SOUTH, X0, Z0 } from './geo.mjs';
 import { open, Town, write } from './halfup.mjs';
 import { inPublic } from './whole.mjs';
 
@@ -59,7 +59,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     write(file, c);
   }
   // the grey boxes that stand for them in the distance
-  for (const [name, sheet] of [['map', CENTRE], ['south', SOUTH], ['dytika', DYTIKA]]) {
+  for (const [name, sheet] of [['map', CENTRE], ['south', SOUTH], ['dytika', DYTIKA], ...ATTICA.map((s) => [`attica/${s.id}`, s])]) {
     const file = inPublic(`${name}/far.bin`);
     if (!sheet || !fs.existsSync(file)) continue;
     const b = fs.readFileSync(file), F = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), [fx, fz, fine] = sheet.at || [0, 0, 5];

@@ -765,13 +765,14 @@ ${LOOK.folk?.lay || ''}
           /** Asphalt as traffic, oil and road works leave it. a, b: slow noise at p. Returns its colour; mm: normal, roughness, height. */
           vec3 asphalt(vec2 p, vec2 gx, vec2 gy, vec3 a, vec3 b, out vec4 mm) {
             road(p);
+            float town = vTurn > .5 && vTurn < .7 ? 0. : 1.; // a motorway is looked after: no works, no covers and no drains (tools/swift.mjs)
             float away = length(vWP - cameraPosition), w = fwidth(rL), wd = min(fwidth(rD), 1.), px = max(length(gx), length(gy));
             vec3 n = texture2D(tNoise, p * .17).rgb;
             // wheels run three quarters of a metre either side of the lane's centre, engines drip in between
             track = rOn * mix(bell(rL - .78, .27), .34, smoothstep(.4, 1.3, w)); float drip = rOn * mix(bell(rL, .36), .2, smoothstep(.4, 1.3, w));
             vec3 c = loose(0, p, gx, gy, mm).rgb; vec4 m2;
             // older stretches are crazed, and give way along the wheel tracks first
-            float worn = smoothstep(.47, .56, texture2D(tNoise, p * .0171 + .21).g + (b.b - .5) * .25 + track * .05), split = smoothstep(.60, .64, texture2D(tNoise, p * .0093 + .6).r + (b.g - .5) * .2 + track * .07);
+            float worn = smoothstep(.47, .56, texture2D(tNoise, p * .0171 + .21).g + (b.b - .5) * .25 + track * .05), split = smoothstep(.60, .64, texture2D(tNoise, p * .0093 + .6).r + (b.g - .5) * .2 + track * .07) * town; worn *= mix(.4, 1., town);
             #ifndef LITE
               if (worn > .01) { vec4 c2 = loose(11, p, gx, gy, m2); c = mix(c, c2.rgb, worn); mm = mix(mm, m2, worn); }
             #endif
@@ -791,11 +792,11 @@ ${LOOK.folk?.lay || ''}
             // road works: across the street, along it, and holes filled in; a new black, edges sealed
             float fresh = 0., shade = 1., e = 9.; vec2 i;
             i = vec2(floor(rS / 32.), rId); float h = h21(i + 1.);
-            if (h < .62) { float half_ = h21(i + 5.); e = max(abs(rS - (i.x + .2 + .6 * h21(i + 2.)) * 32.) - .28 - .3 * half_, half_ < .5 ? -9. : half_ < .75 ? rD : -rD); shade = .5 + .35 * h21(i + 8.); }
+            if (h < .62 * town) { float half_ = h21(i + 5.); e = max(abs(rS - (i.x + .2 + .6 * h21(i + 2.)) * 32.) - .28 - .3 * half_, half_ < .5 ? -9. : half_ < .75 ? rD : -rD); shade = .5 + .35 * h21(i + 8.); }
             i = vec2(floor(rS / 64.), rId + 90.); h = h21(i + 1.);
-            if (h < .5) { float u = max(abs(rD - (h21(i + 2.) - .5) * 1.3 * (rK + abs(rD))) - .3, abs(rS - (i.x + .5) * 64.) - 8. - 22. * h21(i + 3.)); if (u < e) { e = u; shade = .55 + .4 * h21(i + 8.); } }
+            if (h < .5 * town) { float u = max(abs(rD - (h21(i + 2.) - .5) * 1.3 * (rK + abs(rD))) - .3, abs(rS - (i.x + .5) * 64.) - 8. - 22. * h21(i + 3.)); if (u < e) { e = u; shade = .55 + .4 * h21(i + 8.); } }
             i = floor(vec2(rS / 8., rD / 2.4)) + vec2(0., rId * 3.); h = h21(i + 1.);
-            if (h < .13) { vec2 q = abs(vec2(rS, rD) - (vec2(floor(rS / 8.), floor(rD / 2.4)) + .5) * vec2(8., 2.4) - (vec2(h21(i + 2.), h21(i + 3.)) - .5) * vec2(3., .6)) - vec2(.35 + 1.6 * h21(i + 4.), .3 + .55 * h21(i + 6.)); float u = max(q.x, q.y); if (u < e) { e = u; shade = .5 + .5 * h21(i + 8.); } }
+            if (h < .13 * town) { vec2 q = abs(vec2(rS, rD) - (vec2(floor(rS / 8.), floor(rD / 2.4)) + .5) * vec2(8., 2.4) - (vec2(h21(i + 2.), h21(i + 3.)) - .5) * vec2(3., .6)) - vec2(.35 + 1.6 * h21(i + 4.), .3 + .55 * h21(i + 6.)); float u = max(q.x, q.y); if (u < e) { e = u; shade = .5 + .5 * h21(i + 8.); } }
             e += (n.b - .5) * .05; float soft = max(px, .006);
             fresh = rOn * smoothstep(soft, -soft, e);
             c = mix(c, vec3(.088, .088, .089) * shade * (.72 + .56 * mm.a), fresh * .85); rough = mix(rough, .84, fresh);
@@ -822,7 +823,7 @@ ${LOOK.folk?.lay || ''}
             #ifndef BRIEF
             // covers and drains
             i = vec2(floor(rS / 32.), rId + 40.); h = h21(i + 1.); float half_ = rK + abs(rD);
-            if (rOn > .5 && px < .2) {
+            if (rOn * town > .5 && px < .2) {
               vec2 q = vec2(rS - (i.x + .15 + .7 * h21(i + 2.)) * 32., rD - (h21(i + 3.) - .5) * 1.2 * half_); float r = length(q), s = max(px * .7, .003);
               if (h < .55 && r < .52) {
                 float collar = smoothstep(.47 + s, .47 - s, r + (n.b - .5) * .06), iron = smoothstep(.335 + s, .335 - s, r), gap = smoothstep(.012 + s, .004, abs(r - .30)) + .8 * smoothstep(.012 + s, .004, abs(r - .345));
@@ -1112,13 +1113,13 @@ ${LOOK.folk?.lay || ''}
         float x = (rL - .78) / .30, track = rOn * exp(-x * x), stone = texture(tSurfMat, vec3(p / ${GROUND_SIZE[0].toFixed(1)}, 0.), -.5).a;
         int k = int(vK + .5), old = k >> 2 & 3; bool arrow = (k & 64) > 0; // streets.js; 64 is ARROW in avenues.js, thicker paint: the point of one lies where the wheels run, and without it nobody knows which way it shows
         float wear = .20 + (arrow ? .22 : .34) * w2.r + (arrow ? .08 : .34) * track + .5 * (w1.b * .5 + w1.g * .5 - .3) + .6 * (stone - .5);
-        wear += old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;${LOOK.fresh || ''}
+        wear += old == 3 ? -.24 : old == 1 ? -.09 : old == 2 && !arrow ? .13 : 0.;${LOOK.fresh || ''}
         diffuseColor.a = smoothstep(.62, .44, wear) * .94 * opacity;
         diffuseColor.rgb = (${LOOK.paint || ''}(k & 1) > 0 ? vec3(.70, .44, .05) : (k & 16) > 0 ? vec3(.055, .20, .10) : (k & 32) > 0 ? vec3(.05, .20, .50) : vec3(.60, .60, .58)) * (.80 + .28 * w1.g) * (1. - .22 * track) * (1. - .16 * smoothstep(.5, .75, w2.g)) * (1. - .4 * uWet);
         pRough = .62 + .2 * stone;` : `
         vec3 w1 = texture2D(tNoise, vWP.xz * .33).rgb, w2 = texture2D(tNoise, vWP.xz * .021).rgb;
         int k = int(vK + .5), old = k >> 2 & 3;
-        if (w1.b * .55 + w1.g * .6 < .36 + .22 * w2.r + (old == 1 || (k & 64) > 0 ? -.05 : old == 2 ? .08 : 0.)) discard;
+        if (w1.b * .55 + w1.g * .6 < .36 + .22 * w2.r + (old == 3 ? -.2 : old == 1 || (k & 64) > 0 ? -.05 : old == 2 ? .08 : 0.)) discard;
         diffuseColor.rgb = (${LOOK.paint || ''}(k & 1) > 0 ? vec3(.72, .47, .06) : (k & 16) > 0 ? vec3(.06, .21, .11) : (k & 32) > 0 ? vec3(.05, .21, .51) : vec3(.62, .62, .6)) * (.7 + .4 * w1.g) * (1. - .4 * uWet);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(pRough, .25, uWet);');
   });

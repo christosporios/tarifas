@@ -170,12 +170,13 @@ export function flush(pl, n) {
 }
 
 const DETAILED = LEAN ? 17 : 30 * KEEN; // metres: whoever is further away is a simpler figure
+const MORE = 46; // people the game controls, at most: who hails, gets in or out (street/folk.js), and travels (street/travellers.js)
 export class People {
   constructor(scene, mats, city, nav, count) {
     Object.assign(this, { city, nav, count });
     const mat = mats.lit('people', new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), shader, { relief: [WEAVE, 0.16, 0.42, 0.25], moves: true });
-    this.pool = pool(near(), mat, count + 24);
-    this.lite = pool(far(), mat, count + 24, MIDDLE);
+    this.pool = pool(near(), mat, count + MORE);
+    this.lite = pool(far(), mat, count + MORE, MIDDLE);
     scene.add(this.pool.mesh, this.lite.mesh);
     this.walkers = [];
     this.actors = []; // people the game controls: hailers, passengers getting in and out
@@ -495,9 +496,9 @@ export class People {
       p.umbrella = p.brolly && rain > 0.12;
     }
     let n = 0, m = 0;
-    const H = this.city.H, max = this.count + 24;
+    const H = this.city.H, max = this.count + MORE;
     for (const p of [...W, ...this.actors]) {
-      const far = (p.x - player.x) ** 2 + (p.z - player.z) ** 2 > DETAILED ** 2, y = H(p.x, p.z) + (this.nav.offRoad(p.x, p.z) ? 0.14 : 0);
+      const far = (p.x - player.x) ** 2 + (p.z - player.z) ** 2 > DETAILED ** 2, y = H(p.x, p.z) + (this.nav.offRoad(p.x, p.z) ? 0.14 : 0) + (p.up || 0);
       if (far && m < max) write(this.lite, m++, p, y);
       else if (!far && n < max) write(this.pool, n++, p, y);
     }

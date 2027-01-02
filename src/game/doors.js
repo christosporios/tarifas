@@ -11,8 +11,8 @@ export const { doors: DOORS, places: PLACES, southern: SOUTHERN, sights: SIGHTS 
 
 /** [name, 'in' it, latin], or nothing for a place in the middle of nowhere. */
 export function town(name, x, z) {
-  const t = TOWNS[name];
-  return Array.isArray(t?.[0]) ? t[+((t[2] === 'x' ? x : z) > t[3])] : t;
+  const which = (t) => (Array.isArray(t?.[0]) ? which(t[+((t[2] === 'x' ? x : z) > t[3])]) : t); // one of two, and that one may be two again
+  return which(TOWNS[name]);
 }
 /** Neither came with the game's recordings: the server makes theirs (lib/prompts.ts). */
 export const unrecorded = (en) => [...DOORS, ...PLACES, ...SOUTHERN].some((d) => d[1] === en);

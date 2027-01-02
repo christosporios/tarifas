@@ -12,6 +12,8 @@ export const layer = (p, fine) => (p < 0 ? (fine ? PICTURES.scaffold : PICTURES.
 const LAYERS = ['asphalt', 'walk', 'ped', 'grass', 'forest', 'pitch', 'water', 'rock', 'ground'];
 /** In place of the number that says which make and colour a parked car is: a car of the police. */
 export const COP = 32760;
+/** And a cab that waits where nobody gets in: the yellow of the city's own. */
+export const CAB = 32761;
 
 /** Three pictures for the props: railings with spearheads, a clipped hedge, and courses of dressed stone. */
 export const groundPictures = (r) => [

@@ -1,6 +1,7 @@
 // What a real cab costs in Athens, in euros with VAT: ΦΕΚ Β΄ 5674/18.09.2026. When it changes, or has been looked up again, CHECKED gets the new day.
 export const CHECKED = '2026-12-24', SINCE = '2026-09-18';
 export const GAZETTE = 'https://media.aia.gr/assets/aiaportal/media/root/traveller/transportation-airport/taxi-fares-09_2026.pdf';
+export const ACCESS = 'https://www.aia.gr/el/traveller/prosvash-sto-aerodromio/idiotika-mesa-metaforas'; // what counts as the centre, and that the hour of arrival decides
 export const MINISTRY = 'https://www.poeiata.gr/athina-15-dekemvriou-2026-plirofories-peri-komistrou-epivatigon-dimosias-chrisis-taxi-e-d-ch-taxi-aftokiniton/';
 export const FLAG = 1.8, DAY = 0.9, NIGHT = 1.25, LEAST = 4, WAIT = 20, STATION = 1.07, AIRPORT = 4;
 export const FLAT = { day: 50, night: 65 }; // between the airport and the centre

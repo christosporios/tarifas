@@ -72,7 +72,7 @@ test('each other city has as many shelters as its map, and a percentage of them 
   }
 });
 test('the shelters are those of the map', () => {
-  const all = new Map([...onMap('map'), ...onMap('south'), ...onMap('dytika')]), [found, south] = [(s) => s < SOUTHERN[0], (s) => s >= SOUTHERN[0]].map((is) => new Map([...all].filter(([s]) => is(s))));
+  const all = new Map([...onMap('map'), ...onMap('south'), ...onMap('dytika'), ...onMap('attica')]), [found, south] = [(s) => s < SOUTHERN[0], (s) => s >= SOUTHERN[0]].map((is) => new Map([...all].filter(([s]) => is(s))));
   assert.equal(found.size, SHELTERS);
   assert.deepEqual([Math.min(...south.keys()), Math.max(...south.keys()) - SOUTHERN[0] + 1, south.size, [...south.values()].flat().some(Boolean)], [...SOUTHERN, SOUTHERN[1], false]);
   assert.equal(new Set([...found.keys()].map((s) => (s * STEP) % SHELTERS)).size, SHELTERS);

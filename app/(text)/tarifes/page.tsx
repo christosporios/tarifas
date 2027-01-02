@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { shared } from '@/app/shared';
-import { AIRPORT, CHECKED, DAY, FLAG, FLAT, GAZETTE, LEAST, MINISTRY, NIGHT, PORT, SINCE, STATION, WAIT, WAYS, ride } from './fares';
+import { ACCESS, AIRPORT, CHECKED, DAY, FLAG, FLAT, GAZETTE, LEAST, MINISTRY, NIGHT, PORT, SINCE, STATION, WAIT, WAYS, ride } from './fares';
 
 const YEAR = CHECKED.slice(0, 4);
 const euro = (v: number) => `${v.toFixed(v % 1 ? 2 : 0).replace('.', ',')}\u00a0€`, about = (v: number) => `${v.toFixed(1).replace('.', ',')}0\u00a0€`;
@@ -29,7 +29,8 @@ export default function Page() {
       </table>
       <p>Η διπλή ταρίφα δεν είναι διπλή. Είναι {Math.round((NIGHT / DAY - 1) * 100)}% πάνω. Ο οδηγός το ξέρει, μην του το πείτε.</p>
       <h2>Από το αεροδρόμιο στο κέντρο</h2>
-      <p>{euro(FLAT.day)} από τις 05:00 ως τα μεσάνυχτα και {euro(FLAT.night)} από τα μεσάνυχτα ως τις 05:00. Το ίδιο και από το κέντρο στο αεροδρόμιο. Η τιμή είναι ενιαία, ό,τι κι αν γράψει το ταξίμετρο. Ως τον Σεπτέμβριο ήταν 40 και 55.</p>
+      <p>{euro(FLAT.day)} από τις 05:00 ως τα μεσάνυχτα και {euro(FLAT.night)} από τα μεσάνυχτα ως τις 05:00. Το ίδιο και από το κέντρο στο αεροδρόμιο. Μετράει η ώρα που φτάνετε. Η τιμή είναι ενιαία, ό,τι κι αν γράψει το ταξίμετρο, και τα έχει όλα μέσα. Κέντρο είναι ό,τι βρίσκεται μέσα στον <a href={ACCESS} rel="noopener">Δακτύλιο</a>. Ως τον Σεπτέμβριο ήταν 40 και 55.</p>
+      <p>Για τον Πειραιά ενιαία τιμή δεν υπάρχει. Γράφει το ταξίμετρο, συν {euro(AIRPORT)} για το αεροδρόμιο.</p>
       <h2>Πόσο κάνει μια κούρσα από το Σύνταγμα</h2>
       <table>
         <thead><tr><th scope="col">Ως</th><td>Χλμ.</td><td>Μέρα</td><td>Νύχτα</td></tr></thead>

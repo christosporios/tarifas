@@ -2,11 +2,12 @@
 // into data/raw/. Responses are cached on disk: delete a file to refetch it.
 // With `south`: the southern suburbs, Piraeus to Glyfada, into data/raw/south/. The two overlap a little, so that the pieces along the seam are whole.
 // With `west`: the stretch of the Kifisos between those two, with what lies beside it, into data/raw/west/ (tools/west.mjs).
+// With `attica`: what lies round all of these, out to the airport, into data/raw/attica/ (tools/attica.mjs), only where tools/attica.json has pieces. A free server is often busy: start it again until nothing is missing.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SOUTH = process.argv[2] === 'south', WEST = process.argv[2] === 'west';
-const RAW = path.resolve(SOUTH ? 'data/raw/south' : WEST ? 'data/raw/west' : 'data/raw');
+const SOUTH = process.argv[2] === 'south', WEST = process.argv[2] === 'west', ATTICA = process.argv[2] === 'attica';
+const RAW = path.resolve(ATTICA ? 'data/raw/attica' : SOUTH ? 'data/raw/south' : WEST ? 'data/raw/west' : 'data/raw');
 fs.mkdirSync(RAW, { recursive: true });
 
 // Tried in order. The last endpoint that answered is reused for the following tiles.
@@ -19,17 +20,28 @@ let preferred = 0;
 const UA = 'map-fetch/1.0';
 const RELATION = 1370736;
 // Bounding box of the municipality, padded by ~150 m.
-const BBOX = WEST ? { s: 37.9610, w: 23.6610, n: 37.9955, e: 23.6945 } : SOUTH ? { s: 37.8450, w: 23.6010, n: 37.9700, e: 23.7920 } : { s: 37.9475, w: 23.6855, n: 38.0342, e: 23.7920 };
+const BBOX = ATTICA ? { s: 37.7985, w: 23.5490, n: 38.1480, e: 23.9760 } : WEST ? { s: 37.9610, w: 23.6610, n: 37.9955, e: 23.6945 } : SOUTH ? { s: 37.8450, w: 23.6010, n: 37.9700, e: 23.7920 } : { s: 37.9475, w: 23.6855, n: 38.0342, e: 23.7920 };
 // [box, tiles across, tiles down]. In the south two of them: today's map fills the corner between.
 const PARTS = SOUTH
   ? [['w', { s: 37.9180, w: 23.6010, n: 37.9700, e: 23.6880 }, 3, 2], ['s', { s: 37.8450, w: 23.6880, n: 37.9500, e: 23.7920 }, 4, 5]]
   : [['', BBOX, ...(WEST ? [2, 2] : [4, 4])]];
 
+/** The round part of Attica: squares of 1.5 km that have a piece or lie beside one, [x, z, box]. */
+const around = () => {
+  const LAT = 37.9755, LON = 23.7348, phi = (LAT * Math.PI) / 180, mLat = 111132.92 - 559.82 * Math.cos(2 * phi) + 1.175 * Math.cos(4 * phi), mLon = 111412.84 * Math.cos(phi) - 93.5 * Math.cos(3 * phi), N = 6, out = new Map(); // as geo.mjs
+  const rows = [...Object.entries(JSON.parse(fs.readFileSync(new URL('./attica.json', import.meta.url), 'utf8'))), ['0', [0, 38]], ...Array.from({ length: 84 }, (_, j) => [j, [38, 38]])]; // and where the centre and the south have only half of a piece
+  for (const [j, row] of rows)
+    for (let k = 0; k < row.length; k += 3) for (let i = row[k] - 1; i <= row[k + 1] + 1; i++) for (const d of [-1, 0, 1]) {
+      const x = Math.floor((i + 60) / N), z = Math.floor((+j + d + 60) / N), lon = (v) => LON + (-4500 + (v * N - 60) * 250) / mLon, lat = (v) => LAT - (-6750 + (v * N - 60) * 250) / mLat;
+      out.set(`${x}_${z}`, [x, z, { s: lat(z + 1), n: lat(z), w: lon(x), e: lon(x + 1) }]);
+    }
+  return [...out.values()];
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function overpass(query, label) {
   let lastErr;
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < (ATTICA ? 40 : 12); attempt++) {
     const idx = (preferred + attempt) % ENDPOINTS.length;
     const url = ENDPOINTS[idx];
     try {
@@ -66,7 +78,7 @@ async function cached(file, query, label) {
   console.log(`${label}: ${json.elements.length} elements, ${(fs.statSync(p).size / 1e6).toFixed(1)} MB`);
 }
 
-if (SOUTH || WEST) {
+if (SOUTH || WEST || ATTICA) {
   const box = [BBOX.s, BBOX.w, BBOX.n, BBOX.e].join();
   // the municipalities, and the line between land and sea with what reaches out into it
   await cached('boundary.json', `[out:json][timeout:120][bbox:${box}];relation["boundary"="administrative"]["admin_level"="7"];out geom;`, 'boundaries');
@@ -87,13 +99,8 @@ relation["type"="route"]["route"~"^(tram|subway|train|light_rail)$"];
 out body;`, 'rails');
 
 const jobs = [];
-for (const [part, box, across, down] of PARTS) for (let gy = 0; gy < down; gy++) {
-  for (let gx = 0; gx < across; gx++) {
-    const s = box.s + ((box.n - box.s) * gy) / down;
-    const n = box.s + ((box.n - box.s) * (gy + 1)) / down;
-    const w = box.w + ((box.e - box.w) * gx) / across;
-    const e = box.w + ((box.e - box.w) * (gx + 1)) / across;
-    const q = `[out:json][timeout:200][bbox:${s},${w},${n},${e}];
+const ask = (part, gx, gy, { s, w, n, e }) => {
+  const q = `[out:json][timeout:200][bbox:${s},${w},${n},${e}];
 (
   way["highway"];
   way["building"];
@@ -121,7 +128,16 @@ for (const [part, box, across, down] of PARTS) for (let gy = 0; gy < down; gy++)
   node["historic"]["name"];
 );
 out geom qt;`;
-    jobs.push([`tile_${part && part + '_'}${gx}_${gy}.json`, q, `tile ${part} ${gx},${gy}`]);
+  jobs.push([`tile_${part && part + '_'}${gx}_${gy}.json`, q, `tile ${part} ${gx},${gy}`]);
+};
+if (ATTICA) for (const [x, z, box] of around()) ask('', x, z, box);
+else for (const [part, box, across, down] of PARTS) for (let gy = 0; gy < down; gy++) {
+  for (let gx = 0; gx < across; gx++) {
+    const s = box.s + ((box.n - box.s) * gy) / down;
+    const n = box.s + ((box.n - box.s) * (gy + 1)) / down;
+    const w = box.w + ((box.e - box.w) * gx) / across;
+    const e = box.w + ((box.e - box.w) * (gx + 1)) / across;
+    ask(part, gx, gy, { s, w, n, e });
   }
 }
 // Two at a time: quick enough, and polite to a free public server.
