@@ -24,3 +24,9 @@ test('from a rank very long rides are much more likely than from the street besi
     assert.ok(rank < 0.75, `${rank.toFixed(2)}: some go round the corner`);
   }
 });
+test('one in twenty from the street goes to the airport and one in fifteen from a rank, but nobody with a beginner', async () => {
+  const { field } = await import('./air.js'), [s] = STANDS.filter((s) => Math.hypot(s.x, s.z) < 2500);
+  const part = (good, rank, N = 4000) => { let n = 0; for (let i = 0; i < N; i++) { const to = goes(s, good, rank); if (to && field(to)) n++; } return n / N; };
+  const street = part(11, false), rank = part(11, true);
+  assert.ok(street > 0.036 && street < 0.066, `street ${street}`), assert.ok(rank > 0.05 && rank < 0.085, `rank ${rank}`), assert.equal(part(2, true, 400), 0);
+});

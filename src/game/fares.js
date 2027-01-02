@@ -116,7 +116,8 @@ const SOUTHWARD = 1 / 12; // one passenger in so many goes to the southern subur
 const OUTSKIRTS = 3000, CORE = 2500, HOMEWARD = [0.4, 0.6, 1], STEP = 600, WORTH = 1500; // WORTH: metres that a ride back has at least
 const NEXT = 1200; // metres: from so near the border they go across it like anywhere else
 const SEASONED = 10, ERRANDS = 1 / 8; // rides before anybody asks for a shop by nothing but its corner, «Στο φαρμακείο, Κυψέλης και Σκύρου», and so many who do from then on: one has to know both streets
-const LANDED = 0.8, PORTS = 0.2, LEAVING = 0.08; // of those who get in at the airport so many go to the centre or to the port, so many of these to the port, and of those at a rank in the centre so many go to the airport
+const LANDED = 0.8, PORTS = 0.2; // of those who get in at the airport so many go to the centre or to the port, and so many of these to the port
+const FLYING = { street: 1 / 20, rank: 1 / 15 }; // one in so many of all others goes to the airport (the owner, 2 Jan 2027). Nobody does with a beginner, who would sit in the cab with them for half an hour
 const VOYAGES = 0.4, VOYAGE = [[3000, 5000], [4500, 9000]]; // so many of those at a taxi rank go on a very long ride, and how far: metres as the crow flies, for beginners and for all others
 const TRIES = 6; // destinations looked at for a beginner
 const BEHIND = Math.cos((120 * Math.PI) / 180); // of where the cab points
@@ -654,7 +655,7 @@ export class Fares {
     const long = ROADS.south && nav.towns && !here && r && Math.random() < SOUTHWARD;
     const out = Math.random() < outward.share;
     let best = null; // for that first passenger: the one that is least too far, if none is right
-    const flies = ROADS.air && !host && !this.second && r && (field(car) ? Math.random() < LANDED : p?.rank && inner(car) && Math.random() < LEAVING);
+    const flies = ROADS.air && !host && !this.second && r && (field(car) ? Math.random() < LANDED : Math.random() < (p?.rank ? FLYING.rank : FLYING.street));
     for (const f of [...(flies ? [flight] : []), ...(host ? [] : [haunt]), ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < ERRANDS ? [errand] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), ...(host ? [landmark, landmark, BIG, BIG, ANY, ANY] : []), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near. Most shifts start where nothing well known is within reach, and the first passenger who shows how things are done goes to a place that fewer know, or to a number, rather than far (the evening of 29 Dec 2026: half of their rides were longer than 1400 metres)
       const [all, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [], l = p?.pair ? all?.filter((o) => !SOLEMN.test(o[0])) : all;
       if (!l?.length) continue;

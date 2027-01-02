@@ -11,7 +11,7 @@ const EVERY = 5, SHORT = 30; // seconds: how often it is written down, and what 
 const PLAYED = 'tarifas-played', RIDE_TAKES = 420, AT_LEAST = 150; // for how many seconds they have driven since they last began from nothing, in all cities together. Before 27 Dec 2026 nobody counted, and then it is what a paid ride took with all that is around it. The rides may also have come from another browser: no less than AT_LEAST for each
 const COLOURS = ['top', 'legs', 'hair', 'skin'];
 // what the fare, the tip and the conversation of a ride depend on
-const RIDE = ['t', 'held', 'km', 'way', 'wait', 'dist', 'best', 'expect', 'hits', 'hurt', 'anger', 'notice', 'asks', 'help', 'lost', 'kerb', 'against', 'mood', 'arrow', 'extra', 'quits', 'thrown', 'worth', 'turns', 'person', 'rumour', 'topic', 'start', 'chats', 'missed', 'warned', 'shy', 'seen', 'sane', 'baited', 'recalled', 'repair', 'nut', 'fed', 'smells', 'sugar', 'smelled', 'looked', 'admired', 'rare', 'pair', 'host', 'invited', 'gives', 'deal'];
+const RIDE = ['t', 'held', 'km', 'way', 'wait', 'dist', 'best', 'expect', 'hits', 'hurt', 'anger', 'notice', 'asks', 'help', 'lost', 'kerb', 'against', 'mood', 'arrow', 'extra', 'quits', 'thrown', 'worth', 'turns', 'person', 'rumour', 'trip', 'topic', 'start', 'chats', 'missed', 'warned', 'shy', 'seen', 'sane', 'baited', 'recalled', 'repair', 'nut', 'fed', 'smells', 'sugar', 'smelled', 'looked', 'admired', 'rare', 'pair', 'host', 'invited', 'gives', 'deal'];
 
 function read(key) {
   try {

@@ -193,7 +193,7 @@ const id = (e, dir) => (dir > 0 ? e.i : -1 - e.i);
 const PULL = 1, REST = 2, OUT = 3;
 const TOWN = 17, OPEN = 25; // metres a second: nobody drives faster than that in town, and on a motorway
 /** Is this street a motorway? Asked for every car, so it is kept. */
-const swift = (nav, e) => (e.swift ??= motorway(nav, e));
+const rapid = (nav, e) => (e.rapid ??= motorway(nav, e));
 /** The same cab? Who steps the traffic may say anew each time who is where. */
 const same = (a, b) => a === b || Math.hypot(a.x - b.x, a.z - b.z) < 1;
 export const BOTH = 2; // in `blink`: the hazard lights
@@ -564,7 +564,7 @@ export class Flow {
   zips(T) {
     if (T.zips !== undefined) return T.zips;
     const { nav } = this, N = nav.nodes[T.node], all = N.all.filter((e) => e.main && e.cls < 6);
-    if (N.cl || T.from.sig || T.tracks || !(swift(nav, T.from.e) || swift(nav, T.to.e)) || all.some((e) => !e.one)) return (T.zips = null);
+    if (N.cl || T.from.sig || T.tracks || !(rapid(nav, T.from.e) || rapid(nav, T.to.e)) || all.some((e) => !e.one)) return (T.zips = null);
     return (T.zips = all.filter((e) => e.b === T.node).flatMap((e) => Array.from({ length: this.lanes(e, 1).n }, (_, k) => this.lane(e, 1, k))).filter((M) => M !== T.from));
   }
 
@@ -1983,7 +1983,7 @@ export class Flow {
   /** Finds a place to stop at the right-hand edge of its street: not where nobody could get past, not by a junction or a crossing, not where they queue, not in the way of the buses that have a lane, and not where a cab is about to start. */
   kerb(c, drivers) {
     const P = c.route[c.i];
-    if (!P.lane || P.e.up || P.e.cls > 4 || P.e.speed > 60 || swift(this.nav, P.e) || (P.dir < 0 && P.e.one) || this.nav.shut.has(P.e, 100) || this.nav.checks.has(P.e)) return false;
+    if (!P.lane || P.e.up || P.e.cls > 4 || P.e.speed > 60 || rapid(this.nav, P.e) || (P.dir < 0 && P.e.one) || this.nav.shut.has(P.e, 100) || this.nav.checks.has(P.e)) return false;
     if (P.e.one && P.e.free[1] - P.e.free[0] < PAST) return false;
     const { n, own } = this.lanes(P.e, P.dir), spot = c.s + Math.max(22, (c.v * c.v) / 3 + 8);
     if (own >= 0 || P.k !== n - 1 || spot < 18 || (P.sig ? P.sig.s : P.len) - spot < 28) return false;
@@ -2283,7 +2283,7 @@ export class Flow {
     // speed for the street, and for the bends to come
     if (c.len > 7) this.leeway(c);
     const calm = (Q) => (c.len > 7 && !Q.lane && Q.swing && !c.tuck?.includes(Q) ? Q.v * Q.swing[3] : Q.v); // the longer way that a bus swings round a corner takes it longer as well, or it shot through there at twice its speed
-    const open = swift(this.nav, (P.lane ? P : P.to).e), top = open ? OPEN * c.eager * (c.len > 6 ? 0.85 : 1) : TOWN; // no faster than that
+    const open = rapid(this.nav, (P.lane ? P : P.to).e), top = open ? OPEN * c.eager * (c.len > 6 ? 0.85 : 1) : TOWN; // no faster than that
     let wish = Math.min(calm(P) * c.eager, top) * (1 - 0.18 * wet) * (this.time < c.parts ? c.share : 1), a = 1e9;
     const stops = this.nav.checks.lines, police = P.lane ? stops.get(id(P.e, P.dir)) : null, queues = !!police && c.clear !== police.id && !long(c.kind) && this.before(police, P) > c.s; // it stands in the queue of an alcohol test
     if (c.lined && !queues) c.lined = 0; // from now on it is one of the others
