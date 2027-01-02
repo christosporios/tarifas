@@ -34,3 +34,14 @@ test('nobody in the cab, or only on the way to somebody: the driver pays', () =>
     assert.deepEqual(notes[0], ['toll', { euros: 2.6 }]);
   }
 });
+test('one in ten of the others has an e-PASS, and at every hour a booth for cash is open beside the lanes for those', async () => {
+  const { hasPass, opened } = await import('./tolls.js'), { ROADS } = await import('#here');
+  const share = Array.from({ length: 20000 }, (_, n) => hasPass(n)).filter(Boolean).length / 20000;
+  assert.ok(share > 0.09 && share < 0.11, `${share}`);
+  for (const [id, t] of ROADS.tolls.entries()) for (let h = 0; h < 200; h++) assert.ok(opened(t.lanes.length, t.pass.length, id, 1.8e12 + h * 77_777) > t.pass.length);
+});
+test('the e-PASS costs ten euros in the garage, in a city that has tolls', async () => {
+  const { GOODS } = await import('../ui/bench.js');
+  const [, name, price] = GOODS.works.all.find(([id]) => id === 'epass');
+  assert.deepEqual([name, price], ['e-PASS', 10]);
+});
