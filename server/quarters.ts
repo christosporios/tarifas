@@ -1,6 +1,7 @@
 // The traffic of a city that several threads drive, each its own quarter (server/quarter.ts), so that a machine with more processors has room for more drivers.
 // To everybody else it is the same as `Streets` in server/traffic.ts, which drives it all in one thread and is what runs where there are only two processors.
 // Here are the pages, what they are told, and the borders between the quarters: those move, slowly, from whoever has more to do towards whoever has less.
+import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { Worker } from 'node:worker_threads';
@@ -25,9 +26,20 @@ type Seen = Car & { turn: number; way: number };
 /** Somebody who looks after a quarter. busy: what share of the time they have worked since that was last asked. */
 export type Crew = { ask<W extends keyof Asks>(what: W, arg: Asks[W][0]): Promise<Asks[W][1]>; busy(): number; heap(): Promise<[used: number, held: number]>; end(): void };
 
-/** How many quarters this machine is good for: two processors are for the pages, the web and the database, and Athens, which has the most drivers, gets four of the others at most, or half of all where there are more than eight. Any further city gets one for every four. A city that has the machine to itself (CITY_ALONE, deploy/city.yaml) has no web and no database beside it, so it takes all but two, which are for its own pages: six of eight, where Athens thinned its traffic with four while most of the machine did nothing. With eight it ends: each has a map of its own in memory. CITY_QUARTERS says it for a trial, or to take it back on one machine: a line in /srv/env, from the next release on. */
-export const quarters = (processors = availableParallelism(), first = CITY.id === FIRST, alone = !!process.env.CITY_ALONE) =>
-  +(process.env.CITY_QUARTERS || 0) || Math.max(1, alone ? Math.min(8, processors - 2) : first ? Math.min(8, processors - 2, Math.max(4, Math.floor(processors / 2))) : Math.min(4, Math.floor(processors / 4)));
+/** How many quarters this machine is good for: two processors are for the pages, the web and the database, and Athens, which has the most drivers, gets four of the others at most, or half of all where there are more than eight. Any further city gets one for every four. A city that has the machine to itself (CITY_ALONE, deploy/city.yaml) has no web and no database beside it, so it takes all but two, which are for its own pages: six of eight, where Athens thinned its traffic with four while most of the machine did nothing. With eight it ends, because each has a map of its own in memory, unless it has more than ten real cores (`real`): then it takes all of those but two, up to sixteen. CITY_QUARTERS says it for a trial, or to take it back on one machine: a line in /srv/env, from the next release on. */
+export const quarters = (processors = availableParallelism(), first = CITY.id === FIRST, alone = !!process.env.CITY_ALONE, cores = real()) =>
+  +(process.env.CITY_QUARTERS || 0) || Math.max(1, alone ? Math.max(Math.min(8, processors - 2), Math.min(16, processors - 2, cores - 2)) : first ? Math.min(8, processors - 2, Math.max(4, Math.floor(processors / 2))) : Math.min(4, Math.floor(processors / 4)));
+
+/** How many cores there are behind the processors that we may use. Most machines count each core as two, and what the second one adds is little: with 1000 drivers on 8 cores, 14 threads made no more steps than 12 (30 Dec 2026).
+    0 where Linux does not say it, and then nobody gets more threads than before. A rented part of a machine may call each half a core. */
+export function real(read = (file: string) => readFileSync(file, 'utf8')): number {
+  try {
+    const ours = /^Cpus_allowed_list:\s*(\S+)/m.exec(read('/proc/self/status'))![1].split(',').flatMap((part) => { const [from, to = from] = part.split('-').map(Number); return Array.from({ length: to - from + 1 }, (_, i) => from + i); });
+    return new Set(ours.map((n) => read(`/sys/devices/system/cpu/cpu${n}/topology/thread_siblings_list`).trim())).size;
+  } catch {
+    return 0;
+  }
+}
 
 /** A thread for each. */
 export async function threads(many: number, quick = false) {

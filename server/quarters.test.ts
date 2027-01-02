@@ -4,7 +4,7 @@ import { BLACK, MOTO } from '../src/game/flow.js';
 import { ready } from '../src/game/ready.js';
 import { unpack } from '../src/game/wire.js';
 import { aims, Part } from './quarter';
-import { Quarters, quarters, steps, threads, together } from './quarters';
+import { Quarters, quarters, real, steps, threads, together } from './quarters';
 import { type Driver, Streets, streets } from './traffic';
 
 const START = Date.UTC(2026, 0, 1, 19), json = <T>(o: T): T => JSON.parse(JSON.stringify(o));
@@ -35,9 +35,18 @@ function city(many: number, drivers: Driver[]) {
 }
 
 test('as many quarters as there are processors to spare, and one where there are only two', () => {
-  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, true, false)), [1, 1, 1, 2, 4, 4, 6, 8, 8]);
-  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, false, false)), [1, 1, 1, 1, 1, 2, 3, 4, 4], 'a further city');
-  for (const first of [true, false]) assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, first, true)), [1, 1, 1, 2, 4, 6, 8, 8, 8], 'alone on its machine: all but two');
+  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, true, false, n)), [1, 1, 1, 2, 4, 4, 6, 8, 8]);
+  assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, false, false, n)), [1, 1, 1, 1, 1, 2, 3, 4, 4], 'a further city');
+  for (const first of [true, false]) assert.deepEqual([1, 2, 3, 4, 6, 8, 12, 16, 32].map((n) => quarters(n, first, true, n / 2)), [1, 1, 1, 2, 4, 6, 8, 8, 14], 'alone on its machine: all but two, and more than eight only on a core each');
+});
+test('a city alone gets more than eight only where it has the cores, and never fewer than before', () => {
+  assert.deepEqual([[8, 4], [8, 8], [16, 8], [16, 0], [16, 16], [32, 16], [96, 48]].map(([n, cores]) => quarters(n, true, true, cores)), [6, 6, 8, 8, 14, 14, 16]);
+});
+test('two processors that share a core count as one, and only those that we may use', () => {
+  const box = (ours: string, sibling: (n: number) => string) => (file: string) => (file === '/proc/self/status' ? `Name:\tnode\nCpus_allowed:\tff\nCpus_allowed_list:\t${ours}\n` : sibling(+/cpu(\d+)/.exec(file)![1]) + '\n');
+  const pairs = (n: number) => `${n % 16},${(n % 16) + 16}`;
+  assert.deepEqual([real(box('0-31', pairs)), real(box('0-7,16-23', pairs)), real(box('0,2-3', pairs)), real(box('0-7', String))], [16, 8, 3, 8]);
+  assert.equal(real(() => { throw new Error('ENOENT'); }), 0);
 });
 
 test('three quarters: every car is there once, goes over the borders without a jump and without waiting, and the pages notice nothing', { timeout: 180_000 }, async () => {
