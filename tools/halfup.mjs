@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ROADS } from '#here';
-import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
+import { CHUNK, far, Hash, rnd, X0, Z0 } from './geo.mjs';
 import { liftAt } from '../src/game/decks.js';
 import { Flow } from '../src/game/flow.js';
 import { beside, kerbs, Nav } from '../src/game/nav.js';
@@ -217,7 +217,7 @@ function along(nav, flow, town, rails, e, side, keep) {
   return out;
 }
 const box = (e, m) => { const xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]); return [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m]; };
-export const far = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
+export { far } from './geo.mjs';
 /** Do they all come past a car at x, z with so much room? */
 export const clear = (points, room, x, z, dx, dz) => points.every(([a, b]) => { const u = Math.max(0, Math.abs((a - x) * dx + (b - z) * dz) - LONG), v = Math.max(0, Math.abs((b - z) * dx - (a - x) * dz) - HALF); return u * u + v * v > room * room; });
 const all = (flow, e, dir) => Array.from({ length: flow.lanes(e, dir).n }, (_, k) => flow.lane(e, dir, k));
