@@ -267,6 +267,10 @@ export class Cabin {
     const hazard = facing(0.512, 0.838, 0, 0.05, 0, own);
     add(rbox(0.03, 0.05, 0.026, 0.004), M.plastic, 0, 0, -0.0125, hazard);
     add(rbox(0.023, 0.03, 0.008, 0.003), plain({ color: 0xc21a14, roughness: 0.35, clearcoat: 0.6 }), 0, 0.002, 0.0015, hazard);
+    // what lies over that button in every car while the lamps outside are lit. It is not drawn before that, and so costs a phone nothing
+    this.hazardMat = stuff({ color: 0x3a0503, roughness: 0.4, emissive: 0xff0c05, emissiveIntensity: 0.62 });
+    this.hazardMat.visible = false;
+    add(panel(0.023, 0.03, 0.003), this.hazardMat, 0, 0.002, 0.0058, hazard).castShadow = false;
 
     yield;
     // ---------------------------------------------------------------- instruments
@@ -1019,6 +1023,7 @@ export class Cabin {
     this.needleMat.emissiveIntensity = 0.45 + 0.5 * n;
     this.stackMat.emissiveIntensity = 0.03 + 0.4 * n;
     this.arrows.forEach((m, i) => (m.visible = s.flash === BOTH || s.flash === (i ? 1 : -1)));
+    this.hazardMat.visible = s.flash === BOTH;
     const { p, c, d, k } = this.glow ?? this.lamp;
     this.dashGlow.position.copy(p), this.dashGlow.color.copy(c), (this.dashGlow.distance = d), (this.dashGlow.intensity = k * n);
     this.street.intensity = n * (0.9 + 1.4 * Math.pow(0.5 + 0.5 * Math.sin(s.travel * 0.23), 6)); // street lamps sweeping past

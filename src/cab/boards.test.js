@@ -40,6 +40,14 @@ test('none takes more triangles or calls than that of the first car, but for the
   }
 });
 
+test('every car has the button of the hazard lights and what shines over it, only the Tesla has none on the dashboard', async () => {
+  for (const id of ['octavia2', ...OTHERS]) {
+    await boards.turn(id);
+    assert.equal(meshes(boards.now.dash ?? cabin.stock.dash).some((m) => m.material === cabin.hazardMat), id !== 'modely', id);
+  }
+  assert.equal(cabin.hazardMat.visible, false, 'nor is it drawn before that');
+});
+
 test('over all of them one sees the road as before', async () => {
   const hood = top(corners(cabin.stock.dash));
   let bonnet = -9;

@@ -113,7 +113,7 @@ export const BOARDS = {
       ['strip', { from: 0.862, to: 0.838, mat: 'dash', sinks: [0.862, 0.811] }], ['strip', { from: 0.838, to: 0.8345, mat: 'chrome', out: 0.004, sinks: [0.811, 0.8085] }], ['strip', { from: 0.8345, to: 0.806, mat: 'wood', out: 0.0034, sinks: [0.8085, 0.7905] }], ['strip', { from: 0.806, to: 0.799, mat: 'lower', out: 0.001, sinks: [0.7905, 0.786] }],
       ['vent', { x: 0.502, y: 0.824, z: 0.655, w: 0.074, h: 0.054, turn: 0.34, both: true, soft: 0.016, body: 'dash' }],
       ['dome'], ['band', { y: 0.7995, h: 0.0175, w: 0.36 }],
-      ['stack', { outer: [0.18, 0.135, 0.077, -0.155], inner: [0.158, 0.146, 0.071, -0.047], low: -0.1, print: comand, body: 'lower', inlay: [0.166, 0.127, 0.074, -0.152] }], ['knobs', { at: [[-0.129, -0.0285], [0.129, -0.0285]], r: 0.0135, ring: 'satin' }],
+      ['stack', { outer: [0.18, 0.135, 0.077, -0.155], inner: [0.158, 0.146, 0.071, -0.047], low: -0.1, print: comand, body: 'lower', inlay: [0.166, 0.127, 0.074, -0.152] }], ['hazardKey', { y: -0.0285, w: 0.0252, h: 0.0155 }], ['knobs', { at: [[-0.129, -0.0285], [0.129, -0.0285]], r: 0.0135, ring: 'satin' }],
       ['ramp', { mat: 'wood', w: [0.112, 0.09] }], ['plate', { w: 0.13, mat: 'satin', round: true }], ['lever', { top: 'chrome', auto: true }], ['rails', { mat: 'lower' }],
     ],
     wheel: [
@@ -158,7 +158,7 @@ export const BOARDS = {
       ['glass', { from: -0.55, to: 0.18, y: 0.9, h: 0.094 }], ['home', { z: 0, y: 0.9, w: 0.34, h: 0.084 }],
       ['strip', { from: 0.862, to: 0.8505, mat: 'dash' }], ['strip', { from: 0.8505, to: 0.8485, mat: 'satin', out: 0.0015 }], ['strip', { from: 0.8485, to: 0.803, mat: 'wood', out: 0.003, sinks: [0.8485, 0.7935] }], ['strip', { from: 0.803, to: 0.799, mat: 'chrome', out: 0.004, sinks: [0.7935, 0.79] }],
       ['turbines', { at: [[MID - 0.002, 0.8215, -0.1275], [MID - 0.002, 0.8215, -0.0425], [MID - 0.002, 0.8215, 0.0425], [MID - 0.002, 0.8215, 0.1275]], r: 0.0245 }], ['turbines', { at: [[0.505, 0.858, -0.655, -0.34], [0.505, 0.858, 0.655, 0.34]], r: 0.031, cross: true }],
-      ['stack', { outer: [0.172, 0.146, 0.077, -0.155], inner: [0.122, 0.112, 0.077, -0.05], print: thirteenth, body: 'lower', edge: 'satin', wide: 0.0032, inlay: [0.158, 0.136, 0.076, -0.152], pieces: [[0.122, 0.121, 0.0755, 0.0315], [0.116, 0.1145, 0.022, -0.008], [0.113, 0.111, -0.0165, -0.05], [0.1, 0.094, -0.061, -0.138, true]] }], ['clock', { y: 0.007, r: 0.0165 }],
+      ['stack', { outer: [0.172, 0.146, 0.077, -0.155], inner: [0.122, 0.112, 0.077, -0.05], print: thirteenth, body: 'lower', edge: 'satin', wide: 0.0032, inlay: [0.158, 0.136, 0.076, -0.152], pieces: [[0.122, 0.121, 0.0755, 0.0315], [0.116, 0.1145, 0.022, -0.008], [0.113, 0.111, -0.0165, -0.05], [0.1, 0.094, -0.061, -0.138, true]] }], ['hazardKey', { x: 0.0945, y: 0.007, w: 0.0293, h: 0.023 }], ['clock', { y: 0.007, r: 0.0165 }],
       ['ramp', { mat: 'wood', w: [0.13, 0.102] }], ['ring'], ['touchpad'], ['rails', { mat: 'lower' }], ['seams', { runs: [[-0.72, -0.58], [0.21, 0.72]] }],
     ],
     wheel: [['hub', { w: 0.074, h: 0.056, mat: 'dash', round: 0.62 }], ['spoke', { a: -0.04, w: [0.034, 0.021] }], ['spoke', { a: -PI / 2 + 0.33, w: [0.015, 0.012], mat: 'silver' }], ['keys'], ['badge', { r: 0.0235 }]],
@@ -336,6 +336,11 @@ class Maker {
     n.position.set(turn() * x, y, z), on.add(n), this.needles.push(n);
     this.add(skin([[from, 0.0016], [lerp(from, to, 0.4), 0.0013], [to, 0.0005]].map(([l, t]) => [[l * r, -t * w, 0], [l * r, 0, 0.0008], [l * r, t * w, 0]])), this.needleMat, 0, 0, 0, n).castShadow = false;
   }
+  /** The button of the hazard lights. Over it is what shines while they are lit (hazardMat in cabin.js). */
+  warner(w, h, d, r, x, y, z, to) {
+    this.add(rbox(w, h, d, r, 2), this.red, x, y, z, to);
+    this.add(panel(w, h, r), this.cabin.hazardMat, x, y, z + d / 2 + 0.0003, to).castShadow = false;
+  }
   ring(r, t, mat, x, y, z, to, n = 40) { return this.add(new THREE.TorusGeometry(r, t, 6, n), mat, x, y, z, to); }
 }
 
@@ -423,11 +428,17 @@ const BUILD = {
   corners(B, { y, z, h }) {
     for (const s of [-1, 1]) B.add(thick(new THREE.Shape([[-0.012, 0.5 * h], [-0.012, -0.5 * h], [0.034, -0.5 * h]].map(([a, b]) => new THREE.Vector2(a * s, b))), 0.02, 0.0015), 'wood', 0, 0, 0.002, B.facing(MID + 0.004, y, s * z, 0.05));
   },
-  hazard(B, { y, w, h, dark }) {
+  hazard(B, { y, w, h }) {
     const g = B.facing(MID, y, 0, 0.05), c = [[0, 0.006], [0.0062, -0.0048], [-0.0062, -0.0048]].map(([a, b]) => [a, b, 0]);
     B.add(rbox(w, h + 0.01, 0.026, 0.004, 2), 'plastic', 0, 0, -0.0105, g);
-    B.add(rbox(w * 0.6, h * 0.5, 0.006, 0.002, 2), dark ? 'gloss' : B.red, 0, 0, 0.0025, g);
-    B.add(tube([...c, c[0]], 0.0006, 18, false, 4), dark ? B.red : 'thread', 0, 0, 0.0061, g);
+    B.warner(w * 0.6, h * 0.5, 0.006, 0.002, 0, 0, 0.0025, g);
+    B.add(tube([...c, c[0]], 0.0006, 18, false, 4), 'thread', 0, 0, 0.0061, g);
+  },
+  /** The same button among the printed keys of the middle, where the print has it. */
+  hazardKey(B, { x = 0, y, w, h }) {
+    const g = B.facing(0.509, 0.712, 0, 0.1), c = [[0, 0.0045], [0.0047, -0.0036], [-0.0047, -0.0036]].map(([a, b]) => [x + a, y + b, 0]);
+    B.warner(w, h, 0.003, 0.001, x, y, 0.0007, g);
+    B.add(tube([...c, c[0]], 0.0005, 12, false, 4), 'thread', 0, 0, 0.0026, g);
   },
   /** The middle below the vents. outer: its body, which goes down to the tunnel, inner: the printed front in that, both [half its width at the top, at the bottom, how far up, how far down] from the middle of the radio's front; low: how far down there is print: on a second piece, or where it slopes (bridge). edge: metal around it, wide: how wide, inlay: a plate of wood behind it. */
   stack(B, { outer, inner, low = inner[3], print, body, edge, wide, inlay, glass, slopes, pieces }) {
@@ -507,7 +518,7 @@ const BUILD = {
     if (!keys) return;
     B.add(rbox(0.2, 0.013, 0.012, 0.004, 2), 'gloss', 0, -0.0375, -0.008, g), B.add(frame(0.2, 0.013, 0.004, 0.0009), 'silver', 0, -0.0375, -0.0018, g);
     for (const x of [-0.08, -0.055, -0.03, 0.03, 0.055, 0.08]) B.add(rbox(0.006, 0.0012, 0.0006, 0.0002, 1), 'thread', x, -0.0375, -0.0018, g);
-    B.add(rbox(0.014, 0.0085, 0.002, 0.001, 1), B.red, 0, -0.0375, -0.0022, g);
+    B.warner(0.014, 0.0085, 0.002, 0.001, 0, -0.0375, -0.0022, g);
   },
   /** The one screen of the Tesla, just behind the radio's display, which is what it plays. It turns dark with the lamps. */
   wide(B) {
@@ -654,7 +665,9 @@ const BUILD = {
     B.add(new THREE.CylinderGeometry(0.049, 0.049, 0.002, 32).scale(1.16, 1, 1).rotateZ(lean), 'void', 0.24, y + 0.002, -0.02);
     B.add(sweep([[0.004, 0, 0], [0, 0.025, 0], [-0.006, 0.048, 0], [-0.016, 0.066, 0]], (t) => oval(lerp(0.0095, 0.017, sm(0.1, 0.9, t)), lerp(0.0095, 0.015, t), 18), [1, 0, 0]), 'satin', 0, 0, 0, g);
     B.add(puff(0.019, 0.014, 0.017, 1, 1, 22, 12), plain({ color: 0x1a46c8, roughness: 0.12, clearcoat: 1 }), -0.018, 0.071, 0, g);
-    B.add(rbox(0.026, 0.006, 0.026, 0.0025, 2), B.red, 0.302, 0.595, 0.063).rotation.z = 0.2, B.add(rbox(0.022, 0.006, 0.026, 0.0025, 2), 'plastic', 0.322, 0.6, -0.085).rotation.z = 0.2;
+    const lies = new THREE.Group();
+    lies.position.set(0.302, 0.595, 0.063), lies.rotation.set(-PI / 2, 0, 0.2, 'ZXY'), B.root.add(lies), B.warner(0.026, 0.026, 0.006, 0.0025, 0, 0, 0, lies);
+    B.add(rbox(0.022, 0.006, 0.026, 0.0025, 2), 'plastic', 0.322, 0.6, -0.085).rotation.z = 0.2;
   },
   rails(B, { mat }) { rails((...a) => B.add(...a), B.M[mat], [[0.5, 0.6, 0.142], [0.42, 0.565, 0.13], [0.3, 0.535, 0.116], [0.16, 0.525, 0.112], [0.02, 0.535, 0.112], [-0.09, 0.52, 0.108]], 0.036, 0.034); },
 };
