@@ -74,5 +74,5 @@ Ten minutes are free, from the 11th to the 20th it is 5 €, then 1 € a minute
 ## Who rides there, and who sits at the tolls
 
 - One passenger in 20 from the street and one in 15 from a rank goes to the airport (`FLYING` in `src/game/fares.js`), but nobody with a beginner. Each of them, and everybody who has just landed, has a journey that is settled as they get in: city, reason, time and luggage (`src/game/trips.js`). Claude reads it with the line about the ride. An hour of the city is 150 seconds, so a plane leaves many of its hours after the cab sets out.
-- In each open booth where one pays by hand somebody sits, waves and says a line from `src/game/cashiers.js`, which also has the boards over the lanes. The lines are not recorded yet: then they are only read.
+- In each open booth where one pays by hand somebody sits, waves and says a line from `src/game/cashiers.js`, which also has the boards over the lanes. They are recorded by themselves after the first release that has them (`lib/prompts.ts`), and until then only read.
 - Nobody waits near a motorway or where no houses are, and nobody waves at a cab on one: `src/game/motorways.js`.

@@ -2,6 +2,7 @@
 import { ROADS } from '#here';
 import { beside, comes, CREEPS, laneAt, REACH, SEES, STANDS, stay, THINKS } from '../game/barriers.js';
 import { look } from '../actors/people.js';
+import { castFor } from '../game/audio.js';
 import { says } from '../game/cashiers.js';
 import { apart } from '../game/decks.js';
 import { euro } from '../ui/bits.js';
@@ -88,6 +89,7 @@ export class Barriers {
     if (!free) return;
     const who = look();
     who.top.set(VESTS[(b.k + Math.round(Math.abs(g.at[1]))) % VESTS.length]), (who.kind[1] = 0);
+    b.voice = castFor({ look: who });
     b.who = folk.add('sit', x + s * 0.16, y + SEAT, z - c * 0.16, h, { look: who, talk: 0.02 });
   }
   empties(b) {
@@ -97,12 +99,12 @@ export class Barriers {
   }
   /** They have the money, wave, and say something. Not into the words of the passenger, and nobody hears it through a closed lane. */
   thanks(b) {
-    const { fares, hud, clock } = this.g;
+    const { fares, hud, clock, sound } = this.g;
     if (!b.who) return;
     b.waves = GREETS, (b.who.wave = 1);
     if (fares.talk.busy || fares.asking || fares.hush > 0.6) return;
     const line = says({ hour: clock.hour, passenger: fares.state === 'ride' });
-    hud.subtitle(line, 'Στο ταμείο'), (fares.hush = Math.max(fares.hush, 1.1 + line.length * 0.066));
+    sound.say(line, b.voice, true), hud.subtitle(line, 'Στο ταμείο'), (fares.hush = Math.max(fares.hush, 1.1 + line.length * 0.066));
   }
   work(g, bars, dt, playing) {
     const { car, traffic, others } = this.g, [u, v] = beside(g, car.x, car.z), mine = Math.abs((car.deck || 0) - (g.deck || 0)) < 2.5 ? laneAt(g, v) : -1, along = Math.cos(car.h) * g.way[0] + Math.sin(car.h) * g.way[1] > 0.5, close = u > -80 && u < 30;

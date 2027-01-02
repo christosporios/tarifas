@@ -3,6 +3,7 @@ import { prompts } from '../db/schema';
 import { CIGAR_LINES, CROSS_LINES, MOUTZA_ABROAD, MOUTZA_LINES, SMOKE_LINES } from '../src/cab/lines.js';
 import { LINES as ADMIRED } from '../src/game/admire.js';
 import { ENOUGH, KEPT, LAST, STOP } from '../src/game/bumps.js';
+import { SAY as CASHIERS } from '../src/game/cashiers.js';
 import { HER, HIS } from '../src/game/cast.js';
 import { SAID, SAID_BY } from '../src/game/cries.js';
 import { CITIES } from '../src/cities/all.js';
@@ -62,6 +63,7 @@ export const LATER: Line[] = [
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),
   ...SAID_BY.map(([el, by]) => greek(el as string, by as string[])), // to a crash, from the old or the young
   ...SHOUTED.map(([el, by]) => greek(el as string, by as string[])), ...SHOUTED_EN.map(english), // whoever has to jump out of the cab's way
+  ...CASHIERS.map((l) => greek(l.text, ['anna', 'chrysa', 'stavros', 'miltiadis'])), // at a toll station
   ...Object.values(SAY).flat().map((el) => ({ ...greek(el, VOICES), ...(el.includes('TAXISnet') && { aloud: el.replace('TAXISnet', 'Τάξισνετ') }) })), // the police, at an alcohol test
   ...LINES.flatMap(([el, en]) => [greek(el), english(en)]), // to a driver who will not go there
   ...[...Object.values(HOSTING), ...COUNTS.map((l) => l.slice(1) as string[])].map(([el]) => greek(el)), // the first passenger of somebody new, who is no tourist either
