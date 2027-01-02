@@ -8,9 +8,9 @@ import { group, MARKED, ALWAYS } from '../version.js';
 
 if (!existsSync(new URL('../../public/pieces', import.meta.url))) execFileSync('node', ['tools/pieces.mjs', 'all'], { cwd: new URL('../..', import.meta.url) }); // the build makes them, and the tests run without one
 const config = (await import('../../next.config.ts')).default;
-const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki', 'patra', 'larissa', 'volos'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'dytika', 'pieces', 'photo', 'voices', 'cars', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
+const at = new URL('../../public/', import.meta.url), towns = ['thessaloniki', 'patra', 'larissa', 'volos', 'london'].filter((t) => existsSync(new URL(`${t}/map/graph.json`, at))), folders = ['map', 'levels', 'south', 'dytika', 'pieces', 'photo', 'voices', 'cars', ...towns.flatMap((t) => [`${t}/map`, `${t}/pieces`])];
 /** Where the version of a file is, as src/files.js asks for it. */
-const its = (p) => { const town = towns.find((t) => p.startsWith(t + '/')); return town ? `${town}/${group(p.slice(town.length + 1))}` : group(p); };
+const its = (p) => { const town = towns.find((t) => p.startsWith(t + '/')); return town ? `${town}/${group(p.slice(town.length + 1), town + '/')}` : group(p); };
 const paths = folders.flatMap((f) => readdirSync(new URL(f, at), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.parentPath.slice(fileURLToPath(at).length)}/${e.name}`));
 
 test('what belongs together has one version, and what does not has its own', () => {
@@ -18,6 +18,7 @@ test('what belongs together has one version, and what does not has its own', () 
   assert.equal(group('south/c/8_15.bin'), group('south/c/15_8.bin'));
   assert.notEqual(group('south/c/7_8.bin'), group('south/c/8_8.bin'));
   assert.notEqual(group('south/c/8_8.bin'), group('map/c/8_8.bin'));
+  assert.equal(group('map/c/0_0.bin', 'london/'), group('map/c/31_31.bin', 'london/'));
   assert.equal(group('voices/anna/hello.mp3'), 'voices/anna');
   assert.equal(group('pieces/rim/0_10.bin'), 'pieces/rim');
 });

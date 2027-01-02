@@ -1,0 +1,24 @@
+# The web on a machine of its own: `webpost` in deploy/up.sh starts it where /srv/role says «web». No Caddy for visitors and no database here: the front, the machine with Caddy,
+# sends pages to the port below over our private network, and /srv/env leads to the database with DATABASE_URL. The front keeps a copy of its own, for when this machine does not answer.
+# Blue and green as on the front: one is online, in as many copies as /srv/copies says, and the other one is the next. `hall` gives each visitor to one of those that are online, and is
+# never made anew with a version: it reads its file again (/srv/hall/Caddyfile, which `webpost` writes).
+name: ${PROJECT:-tarifas}
+x-web: &web
+  restart: unless-stopped
+  env_file: ${SRV:-/srv}/env
+  image: tarifas:${TAG:-none}
+  # CITY_URL: the front's door, where Caddy knows which city is online. WEB_AWAY: what this one sees of its machine is not the front (lib/front.ts)
+  environment: { CITY_URL: "${CITY_URL:-}", WEB_AWAY: 1 }
+  command: node_modules/.bin/next start -H 0.0.0.0 -p 5180
+  healthcheck: { test: ["CMD", "node", "-e", "Promise.all(['', 'live', 'map/places.json'].map((f) => fetch('http://localhost:5180/' + f))).then((l) => process.exit(l.every((r) => r.ok) ? 0 : 1), () => process.exit(1))"], start_period: 120s, interval: 60s, timeout: 5s, retries: 3 }
+  logging: &logging { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+services:
+  web-blue: *web
+  web-green: *web
+  # NEAR: this machine's address in the private network. Nobody outside gets to this port
+  hall:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["${NEAR:-127.0.0.1}:5180:5180"]
+    volumes: ["${SRV:-/srv}/hall:/etc/caddy:ro"]
+    logging: *logging

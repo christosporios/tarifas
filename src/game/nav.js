@@ -1,6 +1,7 @@
 // The street network: lookups, lane positions and routes.
 import { ROADS } from '#here';
 import { Hash, rnd } from '../../tools/grid.mjs';
+import { bridgeLight, claim } from './bascule.js';
 import { amend } from './doors.js';
 import { atOnce } from '../breathe.js';
 import { Checks } from './check.js';
@@ -15,7 +16,7 @@ export const ZEBRA = 26; // metres: shorter streets have none painted at the lig
 // metres from the edge of the junction, or from the middle of a crossing, to the front of the first car that waits
 const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
 const DARK = new Set(ROADS.dark); // groups of lights that the map has and the streets do not: see tools/relight.mjs
-const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
+const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7, TIGHT = 2.5; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least; with less than TIGHT for each there is one lane fewer
 const ABREAST = ROADS.abreast || 2; // lanes each way, at most, where both directions share a street
 const MOVED = 1, QUIET = 2, BARE = 4, LONE = 8; // what else the number of parked cars in graph.json says, in ten thousands: cars at the kerb made room for those half up (tools/halfup.mjs), and in the grounds of a university (tools/campus.mjs) hardly anybody drives, and nobody parks at the kerb, nor where no house is near (tools/lonely.mjs)
 const DETOUR = 1.35; // so much longer does a way through such grounds count: nobody takes them for a short cut
@@ -80,6 +81,11 @@ export class Nav {
     }
     return this;
   }
+  /** buses.json, already read, of a city that knows its bus routes: which lines run along each street and way, by their places in `lines` of its roads.js. */
+  ride(list) {
+    this.lined = new Map(list?.at.map(([i, back, ...lines]) => [back ? -1 - i : i, lines]));
+    return this;
+  }
   /** graph.json and places.json, already read: tools/robots.mts has no page to fetch them from. */
   read(g, p) {
     return atOnce(this.reading(g, p));
@@ -88,6 +94,7 @@ export class Nav {
     this.names = g.names;
     this.churches = p?.churches || []; // [x, z, how far the walls reach, name]
     this.nodes = g.nodes.map(([x, z, cl, axis]) => ({ x: x / 10, z: z / 10, cl: DARK.has(cl) ? 0 : cl || 0, axis: DARK.has(cl) ? 0 : axis || 0, out: [], hw: 0 }));
+    for (const n of this.nodes) claim(n.x, n.z, n.cl);
     this.hash = new Hash(40, OF), (this.decks = new Decks(this));
     this.edges = [];
     this.real = g.edges.length >= ROADS.streets; // or it is a town made up for a test
@@ -170,15 +177,21 @@ export class Nav {
 
   /** Lane centre offsets (to the right of travel) - mirrors the parking rules in the map builder. e.laid: where tools/straight.mjs has put them, so that they go on from one street into the next without a jump. */
   lanesOf(e) {
+    const cut = (RAILED.get(e.i) || 0) / 100;
+    if (cut && !e.up && !e.bare) { // what the ramp beside it leaves is for driving, and tools/patch.mjs takes the parked cars away
+      const { pr, pl } = this.usual(e);
+      if (pr + pl && (e.hw * 2 - cut - pr - pl) / (e.one ? 1 : 2) < TIGHT) (e.kerbside = e.kerbleft = 0), (e.bare = true);
+    }
     const { n, at, lane, pr, pl } = this.usual(e), [mid, wide] = e.laid || [at, lane]; // mid: metres to the right of the middle of the street, for the middle of its lanes, or for the line between the two directions
     e.free = [pl + 1 - e.hw, e.hw - pr - 1]; // where the middle of a car fits
+    e.shut = 0; // lanes that are painted, but that a guard rail or a ramp leaves no room for
     if (e.one) {
       e.fwd = Array.from({ length: n }, (_, k) => mid + (k - (n - 1) / 2) * wide);
       e.bwd = [];
-      const cut = e.cls <= 2 && RAILED.get(e.i) / 100;
       if (cut) {
+        if (n > 1 && (e.hw * 2 - cut - pl - pr) / n < TIGHT) e.fwd.shift(), (e.shut = 1);
         // the lanes next to the rail move over, as far as they have to
-        const least = cut + BESIDE - e.hw, most = (k) => e.hw - 1.2 - (n - 1 - k) * LANE;
+        const least = cut + BESIDE - e.hw, most = (k) => e.hw - 1.2 - (e.fwd.length - 1 - k) * LANE;
         e.fwd = e.fwd.map((o, k) => Math.max(o, Math.min(least + k * LANE, most(k))));
         e.free[0] = Math.max(e.free[0], cut + 1 - e.hw);
       }
@@ -186,6 +199,10 @@ export class Nav {
       const side = (sgn) => Array.from({ length: n }, (_, k) => wide * (k + 0.5) + sgn * mid);
       e.fwd = side(1);
       e.bwd = side(-1);
+      if (cut) { // both directions share what the ramp on the left leaves: cut / 2 is the middle of it
+        const each = (e.hw - cut / 2) / 2;
+        (e.fwd = [cut / 2 + each]), (e.bwd = [each - cut / 2]), (e.free[0] = Math.max(e.free[0], cut + 1 - e.hw));
+      }
     }
     // the lane by the left-hand kerb of a one-way street in which buses come the other way, to the right of their travel
     e.contra = e.one && e.bus & 2 && e.fwd.length > 1 ? -e.fwd[0] : null;
@@ -213,7 +230,7 @@ export class Nav {
         if (last.cls > 5 || last.a === last.b || (dir > 0 ? last.b : last.a) !== node || (dir < 0 && last.one)) continue;
         let m = 0;
         if (N.deg > 2) for (const o of N.all) if (o !== last) m = Math.max(m, o.hw);
-        const zebra = N.deg < 3 || last.len > ZEBRA, back = N.deg < 3 ? BACK.cross : m + (zebra ? BACK.zebra : BACK.plain), way = [];
+        const zebra = N.deg < 3 || last.len > ZEBRA, bikes = (ROADS.bikes && N.deg > 2 && zebra && last.cls < 4 && last.len > m + BACK.zebra + 22 && ROADS.bikes) || 0, back = N.deg < 3 ? BACK.cross : m + (zebra ? BACK.zebra + bikes : BACK.plain), way = [];
         // a street may come in several bits: the line can be on an earlier one
         for (let e = last, d = dir, gone = 0; way.length < 6; ) {
           const from = d > 0 ? e.a : e.b, F = this.nodes[from], trim = F.deg > 2 ? Math.min(F.hw + 1.4, e.len * 0.36) : 0, s = e.len + gone - back;
@@ -222,7 +239,7 @@ export class Nav {
           if (s - trim > (F.deg > 2 ? 4.8 : 1)) {
             // which light: by where they come from, for a turning lane may bend round until it runs along the other road
             const [x0, z0] = this.at(e, Math.max(0, s - 20), d), [x1, z1] = this.at(e, s, d), l = Math.hypot(x1 - x0, z1 - z0) || 1;
-            const stop = { e, dir: d, s: Math.min(s, e.len), node, m, zebra, way, cl: N.cl, ph: 2, from: [(x1 - x0) / l, (z1 - z0) / l] };
+            const stop = { e, dir: d, s: Math.min(s, e.len), node, m, zebra, way, cl: N.cl, ph: 2, from: [(x1 - x0) / l, (z1 - z0) / l], ...(bikes && { box: bikes }) };
             (e.stop ??= {})[d] = stop;
             this.stops.push(stop);
             break;
@@ -509,6 +526,8 @@ export class Nav {
 
 /** 0 green, 1 amber, 2 red */
 export function lightState(cluster, phase, t) {
+  const bridge = bridgeLight(cluster, t);
+  if (bridge !== null) return bridge;
   const tram = closed(cluster, t);
   if (tram === 2 || alone(cluster)) return tram;
   if (phase >= LIT) {

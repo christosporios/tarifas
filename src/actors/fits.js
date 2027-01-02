@@ -17,6 +17,7 @@ export const SIZES = {
   e213: [1.6205, 2.4615, 0.245, 0.8975, 0.905],
   e214: [1.6245, 2.4745, 0.25, 0.9175, 0.9245],
   modely: [1.5055, 2.3755, 0.25, 0.931, 0.931],
+  blackcab: [1.43, 2.29, 0.205, 0.8475, 0.8475],
   bmw5g30: [1.606, 2.468, 0.24, 0.903, 0.9155],
   // not in the garage, but what some cabs are that nobody has chosen, and they can have dents too (game/dents.js). They never wear other rims, so those numbers are only near enough
   octavia4: [1.434, 2.344, 0.218, 0.86, 0.86],

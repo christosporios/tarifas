@@ -21,7 +21,7 @@ const OWN = { x: { writable: true }, z: { writable: true }, struck: { writable: 
 const pose = ({ x, z, h, v, side, yaw, steer, wheeling, held, turning, drift }) => ({ x, z, h, v, side, yaw, steer, wheeling, held, turning, drift });
 
 /** Goes where the cab would go, and tells what it would run into there. */
-class Ahead extends Car {
+export class Ahead extends Car {
   /** The first thing that is hit at `hard` m/s or more within so many seconds if nobody does anything but what they do now: { kind, speed: how fast we come at it, depth: how far we are in it by then, faster: how much we have to slow down not to touch it, in: seconds until we touch it, them: whom, if it moves, x, z: where we are then }, or null. */
   look(car, input, wet, movers, secs, hard) {
     const { deck, y, gear, manual, changing, rpm, tune, brakes, tyres, finer, dry } = car, near = [];

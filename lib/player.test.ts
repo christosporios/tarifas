@@ -71,6 +71,6 @@ test('one player: the days they came, the last of them one by one, and what thei
   assert.deepEqual([p.byDay.length, p.byDay.at(-1)!.day, p.bought, p.free, p.pass?.kind], [DAYS, today, 290, ['gift'], 'gift']);
   assert.ok(each > 0);
   assert.deepEqual(p.passes.map((c) => [c.kind, c.name, c.hours, c.cents, c.said, c.is, c.at, c.until && c.until > Date.now()]), [['gift', 'Κλήρωση', 720, 0, 10, 'good', +at(0, -6), true], ['paid', null, 24, 290, 100, 'over', +at(2), false]]); // the newest first, and only their own
-  near(p.passes[0].profit, -10 * each), near(p.passes[1].cost, 100 * each), near(p.cost, 110 * each), near(p.profit, kept(290) - 110 * each);
+  near(p.passes[0].profit, -10 * each), near(p.passes[1].cost, 100 * each), near(p.cost, 110 * each), near(p.profit, kept(290, 0, at(2)) - 110 * each);
   assert.deepEqual(await player(id(7)).then((p) => p && [p.shifts, p.days, p.byDay.length, p.byDay.at(-1), p.touch, p.stars, p.passes, p.profit]), [0, 0, DAYS, { day: today, seconds: 0, shifts: 0, rides: 0 }, null, null, [], 0]); // has only opened the page
 });

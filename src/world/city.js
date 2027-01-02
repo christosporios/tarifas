@@ -47,7 +47,10 @@ function start() {
 }
 
 /** After so many pieces with all that is on them a worker on an iPhone goes for a fresh one. WebKit gives back only slowly what a worker has once taken: 170 MB for the two of them after some minutes of driving, and a phone closes a page that holds too much. */
+const ZINC = 28; // times as bright as the black paint of the others
 const SPENT = 12;
+/** s without a word from a worker that has work: then it is asked whether it is there, and then another one is sent for. */
+const ASKED = 15, GONE = 35;
 
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 /** The same, for what nobody reads again once the graphics card has it. */
@@ -79,10 +82,10 @@ export class City {
     this.moment = moment; // the time of the year is that of this moment, for as long as the page is open
     this.chunks = new Map();
     this.ready = [];
-    this.trees = treeKinds(!this.q.close, bare(moment), LOOK.privet); // four times the triangles for round fruit
+    this.trees = treeKinds(!this.q.close, bare(moment), LOOK.privet, !!LOOK.planes, LOOK.trees); // four times the triangles for round fruit
     this.lamp = lampGeometry(LOOK.bent);
     this.bracket = bracketGeometry();
-    this.signal = signalGeometry(LOOK.bent);
+    this.signal = signalGeometry(LOOK.bent, LOOK.shell);
     this.scooter = distantScooter();
     const close = this.q.close || 62 * KEEN;
     this.treeLods = this.trees.map((t) => new Lod(scene, [[t.near, close, 420], ...CASTING(t.far, 1200, { rings: t.wood ? MIDDLE | WIDE : 0 })], this.m.leaves[t.leaf], {}, this.m.leafShades[t.leaf]));
@@ -320,6 +323,8 @@ export class City {
     ((this.when ??= {})[what] ??= [])[n] ??= Math.round(performance.now());
   }
   hear(w, m) {
+    w.quiet = 0;
+    if (m.here) return;
     if (m.up) {
       w.up = true, this.mark('up', 0);
       if (!this.workers.includes(w)) this.late(w);
@@ -431,10 +436,10 @@ export class City {
     const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
     const mat = this.m.lit('skyline', new THREE.MeshStandardMaterial({ roughness: 0.85 }), (s) => {
       s.uniforms.tMask = { value: this.maskTex };
-      s.uniforms.uTints = { value: TINTS.map((t) => new THREE.Color(t)) };
+      s.uniforms.uTints = { value: (LOOK.tints || TINTS).map((t) => new THREE.Color(t)) };
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>
-          attribute vec4 iA; attribute vec4 iB; uniform sampler2D tMask; uniform vec3 uTints[${TINTS.length}];
+          attribute vec4 iA; attribute vec4 iB; uniform sampler2D tMask; uniform vec3 uTints[${(LOOK.tints || TINTS).length}];
           varying vec3 vC; varying vec3 vL; varying vec3 vNo; varying float vS;`)
         .replace('#include <beginnormal_vertex>', `
           float ca = cos(iB.x * .001), sa = sin(iB.x * .001);
@@ -508,6 +513,21 @@ export class City {
     const k = i + '_' + j;
     if (c && this.chunks.get(k) === c && c[type] === 'loading') type === 'base' ? this.chunks.delete(k) : (c.detail = undefined);
   }
+  /** A phone that is short of memory can end a worker without a word, and what it was asked for would never come. Whoever has work and has said nothing for so long is asked whether it is there,
+      which it can say while it waits for a file, and if it stays silent another one takes its place. Only time in which the page runs counts, and not that of the game, which is slower where there are few frames. */
+  check(now = performance.now()) {
+    const ran = Math.min(1, (now - (this.checked ?? now)) / 1000);
+    this.checked = now;
+    for (const w of [...this.workers]) {
+      if (!w.up || !w.W || !w.asked.size) { w.quiet = 0; continue; }
+      const was = w.quiet ?? 0;
+      w.quiet = was + ran;
+      if (was < ASKED && w.quiet >= ASKED) w.say({ type: 'here' });
+      if (w.quiet < GONE) continue;
+      this.fire(w, 'gone');
+      this.hire(start(), true);
+    }
+  }
   request(i, j, type, c) {
     const w = this.workers.reduce((a, b) => (b.asked.size >= b.most || (a && a.asked.size <= b.asked.size) ? a : b), null);
     if (!w) return false;
@@ -555,6 +575,7 @@ export class City {
       this.landmarks?.look(x, z, this.q.skyline);
       this.coast?.boats?.update(x, z, Math.min(this.q.skyline, LEAN ? 400 : 900));
     }
+    this.check();
     const missing = this.ask(x, z);
     this.lampHead.color.setRGB(0.55, 0.55, 0.52).lerp(this.hot ??= new THREE.Color().setRGB(11, 7.4, 4), U.night.value);
     this.dressing.bulbs?.color.setRGB(0.8, 0.79, 0.74).lerp(this.warm ??= new THREE.Color().setRGB(4.6, 3.5, 2.2), U.night.value);
@@ -754,13 +775,14 @@ export class City {
       d.own.push(g);
     }
     if (this.parked) d.own.push(...this.parked(d, r.cars, ox, oz));
-    for (const [at, lamp, shade] of [[r.lamps, this.lamp, true], [r.brackets, this.bracket, false]]) {
+    for (const [at, lamp, shade, bare] of [[r.lamps, this.lamp, true], [r.masts, this.lamp, true, true], [r.brackets, this.bracket, false]]) {
       if (!at.length) continue;
       const im = new THREE.InstancedBufferAttribute(at, 16);
       for (const [geo, mat, cast] of [[lamp.metal, this.m.metal, shade], [lamp.head, this.lampHead, false]]) {
-        const mesh = new THREE.InstancedMesh(geo, mat, 0), lod = this.lampLods.find((l) => l.of === geo);
+        const mesh = new THREE.InstancedMesh(geo, mat, 0), grey = bare && geo === lamp.metal, lod = !grey && this.lampLods.find((l) => l.of === geo); // all that are in one pool have the same colour
         mesh.instanceMatrix = lod ? new THREE.InstancedBufferAttribute(at.slice(), 16) : im; // it may put them in another order
         mesh.count = at.length / 16;
+        if (grey) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(mesh.count * 3).fill(ZINC), 3);
         mesh.computeBoundingSphere();
         if (cast) casts(mesh, CLOSE | MIDDLE);
         d.group.add(mesh);
@@ -770,7 +792,7 @@ export class City {
     if (ox || oz) U.fresh.value.sort((a, b) => b.z - a.z)[0].set(ox, oz, 0); // in place of the one that is there already. At 0, 0 stands whatever has no place of its own
     this.afar(c, false);
     if (r.signals.length) this.signals.set(k, r.signals.map((s) => [s[0] + ox, s[1], s[2] + oz, ...s.slice(3)]));
-    d.glows = LampLight.ofChunk(r.lamps, r.glows, ox, oz);
+    d.glows = LampLight.ofChunk(r.masts.length ? [...r.lamps, ...r.masts] : r.lamps, r.glows, ox, oz);
     this.version++;
     d.solid = r.solid;
     d.spots = r.spots;

@@ -2,7 +2,7 @@
 // where they are close together: anybody could turn round on Συγγρού. The real one has a rail from one junction to the next, so one goes on to where a street crosses.
 // This finds the line between the two sides and where it has to stay open, for the map as it is:  node tools/dividers.mjs
 //   src/cities/<id>/dividers.js the rails, by piece of the map. The map itself stays as it is, or everybody would download it again
-//   src/cities/<id>/narrow.js streets where the sides overlap in the map, so that the cars by the rail keep off it: for the page and the city server
+//   src/cities/<id>/narrow.js streets where the sides overlap in the map, so that the cars by the rail keep off it, and those beside the ramp of an underpass: for the page and the city server
 import fs from 'node:fs';
 import { CHUNK, Hash, X0, Z0, fromSteps } from './geo.mjs';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,7 @@ const TRAM = 2.1; // metres from the middle of its tracks
 const LONG = 60; // metres: the longest piece of it
 const SHORT = 9, OFF = 0.07; // metres: no rail is shorter, and how far a straight piece may be off the line
 const BLIND = 8; // steps
+const NEAR = 3; // metres: a new map may have moved a street by so much
 const IN = 0.25; // metres that the end of a rail may stand in a lane
 const LEVEL = 2; // metres up or down: another street that far away passes over or under
 
@@ -33,8 +34,8 @@ export function dividers(nav) {
     for (let k = 0; k < p.length; k += 2) tracks.insert(p[k] / 100, p[k + 1] / 100, p[k] / 100, p[k + 1] / 100, [p[k] / 100, p[k + 1] / 100]);
   }
   const opening = openings(nav);
-  for (const { name, kind, ramps, fits, bare } of PLACE.divided) {
-    const side = (e) => e.one && (ramps ? e.cls === 0 && e.walk === 0.3 : e.main && e.cls <= 2) && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
+  for (const { name, kind, ramps, fits, bare, links } of PLACE.divided) {
+    const side = (e) => e.one && (ramps ? e.cls === 0 && e.walk === 0.3 : (e.main || (links && e.cls === 0)) && e.cls <= 2) && name.test(nav.names[e.name]?.[0] || ''), all = nav.edges.filter(side), done = [];
     /** The other side beside x, z, to the left of who drives along dx, dz. */
     const across = (x, z, dx, dz) => {
       let best = null, d = APART;
@@ -84,9 +85,17 @@ export function dividers(nav) {
       finish();
     }
   }
+  for (const e of besides(nav)) into.set(e.i, Math.max(into.get(e.i) || 0, e.taken));
   runs.push(...rails(nav)); // and behind the noses where Συγγρού meets the coast road
   return { runs, into };
 }
+/** The streets that the wall of an underpass takes room from, on the left (`besides` in tools/cities): each gets `taken`, how many metres. some: this map may lack some of them. */
+export const besides = (nav, some) => (PLACE.besides || []).flatMap(([x, z, taken]) => {
+  const e = nav.nearest(x, z, NEAR + 3, (o) => { const [mx, mz] = nav.at(o, o.len / 2); return o.main && Math.hypot(mx - x, mz - z) < NEAR; })?.e;
+  if (!e && some) return [];
+  if (!e) throw new Error(`no street any more at ${x}, ${z}: see \`besides\` in tools/cities`);
+  return Object.assign(e, { taken });
+});
 /** The sides of an avenue from one end to the other: streets that go on in one another. */
 export function chains(nav, all) {
   const left = new Set(all), out = [], turn = (a, b) => { const [, , ax, az] = nav.at(a, a.len), [, , bx, bz] = nav.at(b, 0); return ax * bx + az * bz; };
@@ -198,6 +207,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { runs, into } = dividers(everything()), far = (p) => p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - p[k - 1][0], q[1] - p[k - 1][1]) : 0), 0);
   const narrow = [...into].filter(([, m]) => m > SPARE).sort((a, b) => a[0] - b[0]).map(([i, m]) => [i, Math.round(m * M)]);
   fs.writeFileSync(inCity('dividers.js'), `// Written by tools/dividers.mjs: the guard rails between the two directions of the wide avenues, by piece of the map. How to read them: src/world/median.js\nexport const RAILS = ${JSON.stringify(pieces(runs))};\n`);
-  fs.writeFileSync(inCity('narrow.js'), `// Written by tools/dividers.mjs: one-way streets that a guard rail takes room from, on the left: [which, how many cm]\nexport const NARROW = ${JSON.stringify(narrow)};\n`);
+  fs.writeFileSync(inCity('narrow.js'), `// Written by tools/dividers.mjs: one-way streets that a guard rail or the wall of an underpass takes room from, on the left: [which, how many cm]\nexport const NARROW = ${JSON.stringify(narrow)};\n`);
   console.log(runs.length, 'rails,', Math.round(runs.reduce((s, r) => s + far(r.pts), 0)), 'metres;', narrow.length, 'streets are narrower for them');
 }

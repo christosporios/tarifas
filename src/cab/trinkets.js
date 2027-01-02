@@ -1,5 +1,5 @@
 // What a street seller has at a red light, as it is once it is in the cab: a scented tree at the mirror, a magnet on the taximeter, and company for the dog under the rear window (back.js).
-// And a paper cone of chestnuts from the street, which gets emptier with every passenger who takes one. The potato is from us, for whoever we give it to, and so is what smells of Wealthyhood.
+// The POS of the garage stands among them. And a paper cone of chestnuts from the street, which gets emptier with every passenger who takes one. The potato is from us, for whoever we give it to, and so is what smells of Wealthyhood.
 // Fetched by own.js for those who have bought any of it. All of it wears the shaders the cab has already, so nothing has to be compiled for it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -8,6 +8,7 @@ import { inSteps } from '../breathe.js';
 import { bought, PIECES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
 import { SMALL } from '../level.js';
+import { sheet } from '../side.js';
 import { TOUCH } from '../ui/touch.js';
 import { rise } from './front.js';
 import { carve, compiled, mesh, panel, puff, rbox, stuff } from './kit.js';
@@ -20,7 +21,7 @@ function canvas(w, h) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return { g: c.getContext('2d'), t };
+  return { g: sheet(c.getContext('2d'), w), t };
 }
 
 // ---------------------------------------------------------------- the tree
@@ -218,6 +219,25 @@ function scent() {
   return all;
 }
 
+// ---------------------------------------------------------------- the POS
+/** The machine that takes cards: a screen, its keys, and a slip that hangs out of its head. No bank and no maker stands on it. */
+function pos() {
+  const all = new THREE.Group(), { g, t } = canvas(256, 512), w = 0.07, h = 0.14, deep = 0.026;
+  g.fillStyle = '#23272d', g.fillRect(0, 0, 256, 512);
+  g.fillStyle = '#0d2b3a', g.fillRect(22, 40, 212, 164), (g.fillStyle = '#d9f3ff'), g.fillRect(28, 46, 200, 152);
+  g.fillStyle = '#12303f', g.textAlign = 'center', g.font = '800 52px Arial', g.fillText('POS', 128, 104);
+  g.font = '700 23px Arial', g.fillText('ΠΕΡΑΣΤΕ', 128, 146, 190), g.fillText('ΤΗΝ ΚΑΡΤΑ', 128, 176, 190);
+  g.font = '700 30px Arial';
+  '123456789*0#'.split('').forEach((key, i) => { const x = 26 + (i % 3) * 72, y = 226 + Math.floor(i / 3) * 52; (g.fillStyle = '#d4d7da'), g.beginPath(), g.roundRect(x, y, 60, 40, 9), g.fill(), (g.fillStyle = '#20242a'), g.fillText(key, x + 30, y + 31); });
+  ['#c8281e', '#e2b21c', '#2f9a48'].forEach((c, i) => ((g.fillStyle = c), g.beginPath(), g.roundRect(26 + i * 72, 440, 60, 46, 9), g.fill()));
+  const dark = stuff({ color: 0x23272d, roughness: 0.5 });
+  mesh(rbox(w, h, deep, 0.008).translate(0, h / 2, 0), dark, all);
+  mesh(rbox(w, 0.04, 0.02, 0.008).translate(0, h - 0.02, -deep / 2 - 0.006), dark, all); // the roll is in there
+  mesh(panel(w - 0.006, h - 0.008, 0.006).translate(0, h / 2, deep / 2 + 0.0004), stuff({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.12, roughness: 0.35 }), all, false);
+  mesh(rbox(0.05, 0.036, 0.0008, 0.0003).rotateX(-0.25).translate(0, h + 0.014, -deep / 2 - 0.004), stuff({ color: 0xf4f2ea, roughness: 0.9 }), all, false);
+  return all;
+}
+
 // ---------------------------------------------------------------- where it goes
 /** x: ahead, y: up, z: to the right of the middle of the cab; turn: towards the driver, lean: back. up: on a phone held upright, which sees less to the right. */
 const BEHIND = { at: [0.705, 1.03, 0.025], turn: 0.2, lean: 0.05 }; // stuck behind the taximeter, next to the magnet
@@ -231,6 +251,7 @@ const PLACE = {
   beside: { at: [0.725, 0.903, 0.45], turn: 0.55, up: { at: [0.76, 0.955, 0.03], turn: 0.25 } }, // and where it goes if there is a dog: on a phone it looks over the taximeter
   scent: { at: [0.725, 0.903, 0.235], turn: 0.4, up: OVER }, // there as well
   aside: { at: [0.735, 0.903, 0.45], turn: 0.55, up: OVER }, // with one of those two there
+  pos: { at: [0.715, 0.9, 0.36], turn: 0.5, lean: 0.3, up: { at: [0.73, 0.965, -0.06], turn: 0.2, lean: 0.1 } }, // to the right of the dog, where a passenger in front or behind can reach it
   last: { ...OVER, up: { at: [0.725, 0.903, 0.235], turn: 0.4 } }, // and with both, as further right one would have to look for it. On a phone the potato is up there already
 };
 
@@ -243,7 +264,7 @@ export class Trinkets {
   }
   /** Makes one of them and hands it to the card. It is seen once `update` says so. */
   async make(id) {
-    const { cabin } = this, thing = id === 'dog' ? await inSteps(dog()) : { tree, magnet, nuts, potato, scent }[id](cabin.mat), g = new THREE.Group();
+    const { cabin } = this, thing = id === 'dog' ? await inSteps(dog()) : { tree, magnet, nuts, potato, scent, pos }[id](cabin.mat), g = new THREE.Group();
     g.add(thing);
     this.put(id, g);
     thing.visible = false;
@@ -259,7 +280,7 @@ export class Trinkets {
     if (id === 'magnet') g.position.set(mx + 0.0065 * size, my + 0.0555 * size, mz);
     else if (id === 'nuts') g.position.set(...(place === BEHIND ? [mx + 0.045, my + 0.078 * size, mz + 0.08] : places.nuts ?? place.at));
     else if (place.by) g.position.set(mx + x, my + y * size, mz + z);
-    else g.position.set(x, y + (id === 'dog' || id === 'potato' || id === 'scent' ? rise(x, z, pad) : 0), z);
+    else g.position.set(x, y + (id === 'dog' || id === 'potato' || id === 'scent' || id === 'pos' ? rise(x, z, pad) : 0), z);
     g.userData.turn = FACE - turn + (id === 'dog' ? -Math.PI / 2 : 0); // it looks where the others have their right side
     g.children[0].rotation.set(-lean, g.userData.turn, 0, 'YXZ');
   }

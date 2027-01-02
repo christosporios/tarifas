@@ -38,9 +38,9 @@ const ONCE = { model: MODEL, betas: ['server-side-fallback-2026-07-01'], fallbac
 /** What the services answer once an account has nothing left. */
 export const DRY = /credit|quota|billing|usage limit/i;
 
-export type Verdict = { absurd: number; real: number; taxi: number; funny: number; mean: boolean; title: string; remark: string };
+export type Verdict = { absurd: number; real: number; taxi: number; funny: number; company?: number; mean: boolean; fits?: boolean; title: string; remark: string };
 /** maybe: it could be about the way, but nobody can be sure. lost: how sure Jev was, for the log. */
-export type Quick = { theme?: string | null; way?: string | null; maybe?: boolean; lost?: number; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; mean: boolean }; error?: string };
+export type Quick = { theme?: string | null; way?: string | null; maybe?: boolean; lost?: number; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; company?: number; mean: boolean }; error?: string };
 /** Only for trying it (try_first_look in lib/mcp.ts). rules: in place of its own. aside: gets what it has found. */
 export type Look = { rules?: string; aside?: (found: unknown) => void };
 export type Voice = ReturnType<Services['voice']>;
@@ -143,7 +143,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         follow: a.follow.confidence > 0.45 ? a.follow.choice : null,
         sure: a.follow.confidence > SURE,
         reply: a.answer.noul > 0.4,
-        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), mean: a.mood.choice === 'cold' && a.mood.confidence > SURE },
+        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), company: ten(a.company), mean: a.mood.choice === 'cold' && a.mood.confidence > SURE },
       };
     },
     /** The passenger's own words, piece by piece. begun: called when Claude has read it all and begins. It may think for a moment before the first word. The last one is for whoever is not written for as always (lib/writer.ts), and for trying something else. */
@@ -189,9 +189,10 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         bill(u, WRITERS[model], whole ? 'line' : 'dropped');
       }
     },
-    async judge(talk: Said[], at: Local, person?: Person): Promise<Verdict> {
-      const m = await small<Verdict>({ rules: judge(at), content: court(talk, at, person), schema: MARKS, what: 'verdict' });
-      for (const k of ['absurd', 'real', 'taxi', 'funny'] as const) m[k] = Math.min(10, Math.max(0, m[k]));
+    async judge(talk: Said[], at: Local, person?: Person, to?: string): Promise<Verdict> {
+      // claim: only for the one that gives the marks. Without writing it down first it found next to nothing that fitted: 3 of 217 talks, 2 Jan 2027
+      const { claim: _, ...m } = await small<Verdict & { claim: string }>({ rules: judge(at), content: court(talk, at, person, to), schema: MARKS, what: 'verdict' });
+      for (const k of ['absurd', 'real', 'taxi', 'funny', 'company'] as const) m[k] = Math.min(10, Math.max(0, m[k]!));
       return m;
     },
     /** The storyteller reads the last rides of one driver, and says what later passengers may bring up (lib/story.ts). */
@@ -293,7 +294,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
           ws.onclose = (e) => ((v.error ??= e.reason || undefined), ok());
         }),
         write: async (text: string) => (await open, say(greek ? greek.more(text) : text)),
-        /** What has been written is to be said already: the service waits for 40 letters and 8 words, or for the end. */
+        /** What has been written is to be said already: the service waits for 40 letters and 8 words, or for the end. Not used by answer.ts since 1 Jan 2027: what came after it was often not said. */
         now: async () => (await open, send({ flush: true })),
         end: async () => (await open, (ending = true), say(greek?.end() ?? ''), send({ flush: true }), send({ close_socket: true })),
         close: () => ws.close(),

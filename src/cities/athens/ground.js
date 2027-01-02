@@ -33,12 +33,15 @@ import * as seafront from './seafront.js';
 import { TUNNELS } from './tunnels.js';
 import * as warMuseum from './war-museum.js';
 import * as works from './works-map.js';
+import * as zea from './zea.js';
+import * as votsalakia from './votsalakia.js';
 import { GROVES, LINES, SCHOOLS, TAUGHT } from './yards-map.js';
 import { STREETS } from './lines-map.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
 import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 
 export default {
   tunnels: TUNNELS,
@@ -52,6 +55,8 @@ export default {
   fuel: FUEL,
   /** Garages (tools/garages.mjs, src/world/mechanic.js). */
   garages: GARAGES,
+  /** Nail salons: src/game/salons.js. */
+  salons: SALONS,
   /** By piece of the map: houses that a famous building stands in for (tools/more.mjs), houses whose sort the map does not have right (tools/known.mjs), houses at its rim that it was made without (tools/rim.mjs), and what photographs say of a house (src/world/seen.js). */
   gone: GONE, known: KNOWN, rim: RIM, seen: SEEN, portraits: measured(() => import('./portraits/index.js')),
   /** Shops that photographs show along the great roads (src/world/keepers.js). */
@@ -82,5 +87,5 @@ export default {
   /** Parts of the city that somebody has drawn by hand. Each has some of these, all of them for piece i, j of the map:
       tend(c, i, j, fine) changes the piece as it comes in; walls(i, j) says what stops a cab there; draw(i, j, H, fine, quad) goes into the mesh of the houses, and build(P, i, j, H, fine, edge) into the props;
       boards(i, j, H) are its signs, masts(ox, oz, H) its floodlights, and raise(x, z) how far its rock lifts what grows there. They import nothing that asks '#ground'. */
-  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum],
+  sites: [garden, { ...seafront, masts, tend: (c, i, j, fine) => pave(c, c.ox, c.oz, fine) }, airfield, delta, boards, marks, avenue, cuts, carparks, gates, campus, warMuseum, zea, votsalakia],
 };

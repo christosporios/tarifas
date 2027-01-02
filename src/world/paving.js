@@ -1,5 +1,6 @@
 // The slabs of the pavements: which way they run, how far they go, and the yellow strip for the blind. Only numbers: chunk.worker.js lays them, materials.js draws them.
 import { rnd, yard } from '../../tools/geo.mjs';
+import { GROUND } from '#ground';
 import { guided } from './streets.js';
 
 const Q = 1 / 50;
@@ -79,7 +80,7 @@ export function paving(c, ox, oz, turn, yarded = () => false) {
       const lay = (into, o, O, p, q, t) => { const [A, B] = [f.at(o), g.at(p)]; if ((B[0] - A[0]) * -n[e - 1][1] + (B[1] - A[1]) * n[e - 1][0] > 0) into.push([A, B, g.at(q), f.at(O), t]); }; // round a tight corner it would run backwards
       const mid = (t) => { const [p, q] = [f.at(f.from + 0.7), g.at(g.from + 0.7)]; return yarded((p[0] + (q[0] - p[0]) * t) * Q, (p[1] + (q[1] - p[1]) * t) * Q); };
       if (f.to > f.from && g.to > g.from && !(mid(0.5) && (mid(0.2) || mid(0.8)))) lay(fronts, f.from, f.to, g.from, g.to, f.turn);
-      if (f.ok && g.ok && (guided(x, z) ?? (avenue || rnd(Math.floor(x / 130), Math.floor(z / 130), 89) < 0.7))) lay(guides, NEARER, NEARER + WIDTH, NEARER, NEARER + WIDTH, Math.round((((Math.atan2(-n[e - 1][0], n[e - 1][1]) / Math.PI) % 1) + 1) % 1 * 255));
+      if (!GROUND.abroad && f.ok && g.ok && (guided(x, z) ?? (avenue || rnd(Math.floor(x / 130), Math.floor(z / 130), 89) < 0.7))) lay(guides, NEARER, NEARER + WIDTH, NEARER, NEARER + WIDTH, Math.round((((Math.atan2(-n[e - 1][0], n[e - 1][1]) / Math.PI) % 1) + 1) % 1 * 255));
     }
     line = [];
   }

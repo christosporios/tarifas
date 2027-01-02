@@ -1,4 +1,4 @@
-// What the driver's arms are in: a shirt's cuff around the wrist, folds that get deeper towards the elbow, and the upper arm. And the watch on the left one.
+// What the driver's arms are in: a shirt's cuff around the wrist, folds that get deeper towards the elbow, and the upper arm. And the watch on the left one, by which one tells the time as it is: on the other hand it is turned round twice, by that hand and by the picture (cabin.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FOREARM, WRIST } from './hands.js';

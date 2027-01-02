@@ -7,6 +7,7 @@ import { LOOK } from '#look';
 import { SMALL } from '../level.js';
 import { free, once } from './free.js';
 import { H, MOST, POSTERS, W, hang, vacant } from './posters.js';
+import { picture as facing } from '../facing.js';
 
 const w = SMALL ? W / 2 : W, h = SMALL ? Math.floor(H / 2) : H, OWN = POSTERS.map((p) => p.id);
 const wait = (ms) => new Promise((go) => setTimeout(go, ms));
@@ -34,7 +35,7 @@ async function putUp(on, parts, files = new Map()) {
     await wait(0); // one picture at a time, so that the page can breathe
     g.save();
     g.scale(w / W, h / H);
-    if (got) g.drawImage(got, 0, 0, W, H), got.close();
+    if (got) facing(g, W).drawImage(got, 0, 0, W, H), got.close();
     else (LOOK.posters?.[id] || own?.draw || vacant)(g, CITY.of);
     g.restore();
     const d = g.getImageData(0, 0, w, h).data;

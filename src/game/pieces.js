@@ -7,43 +7,24 @@
 //   sights.json   all other places with a name, and who has them recorded, the shops that are asked for by their corner, and the churches: needed only once somebody drives
 // Every street, junction and name keeps the number that it has in graph.json, so a page and the city server mean the same one.
 // All but the first have a mark in their name that says what is in them (`put` in the tool): a page of yesterday cannot take a piece of today's map for its own.
+import { claim } from './bascule.js';
+import { LONG, SIZE, rows, square, sums, names } from './cut.js';
 import { gently, inSteps } from '../breathe.js';
 import { load } from '../files.js';
 
-/** Metres: how large the squares are, and from where on a street counts as long. A street is in the square of its middle. */
-export const SIZE = { wide: 2000, side: 1000 }, LONG = 500;
+export { LONG, SIZE, square, toSteps } from './cut.js';
 /** What has to be here before anybody drives, what comes round a cab after that, and what a passenger's destination needs. In metres, by kind: a street of up to `LONG` can reach a quarter of a kilometre into the next square. */
 export const START = { wide: 900, side: 500 }, ROUND = { wide: 7000, side: 1000 }, THERE = { wide: 900, side: 500 }, ALONG = { side: 250 };
 const LONGER = 6000; // metres as the crow flies: the avenues on the way to a place further than this may not all be round the cab
 const KEEP = 700, STEP = 50, AGAIN = 5000; // metres further off at which a piece goes again; metres driven, or ms, between two looks at what is needed
 
-/** The square of a place. Syntagma is in the middle of one, not at a corner of four. */
-export const square = (kind, x, z) => [x, z].map((v) => Math.floor(Math.round(v) / SIZE[kind] + 0.5)).join('_');
-/** Numbers that were written down as the steps from one to the next, and back. */
-export const toSteps = (l) => l.map((v, k) => (k ? v - l[k - 1] : v));
-const sums = (l) => { let n = 0; return l.map((v) => (n += v)); };
-/** The names that a file brings, each under its number. */
-const names = (nav, [numbers, el, en]) => sums(numbers).map((n, k) => ((nav.names[n] ??= [el[k], en[k]]), n));
-
-/** The streets of a file, one at a time, as they stand in graph.json: what street() of nav.js takes, its number first. For the columns see `pack` in tools/pieces.mjs. */
-export function* rows(nav, t) {
-  const at = sums(t.n), X = sums(t.x), Z = sums(t.z), own = sums(t.i), called = names(nav, t.names);
-  const ups = new Map(t.up.map(([k, ...cm]) => [k, cm]));
-  let p = 0, q = 0;
-  for (const [k, i] of own.entries()) {
-    const a = t.a[k], b = a + t.b[k], flat = [X[a], Z[a]], sides = t.has[k] ? [0, 0, 0, 0, 0, 0, 0, 0] : 0;
-    for (let n = t.bends[k]; n--; ) flat.push(flat.at(-2) + t.p[p++], flat.at(-1) + t.p[p++]);
-    flat.push(X[b], Z[b]);
-    for (const m of [0, 1]) if (t.has[k] & (1 << m)) for (let n = 0; n < 4; n++) sides[m * 4 + n] = t.sides[q++];
-    yield [i, [at[a], at[b], t.cls[k], called[t.name[k]], t.one[k], t.hw[k], t.speed[k], t.main[k], t.lanes[k], flat, t.walk[k], t.park[k], sides, t.own[k], t.laid?.[k]], ups.get(k)];
-  }
-}
 /** Puts them into the network, with all that Nav and Flow would have worked out about them from the whole map. all: the streets, to be taken out again. */
 function* enter(nav, t, all) {
   const X = sums(t.x), Z = sums(t.z), own = sums(t.i), key = (k, back) => (back ? -1 - own[k] : own[k]), stops = new Map(), after = new Map(), wary = new Map();
   for (const [on, list] of [[after, t.after], [wary, t.wary]]) for (const [k, dir, ph] of list || []) (on.get(own[k]) ?? on.set(own[k], {}).get(own[k]))[dir] = ph; // a street between two lights can have one at each end
   const N = X.map((x, k) => ({ x: x / 10, z: Z[k] / 10, cl: 0, axis: 0, out: [], hw: t.w[k] / 10, all: [], ...(t.deg[k] && { deg: t.deg[k] }) }));
   for (const [k, cl, axis, cross, split] of t.lights) Object.assign(N[k], { cl, axis, cross: !!cross, ...(split && { split }) });
+  for (const [k] of t.lights) claim(N[k].x, N[k].z, N[k].cl);
   sums(t.n).forEach((n, k) => (nav.nodes[n] ??= N[k]));
   for (const [k, dir, s, cl, ph] of t.stops) (stops.get(own[k]) ?? stops.set(own[k], {}).get(own[k]))[dir] = { s, cl, ph };
   yield;
@@ -58,12 +39,13 @@ function* enter(nav, t, all) {
   t.open.forEach((bits, k) => { for (const back of [0, 1]) if (bits & (1 << back)) nav.open.add(key(k, back)); });
   t.far.forEach(([steps, back, metres], wired) => sums(steps).forEach((k, n) => nav.far[wired].set(key(k, back[n]), metres[n])));
   for (const [k, back, s, x, z, sort] of t.halts) (nav.halts.get(key(k, back)) ?? nav.halts.set(key(k, back), []).get(key(k, back))).push({ s: back ? nav.edges[own[k]].len - s / 10 : s / 10, x: x / 10, z: z / 10, bus: !!(sort & 1), wired: !!(sort & 2) });
+  for (const [k, back, ...lines] of t.lined || []) (nav.lined ??= new Map()).set(key(k, back), lines);
   nav.grown++;
 }
 function* leave(nav, all) {
   for (const e of all) {
     nav.unlink(e);
-    for (const key of [e.i, -1 - e.i]) for (const m of [nav.open, ...nav.far, nav.halts]) m.delete(key);
+    for (const key of [e.i, -1 - e.i]) { for (const m of [nav.open, ...nav.far, nav.halts]) m.delete(key); nav.lined?.delete(key); }
     yield;
   }
   nav.grown++;

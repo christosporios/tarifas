@@ -26,7 +26,7 @@ export function sea(raw, P) {
   const across = CITY.strait && open.slice(1).find(long), main = across ? [...across, ...open[0]] : open[0];
   const ways = (test) => elements.filter((e) => e.type === 'way' && e.geometry && test(e.tags || {})).map((e) => ({ pts: e.geometry.map(P), area: e.nodes[0] === e.nodes.at(-1) && e.geometry.length > 3 }));
   return {
-    ring: [...main, [main.at(-1)[0], FAR], [-FAR, FAR], [-FAR, main[0][1]]],
+    ring: main ? [...main, [main.at(-1)[0], FAR], [-FAR, FAR], [-FAR, main[0][1]]] : [[FAR, FAR], [FAR + 1, FAR], [FAR, FAR + 1]], // a city without a sea (London): a drop of it, far away
     islands: chains.filter(closed).map((c) => c.slice(0, -1)),
     piers: ways((t) => /^(pier|breakwater|groyne|quay)$/.test(t.man_made)),
     marinas: ways((t) => t.leisure === 'marina').filter((w) => w.area).map((w) => w.pts.slice(0, -1)),

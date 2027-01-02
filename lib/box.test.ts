@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Box, type Machines, ails, lent, look, meter, pulse, stroll, swapped, whole, worries } from './box';
+import { type Box, type Machines, ails, heaps, lent, look, meter, pulse, stroll, swapped, whole, worries } from './box';
 
 const fine: Box = { id: 'front', memory: 1500, memoryOf: 3900, swap: 100, swapOf: 4096, disk: 20_000, diskOf: 78_000, processors: 2, hours: 30 }, now = Date.now(), copy = { at: now - 20 * 3600e3, mb: 5, trouble: '' };
 const calm = { cpu: 0.2, busy: 0.2, late: 80 }, quiet = { cpu: 0.1, busy: 0.3, connections: 20, connectionsOf: 100 };
@@ -95,4 +95,10 @@ test('Node clearing up its memory counts, and the machine says for how long it h
   await new Promise((ok) => setTimeout(ok, 50));
   const s = p.since().stood!;
   assert.ok(lots.length && s.ms >= 1190 && s.work! + s.queue! > 0.7 * s.ms && s.clearing > 20 && s.clearing <= s.ms, JSON.stringify(s));
+});
+
+test('heaps: megabytes of the main thread and of the threads for the traffic', () => {
+  const mb = 2 ** 20;
+  assert.deepEqual(heaps([[300 * mb, 400 * mb], [500 * mb, 650 * mb]], { heapUsed: 900 * mb, heapTotal: 1200 * mb, external: 64 * mb }), { main: 900, held: 1200, out: 64, thread: 500, threads: 800, kept: 1050 });
+  assert.deepEqual(heaps([], { heapUsed: 10 * mb, heapTotal: 20 * mb, external: 0 }), { main: 10, held: 20, out: 0, thread: 0, threads: 0, kept: 0 });
 });

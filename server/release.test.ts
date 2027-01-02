@@ -155,7 +155,7 @@ test('a newer one that is not ready either changes nothing: after the usual wait
     const a = d.commit();
     d.says(a, PASSED, 'success'), d.later(passed, made);
     assert.equal(d.look(), 0);
-    assert.deepEqual([d.online, d.built, d.asked], [short(a), [short(a)], 20]);
+    assert.deepEqual([d.online, d.built, d.asked], [short(a), [short(a)], 40]);
   }
 });
 

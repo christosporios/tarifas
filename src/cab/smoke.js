@@ -111,7 +111,7 @@ export class Smoke extends Loose {
   /** Nothing else going on: no talk, no turn, no money, nobody about to get in or out. */
   calm() {
     const { car, fares, hud } = this.g, R = fares.ride;
-    if (this.g.cabin.rightBusy || Math.abs(car.steer) > 0.12 || Math.abs(car.lateral) > 1.3 || Math.abs(car.accel) > 3.5 || hud.wr || fares.talk.busy || fares.asking) return false;
+    if (this.g.cabin.rightBusy || this.g.cabin.crosser?.on || Math.abs(car.steer) > 0.12 || Math.abs(car.lateral) > 1.3 || Math.abs(car.accel) > 3.5 || hud.wr || fares.talk.busy || fares.asking) return false;
     if (fares.state === 'free') return true;
     return fares.state === 'ride' && R.t > 20 && !fares.turning && this.left(R) > 350;
   }
@@ -129,7 +129,7 @@ export class Smoke extends Loose {
   }
   /** There is a hand for it. */
   can() {
-    return this.fingers.ready && !this.g.cabin.rightBusy && this.free();
+    return this.fingers.ready && !this.g.cabin.rightBusy && !this.g.cabin.crosser?.on && this.free();
   }
   start() {
     if (this.on || this.g.cabin.leftBusy) return;
@@ -326,10 +326,10 @@ export class Smoke extends Loose {
       return this.start();
     }
     if (this.want && !this.manualWindow) this.want = this.wide(); // it may have begun to rain
-    if (this.enough && this.steps[this.step].to === 'rest' && !this.g.cabin.rightBusy) this.skip('out');
+    if (this.enough && this.steps[this.step].to === 'rest' && !this.g.cabin.rightBusy && !this.g.cabin.crosser?.on) this.skip('out');
     const S = this.steps, next = S[this.step + 1];
     // no hands off the wheel for a drag while the driver is busy: the cigarette can wait
-    if (next?.calm && this.t + dt >= next.at && (!this.free() || this.g.cabin.rightBusy)) for (const s of S.slice(this.step + 1)) s.at += dt, this.held = true;
+    if (next?.calm && this.t + dt >= next.at && (!this.free() || this.g.cabin.rightBusy || this.g.cabin.crosser?.on)) for (const s of S.slice(this.step + 1)) s.at += dt, this.held = true;
     if (this.held) (S[this.step].secs += dt), (this.end += dt), (this.held = false);
     this.go(dt);
     this.fire(dt, S[this.step]);

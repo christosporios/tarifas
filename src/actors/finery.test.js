@@ -54,7 +54,7 @@ test('dents go into the blue of it, with everything else on, and leave the colou
   assert.ok(Object.values(ROOM).reduce((x, y) => x * y) <= 4096 && Math.fround(n + 0.5) === n + 0.5);
 });
 test('there are sizes for every car of the garage, and they are those of its file', () => {
-  assert.deepEqual(Object.keys(SIZES).sort(), [...CARS.map((c) => c.id), 'e210', 'octavia4'].sort()); // the last two are what some cabs are that nobody has chosen: they can have dents too
+  assert.deepEqual(Object.keys(SIZES).sort(), [...CARS.map((c) => c.id), 'e210', 'octavia4', 'blackcab'].sort()); // the last two are what some cabs are that nobody has chosen: they can have dents too; and London has the black one (CITY.cab.shape)
   for (const [id, [front, long]] of Object.entries(SIZES)) {
     const b = readFileSync(`public/${file(id, 0)}`), n = b.readUInt32LE(0), v = JSON.parse(b.toString('utf8', 4, 4 + n)), at = (name, i) => b.readInt16LE(4 + n + v[name][0] + i * 2) / 8192, hubs = new Set();
     let far = 0;

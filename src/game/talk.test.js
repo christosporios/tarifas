@@ -108,7 +108,7 @@ test('a driver who only nods along is not talked to: a word if they were asked s
   const { t, notes } = set({ think: true }), said = [], sounds = [], R = { ...rider('anna'), t: 100, openAt: 90, turns: 2, run: 2, questioned: true, used: new Set(), talk: [] };
   Object.assign(t.f, { ride: R, tape: { heard() {}, done() {} }, refusal: {}, answers: { hears: () => false }, say: (...l) => { said.push(l[0]); R.talk.push({ who: 'p', text: l[0] }); } });
   t.g.sound.say = (text) => sounds.push(text);
-  t.answer = async (R, rhythm) => said.push(rhythm);
+  t.answer = async (R, rhythm, log) => (said.push(rhythm), (log.sound = [2000, 2300, 1, 300]));
   const of = async (before, text, more) => (Object.assign(R, { waiting: null }, more), R.talk.push({ who: 'p', text: before }), await t.turn(text));
   for (let i = 0; i < 5; i++) await of('Έχετε χωριό;', 'Ναι.');
   assert.ok(said.length === 5 && said.every((l) => HEARD.some(([el]) => el === l)) && new Set(said.slice(0, 3)).size === 3);
@@ -117,6 +117,7 @@ test('a driver who only nods along is not talked to: a word if they were asked s
   assert.deepEqual([said.length, sounds.length], [5, 1]);
   await of('Λέτε να κάνει σεισμό;', 'Ναι.', { waiting: { id: 'quake' } }), await of('Έχετε χωριό;', 'Ναι, στην Εύβοια.'), await of('Εγώ έχω χωριό.', 'Αλήθεια;');
   assert.equal(said.length, 8, 'what they brought up themselves, an answer with something in it, and a question get a proper one');
+  assert.deepEqual(notes.findLast(([what]) => what === 'answer')[1].sound, [2000, 2300, 1, 300], 'how the voice came is noted');
   assert.ok(R.openAt >= 155 && R.openAt <= 180);
 });
 test('one thing at a time: a word at once comes before the answer only to a wild story, and whoever is asked again where to says it as part of the talk', async () => {
@@ -307,6 +308,46 @@ test('where something keeps the browser from ElevenLabs the story goes by our ow
   assert.deepEqual(await told({ page, us: { text: 'Γεια' } }), { text: 'Γεια', asked: ['them', OURS], lines: ['open', 'close'], round: 'shut', error: undefined });
   assert.deepEqual(await told({ page, us: { text: 'Hi' }, english: true }), { text: 'Hi', asked: [['talk/hear?fine&city=athens&english', ...OURS.slice(1)]], lines: [], round: 'shut', error: undefined });
 });
+test('a pass that ElevenLabs does not know is replaced once, if nothing was heard meanwhile', async () => {
+  const { Ear: page } = await import('./talk.js?refused'), press = async (known, heard) => {
+    const used = [];
+    let more = 0;
+    globalThis.WebSocket = class {
+      readyState = 1;
+      constructor() { queueMicrotask(() => (heard ? this.says({ message_type: 'session_started' }) : this.onclose())); }
+      says(m) { this.onmessage({ data: JSON.stringify(m) }); }
+      send(m) { if (JSON.parse(m).commit) queueMicrotask(() => this.says({ message_type: 'committed_transcript', text: heard })); }
+      close() { this.onclose(); }
+    };
+    globalThis.fetch = async (u) => (used.push(u.searchParams.get('token')), Response.json({ text: 'Γεια' }, { status: known.includes(used.at(-1)) ? 200 : 403 }));
+    const ear = new page(Promise.resolve({ token: 'a', whole: 'old' }), { onText() {}, again: async () => (more++, { token: 'b', whole: 'new' }) });
+    ear.hear(new Int16Array(1600)), ear.hear(new Int16Array(400), true);
+    return [await ear.words(), used, more];
+  };
+  assert.deepEqual(await press(['new']), ['Γεια', ['old', 'new'], 1]);
+  assert.deepEqual(await press([]), ['', ['old', 'new'], 1], 'and not for ever');
+  assert.deepEqual(await press(['new'], 'Γεια σας'), ['Γεια σας', ['old'], 0], 'nobody waits for what is there already');
+  assert.deepEqual(await press(['old']), ['Γεια', ['old'], 0]);
+});
+test('what our server could not get understood goes there once more with another pass, unless it has taken long already', async () => {
+  const { Ear: page } = await import('./talk.js?ours'), press = async (...answers) => {
+    const used = [];
+    globalThis.WebSocket = class { constructor() { queueMicrotask(() => this.onclose()); } close() {} };
+    globalThis.fetch = async (u, { headers }) => {
+      if (!String(u).startsWith('talk/hear')) throw new TypeError('Failed to fetch');
+      used.push(headers['x-pass']);
+      const status = answers.shift();
+      return Response.json(status === 200 ? { text: 'Γεια' } : { error: 'failed', scribe: 403 }, { status });
+    };
+    const ear = new page(Promise.resolve({ token: 'a', whole: 'old' }), { onText() {}, again: async () => ({ token: 'b', whole: 'new' }) });
+    ear.hear(new Int16Array(1600)), ear.hear(new Int16Array(400), true);
+    return [await ear.words(), used, ear.error];
+  };
+  assert.deepEqual(await press(403, 200), ['Γεια', ['old', 'new'], 'hear 403 scribe 403'], 'also at the first press, when the straight way has just failed');
+  assert.deepEqual(await press(502, 200), ['Γεια', ['old', 'new'], 'hear 502 scribe 403']);
+  assert.deepEqual(await press(403, 403), ['', ['old', 'new'], 'hear 403 scribe 403'], 'and not for ever');
+  for (const status of [504, 422]) assert.deepEqual((await press(status)).slice(0, 2), ['', ['old']]);
+});
 test('a line too slow for all of it: what was heard meanwhile will do, or else a quarter of the size goes by our server, and from then on nothing else', async () => {
   const { Ear: page } = await import('./talk.js?slow'), { Ear: other } = await import('./talk.js?slower');
   const ready = await told({ page, them: 'late', us: { text: 'Γεια' }, up: true, heard: 'Γεια σας' });
@@ -415,27 +456,27 @@ test('whoever has driven long enough hears once that a pass costs them less, and
   }
 });
 
-/** Somebody new, with their first passenger in the cab. pours: which half of the trial they are in. */
-function newcomer({ pours = true, done = 0, left = 6 } = {}) {
+/** Somebody new, with their first passenger in the cab. host: whether it is the one who says how things are done (host.js). */
+function newcomer({ host = true, left = 6 } = {}) {
   const { t, notes } = set(), toasts = [], offers = [], plain = [], asked = [], mic = { node: null, open() {}, drop() { this.node = null; } };
   Object.assign(t.can, { taste: { left, hear: true, think: true, quick: true }, passes: [{ hours: 168, cents: 390 }] });
   Object.assign(t, { state: 'idle', chance: 0, tales: [], mic, answer: async (_, rhythm, log) => { asked.push(rhythm), (log.first = 1); } });
-  Object.assign(t.f, { pours, done, state: 'ride', answers: { hears: () => false }, refusal: {}, stopFor: 0, here: false, tape: { stop() {}, heard: () => ({}), done() {} }, shown: (n) => n, hold() {} });
+  Object.assign(t.f, { done: 0, state: 'ride', answers: { hears: () => false }, refusal: {}, stopFor: 0, here: false, tape: { stop() {}, heard: () => ({}), done() {} }, shown: (n) => n, hold() {} });
   Object.assign(t.g, { hud: { plain: (on) => plain.push(on), thirst() {}, advice() {}, mic() {}, deaf() {}, toast: (text) => toasts.push(text), offers: (price) => offers.push(price) }, tips: { unheard: () => toasts.push('price') } });
   Object.assign(t.g.sound, { listen() {}, preload() {}, ctx: {} }), Object.assign(t.g.record, { ready: Promise.resolve(true), use() {} });
-  const board = () => t.board((t.f.ride = { p: { voice: 'anna' }, t: 0, key: 'r', dist: 900, left: 900, said: new Set() }));
+  const board = () => t.board((t.f.ride = { p: { voice: 'anna' }, ...(host && { host: { said: [] } }), t: 0, key: 'r', dist: 900, left: 900, said: new Set() }));
   return { t, notes, toasts, offers, plain, asked, mic, board };
 }
-test('the first passenger of somebody new answers them without a pass, six times', async () => {
+test('the passenger who says how things are done answers without a pass, as often as the server says, and asks nothing back', async () => {
   const v = newcomer(), { t } = v;
   v.board();
-  assert.deepEqual([t.on, t.plain, t.can.speak, v.plain.at(-1), v.notes], [true, false, false, false, [['taste', { on: true }]]], 'directions stay recorded');
+  assert.deepEqual([t.on, t.plain, t.can.speak, v.plain.at(-1), v.notes], [true, false, false, false, []], 'directions stay recorded');
   assert.equal(t.price, '3,90\u00a0€', 'the menu still sells one');
-  for (let i = 0; i < 6; i++) await t.turn('Χθες είδα έναν πράκτορα στη Συγγρού.', 0, []);
-  assert.deepEqual([v.asked.length, v.asked.at(-1), t.plain, v.toasts], [6, 'rest', true, ['Η πρώτη κουβέντα ήταν κερασμένη. Για τις επόμενες υπάρχει το πάσο.']], 'the last answer asks nothing more');
+  for (let i = 0; i < 6; i++) await t.turn('Πώς βάζω βενζίνη;', 0, []);
+  assert.deepEqual([v.asked, t.plain, v.toasts], [['give', 'give', 'give', 'give', 'give', 'rest'], true, ['Η πρώτη κουβέντα ήταν κερασμένη. Για τις επόμενες υπάρχει το πάσο.']], 'the last answer asks nothing more');
   assert.deepEqual([v.offers, v.notes.at(-1)], [['3,90\u00a0€'], ['enough', 'taste']]);
   t.leave(), v.board();
-  assert.deepEqual([t.plain, v.notes.filter(([what]) => what === 'taste').length], [true, 1], 'and none for the next one');
+  assert.equal(t.plain, true, 'and none for the next one');
 });
 test('it is over with the ride, and what is left is for the next passenger only if this one has not paid', async () => {
   const v = newcomer(), { t } = v;
@@ -445,7 +486,7 @@ test('it is over with the ride, and what is left is for the next passenger only 
   assert.deepEqual([t.plain, t.can.taste.left, v.toasts], [true, 5, []]);
   v.board();
   assert.deepEqual([t.on, t.can.left], [true, 5]);
-  t.leave(), (t.f.done = 1), v.board();
+  t.leave(), t.board((t.f.ride = { p: { voice: 'anna' }, t: 0, key: 's', dist: 900, left: 900, said: new Set() }));
   assert.equal(t.plain, true);
 });
 test('when the day has no free answers left before they had one, nobody tells them that they had', () => {
@@ -453,10 +494,8 @@ test('when the day has no free answers left before they had one, nobody tells th
   v.board(), v.t.enough({ message: 'enough', who: 'off' });
   assert.deepEqual([v.t.plain, v.toasts, v.offers, v.notes.at(-1)], [true, [], ['3,90\u00a0€'], ['enough', 'taste']]);
 });
-test('the other half, and whoever has been paid before, meet what everybody without a pass does', () => {
-  const other = newcomer({ pours: false }), old = newcomer({ done: 3 }), none = newcomer({ left: 0 });
-  for (const v of [other, old, none]) v.board(), assert.equal(v.t.plain, true);
-  assert.deepEqual([other.notes, old.notes, none.notes], [[['taste', { on: false }]], [], []]);
+test('any other passenger, or one with no answers left, is what everybody without a pass meets', () => {
+  for (const v of [newcomer({ host: false }), newcomer({ left: 0 })]) v.board(), assert.deepEqual([v.t.plain, v.notes], [true, []]);
 });
 test('the microphone is asked for at the second press of the space bar, which many take for the brake, and is let go again', async () => {
   const v = newcomer(), { t } = v;
@@ -472,13 +511,6 @@ test('the microphone is asked for at the second press of the space bar, which ma
   w.mic.allow = async () => void (asks++, (w.mic.node = {})), (w.t.next = {}), (w.t.ready = Promise.resolve());
   w.board(), w.t.press(true), await soon();
   assert.equal(asks, 2);
-});
-test('the one who says how things are done answers out of answers of their own, asks nothing back, and is no part of that trial', async () => {
-  const v = newcomer({ pours: false }), { t } = v;
-  t.board((t.f.ride = { p: { voice: 'anna' }, host: { said: [] }, t: 0, key: 'r', dist: 900, left: 900, said: new Set() }));
-  assert.deepEqual([t.on, v.notes], [true, []]);
-  for (let i = 0; i < 6; i++) await t.turn('Πώς βάζω βενζίνη;', 0, []);
-  assert.deepEqual([v.asked, t.plain], [['give', 'give', 'give', 'give', 'give', 'rest'], true]);
 });
 test('the code of a link leaves the address before the server is asked, and is tried again if there was no answer', async () => {
   const { t, notes } = set(), tab = new Map(), asked = [];
@@ -511,4 +543,30 @@ test('passengers answer as soon as a shift that was late has been written down, 
   up = true;
   talk.press(), await soon();
   assert.deepEqual([talk.on, asked], [true, 2]);
+});
+test('a story grows with what is new in it: the same word again and again brings nothing', () => {
+  const { t } = set({ think: true }), R = { turns: 0, worth: 0, talk: [] }, good = { absurd: 7, real: 5, taxi: 5 };
+  Object.assign(t, { tales: [] });
+  Object.assign(t.f, { ride: R, tape: { mark() {} }, shown: (w) => w });
+  t.g = { hud: { thirst() {}, advice() {} } };
+  const say = (text, marks = good) => (R.turns++, R.talk.push({ who: 'd', text }, { who: 'p', text: 'Σοβαρά;' }), t.mark(marks), R.worth);
+  const first = say('Χθες πήρα ένα φάντασμα από το νεκροταφείο.');
+  assert.ok(first > 1);
+  for (const text of ['Φάντασμα!', 'φάντασμα φάντασμα', 'Φαντάσματα.', 'Ένα φάντασμα από το νεκροταφείο πήρα χθες.']) assert.equal(say(text), first, text);
+  const more = say('Το φάντασμα πλήρωσε με δραχμές και ζήτησε απόδειξη.');
+  assert.ok(more > first);
+  assert.equal(say('Φάντασμα', { ...good, mean: true }), 0); // what is hateful still costs everything
+});
+test('good company counts as well, line by line, and who is good at it is not told to talk of agents', () => {
+  const { t } = set({ think: true }), R = { turns: 0, worth: 0, talk: [] }, told = [], plain = { absurd: 0.5, real: 4, taxi: 1 };
+  Object.assign(t, { tales: [] });
+  Object.assign(t.f, { ride: R, tape: { mark() {} }, shown: (w) => w });
+  t.g = { hud: { thirst() {}, advice: (x) => told.push(x) } };
+  const say = (text, company) => (R.turns++, R.talk.push({ who: 'd', text }), t.mark({ ...plain, company }), R.worth);
+  const got = ['Μάγειρας; Δύσκολη δουλειά.', 'Η μάνα μου ήθελε να γίνω γιατρός.', 'Το γιουβέτσι το βάζετε με κανέλα;', 'Αυτό αξίζει περισσότερο από σύνταξη.', 'Εμένα με έμαθε να τηγανίζω ο παππούς μου.', 'Προσοχή στα σκαλιά, έχει πάγο.', 'Να φέρω και τη γυναίκα μου Κυριακή;'].map((x) => say(x, 8));
+  assert.ok(got.every((w, i) => !i || w >= got[i - 1]) && got[0] < 0.5, got.join());
+  assert.deepEqual([got.at(-1), told.length], [1.5, 0]);
+  assert.equal(say('Προσοχή στα σκαλιά, έχει πάγο.', 8), 1.5);
+  say('Ναι.', 1);
+  assert.deepEqual([R.worth, told.length], [1.5, 1]);
 });

@@ -15,9 +15,10 @@ export const KINDS = {
   repair: ['Πελάτης με συνεργείο', 'mechanic', { brakes: 'έφτιαξαν φρένα', tyres: 'έβαλαν λάστιχα', yes: 'είπαν ναι', no: 'είπαν όχι ή τίποτα' }],
   gps: ['Πελάτης που πουλάει GPS', 'gps_dealer', { yes: 'το αγόρασαν', no: 'είπαν όχι ή τίποτα', soon: 'δεν είχαν αρκετά, το άκουσαν μόνο' }],
   atlas: ['Αναλυτικός χάρτης', 'detailed_map', { yes: 'τον αγόρασαν' }],
-  garage: ['Γκαράζ', 'garage', { car: 'πήραν ταξί', looks: 'άλλαξαν κάτι στην εμφάνιση', brakes: 'έβαλαν φρένα', tyres: 'έβαλαν λάστιχα βροχής', gps: 'πήραν GPS', meter: 'πήραν πειραγμένο ταξίμετρο', wheezy: 'έβαλαν βραχνή κόρνα', limo: 'έβαλαν κόρνα λιμουζίνας', truck: 'έβαλαν κόρνα νταλίκας', melody: 'έβαλαν την Κουκαράτσα', panel: 'πήγαν στον φανοποιό' }],
+  garage: ['Γκαράζ', 'garage', { car: 'πήραν ταξί', looks: 'άλλαξαν κάτι στην εμφάνιση', brakes: 'έβαλαν φρένα', tyres: 'έβαλαν λάστιχα βροχής', gps: 'πήραν GPS', meter: 'πήραν πειραγμένο ταξίμετρο', pos: 'πήραν POS', wheezy: 'έβαλαν βραχνή κόρνα', limo: 'έβαλαν κόρνα λιμουζίνας', truck: 'έβαλαν κόρνα νταλίκας', melody: 'έβαλαν την Κουκαράτσα', panel: 'πήγαν στον φανοποιό' }],
+  salon: ['Νυχάδικο', 'nail_salon', { painted: 'έβαψαν τα νύχια τους', off: 'τα ξέβαψαν' }],
   petrol: ['Βενζινάδικο', 'petrol', { petrol: 'έβαλαν απλή', premium: 'έβαλαν premium', can: 'έμειναν στον δρόμο, πλήρωσαν διπλά', no: 'δεν έβαλαν', left: 'έφυγαν πριν απαντήσουν' }],
-  check: ['Αλκοτέστ', 'alcohol_test', { blew: 'φύσηξαν', fined: 'φύσηξαν και πήραν πρόστιμο', meter: 'πρόστιμο για πειραγμένο ταξίμετρο', again: 'πέρασαν με ένα νεύμα', left: 'έφυγαν στη μέση', ran: 'δεν σταμάτησαν', crash: 'τράκαραν μπροστά σε περιπολικό' }],
+  check: ['Αλκοτέστ', 'alcohol_test', { blew: 'φύσηξαν', fined: 'φύσηξαν και πήραν πρόστιμο', meter: 'πρόστιμο για πειραγμένο ταξίμετρο', pos: 'πρόστιμο γιατί δεν είχαν POS', again: 'πέρασαν με ένα νεύμα', left: 'έφυγαν στη μέση', ran: 'δεν σταμάτησαν', crash: 'τράκαραν μπροστά σε περιπολικό' }],
   market: ['Λαϊκή', 'street_market', { in: 'μπήκαν μέσα' }],
   march: ['Πορεία', 'march', { in: 'μπήκαν μέσα' }],
   // all of them by name: with one alone under it, the number of the row was read as the number of that one
@@ -37,20 +38,22 @@ export const KINDS = {
   palm: ['Μούντζα', 'open_palm', {}],
   cross: ['Σταυρός έξω από εκκλησία', 'crossed_themselves', {}],
   pita: ['Βασιλόπιτα στο ταξί', 'new_year_cake', { coin: 'βρήκαν το φλουρί', piece: 'πήραν κομμάτι χωρίς φλουρί', no: 'είπαν όχι ή τίποτα' }],
+  card: ['Πελάτης που πληρώνει με κάρτα', 'card_passenger', { card: 'πλήρωσε με κάρτα', none: 'δεν υπήρχε POS, δεν έδωσε τιπ', fooled: 'πίστεψε ότι χάλασε το μηχάνημα', caught: 'δεν το πίστεψε, δεν έδωσε τιπ' }],
   fireworks: ['Πυροτεχνήματα της Πρωτοχρονιάς', 'fireworks', {}],
 } as const satisfies Record<string, readonly [string, string, Record<string, string>]>;
 export type Kind = keyof typeof KINDS;
 /** The same for whoever reads get_stats. */
 export const DID = {
-  carols: 'coin: let them sing and paid. free: let them sing and had no money yet. no: said no, or nothing. left: let them sing and drove off in the middle. gone: drove off while they asked; until 24 Dec 2026, 20:30 a few of these are under left', alcohol_test: 'blew: took it, and paid nothing. fined: took it, and got a fine for something else, about 3 in 10 since 27 Dec 2026. meter: took it, and the police saw that their meter is one of those from the garage that show too much: up to 20 €. again: waved through, they had just been at another one. left: drove off in the middle. ran: did not stop. Since then these two are fined for certain. A fine is 10 € of the game, or half of what they have if that is less',
+  carols: 'coin: let them sing and paid. free: let them sing and had no money yet. no: said no, or nothing. left: let them sing and drove off in the middle. gone: drove off while they asked; until 24 Dec 2026, 20:30 a few of these are under left', alcohol_test: 'blew: took it, and paid nothing. fined: took it, and got a fine for something else, about 3 in 10 since 27 Dec 2026. meter: took it, and the police saw that their meter is one of those from the garage that show too much: up to 20 €. pos: took it, and got a fine for having no POS, 1 in 10 of those who have none and have been asked for one, since January 2027. again: waved through, they had just been at another one. left: drove off in the middle. ran: did not stop. Since then these two are fined for certain. A fine is 10 € of the game, or half of what they have if that is less',
   street_seller: 'comes at a red light once the driver can pay for something they do not have. tree, magnet, dog, and since 25 Dec 2026 fringe, leopard (a cover for the wheel), lights and doily (over the dashboard): bought it, with the money of the game. nuts: chestnuts, from somebody with a fire on the pavement beside whom they stopped. souvlaki: from a grill with its spit outside, beside which they stopped. bougatsa: since 27 Dec 2026, from a shop whose sign says so, before which they stopped. coffee: a new freddo, brought out of a café before which they stopped. cigar: a box of three cigars, since 26 Dec 2026, from him or out of a kiosk beside which they stopped, and until the last one is lit the driver smokes those. no: said no, or nothing. left: drove off while he asked',
   windscreen_washer: 'comes at a red light and washes in any case. paid: gave him a euro of the game. no: said no, or nothing. left: drove off before he was done, with foam on the glass',
   petrol: 'somebody comes to a cab that has stopped at the pumps. petrol: bought the plain one, premium: the finer one. can: ran dry on the road, and paid double or all they had. no: said no or nothing, had no money, or the tank was full. left: drove off while they were asked',
   mechanic: 'a passenger who owns a workshop. yes, no: what the driver said to the offer; no is also nothing. brakes and tyres, both only until the garages opened: paid for at the end of that ride, so each of these is one of the yes',
-  garage: 'drove to a garage and bought something there, with the money of the game. car: another cab, looks: rims, a sign, stickers, seats or a dashboard. brakes, tyres (for the rain), gps: the GPS passengers sell too, the others they did until then. meter: one that shows a quarter more than the ride costs, for which the police may fine them. wheezy, limo (of an old limousine), truck, melody (La cucaracha): a horn, which players nearby hear too. panel: had scratches or dents put right',
+  garage: 'drove to a garage and bought something there, with the money of the game. car: another cab, looks: rims, a sign, stickers, seats or a dashboard. brakes, tyres (for the rain), gps: the GPS passengers sell too, the others they did until then. meter: one that shows a quarter more than the ride costs, for which the police may fine them. pos: takes cards, and keeps 5% of each ride that is paid with one. wheezy, limo (of an old limousine), truck, melody (La cucaracha): a horn, which players nearby hear too. panel: had scratches or dents put right',
   gps_dealer: 'a passenger who sells a GPS for 90 € of the game, to whoever has them. yes: bought it. no: said no, or nothing. soon: had less, and only heard that there is one',
   detailed_map: 'yes: bought the map with every shop, on the map itself (M), for 15 € of the game. Whoever has Ταρίφας Excellence has it from the start and is not counted here',
   new_year_cake: 'in January a passenger with a vasilopita offers the driver a piece. coin: had one, and found the coin: for their next 10 rides, in January, the police fine them half as often at a check and the rare passengers come twice as often. piece: had one without it. no: said no, or nothing',
+  card_passenger: 'one passenger in five wants to pay by card, once the driver has had five rides. card: did, and the POS kept 5%. none: the driver has no POS, so no tip. fooled: the driver said that the machine was broken and the passenger believed it. caught: did not believe it, and gave no tip',
   ride_refused: 'left: the driver would not go there and the passenger got out. star: of those, everyone after the first in a row, who left one star, since the evening of 26 Dec 2026. deal: they promised more and the driver took them',
   put_out: 'told a passenger to get out far from where they wanted to go, with the key, the button or in words, and they did. star: and got one star for it, which is always so since the evening of 26 Dec 2026, except on the first ride of all',
   thanked_on_wireless: 'saw the message because they had talked like real cabbies. star: and got half a star on the worst of their last 30 rides. full: all of these had five already',
@@ -64,7 +67,7 @@ const COIN = 1, DEAR = 100, DEAREST = 400; // euros of the game: for carols and 
 /** What the driver paid, in euros of the game, by what they did. */
 const COST: Partial<Record<Kind, Record<string, number>>> = { kalanta: { coin: COIN }, washer: { paid: COIN }, gps: { yes: PRICES.gps }, atlas: { yes: PRICES.atlas }, repair: PRICES, seller: PRICES };
 /** What a passenger kept of the money for a ride: its name in the note `paid`, and in the rows. Those are of the kind `cut`, which nobody meets on the road: only lib/economy.ts reads them. */
-const CUTS = { cut: 'asked', bumps: 'crash', dents: 'dents', half: 'arrow', swap: 'swap' };
+const CUTS = { cut: 'asked', bumps: 'crash', dents: 'dents', half: 'arrow', swap: 'swap', short: 'nocard', fee: 'fee' };
 const word = (v: unknown) => (typeof v === 'string' && /^[a-z]{1,20}$/.test(v) ? v : 'other');
 
 const money = (v: unknown) => (typeof v === 'number' ? Math.min(Math.max(v, 0), DEAR) : 0);
@@ -85,8 +88,9 @@ export function found(items: Note[]): Row[] {
     else if (what === 'dealer') add('gps', m.soon ? 'soon' : m.yes ? 'yes' : 'no');
     else if (what === 'atlas') add('atlas', 'yes');
     else if (what === 'garage') typeof m.euros === 'number' && add('garage', m.buy ? 'car' : m.fit ? 'looks' : m.panel ? 'panel' : word(m.part), undefined, undefined, Math.min(Math.max(m.euros, 0), DEAREST) || undefined); // the other notes of that name are of somebody who has bought nothing
-    else if (what === 'paid') typeof m.fare === 'number' && Object.entries(CUTS).forEach(([of, how]) => money(m[of]) && add('cut', how, undefined, undefined, money(m[of]))); // the till where a pass is paid has a note of that name as well
-    else if (what === 'check') add('check', m.crash ? 'crash' : m.ran ? 'ran' : m.left ? 'left' : m.again ? 'again' : m.meter ? 'meter' : m.fine ? 'fined' : 'blew', took(m.secs), undefined, money(m.fine) || undefined);
+    else if (what === 'salon') typeof m.euros === 'number' && add('salon', m.nails ? 'painted' : 'off', undefined, undefined, money(m.euros) || undefined);
+    else if (what === 'paid') m.card && add('card', word(m.card)), typeof m.fare === 'number' && Object.entries(CUTS).forEach(([of, how]) => money(m[of]) && add('cut', how, undefined, undefined, money(m[of]))); // the till where a pass is paid has a note of that name as well
+    else if (what === 'check') add('check', m.crash ? 'crash' : m.ran ? 'ran' : m.left ? 'left' : m.again ? 'again' : m.meter ? 'meter' : m.pos ? 'pos' : m.fine ? 'fined' : 'blew', took(m.secs), undefined, money(m.fine) || undefined);
     else if (what === 'closed') add(m.kind === 'march' ? 'march' : 'market', m.in ? 'in' : 'near');
     else if (what === 'omen') add('omen', word(m.theme));
     else if (what === 'tutorial') add('host', word(m.line), undefined, typeof m.ride === 'string' && /^[\da-f-]{36}$/.test(m.ride) ? m.ride : undefined); // what the first passenger has said of the game, only for lib/firsttime.ts
@@ -116,7 +120,7 @@ export async function note(visit: string, items: Note[]) {
   if (list.length) await (await db()).insert(events).values(list.map((e) => ({ visit, ...e }))).onConflictDoNothing(); // the same report may come twice
 }
 
-const LONGEST = 15_000; // milliseconds that one question of these may take, waiting for its turn included: everybody who plays needs the same database
+const LONGEST = 60_000; // milliseconds that one question of these may take, waiting for its turn included. Nobody waits for most of them, they are counted ahead (lib/counts.ts): with 15 seconds the one about the wireless never came to its end any more on 1 January 2027, and was begun again and again
 /** For questions that go through all of these notes: one at a time, also from the other copies of the web. */
 const heavy = async <T>(work: (t: Pick<Db, 'execute'>) => Promise<T>): Promise<T> => (await db()).transaction(async (t) => {
   await t.execute(sql`set local statement_timeout = ${sql.raw(String(LONGEST))}`);
@@ -157,33 +161,32 @@ export type Talk = { since: number | null; yesterday: Until | null; week: Until 
 export type Until = { people: number; back: number; minutes: number };
 /** The last days, today included, and the last 24 hours one by one; for 1 those are in `days` too, up to this minute (lib/period.ts). A report brings what was said in the half minute before it, so the times are that exact. */
 export async function talk(days: number): Promise<Talk> {
-  const { each, hourly, name, of, start } = period(days), { inside } = period(TODAY);
-  // every time somebody spoke, with the day of their first time beside it
-  const said = (day: SQL) => sql`${VISITS}, s as materialized (select a.*, min(day) over (partition by who) as first from (select e.at, v.who, ${day} as day from events e join v using (visit) where e.what = 'air' and e.how = 'spoke') a)`;
-  const { byDay, hours, all, first, then } = await heavy(async (t) => {
-    const byDay = await rows<Talk['days'][number]>(sql`
-      with ${said(of('e.at'))}, e as (select * from s where at >= ${start}), sums as (select day, count(distinct who) as people, count(distinct who) filter (where first < day) as back, count(*) as times from e group by day),
-           five as (select day, count(*) * 5 as minutes from (select day, floor(extract(epoch from at) / 300) as n from e group by 1, 2 having count(distinct who) > 1) f group by day)
-      select ${name('g.at')} as day, coalesce(people, 0)::int as people, coalesce(back, 0)::int as back, coalesce(times, 0)::int as times, coalesce(minutes, 0)::int as minutes
-      from ${each} g left join sums on sums.day = g.at left join five on five.day = g.at order by g.at`, t);
-    const hours = await rows<Talk['hours'][number]>(sql`
-      with ${VISITS}, sums as (select date_trunc('hour', e.at) as h, count(distinct v.who) as people, count(*) as times from events e join v using (visit) where e.what = 'air' and e.how = 'spoke' and e.at > now() - interval '25 hours' group by 1)
-      select (extract(epoch from h) * 1000)::float8 as at, coalesce(people, 0)::int as people, coalesce(times, 0)::int as times
-      from generate_series(date_trunc('hour', now()) - interval '23 hours', date_trunc('hour', now()), interval '1 hour') h left join sums using (h) order by h`, t);
-    const [all] = await rows<{ people: number; heard: number; again: number }>(sql`
-      with ${VISITS}, p as (
-        select v.who, bool_or(e.how = 'heard' and e.at >= ${start}) as heard, bool_or(e.how = 'spoke' and e.at >= ${start}) as spoke, count(distinct (e.at at time zone 'Europe/Athens')::date) filter (where e.how = 'spoke') as days
-        from events e join v using (visit) where e.what = 'air' ${hourly ? sql`` : sql`and e.at >= ${start}`} group by v.who)
-      select count(*) filter (where spoke)::int as people, count(*) filter (where heard)::int as heard, count(*) filter (where spoke and days > 1)::int as again from p`, t);
-    const [first] = await rows<{ since: number | null }>(sql`select (extract(epoch from min(at)) * 1000)::float8 as since from events where what = 'air'`, t);
-    const then = hourly ? [] : await rows<Until & { ago: number }>(sql`
-      with ${said(sql`(e.at at time zone 'Europe/Athens')::date`)}, e as (select 1 as ago, * from s where ${inside('at', 1)} union all select 7, * from s where ${inside('at', 7)}),
-           sums as (select ago, count(distinct who) as people, count(distinct who) filter (where first < day) as back from e group by ago),
-           five as (select ago, count(*) * 5 as minutes from (select ago, floor(extract(epoch from at) / 300) as n from e group by 1, 2 having count(distinct who) > 1) f group by ago)
-      select a.ago, coalesce(people, 0)::int as people, coalesce(back, 0)::int as back, coalesce(minutes, 0)::int as minutes from (values (1), (7)) a(ago) left join sums using (ago) left join five using (ago)
-      where (select min(at) from events where what = 'air') < (${today} - a.ago)::timestamp at time zone 'Europe/Athens'`, t);
-    return { byDay, hours, all, first, then };
-  });
+  const { each, hourly, name, of, start } = period(days), { inside } = period(TODAY), here = of('t');
+  // All of these notes are read once, and first put together by who it was and by stretches of five minutes: no day and no hour of Athens begins within one. What begins or ends at this very minute is told apart before that
+  const [r] = await heavy((t) => rows<Omit<Talk, 'yesterday' | 'week' | 'days'> & { by_day: Talk['days']; before: (Until & { ago: number })[] }>(sql`
+    with ${VISITS}, c as materialized (
+           select e.visit, e.how = 'spoke' as spoke, floor(extract(epoch from e.at) / 300)::int as five, e.at >= (select ${start}) as mine, e.at > now() - interval '25 hours' as late, ${inside('e.at', 1)} as ago1, ${inside('e.at', 7)} as ago7, count(*)::int as n
+           from events e where e.what = 'air' and e.how in ('spoke', 'heard') group by 1, 2, 3, 4, 5, 6, 7),
+         a as materialized (select v.who, c.* from c join v using (visit)),
+         f as materialized (select five, t, ${here} as slot, (t at time zone 'Europe/Athens')::date as day from (select distinct five, to_timestamp(five * 300.0) as t from a where spoke) x),
+         s as materialized (select a.*, f.t, f.slot, f.day from a join f using (five) where spoke),
+         first as materialized (select who, min(slot) as slot, min(day) as day from s group by who),
+         sums as (select s.slot, count(distinct s.who) as people, count(distinct s.who) filter (where first.slot < s.slot) as back, sum(n) as times from s join first using (who) where mine group by 1),
+         five as (select slot, count(*) * 5 as minutes from (select slot, five from s where mine group by 1, 2 having count(distinct who) > 1) x group by 1),
+         hour as (select date_trunc('hour', t) as h, count(distinct who) as people, sum(n) as times from s where late group by 1),
+         p as (select who, bool_or(not spoke and mine) as heard, bool_or(spoke and mine) as spoke from a group by who),
+         often as (select who from s ${hourly ? sql`` : sql`where mine`} group by who having count(distinct day) > 1),
+         past as (select ago, s.* from s, (values (1), (7)) x(ago) where case ago when 1 then ago1 else ago7 end),
+         began as (select min(at) as at from events where what = 'air')
+    select (select (extract(epoch from at) * 1000)::float8 from began) as since,
+           (select count(*) from p where spoke)::int as people, (select count(*) from p where heard)::int as heard, (select count(*) from p where spoke and who in (select who from often))::int as again,
+           (select jsonb_agg(jsonb_build_object('day', ${name('g.at')}, 'people', coalesce(people, 0), 'back', coalesce(back, 0), 'times', coalesce(times, 0), 'minutes', coalesce(minutes, 0)) order by g.at) from ${each} g left join sums on sums.slot = g.at left join five on five.slot = g.at) as by_day,
+           (select jsonb_agg(jsonb_build_object('at', (extract(epoch from h) * 1000)::float8, 'people', coalesce(people, 0), 'times', coalesce(times, 0)) order by h) from generate_series(date_trunc('hour', now()) - interval '23 hours', date_trunc('hour', now()), interval '1 hour') h left join hour using (h)) as hours,
+           (select coalesce(jsonb_agg(jsonb_build_object('ago', x.ago,
+                     'people', (select count(distinct who) from past where ago = x.ago), 'back', (select count(distinct who) from past join first using (who) where ago = x.ago and first.day < past.day),
+                     'minutes', (select count(*) * 5 from (select five from past where ago = x.ago group by five having count(distinct who) > 1) m))), '[]')
+              from (values (1), (7)) x(ago) where ${!hourly} and (select at from began) < (${today} - x.ago)::timestamp at time zone 'Europe/Athens') as before`, t));
+  const { by_day, before: then, ...all } = r;
   const until = (ago: number) => { const r = then.find((d) => d.ago === ago); return r ? { people: r.people, back: r.back, minutes: r.minutes } : null; };
-  return { ...first, ...all, days: byDay, hours, yesterday: until(1), week: until(7) };
+  return { ...all, days: by_day, yesterday: until(1), week: until(7) };
 }

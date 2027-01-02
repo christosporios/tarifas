@@ -18,7 +18,7 @@ function cab({ done = 5, met = [], plain = true } = {}) {
   localStorage.kept = { 'tarifas-guests': JSON.stringify(met), 'tarifas-gift': '9e15' }; // the pass of the one who leaves one is theirs already
   const said = [], notes = [], ends = [], seen = [], signs = [], none = () => {}, f = Object.create(Fares.prototype), car = { x: 0, z: 0, h: 0, v: 0, travel: 0, hits: [], lateral: 0 };
   const row = (to, x, z) => [to, to, x * 10, z * 10, 0, x * 10, z * 10], famous = [row('στη Βουλή', 1500, 0), row('στο Θησείο', 1500, 300), row('στην Πλάκα', 1500, -300), row('στο Νιάρχος', 9000, 0), row('στο Καλλιμάρμαρο', 1500, 600), row('στην Ομόνοια', 1500, -600), row('στο Μικρολίμανο', 1500, 900)];
-  const nav = { places: { famous }, edges: [{ i: 0, len: 100, a: 0, b: 0 }], shut: { off: () => false }, nearest: (x, z) => ({ e: nav.edges[0], s: 50, x, z, d: 0 }), under: () => null, offRoad: () => false, at: () => [0, 0, 1, 0] };
+  const nav = { places: { famous }, edges: [{ i: 0, len: 100, a: 0, b: 0, main: 1, cls: 3, sides: [[1], [1]], pts: [[0, 0], [600, 0]] }], hash: { query: () => [{ e: { main: 1, cls: 3, sides: [[1], [1]], pts: [[-1e4, 0], [1e4, 0]] }, k: 1 }] }, shut: { off: () => false }, nearest: (x, z) => ({ e: nav.edges[0], s: 50, x, z, d: 0 }), under: () => null, offRoad: () => false, at: () => [0, 0, 1, 0] };
   Object.assign(f, {
     t: 100, state: 'free', stopFor: 0, freeAt: 90, hush: 0, queue: [], heard: [], stars: [], money: 10, done, good: 0, shift: 1, empty: 0, signFor: 0, outside: 0, lately: [], asking: null, hail: [], known: [['στο Σύνταγμα', 'Syntagma', 0, 0]], stuck: () => false, red: () => false,
     ways: { plan: () => null }, detour: { update: none }, tape: new Tape(), save: none, guide: none, startTalk: () => said.push('small talk'),
@@ -31,7 +31,7 @@ function cab({ done = 5, met = [], plain = true } = {}) {
   });
   f.talk = Object.assign(Object.create(Talk.prototype), { f, g: f.g, can: { plain }, tales: [], state: 'idle', mic: { open: none }, leave: none, stop: none, update: none, weigh: () => null, streets: async () => {}, tells: none });
   f.answers = new Answers(f), f.refusal = new Refusal(f), f.rare = new Rare(f), f.host = { board() {}, greets: () => false };
-  f.workshop = { board: () => said.push('workshop'), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = { board() {}, update() {} }, f.treat = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} };
+  f.workshop = { board: () => said.push('workshop'), update() {}, waits() {}, arrive() {}, end() {} }, f.smell = { board() {}, update() {} }, f.treat = f.admire = { update() {} }, f.pita = { board() {}, update() {}, end() {} }, f.pos = { board() {}, update() {}, pays() {} };
   const go = (secs, v = 8) => { for (let i = 0; i < secs * 10 && f.ride; i++) (car.v = v), (car.x += v / 10), (car.travel += v / 10), (f.t += 0.1), (f.stopFor = v < 0.6 ? f.stopFor + 0.1 : 0), f.converse(0.1), f.state === 'paying' ? f.paying(0.1, v) : f.riding(0.1, v), (car.hits = []); };
   /** This one is in the back, and says where to. */
   const with_ = (id, more) => { const p = { ...more, guest: id, voice: id, woman: false, tourist: false, look: {} }; f.board((f.p = p)); return r; };
@@ -253,7 +253,7 @@ test('every place that they go to is on the map of that city, and in each city t
     const of = ['map', ...(south ? ['south'] : [])].map((m) => `public/${files}${m}/places.json`).filter(existsSync);
     const known = new Set([...of.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).famous || []), ...roads.doors, ...roads.places, ...roads.southern].filter((p) => !roads.sights.includes(p[1])).map((p) => p[0]));
     for (const id of ALL) assert.deepEqual((GUESTS[id].goes[city] ?? []).filter((to) => !known.has(to) && !GUESTS[id].doors?.[city]?.some((d) => d[0] === to)), [], `${city}, ${id}`);
-    assert.ok(NAMES.filter((id) => GUESTS[id].goes[mapOf(city)]?.length).length >= 3, city);
+    if (city !== 'london') assert.ok(NAMES.filter((id) => GUESTS[id].goes[mapOf(city)]?.length).length >= 3, city); // London is closed, and they go there once what they say on the way there has been recorded
   }
 });
 test('a door that only one of them asks for is in the street that it says, and nobody else knows of it', async () => {
@@ -397,7 +397,9 @@ test('for all of that ride the screen says that it is an advert and whose, also 
   r.open(), assert.deepEqual(visits, [ride]);
   shown.length = 0, r.f.rare.board({ ...ride }, { rare: JSON.parse(JSON.stringify(ride.rare)) });
   assert.deepEqual(shown, [ad]);
-  r.f.rare.left(ride), assert.equal(shown.length, 1);
+  let parted = 0;
+  r.f.g.hud.parted = () => parted++;
+  r.f.rare.left(ride), assert.deepEqual([shown.length, parted], [1, 1], 'from now on its × takes it away');
   t.mock.timers.tick(20_001), assert.equal(shown.at(-1), null);
   shown.length = 0, r.f.ride = null, r.with('frapes'), r.f.rare.left(r.f.ride);
   assert.deepEqual(shown, [null], 'and nothing over the others');

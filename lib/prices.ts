@@ -5,7 +5,7 @@ import { prices, rebates } from '../db/schema';
 import { db, rows } from './db';
 import { handy } from './handy';
 import { type Tx, alone } from './hours';
-import { FEE, VAT, kept } from './money';
+import { PART, TOOK, VAT, kept } from './money';
 import { DEALS, FIRST, KINDS, type Kind, type Prices, type Shop, since } from './passes';
 
 export const CALM = 10 * 60_000; // so long after a price was set the money goes. Another price before that, and the first was a mistake: nobody gets anything because of it, and no page sells at it any more
@@ -74,13 +74,13 @@ export async function setPrices(to: Partial<Prices>, { refund = true, seen }: { 
       const before = (k: Kind) => steps.findLast((s) => s.sort === k && !s.undone && s.at <= ms - CALM)?.cents ?? FIRST.now[k]; // what it really cost until then
       const made = await t.insert(prices).values(sorts.map((k) => ({ sort: k, cents: next[k], was: before(k), at: new Date(ms), refund: refund && next[k] < Math.max(now[k], before(k)) }))).returning({ id: prices.id, sort: prices.sort });
       await enlist(t, made.map((m) => m.id));
-      const owed = await rows<{ sort: Kind; passes: number; cents: number; paid: number; people: number }>(sql`
-        select c.sort, count(*)::int as passes, sum(r.cents)::int as cents, sum(p.cents)::int as paid, count(distinct coalesce(p.player_id::text, p.id))::int as people
-        from rebates r join prices c on c.id = r.price_id join passes p on p.id = r.pass_id where ${inArray(sql`c.id`, made.map((m) => m.id))} group by 1`, t);
+      const owed = await rows<{ sort: Kind; passes: number; cents: number; fees: number; lost: number; people: number }>(sql`
+        select c.sort, count(*)::int as passes, sum(r.cents)::int as cents, sum(${TOOK}) as fees, sum(r.cents * ${PART}) as lost, count(distinct coalesce(passes.player_id::text, passes.id))::int as people
+        from rebates r join prices c on c.id = r.price_id join passes on passes.id = r.pass_id where ${inArray(sql`c.id`, made.map((m) => m.id))} group by 1`, t);
       const [{ people }] = await rows<{ people: number }>(sql`select count(distinct coalesce(p.player_id::text, p.id))::int as people from rebates r join passes p on p.id = r.pass_id where ${inArray(sql`r.price_id`, made.map((m) => m.id))}`, t);
-      const cost = (o?: { passes: number; cents: number; paid: number; people: number }): Cost => (o ? { passes: o.passes, people: o.people, cents: o.cents, vat: Math.round(o.cents - o.cents / (1 + VAT)), fees: Math.round(o.passes * FEE.each * 100 + o.paid * FEE.part), lost: Math.round(o.cents * FEE.part) } : { passes: 0, people: 0, cents: 0, vat: 0, fees: 0, lost: 0 });
+      const cost = (o?: { passes: number; cents: number; fees: number; lost: number; people: number }): Cost => (o ? { passes: o.passes, people: o.people, cents: o.cents, vat: Math.round(o.cents - o.cents / (1 + VAT)), fees: Math.round(o.fees), lost: Math.round(o.lost) } : { passes: 0, people: 0, cents: 0, vat: 0, fees: 0, lost: 0 });
       const sum = (f: (o: (typeof owed)[number]) => number) => owed.reduce((n, o) => n + f(o), 0);
-      const all = cost(owed.length ? { passes: sum((o) => o.passes), cents: sum((o) => o.cents), paid: sum((o) => o.paid), people } : undefined);
+      const all = cost(owed.length ? { passes: sum((o) => o.passes), cents: sum((o) => o.cents), fees: sum((o) => o.fees), lost: sum((o) => o.lost), people } : undefined);
       plan = {
         refund, all, seal: sealed(sorts.map((k) => ({ sort: k, was: now[k], to: next[k] })), refund, all.cents),
         changes: sorts.map((k) => { const left: [number, number] = [kept(now[k]), kept(next[k])]; return { sort: k, was: now[k], to: next[k], left, more: left[1] > 0 ? left[0] / left[1] - 1 : null, ...cost(owed.find((o) => o.sort === k)) }; }),

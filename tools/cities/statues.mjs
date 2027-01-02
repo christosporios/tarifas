@@ -59,10 +59,10 @@ export function rider(S, at, look, tall, { col = BRONZE, rear = 0, cape } = {}) 
   if (cape) U([[-0.06, 0.62, 0, [0.05, 0.2]], [-0.34, 0.36, 0, [0.04, 0.26]], [-0.72, 0.14, 0, [0.03, 0.3]]], 8);
 }
 /** A block of marble for them to stand on: [w, h, d] metres, turned like them. */
-export function plinth(S, [x, z], look, [w, h, d], { col = MARBLE, steps = 1 } = {}) {
+export function plinth(S, [x, z], look, [w, h, d], { col = MARBLE, steps = 1, room = 0.6 } = {}) {
   const q = (e) => [[-w / 2 - e, -d / 2 - e], [w / 2 + e, -d / 2 - e], [w / 2 + e, d / 2 + e], [-w / 2 - e, d / 2 + e]].map((p) => turn(p, look)).map(([a, b]) => [x + a, z + b]);
   for (let k = steps; k > 0; k--) S.prism(q(0.25 + k * 0.35), 0, (steps - k + 1) * 0.16, 0xcfc8b8);
   S.prism(q(0), 0, h, col, { pat: [SLABS, 1.4, h / Math.max(1, Math.round(h / 0.9))], flood: 0.7 }), S.prism(q(0.12), h - 0.22, h, col, { flood: 0.7 }), S.prism(q(0.14), 0, 0.4 + steps * 0.16, col, { flood: 0.7 });
-  S.block(q(0.6 + steps * 0.35));
+  S.block(q(room + steps * 0.35));
 }
 export { BRONZE, limb, turn, circle, lerp };

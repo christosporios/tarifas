@@ -1,10 +1,11 @@
 // The open palm, a finger for each letter: every driver in Athens has given it and has been given it. The player asks for it, and the hand that is free goes up. It is only for the eye:
-// it costs nothing and changes nothing, and nobody in the street answers. What other players see of it is in street/palms.js.
+// it costs nothing and changes nothing, and nobody in the street answers, except where they think it is a greeting (street/greets.js). What other players see of it is in street/palms.js.
 import * as THREE from 'three';
 import { V } from './kit.js';
 import { MOUTZA_ABROAD, MOUTZA_LINES } from './lines.js';
 import { HINGE, PIVOT } from './fingers.js';
 import { frame, Loose } from './loose.js';
+import { Greets } from '../street/greets.js';
 
 const RUSH = 9; // milliseconds of every picture, while somebody waits for a hand that is not made yet
 const UP = 0.27, OUT = 0.1, STAY = 0.62, HOME = 0.46; // seconds
@@ -64,6 +65,7 @@ export class Moutza {
     this.hands = game.cabin.palms = [new Palm(game, 0, left), new Palm(game, 1, right)];
     this.hands[1].given = this.hands[0].given = () => this.given();
     this.wish = this.word = 0;
+    this.greets = new Greets(game); // where they take it for something else
   }
   /** Some palm is out there. */
   get out() {
@@ -95,6 +97,7 @@ export class Moutza {
     this.both = both;
     this.met = this.anybody();
     record.use('palm');
+    this.greets?.given();
     if (R && this.heard !== R && Math.random() < OFTEN) this.word = WORD[1];
   }
   /** What the one in the back has to say to it. */
@@ -105,6 +108,7 @@ export class Moutza {
   /** After the cabin has set itself up for this picture. */
   update(dt, playing) {
     if (!playing) return;
+    this.greets?.update(dt);
     if ((this.wish -= dt) > 0) this.raise();
     for (const h of this.hands) h.update(dt);
     if (this.word > 0 && (this.word -= dt) < WORD[1] - WORD[0]) this.remark();

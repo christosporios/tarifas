@@ -8,7 +8,7 @@ import type { Kind } from './talk/lettering';
 import { fresh } from './fresh';
 
 Object.assign(process.env, { LOCAL_DB: 'memory://', DATABASE_URL: '' });
-const s = await import('../db/schema'), { buy, deed, pick, plainly, wipe, write } = await import('./deeds'), { listed, near } = await import('./owners'), { rows } = await import('./db'), { CITIES } = await import('../src/cities/all.js');
+const s = await import('../db/schema'), { buy, deed, pick, plainly, wipe, write } = await import('./deeds'), { near } = await import('./owners'), { feats, listed } = await import('./feats'), { rows } = await import('./db'), { CITIES } = await import('../src/cities/all.js');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 /** Good rides, and what each of them brought. */
 const WHO = [[VETERAN, 50], [VETERAN - 1, 100], [VETERAN, 1], [VETERAN, 50], [VETERAN, 50], [VETERAN, 50]];
@@ -89,7 +89,16 @@ test('the page shows those who were told, without saying whose they are, and not
   assert.deepEqual(await listed(), []);
   await write(MORE, 'Σούλα Κ', fine, true), await write(RICH, 'Νίκη', fine), await pick(OTHER, FREE[4], true);
   const [is, ...rest] = await listed();
-  assert.deepEqual([rest, Object.keys(is).sort(), is.text, is.city, is.at instanceof Date], [[], ['at', 'city', 'plate', 'text'], 'Σούλα Κ', 'athens', true]);
+  assert.deepEqual([rest, Object.keys(is).sort(), is.text, is.city, is.at instanceof Date], [[], ['at', 'city', 'feats', 'plate', 'text'], 'Σούλα Κ', 'athens', true]);
+  assert.deepEqual([is.feats.rides, is.feats.km, is.feats.best, is.feats.stars, is.feats.did.length], [VETERAN, 0, 50, null, 6]);
   await wipe(MORE, true), assert.equal((await listed())[0].text, '');
   await forget(MORE), assert.deepEqual([await listed(), await deed(MORE)], [[], null]);
+});
+test('under each plate stand the same lines, whatever a browser has sent', () => {
+  const none = feats({ rides: 0, km: 0, best: 0, tarifas: null, deeds: null, guests: null }), odd = feats({ rides: 3, km: 12.9, best: 30.5, tarifas: '{', deeds: '{"did":{"stand got":"<b>","seller coffee":-2,"market in":1e9}}', guests: '{"length":4}' });
+  const some = feats({ rides: 3, km: 12.9, best: 30.5, tarifas: '{"stars":[5,4]}', deeds: '{"did":{"stand got":2,"smoke lit":9,"omen cats":1}}', guests: '["frapes","frapes","nobody"]' });
+  assert.deepEqual([none.stars, none.met, none.best, none.did.map(([, n]) => n)], [null, 0, 0, [0, 0, 0, 0, 0, 0]]);
+  assert.deepEqual([odd.met, odd.did.map(([, n]) => n)], [0, [0, 0, 0, 0, 99_999, 0]]);
+  assert.deepEqual([some.km, some.stars, some.met, some.best, some.did.map(([, n]) => n)], [12, 4.5, 1, 30.5, [2, 0, 0, 0, 0, 0]]);
+  assert.deepEqual(some.did.map(([name]) => name), none.did.map(([name]) => name));
 });

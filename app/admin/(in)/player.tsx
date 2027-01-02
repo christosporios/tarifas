@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { unstable_isUnrecognizedActionError as gone, useRouter } from 'next/navigation';
 import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import type { Claim, Claimed } from '@/lib/claims';
 import { KINDS, SPANS } from '@/lib/kinds';
 import type { Pass, Player } from '@/lib/player';
 import { FIRST, SIGNS } from '@/src/cities/signs.js';
 import { EVER, EXTREME, MINOR, TERMS, type Term, brief, shelter, sheltered, until } from '@/lib/terms';
 import { NAME } from '@/src/game/fine.js';
 import { GIVES, called } from '@/src/game/bought.js';
-import { ban, bringBack, expel, givePass, giveThings, shutDoor, silence } from '../actions';
+import { ban, bringBack, expel, givePass, claimProgress, giveThings, shutDoor, silence } from '../actions';
 import { Columns, Gauge } from './charts';
 import { useEdits } from './only';
 import { CLOCK, at, cents, dayName, n1 } from './say';
@@ -33,7 +34,7 @@ const ASK: Record<Task, string> = { quiet: 'Για πόσο να μη μιλάε
 export function Who({ id, licence, city, look = 'free', children }: Asked & { look?: string; children?: ReactNode }) {
   return (
     <button type="button" className={children ? 'whom' : `plate ${look}`} title="Δείτε τον παίκτη" aria-haspopup="dialog" onClick={(e) => (e.preventDefault(), dispatchEvent(new CustomEvent(OPEN, { detail: { id, licence, city, from: e.currentTarget } })))}>
-      {children ?? licence ?? '–'}
+      {children ?? (licence === 0 ? 'επιβάτης' : licence) ?? '–'}
     </button>
   );
 }
@@ -224,6 +225,8 @@ function About({ p, many: towns, none, small, again }: { p: Player; many: boolea
           {p.ties.shy && <><dt>Αιτήματα φίλων</dt><dd>δεν δέχεται</dd></>}
         </>}
         {p.moves.map((m) => <Fragment key={m.at}><dt>{m.from ? 'Ήρθε από' : m.gone ? 'Σβήστηκε' : 'Πήγε σε'}</dt><dd>{m.gone ? 'για όσα έφερε ο ' : 'άλλη συσκευή, '}<Who id={(m.from || m.to)!}>{(m.from || m.to)!.slice(0, 8)}</Who>, {when(m.at)}</dd></Fragment>)}
+        {p.progress && <><dt>Πρόοδος</dt><dd><span className="coins">{cents(p.progress.money)}</span>, {many(p.progress.done, 'κούρσα', 'κούρσες')} {!p.here && !p.banned && <Move key={p.id} id={p.id} done={again} />}</dd></>}
+        {p.claims.map((c) => <Fragment key={c.at}><dt>{c.ok ? 'Κωδικός προόδου' : 'Δεν ταίριαξε'}</dt><dd>{when(c.at)}, {c.old === p.id ? 'για τον' : 'για όσα είχε ο'} <Who id={c.old === p.id ? c.mine : c.old}>{(c.old === p.id ? c.mine : c.old).slice(0, 8)}</Who>, {c.ok && (c.used ? 'χρησιμοποιήθηκε, ' : 'δεν έχει χρησιμοποιηθεί, ')}από {c.by}</dd></Fragment>)}
         {p.before && <><dt>Πριν το νέο παιχνίδι</dt><dd><span className="coins">{cents(p.before.money)}</span>, {many(p.before.done, 'κούρσα', 'κούρσες')}, ως {when(p.before.at)} <Before id={p.id} done={again} /></dd></>}
         {p.deed && <><dt>Δικό του ταξί</dt><dd>{p.deed.plate}{p.deed.text && `, «${p.deed.text}»`} <Door id={p.id} deed={p.deed} done={again} /></dd></>}
         <dt>Κωδικός παίκτη</dt><dd>{p.id.slice(0, 8)}</dd>
@@ -249,6 +252,37 @@ function Before({ id, done }: { id: string; done: () => void }) {
     done();
   };
   return is ? <span role="status">{is}</span> : <button type="button" className="plain" onClick={go}>Δώστε τα πίσω</button>;
+}
+/** For somebody whose browser is gone, and who has no pass whose code could bring it all: what they say goes in here, and if it fits there is a code for the browser that they have now (lib/claims.ts). */
+function Move({ id, done }: { id: string; done: () => void }) {
+  const edits = useEdits(), [open, show] = useState(false), [is, set] = useState<Claimed | null>(null);
+  if (!edits) return null;
+  const go = async (f: FormData) => {
+    const said = (n: string) => String(f.get(n) || '').trim(), number = (n: string) => (said(n) ? +said(n).replace(',', '.') : undefined);
+    set({ ok: 'Μια στιγμή…' });
+    const r = await claimProgress({ old: id, mine: said('mine'), city: said('city') as Claim['city'], last: said('last'), first: said('first') || undefined, rides: number('rides'), euros: number('euros'), things: f.getAll('things').map(String) }).catch((e) => ({ error: failed(e) }) as Claimed);
+    set(r);
+    if (r.code) show(false);
+    done();
+  };
+  return (
+    <>
+      {is && <span role="status">{is.code && <><br /><b>{is.code}</b><br /></>}{is.error ? <span className="bad">{is.error}</span> : is.ok}</span>}
+      {open ? (
+        <form className="claim" onSubmit={(e) => (e.preventDefault(), void go(new FormData(e.currentTarget)))}>
+          <p>Γράψτε μόνο όσα σας είπε ο ίδιος, χωρίς να του πείτε τι βλέπετε εδώ. Ό,τι δεν θυμάται μένει κενό.</p>
+          <label>Ο κωδικός του τώρα<input name="mine" required minLength={8} maxLength={36} autoFocus autoComplete="off" placeholder="8 γράμματα" /></label>
+          <label>Πόλη<select name="city">{Object.entries(SIGNS).map(([c, s]) => <option key={c} value={c}>{s.is}</option>)}</select></label>
+          <label>Τελευταία βάρδια<input name="last" type="date" required /></label>
+          <label>Πρώτη μέρα<input name="first" type="date" /></label>
+          <label>Κούρσες<input name="rides" inputMode="numeric" pattern="\d+" autoComplete="off" /></label>
+          <label>Λεφτά<input name="euros" inputMode="decimal" pattern="\d+([.,]\d+)?" autoComplete="off" /></label>
+          <details><summary>Τι είχε στο ταξί</summary>{GIVES.map((t) => <label key={t}><input type="checkbox" name="things" value={t} /> {called(t)}</label>)}</details>
+          <div className="act"><button className="plain">Ελέγξτε και βγάλτε κωδικό</button><button type="button" className="plain" onClick={() => (show(false), set(null))}>Άκυρο</button></div>
+        </form>
+      ) : !is?.code && <button type="button" className="plain" onClick={() => (set(null), show(true))}>Χάθηκε ο browser του…</button>}
+    </>
+  );
 }
 /** Takes what stands on the doors of their own cab off, for everybody at once, or lets them write there again. */
 function Door({ id, deed: { text, shut }, done }: { id: string; deed: NonNullable<Player['deed']>; done: () => void }) {

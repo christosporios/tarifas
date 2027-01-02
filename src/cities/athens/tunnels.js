@@ -1,4 +1,4 @@
-// What the 26 tunnels of Athens look like, read off photographs taken in them and at their mouths. The map gives all of them the same tiles and lamps (tools/decks.mjs), and not one really has any tiles.
+// What the 25 tunnels of Athens look like, read off photographs taken in them and at their mouths. The map gives all of them the same tiles and lamps (tools/decks.mjs), and not one really has any tiles.
 // [x, z of the middle, metres from there to its ends, colour of the walls, lamps: '' none lit, 'sodium' or 'white', how far to the side these hang (0 the middle, 1 the wall), every how manyth of them there is, what the walls are of]
 // Of Αγίων Πάντων, Χαροκόπου and the one under the bridges at the end of Πειραιώς there is no photograph from inside: they have what the next ones have.
 export const TUNNELS = [
@@ -27,5 +27,4 @@ export const TUNNELS = [
   [-11119, 1475, 20, 0x9b978a, '', 0, 1, 'cast'],
   [-10984, 2890, 18, 0xb0a893, '', 0, 1, 'cast'],
   [-455, -4530, 14, 0x9a8d7b, 'sodium', 0, 2, 'stone'], // Βικέλα
-  [-1520, -1356, 2, 0xc0a48e, '', 0, 1, 'cast'], // Λένορμαν
 ];

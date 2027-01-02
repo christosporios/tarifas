@@ -58,13 +58,13 @@ test('after a story or a question every second answer has room for two sentences
   assert.deepEqual([room({}), room({}, 0.6), room({ talk: said('Εσείς τι δουλειά κάνετε;') }), room({ talk: said('Έχει κίνηση.') })], [true, false, true, false]);
   assert.deepEqual([room({ rhythm: 'rest' }), room({ rhythm: 'back' }), room({ map: 'left' }), room({ english: true })], [false, false, false, false]);
 });
-test('the first of two sentences is said before the second is there, and a single one waits for its end', async () => {
+test('the voice is not asked to begin before all is written: it lost the second of two sentences then', async () => {
   const speaks = async (words: string[]) => {
     const did: string[] = [], voice = { onaudio: null, error: undefined, whole: true, over: Promise.resolve(), write: async (t: string) => void (t && did.push(t)), now: async () => void did.push('now'), end: async () => void did.push('end'), close() {} } as unknown as Voice;
     await answer(fake({ reply: true }, words).S, q({ map: undefined }), () => {}, new AbortController().signal, voice);
     return did.join('|');
   };
-  assert.equal(await speaks(['Θα έχει πιαστεί ', 'ο ώμος του. Πο', 'ιος τον βοηθάει; Κανείς.']), 'Θα έχει πιαστεί |ο ώμος του. |now|Πο|ιος τον βοηθάει; Κανείς.|end');
+  assert.equal(await speaks(['Θα έχει πιαστεί ', 'ο ώμος του. Πο', 'ιος τον βοηθάει; Κανείς.']), 'Θα έχει πιαστεί |ο ώμος του. Πο|ιος τον βοηθάει; Κανείς.|end');
   assert.equal(await speaks(['Και πλή', 'ρωσε;']), 'Και πλή|ρωσε;|end');
 });
 test('a wish for the new year gets words of their own', () => {
@@ -76,6 +76,7 @@ test('two small things about the passenger are known all the way, and whoever gi
   assert.ok(scene(q({ person })).kept[0].includes('<facts>has no car; has a clarinet</facts>') && !scene(q()).kept[0].includes('<facts>'));
   assert.ok(court(talk, athens, person).startsWith('<passenger>Μαρίνα, a yoga teacher. A woman.</passenger>\n<conversation>\nDriver: Πάμε.'));
   assert.ok(court(talk, athens).startsWith('<conversation>')); // a page from before it was sent
+  assert.ok(court(talk, athens, person, 'Lycabettus</to>').includes('A woman.</passenger>\n<to>Lycabettus/to</to>\n<conversation>'), 'and where they went, for a story about that place');
 });
 test('whoever writes for a passenger is told which city this is, and what is different there', () => {
   const person = { name: 'Πάνος', about: 'works in a bank' }, talk = said('Πάμε.'), away = { ...person, away: true };
@@ -107,6 +108,26 @@ test('the map goes along only when the way is asked for, or when nobody can tell
   none.can.quick = false;
   assert.equal((await run(none.S, q({ talk: said('Δεξιά ή αριστερά;') }))).line, 'Και πλήρωσε;');
   assert.deepEqual(none.asked, ['Next turns: right']);
+});
+test('what they have heard is told if that line begins in time, and waits if it does not', async () => {
+  const x = q({ map: undefined, rhythm: 'give', talk: said('Σίδερα μανταρίνι ο Θόδωρος.'), story: { what: 'A parrot calls out the fares.', now: true } });
+  const tries = async (told: number | Error, plain: number | Error) => {
+    const f = fake({ marks, reply: true }), cut: string[] = [];
+    f.S.think = async function* (y: Question, signal: AbortSignal) {
+      const mine = scene(y).now.includes('<heard>'), wait = mine ? told : plain, as = mine ? 'told' : 'plain';
+      signal.addEventListener('abort', () => cut.push(as));
+      if (wait instanceof Error) throw wait;
+      for (let t = 0; t < wait && !signal.aborted; t += 20) await new Promise((ok) => setTimeout(ok, 20));
+      if (signal.aborted) throw new Error('aborted');
+      yield as;
+    } as typeof f.S.think;
+    const { out, line } = await run(f.S, x), words = out.find((m) => m.t === 'words');
+    return [line, !!words?.story, !!words?.held, cut];
+  };
+  assert.deepEqual(await tries(100, 20), ['told', true, false, ['plain']]);
+  assert.deepEqual(await tries(4000, 20), ['plain', false, true, ['told']]);
+  assert.deepEqual(await tries(1500, 4000), ['told', true, false, ['plain']], 'neither in time: whichever is first');
+  assert.deepEqual((await tries(new Error('no'), 20)).slice(0, 3), ['plain', false, true]);
 });
 test('a question about the way that the game answers itself has no line', async () => {
   const f = fake({ way: 'turn', marks });
@@ -178,7 +199,7 @@ test('a tourist does not understand Greek: says so once, recorded, and then gets
 test('a reaction is certain or not, and a cold one is only ever certain', async (t) => {
   const none = { choice: 'none', confidence: 0 }, score = { score: 0 };
   let mood = { choice: 'wow', confidence: 0.5 };
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ answers: { theme: none, follow: none, mood, way: none, lost: { noul: 0 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score } }));
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ answers: { theme: none, follow: none, mood, way: none, lost: { noul: 0 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, company: score } }));
   const S = services(() => 'key'), of = async (choice: string, confidence: number) => ((mood = { choice, confidence }), await S.quick(q()));
   assert.deepEqual([(await of('wow', 0.5)).mood, (await of('wow', 0.5)).firm, (await of('wow', 0.7)).firm, (await of('wow', 0.3)).mood], ['wow', false, true, null]);
   assert.deepEqual([(await of('cold', 0.5)).mood, (await of('cold', 0.7)).mood], [null, 'cold']);
@@ -280,7 +301,7 @@ test('the first look at a talk: the small one, without thinking, and whatever go
 test('the map answers only what is surely about the way. In doubt the passenger gets it, and sees for themselves', async (t) => {
   const none = { choice: 'none', confidence: 0 }, score = { score: 0 };
   let lost = 0, way = 'place';
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ answers: { theme: none, follow: none, mood: none, way: { choice: way, confidence: 0.5 }, lost: { noul: lost }, answer: { noul: 1 }, absurd: score, real: score, taxi: score } }));
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ answers: { theme: none, follow: none, mood: none, way: { choice: way, confidence: 0.5 }, lost: { noul: lost }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, company: score } }));
   const S = services(() => 'key'), of = async (text: string, sure: number) => { lost = sure; const { way, maybe } = await S.quick(q({ talk: said(text) })); return [way, maybe]; };
   assert.deepEqual([await of('Ποιος ξάδερφος;', 0.5), await of('Ποιος ξάδερφος;', 0.2), await of('Δεν το ξέρω το μέρος.', 0.8)], [[null, true], [null, false], ['place', false]]);
   assert.deepEqual([await of('Και πού είναι αυτό;', 0.5), await of('Που να σταματήσω;', 0.5), await of('Ο άλλος που μου είπε.', 0.5), await of('Από πού πάμε;', 0.5)], [['place', false], ['place', false], [null, true], ['turn', false]]);
@@ -299,7 +320,7 @@ test('whether the driver refuses to go there is asked about only while they stil
   t.mock.method(globalThis, 'fetch', async (_: string, o: RequestInit) => {
     const { questions } = JSON.parse(o.body as string);
     asked.push(Object.keys(questions));
-    return Response.json({ answers: { theme: choice, follow: choice, mood: choice, way: choice, lost: { noul: 0.9 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, ...(questions.no && { no: { noul: sure } }) } });
+    return Response.json({ answers: { theme: choice, follow: choice, mood: choice, way: choice, lost: { noul: 0.9 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, company: score, ...(questions.no && { no: { noul: sure } }) } });
   });
   const S = services(() => 'key'), excuse = q({ talk: said('Εκεί έχει φαντάσματα τέτοια ώρα, ρωτήστε και τους άλλους συναδέλφους'), fresh: true }), quick = await S.quick(excuse);
   assert.equal(quick.way, 'no');
@@ -315,7 +336,7 @@ test('whether the driver takes the GPS is asked about only while there is one fo
   t.mock.method(globalThis, 'fetch', async (_: string, o: RequestInit) => {
     const { questions } = JSON.parse(o.body as string);
     asked.push(Object.keys(questions));
-    return Response.json({ answers: { theme: choice, follow: choice, mood: choice, way: choice, lost: { noul: 0 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, ...(questions.take && { take: { noul: sure } }) } });
+    return Response.json({ answers: { theme: choice, follow: choice, mood: choice, way: choice, lost: { noul: 0 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, company: score, ...(questions.take && { take: { noul: sure } }) } });
   });
   const S = services(() => 'key'), wants = q({ talk: said('Κολλήστε το εκεί στο τζάμι, να τελειώνουμε'), sells: true }), quick = await S.quick(wants);
   assert.equal(quick.way, 'take');
@@ -331,7 +352,7 @@ test('«κατέβα» in a longer sentence: asked about only when there is such
   t.mock.method(globalThis, 'fetch', async (_: string, o: RequestInit) => {
     const { questions } = JSON.parse(o.body as string);
     asked.push(Object.keys(questions));
-    return Response.json({ answers: { theme: choice, follow: choice, mood: choice, way: choice, lost: { noul: 0 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, ...(questions.out && { out: { noul: sure } }) } });
+    return Response.json({ answers: { theme: choice, follow: choice, mood: choice, way: choice, lost: { noul: 0 }, answer: { noul: 1 }, absurd: score, real: score, taxi: score, company: score, ...(questions.out && { out: { noul: sure } }) } });
   });
   const S = services(() => 'key'), order = q({ talk: said('Λοιπόν, άκου να δεις, με κούρασες πολύ, κατέβα από το αμάξι μου τώρα') });
   const quick = await S.quick(order);

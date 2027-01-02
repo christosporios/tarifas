@@ -47,7 +47,9 @@ export function streets() {
   // the whole of it: somebody is always somewhere
   const { graph, places, stops } = both(...SHEETS.map((of) => ({ graph: read('graph', of), places: read('places', of), stops: read('stops', of) })) as Parameters<typeof both>);
   const [walls, bins] = ['walls', 'rounds'].map((f) => new URL(`../public/${CITY.files}pieces/${f}.bin`, import.meta.url)); // cut when the site is built
-  return Object.assign(new Nav().read(graph, places).serve(stops), existsSync(walls) && { walls: new Walls(readFileSync(walls)) }, existsSync(bins) && { bins: new Sets(new Int32Array(new Uint8Array(readFileSync(bins)).buffer)) });
+  const lined = new URL(`../public/${CITY.files}map/buses.json`, import.meta.url), nav = new Nav().read(graph, places).serve(stops);
+  if (existsSync(lined)) nav.ride(read('buses', 'map'));
+  return Object.assign(nav, existsSync(walls) && { walls: new Walls(readFileSync(walls)) }, existsSync(bins) && { bins: new Sets(new Int32Array(new Uint8Array(readFileSync(bins)).buffer)) });
 }
 
 /** The numbers that the pages know the cars by. */

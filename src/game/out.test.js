@@ -36,7 +36,7 @@ function ride({ x = 0, radius = 34, more, turns = 0, talk = 'idle', verdict = Pr
   const f = Object.create(Fares.prototype);
   Object.assign(f, {
     t: 100, state: 'ride', stopFor: 0, hush: 0, queue: [], stars: [], money: 10, done: 5, good: 0, shift: 0, empty: 0, signFor: 0, asking: null, hail: [], known: [['στο Σύνταγμα', 'Syntagma', 0, 0]], stuck: () => stuck,
-    detour: { update: none }, tape: new Tape(), refusal: { update: none, end: none, settle: none }, workshop: { update: none, waits: none, arrive: none, end: none }, treat: { update: none }, pita: { update: none, board: none, end: none }, admire: { update: none }, sugar: { update: none }, smell: { update: none, board: none }, guide: none, save: none, converse(dt) { this.hush -= dt; },
+    detour: { update: none }, tape: new Tape(), refusal: { update: none, end: none, settle: none }, workshop: { update: none, waits: none, arrive: none, end: none }, treat: { update: none }, pita: { update: none, board: none, end: none }, pos: { update: none, board: none, pays: (R) => R.card?.is }, admire: { update: none }, sugar: { update: none }, smell: { update: none, board: none }, guide: none, save: none, converse(dt) { this.hush -= dt; },
     say(...l) { said.push(l[0]); this.hush = 1; },
     g: {
       car, people, touch: false, nav: { nearest: () => null, under: () => null, offRoad: () => false }, map: { ride: none }, clock: { hour: 12 }, weather: { rain: 0 }, cabin: { drawMeter: none }, sound: { meter: none, cash: none, door: none, hushNow: none, say: none, left: 0 },
@@ -258,7 +258,7 @@ test('crashes come off the tip and the story, as a line of their own', async () 
     assert.ok(p.story.sum > 0 && Math.abs(r.f.money - 10 - (all - p.bumps)) < 1e-9);
   }
   const share = papers.map((p) => Math.round((p.bumps / (p.tip + p.story.sum)) * 20) / 20);
-  assert.deepEqual(share, [0, 0.05, 0.4, 1]);
+  assert.deepEqual(share, [0, 0.05, 0.3, 0.9]);
 });
 test('the best story pays twice the fare, and they still thank for it and remember it as the best', async () => {
   const r = ride({ x: 10, turns: 3, verdict: Promise.resolve({ absurd: 10, real: 10, taxi: 10, funny: 10, mean: false, title: 'x', remark: 'y' }) }), kept = [];
@@ -270,6 +270,40 @@ test('the best story pays twice the fare, and they still thank for it and rememb
   assert.deepEqual([p.story.times, p.story.sum, kept], [2, Math.round(p.fare * 20) / 10, [3]]);
   assert.ok(PARTING.great.some(([el]) => r.said.includes(el)), r.said.join());
   assert.deepEqual([0, 1.5, 3].map((w) => r.f.shown(w)), [0, 1.2, 2], 'a newcomer');
+});
+test('the receipt never pays less than the screen has said, and says why if it was hateful', async () => {
+  const marks = (n, more) => ({ absurd: n, real: n, taxi: n, funny: n, company: 0, mean: false, title: 'x', remark: 'y', ...more }), got = [];
+  for (const [worth, v] of [[3, marks(3)], [1, marks(10)], [0, marks(1, { company: 8 })], [0, marks(1, { company: 3 })], [2, null], [2, marks(9, { mean: true })]]) {
+    const r = ride({ x: 10, turns: 3, verdict: Promise.resolve(v) }), kept = [];
+    let p;
+    Object.assign(r.f.ride, { first: true, moan: 1e3, worth });
+    r.f.talk.keep = (_, w) => kept.push(w);
+    r.f.g.hud.receipt = (x) => x && (p = x);
+    const seen = r.f.shown(worth);
+    await r.go(20, { until: r.left });
+    assert.equal(p.story.sum, Math.round(p.fare * p.story.times * 10) / 10);
+    got.push([p.story.times >= seen, p.story.times, !!p.story.mean, kept[0] > 0]);
+  }
+  assert.deepEqual(got.map((g) => g[0]), [true, true, true, true, true, false]);
+  assert.deepEqual([got[0][1], got[1][1], got[3][1], got[5][1]], [2, 2, 0, 0]);
+  assert.ok(got[2][1] >= 1.5 && got[2][1] < 1.8, 'the best company, for a newcomer, who is easily pleased: ' + got[2][1]);
+  assert.deepEqual([got.map((g) => g[2]).indexOf(true), got[2][3]], [5, false], 'and no story goes round after good company');
+});
+test('a good story made for this very passenger brings 0.3 more, and a poor or a hateful one does not', async () => {
+  const marks = (n, more) => ({ absurd: n, real: n, taxi: n, funny: n, mean: false, title: 'x', remark: 'y', ...more }), got = [];
+  for (const v of [marks(10), marks(10, { fits: true }), marks(6, { fits: false }), marks(6, { fits: true }), marks(1, { fits: true }), marks(10, { fits: true, mean: true }), marks(1, { company: 9, fits: true })]) {
+    const r = ride({ x: 10, turns: 3, verdict: Promise.resolve(v) });
+    let p;
+    Object.assign(r.f.ride, { first: true, moan: 1e3 });
+    r.f.g.hud.receipt = (x) => x && (p = x);
+    await r.go(20, { until: r.left });
+    assert.equal(p.story.sum, Math.round(p.fare * p.story.times * 10) / 10);
+    got.push([p.story.times, p.story.fits]);
+  }
+  const [best, fit, good, goodFit, poor, mean, company] = got;
+  assert.deepEqual([best, fit, poor, mean], [[2, undefined], [2, undefined], [0, undefined], [0, undefined]], 'never more than the best');
+  assert.ok(company[0] > 0 && company[1] === undefined, 'it takes a story');
+  assert.ok(good[1] === undefined && Math.abs(goodFit[0] - good[0] - 0.3) < 1e-9 && goodFit[1] === 0.3);
 });
 test('a ride on the road brings a quarter of the fare more, whatever they have run into, and one over the pavements brings nothing', async () => {
   const papers = [];
@@ -287,6 +321,16 @@ test('a ride on the road brings a quarter of the fare more, whatever they have r
   }
   assert.deepEqual(papers.map((p) => p.proper / (Math.round(p.fare * 2.5) / 10)), [1, 1, 0]);
   assert.ok(papers[1].bumps >= papers[1].tip * 0.99);
+});
+test('the sign with the next turn costs half of the fare on every ride but the first, and nobody ends up with less than before', async () => {
+  for (const [first, hurt] of [[false, 0], [false, 1], [true, 0]]) {
+    const r = ride({ x: 700 }), papers = [];
+    r.f.lead = { update() {} };
+    Object.assign(r.f.ride, { first, hurt, moan: 1e3, km: 0, most: 0, arrow: true }), (r.f.g.hud.receipt = (p) => p && papers.push(p));
+    (r.car.x = 10), await r.go(5, { until: r.left });
+    const [p] = papers;
+    assert.ok(Math.abs(p.half - (first ? 0 : p.fare / 2)) < 0.051 && r.f.money > 10, `${p.half} of ${p.fare}, ${r.f.money} in the purse`);
+  }
 });
 test('the luck of a vasilopita lasts for so many paid rides and changes nothing of what they bring', async () => {
   const real = Math.random, papers = [];
@@ -331,6 +375,21 @@ test('who gets into a dented cab leaves less of the tip, and it stands on the re
   }
   const { p, paid } = await drives(0);
   assert.ok(p.worn === 0 && !('dents' in paid));
+});
+test('a ride by card costs 5% of all of it, and who could not pay by card leaves no tip: on the receipt, in the purse and on the server alike', async () => {
+  const drives = async (is) => {
+    const r = ride({ x: 160 }), papers = [];
+    Object.assign(r.f.g.hud, { receipt: (p) => p && papers.push(p) }), (r.f.g.sound.card = () => {}), (r.f.ride.card = is && { at: 5, is }), (r.f.ride.worn = 0.3);
+    (r.car.x = 0), await r.go(5, { until: r.left });
+    const p = papers[0];
+    assert.ok(Math.abs(r.f.money - 10 - (p.fare + p.tip + p.proper - p.worn - (p.fee || 0) - (p.short || 0))) < 1e-9, is);
+    assert.ok(Math.abs(r.ends[0][1].cut - p.worn - (p.fee || 0) - (p.short || 0)) < 0.006, is);
+    return { p, paid: r.notes.find(([what]) => what === 'paid')[1] };
+  };
+  const card = await drives('card'), all = card.p.fare + card.p.tip + card.p.proper - card.p.worn;
+  assert.ok(Math.abs(card.p.fee - all * 0.05) < 0.006 && card.paid.fee === card.p.fee && card.paid.card === 'card' && !card.p.short);
+  for (const is of ['none', 'caught']) { const { p, paid } = await drives(is); assert.ok(p.tip > 0 && p.short === p.tip && p.worn === 0 && !p.fee && paid.short === p.tip && p.lied === (is === 'caught'), is); }
+  for (const is of ['fooled', undefined]) { const { p, paid } = await drives(is); assert.ok(p.worn > 0 && !('fee' in p) && !('short' in p) && paid.card === is, is); }
 });
 test('what they promised to a driver who refused is not cut by crashes, but goes with them when they leave', async (t) => {
   const haggle = async (secs) => {

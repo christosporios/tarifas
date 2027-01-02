@@ -1,6 +1,8 @@
 // What is written on the cabs of whoever has it from us. First the logo of Wealthyhood, who advertise in the game: only on what we give to them (GIFTS in game/bought.js), never on anything for sale. It is theirs, so it is not ours to redraw: traced from the banners that they sent, all in one colour.
 // Here for whoever draws it on a cab (finery.js) or into one (cab/trinkets.js).
 
+import { picture } from '../facing.js';
+
 /** How large it is, in the numbers of the outlines below. The mark stands at its left end. */
 export const LOGO = { w: 2304, h: 384, mark: 468 };
 export const MARK = 'M0 0a130 130 0 0 1 130 130v254a130 130 0 0 1-130-130zM169 140a130 130 0 0 1 130 130v114a130 130 0 0 1-130-130zM468 0v254a130 130 0 0 1-130 130v-254a130 130 0 0 1 130-130z';
@@ -9,7 +11,7 @@ export const NAME = 'M588 301l-15-46-13-50-12-47-10-46 0-6 41 0 6 2 17 89 10 42 
 /** The logo into a canvas, w wide, from x and y on, in the colour that is set. only: the mark alone, and then that is w wide. */
 export function logo(g, x, y, w, only = false) {
   g.save();
-  g.translate(x, y), g.scale(w / (only ? LOGO.mark : LOGO.w), w / (only ? LOGO.mark : LOGO.w));
+  picture(g.translate(x, y) ?? g, w), g.scale(w / (only ? LOGO.mark : LOGO.w), w / (only ? LOGO.mark : LOGO.w));
   g.fill(new Path2D(only ? MARK : MARK + NAME), 'evenodd');
   g.restore();
 }
@@ -21,7 +23,7 @@ export const TIP = { w: 97, h: 14, cs: 74.25 };
 /** Into a canvas, w wide, from x and y on, in the colour that is set. */
 export function tip(g, x, y, w) {
   g.save();
-  g.translate(x, y), g.scale(w / TIP.w, w / TIP.w);
+  picture(g.translate(x, y) ?? g, w), g.scale(w / TIP.w, w / TIP.w);
   for (const [i, c] of [...'TIPSOOLCS'].entries()) {
     if (i === 7) g.translate(2, 0); // a little room before CS
     g.fill(new Path2D(LETTERS[c]), 'evenodd');

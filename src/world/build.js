@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { STONE as MASONRY } from './grain.js';
 import { casts } from './rings.js';
 import { mirrored } from './round.js';
+import { EYE_GLSL, ROOM_GLSL } from '../actors/room.js';
 
-// Surfaces. PIT is added for what lies in the stairwell: it is dark by day, and lit from the station at night.
-export const PLAIN = 0, MARBLE = 1, TILES = 2, GRANITE = 3, STEEL = 4, SHEET = 5, IRON = 6, TREADS = 7, STONE = 8, CLAY = 9, GRASS = 10, CAST = 11, PIT = 20, ALWAYS = 10;
+// Surfaces. ROOM is a window one sees through into what moves: in place of metres, how far what is behind it reaches forward and back. PIT is added for what lies in the stairwell: it is dark by day, and lit from the station at night.
+export const PLAIN = 0, MARBLE = 1, TILES = 2, GRANITE = 3, STEEL = 4, SHEET = 5, IRON = 6, TREADS = 7, STONE = 8, CLAY = 9, GRASS = 10, CAST = 11, ROOM = 12, PIT = 20, ALWAYS = 10;
 const linear = new Uint8Array(256).map((_, i) => Math.round(255 * new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r));
 
 export class Build {
@@ -98,14 +99,16 @@ export class Frame {
 export function buildMaterial(mats, sheet, moves) {
   return mats.lit(moves ? 'built-moving' : 'built', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), (s) => {
     s.uniforms.tSheet = sheet && !sheet.isTexture ? sheet : { value: sheet };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 info; varying vec4 vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvI = info;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 info; varying vec4 vI;' + (moves ? ' varying vec3 vLoc; varying vec3 vNor;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvI = info;' + (moves ? ' vLoc = position; vNor = normal;' : ''));
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tSheet, tNoise; uniform float uNight, uWet; varying vec4 vI; vec3 ownLight; float rough, metal;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tSheet, tNoise; uniform float uNight, uWet; varying vec4 vI; vec3 ownLight; float rough, metal;' + (moves ? ` varying vec3 vLoc; varying vec3 vNor; ${ROOM_GLSL}` : ''))
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         float kind = floor(vI.z + .5), pit = step(19.5, kind); kind -= 20. * pit;
         vec2 q = vI.xy, px = fwidth(q) + 1e-4; float far = smoothstep(.25, .9, max(px.x, px.y) * 3.);
         rough = .7, metal = 0.;
+        ${moves ? EYE_GLSL('vLoc', 'vNor') : ''}
         if (kind < .5) ;
+        ${moves ? `else if (kind > ${ROOM - 0.5}) { diffuseColor.rgb = room(vLoc, -eye, wide, q, vec3(1.17, .36, 2.5), vec2(1.02, 2.36), 1.5, q.x * 100., 99.) * .8; rough = .08; }` : ''}
         else if (kind < 1.5) { // slabs of white marble with grey veins
           vec2 g = q / vec2(.42, .62), near = min(fract(g), 1. - fract(g)) * vec2(.42, .62); vec2 id = floor(g);
           float r = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5), v = texture2D(tNoise, vec2(q.x * .9 + q.y * .5, q.y * .28 - q.x * .1) + r).r;
@@ -142,7 +145,7 @@ export function buildMaterial(mats, sheet, moves) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(rough, .2, uWet * .6 * (1. - pit));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal * (1. - pit * smoothstep(.5, 2.5, deep));')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += ownLight;');
-    s.grainLess = '(kind < .5 ? .5 : kind > 7.5 ? 1.6 : kind > 2.5 && kind < 3.5 ? 1. : .2)'; // stone and tiles are rough, metal, glass and marble are not
+    s.grainLess = '(kind > 11.5 ? 0. : kind < .5 ? .5 : kind > 7.5 ? 1.6 : kind > 2.5 && kind < 3.5 ? 1. : .2)'; // stone and tiles are rough, metal, glass and marble are not
   }, { relief: [MASONRY, 0.7, 0.16, 0.25], moves });
 }
 

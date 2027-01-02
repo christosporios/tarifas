@@ -19,7 +19,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(0, ok));
 process.env.NEXT_PUBLIC_FILES = `http://localhost:${server.address().port}`;
-const { arriving, early, load, sure, whole } = await import('../files.js'), at = (p) => `${process.env.NEXT_PUBLIC_FILES}/${p}`;
+const { arriving, early, load, soon, sure, whole } = await import('../files.js'), at = (p) => `${process.env.NEXT_PUBLIC_FILES}/${p}`;
 after(() => (server.closeAllConnections(), server.close()));
 
 test('a connection that goes silent counts as broken', async () => {
@@ -87,4 +87,13 @@ test('what one can drive without is tried until it is there, or known to be nowh
   assert.equal(missed.length, 3);
   assert.equal(await sure(fails(9, 404), (e) => missed.push(e), 1), undefined);
   assert.equal(missed.length, 4);
+});
+
+test('a street does not wait for what it can stand without', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { ready } = await import('./poles.js'), { skips } = await import('./skips.js'), never = () => new Promise(() => {});
+  const both = Promise.all([ready(never, 800, 800), skips(never, 800, 800)]);
+  await null, t.mock.timers.tick(5000);
+  assert.deepEqual(await both, [undefined, null]);
+  assert.equal(await soon(Promise.resolve(7)), 7);
 });

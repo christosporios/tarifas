@@ -24,11 +24,12 @@ import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
 import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 import { STAIRS } from './stairs-map.js';
 import { BOLLARDS, FREE } from './bollards-map.js';
 
 export default {
-  stands: STANDS, stop, fuel: FUEL, garages: GARAGES, turnSigns: TURN_SIGNS,
+  stands: STANDS, stop, fuel: FUEL, garages: GARAGES, salons: SALONS, turnSigns: TURN_SIGNS,
   gone: { ...GONE, '23_26': [[10446, 0]] }, // the last is a part of the grounds of Αγία Σοφία, which the map has as a house before the church
   known: {}, rim: {}, seen: {}, portraits: measured(() => import('./portraits/index.js')),
   levels: '',

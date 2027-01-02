@@ -26,7 +26,7 @@ export async function served(commit: string | null) {
   });
 }
 export type Noted = Omit<Change, 'city'> & { at: number; city: Id | null };
-/** The newest first. city: only what is for this one, or for all. */
+/** The newest first, without the codes of lib/claims.ts, which are about players. city: only what is for this one, or for all. */
 export const since = (days: number, city?: string, most = 300) => rows<Noted>(sql`
   select (extract(epoch from at) * 1000)::float8 as at, what, city, "from", "to" from changes
-  where at > now() - ${days}::int * interval '1 day' and (${city ?? null}::text is null or city is null or city = ${city ?? null}::text) order by id desc limit ${most}`);
+  where what <> 'progress code' and at > now() - ${days}::int * interval '1 day' and (${city ?? null}::text is null or city is null or city = ${city ?? null}::text) order by id desc limit ${most}`);

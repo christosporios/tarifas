@@ -6,10 +6,10 @@ import { settled } from './settings';
 import { child } from './terms';
 
 export type Listed = { plate: string; text: string; city: Id; at: Date };
-/** All of them for /pinakides, the newest first, and nothing that says whose they are. Without those of children, and of those who bought theirs before the garage said that it would stand there. */
-export async function listed(most = 5000): Promise<Listed[]> {
+/** All of them for /pinakides, the newest first. Whose they are (id) is for lib/feats.ts, which leaves it out. Without those of children, and of those who bought theirs before the garage said that it would stand there. */
+export async function shown(most = 5000): Promise<(Listed & { id: string })[]> {
   const [l, { quiet }] = await Promise.all([rows<Listed & { id: string }>(sql`select player_id as id, plate, text, city, at from deeds where listed order by at desc limit ${most}`), settled()]);
-  return l.filter((r) => !child(quiet[r.id] || 0)).map(({ plate, text, city, at }) => ({ plate, text, city, at: new Date(at) }));
+  return l.filter((r) => !child(quiet[r.id] || 0)).map((r) => ({ ...r, at: new Date(r.at) }));
 }
 
 /** What the city tells the others who drive there. Of a child nothing: whoever is one is not to be known again by the same plate every day. */

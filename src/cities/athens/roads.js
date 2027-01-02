@@ -9,6 +9,7 @@ import { onQuay } from './port.js';
 import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 import { GREENS, LANES, PLANS, WALKS } from './lanes-map.js';
 
 /** Where a shift may start: in a ring round the centre, 800 to 2,500 metres from it, so that not everybody drives in the same few streets.
@@ -71,6 +72,8 @@ export default {
   fuel: FUEL,
   /** Garages: src/game/garages.js. */
   garages: GARAGES,
+  /** Nail salons: src/game/salons.js. */
+  salons: SALONS,
   /** src/game/doors.js. */
   doors: DOORS, places: PLACES, southern: SOUTHERN, guarded: GUARDED, towns: TOWNS, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   /** A long ride ends no nearer to the middle than so many metres. */

@@ -11,6 +11,7 @@ import { STANDS } from './stands-map.js';
 import { FUEL } from './fuel-map.js';
 import { TURN_SIGNS } from './turn-signs.js';
 import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 import { STAIRS } from './stairs-map.js';
 import { BOLLARDS, FREE } from './bollards-map.js';
 import { carparks } from '../../world/carparks.js';
@@ -20,7 +21,7 @@ import * as molos from './molos.js';
 import * as tolls from './tolls.js';
 
 export default {
-  stands: STANDS, fuel: FUEL, garages: GARAGES, turnSigns: TURN_SIGNS,
+  stands: STANDS, fuel: FUEL, garages: GARAGES, salons: SALONS, turnSigns: TURN_SIGNS,
   gone: GONE,
   known: {}, rim: {}, seen: {}, portraits: () => [],
   levels: '',

@@ -47,9 +47,10 @@ const SEEN = { leopard: 'a leopard cover on the steering wheel', fringe: 'a gold
 
 /** What can be seen now of all that the driver has bought. */
 const seen = (hour, has) => Object.keys(REMARKS).filter((id) => has.has(id) && (id !== 'lights' || (dark(hour) && !bought.dim)));
-/** For <ride>: '' in a cab like any other. */
-export function sight(hour, { seen: has } = bought) {
+/** For <ride>: '' in a cab like any other. seats: which of FITS in cars.js they have. */
+export function sight(hour, { seen: has } = bought, seats = 'stock') {
   const all = seen(hour, has).flatMap((id) => SEEN[id] || []);
+  if (seats === 'beads') all.push('covers of wooden beads on the front seats, as old taxi drivers have them');
   return all.length ? ` In the cab the passenger sees ${all.join(', ')}.` : '';
 }
 

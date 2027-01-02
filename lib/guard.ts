@@ -45,9 +45,9 @@ export function where(headers: Headers) {
 }
 
 const HOURLY = /^(open$|friends:|mates:)/;
-/** Adds to today's counts. What nothing else in the database has the time of is counted by the hour as well, as hour:19:open, for the last 24 hours in /admin (lib/period.ts). */
+/** Adds to today's counts. What nothing else in the database has the time of is counted by the hour as well, as hour:19:open, for the last 24 hours in /admin (lib/period.ts). Always in the same order: two copies of the web that write the same counts in different ones wait for each other, and the database throws one of them out. */
 export async function count(entries: Record<string, number>) {
-  const some = Object.entries(entries).filter(([, n]) => n > 0).map(([key, n]) => ({ day: today as never, key, n: Math.round(n) }));
+  const some = Object.entries(entries).filter(([, n]) => n > 0).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, n]) => ({ day: today as never, key, n: Math.round(n) }));
   const values = [...some, ...some.filter((v) => HOURLY.test(v.key)).map((v) => ({ ...v, key: sql`'hour:' || to_char(now() at time zone 'Europe/Athens', 'HH24:') || ${v.key}::text` as never }))];
   if (values.length) await (await db()).insert(usage).values(values).onConflictDoUpdate({ target: [usage.day, usage.key], set: { n: sql`${usage.n} + excluded.n` } });
 }
@@ -65,14 +65,11 @@ const LIMITS = {
   turn: [150, 900], ear: [250, 1500], speak: [150, 900], judge: [100, 600], ride: [400, 2400],
 } as const;
 export type Kind = keyof typeof LIMITS;
-/** The same for somebody new, whom their first passenger answers without a pass (lib/taste.ts). More passes for the microphone than answers: some of what is said nobody understands. Nothing else is read out for them live. */
-export const TASTE = { turn: [6, 300], ear: [14, 700], judge: [6, 300] } as const;
-/** And from the passenger who says how things are done (lib/tutorial.ts): they ask to be asked, so there is a little more of it, in a count of its own. */
+/** The same for somebody new without a pass, from the passenger who says how things are done (lib/tutorial.ts). More passes for the microphone than answers: some of what is said nobody understands. Nothing else is read out for them live. */
 export const HOSTED = { turn: [8, 400], ear: [18, 900], judge: [8, 400] } as const;
-const POTS = { taste: TASTE, tutorial: HOSTED, trying: HOSTED }; // trying: the same for the owner, who only looks (lib/trying.ts)
-/** Which of the two somebody new has. */
-export type Free = keyof typeof POTS;
-const tasted = (kind: Kind, as: Free) => (kind in POTS[as] ? POTS[as][kind as keyof typeof TASTE] : null);
+/** Where that is counted. trying: for the owner, who only looks (lib/trying.ts). */
+export type Free = 'tutorial' | 'trying';
+const hosting = (kind: Kind) => (kind in HOSTED ? HOSTED[kind as keyof typeof HOSTED] : null);
 /** Where the answers of one pass are counted. day: when it was made. hours: how long one that was paid for lasts, which says how many answers it has. free: nobody paid for it. It lets them in just the same, but it may be good for a year, so its conversations are counted by the day. once: but not those of one that friends have brought (lib/friends.ts): it is for a day or a few, and what it costs is known. */
 export type Pot = { id: string; day: string; free: boolean; hours?: number; once?: true };
 /** Somebody with a pass, or with several (lib/hours.ts). id, code: of the one that stands for all of them. until: when the last of them is over. fine: until when they have the extras of the finer one, or 0. free: nobody paid for any of them. pots: one for each, in the order in which they are good. at: when the books said so.
@@ -97,14 +94,14 @@ async function purse(paid: Paid, kind: Kind) {
 }
 
 /** Counts one more. 'you': this player has had enough. 'off': passengers only talk to those with a pass or keys of their own. What is refused is not counted. A ride is written down for anybody.
-    own: with keys of their own they may go on for ten times as long. paid: their pass, which has a share of its own. taste: without either of them, how many answers there are in a day for all who are new. as: from which of their passengers. */
-export async function limited(kind: Kind, player: string, headers: Headers, { own = false, paid = null, taste = 0, as = 'taste' }: { own?: boolean; paid?: Paid | null; taste?: number; as?: Free }): Promise<'you' | 'off' | null> {
+    own: with keys of their own they may go on for ten times as long. paid: their pass, which has a share of its own. free: without either of them, how many answers there are in a day for all who are new. as: where they are counted. */
+export async function limited(kind: Kind, player: string, headers: Headers, { own = false, paid = null, free = 0, as = 'tutorial' }: { own?: boolean; paid?: Paid | null; free?: number; as?: Free }): Promise<'you' | 'off' | null> {
   paid = heard(paid);
-  const some = !own && !paid && taste ? tasted(kind, as) : null;
+  const some = !own && !paid && free ? hosting(kind) : null;
   if (!own && !paid && !some && kind !== 'ride') return 'off';
   const [one, address] = some || LIMITS[kind].map((n) => (own || paid ? n * 10 : n)), what = own ? `own-${kind}` : paid ? `paid-${kind}` : some ? `${as}-${kind}` : kind;
   const each = paid && !own ? 2e9 : one; // their passes have limits of their own: whoever has used one up and pays again goes on at once
-  let pot = `all:${what}`, most = some && kind === 'turn' ? taste : 2e9, when = today; // the others are only counted
+  let pot = `all:${what}`, most = some && kind === 'turn' ? free : 2e9, when = today; // the others are only counted
   if (paid && !own) ({ key: pot, day: when, most } = await purse(paid, kind)); // for as long as it is good, also past midnight
   const add = (k: string, max: number, after = sql`true`, day = today) => sql`insert into usage (day, key, n) select ${day}, ${k}, 1 where ${after} on conflict (day, key) do update set n = usage.n + 1 where usage.n < ${max}::int returning 1`;
   const [r] = await rows<{ you: number; pot: number }>(sql`

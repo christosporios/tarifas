@@ -86,7 +86,7 @@ export const HERS = {
 
 /** Picks a talk that fits the moment and has not been heard lately. can: whether one of the newer ones is recorded in this voice, for the game did not come with them. */
 export function nextTalk(c, heard, can = () => true) {
-  const of = c.tourist ? 'tourist' : 'talks', pool = [...(c.tourist ? TOURIST : TALKS), ...TALK[of], ...[...MORE[of], ...TALK.more[of]].filter(can)];
+  const of = c.tourist ? 'tourist' : 'talks', abroad = c.tourist && TALK.english, pool = [...(abroad ? [] : c.tourist ? TOURIST : TALKS), ...TALK[of], ...[...(abroad ? [] : MORE[of]), ...TALK.more[of]].filter(can)]; // abroad: they are at home, and what tourists say of Greece is not for them
   const fits = pool.filter((t) => !heard.includes(t.id) && (!t.old || c.old) && now(t, c));
   if (!fits.length) return null;
   // what is happening right now beats small talk

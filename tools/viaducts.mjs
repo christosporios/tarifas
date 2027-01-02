@@ -1,5 +1,5 @@
 // Roads of the south that run on a bridge from one end to the other. Its map lifts a street where it crosses another one and lets it down again right after that (bridges.mjs), so 600 m of
-// Ηετιώνεια Ακτή, above the port of Piraeus, lay on the ground with trees along them. This keeps the streets of `viaducts` in tools/cities/athens.mjs up from end to end, in the map as it is:
+// Ηετιώνεια Ακτή, above the port of Piraeus, lay on the ground with trees along them. This keeps the streets of `viaducts` in tools/cities/athens.mjs up from end to end, and lets those of `grades` come down evenly, in the map as it is:
 //   node tools/viaducts.mjs    after a new map of the south, before the tools that the README names for a change of streets, and once more after straight.mjs, which moves the lanes
 //   public/south/graph.json    how high they are (`lifts`), and that nobody parks there
 //   public/south/c/*.bin       the pieces that they run through, with a line between their lanes
@@ -39,13 +39,47 @@ export function raised(nav, streets) {
   }
   return out;
 }
-/** The streets that PLACE names. */
-export const viaducts = (nav) => (PLACE.viaducts || []).map(([x, z]) => {
+const named = (nav, [x, z], list) => {
   const e = nav.nearest(x, z, NEAR + 3, (o) => { const [mx, mz] = nav.at(o, o.len / 2); return o.main && Math.hypot(mx - x, mz - z) < NEAR; })?.e;
-  if (!e) throw new Error(`no street any more at ${x}, ${z}: see \`viaducts\` in tools/cities`);
+  if (!e) throw new Error(`no street any more at ${x}, ${z}: see \`${list}\` in tools/cities`);
   return e;
-});
+};
+/** The streets that PLACE names. */
+export const viaducts = (nav) => (PLACE.viaducts || []).map((p) => named(nav, p, 'viaducts'));
 
+/** The same for `grades` of PLACE, where such a bridge comes down to ground that rises: it climbs and falls evenly between the places named there, and does not go up and down with the hill. H: how high the ground is. all: what raised() says. Streets that
+    begin or end on one of these at a junction come along, and are as high as before at their other end. */
+export function graded(nav, H, all) {
+  const out = new Map(all), lift = (e, s) => liftAt({ up: out.get(e) || e.up, len: e.len }, s), mine = [];
+  for (const { streets, through } of PLACE.grades || []) {
+    let far = 0;
+    const way = streets.map((p) => { const e = named(nav, p, 'grades'), from = far; return (far += e.len), { e, from }; });
+    way.forEach(({ e }, k) => { if (k && way[k - 1].e.b !== e.a) throw new Error(`${e.i} does not go on from the street before it: see \`grades\` in tools/cities`); });
+    const at = through.map(([x, z, up]) => {
+      const { e, from, s, d } = way.map(({ e, from }) => { const [d, s] = onStreet(e, x, z); return { e, from, s, d }; }).sort((a, b) => a.d - b.d)[0], [px, pz] = nav.at(e, s);
+      if (d > NEAR) throw new Error(`no such street at ${x}, ${z}: see \`grades\` in tools/cities`);
+      return { s: from + s, y: H(px, pz) + (up ?? lift(e, s)), up };
+    });
+    for (const { e, from } of way) {
+      const n = Math.max(1, Math.round(e.len / STEP));
+      mine.push([e, Array.from({ length: n + 1 }, (_, k) => {
+        const d = (k / n) * e.len, s = from + d, q = at.findIndex((o, j) => j && s <= o.s + 0.01);
+        if (s < at[0].s || q < 1) return s < at[0].s || at.at(-1).up === null ? lift(e, d) : at.at(-1).up;
+        const a = at[q - 1], b = at[q], t = (s - a.s) / (b.s - a.s);
+        return Math.round(Math.max(0, b.y + (a.y - b.y) * ease(t) - H(...nav.at(e, d))) * 100) / 100;
+      })]);
+    }
+  }
+  for (const [e, up] of mine) out.set(e, up);
+  const own = new Set(mine.map(([e]) => e)), high = new Map();
+  for (const [e, up] of mine) high.set(e.a, up[0]), high.set(e.b, up.at(-1));
+  for (const [node, to] of high) for (const e of nav.nodes[node].all) {
+    if (own.has(e) || out.has(e) || !e.up) continue;
+    const end = e.a === node ? 0 : e.len, by = to - liftAt(e, end), n = e.up.length - 1;
+    if (Math.abs(by) > SEEN) out.set(e, e.up.map((v, k) => Math.round((v + by * ease(Math.abs((k / n) * e.len - end) / e.len)) * 100) / 100));
+  }
+  return out;
+}
 /** What is painted between the lanes of these streets where they are off the ground: each(where its row begins, [metres to the right of the middle, and where it belongs], which way the street goes). */
 export function dashes(streets, nav, i, j, high = [], each) {
   const ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK;
@@ -64,8 +98,8 @@ export function dashes(streets, nav, i, j, high = [], each) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { graph, places } = whole(), nav = new Nav().read(graph, places), streets = viaducts(nav), parts = SHEETS.slice(1).map((name) => ({ name, said: JSON.parse(fs.readFileSync(inPublic(`${name}/graph.json`), 'utf8')) })), now = new Set();
-  for (const [e, up] of raised(nav, streets)) if (up.length !== e.up?.length || up.some((v, k) => Math.abs(v - e.up[k]) > SEEN)) (e.up = up), now.add(e.i);
+  const { graph, places } = whole(), nav = new Nav().read(graph, places), streets = viaducts(nav), H = ground(), parts = SHEETS.slice(1).map((name) => ({ name, said: JSON.parse(fs.readFileSync(inPublic(`${name}/graph.json`), 'utf8')) })), now = new Set();
+  for (const [e, up] of graded(nav, H, raised(nav, streets))) if (up.length !== e.up?.length || up.some((v, k) => Math.abs(v - e.up[k]) > SEEN)) (e.up = up), now.add(e.i);
   const changed = nav.edges.filter((e) => now.has(e.i)), gone = {};
   for (const e of changed) {
     const { said } = parts.findLast(({ said }) => e.i >= said.after[2] || said.now.edges.some(([i]) => i === e.i)); // the last of them that says something about it is the one that counts
@@ -74,7 +108,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     (row[11] = 0), row.length > 14 && (row.length = 14), (e.kerbside = e.kerbleft = 0), (e.laid = undefined);
   }
   if (changed.length) for (const { name, said } of parts) fs.writeFileSync(inPublic(`${name}/graph.json`), JSON.stringify(said));
-  const patch = patcher(nav, ground(), (e) => now.has(e.i)), piece = (name) => inPublic(`${parts.findLast((p) => fs.existsSync(inPublic(`${p.name}/c/${name}.bin`)))?.name ?? 'south'}/c/${name}.bin`);
+  const patch = patcher(nav, H, (e) => now.has(e.i)), piece = (name) => inPublic(`${parts.findLast((p) => fs.existsSync(inPublic(`${p.name}/c/${name}.bin`)))?.name ?? 'south'}/c/${name}.bin`);
   let pieces = 0, moved = 0;
   for (const name of piecesOf(nav, changed)) {
     const r = fs.existsSync(piece(name)) && patch(name, piece(name));

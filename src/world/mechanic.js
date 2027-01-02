@@ -19,9 +19,16 @@ const UP = [0, 1, 0];
 const SPANNER = WORKSHOP.spanner.match(/[\d.]+/g).map(Number);
 
 /** One of the `sites` of a city, see src/cities/<id>/ground.js. */
-export function workshops(list = []) {
+export const workshops = (list) => frontage(list, {
+  key: 'garage', main: YELLOW, dark: BLACK, wide: WIDE, deep: DEEP, high: HIGH, wall: WALL, floor: FLOOR, gate: 2.75, name: () => WORKSHOP.name, furnish: () => furnish, glows, column, stop,
+  spots: (s) => [...s.at(-2.7, s.back - 0.45), 0.55], // the tyres before the shutter
+});
+/** A room at the foot of a house before which one stops, with its tall sign and its place at the kerb: the garages, and the nail salons (salon.js).
+    look: key: for its pictures, main, dark: its two colours, wide, deep, high, wall, floor: the room, as in inside.js, gate: half of what is kept free before it, name(k), furnish(k): of the one in row k, glows(s), column(g, w, h), stop(g, w, h): what is painted on the two boards, spots(s): what stands outside. */
+export function frontage(list = [], look) {
+  const { key, main: YELLOW, dark: BLACK, wide, deep, high, wall, floor, gate } = look;
   const all = planned(list), own = (i, j) => all.filter((s) => here(s.x, s.z, X0 + i * CHUNK, Z0 + j * CHUNK)), foot = (s) => [POST.u, POST.back - s.kerb];
-  const rooms = all.map((s) => { const [x, z] = s.at(0, s.back); return { name: WORKSHOP.name, x, z, wide: WIDE, deep: DEEP, high: HIGH, wall: WALL, floor: FLOOR, furnish, glows }; });
+  const rooms = all.map((s, k) => { const [x, z] = s.at(0, s.back); return { name: look.name(k), x, z, wide, deep, high, wall, floor, furnish: look.furnish(k), glows: look.glows }; });
   const tend = (c) => { for (const s of near(all, c.ox, c.oz)) free(c, s); };
   const walls = (i, j) => own(i, j).flatMap((s) => { const [u, v] = foot(s), p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => s.at(u + a * 0.08, v + b * 0.08)); return p.map((a, k) => [...a, ...p[(k + 1) % 4]]); });
 
@@ -52,8 +59,8 @@ export function workshops(list = []) {
       const c = Math.cos(s.a), n = Math.sin(s.a), at = (u, v, up) => { const [x, z] = s.at(u, v); return [x - ox, H(x, z) + KERB + up, z - oz]; }, on = (u, v, up) => { const [x, z] = s.at(u, v); return [x - ox, H(x, z) + up, z - oz]; }, [u, v] = foot(s);
       P.box(at(u, v, 0), [c, n], [-n, c], 0.09, 0.09, 0.5, 0, YELLOW), P.box(at(u, v, HERE.y - HERE.hh), [c, n], [-n, c], HERE.thick, HERE.hw, 2 * HERE.hh, 0, BLACK);
       bay(P, s, on), glows.push(...on(1.5, -s.kerb - 1.2, 0), 4.2, 4.6, 3.6, 1.3);
-      for (const e of [-1, 1]) for (let a = -s.kerb + 0.16, k = 0; a < s.back - 0.2; a += 0.6, k++) { const b = Math.min(a + 0.6, s.back - 0.05), w = 0.07; P.quad(at(e * 2.75 - w, b, 0.015), at(e * 2.75 + w, b, 0.015), at(e * 2.75 + w, a, 0.015), at(e * 2.75 - w, a, 0.015), UP, 0, k % 2 ? BLACK : YELLOW); }
-      spots.push(...s.at(u, v), 0.4, ...s.at(-2.7, s.back - 0.45), 0.55);
+      for (const e of [-1, 1]) for (let a = -s.kerb + 0.16, k = 0; a < s.back - 0.2; a += 0.6, k++) { const b = Math.min(a + 0.6, s.back - 0.05), w = 0.07; P.quad(at(e * gate - w, b, 0.015), at(e * gate + w, b, 0.015), at(e * gate + w, a, 0.015), at(e * gate - w, a, 0.015), UP, 0, k % 2 ? BLACK : YELLOW); }
+      spots.push(...s.at(u, v), 0.4, ...look.spots(s));
     }
     return { glows, spots };
   }
@@ -62,7 +69,7 @@ export function workshops(list = []) {
     return own(i, j).flatMap((s) => {
       const [u, v] = foot(s), y = H(...s.at(u, v)) + KERB, r = [-Math.sin(s.a), Math.cos(s.a)];
       const put = (key, w, h, draw, back, { y: up, hw, hh, thick }, lit) => { const [x, z] = s.at(u, back - s.kerb); return { key, w, h, draw, x: x - X0 - i * CHUNK, y: y + up, z: z - Z0 - j * CHUNK, r, hw, hh, lit, gap: thick + 0.012 }; };
-      return [put('garage post', 160, 400, (g) => column(g, 160, 400), SIGN.back, SIGN, 0.95), put('garage here', 196, 112, (g) => stop(g, 196, 112), POST.back, HERE, 0.8)];
+      return [put(`${key} post`, 160, 400, (g) => look.column(g, 160, 400), SIGN.back, SIGN, 0.95), put(`${key} here`, 196, 112, (g) => look.stop(g, 196, 112), POST.back, HERE, 0.8)];
     });
   }
   return { tend, walls, rooms, draw, build, boards };
@@ -157,28 +164,31 @@ function furnish(P, L, s, want, flat, fine) {
   }
 }
 
-/** The spanner in a square of that size at x, y. */
-function spanner(g, x, y, size, ink) {
+/** A sign of straight lines in a square of that size at x, y. */
+export function outline(g, path, x, y, size, ink) {
   g.fillStyle = ink, g.beginPath();
-  for (let k = 0; k < SPANNER.length; k += 2) g[k ? 'lineTo' : 'moveTo'](x + (SPANNER[k] * size) / 24, y + (SPANNER[k + 1] * size) / 24);
+  for (let k = 0; k < path.length; k += 2) g[k ? 'lineTo' : 'moveTo'](x + (path[k] * size) / 24, y + (path[k + 1] * size) / 24);
   g.closePath(), g.fill();
 }
+const spanner = (g, ...at) => outline(g, SPANNER, ...at);
 function band(g, w, h) {
   g.fillStyle = INK, g.fillRect(0, 0, w, h), g.fillStyle = GOLD, g.fillRect(0, h * 0.9, w, h * 0.1);
   g.textAlign = 'center', g.font = type('fat', h * 0.82), g.fillText(WORKSHOP.name, w / 2, h * 0.76, w * 0.6);
   for (const x of [w * 0.1, w * 0.9]) spanner(g, x - h * 0.55, h * -0.1, h * 1.1, GOLD);
 }
 /** The tall sign: the spanner in its disc, and the name under it, letter by letter. */
-function column(g, w, h) {
-  g.fillStyle = GOLD, g.fillRect(0, 0, w, h);
-  g.fillStyle = INK, g.beginPath(), g.arc(w / 2, w * 0.5, w * 0.42, 0, 7), g.fill(), spanner(g, w * 0.02, w * 0.02, w * 0.96, GOLD);
-  const from = w * 0.93, step = (h - from - w * 0.08) / WORKSHOP.name.length;
-  g.textAlign = 'center', g.fillStyle = INK, g.font = type('fat', step * 1.15);
-  [...WORKSHOP.name].forEach((t, k) => g.fillText(t, w / 2, from + step * (k + 0.88), w * 0.7));
+const column = (g, w, h) => tall(g, w, h, GOLD, INK, WORKSHOP.name, SPANNER);
+export function tall(g, w, h, main, ink, name, path) {
+  g.fillStyle = main, g.fillRect(0, 0, w, h);
+  g.fillStyle = ink, g.beginPath(), g.arc(w / 2, w * 0.5, w * 0.42, 0, 7), g.fill(), outline(g, path, w * 0.02, w * 0.02, w * 0.96, main);
+  const from = w * 0.93, step = (h - from - w * 0.08) / name.length;
+  g.textAlign = 'center', g.fillStyle = ink, g.font = type('fat', step * 1.15);
+  [...name].forEach((t, k) => g.fillText(t, w / 2, from + step * (k + 0.88), w * 0.7));
 }
 /** What newcomers do not know: that one only has to stop. */
-function stop(g, w, h) {
-  g.fillStyle = GOLD, g.fillRect(0, 0, w, h), g.fillStyle = INK, g.textAlign = 'center';
+const stop = (g, w, h) => halt(g, w, h, GOLD, INK);
+export function halt(g, w, h, main, ink) {
+  g.fillStyle = main, g.fillRect(0, 0, w, h), g.fillStyle = ink, g.textAlign = 'center';
   g.font = type('tight', h * 0.36), g.fillText('ΣΤΑΜΑΤΗΣΤΕ', w / 2, h * 0.42, w * 0.92);
   g.font = type('tight', h * 0.42), g.fillText('ΕΔΩ', w * 0.42, h * 0.88, w * 0.5);
   const x = w * 0.72, y = h * 0.54, a = h * 0.17;
