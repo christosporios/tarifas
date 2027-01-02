@@ -64,9 +64,10 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
     await drop();
     (line = write(q, map)), (tells = false);
   } else if (spare) {
-    const slow = setTimeout(() => wake(), Math.max(0, PATIENT - ms()));
+    let up = false; // told by the timer itself: it can go off a moment before ms() says so, and then nobody would wake this again until the slow one begins
+    const slow = setTimeout(() => ((up = true), wake()), Math.max(0, PATIENT - ms()));
     // the one with it, if it has begun by then. After that whichever begins first
-    while (!line.pieces.length && !(ms() >= PATIENT && spare.pieces.length) && !(line.over && (spare.pieces.length || spare.over)) && !signal.aborted) await new Promise<void>((ok) => (wake = ok));
+    while (!line.pieces.length && !(up && spare.pieces.length) && !(line.over && (spare.pieces.length || spare.over)) && !signal.aborted) await new Promise<void>((ok) => (wake = ok));
     clearTimeout(slow);
     if (!line.pieces.length && spare.pieces.length) line.stop(), (line = spare), (tells = false), (held = true);
     else spare.stop();

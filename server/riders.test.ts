@@ -67,7 +67,7 @@ test('both may speak at once, and nobody before they are in the cab', () => {
   assert.ok(is(o).includes('mine') && is(o).includes('air'));
 });
 
-test('whoever is thrown out is silent from that moment, does not come back, and the list hears of it', () => {
+test('whoever is thrown out is silent from that moment, and the list hears of it', () => {
   const { o, riders, seat, ride } = town(), f = ride();
   riders.rider(f.seat, { t: 'talk' }), riders.driver('streamer', { ride: 'r1', is: 'end', why: 'thrown' });
   assert.equal(riders.sound('follower', PIECE, f.seat), false);

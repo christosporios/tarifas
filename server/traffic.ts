@@ -21,7 +21,7 @@ import { DECK, LIT, pack, packed, REACH } from '../src/game/wire.js';
 export type Driver = { id: string; x: number; z: number; h: number; v: number; gaze?: number; here: boolean; horn?: boolean; deck?: number };
 export type Car = { id: number; n: number; beat: number; deck?: number; kind: number; look: number; len: number; hw: number; x: number; z: number; h: number; v: number; brake: number; blink: number; struck: number; honk?: number; tail?: boolean; gone?: boolean; hops?: number; away?: boolean };
 type Told = { id: number; x: number; z: number; h: number; v: number; lit: number; turn: number };
-type Walker = { x: number; z: number; h: number; v: number; on: true };
+type Walker = { x: number; z: number; h: number; v: number; on: boolean; from: [x: number, z: number, since: number] };
 /** A page, as far as it is only told where the cars are. */
 export type Ear = { x: number; z: number; told: Map<number, Told> | Heard | null; turn: number; beat?: number };
 export type Page = Driver & Ear & { fresh: boolean; begun: boolean; has: number; trail: Trail; round: Round; tail: { n: number; c: Car; said: string } | null; walkers: Walker[]; walked: number };
@@ -33,6 +33,7 @@ const WIDE = 3, SQUARE = (REACH + 10) / WIDE; // squares on either side that any
 const ACROSS = 256, square = (at: number) => Math.min(ACROSS - 1, Math.max(0, Math.floor(at / SQUARE) + ACROSS / 2)); // squares in either direction: 35 km
 const TOUCH = 12; // metres: nobody runs into a car whose end is further away
 const CROSSING = 700; // milliseconds that we believe in somebody on a zebra without hearing of them again
+const STOOD = 45_000, SPOT = 1.5, STRIDE = 1; // milliseconds after which cars no longer wait for somebody who stands on the road, metres within which that is standing, and how far one gets between two words from a page. People who could not get past a parked cab held up everybody on Ακτή Καλιμασσιώτη for an hour (2 January 2027)
 const HONK = 300; // milliseconds that a horn is passed on
 // Milliseconds that a tick may take on average, with everything that is told about it. Above that there are fewer cars for everybody, and below the second number slowly more again.
 // Above OVER it is late at most of its steps, as when others on the same host want the processors all at once: then three times as quickly.
@@ -187,8 +188,11 @@ type Way = { lane: boolean; e: { i: number }; dir: number; to: Way };
 export const streetOf = ({ route, i }: { route: Way[]; i: number }) => { const P = route[i], { e, dir } = P.lane ? P : P.to; return e.i * 2 + (dir > 0 ? 1 : 0); };
 /** How many of these cars stand still around a place. */
 export const standing = (cars: Car[], x: number, z: number) => cars.reduce((n, c) => n + +(c.v < 1 && Math.abs(c.x - x) < AROUND && Math.abs(c.z - z) < AROUND), 0);
-/** Those of them, as a page tells it, who are crossing the road there. */
-export const crossing = (p: { x: number; z: number }, at: unknown[]): Walker[] => at.slice(0, 8).filter((w): w is number[] => Array.isArray(w) && w.length === 4 && w.every(Number.isFinite) && Math.hypot(w[0] - p.x, w[1] - p.z) < 90).map(([x, z, h, v]) => ({ x, z, h, v, on: true }));
+/** Those of them, as a page tells it, who are crossing the road there. p.walkers: who did when it last said so. Those whom the city before has left behind may come without `from`. */
+export const crossing = (p: { x: number; z: number; walkers: Walker[] }, at: unknown[], now: number): Walker[] => at.slice(0, 8).filter((w): w is number[] => Array.isArray(w) && w.length === 4 && w.every(Number.isFinite) && Math.hypot(w[0] - p.x, w[1] - p.z) < 90).map(([x, z, h, v]) => {
+  const was = p.walkers.find((o) => o.from && Math.hypot(o.x - x, o.z - z) < STRIDE && Math.hypot(o.from[0] - x, o.from[1] - z) < SPOT), from = was?.from ?? [x, z, now];
+  return { x, z, h, v, on: now - from[2] < STOOD, from };
+});
 /** Is this car close enough for somebody to have run into it? */
 export const touches = (p: { x: number; z: number }, c: Car) => Math.hypot(c.x - p.x, c.z - p.z) < TOUCH + c.len / 2;
 
@@ -364,7 +368,7 @@ export class Streets {
   walk(id: string, at: unknown) {
     const p = this.pages.get(id);
     if (!p || !Array.isArray(at)) return;
-    (p.walked = this.last), (p.walkers = crossing(p, at));
+    (p.walkers = crossing(p, at, this.last)), (p.walked = this.last);
   }
 
   // ---- the black saloon: a story of one passenger, but everybody sees it

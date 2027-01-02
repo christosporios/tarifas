@@ -205,7 +205,7 @@ export class Quarters {
   }
   walk(id: string, at: unknown) {
     const p = this.pages.get(id);
-    if (p && Array.isArray(at)) (p.walked = this.last), (p.walkers = crossing(p, at));
+    if (p && Array.isArray(at)) (p.walkers = crossing(p, at, this.last)), (p.walked = this.last);
   }
   tail(id: string, n: number, back: number) {
     this.calls.push({ what: 'tail', id, n, back });

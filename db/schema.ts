@@ -813,15 +813,15 @@ export const streamers = pgTable('streamers', {
   lookedAt: timestamp('looked_at', { withTimezone: true }), // when their page last asked who waits. Without it nobody is picked, so the list counts as closed
 }, (t) => [index('streamers_player').on(t.playerId)]);
 
-/** Who waits for one of them, or has been in their cab. Deleted a day after they were last seen, unless they were thrown out. */
+/** Who waits for one of them, or has been in their cab. Deleted a day after they were last seen, unless the streamer has blocked them. state out: put out of the cab, which alone keeps nobody away. */
 export const riders = pgTable('riders', {
   id: uuid().primaryKey().defaultRandom(),
   login: text().notNull().references(() => streamers.login, { onDelete: 'cascade' }),
-  twitchId: text('twitch_id').notNull(), // whoever was thrown out does not come back with another browser
+  twitchId: text('twitch_id').notNull(), // whoever is blocked does not come back with another browser
   name: text().notNull(), // what the streamer and those who watch read over their head. '' once they have had everything deleted
   playerId: uuid('player_id'), // null: the same
-  state: text({ enum: ['mic', 'wait', 'called', 'comes', 'missed', 'rode'] }).notNull().default('wait'), // mic: their page has not heard them speak yet, and nobody is picked without that. called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
-  blocked: boolean().notNull().default(false), // thrown out: never again with this streamer
+  state: text({ enum: ['mic', 'wait', 'called', 'comes', 'missed', 'rode', 'out'] }).notNull().default('wait'), // mic: their page has not heard them speak yet, and nobody is picked without that. called: picked, and has a few seconds to say that they come. missed: they have not. rode: they have been in the cab
+  blocked: boolean().notNull().default(false), // the streamer does not want them in the cab any more, and can take that back
   joinedAt: now('joined_at'),
   seenAt: now('seen_at'), // whose page has gone is not picked
   rodeAt: timestamp('rode_at', { withTimezone: true }), // whoever has been in the cab comes after all who have not
