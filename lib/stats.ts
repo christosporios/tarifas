@@ -18,8 +18,8 @@ type Totals = { players: number; fresh: number; shifts: number; hours: number; m
 export async function totals(days: number, back: 0 | 1): Promise<Totals> {
   const p = period(days), inside = (col: string) => p.inside(col, back);
   const [r] = await rows<Totals>(sql`
-    with s as (select * from sessions where ${inside('started_at')}), m as (select distinct player_id from sessions where ${p.played(back)}), w as (${shifts(inside('started_at'))}),
-         r as (select * from rides where ${inside('started_at')})
+    with s as (select player_id, started_at, seconds from sessions where ${inside('started_at')}), m as (select distinct player_id from sessions where ${p.played(back)}), w as (${shifts(inside('started_at'))}),
+         r as (select outcome, score from rides where ${inside('started_at')})
     select (select count(*) from m)::int as players,
            (select count(*) from players where ${inside('created_at')} and id in (select player_id from s))::int as fresh,
            (select count(*) from w)::int as shifts,

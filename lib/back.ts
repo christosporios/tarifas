@@ -58,16 +58,16 @@ export async function week(days: number, city?: string): Promise<number[][]> {
 export async function reach(days: number, city?: string) {
   const { inside, played, start } = period(days);
   const [r] = await rows<{ opened: number | null; started: number; boarded: number; paid: number; players: number; air: number; back: number; spoke: number; bought: number; aired: number | null; others: number | null }>(sql`
-    with s as (${parts(sql`${inside('started_at')} ${there(city)}`)}),
+    with s as materialized (${parts(sql`${inside('started_at')} ${there(city)}`)}),
+         went as materialized (select r.id, r.player_id, r.outcome, s.shift from rides r join s on s.id = r.session_id),
          p as (select player_id, (select count(distinct ${DAY}) from sessions x where x.player_id = s.player_id) > 1 as back,
                       exists (select 1 from events e join sessions v on v.visit = e.visit where v.player_id = s.player_id and e.what = 'air' and e.how = 'spoke' and e.at >= ${start}) as air
                from (select distinct player_id from sessions where ${played()} ${there(city)}) s)
-    select ${opened(days)} as opened, (select count(distinct shift) from s)::int as started,
-           (select count(distinct s.shift) from rides r join s on s.id = r.session_id)::int as boarded,
-           (select count(distinct s.shift) from rides r join s on s.id = r.session_id where r.outcome = 'paid')::int as paid,
+    select ${opened(days)} as opened, (select count(distinct shift) from s)::int as started, w.boarded, w.paid,
            (select count(*) from p)::int as players, (select count(*) from p where air)::int as air, (select count(*) from p where back)::int as back,
-           (select count(distinct r.player_id) from answers a join rides r on r.id = a.ride_id where a.theme is distinct from 'way' and r.session_id in (select id from s))::int as spoke,
+           (select count(distinct went.player_id) from answers a join went on went.id = a.ride_id where a.theme is distinct from 'way')::int as spoke,
            (select count(distinct player_id) from passes where kind = 'paid' and refunded_at is null and created_at >= ${start} and player_id in (select player_id from p))::int as bought,
-           (select avg(back::int) from p where air)::float as aired, (select avg(back::int) from p where not air)::float as others`);
+           (select avg(back::int) from p where air)::float as aired, (select avg(back::int) from p where not air)::float as others
+    from (select count(distinct shift)::int as boarded, count(distinct shift) filter (where outcome = 'paid')::int as paid from went) w`);
   return r;
 }
