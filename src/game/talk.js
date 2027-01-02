@@ -259,10 +259,11 @@ export class Ear {
   /** The final word, when the key is up. */
   async words() {
     let refused;
-    const best = await this.whole().catch((e) => ((this.error = e.message), void (refused = e.status === 403)));
+    const best = await this.whole().catch((e) => ((this.error = e.message), void (refused = e.status === 403 || e.status === 502)));
     if (best) return best;
     await Promise.race([this.live, wait(1500)]);
-    // from 28 Dec 2026 on up to one in a hundred was refused as «not found or expired», long before its time. Most were heard all the same, as they were said; the others were lost
+    // from 28 Dec 2026 on up to one in a hundred was refused as «not found or expired», long before its time. Most were heard all the same, as they were said; the others were lost.
+    // By way of our server nothing is heard meanwhile, so there every refusal was a lost one. 502: ElevenLabs did not answer it, or not with what was said
     if (!this.text && refused && this.again) return (await this.again().then((next) => ((this.pass = next), this.whole())).catch(() => '')) || this.text;
     return this.text;
   }
@@ -283,7 +284,10 @@ export class Ear {
     const pcm = new Int16Array(Math.round(secs * 16000));
     all.reduce((at, piece) => (pcm.set(piece, at), at + piece.length), 0);
     const r = await fetch(`talk/hear?fine&city=${CITY.id}${english ? '&english' : ''}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-pass': whole }, body: new Coder(true).code(pcm), signal: AbortSignal.timeout(Math.round(10e3 + 500 * secs)) });
-    if (!r.ok) throw new Error('hear ' + r.status);
+    if (!r.ok) {
+      const { scribe: said } = await r.json().catch(() => ({}));
+      throw Object.assign(new Error(`hear ${r.status}${said ? ` scribe ${said}` : ''}`), { status: r.status });
+    }
     this.round = round = way; // only now: it may have been the whole network
     return (await r.json()).text;
   }

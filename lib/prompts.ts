@@ -88,11 +88,11 @@ const PAPER = new Set(Object.values(REMARKS).flat()); // written on receipts, ne
 /** What is said in one city only: where people there want to go, and what else is its own or said in other words there (src/cities/<id>/talk.js). Some of it came with the game. What they bring up is in the database. */
 export function own(id: Id): Line[] {
   const { roads, talk } = CITIES[id], hers: Record<string, string> = { ...HERS, ...talk.hers }, said = (o?: object) => Object.values(o || {}).flat(); // of what somebody says by occasion
-  const known = 'places' in talk ? (talk.places as string[][]) : [], near = known.length ? [...known.map(([to, en]) => [to.split(',')[0], en]), ...(roads.extra as unknown as string[][])] : []; // of Athens' places the game came with all this
+  const known = 'places' in talk ? (talk.places as unknown as [to: string, en: string, street: string, once?: unknown][]) : [], near = known.length ? [...known.filter((p) => p[3] !== true).map(([to, en]) => [to.split(',')[0], en]), ...(roads.extra as unknown as string[][])] : []; // of Athens' places the game came with all this
   const other = Object.entries({ ...('swap' in talk && talk.swap), ...('dialect' in talk && talk.dialect) }).filter(([was]) => !PAPER.has(was));
   return [
     ...([...roads.doors, ...roads.places, ...roads.southern] as string[][]).flatMap(([to, en]) => [...asks(to).slice(0, 2).map((el) => greek(el)), english(asksEn(en))]),
-    ...known.flatMap(([to, en]) => [...asks(to).map((el) => greek(el)), english(asksEn(en))]),
+    ...known.flatMap(([to, en, , once]) => [...(once === true ? [asks(to)[1]] : asks(to)).map((el) => greek(el)), english(asksEn(en))]),
     ...[...near.flatMap(([to, en]) => beside(to, en)), ...(known.length ? (roads.towards as string[][]) : [])].flatMap(([el, en]) => [greek(el + '.'), english(en + '.')]),
     ...talks(talk.talks).map(({ line: [el], old }) => ({ ...greek(el, el in hers ? HIS : undefined), old })), ...talks(talk.tourist).map(({ line: [, en] }) => english(en)), ...Object.values(hers).map((el) => greek(el, HER)),
     ...smells(talk.snack.remarks).map(smell), ...said(talk.snack.say).map((el) => greek(el, ['stavros'])),

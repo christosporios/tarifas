@@ -141,7 +141,10 @@ let traffic: Streets | Quarters; // who drives the other cars: we do, or several
 if (many > 1) {
   const starting = threads(many, quick), nav = streets(), { crews, sheets } = await starting; // all of them read the map at the same time
   traffic = new Quarters(nav, crews, sheets, aside);
-} else (traffic = new Streets(streets(), aside)).flow.quick = quick;
+} else {
+  const { flow } = (traffic = new Streets(streets(), aside));
+  (flow.quick = quick), flow.prepare();
+}
 const jams = new Jams(traffic.nav); // where the cars stand still
 const adverts = new Adverts({
   now: Date.now,

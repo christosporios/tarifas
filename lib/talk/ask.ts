@@ -148,10 +148,6 @@ export const outAsk = {
 export const noAsk = {
   no: { type: 'noul', instructions: 'The passenger has just got into the cab and named a destination, or offered more money to be taken there. In `driver_said` the taxi driver refuses to take them: says no, that they do not go there, that their shift is over, that it is too far, gives any other excuse for not going, however absurd, or says that they only go for more money. Agreeing, a greeting, a question about the way, not knowing the place, or going by another street does not count' },
 };
-/** Asked only when this may be the answer in which the passenger tells what they have heard. Claude puzzled for two to four seconds over what had been misheard before it told that (1 Jan 2027). */
-export const clearAsk = {
-  garbled: { type: 'noul', instructions: '`driver_said` is what a machine wrote down of a taxi driver who was speaking, mostly Greek. Did it mishear, so that the words do not hang together and nobody could say what was meant?', criteria: { true: 'Words that do not belong together, words that do not exist, or a piece out of the middle of a sentence that means nothing by itself', false: 'One can tell what was meant, however short, absurd, rude or untrue: a greeting, yes or no, one word, a tall tale about aliens, a word said twice, slang' } },
-};
 /** Asked only while a passenger has a GPS for sale that the driver can pay. */
 export const takeAsk = {
   take: { type: 'noul', instructions: 'In this ride the passenger has offered to sell the driver a GPS for ninety euros. In `driver_said` the taxi driver clearly wants to buy it now: says that they take it, asks for it to be handed over, or holds out the money. A plain yes counts only if `passenger_said` has just asked whether they take it. A question about it, such as the price, whether it works or where it comes from, haggling, saying that they have no money or will think about it, or talk of another GPS or of anything else does not count' },

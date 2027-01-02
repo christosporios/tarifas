@@ -222,6 +222,8 @@ const COMES = 32, BESIDE = 9, PARTS = 6; // metres behind them within which a ca
 const GRAZE = 0.5; // metres: so far somebody pushes a cab aside that has been leaning on it for longer than that
 /** How many of those on two wheels pedal, in a city where many do: they keep to the kerb, and cars get past them. */
 const CYCLES = (ROADS.cyclists || 0) * 100, NEAR_KERB = 1.45;
+/** Roads like a motorway, where nobody may pedal (`swift` in src/cities/<id>/roads.js). */
+const swift = (nav, e) => (e.swift ??= !!ROADS.swift?.(nav.names[e.name]?.[0] || '', e));
 export const pedals = (c) => CYCLES > 0 && c.kind === MOTO && c.look % 100 < CYCLES;
 const HEADS = 90, CHASED = 8, LETS = 1.2; // metres ahead within which a motorcycle thinks of its next turn, how close behind it a cab is that wants to get past, and a second of its way more, and how far from the middle of its lane it then rides
 const SCRAPE = 0.1; // metres that a motorcycle leaves between itself and the cab that it rides round
@@ -689,6 +691,7 @@ export class Flow {
       if (turn < 0 && L.e.cls <= 2 && o.e.len < HALVES && (L.sig || L.e.len < HALVES)) w *= ACROSS;
       if (big && o.e.cls > 3 && o.e.hw < 3.4) w *= 0.05;
       if (c.kind === REFUSE) w *= ROUNDS[o.e.cls] ?? 1;
+      if (CYCLES && pedals(c) && swift(nav, o.e)) w *= 0.001;
       // which lane there, and whether it is full: people know where the queues are
       const part = !turn && fork?.get(o.e);
       let k = turn > 0 ? end - rank[1] : turn < 0 ? m.lo + rank[-1] : L.k >= n - 1 ? m.n - 1 : L.k - lo + m.lo;
@@ -810,6 +813,11 @@ export class Flow {
   leads(e, dir) {
     if (!this.open) atOnce(this.opening());
     return this.open.has(id(e, dir)) && !this.dead?.[0].has(id(e, dir));
+  }
+  /** Works out now what is asked of the whole city sooner or later: where one can drive on for ever, where a bus can, and which streets have traffic. For a city server, before anybody drives there: in London all cars stood still for a second when the first driver came into a quarter. */
+  prepare() {
+    const [e] = this.nav.edges;
+    if (e) this.leads(e, 1), this.reach(e, 1, false), this.mains(0, 0, 0, 0);
   }
   *opening() {
     if (this.nav.open) return void Object.assign(this, { open: this.nav.open, far: this.nav.far }); // worked out when the map was cut into pieces: no page has all of it
@@ -1190,8 +1198,9 @@ export class Flow {
       if (wired || this.reach(e, dir, false) > 350) return { kind: wired ? TROLLEY : !night && e.cls < 2 && Math.random() < 0.12 ? COACH : BUS };
     }
     const v = Math.random();
-    if (v < (night ? 0.12 : 0.2)) return { kind: MOTO };
-    if (CYCLES && v > 0.84 && v < (night ? 0.86 : 0.93)) return { kind: MOTO, look: Math.floor(Math.random() * 10) * 100 + Math.floor(Math.random() * CYCLES) };
+    // where nobody may pedal it has an engine: see `pedals`
+    if (v < (night ? 0.12 : 0.2)) return { kind: MOTO, ...(CYCLES && swift(this.nav, e) && { look: Math.floor(Math.random() * 10) * 100 + CYCLES + Math.floor(Math.random() * (100 - CYCLES)) }) };
+    if (CYCLES && v > 0.84 && v < (night ? 0.86 : 0.93) && !swift(this.nav, e)) return { kind: MOTO, look: Math.floor(Math.random() * 10) * 100 + Math.floor(Math.random() * CYCLES) };
     if (day && v < 0.31) return { kind: VAN };
     if (day && e.cls < 4 && v < 0.345) return { kind: LORRY };
     if (v > (night ? 0.99 : 0.993)) return { kind: 0, look: POLICE };

@@ -170,7 +170,9 @@ async function hear(req: Request) {
     return json({ text: await scribe(new Blob([pcm]), { token, city: CITIES[cityOf(how.get('city'))], english: how.has('english'), signal: AbortSignal.timeout(8000) }) });
   } catch (e) {
     console.warn('[talk] hear:', why(e));
-    return json({ error: 'failed' }, 502);
+    // what the page does next hangs on it: with another pass it tries once more, but not after 8 seconds of waiting. We do not fetch that pass here: one that somebody has made up would bring them all they say for nothing
+    const { status = 0, name } = e as { status?: number; name?: string };
+    return json({ error: 'failed', ...(status && { scribe: status }) }, status === 403 ? 403 : name === 'TimeoutError' ? 504 : status === 400 ? 422 : 502);
   }
 }
 export async function DELETE(req: Request, { params }: RouteContext<'/talk/[what]'>) {
@@ -243,7 +245,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       let quick: Quick = {}, reply = '', failed = '', tells = false, turn: unknown;
       await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : voices ? { guide: TWO, role: both(t.pair!), voices } : { role: ROLES[t.who], pair: undefined }), ride: t.scene, news, ...(story && { story }) }, (m) => {
         if (m.t === 'words' && m.story && m.line) tells = true;
-        if (m.t === 'quick' && m.held) spend('story:held', 1);
+        if (m.t === 'words' && m.held) spend('story:held', 1);
         if (m.t === 'quick') (quick = m as Quick), m.reply && voice?.need();
         if (m.t === 'say') (reply += (m.n !== turn && m.n ? '\n' + (m.who ? PAIRS[t.pair!].who[1].name + ': ' : '') : '') + m.text), (turn = m.n);
         if (m.t === 'words' && m.line) reply = m.line as string;

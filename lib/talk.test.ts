@@ -108,16 +108,25 @@ test('the map goes along only when the way is asked for, or when nobody can tell
   assert.equal((await run(none.S, q({ talk: said('Δεξιά ή αριστερά;') }))).line, 'Και πλήρωσε;');
   assert.deepEqual(none.asked, ['Next turns: right']);
 });
-test('what they have heard waits when the driver was misheard, and is told when they were not', async () => {
+test('what they have heard is told if that line begins in time, and waits if it does not', async () => {
   const x = q({ map: undefined, rhythm: 'give', talk: said('Σίδερα μανταρίνι ο Θόδωρος.'), story: { what: 'A parrot calls out the fares.', now: true } });
-  const tries = async (quick: object) => {
-    const seen: boolean[] = [], f = fake({ marks, reply: true, ...quick }), think = f.S.think;
-    f.S.think = ((y: Question, ...rest: [AbortSignal]) => (seen.push(scene(y).now.includes('<heard>')), think(y, ...rest))) as typeof think;
-    const { out, line } = await run(f.S, x);
-    return [seen, line, !!out.find((m) => m.t === 'words')?.story, !!out.find((m) => m.t === 'quick')?.held];
+  const tries = async (told: number | Error, plain: number | Error) => {
+    const f = fake({ marks, reply: true }), cut: string[] = [];
+    f.S.think = async function* (y: Question, signal: AbortSignal) {
+      const mine = scene(y).now.includes('<heard>'), wait = mine ? told : plain, as = mine ? 'told' : 'plain';
+      signal.addEventListener('abort', () => cut.push(as));
+      if (wait instanceof Error) throw wait;
+      for (let t = 0; t < wait && !signal.aborted; t += 20) await new Promise((ok) => setTimeout(ok, 20));
+      if (signal.aborted) throw new Error('aborted');
+      yield as;
+    } as typeof f.S.think;
+    const { out, line } = await run(f.S, x), words = out.find((m) => m.t === 'words');
+    return [line, !!words?.story, !!words?.held, cut];
   };
-  assert.deepEqual(await tries({}), [[true], 'Και πλήρωσε;', true, false]);
-  assert.deepEqual(await tries({ garbled: true }), [[true, false], 'Και πλήρωσε;', false, true]);
+  assert.deepEqual(await tries(100, 20), ['told', true, false, ['plain']]);
+  assert.deepEqual(await tries(4000, 20), ['plain', false, true, ['told']]);
+  assert.deepEqual(await tries(1500, 4000), ['told', true, false, ['plain']], 'neither in time: whichever is first');
+  assert.deepEqual((await tries(new Error('no'), 20)).slice(0, 3), ['plain', false, true]);
 });
 test('a question about the way that the game answers itself has no line', async () => {
   const f = fake({ way: 'turn', marks });

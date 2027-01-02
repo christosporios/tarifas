@@ -329,6 +329,25 @@ test('a pass that ElevenLabs does not know is replaced once, if nothing was hear
   assert.deepEqual(await press(['new'], 'Γεια σας'), ['Γεια σας', ['old'], 0], 'nobody waits for what is there already');
   assert.deepEqual(await press(['old']), ['Γεια', ['old'], 0]);
 });
+test('what our server could not get understood goes there once more with another pass, unless it has taken long already', async () => {
+  const { Ear: page } = await import('./talk.js?ours'), press = async (...answers) => {
+    const used = [];
+    globalThis.WebSocket = class { constructor() { queueMicrotask(() => this.onclose()); } close() {} };
+    globalThis.fetch = async (u, { headers }) => {
+      if (!String(u).startsWith('talk/hear')) throw new TypeError('Failed to fetch');
+      used.push(headers['x-pass']);
+      const status = answers.shift();
+      return Response.json(status === 200 ? { text: 'Γεια' } : { error: 'failed', scribe: 403 }, { status });
+    };
+    const ear = new page(Promise.resolve({ token: 'a', whole: 'old' }), { onText() {}, again: async () => ({ token: 'b', whole: 'new' }) });
+    ear.hear(new Int16Array(1600)), ear.hear(new Int16Array(400), true);
+    return [await ear.words(), used, ear.error];
+  };
+  assert.deepEqual(await press(403, 200), ['Γεια', ['old', 'new'], 'hear 403 scribe 403'], 'also at the first press, when the straight way has just failed');
+  assert.deepEqual(await press(502, 200), ['Γεια', ['old', 'new'], 'hear 502 scribe 403']);
+  assert.deepEqual(await press(403, 403), ['', ['old', 'new'], 'hear 403 scribe 403'], 'and not for ever');
+  for (const status of [504, 422]) assert.deepEqual((await press(status)).slice(0, 2), ['', ['old']]);
+});
 test('a line too slow for all of it: what was heard meanwhile will do, or else a quarter of the size goes by our server, and from then on nothing else', async () => {
   const { Ear: page } = await import('./talk.js?slow'), { Ear: other } = await import('./talk.js?slower');
   const ready = await told({ page, them: 'late', us: { text: 'Γεια' }, up: true, heard: 'Γεια σας' });

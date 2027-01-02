@@ -9,6 +9,7 @@ export const late = <T,>(ms: number, v?: T) => new Promise<T | undefined>((ok) =
 
 /** How a passenger who gives in says what they pay, see `paying` in ask.ts. For the game, and never heard. */
 const PAYS = /\s*\[pays\s+(\d+(?:[.,]\d+)?)[^\]]*\]\s*/i;
+const PATIENT = 1200; // milliseconds for a line with what they have heard to begin
 const DULL = ['agree', 'bored']; // moods
 /** Whether a recorded word is all the answer that is needed. It costs next to nothing, and the driver can go on at once. */
 export function enough(q: Question, quick: Quick) {
@@ -33,35 +34,43 @@ export function enough(q: Question, quick: Quick) {
 /** One answer: a quick reaction first, then, if it is due, a line of the passenger's own, as text and as sound. how: who writes it, if not as always (lib/writer.ts). */
 export async function answer(S: Services, q: Question, out: (m: Record<string, unknown>) => void, signal: AbortSignal, voice: Voice | null, how?: Trial) {
   const t0 = performance.now(), ms = () => Math.round(performance.now() - t0), can = S.can();
-  let pieces: string[] = [], wake = () => {}, over = false, begun = 0, failed: Error | null = null, stop = () => {};
-  signal.addEventListener('abort', () => stop());
+  let wake = () => {};
+  type Writing = { pieces: string[]; over: boolean; begun: number; failed: Error | null; stop: () => void; done: Promise<void> };
+  const all: Writing[] = [];
+  signal.addEventListener('abort', () => all.forEach((w) => w.stop()));
   /** Claude writes a line. Once it is stopped, nothing more is heard of it. */
-  const write = (map?: string) => {
-    const mine = new AbortController(), into: string[] = (pieces = []), now = () => into === pieces;
-    stop = () => mine.abort();
-    if (signal.aborted) stop();
-    return (async () => {
-      for await (const p of S.think({ ...q, map }, mine.signal, () => now() && (begun = ms()), how)) into.push(p), now() && wake();
-    })().catch((e) => now() && (failed = e)).finally(() => now() && ((over = true), wake()));
+  const write = (x: Question, map?: string) => {
+    const mine = new AbortController(), w: Writing = { pieces: [], over: false, begun: 0, failed: null, stop: () => mine.abort(), done: Promise.resolve() };
+    all.push(w);
+    if (signal.aborted) w.stop();
+    w.done = (async () => {
+      for await (const p of S.think({ ...x, map }, mine.signal, () => (w.begun = ms()), how)) w.pieces.push(p), wake();
+    })().catch((e) => void (w.failed = e)).finally(() => ((w.over = true), wake()));
+    return w;
   };
   // Claude starts at once, without the map, which few answers need. If Jev finds that a quick reaction will do, the unfinished line is dropped.
-  const deaf = !can.quick || q.rhythm === 'alone', said = q.talk.at(-1)?.text || '', guess = LOST.test(said) ? q.map : undefined;
-  let writing = write(deaf ? guess : undefined);
+  const deaf = !can.quick || q.rhythm === 'alone', said = q.talk.at(-1)?.text || '', guess = LOST.test(said) ? q.map : undefined, early = deaf ? guess : undefined;
+  let line = write(q, early), tells = brings({ ...q, map: early }); // whether this is the line for what they have heard
+  // 4 in 10 of those began late, because Claude puzzled over whether it fits (1 Jan 2027). So one without it is written beside it, for when that takes too long
+  const spare = tells ? write({ ...q, story: { ...q.story!, now: false } }, early) : null;
   const quick: Quick = (await Promise.race([q.rhythm === 'alone' ? {} : can.quick ? S.quick(q).catch((e) => ({ error: e.message })) : late(0, {}), late(1500, {})])) || {};
-  const held = !!quick.garbled && brings(q); // the story waits for a line that one can understand
-  if (held) q = { ...q, story: { ...q.story!, now: false } };
   const reply = !enough(q, quick), map = quick.way || (quick.maybe && !astray(q)) ? q.map : !deaf && !quick.marks ? guess : undefined;
-  out({ t: 'quick', way: quick.way || null, theme: quick.theme, mood: quick.mood || null, firm: quick.firm, follow: quick.follow || null, marks: quick.marks || null, reply, lost: quick.lost, ms: ms(), error: quick.error, ...(held && { held }) });
-  if (!reply) return stop(), await writing, out({ t: 'end', ms: ms() });
-  if (map || held) {
-    // it is about the way after all, or nobody could tell: once more, with the map. Or without what they have heard
-    const first = writing;
-    stop();
-    (over = false), (failed = null);
-    writing = write(map);
-    await first;
+  out({ t: 'quick', way: quick.way || null, theme: quick.theme, mood: quick.mood || null, firm: quick.firm, follow: quick.follow || null, marks: quick.marks || null, reply, lost: quick.lost, ms: ms(), error: quick.error });
+  const drop = async () => (all.forEach((w) => w.stop()), void (await Promise.all(all.map((w) => w.done))));
+  if (!reply) return await drop(), out({ t: 'end', ms: ms() });
+  let held = false; // what they have heard waits for a later answer
+  if (map) {
+    // it is about the way after all, or nobody could tell: once more, with the map
+    await drop();
+    (line = write(q, map)), (tells = false);
+  } else if (spare) {
+    const slow = setTimeout(() => wake(), Math.max(0, PATIENT - ms()));
+    // the one with it, if it has begun by then. After that whichever begins first
+    while (!line.pieces.length && !(ms() >= PATIENT && spare.pieces.length) && !(line.over && (spare.pieces.length || spare.over)) && !signal.aborted) await new Promise<void>((ok) => (wake = ok));
+    clearTimeout(slow);
+    if (!line.pieces.length && spare.pieces.length) line.stop(), (line = spare), (tells = false), (held = true);
+    else spare.stop();
   }
-  const tells = brings({ ...q, map: map ?? (deaf ? guess : undefined) }); // whether this was the line for it
   let heard = 0;
   const two = q.pair ? chorus(S, q, voice, out) : null;
   if (two) signal.addEventListener('abort', two.close);
@@ -77,18 +86,18 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
     out({ t: 'say', text: bit });
   };
   while (true) {
-    while (pieces.length) (text += pieces.shift()), (first ||= ms());
+    while (line.pieces.length) (text += line.pieces.shift()), (first ||= ms());
     const pays = PAYS.exec(text);
-    if (pays && (over || pays.index + pays[0].length < text.length)) { // not before it is clear what comes after
+    if (pays && (line.over || pays.index + pays[0].length < text.length)) { // not before it is clear what comes after
       const says = two && split(text.slice(0, pays.index), false).at(-1)?.who; // only the first of two pays
       text = text.replace(PAYS, pays.index ? ' ' : '');
       if (q.money?.gives && !says) out({ t: 'pays', sum: Number(pays[1].replace(',', '.')) });
     }
-    const m = text.match(mark), open = over ? -1 : text.search(/\s*\[(pays[^\]]*\]\s*|[^\]]*)$/i), tail = text.search(/\s*\n[\s-]*$/);
+    const m = text.match(mark), open = line.over ? -1 : text.search(/\s*\[(pays[^\]]*\]\s*|[^\]]*)$/i), tail = text.search(/\s*\n[\s-]*$/);
     // hold back a possible start of the divider, and what stands in brackets until it is whole
-    speak(m ? m.index! : over ? text.length : Math.max(sent, Math.min(...[tail, open, text.length].filter((n) => n >= 0))));
+    speak(m ? m.index! : line.over ? text.length : Math.max(sent, Math.min(...[tail, open, text.length].filter((n) => n >= 0))));
     if (m && !ended) (ended = true), two || voice?.end();
-    if (over && !pieces.length) break;
+    if (line.over && !line.pieces.length) break;
     await new Promise<void>((ok) => (wake = ok));
   }
   const lines = two && split(text);
@@ -96,14 +105,14 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
   else if (!ended) voice?.end();
   const m = text.match(mark);
   if (signal.aborted) return;
-  if (failed && !text) return out({ t: 'end', error: (failed as Error).message, ms: ms() });
+  if (line.failed && !text) return out({ t: 'end', error: line.failed.message, ms: ms() });
   if (two) {
-    out({ t: 'words', line: noted(q.pair as Pair, lines!).map((l) => l.text.trim()).join('\n'), turns: lines, begun, first, ms: ms() });
+    out({ t: 'words', line: noted(q.pair as Pair, lines!).map((l) => l.text.trim()).join('\n'), turns: lines, begun: line.begun, first, ms: ms() });
     await two.end();
     two.close();
     return out({ t: 'end', ms: ms(), error: two.error });
   }
-  out({ t: 'words', line: (m ? text.slice(0, m.index) : text).trim(), other: m ? text.slice(m.index! + m[0].length).trim() : '', begun, first, ms: ms(), ...(tells && { story: true }) });
+  out({ t: 'words', line: (m ? text.slice(0, m.index) : text).trim(), other: m ? text.slice(m.index! + m[0].length).trim() : '', begun: line.begun, first, ms: ms(), ...(tells && { story: true }), ...(held && { held }) });
   if (voice) await Promise.race([voice.over, late(5000).then(() => heard && late(10_000))]); // silent for so long, it will not come: the words are shown
   out({ t: 'end', ms: ms(), error: voice?.error });
 }

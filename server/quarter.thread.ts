@@ -8,6 +8,7 @@ import { streets } from './traffic';
 const { at, memory, quick } = workerData as { at: number; memory: SharedArrayBuffer[]; quick: boolean };
 const quarter = new Quarter(streets(), at, memory.map((m) => new Sheet(m))), answer = answers(quarter);
 quarter.flow.quick = quick;
+quarter.flow.prepare();
 parentPort!.on('message', ([what, arg]) => {
   try {
     const said = answer(what, arg);
