@@ -15,6 +15,7 @@ import { droveThem, gotIn } from './packs';
 import { LEVELS } from './levels';
 import { Log } from './log';
 import { turns } from './mates';
+import { forgetClaims } from './claims';
 import { former } from './moves';
 import { settled } from './settings';
 import { systemOf } from './systems';
@@ -147,6 +148,7 @@ async function drop(player: string) {
   await forgetAddresses(player);
   await forgetRammings(player);
   await forgetRides(player);
+  await forgetClaims(player);
   await d.delete(trials).where(eq(trials.playerId, player));
   await d.delete(moves).where(eq(moves.to, player));
   await d.update(moves).set({ from: randomUUID() }).where(eq(moves.from, player)); // whoever has it now has still got it from somewhere

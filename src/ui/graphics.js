@@ -57,6 +57,6 @@ export class Graphics {
   }
 }
 /** What to say to somebody who has chosen more than the machine can do. */
-export const TOO_MUCH = 'Με αυτά τα γραφικά το παιχνίδι κολλάει. Στο «Μενού», πάνω δεξιά, πατήστε «Εικόνα» και βάλτε «Αυτόματα».';
+export const TOO_MUCH = 'Με αυτά τα γραφικά το παιχνίδι κολλάει. Στο «Μενού» πατήστε «Εικόνα» και βάλτε «Αυτόματα».';
 /** And when it has been taken back. */
 export const GAVE_UP = (level) => `Με «${name(level)}» γραφικά το παιχνίδι κολλούσε, και γύρισαν στα «Αυτόματα». Αν τα ξαναδιαλέξετε, θα μείνουν.`;

@@ -230,19 +230,18 @@ http://localhost:5999 {
 # The web on a machine of its own (`webpost` in deploy/up.sh, and $SRV/webs here): {args[1]} is its place in our private network, {args[0]} the web here, which is online as well,
 # and the rest says who gets whom: in `shared` «first» is everybody there, «weighted_round_robin 10 90» a tenth of what is asked there and the rest here (the second word of $SRV/webs).
 # The one here is asked through the door `home` below, so that it is served exactly as without all this, and so that what counts against the machine there never counts against this one.
-# Whether the one there is well is asked every two seconds, through its `hall` and one of its copies to the database (/hall/well there is /live). Three times no answer within two seconds,
-# and everybody is served here until it has answered five times in a row: on 2 January 2027 it took every call and answered half a minute late, which nothing in here counted as a fault.
-# When it cannot be reached at all, that is known within a second and before anything has been sent: the one here answers, and for ten seconds nobody is sent there.
-# And when it can be reached but none of its copies can, it says 521 (`hall` in deploy/up.sh), which counts the same. Whoever got that answer and had only asked for something gets it from
+# Whether the one there is well is asked every two seconds, through its `hall` and one of its copies (/hall/well there is /robots.txt of a copy, which needs no database: both machines have the same
+# one, and when that is slow it is slow here as well). Three times no answer within two seconds, and everybody is served here until it has answered twice in a row. Nothing else counts against either of the two:
+# no single call that goes wrong takes one of them out, whatever went wrong with it. On 2 January 2027 such a rule counted both out at once for ten seconds, twice, and the front had nobody left to ask.
+# When it cannot be reached at all, a call is tried once more within two seconds, and then it is most often the door here that gets it; after six seconds nobody is sent there any more.
+# And when it can be reached but none of its copies can, it says 521 (`hall` in deploy/up.sh). Whoever got that answer and had only asked for something gets it from
 # the one here at once; whoever had sent something reads 503, because what was sent is gone by then, and the page sends it again or says so.
 (nearby) {
-	fail_duration 10s
-	unhealthy_status 521
 	health_uri /hall/well
 	health_interval 2s
 	health_timeout 2s
 	health_fails 3
-	health_passes 5
+	health_passes 2
 	transport http {
 		keepalive 3s
 		keepalive_idle_conns_per_host 32
@@ -283,6 +282,22 @@ http://localhost:5999 {
 			lb_try_duration 2s
 			lb_try_interval 100ms
 			import nearby
+		}
+	}
+	# Nobody left to ask, neither there nor at the door here, or nobody there who opens: then the web here answers as it does without all this, and nothing of what was sent is lost or done twice, for nobody had been given it yet.
+	# A page gets the one of `come-back`, which stands before this and tries again by itself.
+	handle_errors 502 503 {
+		@nobody expression `{err.message}.contains("no upstreams") || {err.message}.startsWith("dial ")`
+		handle @nobody {
+			reverse_proxy {
+				import visitor
+				dynamic a {args[0]} 5180 {
+					refresh 5s
+				}
+				lb_try_duration 2s
+				lb_try_interval 100ms
+				import brief
+			}
 		}
 	}
 }

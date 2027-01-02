@@ -271,7 +271,7 @@ export class Followers {
     if (!ride?.dest || ride.R) return;
     if (fares.state !== 'free') return;
     if (ride.p && (!fares.hail.includes(ride.p) || Math.hypot(ride.p.x - car.x, ride.p.z - car.z) > LOST)) fares.drop(ride.p), (ride.p = null);
-    if (ride.p || now < this.next) return;
+    if (ride.p || now < this.next || fares.speeds) return; // nor on a motorway: they come once the cab is off it
     this.next = now + 500;
     const own = { follower: ride.id };
     for (const [from, to] of AHEAD) ride.p ??= fares.addHailer(from, to, true, null, null, own) ?? null;

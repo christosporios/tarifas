@@ -20,10 +20,10 @@ export const gentle = (v) => Math.sign(v) * Math.abs(v) ** 1.35;
 /** The pedal that a thumb at x, y presses. boxes: where each of them is. Beside all of them it stays on the last one: thumbs drift. */
 export const onto = (x, y, boxes, last) => Object.keys(boxes).find((p) => x >= boxes[p].left && x <= boxes[p].right && y >= boxes[p].top && y <= boxes[p].bottom) ?? last;
 const NEAR = 4;
-/** Which of the three buttons above the wheel was tapped, in boxes from left to right: -1, 0 for the hazard lights, or 1, and null for none of them. */
+/** Which of the two indicators above the wheel was tapped, in boxes from left to right: -1 or 1, and null for neither. */
 export const stalk = (x, y, boxes) => {
   const k = boxes.findIndex((b) => x >= b.left - NEAR && x <= b.right + NEAR && y >= b.top - NEAR && y <= b.bottom + NEAR);
-  return k < 0 ? null : k - 1;
+  return k < 0 ? null : k * 2 - 1;
 };
 
 /** Which pedal each finger is on. With two on the same one it stays down until both have gone: until 30 Dec 2026 the cab lost its gas as soon as the second one was lifted, whatever the first one did. */

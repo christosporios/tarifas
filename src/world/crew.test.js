@@ -138,3 +138,24 @@ test('if the fresh one does not come, the old one goes on', (t) => {
   for (let i = 20; i < 40; i++) build(i);
   assert.deepEqual([sent.length, c.workers.length, A.over, c.ready.length], [1, 1, undefined, 40]);
 });
+
+test('in the place of a worker that is gone without a word comes another one, and one that waits for a file stays', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const [c, [A, B]] = crew(2), sent = [];
+  let now = 0;
+  const pass = (s, each = () => {}) => { for (let k = 0; k < s * 10; k++) c.check((now += 100)), each(); };
+  CITY.worker = () => (sent.push(new FakeWorker()), sent.at(-1));
+  A.answers({ up: true }), B.answers({ up: true });
+  pass(100);
+  assert.deepEqual([A.heard, B.heard], [['init'], ['init']], 'who has nothing to do is left alone');
+  assert.ok(ask(c));
+  const says = () => A.heard.at(-1) === 'here' && (A.heard.push('said'), A.answers({ here: true }));
+  pass(200, says);
+  assert.deepEqual([c.workers.length, A.over, c.faults, c.chunks.has('1_2')], [2, undefined, [], true]);
+  c.check((now += 3600e3));
+  assert.equal(A.over, undefined, 'the page was asleep, and the worker too');
+  pass(40);
+  assert.deepEqual([A.over, B.over, c.faults, c.chunks.has('1_2'), sent.length], [true, undefined, ['worker: gone'], false, 1], 'what it was asked for is asked for again');
+  sent[0].answers({ up: true });
+  assert.equal(c.workers.length, 2);
+});

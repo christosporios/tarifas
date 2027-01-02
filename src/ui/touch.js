@@ -35,26 +35,31 @@ const PALM = 'M10.9 13.7A1.35 1.35 0 0 1 8.3 14.3L5.9 4.9A1.35 1.35 0 0 1 8.5 4.
 
 const LEFT = 'M11.5 4 3 12l8.5 8v-5H21V9h-9.5z', RIGHT = 'M12.5 4 21 12l-8.5 8v-5H3V9h9.5z', HAZARD = 'M12 2.6 22.6 21H1.4L12 2.6zm0 4.6L5.2 18.8h13.6L12 7.2zm0 3.5 3.7 6.2H8.3L12 10.7z';
 
-/** What the small buttons do, for the page that says how one plays (options.js). */
-export const DOES = [[LEFT, 'Φλας αριστερά'], [RIGHT, 'Φλας δεξιά'], [HAZARD, 'Αλάρμ'], [HORN, 'Κόρνα'], [MAP, 'Χάρτης'], [RADIO, 'Ραδιόφωνο, σταθμός και ένταση'], [SMOKE, 'Τσιγάρο'], [FREDDO, 'Φρέντο, μια γουλιά'], [PALM, 'Μούντζα'], [WINDOW, 'Παράθυρο']].map(([d, does]) => [icon(d), does]);
-
 const MENU = 'M4 6h16v2.4H4zm0 4.8h16v2.4H4zm0 4.8h16V18H4z';
+
+const DOTS = 'M7.3 12a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0zm7 0a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0zm7 0a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0z', PARK = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM9 7h3.6a3.2 3.2 0 0 1 0 6.4H11V17H9zm2 1.8v2.8h1.5a1.4 1.4 0 0 0 0-2.8z';
+/** What stands behind the three dots: what to press, its picture and its name. In the words of the page, because nobody has to know the pictures by heart. */
+const REST = [['radio', RADIO, 'Ράδιο'], ['freddo', FREDDO, 'Φρέντο'], ['smoke', SMOKE, 'Τσιγάρο'], ['palm', PALM, 'Μούντζα'], ['hand', PARK, 'Χειρόφρενο'], ['hazard', HAZARD, 'Αλάρμ'], ['window', WINDOW, 'Παράθυρο'], ['menu', MENU, 'Μενού']];
+
+/** What the small buttons do, for the page that says how one plays (options.js). */
+export const DOES = [[LEFT, 'Φλας αριστερά'], [RIGHT, 'Φλας δεξιά'], [HORN, 'Κόρνα'], [MAP, 'Χάρτης'], [DOTS, 'Όλα τα παρακάτω'], [RADIO, 'Ραδιόφωνο, σταθμός και ένταση'], [FREDDO, 'Φρέντο, μια γουλιά'], [SMOKE, 'Τσιγάρο'], [PALM, 'Μούντζα'], [PARK, 'Χειρόφρενο'], [HAZARD, 'Αλάρμ'], [WINDOW, 'Παράθυρο']].map(([d, does]) => [icon(d), does]);
 
 const PLUS = 'M10.6 4h2.8v6.6H20v2.8h-6.6V20h-2.8v-6.6H4v-2.8h6.6z', MINUS = 'M4 10.6h16v2.8H4z';
 
 const TAP = 300; // milliseconds
 
 export class Touch {
-  /** on: { horn(down), map(), radio(), smoke(), window(), freddo(), palm(), gear(by), hand(), menu(button), wheel(end), slid(): a thumb went from one pedal to the other, flash(side): an indicator, -1, 1 or 0 for both, tap(event): somebody only touched the place for the thumb, which part of the cab is behind } */
+  /** on: { horn(down), map(), radio(), smoke(), window(), freddo(), palm(), gear(by), hand(), dots(): what is behind them was opened, menu(button), wheel(end), slid(): a thumb went from one pedal to the other, flash(side): an indicator, -1, 1 or 0 for both, tap(event): somebody only touched the place for the thumb, which part of the cab is behind } */
   constructor(root, on) {
     this.gas = this.brake = this.steer = 0;
     const box = document.createElement('div');
     box.className = 'pads';
-    box.innerHTML = `<div class="wheel" aria-label="Τιμόνι"><b><i></i></b><div class="stalk"><button aria-label="Φλας αριστερά">${icon(LEFT)}</button><button aria-label="Αλάρμ">${icon(HAZARD)}</button><button aria-label="Φλας δεξιά">${icon(RIGHT)}</button></div></div>
+    box.innerHTML = `<div class="wheel" aria-label="Τιμόνι"><b><i></i></b><div class="stalk"><button aria-label="Φλας αριστερά">${icon(LEFT)}</button><button aria-label="Φλας δεξιά">${icon(RIGHT)}</button></div></div>
       <button class="pedal brake" aria-label="Φρένο και όπισθεν"><b>Φρένο</b></button><button class="pedal gas" aria-label="Γκάζι"><b>Γκάζι</b></button>
-      <button class="park" data-do="hand" aria-label="Χειρόφρενο" aria-pressed="false" hidden><b>P</b></button>
+      <button class="park" data-do="free" aria-label="Λύστε το χειρόφρενο" hidden><b>P</b></button>
       <div class="gears"><button data-do="up" aria-label="Ταχύτητα πάνω">${icon(PLUS)}</button><output aria-label="Ταχύτητα"></output><button data-do="down" aria-label="Ταχύτητα κάτω">${icon(MINUS)}</button></div>
-      <div class="extras"><button data-do="horn" aria-label="Κόρνα">${icon(HORN)}</button><button data-do="map" aria-label="Χάρτης">${icon(MAP)}</button><button data-do="radio" aria-label="Ραδιόφωνο: σταθμός και ένταση">${icon(RADIO)}</button><button data-do="menu" aria-label="Μενού">${icon(MENU)}</button><button data-do="smoke" aria-label="Τσιγάρο">${icon(SMOKE)}</button><button data-do="freddo" aria-label="Φρέντο">${icon(FREDDO)}</button><button data-do="palm" aria-label="Μούντζα">${icon(PALM)}</button><button data-do="window" aria-label="Παράθυρο οδηγού">${icon(WINDOW)}</button></div>`;
+      <button class="round horn" data-do="horn" aria-label="Κόρνα">${icon(HORN)}</button><button class="round chart" data-do="map" aria-label="Χάρτης">${icon(MAP)}</button><button class="round dots" data-do="dots" aria-label="Περισσότερα" aria-expanded="false">${icon(DOTS)}</button>
+      <div class="drawer" hidden>${REST.map(([does, d, name]) => `<button data-do="${does}">${icon(d)}<span>${name}</span></button>`).join('')}</div>`;
     root.append(box);
     const wheel = box.querySelector('.wheel'), rail = wheel.firstChild, knob = rail.firstChild;
     this.lamps = [...wheel.querySelectorAll('.stalk button')];
@@ -127,18 +132,20 @@ export class Touch {
     const act = (n) => box.querySelector(`[data-do=${n}]`);
     press(act('horn'), () => on.horn(true), null, () => on.horn(false));
     press(act('map'), on.map, null, () => {}); // not on a click: with the other thumb on the wheel or the gas there is none
-    press(act('window'), on.window, null, () => {});
-    press(act('smoke'), on.smoke, null, () => {});
-    press(act('freddo'), on.freddo, null, () => {});
-    press(act('palm'), on.palm, null, () => {});
+    // Behind the dots: open until something in there or beside it is pressed. On letting go, or the finger would press what is under it by then
+    const rest = box.querySelector('.drawer'), dots = act('dots'), open = (is) => ((rest.hidden = !is), dots.setAttribute('aria-expanded', is), box.classList.toggle('open', is));
+    press(dots, () => (open(rest.hidden), rest.hidden || on.dots()), null, () => {});
+    addEventListener('pointerdown', (e) => rest.hidden || rest.contains(e.target) || dots.contains(e.target) || open(false), true);
+    for (const [does, run] of [['window', on.window], ['smoke', on.smoke], ['freddo', on.freddo], ['palm', on.palm], ['hand', on.hand], ['hazard', () => on.flash(0)]]) press(act(does), () => {}, null, (e) => e.type === 'pointerup' && (open(false), run()));
     press(act('up'), () => on.gear(1), null, () => {}); // with the other thumb on the wheel, too
     press((this.lower = act('down')), () => on.gear(-1), null, () => {});
-    press((this.parks = act('hand')), on.hand, null, () => {});
+    press((this.parks = act('free')), on.hand, null, () => {});
+    (this.pulls = act('hand')), (this.both = act('hazard'));
     this.shows = box.querySelector('output');
-    act('radio').onclick = on.radio; // this one has to be a click, or iPhones play nothing
+    act('radio').onclick = () => (open(false), on.radio()); // this one has to be a click, or iPhones play nothing
     const menu = act('menu'); // and this one, or the finger would press what has just opened under it. With the other thumb on the wheel or the gas there is none
-    menu.onclick = () => on.menu(menu);
-    menu.onpointerup = (e) => e.isPrimary || on.menu(menu);
+    menu.onclick = () => (open(false), on.menu(dots));
+    menu.onpointerup = (e) => e.isPrimary || (open(false), on.menu(dots));
   }
   /** What the brake does now: when the cab stands, or already rolls back, it goes backwards. stuck: and that is what the driver needs. gear: what they are in, if they change by hand. Then the way back is a gear, and the brake only brakes. */
   back(v, stuck, gear) {
@@ -150,21 +157,22 @@ export class Touch {
     if ((v < 0.4 || v > 1) && b.textContent !== to) b.textContent = to; // in between it stays as it is
     this.pedal.classList.toggle('need', stuck);
   }
-  /** The handbrake is there while the cab stands, and for as long as it is on. */
-  park(v, on) {
-    const gone = !on && Math.abs(v) > (this.parks.hidden ? 0.1 : 1);
-    if (gone !== this.parks.hidden) this.parks.hidden = gone;
-    if (on !== this.parked) this.parks.setAttribute('aria-pressed', (this.parked = on));
+  /** The handbrake is behind the dots, and over the brake in red for as long as it is on. */
+  park(on) {
+    if (on === this.parked) return;
+    this.parks.hidden = !(this.parked = on);
+    this.pulls.setAttribute('aria-pressed', on);
   }
   /** Which of the indicators is on, and whether its lamp is lit just now: as in game/flash.js. */
   flash(side, lit) {
     if (side === this.side && lit === this.lit) return;
     Object.assign(this, { side, lit });
     this.lamps.forEach((b, i) => {
-      const on = side === 2 || (!!side && side === i - 1);
+      const on = side === 2 || side === (i ? 1 : -1);
       b.setAttribute('aria-pressed', on);
       b.classList.toggle('lit', on && lit);
     });
+    this.both.setAttribute('aria-pressed', side === 2);
   }
   /** The gas glows until somebody new has found it. */
   go(on) {

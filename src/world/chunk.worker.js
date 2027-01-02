@@ -1969,6 +1969,7 @@ export async function work(data, post) {
     if (data.letters) letters = new Promise((ok) => ((written = ok), setTimeout(ok, 6000)));
     return post({ up: true });
   }
+  if (data.type === 'here') return post({ here: true });
   if (data.type === 'letters') return openLetters(data.data).catch(() => {}).then(written);
   if (data.type === 'dytika') return (west = data.height && makeHeight(heights(data.height), DYTIKA)), void lies();
   if (data.type === 'greens') return void Object.assign(grown, data.greens);

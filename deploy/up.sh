@@ -225,7 +225,7 @@ http://:5180 {
 		respond "$2"
 	}
 	handle /hall/well {
-		rewrite * /live
+		rewrite * /robots.txt
 		reverse_proxy {
 			dynamic a web-$1 5180 {
 				refresh 5s

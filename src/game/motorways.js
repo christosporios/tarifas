@@ -1,9 +1,9 @@
-// Where nobody waits for a cab: on a motorway, and around an airport anywhere but at its rank.
+// Where nobody waits for a cab: on a motorway, beside one, out in the fields, and around an airport anywhere but at its rank.
 import { ROADS } from '#here';
 
 const LEAST = 40, SURE = 80, BESIDE = 4; // km/h: from here on a wide road with a pavement is one too, for that belongs to the street next to it. Without a pavement it is one from the first speed on: before a toll station they are slow. And metres from its kerb
 const AWAY = 60, AROUND = 120, TOWN = 550; // metres from a motorway within which nobody waits, and how many metres of street with a pavement there are within so many where people live: in the centre of Athens 1200, among the fields of Mesogeia 250
-const AVENUES = /Συγγρού|Ποσειδώνος|^Αθηνών$|Αλίμου|Καραμανλή/; // as fast and as wide, and yet people walk along them
+const AVENUES = /Συγγρού|Ποσειδώνος|^Αθηνών$|Αλίμου|Καραμανλή|^Κορίνθου - Πατρών$|^Κίμωνος Σανδράκη$/; // as fast and as wide, and yet people walk along them
 
 /** Is this street a motorway? The map has them in the first class together with the widest avenues. */
 export const motorway = (nav, e) => !!e && e.cls === 0 && e.speed >= LEAST && !!e.one && (e.speed >= SURE || !(e.sides[0] || e.sides[1])) && !AVENUES.test(nav.names[e.name]?.[0] || '');

@@ -439,7 +439,7 @@ export const webs = pgTable('webs', {
   routes: jsonb().$type<Record<string, number[]>>().notNull(), // what it answered: `Did` in lib/webs.ts
 }, (t) => [primaryKey({ columns: [t.at, t.copy] }), index('webs_copy').on(t.copy, t.at)]);
 
-/** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. */
+/** What was changed from when on, to hold against how things went: a setting (lib/settings.ts), or a new version. Not by whom, and nothing about a player: see lib/changes.ts. The one thing else in here is `progress code`: for whom an admin has made a code for lost progress, see lib/claims.ts. */
 export const changes = pgTable('changes', {
   id: serial().primaryKey(), // in the order in which they came, which the time alone does not tell
   at: now('at'),

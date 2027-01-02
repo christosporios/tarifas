@@ -586,6 +586,12 @@ test('what drivers said on the radio, and what came of it', async () => {
   const { before_a_new_game: { until: ____, ...had } } = await good('get_player', { driver: '11111111' });
   await good('bring_progress_back', { driver: '11111111' });
   assert.deepEqual([had, (await d.select().from(s.saves).where(whose))[0].items], [{ euros: 87.4, rides: 12 }, own(87.4, 12)]);
+  const NEW = '22222222-0000-4000-8000-000000000002', says = { old: '11111111', now: '22222222', city: 'athens', last_shift: '2020-01-01' };
+  await bad('move_progress', says, /Δεν/), await bad('move_progress', { ...says, now: '11111111' }, /ίδιος παίκτης/), await bad('move_progress', { ...says, last_shift: 'χθες' }, /nvalid/);
+  await d.insert(s.changes).values({ what: 'progress code', to: { old: YOU, mine: NEW, by: 'x', ok: false, home: true, fits: ['rides'] } });
+  assert.deepEqual((await good('list_progress_codes')).claims.map(({ at: _, ...c }: Got) => c), [{ old: '11111111', now: '22222222', by: 'x', code_made: false, used: false, same_address: true, fits: ['rides'] }]);
+  assert.deepEqual((await good('get_changes')).rows.filter((r: unknown[]) => r[1] === 'progress code'), [], 'nothing about a player there, where readers look');
+  await d.delete(s.changes).where(eq(s.changes.what, 'progress code'));
   const before = (await d.select().from(s.passes)).length;
   await bad('give_pass', { driver: '11111112', hours: 168 }, /Δεν/), await bad('give_pass', { driver: '11111111', hours: 5 }, /./);
   assert.match((await good('give_pass', { driver: '11111111', hours: 168 })).ok, /^Έχει πάσο ως [^.]+ στις \d+:\d\d\.$/), await bad('give_pass', { driver: '11111111', hours: 24 }, /Έχει ήδη πάσο/);
@@ -796,7 +802,7 @@ test('a reader has only what reads, no code of a pass, and only what they have l
   claude = await connect(await letIn('A guest\'s', 'guest'));
   try {
     const { tools } = await claude.listTools(), names = tools.map((t) => t.name);
-    assert.deepEqual(names.sort(), Object.entries(TOOLS).filter(([name, t]) => t.reads && !t.world && !['list_accounts', 'list_recordings'].includes(name)).map(([name]) => name).sort());
+    assert.deepEqual(names.sort(), Object.entries(TOOLS).filter(([name, t]) => t.reads && !t.world && !['list_accounts', 'list_recordings', 'list_progress_codes'].includes(name)).map(([name]) => name).sort());
     assert.ok(names.length > 15 && tools.every((t) => t.annotations!.readOnlyHint));
     assert.match(claude.getInstructions()!, /change nothing/);
     for (const [name, args] of Object.entries(CHANGES)) await assert.rejects(claude.callTool({ name, arguments: args }), /not found/i, name);

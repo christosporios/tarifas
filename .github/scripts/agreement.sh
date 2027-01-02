@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Whether the author of a pull request has agreed to CLA.md: the sentence at its end, in a comment of their own here or in an earlier pull request.
-# Needs GH_TOKEN, AT (owner/repo), PR (its number). DRY=1 only prints.
+# Needs GH_TOKEN, AT (owner/repo), PR (its number). DRY=1 only prints, NEW=1 leaves alone what has an answer already.
 set -euo pipefail
 NAME='Contributor Agreement'
 SAYS='I have read the Contributor Agreement \(CLA\.md, version 1\.0\) and I agree to it'
@@ -9,6 +9,10 @@ FOUNDERS=' christosporios dionyziz '
 ELSEWHERE=' angelospk eliac7 gioiliop7 javapapo kougioulis pmoust '
 
 read -r who kind sha < <(gh api "repos/$AT/pulls/$PR" --jq '"\(.user.login) \(.user.type) \(.head.sha)"')
+if [ -n "${NEW:-}" ]; then
+  has=$(gh api "repos/$AT/commits/$sha/status?per_page=100" --jq ".statuses[] | select(.context == \"$NAME\") | .state")
+  [ -z "$has" ] || exit 0
+fi
 # All the answer first, then grep: one that stops at its first match breaks the pipe, and pipefail calls that a no. When GitHub does not answer we stop, rather than tell somebody who has agreed that they have not.
 comments() { all=$(gh api --paginate "repos/$AT/issues/$1/comments" --jq "$2") || exit 1; }
 # Whoever explains the sentence quotes it: only a line that begins with it counts, with or without the > of CLA.md

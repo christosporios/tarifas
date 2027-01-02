@@ -106,3 +106,12 @@ test('but not through a house', () => {
   house = true, (f.sees = { x: 50, z: 3 }), f.point(camera);
   assert.equal(at.at(-1), false, 'somebody else: at once');
 });
+test('on a motorway nobody waves, and nobody turns up', () => {
+  const f = cab(0), said = [], far = { x: 0, z: 0, len: 100, one: 1, name: 1, cls: 0, speed: 90, main: 1, hw: 5, sides: [null, null] };
+  f.g.nav.nearest = (x, z, _, ok) => (!ok || ok(far) ? { e: far, s: 50, x, z, d: 0 } : null), f.g.sound.say = (s) => said.push(s);
+  f.hail = [{ x: 20, z: 8, h: 0, wave: 0 }], f.waving = (p) => said.push(p);
+  for (let k = 0; k < 200; k++) f.update(0.05);
+  assert.deepEqual([f.hail.length, f.hail[0].wave, said.some(Boolean)], [1, 0, false]);
+  f.g.nav = cab(0).g.nav, f.hail[0].x = 60, f.askRoad = 0, f.update(0.05);
+  assert.ok(said.at(-1).x > 0 && f.hail[0].wave > 0, 'as soon as the cab is off it they do');
+});

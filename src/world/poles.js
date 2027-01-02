@@ -3,6 +3,7 @@
 // with the wires of the trolleybuses. Slow phones get the poles with three cables and nothing else.
 import { X0, Z0 } from '../../tools/geo.mjs';
 import { CHUNK, rnd } from '../../tools/grid.mjs';
+import { soon } from '../files.js';
 
 export const OUTS = [0.15, 0.45, 0.75, 1.05], WIDER = 100, TIE = 1000; // metres from a pole to its cables, towards the street, and what the file adds to the number of poles in a row for each step of that. And for a cable between two rows
 const WOOD = [0x685c50, 0x776e63, 0x827b72, 0x5f554b], CHINA = 0xe9e6dc, IRON = 0x4a4d4e, PAPER = [0xf1eee2, 0xf3e27a, 0xf1eee2];
@@ -30,11 +31,11 @@ export function read(buf) {
   }
   return all;
 }
-/** Asks for those of piece i, j and round it. Without them the streets have no poles. get: load() of files.js. */
+/** Asks for those of piece i, j and round it. Without them, or if they do not come in time, the streets have no poles. get: load() of files.js. */
 export function ready(get, i, j) {
   const of = square(i, j);
   if (!asked.has(of)) asked.set(of, get(`pieces/poles/${of}.bin`, 'arrayBuffer', read).then((all) => { for (const [k, own] of all) if (square(...k.split('_')) === of) rows.set(k, own); }, () => {}));
-  return asked.get(of);
+  return soon(asked.get(of));
 }
 const own = (ox, oz) => rows.get(piece(ox + 1, oz + 1).join('_')) || [];
 export const polesIn = (ox, oz) => own(ox, oz).filter((p) => p.r && !p.gone);

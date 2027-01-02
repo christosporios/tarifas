@@ -1396,7 +1396,7 @@ export class Fares {
   }
   /** Directions that nobody asked for just now: never over a story, those only go on the sign. */
   way1(lines) {
-    if (this.talk.busy) return this.sign(lines.at(-1)[0], 7);
+    if (this.talk.busy) return this.ride?.arrow && this.g.touch ? undefined : this.sign(lines.at(-1)[0], 7); // on a phone there is room for one sign, and the arrow says it too, for longer
     this.hold();
     this.direct(lines);
   }
