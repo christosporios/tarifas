@@ -117,7 +117,7 @@ const STEP = 20; // metres to a unit of the picture
 const onto = ([x, z]) => [Math.round((x - BOX.x) / STEP), Math.round((z - BOX.z) / STEP)];
 
 const { edges } = whole().graph;
-write(BOX.size / STEP, land(edges).map((r) => path(thin(r.map(onto), 2)) + 'z').join(''), [['.5', 2.6, streets(edges, [2], onto)], ['.8', 4.4, streets(edges, [0, 1], onto)]]);
+write(BOX.size / STEP, land(edges).map((r) => path(thin(r.map(onto), 2.4)) + 'z').join(''), [['.5', 2.6, streets(edges, [2], onto)], ['.8', 4.4, streets(edges, [0, 1], onto)]]);
 
 const rim = CITY.river ? JSON.parse(readFileSync(inPublic('map/river.json'))).map((r) => [...r, r[0], r[1]]) : sea();
 writeFileSync(`src/cities/${CITY.id}/coast.js`, `// Written by tools/small-map.mjs: the sea, or the river, for the map (src/ui/hud.js). Rings of x and z in metres; those inside another one are land.\nexport const SEA = ${JSON.stringify(rim)};\n`);

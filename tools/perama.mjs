@@ -1,12 +1,14 @@
 // The shipyards of Πέραμα and the ferries to Σαλαμίνα, for tools/more.mjs: what lies between the avenue and the sea, south of the last streets of the map. As MORE there.
 // The coast, the piers and the three floating docks are OpenStreetMap's, the sheds those of its houses. Which ships lie there changes every month: these have the sorts and sizes of those on photographs
 // (Commons: "Alcaeos" - Perama, 2002.jpg, "Adamantios Korais" - Perama, 2008.jpg, "Menhir" - Perama, 2010.jpg), but no company's colours or names.
+import fs from 'node:fs';
 import { pointInRing, rnd } from './geo.mjs';
 import { far as away } from './halfup.mjs';
 import { GLASS, LOUVRE, SLABS, SLOTS, WHITE, circle, grow, range } from './site.mjs';
 import { ferry, freighter, ship } from './seaside.mjs';
 import { QUAYS, SHEDS } from '../src/cities/athens/quays-map.js';
 
+const YARDS = JSON.parse(fs.readFileSync(new URL('./perama-yards.json', import.meta.url), 'utf8'));
 const WATER = 0.05, TOP = 2.3, PRIMER = 0x8f3f31, RUST = 0x6f4a38, IRON = 0x3c4448, CEMENT = 0xa39e92, YELLOW = 0xd9a521, BLUE = 0x2b5f9c, STEEL = 0x8c979c;
 const SHEETS = { pat: [LOUVRE, 6, 0.7], lit: 0.05 }, DECKS = { pat: [GLASS, 1.9, 2.5], lit: 0.6 };
 const points = (r) => Array.from({ length: r.length / 2 }, (_, k) => [r[k * 2], r[k * 2 + 1]]);
@@ -56,21 +58,32 @@ const CRANES = [
 ];
 const cranes = (S) => { S.y = WATER, S.flood = 0.3; for (const c of CRANES) crane(S, ...c); };
 
+/** One of the things that lie about in a yard: 0 a container or two, 1 plates, 2 pipes, 3 blocks of wood, 4 a car, 5 scrap. k: its number, top: how high the ground is over S.y. */
+function thing(S, k, x, z, turn, kind, top) {
+  const c = Math.cos(turn), s = Math.sin(turn), F = S.face([x - c, z - s], [x + c, z + s], [x + s, z - c]), b = (u, v, y0, y1, col, o) => F.box(1 - u, 1 + u, -v, v, top + y0, top + y1, col, o), pick = (...l) => l[Math.floor(rnd(k, 6, 5) * l.length)];
+  if (kind === 0) { b(3, 1.2, 0, 2.6, pick(0x8f2f2a, 0x2b5f9c, 0x3c5a4e, 0xb9b3a4, 0xc0702e), { pat: [LOUVRE, 6, 0.3], lit: 0 }); if (rnd(k, 7, 5) < 0.3) F.box(-1.9, 4, -1.2, 1.2, top + 2.65, top + 5.2, pick(0x2b5f9c, 0x9a9f9f, 0x8f2f2a), { pat: [LOUVRE, 6, 0.3], lit: 0 }); }
+  else if (kind === 1) b(2.9, 1.2, 0, 0.25 + 0.6 * rnd(k, 8, 5), pick(RUST, 0x7d5a44, STEEL));
+  else if (kind === 2) for (const [v, y] of [[-0.6, 0], [0, 0], [0.6, 0], [-0.3, 0.5], [0.3, 0.5]]) F.box(-2.4, 4.4, v - 0.25, v + 0.25, top + y, top + y + 0.48, pick(RUST, STEEL));
+  else if (kind === 3) b(1.1, 1.1, 0, 1.3, 0x8a7350), F.box(3, 4.4, -0.7, 0.7, top, top + 0.9, 0x8a7350);
+  else if (kind === 5) for (let n = 0; n < 7; n++) { const r = (e) => rnd(k * 9 + n, e, 6), u = 1 + (r(1) - 0.5) * 5, v = (r(2) - 0.5) * 4.6, w = 0.5 + r(3), h = 0.5 + 1.9 * r(4) * (1 - Math.hypot(u - 1, v) / 5); F.box(u - w, u + w, v - w * 0.7, v + w * 0.7, top, top + h, [RUST, 0x7d5a44, STEEL, 0x5d5a55, 0x8a4a34][Math.floor(r(5) * 5)]); } // a heap of scrap
+  else { const col = pick(0xe3e4e4, 0xb9bec2, 0x3b4046, 0x8f2f2a, 0x2f4a6d, 0xe3e4e4); b(2.05, 0.84, 0.3, 0.95, col), b(2, 0.78, 0, 0.3, 0x1b1d1f), F.box(0, 2.2, -0.74, 0.74, top + 0.95, top + 1.45, 0x20272c); }
+}
 /** What lies about between the sheds: containers with tools in them, plates and pipes of steel, blocks of wood, and the cars of those who work there. */
 function stores(S) {
   S.y = WATER, S.flood = 0.2;
   const taken = [...SHEDS.map(([x, z, l, w]) => [x, z, Math.hypot(l, w) / 2 + 2]), ...CRANES.map(([[x, z]]) => [x, z, 7])], lane = (x, z) => QUAYS.slice(1).some((r) => { const R = points(r); return pointInRing(x, z, R) && R.every((a, k) => away(x, z, a, R[(k + 1) % R.length]) > 4.5); });
-  for (let k = 0, made = 0; k < 2600 && made < 260; k++) {
+  for (let k = 0, made = 0; k < 7000 && made < 480; k++) {
     const x = -15750 + 1900 * rnd(k, 1, 5), z = 1497 + 440 * rnd(k, 2, 5), kind = rnd(k, 3, 5), r = kind < 0.34 ? 4 : 3.2;
     if (!lane(x, z) || taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + r)) continue;
     taken.push([x, z, r]), made++;
-    const turn = 1.64 + (rnd(k, 4, 5) < 0.5 ? 0 : Math.PI / 2) + (rnd(k, 5, 5) - 0.5) * 0.12, c = Math.cos(turn), s = Math.sin(turn), F = S.face([x - c, z - s], [x + c, z + s], [x + s, z - c]), b = (u, v, y0, y1, col, o) => F.box(1 - u, 1 + u, -v, v, TOP + y0, TOP + y1, col, o), pick = (...l) => l[Math.floor(rnd(k, 6, 5) * l.length)];
-    if (kind < 0.34) { b(3, 1.2, 0, 2.6, pick(0x8f2f2a, 0x2b5f9c, 0x3c5a4e, 0xb9b3a4, 0xc0702e), { pat: [LOUVRE, 6, 0.3], lit: 0 }); if (rnd(k, 7, 5) < 0.3) F.box(-1.9, 4, -1.2, 1.2, TOP + 2.65, TOP + 5.2, pick(0x2b5f9c, 0x9a9f9f, 0x8f2f2a), { pat: [LOUVRE, 6, 0.3], lit: 0 }); }
-    else if (kind < 0.55) b(2.9, 1.2, 0, 0.25 + 0.6 * rnd(k, 8, 5), pick(RUST, 0x7d5a44, STEEL));
-    else if (kind < 0.67) for (const [v, y] of [[-0.6, 0], [0, 0], [0.6, 0], [-0.3, 0.5], [0.3, 0.5]]) F.box(-2.4, 4.4, v - 0.25, v + 0.25, TOP + y, TOP + y + 0.48, pick(RUST, STEEL));
-    else if (kind < 0.75) b(1.1, 1.1, 0, 1.3, 0x8a7350), F.box(3, 4.4, -0.7, 0.7, TOP, TOP + 0.9, 0x8a7350);
-    else { const col = pick(0xe3e4e4, 0xb9bec2, 0x3b4046, 0x8f2f2a, 0x2f4a6d, 0xe3e4e4); b(2.05, 0.84, 0.3, 0.95, col), b(2, 0.78, 0, 0.3, 0x1b1d1f), F.box(0, 2.2, -0.74, 0.74, TOP + 0.95, TOP + 1.45, 0x20272c); }
+    thing(S, k, x, z, 1.64 + (rnd(k, 4, 5) < 0.5 ? 0 : Math.PI / 2) + (rnd(k, 5, 5) - 0.5) * 0.12, [0.34, 0.55, 0.67, 0.75, 1].findIndex((v) => kind < v), TOP);
   }
+}
+
+/** The same on land, where the ferries and the shipyards have their depots behind the quay: bare ground on the map, and full of containers, scrap and cars from the air. tools/perama-yards.json: [x, z, sort, which way], clear of streets and houses. */
+function depots(S) {
+  S.flood = 0.2;
+  for (const [k, [x, z, kind, turn]] of YARDS.entries()) thing(S, k + 3000, x, z, turn, kind, S.H(x, z) + 0.12 - S.y);
 }
 
 /** A floating dock: a floor just over the water between two high walls, with cranes that run along them, and a ship on blocks in it. */
@@ -157,7 +170,7 @@ function gate(S) {
 }
 
 export const PERAMA = [
-  ['Προβλήτες Περάματος', [-14850, 1600], [], quays, 4500], ['Ναυπηγεία Περάματος', [-14600, 1560], [], sheds, 3000], ['Γερανοί Περάματος', [-14700, 1620], [], cranes, 3600], ['Υλικά ναυπηγείων Περάματος', [-14750, 1580], [], stores, 1300],
+  ['Προβλήτες Περάματος', [-14850, 1600], [], quays, 4500], ['Ναυπηγεία Περάματος', [-14600, 1560], [], sheds, 3000], ['Γερανοί Περάματος', [-14700, 1620], [], cranes, 3600], ['Υλικά ναυπηγείων Περάματος', [-14750, 1580], [], stores, 1300], ['Αποθήκες Περάματος', [-15300, 1420], [], depots, 1300],
   ['Πλωτή δεξαμενή 1', [-15715, 1834], [], dock([-15664, 1712], [-15744, 1944], 42, 0x3d6688, [150, 23, 0x3b5d80]), 4200], ['Πλωτή δεξαμενή 2', [-15754, 1792], [], dock([-15731, 1712], [-15779, 1876], 33, 0x7d8a86, [112, 17, 0x8f8f88]), 3600], ['Πλωτή δεξαμενή 3', [-15112, 2024], [], dock([-15104, 1966], [-15117, 2064], 27, 0x8a5a40, [74, 13, 0x30506f]), 3600],
   ['Πύλη πορθμείων Περάματος', [-15640, 1270], [], gate, 700],
   ...AFLOAT.map(([stern, way, long, beam, what, seen], k) => { const [a, b] = off(stern, way, long); return [`Πλοίο Περάματος ${k + 1}`, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [], what(a, b, beam), seen]; }),

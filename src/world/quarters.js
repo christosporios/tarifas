@@ -51,7 +51,7 @@ export const paint = (b) => (b.q && b.style < 3 ? pick(b.theirs?.paint || PAINT[
 export const TILED = { [KIFISIA]: 58, [EKALI]: 72, [PERAMA]: 14 };
 export const roofed = (b) => TILED[b.q] && b.rings.length === 1 && b.levels < 4 && !b.up?.length && !b.portrait && b.area > 40 && (b.style === 1 || (b.style === 0 && rnd(b.seed, 63) * 100 < TILED[b.q]));
 /** Gardens from the pavement to the house, and what they are laid with: the numbers of the layers in chunk.worker.js, lawn or the earth under trees. */
-export const GARDEN = { [KIFISIA]: 3, [EKALI]: 4 };
+export const GARDEN = { [KIFISIA]: 3, [EKALI]: 3 };
 /** Where the low houses are old ones, and the map took them for small blocks of flats: how many of ten. */
 const AGED = { [MIKROLIMANO]: 6, [KASTELLA]: 7 };
 export const aged = (b) => b.style === 0 && b.levels < 4 && !b.kept && rnd(b.seed, 47) * 10 < (AGED[b.q] || 0);

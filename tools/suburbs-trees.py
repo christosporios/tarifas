@@ -1,7 +1,7 @@
 # The trees of Κηφισιά, Εκάλη and Πέραμα, for tools/suburbs.mjs: tools/suburbs-trees.bin.gz, three Int16 to a tree: x and z in half metres, height in half metres.
 #   python3 tools/suburbs-trees.py roads.json        (rasterio, scipy; roads.json: [[[x, z], ...], ...], the streets in metres of the map)
 # From the canopy height map of Meta and the World Resources Institute, one value to each metre (satellite pictures of 2018 to 2020, CC BY 4.0). A crown there is wider than the trees of the game are,
-# so crowns are not counted: trees are set as close as it takes to cover what is covered there, and only as far from a street as somebody in a car can see.
+# so crowns are not counted: trees are set as close as it takes to cover what is covered there, and further apart where nobody in a car sees between them: a wood looks like one from the hill above it, too.
 import gzip, json, math, sys
 import numpy as np, rasterio
 from rasterio.warp import transform_bounds
@@ -10,7 +10,7 @@ from scipy import ndimage
 
 URL = '/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/122100203.tif'
 BOX = [(23.785, 38.055, 23.875, 38.13), (23.535, 37.952, 23.60, 37.985)]
-R, LON0, LAT0, SIGHT = 6378137.0, 23.7348, 37.9755, 62
+R, LON0, LAT0, SIGHT = 6378137.0, 23.7348, 37.9755, 260
 phi = math.radians(LAT0)
 M_LAT = 111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)
 M_LON = 111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)
@@ -37,7 +37,7 @@ def trees(a, t, roads):
         if not free[y, x]: continue
         h = float(high[y, x])
         d = 3.6 if h < 5 else 4.6 if h < 9 else 6
-        if far[y, x] > 32: d *= 1.35
+        if far[y, x] > 32: d *= 1.35 if far[y, x] < 90 else 1.75
         d /= 0.94
         n = int(d)
         y0, x0 = max(0, y - n), max(0, x - n)

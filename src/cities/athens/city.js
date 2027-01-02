@@ -31,6 +31,8 @@ export default {
   sea: false,
   /** The land that one sees from there, as the hills show it (src/world/hills-shape.js): metres from the middle to each side, and into how many steps that is cut from side to side, a power of two. */
   land: { half: 30000, net: 512 },
+  /** Whom the map of Athens owes its trees in the northern suburbs and in Πέραμα, as their licence asks. */
+  credits: ', Meta and World Resources Institute (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)',
   /** Its cabs: their paint, a roof of another colour if they have one, the line along the finer ones, and what the driver sees of his own from the wheel, where the whole sky lies on it. */
   cab: { paint: 0xeaa800, roof: null, line: [0.008, 0.014, 0.1], bonnet: 0xeaa800, notice: true },
   /** The first page of the game in other colours: those of its cabs. red: the name. warm: a button under the mouse, and the lamp on the roof. null: yellow, red and black. */
