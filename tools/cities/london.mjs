@@ -213,6 +213,8 @@ export default {
   measured: 'heights.json', // the laser survey of the Environment Agency: tools/london-laser.py
   /** The tidal water: the Thames, Bow Creek and the docks. Its walls stand at least so many metres out of it. The canals and the lakes of the parks lie higher, each on its own. */
   trunks: 'both',
+  /** One-way streets beside a ramp whose wall reaches into them: see athens.mjs. Piccadilly twice, at Hyde Park Corner, New Kent Road, Harrow Road, and by Bow Road. */
+  besides: [[-652.8, 726, 0.9], [-750.5, 686.6, 0.5], [-4949.3, 1767.1, 0.9], [1035.5, -1096.5, 2.7], [-9904.2, -2283.7, 0.9]],
   limits: [5.8, 5, 6.6, 4.2], // metres: see tools/decks.mjs. The Westway is so low that the bridges and slip roads beside it would be drawn as one with it
   river: { walls: 3.4, railed: -1.2, /* bridges over ground lower than that have a railing and no wall */ of: (t, e) => (t.water === 'river' && (t.tidal === 'yes' || [59041962].includes(e.id))) || t.waterway === 'dock' || t.dock === 'yes' || /^(Shadwell Basin|Limehouse Basin|South Dock|Greenland Dock|Canada Water)/.test(t.name || '') },
   fast: () => false,

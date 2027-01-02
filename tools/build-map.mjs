@@ -18,6 +18,7 @@ import { under as lowered } from './under.mjs';
 import { Decks, liftAt, onLevel } from '../src/game/decks.js';
 import { crossings, floorOf, lift, CLEAR } from './bridges.mjs';
 import { lampsOf } from './decks.mjs';
+import { besides } from './dividers.mjs';
 import { onSpan } from '../src/game/bascule.js';
 import { gentle, streetsOf } from './gentle.mjs';
 import * as G from './geo.mjs';
@@ -786,6 +787,7 @@ log('parks', parks.length, 'trees', trees.length, 'pois', pois.length, 'fields',
 log('streets that were too steep:', gentle(heights, streetsOf(graph()).filter((_, i) => !(CITY.river && edges[i].up)), { sheet: GRID, still: JOIN ? JOIN.ofCentre(GRID) : undefined }), 'points of the ground moved');
 
 if (PLACE.smooth) { const { streets, moved } = smooth(nav.edges, { H, at: (e, s) => nav.at(e, s, 1) }); log('bridges and ramps made even', streets, 'streets, by up to', moved.toFixed(2), 'm'); }
+if (PLACE.besides && !SOUTH && !WEST) for (const e of besides(nav, true)) edges[e.i].taken = e.taken; // what the wall of a ramp takes from the street next to it
 // ---------------------------------------------------------------- write shared files
 const quick = process.argv.includes('--famous'); // only landmarks.json, while working on a recipe
 if (!quick) fs.rmSync(OUT, { recursive: true, force: true });
@@ -919,7 +921,7 @@ for (const e of edges) {
   bin(...bbOf(e.pts), 'edges', {
     i: e.i, pts: e.pts, cls: e.cls, hw: e.hw, spare: spare(e), walk: e.walk, one: e.one, lanes: e.lanes, len: e.len, gap: e.gap, park: e.park,
     ta: e.opens?.[0] ? 0 : trim(a), tb: e.opens?.[1] ? 0 : trim(b), sa: +(a.sig && a.deg > 2), sb: +(b.sig && b.deg > 2), name: e.name, da: a.deg, db: b.deg, bus: e.bus, wire: e.wire, tree: treeOf(names[e.name][0], e.cls, e.i), treeless: e.one && !!PLACE.treeless?.test(names[e.name][0]), leafy: !!PLACE.leafy?.test(names[e.name][0]), die: dieOf(names[e.name][0], e.name, e.i),
-    ...(e.fast && { fast: true }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' && !(e.tags.tunnel === 'building_passage' && +e.tags.layer > 0) /* the towers of Tower Bridge */ }), ...forWorker(e, edges), ...PLACE.told?.(e, gNodes),
+    ...(e.fast && { fast: true }), ...(e.taken && { taken: e.taken }), ...(e.up && { up: e.up, roof: !!e.tags?.tunnel && e.tags.tunnel !== 'no' && !(e.tags.tunnel === 'building_passage' && +e.tags.layer > 0) /* the towers of Tower Bridge */ }), ...forWorker(e, edges), ...PLACE.told?.(e, gNodes),
   });
 }
 for (const b of buildings.flatMap((b) => (b.walls ? b.walls.map((rings) => ({ ...b, rings })) : [b]))) bin(...b.bb, 'buildings', b); // walls: what is left of a famous one to run into
