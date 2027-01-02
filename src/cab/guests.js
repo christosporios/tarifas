@@ -3,6 +3,7 @@
 // Numbers count from between the eyes, as there: x forward, y up, z right. Colours are linear.
 import * as THREE from 'three';
 import { BRIM, THINGS as MORE, costume } from './costumes.js';
+import { HELD, LONDON, dress } from './costumes-london.js';
 import { C, FUR, HEAD, MIDDLE, PROP, TASH, V, dirIn, few, glassIn, inHand, lathe, lerp, line, lock, paint, pipe, place, scalp, skinAt, slab, sm, through, GLOW, STRAND } from './shapes.js';
 import { SMALL } from '../level.js';
 
@@ -128,6 +129,7 @@ export const LOOKS = {
       zip: { collar: 0.048, falls: 1.6, pocket: [-0.034, -0.187] }, wears: ['zipper'], holds: 'mobile', smile: -0.26, shut: 0.04, wide: 0.05,
     },
   },
+  ...LONDON,
 };
 
 // ---------------------------------------------------------------- the arm that holds it: the left one, which the headrest does not hide
@@ -143,12 +145,15 @@ const GRIPS = {
   phone: { arm: V(0.60, 0.77, 0.20), fingers: V(0.10, 0.42, 0.90), thumb: V(0.10, 0.90, -0.42), bend: [0.118, 0.016], up: V(0.02, 0.02, 0) },
   lap: { arm: V(0.92, 0.16, 0.16), fingers: V(0.42, 0.30, 0.86), thumb: V(0.30, 0.84, -0.42), bend: [0.118, 0.016], up: V(0, 0, 0) },
   beads: { arm: V(0.90, 0.32, 0.20), fingers: V(0.45, 0.10, 0.88), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0, 0.015, 0) },
+  perch: { arm: V(0.74, 0.66, 0.06), fingers: V(0.80, 0.35, 0.48), thumb: V(0.10, 0.88, -0.46), bend: [0.060, 0.026], up: V(0.02, 0.05, -0.050) },
+  palm: { arm: V(0.52, 0.85, 0.02), fingers: V(0.10, 0.99, -0.04), thumb: V(0.06, 0.02, 1), bend: [0.5, 0.040], up: V(0.05, 0.075, -0.010) },
+  lens: { arm: V(0.48, 0.86, 0.18), fingers: V(0.50, 0, 0.86), thumb: V(0.03, 1, 0.02), bend: [0.052, 0.030], up: V(0.03, 0.02, 0.030) },
   keys: { arm: V(0.40, 0.90, 0.16), fingers: V(0.40, 0.22, 0.89), thumb: V(0.02, 1, -0.25), bend: [0.064, 0.024], up: V(0.05, 0.10, -0.075) },
 };
 /** Where the left arm of somebody beside the driver goes when it is to be seen by who looks ahead: arm as above, up: how far the elbow comes along, for the upper arm swings forward too. shows: towards the road. braces: against the dashboard. */
 const REACH = { shows: { arm: V(0.92, 0.42, -0.12), up: V(0.29, 0.17, -0.03) }, braces: { arm: V(0.95, 0.27, -0.10), up: V(0.29, 0.17, -0.02) } };
 /** What else is held in one of these ways. */
-const LIKE = { mic: 'glass', cv: 'sheet', folder: 'sheet', halloumi: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap' };
+const LIKE = { mic: 'glass', cv: 'sheet', folder: 'sheet', halloumi: 'sheet', chart: 'sheet', phones: 'phone', mobile: 'lap', loosely: 'lap', raven: 'perch', plan: 'sheet', loud: 'phone', brolly: 'glass', tomato: 'glass' };
 const turnOf = (q) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), s = Math.sin(a / 2) || 1, k = (q.w < 0 ? -1 : 1) * (a / s); return V(q.x * k, q.y * k, q.z * k); };
 
 /** Closes the hand and turns it, as it lies in the lap, so that it is right once the arm is up. first: the first point of the hands. Gives back how to build into it, and how the arm moves. */
@@ -159,6 +164,7 @@ export function grip(who, P, first, isLeft) {
   let some = 0;
   /** From where a point of the hand is while it lies there, to where it is once the hand has closed. */
   const close = (p) => {
+    if (who.holds === 'palm') return p.setY(0.040 + (p.y - 0.040) * (1 + 0.30 * sm(0.07, 0.17, p.x))).applyMatrix4(hand); // nothing in it, and all five fingers apart
     const thumb = sm(0.045, 0.066, p.y) * sm(0.084, 0.072, p.x), far = Math.max(0, p.x - b0), w = far / R, r = R - p.z;
     const spread = 0.040 + (p.y - 0.040) * (1 - 0.42 * sm(0.07, 0.12, p.x)); // fingers that hold something lie side by side
     const x = far ? b0 + r * Math.sin(w) : p.x, z = far ? R - r * Math.cos(w) : p.z;
@@ -175,6 +181,7 @@ export function grip(who, P, first, isLeft) {
   stub.divideScalar(some || 1);
   const held = turnOf(up), G2 = { hand, close, R, b0, down: V(0, -1, 0).applyQuaternion(down), elbow: ELBOW, up: G.up, wrist: stub, held };
   if (who.reaches) G2.reach = Object.fromEntries(Object.entries(REACH).map(([k, { arm, up }]) => [k, { turn: turnOf(new THREE.Quaternion().setFromUnitVectors(REST, arm.clone().normalize())), up }]));
+  if (who.holds === 'palm') G2.greets = true;
   if (who.holds === 'glass') { // the straw reaches the mouth when the arm turns a little further
     const tip = V(...STRAW.at(-1)).applyMatrix4(glassIn(G2)).sub(ELBOW).applyQuaternion(up), way = new THREE.Quaternion().setFromUnitVectors(tip.clone().normalize(), LIPS.clone().sub(ELBOW).sub(G.up).normalize());
     G2.sip = turnOf(way.multiply(up));
@@ -247,7 +254,7 @@ export function cuff(out, who, { wrist }, skin) {
   }))), false, 0, 1);
   out.grid(out.smooth([[-0.06, 1], [-0.03, 1], [-0.008, 1.02], [0.008, 1], [0.019, 0.82], [0.026, 0.5], [0.028, 0.02]].map(([s, r]) => Array.from({ length: 15 }, (_, k) => { // the wrist, which bends further than the hand reaches
     const w = (k / 14) * Math.PI * 2;
-    return { p: wrist.clone().addScaledVector(REST, s).addScaledVector(HAND_A, Math.cos(w) * r * 0.0255).addScaledVector(HAND_N, Math.sin(w) * r * 0.0185).toArray(), part: [0.5, 0.85, ...skin] };
+    return { p: wrist.clone().addScaledVector(REST, s).addScaledVector(HAND_A, Math.cos(w) * r * 0.0255).addScaledVector(HAND_N, Math.sin(w) * r * 0.0185).toArray(), part: who.gloves ? [PROP + 0.75, ...paint(who.gloves)] : [0.5, 0.85, ...skin] };
   }))), false, 0, 1);
 }
 
@@ -256,6 +263,7 @@ export function cuff(out, who, { wrist }, skin) {
 const STRAW = [[-0.012, 0.02, 0.006], [0.010, 0.150, -0.005], [0.015, 0.181, -0.008], [0.013, 0.194, -0.002], [0.004, 0.207, 0.016], [-0.004, 0.217, 0.034]];
 const THINGS = {
   ...MORE,
+  ...HELD,
   /** A frappé, whatever he says it is. */
   glass(out, G) {
     const m = glassIn(G), low = C(0x2c1408), mid = C(0x4d2811), high = C(0x7d4b24), foam = C(0xc79a66), top = C(0xe3bd8b), glass = C(0xaebcc0);
@@ -503,5 +511,5 @@ export function* grow(out, who, { P, N, front, cloth, thick, fit, left, r, skull
   if (who.waves) { const on = [...new Set(cloth.flat())].filter((i) => P[i * 3] > -0.1), C = skinAt(P, on); yield* waves(out, who.waves, scalp(skull), (z, y) => C(z, y, 0.012).x + thick, r); }
   if (who.fur || who.ruff) yield* fur(out, P, N, cloth, thick, r, left, collar, open, above, arm, who.fur);
   if (who.beside === 'crook') crook(out);
-  yield* costume(out, who, { P, N, front, cloth, thick, fit, left, r, reach: scalp(skull), collar, above, arm });
+  yield* costume(out, who, { P, N, front, cloth, thick, fit, left, r, reach: scalp(skull), collar, above, arm, dress, sleeve });
 }

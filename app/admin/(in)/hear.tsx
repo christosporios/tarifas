@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { levelled } from '@/src/game/cast.js';
 
-const NAMES: Record<string, string> = { anna: 'Άννα', chrysa: 'Χρύσα', stavros: 'Σταύρος', miltiadis: 'Μιλτιάδης', sloane: 'Sloane', frapes: 'Φραπές', influencer: 'Ρενάτα', airbnb: 'Μάκης', pateras: 'Πατέρας με τη φέτα', astrologos: 'Ουρανία', marathonios: 'Μαραθωνοδρόμος', reporter: 'Ρεπόρτερ', proedros: 'Πρόεδρος', dimotis: 'Χρήστος', dionysis: 'Διονύσης', veteranos: 'Κυρ Φώτης', kyprios: 'Αντρέας' };
+const NAMES: Record<string, string> = { anna: 'Άννα', chrysa: 'Χρύσα', stavros: 'Σταύρος', miltiadis: 'Μιλτιάδης', sloane: 'Sloane', frapes: 'Φραπές', influencer: 'Ρενάτα', airbnb: 'Μάκης', pateras: 'Πατέρας με τη φέτα', astrologos: 'Ουρανία', marathonios: 'Μαραθωνοδρόμος', reporter: 'Ρεπόρτερ', proedros: 'Πρόεδρος', dimotis: 'Χρήστος', dionysis: 'Διονύσης', veteranos: 'Κυρ Φώτης', kyprios: 'Αντρέας', sterling: 'Mr Sterling', tibbs: 'Tibbs', thistlewood: 'Miss Thistlewood', nigel: 'Nigel', winnie: 'Winnie', hector: 'Hector Plumley', jess: 'Jess', spike: 'Spike', kalliopi: 'Κυρία Καλλιόπη', faidon: 'Φαίδων' };
 let A: AudioContext | undefined, playing: AudioBufferSourceNode | undefined;
 
 /** Plays a line the way the players hear it, every time in the next voice. */

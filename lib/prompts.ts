@@ -11,7 +11,7 @@ import { QUEUE, SAY, VOICES } from '../src/game/breath.js';
 import { HERS, TOURIST } from '../src/game/chat.js';
 import { COUNTS, LINES as HOSTING } from '../src/game/host.js';
 import { MORE } from '../src/game/more.js';
-import { ALL, lines as guests } from '../src/game/guests.js';
+import { ALL, GUESTS, heard, lines as guests } from '../src/game/guests.js';
 import { NAMES as TWO, lines as both, voiceOf } from '../src/game/pairs.js';
 import { LINES as CAKE } from '../src/game/pita.js';
 import { LINES as CARDS } from '../src/game/pos.js';
@@ -120,7 +120,7 @@ export function further(id: Id): Line[] {
 }
 
 /** What the rare passengers say. The game brings all of it, so it is not among what `voiced` records with the players' credits. Without a city: in all whose words are final. */
-export const rare = (city?: Id): Line[] => ALL.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => greek(el, [id])));
+export const rare = (city?: Id): Line[] => ALL.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => { const en = (GUESTS as Record<string, { english?: boolean }>)[id].english && heard(id, el); return en ? { ...english(en), by: [id] } : greek(el, [id]); }));
 /** What two say who get in together (src/game/pairs.js). The game brings that as well. */
 export const pairs = (): Line[] => TWO.flatMap((id) => both(id).map(([who, el]: [number, string]) => greek(el, [voiceOf(id, who)])));
 

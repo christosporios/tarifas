@@ -51,3 +51,12 @@ test('each has breaks of its own on the car radio', async () => {
 });
 
 test('a page that says nothing about where it is, or nonsense, is in the first city', () => assert.deepEqual([undefined, 'nowhere', 3, '__proto__', THERE].map(cityOf), ['athens', 'athens', 'athens', 'athens', THERE]));
+
+test('a city that is slow to answer counts with what it noted last, and one that has noted nothing for five minutes does not', async () => {
+  const { towns } = await import('./towns'), d = await db(), at = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+  await d.delete(t.towns), await d.delete(t.crowd), await settle({ open: [THERE], licences: 50 });
+  await d.insert(t.crowd).values([{ at: at(1), free: 30, paid: 9, waiting: 4 }, { at: at(2), free: 1, paid: 1, waiting: 1 }]), await d.insert(t.towns).values({ town: THERE, at: at(6), free: 7, paid: 1, waiting: 0, far: [] });
+  const { list } = await towns([]), of = (id: string) => list.find((c) => c.id === id)!;
+  assert.deepEqual([of('athens').now, of(THERE).now, of(THERE).noted], [{ free: 30, paid: 9, waiting: 4, licences: 50 }, null, undefined]);
+  assert.ok(Math.abs(of('athens').noted! - +at(1)) < 5000);
+});

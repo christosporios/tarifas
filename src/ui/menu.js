@@ -32,6 +32,16 @@ const WORN = 'Τα γραφικά ζορίστηκαν και ξαναφόρτω
 /** What the cab has in tow, once there is room behind it: our Instagram. With thumbs only its name: a link would take them away from a page that is still loading. */
 const TOW = `${TOUCH ? '<span' : `<a href="${PAGE}" target="_blank" rel="me noopener"`} class="tow" aria-label="Instagram: @${INSTAGRAM}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="4"/><circle cx="8" cy="8" r="3.3"/><path d="M11.9 4.1h.01"/></svg>@${INSTAGRAM}</${TOUCH ? 'span' : 'a'}>`, ROOM = 0.5;
 
+/** Instagram and X, in 16 by 16. */
+const INSTA = '<svg class="line" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="4"/><circle cx="8" cy="8" r="3.3"/><path d="M11.9 4.1h.01"/></svg>', EX = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M.6 1h4.5l3.5 4.9L12.9 1h1.9L9.5 7.1l5.9 7.9h-4.5L7.2 10 2.8 15H.9l5.4-6.2ZM3.3 2.3l8.2 11.4h1.3L4.5 2.3Z"/></svg>';
+const OURS = ' rel="me noopener"', out = (href, text, more = '') => `<a href="${href}" target="_blank"${more}>${text}</a>`, FRIENDS = out('/filoi', 'Φέρτε φίλους', ' class="friends"');
+/** «Περισσότερα»: every other page of ours, under what it is for. A new one goes here, and the foot of the menu stays short. friends: three of them would bring a pass. */
+const rest = (friends) => `<div class="page"><h2>Περισσότερα</h2>
+  <h3>Παιχνίδι</h3>${out('/pinakides', 'Πινακίδες')}${out('/app', 'Η εφαρμογή')}${friends ? FRIENDS : ''}
+  <h3>Συνεργασίες</h3>${out('/streamers', 'Για streamers')}${out('/diafimistite', 'Διαφημιστείτε')}
+  <h3>Επικοινωνία</h3><a href="mailto:${MAIL}">${MAIL}</a>
+  <h3>Όροι και απόρρητο</h3>${out('/goneis', 'Για γονείς')}${out('/aporrito', 'Τι κρατάμε')}${out('/oroi', 'Όροι')}</div>`;
+
 const BLANK = '<button class="tick"><span><b>&nbsp;</b><i>&nbsp;<br>&nbsp;</i></span><em></em></button>'; // keeps the room until the server has said what there is
 const how = () => `<div class="page"><h2>Πώς παίζεται</h2><ol>
   <li>Κάποιος σηκώνει το χέρι στο πεζοδρόμιο; Σταματήστε κοντά του και θα μπει.</li>
@@ -130,7 +140,7 @@ export class Menu {
         <p class="nokeys">Η κουβέντα είναι κλειστή προς το παρόν. Μπορείτε όμως να οδηγήσετε.</p>
         <section class="offer"><div class="tickets two">${BLANK}${BLANK}</div></section>
         <nav class="more"><a href="/odigos" data-page="how">Πώς παίζεται</a>${last ? '<a href="/nea" data-page="news">Τα νέα</a>' : ''}<button data-page="code">Έχω κωδικό</button><button data-page="options">Ρυθμίσεις</button></nav>
-        <p class="foot">${watch()} <a class="friends" href="/filoi" target="_blank">Φέρτε φίλους</a> <a class="insta" href="${PAGE}" target="_blank" rel="me noopener">Instagram</a> <a href="https://x.com/${TWITTER}" target="_blank" rel="me noopener">Twitter</a> <a href="/pinakides" target="_blank">Πινακίδες</a> <a href="/diafimistite" target="_blank">Διαφημιστείτε</a> <a href="/goneis" target="_blank">Για γονείς</a> <a href="/aporrito" target="_blank">Τι κρατάμε</a> <a href="/oroi" target="_blank">Όροι</a> <a href="mailto:${MAIL}">${MAIL}</a></p></div>
+        <div class="foot">${out(PAGE, INSTA, ` class="insta" aria-label="Instagram"${OURS}`)} ${out(`https://x.com/${TWITTER}`, EX, ` aria-label="Twitter"${OURS}`)} ${FRIENDS} <button data-page="rest">Περισσότερα</button> ${watch()}</div></div>
       </div>
       <div class="city">${DISC}${watch()}</div>`));
     if (CITY.poster) m.classList.add('painted'), m.setAttribute('style', Object.entries(CITY.poster).map(([k, v]) => `--${k}: ${v}`).join('; '));
@@ -330,7 +340,7 @@ export class Menu {
     if (is.is === 'ok' && sheets.e === was && !this.gone) hud.onUse?.('move see'), gets(sheets, from, hud.moves, (what) => hud.onUse?.(what), code, is);
     return why(is);
   }
-  /** The code of a pass. In a browser that has nothing it can bring all that goes with the pass, and then a page asks. Says what is wrong, or nothing. */
+  /** The code of a pass. If it can bring all that goes with the pass, a page asks. Says what is wrong, or nothing. */
   async types(from, text) {
     const { hud, sheets } = this, was = sheets.e;
     await hud.heard;
@@ -380,6 +390,7 @@ export class Menu {
     const { hud } = this;
     hud.onUse?.(code ? 'code from a letter' : 'menu ' + kind);
     if (kind === 'how') return void this.sheets.show('how', from, how()).querySelector('ol').after(keyList(TOUCH ? null : (b) => keySheet(this.sheets, b, () => hud.pad?.turned())));
+    if (kind === 'rest') return void this.sheets.show('rest', from, rest(!this.at('.friends').hidden));
     if (kind === 'options') return this.options(from);
     if (kind === 'news') return void news(this.sheets, from, (ids) => hud.onRead?.(ids));
     if (kind === 'move') return void gives(this.sheets, from, hud.moves, (what) => hud.onUse?.(what), DEAF ? null : (b) => this.page('code', b));

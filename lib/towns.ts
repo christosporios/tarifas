@@ -12,21 +12,27 @@ import { settled } from './settings';
 import { shifts } from './shifts';
 import { byCity } from './stats';
 
-/** now: null when its city server does not answer, or there is none yet. jams: only if there are any. players, rides: of today. */
-export type Town = { id: Id; is: string; doors: Doors; now: (Pick<Headcount, 'free' | 'paid' | 'licences' | 'waiting'> & { jams?: Jam[] }) | null; players: number; rides: number };
+/** now: null when its city server does not answer, or there is none yet, and it has noted nothing for five minutes either. noted: it was slow to answer, so `now` is what it wrote down itself at that time, in milliseconds since 1970. jams: only if there are any. players, rides: of today. */
+export type Town = { id: Id; is: string; doors: Doors; now: (Pick<Headcount, 'free' | 'paid' | 'licences' | 'waiting'> & { jams?: Jam[] }) | null; players: number; rides: number; noted?: number };
 /** players: of today in all of them, everybody once. both: of those, in more than one. */
 export type Towns = { list: Town[]; players: number; both: number };
 
 /** Goes through all of today's rides and shifts, and every open page of /admin asks for it twice a minute. */
 const apart = kept(byCity);
+/** What a city last noted about itself, which it does every minute (server/past.ts). One that is only slow to answer goes on noting, and one that is down does not. */
+const last = async (silent: Id[]) => new Map((await rows<{ town: Id; free: number; paid: number; waiting: number; at: number }>(sql`
+  select distinct on (town) town, free, paid, waiting, (extract(epoch from at) * 1000)::float8 as at from (
+    select ${FIRST}::text as town, at, free, paid, waiting from crowd where at > now() - interval '5 minutes' union all select town, at, free, paid, waiting from towns where at > now() - interval '5 minutes') c
+  where town = any(${`{${silent.join()}}`}::text[]) order by town, at desc`)).map((r) => [r.town, r]));
 /** running: what the city servers say, where somebody has just asked them. */
 export async function towns(running?: Awaited<ReturnType<typeof everywhere>>): Promise<Towns> {
   const ids = built(), [run, today, set] = await Promise.all([running || everywhere(), apart(TODAY), Promise.all(ids.map((id) => settled(id)))]);
+  const mute = ids.filter((id, i) => doors(id, set[i]) !== 'off' && !run.some((r) => r.city === id)), before = mute.length ? await last(mute) : null;
   return {
     players: today.players, both: today.both,
     list: ids.map((id, i) => {
-      const s = run.find((r) => r.city === id)?.now, { free, paid, licences, waiting } = s ? count(s) : ({} as Headcount), day = today.list.find((d) => d.city === id);
-      return { id, is: SIGNS[id].is, doors: doors(id, set[i]), now: s ? { free, paid, licences, waiting, ...(s.traffic?.jams?.length && { jams: s.traffic.jams }) } : null, players: day?.players || 0, rides: day?.rides || 0 };
+      const s = run.find((r) => r.city === id)?.now, { free, paid, licences, waiting } = s ? count(s) : ({} as Headcount), day = today.list.find((d) => d.city === id), old = before?.get(id);
+      return { id, is: SIGNS[id].is, doors: doors(id, set[i]), now: s ? { free, paid, licences, waiting, ...(s.traffic?.jams?.length && { jams: s.traffic.jams }) }  : old ? { free: old.free, paid: old.paid, waiting: old.waiting, licences: set[i].licences } : null, ...(old && { noted: old.at }), players: day?.players || 0, rides: day?.rides || 0 };
     }),
   };
 }

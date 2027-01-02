@@ -53,7 +53,7 @@ function ray(town, x, z, nx, nz) {
   return d;
 }
 /** Half as wide as PLACE.wide says that a street with both directions is there: { names, box: [west, north, east, south], hw }. */
-export const said = (nav, e) => { const [x, z] = nav.at(e, e.len / 2); return e.one || e.up ? 0 : (PLACE.wide?.find(({ names, box: [w, n, o, s] }) => names.test(nav.names[e.name]?.[0] || '') && x > w && x < o && z > n && z < s)?.hw ?? 0); };
+export const said = (nav, e) => { const [x, z] = nav.at(e, e.len / 2); return e.up ? 0 : (PLACE.wide?.find(({ names, one = false, box: [w, n, o, s] }) => one === !!e.one && names.test(nav.names[e.name]?.[0] || '') && x > w && x < o && z > n && z < s)?.hw ?? 0); };
 /** The blocks that get wider: { e, hw: half as wide as they will be, shift: metres to the right }. least: metres that such a block has to win. */
 export function narrow(nav, town, least = LEAST) {
   const still = kept(nav), rails = tracks(nav), by = new Map(), fixed = (e) => RAILED.has(e.i) || still.has(e) || [e.a, e.b].some((k) => nav.nodes[k].all.some((o) => o.up)); // up: bridges and ramps

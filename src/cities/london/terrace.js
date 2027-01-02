@@ -1,6 +1,10 @@
 // The terraces of London, built from about 1780 to 1890: houses in a row, four or five floors high and as wide as two or three windows, with a parapet that hides the roof, stacks of chimney pots between one and the next,
 // and iron railings round the area before the basement. White stucco with a porch on columns (Bayswater, Belgravia), yellow stock brick over a white ground floor, or the red brick of Marylebone and Mayfair.
 // Which kind goes by the place, so that a row is one row; no map says it. Called by chunk.worker.js as GROUND.folk; the windows are in terrace-look.js. Shapes and sizes are those of the kind and not of single houses.
+import { plan } from '../../game/stations.js';
+import { FUEL } from './fuel-map.js';
+import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 import { CHUNK } from '../../../tools/geo.mjs';
 import { rnd } from '../../../tools/grid.mjs';
 import { painted } from './painted.js';
@@ -89,12 +93,22 @@ export function bay(b, w, k) {
 }
 
 /** How much pavement there is before each wall, before anything is drawn. */
+/** Where cars drive in, or somebody is served on the pavement: the doors of garages and nail salons, and the fronts behind the pumps. x, z, half as wide as what is kept free before it. */
+const GATES = [...GARAGES, ...SALONS, ...FUEL.filter((row) => row[5] === 1)].map((row) => { const s = plan(row); return [...s.at(0, s.back), 4.2]; });
+/** What is left of a stretch of a wall, from u0 to u1, beside the gates in it. */
+export const beside = (u0, u1, gates = []) => gates.reduce((all, [a, c]) => all.flatMap(([p, q]) => (c <= p || a >= q ? [[p, q]] : [[p, a], [c, q]].filter(([v, w]) => w - v > 0.3))), [[u0, u1]]);
+
 export function ready(b, c, toKerb) {
   if (!b.folk || b.folk.room) return;
   const R = b.rings[0];
   const yard = b.folk.homes && !b.folk.shops && (!b.folk.big || b.folk.w === COUNCIL || b.folk.w === MODERN) && b.folk.w !== SHED;
   // the kerbs of the next piece are not known here: near the edge the street may be as near as that edge is
   const sure = ([x, , z]) => Math.min(x, z, CHUNK - x, CHUNK - z), free = (p) => Math.min(toKerb(p), sure(p));
+  const gates = !c ? [] : GATES.filter(([x, z]) => R.some((A) => Math.hypot(A[0] + c.ox - x, A[1] + c.oz - z) < 90));
+  b.folk.gates = R.map((A, i) => { // from where to where along each wall
+    const B = R[(i + 1) % R.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, dx = (B[0] - A[0]) / l, dz = (B[1] - A[1]) / l;
+    return gates.flatMap(([x, z, half]) => { const p = x - c.ox - A[0], q = z - c.oz - A[1], u = p * dx + q * dz; return Math.abs(q * dx - p * dz) < 1.5 && u > -half && u < l + half ? [[u - half, u + half]] : []; });
+  });
   b.folk.yard = [], (b.folk.verge = []); // how deep the garden before each wall can be, where the house stands back from the street: by whichever end of it is nearer to the kerb
   b.folk.room = R.map((A, i) => {
     const B = R[(i + 1) % R.length], at = (t) => [A[0] + (B[0] - A[0]) * t, 0, A[1] + (B[1] - A[1]) * t], room = A[2] === 1 ? toKerb(at(0.5)) : 0;
@@ -106,10 +120,10 @@ export function ready(b, c, toKerb) {
 
 const LAWN = 0x4c5a37, BED = 0x54493a, PATH = 0x9d968a, HEDGES = [0x33452a, 0x3b4d2c, 0x2c3d28];
 /** The garden before a house that stands back from the street: grass or gravel, a path to the door, and towards the pavement a low wall, a hedge or a railing. True if there is one. O: how deep. */
-function garden(P, b, S, O, door, half) {
+function garden(P, b, S, O, door, half, gates) {
   const { len, at, N3, R3, LL, UP: TOP, fine, ground } = S, kind = rnd(b.seed, 879), grass = kind < 0.6, wall = b.folk.w === STUCCO ? 0xe2ddd0 : b.folk.w >= COUNCIL && b.folk.w !== VILLA && b.folk.w !== SEMI ? 0x8a7a6a : 0x84604a;
   if (!(O > 1.5) || len < 4) return false;
-  for (const [u0, u1] of [[0.05, door - half], [door + half, len - 0.05]]) {
+  for (const [u0, u1] of [...beside(0.05, door - half, gates), ...beside(door + half, len - 0.05, gates)]) {
     if (u1 - u0 < 0.5) continue;
     const some = Math.max(1, Math.round((u1 - u0) / 5)), step = (u1 - u0) / some;
     for (let k = 0; k < some; k++) {
@@ -128,6 +142,7 @@ function garden(P, b, S, O, door, half) {
   }
   for (const u of [0.05, len - 0.05]) P.box(at(u, O / 2, Math.min(ground(u, O), ground(u, 0.1))), S.R, S.F, 0.07, O / 2, 0.75, PLAIN, wall); // between one garden and the next
   const lie = (u, o) => at(u, o, ground(u, o) + 0.03);
+  for (const [a, c] of gates) { const u0 = Math.max(0.05, a), u1 = Math.min(len - 0.05, c); if (u1 > u0) P.quad(lie(u0, O + 0.1), lie(u1, O + 0.1), lie(u1, 0.02), lie(u0, 0.02), TOP, PLAIN, PATH); }
   P.quad(lie(door - half, O + 0.1), lie(door + half, O + 0.1), lie(door + half, 0.02), lie(door - half, 0.02), TOP, PLAIN, 0xa9a294);
   return true;
 }
@@ -201,7 +216,8 @@ export function timber(P, b, S) {
     P.quad(at(0, D, y - 0.1), at(len, D, y - 0.1), at(len, D, y + 0.04), at(0, D, y + 0.04), N3, PLAIN, trim), P.quad(at(0, 0, y - 0.1), at(len, 0, y - 0.1), at(len, D, y - 0.1), at(0, D, y - 0.1), DN, PLAIN, trim), P.quad(at(0, D, y + 0.04), at(len, D, y + 0.04), at(len, 0, y + 0.04), at(0, 0, y + 0.04), TOP, PLAIN, trim);
     P.quad(at(0, D - 0.04, y + 0.04), at(len, D - 0.04, y + 0.04), at(len, D - 0.04, y + 0.88), at(0, D - 0.04, y + 0.88), N3, ORNATE, IRON, len / 1.3, 1);
   }
-  const door = w / 2, deep = Math.min(1.5, room - 1.5), green = garden(P, b, S, F.yard?.[i], door, 0.85);
+  const door = w / 2, deep = Math.min(1.5, room - 1.5), gates = F.gates?.[i] || [], green = garden(P, b, S, F.yard?.[i], door, 0.85, gates);
+  if (gates.some(([a, c]) => door > a - 1.2 && door < c + 1.2)) return;
   if (deep > 0.7) {
     // the porch: a slab on two columns, and the steps up to the door
     if (F.w === STUCCO) {
@@ -213,7 +229,7 @@ export function timber(P, b, S) {
     if (green) return;
     // the railings of the area
     const O = Math.min(1.3, deep), from = w + 0.05;
-    for (const [u0, u1] of [[from, len - 0.05]]) {
+    for (const [u0, u1] of beside(from, len - 0.05, gates)) {
       if (u1 - u0 < 0.8) continue;
       const a = ground(u0, O), z = ground(u1, O);
       P.quad(at(u0, O, a), at(u1, O, z), at(u1, O, z + 1.12), at(u0, O, a + 1.12), N3, BARS, IRON, (u1 - u0) / 1.5, 1);
@@ -280,7 +296,7 @@ function later(P, b, S, { belt, n, w, room, y0 }) {
     P.quad(at(u0, D - 0.03, y + 0.18), at(u1, D - 0.03, y + 0.18), at(u1, D - 0.03, y + 1.2), at(u0, D - 0.03, y + 1.2), N3, rail, col, (u1 - u0) / 1.5, 1);
     for (const [u, s] of [[u0, LL], [u1, R3]]) P.quad(at(u, s === LL ? 0 : D, y + 0.18), at(u, s === LL ? D : 0, y + 0.18), at(u, s === LL ? D : 0, y + 1.2), at(u, s === LL ? 0 : D, y + 1.2), s, rail, col, D / 1.5, 1);
   };
-  if (F.w === COUNCIL || F.w === MODERN) garden(P, b, S, F.yard?.[S.i], w / 2, 1);
+  if (F.w === COUNCIL || F.w === MODERN) garden(P, b, S, F.yard?.[S.i], w / 2, 1, F.gates?.[S.i] || []);
   const upper = b.levels - 1, floor = (k) => y0 + (k - 1) * b.fh; // of storey k, from 1
   if (F.w === COUNCIL) {
     belt(b.top + F.edge - 0.14, 0.16, 0.06);
@@ -305,8 +321,8 @@ function later(P, b, S, { belt, n, w, room, y0 }) {
     const semi = F.w === SEMI, two = semi || (b.levels > 2 && rnd(b.seed, 877) < 0.5), street = room > 1.1 && !F.shops && len < 11, trim = semi ? 0xe9e4d6 : 0xe6dfcd;
     if (F.pitched) P.box(at(len / 2, 0.16, b.top - 0.14), S.R, S.F, len / 2, 0.16, 0.14, PLAIN, 0xe8e4d8); // the gutter
     if (!semi) belt(y0 - 0.1, 0.14, 0.06);
-    const green = garden(P, b, S, F.yard?.[S.i], w / 2, 0.6);
-    if (!street || len < 3.8) return;
+    const green = garden(P, b, S, F.yard?.[S.i], w / 2, 0.6, F.gates?.[S.i] || []);
+    if (!street || len < 3.8 || F.gates?.[S.i]?.length) return;
     const from = Math.min(len - 2, Math.max(1.5, w + 0.1)), to = Math.min(len - 0.35, from + 2.7), g = ground((from + to) / 2, 0.4) + 0.05;
     if (to - from > 1.6) {
       bow(P, { ...b, fh: y0 - g }, S, from, to, g, y0 - 0.05, trim), two && b.levels > 1 && bow(P, b, S, from, to, y0 - 0.05, Math.min(b.top - 0.25, y0 + b.fh * (semi ? 9 : 1) - 0.1), trim);

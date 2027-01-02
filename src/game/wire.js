@@ -31,6 +31,24 @@ export function pack(now, x, z, gone, fresh, moved, all = false) {
   }
   return b;
 }
+/** The same bytes as `pack` from what server/sheet.ts has of the cars. gone: numbers, the first `many` of them. fresh, moved: f cars, and m / 2 with what goes into `lit` after each; sheet and line say where such a car is in there. */
+export function packed(now, x, z, gone, many, fresh, f, moved, m, sheet, line, all) {
+  const b = new Uint8Array(24 + many * 2 + f * 5 + m * 5), d = new DataView(b.buffer);
+  (x = Math.round(x)), (z = Math.round(z));
+  d.setUint8(0, CARS), d.setUint8(1, all ? 1 : 0), d.setFloat64(2, now), d.setInt32(10, x), d.setInt32(14, z), d.setUint16(18, many), d.setUint16(20, f), d.setUint16(22, m / 2);
+  let i = 24;
+  for (let k = 0; k < many; k++, i += 2) d.setUint16(i, gone[k]);
+  for (let k = 0; k < f; k++, i += 5) {
+    const a = sheet(fresh[k]), o = line(fresh[k]), kind = a[o + 5];
+    d.setUint16(i, a[o + 27]), d.setUint8(i + 2, kind > OLD ? INSTEAD : kind), d.setUint16(i + 3, a[o + 6] | (kind > OLD ? kind << 10 : 0));
+  }
+  for (let k = 0; k < m; k += 2, i += 10) {
+    const a = sheet(moved[k]), o = line(moved[k]);
+    d.setUint16(i, a[o + 27]), d.setInt16(i + 2, Math.round((a[o + 1] - x) * FINE)), d.setInt16(i + 4, Math.round((a[o + 2] - z) * FINE));
+    d.setUint16(i + 6, Math.round(a[o + 3] * TURN) & 65535), d.setUint8(i + 8, Math.min(255, Math.round(a[o + 4] * 10))), d.setUint8(i + 9, moved[k + 1]);
+  }
+  return b;
+}
 export function unpack(buffer) {
   const d = buffer instanceof DataView ? buffer : new DataView(buffer), x = d.getInt32(10), z = d.getInt32(14), gone = [], fresh = [], moved = [];
   let i = 24;

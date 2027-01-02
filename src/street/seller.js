@@ -1,6 +1,7 @@
 // The street seller. While the cab waits at a red light he comes to the driver's window with his tray, if the driver can pay for something that is on it and is not in the cab yet.
 // Yes takes the money out of what has been earned, and the thing is in the cab from then on (cab/trinkets.js).
 import * as THREE from 'three';
+import { CITY } from '#here';
 import { TALK } from '#talk';
 import { sink } from '../actors/gait.js';
 import { look } from '../actors/people.js';
@@ -17,7 +18,7 @@ const TAKE = /(^| )(παιρνω|παρω|δωσ\S*|φερ\S*)( |$)/; // said to
 const HANDS = [0.5, 1.13]; // metres before him and above the ground: where the tray is
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-/** A shallow tray on a strap: small dogs, magnets and a few cigars on it, scented trees along its edge, a leopard cover for a wheel and a doily that lean at the back, and a fringe on one end. He looks towards +x, and so do they. */
+/** A shallow tray on a strap: small dogs, magnets and a few cigars on it, scented trees along its edge, a small iron fan between the dogs, a leopard cover for a wheel and a doily that lean at the back, and a fringe on one end. He looks towards +x, and so do they. */
 export function tray() {
   const k = new Kit(), wood = 0x8a6238, w = 0.46, d = 0.26, dark = { rough: 0.6 };
   k.box(d, 0.008, w, 0, 0, 0, wood).box(0.008, 0.035, w, d / 2, 0, 0, wood).box(0.008, 0.035, w, -d / 2, 0, 0, wood);
@@ -40,6 +41,12 @@ export function tray() {
     g.applyMatrix4(new THREE.Matrix4().makeTranslation(out, 0, (r + 0.002) * Math.sin(b))).rotateZ(a).rotateY(Math.PI / 2);
     k.add(g, 0x1a0f07, { rough: 0.9 });
   }
+  k.m = null;
+  // the iron fan, between the dogs: a ring of wire, spokes, and four blades behind them
+  const steel = [0xc2c6c8, { rough: 0.3 }], iron = [0x3d4643, { rough: 0.5 }], F = 0.046;
+  k.at(0.005, 0.074, -0.01, 0, 0.15).add(new THREE.TorusGeometry(F, 0.0018, 5, 24).rotateY(Math.PI / 2), ...steel).ball(0.004, 0, 0, 0.005, 0.01, 0.01, ...iron, 8).ball(-0.026, 0, 0, 0.018, 0.016, 0.016, ...iron, 8).tube([-0.026, 0, 0], [-0.026, -0.07, 0], 0.005, 0.005, ...iron, 5);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; k.tube([0.012, Math.sin(a) * 0.01, Math.cos(a) * 0.01], [0, Math.sin(a) * F, Math.cos(a) * F], 0.0008, 0.0008, ...steel, 3); }
+  for (let i = 0; i < 4; i++) k.add(new THREE.CircleGeometry(0.019, 9).scale(0.8, 1, 1).translate(0, 0.022, 0).rotateY(0.45).rotateZ((i * Math.PI) / 2).rotateY(Math.PI / 2).translate(-0.004, 0, 0), ...steel);
   k.m = null;
   // a crocheted doily that leans beside it: threads with holes between them, and scallops all round
   k.at(-0.09, 0.115, 0.118, 0.12, 0.2);
@@ -69,7 +76,7 @@ export class Seller extends Caller {
   may() {
     const { fares, clock } = this.g;
     this.ware = offers({ money: fares.money, hour: clock.hour });
-    const busy = this.engaged, why = this.trades ? 'mechanic' : may({ ...this.facts, busy, ware: this.ware, since: bought.since('seller', clock.now), refused: bought.refused(['seller']), red: fares.red(LONG) });
+    const busy = this.engaged, why = CITY.pedlars === false ? 'not here' : this.trades ? 'mechanic' : may({ ...this.facts, busy, ware: this.ware, since: bought.since('seller', clock.now), refused: bought.refused(['seller']), red: fares.red(LONG) });
     this.why = why === 'busy' ? busy : why; // for waits.js
     return !why;
   }

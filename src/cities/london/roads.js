@@ -1,9 +1,12 @@
 // What one needs to drive in London. See ../athens/roads.js.
 import { CAUSES, MARCHES, MARKETS, WEEK } from './closed.js';
 import { DARK } from './dark.js';
+import { FUEL } from './fuel-map.js';
+import { GARAGES } from './garages-map.js';
 import { NARROW } from './narrow.js';
 import { DOORS, EXTRA, GUARDED, HAUNTS, PLACES, SIGHTS, SOUTHERN, TOWARDS } from './doors.js';
 import { STANDS } from './stands-map.js';
+import { SALONS } from './salons-map.js';
 import { LINES } from './lines.js';
 import { swift } from './swift.js';
 
@@ -23,7 +26,7 @@ export default {
   markets: MARKETS, week: WEEK, marches: MARCHES, causes: CAUSES,
   /** The police have better things to do: no αλκοτέστ and no bloka in London. */
   checks: [],
-  stands: STANDS, fuel: [], garages: [],
+  stands: STANDS, fuel: FUEL, garages: GARAGES, salons: SALONS,
   doors: DOORS, places: PLACES, haunts: HAUNTS, southern: SOUTHERN, guarded: GUARDED, towns: {}, sights: SIGHTS, extra: EXTRA, towards: TOWARDS,
   middle: 1300,
   south: null,

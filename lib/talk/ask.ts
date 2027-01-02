@@ -12,7 +12,7 @@ export type Question = {
   guide?: string; // the same for the first passenger of somebody new (host() in roles.ts). It is long and says nothing about who they are, so it stands with the rules and stays in the cache for all of them. For two who got in together TWO in two.ts
   fresh?: boolean; // the passenger has just said where to go, and the driver may still refuse (src/game/refuse.js)
   money?: Money; // the two speak of paying
-  story?: { what: string; now: boolean }; // something from an earlier ride has reached them (lib/story.ts). now: and they may not have said so yet
+  story?: { what: string; now: boolean; from?: number; opens?: string }; // something from an earlier ride has reached them (lib/story.ts). now: and they may not have said so yet. from: the answer of the driver before which they keep it to themselves. opens: how they begin
   pair?: string; // two who got in together (src/game/pairs.js), and in whose voices they answer: lib/talk/two.ts
   voices?: [string, string];
   sells?: boolean; // they have a GPS for sale, and the driver has the money (src/game/dealer.js)
@@ -202,14 +202,22 @@ While you settle this, no word about what you spoke of before.`;
 /**
  * Whether this answer may be the one for it: in a lull, when the driver has said something short that asks for nothing. Not while they speak of the way or of money, not when they have just asked
  * something, and not when the passenger has, for then this is their answer and wants a word. Until then it waits, and no chance is lost. If there is no lull on this ride, nothing is said.
+ * Nor while a subject is still going: what the driver said before that was short too, and no question. Only when that has not come for some time the last answer alone will do.
  */
 export const brings = (q: Question) => {
   const last = q.talk.at(-1)?.text || '', before = q.talk.at(-2)?.text || '';
-  return !!q.story?.now && !q.map && !q.money && q.rhythm !== 'alone' && !ASKS.test(last) && !ASKS.test(before) && last.trim().split(/\s+/).length <= LULL;
+  if (!q.story?.now || q.map || q.money || q.rhythm === 'alone' || !calm(last) || ASKS.test(before)) return false;
+  const drivers = q.talk.filter((l) => l.who === 'd'), past = drivers.length - (q.story.from ?? 1);
+  return past >= 0 && (past >= LONG || q.rhythm === 'rest' || !drivers.at(-2) || calm(drivers.at(-2)!.text)) && !LOST.test(last);
 };
-const ASKS = /[;?\u037e]/, LULL = 8; // words
+const ASKS = /[;?\u037e]/, LULL = 8, LONG = 5; // words, and answers of the driver
+const calm = (said: string) => !ASKS.test(said) && said.trim().split(/\s+/).length <= LULL;
 /** With little to weigh: asked to find the right moment itself, Claude thought about it for seconds before the first word. And whole: said in half a sentence, and as if it followed from what the driver had said, nobody understood it (the owner, 31 Dec 2026). */
-const HEARD = ' If the driver is rude or upset, forget the rest of this. Otherwise you now tell what is in <heard>, in two short sentences. The first answers what the driver has just said, and nothing else. The second begins as people do who have been wanting to tell something, and tells it so that somebody who hears of it for the first time understands it: who, where, what happened and what came of it. If you heard it from others, say so. No question. You know no more about it than that. Say it straight away.';
+const HEARD = ' If the driver is rude or upset, forget the rest of this. Otherwise you now tell what is in <heard>, in two short sentences. The first answers what the driver has just said, and nothing else. The second tells it so that somebody who hears of it for the first time understands it: who, where, what happened and what came of it. {opens} Only if <heard> says that you want to know something, ask it in a third sentence, a very short one. You know no more about it than that. Say it straight away.';
+/** How the second sentence begins. Left to choose, nine of ten passengers began with «που λέτε» or «να σας πω» (2 Jan 2027). */
+export const OPENS = ['Begin it with the place.', 'Begin it with the person whom it is about.', 'Begin it with the thing itself that is so odd or so good about it.', 'Begin it with when it was: yesterday, this morning, the other day.', 'Begin it with what came of it, and then say why.', 'Begin it with «Α,» as if it had just come back to you.'].map((o) => `${o} Not with «που λέτε», «ξέρετε» or «να σας πω».`);
+/** They have told it. Once the driver did not catch it, and heard the same again word for word (2 Jan 2027). */
+const TOLD = ' If you have to say something again, say it shorter and in other words.';
 const speaks = (p: Person, english: boolean, at: Local) => (english ? 'Speaks English.' : `Speaks Greek${p.woman ? ', a woman' : ', a man'}.${p.away ? ' ' + (at.away || '') : ''}`.trim());
 /** What the one who gives the marks reads. A page from before this was added does not say who the passenger was. */
 /** to: where the ride went. Without it nobody could see that a story was about that place (until 2 Jan 2027). */
@@ -228,7 +236,7 @@ export function scene(q: Question): { kept: string[]; now: string } {
     ],
     now: `\n</conversation>
 <ride>${q.ride}</ride>${q.news ? `\n<news>${q.news}</news>` : ''}${q.map ? `\n<map>\n${q.map}\n</map>` : ''}${q.money ? `\n<money>\n${paying(q.money)}\n</money>` : ''}${used.length ? `\n<worn>${used.join(', ')}</worn>` : ''}${tells ? `\n<heard>${q.story!.what}</heard>` : ''}
-<rhythm>${astray(q) && !q.map ? ASTRAY : (RHYTHM[q.rhythm] || RHYTHM.give).replace('{odd}', odd)}${tells ? HEARD : roomy(q) ? ROOM : ''}${AT_ONCE}</rhythm>
+<rhythm>${astray(q) && !q.map ? ASTRAY : (RHYTHM[q.rhythm] || RHYTHM.give).replace('{odd}', odd)}${tells ? HEARD.replace('{opens}', q.story!.opens || '') : roomy(q) ? ROOM : ''}${q.story && !q.story.now ? TOLD : ''}${AT_ONCE}</rhythm>
 
 What do you say next?`,
   };

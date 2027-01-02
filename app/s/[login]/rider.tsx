@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Waiting } from '@/lib/riders';
 import type { Pays } from '@/server/riders';
+import { FOLK, one } from '@/src/game/folk.js';
 import { STARS } from '@/src/game/riders.js';
 import { Line, type Ride } from './line';
 import { Trial, microphone } from './mic';
@@ -16,6 +17,8 @@ const END: Record<string, [string, string]> = {
   paid: ['Φτάσατε!', ''], thrown: ['Σας κατέβασε', 'Ο streamer τερμάτισε την κούρσα. Στη λίστα του δεν ξαναμπαίνετε.'], left: ['Κατεβήκατε', 'Η κούρσα τελείωσε.'], off: ['Τέλος κούρσας', 'Οι κούρσες με followers έκλεισαν.'],
   rules: ['Τέλος κούρσας', 'Ο αυτόματος έλεγχος σάς έβγαλε για όσα είπατε. Ισχύουν οι κανόνες του ασυρμάτου.'], lost: ['Χάθηκε η σύνδεση', 'Η κούρσα τελείωσε, γιατί ένας από τους δύο αποσυνδέθηκε.'],
 };
+const AS = 'tarifas-folk'; // who they want to be, kept in their browser
+const chosen = () => { try { const v = localStorage.getItem(AS); return v === null ? Math.floor(Math.random() * FOLK.length) : one(+v); } catch { return 0; } };
 const euro = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
 const ask = async (what: string, body: object): Promise<Waiting> => {
   const r = await fetch(`/twitch/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
@@ -27,6 +30,10 @@ export function Rider({ login, name, no, mine }: { login: string; name: string; 
   const [is, setIs] = useState<Waiting | null>(null), [agreed, setAgreed] = useState(false), [place, setPlace] = useState<number | null>(null), [ride, setRide] = useState<Ride | null>(null), [left, setLeft] = useState(false);
   const line = useRef<Line | null>(null), failed = useRef(0);
   const [heard, setHeard] = useState(false), device = useRef<string>(undefined), [deaf, setDeaf] = useState(false); // heard: this page has tried their microphone. deaf: it was gone when they wanted to get in
+
+  const [as, setAs] = useState(0);
+  useEffect(() => setAs(chosen()), []);
+  const be = (n: number) => { setAs(n); try { localStorage.setItem(AS, `${n}`); } catch {} };
 
   // as long as they wait the page asks how it stands. During a ride it is the city that says it
   const riding = !!ride;
@@ -53,7 +60,7 @@ export function Rider({ login, name, no, mine }: { login: string; name: string; 
     return () => { document.title = was; };
   }, [called]);
 
-  const board = (w: Waiting) => { if (w.is === 'comes' && !line.current) setRide((line.current = new Line(w.city, w.pass, setRide, device.current)).now); };
+  const board = (w: Waiting) => { if (w.is === 'comes' && !line.current) setRide((line.current = new Line(w.city, w.pass, setRide, device.current, as)).now); };
   const does = (what: string, more = {}) => ask(what, { to: login, heard, ...more }).then((w) => (setIs(w), setPlace(null), w)).catch(() => null);
   /** Once more, because it may have gone since they were heard: whoever has none does not come. */
   const come = async () => {
@@ -82,6 +89,7 @@ export function Rider({ login, name, no, mine }: { login: string; name: string; 
     <h1>Είστε στη λίστα: {name}</h1>
     <p>{is.waiting === 1 ? 'Περιμένετε μόνο εσείς.' : `Περιμένουν ${is.waiting}.`} Ο streamer βλέπει το όνομά σας στη λίστα. Διαλέγει έναν ή κληρώνει στην τύχη.</p>
     <p><b>Μόλις σας καλέσει, έχετε 15 δευτερόλεπτα να πείτε «Έρχομαι».</b> Κρατήστε τη σελίδα ανοιχτή.</p>
+    <fieldset className="folk"><legend>Πώς θα φαίνεστε στο ταξί;</legend>{FOLK.map((f, i) => <label key={f.is}><input type="radio" name="folk" checked={as === i} onChange={() => be(i)} /><img src={`/photo/folk/${i}.webp`} alt={f.is} width={288} height={288} /></label>)}<small>Στο μπλουζάκι γράφει {is.name}.</small></fieldset>
     <p>Σας ακούει όλο το stream και μένει στο βίντεο. Μην πείτε ονόματα, τηλέφωνα ή διευθύνσεις.</p>
     <div className="foot"><button onClick={() => void does('leave')}>Βγείτε από τη λίστα</button></div>
   </>);

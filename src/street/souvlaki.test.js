@@ -47,6 +47,17 @@ test('whoever stops beside a grill has its man at the window with a pita, and he
   s.go(60), assert.equal(s.notes.length, 1, 'there is one in the cab');
   bought.bite(Infinity), s.go(400), assert.equal(s.notes.length, 1, 'nobody asks twice at the same stop');
 });
+test('before a nail salon or a garage next to a grill it is the salon that asks first, and the man with the pita comes after that', () => {
+  for (const which of ['salons', 'garages']) {
+    const s = street(), place = (s.g[which] = { near: {}, told: false });
+    s.go(12);
+    assert.deepEqual([s.him.step, s.heard], [null, []], which);
+    place.told = true;
+    s.go(12);
+    assert.equal(s.him.step, 'ask', which);
+  }
+});
+
 test('a no, no answer and driving off cost nothing, and each has its own word', () => {
   const no = street();
   no.go(12), no.f.answers.give(1, 'key'), no.go(1);

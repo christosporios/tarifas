@@ -5,6 +5,7 @@ import { db, rows } from './db';
 import { KEEP } from './webs';
 import { own } from './mates';
 import { tidy as tidyRiders } from './riders';
+import { tidyLeft } from './left';
 import { former } from './moves';
 import { rammings } from './rams';
 
@@ -27,6 +28,7 @@ export async function prune(now = Date.now()) {
   await rows(sql`delete from changes where at < ${before(GONE)}`);
   await rows(sql`delete from stories where at < ${before(STORY)}`);
   await rows(sql`delete from moves where created_at < ${before(GONE)} or (used_at is null and until < ${before(1)})`);
+  await tidyLeft();
   await tidyRiders();
   await rows(sql`delete from players where seen_at < ${before(GONE)}`); // their shifts, rides, words and what they have go with them
   await rows(sql`delete from invites v where created_at < ${before(GONE)} and not exists (select 1 from players where id = v.player_id)`);

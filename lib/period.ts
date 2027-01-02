@@ -7,13 +7,13 @@ export const TODAY = 0, LAST24 = 1;
 /** Whether somebody drove in that shift at or after this time. In two halves, so that each finds its index. */
 export const drove = (from: SQL) => sql`(started_at >= ${from} or drove_at >= ${from})`;
 
-/** start: when it began. inside: whether that column is in it, or with back in the one so many times as long before it. That one ends at this time of day too, for a day that has only begun beside a whole one says nothing: with TODAY, back 1 is yesterday until now, and 7 the same day a week ago. played: whether a shift reaches into it. Whoever drives on past midnight has played on both days, though the shift, its time and its rides count for the day they began. secs: of a shift in it, the seconds that fit before its end. each: its days or hours as rows (at), the first and the last hour only in part. of: the day or hour of a time, to go with `at`. during: every such day or hour that a shift reaches into. name: that as text, 2026-12-26 or 2026-12-26 19:00, and of the first hour the minute in which it begins. */
+/** start: when it began. from, to: the ends of the one so many times before. inside: whether that column is in it, or with back in the one so many times as long before it. That one ends at this time of day too, for a day that has only begun beside a whole one says nothing: with TODAY, back 1 is yesterday until now, and 7 the same day a week ago. played: whether a shift reaches into it. Whoever drives on past midnight has played on both days, though the shift, its time and its rides count for the day they began. secs: of a shift in it, the seconds that fit before its end. each: its days or hours as rows (at), the first and the last hour only in part. of: the day or hour of a time, to go with `at`. during: every such day or hour that a shift reaches into. name: that as text, 2026-12-26 or 2026-12-26 19:00, and of the first hour the minute in which it begins. */
 export function period(days: number) {
   const hourly = days === LAST24, n = days || 1, col = (c: string) => sql.raw(c);
   const from = (back: number): SQL => (hourly ? sql`(now() - ${24 * (back + 1)}::int * interval '1 hour')` : sql`((${today} - ${n * (back + 1) - 1}::int)::timestamp at time zone 'Europe/Athens')`);
   const to = (back: number): SQL => (hourly ? from(back - 1) : sql`((now() at time zone 'Europe/Athens' - ${n * back}::int * interval '1 day') at time zone 'Europe/Athens')`);
   return {
-    hourly, start: from(0),
+    hourly, start: from(0), from, to,
     inside: (c: string, back = 0) => (back ? sql`(${col(c)} >= ${from(back)} and ${col(c)} < ${to(back)})` : sql`(${col(c)} >= ${from(0)})`),
     played: (back = 0) => (back ? sql`(${drove(from(back))} and started_at < ${to(back)})` : drove(from(0))),
     secs: (back = 0) => (back ? sql`least(seconds, extract(epoch from ${to(back)} - started_at))` : sql`seconds`),

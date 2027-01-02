@@ -196,7 +196,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
       return m;
     },
     /** The storyteller reads the last rides of one driver, and says what later passengers may bring up (lib/story.ts). */
-    tell: (city: string, cast: Cast[], notebook: string, rides: Read[]) => large<Told>({ rules: teller(city, cast), content: reads(notebook, rides), schema: TOLD, what: 'story' }, 'medium'),
+    tell: (city: string, cast: Cast[], notebook: string, rides: Read[], from = 0) => large<Told>({ rules: teller(city, cast), content: reads(notebook, rides, from), schema: TOLD, what: 'story' }, 'medium'),
     /** What somebody said on the wireless. wav: all of it. terms: what they probably say, not more than 100, or each costs as much as 20 seconds. Nothing, if there was only noise. */
     async words(wav: Uint8Array<ArrayBuffer>, secs: number, { terms = often(there()), model = 'scribe_v3' }: { terms?: string[]; model?: string } = {}): Promise<string> {
       const f = new FormData();

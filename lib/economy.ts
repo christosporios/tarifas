@@ -8,7 +8,7 @@ import { HERE } from './live';
 import { period } from './period';
 
 /** What money goes for, on six shelves. The names are those of PRICES, of the cabs and of all that one sees on them (src/game/cars.js), of what goes into the tank (can: on the road, at twice the price), of the children with carols and whoever washes the windscreen, who both get a euro, of the nail salons, of the panel beater in the garage, of the alcohol test with its fines, and of the fine for a crash before the eyes of a patrol car (patrol: the notes have both as check). */
-export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'tyres', 'brakes', 'meter', 'pos', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree', 'salon'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check', 'patrol'] } as const;
+export const SHELVES = { gps: ['gps', 'atlas'], garage: ['car', 'looks', 'engine', 'tyres', 'brakes', 'meter', 'pos', 'melody', 'truck', 'limo', 'wheezy', 'panel'], petrol: ['petrol', 'premium', 'can'], cab: ['doily', 'fan', 'lights', 'leopard', 'fringe', 'dog', 'magnet', 'tree', 'salon'], food: ['cigar', 'coffee', 'souvlaki', 'bougatsa', 'nuts'], street: ['kalanta', 'washer', 'check', 'patrol'] } as const;
 export type Shelf = keyof typeof SHELVES;
 export type Ware = (typeof SHELVES)[Shelf][number];
 export const LOSSES = ['crash', 'dents', 'arrow', 'asked', 'swap', 'nocard', 'fee'] as const;
@@ -21,10 +21,12 @@ const PURSE = 100, SHORT = 15, SHIFT = 60; // euros and seconds: a page can say 
 export const price = (ware: Exclude<Ware, 'car' | 'looks' | 'panel' | 'salon' | 'check' | 'patrol' | 'petrol' | 'premium' | 'can'>) => (ware === 'kalanta' || ware === 'washer' ? 1 : PRICES[ware]);
 
 const there = (city?: string) => (city ? sql`and s.city = ${city}` : sql``);
+/** Which of the rides `r` count here, and what the passenger kept of one. */
+export const FAIR = sql.raw(`(r.outcome = 'paid' and r.fare + r.tip + r.story <= ${PURSE} and coalesce(extract(epoch from r.ended_at - r.started_at) >= ${SHORT}, true))`), CUT = sql.raw('least(coalesce(r.cut, 0), r.fare + r.tip + r.story)');
 /** Rides that were paid: who, at, city, shift, stars, fare, tip, story, and cut, which is what the passenger kept. */
 const rides = (city?: string) => sql`(
-  select r.player_id as who, r.started_at as at, s.city, r.session_id as shift, r.stars, r.fare, r.tip, r.story, least(coalesce(r.cut, 0), r.fare + r.tip + r.story) as cut from rides r join sessions s on s.id = r.session_id
-  where r.outcome = 'paid' and r.fare + r.tip + r.story <= ${PURSE} and coalesce(extract(epoch from r.ended_at - r.started_at) >= ${SHORT}, true) ${there(city)})`;
+  select r.player_id as who, r.started_at as at, s.city, r.session_id as shift, r.stars, r.fare, r.tip, r.story, ${CUT} as cut from rides r join sessions s on s.id = r.session_id
+  where ${FAIR} ${there(city)})`;
 /** What was paid for something: who, at, ware, euros. */
 const buys = (city?: string) => sql`(
   select s.who, e.at, case when e.what in ('seller', 'repair', 'garage', 'petrol') then e.how when e.what = 'check' and e.how = 'crash' then 'patrol' else e.what end as ware, e.euros from events e join lateral (select player_id as who, city from sessions where visit = e.visit limit 1) s on true

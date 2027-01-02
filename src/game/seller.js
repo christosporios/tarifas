@@ -4,7 +4,7 @@ import { bought, PRICES } from './bought.js';
 import { quiet, RED } from './carols.js';
 import { HIS } from './cast.js';
 
-export const WARES = ['tree', 'magnet', 'cigar', 'dog', 'fringe', 'leopard', 'lights', 'doily'];
+export const WARES = ['tree', 'magnet', 'cigar', 'dog', 'fringe', 'leopard', 'lights', 'fan', 'doily'];
 /** What is written on the button, if there are several. */
 export const TAKES = { fringe: 'Τα παίρνω', lights: 'Τα παίρνω', cigar: 'Τα παίρνω' };
 export const VOICES = HIS;
@@ -18,6 +18,7 @@ export const SAY = {
   fringe: ['Κρόσσια για το παρμπρίζ; Δώδεκα ευρώ. Από ΚΤΕΛ που βγήκε στη σύνταξη.'],
   leopard: ['Κάλυμμα για το τιμόνι; Δεκαπέντε ευρώ. Λεοπάρ, γνήσιο συνθετικό.'],
   lights: ['Μπλε φωτάκια για μέσα; Είκοσι ευρώ. Λείπει μόνο η ορχήστρα.'],
+  fan: ['Ανεμιστηράκι για το παράθυρο; Είκοσι πέντε ευρώ. Σιδερένιο, δεν το παίρνει ο αέρας.'], // the garages have it as well, see ui/bench.js
   doily: ['Σεμεδάκι για το ταμπλό; Τριάντα ευρώ. Στις καινούριες τηλεοράσεις δεν στέκεται.'],
   tree_sold: ['Να το χαίρεστε. Μην το βγάλετε όλο από το σακουλάκι.'],
   magnet_sold: ['Καλούς δρόμους. Και σιγά, όπως λέει.'],
@@ -26,6 +27,7 @@ export const SAY = {
   fringe_sold: ['Με γεια. Εισπράκτορα δεν έχω, τον πήραν χωριστά.'],
   leopard_sold: ['Με γεια. Καμία λεοπάρδαλη δεν πειράχτηκε.'],
   lights_sold: ['Με γεια. Λουλούδια πουλάει ο συνάδελφος, στο επόμενο φανάρι.'],
+  fan_sold: ['Με γεια. Μια κοιτάει εσάς, μια τον συνοδηγό. Δεν παίρνει θέση.'],
   doily_sold: ['Με γεια. Πλεκτό στο χέρι, τρεις χειμώνες δουλειά. Καφέ από πάνω του δεν περνάμε.'],
   no: ['Εντάξει. Εδώ θα είμαι, στο κόκκινο.', 'Δεν πειράζει. Το κόκκινο ξανανάβει.'],
   left: ['Καλά. Στο επόμενο κόκκινο.'],

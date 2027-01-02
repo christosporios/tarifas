@@ -113,3 +113,10 @@ test('whoever has everything deleted is no longer named there, and the claim sti
   await says(a, b, { rides: 999 }), await forget(b);
   assert.deepEqual([(await C.claims(b)).length, (await C.claims(a.id)).length], [0, 1]);
 });
+test('a pass that the old browser had counts like its address, if the new one began afterwards', async () => {
+  const { give } = await import('./codes'), { claim } = await import('./pay'), a = await lost(), b = await newcomer(ip()), [x] = await give({ kind: 'gift', name: 'x', hours: 24 });
+  assert.equal((await says(a, b)).code, undefined, 'another address, and one thing');
+  assert.deepEqual([await claim(x, a.id), await claim(x, b)], ['ok', 'ok']);
+  const is = await says(a, b);
+  assert.deepEqual([is.error, is.home, is.fits], [undefined, true, ['rides']]);
+});

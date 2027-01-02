@@ -12,6 +12,7 @@ export async function register() {
   (await import('./lib/front')).keepUp();
   (await import('./lib/webs')).keepUp();
   (await import('./lib/counts')).keepUp().catch((e) => console.warn('[counts]', (e as Error).message));
+  (await import('./lib/sums')).keepUp().catch((e) => console.warn('[sums]', (e as Error).message));
   await (await import('./lib/changes')).served((await import('./lib/city')).RUNS.commit).catch((e) => console.warn('[changes]', (e as Error).message));
   // another password in /admin, and what Claude was let in with is over, also if nobody asks
   await (await import('./lib/connect')).tidy().catch((e) => console.warn('[connect]', (e as Error).message));

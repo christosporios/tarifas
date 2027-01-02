@@ -23,6 +23,8 @@ Every key is explained where Athens has it. Those that are easily forgotten for 
 - `LOOK.heavy`: bus lines, coaches and what is on lorries. `LOOK.town`: who gave the driver the card on the dashboard. `LOOK.march` (`march.js`): banners, placards, flags and the giant things of its marches, one set for each of the `CAUSES` in `closed.js` (at most six), and the tapes with the slogans; without a tape only the drum and the crowd are heard. `LOOK.says`: banners at the back of a march and prices on the market stalls. `LOOK.slogans`: on walls.
 - `ROADS.abreast`: how many lanes each way traffic may use at most on an avenue with two directions (2 where it is left out).
 - `ROADS.beyond`: streets where people do not walk by the kerb because a bicycle path or a railing runs there, and how far from it they do (`beyond` in `src/game/nav.js`).
+- `CITY.guests`: the share of those at the kerb who are rare passengers (`src/game/rare.js`), where it is not the usual one in ten. Those of advertisers do not go by it.
+- `CITY.pedlars`: false where nobody comes to the window at a red light with a tray or a sponge (London). What they sell is then to be had in the other cities only.
 - `CITY.cab.notice`: its cabs have the blue notice of the Greek tax authority about receipts and cards on the rear right window (`src/actors/notice.js`).
 - `CITY.cab.dark`: one cab in so many is a dark grey and the others silver, each in a colour in which that car was sold (Larissa, `src/actors/cab-paint.js`). Without it all have `cab.paint`.
 - `CITY.river`: true, with `sea: false`, for a city at a river (Larissa). Its water comes from the map of the river (`tools/river.mjs`), and all heights are measured from it; quays, boats and waves are left out.

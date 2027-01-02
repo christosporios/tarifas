@@ -9,6 +9,8 @@ import { U } from '../world/materials.js';
 import { METAL, pipe } from './shapes.js';
 import { gape } from './costumes.js';
 import { inFront } from '../game/guests.js';
+import { SHIRT } from '../game/folk.js';
+import { picture } from '../facing.js';
 import { LOOKS, cuff, goes, grip, grow, hold, sleeve, sculpt, slimmer, strip, tuck } from './guests.js';
 
 const SKIN = 0, TOP = 1, HAIR = 3, EYE = 4, FRAME = 7, LENS = 8, CUFF = 9; // and 2 trousers, 5 mouth, 6 lashes
@@ -58,6 +60,7 @@ const SHIRTS = [0xd9dde2, 0xc4d2e0, 0xe6e1d6, 0x9fb4c8, 0x2b2f36, 0x7d2f33];
 
 /** All that a face is made of, from how somebody looked on the pavement. */
 export function character(look, cold = true) {
+  cold ||= look.kind[3] === SHIRT; // the same face in summer as in the picture that they chose
   const r = dice(look), woman = look.kind[0] < 0.94, grey = look.hair.r > 0.15, long = look.kind[1] > 0.5, dark = look.skin.g < 0.12;
   const one = (...l) => l[Math.floor(r() * l.length)], some = (a) => (r() + r() - 1) * a, shape = {};
   const age = grey ? 0.6 + 0.4 * r() : r() < 0.35 ? 0.25 * r() : 0.05 * r();
@@ -86,6 +89,7 @@ export function character(look, cold = true) {
     glasses: r() < (grey ? 0.55 : 0.2) ? one('round', 'square', 'thin') : r() < 0.06 ? 'sun' : null, frames: new THREE.Color(one(0x0c0b0b, 0x1a0f0a, 0x30180c, 0x54565a)),
     makeup: woman ? 0.35 + 0.65 * r() : 0, lipstick: woman && r() < 0.45 ? new THREE.Color(one(0x8e2230, 0x9c3a40, 0x7c2b3a)) : null, brows: (woman ? 0.6 : 0.85) + 0.25 * r(), seed: r() * 50,
   };
+  if (look.kind[3] === SHIRT) return { ...made, wear: 'tee', scarf: null, wears: [], short: 0.3, slim: 0.86, arms: 0.9 };
   if (look.young) return youth(made, look, one);
   return LOOKS[look.guest] ? { ...made, ...LOOKS[look.guest].who } : made;
 }
@@ -115,11 +119,11 @@ const MOVED = `
   q = turned(q - uNeck, uTurn * along) + uNeck;
   if (open.w > .004) { q = lifted(q - uElbow, uArm * open.w) + uElbow + uRaise * open.w; objectNormal = lifted(objectNormal, uArm * open.w); } // the arm that holds something`;
 const FRAGMENT = `#include <common>
-  uniform sampler2D tFace, tNoise; uniform vec3 uSkin, uTop, uLegs, uHair, uIris, uUnder, uScarf, uFrames, uLips, uGaze; uniform vec4 uFace, uCut, uCloth; uniform vec2 uStubble; uniform float uSeed, uNight, uFoam; uniform vec4 uShine;
+  uniform sampler2D tFace, tNoise; uniform vec3 uSkin, uTop, uLegs, uHair, uIris, uUnder, uScarf, uFrames, uLips, uGaze; uniform vec4 uFace, uCut, uCloth; uniform sampler2D tWord; uniform float uWord; uniform vec2 uStubble; uniform float uSeed, uNight, uFoam, uSilver, uChecks, uYoke; uniform vec4 uShine;
   varying vec4 vPart; varying vec3 vP, vE, vN;
   float slotOf(){ return floor(vPart.x + .01); }`;
 const COLOUR = `
-  float slot = slotOf(), level = fract(vPart.x + .01), shade = clamp(vPart.y, 0., 1.), height = 0., rough = .8, dull = 1., metal = 0.; vec3 col = vec3(.5);
+  float slot = slotOf(), level = fract(vPart.x + .01), shade = clamp(vPart.y, 0., 1.), height = 0., rough = .8, dull = 1., metal = 0., blouse = 0.; vec3 col = vec3(.5);
   if (slot < .5) {
     // skin: blood close under it on cheeks, nose and ears, then what grows on it and what the years have drawn
     vec4 m = texture2D(tFace, vPart.zw);
@@ -144,6 +148,7 @@ const COLOUR = `
     col = mix(col, uHair * .55, m.r * uFace.z);
     float lid = smoothstep(.0215, .0165, length(vE * vec3(.7, 1., .8))) * smoothstep(-.004, .008, vE.y); // the upper lids
     col *= 1. - uFace.w * .45 * lid;
+    if (uYoke > 0. && level < .25 && vP.y < -.104 && abs(vP.z) > .060) col = uTop * (.8 + .2 * fine); // a shoulder that the coat leaves bare beside its collar
     height = -m.a * uFace.x * .0009 + fine * .00012;
     rough = .47 + .16 * fine - .06 * smoothstep(.03, .0, abs(vP.z)) + .2 * m.b * uFace.y - m.g * .12;
     if (!gl_FrontFacing || (vP.y - uCut.x - (uCut.y - vP.x) * uCut.z < -.02 && level < .25)) discard; // not its inside, which would catch the sun along every edge. And nothing of it comes through the clothes, but for the hands
@@ -155,6 +160,7 @@ const COLOUR = `
     height = (slow * .010 + mid * .0045) * uCloth.y;
     if (slot < 1.5) {
       if (over > .003) discard;
+      if (uWord != 0.) { vec2 w = vec2(.5 - vP.z * uWord / .27, (vP.y + (uWord < 0. ? .190 : .262)) * abs(uWord) / .0675 + .5); if (vP.x > -.14 && min(w.x, w.y) > 0. && max(w.x, w.y) < 1.) col = mix(col, vec3(.86), texture2D(tWord, w).r); } // what is printed on it. The mirror shows no more of them than the collar, so there it stands higher
       if (uCloth.x > 4.5) { // a half zip, open to the breast, with a T-shirt under it, that of the pocket beside it, and the seams from the neck to under the arms, measured on photographs of a real one
         float z = abs(vP.z), y = vP.y, k = clamp((-.187 - y) / .128, 0., 1.), front = step(-.1, vP.x), t = clamp((y + .252) * 10., 0., 1.), gape = .0535 * pow(t, 2.6); // as gape() in costumes.js
         float tape = min(z - gape - .0055, length(vec2(vP.z + .034 - .010 * k, y + .187 + .128 * k)) - .0062), dark = smoothstep(.0003, -.0003, tape) * front, shirt = smoothstep(-.0003, .0003, gape - z) * front;
@@ -170,7 +176,7 @@ const COLOUR = `
       else if (uCloth.x > 3.5 && vPart.z < .80) { col = uUnder * (.9 + .1 * smoothstep(.80, .76, vPart.z)); height = slow * .006 + mid * .003; } // sleeves of the shirt under it
       else if (uCloth.x > 2.5) { // open at the front, with something lighter underneath
         float w = .012 + max(0., over + .16) * .34, z = abs(vP.z) - w;
-        if (vP.x > -.1 && z < 0.) { col = uUnder; height = slow * .004; float b = abs(vP.z); col *= 1. - .35 * smoothstep(.0016, .0006, abs(b - .008)); col *= .55 + .45 * smoothstep(0., .02, -z); }
+        if (vP.x > -.1 && z < 0.) { blouse = 1.; col = uUnder; height = slow * .004; float b = abs(vP.z); col *= 1. - .35 * smoothstep(.0016, .0006, abs(b - .008)); col *= .55 + .45 * smoothstep(0., .02, -z); }
         else {
           if (vP.x > -.1) col *= .72 + .28 * smoothstep(0., .004, z);
           if (uCloth.x > 3.5) { float q = abs(fract(vP.y * 17. + .012 * sin(vP.z * 60.)) - .5) * 2.; height += .0075 * sqrt(max(0., 1. - q * q)); col *= .62 + .38 * smoothstep(1., .80, q); col *= .6 + .4 * smoothstep(.80, .83, vPart.z); } // quilted
@@ -181,6 +187,12 @@ const COLOUR = `
       if (vPart.z > .5) { col = vPart.z > 1.5 ? uScarf : uUnder; }
       height += (vPart.z > 1.5 ? .0016 * sin(vPart.w * 560.) + slow * .006 : uCloth.x < 1.5 && vPart.z < .5 ? .0009 * sin(vPart.w * 900.) : 0.);
       col *= .82 + .18 * shade;
+    }
+    if (uChecks > 0. && (slot < 1.5 ? blouse < .5 : vPart.z < .5)) { // tweed: broad bands both ways, and a thin line between them. Round whatever it is on
+      vec2 on = vec2(atan(vP.z, vP.x + .09) * (vP.y > -.12 ? .115 : .24), vP.y + (vP.y > .09 ? vP.x * .5 : 0.)) / .034, f = abs(fract(on) - .5), g = abs(fract(on + .5) - .5);
+      float fat = .5 * (smoothstep(.27, .24, f.x) + smoothstep(.27, .24, f.y)), thin_ = max(smoothstep(.045, .025, g.x), smoothstep(.045, .025, g.y));
+      col = mix(col, uScarf, fat * (.75 + .25 * step(.5, fract((on.x + on.y) * 9.))));
+      col = mix(col, vec3(.34, .09, .03), .7 * thin_);
     }
     if (slot > 1.5) {
       if (vPart.z > .5) fleece = 0.;
@@ -253,6 +265,11 @@ const COLOUR = `
       if (kind < .5) col = mix(col, vec3(.80, .66, .47), uFoam * smoothstep(.026, .014, abs(vP.z) + (s - .5) * .012) * smoothstep(-.052, -.060, vP.y)); // what a sip leaves on it
     }
   }
+  if (uSilver > 0. && (slot < 3.5 || slot > 5.5 && slot < 6.5 || slot > 8.5 && slot < 9.5 || slot > 11.5)) { // painted all over, and it has cracked where he moves after all
+    float was = dot(col, vec3(.3, .6, .1)) / max(.02, dot(slot < .5 ? uSkin : slot < 3.5 && slot > 2.5 || slot > 11.5 ? uHair : slot < 2.5 && slot > 1.5 ? uLegs : uTop, vec3(.3, .6, .1))), worn = texture2D(tNoise, vP.zy * 13. + vP.x * 7.).r;
+    col = vec3(.47, .49, .52) * clamp(.35 + .6 * was, .2, 1.15) * (.86 + .22 * worn);
+    metal = .74; rough = slot < .5 ? .40 + .14 * worn : .46 + .2 * worn;
+  }
   diffuseColor.rgb = col;`;
 const BUMP = `
   if (slot > 11.5) normal = normalize(vNormal); // a lock looks the same from both sides
@@ -291,6 +308,8 @@ function surface() {
     uCloth: { value: new THREE.Vector4() }, // 0 plain 1 stripes 2 buttons 3 open; folds; how much it shines; 1 if the fur on it has a colour of its own, more if the sleeves are short: 1 and how far from the wrist they end
     uStubble: { value: new THREE.Vector2() }, // how strong a beard of a few days is, and how grey that and the temples are
     uSeed: { value: 0 }, uArm: { value: new THREE.Vector3() }, uElbow: { value: new THREE.Vector3() }, uRaise: { value: new THREE.Vector3() }, // how the arm that holds something is turned, and about where
+    uSilver: { value: 0 }, uChecks: { value: 0 }, uYoke: { value: 0 }, // 1 each: painted silver from head to foot; what they wear is checked, in uScarf; the shoulders beside the collar belong to the coat
+    tWord: { value: blank }, uWord: { value: 0 }, // what stands on their shirt, and how much smaller than 27 cm: below 0 to be read in a mirror, 0 for nothing
     uFoam: { value: 0 }, uShine: { value: new THREE.Vector4() }, // on a moustache; and a light: where, and how bright
   };
   m.onBeforeCompile = (s) => {
@@ -315,7 +334,7 @@ export function read(buf) {
 }
 
 /** Collects triangles; everything ends up in one shape, drawn at once. */
-class Pile {
+export class Pile {
   p = []; n = []; part = []; along = []; from = []; idx = []; lift = {};
   /** rows by columns of { p, n, part }. lift: how far it goes along with the arm. from: the point of the body whose expressions it shares, or -1. */
   grid(rows, closed, along = 1, lift = 0) {
@@ -381,10 +400,11 @@ export function* build(M, who, face) {
     const f = F[i], s = M.slot[i], k = s === TOP ? (who.thick ? lerp(0.004, cloth, sm(0.03, 0.20, left.get(f) ?? 1)) * fit(P[f * 3], P[f * 3 + 1]) : cloth) : s === 2 ? 0.006 : 0;
     out.p.push(P[f * 3] + N[f * 3] * k, P[f * 3 + 1] + N[f * 3 + 1] * k, P[f * 3 + 2] + N[f * 3 + 2] * k);
     out.n.push(N[f * 3], N[f * 3 + 1], N[f * 3 + 2]);
-    out.part.push(f < hands ? s : 0.5, M.ao[i] / 255, M.spot[i * 2] / 65535, M.spot[i * 2 + 1] / 65535);
+    if (who.gloves && f >= hands && s === SKIN) out.part.push(10.75, ...who.gloves.toArray());
+    else out.part.push(f < hands ? s : 0.5, M.ao[i] / 255, M.spot[i * 2] / 65535, M.spot[i * 2 + 1] / 65535);
     out.along.push(s === TOP || s === 2 ? 0 : M.headShare[f] / 255), out.from.push(f);
   }
-  for (const i of ix) out.idx.push(i);
+  for (let i = 0; i < ix.length; i += 3) if (!who.suit || (M.slot[ix[i]] !== TOP && !(F[ix[i]] >= hands && M.slot[ix[i]] === SKIN))) out.idx.push(ix[i], ix[i + 1], ix[i + 2]); // inside a whole suit there are no arms to be seen
   yield;
   const skull = net(M.skull, M.skullAt, M.skullGrid), collar = net(M.collar, M.collarAt, M.collarGrid);
   if (guest) {
@@ -708,9 +728,11 @@ export class Passenger {
     if (who.lipstick) u.uLips.value.lerp(who.lipstick, 0.75);
     u.uFace.value.set(who.age, who.beard, who.brows, who.makeup);
     u.uCut.value.set(...cutOf(who));
-    u.uCloth.value.set({ jumper: look.kind[3] > 3.5 ? 1 : 0, shirt: 2, jacket: 3, coat: 3, vest: 4, zip: 5 }[who.wear] ?? 0, { coat: 1.5, jacket: 1.2, hood: 1.3, zip: 2.1 }[who.wear] ?? 1, who.wet || 0, who.ruff ? 1 : who.short ? 1 + who.short / 0.6 : 0);
+    u.uCloth.value.set({ jumper: look.kind[3] > 3.5 ? 1 : 0, shirt: 2, jacket: 3, coat: 3, vest: 4, zip: 5 }[who.wear] ?? 0, { coat: 1.5, jacket: 1.2, hood: 1.3, zip: 2.1 }[who.wear] ?? 1, who.wet || 0, who.ruff || who.crest ? 1 : who.short ? 1 + who.short / 0.6 : 0);
     u.uStubble.value.set(who.stubble?.[0] ?? 0, who.stubble?.[1] ?? 0);
     u.uSeed.value = who.seed;
+    (u.uSilver.value = +!!who.silver), (u.uChecks.value = +!!who.checks), (u.uYoke.value = +!!who.wears?.includes('yoke'));
+    this.prints(look.name);
     this.arm = arm;
     this.small = look.young ? 1 - (1 - Math.min(1, look.size)) * 0.55 : 1; // a child's head is larger than the rest of it
     this.mesh.scale.setScalar(this.small);
@@ -722,16 +744,32 @@ export class Passenger {
     Object.assign(this.now, { sip: 0, thirst: 9, foam: 0, reach: 0, holds: 0, brace: 0 });
     this.mesh.visible = true;
   }
+  /** Their name, on the shirt. */
+  prints(name) {
+    this.u.uWord.value = name ? (this.who.woman ? 1.35 : 1) : 0;
+    if (!name) return;
+    const c = (this.word?.image ?? document.createElement('canvas')), g = (Object.assign(c, { width: 512, height: 128 }), c.getContext('2d'));
+    Object.assign(g, { fillStyle: '#fff', textAlign: 'center', textBaseline: 'middle' });
+    picture(g, 512);
+    for (let dots = 92; dots > 10; dots -= 4) if (((g.font = `800 ${dots}px Commissioner, sans-serif`), g.measureText(name).width < 496)) break;
+    g.fillText(name, 256, 66);
+    this.word ??= Object.assign(new THREE.CanvasTexture(c), { anisotropy: 4 });
+    this.word.needsUpdate = true;
+    this.u.tWord.value = this.word;
+  }
+  /** What is written on them can be read in the mirror as well: those who watch see them there. */
+  mirrored(on) { this.u.uWord.value = Math.abs(this.u.uWord.value) * (on ? -1 : 1); }
   /** How far up the eyes of the other one are: a child looks up, and its mother down. */
   level() {
     const eyes = (p) => p.mesh.position.y + p.u.uEye.value.y * p.small;
     return this.mate.look && this.mate.mesh.visible ? Math.atan2(eyes(this.mate) - eyes(this), 2 * SEAT[2]) : this.sights.across[1];
   }
   /** voice: how loud they speak, 0 to 1. heard: the driver speaks to them. beside: the other one on the seat speaks to them, or they to that one. mood: how they like the ride, about -2 to 3. accel, lateral: of the cab, m/s². seat: how far a bump presses them into it, metres.
-      shows: whoever sits in front points at the road. kept: the driver's hand is over there, so theirs stays where it is. */
-  update(dt, { voice = 0, heard = false, beside = false, mood = 0, accel = 0, lateral = 0, seat = 0, shows = false, kept = false }) {
+      still: not a hair of them moves. shows: whoever sits in front points at the road, and one with nothing in her hand holds it up, open. kept: the driver's hand is over there, so theirs stays where it is. */
+  update(dt, { voice = 0, heard = false, beside = false, mood = 0, accel = 0, lateral = 0, seat = 0, shows = false, kept = false, still = false }) {
     if (this.work) for (const end = performance.now() + 3; this.work && performance.now() < end; ) if (this.work.next().done) this.work = null; // a few ms of each picture, or the cab would jerk
     if (!this.mesh.visible) return;
+    if (still) return; // a statue, at work
     const n = this.now, u = this.u, S = this.sights, to = (k) => 1 - Math.exp(-dt * k), any = (a, b) => a + Math.random() * (b - a);
     n.t += dt;
     n.talk = voice > 0.05 || heard ? 2.5 : n.talk - dt;
@@ -763,12 +801,12 @@ export class Passenger {
     // the body goes with the bends and the brakes, and the head stays upright
     n.lean += (Math.max(-7, Math.min(7, -lateral)) * 0.016 * this.room - n.lean) * to(5);
     n.bow += (Math.max(-8, Math.min(5, accel)) * -0.011 - n.bow) * to(5);
-    const bow = n.bow + LEANS * n.reach * (1 - 0.3 * n.holds); // whoever sits upright does not reach that far
+    const bow = n.bow + LEANS * (this.arm?.greets ? 0 : n.reach) * (1 - 0.3 * n.holds); // whoever sits upright does not reach that far
     this.mesh.rotation.set(n.lean * 0.8, 0, -bow * 0.8);
     this.mesh.position.set(this.at[0] + bow * 0.7, this.at[1] - (1 - this.small) * LAP + 0.0012 * Math.sin(n.t * 1.7) - seat, this.at[2] + n.lean * 0.7);
     u.uTurn.value.set(-n.lean * 0.7 + 0.05 * Math.sin(n.t * 0.37), -n.head[0], n.head[1] + bow * 0.5);
     if (this.arm) {
-      const { held, sip, reach } = this.arm;
+      const { held, sip, reach, greets } = this.arm;
       n.thirst -= dt;
       if (sip && (n.talk > 0 && n.thirst > -0.9)) n.thirst = Math.max(n.thirst, 2.5); // not in the middle of a word
       if (n.thirst < -3.4) n.thirst = any(14, 30), (n.foam = 1);
@@ -784,6 +822,10 @@ export class Passenger {
         n.holds += ((braces ? 1 : 0) - n.holds) * to(8);
         u.uArm.value.lerp(aim.lerpVectors(reach.shows.turn, reach.braces.turn, n.holds), n.reach);
         u.uRaise.value.copy(this.arm.up).lerp(aim.lerpVectors(reach.shows.up, reach.braces.up, n.holds), n.reach);
+      }
+      if (greets) { // it lies in her lap until she has somebody to greet
+        n.reach += ((shows ? 1 : 0) - n.reach) * to(shows ? 9 : 3.5);
+        u.uArm.value.multiplyScalar(n.reach), u.uRaise.value.copy(this.arm.up).multiplyScalar(n.reach);
       }
       u.uArm.value.x += 0.012 * Math.sin(n.t * 0.9) + n.lean * 0.5, (u.uArm.value.z += 0.010 * Math.sin(n.t * 1.3) + 0.05 * voice * Math.sin(n.t * 5.1) * (1 - n.sip) - n.bow * 0.6);
     }

@@ -13,11 +13,14 @@ import * as things from './things.js';
 import * as trunks from './trunks.js';
 import * as greek from './greek.js';
 import { STANDS } from './stands-map.js';
+import { FUEL } from './fuel-map.js';
+import { GARAGES } from './garages-map.js';
+import { SALONS } from './salons-map.js';
 import { stop } from './halts.js';
 import { LOCAL, TRADES, firm, girls } from './trades.js';
 
 export default {
-  stands: STANDS, fuel: [], garages: [],
+  stands: STANDS, fuel: FUEL, garages: GARAGES, salons: SALONS,
   gone: {}, known: {}, rim: {}, seen: {},
   levels: '', shut: [],
   /** Nothing here is written in Greek but what is in `local`: the shops that all Greek cities have are left out (src/world/signs.js). */

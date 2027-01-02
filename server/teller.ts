@@ -14,12 +14,13 @@ export class Teller {
   spent = 0; // milliseconds, until somebody takes them away
   private ears = new Map<string, Ear>();
   private telling: Telling;
-  constructor(private sheets: Sheet[]) {
+  constructor(private sheets: Sheet[], private quick = () => false) {
     this.telling = new Telling(sheets);
   }
 
   tell({ beat, now, pages, gone }: Tell): Told {
     const from = performance.now(), { ears } = this;
+    if (this.telling.quick !== this.quick()) this.empty(); // the thread learns which code it runs only once it is there
     for (const id of gone) ears.delete(id);
     const said = pages.map(([id, x, z, anew]) => {
       let p = ears.get(id);
@@ -34,6 +35,6 @@ export class Teller {
     return { bytes, ends };
   }
   empty() {
-    this.ears.clear(), (this.telling = new Telling(this.sheets));
+    this.ears.clear(), (this.telling = new Telling(this.sheets, this.quick()));
   }
 }

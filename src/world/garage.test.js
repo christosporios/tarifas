@@ -6,6 +6,7 @@ import { ROADS } from '#here';
 import { CHUNK, X0, Z0 } from '../../tools/geo.mjs';
 import { inPublic } from '../../tools/whole.mjs';
 import { plan } from '../game/stations.js';
+import { word } from './written.js';
 
 let said = [];
 const ctx = new Proxy({}, { get: (t, k) => (k === 'fillText' ? (s) => said.push(s) : k === 'measureText' ? (s) => ({ width: s.length * 12 }) : String(k).startsWith('create') ? () => ({ addColorStop() {} }) : (t[k] ?? (() => {}))), set: (t, k, v) => ((t[k] = v), true) });
@@ -27,7 +28,7 @@ test('each has its front in the house behind it', async () => {
       said = [];
       const { error } = from ? await ask({ type: 'detail', from, i, j }) : {};
       assert.ok(!error, error);
-      painted.set(k, said.filter((t) => t === 'ΟΧΙ ΒΕΡΕΣΕ').length); // a picture is painted once in a piece, however often it hangs there
+      painted.set(k, said.filter((t) => t === word('ΟΧΙ ΒΕΡΕΣΕ', 'NO CREDIT')).length); // a picture is painted once in a piece, however often it hangs there
     }
     assert.ok([...near].some((k) => painted.get(k)), `nothing behind the pumps at ${Math.round(s.x)}, ${Math.round(s.z)}`);
   }

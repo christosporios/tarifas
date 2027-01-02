@@ -114,3 +114,18 @@ test('every part of town says what its houses are painted in, and has shops that
 });
 
 test('the houses far away have as many colours as the map has numbers for them', async () => assert.equal(look.tints.length, (await import('../../../tools/geo.mjs')).TINTS.length));
+
+test('no garden wall, hedge, porch or railing stands before a garage, a nail salon or the front behind a pump', async () => {
+  const { plan } = await import('../../game/stations.js'), { GARAGES } = await import('./garages-map.js'), { SALONS } = await import('./salons-map.js'), { FUEL } = await import('./fuel-map.js');
+  assert.deepEqual([terrace.beside(0, 20, [[5, 9]]), terrace.beside(0, 20, [[-3, 4], [18, 30]]), terrace.beside(2, 6, [[1, 9]]), terrace.beside(0, 9)], [[[0, 5], [9, 20]], [[4, 18]], [], [[0, 9]]]);
+  for (const s of [GARAGES[0], SALONS[0], FUEL.find((row) => row[5] === 1)].map(plan)) for (const [w, seed] of [[terrace.STUCCO, 3], [terrace.STOCK, 8], [terrace.COUNCIL, 5], [terrace.VILLA, 6]]) {
+    const c = { ox: Math.floor(s.x / CHUNK) * CHUNK, oz: Math.floor(s.z / CHUNK) * CHUNK }, at = (u, v, f) => { const [x, z] = s.at(u, v); return [x - c.ox, z - c.oz, f]; };
+    const b = { seed, y: 0, y0: 0, top: 12, fh: 3, levels: 4, gf: 3.6, tint: 0xffffff, rings: [[at(-15, s.back, 1), at(15, s.back, 0), at(15, s.back + 10, 0), at(-15, s.back + 10, 0)]], folk: { w, homes: true, low: 3.7, roof: 0 } }, made = [];
+    terrace.ready(b, c, () => 6);
+    b.folk.yard[0] = 4; // as if the house stood that far back
+    const note = (...q) => made.push(q), P = { quad: (...q) => note(q.slice(0, 4)), box: (m, R, F, a, d, h) => note([-a, a].flatMap((k) => [[m[0] + k, m[1], m[2]], [m[0] + k, m[1] + h, m[2]]])), thin: (p, q) => note([p, q]) };
+    terrace.timber(P, b, { i: 0, len: 30, n: 12, flag: 1, fine: true, at: (u, o, y) => [u, y, o], N3: [0, 0, 1], R3: [1, 0, 0], LL: [-1, 0, 0], UP: [0, 1, 0], DN: [0, -1, 0], R: [1, 0, 0], F: [0, 0, 1], ground: () => 0 });
+    const before = made.flat().filter((ps) => ps.some((p) => p[1] > 0.3 && p[1] < 2.2) && ps.some((p) => p[2] > 0.4) && Math.min(...ps.map((p) => p[0])) < 18 && Math.max(...ps.map((p) => p[0])) > 12);
+    assert.ok(made.length > 8 && !before.length, `${w}: ${JSON.stringify(before[0])}`);
+  }
+});

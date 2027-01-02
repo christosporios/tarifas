@@ -185,3 +185,13 @@ test('he does not walk into the side of a bus that sets off beside the cab while
   }
   assert.ok(waited > 3, `${waited} times it set off before he was in front of it`);
 });
+
+test('nor does he wash where nobody sells in the street', async () => {
+  const { CITY } = await import('#here');
+  CITY.pedlars = false;
+  try {
+    const s = street();
+    s.go(30);
+    assert.deepEqual([s.washer.may(), s.washer.who, s.notes], [false, [], []]);
+  } finally { delete CITY.pedlars; }
+});

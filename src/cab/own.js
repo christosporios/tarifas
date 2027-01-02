@@ -1,9 +1,9 @@
-// What the driver has bought (game/bought.js) stays with the cab. The brakes and the tyres are felt; what one sees is fetched by those who have any of it, and so is the GPS, and what there is to eat.
+// What the driver has bought (game/bought.js) stays with the cab. The brakes, the tyres and the engine are felt; what one sees is fetched by those who have any of it, and so is the GPS, and what there is to eat.
 import { ROADS } from '#here';
 import { bought } from '../game/bought.js';
 import { garage } from '../game/garage.js';
 
-const SEEN = { tree: 'trinkets', magnet: 'trinkets', dog: 'trinkets', nuts: 'trinkets', potato: 'trinkets', scent: 'trinkets', pos: 'trinkets', leopard: 'dress', fringe: 'dress', doily: 'dress', lights: 'dress' }; // and which file has it
+const SEEN = { tree: 'trinkets', magnet: 'trinkets', dog: 'trinkets', nuts: 'trinkets', potato: 'trinkets', scent: 'trinkets', pos: 'trinkets', leopard: 'dress', fringe: 'dress', doily: 'dress', lights: 'dress', fan: 'dress' }; // and which file has it
 const AGAIN = 20e3; // milliseconds until it asks once more for what did not arrive
 const LONG = 30e3; // and for how long nothing else is fetched meanwhile: a connection can go silent for minutes, and an import() on it says nothing
 const TELL = 75e3; // after so long without what they have paid for a driver hears that a fresh page has it
@@ -16,6 +16,7 @@ export class Own {
     const { car } = this.g, has = bought.seen;
     car.brakes = has.has('brakes');
     car.tyres = has.has('tyres');
+    car.tuned = has.has('engine');
     const { trinkets, dress } = this;
     for (const id in SEEN) if (has.has(id) && !this[SEEN[id]]?.made[id]) this.lacks(id, playing);
     if (has.has('gps') && !this.gps) this.lacks('gps', playing);
