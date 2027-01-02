@@ -29,3 +29,14 @@ test('the headlights stand before the cab, follow the slope of the road and nod 
   assert.ok(slope() < up - 0.03);
   assert.equal(light.intensity, 0);
 });
+
+test('high beams extend range and light even by day, and return to the dipped beam when switched off', () => {
+  const car = { x: 0, y: 0, z: 0, h: 0, road: () => 0, springs: { nod: 0 }, highBeam: true };
+  const beam = new Headlights(new THREE.Scene());
+  beam.update(car, 0);
+  assert.ok(beam.light.distance > 100 && beam.light.intensity > 0);
+  car.highBeam = false;
+  beam.update(car, 0);
+  assert.equal(beam.light.distance, 0);
+  assert.equal(beam.light.intensity, 0);
+});

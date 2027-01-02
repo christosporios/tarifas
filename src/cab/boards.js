@@ -724,15 +724,15 @@ const WHEEL = {
 function figures(g, t) {
   const GREEN = '#9dffcf', DIM = '#1d5a43';
   let was;
-  return (speed, rpm, { shown, low, finer }, { gear, clock, lights, brake }) => {
-    const v = String(Math.round(CITY.miles ? speed / 1.609 : speed)), work = Math.round(Math.min(1, Math.max(0, (rpm - 0.8) / 4)) * 16), key = [v, work, gear, clock, Math.round(shown * 10), low, finer, lights, brake].join();
+  return (speed, rpm, { shown, low, finer }, { gear, clock, lights, high, brake }) => {
+    const v = String(Math.round(CITY.miles ? speed / 1.609 : speed)), work = Math.round(Math.min(1, Math.max(0, (rpm - 0.8) / 4)) * 16), key = [v, work, gear, clock, Math.round(shown * 10), low, finer, lights, high, brake].join();
     if (key === was) return;
     was = key;
     const says = (s, x, y, size, colour = GREEN, align = 'left') => ((g.fillStyle = colour), (g.font = `700 ${size}px "Helvetica Neue", Arial`), (g.textAlign = align), g.fillText(s, x, y)), rect = (x, y, w, h, colour) => ((g.fillStyle = colour), g.fillRect(x, y, w, h));
     g.textBaseline = 'alphabetic', rect(0, 0, 2048, 176, '#020403');
     says('ECO', 120, 66, 46, '#54ff8f'), says('MODE', 120, 104, 34, '#54ff8f');
     says(v, 560, 154, 178, GREEN, 'right'), says(UNIT, 576, 154, 46);
-    if (lights) says('≡D', 588, 72, 50, '#4dff8a');
+    if (lights || high) says('≡D', 588, 72, 50, high ? '#459eff' : '#4dff8a');
     // where the lever is: the letters stand as on its knob
     for (const [q, i, k] of [['R', 0, 0], ['N', 0, 1], ['D', 0, 2], ['B', 1, 2]]) { const on = q === String(gear)[0]; if (on) rect(752 + i * 62, 14 + k * 52, 50, 48, GREEN); says(q, 777 + i * 62, 54 + k * 52, 44, on ? '#020403' : DIM, 'center'); }
     if (brake) says('P', 838, 58, 54, '#ff4a34', 'center');
@@ -764,8 +764,8 @@ function road(side, map) {
     p.box(0, -0.094, W, 0.025, '#0e1012', 0), ['⚙', '♪', '☎', '21,5°', '✱', '⌂', '◂ ▸'].forEach((q, i) => p.says(q, -0.135 + i * 0.045, -0.0935, i === 3 ? 0.0125 : 0.014, '#dfe3e6'));
     t.needsUpdate = true;
   };
-  return (speed, rpm, { shown, low, finer }, { gear, clock, lights, brake }) => {
-    const v = String(Math.round(CITY.miles ? speed / 1.609 : speed)), full = Math.round(shown * 100), key = [v, gear, clock, full, low, finer, lights, brake].join();
+  return (speed, rpm, { shown, low, finer }, { gear, clock, lights, high, brake }) => {
+    const v = String(Math.round(CITY.miles ? speed / 1.609 : speed)), full = Math.round(shown * 100), key = [v, gear, clock, full, low, finer, lights, high, brake].join();
     if (key === was) return;
     if (!!lights !== dark) (dark = !!lights), streets(map);
     was = key;
@@ -773,7 +773,7 @@ function road(side, map) {
     box(0, 0, 0.125, 0.186, ground, 0);
     ['P', 'R', 'N', 'D'].forEach((q, i) => says(q, c + (i - 1.5) * 0.0135, 0.081, 0.0115, q === (brake && v === '0' ? 'P' : String(gear)[0]) ? ink : pale)); // its indicators are to both sides of these
     says(v, c, 0.0505, 0.045, ink, 600), says(UNIT, c, 0.0225, 0.0095, pale);
-    if (lights) says('≡D', c - 0.03, 0.0225, 0.0105, '#2fb457');
+    if (lights || high) says('≡D', c - 0.03, 0.0225, 0.0105, high ? '#2e8cff' : '#2fb457');
     if (brake) says('(P)', c + 0.03, 0.0225, 0.0105, '#d02a20');
     // the cab from behind, on its lane
     for (const s of [-1, 1]) g.fillStyle = dark ? '#3a4046' : '#8a9197', g.beginPath(), g.moveTo(X(c + s * 0.014), Y(0.015)), g.lineTo(X(c + s * 0.0148), Y(0.015)), g.lineTo(X(c + s * 0.036), Y(-0.03)), g.lineTo(X(c + s * 0.0335), Y(-0.03)), g.fill();

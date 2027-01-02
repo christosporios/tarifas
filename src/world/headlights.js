@@ -13,6 +13,10 @@ const LOW = /* glsl */ `float fThrown = 1.; // what is made to throw light back 
 		float below = smoothstep( .012, -.022, y - .16 * clamp( x, 0., .3 ) );
 		float wide = exp( -3.6 * x * x ), near = d / 13.;
 		light.color = spotLight.color * step( .02, d ) * wide * mix( .035 * smoothstep( .8, .2, y ), 1., below ) * smoothstep( 85., 45., d ) / ( 1. + near * near ) * fThrown;
+		if ( spotLight.distance > 100. && d > .02 ) {
+			float mainBeam = exp( -12. * x * x - 68. * y * y ) * ( 1. - smoothstep( 105., spotLight.distance, d ) );
+			light.color += spotLight.color * mainBeam * min( fThrown, 2. ) / ( 1. + d * d / 640. );
+		}
 		light.direction = normalize( up * .3 - normalize( to ) ); // asphalt is rough and throws back more than a smooth floor would
 		light.visible = true;
 	}
@@ -33,7 +37,8 @@ export class Headlights {
   /** strength: 0 when they are off, 1 in the dark. They nod with the cab and follow the slope of the road. */
   update(car, strength) {
     const c = Math.cos(car.h), s = Math.sin(car.h), at = (d) => [car.x + c * d, car.z + s * d], [x, z] = at(FRONT), [tx, tz] = at(FRONT + AHEAD);
-    this.light.intensity = BEAM * strength;
+    this.light.distance = car.highBeam ? 165 : 0;
+    this.light.intensity = BEAM * (car.highBeam ? Math.max(0.45, strength) : strength);
     this.light.position.set(x, car.y + HIGH, z);
     this.light.target.position.set(tx, car.y + HIGH - 0.12 + car.road(tx, tz) - car.road(car.x, car.z) + AHEAD * car.springs.nod, tz);
   }

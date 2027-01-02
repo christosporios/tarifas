@@ -61,6 +61,10 @@ export class Relay {
     s.connect(this.out);
     s.start(at, from, secs);
   }
+  /** The lever alone, without the relay: for the main beam. */
+  stalk(on) {
+    this.play(this.A.currentTime, on ? IN : BACK, STALK);
+  }
   async on() {
     const { A } = this, t = A.currentTime, mine = (this.turn = {});
     this.hush();

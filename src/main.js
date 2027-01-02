@@ -848,6 +848,7 @@ addEventListener('keydown', (e) => {
   if (/^(Digit|Numpad)4$/.test(e.code)) hud.toast(WAY, 6);
   if (/^(Digit|Numpad)5$/.test(e.code)) moutza?.ask(); // one for each finger
   if (e.code === 'KeyG') pressGps();
+  if (e.code === 'KeyI') (car.highBeam = !car.highBeam), (dialAt = 0), sound.relay?.stalk(car.highBeam);
   if (e.code === 'KeyZ' || e.code === 'KeyX') flash.press(e.code === 'KeyZ' ? -turn() : turn(), keys.has('KeyZ') && keys.has('KeyX')), flash.side === BOTH && record.use('hazard');
   if (e.code === 'Period' || e.code === 'Comma') change(e.code === 'Period' ? 1 : -1);
   if (e.code === 'KeyP') void send();
@@ -1196,7 +1197,7 @@ function look(dt, now, car, gaze) {
       if (on) hud.street(nav.names[on.e.name]);
     }
     const h = Math.floor(clock.hour), m = Math.floor((clock.hour % 1) * 60);
-    cabin.drawDials(Math.abs(car.v) * 3.6, car.rpm, petrol, { gear: gears.reads(car, input.gas), clock: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, lights, brake: input.hand });
+    cabin.drawDials(Math.abs(car.v) * 3.6, car.rpm, petrol, { gear: gears.reads(car, input.gas), clock: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, lights, high: !!car.highBeam, brake: input.hand });
   }
   headlights.update(car, lights ? Math.max(U.night.value, 0.1) : 0);
 }

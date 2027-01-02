@@ -846,7 +846,7 @@ export class Cabin {
     this.needles.forEach((needle, i) => { const { what, from, span, max } = dials[i]; const a = from + span * Math.min(says[what] / max, 1); needle.rotation.z = turn() < 0 ? Math.PI + a : -a; }); // the picture under them is turned round (side.js)
     const info = [flags.gear, flags.clock, Math.round(shown * 40), low, finer].join();
     if (info !== this.infoKey) (this.infoKey = info), this.drawInfo(flags, shown, low, finer);
-    const key = [flags.lights, flags.brake, more && Math.round(shown * 10)].join();
+    const key = [flags.lights, flags.high, flags.brake, more && Math.round(shown * 10)].join();
     if (key === this.dialKey) return;
     this.dialKey = key;
     const { g, t } = this.dial, W = 1536, H = 640, px = W / 0.336;
@@ -890,14 +890,13 @@ export class Cabin {
     dials.forEach(face);
     more?.(g, W / 2, H / 2, px, shown); // what this car has besides
     const lx = W / 2 + lamps[0] * px, ly = H / 2 - lamps[1] * px;
-    if (flags.lights) {
-      g.fillStyle = '#36d67c';
-      g.strokeStyle = '#36d67c';
+    if (flags.lights || flags.high) {
+      g.fillStyle = g.strokeStyle = flags.high ? '#2e8cff' : '#36d67c';
       g.lineWidth = 6;
       g.beginPath();
       g.arc(lx - 34, ly, 19, -1.57, 1.57);
       g.fill();
-      for (const y of [-14, 0, 14]) g.beginPath(), g.moveTo(lx - 46, ly + y), g.lineTo(lx - 74, ly + y + 5), g.stroke();
+      for (const y of [-14, 0, 14]) g.beginPath(), g.moveTo(lx - 46, ly + y), g.lineTo(lx - 74, ly + y + (flags.high ? 0 : 5)), g.stroke();
     }
     if (flags.brake) {
       g.strokeStyle = g.fillStyle = '#ff3a28';
