@@ -3,11 +3,13 @@ import { ROADS } from '#here';
 import { beside, comes, CREEPS, laneAt, REACH, SEES, STANDS, stay, THINKS } from '../game/barriers.js';
 import { look } from '../actors/people.js';
 import { castFor } from '../game/audio.js';
+import { bought, PRICES } from '../game/bought.js';
 import { says } from '../game/cashiers.js';
 import { apart } from '../game/decks.js';
 import { euro } from '../ui/bits.js';
 import { Kit } from './kit.js';
 
+const RINGS = 7; // seconds before the bar for those with a transponder until somebody answers a driver without one: nobody stands there for good
 const NEAR = 260, SWIFT = 2.1, UPRIGHT = 1.45, HIGH = 1.1; // metres from the cab, how much of its way a bar makes in a second, how far it turns, and how high it lies
 
 /** A bar of 2.7 metres from its pivot, white with red fields. It lies along +x. */
@@ -114,11 +116,12 @@ export class Barriers {
       if (b.waves > 0 && (b.waves -= dt) <= 0 && b.who) b.who.wave = 0;
       const own = b.k === mine && along && playing;
       if (own && !b.paid) {
-        const quick = g.pass?.includes(b.k);
+        const fast = g.pass?.includes(b.k), quick = fast && bought.has.has('epass'), lost = fast && !quick; // lost: in a lane for those with a transponder, and without one
         if (quick && u > -SEES && u < -1 && Math.abs(car.v) < CREEPS) this.lets(g, b);
-        else if (!quick && u > -REACH && u < -1 && Math.abs(car.v) < STANDS) (b.stood = (b.stood || 0) + dt) > THINKS && this.lets(g, b);
+        else if (!quick && u > -REACH && u < -1 && Math.abs(car.v) < STANDS) (b.stood = (b.stood || 0) + dt) > (lost ? RINGS : THINKS) && this.lets(g, b, lost);
         else b.stood = 0;
         if (!b.told && g.toll && b.k >= open && u > -60 && u < -REACH) (b.told = true), this.g.hud.toast('Κλειστή λωρίδα: πάρτε μία με πράσινο βέλος', 4);
+        if (lost && !b.told && u > -75 && u < -REACH) (b.told = true), this.g.hud.toast(`Μόνο για e-PASS. Πάρτε λωρίδα με ταμείο δεξιά. e-PASS έχει το γκαράζ, ${PRICES.epass} €`, 5);
         if (!quick && !b.told && u > -45 && u < -REACH && !g.toll) (b.told = true), this.g.hud.toast(g.out ? 'Σταματήστε στην μπάρα για την έξοδο' : 'Σταματήστε στην μπάρα και πάρτε εισιτήριο: 10 λεπτά δωρεάν', 5);
         if (u > 1 && u < 6) this.lets(g, b); // behind somebody else through an open bar: the camera has read the plate all the same
       }
@@ -130,10 +133,10 @@ export class Barriers {
     }
   }
   /** The bar goes up: with a ticket, for what the stay has cost, or for the toll. */
-  lets(g, b) {
+  lets(g, b, rang) {
     const { fares, hud, clock, record } = this.g;
     b.paid = true;
-    if (g.toll) return fares.toll(g.toll), this.thanks(b);
+    if (g.toll) return fares.toll(g.toll), rang ? hud.toast('Σας άνοιξαν από το θυροτηλέφωνο. Την άλλη φορά από ταμείο', 5) : this.thanks(b);
     if (g.taxi) return hud.toast('Λωρίδα ταξί: περάστε χωρίς εισιτήριο', 3);
     if (!g.out) return (this.since = clock.now), hud.toast('Εισιτήριο πάρθηκε. Έως 10 λεπτά δωρεάν', 4);
     const euros = this.since === null ? 0 : stay(clock.now - this.since);

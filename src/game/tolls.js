@@ -8,6 +8,8 @@ const RUSH = [[0, 0.1], [5, 0.15], [7, 0.8], [8.5, 1], [10, 0.75], [13, 0.65], [
 export const LINE = 1.2; // metres before the middle of the booth where the nose of a car stops, more or less
 export const ALONE = 9, LEAST = 2.2, FASTER = 1.75; // seconds somebody stands there with nobody behind, the shortest, and how much quicker it goes for each one who waits: so there is nearly always a short queue, and never a long one
 export const SLOW = 8; // m/s in a lane for those with a transponder
+/** Whether one of the others has a transponder: one in ten, as Christos wants it. n: its number. */
+export const WITH = 0.1, hasPass = (n) => chance(n, 11) < WITH;
 
 const chance = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 1, 0xc2b2ae35); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 const smooth = (t) => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.min(b, Math.max(a, v));

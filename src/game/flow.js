@@ -9,7 +9,7 @@ import { FROM, lookOf } from './lines.js';
 import { lightState } from './nav.js';
 import { motorway } from './motorways.js';
 import { CAB, takes } from './check.js';
-import { LINE, SLOW, spread, takes as pays } from './tolls.js';
+import { hasPass, LINE, SLOW, spread, takes as pays } from './tolls.js';
 import { Places, Ways } from './quick.js';
 import { BEHIND, stays } from './rubbish.js';
 import { Squares } from './squares.js';
@@ -735,6 +735,12 @@ export class Flow {
           if (by < low) (low = by), (full = v), (q = i);
         }
       } else if (!turn && !part && L.k === top) for (let i = Math.max(m.lo, L.k - lo + m.lo); i <= end; i++) if (this.full(o.e, o.dir, i) < full - 0.15) (full = this.full(o.e, o.dir, i)), (q = i); // more lanes from here on: the one at the edge has the choice
+      const toll = o.dir > 0 && nav.tolls.at(o.e)?.toll;
+      if (toll) { // those with a transponder keep to their lanes, all others to the booths that are open. Each goes to the emptiest that it reaches without crossing everybody's way
+        const [from, all] = !hasPass(c.n) ? [toll.pass.length, toll.open - toll.pass.length] : [0, toll.pass.length], at = (clamp(L.k, lo, hi) - lo) / few;
+        full = 9;
+        for (let i = from + Math.floor(at * all), to = Math.max(i + 1, from + Math.ceil((at + 1 / few) * all)); i < to; i++) { const v = this.full(o.e, 1, i) + Math.random() * 0.05; if (v < full) (full = v), (q = i); }
+      }
       w *= (0.15 + Math.random()) * (full > 0.7 ? 0.06 : 1 - full);
       if (c.shun === id(o.e, o.dir)) w *= 0.003;
       w *= this.leaves(L, o, dot);
