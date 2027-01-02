@@ -57,7 +57,7 @@ test('what is bought in a garage is counted, also a cab that costs more than any
   assert.deepEqual(of([1, 'garage', { buy: 'octavia', euros: 1e9 }]), [['garage', 'car', 400]]);
 });
 test('everything there is to buy lies on a shelf, and the ranks are those of the game', () => {
-  assert.deepEqual(Object.values(SHELVES).flat().filter((w) => !['car', 'looks', 'kalanta', 'washer', 'check', 'petrol', 'premium', 'can', 'panel', 'salon'].includes(w)).sort(), Object.keys(PRICES).sort());
+  assert.deepEqual(Object.values(SHELVES).flat().filter((w) => !['car', 'looks', 'kalanta', 'washer', 'check', 'patrol', 'petrol', 'premium', 'can', 'panel', 'salon'].includes(w)).sort(), Object.keys(PRICES).sort());
   assert.deepEqual(Object.keys(NAMES).sort(), Object.keys(PRICES).sort());
   assert.deepEqual([...readFileSync('src/game/fares.js', 'utf8').matchAll(/^ {2}\{ from: (\d+), el: '([^']+)'/gm)].map(([, from, el]) => [+from, el]), RANKS);
   assert.deepEqual(EDGES, [...EDGES].sort((a, b) => a - b));
@@ -91,4 +91,6 @@ test('what came in, what the passengers kept, what was spent and what is left in
   const north = await economy(7, 'thessaloniki'), hours = await economy(1);
   assert.deepEqual([north.now.brought, north.now.spent, north.losses, north.pockets.drivers, north.pockets.median, north.round], [20, 1, [], 1, 69, all.round.slice(0, 1)]); // one has one pocket for both cities
   assert.deepEqual([hours.days.length, hours.now.brought, add('brought', hours), add('spent', hours)], [25, 106, 106, 42]);
+  await d.insert(events).values([['crash', 9], ['crash', 10], ['ran', 3]].map(([how, euros], t) => ({ visit: id(13), t: 10 + t, what: 'check', how: how as string, euros: euros as number, at: ago(1) })));
+  assert.deepEqual((await economy(7)).sales.filter((s) => s.ware === 'check' || s.ware === 'patrol').map((s) => [s.ware, s.times, s.euros]), [['patrol', 2, 19], ['check', 1, 3]], 'a fine at an alcohol test, and one for a crash');
 });

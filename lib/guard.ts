@@ -45,9 +45,9 @@ export function where(headers: Headers) {
 }
 
 const HOURLY = /^(open$|friends:|mates:)/;
-/** Adds to today's counts. What nothing else in the database has the time of is counted by the hour as well, as hour:19:open, for the last 24 hours in /admin (lib/period.ts). */
+/** Adds to today's counts. What nothing else in the database has the time of is counted by the hour as well, as hour:19:open, for the last 24 hours in /admin (lib/period.ts). Always in the same order: two copies of the web that write the same counts in different ones wait for each other, and the database throws one of them out. */
 export async function count(entries: Record<string, number>) {
-  const some = Object.entries(entries).filter(([, n]) => n > 0).map(([key, n]) => ({ day: today as never, key, n: Math.round(n) }));
+  const some = Object.entries(entries).filter(([, n]) => n > 0).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, n]) => ({ day: today as never, key, n: Math.round(n) }));
   const values = [...some, ...some.filter((v) => HOURLY.test(v.key)).map((v) => ({ ...v, key: sql`'hour:' || to_char(now() at time zone 'Europe/Athens', 'HH24:') || ${v.key}::text` as never }))];
   if (values.length) await (await db()).insert(usage).values(values).onConflictDoUpdate({ target: [usage.day, usage.key], set: { n: sql`${usage.n} + excluded.n` } });
 }

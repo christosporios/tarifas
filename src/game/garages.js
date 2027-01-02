@@ -10,6 +10,7 @@ const SLOW = 3, SURE = 0.5; // m/s, and for how many seconds: whoever drives pas
 const HAIL = 14, LETS = 2.5; // metres to somebody who looks for a cab: they get in first, if that is what the driver has stopped for, which takes no more than so many seconds
 const PULLED = 3, LONG = 4; // at a light or in a queue nobody is asked who is not on the yellow place, or so near the kerb, in metres, for so many seconds: some garages are just before a light
 const FLEES = 6; // m/s at which one drives away from the question
+const AGAIN = 4; // metres: whoever has been asked or inside, rolls on so far and stops on the yellow place once more, wants in again. «Δεν μπορώ να ξαναμπώ να αλλάξω τα νύχια», 1 January 2027: one had to drive off first
 const DOOR = 3.4, SIDE = 4, INTO = 0.3; // the cab is in the door: its middle so near the wall, so far from the middle of it at most, nose or tail first, for so many seconds
 const HEARD = 11; // seconds for which it can be answered aloud. After that the microphone has nothing to do with it
 const WAITS = 4, SOON = 1.2; // seconds that one stands there with a passenger before it says why nobody asks: on the street, where most stop for a moment, and on the pavement
@@ -50,9 +51,11 @@ export class Garages {
     (tips.seen[kind] = (tips.seen[kind] || 0) + 1), tips.save();
     hud.toast(stop, 5);
   }
+  /** From here they have to move before they are asked again. */
+  marks() { const { x, z } = this.g.car; this.from = { x, z }; }
   goes() {
     const { tips } = this.g;
-    this.drop(), (this.told = true);
+    this.drop(), (this.told = true), this.marks();
     if (tips) (tips.seen[this.words.kind] = TIMES), tips.save(); // they are inside, so they know
     this.enter();
   }
@@ -75,8 +78,9 @@ export class Garages {
     if (was < INTO && this.into >= INTO && (!hud.full || this.asked)) return this.goes(); // into the door: what else can they want
     if (this.asked) return this.hears(dt);
     if (fares.hail?.some((p) => Math.hypot(p.x - car.x, p.z - car.z) < HAIL) && this.stands < LETS) return; // they have slowed down for a passenger
+    if (this.told && this.stands >= SURE && beside(here.s, car.x, car.z) && Math.hypot(car.x - this.from.x, car.z - this.from.z) > AGAIN) this.told = false;
     if (this.told || this.slow < SURE || hud.full || fares.answers.now || (!beside(here.s, car.x, car.z) && this.stands < (here.v > -here.s.kerb - PULLED ? LONG : Infinity) && fares.stuck())) return;
-    (this.told = true), (this.heard = HEARD);
+    (this.told = true), (this.heard = HEARD), this.marks();
     this.asked = fares.answers.ask({ to: this.words.kind, says: [this.words.yes, 'Όχι τώρα'], own: true, big: true, window: true, secs: Infinity, hears: means(), again: () => this.again(), give: (i) => ((this.asked = null), i || this.goes()) });
   }
   /** The question stays while they are there, but is not listened to for all that time. */

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { MAYBE } from '../../src/game/out.js';
 import { PACK } from '../shield';
 import { LETTERING, type Lettering, lettering, painted } from './lettering';
-import { LOST, MARKS, OWN, WHICH, WHITHER, court, judge, noAsk, outAsk, passenger, quickAsk, scene, takeAsk, type Local, type Person, type Question, type Said } from './ask';
+import { LOST, MARKS, OWN, WHICH, WHITHER, brings, clearAsk, court, judge, noAsk, outAsk, passenger, quickAsk, scene, takeAsk, type Local, type Person, type Question, type Said } from './ask';
 import { GANGS, type Gangs, SORTED, type Sorted, aimed, ganging, gangs, sorts, suspect } from './first';
 import { naturally } from './natural';
 import { type Used, type Who, bill as billed } from './prices';
@@ -38,9 +38,9 @@ const ONCE = { model: MODEL, betas: ['server-side-fallback-2026-07-01'], fallbac
 /** What the services answer once an account has nothing left. */
 export const DRY = /credit|quota|billing|usage limit/i;
 
-export type Verdict = { absurd: number; real: number; taxi: number; funny: number; mean: boolean; title: string; remark: string };
+export type Verdict = { absurd: number; real: number; taxi: number; funny: number; company?: number; mean: boolean; title: string; remark: string };
 /** maybe: it could be about the way, but nobody can be sure. lost: how sure Jev was, for the log. */
-export type Quick = { theme?: string | null; way?: string | null; maybe?: boolean; lost?: number; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; mean: boolean }; error?: string };
+export type Quick = { theme?: string | null; way?: string | null; maybe?: boolean; lost?: number; mood?: string | null; firm?: boolean; follow?: string | null; sure?: boolean; reply?: boolean; marks?: { absurd: number; real: number; taxi: number; company?: number; mean: boolean }; garbled?: boolean; error?: string };
 /** Only for trying it (try_first_look in lib/mcp.ts). rules: in place of its own. aside: gets what it has found. */
 export type Look = { rules?: string; aside?: (found: unknown) => void };
 export type Voice = ReturnType<Services['voice']>;
@@ -131,7 +131,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     async quick(q: Question): Promise<Quick> {
       const said = q.talk.at(-1)!.text, before = q.talk.at(-2)?.text || '';
-      const a = await jev({ passenger_said: before, driver_said: said, already_asked: q.asked }, { ...quickAsk(q.at), ...(MAYBE.test(said) && outAsk), ...(q.fresh && noAsk), ...(q.sells && takeAsk) }, 1400), ten = (s: { score: number }) => Math.round((s.score / 3) * 100) / 10;
+      const a = await jev({ passenger_said: before, driver_said: said, already_asked: q.asked }, { ...quickAsk(q.at), ...(MAYBE.test(said) && outAsk), ...(q.fresh && noAsk), ...(q.sells && takeAsk), ...(brings(q) && clearAsk) }, 1400), ten = (s: { score: number }) => Math.round((s.score / 3) * 100) / 10;
       // The map answers a question about the way, and at length. On 27 Dec 2026 one about the passenger's own life got the way explained, and then the address once more with a «καλησπέρα». So it has to be certain, or have the words for it. Of anything in between the passenger makes what they can, with the map in hand.
       const lost = a.lost.noul, words = LOST.test(said) || WHICH.test(said), asks = lost > (words || OWN.test(said) ? SURE : CERTAIN) || (lost > 0.38 && words);
       return {
@@ -143,7 +143,8 @@ export function services(key: (name: string) => string, spent: (what: string, n:
         follow: a.follow.confidence > 0.45 ? a.follow.choice : null,
         sure: a.follow.confidence > SURE,
         reply: a.answer.noul > 0.4,
-        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), mean: a.mood.choice === 'cold' && a.mood.confidence > SURE },
+        ...(a.garbled?.noul > 0.5 && { garbled: true }),
+        marks: { absurd: ten(a.absurd), real: ten(a.real), taxi: ten(a.taxi), company: ten(a.company), mean: a.mood.choice === 'cold' && a.mood.confidence > SURE },
       };
     },
     /** The passenger's own words, piece by piece. begun: called when Claude has read it all and begins. It may think for a moment before the first word. The last one is for whoever is not written for as always (lib/writer.ts), and for trying something else. */
@@ -191,7 +192,7 @@ export function services(key: (name: string) => string, spent: (what: string, n:
     },
     async judge(talk: Said[], at: Local, person?: Person): Promise<Verdict> {
       const m = await small<Verdict>({ rules: judge(at), content: court(talk, at, person), schema: MARKS, what: 'verdict' });
-      for (const k of ['absurd', 'real', 'taxi', 'funny'] as const) m[k] = Math.min(10, Math.max(0, m[k]));
+      for (const k of ['absurd', 'real', 'taxi', 'funny', 'company'] as const) m[k] = Math.min(10, Math.max(0, m[k]!));
       return m;
     },
     /** The storyteller reads the last rides of one driver, and says what later passengers may bring up (lib/story.ts). */

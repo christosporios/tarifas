@@ -45,3 +45,9 @@ test('nothing is said too early, nor of halves that are not halves', () => {
   assert.deepEqual([of(0.9, 0.1, per - 1), of(0.65, 0.58), of(0.58, 0.65), of(0.6, 0.59), of(0.65, 0.58, per * 1.2, per)], ['early', 'better', 'worse', 'same', 'uneven']);
   assert.equal(of(0.6, 0.6, 30, 10), 'early', 'with so few that is chance');
 });
+test('nine in ten is fair when it is nine in ten', () => {
+  const of = (on: number, off: number) => says('storyMost', { n: on / 2, of: on }, { n: off / 2, of: off });
+  assert.deepEqual([of(900, 100), of(500, 500), of(5400, 600)], ['early', 'uneven', 'same']);
+  const ids = Array.from({ length: 2000 }, (_, i) => String(i)), on = ids.filter((i) => drawn('storyMost', i, 100) === 'on').length;
+  assert.ok(Math.abs(on - 1800) < 60, String(on));
+});

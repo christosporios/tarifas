@@ -1,6 +1,7 @@
 // Small noises from the pavement, all synthesised but the scrap collector and the marches: near ones louder, on their own side, and none while the driver talks.
 import { load } from '../files.js';
 import { Rally } from './rally.js';
+import { turn } from '../side.js';
 
 const CALLS = 10, LOUD = 12; // recordings of a real scrap collector, and how much louder than his hum they are
 
@@ -39,7 +40,7 @@ export class Sounds {
   }
   where(x, z, vol, reach = 9) {
     const dx = x - this.car.x, dz = z - this.car.z, d = Math.hypot(dx, dz), side = Math.sin(Math.atan2(dz, dx) - (this.car.gaze ?? this.car.h));
-    return [vol / (1 + (d / reach) ** 1.6), side * Math.min(0.85, d / 6)];
+    return [vol / (1 + (d / reach) ** 1.6), turn() * side * Math.min(0.85, d / 6)];
   }
   /** Something that goes on for as long as it is asked for: crowd, sizzle, market, scrap. */
   keep(name, x, z, vol, reach) {

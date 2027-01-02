@@ -32,7 +32,7 @@ export function grain(s, texture, [kind, size, bump, rough]) {
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         float away = smoothstep(60., 14., length(vViewPosition) * sqrt(uGrain.y));
-        if (away > 0.) {
+        if (away > 0.GRAIN_ANY) {
           vec3 w = pow(abs(vGN) + 1e-3, vec3(4.)), p = vGP * uGrain.y; w /= w.x + w.y + w.z;
           vec4 a = texture(tGrain, vec3(p.zy, uGrain.x)), b = texture(tGrain, vec3(p.xz, uGrain.x)), c = texture(tGrain, vec3(p.xy, uGrain.x));
           a.xy = a.xy * 2. - 1.; b.xy = b.xy * 2. - 1.; c.xy = c.xy * 2. - 1.;
@@ -42,6 +42,6 @@ export function grain(s, texture, [kind, size, bump, rough]) {
           g /= max(abs(det), 1e-14); g = normal + g / max(1., length(g));
           float l = dot(g, g); if (l > 1e-3 && l < 9.) normal = g / sqrt(l); // slivers seen edge-on give no number at all
         }
-      }`.replace('GRAIN_LESS', s.grainLess ? `* (${s.grainLess})` : ''))
+      }`.replace('GRAIN_ANY', s.grainLess ? ` && (${s.grainLess}) > 0.` : '').replace('GRAIN_LESS', s.grainLess ? `* (${s.grainLess})` : ''))
     .replace('#include <lights_physical_fragment>', `roughnessFactor = clamp(roughnessFactor + (grainM.w - .5) * uGrain.w ${s.grainLess ? `* (${s.grainLess})` : ''}, .03, 1.);\n#include <lights_physical_fragment>`);
 }

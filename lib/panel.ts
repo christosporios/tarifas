@@ -150,6 +150,13 @@ export async function ownDoor(id: Id, on: boolean): Promise<Told> {
   await settle({ direct: on ? [...new Set([...direct, id])] : direct.filter((o) => o !== id) });
   return { ok: on ? `${is}: όποιος συνδέεται από τώρα καλεί τον δικό της διακομιστή, και τον κεντρικό μόνο αν εκείνος δεν απαντήσει.` : `${is}: όλοι συνδέονται ξανά μέσω του κεντρικού διακομιστή.` };
 }
+/** And whether they call it through Cloudflare, at its other name (hostOf in lib/straight.ts), which an attacker cannot see behind. Only for a city with a door of its own. */
+export async function behindCloudflare(id: Id, on: boolean): Promise<Told> {
+  const { direct, behind } = await settled(), { is } = SIGNS[id];
+  if (on && !direct.includes(id)) return { error: `${is}: συνδέεται ήδη μέσω του κεντρικού, άρα και μέσω του Cloudflare.` };
+  await settle({ behind: on ? [...new Set([...behind, id])] : behind.filter((o) => o !== id) });
+  return { ok: on ? `${is}: όποιος συνδέεται από τώρα καλεί τον διακομιστή της μέσω του Cloudflare.` : `${is}: όποιος συνδέεται από τώρα καλεί τον διακομιστή της απευθείας.` };
+}
 /** Whether the traffic of one city runs the newer code (quick in lib/settings.ts). */
 export async function quickTraffic(id: Id, on: boolean): Promise<Told> {
   const { quick } = await settled(), { is } = SIGNS[id];

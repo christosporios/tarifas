@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Skin } from './flesh.js';
-import { dress, FINGERS, FOREARM, jewels, mirrored, nail, polish, rings, shape, SLIM, THUMB, wears, WRIST } from './hands.js';
+import { dress, FINGERS, FOREARM, jewels, LEANS, mirrored, nail, plate, polish, rings, shape, SLIM, THUMB, wears, WRIST } from './hands.js';
 import { V } from './kit.js';
 
 const left = ([x, y, z]) => V(-x, y, z), quat = () => new THREE.Quaternion();
@@ -86,9 +86,9 @@ const fix = (g, bone) => {
 };
 /** How a painted nail lies on its finger: over(x, y) is the height of it there, and grip(y) the bones that the skin under it follows. Both are read off the flesh, so that no skin comes through the lacquer. */
 function bed({ flesh }, { at, along, up, w, l }, woman) {
-  const { position: p, normal: n, skinIndex: I, skinWeight: W } = flesh.attributes, full = flesh.userData.full ?? p.array, y = V(...along), z = V(...up), x = V().crossVectors(y, z), o = V(...at), slim = woman ? SLIM : 0, v = V();
+  const { position: p, normal: n, skinIndex: I, skinWeight: W } = flesh.attributes, full = flesh.userData.full ?? p.array, y = V(...along), z = V(...up), x = V().crossVectors(y, z), o = V(...at), v = V();
   const near = new Map(), own = (i) => { // in the nail's own directions, or nothing for what is elsewhere
-    if (!near.has(i)) v.fromArray(full, i * 3).addScaledVector(V().fromBufferAttribute(n, i), -slim).sub(o), near.set(i, v.length() < 0.022 ? [v.dot(x), v.dot(y), v.dot(z), i] : null);
+    if (!near.has(i)) v.fromArray(full, i * 3).addScaledVector(V().fromBufferAttribute(n, i), woman ? -SLIM : -flesh.userData.thin[i]).sub(o), near.set(i, v.length() < 0.022 ? [v.dot(x), v.dot(y), v.dot(z), i] : null);
     return near.get(i);
   }, faces = [];
   for (let f = 0; f < flesh.index.count; f += 3) { const t = [0, 1, 2].map((k) => own(flesh.index.getX(f + k))); if (t.every(Boolean)) faces.push(t); }
@@ -101,7 +101,7 @@ function bed({ flesh }, { at, along, up, w, l }, woman) {
     return [top, of];
   };
   // a smooth shell through all that is under it, and higher wherever the skin comes up through that
-  const rows = [], seen = [], far = l * 0.8, terms = (a, b) => [1, a / w, (a / w) ** 2, b / l, (b / l) ** 2, (a / w) ** 2 * (b / l), (a / w) * (b / l)], N = 7, M = Array.from({ length: N }, () => new Float64Array(N + 1));
+  const rows = [], seen = [], far = l * (woman ? 0.8 : 0.97), terms = (a, b) => [1, a / w, (a / w) ** 2, b / l, (b / l) ** 2, (a / w) ** 2 * (b / l), (a / w) * (b / l)], N = 7, M = Array.from({ length: N }, () => new Float64Array(N + 1));
   for (let r = 0; r <= 6; r++) {
     const b = -l + ((l + far) * r) / 6, root = Math.min(1, (b + l) / (w * 0.75)), half = w * Math.sqrt(1 - (1 - root) ** 2) * 0.94;
     rows.push([b, skin(0, b)[1]]);
@@ -129,17 +129,16 @@ function bed({ flesh }, { at, along, up, w, l }, woman) {
     },
   };
 }
-// Where the skin has its own nails, which is what gets painted, from the places that the shape names: millimetres to the side and towards the tip, degrees turned, and half as wide and long. His are wider. First finger to little finger, then the thumb.
-const GROWN = [[-0.8, -1.5, 0, 4.9, 6.5], [0, -0.4, 0, 5, 5.9], [-0.3, -0.5, 0, 4.9, 5.5], [-0.5, -1.5, 0, 3.6, 4.9], [-0.2, -0.1, 11, 6.7, 5.2]];
+/** Where the skin has its own nails, which is what gets painted (plate, in hands.js). */
 const grown = (model, woman) => model.nails.map(({ at, along, up }, i) => {
-  const [a, b, deg, w, l] = GROWN[i], z = V(...up), y = V(...along), x = V().crossVectors(y, z), p = V(...at).addScaledVector(x, a / 1000).addScaledVector(y, b / 1000);
-  return { at: p.toArray(), along: y.applyAxisAngle(z, (deg * Math.PI) / 180).toArray(), up, w: (w / 1000) * (woman ? 1 : i < 4 ? 1.13 : 1.02), l: l / 1000 };
+  const { at: [a, b], w, l } = plate(woman, i), y = V(...along), z = V(...up).applyAxisAngle(y, i < 4 ? 0 : (LEANS * Math.PI) / 180);
+  return { at: V(...at).addScaledVector(V().crossVectors(y, z), a).addScaledVector(y, b).toArray(), along, up: z.toArray(), w, l };
 });
 const beds = new WeakMap();
 /** All five painted nails, each where it grows: a woman's, or those that a man can have (nails.js). k: for the left hand or the right. */
 export const claws = (model, k, woman = true) => mergeGeometries(grown(model, woman).map((one, i) => {
   if (!beds.has(model)) beds.set(model, {});
-  const { at, along, up, w, l } = one, y = V(...along), z = V(...up), { over, grip } = (beds.get(model)[`${woman}${i}`] ??= bed(model, one, woman)), g = nail(w, l, woman, i, !!k, over), p = g.attributes.position, bones = new Uint16Array(p.count * 4), much = new Float32Array(p.count * 4);
+  const { at, along, up } = one, y = V(...along), z = V(...up), { over, grip } = (beds.get(model)[`${woman}${i}`] ??= bed(model, one, woman)), g = nail(woman, i, !!k, over), p = g.attributes.position, bones = new Uint16Array(p.count * 4), much = new Float32Array(p.count * 4);
   for (let n = 0; n < p.count; n++) grip(p.getY(n)).forEach(([bone, w], q) => ((bones[n * 4 + q] = bone), (much[n * 4 + q] = w)));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(bones, 4)).setAttribute('skinWeight', new THREE.BufferAttribute(much, 4));
   return g.applyMatrix4(new THREE.Matrix4().makeBasis(V().crossVectors(y, z), y, z).setPosition(V(...at)));
@@ -169,6 +168,7 @@ export function held(model, g, flat, as = 'grip') {
     out.setAttribute(k, a);
   }
   if (g.attributes.uv) out.setAttribute('uv', g.attributes.uv);
+  if (g.userData.thin) out.userData.thin = g.userData.thin;
   return out.setIndex(g.index.clone());
 }
 /** Both hands on the wheel, the left one first. model: from flesh.js. */

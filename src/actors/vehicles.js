@@ -6,25 +6,28 @@ import { PEEL } from '../world/grain.js';
 import { follow } from '../picture/motion.js';
 import { dressed, SIZES } from './fits.js';
 import { BMW, MAKE_OF, MAKES_GLSL, MERCEDES, PLAIN, REAL, ROWS, SKODA, badges, file, rangeOf, realOf } from './makes.js';
-import { coat, first, improve, tops } from './models.js';
+import { coat, first, improve, SEATS_GLSL, tops } from './models.js';
 import { Bikes } from './bikes.js';
+import { NOTICE_GLSL, ON, hide } from './notice.js';
 import { MOTOS } from './motos.js';
 import { READ, own, placeOf } from './doors.js';
-import { ABOVE, FORCE, LAMPS, PLATE_GLSL, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
+import { ABOVE, FORCE, LAMPS, PLATE_GLSL, REAR, POLICE as FORCED, PRIVATE, UNMOUNT, letters, mount, plate } from './plates.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { KEEN, LEAN, PLATES, REAL_CARS, SMALL } from '../level.js';
 import { spent } from '../world/photo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lod, pooled, seen } from '../world/lod.js';
 import { CAB, COP } from '../world/grounds.js';
-import { scooterGeometry } from '../world/scooters.js';
+import { LOOK } from '#look';
+import { riderGeometry, scooterGeometry } from '../world/scooters.js';
 import { curve, oval, puff, rbox, skin, sm, soften, sweep } from '../cab/kit.js';
+import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN, pedals } from '../game/flow.js';
 import { cabPaint } from './cab-paint.js';
-import { BUS, COACH, LORRY, MOTO, POLICE, REFUSE, TROLLEY, VAN } from '../game/flow.js';
 import { AMBER, dress, rail } from './coat.js';
 import { CELLS, ROOF_GLSL, written } from './roofsign.js';
 import { shell } from './shell.js';
 import { heavyMaterial, SHAPES as HEAVY } from './heavy.js';
+import { EYE_GLSL } from './room.js';
 import { FINER, RUBBER, TURNS, WHEEL, WHEEL_GLSL } from './sway.js';
 import { together } from './together.js';
 
@@ -163,17 +166,20 @@ function body(S, level, still = false) {
 }
 
 const PAINTS = [0xf2f2ef, 0xe9e9e6, 0xdfe0df, 0xb9bcbf, 0x9da2a6, 0x7c8287, 0x55595e, 0x2b2d30, 0x17181a, 0x1c2c4c, 0x27507e, 0x7a1b1e, 0xa92a26, 0x8d8064, 0x37473c, 0xc9c1ae].map((h) => new THREE.Color(h));
+/** Two rows of blue and yellow in turn, along the sides of a police car of this city. */
+const CHEQUERED = `              float band = fill(abs(p.y - .66) - .15) * side; base = mix(base, mod(floor(p.x / .34 + 40.) + step(.66, p.y), 2.) > .5 ? vec3(.01, .06, .36) : vec3(.72, .78, .02), band * step(L1 + .12, p.x) * step(p.x, L0 - .2));`;
 export const TAXI = new THREE.Color(CITY.cab.paint);
 const ROOF = CITY.cab.roof && new THREE.Color(CITY.cab.roof), glsl = (c) => `vec3(${[...c].map((v) => v.toFixed(3))})`;
 const WHITE = new THREE.Color(0xf0f0ec);
 export const paintOf = (v) => PAINTS[Math.floor(((v * 7919) % 1000) / 1000 * PAINTS.length)];
 export const KINDS = ['sedan', 'hatch', 'van'];
-const some = REAL.filter((m) => REAL_CARS.split(',').includes(m.id)), REALS = !REAL_CARS ? [] : some.length ? some : REAL;
+const HERE = REAL.filter((m) => !m.only || m.id === CITY.cab.shape), some = HERE.filter((m) => REAL_CARS.split(',').includes(m.id)), REALS = !REAL_CARS ? [] : some.length ? some : HERE;
+const CAB_HERE = CITY.cab.shape ? REALS.findIndex((m) => m.id === CITY.cab.shape) : -1; // the one that every cab of this city is, whatever its driver has at home
 /** What there has to be of them before anything is drawn. */
 export const FIRST_CARS = [...REALS, ...(REAL_CARS ? MOTOS : [])].map((m) => file(m.id, PLAIN));
 let loaded = []; // as in REALS, with a gap for each one that did not come
 let bikes = null;
-const FIRST = 16, BIKES = FIRST + REAL.length; // the pools of the real cars come after those of all kinds in flow.js, and then the motorbikes
+const CYCLE = 12, FIRST = 16, BIKES = FIRST + REAL.length; // the pools of the real cars come after those of all kinds in flow.js, and then the motorbikes
 /** Which of them stands parked here. By its id and not by its number, which follows from where exactly it stands: city.js, that draws it as a box from afar, must come to the same colour. */
 const standing = (kind, id) => { const i = realOf(REALS, kind, Math.floor(id / 10)); return loaded[i] ? i : -1; };
 export const parkedPaint = (id) => { const i = standing([0, 0, 0, 0, 0, 0, 1, 1, 1, 2][id % 10], id); return i < 0 ? paintOf(id) : loaded[i].paintOf(id); };
@@ -227,8 +233,9 @@ export class Vehicles {
   }
   /** Where in the pools a car of the traffic is drawn. The police have no real one yet. */
   poolOf(c) {
+    if (LOOK.cycle && pedals(c)) return CYCLE;
     if (c.kind === MOTO) { const i = bikes ? bikes.of(c.plate || 0, c.look % 2) : -1; return i < 0 ? MOTO : BIKES + i; }
-    const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : realOf(REALS, c.kind, c.plate || 0, c);
+    const i = c.kind >= KINDS.length || c.look === POLICE ? -1 : c.taxi && CAB_HERE >= 0 ? CAB_HERE : realOf(REALS, c.kind, c.plate || 0, c);
     return !loaded[i] ? c.kind : FIRST + i;
   }
   /** The colour of a car whose pool is known. */
@@ -262,13 +269,14 @@ export class Vehicles {
     c.height = SIGNS.rows * 72;
     x.fillStyle = '#fff';
     x.fillRect(0, 0, c.width, c.height);
-    written(x);
+    written(x, CITY.police);
     if (PLATES) {
       x.fillStyle = '#000';
       x.fillRect(0, CELLS * 72, c.width, c.height);
       badges(x, CELLS * 72);
       letters(x, (SIGNS.rows - 1) * 72, 72);
     }
+    if (ON) hide(x);
     const sign = spent(new THREE.CanvasTexture(c));
     sign.anisotropy = 8;
     this.material = [...this.geo, this.goods[0]].map((g, k) => this.paint(k, g.userData.info, sign));
@@ -306,21 +314,23 @@ export class Vehicles {
           }
           ${TURNS.body}
           vSurf = surf; vState = ${TURNS.state}; ${NO.take} vLoc = position; vNor = normal; vLin = ${NO.give};
+          if (abs(surf.z - 4.) < .5 && iState.z > 0.) vSurf.z += .25; // somebody is in it
           ${TURNS.told}`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uNight, uWet, L0, L1, MID, BELT, SIGN; uniform bool TALL, GOODS; uniform sampler2D tNoise, tSign;
           varying vec3 vSurf; varying vec4 vState; varying vec3 vPaint; varying vec3 vLoc; varying vec3 vNor; varying ${NO.type} vLin;
-          float fR, fCoat, fMetal; vec3 fE;
+          float fR, fCoat, fMetal, fPane = 0.; vec3 fE;
           const vec2 SIGNS = vec2(11., ${f(SIGNS.rows)});
           float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
           // what is thinner than a pixel gets fainter and not wider: otherwise the gaps of the doors are black stripes down the street
           float ink(float d, float w){ float soft = max(fwidth(d), .0012) * 1.2; return (1. - smoothstep(w, w + soft, abs(d))) * (2. * w + .00144) / (2. * w + soft); }
           float fill(float d){ return 1. - smoothstep(-.5, .5, d / max(fwidth(d), 1e-4)); }
-          ${WHEEL_GLSL} ${ROOF_GLSL}
+          ${WHEEL_GLSL} ${ROOF_GLSL} ${SMALL ? '' : SEATS_GLSL} ${ON ? NOTICE_GLSL(SIGNS.width, SIGNS.rows * 72) : ''}
           ${PLATES ? PLATE_GLSL + MAKE_OF + MAKES_GLSL(SIGNS.rows, SIGNS.width) : ''}`)
         .replace('#include <color_fragment>', `
           vec3 p = vLoc, n = normalize(vNor); float az = abs(p.z);
+          ${SMALL ? '' : EYE_GLSL('p', 'vNor')}
           float says = floor(vState.w + .5), licence = floor(says / 32.);
           if (mod(floor(says / 8.), 2.) > .5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) > .5) discard; // a cab one can drive through is half there
           fR = vSurf.y; fCoat = vSurf.x; fMetal = 0.; fE = vec3(0.);
@@ -409,11 +419,11 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
             fE = mix(fE, ${AMBER}, ind * min(amber, 1.)); // large and orange enough to see from down the street that somebody stands there with both of them on
             if (!GOODS && !TALL && licence > ${ABOVE}) {
               // the police: white, a blue band with the word on it
-              float band = fill(abs(p.y - .66) - .085) * side; base = mix(base, vec3(.01, .06, .32), band * step(L1 + .3, p.x) * step(p.x, L0 - .35));
-              vec2 u = vec2(((p.z > 0. ? p.x : -p.x) + (p.z > 0. ? .1 : -.1)) / 1.7 + .5, (p.y - .66) / .3 + .5);
+${CITY.police ? CHEQUERED : `              float band = fill(abs(p.y - .66) - .085) * side; base = mix(base, vec3(.01, .06, .32), band * step(L1 + .3, p.x) * step(p.x, L0 - .35));`}
+              vec2 u = vec2(((p.z > 0. ? p.x : -p.x) + (p.z > 0. ? .1 : -.1)) / 1.7 + .5, (p.y - ${CITY.police ? '.37' : '.66'}) / .3 + .5);
               vec2 dx = dFdx(u), dy = dFdy(u);
               float t = abs(u.x - .5) < .49 && abs(u.y - .5) < .45 ? 1. - textureGrad(tSign, (vec2(10., ${f(SIGNS.rows - CELLS)}) + u) / SIGNS, dx / SIGNS, dy / SIGNS).r : 0.;
-              base = mix(base, vec3(.85), t * side);
+              base = mix(base, ${CITY.police ? 'vec3(.01, .05, .30)' : 'vec3(.85)'}, t * side);
             }
             if (!GOODS && !TALL && ${FINER}) { // the finer cab: a line along its side, on yellow deep blue, because gold cannot be seen there
               float gilt = (ink(p.y - .7, .013) + ink(p.y - .668, .0035)) * side * step(L1 + .3, p.x) * step(p.x, L0 - .35);
@@ -441,7 +451,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
             ${!PLATES ? `float glyph = step(.35, fract((q.x + .2) / .054)) * step(abs(q.x - .02), .2) * step(abs(q.y), .03) * step(.3, fract(q.x * 91. + q.y * 37.));
             vec3 pl = mix(vec3(.74), vec3(.03), glyph * .85); pl = mix(pl, vec3(.01, .06, .4), step(q.x, -.225));
             base = mix(base, pl, plate);` : `vec2 qx = dFdx(q), qy = dFdy(q);
-            if (plate > .01) base = mix(base, plateOf(tSign, SIGNS.y, vLin.z, q, qx, qy), plate);`}
+            if (plate > .01) base = mix(base, plateOf(tSign, SIGNS.y, vLin.z${REAR}, q, qx, qy), plate);`}
             fCoat *= 1. - plate; fR = mix(fR, .5, plate);
             #if NUM_SPOT_LIGHTS > 0
               fThrown = 1. + 1.4 * plate + 5. * tail; // the headlights of the cab come back from them
@@ -452,8 +462,14 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
           // glass: dark cabin with the seats just visible, sky mirrored on top
           vec3 inside = mix(vec3(.018, .019, .02), vec3(.05, .055, .058), smoothstep(.0, .35, p.y - vLin.y));
           inside *= 1. - .6 * fill(rr(vec2(mod(p.x + .55, .92) - .46, p.y - vLin.y - .1), vec2(.09, .17), .06));
+          ${SMALL ? '' : `if (glass > .01 && (mod(says, 2.) < .5 || licence > ${ABOVE}) && dot(eye, eye) < ${LEAN ? '150.' : '900.'}) { // near by one sees who drives. Not on a phone: this shader is made at every start there, and the real cars have it in theirs
+            float top = BELT + ${own('.84', '.7', '.44')};
+            inside = seats(p, -eye, wide, top, BELT + .05, GOODS ? .84 : MID, fract(${PLATES ? 'vLin.z' : 'vPaint.r * 91.'} * .618 + .1) * step(4.1, vSurf.z) - step(vSurf.z, 4.1), GOODS) * (1. - .7 * uNight);
+            fPane = glass;
+          }`}
           base = mix(base, inside, glass); base = mix(base, vec3(.008), trim);
           fR = mix(fR, .04, glass); fR = mix(fR, .3, trim); fCoat = mix(fCoat, .6, max(glass, trim));
+          ${ON ? `if (!GOODS && !TALL && glass > .5 && mod(says, 2.) > .5 && licence < ${ABOVE}) noticeOn(tSign, p, n, vLin.y, base, fR, fCoat);` : ''}
           if (kind == 3) {
             vec2 u = vec2((n.x > 0. ? -p.z : p.z) / .36 + .5, (p.y - SIGN) / .125 + .5);
             float t = abs(n.x) > .5 && licence < ${ABOVE} ? roofSign(tSign, SIGNS.y, licence, u) : 1.;
@@ -472,9 +488,9 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
           diffuseColor.rgb = base; fLampK = 1. - .6 * fMetal;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fR;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
-        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat; ${RUBBER}`)
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= fCoat * (1. - .7 * fPane); material.specularColor *= 1. - .4 * fPane; material.specularColorBlended *= 1. - .4 * fPane; material.specularF90 *= 1. - .3 * fPane; ${RUBBER}`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fE;');
-      s.grainLess = '1. - .9 * vSurf.x';
+      s.grainLess = '(1. - .9 * vSurf.x) * (1. - fPane)';
     }, { relief: [PEEL, 0.3, 0.05, 0.25], moves: true });
   }
 
@@ -591,6 +607,7 @@ ${ROOF ? `if (kind == 4 && vLin.x - p.y < .085 && mod(says, 2.) > .5 && licence 
       return { mesh, paint: mesh.instanceColor, most: max, send: together(mesh, { instanceMatrix: mesh.instanceMatrix, instanceColor: mesh.instanceColor }, SMALL) };
     };
     pools[MOTO] = { to: [30 * KEEN], list: [moto(scooterGeometry({ rider: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, lite: true }), MIDDLE)], box: [moto(scooterGeometry({ rider: true, box: true }), CLOSE | MIDDLE), moto(scooterGeometry({ rider: true, box: true, lite: true }), MIDDLE)] };
+    if (LOOK.cycle) pools[CYCLE] = { to: [26 * KEEN], list: [moto(LOOK.cycle(false, riderGeometry), CLOSE | MIDDLE), moto(LOOK.cycle(true, riderGeometry), MIDDLE)] };
     bikes?.all.forEach((m, i) => {
       if (!m) return;
       const list = (LEAN ? [1, 2] : [0, 1, 2]).map((v, n) => make(m.wear(v), this.bikeCoat, n ? MIDDLE : CLOSE | MIDDLE, 40));

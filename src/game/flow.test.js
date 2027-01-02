@@ -696,6 +696,30 @@ test('a motorcycle that wants to be where a cab is waits beside it, and comes in
     assert.ok(least > 0.7, `and it does not stop for that: down to ${least.toFixed(1)} from ${v}`);
   }
 });
+test('a motorcycle that goes round a cab does not ride into it: not one a metre ahead, nor one that has driven on in the meantime', () => {
+  // it set off at 3 m/s as soon as there was room beside it, and looked at the cab no more (drivers in Athens, 1 January 2027)
+  for (const gap of [0.6, 1, 2, 4]) for (const drives of [0, 2, 4]) for (const side of [-1.9, 1.9]) {
+    const flow = new Flow(lineOf(2, [], 400, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 100, MOTO), cab = { x: c.x + c.len / 2 + 2.3 + gap, z: c.z, h: 0, v: 0 }, says = `${gap} m behind a cab that then drives ${drives} m/s, ${side} m aside`;
+    (flow.cabs = [cab]), (c.v = 0), (c.pass = side), (c.pass0 = 0), (c.round = cab);
+    let k = 0;
+    until(flow, 60, () => c.x > cab.x + 5 || (drives && k > 200), `${says}: it does not get past`, () => {
+      if (++k > 8 && drives) (cab.v = Math.min(drives, cab.v + 0.2)), (cab.x += cab.v * 0.1);
+      assert.ok(!touch(c, { ...cab, len: 4.6, hw: 0.9 }, 0.05), `${says}: it rides into it after ${k / 10} s at ${c.v.toFixed(1)} m/s`);
+    });
+  }
+});
+test('a motorcycle that goes round one cab does not ride into the next one', () => {
+  for (const ahead of [5.5, 7, 9]) for (const drives of [0, 2]) for (const side of [-1.9, 1.9]) {
+    const flow = new Flow(lineOf(2, [], 400, 0), 0), [e] = flow.nav.edges, c = put(flow, e, 0, 100, MOTO), says = `${side} m aside, the next one ${ahead} m ahead of the first at ${drives} m/s`;
+    const first = { x: c.x + c.len / 2 + 3.3, z: c.z, h: 0, v: 0 }, next = { x: first.x + ahead, z: c.z + side, h: 0, v: drives };
+    (flow.cabs = [first, next]), (c.v = 0), (c.pass = side), (c.pass0 = 0), (c.round = first);
+    for (let k = 0; k < 250; k++) {
+      next.x += next.v * 0.1;
+      (flow.time += 0.1), flow.step(0.1, [{ x: 200, z: 60, h: 0, has: 0, want: 0 }], 0);
+      assert.ok(!touch(c, { ...next, len: 4.6, hw: 0.9 }, 0.05), `${says}: it rides into it after ${k / 10} s at ${c.v.toFixed(1)} m/s`);
+    }
+  }
+});
 test('a motorcycle that a cab has touched does not stand in its way', () => {
   for (const [ahead, aside] of [[0, 1.15], [1.5, 1.15], [3.2, 0.6], [3.2, 0]]) {
     const { two: [c], step } = pair([MOTO], 0, 8), cab = { x: c.x - ahead, z: c.z + aside, h: 0, v: 8, has: 0, want: 0 };
@@ -995,6 +1019,36 @@ test('where a short street lies between two bends, one to each side, they drive 
     flow.reroute(c, () => { (c.route = [A]), (c.i = 0), (c.s = A.len - 12), (c.bends = null), flow.plan(c); });
     flow.pose(c, true);
     assert.ok(Math.abs(c.side) > 2 && Math.hypot(c.x - x, c.z - z) < 0.4, `${Math.hypot(c.x - x, c.z - z).toFixed(2)} m from where it was`);
+  }
+});
+
+test('a bus takes a tight corner as buses do: the front swings out, the back wheels roll after it and do not slide, and all of them stay on the road', () => {
+  const N = [[0, 0], [-900, 0], [900, 0], [0, -900], [0, 900]], town = new Nav().read({ names: [['', '']], boundary: [], nodes: N, edges: [1, 2, 3, 4].map((b) => [0, b, 1, 0, 0, 42, 50, 1, 1, [...N[0], ...N[b]], 15, 0, 0]) }), flow = new Flow(town, 0);
+  const from = flow.lane(town.edges[0], -1, 0);
+  for (const e of [town.edges[2], town.edges[3]]) {
+    const to = flow.lane(e, 1, 0), T = flow.turn(from, to), c = flow.make(from, 30, { kind: BUS });
+    (c.route = [from, T, to]), (c.i = 1), (c.s = 0), (c.bends = null);
+    let was = null, slid = 0, off = 0, moved = 0;
+    for (let s = -14; s < T.len + 20; s += 0.25) {
+      const [x, z, h] = flow.stance(c, s, 0), cs = Math.cos(h), sn = Math.sin(h), at = (u, v) => [x + cs * u - sn * v, z + sn * u + cs * v], [a, b] = at(-2.65, 0);
+      for (const [u, v] of [[3.25, 1.1], [3.25, -1.1], [-2.65, 1.1], [-2.65, -1.1]].map((q) => at(...q))) off = Math.max(off, Math.min(Math.abs(u), Math.abs(v)) - 4.2); // the two streets lie along the axes
+      if (was) (slid = Math.max(slid, Math.abs((b - was[1]) * cs - (a - was[0]) * sn))), (moved = Math.max(moved, Math.hypot(x - was[2], z - was[3])));
+      was = [a, b, x, z];
+    }
+    assert.ok(slid < 0.05, `${slid.toFixed(3)} m to the side for every 0.25 m on`);
+    assert.ok(off < 0.35, `${off.toFixed(2)} m out of the road`);
+    assert.ok(moved * (T.swing?.[3] ?? 1) < 0.4, `it shoots round: ${moved.toFixed(2)} m for every 0.25 m, at ${T.swing?.[3]} of the speed`);
+  }
+});
+
+test('a bus that turns with somebody in the lane beside it does not hit them with its nose or its tail', () => {
+  for (const k of [0, 1]) for (const ahead of [-20, -14, -8, -4, 0, 6]) {
+    const flow = new Flow(lineOf(2, []), 0), [to, , , from] = flow.nav.edges, all = [[BUS, k, 155], [0, 1 - k, 155 + ahead]].map(([kind, k, s]) => {
+      const A = flow.lane(from, 1, k), B = flow.lane(to, 1, k), c = flow.make(A, s, { kind, think: 0 });
+      (c.route = [A, flow.turn(A, B), B]), (c.i = 0), flow.plan(c), flow.pose(c, true), flow.add(c);
+      return c;
+    }), [bus, car] = all, where = `bus in lane ${k}, the other ${ahead} m ahead`;
+    until(flow, 60, () => all.every((c) => c.x > 40), `${where}: somebody does not get round`, () => assert.ok(!touch(bus, car, 0.4), `${where}: they hit each other at ${car.x.toFixed()}, ${car.z.toFixed()}`));
   }
 });
 

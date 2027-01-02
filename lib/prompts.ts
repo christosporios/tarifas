@@ -2,12 +2,13 @@ import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import { prompts } from '../db/schema';
 import { CIGAR_LINES, CROSS_LINES, MOUTZA_ABROAD, MOUTZA_LINES, SMOKE_LINES } from '../src/cab/lines.js';
 import { LINES as ADMIRED } from '../src/game/admire.js';
-import { ENOUGH, HEAVY, KEPT, LAST, LIGHT, STOP, UNSEEN } from '../src/game/bumps.js';
+import { ENOUGH, KEPT, LAST, STOP } from '../src/game/bumps.js';
 import { HER, HIS } from '../src/game/cast.js';
+import { SAID, SAID_BY } from '../src/game/cries.js';
 import { CITIES } from '../src/cities/all.js';
 import { asks, asksEn, beside } from '../src/game/asks.js';
 import { QUEUE, SAY, VOICES } from '../src/game/breath.js';
-import { HERS } from '../src/game/chat.js';
+import { HERS, TOURIST } from '../src/game/chat.js';
 import { COUNTS, LINES as HOSTING } from '../src/game/host.js';
 import { MORE } from '../src/game/more.js';
 import { ALL, lines as guests } from '../src/game/guests.js';
@@ -26,7 +27,7 @@ import { SAY as SOLD, VOICES as SELLERS } from '../src/game/seller.js';
 import { LINES as SMELLS, SAY as GRILLED, lines as smells } from '../src/game/souvlaki.js';
 import { SAY as WASHED, VOICES as WASHERS } from '../src/game/washer.js';
 import { LINES as REPAIRS } from '../src/game/workshop.js';
-import { ABROAD, ASK, CHEERS, HMM, NODS, REACT, WELL } from '../src/game/tales.js';
+import { ABROAD, ASK, CHEERS, HMM, NODS, OPENERS_EN, REACT, WELL } from '../src/game/tales.js';
 import { BYES, HELLOS } from '../src/game/wishes.js';
 import { REMARKS } from '../src/game/remarks.js';
 import { PIECES } from '../src/game/way.js';
@@ -36,7 +37,7 @@ import { type Id, maps } from './city';
 import { db } from './db';
 import { key } from './keys';
 import { latest, refresh, wanted } from './news';
-import { type Line, came, record, recordings } from './spoken';
+import { type Line, ENGLISH, came, record, recordings } from './spoken';
 import { STREETS } from './streets';
 
 type Saying = [el: string, en: string, her?: string];
@@ -56,8 +57,9 @@ const QUICK = [...new Map([REACT, ASK, CHEERS, { NODS, HMM, WELL }].flatMap((o) 
     what they say to a crash and when they have had enough of them, what they think of the driver's cigarette or cigar, the sign of the cross and a queue for an alcohol test, what they say to a driver who refuses, and the newer of the quick reactions. Those without a pass hear nothing else: a live voice would cost money. */
 export const LATER: Line[] = [
   ...ABROAD.map(([, en]) => english(en)),
-  ...([...PUTOUT, HALT, ...LIGHT, ...HEAVY, ...UNSEEN, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...QUICK, ...HELLOS, ...Object.values(BYES).flat(), ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
+  ...([...PUTOUT, HALT, ...SAID, ...LAST, STOP, ...ENOUGH, KEPT, ...PIECES, ...QUEUE, ...QUICK, ...HELLOS, ...Object.values(BYES).flat(), ...[...SMOKE_LINES, ...CIGAR_LINES, ...CROSS_LINES].map((l) => [l.el, l.en, 'her' in l ? l.her : undefined])] as Saying[])
     .flatMap(([el, en, her]) => [...(her ? [greek(el, HIS), greek(her, HER)] : [greek(el)]), english(en)]),
+  ...SAID_BY.map(([el, by]) => greek(el as string, by as string[])), // to a crash, from the old or the young
   ...Object.values(SAY).flat().map((el) => ({ ...greek(el, VOICES), ...(el.includes('TAXISnet') && { aloud: el.replace('TAXISnet', 'Τάξισνετ') }) })), // the police, at an alcohol test
   ...LINES.flatMap(([el, en]) => [greek(el), english(en)]), // to a driver who will not go there
   ...[...Object.values(HOSTING), ...COUNTS.map((l) => l.slice(1) as string[])].map(([el]) => greek(el)), // the first passenger of somebody new, who is no tourist either
@@ -93,6 +95,8 @@ export function own(id: Id): Line[] {
     ...talks(talk.talks).map(({ line: [el], old }) => ({ ...greek(el, el in hers ? HIS : undefined), old })), ...talks(talk.tourist).map(({ line: [, en] }) => english(en)), ...Object.values(hers).map((el) => greek(el, HER)),
     ...smells(talk.snack.remarks).map(smell), ...said(talk.snack.say).map((el) => greek(el, ['stavros'])),
     ...('admired' in talk ? (said(talk.admired) as { el: string; en: string; old?: boolean }[]) : []).flatMap((l) => [{ ...greek(l.el), old: !!l.old }, english(l.en)]),
+    ...('finds' in talk ? (talk.finds as unknown as string[][]) : []).flatMap(([el, her]) => (her ? [greek(el), greek(her)] : [greek(el)])), // to a driver who is one of their own, abroad
+    ...('english' in talk ? [greek('Taxi!')] : []), // there a Greek calls like everybody
     ...('wares' in talk ? said(talk.wares) : []).map((el) => greek(el, SELLERS)), ...('police' in talk ? said(talk.police) : []).map((el) => greek(el, VOICES)),
     ...other.map(([, now]) => (/[α-ω]/i.test(now) ? greek(now) : english(now))),
   ];
@@ -103,6 +107,15 @@ export const newer = (id: Id): Line[] => {
   const { more } = CITIES[id].talk, old = new Set(talks(MORE.talks as Talk[]).filter((t) => t.old).map((t) => t.line[0]));
   return [...chat(more), ...Object.entries<string>('dialect' in more ? more.dialect : {}).map(([was, now]) => ({ ...greek(now), old: old.has(was) }))];
 };
+
+/** What the further English voices say of a city where most people speak it (`english` in its talk.js): everything that the one of the tourists says there. Neither what tourists say of Greece, nor the places of Athens. */
+export function further(id: Id): Line[] {
+  const { talk } = CITIES[id];
+  if (!('english' in talk)) return [];
+  const by = [...new Set(Object.values<string>(talk.english.cast))].filter((who) => who !== 'sloane'), athens = CITIES[FIRST].talk, greece = new Set([...[...OPENERS_EN, ...athens.openersEn].map((o: { en: string }) => o.en), ...[...TOURIST, ...athens.tourist].flatMap((t) => talks([t as Talk])).map(({ line: [, en] }) => en), ...Object.keys(('swap' in talk && talk.swap) || {})]);
+  const shared = ENGLISH.filter((en) => !greece.has(en) && !/^(To|Near|Right next to|A bit further on, if you know|towards) /.test(en)).map(english);
+  return by.length ? [...own(id), ...newer(id), ...LATER, ...shared].filter((l) => l.tourist).map((l) => ({ ...l, by })) : [];
+}
 
 /** What the rare passengers say. The game brings all of it, so it is not among what `voiced` records with the players' credits. Without a city: in all whose words are final. */
 export const rare = (city?: Id): Line[] => ALL.flatMap((id) => [...new Set((city ? [city] : aloud()).flatMap((c) => guests(id, c)))].map((el) => greek(el, [id])));
@@ -116,7 +129,7 @@ async function on(cities: Id[]) {
 }
 /** The same for the game in one city, the way src/game/tales.js writes them. say: the recordings that the game did not come with. */
 export async function playing(city: Id = FIRST) {
-  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...rare(city), ...pairs()], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
+  const list = await on([city]), more = [...LATER, ...own(city), ...newer(city), ...further(city), ...rare(city), ...pairs()], all = await recordings([...list, ...more]), said = all.slice(0, list.length);
   const as = (f: (p: (typeof list)[number]) => boolean) => list.flatMap((p, i) => (!f(p) ? [] : [{
     id: p.id, el: p.el, en: p.en, ...(p.startEl && { go: [p.startEl, p.startEn] }), ...(p.moment !== 'any' && { when: p.moment }), ...(p.old && { old: true }), ...(Object.keys(said[i]).length && { say: said[i] }),
   }]));
@@ -126,7 +139,7 @@ export async function playing(city: Id = FIRST) {
 /** The cities whose words are heard. Each letter costs money, in every voice, so nothing is recorded of one that is still being drawn, nor of one whose words may still change (`draft` in its talk.js). */
 export const aloud = () => maps().filter((id) => !('draft' in CITIES[id].talk && CITIES[id].talk.draft));
 /** Has everything recorded that may be said now and has no recording yet. The news come first, the streets last. */
-export const voiced = (how?: Parameters<typeof record>[1], later = [...LATER, ...aloud().flatMap(own), ...aloud().flatMap(newer), ...STREETS]) => record(async () => [...(await on(aloud())), ...later], how);
+export const voiced = (how?: Parameters<typeof record>[1], later = [...LATER, ...aloud().flatMap(own), ...aloud().flatMap(newer), ...aloud().flatMap(further), ...STREETS]) => record(async () => [...(await on(aloud())), ...later], how);
 
 /** Looks every ten minutes: whether it is time for the news, and whether something waits for its recording. */
 export function keepUp() {

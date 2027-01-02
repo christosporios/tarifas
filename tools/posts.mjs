@@ -16,7 +16,7 @@ export function inSight(ahead, right, up, slack = 0) {
     street to each lane, and what else is known of the street. Returns the lights: { x, z, a: where they look, cl, ph, arm: metres, or 0,
     bare: on a post that is there already, stop: index, kind, sight: a line that should stay free of trees }. raised: they are on a bridge or
     in an underpass, where the only place for a post is the edge of the road. */
-export function posts(stops, { roadDist, inB, H, raised }) {
+export function posts(stops, { roadDist, inB, H, raised, style }) {
   const out = [], poles = [];
   const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   const free = (x, z, r) => {
@@ -40,6 +40,7 @@ export function posts(stops, { roadDist, inB, H, raised }) {
     if (old && arm) for (const o of out) if (o.x === x && o.z === z) o.bare = true; // the taller one stands in its place
     out.push({ x, z, a, cl: s.cl, ph: s.ph, arm, bare: !!old && !arm, stop: s.id, kind, sight: [from[0], from[1], x, z] });
   };
+  const wear = (x, z, a, w) => { const o = out.findLast((o) => o.a === a && Math.hypot(o.x - x, o.z - z) < 1); if (o) o.wears = w; };
   const frames = stops.map((s) => {
     const cum = [0];
     for (let k = 1; k < s.pts.length; k++) cum.push(cum[k - 1] + Math.hypot(s.pts[k][0] - s.pts[k - 1][0], s.pts[k][1] - s.pts[k - 1][1]));
@@ -62,7 +63,7 @@ export function posts(stops, { roadDist, inB, H, raised }) {
     return { at, sees, x, z, dx, dz, to: cum.at(-1) - s.s };
   });
 
-  // by the stop line
+  // by the stop line. style: a city without arms over the road, where there is one light on either side of whoever waits, the second on the island if there is one (`lights` in tools/cities/london.mjs)
   stops.forEach((s, k) => {
     const f = frames[k], best = s.cross ? 3.2 : s.zebra ? 2 : 1.2, wide = s.lanes.length > 2;
     const find = (side, most) => {
@@ -76,9 +77,14 @@ export function posts(stops, { roadDist, inB, H, raised }) {
         }
       return hit;
     };
-    const from = f.at(-24, s.lanes.at(-1)), r = find(1, 4.6), l = wide && s.one ? find(-1, 2.2) : r ? null : find(-1, 4.6);
-    if (r) put(k, 'near', r.x, r.z, r.a, from, wide && s.cls <= 2 ? Math.round(Math.min(5.5, Math.max(3, r.o + s.hw * 0.55)) * 4) / 4 : 0);
+    const from = f.at(-24, s.lanes.at(-1)), r = find(1, 4.6), l = (wide || style) && s.one ? find(-1, 2.2) : r ? null : find(-1, 4.6), men = s.zebra || s.cross, plate = style && s.cls <= 2 ? 1 : 0; // what a light wears: a white-edged plate 1, red and green men towards the other side 2, or to the right 4, and nothing for cars 8
+    if (r) put(k, 'near', r.x, r.z, r.a, from, !style && wide && s.cls <= 2 ? Math.round(Math.min(5.5, Math.max(3, r.o + s.hw * 0.55)) * 4) / 4 : 0);
     if (l) put(k, 'left', l.x, l.z, l.a, from);
+    if (!style) return;
+    if (r) wear(r.x, r.z, r.a, plate + (men ? 2 : 0));
+    if (l) wear(l.x, l.z, l.a, plate + (men ? 4 : 0));
+    if (s.isle && !s.one) { const [x, z, dx, dz] = f.at(...s.isle); put(k, 'isle', x, z, Math.atan2(-dz, -dx), from), wear(x, z, Math.atan2(-dz, -dx), plate + (men ? 6 : 0)); }
+    else if (!l && men && !raised) { const o = find(-1, 2.6); if (o && !poles.some((p) => Math.hypot(p.x - o.x, p.z - o.z) < 0.9)) put(k, 'men', o.x, o.z, o.a, from), wear(o.x, o.z, o.a, 12); } // only for those on foot
   });
 
   // where the first in the line can see it
@@ -86,7 +92,7 @@ export function posts(stops, { roadDist, inB, H, raised }) {
     const f = frames[k];
     let lanes = s.lanes; // from which nobody sees one yet
     const seen = (x, z) => (lanes = lanes.filter(((from) => (l) => !from.includes(l))(f.sees(x, z))));
-    for (const o of out) if (o.cl === s.cl && o.ph === s.ph && turned(o.a, Math.atan2(f.z - o.z, f.x - o.x)) < 0.6) seen(o.x, o.z);
+    for (const o of out) if (o.cl === s.cl && o.ph === s.ph && o.kind !== 'men' && turned(o.a, Math.atan2(f.z - o.z, f.x - o.x)) < 0.6) seen(o.x, o.z);
     if (!lanes.length) return;
     const far = EYES.back + f.to + (s.cross ? 2.5 : s.m + 0.9), kerb = s.hw + 0.6, spots = [];
     /** What it costs to be anywhere but at the far kerb, on the right. */

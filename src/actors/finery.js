@@ -32,8 +32,8 @@ function picture() {
   return brand;
 }
 
-/** Where the text of the owner stands on the front doors, and how large: metres along the car and up, and the size of the whole place. Where a sticker fills the doors it is small and under the window, and with flames it is on the back doors, which they do not reach. */
-const DOORS = { all: [0.55, 0.755, 0.76, 0.285], small: [0.62, 0.845, 0.4, 0.15], back: [-0.52, 0.8, 0.6, 0.225] }, LEAVE = ['none', 'stripe', 'eyes', 'waves'];
+/** Where the text of the owner stands on the front doors, and how large: metres along the car and up, and the size of the whole place. Where a sticker fills the doors it is small and under the window, and with flames it is on the back doors, which they do not reach. Πατατούλης has his head on the left front door, so on that side it is on the back one, over his name. */
+const DOORS = { all: [0.55, 0.755, 0.76, 0.285], small: [0.62, 0.845, 0.4, 0.15], back: [-0.52, 0.8, 0.6, 0.225], right: [0.62, 0.87, 0.4, 0.15], left: [-0.42, 0.87, 0.4, 0.15] }, LEAVE = ['none', 'stripe', 'eyes', 'waves'];
 const place4 = (l) => `vec4(${l.map((n) => n.toFixed(3)).join(', ')})`;
 
 export const FINERY_GLSL = /* glsl */ `${DOOR_GLSL}
@@ -375,7 +375,7 @@ export function refine(s, [front, long, rim, ahead, behind]) {
         if (kind == 0 && stickerNo > 0 && vSurf.x > .01) fitPaint = fitStuck(stickerNo, p, n, fitPx, vPaint);
         int deedNo = kind == 0 || kind == 12 ? int(vLin.z + .5) - ${OWN * MANY} : -1; bool fitOwned = false;
         if (kind == 0 && deedNo >= 0 && vSurf.x > .01) {
-          vec4 where = ${LEAVE.map((id) => `stickerNo == ${K[id]}`).join(' || ')} ? ${place4(DOORS.all)} : stickerNo == ${K.flames} ? ${place4(DOORS.back)} : ${place4(DOORS.small)};
+          vec4 where = ${LEAVE.map((id) => `stickerNo == ${K[id]}`).join(' || ')} ? ${place4(DOORS.all)} : stickerNo == ${K.flames} ? ${place4(DOORS.back)} : stickerNo == ${K.potato} ? (p.z > 0. ? ${place4(DOORS.right)} : ${place4(DOORS.left)}) : ${place4(DOORS.small)};
           vec2 u = vec2((p.z > 0. ? 1. : -1.) * (p.x - where.x), p.y - where.y) / where.zw + .5;
           fitOwned = abs(u.x - .5) < .5 && abs(u.y - .5) < .5 && abs(n.z) > .45;
           float ink = fitDoor(deedNo, 0, u, vec2(fitPx.x / where.z, 0.), vec2(0., fitPx.y / where.w)) * smoothstep(.45, .6, abs(n.z));
@@ -396,7 +396,7 @@ export function refine(s, [front, long, rim, ahead, behind]) {
           if (wheelNo > 0 && abs(fR - .9) > .05) fitRim(wheelNo, vLin.xy, vPaint.xy, vColor.gb, p.z, p.x > 0. ? uFitRim.y : uFitRim.z, vPaint.z, texture2D(tNoise, vLin.xy * .9 + vState.w * .37).g, base, fR, fMetal, fitBend);
           else wheelOf(${all});
         }`],
-    ['fR = .04; fCoat = .6;', `fR = .04; fCoat = .6;
+    ['fR = .04; fCoat = .15; fMetal = 0.;', `fR = .04; fCoat = .15; fMetal = 0.;
           if (tintNo > 0) base *= mix(tintNo == ${T.smoke} ? .38 : .07, 1., p.x > 0. && n.x > .25 ? .5 : 0.); // less in front: they still have to see the road`],
     ['.05 * uNight : .12 + 1.5 * uNight);', `.05 * uNight : .12 + 1.5 * uNight);
           if (signNo > 0) fitSign(signNo, p, n, fitPx, vLin.x, t, licence > .5 ? (1. - taken) * (.3 + .3 * uNight) + .05 * uNight : .12 + 1.5 * uNight, licence > .5 ? taken : 0., licence > .5 ? mix(vec3(.9, .9, .86), vec3(.34, .34, .32), taken) : vec3(.95, .68, .04), vLin.z, base, fE);`],

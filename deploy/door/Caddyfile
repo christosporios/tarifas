@@ -3,16 +3,21 @@
 # and it takes that from pages of the game alone. Everything else about a city, what the web and the other machines ask it, stays in the private network.
 # Blue and green as at the front: Caddy asks both twice a second which one is the city, and sends people to that one. While neither says yes, for the second that a new version takes,
 # whoever calls waits. A page that does not get through here twice calls by the front as before (src/game/line.js).
+# For an attack on this machine the pages can call it through Cloudflare, at a second name (`behind` in lib/settings.ts). deploy/up.sh writes that one into more/ from $SRV/behind.
 {
 	servers {
+		# Then Cloudflare says who calls, as at the front (deploy/caddy/Caddyfile, where more stands about it). Without this all players would come from a handful of addresses, and the city lets in only so many from one
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
 		timeouts {
 			read_header 10s
 		}
 	}
 }
-{$DOOR_HOST} {
+(city) {
 	handle {$DOOR_PATH} {
 		reverse_proxy city-blue:5181 city-green:5181 {
+			header_up X-Forwarded-For {client_ip}
 			lb_policy first
 			lb_try_duration 4s
 			lb_try_interval 200ms
@@ -26,3 +31,7 @@
 		respond 404
 	}
 }
+{$DOOR_HOST} {
+	import city
+}
+import more/*

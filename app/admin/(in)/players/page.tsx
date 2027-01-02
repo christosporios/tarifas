@@ -5,7 +5,7 @@ import { built, cityOf } from '@/lib/city';
 import { SIGNS } from '@/src/cities/signs.js';
 import { Change, Columns, Key, Parts, Steps, shade } from '../charts';
 import { Back, Head } from '../head';
-import { again, arrived, drove, far, sums, weekly } from '../kept';
+import { again, arrived, asOf, drove, far, sums, weekly } from '../kept';
 import { Find } from '../player';
 import { SPANS, along, dayName, n1, pick, prior, span } from '../say';
 
@@ -18,7 +18,7 @@ const percent = (v: number) => `${Math.round(v * 100)}%`, short = (iso: string) 
 export default async function Page({ searchParams }: PageProps<'/admin/players'>) {
   await requireReader();
   const q = await searchParams, days = pick(q.days, SPANS, 14), ids = built(), city = ids.length > 1 && typeof q.city === 'string' && ids.includes(cityOf(q.city)) && cityOf(q.city) === q.city ? cityOf(q.city) : undefined;
-  const [{ now, before, days: list }, firsts, week, r, s, wheel] = await Promise.all([arrived(days, city), again(WEEK, city), weekly(days, city), far(days, city), sums(days), drove(days, city)]);
+  const [came, firsts, week, r, s, wheel] = await Promise.all([arrived(days, city), again(WEEK, city), weekly(days, city), far(days, city), sums(days), drove(days, city)]), { now, before, days: list } = came, from = asOf(came, firsts, week, r, s, wheel);
   const to = (of: { days?: number; city?: string }) => { const at = { days, city, ...of }; return `/admin/players?days=${at.days}${at.city ? `&city=${at.city}` : ''}`; };
   const { at, ends } = along(list), was = before.players > 0, most = Math.max(0.2, ...firsts.flatMap((c) => c.back)), wide = Math.max(1, ...firsts.map((c) => c.back.length));
   const next = firsts.filter((c) => c.back.length && c.came >= FEW), best = next.length > 2 ? next.reduce((a, b) => (b.back[0] > a.back[0] ? b : a)) : null;
@@ -26,18 +26,18 @@ export default async function Page({ searchParams }: PageProps<'/admin/players'>
   const drivers = (n: number) => (n === 1 ? '1 παίκτης' : `${n1(n)} παίκτες`), all = wheel.her + wheel.him + wheel.unknown;
   return (
     <>
-      <Head title="Παίκτες">
+      <Head title="Παίκτες" from={from}>
         <Find city={city} />
         {ids.length > 1 && <nav className="pick" aria-label="Πόλη"><Link href={to({ city: '' })} aria-current={city ? undefined : 'true'}>Όλες οι πόλεις</Link>{ids.map((id) => <Link key={id} href={to({ city: id })} aria-current={id === city ? 'true' : undefined}>{SIGNS[id].is}</Link>)}</nav>}
         <Back days={days} to={(d) => to({ days: d })} />
       </Head>
       <div className="board">
         <div className="tiles t5">
-          <div className="tile"><span>Παίκτες</span><b>{n1(now.players)}</b><small>{was ? <><Change now={now.players} was={before.players} />{prior(days, n1(before.players))}</> : `σε ${span(days)}`}</small></div>
+          <div className="tile"><span>Παίκτες</span><b>{n1(now.players)}</b><small>{was ? <><Change now={now.players} was={before.players} />{prior(days, n1(before.players), from)}</> : `σε ${span(days)}`}</small></div>
           <div className="tile"><span>Καινούργιοι</span><b>{n1(now.fresh)}</b><small>{now.players ? `${percent(now.fresh / now.players)} όλων` : '\u00a0'}</small></div>
-          <div className="tile"><span>Ξανάρθαν άλλη μέρα</span><b>{now.back === null ? '–' : percent(now.back)}</b><small>{was && now.back !== null && before.back !== null ? <><Change now={now.back} was={before.back} />{prior(days, percent(before.back))}</> : 'έχουν παίξει πάνω από μία μέρα'}</small></div>
+          <div className="tile"><span>Ξανάρθαν άλλη μέρα</span><b>{now.back === null ? '–' : percent(now.back)}</b><small>{was && now.back !== null && before.back !== null ? <><Change now={now.back} was={before.back} />{prior(days, percent(before.back), from)}</> : 'έχουν παίξει πάνω από μία μέρα'}</small></div>
           <div className="tile"><span>Λεπτά ο καθένας</span><b>{n1(now.median)}</b><small>ο μεσαίος · 1 στους 10 πάνω από {n1(Math.round(now.long))}</small></div>
-          <div className="tile"><span>Ώρες παιχνιδιού</span><b>{n1(Math.round(now.hours))}</b><small>{was ? <><Change now={now.hours} was={before.hours} />{prior(days, n1(Math.round(before.hours)))}</> : 'όσο κάποιος οδηγεί'}</small></div>
+          <div className="tile"><span>Ώρες παιχνιδιού</span><b>{n1(Math.round(now.hours))}</b><small>{was ? <><Change now={now.hours} was={before.hours} />{prior(days, n1(Math.round(before.hours)), from)}</> : 'όσο κάποιος οδηγεί'}</small></div>
         </div>
         <section className="c7">
           <header><h2>Καινούργιοι και όσοι ξανάρθαν</h2><span className="soft">{days === 1 ? 'όσοι ξεκίνησαν βάρδια, ανά ώρα' : 'παίκτες την ημέρα'}{city && `, ${SIGNS[city].is}`}</span></header>

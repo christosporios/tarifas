@@ -83,7 +83,7 @@ test('whoever talks with the driver knows of the cake once it was offered, and w
 test('the luck is still there the next time, nonsense is not, and the lines are short', () => {
   bought.clear(), bought.luck(3);
   assert.equal(new Bought().charm, 3);
-  const [key] = Object.keys(kept), was = JSON.parse(kept[key]);
+  const key = 'tarifas-bought', was = JSON.parse(kept[key]);
   for (const [charm, is] of [[-1, 0], ['5', 0], [2.5, 0], [1e6, LUCKY]]) (kept[key] = JSON.stringify({ ...was, charm })), assert.equal(new Bought().charm, is);
   bought.clear(), assert.deepEqual([bought.charm, new Bought().charm], [0, 0]);
   for (const l of [...LINES, ...Object.values(ANSWERS)].flat()) assert.ok(l.length < 92 && !l.includes('!'), l);

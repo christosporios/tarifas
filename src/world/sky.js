@@ -5,6 +5,7 @@ import { LIGHT } from '../level.js';
 import { EYES } from '../picture/quad.js';
 import { sunAt } from '../game/clock.js';
 import { cloudPhoto } from './photo.js';
+import { turn } from '../side.js';
 
 const HOME = [[0, 0.36], [1, 0.24], [2.5, 0.12], [5, 0.08], [6.5, 0.3], [8, 0.4], [17, 0.4], [20, 0.6], [22.5, 0.56], [24, 0.36]];
 /** The share of homes with a light on: most at supper time, very few before dawn. */
@@ -146,7 +147,7 @@ export class Sky {
     const elev = THREE.MathUtils.radToDeg(e);
     this.elev = elev;
     // azimuth is measured from north towards east; north is -z
-    this.sun.set(Math.cos(e) * Math.sin(az), Math.sin(e), -Math.cos(e) * Math.cos(az));
+    this.sun.set(turn() * Math.cos(e) * Math.sin(az), Math.sin(e), -Math.cos(e) * Math.cos(az));
 
     let k = 0;
     while (k < KEYS.length - 2 && elev > KEYS[k + 1][0]) k++;

@@ -148,6 +148,51 @@ test('changed by hand, the shoulders of a controller are the gears, and talking 
   p.put({ rb: 1 }), assert.deepEqual(pad.step(), ['keydown ShiftLeft'], 'automatic: as ever');
   assert.equal(names['--pad-lb'], '"LB"');
 });
+/** They choose a line on the page and press a button. */
+const shows = (pad, p, what, down) => {
+  let is = null, no = null;
+  pad.learn(what, (got) => (is = got), (pedal) => (no = pedal)), p.put(), pad.step(), p.put(down), pad.step(), p.put(), pad.step(), pad.step(2000), pad.step();
+  return is ? pad.moved.map(({ was, now }) => was + now) : no;
+};
+test('on a controller other buttons can change gears, and what those did goes to the two that answer', () => {
+  const p = hands(), pad = byHand(p), press = (down) => { p.put(down); const a = pad.step(); return p.put(), [...a, ...pad.step()]; };
+  p.put({ y: 1 }), pad.step(), p.put(), pad.step();
+  assert.deepEqual(shows(pad, p, 'up', { x: 1 }), ['XB', 'LBA'], 'talking goes to A first, as ever');
+  assert.deepEqual(shows(pad, p, 'down', { y: 1 }), ['XA', 'YB']);
+  assert.deepEqual([press({ x: 1 }), press({ y: 1 })], [['keydown Period', 'keyup Period'], ['keydown Comma', 'keyup Comma']]);
+  assert.deepEqual([press({ lb: 1 }), press({ rb: 1 })], [['keydown Space', 'keyup Space'], ['keydown ShiftLeft', 'keyup ShiftLeft']], 'these are free again');
+  assert.deepEqual([press({ b: 1 }), press({ a: 1 })].map(([a]) => a), ['keydown KeyC', 'keydown KeyH']);
+  assert.deepEqual([names['--pad-gu'], names['--pad-gd'], names['--pad-lb'], names['--pad-rb']], ['"X"', '"Y"', '"LB"', '"RB"']);
+  pad.forget(true), assert.deepEqual([names['--pad-gu'], names['--pad-gd'], press({ x: 1 })[0]], ['"RB"', '"LB"', 'keydown KeyH']);
+});
+test('a button of the cross that changes gears takes what it does when it is held along', () => {
+  const p = hands(), pad = byHand(p);
+  p.put({ y: 1 }), pad.step(), p.put(), pad.step();
+  shows(pad, p, 'up', { up: 1 }), shows(pad, p, 'down', { down: 1 });
+  const at = pad.also.a === 'down' ? 'a' : 'b';
+  p.put({ [at]: 1 }), assert.deepEqual([pad.step(), pad.step(600)], [[], ['keydown KeyY']]), p.put(), pad.step();
+  p.put({ [at]: 1 }), pad.step(), p.put(), assert.deepEqual(pad.step(), ['keydown KeyR', 'keyup KeyR']);
+  pad.forget();
+});
+test('up and down change places, and a trigger is a pedal until something else is', () => {
+  const p = hands(), pad = byHand(p);
+  p.put({ y: 1 }), pad.step(), p.put(), pad.step();
+  shows(pad, p, 'up', { lb: 1 }), assert.deepEqual([names['--pad-gu'], names['--pad-gd']], ['"LB"', '"RB"']);
+  assert.equal(shows(pad, p, 'up', { rt: 1 }), 'gas'), assert.equal(names['--pad-gu'], '"LB"'), pad.learn(null);
+  shows(pad, p, 'gas', { a: 1 }), assert.notEqual(shows(pad, p, 'up', { rt: 1 }), 'gas'), assert.equal(names['--pad-gu'], '"RT"');
+  p.put({ rt: 1 }), assert.deepEqual([pad.step(), pad.gas], [['keydown Period', 'keyup Period'], 0]), p.put(), pad.step();
+  pad.forget(true), p.put({ a: 1 }), pad.step(), assert.deepEqual([names['--pad-gu'], pad.gas], ['"RB"', 1], 'only the gears are as they were');
+  p.put(), pad.step(), pad.forget();
+});
+test('one of the two that answer may change gears, and answers all the same when somebody asks', () => {
+  const p = hands(), pad = byHand(p);
+  p.put({ y: 1 }), pad.step(), p.put(), pad.step();
+  shows(pad, p, 'up', { b: 1 });
+  p.put({ b: 1 }), assert.deepEqual(pad.step(), ['keydown Period', 'keyup Period']), p.put(), pad.step();
+  pad.asked = () => true, (pad.now = () => 'Digit2');
+  p.put({ b: 1 }), assert.deepEqual(pad.step(), ['keydown Digit2']), p.put(), pad.step();
+  pad.forget();
+});
 /** A Logitech G29, as Chrome on Windows shows it. */
 const G29 = (index = 0) => {
   const p = { index, id: 'G29 Driving Force Racing Wheel (Vendor: 046d Product: c24f)', mapping: '', connected: true, axes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], buttons: [] };

@@ -8,6 +8,7 @@ import { inSteps } from '../breathe.js';
 import { bought, PIECES } from '../game/bought.js';
 import { driver } from '../game/driver.js';
 import { SMALL } from '../level.js';
+import { sheet } from '../side.js';
 import { TOUCH } from '../ui/touch.js';
 import { rise } from './front.js';
 import { carve, compiled, mesh, panel, puff, rbox, stuff } from './kit.js';
@@ -20,7 +21,7 @@ function canvas(w, h) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return { g: c.getContext('2d'), t };
+  return { g: sheet(c.getContext('2d'), w), t };
 }
 
 // ---------------------------------------------------------------- the tree

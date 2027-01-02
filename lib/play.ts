@@ -121,7 +121,7 @@ export async function said(player: string, ride: string) {
   for (const a of list) add('p', a.asked), add('d', a.text), add('p', a.reply);
   return talk;
 }
-export async function judged(player: string, ride: string, v: Verdict) {
+export async function judged(player: string, ride: string, { company: _, ...v }: Verdict) { // the score is that of the stories
   await (await db()).update(rides).set({ ...v, score: worth(v) }).where(mine(player, ride));
 }
 /** The notes on how it went for them: once they have switched those off (src/allow.js), or with all the rest. */

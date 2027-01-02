@@ -33,6 +33,8 @@ export const REAL = [
     c3a: 1.5, c3b: 1.5, c3c: 2, c3d: 0.7, saxo: 1.5, clio3: 1.5, clio4: 2, clio5: 1.5, fiesta5: 1.5, fiesta6: 2.5, fiesta7: 1.5, i10a: 2, i10b: 2, i10c: 1.5, i20a: 1.5, i20b: 2, i20c: 1.5, getz: 1.5,
     panda2: 2.5, panda3: 2, punto1: 1, punto2: 2, punto3: 2, swift1: 2, swift2: 2, swift3: 1.5, swift4: 0.5,
   }).map(([id, often]) => ({ id, often, as: 1, body: 1 })),
+  // a cab that only one city has (CITY.cab.shape), and there every cab is one, and some of the cars that nobody drives. The last in the list, so that all others keep their numbers
+  { id: 'blackcab', often: 6, only: true, as: 0, body: 0 },
 ];
 /** The file of one version of a car, 0 for the finest and 3 for the plainest. */
 export const file = (id, version) => `cars/${id}.${version}.${BAKED[id].split(' ')[version]}.bin`;
@@ -127,9 +129,8 @@ export const MAKES_GLSL = (rows, width) => /* glsl */ `
   // u: from 0 to 1 across what is asked for. A colour, and how much of it there is
   vec4 stuck(sampler2D map, vec2 at, vec2 size, vec2 u, vec2 dx, vec2 dy){
     if (abs(u.x - .5) > .5 || abs(u.y - .5) > .5) return vec4(0.);
-    vec3 c = textureGrad(map, at + u * size, dx * size, dy * size).rgb;
-    float a = max(c.r, max(c.g, c.b));
-    return vec4(c * c / max(a * a, .01), a);
+    float a = textureGrad(map, at + u * size, dx * size, dy * size).r; // the green is notice.js
+    return vec4(vec3(a * a / max(a * a, .01)), a);
   }
   vec4 badgeOf(sampler2D map, int make, float r, vec2 q, vec2 dx, vec2 dy){
     const vec2 S = vec2(${(SIDE / width).toFixed(6)}, ${(1 / rows).toFixed(6)});

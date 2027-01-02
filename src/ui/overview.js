@@ -10,6 +10,7 @@ import { Shut } from '../game/shut.js';
 import { STANDS } from '../game/stands.js';
 import { LONG } from '../game/tram.js';
 import { FONT, LEAST, PaperMap } from './hud.js';
+import { flat, turn, way } from '../side.js';
 
 const FRAME = 100, STEP = 0.25; // milliseconds from one picture to the next, and how much nearer to where it should be a cab is in each
 const TRAIL = 90, FAR = 150; // places that we remember of a cab, two seconds apart, and metres that nobody drives in that time
@@ -127,7 +128,7 @@ export class Overview extends PaperMap {
   /** Where a place is on the canvas, in pixels. */
   put([a, b]) {
     const { x, z, k } = this.view;
-    return [(a - x) * k + this.c.clientWidth / 2, (b - z) * k + this.c.clientHeight / 2];
+    return [turn() * (a - x) * k + this.c.clientWidth / 2, (b - z) * k + this.c.clientHeight / 2];
   }
   /** Whether all these places are in sight, and not at the very edge. */
   sees(all, rim = RIM) {
@@ -175,7 +176,7 @@ export class Overview extends PaperMap {
     const box = this.c.getBoundingClientRect(), { x, z, k } = this.view, a = e.clientX - box.x - box.width / 2, b = e.clientY - box.y - box.height / 2;
     this.halt();
     super.zoom(e.ctrlKey ? by ** 6 : by); // two fingers on the pad of a laptop say much less than a wheel
-    Object.assign(this.view, { x: x + a / k - a / this.view.k, z: z + b / k - b / this.view.k });
+    Object.assign(this.view, { x: x + turn() * (a / k - a / this.view.k), z: z + b / k - b / this.view.k });
   }
   /** Somebody has dragged it, or turned the wheel: whether the cab that is picked still is in sight says whether they want to go on seeing it. */
   moved() {
@@ -211,7 +212,7 @@ export class Overview extends PaperMap {
   }
   /** What is at this place of the canvas, the nearest first. more: pixels. */
   near(a, b, more = 0) {
-    const { x, z, k } = this.view, px = (a - this.c.clientWidth / 2) / k + x, pz = (b - this.c.clientHeight / 2) / k + z;
+    const { x, z, k } = this.view, px = (turn() * (a - this.c.clientWidth / 2)) / k + x, pz = (b - this.c.clientHeight / 2) / k + z;
     const within = (list, most) => list.filter(([, d]) => d * k < most + more).sort((p, q) => p[1] - q[1]).map(([what]) => what);
     const taxis = within([...this.taxis.values()].map((t) => [{ taxi: t.id }, Math.hypot(t.x - px, t.z - pz)]), NEAR);
     const jams = within((this.traffic?.jams || []).map((j) => [{ jam: j.id }, Math.hypot(j.x - px, j.z - pz)]), NEAR);
@@ -222,7 +223,7 @@ export class Overview extends PaperMap {
     const { x, z, k } = this.view, on = this.near(a, b, more), { picked } = this;
     if (on.length) return on[(on.findIndex((o) => o.taxi === picked?.taxi && o.event === picked?.event && o.jam === picked?.jam) + 1) % on.length];
     if (picked && picked.x === undefined) return null;
-    const px = (a - this.c.clientWidth / 2) / k + x, pz = (b - this.c.clientHeight / 2) / k + z;
+    const px = (turn() * (a - this.c.clientWidth / 2)) / k + x, pz = (b - this.c.clientHeight / 2) / k + z;
     return { x: px, z: pz, spot: stand(this.nav, px, pz) };
   }
   /** A word on the map, smaller than a label: at night there are several. */
@@ -250,8 +251,8 @@ export class Overview extends PaperMap {
   }
   over() {
     super.over();
-    const g = this.c.getContext('2d'), { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { picked, now } = this;
-    const X = (a) => (a - x) * k + W / 2, Z = (b) => (b - z) * k + H / 2, path = (pts, ink, wide, dash = []) => {
+    const g = flat(this.c.getContext('2d')), { x, z, k } = this.view, W = this.c.width / this.pr, H = this.c.height / this.pr, { picked, now } = this;
+    const X = (a) => turn() * (a - x) * k + W / 2, Z = (b) => (b - z) * k + H / 2, path = (pts, ink, wide, dash = []) => {
       g.beginPath();
       for (const [a, b] of pts) g.lineTo(X(a), Z(b));
       (g.strokeStyle = ink), (g.lineWidth = wide), g.setLineDash(dash), g.stroke(), g.setLineDash([]);
@@ -305,7 +306,7 @@ export class Overview extends PaperMap {
       g.scale(by, by);
       const rim = how ? BLUE : '#fff', wide = how === 2 ? 9 : how ? 7 : 5;
       if (!gone) { // which way it looks
-        g.save(), g.rotate(t.h), g.beginPath(), g.moveTo(27, 0), g.lineTo(13, 9), g.lineTo(13, -9), g.closePath(), (g.strokeStyle = rim), (g.lineWidth = wide - 2), g.stroke(), (g.fillStyle = INK), g.fill(), g.restore();
+        g.save(), g.rotate(way(t.h)), g.beginPath(), g.moveTo(27, 0), g.lineTo(13, 9), g.lineTo(13, -9), g.closePath(), (g.strokeStyle = rim), (g.lineWidth = wide - 2), g.stroke(), (g.fillStyle = INK), g.fill(), g.restore();
       }
       const side = t.licence > 999 ? 18 : 14; g.beginPath(), g.roundRect(-side, -10, side * 2, 20, 5);
       (g.strokeStyle = rim), (g.lineWidth = wide), g.stroke();
@@ -324,7 +325,7 @@ export class Overview extends PaperMap {
     if (picked?.spot) { // a cab would stand here, and look that way
       const { spot } = picked;
       g.beginPath(), g.arc(X(spot.x), Z(spot.z), 26, 0, 7), (g.fillStyle = 'rgba(29,63,174,.28)'), g.fill();
-      g.save(), g.translate(X(spot.x), Z(spot.z)), g.rotate(spot.h);
+      g.save(), g.translate(X(spot.x), Z(spot.z)), g.rotate(way(spot.h));
       g.beginPath(), g.moveTo(17, 0), g.lineTo(-11, 11), g.lineTo(-6, 0), g.lineTo(-11, -11), g.closePath();
       (g.strokeStyle = '#fff'), (g.lineWidth = 5), g.stroke(), (g.fillStyle = BLUE), g.fill(), g.restore();
     }

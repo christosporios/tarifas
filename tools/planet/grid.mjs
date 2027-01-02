@@ -1,0 +1,2 @@
+// where the points of a map's ground are: CITY_ID=london node tools/planet/grid.mjs grid.json
+import fs from 'node:fs';const G=await import('../geo.mjs'),{x0,z0,nx,nz}=G.CENTRE;const lon=[],lat=[];for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)lon.push(G.toLon(x0+i*G.CELL)),lat.push(G.toLat(z0+j*G.CELL));fs.writeFileSync(process.argv[2],JSON.stringify({nx,nz,lon,lat}));console.log(nx,nz,fs.statSync('data/raw/london/ground.bin').size/4)

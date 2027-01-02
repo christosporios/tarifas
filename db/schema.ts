@@ -319,6 +319,18 @@ export const settings = pgTable('settings', {
   updatedAt: now('updated_at'),
 });
 
+/** What the big sums of the panel came to, so that its pages open at once (lib/counts.ts). Only sums: nothing in here is about one player. */
+export const counts = pgTable('counts', {
+  key: text().notNull(), // which sum, and of what: ["talk",14]
+  version: text().notNull(), // the commit that has counted it: another one may want other things in it
+  value: jsonb().$type<object>(), // null: it is being counted for the first time
+  at: timestamp({ withTimezone: true }), // from when it is
+  took: real().notNull().default(0), // seconds
+  asked: now('asked'), // when somebody last looked at it, to ten minutes
+  begun: now('begun'), // when it was last begun, whatever came of it
+  busy: boolean().notNull().default(false), // and somebody is at it
+}, (t) => [primaryKey({ columns: [t.key, t.version] })]);
+
 /** Everybody who was told how long the queue would take, and then got in: how long it took. See server/eta.ts. */
 export const waits = pgTable('waits', {
   id: uuid().primaryKey().defaultRandom(),
@@ -397,6 +409,22 @@ export const front = pgTable('front', {
   used: real().notNull(), // how many processors a copy of the web kept busy in all: the one that took the most
   connections: integer().notNull(), // to the database, from everywhere
   connectionsOf: integer('connections_of').notNull(), // as many as it allows
+});
+
+/** How long the live voices of the passengers keep drivers waiting, all copies of the web together: lib/late.ts. */
+export const voices = pgTable('voices', {
+  at: timestamp({ withTimezone: true }).primaryKey(), // a whole minute
+  n: integer().notNull(), // lines
+  slow: integer().notNull(), // of those, that began late
+  silent: integer().notNull(), // or not at all
+  broke: integer().notNull(), // or stopped in the middle for a moment
+  ms: integer().notNull(), // that all which were heard kept waiting, together
+  open: integer().notNull(), // the most that one copy of the web had open at once
+  refused: integer().notNull(), // of those that never came: ElevenLabs had no session left for them, or the line to it broke
+  heard: integer().notNull(), // voices that the pages told us of: the same lines, as the drivers heard them
+  behind: integer().notNull(), // of those, that began late
+  torn: integer().notNull(), // or had holes
+  lag: integer().notNull(), // milliseconds from the first word until the voice, together
 });
 
 /** Every five minutes, each copy of the web about itself: see lib/webs.ts, which keeps two weeks of it. */

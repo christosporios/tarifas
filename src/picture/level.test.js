@@ -353,3 +353,8 @@ test('an Xbox is known by its card, as its browser does not say it, and no other
   for (const name of ['ANGLE (Microsoft, SraKmd (0x0000D000) Direct3D11 vs_4_1 ps_4_1, D3D11)', 'ANGLE (Microsoft, SraKmd_arden (0x0000D000) Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.match(name, CONSOLE);
   for (const name of ['ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (AMD, AMD Radeon RX 7600 (0x00007480) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Microsoft, Virtual Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.doesNotMatch(name, CONSOLE);
 });
+
+test('the smoothed edges of the cab take no more than 15 MB on any level that has them', async () => {
+  const { edges, LEVELS } = await import('../level.js');
+  for (const { most } of [LEVELS.light, LEVELS.least, LEVELS.bare]) for (const scale of [0.5, 0.67, 0.8, 1]) assert.ok(edges(most * scale * scale) >= 2 && most * scale * scale * edges(most * scale * scale) * 12 < 15e6);
+});

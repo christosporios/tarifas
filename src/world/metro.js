@@ -14,10 +14,11 @@ import { Trains } from './trains.js';
 import { outline } from '../../tools/rail.mjs';
 
 const KERB = 0.14, WALL = 0.3, RISE = 0.16, RUN = 0.31, DEPTH = 4.4; // of the passage under the street
-const WHITE = 0xeceae3, SAND = 0xd9c9a6, GREY = 0x9a9a98, CHROME = 0xb4b7b8, GREEN = 0x16352a, TILE = 0x7fb8a2, BLACK = 0x101113, CONCRETE = 0xa9a69e;
+const WHITE = 0xeceae3, SAND = 0xd9c9a6, GREY = 0x9a9a98, CHROME = 0xb4b7b8, TILE = 0x7fb8a2, BLACK = 0x101113, CONCRETE = 0xa9a69e;
 /** A city without a metro has a railway all the same, and its rails are laid here. */
 const NONE = { lines: {}, ring: '#fff', field: '#000', ink: '#fff', M: 'round', sea: [], map: [], ends: [], build: 'glass', glass: [], stars: [] };
 const { lines: LINE, ring: RING, field: FIELD, ink: INK, M, sea: SEA, map: MAP, ends: ENDS, build: BUILD, glass: GLASS, stars: STARS, behind: BEHIND = '#e9efe9', board: BOARD, sign: SIGN, roof: ROOF, posts: POSTS } = LOOK.metro || NONE;
+const GREEN = LOOK.metro?.iron ?? 0x16352a; // of the iron railings
 const SURFACES = { GRANITE, PLAIN, SHEET, STEEL };
 
 /** One picture with everything there is to read. Cells: [x, y, w, h] in it, of 1024 by 1024. */
@@ -293,7 +294,7 @@ function place(works, S, { stations, open, tracks = [] }, H, nav, { rocks, glows
       if (ROOF && !s.old) { const [x, z] = F.world(-0.4, 0); glows.push(x, H(x, z) + 2.5, z, 6.5, 4.6, 4.4, 3.8); } // what is under it falls out on the pavement
     }
     for (const e of s.lifts) block(frame(e), -1.05, 1.05, -1.05, 1.05);
-    const signs = POSTS?.[s.name] || s.signs;
+    const signs = SIGN === false ? [] : POSTS?.[s.name] || s.signs; // false: the city has signs of its own in the street
     for (const e of signs) block(frame(e), -0.1, 0.1, -0.75, 0.75);
     const make = (draw, r, rings) => works.add(s.x, s.z, draw, r, rings, [...s.ents, ...s.lifts, ...signs]);
     make((B, G) => {

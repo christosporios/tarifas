@@ -44,11 +44,12 @@ async function take(shape, day) {
 }
 /** Transparent where the cabin is, or the ground before the post. The cabin is the same in every city, so its windows are in the masks of the two that there were first. */
 async function mask(shape, foot) {
+  const { left } = (await import(`../src/cities/${id}/city.js`)).default;
   const [w, h] = SIZE[shape], first = await Promise.all(['', 'thessaloniki'].map((c) => sharp(path.join(ROOT, 'app/(game)', c, `behind-${shape}.png`)).ensureAlpha().raw().toBuffer())), out = Buffer.alloc(w * h * 4);
   const line = (x) => { const k = Math.max(1, foot.findIndex(([a]) => a > x)), [ax, ay] = foot[k - 1], [bx, by] = foot[k]; return ay + ((by - ay) * (x - ax)) / (bx - ax || 1); };
   for (let x = 0; x < w; x++) {
     const seen = (y) => first.some((m) => m[(y * w + x) * 4 + 3] > 127), low = Math.min(h, Math.ceil(line(x)));
-    for (let y = 0; y < low; y++) out[(y * w + x) * 4 + 3] = seen(y) ? 255 : 0;
+    for (let y = 0; y < low; y++) out[(y * w + (left ? w - 1 - x : x)) * 4 + 3] = seen(y) ? 255 : 0; // where they drive on the left it is all the other way round (src/side.js)
   }
   await sharp(out, { raw: { width: w, height: h, channels: 4 } }).png({ palette: true, colours: 2 }).toFile(path.join(INTO, `behind-${shape}.png`));
   console.log(shape, 'the ground at the post:', foot.filter((_, k) => k % 10 === 0).map((p) => p.map(Math.round).join()).join(' '));

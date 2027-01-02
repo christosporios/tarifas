@@ -95,7 +95,7 @@ http://localhost:5999 {
 (files) {
 	# A page that was opened before the last change still wants its own files. The web before this one has them, for an hour.
 	# After that, or two versions later, it gets what there is: see `today`.
-	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /attica/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/* /volos/map/* /volos/pieces/*
+	@files path /_next/static/* /map/* /levels/* /south/* /dytika/* /attica/* /pieces/* /photo/* /voices/* /cars/* /spoken/*.mp3 /thessaloniki/map/* /thessaloniki/pieces/* /patra/map/* /patra/pieces/* /larissa/map/* /larissa/pieces/* /volos/map/* /volos/pieces/* /london/map/* /london/pieces/*
 	# Whatever is named after what is in it (code, pieces of the map, cars, recordings) lies in kept/ before a web goes online, and comes from there: Node had most of its work with that, five hundred files for every new visitor,
 	# and it does one thing at a time, the queue and the payments among them. What is not there, or not yet, comes from the web as ever.
 	# Recordings without .mp3 are in the database: only the web has those.
@@ -212,7 +212,7 @@ http://localhost:5999 {
 # The pages that a visitor opens, the same as in proxy.ts. When as many as this wait for an answer of one copy of the web, whatever they have asked for, it takes no more pages until there are fewer, and whoever
 # opens one reads that it is crowded, and the page comes by itself a little later. Whoever plays, talks or pays goes on to it as ever: for each call that waits Caddy holds a good deal of memory, and it has no end of its own
 (pages) {
-	@pages path / /thessaloniki /patra /larissa /volos /aporrito /apotelesmata /apotelesmata/* /diafimistite /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
+	@pages path / /thessaloniki /patra /larissa /volos /london /aporrito /apotelesmata /apotelesmata/* /diafimistite /goneis /nea /odigos /oroi /tarifes /filoi /app /f/* /r/* /to/*
 }
 (crowded) {
 	unhealthy_request_count 200
@@ -224,6 +224,100 @@ http://localhost:5999 {
 			header Cache-Control no-store
 			header Retry-After 5
 			respond `<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="5"><title>Ταρίφας</title><body style="font:18px/1.5 sans-serif;max-width:32em;margin:20vh auto;padding:0 1em"><h1>Έχει πολύ κόσμο</h1><p>Ανοίγουν πάρα πολλοί το παιχνίδι μαζί. Η σελίδα θα ξαναδοκιμάσει μόνη της σε λίγα δευτερόλεπτα.</p>` 503
+		}
+	}
+}
+# The web on a machine of its own (`webpost` in deploy/up.sh, and $SRV/webs here): {args[1]} is its place in our private network, {args[0]} the web here, which is online as well,
+# and the rest says who gets whom: in `shared` «first» is everybody there, «weighted_round_robin 10 90» a tenth of what is asked there and the rest here (the second word of $SRV/webs).
+# The one here is asked through the door `home` below, so that it is served exactly as without all this, and so that what counts against the machine there never counts against this one.
+# Whether the one there is well is asked every two seconds, through its `hall` and one of its copies to the database (/hall/well there is /live). Three times no answer within two seconds,
+# and everybody is served here until it has answered five times in a row: on 2 January 2027 it took every call and answered half a minute late, which nothing in here counted as a fault.
+# When it cannot be reached at all, that is known within a second and before anything has been sent: the one here answers, and for ten seconds nobody is sent there.
+# And when it can be reached but none of its copies can, it says 521 (`hall` in deploy/up.sh), which counts the same. Whoever got that answer and had only asked for something gets it from
+# the one here at once; whoever had sent something reads 503, because what was sent is gone by then, and the page sends it again or says so.
+(nearby) {
+	fail_duration 10s
+	unhealthy_status 521
+	health_uri /hall/well
+	health_interval 2s
+	health_timeout 2s
+	health_fails 3
+	health_passes 5
+	transport http {
+		keepalive 3s
+		keepalive_idle_conns_per_host 32
+		dial_timeout 1s
+	}
+	@gone status 521
+	handle_response @gone {
+		@asked method GET HEAD
+		handle @asked {
+			reverse_proxy 127.0.0.1:5998 {
+				import visitor
+			}
+		}
+		handle {
+			respond 503
+		}
+	}
+}
+# `away` is everybody, as the file in many/ has said it since the first day of this; `shared` is what deploy/up.sh writes there for a share
+(away) {
+	import shared {args[0]} {args[1]} first
+}
+(shared) {
+	handle @pages {
+		reverse_proxy {args[1]} 127.0.0.1:5998 {
+			import visitor
+			lb_policy {args[2:]}
+			lb_retries 2
+			lb_try_interval 100ms
+			unhealthy_request_count 1000
+			import nearby
+		}
+	}
+	handle {
+		reverse_proxy {args[1]} 127.0.0.1:5998 {
+			import visitor
+			lb_policy {args[2:]}
+			lb_try_duration 2s
+			lb_try_interval 100ms
+			import nearby
+		}
+	}
+}
+# The web here behind a door of its own, for `away`: the same as `several`, and whatever the first Caddy has said of the visitor stays as it is. It says itself that it is well:
+# how the copies here are is looked at as ever, one call at a time.
+(passed) {
+	header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+	header_up X-Forwarded-Host {http.request.header.X-Forwarded-Host}
+	header_up X-Forwarded-Proto {http.request.header.X-Forwarded-Proto}
+}
+(home) {
+	handle /hall/well {
+		respond 200
+	}
+	handle @pages {
+		reverse_proxy {
+			import passed
+			dynamic a {args[0]} 5180 {
+				refresh 5s
+			}
+			lb_retries 2
+			lb_try_interval 100ms
+			import crowded
+			import brief
+		}
+	}
+	handle {
+		reverse_proxy {
+			import passed
+			dynamic a {args[0]} 5180 {
+				refresh 5s
+			}
+			lb_try_duration 2s
+			lb_try_interval 100ms
+			import brief
 		}
 	}
 }
@@ -305,11 +399,23 @@ http://localhost:5999 {
 			redir https://www.tarifas.cab{uri} 308
 		}
 	}
+	# the web here, for `away` above. Only Caddy itself gets here
+	http://:5998 {
+		bind 127.0.0.1
+		import pages
+		import come-back
+		import home {args[0]}
+	}
 	# for the web, which talks to whichever city is online. Nobody outside gets here: the port is not open
 	http://:5181 {
 		import more/* desk
 		# where each city may run on another machine, for those machines themselves: they begin only once they stand here (`outpost` in deploy/up.sh)
 		handle /far/* {
+			root * /etc/caddy
+			file_server
+		}
+		# which version of the web is online here, for the web on a machine of its own: it shows that one, and not before this machine does
+		handle /online/* {
 			root * /etc/caddy
 			file_server
 		}
