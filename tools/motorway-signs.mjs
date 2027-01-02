@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { toX, toZ } from './geo.mjs';
 import { whole } from './halfup.mjs';
 import { room } from './graveside.mjs';
+import { NOSE } from './gores.mjs';
 import { across, edgeGap, GAP, onward, places } from './merges.mjs';
 import { fast, NAMES, ROOM } from './motorway.mjs';
 import { inCity } from './whole.mjs';
@@ -40,12 +41,12 @@ for (const { r: { e, s }, go, off } of found) {
 /** Where a slip road leaves, behind the stripes: a striped cushion, and a board that says that this is the exit. [x, z in dm, the way one drives there (1/1000), cm above the ground, 3, which side the exit is on: 1 right, -1 left, 0 two motorways part] */
 const WITHIN = 220, noses = places(nav, first).filter((p) => !p.joins).flatMap(({ two: [L, R] }) => {
   const left = onward(nav, L, WITHIN), right = onward(nav, R, WITHIN);
-  for (const p of left.slice(4)) {
+  for (const least of [NOSE - 0.5, GAP]) for (const p of left.slice(4)) { // behind the chevrons (gores.mjs), or where there is never so much room between the two as soon as there is enough
     const [x, z, dx, dz, hw, up, e] = p, q = across(p, right), gap = q && edgeGap(p, q);
-    if (!q) return [];
-    if (gap < GAP) continue;
+    if (!q) break;
+    if (gap < least) continue;
     const o = hw + gap / 2, at = [x - dz * o, z + dx * o], other = nav.nearest(...at, 12, (k) => k !== e && k !== q[6] && !k.up), own = (k) => NAMES.test(nav.names[k.name]?.[0] || '');
-    if (Math.abs(up - q[5]) > 0.6 || (other && Math.hypot(...[0, 1].map((k) => nav.at(other.e, other.s)[k] - at[k])) < other.e.hw + 1)) return [];
+    if (Math.abs(up - q[5]) > 0.6 || (other && Math.hypot(...[0, 1].map((k) => nav.at(other.e, other.s)[k] - at[k])) < other.e.hw + 1)) break;
     const h = Math.atan2(dz + q[3], dx + q[2]), c = Math.cos(h), n = Math.sin(h);
     if (up < 1 && [0, 1, 2].some((u) => [-0.75, 0.75].some((v) => room(nav, at[0] + c * u - n * v, at[1] + n * u + c * v) < 0.15))) continue; // what one runs into there is so big
     return [[Math.round(at[0] * 10), Math.round(at[1] * 10), Math.round(h * 1000), cm((up + q[5]) / 2), 3, own(L) && own(R) ? 0 : own(R) ? -1 : 1]];

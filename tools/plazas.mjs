@@ -12,7 +12,7 @@ import { liftAt } from '../src/game/decks.js';
 import { spread } from '../src/game/tolls.js';
 
 const Q = 50, MORE = 2, WIDE = 4.3, NARROW = 3.35, FEWEST = 3, SPEED = 40; // lanes more than the map has, metres from lane to lane at most and at least, lanes, km/h
-const BEFORE = 62, BEHIND = 34, LAST = 20, NEXT = 8, FREE = 1.6; // metres of it before the booth and behind it, how long it has its full width before it and behind it, and what stays free beside it
+const BEFORE = 62, BEHIND = 34, LAST = 20, NEXT = 8, FREE = 1.6; // metres of it before the booth and behind it (a wide one opens more slowly: 11 and 8 m for every lane, as on the photographs from the air), how long it has its full width before it and behind it, and what stays free beside it
 const file = () => inPublic('attica/graph.json'), read = () => JSON.parse(fs.readFileSync(file(), 'utf8'));
 let had = null;
 /** All there are: { edges: [{ e, from: metres into it }], long, booth: metres to it, n, apart, fin, fout, g0, g1 }, see `spread`. */
@@ -44,10 +44,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const known = e.fwd.length;
     let edges = [e], before = at, behind = e.len - at;
     // the same road on both sides, and what is missing of it from the next street
-    for (const end of [0, 1]) for (let f = e, want = end ? BEHIND : BEFORE; (end ? behind : before) < want; ) {
+    for (const end of [0, 1]) for (let f = e, want = end ? Math.max(BEHIND, N * 8) : Math.max(BEFORE, N * 11); (end ? behind : before) < want; ) {
       const o = lone(f, end), lack = want - (end ? behind : before);
       if (!o) break;
-      if (o.fwd.length === known && o.len < lack + 25) { end ? (edges.push(o), (behind += o.len)) : (edges.unshift(o), (before += o.len)), (f = o); continue; }
+      if ((o.fwd.length === known || (o.cls === 0 && o.name === e.name && !o.up && f.len < want)) && o.len < lack + 25) { end ? (edges.push(o), (behind += o.len)) : (edges.unshift(o), (before += o.len)), (f = o); continue; }
       const d = Math.min(lack, o.len - 25);
       if (d > 3 && nav.nodes[end ? f.b : f.a].all.length === 2) { const was = f.len; take(f, o, end, d); end ? (behind += f.len - was) : (before += f.len - was); }
       break;
@@ -65,7 +65,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (n < 2) { console.log('no room', x, z, room); continue; }
     const apart = Math.round(Math.min(WIDE, (2 * half) / n) * 100) / 100, hw = Math.round((n * apart * 10) / 2) / 10;
     const near = (end) => { const all = nav.nodes[end ? edges.at(-1).b : edges[0].a].all.filter((o) => !mine.has(o)); return Math.min(1, Math.max(0.2, all.reduce((m, o) => Math.max(m, o.hw), 2.9) / hw)); };
-    const p = { long: +long.toFixed(1), booth: +before.toFixed(1), n, apart, g0: +near(0).toFixed(3), g1: +near(1).toFixed(3), fin: +Math.max(8, before - LAST).toFixed(1), fout: +Math.max(6, long - before - NEXT).toFixed(1) };
+    const p = { long: +long.toFixed(1), booth: +before.toFixed(1), n, apart, g0: +near(0).toFixed(3), g1: +near(1).toFixed(3), fin: +Math.max(8, before - (N > 8 ? 2 * LAST : LAST)).toFixed(1), fout: +Math.max(6, long - before - NEXT).toFixed(1) };
     let sum = 0;
     const list = edges.map((o) => { const s = sum; sum += o.len; return { e: o, from: +s.toFixed(1) }; });
     for (const o of edges) {

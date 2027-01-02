@@ -4,13 +4,13 @@ What was built after what. The road to the airport is the fourth part of the map
 
 ## In which order
 
-    node tools/evenly.mjs && node tools/merges.mjs && node tools/plazas.mjs
+    node tools/evenly.mjs && node tools/merges.mjs && node tools/deeper.mjs && node tools/plazas.mjs && node tools/redeck.mjs
     node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs && node tools/stones.mjs
     node tools/cleared.mjs && node tools/forecourt.mjs && node tools/fields.mjs && node tools/apron.mjs && node tools/bare.mjs && node tools/swift.mjs
     node tools/more.mjs && node tools/promenade.mjs && node tools/dividers.mjs && node tools/poles.mjs && node tools/cleared.mjs && node tools/rehang.mjs && node tools/uplights.mjs && node tools/middles.mjs
-    node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/roadside.mjs && node tools/pieces.mjs
+    node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/ballast.mjs && node tools/fastlines.mjs && node tools/roadside.mjs && node tools/pieces.mjs
 
-`evenly`, `merges`, `plazas` and `forecourt` work once on a map: for a second run take `public/attica` from before them. The others may run as often as one likes.
+`evenly`, `merges`, `deeper`, `plazas` and `forecourt` work once on a map: for a second run take `public/attica` from before them. The others may run as often as one likes.
 
 ## The two roads before the terminal
 
@@ -56,10 +56,16 @@ Ten minutes are free, from the 11th to the 20th it is 5 €, then 1 € a minute
 ## The motorways
 
 - **How steep:** `tools/evenly.mjs`. A motorway climbs 5.5 in a hundred at most and its slip roads 8, wherever crossings, rails and junctions leave room for it. Before, 3 km of them climbed more than 10, and up to 22.
-- **Speed-up and slow-down lanes:** `tools/merges.mjs` bends the last metres of a slip road to where its lane goes on beside the motorway, with wide short lines and chevrons before the nose.
+- **Speed-up and slow-down lanes:** `tools/merges.mjs` bends the last metres of a slip road to where its lane goes on beside the motorway, and lets it leave the motorway as slowly as on the photographs from the air: after some 60 m it is 6.5 cm further away with every metre. The lanes lie in the middle of their road, and where a lane begins or ends the others go straight on.
+- **Paint and lamps:** `tools/fastlines.mjs` paints every line of these roads again, on bridges and in tunnels too: chevrons between two roads that part or meet, short wide lines beside an extra lane, slanted bars behind the nose (`tools/gores.mjs` says where). It also places all lamps again. What stood on a lane moves or goes: `src/cities/athens/fastlanes.test.js`.
+- **Measured from the air:** lanes, tapers and paint were compared with the aerial photographs of Esri World Imagery. We only looked at them; nothing of them is in the game.
 - **Exits:** a green drum and a board «ΕΞΟΔΟΣ EXIT» behind the chevrons (`NOSES` of `tools/motorway-signs.mjs`), after night photographs of Αττική Οδός on Wikimedia Commons.
 - **Petrol:** the service area at Μεσόγεια has our station on both sides (`PLACED` in `tools/cities/athens-fuel.mjs`).
 - **Passengers:** nobody waits or wants to go to a place beside a motorway, and near the airport only at the cab rank.
+- **Walls:** between Μεταμόρφωση and Γέρακας Αττική Οδός has concrete with glass on it on both sides (`TRENCH` in `tools/motorway.mjs`). In reality the road lies lower than the town there; ours is level with it. The ring road of Υμηττός has concrete between its two directions.
+- **The railway** in the middle lies on grey stones, without grass or bushes (`tools/ballast.mjs`).
+- **Under Υμηττός** the road stays at least 6.3 m under the ground from one mouth of a tunnel to the other, and climbs 6 in a hundred at most (`tools/deeper.mjs`). Before, three tunnels came back to the surface halfway.
+- **Roofs:** `tools/attica-tunnels.json` has the tunnels of OpenStreetMap, and whoever makes a deck again asks it (`tools/roofs.mjs`).
 - **Tunnels:** no photograph from inside was found, so walls and lamps are those of the other tunnels of Athens.
 
 ## The toll stations

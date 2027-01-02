@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import ClipperLib from 'clipper-lib';
 import * as G from './geo.mjs';
 import { CLOSED, ctDifference, ctIntersection, ctUnion, offset, op, orient, ribbons, SC, slice, toC, tree, triangles } from './clip.mjs';
+import { roofs } from './roofs.mjs';
+import { CITY } from '#here';
 import { decksOf, DECK_WALL, lampsOf, onGround } from './decks.mjs';
 import { liftAt, onStreet } from '../src/game/decks.js';
 
@@ -95,6 +97,7 @@ function paved(edges, ox, oz) {
 /** nav: the streets, those off the ground with `up`. H: how high the ground is. risen: whether a street has left the ground, or got another height, only now; all others are in the pieces already. Returns a function that takes the name of
     a piece and its file, and gives the piece as it is then, what is gone from it, and how many triangles its bridges have; null if there is nothing to do. free: { rings } where no pillar may stand. */
 export function patcher(nav, H, risen = () => true, free = []) {
+  if (CITY.attica) roofs(nav);
   const near = new G.Hash(50), lamps = lampsOf(nav.edges.filter((e) => e.up)); // the lamps of the bridges stand on their walls
   for (const e of nav.edges) {
     const m = e.hw + e.walk + 3, xs = e.pts.map((p) => p[0]), zs = e.pts.map((p) => p[1]);
@@ -108,7 +111,7 @@ function patch(name, c, { near, lamps, H, nav, risen, free: kept }) {
   const square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
 
   // ---- the ground as it was: what is far from the streets that leave it stays as it is, triangle by triangle
-  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), down = onGround(edges.filter((e) => e.had).map((e) => ({ ...e, up: e.had }))).filter((e) => e.high), strips = [...high, ...down].map((e) => [toC(e.pts, ox, oz), e.hw]); // had: how high it was before, where it lies on the ground now and needs asphalt there
+  const streets = onGround(edges), high = streets.filter((e) => e.high && risen(e)), low = streets.filter((e) => !e.high && e.cls < 6), down = onGround(edges.filter((e) => e.had).map((e) => ({ ...e, ...e.was, up: e.had }))).filter((e) => e.high), strips = [...high, ...down].map((e) => [toC(e.pts, ox, oz), e.hw]); // had: how high it was before, where it lies on the ground now and needs asphalt there; was: where it ran then, if that was not here
   const R = op(ctIntersection, offset(ribbons(strips), ROUND, CLOSED), square), box = R.flat().reduce(([a, b, u, v], p) => [Math.min(a, p.X), Math.min(b, p.Y), Math.max(u, p.X), Math.max(v, p.Y)], [1e9, 1e9, -1e9, -1e9]);
   if (!R.length) return null;
   const was = LAYERS.map((l) => {
