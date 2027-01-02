@@ -1,6 +1,6 @@
 // The bars of the barriers that src/game/barriers.js knows: they rise for other cars in time, and for our own cab once it has stopped for a ticket or paid. Only those near the cab are there.
 import { ROADS } from '#here';
-import { beside, comes, CREEPS, laneAt, REACH, SEES, STANDS, stay, THINKS } from '../game/barriers.js';
+import { beside, CREEPS, laneAt, lifts, REACH, SEES, STANDS, stay, THINKS } from '../game/barriers.js';
 import { look } from '../actors/people.js';
 import { castFor } from '../game/audio.js';
 import { bought, PRICES } from '../game/bought.js';
@@ -126,7 +126,7 @@ export class Barriers {
         if (u > 1 && u < 6) this.lets(g, b); // behind somebody else through an open bar: the camera has read the plate all the same
       }
       if (b.paid && (u > 4.5 || u < -60 || b.k !== mine)) b.paid = b.told = false, (b.stood = 0);
-      b.open = b.paid || (close || this.st.frame % 6 === 0 ? [...traffic.cars, ...others.near].some((c) => c !== car && comes(g, b.k, c, apart(c, g), g.toll && !g.pass.includes(b.k))) : b.open);
+      b.open = b.paid || (close || this.st.frame % 6 === 0 ? lifts(g, b.k, [...traffic.cars, ...others.near].filter((c) => c !== car), (c) => apart(c, g), g.toll && !g.pass.includes(b.k), own ? u : null) : b.open);
       const to = b.open ? 1 : 0;
       if (b.t !== to) (b.t = to > b.t ? Math.min(1, b.t + dt * SWIFT) : Math.max(0, b.t - dt * SWIFT * 0.7)), (b.it.p = b.t * b.t * (3 - 2 * b.t) * UPRIGHT), this.st.things.set(b.it);
       if (b.t < 0.45 && close && u < 1.4) { const [c, s] = g.way, l = g.lanes[b.k]; this.solid.push({ x: g.at[0] - s * l, z: g.at[1] + c * l, h: Math.atan2(c, -s), len: 2.7, hw: 0.05, v: 0, deck: g.deck || 0, is: 'wall', bar: own ? -u : -1 }); }

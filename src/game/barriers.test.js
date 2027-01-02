@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import roads from '../cities/athens/roads.js';
-import { beside, comes, laneAt, stay } from './barriers.js';
+import { beside, comes, laneAt, lifts, stay } from './barriers.js';
 
 test('ten minutes are free, then five euros, then one for every minute', () => {
   for (const [minutes, euros] of [[0, 0], [9.9, 0], [10, 0], [10.1, 5], [20, 5], [20.5, 6], [31, 16]]) assert.equal(stay(minutes * 60000), euros, `${minutes} minutes`);
@@ -17,4 +17,8 @@ test('a barrier knows its lanes, and opens only the one that a car comes along',
 });
 test('the lanes of a barrier are wide enough for a cab beside its island', () => {
   for (const { lanes, wide, toll } of [...roads.gates, ...roads.tolls]) for (let k = 1; k < lanes.length; k++) assert.ok(lanes[k] - lanes[k - 1] >= (toll ? 2.9 : 3) - 1e-9 && (!toll || Math.abs(lanes[k] - lanes[k - 1] - wide) < 1e-9));
+});
+test('a bar does not open for a car behind the player who has not paid, and does for one before them', () => {
+  const g = roads.tolls[0], k = g.pass[0], at = (u) => ({ x: g.at[0] + g.way[0] * u - g.way[1] * g.lanes[k], z: g.at[1] + g.way[1] * u + g.way[0] * g.lanes[k], v: 6, len: 4.4 }), no = () => false;
+  assert.deepEqual([lifts(g, k, [at(-9)], no, false), lifts(g, k, [at(-9)], no, false, -3), lifts(g, k, [at(-4)], no, false, -10), lifts(g, k, [at(-9)], no, false, 3)], [true, false, true, true]);
 });
