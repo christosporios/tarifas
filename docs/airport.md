@@ -8,7 +8,7 @@ What was built after what. The road to the airport is the fourth part of the map
     node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs && node tools/stones.mjs
     node tools/cleared.mjs && node tools/forecourt.mjs && node tools/fields.mjs && node tools/apron.mjs && node tools/bare.mjs && node tools/swift.mjs
     node tools/more.mjs && node tools/promenade.mjs && node tools/dividers.mjs && node tools/poles.mjs && node tools/cleared.mjs && node tools/rehang.mjs && node tools/uplights.mjs && node tools/middles.mjs
-    node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/ballast.mjs && node tools/fastlines.mjs && node tools/roadside.mjs && node tools/pieces.mjs
+    node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/ballast.mjs && node tools/fastlines.mjs && node tools/hillside.mjs && node tools/roadside.mjs && node tools/pieces.mjs
 
 `evenly`, `merges`, `deeper`, `plazas` and `forecourt` work once on a map: for a second run take `public/attica` from before them. The others may run as often as one likes.
 
@@ -63,6 +63,8 @@ Ten minutes are free, from the 11th to the 20th it is 5 €, then 1 € a minute
 - **Petrol:** the service area at Μεσόγεια has our station on both sides (`PLACED` in `tools/cities/athens-fuel.mjs`).
 - **Passengers:** nobody waits or wants to go to a place beside a motorway, and near the airport only at the cab rank.
 - **Walls:** between Μεταμόρφωση and Γέρακας Αττική Οδός has concrete with glass on it on both sides (`TRENCH` in `tools/motorway.mjs`). In reality the road lies lower than the town there; ours is level with it. The ring road of Υμηττός has concrete between its two directions.
+- **Slip roads** move over by 9 m at most and by 13 cm in each metre (`MOST` and `STEER` in `tools/merges.mjs`). Without that 47 of them ran in loops, at the ring of Κηφισίας too; `fastlanes.test.js` looks for that.
+- **The slopes** within 170 m of the Hymettus ring road carry pines and dry scrub (`tools/hillside.mjs`, once for each new map).
 - **The railway** in the middle lies on grey stones, without grass or bushes (`tools/ballast.mjs`).
 - **Under Υμηττός** the road stays at least 6.3 m under the ground from one mouth of a tunnel to the other, and climbs 6 in a hundred at most (`tools/deeper.mjs`). Before, three tunnels came back to the surface halfway.
 - **Roofs:** `tools/attica-tunnels.json` has the tunnels of OpenStreetMap, and whoever makes a deck again asks it (`tools/roofs.mjs`).

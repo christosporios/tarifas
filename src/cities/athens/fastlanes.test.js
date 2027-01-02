@@ -40,3 +40,14 @@ test('no lamp, sign, rail, tree or parked car stands on a lane of a fast road', 
   assert.ok(pieces > 300, `${pieces} pieces`);
   assert.deepEqual(Object.fromEntries(Object.entries(found).map(([k, l]) => [k, [l.length, ...l.slice(0, 5)]])), {});
 });
+
+test('no slip road wanders off where it was moved over to run beside another road: see MOST and STEER in tools/merges.mjs', () => {
+  const wrong = [], slips = all.filter((e) => e.one && !nav.names[e.name]?.[0] && e.len > 12);
+  assert.ok(slips.length > 300, `${slips.length}`);
+  for (const e of slips) {
+    let there = 0, back = 0; // how far it turns to the left and to the right, in all
+    for (let s = 8; s < e.len; s += 8) { const [, , a, b] = nav.at(e, s - 8), [, , c, d] = nav.at(e, s), t = Math.atan2(a * d - b * c, a * c + b * d); t > 0 ? (there += t) : (back -= t); }
+    if (Math.min(there, back) > 1.1) wrong.push(`${e.i} at ${nav.at(e, e.len / 2).slice(0, 2).map(Math.round)} (${there.toFixed(1)}, ${back.toFixed(1)})`);
+  }
+  assert.deepEqual(wrong, []);
+});
