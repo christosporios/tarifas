@@ -87,7 +87,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   for (const [e, [a, b]] of move) { // the lines as they were go, and the street gets its new one
     const old = { ...e, pts: e.pts, cum: e.cum };
-    if (!all.some((p) => p.high && p.two.includes(e))) was.push({ e: old, from: a ? 0 : e.len - TAPER, to: b ? e.len : TAPER });
+    if (!all.some((p) => p.high && p.two.includes(e))) was.push(...(a ? [{ e: old, from: 0, to: TAPER }] : []), ...(b ? [{ e: old, from: e.len - TAPER, to: e.len }] : []));
     const pts = bent(nav, e, a, b);
     graph.edges[e.i - from][9] = pts.flatMap((p) => p.map((v) => Math.round(v * 10)));
     (e.pts = pts), (e.cum = [0]);
@@ -97,7 +97,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const spot = (e, s, o) => { const [x, z, dx, dz] = nav.at(e, Math.min(Math.max(s, 0), e.len)); return [x - dz * o, z + dx * o]; };
   const put = (a, b, wide) => ink.push([a, b, wide]), edge = (e, side) => (side > 0 ? e.fwd.at(-1) + HALF : e.fwd[0] - HALF);
   const clears = []; // [a, b, metres beside it]: no old line stays there
-  for (const { e, from: f, to } of was) for (let k = 1; k < e.pts.length; k++) if (e.cum[k] > f && e.cum[k - 1] < to) clears.push([e.pts[k - 1], e.pts[k], e.hw + 0.4, e, f, to]);
+  for (const { e, from: f, to } of was) for (let k = 1; k < e.pts.length; k++) if (e.cum[k] > f && e.cum[k - 1] < to) clears.push([...[Math.max(f, e.cum[k - 1]), Math.min(to, e.cum[k])].map((d) => { const t = (d - e.cum[k - 1]) / (e.cum[k] - e.cum[k - 1] || 1); return [0, 1].map((a) => e.pts[k - 1][a] + (e.pts[k][a] - e.pts[k - 1][a]) * t); }), e.hw + 0.4]); // no more of a long straight piece than what is bent
   const painted = new Set();
   for (const { one, two, joins, own } of all.filter((p) => !p.high)) {
     const [L, R] = two, along = (e, d) => (joins ? e.len - d : d), long = (e) => Math.min(TAPER, e.len * (move.get(e).every(Boolean) ? 0.48 : 0.92));

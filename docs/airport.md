@@ -5,9 +5,9 @@ What was built after what. The road to the airport is the fourth part of the map
 ## In which order
 
     node tools/evenly.mjs && node tools/merges.mjs && node tools/plazas.mjs
-    node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs
+    node tools/motorway.mjs && node tools/motorway-signs.mjs && node tools/tolls.mjs && node tools/stones.mjs
     node tools/cleared.mjs && node tools/forecourt.mjs && node tools/fields.mjs && node tools/apron.mjs && node tools/bare.mjs && node tools/swift.mjs
-    node tools/more.mjs && node tools/promenade.mjs && node tools/dividers.mjs && node tools/poles.mjs && node tools/cleared.mjs && node tools/rehang.mjs
+    node tools/more.mjs && node tools/promenade.mjs && node tools/dividers.mjs && node tools/poles.mjs && node tools/cleared.mjs && node tools/rehang.mjs && node tools/uplights.mjs && node tools/middles.mjs
     node tools/avenues.mjs && node tools/turn-signs.mjs && node tools/pieces.mjs
 
 `evenly`, `merges`, `plazas` and `forecourt` work once on a map: for a second run take `public/attica` from before them. The others may run as often as one likes.

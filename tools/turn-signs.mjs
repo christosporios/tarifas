@@ -149,7 +149,9 @@ function approach(nav, e, dir) {
       const b = bits.findLast((q) => q.from <= d);
       if (!b || d - b.from > b.e.len) return null;
       const s = b.e.len - (d - b.from), [x, z, u, v] = nav.at(b.e, s, b.dir), w = m(b.e);
-      return liftAt(b.e, b.dir > 0 ? s : b.e.len - s) ? null : [x - v * w, z + u * w, u, v, b.e];
+      const px = x - v * w, pz = z + u * w;
+      // neither its own street nor the one it is for may be raised there
+      return liftAt(b.e, b.dir > 0 ? s : b.e.len - s) || liftAt(e, onStreet(e, px, pz)[1]) ? null : [px, pz, u, v, b.e];
     },
   };
 }

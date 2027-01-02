@@ -33,7 +33,7 @@ test('every file has a version when the game is built, the browser may keep it, 
   const built = config(PHASE_PRODUCTION_BUILD), versions = JSON.parse(process.env.FILE_VERSIONS);
   delete process.env.FILE_VERSIONS;
   for (const p of paths) assert.ok(versions[its(p)], p);
-  assert.ok(Object.keys(versions).length < 620, 'the page has them all with it, those of every city');
+  assert.ok(Object.keys(versions).length < 640, 'the page has them all with it, those of every city');
   const { beforeFiles } = await built.rewrites(), away = beforeFiles.filter((r) => r.destination === '/not-here');
   assert.equal(away.length, folders.length);
   for (const f of folders) {

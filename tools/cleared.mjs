@@ -14,7 +14,9 @@ import { liftAt } from '../src/game/decks.js';
 
 /** The roofs over the pumps and the shops of the service areas (ΣΕΑ) of Αττική Οδός: OpenStreetMap has them as houses, and here they are petrol stations of ours (THERE in tools/cities/athens-fuel.mjs). */
 const PUMPS = [[12664, 570.4], [12645.4, 581.8], [12692.7, 386.5], [12712.5, 375]];
-const Q = 50, LANDMARK = 6, STREETS = 4, EVERY = 2, FEW = 3, SIDE = 1.9, ROOF = 4.4, LANE = 1.001; // the kind that somebody drew by hand; classes of streets; metres from one place looked at to the next; so many of them may be under a house; metres from the edge of a street that count as grazed; and how deep a tunnel has a roof; and from the middle of a lane to a car that stands half on the pavement beside it
+/** Lamps that a cab brushed on its way round the corner: [x, z], and how far they move. */
+const LAMPS = [[5088, -13069.7, -2.2, -1.4]];
+const Q = 50, LANDMARK = 6, STREETS = 4, EVERY = 2, FEW = 3, SIDE = 1.9, ROOF = 4.4, LANE = 1.001, CLEAR = 1.34; // the kind that somebody drew by hand; classes of streets; metres from one place looked at to the next; so many of them may be under a house; metres from the edge of a street that count as grazed; and how deep a tunnel has a roof; and from the middle of a lane to a car that stands half on the pavement beside it, or to the middle of a lamp
 
 /** The houses of a piece: where each is in its numbers, and its outline in metres. */
 export function outlines(B, ox, oz) {
@@ -51,7 +53,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const parked = [], wood = new Hash(12), lanes = new Hash(12), flow = new Flow(nav, 0);
   for (const e of nav.edges) if (e && (half(e.kerbside) || half(e.kerbleft))) for (const dir of [1, -1]) for (let k = 0; k < flow.lanes(e, dir).n; k++) {
     const L = flow.lane(e, dir, k);
-    for (let d = 0; d <= L.len; d++) { const [x, z] = L.at(d, [0, 0]); lanes.insert(x, z, x, z, { x, z }); }
+    for (let d = 0; d <= L.len; d += 0.5) { const [x, z] = L.at(d, [0, 0]); lanes.insert(x, z, x, z, { x, z }); }
   }
   for (const p of town.poles) wood.insert(p.x, p.z, p.x, p.z, p);
   for (const [k, files] of town.files) for (const f of files.filter((f) => f.includes('/attica/'))) {
@@ -65,4 +67,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (stay.length < S.length) (c.s.cars = S.constructor.from(stay)), write(f, c);
   }
   console.log(parked.length, 'parked cars were in the way:', parked.join(' '));
+  for (const [x, z, dx, dz] of LAMPS) {
+    const i = Math.floor((x - X0) / CHUNK), j = Math.floor((z - Z0) / CHUNK), f = inPublic(`attica/c/${i}_${j}.bin`), c = open(f), L = c.s.lamps || [], k = Array.from(L).findIndex((_, q) => q % 4 === 0 && Math.hypot(X0 + i * CHUNK + L[q] / Q - x, Z0 + j * CHUNK + L[q + 1] / Q - z) < 0.2);
+    if (k >= 0) (L[k] += Math.round(dx * Q)), (L[k + 1] += Math.round(dz * Q)), write(f, c);
+  }
+  // a lamp on the kerb that a car comes past too closely, where the lanes moved over for the cars on the other pavement
+  let back = 0;
+  for (const [k, files] of town.files) for (const f of files.filter((f) => f.includes('/attica/'))) {
+    const [i, j] = k.split('_').map(Number), c = open(f), L = c.s.lamps || [], ox = X0 + i * CHUNK, oz = Z0 + j * CHUNK, was = back;
+    for (let q = 0; q < L.length; q += 4) if (L[q + 3] !== 2) {
+      const x = ox + L[q] / Q, z = oz + L[q + 1] / Q;
+      let d = CLEAR, by = null;
+      for (const p of lanes.query(x - 2, z - 2, x + 2, z + 2)) { const m = Math.hypot(p.x - x, p.z - z); if (m < d && m > 0.1) (d = m), (by = p); }
+      if (by) (L[q] += Math.round(((x - by.x) / d) * (CLEAR + 0.05 - d) * Q)), (L[q + 1] += Math.round(((z - by.z) / d) * (CLEAR + 0.05 - d) * Q)), back++;
+    }
+    if (back > was) write(f, c);
+  }
+  console.log(back, 'lamps stood too close to a lane');
 }
