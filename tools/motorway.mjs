@@ -6,6 +6,7 @@
 //                [x, z, x, z in 1/50 m, kind, metres above the ground at either end in cm, which end is open]
 // The walls and the toll booths are those of OpenStreetMap (tools/attica-ways.json, `node tools/fetch-ways.mjs`). It has next to none of the noise barriers, so they stand where houses are close to the road: that is a guess, after photographs of the road.
 import fs from 'node:fs';
+import { beyond, fields, gores } from './gores.mjs';
 import { fileURLToPath } from 'node:url';
 import { CLOSED, ctDifference, ctIntersection, ctUnion, offset, op, orient, ribbons, SC, toC, tree } from './clip.mjs';
 import { CHUNK, Hash, rnd, X0, Z0 } from './geo.mjs';
@@ -24,7 +25,9 @@ const Q = 50, TO = SC / Q, one = () => 1;
 export const NAMES = /^(Αττική Οδός|Αθήνα - Θεσσαλονίκη - Εύζωνοι|Περιφερειακή Υμηττού|Περιφερειακή Οδός Αιγάλεω|Κορωπί - Αεροδρόμιο|Αυτοκινητόδρομος Α621|Αθηνών - Κορίνθου)$/;
 export const ROOM = 2.4; // metres: the emergency lane, beyond the line at hw - 0.3
 const STEP = 8, LEFT = 0.6, REACH = 4.3, TAPER = 18; // metres from one place looked at to the next, of verge beside the kerb, and how wide the pavement of the map is at most, and over how many the emergency lane ends before a bridge
-const RAIL = 0.5, NOISE = 1.1, TRACKS = 3.2; // metres from the kerb to a guard rail and to a noise barrier, and from the middle of the nearest track to the wall beside it
+export const TRACKS = 3.2; // metres from the middle of the nearest track to the wall beside it
+const RAIL = 0.5, NOISE = 1.1; // metres from the kerb to a guard rail and to a noise barrier
+const TRENCH = [1500, 11300], RING = /^Περιφερειακή Υμηττού$/; // from where to where (x) Αττική Οδός has walls on both sides, seen from the air; and the road with concrete between its two directions
 const HOMES = 42, LEVEL = 0.25, MAST = 48; // metres: as near are houses that have a barrier; off the ground there are walls already; from mast to mast of the railway
 const [ASPHALT, WALK] = [0, 1], GROUND = LAYERS.length - 1;
 
@@ -40,7 +43,7 @@ const spot = (nav, e, s, o) => { const [x, z, dx, dz] = nav.at(e, s); return [x 
 const square = (v, o) => Math.floor((v - o) / CHUNK);
 const dist = (h, x, z, r) => { let d = r; for (const [a, b] of h.query(x - r, z - r, x + r, z + r)) d = Math.min(d, far(x, z, a, b)); return d; };
 
-function tracks() {
+export function tracks() {
   const h = new Hash(25), lines = [], seen = new Set();
   for (const d of fs.readdirSync(inPublic('attica'))) {
     const f = inPublic(`attica/${d}/rail.json`);
@@ -63,27 +66,32 @@ export function furniture(nav, { all, main }, walls, rail) {
   /** How much of its width a street has there: at a toll station it opens up. */
   const part = (e, s) => { const t = plaza.get(e); return t ? spread(t.p, t.from + s) : 1; };
   /** Metres from a place to the asphalt of any street but this one: where roads part or meet there is no rail. */
-  const clear = (e, x, z) => { let d = 20; for (const { e: o, k } of nav.hash.query(x - 12, z - 12, x + 12, z + 12)) if (o !== e && o.cls < 7) d = Math.min(d, far(x, z, o.pts[k - 1], o.pts[k]) - (set.has(o) ? D(o) : o.hw)); return d; };
+  const field = new Hash(25), list = gores(nav, all), more = beyond(nav, all);
+  for (const { rows } of list) for (const [a, b, gap] of rows) if (gap > -0.5) field.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [a, b]);
+  /** Between Μεταμόρφωση and Γέρακας Αττική Οδός lies lower than the town, between concrete walls with glass on them. */
+  const trench = (e, s) => { const [x] = nav.at(e, s); return x > TRENCH[0] && x < TRENCH[1] && nav.names[e.name]?.[0] === 'Αττική Οδός'; };
+  const clear = (e, x, z) => { let d = 20; for (const [a, b] of field.query(x - 2, z - 2, x + 2, z + 2)) d = Math.min(d, far(x, z, a, b) - 0.6); for (const { e: o, k } of nav.hash.query(x - 12, z - 12, x + 12, z + 12)) if (o !== e && o.cls < 7) d = Math.min(d, far(x, z, o.pts[k - 1], o.pts[k]) - (set.has(o) ? D(o) : o.hw)); return d; };
   const known = new Hash(25);
   for (const [a, b] of ways().walls) known.insert(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), [a, b]);
   for (const e of all) for (const side of [1, -1]) {
     const n = Math.max(1, Math.round(e.len / STEP)), full = side > 0 ? D(e) : e.hw, kinds = [];
     for (let k = 0; k < n; k++) {
-      const s = ((k + 0.5) / n) * e.len, base = full * part(e, s), near = (o) => spot(nav, e, s, side * o), ends = [k, k + 1].map((q) => (q / n) * e.len);
+      const s = ((k + 0.5) / n) * e.len, base = full * part(e, s) + (side > 0 ? more(e, s) : 0), near = (o) => spot(nav, e, s, side * o), ends = [k, k + 1].map((q) => (q / n) * e.len);
       const free = (o) => [0, 0.5, 1].every((t) => { const p = spot(nav, e, ends[0] + (ends[1] - ends[0]) * t, side * o); return clear(e, ...p) > 0.35 && dist(walls, ...p, 1) >= 1; });
       if (ends.some((d) => Math.abs(liftAt(e, d)) > LEVEL)) { kinds.push(0); continue; }
       const track = side < 0 && main.has(e) ? dist(rail.h, ...near(base), 14) : 14;
       if (track < 14 && track > TRACKS - 0.6) kinds.push(free(base + 0.35) ? KINDS.TRACK : 0);
+      else if (side > 0 && main.has(e) && trench(e, s) && free(base + NOISE)) kinds.push(KINDS.BANK);
       else if (side > 0 && main.has(e) && [12, 24, 36].some((o) => dist(walls, ...near(base + o), 12) < 12) && dist(known, ...near(base + NOISE), 6) >= 6) kinds.push(free(base + NOISE) ? KINDS.NOISE : free(base + RAIL) ? KINDS.GUARD : 0);
-      else kinds.push(dist(rail.h, ...near(base + RAIL), 2) >= 2 && free(base + RAIL) ? KINDS.GUARD : 0);
+      else kinds.push(dist(rail.h, ...near(base + RAIL), 2) >= 2 && free(base + RAIL) ? (side < 0 && main.has(e) && RING.test(nav.names[e.name]?.[0]) ? KINDS.JERSEY : KINDS.GUARD) : 0);
     }
     // a barrier is no shorter than 40 m, and a gap of one place in it is none
     for (let k = 1; k + 1 < n; k++) if (kinds[k - 1] === KINDS.NOISE && kinds[k + 1] === KINDS.NOISE && kinds[k] === KINDS.GUARD) kinds[k] = KINDS.NOISE;
-    for (let k = 0; k < n; ) { let m = k; while (m < n && kinds[m] === kinds[k]) m++; if (kinds[k] === KINDS.NOISE && ((m - k) / n) * e.len < 40) kinds.fill(KINDS.GUARD, k, m); k = m; }
+    for (let k = 0; k < n; ) { let m = k; while (m < n && kinds[m] === kinds[k]) m++; if ((kinds[k] === KINDS.NOISE || kinds[k] === KINDS.BANK) && ((m - k) / n) * e.len < 40) kinds.fill(KINDS.GUARD, k, m); k = m; }
     for (let k = 0; k < n; k++) {
       const kind = kinds[k];
       if (!kind) continue;
-      const o = (s) => side * (full * part(e, s) + (kind === KINDS.NOISE ? NOISE : kind === KINDS.TRACK ? 0.35 : RAIL)), [u, v] = [k, k + 1].map((q) => (q / n) * e.len), a = spot(nav, e, u, o(u)), b = spot(nav, e, v, o(v));
+      const o = (s) => side * (full * part(e, s) + (side > 0 ? more(e, s) : 0) + (kind === KINDS.NOISE || kind === KINDS.BANK ? NOISE : kind === KINDS.TRACK ? 0.35 : RAIL)), [u, v] = [k, k + 1].map((q) => (q / n) * e.len), a = spot(nav, e, u, o(u)), b = spot(nav, e, v, o(v));
       const open = (k && kinds[k - 1] !== kind ? 1 : 0) + (k < n - 1 && kinds[k + 1] !== kind ? 2 : 0) || 0;
       out.push(side > 0 ? [kind, ...b, ...a, 0, 0, ((open & 1) << 1) | (open >> 1)] : [kind, ...a, ...b, 0, 0, open]); // the road is on the same side of all of them
     }
@@ -147,7 +155,7 @@ export function ways() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const nav = whole(), town = new Town(), walls = houses(town), file = inPublic('attica/graph.json'), graph = JSON.parse(fs.readFileSync(file, 'utf8')), rail = tracks(), now = late(nav, nav.edges.length - graph.edges.length);
   for (const e of now) (e.cls = 0), (graph.edges[e.i - (nav.edges.length - graph.edges.length)][2] = 0);
-  const open2 = plazas(nav), tolled = new Map(open2.flatMap((p) => p.edges.map(({ e, from }) => [e, (s) => spread(p, from + s)]))), bow = [...bends(nav, graph).filter(({ e }) => !tolled.has(e)), ...[...tolled].map(([e, g]) => ({ e, from: 0, to: e.len, g }))], fresh2 = new Set(now), roads = fast(nav), { all, main, from } = roads, set = new Set(all);
+  const open2 = plazas(nav), tolled = new Map(open2.flatMap((p) => p.edges.map(({ e, from }) => [e, (s) => spread(p, from + s)]))), bow = [...bends(nav, graph).filter(({ e }) => !tolled.has(e)), ...[...tolled].map(([e, g]) => ({ e, from: 0, to: e.len, g }))], fresh2 = new Set(now), roads = fast(nav), { all, main, from } = roads, set = new Set(all), between = fields(gores(nav, all)), more = beyond(nav, all);
   const things = furniture(nav, roads, walls, rail), by = Map.groupBy(things, ([, ax, az, bx, bz]) => `${square((ax + bx) / 2, X0)}_${square((az + bz) / 2, Z0)}`), pieces = new Set(by.keys()), green = Map.groupBy(shrubs(nav, roads, walls, rail), ([x, z]) => `${square(x, X0)}_${square(z, Z0)}`);
   for (const e of all) {
     const row = graph.edges[e.i - from];
@@ -167,11 +175,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const bowed = !c.bowed && bow.some(({ e }) => near(e)), again = c.verged && (bowed || own.some((e) => fresh2.has(e))), part = again ? own.filter((e) => fresh2.has(e)) : own; // what was no fast road when this piece was worked on
     const lanes = part.filter((e) => main.has(e)).flatMap((e) => flat(e).map((r) => {
       const a = r[0][0], b = r.at(-1)[0], from = a > 0.1 || !goesOn(e, 0), to = b < e.len - 0.1 || !goesOn(e, 1), side = (o) => r.map(([s, x, z, dx, dz]) => { const w = o(s); return [x - dz * w, z + dx * w]; });
-      return orient(toC([...side(() => e.hw - 1), ...side((s) => e.hw + ROOM * Math.min(1, from ? (s - a) / TAPER : 1, to ? (b - s) / TAPER : 1)).reverse()], ox, oz));
+      return orient(toC([...side(() => e.hw - 1), ...side((s) => e.hw + more(e, s) + ROOM * Math.min(1, from ? (s - a) / TAPER : 1, to ? (b - s) / TAPER : 1)).reverse()], ox, oz));
     }));
     // and where a street has been bent to its own lanes, all of its width
     for (const { e, from: a, to: b, g = one } of c.verged && !again ? [] : bow) if (near(e, 40)) { const n = Math.ceil((b - a) / 3), side = (o) => Array.from({ length: n + 3 }, (_, q) => { const k = Math.min(Math.max(q - 1, 0), n), s = a + ((b - a) * k) / n, [x, z] = spot(nav, e, s, o * g(s)), [, , dx, dz] = nav.at(e, s), m = g === one ? 0 : (q - 1 - k) * 0.6; return [x + dx * m, z + dz * m]; }); // half a metre over the next one, or there are cracks between them
       lanes.push(orient(toC([...side(-e.hw - 0.1), ...side(e.hw + 0.1).reverse()], ox, oz))); }
+    for (const r of c.verged && !again ? [] : between) if (r.some(([x, z]) => x > ox - 6 && x < ox + S + 6 && z > oz - 6 && z < oz + S + 6)) lanes.push(orient(toC(r, ox, oz)));
     const strip = (list, w) => (list.length ? ribbons(list.map((e) => [toC(e.pts, ox, oz), w(e)])) : []);
     const walked = strip(others, (e) => e.hw + e.walk), paved = strip(others, (e) => e.hw);
     const verge = op(ctDifference, strip(part.filter((e) => !tolled.has(e)), (e) => e.hw + REACH + (main.has(e) ? ROOM : 0)), walked), room = lanes.length ? op(ctUnion, lanes) : [];

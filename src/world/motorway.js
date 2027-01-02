@@ -5,10 +5,10 @@ import { BOARDS } from '../game/cashiers.js';
 import { layer } from './grounds.js';
 import { type } from './letters.js';
 
-export const KINDS = { GUARD: 1, NOISE: 2, WALL: 3, JERSEY: 4, TRACK: 5, MAST: 6, WIRE: 7, TOLL: 8 };
-const { GUARD, NOISE, WALL, JERSEY, TRACK, MAST, WIRE, TOLL } = KINDS, PLAIN = 0, BARS = 1, Q = 1 / 50, KERB = 0.14;
+export const KINDS = { GUARD: 1, NOISE: 2, WALL: 3, JERSEY: 4, TRACK: 5, MAST: 6, WIRE: 7, TOLL: 8, BANK: 9 };
+const { GUARD, NOISE, WALL, JERSEY, TRACK, MAST, WIRE, TOLL, BANK } = KINDS, PLAIN = 0, BARS = 1, Q = 1 / 50, KERB = 0.14;
 const STEEL = 0xa6abac, POST = 0x7d8284, GREY = [0xa9a69d, 0xb1aea5, 0x9f9c94], CAP = 0xbfbcb3, CLEAR = 0x9fb8b6, FRAME = 0x6f7b7a, GALVANISED = 0x8b9192, COPPER = 0x3b3f40;
-const BASE = 1.1, PANELS = 3.3, APART = 4, TRACKWALL = 1.5, FENCE = 1.2, TALL = 7.6, LINE = 5.5; // metres: the concrete of a noise barrier, its upper edge, from post to post, the wall along the tracks and the fence on it, a mast, and the wire
+const FOOT = 1.1, CONCRETE = 2.9, APART = 4, TRACKWALL = 1.5, FENCE = 1.2, TALL = 7.6, LINE = 5.5; // metres: the concrete of a noise barrier, and of the wall where the road lies lower than the town (there are panels on both), from post to post, the wall along the tracks and the fence on it, a mast, and the wire
 
 const own = new Map(); // by piece: what came with it
 const at = (i, j) => own.get(`${i}_${j}`) || [];
@@ -90,7 +90,8 @@ export function build(P, i, j, H, fine) {
       else strip(0.08, 0.42, 0.08, 0.73, n, STEEL), strip(-0.04, 0.73, -0.04, 0.42, back, POST);
     } else if (kind === JERSEY) wall(0.22, 0.85, tint);
     else if (kind === WALL) wall(0.17, 2.1, tint, CAP);
-    else if (kind === NOISE) {
+    else if (kind === NOISE || kind === BANK) {
+      const BASE = kind === BANK ? CONCRETE : FOOT, PANELS = BASE + (kind === BANK ? 1.6 : 2.2);
       wall(0.16, BASE, tint, CAP);
       strip(0.02, BASE, 0.02, PANELS, n, CLEAR, 8, l / 2, 1); // glass is seen from both sides
       strip(0.05, PANELS - 0.05, 0.05, PANELS + 0.05, n, FRAME), strip(-0.05, PANELS + 0.05, -0.05, PANELS - 0.05, back, FRAME);
