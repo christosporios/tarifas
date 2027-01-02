@@ -23,7 +23,7 @@ test('whoever is near and slow is asked in, on either side of the street and whe
 test('whoever drives past, waits at a light or in a queue, or is somewhere else is not', () => {
   for (const at of [{ speed: 8 }, { speed: 4 }, { v: -5, stuck: true }, { u: 30 }, { v: -25 }]) assert.equal(game(at).go(20).asks.length, 0, JSON.stringify(at));
   assert.equal(game().go(0.3).asks.length, 0, 'nor at once');
-  assert.equal(game({ stuck: true }).go(1).asks.length, 1, 'but on the yellow place they are');
+  assert.equal(game({ stuck: true }).go(1).asks.length, 1, 'but on the orange place they are');
   assert.deepEqual([3, 5].map((secs) => game({ u: 12, stuck: true }).go(secs).asks.length), [0, 1], 'and after a while by the kerb');
 });
 test('the question stays for as long as they are there, and a yes opens it', () => {

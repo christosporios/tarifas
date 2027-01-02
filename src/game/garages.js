@@ -3,12 +3,12 @@
 import { means } from './answers.js';
 import { beside, nearest, plan } from './stations.js';
 
-// Until 29 Dec 2026 one had to stand still on the yellow place and answer within eleven seconds. «Πώς μπαίνω μέσα;» was asked all day, and a player filmed how it goes wrong: so anywhere near is enough now, and the question stays.
+// Until 29 Dec 2026 one had to stand still on the painted place and answer within eleven seconds. «Πώς μπαίνω μέσα;» was asked all day, and a player filmed how it goes wrong: so anywhere near is enough now, and the question stays.
 const ALONG = 17, ACROSS = 16; // metres from the door, along the street and from the kerb over it: on either side of most streets
 const OFF = 7; // and so much further it is over: they have driven off
 const SLOW = 3, SURE = 0.5; // m/s, and for how many seconds: whoever drives past, or rolls up to a light, is not asked
 const HAIL = 14, LETS = 2.5; // metres to somebody who looks for a cab: they get in first, if that is what the driver has stopped for, which takes no more than so many seconds
-const PULLED = 3, LONG = 4; // at a light or in a queue nobody is asked who is not on the yellow place, or so near the kerb, in metres, for so many seconds: some garages are just before a light
+const PULLED = 3, LONG = 4; // at a light or in a queue nobody is asked who is not on the orange place, or so near the kerb, in metres, for so many seconds: some garages are just before a light
 const FLEES = 6; // m/s at which one drives away from the question
 const AGAIN = 4; // metres: whoever has been asked or inside, rolls on so far and stops on the yellow place once more, wants in again. «Δεν μπορώ να ξαναμπώ να αλλάξω τα νύχια», 1 January 2027: one had to drive off first
 const DOOR = 3.4, SIDE = 4, INTO = 0.3; // the cab is in the door: its middle so near the wall, so far from the middle of it at most, nose or tail first, for so many seconds
@@ -18,7 +18,7 @@ const NEAR = 45, FAST = 14, TIMES = 3; // metres and m/s of a cab that is told t
 const BUSY = /boarding|paying|leaving/;
 export const STOP = 'Για το γκαράζ σταματήστε εδώ μπροστά';
 export const UNCLEAR = 'Να μπείτε στο γκαράζ; Πείτε «ναι» ή «όχι»';
-export const LATER = 'Στο γκαράζ μπαίνετε χωρίς πελάτη', WAY = 'Σταματήστε μπροστά σε γκαράζ, χωρίς πελάτη. Στον χάρτη είναι τα κίτρινα κλειδιά.';
+export const LATER = 'Στο γκαράζ μπαίνετε χωρίς πελάτη', WAY = 'Σταματήστε μπροστά σε γκαράζ, χωρίς πελάτη. Στον χάρτη είναι τα πορτοκαλί κλειδιά.';
 
 /** What is said there. kind: what the question is called in the log, and in tips.js. gate: whether one can also drive into the door. */
 const WORDS = { kind: 'garage', stop: STOP, unclear: UNCLEAR, later: LATER, yes: 'Μπαίνω στο γκαράζ', gate: true };

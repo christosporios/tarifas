@@ -53,7 +53,7 @@ test('nobody parks before it and no tree or bin stands there', () => {
 test('its sign is read by whoever comes up the street and whoever comes down', () => {
   for (const s of all) { const all = site.boards(...piece(s.x, s.z), () => 0); assert.equal(all.length, 2, where(s)); for (const b of all) assert.ok(b.gap && b.y - b.hh > 2.3 && Math.abs(b.r[0] * Math.cos(s.a) + b.r[1] * Math.sin(s.a)) < 1e-9, where(s)); }
 });
-test('whoever stops on the yellow place is there, and all of it is on the street', () => {
+test('whoever stops on the orange place is there, and all of it is on the street', () => {
   for (const s of all) {
     const [i, j] = piece(s.x, s.z), paint = [];
     site.build({ box() {}, quad: (...q) => paint.push(...q.slice(0, 4)) }, i, j, () => 0);
