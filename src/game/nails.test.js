@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const kept = {};
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v), removeItem: (k) => void delete kept[k] }, location: { search: '' }, document: { createElement: () => ({ getContext: () => null }) } });
-const { ART, ARTS, COAT, COLOURS, cost, painted } = await import('./nails.js'), { Bought } = await import('./bought.js'), { Chair, SAYS } = await import('../ui/salon.js'), { Salons } = await import('./salons.js'), { plan } = await import('./stations.js');
+const { ART, ARTS, COAT, COLOURS, cost, EACH, five, has, painted, put, same } = await import('./nails.js'), { Bought } = await import('./bought.js'), { Chair, SAYS } = await import('../ui/salon.js'), { Salons } = await import('./salons.js'), { plan } = await import('./stations.js');
 const red = { colour: 'red', art: '' }, taxi = { colour: 'red', art: 'taxi' };
 
 test('only what is new is paid for, and taking it off is free', () => {
@@ -15,6 +15,24 @@ test('what is not on sale is nothing', () => {
   assert.equal(painted(null), null), assert.equal(painted({ colour: 'mud', art: 7 }), null);
   assert.deepEqual(painted({ colour: 'red', art: 'x' }), red);
   for (const all of [COLOURS, ARTS]) assert.equal(new Set(all.map(([id]) => id)).size, all.length);
+});
+test('a picture goes on two fingers, French on all, and one finger can have what it likes', () => {
+  const arts = (l) => five(l).map((n) => n[1]), two = put(red, null, 'art', 'taxi');
+  assert.deepEqual([arts(two), five(two).map((n) => n[0]), two.colour, two.art], [['', '', 'taxi', '', 'taxi'], Array(5).fill('red'), 'red', 'taxi']);
+  assert.deepEqual(put(red, null, 'art', 'french'), { colour: 'red', art: 'french' });
+  const own = put(put(two, 3, 'art', 'eye'), 0, 'colour', 'mint');
+  assert.deepEqual(five(own), [['mint', ''], ['red', ''], ['red', 'taxi'], ['red', 'eye'], ['red', 'taxi']]);
+  assert.deepEqual(arts(put(own, null, 'art', 'leopard')), ['', '', 'leopard', '', 'leopard']);
+  assert.deepEqual(put(two, null, 'art', ''), red), assert.deepEqual(arts(put(two, null, 'colour', 'navy')), arts(two));
+  assert.deepEqual([has(two, null, 'art', 'taxi'), has(two, null, 'art', ''), has(two, 0, 'art', ''), has(taxi, null, 'art', 'taxi'), has(own, null, 'colour', 'red')], [true, false, true, false, false]);
+  assert.deepEqual([cost(null, two), cost(red, two), cost(two, own), cost(taxi, two), cost(two, null)], [COAT + ART, ART, EACH.coat + EACH.art, 0, 0]);
+});
+test('who had the same on all ten keeps it, and what is on each finger stays after the page has been opened again', () => {
+  new Bought().paint(taxi), assert.deepEqual([new Bought().nails, five(new Bought().nails)], [taxi, Array(5).fill(['red', 'taxi'])]);
+  const two = put(red, null, 'art', 'taxi');
+  new Bought().paint(two), assert.ok(same(new Bought().nails, two) && !same(two, taxi));
+  assert.deepEqual(five(painted({ each: [['mud', 'eye'], 7, null, ['red', 'x']] })), [['', 'eye'], ['', ''], ['', ''], ['red', ''], ['', '']]);
+  assert.equal(painted({ each: [] }), null), new Bought().paint(null);
 });
 test('the nails stay after the page has been opened again, and nobody has any from the start', () => {
   assert.equal(new Bought().nails, null);
@@ -38,5 +56,10 @@ test('one is asked in before a salon, and does not get in by driving into the do
   const all = new Salons(g, [ROW], () => went++), put = (v, h) => { const [x, z] = S.at(0, v); Object.assign(g.car, { x, z, h: S.a + h }); for (let t = 0; t < 2; t += 0.1) all.update(0.1, true); };
   put(S.back - 2.4, Math.PI / 2), assert.equal(went, 0);
   put(-S.kerb - 1.4, 0), assert.deepEqual([asks.length, asks[0].to, asks[0].says[0]], [1, 'salon', 'Μπαίνω στο νυχάδικο']);
-  asks[0].give(0), assert.equal(went, 1);
+  answers.now = null, asks[0].give(0), assert.equal(went, 1);
+  put(-S.kerb - 1.4, 0), assert.equal(asks.length, 1, 'not while they still stand where they came out');
+  const [x, z] = S.at(6, -S.kerb - 1.4);
+  Object.assign(g.car, { x, z, v: 3.5 }), all.update(0.1, true), (g.car.v = 0);
+  for (let t = 0; t < 2; t += 0.1) all.update(0.1, true);
+  assert.equal(asks.length, 2, 'but a little further on they can go in again'), asks[1].give(0), assert.equal(went, 2);
 });

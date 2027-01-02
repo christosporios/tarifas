@@ -5,7 +5,7 @@ import { Hash } from '../../tools/grid.mjs';
 import { atOnce, inSteps } from '../breathe.js';
 import { LONG, PARTS, trams } from '../game/tram.js';
 import { SMALL } from '../level.js';
-import { Build, buildMaterial, Frame, IRON, PLAIN, SHEET, STEEL } from '../world/build.js';
+import { Build, buildMaterial, Frame, IRON, PLAIN, ROOM, SHEET, STEEL } from '../world/build.js';
 import { casts, CLOSE, MIDDLE } from '../world/rings.js';
 import { followParts } from '../picture/motion.js';
 import { Tracks } from '../world/tram.js';
@@ -32,35 +32,35 @@ class Body extends Build {
   }
 }
 
-function build(kind, to, S) {
+export function build(kind, to, S) {
   const K = KINDS[kind], B = new Body(), wide = (y) => { let k = 1; while (k < YS.length - 1 && YS[k] < y) k++; return K.wide[k - 1] + ((K.wide[k] - K.wide[k - 1]) * (y - YS[k - 1])) / (YS[k] - YS[k - 1]); };
   PARTS.forEach((L, i) => {
     const end = i === 0 || i === 4, back = 0.2 - L / 2, U = (y, t) => (end ? L / 2 - K.nose(y, t) : L / 2 - 0.2);
     B.bone = i;
     for (const d of [-1, 1]) {
-      const on = (u, y, out = 0) => F.at(u, d * (wide(y) + out), y), pane = (u0, u1, y0, y1, out, what, col, light) => B.quad(on(d > 0 ? u0 : u1, y0, out), on(d > 0 ? u1 : u0, y0, out), on(d > 0 ? u1 : u0, y1, out), on(d > 0 ? u0 : u1, y1, out), F.dir(0, d), col, SHEET, what, light);
+      const room = [end ? L / 2 - 1.9 : L / 2 - 0.25 - i / 50, back + 0.05], behind = [room, room, room, room]; // the fiftieths: other people in each part
+      const on = (u, y, out = 0) => F.at(u, d * (wide(y) + out), y), pane = (u0, u1, y0, y1, out, light) => B.quad(on(d > 0 ? u0 : u1, y0, out), on(d > 0 ? u1 : u0, y0, out), on(d > 0 ? u1 : u0, y1, out), on(d > 0 ? u0 : u1, y1, out), F.dir(0, d), 0xffffff, ROOM, behind, light);
       for (let k = 1; k < YS.length; k++) {
         const y0 = YS[k - 1], y1 = YS[k], w = K.wide[k] - K.wide[k - 1], l = Math.hypot(w, y1 - y0), n = [0, -w / l, (d * (y1 - y0)) / l];
         B.quad(on(back, y0), on(U(y0, 1), y0), on(U(y1, 1), y1), on(back, y1), n, k < 4 ? K.body : k < 8 ? 0x0d1012 : k < 10 ? K.over : K.edge, IRON, null, 0);
       }
-      // windows between the doors, with the people behind them
+      // windows between the doors. Who is behind them is found out dot by dot (room.js), and through an open door as well
       const free = [];
       let u = back + 0.12;
       for (const c of DOORS[i]) free.push([u, c - 0.76]), (u = c + 0.76);
       free.push([u, end ? L / 2 - 2.3 : L / 2 - 0.32]);
       for (const [u0, u1] of free) {
         const n = Math.max(1, Math.round((u1 - u0) / 1.5)), w = (u1 - u0) / n;
-        for (let k = 0; k < n; k++) { const a = u0 + k * w + 0.03, b = a + w - 0.06, q = ((i * 5 + k * 3 + (d > 0 ? 1 : 0)) % 7) / 10; pane(a, b, 1.02, 2.36, 0.004, S.cell('inside', q, q + 0.33), 0x4d5358, 3.2); }
+        for (let k = 0; k < n; k++) { const a = u0 + k * w + 0.03, b = a + w - 0.06; pane(a, b, 1.02, 2.36, 0.004, 2); }
       }
       for (const c of DOORS[i]) {
         const [a, b] = d > 0 ? [c - 0.68, c + 0.68] : [c + 0.68, c - 0.68], v = d * (HW + 0.006);
-        B.quad(F.at(a, v, 0.3), F.at(b, v, 0.3), F.at(b, v, 2.36), F.at(a, v, 2.36), F.dir(0, d), 0xc8c4bc, SHEET, S.cell('door'), 1.5);
+        B.quad(F.at(a, v, 0.3), F.at(b, v, 0.3), F.at(b, v, 2.36), F.at(a, v, 2.36), F.dir(0, d), 0xffffff, ROOM, behind, 2);
         for (const e of [-1, 1]) {
           B.bone = 5 + i * 4 + (d > 0 ? 2 : 0) + (e > 0 ? 1 : 0);
           const a = Math.min(c, c + e * 0.68), b = a + 0.68;
           B.box(F, a + 0.005, b - 0.005, d > 0 ? HW + 0.008 : -HW - 0.04, d > 0 ? HW + 0.04 : -HW - 0.008, 0.29, 2.39, kind === 'sirio' ? 0x8b9093 : 0x15181a, IRON, { skip: d > 0 ? 'l' : 'r' });
-          const q = 0.1 + (e > 0 ? 0.12 : 0);
-          pane(a + 0.07, b - 0.07, 0.52, 2.28, 0.044, S.cell('inside', q, q + 0.12), 0x4d5358, 3);
+          pane(a + 0.07, b - 0.07, 0.52, 2.28, 0.044, 2);
           B.bone = i;
         }
         B.box(F, c - 0.05, c + 0.05, d > 0 ? HW : -HW - 0.03, d > 0 ? HW + 0.03 : -HW, 2.46, 2.53, 0xffa020, PLAIN, { light: 1.5 });

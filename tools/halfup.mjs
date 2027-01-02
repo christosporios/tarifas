@@ -236,7 +236,7 @@ export const whole = () => { const w = everything(); return new Nav().read(w.gra
 /** Where the lines between the lanes of a street are, metres to the right of its middle: as tools/chunk-worker.mjs painted them, and moved over by the cars and by tools/straight.mjs. */
 export function lines(e) {
   if (e.cls > 3) return [];
-  const [r, l] = kerbs(e), R = half(e.kerbside) ? e.kerbside : r, L = e.kerbleft || l, free = 2 * e.hw - R - L, n = e.fwd.length, [mid, lane] = e.laid || [(L - R) / 2, Math.min(free / n, 3.6)];
+  const [r, l] = kerbs(e), R = half(e.kerbside) ? e.kerbside : r, L = e.kerbleft || l, free = 2 * e.hw - R - L, n = e.fwd.length + e.shut, [mid, lane] = e.laid || [(L - R) / 2, Math.min(free / n, 3.6)];
   if (e.one) return Array.from({ length: n - 1 }, (_, k) => mid + (k + 1 - n / 2) * lane);
   const more = PLACE.laned && e.cls <= 1 && e.lanes >> 1 === n && !e.bus ? n - 1 : 0, wide = e.laid ? lane : e.hw / n; // on either side of the double line in the middle
   return [mid, ...[1, -1].flatMap((s) => Array.from({ length: more }, (_, k) => (e.laid ? mid : 0) + s * wide * (k + 1)))];

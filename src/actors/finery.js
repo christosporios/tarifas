@@ -396,7 +396,7 @@ export function refine(s, [front, long, rim, ahead, behind]) {
           if (wheelNo > 0 && abs(fR - .9) > .05) fitRim(wheelNo, vLin.xy, vPaint.xy, vColor.gb, p.z, p.x > 0. ? uFitRim.y : uFitRim.z, vPaint.z, texture2D(tNoise, vLin.xy * .9 + vState.w * .37).g, base, fR, fMetal, fitBend);
           else wheelOf(${all});
         }`],
-    ['fR = .04; fCoat = .6;', `fR = .04; fCoat = .6;
+    ['fR = .04; fCoat = .15; fMetal = 0.;', `fR = .04; fCoat = .15; fMetal = 0.;
           if (tintNo > 0) base *= mix(tintNo == ${T.smoke} ? .38 : .07, 1., p.x > 0. && n.x > .25 ? .5 : 0.); // less in front: they still have to see the road`],
     ['.05 * uNight : .12 + 1.5 * uNight);', `.05 * uNight : .12 + 1.5 * uNight);
           if (signNo > 0) fitSign(signNo, p, n, fitPx, vLin.x, t, licence > .5 ? (1. - taken) * (.3 + .3 * uNight) + .05 * uNight : .12 + 1.5 * uNight, licence > .5 ? taken : 0., licence > .5 ? mix(vec3(.9, .9, .86), vec3(.34, .34, .32), taken) : vec3(.95, .68, .04), vLin.z, base, fE);`],

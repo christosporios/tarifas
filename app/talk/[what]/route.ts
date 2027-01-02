@@ -243,6 +243,7 @@ export async function POST(req: Request, { params }: RouteContext<'/talk/[what]'
       let quick: Quick = {}, reply = '', failed = '', tells = false, turn: unknown;
       await answer(S, { ...t, at: CITIES[t.city].talk.prompt, ...(t.host ? { guide: host(t.host, air) } : voices ? { guide: TWO, role: both(t.pair!), voices } : { role: ROLES[t.who], pair: undefined }), ride: t.scene, news, ...(story && { story }) }, (m) => {
         if (m.t === 'words' && m.story && m.line) tells = true;
+        if (m.t === 'quick' && m.held) spend('story:held', 1);
         if (m.t === 'quick') (quick = m as Quick), m.reply && voice?.need();
         if (m.t === 'say') (reply += (m.n !== turn && m.n ? '\n' + (m.who ? PAIRS[t.pair!].who[1].name + ': ' : '') : '') + m.text), (turn = m.n);
         if (m.t === 'words' && m.line) reply = m.line as string;

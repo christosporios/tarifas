@@ -1,25 +1,25 @@
 // The driver's nails as a nail salon has left them (game/nails.js): the lacquer of hands.js gets a picture with five nails side by side, first finger to little finger and then the thumb, and a man gets short ones painted over his own.
 // Nothing of it is made for whoever has never been there, and the shader is the one that the lacquer has anyway.
 import * as THREE from 'three';
-import { colourOf } from '../game/nails.js';
+import { colourOf, five } from '../game/nails.js';
 import { SMALL } from '../level.js';
 import { coats, plate, wears } from './hands.js';
 
 const WIDE = SMALL ? 96 : 176, OWN = { her: '#b40d2a', his: '#cf9a84' }; // pixels across one nail, and the colour under a picture for whoever wanted no colour with it
 const INK = '#17181b', TAXI = '#ffc414', CREAM = '#fff8ec';
 
-/** One nail, as wide as 1 and as high as h, its root at the bottom. g: a canvas that is set up so. i: which finger. */
-export function paint(g, { colour, art }, woman, i, h) {
+/** One nail, as wide as 1 and as high as h, its root at the bottom. g: a canvas that is set up so. i: which finger. turns: with the same on all ten, every second one of a taxi and of a meter is checks. */
+export function paint(g, { colour, art }, woman, i, h, turns) {
   const base = colourOf(colour)?.[2] ?? (woman ? OWN.her : OWN.his), dark = /^(cherry|green|navy|black|blue|red|fuchsia)$/.test(colour) || (!colour && woman), y = woman ? h * 0.6 : h * 0.52, tip = woman ? 0.5 : 0.28; // y: where a picture has its middle, from above. tip: how far down what is at the edge comes
   const box = (x, y, w, h, c) => { g.fillStyle = c, g.fillRect(x, y, w, h); }, disc = (x, y, r, c) => { g.fillStyle = c, g.beginPath(), g.arc(x, y, r, 0, 7), g.fill(); };
   const shape = (c, ...p) => { g.fillStyle = c, g.beginPath(), p.forEach(([a, b], k) => g[k ? 'lineTo' : 'moveTo'](a, b)), g.closePath(), g.fill(); };
   const checks = (top, rows, n = 6) => { box(0, top, 1, rows / n, TAXI); for (let r = 0; r < rows; r++) for (let k = r % 2; k < n; k += 2) box(k / n, top + r / n, 1 / n + 0.002, 1 / n + 0.002, INK); };
   box(0, 0, 1, h, base);
   const fits = Math.min(1, h / 0.95), dense = plate(woman, 0).w / plate(woman, i).w; // a thumb is broad and short: what has a middle gets smaller there, and what goes all over it does not get any bigger
-  if (/taxi|meter|eye|hearts|daisies/.test(art) && !(/taxi|meter/.test(art) && i % 2)) g.translate(0.5, y), g.scale(fits, fits), g.translate(-0.5, -y);
+  if (/taxi|meter|eye|hearts|daisies/.test(art) && !(/taxi|meter/.test(art) && turns && i % 2)) g.translate(0.5, y), g.scale(fits, fits), g.translate(-0.5, -y);
   ({
     taxi() {
-      if (i === 1 || i === 3) return checks(y - 0.17, 2);
+      if (turns && i % 2) return checks(y - 0.17, 2);
       g.save(), g.translate(0.5, y), g.scale(0.98, 0.98), g.lineJoin = 'round', g.lineWidth = 0.05, g.strokeStyle = INK;
       const body = new Path2D('M-.44 .12V-.02Q-.43 -.07 -.36 -.08L-.24 -.1L-.15 -.25Q-.13 -.28 -.09 -.28H.12Q.17 -.28 .19 -.25L.29 -.09Q.43 -.07 .44 0V.12Z');
       g.fillStyle = TAXI, g.stroke(body), g.fill(body);
@@ -30,7 +30,7 @@ export function paint(g, { colour, art }, woman, i, h) {
       g.restore();
     },
     meter() {
-      if (i === 1 || i === 3) return checks(y - 0.17, 2);
+      if (turns && i % 2) return checks(y - 0.17, 2);
       box(0.08, y - 0.28, 0.84, 0.56, '#3b3e43'), box(0.1, y - 0.26, 0.8, 0.52, INK), box(0.15, y - 0.2, 0.7, 0.27, '#2a0505');
       const on = { 3: 'abgcd', 5: 'afgcd', 8: 'abcdefg' }, digit = (x, n) => { for (const s of on[n]) { const [a, b, w, t] = { a: [0, 0, 1, 0], g: [0, 0.5, 1, 0], d: [0, 1, 1, 0], f: [0, 0, 0, 0.5], b: [1, 0, 0, 0.5], e: [0, 0.5, 0, 0.5], c: [1, 0.5, 0, 0.5] }[s]; box(x + a * 0.11, y - 0.165 + b * 0.18, w * 0.11 + 0.032, t * 0.18 + 0.032, '#ff3b25'); } };
       digit(0.2, 3), digit(0.43, 5), digit(0.66, 8), box(0.595, y + 0.01, 0.035, 0.035, '#ff3b25');
@@ -78,10 +78,10 @@ function shine(g, h) {
 /** The picture of all five. Each fills its place, however long it is, and is drawn for the length that it has. */
 function sheet(look, woman) {
   const c = document.createElement('canvas'), H = Math.round(WIDE * plate(woman, 0).high), g = (c.width = WIDE * 5, c.height = H, c.getContext('2d'));
-  for (let i = 0; i < 5; i++) {
+  for (const [i, [colour, art]] of five(look).entries()) {
     const { high } = plate(woman, i);
     g.save(), g.beginPath(), g.rect(i * WIDE, 0, WIDE, H), g.clip();
-    g.translate(i * WIDE, 0), g.scale(WIDE, H / high), g.save(), paint(g, look, woman, i, high), g.restore(), shine(g, high), g.restore();
+    g.translate(i * WIDE, 0), g.scale(WIDE, H / high), g.save(), paint(g, { colour, art }, woman, i, high, !look.each), g.restore(), shine(g, high), g.restore();
   }
   const t = new THREE.CanvasTexture(c);
   return Object.assign(t, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
@@ -89,7 +89,7 @@ function sheet(look, woman) {
 
 /** Puts that on one lacquer. sheets: those that are painted already, for her and for him. */
 export function dip(m, look, woman, sheets = {}) {
-  const [, , , rough = 0.16, metal = 0] = colourOf(look.colour) ?? [];
+  const all = new Set(five(look).map(([c]) => c)), [, , , rough = 0.16, metal = 0] = (all.size < 2 && colourOf(look.colour)) || []; // next to other colours gold is only painted
   m.map = sheets[woman] ??= sheet(look, woman);
   m.color.set(0xffffff), (m.roughness = rough), (m.metalness = metal);
   return sheets;

@@ -218,6 +218,7 @@ const GRAZE = 0.5; // metres: so far somebody pushes a cab aside that has been l
 const CYCLES = (ROADS.cyclists || 0) * 100, NEAR_KERB = 1.45;
 export const pedals = (c) => CYCLES > 0 && c.kind === MOTO && c.look % 100 < CYCLES;
 const HEADS = 90, CHASED = 8, LETS = 1.2; // metres ahead within which a motorcycle thinks of its next turn, how close behind it a cab is that wants to get past, and a second of its way more, and how far from the middle of its lane it then rides
+const SCRAPE = 0.1; // metres that a motorcycle leaves between itself and the cab that it rides round
 const ASIDE = 5; // seconds that a motorcycle waits beside somebody for room to get back into its lane
 const BERTH = 0.35; // metres that whoever moves over leaves between itself and a cab
 const NEWS = 0.5; // seconds: we hear a moment late where a cab is, and its driver sees the others where they were a moment ago. So for them it is that much further on than for us, and who comes in half a length ahead of it here comes in on top of it there
@@ -2412,6 +2413,15 @@ export class Flow {
       if (u < -1 - (o.halt ? o.len / 2 : 2.3) - half || Math.hypot(dx, dz) > 20 + half || !this.solid.includes(o)) this.next(c, o);
       else if ((!stands(o) || ((c.think += dt) > 0.4 && ((c.think = 0), this.room(c, c.pass0, o) === null))) && (faced ? u > 0 : u > half + (o.halt ? o.len / 2 - 0.4 : 1.9) && Math.abs(c.side) < 0.7)) c.pass = null;
       else wish = Math.min(wish, Math.abs(c.pass - c.side) > 0.8 ? 3 : 4.5); // slowly out, and past it
+      // and as long as it is not beside it, it may not ride into it: it set off towards a cab one metre away, or after one that had driven on in the meantime. Nor into the next one: it looked only at those that came the other way
+      if (moto && c.pass !== null) for (const q of [o, ...cabs]) {
+        if (q !== o && (same(q, o) || Math.cos(q.h - c.h) < 0.4)) continue;
+        const b = this.blockage(c, q, q.halt ? q.len : 4.6, 9, SCRAPE);
+        if (!b || b.gap < -half) continue;
+        wish = Math.min(wish, Math.max(b.v, 0) + 1.6 * Math.max(0, b.gap - 0.3));
+        if (c.v > wish) a = Math.min(a, -4 * (c.v - wish));
+        if (q === o && c.v < 0.3 && b.gap < 0.7 && stands(o)) c.side += clamp(c.pass - c.side, -GIVES * dt, GIVES * dt); // its rider pushes it aside with their feet
+      }
     } else if (mine && stands(cab) && c.v < 0.4 && mine.gap < 9 && (cab.halt !== OUT || mine.gap < 0.5) && !(queues && c.stuck < PATIENCE) && !(cab.halt && long(c.kind) && mine.gap < 6.5)) {
       const out = Math.abs(c.side) > 0.4 && Math.cos(cab.h - c.way) < -0.4; // it has come out to get past another and has this one before it: that is not one to go round as well, but back into the lane first
       if ((c.wait += dt) > 2.2) {

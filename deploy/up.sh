@@ -224,6 +224,17 @@ http://:5180 {
 	handle /hall {
 		respond "$2"
 	}
+	handle /hall/well {
+		rewrite * /live
+		reverse_proxy {
+			dynamic a web-$1 5180 {
+				refresh 5s
+			}
+			transport http {
+				keepalive 3s
+			}
+		}
+	}
 	handle_errors 502 503 504 {
 		respond 521
 	}
@@ -354,9 +365,13 @@ each() { local n; for n in $(seq 1 "$COPIES"); do echo "tarifas-$1-$n"; done; }
 # The web on a machine of its own (`webpost` below): $SRV/webs has its place in our private network, <address>:5180. Pages go there first, and to the copies here when it does not answer.
 # It shows the version that `said` names, and no other: what is here is online first, so that whatever a page from there asks for, this machine has it
 AWAY=$([ ! -f "$SRV/webs" ] || tr -s ' \n' ' ' < "$SRV/webs" | sed 's/^ //; s/ $//')
+# $SRV/webs: «<place> [<percent>]». Without a number, or with 100, everybody is served there; with 10 a tenth of what is asked, and the rest here. A second word that is no such number
+# is a slip of the hand, and then it is one in a hundred: never everybody by mistake
+share() { local n; n=$(awk '{ print $2 }' <<< "$1"); if [ -z "$n" ] || [ "$n" = 100 ]; then echo first; elif [[ $n =~ ^[1-9][0-9]?$ ]]; then echo "weighted_round_robin $n $((100 - n))"; else echo 'weighted_round_robin 1 99'; fi; }
 spread() { # `away` and `several` in the Caddyfile
   mkdir -p deploy/caddy/many
-  if [ -n "$AWAY" ]; then echo "import away {args[0]} $AWAY" > deploy/caddy/many/web
+  if [ -n "$AWAY" ] && [ "$(share "$AWAY")" = first ]; then echo "import away {args[0]} ${AWAY%% *}" > deploy/caddy/many/web
+  elif [ -n "$AWAY" ]; then echo "import shared {args[0]} ${AWAY%% *} $(share "$AWAY")" > deploy/caddy/many/web
   elif [ "$COPIES" -gt 1 ]; then echo 'import several {args[0]}' > deploy/caddy/many/web; else rm -f deploy/caddy/many/web; fi
 }
 said() { mkdir -p deploy/caddy/online && echo "$1" > deploy/caddy/online/web.new && mv deploy/caddy/online/web.new deploy/caddy/online/web; } # <version>: what the front's door answers at /online/web

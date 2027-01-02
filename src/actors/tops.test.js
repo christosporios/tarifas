@@ -10,8 +10,8 @@ Object.assign(globalThis, {
   document: { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) },
 });
 globalThis.fetch = async (url) => new Response(readFileSync(new URL('../../public' + url, import.meta.url)));
-const { REAL } = await import('./makes.js');
-const { first, tops } = await import('./models.js');
+const { KIND, REAL } = await import('./makes.js');
+const { first, POST, postOf, tops } = await import('./models.js');
 const { Vehicles } = await import('./vehicles.js');
 
 test('the height of the car that is parked there', async () => {
@@ -51,4 +51,17 @@ test('every corner takes four bytes or a multiple of it, or Apple keeps a second
     assert.ok(Math.abs(kind - Math.round(kind)) < 1e-3 && kind < 15, `${kind}`);
   }
   assert.equal(met.size, 4);
+});
+
+test('whoever drives sits beside the front windows', async () => {
+  const cars = await first(REAL), posts = cars.map(({ plain: { attributes: { color, surfs, position } } }) => {
+    const glass = Array.from({ length: position.count }, (_, i) => i).filter((i) => Math.round(surfs.getZ(i) * 255) === KIND.glass), xs = glass.map((i) => position.getX(i)), post = -color.getX(glass[0]);
+    assert.ok(glass.every((i) => color.getX(i) === color.getX(glass[0])), 'one place for the whole car');
+    assert.ok(post < -0.05 && post > -0.5 && post + 0.6 < Math.max(...xs) && post - 0.9 > Math.min(...xs), `${post}`);
+    return post;
+  });
+  assert.ok(new Set(posts).size > REAL.length / 2, 'it is found out for each of them');
+  const pane = (a, b) => [[a, 0], [b, 0], [b, 2], [a, 2]].flatMap(([x, y]) => [x * 8192, y * 8192, 0]), two = [0, 1, 2, 0, 2, 3];
+  assert.ok(Math.abs(postOf([...two, ...two.map((i) => i + 4)], [...pane(-1, -0.4), ...pane(-0.2, 0.5)], () => true, 8192) - 0.3) < 1e-9);
+  assert.equal(postOf(two, pane(-1, 0.5), () => true, 8192), POST, 'one window tells nothing');
 });

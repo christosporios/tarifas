@@ -108,6 +108,17 @@ test('the map goes along only when the way is asked for, or when nobody can tell
   assert.equal((await run(none.S, q({ talk: said('Δεξιά ή αριστερά;') }))).line, 'Και πλήρωσε;');
   assert.deepEqual(none.asked, ['Next turns: right']);
 });
+test('what they have heard waits when the driver was misheard, and is told when they were not', async () => {
+  const x = q({ map: undefined, rhythm: 'give', talk: said('Σίδερα μανταρίνι ο Θόδωρος.'), story: { what: 'A parrot calls out the fares.', now: true } });
+  const tries = async (quick: object) => {
+    const seen: boolean[] = [], f = fake({ marks, reply: true, ...quick }), think = f.S.think;
+    f.S.think = ((y: Question, ...rest: [AbortSignal]) => (seen.push(scene(y).now.includes('<heard>')), think(y, ...rest))) as typeof think;
+    const { out, line } = await run(f.S, x);
+    return [seen, line, !!out.find((m) => m.t === 'words')?.story, !!out.find((m) => m.t === 'quick')?.held];
+  };
+  assert.deepEqual(await tries({}), [[true], 'Και πλήρωσε;', true, false]);
+  assert.deepEqual(await tries({ garbled: true }), [[true, false], 'Και πλήρωσε;', false, true]);
+});
 test('a question about the way that the game answers itself has no line', async () => {
   const f = fake({ way: 'turn', marks });
   assert.deepEqual([(await run(f.S, q())).reply, (await run(f.S, q())).line], [false, undefined]);

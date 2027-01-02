@@ -16,7 +16,7 @@ export const ZEBRA = 26; // metres: shorter streets have none painted at the lig
 // metres from the edge of the junction, or from the middle of a crossing, to the front of the first car that waits
 const BACK = { zebra: 6.4, plain: 2.9, cross: 5.2 };
 const DARK = new Set(ROADS.dark); // groups of lights that the map has and the streets do not: see tools/relight.mjs
-const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least
+const RAILED = new Map(ROADS.narrow), BESIDE = 1.35, LANE = 2.7, TIGHT = 2.5; // streets with a guard rail on the left that takes room from them, and metres from it to the middle of a bus, and from one lane to the next at least; with less than TIGHT for each there is one lane fewer
 const ABREAST = ROADS.abreast || 2; // lanes each way, at most, where both directions share a street
 const MOVED = 1, QUIET = 2, BARE = 4, LONE = 8; // what else the number of parked cars in graph.json says, in ten thousands: cars at the kerb made room for those half up (tools/halfup.mjs), and in the grounds of a university (tools/campus.mjs) hardly anybody drives, and nobody parks at the kerb, nor where no house is near (tools/lonely.mjs)
 const DETOUR = 1.35; // so much longer does a way through such grounds count: nobody takes them for a short cut
@@ -179,13 +179,15 @@ export class Nav {
   lanesOf(e) {
     const { n, at, lane, pr, pl } = this.usual(e), [mid, wide] = e.laid || [at, lane]; // mid: metres to the right of the middle of the street, for the middle of its lanes, or for the line between the two directions
     e.free = [pl + 1 - e.hw, e.hw - pr - 1]; // where the middle of a car fits
+    e.shut = 0; // lanes that are painted, but that a guard rail or a ramp leaves no room for
     if (e.one) {
       e.fwd = Array.from({ length: n }, (_, k) => mid + (k - (n - 1) / 2) * wide);
       e.bwd = [];
       const cut = e.cls <= 2 && RAILED.get(e.i) / 100;
       if (cut) {
+        if (n > 1 && (e.hw * 2 - cut - pl - pr) / n < TIGHT) e.fwd.shift(), (e.shut = 1);
         // the lanes next to the rail move over, as far as they have to
-        const least = cut + BESIDE - e.hw, most = (k) => e.hw - 1.2 - (n - 1 - k) * LANE;
+        const least = cut + BESIDE - e.hw, most = (k) => e.hw - 1.2 - (e.fwd.length - 1 - k) * LANE;
         e.fwd = e.fwd.map((o, k) => Math.max(o, Math.min(least + k * LANE, most(k))));
         e.free[0] = Math.max(e.free[0], cut + 1 - e.hw);
       }

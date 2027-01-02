@@ -227,14 +227,22 @@ http://localhost:5999 {
 		}
 	}
 }
-# The web on a machine of its own (`webpost` in deploy/up.sh, and $SRV/webs here): {args[1]} is its place in our private network, and {args[0]} the web here, which is online as well.
-# Everybody goes there first. When it cannot be reached, which is known within a second and before anything has been sent, the one here answers, and for ten seconds nobody is sent there.
-# When more than a thousand wait for it, the pages that come after them are for the one here too, and when that is full they read that it is crowded.
-# And when it can be reached but none of its copies can, it says 521 (`hall` in deploy/up.sh), which counts like not reaching it: ten seconds for the one here. Whoever got that answer and had
-# only asked for something gets it from the one here at once; whoever had sent something reads 503, because what was sent is gone by then, and the page sends it again or says so.
+# The web on a machine of its own (`webpost` in deploy/up.sh, and $SRV/webs here): {args[1]} is its place in our private network, {args[0]} the web here, which is online as well,
+# and the rest says who gets whom: in `shared` «first» is everybody there, «weighted_round_robin 10 90» a tenth of what is asked there and the rest here (the second word of $SRV/webs).
+# The one here is asked through the door `home` below, so that it is served exactly as without all this, and so that what counts against the machine there never counts against this one.
+# Whether the one there is well is asked every two seconds, through its `hall` and one of its copies to the database (/hall/well there is /live). Three times no answer within two seconds,
+# and everybody is served here until it has answered five times in a row: on 2 January 2027 it took every call and answered half a minute late, which nothing in here counted as a fault.
+# When it cannot be reached at all, that is known within a second and before anything has been sent: the one here answers, and for ten seconds nobody is sent there.
+# And when it can be reached but none of its copies can, it says 521 (`hall` in deploy/up.sh), which counts the same. Whoever got that answer and had only asked for something gets it from
+# the one here at once; whoever had sent something reads 503, because what was sent is gone by then, and the page sends it again or says so.
 (nearby) {
 	fail_duration 10s
 	unhealthy_status 521
+	health_uri /hall/well
+	health_interval 2s
+	health_timeout 2s
+	health_fails 3
+	health_passes 5
 	transport http {
 		keepalive 3s
 		keepalive_idle_conns_per_host 32
@@ -244,9 +252,8 @@ http://localhost:5999 {
 	handle_response @gone {
 		@asked method GET HEAD
 		handle @asked {
-			reverse_proxy {args[0]}:5180 {
+			reverse_proxy 127.0.0.1:5998 {
 				import visitor
-				import brief
 			}
 		}
 		handle {
@@ -254,24 +261,63 @@ http://localhost:5999 {
 		}
 	}
 }
+# `away` is everybody, as the file in many/ has said it since the first day of this; `shared` is what deploy/up.sh writes there for a share
 (away) {
+	import shared {args[0]} {args[1]} first
+}
+(shared) {
 	handle @pages {
-		reverse_proxy {args[1]} {args[0]}:5180 {
+		reverse_proxy {args[1]} 127.0.0.1:5998 {
 			import visitor
-			lb_policy first
+			lb_policy {args[2:]}
 			lb_retries 2
 			lb_try_interval 100ms
 			unhealthy_request_count 1000
-			import nearby {args[0]}
+			import nearby
 		}
 	}
 	handle {
-		reverse_proxy {args[1]} {args[0]}:5180 {
+		reverse_proxy {args[1]} 127.0.0.1:5998 {
 			import visitor
-			lb_policy first
+			lb_policy {args[2:]}
 			lb_try_duration 2s
 			lb_try_interval 100ms
-			import nearby {args[0]}
+			import nearby
+		}
+	}
+}
+# The web here behind a door of its own, for `away`: the same as `several`, and whatever the first Caddy has said of the visitor stays as it is. It says itself that it is well:
+# how the copies here are is looked at as ever, one call at a time.
+(passed) {
+	header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+	header_up X-Forwarded-Host {http.request.header.X-Forwarded-Host}
+	header_up X-Forwarded-Proto {http.request.header.X-Forwarded-Proto}
+}
+(home) {
+	handle /hall/well {
+		respond 200
+	}
+	handle @pages {
+		reverse_proxy {
+			import passed
+			dynamic a {args[0]} 5180 {
+				refresh 5s
+			}
+			lb_retries 2
+			lb_try_interval 100ms
+			import crowded
+			import brief
+		}
+	}
+	handle {
+		reverse_proxy {
+			import passed
+			dynamic a {args[0]} 5180 {
+				refresh 5s
+			}
+			lb_try_duration 2s
+			lb_try_interval 100ms
+			import brief
 		}
 	}
 }
@@ -352,6 +398,13 @@ http://localhost:5999 {
 		handle {
 			redir https://www.tarifas.cab{uri} 308
 		}
+	}
+	# the web here, for `away` above. Only Caddy itself gets here
+	http://:5998 {
+		bind 127.0.0.1
+		import pages
+		import come-back
+		import home {args[0]}
 	}
 	# for the web, which talks to whichever city is online. Nobody outside gets here: the port is not open
 	http://:5181 {

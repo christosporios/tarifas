@@ -68,7 +68,7 @@ export class Hud {
     this.hint = this.kb.lastChild;
     const help = this.kb.firstChild;
     help.onclick = () => (help.blur(), this.onMenu?.(help));
-    this.credit = el('div', CITY.credits ? 'credit more' : 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover' + (CITY.credits || ''));
+    this.credit = el('div', CITY.credits ? 'credit sources' : 'credit', 'Χάρτης © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Microsoft, ESA WorldCover' + (CITY.credits || ''));
     this.jb = el('div', 'job'); // the passenger's note: where to, the way out for them, and the button for the lost
     this.ar = el('div', 'arrow', '<canvas aria-hidden="true"></canvas><p><span><b></b><canvas aria-hidden="true"></canvas></span><i></i></p>');
     this.note = el('button', 'note');
@@ -291,6 +291,18 @@ export class Hud {
   /** The passenger in the back is an advert: whose, in the same line for all of the ride, except while the radio has one. what: { name, link, small: small print }, or nothing. then: they have opened the link. */
   sponsor(what, then) {
     this.rider = what && { ...what, then };
+    this.slim = false;
+    this.whose();
+  }
+  /** That passenger has got out. Whoever has made the line small is rid of it, and from now on its × takes all of it away. */
+  parted() {
+    if (this.slim) this.sponsor(null);
+    else if (this.rider) this.rider.out = true;
+  }
+  /** Its ×. As long as they sit there the line has to say that it is an advert, whose, their address and the small print: all of that stays, in half the height. */
+  fold() {
+    if (this.rider?.out) return this.sponsor(null);
+    this.slim = true;
     this.whose();
   }
   whose() {
@@ -298,13 +310,15 @@ export class Hud {
     a.hidden = !what;
     if (!what) return this.lines();
     const site = what.link && brief(what.link), name = what.name && site !== what.name ? `<b>${esc(what.name)}</b>` : '', key = site ? kbd('O') : '', url = site ? `<span>${esc(site)}</span>` : '';
-    a.classList.toggle('rider', !spot);
+    a.classList.toggle('rider', !spot), a.classList.toggle('slim', !spot && this.slim);
     site ? (a.href = what.link) : a.removeAttribute('href');
-    a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>`;
+    a.innerHTML = spot ? `${key}${LOUD}${name}${url}` : `${key}<i><em>Διαφήμιση</em>${name}${url}${what.small ? `<small>${esc(what.small)}</small>` : ''}</i>${this.slim ? '' : '<button class="less" aria-label="Μικρότερη διαφήμιση">×</button>'}`;
     a.setAttribute('aria-label', `Διαφήμιση: ${what.name}.${site ? ` Ανοίγει το ${site} σε νέα καρτέλα.` : ''}${what.small ? ` ${what.small}` : ''}`);
     this.lines();
     if (site) this.opens(a, spot ? () => this.onVisit?.() : what.then);
     else a.onclick = a.onpointerup = null;
+    const x = a.querySelector('.less'), only = (e) => (e.preventDefault(), e.stopPropagation()); // and not the link that it stands on
+    if (x) (x.onclick = (e) => (only(e), this.fold())), (x.onpointerup = (e) => e.isPrimary || (only(e), this.fold())); // see opens
   }
   /** Our Instagram, after a long drive: a line like that, and the same key. on: whether it stands there. */
   follow(on) {

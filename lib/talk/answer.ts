@@ -48,11 +48,13 @@ export async function answer(S: Services, q: Question, out: (m: Record<string, u
   const deaf = !can.quick || q.rhythm === 'alone', said = q.talk.at(-1)?.text || '', guess = LOST.test(said) ? q.map : undefined;
   let writing = write(deaf ? guess : undefined);
   const quick: Quick = (await Promise.race([q.rhythm === 'alone' ? {} : can.quick ? S.quick(q).catch((e) => ({ error: e.message })) : late(0, {}), late(1500, {})])) || {};
+  const held = !!quick.garbled && brings(q); // the story waits for a line that one can understand
+  if (held) q = { ...q, story: { ...q.story!, now: false } };
   const reply = !enough(q, quick), map = quick.way || (quick.maybe && !astray(q)) ? q.map : !deaf && !quick.marks ? guess : undefined;
-  out({ t: 'quick', way: quick.way || null, theme: quick.theme, mood: quick.mood || null, firm: quick.firm, follow: quick.follow || null, marks: quick.marks || null, reply, lost: quick.lost, ms: ms(), error: quick.error });
+  out({ t: 'quick', way: quick.way || null, theme: quick.theme, mood: quick.mood || null, firm: quick.firm, follow: quick.follow || null, marks: quick.marks || null, reply, lost: quick.lost, ms: ms(), error: quick.error, ...(held && { held }) });
   if (!reply) return stop(), await writing, out({ t: 'end', ms: ms() });
-  if (map) {
-    // it is about the way after all, or nobody could tell: once more, with the map
+  if (map || held) {
+    // it is about the way after all, or nobody could tell: once more, with the map. Or without what they have heard
     const first = writing;
     stop();
     (over = false), (failed = null);

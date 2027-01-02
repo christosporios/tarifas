@@ -35,6 +35,13 @@ function measure(e) {
   e.cum = [0];
   for (let k = 1; k < e.pts.length; k++) e.cum.push(e.cum[k - 1] + Math.hypot(xs[k] - xs[k - 1], zs[k] - zs[k - 1]));
 }
+/** What the ramp beside a street leaves of it (`besides` in tools/cities): without so many metres on its left. */
+function spared(e) {
+  if (!e.taken) return e;
+  const by = e.taken / 2, n = e.pts.length, o = { ...e, hw: e.hw - by, pts: e.pts.map(([x, z], k) => { const [ax, az] = e.pts[Math.max(0, k - 1)], [bx, bz] = e.pts[Math.min(n - 1, k + 1)], l = Math.hypot(bx - ax, bz - az) || 1; return [x - ((bz - az) / l) * by, z + ((bx - ax) / l) * by]; }) };
+  measure(o);
+  return o;
+}
 const close = ({ bb }, x, z) => x > bb[0] && x < bb[2] && z > bb[1] && z < bb[3];
 /** x, z so far along a street, and which way it goes there. */
 function along(e, d) {
@@ -115,6 +122,7 @@ export function decksOf(c, ox, oz, H, bed = H) {
   edges.forEach(measure);
   if (bed !== H) for (const e of lifted) { const n = e.up.length - 1, all = e.up.map((v, k) => { const [x, z] = along(e, (e.len * k) / n); return v + H(x, z) - bed(x, z); }); if (all.some((v, k) => v !== e.up[k])) e.free = all; }
   for (const e of lifted) flare(e, edges);
+  const left = edges.map(spared);
   const S = G.CHUNK, decks = new Decks({ edges }), square = [[{ X: 0, Y: 0 }, { X: S * SC, Y: 0 }, { X: S * SC, Y: S * SC }, { X: 0, Y: S * SC }]];
   for (const e of lifted) decks.add(e);
   const line = (e, a, b) => toC(part(e, a, b).pts, ox, oz);
@@ -180,7 +188,7 @@ export function decksOf(c, ox, oz, H, bed = H) {
   if (gone) for (const band of DECKS) if (area[band].length) area[band] = op(ctDifference, area[band], [orient(toC(gone, ox, oz))]);
   // a pit has a roof where a street, a ramp or the tram passes over it, and further down also under a pavement and where the map says that it is a tunnel
   const over = (e, beside) => [toC(e.pts, ox, oz), e.hw + beside];
-  const above = [...ribbons(low.map((e) => over(e, 0.3))), ...area[RAMP], ...c.clear.map((t) => orient(toC(t.rings[0], ox, oz)))];
+  const above = [...ribbons(low.map((e) => over(spared(e), 0.3))), ...area[RAMP], ...c.clear.map((t) => orient(toC(t.rings[0], ox, oz)))];
   const shade = deep.length ? op(ctIntersection, ribbons(deep), [...ribbons(low.map((e) => over(e, e.walk))), ...ribbons(tunnels, BLUNT)]) : [];
   // It begins and ends straight across the road, where half of the road or more is under something, and a short gap between two roofs has one as well
   const inside = (polys) => { const R = polys.map((r) => r.map((p) => [p.X / SC + ox, p.Y / SC + oz])); return (x, z) => R.reduce((n, r) => n + G.pointInRing(x, z, r), 0) % 2 === 1; };
@@ -230,7 +238,7 @@ export function decksOf(c, ox, oz, H, bed = H) {
   const inTheWay = (a, b, lo, hi) => {
     for (const t of [0.5, 0.15, 0.85]) {
       const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, g = H(x, z);
-      for (const e of edges) {
+      for (const e of left) {
         if (e.cls >= 6 || !close(e, x, z)) continue;
         const [d, s] = onStreet(e, x, z), y = g + liftAt(e, s);
         if (d < e.hw - 0.5 && y + 2 > lo && y - 0.2 < hi) return [a, b].map((p) => H(...p) + liftAt(e, onStreet(e, ...p)[1]));
