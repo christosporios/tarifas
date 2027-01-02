@@ -76,6 +76,24 @@ test('nobody walks through a cab that stands on the pavement, as at a petrol sta
   assert.ok(near > 300 && through === 0, `${near} near it, ${through} inside`);
 });
 
+test('whoever crosses towards a cab that has parked on the pavement turns back, and nobody stays on the road', () => {
+  let parked = 0, most = 0, later = 0;
+  const on = new Map();
+  seed = 5;
+  crowd(-700, -600, { beyond: 30, count: 120, secs: 150, dt: 1 / 15 }, (p, w, v, dt, P, me, t) => {
+    if (!parked && p.mode === 'cross' && p.link.cross && Math.hypot(p.link.x - p.x, p.link.z - p.z) > 4 && nav.offRoad(p.link.x, p.link.z)) {
+      const [, , ax, az] = nav.at(p.link.e, p.link.s2, 1);
+      Object.assign(me, { x: p.link.x, z: p.link.z, h: Math.atan2(az, ax) }), (parked = t);
+    }
+    if (!parked) return;
+    on.set(p, p.on ? (on.get(p) || 0) + dt : 0);
+    most = Math.max(most, on.get(p));
+    if (t > parked + 60 && p.mode === 'cross' && p.link.cross) later++;
+  });
+  assert.ok(parked && later > 0, 'a cab has parked where somebody was going, and others still cross elsewhere');
+  assert.ok(most < 50, `somebody was on the road for ${most.toFixed()} seconds`);
+});
+
 test('whoever walks in a street that is put away goes with it', () => {
   seed = 5;
   const P = crowd(-700, -600, { secs: 2 }, () => {}), taken = new Set(P.walkers.slice(0, 20).flatMap((p) => [p.e, p.link?.e]).filter(Boolean));

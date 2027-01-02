@@ -5,7 +5,7 @@ import { BUS, Flow, LENS } from '../src/game/flow.js';
 import { FROM, LINES } from '../src/game/lines.js';
 import { ready } from '../src/game/ready.js';
 import { DECK, LIT, pack, REACH, unpack } from '../src/game/wire.js';
-import { type Driver, Streets, streets } from './traffic';
+import { crossing, type Driver, Streets, streets } from './traffic';
 
 // the same run every time, also of one test alone: by chance one run in some hundreds failed, and stopped a release (26 December)
 let seed = 1;
@@ -233,8 +233,18 @@ test('cars stop for somebody on a zebra whom only one page knows about', () => {
   const [x, z] = c.to;
   Object.assign(p, { x, z }), (p.here = false);
   let nearest = 1e9; // it may have to go round a cab at the kerb first, and is still coming after seven seconds
-  for (let k = 0; k < 250 && (k < 70 || c.c.v >= 2); k++) (s.pages.get('a')!.walkers = [{ x, z, h: 0, v: 0, on: true }]), (s.pages.get('a')!.walked = 1e15), go(0.1), (nearest = Math.min(nearest, ...cars.map((o) => Math.hypot(o.x - x, o.z - z))));
+  for (let k = 0; k < 250 && (k < 70 || c.c.v >= 2); k++) (s.pages.get('a')!.walkers = [{ x, z, h: 0, v: 0, on: true, from: [x, z, 0] }]), (s.pages.get('a')!.walked = 1e15), go(0.1), (nearest = Math.min(nearest, ...cars.map((o) => Math.hypot(o.x - x, o.z - z))));
   assert.ok(nearest > 1.6 && c.c.v < 2, `${nearest.toFixed(1)} m, ${c.c.v.toFixed(1)} m/s`);
+});
+test('cars wait for whoever crosses the road, but not for ever for somebody who stands on it', () => {
+  const p = { x: 0, z: 0, walkers: [] as ReturnType<typeof crossing> }, hear = (now: number, ...at: [number, number][]) => (p.walkers = crossing(p, at.map(([x, z]) => [x, z, 0, 1]), now)).map((w) => w.on);
+  const on = Array.from({ length: 241 }, (_, k) => hear(k * 250, [5 + (k % 2) * 0.3, 2], [0, (k * 0.3) % 12])); // one shuffles about beside a parked cab, and others walk over one after the other
+  assert.ok(on.slice(0, 170).every(([a]) => a), 'held up for a while');
+  assert.ok(on.slice(190).every(([a]) => !a), 'stuck');
+  assert.ok(on.every(([, b]) => b), 'who walks counts all the time');
+  assert.deepEqual(hear(61_000, [0, 30]), [true], 'somebody else, somewhere else');
+  p.walkers = [{ x: 5, z: 2, h: 0, v: 0, on: true }] as never; // as a city before this one hands them over
+  assert.deepEqual(hear(62_000, [5, 2]), [true]);
 });
 test('whoever runs into a car stops it, but only from close by', () => {
   const { s } = run([driver('a', 73, 40)], 20), p = s.pages.get('a')!, cars = s.flow.cars as any[];
