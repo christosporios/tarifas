@@ -9,10 +9,11 @@ const { Fares, RANKS } = await import('./fares.js');
 const { First } = await import('./first.js');
 const { gaps } = await import('../world/halfup.js');
 
+const PAVED = [[0, 0, 1, 1], [0, 0, 1, 1]], TOWN = { query: (x, z, X, Z) => Array.from({ length: 4 }, () => ({ e: { main: 1, cls: 3, sides: PAVED, pts: [[(x + X) / 2 - 100, (z + Z) / 2], [(x + X) / 2 + 100, (z + Z) / 2]] }, k: 1 })) }; // streets with houses, wherever one looks
 /** An empty cab on a plain where a street is wherever one looks for it. done: rides so far. */
 function cab(done, state = 'free') {
   const none = () => {}, car = { x: 0, z: 0, h: 0, v: 0, travel: 500 }, people = { actors: [], side: (e) => [e.x, e.z, 1, 0] };
-  const nav = { nearest: (x, z) => ({ e: { x, z, len: 100, one: 1, name: 1 }, s: 50, x, z }), names: {} };
+  const nav = { nearest: (x, z, _, ok) => { const e = { x, z, len: 100, one: 1, name: 1, sides: PAVED, main: 1, cls: 3, hw: 3 }; return !ok || ok(e) ? { e, s: 50, x, z, d: 0 } : null; }, names: {}, hash: TOWN, shut: { off: () => false } };
   const f = Object.assign(Object.create(Fares.prototype), { t: 10, state, stopFor: 0, stars: [], done, good: done, hail: [], empty: 0, unseen: 0, wait: 99, bound: null, shift: 0, lately: ['Syntagma'], answers: {}, detour: { update: none }, converse: none, riding: none, expect: none });
   f.g = { car, nav, people, hud: { prompt: none }, sound: { say: none }, weather: { rain: 0 }, cabin: {}, record: { note: none }, first: { on: false, next: none } };
   return f;
@@ -74,8 +75,8 @@ test('those left over from the first search do not make the second one easy', ()
   assert.deepEqual(f.hail.map((p) => p.x), [100, 200, 500], 'only as many as there should be, or near enough to be seen');
 });
 test('where cars are parked half on the pavement they wait where there is a gap between them', () => {
-  const e = { i: 7, len: 240, name: 1, cls: 3, one: 0, fwd: [2], kerbside: 1.3, kerbleft: 1.3, sides: [[0, 0, 1, 1], [0, 0, 1, 1]] }, f = cab(20), at = new Set();
-  f.g.nav = { nearest: (x, z) => ({ e, s: 20 + Math.random() * 200, x, z }), at: () => [0, 0, 1, 0], names: {}, shut: { off: () => false } };
+  const e = { i: 7, len: 240, name: 1, main: 1, cls: 3, one: 0, fwd: [2], kerbside: 1.3, kerbleft: 1.3, sides: [[0, 0, 1, 1], [0, 0, 1, 1]] }, f = cab(20), at = new Set();
+  f.g.nav = { hash: TOWN, nearest: (x, z, _, ok) => (!ok || ok(e) ? { e, s: 20 + Math.random() * 200, x, z, d: 0 } : null), at: () => [0, 0, 1, 0], names: {}, shut: { off: () => false } };
   f.g.people.side = (_, s, side) => (at.add(`${side} ${s}`), [s, side, 1, 0]);
   for (let k = 0; k < 200; k++) f.hail.length = 0, f.addHailer(0, 5);
   assert.deepEqual([...at].sort(), [1, -1].flatMap((side) => gaps(e, side).map((s) => `${side} ${s}`)).sort());

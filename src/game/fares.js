@@ -655,7 +655,7 @@ export class Fares {
     const long = ROADS.south && nav.towns && !here && r && Math.random() < SOUTHWARD;
     const out = Math.random() < outward.share;
     let best = null; // for that first passenger: the one that is least too far, if none is right
-    const flies = ROADS.air && !host && !this.second && r && (field(car) ? Math.random() < LANDED : Math.random() < (p?.rank ? FLYING.rank : FLYING.street));
+    const flies = ROADS.air && !host && !this.second && r && (field(car) ? Math.random() < LANDED : (this.outside < HOMEWARD.length - 1 || middle(car) < OUTSKIRTS) && Math.random() < (p?.rank ? FLYING.rank : FLYING.street));
     for (const f of [...(flies ? [flight] : []), ...(host ? [] : [haunt]), ...(home ? [back] : []), ...(p?.rank && !this.second && Math.random() < VOYAGES ? [voyage] : []), ...(this.done >= SEASONED && !tourist && !p?.guest && Math.random() < ERRANDS ? [errand] : []), ...(long ? [over] : []), ...(out ? [outer] : []), ...(tourist ? [] : order), ...(host ? [landmark, landmark, BIG, BIG, ANY, ANY] : []), famous, ANY, back]) { // tourists go where everybody goes: their voice has nothing else recorded. The last one for whoever is where nothing is near. Most shifts start where nothing well known is within reach, and the first passenger who shows how things are done goes to a place that fewer know, or to a number, rather than far (the evening of 29 Dec 2026: half of their rides were longer than 1400 metres)
       const [all, make, at] = (f > 0 ? address(far ? yield { doors: voice } : P.addresses, f) : f()) || [], l = p?.pair ? all?.filter((o) => !SOLEMN.test(o[0])) : all;
       if (!l?.length) continue;
